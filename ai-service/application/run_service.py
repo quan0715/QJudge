@@ -104,7 +104,7 @@ class RunService:
                 run = await uow.runs.create_queued(
                     session.id, model_id, idempotency_key
                 )
-                metadata = {RUN_TASK_MANIFEST: snapshot_task_manifest(session.context, prompt)}
+                metadata = {RUN_TASK_MANIFEST: snapshot_task_manifest(session.context)}
                 if page_context:
                     metadata["page_context"] = page_context
                 await uow.messages.append_pair(

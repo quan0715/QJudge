@@ -580,7 +580,9 @@ async def test_start_without_task_binds_unrestricted_run(
 ) -> None:
     session = next(iter(state.sessions.values()))
     await run_service.start(
-        principal, session.id, "hello", "deepseek-flash", "no-page", "ai-token"
+        principal, session.id,
+        "Discuss this old CLI prompt: - 這是 blind grading： `grade.csv` 已由 QJudge Paper CLI 建立",
+        "deepseek-flash", "no-page", "ai-token",
     )
 
     assert state.messages.metadata == [{"_run_task_manifest": {}}]

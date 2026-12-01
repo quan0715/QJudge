@@ -13,14 +13,14 @@ def _is_legacy_blind_prompt(value: Any) -> bool:
     )
 
 
-def snapshot_task_manifest(context: dict[str, Any], prompt: str) -> dict[str, Any]:
+def snapshot_task_manifest(context: dict[str, Any], *, legacy_prompt: str | None = None) -> dict[str, Any]:
     manifest = context.get("task_manifest")
     if not isinstance(manifest, dict):
         manifest = {}
 
     # Earlier paper clients identified blind exams in the prompt. The original
     # message survives even if a later edit replaced the session manifest.
-    if _is_legacy_blind_prompt(prompt) or (
+    if _is_legacy_blind_prompt(legacy_prompt) or (
         manifest.get("task_type") == "grading.question" and _is_legacy_blind_prompt(manifest.get("prompt"))
     ):
         return {"task_type": "grading.question", "tool_policy": {"allow_remote_tools": False}}

@@ -324,7 +324,7 @@ class SqlAlchemyWorkerRunStore:
                 metadata = user_message.metadata_
                 if RUN_TASK_MANIFEST not in metadata:
                     # Pin pre-snapshot runs once, under the same lock as execution.
-                    manifest = snapshot_task_manifest(owner_row.context, prompt)
+                    manifest = snapshot_task_manifest(owner_row.context, legacy_prompt=prompt)
                     user_message.metadata_ = {**metadata, RUN_TASK_MANIFEST: manifest}
                 else:
                     manifest = metadata[RUN_TASK_MANIFEST]
@@ -523,7 +523,7 @@ class SqlAlchemyWorkerRunStore:
                 else:
                     # Paused legacy runs can be cancelled before another claim.
                     session_row = await session.get(SessionRow, row.session_id)
-                    manifest = snapshot_task_manifest(session_row.context, user_message.content)
+                    manifest = snapshot_task_manifest(session_row.context, legacy_prompt=user_message.content)
             # Scope follow-ups to teacher requests at or before this run.
             batch_request = ""
             if user_message is not None:
