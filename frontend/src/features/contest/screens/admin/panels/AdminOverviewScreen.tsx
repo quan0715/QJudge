@@ -499,7 +499,7 @@ export default function AdminOverviewScreen({
               }
               questionStatsGallery={
                 <AdminQuestionStatsGallery
-                  contest={contest}
+                  contestType={contest.contestType}
                   dashboard={resultDashboard}
                   loading={resultDashboardLoading}
                   error={resultDashboardError}

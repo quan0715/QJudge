@@ -1,15 +1,14 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { TextInput, TextArea } from "@carbon/react";
 import type { QuestionBank } from "@/core/entities/question-bank.entity";
+import { useGeneralSettingsDraft } from "@/shared/hooks/useGeneralSettingsDraft";
 import { useToast } from "@/shared/contexts/ToastContext";
 import { Section, FieldRow, ActionRow } from "@/shared/layout/SettingsPanel";
 import { ImageEditDialog } from "@/shared/ui/image";
 import { PRESET_COVER_IMAGES } from "@/shared/ui/image/presetCoverImages";
 import { update as updateQuestionBank, uploadCover } from "@/infrastructure/api/repositories/questionBank.repository";
 import { CLASSROOM_ICON_OPTIONS } from "@/features/classroom/constants/classroomIcons";
-
-const AUTO_SAVE_DELAY = 800;
 
 interface QuestionBankSettingsGeneralPanelProps {
   bank: QuestionBank;
@@ -22,95 +21,17 @@ export const QuestionBankSettingsGeneralPanel: React.FC<
   const { t } = useTranslation("common");
   const { showToast } = useToast();
 
-  const [settingName, setSettingName] = useState(bank.name);
-  const [settingDescription, setSettingDescription] = useState(bank.description ?? "");
-  const [settingIcon, setSettingIcon] = useState(bank.icon ?? "");
+  const { fields, changeField } = useGeneralSettingsDraft(
+    bank,
+    async (values) => {
+      await updateQuestionBank(bank.id, values);
+      await onRefresh();
+    },
+    (error) => showToast({ kind: "error", title: t("message.error"), subtitle: error.message }),
+  );
   const [coverPreview, setCoverPreview] = useState(bank.coverUrl ?? "");
   const [uploadingCover, setUploadingCover] = useState(false);
-
-  const latestRef = useRef({
-    name: settingName,
-    description: settingDescription,
-    icon: settingIcon,
-  });
-
-  useEffect(() => {
-    latestRef.current = {
-      name: settingName,
-      description: settingDescription,
-      icon: settingIcon,
-    };
-  }, [settingDescription, settingIcon, settingName]);
-
-  const savingRef = useRef(false);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    setSettingName(bank.name);
-    setSettingDescription(bank.description ?? "");
-    setSettingIcon(bank.icon ?? "");
-    setCoverPreview(bank.coverUrl ?? "");
-  }, [bank.name, bank.description, bank.icon, bank.coverUrl]);
-
-  const saveFields = useCallback(async () => {
-    if (savingRef.current) return;
-    const { name, description, icon } = latestRef.current;
-    if (
-      name === bank.name &&
-      description === (bank.description ?? "") &&
-      icon === (bank.icon ?? "")
-    )
-      return;
-    if (!name.trim()) return;
-
-    savingRef.current = true;
-    try {
-      await updateQuestionBank(bank.id, { name, description, icon });
-      await onRefresh();
-    } catch (error) {
-      showToast({
-        kind: "error",
-        title: t("message.error"),
-        subtitle: error instanceof Error ? error.message : undefined,
-      });
-    } finally {
-      savingRef.current = false;
-    }
-  }, [bank.id, bank.name, bank.description, bank.icon, onRefresh, showToast, t]);
-
-  const scheduleSave = useCallback(() => {
-    if (timerRef.current) clearTimeout(timerRef.current);
-    timerRef.current = setTimeout(() => {
-      void saveFields();
-    }, AUTO_SAVE_DELAY);
-  }, [saveFields]);
-
-  // Flush pending save on unmount
-  useEffect(() => {
-    return () => {
-      if (timerRef.current) {
-        clearTimeout(timerRef.current);
-        void saveFields();
-      }
-    };
-  }, [saveFields]);
-
-  const handleNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setSettingName(e.target.value);
-    scheduleSave();
-  };
-
-  const handleDescriptionChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-    setSettingDescription(e.target.value);
-    scheduleSave();
-  };
-
-  const handleIconChange = (key: string) => {
-    setSettingIcon(key);
-    latestRef.current = { ...latestRef.current, icon: key };
-    if (timerRef.current) clearTimeout(timerRef.current);
-    void saveFields();
-  };
+  useEffect(() => setCoverPreview(bank.coverUrl ?? ""), [bank.id, bank.coverUrl]);
 
   const handleCoverUpload = async (file: File) => {
     setUploadingCover(true);
@@ -190,8 +111,8 @@ export const QuestionBankSettingsGeneralPanel: React.FC<
             aria-describedby="bank-name-setting-help"
             labelText={t("questionBank.bankName", "題庫名稱")}
             hideLabel
-            value={settingName}
-            onChange={handleNameChange}
+            value={fields.name}
+            onChange={(event) => changeField("name", event.target.value)}
           />
         </FieldRow>
         <FieldRow
@@ -202,8 +123,8 @@ export const QuestionBankSettingsGeneralPanel: React.FC<
             helperText={t("questionBank.descriptionDesc", "簡短描述，出現在題庫概覽頁面")}
             labelText={t("questionBank.description", "題庫描述")}
             hideLabel
-            value={settingDescription}
-            onChange={handleDescriptionChange}
+            value={fields.description}
+            onChange={(event) => changeField("description", event.target.value)}
             rows={3}
           />
         </FieldRow>
@@ -213,7 +134,7 @@ export const QuestionBankSettingsGeneralPanel: React.FC<
         >
           <div style={{ display: "flex", gap: "0.25rem", flexWrap: "wrap" }}>
             {CLASSROOM_ICON_OPTIONS.map((option) => {
-              const selected = settingIcon === option.key;
+              const selected = fields.icon === option.key;
               return (
                 <button
                   key={option.key}
@@ -228,7 +149,7 @@ export const QuestionBankSettingsGeneralPanel: React.FC<
                     alignItems: "center",
                     justifyContent: "center",
                   }}
-                  onClick={() => handleIconChange(option.key)}
+                  onClick={() => changeField("icon", option.key)}
                   title={option.label}
                 >
                   <option.Icon size={18} />

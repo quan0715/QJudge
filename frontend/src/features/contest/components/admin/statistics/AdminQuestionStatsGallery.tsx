@@ -12,23 +12,23 @@ import {
 import { Close, Filter } from "@carbon/icons-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useTranslation } from "react-i18next";
-import type { ContestDetail } from "@/core/entities/contest.entity";
+import type { ContestType } from "@/core/entities/contest.entity";
 import { getQuestionTypeLabel } from "@/features/contest/constants/examLabels";
 import { formatPaperQuestionLabel } from "@/features/contest/domain/paperQuestionLabels";
 import { formatScore } from "@/features/contest/utils/scoreFormat";
-import {
-  type DashboardMockData,
-  type QuestionDetailMock,
-  type QuestionSummaryMock,
-} from "@/features/contest/components/admin/statistics/contestResultDashboard.mock";
+import type {
+  ContestResultDashboard,
+  DashboardQuestionDetail,
+  DashboardQuestionSummary,
+} from "./contestResultDashboard.types";
 import { EXAM_QUESTION_TYPE_ICON } from "@/shared/ui/examQuestionTypeVisual";
 import { resolveExamQuestionTypeFromRaw } from "@/shared/ui/questionVisual";
 import { BlockHeader } from "@/shared/ui/dashboard";
 import styles from "./AdminQuestionStatsGallery.module.scss";
 
 interface AdminQuestionStatsGalleryProps {
-  contest: ContestDetail | null | undefined;
-  dashboard: DashboardMockData | null;
+  contestType: ContestType;
+  dashboard: ContestResultDashboard | null;
   loading: boolean;
   error: string | null;
   loadQuestionDetail: (questionId: string) => Promise<void>;
@@ -46,7 +46,7 @@ type AttentionToneKey = "critical" | "warning" | "success";
 type FocusMetricKey = "score_rate" | "missing_rate" | "zero_rate";
 type FilterOption = { id: string; label: string };
 
-const getQuestionLabel = (question: QuestionSummaryMock) =>
+const getQuestionLabel = (question: DashboardQuestionSummary) =>
   formatPaperQuestionLabel(question.questionLabel ?? question.order + 1);
 
 const focusMetrics: Array<{
@@ -72,7 +72,7 @@ const focusMetrics: Array<{
 ];
 
 export default function AdminQuestionStatsGallery({
-  contest,
+  contestType,
   dashboard,
   loading,
   error,
@@ -126,7 +126,7 @@ export default function AdminQuestionStatsGallery({
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [selectedQuestionId]);
 
-  if (contest?.contestType === "coding") return null;
+  if (contestType === "coding") return null;
 
   if (loading) {
     return (
@@ -353,7 +353,7 @@ function QuestionStatsCard({
   focusMetric,
   onOpen,
 }: {
-  question: QuestionSummaryMock;
+  question: DashboardQuestionSummary;
   participantCount: number;
   focusMetric: FocusMetricKey;
   onOpen: () => void;
@@ -398,8 +398,8 @@ function QuestionStatsDrawer({
   error,
   onClose,
 }: {
-  question: QuestionSummaryMock;
-  detail: QuestionDetailMock | null;
+  question: DashboardQuestionSummary;
+  detail: DashboardQuestionDetail | null;
   loading: boolean;
   error: string | null;
   onClose: () => void;
@@ -642,7 +642,7 @@ function RateBar({
   );
 }
 
-function getQuestionVisual(kind: QuestionSummaryMock["kind"]): {
+function getQuestionVisual(kind: DashboardQuestionSummary["kind"]): {
   Icon: ComponentType<{ size?: number; className?: string }> | null;
   label: string;
 } {
@@ -660,7 +660,7 @@ function getQuestionVisual(kind: QuestionSummaryMock["kind"]): {
 }
 
 function getQuestionFocusMetric(
-  question: QuestionSummaryMock,
+  question: DashboardQuestionSummary,
   participantCount: number,
   focusMetric: FocusMetricKey,
 ): {
@@ -718,8 +718,8 @@ function getHighRiskTone(
 }
 
 function compareQuestionsByFocusMetric(
-  left: QuestionSummaryMock,
-  right: QuestionSummaryMock,
+  left: DashboardQuestionSummary,
+  right: DashboardQuestionSummary,
   focusMetric: FocusMetricKey,
   participantCount: number,
 ) {
@@ -739,9 +739,9 @@ function compareQuestionsByFocusMetric(
 }
 
 function isObjectiveDetail(
-  detail: QuestionDetailMock,
+  detail: DashboardQuestionDetail,
 ): detail is Extract<
-  QuestionDetailMock,
+  DashboardQuestionDetail,
   { kind: "single_choice" | "multiple_choice" | "true_false" }
 > {
   return (
@@ -752,7 +752,7 @@ function isObjectiveDetail(
 }
 
 function isSubjectiveDetail(
-  detail: QuestionDetailMock,
-): detail is Extract<QuestionDetailMock, { kind: "short_answer" | "essay" }> {
+  detail: DashboardQuestionDetail,
+): detail is Extract<DashboardQuestionDetail, { kind: "short_answer" | "essay" }> {
   return detail.kind === "short_answer" || detail.kind === "essay";
 }

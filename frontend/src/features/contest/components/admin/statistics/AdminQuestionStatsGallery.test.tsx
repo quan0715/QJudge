@@ -1,51 +1,16 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import type { ContestDetail } from "@/core/entities/contest.entity";
 import { createContestResultDashboardMock } from "./contestResultDashboard.mock";
 import AdminQuestionStatsGallery from "./AdminQuestionStatsGallery";
 
-const buildContest = (overrides: Partial<ContestDetail> = {}): ContestDetail =>
-  ({
-    id: "contest-1",
-    name: "Operating Systems Exam",
-    description: "",
-    startTime: "2026-04-01T01:00:00.000Z",
-    endTime: "2026-04-01T03:00:00.000Z",
-    status: "published",
-    hasJoined: true,
-    canParticipate: true,
-    contestType: "paper_exam",
-    cheatDetectionEnabled: false,
-    scoreboardVisibleDuringContest: false,
-    allowMultipleJoins: false,
-    resultsPublished: false,
-    examQuestionsCount: 0,
-    isExamMonitored: false,
-    requiresFullscreen: false,
-    canSubmitExam: true,
-    permissions: {
-      canSwitchView: true,
-      canEditContest: true,
-      canToggleStatus: true,
-      canDeleteContest: false,
-      canPublishProblems: true,
-      canViewAllSubmissions: true,
-      canViewFullScoreboard: true,
-      canManageClarifications: true,
-    },
-    problems: [],
-    ...overrides,
-  }) as ContestDetail;
-
 describe("AdminQuestionStatsGallery", () => {
   it("uses canonical labels when searching and opening grouped question statistics", async () => {
-    const contest = buildContest();
-    const dashboard = createContestResultDashboardMock(contest);
+    const dashboard = createContestResultDashboardMock();
     dashboard.questions = [{ ...dashboard.questions[0], order: 10, questionLabel: "5(b)" }];
     render(
       <AdminQuestionStatsGallery
-        contest={contest}
+        contestType="paper_exam"
         dashboard={dashboard}
         loading={false}
         error={null}
@@ -63,13 +28,12 @@ describe("AdminQuestionStatsGallery", () => {
   });
 
   it("renders question answer data cards from the result dashboard", async () => {
-    const contest = buildContest();
     const loadQuestionDetail = vi.fn();
-    const dashboard = createContestResultDashboardMock(contest);
+    const dashboard = createContestResultDashboardMock();
 
     render(
       <AdminQuestionStatsGallery
-        contest={contest}
+        contestType="paper_exam"
         dashboard={dashboard}
         loading={false}
         error={null}
@@ -141,12 +105,11 @@ describe("AdminQuestionStatsGallery", () => {
   });
 
   it("shows objective distributions and closes the drawer with Escape", async () => {
-    const contest = buildContest();
     const loadQuestionDetail = vi.fn().mockResolvedValue(undefined);
     render(
       <AdminQuestionStatsGallery
-        contest={contest}
-        dashboard={createContestResultDashboardMock(contest)}
+        contestType="paper_exam"
+        dashboard={createContestResultDashboardMock()}
         loading={false}
         error={null}
         loadQuestionDetail={loadQuestionDetail}
@@ -165,12 +128,11 @@ describe("AdminQuestionStatsGallery", () => {
   });
 
   it("orders question cards by score rate", () => {
-    const contest = buildContest();
-    const dashboard = createContestResultDashboardMock(contest);
+    const dashboard = createContestResultDashboardMock();
     dashboard.questions = dashboard.questions.slice(0, 2);
     render(
       <AdminQuestionStatsGallery
-        contest={contest}
+        contestType="paper_exam"
         dashboard={dashboard}
         loading={false}
         error={null}
@@ -188,11 +150,9 @@ describe("AdminQuestionStatsGallery", () => {
   });
 
   it("does not render for coding contests", () => {
-    const contest = buildContest({ contestType: "coding" });
-
     const { container } = render(
       <AdminQuestionStatsGallery
-        contest={contest}
+        contestType="coding"
         dashboard={null}
         loading={false}
         error={null}
