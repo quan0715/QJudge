@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "tsx scripts/prepare-assets.ts && react-router dev",
     "build": "tsx scripts/prepare-assets.ts && react-router build",
+    "check": "npm run typecheck && npm run build && tsx scripts/check-output.ts",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit"
   },

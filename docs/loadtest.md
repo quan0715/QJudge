@@ -32,7 +32,7 @@ python -m pip install -r loadtest/requirements.txt
 
 ```bash
 cd loadtest
-locust -f locustfile.py \
+locust -f locust_paper_exam.py \
   --users 5 \
   --spawn-rate 5 \
   --run-time 2m \
@@ -43,7 +43,7 @@ locust -f locustfile.py \
 若需要互動介面，改用：
 
 ```bash
-locust -f locustfile.py --host http://localhost:8080
+locust -f locust_paper_exam.py --host http://localhost:8080
 ```
 
 瀏覽器開啟 `http://localhost:8089`。
@@ -54,7 +54,7 @@ Smoke test 沒有登入或資料錯誤後，再從 repository root 執行較長�
 
 ```bash
 cd loadtest
-locust -f locustfile.py \
+locust -f locust_paper_exam.py \
   --users 200 \
   --spawn-rate 10 \
   --run-time 30m \
@@ -68,8 +68,7 @@ Burst 測試會讓大量使用者同時開始、提交或結束考試。只在�
 
 ```bash
 LT_ALLOW_HIGH_RISK_BURST=1 \
-locust -f locustfile.py \
-  --tags burst-start \
+locust -f locust_burst_start.py \
   --users 200 \
   --spawn-rate 200 \
   --headless \
@@ -121,7 +120,7 @@ Production 只在沒有考試與課程的時段執行，事前確認 contest 排
 - PostgreSQL connections／deadlocks、Redis memory、Celery queue 與 container CPU。
 - 測試過程中使用的 object storage endpoint 與 bucket 名稱，但不記錄 credential。
 
-Locust 目前主要覆蓋 `ExamStudentUser`，流程是登入、進入考試、開始考試、儲存答案、提交程式、查看排行榜與結束考試。`BurstStartUser`、`BurstSubmitUser` 與 `BurstEndUser` 只測單一高峰動作。
+紙筆考試用 `locust_paper_exam.py`，預設選擇 `Load Test Exam`。程式考試用 `LT_CONTEST_NAME='Load Test Coding' locust -f locustfile.py --host http://localhost:8080 ExamStudentUser`。兩者都以教室成員身分登入並開始考試。單點高峰使用 `locust_burst_start.py`、`locust_burst_submit.py` 或 `locust_burst_end.py`；測試程式提交時選擇 `Load Test Coding`。
 
 ## 停止與清理
 

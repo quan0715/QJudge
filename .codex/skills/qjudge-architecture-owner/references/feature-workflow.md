@@ -17,5 +17,5 @@
 - Extract usecases for multi-repo or complex business rules
 
 ## Phase 4 - Hardening
-- Run naming + architecture lints
+- Check import boundaries
 - Remove temporary boundary exceptions

@@ -5,11 +5,11 @@
 ## 模組責任
 
 - Frontend：收集瀏覽器操作與每五秒健康快照，維護本機序列 outbox，暫存螢幕分享與 Webcam 的短片段。
-- Backend：驗證考試與 run scope、代理 checkpoint、簽發 R2 上傳資訊、保存事件與證據 manifest，提供管理 UI 查詢。
-- Integrity Worker：依 run 的 frozen registry 將原始紀錄投影成 incident、判斷連線逾時並發出採證命令；不直接連 PostgreSQL 或 R2。
+- Backend：驗證考試與 run scope、代理 checkpoint、簽發物件儲存的上傳資訊、保存事件與證據 manifest，提供管理 UI 查詢。
+- Integrity Worker：依 run 的 frozen registry 將原始紀錄投影成 incident、判斷連線逾時並發出採證命令；不直接連 PostgreSQL 或物件儲存。
 - Redis：只保存最近 checkpoint 與短生命週期協調狀態，不作事件永久儲存。
 - PostgreSQL：保存 run、正規化事件、incident 關聯與證據 manifest；不保存每五秒的原始 batch。
-- R2：保存被 incident 採用的 WebM 證據片段，不保存整場錄影。
+- 物件儲存：保存被 incident 採用的 WebM 證據片段，不保存整場錄影。
 
 螢幕分享與 webcam 的中斷／恢復觀測共用 `useCaptureMonitoring`；只維護 `interrupted` 與送出事件，webcam 自動恢復及螢幕分享手動重授權各自保留，處罰仍由 worker/backend 決定。
 
@@ -39,11 +39,11 @@
 
 Frontend 依 contest/run 的 frozen device policy 決定是否啟用 `screen_share`、`webcam`。MediaRecorder 只保留本機短循環片段；incident escalated 時 Worker 回傳 retain command，預設採用事件前後各五秒。
 
-後續 checkpoint 一次完成：
+上傳流程分成以下步驟：
 
 1. 提交 manifest。
-2. Backend 回傳 R2 presigned upload。
-3. Frontend 直傳 WebM 到 R2。
+2. Backend 回傳物件儲存的預簽上傳資訊。
+3. Frontend 直傳 WebM 到物件儲存。
 4. Frontend 在下一個 checkpoint 回報完成。
 5. Backend 驗證 object 並把該來源標為 `available`。尚在處理的來源是 `pending`；無片段、上傳失敗或資料已清除時是 `unavailable`。管理端逐一顯示來源，不產生 `partial` 聚合狀態。
 
@@ -51,14 +51,4 @@ Frontend 依 contest/run 的 frozen device policy 決定是否啟用 `screen_sha
 
 ## Run 生命週期
 
-管理員手動建立並啟動 run，考後停止與封存，再決定銷毀運算資源或清除保留資料。管理 UI 只顯示當前狀態可執行的動作。Worker 所有寫入與生命週期命令皆走 scoped Backend Internal API。
-
-## 明確不支援
-
-- `POST /exam/events/`
-- 獨立 heartbeat endpoint 作為 integrity presence
-- 舊 screenshot / forced-capture API
-- 前端 incident 聚合與 hard-coded event priority taxonomy
-- Backend GET 觸發自動交卷
-- Celery 考試結束、鎖定強制交卷或 heartbeat timeout 背景任務
-- 整場 Webcam 或螢幕原始錄影留存
+教師設定監考與考試時間後，`integrity-reconciler` 依排程協調常駐的 `integrity-resident`。同一項服務處理多場考試，各 run 有獨立的 journal 與判定狀態。交卷後已收集的資料可在上傳期限內補送。封存、保留與清除資料的操作細節見 [Resident Integrity 操作指南](deployment/integrity-resident-dev.md)。

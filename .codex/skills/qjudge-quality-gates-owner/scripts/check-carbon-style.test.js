@@ -42,7 +42,7 @@ function runStagedFixture(t, stagedContent, workingTreeContent) {
   writeFileSync(file, stagedContent);
   assert.equal(runGit("add", "Component.module.scss").status, 0);
   writeFileSync(file, workingTreeContent);
-  return spawnSync("bash", [script, "--staged"], {
+  return spawnSync("bash", [script, "--staged", "--root", "."], {
     cwd: root,
     encoding: "utf8",
   });
@@ -101,8 +101,13 @@ test("staged gate reads the index instead of a clean working-tree version", (t) 
 
   assert.equal(result.status, 1);
   assert.match(result.stdout, /Component\.module\.scss/);
-  assert.match(result.stderr, /Carbon internal selectors/);
-  assert.match(result.stderr, /!important/);
+  assert.match(result.stdout, /carbon-internal-selector/);
+  assert.match(result.stdout, /important-declaration/);
+});
+
+test("comments that mention a forbidden selector are valid in the index", (t) => {
+  const result = runStagedFixture(t, "/* replaces .cds--btn and !important */", "");
+  assert.equal(result.status, 0, result.stderr || result.stdout);
 });
 
 test("staged gate ignores an unstaged blocker absent from the index", (t) => {
@@ -122,7 +127,7 @@ test("staged gate rejects invalid spacing variables and accepts Sass tokens", (t
     '@use "@carbon/layout";\n.root { padding: layout.$spacing-05; }',
   );
   assert.equal(blocked.status, 1);
-  assert.match(blocked.stderr, /does not emit --cds-spacing/);
+  assert.match(blocked.stdout, /invalid-carbon-spacing-variable/);
 
   const clean = runStagedFixture(
     t,
@@ -139,7 +144,7 @@ test("staged gate rejects type variables and accepts the type-style mixin", (t) 
     '@use "@carbon/type";\n.root { @include type.type-style("label-01"); }',
   );
   assert.equal(blocked.status, 1);
-  assert.match(blocked.stderr, /type token runtime variables/);
+  assert.match(blocked.stdout, /invalid-carbon-type-variable/);
 
   const clean = runStagedFixture(
     t,
@@ -156,7 +161,7 @@ test("staged gate rejects token fallbacks", (t) => {
     ".root { color: var(--cds-text-primary); }",
   );
   assert.equal(blocked.status, 1);
-  assert.match(blocked.stderr, /remove the var\(\) fallback/);
+  assert.match(blocked.stdout, /carbon-variable-fallback/);
 });
 
 test("help documents staged and all scopes", () => {

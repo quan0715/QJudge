@@ -207,26 +207,6 @@ test("does not blanket-exempt Carbon internals in application tests", (t) => {
   assert.equal(gateFixtureFinding?.disposition, "exception-review");
 });
 
-test("attaches exact policy decisions without hiding future raw controls", (t) => {
-  const result = runFixture(t, {
-    "features/app/components/SideMenu.tsx": `
-      export const SideMenu = () => <>
-        <button type="button">Question</button>
-        <input aria-label="Unexpected input" />
-      </>;
-    `,
-  });
-  const report = parseReport(result);
-  const rawControls = report.findings.filter(
-    (finding) => finding.rule === "raw-interactive-control",
-  );
-
-  assert.equal(rawControls.length, 2);
-  assert.equal(rawControls[0].disposition, "policy-reviewed");
-  assert.equal(rawControls[0].decision?.id, "composite-navigation-controls");
-  assert.equal(rawControls[1].disposition, "review");
-});
-
 test("strict mode exits non-zero only for blocking findings", (t) => {
   const blocking = runFixture(
     t,

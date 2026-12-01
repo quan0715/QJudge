@@ -3,9 +3,8 @@
 ## audit
 - 目標：完整清冊與債務分類，不把需要 context 的候選誤當 hard failure。
 - 命令：`node .codex/skills/qjudge-quality-gates-owner/scripts/audit-carbon-practices.js --root frontend/src`。
-- 狀態：`clean`、`findings`、`policy-reviewed`、`exception-review`、`not-applicable`。
-- disposition：`blocker`、`review`、`policy-reviewed`、`exception-review`。
-- `policy-reviewed` 必須來自 `carbon-audit-decisions.json` 的精確路徑與元件類型決策，且包含理由、owner 與移除條件。
+- 狀態：`clean`、`findings`、`exception-review`、`not-applicable`。
+- disposition：`blocker`、`review`、`exception-review`。
 
 ## staged (local fast path)
 - 目標：快速檢查已暫存檔案是否新增 blocker。
