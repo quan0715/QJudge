@@ -74,8 +74,13 @@ export function ExamStartSequence({ title, coding, starting, onStart }: Props) {
         smoothScroll: true,
         disableActiveInteraction: true,
         animate: !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-        onDestroyed: () => {
-          if (active) latestStart.current();
+        // A student can finish before Driver has committed its first animated
+        // step. In that case Driver skips onDestroyed, but still requests teardown.
+        onDestroyStarted: (_element, _step, { driver: instance }) => {
+          if (!active) return;
+          active = false;
+          instance.destroy();
+          latestStart.current();
         },
       });
       tour.drive();
