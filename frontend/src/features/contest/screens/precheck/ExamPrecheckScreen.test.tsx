@@ -166,9 +166,11 @@ describe("ExamPrecheckScreen starting the exam", () => {
     fireEvent.click(screen.getByTestId("precheck-step2-next-btn"));
     await act(async () => { fireEvent.click(screen.getByTestId("precheck-confirm-start-btn")); });
     expect(screen.getByRole("heading", { name: "precheck.display.preparing" })).toBeVisible();
-    for (let second = 0; second < 6; second++) {
-      await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
-    }
+    const requestsBeforeTour = mocks.startSession.mock.calls.length;
+    await act(async () => { await vi.advanceTimersByTimeAsync(6000); });
+    expect(mocks.startSession).toHaveBeenCalledTimes(requestsBeforeTour);
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "precheck.tour.skip" })); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
   };
 
   afterEach(() => {

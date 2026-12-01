@@ -1926,6 +1926,23 @@
     "contestName": "輸入競賽名稱"
   },
   "precheck": {
+    "tour": {
+      "ask": "需要畫面導覽嗎？",
+      "watch": "開始導覽",
+      "skip": "直接開始",
+      "demo": "示範試卷",
+      "prompt": "一分鐘等於六十秒。",
+      "codePrompt": "輸出 1 加 2 的結果。",
+      "timer": "剩餘時間",
+      "timerHint": "正式開考後，在這裡查看剩餘時間。",
+      "nav": "題目導覽",
+      "navHint": "從題目列表切換題目，也能查看作答進度。",
+      "answer": "作答區",
+      "answerHint": "閱讀題目並選擇或填寫答案。",
+      "codingHint": "閱讀題目，在編輯器撰寫並測試程式。",
+      "tools": "交卷",
+      "toolsHint": "完成作答後，按交卷並確認送出。"
+    },
     "display": {
       "preparing": "準備考試環境中",
       "settings": "顯示設定",

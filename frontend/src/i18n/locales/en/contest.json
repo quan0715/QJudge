@@ -1926,6 +1926,23 @@
     "contestName": "Enter contest name"
   },
   "precheck": {
+    "tour": {
+      "ask": "Take a quick tour?",
+      "watch": "Start tour",
+      "skip": "Start exam",
+      "demo": "Demo paper",
+      "prompt": "One minute equals sixty seconds.",
+      "codePrompt": "Print the sum of 1 and 2.",
+      "timer": "Time remaining",
+      "timerHint": "Check the remaining time here during the exam.",
+      "nav": "Question list",
+      "navHint": "Switch questions and check your progress here.",
+      "answer": "Answer area",
+      "answerHint": "Read the question and select or enter your answer.",
+      "codingHint": "Read the problem, then write and test your code in the editor.",
+      "tools": "Submit exam",
+      "toolsHint": "When finished, submit and confirm your exam."
+    },
     "display": {
       "preparing": "Preparing your test environment",
       "settings": "Display settings",

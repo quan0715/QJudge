@@ -64,12 +64,10 @@ import {
 } from "@/features/contest/anticheat/mediaApi";
 import { isStreamHealthy } from "@/features/contest/anticheat/mediaStreamHealth";
 import { BrandLockup } from "@/shared/brand/BrandLockup";
+import { ExamStartSequence } from "./ExamStartSequence";
 import { ExamPreferences, ExamStepTitle } from "./ExamEntryPresentation";
 import styles from "./ExamPrecheck.module.scss";
 
-
-
-const PREPARE_MS = 4000;
 const ATTENDANCE_READY_CHECK_IN_STATUSES = new Set(["photo_confirmed", "teacher_assisted"]);
 
 const ExamPrecheckScreen: React.FC = () => {
@@ -406,12 +404,6 @@ const ExamPrecheckScreen: React.FC = () => {
   ]);
 
   useEffect(() => {
-    if (phase !== "preparing") return;
-    const timer = setTimeout(() => setPhase("starting"), PREPARE_MS);
-    return () => clearTimeout(timer);
-  }, [phase]);
-
-  useEffect(() => {
     if (phase !== "starting") {
       startingRef.current = false;
       return;
@@ -506,18 +498,8 @@ const ExamPrecheckScreen: React.FC = () => {
   );
 
   if (phase !== "ready") {
-    return (
-      <main className={styles.page}>
-        <div className={styles.welcome}>
-          <div className={`${styles.welcomeContent} ${styles.preparing}`}>
-            <div role="status"><ExamStepTitle title={t("precheck.display.preparing")} /></div>
-            <p>{contest?.name}</p>
-            <ExamPreferences inline />
-            <div className={styles.attribution}><BrandLockup size={16} /></div>
-          </div>
-        </div>
-      </main>
-    );
+    return <ExamStartSequence title={contest?.name ?? ""} coding={contest?.contestType === "coding"}
+      starting={phase === "starting"} onStart={() => setPhase("starting")} />;
   }
 
   const stepLabel = t(

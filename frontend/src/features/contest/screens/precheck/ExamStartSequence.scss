@@ -1,0 +1,91 @@
+@use "@carbon/react/scss/spacing";
+@use "@carbon/react/scss/type";
+
+.edu-entry-demo {
+  [data-exam-shell] > header {
+    padding-inline-start: 1rem;
+  }
+  header > strong {
+    flex: 1;
+  }
+  [data-demo="nav"] * {
+    animation: none;
+  }
+  header > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+  .edu-entry-demo__mobile {
+    display: none;
+  }
+}
+.edu-entry-demo__answer {
+  height: 100%;
+  min-width: 0;
+}
+@media (max-width: 41.98rem) {
+  .edu-entry-demo .edu-entry-demo__mobile {
+    display: inline-flex;
+  }
+  .edu-entry-demo [data-exam-shell] aside[aria-label="題目導覽"] {
+    display: none;
+  }
+}
+.driver-popover.edu-entry-tour {
+  max-width: 20rem;
+  padding: spacing.$spacing-05;
+  border-radius: 0;
+  background: var(--cds-layer-01);
+  color: var(--cds-text-primary);
+  font-family: inherit;
+  box-shadow: 0 2px 6px var(--cds-shadow);
+}
+.driver-popover.edu-entry-tour .driver-popover-title {
+  @include type.type-style("heading-compact-01");
+  font-family: inherit;
+}
+.driver-popover.edu-entry-tour .driver-popover-description {
+  @include type.type-style("body-compact-01");
+  margin-top: spacing.$spacing-03;
+  font-family: inherit;
+  color: var(--cds-text-secondary);
+}
+.driver-popover.edu-entry-tour .driver-popover-progress-text {
+  @include type.type-style("label-01");
+  color: var(--cds-text-helper);
+}
+.driver-popover.edu-entry-tour .driver-popover-footer button {
+  @include type.type-style("body-compact-01");
+  padding: spacing.$spacing-02 spacing.$spacing-04;
+  border: 1px solid var(--cds-border-strong-01);
+  border-radius: 0;
+  background: var(--cds-layer-01);
+  color: var(--cds-text-primary);
+  text-shadow: none;
+  font-family: inherit;
+}
+.driver-popover.edu-entry-tour .driver-popover-footer .driver-popover-next-btn {
+  border-color: var(--cds-button-primary);
+  background: var(--cds-button-primary);
+  color: var(--cds-text-on-color);
+}
+.driver-popover.edu-entry-tour .driver-popover-close-btn {
+  color: var(--cds-icon-secondary);
+}
+.driver-popover.edu-entry-tour
+  .driver-popover-arrow-side-left.driver-popover-arrow {
+  border-left-color: var(--cds-layer-01);
+}
+.driver-popover.edu-entry-tour
+  .driver-popover-arrow-side-right.driver-popover-arrow {
+  border-right-color: var(--cds-layer-01);
+}
+.driver-popover.edu-entry-tour
+  .driver-popover-arrow-side-top.driver-popover-arrow {
+  border-top-color: var(--cds-layer-01);
+}
+.driver-popover.edu-entry-tour
+  .driver-popover-arrow-side-bottom.driver-popover-arrow {
+  border-bottom-color: var(--cds-layer-01);
+}

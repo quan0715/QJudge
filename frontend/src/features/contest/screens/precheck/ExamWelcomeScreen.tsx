@@ -11,6 +11,7 @@ import { getContestTypeModule } from "../../modules/registry";
 import { enterExamUseCase } from "@/core/usecases/exam/enterExam.usecase";
 import { examSessionRepository } from "@/infrastructure/api/repositories/exam.repository";
 import { ExamPreferences, ExamStepTitle } from "./ExamEntryPresentation";
+import { ExamStartSequence } from "./ExamStartSequence";
 import styles from "./ExamPrecheck.module.scss";
 
 export default function ExamWelcomeScreen() {
@@ -20,6 +21,7 @@ export default function ExamWelcomeScreen() {
   const navigate = useNavigate();
   const pending = useRef(false);
   const [busy, setBusy] = useState(false);
+  const [showTour, setShowTour] = useState(false);
   const [error, setError] = useState("");
   if (loading) return <PageLoading fullScreen />;
   if (!classroomId || !contestId) return <Navigate to="/dashboard" replace />;
@@ -40,11 +42,14 @@ export default function ExamWelcomeScreen() {
     if (result.success && result.navigateTo) {
       navigate(result.navigateTo, { replace: true });
     } else {
+      setShowTour(false);
       setError(result.error || t("error.startExamFailed"));
       pending.current = false;
       setBusy(false);
     }
   };
+
+  if (showTour) return <ExamStartSequence title={contest.name} coding={contest.contestType === "coding"} starting={busy} onStart={begin} />;
 
   return (
     <main className={styles.page}>
@@ -54,7 +59,7 @@ export default function ExamWelcomeScreen() {
           <p>{contest.name}</p>
           <ExamPreferences inline />
           {error && <InlineNotification kind="error" title={error} hideCloseButton />}
-          <Button renderIcon={ArrowRight} disabled={busy} onClick={begin}>
+          <Button renderIcon={ArrowRight} disabled={busy} onClick={() => contest.cheatDetectionEnabled ? void begin() : setShowTour(true)}>
             {t(contest.cheatDetectionEnabled ? "precheck.prepare" : "precheck.begin")}
           </Button>
           <div className={styles.attribution}><BrandLockup size={16} /></div>
