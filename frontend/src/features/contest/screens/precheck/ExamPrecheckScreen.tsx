@@ -14,6 +14,8 @@ import {
   ArrowLeft,
   Checkmark,
   ApplicationWeb,
+  Asleep,
+  Light,
   Keyboard,
   FitToScreen,
   ArrowRight,
@@ -64,7 +66,14 @@ import {
 } from "@/features/contest/anticheat/mediaApi";
 import { isStreamHealthy } from "@/features/contest/anticheat/mediaStreamHealth";
 import { BrandLockup } from "@/shared/brand/BrandLockup";
+import { IconModeSwitcher } from "@/shared/ui/navigation/IconModeSwitcher";
+import { TextModeSwitcher } from "@/shared/ui/navigation/TextModeSwitcher";
+import { useTheme } from "@/shared/ui/theme/ThemeContext";
+import { useContentLanguage } from "@/shared/contexts/ContentLanguageContext";
+import { SUPPORTED_LANGUAGES } from "@/i18n/languages";
 import styles from "./ExamPrecheck.module.scss";
+
+const languageOptions = SUPPORTED_LANGUAGES.map(({ id, label, shortLabel }) => ({ value: id, label, shortLabel }));
 
 const COUNTDOWN_SECONDS = 3;
 const ATTENDANCE_READY_CHECK_IN_STATUSES = new Set(["photo_confirmed", "teacher_assisted"]);
@@ -72,6 +81,8 @@ const ATTENDANCE_READY_CHECK_IN_STATUSES = new Set(["photo_confirmed", "teacher_
 const ExamPrecheckScreen: React.FC = () => {
   const { t } = useTranslation(["contest", "common"]);
   const navigate = useNavigate();
+  const { theme, setPreference } = useTheme();
+  const { contentLanguage, setContentLanguage } = useContentLanguage();
   const { classroomId } = useParams<{ classroomId?: string }>();
   const { contestId, contest, loading, error, clearError, startSession } =
     useExamSessionFlow();
@@ -123,11 +134,15 @@ const ExamPrecheckScreen: React.FC = () => {
   const [envTestRunning, setEnvTestRunning] = useState(false);
 
   useEffect(() => {
-    setEnvChecks(createEnvironmentChecks(t, {
+    const localized = createEnvironmentChecks(t, {
       requireScreenShare: checkFilter.requireScreenShare,
       requireSingleMonitor: checkFilter.requireSingleMonitor,
       enableWebcam: checkFilter.enableWebcam,
-    }));
+    });
+    setEnvChecks(previous => {
+      if (previous.length !== localized.length || previous.some((item, i) => item.id !== localized[i].id)) return localized;
+      return previous.map((item, i) => ({ ...item, label: localized[i].label }));
+    });
   }, [checkFilter.requireScreenShare, checkFilter.requireSingleMonitor, checkFilter.enableWebcam, t]);
   const [startedContestId, setStartedContestId] = useState<string | null>(null);
   const [countdown, setCountdown] = useState<number | null>(null);
@@ -515,14 +530,15 @@ const ExamPrecheckScreen: React.FC = () => {
         </aside>
         <section className={styles.panel}>
           <header className={styles.toolbar}>
-            <Button
-              kind="ghost"
-              size="sm"
-              data-testid="precheck-back-dashboard-btn"
-              onClick={handleBackToDashboard}
-            >
-              {t("precheck.backToDashboard")}
-            </Button>
+            <TextModeSwitcher value={contentLanguage} options={languageOptions}
+              onChange={setContentLanguage} ariaLabel={t("common:language.title")} />
+            <IconModeSwitcher<"light" | "dark">
+              value={theme === "g100" || theme === "g90" ? "dark" : "light"}
+              options={[
+                { value: "light", label: t("common:theme.light"), icon: Light },
+                { value: "dark", label: t("common:theme.dark"), icon: Asleep },
+              ]}
+              onChange={setPreference} ariaLabel={t("common:theme.title")} />
           </header>
           <div className={styles.body} key={currentStep}>
             {error && (
@@ -698,15 +714,6 @@ const ExamPrecheckScreen: React.FC = () => {
                   {needsAttendance
                     ? t("precheck.checkIn")
                     : t("precheck.eligibility.nextStep")}
-                </Button>
-              )}
-              {currentStep === 1 && !monitoringPlan.allowed && (
-                <Button
-                  kind="primary"
-                  data-testid="precheck-return-btn"
-                  onClick={handleBackToDashboard}
-                >
-                  {t("precheck.backToDashboard")}
                 </Button>
               )}
               {currentStep === 1 &&

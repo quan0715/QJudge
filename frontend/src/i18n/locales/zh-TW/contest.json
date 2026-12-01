@@ -1926,6 +1926,7 @@
     "contestName": "輸入競賽名稱"
   },
   "precheck": {
+    "popupBlocked": "請允許本站開啟新分頁，再按一次開始考試。",
     "permissions": "存取與權限",
     "ruleScreen": "全螢幕作答",
     "ruleSubmit": "儲存與交卷",

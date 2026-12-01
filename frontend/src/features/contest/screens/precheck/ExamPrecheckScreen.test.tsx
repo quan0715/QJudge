@@ -34,6 +34,7 @@ vi.mock("react-i18next", () => {
   };
 });
 
+vi.mock("@/shared/contexts/ContentLanguageContext", () => ({ useContentLanguage: () => ({ contentLanguage: "zh-TW", setContentLanguage: vi.fn() }) }));
 vi.mock("@/shared/ui/theme/ThemeContext", () => ({ useTheme: () => ({ theme: "white" }) }));
 
 vi.mock("react-router-dom", () => ({

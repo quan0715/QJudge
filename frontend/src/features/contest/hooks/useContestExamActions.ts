@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useRef } from "react";
 import type { NavigateFunction } from "react-router-dom";
 import type { ContestDetail } from "@/core/entities/contest.entity";
 import { enterExamUseCase } from "@/core/usecases/exam/enterExam.usecase";
@@ -42,6 +42,7 @@ import useExamSubmissionProgress from "@/features/contest/hooks/useExamSubmissio
 import {
   getClassroomContestDashboardPath,
   getClassroomContestPrecheckPath,
+  getClassroomContestSolvePath,
 } from "@/features/contest/domain/contestRoutePolicy";
 
 type RefreshFn = () => Promise<void>;
@@ -50,11 +51,13 @@ type ErrorHandler = (message: string) => void;
 interface UseContestExamActionsParams {
   contest: ContestDetail | null;
   contestId?: string;
+  classroomId?: string;
   hasEnded: boolean;
   refreshContest: RefreshFn;
   navigate: NavigateFunction;
   messages: {
     startError: string;
+    popupBlocked: string;
     endError: string;
     exitError: string;
   };
@@ -64,6 +67,7 @@ interface UseContestExamActionsParams {
 export const useContestExamActions = ({
   contest,
   contestId,
+  classroomId: routeClassroomId,
   hasEnded,
   refreshContest,
   navigate,
@@ -86,6 +90,8 @@ export const useContestExamActions = ({
     clearPrecheckWebcamHandoff(true);
   }, []);
 
+  const examTab = useRef<{ contestId: string; window: Window } | null>(null);
+
   const handleStartExam = useCallback(async () => {
     if (!contest || !contestId) return;
 
@@ -95,12 +101,41 @@ export const useContestExamActions = ({
     }
 
     const module = getContestTypeModule(contest.contestType);
-    const answeringEntryPath = module.student.getAnsweringEntryPath(contest.id, contest);
-    const classroomId = contest.boundClassroomId;
-    const precheckPath = classroomId
-      ? getClassroomContestPrecheckPath(classroomId, contest.id)
-      : undefined;
+    const classroomId = routeClassroomId || contest.boundClassroomId;
+    if (!classroomId) {
+      onError(messages.startError);
+      return;
+    }
+    const answeringEntryPath = module.student.getAnsweringEntryPath(contest.id, { ...contest, boundClassroomId: classroomId });
+    const precheckPath = getClassroomContestPrecheckPath(classroomId, contest.id);
 
+    // Open during the click so the browser can grant a tab before the start API settles.
+    const previous = examTab.current;
+    if (previous?.contestId === contestId && !previous.window.closed && contest.examStatus !== "submitted") {
+      try {
+        const url = previous.window.location;
+        const solvePath = getClassroomContestSolvePath(classroomId, contestId);
+        const onExamPage = url.pathname === precheckPath || url.pathname === solvePath ||
+          url.pathname.startsWith(`${solvePath}/`);
+        if (url.href === "about:blank" || onExamPage) {
+          previous.window.focus();
+          return;
+        }
+      } catch {
+        // The student may have navigated the tab to another origin.
+      }
+    }
+    const tab = window.open("about:blank", "_blank");
+    if (!tab) {
+      onError(messages.popupBlocked);
+      return;
+    }
+    tab.opener = null;
+    examTab.current = { contestId, window: tab };
+    if (contest.examStatus === "in_progress" && !contest.cheatDetectionEnabled) {
+      tab.location.replace(answeringEntryPath);
+      return;
+    }
     const result = await enterExamUseCase({
       contestId: contest.id,
       cheatDetectionEnabled: contest.cheatDetectionEnabled,
@@ -108,13 +143,14 @@ export const useContestExamActions = ({
       precheckPath,
     }, examSessionRepository);
 
-    if (result.success && result.navigateTo) {
-      await refreshContest();
-      navigate(result.navigateTo);
-    } else {
+    if (!result.success || !result.navigateTo) {
+      tab.close();
       onError(result.error || messages.startError);
+      return;
     }
-  }, [contest, contestId, messages.startError, navigate, onError, refreshContest]);
+    if (!tab.closed) tab.location.replace(result.navigateTo);
+    await refreshContest();
+  }, [contest, contestId, routeClassroomId, messages.startError, messages.popupBlocked, onError, refreshContest]);
 
   const handleEndExam = useCallback(async () => {
     if (!contest) return;

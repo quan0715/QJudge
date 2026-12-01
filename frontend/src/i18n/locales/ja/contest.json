@@ -1693,6 +1693,7 @@
     "contestName": "コンテスト名を入力"
   },
   "precheck": {
+    "popupBlocked": "このサイトのポップアップを許可してから、もう一度試験を開始してください。",
     "permissions": "アクセスと権限",
     "ruleScreen": "全画面での解答",
     "ruleSubmit": "保存と提出",

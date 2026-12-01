@@ -44,8 +44,8 @@
 }
 
 .panel { min-height: 0; }
-.toolbar { display: flex; justify-content: flex-end; border-bottom: 1px solid var(--cds-border-subtle); }
-.toolbar button { min-height: 3rem; }
+.toolbar { display: flex; justify-content: flex-end; align-items: center; gap: layout.$spacing-03; padding: layout.$spacing-02 layout.$spacing-03; border-bottom: 1px solid var(--cds-border-subtle); }
+
 .body {
   flex: 1;
   min-height: 0;

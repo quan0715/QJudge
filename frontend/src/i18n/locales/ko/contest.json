@@ -1693,6 +1693,7 @@
     "contestName": "대회 이름 입력"
   },
   "precheck": {
+    "popupBlocked": "이 사이트의 팝업을 허용한 뒤 시험을 다시 시작하세요.",
     "permissions": "접근 및 권한",
     "ruleScreen": "전체 화면 응시",
     "ruleSubmit": "저장 및 제출",
