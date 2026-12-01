@@ -1926,11 +1926,56 @@
     "contestName": "輸入競賽名稱"
   },
   "precheck": {
-    "backToDashboard": "返回儀表板",
-    "countdown": {
-      "entering": "正在進入考場...",
-      "starting": "考試即將開始"
+    "tour": {
+      "ask": "需要畫面導覽嗎？",
+      "watch": "開始導覽",
+      "skip": "直接開始",
+      "demo": "示範試卷",
+      "prompt": "一分鐘等於六十秒。",
+      "codePrompt": "輸出 1 加 2 的結果。",
+      "timer": "剩餘時間",
+      "timerHint": "正式開考後，在這裡查看剩餘時間。",
+      "nav": "題目導覽",
+      "navHint": "從題目列表切換題目，也能查看作答進度。",
+      "answer": "作答區",
+      "answerHint": "閱讀題目並選擇或填寫答案。",
+      "codingHint": "閱讀題目，在編輯器撰寫並測試程式。",
+      "tools": "交卷",
+      "toolsHint": "完成作答後，按交卷並確認送出。"
     },
+    "display": {
+      "preparing": "準備考試環境中",
+      "settings": "顯示設定",
+      "language": "系統語言",
+      "hint": "只影響系統介面，不會變更考試語言。",
+      "open": "開啟選單",
+      "close": "關閉選單"
+    },
+    "welcome": "歡迎參加這場考試",
+    "prepare": "進入考前準備",
+    "complete": "完成作答",
+    "received": "試卷已送出",
+    "overviewLink": "返回考試主頁",
+    "popupBlocked": "請允許本站開啟新分頁，再按一次開始考試。",
+    "permissions": "存取與權限",
+    "ruleScreen": "全螢幕作答",
+    "ruleSubmit": "儲存與交卷",
+    "deadline": "截止時間 {{time}}",
+    "stepCount": "步驟 {{step}} / 3",
+    "overview": "本場考試",
+    "ready": "裝置已就緒",
+    "begin": "開始作答",
+    "resume": "繼續作答",
+    "checkIn": "回主頁簽到",
+    "actions": {
+      "graphics": "檢查瀏覽器",
+      "singleMonitor": "檢查顯示器",
+      "shareScreen": "分享整個螢幕",
+      "webcam": "開啟攝影機",
+      "fullscreen": "進入全螢幕",
+      "interaction": "確認頁面可操作"
+    },
+    "backToDashboard": "返回儀表板",
     "description": "進入考場前請先完成環境檢測。未通過檢測者將無法作答。",
     "eligibility": {
       "group": "參賽資格",

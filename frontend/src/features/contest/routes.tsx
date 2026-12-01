@@ -10,6 +10,8 @@ const AdminDashboardScreen = lazy(() => import("./screens/admin/AdminDashboardSc
 const AttendanceProjectionScreen = lazy(() => import("./screens/admin/attendance/AttendanceProjectionScreen"));
 const StudentAttendanceScanScreen = lazy(() => import("./screens/attendance/StudentAttendanceScanScreen"));
 const StudentExamDemoScreen = lazy(() => import("./screens/examDemo/StudentExamDemoScreen"));
+const ExamWelcomeScreen = lazy(() => import("./screens/precheck/ExamWelcomeScreen"));
+const ExamReceiptScreen = lazy(() => import("./screens/precheck/ExamReceiptScreen"));
 const ExamPrecheckScreen = lazy(() => import("./screens/precheck/ExamPrecheckScreen"));
 
 // ── Classroom-scoped contest routes (/classrooms/:classroomId/contest/:contestId) ──
@@ -118,4 +120,20 @@ export const classroomExamPrecheckRoute = (
       </ContestProvider>
     }
   />
+);
+
+export const classroomExamWelcomeRoute = (
+  <Route path="/classrooms/:classroomId/contest/:contestId/exam-welcome" element={
+    <ContestProvider enableLiveMonitoring={false} enableRuntimePolling={false}>
+      <RouteLoadingBoundary><ExamWelcomeScreen /></RouteLoadingBoundary>
+    </ContestProvider>
+  } />
+);
+
+export const classroomExamReceiptRoute = (
+  <Route path="/classrooms/:classroomId/contest/:contestId/submitted" element={
+    <ContestProvider enableLiveMonitoring={false} enableRuntimePolling={false}>
+      <RouteLoadingBoundary><ExamReceiptScreen /></RouteLoadingBoundary>
+    </ContestProvider>
+  } />
 );

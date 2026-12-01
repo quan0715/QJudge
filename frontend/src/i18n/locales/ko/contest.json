@@ -1693,11 +1693,56 @@
     "contestName": "대회 이름 입력"
   },
   "precheck": {
-    "backToDashboard": "대시보드로 돌아가기",
-    "countdown": {
-      "entering": "시험장에 입장하고 있습니다...",
-      "starting": "시험이 곧 시작됩니다"
+    "tour": {
+      "ask": "화면을 간단히 둘러볼까요?",
+      "watch": "둘러보기 시작",
+      "skip": "시험 시작",
+      "demo": "예시 시험지",
+      "prompt": "1분은 60초입니다.",
+      "codePrompt": "1과 2의 합을 출력하세요.",
+      "timer": "남은 시간",
+      "timerHint": "시험이 시작되면 여기에서 남은 시간을 확인하세요.",
+      "nav": "문항 목록",
+      "navHint": "문항을 이동하고 답안 진행 상황을 확인하세요.",
+      "answer": "답안 영역",
+      "answerHint": "문제를 읽고 답을 선택하거나 입력하세요.",
+      "codingHint": "문제를 읽고 편집기에서 코드를 작성하고 테스트하세요.",
+      "tools": "시험 제출",
+      "toolsHint": "답안을 작성한 뒤 제출하고 확인하세요."
     },
+    "display": {
+      "preparing": "응시 환경을 준비하는 중",
+      "settings": "표시 설정",
+      "language": "시스템 언어",
+      "hint": "화면 표시 언어만 바뀌며 시험 언어는 변경되지 않습니다.",
+      "open": "메뉴 열기",
+      "close": "메뉴 닫기"
+    },
+    "welcome": "시험에 오신 것을 환영합니다",
+    "prepare": "시험 준비하기",
+    "complete": "응시 완료",
+    "received": "답안이 제출되었습니다",
+    "overviewLink": "시험 개요로 돌아가기",
+    "popupBlocked": "이 사이트의 팝업을 허용한 뒤 시험을 다시 시작하세요.",
+    "permissions": "접근 및 권한",
+    "ruleScreen": "전체 화면 응시",
+    "ruleSubmit": "저장 및 제출",
+    "deadline": "마감 {{time}}",
+    "stepCount": "{{step}} / 3단계",
+    "overview": "시험 안내",
+    "ready": "장치 준비 완료",
+    "begin": "응시 시작",
+    "resume": "이어서 응시",
+    "checkIn": "시험 페이지에서 출석 확인",
+    "actions": {
+      "graphics": "브라우저 확인",
+      "singleMonitor": "디스플레이 확인",
+      "shareScreen": "전체 화면 공유",
+      "webcam": "카메라 켜기",
+      "fullscreen": "전체 화면으로 전환",
+      "interaction": "페이지 조작 확인"
+    },
+    "backToDashboard": "대시보드로 돌아가기",
     "description": "시험 전 환경 체크를 완료해 주세요. 통과하지 못하면 응시가 제한됩니다.",
     "eligibility": {
       "group": "응시 자격",

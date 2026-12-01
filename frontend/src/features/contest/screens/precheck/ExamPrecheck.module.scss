@@ -1,177 +1,221 @@
 @use "@carbon/layout";
 @use "@carbon/type";
-@use "@carbon/motion";
 
-// ─── Animated gradient background ───
 .page {
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  padding: layout.$spacing-05;
-  position: relative;
-  overflow: hidden;
-  background:
-    radial-gradient(ellipse at 15% 85%, rgba(15, 98, 254, 0.07) 0%, transparent 45%),
-    radial-gradient(ellipse at 85% 15%, rgba(120, 60, 220, 0.05) 0%, transparent 45%),
-    radial-gradient(ellipse at 50% 50%, rgba(0, 0, 0, 0.15) 0%, transparent 70%),
-    var(--cds-background);
-  background-size: 200% 200%;
-  animation: gradientShift 16s ease-in-out infinite;
-
-  // Subtle vignette overlay
-  &::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: radial-gradient(ellipse at center, transparent 40%, rgba(0, 0, 0, 0.25) 100%);
-    pointer-events: none;
-    z-index: 0;
-  }
-
-  > * {
-    position: relative;
-    z-index: 1;
-  }
-}
-
-@keyframes gradientShift {
-  0%   { background-position: 0% 50%; }
-  25%  { background-position: 50% 0%; }
-  50%  { background-position: 100% 50%; }
-  75%  { background-position: 50% 100%; }
-  100% { background-position: 0% 50%; }
+  height: 100svh;
+  min-height: 0;
+  padding: layout.$spacing-09;
+  background-color: var(--cds-layer-01);
+  background-image:
+    radial-gradient(ellipse 95% 75% at 22% 18%, color-mix(in srgb, var(--cds-interactive) 5%, transparent), transparent 72%),
+    radial-gradient(ellipse 90% 80% at 78% 82%, color-mix(in srgb, var(--cds-support-info) 4%, transparent), transparent 72%);
 }
 
 .container {
-  width: 100%;
-  max-width: 720px;
+  display: grid;
+  grid-template-columns: minmax(18rem, 1fr) minmax(0, 1.55fr);
+  gap: layout.$spacing-10;
+  height: 100%;
+  max-width: 88rem;
+  margin-inline: auto;
 }
 
-// ─── Step content with fade-slide transition ───
-.stepContent {
-  animation: stepFadeIn 400ms motion.motion(entrance, productive) both;
-}
-
-@keyframes stepFadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-// ─── Check item rows ───
-.checkList {
+.summary, .summaryBottom, .examCard, .panel, .stepContent, .checkList {
   display: flex;
   flex-direction: column;
-  gap: layout.$spacing-04;
+  min-width: 0;
 }
 
+.summary {
+  justify-content: space-between;
+  padding-top: layout.$spacing-07;
+  h1 { @include type.type-style("heading-07"); line-height: 1.14; overflow-wrap: anywhere; }
+}
+
+.summaryBottom, .stepContent { gap: layout.$spacing-06; }
+.examCard, .panel, .footer { background: var(--cds-background); }
+.examCard {
+  gap: layout.$spacing-04;
+  padding: layout.$spacing-06;
+  border: 1px solid var(--cds-border-subtle);
+  overflow-wrap: anywhere;
+  strong { @include type.type-style("heading-compact-02"); }
+  span { display: flex; align-items: center; gap: layout.$spacing-03; color: var(--cds-text-secondary); }
+}
+
+.panel { min-height: 0; view-transition-name: edu-exam-panel; }
+.toolbar { display: flex; justify-content: flex-end; align-items: center; gap: layout.$spacing-03; padding: layout.$spacing-02 layout.$spacing-03; border-bottom: 1px solid var(--cds-border-subtle); }
+
+.body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: layout.$spacing-07;
+  h2 { @include type.type-style("heading-03"); display: flex; align-items: center; gap: layout.$spacing-03; }
+}
+.rules {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  li { display: grid; grid-template-columns: 1.25rem minmax(0, 1fr); gap: layout.$spacing-04; padding-block: layout.$spacing-05; }
+  li + li { border-top: 1px solid var(--cds-border-subtle); }
+  h3 { @include type.type-style("heading-compact-01"); }
+  p { @include type.type-style("body-compact-01"); margin-top: layout.$spacing-02; color: var(--cds-text-secondary); }
+  svg { color: var(--cds-icon-secondary); }
+}
+
+.checkList { gap: layout.$spacing-04; }
 .checkItem {
   display: flex;
   align-items: center;
   gap: layout.$spacing-04;
-  padding: layout.$spacing-04 layout.$spacing-05;
-  background: var(--cds-layer-01);
-  border-radius: 4px;
-  transition: background-color 200ms motion.motion(standard, productive),
-              transform 200ms motion.motion(standard, productive),
-              opacity 200ms motion.motion(standard, productive);
+  padding: layout.$spacing-05;
+  border: 1px solid var(--cds-border-subtle);
+  &[data-status="pass"] { border-color: var(--cds-support-success); }
+  &[data-status="fail"] { border-color: var(--cds-support-error); }
+}
+.readyList {
+  list-style: none;
+  padding: 0;
+  li { display: flex; align-items: center; gap: layout.$spacing-04; padding-block: layout.$spacing-03; }
+  svg { color: var(--cds-support-success); }
+}
+.checkItem[data-status="pass"] > svg { color: var(--cds-support-success); }
+.checkItem[data-status="fail"] > svg { color: var(--cds-support-error); }
+.checkLabelRow { display: flex; align-items: center; justify-content: space-between; gap: layout.$spacing-03; }
+.checkLabel { @include type.type-style("heading-compact-01"); }
+.checkDetail, .checkStatusText { @include type.type-style("helper-text-01"); color: var(--cds-text-secondary); }
+.checkDetail { margin-top: layout.$spacing-02; }
+
+.footer, .actions, .progress { display: flex; align-items: center; }
+.footer { justify-content: space-between; border-top: 1px solid var(--cds-border-subtle); }
+.actions { align-self: stretch; align-items: stretch; button { min-height: 4rem; max-width: none; } }
+.progress {
+  padding-inline: layout.$spacing-06;
+  gap: layout.$spacing-04;
+  small, strong { display: block; }
+  small { @include type.type-style("label-01"); color: var(--cds-text-secondary); }
+  strong { @include type.type-style("heading-compact-01"); }
+}
+.ring {
+  display: grid;
+  place-items: center;
+  position: relative;
+  width: 2.5rem;
+  height: 2.5rem;
+  svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    transform: rotate(-90deg);
+    fill: none;
+    stroke: var(--cds-border-subtle);
+    stroke-width: 2;
+  }
+  circle:last-child {
+    stroke: var(--cds-border-interactive);
+    stroke-linecap: round;
+  }
 }
 
-.checkItem[data-status="running"] {
-  background: var(--cds-layer-hover-01);
+$ease-rise: cubic-bezier(.2, 0, .2, 1);
+@media (prefers-reduced-motion: no-preference) {
+  .ring circle:last-child { transition: stroke-dashoffset 280ms $ease-rise; }
+  .reveal span { animation: reveal 560ms var(--reveal-delay) $ease-rise both; }
+  .transitioning .reveal span { animation-play-state: paused; }
+  .checkItem[data-status="pass"] { animation: passed 520ms $ease-rise; }
+}
+@keyframes reveal {
+  from { opacity: 0; filter: blur(5px); }
+  to { opacity: 1; filter: blur(0); }
+}
+@keyframes passed {
+  from { background-color: color-mix(in srgb, var(--cds-support-success) 14%, transparent); }
+  to { background-color: transparent; }
 }
 
-.checkItem[data-status="pass"] {
-  animation: checkPassPulse 500ms motion.motion(entrance, productive) both;
+html.transitioning::view-transition-group(root),
+html.transitioning::view-transition-new(root) { animation: none; }
+html.transitioning::view-transition-old(root) { display: none; }
+::view-transition-group(edu-exam-panel) {
+  animation-duration: 440ms;
+  animation-timing-function: $ease-rise;
+  overflow: clip;
+}
+::view-transition-old(edu-exam-panel), ::view-transition-new(edu-exam-panel) {
+  transform-origin: center;
+  backface-visibility: hidden;
+}
+::view-transition-old(edu-exam-panel) { animation: panel-out 180ms ease-in both; }
+::view-transition-new(edu-exam-panel) { animation: panel-in 340ms 100ms $ease-rise both; }
+@keyframes panel-out {
+  from { opacity: 1; transform: perspective(1600px) rotateY(0) scale(1); }
+  to { opacity: 0; transform: perspective(1600px) rotateY(-10deg) scale(.98); }
+}
+@keyframes panel-in {
+  from { opacity: 0; transform: perspective(1600px) rotateY(12deg) translateX(16px) scale(.98); }
+  to { opacity: 1; transform: perspective(1600px) rotateY(0) translateX(0) scale(1); }
+}
+@media (max-width: 66rem) {
+  .page { padding: layout.$spacing-07; }
+  .container { gap: layout.$spacing-07; grid-template-columns: minmax(15rem, 1fr) minmax(0, 1.7fr); }
+  .summary h1 { @include type.type-style("heading-06"); }
+}
+@media (max-width: 48rem) {
+  .page { padding: layout.$spacing-05; }
+  .container { gap: layout.$spacing-05; grid-template-columns: minmax(0,1fr); grid-template-rows: auto minmax(0,1fr); }
+  .summary { flex-direction: row; align-items: center; padding: 0; gap: layout.$spacing-03; }
+  .summary h1 { @include type.type-style("heading-03"); }
+  .examCard, .progress strong, .ring { display: none; }
+  .body, .progress { padding: layout.$spacing-04; }
+  .actions { min-width: 0; button { padding-inline: layout.$spacing-04; min-height: 3rem; } }
+  .actions svg { display: none; }
 }
 
-.checkItem[data-status="fail"] {
-  animation: checkFailShake 400ms motion.motion(entrance, productive) both;
-}
-
-.checkItem[data-status="blocked"] {
-  background: var(--cds-layer-02);
-}
-
-@keyframes checkFailShake {
-  0%, 100% { transform: translateX(0); }
-  20% { transform: translateX(-4px); }
-  40% { transform: translateX(4px); }
-  60% { transform: translateX(-2px); }
-  80% { transform: translateX(2px); }
-}
-
-@keyframes checkPassPulse {
-  0% { transform: scale(1); }
-  40% { transform: scale(1.01); }
-  100% { transform: scale(1); }
-}
-
-.checkIcon {
-  flex-shrink: 0;
-  width: 20px;
-  height: 20px;
+.welcome {
+  height: 100%;
+  max-width: 88rem;
+  margin-inline: auto;
   display: flex;
-  align-items: center;
-  justify-content: center;
+  align-items: safe center;
+  overflow: auto;
 }
-
-.checkLabelRow {
+.welcomeContent {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: layout.$spacing-03;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: clamp(1.5rem, 4vh, 2.5rem);
+  padding-inline: clamp(0rem, 5vw, 5rem);
+  max-width: 100%;
+  min-inline-size: min(42rem, 100%);
+  padding-block: layout.$spacing-03;
+  > :global(.onboarding-preferences) { inline-size: min(36rem, 100%); padding-block-end: 0; }
+  h1 { @include type.type-style("fluid-display-01", $fluid: true); overflow-wrap: anywhere; }
+  p { @include type.type-style("heading-03"); color: var(--cds-text-secondary); }
 }
-
-.checkLabel {
-  font-weight: 500;
+@media (prefers-reduced-motion: no-preference) {
+  .preparing .reveal span {
+    display: inline-block;
+    white-space: pre;
+    animation: reveal 560ms $ease-rise both, prepare-bounce 1.6s cubic-bezier(.4, 0, .2, 1) infinite;
+    animation-delay: var(--reveal-delay), calc(600ms + var(--reveal-delay) * 5);
+  }
 }
-
-.checkStatusText {
-  @include type.type-style("helper-text-01");
-  font-weight: 600;
+@keyframes prepare-bounce {
+  0%, 40%, 100% { transform: translateY(0); }
+  20% { transform: translateY(-.18em); }
 }
-
-.checkStatusText[data-status="pending"] {
-  color: var(--cds-text-secondary);
-}
-
-.checkStatusText[data-status="running"] {
-  color: var(--cds-support-info);
-}
-
-.checkStatusText[data-status="pass"] {
-  color: var(--cds-support-success);
-}
-
-.checkStatusText[data-status="fail"] {
-  color: var(--cds-support-error);
-}
-
-.checkStatusText[data-status="blocked"] {
-  color: var(--cds-support-warning);
-}
-
-.checkDetail {
-  @include type.type-style("helper-text-01");
-  color: var(--cds-text-secondary);
-  margin-top: layout.$spacing-01;
-}
-
-// ─── Nav buttons row ───
-.navRow {
+.attribution { border-top: 1px solid var(--cds-border-subtle); padding-top: layout.$spacing-05; width: 100%; }
+.receipt {
+  margin: auto;
   display: flex;
-  justify-content: space-between;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: layout.$spacing-06;
+  width: min(100%, 25rem);
+  overflow-wrap: anywhere;
+  > svg { color: var(--cds-support-success); }
 }
-
-.navRowEnd {
-  display: flex;
-  justify-content: flex-end;
-}
+.receiptBody { display: flex; flex: 1; min-height: 0; padding: layout.$spacing-06; overflow: auto; }

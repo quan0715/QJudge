@@ -211,7 +211,7 @@ describe("PaperExamAnsweringScreen contest refresh ownership", () => {
     mocks.flushPendingUploads.mockReturnValue(monitoringRequest);
     render(<MemoryRouter initialEntries={["/classrooms/classroom-1/contest/contest-1/solve"]}>
       <Routes><Route path="/classrooms/:classroomId/contest/:contestId/solve" element={<PaperExamAnsweringScreen />} />
-        <Route path="/classrooms/:classroomId/contest/:contestId" element={<p>Submitted</p>} /></Routes>
+        <Route path="/classrooms/:classroomId/contest/:contestId/submitted" element={<p>Submitted</p>} /></Routes>
     </MemoryRouter>);
     fireEvent.click(screen.getByTestId("paper-exam-open-submit-review-btn"));
     fireEvent.click(screen.getByTestId("paper-exam-submit-confirm-btn"));
@@ -226,6 +226,7 @@ describe("PaperExamAnsweringScreen contest refresh ownership", () => {
     });
     // Monitoring never holds a submission hostage: it goes through either way.
     expect(mocks.submitExam).toHaveBeenCalledOnce();
+    expect(screen.getByText("Submitted")).toBeInTheDocument();
     expect(mocks.flushAll.mock.invocationCallOrder[0]).toBeLessThan(mocks.submitExam.mock.invocationCallOrder[0]);
     expect(mocks.flushPendingUploads.mock.invocationCallOrder[0]).toBeLessThan(mocks.submitExam.mock.invocationCallOrder[0]);
   });
@@ -235,7 +236,7 @@ describe("PaperExamAnsweringScreen contest refresh ownership", () => {
     mocks.flushAutoSaves.mockReturnValue(new Promise<void>((resolve) => { resolveSave = resolve; }));
     render(<MemoryRouter initialEntries={["/classrooms/classroom-1/contest/contest-1/solve"]}>
       <Routes><Route path="/classrooms/:classroomId/contest/:contestId/solve" element={<PaperExamAnsweringScreen />} />
-        <Route path="/classrooms/:classroomId/contest/:contestId" element={<p>Submitted</p>} /></Routes>
+        <Route path="/classrooms/:classroomId/contest/:contestId/submitted" element={<p>Submitted</p>} /></Routes>
     </MemoryRouter>);
     fireEvent.click(screen.getByTestId("paper-exam-open-submit-review-btn"));
     fireEvent.click(screen.getByTestId("paper-exam-submit-confirm-btn"));
@@ -244,6 +245,7 @@ describe("PaperExamAnsweringScreen contest refresh ownership", () => {
     expect(mocks.submitExam).not.toHaveBeenCalled();
     await act(async () => { resolveSave(); await vi.advanceTimersByTimeAsync(4000); });
     expect(mocks.submitExam).toHaveBeenCalledOnce();
+    expect(screen.getByText("Submitted")).toBeInTheDocument();
     expect(mocks.flushAutoSaves.mock.invocationCallOrder[0]).toBeLessThan(mocks.submitExam.mock.invocationCallOrder[0]);
   });
 

@@ -11,11 +11,6 @@ import ExamModeWrapper from "@/features/contest/components/ExamModeWrapper";
 import ExamSubmissionProgressModal from "@/features/contest/components/exam/ExamSubmissionProgressModal";
 import { useContestExamActions } from "@/features/contest/hooks/useContestExamActions";
 import { useContestLayoutState } from "@/features/contest/hooks/useContestLayoutState";
-import {
-  getClassroomContestPrecheckPath,
-  getClassroomContestSolvePath,
-  shouldRouteToPrecheck,
-} from "@/features/contest/domain/contestRoutePolicy";
 import { hasExamPrecheckPassed } from "@/features/contest/anticheat/examPrecheckGate";
 
 const PROTECTED_EXAM_STATUSES = new Set([
@@ -34,6 +29,7 @@ const ContestWorkspaceLayout = () => {
     contestId,
     contest,
     contestLoading,
+    isSolvePage,
     contestNotFound,
     contestError,
     isRefreshing,
@@ -48,14 +44,6 @@ const ContestWorkspaceLayout = () => {
   const [errorMessage, setErrorMessage] = useState("");
 
   const boundClassroomId = classroomId || contest?.boundClassroomId || undefined;
-  const precheckPath =
-    boundClassroomId && contestId
-      ? getClassroomContestPrecheckPath(boundClassroomId, contestId)
-      : "/dashboard";
-  const answeringPath =
-    boundClassroomId && contestId
-      ? getClassroomContestSolvePath(boundClassroomId, contestId)
-      : "/dashboard";
   const adminPath =
     boundClassroomId && contestId
       ? `/classrooms/${boundClassroomId}/contest/${contestId}/admin`
@@ -66,32 +54,19 @@ const ContestWorkspaceLayout = () => {
     setErrorModalOpen(true);
   };
 
-  const handleGoToAnswering = () => {
-    if (!contestId || !contest) return;
-    if (
-      boundClassroomId &&
-      shouldRouteToPrecheck({
-        contest,
-        precheckPassed: hasExamPrecheckPassed(contest.id),
-      })
-    ) {
-      navigate(precheckPath);
-      return;
-    }
-    navigate(answeringPath);
-  };
-
   const {
     handleStartExam,
     handleEndExam,
     submissionProgress,
   } = useContestExamActions({
+    classroomId,
     contest,
     contestId,
     hasEnded,
     refreshContest,
     navigate,
     messages: {
+      popupBlocked: t("precheck.popupBlocked"),
       startError: t("error.startExamFailed"),
       endError: t("error.endExamFailed"),
       exitError: t("error.exitFailed"),
@@ -105,7 +80,7 @@ const ContestWorkspaceLayout = () => {
         refreshContest,
         onStartExam: handleStartExam,
         onEndExam: handleEndExam,
-        onGoToAnswering: handleGoToAnswering,
+        onGoToAnswering: handleStartExam,
         onOpenAdminPanel: isAdmin ? () => navigate(adminPath) : undefined,
         isAdmin,
       }}
@@ -118,7 +93,8 @@ const ContestWorkspaceLayout = () => {
     !!contest.hasJoined &&
     !!contest.cheatDetectionEnabled &&
     !!contest.examStatus &&
-    PROTECTED_EXAM_STATUSES.has(contest.examStatus);
+    PROTECTED_EXAM_STATUSES.has(contest.examStatus) &&
+    (isSolvePage || contest.examStatus !== "in_progress" || hasExamPrecheckPassed(contestId));
 
   const contestSurface = shouldProtectContestSurface ? (
     <ExamModeWrapper
