@@ -37,7 +37,7 @@
     "@carbon/charts": "^1.27.27",
     "@carbon/charts-react": "^1.27.27",
     "@carbon/icons-react": "^11.92.0",
-    "@carbon/react": "^1.120.0",
+    "@carbon/react": "^1.96.0",
     "@hookform/resolvers": "7.0.6",
     "@lobehub/icons": "^5.4.0",
     "@monaco-editor/react": "^4.7.0",
