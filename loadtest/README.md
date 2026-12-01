@@ -2,7 +2,7 @@
 
 200 人考試壓力測試（Locust）。環境建立、執行與清理請看 [壓測流程](../docs/loadtest.md)。
 
-另有兩組獨立情境：[`anticheat_exam/`](anticheat_exam/README.md)（監考證據上傳）與 [`livekit/`](livekit/README.md)（LiveKit 容量）。
+監考採證由 [Resident Integrity](../docs/deployment/integrity-resident-dev.md) 處理。瀏覽器媒體容量的驗收條件見 [LiveKit 容量測試](livekit/README.md)。
 
 ## Quick Start
 
@@ -14,5 +14,5 @@ cd loadtest
 LT_CONTEST_NAME="Load Test Exam" locust -f locust_paper_exam.py --users 50 --spawn-rate 5 --run-time 3m --headless --host http://localhost:8080
 
 # Coding exam（含 /submissions/）
-LT_CONTEST_NAME="Load Test Coding" locust -f locustfile.py --users 50 --spawn-rate 5 --run-time 3m --headless --host http://localhost:8080
+LT_CONTEST_NAME="Load Test Coding" locust -f locustfile.py ExamStudentUser --users 50 --spawn-rate 5 --run-time 3m --headless --host http://localhost:8080
 ```

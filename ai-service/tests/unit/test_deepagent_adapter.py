@@ -6,6 +6,7 @@ import asyncio
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from dataclasses import replace
 from typing import Any
 from uuid import UUID
 
@@ -57,7 +58,8 @@ class FakeMcpProvider:
         self.tokens: list[str] = []
 
     @asynccontextmanager
-    async def connect(self, mcp_token: str):
+    async def connect(self, mcp_token: str, *, tool_policy=None):
+        self.tool_policy = tool_policy
         self.tokens.append(mcp_token)
         yield [object()]
 
@@ -97,7 +99,8 @@ def adapter_parts():
 
 async def test_adapter_uses_domain_ids_for_run_and_checkpoint(adapter_parts) -> None:
     adapter, runner, checkpoints, mcp = adapter_parts
-    command = command_for(AgentOperation.START)
+    policy = {"qjudge_grading": {"deny_actions": ["list_answers", "grade"]}}
+    command = replace(command_for(AgentOperation.START), tool_policy=policy)
 
     events = [event async for event in adapter.execute(command)]
 
@@ -107,6 +110,7 @@ async def test_adapter_uses_domain_ids_for_run_and_checkpoint(adapter_parts) -> 
     }
     assert {event["run_id"] for event in events} == {str(command.run_id)}
     assert checkpoints.thread_ids == [str(command.session_id)]
+    assert mcp.tool_policy == policy
     assert mcp.tokens == ["mcp-token"]
     assert "artifact_write" in {
         getattr(tool, "name", None) for tool in runner.tools

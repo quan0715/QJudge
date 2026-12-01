@@ -9,7 +9,8 @@ def test_api_client_sends_bearer_token():
 
     def handler(request: httpx.Request) -> httpx.Response:
         seen_headers.update(request.headers)
-        return httpx.Response(200, json={"ok": True})
+        assert request.url.path == "/api/v1/users/me"
+        return httpx.Response(200, json={"data": {"id": 42}, "meta": {}})
 
     client = QJudgeApiClient(
         base_url="https://qjudge.example",
@@ -17,12 +18,26 @@ def test_api_client_sends_bearer_token():
         http_client=httpx.Client(transport=httpx.MockTransport(handler)),
     )
 
-    assert client.get_json("/api/v1/auth/me") == {"ok": True}
+    assert client.current_user_id() == "42"
     assert seen_headers["authorization"] == "Bearer token-123"
+
+
+def test_grade_default_uses_the_server_catalog():
+    def handler(request):
+        assert request.url.path == "/api/v1/ai/models/"
+        return httpx.Response(200, json={"models": [
+            {"model_id": "first", "is_default": False},
+            {"model_id": "campus", "is_default": True},
+        ]})
+
+    client = QJudgeApiClient(base_url="https://qjudge.example", access_token="token",
+                             http_client=httpx.Client(transport=httpx.MockTransport(handler)))
+    assert client.default_model_id() == "campus"
 
 
 def test_list_classrooms_accepts_paginated_response():
     def handler(request: httpx.Request) -> httpx.Response:
+        assert request.url.params["scope"] == "manage"
         return httpx.Response(200, json={"data": [{"id": "c1", "name": "Class"}], "meta": {"pagination": {"count": 1, "next": None, "previous": None}}})
 
     client = QJudgeApiClient(

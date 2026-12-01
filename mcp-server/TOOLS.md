@@ -1,6 +1,5 @@
 # QJudge MCP Tools Reference
 
-> **Last updated:** 2026-10-03
 > **Source of truth:** `mcp-server/server.py` 與 `mcp-server/appeals.py`（參數與路由行為以此為準）
 
 `qjudge_browse` → `get_help` 回傳的 JSON（`_TOOL_HELP`）與本文件對齊：**`tools`** 為各工具一句話摘要；**`coding_tools_how_to_choose`**、**`coding_problem_example`** / **`exam_question_example`**、**`common_mistakes`** 與下方「Common Mistakes」表意義相同。完整 **Parameters / Actions** 以本文件各節為準。
@@ -23,7 +22,7 @@ QJudge MCP Server 提供 **7 個工具**（`qjudge_bank` 已自 MCP 移除），
 
 ---
 
-## Review annotation corrections (2026-10-03)
+## Tool annotations
 
 Annotations describe every action exposed by a tool. `destructiveHint: false`
 means updates are only additive; retaining a record does not make overwriting
@@ -47,13 +46,6 @@ all seven declare `openWorldHint: true`. This annotation is independent of
 `readOnlyHint`: external reads are still open-world interactions. It does not
 grant additional permissions or change the API routes.
 
-Deploy the MCP server through the normal release/CD workflow, then scan tools
-in an editable Platform version and replace the corresponding justifications.
-Do not retain the earlier explanations equating non-destructive with no record
-deletion or closed-world with an authenticated API. A review-in-progress version
-must not be cancelled merely to apply these changes without owner authorization.
-The generic “needs further review” message is not approval or a specific code defect.
-
 Reference: [MCP ToolAnnotations](https://modelcontextprotocol.io/specification/2025-06-18/schema#toolannotations).
 
 ---
@@ -62,7 +54,7 @@ Reference: [MCP ToolAnnotations](https://modelcontextprotocol.io/specification/2
 
 ### Success
 
-直接回傳 Django API 的 JSON response。
+回傳格式依工具與 action 而異。例如 `qjudge_browse(action="list_classrooms")` 將教室資料整理為 `items`，每筆回傳 `classroom_id`。部分寫入操作會回傳 Django API 的回應。
 
 ### Error — MCP validation (blocking)
 

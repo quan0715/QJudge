@@ -48,7 +48,7 @@ def _session_from_row(row: SessionRow, *, message_count: int = 0) -> Session:
     )
 
 
-def _run_from_row(row: RunRow) -> Run:
+def run_from_row(row: RunRow) -> Run:
     return Run(
         id=row.run_id,
         session_id=row.session_id,
@@ -310,11 +310,11 @@ class SqlAlchemyRunRepository:
         )
         self._session.add(row)
         await self._session.flush()
-        return _run_from_row(row)
+        return run_from_row(row)
 
     async def get(self, run_id: UUID) -> Run | None:
         row = await self._session.get(RunRow, run_id)
-        return _run_from_row(row) if row is not None else None
+        return run_from_row(row) if row is not None else None
 
     async def get_for_owner(
         self, principal: Principal, run_id: UUID
@@ -328,7 +328,7 @@ class SqlAlchemyRunRepository:
                 SessionRow.owner_subject == principal.subject,
             )
         )
-        return _run_from_row(row) if row is not None else None
+        return run_from_row(row) if row is not None else None
 
     async def get_for_update(
         self, principal: Principal, run_id: UUID
@@ -343,7 +343,7 @@ class SqlAlchemyRunRepository:
             )
             .with_for_update(of=RunRow, key_share=True)
         )
-        return _run_from_row(row) if row is not None else None
+        return run_from_row(row) if row is not None else None
 
     async def get_by_idempotency_key(
         self, session_id: UUID, idempotency_key: str
@@ -354,7 +354,7 @@ class SqlAlchemyRunRepository:
                 RunRow.idempotency_key == idempotency_key,
             )
         )
-        return _run_from_row(row) if row is not None else None
+        return run_from_row(row) if row is not None else None
 
     async def create_queued(
         self, session_id: UUID, model_id: str, idempotency_key: str
@@ -372,7 +372,7 @@ class SqlAlchemyRunRepository:
             await self._session.flush()
         except IntegrityError as exc:
             raise RepositoryConflict("run idempotency key already exists") from exc
-        return _run_from_row(row)
+        return run_from_row(row)
 
     async def has_blocking_run(
         self, session_id: UUID, excluding: UUID | None = None
@@ -402,7 +402,7 @@ class SqlAlchemyRunRepository:
         row = await self._session.scalar(
             statement.order_by(RunRow.created_at, RunRow.run_id).limit(1)
         )
-        return _run_from_row(row) if row is not None else None
+        return run_from_row(row) if row is not None else None
 
     async def oldest_queued_after_terminal(self, run_id: UUID) -> Run | None:
         terminal = await self._session.get(RunRow, run_id)
@@ -433,7 +433,7 @@ class SqlAlchemyRunRepository:
         row.model_id = run.model_id
         row.last_sequence = run.last_sequence
         await self._session.flush()
-        return _run_from_row(row)
+        return run_from_row(row)
 
     async def _latest_assistant_message(self, run_id: UUID) -> MessageRow | None:
         return await self._session.scalar(
@@ -480,7 +480,7 @@ class SqlAlchemyRunRepository:
         assistant = (
             None if assistant_row is None else _message_from_row(assistant_row)
         )
-        projection = reduce_run_event(_run_from_row(run_row), assistant, {**event, "seq": sequence})
+        projection = reduce_run_event(run_from_row(run_row), assistant, {**event, "seq": sequence})
         _apply_run_projection(run_row, assistant_row, projection, sequence)
 
         payload = {

@@ -17,7 +17,7 @@ from sqlalchemy.exc import DBAPIError, TimeoutError as PoolTimeoutError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from domain.model_catalog import ModelConfigInvalid, ModelNotAvailable
-from domain.models import Principal, Run, RunKind, RunStatus, Usage
+from domain.models import Principal, Run, RunKind, RunStatus
 from domain.page_context import with_page_context
 from domain.ports import (
     CredentialLease,
@@ -35,7 +35,7 @@ from infrastructure.agent.deepagent_adapter import (
     AgentOperation,
 )
 from infrastructure.database.models import MessageRow, RunRow, SessionRow
-from infrastructure.database.repositories import SqlAlchemyRunRepository
+from infrastructure.database.repositories import SqlAlchemyRunRepository, run_from_row
 
 logger = logging.getLogger(__name__)
 
@@ -67,6 +67,7 @@ class RunClaim:
     execution_epoch: int = 0
     page_context: dict[str, Any] | None = None
     previous_page_context: dict[str, Any] | None = None
+    tool_policy: dict[str, Any] | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -139,22 +140,6 @@ class WorkerAgent(Protocol):
 
 class CheckpointRepair(Protocol):
     async def repair_cancelled_run(self, session_id: UUID) -> None: ...
-
-
-def _run_from_row(row: RunRow) -> Run:
-    return Run(
-        id=row.run_id,
-        session_id=row.session_id,
-        status=RunStatus(row.status),
-        kind=RunKind(row.kind),
-        model_id=row.model_id,
-        last_sequence=row.last_sequence,
-        cancel_requested=row.cancel_requested,
-        error_code=row.error_code,
-        error_message=row.error_message,
-        pause_payload=dict(row.pause_payload),
-        usage=Usage(row.input_tokens, row.output_tokens),
-    )
 
 
 def _safe_message(error: Exception) -> str:
@@ -292,7 +277,7 @@ class SqlAlchemyWorkerRunStore:
                 await session.flush()
                 return RunClaim(
                     ClaimMode.CANCEL_REPAIR,
-                    _run_from_row(row),
+                    run_from_row(row),
                     owner,
                     None,
                     row.execution_epoch,
@@ -348,14 +333,17 @@ class SqlAlchemyWorkerRunStore:
                         .limit(1)
                     )
             await session.flush()
+            manifest = owner_row.context.get("task_manifest")
+            tool_policy = manifest.get("tool_policy") if isinstance(manifest, dict) else None
             return RunClaim(
                 ClaimMode.EXECUTE,
-                _run_from_row(row),
+                run_from_row(row),
                 owner,
                 prompt,
                 row.execution_epoch,
                 page_context,
                 previous_page_context,
+                tool_policy=tool_policy if isinstance(tool_policy, dict) else None,
             )
 
     async def cancel_requested(self, run_id: UUID) -> bool:
@@ -887,6 +875,7 @@ class WorkerRuntime:
                 approval=None,
                 answer=None,
                 execution_epoch=claim.execution_epoch,
+                tool_policy=claim.tool_policy,
             )
 
         payload = run.pause_payload.get("command")
@@ -918,4 +907,5 @@ class WorkerRuntime:
             approval=approval,
             answer=answer,
             execution_epoch=claim.execution_epoch,
+            tool_policy=claim.tool_policy,
         )
