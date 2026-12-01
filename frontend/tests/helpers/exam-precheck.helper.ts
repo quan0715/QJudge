@@ -45,6 +45,7 @@ export async function runPrecheckToAnswering(page: Page): Promise<void> {
   await expect(startBtn).toBeVisible({ timeout: 10000 });
   await expect(startBtn).toBeEnabled({ timeout: 10000 });
   await startBtn.click();
+  await page.getByRole("button", { name: "直接開始", exact: true }).click();
 
   await page.waitForURL(/\/classrooms\/[^/]+\/contest\/[^/]+\/solve(?:\/|$)/, {
     timeout: 20000,

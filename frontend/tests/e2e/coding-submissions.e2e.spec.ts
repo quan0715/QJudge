@@ -19,7 +19,7 @@ async function enterCode(page: Page, code: string) {
   await page.keyboard.insertText(code);
 }
 
-test("coding exam: sample run, custom input run, and formal submission use the real judge", async ({ page, playwright }, testInfo) => {
+test("coding exam: sample run, custom input run, and formal submission use the real judge", async ({ page: classroomPage, playwright }, testInfo) => {
   test.setTimeout(300_000);
   let teacher = await playwright.request.newContext({ baseURL: testInfo.project.use.baseURL });
   let classroomId: string | undefined;
@@ -64,17 +64,22 @@ test("coding exam: sample run, custom input run, and formal submission use the r
       data: { status: "published", start_time: new Date(Date.now() - 60_000).toISOString(), end_time: new Date(Date.now() + 3600_000).toISOString() },
     }));
 
-    await test.step("Student logs in and starts the coding exam", async () => {
-      await page.goto("/login");
-      await page.getByTestId("auth-login-email").fill(TEST_USERS.student.email);
-      await page.getByTestId("auth-login-password").fill(TEST_USERS.student.password);
-      await page.getByTestId("auth-login-submit").click();
-      await expect(page).not.toHaveURL(/\/login/);
-      await page.goto(`/classrooms/${classroomId}/contest/${contestId}`);
-      await page.getByRole("button", { name: "開始作答", exact: true }).click();
-      await expect(page).toHaveURL(/\/solve/);
-      await expect(page.getByRole("heading", { name: "Sum two integers", exact: true })).toBeVisible();
-      await enterCode(page, SOLUTION);
+    const page = await test.step("Student logs in and starts the coding exam", async () => {
+      await classroomPage.goto("/login");
+      await classroomPage.getByTestId("auth-login-email").fill(TEST_USERS.student.email);
+      await classroomPage.getByTestId("auth-login-password").fill(TEST_USERS.student.password);
+      await classroomPage.getByTestId("auth-login-submit").click();
+      await expect(classroomPage).not.toHaveURL(/\/login/);
+      await classroomPage.goto(`/classrooms/${classroomId}/contest/${contestId}`);
+      const popup = classroomPage.waitForEvent("popup");
+      await classroomPage.getByRole("button", { name: "開始作答", exact: true }).click();
+      const examPage = await popup;
+      await examPage.getByRole("button", { name: "開始作答", exact: true }).click();
+      await examPage.getByRole("button", { name: "直接開始", exact: true }).click();
+      await expect(examPage).toHaveURL(/\/solve/);
+      await expect(examPage.getByRole("heading", { name: "Sum two integers", exact: true })).toBeVisible();
+      await enterCode(examPage, SOLUTION);
+      return examPage;
     });
 
     const submissions = async () => json(await page.request.get(`/api/v1/submissions/?contest=${contestId}&problem=${problem.id}`));
