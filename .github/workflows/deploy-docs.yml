@@ -60,7 +60,7 @@ jobs:
         working-directory: docs-site
 
       - name: Build documentation
-        run: npm run typecheck && npm run build && node scripts/check-output.mjs
+        run: npm run check
         working-directory: docs-site
 
       - name: Deploy to Cloudflare Pages

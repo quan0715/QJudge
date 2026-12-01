@@ -7,7 +7,6 @@ from typing import Literal
 
 
 ProviderType = Literal["password", "oauth2", "oidc"]
-ProviderCategory = Literal["campus", "social", "password"]
 
 
 @dataclass(frozen=True)
@@ -20,16 +19,6 @@ class NormalizedQAuthIdentity:
     display_name: str = ""
     avatar_url: str = ""
     raw_profile: dict = field(default_factory=dict)
-
-
-@dataclass(frozen=True)
-class QAuthProviderOption:
-    key: str
-    type: ProviderType
-    category: ProviderCategory
-    display_name: str
-    display_name_i18n_key: str = ""
-    logo_url: str = ""
 
 
 @dataclass(frozen=True)

@@ -50,7 +50,13 @@ class QJudgeApiClient:
             raise ValueError("Invalid API response contract")
         return body["data"], body["meta"]
 
-    def list_classrooms(self, scope: str = "teaching") -> list[dict[str, Any]]:
+    def current_user_id(self) -> str:
+        data, _ = self._get_envelope("/api/v1/users/me")
+        if not isinstance(data, dict) or data.get("id") is None:
+            raise ValueError("Invalid current-user response contract")
+        return str(data["id"])
+
+    def list_classrooms(self, scope: str = "manage") -> list[dict[str, Any]]:
         rows = []
         for page in range(1, 101):
             data, meta = self._get_envelope("/api/v1/classrooms/", params={"scope": scope, "page": page})
@@ -89,6 +95,12 @@ class QJudgeApiClient:
         data = self.get_json("/api/v1/ai/models/")
         models = data.get("models") if isinstance(data, dict) else None
         return models if isinstance(models, list) else []
+
+    def default_model_id(self) -> str:
+        for model in self.list_models():
+            if model.get("is_default") and model.get("model_id"):
+                return model["model_id"]
+        raise ValueError("No default AI model is available on this server")
 
     def grading_answers(
         self,
@@ -182,4 +194,7 @@ class QJudgeApiClient:
                 raw = line[6:]
                 if not raw:
                     continue
-                yield json.loads(raw)
+                event = json.loads(raw)
+                if not isinstance(event, dict) or not isinstance(event.get("type"), str):
+                    raise ValueError("Invalid AI run event")
+                yield event

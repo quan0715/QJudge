@@ -2,10 +2,12 @@
 Utility functions for contest exporters.
 Includes markdown helpers, filename sanitization, and code highlighting.
 """
+import re
 from io import BytesIO
+from pathlib import Path
 
 import markdown
-import re
+from django.contrib.staticfiles import finders
 
 
 def inline_markdown(text: str) -> str:
@@ -204,6 +206,14 @@ def render_pdf(html: str) -> BytesIO:
     HTML(string=html).write_pdf(pdf_file)
     pdf_file.seek(0)
     return pdf_file
+
+
+def read_export_css(relative_path: str, scale: float = 1.0) -> str:
+    css_path = finders.find(relative_path)
+    if not css_path:
+        raise FileNotFoundError(f"Static CSS not found: {relative_path}")
+    css = Path(css_path).read_text(encoding="utf-8")
+    return scale_css_pixels(css, scale) if scale != 1.0 else css
 
 
 def scale_css_pixels(css: str, scale: float) -> str:

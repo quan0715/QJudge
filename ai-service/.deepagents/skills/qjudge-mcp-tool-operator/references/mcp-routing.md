@@ -7,6 +7,7 @@
 - 管理程式題：`qjudge_coding_problems`
 - 跑 code 驗證：`qjudge_code_runner`
 - 查作答與批改：`qjudge_grading`
+- 查閱筆試成績申訴或回覆留言：`qjudge_appeals`。從清單取得整數 `appeal_id`，以 `get` 讀取對話、以 `send` 新增留言。
 
 ## 建立與編輯考試
 - 建立整場考試用 `qjudge_contest_manager(action="create")`，必填 `classroom_id`、`name`、`contest_type`（`paper_exam` 或 `coding`）。班級不明時先用 `qjudge_browse` 查詢。

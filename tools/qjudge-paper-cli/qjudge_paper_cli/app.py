@@ -39,7 +39,6 @@ from .grading import run_question_grading
 
 
 DEFAULT_BACKEND_URL = os.environ.get("QJUDGE_BACKEND_URL", "http://localhost:8000")
-DEFAULT_MODEL_ID = "deepseek-flash"
 
 console = Console()
 app = typer.Typer(help="QJudge Paper CLI", pretty_exceptions_show_locals=False)
@@ -234,32 +233,21 @@ def _resolve_classroom_api_id(
     return classroom_id
 
 
-def _user_id(payload: Any) -> str | None:
-    if isinstance(payload, dict):
-        data = payload.get("data")
-        if isinstance(data, dict):
-            user = data.get("user")
-            if isinstance(user, dict) and user.get("id") is not None:
-                return str(user["id"])
-        if payload.get("id") is not None:
-            return str(payload["id"])
-    return None
-
-
 @app.command("grade")
 def grade(
     backend_url: str = typer.Option(DEFAULT_BACKEND_URL, "--backend-url"),
     classroom_id: str | None = typer.Option(None, "--classroom-id"),
     contest_id: str | None = typer.Option(None, "--contest-id"),
     question_id: str | None = typer.Option(None, "--question-id"),
-    model_id: str = typer.Option(DEFAULT_MODEL_ID, "--model-id"),
+    model_id: str | None = typer.Option(None, "--model-id", help="Defaults to the model configured on the server."),
     output_dir: Path | None = typer.Option(None, "--output-dir"),
     yes: bool = typer.Option(False, "--yes", "-y"),
 ) -> None:
     access_token = _ensure_access_token(backend_url)
     client = QJudgeApiClient(base_url=backend_url, access_token=access_token)
     try:
-        current_user = client.get_json("/api/v1/auth/me")
+        user_id = client.current_user_id()
+        model_id = model_id or client.default_model_id()
         resolved_classroom_id = classroom_id
         resolved_contest_id = contest_id
         resolved_question_id = question_id
@@ -302,12 +290,15 @@ def grade(
             question_id=resolved_question_id,
             model_id=model_id,
             output_dir=target_dir,
-            user_id=_user_id(current_user),
+            user_id=user_id,
         )
-        console.print("[green]AI grading run completed.[/green]")
         console.print(f"Session: {result['session_id']}")
         console.print(f"Run: {result['run_id']}")
         console.print(f"Output: {target_dir}")
+        if result["terminal_event_type"] != "run_completed":
+            console.print(f"Grading stopped: {result['run_status']}.")
+            raise typer.Exit(1)
+        console.print("[green]AI grading run completed.[/green]")
     finally:
         client.close()
 
@@ -504,7 +495,7 @@ def experiment_run(
     access_token = _ensure_access_token(backend_url)
     client = QJudgeApiClient(base_url=backend_url, access_token=access_token)
     try:
-        current_user = client.get_json("/api/v1/auth/me")
+        user_id = client.current_user_id()
         result = run_grading_experiment(
             client=client,
             classroom_id=classroom_id,
@@ -512,7 +503,7 @@ def experiment_run(
             question_ids=resolved_question_ids,
             model_ids=resolved_model_ids,
             output_root=output_dir,
-            user_id=_user_id(current_user),
+            user_id=user_id,
             preset=preset,
             exam_key=preset_config.get("exam_key"),
             run_name=run_name,
@@ -525,12 +516,15 @@ def experiment_run(
             run_pairs=resolved_run_pairs or None,
         )
         summary = json.loads(Path(result["summary_json"]).read_text(encoding="utf-8"))
-        console.print("[green]Experiment completed.[/green]")
         console.print(f"Output: {result['experiment_dir']}")
         console.print(f"Summary CSV: {result['summary_csv']}")
         console.print(f"Runs: {summary['completed_count']}/{summary['run_count']}")
         console.print(f"Total cost: {summary['total_cost_cents']} cents")
         console.print(f"Total elapsed: {summary['total_elapsed_seconds']} seconds")
+        if summary["completed_count"] != summary["run_count"]:
+            console.print("Some runs did not complete. See the run statuses in the summary.")
+            raise typer.Exit(1)
+        console.print("[green]Experiment completed.[/green]")
     finally:
         client.close()
 

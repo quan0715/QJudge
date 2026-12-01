@@ -3,27 +3,6 @@ import { describe, expect, it, vi } from "vitest";
 import GradingByStudentTabScreen from "./GradingByStudentTabScreen";
 import type { GradingAnswerRow, QuestionProgress } from "./gradingTypes";
 
-vi.mock("react-i18next", () => ({
-  useTranslation: () => ({
-    t: (
-      key: string,
-      fallbackOrParams?: string | Record<string, unknown>,
-      maybeParams?: Record<string, unknown>,
-    ) => {
-      const fallback =
-        typeof fallbackOrParams === "string" ? fallbackOrParams : key;
-      const params =
-        typeof fallbackOrParams === "string" ? maybeParams : fallbackOrParams;
-      if (!params) return fallback;
-      return Object.entries(params).reduce(
-        (result, [paramKey, value]) =>
-          result.replace(`{{${paramKey}}}`, String(value)),
-        fallback,
-      );
-    },
-  }),
-}));
-
 vi.mock("@/features/contest/components/admin/layout/AdminSplitLayout", () => ({
   default: ({
     sidebar,

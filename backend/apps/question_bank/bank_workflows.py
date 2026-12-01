@@ -217,10 +217,6 @@ def validate_exam_question_reconstructibility(exam_question: ExamQuestion) -> Ex
     return ExamReconstructibilityResult(True)
 
 
-def _is_effectively_accessible_bank_for_user(*, bank: QuestionBank, user) -> bool:
-    return not bank.is_archived and bank.owner_id == user.id
-
-
 def _source_id_from_membership_payload(
     membership: QuestionBankMembership,
     *,

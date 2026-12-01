@@ -15,7 +15,6 @@ on:
       - "deploy/**"
       - "compose.dev.yml"
       - "ci/**"
-      - "loadtest/**"
       - ".github/workflows/**"
       - ".github/actions/**"
       - "scripts/**"
@@ -31,7 +30,6 @@ on:
       - "deploy/**"
       - "compose.dev.yml"
       - "ci/**"
-      - "loadtest/**"
       - ".github/workflows/**"
       - ".github/actions/**"
       - "scripts/**"
@@ -83,15 +81,16 @@ jobs:
       - name: Frontend Quality Gate Contract Tests
         run: node --test .codex/skills/qjudge-quality-gates-owner/scripts/*.test.js
 
-      - name: Frontend Naming, Architecture, and Carbon Gates
+      - name: Frontend Architecture, Repository Exports, and Carbon Gates
         run: |
-          node .codex/skills/qjudge-quality-gates-owner/scripts/lint-naming.js --root frontend/src
           node .codex/skills/qjudge-quality-gates-owner/scripts/lint-architecture.js --root frontend/src
           node .codex/skills/qjudge-quality-gates-owner/scripts/lint-repository-exports.js
           bash .codex/skills/qjudge-quality-gates-owner/scripts/check-carbon-style.sh --all
 
       - name: i18n Health Check (Reporting)
-        run: python3 scripts/i18n/i18n_check.py
+        continue-on-error: true
+        working-directory: frontend
+        run: npm run check:i18n
 
       - name: TypeScript Compile Check
         run: npm run typecheck

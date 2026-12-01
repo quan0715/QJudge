@@ -7,12 +7,12 @@ import {
   type ExamDashboardSummaryDto,
 } from "@/infrastructure/api/repositories/exam.repository";
 import type {
-  DashboardMockData,
-  QuestionDetailMock,
-} from "./contestResultDashboard.mock";
+  ContestResultDashboard,
+  DashboardQuestionDetail,
+} from "./contestResultDashboard.types";
 
 interface UseDashboardResult {
-  data: DashboardMockData | null;
+  data: ContestResultDashboard | null;
   loading: boolean;
   error: string | null;
   loadQuestionDetail: (questionId: string) => Promise<void>;
@@ -24,51 +24,46 @@ export function useContestResultDashboard(
   contest: ContestDetail | null | undefined,
   refreshKey = 0,
 ): UseDashboardResult {
-  const [data, setData] = useState<DashboardMockData | null>(null);
+  const [data, setData] = useState<ContestResultDashboard | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [detailLoadingIds, setDetailLoadingIds] = useState<
     Record<string, boolean>
   >({});
   const [detailErrors, setDetailErrors] = useState<Record<string, string>>({});
-  const cancelRef = useRef(false);
   const hydratedContestIdRef = useRef<string | null>(null);
-  const lastRefreshKeyRef = useRef<number>(refreshKey);
-  const inFlightDetailIdsRef = useRef<Set<string>>(new Set());
-  const loadedDetailIdsRef = useRef<Set<string>>(new Set());
+  const requestRef = useRef<{
+    contestId: string;
+    inFlight: Set<string>;
+    details: Record<string, DashboardQuestionDetail>;
+  } | null>(null);
 
   const contestId = contest?.id;
 
   useEffect(() => {
-    if (!contestId || !contest) {
-      setData(null);
-      setLoading(false);
-      hydratedContestIdRef.current = null;
-      return;
-    }
-
-    cancelRef.current = false;
-    const isSameContest = hydratedContestIdRef.current === contestId;
-    const refreshKeyChanged = lastRefreshKeyRef.current !== refreshKey;
-    lastRefreshKeyRef.current = refreshKey;
-    setLoading(!isSameContest || data === null);
+    setDetailLoadingIds({});
+    setDetailErrors({});
     setError(null);
-    if (!isSameContest || refreshKeyChanged) {
-      setDetailLoadingIds({});
-      setDetailErrors({});
-      inFlightDetailIdsRef.current = new Set();
-      loadedDetailIdsRef.current = new Set();
+    const isSameContest = hydratedContestIdRef.current === contestId;
+    if (!isSameContest) {
+      setData(null);
+      hydratedContestIdRef.current = null;
     }
+    setLoading(Boolean(contestId) && !isSameContest);
+    if (!contestId) return;
+
+    const request = { contestId, inFlight: new Set<string>(), details: {} };
+    requestRef.current = request;
 
     void (async () => {
       try {
         const summary = await getExamDashboardSummary(contestId);
-        if (cancelRef.current) return;
-        setData(mapDashboardSummary(summary));
+        if (requestRef.current !== request) return;
+        setData({ ...mapDashboardSummary(summary), details: request.details });
         hydratedContestIdRef.current = contestId;
         setLoading(false);
       } catch (err) {
-        if (cancelRef.current) return;
+        if (requestRef.current !== request) return;
         setError(
           err instanceof Error ? err.message : "Failed to load dashboard",
         );
@@ -77,17 +72,17 @@ export function useContestResultDashboard(
     })();
 
     return () => {
-      cancelRef.current = true;
+      requestRef.current = null;
     };
   }, [contestId, refreshKey]);
 
   const loadQuestionDetail = useCallback(
     async (questionId: string) => {
-      if (!contestId) return;
-      if (loadedDetailIdsRef.current.has(questionId)) return;
-      if (inFlightDetailIdsRef.current.has(questionId)) return;
+      const request = requestRef.current;
+      if (!request || request.contestId !== contestId) return;
+      if (Object.hasOwn(request.details, questionId) || request.inFlight.has(questionId)) return;
 
-      inFlightDetailIdsRef.current.add(questionId);
+      request.inFlight.add(questionId);
       setDetailLoadingIds((previous) => ({ ...previous, [questionId]: true }));
       setDetailErrors((previous) => {
         const next = { ...previous };
@@ -96,21 +91,15 @@ export function useContestResultDashboard(
       });
       try {
         const detail = await getExamDashboardQuestionDetail(
-          contestId,
+          request.contestId,
           questionId,
         );
-        loadedDetailIdsRef.current.add(questionId);
-        setData((previous) => {
-          if (!previous) return previous;
-          return {
-            ...previous,
-            details: {
-              ...previous.details,
-              [questionId]: mapQuestionDetail(detail),
-            },
-          };
-        });
+        if (requestRef.current !== request) return;
+        const details = { ...request.details, [questionId]: mapQuestionDetail(detail) };
+        request.details = details;
+        setData((previous) => previous && { ...previous, details });
       } catch (err) {
+        if (requestRef.current !== request) return;
         setDetailErrors((previous) => ({
           ...previous,
           [questionId]:
@@ -119,12 +108,14 @@ export function useContestResultDashboard(
               : "Failed to load question detail",
         }));
       } finally {
-        inFlightDetailIdsRef.current.delete(questionId);
-        setDetailLoadingIds((previous) => {
-          const next = { ...previous };
-          delete next[questionId];
-          return next;
-        });
+        if (requestRef.current === request) {
+          request.inFlight.delete(questionId);
+          setDetailLoadingIds((previous) => {
+            const next = { ...previous };
+            delete next[questionId];
+            return next;
+          });
+        }
       }
     },
     [contestId],
@@ -140,7 +131,7 @@ export function useContestResultDashboard(
   };
 }
 
-function mapDashboardSummary(dto: ExamDashboardSummaryDto): DashboardMockData {
+function mapDashboardSummary(dto: ExamDashboardSummaryDto): ContestResultDashboard {
   return {
     contest: {
       id: dto.contest.id,
@@ -165,7 +156,7 @@ function mapDashboardSummary(dto: ExamDashboardSummaryDto): DashboardMockData {
       questionLabel: question.question_label,
       order: question.order,
       title: question.title,
-      kind: question.kind as DashboardMockData["questions"][number]["kind"],
+      kind: question.kind as ContestResultDashboard["questions"][number]["kind"],
       maxScore: question.max_score,
       answerCount: question.answer_count,
       missingCount: question.missing_count,
@@ -191,25 +182,28 @@ function mapDashboardSummary(dto: ExamDashboardSummaryDto): DashboardMockData {
 
 function mapQuestionDetail(
   dto: ExamDashboardQuestionDetailDto,
-): QuestionDetailMock {
+): DashboardQuestionDetail {
+  const common = {
+    questionId: dto.question_id,
+    scoreBands: dto.score_bands,
+    responses: dto.responses.map((response) => ({
+      participantId: response.participant_id,
+      username: response.username,
+      displayName: response.display_name,
+      score: response.score,
+      gradedAt: response.graded_at,
+      feedback: response.feedback,
+      answer: response.answer,
+    })),
+  };
   if (
     dto.kind === "single_choice" ||
     dto.kind === "multiple_choice" ||
     dto.kind === "true_false"
   ) {
     return {
-      questionId: dto.question_id,
+      ...common,
       kind: dto.kind,
-      scoreBands: dto.score_bands,
-      responses: dto.responses.map((response) => ({
-        participantId: response.participant_id,
-        username: response.username,
-        displayName: response.display_name,
-        score: response.score,
-        gradedAt: response.graded_at,
-        feedback: response.feedback,
-        answer: response.answer,
-      })),
       optionDistribution: (dto.option_distribution ?? []).map((item) => ({
         label: item.label,
         count: item.count,
@@ -231,18 +225,8 @@ function mapQuestionDetail(
   }
 
   return {
-    questionId: dto.question_id,
+    ...common,
     kind: dto.kind as "short_answer" | "essay",
-    scoreBands: dto.score_bands,
-    responses: dto.responses.map((response) => ({
-      participantId: response.participant_id,
-      username: response.username,
-      displayName: response.display_name,
-      score: response.score,
-      gradedAt: response.graded_at,
-      feedback: response.feedback,
-      answer: response.answer,
-    })),
     gradingProgress: {
       graded: dto.grading_progress?.graded ?? 0,
       total: dto.grading_progress?.total ?? 0,

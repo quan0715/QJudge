@@ -10,15 +10,13 @@ from __future__ import annotations
 import json
 import re
 from io import BytesIO
-from pathlib import Path
 
-from django.contrib.staticfiles import finders
 from django.template.loader import render_to_string
 
 from apps.contests.models import ExamQuestion
 
 from .base import BaseRenderer
-from ..utils import render_pdf, inline_markdown, render_markdown, render_open_answer_document
+from ..utils import read_export_css, render_pdf, inline_markdown, render_markdown, render_open_answer_document
 
 
 class PaperExamSheetRenderer(BaseRenderer):
@@ -139,41 +137,14 @@ class PaperExamSheetRenderer(BaseRenderer):
             "total_score": total_score,
             "questions": question_rows,
             "answer_key": answer_key_rows,
-            "base_css": self._get_base_css(),
-            "sheet_css": self._get_sheet_css(),
+            "base_css": read_export_css('exports/report-base.css', self.scale),
+            "sheet_css": read_export_css('exports/paper-exam-sheet.css', self.scale),
         }
         return render_to_string("exports/paper_exam_sheet.html", context)
 
     @staticmethod
     def _fmt_score(value) -> str:
         return f"{float(value):g}"
-
-    def _get_base_css(self) -> str:
-        css = self._read_static_css("exports/report-base.css")
-        if self.scale != 1.0:
-            return self._apply_scale_to_css(css)
-        return css
-
-    def _get_sheet_css(self) -> str:
-        css = self._read_static_css("exports/paper-exam-sheet.css")
-        if self.scale != 1.0:
-            return self._apply_scale_to_css(css)
-        return css
-
-    def _read_static_css(self, relative_path: str) -> str:
-        css_path = finders.find(relative_path)
-        if not css_path:
-            raise FileNotFoundError(f"Static CSS not found: {relative_path}")
-        return Path(css_path).read_text(encoding="utf-8")
-
-    def _apply_scale_to_css(self, css: str) -> str:
-        import re
-
-        def scale_px(match):
-            value = float(match.group(1))
-            return f"{value * self.scale}px"
-
-        return re.sub(r"(\d+(?:\.\d+)?)px", scale_px, css)
 
     def _get_question_type_label(self, q_type: str) -> str:
         return self.get_label(q_type, q_type)

@@ -494,6 +494,7 @@ class PromptRecordingAgent(Agent):
         self.prompts = []
 
     async def execute(self, command):
+        self.tool_policy = command.tool_policy
         self.prompts.append(command.prompt)
         async for event in super().execute(command):
             yield event
@@ -504,7 +505,8 @@ async def test_claim_prefixes_prompt_with_page_context_and_contest_switch(
     session_factory,
 ) -> None:
     owner = Principal("https://issuer.test", "teacher-1")
-    chat = Session(uuid4(), owner, "Chat", {})
+    policy = {"qjudge_grading": {"deny_actions": ["list_answers", "grade"]}}
+    chat = Session(uuid4(), owner, "Chat", {"task_manifest": {"tool_policy": policy}})
     earlier_run, run_id = uuid4(), uuid4()
     midterm = {
         "path": "/a",
@@ -557,6 +559,7 @@ async def test_claim_prefixes_prompt_with_page_context_and_contest_switch(
 
     await runtime.execute(run_id, "lease:teacher-1", TraceContext())
 
+    assert agent.tool_policy == policy
     assert agent.prompts[0].startswith("<page_context>")
     assert "注意：使用者已從〈期中考〉切換到〈期末考〉。" in agent.prompts[0]
     assert agent.prompts[0].endswith("</page_context>\n\nsecond")

@@ -40,12 +40,14 @@ class FakeRuns:
         prompt: str = "hello",
         page_context: dict | None = None,
         previous_page_context: dict | None = None,
+        tool_policy: dict | None = None,
     ) -> None:
         self.run = run
         self.owner = owner
         self.prompt = prompt
         self.page_context = page_context
         self.previous_page_context = previous_page_context
+        self.tool_policy = tool_policy
         self.claims = 0
         self.events: list[dict] = []
         self.heartbeats = 0
@@ -66,6 +68,7 @@ class FakeRuns:
                     self.prompt,
                     page_context=self.page_context,
                     previous_page_context=self.previous_page_context,
+                    tool_policy=self.tool_policy,
                 )
             if (
                 self.run.status
@@ -337,12 +340,14 @@ async def test_resume_command_uses_persisted_answer() -> None:
         kind=RunKind.RESUME,
         pause_payload={"command": {"type": "answer", "answer": "yes"}},
     )
-    runs = FakeRuns(run, Principal("issuer", "subject"), prompt="ignored")
+    policy = {"qjudge_grading": {"deny_actions": ["grade"]}}
+    runs = FakeRuns(run, Principal("issuer", "subject"), prompt="ignored", tool_policy=policy)
     agent = FakeAgent([{"type": "run_completed"}])
     runtime = WorkerRuntime(runs, FakeCredentials(), agent, FakeCheckpoints())
 
     await runtime.execute(run.id, "lease:subject", TRACE)
 
+    assert agent.commands[0].tool_policy == policy
     assert agent.commands[0].operation is AgentOperation.ANSWER
     assert agent.commands[0].answer == "yes"
     assert agent.commands[0].prompt is None

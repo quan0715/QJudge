@@ -20,7 +20,6 @@ from ..infrastructure.integrity_worker_client import (
 from ..integrity_serializers import (
     MAX_INTEGRITY_BATCH_BYTES,
     IntegrityCheckpointSerializer,
-    canonical_integrity_batch_bytes,
 )
 from ..models import (
     Contest,
@@ -30,7 +29,7 @@ from ..models import (
     ExamIntegrityRun,
     ExamStatus,
 )
-from ..services.anti_cheat_session import get_active_session, get_device_id
+from ..services.anti_cheat_session import get_device_id
 from ..services.integrity_presence import record_checkpoint
 from ..services.integrity_evidence import (
     IntegrityEvidenceRejected,

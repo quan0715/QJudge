@@ -17,6 +17,6 @@
 | `ai-service/api/routers/runs.py` | Resolves optional requested ID before starting a run |
 | `backend/apps/ai/serializers.py`, `views.py` | Optional ID passthrough; upstream code passthrough |
 | `frontend/src/shared/ai/modelAvailabilityNotice.ts` | Maps catalog and run failures to blocking or recoverable UI notices |
-| `frontend/src/features/contest/screens/settings/ContestAiGradingScreen.tsx` | Uses catalog default for grading |
+| `frontend/src/features/contest/screens/settings/grading/batchGrading/batchGradingApi.ts` | Reads the grading model catalog |
 
 `models.yml` is process-cached. Recreate both AI services after editing it. The CLI checks structure and keys; `/v1/models` and logs reveal self-hosted endpoint connectivity and `max_model_len` probe failures. A real model response requires a separate provider smoke test.

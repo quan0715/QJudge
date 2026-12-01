@@ -5,7 +5,7 @@ import time
 import uuid
 
 from ..agent import state
-from ..agent.jobs import TargetNotLatest, git
+from ..agent.jobs import TargetNotLatest
 from ..agent.service import AgentService, _spawn_thread
 from ..ingress import IngressEntry
 from ..release_lock import ReleaseBusy, release_lock, release_locked
@@ -44,16 +44,10 @@ class DokployAgentService(AgentService):
     def check(self):
         sha = self.deployment.latest()
         current = self.deployment.current().get('sha')
-        result = git(self.run, str(self.deployment.repo), 'log', '--first-parent',
-                     '--format=%H%x1f%s', f'{current}..{sha}') if current else None
-        releases = []
-        if result and result.returncode == 0:
-            for line in result.stdout.splitlines():
-                commit, _, subject = line.partition('\x1f')
-                releases.append({'sha': commit, 'subject': subject})
+        repo = str(self.deployment.repo)
         return {'tracked_branch': self.deployment.branch,
-                'latest': {'sha': sha, **self._commit(str(self.deployment.repo), sha)},
-                'releases': releases, 'update_available': self._newer(str(self.deployment.repo), sha, current)}
+                'latest': {'sha': sha, **self._commit(repo, sha)},
+                'releases': self._releases(repo, current, sha), 'update_available': self._newer(repo, sha, current)}
 
     def _admit(self, target, actor, *, skip_current=False):
         lock = release_lock(self.runtime)

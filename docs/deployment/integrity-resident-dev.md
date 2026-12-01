@@ -58,8 +58,7 @@ receives only the public key and service token, individually mounted read-only.
 The runtime has no Docker socket, no published port and one Uvicorn process.
 
 The named `integrity_resident_data` volume contains durable receipts, journals
-and decision state. Container recreation preserves it. The init service sets
-ownership on the volume root, not recursively on its contents.
+and decision state. Container recreation preserves it.
 
 Finalization uses revision-checked control phases and immutable object-storage
 uploads. Purge succeeds only when both object-storage data and the retired
@@ -82,6 +81,6 @@ Use dedicated local test accounts and clearly named exams. Verify:
   accessible rather than being silently discarded.
 - Verify finalization and two concurrent exams independently.
 
-Automated backend, browser-unit and resident-engine tests run in CI. See the
-release completion plan for the current acceptance record; do not infer
-end-to-end completion from a unit-suite count.
+Before a purge, verify the contest, run ID and retention period. Check the
+resident journal, archive manifest and evidence objects when investigating a
+gap. Remove student identifiers, media, tokens and presigned URLs from reports.

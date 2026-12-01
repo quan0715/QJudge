@@ -17,23 +17,8 @@ os.environ.setdefault("DEEPSEEK_API_KEY", "test-deepseek-key")
 
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage  # noqa: E402
 
+from infrastructure.agent.approval_policy import WRITE_ACTIONS  # noqa: E402
 from infrastructure.agent.hitl_middleware import ActionAwareHITLMiddleware  # noqa: E402
-
-
-WRITE_ACTIONS = {
-    "qjudge_grading": {"grade", "batch_grade", "ungrade"},
-    "qjudge_appeals": {"send"},
-    "qjudge_contest_manager": {"reorder"},
-    "qjudge_coding_problems": {"create", "update", "delete"},
-    "qjudge_exam": {
-        "create",
-        "update",
-        "delete",
-        "reorder",
-        "import_from_bank",
-        "batch_create",
-    },
-}
 
 
 def _make_state(*tool_calls: dict) -> dict:
@@ -244,13 +229,15 @@ class TestEmptyStates:
         fake_interrupt.assert_not_called()
 
 
-def test_appeal_send_requires_approval_and_reads_do_not():
-    from infrastructure.agent.approval_policy import WRITE_ACTIONS as policy
-
-    mw = ActionAwareHITLMiddleware(
-        write_actions=policy,
-        allowed_decisions=["approve", "reject"],
+@pytest.mark.parametrize("action", ["create", "update", "reorder"])
+def test_contest_writes_require_approval(action):
+    assert _make_middleware()._needs_interrupt(
+        _tool_call("qjudge_contest_manager", {"action": action})
     )
+
+
+def test_appeal_send_requires_approval_and_reads_do_not():
+    mw = _make_middleware()
     assert mw._needs_interrupt(_tool_call("qjudge_appeals", {"action": "send", "content": "請複核原答案"}))
     assert not mw._needs_interrupt(_tool_call("qjudge_appeals", {"action": "list"}))
     assert not mw._needs_interrupt(_tool_call("qjudge_appeals", {"action": "get", "appeal_id": 1}))

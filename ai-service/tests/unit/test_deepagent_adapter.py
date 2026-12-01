@@ -6,6 +6,7 @@ import asyncio
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from dataclasses import replace
 from typing import Any
 from uuid import UUID
 
@@ -57,7 +58,8 @@ class FakeMcpProvider:
         self.tokens: list[str] = []
 
     @asynccontextmanager
-    async def connect(self, mcp_token: str):
+    async def connect(self, mcp_token: str, *, tool_policy=None):
+        self.tool_policy = tool_policy
         self.tokens.append(mcp_token)
         yield [object()]
 
@@ -97,7 +99,8 @@ def adapter_parts():
 
 async def test_adapter_uses_domain_ids_for_run_and_checkpoint(adapter_parts) -> None:
     adapter, runner, checkpoints, mcp = adapter_parts
-    command = command_for(AgentOperation.START)
+    policy = {"qjudge_grading": {"deny_actions": ["list_answers", "grade"]}}
+    command = replace(command_for(AgentOperation.START), tool_policy=policy)
 
     events = [event async for event in adapter.execute(command)]
 
@@ -107,6 +110,7 @@ async def test_adapter_uses_domain_ids_for_run_and_checkpoint(adapter_parts) -> 
     }
     assert {event["run_id"] for event in events} == {str(command.run_id)}
     assert checkpoints.thread_ids == [str(command.session_id)]
+    assert mcp.tool_policy == policy
     assert mcp.tokens == ["mcp-token"]
     assert "artifact_write" in {
         getattr(tool, "name", None) for tool in runner.tools
@@ -444,3 +448,27 @@ async def test_terminal_export_runs_once_when_the_worker_closes_the_stream_after
     assert (await stream.__anext__())["type"] == "run_completed"
     await stream.aclose()
     assert calls == [RUN_ID]
+
+
+@pytest.mark.parametrize("operation", [AgentOperation.START, AgentOperation.APPROVE])
+async def test_blind_grading_only_exposes_session_artifacts(operation):
+    class ForbiddenMcp:
+        def connect(self, *args, **kwargs):
+            pytest.fail("Blind grading must not connect to remote tools")
+
+    async def forbidden_batch_tools(command):
+        pytest.fail("Blind grading must not construct native batch grading tools")
+
+    runner = FakeRunner()
+    adapter = DeepAgentAdapter(
+        runner=runner, mcp_provider=ForbiddenMcp(), artifact_service=FakeArtifactService(),
+        checkpoint_store=FakeCheckpointStore(), run_tools=forbidden_batch_tools,
+    )
+    command = replace(command_for(operation), tool_policy={"allow_remote_tools": False})
+    events = [event async for event in adapter.execute(command)]
+
+    assert events[-1]["type"] == "run_completed"
+    names = {tool.name for tool in runner.tools}
+    assert "artifact_read" in names
+    assert "artifact_csv_patch" in names
+    assert all(name.startswith("artifact_") for name in names)

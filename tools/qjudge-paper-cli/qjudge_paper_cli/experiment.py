@@ -287,12 +287,7 @@ def build_summary_row(
 
     question_id = str(manifest.get("question_id") or "")
     terminal_event_type = str(manifest.get("terminal_event_type") or "")
-    run_status = str(
-        _coalesce(
-            terminal_event_type.removeprefix("run_") if terminal_event_type else "",
-            usage.get("run_status"),
-        )
-    )
+    run_status = manifest.get("run_status") or terminal_event_type.removeprefix("run_") or "stream_ended"
 
     grade_csv_path = run_dir / "grade.csv"
     rubric_path = run_dir / "rubric.md"
@@ -433,7 +428,6 @@ def write_experiment_outputs(
         1
         for row in rows
         if row["terminal_event_type"] == "run_completed"
-        or row["run_status"] == "completed"
     )
 
     summary = {

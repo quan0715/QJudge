@@ -16,11 +16,10 @@ QJudge 維護中的技能位於 `.codex/skills/`：
 - 架構、分層、import 與檔案歸屬：`qjudge-architecture-owner`
 - dev Compose、CI 測試環境、`deploy/qjudge`、migrate 與服務診斷：`qjudge-env-compose-owner`
 - branch、commit、PR 與 dev-to-main release：`qjudge-github-workflow-owner`
-- naming、architecture、exports 與 Carbon gates：`qjudge-quality-gates-owner`
+- architecture、exports 與 Carbon gates：`qjudge-quality-gates-owner`
 - Carbon 元件、版面、Storybook 與 accessibility：`qjudge-ui-carbon-owner`
 - AI model catalog：`qjudge-ai-model-registry`
 
-`.claude/skills/` 只保留舊工具相容入口；規則若有差異，以對應的 `.codex/skills/qjudge-*-owner` 為準。`.agents/skills/` 目前沒有 QJudge 專用政策。
 
 ## 執行環境
 
@@ -39,7 +38,6 @@ QJudge 維護中的技能位於 `.codex/skills/`：
 ## 依變更選擇驗證
 
 ```bash
-node .codex/skills/qjudge-quality-gates-owner/scripts/lint-naming.js --root frontend/src
 node .codex/skills/qjudge-quality-gates-owner/scripts/lint-architecture.js --root frontend/src
 node .codex/skills/qjudge-quality-gates-owner/scripts/lint-repository-exports.js
 bash .codex/skills/qjudge-quality-gates-owner/scripts/check-carbon-style.sh --all

@@ -31,13 +31,14 @@ from application.run_service import (
 from application.session_service import SessionService
 from application.usage_service import UsageService
 from config import Settings, get_settings
-from domain.models import Principal, Run, RunKind, RunStatus, Usage
+from domain.models import Principal, Run, RunStatus
 from domain.ports import TraceContext
 from infrastructure.artifacts import S3ArtifactStore, SqlAlchemyArtifactRepository
 from infrastructure.agent.model_catalog import process_model_catalog
 from infrastructure.checkpoints.langgraph_store import LangGraphCheckpointStore
 from infrastructure.database.base import create_async_engine_from_settings
 from infrastructure.database.models import RunRow, SessionRow
+from infrastructure.database.repositories import run_from_row
 from infrastructure.database.uow import SqlAlchemyUnitOfWork
 from infrastructure.mcp.credential_lease import RedisCredentialLeaseStore
 from infrastructure.mcp.token_exchange import McpTokenExchangeClient
@@ -91,22 +92,6 @@ class _PersistedEventReader:
             return await uow.runs.list_events_for_owner(principal, run_id, after)
 
 
-def _run_from_row(row: RunRow) -> Run:
-    return Run(
-        id=row.run_id,
-        session_id=row.session_id,
-        status=RunStatus(row.status),
-        kind=RunKind(row.kind),
-        model_id=row.model_id,
-        last_sequence=row.last_sequence,
-        cancel_requested=row.cancel_requested,
-        error_code=row.error_code,
-        error_message=row.error_message,
-        pause_payload=dict(row.pause_payload),
-        usage=Usage(row.input_tokens, row.output_tokens),
-    )
-
-
 class _ActiveRunReader:
     def __init__(self, session_factory) -> None:
         self._session_factory = session_factory
@@ -131,7 +116,7 @@ class _ActiveRunReader:
                     .order_by(RunRow.created_at, RunRow.run_id)
                 )
             ).all()
-        return [_run_from_row(row) for row in rows]
+        return [run_from_row(row) for row in rows]
 
 
 class _ArtifactApiService:

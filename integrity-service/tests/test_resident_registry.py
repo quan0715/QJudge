@@ -188,13 +188,13 @@ def test_delivery_materializes_only_admitted_batch_from_large_backlog(tmp_path, 
     outbox = command_outbox.CommandOutbox(tmp_path)
     commands = tuple({"command_id": str(uuid4()), "kind": "record_event", "metadata": {"evidence": "x" * 1000}} for _ in range(1000))
     outbox.append(commands)
-    original = command_outbox._canonical_json
+    original = command_outbox.canonical_json_bytes
     materialized = []
     def canonical(value):
         if isinstance(value, dict) and "command_id" in value:
             materialized.append(value["command_id"])
         return original(value)
-    monkeypatch.setattr(command_outbox, "_canonical_json", canonical)
+    monkeypatch.setattr(command_outbox, "canonical_json_bytes", canonical)
     try:
         response = outbox.deliver_pending(FakeBackend(), max_batches=max_batches)
         assert materialized == [command["command_id"] for command in commands[:expected_count]]

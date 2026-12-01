@@ -55,12 +55,11 @@ const PANEL_ALIAS: Record<string, ClassroomAdminPanelId> = {
   member: "members",
 };
 
-const ClassroomDetailScreen: React.FC = () => {
+const ClassroomDetailView = ({ classroomId }: { classroomId?: string }) => {
   const { t } = useTranslation("classroom");
   const { showToast } = useToast();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { classroomId } = useParams<{ classroomId: string }>();
 
   const [classroom, setClassroom] = useState<ClassroomDetail | null>(null);
   const [loading, setLoading] = useState(true);
@@ -490,4 +489,7 @@ const TAB_CONFIG: Record<
   },
 };
 
-export default ClassroomDetailScreen;
+export default function ClassroomDetailScreen() {
+  const { classroomId } = useParams<{ classroomId: string }>();
+  return <ClassroomDetailView key={classroomId} classroomId={classroomId} />;
+}

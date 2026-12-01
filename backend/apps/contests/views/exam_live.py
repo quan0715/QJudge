@@ -20,7 +20,6 @@ from ..services.livekit_service import (
 )
 from ..services.live_monitoring_presence import (
     current_live_run,
-    empty_live_snapshot,
     get_live_snapshot,
 )
 

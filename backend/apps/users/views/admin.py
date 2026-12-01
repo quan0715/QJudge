@@ -86,7 +86,6 @@ class UserRoleUpdateView(SchemaAPIView):
             return contract_error_response(request, 'CANNOT_MODIFY_SELF', '無法修改自己的角色', status=status.HTTP_403_FORBIDDEN)
 
         new_role = serializer.validated_data['role']
-        old_role = user.role
 
         # Update user role
         user.role = new_role

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 "use strict";
 
+const { execFileSync } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
 
@@ -16,6 +17,7 @@ if (args.includes("--help")) {
 
 Options:
   --root <path>       Source root to audit (default: frontend/src)
+  --staged            Read staged files under the source root from the Git index
   --format <format>   text, json, or markdown (default: text)
   --profile <name>    audit or strict (default: audit)
   --output <path>     Write the report to a file instead of stdout
@@ -27,16 +29,10 @@ Options:
 const root = path.resolve(process.cwd(), getArg("--root", "frontend/src"));
 const format = getArg("--format", "text");
 const profile = getArg("--profile", "audit");
+const staged = args.includes("--staged");
 const outputPath = getArg("--output", null);
 const supportedExtensions = new Set([".ts", ".tsx", ".js", ".jsx", ".scss", ".sass", ".css"]);
 const styleExtensions = new Set([".scss", ".sass", ".css"]);
-const decisionFile = path.resolve(
-  __dirname,
-  "../references/carbon-audit-decisions.json",
-);
-const auditDecisions = fs.existsSync(decisionFile)
-  ? JSON.parse(fs.readFileSync(decisionFile, "utf8")).decisions || []
-  : [];
 let typescript = null;
 try {
   typescript = require(require.resolve("typescript", { paths: [path.join(process.cwd(), "frontend")] }));
@@ -86,7 +82,7 @@ if (!new Set(["audit", "strict"]).has(profile)) {
   console.error(`Unsupported profile: ${profile}`);
   process.exit(2);
 }
-if (profile === "strict" && !carbonTokens) {
+if (profile === "strict" && !staged && !carbonTokens) {
   console.error("Carbon strict gate needs frontend dependencies (sass, @carbon/react); run npm ci in frontend.");
   process.exit(2);
 }
@@ -152,29 +148,14 @@ function isContextualException(relativePath, rule) {
   return false;
 }
 
-function findPolicyDecision(relativePath, rule, evidence) {
-  const component = (evidence.match(/^<([A-Za-z][A-Za-z0-9.]*)/) || [])[1];
-  return auditDecisions.find(
-    (decision) =>
-      decision.paths.includes(relativePath) &&
-      decision.rules.includes(rule) &&
-      (!decision.components || decision.components.includes(component)),
-  );
-}
-
 const findings = [];
 
 function addFinding(file, source, offset, rule, severity, message, evidence = "") {
   const relativePath = toPosix(path.relative(root, file));
   const normalizedEvidence = evidence.trim().slice(0, 240);
-  const decision = findPolicyDecision(relativePath, rule, normalizedEvidence);
-  const disposition = decision
-    ? "policy-reviewed"
-    : isContextualException(relativePath, rule)
-      ? "exception-review"
-      : severity === "error"
-        ? "blocker"
-        : "review";
+  const disposition = isContextualException(relativePath, rule)
+    ? "exception-review"
+    : severity === "error" ? "blocker" : "review";
   findings.push({
     path: relativePath,
     line: lineNumberAt(source, offset),
@@ -183,16 +164,6 @@ function addFinding(file, source, offset, rule, severity, message, evidence = ""
     disposition,
     message,
     evidence: normalizedEvidence,
-    ...(decision
-      ? {
-          decision: {
-            id: decision.id,
-            reason: decision.reason,
-            owner: decision.owner,
-            removalCondition: decision.removalCondition,
-          },
-        }
-      : {}),
   });
 }
 
@@ -608,11 +579,20 @@ function auditCode(file, source, cleanSource) {
   inspect(sourceFile);
 }
 
-const inventoryFiles = walk(root).sort();
+function readIndex(args) {
+  return execFileSync("git", args, { cwd: root, encoding: "utf8", maxBuffer: 16 * 1024 * 1024 });
+}
+
+const inventoryFiles = staged
+  ? readIndex(["diff", "--cached", "--name-only", "--relative", "--diff-filter=ACMRT", "-z", "--", "."])
+      .split("\0").filter(Boolean).map((file) => path.join(root, file)).sort()
+  : walk(root).sort();
 const sourceFiles = inventoryFiles.filter((file) => supportedExtensions.has(path.extname(file)));
 for (const file of sourceFiles) {
   const extension = path.extname(file);
-  const source = fs.readFileSync(file, "utf8");
+  const source = staged
+    ? readIndex(["show", `:./${toPosix(path.relative(root, file))}`])
+    : fs.readFileSync(file, "utf8");
   const cleanSource = stripComments(source, extension);
   auditCarbonVariables(file, source, cleanSource);
   if (styleExtensions.has(extension)) {
@@ -644,8 +624,6 @@ const files = inventoryFiles.map((file) => {
   const fileFindings = findingsByPath.get(relativePath) || [];
   const status = fileFindings.length === 0
     ? "clean"
-    : fileFindings.every((finding) => finding.disposition === "policy-reviewed")
-      ? "policy-reviewed"
     : fileFindings.every((finding) => finding.disposition === "exception-review")
       ? "exception-review"
       : "findings";
@@ -667,7 +645,7 @@ const report = {
     filesInventoried: files.length,
     filesScanned: sourceFiles.length,
     filesNotApplicable: files.filter((file) => file.status === "not-applicable").length,
-    filesWithFindings: files.filter((file) => ["findings", "exception-review", "policy-reviewed"].includes(file.status)).length,
+    filesWithFindings: files.filter((file) => ["findings", "exception-review"].includes(file.status)).length,
     findings: findings.length,
     byRule: countBy("rule"),
     bySeverity: countBy("severity"),

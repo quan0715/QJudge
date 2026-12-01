@@ -10,31 +10,6 @@ import {
 } from "@/infrastructure/api/repositories/classroom.repository";
 import { GradebookPanel } from "./GradebookPanel";
 
-vi.mock("react-i18next", () => ({
-  useTranslation: () => ({
-    t: (
-      key: string,
-      fallbackOrParams?: string | Record<string, unknown>,
-      maybeParams?: Record<string, unknown>,
-    ) => {
-      const fallback =
-        typeof fallbackOrParams === "string" ? fallbackOrParams : key;
-      const params =
-        typeof fallbackOrParams === "string" ? maybeParams : fallbackOrParams;
-      if (!params) return fallback;
-      return Object.entries(params).reduce(
-        (acc, [paramKey, value]) =>
-          acc.replace(`{{${paramKey}}}`, String(value)),
-        fallback,
-      );
-    },
-  }),
-  initReactI18next: {
-    type: "3rdParty",
-    init: () => {},
-  },
-}));
-
 vi.mock("@/infrastructure/api/repositories/classroom.repository");
 
 const toast = vi.hoisted(() => ({ showToast: vi.fn() }));

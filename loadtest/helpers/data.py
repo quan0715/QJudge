@@ -1,4 +1,6 @@
 """Shared constants and payload builders for load-test scenarios."""
+from itertools import cycle
+
 import os
 import random
 
@@ -8,30 +10,39 @@ import random
 CONTEST_NAME = os.getenv("LT_CONTEST_NAME", "Load Test Exam")
 
 # Populated at runtime by the first user that fetches the contest list
-CONTEST_ID: int | None = None
+CONTEST_ID: str | None = None
 
 NUM_STUDENTS = 200
 STUDENT_PASSWORD = "loadtest123"
 
 
-def _get_float_env(name: str, default: float) -> float:
-    raw = os.getenv(name, "")
-    if not raw:
-        return default
-    try:
-        return float(raw)
-    except Exception:
-        return default
+_student_indices = cycle(range(1, NUM_STUDENTS + 1))
 
 
+def next_student_email() -> str:
+    return f"lt_{next(_student_indices):03d}@test.com"
 
 
-def student_email(index: int) -> str:
-    return f"lt_{index:03d}@test.com"
-
-
-def student_username(index: int) -> str:
-    return f"lt_{index:03d}"
+def discover_contest(client) -> str | None:
+    global CONTEST_ID
+    if CONTEST_ID is None:
+        page = 1
+        while True:
+            resp = client.get("/api/v1/contests/",
+                              params={"scope": "visible", "page": page, "search": CONTEST_NAME},
+                              name="/api/v1/contests/")
+            if resp.status_code != 200:
+                break
+            data = resp.json()
+            rows = data if isinstance(data, list) else data.get("results", [])
+            for row in rows:
+                if row.get("name") == CONTEST_NAME:
+                    CONTEST_ID = row["id"]
+                    return CONTEST_ID
+            if isinstance(data, list) or not data.get("next"):
+                break
+            page += 1
+    return CONTEST_ID
 
 
 # ---- Payload builders ----
@@ -43,7 +54,7 @@ CPP_SOLUTIONS = {
 }
 
 
-def random_submission_payload(contest_problems: list[dict]) -> dict | None:
+def random_submission_payload(contest_id: str, contest_problems: list[dict]) -> dict | None:
     """Build a random submission payload from available contest problems."""
     if not contest_problems:
         return None
@@ -53,15 +64,14 @@ def random_submission_payload(contest_problems: list[dict]) -> dict | None:
     # Contest detail returns both:
     # - id: contest-problem relation id
     # - problem_id: real problem pk required by /submissions/
-    problem_pk = prob.get("problem_id") or prob.get("id")
+    problem_pk = prob.get("problem_id")
     if not problem_pk:
         return None
     return {
         "problem": problem_pk,
-        "contest": CONTEST_ID,
+        "contest": contest_id,
         "code": code,
         "language": "cpp",
-        "source_type": "contest",
     }
 
 
@@ -73,12 +83,23 @@ def random_exam_answer_payload(exam_questions: list[dict]) -> dict | None:
     qtype = q.get("question_type", "single_choice")
     options = q.get("options", [])
 
-    if qtype in ("single_choice", "true_false"):
-        answer = {"selected": random.choice(options) if options else "True"}
-    elif qtype == "multiple_choice":
-        k = random.randint(1, max(1, len(options)))
-        answer = {"selected": random.sample(options, k)}
-    else:  # short_answer, essay
-        answer = {"text": f"loadtest answer {random.randint(1, 9999)}"}
+    if qtype == "true_false":
+        answer = {"selected": random.randrange(2)}
+    elif qtype in ("single_choice", "multiple_choice"):
+        if not options:
+            return None
+        if qtype == "single_choice":
+            answer = {"selected": random.randrange(len(options))}
+        else:
+            count = random.randint(1, len(options))
+            answer = {"selected": random.sample(range(len(options)), count)}
+    else:
+        text = f"loadtest answer {random.randint(1, 9999)}"
+        if q.get("answer_format") == "open_document":
+            answer = {"document": {"version": 1, "nodes": [
+                {"type": "paragraph", "children": [{"type": "text", "text": text}]}
+            ]}}
+        else:
+            answer = {"text": text}
 
     return {"question_id": q["id"], "answer": answer}

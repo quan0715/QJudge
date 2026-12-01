@@ -51,7 +51,12 @@ class MCPToolProvider:
     ) -> None:
         self._server_url = server_url
         self._authorization_header = authorization_header
-        self._tool_policy = tool_policy or {}
+        self._denied_actions: dict[str, frozenset[str]] = {}
+        if isinstance(tool_policy, dict):
+            for name, rule in tool_policy.items():
+                actions = rule.get("deny_actions") if isinstance(rule, dict) else None
+                if isinstance(actions, list):
+                    self._denied_actions[name] = frozenset(a for a in actions if isinstance(a, str))
         self._stack: AsyncExitStack | None = None
         self._session: ClientSession | None = None
         self._http_auth_error: httpx2.HTTPStatusError | None = None
@@ -249,14 +254,8 @@ class MCPToolProvider:
         tool_name: str,
         arguments: dict[str, Any],
     ) -> dict[str, Any] | None:
-        tool_policy = self._tool_policy.get(tool_name)
-        if not isinstance(tool_policy, dict):
-            return None
-        denied_actions = tool_policy.get("deny_actions")
-        if not isinstance(denied_actions, list):
-            return None
         action = arguments.get("action")
-        if isinstance(action, str) and action in set(denied_actions):
+        if isinstance(action, str) and action in self._denied_actions.get(tool_name, ()):
             return {
                 "is_error": True,
                 "error_code": "TOOL_ACTION_DENIED",

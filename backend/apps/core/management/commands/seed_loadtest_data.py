@@ -1,21 +1,21 @@
 """
 Management command to seed load-test data.
-Creates 200 student accounts, 1 teacher, 1 exam contest with coding + paper questions,
-and pre-registers all 200 students as participants.
+Creates a classroom with 200 students, one teacher, a paper exam and a coding contest.
 """
 from django.core.management.base import BaseCommand
 from django.contrib.auth import get_user_model
+from django.db import transaction
 from django.utils import timezone
 from datetime import timedelta
 
+from apps.classrooms.models import Classroom, ClassroomContest, ClassroomMember
+from apps.classrooms.services.invite_codes import generate_invite_code
+from apps.contests.services.participant_state import reset_participant_exam_record
 from apps.users.models import UserProfile
+from apps.core.management.seed_problems import bind_seed_problem
 from apps.problems.models import CodingProblem, TestCase, LanguageConfig
-from apps.question_bank.question_assets import write_coding_content_to_asset
-from apps.contests.models import (
-    Contest, ContestParticipant, ExamQuestion, ExamAnswer, ExamEvent, ExamStatus,
-)
-from apps.question_bank.models import ContestQuestionBinding, QuestionAsset
-from apps.submissions.models import Submission
+from apps.question_bank.question_assets import ensure_contest_binding_for_exam_question, write_coding_content_to_asset
+from apps.contests.models import Contest, ContestParticipant, ExamQuestion
 
 User = get_user_model()
 
@@ -28,37 +28,29 @@ CODING_CONTEST_NAME = "Load Test Coding"
 
 
 class Command(BaseCommand):
-    help = "Seed load-test data: 200 students, 1 teacher, 1 exam contest"
-
-    @staticmethod
-    def _bind_problem(contest, problem, order):
-        """Create a ContestQuestionBinding for a coding problem."""
-        from apps.question_bank.question_assets import ensure_problem_question_asset
-        if not problem.question_asset_id:
-            ensure_problem_question_asset(problem=problem, actor=problem.created_by or contest.owner)
-            problem.refresh_from_db(fields=["question_asset"])
-        ContestQuestionBinding.objects.get_or_create(
-            contest=contest,
-            coding_problem=problem,
-            defaults={
-                "question_asset": problem.question_asset,
-                "binding_type": QuestionAsset.AssetType.CODING,
-                "order": order,
-                "score": 100,
-                "source_mode": "manual",
-            },
-        )
+    help = "Seed a load-test classroom with a paper exam and a coding contest"
 
     def handle(self, *args, **options):
         self.stdout.write("=== Seeding load-test data ===")
         teacher = self._create_teacher()
-        self._create_students()
-        self._create_problems(teacher)
-        paper_contest, coding_contest = self._create_contests(teacher)
-        self._reset_contest_runtime_data(paper_contest)
-        self._register_participants(paper_contest)
-        self._reset_contest_runtime_data(coding_contest)
-        self._register_participants(coding_contest)
+        classroom, _ = Classroom.objects.get_or_create(
+            owner=teacher, name="Load Test Classroom", defaults={"invite_code": generate_invite_code},
+        )
+        students = self._create_students()
+        ClassroomMember.objects.bulk_create(
+            [ClassroomMember(classroom=classroom, user=user) for user in students],
+            ignore_conflicts=True,
+        )
+        problems = self._create_problems(teacher)
+        with transaction.atomic():
+            contests = self._create_contests(teacher, problems)
+            for contest in contests:
+                ClassroomContest.objects.get_or_create(classroom=classroom, contest=contest)
+        attempts = ContestParticipant.objects.filter(contest__in=contests, user__in=students)
+        for attempt in attempts:
+            reset_participant_exam_record(
+                attempt, activity_user=teacher, activity_details="Load-test fixture reset",
+            )
         self.stdout.write(self.style.SUCCESS("=== Load-test seed complete ==="))
 
     # ------------------------------------------------------------------
@@ -82,27 +74,25 @@ class Command(BaseCommand):
 
     def _create_students(self):
         self.stdout.write(f"Creating {NUM_STUDENTS} student accounts ...")
+        students = []
         for i in range(1, NUM_STUDENTS + 1):
             username = f"lt_{i:03d}"
             email = f"lt_{i:03d}@test.com"
-            user, created = User.objects.get_or_create(
+            user, _ = User.objects.get_or_create(
                 username=username,
                 defaults={"email": email, "role": "student"},
             )
-            if created:
-                user.set_password(STUDENT_PASSWORD)
-                user.save()
-                UserProfile.objects.get_or_create(user=user)
-            else:
-                # Ensure password is up-to-date
-                user.set_password(STUDENT_PASSWORD)
-                user.email = email
-                user.role = "student"
-                user.save()
+            user.set_password(STUDENT_PASSWORD)
+            user.email = email
+            user.role = "student"
+            user.save()
+            UserProfile.objects.get_or_create(user=user)
+            students.append(user)
         self.stdout.write(self.style.SUCCESS(f"  {NUM_STUDENTS} students ready"))
+        return students
 
     # ------------------------------------------------------------------
-    # Problems (reuse titles from seed_e2e_data when they exist)
+    # Reuse E2E coding problems by slug when present.
     # ------------------------------------------------------------------
     def _create_problems(self, teacher):
         self.stdout.write("Ensuring coding problems exist ...")
@@ -135,6 +125,7 @@ class Command(BaseCommand):
             },
         ]
 
+        problems = []
         for spec in problems_spec:
             prob, created = CodingProblem.objects.get_or_create(
                 slug=spec["slug"],
@@ -165,55 +156,42 @@ class Command(BaseCommand):
                     problem=prob, language="cpp", is_enabled=True,
                     template_code=spec["template"],
                 )
+            problems.append(prob)
             self.stdout.write(f"  {'Created' if created else 'Exists'}: {spec['title']}")
+        return problems
 
     # ------------------------------------------------------------------
     # Contest + exam questions
     # ------------------------------------------------------------------
-    def _create_contests(self, teacher):
+    def _create_contests(self, teacher, problems):
         now = timezone.now()
-        paper_contest, _ = Contest.objects.get_or_create(
-            name=CONTEST_NAME,
+        contest_defaults = {
+            "start_time": now - timedelta(hours=1),
+            "end_time": now + timedelta(hours=3),
+            "status": "published",
+            "scoreboard_visible_during_contest": True,
+        }
+        paper_contest, _ = Contest.objects.update_or_create(
+            owner=teacher, name=CONTEST_NAME,
             defaults={
+                **contest_defaults,
                 "description": "200-user load test exam",
-                "start_time": now - timedelta(hours=1),
-                "end_time": now + timedelta(hours=3),
-                "owner": teacher,
-                "visibility": "public",
-                "status": "published",
                 "contest_type": "paper_exam",
                 "cheat_detection_enabled": True,
-                "scoreboard_visible_during_contest": True,
             },
         )
-
-        coding_contest, _ = Contest.objects.get_or_create(
-            name=CODING_CONTEST_NAME,
+        coding_contest, _ = Contest.objects.update_or_create(
+            owner=teacher, name=CODING_CONTEST_NAME,
             defaults={
+                **contest_defaults,
                 "description": "200-user load test coding contest",
-                "start_time": now - timedelta(hours=1),
-                "end_time": now + timedelta(hours=3),
-                "owner": teacher,
-                "visibility": "public",
-                "status": "published",
                 "contest_type": "coding",
                 "cheat_detection_enabled": False,
-                "scoreboard_visible_during_contest": True,
             },
         )
-
-        # Always refresh times so contests stay active
-        for contest in (paper_contest, coding_contest):
-            contest.start_time = now - timedelta(hours=1)
-            contest.end_time = now + timedelta(hours=3)
-            contest.save(update_fields=["start_time", "end_time"])
-
-        # Attach coding problems
-        for idx, title in enumerate(["A+B Problem", "Hello World", "Factorial"]):
-            prob = CodingProblem.objects.filter(question_asset__title=title).first()
-            if prob:
-                self._bind_problem(paper_contest, prob, idx)
-                self._bind_problem(coding_contest, prob, idx)
+        for idx, problem in enumerate(problems):
+            bind_seed_problem(paper_contest, problem, idx)
+            bind_seed_problem(coding_contest, problem, idx)
 
         # Paper exam questions
         paper_questions = [
@@ -230,10 +208,11 @@ class Command(BaseCommand):
              "options": [], "correct_answer": "Central Processing Unit", "score": 10},
         ]
         for q in paper_questions:
-            ExamQuestion.objects.get_or_create(
+            question, _ = ExamQuestion.objects.get_or_create(
                 contest=paper_contest, order=q["order"],
                 defaults={k: v for k, v in q.items() if k != "order"},
             )
+            ensure_contest_binding_for_exam_question(exam_question=question, actor=teacher)
 
         self.stdout.write(self.style.SUCCESS(
             f"  Contest '{CONTEST_NAME}' ready (id={paper_contest.id})"
@@ -242,49 +221,3 @@ class Command(BaseCommand):
             f"  Contest '{CODING_CONTEST_NAME}' ready (id={coding_contest.id})"
         ))
         return paper_contest, coding_contest
-
-    # ------------------------------------------------------------------
-    # Pre-register all students
-    # ------------------------------------------------------------------
-    def _reset_contest_runtime_data(self, contest):
-        """
-        Make load tests repeatable by clearing prior runtime artifacts.
-        """
-        participants_qs = ContestParticipant.objects.filter(contest=contest)
-        participant_ids = list(participants_qs.values_list("id", flat=True))
-
-        if participant_ids:
-            ExamAnswer.objects.filter(participant_id__in=participant_ids).delete()
-            Submission.objects.filter(contest=contest, user_id__in=participants_qs.values_list("user_id", flat=True)).delete()
-        ExamEvent.objects.filter(contest=contest).delete()
-
-        updated = participants_qs.update(
-            started_at=None,
-            left_at=None,
-            locked_at=None,
-            lock_reason="",
-            violation_count=0,
-            submit_reason="",
-            exam_status=ExamStatus.NOT_STARTED,
-        )
-        self.stdout.write(self.style.SUCCESS(
-            f"  Reset runtime state for {updated} existing participants"
-        ))
-
-    def _register_participants(self, contest):
-        self.stdout.write("Registering participants ...")
-        students = User.objects.filter(username__startswith="lt_").exclude(username=TEACHER_USERNAME)
-        existing = set(
-            ContestParticipant.objects.filter(contest=contest).values_list("user_id", flat=True)
-        )
-        new_participants = []
-        for student in students:
-            if student.id not in existing:
-                new_participants.append(
-                    ContestParticipant(contest=contest, user=student)
-                )
-        if new_participants:
-            ContestParticipant.objects.bulk_create(new_participants, ignore_conflicts=True)
-        self.stdout.write(self.style.SUCCESS(
-            f"  {len(new_participants)} new + {len(existing)} existing participants"
-        ))

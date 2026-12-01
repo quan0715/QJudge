@@ -1,216 +1,21 @@
-"""
-ExamStudentUser — simulates a full exam lifecycle for one student.
+"""Student lifecycle with coding submissions and standings reads."""
+from locust import task
 
-Flow:
-  login → enter → start → (answers + submissions) → end
-"""
-import random
-import time
-import uuid
-import logging
-
-from locust import HttpUser, task, between
-from locust.exception import StopUser
-
-from helpers.auth import login_student
 from helpers import data as D
-
-logger = logging.getLogger(__name__)
-
-# Global counter for assigning student indices to Locust greenlets
-_student_counter = 0
-_student_lock = __import__("threading").Lock()
+from users.exam import ExamUser
 
 
-def _next_student_index() -> int:
-    global _student_counter
-    with _student_lock:
-        _student_counter += 1
-        idx = _student_counter
-        if idx > D.NUM_STUDENTS:
-            _student_counter = 1
-            idx = 1
-    return idx
-
-
-class ExamStudentUser(HttpUser):
-    """Full exam lifecycle user."""
-
-    wait_time = between(2, 5)
-    weight = 10  # primary scenario
-
-    def on_start(self):
-        self.student_idx = _next_student_index()
-        self.email = D.student_email(self.student_idx)
-        self.contest_id: int | None = None
-        self.contest_problems: list[dict] = []
-        self.exam_questions: list[dict] = []
-        self.upload_session_id: str = uuid.uuid4().hex
-        self.exam_started = False
-
-        # Login
-        result = login_student(self.client, self.email, D.STUDENT_PASSWORD)
-        if not result:
-            logger.error("Cannot start user %s — login failed", self.email)
-            raise StopUser()
-
-        # Discover contest ID
-        self._discover_contest()
-        if not self.contest_id:
-            logger.error("Contest '%s' not found", D.CONTEST_NAME)
-            return
-
-        # Enter + start exam, then fetch details
-        entered = self._enter_or_register_contest()
-        if not entered:
-            raise StopUser()
-        self._start_exam()
-        if self.exam_started:
-            self._fetch_contest_details()
-
-    # ---- Setup helpers ----
-
-    def _discover_contest(self):
-        if D.CONTEST_ID:
-            self.contest_id = D.CONTEST_ID
-            return
-
-        resp = self.client.get(
-            "/api/v1/contests/", params={"scope": "visible"},
-            name="/api/v1/contests/",
-        )
-        if resp.status_code == 200:
-            for c in resp.json().get("results", resp.json()):
-                if c.get("name") == D.CONTEST_NAME:
-                    D.CONTEST_ID = c["id"]
-                    self.contest_id = c["id"]
-                    break
-
-    def _fetch_contest_details(self):
-        resp = self.client.get(
-            f"/api/v1/contests/{self.contest_id}/",
-            name="/api/v1/contests/[id]/",
-        )
-        if resp.status_code == 200:
-            detail = resp.json()
-            self.contest_problems = detail.get("problems", [])
-
-        # Fetch exam questions (only after exam started, otherwise 403)
-        resp = self.client.get(
-            f"/api/v1/contests/{self.contest_id}/exam-questions/",
-            name="/api/v1/contests/[id]/exam-questions/",
-        )
-        if resp.status_code == 200:
-            result = resp.json()
-            if isinstance(result, list):
-                self.exam_questions = result
-            else:
-                self.exam_questions = result.get("results", [])
-
-    @staticmethod
-    def _extract_message(resp) -> str:
-        try:
-            payload = resp.json()
-        except Exception:
-            return (resp.text or "").strip()
-        if isinstance(payload, dict):
-            return str(payload.get("message") or payload.get("error") or "").strip()
-        return str(payload).strip()
-
-    def _register_contest(self) -> bool:
-        with self.client.post(
-            f"/api/v1/contests/{self.contest_id}/register/",
-            json={},
-            name="/api/v1/contests/[id]/register/",
-            catch_response=True,
-        ) as resp:
-            msg = self._extract_message(resp)
-            if resp.status_code == 201 or "Already registered" in msg:
-                resp.success()
-                return True
-            resp.failure(f"register failed: {resp.status_code} {msg}")
-            return False
-
-    def _enter_or_register_contest(self) -> bool:
-        need_register = False
-        with self.client.post(
-            f"/api/v1/contests/{self.contest_id}/enter/",
-            name="/api/v1/contests/[id]/enter/",
-            catch_response=True,
-        ) as resp:
-            msg = self._extract_message(resp)
-            if resp.status_code == 200:
-                resp.success()
-                return True
-            if resp.status_code == 403 and "Not registered" in msg:
-                resp.success()
-                need_register = True
-            elif resp.status_code == 403 and "left the contest and re-entry is not allowed" in msg:
-                resp.success()
-                return True
-            else:
-                resp.failure(f"enter failed: {resp.status_code} {msg}")
-                return False
-
-        if not need_register:
-            return True
-        if not self._register_contest():
-            return False
-
-        with self.client.post(
-            f"/api/v1/contests/{self.contest_id}/enter/",
-            name="/api/v1/contests/[id]/enter/",
-            catch_response=True,
-        ) as retry:
-            msg = self._extract_message(retry)
-            if retry.status_code == 200:
-                retry.success()
-                return True
-            retry.failure(f"enter retry failed: {retry.status_code} {msg}")
-            return False
-
-    def _start_exam(self):
-        with self.client.post(
-            f"/api/v1/contests/{self.contest_id}/exam/start/",
-            name="/api/v1/contests/[id]/exam/start/",
-            catch_response=True,
-        ) as resp:
-            msg = self._extract_message(resp)
-            if resp.status_code in (200, 201):
-                self.exam_started = True
-                resp.success()
-                return
-            if resp.status_code == 400 and "already finished this exam" in msg.lower():
-                resp.success()
-                self.exam_started = False
-                return
-            if resp.status_code == 409 and "active for this exam session" in msg.lower():
-                resp.success()
-                self.exam_started = False
-                return
-            resp.failure(f"start failed: {resp.status_code} {msg}")
-
-    # ---- Exam tasks ----
-
+class ExamStudentUser(ExamUser):
     @task(3)
     def save_exam_answer(self):
-        """Submit/save an answer to a random exam question."""
-        if not self.exam_started or not self.exam_questions:
-            return
-        payload = D.random_exam_answer_payload(self.exam_questions)
-        if payload:
-            self.client.post(
-                f"/api/v1/contests/{self.contest_id}/exam-answers/submit/",
-                json=payload,
-                name="/api/v1/contests/[id]/exam-answers/submit/",
-            )
+        self.save_answer()
 
     @task(1)
     def submit_code(self):
         """Submit code for a random coding problem."""
         if not self.exam_started or not self.contest_problems:
             return
-        payload = D.random_submission_payload(self.contest_problems)
+        payload = D.random_submission_payload(self.contest_id, self.contest_problems)
         if payload:
             self.client.post(
                 "/api/v1/submissions/",
@@ -227,15 +32,3 @@ class ExamStudentUser(HttpUser):
             f"/api/v1/contests/{self.contest_id}/standings/",
             name="/api/v1/contests/[id]/standings/",
         )
-
-    def on_stop(self):
-        """End exam on user stop."""
-        if self.exam_started and self.contest_id:
-            self.client.post(
-                f"/api/v1/contests/{self.contest_id}/exam/end/",
-                json={
-                    "submit_reason": "loadtest_complete",
-                    "upload_session_id": self.upload_session_id,
-                },
-                name="/api/v1/contests/[id]/exam/end/",
-            )

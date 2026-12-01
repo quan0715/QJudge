@@ -103,7 +103,7 @@ class AgentService:
         current = read_version(self.deploy_dir).get("current")
         return {
             "latest": {"sha": sha, **self._commit(repo, sha)},
-            "releases": self._releases(repo, current) if current else [],
+            "releases": self._releases(repo, current, "origin/main"),
             "update_available": self._newer(repo, sha, current),
         }
 
@@ -125,9 +125,11 @@ class AgentService:
         subject, _, stamp = (result.stdout or "").rstrip("\n").rpartition(SEPARATOR)
         return {"subject": subject, "committed_at": _iso(int(stamp)) if stamp.isdigit() else None}
 
-    def _releases(self, repo: str, current: str) -> list[dict]:
+    def _releases(self, repo: str, current: str | None, target: str) -> list[dict]:
+        if not current:
+            return []
         try:
-            result = git(self.run, repo, "log", "--first-parent", "--format=%H%x1f%s", f"{current}..origin/main")
+            result = git(self.run, repo, "log", "--first-parent", "--format=%H%x1f%s", f"{current}..{target}")
         except RuntimeError:
             return []
         if result.returncode != 0:

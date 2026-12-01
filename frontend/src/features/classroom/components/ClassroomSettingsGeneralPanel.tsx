@@ -1,7 +1,8 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button, TextInput, TextArea } from "@carbon/react";
 import { isClassroomOwnerRole, type ClassroomDetail } from "@/core/entities/classroom.entity";
+import { useGeneralSettingsDraft } from "@/shared/hooks/useGeneralSettingsDraft";
 import { useToast } from "@/shared/contexts/ToastContext";
 import { Section, FieldRow, ActionRow } from "@/shared/layout/SettingsPanel";
 import { ImageEditDialog } from "@/shared/ui/image";
@@ -11,8 +12,6 @@ import {
   uploadClassroomCover,
 } from "@/infrastructure/api/repositories/classroom.repository";
 import { CLASSROOM_ICON_OPTIONS } from "../constants/classroomIcons";
-
-const AUTO_SAVE_DELAY = 800;
 
 interface ClassroomSettingsGeneralPanelProps {
   classroom: ClassroomDetail;
@@ -30,88 +29,17 @@ export const ClassroomSettingsGeneralPanel: React.FC<ClassroomSettingsGeneralPan
   const { showToast } = useToast();
   const canDeleteClassroom = isClassroomOwnerRole(classroom.currentUserRole);
 
-  const [settingName, setSettingName] = useState(classroom.name);
-  const [settingDescription, setSettingDescription] = useState(classroom.description ?? "");
-  const [settingIcon, setSettingIcon] = useState(classroom.icon ?? "");
+  const { fields, changeField } = useGeneralSettingsDraft(
+    classroom,
+    async (values) => {
+      await updateClassroom(classroom.id, values);
+      await onRefresh();
+    },
+    (error) => showToast({ kind: "error", title: t("settingsSaveFailed"), subtitle: error.message }),
+  );
   const [coverPreview, setCoverPreview] = useState(classroom.coverUrl ?? "");
   const [uploadingCover, setUploadingCover] = useState(false);
-
-  // Keep a ref of the latest values for auto-save to avoid stale closures
-  const latestRef = useRef({ name: settingName, description: settingDescription, icon: settingIcon });
-
-  useEffect(() => {
-    latestRef.current = { name: settingName, description: settingDescription, icon: settingIcon };
-  }, [settingDescription, settingIcon, settingName]);
-
-  const savingRef = useRef(false);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    setSettingName(classroom.name);
-    setSettingDescription(classroom.description ?? "");
-    setSettingIcon(classroom.icon ?? "");
-    setCoverPreview(classroom.coverUrl ?? "");
-  }, [classroom.name, classroom.description, classroom.icon, classroom.coverUrl]);
-
-  const saveFields = useCallback(async () => {
-    if (savingRef.current) return;
-    const { name, description, icon } = latestRef.current;
-    if (
-      name === classroom.name &&
-      description === (classroom.description ?? "") &&
-      icon === (classroom.icon ?? "")
-    ) return;
-    if (!name.trim()) return;
-
-    savingRef.current = true;
-    try {
-      await updateClassroom(classroom.id, { name, description, icon });
-      await onRefresh();
-    } catch (error) {
-      showToast({
-        kind: "error",
-        title: t("settingsSaveFailed"),
-        subtitle: error instanceof Error ? error.message : undefined,
-      });
-    } finally {
-      savingRef.current = false;
-    }
-  }, [classroom.id, classroom.name, classroom.description, classroom.icon, onRefresh, showToast, t]);
-
-  const scheduleSave = useCallback(() => {
-    if (timerRef.current) clearTimeout(timerRef.current);
-    timerRef.current = setTimeout(() => {
-      void saveFields();
-    }, AUTO_SAVE_DELAY);
-  }, [saveFields]);
-
-  // Flush pending save on unmount
-  useEffect(() => {
-    return () => {
-      if (timerRef.current) {
-        clearTimeout(timerRef.current);
-        void saveFields();
-      }
-    };
-  }, [saveFields]);
-
-  const handleNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setSettingName(e.target.value);
-    scheduleSave();
-  };
-
-  const handleDescriptionChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-    setSettingDescription(e.target.value);
-    scheduleSave();
-  };
-
-  const handleIconChange = (key: string) => {
-    setSettingIcon(key);
-    // Icon change is instant — save immediately
-    latestRef.current = { ...latestRef.current, icon: key };
-    if (timerRef.current) clearTimeout(timerRef.current);
-    void saveFields();
-  };
+  useEffect(() => setCoverPreview(classroom.coverUrl ?? ""), [classroom.id, classroom.coverUrl]);
 
   const handleCoverUpload = async (file: File) => {
     setUploadingCover(true);
@@ -175,8 +103,8 @@ export const ClassroomSettingsGeneralPanel: React.FC<ClassroomSettingsGeneralPan
             data-testid="classroom-settings-name"
             hideLabel
             labelText={t("name")}
-            value={settingName}
-            onChange={handleNameChange}
+            value={fields.name}
+            onChange={(event) => changeField("name", event.target.value)}
           />
         </FieldRow>
         <FieldRow label={t("description")}>
@@ -185,15 +113,15 @@ export const ClassroomSettingsGeneralPanel: React.FC<ClassroomSettingsGeneralPan
             data-testid="classroom-settings-description"
             hideLabel
             labelText={t("description")}
-            value={settingDescription}
-            onChange={handleDescriptionChange}
+            value={fields.description}
+            onChange={(event) => changeField("description", event.target.value)}
             rows={4}
           />
         </FieldRow>
         <FieldRow label={t("icon")}>
           <div className="classroom-icon-picker">
             {CLASSROOM_ICON_OPTIONS.map((opt) => {
-              const isSelected = settingIcon === opt.key;
+              const isSelected = fields.icon === opt.key;
               return (
                 <button
                   key={opt.key}
@@ -201,7 +129,7 @@ export const ClassroomSettingsGeneralPanel: React.FC<ClassroomSettingsGeneralPan
                   data-testid={`classroom-icon-${opt.key}`}
                   className={`classroom-icon-picker__item${isSelected ? " classroom-icon-picker__item--active" : ""}`}
                   title={opt.label}
-                  onClick={() => handleIconChange(opt.key)}
+                  onClick={() => changeField("icon", opt.key)}
                 >
                   <opt.Icon size={20} />
                 </button>
