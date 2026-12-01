@@ -7,6 +7,8 @@ from io import StringIO
 from pathlib import Path
 from typing import Any
 
+import httpx
+
 from .artifacts import download_text_artifacts
 from .manifest import write_manifest
 from . import __version__
@@ -153,7 +155,7 @@ def build_grading_prompt(contest_id: str, question_id: str) -> str:
             "- 請用 artifact_read(filename=\"question_context.json\") 讀取題目、滿分、正確答案/參考答案與說明。",
             "- `grade.csv` 已由 QJudge Paper CLI 建立，欄位固定為：index, exam_answer_id, username, answer_text, score, reason, synced。",
             "- 不要用 artifact_read 讀取整份 grade.csv；請用 artifact_csv_search 檢查空白 score 數量，再用 artifact_csv_to_json(filename=\"grade.csv\", columns=[\"exam_answer_id\", \"answer_text\"], where={\"score\": \"\"}, limit=20) 分批讀取學生作答。",
-            "- 不要呼叫 qjudge_grading；本 run 的 tool policy 會阻擋可能暴露既有分數/評語的 qjudge_grading action。",
+            "- 本次盲評僅使用上傳的題目與作答檔案，所有遠端 QJudge MCP 工具皆停用。",
             "- 若任何工具輸出包含既有答案層級的 score、feedback、original_score 或 original_feedback，必須忽略，且不得將其作為評分依據；題目的 max_score 可正常使用。",
             "",
             "Output：",
@@ -229,6 +231,7 @@ def run_question_grading(
             "question_id": question_id,
         },
         "tool_policy": {
+            "allow_remote_tools": False,
             "qjudge_grading": {
                 "deny_actions": [
                     "list_answers",
@@ -264,20 +267,23 @@ def run_question_grading(
     if not run_id:
         raise RuntimeError("Backend did not return an AI run id")
 
-    terminal_event: dict[str, Any] | None = None
+    terminal_event_type = None
+    run_status = "stream_ended"
     events_path = output_dir / "run_events.jsonl"
     with events_path.open("w", encoding="utf-8") as fh:
-        for event in client.iter_run_events(run_id):
-            fh.write(json.dumps(event, ensure_ascii=False, sort_keys=True) + "\n")
-            if event.get("type") in {"run_completed", "run_failed", "run_cancelled"}:
-                terminal_event = event
-                break
-
-    downloaded = download_text_artifacts(
-        client=client,
-        session_id=session_id,
-        output_dir=output_dir,
-    )
+        try:
+            for event in client.iter_run_events(run_id):
+                fh.write(json.dumps(event, ensure_ascii=False, sort_keys=True) + "\n")
+                event_type = event.get("type")
+                if event_type in ("run_completed", "run_failed", "run_cancelled"):
+                    terminal_event_type = event_type
+                    run_status = event_type.removeprefix("run_")
+                    break
+                if event_type in ("awaiting_approval", "awaiting_user_answer"):
+                    run_status = event_type
+                    break
+        except (httpx.HTTPError, ValueError):
+            run_status = "stream_error"
 
     manifest = {
         "cli_version": __version__,
@@ -296,11 +302,17 @@ def run_question_grading(
             else None
         ),
         "human_baseline_path": str(human_baseline_path),
-        "downloaded_artifacts": downloaded,
+        "downloaded_artifacts": [],
         "started_at": started_at,
         "ended_at": int(time.time()),
-        "terminal_event_type": terminal_event.get("type") if terminal_event else None,
+        "terminal_event_type": terminal_event_type,
+        "run_status": run_status,
         "official_grades_modified": False,
     }
-    write_manifest(output_dir / "manifest.json", manifest)
+    try:
+        manifest["downloaded_artifacts"] = download_text_artifacts(
+            client=client, session_id=session_id, output_dir=output_dir
+        )
+    finally:
+        write_manifest(output_dir / "manifest.json", manifest)
     return manifest

@@ -572,10 +572,10 @@ async def test_start_stores_page_context_on_the_user_message(
     )
 
     assert state.messages.pairs[0][2] == "hello"
-    assert state.messages.metadata == [{"page_context": PAGE_CONTEXT}]
+    assert state.messages.metadata == [{"page_context": PAGE_CONTEXT, "_run_task_manifest": {}}]
 
 
-async def test_start_without_page_context_stores_empty_metadata(
+async def test_start_without_task_binds_unrestricted_run(
     run_service: RunService, principal: Principal, state: FakeState
 ) -> None:
     session = next(iter(state.sessions.values()))
@@ -583,4 +583,4 @@ async def test_start_without_page_context_stores_empty_metadata(
         principal, session.id, "hello", "deepseek-flash", "no-page", "ai-token"
     )
 
-    assert state.messages.metadata == [{}]
+    assert state.messages.metadata == [{"_run_task_manifest": {}}]

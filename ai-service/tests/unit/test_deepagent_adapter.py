@@ -448,3 +448,27 @@ async def test_terminal_export_runs_once_when_the_worker_closes_the_stream_after
     assert (await stream.__anext__())["type"] == "run_completed"
     await stream.aclose()
     assert calls == [RUN_ID]
+
+
+@pytest.mark.parametrize("operation", [AgentOperation.START, AgentOperation.APPROVE])
+async def test_blind_grading_only_exposes_session_artifacts(operation):
+    class ForbiddenMcp:
+        def connect(self, *args, **kwargs):
+            pytest.fail("Blind grading must not connect to remote tools")
+
+    async def forbidden_batch_tools(command):
+        pytest.fail("Blind grading must not construct native batch grading tools")
+
+    runner = FakeRunner()
+    adapter = DeepAgentAdapter(
+        runner=runner, mcp_provider=ForbiddenMcp(), artifact_service=FakeArtifactService(),
+        checkpoint_store=FakeCheckpointStore(), run_tools=forbidden_batch_tools,
+    )
+    command = replace(command_for(operation), tool_policy={"allow_remote_tools": False})
+    events = [event async for event in adapter.execute(command)]
+
+    assert events[-1]["type"] == "run_completed"
+    names = {tool.name for tool in runner.tools}
+    assert "artifact_read" in names
+    assert "artifact_csv_patch" in names
+    assert all(name.startswith("artifact_") for name in names)

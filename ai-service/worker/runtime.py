@@ -19,6 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from domain.model_catalog import ModelConfigInvalid, ModelNotAvailable
 from domain.models import Principal, Run, RunKind, RunStatus
 from domain.page_context import with_page_context
+from domain.task_manifest import RUN_TASK_MANIFEST, snapshot_task_manifest
 from domain.ports import (
     CredentialLease,
     CredentialLeaseKey,
@@ -88,7 +89,7 @@ class TerminalRunInfo:
     error_code: str | None
     error_message: str | None
     user_message: str
-    session_context: dict[str, Any]
+    task_manifest: dict[str, Any]
     batch_request: str = ""
 
 
@@ -305,7 +306,7 @@ class SqlAlchemyWorkerRunStore:
             row.heartbeat_at = now
             user_message = (
                 await session.execute(
-                    select(MessageRow.ordinal, MessageRow.content, MessageRow.metadata_)
+                    select(MessageRow)
                     .where(
                         MessageRow.run_id == row.run_id,
                         MessageRow.role == "user",
@@ -313,28 +314,35 @@ class SqlAlchemyWorkerRunStore:
                     .order_by(MessageRow.ordinal.desc())
                     .limit(1)
                 )
-            ).one_or_none()
+            ).scalar_one_or_none()
             prompt = None
             page_context = None
             previous_page_context = None
+            manifest = {}
             if user_message is not None:
-                ordinal, prompt, metadata = user_message
-                page_context = (metadata or {}).get("page_context")
+                prompt = user_message.content
+                metadata = user_message.metadata_
+                if RUN_TASK_MANIFEST not in metadata:
+                    # Pin pre-snapshot runs once, under the same lock as execution.
+                    manifest = snapshot_task_manifest(owner_row.context, prompt)
+                    user_message.metadata_ = {**metadata, RUN_TASK_MANIFEST: manifest}
+                else:
+                    manifest = metadata[RUN_TASK_MANIFEST]
+                page_context = metadata.get("page_context")
                 if page_context is not None:
                     previous_page_context = await session.scalar(
                         select(MessageRow.metadata_["page_context"])
                         .where(
                             MessageRow.session_id == row.session_id,
                             MessageRow.role == "user",
-                            MessageRow.ordinal < ordinal,
+                            MessageRow.ordinal < user_message.ordinal,
                             MessageRow.metadata_.has_key("page_context"),
                         )
                         .order_by(MessageRow.ordinal.desc())
                         .limit(1)
                     )
             await session.flush()
-            manifest = owner_row.context.get("task_manifest")
-            tool_policy = manifest.get("tool_policy") if isinstance(manifest, dict) else None
+            tool_policy = manifest.get("tool_policy")
             return RunClaim(
                 ClaimMode.EXECUTE,
                 run_from_row(row),
@@ -502,23 +510,26 @@ class SqlAlchemyWorkerRunStore:
             row = await session.get(RunRow, run_id)
             if row is None:
                 return None
-            session_row = await session.get(SessionRow, row.session_id)
             user_message = await session.scalar(
-                select(MessageRow.content)
+                select(MessageRow)
                 .where(MessageRow.run_id == run_id, MessageRow.role == "user")
                 .order_by(MessageRow.ordinal)
                 .limit(1)
             )
-            # Follow-ups keep the latest teacher-authored scope, bounded by this
-            # run's message so a later queued request cannot broaden its tools.
-            ordinal = await session.scalar(select(MessageRow.ordinal).where(
-                MessageRow.run_id == run_id, MessageRow.role == "user"
-            ).order_by(MessageRow.ordinal).limit(1))
+            manifest = {}
+            if user_message is not None:
+                if RUN_TASK_MANIFEST in user_message.metadata_:
+                    manifest = user_message.metadata_[RUN_TASK_MANIFEST]
+                else:
+                    # Paused legacy runs can be cancelled before another claim.
+                    session_row = await session.get(SessionRow, row.session_id)
+                    manifest = snapshot_task_manifest(session_row.context, user_message.content)
+            # Scope follow-ups to teacher requests at or before this run.
             batch_request = ""
-            if ordinal is not None:
+            if user_message is not None:
                 batch_request = await session.scalar(select(MessageRow.content).where(
                     MessageRow.session_id == row.session_id,
-                    MessageRow.role == "user", MessageRow.ordinal <= ordinal,
+                    MessageRow.role == "user", MessageRow.ordinal <= user_message.ordinal,
                     MessageRow.content.op("~")(r"(^|\n)batch_units:"),
                 ).order_by(MessageRow.ordinal.desc()).limit(1)) or ""
             return TerminalRunInfo(
@@ -526,9 +537,9 @@ class SqlAlchemyWorkerRunStore:
                 status=row.status,
                 error_code=row.error_code,
                 error_message=row.error_message,
-                user_message=user_message or "",
+                user_message=user_message.content if user_message is not None else "",
                 batch_request=batch_request,
-                session_context=dict(session_row.context) if session_row else {},
+                task_manifest=manifest,
             )
 
     async def cancel_queued_in_session(self, session_id: UUID) -> int:

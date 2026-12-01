@@ -3,6 +3,10 @@ import json
 from io import StringIO
 from pathlib import Path
 
+import pytest
+from typer.testing import CliRunner
+from qjudge_paper_cli.app import app
+
 from qjudge_paper_cli.grading import (
     build_blind_input_snapshot,
     build_grading_prompt,
@@ -242,6 +246,7 @@ def test_run_question_grading_creates_read_only_artifacts(tmp_path: Path):
     assert client.started_run["model_id"] == "deepseek-flash"
     assert client.context_payload["task_manifest"]["task_type"] == "grading.question"
     assert client.context_payload["task_manifest"]["tool_policy"] == {
+        "allow_remote_tools": False,
         "qjudge_grading": {
             "deny_actions": [
                 "list_answers",
@@ -258,3 +263,57 @@ def test_run_question_grading_creates_read_only_artifacts(tmp_path: Path):
     assert manifest["human_baseline_path"].endswith("human_baseline.csv")
     assert manifest["official_grades_modified"] is False
     assert "token" not in json.dumps(manifest).lower()
+
+
+@pytest.mark.parametrize(("event", "expected_status"), [
+    ("awaiting_approval", "awaiting_approval"),
+    ("awaiting_user_answer", "awaiting_user_answer"),
+    ("run_failed", "failed"),
+    ("run_cancelled", "cancelled"),
+    (None, "stream_ended"),
+])
+def test_grade_command_preserves_partial_artifacts_and_returns_failure(
+    event, expected_status, tmp_path, monkeypatch
+):
+    client = FakeGradingClient()
+    client.iter_run_events = lambda run_id: iter([{"type": event}] if event else [])
+    client.close = lambda: None
+    client.current_user_id = lambda: "teacher"
+    client.list_classrooms = lambda: [{"uuid": "classroom-1"}]
+    monkeypatch.setattr("qjudge_paper_cli.app._ensure_access_token", lambda _: "token")
+    monkeypatch.setattr("qjudge_paper_cli.app.QJudgeApiClient", lambda **_: client)
+    result = CliRunner().invoke(app, [
+        "grade", "--classroom-id", "classroom-1", "--contest-id", "contest-1",
+        "--question-id", "question-1", "--model-id", "model", "--output-dir", str(tmp_path), "--yes",
+    ])
+
+    assert result.exit_code == 1
+    assert expected_status in result.output
+    assert "grading run completed" not in result.output
+    manifest = json.loads((tmp_path / "manifest.json").read_text())
+    assert manifest["run_status"] == expected_status
+    assert manifest["terminal_event_type"] == (event if event in ("run_failed", "run_cancelled") else None)
+    assert (tmp_path / "rubric.md").is_file()
+    assert (tmp_path / "run_events.jsonl").is_file()
+
+
+def test_experiment_exits_nonzero_for_premature_eof_despite_completed_usage_report(
+    tmp_path, monkeypatch
+):
+    client = FakeGradingClient()
+    client.iter_run_events = lambda _: iter([{"type": "usage_report", "run_status": "completed"}])
+    client.close = lambda: None
+    client.current_user_id = lambda: "teacher"
+    client.list_subjective_questions = lambda _: []
+    monkeypatch.setattr("qjudge_paper_cli.app._ensure_access_token", lambda *args, **kwargs: "token")
+    monkeypatch.setattr("qjudge_paper_cli.app.QJudgeApiClient", lambda **kwargs: client)
+    result = CliRunner().invoke(app, [
+        "experiment", "run", "--contest-id", "contest-1", "--question-id", "question-1",
+        "--model-id", "model", "--output-dir", str(tmp_path), "--run-name", "partial", "--yes",
+    ])
+    assert result.exit_code == 1
+    assert "Runs: 0/1" in result.output
+    summary_path, = tmp_path.rglob("summary.json")
+    summary = json.loads(summary_path.read_text())
+    assert summary["runs"][0]["run_status"] == "stream_ended"
+    assert summary["completed_count"] == 0

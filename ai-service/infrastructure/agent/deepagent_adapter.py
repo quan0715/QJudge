@@ -961,9 +961,12 @@ class DeepAgentAdapter:
             **self._checkpoint_store.configurable(command.session_id),
             "run_id": str(command.run_id),
         }
-        bound_tools = await self._run_tools(command) if self._run_tools is not None else []
+        artifacts_only = (command.tool_policy or {}).get("allow_remote_tools") is False
+        bound_tools = []
+        if not artifacts_only and self._run_tools is not None:
+            bound_tools = await self._run_tools(command)
         tool_grading = any(getattr(tool, "name", None) == "get_grading_unit" for tool in bound_tools)
-        connection = nullcontext([]) if tool_grading else self._mcp_provider.connect(
+        connection = nullcontext([]) if artifacts_only or tool_grading else self._mcp_provider.connect(
             command.mcp_token, tool_policy=command.tool_policy
         )
         async with connection as mcp_tools:

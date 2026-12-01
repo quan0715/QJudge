@@ -194,4 +194,7 @@ class QJudgeApiClient:
                 raw = line[6:]
                 if not raw:
                     continue
-                yield json.loads(raw)
+                event = json.loads(raw)
+                if not isinstance(event, dict) or not isinstance(event.get("type"), str):
+                    raise ValueError("Invalid AI run event")
+                yield event

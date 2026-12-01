@@ -292,10 +292,13 @@ def grade(
             output_dir=target_dir,
             user_id=user_id,
         )
-        console.print("[green]AI grading run completed.[/green]")
         console.print(f"Session: {result['session_id']}")
         console.print(f"Run: {result['run_id']}")
         console.print(f"Output: {target_dir}")
+        if result["terminal_event_type"] != "run_completed":
+            console.print(f"Grading stopped: {result['run_status']}.")
+            raise typer.Exit(1)
+        console.print("[green]AI grading run completed.[/green]")
     finally:
         client.close()
 
@@ -513,12 +516,15 @@ def experiment_run(
             run_pairs=resolved_run_pairs or None,
         )
         summary = json.loads(Path(result["summary_json"]).read_text(encoding="utf-8"))
-        console.print("[green]Experiment completed.[/green]")
         console.print(f"Output: {result['experiment_dir']}")
         console.print(f"Summary CSV: {result['summary_csv']}")
         console.print(f"Runs: {summary['completed_count']}/{summary['run_count']}")
         console.print(f"Total cost: {summary['total_cost_cents']} cents")
         console.print(f"Total elapsed: {summary['total_elapsed_seconds']} seconds")
+        if summary["completed_count"] != summary["run_count"]:
+            console.print("Some runs did not complete. See the run statuses in the summary.")
+            raise typer.Exit(1)
+        console.print("[green]Experiment completed.[/green]")
     finally:
         client.close()
 
