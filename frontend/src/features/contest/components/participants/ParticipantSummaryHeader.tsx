@@ -136,6 +136,7 @@ export default function ParticipantSummaryHeader({
 
       <Modal
         open={lockModalOpen}
+        aria-hidden={!lockModalOpen}
         modalHeading={t("proctoringPanel.manualLockModalTitle", "鎖定參賽者")}
         primaryButtonText={actions.busy ? t("action.loading", "連線中...") : t("participants.actions.lock", "鎖定")}
         secondaryButtonText={t("button.cancel", "取消")}
