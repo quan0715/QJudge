@@ -52,7 +52,7 @@ export default function ExamWelcomeScreen() {
         <div className={styles.welcomeContent}>
           <ExamStepTitle title={t("precheck.welcome")} />
           <p>{contest.name}</p>
-          <div className={styles.preferences}><ExamPreferences /></div>
+          <ExamPreferences inline />
           {error && <InlineNotification kind="error" title={error} hideCloseButton />}
           <Button renderIcon={ArrowRight} disabled={busy} onClick={begin}>
             {t(contest.cheatDetectionEnabled ? "precheck.prepare" : "precheck.begin")}

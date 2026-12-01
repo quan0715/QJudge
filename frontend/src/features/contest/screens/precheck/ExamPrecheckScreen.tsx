@@ -23,7 +23,6 @@ import {
 import {
   isFullscreen,
 } from "@/infrastructure/browser/fullscreen";
-import ExamCountdownOverlay from "@/features/contest/components/exam/ExamCountdownOverlay";
 import { useExamSessionFlow } from "@/features/contest/hooks/useExamSessionFlow";
 import {
   markExamPrecheckPassed,
@@ -70,7 +69,7 @@ import styles from "./ExamPrecheck.module.scss";
 
 
 
-const COUNTDOWN_SECONDS = 3;
+const PREPARE_MS = 4000;
 const ATTENDANCE_READY_CHECK_IN_STATUSES = new Set(["photo_confirmed", "teacher_assisted"]);
 
 const ExamPrecheckScreen: React.FC = () => {
@@ -165,9 +164,8 @@ const ExamPrecheckScreen: React.FC = () => {
     });
   }, [checkFilter.requireScreenShare, checkFilter.requireSingleMonitor, checkFilter.enableWebcam, t]);
   const [startedContestId, setStartedContestId] = useState<string | null>(null);
-  const [countdown, setCountdown] = useState<number | null>(null);
+  const [phase, setPhase] = useState<"ready" | "preparing" | "starting">("ready");
   const [startGuardError, setStartGuardError] = useState<string | null>(null);
-  const countdownRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   // The start effect depends on values that change identity every render, so
   // without this a re-render during the request would start the exam again.
   const startingRef = useRef(false);
@@ -395,7 +393,7 @@ const ExamPrecheckScreen: React.FC = () => {
       setCurrentStep(1);
       return;
     }
-    setCountdown(COUNTDOWN_SECONDS);
+    setPhase("preparing");
   }, [
     contest?.attendanceStatus,
     monitoringPlan.allowed,
@@ -408,13 +406,15 @@ const ExamPrecheckScreen: React.FC = () => {
   ]);
 
   useEffect(() => {
-    if (countdown === null) {
+    if (phase !== "preparing") return;
+    const timer = setTimeout(() => setPhase("starting"), PREPARE_MS);
+    return () => clearTimeout(timer);
+  }, [phase]);
+
+  useEffect(() => {
+    if (phase !== "starting") {
       startingRef.current = false;
       return;
-    }
-    if (countdown > 0) {
-      countdownRef.current = setTimeout(() => setCountdown((c) => (c ?? 1) - 1), 1000);
-      return () => { if (countdownRef.current) clearTimeout(countdownRef.current); };
     }
     if (startingRef.current) return;
     startingRef.current = true;
@@ -435,7 +435,7 @@ const ExamPrecheckScreen: React.FC = () => {
         );
         setStartGuardError(validationFailure.detail);
         setCurrentStep(1);
-        setCountdown(null);
+        setPhase("ready");
         return;
       }
       // Hand the observation to the server so a passed pre-check leaves an
@@ -449,21 +449,21 @@ const ExamPrecheckScreen: React.FC = () => {
         },
         precheck_client_occurred_at_ms: Date.now(),
       });
-      if (!started || !contestId) { setCountdown(null); return; }
+      if (!started || !contestId) { setPhase("ready"); return; }
       setStartedContestId(contestId);
       if (!isFullscreen()) {
         const detail = t("precheck.environment.errors.fullscreenFailed");
         applyPreflightFailureToEnvChecks({ checkId: "fullscreen", detail }, setEnvChecks, setEnvTestRunning, t);
         setStartGuardError(detail);
         setCurrentStep(1);
-        setCountdown(null);
+        setPhase("ready");
         return;
       }
       markExamPrecheckPassed(contestId);
       navigate(getPostPrecheckRoute());
     })();
   }, [
-    countdown,
+    phase,
     startedContestId,
     contestId,
     monitoringPlan.precheck.enableWebcam,
@@ -505,14 +505,18 @@ const ExamPrecheckScreen: React.FC = () => {
     </div>
   );
 
-  if (countdown !== null) {
-    const isStarting = countdown > 0;
+  if (phase !== "ready") {
     return (
-      <ExamCountdownOverlay
-        value={countdown}
-        showGo
-        message={isStarting ? t("precheck.countdown.starting") : t("precheck.countdown.entering")}
-      />
+      <main className={styles.page}>
+        <div className={styles.welcome}>
+          <div className={`${styles.welcomeContent} ${styles.preparing}`}>
+            <div role="status"><ExamStepTitle title={t("precheck.display.preparing")} /></div>
+            <p>{contest?.name}</p>
+            <ExamPreferences inline />
+            <div className={styles.attribution}><BrandLockup size={16} /></div>
+          </div>
+        </div>
+      </main>
     );
   }
 

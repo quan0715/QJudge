@@ -1926,6 +1926,14 @@
     "contestName": "輸入競賽名稱"
   },
   "precheck": {
+    "display": {
+      "preparing": "準備考試環境中",
+      "settings": "顯示設定",
+      "language": "系統語言",
+      "hint": "只影響系統介面，不會變更考試語言。",
+      "open": "開啟選單",
+      "close": "關閉選單"
+    },
     "welcome": "歡迎參加這場考試",
     "prepare": "進入考前準備",
     "complete": "完成作答",
@@ -1951,10 +1959,6 @@
       "interaction": "確認頁面可操作"
     },
     "backToDashboard": "返回儀表板",
-    "countdown": {
-      "entering": "正在進入考場...",
-      "starting": "考試即將開始"
-    },
     "description": "進入考場前請先完成環境檢測。未通過檢測者將無法作答。",
     "eligibility": {
       "group": "參賽資格",

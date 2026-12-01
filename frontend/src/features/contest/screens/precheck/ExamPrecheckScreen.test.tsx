@@ -164,7 +164,8 @@ describe("ExamPrecheckScreen starting the exam", () => {
 
   const confirm = async () => {
     fireEvent.click(screen.getByTestId("precheck-step2-next-btn"));
-    fireEvent.click(screen.getByTestId("precheck-confirm-start-btn"));
+    await act(async () => { fireEvent.click(screen.getByTestId("precheck-confirm-start-btn")); });
+    expect(screen.getByRole("heading", { name: "precheck.display.preparing" })).toBeVisible();
     for (let second = 0; second < 6; second++) {
       await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
     }

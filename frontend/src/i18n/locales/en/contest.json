@@ -1926,6 +1926,14 @@
     "contestName": "Enter contest name"
   },
   "precheck": {
+    "display": {
+      "preparing": "Preparing your test environment",
+      "settings": "Display settings",
+      "language": "System language",
+      "hint": "Changes the interface only, not the exam language.",
+      "open": "Open menu",
+      "close": "Close menu"
+    },
     "welcome": "Welcome to your exam",
     "prepare": "Prepare for the exam",
     "complete": "Exam complete",
@@ -1951,10 +1959,6 @@
       "interaction": "Confirm page interaction"
     },
     "backToDashboard": "Back to Dashboard",
-    "countdown": {
-      "entering": "Entering exam room...",
-      "starting": "Exam starting soon"
-    },
     "description": "Please complete environment checks before starting. You cannot enter without passing all checks.",
     "eligibility": {
       "group": "Eligibility",

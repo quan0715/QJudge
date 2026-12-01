@@ -1693,6 +1693,14 @@
     "contestName": "대회 이름 입력"
   },
   "precheck": {
+    "display": {
+      "preparing": "응시 환경을 준비하는 중",
+      "settings": "표시 설정",
+      "language": "시스템 언어",
+      "hint": "화면 표시 언어만 바뀌며 시험 언어는 변경되지 않습니다.",
+      "open": "메뉴 열기",
+      "close": "메뉴 닫기"
+    },
     "welcome": "시험에 오신 것을 환영합니다",
     "prepare": "시험 준비하기",
     "complete": "응시 완료",
@@ -1718,10 +1726,6 @@
       "interaction": "페이지 조작 확인"
     },
     "backToDashboard": "대시보드로 돌아가기",
-    "countdown": {
-      "entering": "시험장에 입장하고 있습니다...",
-      "starting": "시험이 곧 시작됩니다"
-    },
     "description": "시험 전 환경 체크를 완료해 주세요. 통과하지 못하면 응시가 제한됩니다.",
     "eligibility": {
       "group": "응시 자격",

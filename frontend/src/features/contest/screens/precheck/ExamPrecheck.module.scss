@@ -123,7 +123,7 @@
 $ease-rise: cubic-bezier(.2, 0, .2, 1);
 @media (prefers-reduced-motion: no-preference) {
   .ring circle:last-child { transition: stroke-dashoffset 280ms $ease-rise; }
-  .reveal span { animation: reveal 560ms $ease-rise both; }
+  .reveal span { animation: reveal 560ms var(--reveal-delay) $ease-rise both; }
   .transitioning .reveal span { animation-play-state: paused; }
   .checkItem[data-status="pass"] { animation: passed 520ms $ease-rise; }
 }
@@ -189,10 +189,24 @@ html.transitioning::view-transition-old(root) { display: none; }
   gap: clamp(1.5rem, 4vh, 2.5rem);
   padding-inline: clamp(0rem, 5vw, 5rem);
   max-width: 100%;
+  min-inline-size: min(42rem, 100%);
+  padding-block: layout.$spacing-03;
+  > :global(.onboarding-preferences) { inline-size: min(36rem, 100%); padding-block-end: 0; }
   h1 { @include type.type-style("fluid-display-01", $fluid: true); overflow-wrap: anywhere; }
   p { @include type.type-style("heading-03"); color: var(--cds-text-secondary); }
 }
-.preferences { display: flex; align-items: center; flex-wrap: wrap; gap: layout.$spacing-04; }
+@media (prefers-reduced-motion: no-preference) {
+  .preparing .reveal span {
+    display: inline-block;
+    white-space: pre;
+    animation: reveal 560ms $ease-rise both, prepare-bounce 1.6s cubic-bezier(.4, 0, .2, 1) infinite;
+    animation-delay: var(--reveal-delay), calc(600ms + var(--reveal-delay) * 5);
+  }
+}
+@keyframes prepare-bounce {
+  0%, 40%, 100% { transform: translateY(0); }
+  20% { transform: translateY(-.18em); }
+}
 .attribution { border-top: 1px solid var(--cds-border-subtle); padding-top: layout.$spacing-05; width: 100%; }
 .receipt {
   margin: auto;

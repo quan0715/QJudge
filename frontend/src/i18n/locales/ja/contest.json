@@ -1693,6 +1693,14 @@
     "contestName": "コンテスト名を入力"
   },
   "precheck": {
+    "display": {
+      "preparing": "受験環境を準備しています",
+      "settings": "表示設定",
+      "language": "システム言語",
+      "hint": "画面表示にのみ適用され、試験の言語は変わりません。",
+      "open": "メニューを開く",
+      "close": "メニューを閉じる"
+    },
     "welcome": "試験へようこそ",
     "prepare": "受験準備へ",
     "complete": "解答完了",
@@ -1718,10 +1726,6 @@
       "interaction": "ページ操作を確認"
     },
     "backToDashboard": "ダッシュボードに戻る",
-    "countdown": {
-      "entering": "試験会場に入場しています...",
-      "starting": "まもなく開始します"
-    },
     "description": "試験前に環境チェックを完了してください。未合格の場合、受験できません。",
     "eligibility": {
       "group": "受験資格",
