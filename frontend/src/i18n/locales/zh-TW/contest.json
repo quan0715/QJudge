@@ -1926,6 +1926,11 @@
     "contestName": "輸入競賽名稱"
   },
   "precheck": {
+    "permissions": "存取與權限",
+    "ruleScreen": "全螢幕作答",
+    "ruleSubmit": "儲存與交卷",
+    "deadline": "截止時間 {{time}}",
+    "stepCount": "步驟 {{step}} / 3",
     "overview": "本場考試",
     "ready": "裝置已就緒",
     "begin": "開始作答",

@@ -1,193 +1,134 @@
 @use "@carbon/layout";
 @use "@carbon/type";
-@use "@carbon/motion";
 
 .page {
-  min-height: 100%;
-  display: grid;
-  align-content: center;
-  justify-items: center;
-  padding: layout.$spacing-06;
-  background: var(--cds-background);
+  height: 100svh;
+  min-height: 0;
+  padding: layout.$spacing-09;
+  background-color: var(--cds-layer-01);
+  background-image:
+    radial-gradient(ellipse 95% 75% at 22% 18%, color-mix(in srgb, var(--cds-interactive) 5%, transparent), transparent 72%),
+    radial-gradient(ellipse 90% 80% at 78% 82%, color-mix(in srgb, var(--cds-support-info) 4%, transparent), transparent 72%);
 }
 
 .container {
-  width: min(100%, 64rem);
   display: grid;
-  grid-template-columns: minmax(13rem, 1fr) minmax(0, 2fr);
-  border: 1px solid var(--cds-border-subtle);
+  grid-template-columns: minmax(18rem, 1fr) minmax(0, 1.55fr);
+  gap: layout.$spacing-10;
+  height: 100%;
+  max-width: 88rem;
+  margin-inline: auto;
 }
 
-.summary, .panel {
-  padding: layout.$spacing-06;
+.summary, .summaryBottom, .examCard, .panel, .stepContent, .checkList {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
 }
 
 .summary {
-  background: var(--cds-layer-01);
-  h1 { @include type.type-style("heading-04"); }
-  p { margin-block: layout.$spacing-04; color: var(--cds-text-secondary); }
+  justify-content: space-between;
+  padding-top: layout.$spacing-07;
+  h1 { @include type.type-style("heading-07"); line-height: 1.14; overflow-wrap: anywhere; }
 }
 
-.steps {
-  list-style: decimal inside;
-  margin-block: layout.$spacing-06;
-  li { padding: layout.$spacing-03; }
-  [aria-current="step"] {
-    font-weight: 600;
-    border-inline-start: 2px solid var(--cds-border-interactive);
-  }
-}
-
-.panel {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  min-height: 33rem;
-  .stepContent, .stepContent > div { flex: 1; display: flex; flex-direction: column; }
-  .navRow, .navRowEnd {
-    margin-top: auto;
-    padding-top: layout.$spacing-04;
-    border-top: 1px solid var(--cds-border-subtle);
-  }
-}
-
-@media (max-width: 42rem) {
-  .page { padding: layout.$spacing-03; }
-  .container { grid-template-columns: minmax(0, 1fr); }
-  .summary, .panel { padding: layout.$spacing-04; }
-  .steps { display: flex; flex-wrap: wrap; margin-block: layout.$spacing-03; }
-  .panel { min-height: auto; }
-}
-
-.rules {
-  list-style: disc;
-  padding-inline-start: layout.$spacing-06;
-  li { padding-block: layout.$spacing-03; line-height: 1.6; }
-}
-
-// ─── Step content with fade-slide transition ───
-.stepContent {
-  animation: stepFadeIn 400ms motion.motion(entrance, productive) both;
-}
-
-@keyframes stepFadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-// ─── Check item rows ───
-.checkList {
-  display: flex;
-  flex-direction: column;
+.summaryBottom, .stepContent { gap: layout.$spacing-06; }
+.examCard, .panel, .footer, .ring::before { background: var(--cds-background); }
+.examCard {
   gap: layout.$spacing-04;
+  padding: layout.$spacing-06;
+  border: 1px solid var(--cds-border-subtle);
+  overflow-wrap: anywhere;
+  strong { @include type.type-style("heading-compact-02"); }
+  span { display: flex; align-items: center; gap: layout.$spacing-03; color: var(--cds-text-secondary); }
 }
 
+.panel { min-height: 0; }
+.toolbar { display: flex; justify-content: flex-end; border-bottom: 1px solid var(--cds-border-subtle); }
+.toolbar button { min-height: 3rem; }
+.body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: layout.$spacing-07;
+  h2 { @include type.type-style("heading-03"); display: flex; align-items: center; gap: layout.$spacing-03; }
+}
+.rules {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  li { display: grid; grid-template-columns: 1.25rem minmax(0, 1fr); gap: layout.$spacing-04; padding-block: layout.$spacing-05; }
+  li + li { border-top: 1px solid var(--cds-border-subtle); }
+  h3 { @include type.type-style("heading-compact-01"); }
+  p { @include type.type-style("body-compact-01"); margin-top: layout.$spacing-02; color: var(--cds-text-secondary); }
+  svg { color: var(--cds-icon-secondary); }
+}
+
+.checkList { gap: layout.$spacing-04; }
 .checkItem {
   display: flex;
   align-items: center;
   gap: layout.$spacing-04;
-  padding: layout.$spacing-04 layout.$spacing-05;
-  background: var(--cds-layer-01);
-  border-radius: 4px;
-  transition: background-color 200ms motion.motion(standard, productive),
-              transform 200ms motion.motion(standard, productive),
-              opacity 200ms motion.motion(standard, productive);
+  padding: layout.$spacing-05;
+  border: 1px solid var(--cds-border-subtle);
+  &[data-status="pass"] { border-color: var(--cds-support-success); }
+  &[data-status="fail"] { border-color: var(--cds-support-error); }
+}
+.readyList {
+  list-style: none;
+  padding: 0;
+  li { display: flex; align-items: center; gap: layout.$spacing-04; padding-block: layout.$spacing-03; }
+  svg { color: var(--cds-support-success); }
+}
+.checkItem[data-status="pass"] > svg { color: var(--cds-support-success); }
+.checkItem[data-status="fail"] > svg { color: var(--cds-support-error); }
+.checkLabelRow { display: flex; align-items: center; justify-content: space-between; gap: layout.$spacing-03; }
+.checkLabel { @include type.type-style("heading-compact-01"); }
+.checkDetail, .checkStatusText { @include type.type-style("helper-text-01"); color: var(--cds-text-secondary); }
+.checkDetail { margin-top: layout.$spacing-02; }
+
+.footer, .actions, .progress { display: flex; align-items: center; }
+.footer { justify-content: space-between; border-top: 1px solid var(--cds-border-subtle); }
+.actions { align-self: stretch; align-items: stretch; button { min-height: 4rem; max-width: none; } }
+.progress {
+  padding-inline: layout.$spacing-06;
+  gap: layout.$spacing-04;
+  small, strong { display: block; }
+  small { @include type.type-style("label-01"); color: var(--cds-text-secondary); }
+  strong { @include type.type-style("heading-compact-01"); }
+}
+.ring {
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+  position: relative;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  background: conic-gradient(var(--cds-interactive) var(--progress), var(--cds-border-subtle) 0);
+  &::before { content: ""; position: absolute; inset: 2px; border-radius: inherit; z-index: -1; }
 }
 
-.checkItem[data-status="running"] {
-  background: var(--cds-layer-hover-01);
+@media (prefers-reduced-motion: no-preference) {
+  .summary h1, .stepContent { animation: appear 280ms cubic-bezier(.2,0,.2,1) both; }
 }
-
-.checkItem[data-status="pass"] {
-  animation: checkPassPulse 500ms motion.motion(entrance, productive) both;
+@keyframes appear {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
 }
-
-.checkItem[data-status="fail"] {
-  animation: checkFailShake 400ms motion.motion(entrance, productive) both;
+@media (max-width: 66rem) {
+  .page { padding: layout.$spacing-07; }
+  .container { gap: layout.$spacing-07; grid-template-columns: minmax(15rem, 1fr) minmax(0, 1.7fr); }
+  .summary h1 { @include type.type-style("heading-06"); }
 }
-
-.checkItem[data-status="blocked"] {
-  background: var(--cds-layer-02);
-}
-
-@keyframes checkFailShake {
-  0%, 100% { transform: translateX(0); }
-  20% { transform: translateX(-4px); }
-  40% { transform: translateX(4px); }
-  60% { transform: translateX(-2px); }
-  80% { transform: translateX(2px); }
-}
-
-@keyframes checkPassPulse {
-  0% { transform: scale(1); }
-  40% { transform: scale(1.01); }
-  100% { transform: scale(1); }
-}
-
-.checkIcon {
-  flex-shrink: 0;
-  width: 20px;
-  height: 20px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.checkLabelRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: layout.$spacing-03;
-}
-
-.checkLabel {
-  font-weight: 500;
-}
-
-.checkStatusText {
-  @include type.type-style("helper-text-01");
-  font-weight: 600;
-}
-
-.checkStatusText[data-status="pending"] {
-  color: var(--cds-text-secondary);
-}
-
-.checkStatusText[data-status="running"] {
-  color: var(--cds-support-info);
-}
-
-.checkStatusText[data-status="pass"] {
-  color: var(--cds-support-success);
-}
-
-.checkStatusText[data-status="fail"] {
-  color: var(--cds-support-error);
-}
-
-.checkStatusText[data-status="blocked"] {
-  color: var(--cds-support-warning);
-}
-
-.checkDetail {
-  @include type.type-style("helper-text-01");
-  color: var(--cds-text-secondary);
-  margin-top: layout.$spacing-01;
-}
-
-// ─── Nav buttons row ───
-.navRow {
-  display: flex;
-  justify-content: space-between;
-}
-
-.navRowEnd {
-  display: flex;
-  justify-content: flex-end;
+@media (max-width: 48rem) {
+  .page { padding: layout.$spacing-05; }
+  .container { gap: layout.$spacing-05; grid-template-columns: minmax(0,1fr); grid-template-rows: auto minmax(0,1fr); }
+  .summary { flex-direction: row; align-items: center; padding: 0; gap: layout.$spacing-03; }
+  .summary h1 { @include type.type-style("heading-03"); }
+  .examCard, .progress strong, .ring { display: none; }
+  .body, .progress { padding: layout.$spacing-04; }
+  .actions { min-width: 0; button { padding-inline: layout.$spacing-04; min-height: 3rem; } }
+  .actions svg { display: none; }
 }

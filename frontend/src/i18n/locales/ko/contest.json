@@ -1693,6 +1693,11 @@
     "contestName": "대회 이름 입력"
   },
   "precheck": {
+    "permissions": "접근 및 권한",
+    "ruleScreen": "전체 화면 응시",
+    "ruleSubmit": "저장 및 제출",
+    "deadline": "마감 {{time}}",
+    "stepCount": "{{step}} / 3단계",
     "overview": "시험 안내",
     "ready": "장치 준비 완료",
     "begin": "응시 시작",

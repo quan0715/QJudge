@@ -1926,6 +1926,11 @@
     "contestName": "Enter contest name"
   },
   "precheck": {
+    "permissions": "Access and permissions",
+    "ruleScreen": "Full-screen answering",
+    "ruleSubmit": "Saving and submission",
+    "deadline": "Due {{time}}",
+    "stepCount": "Step {{step}} of 3",
     "overview": "Exam overview",
     "ready": "Your devices are ready",
     "begin": "Start exam",
