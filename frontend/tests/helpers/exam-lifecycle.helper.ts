@@ -191,9 +191,10 @@ export async function submitPaperExamFromAnswering(studentPage: Page, contestId:
   await expect(submitConfirmBtn).toBeVisible({ timeout: 10000 });
   await submitConfirmBtn.click();
 
-  await studentPage.waitForURL(new RegExp(`/classrooms/[^/]+/contest/${contestId}(/)?(\\?.*)?$`), {
+  await studentPage.waitForURL(new RegExp(`/classrooms/[^/]+/contest/${contestId}/submitted(/)?(\\?.*)?$`), {
     timeout: 25000,
   });
+  await expect(studentPage.getByRole("heading", { name: "試卷已送出" })).toBeVisible();
 }
 
 /** CreateContestModal：主按鈕（下一步 / 建立）。以 dialog 為範圍，避免 data-testid 節點未包住 footer。 */

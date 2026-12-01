@@ -1693,11 +1693,56 @@
     "contestName": "コンテスト名を入力"
   },
   "precheck": {
-    "backToDashboard": "ダッシュボードに戻る",
-    "countdown": {
-      "entering": "試験会場に入場しています...",
-      "starting": "まもなく開始します"
+    "tour": {
+      "ask": "画面の使い方を確認しますか？",
+      "watch": "ガイドを開始",
+      "skip": "試験を開始",
+      "demo": "サンプル試験",
+      "prompt": "1分は60秒です。",
+      "codePrompt": "1と2の和を出力してください。",
+      "timer": "残り時間",
+      "timerHint": "試験開始後、ここで残り時間を確認します。",
+      "nav": "問題一覧",
+      "navHint": "問題を切り替え、解答状況を確認できます。",
+      "answer": "解答欄",
+      "answerHint": "問題を読み、解答を選択または入力します。",
+      "codingHint": "問題を読み、エディターでコードを記述してテストします。",
+      "tools": "提出",
+      "toolsHint": "解答が終わったら、提出して確認します。"
     },
+    "display": {
+      "preparing": "受験環境を準備しています",
+      "settings": "表示設定",
+      "language": "システム言語",
+      "hint": "画面表示にのみ適用され、試験の言語は変わりません。",
+      "open": "メニューを開く",
+      "close": "メニューを閉じる"
+    },
+    "welcome": "試験へようこそ",
+    "prepare": "受験準備へ",
+    "complete": "解答完了",
+    "received": "答案を提出しました",
+    "overviewLink": "試験概要に戻る",
+    "popupBlocked": "このサイトのポップアップを許可してから、もう一度試験を開始してください。",
+    "permissions": "アクセスと権限",
+    "ruleScreen": "全画面での解答",
+    "ruleSubmit": "保存と提出",
+    "deadline": "終了 {{time}}",
+    "stepCount": "ステップ {{step}} / 3",
+    "overview": "試験概要",
+    "ready": "準備ができました",
+    "begin": "解答を開始",
+    "resume": "解答を再開",
+    "checkIn": "試験ページで出席確認",
+    "actions": {
+      "graphics": "ブラウザーを確認",
+      "singleMonitor": "ディスプレイを確認",
+      "shareScreen": "画面全体を共有",
+      "webcam": "カメラを有効にする",
+      "fullscreen": "全画面表示にする",
+      "interaction": "ページ操作を確認"
+    },
+    "backToDashboard": "ダッシュボードに戻る",
     "description": "試験前に環境チェックを完了してください。未合格の場合、受験できません。",
     "eligibility": {
       "group": "受験資格",

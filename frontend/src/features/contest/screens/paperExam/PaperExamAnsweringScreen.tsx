@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useCallback, useRef, useState } from "react";
-import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
   Button,
@@ -9,7 +9,6 @@ import {
 import {
   ChevronLeft,
   SendFilled,
-  CheckmarkFilled,
 } from "@carbon/icons-react";
 import { useExamSessionFlow } from "@/features/contest/hooks/useExamSessionFlow";
 import { ExamQuestionCard } from "../../components/exam/ExamQuestionCard";
@@ -31,7 +30,7 @@ import { buildQuestionPresentationById } from "../../components/exam/questionPre
 import styles from "./PaperExamAnswering.module.scss";
 import useExamSubmissionProgress from "@/features/contest/hooks/useExamSubmissionProgress";
 import ExamSubmissionProgressModal from "@/features/contest/components/exam/ExamSubmissionProgressModal";
-import { getClassroomContestDashboardPath } from "@/features/contest/domain/contestRoutePolicy";
+import { getExamReceiptPath, getClassroomContestDashboardPath } from "@/features/contest/domain/contestRoutePolicy";
 import {
   exitFullscreen,
   isFullscreen,
@@ -70,6 +69,7 @@ const PaperExamAnsweringScreen: React.FC = () => {
       : effectiveClassroomId && contestId
         ? getClassroomContestDashboardPath(effectiveClassroomId, contestId)
         : "";
+  const receiptPath = effectiveClassroomId && contestId ? getExamReceiptPath(effectiveClassroomId, contestId) : dashboardPath;
   const integrityOwner = useIntegrityUploadOwner();
   const submitProgress = useExamSubmissionProgress();
   const setPageHeaderActions = usePageHeaderActions();
@@ -415,33 +415,16 @@ const PaperExamAnsweringScreen: React.FC = () => {
     setIsSubmittingExam(false);
     if (!success) return;
     setShowSubmitReview(false);
-    navigate(dashboardPath);
+    navigate(receiptPath, { replace: true });
   }, [
     contestId,
-    dashboardPath,
+    receiptPath,
     isSubmittingExam,
     navigate,
     runSubmitWithProgress,
   ]);
 
-  if (isSubmitted) {
-    return (
-      <div className={styles.centered}>
-        <CheckmarkFilled size={48} style={{ color: "var(--cds-support-success)" }} />
-        <span style={{ fontSize: "1.25rem", fontWeight: 600 }}>
-          {t("answering.finish.submitted")}
-        </span>
-        <Button
-          kind="primary"
-          data-testid="paper-exam-finish-back-dashboard-btn"
-          onClick={() => dashboardPath && navigate(dashboardPath)}
-          style={{ marginTop: "1rem" }}
-        >
-          {t("answering.finish.backToDashboard")}
-        </Button>
-      </div>
-    );
-  }
+  if (isSubmitted && !isSubmittingExam) return <Navigate to={receiptPath} replace />;
 
   if (loadingQuestions) {
     return (

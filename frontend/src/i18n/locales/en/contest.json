@@ -1926,11 +1926,56 @@
     "contestName": "Enter contest name"
   },
   "precheck": {
-    "backToDashboard": "Back to Dashboard",
-    "countdown": {
-      "entering": "Entering exam room...",
-      "starting": "Exam starting soon"
+    "tour": {
+      "ask": "Take a quick tour?",
+      "watch": "Start tour",
+      "skip": "Start exam",
+      "demo": "Demo paper",
+      "prompt": "One minute equals sixty seconds.",
+      "codePrompt": "Print the sum of 1 and 2.",
+      "timer": "Time remaining",
+      "timerHint": "Check the remaining time here during the exam.",
+      "nav": "Question list",
+      "navHint": "Switch questions and check your progress here.",
+      "answer": "Answer area",
+      "answerHint": "Read the question and select or enter your answer.",
+      "codingHint": "Read the problem, then write and test your code in the editor.",
+      "tools": "Submit exam",
+      "toolsHint": "When finished, submit and confirm your exam."
     },
+    "display": {
+      "preparing": "Preparing your test environment",
+      "settings": "Display settings",
+      "language": "System language",
+      "hint": "Changes the interface only, not the exam language.",
+      "open": "Open menu",
+      "close": "Close menu"
+    },
+    "welcome": "Welcome to your exam",
+    "prepare": "Prepare for the exam",
+    "complete": "Exam complete",
+    "received": "Your paper has been submitted",
+    "overviewLink": "Return to exam overview",
+    "popupBlocked": "Allow this site to open a new tab, then start the exam again.",
+    "permissions": "Access and permissions",
+    "ruleScreen": "Full-screen answering",
+    "ruleSubmit": "Saving and submission",
+    "deadline": "Due {{time}}",
+    "stepCount": "Step {{step}} of 3",
+    "overview": "Exam overview",
+    "ready": "Your devices are ready",
+    "begin": "Start exam",
+    "resume": "Resume exam",
+    "checkIn": "Return to check in",
+    "actions": {
+      "graphics": "Check browser",
+      "singleMonitor": "Check display",
+      "shareScreen": "Share entire screen",
+      "webcam": "Enable camera",
+      "fullscreen": "Enter full screen",
+      "interaction": "Confirm page interaction"
+    },
+    "backToDashboard": "Back to Dashboard",
     "description": "Please complete environment checks before starting. You cannot enter without passing all checks.",
     "eligibility": {
       "group": "Eligibility",

@@ -1,0 +1,96 @@
+@use "@carbon/react/scss/breakpoint" as bp;
+@use "@carbon/react/scss/spacing" as spacing;
+@use "@carbon/react/scss/type" as type;
+
+.theme-picker {
+  display: grid;
+  gap: spacing.$spacing-03;
+  min-inline-size: 0;
+}
+
+.theme-picker__label {
+  @include type.type-style("label-01");
+  color: var(--cds-text-secondary);
+}
+
+.theme-picker .theme-picker__switcher {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, auto));
+  gap: spacing.$spacing-03;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  block-size: auto;
+  justify-content: start;
+  outline: none;
+
+  // Retain Carbon's keyboard/selection behavior; only the tile treatment changes.
+  .theme-picker__segment[aria-selected] {
+    justify-content: center;
+    min-block-size: spacing.$spacing-08;
+    padding: spacing.$spacing-03 spacing.$spacing-04;
+    border: 1px solid var(--cds-border-strong-01);
+    border-radius: 0;
+    background-color: transparent;
+    box-shadow: none;
+    color: var(--cds-text-primary);
+
+    &::before,
+    &::after {
+      content: none;
+    }
+
+    &[aria-selected="true"] {
+      color: var(--cds-link-primary);
+      font-weight: 600;
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        border-color: var(--cds-text-primary);
+      }
+    }
+
+    &:active {
+      border-color: var(--cds-link-primary);
+    }
+
+    &:focus-visible {
+      border-color: transparent;
+      outline: 2px solid var(--cds-focus);
+      outline-offset: -2px;
+    }
+  }
+}
+
+.theme-picker__segment-content {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: spacing.$spacing-03;
+
+  > svg {
+    fill: currentColor;
+  }
+}
+
+.theme-picker__segment-label {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.onboarding-preferences {
+  display: grid;
+  gap: spacing.$spacing-05;
+  padding-block: spacing.$spacing-05;
+  border-block-start: 1px solid var(--cds-border-subtle);
+  min-inline-size: 0;
+}
+
+@include bp.breakpoint(md) {
+  .onboarding-preferences--row {
+    grid-template-columns: 12.5rem minmax(0, 1fr);
+    align-items: start;
+    column-gap: spacing.$spacing-06;
+  }
+}
