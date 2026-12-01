@@ -1,5 +1,6 @@
 import i18n from "i18next";
-import React, { useState, useEffect, useCallback, useRef } from "react";
+import React, { useState, useEffect, useLayoutEffect, useCallback, useRef } from "react";
+import { flushSync } from "react-dom";
 import { useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
@@ -124,6 +125,33 @@ const ExamPrecheckScreen: React.FC = () => {
   }, [contestId, effectiveClassroomId, navigate]);
 
   const [currentStep, setCurrentStep] = useState(0);
+  const panel = useRef<HTMLElement>(null);
+  const transition = useRef<ViewTransition | null>(null);
+  const changeStep = (step: number) => {
+    if (!document.startViewTransition || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setCurrentStep(step);
+      return;
+    }
+    transition.current?.skipTransition();
+    document.documentElement.classList.add(styles.transitioning);
+    const next = document.startViewTransition(() => flushSync(() => setCurrentStep(step)));
+    transition.current = next;
+    void next.finished.catch(() => {}).finally(() => {
+      if (transition.current === next) {
+        transition.current = null;
+        document.documentElement.classList.remove(styles.transitioning);
+      }
+    });
+  };
+
+  useLayoutEffect(() => {
+    if (transition.current || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    const animation = panel.current?.animate?.([
+      { opacity: 0, transform: "perspective(1600px) rotateY(10deg) translateX(16px) scale(.98)" },
+      { opacity: 1, transform: "perspective(1600px) rotateY(0) translateX(0) scale(1)" },
+    ], { duration: 420, easing: "cubic-bezier(.2,0,.2,1)" });
+    return () => animation?.cancel();
+  }, [currentStep]);
   const [checks, setChecks] = useState<CheckItem[]>(() => createEligibilityChecks(t));
   const checkFilter: EnvironmentCheckFilter = {
     requireScreenShare: monitoringPlan.precheck.requireScreenShare,
@@ -514,7 +542,11 @@ const ExamPrecheckScreen: React.FC = () => {
     <main className={styles.page}>
       <div className={styles.container}>
         <aside className={styles.summary}>
-          <h1 key={stepLabel}>{stepLabel}</h1>
+          <h1 key={stepLabel} aria-label={stepLabel}>
+            {Array.from(stepLabel).map((letter, i) => (
+              <span key={i} aria-hidden="true" style={{ animationDelay: `${Math.min(i, 24) * 24}ms` }}>{letter}</span>
+            ))}
+          </h1>
           <div className={styles.summaryBottom}>
             <div className={styles.examCard}>
               <strong>{contest?.name || t("precheck.title")}</strong>
@@ -528,7 +560,7 @@ const ExamPrecheckScreen: React.FC = () => {
             <BrandLockup size={16} />
           </div>
         </aside>
-        <section className={styles.panel}>
+        <section ref={panel} className={styles.panel}>
           <header className={styles.toolbar}>
             <TextModeSwitcher value={contentLanguage} options={languageOptions}
               onChange={setContentLanguage} ariaLabel={t("common:language.title")} />
@@ -662,15 +694,12 @@ const ExamPrecheckScreen: React.FC = () => {
           </div>
           <footer className={styles.footer}>
             <div className={styles.progress} role="status">
-              <span
-                className={styles.ring}
-                aria-hidden="true"
-                style={
-                  {
-                    "--progress": `${((currentStep + 1) / 3) * 100}%`,
-                  } as React.CSSProperties
-                }
-              >
+              <span className={styles.ring} aria-hidden="true">
+                <svg viewBox="0 0 40 40" focusable="false">
+                  <circle cx="20" cy="20" r="18" />
+                  <circle cx="20" cy="20" r="18" pathLength="100" strokeDasharray="100"
+                    strokeDashoffset={100 - (currentStep + 1) / 3 * 100} />
+                </svg>
                 {currentStep + 1}
               </span>
               <div>
@@ -691,7 +720,7 @@ const ExamPrecheckScreen: React.FC = () => {
                       : "precheck-step2-prev-btn"
                   }
                   disabled={envTestRunning}
-                  onClick={() => setCurrentStep(currentStep - 1)}
+                  onClick={() => changeStep(currentStep - 1)}
                 >
                   {t("common:button.previous")}
                 </Button>
@@ -706,7 +735,7 @@ const ExamPrecheckScreen: React.FC = () => {
                     step1AllPass
                       ? () => {
                           void refreshAnticheatConfig();
-                          setCurrentStep(1);
+                          changeStep(1);
                         }
                       : handleBackToDashboard
                   }
@@ -723,7 +752,7 @@ const ExamPrecheckScreen: React.FC = () => {
                     kind="primary"
                     renderIcon={ArrowRight}
                     data-testid="precheck-step2-next-btn"
-                    onClick={() => setCurrentStep(2)}
+                    onClick={() => changeStep(2)}
                   >
                     {t("precheck.environment.status.next")}
                   </Button>

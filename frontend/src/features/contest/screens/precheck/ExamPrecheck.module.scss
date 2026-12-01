@@ -33,7 +33,7 @@
 }
 
 .summaryBottom, .stepContent { gap: layout.$spacing-06; }
-.examCard, .panel, .footer, .ring::before { background: var(--cds-background); }
+.examCard, .panel, .footer { background: var(--cds-background); }
 .examCard {
   gap: layout.$spacing-04;
   padding: layout.$spacing-06;
@@ -43,7 +43,7 @@
   span { display: flex; align-items: center; gap: layout.$spacing-03; color: var(--cds-text-secondary); }
 }
 
-.panel { min-height: 0; }
+.panel { min-height: 0; view-transition-name: edu-exam-panel; }
 .toolbar { display: flex; justify-content: flex-end; align-items: center; gap: layout.$spacing-03; padding: layout.$spacing-02 layout.$spacing-03; border-bottom: 1px solid var(--cds-border-subtle); }
 
 .body {
@@ -101,21 +101,62 @@
 .ring {
   display: grid;
   place-items: center;
-  isolation: isolate;
   position: relative;
   width: 2.5rem;
   height: 2.5rem;
-  border-radius: 50%;
-  background: conic-gradient(var(--cds-interactive) var(--progress), var(--cds-border-subtle) 0);
-  &::before { content: ""; position: absolute; inset: 2px; border-radius: inherit; z-index: -1; }
+  svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    transform: rotate(-90deg);
+    fill: none;
+    stroke: var(--cds-border-subtle);
+    stroke-width: 2;
+  }
+  circle:last-child {
+    stroke: var(--cds-border-interactive);
+    stroke-linecap: round;
+  }
 }
 
+$ease-rise: cubic-bezier(.2, 0, .2, 1);
 @media (prefers-reduced-motion: no-preference) {
-  .summary h1, .stepContent { animation: appear 280ms cubic-bezier(.2,0,.2,1) both; }
+  .ring circle:last-child { transition: stroke-dashoffset 280ms $ease-rise; }
+  .summary h1 span { animation: reveal 560ms $ease-rise both; }
+  .transitioning .summary h1 span { animation-play-state: paused; }
+  .checkItem[data-status="pass"] { animation: passed 520ms $ease-rise; }
 }
-@keyframes appear {
-  from { opacity: 0; transform: translateY(4px); }
-  to { opacity: 1; transform: none; }
+@keyframes reveal {
+  from { opacity: 0; filter: blur(5px); }
+  to { opacity: 1; filter: blur(0); }
+}
+@keyframes passed {
+  from { background-color: color-mix(in srgb, var(--cds-support-success) 14%, transparent); }
+  to { background-color: transparent; }
+}
+
+html.transitioning::view-transition-group(root),
+html.transitioning::view-transition-new(root) { animation: none; }
+html.transitioning::view-transition-old(root) { display: none; }
+::view-transition-group(edu-exam-panel) {
+  animation-duration: 440ms;
+  animation-timing-function: $ease-rise;
+  overflow: clip;
+}
+::view-transition-old(edu-exam-panel), ::view-transition-new(edu-exam-panel) {
+  transform-origin: center;
+  backface-visibility: hidden;
+}
+::view-transition-old(edu-exam-panel) { animation: panel-out 180ms ease-in both; }
+::view-transition-new(edu-exam-panel) { animation: panel-in 340ms 100ms $ease-rise both; }
+@keyframes panel-out {
+  from { opacity: 1; transform: perspective(1600px) rotateY(0) scale(1); }
+  to { opacity: 0; transform: perspective(1600px) rotateY(-10deg) scale(.98); }
+}
+@keyframes panel-in {
+  from { opacity: 0; transform: perspective(1600px) rotateY(12deg) translateX(16px) scale(.98); }
+  to { opacity: 1; transform: perspective(1600px) rotateY(0) translateX(0) scale(1); }
 }
 @media (max-width: 66rem) {
   .page { padding: layout.$spacing-07; }
