@@ -110,10 +110,11 @@ export default function AdminQuestionStatsGallery({
     }
   };
 
+  const questions = dashboard?.questions;
   useEffect(() => {
-    if (!selectedQuestionId) return;
+    if (!selectedQuestionId || !questions?.some((question) => question.questionId === selectedQuestionId)) return;
     void loadQuestionDetail(selectedQuestionId);
-  }, [loadQuestionDetail, selectedQuestionId]);
+  }, [loadQuestionDetail, questions, selectedQuestionId]);
 
   useEffect(() => {
     if (!selectedQuestionId) return;

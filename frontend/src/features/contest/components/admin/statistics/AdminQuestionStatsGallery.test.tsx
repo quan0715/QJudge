@@ -1,10 +1,51 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
+import type { ContestDetail } from "@/core/entities/contest.entity";
+import { getExamDashboardSummary, getExamDashboardQuestionDetail } from "@/infrastructure/api/repositories/exam.repository";
+import { useContestResultDashboard } from "./useContestResultDashboard";
 import { createContestResultDashboardMock } from "./contestResultDashboard.mock";
 import AdminQuestionStatsGallery from "./AdminQuestionStatsGallery";
 
+vi.mock("@/infrastructure/api/repositories/exam.repository", () => ({
+  getExamDashboardSummary: vi.fn(),
+  getExamDashboardQuestionDetail: vi.fn(),
+}));
+
 describe("AdminQuestionStatsGallery", () => {
+  it("reloads details for the open question after its dashboard refreshes", async () => {
+    vi.mocked(getExamDashboardSummary).mockResolvedValue({
+      contest: {
+        id: "paper", name: "Exam", course: "", contest_type: "paper_exam",
+        participant_count: 1, completed_count: 1, results_published: false,
+      },
+      summary: { average_score: 1, median_score: 1, max_total_score: 2 },
+      score_distribution: [],
+      questions: [{
+        question_id: "q1", title: "Essay question", order: 0, kind: "essay", max_score: 2,
+        answer_count: 1, missing_count: 0, average_score: 1, score_rate: 50,
+        zero_rate: 0, full_rate: 0, status: "stable",
+      }],
+    });
+    const detail = { question_id: "q1", kind: "essay", responses: [] };
+    vi.mocked(getExamDashboardQuestionDetail)
+      .mockResolvedValueOnce({ ...detail, score_bands: [{ label: "Original distribution", count: 1 }] })
+      .mockResolvedValueOnce({ ...detail, score_bands: [{ label: "Updated distribution", count: 1 }] });
+
+    function Dashboard({ refresh }: { refresh: number }) {
+      const { data, ...state } = useContestResultDashboard({ id: "paper" } as ContestDetail, refresh);
+      return <AdminQuestionStatsGallery contestType="paper_exam" dashboard={data} {...state} />;
+    }
+
+    const { rerender } = render(<Dashboard refresh={0} />);
+    await userEvent.click((await screen.findByText("Essay question")).closest("button")!);
+    const drawer = screen.getByRole("dialog");
+    expect(await within(drawer).findByText("Original distribution")).toBeInTheDocument();
+    rerender(<Dashboard refresh={1} />);
+    expect(await within(drawer).findByText("Updated distribution")).toBeInTheDocument();
+    expect(getExamDashboardQuestionDetail).toHaveBeenCalledTimes(2);
+  });
+
   it("uses canonical labels when searching and opening grouped question statistics", async () => {
     const dashboard = createContestResultDashboardMock();
     dashboard.questions = [{ ...dashboard.questions[0], order: 10, questionLabel: "5(b)" }];

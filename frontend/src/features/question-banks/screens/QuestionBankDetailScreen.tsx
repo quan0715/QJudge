@@ -49,8 +49,7 @@ import styles from "./QuestionBankDetailScreen.module.scss";
 const getErrorMessage = (error: unknown, fallback: string): string =>
   error instanceof Error ? error.message : fallback;
 
-const QuestionBankDetailScreen = () => {
-  const { bankId } = useParams<{ bankId: string }>();
+const QuestionBankDetailView = ({ bankId }: { bankId?: string }) => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const { t } = useTranslation("common");
@@ -526,4 +525,7 @@ const QuestionBankDetailScreen = () => {
   );
 };
 
-export default QuestionBankDetailScreen;
+export default function QuestionBankDetailScreen() {
+  const { bankId } = useParams<{ bankId: string }>();
+  return <QuestionBankDetailView key={bankId} bankId={bankId} />;
+}
