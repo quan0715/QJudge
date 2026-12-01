@@ -130,10 +130,9 @@ export const classroomExamWelcomeRoute = (
   } />
 );
 
+// Keep the upload owner mounted after submission so pending evidence can drain.
 export const classroomExamReceiptRoute = (
-  <Route path="/classrooms/:classroomId/contest/:contestId/submitted" element={
-    <ContestProvider enableLiveMonitoring={false} enableRuntimePolling={false}>
-      <RouteLoadingBoundary><ExamReceiptScreen /></RouteLoadingBoundary>
-    </ContestProvider>
+  <Route path="submitted" element={
+    <RouteLoadingBoundary><ExamReceiptScreen /></RouteLoadingBoundary>
   } />
 );

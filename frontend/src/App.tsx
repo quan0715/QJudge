@@ -142,12 +142,12 @@ function App() {
                               <Route element={<MainLayout />}>
                                 {classroomContestRouteChildren}
                               </Route>
+                              {classroomExamReceiptRoute}
                             </Route>
 
                             {/* Classroom Exam Precheck - Classroom-scoped */}
                             {classroomExamWelcomeRoute}
                             {classroomExamPrecheckRoute}
-                            {classroomExamReceiptRoute}
                             {classroomContestAttendanceScanRoute}
 
                             {/* Classroom management follows classroom membership, not platform role. */}
