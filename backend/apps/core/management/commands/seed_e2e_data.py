@@ -7,10 +7,11 @@ from django.contrib.auth import get_user_model
 from django.utils import timezone
 from datetime import timedelta
 from apps.users.models import UserProfile
+from apps.core.management.seed_problems import bind_seed_problem
 from apps.problems.models import CodingProblem, TestCase, LanguageConfig
 from apps.question_bank.question_assets import write_coding_content_to_asset
 from apps.contests.models import Contest, ExamQuestion
-from apps.question_bank.models import ContestQuestionBinding, QuestionAsset, QuestionBankMembership
+from apps.question_bank.models import QuestionBankMembership
 from apps.classrooms.models import Classroom, ClassroomContest, ClassroomMember
 from apps.question_bank.models import QuestionBank
 from apps.question_bank.bank_workflows import upsert_exam_question_into_bank, upsert_problem_into_bank
@@ -21,25 +22,6 @@ User = get_user_model()
 
 class Command(BaseCommand):
     help = '建立 E2E 測試資料（用戶、題目、競賽）'
-
-    @staticmethod
-    def _bind_problem(contest, problem, order):
-        """Create a ContestQuestionBinding for a coding problem."""
-        from apps.question_bank.question_assets import ensure_problem_question_asset
-        if not problem.question_asset_id:
-            ensure_problem_question_asset(problem=problem, actor=problem.created_by or contest.owner)
-            problem.refresh_from_db(fields=["question_asset"])
-        ContestQuestionBinding.objects.get_or_create(
-            contest=contest,
-            coding_problem=problem,
-            defaults={
-                "question_asset": problem.question_asset,
-                "binding_type": QuestionAsset.AssetType.CODING,
-                "order": order,
-                "score": 100,
-                "source_mode": "manual",
-            },
-        )
 
     def handle(self, *args, **options):
         self.stdout.write('開始建立 E2E 測試資料...')
@@ -367,7 +349,7 @@ int main() {
             # Add problems to contest
             problems = CodingProblem.objects.filter(question_asset__title__in=['A+B Problem', 'Hello World'])
             for idx, problem in enumerate(problems):
-                self._bind_problem(contest1, problem, idx)
+                bind_seed_problem(contest1, problem, idx)
             self.stdout.write('  ✓ 建立競賽: E2E Test Contest')
         else:
             # Always refresh times so contests don't expire between seed runs
@@ -392,7 +374,7 @@ int main() {
         if created:
             problems = CodingProblem.objects.filter(question_asset__title='Factorial')
             for idx, problem in enumerate(problems):
-                self._bind_problem(contest2, problem, idx)
+                bind_seed_problem(contest2, problem, idx)
             self.stdout.write('  ✓ 建立競賽: Upcoming Contest')
         else:
             contest2.start_time = now + timedelta(days=1)
@@ -417,7 +399,7 @@ int main() {
         if created:
             problems = CodingProblem.objects.filter(question_asset__title='A+B Problem')
             for idx, problem in enumerate(problems):
-                self._bind_problem(contest3, problem, idx)
+                bind_seed_problem(contest3, problem, idx)
             self.stdout.write('  ✓ 建立競賽: E2E Exam Mode Contest')
         else:
             contest3.start_time = now - timedelta(hours=1)

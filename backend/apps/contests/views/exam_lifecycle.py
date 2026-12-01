@@ -12,7 +12,6 @@ from ..models import (
     ContestParticipant,
     ExamStatus,
 )
-from ..permissions import can_manage_contest
 from ..services.anti_cheat_session import (
     blacklist_other_tokens,
     build_device_conflict_payload,

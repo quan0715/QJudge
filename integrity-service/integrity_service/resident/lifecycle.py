@@ -1,11 +1,11 @@
 """Revision CAS across external archive I/O; local recovery stores are retained."""
 from dataclasses import replace
 import hashlib
-import json
 from uuid import UUID
 
 from integrity_service.journal.archive import ArchiveResult, gzip_segment
 from integrity_service.journal.command_outbox import DurableJsonLog
+from integrity_service.journal.encoding import canonical_json_bytes
 
 
 class StaleSchedule(ValueError):
@@ -54,7 +54,7 @@ def finalize(registry, run_id, expected_revision):
             recovery_retention={"location": "resident_volume", "run_id": str(run_id),
                 "required": ["receipts", "timeline", "outbox", "journal", "descriptor.log", "resident-archive.log"],
                 "admission_ownership": "backend_retained", "purged": False})
-        content = json.dumps(manifest, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False).encode()
+        content = canonical_json_bytes(manifest)
         if len(content) > 16 * 1024 * 1024:
             raise OSError("archive manifest capacity reached")
         sha256 = hashlib.sha256(content).hexdigest()

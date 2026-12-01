@@ -24,6 +24,8 @@ from integrity_service.journal.durability import (
     open_durable_file,
 )
 
+from integrity_service.journal.encoding import canonical_json_bytes
+
 
 class DurableLogCorruption(ValueError):
     """A fully persisted record is malformed or non-canonical."""
@@ -46,18 +48,8 @@ class CommandBackend(Protocol):
 MAX_COMMANDS_PER_DELIVERY = 100
 
 
-def _canonical_json(value: object) -> bytes:
-    return json.dumps(
-        value,
-        ensure_ascii=False,
-        separators=(",", ":"),
-        sort_keys=True,
-        allow_nan=False,
-    ).encode("utf-8")
-
-
 def _encode_log_record(record: dict[str, object]) -> bytes:
-    payload = _canonical_json(record)
+    payload = canonical_json_bytes(record)
     digest = hashlib.sha256(payload).hexdigest().encode("ascii")
     return f"{len(payload):08x} ".encode("ascii") + digest + b" " + payload + b"\n"
 
@@ -91,7 +83,7 @@ class DurableJsonLog:
     @property
     def records(self) -> tuple[dict[str, object], ...]:
         with self._lock:
-            return tuple(json.loads(_canonical_json(item)) for item in self._records)
+            return tuple(json.loads(canonical_json_bytes(item)) for item in self._records)
 
     def append(self, record: dict[str, object]) -> None:
         encoded = _encode_log_record(record)
@@ -117,7 +109,7 @@ class DurableJsonLog:
             except BaseException:
                 self._failed = True
                 raise
-            self._records.append(json.loads(_canonical_json(record)))
+            self._records.append(json.loads(canonical_json_bytes(record)))
 
     def close(self) -> None:
         with self._lock:
@@ -176,7 +168,7 @@ class DurableJsonLog:
                 decoded = json.loads(payload)
             except (json.JSONDecodeError, UnicodeDecodeError) as error:
                 raise DurableLogCorruption("invalid durable log JSON") from error
-            if not isinstance(decoded, dict) or _canonical_json(decoded) != payload:
+            if not isinstance(decoded, dict) or canonical_json_bytes(decoded) != payload:
                 raise DurableLogCorruption("non-canonical durable log record")
             recovered.append(decoded)
             position = record_end
@@ -197,7 +189,7 @@ def _command_json(command: object) -> dict[str, object]:
         return command.to_json()
     if not isinstance(command, Mapping):
         raise TypeError("commands must be IntegrityCommand values or mappings")
-    projected = json.loads(_canonical_json(command))
+    projected = json.loads(canonical_json_bytes(command))
     if not isinstance(projected, dict):
         raise TypeError("command must be a JSON object")
     return projected
@@ -221,7 +213,7 @@ def _validate_delivery_response(
     expected_ids = tuple(str(command["command_id"]) for command in commands)
     if len(accepted) != len(expected_ids) or set(accepted) != set(expected_ids):
         raise CommandDeliveryProtocolError("command response does not accept the receipt")
-    return json.loads(_canonical_json(response))
+    return json.loads(canonical_json_bytes(response))
 
 
 class CommandOutbox:
@@ -252,7 +244,7 @@ class CommandOutbox:
     @property
     def suppressed_commands(self) -> tuple[dict[str, object], ...]:
         with self._lock:
-            return tuple(json.loads(_canonical_json(value)) for value in self._suppressed.values())
+            return tuple(json.loads(canonical_json_bytes(value)) for value in self._suppressed.values())
 
     def suppression_counts(self) -> tuple[int, int]:
         """O(1) observed commands/participants; never infer a whole class."""
@@ -295,7 +287,7 @@ class CommandOutbox:
     def _pending_snapshot(self, limit: int | None) -> tuple[dict[str, object], ...]:
         with self._lock:
             return tuple(
-                json.loads(_canonical_json(command))
+                json.loads(canonical_json_bytes(command))
                 for command in islice(self._pending.values(), limit)
             )
 
@@ -316,7 +308,7 @@ class CommandOutbox:
                     raise ValueError("command_id must use canonical UUID text")
                 if canonical_id in self._suppressed:
                     raise CommandConflict("cannot admit suppressed history")
-                encoded = _canonical_json(command)
+                encoded = canonical_json_bytes(command)
                 prior = prospective.get(canonical_id)
                 if prior is not None:
                     if prior != encoded:
@@ -367,7 +359,7 @@ class CommandOutbox:
             if not delivered_ids:
                 return {}
             return json.loads(
-                _canonical_json(
+                canonical_json_bytes(
                     {
                         "accepted_command_ids": delivered_ids,
                     }
@@ -407,7 +399,7 @@ class CommandOutbox:
                             raise ValueError
                     except ValueError as error:
                         raise DurableLogCorruption("command ID is malformed") from error
-                    encoded = _canonical_json(command)
+                    encoded = canonical_json_bytes(command)
                     prior = self._command_bytes.get(command_id)
                     if prior is not None and prior != encoded:
                         raise CommandConflict(command_id)

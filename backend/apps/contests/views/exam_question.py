@@ -264,24 +264,6 @@ class ContestExamQuestionViewSet(viewsets.ModelViewSet):
         )
 
     @staticmethod
-    def _cleanup_orphan_exam_bindings(contest):
-        from apps.question_bank.models import ContestQuestionBinding, QuestionAsset
-
-        exam_types = [
-            QuestionAsset.AssetType.TRUE_FALSE,
-            QuestionAsset.AssetType.SINGLE_CHOICE,
-            QuestionAsset.AssetType.MULTIPLE_CHOICE,
-            QuestionAsset.AssetType.SHORT_ANSWER,
-            QuestionAsset.AssetType.ESSAY,
-        ]
-        ContestQuestionBinding.objects.filter(
-            contest=contest,
-            coding_problem__isnull=True,
-            exam_question__isnull=True,
-            binding_type__in=exam_types,
-        ).delete()
-
-    @staticmethod
     def _normalize_orders(contest):
         questions = list(ExamQuestion.objects.filter(contest=contest).select_related("group", "contest").order_by("order", "id"))
         dirty = []
@@ -292,12 +274,6 @@ class ContestExamQuestionViewSet(viewsets.ModelViewSet):
         if dirty:
             ExamQuestion.objects.bulk_update(dirty, ["order"])
         return list(ExamQuestion.objects.filter(contest=contest).select_related("group", "contest").order_by("order", "id"))
-
-    @staticmethod
-    def _sync_exam_bindings(contest, actor):
-        questions = ExamQuestion.objects.filter(contest=contest).select_related("group", "contest").order_by("order", "id")
-        for question in questions:
-            ensure_contest_binding_for_exam_question(exam_question=question, actor=actor)
 
     @action(detail=False, methods=['post'], url_path='import-from-bank')
     @transaction.atomic

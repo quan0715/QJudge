@@ -3,7 +3,6 @@ from __future__ import annotations
 
 from django.conf import settings
 from django.db import transaction
-from django.http import Http404
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
@@ -14,11 +13,9 @@ from rest_framework.response import Response
 
 from ..models import (
     Contest,
-    ContestParticipant,
     ExamEvidenceChunk,
     ExamEvent,
     ExamEvidenceFrame,
-    ExamIntegrityRun,
     ExamStatus,
 )
 from ..permissions import can_manage_contest

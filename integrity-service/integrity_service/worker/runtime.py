@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import hashlib
-import json
 import threading
 from contextlib import ExitStack
 from dataclasses import dataclass
@@ -37,6 +36,7 @@ from integrity_service.journal.command_outbox import (
     TimelineJournal,
 )
 from integrity_service.journal.durability import ensure_durable_directory
+from integrity_service.journal.encoding import canonical_json_bytes
 from integrity_service.worker.bootstrap import WorkerBootstrap
 from integrity_service.worker.receipts import ReceiptStore
 
@@ -205,7 +205,7 @@ class WorkerRuntime:
         snapshots = {"policy": json_projection(self._policy_snapshot),
                      "registry": json_projection(self._registry_snapshot)}
         return {"frozen_snapshots": snapshots, "snapshot_digests": {
-            name: hashlib.sha256(self._canonical(value)).hexdigest()
+            name: hashlib.sha256(canonical_json_bytes(value)).hexdigest()
             for name, value in snapshots.items()}}
 
     def health_snapshot(self) -> WorkerHealth:
@@ -601,16 +601,6 @@ class WorkerRuntime:
             for record in records
             if received_at_server_ms - record.client_recorded_at_ms > threshold
         )
-
-    @staticmethod
-    def _canonical(value: object) -> bytes:
-        return json.dumps(
-            value,
-            ensure_ascii=False,
-            separators=(",", ":"),
-            sort_keys=True,
-            allow_nan=False,
-        ).encode("utf-8")
 
     @staticmethod
     def _policy_int(

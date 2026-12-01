@@ -7,6 +7,17 @@ from uuid import UUID
 from integrity_service.core.schemas import EventBatch
 
 
+def canonical_json_bytes(value: object) -> bytes:
+    """Stable UTF-8 bytes used for integrity command delivery and archive digests."""
+    return json.dumps(
+        value,
+        ensure_ascii=False,
+        separators=(",", ":"),
+        sort_keys=True,
+        allow_nan=False,
+    ).encode("utf-8")
+
+
 def encode_record(batch: EventBatch) -> bytes:
     """Encode one validated batch in the journal's canonical wire format."""
     payload = json.dumps(

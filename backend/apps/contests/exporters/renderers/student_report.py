@@ -3,16 +3,14 @@ Student report renderer for individual exam reports.
 Generates PDF reports with scores, charts, and code submissions.
 """
 from io import BytesIO
-from pathlib import Path
 from typing import List
 
-from django.contrib.staticfiles import finders
 from django.template.loader import render_to_string
 from django.utils import timezone
 
 from .base import BaseRenderer
 from ..dto import SubmissionDTO, ContestProblemDTO
-from ..utils import render_pdf, scale_css_pixels, inline_markdown, highlight_code as _highlight_code
+from ..utils import read_export_css, render_pdf, inline_markdown, highlight_code as _highlight_code
 
 
 class StudentReportRenderer(BaseRenderer):
@@ -53,8 +51,8 @@ class StudentReportRenderer(BaseRenderer):
                 'generated': self.get_label('generated'),
             },
             # CSS
-            'base_css': self._get_base_css(),
-            'report_css': self._get_report_css(),
+            'base_css': read_export_css('exports/report-base.css', self.scale),
+            'report_css': read_export_css('exports/student-report.css', self.scale),
             # Report sections (rendered as HTML strings)
             'score_cards': self._render_score_cards(),
             'difficulty_stats': self._render_difficulty_stats(),
@@ -64,28 +62,6 @@ class StudentReportRenderer(BaseRenderer):
         }
 
         return render_to_string('exports/student_report.html', context)
-
-    def _get_base_css(self) -> str:
-        """Get base CSS from external file with scale applied."""
-        base_css = self._read_static_css('exports/report-base.css')
-        if self.scale != 1.0:
-            return scale_css_pixels(base_css, self.scale)
-        return base_css
-
-    def _get_report_css(self) -> str:
-        """Get report-specific CSS from external file."""
-        base_css = self._read_static_css('exports/student-report.css')
-        # Apply scale to CSS values if scale != 1.0
-        if self.scale != 1.0:
-            return scale_css_pixels(base_css, self.scale)
-        return base_css
-
-    def _read_static_css(self, relative_path: str) -> str:
-        """Read a static CSS asset from the configured staticfiles finders."""
-        css_path = finders.find(relative_path)
-        if not css_path:
-            raise FileNotFoundError(f"Static CSS not found: {relative_path}")
-        return Path(css_path).read_text(encoding="utf-8")
 
     def _get_user_submissions(self) -> List[SubmissionDTO]:
         """Get all submissions for this user in this contest."""
