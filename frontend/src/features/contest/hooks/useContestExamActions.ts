@@ -42,6 +42,8 @@ import useExamSubmissionProgress from "@/features/contest/hooks/useExamSubmissio
 import {
   getClassroomContestDashboardPath,
   getClassroomContestPrecheckPath,
+  getExamWelcomePath,
+  getExamReceiptPath,
   getClassroomContestSolvePath,
 } from "@/features/contest/domain/contestRoutePolicy";
 
@@ -109,13 +111,15 @@ export const useContestExamActions = ({
     const answeringEntryPath = module.student.getAnsweringEntryPath(contest.id, { ...contest, boundClassroomId: classroomId });
     const precheckPath = getClassroomContestPrecheckPath(classroomId, contest.id);
 
+    const welcomePath = getExamWelcomePath(classroomId, contestId);
+
     // Open during the click so the browser can grant a tab before the start API settles.
     const previous = examTab.current;
     if (previous?.contestId === contestId && !previous.window.closed && contest.examStatus !== "submitted") {
       try {
         const url = previous.window.location;
         const solvePath = getClassroomContestSolvePath(classroomId, contestId);
-        const onExamPage = url.pathname === precheckPath || url.pathname === solvePath ||
+        const onExamPage = url.pathname === welcomePath || url.pathname === precheckPath || url.pathname === solvePath ||
           url.pathname.startsWith(`${solvePath}/`);
         if (url.href === "about:blank" || onExamPage) {
           previous.window.focus();
@@ -132,6 +136,10 @@ export const useContestExamActions = ({
     }
     tab.opener = null;
     examTab.current = { contestId, window: tab };
+    if (contest.examStatus !== "in_progress" && contest.examStatus !== "paused") {
+      tab.location.replace(welcomePath);
+      return;
+    }
     if (contest.examStatus === "in_progress" && !contest.cheatDetectionEnabled) {
       tab.location.replace(answeringEntryPath);
       return;
@@ -199,9 +207,13 @@ export const useContestExamActions = ({
       return;
     }
     cleanupExamArtifacts(contest.id, "submitted");
+    const classroomId = routeClassroomId || contest.boundClassroomId;
+    if (classroomId) navigate(getExamReceiptPath(classroomId, contest.id), { replace: true });
   }, [
     cleanupExamArtifacts,
     contest,
+    routeClassroomId,
+    navigate,
     messages.endError,
     onError,
     refreshContest,
@@ -274,7 +286,9 @@ export const useContestExamActions = ({
       }
 
       cleanupExamArtifacts(contest.id, shouldEndExam ? "submitted" : "manual");
-      navigate(navigateTo);
+      const classroomId = routeClassroomId || contest.boundClassroomId;
+      if (shouldEndExam && classroomId) navigate(getExamReceiptPath(classroomId, contest.id), { replace: true });
+      else navigate(navigateTo);
     } catch {
       syncAnticheatPhaseWithExamStatus(contest.id, contest.examStatus);
       onError(messages.exitError);
@@ -284,6 +298,7 @@ export const useContestExamActions = ({
     contest,
     contestId,
     hasEnded,
+    routeClassroomId,
     messages.exitError,
     navigate,
     onError,

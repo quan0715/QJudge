@@ -1926,6 +1926,11 @@
     "contestName": "Enter contest name"
   },
   "precheck": {
+    "welcome": "Welcome to your exam",
+    "prepare": "Prepare for the exam",
+    "complete": "Exam complete",
+    "received": "Your paper has been submitted",
+    "overviewLink": "Return to exam overview",
     "popupBlocked": "Allow this site to open a new tab, then start the exam again.",
     "permissions": "Access and permissions",
     "ruleScreen": "Full-screen answering",

@@ -1,0 +1,22 @@
+import { render, screen } from "@testing-library/react";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { describe, expect, it, vi } from "vitest";
+import { useContest } from "../../contexts/ContestContext";
+import ExamReceiptScreen from "./ExamReceiptScreen";
+
+vi.mock("../../contexts/ContestContext", () => ({ useContest: vi.fn() }));
+vi.mock("@/shared/ui/theme/ThemeContext", () => ({ useTheme: () => ({ theme: "white" }) }));
+vi.mock("@/shared/contexts/ContentLanguageContext", () => ({ useContentLanguage: () => ({ contentLanguage: "en" }) }));
+
+describe("submitted exam receipt", () => {
+  it.each(["in_progress", "submitted"])("checks the server status on a direct visit (%s)", (examStatus) => {
+    vi.mocked(useContest).mockReturnValue({ contest: { name: "Algorithms final", examStatus }, loading: false } as ReturnType<typeof useContest>);
+    render(<MemoryRouter initialEntries={["/classrooms/r/contest/e/submitted"]}>
+      <Routes>
+        <Route path="/classrooms/:classroomId/contest/:contestId/submitted" element={<ExamReceiptScreen />} />
+        <Route path="/classrooms/:classroomId/contest/:contestId" element={<p>Exam overview</p>} />
+      </Routes>
+    </MemoryRouter>);
+    expect(screen.getByText(examStatus === "submitted" ? "Algorithms final" : "Exam overview")).toBeInTheDocument();
+  });
+});

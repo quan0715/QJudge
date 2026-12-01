@@ -28,7 +28,7 @@ it("does not start an attempt if the exam tab is blocked", async () => {
   expect(navigate).not.toHaveBeenCalled();
 });
 
-it("opens the tab during the click, then sends it to the paper after the server starts it", async () => {
+it("opens the tab during the click, shows the welcome screen before starting the exam", async () => {
   const replace = vi.fn();
   const tab = { location: { replace }, opener: window, closed: false };
   const open = vi.spyOn(window, "open").mockReturnValue(tab as unknown as Window);
@@ -37,9 +37,9 @@ it("opens the tab during the click, then sends it to the paper after the server 
   const pending = launch();
   expect(open).toHaveBeenCalledOnce();
   expect(tab.opener).toBeNull();
-  expect(replace).not.toHaveBeenCalled();
+
   await pending;
-  expect(start).toHaveBeenCalledOnce();
-  expect(replace).toHaveBeenCalledWith("/classrooms/room/contest/exam/solve");
+  expect(start).not.toHaveBeenCalled();
+  expect(replace).toHaveBeenCalledWith("/classrooms/room/contest/exam/exam-welcome");
   expect(navigate).not.toHaveBeenCalled();
 });

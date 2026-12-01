@@ -1693,6 +1693,11 @@
     "contestName": "대회 이름 입력"
   },
   "precheck": {
+    "welcome": "시험에 오신 것을 환영합니다",
+    "prepare": "시험 준비하기",
+    "complete": "응시 완료",
+    "received": "답안이 제출되었습니다",
+    "overviewLink": "시험 개요로 돌아가기",
     "popupBlocked": "이 사이트의 팝업을 허용한 뒤 시험을 다시 시작하세요.",
     "permissions": "접근 및 권한",
     "ruleScreen": "전체 화면 응시",

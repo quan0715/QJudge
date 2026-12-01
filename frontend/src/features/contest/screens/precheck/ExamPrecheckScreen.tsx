@@ -15,8 +15,6 @@ import {
   ArrowLeft,
   Checkmark,
   ApplicationWeb,
-  Asleep,
-  Light,
   Keyboard,
   FitToScreen,
   ArrowRight,
@@ -67,14 +65,10 @@ import {
 } from "@/features/contest/anticheat/mediaApi";
 import { isStreamHealthy } from "@/features/contest/anticheat/mediaStreamHealth";
 import { BrandLockup } from "@/shared/brand/BrandLockup";
-import { IconModeSwitcher } from "@/shared/ui/navigation/IconModeSwitcher";
-import { TextModeSwitcher } from "@/shared/ui/navigation/TextModeSwitcher";
-import { useTheme } from "@/shared/ui/theme/ThemeContext";
-import { useContentLanguage } from "@/shared/contexts/ContentLanguageContext";
-import { SUPPORTED_LANGUAGES } from "@/i18n/languages";
+import { ExamPreferences, ExamStepTitle } from "./ExamEntryPresentation";
 import styles from "./ExamPrecheck.module.scss";
 
-const languageOptions = SUPPORTED_LANGUAGES.map(({ id, label, shortLabel }) => ({ value: id, label, shortLabel }));
+
 
 const COUNTDOWN_SECONDS = 3;
 const ATTENDANCE_READY_CHECK_IN_STATUSES = new Set(["photo_confirmed", "teacher_assisted"]);
@@ -82,8 +76,6 @@ const ATTENDANCE_READY_CHECK_IN_STATUSES = new Set(["photo_confirmed", "teacher_
 const ExamPrecheckScreen: React.FC = () => {
   const { t } = useTranslation(["contest", "common"]);
   const navigate = useNavigate();
-  const { theme, setPreference } = useTheme();
-  const { contentLanguage, setContentLanguage } = useContentLanguage();
   const { classroomId } = useParams<{ classroomId?: string }>();
   const { contestId, contest, loading, error, clearError, startSession } =
     useExamSessionFlow();
@@ -542,11 +534,7 @@ const ExamPrecheckScreen: React.FC = () => {
     <main className={styles.page}>
       <div className={styles.container}>
         <aside className={styles.summary}>
-          <h1 key={stepLabel} aria-label={stepLabel}>
-            {Array.from(stepLabel).map((letter, i) => (
-              <span key={i} aria-hidden="true" style={{ animationDelay: `${Math.min(i, 24) * 24}ms` }}>{letter}</span>
-            ))}
-          </h1>
+          <ExamStepTitle title={stepLabel} />
           <div className={styles.summaryBottom}>
             <div className={styles.examCard}>
               <strong>{contest?.name || t("precheck.title")}</strong>
@@ -562,15 +550,7 @@ const ExamPrecheckScreen: React.FC = () => {
         </aside>
         <section ref={panel} className={styles.panel}>
           <header className={styles.toolbar}>
-            <TextModeSwitcher value={contentLanguage} options={languageOptions}
-              onChange={setContentLanguage} ariaLabel={t("common:language.title")} />
-            <IconModeSwitcher<"light" | "dark">
-              value={theme === "g100" || theme === "g90" ? "dark" : "light"}
-              options={[
-                { value: "light", label: t("common:theme.light"), icon: Light },
-                { value: "dark", label: t("common:theme.dark"), icon: Asleep },
-              ]}
-              onChange={setPreference} ariaLabel={t("common:theme.title")} />
+            <ExamPreferences />
           </header>
           <div className={styles.body} key={currentStep}>
             {error && (

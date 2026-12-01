@@ -123,8 +123,8 @@
 $ease-rise: cubic-bezier(.2, 0, .2, 1);
 @media (prefers-reduced-motion: no-preference) {
   .ring circle:last-child { transition: stroke-dashoffset 280ms $ease-rise; }
-  .summary h1 span { animation: reveal 560ms $ease-rise both; }
-  .transitioning .summary h1 span { animation-play-state: paused; }
+  .reveal span { animation: reveal 560ms $ease-rise both; }
+  .transitioning .reveal span { animation-play-state: paused; }
   .checkItem[data-status="pass"] { animation: passed 520ms $ease-rise; }
 }
 @keyframes reveal {
@@ -173,3 +173,35 @@ html.transitioning::view-transition-old(root) { display: none; }
   .actions { min-width: 0; button { padding-inline: layout.$spacing-04; min-height: 3rem; } }
   .actions svg { display: none; }
 }
+
+.welcome {
+  height: 100%;
+  max-width: 88rem;
+  margin-inline: auto;
+  display: flex;
+  align-items: safe center;
+  overflow: auto;
+}
+.welcomeContent {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: clamp(1.5rem, 4vh, 2.5rem);
+  padding-inline: clamp(0rem, 5vw, 5rem);
+  max-width: 100%;
+  h1 { @include type.type-style("fluid-display-01", $fluid: true); overflow-wrap: anywhere; }
+  p { @include type.type-style("heading-03"); color: var(--cds-text-secondary); }
+}
+.preferences { display: flex; align-items: center; flex-wrap: wrap; gap: layout.$spacing-04; }
+.attribution { border-top: 1px solid var(--cds-border-subtle); padding-top: layout.$spacing-05; width: 100%; }
+.receipt {
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: layout.$spacing-06;
+  width: min(100%, 25rem);
+  overflow-wrap: anywhere;
+  > svg { color: var(--cds-support-success); }
+}
+.receiptBody { display: flex; flex: 1; min-height: 0; padding: layout.$spacing-06; overflow: auto; }

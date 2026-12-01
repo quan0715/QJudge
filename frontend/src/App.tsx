@@ -37,6 +37,8 @@ import {
   classroomContestAttendanceScanRoute,
   classroomExamPreviewRoute,
   classroomExamPrecheckRoute,
+  classroomExamWelcomeRoute,
+  classroomExamReceiptRoute,
 } from "@/features/contest/routes";
 import ContestWorkspaceLayout from "@/features/contest/components/layout/ContestWorkspaceLayout";
 import { dashboardRoute } from "@/features/dashboard/routes";
@@ -143,7 +145,9 @@ function App() {
                             </Route>
 
                             {/* Classroom Exam Precheck - Classroom-scoped */}
+                            {classroomExamWelcomeRoute}
                             {classroomExamPrecheckRoute}
+                            {classroomExamReceiptRoute}
                             {classroomContestAttendanceScanRoute}
 
                             {/* Classroom management follows classroom membership, not platform role. */}

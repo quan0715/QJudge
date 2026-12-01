@@ -1693,6 +1693,11 @@
     "contestName": "コンテスト名を入力"
   },
   "precheck": {
+    "welcome": "試験へようこそ",
+    "prepare": "受験準備へ",
+    "complete": "解答完了",
+    "received": "答案を提出しました",
+    "overviewLink": "試験概要に戻る",
     "popupBlocked": "このサイトのポップアップを許可してから、もう一度試験を開始してください。",
     "permissions": "アクセスと権限",
     "ruleScreen": "全画面での解答",

@@ -1926,6 +1926,11 @@
     "contestName": "輸入競賽名稱"
   },
   "precheck": {
+    "welcome": "歡迎參加這場考試",
+    "prepare": "進入考前準備",
+    "complete": "完成作答",
+    "received": "試卷已送出",
+    "overviewLink": "返回考試主頁",
     "popupBlocked": "請允許本站開啟新分頁，再按一次開始考試。",
     "permissions": "存取與權限",
     "ruleScreen": "全螢幕作答",
