@@ -1926,6 +1926,19 @@
     "contestName": "Enter contest name"
   },
   "precheck": {
+    "overview": "Exam overview",
+    "ready": "Your devices are ready",
+    "begin": "Start exam",
+    "resume": "Resume exam",
+    "checkIn": "Return to check in",
+    "actions": {
+      "graphics": "Check browser",
+      "singleMonitor": "Check display",
+      "shareScreen": "Share entire screen",
+      "webcam": "Enable camera",
+      "fullscreen": "Enter full screen",
+      "interaction": "Confirm page interaction"
+    },
     "backToDashboard": "Back to Dashboard",
     "countdown": {
       "entering": "Entering exam room...",

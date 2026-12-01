@@ -261,7 +261,6 @@ export const updateCheck = (
 export const applyPreflightFailureToEnvChecks = (
   failure: PreflightValidationFailure,
   setEnvChecks: React.Dispatch<React.SetStateAction<CheckItem[]>>,
-  setEnvTestDone: React.Dispatch<React.SetStateAction<boolean>>,
   setEnvTestRunning: React.Dispatch<React.SetStateAction<boolean>>,
   t: TranslateFn
 ) => {
@@ -300,7 +299,6 @@ export const applyPreflightFailureToEnvChecks = (
       return item;
     })
   );
-  setEnvTestDone(true);
   setEnvTestRunning(false);
   if (failure.clearShareHandoff) {
     clearPrecheckScreenShareHandoff(true);
@@ -431,7 +429,7 @@ interface RunEnvChecksOptions {
   requireSingleMonitor: boolean;
   requireWebcam: boolean;
   enableWebcam: boolean;
-  checkFilter?: EnvironmentCheckFilter;
+  checkId: string;
   requestMonitorScreenShare: () => Promise<{
     granted: boolean;
     displaySurface: string | null;
@@ -444,7 +442,6 @@ interface RunEnvChecksOptions {
   lastInteractionAt: number;
   setStartGuardError: React.Dispatch<React.SetStateAction<string | null>>;
   setEnvChecks: React.Dispatch<React.SetStateAction<CheckItem[]>>;
-  setEnvTestDone: React.Dispatch<React.SetStateAction<boolean>>;
   setEnvTestRunning: React.Dispatch<React.SetStateAction<boolean>>;
 }
 
@@ -455,20 +452,18 @@ export const runEnvChecks = async ({
   requireSingleMonitor,
   requireWebcam,
   enableWebcam,
-  checkFilter,
+  checkId,
   requestMonitorScreenShare,
   requestWebcamCapture,
   lastInteractionAt,
   setStartGuardError,
   setEnvChecks,
-  setEnvTestDone,
   setEnvTestRunning,
 }: RunEnvChecksOptions) => {
   if (envTestRunning) return;
   setStartGuardError(null);
   setEnvTestRunning(true);
-  setEnvChecks(createEnvironmentChecks(t, checkFilter));
-  setEnvTestDone(false);
+
 
   const runningAt = new Map<string, number>();
   const markRunning = (id: string, detail?: string) => {
@@ -518,21 +513,24 @@ export const runEnvChecks = async ({
   };
 
   try {
-    markRunning("graphics", t("precheck.environment.status.checking"));
-    const graphics = checkGraphicsEnvironment();
-    if (graphics.failure) {
-      await finalizeCheck("graphics", "fail", t(`precheck.environment.errors.${graphics.failure}`));
-      applyPreflightFailureToEnvChecks({
-        checkId: "graphics",
-        detail: t(`precheck.environment.errors.${graphics.failure}`),
-        clearShareHandoff: true,
-        clearWebcamHandoff: true,
-      }, setEnvChecks, setEnvTestDone, setEnvTestRunning, t);
+    if (checkId === "graphics") {
+      markRunning("graphics", t("precheck.environment.status.checking"));
+      const graphics = checkGraphicsEnvironment();
+      if (graphics.failure) {
+        await finalizeCheck("graphics", "fail", t(`precheck.environment.errors.${graphics.failure}`));
+        applyPreflightFailureToEnvChecks({
+          checkId: "graphics",
+          detail: t(`precheck.environment.errors.${graphics.failure}`),
+          clearShareHandoff: true,
+          clearWebcamHandoff: true,
+        }, setEnvChecks, setEnvTestRunning, t);
+        return;
+      }
+      await finalizeCheck("graphics", "pass");
       return;
     }
-    await finalizeCheck("graphics", "pass");
 
-    if (requireSingleMonitor) {
+    if (checkId === "singleMonitor") {
       markRunning("singleMonitor", t("precheck.environment.status.checking"));
       const diagnostics = await displayService.check();
 
@@ -565,7 +563,7 @@ export const runEnvChecks = async ({
       );
     }
 
-    if (requireScreenShare) {
+    if (checkId === "shareScreen") {
       markRunning("shareScreen", t("precheck.environment.requirements.sharing"));
       const shareResult = await requestMonitorScreenShare();
       if (!shareResult.granted) {
@@ -593,11 +591,9 @@ export const runEnvChecks = async ({
         return;
       }
       await finalizeCheck("shareScreen", "pass");
-    } else {
-      clearPrecheckScreenShareHandoff(true);
     }
 
-    if (enableWebcam) {
+    if (checkId === "webcam") {
       markRunning("webcam", t("precheck.environment.checks.webcam", "Webcam"));
       const webcamResult = await requestWebcamCapture();
       if (!webcamResult.granted && requireWebcam) {
@@ -619,36 +615,36 @@ export const runEnvChecks = async ({
       } else {
         await finalizeCheck("webcam", "pass");
       }
-    } else {
-      clearPrecheckWebcamHandoff(true);
     }
 
-    markRunning("fullscreen", t("precheck.environment.status.checking"));
-    try {
-      const enteredFullscreen = await withTimeout(
-        requestFullscreen(),
-        PRECHECK_FULLSCREEN_TIMEOUT_MS,
-        "requestFullscreen timeout"
-      );
-      if (enteredFullscreen && isFullscreen()) {
-        await finalizeCheck("fullscreen", "pass");
-      } else {
-        await finalizeCheck("fullscreen", "fail", t("precheck.environment.errors.fullscreenFailed"));
+    if (checkId === "fullscreen") {
+      markRunning("fullscreen", t("precheck.environment.status.checking"));
+      try {
+        const enteredFullscreen = await withTimeout(
+          requestFullscreen(),
+          PRECHECK_FULLSCREEN_TIMEOUT_MS,
+          "requestFullscreen timeout"
+        );
+        if (enteredFullscreen && isFullscreen()) {
+          await finalizeCheck("fullscreen", "pass");
+        } else {
+          await finalizeCheck("fullscreen", "fail", t("precheck.environment.errors.fullscreenFailed"));
+          const depMsg = t("precheck.environment.errors.dependencyPrefix", {
+            name: t("precheck.environment.checks.fullscreen"),
+          });
+          markBlocked("interaction", depMsg);
+          return;
+        }
+      } catch {
+        await finalizeCheck("fullscreen", "fail", t("precheck.environment.errors.fullscreenTimeout"));
         const depMsg = t("precheck.environment.errors.dependencyPrefix", {
           name: t("precheck.environment.checks.fullscreen"),
         });
         markBlocked("interaction", depMsg);
         return;
       }
-    } catch {
-      await finalizeCheck("fullscreen", "fail", t("precheck.environment.errors.fullscreenTimeout"));
-      const depMsg = t("precheck.environment.errors.dependencyPrefix", {
-        name: t("precheck.environment.checks.fullscreen"),
-      });
-      markBlocked("interaction", depMsg);
-      return;
     }
-
+    if (checkId !== "interaction") return;
     markRunning("interaction", t("precheck.environment.status.checking"));
     const hasRecentInput =
       Date.now() - lastInteractionAt <= PRECHECK_RECENT_INTERACTION_WINDOW_MS;
@@ -662,7 +658,6 @@ export const runEnvChecks = async ({
     }
     await finalizeCheck("interaction", "pass");
   } finally {
-    setEnvTestDone(true);
     setEnvTestRunning(false);
   }
 };

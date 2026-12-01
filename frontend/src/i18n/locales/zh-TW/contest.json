@@ -1926,6 +1926,19 @@
     "contestName": "輸入競賽名稱"
   },
   "precheck": {
+    "overview": "本場考試",
+    "ready": "裝置已就緒",
+    "begin": "開始作答",
+    "resume": "繼續作答",
+    "checkIn": "回主頁簽到",
+    "actions": {
+      "graphics": "檢查瀏覽器",
+      "singleMonitor": "檢查顯示器",
+      "shareScreen": "分享整個螢幕",
+      "webcam": "開啟攝影機",
+      "fullscreen": "進入全螢幕",
+      "interaction": "確認頁面可操作"
+    },
     "backToDashboard": "返回儀表板",
     "countdown": {
       "entering": "正在進入考場...",

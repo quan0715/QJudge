@@ -7,6 +7,8 @@ const mocks = vi.hoisted(() => ({
   startSession: vi.fn(async () => true),
   navigate: vi.fn(),
   clearError: vi.fn(),
+  fullscreen: true,
+  failCameraOnce: false,
   refresh: vi.fn(),
   contest: {
     id: "contest-1",
@@ -14,6 +16,7 @@ const mocks = vi.hoisted(() => ({
     cheatDetectionEnabled: true,
     examStatus: "not_started",
     allowMultipleJoins: false,
+    attendanceStatus: undefined as { attendanceRequired: boolean; checkInStatus: string } | undefined,
     boundClassroomId: "room-1",
   },
   config: { webcamRequired: false },
@@ -60,7 +63,7 @@ vi.mock("@/features/contest/hooks/useExamSessionFlow", async () => {
 });
 
 vi.mock("@/infrastructure/browser/fullscreen", () => ({
-  isFullscreen: () => true,
+  isFullscreen: () => mocks.fullscreen,
   requestFullscreen: async () => true,
 }));
 
@@ -68,16 +71,17 @@ vi.mock("./precheckEnvironment", async (importActual) => ({
   ...(await importActual<typeof import("./precheckEnvironment")>()),
   runStartPreflightValidation: async () => ({ failure: null, observation: { fullscreen: true } }),
   runEnvChecks: async ({
+    checkId,
     setEnvChecks,
-    setEnvTestDone,
     setEnvTestRunning,
   }: {
-    setEnvChecks: (fn: (items: { status: string }[]) => unknown) => void;
-    setEnvTestDone: (done: boolean) => void;
+    checkId: string;
+    setEnvChecks: (fn: (items: { id: string; status: string }[]) => unknown) => void;
     setEnvTestRunning: (running: boolean) => void;
   }) => {
-    setEnvChecks((items) => items.map((item) => ({ ...item, status: "pass" })));
-    setEnvTestDone(true);
+    const failed = checkId === "webcam" && mocks.failCameraOnce;
+    if (failed) mocks.failCameraOnce = false;
+    setEnvChecks(items => items.map(item => item.id === checkId ? { ...item, status: failed ? "fail" : "pass" } : item));
     setEnvTestRunning(false);
   },
 }));
@@ -149,26 +153,62 @@ describe("ExamPrecheckScreen starting the exam", () => {
     vi.unstubAllGlobals();
   });
 
-  it("records one start for one confirmation, however often the screen re-renders", async () => {
-    render(<ExamPrecheckScreen />);
+  const checkDevice = async (id: string) => {
+    const button = screen.getByTestId("precheck-step2-primary-btn");
+    expect(button).toHaveTextContent(`precheck.actions.${id}`);
+    await act(async () => { fireEvent.click(button); });
+  };
 
-    fireEvent.click(screen.getByTestId("precheck-step1-next-btn"));
-    await act(async () => {
-      fireEvent.click(screen.getByTestId("precheck-step2-primary-btn"));
-    });
+  const confirm = async () => {
     fireEvent.click(screen.getByTestId("precheck-step2-next-btn"));
     fireEvent.click(screen.getByTestId("precheck-confirm-start-btn"));
-
-    // Three seconds of countdown, then the (slow) start request, then a margin.
-    for (let second = 0; second < 6; second += 1) {
-      await act(async () => {
-        await vi.advanceTimersByTimeAsync(1000);
-      });
+    for (let second = 0; second < 6; second++) {
+      await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
     }
+  };
 
+  afterEach(() => {
+    mocks.config.webcamRequired = false;
+    mocks.contest.examStatus = "not_started";
+    mocks.contest.attendanceStatus = undefined;
+    mocks.fullscreen = true;
+  });
+
+  it("retries camera alone and recovers fullscreen after a successful start without starting twice", async () => {
+    mocks.config.webcamRequired = true;
+    mocks.failCameraOnce = true;
+    render(<ExamPrecheckScreen />);
+    openEnvironmentStep();
+    for (const id of ["graphics", "singleMonitor", "shareScreen", "webcam", "webcam", "fullscreen", "interaction"]) {
+      await checkDevice(id);
+    }
+    mocks.fullscreen = false;
+    await confirm();
+    expect(mocks.startSession).toHaveBeenCalledTimes(1);
+    expect(mocks.navigate).not.toHaveBeenCalled();
+    mocks.fullscreen = true;
+    await checkDevice("fullscreen");
+    await checkDevice("interaction");
+    await confirm();
     expect(mocks.startSession).toHaveBeenCalledTimes(1);
     expect(mocks.navigate).toHaveBeenCalledTimes(1);
   });
+
+  it("opens devices directly for a paused exam", () => {
+    mocks.contest.examStatus = "paused";
+    render(<ExamPrecheckScreen />);
+    expect(screen.getByTestId("precheck-step2-primary-btn")).toBeEnabled();
+  });
+
+  it("sends a returning student with missing attendance to check in", () => {
+    mocks.contest.examStatus = "paused";
+    mocks.contest.attendanceStatus = { attendanceRequired: true, checkInStatus: "pending" };
+    render(<ExamPrecheckScreen />);
+    fireEvent.click(screen.getByRole("button", { name: "precheck.checkIn" }));
+    expect(mocks.navigate).toHaveBeenCalledTimes(1);
+    expect(mocks.startSession).not.toHaveBeenCalled();
+  });
+
 });
 
 describe("ExamPrecheckScreen keeps the checklist short", () => {
@@ -185,9 +225,9 @@ describe("ExamPrecheckScreen keeps the checklist short", () => {
 
   const rows = (container: HTMLElement) => container.querySelectorAll("[class*=\"checkLabelRow\"]").length;
 
-  it("lists one eligibility row and four environment rows", () => {
+  it("shows eligibility only when blocked, then lists four device rows", () => {
     const { container } = render(<ExamPrecheckScreen />);
-    expect(rows(container)).toBe(1);
+    expect(rows(container)).toBe(0);
 
     fireEvent.click(screen.getByTestId("precheck-step1-next-btn"));
 
@@ -205,12 +245,6 @@ describe("ExamPrecheckScreen keeps the checklist short", () => {
 
   it("keeps the exam instructions to three points", async () => {
     render(<ExamPrecheckScreen />);
-
-    fireEvent.click(screen.getByTestId("precheck-step1-next-btn"));
-    await act(async () => {
-      fireEvent.click(screen.getByTestId("precheck-step2-primary-btn"));
-    });
-    fireEvent.click(screen.getByTestId("precheck-step2-next-btn"));
 
     const points = screen.getByText("precheck.instruction.title").parentElement!.querySelectorAll("li");
     expect(points).toHaveLength(3);

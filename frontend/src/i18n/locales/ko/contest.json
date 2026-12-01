@@ -1693,6 +1693,19 @@
     "contestName": "대회 이름 입력"
   },
   "precheck": {
+    "overview": "시험 안내",
+    "ready": "장치 준비 완료",
+    "begin": "응시 시작",
+    "resume": "이어서 응시",
+    "checkIn": "시험 페이지에서 출석 확인",
+    "actions": {
+      "graphics": "브라우저 확인",
+      "singleMonitor": "디스플레이 확인",
+      "shareScreen": "전체 화면 공유",
+      "webcam": "카메라 켜기",
+      "fullscreen": "전체 화면으로 전환",
+      "interaction": "페이지 조작 확인"
+    },
     "backToDashboard": "대시보드로 돌아가기",
     "countdown": {
       "entering": "시험장에 입장하고 있습니다...",

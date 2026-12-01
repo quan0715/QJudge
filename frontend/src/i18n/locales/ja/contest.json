@@ -1693,6 +1693,19 @@
     "contestName": "コンテスト名を入力"
   },
   "precheck": {
+    "overview": "試験概要",
+    "ready": "準備ができました",
+    "begin": "解答を開始",
+    "resume": "解答を再開",
+    "checkIn": "試験ページで出席確認",
+    "actions": {
+      "graphics": "ブラウザーを確認",
+      "singleMonitor": "ディスプレイを確認",
+      "shareScreen": "画面全体を共有",
+      "webcam": "カメラを有効にする",
+      "fullscreen": "全画面表示にする",
+      "interaction": "ページ操作を確認"
+    },
     "backToDashboard": "ダッシュボードに戻る",
     "countdown": {
       "entering": "試験会場に入場しています...",

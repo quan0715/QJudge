@@ -28,16 +28,17 @@ export async function getContestClassroomId(
 
 export async function runPrecheckToAnswering(page: Page): Promise<void> {
   const step1Next = page.getByTestId("precheck-step1-next-btn");
-  await expect(step1Next).toBeEnabled({ timeout: 10000 });
-  await step1Next.click();
-
   const step2Primary = page.getByTestId("precheck-step2-primary-btn");
-  await expect(step2Primary).toBeVisible({ timeout: 5000 });
-  await step2Primary.click();
+  await expect(step1Next.or(step2Primary)).toBeVisible();
+  if (await step1Next.isVisible()) await step1Next.click();
 
   const step2Next = page.getByTestId("precheck-step2-next-btn");
-  await expect(step2Next).toBeVisible({ timeout: 15000 });
-  await expect(step2Next).toBeEnabled({ timeout: 15000 });
+  for (let index = 0; index < 6 && !(await step2Next.isVisible()); index++) {
+    const action = await step2Primary.innerText();
+    await step2Primary.click();
+    await expect(step2Primary.or(step2Next)).toBeEnabled();
+    await expect(step2Primary.or(step2Next)).not.toHaveText(action);
+  }
   await step2Next.click();
 
   const startBtn = page.getByTestId("precheck-confirm-start-btn");

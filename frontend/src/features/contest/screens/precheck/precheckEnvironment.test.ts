@@ -214,8 +214,7 @@ describe("graphics environment admission", () => {
   it("stops the environment check before requesting screen or webcam access", async () => {
     vi.useFakeTimers();
     mockWebglRenderer("llvmpipe (LLVM 15.0.7, 256 bits)");
-    let checks: CheckItem[] = [];
-    let done = false;
+    let checks: CheckItem[] = createEnvironmentChecks(t as never);
     let running = false;
     const setChecks = (update: SetStateAction<CheckItem[]>) => {
       checks = typeof update === "function" ? update(checks) : update;
@@ -231,13 +230,13 @@ describe("graphics environment admission", () => {
       requireScreenShare: true,
       enableWebcam: true,
       t: t as never,
+      checkId: "graphics",
       envTestRunning: false,
       requestMonitorScreenShare,
       requestWebcamCapture,
       lastInteractionAt: Date.now(),
       setStartGuardError: () => {},
       setEnvChecks: setChecks,
-      setEnvTestDone: (update) => { done = typeof update === "function" ? update(done) : update; },
       setEnvTestRunning: (update) => { running = typeof update === "function" ? update(running) : update; },
     });
     await vi.runAllTimersAsync();
@@ -247,7 +246,6 @@ describe("graphics environment admission", () => {
     expect(checks.filter((item) => item.id !== "graphics").every((item) => item.status === "blocked")).toBe(true);
     expect(requestMonitorScreenShare).not.toHaveBeenCalled();
     expect(requestWebcamCapture).not.toHaveBeenCalled();
-    expect(done).toBe(true);
     expect(running).toBe(false);
   });
 
@@ -260,7 +258,7 @@ describe("graphics environment admission", () => {
 
     applyPreflightFailureToEnvChecks(failure, (update) => {
       checks = typeof update === "function" ? update(checks) : update;
-    }, () => {}, () => {}, t as never);
+    }, () => {}, t as never);
 
     expect(checks.find((item) => item.id === "graphics")?.status).toBe("fail");
     expect(checks.filter((item) => item.id !== "graphics").every((item) => item.status === "blocked")).toBe(true);

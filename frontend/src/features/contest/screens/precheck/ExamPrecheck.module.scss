@@ -2,51 +2,67 @@
 @use "@carbon/type";
 @use "@carbon/motion";
 
-// ─── Animated gradient background ───
 .page {
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  padding: layout.$spacing-05;
-  position: relative;
-  overflow: hidden;
-  background:
-    radial-gradient(ellipse at 15% 85%, rgba(15, 98, 254, 0.07) 0%, transparent 45%),
-    radial-gradient(ellipse at 85% 15%, rgba(120, 60, 220, 0.05) 0%, transparent 45%),
-    radial-gradient(ellipse at 50% 50%, rgba(0, 0, 0, 0.15) 0%, transparent 70%),
-    var(--cds-background);
-  background-size: 200% 200%;
-  animation: gradientShift 16s ease-in-out infinite;
-
-  // Subtle vignette overlay
-  &::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: radial-gradient(ellipse at center, transparent 40%, rgba(0, 0, 0, 0.25) 100%);
-    pointer-events: none;
-    z-index: 0;
-  }
-
-  > * {
-    position: relative;
-    z-index: 1;
-  }
-}
-
-@keyframes gradientShift {
-  0%   { background-position: 0% 50%; }
-  25%  { background-position: 50% 0%; }
-  50%  { background-position: 100% 50%; }
-  75%  { background-position: 50% 100%; }
-  100% { background-position: 0% 50%; }
+  min-height: 100%;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  padding: layout.$spacing-06;
+  background: var(--cds-background);
 }
 
 .container {
-  width: 100%;
-  max-width: 720px;
+  width: min(100%, 64rem);
+  display: grid;
+  grid-template-columns: minmax(13rem, 1fr) minmax(0, 2fr);
+  border: 1px solid var(--cds-border-subtle);
+}
+
+.summary, .panel {
+  padding: layout.$spacing-06;
+}
+
+.summary {
+  background: var(--cds-layer-01);
+  h1 { @include type.type-style("heading-04"); }
+  p { margin-block: layout.$spacing-04; color: var(--cds-text-secondary); }
+}
+
+.steps {
+  list-style: decimal inside;
+  margin-block: layout.$spacing-06;
+  li { padding: layout.$spacing-03; }
+  [aria-current="step"] {
+    font-weight: 600;
+    border-inline-start: 2px solid var(--cds-border-interactive);
+  }
+}
+
+.panel {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 33rem;
+  .stepContent, .stepContent > div { flex: 1; display: flex; flex-direction: column; }
+  .navRow, .navRowEnd {
+    margin-top: auto;
+    padding-top: layout.$spacing-04;
+    border-top: 1px solid var(--cds-border-subtle);
+  }
+}
+
+@media (max-width: 42rem) {
+  .page { padding: layout.$spacing-03; }
+  .container { grid-template-columns: minmax(0, 1fr); }
+  .summary, .panel { padding: layout.$spacing-04; }
+  .steps { display: flex; flex-wrap: wrap; margin-block: layout.$spacing-03; }
+  .panel { min-height: auto; }
+}
+
+.rules {
+  list-style: disc;
+  padding-inline-start: layout.$spacing-06;
+  li { padding-block: layout.$spacing-03; line-height: 1.6; }
 }
 
 // ─── Step content with fade-slide transition ───
