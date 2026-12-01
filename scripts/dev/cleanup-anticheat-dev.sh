@@ -10,7 +10,7 @@ CONFIRMED=0
 
 usage() {
   cat <<'EOF'
-Dev-only anti-cheat cleanup (DB + object storage objects).
+Delete evidence objects from the dev object-storage bucket.
 
 Usage:
   scripts/dev/cleanup-anticheat-dev.sh --yes [--contest-id <id>]
@@ -31,7 +31,7 @@ while [[ $# -gt 0 ]]; do
       shift
       ;;
     --contest-id)
-      if [[ $# -lt 2 ]]; then
+      if [[ -z "${2:-}" ]]; then
         echo "[error] --contest-id requires a value" >&2
         exit 1
       fi
@@ -91,37 +91,30 @@ export CLEANUP_CONTEST_ID="$CONTEST_ID"
 "${compose[@]}" exec -T -e CLEANUP_CONTEST_ID "$BACKEND_SERVICE" bash -lc "cd /app && python manage.py shell" <<'PY'
 import os
 from django.conf import settings
-import boto3
-from botocore.config import Config
+from uuid import UUID
+from apps.contests.services.anticheat_storage import get_s3_client
 from botocore.exceptions import ClientError
 
 env = (getattr(settings, "DJANGO_ENV", "") or "").strip().lower()
 if env in {"production", "prod"}:
     raise SystemExit(f"Refusing to run in DJANGO_ENV={env}")
 
-contest_id_raw = (os.getenv("CLEANUP_CONTEST_ID", "") or "").strip()
-contest_id = int(contest_id_raw) if contest_id_raw else None
-
-print("[db] skipped: legacy exam evidence video/job tables have been dropped")
+raw_id = os.environ["CLEANUP_CONTEST_ID"]
+contest_id = None
+if raw_id:
+    # Older dev buckets also contain evidence under numeric contest prefixes.
+    contest_id = int(raw_id) if raw_id.isdecimal() and len(raw_id) < 32 else UUID(raw_id)
 
 endpoint = (getattr(settings, "OBJECT_STORAGE_ENDPOINT_URL", "") or "").strip()
 access_key = (getattr(settings, "OBJECT_STORAGE_ACCESS_KEY", "") or "").strip()
 secret_key = (getattr(settings, "OBJECT_STORAGE_SECRET_KEY", "") or "").strip()
-region = (getattr(settings, "OBJECT_STORAGE_REGION", "us-east-1") or "us-east-1").strip()
 bucket = (getattr(settings, "OBJECT_STORAGE_BUCKET", "") or "").strip()
 
 if not endpoint or not access_key or not secret_key or not bucket:
     print("[object-storage] skipped: missing OBJECT_STORAGE_* settings in env")
     raise SystemExit(0)
 
-s3 = boto3.client(
-    "s3",
-    endpoint_url=endpoint,
-    aws_access_key_id=access_key,
-    aws_secret_access_key=secret_key,
-    region_name=region,
-    config=Config(signature_version="s3v4"),
-)
+s3 = get_s3_client()
 
 def purge_bucket(bucket: str, prefix: str = "") -> int:
     total_deleted = 0

@@ -12,6 +12,7 @@ from application.credential_service import CredentialService
 from domain.errors import RepositoryConflict
 from domain.models import Principal, Run, RunKind, RunStatus
 from domain.ports import RunDispatcher, TraceContext, UnitOfWork
+from domain.task_manifest import RUN_TASK_MANIFEST, snapshot_task_manifest
 
 _CURRENT_TRACE: ContextVar[TraceContext] = ContextVar(
     "ai_current_trace", default=TraceContext()
@@ -103,11 +104,14 @@ class RunService:
                 run = await uow.runs.create_queued(
                     session.id, model_id, idempotency_key
                 )
+                metadata = {RUN_TASK_MANIFEST: snapshot_task_manifest(session.context)}
+                if page_context:
+                    metadata["page_context"] = page_context
                 await uow.messages.append_pair(
                     session,
                     run.id,
                     prompt,
-                    metadata={"page_context": page_context} if page_context else {},
+                    metadata=metadata,
                 )
                 has_active_run = await uow.runs.has_blocking_run(
                     session.id, excluding=run.id

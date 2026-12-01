@@ -8,12 +8,10 @@ import os
 import threading
 from dataclasses import dataclass
 from pathlib import Path
+from uuid import UUID
 
 from integrity_service.core.schemas import EventBatch
-from integrity_service.journal.command_outbox import (
-    DurableJsonLog,
-    DurableLogCorruption,
-)
+from integrity_service.journal.command_outbox import DurableJsonLog
 from integrity_service.journal.durability import (
     durable_replace,
     ensure_durable_directory,

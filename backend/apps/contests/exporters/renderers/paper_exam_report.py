@@ -3,15 +3,13 @@ Paper exam report renderer for individual student reports.
 Generates PDF reports with scores, question details, and TA feedback.
 """
 from io import BytesIO
-from pathlib import Path
 
-from django.contrib.staticfiles import finders
 from django.template.loader import render_to_string
 from django.utils import timezone
 from django.utils.html import escape
 
 from .base import BaseRenderer
-from ..utils import render_pdf, scale_css_pixels, inline_markdown, render_markdown
+from ..utils import read_export_css, render_pdf, inline_markdown, render_markdown
 
 
 class PaperExamReportRenderer(BaseRenderer):
@@ -54,7 +52,7 @@ class PaperExamReportRenderer(BaseRenderer):
                 'student': self.get_label('student'),
                 'generated': self.get_label('generated'),
             },
-            'base_css': self._get_base_css(),
+            'base_css': read_export_css('exports/report-base.css', self.scale),
             'report_css': self._get_report_css(),
             'score_line': self._render_score_line(scoring_ctx) if self.include_grading else '',
             'overview_table': self._render_overview_table(questions, answers_map, scoring_ctx),
@@ -66,23 +64,8 @@ class PaperExamReportRenderer(BaseRenderer):
     # CSS helpers
     # ----------------------------------------------------------------
 
-    def _get_base_css(self) -> str:
-        css = self._read_static_css('exports/report-base.css')
-        if self.scale != 1.0:
-            return scale_css_pixels(css, self.scale)
-        return css
-
     def _get_report_css(self) -> str:
-        css = self._read_static_css('exports/paper-exam-report.css')
-        if self.scale != 1.0:
-            return scale_css_pixels(css, self.scale)
-        return css
-
-    def _read_static_css(self, relative_path: str) -> str:
-        css_path = finders.find(relative_path)
-        if not css_path:
-            raise FileNotFoundError(f"Static CSS not found: {relative_path}")
-        return Path(css_path).read_text(encoding="utf-8")
+        return read_export_css('exports/paper-exam-report.css', self.scale)
 
     # ----------------------------------------------------------------
     # Data helpers
@@ -348,16 +331,13 @@ class PaperExamReportRenderer(BaseRenderer):
                     f'<span style="text-decoration:line-through;color:#6f6f6f;">'
                     f'- / {self._fmt_score(question.score)}</span>'
                 )
-                score_color = '#6f6f6f'
                 status = {"icon": "—", "status_class": "status-excluded", "label": excluded_label}
             elif question.score_policy == ExamQuestionScorePolicy.REDISTRIBUTE:
                 score_display = '<span style="color:#eb6200;">— / —</span>'
-                score_color = '#eb6200'
                 status = {"icon": "→", "status_class": "status-excluded", "label": redistribute_label}
             elif question.score_policy == ExamQuestionScorePolicy.FULL_MARKS:
                 eff_str = self._fmt_score(eff_max)
                 score_display = f'{eff_str} / {eff_str}'
-                score_color = '#198038'
                 status = {"icon": "★", "status_class": "status-full-marks", "label": full_marks_label}
             else:
                 status = self._get_question_status(question, answer, has_answer, is_graded)
@@ -374,7 +354,6 @@ class PaperExamReportRenderer(BaseRenderer):
                         score_display = f'{self._fmt_score(scaled)} / {eff_str}'
                 else:
                     score_display = f'- / {self._fmt_score(eff_max)}'
-                score_color = status['color']
 
             lines.append(
                 f'<span class="question-heading-right">'

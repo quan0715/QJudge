@@ -29,7 +29,6 @@ description: QJudge 架構全責技能。當任務涉及分層責任、import di
 - Feature 只組裝該 domain 的 workflow。
 
 ## 檢查命令（由 quality skill 提供腳本）
-- `node .codex/skills/qjudge-quality-gates-owner/scripts/lint-naming.js --root frontend/src`
 - `node .codex/skills/qjudge-quality-gates-owner/scripts/lint-architecture.js --root frontend/src`
 
 ## 參考文件

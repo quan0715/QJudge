@@ -11,6 +11,8 @@ from uuid import UUID
 
 import httpx
 
+from integrity_service.journal.encoding import canonical_json_bytes
+
 
 class BackendUnavailable(RuntimeError):
     """A retryable Backend or object-storage operation did not succeed."""
@@ -104,13 +106,7 @@ class BackendClient:
         for command in commands:
             if not isinstance(command, Mapping) or not command.get("command_id"):
                 raise ValueError("every command must carry its deterministic command_id")
-        body = json.dumps(
-            {"commands": commands},
-            ensure_ascii=False,
-            separators=(",", ":"),
-            sort_keys=True,
-            allow_nan=False,
-        ).encode("utf-8")
+        body = canonical_json_bytes({"commands": commands})
         path = f"/api/v1/internal/integrity/runs/{self._run_id}/commands/"
         response = self._request(
             "POST", path, content=body, headers={"Content-Type": "application/json"}

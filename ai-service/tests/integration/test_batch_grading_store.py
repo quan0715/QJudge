@@ -79,7 +79,7 @@ async def test_load_terminal_run_returns_user_message_and_context(session_factor
     assert info.error_code == "WORKER_STALE"
     assert info.error_message == "stale"
     assert info.user_message == "batch_question_id: q3\n請批改"
-    assert info.session_context == BATCH_CONTEXT
+    assert info.task_manifest == BATCH_CONTEXT["task_manifest"]
 
 
 @pytest.mark.asyncio

@@ -179,6 +179,7 @@ class AgentCommand:
     approval: dict[str, Any] | None
     answer: str | None
     execution_epoch: int = 0
+    tool_policy: dict[str, Any] | None = None
 
 
 class AgentRunner(Protocol):
@@ -197,31 +198,27 @@ class CheckpointIdentity(Protocol):
 
 class McpToolConnection(Protocol):
     def connect(
-        self, mcp_token: str
+        self, mcp_token: str, *, tool_policy: dict[str, Any] | None = None
     ) -> AbstractAsyncContextManager[list[Any]]: ...
 
 
 class McpToolConnectionProvider:
     """Bind an exchanged MCP access token to the MCP tool transport."""
 
-    def __init__(
-        self,
-        *,
-        server_url: str,
-        tool_policy: dict[str, Any] | None = None,
-    ) -> None:
+    def __init__(self, *, server_url: str) -> None:
         self._server_url = server_url
-        self._tool_policy = tool_policy
 
     @asynccontextmanager
-    async def connect(self, mcp_token: str) -> AsyncIterator[list[Any]]:
+    async def connect(
+        self, mcp_token: str, *, tool_policy: dict[str, Any] | None = None
+    ) -> AsyncIterator[list[Any]]:
         authorization = (
             mcp_token if mcp_token.startswith("Bearer ") else f"Bearer {mcp_token}"
         )
         async with MCPToolProvider(
             server_url=self._server_url,
             authorization_header=authorization,
-            tool_policy=self._tool_policy,
+            tool_policy=tool_policy,
         ) as provider:
             yield list(await provider.load_tools())
 
@@ -964,9 +961,14 @@ class DeepAgentAdapter:
             **self._checkpoint_store.configurable(command.session_id),
             "run_id": str(command.run_id),
         }
-        bound_tools = await self._run_tools(command) if self._run_tools is not None else []
+        artifacts_only = (command.tool_policy or {}).get("allow_remote_tools") is False
+        bound_tools = []
+        if not artifacts_only and self._run_tools is not None:
+            bound_tools = await self._run_tools(command)
         tool_grading = any(getattr(tool, "name", None) == "get_grading_unit" for tool in bound_tools)
-        connection = nullcontext([]) if tool_grading else self._mcp_provider.connect(command.mcp_token)
+        connection = nullcontext([]) if artifacts_only or tool_grading else self._mcp_provider.connect(
+            command.mcp_token, tool_policy=command.tool_policy
+        )
         async with connection as mcp_tools:
             tools = [*bound_tools] if tool_grading else [
                 *mcp_tools,

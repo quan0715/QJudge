@@ -72,8 +72,9 @@ def test_tool_policy_blocks_denied_qjudge_grading_action(monkeypatch):
     provider = MCPToolProvider(
         server_url="http://example.invalid/mcp",
         tool_policy={
+            "qjudge_exam": "invalid",
             "qjudge_grading": {
-                "deny_actions": ["list_answers", "question_detail", "dashboard"],
+                "deny_actions": ["list_answers", {"invalid": True}, "question_detail", "dashboard"],
             }
         },
     )

@@ -6,8 +6,17 @@ import { vi } from "vitest";
 vi.mock("react-i18next", () => ({
   initReactI18next: { type: "3rdParty", init: () => {} },
   useTranslation: () => ({
-    t: (key: string, defaultOrOptions?: unknown) =>
-      typeof defaultOrOptions === "string" ? defaultOrOptions : key,
+    t: (
+      key: string,
+      fallbackOrOptions?: string | Record<string, unknown>,
+      options?: Record<string, unknown>,
+    ) => {
+      const fallback = typeof fallbackOrOptions === "string" ? fallbackOrOptions : key;
+      const values = typeof fallbackOrOptions === "string" ? options : fallbackOrOptions;
+      return fallback.replace(/{{([^{}]+)}}/g, (token, name: string) =>
+        values && Object.hasOwn(values, name) ? String(values[name]) : token,
+      );
+    },
     i18n: { language: "zh-TW", changeLanguage: vi.fn() },
   }),
   Trans: ({ children }: { children: React.ReactNode }) => children,

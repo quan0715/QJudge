@@ -48,50 +48,8 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-if [[ "$SCOPE" == "all" ]]; then
-  exec node "$AUDIT_SCRIPT" --root "$ROOT" --format "$FORMAT" --profile strict
+args=(--root "$ROOT" --format "$FORMAT" --profile strict)
+if [[ "$SCOPE" == "staged" ]]; then
+  args+=(--staged)
 fi
-
-TARGET_FILES=()
-while IFS= read -r -d '' file; do
-  [[ "$file" =~ \.(css|scss|sass|less|ts|tsx|js|jsx)$ ]] && TARGET_FILES+=("$file")
-done < <(git diff --cached --name-only --diff-filter=ACMR -z)
-
-if [[ ${#TARGET_FILES[@]} -eq 0 ]]; then
-  exit 0
-fi
-
-FAILED=0
-for file in "${TARGET_FILES[@]}"; do
-  if MATCHES=$(git show ":${file}" | grep -En '(cds|bx)--'); then
-    printf '%s\n' "$MATCHES" | sed "s#^#${file}:#"
-    printf '%s\n' 'Blocked: direct Carbon internal selectors (.cds-- / .bx--) are not allowed.' >&2
-    FAILED=1
-  fi
-
-  if MATCHES=$(git show ":${file}" | grep -En '!important'); then
-    printf '%s\n' "$MATCHES" | sed "s#^#${file}:#"
-    printf '%s\n' 'Blocked: !important is not allowed; fix specificity or component composition.' >&2
-    FAILED=1
-  fi
-
-  if MATCHES=$(git show ":${file}" | grep -En 'var\([[:space:]]*--cds-spacing-(0[1-9]|1[0-3])([[:space:]]*,[^)]*)?[[:space:]]*\)'); then
-    printf '%s\n' "$MATCHES" | sed "s#^#${file}:#"
-    printf '%s\n' 'Blocked: Carbon React does not emit --cds-spacing-* runtime variables; use @carbon/layout Sass tokens.' >&2
-    FAILED=1
-  fi
-
-  if MATCHES=$(git show ":${file}" | grep -En 'var\([[:space:]]*--cds-[a-z0-9-]+-(font-size|font-weight|line-height|letter-spacing|font-family)[[:space:]]*\)'); then
-    printf '%s\n' "$MATCHES" | sed "s#^#${file}:#"
-    printf '%s\n' 'Blocked: Carbon React does not emit type token runtime variables; use the @carbon/type type-style mixin.' >&2
-    FAILED=1
-  fi
-
-  if MATCHES=$(git show ":${file}" | grep -En 'var\([[:space:]]*--cds-[a-z0-9-]+[[:space:]]*,'); then
-    printf '%s\n' "$MATCHES" | sed "s#^#${file}:#"
-    printf '%s\n' 'Blocked: Carbon theme tokens are always defined; remove the var() fallback.' >&2
-    FAILED=1
-  fi
-done
-
-exit "$FAILED"
+exec node "$AUDIT_SCRIPT" "${args[@]}"

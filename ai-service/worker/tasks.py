@@ -221,7 +221,7 @@ async def _execute_run(
         async def grading_service(run_id, session_id, execution_epoch, lease_key):
             # Scope comes from the teacher's persisted request, never from model arguments.
             info = await raw_runs.load_terminal_run(run_id)
-            manifest = (info.session_context.get("task_manifest") or {}) if info else {}
+            manifest = info.task_manifest if info else {}
             units = parse_batch_units(info.batch_request) if info and manifest.get("task_type") == BATCH_TASK_TYPE else None
             if manifest.get("task_type") != BATCH_TASK_TYPE or not units:
                 return None

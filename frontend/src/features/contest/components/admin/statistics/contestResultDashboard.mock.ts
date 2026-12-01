@@ -1,121 +1,18 @@
-import type { ContestDetail, ExamQuestionType } from "@/core/entities/contest.entity";
-
-export type DashboardQuestionKind = "coding" | ExamQuestionType;
-export type DashboardSortMode = "attention" | "order" | "average_asc" | "zero_desc" | "grading_desc";
-
-export interface DashboardMockData {
-  contest: {
-    id: string;
-    name: string;
-    course: string;
-    contestType: "paper_exam" | "coding";
-    participantCount: number;
-    completedCount: number;
-    resultsPublished: boolean;
-  };
-  summary: {
-    averageScore: number;
-    medianScore: number;
-    maxTotalScore: number;
-    passThreshold?: number;
-  };
-  scoreDistribution: Array<{
-    rangeLabel: string;
-    count: number;
-  }>;
-  questions: QuestionSummaryMock[];
-  details: Record<string, QuestionDetailMock>;
-}
-
-export interface QuestionSummaryMock {
-  questionId: string;
-  questionLabel?: string;
-  order: number;
-  title: string;
-  kind: DashboardQuestionKind;
-  maxScore: number;
-  answerCount: number;
-  missingCount: number;
-  averageScore: number;
-  scoreRate: number;
-  zeroRate: number;
-  fullRate: number;
-  status: "stable" | "attention" | "grading";
-  objectiveStats?: {
-    correctRate: number;
-  };
-  subjectiveStats?: {
-    gradedCount: number;
-    pendingCount: number;
-    gradingRate: number;
-  };
-}
-
-interface BaseQuestionDetailMock {
-  questionId: string;
-  kind: DashboardQuestionKind;
-  scoreBands: Array<{ label: string; count: number }>;
-  responses: Array<{
-    participantId: number;
-    username: string;
-    displayName: string;
-    score: number | null;
-    gradedAt: string | null;
-    feedback: string;
-    answer: unknown;
-  }>;
-}
-
-export type QuestionDetailMock =
-  | (BaseQuestionDetailMock & {
-      kind: "single_choice" | "multiple_choice" | "true_false";
-      optionDistribution: Array<{
-        label: string;
-        count: number;
-        percent: number;
-        isCorrect: boolean;
-        participants: Array<{
-          participantId: number;
-          username: string;
-          displayName: string;
-        }>;
-      }>;
-      omittedCount: number;
-      omittedParticipants?: Array<{
-        participantId: number;
-        username: string;
-        displayName: string;
-      }>;
-    })
-  | (BaseQuestionDetailMock & {
-      kind: "short_answer" | "essay";
-      gradingProgress: { graded: number; total: number };
-    })
-  | (BaseQuestionDetailMock & {
-      kind: "coding";
-      statusDistribution: Array<{ status: string; count: number }>;
-      avgSubmissions: number;
-      medianFirstAcMinutes: number | null;
-      commonFailures: Array<{ status: string; count: number }>;
-    });
-
-export const dashboardTypeLabels: Record<DashboardQuestionKind, string> = {
-  coding: "Coding",
-  single_choice: "單選",
-  multiple_choice: "多選",
-  true_false: "是非",
-  short_answer: "簡答",
-  essay: "申論",
-};
+import type { ContestType } from "@/core/entities/contest.entity";
+import type {
+  ContestResultDashboard,
+  DashboardQuestionDetail,
+  DashboardQuestionSummary,
+} from "./contestResultDashboard.types";
 
 export function createContestResultDashboardMock(
-  contest?: ContestDetail | null,
-): DashboardMockData {
-  if (contest?.contestType === "coding") {
-    return createCodingDashboardMock(contest);
+  contestType: ContestType = "paper_exam",
+): ContestResultDashboard {
+  if (contestType === "coding") {
+    return createCodingDashboardMock();
   }
 
-  const questions: QuestionSummaryMock[] = [
+  const questions: DashboardQuestionSummary[] = [
     {
       questionId: "q1",
       order: 1,
@@ -238,7 +135,7 @@ export function createContestResultDashboardMock(
     },
   ];
 
-  const details: Record<string, QuestionDetailMock> = {
+  const details: Record<string, DashboardQuestionDetail> = {
     q1: {
       questionId: "q1",
       kind: "single_choice",
@@ -346,19 +243,18 @@ export function createContestResultDashboardMock(
 
   return {
     contest: {
-      id: contest?.id ?? "mock-contest",
-      name: contest?.name ?? "Spring 2026 Midterm",
+      id: "mock-contest",
+      name: "Spring 2026 Midterm",
       course: "CS3401 ・ Data Structures and Systems",
       contestType: "paper_exam",
       participantCount: 50,
       completedCount: 46,
-      resultsPublished: contest?.resultsPublished ?? false,
+      resultsPublished: false,
     },
     summary: {
       averageScore: 71.8,
       medianScore: 74,
       maxTotalScore: 100,
-      passThreshold: 60,
     },
     scoreDistribution: [
       { rangeLabel: "0-9%", count: 0 },
@@ -377,22 +273,21 @@ export function createContestResultDashboardMock(
   };
 }
 
-function createCodingDashboardMock(contest?: ContestDetail | null): DashboardMockData {
+function createCodingDashboardMock(): ContestResultDashboard {
   return {
     contest: {
-      id: contest?.id ?? "coding-mock",
-      name: contest?.name ?? "Coding Contest",
+      id: "coding-mock",
+      name: "Coding Contest",
       course: "CS3401 ・ Data Structures and Systems",
       contestType: "coding",
       participantCount: 50,
       completedCount: 44,
-      resultsPublished: contest?.resultsPublished ?? false,
+      resultsPublished: false,
     },
     summary: {
       averageScore: 68.2,
       medianScore: 70,
       maxTotalScore: 100,
-      passThreshold: 60,
     },
     scoreDistribution: [
       { rangeLabel: "0-9%", count: 1 },

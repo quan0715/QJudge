@@ -1,8 +1,10 @@
-import { renderHook, waitFor } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ContestDetail } from "@/core/entities/contest.entity";
 import {
+  getExamDashboardQuestionDetail,
   getExamDashboardSummary,
+  type ExamDashboardQuestionDetailDto,
   type ExamDashboardSummaryDto,
 } from "@/infrastructure/api/repositories/exam.repository";
 import { useContestResultDashboard } from "./useContestResultDashboard";
@@ -63,6 +65,42 @@ describe("useContestResultDashboard", () => {
       { rangeLabel: "0-9%", count: 1 },
       { rangeLabel: "50-59%", count: 3 },
     ]);
+  });
+
+  it("ignores a late summary from the previous contest", async () => {
+    const old = Promise.withResolvers<ExamDashboardSummaryDto>();
+    vi.mocked(getExamDashboardSummary).mockReturnValueOnce(old.promise);
+    const { result, rerender } = renderHook(({ id }) =>
+      useContestResultDashboard({ ...codingContest, id }),
+      { initialProps: { id: "previous" } },
+    );
+    rerender({ id: codingContest.id });
+    await waitFor(() => expect(result.current.data?.contest.id).toBe(codingContest.id));
+    await act(async () => old.resolve({
+      ...codingSummary, contest: { ...codingSummary.contest, id: "previous" },
+    }));
+    expect(result.current.data?.contest.id).toBe(codingContest.id);
+  });
+
+  it("isolates question details and loading indicators across refreshes", async () => {
+    const old = Promise.withResolvers<ExamDashboardQuestionDetailDto>();
+    const current = Promise.withResolvers<ExamDashboardQuestionDetailDto>();
+    vi.mocked(getExamDashboardQuestionDetail)
+      .mockReturnValueOnce(old.promise).mockReturnValueOnce(current.promise);
+    const { result, rerender } = renderHook(({ refresh }) =>
+      useContestResultDashboard(codingContest, refresh), { initialProps: { refresh: 0 } },
+    );
+    await waitFor(() => expect(result.current.data).not.toBeNull());
+    act(() => { void result.current.loadQuestionDetail("q1"); });
+    rerender({ refresh: 1 });
+    act(() => { void result.current.loadQuestionDetail("q1"); });
+    const detail = { question_id: "q1", kind: "essay", score_bands: [], responses: [] };
+    await act(async () => old.resolve(detail));
+    expect(result.current.data?.details.q1).toBeUndefined();
+    expect(result.current.detailLoadingIds.q1).toBe(true);
+    await act(async () => current.resolve(detail));
+    expect(result.current.data?.details.q1?.questionId).toBe("q1");
+    expect(result.current.detailLoadingIds.q1).toBeUndefined();
   });
 
   it("retains canonical paper question labels from the dashboard summary", async () => {

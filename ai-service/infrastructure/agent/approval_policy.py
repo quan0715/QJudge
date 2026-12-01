@@ -6,7 +6,7 @@ from __future__ import annotations
 WRITE_ACTIONS: dict[str, set[str]] = {
     "qjudge_grading": {"grade", "batch_grade", "ungrade"},
     "qjudge_appeals": {"send"},
-    "qjudge_contest_manager": {"reorder"},
+    "qjudge_contest_manager": {"create", "update", "reorder"},
     "qjudge_coding_problems": {
         "create",
         "update",
@@ -16,7 +16,6 @@ WRITE_ACTIONS: dict[str, set[str]] = {
         "create",
         "update",
         "delete",
-        "reorder",
         "import_from_bank",
         "batch_create",
     },

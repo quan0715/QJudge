@@ -3,27 +3,6 @@ import { describe, expect, it, vi } from "vitest";
 import GradingMatrixViewScreen from "./GradingMatrixViewScreen";
 import type { GradingAnswerRow, QuestionProgress } from "./gradingTypes";
 
-vi.mock("react-i18next", () => ({
-  useTranslation: () => ({
-    t: (
-      key: string,
-      fallbackOrParams?: string | Record<string, unknown>,
-      maybeParams?: Record<string, unknown>,
-    ) => {
-      const fallback = typeof fallbackOrParams === "string" ? fallbackOrParams : key;
-      const params =
-        typeof fallbackOrParams === "string" ? maybeParams : fallbackOrParams;
-      if (!params) {
-        return fallback;
-      }
-      return Object.entries(params).reduce(
-        (acc, [paramKey, value]) => acc.replace(`{{${paramKey}}}`, String(value)),
-        fallback,
-      );
-    },
-  }),
-}));
-
 const questionProgress: QuestionProgress[] = [
   {
     questionId: "q-1",

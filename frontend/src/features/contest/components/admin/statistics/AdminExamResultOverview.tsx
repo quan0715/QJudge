@@ -7,7 +7,7 @@ import { useTranslation } from "react-i18next";
 import { useTheme } from "@/shared/ui/theme/ThemeContext";
 import { formatScore } from "@/features/contest/utils/scoreFormat";
 import { MetricBlock } from "@/shared/ui/dashboard";
-import type { DashboardMockData } from "./contestResultDashboard.mock";
+import type { ContestResultDashboard } from "./contestResultDashboard.types";
 import styles from "./AdminExamResultOverview.module.scss";
 
 const resolveCarbonChartTheme = (
@@ -40,7 +40,7 @@ const isFailingScoreBucket = (label: string) => {
 };
 
 interface AdminExamResultOverviewProps {
-  dashboard: DashboardMockData | null;
+  dashboard: ContestResultDashboard | null;
   loading: boolean;
   error: string | null;
 }

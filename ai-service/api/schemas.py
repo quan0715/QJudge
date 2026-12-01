@@ -18,6 +18,7 @@ from pydantic import (
 )
 
 from application.artifacts import is_valid_content_type
+from domain.task_manifest import RUN_TASK_MANIFEST
 from domain.models import Artifact, Message, Run, Session, SessionDetail, UsageSummary
 
 
@@ -74,7 +75,7 @@ class MessageResponse(BaseModel):
             run_id=message.run_id,
             role=message.role,
             content=message.content,
-            metadata=dict(message.metadata),
+            metadata={k: v for k, v in message.metadata.items() if k != RUN_TASK_MANIFEST},
             created_at=message.created_at,
         )
 

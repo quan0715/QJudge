@@ -2,6 +2,7 @@
 import os
 
 from locust import events
+from locust.exception import StopTest
 
 
 @events.test_start.add_listener
@@ -20,7 +21,7 @@ def enforce_safety_limits(environment, **kwargs):
     if is_burst and (options.spawn_rate or 0) >= 120:
         allow = os.getenv("LT_ALLOW_HIGH_RISK_BURST", "0")
         if allow != "1":
-            raise RuntimeError(
+            raise StopTest(
                 "Blocked high-risk burst run (spawn-rate >= 120). "
                 "Set LT_ALLOW_HIGH_RISK_BURST=1 to confirm intentionally."
             )

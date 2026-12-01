@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import os
-import stat
 from pathlib import Path
 
 
@@ -67,7 +66,3 @@ def durable_replace(source: Path, target: Path) -> None:
         raise ValueError("durable replacement must stay within one directory")
     os.replace(source, target)
     fsync_directory(target.parent)
-
-
-def is_directory_descriptor(descriptor: int) -> bool:
-    return stat.S_ISDIR(os.fstat(descriptor).st_mode)

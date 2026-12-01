@@ -13,8 +13,9 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from application.run_service import RunService
 from domain.models import Principal, RunStatus, Session
 from domain.ports import CredentialLeaseKey, TraceContext
-from infrastructure.database.models import MessageRow, RunRow
-from infrastructure.database.repositories import SqlAlchemySessionRepository
+from infrastructure.database.models import MessageRow, RunRow, SessionRow
+from infrastructure.database.repositories import SqlAlchemyRunRepository, SqlAlchemySessionRepository
+from worker.runtime import SqlAlchemyWorkerRunStore
 from infrastructure.database.uow import SqlAlchemyUnitOfWork
 
 
@@ -317,6 +318,45 @@ async def test_start_persists_page_context_in_user_message_metadata(
             )
         ).all()
     assert [(row.role, row.content, row.metadata_) for row in messages] == [
-        ("user", "hello", {"page_context": page_context}),
+        ("user", "hello", {"page_context": page_context, "_run_task_manifest": {}}),
         ("assistant", "", {}),
     ]
+
+
+@pytest.mark.parametrize("legacy", [False, True])
+async def test_grading_tools_remain_bound_to_the_original_request_across_queue_and_approval(
+    run_service, chat_session, principal, session_factory, legacy,
+):
+    service, dispatcher = run_service
+    original = {"task_type": "grading.question", "tool_policy": {"allow_remote_tools": False}}
+    prompt = "Please grade the attached files."
+    if legacy:
+        original = {"task_type": "grading.question", "tool_policy": {
+            "qjudge_grading": {"deny_actions": ["grade", "list_answers"]},
+        }}
+        prompt = "- 這是 blind grading：依據作答評分。\n- `grade.csv` 已由 QJudge Paper CLI 建立，供本次批改。"
+    async with session_factory.begin() as db:
+        session = await db.get(SessionRow, chat_session.id)
+        session.context = {"task_manifest": original}
+    run = await service.start(principal, chat_session.id, prompt, "model", "blind", "token")
+    store = SqlAlchemyWorkerRunStore(session_factory, dispatcher)
+
+    async with session_factory.begin() as db:
+        session = await db.get(SessionRow, chat_session.id)
+        session.context = {"task_manifest": {"task_type": "grading.batch", "context": {"contest_id": "other"}}}
+        if legacy:
+            message = await db.scalar(select(MessageRow).where(
+                MessageRow.run_id == run.id, MessageRow.role == "user",
+            ))
+            message.metadata_ = {}
+    claim = await store.claim_for_execution(run.id)
+    assert claim.tool_policy == {"allow_remote_tools": False}
+    assert (await store.load_terminal_run(run.id)).task_manifest["task_type"] == "grading.question"
+
+    async with session_factory.begin() as db:
+        await SqlAlchemyRunRepository(db).append_event(run.id, {"type": "awaiting_approval"})
+        session = await db.get(SessionRow, chat_session.id)
+        session.context = {}
+    await service.approve(principal, run.id, "approve", "token")
+    resumed = await store.claim_for_execution(run.id)
+    assert resumed.tool_policy == {"allow_remote_tools": False}

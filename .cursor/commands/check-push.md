@@ -1,5 +1,1 @@
-### Push 前作準備
-
-### 執行 ./pre-push-check.sh 並修正相關的問題
-
-### 如果不是 main 記得先 pull main 確保不會 conflicts
+依變更範圍執行 [專案驗證指引](../../CLAUDE.md)。需要本機 pre-push 檢查時，從 repository 根目錄執行 `bash scripts/pre-push-check.sh`。
