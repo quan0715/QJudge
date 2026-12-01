@@ -56,6 +56,25 @@ def test_paper_student_logs_in_starts_saves_and_finishes(monkeypatch):
     assert end.args == (f"{path}/exam/end/",)
 
 
+@pytest.mark.parametrize("status,reason", [
+    (400, "already finished this exam"),
+    (409, "active for this exam session"),
+])
+def test_unusable_attempt_counts_as_a_failed_start(monkeypatch, status, reason):
+    monkeypatch.setattr(data, "CONTEST_ID", "contest")
+    denied = response({}, status)
+    denied.text = reason
+    user = PaperExamUser.__new__(PaperExamUser)
+    user.client = MagicMock(headers={})
+    user.client.post.side_effect = [response({"data": {"access_token": "token"}}), denied]
+
+    with pytest.raises(StopUser):
+        user.on_start()
+    denied.failure.assert_called_once()
+    denied.success.assert_not_called()
+    user.client.get.assert_not_called()
+
+
 def test_burst_submission_uses_the_problem_uuid_from_contest_detail():
     contest = "7974908e-30b5-48ec-8483-17c421be5290"
     problem = "de8f28d0-1a83-4361-a87c-9fe9829c7ac3"

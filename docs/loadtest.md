@@ -50,7 +50,7 @@ locust -f locust_paper_exam.py --host http://localhost:8080
 
 ## 逐步增加到 200 人
 
-Smoke test 沒有登入或資料錯誤後，再從 repository root 執行較長的 headless run：
+Smoke test 結束後，先在同一個隔離 stack 再跑一次 `<compose> exec -T backend python manage.py seed_loadtest_data`，重設測試帳號的作答紀錄。每輪獨立壓測都會從第一個帳號開始，因此重跑前也要重設。接著從 repository root 執行較長的 headless run：
 
 ```bash
 cd loadtest

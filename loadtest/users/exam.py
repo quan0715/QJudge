@@ -35,12 +35,7 @@ class ExamUser(HttpUser):
             if resp.status_code in (200, 201):
                 self.exam_started = True
             else:
-                message = resp.text.lower()
-                if (resp.status_code == 400 and "already finished this exam" in message
-                        or resp.status_code == 409 and "active for this exam session" in message):
-                    resp.success()
-                else:
-                    resp.failure(f"start failed: {resp.status_code}")
+                resp.failure(f"start failed: {resp.status_code}")
         if not self.exam_started:
             raise StopUser()
         self.refresh_exam_context()

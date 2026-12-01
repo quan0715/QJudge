@@ -6,6 +6,8 @@
 
 ## Quick Start
 
+每次開始獨立測試前，先在隔離 stack 執行 `python manage.py seed_loadtest_data`，讓本輪使用的學生帳號可以開始考試。
+
 ```bash
 pip install -r loadtest/requirements.txt
 
