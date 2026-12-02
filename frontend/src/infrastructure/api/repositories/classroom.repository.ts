@@ -50,7 +50,7 @@ export const getClassrooms = async (scope?: string): Promise<Classroom[]> => {
 
 export const getClassroom = async (id: string): Promise<ClassroomDetail | undefined> => {
   const res = await httpClient.get(`/api/v1/classrooms/${id}/`);
-  if (!res.ok) return undefined;
+  if (res.status === 403 || res.status === 404) return undefined;
   const { data } = await fetchEnvelope<ClassroomDetailDto>(Promise.resolve(res));
   return mapClassroomDetailDto(data);
 };

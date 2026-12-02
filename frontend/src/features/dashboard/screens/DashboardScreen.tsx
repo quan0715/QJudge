@@ -8,6 +8,7 @@ import { getClassroomIcon } from "@/features/classroom/constants/classroomIcons"
 import { createClassroom, getClassrooms } from "@/infrastructure/api/repositories/classroom.repository";
 import { listMine } from "@/infrastructure/api/repositories/questionBank.repository";
 import type { Classroom } from "@/core/entities/classroom.entity";
+import { sortClassroomsByRole } from "@/features/classroom/domain/classroomLanding";
 import type { QuestionBank } from "@/core/entities/question-bank.entity";
 import { BankGalleryCard } from "@/features/question-banks/components/BankGalleryCard";
 import { CreateBankModal } from "@/features/question-banks/components/CreateBankModal";
@@ -118,20 +119,7 @@ const DashboardScreen = () => {
     }
   };
 
-  const orderedClassrooms = useMemo(() => {
-    const rank: Record<string, number> = {
-      platform_admin: 0,
-      owner: 1,
-      manager: 2,
-      member: 3,
-    };
-    return [...classrooms].sort((a, b) => {
-      const ra = rank[a.currentUserRole ?? "member"] ?? 99;
-      const rb = rank[b.currentUserRole ?? "member"] ?? 99;
-      if (ra !== rb) return ra - rb;
-      return a.name.localeCompare(b.name);
-    });
-  }, [classrooms]);
+  const orderedClassrooms = useMemo(() => sortClassroomsByRole(classrooms), [classrooms]);
 
   const renderClassroomGrid = (items: Classroom[]) => {
     if (loading) {

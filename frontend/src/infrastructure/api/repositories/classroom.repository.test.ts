@@ -2,10 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   exportClassroomGradebook,
+  getClassroom,
   getClassroomGradebook,
   regenerateCode,
   updateMemberRole,
 } from "./classroom.repository";
+import { EnvelopeError } from "@/infrastructure/api/envelope";
 
 describe("updateMemberRole", () => {
   const fetchMock = vi.fn();
@@ -298,4 +300,37 @@ it("reads all classroom pages using canonical pagination metadata", async () => 
   } finally {
     vi.unstubAllGlobals();
   }
+});
+
+describe("getClassroom", () => {
+  const fetchMock = vi.fn();
+
+  beforeEach(() => {
+    vi.stubGlobal("fetch", fetchMock);
+    fetchMock.mockReset();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it.each([403, 404])("returns undefined on %i", async (status) => {
+    fetchMock.mockResolvedValueOnce(new Response("{}", { status }));
+    expect(await getClassroom("c-1")).toBeUndefined();
+  });
+
+  it("rejects with EnvelopeError carrying the status on 500", async () => {
+    fetchMock.mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          errors: [{ code: "server_error", message: "boom", field: null, details: {} }],
+          meta: {},
+        }),
+        { status: 500, headers: { "Content-Type": "application/json" } },
+      ),
+    );
+    const error = await getClassroom("c-1").catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(EnvelopeError);
+    expect((error as EnvelopeError).status).toBe(500);
+  });
 });
