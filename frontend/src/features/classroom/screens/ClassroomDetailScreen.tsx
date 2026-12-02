@@ -139,7 +139,10 @@ const ClassroomDetailView = ({ classroomId }: { classroomId?: string }) => {
       const data = await getClassroom(classroomId);
       if (!data) {
         if (userId !== undefined) forgetLastClassroom(userId, classroomId);
-        navigate("/classrooms", { replace: true });
+        navigate("/classrooms", {
+          replace: true,
+          state: { inaccessibleClassroomId: classroomId },
+        });
         return;
       }
       if (userId !== undefined) rememberLastClassroom(userId, classroomId);

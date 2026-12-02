@@ -2,6 +2,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { LEGACY_PRESET_COVER_URLS } from "@/shared/ui/image/presetCoverImages";
 import ClassroomDetailScreen from "./ClassroomDetailScreen";
 
 const mocks = vi.hoisted(() => ({
@@ -12,6 +13,7 @@ const mocks = vi.hoisted(() => ({
   showToast: vi.fn(),
   heroProps: null as Record<string, unknown> | null,
   onDelete: null as null | (() => void),
+  lastState: undefined as unknown,
 }));
 
 // A stable `t` identity, as in production; the global mock returns a new one per render.
@@ -74,7 +76,11 @@ const detail = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
-const Where = () => <div data-testid="where">{useLocation().pathname}</div>;
+const Where = () => {
+  const loc = useLocation();
+  mocks.lastState = loc.state;
+  return <div data-testid="where">{loc.pathname}</div>;
+};
 
 const renderScreen = () =>
   render(
@@ -90,6 +96,7 @@ describe("ClassroomDetailScreen", () => {
   beforeEach(() => {
     Object.values(mocks).forEach((m) => typeof m === "function" && "mockReset" in m && (m as ReturnType<typeof vi.fn>).mockReset());
     mocks.heroProps = null;
+    mocks.lastState = undefined;
     mocks.onDelete = null;
   });
 
@@ -108,11 +115,19 @@ describe("ClassroomDetailScreen", () => {
     expect(mocks.heroProps?.coverUrl).toBe("https://example.com/c.png");
   });
 
+  it("renders no hero background for a legacy preset cover", async () => {
+    mocks.getClassroom.mockResolvedValue(detail({ coverUrl: LEGACY_PRESET_COVER_URLS[0] }));
+    renderScreen();
+    await screen.findByTestId("hero");
+    expect(mocks.heroProps?.coverUrl).toBeUndefined();
+  });
+
   it("forgets and redirects to /classrooms when the classroom is inaccessible", async () => {
     mocks.getClassroom.mockResolvedValue(undefined);
     renderScreen();
     await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/classrooms"));
     expect(mocks.forgetLastClassroom).toHaveBeenCalledWith(7, "c1");
+    expect(mocks.lastState).toEqual({ inaccessibleClassroomId: "c1" });
   });
 
   it("stays on the page with a load-failed state on server errors", async () => {

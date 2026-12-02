@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Navigate, useNavigate } from "react-router-dom";
+import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { Button } from "@carbon/react";
 import { Add } from "@carbon/icons-react";
 import type { Classroom } from "@/core/entities/classroom.entity";
@@ -25,6 +25,10 @@ type LandingState =
 const ClassroomLandingScreen = () => {
   const { t } = useTranslation("classroom");
   const navigate = useNavigate();
+  const location = useLocation();
+  const excludedId = (
+    location.state as { inaccessibleClassroomId?: string } | null
+  )?.inaccessibleClassroomId;
   const { showToast } = useToast();
   const { user } = useAuth();
   const [state, setState] = useState<LandingState>({ status: "loading" });
@@ -64,7 +68,7 @@ const ClassroomLandingScreen = () => {
   }
 
   const target = pickLandingClassroom(
-    state.classrooms,
+    state.classrooms.filter((c) => c.id !== excludedId),
     user ? readLastClassroomId(user.id) : null,
   );
   if (target) return <Navigate to={`/classrooms/${target.id}`} replace />;

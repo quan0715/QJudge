@@ -130,7 +130,7 @@ function App() {
                           <Route element={<RequireCompletedOnboarding />}>
                             <Route element={<MainLayout />}>
                               {dashboardRoute}
-              {classroomLandingRoute}
+                              {classroomLandingRoute}
                               {/* Classroom Detail - inside MainLayout for shared sidebar */}
                               {classroomDetailRoute}
                             </Route>

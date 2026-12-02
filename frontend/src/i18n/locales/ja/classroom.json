@@ -148,6 +148,11 @@
     "regenerate": "リンクを再生成"
   },
   "inviteLinkSection": "招待リンク",
+  "landing": {
+    "create": "クラスルームを作成",
+    "createSuccess": "クラスルームを作成しました",
+    "emptyTitle": "まだクラスルームに参加していません"
+  },
   "latestAnnouncements": "最新のお知らせ",
   "loadFailed": "クラスルームの読み込みに失敗しました",
   "loadFailedHint": "しばらくしてからもう一度お試しください",

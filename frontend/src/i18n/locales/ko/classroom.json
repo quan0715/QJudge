@@ -148,6 +148,11 @@
     "regenerate": "링크 재생성"
   },
   "inviteLinkSection": "초대 링크",
+  "landing": {
+    "create": "교실 만들기",
+    "createSuccess": "교실을 만들었습니다",
+    "emptyTitle": "아직 참가한 교실이 없습니다"
+  },
   "latestAnnouncements": "최신 공지사항",
   "loadFailed": "교실 불러오기 실패",
   "loadFailedHint": "잠시 후 다시 시도해 주세요",

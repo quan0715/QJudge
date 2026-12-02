@@ -45,9 +45,9 @@ const room = (id: string, name: string, role: Classroom["currentUserRole"]) =>
 
 const Where = () => <div data-testid="where">{useLocation().pathname}</div>;
 
-const renderScreen = () =>
+const renderScreen = (state?: unknown) =>
   render(
-    <MemoryRouter initialEntries={["/classrooms"]}>
+    <MemoryRouter initialEntries={[{ pathname: "/classrooms", state }]}>
       <Routes>
         <Route path="/classrooms" element={<ClassroomLandingScreen />} />
         <Route path="/classrooms/:id" element={<Where />} />
@@ -83,6 +83,20 @@ describe("ClassroomLandingScreen", () => {
     ]);
     renderScreen();
     await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/classrooms/a"));
+  });
+
+  it("skips a classroom that detail reported as inaccessible", async () => {
+    mocks.readLastClassroomId.mockReturnValue("x");
+    mocks.getClassrooms.mockResolvedValue([room("x", "X", "owner"), room("y", "Y", "member")]);
+    renderScreen({ inaccessibleClassroomId: "x" });
+    await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/classrooms/y"));
+  });
+
+  it("shows the empty state when the only classroom is inaccessible", async () => {
+    mocks.getClassrooms.mockResolvedValue([room("x", "X", "owner")]);
+    renderScreen({ inaccessibleClassroomId: "x" });
+    expect(await screen.findByText("尚未加入任何教室")).toBeInTheDocument();
+    expect(screen.queryByTestId("where")).toBeNull();
   });
 
   it("shows only the title for a student with no classrooms", async () => {
