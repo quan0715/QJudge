@@ -190,6 +190,16 @@
     "schedule": "排程行事曆",
     "settings": "教室設定"
   },
+  "switcher": {
+    "allClassrooms": "所有教室",
+    "create": "建立教室",
+    "questionBanks": "我的題庫",
+    "role": {
+      "manager": "助教",
+      "member": "學生",
+      "platformAdmin": "平台管理員"
+    }
+  },
   "tab": {
     "settings": "設定"
   },

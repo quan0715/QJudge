@@ -190,6 +190,16 @@
     "schedule": "Schedule Calendar",
     "settings": "Classroom settings"
   },
+  "switcher": {
+    "allClassrooms": "All classrooms",
+    "create": "Create classroom",
+    "questionBanks": "My question banks",
+    "role": {
+      "manager": "TA",
+      "member": "Student",
+      "platformAdmin": "Platform admin"
+    }
+  },
   "tab": {
     "settings": "Settings"
   },

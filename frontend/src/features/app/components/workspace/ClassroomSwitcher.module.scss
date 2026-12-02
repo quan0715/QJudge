@@ -1,0 +1,161 @@
+@use "@carbon/layout";
+@use "@carbon/type";
+
+// Spans the header's height so the panel opens from its bottom edge.
+.root {
+  display: flex;
+  align-items: stretch;
+  align-self: stretch;
+  min-width: 0;
+}
+
+// The whole classroom, mark to chevron, is one square control flush with the
+// header. Two classes outrank the tab tip's square icon-button sizing.
+.root .trigger {
+  display: inline-flex;
+  justify-content: flex-start;
+  align-items: center;
+  inline-size: auto;
+  block-size: 3rem;
+  gap: layout.$spacing-03;
+  min-width: 0;
+  max-width: 20rem;
+  padding: 0 layout.$spacing-04;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--cds-text-primary);
+  cursor: pointer;
+
+  &:hover,
+  &[aria-expanded="true"] {
+    background: var(--cds-layer-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--cds-focus);
+    outline-offset: -2px;
+  }
+
+  &[aria-disabled="true"],
+  &[aria-disabled="true"]:hover {
+    background: transparent;
+    cursor: default;
+  }
+}
+
+.mark {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.name {
+  @include type.type-style("body-compact-01");
+  font-weight: 600;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chevron {
+  flex-shrink: 0;
+  fill: var(--cds-icon-secondary);
+}
+
+.trigger[aria-expanded="true"] .chevron {
+  transform: rotate(180deg);
+}
+
+.panel {
+  width: 18rem;
+  max-height: min(28rem, 70vh);
+  overflow-y: auto;
+  padding-block: layout.$spacing-03;
+  background: var(--cds-layer-01);
+  color: var(--cds-text-primary);
+}
+
+.heading {
+  @include type.type-style("label-01");
+  padding: layout.$spacing-03 layout.$spacing-05 layout.$spacing-02;
+  color: var(--cds-text-secondary);
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.section {
+  margin-block-start: layout.$spacing-03;
+  padding-block-start: layout.$spacing-03;
+  border-block-start: 1px solid var(--cds-border-subtle-01);
+}
+
+.entry {
+  @include type.type-style("body-compact-01");
+  display: flex;
+  align-items: center;
+  gap: layout.$spacing-03;
+  width: 100%;
+  min-height: 2.5rem;
+  padding: layout.$spacing-03 layout.$spacing-05;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--cds-text-primary);
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--cds-layer-hover-01);
+  }
+
+  &[aria-current="true"] {
+    background: var(--cds-layer-selected-01);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--cds-focus);
+    outline-offset: -2px;
+  }
+}
+
+.entryName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.role {
+  flex-shrink: 0;
+  margin: 0;
+}
+
+.check {
+  flex-shrink: 0;
+  fill: var(--cds-icon-primary);
+}
+
+.icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 1.25rem;
+  height: 1.25rem;
+  color: var(--cds-icon-secondary);
+
+  svg {
+    fill: currentColor;
+  }
+}
+
+.add {
+  border: 1px dashed var(--cds-border-strong-01);
+}

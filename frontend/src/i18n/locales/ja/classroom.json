@@ -185,6 +185,16 @@
     "schedule": "スケジュールカレンダー",
     "settings": "教室設定"
   },
+  "switcher": {
+    "allClassrooms": "すべての教室",
+    "create": "教室を作成",
+    "questionBanks": "マイ問題集",
+    "role": {
+      "manager": "TA",
+      "member": "学生",
+      "platformAdmin": "プラットフォーム管理者"
+    }
+  },
   "tab": {
     "settings": "設定"
   },

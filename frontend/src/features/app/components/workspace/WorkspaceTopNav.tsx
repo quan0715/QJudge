@@ -1,4 +1,4 @@
-import { createElement, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { IconButton, Tag } from "@carbon/react";
@@ -15,14 +15,21 @@ import {
 } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import type { BoundContest, Classroom, ClassroomDetail } from "@/core/entities/classroom.entity";
-import { getClassroom, getClassrooms } from "@/infrastructure/api/repositories/classroom.repository";
-import { getClassroomIcon } from "@/features/classroom/constants/classroomIcons";
+import {
+  createClassroom,
+  getClassroom,
+  getClassrooms,
+} from "@/infrastructure/api/repositories/classroom.repository";
+import { useAuth } from "@/features/auth/contexts/AuthContext";
+import { sortClassroomsByRole } from "@/features/classroom/domain/classroomLanding";
+import { CreateClassroomModal } from "@/features/classroom/components/CreateClassroomModal";
 import { getClassroomContestAdminPath, getClassroomContestDashboardPath } from "@/features/contest/domain/contestRoutePolicy";
 import { shouldLockContestWorkspaceNavigation } from "@/features/contest/domain/contestRuntimePolicy";
 import { usePageHeaderActionsSlot } from "@/features/app/contexts/PageHeaderActionsContext";
 import { useWorkspace } from "@/features/app/contexts/WorkspaceContext";
 import { UserMenu } from "@/features/app/components/UserMenu";
 import { AiAssistantNavButton } from "@/features/app/components/workspace/AiAssistantNavButton";
+import { ClassroomSwitcher } from "@/features/app/components/workspace/ClassroomSwitcher";
 import { contestPageContext } from "@/features/app/components/workspace/contestPageContext";
 import { useContestRuntimeMode } from "@/features/contest/hooks";
 import { useContest } from "@/features/contest/contexts/ContestContext";
@@ -33,10 +40,11 @@ import { useExamMonitoringStatus } from "@/features/contest/contexts/ExamMonitor
 import { BrandLockup } from "@/shared/brand/BrandLockup";
 import { TimeDisplay } from "@/shared/ui/dashboard";
 import { usePublishPageContext } from "@/shared/contexts/PageContextProvider";
+import { useToast } from "@/shared/contexts/ToastContext";
 import styles from "./WorkspaceTopNav.module.scss";
 import refreshStyles from "@/shared/ui/RefreshAnimation.module.scss";
 
-type MenuKind = "classroom" | "contest" | "contestMode" | null;
+type MenuKind = "contest" | "contestMode" | null;
 
 const getClassroomRouteId = (pathname: string): string | null => {
   return pathname.match(/^\/classrooms\/([^/]+)/)?.[1] ?? null;
@@ -61,6 +69,9 @@ interface WorkspaceTopNavProps {
 
 export function WorkspaceTopNav({ showSidebarControl, previewMode = false }: WorkspaceTopNavProps) {
   const { t } = useTranslation("common");
+  const { t: tClassroom } = useTranslation("classroom");
+  const { user } = useAuth();
+  const { showToast } = useToast();
   const { left } = useWorkspace();
   const pageHeaderActions = usePageHeaderActionsSlot();
   const location = useLocation();
@@ -81,6 +92,11 @@ export function WorkspaceTopNav({ showSidebarControl, previewMode = false }: Wor
   const [classrooms, setClassrooms] = useState<Classroom[]>([]);
   const [classroomDetail, setClassroomDetail] = useState<ClassroomDetail | null>(null);
   const [openMenu, setOpenMenu] = useState<MenuKind>(null);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [listVersion, setListVersion] = useState(0);
+  const userId = user?.id;
+  const canCreate = user?.role === "teacher" || user?.role === "admin";
+  const userLabel = user ? user.profile?.display_name?.trim() || user.username : "";
 
   useEffect(() => {
     let active = true;
@@ -96,19 +112,21 @@ export function WorkspaceTopNav({ showSidebarControl, previewMode = false }: Wor
     };
   }, [classroomId]);
 
+  // Every page with the header can switch classrooms; entering another one
+  // refreshes the list, so a classroom joined meanwhile shows up.
   useEffect(() => {
     let active = true;
-    if (!classroomId) return;
-    void getClassrooms().then((rows) => {
+    if (userId === undefined) return;
+    void getClassrooms("mine").then((rows) => {
       if (!active) return;
-      setClassrooms(rows);
+      setClassrooms(sortClassroomsByRole(rows));
     }).catch(() => {
       if (active) setClassrooms([]);
     });
     return () => {
       active = false;
     };
-  }, [classroomId]);
+  }, [userId, classroomId, listVersion]);
 
   useEffect(() => {
     if (!openMenu) return;
@@ -152,6 +170,14 @@ export function WorkspaceTopNav({ showSidebarControl, previewMode = false }: Wor
     setOpenMenu(null);
     navigate(`/classrooms/${targetId}`);
   }, [navigate]);
+
+  const handleCreateClassroom = useCallback(async (name: string, description: string) => {
+    const created = await createClassroom({ name, description });
+    setCreateOpen(false);
+    showToast({ kind: "success", title: tClassroom("landing.createSuccess", "教室建立成功") });
+    setListVersion((v) => v + 1);
+    navigate(`/classrooms/${created.id}`);
+  }, [navigate, showToast, tClassroom]);
 
   const goToContest = useCallback((contest: BoundContest) => {
     if (!classroomId) return;
@@ -221,45 +247,20 @@ export function WorkspaceTopNav({ showSidebarControl, previewMode = false }: Wor
           aria-label={t("workspaceTopNav.contextLabel", "Workspace context")}
           ref={menuRef}
         >
-          {currentClassroom ? (
-            <>
-              <div className={styles.menuAnchor}>
-                <button
-                  type="button"
-                  className={`${styles.contextLink}${contestNavigationReadOnly ? ` ${styles.contextLinkReadOnly}` : ""}`}
-                  aria-haspopup={contestNavigationReadOnly ? undefined : "menu"}
-                  aria-expanded={effectiveOpenMenu === "classroom"}
-                  aria-disabled={contestNavigationReadOnly ? "true" : undefined}
-                  onClick={() => toggleMenu("classroom")}
-                >
-                  {createElement(getClassroomIcon(currentClassroom.icon), { size: 18 })}
-                  <span>{currentClassroom.name}</span>
-                  {!contestNavigationReadOnly ? <ChevronDown size={14} /> : null}
-                </button>
-                {effectiveOpenMenu === "classroom" ? (
-                  <div className={styles.menu} role="menu">
-                    {classrooms.map((classroom) => {
-                      return (
-                        <button
-                          key={classroom.id}
-                          type="button"
-                          role="menuitem"
-                          className={`${styles.menuItem}${classroom.id === classroomId ? ` ${styles.menuItemActive}` : ""}`}
-                          onClick={() => goToClassroom(classroom.id)}
-                        >
-                          {createElement(getClassroomIcon(classroom.icon), { size: 16 })}
-                          <span>{classroom.name}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                ) : null}
-              </div>
-            </>
+          {!classroomId || currentClassroom ? (
+            <ClassroomSwitcher
+              label={currentClassroom?.name ?? userLabel}
+              activeId={currentClassroom?.id ?? null}
+              classrooms={classrooms}
+              canCreate={canCreate}
+              readOnly={contestNavigationReadOnly}
+              onSwitch={goToClassroom}
+              onCreate={() => setCreateOpen(true)}
+            />
           ) : null}
 
           {contestContext ? (
-            <>
+            <div className={styles.trail}>
               {currentClassroom ? <span className={styles.separator}>/</span> : null}
               <div className={styles.menuAnchor}>
                 <button
@@ -337,7 +338,7 @@ export function WorkspaceTopNav({ showSidebarControl, previewMode = false }: Wor
                   </div>
                 </>
               ) : null}
-            </>
+            </div>
           ) : null}
         </nav>
       </div>
@@ -349,6 +350,13 @@ export function WorkspaceTopNav({ showSidebarControl, previewMode = false }: Wor
         <AiAssistantNavButton />
         <UserMenu />
       </div>
+      {canCreate ? (
+        <CreateClassroomModal
+          open={createOpen}
+          onClose={() => setCreateOpen(false)}
+          onSubmit={handleCreateClassroom}
+        />
+      ) : null}
     </header>
   );
 }

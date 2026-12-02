@@ -185,6 +185,16 @@
     "schedule": "일정 캘린더",
     "settings": "교실 설정"
   },
+  "switcher": {
+    "allClassrooms": "모든 강의실",
+    "create": "강의실 만들기",
+    "questionBanks": "내 문제 은행",
+    "role": {
+      "manager": "조교",
+      "member": "학생",
+      "platformAdmin": "플랫폼 관리자"
+    }
+  },
   "tab": {
     "settings": "설정"
   },
