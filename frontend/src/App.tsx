@@ -47,7 +47,7 @@ import { errorRoutes, fallbackRoute } from "@/features/app/routes";
 import { adminRoutes } from "@/features/admin/routes";
 import AppEntryScreen from "@/features/app/screens/AppEntryScreen";
 import { classroomDetailRoute, classroomLandingRoute } from "@/features/classroom/routes";
-import { questionBankDetailRoute } from "@/features/question-banks/routes";
+import { questionBankDetailRoute, questionBankListRoute } from "@/features/question-banks/routes";
 
 const ChatStandalonePage = lazy(() => import("@/features/chatbot/components/ChatStandalonePage"));
 
@@ -169,6 +169,7 @@ function App() {
                         <Route element={<RequireTeacherOrAdmin />}>
                           <Route element={<RequireCompletedOnboarding />}>
                             <Route element={<MainLayout />}>
+                              {questionBankListRoute}
                               {questionBankDetailRoute}
                               <Route
                                 path="/chat"

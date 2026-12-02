@@ -256,7 +256,7 @@ const DashboardScreen = () => {
                   provider={bank.ownerUsername || welcomeName}
                   questionCount={String(bank.questionCount)}
                   coverUrl={bank.coverUrl || undefined}
-                  icon={bank.icon || undefined}
+                  identity={bank.id}
                   onClick={() => navigate(`/question-banks/${bank.id}`)}
                 />
               ))}

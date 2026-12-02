@@ -31,7 +31,8 @@ import {
   getBank,
   listQuestions,
 } from "@/infrastructure/api/repositories/questionBank.repository";
-import { getClassroomIcon } from "@/features/classroom/constants/classroomIcons";
+import { EntityMark } from "@/shared/ui/avatar";
+import { effectiveCoverUrl } from "@/shared/ui/image/coverUrl";
 import { WorkspaceToolBar } from "@/features/app/components/WorkspaceToolBar";
 import { QuestionBankSettingsGeneralPanel } from "@/features/question-banks/components/QuestionBankSettingsGeneralPanel";
 import { ImportInboxModal } from "@/features/question-banks/components/ImportInboxModal";
@@ -296,7 +297,7 @@ const QuestionBankDetailView = ({ bankId }: { bankId?: string }) => {
               {t("questionBank.bankNotFoundDesc", "請回題庫列表重新選擇。")}
             </p>
             <div>
-              <Button kind="ghost" renderIcon={ArrowLeft} onClick={() => navigate("/dashboard")}>
+              <Button kind="ghost" renderIcon={ArrowLeft} onClick={() => navigate("/question-banks")}>
                 {t("button.back", "返回")}
               </Button>
             </div>
@@ -306,14 +307,6 @@ const QuestionBankDetailView = ({ bankId }: { bankId?: string }) => {
     );
   }
 
-  const HeroIcon = getClassroomIcon(bank.icon);
-  const HeroWidgetIcon = ({
-    size,
-  }: {
-    size: number;
-    className?: string;
-  }) => <HeroIcon size={size} />;
-
   return (
     <div className={styles.shell}>
       <WorkspaceToolBar
@@ -322,7 +315,7 @@ const QuestionBankDetailView = ({ bankId }: { bankId?: string }) => {
           <div className={styles.localToolbarLeft}>
             <Breadcrumb noTrailingSlash className={styles.breadcrumb}>
               <BreadcrumbItem>
-                <Link to="/dashboard">{t("nav.dashboard", "首頁")}</Link>
+                <Link to="/question-banks">{t("dashboard.questionBanksSection.title", "我的題庫")}</Link>
               </BreadcrumbItem>
               <BreadcrumbItem isCurrentPage>
                 {bank.name}
@@ -452,8 +445,8 @@ const QuestionBankDetailView = ({ bankId }: { bankId?: string }) => {
         <QJudgeHeroWidget
           title={bank.name}
           description={bank.description || t("message.noData", "暫無資料")}
-          icon={HeroWidgetIcon}
-          coverUrl={bank.coverUrl || undefined}
+          mark={<EntityMark name={bank.name} identity={bank.id} size="xl" />}
+          coverUrl={effectiveCoverUrl(bank.coverUrl)}
           kpiCards={
             <>
               <KpiCard
