@@ -148,6 +148,11 @@
     "regenerate": "重新產生連結"
   },
   "inviteLinkSection": "邀請連結",
+  "landing": {
+    "create": "建立教室",
+    "createSuccess": "教室建立成功",
+    "emptyTitle": "尚未加入任何教室"
+  },
   "latestAnnouncements": "最新公告",
   "loadFailed": "載入教室失敗",
   "loadFailedHint": "請稍後再試",

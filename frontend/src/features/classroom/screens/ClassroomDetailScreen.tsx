@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ComponentType } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
@@ -34,6 +34,13 @@ import CreateContestModal from "@/features/classroom/components/CreateContestMod
 import ClassroomAdminLayout, {
   type ClassroomAdminPanelId,
 } from "@/features/classroom/components/ClassroomAdminLayout";
+import { useAuth } from "@/features/auth/contexts/AuthContext";
+import { EntityMark } from "@/shared/ui/avatar";
+import { effectiveCoverUrl } from "@/shared/ui/image/coverUrl";
+import {
+  forgetLastClassroom,
+  rememberLastClassroom,
+} from "@/infrastructure/browser/lastClassroom";
 import { QJudgeHeroWidget } from "@/shared/layout/QJudgeHeroWidget";
 import { ClassroomSkeleton } from "../components/ClassroomSkeleton";
 import { AnnouncementSection } from "../components/AnnouncementSection";
@@ -43,7 +50,6 @@ import { SchedulePanel } from "./panels/SchedulePanel";
 import { ContestPanel } from "./panels/ContestPanel";
 import { MembersPanel } from "./panels/MembersPanel";
 import { GradebookPanel } from "./panels/GradebookPanel";
-import { getClassroomIcon } from "../constants/classroomIcons";
 import { CLASSROOM_OPEN_SETTINGS_QUERY } from "../constants/classroomUrlParams";
 import { useTabWithUrlParam } from "@/shared/hooks";
 import { ClassroomSettingsModal } from "../components/ClassroomSettingsModal";
@@ -59,6 +65,8 @@ const ClassroomDetailView = ({ classroomId }: { classroomId?: string }) => {
   const { t } = useTranslation("classroom");
   const { showToast } = useToast();
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const userId = user?.id;
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [classroom, setClassroom] = useState<ClassroomDetail | null>(null);
@@ -130,12 +138,11 @@ const ClassroomDetailView = ({ classroomId }: { classroomId?: string }) => {
       setLoading(true);
       const data = await getClassroom(classroomId);
       if (!data) {
-        showToast({
-          kind: "error",
-          title: t("notFound", "找不到教室"),
-        });
+        if (userId !== undefined) forgetLastClassroom(userId, classroomId);
+        navigate("/classrooms", { replace: true });
         return;
       }
+      if (userId !== undefined) rememberLastClassroom(userId, classroomId);
       setClassroom(data);
     } catch (error) {
       showToast({
@@ -149,7 +156,7 @@ const ClassroomDetailView = ({ classroomId }: { classroomId?: string }) => {
     } finally {
       setLoading(false);
     }
-  }, [classroomId, showToast, t]);
+  }, [classroomId, userId, navigate, showToast, t]);
 
   const refreshAll = useCallback(async () => {
     await fetchClassroomData();
@@ -230,7 +237,8 @@ const ClassroomDetailView = ({ classroomId }: { classroomId?: string }) => {
         kind: "success",
         title: t("classroomDeleted", "教室已刪除"),
       });
-      navigate("/dashboard", { replace: true });
+      if (userId !== undefined) forgetLastClassroom(userId, classroom.id);
+      navigate("/classrooms", { replace: true });
     } catch (error) {
       showToast({
         kind: "error",
@@ -253,7 +261,7 @@ const ClassroomDetailView = ({ classroomId }: { classroomId?: string }) => {
         <Button
           kind="tertiary"
           size="sm"
-          onClick={() => navigate("/dashboard")}
+          onClick={() => navigate("/classrooms")}
         >
           {t("backToClassrooms")}
         </Button>
@@ -261,10 +269,6 @@ const ClassroomDetailView = ({ classroomId }: { classroomId?: string }) => {
     );
   }
 
-  const HeroIcon = getClassroomIcon(classroom.icon) as React.ComponentType<{
-    size: number;
-    className?: string;
-  }>;
   const normalizedDescription = classroom.description?.trim() ?? "";
   const shouldShowDescription =
     normalizedDescription.length > 0 &&
@@ -288,8 +292,14 @@ const ClassroomDetailView = ({ classroomId }: { classroomId?: string }) => {
             description={
               shouldShowDescription ? normalizedDescription : undefined
             }
-            icon={HeroIcon}
-            coverUrl={classroom.coverUrl || undefined}
+            mark={
+              <EntityMark
+                name={classroom.name}
+                identity={classroom.id}
+                size="xl"
+              />
+            }
+            coverUrl={effectiveCoverUrl(classroom.coverUrl)}
             kpiCards={
               <KpiCard
                 icon={UserMultiple}

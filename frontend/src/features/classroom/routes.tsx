@@ -2,6 +2,7 @@ import { lazy } from "react";
 import { Route } from "react-router-dom";
 import { RouteLoadingBoundary } from "@/shared/ui/RouteLoadingBoundary";
 
+const ClassroomLandingScreen = lazy(() => import("./screens/ClassroomLandingScreen"));
 const ClassroomDetailScreen = lazy(() => import("./screens/ClassroomDetailScreen"));
 
 /**
@@ -18,4 +19,18 @@ export const classroomDetailRoute = (
       }
     />
   </>
+);
+
+/**
+ * Classroom landing: redirects to the last (or first) classroom.
+ */
+export const classroomLandingRoute = (
+  <Route
+    path="/classrooms"
+    element={
+      <RouteLoadingBoundary>
+        <ClassroomLandingScreen />
+      </RouteLoadingBoundary>
+    }
+  />
 );

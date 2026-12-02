@@ -14,6 +14,7 @@ vi.mock("@/infrastructure/api/repositories/questionBank.repository", () => ({
   getBank: read, update: write, listQuestions: async () => [],
 }));
 vi.mock("@/shared/contexts/ToastContext", () => ({ useToast: () => ({ showToast: notify }) }));
+vi.mock("@/features/auth/contexts/AuthContext", () => ({ useAuth: () => ({ user: { id: 1, role: "teacher" } }) }));
 vi.mock("react-i18next", async (importOriginal) => {
   const t = (key: string, fallback?: string) => fallback ?? key;
   return { ...await importOriginal<typeof import("react-i18next")>(), useTranslation: () => ({ t }) };

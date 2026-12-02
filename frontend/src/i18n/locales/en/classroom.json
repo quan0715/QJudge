@@ -148,6 +148,11 @@
     "regenerate": "Regenerate Link"
   },
   "inviteLinkSection": "Invite Link",
+  "landing": {
+    "create": "Create classroom",
+    "createSuccess": "Classroom created",
+    "emptyTitle": "You haven't joined any classroom yet"
+  },
   "latestAnnouncements": "Latest Announcements",
   "loadFailed": "Failed to load classroom",
   "loadFailedHint": "Please try again later",
