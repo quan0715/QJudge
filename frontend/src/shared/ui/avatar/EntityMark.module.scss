@@ -1,0 +1,19 @@
+@use "@carbon/colors";
+
+.mark {
+  background: colors.$gray-10;
+  fill: currentColor;
+  flex-shrink: 0;
+}
+
+.sm { width: 20px; height: 20px; }
+.md { width: 32px; height: 32px; }
+.lg { width: 48px; height: 48px; }
+.xl { width: 64px; height: 64px; }
+
+.blue { color: colors.$blue-60; }
+.purple { color: colors.$purple-60; }
+.magenta { color: colors.$magenta-60; }
+.teal { color: colors.$teal-60; }
+.cyan { color: colors.$cyan-60; }
+.green { color: colors.$green-60; }

@@ -83,3 +83,6 @@ export const PRESET_COVER_IMAGES: PresetCoverImage[] = [
     photographerUrl: "https://unsplash.com/@deleece",
   },
 ];
+
+/** URLs of the retired preset covers; used to ignore them where they were saved as real covers. */
+export const LEGACY_PRESET_COVER_URLS: readonly string[] = PRESET_COVER_IMAGES.map((image) => image.url);
