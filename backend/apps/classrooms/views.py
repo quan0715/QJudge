@@ -84,7 +84,12 @@ class ClassroomViewSet(JSONContractMixin, viewsets.ModelViewSet):
         if self.action and self.action != 'list':
             return Classroom.objects.all()
 
-        if user.is_staff or user.is_superuser:
+        if scope == 'mine':
+            # Only classrooms the user owns or belongs to, even for platform admins
+            qs = Classroom.objects.filter(
+                models.Q(owner=user) | models.Q(members=user)
+            ).distinct()
+        elif user.is_staff or user.is_superuser:
             qs = Classroom.objects.all()
         elif scope == 'manage':
             # Classrooms the user owns or is a TA of
