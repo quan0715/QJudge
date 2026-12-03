@@ -236,7 +236,8 @@ export async function openCreateClassroomModal(page: Page): Promise<void> {
 /** The id from a classroom create response; the landing may already sit on another classroom. */
 export async function readCreatedClassroomId(response: Response): Promise<string> {
   const body = await response.json();
-  const id = (body.data ?? body).id as string | undefined;
+  const payload = body.data ?? body;
+  const id = (payload.uuid ?? payload.id) as string | number | undefined;
   expect(id, "created classroom id").toBeTruthy();
-  return id!;
+  return String(id!);
 }
