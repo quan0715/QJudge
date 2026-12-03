@@ -129,9 +129,8 @@ function App() {
                           <Route element={<RequireCompletedOnboarding />}>
                             <Route element={<MainLayout />}>
                               {classroomLandingRoute}
-                              {/* Classroom Detail - inside MainLayout for shared sidebar */}
-                              {classroomDetailRoute}
                             </Route>
+                            {classroomDetailRoute}
 
                             {/* Classroom Contest - ContestProvider wraps MainLayout/WorkspaceShell */}
                             <Route

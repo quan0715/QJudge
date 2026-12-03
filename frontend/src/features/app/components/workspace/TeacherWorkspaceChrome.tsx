@@ -39,15 +39,15 @@ export function TeacherClassroomSwitcher({ classroomId, classroom, goTo }: {
   });
   const current = classroom ?? classrooms.find((item) => item.id === classroomId);
   usePublishPageContext(current ? { type: "classroom", label: current.name, ids: { classroom_id: classroomId } } : null);
-  const choices = classrooms.map((item) => ({ id: item.id, label: item.name, current: item.id === classroomId }));
+  const choices: Array<{ id: string; label: string; current: boolean; testId?: string }> = classrooms.map((item) => ({ id: item.id, label: item.name, current: item.id === classroomId }));
   if (current && !choices.some((item) => item.current)) choices.unshift({ id: classroomId, label: current.name, current: true });
   if (user?.role === "teacher" || user?.role === "admin") {
-    choices.push({ id: "create", label: t("switcher.create"), current: false },
+    choices.push({ id: "create", label: t("switcher.create"), current: false, testId: "classroom-switcher-create" },
       { id: "banks", label: t("switcher.questionBanks"), current: false });
   }
   return <>
-    <Switcher label={current?.name ?? t("landing.title")} items={choices}
-      leading={<EntityMark name={current?.name ?? ""} identity={classroomId} icon={current?.icon} size="sm" />}
+    <Switcher triggerTestId="classroom-switcher-trigger" label={current?.name ?? t("landing.title")} items={choices}
+      leading={<EntityMark name={current?.name ?? ""} identity={classroomId} icon={current?.icon} size="sm" teacher />}
       onSelect={(id) => {
         if (id === "create") setCreating(true);
         else go(id === "banks" ? "/question-banks" : "/classrooms/" + id);

@@ -24,6 +24,11 @@ vi.mock("react-i18next", async (importOriginal) => {
 vi.mock("@/shared/ui/modal/SettingsModal", () => ({
   SettingsModal: ({ renderPanel }: { renderPanel: (id: string) => React.ReactNode }) => renderPanel("general"),
 }));
+vi.mock("@/features/app/components/workspace/TeacherWorkspaceChrome", () => ({
+  TeacherWorkspaceFrame: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+  TeacherClassroomSwitcher: () => null,
+  TeacherWorkspaceActions: () => null,
+}));
 vi.mock("@/shared/ui/image", () => ({ ImageEditDialog: () => null }));
 vi.mock("@/features/classroom/components/AnnouncementModal", () => ({ AnnouncementModal: () => null }));
 vi.mock("@/features/classroom/components/CreateContestModal", () => ({ default: () => null }));
@@ -36,18 +41,18 @@ function resource(id: string, name: string) {
 }
 
 const routes = [
-  { path: "/classrooms/:classroomId", prefix: "/classrooms/", screen: <ClassroomDetailScreen /> },
-  { path: "/question-banks/:bankId", prefix: "/question-banks/", screen: <QuestionBankDetailScreen /> },
+  { path: "/classrooms/:classroomId/settings", prefix: "/classrooms/", suffix: "/settings", screen: <ClassroomDetailScreen /> },
+  { path: "/question-banks/:bankId", prefix: "/question-banks/", suffix: "", screen: <QuestionBankDetailScreen /> },
 ];
 
-describe.each(routes)("$path", ({ path, prefix, screen: element }) => {
+describe.each(routes)("$path", ({ path, prefix, suffix, screen: element }) => {
   beforeEach(() => {
     read.mockReset().mockImplementation(async (id: string) => resource(id, id.toUpperCase()));
     write.mockReset().mockResolvedValue(undefined);
   });
 
   function enterRoute() {
-    const router = createMemoryRouter([{ path, element }], { initialEntries: [prefix + "a"] });
+    const router = createMemoryRouter([{ path, element }], { initialEntries: [prefix + "a" + suffix] });
     render(<RouterProvider router={router} />);
     return router;
   }
@@ -68,7 +73,7 @@ describe.each(routes)("$path", ({ path, prefix, screen: element }) => {
       }
     }
 
-    await act(() => router.navigate(prefix + "b"));
+    await act(() => router.navigate(prefix + "b" + suffix));
     await screen.findByDisplayValue("B");
     if (operation === "queued edit") {
       await act(async () => writeA.resolve());

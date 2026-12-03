@@ -1,5 +1,5 @@
 /**
- * E2E: classroom create → settings rename → delete.
+ * E2E: classroom create → settings rename → archive.
  * Requires a stack installed by ci/e2e-stack.sh + seed_e2e_data (teacher@example.com).
  *
  * Locators: data-testid plus stable field `#id` for Carbon inputs (fill targets the real control).
@@ -17,7 +17,7 @@ test.describe("Classroom settings E2E", () => {
     await loginViaAPI(page, "teacher");
   });
 
-  test("create, rename, delete", async ({ page }) => {
+  test("create, rename, archive", async ({ page }) => {
     const name = `e2e-classroom-${Date.now()}`;
     const renamed = `${name}-renamed`;
 
@@ -69,15 +69,11 @@ test.describe("Classroom settings E2E", () => {
     ).toBeTruthy();
 
     await page.getByTestId("classroom-settings-open-delete").click();
-    await expect(page.getByTestId("classroom-delete-confirm-modal")).toBeVisible({ timeout: 5000 });
-    await expect(page.getByTestId("classroom-delete-confirm-marker")).toBeVisible();
-    await page
-      .getByTestId("classroom-delete-confirm-modal")
-      .getByRole("button")
-      .filter({ has: page.getByTestId("classroom-delete-submit") })
-      .click();
+    const archiveDialog = page.getByRole("dialog", { name: "封存教室" });
+    await expect(archiveDialog).toContainText(renamed);
+    await archiveDialog.getByRole("button", { name: "封存", exact: true }).click();
 
-    // Deleting returns to /classrooms, which lands on another classroom or the empty state.
+    // Archiving returns to /classrooms, which lands on another classroom or the empty state.
     await expect(page).not.toHaveURL(classroomUrl, { timeout: 20000 });
     await expect(page).toHaveURL(/\/classrooms(?:\/[^/?#]+)?(?:[?#]|$)/);
   });

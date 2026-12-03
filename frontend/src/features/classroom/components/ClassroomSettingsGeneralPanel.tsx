@@ -11,12 +11,14 @@ import { updateClassroom } from "@/infrastructure/api/repositories/classroom.rep
 
 interface ClassroomSettingsGeneralPanelProps {
   classroom: ClassroomDetail;
+  archiveLabel?: string;
   onRefresh: () => Promise<void>;
   onOpenDeleteConfirm: () => void;
 }
 
 export const ClassroomSettingsGeneralPanel: React.FC<ClassroomSettingsGeneralPanelProps> = ({
   classroom,
+  archiveLabel,
   onRefresh,
   onOpenDeleteConfirm,
 }) => {
@@ -91,7 +93,7 @@ export const ClassroomSettingsGeneralPanel: React.FC<ClassroomSettingsGeneralPan
       </Section>
 
       {canDeleteClassroom && (
-        <Section title={t("deleteClassroom", "刪除教室")}>
+        <Section title={archiveLabel ?? t("deleteClassroom", "刪除教室")}>
           <div style={{ display: "flex", justifyContent: "flex-end" }}>
             <Button
               kind="danger--tertiary"
@@ -99,7 +101,7 @@ export const ClassroomSettingsGeneralPanel: React.FC<ClassroomSettingsGeneralPan
               data-testid="classroom-settings-open-delete"
               onClick={onOpenDeleteConfirm}
             >
-              {t("deleteClassroom", "刪除教室")}
+              {archiveLabel ?? t("deleteClassroom", "刪除教室")}
             </Button>
           </div>
         </Section>

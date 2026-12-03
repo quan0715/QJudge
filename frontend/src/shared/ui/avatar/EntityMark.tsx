@@ -11,6 +11,7 @@ export interface EntityMarkProps {
   /** Saved icon key; empty means the name or the Q decides. */
   icon?: string | null;
   /** sm 20px, md 32px, lg 48px, xl 64px */
+  teacher?: boolean;
   size?: "sm" | "md" | "lg" | "xl";
 }
 
@@ -42,10 +43,10 @@ const EntityGlyph: FC<{ glyph: EntityIconKey }> = ({ glyph }) => (
 );
 
 /** Square QJudge subject mark for classrooms and question banks. */
-export const EntityMark: FC<EntityMarkProps> = ({ name, identity, icon, size = "md" }) => {
+export const EntityMark: FC<EntityMarkProps> = ({ name, identity, icon, size = "md", teacher = false }) => {
   const glyph = resolveEntityIcon(icon, name);
   return (
-    <svg role="img" aria-label={name} viewBox="0 0 32 32" data-glyph={glyph}
+    <svg role="img" aria-label={name} viewBox="0 0 32 32" data-glyph={glyph} data-teacher={teacher || undefined}
       className={`${styles.mark} ${entityTileClass(identity)} ${sizeClassMap[size]}`}>
       <rect className={styles.tile} width={32} height={32} />
       <EntityGlyph glyph={glyph} />

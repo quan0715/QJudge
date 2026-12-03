@@ -188,5 +188,34 @@
     "draft": "Draft",
     "unpublished": "Not published",
     "submittedProgress": "{{submitted}} / {{total}} submitted"
+  },
+  "classroomPage": {
+    "tabs": {
+      "exams": "Exams",
+      "announcements": "Announcements",
+      "members": "Members",
+      "gradebook": "Gradebook"
+    },
+    "groups": {
+      "running": "In progress",
+      "upcoming": "Upcoming",
+      "drafts": "Drafts",
+      "ended": "Ended"
+    },
+    "status": {
+      "draft": "Draft",
+      "resultsPublished": "Results published",
+      "resultsUnpublished": "Results not published"
+    },
+    "createExam": "Create exam",
+    "settingsTitle": "Classroom settings",
+    "navigation": "Classroom navigation",
+    "memberCounts": "Students: {{students}} · TAs: {{tas}}",
+    "submittedSuffix": "/ {{total}} submitted",
+    "archiveClassroom": "Archive classroom",
+    "archiveConfirm": "Archive “{{name}}”?",
+    "archive": "Archive",
+    "archived": "Classroom archived",
+    "archiveFailed": "Could not archive the classroom"
   }
 }

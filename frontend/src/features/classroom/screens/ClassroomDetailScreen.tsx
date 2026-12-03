@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Navigate, useMatch, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Button } from "@carbon/react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Education } from "@carbon/icons-react";
@@ -38,12 +38,13 @@ import { AnnouncementSection } from "../components/AnnouncementSection";
 import { AnnouncementViewModal } from "../components/AnnouncementViewModal";
 import { ClassroomContestPreviewModal } from "../components/ClassroomContestPreviewModal";
 import { StudentExamsPanel } from "./panels/StudentExamsPanel";
-import { TeacherExamsPanel } from "./panels/TeacherExamsPanel";
+import { TeacherClassroomScreen } from "./TeacherClassroomScreen";
+import MainLayout from "@/features/app/components/MainLayout";
 import { MembersPanel } from "./panels/MembersPanel";
-import { GradebookPanel } from "./panels/GradebookPanel";
+
 import { CLASSROOM_OPEN_SETTINGS_QUERY } from "../constants/classroomUrlParams";
 import { useTabWithUrlParam } from "@/shared/hooks";
-import { ClassroomSettingsModal } from "../components/ClassroomSettingsModal";
+
 import "./ClassroomDetailScreen.scss";
 
 const ClassroomDetailView = ({ classroomId }: { classroomId?: string }) => {
@@ -76,7 +77,7 @@ const ClassroomDetailView = ({ classroomId }: { classroomId?: string }) => {
     classroom?.currentUserRole === "manager";
   const isMember = Boolean(classroom?.currentUserRole);
 
-  const [settingsModalOpen, setSettingsModalOpen] = useState(false);
+  const settingsPage = useMatch("/classrooms/:classroomId/settings");
 
   const availablePanels = useMemo<ClassroomAdminPanelId[]>(() => {
     if (!classroom) return getClassroomPanels(true);
@@ -92,26 +93,21 @@ const ClassroomDetailView = ({ classroomId }: { classroomId?: string }) => {
       aliases: CLASSROOM_PANEL_ALIASES,
     });
   const shouldReduceMotion = useReducedMotion();
-  const prevPanelRef = useRef<ClassroomAdminPanelId>(activePanel);
-
+  const latestRequest = useRef(0);
+  const mounted = useRef(false);
   useEffect(() => {
-    if (prevPanelRef.current === "settings" && activePanel !== "settings") {
-      setSettingsModalOpen(false);
-    }
-    prevPanelRef.current = activePanel;
-  }, [activePanel]);
-
-  useEffect(() => {
-    if (activePanel === "settings" && isPrivileged) {
-      setSettingsModalOpen(true);
-    }
-  }, [activePanel, isPrivileged]);
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
 
   const fetchClassroomData = useCallback(async () => {
     if (!classroomId) return;
+    const request = ++latestRequest.current;
+    const current = () => mounted.current && request === latestRequest.current;
     try {
       setLoading(true);
       const data = await getClassroom(classroomId);
+      if (!current()) return;
       if (!data) {
         if (userId !== undefined) forgetLastClassroom(userId, classroomId);
         navigate("/classrooms", {
@@ -125,6 +121,7 @@ const ClassroomDetailView = ({ classroomId }: { classroomId?: string }) => {
       setNowMs(Date.now());
       setClassroom(data);
     } catch (error) {
+      if (!current()) return;
       setLoadFailed(true);
       showToast({
         kind: "error",
@@ -135,7 +132,7 @@ const ClassroomDetailView = ({ classroomId }: { classroomId?: string }) => {
             : t("loadFailedHint", "請稍後再試"),
       });
     } finally {
-      setLoading(false);
+      if (current()) setLoading(false);
     }
   }, [classroomId, userId, navigate, showToast, t]);
 
@@ -167,13 +164,10 @@ const ClassroomDetailView = ({ classroomId }: { classroomId?: string }) => {
 
   useEffect(() => {
     if (searchParams.get(CLASSROOM_OPEN_SETTINGS_QUERY) !== "1") return;
-    if (loading || !classroom) return;
+    if (loading || !classroom || isPrivileged) return;
     const next = new URLSearchParams(searchParams);
     next.delete(CLASSROOM_OPEN_SETTINGS_QUERY);
     setSearchParams(next, { replace: true });
-    if (isPrivileged) {
-      setSettingsModalOpen(true);
-    }
   }, [searchParams, setSearchParams, loading, classroom, isPrivileged]);
 
   const handleNavigateContest = useCallback(
@@ -230,14 +224,14 @@ const ClassroomDetailView = ({ classroomId }: { classroomId?: string }) => {
       await deleteClassroom(classroom.id);
       showToast({
         kind: "success",
-        title: t("classroomDeleted", "教室已刪除"),
+        title: t("classroomPage.archived", "教室已封存"),
       });
       if (userId !== undefined) forgetLastClassroom(userId, classroom.id);
       navigate("/classrooms", { replace: true });
     } catch (error) {
       showToast({
         kind: "error",
-        title: t("classroomDeleteFailed", "刪除教室失敗"),
+        title: t("classroomPage.archiveFailed", "無法封存教室"),
         subtitle:
           error instanceof Error
             ? error.message
@@ -268,104 +262,45 @@ const ClassroomDetailView = ({ classroomId }: { classroomId?: string }) => {
     );
   }
 
-  const showExamsPanel =
-    activePanel === "exams" || (activePanel === "settings" && isPrivileged);
-  const motionKey = showExamsPanel ? "exams" : activePanel;
+  const root = "/classrooms/" + classroom.id;
+  if (isPrivileged && !settingsPage && (activePanel === "settings" || searchParams.get(CLASSROOM_OPEN_SETTINGS_QUERY) === "1")) {
+    return <Navigate replace to={root + "/settings"} />;
+  }
+  if (!isPrivileged && settingsPage) return <Navigate replace to={root} />;
 
+  const announcements = (
+    <AnnouncementSection announcements={classroom.announcements} isPrivileged={Boolean(isPrivileged)}
+      onCreateClick={() => { setEditingAnnouncement(null); setAnnouncementModalOpen(true); }}
+      onView={setViewingAnnouncement} groupPinned
+      description={!isPrivileged ? t("announcementArchiveSubtitle", "{{count}} 則公告", { count: classroom.announcements.length }) : undefined} />
+  );
   return (
     <>
-      <ClassroomAdminLayout>
-        <div className="classroom-admin-page">
-          <div className="classroom-admin-panel">
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.div
-                key={motionKey}
-                className="classroom-admin-panel__motion"
-                initial={shouldReduceMotion ? false : { opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={shouldReduceMotion ? undefined : { opacity: 0, y: -8 }}
-                transition={{ duration: 0.18, ease: "easeOut" }}
-              >
-                {showExamsPanel &&
-                  (isPrivileged ? (
-                    <TeacherExamsPanel
-                      classroom={classroom}
-                      nowMs={nowMs}
-                      onOpenContest={handleNavigateContest}
-                      onCreateContest={() => setCreateContestOpen(true)}
-                    />
-                  ) : (
-                    <StudentExamsPanel
-                      classroom={classroom}
-                      myResults={myResults}
-                      nowMs={nowMs}
-                      onEnterExam={handleNavigateContest}
-                      onPreviewExam={setPreviewContest}
-                      onViewAllAnnouncements={() =>
-                        handlePanelChange("announcements")
-                      }
-                      onViewAnnouncement={setViewingAnnouncement}
-                    />
-                  ))}
-
-                {activePanel === "announcements" && (
-                  <AnnouncementSection
-                    announcements={classroom.announcements}
-                    isPrivileged={Boolean(isPrivileged)}
-                    onCreateClick={() => {
-                      setEditingAnnouncement(null);
-                      setAnnouncementModalOpen(true);
-                    }}
-                    onView={setViewingAnnouncement}
-                    description={t(
-                      "announcementArchiveSubtitle",
-                      "{{count}} 則公告",
-                      {
-                        count: classroom.announcements.length,
-                      },
-                    )}
-                    groupPinned
-                  />
-                )}
-
-                {activePanel === "members" && (
-                  <MembersPanel classroom={classroom} />
-                )}
-
-                {activePanel === "gradebook" && isPrivileged && (
-                  <GradebookPanel classroom={classroom} />
-                )}
-              </motion.div>
-            </AnimatePresence>
-          </div>
-        </div>
-      </ClassroomAdminLayout>
-
-      {isPrivileged && (
-        <>
-          <CreateContestModal
-            open={createContestOpen}
-            onClose={() => setCreateContestOpen(false)}
-            classroomId={classroom.id}
-            onCreated={(contestId) => {
-              void handleCreateContest(contestId);
-            }}
-          />
-          <ClassroomSettingsModal
-            open={settingsModalOpen}
-            onClose={() => {
-              setSettingsModalOpen(false);
-              if (activePanel === "settings") {
-                handlePanelChange("exams");
-              }
-            }}
-            classroom={classroom}
-            onRefresh={refreshAll}
-            onDeleteClassroom={handleDeleteClassroom}
-          />
-        </>
+      {isPrivileged ? <TeacherClassroomScreen classroom={classroom} activePanel={settingsPage ? "settings" : activePanel}
+        nowMs={nowMs} announcements={announcements} onCreate={() => setCreateContestOpen(true)}
+        onRefresh={refreshAll} onArchive={handleDeleteClassroom} /> : (
+        <MainLayout>
+          <ClassroomAdminLayout>
+            <div className="classroom-admin-page">
+              <div className="classroom-admin-panel">
+                <AnimatePresence mode="wait" initial={false}>
+                  <motion.div key={activePanel} className="classroom-admin-panel__motion"
+                    initial={shouldReduceMotion ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
+                    exit={shouldReduceMotion ? undefined : { opacity: 0, y: -8 }} transition={{ duration: 0.18, ease: "easeOut" }}>
+                    {activePanel === "exams" && <StudentExamsPanel classroom={classroom} myResults={myResults} nowMs={nowMs}
+                      onEnterExam={handleNavigateContest} onPreviewExam={setPreviewContest}
+                      onViewAllAnnouncements={() => handlePanelChange("announcements")} onViewAnnouncement={setViewingAnnouncement} />}
+                    {activePanel === "announcements" && announcements}
+                    {activePanel === "members" && <MembersPanel classroom={classroom} />}
+                  </motion.div>
+                </AnimatePresence>
+              </div>
+            </div>
+          </ClassroomAdminLayout>
+        </MainLayout>
       )}
-
+      {isPrivileged && createContestOpen && <CreateContestModal open onClose={() => setCreateContestOpen(false)}
+        classroomId={classroom.id} onCreated={(contestId) => void handleCreateContest(contestId)} />}
       <ClassroomContestPreviewModal
         contest={previewContest}
         open={Boolean(previewContest)}

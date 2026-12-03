@@ -1,0 +1,16 @@
+.toolbar {
+  flex: none;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.content {
+  width: min(1000px, calc(100% - 64px));
+  margin: 32px auto;
+}
+
+.groups {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}

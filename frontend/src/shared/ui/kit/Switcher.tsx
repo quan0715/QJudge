@@ -5,16 +5,17 @@ import styles from "./Switcher.module.scss";
 
 type SwitcherProps = {
   label: string;
+  triggerTestId?: string;
   leading?: ReactNode;
-  items: { id: string; label: string; current?: boolean }[];
+  items: { id: string; label: string; current?: boolean; testId?: string }[];
   onSelect: (id: string) => void;
 };
 
-export function Switcher({ label, leading, items, onSelect }: SwitcherProps) {
+export function Switcher({ label, leading, items, onSelect, triggerTestId }: SwitcherProps) {
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger asChild>
-        <ToolbarSegment aria-label={label}>
+        <ToolbarSegment aria-label={label} data-testid={triggerTestId}>
           {leading}
           {label}
           <span aria-hidden="true">⌄</span>
@@ -25,6 +26,7 @@ export function Switcher({ label, leading, items, onSelect }: SwitcherProps) {
           {items.map((item) => (
             <DropdownMenu.Item
               key={item.id}
+              data-testid={item.testId}
               className={styles.item}
               aria-current={item.current || undefined}
               onSelect={() => onSelect(item.id)}
