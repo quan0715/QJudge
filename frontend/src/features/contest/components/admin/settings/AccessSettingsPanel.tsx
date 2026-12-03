@@ -26,10 +26,10 @@ const STATUS_LABELS: Record<ContestStatus, string> = {
 };
 
 interface DangerActionProps {
-  title: string;
+  title?: string;
   description?: string;
   buttonLabel: string;
-  buttonKind?: "danger" | "danger--ghost" | "secondary";
+  buttonKind?: "danger" | "danger--ghost" | "danger--tertiary" | "secondary";
   disabled?: boolean;
   onClick: () => void;
 }
@@ -44,7 +44,7 @@ const DangerAction = ({
 }: DangerActionProps) => (
   <div className={s.dangerRow}>
     <div className={s.actionRowContent}>
-      <div className={s.rowTitle}>{title}</div>
+      {title && <div className={s.rowTitle}>{title}</div>}
       {description && <div className={s.rowDescription}>{description}</div>}
     </div>
     <Button
@@ -172,16 +172,24 @@ export default function AccessSettingsPanel({
         </ActionRow>
       </Section>
 
-      <Section title={inline ? t("examWorkspace.publish.delete") : "Danger Zone"}>
-        <DangerAction
-          title={inline ? t("examWorkspace.publish.delete") : t("settings.deleteContest")}
-          description={inline ? undefined : t("settings.deleteDesc")}
-          buttonLabel={tc("button.delete")}
-          buttonKind="danger"
-          disabled={!contest.permissions?.canDeleteContest}
-          onClick={onDelete}
-        />
-      </Section>
+      {!inline && <DeleteContestSection t={t} tc={tc} contest={contest} onDelete={onDelete} />}
     </>
+  );
+}
+
+/** Deleting the exam; the inline settings page places it after every other section. */
+export function DeleteContestSection({ inline = false, t, tc, contest, onDelete }:
+  Pick<AccessSettingsPanelProps, "inline" | "t" | "tc" | "contest" | "onDelete">) {
+  return (
+    <Section title={inline ? t("examWorkspace.publish.delete") : "Danger Zone"}>
+      <DangerAction
+        title={inline ? undefined : t("settings.deleteContest")}
+        description={inline ? undefined : t("settings.deleteDesc")}
+        buttonLabel={tc("button.delete")}
+        buttonKind={inline ? "danger--tertiary" : "danger"}
+        disabled={!contest.permissions?.canDeleteContest}
+        onClick={onDelete}
+      />
+    </Section>
   );
 }

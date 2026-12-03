@@ -4,7 +4,7 @@ import { SettingsModal, type SettingsModalNavItem } from "@/shared/ui/modal/Sett
 import type { ContestSettingsSectionId } from "@/features/contest/modules/types";
 import type { ContestSettingsPanelProps } from "./contestSettingsPanel.types";
 import GeneralSettingsPanel from "./GeneralSettingsPanel";
-import AccessSettingsPanel from "./AccessSettingsPanel";
+import AccessSettingsPanel, { DeleteContestSection } from "./AccessSettingsPanel";
 import DisplaySettingsPanel from "./DisplaySettingsPanel";
 import CheatDetectionPanel from "./CheatDetectionPanel";
 
@@ -111,7 +111,10 @@ export default function ContestSettingsModal({
   };
 
   if (presentation === "inline") {
-    return <div>{navItems.map((item) => <div id={"exam-settings-" + item.id} key={item.id}>{renderPanel(item.id)}</div>)}</div>;
+    return <div>
+      {navItems.map((item) => <div id={"exam-settings-" + item.id} key={item.id}>{renderPanel(item.id)}</div>)}
+      <DeleteContestSection inline t={t} tc={tc} contest={contest} onDelete={onDelete} />
+    </div>;
   }
 
   return (
