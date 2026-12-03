@@ -181,3 +181,15 @@ it("retains the current edit draft after a failed background refresh but protect
   expect(await screen.findByRole("alert")).toBeVisible();
   expect(screen.queryByLabelText("Schedule editor")).toBeNull();
 });
+
+it.each([
+  ["a draft", { status: "draft" }],
+  ["an exam that has not started", { startTime: "2089-01-01" }],
+])("opens the editor for %s even when the roster failed to load", async (_label, patch) => {
+  state.contest = { ...contest, ...patch };
+  state.rosterAvailable = false;
+  start(root + "/compose");
+  expect(await screen.findByLabelText("Question editor")).toBeVisible();
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(screen.queryByRole("dialog")).toBeNull();
+});

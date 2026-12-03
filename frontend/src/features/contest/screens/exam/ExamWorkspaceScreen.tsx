@@ -60,6 +60,8 @@ function Workspace({ contest, classroomId }: { contest: ContestDetail; classroom
   const leaving = useRef(false);
   const started = participants.filter(hasStartedExam).length;
   const rosterFresh = participantsLoaded && !participantsStale;
+  // Only a published exam past its start can have answers that an edit would affect.
+  const attemptsPossible = contest.status !== "draft" && now >= start;
 
   // A confirmation covers this visit, including query changes made by the editor.
   // A history traversal or a fresh tab always evaluates the roster again.
@@ -68,12 +70,12 @@ function Workspace({ contest, classroomId }: { contest: ContestDetail; classroom
   if (visit.key !== key) {
     setVisit({ key, pathname, nextPath: "", approved: navigationType !== "POP" &&
       ((visit.nextPath === pathname && rosterFresh) || (visit.pathname === pathname && visit.approved)) });
-  } else if (edit && !visit.approved && rosterFresh && !initialLoading && (now < start || started === 0)) {
+  } else if (edit && !visit.approved && !initialLoading && (!attemptsPossible || (rosterFresh && started === 0))) {
     // A later poll must not interrupt an editor that legitimately opened with no affected students.
     setVisit({ ...visit, approved: true });
   }
-  const needsEntryConfirm = edit && rosterFresh && now >= start && started > 0 && !visit.approved;
-  const rosterUnavailable = edit && !visit.approved && !rosterFresh;
+  const needsEntryConfirm = edit && attemptsPossible && rosterFresh && started > 0 && !visit.approved;
+  const rosterUnavailable = edit && attemptsPossible && !visit.approved && !rosterFresh;
   const pendingRosterFailure = !!target && !rosterFresh;
   const [retryingRoster, setRetryingRoster] = useState(false);
   async function retryRoster() {
@@ -109,7 +111,7 @@ function Workspace({ contest, classroomId }: { contest: ContestDetail; classroom
   }
   function requestStep(next: ExamStep) {
     if (next === step) return;
-    if (rosterFresh && Date.now() >= start && started > 0 && (next === "compose" || next === "publish")) {
+    if (contest.status !== "draft" && rosterFresh && Date.now() >= start && started > 0 && (next === "compose" || next === "publish")) {
       setTarget(next);
       return;
     }
