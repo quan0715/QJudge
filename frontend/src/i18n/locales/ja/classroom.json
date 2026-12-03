@@ -200,6 +200,10 @@
     }
   },
   "tab": {
+    "announcements": "お知らせ",
+    "exams": "試験",
+    "gradebook": "成績一覧",
+    "members": "メンバー",
     "settings": "設定"
   },
   "tabs": "クラスルームタブ",

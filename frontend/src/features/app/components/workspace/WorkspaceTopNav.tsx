@@ -30,6 +30,7 @@ import { useWorkspace } from "@/features/app/contexts/WorkspaceContext";
 import { UserMenu } from "@/features/app/components/UserMenu";
 import { AiAssistantNavButton } from "@/features/app/components/workspace/AiAssistantNavButton";
 import { ClassroomSwitcher } from "@/features/app/components/workspace/ClassroomSwitcher";
+import { ClassroomTabs } from "@/features/app/components/workspace/ClassroomTabs";
 import { contestPageContext } from "@/features/app/components/workspace/contestPageContext";
 import { useContestRuntimeMode } from "@/features/contest/hooks";
 import { useContest } from "@/features/contest/contexts/ContestContext";
@@ -88,6 +89,10 @@ export function WorkspaceTopNav({ showSidebarControl, previewMode = false }: Wor
   );
   const contestRouteId = contestContext?.contestId ?? null;
   const isContestAdminRoute = contestContext?.admin ?? false;
+  const isClassroomDetailRoute = useMemo(
+    () => /^\/classrooms\/[^/]+\/?$/.test(location.pathname),
+    [location.pathname],
+  );
 
   const [classrooms, setClassrooms] = useState<Classroom[]>([]);
   const [classroomDetail, setClassroomDetail] = useState<ClassroomDetail | null>(null);
@@ -156,6 +161,12 @@ export function WorkspaceTopNav({ showSidebarControl, previewMode = false }: Wor
     },
     [classroomDetail, classrooms, classroomId],
   );
+
+  const classroomRole = currentClassroom?.currentUserRole ?? null;
+  const isClassroomPrivileged =
+    classroomRole === "platform_admin" ||
+    classroomRole === "owner" ||
+    classroomRole === "manager";
 
   const contests = useMemo(
     () => classroomDetail?.id === classroomId ? classroomDetail.contests : [],
@@ -256,6 +267,13 @@ export function WorkspaceTopNav({ showSidebarControl, previewMode = false }: Wor
             onSwitch={goToClassroom}
             onCreate={() => setCreateOpen(true)}
           />
+
+          {isClassroomDetailRoute && classroomId && classroomRole ? (
+            <ClassroomTabs
+              classroomId={classroomId}
+              isPrivileged={isClassroomPrivileged}
+            />
+          ) : null}
 
           {contestContext ? (
             <div className={styles.trail}>

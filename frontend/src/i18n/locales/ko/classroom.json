@@ -200,6 +200,10 @@
     }
   },
   "tab": {
+    "announcements": "공지",
+    "exams": "시험",
+    "gradebook": "성적표",
+    "members": "멤버",
     "settings": "설정"
   },
   "tabs": "교실 탭",

@@ -197,5 +197,43 @@ describe("WorkspaceTopNav classroom switcher", () => {
     expect(trigger.querySelector("svg[role='img']")).not.toBeNull();
     expect(screen.getByText("/")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Contest" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "考試" })).toBeNull();
+  });
+
+  it("shows classroom tabs on /classrooms/:id only after classroom role loads", async () => {
+    mocks.getClassroom.mockReturnValueOnce(new Promise(() => {}));
+    mocks.getClassrooms.mockResolvedValueOnce([]);
+    const first = render(
+      <MemoryRouter initialEntries={["/classrooms/a"]}>
+        <WorkspaceTopNav showSidebarControl={false} />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByRole("link", { name: "考試" })).toBeNull();
+    first.unmount();
+
+    render(
+      <MemoryRouter initialEntries={["/classrooms/a"]}>
+        <WorkspaceTopNav showSidebarControl={false} />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByRole("link", { name: "考試" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "成績總表" })).toBeInTheDocument();
+    expect(screen.getByTestId("classroom-settings-gear")).toBeInTheDocument();
+  });
+
+  it("hides classroom tabs on contest routes and question banks", async () => {
+    const contestView = render(
+      <MemoryRouter initialEntries={["/classrooms/a/contest/c1"]}>
+        <WorkspaceTopNav showSidebarControl={false} />
+      </MemoryRouter>,
+    );
+    await screen.findByRole("button", { name: "資料結構" });
+    expect(screen.queryByRole("link", { name: "考試" })).toBeNull();
+    expect(screen.queryByTestId("classroom-settings-gear")).toBeNull();
+    contestView.unmount();
+
+    renderAt("/question-banks");
+    await screen.findByRole("button", { name: "王小明" });
+    expect(screen.queryByRole("link", { name: "考試" })).toBeNull();
   });
 });

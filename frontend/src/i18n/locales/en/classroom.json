@@ -200,6 +200,10 @@
     }
   },
   "tab": {
+    "announcements": "Announcements",
+    "exams": "Exams",
+    "gradebook": "Gradebook",
+    "members": "Members",
     "settings": "Settings"
   },
   "tabs": "Classroom tabs",
