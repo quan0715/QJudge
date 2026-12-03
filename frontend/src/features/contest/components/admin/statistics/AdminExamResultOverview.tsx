@@ -142,8 +142,10 @@ export default function AdminExamResultOverview({
         </div>
         <dl className={styles.bins}>{dashboard.scoreDistribution.map((bucket) => <div key={bucket.rangeLabel}>
           <dt>{bucket.rangeLabel}</dt><dd>
-            <span aria-hidden="true" className={styles.bar} style={{ width: (bucket.count / maxCount * 100) + "%" }} />
-            <span>{t("examWorkspace.results.people", { count: bucket.count })}</span>
+            <span aria-hidden="true" className={styles.track}>
+              <span className={styles.bar} style={{ width: (bucket.count / maxCount * 100) + "%" }} />
+            </span>
+            <span className={styles.count}>{t("examWorkspace.results.people", { count: bucket.count })}</span>
           </dd>
         </div>)}</dl>
       </div>

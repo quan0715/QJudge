@@ -78,17 +78,27 @@
   }
 
   dd {
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 4.5em;
     align-items: center;
-    gap: 8px;
+    gap: 12px;
     margin: 0;
-    padding-right: 8px;
-    white-space: nowrap;
   }
 }
 
+.track {
+  display: block;
+  min-width: 0;
+}
+
 .bar {
+  display: block;
   height: 8px;
-  flex-shrink: 1;
   background: var(--qj-text-secondary);
+}
+
+.count {
+  text-align: right;
+  white-space: nowrap;
+  color: var(--qj-text-secondary);
 }
