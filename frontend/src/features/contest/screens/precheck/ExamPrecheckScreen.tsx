@@ -107,7 +107,7 @@ const ExamPrecheckScreen: React.FC = () => {
   const handleBackToDashboard = useCallback(() => {
     if (!contestId) return;
     if (!effectiveClassroomId) {
-      navigate("/dashboard");
+      navigate("/classrooms");
       return;
     }
     navigate(getClassroomContestDashboardPath(effectiveClassroomId, contestId));

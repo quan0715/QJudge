@@ -18,6 +18,8 @@ import {
   getMyUserId,
   prepareStudentPaperExamInProgress,
   submitPaperExamFromAnswering,
+  openCreateClassroomModal,
+  readCreatedClassroomId,
 } from "../helpers/exam-lifecycle.helper";
 
 test.describe("Exam full lifecycle E2E", () => {
@@ -41,10 +43,7 @@ test.describe("Exam full lifecycle E2E", () => {
     await loginViaAPI(teacherPage, "teacher");
 
     const classBase = `e2e-life-class-${Date.now()}`;
-    await teacherPage.goto("/dashboard");
-    await expect(teacherPage.getByTestId("dashboard-create-menu")).toBeVisible({ timeout: 15000 });
-    await teacherPage.getByTestId("dashboard-create-menu").click();
-    await teacherPage.getByTestId("dashboard-create-classroom").click();
+    await openCreateClassroomModal(teacherPage);
     await teacherPage.locator("#classroom-name").fill(classBase);
     await teacherPage.locator("#classroom-description").fill("e2e full lifecycle");
     const createClassroomBtn = teacherPage
@@ -59,12 +58,14 @@ test.describe("Exam full lifecycle E2E", () => {
       { timeout: 20000 },
     );
     await createClassroomBtn.click();
-    await createClassroomResp;
-    await expect(teacherPage).toHaveURL(/\/classrooms\/[0-9a-f-]+/i, { timeout: 20000 });
-    const classroomId = teacherPage.url().match(/\/classrooms\/([^/?#]+)/)?.[1];
-    expect(classroomId).toBeTruthy();
+    const classroomId = await readCreatedClassroomId(await createClassroomResp);
+    await expect(teacherPage).toHaveURL(new RegExp(`/classrooms/${classroomId}(?:[/?#]|$)`), {
+      timeout: 20000,
+    });
 
-    await teacherPage.getByRole("tab", { name: "競賽列表", exact: true }).click();
+    await expect(teacherPage.getByRole("link", { name: "考試", exact: true })).toBeVisible({
+      timeout: 15000,
+    });
     await teacherPage.getByTestId("classroom-create-contest-btn").click();
     await expect(teacherPage.getByTestId("create-contest-modal")).toBeVisible({ timeout: 10000 });
     await teacherPage.getByTestId("create-contest-type-exam").click();

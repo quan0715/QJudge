@@ -30,7 +30,7 @@ export const codingContestModule: ContestTypeModule = {
     getAnsweringEntryPath: (contestId, contest) => {
       const classroomId = contest?.boundClassroomId;
       if (!classroomId) {
-        return "/dashboard";
+        return "/classrooms";
       }
       const firstProblemId = getFirstProblemId(contest);
       return firstProblemId

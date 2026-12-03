@@ -52,7 +52,7 @@ const protectedRoutes: Array<{
   role: UserRole;
   route: string;
 }> = [
-  { role: "student", route: "/dashboard" },
+  { role: "student", route: "/classrooms" },
   { role: "teacher", route: "/chat" },
   { role: "admin", route: "/system/users" },
   { role: "admin", route: "/system/service-status" },
@@ -88,14 +88,16 @@ async function expectRouteContent(page: Page, route: string) {
   const expectedPath = route === "/docs" ? "/docs/overview" : route === "/" ? "/login" : route;
   await expect(page).toHaveURL((url) =>
     url.pathname === expectedPath ||
-    (route === "/docs" && url.pathname === "/docs" && url.hash === "#/docs/overview"),
+    (route === "/docs" && url.pathname === "/docs" && url.hash === "#/docs/overview") ||
+    // `/classrooms` lands on the last classroom when the user has one.
+    (route === "/classrooms" && /^\/classrooms\/[^/]+$/.test(url.pathname)),
   );
   const contentByRoute: Record<string, Locator> = {
     "/": page.getByTestId("auth-login-form"),
     "/login": page.getByTestId("auth-login-form"),
     "/register": page.getByTestId("auth-register-form"),
     "/docs": page.getByRole("main").getByRole("heading", { name: "平台概覽", level: 1 }),
-    "/dashboard": page.getByRole("heading", { name: /歡迎回來/ }),
+    "/classrooms": page.getByTestId("classroom-switcher-trigger"),
     "/chat": page.getByRole("textbox", { name: "訊息輸入" }),
     "/system/users": page.getByRole("heading", { name: "使用者管理", exact: true }),
     "/system/service-status": page.getByTestId("service-components"),
@@ -198,7 +200,7 @@ for (const { role, route } of retiredRoutes) {
 test("closed user menu stays out of the keyboard order", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await loginViaAPI(page, "admin");
-  await page.goto("/dashboard", { waitUntil: "domcontentloaded" });
+  await page.goto("/classrooms", { waitUntil: "domcontentloaded" });
 
   const toggle = page.getByTestId("user-menu-toggle-btn");
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
@@ -243,8 +245,8 @@ test("teacher Copilot APIs stay idle until a Copilot surface is requested", asyn
     }
   });
 
-  await page.goto("/dashboard", { waitUntil: "domcontentloaded" });
-  await expectRouteContent(page, "/dashboard");
+  await page.goto("/classrooms", { waitUntil: "domcontentloaded" });
+  await expectRouteContent(page, "/classrooms");
   expect(aiRequests).toEqual([]);
 
   await page.goto("/chat", { waitUntil: "domcontentloaded" });

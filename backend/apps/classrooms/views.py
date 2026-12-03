@@ -49,9 +49,11 @@ from .permissions import (
 from .services import (
     add_classroom_members,
     build_classroom_gradebook,
+    build_my_results,
     create_classroom_contest,
     generate_invite_code,
     gradebook_to_payload,
+    my_results_to_payload,
     remove_classroom_member,
     update_classroom_member_role,
     write_gradebook_csv,
@@ -64,7 +66,7 @@ class ClassroomViewSet(JSONContractMixin, viewsets.ModelViewSet):
     # Audited JSON actions only. gradebook_export remains a CSV protocol.
     json_contract_actions = frozenset({
         'list', 'create', 'retrieve', 'update', 'partial_update', 'destroy',
-        'members', 'member_detail', 'invite_code', 'list_contests', 'gradebook',
+        'members', 'member_detail', 'invite_code', 'list_contests', 'gradebook', 'my_results',
         'announcements', 'announcement_detail', 'cover',
     })
     permission_classes = [permissions.IsAuthenticated]
@@ -84,7 +86,12 @@ class ClassroomViewSet(JSONContractMixin, viewsets.ModelViewSet):
         if self.action and self.action != 'list':
             return Classroom.objects.all()
 
-        if user.is_staff or user.is_superuser:
+        if scope == 'mine':
+            # Only classrooms the user owns or belongs to, even for platform admins
+            qs = Classroom.objects.filter(
+                models.Q(owner=user) | models.Q(members=user)
+            ).distinct()
+        elif user.is_staff or user.is_superuser:
             qs = Classroom.objects.all()
         elif scope == 'manage':
             # Classrooms the user owns or is a TA of
@@ -136,6 +143,7 @@ class ClassroomViewSet(JSONContractMixin, viewsets.ModelViewSet):
         member_actions = {
             'retrieve',
             'list_contests',
+            'my_results',
         }
 
         if self.action == 'create':
@@ -251,17 +259,18 @@ class ClassroomViewSet(JSONContractMixin, viewsets.ModelViewSet):
 
             payload = BoundContestSerializer(
                 result.binding,
-                context={'request': request},
+                context={'request': request, 'include_submitted_count': True},
             ).data
             return Response(payload, status=status.HTTP_201_CREATED)
 
         bindings = classroom.classroom_contests.select_related('contest')
-        if not self._is_classroom_manager(classroom, request.user):
+        is_manager = self._is_classroom_manager(classroom, request.user)
+        if not is_manager:
             bindings = bindings.filter(contest__status='published')
         serializer = BoundContestSerializer(
             bindings,
             many=True,
-            context={'request': request},
+            context={'request': request, 'include_submitted_count': is_manager},
         )
         return Response(serializer.data)
 
@@ -282,6 +291,11 @@ class ClassroomViewSet(JSONContractMixin, viewsets.ModelViewSet):
         )
         write_gradebook_csv(gradebook, response)
         return response
+
+    @action(detail=True, methods=['get'], url_path='my-results')
+    def my_results(self, request, id=None):
+        classroom = self.get_object()
+        return Response(my_results_to_payload(build_my_results(classroom, request.user)))
 
     # ── Announcements ────────────────────────────────────
 

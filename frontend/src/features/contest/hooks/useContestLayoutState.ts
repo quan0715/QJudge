@@ -15,6 +15,7 @@ import {
   getClassroomContestDashboardPath,
   shouldRedirectToOverviewOnStrictSubmitted,
 } from "@/features/contest/domain/contestRoutePolicy";
+import { getClassroomBackPath } from "@/features/contest/domain/contestAdminPaths";
 import { syncExamPrecheckGateByStatus } from "@/features/contest/anticheat/examPrecheckGate";
 import { isFullscreen as isFullscreenMode } from "@/infrastructure/browser/fullscreen";
 import { useExamRuntimeState, mergeExamRuntimeState } from "./useExamRuntimeState";
@@ -54,7 +55,7 @@ export function useContestLayoutState() {
   const dashboardPath =
     effectiveClassroomId && contestId
       ? getClassroomContestDashboardPath(effectiveClassroomId, contestId)
-      : "/dashboard";
+      : getClassroomBackPath(effectiveClassroomId);
 
   const userScore = scoreboardData?.rows?.[0]?.totalScore ?? 0;
   const totalMaxScore = contest?.problems?.reduce(

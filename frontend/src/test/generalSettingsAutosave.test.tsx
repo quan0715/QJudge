@@ -9,7 +9,9 @@ const { write, notify } = vi.hoisted(() => ({ write: vi.fn(), notify: vi.fn() })
 vi.mock("@/infrastructure/api/repositories/classroom.repository", () => ({ updateClassroom: write }));
 vi.mock("@/infrastructure/api/repositories/questionBank.repository", () => ({ update: write }));
 vi.mock("@/shared/contexts/ToastContext", () => ({ useToast: () => ({ showToast: notify }) }));
-vi.mock("@/shared/ui/image", () => ({ ImageEditDialog: () => null }));
+vi.mock("@/shared/ui/image", () => ({
+  ImageEditDialog: () => <div data-testid="image-edit-dialog-stub" />,
+}));
 vi.mock("react-i18next", () => {
   const t = (key: string, fallback?: string) => fallback ?? key;
   return { useTranslation: () => ({ t }) };
@@ -67,14 +69,14 @@ describe.each(Object.entries(panels))("%s settings autosave", (_kind, panel) => 
     expect(write).toHaveBeenLastCalledWith("b", expect.objectContaining({ name: "New edit" }));
   });
 
-  it("commits a pending name and selected icon together without waiting for the timer", async () => {
+  it("offers no icon picker and saves without an icon", async () => {
     render(panel("a", "Original"));
+    expect(screen.queryByTitle("書本")).toBeNull();
     editName("Updated");
-    fireEvent.click(screen.getByTitle("書本"));
-    await act(async () => {});
-    expect(write).toHaveBeenCalledWith("a", expect.objectContaining({ name: "Updated", icon: "book" }));
     await waitForSave();
     expect(write).toHaveBeenCalledTimes(1);
+    expect(write.mock.calls[0][1]).toEqual(expect.objectContaining({ name: "Updated" }));
+    expect(write.mock.calls[0][1]).not.toHaveProperty("icon");
   });
 
   it("reports a failed write and allows retrying the same value", async () => {
@@ -90,5 +92,17 @@ describe.each(Object.entries(panels))("%s settings autosave", (_kind, panel) => 
     await waitForSave();
     expect(write).toHaveBeenCalledTimes(2);
     expect(write).toHaveBeenLastCalledWith("a", expect.objectContaining({ name: "Failed" }));
+  });
+});
+
+describe("cover editor presence", () => {
+  it("removes cover editing from classroom general settings while keeping it on question banks", () => {
+    const first = render(panels.classroom("a", "Classroom A"));
+    expect(screen.queryByTestId("image-edit-dialog-stub")).toBeNull();
+    expect(screen.queryByText("coverImage")).toBeNull();
+    first.unmount();
+
+    render(panels.questionBank("b", "Bank B"));
+    expect(screen.getByTestId("image-edit-dialog-stub")).toBeInTheDocument();
   });
 });

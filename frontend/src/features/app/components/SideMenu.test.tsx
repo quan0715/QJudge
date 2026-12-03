@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { MemoryRouter, useLocation, useNavigate } from "react-router-dom";
 import { SideMenu } from "./SideMenu";
@@ -39,8 +39,10 @@ vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (key: string, fallback?: string) => fallback ?? key }),
 }));
 
+const mockAuth = vi.hoisted(() => ({ user: { role: "teacher" } }));
+
 vi.mock("@/features/auth/contexts/AuthContext", () => ({
-  useAuth: () => ({ user: { role: "teacher" } }),
+  useAuth: () => mockAuth,
 }));
 
 vi.mock("@/infrastructure/api/repositories/classroom.repository", () => ({
@@ -99,7 +101,7 @@ function ChatRouteProbe() {
   const navigate = useNavigate();
   return (
     <>
-      <button type="button" onClick={() => navigate("/dashboard")}>Leave chat</button>
+      <button type="button" onClick={() => navigate("/classrooms")}>Leave chat</button>
       <LocationProbe />
     </>
   );
@@ -108,6 +110,7 @@ function ChatRouteProbe() {
 describe("SideMenu contest admin workspace panels", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockAuth.user = { role: "teacher" };
     mockCopilotSessions.sessions = [];
     mockCopilotSessions.activeSession = {
       status: "empty",
@@ -221,7 +224,7 @@ describe("SideMenu contest admin workspace panels", () => {
     expect(await screen.findByText("adminLayout.nav.overview")).toBeInTheDocument();
     expect(screen.getByText("adminLayout.nav.gradingWorkbench")).toBeInTheDocument();
     expect(screen.getByText("adminLayout.nav.settings")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Home" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Home" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Chat" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "返回教室" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "前往競賽主頁" })).toBeInTheDocument();
@@ -364,5 +367,57 @@ describe("SideMenu contest admin workspace panels", () => {
         "?ai_session_id=session-replacement",
       );
     });
+  });
+
+  it("keeps only the teacher's Chat link outside classrooms", async () => {
+    render(
+      <MemoryRouter initialEntries={["/question-banks"]}>
+        <SideMenu />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByRole("button", { name: "Chat" })).toBeInTheDocument();
+    await act(async () => {});
+    expect(screen.queryByRole("button", { name: "Home" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Classroom 1")).not.toBeInTheDocument();
+  });
+
+  it("shows no home or classroom list to a student outside classrooms", async () => {
+    mockAuth.user = { role: "student" };
+
+    render(
+      <MemoryRouter initialEntries={["/question-banks"]}>
+        <SideMenu />
+      </MemoryRouter>,
+    );
+
+    await act(async () => {});
+    expect(screen.queryByRole("button", { name: "Home" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Chat" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Classroom 1")).not.toBeInTheDocument();
+  });
+
+  it("drops the home link inside a classroom and keeps the panels", async () => {
+    render(
+      <MemoryRouter initialEntries={["/classrooms/classroom-1"]}>
+        <SideMenu />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByRole("button", { name: "教室設定" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "考試" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Chat" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Home" })).not.toBeInTheDocument();
+  });
+
+  it("drops the home link on the chat route", async () => {
+    render(
+      <MemoryRouter initialEntries={["/chat"]}>
+        <SideMenu />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByRole("button", { name: "Chat" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Home" })).not.toBeInTheDocument();
   });
 });

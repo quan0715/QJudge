@@ -28,7 +28,7 @@ const ServerErrorScreen = () => {
       message={state?.message}
       timestamp={state?.timestamp}
       onRetry={() => window.location.reload()}
-      onHome={() => navigate("/dashboard", { replace: true })}
+      onHome={() => navigate("/classrooms", { replace: true })}
     />
   );
 };

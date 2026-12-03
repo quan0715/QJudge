@@ -1,70 +1,69 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { ComponentType } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { Button, Tag, Tabs, TabList, Tab } from "@carbon/react";
+import { Button } from "@carbon/react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import {
-  Bullhorn,
-  Calendar,
-  Dashboard,
-  Education,
-  Report,
-  Settings,
-  Trophy,
-  UserMultiple,
-} from "@carbon/icons-react";
+import { Education } from "@carbon/icons-react";
 import type {
+  BoundContest,
   ClassroomAnnouncement,
   ClassroomDetail,
+  ClassroomMyResult,
 } from "@/core/entities/classroom.entity";
 import {
   getClassroomContestAdminPath,
   getClassroomContestDashboardPath,
 } from "@/features/contest/domain/contestRoutePolicy";
 import { useToast } from "@/shared/contexts/ToastContext";
-import { KpiCard } from "@/shared/ui/dataCard";
 import {
   getClassroom,
+  getClassroomMyResults,
   deleteClassroom,
   deleteAnnouncement,
 } from "@/infrastructure/api/repositories/classroom.repository";
 import { AnnouncementModal } from "../components/AnnouncementModal";
 import CreateContestModal from "@/features/classroom/components/CreateContestModal";
 import ClassroomAdminLayout, {
+  CLASSROOM_PANEL_ALIASES,
+  getClassroomPanels,
   type ClassroomAdminPanelId,
 } from "@/features/classroom/components/ClassroomAdminLayout";
-import { QJudgeHeroWidget } from "@/shared/layout/QJudgeHeroWidget";
+import { useAuth } from "@/features/auth/contexts/AuthContext";
+import {
+  forgetLastClassroom,
+  rememberLastClassroom,
+} from "@/infrastructure/browser/lastClassroom";
 import { ClassroomSkeleton } from "../components/ClassroomSkeleton";
 import { AnnouncementSection } from "../components/AnnouncementSection";
 import { AnnouncementViewModal } from "../components/AnnouncementViewModal";
-import { OverviewPanel } from "./panels/OverviewPanel";
-import { SchedulePanel } from "./panels/SchedulePanel";
-import { ContestPanel } from "./panels/ContestPanel";
+import { ClassroomContestPreviewModal } from "../components/ClassroomContestPreviewModal";
+import { StudentExamsPanel } from "./panels/StudentExamsPanel";
+import { TeacherExamsPanel } from "./panels/TeacherExamsPanel";
 import { MembersPanel } from "./panels/MembersPanel";
 import { GradebookPanel } from "./panels/GradebookPanel";
-import { getClassroomIcon } from "../constants/classroomIcons";
 import { CLASSROOM_OPEN_SETTINGS_QUERY } from "../constants/classroomUrlParams";
 import { useTabWithUrlParam } from "@/shared/hooks";
 import { ClassroomSettingsModal } from "../components/ClassroomSettingsModal";
 import "./ClassroomDetailScreen.scss";
 
-const PANEL_ALIAS: Record<string, ClassroomAdminPanelId> = {
-  announcement: "announcements",
-  contest: "contests",
-  member: "members",
-};
-
 const ClassroomDetailView = ({ classroomId }: { classroomId?: string }) => {
   const { t } = useTranslation("classroom");
   const { showToast } = useToast();
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const userId = user?.id;
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [classroom, setClassroom] = useState<ClassroomDetail | null>(null);
+  const [myResults, setMyResults] = useState<ClassroomMyResult[] | null>(null);
+  const [nowMs, setNowMs] = useState(() => Date.now());
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const [createContestOpen, setCreateContestOpen] = useState(false);
+  const [previewContest, setPreviewContest] = useState<BoundContest | null>(
+    null,
+  );
   const [viewingAnnouncement, setViewingAnnouncement] =
     useState<ClassroomAnnouncement | null>(null);
   const [announcementModalOpen, setAnnouncementModalOpen] = useState(false);
@@ -80,34 +79,18 @@ const ClassroomDetailView = ({ classroomId }: { classroomId?: string }) => {
   const [settingsModalOpen, setSettingsModalOpen] = useState(false);
 
   const availablePanels = useMemo<ClassroomAdminPanelId[]>(() => {
-    if (isPrivileged) {
-      return [
-        "overview",
-        "schedule",
-        "announcements",
-        "contests",
-        "members",
-        "gradebook",
-        "settings",
-      ];
-    }
-    if (isMember) {
-      return ["overview", "announcements", "contests", "members"];
-    }
-    return ["overview"];
-  }, [isMember, isPrivileged]);
+    if (!classroom) return getClassroomPanels(true);
+    if (isMember) return getClassroomPanels(Boolean(isPrivileged));
+    return ["exams"];
+  }, [classroom, isMember, isPrivileged]);
 
-  const {
-    activeKey: activePanel,
-    activeIndex: selectedTabIndex,
-    setActiveKey: handlePanelChange,
-    setActiveIndex: handleTabChangeIndex,
-  } = useTabWithUrlParam({
-    param: "panel",
-    keys: availablePanels,
-    defaultKey: "overview",
-    aliases: PANEL_ALIAS,
-  });
+  const { activeKey: activePanel, setActiveKey: handlePanelChange } =
+    useTabWithUrlParam({
+      param: "panel",
+      keys: availablePanels,
+      defaultKey: "exams",
+      aliases: CLASSROOM_PANEL_ALIASES,
+    });
   const shouldReduceMotion = useReducedMotion();
   const prevPanelRef = useRef<ClassroomAdminPanelId>(activePanel);
 
@@ -130,14 +113,19 @@ const ClassroomDetailView = ({ classroomId }: { classroomId?: string }) => {
       setLoading(true);
       const data = await getClassroom(classroomId);
       if (!data) {
-        showToast({
-          kind: "error",
-          title: t("notFound", "找不到教室"),
+        if (userId !== undefined) forgetLastClassroom(userId, classroomId);
+        navigate("/classrooms", {
+          replace: true,
+          state: { inaccessibleClassroomId: classroomId },
         });
         return;
       }
+      if (userId !== undefined) rememberLastClassroom(userId, classroomId);
+      setLoadFailed(false);
+      setNowMs(Date.now());
       setClassroom(data);
     } catch (error) {
+      setLoadFailed(true);
       showToast({
         kind: "error",
         title: t("loadFailed", "載入教室失敗"),
@@ -149,7 +137,7 @@ const ClassroomDetailView = ({ classroomId }: { classroomId?: string }) => {
     } finally {
       setLoading(false);
     }
-  }, [classroomId, showToast, t]);
+  }, [classroomId, userId, navigate, showToast, t]);
 
   const refreshAll = useCallback(async () => {
     await fetchClassroomData();
@@ -158,6 +146,24 @@ const ClassroomDetailView = ({ classroomId }: { classroomId?: string }) => {
   useEffect(() => {
     void refreshAll();
   }, [refreshAll]);
+
+  useEffect(() => {
+    let active = true;
+    if (!classroom || isPrivileged || !isMember) {
+      setMyResults(null);
+      return;
+    }
+    void getClassroomMyResults(classroom.id)
+      .then((rows) => {
+        if (active) setMyResults(rows);
+      })
+      .catch(() => {
+        if (active) setMyResults(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [classroom?.id, classroom?.updatedAt, isPrivileged, isMember]);
 
   useEffect(() => {
     if (searchParams.get(CLASSROOM_OPEN_SETTINGS_QUERY) !== "1") return;
@@ -169,10 +175,6 @@ const ClassroomDetailView = ({ classroomId }: { classroomId?: string }) => {
       setSettingsModalOpen(true);
     }
   }, [searchParams, setSearchParams, loading, classroom, isPrivileged]);
-
-  const handleTabChange = ({ selectedIndex }: { selectedIndex: number }) => {
-    handleTabChangeIndex(selectedIndex);
-  };
 
   const handleNavigateContest = useCallback(
     (contestId: string) => {
@@ -230,7 +232,8 @@ const ClassroomDetailView = ({ classroomId }: { classroomId?: string }) => {
         kind: "success",
         title: t("classroomDeleted", "教室已刪除"),
       });
-      navigate("/dashboard", { replace: true });
+      if (userId !== undefined) forgetLastClassroom(userId, classroom.id);
+      navigate("/classrooms", { replace: true });
     } catch (error) {
       showToast({
         kind: "error",
@@ -249,11 +252,15 @@ const ClassroomDetailView = ({ classroomId }: { classroomId?: string }) => {
     return (
       <div className="classroom-admin-empty">
         <Education size={48} className="classroom-admin-empty__icon" />
-        <p>{t("notFound", "找不到教室")}</p>
+        <p>
+          {loadFailed
+            ? t("loadFailed", "載入教室失敗")
+            : t("notFound", "找不到教室")}
+        </p>
         <Button
           kind="tertiary"
           size="sm"
-          onClick={() => navigate("/dashboard")}
+          onClick={() => navigate("/classrooms")}
         >
           {t("backToClassrooms")}
         </Button>
@@ -261,90 +268,45 @@ const ClassroomDetailView = ({ classroomId }: { classroomId?: string }) => {
     );
   }
 
-  const HeroIcon = getClassroomIcon(classroom.icon) as React.ComponentType<{
-    size: number;
-    className?: string;
-  }>;
-  const normalizedDescription = classroom.description?.trim() ?? "";
-  const shouldShowDescription =
-    normalizedDescription.length > 0 &&
-    normalizedDescription !== classroom.name.trim();
+  const showExamsPanel =
+    activePanel === "exams" || (activePanel === "settings" && isPrivileged);
+  const motionKey = showExamsPanel ? "exams" : activePanel;
 
   return (
     <>
       <ClassroomAdminLayout>
         <div className="classroom-admin-page">
-          <QJudgeHeroWidget
-            title={
-              <>
-                {classroom.name}
-                {classroom.isArchived && (
-                  <Tag type="red" size="sm">
-                    {t("archived", "已封存")}
-                  </Tag>
-                )}
-              </>
-            }
-            description={
-              shouldShowDescription ? normalizedDescription : undefined
-            }
-            icon={HeroIcon}
-            coverUrl={classroom.coverUrl || undefined}
-            kpiCards={
-              <KpiCard
-                icon={UserMultiple}
-                value={classroom.members.length}
-                label={t("classroom.members", "成員")}
-                showBorder={false}
-              />
-            }
-            tabs={
-              <Tabs
-                selectedIndex={selectedTabIndex >= 0 ? selectedTabIndex : 0}
-                onChange={handleTabChange}
-              >
-                <TabList aria-label={t("tabs", "教室分頁")}>
-                  {availablePanels.map((panel) => (
-                    <Tab key={panel} renderIcon={TAB_CONFIG[panel]?.icon}>
-                      {TAB_CONFIG[panel]?.label(t) ?? panel}
-                    </Tab>
-                  ))}
-                </TabList>
-              </Tabs>
-            }
-          />
-
           <div className="classroom-admin-panel">
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
-                key={activePanel}
+                key={motionKey}
                 className="classroom-admin-panel__motion"
                 initial={shouldReduceMotion ? false : { opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={shouldReduceMotion ? undefined : { opacity: 0, y: -8 }}
                 transition={{ duration: 0.18, ease: "easeOut" }}
               >
-                {activePanel === "overview" && (
-                  <OverviewPanel
-                    key={`${classroom.id}-${classroom.updatedAt}`}
-                    classroom={classroom}
-                    isPrivileged={Boolean(isPrivileged)}
-                    onCreateAnnouncement={() => {
-                      setEditingAnnouncement(null);
-                      setAnnouncementModalOpen(true);
-                    }}
-                    onViewAnnouncement={setViewingAnnouncement}
-                    onNavigateExam={handleNavigateContest}
-                    onJumpToPanel={handlePanelChange}
-                  />
-                )}
-
-                {activePanel === "schedule" && isPrivileged && (
-                  <SchedulePanel
-                    classroom={classroom}
-                    onNavigateExam={handleNavigateContest}
-                  />
-                )}
+                {showExamsPanel &&
+                  (isPrivileged ? (
+                    <TeacherExamsPanel
+                      classroom={classroom}
+                      nowMs={nowMs}
+                      onOpenContest={handleNavigateContest}
+                      onCreateContest={() => setCreateContestOpen(true)}
+                    />
+                  ) : (
+                    <StudentExamsPanel
+                      classroom={classroom}
+                      myResults={myResults}
+                      nowMs={nowMs}
+                      onEnterExam={handleNavigateContest}
+                      onPreviewExam={setPreviewContest}
+                      onViewAllAnnouncements={() =>
+                        handlePanelChange("announcements")
+                      }
+                      onViewAnnouncement={setViewingAnnouncement}
+                    />
+                  ))}
 
                 {activePanel === "announcements" && (
                   <AnnouncementSection
@@ -366,28 +328,12 @@ const ClassroomDetailView = ({ classroomId }: { classroomId?: string }) => {
                   />
                 )}
 
-                {activePanel === "contests" && (
-                  <ContestPanel
-                    exams={classroom.contests}
-                    canBindContests={Boolean(isPrivileged)}
-                    onCreateExam={() => setCreateContestOpen(true)}
-                    onNavigateExam={handleNavigateContest}
-                  />
-                )}
-
                 {activePanel === "members" && (
                   <MembersPanel classroom={classroom} />
                 )}
 
                 {activePanel === "gradebook" && isPrivileged && (
                   <GradebookPanel classroom={classroom} />
-                )}
-
-                {activePanel === "settings" && (
-                  <div
-                    className="classroom-admin-panel__settings-placeholder"
-                    aria-hidden
-                  />
                 )}
               </motion.div>
             </AnimatePresence>
@@ -410,7 +356,7 @@ const ClassroomDetailView = ({ classroomId }: { classroomId?: string }) => {
             onClose={() => {
               setSettingsModalOpen(false);
               if (activePanel === "settings") {
-                handlePanelChange("overview");
+                handlePanelChange("exams");
               }
             }}
             classroom={classroom}
@@ -419,6 +365,16 @@ const ClassroomDetailView = ({ classroomId }: { classroomId?: string }) => {
           />
         </>
       )}
+
+      <ClassroomContestPreviewModal
+        contest={previewContest}
+        open={Boolean(previewContest)}
+        onClose={() => setPreviewContest(null)}
+        onEnterContest={(contestId) => {
+          setPreviewContest(null);
+          handleNavigateContest(contestId);
+        }}
+      />
 
       <AnnouncementViewModal
         announcement={viewingAnnouncement}
@@ -446,47 +402,6 @@ const ClassroomDetailView = ({ classroomId }: { classroomId?: string }) => {
       />
     </>
   );
-};
-
-// ── Tab config ──
-
-type TFn = ReturnType<typeof useTranslation>["t"];
-
-const TAB_CONFIG: Record<
-  ClassroomAdminPanelId,
-  {
-    label: (t: TFn) => string;
-    icon: ComponentType<{ size?: number }>;
-  }
-> = {
-  overview: {
-    label: (t) => t("sideMenu.overview", "概要"),
-    icon: Dashboard,
-  },
-  schedule: {
-    label: (t) => t("sideMenu.schedule", "排程行事曆"),
-    icon: Calendar,
-  },
-  announcements: {
-    label: (t) => t("sideMenu.announcements", "教室公告"),
-    icon: Bullhorn,
-  },
-  contests: {
-    label: (t) => t("sideMenu.contests", "競賽列表"),
-    icon: Trophy,
-  },
-  members: {
-    label: (t) => t("sideMenu.members", "教室成員"),
-    icon: UserMultiple,
-  },
-  gradebook: {
-    label: (t) => t("sideMenu.gradebook", "成績總表"),
-    icon: Report,
-  },
-  settings: {
-    label: (t) => t("sideMenu.settings", "教室設定"),
-    icon: Settings,
-  },
 };
 
 export default function ClassroomDetailScreen() {

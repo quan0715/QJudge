@@ -15,6 +15,8 @@ export interface QJudgeHeroWidgetProps {
 
   // Visuals
   icon?: React.ComponentType<{ size: number; className?: string }>;
+  /** Custom node rendered in the icon slot; takes precedence over `icon`. */
+  mark?: React.ReactNode;
   coverUrl?: string;
   backgroundGradient?: string;
 
@@ -44,6 +46,7 @@ export const QJudgeHeroWidget: React.FC<QJudgeHeroWidgetProps> = ({
   kpiCards,
   progressBar,
   icon: Icon,
+  mark,
   coverUrl,
   backgroundGradient,
   tabs,
@@ -97,7 +100,9 @@ export const QJudgeHeroWidget: React.FC<QJudgeHeroWidgetProps> = ({
 
         <div className={styles.mainRow}>
           <div className={styles.infoCol}>
-            {Icon && (
+            {mark ? (
+              <div className={styles.iconWrapper}>{mark}</div>
+            ) : Icon && (
               <div className={styles.iconWrapper}>
                 <Icon size={32} />
               </div>

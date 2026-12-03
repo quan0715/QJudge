@@ -3,7 +3,6 @@ import { useNavigate, useLocation } from "react-router-dom";
 import {
   Dashboard,
   DocumentTasks,
-  Checkmark,
   Chat as ChatIcon,
   QuestionAnswering,
   AiLabel,
@@ -13,7 +12,6 @@ import {
   Trophy,
   UserMultiple,
   Settings,
-  Home,
   ArrowLeft,
 } from "@carbon/icons-react";
 import type { ComponentType } from "react";
@@ -21,7 +19,6 @@ import { useTranslation } from "react-i18next";
 import { useAuth } from "@/features/auth/contexts/AuthContext";
 import { getClassrooms } from "@/infrastructure/api/repositories/classroom.repository";
 import { getContest } from "@/infrastructure/api/repositories/contest.repository";
-import { getClassroomIcon } from "@/features/classroom/constants/classroomIcons";
 import type { Classroom } from "@/core/entities/classroom.entity";
 import type { ContestDetail } from "@/core/entities/contest.entity";
 import { useCopilotSessions } from "@copilot";
@@ -58,11 +55,6 @@ const CONTEST_PANEL_META: Record<
   "ai-grading": { labelKey: "aiGrading", examLabelKey: "examAiGrading", Icon: AiLabel },
   statistics: { labelKey: "statistics", examLabelKey: "examStatistics", Icon: ChartColumn },
   settings: { labelKey: "settings", Icon: Settings },
-};
-
-const getClassroomAvatarInitial = (name: string): string => {
-  const trimmed = name.trim();
-  return (trimmed[0] ?? "?").toUpperCase();
 };
 
 interface SideMenuProps {
@@ -150,11 +142,7 @@ export const SideMenu: React.FC<SideMenuProps> = ({
     }
   }, [user]);
 
-  useEffect(() => {
-    if (!isChatRoute && !fetched) void fetchData();
-  }, [isChatRoute, fetched, fetchData]);
-
-  // Also fetch when entering classroom route (panel mode always visible)
+  // The classroom panel needs the caller's role in the current classroom.
   useEffect(() => {
     if (isOnClassroomRoute && !fetched) void fetchData();
   }, [isOnClassroomRoute, fetched, fetchData]);
@@ -260,7 +248,7 @@ export const SideMenu: React.FC<SideMenuProps> = ({
   }, [currentClassroom?.currentUserRole]);
 
   const classroomActivePanel = useMemo(() => {
-    const p = new URLSearchParams(location.search).get("panel") || "overview";
+    const p = new URLSearchParams(location.search).get("panel") || "exams";
     return p as ClassroomAdminPanelId;
   }, [location.search]);
   const contestActivePanel = useMemo(() => {
@@ -303,7 +291,6 @@ export const SideMenu: React.FC<SideMenuProps> = ({
     if (!contestMatch) return;
     go(getClassroomContestDashboardPath(contestMatch.classroomId, contestMatch.contestId));
   }, [contestMatch, go]);
-  const homeLabel = t("nav.home", "Home");
   const contestDashboardLabel = t("workspaceTopNav.backToContest", "返回競賽儀表板");
   const contestHomeLabel = tContest("adminLayout.header.backToHome", "前往競賽主頁");
 
@@ -352,16 +339,6 @@ export const SideMenu: React.FC<SideMenuProps> = ({
                 <div className="side-menu__section">
                   <button
                     type="button"
-                    title={homeLabel}
-                    aria-label={homeLabel}
-                    className={`side-menu__link${isActive("/dashboard") ? " side-menu__link--active" : ""}`}
-                    onClick={() => go("/dashboard")}
-                  >
-                    <Home size={16} />
-                    <span>{homeLabel}</span>
-                  </button>
-                  <button
-                    type="button"
                     title={t("nav.chat", "Chat")}
                     aria-label={t("nav.chat", "Chat")}
                     className="side-menu__link side-menu__link--active"
@@ -385,31 +362,23 @@ export const SideMenu: React.FC<SideMenuProps> = ({
             ) : isOnClassroomRoute ? (
               /* Inside a classroom: global links + panel sub-nav */
               <>
-                <div className="side-menu__section">
-                  <button
-                    type="button"
-                    title={homeLabel}
-                    aria-label={homeLabel}
-                    className={`side-menu__link${isActive("/dashboard") ? " side-menu__link--active" : ""}`}
-                    onClick={() => go("/dashboard")}
-                  >
-                    <Home size={16} />
-                    <span>{homeLabel}</span>
-                  </button>
-                  {isTeacherOrAdmin && (
-                    <button
-                      type="button"
-                      title={t("nav.chat", "Chat")}
-                      aria-label={t("nav.chat", "Chat")}
-                      className={`side-menu__link${isActive("/chat") ? " side-menu__link--active" : ""}`}
-                      onClick={() => go("/chat")}
-                    >
-                      <ChatIcon size={16} />
-                      <span>{t("nav.chat", "Chat")}</span>
-                    </button>
-                  )}
-                </div>
-                <div className="side-menu__divider" />
+                {isTeacherOrAdmin && (
+                  <>
+                    <div className="side-menu__section">
+                      <button
+                        type="button"
+                        title={t("nav.chat", "Chat")}
+                        aria-label={t("nav.chat", "Chat")}
+                        className={`side-menu__link${isActive("/chat") ? " side-menu__link--active" : ""}`}
+                        onClick={() => go("/chat")}
+                      >
+                        <ChatIcon size={16} />
+                        <span>{t("nav.chat", "Chat")}</span>
+                      </button>
+                    </div>
+                    <div className="side-menu__divider" />
+                  </>
+                )}
                 <div className="side-menu__section">
                   {contestAdminContext ? (
                     contestPanelNavItems.map(({ panel, label, Icon }) => (
@@ -427,12 +396,16 @@ export const SideMenu: React.FC<SideMenuProps> = ({
                     ))
                   ) : (
                     ([
-                      { panel: "overview", label: tClassroom("sideMenu.overview", "概要"), Icon: Dashboard },
+                      { panel: "exams", label: tClassroom("tab.exams", "考試"), Icon: Trophy },
                       { panel: "announcements", label: tClassroom("sideMenu.announcements", "教室公告"), Icon: Bullhorn },
-                      { panel: "contests", label: tClassroom("sideMenu.contests", "競賽列表"), Icon: Trophy },
                       { panel: "members", label: tClassroom("sideMenu.members", "教室成員"), Icon: UserMultiple },
                       ...(canOpenClassroomSettings
                         ? ([
+                            {
+                              panel: "gradebook" as const,
+                              label: tClassroom("sideMenu.gradebook", "成績總表"),
+                              Icon: ChartColumn,
+                            },
                             {
                               panel: "settings" as const,
                               label: tClassroom("sideMenu.settings", "教室設定"),
@@ -456,72 +429,21 @@ export const SideMenu: React.FC<SideMenuProps> = ({
                   )}
                 </div>
               </>
-            ) : (
-              /* Default classrooms list */
-              <>
-                <div className="side-menu__section">
-                  <button
-                    type="button"
-                    title={homeLabel}
-                    aria-label={homeLabel}
-                    className={`side-menu__link${isActive("/dashboard") ? " side-menu__link--active" : ""}`}
-                    onClick={() => go("/dashboard")}
-                  >
-                    <Home size={16} />
-                    <span>{homeLabel}</span>
-                  </button>
-                  {isTeacherOrAdmin && (
-                    <button
-                      type="button"
-                      title={t("nav.chat", "Chat")}
-                      aria-label={t("nav.chat", "Chat")}
-                      className={`side-menu__link${isActive("/chat") ? " side-menu__link--active" : ""}`}
-                      onClick={() => go("/chat")}
-                    >
-                      <ChatIcon size={16} />
-                      <span>{t("nav.chat", "Chat")}</span>
-                    </button>
-                  )}
-                </div>
-                {classrooms.length > 0 && (
-                  <>
-                    <div className="side-menu__divider" />
-                    <div className="side-menu__section">
-                      <div className="side-menu__section-header">
-                        <span>{t("nav.classrooms")}</span>
-                      </div>
-                      <div className="side-menu__classroom-list">
-                        {classrooms.map((c) => {
-                          const isCurrent = c.id === classroomId;
-                          const Icon = getClassroomIcon(c.icon);
-                          const avatarInitial = getClassroomAvatarInitial(c.name);
-                          return (
-                            <button
-                              key={c.id}
-                              type="button"
-                              title={c.name}
-                              aria-label={c.name}
-                              className={`side-menu__classroom${isCurrent ? " side-menu__classroom--active" : ""}`}
-                              onClick={() => go(`/classrooms/${c.id}`)}
-                            >
-                              {compact ? (
-                                <div className="side-menu__classroom-avatar" aria-hidden="true">
-                                  {avatarInitial}
-                                </div>
-                              ) : (
-                                <Icon size={16} />
-                              )}
-                              <span className="side-menu__classroom-name">{c.name}</span>
-                              {isCurrent && <Checkmark size={16} className="side-menu__classroom-check" />}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  </>
-                )}
-              </>
-            )
+            ) : isTeacherOrAdmin ? (
+              /* Outside classrooms: only the teacher's Chat link */
+              <div className="side-menu__section">
+                <button
+                  type="button"
+                  title={t("nav.chat", "Chat")}
+                  aria-label={t("nav.chat", "Chat")}
+                  className={`side-menu__link${isActive("/chat") ? " side-menu__link--active" : ""}`}
+                  onClick={() => go("/chat")}
+                >
+                  <ChatIcon size={16} />
+                  <span>{t("nav.chat", "Chat")}</span>
+                </button>
+              </div>
+            ) : null
           }
           {contestAdminContext && (
             <div className="side-menu__bottom">

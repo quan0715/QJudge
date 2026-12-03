@@ -41,13 +41,12 @@ import {
   classroomExamReceiptRoute,
 } from "@/features/contest/routes";
 import ContestWorkspaceLayout from "@/features/contest/components/layout/ContestWorkspaceLayout";
-import { dashboardRoute } from "@/features/dashboard/routes";
 import { docsRoutes } from "@/features/docs/routes";
 import { errorRoutes, fallbackRoute } from "@/features/app/routes";
 import { adminRoutes } from "@/features/admin/routes";
 import AppEntryScreen from "@/features/app/screens/AppEntryScreen";
-import { classroomDetailRoute } from "@/features/classroom/routes";
-import { questionBankDetailRoute } from "@/features/question-banks/routes";
+import { classroomDetailRoute, classroomLandingRoute } from "@/features/classroom/routes";
+import { questionBankDetailRoute, questionBankListRoute } from "@/features/question-banks/routes";
 
 const ChatStandalonePage = lazy(() => import("@/features/chatbot/components/ChatStandalonePage"));
 
@@ -129,7 +128,7 @@ function App() {
                         <Route element={<RequireAuth />}>
                           <Route element={<RequireCompletedOnboarding />}>
                             <Route element={<MainLayout />}>
-                              {dashboardRoute}
+                              {classroomLandingRoute}
                               {/* Classroom Detail - inside MainLayout for shared sidebar */}
                               {classroomDetailRoute}
                             </Route>
@@ -168,6 +167,7 @@ function App() {
                         <Route element={<RequireTeacherOrAdmin />}>
                           <Route element={<RequireCompletedOnboarding />}>
                             <Route element={<MainLayout />}>
+                              {questionBankListRoute}
                               {questionBankDetailRoute}
                               <Route
                                 path="/chat"

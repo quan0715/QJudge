@@ -57,7 +57,7 @@ const SystemLayout = () => {
       headerAriaLabel={tc("header.systemAdmin", "系統管理")}
       headerLeft={
         <div className={styles.headerLeft}>
-          <Link to="/dashboard" className={styles.brand}>
+          <Link to="/classrooms" className={styles.brand}>
             QJudge
           </Link>
           <Breadcrumb noTrailingSlash className={styles.breadcrumb}>

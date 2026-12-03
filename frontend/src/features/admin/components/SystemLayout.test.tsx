@@ -122,11 +122,11 @@ describe("SystemLayout", () => {
     expect(screen.getByRole("main").contains(screen.getByTestId("section-path"))).toBe(true);
   });
 
-  it("links the brand to the dashboard and names the area in the header", () => {
+  it("links the brand to the classrooms landing and names the area in the header", () => {
     renderAt("/system");
 
     const brand = screen.getByRole("link", { name: "QJudge" });
-    expect(brand.getAttribute("href")).toBe("/dashboard");
+    expect(brand.getAttribute("href")).toBe("/classrooms");
     const header = screen.getByRole("banner");
     expect(within(header).getByText("系統管理")).toBeTruthy();
     expect(within(header).getByTestId("user-menu")).toBeTruthy();

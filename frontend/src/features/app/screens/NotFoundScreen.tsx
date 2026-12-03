@@ -14,12 +14,12 @@ const NotFoundScreen = () => {
     if (window.history.length > 2) {
       navigate(-1);
     } else {
-      navigate("/dashboard");
+      navigate("/classrooms");
     }
   };
 
   const handleGoHome = () => {
-    navigate("/dashboard");
+    navigate("/classrooms");
   };
 
   return (

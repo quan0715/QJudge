@@ -9,7 +9,7 @@ describe("httpClient auth refresh", () => {
     vi.stubGlobal("fetch", fetchMock);
     fetchMock.mockReset();
     window.localStorage.clear();
-    window.history.pushState({}, "", "/dashboard");
+    window.history.pushState({}, "", "/classrooms");
   });
 
   afterEach(() => {
@@ -98,7 +98,7 @@ describe("httpClient auth refresh", () => {
 
     expect(response.status).toBe(401);
     expect(fetchMock).toHaveBeenCalledTimes(2);
-    expect(window.location.pathname).toBe("/dashboard");
+    expect(window.location.pathname).toBe("/classrooms");
     expect(fetchMock.mock.calls[0][1]).not.toHaveProperty("allowUnauthenticated");
   });
 

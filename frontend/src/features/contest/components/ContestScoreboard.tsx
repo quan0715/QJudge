@@ -299,7 +299,7 @@ const ContestScoreboard: React.FC<ContestScoreboardProps> = ({
                             to={
                               classroomId
                                 ? `/classrooms/${classroomId}/contest/${contestId}/solve/${problemId}`
-                                : "/dashboard"
+                                : "/classrooms"
                             }
                             style={{
                               textDecoration: "none",

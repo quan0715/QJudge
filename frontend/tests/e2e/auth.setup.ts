@@ -21,7 +21,7 @@ for (const role of roles) {
     await loginViaAPI(page, role);
     
     // Navigate to a protected page to verify and ensure session is active
-    await page.goto('/dashboard');
+    await page.goto('/classrooms');
     
     // Save storage state for this role
     await page.context().storageState({ path: path.join(authDir, `${role}.json`) });

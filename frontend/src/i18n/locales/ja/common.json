@@ -152,43 +152,10 @@
     "locale": "ja-JP"
   },
   "dashboard": {
-    "classroomHub": {
-      "emptyDesc": "クラスルームを作成するか、招待リンクで参加してください。",
-      "emptyTitle": "まだクラスルームに参加していません",
-      "listTitle": "マイクラスルーム",
-      "loadFailed": "クラスルームの読み込みに失敗しました",
-      "loadFailedHint": "後でもう一度お試しください",
-      "noDescription": "説明が設定されていません",
-      "welcomeBack": "おかえりなさい"
-    },
-    "classrooms": {
-      "subtitle": "参加しているクラスルーム",
-      "title": "マイクラスルーム"
-    },
-    "contests": {
-      "ended": "終了",
-      "title": "近日のコンテスト",
-      "upcoming": "開催予定"
-    },
-    "difficulty": {
-      "easy": "簡単",
-      "hard": "難しい",
-      "medium": "普通"
-    },
-    "kpi": {
-      "classrooms": "クラスルーム",
-      "questionBanks": "問題集"
-    },
     "questionBanksSection": {
       "empty": "問題集がまだありません。",
-      "emptyHint": "問題集を作成して問題を整理しましょう。",
-      "showLess": "閉じる",
-      "showMore": "もっと表示",
-      "title": "マイ問題集",
-      "viewAll": "すべて表示"
-    },
-    "subtitle": "Online Judge",
-    "welcomeBack": "おかえりなさい、{{name}}さん"
+      "title": "マイ問題集"
+    }
   },
   "difficulty": {
     "easy": "簡単",
@@ -234,11 +201,6 @@
     "systemAdmin": "システム管理",
     "userManagement": "ユーザー管理",
     "userMenu": "ユーザーメニュー"
-  },
-  "image": {
-    "galleryTab": "ギャラリー",
-    "linkTab": "リンク",
-    "uploadTab": "アップロード"
   },
   "language": {
     "selectLanguage": "言語を選択",
@@ -318,7 +280,6 @@
     "chat": "Chat",
     "classrooms": "クラスルーム",
     "contests": "コンテスト",
-    "dashboard": "ダッシュボード",
     "documentation": "ドキュメント",
     "problemList": "問題一覧",
     "problems": "問題",
@@ -342,7 +303,6 @@
     "contests": "コンテスト一覧",
     "createContest": "コンテストを作成",
     "createProblem": "問題を新規作成",
-    "dashboard": "ダッシュボード",
     "environment": "環境設定",
     "login": "ログイン",
     "problemDetail": "問題詳細",
@@ -427,6 +387,7 @@
       "selectAll": "すべて選択",
       "selectedCount": "{{count}} 件選択済み"
     },
+    "loadFailed": "問題バンクの読み込みに失敗しました",
     "loadQuestions": "問題を見る",
     "memoryLimit": "メモリ制限(MB)",
     "notFound": "問題バンクが見つかりません",
@@ -604,5 +565,30 @@
     },
     "test": "テスト",
     "submit": "提出"
+  },
+  "entityIcon": {
+    "label": "アイコン",
+    "q": "QJudge",
+    "code": "プログラミング",
+    "terminal": "コマンドライン",
+    "structure": "データ構造",
+    "algorithm": "アルゴリズム",
+    "database": "データベース",
+    "network": "ネットワーク",
+    "web": "Web",
+    "math": "数学",
+    "chart": "統計とデータ",
+    "ai": "人工知能",
+    "chip": "システムとハードウェア",
+    "security": "セキュリティ",
+    "cloud": "クラウド",
+    "mobile": "モバイルアプリ",
+    "science": "自然科学",
+    "physics": "物理",
+    "language": "言語と作文",
+    "book": "読書",
+    "design": "デザイン",
+    "trophy": "コンテスト",
+    "idea": "プロジェクト"
   }
 }

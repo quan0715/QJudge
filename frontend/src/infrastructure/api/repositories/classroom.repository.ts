@@ -6,6 +6,7 @@ import type {
   ClassroomAnnouncement,
   ClassroomDetail,
   ClassroomGradebook,
+  ClassroomMyResult,
 } from "@/core/entities/classroom.entity";
 import {
   mapClassroomAnnouncementDto,
@@ -13,6 +14,7 @@ import {
   mapClassroomDto,
   mapClassroomDetailDto,
   mapClassroomGradebookDto,
+  mapClassroomMyResultDto,
 } from "@/infrastructure/mappers/classroom.mapper";
 import type {
   BoundContestDto,
@@ -20,6 +22,7 @@ import type {
   ClassroomDto,
   ClassroomDetailDto,
   ClassroomGradebookDto,
+  ClassroomMyResultDto,
 } from "@/infrastructure/api/dto/classroom.dto";
 
 // ============================================================================
@@ -50,7 +53,7 @@ export const getClassrooms = async (scope?: string): Promise<Classroom[]> => {
 
 export const getClassroom = async (id: string): Promise<ClassroomDetail | undefined> => {
   const res = await httpClient.get(`/api/v1/classrooms/${id}/`);
-  if (!res.ok) return undefined;
+  if (res.status === 403 || res.status === 404) return undefined;
   const { data } = await fetchEnvelope<ClassroomDetailDto>(Promise.resolve(res));
   return mapClassroomDetailDto(data);
 };
@@ -120,19 +123,6 @@ export const updateMemberRole = async (classroomId: string, userId: number, role
   return data;
 };
 
-export const uploadClassroomCover = async (id: string, file: File): Promise<string> => {
-  const formData = new FormData();
-  formData.append("file", file);
-  const { data } = await fetchEnvelope<{ cover_url: string }>(
-    httpClient.request(`/api/v1/classrooms/${id}/cover/`, {
-      method: "POST",
-      body: formData,
-    }),
-    "Failed to upload cover"
-  );
-  return data.cover_url;
-};
-
 // Announcement operations
 export const createAnnouncement = async (classroomId: string, data: { title: string; content: string; is_pinned?: boolean }): Promise<ClassroomAnnouncement> => {
   const { data: responseData } = await fetchEnvelope<ClassroomAnnouncementDto>(
@@ -186,6 +176,14 @@ export const getClassroomGradebook = async (classroomId: string): Promise<Classr
     "Failed to fetch classroom gradebook"
   );
   return mapClassroomGradebookDto(data);
+};
+
+export const getClassroomMyResults = async (classroomId: string): Promise<ClassroomMyResult[]> => {
+  const { data } = await fetchEnvelope<ClassroomMyResultDto[]>(
+    httpClient.get(`/api/v1/classrooms/${classroomId}/my-results/`),
+    "Failed to fetch my classroom results"
+  );
+  return Array.isArray(data) ? data.map(mapClassroomMyResultDto) : [];
 };
 
 // Non-ASCII names arrive as `filename*=UTF-8''<percent-encoded>`; ASCII ones as `filename="..."`.

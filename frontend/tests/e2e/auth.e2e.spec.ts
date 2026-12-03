@@ -152,7 +152,7 @@ test.describe("Authentication E2E Tests", () => {
     test("should logout successfully", async ({ page }) => {
       await loginViaAPI(page, "teacher");
       await expect(page).not.toHaveURL(/\/login/);
-      await page.goto("/dashboard");
+      await page.goto("/classrooms");
 
       await logout(page);
 
@@ -162,10 +162,10 @@ test.describe("Authentication E2E Tests", () => {
   });
 
   test.describe("Session Management", () => {
-    test("should protect unauthorized access to dashboard", async ({
+    test("should protect unauthorized access to classrooms", async ({
       page,
     }) => {
-      await page.goto("/dashboard");
+      await page.goto("/classrooms");
       await page.waitForURL(/\/$|\/login/, { timeout: 5000 });
       await expect(page).toHaveURL(/\/$|\/login/);
     });
@@ -191,7 +191,7 @@ test.describe("Authentication E2E Tests", () => {
     }) => {
       await loginViaAPI(page, "teacher");
       await expect(page).not.toHaveURL(/\/login/);
-      await page.goto("/dashboard");
+      await page.goto("/classrooms");
 
       await logout(page);
 
@@ -232,7 +232,7 @@ test.describe("Authentication E2E Tests", () => {
 
       await page.getByRole("button", { name: /開始使用/i }).click();
 
-      await expect(page).toHaveURL(/\/dashboard/);
+      await expect(page).toHaveURL(/\/classrooms(?:[/?#]|$)/);
       const response = await page.request.get("/api/v1/users/me");
       expect(response.ok()).toBe(true);
       const body = await response.json();
@@ -240,14 +240,14 @@ test.describe("Authentication E2E Tests", () => {
       expect(user.profile.display_name).toBe(newUser.username);
       expect(user.onboarding_completed_at).toBeTruthy();
       await page.reload();
-      await expect(page).toHaveURL(/\/dashboard/);
+      await expect(page).toHaveURL(/\/classrooms(?:[/?#]|$)/);
       await expect(page.getByTestId("user-menu-toggle-btn")).toBeVisible();
     });
 
     test("unauthenticated user accessing protected route should go to login, not onboarding", async ({
       page,
     }) => {
-      await page.goto("/dashboard");
+      await page.goto("/classrooms");
       await page.waitForURL(/\/$|\/login/, { timeout: 10000 });
       await expect(page).not.toHaveURL(/\/onboarding/);
     });

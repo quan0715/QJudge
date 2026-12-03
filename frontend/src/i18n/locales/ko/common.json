@@ -152,43 +152,10 @@
     "locale": "ko-KR"
   },
   "dashboard": {
-    "classroomHub": {
-      "emptyDesc": "교실을 만들거나 초대 링크로 참가하세요.",
-      "emptyTitle": "아직 참가한 교실이 없습니다",
-      "listTitle": "내 교실",
-      "loadFailed": "교실 로딩에 실패했습니다",
-      "loadFailedHint": "나중에 다시 시도해주세요",
-      "noDescription": "설명이 설정되지 않았습니다",
-      "welcomeBack": "돌아오신 것을 환영합니다"
-    },
-    "classrooms": {
-      "subtitle": "참가 중인 교실",
-      "title": "내 교실"
-    },
-    "contests": {
-      "ended": "종료",
-      "title": "예정된 대회",
-      "upcoming": "예정"
-    },
-    "difficulty": {
-      "easy": "쉬움",
-      "hard": "어려움",
-      "medium": "보통"
-    },
-    "kpi": {
-      "classrooms": "교실",
-      "questionBanks": "문제집"
-    },
     "questionBanksSection": {
       "empty": "아직 문제집이 없습니다.",
-      "emptyHint": "문제집을 만들어 문제를 정리해보세요.",
-      "showLess": "접기",
-      "showMore": "더 보기",
-      "title": "내 문제집",
-      "viewAll": "전체 보기"
-    },
-    "subtitle": "Online Judge",
-    "welcomeBack": "환영합니다, {{name}}님"
+      "title": "내 문제집"
+    }
   },
   "difficulty": {
     "easy": "쉬움",
@@ -234,11 +201,6 @@
     "systemAdmin": "시스템 관리",
     "userManagement": "사용자 관리",
     "userMenu": "사용자 메뉴"
-  },
-  "image": {
-    "galleryTab": "갤러리",
-    "linkTab": "링크",
-    "uploadTab": "업로드"
   },
   "language": {
     "selectLanguage": "언어 선택",
@@ -318,7 +280,6 @@
     "chat": "Chat",
     "classrooms": "교실",
     "contests": "대회",
-    "dashboard": "대시보드",
     "documentation": "문서",
     "problemList": "문제 목록",
     "problems": "문제",
@@ -342,7 +303,6 @@
     "contests": "대회 목록",
     "createContest": "대회 생성",
     "createProblem": "문제 생성",
-    "dashboard": "대시보드",
     "environment": "환경 설정",
     "login": "로그인",
     "problemDetail": "문제 상세",
@@ -427,6 +387,7 @@
       "selectAll": "전체 선택",
       "selectedCount": "{{count}}개 선택됨"
     },
+    "loadFailed": "문제 은행을 불러오지 못했습니다",
     "loadQuestions": "문제 보기",
     "memoryLimit": "메모리 제한(MB)",
     "notFound": "문제 은행을 찾을 수 없습니다",
@@ -604,5 +565,30 @@
     },
     "test": "테스트",
     "submit": "제출"
+  },
+  "entityIcon": {
+    "label": "아이콘",
+    "q": "QJudge",
+    "code": "프로그래밍",
+    "terminal": "명령줄",
+    "structure": "자료구조",
+    "algorithm": "알고리즘",
+    "database": "데이터베이스",
+    "network": "네트워크",
+    "web": "웹",
+    "math": "수학",
+    "chart": "통계와 데이터",
+    "ai": "인공지능",
+    "chip": "시스템과 하드웨어",
+    "security": "보안",
+    "cloud": "클라우드",
+    "mobile": "모바일 앱",
+    "science": "자연과학",
+    "physics": "물리",
+    "language": "언어와 글쓰기",
+    "book": "독서",
+    "design": "디자인",
+    "trophy": "대회",
+    "idea": "프로젝트"
   }
 }

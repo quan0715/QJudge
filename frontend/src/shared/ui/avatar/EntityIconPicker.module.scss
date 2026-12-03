@@ -1,0 +1,60 @@
+@use "@carbon/layout";
+@use "@carbon/styles/scss/breakpoint";
+
+.picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: layout.$spacing-02;
+
+  // Two even rows of eleven where they fit.
+  @include breakpoint.breakpoint(md) {
+    display: grid;
+    grid-template-columns: repeat(11, max-content);
+  }
+}
+
+.option {
+  position: relative;
+  display: block;
+  cursor: pointer;
+}
+
+// The radio stays in the accessibility tree and keyboard order; the tile is its face.
+.input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.swatch {
+  display: block;
+  padding: layout.$spacing-01;
+  outline: 2px solid transparent;
+  outline-offset: -2px;
+
+  svg {
+    display: block;
+  }
+}
+
+.option:hover .swatch {
+  background: var(--cds-layer-hover);
+}
+
+.input:checked + .swatch {
+  outline-color: var(--cds-border-inverse);
+}
+
+.input:focus-visible + .swatch {
+  outline-color: var(--cds-focus);
+}
+
+.input:disabled + .swatch {
+  opacity: 0.5;
+}
+
+.option:has(.input:disabled) {
+  cursor: not-allowed;
+}

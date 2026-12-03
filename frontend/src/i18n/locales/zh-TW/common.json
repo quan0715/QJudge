@@ -152,43 +152,10 @@
     "locale": "zh-TW"
   },
   "dashboard": {
-    "classroomHub": {
-      "emptyDesc": "先建立教室或透過邀請連結加入教室。",
-      "emptyTitle": "尚未加入任何教室",
-      "listTitle": "我的教室",
-      "loadFailed": "載入教室失敗",
-      "loadFailedHint": "請稍後再試",
-      "noDescription": "尚未設定教室描述",
-      "welcomeBack": "歡迎回來"
-    },
-    "classrooms": {
-      "subtitle": "已加入的教室",
-      "title": "我的教室"
-    },
-    "contests": {
-      "ended": "已結束",
-      "title": "近期比賽",
-      "upcoming": "即將開始"
-    },
-    "difficulty": {
-      "easy": "簡單",
-      "hard": "困難",
-      "medium": "中等"
-    },
-    "kpi": {
-      "classrooms": "教室",
-      "questionBanks": "題庫"
-    },
     "questionBanksSection": {
       "empty": "尚無題庫",
-      "emptyHint": "建立題庫以開始整理題目。",
-      "showLess": "收起",
-      "showMore": "顯示更多",
-      "title": "我的題庫",
-      "viewAll": "查看全部"
-    },
-    "subtitle": "Online Judge",
-    "welcomeBack": "歡迎回來，{{name}}"
+      "title": "我的題庫"
+    }
   },
   "difficulty": {
     "easy": "簡單",
@@ -234,11 +201,6 @@
     "systemAdmin": "系統管理",
     "userManagement": "使用者管理",
     "userMenu": "使用者選單"
-  },
-  "image": {
-    "galleryTab": "圖庫",
-    "linkTab": "連結",
-    "uploadTab": "上傳"
   },
   "language": {
     "selectLanguage": "選擇語言",
@@ -318,13 +280,11 @@
     "chat": "Chat",
     "classrooms": "教室",
     "contests": "競賽",
-    "dashboard": "儀表板",
     "documentation": "文件",
     "problemList": "題目列表",
     "problems": "題目",
     "questionBanks": "題庫",
     "submissions": "提交紀錄",
-    "home": "Home",
     "backToClassroom": "返回教室"
   },
   "oauth": {
@@ -344,7 +304,6 @@
     "contests": "競賽列表",
     "createContest": "建立競賽",
     "createProblem": "建立題目",
-    "dashboard": "儀表板",
     "environment": "環境設定",
     "login": "登入",
     "problemDetail": "題目詳情",
@@ -429,6 +388,7 @@
       "selectAll": "全選",
       "selectedCount": "已選 {{count}} 題"
     },
+    "loadFailed": "載入題庫失敗",
     "loadQuestions": "查看題目",
     "memoryLimit": "記憶體限制(MB)",
     "notFound": "找不到此題庫",
@@ -616,5 +576,30 @@
     },
     "test": "測試",
     "submit": "繳交"
+  },
+  "entityIcon": {
+    "label": "圖示",
+    "q": "QJudge",
+    "code": "程式設計",
+    "terminal": "命令列",
+    "structure": "資料結構",
+    "algorithm": "演算法",
+    "database": "資料庫",
+    "network": "網路",
+    "web": "網頁",
+    "math": "數學",
+    "chart": "統計與資料",
+    "ai": "人工智慧",
+    "chip": "系統與硬體",
+    "security": "資訊安全",
+    "cloud": "雲端",
+    "mobile": "行動應用",
+    "science": "自然科學",
+    "physics": "物理",
+    "language": "語文與寫作",
+    "book": "閱讀",
+    "design": "設計",
+    "trophy": "競賽",
+    "idea": "專題"
   }
 }
