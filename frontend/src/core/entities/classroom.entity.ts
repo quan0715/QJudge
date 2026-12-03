@@ -45,7 +45,17 @@ export interface BoundContest {
   contestOwnerUsername: string;
   resultsPublished?: boolean;
   participantCount: number;
+  /** Submitted participants; null unless the viewer manages the classroom. */
+  submittedCount: number | null;
   boundAt: string;
+}
+
+export interface ClassroomMyResult {
+  contestId: string;
+  submitted: boolean;
+  /** null when results are unpublished or the viewer did not take part. */
+  score: number | null;
+  maxScore: number | null;
 }
 
 export function getBoundContestTimeRange(contest: BoundContest): {

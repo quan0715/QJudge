@@ -6,6 +6,7 @@ import type {
   ClassroomAnnouncement,
   ClassroomDetail,
   ClassroomGradebook,
+  ClassroomMyResult,
 } from "@/core/entities/classroom.entity";
 import {
   mapClassroomAnnouncementDto,
@@ -13,6 +14,7 @@ import {
   mapClassroomDto,
   mapClassroomDetailDto,
   mapClassroomGradebookDto,
+  mapClassroomMyResultDto,
 } from "@/infrastructure/mappers/classroom.mapper";
 import type {
   BoundContestDto,
@@ -20,6 +22,7 @@ import type {
   ClassroomDto,
   ClassroomDetailDto,
   ClassroomGradebookDto,
+  ClassroomMyResultDto,
 } from "@/infrastructure/api/dto/classroom.dto";
 
 // ============================================================================
@@ -186,6 +189,14 @@ export const getClassroomGradebook = async (classroomId: string): Promise<Classr
     "Failed to fetch classroom gradebook"
   );
   return mapClassroomGradebookDto(data);
+};
+
+export const getClassroomMyResults = async (classroomId: string): Promise<ClassroomMyResult[]> => {
+  const { data } = await fetchEnvelope<ClassroomMyResultDto[]>(
+    httpClient.get(`/api/v1/classrooms/${classroomId}/my-results/`),
+    "Failed to fetch my classroom results"
+  );
+  return Array.isArray(data) ? data.map(mapClassroomMyResultDto) : [];
 };
 
 // Non-ASCII names arrive as `filename*=UTF-8''<percent-encoded>`; ASCII ones as `filename="..."`.

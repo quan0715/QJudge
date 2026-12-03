@@ -45,7 +45,15 @@ export interface BoundContestDto {
   contest_owner_username: string;
   results_published?: boolean;
   participant_count: number;
+  submitted_count?: number | null;
   bound_at: string;
+}
+
+export interface ClassroomMyResultDto {
+  contest_id: string;
+  submitted: boolean;
+  score: number | null;
+  max_score: number | null;
 }
 
 export interface ClassroomDetailDto extends ClassroomDto {

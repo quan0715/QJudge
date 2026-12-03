@@ -17,6 +17,7 @@ const baseContest = (overrides: Partial<BoundContest>): BoundContest => ({
   contestEndTime: "2026-06-16T12:00:00.000Z",
   contestOwnerUsername: "teacher",
   participantCount: 0,
+  submittedCount: null,
   boundAt: "2026-01-01T00:00:00.000Z",
   ...overrides,
 });

@@ -32,6 +32,7 @@ const baseContest = (overrides: Partial<BoundContest>): BoundContest => ({
   contestEndTime: new Date(2026, 5, 16, 12).toISOString(),
   contestOwnerUsername: "teacher",
   participantCount: 0,
+  submittedCount: null,
   boundAt: new Date(2026, 5, 1).toISOString(),
   ...overrides,
 });

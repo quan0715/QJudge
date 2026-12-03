@@ -4,6 +4,7 @@ import type {
   ClassroomMember,
   ClassroomAnnouncement,
   BoundContest,
+  ClassroomMyResult,
   ClassroomGradebook,
 } from "@/core/entities/classroom.entity";
 import type {
@@ -12,6 +13,7 @@ import type {
   ClassroomMemberDto,
   ClassroomAnnouncementDto,
   BoundContestDto,
+  ClassroomMyResultDto,
   ClassroomGradebookDto,
 } from "@/infrastructure/api/dto/classroom.dto";
 
@@ -66,7 +68,17 @@ export function mapBoundContestDto(dto: BoundContestDto): BoundContest {
     contestOwnerUsername: dto.contest_owner_username,
     resultsPublished: !!dto.results_published,
     participantCount: dto.participant_count || 0,
+    submittedCount: typeof dto.submitted_count === "number" ? dto.submitted_count : null,
     boundAt: dto.bound_at,
+  };
+}
+
+export function mapClassroomMyResultDto(dto: ClassroomMyResultDto): ClassroomMyResult {
+  return {
+    contestId: dto.contest_id,
+    submitted: !!dto.submitted,
+    score: typeof dto.score === "number" ? dto.score : null,
+    maxScore: typeof dto.max_score === "number" ? dto.max_score : null,
   };
 }
 

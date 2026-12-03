@@ -23,6 +23,7 @@ const makeContest = (overrides: Partial<BoundContest>): BoundContest => ({
   contestEndTime:   new Date(now + 2 * DAY + 7_200_000).toISOString(),
   contestOwnerUsername: "prof.chen",
   participantCount: 32,
+  submittedCount: null,
   boundAt: new Date(now - DAY).toISOString(),
   ...overrides,
 });
