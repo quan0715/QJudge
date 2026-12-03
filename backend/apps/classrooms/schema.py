@@ -44,6 +44,17 @@ class ClassroomSchema(ResponseContractSchema):
                 contests={'type': 'array', 'items': {'type': 'object', 'additionalProperties': True}},
                 students={'type': 'array', 'items': {'type': 'object', 'additionalProperties': True}},
             )
+        if action == 'my_results':
+            return {200: {'type': 'array', 'items': {
+                'type': 'object',
+                'required': ['contest_id', 'submitted', 'score', 'max_score'],
+                'properties': {
+                    'contest_id': {'type': 'string', 'format': 'uuid'},
+                    'submitted': {'type': 'boolean'},
+                    'score': {'type': 'number', 'nullable': True},
+                    'max_score': {'type': 'number', 'nullable': True},
+                },
+            }}}
         return super().get_response_serializers()
 
     def _get_response_bodies(self, direction='response'):

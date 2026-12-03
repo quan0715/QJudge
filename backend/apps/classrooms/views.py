@@ -49,9 +49,11 @@ from .permissions import (
 from .services import (
     add_classroom_members,
     build_classroom_gradebook,
+    build_my_results,
     create_classroom_contest,
     generate_invite_code,
     gradebook_to_payload,
+    my_results_to_payload,
     remove_classroom_member,
     update_classroom_member_role,
     write_gradebook_csv,
@@ -64,7 +66,7 @@ class ClassroomViewSet(JSONContractMixin, viewsets.ModelViewSet):
     # Audited JSON actions only. gradebook_export remains a CSV protocol.
     json_contract_actions = frozenset({
         'list', 'create', 'retrieve', 'update', 'partial_update', 'destroy',
-        'members', 'member_detail', 'invite_code', 'list_contests', 'gradebook',
+        'members', 'member_detail', 'invite_code', 'list_contests', 'gradebook', 'my_results',
         'announcements', 'announcement_detail', 'cover',
     })
     permission_classes = [permissions.IsAuthenticated]
@@ -141,6 +143,7 @@ class ClassroomViewSet(JSONContractMixin, viewsets.ModelViewSet):
         member_actions = {
             'retrieve',
             'list_contests',
+            'my_results',
         }
 
         if self.action == 'create':
@@ -288,6 +291,11 @@ class ClassroomViewSet(JSONContractMixin, viewsets.ModelViewSet):
         )
         write_gradebook_csv(gradebook, response)
         return response
+
+    @action(detail=True, methods=['get'], url_path='my-results')
+    def my_results(self, request, id=None):
+        classroom = self.get_object()
+        return Response(my_results_to_payload(build_my_results(classroom, request.user)))
 
     # ── Announcements ────────────────────────────────────
 
