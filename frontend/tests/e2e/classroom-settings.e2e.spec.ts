@@ -1,5 +1,5 @@
 /**
- * E2E: classroom create → settings (icon + preset cover + optional file upload) → rename → delete.
+ * E2E: classroom create → settings rename → optional cover file upload → delete.
  * Requires a stack installed by ci/e2e-stack.sh + seed_e2e_data (teacher@example.com).
  *
  * Locators: data-testid plus stable field `#id` for Carbon inputs (fill targets the real control).
@@ -24,7 +24,7 @@ test.describe("Classroom settings E2E", () => {
     await loginViaAPI(page, "teacher");
   });
 
-  test("create, edit icon and preset cover, rename, file upload, delete", async ({ page }) => {
+  test("create, rename, file upload, delete", async ({ page }) => {
     const name = `e2e-classroom-${Date.now()}`;
     const renamed = `${name}-renamed`;
 
@@ -59,30 +59,6 @@ test.describe("Classroom settings E2E", () => {
 
     await page.getByRole("tab", { name: "教室設定", exact: true }).click();
     await expect(page.getByTestId("classroom-settings-name")).toBeVisible({ timeout: 15000 });
-
-    const iconPatch = page.waitForResponse(
-      (res) =>
-        res.request().method() === "PATCH" &&
-        res.url().includes(`/api/v1/classrooms/${classroomId}/`) &&
-        !res.url().includes("upload_cover") &&
-        res.ok(),
-    );
-    await page.getByTestId("classroom-icon-book").click();
-    await iconPatch;
-
-    const presetCoverPatch = page.waitForResponse(
-      (res) =>
-        res.request().method() === "PATCH" &&
-        res.url().includes(`/api/v1/classrooms/${classroomId}/`) &&
-        res.ok(),
-    );
-    await page.getByTestId("classroom-cover-edit-trigger").click();
-    await expect(page.getByTestId("image-edit-dialog")).toBeVisible({ timeout: 5000 });
-    await expect(page.getByTestId("image-edit-gallery-0")).toBeVisible({ timeout: 5000 });
-    await page.getByTestId("image-edit-gallery-0").click();
-    await presetCoverPatch;
-    // Cover PATCH triggers onRefresh; wait until UI/sync settles so rename isn't overwritten by useEffect.
-    await expect(page.getByTestId("image-edit-dialog")).not.toBeVisible({ timeout: 10000 });
     await expect(page.locator("#classroom-settings-name")).toHaveValue(name, { timeout: 15000 });
 
     const renamePatch = page.waitForResponse(
@@ -109,7 +85,6 @@ test.describe("Classroom settings E2E", () => {
       );
       await page.getByTestId("classroom-cover-edit-trigger").click();
       await expect(page.getByTestId("image-edit-dialog")).toBeVisible({ timeout: 5000 });
-      await page.getByTestId("image-edit-tab-upload").click();
       await page.getByTestId("classroom-cover-file-input").setInputFiles(FIXTURE_PNG);
       const uploadRes = await uploadResp;
       expect(
