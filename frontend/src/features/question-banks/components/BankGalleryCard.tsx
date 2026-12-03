@@ -29,7 +29,10 @@ export const BankGalleryCard = ({
     : undefined;
   const content = (
     <>
-      <div className={styles.banner} style={bannerStyle}>
+      <div
+        className={cover ? `${styles.banner} ${styles.bannerWithCover}` : styles.banner}
+        style={bannerStyle}
+      >
         <h4 className={styles.bannerTitle}>{title}</h4>
         <div className={styles.bannerAvatar}>
           <EntityMark name={title} identity={identity} size="md" />

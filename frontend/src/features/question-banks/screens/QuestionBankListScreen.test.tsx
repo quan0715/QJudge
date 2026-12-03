@@ -75,6 +75,13 @@ describe("QuestionBankListScreen", () => {
     expect(screen.queryByText("建立題庫以開始整理題目。")).toBeNull();
   });
 
+  it("shows only the load-failed title when listing fails", async () => {
+    mocks.listMine.mockRejectedValue(new Error("boom"));
+    renderScreen();
+    expect(await screen.findByText("載入題庫失敗")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "建立題庫" })).toBeNull();
+  });
+
   it("opens a bank when its card is clicked", async () => {
     mocks.listMine.mockResolvedValue([bank(1)]);
     renderScreen();

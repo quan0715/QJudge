@@ -1,9 +1,12 @@
 @use "@carbon/layout";
 
+// Full width so the auto-fit grid lays out against the page, not its content.
 .root {
   display: flex;
   flex-direction: column;
   gap: layout.$spacing-06;
+  box-sizing: border-box;
+  width: 100%;
   max-width: layout.rem(1584px);
   margin: 0 auto;
   padding: layout.$spacing-07 layout.$spacing-06;
