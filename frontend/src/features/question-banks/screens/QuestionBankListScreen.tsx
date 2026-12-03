@@ -82,6 +82,7 @@ const QuestionBankListScreen = () => {
             questionCount={String(bank.questionCount)}
             coverUrl={bank.coverUrl || undefined}
             identity={bank.id}
+            icon={bank.icon}
             onClick={() => navigate(`/question-banks/${bank.id}`)}
           />
         ))}

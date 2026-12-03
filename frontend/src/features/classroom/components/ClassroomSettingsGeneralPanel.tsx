@@ -3,9 +3,11 @@ import { useTranslation } from "react-i18next";
 import { Button, TextInput, TextArea } from "@carbon/react";
 import { isClassroomOwnerRole, type ClassroomDetail } from "@/core/entities/classroom.entity";
 import { useGeneralSettingsDraft } from "@/shared/hooks/useGeneralSettingsDraft";
+import { useEntityIconSetting } from "@/shared/hooks/useEntityIconSetting";
 import { useToast } from "@/shared/contexts/ToastContext";
 import { Section, FieldRow, ActionRow } from "@/shared/layout/SettingsPanel";
 import { ImageEditDialog } from "@/shared/ui/image";
+import { EntityIconPicker } from "@/shared/ui/avatar";
 import { effectiveCoverUrl } from "@/shared/ui/image/coverUrl";
 import {
   updateClassroom,
@@ -32,6 +34,15 @@ export const ClassroomSettingsGeneralPanel: React.FC<ClassroomSettingsGeneralPan
     classroom,
     async (values) => {
       await updateClassroom(classroom.id, values);
+      await onRefresh();
+    },
+    (error) => showToast({ kind: "error", title: t("settingsSaveFailed"), subtitle: error.message }),
+  );
+  const { icon, choose: chooseIcon } = useEntityIconSetting(
+    classroom.id,
+    classroom.icon ?? "",
+    async (next) => {
+      await updateClassroom(classroom.id, { icon: next });
       await onRefresh();
     },
     (error) => showToast({ kind: "error", title: t("settingsSaveFailed"), subtitle: error.message }),
@@ -115,6 +126,15 @@ export const ClassroomSettingsGeneralPanel: React.FC<ClassroomSettingsGeneralPan
             value={fields.description}
             onChange={(event) => changeField("description", event.target.value)}
             rows={4}
+          />
+        </FieldRow>
+        <FieldRow label={tc("entityIcon.label")}>
+          <EntityIconPicker
+            label={tc("entityIcon.label")}
+            name={fields.name}
+            identity={classroom.id}
+            value={icon}
+            onChange={chooseIcon}
           />
         </FieldRow>
         <FieldRow label={t("coverImage")}>

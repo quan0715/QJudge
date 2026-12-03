@@ -47,22 +47,12 @@
   white-space: nowrap;
 }
 
+// The mark's own tile is the frame; it straddles the banner's lower edge.
 .bannerAvatar {
   position: absolute;
-  right: 1rem;
-  bottom: -1.125rem;
-  width: 2.75rem;
-  height: 2.75rem;
-  border: 1px solid var(--cds-border-subtle);
-  background: var(--cds-layer);
-  color: var(--cds-icon-primary);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-
-  svg {
-    fill: currentColor;
-  }
+  right: layout.$spacing-05;
+  bottom: -1rem;
+  display: flex;
 }
 
 .body {
@@ -111,15 +101,7 @@
 
   .miniIcon {
     flex-shrink: 0;
-    width: 2rem;
-    height: 2rem;
-    background: var(--cds-layer-accent-01);
-    color: var(--cds-icon-primary);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-
-    svg { fill: currentColor; }
+    display: flex;
   }
 
   .miniInfo {

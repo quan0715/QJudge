@@ -306,6 +306,7 @@ const ClassroomDetailView = ({ classroomId }: { classroomId?: string }) => {
               <EntityMark
                 name={classroom.name}
                 identity={classroom.id}
+                icon={classroom.icon}
                 size="xl"
               />
             }

@@ -12,6 +12,8 @@ export interface BankGalleryCardProps {
   questionCount?: string;
   coverUrl?: string;
   identity: string;
+  /** Saved icon key. */
+  icon?: string;
   onClick?: () => void;
 }
 
@@ -21,6 +23,7 @@ export const BankGalleryCard = ({
   questionCount = "0",
   coverUrl,
   identity,
+  icon,
   onClick,
 }: BankGalleryCardProps) => {
   const cover = effectiveCoverUrl(coverUrl);
@@ -35,7 +38,7 @@ export const BankGalleryCard = ({
       >
         <h4 className={styles.bannerTitle}>{title}</h4>
         <div className={styles.bannerAvatar}>
-          <EntityMark name={title} identity={identity} size="md" />
+          <EntityMark name={title} identity={identity} icon={icon} size="md" />
         </div>
       </div>
 
@@ -52,7 +55,7 @@ export const BankGalleryCard = ({
       {/* Mini view for mobile */}
       <div className={styles.miniBody}>
         <div className={styles.miniIcon}>
-          <EntityMark name={title} identity={identity} size="sm" />
+          <EntityMark name={title} identity={identity} icon={icon} size="md" />
         </div>
         <div className={styles.miniInfo}>
           <h4>{title}</h4>

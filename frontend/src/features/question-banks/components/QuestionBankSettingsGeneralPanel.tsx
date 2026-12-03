@@ -3,9 +3,11 @@ import { useTranslation } from "react-i18next";
 import { TextInput, TextArea } from "@carbon/react";
 import type { QuestionBank } from "@/core/entities/question-bank.entity";
 import { useGeneralSettingsDraft } from "@/shared/hooks/useGeneralSettingsDraft";
+import { useEntityIconSetting } from "@/shared/hooks/useEntityIconSetting";
 import { useToast } from "@/shared/contexts/ToastContext";
 import { Section, FieldRow, ActionRow } from "@/shared/layout/SettingsPanel";
 import { ImageEditDialog } from "@/shared/ui/image";
+import { EntityIconPicker } from "@/shared/ui/avatar";
 import { effectiveCoverUrl } from "@/shared/ui/image/coverUrl";
 import { update as updateQuestionBank, uploadCover } from "@/infrastructure/api/repositories/questionBank.repository";
 
@@ -24,6 +26,15 @@ export const QuestionBankSettingsGeneralPanel: React.FC<
     bank,
     async (values) => {
       await updateQuestionBank(bank.id, values);
+      await onRefresh();
+    },
+    (error) => showToast({ kind: "error", title: t("message.error"), subtitle: error.message }),
+  );
+  const { icon, choose: chooseIcon } = useEntityIconSetting(
+    bank.id,
+    bank.icon ?? "",
+    async (next) => {
+      await updateQuestionBank(bank.id, { icon: next });
       await onRefresh();
     },
     (error) => showToast({ kind: "error", title: t("message.error"), subtitle: error.message }),
@@ -125,6 +136,15 @@ export const QuestionBankSettingsGeneralPanel: React.FC<
             value={fields.description}
             onChange={(event) => changeField("description", event.target.value)}
             rows={3}
+          />
+        </FieldRow>
+        <FieldRow label={t("entityIcon.label")}>
+          <EntityIconPicker
+            label={t("entityIcon.label")}
+            name={fields.name}
+            identity={bank.id}
+            value={icon}
+            onChange={chooseIcon}
           />
         </FieldRow>
         <FieldRow
