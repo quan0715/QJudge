@@ -69,6 +69,7 @@ export function ClassroomTabs({
       {isNarrow ? (
         <div className={styles.overflow}>
           <OverflowMenu
+            flipped
             size="lg"
             align="bottom"
             aria-label={t("tabs", "教室分頁")}
@@ -86,6 +87,14 @@ export function ClassroomTabs({
                 }
               />
             ))}
+            {isPrivileged ? (
+              <OverflowMenuItem
+                key="settings"
+                itemText={t("tab.settings", "設定")}
+                hasDivider
+                onClick={openSettings}
+              />
+            ) : null}
           </OverflowMenu>
         </div>
       ) : (
@@ -111,7 +120,7 @@ export function ClassroomTabs({
         </div>
       )}
 
-      {isPrivileged ? (
+      {isPrivileged && !isNarrow ? (
         <div className={styles.gear}>
           <IconButton
             kind="ghost"

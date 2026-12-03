@@ -149,7 +149,16 @@
     padding: 0 0 0 layout.$spacing-03;
   }
 
+  .left {
+    gap: 0;
+  }
+
+  .brand {
+    margin-inline-end: 0;
+  }
+
   .context {
+    gap: 0;
     font-size: 0.875rem;
   }
 }

@@ -78,10 +78,11 @@ describe("ClassroomTabs", () => {
     );
   });
 
-  it("collapses tabs into an overflow menu in the same bar on narrow widths", () => {
+  it("collapses tabs and settings into an overflow menu in the same bar on narrow widths", () => {
     mediaMock.narrow = true;
     renderTabs("/classrooms/c1", true);
     expect(screen.queryByRole("link", { name: "考試" })).toBeNull();
+    expect(screen.queryByTestId("classroom-settings-gear")).toBeNull();
     const menuBtn = screen.getByRole("button", { name: "教室分頁" });
     fireEvent.click(menuBtn);
     const menu = screen.getByRole("menu", { hidden: true });
@@ -89,7 +90,13 @@ describe("ClassroomTabs", () => {
     expect(within(menu).getByText("公告")).toBeInTheDocument();
     expect(within(menu).getByText("成員")).toBeInTheDocument();
     expect(within(menu).getByText("成績總表")).toBeInTheDocument();
+    expect(within(menu).getByText("設定")).toBeInTheDocument();
     fireEvent.click(within(menu).getByText("公告"));
     expect(screen.getByTestId("loc")).toHaveTextContent("/classrooms/c1?panel=announcements");
+    fireEvent.click(menuBtn);
+    fireEvent.click(within(screen.getByRole("menu", { hidden: true })).getByText("設定"));
+    expect(screen.getByTestId("loc")).toHaveTextContent(
+      "/classrooms/c1?panel=announcements&classroomSettings=1",
+    );
   });
 });
