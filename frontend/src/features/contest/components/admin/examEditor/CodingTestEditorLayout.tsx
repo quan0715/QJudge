@@ -528,6 +528,7 @@ const CodingTestEditorLayout: React.FC<CodingTestEditorLayoutProps> = ({
                     kind="ghost"
                     size="sm"
                     data-testid="contest-editor-open-source"
+                    data-navigation=""
                     renderIcon={sourcePanelOpen ? Close : Add}
                     onClick={toggleSourcePanel}
                   >

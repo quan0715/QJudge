@@ -57,7 +57,7 @@ const ProblemTreeItem: React.FC<{
       as="div"
       data-problem-id={problem.id}
     >
-      <ListItem active={isActive} onClick={onSelect}>
+      <ListItem active={isActive} navigates onClick={onSelect}>
         <ListItemLeading>
           {!locked && (
             <div

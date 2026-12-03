@@ -21,7 +21,7 @@ const contest = {
 };
 const state = { contest: { ...contest }, initialLoading: false, rosterAvailable: true, rosterStale: false, started: 2 };
 const retryRoster = vi.fn();
-vi.mock("./steps/ComposeStep", () => ({ default: () => <input aria-label="Question editor" /> }));
+vi.mock("./steps/ComposeStep", () => ({ default: () => <><button data-navigation>Next question</button><input aria-label="Question editor" /></> }));
 vi.mock("./steps/PublishStep", () => ({ default: () => <input aria-label="Schedule editor" /> }));
 vi.mock("./steps/ProctorStep", () => ({ default: () => <p>Monitoring</p> }));
 vi.mock("./steps/GradeStep", () => ({ default: () => null }));
@@ -102,94 +102,116 @@ it("waits for the paper grading summary before selecting the default step", asyn
   await waitFor(() => expect(screen.getByTestId("location").textContent).toBe(root + "/results"));
 });
 
-it("keeps the current step on cancel and enters compose only on confirmation", async () => {
+function attemptEdit(label: string) {
+  const editor = screen.getByLabelText(label);
+  return fireEvent.pointerDown(editor);
+}
+
+it("goes straight to an edit step and shows it without asking", async () => {
   start(root + "/proctor");
-  const link = await screen.findByRole("link", { name: "出題" });
-  fireEvent.click(link);
-  expect(await screen.findByRole("dialog")).toHaveTextContent("2");
-  fireEvent.click(screen.getByRole("button", { name: "取消" }));
-  expect(screen.getByTestId("location").textContent).toBe(root + "/proctor");
-  fireEvent.click(link);
-  fireEvent.click(screen.getByRole("button", { name: "繼續修改" }));
-  await waitFor(() => expect(screen.getByTestId("location").textContent).toBe(root + "/compose"));
+  fireEvent.click(await screen.findByRole("link", { name: "出題" }));
+  expect(await screen.findByLabelText("Question editor")).toBeVisible();
+  expect(screen.getByTestId("location").textContent).toBe(root + "/compose");
+  expect(screen.queryByRole("dialog")).toBeNull();
 });
 
 it.each([
   ["/compose", "Question editor"], ["/publish", "Schedule editor"],
   ["?panel=problem_editor", "Question editor"], ["?panel=settings", "Schedule editor"],
-])("asks before mounting the editor on direct or legacy entry %s", async (entry, editor) => {
+])("asks on the first edit after direct or legacy entry %s", async (entry, label) => {
   start(root + entry);
+  expect(await screen.findByLabelText(label)).toBeVisible();
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(attemptEdit(label)).toBe(false);
   expect(await screen.findByRole("dialog")).toHaveTextContent("已有 2 位學生作答");
-  expect(screen.queryByLabelText(editor)).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "繼續修改" }));
-  expect(await screen.findByLabelText(editor)).toBeVisible();
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(screen.getByLabelText(label)).toHaveFocus();
+  expect(attemptEdit(label)).toBe(true);
   expect(screen.queryByRole("dialog")).toBeNull();
 });
 
-it("rechecks browser history entry and cancels to a safe step", async () => {
-  start(root + "/proctor");
-  fireEvent.click(await screen.findByRole("link", { name: "出題" }));
+it("keeps showing the step when the teacher cancels and asks again on the next edit", async () => {
+  start(root + "/compose");
+  await screen.findByLabelText("Question editor");
+  attemptEdit("Question editor");
+  fireEvent.click(await screen.findByRole("button", { name: "取消" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(screen.getByTestId("location").textContent).toBe(root + "/compose");
+  expect(screen.getByLabelText("Question editor")).toBeVisible();
+  expect(fireEvent.keyDown(screen.getByLabelText("Question editor"), { key: "a" })).toBe(false);
+  expect(await screen.findByRole("dialog")).toBeVisible();
+});
+
+it("lets the teacher navigate and move focus without asking", async () => {
+  start(root + "/compose");
+  await screen.findByLabelText("Question editor");
+  expect(fireEvent.pointerDown(screen.getByRole("button", { name: "Next question" }))).toBe(true);
+  expect(fireEvent.keyDown(screen.getByLabelText("Question editor"), { key: "Tab" })).toBe(true);
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+it("stops drags from starting before the edit is confirmed", async () => {
+  start(root + "/compose");
+  await screen.findByLabelText("Question editor");
+  const moved = vi.fn();
+  window.addEventListener("pointermove", moved);
+  fireEvent.pointerMove(screen.getByRole("button", { name: "Next question" }));
+  window.removeEventListener("pointermove", moved);
+  expect(moved).not.toHaveBeenCalled();
+});
+
+it("asks again after leaving the step", async () => {
+  start(root + "/compose");
+  await screen.findByLabelText("Question editor");
+  attemptEdit("Question editor");
   fireEvent.click(await screen.findByRole("button", { name: "繼續修改" }));
-  expect(await screen.findByLabelText("Question editor")).toBeVisible();
-  expect(screen.queryByRole("dialog")).toBeNull();
-  fireEvent.click(screen.getByRole("link", { name: "監考" }));
-  await screen.findByText("Monitoring");
-  fireEvent.click(screen.getByRole("button", { name: "Browser back" }));
-  expect(await screen.findByRole("dialog")).toHaveTextContent("2");
-  expect(screen.queryByLabelText("Question editor")).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: "取消" }));
-  await waitFor(() => expect(screen.getByTestId("location").textContent).toBe(root + "/proctor"));
+  fireEvent.click(screen.getByRole("link", { name: "發布" }));
+  await screen.findByLabelText("Schedule editor");
+  attemptEdit("Schedule editor");
+  expect(await screen.findByRole("dialog")).toBeVisible();
 });
 
-it("offers retry without mounting an edit step when the first roster request failed", async () => {
+it("offers a roster retry on edit when the roster is unknown and asks once it loads", async () => {
   state.rosterAvailable = false;
-  start(root + "/publish");
-  expect(await screen.findByRole("alert")).toBeVisible();
-  expect(screen.queryByLabelText("Schedule editor")).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: "重試" }));
-  expect(retryRoster).toHaveBeenCalledOnce();
-});
-
-it.each([0, 2])("requires a fresh roster for a new edit when the previous snapshot counted %i", async (count) => {
-  state.started = count;
-  const refresh = start(root + "/proctor");
-  await screen.findByText("Monitoring");
-  state.rosterStale = true;
-  refresh();
-  fireEvent.click(screen.getByRole("link", { name: "出題" }));
+  const refresh = start(root + "/publish");
+  expect(await screen.findByLabelText("Schedule editor")).toBeVisible();
+  expect(screen.queryByRole("alert")).toBeNull();
+  attemptEdit("Schedule editor");
   expect(await screen.findByRole("alert")).toHaveTextContent("無法載入考生名單");
   expect(screen.queryByRole("dialog")).toBeNull();
-  expect(screen.queryByLabelText("Question editor")).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "重試" }));
   expect(retryRoster).toHaveBeenCalledOnce();
-  state.rosterStale = false;
+  state.rosterAvailable = true;
   state.started = 3;
   refresh();
   expect(await screen.findByRole("dialog")).toHaveTextContent("已有 3 位學生作答");
 });
 
-it("retains the current edit draft after a failed background refresh but protects the next editor", async () => {
+it("keeps an editor that opened with no affected students editable after a later refresh", async () => {
   state.started = 0;
   const refresh = start(root + "/compose");
   const editor = await screen.findByLabelText("Question editor");
+  expect(attemptEdit("Question editor")).toBe(true);
   fireEvent.change(editor, { target: { value: "Unsaved draft" } });
   state.rosterStale = true;
+  state.started = 1;
   refresh();
   expect(screen.getByLabelText("Question editor")).toHaveValue("Unsaved draft");
+  expect(attemptEdit("Question editor")).toBe(true);
   expect(screen.queryByRole("alert")).toBeNull();
-  fireEvent.click(screen.getByRole("link", { name: "發布" }));
-  expect(await screen.findByRole("alert")).toBeVisible();
-  expect(screen.queryByLabelText("Schedule editor")).toBeNull();
+  expect(screen.queryByRole("dialog")).toBeNull();
 });
 
 it.each([
   ["a draft", { status: "draft" }],
   ["an exam that has not started", { startTime: "2089-01-01" }],
-])("opens the editor for %s even when the roster failed to load", async (_label, patch) => {
+])("never asks for %s, even when the roster failed to load", async (_label, patch) => {
   state.contest = { ...contest, ...patch };
   state.rosterAvailable = false;
   start(root + "/compose");
-  expect(await screen.findByLabelText("Question editor")).toBeVisible();
+  await screen.findByLabelText("Question editor");
+  expect(attemptEdit("Question editor")).toBe(true);
   expect(screen.queryByRole("alert")).toBeNull();
   expect(screen.queryByRole("dialog")).toBeNull();
 });

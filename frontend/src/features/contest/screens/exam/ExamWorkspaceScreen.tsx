@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { Navigate, useLocation, useNavigate, useNavigationType, useParams, useSearchParams } from "react-router-dom";
+import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { hasStartedExam, isContestManagerScopeRole, type ContestDetail } from "@/core/entities/contest.entity";
 import { TeacherWorkspaceFrame } from "@/features/app/components/workspace/TeacherWorkspaceChrome";
@@ -11,6 +11,7 @@ import { useAdminParticipantsPolling } from "../../hooks/useAdminParticipantsPol
 import { useExamGradingProgressQuery } from "../../hooks/useExamGradingProgress";
 import { PageLoading } from "@/shared/ui/PageLoading";
 import { AppShell, Button, ConfirmDialog } from "@/shared/ui/kit";
+import { ExamEditGuard } from "./ExamEditGuard";
 import { ExamHeader } from "./ExamHeader";
 import { ExamTopBar } from "./ExamTopBar";
 import { ExamWorkspaceSlots } from "./ExamWorkspaceSlots";
@@ -26,8 +27,7 @@ const steps = {
 function Workspace({ contest, classroomId }: { contest: ContestDetail; classroomId: string }) {
   const { step } = useParams();
   const [params] = useSearchParams();
-  const { hash, key, pathname } = useLocation();
-  const navigationType = useNavigationType();
+  const { hash, pathname } = useLocation();
   const navigate = useNavigate();
   const { t } = useTranslation("contest");
   const { participants, participantsLoaded, participantsStale, refreshParticipants, initialLoading } = useContestAdmin();
@@ -48,7 +48,6 @@ function Workspace({ contest, classroomId }: { contest: ContestDetail; classroom
     status: contest.status, contestType: contest.contestType, resultsPublished: contest.resultsPublished,
     startMs: start, endMs: end, pendingGrading: progress?.pending ?? null,
   }, now);
-  const [target, setTarget] = useState<ExamStep | null>(null);
   const [exportOpen, setExportOpen] = useState(false);
   const [actionHost, setActionHost] = useState<HTMLDivElement | null>(null);
   const [saveError, setSaveError] = useState("");
@@ -62,21 +61,20 @@ function Workspace({ contest, classroomId }: { contest: ContestDetail; classroom
   const rosterFresh = participantsLoaded && !participantsStale;
   // Only a published exam past its start can have answers that an edit would affect.
   const attemptsPossible = contest.status !== "draft" && now >= start;
-
-  // A confirmation covers this visit, including query changes made by the editor.
-  // A history traversal or a fresh tab always evaluates the roster again.
-  const [visit, setVisit] = useState({ key, pathname, approved: false, nextPath: "" });
   const edit = step === "compose" || step === "publish";
-  if (visit.key !== key) {
-    setVisit({ key, pathname, nextPath: "", approved: navigationType !== "POP" &&
-      ((visit.nextPath === pathname && rosterFresh) || (visit.pathname === pathname && visit.approved)) });
-  } else if (edit && !visit.approved && !initialLoading && (!attemptsPossible || (rosterFresh && started === 0))) {
+
+  // Teachers may read an edit step freely; the first change on each visit to it asks once.
+  const [approval, setApproval] = useState({ pathname, approved: false, pending: false });
+  const attemptTarget = useRef<HTMLElement | null>(null);
+  if (approval.pathname !== pathname) {
+    setApproval({ pathname, approved: false, pending: false });
+  } else if (edit && !approval.approved && !initialLoading && (!attemptsPossible || (rosterFresh && started === 0))) {
     // A later poll must not interrupt an editor that legitimately opened with no affected students.
-    setVisit({ ...visit, approved: true });
+    setApproval({ ...approval, approved: true, pending: false });
   }
-  const needsEntryConfirm = edit && attemptsPossible && rosterFresh && started > 0 && !visit.approved;
-  const rosterUnavailable = edit && attemptsPossible && !visit.approved && !rosterFresh;
-  const pendingRosterFailure = !!target && !rosterFresh;
+  const guarded = edit && !approval.approved;
+  const confirming = approval.pending && rosterFresh && started > 0;
+  const rosterUnavailable = approval.pending && !rosterFresh;
   const [retryingRoster, setRetryingRoster] = useState(false);
   async function retryRoster() {
     setRetryingRoster(true);
@@ -93,39 +91,37 @@ function Workspace({ contest, classroomId }: { contest: ContestDetail; classroom
     return <Navigate replace to={{ pathname: examStepPath(classroomId, contest.id, legacy ?? (isExamStep(step) ? step : natural)), search: canonical.toString(), hash }} />;
   }
 
-  async function goTo(path: string, approved = false) {
+  async function goTo(path: string) {
     if (leaving.current) return;
     leaving.current = true;
     try {
       await beforeLeave.current?.();
       setSaveError("");
-      setTarget(null);
-      if (approved) setVisit((previous) => ({ ...previous, nextPath: path }));
       navigate(path);
     } catch (error) {
-      setTarget(null);
       setSaveError(error instanceof Error ? error.message : t("examWorkspace.saveFailed"));
     } finally {
       leaving.current = false;
     }
   }
   function requestStep(next: ExamStep) {
-    if (next === step) return;
-    if (contest.status !== "draft" && rosterFresh && Date.now() >= start && started > 0 && (next === "compose" || next === "publish")) {
-      setTarget(next);
-      return;
-    }
-    void goTo(examStepPath(classroomId, contest.id, next));
+    if (next !== step) void goTo(examStepPath(classroomId, contest.id, next));
   }
   if (initialLoading) return <PageLoading />;
-  const safeStep = natural === "compose" || natural === "publish" ? "proctor" : natural;
+  const requestEdit = (target: HTMLElement) => {
+    attemptTarget.current = target;
+    setApproval((previous) => ({ ...previous, pending: true }));
+  };
   const cancelEdit = () => {
-    if (needsEntryConfirm || rosterUnavailable) navigate(examStepPath(classroomId, contest.id, safeStep), { replace: true });
-    setTarget(null);
+    attemptTarget.current = null;
+    setApproval((previous) => ({ ...previous, pending: false }));
   };
   const approveEdit = () => {
-    if (target) void goTo(examStepPath(classroomId, contest.id, target), true);
-    else setVisit((previous) => ({ ...previous, approved: true }));
+    setApproval((previous) => ({ ...previous, approved: true, pending: false }));
+    const target = attemptTarget.current;
+    attemptTarget.current = null;
+    // Hand focus back so the teacher can keep typing where they started.
+    window.setTimeout(() => target?.focus(), 0);
   };
   const Step = steps[step];
   const previewPath = getClassroomContestDashboardPath(classroomId, contest.id) + "/exam-preview";
@@ -135,19 +131,21 @@ function Workspace({ contest, classroomId }: { contest: ContestDetail; classroom
         <ExamHeader contest={contest} count={participants.length} actions={<div ref={setActionHost} className={styles.actions} />} />
         {saveError && <div role="alert">{saveError}</div>}
         <div className={styles.content}>
-          {(rosterUnavailable || pendingRosterFailure) && <div role="alert" className={styles.rosterError}>
+          {rosterUnavailable && <div role="alert" className={styles.rosterError}>
             <span>{t("examWorkspace.editConfirm.rosterError")}</span>
             <Button disabled={retryingRoster} onClick={() => void retryRoster()}>{t("examWorkspace.editConfirm.retry")}</Button>
             <Button kind="ghost" onClick={cancelEdit}>{t("examWorkspace.editConfirm.cancel")}</Button>
           </div>}
-          {!rosterUnavailable && !needsEntryConfirm && <Suspense fallback={<PageLoading />}>
-            <Step contestId={contest.id} contest={contest} onExport={() => setExportOpen(true)}
-              onPreview={() => window.open(previewPath, "_blank", "noopener")}
-              onOpenSettings={() => requestStep("publish")} />
-          </Suspense>}
+          <ExamEditGuard active={guarded} onAttempt={requestEdit}>
+            <Suspense fallback={<PageLoading />}>
+              <Step contestId={contest.id} contest={contest} onExport={() => setExportOpen(true)}
+                onPreview={() => window.open(previewPath, "_blank", "noopener")}
+                onOpenSettings={() => requestStep("publish")} />
+            </Suspense>
+          </ExamEditGuard>
         </div>
       </AppShell>
-      <ConfirmDialog open={(!!target && rosterFresh) || needsEntryConfirm} title={t("examWorkspace.editConfirm.title")}
+      <ConfirmDialog open={confirming} title={t("examWorkspace.editConfirm.title")}
         body={t("examWorkspace.editConfirm.body", { count: started })}
         cancelLabel={t("examWorkspace.editConfirm.cancel")} confirmLabel={t("examWorkspace.editConfirm.confirm")}
         onCancel={cancelEdit} onConfirm={approveEdit} />

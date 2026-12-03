@@ -111,6 +111,7 @@ export function WorkbenchEditRailEntry({
         <ListItem
           active={active}
           ariaCurrent={active ? "page" : undefined}
+          navigates
           onClick={onSelect}
           className={styles.rowSelect}
           secondaryAction={
