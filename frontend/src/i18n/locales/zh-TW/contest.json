@@ -1,4 +1,30 @@
 {
+  "examWorkspace": {
+    "steps": {
+      "compose": "出題",
+      "publish": "發布",
+      "proctor": "監考",
+      "grade": "批改",
+      "results": "成績"
+    },
+    "editConfirm": {
+      "title": "修改考試？",
+      "body": "已有 {{count}} 位學生作答，修改會影響他們。",
+      "confirm": "繼續修改",
+      "cancel": "取消"
+    },
+    "results": {
+      "unpublished": "未公布"
+    },
+    "navigation": "考試步驟",
+    "types": {
+      "coding": "程式考試",
+      "paper_exam": "紙本考試"
+    },
+    "participants": "{{count}} 位考生",
+    "saveFailed": "無法儲存變更",
+    "loadFailed": "無法載入考試"
+  },
   "access": {
     "open": "免密碼",
     "requiresPassword": "需要密碼"

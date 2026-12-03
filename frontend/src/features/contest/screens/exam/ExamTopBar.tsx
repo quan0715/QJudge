@@ -1,0 +1,45 @@
+import { useQuery } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
+import type { ContestDetail } from "@/core/entities/contest.entity";
+import { TeacherClassroomSwitcher, TeacherWorkspaceActions } from "@/features/app/components/workspace/TeacherWorkspaceChrome";
+import { getClassroom } from "@/infrastructure/api/repositories/classroom.repository";
+import { usePublishPageContext } from "@/shared/contexts/PageContextProvider";
+import { FlushToolbar, ToolbarBrand, ToolbarDivider, ToolbarSpacer, LifecycleStep, Switcher } from "@/shared/ui/kit";
+import { EXAM_STEPS, examStepPath, examStepStates, type ExamStep } from "../../domain/examLifecycle";
+import styles from "./ExamWorkspaceScreen.module.scss";
+
+type Props = {
+  classroomId: string; contest: ContestDetail; step: ExamStep; natural: ExamStep;
+  progress: { graded: number; pending: number } | null;
+  requestStep: (step: ExamStep) => void; goTo: (path: string) => void;
+};
+
+export function ExamTopBar({ classroomId, contest, step, natural, progress, requestStep, goTo }: Props) {
+  const { t } = useTranslation("contest");
+  const { data: classroom } = useQuery({
+    queryKey: ["teacher-classroom", classroomId], queryFn: async () => (await getClassroom(classroomId)) ?? null,
+  });
+  usePublishPageContext({ type: "contest", label: contest.name, ids: { contest_id: contest.id } });
+  const states = examStepStates(step, natural);
+  const exams = classroom?.contests.map((exam) => ({ id: exam.contestId, label: exam.contestName, current: exam.contestId === contest.id })) ?? [];
+  if (!exams.some((exam) => exam.current)) exams.unshift({ id: contest.id, label: contest.name, current: true });
+  return <div className={styles.toolbar}>
+    <FlushToolbar label={t("examWorkspace.navigation")}>
+      <ToolbarBrand>QJudge@Edu</ToolbarBrand><ToolbarDivider />
+      <TeacherClassroomSwitcher classroomId={classroomId} classroom={classroom ?? undefined} goTo={goTo} />
+      <span className={styles.chevron} aria-hidden="true">›</span>
+      <Switcher label={contest.name} items={exams} onSelect={(id) => { if (id !== contest.id) goTo(examStepPath(classroomId, id)); }} />
+      <ToolbarDivider />
+      {EXAM_STEPS.map((item, i) => {
+        const meta = item === "grade" && progress ? progress.graded + "/" + (progress.graded + progress.pending)
+          : item === "results" && !contest.resultsPublished ? t("examWorkspace.results.unpublished") : undefined;
+        return <LifecycleStep key={item} index={i + 1} state={states[item]} label={t("examWorkspace.steps." + item)}
+          meta={meta} to={examStepPath(classroomId, contest.id, item)} onClick={(event) => {
+            event.preventDefault();
+            requestStep(item);
+          }} />;
+      })}
+      <ToolbarSpacer /><TeacherWorkspaceActions />
+    </FlushToolbar>
+  </div>;
+}

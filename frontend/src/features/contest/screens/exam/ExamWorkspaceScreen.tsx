@@ -1,0 +1,141 @@
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import { hasStartedExam, isContestManagerScopeRole, type ContestDetail } from "@/core/entities/contest.entity";
+import { TeacherWorkspaceFrame } from "@/features/app/components/workspace/TeacherWorkspaceChrome";
+import { AdminPanelRefreshProvider, ContestAdminProvider, ContestProvider, useContest, useContestAdmin } from "../../contexts";
+import { defaultExamStep, examStepPath, isExamStep, legacyAdminStep, type ExamStep } from "../../domain/examLifecycle";
+import { resolveRetiredAdminQuery } from "../../domain/retiredAdminQuery";
+import { getClassroomContestDashboardPath } from "../../domain/contestRoutePolicy";
+import { useAdminParticipantsPolling } from "../../hooks/useAdminParticipantsPolling";
+import { useExamGradingProgressQuery } from "../../hooks/useExamGradingProgress";
+import { PageLoading } from "@/shared/ui/PageLoading";
+import { AppShell, ConfirmDialog } from "@/shared/ui/kit";
+import { ExamHeader } from "./ExamHeader";
+import { ExamTopBar } from "./ExamTopBar";
+import { ExamWorkspaceSlots } from "./ExamWorkspaceSlots";
+import styles from "./ExamWorkspaceScreen.module.scss";
+
+const ExportDialog = lazy(() => import("../../components/admin/ContestExportDialog"));
+const steps = {
+  compose: lazy(() => import("./steps/ComposeStep")), publish: lazy(() => import("./steps/PublishStep")),
+  proctor: lazy(() => import("./steps/ProctorStep")), grade: lazy(() => import("./steps/GradeStep")),
+  results: lazy(() => import("./steps/ResultsStep")),
+};
+
+function Workspace({ contest, classroomId }: { contest: ContestDetail; classroomId: string }) {
+  const { step } = useParams();
+  const [params] = useSearchParams();
+  const { hash } = useLocation();
+  const navigate = useNavigate();
+  const { t } = useTranslation("contest");
+  const { participants, initialLoading } = useContestAdmin();
+  useAdminParticipantsPolling(contest);
+  const [now, setNow] = useState(Date.now);
+  const start = Date.parse(contest.startTime);
+  const end = Date.parse(contest.endTime);
+  useEffect(() => {
+    const next = [start, end].find((boundary) => boundary > now);
+    if (!next) return;
+    const timer = window.setTimeout(() => setNow(Date.now()), Math.min(2147483647, Math.max(0, next - Date.now())));
+    return () => clearTimeout(timer);
+  }, [start, end, now]);
+  const needsProgress = contest.contestType === "paper_exam" && contest.status === "published" && now >= end;
+  const grading = useExamGradingProgressQuery(contest.id, needsProgress);
+  const progress = needsProgress ? grading.data ?? null : null;
+  const natural = defaultExamStep({
+    status: contest.status, contestType: contest.contestType, resultsPublished: contest.resultsPublished,
+    startMs: start, endMs: end, pendingGrading: progress?.pending ?? null,
+  }, now);
+  const [target, setTarget] = useState<ExamStep | null>(null);
+  const [exportOpen, setExportOpen] = useState(false);
+  const [actionHost, setActionHost] = useState<HTMLDivElement | null>(null);
+  const [saveError, setSaveError] = useState("");
+  const beforeLeave = useRef<(() => Promise<void>) | undefined>(undefined);
+  const registerBeforeLeave = useCallback((flush: (() => Promise<void>) | undefined) => {
+    beforeLeave.current = flush;
+    return () => { if (beforeLeave.current === flush) beforeLeave.current = undefined; };
+  }, []);
+  const leaving = useRef(false);
+  const started = participants.filter(hasStartedExam).length;
+
+  if (params.has("panel") || !isExamStep(step)) {
+    const canonical = resolveRetiredAdminQuery(params, contest.contestType) ?? new URLSearchParams(params);
+    const legacy = legacyAdminStep(canonical, contest.contestType);
+    if (!legacy && !isExamStep(step) && !contest.resultsPublished && needsProgress && grading.isPending) return <PageLoading />;
+    if (canonical.get("panel") === "clarifications") canonical.set("tab", "clarifications");
+    canonical.delete("panel");
+    canonical.delete("workbench_mode");
+    return <Navigate replace to={{ pathname: examStepPath(classroomId, contest.id, legacy ?? (isExamStep(step) ? step : natural)), search: canonical.toString(), hash }} />;
+  }
+
+  async function goTo(path: string) {
+    if (leaving.current) return;
+    leaving.current = true;
+    try {
+      await beforeLeave.current?.();
+      setSaveError("");
+      setTarget(null);
+      navigate(path);
+    } catch (error) {
+      setTarget(null);
+      setSaveError(error instanceof Error ? error.message : t("examWorkspace.saveFailed"));
+    } finally {
+      leaving.current = false;
+    }
+  }
+  function requestStep(next: ExamStep) {
+    if (next === step) return;
+    if (Date.now() >= start && started > 0 && (next === "compose" || next === "publish")) {
+      setTarget(next);
+      return;
+    }
+    void goTo(examStepPath(classroomId, contest.id, next));
+  }
+  if (initialLoading) return <PageLoading />;
+  const Step = steps[step];
+  const previewPath = getClassroomContestDashboardPath(classroomId, contest.id) + "/exam-preview";
+  return <ExamWorkspaceSlots.Provider value={{ actionHost, registerBeforeLeave, requestStep }}>
+    <TeacherWorkspaceFrame>
+      <AppShell topBar={<ExamTopBar classroomId={classroomId} contest={contest} step={step} natural={natural} progress={progress} requestStep={requestStep} goTo={goTo} />}>
+        <ExamHeader contest={contest} count={participants.length} actions={<div ref={setActionHost} className={styles.actions} />} />
+        {saveError && <div role="alert">{saveError}</div>}
+        <div className={styles.content}>
+          <Suspense fallback={<PageLoading />}>
+            <Step contestId={contest.id} contest={contest} onExport={() => setExportOpen(true)}
+              onPreview={() => window.open(previewPath, "_blank", "noopener")}
+              onOpenSettings={() => requestStep("publish")} />
+          </Suspense>
+        </div>
+      </AppShell>
+      <ConfirmDialog open={!!target} title={t("examWorkspace.editConfirm.title")}
+        body={t("examWorkspace.editConfirm.body", { count: started })}
+        cancelLabel={t("examWorkspace.editConfirm.cancel")} confirmLabel={t("examWorkspace.editConfirm.confirm")}
+        onCancel={() => setTarget(null)} onConfirm={() => { if (target) void goTo(examStepPath(classroomId, contest.id, target)); }} />
+      {exportOpen && <Suspense fallback={<PageLoading />}><ExportDialog open onClose={() => setExportOpen(false)} contest={contest} contestId={contest.id} /></Suspense>}
+    </TeacherWorkspaceFrame>
+  </ExamWorkspaceSlots.Provider>;
+}
+
+function AuthorizedExam({ classroomId, contestId }: { classroomId: string; contestId: string }) {
+  const { contest, loading, error } = useContest();
+  const { step } = useParams();
+  const { t } = useTranslation("contest");
+  if (!contest || contest.id !== contestId) {
+    return loading ? <PageLoading /> : <p role="alert">{error ?? t("examWorkspace.loadFailed")}</p>;
+  }
+  if (!contest.permissions?.canEditContest && !isContestManagerScopeRole(contest.currentUserRole)) {
+    return <Navigate replace to={getClassroomContestDashboardPath(classroomId, contestId)} />;
+  }
+  return <ContestAdminProvider contestId={contestId} loadEvents={step === "proctor"}>
+    <Workspace contest={contest} classroomId={classroomId} />
+  </ContestAdminProvider>;
+}
+
+export default function ExamWorkspaceScreen() {
+  const { contestId, classroomId } = useParams();
+  if (!contestId || !classroomId) return <Navigate replace to="/classrooms" />;
+  return <ContestProvider key={contestId} contestId={contestId} enableRuntimePolling={false}>
+    <AdminPanelRefreshProvider><AuthorizedExam classroomId={classroomId} contestId={contestId} /></AdminPanelRefreshProvider>
+  </ContestProvider>;
+}

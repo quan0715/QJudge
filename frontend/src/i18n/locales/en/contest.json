@@ -1,4 +1,30 @@
 {
+  "examWorkspace": {
+    "steps": {
+      "compose": "Compose",
+      "publish": "Publish",
+      "proctor": "Proctor",
+      "grade": "Grade",
+      "results": "Results"
+    },
+    "editConfirm": {
+      "title": "Edit this exam?",
+      "body": "{{count}} students have started answering. Changes will affect them.",
+      "confirm": "Continue editing",
+      "cancel": "Cancel"
+    },
+    "results": {
+      "unpublished": "Unpublished"
+    },
+    "navigation": "Exam steps",
+    "types": {
+      "coding": "Coding exam",
+      "paper_exam": "Written exam"
+    },
+    "participants": "{{count}} students",
+    "saveFailed": "Could not save changes",
+    "loadFailed": "Could not load the exam"
+  },
   "access": {
     "open": "No password",
     "requiresPassword": "Requires Password"

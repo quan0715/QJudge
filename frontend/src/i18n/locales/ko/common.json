@@ -284,7 +284,8 @@
     "problemList": "문제 목록",
     "problems": "문제",
     "questionBanks": "문제 은행",
-    "submissions": "제출 기록"
+    "submissions": "제출 기록",
+    "backToClassroom": "교실로 돌아가기"
   },
   "oauth": {
     "authorize": {
@@ -412,7 +413,8 @@
     "timeLimit": "시간 제한(ms)",
     "type": "유형",
     "untitled": "제목 없음",
-    "usedInContests": "시험 {{count}}건"
+    "usedInContests": "시험 {{count}}건",
+    "noBank": "아직 문제 은행이 없습니다"
   },
   "questionType": {
     "description": {
@@ -590,5 +592,14 @@
     "design": "디자인",
     "trophy": "대회",
     "idea": "프로젝트"
+  },
+  "answering": {
+    "runtimeNav": {
+      "startsIn": "시작까지 {{time}}"
+    }
+  },
+  "ui": {
+    "collapseSidebar": "사이드바 접기",
+    "expandSidebar": "사이드바 펼치기"
   }
 }

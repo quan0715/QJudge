@@ -13,12 +13,16 @@ export function summarizeGrading(summary: ExamDashboardSummaryDto) {
   return { graded, pending };
 }
 
-export function useExamGradingProgress(contestId: string, enabled: boolean) {
-  const { data } = useQuery({
+export function useExamGradingProgressQuery(contestId: string, enabled: boolean) {
+  return useQuery({
     queryKey: ["exam-grading-progress", contestId],
     queryFn: () => getExamDashboardSummary(contestId),
     select: summarizeGrading,
     enabled,
   });
+}
+
+export function useExamGradingProgress(contestId: string, enabled: boolean) {
+  const { data } = useExamGradingProgressQuery(contestId, enabled);
   return enabled ? data ?? null : null;
 }

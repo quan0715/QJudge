@@ -284,7 +284,8 @@
     "problemList": "問題一覧",
     "problems": "問題",
     "questionBanks": "問題集",
-    "submissions": "提出履歴"
+    "submissions": "提出履歴",
+    "backToClassroom": "クラスに戻る"
   },
   "oauth": {
     "authorize": {
@@ -412,7 +413,8 @@
     "timeLimit": "時間制限(ms)",
     "type": "タイプ",
     "untitled": "無題",
-    "usedInContests": "{{count}} 件の試験"
+    "usedInContests": "{{count}} 件の試験",
+    "noBank": "問題バンクはまだありません"
   },
   "questionType": {
     "description": {
@@ -590,5 +592,14 @@
     "design": "デザイン",
     "trophy": "コンテスト",
     "idea": "プロジェクト"
+  },
+  "answering": {
+    "runtimeNav": {
+      "startsIn": "開始まで {{time}}"
+    }
+  },
+  "ui": {
+    "collapseSidebar": "サイドバーを折りたたむ",
+    "expandSidebar": "サイドバーを展開"
   }
 }

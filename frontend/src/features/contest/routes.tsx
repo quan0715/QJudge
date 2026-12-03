@@ -6,7 +6,7 @@ import { ContestProvider } from "./contexts/ContestContext";
 
 const ContestDashboardScreen = lazy(() => import("./screens/ContestDashboardScreen"));
 const ContestSolveScreen = lazy(() => import("./screens/ContestSolveScreen"));
-const AdminDashboardScreen = lazy(() => import("./screens/admin/AdminDashboardScreen"));
+const ExamWorkspaceScreen = lazy(() => import("./screens/exam/ExamWorkspaceScreen"));
 const AttendanceProjectionScreen = lazy(() => import("./screens/admin/attendance/AttendanceProjectionScreen"));
 const StudentAttendanceScanScreen = lazy(() => import("./screens/attendance/StudentAttendanceScanScreen"));
 const StudentExamDemoScreen = lazy(() => import("./screens/examDemo/StudentExamDemoScreen"));
@@ -59,10 +59,10 @@ export const classroomContestRouteChildren = (
  */
 export const classroomContestAdminRoute = (
   <Route
-    path="/classrooms/:classroomId/contest/:contestId/admin"
+    path="/classrooms/:classroomId/contest/:contestId/admin/:step?"
     element={
       <RouteLoadingBoundary>
-        <AdminDashboardScreen />
+        <ExamWorkspaceScreen />
       </RouteLoadingBoundary>
     }
   />

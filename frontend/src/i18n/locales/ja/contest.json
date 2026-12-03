@@ -1,4 +1,30 @@
 {
+  "examWorkspace": {
+    "steps": {
+      "compose": "作問",
+      "publish": "公開",
+      "proctor": "試験監督",
+      "grade": "採点",
+      "results": "成績"
+    },
+    "editConfirm": {
+      "title": "試験を変更しますか？",
+      "body": "{{count}} 人の学生が解答を開始しています。変更はその学生に影響します。",
+      "confirm": "変更を続ける",
+      "cancel": "キャンセル"
+    },
+    "results": {
+      "unpublished": "未公開"
+    },
+    "navigation": "試験の手順",
+    "types": {
+      "coding": "プログラミング試験",
+      "paper_exam": "筆記試験"
+    },
+    "participants": "受験者 {{count}} 人",
+    "saveFailed": "変更を保存できませんでした",
+    "loadFailed": "試験を読み込めませんでした"
+  },
   "access": {
     "open": "パスワード不要",
     "requiresPassword": "パスワード必須"
@@ -117,7 +143,8 @@
         "endTime": "終了時間",
         "examParticipants": "受験者数",
         "onlineParticipants": "オンライン人数",
-        "startTime": "開始時間"
+        "startTime": "開始時間",
+        "contestType": "試験形式"
       },
       "participants": {
         "empty": "学生はいません",
@@ -126,7 +153,17 @@
         "loading": "学生一覧を読み込み中",
         "search": "学生を検索",
         "searchPlaceholder": "表示名またはユーザー名を検索...",
-        "title": "学生一覧"
+        "title": "学生一覧",
+        "studentQr": {
+          "cameraUnavailable": "カメラを使用できません。検索欄から受験者を選択してください。",
+          "heading": "受験者のQRコードをスキャン",
+          "invalid": "QJudgeの受験者用QRコードではありません。",
+          "notFound": "該当する受験者が見つかりません。",
+          "ready": "受験者の試験トップページに表示されるQRコードをスキャンしてください。",
+          "requesting": "カメラを起動しています…",
+          "selected": "受験者を選択しました。",
+          "wrongContest": "このQRコードは別の試験のものです。"
+        }
       },
       "questionStats": {
         "empty": "回答分布データはまだありません",
@@ -147,7 +184,8 @@
         "statusFilter": "提出状態で絞り込む",
         "statusFilterAria": "提出状態で絞り込む"
       },
-      "tabsAriaLabel": "教師管理概要タブ"
+      "tabsAriaLabel": "教師管理概要タブ",
+      "contestInfo": "試験情報"
     },
     "events": {
       "critical": "高リスクイベント",
@@ -363,7 +401,8 @@
         "reviewDescription": "設定を確認して学生に公開します",
         "title": "コンテスト準備手順"
       },
-      "studentView": "学生に見える表示"
+      "studentView": "学生に見える表示",
+      "infoLabel": "試験情報"
     },
     "screen": {
       "actions": {
@@ -435,7 +474,19 @@
       "timelineProgress": "時間進捗",
       "title": "コマンドセンター",
       "violationCount": "異常イベント数",
-      "violationCountAria": "異常イベント数、イベントパネルへ移動"
+      "violationCountAria": "異常イベント数、イベントパネルへ移動",
+      "studentDistribution": "答案の提出状況"
+    },
+    "resultsPublication": "成績公開",
+    "insight": {
+      "violationTrend": "違反件数の推移",
+      "peopleUnit": "人",
+      "submittedOf": "提出済み {{submitted}} / {{total}} 人",
+      "totalStudents": "受験者 {{count}} 人",
+      "noDistribution": "提出データはまだありません",
+      "violations": "違反イベント",
+      "gradingLoading": "採点データを読み込んでいます",
+      "noViolations": "違反はまだ記録されていません"
     }
   },
   "adminPreparationDashboard": {
@@ -482,7 +533,8 @@
       "loadAnswersFailed": "解答記錄の読み込みに失敗しました",
       "loadAnswersSubtitle": "データの不整合を避けるため、ページを更新してください。",
       "loadQuestionsFailed": "問題の読み込みに失敗しました",
-      "loadQuestionsSubtitle": "ネットワーク接続を確認して、もう一度お試しください。"
+      "loadQuestionsSubtitle": "ネットワーク接続を確認して、もう一度お試しください。",
+      "submitFailed": "答案を提出できませんでした"
     },
     "finish": {
       "backToDashboard": "ダッシュボードに戻る",
@@ -759,7 +811,10 @@
   },
   "button": {
     "backToLobby": "コンテストロビーに戻る",
-    "close": "閉じる"
+    "close": "閉じる",
+    "cancel": "キャンセル",
+    "delete": "削除",
+    "save": "保存"
   },
   "clarifications": {
     "notFound": "コンテストが見つかりません",
@@ -772,7 +827,13 @@
     "nextPage": "次のページ",
     "prevPage": "前のページ",
     "saving": "保存中...",
-    "success": "成功"
+    "success": "成功",
+    "cancel": "キャンセル",
+    "close": "閉じる",
+    "confirm": "確認",
+    "done": "完了",
+    "reset": "リセット",
+    "yes": "はい"
   },
   "createModal": {
     "chooseTypeTitle": "コンテストを作成",
@@ -890,7 +951,38 @@
     "tries": "提出回数",
     "violations": "違反",
     "answerTime": "解答時間",
-    "expandQuestionHint": "問題を展開すると解答と採点コメントを確認できます。"
+    "expandQuestionHint": "問題を展開すると解答と採点コメントを確認できます。",
+    "accountRole": "ロール",
+    "answerStatus": "解答状況",
+    "countUnit": "回",
+    "currentAnswerStatus": "現在の状態",
+    "displayName": "表示名",
+    "endedAt": "解答終了時刻",
+    "examConnection": "試験への接続",
+    "examStatus": "試験状態",
+    "gradingProgress": "採点進捗",
+    "inProgress": "進行中",
+    "liveMonitoringSignal": "ライブ監視",
+    "liveStatus": "現在の状況",
+    "moreActions": "その他の操作",
+    "pointsUnit": "点",
+    "questionUnit": "問",
+    "quickNavigation": "クイックリンク",
+    "registrationIdentity": "登録方法",
+    "registrationIdentityOther": "その他",
+    "registrationIdentitySso": "SSO",
+    "screenShareSignal": "画面共有",
+    "selectParticipantDescription": "左の一覧から受験者を選ぶと、受験状況と利用できる操作が表示されます。",
+    "selectParticipantTitle": "受験者を選択",
+    "signalConnected": "接続済み",
+    "signalMissing": "未検出",
+    "submissionsLoadFailed": "提出履歴を読み込めませんでした",
+    "username": "ユーザー名",
+    "viewEvents": "イベントログを表示",
+    "viewProctoring": "監視画面を表示",
+    "viewReport": "解答の詳細を表示",
+    "viewSubmissions": "提出履歴を表示",
+    "webcamSignal": "ウェブカメラ"
   },
   "delete": {
     "confirm": "このコンテストを削除してもよろしいですか？この操作は取り消せません。",
@@ -1014,7 +1106,18 @@
     "windowBlur": "ウィンドウを離れました",
     "windowBlurRecoveryDesc": "{{seconds}} 秒以内に試験ウィンドウへ戻ってください。そうしない場合、異常イベントとして記録されます。",
     "windowBlurRecoveryTitle": "ウィンドウ離脱を検出しました",
-    "zeroChanceWarning": "残り回数がゼロになると自動的にロックされます！"
+    "zeroChanceWarning": "残り回数がゼロになると自動的にロックされます！",
+    "clipboardAction": "クリップボード操作を記録しました",
+    "fullscreenSensorWarning": "全画面表示に戻して解答を続けてください。",
+    "mouseLeaveSensorWarning": "ポインターが試験ウィンドウの外に出ました。試験画面に戻ってください。",
+    "multiDisplaySensorWarning": "複数のディスプレイを検出しました。ディスプレイを1台に戻してください。",
+    "reauthorizeWebcam": "ウェブカメラの使用を再度許可",
+    "requestingWebcam": "ウェブカメラの使用許可を要求しています…",
+    "screenShareSensorWarning": "画面をもう一度共有して試験監督を再開してください。",
+    "webcamLostDesc": "ウェブカメラの接続が切れました。他のアプリがカメラを使用していないか確認してください。",
+    "webcamLostHeading": "ウェブカメラが停止しました",
+    "webcamLostTitle": "ウェブカメラの接続が切れました",
+    "webcamSensorWarning": "ウェブカメラの使用を再度許可して試験監督を再開してください。"
   },
   "examEditor": {
     "actions": {
@@ -1144,7 +1247,26 @@
       "invalidScore": "配点は0より大きくなければなりません",
       "minOptions": "少なくとも2つの選択肢が必要です"
     },
-    "validationFailed": "検証に失敗しました"
+    "validationFailed": "検証に失敗しました",
+    "addChildQuestion": "小問を追加",
+    "blockCount": "{{count}} ブロック",
+    "codingTemplate": "プログラミング問題",
+    "codingTemplateDesc": "ドラッグまたはクリックしてプログラミング問題を追加",
+    "confirmDeleteGroup": "この問題グループとすべての小問を削除しますか？",
+    "defaultGroupTitle": "新しいグループ",
+    "groupBlock": "問題グループ",
+    "groupBlockDesc": "共通の問題文と複数の小問",
+    "groupBlockNumber": "問題グループ {{index}}",
+    "groupBlockWithCount": "問題グループ · {{count}} 問",
+    "groupStem": "共通の問題文",
+    "groupStemPlaceholder": "クリックして共通の問題文を追加",
+    "groupTitle": "グループ名",
+    "questionManagement": "問題管理",
+    "scoreShort": "{{score}} 点",
+    "sourceTabAdd": "問題を追加",
+    "typeSwitchRestricted": "問題形式の変更には制限があります",
+    "typeSwitchRule": "単一選択と複数選択の間、または短答と論述の間でのみ変更できます。",
+    "lockedReason": "受験者が解答を開始したため、試験内容はロックされています"
   },
   "examStatus": {
     "in_progress": "進行中",
@@ -1317,7 +1439,48 @@
       "normal": "通常",
       "setExcluded": "採点対象外にする",
       "setFullMarks": "全員満点にする",
-      "setNormal": "通常採点に戻す"
+      "setNormal": "通常採点に戻す",
+      "redistribute": "配点を再配分",
+      "redistributeDesc": "この問題の配点を対象の問題に比例配分します。対象の問題で高得点を取った学生ほど加点が大きくなります。",
+      "redistributeNote": "この問題を採点対象から外し、その配点を対象の問題の元の配点に応じて振り分けます。対象の問題の得点は比例して増えます。「通常の採点に戻す」でいつでも元に戻せます。",
+      "redistributeNoteTitle": "配点の再配分について",
+      "redistributeStackWarning": "複数の問題から同じ問題に再配分すると、配点は合算されます。",
+      "redistributeStackWarningTitle": "再配分先の重複",
+      "redistributeTitle": "第 {{index}} 問 — 配点の再配分",
+      "redistributeToAll": "通常採点のすべての問題に比例配分",
+      "selectTargets": "配点を振り分ける問題を選択してください",
+      "setRedistribute": "配点の再配分を設定",
+      "allTypes": "すべて",
+      "typeShort": {
+        "single_choice": "単一選択",
+        "multiple_choice": "複数選択",
+        "true_false": "正誤",
+        "short_answer": "短答",
+        "essay": "論述"
+      },
+      "selectAllOfType": "{{type}}をすべて選択",
+      "selectAll": "すべて選択",
+      "deselectAll": "すべて解除",
+      "selectedCount": "{{count}} 問選択中",
+      "pointsShort": "{{score}} 点",
+      "impact": {
+        "heading": "採点方針を変更",
+        "policy": {
+          "normal": "通常の採点",
+          "full_marks": "全員に満点",
+          "excluded": "採点対象外",
+          "redistribute": "再配分"
+        },
+        "apply": "適用",
+        "cancel": "キャンセル",
+        "description": "クラスの得点分布がどう変わるかを予測した結果です。確定すると変更が保存されます。",
+        "noData": "まだ解答はありません。採点方針は変更できます。",
+        "before": "変更前",
+        "average": "平均",
+        "points": "点",
+        "after": "変更後",
+        "reselectTargets": "再配分先を選び直す"
+      }
     },
     "searchStudent": "学生を検索",
     "selectAnswerToGrade": "学生の解答を選択して採点を開始",
@@ -1342,7 +1505,81 @@
     "unpublishSuccess": "公開が取り消されました",
     "unpublished": "未公開",
     "updated": "更新",
-    "viewModeResults": "回答結果表示モード"
+    "viewModeResults": "回答結果表示モード",
+    "aiReason": "AIの講評案",
+    "aiScore": "AIの採点案",
+    "autoScoreLabel": "自動採点の得点",
+    "boundSessionFallback": "セッション連携済み",
+    "bulkDeselectAll": "表示中の選択をすべて解除",
+    "bulkPublish": "選択した採点結果を提出",
+    "bulkRetryAiGrading": "選択した解答を再採点",
+    "bulkRevertConfirm": "取り下げる",
+    "bulkRevertHeading": "提出済みの採点結果を取り下げる",
+    "bulkRevertPublish": "提出済みの採点結果を取り下げる",
+    "bulkRevertSummary": "提出済みの採点結果 {{count}} 件を取り下げます。学生には再び未採点と表示されます。AIの採点案は保持され、後から編集・再提出できます。",
+    "bulkSelectAll": "表示中のすべてを選択",
+    "bulkSubmitConfirm": "提出する",
+    "bulkSubmitHeading": "AIの採点案を提出",
+    "bulkSubmitSummary": "AIの採点案 {{count}} 件を確定した成績として提出します。提出後は学生が閲覧できます。",
+    "cardClickDeselect": "クリックして選択を解除",
+    "cardClickSelect": "クリックしてこの解答を選択",
+    "cardStateAiRunning": "AIが採点中",
+    "cardStateMissing": "採点案なし",
+    "cardStatePending": "採点待ち",
+    "completedCount": "{{graded}}/{{total}} 件完了",
+    "currentQuestionHeader": "採点中の問題",
+    "evidenceRegion": "採点対象の解答",
+    "filterAll": "すべて",
+    "filterGraded": "採点済み",
+    "filterUngraded": "未採点",
+    "gradedAnswerCount": "{{total}} 件中 {{graded}} 件採点済み",
+    "gradingList": "採点一覧",
+    "inspectorRegion": "採点操作",
+    "keyboardShortcuts": "キーボードショートカット",
+    "loadQuestionFailed": "解答を読み込めませんでした",
+    "loadingQuestion": "この問題の解答を読み込んでいます…",
+    "noSelection": "未選択",
+    "originalFeedback": "元の講評",
+    "originalScore": "元の得点",
+    "preparingSession": "AIセッションを作成しています…",
+    "primaryRetry": "再採点",
+    "primaryRunning": "採点中",
+    "primaryStart": "採点開始",
+    "primaryStarting": "準備中",
+    "progressCount": "{{total}} 問中 {{graded}} 問完了",
+    "questionScoreLabel": "{{maxScore}} 点中 {{score}} 点",
+    "questionsCount": "{{count}} 問",
+    "regradeChoiceDescription": "現在のAIセッションで再採点しますか、それとも新しく始めますか？　現在のセッションでは採点基準と会話履歴を保持し、同じ grade.csv で再採点します。新しいセッションでは空の grade.csv から始めます。",
+    "regradeChoiceHeading": "再採点",
+    "regradeNewSession": "新しいセッション",
+    "regradeReuseSession": "現在のセッションを再利用",
+    "resolvingTaskSession": "AIセッションを探しています…",
+    "retryAiGrading": "再採点",
+    "retryModalSummary": "{{count}} 件の解答を再採点します。",
+    "retryNoteLabel": "再採点時の指示",
+    "retryNotePlaceholder": "例：主要な概念に触れているかを厳しく確認する、または2番目の観点を再評価する。",
+    "reviewable": "確認可能",
+    "saveAndNextQuestion": "保存して次の問題へ",
+    "saveFailed": "採点結果を保存できませんでした。もう一度お試しください。",
+    "scoreFilterAll": "すべての提案点数",
+    "scoreFilterDiffers": "現在の得点と異なる",
+    "scoreFilterLabel": "提案点数で絞り込む",
+    "scoreFilterMissing": "採点案なし",
+    "scoreFilterUnsynced": "未提出",
+    "scoreFilterValue": "提案点数 {{score}} 点",
+    "scoreLabel": "得点",
+    "selectStudent": "学生を選択",
+    "selectedCount": "{{count}} 件選択中",
+    "startRetryAiGrading": "再採点を開始",
+    "submitted": "提出済み",
+    "syncProgressLabel": "提出の進捗",
+    "taskTypeLabel": "AI採点",
+    "toggleFlag": "フラグを付ける",
+    "totalScore": "合計 {{score}}",
+    "ungrade": "採点結果を取り下げる",
+    "ungradeFailed": "採点結果を取り下げられませんでした。もう一度お試しください。",
+    "untitledSession": "（無題のセッション）",
+    "viewMode": "採点モード"
   },
   "header": {
     "contestPlatform": "コンテストプラットフォーム"
@@ -1412,7 +1649,9 @@
     "unavailable": "接続できません",
     "unknownError": "ライブ監視接続に失敗しました",
     "userId": "ユーザー ID",
-    "reconnect": "再接続"
+    "reconnect": "再接続",
+    "discoveryError": "監視可能な映像ソースを読み込めませんでした",
+    "staleSources": "映像ソースの状態を確認できないため、現在の表示を維持しています。"
   },
   "logs": {
     "capture": {
@@ -1435,7 +1674,23 @@
       "time": "時刻",
       "timeRange": "時間範囲",
       "type": "イベントタイプ",
-      "user": "ユーザー"
+      "user": "ユーザー",
+      "clipboardLineCount": "{{count}} 行",
+      "clipboardTextLength": "{{count}} 文字",
+      "contentTruncated": "内容の一部が省略されました",
+      "eventContent": "イベントの内容",
+      "evidenceLoadFailed": "証跡の状態を読み込めませんでした",
+      "evidenceTimeline": "証跡のタイムライン",
+      "incidentAt": "発生時刻",
+      "incidentStatus": "状態",
+      "loadingEvidence": "証跡の状態を読み込んでいます…",
+      "noClipboardContent": "この操作の内容は保存されていません",
+      "noIntegrityEvidence": "このイベントで再生できる証跡はまだありません",
+      "relative": {
+        "atEvent": "イベント発生時",
+        "before": "{{seconds}} 秒前",
+        "after": "{{seconds}} 秒後"
+      }
     },
     "end": "終了",
     "eventCount": "イベント数",
@@ -1541,7 +1796,8 @@
       "abnormal": "異常イベント",
       "system": "システム/管理イベント"
     },
-    "totalCount": "合計 {{total}} 件のイベント"
+    "totalCount": "合計 {{total}} 件のイベント",
+    "eventDetail": "イベントの詳細"
   },
   "management": {
     "contestCount": "全 {{count}} 件のコンテスト",
@@ -1615,7 +1871,8 @@
       "edit": "ステータス編集",
       "reopen": "試験再開",
       "resetExamRecord": "試験記録をリセット",
-      "unlock": "ロック解除"
+      "unlock": "ロック解除",
+      "lock": "ロック"
     },
     "attendanceReset": "受付記録をリセットしました",
     "attendanceResetFailed": "受付記録のリセット失敗",
@@ -1687,7 +1944,9 @@
     "unlocked": "ロックが解除されました",
     "updateFailed": "更新に失敗しました",
     "viewModeLabel": "参加者表示モード",
-    "viewTitle": "参加者を表示"
+    "viewTitle": "参加者を表示",
+    "lockFailed": "ロックできませんでした",
+    "locked": "ロック済み"
   },
   "placeholder": {
     "contestName": "コンテスト名を入力"
@@ -1753,10 +2012,13 @@
         "noSubmission": "提出記録はありません。",
         "passed": "参加資格が確認されました。",
         "submittedAllowed": "提出記録がありますが、再入場が許可されています。",
-        "submittedDenied": "提出済みのため、再入場できません。"
+        "submittedDenied": "提出済みのため、再入場できません。",
+        "attendancePassed": "試験の受付が完了しました。",
+        "attendanceRequired": "まず試験トップページで受付を済ませてください。"
       },
       "submission": "提出記録の確認",
-      "title": "参加資格の確認"
+      "title": "参加資格の確認",
+      "attendance": "試験受付"
     },
     "entryDevice": {
       "monitoring": "モニタリング",
@@ -1779,7 +2041,9 @@
         "webcam": "Webcam 権限"
       },
       "deviceUnsupported": {
-        "screenShareRequired": "厳格試験モードでは画面共有ができるパソコンのブラウザが必要です。パソコンに切り替えて再度お試しください。"
+        "screenShareRequired": "厳格試験モードでは画面共有ができるパソコンのブラウザが必要です。パソコンに切り替えて再度お試しください。",
+        "missingCapabilities": "この試験には {{sources}} が必要ですが、この端末またはブラウザーは対応していません。対応する端末かブラウザーでやり直してください。",
+        "title": "この端末は対応していません"
       },
       "errors": {
         "browserNotSupported": "お使いのブラウザはディスプレイ管理に対応していません。Chrome または Edge を使用してください。",
@@ -1851,7 +2115,12 @@
     "fourView": "4 人",
     "nineView": "9 人",
     "previousStudent": "前の受験者",
-    "nextStudent": "次の受験者"
+    "nextStudent": "次の受験者",
+    "gridSize": "1ページの受験者数",
+    "events": "イベント",
+    "manualLockModalTitle": "受験者をロック",
+    "manualLockReasonLabel": "ロックする理由",
+    "noEvents": "現在イベントはありません"
   },
   "progress": "進捗",
   "public": "公開",
@@ -1980,7 +2249,8 @@
     "refresh": "更新",
     "refreshing": "更新中...",
     "solved": "解決数",
-    "title": "リアルタイム順位表"
+    "title": "リアルタイム順位表",
+    "loadFailed": "順位表を読み込めませんでした"
   },
   "startTime": "開始時刻",
   "statistics": {
@@ -2026,7 +2296,9 @@
     "studentAnswers": "学生の回答",
     "title": "問題統計",
     "ungraded": "未採点",
-    "viewSubmissionSamples": "提出サンプルを見る"
+    "viewSubmissionSamples": "提出サンプルを見る",
+    "noScoreDistributionData": "得点データはまだありません",
+    "resultOverview": "試験結果の概要"
   },
   "studentDashboard": {
     "actions": {
@@ -2245,7 +2517,8 @@
       "suggestion": "提案",
       "none": "未採点",
       "ai": "AI",
-      "manual": "人による確認済み"
+      "manual": "人による確認済み",
+      "aiDraft": "AIの下書き"
     },
     "studentPick": "学生の選択",
     "correct": "正解",
@@ -2401,7 +2674,17 @@
       "discardBody": "この問題の変更はまだ保存されていません。移動すると失われます。",
       "stayHere": "この問題に留まる",
       "reviewChecks": "確認"
-    }
+    },
+    "noAnswerZero": "無解答のため0点",
+    "noAnswerFullMarks": "無解答、満点を付与",
+    "noAnswerNotCounted": "無解答、採点対象外",
+    "aiGrading": "AI 採点中",
+    "moreActions": "その他の操作",
+    "persisted": "保存済み",
+    "persistedUnits": "記録済みの採点結果",
+    "session": "セッション",
+    "sessionNew": "新しいセッションを開始",
+    "sessionReuse": "現在の採点セッションを再利用"
   },
   "participantsPanel": {
     "title": "参加者",
@@ -2567,6 +2850,136 @@
   },
   "gradeAppeal": {
     "waitingForStaff": "教員の返信待ち",
-    "waitingForStudent": "受験者の返信待ち"
+    "waitingForStudent": "受験者の返信待ち",
+    "loadFailed": "異議申立てを読み込めませんでした。画面を更新してもう一度お試しください。",
+    "alreadyExists": "この問題にはすでに異議申立てがあります",
+    "draftKept": "下書きを保存しました。やり取りを確認してからメッセージを送信してください。",
+    "reopened": "異議申立てを再開しました",
+    "reopenFailed": "異議申立てを再開できませんでした",
+    "sendFailed": "メッセージを送信できませんでした",
+    "tryLater": "しばらくしてからもう一度お試しください。",
+    "closedToast": "異議申立てを終了しました",
+    "closeFailed": "異議申立てを終了できませんでした",
+    "title": "成績への異議申立て",
+    "statusClosed": "終了",
+    "statusOpen": "対応中",
+    "currentScore": "現在の得点",
+    "refreshMessages": "メッセージを更新",
+    "openGrading": "採点画面で開く",
+    "reviewRuleStaff": "提出時の解答を同じ採点基準で再確認してください。解答の追記を求めたり、新たな内容に加点したりしないでください。",
+    "reviewRuleStudent": "提出した解答について説明するか、採点漏れや誤りと思われる箇所を示してください。新しい解答は追加できません。",
+    "contextRegion": "申立ての対象となる問題と解答",
+    "question": "問題",
+    "promptFallback": "この問題のどの部分を再確認してほしいか説明してください。",
+    "feedback": "採点時の講評",
+    "thread": "異議申立てのやり取り",
+    "roleStudent": "受験者",
+    "roleStaff": "教員",
+    "you": "（あなた）",
+    "closedNoteStaff": "この異議申立ては終了しました。これまでのやり取りは引き続き閲覧できます。",
+    "closedNoteStudent": "この異議申立ては終了しました。疑問が残る場合は理由を記入して再開できます。これまでのやり取りは保持されます。",
+    "reopenReason": "再開の理由",
+    "staffReply": "再確認の結果を返信",
+    "studentExplain": "提出した解答の説明（追記不可）",
+    "reopenHelp": "5000文字以内で疑問が残る点を説明してください。再開すると教員とTAに通知されます。新しい解答は追加できません。",
+    "staffHelp": "5000文字以内で、元の解答のどこを再確認したかと、その結果を記入してください。",
+    "studentHelp": "5000文字以内で提出時の解答を説明してください。コード、導出過程、解法を新たに追加することはできません。",
+    "tooLong": "メッセージは5000文字以内にしてください。",
+    "close": "異議申立てを終了",
+    "processing": "処理中…",
+    "reopen": "異議申立てを再開",
+    "sendReply": "返信を送信",
+    "sendExplanation": "説明を送信",
+    "submit": "異議を申し立てる",
+    "manageRegion": "成績への異議申立ての管理",
+    "refreshList": "異議申立て一覧を更新",
+    "empty": "成績への異議申立てはまだありません。",
+    "lastMessage": "最新のメッセージ",
+    "view": "異議申立てを表示"
+  },
+  "action": {
+    "loading": "接続しています…",
+    "refresh": "更新"
+  },
+  "contestShell": {
+    "backToContestHome": "試験トップに戻る"
+  },
+  "integrity": {
+    "initializationFailed": "試験イベントの記録を開始できませんでした",
+    "initializationFailedHelp": "試験監督に知らせてください。解答は続けられます。ブラウザーのデータは消去しないでください。"
+  },
+  "countdown": {
+    "label": "カウントダウン",
+    "unset": "未設定",
+    "untilStart": "開始まで",
+    "remaining": "残り時間",
+    "examStatus": "試験状態",
+    "ended": "試験終了",
+    "progress": "試験時間の経過"
+  },
+  "questionStats": {
+    "title": "問題別の解答統計",
+    "loadFailed": "問題データを読み込めませんでした",
+    "allTypes": "すべての問題形式",
+    "empty": "問題データはまだありません",
+    "focus": {
+      "score_rate": {
+        "description": "得点率の低い順",
+        "label": "得点率"
+      },
+      "missing_rate": {
+        "description": "無解答率の高い順",
+        "label": "無解答率"
+      },
+      "zero_rate": {
+        "description": "0点率の高い順",
+        "label": "0点率"
+      }
+    },
+    "questionsUnit": "問",
+    "focusGroup": "注目する指標",
+    "search": "問題を検索",
+    "searchPlaceholder": "問題番号または問題文で検索",
+    "filterTypes": "問題形式で絞り込む",
+    "average": "平均",
+    "answered": "人が解答",
+    "unansweredCount": "無解答 {{count}} 人",
+    "closeBackdrop": "問題の解答データを閉じる",
+    "drawerLabel": "解答データ",
+    "closeDrawer": "問題の解答データを閉じる",
+    "answeredLabel": "解答済み",
+    "unanswered": "無解答",
+    "gradingProgress": "採点進捗",
+    "gradedRate": "採点済みの割合",
+    "optionDistribution": "選択肢別の回答分布",
+    "noOptions": "選択肢のデータはまだありません",
+    "scoreDistribution": "得点分布",
+    "noGradedScores": "採点済みスコアはまだありません"
+  },
+  "announcements": {
+    "postFailed": "お知らせを投稿できませんでした",
+    "deleteConfirm": "このお知らせを削除しますか？",
+    "delete": "削除",
+    "cancel": "キャンセル",
+    "deleteFailed": "お知らせを削除できませんでした",
+    "title": "お知らせ",
+    "descriptionStaff": "試験のお知らせを投稿・管理します。",
+    "descriptionStudent": "教員からの試験のお知らせを確認できます。",
+    "loadFailed": "お知らせを読み込めませんでした",
+    "refreshRetry": "画面を更新してもう一度お試しください。",
+    "endedNotice": "試験は終了しました。お知らせは引き続き閲覧できます。",
+    "unpublishedNotice": "試験が未公開のため、お知らせはまだ追加できません。",
+    "countUnit": "件",
+    "deleteLabel": "お知らせを削除",
+    "teacher": "教員",
+    "empty": "お知らせはまだありません。試験の最新情報はここに表示されます。",
+    "rules": "ルール",
+    "post": "お知らせを投稿",
+    "publish": "投稿",
+    "titleLabel": "タイトル",
+    "titlePlaceholder": "タイトルを入力…",
+    "contentLabel": "本文",
+    "contentPlaceholder": "本文を入力…",
+    "error": "エラー"
   }
 }

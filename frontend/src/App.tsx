@@ -151,9 +151,7 @@ function App() {
 
                             {/* Classroom management follows classroom membership, not platform role. */}
                             <Route element={<RequireClassroomManager />}>
-                              <Route element={<MainLayout />}>
-                                {classroomContestAdminRoute}
-                              </Route>
+                              {classroomContestAdminRoute}
                               {classroomContestAttendanceProjectionRoute}
                               <Route element={<ExamPreviewLayout />}>
                                 {classroomExamPreviewRoute}

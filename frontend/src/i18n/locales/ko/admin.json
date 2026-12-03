@@ -171,7 +171,6 @@
   },
   "user": {
     "management": {
-      "activateTeacher": "교사 권한 활성화",
       "activationInvite": {
         "copied": "복사됨",
         "copy": "링크 복사",
@@ -180,7 +179,8 @@
         "send": "링크 생성",
         "sending": "생성 중...",
         "sent": "교사 활성화 링크가 생성되었습니다",
-        "title": "교사 초대 활성화"
+        "title": "교사 초대 활성화",
+        "description": "일회용 교사 초대 링크를 만듭니다. 받은 사람이 로그인하거나 가입하면 교사 권한을 받습니다."
       },
       "adminPermissionNote": "관리자로 설정하면 해당 사용자에게 전체 시스템 관리 권한이 부여됩니다.",
       "columns": {
@@ -215,13 +215,11 @@
         "completed": "완料됨",
         "pending": "미완료"
       },
-      "revokeTeacher": "학생으로 변경",
       "searchFailed": "검색 실패",
       "searchFailedRetry": "검색 실패. 나중에 다시 시도하세요",
       "searchLabel": "사용자 검색 (선택)",
       "searchPlaceholder": "사용자 이름 또는 이메일로 필터링...",
       "searchResults": "검색 결과 ({{count}}명)",
-      "sendTeacherInvite": "활성화 링크 생성",
       "summary": {
         "pendingOnboarding": "온보딩 미완료",
         "teachers": "활성화된 교사",
@@ -229,7 +227,14 @@
       },
       "title": "사용자 관리",
       "updateFailed": "업데이트 실패",
-      "updateFailedRetry": "업데이트 실패. 나중에 다시 시도하세요"
+      "updateFailedRetry": "업데이트 실패. 나중에 다시 시도하세요",
+      "passwordReset": {
+        "generate": "비밀번호 재설정 링크 만들기",
+        "title": "비밀번호 재설정 링크",
+        "description": "{{user}} 님에게 이 링크를 전달하세요. 본인이 새 비밀번호를 설정할 수 있습니다. 링크는 {{minutes}}분 동안 유효하며 한 번만 사용할 수 있습니다.",
+        "failed": "비밀번호 재설정 링크를 만들 수 없습니다"
+      },
+      "changeRole": "역할 변경"
     },
     "role": {
       "admin": "관리자",

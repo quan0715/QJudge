@@ -1,0 +1,22 @@
+.toolbar {
+  flex: none;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.chevron {
+  align-self: center;
+  color: var(--qj-text-muted);
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.content {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
