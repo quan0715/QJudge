@@ -23,7 +23,7 @@ function PaperResults({ contestId, version }: { contestId: string; version: numb
   const { participants } = useContestAdmin();
   const { questionProgress, students, answersByQuestion } = useGradingData({ participantsOverride: participants, refetchOnParticipantsChange: false });
   return <>
-    <GradingMatrixViewScreen questionProgress={questionProgress} students={students} answersByQuestion={answersByQuestion}
+    <GradingMatrixViewScreen fit="content" questionProgress={questionProgress} students={students} answersByQuestion={answersByQuestion}
       onSelectCell={(question, student) => {
         if (classroomId) navigate({ pathname: examStepPath(classroomId, contestId, "grade"),
           search: new URLSearchParams({ grading_mode: "manual", grading_question: question, grading_student: student }).toString() });
