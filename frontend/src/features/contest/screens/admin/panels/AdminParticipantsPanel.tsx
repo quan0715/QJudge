@@ -43,6 +43,7 @@ import { useParticipantActions } from "@/features/contest/hooks/useParticipantAc
 import { useParticipantDashboard } from "@/features/contest/hooks/useParticipantDashboard";
 import type { AdminPanelProps } from "@/features/contest/modules/types";
 import { useMediaQuery } from "@/shared/hooks";
+import { SectionHeader } from "@/shared/ui/kit";
 import { PanelToolbar } from "@/shared/ui/list/PanelToolbar";
 
 import ParticipantEventTimeline from "./ParticipantEventTimeline";
@@ -57,7 +58,7 @@ const ANSWERS_TAB = 1;
 const isScoreFilter = (value: string | null): value is ParticipantScoreFilter =>
   PARTICIPANT_SCORE_FILTERS.some((option) => option.id === value);
 
-export default function AdminParticipantsPanel({ contestId, contest }: AdminPanelProps) {
+export default function AdminParticipantsPanel({ contestId, contest, workspace = false, onOpenGrades }: AdminPanelProps & { workspace?: boolean; onOpenGrades?: () => void }) {
   const { t } = useTranslation("contest");
   const [searchParams, setSearchParams] = useSearchParams();
   const isMobile = useMediaQuery("(max-width: 66rem)");
@@ -176,16 +177,16 @@ export default function AdminParticipantsPanel({ contestId, contest }: AdminPane
     [updateParams],
   );
   const backToList = () => updateParams({ user: null, problem: null });
-  const openGrading = () =>
+  const openGrading = onOpenGrades ?? (() =>
     updateParams({
       panel: dashboard?.contestType === "coding" ? "standings" : "grading-workbench",
       user: null,
       problem: null,
-    });
+    }));
 
   const searchBox = (
     <TableToolbarSearch
-      labelText={t("participants.searchLabel", "搜尋參賽者")}
+      labelText={workspace ? t("examWorkspace.proctor.roster") : t("participants.searchLabel", "搜尋參賽者")}
       placeholder={t("participantsPanel.searchPlaceholder", "搜尋姓名或帳號...")}
       size="md"
       value={query}
@@ -200,7 +201,14 @@ export default function AdminParticipantsPanel({ contestId, contest }: AdminPane
 
   const listControls = (
     <div className={styles.viewControls}>
-      <ContentSwitcher
+      {workspace ? (
+        <Select id="proctor-roster-view" size="sm" hideLabel labelText={t("examWorkspace.proctor.view")}
+          value={cardsView ? "cards" : "table"} disabled={monitorMode}
+          onChange={(event) => updateParams({ view: event.target.value === "cards" ? "cards" : null })}>
+          <SelectItem value="table" text={t("participantsPanel.viewTable")} />
+          <SelectItem value="cards" text={t("participantsPanel.viewCards")} />
+        </Select>
+      ) : <ContentSwitcher
         size="sm"
         selectedIndex={cardsView ? 1 : 0}
         onChange={({ index }) => updateParams({ view: index === 1 ? "cards" : null })}
@@ -211,7 +219,7 @@ export default function AdminParticipantsPanel({ contestId, contest }: AdminPane
         <IconSwitch name="cards" text={t("participantsPanel.viewCards", "卡片")} disabled={monitorMode}>
           <Grid size={16} />
         </IconSwitch>
-      </ContentSwitcher>
+      </ContentSwitcher>}
       <Toggle
         id="participants-monitor-mode"
         size="sm"
@@ -308,6 +316,17 @@ export default function AdminParticipantsPanel({ contestId, contest }: AdminPane
     </div>
   );
 
+  const statusContent = dashboard ? (
+    <ParticipantStatusCards dashboard={dashboard} showViolations={!!contest?.cheatDetectionEnabled} />
+  ) : (
+    <SkeletonText paragraph lineCount={4} />
+  );
+  const answerContent = dashboard ? (
+    <ParticipantAnswerReport contestId={contestId} dashboard={dashboard} expandedProblemId={problemId} />
+  ) : (
+    <SkeletonText paragraph lineCount={4} />
+  );
+
   const studentDashboard = (
     <div className={styles.dashboard}>
       {dashboard ? (
@@ -336,6 +355,13 @@ export default function AdminParticipantsPanel({ contestId, contest }: AdminPane
           subtitle={dashboardState.error}
         />
       ) : null}
+      {workspace ? <>
+        {statusContent}
+        <SectionHeader>{t("participantsPanel.tabAnswers")}</SectionHeader>
+        {answerContent}
+        <SectionHeader>{t("participantsPanel.tabEvents")}</SectionHeader>
+        {timeline}
+      </> : (
       <Tabs selectedIndex={dashboardTab} onChange={({ selectedIndex }) => setDashboardTab(selectedIndex)}>
         <TabList aria-label={t("participantsPanel.dashboardTabs", "學生資料分頁")}>
           <Tab>{t("participantsPanel.tabOverview", "總覽")}</Tab>
@@ -343,23 +369,12 @@ export default function AdminParticipantsPanel({ contestId, contest }: AdminPane
           <Tab>{t("participantsPanel.tabEvents", "事件")}</Tab>
         </TabList>
         <TabPanels>
-          <TabPanel className={styles.tabPanel}>
-            {dashboard ? (
-              <ParticipantStatusCards dashboard={dashboard} showViolations={!!contest?.cheatDetectionEnabled} />
-            ) : (
-              <SkeletonText paragraph lineCount={4} />
-            )}
-          </TabPanel>
-          <TabPanel className={styles.tabPanel}>
-            {dashboard ? (
-              <ParticipantAnswerReport contestId={contestId} dashboard={dashboard} expandedProblemId={problemId} />
-            ) : (
-              <SkeletonText paragraph lineCount={4} />
-            )}
-          </TabPanel>
+          <TabPanel className={styles.tabPanel}>{statusContent}</TabPanel>
+          <TabPanel className={styles.tabPanel}>{answerContent}</TabPanel>
           <TabPanel className={styles.tabPanel}>{timeline}</TabPanel>
         </TabPanels>
       </Tabs>
+      )}
     </div>
   );
 
@@ -386,7 +401,7 @@ export default function AdminParticipantsPanel({ contestId, contest }: AdminPane
   if (selectedUserId) {
     body = (
       <div className={`${styles.selected} ${liveColumn ? "" : styles.selectedWithoutLive}`}>
-        {!isMobile ? (
+        {!isMobile && !workspace ? (
           <aside className={styles.rail}>
             <ParticipantRail
               mode={monitorMode ? "proctor" : "score"}
@@ -440,7 +455,7 @@ export default function AdminParticipantsPanel({ contestId, contest }: AdminPane
   }
 
   return (
-    <div className={styles.page}>
+    <div className={styles.page} data-workspace={workspace || undefined}>
       <PanelToolbar
         className={styles.toolbar}
         leftActions={
@@ -455,7 +470,7 @@ export default function AdminParticipantsPanel({ contestId, contest }: AdminPane
             />
           ) : undefined
         }
-        title={t("participantsPanel.title", "參賽者")}
+        title={workspace ? t("examWorkspace.proctor.roster") : t("participantsPanel.title", "參賽者")}
         status={selectedUserId ? undefined : listControls}
         actions={toolbarActions}
       />

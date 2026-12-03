@@ -1,5 +1,19 @@
 {
   "examWorkspace": {
+    "compose": {
+      "gradeQuestion": "Grade this question",
+      "next": "Continue to publish"
+    },
+    "grade": {
+      "finish": "Finish grading and view results →",
+      "aiRemaining": "Grade {{count}} remaining with AI",
+      "filters": "Filters"
+    },
+    "proctor": {
+      "roster": "Examinees",
+      "view": "View",
+      "noAnnouncements": "No announcements"
+    },
     "steps": {
       "compose": "Compose",
       "publish": "Publish",

@@ -29,6 +29,7 @@ export interface WorkbenchGroupEditorProps {
   label: string;
   childLabels: Map<string, string>;
   locked: boolean;
+  workspace?: boolean;
   expandedChildId: string | null;
   onExpandChild(id: string | null): void;
   actions: WorkbenchEditActions;
@@ -45,6 +46,7 @@ export function WorkbenchGroupEditor({
   label,
   childLabels,
   locked,
+  workspace = false,
   expandedChildId,
   onExpandChild,
   actions,
@@ -149,7 +151,7 @@ export function WorkbenchGroupEditor({
   };
   return (
     <article className={styles.editor}>
-      {locked && (
+      {locked && !workspace && (
         <InlineNotification
           className={styles.lockedNotice}
           kind="warning"
@@ -307,6 +309,7 @@ export function WorkbenchGroupEditor({
                     question={child}
                     label={childLabels.get(child.id) ?? ""}
                     locked={locked}
+                    workspace={workspace}
                     actions={actions}
                     saveStatus={saveStatus}
                     onNavigate={() => {}}

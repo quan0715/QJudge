@@ -209,6 +209,28 @@ describe("grading workbench", () => {
     await waitFor(() => expect(expandedRow("s2")).toBeInTheDocument());
   });
 
+  it("waits for an active save and refreshes the lifecycle count after grading", async () => {
+    const client = new QueryClient();
+    const key = ["exam-grading-progress", "exam"];
+    client.setQueryData(key, { graded: 1, pending: 1 });
+    const pending = Promise.withResolvers<void>();
+    mocks.gradeAnswer.mockReturnValueOnce(pending.promise);
+    let flush: (() => Promise<void>) | null = null;
+    render(<QueryClientProvider client={client}><MemoryRouter initialEntries={["/?grading_question=a&grading_student=s1"]}>
+      <ContestGradingWorkbenchScreen gradeAction={<button>Finish</button>} registerBeforeLeave={(fn) => { flush = fn; }} />
+    </MemoryRouter></QueryClientProvider>);
+    await screen.findByRole("textbox", { name: "1(a)" });
+    edit("1(a)", 2, "Review", 0);
+    fireEvent.click(screen.getByRole("button", { name: "儲存並下一位" }));
+    await waitFor(() => expect(mocks.gradeAnswer).toHaveBeenCalled());
+    const left = vi.fn();
+    const leaving = flush!().then(left);
+    expect(left).not.toHaveBeenCalled();
+    pending.resolve();
+    await leaving;
+    await waitFor(() => expect(client.getQueryState(key)?.isInvalidated).toBe(true));
+  });
+
   it("keeps the failed draft on partial failure", async () => {
     mocks.gradeAnswer.mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error("connection lost"));
     await setup();

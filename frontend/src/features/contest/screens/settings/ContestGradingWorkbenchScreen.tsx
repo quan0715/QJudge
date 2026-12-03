@@ -1,4 +1,5 @@
-import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 import {
   Button,
@@ -57,9 +58,20 @@ import { WorkbenchQuestionRail, type RailUnit } from "./grading/workbench/Workbe
 import { WorkbenchAiModal, type AiMode, type AiRange } from "./grading/workbench/WorkbenchAiModal";
 import styles from "./grading/workbench/GradingWorkbench.module.scss";
 
+import { Button as KitButton } from "@/shared/ui/kit";
+import { ExamHeaderActions } from "../exam/ExamWorkspaceSlots";
+
 type AiScope = "exam" | "question";
 
-export default function ContestGradingWorkbenchScreen({ header }: { header?: ReactNode } = {}) {
+type GradingScreenProps = {
+  header?: ReactNode;
+  gradeAction?: ReactNode;
+  onExport?: () => void;
+  onPreview?: () => void;
+  registerBeforeLeave?: (flush: (() => Promise<void>) | null) => void;
+};
+
+export default function ContestGradingWorkbenchScreen({ header, gradeAction, onExport, onPreview, registerBeforeLeave }: GradingScreenProps = {}) {
   const { t } = useTranslation("contest");
   const { t: tChatbot } = useTranslation("chatbot");
   const { contest } = useContest();
@@ -73,13 +85,18 @@ export default function ContestGradingWorkbenchScreen({ header }: { header?: Rea
   const [error, setError] = useState<string>();
   const [retry, setRetry] = useState(0);
   const [search, setSearch] = useState("");
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [scoreFilter, setScoreFilter] = useState<ScoreFilter>("all");
   const [sourceFilter, setSourceFilter] = useState<SourceFilter>("all");
   const [sort, setSort] = useState<RowSort>("seat");
   const [expanded, setExpanded] = useState<string | null>(params.get("grading_student"));
   const [drafts, setDrafts] = useWorkbenchDrafts(contestId, String(user?.id ?? ""));
   const [saving, setSaving] = useState(false);
-  const saveLock = useRef(false);
+  const pendingSave = useRef<Promise<void> | null>(null);
+  useEffect(() => {
+    registerBeforeLeave?.(async () => { await pendingSave.current; });
+    return () => registerBeforeLeave?.(null);
+  }, [registerBeforeLeave]);
   const [aiScope, setAiScope] = useState<AiScope | null>(null);
   const [questionOpen, setQuestionOpen] = useState(false);
   const [filesState, setFilesState] = useState<{ open: boolean; files?: BatchQuestionFiles; error?: string }>({ open: false });
@@ -87,9 +104,19 @@ export default function ContestGradingWorkbenchScreen({ header }: { header?: Rea
   const { models, status: modelStatus, error: modelError } = useCopilotModels();
   const { activeSession } = useCopilotSessions();
   const modelNotice = modelAvailabilityNotice({ status: modelStatus, models, error: modelError });
+  const queryClient = useQueryClient();
+  const invalidateProgress = useCallback(
+    () => queryClient.invalidateQueries({ queryKey: ["exam-grading-progress", contestId] }),
+    [queryClient, contestId],
+  );
+  const reloadAnswers = data.reloadAnswers;
+  const reloadGrading = useCallback(async () => {
+    const [rows] = await Promise.all([reloadAnswers(), invalidateProgress()]);
+    return rows;
+  }, [reloadAnswers, invalidateProgress]);
   const batch = useBatchGrading(contestId, data.answers, {
     resultsPublished,
-    reloadAnswers: data.reloadAnswers,
+    reloadAnswers: reloadGrading,
   });
 
   useEffect(() => {
@@ -188,11 +215,11 @@ export default function ContestGradingWorkbenchScreen({ header }: { header?: Rea
   }, [drafts]);
 
   const run = async (task: () => Promise<void>) => {
-    if (saveLock.current) return;
-    saveLock.current = true;
+    if (pendingSave.current) return;
     setSaving(true);
     try {
-      await task();
+      pendingSave.current = Promise.resolve().then(task);
+      await pendingSave.current;
     } catch (err) {
       showToast({
         kind: "error",
@@ -200,7 +227,7 @@ export default function ContestGradingWorkbenchScreen({ header }: { header?: Rea
         subtitle: err instanceof Error ? err.message : String(err),
       });
     } finally {
-      saveLock.current = false;
+      pendingSave.current = null;
       setSaving(false);
     }
   };
@@ -209,14 +236,20 @@ export default function ContestGradingWorkbenchScreen({ header }: { header?: Rea
     run(async () => {
       const next = nextOf(row);
       const edited = row.answers.filter((answer) => drafts[answer.id] || (answer.score === null && aiDrafts.scores[answer.id]));
-      for (const answer of edited) {
-        const value = drafts[answer.id] ?? aiDrafts.scores[answer.id];
-        await data.gradeAnswer(answer.id, value.score, value.feedback);
-        setDrafts((previous) => {
-          const rest = { ...previous };
-          delete rest[answer.id];
-          return rest;
-        });
+      let changed = false;
+      try {
+        for (const answer of edited) {
+          const value = drafts[answer.id] ?? aiDrafts.scores[answer.id];
+          await data.gradeAnswer(answer.id, value.score, value.feedback);
+          changed = true;
+          setDrafts((previous) => {
+            const rest = { ...previous };
+            delete rest[answer.id];
+            return rest;
+          });
+        }
+      } finally {
+        if (changed) await invalidateProgress();
       }
       if (edited.length) showToast({ kind: "success", title: t("workbench.saved", "評分已儲存") });
       openRow(next?.studentId ?? null);
@@ -234,7 +267,7 @@ export default function ContestGradingWorkbenchScreen({ header }: { header?: Rea
       const next = nextOf(row);
       await suggestions.adopt(adoptEntries(row.answers.filter((answer) => suggestionScores[answer.id])));
       clearDrafts(row);
-      await data.reloadAnswers();
+      await reloadGrading();
       openRow(next?.studentId ?? null);
     });
 
@@ -254,7 +287,7 @@ export default function ContestGradingWorkbenchScreen({ header }: { header?: Rea
         pendingAnswers.forEach((answer) => delete next[answer.id]);
         return next;
       });
-      await data.reloadAnswers();
+      await reloadGrading();
       showToast({ kind: "success", title: t("workbench.adoptedAll", "已採用 {{count}} 份建議", { count: pendingAnswers.length }) });
     });
 
@@ -330,9 +363,17 @@ export default function ContestGradingWorkbenchScreen({ header }: { header?: Rea
     states.every((state) => state.status === "completed" || state.status === "skipped"),
   ).length;
 
+  const headerActions = gradeAction && <ExamHeaderActions>
+    <KitButton disabled={!unit || !!error || aiBlocked || examRunning || examSummary.answers === 0} onClick={() => setAiScope("exam")}>
+      {t("examWorkspace.grade.aiRemaining", { count: examSummary.answers })}
+    </KitButton>
+    {gradeAction}
+  </ExamHeaderActions>;
+
   if (error)
     return (
       <div className={styles.empty}>
+        {headerActions}
         {header}
         <InlineNotification kind="error" title={error} hideCloseButton />
         <Button onClick={() => setRetry((n) => n + 1)}>{t("workbench.retry", "重新載入")}</Button>
@@ -341,6 +382,7 @@ export default function ContestGradingWorkbenchScreen({ header }: { header?: Rea
   if (data.loading || !paper)
     return (
       <div className={styles.empty}>
+        {headerActions}
         {header}
         <InlineLoading description={t("grading.loading", "載入批改資料...")} />
       </div>
@@ -348,6 +390,7 @@ export default function ContestGradingWorkbenchScreen({ header }: { header?: Rea
   if (!unit)
     return (
       <div className={styles.empty}>
+        {headerActions}
         {header}
         <EmptyState title={t("grading.noAnswers", "尚無作答資料")} />
       </div>
@@ -404,8 +447,10 @@ export default function ContestGradingWorkbenchScreen({ header }: { header?: Rea
   const aiMenuItems = [...aiRubricItems, ...aiRevertItems];
 
   return (
-    <div className={styles.root}>
+    <div className={styles.root} data-workspace={gradeAction ? true : undefined}>
+      {headerActions}
       <WorkbenchQuestionRail
+        workspace={Boolean(gradeAction)}
         header={header}
         units={railUnits}
         activeId={unit.id}
@@ -459,6 +504,14 @@ export default function ContestGradingWorkbenchScreen({ header }: { header?: Rea
             <span className={styles.headerTitle}>{unit.title}</span>
           </h1>
           <div className={styles.headerActions}>
+            {gradeAction && <KitButton size="sm" kind="ghost" aria-expanded={filtersOpen}
+              onClick={() => setFiltersOpen((open) => !open)}>{t("examWorkspace.grade.filters")}</KitButton>}
+            {gradeAction && (onPreview || onExport) && (
+              <OverflowMenu aria-label={t("workbench.moreActions")} iconDescription={t("workbench.moreActions")} flipped>
+                {onPreview && <OverflowMenuItem itemText={t("workbench.edit.preview")} onClick={onPreview} />}
+                {onExport && <OverflowMenuItem itemText={t("adminLayout.header.exportFiles")} onClick={onExport} />}
+              </OverflowMenu>
+            )}
             {objective ? (
               <Tag type="teal">{t("workbench.autoGraded", "自動批改")}</Tag>
             ) : (
@@ -498,7 +551,7 @@ export default function ContestGradingWorkbenchScreen({ header }: { header?: Rea
                   questionType: q.questionType,
                   scorePolicy: q.scorePolicy,
                 }))}
-                onPolicyChanged={data.refreshData}
+                onPolicyChanged={() => { data.refreshData(); void invalidateProgress(); }}
                 impactContext={{
                   questions: data.questionProgress,
                   studentIds: data.students.map((student) => student.studentId),
@@ -566,7 +619,7 @@ export default function ContestGradingWorkbenchScreen({ header }: { header?: Rea
           )}
         </section>
 
-        <div className={styles.filters}>
+        {(!gradeAction || filtersOpen) && <div className={styles.filters}>
           <Search
             size="md"
             labelText={t("workbench.search", "搜尋學生")}
@@ -608,7 +661,7 @@ export default function ContestGradingWorkbenchScreen({ header }: { header?: Rea
           <span className={styles.count}>
             {t("workbench.count", "顯示 {{shown}} / {{total}} 份", { shown: visible.length, total: allRows.length })}
           </span>
-        </div>
+        </div>}
 
         <section className={styles.list} aria-label={t("workbench.answers", "作答")}>
           <div className={styles.listHead} aria-hidden="true">

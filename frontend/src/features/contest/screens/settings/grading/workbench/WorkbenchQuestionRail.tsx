@@ -22,6 +22,7 @@ export interface RailUnit {
 
 interface WorkbenchQuestionRailProps {
   header?: ReactNode;
+  workspace?: boolean;
   units: RailUnit[];
   activeId: string;
   disabled: boolean;
@@ -42,6 +43,7 @@ interface WorkbenchQuestionRailProps {
 
 export function WorkbenchQuestionRail({
   header,
+  workspace = false,
   units,
   activeId,
   disabled,
@@ -63,8 +65,8 @@ export function WorkbenchQuestionRail({
   };
   return (
     <aside className={styles.rail} aria-label={t("workbench.questions", "題目")}>
-      <div className={styles.railHeader}>
-        {header ?? <h2>{t("workbench.edit.title", "工作台")}</h2>}
+      {(!workspace || examAi.state === "running") && <div className={styles.railHeader}>
+        {!workspace && (header ?? <h2>{t("workbench.edit.title", "工作台")}</h2>)}
         {examAi.state === "idle" ? (
           <Button
             kind="tertiary"
@@ -90,7 +92,7 @@ export function WorkbenchQuestionRail({
             {examAi.todos && examAi.todos.length > 0 && <TodoList items={examAi.todos} className={styles.railTodos} />}
           </div>
         )}
-      </div>
+      </div>}
       <nav className={styles.railList} aria-label={t("workbench.questions", "題目")}>
         {units.map((unit) => {
           const TypeIcon = unit.questionType ? EXAM_QUESTION_TYPE_ICON[unit.questionType] : GroupObjects;
@@ -104,7 +106,7 @@ export function WorkbenchQuestionRail({
             >
               <ListItemLeading>
                 <span className={styles.railLabel}>{unit.label}</span>
-                <TypeIcon size={16} />
+                {!workspace && <TypeIcon size={16} />}
               </ListItemLeading>
               <ListItemContent>
                 <ListItemTitle><span title={unit.title}>{unit.title}</span></ListItemTitle>

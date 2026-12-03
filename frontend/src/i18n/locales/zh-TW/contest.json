@@ -1,5 +1,19 @@
 {
   "examWorkspace": {
+    "compose": {
+      "gradeQuestion": "批改這題",
+      "next": "前往發布"
+    },
+    "grade": {
+      "finish": "完成批改，前往成績 →",
+      "aiRemaining": "AI 批改剩餘 {{count}} 份",
+      "filters": "篩選"
+    },
+    "proctor": {
+      "roster": "考生",
+      "view": "顯示方式",
+      "noAnnouncements": "目前沒有公告"
+    },
     "steps": {
       "compose": "出題",
       "publish": "發布",

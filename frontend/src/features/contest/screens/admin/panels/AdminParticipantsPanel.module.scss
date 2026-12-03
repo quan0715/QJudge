@@ -160,3 +160,23 @@
     min-width: 0;
   }
 }
+
+.page[data-workspace] {
+  height: auto;
+  overflow: visible;
+
+  .selected {
+    display: flex;
+    flex-direction: column;
+    overflow: visible;
+  }
+
+  .dashboard,
+  .listBody {
+    overflow: visible;
+  }
+
+  .monitorBody {
+    min-height: 24rem;
+  }
+}

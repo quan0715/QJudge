@@ -38,6 +38,7 @@ interface CodingTestEditorLayoutProps {
   contestId: string;
   contest: ContestDetail;
   header: React.ReactNode;
+  registerBeforeLeave?: (flush: (() => Promise<void>) | null) => void;
 }
 
 const useCompactScreen = (query = "(max-width: 900px)") => {
@@ -91,6 +92,7 @@ const CodingTestEditorLayout: React.FC<CodingTestEditorLayoutProps> = ({
   contestId,
   contest,
   header,
+  registerBeforeLeave,
 }) => {
   const { t } = useTranslation("contest");
   const { showToast } = useToast();
@@ -184,6 +186,26 @@ const CodingTestEditorLayout: React.FC<CodingTestEditorLayoutProps> = ({
     setOrderedProblems(latest);
   }, [fetchLatestProblems, refreshContest]);
 
+  const pendingReorder = useRef<(() => Promise<void>) | null>(null);
+  const writingOrder = useRef<Promise<void> | null>(null);
+  const flushOrder = useCallback(async () => {
+    if (reorderTimeoutRef.current) clearTimeout(reorderTimeoutRef.current);
+    while (pendingReorder.current || writingOrder.current) {
+      if (writingOrder.current) {
+        await writingOrder.current;
+      } else {
+        const write = pendingReorder.current!;
+        pendingReorder.current = null;
+        writingOrder.current = write().finally(() => { writingOrder.current = null; });
+        await writingOrder.current;
+      }
+    }
+  }, []);
+  useEffect(() => {
+    registerBeforeLeave?.(flushOrder);
+    return () => registerBeforeLeave?.(null);
+  }, [flushOrder, registerBeforeLeave]);
+
   const handleReorder = useCallback(
     (newOrder: ContestProblemSummary[]) => {
       if (questionEditLocked) {
@@ -199,7 +221,7 @@ const CodingTestEditorLayout: React.FC<CodingTestEditorLayoutProps> = ({
       setOrderedProblems(normalized);
 
       if (reorderTimeoutRef.current) clearTimeout(reorderTimeoutRef.current);
-      reorderTimeoutRef.current = setTimeout(async () => {
+      pendingReorder.current = async () => {
         try {
           await listSave.track(() =>
             reorderContestProblems(
@@ -212,12 +234,15 @@ const CodingTestEditorLayout: React.FC<CodingTestEditorLayoutProps> = ({
           console.error("Failed to reorder contest problems", error);
           showToast({ kind: "error", title: t("examEditor.sortUpdateFailed", "排序更新失敗") });
           // On failure, fetch the actual order from server
-          await refreshAfterListMutation();
+          if (!pendingReorder.current) await refreshAfterListMutation();
+          throw error;
         }
-      }, 600);
+      };
+      reorderTimeoutRef.current = setTimeout(() => { void flushOrder().catch(() => {}); }, 600);
     },
     [
       contestId,
+      flushOrder,
       listSave,
       lockedReason,
       questionEditLocked,

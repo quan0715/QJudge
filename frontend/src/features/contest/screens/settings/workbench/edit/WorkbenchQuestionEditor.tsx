@@ -50,6 +50,7 @@ export interface WorkbenchQuestionEditorProps {
   question: ExamQuestion;
   label: string;
   locked: boolean;
+  workspace?: boolean;
   prevLabel?: string;
   nextLabel?: string;
   onNavigate(direction: "prev" | "next"): void;
@@ -68,6 +69,7 @@ export function WorkbenchQuestionEditor({
   question,
   label,
   locked,
+  workspace = false,
   prevLabel,
   nextLabel,
   onNavigate,
@@ -159,7 +161,7 @@ export function WorkbenchQuestionEditor({
   );
   return (
     <article className={styles.editor}>
-      {locked && !compact && (
+      {locked && !compact && !workspace && (
         <InlineNotification
           className={styles.lockedNotice}
           kind="warning"
@@ -243,7 +245,7 @@ export function WorkbenchQuestionEditor({
             </strong>
           </div>
           <Button kind="ghost" size="sm" onClick={onGradeQuestion}>
-            {t("workbench.edit.goGrade", "到批改模式看這題")}
+            {workspace ? t("examWorkspace.compose.gradeQuestion") : t("workbench.edit.goGrade", "到批改模式看這題")}
           </Button>
           {impactError && (
             <Button kind="ghost" size="sm" onClick={onRetryImpact}>

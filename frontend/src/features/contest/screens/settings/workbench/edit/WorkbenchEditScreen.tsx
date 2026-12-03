@@ -82,9 +82,11 @@ export interface WorkbenchEditActions {
 }
 export default function WorkbenchEditScreen({
   header,
+  onGradeQuestion,
   registerBeforeLeave,
 }: {
   header: ReactNode;
+  onGradeQuestion?: (id: string) => void;
   onPreview?: () => void;
   registerBeforeLeave?: (flush: (() => Promise<void>) | null) => void;
 }) {
@@ -242,6 +244,10 @@ export default function WorkbenchEditScreen({
     try {
       await beforeLeave.current?.();
     } catch {
+      return;
+    }
+    if (onGradeQuestion) {
+      onGradeQuestion(questionId);
       return;
     }
     setParams((previous) => {
@@ -608,6 +614,7 @@ export default function WorkbenchEditScreen({
                 rows.find((r) => r.key === currentQuestion.id)?.label ?? ""
               }
               locked={locked}
+              workspace={Boolean(onGradeQuestion)}
               answerSummary={answerData?.get(currentQuestion.id)?.summary}
               answerCounts={answerData?.get(currentQuestion.id)?.counts}
               impactError={impactData.status === "error"}
@@ -636,6 +643,7 @@ export default function WorkbenchEditScreen({
                 )
               }
               locked={locked}
+              workspace={Boolean(onGradeQuestion)}
               expandedChildId={
                 selectedRow?.kind === "child" ? selectedRow.key : null
               }

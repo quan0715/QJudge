@@ -1,5 +1,19 @@
 {
   "examWorkspace": {
+    "compose": {
+      "gradeQuestion": "この問題を採点",
+      "next": "公開に進む"
+    },
+    "grade": {
+      "finish": "採点を終えて成績へ →",
+      "aiRemaining": "残り {{count}} 件を AI で採点",
+      "filters": "絞り込み"
+    },
+    "proctor": {
+      "roster": "受験者",
+      "view": "表示形式",
+      "noAnnouncements": "お知らせはありません"
+    },
     "steps": {
       "compose": "作問",
       "publish": "公開",

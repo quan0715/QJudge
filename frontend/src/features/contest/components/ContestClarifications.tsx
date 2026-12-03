@@ -31,6 +31,7 @@ interface ContestClarificationsBaseProps {
   contestStatus?: string;
   contestEndTime?: string;
   embedded?: boolean;
+  compact?: boolean;
   rules?: string;
 }
 
@@ -134,7 +135,7 @@ const ContestClarifications: React.FC<ContestClarificationsProps> = (props) => {
         description={isManaging ? t("announcements.descriptionStaff", "發布與管理考試公告。") : t("announcements.descriptionStudent", "查看教師發布的考試消息。")}
       /> : null}
       {error ? <InlineNotification kind="error" lowContrast hideCloseButton title={t("announcements.loadFailed", "公告載入失敗")} subtitle={t("announcements.refreshRetry", "請重新整理後再試。")} /> : null}
-      {isReadOnly && rules === undefined ? <p className={styles.notice}>{isEnded ? t("announcements.endedNotice", "考試已結束，公告可供查閱，可繼續查看。") : t("announcements.unpublishedNotice", "考試尚未發布，目前不開放新增公告。")}</p> : null}
+      {!props.compact && isReadOnly && rules === undefined ? <p className={styles.notice}>{isEnded ? t("announcements.endedNotice", "考試已結束，公告可供查閱，可繼續查看。") : t("announcements.unpublishedNotice", "考試尚未發布，目前不開放新增公告。")}</p> : null}
       <section className={styles.section} aria-label={t("announcements.title", "公告")}>
         <BlockHeader title={t("announcements.title", "公告")} titleAs="h3" actions={
           <div className={styles.actions}>
@@ -148,7 +149,7 @@ const ContestClarifications: React.FC<ContestClarificationsProps> = (props) => {
             <p className={styles.meta}>{ann.createdBy || t("announcements.teacher", "教師")} · {formatDate(ann.createdAt, { includeSeconds: false })}</p>
             <MarkdownRenderer>{ann.content}</MarkdownRenderer>
           </article>)}
-        </div> : <p className={styles.empty}>{t("announcements.empty", "目前沒有公告，最新考試消息會顯示在這裡。")}</p>}
+        </div> : <p className={styles.empty}>{props.compact ? t("examWorkspace.proctor.noAnnouncements") : t("announcements.empty", "目前沒有公告，最新考試消息會顯示在這裡。")}</p>}
       </section>
       {rules !== undefined ? (
         <section className={styles.section} aria-label={t("announcements.rules", "規則說明")}>

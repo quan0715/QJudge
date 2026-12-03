@@ -541,3 +541,59 @@
 @media (prefers-reduced-motion: reduce) {
   .railRingValue { transition: none; }
 }
+
+.root[data-workspace] {
+  grid-template-columns: 280px minmax(0, 1fr);
+
+  .rail {
+    background: var(--qj-surface-muted);
+    border-color: var(--qj-border);
+  }
+
+  .railList > button {
+    height: 40px;
+    padding: 0 16px 0 20px;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .railList > button[aria-current="page"] {
+    background: var(--qj-surface-selected);
+    font-weight: 500;
+  }
+
+  .main {
+    gap: 20px;
+    padding: 24px 32px;
+  }
+
+  .header h1 {
+    font: 500 18px/26px var(--qj-font);
+  }
+
+  .stats {
+    gap: 40px;
+    padding: 0;
+    border: 0;
+  }
+
+  .statValue {
+    font: 300 30px/36px var(--qj-font-numeral);
+  }
+
+  .list {
+    border: 0;
+  }
+
+  .listHead,
+  .rowButton {
+    grid-template-columns: minmax(7rem, 15%) 5rem minmax(0, 1fr) 5rem;
+    padding-inline: 0;
+  }
+}
+
+@media (max-width: 47.99rem) {
+  .root[data-workspace] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
