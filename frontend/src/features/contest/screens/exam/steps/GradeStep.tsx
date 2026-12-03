@@ -4,6 +4,7 @@ import type { AdminPanelProps } from "../../../modules/types";
 import ContestSubmissionListScreen from "../../ContestSubmissionListScreen";
 import ContestWorkbenchScreen from "../../settings/ContestWorkbenchScreen";
 import { ExamHeaderActions, useRequestExamStep } from "../ExamWorkspaceSlots";
+import styles from "./GradeStep.module.scss";
 
 export default function GradeStep(props: AdminPanelProps) {
   const { t } = useTranslation("contest");
@@ -13,7 +14,7 @@ export default function GradeStep(props: AdminPanelProps) {
   return <>
     {props.contest.contestType === "coding" ? <>
       <ExamHeaderActions>{finish}</ExamHeaderActions>
-      <ContestSubmissionListScreen embedded />
+      <div className={styles.submissions}><ContestSubmissionListScreen embedded /></div>
     </> : <ContestWorkbenchScreen {...props} workspaceMode="grade" gradeAction={finish} />}
   </>;
 }
