@@ -206,5 +206,28 @@
   "title": "教室管理",
   "updatedAt": "最後更新",
   "uploadFile": "上傳圖片",
-  "viewAllAnnouncements": "查看全部公告"
+  "viewAllAnnouncements": "查看全部公告",
+  "exams": {
+    "running": "進行中",
+    "upcoming": "即將開始",
+    "drafts": "草稿",
+    "ended": "已結束",
+    "empty": "尚無考試",
+    "enter": "進入考試",
+    "submitted": "已交卷",
+    "notStarted": "未開始",
+    "paper": "紙本",
+    "endsAt": "{{time}} 截止",
+    "startsAt": "{{time}} 開始",
+    "timeRange": "{{start}} – {{end}}",
+    "resultsPublished": "成績已公布",
+    "resultsUnpublished": "成績未公布",
+    "absent": "未參加",
+    "viewAll": "查看全部",
+    "create": "建立考試",
+    "published": "已發布",
+    "draft": "草稿",
+    "unpublished": "未發布",
+    "submittedProgress": "{{submitted}} / {{total}} 交卷"
+  }
 }

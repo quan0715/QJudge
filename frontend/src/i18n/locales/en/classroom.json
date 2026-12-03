@@ -206,5 +206,28 @@
   "title": "Classroom Management",
   "updatedAt": "Last Updated",
   "uploadFile": "Upload Image",
-  "viewAllAnnouncements": "View all announcements"
+  "viewAllAnnouncements": "View all announcements",
+  "exams": {
+    "running": "In progress",
+    "upcoming": "Upcoming",
+    "drafts": "Drafts",
+    "ended": "Ended",
+    "empty": "No exams yet",
+    "enter": "Enter exam",
+    "submitted": "Submitted",
+    "notStarted": "Not started",
+    "paper": "Paper",
+    "endsAt": "Due {{time}}",
+    "startsAt": "Starts {{time}}",
+    "timeRange": "{{start}} – {{end}}",
+    "resultsPublished": "Results published",
+    "resultsUnpublished": "Results not published",
+    "absent": "Did not take",
+    "viewAll": "View all",
+    "create": "Create exam",
+    "published": "Published",
+    "draft": "Draft",
+    "unpublished": "Not published",
+    "submittedProgress": "{{submitted}} / {{total}} submitted"
+  }
 }

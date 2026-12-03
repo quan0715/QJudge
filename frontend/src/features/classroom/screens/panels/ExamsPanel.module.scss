@@ -1,0 +1,125 @@
+@use "@carbon/layout";
+@use "@carbon/type";
+
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) layout.rem(280px);
+  gap: layout.$spacing-07;
+
+  @media (max-width: 66rem) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.main {
+  min-width: 0;
+}
+
+.head {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: layout.$spacing-03;
+}
+
+.description {
+  @include type.type-style("body-compact-01");
+
+  overflow: hidden;
+  margin: 0 0 layout.$spacing-05;
+  color: var(--cds-text-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.section + .section {
+  margin-top: layout.$spacing-06;
+}
+
+.sectionLabel {
+  @include type.type-style("label-01");
+
+  margin: 0 0 layout.$spacing-03;
+  color: var(--cds-text-secondary);
+  font-weight: 600;
+}
+
+.empty {
+  @include type.type-style("productive-heading-02");
+
+  margin: layout.$spacing-07 0;
+  color: var(--cds-text-secondary);
+}
+
+.score {
+  @include type.type-style("productive-heading-03");
+
+  font-weight: 300;
+  white-space: nowrap;
+}
+
+.scoreMax {
+  @include type.type-style("label-01");
+
+  color: var(--cds-text-secondary);
+}
+
+.progressCount {
+  @include type.type-style("body-compact-01");
+
+  font-weight: 300;
+  white-space: nowrap;
+}
+
+.rail {
+  min-width: 0;
+}
+
+.railEmpty {
+  @include type.type-style("body-compact-01");
+
+  margin: 0;
+  color: var(--cds-text-secondary);
+}
+
+.announcements {
+  margin: 0 0 layout.$spacing-03;
+  padding: 0;
+  list-style: none;
+}
+
+.announcement {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  gap: layout.$spacing-01;
+  padding: layout.$spacing-04 0;
+  border: 0;
+  border-top: 1px solid var(--cds-border-subtle);
+  background: none;
+  color: var(--cds-text-primary);
+  cursor: pointer;
+  text-align: left;
+
+  &:hover {
+    background: var(--cds-layer-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--cds-focus);
+    outline-offset: -2px;
+  }
+}
+
+.announcementTitle {
+  @include type.type-style("body-compact-01");
+
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.announcementDate {
+  @include type.type-style("label-01");
+
+  color: var(--cds-text-secondary);
+}

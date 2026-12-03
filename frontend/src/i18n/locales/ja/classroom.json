@@ -206,5 +206,28 @@
   "title": "クラスルーム管理",
   "updatedAt": "最終更新",
   "uploadFile": "画像をアップロード",
-  "viewAllAnnouncements": "すべてのお知らせを見る"
+  "viewAllAnnouncements": "すべてのお知らせを見る",
+  "exams": {
+    "running": "実施中",
+    "upcoming": "開始予定",
+    "drafts": "下書き",
+    "ended": "終了",
+    "empty": "試験はまだありません",
+    "enter": "試験に入る",
+    "submitted": "提出済み",
+    "notStarted": "未開始",
+    "paper": "紙",
+    "endsAt": "{{time}} 締切",
+    "startsAt": "{{time}} 開始",
+    "timeRange": "{{start}} – {{end}}",
+    "resultsPublished": "成績公開済み",
+    "resultsUnpublished": "成績未公開",
+    "absent": "未受験",
+    "viewAll": "すべて表示",
+    "create": "試験を作成",
+    "published": "公開済み",
+    "draft": "下書き",
+    "unpublished": "未公開",
+    "submittedProgress": "{{submitted}} / {{total}} 提出"
+  }
 }

@@ -206,5 +206,28 @@
   "title": "교실 관리",
   "updatedAt": "최근 수정",
   "uploadFile": "이미지 업로드",
-  "viewAllAnnouncements": "모든 공지사항 보기"
+  "viewAllAnnouncements": "모든 공지사항 보기",
+  "exams": {
+    "running": "진행 중",
+    "upcoming": "예정",
+    "drafts": "초안",
+    "ended": "종료",
+    "empty": "아직 시험이 없습니다",
+    "enter": "시험 입장",
+    "submitted": "제출 완료",
+    "notStarted": "시작 전",
+    "paper": "지필",
+    "endsAt": "{{time}} 마감",
+    "startsAt": "{{time}} 시작",
+    "timeRange": "{{start}} – {{end}}",
+    "resultsPublished": "성적 공개됨",
+    "resultsUnpublished": "성적 미공개",
+    "absent": "미응시",
+    "viewAll": "전체 보기",
+    "create": "시험 만들기",
+    "published": "게시됨",
+    "draft": "초안",
+    "unpublished": "미게시",
+    "submittedProgress": "{{submitted}} / {{total}} 제출"
+  }
 }
