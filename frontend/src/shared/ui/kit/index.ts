@@ -7,5 +7,5 @@ export { Switcher } from "./Switcher";
 export { ConfirmDialog } from "./ConfirmDialog";
 export { AppShell } from "./AppShell";
 export { ListRow } from "./ListRow";
-export { PageHeader } from "./PageHeader";
+export { PageHeader } from "./KitPageHeader";
 export { SectionHeader } from "./SectionHeader";

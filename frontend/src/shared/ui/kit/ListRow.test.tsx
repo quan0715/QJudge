@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { AppShell } from "./AppShell";
 import { ListRow } from "./ListRow";
-import { PageHeader } from "./PageHeader";
+import { PageHeader } from "./KitPageHeader";
 import { SectionHeader } from "./SectionHeader";
 
 it("opens an exam from the named row and exposes the page and group headings", () => {

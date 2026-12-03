@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import styles from "./PageHeader.module.scss";
+import styles from "./KitPageHeader.module.scss";
 
 type PageHeaderProps = {
   variant?: "exam" | "classroom";
