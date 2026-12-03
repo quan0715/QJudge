@@ -34,3 +34,13 @@ it("previews no legacy preset cover and offers nothing to remove", () => {
   expect(dialog.props?.previewUrl).toBeUndefined();
   expect(dialog.props?.onRemove).toBeUndefined();
 });
+
+it("saves a picked icon on its own", async () => {
+  const onRefresh = vi.fn().mockResolvedValue(undefined);
+  render(<QuestionBankSettingsGeneralPanel bank={{id:"bank",name:"Python",description:"",icon:""} as QuestionBank} onRefresh={onRefresh} />);
+  expect(screen.getByRole("radio", {name:"entityIcon.code"})).toBeChecked();
+  fireEvent.click(screen.getByRole("radio", {name:"entityIcon.trophy"}));
+  expect(screen.getByRole("radio", {name:"entityIcon.trophy"})).toBeChecked();
+  await waitFor(() => expect(update).toHaveBeenCalledWith("bank", {icon:"trophy"}));
+  await waitFor(() => expect(onRefresh).toHaveBeenCalled());
+});

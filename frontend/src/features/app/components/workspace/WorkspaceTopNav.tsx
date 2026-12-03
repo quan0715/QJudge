@@ -261,6 +261,7 @@ export function WorkspaceTopNav({ showSidebarControl, previewMode = false }: Wor
           <ClassroomSwitcher
             label={classroomId ? currentClassroom?.name ?? null : userLabel}
             activeId={classroomId}
+            activeIcon={currentClassroom?.icon}
             classrooms={classrooms}
             canCreate={canCreate}
             readOnly={contestNavigationReadOnly}
