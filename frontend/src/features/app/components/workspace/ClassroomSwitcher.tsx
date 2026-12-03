@@ -14,6 +14,8 @@ export interface ClassroomSwitcherProps {
    */
   label: string | null;
   activeId: string | null;
+  /** The current classroom's saved icon key. */
+  activeIcon?: string | null;
   /** Already sorted. */
   classrooms: Classroom[];
   /** Teachers and admins create classrooms and own question banks. */
@@ -38,6 +40,7 @@ const ROLE_COPY: Record<ClassroomScopeRole, [key: string, fallback: string]> = {
 export function ClassroomSwitcher({
   label,
   activeId,
+  activeIcon,
   classrooms,
   canCreate,
   readOnly,
@@ -114,7 +117,7 @@ export function ClassroomSwitcher({
       >
         {activeId ? (
           <span className={styles.mark} aria-hidden="true">
-            <EntityMark name={label ?? ""} identity={activeId} size="sm" />
+            <EntityMark name={label ?? ""} identity={activeId} icon={activeIcon} size="sm" />
           </span>
         ) : null}
         {label === null ? (
@@ -153,7 +156,7 @@ export function ClassroomSwitcher({
                         }}
                       >
                         <span className={styles.mark} aria-hidden="true">
-                          <EntityMark name={classroom.name} identity={classroom.id} size="sm" />
+                          <EntityMark name={classroom.name} identity={classroom.id} icon={classroom.icon} size="sm" />
                         </span>
                         <span className={styles.entryName}>{classroom.name}</span>
                         {role ? (

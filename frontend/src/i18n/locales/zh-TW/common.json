@@ -576,5 +576,30 @@
     },
     "test": "測試",
     "submit": "繳交"
+  },
+  "entityIcon": {
+    "label": "圖示",
+    "q": "QJudge",
+    "code": "程式設計",
+    "terminal": "命令列",
+    "structure": "資料結構",
+    "algorithm": "演算法",
+    "database": "資料庫",
+    "network": "網路",
+    "web": "網頁",
+    "math": "數學",
+    "chart": "統計與資料",
+    "ai": "人工智慧",
+    "chip": "系統與硬體",
+    "security": "資訊安全",
+    "cloud": "雲端",
+    "mobile": "行動應用",
+    "science": "自然科學",
+    "physics": "物理",
+    "language": "語文與寫作",
+    "book": "閱讀",
+    "design": "設計",
+    "trophy": "競賽",
+    "idea": "專題"
   }
 }

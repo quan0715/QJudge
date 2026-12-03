@@ -576,5 +576,30 @@
     },
     "test": "Test",
     "submit": "Submit"
+  },
+  "entityIcon": {
+    "label": "Icon",
+    "q": "QJudge",
+    "code": "Programming",
+    "terminal": "Command line",
+    "structure": "Data structures",
+    "algorithm": "Algorithms",
+    "database": "Databases",
+    "network": "Networking",
+    "web": "Web",
+    "math": "Mathematics",
+    "chart": "Statistics and data",
+    "ai": "Artificial intelligence",
+    "chip": "Systems and hardware",
+    "security": "Security",
+    "cloud": "Cloud",
+    "mobile": "Mobile apps",
+    "science": "Science",
+    "physics": "Physics",
+    "language": "Language and writing",
+    "book": "Reading",
+    "design": "Design",
+    "trophy": "Competitions",
+    "idea": "Projects"
   }
 }

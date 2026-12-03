@@ -445,7 +445,7 @@ const QuestionBankDetailView = ({ bankId }: { bankId?: string }) => {
         <QJudgeHeroWidget
           title={bank.name}
           description={bank.description || t("message.noData", "暫無資料")}
-          mark={<EntityMark name={bank.name} identity={bank.id} size="xl" />}
+          mark={<EntityMark name={bank.name} identity={bank.id} icon={bank.icon} size="xl" />}
           coverUrl={effectiveCoverUrl(bank.coverUrl)}
           kpiCards={
             <>

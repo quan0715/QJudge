@@ -565,5 +565,30 @@
     },
     "test": "テスト",
     "submit": "提出"
+  },
+  "entityIcon": {
+    "label": "アイコン",
+    "q": "QJudge",
+    "code": "プログラミング",
+    "terminal": "コマンドライン",
+    "structure": "データ構造",
+    "algorithm": "アルゴリズム",
+    "database": "データベース",
+    "network": "ネットワーク",
+    "web": "Web",
+    "math": "数学",
+    "chart": "統計とデータ",
+    "ai": "人工知能",
+    "chip": "システムとハードウェア",
+    "security": "セキュリティ",
+    "cloud": "クラウド",
+    "mobile": "モバイルアプリ",
+    "science": "自然科学",
+    "physics": "物理",
+    "language": "言語と作文",
+    "book": "読書",
+    "design": "デザイン",
+    "trophy": "コンテスト",
+    "idea": "プロジェクト"
   }
 }

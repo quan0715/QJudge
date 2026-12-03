@@ -565,5 +565,30 @@
     },
     "test": "테스트",
     "submit": "제출"
+  },
+  "entityIcon": {
+    "label": "아이콘",
+    "q": "QJudge",
+    "code": "프로그래밍",
+    "terminal": "명령줄",
+    "structure": "자료구조",
+    "algorithm": "알고리즘",
+    "database": "데이터베이스",
+    "network": "네트워크",
+    "web": "웹",
+    "math": "수학",
+    "chart": "통계와 데이터",
+    "ai": "인공지능",
+    "chip": "시스템과 하드웨어",
+    "security": "보안",
+    "cloud": "클라우드",
+    "mobile": "모바일 앱",
+    "science": "자연과학",
+    "physics": "물리",
+    "language": "언어와 글쓰기",
+    "book": "독서",
+    "design": "디자인",
+    "trophy": "대회",
+    "idea": "프로젝트"
   }
 }
