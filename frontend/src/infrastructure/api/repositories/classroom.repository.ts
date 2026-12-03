@@ -123,19 +123,6 @@ export const updateMemberRole = async (classroomId: string, userId: number, role
   return data;
 };
 
-export const uploadClassroomCover = async (id: string, file: File): Promise<string> => {
-  const formData = new FormData();
-  formData.append("file", file);
-  const { data } = await fetchEnvelope<{ cover_url: string }>(
-    httpClient.request(`/api/v1/classrooms/${id}/cover/`, {
-      method: "POST",
-      body: formData,
-    }),
-    "Failed to upload cover"
-  );
-  return data.cover_url;
-};
-
 // Announcement operations
 export const createAnnouncement = async (classroomId: string, data: { title: string; content: string; is_pinned?: boolean }): Promise<ClassroomAnnouncement> => {
   const { data: responseData } = await fetchEnvelope<ClassroomAnnouncementDto>(

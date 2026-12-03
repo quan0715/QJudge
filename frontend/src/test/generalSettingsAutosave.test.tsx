@@ -9,7 +9,9 @@ const { write, notify } = vi.hoisted(() => ({ write: vi.fn(), notify: vi.fn() })
 vi.mock("@/infrastructure/api/repositories/classroom.repository", () => ({ updateClassroom: write }));
 vi.mock("@/infrastructure/api/repositories/questionBank.repository", () => ({ update: write }));
 vi.mock("@/shared/contexts/ToastContext", () => ({ useToast: () => ({ showToast: notify }) }));
-vi.mock("@/shared/ui/image", () => ({ ImageEditDialog: () => null }));
+vi.mock("@/shared/ui/image", () => ({
+  ImageEditDialog: () => <div data-testid="image-edit-dialog-stub" />,
+}));
 vi.mock("react-i18next", () => {
   const t = (key: string, fallback?: string) => fallback ?? key;
   return { useTranslation: () => ({ t }) };
@@ -90,5 +92,17 @@ describe.each(Object.entries(panels))("%s settings autosave", (_kind, panel) => 
     await waitForSave();
     expect(write).toHaveBeenCalledTimes(2);
     expect(write).toHaveBeenLastCalledWith("a", expect.objectContaining({ name: "Failed" }));
+  });
+});
+
+describe("cover editor presence", () => {
+  it("removes cover editing from classroom general settings while keeping it on question banks", () => {
+    const first = render(panels.classroom("a", "Classroom A"));
+    expect(screen.queryByTestId("image-edit-dialog-stub")).toBeNull();
+    expect(screen.queryByText("coverImage")).toBeNull();
+    first.unmount();
+
+    render(panels.questionBank("b", "Bank B"));
+    expect(screen.getByTestId("image-edit-dialog-stub")).toBeInTheDocument();
   });
 });
