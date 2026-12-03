@@ -2,10 +2,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   exportClassroomGradebook,
+  getClassroom,
   getClassroomGradebook,
+  getClassroomMyResults,
   regenerateCode,
   updateMemberRole,
 } from "./classroom.repository";
+import { EnvelopeError } from "@/infrastructure/api/envelope";
 
 describe("updateMemberRole", () => {
   const fetchMock = vi.fn();
@@ -298,4 +301,78 @@ it("reads all classroom pages using canonical pagination metadata", async () => 
   } finally {
     vi.unstubAllGlobals();
   }
+});
+
+describe("getClassroom", () => {
+  const fetchMock = vi.fn();
+
+  beforeEach(() => {
+    vi.stubGlobal("fetch", fetchMock);
+    fetchMock.mockReset();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it.each([403, 404])("returns undefined on %i", async (status) => {
+    fetchMock.mockResolvedValueOnce(new Response("{}", { status }));
+    expect(await getClassroom("c-1")).toBeUndefined();
+  });
+
+  it("rejects with EnvelopeError carrying the status on 500", async () => {
+    fetchMock.mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          errors: [{ code: "server_error", message: "boom", field: null, details: {} }],
+          meta: {},
+        }),
+        { status: 500, headers: { "Content-Type": "application/json" } },
+      ),
+    );
+    const error = await getClassroom("c-1").catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(EnvelopeError);
+    expect((error as EnvelopeError).status).toBe(500);
+  });
+});
+
+describe("getClassroomMyResults", () => {
+  const fetchMock = vi.fn();
+
+  beforeEach(() => {
+    vi.stubGlobal("fetch", fetchMock);
+    fetchMock.mockReset();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("fetches my results and maps them", async () => {
+    fetchMock.mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          data: [{ contest_id: "x1", submitted: true, score: 86, max_score: 100 }],
+          meta: {},
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      ),
+    );
+
+    const results = await getClassroomMyResults("c1");
+
+    expect(fetchMock.mock.calls[0][0]).toBe("/api/v1/classrooms/c1/my-results/");
+    expect(results).toEqual([{ contestId: "x1", submitted: true, score: 86, maxScore: 100 }]);
+  });
+
+  it("rejects when the server responds 403", async () => {
+    fetchMock.mockResolvedValueOnce(
+      new Response(JSON.stringify({ error: { message: "no" } }), {
+        status: 403,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+
+    await expect(getClassroomMyResults("c1")).rejects.toBeInstanceOf(EnvelopeError);
+  });
 });

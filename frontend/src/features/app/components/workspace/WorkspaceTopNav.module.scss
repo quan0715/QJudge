@@ -16,6 +16,8 @@
 .left {
   display: flex;
   align-items: center;
+  flex: 1 1 auto;
+  align-self: stretch;
   min-width: 0;
   gap: layout.$spacing-02;
 }
@@ -31,9 +33,18 @@
 .context {
   display: flex;
   align-items: center;
+  align-self: stretch;
+  flex: 1 1 auto;
   min-width: 0;
   gap: layout.$spacing-02;
   font-size: 0.9375rem;
+}
+
+.trail {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: layout.$spacing-02;
 }
 
 .contextLink {
@@ -138,13 +149,22 @@
     padding: 0 0 0 layout.$spacing-03;
   }
 
+  .left {
+    gap: 0;
+  }
+
+  .brand {
+    margin-inline-end: 0;
+  }
+
   .context {
+    gap: 0;
     font-size: 0.875rem;
   }
 }
 
 @media (max-width: 768px) {
-  .context {
+  .trail {
     display: none;
   }
 }

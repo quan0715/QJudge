@@ -41,7 +41,7 @@ export const RequirePendingOnboarding = () => {
   }
 
   if (hasCompletedOnboarding(user)) {
-    return <Navigate to="/dashboard" replace />;
+    return <Navigate to="/classrooms" replace />;
   }
 
   return <Outlet />;
@@ -76,7 +76,7 @@ export const RequireAdmin = () => {
   }
 
   if (user.role !== 'admin') {
-    return <Navigate to="/dashboard" replace />;
+    return <Navigate to="/classrooms" replace />;
   }
 
   return <Outlet />;
@@ -94,7 +94,7 @@ export const RequireTeacherOrAdmin = () => {
   }
 
   if (user.role !== 'teacher' && user.role !== 'admin') {
-    return <Navigate to="/dashboard" replace />;
+    return <Navigate to="/classrooms" replace />;
   }
 
   return <Outlet />;
@@ -139,6 +139,8 @@ export const RequireClassroomManager = () => {
 
   const fallback = classroomId && contestId
     ? `/classrooms/${classroomId}/contest/${contestId}`
-    : '/dashboard';
+    : classroomId
+      ? `/classrooms/${classroomId}`
+      : '/classrooms';
   return <Navigate to={fallback} replace />;
 };

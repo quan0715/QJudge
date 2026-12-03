@@ -7,6 +7,7 @@ import { BrandLockup } from "@/shared/brand/BrandLockup";
 import { PageLoading } from "@/shared/ui/PageLoading";
 import { useContest } from "../../contexts/ContestContext";
 import { getClassroomContestDashboardPath, getClassroomContestPrecheckPath, getExamReceiptPath } from "../../domain/contestRoutePolicy";
+import { getClassroomBackPath } from "../../domain/contestAdminPaths";
 import { getContestTypeModule } from "../../modules/registry";
 import { enterExamUseCase } from "@/core/usecases/exam/enterExam.usecase";
 import { examSessionRepository } from "@/infrastructure/api/repositories/exam.repository";
@@ -24,7 +25,7 @@ export default function ExamWelcomeScreen() {
   const [showTour, setShowTour] = useState(false);
   const [error, setError] = useState("");
   if (loading) return <PageLoading fullScreen />;
-  if (!classroomId || !contestId) return <Navigate to="/dashboard" replace />;
+  if (!classroomId || !contestId) return <Navigate to={getClassroomBackPath(classroomId)} replace />;
   if (!contest) return <Navigate to={getClassroomContestDashboardPath(classroomId, contestId)} replace />;
   if (contest.examStatus === "submitted" && !contest.allowMultipleJoins) {
     return <Navigate to={getExamReceiptPath(classroomId, contestId)} replace />;

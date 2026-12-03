@@ -58,7 +58,7 @@ vi.mock("@/infrastructure/copilot/qJudgeCopilotDependencies", async () => {
   };
 });
 
-function createQJudgeProviderWrapper(initialEntry = "/dashboard") {
+function createQJudgeProviderWrapper(initialEntry = "/classrooms") {
   return function QJudgeProviderWrapper({ children }: PropsWithChildren) {
     return (
       <MemoryRouter initialEntries={[initialEntry]}>

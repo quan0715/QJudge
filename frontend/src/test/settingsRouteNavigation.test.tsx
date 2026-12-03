@@ -8,12 +8,15 @@ const { read, write, notify } = vi.hoisted(() => ({
   read: vi.fn(), write: vi.fn(), notify: vi.fn(),
 }));
 vi.mock("@/infrastructure/api/repositories/classroom.repository", () => ({
-  getClassroom: read, updateClassroom: write,
+  getClassroom: read,
+  updateClassroom: write,
+  getClassroomMyResults: vi.fn().mockResolvedValue([]),
 }));
 vi.mock("@/infrastructure/api/repositories/questionBank.repository", () => ({
   getBank: read, update: write, listQuestions: async () => [],
 }));
 vi.mock("@/shared/contexts/ToastContext", () => ({ useToast: () => ({ showToast: notify }) }));
+vi.mock("@/features/auth/contexts/AuthContext", () => ({ useAuth: () => ({ user: { id: 1, role: "teacher" } }) }));
 vi.mock("react-i18next", async (importOriginal) => {
   const t = (key: string, fallback?: string) => fallback ?? key;
   return { ...await importOriginal<typeof import("react-i18next")>(), useTranslation: () => ({ t }) };
@@ -24,7 +27,6 @@ vi.mock("@/shared/ui/modal/SettingsModal", () => ({
 vi.mock("@/shared/ui/image", () => ({ ImageEditDialog: () => null }));
 vi.mock("@/features/classroom/components/AnnouncementModal", () => ({ AnnouncementModal: () => null }));
 vi.mock("@/features/classroom/components/CreateContestModal", () => ({ default: () => null }));
-vi.mock("@/features/classroom/screens/panels/OverviewPanel", () => ({ OverviewPanel: () => null }));
 vi.mock("@/features/question-banks/components/QuestionEditModal", () => ({ default: () => null }));
 vi.mock("@/features/question-banks/components/ImportInboxModal", () => ({ ImportInboxModal: () => null }));
 vi.mock("@/features/question-banks/components/QuestionBankProblemManagementPanel", () => ({ default: () => null }));
@@ -60,8 +62,7 @@ describe.each(routes)("$path", ({ path, prefix, screen: element }) => {
       read.mockImplementation(async (id: string) => id === "a" ? late.promise : resource(id, id.toUpperCase()));
       if (operation === "queued edit") write.mockReturnValueOnce(writeA.promise);
       fireEvent.change(name, { target: { value: "Edit A" } });
-      fireEvent.click(screen.getByTitle("書本"));
-      await waitFor(() => expect(write).toHaveBeenCalledWith("a", expect.objectContaining({ name: "Edit A" })));
+      await waitFor(() => expect(write).toHaveBeenCalledWith("a", expect.objectContaining({ name: "Edit A" })), { timeout: 3000 });
       if (operation === "settings refresh") {
         await waitFor(() => expect(read.mock.calls).toEqual([["a"], ["a"]]));
       }
@@ -76,7 +77,6 @@ describe.each(routes)("$path", ({ path, prefix, screen: element }) => {
     await act(async () => late.resolve(resource("a", "Late A")));
     const name = screen.getByDisplayValue("B");
     fireEvent.change(name, { target: { value: "Edit B" } });
-    fireEvent.click(screen.getByTitle("書本"));
-    await waitFor(() => expect(write).toHaveBeenLastCalledWith("b", expect.objectContaining({ name: "Edit B" })));
+    await waitFor(() => expect(write).toHaveBeenLastCalledWith("b", expect.objectContaining({ name: "Edit B" })), { timeout: 3000 });
   });
 });

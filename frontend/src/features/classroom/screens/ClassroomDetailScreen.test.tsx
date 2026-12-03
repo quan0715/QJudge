@@ -1,0 +1,256 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import ClassroomDetailScreen from "./ClassroomDetailScreen";
+
+const mocks = vi.hoisted(() => ({
+  getClassroom: vi.fn(),
+  getClassroomMyResults: vi.fn(),
+  deleteClassroom: vi.fn(),
+  rememberLastClassroom: vi.fn(),
+  forgetLastClassroom: vi.fn(),
+  showToast: vi.fn(),
+  onDelete: null as null | (() => void),
+  lastState: undefined as unknown,
+  searchHistory: [] as string[],
+}));
+
+// A stable `t` identity, as in production; the global mock returns a new one per render.
+vi.mock("react-i18next", () => {
+  const t = (key: string, fallback?: string | Record<string, unknown>) =>
+    typeof fallback === "string" ? fallback : key;
+  const value = { t, i18n: { language: "zh-TW" } };
+  return { useTranslation: () => value, initReactI18next: { type: "3rdParty", init: () => {} } };
+});
+vi.mock("@/infrastructure/api/repositories/classroom.repository", () => ({
+  getClassroom: mocks.getClassroom,
+  getClassroomMyResults: mocks.getClassroomMyResults,
+  deleteClassroom: mocks.deleteClassroom,
+  deleteAnnouncement: vi.fn(),
+}));
+vi.mock("@/infrastructure/browser/lastClassroom", () => ({
+  rememberLastClassroom: mocks.rememberLastClassroom,
+  forgetLastClassroom: mocks.forgetLastClassroom,
+}));
+vi.mock("@/features/auth/contexts/AuthContext", () => ({
+  useAuth: () => ({ user: { id: 7, role: "teacher" } }),
+}));
+vi.mock("@/shared/contexts/ToastContext", () => ({
+  useToast: () => ({ showToast: mocks.showToast }),
+}));
+vi.mock("@/features/classroom/components/ClassroomAdminLayout", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/features/classroom/components/ClassroomAdminLayout")>();
+  return {
+    ...actual,
+    default: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  };
+});
+vi.mock("./panels/MembersPanel", () => ({ MembersPanel: () => <div data-testid="members-panel" /> }));
+vi.mock("./panels/GradebookPanel", () => ({ GradebookPanel: () => <div data-testid="gradebook-panel" /> }));
+vi.mock("../components/AnnouncementSection", () => ({
+  AnnouncementSection: () => <div data-testid="announcements-panel" />,
+}));
+vi.mock("../components/AnnouncementModal", () => ({ AnnouncementModal: () => null }));
+vi.mock("../components/AnnouncementViewModal", () => ({ AnnouncementViewModal: () => null }));
+vi.mock("../components/ClassroomContestPreviewModal", () => ({
+  ClassroomContestPreviewModal: () => null,
+}));
+vi.mock("@/features/classroom/components/CreateContestModal", () => ({ default: () => null }));
+vi.mock("../components/ClassroomSettingsModal", () => ({
+  ClassroomSettingsModal: ({
+    open,
+    onClose,
+    onDeleteClassroom,
+  }: {
+    open: boolean;
+    onClose: () => void;
+    onDeleteClassroom: () => void;
+  }) => {
+    mocks.onDelete = onDeleteClassroom;
+    return open ? (
+      <div role="dialog" data-testid="settings-modal">
+        <button type="button" onClick={onClose}>
+          Close settings
+        </button>
+      </div>
+    ) : null;
+  },
+}));
+
+const detail = (over: Record<string, unknown> = {}) => ({
+  id: "c1",
+  name: "資料結構",
+  description: "",
+  coverUrl: null,
+  isArchived: false,
+  currentUserRole: "owner",
+  members: [],
+  announcements: [],
+  contests: [],
+  updatedAt: "t",
+  ...over,
+});
+
+const endedPublishedContest = {
+  contestId: "ex1",
+  contestName: "期中考",
+  contestDescription: "",
+  contestStatus: "published",
+  contestType: "coding",
+  contestStartTime: "2020-01-01T00:00:00Z",
+  contestEndTime: "2020-01-01T02:00:00Z",
+  contestOwnerUsername: "teacher",
+  participantCount: 10,
+  submittedCount: 5,
+  resultsPublished: true,
+  boundAt: "2020-01-01T00:00:00Z",
+};
+
+const Where = () => {
+  const loc = useLocation();
+  mocks.lastState = loc.state;
+  return <div data-testid="where">{loc.pathname}</div>;
+};
+
+const SearchProbe = () => {
+  const loc = useLocation();
+  mocks.searchHistory.push(loc.search);
+  return <div data-testid="search">{loc.search}</div>;
+};
+
+const renderScreen = (initialEntry = "/classrooms/c1") =>
+  render(
+    <MemoryRouter initialEntries={[initialEntry]}>
+      <SearchProbe />
+      <Routes>
+        <Route path="/classrooms/:classroomId" element={<ClassroomDetailScreen />} />
+        <Route path="/classrooms" element={<Where />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+
+describe("ClassroomDetailScreen", () => {
+  beforeEach(() => {
+    Object.values(mocks).forEach(
+      (m) => typeof m === "function" && "mockReset" in m && (m as ReturnType<typeof vi.fn>).mockReset(),
+    );
+    mocks.getClassroomMyResults.mockResolvedValue([]);
+    mocks.lastState = undefined;
+    mocks.onDelete = null;
+    mocks.searchHistory = [];
+  });
+
+  it("remembers the classroom after a successful load and renders no hero or tablist", async () => {
+    mocks.getClassroom.mockResolvedValue(detail());
+    renderScreen();
+    expect(await screen.findByRole("button", { name: "建立考試" })).toBeInTheDocument();
+    expect(mocks.rememberLastClassroom).toHaveBeenCalledWith(7, "c1");
+    expect(screen.queryByRole("tablist")).toBeNull();
+    expect(screen.queryByText("成員")).toBeNull();
+  });
+
+  it("student lands on student exams panel and loads my-results once", async () => {
+    mocks.getClassroom.mockResolvedValue(detail({ currentUserRole: "member", contests: [endedPublishedContest] }));
+    mocks.getClassroomMyResults.mockResolvedValue([
+      { contestId: "ex1", submitted: true, score: 86, maxScore: 100 },
+    ]);
+    renderScreen();
+    expect(await screen.findByText("期中考")).toBeInTheDocument();
+    expect(await screen.findByText("86")).toBeInTheDocument();
+    expect(mocks.getClassroomMyResults).toHaveBeenCalledTimes(1);
+    expect(mocks.getClassroomMyResults).toHaveBeenCalledWith("c1");
+    expect(screen.queryByRole("button", { name: "建立考試" })).toBeNull();
+  });
+
+  it("teacher lands on teacher exams panel and does not call my-results", async () => {
+    mocks.getClassroom.mockResolvedValue(detail({ currentUserRole: "owner", contests: [endedPublishedContest] }));
+    renderScreen();
+    expect(await screen.findByRole("button", { name: "建立考試" })).toBeInTheDocument();
+    expect(screen.getByText("期中考")).toBeInTheDocument();
+    expect(mocks.getClassroomMyResults).not.toHaveBeenCalled();
+  });
+
+  it.each(["overview", "contests", "schedule"])(
+    "redirects ?panel=%s to exams and clears the query param",
+    async (legacyPanel) => {
+      mocks.getClassroom.mockResolvedValue(detail({ currentUserRole: "owner" }));
+      renderScreen(`/classrooms/c1?panel=${legacyPanel}`);
+      expect(await screen.findByRole("button", { name: "建立考試" })).toBeInTheDocument();
+      await waitFor(() => expect(screen.getByTestId("search")).toHaveTextContent(""));
+      expect(mocks.searchHistory.length).toBeLessThanOrEqual(4);
+    },
+  );
+
+  it.each(["gradebook", "settings"])(
+    "student opening ?panel=%s settles on exams without looping",
+    async (teacherPanel) => {
+      mocks.getClassroom.mockResolvedValue(detail({ currentUserRole: "member" }));
+      renderScreen(`/classrooms/c1?panel=${teacherPanel}`);
+      expect(await screen.findByText("尚無考試")).toBeInTheDocument();
+      await waitFor(() => expect(screen.getByTestId("search")).toHaveTextContent(""));
+      expect(screen.queryByTestId("gradebook-panel")).toBeNull();
+      expect(screen.queryByTestId("settings-modal")).toBeNull();
+      expect(mocks.searchHistory.length).toBeLessThanOrEqual(4);
+    },
+  );
+
+  it("teacher opening ?panel=gradebook stays on gradebook after classroom loads", async () => {
+    mocks.getClassroom.mockResolvedValue(detail({ currentUserRole: "owner" }));
+    renderScreen("/classrooms/c1?panel=gradebook");
+    expect(await screen.findByTestId("gradebook-panel")).toBeInTheDocument();
+    expect(screen.getByTestId("search")).toHaveTextContent("?panel=gradebook");
+  });
+
+  it("teacher ?panel=settings opens the settings modal with exams behind it", async () => {
+    mocks.getClassroom.mockResolvedValue(detail({ currentUserRole: "owner" }));
+    renderScreen("/classrooms/c1?panel=settings");
+    expect(await screen.findByTestId("settings-modal")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "建立考試" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Close settings" }));
+    await waitFor(() => expect(screen.queryByTestId("settings-modal")).toBeNull());
+    await waitFor(() => expect(screen.getByTestId("search")).toHaveTextContent(""));
+  });
+
+  it("still renders student exams panel when my-results rejects", async () => {
+    mocks.getClassroom.mockResolvedValue(detail({ currentUserRole: "member", contests: [endedPublishedContest] }));
+    mocks.getClassroomMyResults.mockRejectedValue(new Error("boom"));
+    renderScreen();
+    expect(await screen.findByText("期中考")).toBeInTheDocument();
+    expect(await screen.findByText("成績已公布")).toBeInTheDocument();
+    expect(screen.queryByText("未參加")).toBeNull();
+  });
+
+  it("forgets and redirects to /classrooms when the classroom is inaccessible", async () => {
+    mocks.getClassroom.mockResolvedValue(undefined);
+    renderScreen();
+    await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/classrooms"));
+    expect(mocks.forgetLastClassroom).toHaveBeenCalledWith(7, "c1");
+    expect(mocks.lastState).toEqual({ inaccessibleClassroomId: "c1" });
+  });
+
+  it("stays on the page with a load-failed state on server errors", async () => {
+    mocks.getClassroom.mockRejectedValue(Object.assign(new Error("500"), { status: 500 }));
+    renderScreen();
+    await waitFor(() =>
+      expect(mocks.showToast).toHaveBeenCalledWith(
+        expect.objectContaining({ kind: "error", title: "載入教室失敗" }),
+      ),
+    );
+    expect(mocks.forgetLastClassroom).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("where")).toBeNull();
+    expect(await screen.findByText("載入教室失敗")).toBeInTheDocument();
+    expect(screen.queryByText("找不到教室")).toBeNull();
+  });
+
+  it("forgets and redirects after deleting the classroom", async () => {
+    mocks.getClassroom.mockResolvedValue(detail());
+    mocks.deleteClassroom.mockResolvedValue(undefined);
+    renderScreen();
+    await screen.findByRole("button", { name: "建立考試" });
+    await waitFor(() => expect(mocks.onDelete).not.toBeNull());
+    mocks.onDelete?.();
+    await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/classrooms"));
+    expect(mocks.forgetLastClassroom).toHaveBeenCalledWith(7, "c1");
+  });
+});

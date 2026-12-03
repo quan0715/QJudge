@@ -6,6 +6,7 @@ import { BrandLockup } from "@/shared/brand/BrandLockup";
 import { PageLoading } from "@/shared/ui/PageLoading";
 import { useContest } from "../../contexts/ContestContext";
 import { getClassroomContestDashboardPath } from "../../domain/contestRoutePolicy";
+import { getClassroomBackPath } from "../../domain/contestAdminPaths";
 import { ExamPreferences, ExamStepTitle } from "./ExamEntryPresentation";
 import styles from "./ExamPrecheck.module.scss";
 
@@ -14,7 +15,7 @@ export default function ExamReceiptScreen() {
   const { classroomId, contestId } = useParams();
   const { contest, loading } = useContest();
   const navigate = useNavigate();
-  const overview = classroomId && contestId ? getClassroomContestDashboardPath(classroomId, contestId) : "/dashboard";
+  const overview = classroomId && contestId ? getClassroomContestDashboardPath(classroomId, contestId) : getClassroomBackPath(classroomId);
   if (loading) return <PageLoading fullScreen />;
   if (contest?.examStatus !== "submitted") return <Navigate to={overview} replace />;
 

@@ -3,12 +3,13 @@ import { useTranslation } from "react-i18next";
 import { TextInput, TextArea } from "@carbon/react";
 import type { QuestionBank } from "@/core/entities/question-bank.entity";
 import { useGeneralSettingsDraft } from "@/shared/hooks/useGeneralSettingsDraft";
+import { useEntityIconSetting } from "@/shared/hooks/useEntityIconSetting";
 import { useToast } from "@/shared/contexts/ToastContext";
 import { Section, FieldRow, ActionRow } from "@/shared/layout/SettingsPanel";
 import { ImageEditDialog } from "@/shared/ui/image";
-import { PRESET_COVER_IMAGES } from "@/shared/ui/image/presetCoverImages";
+import { EntityIconPicker } from "@/shared/ui/avatar";
+import { effectiveCoverUrl } from "@/shared/ui/image/coverUrl";
 import { update as updateQuestionBank, uploadCover } from "@/infrastructure/api/repositories/questionBank.repository";
-import { CLASSROOM_ICON_OPTIONS } from "@/features/classroom/constants/classroomIcons";
 
 interface QuestionBankSettingsGeneralPanelProps {
   bank: QuestionBank;
@@ -29,9 +30,18 @@ export const QuestionBankSettingsGeneralPanel: React.FC<
     },
     (error) => showToast({ kind: "error", title: t("message.error"), subtitle: error.message }),
   );
-  const [coverPreview, setCoverPreview] = useState(bank.coverUrl ?? "");
+  const { icon, choose: chooseIcon } = useEntityIconSetting(
+    bank.id,
+    bank.icon ?? "",
+    async (next) => {
+      await updateQuestionBank(bank.id, { icon: next });
+      await onRefresh();
+    },
+    (error) => showToast({ kind: "error", title: t("message.error"), subtitle: error.message }),
+  );
+  const [coverPreview, setCoverPreview] = useState(effectiveCoverUrl(bank.coverUrl) ?? "");
   const [uploadingCover, setUploadingCover] = useState(false);
-  useEffect(() => setCoverPreview(bank.coverUrl ?? ""), [bank.id, bank.coverUrl]);
+  useEffect(() => setCoverPreview(effectiveCoverUrl(bank.coverUrl) ?? ""), [bank.id, bank.coverUrl]);
 
   const handleCoverUpload = async (file: File) => {
     setUploadingCover(true);
@@ -128,35 +138,14 @@ export const QuestionBankSettingsGeneralPanel: React.FC<
             rows={3}
           />
         </FieldRow>
-        <FieldRow
-          label={t("questionBank.icon", "題庫圖示")}
-          description={t("questionBank.iconDesc", "顯示在題庫概覽頁首")}
-        >
-          <div style={{ display: "flex", gap: "0.25rem", flexWrap: "wrap" }}>
-            {CLASSROOM_ICON_OPTIONS.map((option) => {
-              const selected = fields.icon === option.key;
-              return (
-                <button
-                  key={option.key}
-                  type="button"
-                  style={{
-                    padding: "0.5rem",
-                    border: selected ? "2px solid var(--cds-interactive)" : "2px solid transparent",
-                    borderRadius: "4px",
-                    background: selected ? "var(--cds-highlight)" : "transparent",
-                    cursor: "pointer",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                  }}
-                  onClick={() => changeField("icon", option.key)}
-                  title={option.label}
-                >
-                  <option.Icon size={18} />
-                </button>
-              );
-            })}
-          </div>
+        <FieldRow label={t("entityIcon.label")}>
+          <EntityIconPicker
+            label={t("entityIcon.label")}
+            name={fields.name}
+            identity={bank.id}
+            value={icon}
+            onChange={chooseIcon}
+          />
         </FieldRow>
         <FieldRow
           label={t("questionBank.coverImage", "封面圖片")}
@@ -175,7 +164,6 @@ export const QuestionBankSettingsGeneralPanel: React.FC<
             dropzoneLabel={t("questionBank.coverDropzoneTitle", "拖曳圖片到此處")}
             dropzoneHint={t("questionBank.coverDropzoneHint", "支援 png / jpg / webp")}
             disabled={uploadingCover}
-            galleryImages={PRESET_COVER_IMAGES}
             onUpload={handleCoverUpload}
             onApplyUrl={handleCoverUrlSubmit}
             onRemove={coverPreview ? handleRemoveCover : undefined}

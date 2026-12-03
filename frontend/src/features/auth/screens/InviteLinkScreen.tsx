@@ -61,13 +61,13 @@ const InviteLinkScreen = () => {
       return {
         title: "邀請已完成",
         subtitle: success,
-        backTo: "/dashboard",
+        backTo: "/classrooms",
       };
     }
     return {
       title: purposeLabel(preview?.purpose),
       subtitle: preview?.target?.name || "登入後即可完成此連結授權的操作。",
-      backTo: user ? "/dashboard" : "/login",
+      backTo: user ? "/classrooms" : "/login",
     };
   }, [preview?.purpose, preview?.target?.name, success, token, user]);
 
@@ -144,7 +144,7 @@ const InviteLinkScreen = () => {
       }
 
       setSuccess("邀請已完成");
-      navigate("/dashboard", { replace: true });
+      navigate("/classrooms", { replace: true });
     } catch (err: any) {
       setError(
         err?.message ||

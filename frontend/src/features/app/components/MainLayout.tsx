@@ -11,11 +11,12 @@ const MainLayout = () => {
 
   const examRoute = /^\/classrooms\/[^/]+\/contest\/[^/]+(\/solve(?:\/[^/]+)?)?\/?$/.exec(location.pathname);
   if (examRoute) return <ExamWorkspaceShell key={examRoute[1] ? "solve" : "overview"} dashboard={!examRoute[1]}><Outlet context={outletContext} /></ExamWorkspaceShell>;
+  const isClassroomDetail = /^\/classrooms\/[^/]+\/?$/.test(location.pathname);
 
   return (
     <div className={styles.root}>
       <div className={styles.body}>
-        <WorkspaceShell>
+        <WorkspaceShell omitAppSidebar={isClassroomDetail}>
           {isChatPage ? (
             <div style={{ flex: 1, height: "100%", overflow: "hidden", display: "flex", flexDirection: "column" }}>
               <Outlet context={outletContext} />

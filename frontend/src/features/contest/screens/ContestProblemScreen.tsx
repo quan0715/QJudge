@@ -17,6 +17,7 @@ import {
   getClassroomContestDashboardPath,
   getClassroomContestSolvePath,
 } from "@/features/contest/domain/contestRoutePolicy";
+import { getClassroomBackPath } from "@/features/contest/domain/contestAdminPaths";
 import "./ContestProblemScreen.scss";
 import { CodingQuestionStepper } from "@/features/contest/components/layout/CodingQuestionStepper";
 
@@ -42,7 +43,7 @@ const ContestProblemScreen = () => {
       )
     : effectiveClassroomId && contestId
       ? getClassroomContestDashboardPath(effectiveClassroomId, contestId)
-      : "/dashboard";
+      : getClassroomBackPath(effectiveClassroomId);
 
   const hasEnded = !!contest && isContestEnded(contest);
   useContestNavigationGuard(
@@ -88,7 +89,7 @@ const ContestProblemScreen = () => {
               contestId,
               problemSelection.selectedProblemId,
             )
-          : "/dashboard";
+          : "/classrooms";
       navigate(nextPath, { replace: true });
       return;
     }

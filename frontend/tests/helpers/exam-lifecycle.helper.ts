@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Page, type Response } from "@playwright/test";
 import { API_ENDPOINTS, TEST_USERS } from "./data.helper";
 
 const DEVICE_ID_STORAGE_KEY = "qjudge.device_id.v1";
@@ -204,4 +204,39 @@ export async function clickCreateContestModalPrimary(page: Page): Promise<void> 
   const primary = dialog.getByRole("button", { name: /^(下一步|新增|Next|Create)$/ });
   await expect(primary).toBeEnabled({ timeout: 8000 });
   await primary.click();
+}
+
+/**
+ * Opens CreateClassroomModal from the header classroom switcher. `/classrooms`
+ * may still redirect to the last classroom, which closes the panel, so the
+ * open is retried until the create entry shows.
+ */
+export async function openCreateClassroomModal(page: Page): Promise<void> {
+  await page.goto("/classrooms");
+  // Let the landing settle: a classroom it redirected to, or the empty state.
+  await expect
+    .poll(
+      async () =>
+        /^\/classrooms\/[^/]+$/.test(new URL(page.url()).pathname) ||
+        (await page.getByText("尚未加入任何教室").isVisible()),
+      { timeout: 15000 },
+    )
+    .toBe(true);
+  const trigger = page.getByTestId("classroom-switcher-trigger");
+  const createEntry = page.getByTestId("classroom-switcher-create");
+  await expect(trigger).toBeVisible({ timeout: 15000 });
+  await expect(async () => {
+    if (!(await createEntry.isVisible())) await trigger.click();
+    await expect(createEntry).toBeVisible({ timeout: 2000 });
+  }).toPass({ timeout: 15000 });
+  await createEntry.click();
+  await expect(page.getByTestId("create-classroom-name")).toBeVisible();
+}
+
+/** The id from a classroom create response; the landing may already sit on another classroom. */
+export async function readCreatedClassroomId(response: Response): Promise<string> {
+  const body = await response.json();
+  const id = (body.data ?? body).id as string | undefined;
+  expect(id, "created classroom id").toBeTruthy();
+  return id!;
 }

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Outlet, useParams } from "react-router-dom";
 import { Button, InlineLoading, Modal } from "@carbon/react";
 import { useTranslation } from "react-i18next";
@@ -11,7 +11,10 @@ import ExamModeWrapper from "@/features/contest/components/ExamModeWrapper";
 import ExamSubmissionProgressModal from "@/features/contest/components/exam/ExamSubmissionProgressModal";
 import { useContestExamActions } from "@/features/contest/hooks/useContestExamActions";
 import { useContestLayoutState } from "@/features/contest/hooks/useContestLayoutState";
+import { getClassroomBackPath } from "@/features/contest/domain/contestAdminPaths";
 import { hasExamPrecheckPassed } from "@/features/contest/anticheat/examPrecheckGate";
+import { useAuth } from "@/features/auth/contexts/AuthContext";
+import { rememberLastClassroom } from "@/infrastructure/browser/lastClassroom";
 
 const PROTECTED_EXAM_STATUSES = new Set([
   "in_progress",
@@ -39,6 +42,8 @@ const ContestWorkspaceLayout = () => {
     refreshContest,
     navigate,
   } = useContestLayoutState();
+  const { user } = useAuth();
+  const userId = user?.id;
 
   const [errorModalOpen, setErrorModalOpen] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
@@ -47,7 +52,13 @@ const ContestWorkspaceLayout = () => {
   const adminPath =
     boundClassroomId && contestId
       ? `/classrooms/${boundClassroomId}/contest/${contestId}/admin`
-      : "/dashboard";
+      : getClassroomBackPath(boundClassroomId);
+
+  const loadedContestId = contest?.id;
+  useEffect(() => {
+    if (!loadedContestId || !boundClassroomId || userId === undefined) return;
+    rememberLastClassroom(userId, boundClassroomId);
+  }, [loadedContestId, boundClassroomId, userId]);
 
   const showError = (msg: string) => {
     setErrorMessage(msg);

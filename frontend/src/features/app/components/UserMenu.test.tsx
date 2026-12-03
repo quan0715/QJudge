@@ -32,9 +32,9 @@ describe("UserMenu", () => {
 
   it("opens the documentation from the user menu", () => {
     render(
-      <MemoryRouter initialEntries={["/dashboard"]}>
+      <MemoryRouter initialEntries={["/classrooms"]}>
         <Routes>
-          <Route path="/dashboard" element={<UserMenu />} />
+          <Route path="/classrooms" element={<UserMenu />} />
           <Route path="/docs" element={<p>docs page</p>} />
         </Routes>
       </MemoryRouter>,
@@ -49,9 +49,9 @@ describe("UserMenu", () => {
   it("shows one system admin entry for admins and sends them to /system", () => {
     signedIn.role = "admin";
     render(
-      <MemoryRouter initialEntries={["/dashboard"]}>
+      <MemoryRouter initialEntries={["/classrooms"]}>
         <Routes>
-          <Route path="/dashboard" element={<UserMenu />} />
+          <Route path="/classrooms" element={<UserMenu />} />
           <Route path="/system" element={<p>system page</p>} />
         </Routes>
       </MemoryRouter>,
@@ -70,9 +70,9 @@ describe("UserMenu", () => {
 
   it("hides the system admin entry from non-admins", () => {
     render(
-      <MemoryRouter initialEntries={["/dashboard"]}>
+      <MemoryRouter initialEntries={["/classrooms"]}>
         <Routes>
-          <Route path="/dashboard" element={<UserMenu />} />
+          <Route path="/classrooms" element={<UserMenu />} />
         </Routes>
       </MemoryRouter>,
     );

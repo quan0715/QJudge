@@ -19,7 +19,7 @@ export const paperExamContestModule: ContestTypeModule = {
     getAnsweringEntryPath: (contestId, contest) => {
       const classroomId = contest?.boundClassroomId;
       if (!classroomId) {
-        return "/dashboard";
+        return "/classrooms";
       }
       return getClassroomContestSolvePath(classroomId, contestId);
     },

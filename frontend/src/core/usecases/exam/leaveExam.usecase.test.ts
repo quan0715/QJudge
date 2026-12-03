@@ -12,7 +12,7 @@ describe("leaveExam.usecase", () => {
     exitFullscreen.mockResolvedValue(true);
   });
 
-  it("ends exam then navigates to dashboard by default", async () => {
+  it("ends exam then navigates to the classrooms landing by default", async () => {
     endExam.mockResolvedValue({ status: "submitted" });
 
     const result = await leaveExamUseCase({
@@ -27,7 +27,7 @@ describe("leaveExam.usecase", () => {
     expect(exitFullscreen).toHaveBeenCalledOnce();
     expect(result).toEqual({
       success: true,
-      navigateTo: "/dashboard",
+      navigateTo: "/classrooms",
     });
   });
 
@@ -42,7 +42,7 @@ describe("leaveExam.usecase", () => {
     expect(exitFullscreen).toHaveBeenCalledOnce();
     expect(result).toEqual({
       success: false,
-      navigateTo: "/dashboard",
+      navigateTo: "/classrooms",
       error: "api down",
     });
   });

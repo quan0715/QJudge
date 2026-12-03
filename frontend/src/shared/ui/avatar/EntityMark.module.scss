@@ -1,0 +1,24 @@
+@use "@carbon/colors";
+
+// White glyph on a solid brand-hue tile; the same 60 grade holds contrast on
+// both the white and the g100 page.
+.mark {
+  color: colors.$white;
+  flex-shrink: 0;
+}
+
+.tile {
+  fill: var(--entity-mark-tile);
+}
+
+.sm { width: 20px; height: 20px; }
+.md { width: 32px; height: 32px; }
+.lg { width: 48px; height: 48px; }
+.xl { width: 64px; height: 64px; }
+
+.blue { --entity-mark-tile: #{colors.$blue-60}; }
+.purple { --entity-mark-tile: #{colors.$purple-60}; }
+.magenta { --entity-mark-tile: #{colors.$magenta-60}; }
+.teal { --entity-mark-tile: #{colors.$teal-60}; }
+.cyan { --entity-mark-tile: #{colors.$cyan-60}; }
+.green { --entity-mark-tile: #{colors.$green-60}; }

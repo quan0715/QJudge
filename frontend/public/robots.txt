@@ -3,7 +3,8 @@ Allow: /
 Disallow: /api/
 Disallow: /django-admin/
 Disallow: /admin/
-Disallow: /dashboard/
+Disallow: /classrooms
+Disallow: /question-banks
 Disallow: /settings/
 
 Sitemap: https://q-judge.com/sitemap.xml
