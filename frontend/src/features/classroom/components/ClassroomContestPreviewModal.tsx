@@ -8,7 +8,8 @@ import {
   getContestStateLabel,
 } from "@/core/entities/contest.entity";
 import { formatDate } from "@/shared/utils/format";
-import { getBoundContestTimeRange } from "@/features/classroom/domain/classroomActivityTimeline";
+import { getBoundContestTimeRange } from "@/core/entities/classroom.entity";
+import "./ClassroomContestPreviewModal.scss";
 
 interface ClassroomContestPreviewModalProps {
   contest: BoundContest | null;

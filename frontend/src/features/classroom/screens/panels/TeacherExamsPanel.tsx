@@ -104,7 +104,13 @@ export const TeacherExamsPanel: React.FC<TeacherExamsPanelProps> = ({
         {classroom.description ? (
           <p className={styles.description}>{classroom.description}</p>
         ) : null}
-        <Button kind="primary" size="md" renderIcon={Add} onClick={onCreateContest}>
+        <Button
+          kind="primary"
+          size="md"
+          renderIcon={Add}
+          data-testid="classroom-create-contest-btn"
+          onClick={onCreateContest}
+        >
           {t("exams.create", "建立考試")}
         </Button>
       </div>

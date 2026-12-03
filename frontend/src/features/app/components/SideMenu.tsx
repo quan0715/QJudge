@@ -248,7 +248,7 @@ export const SideMenu: React.FC<SideMenuProps> = ({
   }, [currentClassroom?.currentUserRole]);
 
   const classroomActivePanel = useMemo(() => {
-    const p = new URLSearchParams(location.search).get("panel") || "overview";
+    const p = new URLSearchParams(location.search).get("panel") || "exams";
     return p as ClassroomAdminPanelId;
   }, [location.search]);
   const contestActivePanel = useMemo(() => {
@@ -396,12 +396,16 @@ export const SideMenu: React.FC<SideMenuProps> = ({
                     ))
                   ) : (
                     ([
-                      { panel: "overview", label: tClassroom("sideMenu.overview", "概要"), Icon: Dashboard },
+                      { panel: "exams", label: tClassroom("tab.exams", "考試"), Icon: Trophy },
                       { panel: "announcements", label: tClassroom("sideMenu.announcements", "教室公告"), Icon: Bullhorn },
-                      { panel: "contests", label: tClassroom("sideMenu.contests", "競賽列表"), Icon: Trophy },
                       { panel: "members", label: tClassroom("sideMenu.members", "教室成員"), Icon: UserMultiple },
                       ...(canOpenClassroomSettings
                         ? ([
+                            {
+                              panel: "gradebook" as const,
+                              label: tClassroom("sideMenu.gradebook", "成績總表"),
+                              Icon: ChartColumn,
+                            },
                             {
                               panel: "settings" as const,
                               label: tClassroom("sideMenu.settings", "教室設定"),

@@ -405,7 +405,7 @@ describe("SideMenu contest admin workspace panels", () => {
     );
 
     expect(await screen.findByRole("button", { name: "教室設定" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "概要" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "考試" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Chat" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Home" })).not.toBeInTheDocument();
   });

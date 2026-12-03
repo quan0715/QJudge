@@ -7,6 +7,7 @@ import { WorkspaceTopNav } from "./WorkspaceTopNav";
 
 const mocks = vi.hoisted(() => ({
   getClassroom: vi.fn(),
+  getClassroomMyResults: vi.fn(),
   getClassrooms: vi.fn(),
   createClassroom: vi.fn(),
   user: {
@@ -26,6 +27,7 @@ vi.mock("react-i18next", () => {
 });
 vi.mock("@/infrastructure/api/repositories/classroom.repository", () => ({
   getClassroom: mocks.getClassroom,
+  getClassroomMyResults: mocks.getClassroomMyResults,
   getClassrooms: mocks.getClassrooms,
   createClassroom: mocks.createClassroom,
   deleteClassroom: vi.fn(),
@@ -66,17 +68,13 @@ vi.mock("@/features/contest/components/modals/ExamModeMonitorModal", () => ({
 vi.mock("@/features/contest/contexts/ExamMonitoringStatusContext", () => ({
   useExamMonitoringStatus: () => null,
 }));
-vi.mock("@/shared/layout/QJudgeHeroWidget", () => ({
-  QJudgeHeroWidget: (props: { title: React.ReactNode }) => (
-    <div data-testid="hero">{props.title}</div>
-  ),
-}));
-vi.mock("@/features/classroom/components/ClassroomAdminLayout", () => ({
-  default: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-}));
-vi.mock("@/features/classroom/screens/panels/OverviewPanel", () => ({ OverviewPanel: () => null }));
-vi.mock("@/features/classroom/screens/panels/SchedulePanel", () => ({ SchedulePanel: () => null }));
-vi.mock("@/features/classroom/screens/panels/ContestPanel", () => ({ ContestPanel: () => null }));
+vi.mock("@/features/classroom/components/ClassroomAdminLayout", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/features/classroom/components/ClassroomAdminLayout")>();
+  return {
+    ...actual,
+    default: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  };
+});
 vi.mock("@/features/classroom/screens/panels/MembersPanel", () => ({ MembersPanel: () => null }));
 vi.mock("@/features/classroom/screens/panels/GradebookPanel", () => ({ GradebookPanel: () => null }));
 vi.mock("@/features/classroom/components/AnnouncementModal", () => ({ AnnouncementModal: () => null }));
@@ -103,6 +101,7 @@ const row = (id: string, name: string, role: string) => ({
 
 const detail = (id: string, name: string) => ({
   ...row(id, name, "owner"),
+  description: `${name}簡介`,
   members: [],
   announcements: [],
   contests: [],
@@ -126,6 +125,8 @@ const renderAt = (path: string) =>
 describe("WorkspaceTopNav classroom switcher", () => {
   beforeEach(() => {
     mocks.getClassroom.mockReset();
+    mocks.getClassroomMyResults.mockReset();
+    mocks.getClassroomMyResults.mockResolvedValue([]);
     mocks.getClassrooms.mockReset();
     mocks.getClassroom.mockImplementation(async (id: string) => detail(id, names[id]));
     // Unsorted on purpose: the switcher lists by role.
@@ -134,7 +135,7 @@ describe("WorkspaceTopNav classroom switcher", () => {
 
   it("switches to another classroom and leaves nothing of the previous one", async () => {
     renderAt("/classrooms/a");
-    expect(await screen.findByTestId("hero")).toHaveTextContent("資料結構");
+    expect(await screen.findByText("資料結構簡介")).toBeInTheDocument();
     expect(mocks.getClassrooms).toHaveBeenCalledWith("mine");
 
     fireEvent.click(await screen.findByRole("button", { name: "資料結構" }));
@@ -146,8 +147,8 @@ describe("WorkspaceTopNav classroom switcher", () => {
     expect(entries[1]).toContain("演算法");
     fireEvent.click(screen.getByRole("button", { name: /演算法/ }));
 
-    await waitFor(() => expect(screen.getByTestId("hero")).toHaveTextContent("演算法"));
-    expect(screen.getByTestId("hero")).not.toHaveTextContent("資料結構");
+    await waitFor(() => expect(screen.getByText("演算法簡介")).toBeInTheDocument());
+    expect(screen.queryByText("資料結構簡介")).not.toBeInTheDocument();
     expect(await screen.findByRole("button", { name: "演算法" })).toBeInTheDocument();
     expect(mocks.getClassroom).toHaveBeenLastCalledWith("b");
   });
@@ -174,7 +175,7 @@ describe("WorkspaceTopNav classroom switcher", () => {
     });
     fireEvent.click(within(dialog).getByRole("button", { name: /建立/ }));
     await waitFor(() => expect(mocks.createClassroom).toHaveBeenCalledWith({ name: "新教室", description: "" }));
-    await waitFor(() => expect(screen.getByTestId("hero")).toHaveTextContent("新教室"));
+    await waitFor(() => expect(screen.getByText("新教室簡介")).toBeInTheDocument());
   });
 
   it("keeps a single create form on the teacher's empty landing", async () => {

@@ -198,9 +198,7 @@ export function WorkspaceShell({ children, omitAppSidebar = false }: WorkspaceSh
 
   return (
     <div className={styles.shell}>
-      {leftEnabled ? (
-        <WorkspaceTopNav showSidebarControl={isMobile} />
-      ) : null}
+      <WorkspaceTopNav showSidebarControl={leftEnabled && isMobile} />
 
       <div className={styles.bodyRow}>
         {dockLeft && (

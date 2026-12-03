@@ -8,7 +8,9 @@ const { read, write, notify } = vi.hoisted(() => ({
   read: vi.fn(), write: vi.fn(), notify: vi.fn(),
 }));
 vi.mock("@/infrastructure/api/repositories/classroom.repository", () => ({
-  getClassroom: read, updateClassroom: write,
+  getClassroom: read,
+  updateClassroom: write,
+  getClassroomMyResults: vi.fn().mockResolvedValue([]),
 }));
 vi.mock("@/infrastructure/api/repositories/questionBank.repository", () => ({
   getBank: read, update: write, listQuestions: async () => [],
@@ -25,7 +27,6 @@ vi.mock("@/shared/ui/modal/SettingsModal", () => ({
 vi.mock("@/shared/ui/image", () => ({ ImageEditDialog: () => null }));
 vi.mock("@/features/classroom/components/AnnouncementModal", () => ({ AnnouncementModal: () => null }));
 vi.mock("@/features/classroom/components/CreateContestModal", () => ({ default: () => null }));
-vi.mock("@/features/classroom/screens/panels/OverviewPanel", () => ({ OverviewPanel: () => null }));
 vi.mock("@/features/question-banks/components/QuestionEditModal", () => ({ default: () => null }));
 vi.mock("@/features/question-banks/components/ImportInboxModal", () => ({ ImportInboxModal: () => null }));
 vi.mock("@/features/question-banks/components/QuestionBankProblemManagementPanel", () => ({ default: () => null }));

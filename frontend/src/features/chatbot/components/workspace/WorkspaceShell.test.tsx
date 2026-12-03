@@ -6,8 +6,12 @@ import { WorkspaceShell } from "./WorkspaceShell";
 const mobile = vi.hoisted(() => ({ enabled: false, close: vi.fn() }));
 beforeEach(() => { mobile.enabled = false; mobile.close.mockClear(); });
 vi.mock("@/features/app/contexts/WorkspaceContext", () => ({ useWorkspace: () => ({ isMobile: mobile.enabled, left: { isOpen: false, close: vi.fn(), toggle: vi.fn() }, right: { isOpen: true, close: mobile.close } }) }));
-vi.mock("@/features/app/components/AppSidebar", () => ({ AppSidebar: () => null }));
-vi.mock("@/features/app/components/workspace/WorkspaceTopNav", () => ({ WorkspaceTopNav: () => null }));
+vi.mock("@/features/app/components/AppSidebar", () => ({ AppSidebar: () => <div data-testid="app-sidebar" /> }));
+vi.mock("@/features/app/components/workspace/WorkspaceTopNav", () => ({
+  WorkspaceTopNav: ({ showSidebarControl }: { showSidebarControl: boolean }) => (
+    <div data-testid="workspace-top-nav" data-show-sidebar-control={String(showSidebarControl)} />
+  ),
+}));
 vi.mock("../chat-ui/QJudgeChatPanel", () => ({ QJudgeChatPanel: () => <SessionBadges messages={[{id:"todo",role:"assistant",createdAt:new Date(),parts:[{type:"data-todo-items",data:[{id:"one",label:"檢查題目",status:"pending"}]}]}]} /> }));
 describe("WorkspaceShell resizing", () => {
   it("supports keyboard limits, and persists the width", () => {
@@ -56,5 +60,12 @@ describe("Mobile chat Escape handling", () => {
     expect(trigger).toHaveFocus();
     fireEvent.keyDown(document, {key:"Escape"});
     expect(mobile.close).toHaveBeenCalledOnce();
+  });
+
+  it("keeps WorkspaceTopNav mounted and hides AppSidebar and sidebar control when omitAppSidebar is true", () => {
+    mobile.enabled = true;
+    render(<MemoryRouter><WorkspaceShell omitAppSidebar>Content</WorkspaceShell></MemoryRouter>);
+    expect(screen.getByTestId("workspace-top-nav")).toHaveAttribute("data-show-sidebar-control", "false");
+    expect(screen.queryByTestId("app-sidebar")).not.toBeInTheDocument();
   });
 });
