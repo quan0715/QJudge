@@ -1,0 +1,26 @@
+.numeral {
+  font-family: var(--qj-font-numeral);
+  font-weight: 300;
+  font-size: 30px;
+  line-height: 34px;
+  font-variant-numeric: tabular-nums;
+  color: var(--qj-text);
+
+  &[data-size="md"] {
+    font-size: 22px;
+    line-height: 26px;
+  }
+
+  &[data-ink="true"] {
+    color: var(--qj-ink);
+  }
+}
+
+.suffix {
+  margin-inline-start: 4px;
+  font-family: var(--qj-font);
+  font-weight: 400;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--qj-text-muted);
+}
