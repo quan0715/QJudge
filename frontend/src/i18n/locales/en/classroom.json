@@ -139,7 +139,6 @@
     "summary": "{{students}} students · {{contests}} exams",
     "title": "Gradebook"
   },
-  "icon": "Icon",
   "inviteLink": {
     "copied": "Copied",
     "copy": "Copy Link",

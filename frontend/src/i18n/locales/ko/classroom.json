@@ -139,7 +139,6 @@
     "summary": "학생 {{students}}명 · 시험 {{contests}}개",
     "title": "성적표"
   },
-  "icon": "아이콘",
   "inviteLink": {
     "copied": "복사됨",
     "copy": "링크 복사",

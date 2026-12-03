@@ -202,11 +202,6 @@
     "userManagement": "User Management",
     "userMenu": "User Menu"
   },
-  "image": {
-    "galleryTab": "Gallery",
-    "linkTab": "Link",
-    "uploadTab": "Upload"
-  },
   "language": {
     "selectLanguage": "Select Language",
     "switchTo": "Switch Language",
@@ -393,6 +388,7 @@
       "selectAll": "Select All",
       "selectedCount": "{{count}} selected"
     },
+    "loadFailed": "Failed to load question banks",
     "loadQuestions": "View Questions",
     "memoryLimit": "Memory Limit (MB)",
     "notFound": "Question bank not found.",

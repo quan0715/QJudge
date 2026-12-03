@@ -139,7 +139,6 @@
     "summary": "學生 {{students}} 人 · 考試 {{contests}} 場",
     "title": "成績總表"
   },
-  "icon": "教室圖示",
   "inviteLink": {
     "copied": "已複製",
     "copy": "複製連結",

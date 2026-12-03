@@ -202,11 +202,6 @@
     "userManagement": "ユーザー管理",
     "userMenu": "ユーザーメニュー"
   },
-  "image": {
-    "galleryTab": "ギャラリー",
-    "linkTab": "リンク",
-    "uploadTab": "アップロード"
-  },
   "language": {
     "selectLanguage": "言語を選択",
     "switchTo": "言語を切り替え",
@@ -392,6 +387,7 @@
       "selectAll": "すべて選択",
       "selectedCount": "{{count}} 件選択済み"
     },
+    "loadFailed": "問題バンクの読み込みに失敗しました",
     "loadQuestions": "問題を見る",
     "memoryLimit": "メモリ制限(MB)",
     "notFound": "問題バンクが見つかりません",

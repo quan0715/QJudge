@@ -202,11 +202,6 @@
     "userManagement": "使用者管理",
     "userMenu": "使用者選單"
   },
-  "image": {
-    "galleryTab": "圖庫",
-    "linkTab": "連結",
-    "uploadTab": "上傳"
-  },
   "language": {
     "selectLanguage": "選擇語言",
     "switchTo": "切換語言",
@@ -393,6 +388,7 @@
       "selectAll": "全選",
       "selectedCount": "已選 {{count}} 題"
     },
+    "loadFailed": "載入題庫失敗",
     "loadQuestions": "查看題目",
     "memoryLimit": "記憶體限制(MB)",
     "notFound": "找不到此題庫",

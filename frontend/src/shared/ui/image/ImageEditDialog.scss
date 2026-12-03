@@ -80,69 +80,6 @@
   padding-top: layout.$spacing-03;
 }
 
-// ── Gallery grid ──
-.image-edit-gallery {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: layout.$spacing-03;
-
-  @media (max-width: 672px) {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-
-.image-edit-gallery__item {
-  display: flex;
-  min-height: 0;
-  flex-direction: column;
-  padding: 0;
-  overflow: hidden;
-}
-
-.image-edit-gallery__select {
-  display: block;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  cursor: pointer;
-
-  &:focus-visible {
-    outline: 2px solid var(--cds-focus);
-    outline-offset: -2px;
-  }
-
-  &:disabled {
-    cursor: not-allowed;
-    opacity: 0.5;
-  }
-
-  img {
-    width: 100%;
-    aspect-ratio: 16 / 9;
-    object-fit: cover;
-    display: block;
-  }
-}
-
-.image-edit-gallery__attribution {
-  @include type.type-style("label-01");
-  display: block;
-  padding: layout.$spacing-02 layout.$spacing-03;
-  color: var(--cds-text-secondary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-
-  a {
-    color: var(--cds-link-primary);
-    text-decoration: none;
-
-    &:hover {
-      text-decoration: underline;
-    }
-  }
-}
-
 // ── Upload dropzone ──
 .image-edit-dialog__dropzone {
   width: 100%;

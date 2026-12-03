@@ -6,6 +6,7 @@ import { useGeneralSettingsDraft } from "@/shared/hooks/useGeneralSettingsDraft"
 import { useToast } from "@/shared/contexts/ToastContext";
 import { Section, FieldRow, ActionRow } from "@/shared/layout/SettingsPanel";
 import { ImageEditDialog } from "@/shared/ui/image";
+import { effectiveCoverUrl } from "@/shared/ui/image/coverUrl";
 import {
   updateClassroom,
   uploadClassroomCover,
@@ -35,9 +36,9 @@ export const ClassroomSettingsGeneralPanel: React.FC<ClassroomSettingsGeneralPan
     },
     (error) => showToast({ kind: "error", title: t("settingsSaveFailed"), subtitle: error.message }),
   );
-  const [coverPreview, setCoverPreview] = useState(classroom.coverUrl ?? "");
+  const [coverPreview, setCoverPreview] = useState(effectiveCoverUrl(classroom.coverUrl) ?? "");
   const [uploadingCover, setUploadingCover] = useState(false);
-  useEffect(() => setCoverPreview(classroom.coverUrl ?? ""), [classroom.id, classroom.coverUrl]);
+  useEffect(() => setCoverPreview(effectiveCoverUrl(classroom.coverUrl) ?? ""), [classroom.id, classroom.coverUrl]);
 
   const handleCoverUpload = async (file: File) => {
     setUploadingCover(true);

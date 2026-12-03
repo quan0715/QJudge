@@ -6,6 +6,7 @@ import { useGeneralSettingsDraft } from "@/shared/hooks/useGeneralSettingsDraft"
 import { useToast } from "@/shared/contexts/ToastContext";
 import { Section, FieldRow, ActionRow } from "@/shared/layout/SettingsPanel";
 import { ImageEditDialog } from "@/shared/ui/image";
+import { effectiveCoverUrl } from "@/shared/ui/image/coverUrl";
 import { update as updateQuestionBank, uploadCover } from "@/infrastructure/api/repositories/questionBank.repository";
 
 interface QuestionBankSettingsGeneralPanelProps {
@@ -27,9 +28,9 @@ export const QuestionBankSettingsGeneralPanel: React.FC<
     },
     (error) => showToast({ kind: "error", title: t("message.error"), subtitle: error.message }),
   );
-  const [coverPreview, setCoverPreview] = useState(bank.coverUrl ?? "");
+  const [coverPreview, setCoverPreview] = useState(effectiveCoverUrl(bank.coverUrl) ?? "");
   const [uploadingCover, setUploadingCover] = useState(false);
-  useEffect(() => setCoverPreview(bank.coverUrl ?? ""), [bank.id, bank.coverUrl]);
+  useEffect(() => setCoverPreview(effectiveCoverUrl(bank.coverUrl) ?? ""), [bank.id, bank.coverUrl]);
 
   const handleCoverUpload = async (file: File) => {
     setUploadingCover(true);

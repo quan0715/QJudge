@@ -139,7 +139,6 @@
     "summary": "学生 {{students}} 名 · 試験 {{contests}} 件",
     "title": "成績一覧"
   },
-  "icon": "アイコン",
   "inviteLink": {
     "copied": "コピーしました",
     "copy": "リンクをコピー",

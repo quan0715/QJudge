@@ -202,11 +202,6 @@
     "userManagement": "사용자 관리",
     "userMenu": "사용자 메뉴"
   },
-  "image": {
-    "galleryTab": "갤러리",
-    "linkTab": "링크",
-    "uploadTab": "업로드"
-  },
   "language": {
     "selectLanguage": "언어 선택",
     "switchTo": "언어 전환",
@@ -392,6 +387,7 @@
       "selectAll": "전체 선택",
       "selectedCount": "{{count}}개 선택됨"
     },
+    "loadFailed": "문제 은행을 불러오지 못했습니다",
     "loadQuestions": "문제 보기",
     "memoryLimit": "메모리 제한(MB)",
     "notFound": "문제 은행을 찾을 수 없습니다",
