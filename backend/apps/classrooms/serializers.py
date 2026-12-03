@@ -5,6 +5,7 @@ from rest_framework import serializers
 from django.contrib.auth import get_user_model
 
 from .models import Classroom, ClassroomMember, ClassroomContest, ClassroomAnnouncement
+from apps.contests.models import ContestParticipant, ExamStatus
 from apps.contests.services.participation import roster_user_ids
 from .permissions import CLASSROOM_MANAGER_ROLES, get_user_role_in_classroom
 
@@ -64,6 +65,7 @@ class BoundContestSerializer(serializers.ModelSerializer):
     contest_owner_username = serializers.CharField(source='contest.owner.username', read_only=True)
     results_published = serializers.BooleanField(source='contest.results_published', read_only=True)
     participant_count = serializers.SerializerMethodField()
+    submitted_count = serializers.SerializerMethodField()
 
     class Meta:
         model = ClassroomContest
@@ -79,12 +81,21 @@ class BoundContestSerializer(serializers.ModelSerializer):
             'contest_owner_username',
             'results_published',
             'participant_count',
+            'submitted_count',
             'bound_at',
         ]
 
     def get_participant_count(self, obj):
         """Same roster size the contest page shows."""
         return len(roster_user_ids(obj.contest))
+
+    def get_submitted_count(self, obj):
+        """Submitted participants, shown to classroom managers only."""
+        if not self.context.get('include_submitted_count'):
+            return None
+        return ContestParticipant.objects.filter(
+            contest=obj.contest, exam_status=ExamStatus.SUBMITTED
+        ).count()
 
 
 class ClassroomAnnouncementSerializer(serializers.ModelSerializer):
@@ -157,7 +168,9 @@ class ClassroomDetailSerializer(serializers.ModelSerializer):
         if role not in CLASSROOM_MANAGER_ROLES:
             bindings = bindings.filter(contest__status='published')
         return BoundContestSerializer(
-            bindings, many=True
+            bindings,
+            many=True,
+            context={'include_submitted_count': role in CLASSROOM_MANAGER_ROLES},
         ).data
 
     def get_announcements(self, obj):

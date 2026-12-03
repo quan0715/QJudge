@@ -256,17 +256,18 @@ class ClassroomViewSet(JSONContractMixin, viewsets.ModelViewSet):
 
             payload = BoundContestSerializer(
                 result.binding,
-                context={'request': request},
+                context={'request': request, 'include_submitted_count': True},
             ).data
             return Response(payload, status=status.HTTP_201_CREATED)
 
         bindings = classroom.classroom_contests.select_related('contest')
-        if not self._is_classroom_manager(classroom, request.user):
+        is_manager = self._is_classroom_manager(classroom, request.user)
+        if not is_manager:
             bindings = bindings.filter(contest__status='published')
         serializer = BoundContestSerializer(
             bindings,
             many=True,
-            context={'request': request},
+            context={'request': request, 'include_submitted_count': is_manager},
         )
         return Response(serializer.data)
 
