@@ -152,43 +152,10 @@
     "locale": "ko-KR"
   },
   "dashboard": {
-    "classroomHub": {
-      "emptyDesc": "교실을 만들거나 초대 링크로 참가하세요.",
-      "emptyTitle": "아직 참가한 교실이 없습니다",
-      "listTitle": "내 교실",
-      "loadFailed": "교실 로딩에 실패했습니다",
-      "loadFailedHint": "나중에 다시 시도해주세요",
-      "noDescription": "설명이 설정되지 않았습니다",
-      "welcomeBack": "돌아오신 것을 환영합니다"
-    },
-    "classrooms": {
-      "subtitle": "참가 중인 교실",
-      "title": "내 교실"
-    },
-    "contests": {
-      "ended": "종료",
-      "title": "예정된 대회",
-      "upcoming": "예정"
-    },
-    "difficulty": {
-      "easy": "쉬움",
-      "hard": "어려움",
-      "medium": "보통"
-    },
-    "kpi": {
-      "classrooms": "교실",
-      "questionBanks": "문제집"
-    },
     "questionBanksSection": {
       "empty": "아직 문제집이 없습니다.",
-      "emptyHint": "문제집을 만들어 문제를 정리해보세요.",
-      "showLess": "접기",
-      "showMore": "더 보기",
-      "title": "내 문제집",
-      "viewAll": "전체 보기"
-    },
-    "subtitle": "Online Judge",
-    "welcomeBack": "환영합니다, {{name}}님"
+      "title": "내 문제집"
+    }
   },
   "difficulty": {
     "easy": "쉬움",
@@ -318,7 +285,6 @@
     "chat": "Chat",
     "classrooms": "교실",
     "contests": "대회",
-    "dashboard": "대시보드",
     "documentation": "문서",
     "problemList": "문제 목록",
     "problems": "문제",
@@ -342,7 +308,6 @@
     "contests": "대회 목록",
     "createContest": "대회 생성",
     "createProblem": "문제 생성",
-    "dashboard": "대시보드",
     "environment": "환경 설정",
     "login": "로그인",
     "problemDetail": "문제 상세",

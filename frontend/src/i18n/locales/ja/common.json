@@ -152,43 +152,10 @@
     "locale": "ja-JP"
   },
   "dashboard": {
-    "classroomHub": {
-      "emptyDesc": "クラスルームを作成するか、招待リンクで参加してください。",
-      "emptyTitle": "まだクラスルームに参加していません",
-      "listTitle": "マイクラスルーム",
-      "loadFailed": "クラスルームの読み込みに失敗しました",
-      "loadFailedHint": "後でもう一度お試しください",
-      "noDescription": "説明が設定されていません",
-      "welcomeBack": "おかえりなさい"
-    },
-    "classrooms": {
-      "subtitle": "参加しているクラスルーム",
-      "title": "マイクラスルーム"
-    },
-    "contests": {
-      "ended": "終了",
-      "title": "近日のコンテスト",
-      "upcoming": "開催予定"
-    },
-    "difficulty": {
-      "easy": "簡単",
-      "hard": "難しい",
-      "medium": "普通"
-    },
-    "kpi": {
-      "classrooms": "クラスルーム",
-      "questionBanks": "問題集"
-    },
     "questionBanksSection": {
       "empty": "問題集がまだありません。",
-      "emptyHint": "問題集を作成して問題を整理しましょう。",
-      "showLess": "閉じる",
-      "showMore": "もっと表示",
-      "title": "マイ問題集",
-      "viewAll": "すべて表示"
-    },
-    "subtitle": "Online Judge",
-    "welcomeBack": "おかえりなさい、{{name}}さん"
+      "title": "マイ問題集"
+    }
   },
   "difficulty": {
     "easy": "簡単",
@@ -318,7 +285,6 @@
     "chat": "Chat",
     "classrooms": "クラスルーム",
     "contests": "コンテスト",
-    "dashboard": "ダッシュボード",
     "documentation": "ドキュメント",
     "problemList": "問題一覧",
     "problems": "問題",
@@ -342,7 +308,6 @@
     "contests": "コンテスト一覧",
     "createContest": "コンテストを作成",
     "createProblem": "問題を新規作成",
-    "dashboard": "ダッシュボード",
     "environment": "環境設定",
     "login": "ログイン",
     "problemDetail": "問題詳細",

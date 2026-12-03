@@ -152,43 +152,10 @@
     "locale": "en-US"
   },
   "dashboard": {
-    "classroomHub": {
-      "emptyDesc": "Create a classroom or join one via invite link.",
-      "emptyTitle": "No classrooms joined yet",
-      "listTitle": "My Classrooms",
-      "loadFailed": "Failed to load classrooms",
-      "loadFailedHint": "Please try again later",
-      "noDescription": "No description set",
-      "welcomeBack": "Welcome back"
-    },
-    "classrooms": {
-      "subtitle": "Joined classrooms",
-      "title": "My Classrooms"
-    },
-    "contests": {
-      "ended": "Ended",
-      "title": "Upcoming Contests",
-      "upcoming": "Upcoming"
-    },
-    "difficulty": {
-      "easy": "Easy",
-      "hard": "Hard",
-      "medium": "Medium"
-    },
-    "kpi": {
-      "classrooms": "Classrooms",
-      "questionBanks": "Question Banks"
-    },
     "questionBanksSection": {
       "empty": "No question banks yet.",
-      "emptyHint": "Create a question bank to start organizing your questions.",
-      "showLess": "Show Less",
-      "showMore": "Show More",
-      "title": "My Question Banks",
-      "viewAll": "View All"
-    },
-    "subtitle": "Online Judge",
-    "welcomeBack": "Welcome back, {{name}}"
+      "title": "My Question Banks"
+    }
   },
   "difficulty": {
     "easy": "Easy",
@@ -318,13 +285,11 @@
     "chat": "Chat",
     "classrooms": "Classrooms",
     "contests": "Contests",
-    "dashboard": "Dashboard",
     "documentation": "Docs",
     "problemList": "Problem List",
     "problems": "Problems",
     "questionBanks": "Question Banks",
     "submissions": "Submissions",
-    "home": "Home",
     "backToClassroom": "Back to classroom"
   },
   "oauth": {
@@ -344,7 +309,6 @@
     "contests": "Contest List",
     "createContest": "Create Contest",
     "createProblem": "Create Problem",
-    "dashboard": "Dashboard",
     "environment": "Environment",
     "login": "Login",
     "problemDetail": "Problem Detail",

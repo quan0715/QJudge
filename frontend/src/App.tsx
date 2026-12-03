@@ -41,7 +41,6 @@ import {
   classroomExamReceiptRoute,
 } from "@/features/contest/routes";
 import ContestWorkspaceLayout from "@/features/contest/components/layout/ContestWorkspaceLayout";
-import { dashboardRoute } from "@/features/dashboard/routes";
 import { docsRoutes } from "@/features/docs/routes";
 import { errorRoutes, fallbackRoute } from "@/features/app/routes";
 import { adminRoutes } from "@/features/admin/routes";
@@ -129,7 +128,6 @@ function App() {
                         <Route element={<RequireAuth />}>
                           <Route element={<RequireCompletedOnboarding />}>
                             <Route element={<MainLayout />}>
-                              {dashboardRoute}
                               {classroomLandingRoute}
                               {/* Classroom Detail - inside MainLayout for shared sidebar */}
                               {classroomDetailRoute}

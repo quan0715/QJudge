@@ -88,10 +88,3 @@ export const CLASSROOM_ICON_OPTIONS: ClassroomIconOption[] = [
   { key: "run", label: "跑步", Icon: Run },
   { key: "gameconsole", label: "遊戲", Icon: GameConsole },
 ];
-
-const CLASSROOM_ICON_MAP: Record<string, React.ComponentType<{ size?: number }>> =
-  Object.fromEntries(CLASSROOM_ICON_OPTIONS.map((o) => [o.key, o.Icon]));
-
-export function getClassroomIcon(key: string | undefined): React.ComponentType<{ size?: number }> {
-  return (key && CLASSROOM_ICON_MAP[key]) || Education;
-}
