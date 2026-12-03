@@ -61,8 +61,7 @@ describe.each(routes)("$path", ({ path, prefix, screen: element }) => {
       read.mockImplementation(async (id: string) => id === "a" ? late.promise : resource(id, id.toUpperCase()));
       if (operation === "queued edit") write.mockReturnValueOnce(writeA.promise);
       fireEvent.change(name, { target: { value: "Edit A" } });
-      fireEvent.click(screen.getByTitle("書本"));
-      await waitFor(() => expect(write).toHaveBeenCalledWith("a", expect.objectContaining({ name: "Edit A" })));
+      await waitFor(() => expect(write).toHaveBeenCalledWith("a", expect.objectContaining({ name: "Edit A" })), { timeout: 3000 });
       if (operation === "settings refresh") {
         await waitFor(() => expect(read.mock.calls).toEqual([["a"], ["a"]]));
       }
@@ -77,7 +76,6 @@ describe.each(routes)("$path", ({ path, prefix, screen: element }) => {
     await act(async () => late.resolve(resource("a", "Late A")));
     const name = screen.getByDisplayValue("B");
     fireEvent.change(name, { target: { value: "Edit B" } });
-    fireEvent.click(screen.getByTitle("書本"));
-    await waitFor(() => expect(write).toHaveBeenLastCalledWith("b", expect.objectContaining({ name: "Edit B" })));
+    await waitFor(() => expect(write).toHaveBeenLastCalledWith("b", expect.objectContaining({ name: "Edit B" })), { timeout: 3000 });
   });
 });

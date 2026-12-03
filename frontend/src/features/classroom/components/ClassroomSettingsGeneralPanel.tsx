@@ -6,12 +6,10 @@ import { useGeneralSettingsDraft } from "@/shared/hooks/useGeneralSettingsDraft"
 import { useToast } from "@/shared/contexts/ToastContext";
 import { Section, FieldRow, ActionRow } from "@/shared/layout/SettingsPanel";
 import { ImageEditDialog } from "@/shared/ui/image";
-import { PRESET_COVER_IMAGES } from "@/shared/ui/image/presetCoverImages";
 import {
   updateClassroom,
   uploadClassroomCover,
 } from "@/infrastructure/api/repositories/classroom.repository";
-import { CLASSROOM_ICON_OPTIONS } from "../constants/classroomIcons";
 
 interface ClassroomSettingsGeneralPanelProps {
   classroom: ClassroomDetail;
@@ -118,25 +116,6 @@ export const ClassroomSettingsGeneralPanel: React.FC<ClassroomSettingsGeneralPan
             rows={4}
           />
         </FieldRow>
-        <FieldRow label={t("icon")}>
-          <div className="classroom-icon-picker">
-            {CLASSROOM_ICON_OPTIONS.map((opt) => {
-              const isSelected = fields.icon === opt.key;
-              return (
-                <button
-                  key={opt.key}
-                  type="button"
-                  data-testid={`classroom-icon-${opt.key}`}
-                  className={`classroom-icon-picker__item${isSelected ? " classroom-icon-picker__item--active" : ""}`}
-                  title={opt.label}
-                  onClick={() => changeField("icon", opt.key)}
-                >
-                  <opt.Icon size={20} />
-                </button>
-              );
-            })}
-          </div>
-        </FieldRow>
         <FieldRow label={t("coverImage")}>
           <ImageEditDialog
             variant="cover"
@@ -151,7 +130,6 @@ export const ClassroomSettingsGeneralPanel: React.FC<ClassroomSettingsGeneralPan
             dropzoneLabel={t("coverDropzoneTitle")}
             dropzoneHint={t("coverDropzoneHint")}
             disabled={uploadingCover}
-            galleryImages={PRESET_COVER_IMAGES}
             onUpload={handleCoverUpload}
             onApplyUrl={handleCoverUrlSubmit}
             onRemove={coverPreview ? handleRemoveCover : undefined}

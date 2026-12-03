@@ -13,8 +13,14 @@ import {
 import { CloudUpload, Edit, TrashCan, UserAvatar } from "@carbon/icons-react";
 import DOMPurify from "dompurify";
 import { useTranslation } from "react-i18next";
-import type { PresetCoverImage } from "./presetCoverImages";
 import "./ImageEditDialog.scss";
+
+interface PresetCoverImage {
+  url: string;
+  label: string;
+  photographer: string;
+  photographerUrl: string;
+}
 
 type ImageEditVariant = "avatar" | "cover";
 

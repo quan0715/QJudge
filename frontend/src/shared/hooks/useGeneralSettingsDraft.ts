@@ -4,18 +4,16 @@ import { useFieldAutoSave } from "./useFieldAutoSave";
 interface SettingsFields {
   name: string;
   description: string;
-  icon: string;
 }
 
 interface SettingsSource {
   id: string;
   name: string;
   description?: string | null;
-  icon?: string | null;
 }
 
 function sameFields(left: SettingsFields, right: SettingsFields) {
-  return left.name === right.name && left.description === right.description && left.icon === right.icon;
+  return left.name === right.name && left.description === right.description;
 }
 
 export function useGeneralSettingsDraft(
@@ -23,10 +21,10 @@ export function useGeneralSettingsDraft(
   persist: (values: SettingsFields) => Promise<void>,
   onError: (error: Error) => void,
 ) {
-  const { id, name, description, icon } = source;
+  const { id, name, description } = source;
   const server = useMemo(
-    () => ({ name, description: description ?? "", icon: icon ?? "" }),
-    [name, description, icon],
+    () => ({ name, description: description ?? "" }),
+    [name, description],
   );
   const [draft, setDraft] = useState<{ id: string; edits: Partial<SettingsFields> } | null>(null);
   const fields = draft?.id === id ? { ...server, ...draft.edits } : server;
@@ -35,7 +33,7 @@ export function useGeneralSettingsDraft(
   const baselines = useRef(new Map<string, SettingsFields>());
   useEffect(() => { baselines.current.set(id, server); }, [id, server]);
 
-  const { saveField, debouncedSaveField, globalStatus } = useFieldAutoSave({
+  const { debouncedSaveField, globalStatus } = useFieldAutoSave({
     target: id,
     debounceMs: 800,
     write: async (_field, value) => {
@@ -55,8 +53,7 @@ export function useGeneralSettingsDraft(
   function changeField(field: keyof SettingsFields, value: string) {
     const next = { ...fields, [field]: value };
     setDraft({ id, edits: { ...draft?.edits, [field]: value } });
-    if (field === "icon") void saveField("settings", next);
-    else debouncedSaveField("settings", next);
+    debouncedSaveField("settings", next);
   }
 
   return { fields, changeField };

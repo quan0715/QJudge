@@ -67,14 +67,14 @@ describe.each(Object.entries(panels))("%s settings autosave", (_kind, panel) => 
     expect(write).toHaveBeenLastCalledWith("b", expect.objectContaining({ name: "New edit" }));
   });
 
-  it("commits a pending name and selected icon together without waiting for the timer", async () => {
+  it("offers no icon picker and saves without an icon", async () => {
     render(panel("a", "Original"));
+    expect(screen.queryByTitle("書本")).toBeNull();
     editName("Updated");
-    fireEvent.click(screen.getByTitle("書本"));
-    await act(async () => {});
-    expect(write).toHaveBeenCalledWith("a", expect.objectContaining({ name: "Updated", icon: "book" }));
     await waitForSave();
     expect(write).toHaveBeenCalledTimes(1);
+    expect(write.mock.calls[0][1]).toEqual(expect.objectContaining({ name: "Updated" }));
+    expect(write.mock.calls[0][1]).not.toHaveProperty("icon");
   });
 
   it("reports a failed write and allows retrying the same value", async () => {

@@ -230,37 +230,6 @@
   padding-bottom: layout.$spacing-03;
 }
 
-// ── Icon picker in settings ──
-.classroom-icon-picker {
-  display: flex;
-  flex-wrap: wrap;
-  gap: layout.$spacing-02;
-}
-
-.classroom-icon-picker__item {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 2.25rem;
-  height: 2.25rem;
-  border: 1px solid var(--cds-border-subtle);
-  border-radius: 999px;
-  background: var(--cds-layer-01);
-  color: var(--cds-icon-secondary);
-  cursor: pointer;
-  transition: all 100ms ease;
-
-  &:hover {
-    border-color: var(--cds-border-interactive);
-  }
-
-  &--active {
-    border-color: var(--cds-border-interactive);
-    background: var(--cds-layer-selected-01);
-    color: var(--cds-icon-primary);
-  }
-}
-
 @media (max-width: 1056px) {
 }
 
