@@ -31,7 +31,7 @@ async function createClassroomAndOpen(page: import("@playwright/test").Page): Pr
   expect(created.ok(), await created.text().catch(() => "")).toBeTruthy();
   const classroomId = await readCreatedClassroomId(created);
   await expect(page).toHaveURL(new RegExp(`/classrooms/${classroomId}(?:[/?#]|$)`), { timeout: 20000 });
-  await page.getByRole("tab", { name: "競賽列表", exact: true }).click();
+  await expect(page.getByRole("link", { name: "考試", exact: true })).toBeVisible({ timeout: 15000 });
 }
 
 test.describe("Contest create E2E", () => {

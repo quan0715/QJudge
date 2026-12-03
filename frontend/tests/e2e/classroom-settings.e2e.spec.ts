@@ -1,19 +1,12 @@
 /**
- * E2E: classroom create → settings rename → optional cover file upload → delete.
+ * E2E: classroom create → settings rename → delete.
  * Requires a stack installed by ci/e2e-stack.sh + seed_e2e_data (teacher@example.com).
  *
  * Locators: data-testid plus stable field `#id` for Carbon inputs (fill targets the real control).
- * File POST to upload_cover needs S3-compatible object storage; opt in with E2E_RUN_COVER_UPLOAD=1 (default: skipped).
  */
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-
 import { expect, test } from "@playwright/test";
 import { clearAuth, loginViaAPI } from "../helpers/auth.helper";
 import { openCreateClassroomModal, readCreatedClassroomId } from "../helpers/exam-lifecycle.helper";
-
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const FIXTURE_PNG = path.join(__dirname, "fixtures", "e2e-1x1.png");
 
 test.describe("Classroom settings E2E", () => {
   test.describe.configure({ mode: "serial" });
@@ -24,7 +17,7 @@ test.describe("Classroom settings E2E", () => {
     await loginViaAPI(page, "teacher");
   });
 
-  test("create, rename, file upload, delete", async ({ page }) => {
+  test("create, rename, delete", async ({ page }) => {
     const name = `e2e-classroom-${Date.now()}`;
     const renamed = `${name}-renamed`;
 
@@ -57,15 +50,14 @@ test.describe("Classroom settings E2E", () => {
     const classroomUrl = new RegExp(`/classrooms/${classroomId}(?:[/?#]|$)`);
     await expect(page).toHaveURL(classroomUrl, { timeout: 20000 });
 
-    await page.getByRole("tab", { name: "教室設定", exact: true }).click();
+    await page.getByTestId("classroom-settings-gear").click();
     await expect(page.getByTestId("classroom-settings-name")).toBeVisible({ timeout: 15000 });
     await expect(page.locator("#classroom-settings-name")).toHaveValue(name, { timeout: 15000 });
 
     const renamePatch = page.waitForResponse(
       (res) =>
         res.request().method() === "PATCH" &&
-        res.url().includes(`/api/v1/classrooms/${classroomId}/`) &&
-        !res.url().includes("upload_cover"),
+        res.url().includes(`/api/v1/classrooms/${classroomId}/`),
       { timeout: 30000 },
     );
     await page.locator("#classroom-settings-name").fill(renamed);
@@ -75,23 +67,6 @@ test.describe("Classroom settings E2E", () => {
       renameResp.ok(),
       renameResp.ok() ? "" : await renameResp.text().catch(() => "(empty body)"),
     ).toBeTruthy();
-
-    if (process.env.E2E_RUN_COVER_UPLOAD === "1") {
-      const uploadResp = page.waitForResponse(
-        (res) =>
-          res.request().method() === "POST" &&
-          res.url().includes("upload_cover"),
-        { timeout: 60000 },
-      );
-      await page.getByTestId("classroom-cover-edit-trigger").click();
-      await expect(page.getByTestId("image-edit-dialog")).toBeVisible({ timeout: 5000 });
-      await page.getByTestId("classroom-cover-file-input").setInputFiles(FIXTURE_PNG);
-      const uploadRes = await uploadResp;
-      expect(
-        uploadRes.ok(),
-        uploadRes.ok() ? "" : await uploadRes.text().catch(() => "(empty body)"),
-      ).toBeTruthy();
-    }
 
     await page.getByTestId("classroom-settings-open-delete").click();
     await expect(page.getByTestId("classroom-delete-confirm-modal")).toBeVisible({ timeout: 5000 });

@@ -63,7 +63,9 @@ test.describe("Exam full lifecycle E2E", () => {
       timeout: 20000,
     });
 
-    await teacherPage.getByRole("tab", { name: "競賽列表", exact: true }).click();
+    await expect(teacherPage.getByRole("link", { name: "考試", exact: true })).toBeVisible({
+      timeout: 15000,
+    });
     await teacherPage.getByTestId("classroom-create-contest-btn").click();
     await expect(teacherPage.getByTestId("create-contest-modal")).toBeVisible({ timeout: 10000 });
     await teacherPage.getByTestId("create-contest-type-exam").click();
