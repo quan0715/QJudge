@@ -31,6 +31,7 @@ from domain.run_state import ACTIVE_EXECUTION_STATUSES
 
 from .models import MessageRow, RunEventRow, RunRow, SessionRow
 
+_STREAM_TAIL_MAX_CHARS = 4096
 _TERMINAL_EVENT_TYPES = frozenset(
     {"run_completed", "run_failed", "run_cancelled"}
 )
@@ -67,14 +68,23 @@ def run_from_row(row: RunRow) -> Run:
     )
 
 
-def _message_from_row(row: MessageRow) -> Message:
+def _message_from_row(row: MessageRow, *, tail_only: bool = False) -> Message:
+    tail = row.stream_tail or {}
+    metadata = {} if tail_only else dict(row.metadata_)
+    if tail:
+        tail_metadata = dict(tail["metadata"])
+        if "thinking" in tail_metadata:
+            tail_metadata["thinking"] = (
+                metadata.get("thinking", "") + tail_metadata["thinking"]
+            )
+        metadata.update(tail_metadata)
     return Message(
         session_id=row.session_id,
         ordinal=row.ordinal,
         run_id=row.run_id,
         role=row.role,
-        content=row.content,
-        metadata=dict(row.metadata_),
+        content=("" if tail_only else row.content) + tail.get("content", ""),
+        metadata=metadata,
         created_at=row.created_at,
     )
 
@@ -94,6 +104,8 @@ def _apply_run_projection(
     assistant_row: MessageRow | None,
     projection: EventProjection,
     sequence: int,
+    *,
+    buffer_text: bool = False,
 ) -> None:
     projected_run = projection.run
     row.status = projected_run.status.value
@@ -105,13 +117,24 @@ def _apply_run_projection(
     row.output_tokens = projected_run.usage.output_tokens
 
     if assistant_row is not None and projection.assistant is not None:
-        assistant_row.content = projection.assistant.content
-        assistant_row.metadata_ = {
+        metadata = {
             **projection.assistant.metadata,
             "run_id": str(row.run_id),
             "run_status": projected_run.status.value,
             "last_event_seq": sequence,
         }
+        content = projection.assistant.content
+        if buffer_text:
+            # PostgreSQL can reuse the existing TOAST pointers for the large
+            # snapshot while only this small, independent column changes.
+            assistant_row.stream_tail = {"content": content, "metadata": metadata}
+            if len(content) + len(metadata.get("thinking", "")) < _STREAM_TAIL_MAX_CHARS:
+                return
+            merged = _message_from_row(assistant_row)
+            content, metadata = merged.content, merged.metadata
+        assistant_row.content = content
+        assistant_row.metadata_ = metadata
+        assistant_row.stream_tail = None
 
 
 def _owned_session_ids(principal: Principal, session_id: UUID):
@@ -477,11 +500,15 @@ class SqlAlchemyRunRepository:
 
         sequence = run_row.last_sequence + 1
         assistant_row = await self._latest_assistant_message(run_id)
+        buffer_text = event.get("type") in {"thinking_delta", "agent_message_delta"}
         assistant = (
-            None if assistant_row is None else _message_from_row(assistant_row)
+            _message_from_row(assistant_row, tail_only=buffer_text)
+            if assistant_row is not None else None
         )
         projection = reduce_run_event(run_from_row(run_row), assistant, {**event, "seq": sequence})
-        _apply_run_projection(run_row, assistant_row, projection, sequence)
+        _apply_run_projection(
+            run_row, assistant_row, projection, sequence, buffer_text=buffer_text
+        )
 
         payload = {
             **event,
