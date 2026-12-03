@@ -107,6 +107,7 @@ export function ClassroomSwitcher({
         aria-controls={expanded ? panelId : undefined}
         aria-disabled={readOnly ? "true" : undefined}
         aria-busy={label === null ? "true" : undefined}
+        aria-label={label === null ? t("switcher.allClassrooms", "所有教室") : undefined}
         onClick={() => {
           if (expandable) setOpen((v) => !v);
         }}

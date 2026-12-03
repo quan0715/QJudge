@@ -151,6 +151,7 @@ describe("ClassroomSwitcher", () => {
     expect(trigger.querySelector("svg[role='img']")).not.toBeNull();
     expect(trigger).toHaveTextContent(/^$/);
     expect(trigger).toHaveAttribute("aria-busy", "true");
+    expect(screen.getByRole("button", { name: "所有教室" })).toBe(trigger);
   });
 
   it("closes when the page changes", () => {
