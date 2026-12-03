@@ -136,6 +136,7 @@ export default function AdminExamResultOverview({
     const maxCount = Math.max(1, ...dashboard.scoreDistribution.map((bucket) => bucket.count));
     return <section aria-label={t("statistics.resultOverview")}>
       <h2 className={styles.distributionTitle}>{t("statistics.scoreDistribution")}</h2>
+      {!hasScoreDistributionData ? <p className={styles.distributionEmpty}>{t("statistics.noScoreDistributionData", "尚無分數資料")}</p> :
       <div className={styles.distribution}>
         <div><span>{t("questionStats.average")}</span>
           <Numeral ink value={formatScore(dashboard.summary.averageScore)} suffix={"/ " + formatScore(dashboard.summary.maxTotalScore)} />
@@ -148,7 +149,7 @@ export default function AdminExamResultOverview({
             <span className={styles.count}>{t("examWorkspace.results.people", { count: bucket.count })}</span>
           </dd>
         </div>)}</dl>
-      </div>
+      </div>}
     </section>;
   }
 

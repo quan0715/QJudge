@@ -2288,7 +2288,8 @@
     "refreshing": "새로고침 중...",
     "solved": "해결 수",
     "title": "실시간 순위표",
-    "loadFailed": "순위를 불러오지 못했습니다"
+    "loadFailed": "순위를 불러오지 못했습니다",
+    "empty": "아직 제출이 없습니다"
   },
   "startTime": "시작 시간",
   "statistics": {

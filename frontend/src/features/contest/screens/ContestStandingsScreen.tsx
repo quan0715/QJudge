@@ -147,6 +147,8 @@ const ContestStandingsPage: React.FC<ContestStandingsPageProps> = ({
         />
       ) : loading ? (
         renderSkeleton()
+      ) : standings.length === 0 ? (
+        <p className={styles.empty}>{t("standings.empty", "還沒有人提交")}</p>
       ) : (
         <ContestScoreboard
           problems={problems}

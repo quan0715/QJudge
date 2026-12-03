@@ -2288,7 +2288,8 @@
     "refreshing": "Refreshing...",
     "solved": "Solved",
     "title": "Live Standings",
-    "loadFailed": "Could not load standings"
+    "loadFailed": "Could not load standings",
+    "empty": "No submissions yet"
   },
   "startTime": "Start Time",
   "statistics": {

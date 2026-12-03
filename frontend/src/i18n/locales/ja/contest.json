@@ -2288,7 +2288,8 @@
     "refreshing": "更新中...",
     "solved": "解決数",
     "title": "リアルタイム順位表",
-    "loadFailed": "順位表を読み込めませんでした"
+    "loadFailed": "順位表を読み込めませんでした",
+    "empty": "まだ提出がありません"
   },
   "startTime": "開始時刻",
   "statistics": {

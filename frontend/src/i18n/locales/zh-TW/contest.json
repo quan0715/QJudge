@@ -2288,7 +2288,8 @@
     "refreshing": "更新中...",
     "solved": "解題數",
     "title": "即時排行榜",
-    "loadFailed": "無法載入排行榜"
+    "loadFailed": "無法載入排行榜",
+    "empty": "還沒有人提交"
   },
   "startTime": "開始時間",
   "statistics": {

@@ -79,4 +79,13 @@ describe("AdminExamResultOverview", () => {
     expect(screen.getByText("150.00 / 300.00")).toBeInTheDocument();
     expect(screen.getByTestId("score-distribution-chart")).toBeInTheDocument();
   });
+  it("says there are no scores instead of a zero average when nobody has a score", () => {
+    const dashboard = createContestResultDashboardMock();
+    dashboard.summary.averageScore = 0;
+    dashboard.scoreDistribution = dashboard.scoreDistribution.map((bucket) => ({ ...bucket, count: 0 }));
+    render(<AdminExamResultOverview ink dashboard={dashboard} loading={false} error={null} />);
+    expect(screen.getByText("尚無分數資料")).toBeInTheDocument();
+    expect(screen.queryByText("0.00")).not.toBeInTheDocument();
+    expect(screen.queryByText("0-9%")).not.toBeInTheDocument();
+  });
 });
