@@ -10,9 +10,13 @@ import pytest_asyncio
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from domain.errors import InvalidRunTransition
-from domain.models import RunStatus
+from domain.models import Principal, RunStatus
 from infrastructure.database.models import ArtifactRow, MessageRow, RunRow, SessionRow
-from infrastructure.database.repositories import SqlAlchemyRunRepository
+from infrastructure.database.repositories import (
+    SqlAlchemyMessageRepository,
+    SqlAlchemyRunRepository,
+    SqlAlchemySessionRepository,
+)
 from worker.runtime import SqlAlchemyWorkerRunStore
 
 
@@ -209,12 +213,51 @@ async def test_concurrent_events_allocate_distinct_sequences(
     async with session_factory() as db_session:
         repository = SqlAlchemyRunRepository(db_session)
         events = await repository.list_events(run_id)
-        assistant = await db_session.get(MessageRow, (session_id, 1))
+        [assistant] = await SqlAlchemyMessageRepository(db_session).list_for_session(session_id)
 
     assert sorted(allocated) == [1, 2]
     assert [event.sequence for event in events] == [1, 2]
     assert assistant is not None
     assert assistant.content in {"AB", "BA"}
+
+
+async def test_stream_tail_is_durable_and_keeps_large_snapshot_out_of_delta_writes(
+    session_factory, seeded_run
+) -> None:
+    run_id, session_id = seeded_run
+    async with session_factory.begin() as session:
+        repo = SqlAlchemyRunRepository(session)
+        await repo.append_event(run_id, {
+            "type": "tool_call_finished", "tool_call_id": "large", "result": "x" * 50000,
+        })
+        await repo.append_event(run_id, {"type": "thinking_delta", "content": "先"})
+        await repo.append_event(run_id, {"type": "agent_message_delta", "content": "答"})
+        await repo.append_event(run_id, {
+            "type": "thinking_delta", "content": "hidden", "parent_tool_call_id": "child",
+        })
+
+    async with session_factory.begin() as session:
+        row = await session.get(MessageRow, (session_id, 1))
+        assert row.metadata_["last_event_seq"] == 1
+        assert "tools_executed" not in row.stream_tail["metadata"]
+        detail = await SqlAlchemySessionRepository(session).get_detail_for_owner(
+            Principal(issuer="https://issuer.example", subject="subject-a"), session_id
+        )
+        [message] = detail.messages
+        assert message.content == "答"
+        assert message.metadata["thinking"] == "先"
+        assert message.metadata["last_event_seq"] == 4
+        repo = SqlAlchemyRunRepository(session)
+        await repo.append_event(run_id, {"type": "thinking_delta", "content": "a" * 4096})
+        assert row.stream_tail is None
+        await repo.append_event(run_id, {"type": "thinking_delta", "content": "後"})
+        await repo.append_event(run_id, {"type": "agent_message_delta", "content": "案"})
+        await repo.append_event(run_id, {"type": "run_completed"})
+        assert row.stream_tail is None
+        assert row.content == "答案"
+        assert row.metadata_["thinking"] == "先" + "a" * 4096 + "後"
+        assert row.metadata_["tools_executed"][0]["result"] == "x" * 50000
+        assert row.metadata_["last_event_seq"] == 8
 
 
 async def test_cancelled_run_ignores_late_event_without_allocating_sequence(
