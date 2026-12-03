@@ -17,8 +17,15 @@
 
 .head {
   display: flex;
+  align-items: center;
   justify-content: flex-end;
-  margin-bottom: layout.$spacing-03;
+  gap: layout.$spacing-05;
+  margin-bottom: layout.$spacing-05;
+
+  .description {
+    flex: 1 1 auto;
+    margin: 0;
+  }
 }
 
 .description {
