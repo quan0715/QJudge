@@ -133,6 +133,26 @@ describe("ClassroomSwitcher", () => {
     expect(screen.getByRole("button", { name: "王小明" })).toBeInTheDocument();
   });
 
+  it("draws the mark at once and holds the name's place until it arrives", () => {
+    render(
+      <MemoryRouter initialEntries={["/classrooms/a"]}>
+        <ClassroomSwitcher
+          label={null}
+          activeId="a"
+          classrooms={[]}
+          canCreate={false}
+          readOnly={false}
+          onSwitch={vi.fn()}
+          onCreate={vi.fn()}
+        />
+      </MemoryRouter>,
+    );
+    const trigger = screen.getByTestId("classroom-switcher-trigger");
+    expect(trigger.querySelector("svg[role='img']")).not.toBeNull();
+    expect(trigger).toHaveTextContent(/^$/);
+    expect(trigger).toHaveAttribute("aria-busy", "true");
+  });
+
   it("closes when the page changes", () => {
     const Jump = () => {
       const navigate = useNavigate();

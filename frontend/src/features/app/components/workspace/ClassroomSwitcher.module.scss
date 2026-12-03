@@ -49,6 +49,12 @@
   flex-shrink: 0;
 }
 
+// The tab tip fills every svg in its button with the icon colour
+// (`.cds--popover--tab-tip__button svg`); the mark keeps its own colour.
+.root .trigger .mark svg {
+  fill: currentColor;
+}
+
 .name {
   @include type.type-style("body-compact-01");
   font-weight: 600;
@@ -56,6 +62,14 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+// Holds the name's place while it loads, so the header does not shift.
+.namePlaceholder {
+  inline-size: 6rem;
+  block-size: 0.875rem;
+  flex-shrink: 0;
+  background: var(--cds-skeleton-background);
 }
 
 .chevron {

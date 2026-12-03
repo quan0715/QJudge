@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import ClassroomDetailScreen from "@/features/classroom/screens/ClassroomDetailScreen";
+import ClassroomLandingScreen from "@/features/classroom/screens/ClassroomLandingScreen";
 import { WorkspaceTopNav } from "./WorkspaceTopNav";
 
 const mocks = vi.hoisted(() => ({
@@ -33,6 +34,7 @@ vi.mock("@/infrastructure/api/repositories/classroom.repository", () => ({
 vi.mock("@/infrastructure/browser/lastClassroom", () => ({
   rememberLastClassroom: vi.fn(),
   forgetLastClassroom: vi.fn(),
+  readLastClassroomId: () => null,
 }));
 vi.mock("@/features/auth/contexts/AuthContext", () => ({
   useAuth: () => ({ user: mocks.user }),
@@ -114,6 +116,7 @@ const renderAt = (path: string) =>
     <MemoryRouter initialEntries={[path]}>
       <WorkspaceTopNav showSidebarControl={false} />
       <Routes>
+        <Route path="/classrooms" element={<ClassroomLandingScreen />} />
         <Route path="/classrooms/:classroomId" element={<ClassroomDetailScreen />} />
         <Route path="/question-banks" element={<div>題庫列表</div>} />
       </Routes>
@@ -172,5 +175,26 @@ describe("WorkspaceTopNav classroom switcher", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: /建立/ }));
     await waitFor(() => expect(mocks.createClassroom).toHaveBeenCalledWith({ name: "新教室", description: "" }));
     await waitFor(() => expect(screen.getByTestId("hero")).toHaveTextContent("新教室"));
+  });
+
+  it("keeps a single create form on the teacher's empty landing", async () => {
+    mocks.getClassrooms.mockResolvedValue([]);
+    renderAt("/classrooms");
+    fireEvent.click(await screen.findByRole("button", { name: "建立教室" }));
+    expect(screen.getAllByTestId("create-classroom-name")).toHaveLength(1);
+  });
+
+  it("shows the classroom's mark before its name loads, and the contest trail beside it", async () => {
+    mocks.getClassroom.mockReturnValue(new Promise(() => {}));
+    mocks.getClassrooms.mockReturnValue(new Promise(() => {}));
+    render(
+      <MemoryRouter initialEntries={["/classrooms/a/contest/c1"]}>
+        <WorkspaceTopNav showSidebarControl={false} />
+      </MemoryRouter>,
+    );
+    const trigger = screen.getByTestId("classroom-switcher-trigger");
+    expect(trigger.querySelector("svg[role='img']")).not.toBeNull();
+    expect(screen.getByText("/")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Contest" })).toBeInTheDocument();
   });
 });

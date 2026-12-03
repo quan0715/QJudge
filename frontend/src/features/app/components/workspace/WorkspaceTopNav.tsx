@@ -247,21 +247,19 @@ export function WorkspaceTopNav({ showSidebarControl, previewMode = false }: Wor
           aria-label={t("workspaceTopNav.contextLabel", "Workspace context")}
           ref={menuRef}
         >
-          {!classroomId || currentClassroom ? (
-            <ClassroomSwitcher
-              label={currentClassroom?.name ?? userLabel}
-              activeId={currentClassroom?.id ?? null}
-              classrooms={classrooms}
-              canCreate={canCreate}
-              readOnly={contestNavigationReadOnly}
-              onSwitch={goToClassroom}
-              onCreate={() => setCreateOpen(true)}
-            />
-          ) : null}
+          <ClassroomSwitcher
+            label={classroomId ? currentClassroom?.name ?? null : userLabel}
+            activeId={classroomId}
+            classrooms={classrooms}
+            canCreate={canCreate}
+            readOnly={contestNavigationReadOnly}
+            onSwitch={goToClassroom}
+            onCreate={() => setCreateOpen(true)}
+          />
 
           {contestContext ? (
             <div className={styles.trail}>
-              {currentClassroom ? <span className={styles.separator}>/</span> : null}
+              <span className={styles.separator}>/</span>
               <div className={styles.menuAnchor}>
                 <button
                   type="button"
@@ -350,9 +348,10 @@ export function WorkspaceTopNav({ showSidebarControl, previewMode = false }: Wor
         <AiAssistantNavButton />
         <UserMenu />
       </div>
-      {canCreate ? (
+      {/* Mounted only while open, so the empty landing's own form is never doubled. */}
+      {canCreate && createOpen ? (
         <CreateClassroomModal
-          open={createOpen}
+          open
           onClose={() => setCreateOpen(false)}
           onSubmit={handleCreateClassroom}
         />

@@ -8,8 +8,11 @@ import { EntityMark } from "@/shared/ui/avatar";
 import styles from "./ClassroomSwitcher.module.scss";
 
 export interface ClassroomSwitcherProps {
-  /** The current classroom's name, or the user's name outside a classroom. */
-  label: string;
+  /**
+   * The current classroom's name, or the user's name outside a classroom;
+   * null while the current classroom's name is still loading.
+   */
+  label: string | null;
   activeId: string | null;
   /** Already sorted. */
   classrooms: Classroom[];
@@ -103,16 +106,21 @@ export function ClassroomSwitcher({
         aria-expanded={expandable ? expanded : undefined}
         aria-controls={expanded ? panelId : undefined}
         aria-disabled={readOnly ? "true" : undefined}
+        aria-busy={label === null ? "true" : undefined}
         onClick={() => {
           if (expandable) setOpen((v) => !v);
         }}
       >
         {activeId ? (
           <span className={styles.mark} aria-hidden="true">
-            <EntityMark name={label} identity={activeId} size="sm" />
+            <EntityMark name={label ?? ""} identity={activeId} size="sm" />
           </span>
         ) : null}
-        <span className={styles.name}>{label}</span>
+        {label === null ? (
+          <span className={styles.namePlaceholder} aria-hidden="true" />
+        ) : (
+          <span className={styles.name}>{label}</span>
+        )}
         {expandable ? (
           <ChevronDown size={16} className={styles.chevron} aria-hidden="true" />
         ) : null}

@@ -85,9 +85,10 @@ const ClassroomLandingScreen = () => {
           ) : undefined
         }
       />
-      {canCreate && (
+      {/* Mounted only while open: the header's switcher has its own. */}
+      {canCreate && createOpen && (
         <CreateClassroomModal
-          open={createOpen}
+          open
           onClose={() => setCreateOpen(false)}
           onSubmit={handleCreate}
         />
