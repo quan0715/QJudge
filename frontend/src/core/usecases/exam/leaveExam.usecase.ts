@@ -41,7 +41,7 @@ export async function leaveExamUseCase(
     shouldEndExam,
     uploadSessionId,
     sourceModule,
-    navigateTo = "/dashboard",
+    navigateTo = "/classrooms",
   } = input;
 
   try {

@@ -46,6 +46,7 @@ import {
   getExamReceiptPath,
   getClassroomContestSolvePath,
 } from "@/features/contest/domain/contestRoutePolicy";
+import { getClassroomBackPath } from "@/features/contest/domain/contestAdminPaths";
 
 type RefreshFn = () => Promise<void>;
 type ErrorHandler = (message: string) => void;
@@ -231,7 +232,7 @@ export const useContestExamActions = ({
       const sourceModule = "screen_share" as const;
       let navigateTo = contest.boundClassroomId
         ? getClassroomContestDashboardPath(contest.boundClassroomId, contest.id)
-        : "/dashboard";
+        : getClassroomBackPath(routeClassroomId);
 
       if (shouldEndExam) {
         const success = await submissionProgress.run({

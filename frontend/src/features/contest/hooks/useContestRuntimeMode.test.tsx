@@ -16,7 +16,7 @@ describe('useContestRuntimeMode', () => {
     ['/classrooms/c1/contest/x1/solve/p1', true],
     ['/classrooms/c1/contest/x1', false],
     ['/classrooms/c1/contest/x1/admin', false],
-    ['/dashboard', false],
+    ['/classrooms', false],
     ['/classrooms/c1', false],
   ])('returns isRuntime=%s for %s', (path, expected) => {
     const { result } = renderHook(() => useContestRuntimeMode(), {

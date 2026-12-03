@@ -27,6 +27,21 @@ describe("enterExam.usecase", () => {
     });
   });
 
+  it("falls back to the classrooms landing when exam mode has no precheck path", async () => {
+    const result = await enterExamUseCase({
+      contestId: "contest-1",
+      cheatDetectionEnabled: true,
+      answeringEntryPath: "/classrooms/classroom-1/contest/contest-1/solve",
+    }, dependencies);
+
+    expect(startExam).not.toHaveBeenCalled();
+    expect(result).toEqual({
+      success: true,
+      status: "started",
+      navigateTo: "/classrooms",
+    });
+  });
+
   it("starts exam and navigates dynamically for coding non-exam mode", async () => {
     startExam.mockResolvedValue({ status: "started" });
 

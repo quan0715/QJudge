@@ -10,6 +10,7 @@ import { fileURLToPath } from "node:url";
 
 import { expect, test } from "@playwright/test";
 import { clearAuth, loginViaAPI } from "../helpers/auth.helper";
+import { openCreateClassroomModal, readCreatedClassroomId } from "../helpers/exam-lifecycle.helper";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const FIXTURE_PNG = path.join(__dirname, "fixtures", "e2e-1x1.png");
@@ -27,13 +28,8 @@ test.describe("Classroom settings E2E", () => {
     const name = `e2e-classroom-${Date.now()}`;
     const renamed = `${name}-renamed`;
 
-    await page.goto("/dashboard");
-    await expect(page.getByTestId("dashboard-create-menu")).toBeVisible({ timeout: 15000 });
+    await openCreateClassroomModal(page);
 
-    await page.getByTestId("dashboard-create-menu").click();
-    await page.getByTestId("dashboard-create-classroom").click();
-
-    await expect(page.getByTestId("create-classroom-name")).toBeVisible();
     // Fill by #id: Carbon may attach data-testid to a wrapper; controlled inputs need real input events on the field.
     await page.locator("#classroom-name").fill(name);
     await page.locator("#classroom-description").fill("e2e description");
@@ -57,9 +53,9 @@ test.describe("Classroom settings E2E", () => {
       created.ok() ? "" : await created.text().catch(() => "(empty body)"),
     ).toBeTruthy();
 
-    await expect(page).toHaveURL(/\/classrooms\/[0-9a-f-]+/i, { timeout: 20000 });
-    const classroomId = page.url().match(/\/classrooms\/([^/?#]+)/)?.[1];
-    expect(classroomId).toBeTruthy();
+    const classroomId = await readCreatedClassroomId(created);
+    const classroomUrl = new RegExp(`/classrooms/${classroomId}(?:[/?#]|$)`);
+    await expect(page).toHaveURL(classroomUrl, { timeout: 20000 });
 
     await page.getByRole("tab", { name: "教室設定", exact: true }).click();
     await expect(page.getByTestId("classroom-settings-name")).toBeVisible({ timeout: 15000 });
@@ -131,6 +127,8 @@ test.describe("Classroom settings E2E", () => {
       .filter({ has: page.getByTestId("classroom-delete-submit") })
       .click();
 
-    await expect(page).toHaveURL(/\/dashboard/, { timeout: 20000 });
+    // Deleting returns to /classrooms, which lands on another classroom or the empty state.
+    await expect(page).not.toHaveURL(classroomUrl, { timeout: 20000 });
+    await expect(page).toHaveURL(/\/classrooms(?:\/[^/?#]+)?(?:[?#]|$)/);
   });
 });

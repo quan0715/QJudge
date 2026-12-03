@@ -44,7 +44,7 @@ vi.mock("@/infrastructure/api/repositories/user.repository", () => ({
 }));
 
 vi.mock("@/features/auth/utils/onboarding", () => ({
-  getAuthedLandingPath: vi.fn(() => "/dashboard"),
+  getAuthedLandingPath: vi.fn(() => "/classrooms"),
 }));
 
 import { useAuth } from "@/features/auth/contexts/AuthContext";

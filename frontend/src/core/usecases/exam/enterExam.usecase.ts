@@ -40,7 +40,7 @@ export async function enterExamUseCase(
     return {
       success: true,
       status: "started",
-      navigateTo: precheckPath ?? "/dashboard",
+      navigateTo: precheckPath ?? "/classrooms",
     };
   }
 

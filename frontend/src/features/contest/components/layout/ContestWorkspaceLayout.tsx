@@ -11,6 +11,7 @@ import ExamModeWrapper from "@/features/contest/components/ExamModeWrapper";
 import ExamSubmissionProgressModal from "@/features/contest/components/exam/ExamSubmissionProgressModal";
 import { useContestExamActions } from "@/features/contest/hooks/useContestExamActions";
 import { useContestLayoutState } from "@/features/contest/hooks/useContestLayoutState";
+import { getClassroomBackPath } from "@/features/contest/domain/contestAdminPaths";
 import { hasExamPrecheckPassed } from "@/features/contest/anticheat/examPrecheckGate";
 
 const PROTECTED_EXAM_STATUSES = new Set([
@@ -47,7 +48,7 @@ const ContestWorkspaceLayout = () => {
   const adminPath =
     boundClassroomId && contestId
       ? `/classrooms/${boundClassroomId}/contest/${contestId}/admin`
-      : "/dashboard";
+      : getClassroomBackPath(boundClassroomId);
 
   const showError = (msg: string) => {
     setErrorMessage(msg);

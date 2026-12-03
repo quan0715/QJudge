@@ -97,6 +97,7 @@ export function ClassroomSwitcher({
       <button
         ref={trigger}
         type="button"
+        data-testid="classroom-switcher-trigger"
         className={styles.trigger}
         aria-haspopup={expandable ? "true" : undefined}
         aria-expanded={expandable ? expanded : undefined}
@@ -163,6 +164,7 @@ export function ClassroomSwitcher({
                     <button
                       type="button"
                       data-entry
+                      data-testid="classroom-switcher-create"
                       className={styles.entry}
                       onClick={() => {
                         close();

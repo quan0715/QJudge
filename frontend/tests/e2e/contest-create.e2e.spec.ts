@@ -4,15 +4,15 @@
  */
 import { expect, test } from "@playwright/test";
 import { clearAuth, loginViaAPI } from "../helpers/auth.helper";
-import { clickCreateContestModalPrimary } from "../helpers/exam-lifecycle.helper";
+import {
+  clickCreateContestModalPrimary,
+  openCreateClassroomModal,
+  readCreatedClassroomId,
+} from "../helpers/exam-lifecycle.helper";
 
 async function createClassroomAndOpen(page: import("@playwright/test").Page): Promise<void> {
   const name = `e2e-contest-class-${Date.now()}`;
-  await page.goto("/dashboard");
-  await expect(page.getByTestId("dashboard-create-menu")).toBeVisible({ timeout: 15000 });
-  await page.getByTestId("dashboard-create-menu").click();
-  await page.getByTestId("dashboard-create-classroom").click();
-  await expect(page.getByTestId("create-classroom-name")).toBeVisible();
+  await openCreateClassroomModal(page);
   await page.locator("#classroom-name").fill(name);
   await page.locator("#classroom-description").fill("e2e contest create");
   const createClassroomBtn = page
@@ -29,7 +29,8 @@ async function createClassroomAndOpen(page: import("@playwright/test").Page): Pr
   await createClassroomBtn.click();
   const created = await createClassroomResp;
   expect(created.ok(), await created.text().catch(() => "")).toBeTruthy();
-  await expect(page).toHaveURL(/\/classrooms\/[0-9a-f-]+/i, { timeout: 20000 });
+  const classroomId = await readCreatedClassroomId(created);
+  await expect(page).toHaveURL(new RegExp(`/classrooms/${classroomId}(?:[/?#]|$)`), { timeout: 20000 });
   await page.getByRole("tab", { name: "競賽列表", exact: true }).click();
 }
 

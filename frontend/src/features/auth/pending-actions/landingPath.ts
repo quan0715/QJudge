@@ -10,7 +10,7 @@ import { getPendingAction, storePendingAction } from "./storage";
  * 1. Pending actions with priority < 0 (before onboarding gate)
  * 2. Onboarding gate
  * 3. Pending actions with priority >= 0 (after onboarding gate)
- * 4. /dashboard (fallback)
+ * 4. /classrooms (fallback)
  *
  * @param explicitActionLinkToken - if passed, stored and treated as the
  *   action_link pending action immediately.
@@ -48,5 +48,5 @@ export const getAuthedLandingPath = (
     if (value) return action.getRedirectPath(value);
   }
 
-  return "/dashboard";
+  return "/classrooms";
 };

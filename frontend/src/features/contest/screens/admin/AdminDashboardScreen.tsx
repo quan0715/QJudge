@@ -91,7 +91,7 @@ const AdminDashboardInner = () => {
     ) {
       const fallbackPath = effectiveClassroomId
         ? getClassroomContestDashboardPath(effectiveClassroomId, contestId || "")
-        : "/dashboard";
+        : "/classrooms";
       navigate(fallbackPath, { replace: true });
     }
   }, [loading, contest, canAccessAdminPanel, contestId, effectiveClassroomId, navigate]);
@@ -183,7 +183,7 @@ const AdminDashboardPanels = () => {
   const handlePreview = () => {
     const previewPath = effectiveClassroomId
       ? `/classrooms/${effectiveClassroomId}/contest/${contestId}/exam-preview`
-      : `/dashboard`;
+      : "/classrooms";
     window.open(previewPath, "_blank");
   };
 
