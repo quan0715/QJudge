@@ -1,0 +1,24 @@
+import { useQuery } from "@tanstack/react-query";
+import { getExamDashboardSummary, type ExamDashboardSummaryDto } from "@/infrastructure/api/repositories/exam.repository";
+
+export function summarizeGrading(summary: ExamDashboardSummaryDto) {
+  let graded = 0;
+  let pending = 0;
+  for (const question of summary.questions) {
+    if (question.subjective_stats) {
+      graded += question.subjective_stats.graded_count;
+      pending += question.subjective_stats.pending_count;
+    }
+  }
+  return { graded, pending };
+}
+
+export function useExamGradingProgress(contestId: string, enabled: boolean) {
+  const { data } = useQuery({
+    queryKey: ["exam-grading-progress", contestId],
+    queryFn: () => getExamDashboardSummary(contestId),
+    select: summarizeGrading,
+    enabled,
+  });
+  return enabled ? data ?? null : null;
+}
