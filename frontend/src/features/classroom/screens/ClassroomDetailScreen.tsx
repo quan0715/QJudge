@@ -71,6 +71,7 @@ const ClassroomDetailView = ({ classroomId }: { classroomId?: string }) => {
 
   const [classroom, setClassroom] = useState<ClassroomDetail | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const [createContestOpen, setCreateContestOpen] = useState(false);
   const [viewingAnnouncement, setViewingAnnouncement] =
@@ -146,8 +147,10 @@ const ClassroomDetailView = ({ classroomId }: { classroomId?: string }) => {
         return;
       }
       if (userId !== undefined) rememberLastClassroom(userId, classroomId);
+      setLoadFailed(false);
       setClassroom(data);
     } catch (error) {
+      setLoadFailed(true);
       showToast({
         kind: "error",
         title: t("loadFailed", "載入教室失敗"),
@@ -260,7 +263,11 @@ const ClassroomDetailView = ({ classroomId }: { classroomId?: string }) => {
     return (
       <div className="classroom-admin-empty">
         <Education size={48} className="classroom-admin-empty__icon" />
-        <p>{t("notFound", "找不到教室")}</p>
+        <p>
+          {loadFailed
+            ? t("loadFailed", "載入教室失敗")
+            : t("notFound", "找不到教室")}
+        </p>
         <Button
           kind="tertiary"
           size="sm"

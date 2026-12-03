@@ -140,6 +140,8 @@ describe("ClassroomDetailScreen", () => {
     );
     expect(mocks.forgetLastClassroom).not.toHaveBeenCalled();
     expect(screen.queryByTestId("where")).toBeNull();
+    expect(await screen.findByText("載入教室失敗")).toBeInTheDocument();
+    expect(screen.queryByText("找不到教室")).toBeNull();
   });
 
   it("forgets and redirects after deleting the classroom", async () => {
