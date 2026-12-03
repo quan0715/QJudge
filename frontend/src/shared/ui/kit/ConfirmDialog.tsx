@@ -33,7 +33,7 @@ export function ConfirmDialog({
           }}
         >
           <Dialog.Title className={styles.title}>{title}</Dialog.Title>
-          <Dialog.Description className={styles.body}>{body}</Dialog.Description>
+          <Dialog.Description asChild><div className={styles.body}>{body}</div></Dialog.Description>
           <div className={styles.actions}>
             <Button onClick={onCancel}>{cancelLabel}</Button>
             <Button kind={danger ? "danger" : "primary"} onClick={onConfirm}>{confirmLabel}</Button>

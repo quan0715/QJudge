@@ -6,6 +6,7 @@ import { SkeletonPlaceholder, SkeletonText } from "@carbon/react";
 import { useTranslation } from "react-i18next";
 import { useTheme } from "@/shared/ui/theme/ThemeContext";
 import { formatScore } from "@/features/contest/utils/scoreFormat";
+import { Numeral } from "@/shared/ui/kit";
 import { MetricBlock } from "@/shared/ui/dashboard";
 import type { ContestResultDashboard } from "./contestResultDashboard.types";
 import styles from "./AdminExamResultOverview.module.scss";
@@ -43,10 +44,12 @@ interface AdminExamResultOverviewProps {
   dashboard: ContestResultDashboard | null;
   loading: boolean;
   error: string | null;
+  ink?: boolean;
 }
 
 export default function AdminExamResultOverview({
   dashboard,
+  ink = false,
   loading,
   error,
 }: AdminExamResultOverviewProps) {
@@ -127,6 +130,24 @@ export default function AdminExamResultOverview({
         </div>
       </section>
     );
+  }
+
+  if (ink) {
+    const maxCount = Math.max(1, ...dashboard.scoreDistribution.map((bucket) => bucket.count));
+    return <section aria-label={t("statistics.resultOverview")}>
+      <h2 className={styles.distributionTitle}>{t("statistics.scoreDistribution")}</h2>
+      <div className={styles.distribution}>
+        <div><span>{t("questionStats.average")}</span>
+          <Numeral ink value={formatScore(dashboard.summary.averageScore)} suffix={"/ " + formatScore(dashboard.summary.maxTotalScore)} />
+        </div>
+        <dl className={styles.bins}>{dashboard.scoreDistribution.map((bucket) => <div key={bucket.rangeLabel}>
+          <dt>{bucket.rangeLabel}</dt><dd>
+            <span aria-hidden="true" className={styles.bar} style={{ width: (bucket.count / maxCount * 100) + "%" }} />
+            <span>{t("examWorkspace.results.people", { count: bucket.count })}</span>
+          </dd>
+        </div>)}</dl>
+      </div>
+    </section>;
   }
 
   return (

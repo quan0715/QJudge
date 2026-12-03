@@ -41,6 +41,15 @@ const formatCountdown = (ms: number) => {
   return `${hours}h ${minutes}m`;
 };
 
+export function InlinePreparationCommandCenter({ data }: { data: AdminPreparationOverviewData }) {
+  const { t } = useTranslation("contest");
+  const problems = data.infoCells.find((item) => item.key === "problems");
+  return <div className={styles.inlineSummary}>
+    <span>{t(data.phase === "draft" ? "examWorkspace.publish.draft" : "examWorkspace.publish.published")}</span>
+    {problems && <span>{t("examWorkspace.publish.questions")} · {problems.value}</span>}
+  </div>;
+}
+
 export default function AdminPreparationCommandCenter({
   header,
   data,

@@ -17,6 +17,7 @@ export interface FieldAutoSaveOptions {
 export interface FieldAutoSaveReturn {
   fieldStates: Record<string, FieldSaveState>;
   globalStatus: GlobalSaveStatus;
+  flushPending: () => Promise<boolean>;
   saveField: (field: string, value: unknown) => Promise<void>;
   debouncedSaveField: (field: string, value: unknown) => void;
   cancelPendingSave: (field: string) => void;
@@ -112,12 +113,21 @@ export function useFieldAutoSave(options: FieldAutoSaveOptions): FieldAutoSaveRe
     }
   }, [queue, update, flush]);
 
+  const flushPending = useCallback(async () => {
+    for (const field of queue.pending.keys()) {
+      cancelPendingSave(field);
+      void flush(field);
+    }
+    await queue.chain;
+    return queue.pending.size === 0;
+  }, [cancelPendingSave, flush, queue]);
+
   const states = Object.values(fieldStates);
   const globalStatus = (["saving", "error", "saved"] as const).find(
     status => states.some(state => state.status === status),
   ) ?? "idle";
   return {
-    fieldStates, globalStatus, saveField, debouncedSaveField, cancelPendingSave, retrySave,
+    fieldStates, globalStatus, flushPending, saveField, debouncedSaveField, cancelPendingSave, retrySave,
     hasPendingChanges: states.some(state => state.status === "saving" || state.status === "error"),
   };
 }

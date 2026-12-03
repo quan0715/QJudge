@@ -5,6 +5,7 @@ import type { FieldSaveState } from "@/features/contest/components/admin/examEdi
 export type TranslateFn = TFunction;
 
 export interface ContestSettingsPanelProps {
+  inline?: boolean;
   t: TranslateFn;
   tc: TranslateFn;
   contest: ContestDetail;

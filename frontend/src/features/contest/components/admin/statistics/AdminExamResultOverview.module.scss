@@ -45,3 +45,50 @@
   width: 100%;
   height: 13.75rem;
 }
+
+.distributionTitle {
+  font-size: 16px;
+  margin: 0 0 16px;
+}
+
+.distribution {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 32px;
+
+  > div {
+    display: grid;
+    gap: 4px;
+    min-width: 110px;
+  }
+}
+
+.bins {
+  flex: 1;
+  min-width: min(100%, 240px);
+  margin: 0;
+
+  > div {
+    display: grid;
+    grid-template-columns: 80px minmax(0, 1fr);
+    align-items: center;
+    min-height: 24px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  dd {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    padding-right: 8px;
+    white-space: nowrap;
+  }
+}
+
+.bar {
+  height: 8px;
+  flex-shrink: 1;
+  background: var(--qj-text-secondary);
+}

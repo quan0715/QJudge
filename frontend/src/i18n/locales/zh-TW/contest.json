@@ -1,5 +1,22 @@
 {
   "examWorkspace": {
+    "publish": {
+      "previewRules": "預覽規則",
+      "retract": "取消發布",
+      "retractTitle": "取消發布考試？",
+      "retractBody": "學生將無法再看到這場考試。",
+      "emptyTitle": "這場考試還沒有題目",
+      "draft": "草稿",
+      "published": "已發布",
+      "questions": "題數",
+      "preview": "預覽",
+      "name": "考試名稱",
+      "description": "考試說明",
+      "rules": "考試規則",
+      "options": "考試設定",
+      "scoreboard": "考試期間顯示排行榜",
+      "delete": "刪除考試"
+    },
     "compose": {
       "gradeQuestion": "批改這題",
       "next": "前往發布"
@@ -28,6 +45,11 @@
       "cancel": "取消"
     },
     "results": {
+      "people": "{{count}} 人",
+      "release": "公布成績",
+      "retract": "收回成績",
+      "releaseBody": "學生將能查看自己的成績。",
+      "retractBody": "學生將無法查看自己的成績。",
       "unpublished": "未公布"
     },
     "navigation": "考試步驟",

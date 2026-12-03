@@ -1,9 +1,11 @@
-import { useCallback, useEffect, useRef, useState, type ChangeEvent } from "react";
+import { useCallback, useEffect, useImperativeHandle, useRef, useState, type ChangeEvent, type Ref } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
 
+import type { ContestDetail } from "@/core/entities/contest.entity";
 import { useContest } from "@/features/contest/contexts/ContestContext";
+import { useExamBeforeLeave } from "../../exam/ExamWorkspaceSlots";
 import { getContestSettingsBackPath } from "@/features/contest/domain/contestAdminPaths";
 import {
   useExamAutoSave,
@@ -88,12 +90,14 @@ interface ContestSettingsOverlayProps {
   open: boolean;
   onClose: () => void;
   initialSection?: ContestSettingsSectionId;
+  presentation?: "modal" | "inline";
+  settingsRef?: Ref<{ prepare: () => Promise<Pick<ContestDetail, "startTime" | "endTime">> }>;
 }
 
 const ContestSettingsOverlay = ({
   open,
   onClose,
-  initialSection,
+  initialSection, presentation = "modal", settingsRef,
 }: ContestSettingsOverlayProps) => {
   const { contestId } = useParams<{ contestId: string }>();
   const navigate = useNavigate();
@@ -106,7 +110,7 @@ const ContestSettingsOverlay = ({
     contestId: contestId || "",
     debounceMs: 1500,
     onSaveSuccess: (field) => {
-      if (field === "expandQuestionNumbers") void refreshContest();
+      if (field === "expandQuestionNumbers" || (presentation === "inline" && ["name", "startTime", "endTime"].includes(field))) void refreshContest();
     },
   });
   const [form, setForm] = useState<Record<string, unknown>>({});
@@ -141,6 +145,17 @@ const ContestSettingsOverlay = ({
 
   const formRef = useRef(form);
   useEffect(() => { formRef.current = form; });
+
+  const flushSettings = useCallback(async () => {
+    if (!await autoSave.flushPending()) throw new Error(t("examWorkspace.saveFailed"));
+  }, [autoSave.flushPending, t]);
+  useExamBeforeLeave(presentation === "inline" ? flushSettings : undefined);
+  useImperativeHandle(settingsRef, () => ({
+    prepare: async () => {
+      await flushSettings();
+      return { startTime: String(formRef.current.startTime ?? ""), endTime: String(formRef.current.endTime ?? "") };
+    },
+  }), [flushSettings]);
 
   const loadPublishWarning = useExamPublishWarning(contestId, contest?.contestType);
 
@@ -273,6 +288,7 @@ const ContestSettingsOverlay = ({
     <>
       <ContestSettingsModal
         open={open}
+        presentation={presentation}
         onRequestClose={onClose}
         initialActiveId={initialSection}
         t={t}

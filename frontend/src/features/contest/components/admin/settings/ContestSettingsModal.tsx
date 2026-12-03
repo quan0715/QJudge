@@ -10,6 +10,7 @@ import CheatDetectionPanel from "./CheatDetectionPanel";
 
 interface ContestSettingsModalProps extends ContestSettingsPanelProps {
   open: boolean;
+  presentation?: "modal" | "inline";
   onRequestClose: () => void;
   initialActiveId?: ContestSettingsSectionId;
   // General panel date/time props
@@ -40,6 +41,7 @@ export default function ContestSettingsModal({
   open,
   onRequestClose,
   initialActiveId,
+  presentation = "modal",
   t,
   tc,
   contest,
@@ -63,7 +65,7 @@ export default function ContestSettingsModal({
   onDelete,
 }: ContestSettingsModalProps) {
   const sharedProps: ContestSettingsPanelProps = {
-    t, tc, contest, form, getState, onRetry, onChange, onConfirmedChange,
+    inline: presentation === "inline", t, tc, contest, form, getState, onRetry, onChange, onConfirmedChange,
   };
   const navItems = NAV_ITEM_DEFS.map(({ labelKey, fallback, ...item }) => ({
     ...item,
@@ -107,6 +109,10 @@ export default function ContestSettingsModal({
         return null;
     }
   };
+
+  if (presentation === "inline") {
+    return <div>{navItems.map((item) => <div id={"exam-settings-" + item.id} key={item.id}>{renderPanel(item.id)}</div>)}</div>;
+  }
 
   return (
     <SettingsModal

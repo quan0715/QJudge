@@ -89,3 +89,11 @@
     outline-offset: 2px;
   }
 }
+
+.inlineSummary {
+  display: flex;
+  gap: 20px;
+  padding-block: 16px;
+  border-bottom: 1px solid var(--qj-border);
+  color: var(--qj-text-secondary);
+}

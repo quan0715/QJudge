@@ -1,5 +1,22 @@
 {
   "examWorkspace": {
+    "publish": {
+      "previewRules": "Preview rules",
+      "retract": "Unpublish",
+      "retractTitle": "Unpublish this exam?",
+      "retractBody": "Students will no longer see this exam.",
+      "emptyTitle": "This exam has no questions",
+      "draft": "Draft",
+      "published": "Published",
+      "questions": "Questions",
+      "preview": "Preview",
+      "name": "Exam name",
+      "description": "Description",
+      "rules": "Exam rules",
+      "options": "Exam settings",
+      "scoreboard": "Show standings during the exam",
+      "delete": "Delete exam"
+    },
     "compose": {
       "gradeQuestion": "Grade this question",
       "next": "Continue to publish"
@@ -28,6 +45,11 @@
       "cancel": "Cancel"
     },
     "results": {
+      "people": "{{count}} students",
+      "release": "Release results",
+      "retract": "Retract results",
+      "releaseBody": "Students will be able to view their scores.",
+      "retractBody": "Students will no longer be able to view their scores.",
       "unpublished": "Unpublished"
     },
     "navigation": "Exam steps",

@@ -1,5 +1,22 @@
 {
   "examWorkspace": {
+    "publish": {
+      "previewRules": "ルールをプレビュー",
+      "retract": "公開を取り消す",
+      "retractTitle": "試験の公開を取り消しますか？",
+      "retractBody": "学生はこの試験を閲覧できなくなります。",
+      "emptyTitle": "この試験にはまだ問題がありません",
+      "draft": "下書き",
+      "published": "公開済み",
+      "questions": "問題数",
+      "preview": "プレビュー",
+      "name": "試験名",
+      "description": "試験の説明",
+      "rules": "試験のルール",
+      "options": "試験設定",
+      "scoreboard": "試験中に順位表を表示",
+      "delete": "試験を削除"
+    },
     "compose": {
       "gradeQuestion": "この問題を採点",
       "next": "公開に進む"
@@ -28,6 +45,11 @@
       "cancel": "キャンセル"
     },
     "results": {
+      "people": "{{count}} 人",
+      "release": "成績を公開",
+      "retract": "成績の公開を取り消す",
+      "releaseBody": "学生が自分の成績を確認できるようになります。",
+      "retractBody": "学生は自分の成績を確認できなくなります。",
       "unpublished": "未公開"
     },
     "navigation": "試験の手順",
