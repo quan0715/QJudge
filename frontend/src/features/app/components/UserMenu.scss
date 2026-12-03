@@ -15,6 +15,13 @@
   color: var(--cds-text-secondary);
   transition: background-color 150ms;
 
+  &[data-square] {
+    flex: 0 0 var(--qj-bar);
+    width: var(--qj-bar);
+    justify-content: center;
+    padding: 0;
+  }
+
   &:hover {
     background-color: var(--cds-layer-hover);
   }

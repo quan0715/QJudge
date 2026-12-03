@@ -8,6 +8,7 @@
   background: var(--qj-canvas);
   color: var(--qj-text);
   font-family: var(--qj-font);
+  font-size: 14px;
   white-space: nowrap;
 }
 
@@ -19,10 +20,11 @@
   flex: 0 0 auto;
   box-sizing: border-box;
   height: var(--qj-bar);
-  padding: 0 16px;
+  padding: 0 clamp(6px, calc(4vw - 35px), 16px);
 }
 
 .brand {
+  font-size: 16px;
   font-weight: 600;
 }
 

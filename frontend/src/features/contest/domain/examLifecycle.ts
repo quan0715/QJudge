@@ -52,6 +52,8 @@ export function legacyAdminStep(params: URLSearchParams, contestType: ContestTyp
     case "statistics": return "results";
     case "overview":
       switch (params.get("tab")) {
+        case "submissions": return contestType === "coding" ? "grade" : null;
+        case "questionStats":
         case "standings":
         case "statistics": return "results";
         case "clarifications":

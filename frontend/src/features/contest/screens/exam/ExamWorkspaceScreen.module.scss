@@ -20,3 +20,11 @@
   min-height: 0;
   overflow: auto;
 }
+
+.rosterError {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 24px 32px;
+}

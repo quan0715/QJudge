@@ -1,3 +1,15 @@
+button.trigger {
+  flex-shrink: 1;
+  min-width: 64px;
+  max-width: 240px;
+}
+
+.label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .menu {
   z-index: 1000;
   min-width: var(--radix-dropdown-menu-trigger-width);

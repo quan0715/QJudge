@@ -38,6 +38,11 @@ it.each([
   expect(legacyAdminStep(new URLSearchParams(query ?? ""), "paper_exam")).toBe(expected);
 });
 
+it("preserves the two former overview drilldowns", () => {
+  expect(legacyAdminStep(new URLSearchParams("panel=overview&tab=submissions"), "coding")).toBe("grade");
+  expect(legacyAdminStep(new URLSearchParams("panel=overview&tab=questionStats"), "paper_exam")).toBe("results");
+});
+
 it("opens coding workbench bookmarks in the editor", () => {
   expect(legacyAdminStep(new URLSearchParams("panel=grading-workbench&workbench_mode=grade"), "coding")).toBe("compose");
 });

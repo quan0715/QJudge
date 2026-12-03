@@ -39,6 +39,8 @@
       "results": "成績"
     },
     "editConfirm": {
+      "rosterError": "無法載入考生名單，請重試後再修改考試。",
+      "retry": "重試",
       "title": "修改考試？",
       "body": "已有 {{count}} 位學生作答，修改會影響他們。",
       "confirm": "繼續修改",

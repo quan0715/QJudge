@@ -39,6 +39,8 @@
       "results": "Results"
     },
     "editConfirm": {
+      "rosterError": "Could not load the student roster. Retry to edit the exam.",
+      "retry": "Retry",
       "title": "Edit this exam?",
       "body": "{{count}} students have started answering. Changes will affect them.",
       "confirm": "Continue editing",

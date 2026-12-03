@@ -19,7 +19,7 @@ export function TeacherWorkspaceFrame({ children }: { children: ReactNode }) {
 }
 
 export function TeacherWorkspaceActions() {
-  return <><ToolbarDivider /><AiAssistantNavButton /><UserMenu /></>;
+  return <><ToolbarDivider /><AiAssistantNavButton /><UserMenu square /></>;
 }
 
 export function TeacherClassroomSwitcher({ classroomId, classroom, goTo }: {

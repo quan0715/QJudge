@@ -15,9 +15,9 @@ export function Switcher({ label, leading, items, onSelect, triggerTestId }: Swi
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger asChild>
-        <ToolbarSegment aria-label={label} data-testid={triggerTestId}>
+        <ToolbarSegment className={styles.trigger} aria-label={label} data-testid={triggerTestId}>
           {leading}
-          {label}
+          <span className={styles.label}>{label}</span>
           <span aria-hidden="true">⌄</span>
         </ToolbarSegment>
       </DropdownMenu.Trigger>

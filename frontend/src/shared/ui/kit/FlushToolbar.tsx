@@ -13,6 +13,7 @@ export function ToolbarBrand({ children }: ContentProps) {
 }
 
 type ToolbarSegmentProps = ContentProps & {
+  className?: string;
   selected?: boolean;
   square?: boolean;
   to?: string;
@@ -20,10 +21,10 @@ type ToolbarSegmentProps = ContentProps & {
   "aria-label"?: string;
 };
 
-export function ToolbarSegment({ children, selected, square, to, onClick, ...props }: ToolbarSegmentProps) {
+export function ToolbarSegment({ children, className, selected, square, to, onClick, ...props }: ToolbarSegmentProps) {
   const attributes = {
     ...props,
-    className: styles.segment,
+    className: [styles.segment, className].filter(Boolean).join(" "),
     "aria-current": selected ? "page" as const : undefined,
     "data-square": square || undefined,
   };
