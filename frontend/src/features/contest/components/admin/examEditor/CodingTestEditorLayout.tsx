@@ -463,6 +463,10 @@ const CodingTestEditorLayout: React.FC<CodingTestEditorLayoutProps> = ({
     .filter(Boolean)
     .join(" ");
 
+  // Inside the exam workspace the page header owns the title and actions, so the
+  // list carries its own add control instead of a separate toolbar row.
+  const inlineListActions = header == null && !isCompactScreen;
+
   const sidebarScrollLockClass =
     viewReorderPointerDepth > 0 ? styles.reorderPointerScrollLock : undefined;
 
@@ -470,7 +474,7 @@ const CodingTestEditorLayout: React.FC<CodingTestEditorLayoutProps> = ({
     <>
       <AdminSplitLayout
         ref={editorPaneRef}
-        toolbar={
+        toolbar={inlineListActions ? undefined : (
           <div className={styles.workbenchToolbar}>
           {header}
           <PanelToolbar
@@ -513,9 +517,27 @@ const CodingTestEditorLayout: React.FC<CodingTestEditorLayoutProps> = ({
             }
           />
           </div>
-        }
+        )}
         sidebar={(
           <CodingProblemListPanel
+            actions={inlineListActions ? (
+              <div className={styles.toolbarStatusGroup}>
+                <GlobalSaveStatus status={listSave.status} />
+                {!questionEditLocked && (
+                  <Button
+                    kind="ghost"
+                    size="sm"
+                    data-testid="contest-editor-open-source"
+                    renderIcon={sourcePanelOpen ? Close : Add}
+                    onClick={toggleSourcePanel}
+                  >
+                    {sourcePanelOpen
+                      ? t("examEditor.collapseSourcePanel", "收起題目來源")
+                      : t("workbench.edit.addQuestion", "新增題目")}
+                  </Button>
+                )}
+              </div>
+            ) : undefined}
             problems={orderedProblems}
             selectedId={selectedId}
             locked={questionEditLocked}
@@ -526,7 +548,7 @@ const CodingTestEditorLayout: React.FC<CodingTestEditorLayoutProps> = ({
           />
         )}
         sidebarClassName={sidebarScrollLockClass}
-        sidebarHidden={!sidebarExpanded}
+        sidebarHidden={!inlineListActions && !sidebarExpanded}
         rightPane={
           !isCompactScreen && sourcePanelExpanded
             ? (

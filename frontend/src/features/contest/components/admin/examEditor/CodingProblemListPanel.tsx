@@ -26,6 +26,7 @@ const getProblemDisplayTitle = (problem: ContestProblemSummary): string => {
 };
 
 interface CodingProblemListPanelProps {
+  actions?: React.ReactNode;
   problems: ContestProblemSummary[];
   selectedId: string | null;
   locked?: boolean;
@@ -87,6 +88,7 @@ const ProblemTreeItem: React.FC<{
 };
 
 const CodingProblemListPanel: React.FC<CodingProblemListPanelProps> = ({
+  actions,
   problems,
   selectedId,
   locked = false,
@@ -122,6 +124,7 @@ const CodingProblemListPanel: React.FC<CodingProblemListPanelProps> = ({
   return (
     <WorkTreeShell
       title={t("examEditor.questionList", "題目列表")}
+      actions={actions}
       hasItems={problems.length > 0}
       loading={loading}
       emptyState={(
