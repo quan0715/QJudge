@@ -77,7 +77,17 @@
       "ungraded": "未批改",
       "pending": "評測中",
       "notSubmitted": "未提交",
-      "viewOverview": "總覽"
+      "viewOverview": "總覽",
+      "rank": "名次",
+      "student": "學生",
+      "total": "總分",
+      "legendUnanswered": "未作答",
+      "legendZero": "0 分",
+      "legendPartial": "部分",
+      "legendFull": "滿分",
+      "legendPending": "評測中",
+      "cellTitle": "{{student}} · 第 {{question}} 題 · {{score}} / {{max}}",
+      "cellTitleCoding": "{{student}} · {{question}} · {{status}} · {{score}} / {{max}} · 提交 {{tries}} 次"
     },
     "navigation": "考試步驟",
     "types": {

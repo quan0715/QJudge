@@ -77,7 +77,17 @@
       "ungraded": "미채점",
       "pending": "채점 중",
       "notSubmitted": "미제출",
-      "viewOverview": "개요"
+      "viewOverview": "개요",
+      "rank": "순위",
+      "student": "학생",
+      "total": "총점",
+      "legendUnanswered": "미응답",
+      "legendZero": "0점",
+      "legendPartial": "부분",
+      "legendFull": "만점",
+      "legendPending": "채점 중",
+      "cellTitle": "{{student}} · {{question}}번 · {{score}} / {{max}}",
+      "cellTitleCoding": "{{student}} · {{question}} · {{status}} · {{score}} / {{max}} · 제출 {{tries}}회"
     },
     "navigation": "시험 단계",
     "types": {
