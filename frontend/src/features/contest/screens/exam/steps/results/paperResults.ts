@@ -1,7 +1,7 @@
 import type { GradingAnswerRow, QuestionProgress } from "../../../settings/grading/gradingTypes";
 import { computeStudentDisplayTotal, isCountedQuestion } from "../../../settings/grading/scorePolicyUtils";
 import { countOptions } from "../../../settings/grading/workbench/workbenchStatsModel";
-import { cellKey, type DistributionRow, type ResultsCell, type ResultsData, type ResultsQuestion, type ResultsStudent } from "./resultsModel";
+import { cellKey, type AnswerGroupRow, type AnswerGroups, type DistributionRow, type ResultsCell, type ResultsData, type ResultsQuestion, type ResultsStudent } from "./resultsModel";
 
 export interface PaperResultsInput {
   questionProgress: QuestionProgress[];
@@ -19,7 +19,6 @@ export interface PaperResultsLabels {
 }
 
 const CHOICE_KINDS = new Set(["single_choice", "multiple_choice", "true_false"]);
-const TOP_ANSWERS = 5;
 
 function filled(value: unknown): boolean {
   if (value === null || value === undefined || value === false) return false;
@@ -38,20 +37,36 @@ function questionLabel(question: QuestionProgress): string {
   return /^\d+$/.test(label) ? label.padStart(2, "0") : label;
 }
 
-function shortAnswerRows(rows: GradingAnswerRow[], maxScore: number, other: string): DistributionRow[] {
-  const groups = new Map<string, GradingAnswerRow[]>();
+/** Rows per group of the short-answer list; past this the rest fold into one row. */
+const ANSWERS_PER_GROUP = 8;
+
+function groupRows(rows: GradingAnswerRow[]): AnswerGroupRow[] {
+  const counts = new Map<string, number>();
   for (const row of rows) {
-    const text = String(row.answerContent.text ?? "").trim();
-    groups.set(text, [...(groups.get(text) ?? []), row]);
+    // The raw text is the key, so answers that differ only in spaces stay apart.
+    const text = String(row.answerContent.text ?? "");
+    if (text.trim()) counts.set(text, (counts.get(text) ?? 0) + 1);
   }
-  const ranked = [...groups.entries()].sort(([a, left], [b, right]) => right.length - left.length || a.localeCompare(b));
-  const top = ranked.slice(0, TOP_ANSWERS).map(([label, group]) => ({
-    label,
-    count: group.length,
-    correct: maxScore > 0 && group.every((row) => row.score === maxScore),
-  }));
-  const rest = ranked.slice(TOP_ANSWERS).reduce((sum, [, group]) => sum + group.length, 0);
-  return rest > 0 ? [...top, { label: other, count: rest }] : top;
+  const ranked = [...counts.entries()]
+    .sort(([a, left], [b, right]) => right - left || a.localeCompare(b))
+    .map(([text, count]) => ({ text, count }));
+  const rest = ranked.slice(ANSWERS_PER_GROUP);
+  if (!rest.length) return ranked;
+  return [
+    ...ranked.slice(0, ANSWERS_PER_GROUP),
+    { text: "", count: rest.reduce((sum, row) => sum + row.count, 0), otherKinds: rest.length },
+  ];
+}
+
+function shortAnswerGroups(rows: GradingAnswerRow[], maxScore: number, unanswered: number): AnswerGroups {
+  const graded = rows.filter((row) => row.score !== null);
+  return {
+    full: groupRows(graded.filter((row) => (row.score as number) >= maxScore)),
+    partial: groupRows(graded.filter((row) => (row.score as number) > 0 && (row.score as number) < maxScore)),
+    zero: groupRows(graded.filter((row) => (row.score as number) <= 0 && (row.score as number) < maxScore)),
+    ungraded: rows.length - graded.length,
+    unanswered,
+  };
 }
 
 function scoreBandRows(rows: GradingAnswerRow[], maxScore: number, labels: PaperResultsLabels): DistributionRow[] {
@@ -100,9 +115,9 @@ export function buildPaperResults(input: PaperResultsInput, labels: PaperResults
           ...option,
           count: answeredRows.length ? option.count : 0,
         }))
-      : kind === "short_answer"
-        ? shortAnswerRows(answeredRows, question.maxScore, labels.other)
-        : scoreBandRows(answeredRows, question.maxScore, labels);
+      : scoreBandRows(answeredRows, question.maxScore, labels);
+    const unanswered = input.students.length - answeredRows.length;
+    const shortAnswer = kind === "short_answer";
     return {
       id: question.questionId,
       label: questionLabel(question),
@@ -113,7 +128,8 @@ export function buildPaperResults(input: PaperResultsInput, labels: PaperResults
       answered: answeredRows.length,
       average,
       rate: average === null || question.maxScore === 0 ? null : average / question.maxScore,
-      distribution: [...answers, { label: labels.unanswered, count: input.students.length - answeredRows.length }],
+      distribution: shortAnswer ? [] : [...answers, { label: labels.unanswered, count: unanswered }],
+      ...(shortAnswer ? { answerGroups: shortAnswerGroups(answeredRows, question.maxScore, unanswered) } : {}),
       respondents: input.students.length,
     };
   });

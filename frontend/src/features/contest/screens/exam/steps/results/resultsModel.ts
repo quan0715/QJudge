@@ -26,6 +26,23 @@ export interface ResultsQuestion {
   distribution: DistributionRow[];
   /** Students the shares are taken over; defaults to the sum of the rows. Multiple choice counts each pick. */
   respondents?: number;
+  /** Short answers only: what students wrote, grouped by the score it earned. */
+  answerGroups?: AnswerGroups;
+}
+
+export interface AnswerGroupRow {
+  text: string;
+  count: number;
+  /** Set on the folded row: how many kinds of answer it holds. Its text is empty. */
+  otherKinds?: number;
+}
+
+export interface AnswerGroups {
+  full: AnswerGroupRow[];
+  partial: AnswerGroupRow[];
+  zero: AnswerGroupRow[];
+  ungraded: number;
+  unanswered: number;
 }
 
 export interface ResultsStudent {

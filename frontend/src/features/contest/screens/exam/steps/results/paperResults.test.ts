@@ -61,22 +61,34 @@ describe("buildPaperResults", () => {
     expect(q).toMatchObject({ answered: 2, average: 1, rate: 0.5 });
   });
 
-  it("groups short answers and marks an answer correct only when every copy earned full marks", () => {
-    const q = data.questions.find((item) => item.kind === "short_answer")!;
-    expect(q.distribution).toEqual([{ label: "18", count: 2, correct: true }, { label: "unanswered", count: 1 }]);
-  });
-
-  it("does not mark a shared answer correct when one copy lost points", () => {
-    const rows = [row(short, "1", { text: "x" }, 2), row(short, "2", { text: "x" }, 0)];
+  it("groups short answers by the score each copy earned", () => {
+    const rows = [row(short, "1", { text: "18" }, 2), row(short, "2", { text: "18" }, 2), row(short, "3", { text: "17" }, 0)];
     const result = buildPaperResults({ questionProgress: [short], students, answersByQuestion: new Map([["q2", rows]]) }, labels);
-    expect(result.questions[0].distribution[0]).toEqual({ label: "x", count: 2, correct: false });
+    expect(result.questions[0].answerGroups).toEqual({ full: [{ text: "18", count: 2 }], partial: [], zero: [{ text: "17", count: 1 }], ungraded: 0, unanswered: 0 });
+    expect(result.questions[0].distribution).toEqual([]);
   });
 
-  it("folds answers past the top five into other", () => {
-    const rows = ["a", "b", "c", "d", "e", "f"].map((text, index) => row(short, String(index + 10), { text }, 0));
-    const many = Array.from({ length: 6 }, (_, index) => ({ studentId: String(index + 10), username: "x" }));
+  it("keeps answers that differ only in spaces apart and skips blank ones", () => {
+    const rows = [row(short, "1", { text: "18" }, 2), row(short, "2", { text: "18 " }, 2), row(short, "3", { text: "  " }, 0)];
+    const result = buildPaperResults({ questionProgress: [short], students, answersByQuestion: new Map([["q2", rows]]) }, labels);
+    expect(result.questions[0].answerGroups?.full).toEqual([{ text: "18", count: 1 }, { text: "18 ", count: 1 }]);
+    expect(result.questions[0].answerGroups?.zero).toEqual([]);
+  });
+
+  it("puts partial scores in the middle group and counts ungraded apart", () => {
+    const rows = [row(short, "1", { text: "18.0" }, 1), row(short, "2", { text: "18" }, null)];
+    const result = buildPaperResults({ questionProgress: [short], students, answersByQuestion: new Map([["q2", rows]]) }, labels);
+    expect(result.questions[0].answerGroups).toMatchObject({ partial: [{ text: "18.0", count: 1 }], ungraded: 1, unanswered: 1 });
+  });
+
+  it("folds answers past the eighth into one row per group", () => {
+    const many = Array.from({ length: 12 }, (_, i) => ({ studentId: String(i), username: "s" + i, displayName: "學生 " + i }));
+    const rows = many.map((s, i) => row(short, s.studentId, { text: "w" + (i === 11 ? 0 : i) }, 0));
     const result = buildPaperResults({ questionProgress: [short], students: many, answersByQuestion: new Map([["q2", rows]]) }, labels);
-    expect(result.questions[0].distribution.map((item) => item.label)).toEqual(["a", "b", "c", "d", "e", "other", "unanswered"]);
+    const zero = result.questions[0].answerGroups!.zero;
+    expect(zero).toHaveLength(9);
+    expect(zero[0]).toEqual({ text: "w0", count: 2 });
+    expect(zero[8]).toEqual({ text: "", count: 3, otherKinds: 3 });
   });
 
   it("shows score bands for essays and hides the ungraded band when empty", () => {
