@@ -12,18 +12,25 @@ import { useContestResultDashboard } from "../../../components/admin/statistics/
 import { useContest, useContestAdmin } from "../../../contexts";
 import { examStepPath } from "../../../domain/examLifecycle";
 import type { AdminPanelProps } from "../../../modules/types";
-import AdminStandingsScreen from "../../admin/panels/AdminStandingsScreen";
 import { useGradingData } from "../../settings/grading";
-import GradingMatrixViewScreen from "../../settings/grading/GradingMatrixViewScreen";
 import { buildCodingResults } from "./results/codingResults";
 import { buildPaperResults } from "./results/paperResults";
-import { questionAnchor, type ResultsData } from "./results/resultsModel";
+import { parseResultsView, questionAnchor, type ResultsData, type ResultsView } from "./results/resultsModel";
+import { ResultsGrid } from "./results/ResultsGrid";
+import { codingStudentSearch, paperCellSearch, paperStudentSearch } from "./results/resultsNavigation";
 import { ResultsOverview } from "./results/ResultsOverview";
 import { ResultsSummary } from "./results/ResultsSummary";
 import styles from "./results/Results.module.scss";
 
 const EMPTY: ResultsData = { questions: [], students: [], cells: new Map() };
 const HIGHLIGHT_MS = 1500;
+const VIEWS: ResultsView[] = ["overview", "table", "heat"];
+const LEGACY_VIEW_KEYS = ["view", "tab", "grading_view"];
+const VIEW_LABELS: Record<ResultsView, string> = {
+  overview: "examWorkspace.results.viewOverview",
+  table: "examWorkspace.results.viewTable",
+  heat: "examWorkspace.results.viewHeat",
+};
 
 export default function ResultsStep({ contest, contestId }: AdminPanelProps) {
   const { t } = useTranslation("contest");
@@ -32,7 +39,8 @@ export default function ResultsStep({ contest, contestId }: AdminPanelProps) {
   const { participants, refreshAllAdminData } = useContestAdmin();
   const { classroomId } = useParams();
   const navigate = useNavigate();
-  const [, setSearchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const view = parseResultsView(searchParams);
   const [version, setVersion] = useState(0);
   const dashboard = useContestResultDashboard(contest, version);
   const isPaper = contest?.contestType === "paper_exam";
@@ -98,12 +106,21 @@ export default function ResultsStep({ contest, contestId }: AdminPanelProps) {
     }
   }
 
-  function jump(questionId: string) {
+  function showView(next: ResultsView) {
     setSearchParams((previous) => {
-      const next = new URLSearchParams(previous);
-      for (const key of ["view", "tab", "grading_view"]) next.delete(key);
-      return next;
+      const params = new URLSearchParams(previous);
+      for (const key of LEGACY_VIEW_KEYS) params.delete(key);
+      if (next !== "overview") params.set("view", next);
+      return params;
     }, { replace: true });
+  }
+
+  function openGrading(search: string) {
+    if (classroomId) navigate({ pathname: examStepPath(classroomId, contestId, "grade"), search });
+  }
+
+  function jump(questionId: string) {
+    showView("overview");
     setHighlightId(questionId);
     window.requestAnimationFrame(() => {
       document.getElementById(questionAnchor(questionId))?.scrollIntoView({ block: "start", behavior: "smooth" });
@@ -134,18 +151,20 @@ export default function ResultsStep({ contest, contestId }: AdminPanelProps) {
     </div>
     <section className={styles.panel}>
       <header className={styles.panelHead}>
-        <h2>{t("examWorkspace.results.viewOverview")}</h2>
+        <h2>{t(VIEW_LABELS[view])}</h2>
+        <div className={styles.modes} role="group" aria-label={t("examWorkspace.results.views")}>
+          {VIEWS.map((item) => (
+            <button key={item} type="button" aria-pressed={item === view} onClick={() => showView(item)}>{t(VIEW_LABELS[item])}</button>
+          ))}
+        </div>
       </header>
       {loadError && <p className={styles.error} role="alert">{loadError}</p>}
-      {loading ? <div className={styles.loading} aria-busy="true" /> : <ResultsOverview questions={data.questions} highlightId={highlightId} />}
-      {isPaper ? <div className={styles.legacy}>
-        <GradingMatrixViewScreen fit="content" questionProgress={questionProgress} students={students} answersByQuestion={answersByQuestion}
-          onSelectCell={(question, student) => {
-            if (classroomId) navigate({ pathname: examStepPath(classroomId, contestId, "grade"),
-              search: new URLSearchParams({ grading_mode: "manual", grading_question: question, grading_student: student }).toString() });
-          }} />
-        <GradeAppealsPanel contestId={contestId} refreshKey={version} />
-      </div> : <div className={styles.legacy}><AdminStandingsScreen embedded contestId={contestId} contest={contest} /></div>}
+      {loading ? <div className={styles.loading} aria-busy="true" />
+        : view === "overview" ? <ResultsOverview questions={data.questions} highlightId={highlightId} />
+        : <ResultsGrid data={data} mode={view} ranked={!isPaper} onJump={jump}
+            onOpenStudent={(studentId) => openGrading(isPaper ? paperStudentSearch(studentId, data.questions, data.cells) : codingStudentSearch(studentId))}
+            onOpenCell={isPaper ? (questionId, studentId) => openGrading(paperCellSearch(questionId, studentId)) : undefined} />}
+      {isPaper && <div className={styles.legacy}><GradeAppealsPanel contestId={contestId} refreshKey={version} /></div>}
     </section>
     <ConfirmDialog open={confirming} title={toggleLabel} body={t(published ? "examWorkspace.results.retractBody" : "examWorkspace.results.releaseBody")}
       confirmLabel={toggleLabel} cancelLabel={tc("button.cancel")} onCancel={() => setConfirming(false)} onConfirm={() => void act()} danger={published} />

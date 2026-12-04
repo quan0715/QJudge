@@ -87,7 +87,10 @@
       "legendFull": "만점",
       "legendPending": "채점 중",
       "cellTitle": "{{student}} · {{question}}번 · {{score}} / {{max}}",
-      "cellTitleCoding": "{{student}} · {{question}} · {{status}} · {{score}} / {{max}} · 제출 {{tries}}회"
+      "cellTitleCoding": "{{student}} · {{question}} · {{status}} · {{score}} / {{max}} · 제출 {{tries}}회",
+      "viewTable": "표",
+      "viewHeat": "히트맵",
+      "views": "보기"
     },
     "navigation": "시험 단계",
     "types": {

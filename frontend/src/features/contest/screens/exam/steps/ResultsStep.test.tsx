@@ -55,9 +55,7 @@ vi.mock("../../settings/grading", () => ({
     answersByQuestion: new Map([["q1", [answer]]]),
   }),
 }));
-vi.mock("../../settings/grading/GradingMatrixViewScreen", () => ({ default: () => <p>matrix</p> }));
 vi.mock("../../../components/GradeAppealsPanel", () => ({ default: () => <p>appeals</p> }));
-vi.mock("../../admin/panels/AdminStandingsScreen", () => ({ default: () => <p>standings</p> }));
 
 const board: ScoreboardData = {
   contestId: "exam", contestName: "Lab",
@@ -76,14 +74,14 @@ function LocationProbe() {
   return null;
 }
 
-function renderStep(contestType: "paper_exam" | "coding", contest: Partial<ContestDetail> = {}, url = "/c/1/contest/exam/admin/results") {
+function renderStep(contestType: "paper_exam" | "coding", contest: Partial<ContestDetail> = {}, url = "/classrooms/1/contest/exam/admin/results") {
   const exam = { id: "exam", name: "期中考", contestType, resultsPublished: true, startTime: "", endTime: "", ...contest } as ContestDetail;
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <MemoryRouter initialEntries={[url]}>
         <ExamWorkspaceSlots.Provider value={{ actionHost, registerBeforeLeave: () => () => {}, requestStep: vi.fn() }}>
           <Routes>
-            <Route path="/c/:classroomId/contest/:contestId/admin/*" element={<><ResultsStep contestId="exam" contest={exam} /><LocationProbe /></>} />
+            <Route path="/classrooms/:classroomId/contest/:contestId/admin/*" element={<><ResultsStep contestId="exam" contest={exam} /><LocationProbe /></>} />
           </Routes>
         </ExamWorkspaceSlots.Provider>
       </MemoryRouter>
@@ -121,8 +119,43 @@ it("confirms before releasing results", async () => {
 });
 
 it("scrolls to a question picked in the grid", async () => {
-  renderStep("paper_exam", {}, "/c/1/contest/exam/admin/results?view=table");
-  fireEvent.click(screen.getByRole("button", { name: "01" }));
+  renderStep("paper_exam", {}, "/classrooms/1/contest/exam/admin/results?view=table");
+  fireEvent.click(within(screen.getByRole("complementary")).getByRole("button", { name: "01" }));
   await waitFor(() => expect(Element.prototype.scrollIntoView).toHaveBeenCalled());
   await waitFor(() => expect(probe.location?.search).toBe(""));
+});
+
+it("switches views through the URL without leaving the page", async () => {
+  renderStep("paper_exam");
+  fireEvent.click(screen.getByRole("button", { name: "examWorkspace.results.viewHeat" }));
+  expect(screen.getByRole("button", { name: "examWorkspace.results.viewHeat" })).toHaveAttribute("aria-pressed", "true");
+  await waitFor(() => expect(probe.location?.search).toBe("?view=heat"));
+  expect(screen.getByRole("table")).toBeVisible();
+});
+
+it("opens the heatmap for an old standings link", async () => {
+  renderStep("coding", {}, "/classrooms/1/contest/exam/admin/results?tab=standings");
+  expect(screen.getByRole("button", { name: "examWorkspace.results.viewHeat" })).toHaveAttribute("aria-pressed", "true");
+  expect(await screen.findByText("examWorkspace.results.legendPending")).toBeVisible();
+});
+
+it("returns to the overview when a header is clicked in the table", async () => {
+  renderStep("paper_exam", {}, "/classrooms/1/contest/exam/admin/results?view=table");
+  fireEvent.click(within(screen.getByRole("table")).getByRole("button", { name: "01" }));
+  await waitFor(() => expect(probe.location?.search).toBe(""));
+  expect(document.getElementById("results-question-q1")).not.toBeNull();
+});
+
+it("sends a paper student to grading at their first ungraded answer", async () => {
+  renderStep("paper_exam", {}, "/classrooms/1/contest/exam/admin/results?view=table");
+  fireEvent.click(screen.getByRole("button", { name: "學生 7" }));
+  await waitFor(() => expect(probe.location?.pathname).toBe("/classrooms/1/contest/exam/admin/grade"));
+  expect(probe.location?.search).toContain("grading_student=7");
+});
+
+it("sends a coding student to the submissions filtered by that student", async () => {
+  renderStep("coding", {}, "/classrooms/1/contest/exam/admin/results?view=table");
+  fireEvent.click(await screen.findByRole("button", { name: "學生 1" }));
+  await waitFor(() => expect(probe.location?.pathname).toBe("/classrooms/1/contest/exam/admin/grade"));
+  expect(probe.location?.search).toBe("?grading_student=u1");
 });

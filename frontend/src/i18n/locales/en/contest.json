@@ -87,7 +87,10 @@
       "legendFull": "Full marks",
       "legendPending": "Judging",
       "cellTitle": "{{student}} · Q{{question}} · {{score}} / {{max}}",
-      "cellTitleCoding": "{{student}} · {{question}} · {{status}} · {{score}} / {{max}} · {{tries}} submissions"
+      "cellTitleCoding": "{{student}} · {{question}} · {{status}} · {{score}} / {{max}} · {{tries}} submissions",
+      "viewTable": "Table",
+      "viewHeat": "Heatmap",
+      "views": "View"
     },
     "navigation": "Exam steps",
     "types": {

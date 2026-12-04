@@ -168,10 +168,18 @@
 }
 
 .total {
+  position: sticky;
+  right: 0;
+  z-index: 1;
   padding-inline: 16px 32px;
+  background: var(--qj-surface);
   font-family: var(--qj-font-numeral);
   font-weight: 500;
   text-align: right;
+
+  thead & {
+    z-index: 3;
+  }
 }
 
 @media (max-width: 1056px) {

@@ -87,7 +87,10 @@
       "legendFull": "満点",
       "legendPending": "判定中",
       "cellTitle": "{{student}} · 問{{question}} · {{score}} / {{max}}",
-      "cellTitleCoding": "{{student}} · {{question}} · {{status}} · {{score}} / {{max}} · 提出 {{tries}} 回"
+      "cellTitleCoding": "{{student}} · {{question}} · {{status}} · {{score}} / {{max}} · 提出 {{tries}} 回",
+      "viewTable": "表",
+      "viewHeat": "ヒートマップ",
+      "views": "表示"
     },
     "navigation": "試験の手順",
     "types": {

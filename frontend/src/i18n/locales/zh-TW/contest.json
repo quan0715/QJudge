@@ -87,7 +87,10 @@
       "legendFull": "滿分",
       "legendPending": "評測中",
       "cellTitle": "{{student}} · 第 {{question}} 題 · {{score}} / {{max}}",
-      "cellTitleCoding": "{{student}} · {{question}} · {{status}} · {{score}} / {{max}} · 提交 {{tries}} 次"
+      "cellTitleCoding": "{{student}} · {{question}} · {{status}} · {{score}} / {{max}} · 提交 {{tries}} 次",
+      "viewTable": "表格",
+      "viewHeat": "熱點",
+      "views": "顯示方式"
     },
     "navigation": "考試步驟",
     "types": {
