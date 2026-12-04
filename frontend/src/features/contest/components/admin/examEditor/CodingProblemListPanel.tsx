@@ -62,6 +62,7 @@ const ProblemTreeItem: React.FC<{
           {!locked && (
             <div
               className={treeStyles.dragHandle}
+              data-drag-handle=""
               data-testid={`coding-sidebar-drag-${problem.id}`}
               onPointerDown={(e) => {
                 e.stopPropagation();

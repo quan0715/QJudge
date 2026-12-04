@@ -107,6 +107,7 @@ const CodingProblemTabbedEditor: React.FC<CodingProblemTabbedEditorProps> = ({
       {onPointerDownDrag && (
         <div
           className={examStyles.dragIndicator}
+          data-drag-handle=""
           data-testid={`coding-card-reorder-${contestProblemId}`}
           onPointerDown={(e) => {
             e.stopPropagation();

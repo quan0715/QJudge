@@ -4,16 +4,19 @@ import styles from "./ExamWorkspaceScreen.module.scss";
 // Controls that change the exam. Navigation inside a step (nav, tabs, links, data-navigation) does not.
 const EDIT_TARGETS = [
   "input", "textarea", "select", "button", "label", "[contenteditable='']", "[contenteditable='true']",
-  "[draggable='true']", "[role='button']", "[role='switch']", "[role='checkbox']", "[role='radio']",
+  "[draggable='true']", "[data-drag-handle]", "[role='button']", "[role='switch']", "[role='checkbox']", "[role='radio']",
   "[role='combobox']", "[role='spinbutton']", "[role='slider']", "[role='menuitem']",
 ].join(",");
 const VIEW_TARGETS = "[data-navigation], nav, [role='navigation'], [role='tab'], a[href]";
 const FREE_KEYS = new Set(["Tab", "Escape", "Shift", "Control", "Alt", "Meta", "CapsLock"]);
 
 function editTarget(target: EventTarget, root: HTMLElement | null): HTMLElement | null {
-  if (!(target instanceof Element) || target.closest(VIEW_TARGETS)) return null;
+  if (!(target instanceof Element)) return null;
   const hit = target.closest<HTMLElement>(EDIT_TARGETS);
-  return hit && root?.contains(hit) ? hit : null;
+  if (!hit || !root?.contains(hit)) return null;
+  // The innermost control wins: a drag handle inside a navigation row still edits.
+  const view = target.closest(VIEW_TARGETS);
+  return view && (view === hit || hit.contains(view)) ? null : hit;
 }
 
 /**
