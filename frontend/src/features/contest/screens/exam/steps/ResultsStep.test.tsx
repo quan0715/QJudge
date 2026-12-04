@@ -184,3 +184,17 @@ it("shows no appeals link for a coding exam", async () => {
   await screen.findByText("A + B");
   expect(screen.queryByRole("link", { name: "examWorkspace.results.toGrading" })).toBeNull();
 });
+
+it("scrolls to the question once the overview has rendered", async () => {
+  const scroll = vi.fn();
+  Element.prototype.scrollIntoView = scroll;
+  const frame = vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => {
+    callback(0);
+    return 0;
+  });
+  renderStep("paper_exam", {}, "/classrooms/1/contest/exam/admin/results?view=heat");
+  fireEvent.click(within(screen.getByRole("table")).getByRole("button", { name: /^01/ }));
+  await waitFor(() => expect(scroll).toHaveBeenCalled());
+  expect(scroll.mock.contexts[0]).toHaveProperty("id", "results-question-q1");
+  frame.mockRestore();
+});

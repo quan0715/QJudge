@@ -59,7 +59,8 @@ export default function ResultsStep({ contest, contestId }: AdminPanelProps) {
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [highlightId, setHighlightId] = useState<string | null>(null);
+  const [highlight, setHighlight] = useState<{ id: string } | null>(null);
+  const highlightId = highlight?.id ?? null;
 
   const labels = useMemo(() => ({
     unanswered: t("examWorkspace.results.unanswered"),
@@ -78,11 +79,13 @@ export default function ResultsStep({ contest, contestId }: AdminPanelProps) {
   }, [isPaper, questionProgress, students, answersByQuestion, standings.data, labels]);
   const totals = useMemo(() => data.students.flatMap((student) => (student.total === null ? [] : [student.total])), [data]);
 
+  // Scroll once the overview is on screen; picking the same question again restarts the highlight.
   useEffect(() => {
-    if (!highlightId) return;
-    const timer = window.setTimeout(() => setHighlightId(null), HIGHLIGHT_MS);
+    if (!highlight || view !== "overview") return;
+    document.getElementById(questionAnchor(highlight.id))?.scrollIntoView({ block: "start", behavior: "smooth" });
+    const timer = window.setTimeout(() => setHighlight(null), HIGHLIGHT_MS);
     return () => window.clearTimeout(timer);
-  }, [highlightId]);
+  }, [highlight, view]);
 
   if (!contest) return null;
   const published = contest.resultsPublished;
@@ -124,10 +127,7 @@ export default function ResultsStep({ contest, contestId }: AdminPanelProps) {
 
   function jump(questionId: string) {
     showView("overview");
-    setHighlightId(questionId);
-    window.requestAnimationFrame(() => {
-      document.getElementById(questionAnchor(questionId))?.scrollIntoView({ block: "start", behavior: "smooth" });
-    });
+    setHighlight({ id: questionId });
   }
 
   const openStudent = (studentId: string) =>
