@@ -60,6 +60,7 @@ import styles from "./grading/workbench/GradingWorkbench.module.scss";
 
 import { Button as KitButton } from "@/shared/ui/kit";
 import { useGradeAppeals } from "@/features/contest/hooks/useGradeAppeals";
+import { isAwaitingStaff } from "@/features/contest/domain/gradeAppeals";
 import GradeAppealDialog from "@/features/contest/components/GradeAppealDialog";
 import { GradeAppealList } from "@/features/contest/components/GradeAppealList";
 import { ExamHeaderActions } from "../exam/ExamWorkspaceSlots";
@@ -85,6 +86,7 @@ export default function ContestGradingWorkbenchScreen({ header, gradeAction, onE
   const contestId = contest?.id ?? "";
   const resultsPublished = contest?.resultsPublished ?? false;
   const { appeals, updateAppeal } = useGradeAppeals(contestId, resultsPublished);
+  const [pickedAppealId, setPickedAppealId] = useState<number | null>(null);
   const [paper, setPaper] = useState<ExamPaper | null>(null);
   const [error, setError] = useState<string>();
   const [retry, setRetry] = useState(0);
@@ -168,6 +170,11 @@ export default function ContestGradingWorkbenchScreen({ header, gradeAction, onE
     sort,
   );
   const stats = computeQuestionStats(allRows, maxScore);
+  /** A student can appeal several questions of one group: the one picked in the rail wins, then the one waiting for us. */
+  const appealFor = (studentId: string | null) => {
+    const own = appeals.filter((item) => String(item.student_id) === studentId && unitIds.has(item.question_id));
+    return own.find((item) => item.id === pickedAppealId) ?? own.find(isAwaitingStaff) ?? own[0];
+  };
   const pendingAnswers = unitAnswers.filter((row) => isPendingSuggestion(row, suggestions.suggestions[row.id]));
   const suggestionScores = Object.fromEntries(
     pendingAnswers.map((row) => [
@@ -492,13 +499,14 @@ export default function ContestGradingWorkbenchScreen({ header, gradeAction, onE
               <h3 className={styles.railAppealsTitle}>{t("gradeAppeal.title", "成績申訴")}</h3>
               <GradeAppealList
                 appeals={appeals}
-                activeId={
-                  appeals.find((appeal) => String(appeal.student_id) === expanded && unitIds.has(appeal.question_id))?.id ??
-                  null
-                }
+                activeId={appealFor(expanded)?.id ?? null}
                 onSelect={(appeal) => {
                   update({ grading_question: appeal.question_id, grading_student: String(appeal.student_id) });
+                  setPickedAppealId(appeal.id);
                   setExpanded(String(appeal.student_id));
+                  setSearch("");
+                  setScoreFilter("all");
+                  setSourceFilter("all");
                 }}
               />
             </section>
@@ -693,9 +701,7 @@ export default function ContestGradingWorkbenchScreen({ header, gradeAction, onE
             <span>{t("workbench.sourceHeader", "來源")}</span>
           </div>
           {visible.map((row) => {
-            const appeal = appeals.find(
-              (item) => String(item.student_id) === row.studentId && unitIds.has(item.question_id),
-            );
+            const appeal = appealFor(row.studentId);
             return (
             <WorkbenchStudentRow
               key={row.studentId}

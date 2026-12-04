@@ -516,4 +516,30 @@ describe("grade appeals in the workbench", () => {
     expect(studentRow("s2")).toHaveTextContent("等待教師回覆");
     expect(studentRow("s1")).not.toHaveTextContent("等待教師回覆");
   });
+
+  it("opens the appeal picked in the rail when a student has two in one group", async () => {
+    mocks.published = true;
+    mocks.appeals = [
+      { ...appeal, id: 40, question_id: "a", question_label: "1(a)", status: "closed", waiting_for: "student" } as GradeAppeal,
+      { ...appeal, id: 41, question_id: "b", question_label: "1(b)" } as GradeAppeal,
+      { ...appeal, id: 42, question_id: "a", question_label: "1(a)", student_id: "s1" as unknown as number, student_username: "s1", status: "closed", waiting_for: "student" } as GradeAppeal,
+    ];
+    await setup("grading_question=a");
+    const rail = within(screen.getByRole("list", { name: "成績申訴" }));
+    fireEvent.click(rail.getByRole("button", { name: /s2.*1\(a\)/ }));
+    expect(await screen.findByTestId("appeal-dialog")).toHaveTextContent("appeal 40");
+    fireEvent.click(rail.getByRole("button", { name: /s2.*1\(b\)/ }));
+    expect(await screen.findByTestId("appeal-dialog")).toHaveTextContent("appeal 41");
+    expect(rail.getByRole("button", { name: /s2.*1\(b\)/ })).toHaveAttribute("aria-current", "true");
+  });
+
+  it("clears the row filters when an appeal is picked", async () => {
+    mocks.published = true;
+    mocks.appeals = [appeal];
+    await setup();
+    fireEvent.change(screen.getByRole("searchbox", { name: "搜尋學生" }), { target: { value: "nobody" } });
+    fireEvent.click(within(screen.getByRole("list", { name: "成績申訴" })).getByRole("button", { name: /s2/ }));
+    expect(await screen.findByTestId("appeal-dialog")).toHaveTextContent("appeal 31");
+    expect(screen.getByRole("searchbox", { name: "搜尋學生" })).toHaveValue("");
+  });
 });

@@ -3,6 +3,8 @@ import type { GradeAppeal } from "@/core/entities/gradeAppeal.entity";
 import { getGradeAppeals } from "@/infrastructure/api/repositories/gradeAppeals.repository";
 import { EnvelopeError } from "@/infrastructure/api/envelope";
 
+const APPEAL_UPDATED = "qjudge:grade-appeal-updated";
+
 export function useGradeAppeals(contestId: string, enabled: boolean, refreshKey = 0) {
   const [appeals, setAppeals] = useState<GradeAppeal[]>([]);
   const [loading, setLoading] = useState(enabled);
@@ -37,9 +39,21 @@ export function useGradeAppeals(contestId: string, enabled: boolean, refreshKey 
     } finally { if (version === generation.current) setLoading(false); }
   }, [contestId, enabled]);
   useEffect(() => { void refresh(); return () => { generation.current += 1; }; }, [refresh, refreshKey]);
-  const updateAppeal = useCallback((updated: GradeAppeal) => {
+  const applyUpdate = useCallback((updated: GradeAppeal) => {
     updatedAt.current.set(updated.id, ++updateVersion.current);
     setAppeals(current => current.map(appeal => appeal.id === updated.id ? updated : appeal));
   }, []);
+  // Several views load the same list (top bar, results, grading); an update in one reaches them all.
+  useEffect(() => {
+    const listener = (event: Event) => {
+      const detail = (event as CustomEvent<{ contestId: string; appeal: GradeAppeal }>).detail;
+      if (detail.contestId === contestId) applyUpdate(detail.appeal);
+    };
+    window.addEventListener(APPEAL_UPDATED, listener);
+    return () => window.removeEventListener(APPEAL_UPDATED, listener);
+  }, [contestId, applyUpdate]);
+  const updateAppeal = useCallback((updated: GradeAppeal) => {
+    window.dispatchEvent(new CustomEvent(APPEAL_UPDATED, { detail: { contestId, appeal: updated } }));
+  }, [contestId]);
   return { appeals: enabled ? appeals : [], loading, error, refresh, updateAppeal };
 }
