@@ -63,7 +63,20 @@
       "export": "匯出成績",
       "questions": "題目",
       "appealsWaiting": "申訴等待教師回覆 {{count}} 件",
-      "toGrading": "到批改"
+      "toGrading": "到批改",
+      "answeredCount": "{{count}} 人作答",
+      "averageLine": "平均 {{average}} / {{max}} · 得分率 {{rate}}%",
+      "expandPrompt": "展開題目",
+      "collapsePrompt": "收起題目",
+      "kindCoding": "程式題",
+      "unanswered": "未作答",
+      "other": "其他",
+      "full": "滿分",
+      "partial": "部分給分",
+      "zero": "0 分",
+      "ungraded": "未批改",
+      "pending": "評測中",
+      "notSubmitted": "未提交"
     },
     "navigation": "考試步驟",
     "types": {

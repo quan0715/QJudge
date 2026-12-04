@@ -51,6 +51,9 @@ export interface ResultsData {
 
 export const cellKey = (questionId: string, studentId: string) => questionId + ":" + studentId;
 
+/** DOM id of a question section in the overview, used to scroll to it. */
+export const questionAnchor = (questionId: string) => "results-question-" + questionId;
+
 const VIEWS: readonly ResultsView[] = ["overview", "table", "heat"];
 
 export function parseResultsView(params: URLSearchParams): ResultsView {

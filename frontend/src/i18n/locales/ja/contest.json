@@ -63,7 +63,20 @@
       "export": "成績をエクスポート",
       "questions": "問題",
       "appealsWaiting": "教員の返信待ちの申し立て {{count}} 件",
-      "toGrading": "採点へ"
+      "toGrading": "採点へ",
+      "answeredCount": "{{count}} 人が解答",
+      "averageLine": "平均 {{average}} / {{max}} · 得点率 {{rate}}%",
+      "expandPrompt": "問題文を表示",
+      "collapsePrompt": "折りたたむ",
+      "kindCoding": "プログラミング",
+      "unanswered": "未解答",
+      "other": "その他",
+      "full": "満点",
+      "partial": "部分点",
+      "zero": "0 点",
+      "ungraded": "未採点",
+      "pending": "判定中",
+      "notSubmitted": "未提出"
     },
     "navigation": "試験の手順",
     "types": {

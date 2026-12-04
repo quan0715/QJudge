@@ -63,7 +63,20 @@
       "export": "성적 내보내기",
       "questions": "문항",
       "appealsWaiting": "교사 답변 대기 이의 신청 {{count}}건",
-      "toGrading": "채점으로"
+      "toGrading": "채점으로",
+      "answeredCount": "{{count}}명 응답",
+      "averageLine": "평균 {{average}} / {{max}} · 득점률 {{rate}}%",
+      "expandPrompt": "문항 전체 보기",
+      "collapsePrompt": "접기",
+      "kindCoding": "코딩",
+      "unanswered": "미응답",
+      "other": "기타",
+      "full": "만점",
+      "partial": "부분 점수",
+      "zero": "0점",
+      "ungraded": "미채점",
+      "pending": "채점 중",
+      "notSubmitted": "미제출"
     },
     "navigation": "시험 단계",
     "types": {
