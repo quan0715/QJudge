@@ -175,7 +175,15 @@
       "viewHeat": "히트맵",
       "views": "보기",
       "otherKinds": "기타 {{count}}종",
-      "shortFooter": "미응답 {{unanswered}}명 · 미채점 {{ungraded}}"
+      "shortFooter": "미응답 {{unanswered}}명 · 미채점 {{ungraded}}",
+      "legendUngraded": "미채점",
+      "legendAccepted": "통과",
+      "legendPartialPass": "부분 통과",
+      "legendFailed": "실패",
+      "tries": "{{count}}회",
+      "solved": "해결",
+      "penalty": "패널티",
+      "points": "{{score}}점"
     },
     "navigation": "시험 단계",
     "types": {

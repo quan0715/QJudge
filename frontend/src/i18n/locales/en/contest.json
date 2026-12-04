@@ -175,7 +175,15 @@
       "viewHeat": "Heatmap",
       "views": "View",
       "otherKinds": "{{count}} other answers",
-      "shortFooter": "Unanswered {{unanswered}} · Ungraded {{ungraded}}"
+      "shortFooter": "Unanswered {{unanswered}} · Ungraded {{ungraded}}",
+      "legendUngraded": "Ungraded",
+      "legendAccepted": "Accepted",
+      "legendPartialPass": "Partial",
+      "legendFailed": "Not accepted",
+      "tries": "{{count}} tries",
+      "solved": "Solved",
+      "penalty": "Penalty",
+      "points": "{{score}} pts"
     },
     "navigation": "Exam steps",
     "types": {

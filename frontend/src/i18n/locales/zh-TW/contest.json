@@ -175,7 +175,15 @@
       "viewHeat": "熱點",
       "views": "顯示方式",
       "otherKinds": "其他 {{count}} 種",
-      "shortFooter": "未作答 {{unanswered}} 人 · 待批改 {{ungraded}}"
+      "shortFooter": "未作答 {{unanswered}} 人 · 待批改 {{ungraded}}",
+      "legendUngraded": "待批改",
+      "legendAccepted": "通過",
+      "legendPartialPass": "部分通過",
+      "legendFailed": "未通過",
+      "tries": "{{count}} 次",
+      "solved": "通過",
+      "penalty": "罰時",
+      "points": "{{score}} 分"
     },
     "navigation": "考試步驟",
     "types": {

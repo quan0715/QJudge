@@ -1,0 +1,110 @@
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { expect, it, vi } from "vitest";
+import { cellKey, type ResultsCell, type ResultsData, type ResultsQuestion } from "./resultsModel";
+import { ResultsHeat } from "./ResultsHeat";
+
+vi.mock("react-i18next", () => ({
+  useTranslation: () => ({ t: (key: string, values?: Record<string, unknown>) => (values ? key + " " + Object.values(values).join(" · ") : key) }),
+}));
+
+const question = (id: string, label: string, maxScore: number): ResultsQuestion => ({
+  id, label, maxScore, kind: "coding", prompt: "", counted: true, answered: 0, average: null, rate: null, distribution: [],
+});
+
+function data(questions: ResultsQuestion[], students: ResultsData["students"], cells: Record<string, ResultsCell>): ResultsData {
+  return { questions, students, cells: new Map(Object.entries(cells)) };
+}
+
+const codingData = data(
+  [question("p1", "A", 50), question("p2", "B", 50)],
+  [
+    { id: "u1", name: "學生 1", rank: 1, total: 100, solved: 2, penalty: 30 },
+    { id: "u2", name: "學生 2", rank: 2, total: 50, solved: 1, penalty: 50 },
+    { id: "u3", name: "學生 3", rank: 2, total: 50, solved: 0, penalty: 0 },
+  ],
+  {
+    [cellKey("p1", "u1")]: { score: 50, max: 50, status: "AC", tries: 1, pending: false, answered: true },
+    [cellKey("p2", "u1")]: { score: 50, max: 50, status: "AC", tries: 2, pending: false, answered: true },
+    [cellKey("p1", "u2")]: { score: 0, max: 50, status: "WA", tries: 3, pending: false, answered: true },
+    [cellKey("p2", "u2")]: { score: 50, max: 50, status: "AC", tries: 1, pending: false, answered: true },
+    [cellKey("p1", "u3")]: { score: 0, max: 50, pending: true, tries: 1, answered: true },
+    [cellKey("p2", "u3")]: { score: null, max: 50, answered: false },
+  },
+);
+
+const paperData = data(
+  [{ ...question("q1", "01", 4), kind: "essay" }],
+  [{ id: "2", name: "學生 2", rank: null, total: 3 }, { id: "9", name: "學生 9", rank: null, total: null }],
+  {
+    [cellKey("q1", "2")]: { score: 3, max: 4, answered: true },
+    [cellKey("q1", "9")]: { score: null, max: 4, answered: false },
+  },
+);
+
+const noop = () => {};
+const cellsOf = (container: HTMLElement) =>
+  [...container.querySelectorAll("tbody [data-tone]")].map((cell) => [cell.getAttribute("data-tone"), cell.textContent]);
+
+it("writes the score inside each paper cell and marks ungraded answers", () => {
+  const withUngraded = data(paperData.questions, [...paperData.students, { id: "5", name: "學生 5", rank: null, total: 0 }],
+    { ...Object.fromEntries(paperData.cells), [cellKey("q1", "5")]: { score: null, max: 4, answered: true } });
+  const { container } = render(<ResultsHeat data={withUngraded} ranked={false} onJump={noop} onOpenStudent={noop} />);
+  expect(cellsOf(container)).toEqual([["scored", "3"], ["empty", "—"], ["ungraded", "?"]]);
+  expect(screen.getByRole("columnheader", { name: /01.*examWorkspace\.results\.points/ })).toBeInTheDocument();
+});
+
+it("shows standings content in coding cells", () => {
+  const { container } = render(<ResultsHeat data={codingData} ranked onJump={noop} onOpenStudent={noop} />);
+  expect(cellsOf(container)).toEqual([
+    ["ac", "50"], ["ac", "50examWorkspace.results.tries 2"],
+    ["fail", "−3WA"], ["ac", "50"],
+    ["pending", "…"], ["empty", ""],
+  ]);
+});
+
+it("shows the score and result for a partial pass", () => {
+  const partial = data(codingData.questions.slice(0, 1), [codingData.students[0]],
+    { [cellKey("p1", "u1")]: { score: 25, max: 50, status: "WA", tries: 2, pending: false, answered: true } });
+  const { container } = render(<ResultsHeat data={partial} ranked onJump={noop} onOpenStudent={noop} />);
+  expect(cellsOf(container)).toEqual([["partial", "25WA · 2"]]);
+});
+
+it("keeps rank, solved, penalty and total for coding", () => {
+  render(<ResultsHeat data={codingData} ranked onJump={noop} onOpenStudent={noop} />);
+  const rows = screen.getAllByRole("row").slice(1);
+  expect(within(rows[0]).getAllByRole("cell")[0]).toHaveTextContent("1");
+  expect(within(rows[2]).getAllByRole("cell")[0]).toHaveTextContent("2");
+  expect(within(rows[0]).getByText("2/2")).toBeVisible();
+  expect(within(rows[0]).getByText("30")).toBeVisible();
+  expect(within(rows[0]).getByText("100")).toBeVisible();
+});
+
+it("describes a coding cell with result and tries", () => {
+  render(<ResultsHeat data={codingData} ranked onJump={noop} onOpenStudent={noop} />);
+  expect(screen.getByTitle(/學生 2 · A · WA · 0 · 50 · 3/)).toBeInTheDocument();
+  expect(screen.getByText("examWorkspace.results.legendPending")).toBeVisible();
+});
+
+it("routes header, student and cell clicks", () => {
+  const onJump = vi.fn();
+  const onOpenStudent = vi.fn();
+  const onOpenCell = vi.fn();
+  render(<ResultsHeat data={paperData} ranked={false} onJump={onJump} onOpenStudent={onOpenStudent} onOpenCell={onOpenCell} />);
+  fireEvent.click(screen.getByRole("button", { name: /^01/ }));
+  fireEvent.click(screen.getByRole("button", { name: "學生 2" }));
+  fireEvent.click(screen.getByRole("button", { name: /學生 2 · 01/ }));
+  expect(onJump).toHaveBeenCalledWith("q1");
+  expect(onOpenStudent).toHaveBeenCalledWith("2");
+  expect(onOpenCell).toHaveBeenCalledWith("q1", "2");
+});
+
+it("renders only headers when nobody has submitted", () => {
+  render(<ResultsHeat data={{ ...paperData, students: [] }} ranked={false} onJump={noop} onOpenStudent={noop} />);
+  expect(screen.getAllByRole("row")).toHaveLength(1);
+});
+
+it("shows a question that does not count as unanswered", () => {
+  const uncounted = { ...paperData, questions: [{ ...paperData.questions[0], counted: false }] };
+  const { container } = render(<ResultsHeat data={uncounted} ranked={false} onJump={noop} onOpenStudent={noop} />);
+  expect(cellsOf(container)[0]).toEqual(["empty", "—"]);
+});
