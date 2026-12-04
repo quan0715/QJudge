@@ -6,6 +6,7 @@ import { useState, type ReactNode } from "react";
 import { WorkbenchRailHeader } from "./workbench/WorkbenchRailHeader";
 import type { ExamPaper, ExamQuestion } from "@/core/entities/contest.entity";
 import type { GradingAnswerRow } from "./grading/gradingTypes";
+import type { GradeAppeal } from "@/core/entities/gradeAppeal.entity";
 import ContestGradingWorkbenchScreen from "./ContestGradingWorkbenchScreen";
 
 const mocks = vi.hoisted(() => ({
@@ -31,10 +32,20 @@ const mocks = vi.hoisted(() => ({
   },
   suggestions: {} as Record<string, { score: number | null; reason: string; synced: boolean }>,
   suggest: { start: vi.fn(), adopt: vi.fn(), skip: vi.fn() },
+  published: false,
+  appeals: [] as GradeAppeal[],
+}));
+vi.mock("@/features/contest/hooks/useGradeAppeals", () => ({
+  useGradeAppeals: (_contestId: string, enabled: boolean) => ({
+    appeals: enabled ? mocks.appeals : [], loading: false, error: "", refresh: vi.fn(), updateAppeal: vi.fn(),
+  }),
+}));
+vi.mock("@/features/contest/components/GradeAppealDialog", () => ({
+  default: ({ appealId }: { appealId: number }) => <div data-testid="appeal-dialog">appeal {appealId}</div>,
 }));
 
 vi.mock("@/features/contest/contexts", () => ({
-  useContest: () => ({ contest: { id: "exam", resultsPublished: false } }),
+  useContest: () => ({ contest: { id: "exam", resultsPublished: mocks.published } }),
 }));
 vi.mock("@/features/auth/contexts/AuthContext", () => ({
   useAuth: () => ({ user: { id: 1 } }),
@@ -164,6 +175,8 @@ function edit(label: string, score: number, feedback: string, index: number) {
 beforeEach(() => {
   sessionStorage.clear();
   vi.clearAllMocks();
+  mocks.published = false;
+  mocks.appeals = [];
   mocks.suggestions = {};
   mocks.batch.aiWrittenAnswerIds = new Set(["s2-c"]);
   mocks.batch.sessionId = null;
@@ -465,3 +478,42 @@ describe("grading workbench", () => {
 });
 
 vi.mock("./grading/workbench/useGradeCsvProgress", () => ({ useGradeCsvProgress: () => ({progress: {}}) }));
+
+describe("grade appeals in the workbench", () => {
+  const appeal = {
+    id: 31, exam_answer: 5, question_id: "c", question_order: 2, question_label: "2", question_prompt: "Write a bill",
+    student_id: "s2" as unknown as number, student_username: "s2", status: "open", waiting_for: "staff",
+    created_at: "2026-11-01T00:00:00Z", closed_at: null, closed_by: null, last_message_at: "2026-11-02T00:00:00Z",
+  } as GradeAppeal;
+
+  it("lists appeals under the questions once results are published", async () => {
+    mocks.published = true;
+    mocks.appeals = [appeal];
+    await setup();
+    expect(screen.getByRole("list", { name: "成績申訴" })).toBeVisible();
+  });
+
+  it("hides the appeals section before results are published", async () => {
+    mocks.appeals = [appeal];
+    await setup();
+    expect(screen.queryByRole("list", { name: "成績申訴" })).toBeNull();
+  });
+
+  it("opens the appealed answer from the rail", async () => {
+    mocks.published = true;
+    mocks.appeals = [appeal];
+    await setup();
+    fireEvent.click(within(screen.getByRole("list", { name: "成績申訴" })).getByRole("button", { name: /s2/ }));
+    expect(await screen.findByTestId("appeal-dialog")).toHaveTextContent("appeal 31");
+    expect(expandedRow("s2")).toBeVisible();
+  });
+
+  it("marks a student row that has an appeal", async () => {
+    mocks.published = true;
+    mocks.appeals = [appeal];
+    await setup("grading_question=c");
+    const studentRow = (name: string) => screen.getByRole("button", { name: new RegExp(`^${name}`), expanded: false });
+    expect(studentRow("s2")).toHaveTextContent("等待教師回覆");
+    expect(studentRow("s1")).not.toHaveTextContent("等待教師回覆");
+  });
+});

@@ -1,7 +1,10 @@
+import type { ReactNode } from "react";
 import { Button, ButtonSet, Layer, Tag, TextArea } from "@carbon/react";
 import { useTranslation } from "react-i18next";
 import type { ExamQuestion } from "@/core/entities/contest.entity";
+import type { GradeAppeal } from "@/core/entities/gradeAppeal.entity";
 import AnswerDisplay from "@/features/contest/components/exam/AnswerDisplay";
+import GradeAppealStatusTag from "@/features/contest/components/GradeAppealStatusTag";
 import { isSubjectiveType, type GradingAnswerRow } from "../gradingTypes";
 import { isCountedQuestion } from "../scorePolicyUtils";
 import { correctOptionIndexes, selectedOptionIndexes } from "../objectiveRegrade";
@@ -24,6 +27,10 @@ interface WorkbenchStudentRowProps {
   busy: boolean;
   /** The AI is grading this row's unit; ungraded rows show it is working on them. */
   aiRunning?: boolean;
+  /** The student's grade appeal on this unit, if any. */
+  appeal?: GradeAppeal;
+  /** The appeal thread, shown at the end of the expanded row. */
+  appealPanel?: ReactNode;
   onToggle(): void;
   onDraftChange(answerId: string, draft: GradeDraft): void;
   onPrimary(): void;
@@ -57,6 +64,8 @@ export function WorkbenchStudentRow({
   aiDraftScores = {},
   busy,
   aiRunning = false,
+  appeal,
+  appealPanel,
   onToggle,
   onDraftChange,
   onPrimary,
@@ -132,7 +141,10 @@ export function WorkbenchStudentRow({
   return (
     <div className={aiGrading ? `${styles.studentRow} ${styles.rowAiGrading}` : styles.studentRow} data-expanded={expanded}>
       <button type="button" className={styles.rowButton} aria-expanded={expanded} onClick={onToggle}>
-        <span className={styles.rowName}>{row.name}</span>
+        <span className={styles.rowName}>
+          {row.name}
+          {appeal && <GradeAppealStatusTag appeal={appeal} />}
+        </span>
         <span className={pending ? styles.rowScorePending : styles.rowScore}>
           {aiGrading ? (
             <span className={styles.aiDots} aria-hidden="true">
@@ -272,6 +284,7 @@ export function WorkbenchStudentRow({
               {pending ? t("workbench.adoptNext", "採用並下一位") : t("workbench.saveNext", "儲存並下一位")}
             </Button>
           </ButtonSet>
+          {appealPanel}
         </Layer>
       )}
     </div>

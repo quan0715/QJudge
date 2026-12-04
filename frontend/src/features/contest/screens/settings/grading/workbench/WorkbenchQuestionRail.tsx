@@ -22,6 +22,8 @@ export interface RailUnit {
 
 interface WorkbenchQuestionRailProps {
   header?: ReactNode;
+  /** Rendered under the question list, e.g. grade appeals. */
+  footer?: ReactNode;
   workspace?: boolean;
   units: RailUnit[];
   activeId: string;
@@ -43,6 +45,7 @@ interface WorkbenchQuestionRailProps {
 
 export function WorkbenchQuestionRail({
   header,
+  footer,
   workspace = false,
   units,
   activeId,
@@ -137,6 +140,7 @@ export function WorkbenchQuestionRail({
           );
         })}
       </nav>
+      {footer}
       {(examAi.state === "running" || (examAi.totalUnits ?? 0) > 0) && (
         <div className={styles.railFooter} aria-live="polite">
           <ProgressBar

@@ -59,6 +59,9 @@ import { WorkbenchAiModal, type AiMode, type AiRange } from "./grading/workbench
 import styles from "./grading/workbench/GradingWorkbench.module.scss";
 
 import { Button as KitButton } from "@/shared/ui/kit";
+import { useGradeAppeals } from "@/features/contest/hooks/useGradeAppeals";
+import GradeAppealDialog from "@/features/contest/components/GradeAppealDialog";
+import { GradeAppealList } from "@/features/contest/components/GradeAppealList";
 import { ExamHeaderActions } from "../exam/ExamWorkspaceSlots";
 
 type AiScope = "exam" | "question";
@@ -81,6 +84,7 @@ export default function ContestGradingWorkbenchScreen({ header, gradeAction, onE
   const data = useGradingData();
   const contestId = contest?.id ?? "";
   const resultsPublished = contest?.resultsPublished ?? false;
+  const { appeals, updateAppeal } = useGradeAppeals(contestId, resultsPublished);
   const [paper, setPaper] = useState<ExamPaper | null>(null);
   const [error, setError] = useState<string>();
   const [retry, setRetry] = useState(0);
@@ -482,6 +486,24 @@ export default function ContestGradingWorkbenchScreen({ header, gradeAction, onE
         }}
         onStartExam={() => setAiScope("exam")}
         onStopExam={() => void batch.stop()}
+        footer={
+          appeals.length > 0 && (
+            <section className={styles.railAppeals}>
+              <h3 className={styles.railAppealsTitle}>{t("gradeAppeal.title", "成績申訴")}</h3>
+              <GradeAppealList
+                appeals={appeals}
+                activeId={
+                  appeals.find((appeal) => String(appeal.student_id) === expanded && unitIds.has(appeal.question_id))?.id ??
+                  null
+                }
+                onSelect={(appeal) => {
+                  update({ grading_question: appeal.question_id, grading_student: String(appeal.student_id) });
+                  setExpanded(String(appeal.student_id));
+                }}
+              />
+            </section>
+          )
+        }
       />
       <main
         className={styles.main}
@@ -670,9 +692,26 @@ export default function ContestGradingWorkbenchScreen({ header, gradeAction, onE
             <span>{objective ? t("workbench.answer", "作答") : t("workbench.comment", "評語")}</span>
             <span>{t("workbench.sourceHeader", "來源")}</span>
           </div>
-          {visible.map((row) => (
+          {visible.map((row) => {
+            const appeal = appeals.find(
+              (item) => String(item.student_id) === row.studentId && unitIds.has(item.question_id),
+            );
+            return (
             <WorkbenchStudentRow
               key={row.studentId}
+              appeal={appeal}
+              appealPanel={
+                appeal && (
+                  <GradeAppealDialog
+                    inline
+                    managing
+                    contestId={contestId}
+                    appealId={appeal.id}
+                    onClose={() => openRow(null)}
+                    onChanged={updateAppeal}
+                  />
+                )
+              }
               row={row}
               questions={unit.questions}
               labels={labels}
@@ -694,7 +733,8 @@ export default function ContestGradingWorkbenchScreen({ header, gradeAction, onE
                 }
               }}
             />
-          ))}
+            );
+          })}
           {!visible.length && (
             <EmptyState title={t("grading.noMatchingStudents", "沒有符合搜尋條件的學生")} compact />
           )}
