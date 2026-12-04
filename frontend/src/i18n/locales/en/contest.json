@@ -173,7 +173,9 @@
       "cellTitleCoding": "{{student}} · {{question}} · {{status}} · {{score}} / {{max}} · {{tries}} submissions",
       "viewTable": "Table",
       "viewHeat": "Heatmap",
-      "views": "View"
+      "views": "View",
+      "otherKinds": "{{count}} other answers",
+      "shortFooter": "Unanswered {{unanswered}} · Ungraded {{ungraded}}"
     },
     "navigation": "Exam steps",
     "types": {

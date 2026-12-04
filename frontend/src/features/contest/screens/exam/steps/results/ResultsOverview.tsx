@@ -4,6 +4,7 @@ import { getQuestionTypeLabel } from "@/features/contest/constants/examLabels";
 import MarkdownRenderer from "@/shared/ui/markdown/MarkdownRenderer";
 import { formatScoreCompact } from "@/shared/utils/scoreFormat";
 import { MeterRow } from "./MeterRow";
+import { ShortAnswerGroups } from "./ShortAnswerGroups";
 import { questionAnchor, type ResultsQuestion } from "./resultsModel";
 import styles from "./ResultsOverview.module.scss";
 
@@ -56,13 +57,15 @@ function QuestionSection({ question, highlighted }: { question: ResultsQuestion;
         </p>
         <Prompt text={question.prompt} />
       </div>
-      <div className={styles.distribution}>
-        {question.distribution.map((row) => {
-          const share = total ? row.count / total : 0;
-          return <MeterRow key={row.label} wide label={row.correct ? row.label + " ✓" : row.label} ratio={share}
-            correct={row.correct} pending={row.pending} value={Math.round(share * 100) + "%"} />;
-        })}
-      </div>
+      {question.answerGroups ? <ShortAnswerGroups groups={question.answerGroups} /> : (
+        <div className={styles.distribution}>
+          {question.distribution.map((row) => {
+            const share = total ? row.count / total : 0;
+            return <MeterRow key={row.label} wide label={row.correct ? row.label + " ✓" : row.label} ratio={share}
+              correct={row.correct} pending={row.pending} value={Math.round(share * 100) + "%"} />;
+          })}
+        </div>
+      )}
     </section>
   );
 }

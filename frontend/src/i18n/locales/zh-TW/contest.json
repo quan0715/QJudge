@@ -173,7 +173,9 @@
       "cellTitleCoding": "{{student}} · {{question}} · {{status}} · {{score}} / {{max}} · 提交 {{tries}} 次",
       "viewTable": "表格",
       "viewHeat": "熱點",
-      "views": "顯示方式"
+      "views": "顯示方式",
+      "otherKinds": "其他 {{count}} 種",
+      "shortFooter": "未作答 {{unanswered}} 人 · 待批改 {{ungraded}}"
     },
     "navigation": "考試步驟",
     "types": {

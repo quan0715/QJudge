@@ -63,3 +63,10 @@ it("takes multiple-choice shares over students, not over picks", () => {
   expect(screen.getByText("100%")).toBeVisible();
   expect(screen.getByText("50%")).toBeVisible();
 });
+
+it("draws short answers as grouped answers instead of bars", () => {
+  render(<ResultsOverview questions={[{ ...choiceQuestion, kind: "short_answer", distribution: [],
+    answerGroups: { full: [{ text: "18", count: 2 }], partial: [], zero: [], ungraded: 0, unanswered: 0 } }]} highlightId={null} />);
+  expect(screen.getByRole("list", { name: "examWorkspace.results.full" })).toBeVisible();
+  expect(screen.queryByText("50%")).toBeNull();
+});

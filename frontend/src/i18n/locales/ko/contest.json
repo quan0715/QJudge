@@ -173,7 +173,9 @@
       "cellTitleCoding": "{{student}} · {{question}} · {{status}} · {{score}} / {{max}} · 제출 {{tries}}회",
       "viewTable": "표",
       "viewHeat": "히트맵",
-      "views": "보기"
+      "views": "보기",
+      "otherKinds": "기타 {{count}}종",
+      "shortFooter": "미응답 {{unanswered}}명 · 미채점 {{ungraded}}"
     },
     "navigation": "시험 단계",
     "types": {
