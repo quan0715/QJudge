@@ -28,7 +28,7 @@ export const BankGalleryCard = ({
   const cover = effectiveCoverUrl(coverUrl);
   const bannerStyle = cover
     ? {
-        backgroundImage: `linear-gradient(to bottom, color-mix(in srgb, var(--qj-tooltip) 45%, transparent) 0%, transparent 65%), url(${cover})`,
+        backgroundImage: `linear-gradient(to bottom, var(--qj-backdrop) 0%, transparent 65%), url(${cover})`,
       }
     : undefined;
   const content = (

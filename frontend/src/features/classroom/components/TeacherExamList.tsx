@@ -42,7 +42,10 @@ export function TeacherExamList({ contests, nowMs, onOpen }: Props) {
               suffix={t("classroomPage.submittedSuffix", "/ {{total}} 交卷", { total: exam.participantCount })}
             />
             <div className={styles.progressTrack} aria-hidden="true">
-              <div className={styles.progressFill} style={{ width: `${pct}%` }} />
+              <div
+                className={styles.progressFill}
+                style={{ width: `${pct}%`, minWidth: exam.submittedCount > 0 ? "4px" : undefined }}
+              />
             </div>
           </div>
         );

@@ -46,3 +46,19 @@
 .actions {
   gap: 8px;
 }
+
+@media (max-width: 672px) {
+  .header {
+    padding: 16px;
+
+    &[data-variant="classroom"] {
+      width: calc(100% - 32px);
+      margin-top: 20px;
+    }
+  }
+
+  .title {
+    font-size: 21px;
+    line-height: 28px;
+  }
+}

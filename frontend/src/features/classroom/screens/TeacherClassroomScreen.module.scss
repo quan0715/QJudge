@@ -35,3 +35,10 @@
   border-radius: 999px;
   background: var(--qj-text);
 }
+
+@media (max-width: 672px) {
+  .content {
+    width: calc(100% - 32px);
+    margin: 20px auto;
+  }
+}
