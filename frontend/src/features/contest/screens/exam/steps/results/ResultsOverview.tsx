@@ -36,7 +36,7 @@ function Prompt({ text }: { text: string }) {
 
 function QuestionSection({ question, highlighted }: { question: ResultsQuestion; highlighted: boolean }) {
   const { t } = useTranslation("contest");
-  const total = question.distribution.reduce((sum, row) => sum + row.count, 0);
+  const total = question.respondents ?? question.distribution.reduce((sum, row) => sum + row.count, 0);
   const kind = question.kind === "coding" ? t("examWorkspace.results.kindCoding") : getQuestionTypeLabel(question.kind);
   return (
     <section id={questionAnchor(question.id)} className={styles.question} data-highlight={highlighted}>

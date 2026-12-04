@@ -74,7 +74,8 @@ export function ResultsGrid({ data, mode, ranked, onJump, onOpenStudent, onOpenC
                   <button type="button" onClick={() => onOpenStudent(student.id)}>{student.name}</button>
                 </td>
                 {data.questions.map((question) => {
-                  const cell = data.cells.get(cellKey(question.id, student.id));
+                  // A question that does not count shows as unanswered, so the colours agree with the totals.
+                  const cell = question.counted ? data.cells.get(cellKey(question.id, student.id)) : undefined;
                   const cellTone = tone(cell);
                   if (mode === "table") {
                     return <td key={question.id} className={styles.value} data-tone={cellTone}>{tableText(student, cell)}</td>;

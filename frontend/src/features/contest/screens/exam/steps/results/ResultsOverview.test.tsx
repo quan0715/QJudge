@@ -56,3 +56,10 @@ it("previews a markdown prompt without code fences", () => {
   render(<ResultsOverview questions={[{ ...choiceQuestion, prompt: "Read:\n```cpp\nint x = (1 + 2) * 3;\n```" }]} highlightId={null} />);
   expect(screen.getByText("Read: int x = (1 + 2) * 3;")).toBeVisible();
 });
+
+it("takes multiple-choice shares over students, not over picks", () => {
+  render(<ResultsOverview questions={[{ ...choiceQuestion, kind: "multiple_choice", respondents: 2,
+    distribution: [{ label: "A", count: 2, correct: true }, { label: "B", count: 1 }, { label: "unanswered", count: 0 }] }]} highlightId={null} />);
+  expect(screen.getByText("100%")).toBeVisible();
+  expect(screen.getByText("50%")).toBeVisible();
+});

@@ -79,14 +79,18 @@ export function buildPaperResults(input: PaperResultsInput, labels: PaperResults
   const resultQuestions: ResultsQuestion[] = questions.map((question) => {
     const rows = input.students.map((student) => lookup.get(cellKey(question.questionId, student.studentId)));
     const answeredRows = rows.filter(hasAnswer);
+    // full_marks credits everyone with the full score, as the totals do.
+    const fullMarks = question.scorePolicy === "full_marks";
     input.students.forEach((student, index) => {
       cells.set(cellKey(question.questionId, student.studentId), {
-        score: rows[index]?.score ?? null,
+        score: fullMarks ? question.maxScore : rows[index]?.score ?? null,
         max: question.maxScore,
-        answered: hasAnswer(rows[index]),
+        answered: fullMarks || hasAnswer(rows[index]),
       });
     });
-    const scores = rows.flatMap((row) => (row && row.score !== null ? [row.score] : []));
+    const scores = fullMarks
+      ? input.students.map(() => question.maxScore)
+      : rows.flatMap((row) => (row && row.score !== null ? [row.score] : []));
     const counted = isCountedQuestion(question.scorePolicy);
     const average = counted && scores.length ? scores.reduce((sum, score) => sum + score, 0) / scores.length : null;
     const kind = question.questionType;
@@ -110,6 +114,7 @@ export function buildPaperResults(input: PaperResultsInput, labels: PaperResults
       average,
       rate: average === null || question.maxScore === 0 ? null : average / question.maxScore,
       distribution: [...answers, { label: labels.unanswered, count: input.students.length - answeredRows.length }],
+      respondents: input.students.length,
     };
   });
 

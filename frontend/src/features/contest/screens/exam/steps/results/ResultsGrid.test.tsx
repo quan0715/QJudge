@@ -87,3 +87,12 @@ it("renders only headers when nobody has submitted", () => {
   render(<ResultsGrid data={{ ...paperData, students: [] }} mode="table" ranked={false} onJump={noop} onOpenStudent={noop} />);
   expect(screen.getAllByRole("row")).toHaveLength(1);
 });
+
+it("shows a question that does not count as unanswered", () => {
+  const uncounted = { ...paperData, questions: [{ ...paperData.questions[0], counted: false }] };
+  const { container, unmount } = render(<ResultsGrid data={uncounted} mode="heat" ranked={false} onJump={vi.fn()} onOpenStudent={vi.fn()} />);
+  expect(container.querySelector("tbody [data-tone]")).toHaveAttribute("data-tone", "empty");
+  unmount();
+  render(<ResultsGrid data={uncounted} mode="table" ranked={false} onJump={vi.fn()} onOpenStudent={vi.fn()} />);
+  expect(within(screen.getAllByRole("row")[1]).getByText("—")).toBeInTheDocument();
+});

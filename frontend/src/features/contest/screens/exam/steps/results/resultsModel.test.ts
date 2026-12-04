@@ -10,6 +10,7 @@ describe("parseResultsView", () => {
     ["view=nonsense", "overview"],
     ["tab=standings", "heat"],
     ["grading_view=matrix", "table"],
+    ["tab=standings&grading_view=matrix", "table"],
     ["view=table&tab=standings", "table"],
   ])("parses %s as %s", (query, view) => {
     expect(parseResultsView(new URLSearchParams(query))).toBe(view);

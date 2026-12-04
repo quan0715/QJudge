@@ -96,6 +96,17 @@ describe("buildPaperResults", () => {
     expect(data.questions.find((item) => item.id === "q4")).toMatchObject({ counted: false, average: null, rate: null });
   });
 
+  it("shows a full-marks question as full for everyone it credits", () => {
+    const gift = question("q5", 5, "essay", { scorePolicy: "full_marks" });
+    const result = buildPaperResults({ questionProgress: [gift], students, answersByQuestion: new Map([["q5", [row(gift, "1", { text: "x" }, 0)]]]) }, labels);
+    expect(result.cells.get(cellKey("q5", "1"))).toEqual({ score: 2, max: 2, answered: true });
+    expect(result.questions[0]).toMatchObject({ average: 2, rate: 1 });
+  });
+
+  it("counts every student as a respondent so multiple picks do not shrink the shares", () => {
+    expect(data.questions.every((item) => item.respondents === students.length)).toBe(true);
+  });
+
   it("sorts students by total and puts students without answers last", () => {
     expect(data.students.map((student) => [student.id, student.total])).toEqual([["2", 9], ["1", 4], ["3", null]]);
     expect(data.students.every((student) => student.rank === null)).toBe(true);

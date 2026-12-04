@@ -24,6 +24,8 @@ export interface ResultsQuestion {
   /** average / maxScore, as a 0–1 ratio. */
   rate: number | null;
   distribution: DistributionRow[];
+  /** Students the shares are taken over; defaults to the sum of the rows. Multiple choice counts each pick. */
+  respondents?: number;
 }
 
 export interface ResultsStudent {
@@ -59,8 +61,9 @@ const VIEWS: readonly ResultsView[] = ["overview", "table", "heat"];
 export function parseResultsView(params: URLSearchParams): ResultsView {
   const view = params.get("view");
   if (view) return VIEWS.includes(view as ResultsView) ? (view as ResultsView) : "overview";
-  if (params.get("tab") === "standings") return "heat";
+  // Old matrix links arrive as tab=standings&grading_view=matrix, so the matrix check comes first.
   if (params.get("grading_view") === "matrix") return "table";
+  if (params.get("tab") === "standings") return "heat";
   return "overview";
 }
 
