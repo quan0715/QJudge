@@ -9,6 +9,8 @@ import { resolveRetiredAdminQuery } from "../../domain/retiredAdminQuery";
 import { getClassroomContestDashboardPath } from "../../domain/contestRoutePolicy";
 import { useAdminParticipantsPolling } from "../../hooks/useAdminParticipantsPolling";
 import { useExamGradingProgressQuery } from "../../hooks/useExamGradingProgress";
+import { useGradeAppeals } from "../../hooks/useGradeAppeals";
+import { isAwaitingStaff } from "../../domain/gradeAppeals";
 import { PageLoading } from "@/shared/ui/PageLoading";
 import { AppShell, Button, ConfirmDialog } from "@/shared/ui/kit";
 import { ExamEditGuard } from "./ExamEditGuard";
@@ -44,6 +46,14 @@ function Workspace({ contest, classroomId }: { contest: ContestDetail; classroom
   const needsProgress = contest.contestType === "paper_exam" && contest.status === "published" && now >= end;
   const grading = useExamGradingProgressQuery(contest.id, needsProgress);
   const progress = needsProgress ? grading.data ?? null : null;
+  const [appealsKey, setAppealsKey] = useState(0);
+  useEffect(() => {
+    const refresh = () => setAppealsKey((key) => key + 1);
+    window.addEventListener("focus", refresh);
+    return () => window.removeEventListener("focus", refresh);
+  }, []);
+  const { appeals } = useGradeAppeals(contest.id, needsProgress && contest.resultsPublished, appealsKey);
+  const pendingAppeals = appeals.filter(isAwaitingStaff).length;
   const natural = defaultExamStep({
     status: contest.status, contestType: contest.contestType, resultsPublished: contest.resultsPublished,
     startMs: start, endMs: end, pendingGrading: progress?.pending ?? null,
@@ -127,7 +137,7 @@ function Workspace({ contest, classroomId }: { contest: ContestDetail; classroom
   const previewPath = getClassroomContestDashboardPath(classroomId, contest.id) + "/exam-preview";
   return <ExamWorkspaceSlots.Provider value={{ actionHost, registerBeforeLeave, requestStep }}>
     <TeacherWorkspaceFrame>
-      <AppShell topBar={<ExamTopBar classroomId={classroomId} contest={contest} step={step} natural={natural} progress={progress} requestStep={requestStep} goTo={goTo} />}>
+      <AppShell topBar={<ExamTopBar classroomId={classroomId} contest={contest} step={step} natural={natural} progress={progress} appeals={pendingAppeals} requestStep={requestStep} goTo={goTo} />}>
         {/* The results step shows the exam in its own summary column. */}
         {step !== "results" && <ExamHeader contest={contest} count={participants.length} actions={<div ref={setActionHost} className={styles.actions} />} />}
         {saveError && <div role="alert">{saveError}</div>}

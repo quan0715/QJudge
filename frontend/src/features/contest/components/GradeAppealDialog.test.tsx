@@ -99,3 +99,11 @@ it("reports a failed load as an alert", async () => {
   render(<GradeAppealDialog contestId="c1" appealId={7} managing inline onClose={vi.fn()} onChanged={vi.fn()} />);
   expect(await screen.findByRole("alert")).toHaveTextContent("Offline");
 });
+
+it("leaves out the question and answer when the grader already shows them", async () => {
+  vi.mocked(api.getGradeAppeal).mockResolvedValue(ticket);
+  render(<GradeAppealDialog contestId="c1" appealId={7} managing inline showContext={false} onClose={vi.fn()} onChanged={vi.fn()} />);
+  expect(await screen.findByText("Please review")).toBeInTheDocument();
+  expect(screen.queryByRole("region", { name: "申訴題目與作答" })).toBeNull();
+  expect(screen.queryByText("Saved answer")).toBeNull();
+});

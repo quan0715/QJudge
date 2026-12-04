@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
   getContestStandings: vi.fn(),
   refreshContest: vi.fn(),
   refreshAllAdminData: vi.fn(),
+  appeals: [] as Array<{ id: number; status: string; waiting_for: string }>,
 }));
 
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
@@ -55,7 +56,9 @@ vi.mock("../../settings/grading", () => ({
     answersByQuestion: new Map([["q1", [answer]]]),
   }),
 }));
-vi.mock("../../../components/GradeAppealsPanel", () => ({ default: () => <p>appeals</p> }));
+vi.mock("../../../hooks/useGradeAppeals", () => ({
+  useGradeAppeals: (_contestId: string, enabled: boolean) => ({ appeals: enabled ? mocks.appeals : [] }),
+}));
 
 const board: ScoreboardData = {
   contestId: "exam", contestName: "Lab",
@@ -158,4 +161,20 @@ it("sends a coding student to the submissions filtered by that student", async (
   fireEvent.click(await screen.findByRole("button", { name: "學生 1" }));
   await waitFor(() => expect(probe.location?.pathname).toBe("/classrooms/1/contest/exam/admin/grade"));
   expect(probe.location?.search).toBe("?grading_student=u1");
+});
+
+it("links the results summary to grading with the pending count", () => {
+  mocks.appeals = [{ id: 1, status: "open", waiting_for: "staff" }, { id: 2, status: "closed", waiting_for: "student" }];
+  renderStep("paper_exam");
+  expect(screen.getByRole("link", { name: "examWorkspace.results.toGrading" })).toHaveAttribute("href", expect.stringMatching(/\/grade$/));
+  expect(screen.getByText("examWorkspace.results.appealsWaiting")).toBeVisible();
+  expect(screen.queryByText("appeals")).toBeNull();
+  mocks.appeals = [];
+});
+
+it("shows no appeals link for a coding exam", async () => {
+  mocks.getContestStandings.mockResolvedValue(board);
+  renderStep("coding");
+  await screen.findByText("A + B");
+  expect(screen.queryByRole("link", { name: "examWorkspace.results.toGrading" })).toBeNull();
 });

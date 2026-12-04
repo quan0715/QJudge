@@ -27,10 +27,12 @@ interface Props {
   onClose: () => void;
   onChanged: (ticket: GradeAppealDetail) => void;
   inline?: boolean;
+  /** Show the question and the saved answer; off where the page already shows them. */
+  showContext?: boolean;
   refreshKey?: number;
 }
 
-export default function GradeAppealDialog({ contestId, appealId, answerId, questionPrompt, questionLabel, managing, gradingHref, onClose, onChanged, inline = false, refreshKey = 0 }: Props) {
+export default function GradeAppealDialog({ contestId, appealId, answerId, questionPrompt, questionLabel, managing, gradingHref, onClose, onChanged, inline = false, showContext = true, refreshKey = 0 }: Props) {
   const [ticket, setTicket] = useState<GradeAppealDetail | null>(null);
   const [currentId, setCurrentId] = useState(appealId);
   const [draft, setDraft] = useState("");
@@ -159,7 +161,7 @@ export default function GradeAppealDialog({ contestId, appealId, answerId, quest
         {loading ? <div className={styles.loading} aria-busy="true" /> : error ? (
           <p className={styles.error} role="alert">{error}</p>
         ) : <>
-          <section className={styles.context} aria-label={t("gradeAppeal.contextRegion", "申訴題目與作答")}>
+          {showContext && <section className={styles.context} aria-label={t("gradeAppeal.contextRegion", "申訴題目與作答")}>
             <h4 className={styles.sectionTitle}>{t("gradeAppeal.question", "題目")}</h4>
             <MarkdownRenderer>{ticket?.answer.question_prompt ?? ticket?.question_prompt ?? questionPrompt ?? t("gradeAppeal.promptFallback", "請說明這題需要重新檢視的部分。")}</MarkdownRenderer>
             {ticket && <>
@@ -169,7 +171,7 @@ export default function GradeAppealDialog({ contestId, appealId, answerId, quest
                 <MarkdownRenderer>{ticket.answer.feedback}</MarkdownRenderer>
               </div>}
             </>}
-          </section>
+          </section>}
           <section aria-label={t("gradeAppeal.thread", "申訴對話")} className={styles.conversation}>
             <h4 className={styles.sectionTitle}>{t("gradeAppeal.thread", "申訴對話")}{ticket ? ` · ${ticket.messages.length}` : ""}</h4>
             <ol className={styles.thread}>

@@ -45,6 +45,13 @@ vi.mock("@/infrastructure/api/repositories/classroom.repository", () => ({
   getClassroom: async () => ({ id: "c", name: "班級", contests: [{ contestId: "e", contestName: "期末考" }] }),
 }));
 vi.mock("@/shared/contexts/PageContextProvider", () => ({ usePublishPageContext: () => {} }));
+const appealState = vi.hoisted(() => ({ appeals: [] as Array<{ id: number; status: string; waiting_for: string }>, refreshKeys: [] as number[] }));
+vi.mock("@/features/contest/hooks/useGradeAppeals", () => ({
+  useGradeAppeals: (_contestId: string, enabled: boolean, refreshKey = 0) => {
+    appealState.refreshKeys.push(refreshKey);
+    return { appeals: enabled ? appealState.appeals : [] };
+  },
+}));
 function Location() {
   const { pathname, search } = useLocation();
   const navigate = useNavigate();
@@ -66,7 +73,7 @@ function start(path: string) {
   const result = render(tree());
   return () => result.rerender(tree());
 }
-beforeEach(() => { state.contest = { ...contest }; state.initialLoading = false; state.rosterAvailable = true; state.rosterStale = false; state.started = 2; retryRoster.mockClear(); summary.mockReset(); });
+beforeEach(() => { state.contest = { ...contest }; state.initialLoading = false; state.rosterAvailable = true; state.rosterStale = false; state.started = 2; retryRoster.mockClear(); summary.mockReset(); appealState.appeals = []; appealState.refreshKeys = []; });
 
 it("opens proctoring for an active exam and marks its link current", async () => {
   start(root);
@@ -214,4 +221,30 @@ it.each([
   expect(attemptEdit("Question editor")).toBe(true);
   expect(screen.queryByRole("alert")).toBeNull();
   expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+it("shows the pending appeal count next to grading once results are out", async () => {
+  state.contest = { ...contest, endTime: "2020-01-02", resultsPublished: true };
+  summary.mockResolvedValue({ questions: [] });
+  appealState.appeals = [{ id: 1, status: "open", waiting_for: "staff" }, { id: 2, status: "open", waiting_for: "student" }];
+  start(root + "/results");
+  expect(await screen.findByText(/申訴 1/)).toBeVisible();
+});
+
+it("refreshes the appeal count when the window regains focus", async () => {
+  state.contest = { ...contest, endTime: "2020-01-02", resultsPublished: true };
+  summary.mockResolvedValue({ questions: [] });
+  start(root + "/results");
+  await waitFor(() => expect(summary).toHaveBeenCalled());
+  fireEvent.focus(window);
+  await waitFor(() => expect(appealState.refreshKeys.at(-1)).toBe(1));
+});
+
+it("leaves the appeal count off before results are released", async () => {
+  state.contest = { ...contest, endTime: "2020-01-02" };
+  summary.mockResolvedValue({ questions: [] });
+  appealState.appeals = [{ id: 1, status: "open", waiting_for: "staff" }];
+  start(root + "/grade");
+  await waitFor(() => expect(summary).toHaveBeenCalled());
+  expect(screen.queryByText(/申訴/)).toBeNull();
 });

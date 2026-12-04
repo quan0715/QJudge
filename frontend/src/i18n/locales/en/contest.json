@@ -106,7 +106,8 @@
     "grade": {
       "finish": "Finish grading and view results →",
       "aiRemaining": "Grade {{count}} remaining with AI",
-      "filters": "Filters"
+      "filters": "Filters",
+      "appealsMeta": "{{count}} appeals"
     },
     "proctor": {
       "roster": "Examinees",

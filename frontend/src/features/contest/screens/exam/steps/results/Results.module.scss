@@ -43,11 +43,6 @@
   min-height: 320px;
 }
 
-.legacy {
-  padding: 24px 32px;
-  border-top: 1px solid var(--qj-border);
-}
-
 @media (max-width: 1056px) {
   .page {
     grid-template-columns: minmax(0, 1fr);

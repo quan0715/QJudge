@@ -7,10 +7,11 @@ import { getContestStandings } from "@/infrastructure/api/repositories/contest.r
 import { exportContestResults } from "@/infrastructure/api/repositories/contestExports.repository";
 import { ConfirmDialog } from "@/shared/ui/kit";
 import { formatDate } from "@/shared/utils/format";
-import GradeAppealsPanel from "../../../components/GradeAppealsPanel";
 import { useContestResultDashboard } from "../../../components/admin/statistics/useContestResultDashboard";
 import { useContest, useContestAdmin } from "../../../contexts";
 import { examStepPath } from "../../../domain/examLifecycle";
+import { isAwaitingStaff } from "../../../domain/gradeAppeals";
+import { useGradeAppeals } from "../../../hooks/useGradeAppeals";
 import type { AdminPanelProps } from "../../../modules/types";
 import { useGradingData } from "../../settings/grading";
 import { buildCodingResults } from "./results/codingResults";
@@ -43,6 +44,7 @@ export default function ResultsStep({ contest, contestId }: AdminPanelProps) {
   const view = parseResultsView(searchParams);
   const [version, setVersion] = useState(0);
   const dashboard = useContestResultDashboard(contest, version);
+  const { appeals } = useGradeAppeals(contestId, contest?.contestType === "paper_exam", version);
   const isPaper = contest?.contestType === "paper_exam";
   const grading = useGradingData({ participantsOverride: participants, refetchOnParticipantsChange: false });
   const standings = useQuery({
@@ -146,6 +148,9 @@ export default function ResultsStep({ contest, contestId }: AdminPanelProps) {
         error={error}
         onTogglePublish={() => setConfirming(true)}
         onExport={() => void act(true)}
+        appeals={isPaper && classroomId
+          ? { pending: appeals.filter(isAwaitingStaff).length, href: examStepPath(classroomId, contestId, "grade") }
+          : undefined}
         onJump={jump}
       />
     </div>
@@ -164,7 +169,6 @@ export default function ResultsStep({ contest, contestId }: AdminPanelProps) {
         : <ResultsGrid data={data} mode={view} ranked={!isPaper} onJump={jump}
             onOpenStudent={(studentId) => openGrading(isPaper ? paperStudentSearch(studentId, data.questions, data.cells) : codingStudentSearch(studentId))}
             onOpenCell={isPaper ? (questionId, studentId) => openGrading(paperCellSearch(questionId, studentId)) : undefined} />}
-      {isPaper && <div className={styles.legacy}><GradeAppealsPanel contestId={contestId} refreshKey={version} /></div>}
     </section>
     <ConfirmDialog open={confirming} title={toggleLabel} body={t(published ? "examWorkspace.results.retractBody" : "examWorkspace.results.releaseBody")}
       confirmLabel={toggleLabel} cancelLabel={tc("button.cancel")} onCancel={() => setConfirming(false)} onConfirm={() => void act()} danger={published} />

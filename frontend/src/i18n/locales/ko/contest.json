@@ -106,7 +106,8 @@
     "grade": {
       "finish": "채점을 마치고 성적으로 이동 →",
       "aiRemaining": "남은 {{count}}건 AI 채점",
-      "filters": "필터"
+      "filters": "필터",
+      "appealsMeta": "이의 {{count}}"
     },
     "proctor": {
       "roster": "응시자",

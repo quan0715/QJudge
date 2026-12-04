@@ -106,7 +106,8 @@
     "grade": {
       "finish": "完成批改，前往成績 →",
       "aiRemaining": "AI 批改剩餘 {{count}} 份",
-      "filters": "篩選"
+      "filters": "篩選",
+      "appealsMeta": "申訴 {{count}}"
     },
     "proctor": {
       "roster": "考生",

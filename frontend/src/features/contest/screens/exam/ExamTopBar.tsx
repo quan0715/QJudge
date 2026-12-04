@@ -11,10 +11,12 @@ import styles from "./ExamWorkspaceScreen.module.scss";
 type Props = {
   classroomId: string; contest: ContestDetail; step: ExamStep; natural: ExamStep;
   progress: { graded: number; pending: number } | null;
+  /** Grade appeals waiting for a teacher's reply. */
+  appeals: number;
   requestStep: (step: ExamStep) => void; goTo: (path: string) => void;
 };
 
-export function ExamTopBar({ classroomId, contest, step, natural, progress, requestStep, goTo }: Props) {
+export function ExamTopBar({ classroomId, contest, step, natural, progress, appeals, requestStep, goTo }: Props) {
   const { t } = useTranslation("contest");
   const { data: classroom } = useQuery({
     queryKey: ["teacher-classroom", classroomId], queryFn: async () => (await getClassroom(classroomId)) ?? null,
@@ -31,7 +33,8 @@ export function ExamTopBar({ classroomId, contest, step, natural, progress, requ
       <Switcher label={contest.name} items={exams} onSelect={(id) => { if (id !== contest.id) goTo(examStepPath(classroomId, id)); }} />
       <ToolbarDivider />
       {EXAM_STEPS.map((item, i) => {
-        const meta = item === "grade" && progress ? progress.graded + "/" + (progress.graded + progress.pending)
+        const meta = item === "grade" && progress
+          ? [progress.graded + "/" + (progress.graded + progress.pending), appeals > 0 ? t("examWorkspace.grade.appealsMeta", { count: appeals }) : ""].filter(Boolean).join(" · ")
           : item === "results" && !contest.resultsPublished ? t("examWorkspace.results.unpublished") : undefined;
         return <LifecycleStep key={item} index={i + 1} state={states[item]} label={t("examWorkspace.steps." + item)}
           meta={meta} to={examStepPath(classroomId, contest.id, item)} onClick={(event) => {

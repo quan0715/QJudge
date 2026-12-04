@@ -705,6 +705,7 @@ export default function ContestGradingWorkbenchScreen({ header, gradeAction, onE
                   <GradeAppealDialog
                     inline
                     managing
+                    showContext={false}
                     contestId={contestId}
                     appealId={appeal.id}
                     onClose={() => openRow(null)}

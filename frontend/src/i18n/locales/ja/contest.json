@@ -106,7 +106,8 @@
     "grade": {
       "finish": "採点を終えて成績へ →",
       "aiRemaining": "残り {{count}} 件を AI で採点",
-      "filters": "絞り込み"
+      "filters": "絞り込み",
+      "appealsMeta": "異議 {{count}}"
     },
     "proctor": {
       "roster": "受験者",
