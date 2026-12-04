@@ -27,6 +27,13 @@
     line-height: 26px;
   }
 
+  &[data-size="sm"] {
+    font-size: 18px;
+    line-height: 22px;
+    font-weight: 400;
+    color: var(--qj-text-secondary);
+  }
+
   &[data-ink="true"] {
     font-family: "EB Garamond", Georgia, serif;
     font-style: italic;

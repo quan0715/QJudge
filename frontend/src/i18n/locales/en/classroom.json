@@ -2,12 +2,12 @@
   "activitySchedule": {
     "announcementLabel": "Announcement",
     "previewDescription": "Description",
-    "previewDescriptionEmpty": "This contest does not have additional details yet.",
+    "previewDescriptionEmpty": "This exam does not have additional details yet.",
     "previewEndTime": "End time",
-    "previewEnter": "Go to contest",
+    "previewEnter": "Open exam",
     "previewParticipants": "Participants",
     "previewStartTime": "Start time",
-    "previewTypeExam": "Exam / contest"
+    "previewTypeExam": "Exam"
   },
   "addMembers": "Add Members",
   "addMembersFailed": "Failed to add members",

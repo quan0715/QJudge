@@ -1,4 +1,3 @@
-import { ClickableTile, Tile } from "@carbon/react";
 import { Document } from "@carbon/icons-react";
 import type { BankCategory } from "@/core/entities/question-bank.entity";
 import { EntityMark } from "@/shared/ui/avatar";
@@ -28,7 +27,9 @@ export const BankGalleryCard = ({
 }: BankGalleryCardProps) => {
   const cover = effectiveCoverUrl(coverUrl);
   const bannerStyle = cover
-    ? { backgroundImage: `linear-gradient(to bottom, rgba(0,0,0,0.45) 0%, transparent 65%), url(${cover})` }
+    ? {
+        backgroundImage: `linear-gradient(to bottom, color-mix(in srgb, var(--qj-tooltip) 45%, transparent) 0%, transparent 65%), url(${cover})`,
+      }
     : undefined;
   const content = (
     <>
@@ -43,11 +44,9 @@ export const BankGalleryCard = ({
       </div>
 
       <div className={styles.body}>
-        <p className={styles.description}>
-          by {provider}
-        </p>
+        <p className={styles.description}>by {provider}</p>
         <p className={styles.meta}>
-          <Document size={14} aria-hidden />
+          <Document size={14} aria-hidden="true" />
           {questionCount}
         </p>
       </div>
@@ -62,7 +61,7 @@ export const BankGalleryCard = ({
           <p>
             by {provider}
             {" · "}
-            <Document size={12} aria-hidden /> {questionCount}
+            <Document size={12} aria-hidden="true" /> {questionCount}
           </p>
         </div>
       </div>
@@ -71,11 +70,15 @@ export const BankGalleryCard = ({
 
   if (onClick) {
     return (
-      <ClickableTile onClick={onClick} className={`${styles.galleryCard} ${styles.clickableCard}`}>
+      <button
+        type="button"
+        onClick={onClick}
+        className={`${styles.galleryCard} ${styles.clickableCard}`}
+      >
         {content}
-      </ClickableTile>
+      </button>
     );
   }
 
-  return <Tile className={styles.galleryCard}>{content}</Tile>;
+  return <div className={styles.galleryCard}>{content}</div>;
 };

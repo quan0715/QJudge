@@ -22,16 +22,29 @@ type Props = {
   nowMs: number;
   announcements: ReactNode;
   onCreate: () => void;
+  onCreateAnnouncement?: () => void;
   onRefresh: () => Promise<void>;
   onArchive: () => Promise<void>;
 };
 
-export function TeacherClassroomScreen({ classroom, activePanel, nowMs, announcements, onCreate, onRefresh, onArchive }: Props) {
+export function TeacherClassroomScreen({ classroom, activePanel, nowMs, announcements, onCreate, onCreateAnnouncement, onRefresh, onArchive }: Props) {
   const { t } = useTranslation("classroom");
   const navigate = useNavigate();
   const [addingMembers, setAddingMembers] = useState(false);
   const students = classroom.members.filter((member) => member.role === "student").length;
   const tas = classroom.members.filter((member) => member.role === "ta").length;
+  const actions =
+    activePanel === "exams" ? (
+      <Button kind="primary" onClick={onCreate} data-testid="classroom-create-contest-btn">
+        <Add size={16} />
+        {t("classroomPage.createExam", "建立考試")}
+      </Button>
+    ) : activePanel === "announcements" && onCreateAnnouncement ? (
+      <Button kind="primary" onClick={onCreateAnnouncement} data-testid="classroom-create-announcement-btn">
+        <Add size={16} />
+        {t("createAnnouncement", "發佈公告")}
+      </Button>
+    ) : undefined;
   return <TeacherWorkspaceFrame>
     <AppShell topBar={<ClassroomTopBar classroom={classroom} active={activePanel} />}>
       {activePanel === "settings"
@@ -39,7 +52,7 @@ export function TeacherClassroomScreen({ classroom, activePanel, nowMs, announce
         : <>
           <PageHeader variant="classroom" leading={<EntityMark name={classroom.name} identity={classroom.id} icon={classroom.icon} size="lg" teacher />}
             title={classroom.name} meta={<>{classroom.description && <><span>{classroom.description}</span> · </>}{t("classroomPage.memberCounts", "學生 {{students}} 人 · 助教 {{tas}} 人", { students, tas })}</>}
-            actions={activePanel === "exams" && <Button kind="primary" onClick={onCreate} data-testid="classroom-create-contest-btn"><Add size={16} />{t("classroomPage.createExam", "建立考試")}</Button>} />
+            actions={actions} />
           <div className={styles.content}>
             {activePanel === "exams" && <TeacherExamList contests={classroom.contests} nowMs={nowMs} onOpen={(id) => navigate(examStepPath(classroom.id, id))} />}
             {activePanel === "announcements" && announcements}

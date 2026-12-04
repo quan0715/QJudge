@@ -28,6 +28,7 @@ it("groups exams in lifecycle order, skips empty groups, and opens the selected 
   const running = screen.getByRole("button", { name: "現場測驗" });
   expect(running).toHaveTextContent("12");
   expect(running).toHaveTextContent("/ 20 交卷");
+  expect(running.querySelector("[style*='60%']")).toBeInTheDocument();
   expect(within(screen.getByRole("button", { name: "已公布" })).getByText("成績已公布")).toHaveAttribute("data-tone", "success");
   expect(within(screen.getByRole("button", { name: "未公布" })).getByText("成績未公布")).toHaveAttribute("data-tone", "neutral");
   fireEvent.click(running);

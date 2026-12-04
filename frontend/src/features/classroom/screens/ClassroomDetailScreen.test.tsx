@@ -148,7 +148,13 @@ describe("ClassroomDetailScreen", () => {
     renderScreen();
     expect(await screen.findByText("期中考")).toBeInTheDocument();
     expect(await screen.findByText("86")).toBeInTheDocument();
-    expect(screen.getByTestId("student-layout")).toBeInTheDocument();
+    expect(screen.queryByTestId("student-layout")).toBeNull();
+    expect(screen.getByRole("heading", { level: 1, name: "資料結構" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "考試" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "公告" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "成員" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "成績總表" })).toBeNull();
+    expect(screen.queryByTestId("classroom-settings-gear")).toBeNull();
     expect(mocks.getClassroomMyResults).toHaveBeenCalledTimes(1);
     expect(mocks.getClassroomMyResults).toHaveBeenCalledWith("c1");
     expect(screen.queryByRole("button", { name: "建立考試" })).toBeNull();
@@ -212,8 +218,10 @@ describe("ClassroomDetailScreen", () => {
   it("redirects a student from the settings path to their classroom", async () => {
     mocks.getClassroom.mockResolvedValue(detail({ currentUserRole: "member" }));
     renderScreen("/classrooms/c1/settings");
-    expect(await screen.findByTestId("student-layout")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "資料結構" })).toBeInTheDocument();
+    expect(screen.queryByTestId("student-layout")).toBeNull();
     expect(screen.queryByRole("heading", { name: "教室設定" })).toBeNull();
+    expect(screen.queryByTestId("classroom-settings-gear")).toBeNull();
   });
 
   it("still renders student exams panel when my-results rejects", async () => {

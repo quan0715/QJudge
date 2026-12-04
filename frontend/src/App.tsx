@@ -127,9 +127,7 @@ function App() {
                         {/* Protected Routes (Dashboard, Problems, etc.) */}
                         <Route element={<RequireAuth />}>
                           <Route element={<RequireCompletedOnboarding />}>
-                            <Route element={<MainLayout />}>
-                              {classroomLandingRoute}
-                            </Route>
+                            {classroomLandingRoute}
                             {classroomDetailRoute}
 
                             {/* Classroom Contest - ContestProvider wraps MainLayout/WorkspaceShell */}
@@ -163,8 +161,8 @@ function App() {
                         {/* Teacher/Admin Routes */}
                         <Route element={<RequireTeacherOrAdmin />}>
                           <Route element={<RequireCompletedOnboarding />}>
+                            {questionBankListRoute}
                             <Route element={<MainLayout />}>
-                              {questionBankListRoute}
                               {questionBankDetailRoute}
                               <Route
                                 path="/chat"

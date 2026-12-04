@@ -30,7 +30,22 @@ export function TeacherExamList({ contests, nowMs, onOpen }: Props) {
           (dateFormat.format(start) === dateFormat.format(end) ? "" : dateFormat.format(end) + " ") + timeFormat.format(end);
       }
       if (group === "running" && exam.submittedCount !== null) {
-        trailing = <Numeral size="md" value={exam.submittedCount} suffix={t("classroomPage.submittedSuffix", "/ {{total}} 交卷", { total: exam.participantCount })} />;
+        const pct =
+          exam.participantCount > 0
+            ? Math.min(100, Math.round((exam.submittedCount / exam.participantCount) * 100))
+            : 0;
+        trailing = (
+          <div className={styles.progressStack}>
+            <Numeral
+              size="md"
+              value={exam.submittedCount}
+              suffix={t("classroomPage.submittedSuffix", "/ {{total}} 交卷", { total: exam.participantCount })}
+            />
+            <div className={styles.progressTrack} aria-hidden="true">
+              <div className={styles.progressFill} style={{ width: `${pct}%` }} />
+            </div>
+          </div>
+        );
       }
       if (group === "upcoming" && Number.isFinite(start)) trailing = <Tag>{timeFormat.format(start)}</Tag>;
     } else if (group === "drafts") {
@@ -49,7 +64,9 @@ export function TeacherExamList({ contests, nowMs, onOpen }: Props) {
   if (!contests.length) return <p>{t("exams.empty", "尚無考試")}</p>;
   return <div className={styles.groups}>{sections.map(([group, fallback]) => groups[group].length > 0 && (
     <section key={group}>
-      <SectionHeader>{t("classroomPage.groups." + group, fallback)}</SectionHeader>
+      <SectionHeader accent={group === "running" ? "live" : undefined} count={groups[group].length}>
+        {t("classroomPage.groups." + group, fallback)}
+      </SectionHeader>
       {groups[group].map((exam) => renderRow(exam, group))}
     </section>
   ))}</div>;

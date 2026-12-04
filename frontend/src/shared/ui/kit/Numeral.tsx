@@ -4,7 +4,7 @@ import styles from "./Numeral.module.scss";
 type NumeralProps = {
   value: ReactNode;
   suffix?: ReactNode;
-  size?: "lg" | "md";
+  size?: "sm" | "md" | "lg";
   ink?: boolean;
 };
 

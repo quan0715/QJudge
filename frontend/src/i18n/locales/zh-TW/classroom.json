@@ -2,12 +2,12 @@
   "activitySchedule": {
     "announcementLabel": "公告",
     "previewDescription": "說明",
-    "previewDescriptionEmpty": "這個競賽目前沒有補充說明。",
+    "previewDescriptionEmpty": "這場考試目前沒有補充說明。",
     "previewEndTime": "結束時間",
-    "previewEnter": "前往競賽",
+    "previewEnter": "前往考試",
     "previewParticipants": "參與人數",
     "previewStartTime": "開始時間",
-    "previewTypeExam": "考試 / 競賽"
+    "previewTypeExam": "考試"
   },
   "addMembers": "新增成員",
   "addMembersFailed": "新增成員失敗",

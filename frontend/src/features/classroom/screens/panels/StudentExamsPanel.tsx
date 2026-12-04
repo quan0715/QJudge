@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { Button, Tag } from "@carbon/react";
+import { Pin } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import type {
   BoundContest,
@@ -7,15 +7,14 @@ import type {
   ClassroomDetail,
   ClassroomMyResult,
 } from "@/core/entities/classroom.entity";
-import { formatDate } from "@/shared/utils/format";
+import { Button, ListRow, Numeral, SectionHeader, Tag } from "@/shared/ui/kit";
 import { formatScoreCompact } from "@/shared/utils/scoreFormat";
-import { ExamRow, ExamRowList } from "../../components/ExamRow";
 import {
   examRowDateMs,
   groupClassroomExams,
   type ClassroomExamGroup,
 } from "../../domain/classroomExamGroups";
-import styles from "./ExamsPanel.module.scss";
+import styles from "./StudentExamsPanel.module.scss";
 
 const ANNOUNCEMENT_LIMIT = 4;
 
@@ -24,25 +23,26 @@ interface StudentExamsPanelProps {
   /** null while loading or after the request failed. */
   myResults: ClassroomMyResult[] | null;
   nowMs: number;
+  hideDescription?: boolean;
   onEnterExam: (contestId: string) => void;
   onPreviewExam: (contest: BoundContest) => void;
   onViewAllAnnouncements: () => void;
   onViewAnnouncement: (announcement: ClassroomAnnouncement) => void;
 }
 
-const shortTime = (iso: string) =>
-  iso ? formatDate(iso, { includeYear: false, includeSeconds: false }) : "";
-
 export const StudentExamsPanel: React.FC<StudentExamsPanelProps> = ({
   classroom,
   myResults,
   nowMs,
+  hideDescription = false,
   onEnterExam,
   onPreviewExam,
   onViewAllAnnouncements,
   onViewAnnouncement,
 }) => {
   const { t, i18n } = useTranslation("classroom");
+  const language = i18n.language || "zh-TW";
+
   const groups = useMemo(
     () => groupClassroomExams(classroom.contests, nowMs),
     [classroom.contests, nowMs],
@@ -58,62 +58,85 @@ export const StudentExamsPanel: React.FC<StudentExamsPanelProps> = ({
       ),
     [classroom.announcements],
   );
-  const dayFormat = new Intl.DateTimeFormat(i18n.language || "zh-TW", {
-    month: "2-digit",
-    day: "2-digit",
-  });
+
+  const monthFormat = new Intl.DateTimeFormat(language, { month: "short" });
+  const dateFormat = new Intl.DateTimeFormat(language, { month: "numeric", day: "numeric" });
+  const timeFormat = new Intl.DateTimeFormat(language, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  const dayFormat = new Intl.DateTimeFormat(language, { month: "2-digit", day: "2-digit" });
+
+  const formatShort = (iso: string) => {
+    const ms = Date.parse(iso);
+    if (!Number.isFinite(ms)) return "";
+    return `${dateFormat.format(ms)} ${timeFormat.format(ms)}`;
+  };
 
   const endedTrailing = (contest: BoundContest) => {
     if (!contest.resultsPublished) {
-      return <Tag type="gray" size="sm">{t("exams.resultsUnpublished", "成績未公布")}</Tag>;
+      return <Tag>{t("exams.resultsUnpublished", "成績未公布")}</Tag>;
     }
     if (myResults === null) {
-      return <Tag type="gray" size="sm">{t("exams.resultsPublished", "成績已公布")}</Tag>;
+      return <Tag tone="success">{t("exams.resultsPublished", "成績已公布")}</Tag>;
     }
     const result = resultById.get(contest.contestId);
     if (!result || result.score === null) {
-      return <Tag type="gray" size="sm">{t("exams.absent", "未參加")}</Tag>;
+      return <Tag>{t("exams.absent", "未參加")}</Tag>;
     }
     return (
-      <span className={styles.score}>
-        {formatScoreCompact(result.score)}
-        <span className={styles.scoreMax}> / {formatScoreCompact(result.maxScore)}</span>
-      </span>
+      <Numeral
+        ink
+        size="md"
+        value={formatScoreCompact(result.score)}
+        suffix={` / ${formatScoreCompact(result.maxScore)}`}
+      />
     );
   };
 
   const renderRow = (contest: BoundContest, group: ClassroomExamGroup) => {
+    const stamp = examRowDateMs(contest, group);
+    const date = stamp === null ? null : new Date(stamp);
     let meta: React.ReactNode = null;
     let trailing: React.ReactNode = null;
+    let trailingInteractive = false;
+    let showChevron = false;
+
     if (group === "running") {
-      meta = t("exams.endsAt", "{{time}} 截止", { time: shortTime(contest.contestEndTime) });
-      trailing = resultById.get(contest.contestId)?.submitted ? (
-        <Tag type="gray" size="sm">{t("exams.submitted", "已交卷")}</Tag>
-      ) : (
-        <Button kind="primary" size="sm" onClick={() => onEnterExam(contest.contestId)}>
-          {t("exams.enter", "進入考試")}
-        </Button>
-      );
+      const ends = formatShort(contest.contestEndTime);
+      meta = ends ? t("exams.endsAt", "{{time}} 截止", { time: ends }) : null;
+      if (resultById.get(contest.contestId)?.submitted) {
+        trailing = <Tag tone="success">{t("exams.submitted", "已交卷")}</Tag>;
+        showChevron = true;
+      } else {
+        trailingInteractive = true;
+        trailing = (
+          <Button kind="primary" size="sm" onClick={() => onEnterExam(contest.contestId)}>
+            {t("exams.enter", "進入考試")}
+          </Button>
+        );
+      }
     } else if (group === "upcoming") {
-      const startsAt = t("exams.startsAt", "{{time}} 開始", {
-        time: shortTime(contest.contestStartTime),
-      });
-      meta =
-        contest.contestType === "paper_exam"
-          ? `${startsAt} · ${t("exams.paper", "紙本")}`
-          : startsAt;
-      trailing = <Tag type="gray" size="sm">{t("exams.notStarted", "未開始")}</Tag>;
+      const starts = formatShort(contest.contestStartTime);
+      const startsAt = starts ? t("exams.startsAt", "{{time}} 開始", { time: starts }) : "";
+      const paperLabel = contest.contestType === "paper_exam" ? t("exams.paper", "紙本") : "";
+      meta = [startsAt, paperLabel].filter(Boolean).join(" · ") || null;
+      trailing = <Tag>{t("exams.notStarted", "未開始")}</Tag>;
+      showChevron = true;
     } else {
       trailing = endedTrailing(contest);
+      showChevron = true;
     }
+
     return (
-      <ExamRow
+      <ListRow
         key={contest.contestId}
-        dateMs={examRowDateMs(contest, group)}
+        month={date ? monthFormat.format(date) : ""}
+        day={date ? String(date.getDate()) : "—"}
         title={contest.contestName}
         meta={meta}
         trailing={trailing}
-        onClick={() => onPreviewExam(contest)}
+        trailingInteractive={trailingInteractive}
+        showChevron={showChevron}
+        highlight={group === "running"}
+        onOpen={() => onPreviewExam(contest)}
       />
     );
   };
@@ -128,24 +151,33 @@ export const StudentExamsPanel: React.FC<StudentExamsPanelProps> = ({
   return (
     <div className={styles.split}>
       <div className={styles.main}>
-        {classroom.description ? (
+        {!hideDescription && classroom.description ? (
           <p className={styles.description}>{classroom.description}</p>
         ) : null}
         {hasExams ? (
-          sections.map(([group, label]) =>
-            groups[group].length > 0 ? (
-              <section key={group} className={styles.section}>
-                <h3 className={styles.sectionLabel}>{label}</h3>
-                <ExamRowList>{groups[group].map((contest) => renderRow(contest, group))}</ExamRowList>
-              </section>
-            ) : null,
-          )
+          <div className={styles.groups}>
+            {sections.map(([group, label]) =>
+              groups[group].length > 0 ? (
+                <section key={group}>
+                  <SectionHeader
+                    accent={group === "running" ? "live" : undefined}
+                    count={groups[group].length}
+                  >
+                    {label}
+                  </SectionHeader>
+                  {groups[group].map((contest) => renderRow(contest, group))}
+                </section>
+              ) : null,
+            )}
+          </div>
         ) : (
           <p className={styles.empty}>{t("exams.empty", "尚無考試")}</p>
         )}
       </div>
       <aside className={styles.rail} aria-label={t("announcements", "公告")}>
-        <h3 className={styles.sectionLabel}>{t("announcements", "公告")}</h3>
+        <SectionHeader count={announcements.length > 0 ? announcements.length : undefined}>
+          {t("announcements", "公告")}
+        </SectionHeader>
         {announcements.length === 0 ? (
           <p className={styles.railEmpty}>{t("noAnnouncements", "尚無公告")}</p>
         ) : (
@@ -157,7 +189,12 @@ export const StudentExamsPanel: React.FC<StudentExamsPanelProps> = ({
                   className={styles.announcement}
                   onClick={() => onViewAnnouncement(announcement)}
                 >
-                  <span className={styles.announcementTitle}>{announcement.title}</span>
+                  <span className={styles.announcementTitle}>
+                    {announcement.isPinned && (
+                      <Pin size={12} className={styles.pinIcon} aria-hidden="true" />
+                    )}
+                    <span className={styles.announcementTitleText}>{announcement.title}</span>
+                  </span>
                   <span className={styles.announcementDate}>
                     {dayFormat.format(new Date(announcement.createdAt))}
                   </span>
@@ -167,9 +204,9 @@ export const StudentExamsPanel: React.FC<StudentExamsPanelProps> = ({
           </ul>
         )}
         {announcements.length > ANNOUNCEMENT_LIMIT ? (
-          <Button kind="ghost" size="sm" onClick={onViewAllAnnouncements}>
+          <button type="button" className={styles.viewAll} onClick={onViewAllAnnouncements}>
             {t("exams.viewAll", "查看全部")}
-          </Button>
+          </button>
         ) : null}
       </aside>
     </div>

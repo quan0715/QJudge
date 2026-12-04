@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Navigate, useMatch, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { Button } from "@carbon/react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Education } from "@carbon/icons-react";
 import type {
   BoundContest,
@@ -21,13 +19,17 @@ import {
   deleteClassroom,
   deleteAnnouncement,
 } from "@/infrastructure/api/repositories/classroom.repository";
+import { TeacherWorkspaceFrame } from "@/features/app/components/workspace/TeacherWorkspaceChrome";
+import { EntityMark } from "@/shared/ui/avatar";
+import { AppShell, Button, PageHeader } from "@/shared/ui/kit";
 import { AnnouncementModal } from "../components/AnnouncementModal";
 import CreateContestModal from "@/features/classroom/components/CreateContestModal";
-import ClassroomAdminLayout, {
+import {
   CLASSROOM_PANEL_ALIASES,
   getClassroomPanels,
   type ClassroomAdminPanelId,
 } from "@/features/classroom/components/ClassroomAdminLayout";
+import { ClassroomTopBar } from "../components/ClassroomTopBar";
 import { useAuth } from "@/features/auth/contexts/AuthContext";
 import {
   forgetLastClassroom,
@@ -39,8 +41,8 @@ import { AnnouncementViewModal } from "../components/AnnouncementViewModal";
 import { ClassroomContestPreviewModal } from "../components/ClassroomContestPreviewModal";
 import { StudentExamsPanel } from "./panels/StudentExamsPanel";
 import { TeacherClassroomScreen } from "./TeacherClassroomScreen";
-import MainLayout from "@/features/app/components/MainLayout";
 import { MembersPanel } from "./panels/MembersPanel";
+import teacherStyles from "./TeacherClassroomScreen.module.scss";
 
 import { CLASSROOM_OPEN_SETTINGS_QUERY } from "../constants/classroomUrlParams";
 import { useTabWithUrlParam } from "@/shared/hooks";
@@ -92,7 +94,6 @@ const ClassroomDetailView = ({ classroomId }: { classroomId?: string }) => {
       defaultKey: "exams",
       aliases: CLASSROOM_PANEL_ALIASES,
     });
-  const shouldReduceMotion = useReducedMotion();
   const latestRequest = useRef(0);
   const mounted = useRef(false);
   useEffect(() => {
@@ -252,7 +253,7 @@ const ClassroomDetailView = ({ classroomId }: { classroomId?: string }) => {
             : t("notFound", "找不到教室")}
         </p>
         <Button
-          kind="tertiary"
+          kind="secondary"
           size="sm"
           onClick={() => navigate("/classrooms")}
         >
@@ -271,33 +272,41 @@ const ClassroomDetailView = ({ classroomId }: { classroomId?: string }) => {
   const announcements = (
     <AnnouncementSection announcements={classroom.announcements} isPrivileged={Boolean(isPrivileged)}
       onCreateClick={() => { setEditingAnnouncement(null); setAnnouncementModalOpen(true); }}
-      onView={setViewingAnnouncement} groupPinned
+      onView={setViewingAnnouncement} groupPinned hideHeader
       description={!isPrivileged ? t("announcementArchiveSubtitle", "{{count}} 則公告", { count: classroom.announcements.length }) : undefined} />
   );
   return (
     <>
       {isPrivileged ? <TeacherClassroomScreen classroom={classroom} activePanel={settingsPage ? "settings" : activePanel}
         nowMs={nowMs} announcements={announcements} onCreate={() => setCreateContestOpen(true)}
+        onCreateAnnouncement={() => { setEditingAnnouncement(null); setAnnouncementModalOpen(true); }}
         onRefresh={refreshAll} onArchive={handleDeleteClassroom} /> : (
-        <MainLayout>
-          <ClassroomAdminLayout>
-            <div className="classroom-admin-page">
-              <div className="classroom-admin-panel">
-                <AnimatePresence mode="wait" initial={false}>
-                  <motion.div key={activePanel} className="classroom-admin-panel__motion"
-                    initial={shouldReduceMotion ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
-                    exit={shouldReduceMotion ? undefined : { opacity: 0, y: -8 }} transition={{ duration: 0.18, ease: "easeOut" }}>
-                    {activePanel === "exams" && <StudentExamsPanel classroom={classroom} myResults={myResults} nowMs={nowMs}
-                      onEnterExam={handleNavigateContest} onPreviewExam={setPreviewContest}
-                      onViewAllAnnouncements={() => handlePanelChange("announcements")} onViewAnnouncement={setViewingAnnouncement} />}
-                    {activePanel === "announcements" && announcements}
-                    {activePanel === "members" && <MembersPanel classroom={classroom} />}
-                  </motion.div>
-                </AnimatePresence>
-              </div>
+        <TeacherWorkspaceFrame>
+          <AppShell topBar={<ClassroomTopBar classroom={classroom} active={activePanel} isPrivileged={false} />}>
+            <PageHeader
+              variant="classroom"
+              leading={<EntityMark name={classroom.name} identity={classroom.id} icon={classroom.icon} size="lg" />}
+              title={classroom.name}
+              meta={classroom.description || undefined}
+            />
+            <div className={teacherStyles.content}>
+              {activePanel === "exams" && (
+                <StudentExamsPanel
+                  classroom={classroom}
+                  myResults={myResults}
+                  nowMs={nowMs}
+                  hideDescription
+                  onEnterExam={handleNavigateContest}
+                  onPreviewExam={setPreviewContest}
+                  onViewAllAnnouncements={() => handlePanelChange("announcements")}
+                  onViewAnnouncement={setViewingAnnouncement}
+                />
+              )}
+              {activePanel === "announcements" && announcements}
+              {activePanel === "members" && <MembersPanel classroom={classroom} hideHeader />}
             </div>
-          </ClassroomAdminLayout>
-        </MainLayout>
+          </AppShell>
+        </TeacherWorkspaceFrame>
       )}
       {isPrivileged && createContestOpen && <CreateContestModal open onClose={() => setCreateContestOpen(false)}
         classroomId={classroom.id} onCreated={(contestId) => void handleCreateContest(contestId)} />}

@@ -1,12 +1,15 @@
 import { useEffect, useState } from "react";
+import { Add } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
-import { Button, SkeletonPlaceholder } from "@carbon/react";
-import { Add } from "@carbon/icons-react";
 import type { QuestionBank } from "@/core/entities/question-bank.entity";
+import {
+  StandaloneWorkspaceTopBar,
+  TeacherWorkspaceFrame,
+} from "@/features/app/components/workspace/TeacherWorkspaceChrome";
 import { useAuth } from "@/features/auth/contexts/AuthContext";
 import { listMine } from "@/infrastructure/api/repositories/questionBank.repository";
-import { EmptyState } from "@/shared/ui/EmptyState";
+import { AppShell, Button, PageHeader } from "@/shared/ui/kit";
 import { BankGalleryCard } from "../components/BankGalleryCard";
 import { CreateBankModal } from "../components/CreateBankModal";
 import styles from "./QuestionBankListScreen.module.scss";
@@ -39,7 +42,8 @@ const QuestionBankListScreen = () => {
 
   const createLabel = t("questionBank.createBank", "建立題庫");
   const createButton = (
-    <Button kind="primary" size="md" renderIcon={Add} onClick={() => setCreateOpen(true)}>
+    <Button kind="primary" onClick={() => setCreateOpen(true)}>
+      <Add size={16} aria-hidden="true" />
       {createLabel}
     </Button>
   );
@@ -49,7 +53,7 @@ const QuestionBankListScreen = () => {
       return (
         <div className={styles.grid}>
           {Array.from({ length: 4 }).map((_, idx) => (
-            <SkeletonPlaceholder key={idx} />
+            <div key={idx} className={styles.skeletonCard} aria-hidden="true" />
           ))}
         </div>
       );
@@ -57,17 +61,17 @@ const QuestionBankListScreen = () => {
     if (state.status === "error") {
       return (
         <div className={styles.empty}>
-          <EmptyState title={t("questionBank.loadFailed", "載入題庫失敗")} />
+          <p className={styles.emptyTitle}>{t("questionBank.loadFailed", "載入題庫失敗")}</p>
         </div>
       );
     }
     if (state.banks.length === 0) {
       return (
         <div className={styles.empty}>
-          <EmptyState
-            title={t("dashboard.questionBanksSection.empty", "尚無題庫")}
-            action={createButton}
-          />
+          <p className={styles.emptyTitle}>
+            {t("dashboard.questionBanksSection.empty", "尚無題庫")}
+          </p>
+          {createButton}
         </div>
       );
     }
@@ -90,26 +94,30 @@ const QuestionBankListScreen = () => {
     );
   };
 
+  const pageTitle = t("dashboard.questionBanksSection.title", "我的題庫");
   const hasBanks = state.status === "ready" && state.banks.length > 0;
 
   return (
-    <div className={styles.root}>
-      <header className={styles.header}>
-        <h2 className={styles.title}>
-          {t("dashboard.questionBanksSection.title", "我的題庫")}
-        </h2>
-        {hasBanks ? createButton : null}
-      </header>
-      {renderBody()}
-      <CreateBankModal
-        open={createOpen}
-        onClose={() => setCreateOpen(false)}
-        onCreated={(bank) => {
-          setCreateOpen(false);
-          navigate(`/question-banks/${bank.id}`);
-        }}
-      />
-    </div>
+    <TeacherWorkspaceFrame>
+      <AppShell
+        topBar={<StandaloneWorkspaceTopBar currentSection="banks" label={pageTitle} />}
+      >
+        <PageHeader
+          variant="classroom"
+          title={pageTitle}
+          actions={hasBanks ? createButton : undefined}
+        />
+        <div className={styles.content}>{renderBody()}</div>
+        <CreateBankModal
+          open={createOpen}
+          onClose={() => setCreateOpen(false)}
+          onCreated={(bank) => {
+            setCreateOpen(false);
+            navigate(`/question-banks/${bank.id}`);
+          }}
+        />
+      </AppShell>
+    </TeacherWorkspaceFrame>
   );
 };
 
