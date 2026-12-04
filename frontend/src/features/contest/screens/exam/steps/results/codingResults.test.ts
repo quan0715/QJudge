@@ -61,6 +61,16 @@ describe("buildCodingResults", () => {
     expect(data.cells.get(cellKey("p1", "u4"))).toMatchObject({ pending: true, answered: true });
   });
 
+  it("keeps solved count, penalty and submissions for the standings", () => {
+    expect(data.students.find((s) => s.id === "u3")).toMatchObject({ solved: 0, penalty: 0, submissions: 4 });
+    expect(data.students.find((s) => s.id === "u1")).toMatchObject({ solved: 2, submissions: 2 });
+  });
+
+  it("counts no submissions for a student with no cells", () => {
+    const lone = buildCodingResults({ ...board, rows: [{ ...board.rows[0], userId: "u9", problems: {} }] }, labels);
+    expect(lone.students[0]).toMatchObject({ submissions: 0 });
+  });
+
   it("handles a contest with no rows", () => {
     const empty = buildCodingResults({ ...board, rows: [] }, labels);
     expect(empty.students).toEqual([]);

@@ -33,6 +33,10 @@ export interface ResultsStudent {
   name: string;
   rank: number | null;
   total: number | null;
+  /** Coding only: problems accepted, penalty minutes and submissions across problems. */
+  solved?: number;
+  penalty?: number;
+  submissions?: number;
 }
 
 export interface ResultsCell {

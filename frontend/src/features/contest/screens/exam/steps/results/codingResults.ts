@@ -55,7 +55,15 @@ export function buildCodingResults(board: ScoreboardData, labels: CodingResultsL
   sorted.forEach((row, index) => {
     const previous = students[index - 1];
     const tied = previous && sorted[index - 1].totalScore === row.totalScore;
-    students.push({ id: row.userId, name: row.displayName, rank: tied ? previous.rank : index + 1, total: row.totalScore });
+    students.push({
+      id: row.userId,
+      name: row.displayName,
+      rank: tied ? previous.rank : index + 1,
+      total: row.totalScore,
+      solved: row.solvedCount,
+      penalty: row.penalty,
+      submissions: Object.values(row.problems).reduce((sum, cell) => sum + cell.tries, 0),
+    });
   });
 
   return { questions, students, cells };
