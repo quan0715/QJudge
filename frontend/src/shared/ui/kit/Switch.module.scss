@@ -1,0 +1,43 @@
+.track {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  box-sizing: border-box;
+  width: 36px;
+  height: 20px;
+  padding: 2px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--qj-border-strong);
+  cursor: pointer;
+  transition: background-color 140ms ease;
+
+  &[aria-checked="true"] {
+    background: var(--qj-button);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--qj-focus);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
+
+.thumb {
+  display: block;
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: var(--qj-surface);
+  transition: transform 140ms ease, background-color 140ms ease;
+}
+
+.track[aria-checked="true"] .thumb {
+  transform: translateX(16px);
+  background: var(--qj-on-button);
+}

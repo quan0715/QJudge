@@ -15,7 +15,89 @@
       "rules": "시험 규칙",
       "options": "시험 설정",
       "scoreboard": "시험 중 순위표 표시",
-      "delete": "시험 삭제"
+      "delete": "시험 삭제",
+      "saving": "저장 중…",
+      "saved": "저장됨",
+      "presetsTitle": "시험 유형 선택",
+      "presetsHint": "수업 상황에 맞는 기본 구성을 적용한 뒤 아래에서 세부 조정할 수 있습니다.",
+      "presets": {
+        "practice": {
+          "title": "수업 연습 / 과제",
+          "desc": "체크인·감독 없이 자유롭게 재입장 가능"
+        },
+        "in_class": {
+          "title": "강의실 퀴즈",
+          "desc": "QR 사진 체크인 사용, 화면 감독 없음, 단일 입장"
+        },
+        "proctored": {
+          "title": "온라인 정규 시험",
+          "desc": "전체 화면·화면 공유·웹캠 감독, 순위표 숨김"
+        },
+        "custom": "사용자 지정"
+      },
+      "untitled": "제목 없는 시험",
+      "descriptionPlaceholder": "시험 범위나 안내사항을 짧게 입력하세요 (학생 미리보기에 표시)",
+      "rulesEmpty": "작성된 응시 규칙이 없습니다",
+      "rulesPlaceholder": "Markdown으로 허용 자료나 제출 유의사항을 입력하세요…",
+      "scheduleTitle": "시험 일정 및 시간",
+      "scheduleHint": "지정된 시간 동안만 응시할 수 있으며 종료 시각이 지나면 자동 마감됩니다.",
+      "startAt": "시작 시간",
+      "endAt": "종료 시간",
+      "scheduleUnset": "시작·종료 시각이 아직 설정되지 않았습니다",
+      "scheduleInvalidOrder": "종료 시각은 시작 시각보다 늦어야 합니다",
+      "schedulePastWarning": "총 {{duration}} (종료 시각이 과거이므로 공개 시 종료됨으로 표시됩니다)",
+      "scheduleDuration": "총 {{duration}}",
+      "duration": {
+        "minutes": "{{minutes}}분",
+        "hours": "{{hours}}시간",
+        "hoursMinutes": "{{hours}}시간 {{minutes}}분",
+        "days": "{{days}}일",
+        "daysHours": "{{days}}일 {{hours}}시간"
+      },
+      "quickDuration": "{{minutes}}분",
+      "attendanceHint": "응시 전 강의실 QR 코드를 스캔하고 사진을 찍어 체크인해야 시작할 수 있습니다.",
+      "proctorHint": "전체 화면·다중 모니터·화면 공유를 검사하며 창 이탈 시 경고가 기록됩니다.",
+      "webcamHint": "화면 공유와 함께 전면 웹캠 화면도 확인 및 기록합니다.",
+      "rejoinHint": "켜면 새로고침이나 기기 변경 후 이어서 응시할 수 있으며, 끄면 1회만 입장됩니다.",
+      "scoreboardHint": "시험 종료 전 실시간 순위를 공개합니다. 정규 시험에서는 끄는 것을 권장합니다.",
+      "numberingHint": "문항 그룹의 하위 문항을 계층 번호 또는 연속 번호 중 어떤 형태로 표시할지 선택합니다.",
+      "numberingNestedLabel": "그룹별 계층 번호",
+      "numberingExpandedLabel": "전체 연속 번호",
+      "numberingLocked": "응시를 시작한 학생이 있어 번호 형식이 잠겼습니다",
+      "deleteHint": "삭제하면 복구할 수 없으며 문항과 학생 제출 기록이 모두 삭제됩니다.",
+      "previewRailLabel": "공개 미리보기",
+      "readinessTitle": "공개 전 확인",
+      "readiness": {
+        "schedule": "시험 일정",
+        "scheduleMissing": "유효한 시작·종료 시각을 설정해 주세요",
+        "questions": "문항 수",
+        "questionCount": "{{count}}문항 등록됨",
+        "noQuestions": "아직 문항이 없습니다",
+        "goCompose": "출제로 이동",
+        "mode": "시험 규칙"
+      },
+      "studentCardPreviewTitle": "학생 교실 화면 미리보기",
+      "previewCardNoSchedule": "일정 미정",
+      "previewCardEnds": "{{time}} 마감",
+      "previewCardEnter": "시험 입장",
+      "journeyTitle": "학생 입장 흐름",
+      "journey": {
+        "openTitle": "교실에서 \"시험 입장\" 클릭",
+        "openScheduled": "일정 시간에 맞춰 자동으로 열립니다",
+        "openUnscheduled": "먼저 시작·종료 시각을 설정해 주세요",
+        "attendanceTitle": "강의실 QR 체크인 스캔",
+        "attendanceBoth": "본인 사진과 현장 사진 촬영 필요",
+        "attendanceRoom": "현장 사진 촬영 필요",
+        "proctorTitle": "응시 전 부정행위 방지 검사",
+        "proctorWebcam": "전체 화면·화면 공유·웹캠 검사",
+        "proctorScreen": "전체 화면·화면 공유 검사 (웹캠 불필요)",
+        "takeTitle": "답안 작성 시작",
+        "takeDuration": "시험 시간 {{duration}}",
+        "rejoinYes": "재입장 허용",
+        "rejoinNo": "단일 입장",
+        "scoreboardYes": "순위표 표시",
+        "scoreboardNo": "순위표 숨김"
+      }
     },
     "compose": {
       "gradeQuestion": "이 문항 채점",

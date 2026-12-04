@@ -1,4 +1,5 @@
 :root {
+  color-scheme: light;
   --qj-canvas: #f2f3f5;
   --qj-surface: #ffffff;
   --qj-surface-muted: #f8f9fa;
@@ -34,6 +35,7 @@
 }
 
 [data-carbon-theme="g100"] {
+  color-scheme: dark;
   --qj-canvas: #0f1012;
   --qj-surface: #18191c;
   --qj-surface-muted: #141518;

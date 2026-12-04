@@ -15,7 +15,89 @@
       "rules": "考試規則",
       "options": "考試設定",
       "scoreboard": "考試期間顯示排行榜",
-      "delete": "刪除考試"
+      "delete": "刪除考試",
+      "saving": "儲存中…",
+      "saved": "已儲存",
+      "presetsTitle": "選擇考場情境",
+      "presetsHint": "套用常見教學組合後，仍可在下方個別微調。",
+      "presets": {
+        "practice": {
+          "title": "課堂練習／作業",
+          "desc": "免簽到、無防作弊監控，斷線可重入"
+        },
+        "in_class": {
+          "title": "教室實體小考",
+          "desc": "掃 QR 拍照簽到、關閉遠距監控、單次進入"
+        },
+        "proctored": {
+          "title": "線上正式考",
+          "desc": "全螢幕與螢幕分享監控＋鏡頭、隱藏排行榜"
+        },
+        "custom": "自訂設定"
+      },
+      "untitled": "未命名考試",
+      "descriptionPlaceholder": "簡短說明考試範圍或注意事項，學生點開預覽時會看到",
+      "rulesEmpty": "尚未填寫作答須知",
+      "rulesPlaceholder": "可使用 Markdown 撰寫考場規則、可攜帶資料或繳交說明…",
+      "scheduleTitle": "考試時段與時長",
+      "scheduleHint": "學生只會在開放時間內進入作答，超過結束時間將自動停止收卷。",
+      "startAt": "開始時間",
+      "endAt": "結束時間",
+      "scheduleUnset": "尚未設定完整起訖時間",
+      "scheduleInvalidOrder": "結束時間必須晚於開始時間",
+      "schedulePastWarning": "共 {{duration}}（結束時間早於現在，發布後會直接歸為已結束）",
+      "scheduleDuration": "共 {{duration}}",
+      "duration": {
+        "minutes": "{{minutes}} 分鐘",
+        "hours": "{{hours}} 小時",
+        "hoursMinutes": "{{hours}} 小時 {{minutes}} 分鐘",
+        "days": "{{days}} 天",
+        "daysHours": "{{days}} 天 {{hours}} 小時"
+      },
+      "quickDuration": "{{minutes}} 分鐘",
+      "attendanceHint": "開啟後，學生須掃描教室投影 QR Code 並拍照簽到，才能開始作答。",
+      "proctorHint": "作答前檢查全螢幕、多螢幕與螢幕分享，切出視窗時會記錄違規提示。",
+      "webcamHint": "除了螢幕分享外，同步確認並紀錄學生前鏡頭畫面。",
+      "rejoinHint": "開啟後，學生重整或更換裝置仍可接續原本作答進度；關閉則為單次鎖定。",
+      "scoreboardHint": "作答尚未結束前就公開即時排名；正式考建議關閉以免影響考生。",
+      "numberingHint": "決定題組子題在考卷與作答導覽列顯示為巢狀或連續題號。",
+      "numberingNestedLabel": "依大題巢狀編號",
+      "numberingExpandedLabel": "全文連續編號",
+      "numberingLocked": "已有學生開始作答，題號格式已鎖定",
+      "deleteHint": "刪除後無法復原，題目與學生作答紀錄將一併移除。",
+      "previewRailLabel": "發布預覽",
+      "readinessTitle": "發布前確認",
+      "readiness": {
+        "schedule": "考試時段",
+        "scheduleMissing": "需設定有效的開始與結束時間",
+        "questions": "試題內容",
+        "questionCount": "已加入 {{count}} 題",
+        "noQuestions": "尚未新增題目",
+        "goCompose": "前往出題",
+        "mode": "考場規則"
+      },
+      "studentCardPreviewTitle": "學生在教室看到的樣子",
+      "previewCardNoSchedule": "尚未排定時間",
+      "previewCardEnds": "{{time}} 截止",
+      "previewCardEnter": "進入考試",
+      "journeyTitle": "學生進場流程",
+      "journey": {
+        "openTitle": "在教室點選「進入考試」",
+        "openScheduled": "依排程時間自動開放作答",
+        "openUnscheduled": "請先設定開始與結束時間",
+        "attendanceTitle": "掃描教室 QR 完成簽到",
+        "attendanceBoth": "需拍攝本人與現場環境照片",
+        "attendanceRoom": "需拍攝現場環境照片作為佐證",
+        "proctorTitle": "考前防作弊環境檢查",
+        "proctorWebcam": "檢查全螢幕、螢幕分享與 Webcam 鏡頭",
+        "proctorScreen": "檢查全螢幕與螢幕分享（免開鏡頭）",
+        "takeTitle": "開始作答",
+        "takeDuration": "作答 {{duration}}",
+        "rejoinYes": "斷線可重入",
+        "rejoinNo": "僅限單次進入",
+        "scoreboardYes": "顯示排行榜",
+        "scoreboardNo": "隱藏排行榜"
+      }
     },
     "compose": {
       "gradeQuestion": "批改這題",

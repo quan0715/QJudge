@@ -9,3 +9,4 @@ export { AppShell } from "./AppShell";
 export { ListRow } from "./ListRow";
 export { PageHeader } from "./KitPageHeader";
 export { SectionHeader } from "./SectionHeader";
+export { Switch } from "./Switch";

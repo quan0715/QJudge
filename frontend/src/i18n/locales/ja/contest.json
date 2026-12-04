@@ -15,7 +15,89 @@
       "rules": "試験のルール",
       "options": "試験設定",
       "scoreboard": "試験中に順位表を表示",
-      "delete": "試験を削除"
+      "delete": "試験を削除",
+      "saving": "保存中…",
+      "saved": "保存済み",
+      "presetsTitle": "試験プリセットを選択",
+      "presetsHint": "授業形式に合わせて設定を適用し、必要に応じて下で微調整できます。",
+      "presets": {
+        "practice": {
+          "title": "演習・課題",
+          "desc": "出席確認・監督なし、再入室を許可"
+        },
+        "in_class": {
+          "title": "教室小テスト",
+          "desc": "QR 写真チェックインあり、画面監視なし、1回のみ入室"
+        },
+        "proctored": {
+          "title": "オンライン本試験",
+          "desc": "全画面＋画面共有＋Webカメラ監視、順位表を非表示"
+        },
+        "custom": "カスタム設定"
+      },
+      "untitled": "無題の試験",
+      "descriptionPlaceholder": "試験範囲や注意点を簡潔に入力（学生のプレビューに表示）",
+      "rulesEmpty": "受験ルールはまだ記入されていません",
+      "rulesPlaceholder": "Markdown で持ち込み資料や提出ルールを記載できます…",
+      "scheduleTitle": "実施日時と時間",
+      "scheduleHint": "指定時間内のみ受験でき、終了時刻を過ぎると自動的に締め切られます。",
+      "startAt": "開始時刻",
+      "endAt": "終了時刻",
+      "scheduleUnset": "開始・終了時刻が未設定です",
+      "scheduleInvalidOrder": "終了時刻は開始時刻より後に設定してください",
+      "schedulePastWarning": "合計 {{duration}}（終了時刻が過去のため、公開すると終了済みになります）",
+      "scheduleDuration": "合計 {{duration}}",
+      "duration": {
+        "minutes": "{{minutes}} 分",
+        "hours": "{{hours}} 時間",
+        "hoursMinutes": "{{hours}} 時間 {{minutes}} 分",
+        "days": "{{days}} 日",
+        "daysHours": "{{days}} 日 {{hours}} 時間"
+      },
+      "quickDuration": "{{minutes}} 分",
+      "attendanceHint": "受験前に教室の QR コードをスキャンして写真チェックインを行う必要があります。",
+      "proctorHint": "全画面・マルチモニター・画面共有を確認し、画面離脱を記録します。",
+      "webcamHint": "画面共有に加えて Web カメラ映像も確認・記録します。",
+      "rejoinHint": "オフにすると 1 回のみ入室できます。オンにすると再読み込み後も続行できます。",
+      "scoreboardHint": "試験終了前に順位を公開します。本試験ではオフを推奨します。",
+      "numberingHint": "大問内の小問を階層番号または通し番号のどちらで表示するか選びます。",
+      "numberingNestedLabel": "大問ごとに階層番号",
+      "numberingExpandedLabel": "全体で通し番号",
+      "numberingLocked": "すでに受験を開始した学生がいるため番号形式は変更できません",
+      "deleteHint": "削除すると元に戻せず、問題と受験記録もすべて削除されます。",
+      "previewRailLabel": "公開プレビュー",
+      "readinessTitle": "公開前チェック",
+      "readiness": {
+        "schedule": "実施日時",
+        "scheduleMissing": "有効な開始・終了時刻を設定してください",
+        "questions": "問題数",
+        "questionCount": "{{count}} 問登録済み",
+        "noQuestions": "問題がまだありません",
+        "goCompose": "作問へ進む",
+        "mode": "試験ルール"
+      },
+      "studentCardPreviewTitle": "学生のクラス画面での表示",
+      "previewCardNoSchedule": "日時未設定",
+      "previewCardEnds": "{{time}} 締切",
+      "previewCardEnter": "受験する",
+      "journeyTitle": "学生の受験フロー",
+      "journey": {
+        "openTitle": "クラス画面で「受験する」をクリック",
+        "openScheduled": "設定時刻になると自動で開始できます",
+        "openUnscheduled": "先に開始・終了時刻を設定してください",
+        "attendanceTitle": "QR コードで出席チェックイン",
+        "attendanceBoth": "本人写真と周囲写真の撮影が必要です",
+        "attendanceRoom": "周囲写真の撮影が必要です",
+        "proctorTitle": "受験前の環境チェック",
+        "proctorWebcam": "全画面・画面共有・Web カメラを確認",
+        "proctorScreen": "全画面・画面共有を確認（カメラ不要）",
+        "takeTitle": "解答開始",
+        "takeDuration": "試験時間 {{duration}}",
+        "rejoinYes": "再入室可",
+        "rejoinNo": "1回のみ入室",
+        "scoreboardYes": "順位表を表示",
+        "scoreboardNo": "順位表を非表示"
+      }
     },
     "compose": {
       "gradeQuestion": "この問題を採点",

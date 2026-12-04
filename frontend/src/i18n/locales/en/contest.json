@@ -15,7 +15,89 @@
       "rules": "Exam rules",
       "options": "Exam settings",
       "scoreboard": "Show standings during the exam",
-      "delete": "Delete exam"
+      "delete": "Delete exam",
+      "saving": "Saving…",
+      "saved": "Saved",
+      "presetsTitle": "Choose an exam setup",
+      "presetsHint": "Start with a teaching scenario preset and fine-tune individual rules below.",
+      "presets": {
+        "practice": {
+          "title": "Practice / Homework",
+          "desc": "No check-in or proctoring, students can rejoin freely"
+        },
+        "in_class": {
+          "title": "In-class Quiz",
+          "desc": "QR photo check-in, no screen monitoring, single entry"
+        },
+        "proctored": {
+          "title": "Proctored Online Exam",
+          "desc": "Fullscreen + screen + webcam monitoring, standings hidden"
+        },
+        "custom": "Custom setup"
+      },
+      "untitled": "Untitled exam",
+      "descriptionPlaceholder": "Briefly describe the exam scope or notes shown in student preview",
+      "rulesEmpty": "No instructions written yet",
+      "rulesPlaceholder": "Use Markdown for allowed materials, submission notes, or exam rules…",
+      "scheduleTitle": "Schedule & duration",
+      "scheduleHint": "Students can only enter within this window. Submissions close automatically at the end time.",
+      "startAt": "Start time",
+      "endAt": "End time",
+      "scheduleUnset": "Start and end times are not set yet",
+      "scheduleInvalidOrder": "End time must be after start time",
+      "schedulePastWarning": "{{duration}} total (end time is in the past; publishing marks this exam as ended)",
+      "scheduleDuration": "{{duration}} total",
+      "duration": {
+        "minutes": "{{minutes}} min",
+        "hours": "{{hours}} hr",
+        "hoursMinutes": "{{hours}} hr {{minutes}} min",
+        "days": "{{days}} days",
+        "daysHours": "{{days}}d {{hours}}h"
+      },
+      "quickDuration": "{{minutes}} min",
+      "attendanceHint": "Students must scan the classroom QR code and take a check-in photo before starting.",
+      "proctorHint": "Requires fullscreen, single-display check, and screen sharing; tab switches are logged.",
+      "webcamHint": "Also requires webcam verification and periodic monitoring during the exam.",
+      "rejoinHint": "Allow students to refresh or switch devices and resume progress; off locks to a single entry.",
+      "scoreboardHint": "Show live rankings before the exam ends; recommended off for formal exams.",
+      "numberingHint": "Controls whether grouped sub-questions show nested or continuous numbering.",
+      "numberingNestedLabel": "Nested by section",
+      "numberingExpandedLabel": "Continuous numbering",
+      "numberingLocked": "Students have started; numbering format is locked",
+      "deleteHint": "Permanently removes this exam, its questions, and all student submissions.",
+      "previewRailLabel": "Publish preview",
+      "readinessTitle": "Pre-flight check",
+      "readiness": {
+        "schedule": "Schedule window",
+        "scheduleMissing": "Set valid start and end times",
+        "questions": "Questions",
+        "questionCount": "{{count}} questions added",
+        "noQuestions": "No questions yet",
+        "goCompose": "Go to compose",
+        "mode": "Exam setup"
+      },
+      "studentCardPreviewTitle": "How students see it in classroom",
+      "previewCardNoSchedule": "Schedule not set",
+      "previewCardEnds": "Closes {{time}}",
+      "previewCardEnter": "Open exam",
+      "journeyTitle": "Student entry flow",
+      "journey": {
+        "openTitle": "Click \"Open exam\" in classroom",
+        "openScheduled": "Opens automatically during the scheduled window",
+        "openUnscheduled": "Set start and end times first",
+        "attendanceTitle": "Scan classroom QR check-in",
+        "attendanceBoth": "Requires selfie and room photo",
+        "attendanceRoom": "Requires room photo verification",
+        "proctorTitle": "Pre-exam proctoring check",
+        "proctorWebcam": "Checks fullscreen, screen share, and webcam",
+        "proctorScreen": "Checks fullscreen and screen share (no webcam)",
+        "takeTitle": "Begin answering",
+        "takeDuration": "{{duration}} duration",
+        "rejoinYes": "Rejoin allowed",
+        "rejoinNo": "Single entry",
+        "scoreboardYes": "Live standings on",
+        "scoreboardNo": "Standings hidden"
+      }
     },
     "compose": {
       "gradeQuestion": "Grade this question",
