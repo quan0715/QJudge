@@ -2553,7 +2553,8 @@
     "tle": "超時 (TLE)",
     "user": "使用者",
     "viewDetails": "查看詳情",
-    "wa": "答案錯誤 (WA)"
+    "wa": "答案錯誤 (WA)",
+    "clearStudentFilter": "顯示所有學生"
   },
   "tabs": {
     "admins": "管理員",

@@ -26,6 +26,7 @@ import { SubmissionStatusBadge } from "@/shared/ui/tag";
 import SurfaceSection from "@/shared/layout/SurfaceSection";
 import ContainerCard from "@/shared/layout/ContainerCard";
 import { BlockHeader } from "@/shared/ui/dashboard";
+import { Button as KitButton } from "@/shared/ui/kit";
 import styles from "./ContestSubmissionListScreen.module.scss";
 import { useContest } from "@/features/contest/contexts/ContestContext";
 import { useContestSubmissions } from "@/features/contest/hooks/useContestSubmissions";
@@ -53,6 +54,8 @@ const ContestSubmissionListScreen: React.FC<ContestSubmissionListScreenProps> = 
   const { t: tc } = useTranslation("common");
   const { contestId } = useParams<{ contestId: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
+  // The results step links a student here; the filter lives in the URL so the link can set it.
+  const studentFilter = embedded ? searchParams.get("grading_student") : null;
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   const [localStatusFilter, setLocalStatusFilter] = useState<string>("all");
@@ -61,13 +64,19 @@ const ContestSubmissionListScreen: React.FC<ContestSubmissionListScreenProps> = 
   const problemFilter = controlledProblemFilter ?? localProblemFilter;
   // Any filter change -- local or from a parent that controls the filters --
   // starts from page 1; the old page may not exist under a narrower filter.
-  const [pagedFilters, setPagedFilters] = useState({ statusFilter, problemFilter });
-  if (pagedFilters.statusFilter !== statusFilter || pagedFilters.problemFilter !== problemFilter) {
-    setPagedFilters({ statusFilter, problemFilter });
+  const [pagedFilters, setPagedFilters] = useState({ statusFilter, problemFilter, studentFilter });
+  if (pagedFilters.statusFilter !== statusFilter || pagedFilters.problemFilter !== problemFilter
+    || pagedFilters.studentFilter !== studentFilter) {
+    setPagedFilters({ statusFilter, problemFilter, studentFilter });
     setPage(1);
   }
   const [onlyMine, setOnlyMine] = useState(false);
   const { user: currentUser } = useAuth();
+  const clearStudentFilter = () => setSearchParams((previous) => {
+    const next = new URLSearchParams(previous);
+    next.delete("grading_student");
+    return next;
+  }, { replace: true });
 
   // Get contest problems from context
   const { contest } = useContest();
@@ -80,7 +89,7 @@ const ContestSubmissionListScreen: React.FC<ContestSubmissionListScreenProps> = 
     pageSize,
     statusFilter,
     problemFilter,
-    userId: !embedded && onlyMine && currentUser?.id ? currentUser.id : undefined,
+    userId: studentFilter ?? (!embedded && onlyMine && currentUser?.id ? currentUser.id : undefined),
   });
 
   const submissions = data?.results || [];
@@ -320,6 +329,12 @@ const ContestSubmissionListScreen: React.FC<ContestSubmissionListScreenProps> = 
             }}
           />
         </div>
+      )}
+
+      {studentFilter && (
+        <KitButton kind="ghost" size="sm" onClick={clearStudentFilter}>
+          {t("submissions.clearStudentFilter")}
+        </KitButton>
       )}
 
       {embedded ? null : refreshAction}

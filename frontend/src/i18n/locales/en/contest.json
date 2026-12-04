@@ -2553,7 +2553,8 @@
     "tle": "Time Limit Exceeded (TLE)",
     "user": "User",
     "viewDetails": "View Details",
-    "wa": "Wrong Answer (WA)"
+    "wa": "Wrong Answer (WA)",
+    "clearStudentFilter": "Show all students"
   },
   "tabs": {
     "admins": "Admins",

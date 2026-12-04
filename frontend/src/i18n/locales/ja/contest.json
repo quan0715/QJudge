@@ -2553,7 +2553,8 @@
     "tle": "時間超過 (TLE)",
     "user": "ユーザー",
     "viewDetails": "詳細を見る",
-    "wa": "不正解 (WA)"
+    "wa": "不正解 (WA)",
+    "clearStudentFilter": "すべての学生を表示"
   },
   "tabs": {
     "admins": "管理者",

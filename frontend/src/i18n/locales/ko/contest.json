@@ -2553,7 +2553,8 @@
     "tle": "시간 초과 (TLE)",
     "user": "사용자",
     "viewDetails": "상세 보기",
-    "wa": "오답 (WA)"
+    "wa": "오답 (WA)",
+    "clearStudentFilter": "모든 학생 보기"
   },
   "tabs": {
     "admins": "관리자",
