@@ -52,7 +52,18 @@
       "retract": "成績の公開を取り消す",
       "releaseBody": "学生が自分の成績を確認できるようになります。",
       "retractBody": "学生は自分の成績を確認できなくなります。",
-      "unpublished": "未公開"
+      "unpublished": "未公開",
+      "average": "平均",
+      "median": "中央値",
+      "highest": "最高",
+      "submitted": "提出",
+      "passRate": "合格",
+      "statusPublished": "成績公開済み",
+      "statusUnpublished": "成績未公開",
+      "export": "成績をエクスポート",
+      "questions": "問題",
+      "appealsWaiting": "教員の返信待ちの申し立て {{count}} 件",
+      "toGrading": "採点へ"
     },
     "navigation": "試験の手順",
     "types": {

@@ -52,7 +52,18 @@
       "retract": "Retract results",
       "releaseBody": "Students will be able to view their scores.",
       "retractBody": "Students will no longer be able to view their scores.",
-      "unpublished": "Unpublished"
+      "unpublished": "Unpublished",
+      "average": "Average",
+      "median": "Median",
+      "highest": "Highest",
+      "submitted": "Submitted",
+      "passRate": "Passing",
+      "statusPublished": "Results released",
+      "statusUnpublished": "Results not released",
+      "export": "Export results",
+      "questions": "Questions",
+      "appealsWaiting": "{{count}} appeals waiting for staff",
+      "toGrading": "Go to grading"
     },
     "navigation": "Exam steps",
     "types": {

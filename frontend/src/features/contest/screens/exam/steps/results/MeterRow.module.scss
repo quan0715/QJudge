@@ -1,0 +1,64 @@
+.row {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) 44px;
+  gap: 12px;
+  align-items: center;
+  font-size: 12px;
+  line-height: 18px;
+
+  &[data-wide] {
+    grid-template-columns: minmax(0, 120px) minmax(0, 1fr) 52px;
+    gap: 14px;
+    font-size: 14px;
+    line-height: 20px;
+  }
+}
+
+.label {
+  overflow: hidden;
+  font-family: var(--qj-font-numeral);
+  color: var(--qj-text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  .row[data-wide] & {
+    color: var(--qj-text);
+    font-family: var(--qj-font);
+  }
+
+  .row[data-correct] & {
+    color: var(--qj-success);
+    font-weight: 600;
+  }
+}
+
+.track {
+  position: relative;
+  height: 3px;
+  background: var(--qj-border);
+}
+
+.fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--qj-border-strong);
+
+  &[data-tone="ink"] {
+    background: var(--qj-ink);
+  }
+
+  .row[data-correct] & {
+    background: var(--qj-success);
+  }
+
+  &[data-pending] {
+    background: repeating-linear-gradient(90deg, var(--qj-text-muted) 0 3px, transparent 3px 6px);
+  }
+}
+
+.value {
+  font-family: var(--qj-font-numeral);
+  color: var(--qj-text-secondary);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}

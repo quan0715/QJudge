@@ -52,7 +52,18 @@
       "retract": "收回成績",
       "releaseBody": "學生將能查看自己的成績。",
       "retractBody": "學生將無法查看自己的成績。",
-      "unpublished": "未公布"
+      "unpublished": "未公布",
+      "average": "平均",
+      "median": "中位數",
+      "highest": "最高",
+      "submitted": "交卷",
+      "passRate": "及格",
+      "statusPublished": "成績已公布",
+      "statusUnpublished": "成績未公布",
+      "export": "匯出成績",
+      "questions": "題目",
+      "appealsWaiting": "申訴等待教師回覆 {{count}} 件",
+      "toGrading": "到批改"
     },
     "navigation": "考試步驟",
     "types": {

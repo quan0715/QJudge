@@ -52,7 +52,18 @@
       "retract": "성적 공개 취소",
       "releaseBody": "학생들이 자신의 성적을 확인할 수 있습니다.",
       "retractBody": "학생들이 더 이상 자신의 성적을 확인할 수 없습니다.",
-      "unpublished": "미공개"
+      "unpublished": "미공개",
+      "average": "평균",
+      "median": "중앙값",
+      "highest": "최고",
+      "submitted": "제출",
+      "passRate": "합격",
+      "statusPublished": "성적 공개됨",
+      "statusUnpublished": "성적 미공개",
+      "export": "성적 내보내기",
+      "questions": "문항",
+      "appealsWaiting": "교사 답변 대기 이의 신청 {{count}}건",
+      "toGrading": "채점으로"
     },
     "navigation": "시험 단계",
     "types": {
