@@ -76,7 +76,8 @@
       "zero": "Zero",
       "ungraded": "Ungraded",
       "pending": "Judging",
-      "notSubmitted": "Not submitted"
+      "notSubmitted": "Not submitted",
+      "viewOverview": "Overview"
     },
     "navigation": "Exam steps",
     "types": {

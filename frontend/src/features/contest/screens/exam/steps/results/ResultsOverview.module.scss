@@ -52,10 +52,12 @@
   overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+}
 
-  &[data-open] {
-    display: block;
-  }
+.fullPrompt {
+  margin-top: 10px;
+  font-size: 15px;
+  overflow-wrap: anywhere;
 }
 
 .more {

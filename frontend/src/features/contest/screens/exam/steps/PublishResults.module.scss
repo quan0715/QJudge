@@ -1,4 +1,4 @@
-.settings, .results {
+.settings {
   box-sizing: border-box;
   margin-inline: auto;
   padding: 0 32px 32px;
@@ -6,13 +6,7 @@
 }
 
 .settings { max-width: 1000px; }
-.results { min-width: 0; }
-
-.results > section, .results > div {
-  padding-block: 24px;
-  border-bottom: 1px solid var(--qj-border);
-}
 
 @media (max-width: 640px) {
-  .settings, .results { padding-inline: 16px; }
+  .settings { padding-inline: 16px; }
 }

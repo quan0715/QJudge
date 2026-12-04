@@ -1,12 +1,16 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getQuestionTypeLabel } from "@/features/contest/constants/examLabels";
+import MarkdownRenderer from "@/shared/ui/markdown/MarkdownRenderer";
 import { formatScoreCompact } from "@/shared/utils/scoreFormat";
 import { MeterRow } from "./MeterRow";
 import { questionAnchor, type ResultsQuestion } from "./resultsModel";
 import styles from "./ResultsOverview.module.scss";
 
 const LOW_RATE = 0.4;
+
+/** Two-line preview text: code fences dropped, whitespace collapsed, code itself kept. */
+const previewText = (markdown: string) => markdown.replace(/```[\w-]*|~~~[\w-]*/g, " ").replace(/\s+/g, " ").trim();
 
 function Prompt({ text }: { text: string }) {
   const { t } = useTranslation("contest");
@@ -19,7 +23,9 @@ function Prompt({ text }: { text: string }) {
   }, [text, open]);
   if (!text) return null;
   return <>
-    <p ref={ref} className={styles.prompt} data-open={open || undefined}>{text}</p>
+    {open
+      ? <div className={styles.fullPrompt}><MarkdownRenderer enableMath>{text}</MarkdownRenderer></div>
+      : <p ref={ref} className={styles.prompt}>{previewText(text)}</p>}
     {(clamped || open) && (
       <button type="button" className={styles.more} onClick={() => setOpen((value) => !value)}>
         {t(open ? "examWorkspace.results.collapsePrompt" : "examWorkspace.results.expandPrompt")}

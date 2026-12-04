@@ -76,7 +76,8 @@
       "zero": "0점",
       "ungraded": "미채점",
       "pending": "채점 중",
-      "notSubmitted": "미제출"
+      "notSubmitted": "미제출",
+      "viewOverview": "개요"
     },
     "navigation": "시험 단계",
     "types": {

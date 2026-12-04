@@ -1,0 +1,128 @@
+import { useEffect } from "react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { ContestDetail, ScoreboardData } from "@/core/entities/contest.entity";
+import type { GradingAnswerRow, QuestionProgress } from "../../settings/grading/gradingTypes";
+import { ExamWorkspaceSlots } from "../ExamWorkspaceSlots";
+import ResultsStep from "./ResultsStep";
+
+const mocks = vi.hoisted(() => ({
+  updateContest: vi.fn(),
+  exportContestResults: vi.fn(),
+  getContestStandings: vi.fn(),
+  refreshContest: vi.fn(),
+  refreshAllAdminData: vi.fn(),
+}));
+
+vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
+vi.mock("@/infrastructure/api/repositories", () => ({ updateContest: mocks.updateContest }));
+vi.mock("@/infrastructure/api/repositories/contestExports.repository", () => ({ exportContestResults: mocks.exportContestResults }));
+vi.mock("@/infrastructure/api/repositories/contest.repository", () => ({ getContestStandings: mocks.getContestStandings }));
+vi.mock("../../../contexts", () => ({
+  useContest: () => ({ refreshContest: mocks.refreshContest }),
+  useContestAdmin: () => ({ participants: [], refreshAllAdminData: mocks.refreshAllAdminData }),
+}));
+vi.mock("../../../components/admin/statistics/useContestResultDashboard", () => ({
+  useContestResultDashboard: () => ({
+    loading: false,
+    error: null,
+    data: {
+      contest: { participantCount: 62 },
+      summary: { averageScore: 62.06, medianScore: 64, maxTotalScore: 100 },
+      scoreDistribution: [{ rangeLabel: "0-9%", count: 1 }, { rangeLabel: "90-100%", count: 1 }],
+      questions: [],
+      details: {},
+    },
+  }),
+}));
+
+const question: QuestionProgress = {
+  questionId: "q1", questionIndex: 1, questionLabel: "1", questionType: "essay", prompt: "Explain", maxScore: 4,
+  totalAnswers: 1, gradedCount: 1, progressPercent: 100, isObjective: false,
+};
+const answer = {
+  id: "a1", studentId: "7", studentUsername: "s7", studentDisplayName: "學生 7", questionId: "q1", questionIndex: 1,
+  questionPrompt: "Explain", questionType: "essay", questionOptions: [], maxScore: 4, answerContent: { text: "yes" },
+  score: 3, feedback: "", gradedBy: null, gradedAt: null, isAutoGraded: false, correctAnswer: null,
+} as GradingAnswerRow;
+vi.mock("../../settings/grading", () => ({
+  useGradingData: () => ({
+    loading: false,
+    questionProgress: [question],
+    students: [{ studentId: "7", username: "s7", displayName: "學生 7" }],
+    answersByQuestion: new Map([["q1", [answer]]]),
+  }),
+}));
+vi.mock("../../settings/grading/GradingMatrixViewScreen", () => ({ default: () => <p>matrix</p> }));
+vi.mock("../../../components/GradeAppealsPanel", () => ({ default: () => <p>appeals</p> }));
+vi.mock("../../admin/panels/AdminStandingsScreen", () => ({ default: () => <p>standings</p> }));
+
+const board: ScoreboardData = {
+  contestId: "exam", contestName: "Lab",
+  problems: [{ id: "p1", label: "A", problemId: "x", title: "A + B", order: 0, score: 50 }],
+  rows: [{ userId: "u1", displayName: "學生 1", solvedCount: 1, totalScore: 50, penalty: 0, rank: 1,
+    problems: { p1: { status: "AC", tries: 1, time: null, pending: false, score: 50 } } }],
+};
+
+let actionHost: HTMLDivElement;
+const probe: { location: ReturnType<typeof useLocation> | null } = { location: null };
+function LocationProbe() {
+  const current = useLocation();
+  useEffect(() => {
+    probe.location = current;
+  });
+  return null;
+}
+
+function renderStep(contestType: "paper_exam" | "coding", contest: Partial<ContestDetail> = {}, url = "/c/1/contest/exam/admin/results") {
+  const exam = { id: "exam", name: "期中考", contestType, resultsPublished: true, startTime: "", endTime: "", ...contest } as ContestDetail;
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <MemoryRouter initialEntries={[url]}>
+        <ExamWorkspaceSlots.Provider value={{ actionHost, registerBeforeLeave: () => () => {}, requestStep: vi.fn() }}>
+          <Routes>
+            <Route path="/c/:classroomId/contest/:contestId/admin/*" element={<><ResultsStep contestId="exam" contest={exam} /><LocationProbe /></>} />
+          </Routes>
+        </ExamWorkspaceSlots.Provider>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+}
+
+beforeEach(() => {
+  actionHost = document.createElement("div");
+  mocks.getContestStandings.mockResolvedValue(board);
+  mocks.updateContest.mockResolvedValue({});
+  Element.prototype.scrollIntoView = vi.fn();
+});
+afterEach(() => vi.clearAllMocks());
+
+it("renders the summary and overview for a paper exam without header actions", () => {
+  renderStep("paper_exam");
+  expect(screen.getByText("62.06")).toBeVisible();
+  expect(screen.getByText("期中考")).toBeVisible();
+  expect(document.getElementById("results-question-q1")).not.toBeNull();
+  expect(actionHost).toBeEmptyDOMElement();
+});
+
+it("builds the coding overview from the scoreboard", async () => {
+  renderStep("coding");
+  expect(await screen.findByText("A + B")).toBeVisible();
+  expect(mocks.getContestStandings).toHaveBeenCalledWith("exam");
+});
+
+it("confirms before releasing results", async () => {
+  renderStep("paper_exam", { resultsPublished: false });
+  fireEvent.click(screen.getByRole("button", { name: "examWorkspace.results.release" }));
+  fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "examWorkspace.results.release" }));
+  await waitFor(() => expect(mocks.updateContest).toHaveBeenCalledWith("exam", { resultsPublished: true }));
+});
+
+it("scrolls to a question picked in the grid", async () => {
+  renderStep("paper_exam", {}, "/c/1/contest/exam/admin/results?view=table");
+  fireEvent.click(screen.getByRole("button", { name: "01" }));
+  await waitFor(() => expect(Element.prototype.scrollIntoView).toHaveBeenCalled());
+  await waitFor(() => expect(probe.location?.search).toBe(""));
+});

@@ -76,7 +76,8 @@
       "zero": "0 分",
       "ungraded": "未批改",
       "pending": "評測中",
-      "notSubmitted": "未提交"
+      "notSubmitted": "未提交",
+      "viewOverview": "總覽"
     },
     "navigation": "考試步驟",
     "types": {

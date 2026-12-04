@@ -76,7 +76,8 @@
       "zero": "0 点",
       "ungraded": "未採点",
       "pending": "判定中",
-      "notSubmitted": "未提出"
+      "notSubmitted": "未提出",
+      "viewOverview": "概要"
     },
     "navigation": "試験の手順",
     "types": {

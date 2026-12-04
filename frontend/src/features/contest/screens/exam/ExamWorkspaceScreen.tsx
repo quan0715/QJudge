@@ -128,7 +128,8 @@ function Workspace({ contest, classroomId }: { contest: ContestDetail; classroom
   return <ExamWorkspaceSlots.Provider value={{ actionHost, registerBeforeLeave, requestStep }}>
     <TeacherWorkspaceFrame>
       <AppShell topBar={<ExamTopBar classroomId={classroomId} contest={contest} step={step} natural={natural} progress={progress} requestStep={requestStep} goTo={goTo} />}>
-        <ExamHeader contest={contest} count={participants.length} actions={<div ref={setActionHost} className={styles.actions} />} />
+        {/* The results step shows the exam in its own summary column. */}
+        {step !== "results" && <ExamHeader contest={contest} count={participants.length} actions={<div ref={setActionHost} className={styles.actions} />} />}
         {saveError && <div role="alert">{saveError}</div>}
         <div className={styles.content}>
           {rosterUnavailable && <div role="alert" className={styles.rosterError}>

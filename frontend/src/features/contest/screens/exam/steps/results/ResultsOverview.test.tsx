@@ -51,3 +51,8 @@ it("shows zero percent rather than dividing by zero when nobody answered", () =>
     distribution: [{ label: "A", count: 0 }, { label: "unanswered", count: 0 }] }]} highlightId={null} />);
   expect(screen.getAllByText("0%")).toHaveLength(2);
 });
+
+it("previews a markdown prompt without code fences", () => {
+  render(<ResultsOverview questions={[{ ...choiceQuestion, prompt: "Read:\n```cpp\nint x = (1 + 2) * 3;\n```" }]} highlightId={null} />);
+  expect(screen.getByText("Read: int x = (1 + 2) * 3;")).toBeVisible();
+});
