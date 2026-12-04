@@ -51,6 +51,7 @@ export function PublishCheckBar({
       <Button
         kind="ghost"
         size="sm"
+        data-navigation=""
         disabled={!previous}
         onClick={() => {
           if (previous) onGo(previous);
@@ -62,6 +63,7 @@ export function PublishCheckBar({
       <Button
         kind="ghost"
         size="sm"
+        data-navigation=""
         disabled={!next}
         onClick={() => {
           if (next) onGo(next);
@@ -70,10 +72,10 @@ export function PublishCheckBar({
         <span>{t("workbench.edit.nextIssue", "下一項")}</span>
         <ArrowRight size={14} aria-hidden="true" />
       </Button>
-      <Button kind="ghost" size="sm" onClick={onOpenAll}>
+      <Button kind="ghost" size="sm" data-navigation="" onClick={onOpenAll}>
         {t("workbench.edit.allIssues", "全部項目")}
       </Button>
-      <Button kind="ghost" size="sm" onClick={onExit}>
+      <Button kind="ghost" size="sm" data-navigation="" onClick={onExit}>
         {t("workbench.edit.exitCheck", "結束檢查")}
       </Button>
     </nav>

@@ -243,6 +243,7 @@ export function WorkbenchEditRail({
                 <button
                   key={row.key}
                   type="button"
+                  data-navigation=""
                   aria-current={active ? "page" : undefined}
                   aria-label={[
                     row.label,
@@ -311,7 +312,7 @@ export function WorkbenchEditRail({
                 })}
               </span>
             </div>
-            <Button kind="ghost" size="sm" onClick={onOpenPublishCheck}>
+            <Button kind="ghost" size="sm" data-navigation="" onClick={onOpenPublishCheck}>
               {t("workbench.edit.reviewChecks", "查看")}
             </Button>
           </section>

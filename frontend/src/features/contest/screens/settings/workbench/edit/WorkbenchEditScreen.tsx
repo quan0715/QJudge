@@ -542,6 +542,7 @@ export default function WorkbenchEditScreen({
                 action={
                   <Button
                     kind="secondary"
+                    data-navigation=""
                     onClick={() => {
                       setError(null);
                       void loadPaper().catch((err) => setError(String(err)));
@@ -621,7 +622,7 @@ export default function WorkbenchEditScreen({
                     }}
                   />
                 ) : impactData.status === "error" ? (
-                  <Button kind="ghost" size="sm" onClick={refreshImpact}>
+                  <Button kind="ghost" size="sm" data-navigation="" onClick={refreshImpact}>
                     {t("workbench.edit.retryImpact", "重新載入作答統計")}
                   </Button>
                 ) : null}
@@ -715,9 +716,8 @@ export default function WorkbenchEditScreen({
                 }}
               />
             ) : (
-              <div className={styles.paperSheet}>
-                <div className={styles.emptySheet}>
-                  <div className={styles.emptyHeader}>
+              <div className={styles.emptySheet}>
+                <div className={styles.emptyHeader}>
                     <h2>{t("workbench.edit.emptyPaper", "考卷尚無題目")}</h2>
                     {!locked && (
                       <p>
@@ -784,7 +784,6 @@ export default function WorkbenchEditScreen({
                     </div>
                   )}
                 </div>
-              </div>
             )}
           </div>
         </main>

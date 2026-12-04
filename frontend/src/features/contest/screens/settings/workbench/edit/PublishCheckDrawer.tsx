@@ -82,6 +82,7 @@ export function PublishCheckDrawer({
         <button
           ref={closeRef}
           type="button"
+          data-navigation=""
           className={styles.sheetIconBtn}
           aria-label={t("workbench.edit.closeChecks", "關閉發布前檢查")}
           onClick={onClose}
@@ -106,6 +107,7 @@ export function PublishCheckDrawer({
                   <button
                     key={`${item.kind}:${item.questionId}`}
                     type="button"
+                    data-navigation=""
                     className={styles.checkItem}
                     onClick={() => {
                       onPick(item);

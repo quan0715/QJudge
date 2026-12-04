@@ -107,6 +107,7 @@ export function WorkbenchEditRailEntry({
 
         <button
           type="button"
+          data-navigation=""
           aria-current={active ? "page" : undefined}
           onClick={onSelect}
           className={styles.rowSelect}

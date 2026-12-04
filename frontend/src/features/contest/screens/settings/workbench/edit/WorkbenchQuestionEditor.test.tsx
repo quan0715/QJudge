@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { questionFixture } from "./workbenchEdit.fixture";
 import type { WorkbenchEditActions } from "./WorkbenchEditScreen";
 import { WorkbenchQuestionEditor } from "./WorkbenchQuestionEditor";
+import { ExamEditGuard } from "@/features/contest/screens/exam/ExamEditGuard";
 
 vi.mock("./WorkbenchMarkdownField", () => ({
   default: ({
@@ -167,4 +168,24 @@ it("does not implicitly save locked changes when navigating", () => {
   fireEvent.click(screen.getByRole("button", { name: "下一題 2." }));
   expect(props.actions.saveQuestion).not.toHaveBeenCalled();
   expect(props.onNavigate).toHaveBeenCalledWith("next");
+});
+
+it("lets next/prev navigation bypass ExamEditGuard while guarding answer edits", () => {
+  const props = base();
+  const onAttempt = vi.fn();
+  render(
+    <ExamEditGuard active onAttempt={onAttempt}>
+      <WorkbenchQuestionEditor {...props} locked nextLabel="2." />
+    </ExamEditGuard>,
+  );
+
+  const nextBtn = screen.getByRole("button", { name: "下一題 2." });
+  fireEvent.pointerDown(nextBtn);
+  fireEvent.click(nextBtn);
+  expect(onAttempt).not.toHaveBeenCalled();
+  expect(props.onNavigate).toHaveBeenCalledWith("next");
+
+  const radioB = screen.getByRole("radio", { name: "B" });
+  fireEvent.pointerDown(radioB);
+  expect(onAttempt).toHaveBeenCalledOnce();
 });

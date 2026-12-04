@@ -167,8 +167,7 @@ export function WorkbenchGroupEditor({
   const titleId = `group-title-${block.id}`;
 
   return (
-    <div className={styles.paperSheet}>
-      <article className={styles.editor}>
+    <article className={styles.editor}>
         {locked && !workspace && (
           <div className={styles.noticeBanner} role="status">
             {t(
@@ -241,6 +240,7 @@ export function WorkbenchGroupEditor({
               <button
                 key={child.id}
                 type="button"
+                data-navigation=""
                 className={styles.childJumpButton}
                 aria-label={t("workbench.edit.editChild", "編輯 {{label}}", {
                   label: childLabels.get(child.id),
@@ -321,6 +321,7 @@ export function WorkbenchGroupEditor({
                 >
                   <button
                     type="button"
+                    data-navigation=""
                     className={styles.childHeading}
                     aria-expanded={open}
                     aria-controls={`child-editor-${child.id}`}
@@ -412,6 +413,5 @@ export function WorkbenchGroupEditor({
           </div>
         </section>
       </article>
-    </div>
   );
 }

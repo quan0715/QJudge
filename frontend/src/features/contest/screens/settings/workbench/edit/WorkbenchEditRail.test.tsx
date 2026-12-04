@@ -11,6 +11,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { paperFixture } from "./workbenchEdit.fixture";
 import { buildEditRailRows } from "./editRailModel";
 import { WorkbenchEditRail } from "./WorkbenchEditRail";
+import { ExamEditGuard } from "@/features/contest/screens/exam/ExamEditGuard";
 import type { TFunction } from "i18next";
 
 const motion = vi.hoisted(() => ({
@@ -244,5 +245,45 @@ describe("edit rail", () => {
     const tile = screen.getByRole("button", { name: /^3\..*Prompt q2/ });
     fireEvent.click(tile);
     expect(props.onSelect).toHaveBeenCalledWith("q2");
+  });
+  it("allows read-only navigation under ExamEditGuard without triggering edit confirmation", () => {
+    const props = base();
+    const onAttempt = vi.fn();
+    render(
+      <ExamEditGuard active onAttempt={onAttempt}>
+        <WorkbenchEditRail {...props} />
+      </ExamEditGuard>,
+    );
+
+    const listRow = screen.getByRole("button", { name: /^2..*Shared task/ });
+    fireEvent.pointerDown(listRow);
+    fireEvent.click(listRow);
+    expect(onAttempt).not.toHaveBeenCalled();
+    expect(props.onSelect).toHaveBeenCalledWith("g");
+
+    fireEvent.pointerDown(screen.getByRole("button", { name: "下移" }));
+    expect(onAttempt).toHaveBeenCalledTimes(1);
+
+    const gridSwitch = screen.getByRole("button", { name: "格陣" });
+    fireEvent.pointerDown(gridSwitch);
+    fireEvent.click(gridSwitch);
+    expect(onAttempt).toHaveBeenCalledTimes(1);
+
+    const tile = screen.getByRole("button", { name: /^3\..*Prompt q2/ });
+    fireEvent.pointerDown(tile);
+    fireEvent.click(tile);
+    expect(onAttempt).toHaveBeenCalledTimes(1);
+    expect(props.onSelect).toHaveBeenCalledWith("q2");
+
+    const reviewBtn = within(screen.getByRole("region", { name: "發布前檢查" })).getByRole("button", {
+      name: "查看",
+    });
+    fireEvent.pointerDown(reviewBtn);
+    fireEvent.click(reviewBtn);
+    expect(onAttempt).toHaveBeenCalledTimes(1);
+    expect(props.onOpenPublishCheck).toHaveBeenCalledOnce();
+
+    fireEvent.pointerDown(screen.getByRole("button", { name: "新增題目" }));
+    expect(onAttempt).toHaveBeenCalledTimes(2);
   });
 });

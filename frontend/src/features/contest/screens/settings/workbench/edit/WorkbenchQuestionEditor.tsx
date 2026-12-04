@@ -246,6 +246,7 @@ export function WorkbenchQuestionEditor({
           )}
           <button
             type="button"
+            data-navigation=""
             className={styles.sheetIconBtn}
             aria-label={t("workbench.edit.saveToBank", "收錄到題庫")}
             title={t("workbench.edit.saveToBank", "收錄到題庫")}
@@ -298,13 +299,13 @@ export function WorkbenchQuestionEditor({
                 : `${Math.round(answerSummary.rate * 100)}%`}
             </strong>
           </div>
-          <Button kind="ghost" size="sm" onClick={onGradeQuestion}>
+          <Button kind="ghost" size="sm" data-navigation="" onClick={onGradeQuestion}>
             {workspace
               ? t("examWorkspace.compose.gradeQuestion", "批改這題")
               : t("workbench.edit.goGrade", "到批改模式看這題")}
           </Button>
           {impactError && (
-            <Button kind="ghost" size="sm" onClick={onRetryImpact}>
+            <Button kind="ghost" size="sm" data-navigation="" onClick={onRetryImpact}>
               {t("workbench.edit.retryImpact", "重新載入作答統計")}
             </Button>
           )}
@@ -591,7 +592,7 @@ export function WorkbenchQuestionEditor({
       </section>
 
       <section
-        className={styles.field}
+        className={`${styles.field} ${styles.fieldDivider}`}
         aria-label={t("workbench.edit.explanation", "詳解")}
       >
         <div className={styles.sectionHead}>
@@ -651,6 +652,7 @@ export function WorkbenchQuestionEditor({
           <Button
             kind="ghost"
             size="sm"
+            data-navigation=""
             disabled={!prevLabel}
             onClick={() => {
               if (locked) onNavigate("prev");
@@ -674,6 +676,7 @@ export function WorkbenchQuestionEditor({
           <Button
             kind="ghost"
             size="sm"
+            data-navigation=""
             disabled={!nextLabel}
             onClick={() => {
               if (locked) onNavigate("next");
@@ -699,5 +702,5 @@ export function WorkbenchQuestionEditor({
     </article>
   );
 
-  return compact ? content : <div className={styles.paperSheet}>{content}</div>;
+  return content;
 }
