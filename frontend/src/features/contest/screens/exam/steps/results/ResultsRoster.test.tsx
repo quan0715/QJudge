@@ -89,3 +89,17 @@ it("leaves the total blank for a student who never submitted", () => {
   expect(last.querySelector("[data-total]")?.textContent).toBe("");
   expect(container.querySelector("[data-total] [style]")).not.toBeNull();
 });
+
+it("leaves questions that do not count out of the answered and ungraded counts", () => {
+  const excluded = data(paperRoster.questions.map((item) => (item.id === "q2" ? { ...item, counted: false } : item)),
+    paperRoster.students, Object.fromEntries(paperRoster.cells));
+  render(<ResultsRoster data={excluded} ranked={false} onOpenStudent={vi.fn()} />);
+  const row = rows()[0];
+  expect(within(row).getByText("1/2")).toBeVisible();
+  expect(within(row).getByText("—")).toBeVisible();
+});
+
+it("measures the total bar against the full mark it is given", () => {
+  const { container } = render(<ResultsRoster data={paperRoster} ranked={false} maxTotal={6} onOpenStudent={vi.fn()} />);
+  expect(container.querySelector<HTMLElement>("[data-total] [style]")?.style.width).toBe("50%");
+});

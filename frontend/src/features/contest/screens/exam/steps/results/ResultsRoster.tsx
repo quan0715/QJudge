@@ -10,6 +10,8 @@ type ResultsRosterProps = {
   data: ResultsData;
   ranked: boolean;
   appeals?: GradeAppeal[];
+  /** Full mark for the total bar; defaults to the counted questions' points. */
+  maxTotal?: number;
   onOpenStudent(studentId: string): void;
 };
 
@@ -21,10 +23,12 @@ const HEAD_CLASS: Record<string, string | undefined> = {
 };
 
 /** One row per student: the total and how far each one got, without per-question scores. */
-export function ResultsRoster({ data, ranked, appeals, onOpenStudent }: ResultsRosterProps) {
+export function ResultsRoster({ data, ranked, appeals, maxTotal: fullMark, onOpenStudent }: ResultsRosterProps) {
   const { t } = useTranslation("contest");
   const { questions, cells } = data;
-  const maxTotal = questions.reduce((sum, question) => sum + (question.counted ? question.maxScore : 0), 0);
+  // Questions left out of the total are left out here too, so the roster agrees with the heatmap.
+  const counted = questions.filter((question) => question.counted);
+  const maxTotal = fullMark || counted.reduce((sum, question) => sum + question.maxScore, 0);
   const columns = ranked
     ? ["rank", "student", "total", "solved", "submissionsColumn"]
     : ["student", "total", "answeredColumn", "ungradedColumn", ...(appeals ? ["appealColumn"] : [])];
@@ -32,7 +36,7 @@ export function ResultsRoster({ data, ranked, appeals, onOpenStudent }: ResultsR
   function counts(student: ResultsStudent) {
     let answered = 0;
     let ungraded = 0;
-    for (const question of questions) {
+    for (const question of counted) {
       const cell = cells.get(cellKey(question.id, student.id));
       if (!cell?.answered) continue;
       answered += 1;
@@ -76,7 +80,7 @@ export function ResultsRoster({ data, ranked, appeals, onOpenStudent }: ResultsR
                   <td className={styles.number}>{(student.solved ?? 0) + "/" + questions.length}</td>
                   <td className={styles.number}>{student.submissions ?? 0}</td>
                 </> : <>
-                  <td className={styles.number}>{answered + "/" + questions.length}</td>
+                  <td className={styles.number}>{answered + "/" + counted.length}</td>
                   <td className={styles.number}>{ungraded ? ungraded : "—"}</td>
                   {appeals && <td className={styles.appeal}>{appeal && <GradeAppealStatusTag appeal={appeal} />}</td>}
                 </>}

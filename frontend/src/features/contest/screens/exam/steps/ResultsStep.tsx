@@ -172,7 +172,8 @@ export default function ResultsStep({ contest, contestId }: AdminPanelProps) {
         : view === "heat"
           ? <ResultsHeat data={data} ranked={!isPaper} onJump={jump} onOpenStudent={openStudent}
               onOpenCell={isPaper ? (questionId, studentId) => openGrading(paperCellSearch(questionId, studentId)) : undefined} />
-        : <ResultsRoster data={data} ranked={!isPaper} appeals={isPaper ? appeals : undefined} onOpenStudent={openStudent} />}
+        : <ResultsRoster data={data} ranked={!isPaper} appeals={isPaper ? appeals : undefined}
+            maxTotal={summary?.maxTotalScore} onOpenStudent={openStudent} />}
     </section>
     <ConfirmDialog open={confirming} title={toggleLabel} body={t(published ? "examWorkspace.results.retractBody" : "examWorkspace.results.releaseBody")}
       confirmLabel={toggleLabel} cancelLabel={tc("button.cancel")} onCancel={() => setConfirming(false)} onConfirm={() => void act()} danger={published} />

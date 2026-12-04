@@ -95,7 +95,7 @@ $rank-width-narrow: 56px;
   color: var(--qj-text-secondary);
   text-align: left;
 
-  thead & {
+  @at-root .table thead th#{&} {
     z-index: 3;
   }
 }
@@ -113,7 +113,7 @@ $rank-width-narrow: 56px;
     padding-inline-start: 0;
   }
 
-  thead & {
+  @at-root .table thead th#{&} {
     z-index: 3;
   }
 
@@ -210,7 +210,7 @@ $rank-width-narrow: 56px;
   font-weight: 500;
   text-align: right;
 
-  thead & {
+  @at-root .table thead th#{&} {
     z-index: 3;
   }
 }

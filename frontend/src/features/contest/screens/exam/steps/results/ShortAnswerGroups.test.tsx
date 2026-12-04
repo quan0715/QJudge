@@ -18,7 +18,7 @@ const groups: AnswerGroups = {
 it("lists answers under the score they earned", () => {
   render(<ShortAnswerGroups groups={groups} />);
   const full = screen.getByRole("list", { name: "examWorkspace.results.full" });
-  expect(within(full).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["1824", "18 3"]);
+  expect(within(full).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["1824", "18␣3"]);
   expect(screen.queryByRole("list", { name: "examWorkspace.results.partial" })).toBeNull();
 });
 
@@ -26,4 +26,10 @@ it("shows the folded row and the footer", () => {
   render(<ShortAnswerGroups groups={groups} />);
   expect(screen.getByText(/otherKinds.*"count":2/)).toBeVisible();
   expect(screen.getByText(/shortFooter.*"unanswered":3.*"ungraded":1/)).toBeVisible();
+});
+
+it("marks spaces at the edges of an answer so they can be seen", () => {
+  render(<ShortAnswerGroups groups={{ ...groups, full: [{ text: " 18\t", count: 1 }] }} />);
+  const full = screen.getByRole("list", { name: "examWorkspace.results.full" });
+  expect(within(full).getByRole("listitem").textContent).toBe("␣18⇥1");
 });

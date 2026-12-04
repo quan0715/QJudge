@@ -3,6 +3,14 @@ import type { AnswerGroupRow, AnswerGroups } from "./resultsModel";
 import styles from "./ShortAnswerGroups.module.scss";
 
 const GROUPS = ["full", "partial", "zero"] as const;
+const EDGE_MARKS: Record<string, string> = { " ": "␣", "\t": "⇥", "\n": "↵" };
+
+/** Spaces at either end of an answer get a visible mark, so "18" and "18 " can be told apart. */
+function Answer({ text }: { text: string }) {
+  const [, lead, core, trail] = /^(\s*)([\s\S]*?)(\s*)$/.exec(text) ?? ["", "", text, ""];
+  const marks = (edge: string) => edge && <span className={styles.space}>{[...edge].map((char) => EDGE_MARKS[char] ?? "␣").join("")}</span>;
+  return <code title={JSON.stringify(text)}>{marks(lead)}{core}{marks(trail)}</code>;
+}
 
 /** A short-answer question's answers, grouped by the score they earned, as written. */
 export function ShortAnswerGroups({ groups }: { groups: AnswerGroups }) {
@@ -23,8 +31,8 @@ export function ShortAnswerGroups({ groups }: { groups: AnswerGroups }) {
               </h5>
               <ul className={styles.list} aria-label={title}>
                 {groups[key].map((row) => (
-                  <li key={row.otherKinds ? "other" : row.text}>
-                    {row.otherKinds ? <span className={styles.other}>{answerText(row)}</span> : <code>{row.text}</code>}
+                  <li key={row.otherKinds ? "other" : "a:" + row.text}>
+                    {row.otherKinds ? <span className={styles.other}>{answerText(row)}</span> : <Answer text={row.text} />}
                     <span className={styles.count}>{row.count}</span>
                   </li>
                 ))}
