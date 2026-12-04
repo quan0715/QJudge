@@ -1,0 +1,115 @@
+$bar-width: 160px;
+$bar-width-narrow: 96px;
+
+.scroller {
+  overflow: auto;
+  max-height: calc(100vh - 180px);
+}
+
+.table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 13px;
+
+  :where(th, td) {
+    height: 40px;
+    padding: 0 16px;
+    border-bottom: 1px solid var(--qj-border);
+    white-space: nowrap;
+    text-align: left;
+  }
+
+  :where(th, td):first-child {
+    padding-inline-start: 32px;
+  }
+
+  :where(th, td):last-child {
+    padding-inline-end: 32px;
+  }
+
+  thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    height: 36px;
+    background: var(--qj-surface);
+    border-bottom-color: var(--qj-border-strong);
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--qj-text-secondary);
+  }
+
+  tbody tr:hover td {
+    background: var(--qj-surface-muted);
+  }
+
+  button {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+  }
+}
+
+.rank {
+  width: 1%;
+  font-family: var(--qj-font-numeral);
+  color: var(--qj-text-secondary);
+}
+
+.student {
+  width: 100%;
+
+  button {
+    color: var(--qj-text);
+  }
+
+  button:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+.total {
+  font-family: var(--qj-font-numeral);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.totalValue {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.bar {
+  position: relative;
+  display: block;
+  width: $bar-width;
+  height: 3px;
+  background: var(--qj-surface-muted);
+
+  i {
+    position: absolute;
+    inset: 0 auto 0 0;
+    background: var(--qj-success);
+  }
+
+  @media (max-width: 1056px) {
+    width: $bar-width-narrow;
+  }
+}
+
+.number {
+  font-family: var(--qj-font-numeral);
+  font-variant-numeric: tabular-nums;
+  color: var(--qj-text-secondary);
+  text-align: right;
+}
+
+.appeal {
+  width: 1%;
+}

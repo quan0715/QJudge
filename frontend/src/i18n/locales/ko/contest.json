@@ -183,7 +183,11 @@
       "tries": "{{count}}회",
       "solved": "해결",
       "penalty": "패널티",
-      "points": "{{score}}점"
+      "points": "{{score}}점",
+      "answeredColumn": "응답",
+      "ungradedColumn": "채점 대기",
+      "appealColumn": "이의 신청",
+      "submissionsColumn": "제출"
     },
     "navigation": "시험 단계",
     "types": {

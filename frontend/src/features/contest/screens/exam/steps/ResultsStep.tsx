@@ -17,10 +17,10 @@ import { useGradingData } from "../../settings/grading";
 import { buildCodingResults } from "./results/codingResults";
 import { buildPaperResults } from "./results/paperResults";
 import { parseResultsView, questionAnchor, type ResultsData, type ResultsView } from "./results/resultsModel";
-import { ResultsGrid } from "./results/ResultsGrid";
 import { ResultsHeat } from "./results/ResultsHeat";
 import { codingStudentSearch, paperCellSearch, paperStudentSearch } from "./results/resultsNavigation";
 import { ResultsOverview } from "./results/ResultsOverview";
+import { ResultsRoster } from "./results/ResultsRoster";
 import { ResultsSummary } from "./results/ResultsSummary";
 import styles from "./results/Results.module.scss";
 
@@ -130,6 +130,8 @@ export default function ResultsStep({ contest, contestId }: AdminPanelProps) {
     });
   }
 
+  const openStudent = (studentId: string) =>
+    openGrading(isPaper ? paperStudentSearch(studentId, data.questions, data.cells) : codingStudentSearch(studentId));
   const summary = dashboard.data?.summary;
   return <div className={styles.page}>
     <div className={styles.side}>
@@ -168,12 +170,9 @@ export default function ResultsStep({ contest, contestId }: AdminPanelProps) {
       {loading ? <div className={styles.loading} aria-busy="true" />
         : view === "overview" ? <ResultsOverview questions={data.questions} highlightId={highlightId} />
         : view === "heat"
-          ? <ResultsHeat data={data} ranked={!isPaper} onJump={jump}
-              onOpenStudent={(studentId) => openGrading(isPaper ? paperStudentSearch(studentId, data.questions, data.cells) : codingStudentSearch(studentId))}
+          ? <ResultsHeat data={data} ranked={!isPaper} onJump={jump} onOpenStudent={openStudent}
               onOpenCell={isPaper ? (questionId, studentId) => openGrading(paperCellSearch(questionId, studentId)) : undefined} />
-        : <ResultsGrid data={data} mode={view} ranked={!isPaper} onJump={jump}
-            onOpenStudent={(studentId) => openGrading(isPaper ? paperStudentSearch(studentId, data.questions, data.cells) : codingStudentSearch(studentId))}
-            onOpenCell={isPaper ? (questionId, studentId) => openGrading(paperCellSearch(questionId, studentId)) : undefined} />}
+        : <ResultsRoster data={data} ranked={!isPaper} appeals={isPaper ? appeals : undefined} onOpenStudent={openStudent} />}
     </section>
     <ConfirmDialog open={confirming} title={toggleLabel} body={t(published ? "examWorkspace.results.retractBody" : "examWorkspace.results.releaseBody")}
       confirmLabel={toggleLabel} cancelLabel={tc("button.cancel")} onCancel={() => setConfirming(false)} onConfirm={() => void act()} danger={published} />

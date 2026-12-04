@@ -142,9 +142,15 @@ it("opens the heatmap for an old standings link", async () => {
   expect(await screen.findByText("examWorkspace.results.legendPending")).toBeVisible();
 });
 
-it("returns to the overview when a header is clicked in the table", async () => {
+it("shows the student roster in table view", async () => {
   renderStep("paper_exam", {}, "/classrooms/1/contest/exam/admin/results?view=table");
-  fireEvent.click(within(screen.getByRole("table")).getByRole("button", { name: "01" }));
+  expect(await screen.findByRole("columnheader", { name: "examWorkspace.results.answeredColumn" })).toBeVisible();
+  expect(within(screen.getByRole("table")).queryByRole("button", { name: "01" })).toBeNull();
+});
+
+it("returns to the overview when a header is clicked in the heatmap", async () => {
+  renderStep("paper_exam", {}, "/classrooms/1/contest/exam/admin/results?view=heat");
+  fireEvent.click(within(screen.getByRole("table")).getByRole("button", { name: /^01/ }));
   await waitFor(() => expect(probe.location?.search).toBe(""));
   expect(document.getElementById("results-question-q1")).not.toBeNull();
 });

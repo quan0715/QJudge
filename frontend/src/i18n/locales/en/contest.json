@@ -183,7 +183,11 @@
       "tries": "{{count}} tries",
       "solved": "Solved",
       "penalty": "Penalty",
-      "points": "{{score}} pts"
+      "points": "{{score}} pts",
+      "answeredColumn": "Answered",
+      "ungradedColumn": "To grade",
+      "appealColumn": "Appeal",
+      "submissionsColumn": "Submissions"
     },
     "navigation": "Exam steps",
     "types": {

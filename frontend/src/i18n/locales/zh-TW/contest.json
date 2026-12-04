@@ -183,7 +183,11 @@
       "tries": "{{count}} 次",
       "solved": "通過",
       "penalty": "罰時",
-      "points": "{{score}} 分"
+      "points": "{{score}} 分",
+      "answeredColumn": "作答",
+      "ungradedColumn": "待批改",
+      "appealColumn": "申訴",
+      "submissionsColumn": "提交"
     },
     "navigation": "考試步驟",
     "types": {

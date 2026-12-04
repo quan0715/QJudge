@@ -183,7 +183,11 @@
       "tries": "{{count}} 回",
       "solved": "正解数",
       "penalty": "ペナルティ",
-      "points": "{{score}} 点"
+      "points": "{{score}} 点",
+      "answeredColumn": "解答",
+      "ungradedColumn": "未採点",
+      "appealColumn": "申し立て",
+      "submissionsColumn": "提出"
     },
     "navigation": "試験の手順",
     "types": {
