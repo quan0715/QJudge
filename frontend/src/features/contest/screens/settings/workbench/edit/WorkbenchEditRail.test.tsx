@@ -236,4 +236,13 @@ describe("edit rail", () => {
     expect(screen.queryByText(/4 題|3 區塊/)).toBeNull();
     expect(screen.queryByRole("link", { name: "改用舊版考卷管理" })).toBeNull();
   });
+  it("switches to the numbered tile grid and selects a question tile", () => {
+    const props = base();
+    render(<WorkbenchEditRail {...props} />);
+    fireEvent.click(screen.getByRole("button", { name: "格陣" }));
+    expect(screen.getByRole("button", { name: "格陣" })).toHaveAttribute("aria-pressed", "true");
+    const tile = screen.getByRole("button", { name: /^3\..*Prompt q2/ });
+    fireEvent.click(tile);
+    expect(props.onSelect).toHaveBeenCalledWith("q2");
+  });
 });

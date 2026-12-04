@@ -1,5 +1,4 @@
 import { useRef, type ReactNode } from "react";
-import { IconButton } from "@carbon/react";
 import {
   ArrowDown,
   ArrowUp,
@@ -10,13 +9,6 @@ import {
 import { Reorder, useDragControls } from "motion/react";
 import { useTranslation } from "react-i18next";
 import { EXAM_QUESTION_TYPE_ICON } from "@/shared/ui/examQuestionTypeVisual";
-import {
-  ListItem,
-  ListItemContent,
-  ListItemLeading,
-  ListItemTitle,
-  ListItemTrailing,
-} from "@/shared/ui/list/ListPanel";
 import type { EditRailRow } from "./editRailModel";
 import styles from "./WorkbenchEdit.module.scss";
 
@@ -33,6 +25,7 @@ interface WorkbenchEditRailEntryProps {
   onDragEnd(): void;
   onDragCancel(): void;
 }
+
 export function WorkbenchEditRailEntry({
   row,
   active,
@@ -52,6 +45,7 @@ export function WorkbenchEditRailEntry({
   const TypeIcon = row.questionType
     ? EXAM_QUESTION_TYPE_ICON[row.questionType]
     : GroupObjects;
+
   return (
     <Reorder.Item
       as="div"
@@ -90,14 +84,16 @@ export function WorkbenchEditRailEntry({
         }}
       >
         {!locked && (
-          <IconButton
-            size="sm"
-            kind="ghost"
-            label={t("workbench.edit.dragHandle", "拖曳排序 {{label}}", {
+          <button
+            type="button"
+            disabled={busy}
+            aria-label={t("workbench.edit.dragHandle", "拖曳排序 {{label}}", {
               label: row.label,
             })}
-            className={styles.dragHandle}
-            disabled={busy}
+            title={t("workbench.edit.dragHandle", "拖曳排序 {{label}}", {
+              label: row.label,
+            })}
+            className={`${styles.railIconBtn} ${styles.dragHandle}`}
             onPointerDown={(event) => {
               wasDragged.current = false;
               if (busy) return;
@@ -105,66 +101,61 @@ export function WorkbenchEditRailEntry({
               dragControls.start(event);
             }}
           >
-            <Draggable size={16} />
-          </IconButton>
+            <Draggable size={15} aria-hidden="true" />
+          </button>
         )}
-        <ListItem
-          active={active}
-          ariaCurrent={active ? "page" : undefined}
-          navigates
+
+        <button
+          type="button"
+          aria-current={active ? "page" : undefined}
           onClick={onSelect}
           className={styles.rowSelect}
-          secondaryAction={
-            !locked && active ? (
-              <div className={styles.moveControls}>
-                <IconButton
-                  size="sm"
-                  kind="ghost"
-                  label={t("workbench.edit.moveUp", "上移")}
-                  disabled={busy || !onMoveUp}
-                  onClick={onMoveUp}
-                >
-                  <ArrowUp size={16} />
-                </IconButton>
-                <IconButton
-                  size="sm"
-                  kind="ghost"
-                  label={t("workbench.edit.moveDown", "下移")}
-                  disabled={busy || !onMoveDown}
-                  onClick={onMoveDown}
-                >
-                  <ArrowDown size={16} />
-                </IconButton>
-              </div>
-            ) : undefined
-          }
         >
-          <ListItemLeading>
-            <span className={styles.rowLabel}>{row.label}</span>
-            <span
-              className={styles.rowTypeIcon}
-              role="img"
-              aria-label={row.typeText}
-              title={row.typeText}
-            >
-              <TypeIcon size={16} />
-            </span>
-          </ListItemLeading>
-          <ListItemContent>
-            <ListItemTitle>
-              <span title={row.title}>{row.title}</span>
-            </ListItemTitle>
-          </ListItemContent>
+          <span className={styles.rowLabel}>{row.label}</span>
+          <span
+            className={styles.rowTypeIcon}
+            role="img"
+            aria-label={row.typeText}
+            title={row.typeText}
+          >
+            <TypeIcon size={15} />
+          </span>
+          <span className={styles.rowTitle} title={row.title}>
+            {row.title}
+          </span>
           {row.hasIssue && (
-            <ListItemTrailing>
-              <WarningAlt
-                size={16}
-                className={styles.warning}
-                aria-label={t("workbench.edit.hasIssue", "有發布前問題")}
-              />
-            </ListItemTrailing>
+            <WarningAlt
+              size={15}
+              className={styles.warning}
+              aria-label={t("workbench.edit.hasIssue", "有發布前問題")}
+            />
           )}
-        </ListItem>
+        </button>
+
+        {!locked && active && (
+          <div className={styles.moveControls}>
+            <button
+              type="button"
+              className={styles.railIconBtn}
+              aria-label={t("workbench.edit.moveUp", "上移")}
+              title={t("workbench.edit.moveUp", "上移")}
+              disabled={busy || !onMoveUp}
+              onClick={onMoveUp}
+            >
+              <ArrowUp size={15} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className={styles.railIconBtn}
+              aria-label={t("workbench.edit.moveDown", "下移")}
+              title={t("workbench.edit.moveDown", "下移")}
+              disabled={busy || !onMoveDown}
+              onClick={onMoveDown}
+            >
+              <ArrowDown size={15} aria-hidden="true" />
+            </button>
+          </div>
+        )}
       </div>
       {children}
     </Reorder.Item>

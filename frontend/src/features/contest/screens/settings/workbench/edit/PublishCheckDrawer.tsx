@@ -1,12 +1,13 @@
 import { useEffect, useRef } from "react";
-import { Button, IconButton, Tag } from "@carbon/react";
 import { Close } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import type {
   ExamPublishIssueItem,
   ExamPublishIssueKind,
 } from "@/features/contest/domain/examPublishIssues";
+import { Tag } from "@/shared/ui/kit";
 import styles from "./WorkbenchEdit.module.scss";
+
 export interface PublishCheckDrawerProps {
   open: boolean;
   items: ExamPublishIssueItem[];
@@ -18,6 +19,7 @@ export interface PublishCheckDrawerProps {
   onPick(item: ExamPublishIssueItem): void;
   onClose(): void;
 }
+
 export function PublishCheckDrawer({
   open,
   items,
@@ -27,16 +29,20 @@ export function PublishCheckDrawer({
 }: PublishCheckDrawerProps) {
   const { t } = useTranslation("contest");
   const closeRef = useRef<HTMLButtonElement>(null);
+
   useEffect(() => {
     if (!open) return;
     const opener = document.activeElement;
     closeRef.current?.focus({ preventScroll: true });
     return () => {
-      if (opener instanceof HTMLElement && opener.isConnected)
+      if (opener instanceof HTMLElement && opener.isConnected) {
         opener.focus({ preventScroll: true });
+      }
     };
   }, [open]);
+
   if (!open) return null;
+
   const groups: Array<{
     kind: ExamPublishIssueKind;
     name: string;
@@ -59,6 +65,7 @@ export function PublishCheckDrawer({
       ),
     },
   ];
+
   return (
     <aside
       className={styles.publishDrawer}
@@ -72,16 +79,15 @@ export function PublishCheckDrawer({
     >
       <header className={styles.drawerHeader}>
         <h2>{t("workbench.edit.publishCheck", "發布前檢查")}</h2>
-        <IconButton
+        <button
           ref={closeRef}
-          align="left"
-          kind="ghost"
-          size="sm"
-          label={t("workbench.edit.closeChecks", "關閉發布前檢查")}
+          type="button"
+          className={styles.sheetIconBtn}
+          aria-label={t("workbench.edit.closeChecks", "關閉發布前檢查")}
           onClick={onClose}
         >
-          <Close size={16} />
-        </IconButton>
+          <Close size={16} aria-hidden="true" />
+        </button>
       </header>
       <div className={styles.drawerBody}>
         {groups.map((group) => {
@@ -90,43 +96,32 @@ export function PublishCheckDrawer({
           return (
             <section key={group.kind} className={styles.checkGroup}>
               <h3>
-                {group.name}
-                <Tag type="gray" size="sm">
-                  {matches.length}
-                </Tag>
+                <span>{group.name}</span>
+                <Tag tone="neutral">{matches.length}</Tag>
               </h3>
               <p>{group.description}</p>
               {matches.map((item) => {
                 const description = describe(item);
                 return (
-                  <Button
+                  <button
                     key={`${item.kind}:${item.questionId}`}
-                    kind="ghost"
-                    size="lg"
+                    type="button"
                     className={styles.checkItem}
                     onClick={() => {
                       onPick(item);
                       onClose();
                     }}
                   >
-                    <span className={styles.checkItemLabel}>
-                      {description.label}
-                    </span>
-                    <span className={styles.checkItemTitle}>
-                      {description.title}
-                    </span>
-                    <span className={styles.checkItemType}>
-                      {description.typeText}
-                    </span>
-                  </Button>
+                    <span className={styles.checkItemLabel}>{description.label}</span>
+                    <span className={styles.checkItemTitle}>{description.title}</span>
+                    <span className={styles.checkItemType}>{description.typeText}</span>
+                  </button>
                 );
               })}
             </section>
           );
         })}
-        {!items.length && (
-          <p>{t("workbench.edit.noIssues", "沒有待處理項目")}</p>
-        )}
+        {!items.length && <p>{t("workbench.edit.noIssues", "沒有待處理項目")}</p>}
         <p className={styles.checkHint}>
           {t("workbench.edit.autoResolve", "改好後這一項會自動消失")}
         </p>

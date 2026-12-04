@@ -1,4 +1,3 @@
-import { roundScore } from "@/shared/utils/scoreFormat";
 import {
   startTransition,
   useCallback,
@@ -9,8 +8,8 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { DocumentImport, GroupObjects } from "@carbon/icons-react";
 import { useSearchParams } from "react-router-dom";
-import { Button, InlineLoading } from "@carbon/react";
 import { useTranslation } from "react-i18next";
 import type {
   ExamPaper,
@@ -27,17 +26,14 @@ import {
   type ExamQuestionUpsertPayload,
   type ExistingGradesAction,
 } from "@/infrastructure/api/repositories";
-import { useContest } from "@/features/contest/contexts";
-import { useToast } from "@/shared/contexts/ToastContext";
-import { EmptyState } from "@/shared/ui/EmptyState";
-import { ConfirmModal, useConfirmModal } from "@/shared/ui/modal";
-import { SaveToBankModal } from "@/features/question-banks/components/SaveToBankModal";
 import QuestionBankImportModal from "@/features/contest/components/admin/examEditor/QuestionBankImportModal";
 import {
   buildDuplicatePayload,
   DEFAULT_QUESTION_PAYLOADS,
 } from "@/features/contest/components/admin/examEditor/examQuestionFormModel";
+import { useEditorImpactData } from "@/features/contest/components/admin/examEditor/hooks/useEditorImpactData";
 import useToolbarSaveStatus from "@/features/contest/components/admin/examEditor/hooks/useToolbarSaveStatus";
+import { useContest } from "@/features/contest/contexts";
 import {
   getExamPublishIssueItems,
   type ExamPublishIssueItem,
@@ -47,19 +43,25 @@ import {
   toReorderPayload,
   type PaperMoveTarget,
 } from "@/features/contest/domain/paperMoveModel";
-import { buildEditRailRows } from "./editRailModel";
-import { WorkbenchEditRail } from "./WorkbenchEditRail";
-import type { AddMenuChoice } from "./WorkbenchQuestionTypeMenu";
-import { useEditorImpactData } from "@/features/contest/components/admin/examEditor/hooks/useEditorImpactData";
-import { summarizeQuestionAnswers } from "./questionAnswerSummary";
-import { PublishCheckDrawer } from "./PublishCheckDrawer";
+import { SaveToBankModal } from "@/features/question-banks/components/SaveToBankModal";
+import { useToast } from "@/shared/contexts/ToastContext";
+import { EmptyState } from "@/shared/ui/EmptyState";
+import { EXAM_QUESTION_TYPE_ICON } from "@/shared/ui/examQuestionTypeVisual";
+import { Button } from "@/shared/ui/kit";
+import { ConfirmModal, useConfirmModal } from "@/shared/ui/modal";
+import { roundScore } from "@/shared/utils/scoreFormat";
+import ScorePolicyMenu, { ScorePolicyTag } from "../../grading/components/ScorePolicyMenu";
 import { PublishCheckBar } from "./PublishCheckBar";
+import { PublishCheckDrawer } from "./PublishCheckDrawer";
+import { WorkbenchEditRail } from "./WorkbenchEditRail";
 import {
   WorkbenchGroupEditor,
   type QuestionEditAnswerData,
 } from "./WorkbenchGroupEditor";
 import { WorkbenchQuestionEditor } from "./WorkbenchQuestionEditor";
-import ScorePolicyMenu, { ScorePolicyTag } from "../../grading/components/ScorePolicyMenu";
+import type { AddMenuChoice } from "./WorkbenchQuestionTypeMenu";
+import { buildEditRailRows } from "./editRailModel";
+import { summarizeQuestionAnswers } from "./questionAnswerSummary";
 import styles from "./WorkbenchEdit.module.scss";
 
 export interface WorkbenchEditActions {
@@ -80,6 +82,15 @@ export interface WorkbenchEditActions {
   /** Locked edits are saved by hand; resolves true when the teacher drops them. */
   confirmDiscard(): Promise<boolean>;
 }
+
+const STARTER_TYPES: Array<{ type: ExamQuestionType; name: string; hint: string }> = [
+  { type: "single_choice", name: "單選題", hint: "學生擇一作答・系統自動計分" },
+  { type: "multiple_choice", name: "多選題", hint: "學生可複選・系統自動計分" },
+  { type: "true_false", name: "是非題", hint: "是非二選一・系統自動計分" },
+  { type: "short_answer", name: "簡答題", hint: "短句作答・考後對照參考答案批改" },
+  { type: "essay", name: "問答題", hint: "申論長文・考後由教師或 AI 輔助批改" },
+];
+
 export default function WorkbenchEditScreen({
   header,
   onGradeQuestion,
@@ -111,6 +122,7 @@ export default function WorkbenchEditScreen({
     resolved: boolean;
   } | null>(null);
   const mainRef = useRef<HTMLElement>(null);
+
   const applyPaper = useCallback((next: ExamPaper) => {
     setPaper(next);
     setReview((previous) => {
@@ -132,18 +144,21 @@ export default function WorkbenchEditScreen({
     });
     return next;
   }, []);
+
   const [importOpen, setImportOpen] = useState(false);
   const [bankQuestion, setBankQuestion] = useState<ExamQuestion | null>(null);
   const { confirm, modalProps } = useConfirmModal();
   const { track, status: saveStatus } = useToolbarSaveStatus();
   const structuralBusy = useRef(false);
+
   const loadPaper = useCallback(async () => {
     const next = await getExamPaper(contestId);
     return applyPaper(next);
   }, [contestId, applyPaper]);
+
   useEffect(() => {
     let active = true;
-    if (contestId)
+    if (contestId) {
       getExamPaper(contestId)
         .then((next) => {
           if (active) applyPaper(next);
@@ -151,12 +166,15 @@ export default function WorkbenchEditScreen({
         .catch((err) => {
           if (active) setError(String(err));
         });
+    }
     return () => {
       active = false;
     };
   }, [contestId, contest?.expandQuestionNumbers, applyPaper]);
+
   const impactData = useEditorImpactData(contestId, paper?.questions ?? []);
   const refreshImpact = impactData.refresh;
+
   const answerData = useMemo(() => {
     if (impactData.status !== "loaded") return undefined;
     const all = [...impactData.impactContext.answersByStudent.values()].flat();
@@ -181,6 +199,7 @@ export default function WorkbenchEditScreen({
       }),
     );
   }, [paper, impactData.status, impactData.impactContext]);
+
   const issues = useMemo(
     () => getExamPublishIssueItems(paper?.questions ?? []),
     [paper],
@@ -194,6 +213,7 @@ export default function WorkbenchEditScreen({
     : (rows[0]?.key ?? null);
   const selectedRow = rows.find((row) => row.key === selected);
   const selectedBlockId = selectedRow?.blockId;
+
   useEffect(() => {
     if (selected && params.get("edit_item") !== selected) {
       setParams(
@@ -206,14 +226,19 @@ export default function WorkbenchEditScreen({
       );
     }
   }, [selected, params, setParams]);
+
   const beforeLeave = useRef<(() => Promise<void>) | null>(null);
   useEffect(() => {
-    registerBeforeLeave?.(async () => { await beforeLeave.current?.(); });
+    registerBeforeLeave?.(async () => {
+      await beforeLeave.current?.();
+    });
     return () => registerBeforeLeave?.(null);
   }, [registerBeforeLeave]);
+
   const registerFlush = useCallback((flush: (() => Promise<void>) | null) => {
     beforeLeave.current = flush;
   }, []);
+
   const writeSelection = useCallback(
     (id: string) => {
       setParams(
@@ -227,6 +252,7 @@ export default function WorkbenchEditScreen({
     },
     [setParams],
   );
+
   const select = useCallback(
     async (id: string, keepReview = false) => {
       try {
@@ -235,11 +261,13 @@ export default function WorkbenchEditScreen({
         writeSelection(id);
         return true;
       } catch {
-        /* The save action reports the error; stay on the draft. */ return false;
+        /* The save action reports the error; stay on the draft. */
+        return false;
       }
     },
     [writeSelection],
   );
+
   const goToGrading = async (questionId: string) => {
     try {
       await beforeLeave.current?.();
@@ -258,9 +286,11 @@ export default function WorkbenchEditScreen({
       return next;
     });
   };
+
   useLayoutEffect(() => {
     if (mainRef.current) mainRef.current.scrollTop = 0;
   }, [selectedBlockId]);
+
   const goIssue = async (item: ExamPublishIssueItem) => {
     if (await select(item.questionId, true)) {
       setReview({
@@ -275,6 +305,7 @@ export default function WorkbenchEditScreen({
       setChecksOpen(false);
     }
   };
+
   const failed = useCallback(
     (err: unknown) =>
       showToast({
@@ -284,6 +315,7 @@ export default function WorkbenchEditScreen({
       }),
     [showToast, t],
   );
+
   const runSave = useCallback(
     async (operation: () => Promise<unknown>) => {
       try {
@@ -299,6 +331,7 @@ export default function WorkbenchEditScreen({
     },
     [track, loadPaper, failed, refreshImpact],
   );
+
   const structural = useCallback(
     async (operation: () => Promise<void>) => {
       if (lockedRef.current || structuralBusy.current) return;
@@ -320,6 +353,7 @@ export default function WorkbenchEditScreen({
     },
     [track, loadPaper, failed],
   );
+
   const actions = useMemo<WorkbenchEditActions>(
     () => ({
       saveQuestion: async (id, payload, action) =>
@@ -367,8 +401,9 @@ export default function WorkbenchEditScreen({
             children: [DEFAULT_QUESTION_PAYLOADS[type]],
           });
           await loadPaper();
-          if (updated.kind === "group")
+          if (updated.kind === "group") {
             writeSelection(updated.children.at(-1)?.id ?? groupId);
+          }
         }),
       duplicate: async (id) =>
         structural(async () => {
@@ -383,8 +418,9 @@ export default function WorkbenchEditScreen({
               { kind: "group", children: [payload] },
             );
             await loadPaper();
-            if (block.kind === "group")
+            if (block.kind === "group") {
               writeSelection(block.children.at(-1)?.id ?? block.id);
+            }
           } else {
             const block = await createExamPaperBlock(contestId, {
               kind: "question",
@@ -412,7 +448,6 @@ export default function WorkbenchEditScreen({
           );
           await deleteExamPaperBlock(contestId, id);
           const next = await getExamPaper(contestId);
-          // Router navigation is a transition; update its paper snapshot together.
           startTransition(() => {
             if (parent && selected === id) writeSelection(parent.id);
             applyPaper(next);
@@ -445,6 +480,7 @@ export default function WorkbenchEditScreen({
       applyPaper,
     ],
   );
+
   const add = async (choice: AddMenuChoice) => {
     if (lockedRef.current) return;
     if (choice.kind === "bank") {
@@ -463,8 +499,7 @@ export default function WorkbenchEditScreen({
     await structural(async () => {
       const order =
         block?.kind === "group"
-          ? Math.max(block.group.order, ...block.children.map((q) => q.order)) +
-            1
+          ? Math.max(block.group.order, ...block.children.map((q) => q.order)) + 1
           : block?.question.order != null
             ? block.question.order + 1
             : (paper?.questions.length ?? 0);
@@ -488,7 +523,8 @@ export default function WorkbenchEditScreen({
       writeSelection(created.id);
     });
   };
-  if (error || !paper)
+
+  if (error || !paper) {
     return (
       <div className={styles.root}>
         <aside
@@ -505,6 +541,7 @@ export default function WorkbenchEditScreen({
                 title={error}
                 action={
                   <Button
+                    kind="secondary"
                     onClick={() => {
                       setError(null);
                       void loadPaper().catch((err) => setError(String(err)));
@@ -515,14 +552,16 @@ export default function WorkbenchEditScreen({
                 }
               />
             ) : (
-              <InlineLoading
-                description={t("workbench.edit.loading", "載入考卷中…")}
-              />
+              <div className={styles.loadingWrap} role="status">
+                {t("workbench.edit.loading", "載入考卷中…")}
+              </div>
             )}
           </main>
         </div>
       </div>
     );
+  }
+
   const currentBlock = paper.blocks.find((b) => b.id === selectedBlockId);
   const currentQuestion =
     currentBlock?.kind === "question" ? currentBlock.question : undefined;
@@ -531,6 +570,7 @@ export default function WorkbenchEditScreen({
   const questionIndex = questionRows.findIndex((row) => row.key === currentQuestion?.id);
   const previousQuestion = questionRows[questionIndex - 1];
   const nextQuestion = questionRows[questionIndex + 1];
+
   return (
     <div className={styles.root}>
       <WorkbenchEditRail
@@ -562,116 +602,193 @@ export default function WorkbenchEditScreen({
           className={styles.main}
           aria-label={t("workbench.edit.editor", "題目編輯")}
         >
-          {policyQuestion && (
-            <div className={styles.policyActions}>
-              <ScorePolicyTag policy={policyQuestion.scorePolicy ?? "normal"} />
-              {impactData.status === "loaded" ? (
-                <ScorePolicyMenu
-                  key={policyQuestion.id}
-                  questionId={policyQuestion.id}
-                  questionIndex={policyQuestion.order + 1}
-                  questionLabel={selectedRow?.label}
-                  currentPolicy={policyQuestion.scorePolicy ?? "normal"}
-                  allQuestions={paper.questions}
-                  impactContext={impactData.impactContext}
-                  onPolicyChanged={() => {
-                    void loadPaper().catch(failed);
-                    refreshImpact();
-                  }}
-                />
-              ) : impactData.status === "error" ? (
-                <Button kind="ghost" size="sm" onClick={refreshImpact}>
-                  {t("workbench.edit.retryImpact", "重新載入作答統計")}
-                </Button>
-              ) : null}
-            </div>
-          )}
-          {review && (
-            <PublishCheckBar
-              items={issues}
-              current={review.item}
-              index={review.index}
-              resolved={review.resolved}
-              onGo={(item) => {
-                void goIssue(item);
-              }}
-              onOpenAll={() => setChecksOpen(true)}
-              onExit={() => setReview(null)}
-            />
-          )}
-          {currentQuestion ? (
-            <WorkbenchQuestionEditor
-              key={currentQuestion.id}
-              question={currentQuestion}
-              highlightField={
-                review &&
-                !review.resolved &&
-                review.item.questionId === currentQuestion.id
-                  ? review.item.field
-                  : undefined
-              }
-              label={
-                rows.find((r) => r.key === currentQuestion.id)?.label ?? ""
-              }
-              locked={locked}
-              workspace={Boolean(onGradeQuestion)}
-              answerSummary={answerData?.get(currentQuestion.id)?.summary}
-              answerCounts={answerData?.get(currentQuestion.id)?.counts}
-              impactError={impactData.status === "error"}
-              onRetryImpact={refreshImpact}
-              onGradeQuestion={() => { void goToGrading(currentQuestion.id); }}
-              actions={actions}
-              saveStatus={saveStatus}
-              registerFlush={registerFlush}
-              prevLabel={previousQuestion?.label}
-              nextLabel={nextQuestion?.label}
-              onNavigate={(direction) => {
-                const target = direction === "prev" ? previousQuestion : nextQuestion;
-                if (target) void select(target.key);
-              }}
-            />
-          ) : currentBlock?.kind === "group" ? (
-            <WorkbenchGroupEditor
-              key={currentBlock.id}
-              block={currentBlock}
-              label={rows.find((r) => r.key === currentBlock.id)?.label ?? ""}
-              childLabels={
-                new Map(
-                  rows
-                    .filter((r) => r.kind === "child")
-                    .map((r) => [r.key, r.label]),
-                )
-              }
-              locked={locked}
-              workspace={Boolean(onGradeQuestion)}
-              expandedChildId={
-                selectedRow?.kind === "child" ? selectedRow.key : null
-              }
-              onExpandChild={(id) => {
-                setReview(null);
-                writeSelection(id ?? currentBlock.id);
-              }}
-              highlightField={
-                review &&
-                !review.resolved &&
-                review.item.questionId === selected
-                  ? review.item.field
-                  : undefined
-              }
-              actions={actions}
-              saveStatus={saveStatus}
-              registerFlush={registerFlush}
-              answerData={answerData}
-              impactError={impactData.status === "error"}
-              onRetryImpact={refreshImpact}
-              onGradeQuestion={(id) => { void goToGrading(id); }}
-            />
-          ) : (
-            <EmptyState
-              title={t("workbench.edit.emptyPaper", "考卷尚無題目")}
-            />
-          )}
+          <div className={styles.canvasShell}>
+            {policyQuestion && (
+              <div className={styles.policyActions}>
+                <ScorePolicyTag policy={policyQuestion.scorePolicy ?? "normal"} />
+                {impactData.status === "loaded" ? (
+                  <ScorePolicyMenu
+                    key={policyQuestion.id}
+                    questionId={policyQuestion.id}
+                    questionIndex={policyQuestion.order + 1}
+                    questionLabel={selectedRow?.label}
+                    currentPolicy={policyQuestion.scorePolicy ?? "normal"}
+                    allQuestions={paper.questions}
+                    impactContext={impactData.impactContext}
+                    onPolicyChanged={() => {
+                      void loadPaper().catch(failed);
+                      refreshImpact();
+                    }}
+                  />
+                ) : impactData.status === "error" ? (
+                  <Button kind="ghost" size="sm" onClick={refreshImpact}>
+                    {t("workbench.edit.retryImpact", "重新載入作答統計")}
+                  </Button>
+                ) : null}
+              </div>
+            )}
+
+            {review && (
+              <PublishCheckBar
+                items={issues}
+                current={review.item}
+                index={review.index}
+                resolved={review.resolved}
+                onGo={(item) => {
+                  void goIssue(item);
+                }}
+                onOpenAll={() => setChecksOpen(true)}
+                onExit={() => setReview(null)}
+              />
+            )}
+
+            {currentQuestion ? (
+              <WorkbenchQuestionEditor
+                key={currentQuestion.id}
+                question={currentQuestion}
+                highlightField={
+                  review &&
+                  !review.resolved &&
+                  review.item.questionId === currentQuestion.id
+                    ? review.item.field
+                    : undefined
+                }
+                label={
+                  rows.find((r) => r.key === currentQuestion.id)?.label ?? ""
+                }
+                locked={locked}
+                workspace={Boolean(onGradeQuestion)}
+                answerSummary={answerData?.get(currentQuestion.id)?.summary}
+                answerCounts={answerData?.get(currentQuestion.id)?.counts}
+                impactError={impactData.status === "error"}
+                onRetryImpact={refreshImpact}
+                onGradeQuestion={() => {
+                  void goToGrading(currentQuestion.id);
+                }}
+                actions={actions}
+                saveStatus={saveStatus}
+                registerFlush={registerFlush}
+                prevLabel={previousQuestion?.label}
+                nextLabel={nextQuestion?.label}
+                onNavigate={(direction) => {
+                  const target =
+                    direction === "prev" ? previousQuestion : nextQuestion;
+                  if (target) void select(target.key);
+                }}
+              />
+            ) : currentBlock?.kind === "group" ? (
+              <WorkbenchGroupEditor
+                key={currentBlock.id}
+                block={currentBlock}
+                label={rows.find((r) => r.key === currentBlock.id)?.label ?? ""}
+                childLabels={
+                  new Map(
+                    rows
+                      .filter((r) => r.kind === "child")
+                      .map((r) => [r.key, r.label]),
+                  )
+                }
+                locked={locked}
+                workspace={Boolean(onGradeQuestion)}
+                expandedChildId={
+                  selectedRow?.kind === "child" ? selectedRow.key : null
+                }
+                onExpandChild={(id) => {
+                  setReview(null);
+                  writeSelection(id ?? currentBlock.id);
+                }}
+                highlightField={
+                  review &&
+                  !review.resolved &&
+                  review.item.questionId === selected
+                    ? review.item.field
+                    : undefined
+                }
+                actions={actions}
+                saveStatus={saveStatus}
+                registerFlush={registerFlush}
+                answerData={answerData}
+                impactError={impactData.status === "error"}
+                onRetryImpact={refreshImpact}
+                onGradeQuestion={(id) => {
+                  void goToGrading(id);
+                }}
+              />
+            ) : (
+              <div className={styles.paperSheet}>
+                <div className={styles.emptySheet}>
+                  <div className={styles.emptyHeader}>
+                    <h2>{t("workbench.edit.emptyPaper", "考卷尚無題目")}</h2>
+                    {!locked && (
+                      <p>
+                        {t(
+                          "workbench.edit.emptyPaperHint",
+                          "點選下方題型卡片即可開始出題，或從既有題庫匯入題目。",
+                        )}
+                      </p>
+                    )}
+                  </div>
+                  {!locked && (
+                    <div className={styles.starterGrid}>
+                      {STARTER_TYPES.map((item) => {
+                        const TypeIcon = EXAM_QUESTION_TYPE_ICON[item.type];
+                        return (
+                          <button
+                            key={item.type}
+                            type="button"
+                            className={styles.starterCard}
+                            onClick={() => void add({ kind: "question", type: item.type })}
+                          >
+                            <TypeIcon size={18} className={styles.starterIcon} aria-hidden="true" />
+                            <span className={styles.starterCopy}>
+                              <span className={styles.starterTitle}>
+                                {t(`common:questionType.label.${item.type}`, item.name)}
+                              </span>
+                              <span className={styles.starterDesc}>
+                                {t(`workbench.edit.typeHints.${item.type}`, item.hint)}
+                              </span>
+                            </span>
+                          </button>
+                        );
+                      })}
+                      <button
+                        type="button"
+                        className={styles.starterCard}
+                        onClick={() => void add({ kind: "group" })}
+                      >
+                        <GroupObjects size={18} className={styles.starterIcon} aria-hidden="true" />
+                        <span className={styles.starterCopy}>
+                          <span className={styles.starterTitle}>
+                            {t("workbench.edit.addGroup", "題組")}
+                          </span>
+                          <span className={styles.starterDesc}>
+                            {t(
+                              "workbench.edit.sharedStemHint",
+                              "所有子題共用此題幹，適合閱讀理解、圖表判讀或程式碼追蹤題",
+                            )}
+                          </span>
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        className={styles.starterCard}
+                        onClick={() => void add({ kind: "bank" })}
+                      >
+                        <DocumentImport size={18} className={styles.starterIcon} aria-hidden="true" />
+                        <span className={styles.starterCopy}>
+                          <span className={styles.starterTitle}>
+                            {t("workbench.edit.importBank", "從題庫匯入…")}
+                          </span>
+                        </span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
         </main>
+
         <PublishCheckDrawer
           open={checksOpen}
           items={issues}

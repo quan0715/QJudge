@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { questionFixture } from "./workbenchEdit.fixture";
 import type { WorkbenchEditActions } from "./WorkbenchEditScreen";
 import { WorkbenchQuestionEditor } from "./WorkbenchQuestionEditor";
+
 vi.mock("./WorkbenchMarkdownField", () => ({
   default: ({
     value,
@@ -26,6 +27,7 @@ vi.mock("react-i18next", () => ({
       fallback.replace(/\{\{(\w+)\}\}/g, (_, k) => String(values?.[k] ?? "")),
   }),
 }));
+
 const actions = (): WorkbenchEditActions => ({
   saveQuestion: vi.fn().mockResolvedValue(undefined),
   saveGroup: vi.fn().mockResolvedValue(undefined),
@@ -36,6 +38,7 @@ const actions = (): WorkbenchEditActions => ({
   addChild: vi.fn().mockResolvedValue(undefined),
   confirmDiscard: vi.fn().mockResolvedValue(true),
 });
+
 const base = () => ({
   question: questionFixture("q1"),
   label: "第 1 題",
@@ -44,6 +47,7 @@ const base = () => ({
   actions: actions(),
   saveStatus: "idle" as const,
 });
+
 beforeEach(() =>
   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
     x: 0,
@@ -61,6 +65,7 @@ afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
 });
+
 describe("question editor", () => {
   it("switches type from the shared menu and saves the selected type", async () => {
     vi.useFakeTimers();
@@ -69,11 +74,15 @@ describe("question editor", () => {
     fireEvent.click(screen.getByRole("button", { name: "單選題" }));
     fireEvent.click(screen.getByRole("menuitem", { name: "多選題" }));
     expect(screen.getByRole("button", { name: "多選題" })).toBeInTheDocument();
-    await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000);
+    });
     expect(props.actions.saveQuestion).toHaveBeenCalledWith(
-      "q1", expect.objectContaining({ question_type: "multiple_choice" }),
+      "q1",
+      expect.objectContaining({ question_type: "multiple_choice" }),
     );
   });
+
   it("saves the new single-choice answer index", async () => {
     vi.useFakeTimers();
     const props = base();
@@ -87,6 +96,7 @@ describe("question editor", () => {
       expect.objectContaining({ correct_answer: 1 }),
     );
   });
+
   it("shows direct duplicate, bank and delete actions without a score policy control", async () => {
     const props = base();
     render(<WorkbenchQuestionEditor {...props} />);
@@ -96,6 +106,26 @@ describe("question editor", () => {
     fireEvent.click(screen.getByRole("button", { name: /刪除這題$/ }));
     expect(props.actions.remove).toHaveBeenCalledWith("q1");
     expect(screen.queryByLabelText("作答格式")).toBeNull();
+  });
+
+  it("shows plain-language type hint and marks multiple-choice answers via option cards", () => {
+    const props = base();
+    render(
+      <WorkbenchQuestionEditor
+        {...props}
+        question={questionFixture("q1", {
+          questionType: "multiple_choice",
+          options: ["Alpha", "Beta", "Gamma"],
+          correctAnswer: [0],
+        })}
+      />,
+    );
+    expect(screen.getByText("學生可複選・系統自動計分")).toBeVisible();
+    expect(screen.getByText("可勾選多個字母圓標作為正確答案（學生可複選）")).toBeVisible();
+    const boxB = screen.getByRole("checkbox", { name: "B" });
+    expect(boxB).not.toBeChecked();
+    fireEvent.click(boxB);
+    expect(boxB).toBeChecked();
   });
 });
 
@@ -129,6 +159,7 @@ it("keeps locked content read-only and discards unsaved grading edits", async ()
   );
   expect(props.actions.saveQuestion).not.toHaveBeenCalled();
 });
+
 it("does not implicitly save locked changes when navigating", () => {
   const props = base();
   render(<WorkbenchQuestionEditor {...props} locked nextLabel="2." />);

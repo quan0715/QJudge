@@ -1,8 +1,9 @@
-import { Button } from "@carbon/react";
 import { ArrowLeft, ArrowRight } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import type { ExamPublishIssueItem } from "@/features/contest/domain/examPublishIssues";
+import { Button } from "@/shared/ui/kit";
 import styles from "./WorkbenchEdit.module.scss";
+
 export interface PublishCheckBarProps {
   items: ExamPublishIssueItem[];
   current: ExamPublishIssueItem;
@@ -12,6 +13,7 @@ export interface PublishCheckBarProps {
   onOpenAll(): void;
   onExit(): void;
 }
+
 export function PublishCheckBar({
   items,
   current,
@@ -25,6 +27,7 @@ export function PublishCheckBar({
   if (!items.length) return null;
   const previous = items[index - 1];
   const next = items[resolved ? index : index + 1];
+
   return (
     <nav
       className={styles.publishBar}
@@ -48,24 +51,24 @@ export function PublishCheckBar({
       <Button
         kind="ghost"
         size="sm"
-        renderIcon={ArrowLeft}
         disabled={!previous}
         onClick={() => {
           if (previous) onGo(previous);
         }}
       >
-        {t("workbench.edit.previousIssue", "上一項")}
+        <ArrowLeft size={14} aria-hidden="true" />
+        <span>{t("workbench.edit.previousIssue", "上一項")}</span>
       </Button>
       <Button
         kind="ghost"
         size="sm"
-        renderIcon={ArrowRight}
         disabled={!next}
         onClick={() => {
           if (next) onGo(next);
         }}
       >
-        {t("workbench.edit.nextIssue", "下一項")}
+        <span>{t("workbench.edit.nextIssue", "下一項")}</span>
+        <ArrowRight size={14} aria-hidden="true" />
       </Button>
       <Button kind="ghost" size="sm" onClick={onOpenAll}>
         {t("workbench.edit.allIssues", "全部項目")}
