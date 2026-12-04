@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { Button, InlineNotification, Modal, SkeletonText, Tag, TextArea } from "@carbon/react";
+import { Button, Modal, TextArea } from "@carbon/react";
 import { Locked } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import type { GradeAppealDetail } from "@/core/entities/gradeAppeal.entity";
@@ -10,6 +10,7 @@ import { formatDate } from "@/shared/utils/format";
 import { Avatar } from "@/shared/ui/avatar";
 import { useAuth } from "@/features/auth/contexts/AuthContext";
 import MarkdownRenderer from "@/shared/ui/markdown/MarkdownRenderer";
+import { Tag } from "@/shared/ui/kit";
 import AnswerDisplay from "./exam/AnswerDisplay";
 import { formatScore } from "../utils/scoreFormat";
 import GradeAppealStatusTag from "./GradeAppealStatusTag";
@@ -155,8 +156,8 @@ export default function GradeAppealDialog({ contestId, appealId, answerId, quest
         <p className={styles.meta}>{managing
           ? t("gradeAppeal.reviewRuleStaff", "請依交卷時的原答案與相同評分規則複核；不得要求補作答或以新增內容給分。")
           : t("gradeAppeal.reviewRuleStudent", "請說明交卷時的原答案，或指出可能漏評、誤判的部分；不得補作答。")}</p>
-        {loading ? <SkeletonText paragraph lineCount={4} /> : error ? (
-          <InlineNotification kind="error" title={error} hideCloseButton lowContrast />
+        {loading ? <div className={styles.loading} aria-busy="true" /> : error ? (
+          <p className={styles.error} role="alert">{error}</p>
         ) : <>
           <section className={styles.context} aria-label={t("gradeAppeal.contextRegion", "申訴題目與作答")}>
             <h4 className={styles.sectionTitle}>{t("gradeAppeal.question", "題目")}</h4>
@@ -179,7 +180,7 @@ export default function GradeAppealDialog({ contestId, appealId, answerId, quest
                   <div className={styles.body}>
                     <div className={styles.byline}>
                       <span className={styles.author}>{message.author_username}</span>
-                      <Tag size="sm" type={fromStudent ? "cool-gray" : "purple"}>{fromStudent ? t("gradeAppeal.roleStudent", "考生") : t("gradeAppeal.roleStaff", "教師")}</Tag>
+                      <Tag tone={fromStudent ? "neutral" : "accent"}>{fromStudent ? t("gradeAppeal.roleStudent", "考生") : t("gradeAppeal.roleStaff", "教師")}</Tag>
                       {user && String(message.author_id) === String(user.id) && <span className={styles.meta}>{t("gradeAppeal.you", "（你）")}</span>}
                       <time className={styles.time} dateTime={message.created_at}>{formatDate(message.created_at, { includeSeconds: true })}</time>
                     </div>

@@ -93,3 +93,9 @@ it("retains the reopen reason after a failed request", async () => {
   await waitFor(() => expect(screen.getByRole("button", { name: "重新開啟申訴" })).not.toBeDisabled());
   expect(screen.getByRole("textbox")).toHaveValue("My reason");
 });
+
+it("reports a failed load as an alert", async () => {
+  vi.mocked(api.getGradeAppeal).mockRejectedValueOnce(new Error("Offline"));
+  render(<GradeAppealDialog contestId="c1" appealId={7} managing inline onClose={vi.fn()} onChanged={vi.fn()} />);
+  expect(await screen.findByRole("alert")).toHaveTextContent("Offline");
+});
