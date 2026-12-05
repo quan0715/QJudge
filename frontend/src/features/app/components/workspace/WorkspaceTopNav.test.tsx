@@ -55,6 +55,7 @@ vi.mock("@/shared/contexts/PageContextProvider", () => ({ usePublishPageContext:
 vi.mock("./TeacherWorkspaceChrome", () => ({
   TeacherWorkspaceFrame: ({ children }: { children: React.ReactNode }) => <>{children}</>,
   StandaloneWorkspaceTopBar: () => null,
+  TeacherBrand: () => null,
   TeacherClassroomSwitcher: () => null,
   TeacherWorkspaceActions: () => null,
 }));

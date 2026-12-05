@@ -1,8 +1,8 @@
 import { Settings } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import type { ClassroomDetail } from "@/core/entities/classroom.entity";
-import { TeacherClassroomSwitcher, TeacherWorkspaceActions } from "@/features/app/components/workspace/TeacherWorkspaceChrome";
-import { FlushToolbar, ToolbarBrand, ToolbarDivider, ToolbarSegment, ToolbarSpacer } from "@/shared/ui/kit";
+import { TeacherBrand, TeacherClassroomSwitcher, TeacherWorkspaceActions } from "@/features/app/components/workspace/TeacherWorkspaceChrome";
+import { FlushToolbar, ToolbarDivider, ToolbarSegment, ToolbarSpacer } from "@/shared/ui/kit";
 import type { ClassroomAdminPanelId } from "./ClassroomAdminLayout";
 import styles from "../screens/TeacherClassroomScreen.module.scss";
 
@@ -22,7 +22,7 @@ export function ClassroomTopBar({
   const visibleTabs = isPrivileged ? tabs : tabs.filter(([id]) => id !== "gradebook");
   return <div className={styles.toolbar}>
     <FlushToolbar label={t("classroomPage.navigation", "教室導覽")}>
-      <ToolbarBrand>QJudge@Edu</ToolbarBrand>
+      <TeacherBrand />
       <ToolbarDivider />
       <TeacherClassroomSwitcher classroomId={classroom.id} classroom={classroom} teacher={isPrivileged} />
       <ToolbarDivider />

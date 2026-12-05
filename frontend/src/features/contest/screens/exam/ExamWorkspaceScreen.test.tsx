@@ -38,7 +38,7 @@ vi.mock("@/features/contest/contexts", () => {
 });
 vi.mock("@/features/contest/hooks/useAdminParticipantsPolling", () => ({ useAdminParticipantsPolling: () => {} }));
 vi.mock("@/features/app/components/workspace/TeacherWorkspaceChrome", () => ({
-  TeacherClassroomSwitcher: () => null, TeacherWorkspaceActions: () => null,
+  TeacherBrand: () => null, TeacherClassroomSwitcher: () => null, TeacherWorkspaceActions: () => null,
   TeacherWorkspaceFrame: ({ children }: { children: ReactNode }) => children,
 }));
 vi.mock("@/infrastructure/api/repositories/classroom.repository", () => ({

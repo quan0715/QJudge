@@ -8,6 +8,7 @@
   border-radius: 50%;
   font-size: 12px;
   line-height: 1;
+  transition: background-color 200ms ease, color 200ms ease, border-color 200ms ease;
 
   &[data-state="current"] {
     background: var(--qj-button);
@@ -31,4 +32,10 @@
 
 .meta {
   font-size: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marker {
+    transition: none;
+  }
 }

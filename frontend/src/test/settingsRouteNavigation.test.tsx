@@ -26,7 +26,7 @@ vi.mock("@/shared/ui/modal/SettingsModal", () => ({
 }));
 vi.mock("@/features/app/components/workspace/TeacherWorkspaceChrome", () => ({
   TeacherWorkspaceFrame: ({ children }: { children: React.ReactNode }) => <>{children}</>,
-  TeacherClassroomSwitcher: () => null,
+  TeacherBrand: () => null, TeacherClassroomSwitcher: () => null,
   TeacherWorkspaceActions: () => null,
 }));
 vi.mock("@/shared/ui/image", () => ({ ImageEditDialog: () => null }));

@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { expect, it, vi } from "vitest";
-import { FlushToolbar, ToolbarSegment } from "./FlushToolbar";
+import { FlushToolbar, ToolbarBrand, ToolbarSegment } from "./FlushToolbar";
 import { LifecycleStep } from "./LifecycleStep";
 
 function Location() {
@@ -66,4 +66,15 @@ it("allows guarding same-tab navigation and keeps modified clicks native", () =>
   fireEvent.click(link);
   expect(guard).toHaveBeenCalledOnce();
   expect(screen.getByRole("status")).toHaveTextContent("/proctor");
+});
+
+it("links the brand home under its own name", () => {
+  render(
+    <MemoryRouter initialEntries={["/classrooms/1"]}>
+      <ToolbarBrand to="/classrooms" label="QJudge @Edu"><img alt="" /></ToolbarBrand>
+      <Location />
+    </MemoryRouter>,
+  );
+  fireEvent.click(screen.getByRole("link", { name: "QJudge @Edu" }));
+  expect(screen.getByRole("status")).toHaveTextContent("/classrooms");
 });

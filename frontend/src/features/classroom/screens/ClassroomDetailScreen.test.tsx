@@ -61,7 +61,7 @@ vi.mock("@/features/app/components/MainLayout", () => ({
 }));
 vi.mock("@/features/app/components/workspace/TeacherWorkspaceChrome", () => ({
   TeacherWorkspaceFrame: ({ children }: { children: React.ReactNode }) => <>{children}</>,
-  TeacherClassroomSwitcher: () => null,
+  TeacherBrand: () => null, TeacherClassroomSwitcher: () => null,
   TeacherWorkspaceActions: () => null,
 }));
 

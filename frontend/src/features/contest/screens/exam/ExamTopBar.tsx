@@ -1,10 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import type { ContestDetail } from "@/core/entities/contest.entity";
-import { TeacherClassroomSwitcher, TeacherWorkspaceActions } from "@/features/app/components/workspace/TeacherWorkspaceChrome";
+import { TeacherBrand, TeacherClassroomSwitcher, TeacherWorkspaceActions } from "@/features/app/components/workspace/TeacherWorkspaceChrome";
 import { getClassroom } from "@/infrastructure/api/repositories/classroom.repository";
 import { usePublishPageContext } from "@/shared/contexts/PageContextProvider";
-import { FlushToolbar, ToolbarBrand, ToolbarDivider, ToolbarSpacer, LifecycleStep, Switcher } from "@/shared/ui/kit";
+import { FlushToolbar, ToolbarDivider, ToolbarSpacer, LifecycleStep, Switcher } from "@/shared/ui/kit";
 import { EXAM_STEPS, examStepPath, examStepStates, type ExamStep } from "../../domain/examLifecycle";
 import styles from "./ExamWorkspaceScreen.module.scss";
 
@@ -27,7 +27,7 @@ export function ExamTopBar({ classroomId, contest, step, natural, progress, appe
   if (!exams.some((exam) => exam.current)) exams.unshift({ id: contest.id, label: contest.name, current: true });
   return <div className={styles.toolbar}>
     <FlushToolbar label={t("examWorkspace.navigation")}>
-      <ToolbarBrand>QJudge@Edu</ToolbarBrand><ToolbarDivider />
+      <TeacherBrand /><ToolbarDivider />
       <TeacherClassroomSwitcher classroomId={classroomId} classroom={classroom ?? undefined} goTo={goTo} />
       <span className={styles.chevron} aria-hidden="true">›</span>
       <Switcher label={contest.name} items={exams} onSelect={(id) => { if (id !== contest.id) goTo(examStepPath(classroomId, id)); }} />

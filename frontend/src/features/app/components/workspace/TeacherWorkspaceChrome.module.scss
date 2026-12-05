@@ -1,0 +1,20 @@
+.logo {
+  display: block;
+  width: auto;
+  height: 18px;
+  aspect-ratio: 5724.8 / 954;
+
+  &[data-variant="dark"] {
+    display: none;
+  }
+
+  :global([data-carbon-theme="g100"]) & {
+    &[data-variant="light"] {
+      display: none;
+    }
+
+    &[data-variant="dark"] {
+      display: block;
+    }
+  }
+}

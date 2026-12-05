@@ -8,8 +8,10 @@ export function FlushToolbar({ children, label }: ContentProps & { label: string
   return <nav aria-label={label} className={styles.toolbar}>{children}</nav>;
 }
 
-export function ToolbarBrand({ children }: ContentProps) {
-  return <div className={styles.brand}>{children}</div>;
+/** The product mark at the start of the bar; with `to` it links home under `label`. */
+export function ToolbarBrand({ children, to, label }: ContentProps & { to?: string; label?: string }) {
+  if (to === undefined) return <div className={styles.brand}>{children}</div>;
+  return <Link className={styles.brand} to={to} aria-label={label}>{children}</Link>;
 }
 
 type ToolbarSegmentProps = ContentProps & {

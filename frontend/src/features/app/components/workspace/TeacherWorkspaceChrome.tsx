@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { Add, Catalog } from "@carbon/icons-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
@@ -13,9 +14,19 @@ import { EntityMark } from "@/shared/ui/avatar";
 import { FlushToolbar, Switcher, ToolbarBrand, ToolbarDivider, ToolbarSpacer } from "@/shared/ui/kit";
 import { UserMenu } from "../UserMenu";
 import { AiAssistantNavButton } from "./AiAssistantNavButton";
+import styles from "./TeacherWorkspaceChrome.module.scss";
 
 export function TeacherWorkspaceFrame({ children }: { children: ReactNode }) {
   return <WorkspaceShell omitAppSidebar omitTopNav>{children}</WorkspaceShell>;
+}
+
+/** The QJudge @Edu logo at the start of every teacher bar, linking back to the classrooms. */
+export function TeacherBrand() {
+  // Both variants are rendered and the page theme picks one, so the mark always matches the bar.
+  return <ToolbarBrand to="/classrooms" label="QJudge @Edu">
+    <img className={styles.logo} data-variant="light" src="/brand/qjudge-edu-logo-light.svg" alt="" />
+    <img className={styles.logo} data-variant="dark" src="/brand/qjudge-edu-logo-dark.svg" alt="" />
+  </ToolbarBrand>;
 }
 
 export function TeacherWorkspaceActions() {
@@ -32,7 +43,7 @@ export function StandaloneWorkspaceTopBar({
   const { t } = useTranslation("classroom");
   return (
     <FlushToolbar label={t("classroomPage.navigation", "教室導覽")}>
-      <ToolbarBrand>QJudge@Edu</ToolbarBrand>
+      <TeacherBrand />
       <ToolbarDivider />
       <TeacherClassroomSwitcher fallbackLabel={label} currentSection={currentSection} />
       <ToolbarSpacer />
@@ -72,18 +83,21 @@ export function TeacherClassroomSwitcher({
       ? { type: "classroom", label: current.name, ids: { classroom_id: classroomId } }
       : null,
   );
-  const choices: Array<{ id: string; label: string; current: boolean; testId?: string }> = classrooms.map((item) => ({
+  const mark = (item: Pick<Classroom, "id" | "name" | "icon">) =>
+    <EntityMark name={item.name} identity={item.id} icon={item.icon} size="sm" teacher={teacher} />;
+  const choices: Array<{ id: string; label: string; current: boolean; testId?: string; leading?: ReactNode; action?: boolean }> = classrooms.map((item) => ({
     id: item.id,
     label: item.name,
     current: Boolean(classroomId && item.id === classroomId),
+    leading: mark(item),
   }));
   if (current && classroomId && !choices.some((item) => item.current)) {
-    choices.unshift({ id: classroomId, label: current.name, current: true });
+    choices.unshift({ id: classroomId, label: current.name, current: true, leading: mark({ ...current, id: classroomId }) });
   }
   if (user?.role === "teacher" || user?.role === "admin") {
     choices.push(
-      { id: "create", label: t("switcher.create"), current: false, testId: "classroom-switcher-create" },
-      { id: "banks", label: t("switcher.questionBanks"), current: currentSection === "banks" },
+      { id: "create", label: t("switcher.create"), current: false, testId: "classroom-switcher-create", leading: <Add size={16} />, action: true },
+      { id: "banks", label: t("switcher.questionBanks"), current: currentSection === "banks", leading: <Catalog size={16} />, action: true },
     );
   }
   return <>

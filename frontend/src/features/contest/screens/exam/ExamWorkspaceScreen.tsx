@@ -149,9 +149,12 @@ function Workspace({ contest, classroomId }: { contest: ContestDetail; classroom
           </div>}
           <ExamEditGuard active={guarded} onAttempt={requestEdit}>
             <Suspense fallback={<PageLoading />}>
-              <Step contestId={contest.id} contest={contest} onExport={() => setExportOpen(true)}
-                onPreview={() => window.open(previewPath, "_blank", "noopener")}
-                onOpenSettings={() => requestStep("publish")} />
+              {/* Keyed by step so each step fades in when the teacher moves between them. */}
+              <div key={step} className={styles.stepView}>
+                <Step contestId={contest.id} contest={contest} onExport={() => setExportOpen(true)}
+                  onPreview={() => window.open(previewPath, "_blank", "noopener")}
+                  onOpenSettings={() => requestStep("publish")} />
+              </div>
             </Suspense>
           </ExamEditGuard>
         </div>

@@ -21,6 +21,24 @@
   overflow: auto;
 }
 
+.stepView {
+  height: 100%;
+  animation: step-in 260ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+@keyframes step-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stepView {
+    animation: none;
+  }
+}
+
 .rosterError {
   display: flex;
   align-items: center;

@@ -25,3 +25,11 @@ it("returns keyboard focus to the trigger when dismissed", async () => {
   expect(screen.queryByRole("menu")).toBeNull();
   expect(onSelect).not.toHaveBeenCalled();
 });
+
+it("keeps action items apart from the list behind a separator", () => {
+  render(<Switcher label="期中考" items={[...items, { id: "new", label: "建立", action: true }]} onSelect={vi.fn()} />);
+  fireEvent.pointerDown(screen.getByRole("button"), { button: 0, ctrlKey: false });
+  const menu = screen.getByRole("menu");
+  const children = [...menu.querySelectorAll("[role=menuitem], [role=separator]")].map((node) => node.getAttribute("role") === "separator" ? "|" : node.textContent);
+  expect(children).toEqual(["期中考", "期末考", "|", "建立"]);
+});
