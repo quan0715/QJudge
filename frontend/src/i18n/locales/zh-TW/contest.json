@@ -149,8 +149,6 @@
       "toGrading": "到批改",
       "answeredCount": "{{count}} 人作答",
       "averageLine": "平均 {{average}} / {{max}} · 得分率 {{rate}}%",
-      "expandPrompt": "展開題目",
-      "collapsePrompt": "收起題目",
       "kindCoding": "程式題",
       "unanswered": "未作答",
       "other": "其他",
@@ -187,7 +185,24 @@
       "answeredColumn": "作答",
       "ungradedColumn": "待批改",
       "appealColumn": "申訴",
-      "submissionsColumn": "提交"
+      "submissionsColumn": "提交",
+      "sortLabel": "排序",
+      "sort": {
+        "rate": "得分率低優先",
+        "order": "題號",
+        "unanswered": "未作答多",
+        "zero": "0 分多"
+      },
+      "unansweredCount": "未作答 {{count}}",
+      "zeroCount": "0 分 {{count}}",
+      "columnQuestion": "題目",
+      "columnAverage": "平均",
+      "columnRate": "得分率",
+      "previousQuestion": "上一題",
+      "nextQuestion": "下一題",
+      "closeDetail": "關閉",
+      "distributionTitle": "作答分布",
+      "promptTitle": "題目內容"
     },
     "navigation": "考試步驟",
     "types": {

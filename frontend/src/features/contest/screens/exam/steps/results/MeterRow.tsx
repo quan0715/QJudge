@@ -6,7 +6,7 @@ type MeterRowProps = {
   value: ReactNode;
   /** Bar length, 0–1. */
   ratio: number;
-  tone?: "ink" | "muted";
+  tone?: "strong" | "muted" | "warning" | "danger";
   correct?: boolean;
   pending?: boolean;
   /** Wider label column for answer text. */

@@ -19,6 +19,7 @@ const HEAD_CLASS: Record<string, string | undefined> = {
   rank: styles.rank,
   student: styles.student,
   total: styles.total,
+  bar: styles.barColumn,
   appealColumn: styles.appeal,
 };
 
@@ -30,8 +31,8 @@ export function ResultsRoster({ data, ranked, appeals, maxTotal: fullMark, onOpe
   const counted = questions.filter((question) => question.counted);
   const maxTotal = fullMark || counted.reduce((sum, question) => sum + question.maxScore, 0);
   const columns = ranked
-    ? ["rank", "student", "total", "solved", "submissionsColumn"]
-    : ["student", "total", "answeredColumn", "ungradedColumn", ...(appeals ? ["appealColumn"] : [])];
+    ? ["rank", "student", "total", "bar", "solved", "submissionsColumn"]
+    : ["student", "total", "bar", "answeredColumn", "ungradedColumn", ...(appeals ? ["appealColumn"] : [])];
 
   function counts(student: ResultsStudent) {
     let answered = 0;
@@ -55,7 +56,7 @@ export function ResultsRoster({ data, ranked, appeals, maxTotal: fullMark, onOpe
         <thead>
           <tr>
             {columns.map((column) => (
-              <th key={column} className={HEAD_CLASS[column] ?? styles.number}>{t("examWorkspace.results." + column)}</th>
+              <th key={column} className={HEAD_CLASS[column] ?? styles.number}>{column === "bar" ? "" : t("examWorkspace.results." + column)}</th>
             ))}
           </tr>
         </thead>
@@ -70,18 +71,16 @@ export function ResultsRoster({ data, ranked, appeals, maxTotal: fullMark, onOpe
                 <td className={styles.student}>
                   <button type="button" onClick={() => onOpenStudent(student.id)}>{student.name}</button>
                 </td>
-                <td className={styles.total} data-total>
-                  {student.total === null ? "" : <span className={styles.totalValue}>
-                    {formatScoreCompact(student.total)}
-                    <span className={styles.bar} aria-hidden="true"><i style={{ width: (ratio ?? 0) * 100 + "%" }} /></span>
-                  </span>}
+                <td className={styles.total} data-total>{student.total === null ? "" : formatScoreCompact(student.total)}</td>
+                <td className={styles.barColumn} data-bar>
+                  {ratio !== null && <span className={styles.bar} aria-hidden="true"><i style={{ width: ratio * 100 + "%" }} /></span>}
                 </td>
                 {ranked ? <>
                   <td className={styles.number}>{(student.solved ?? 0) + "/" + questions.length}</td>
                   <td className={styles.number}>{student.submissions ?? 0}</td>
                 </> : <>
                   <td className={styles.number}>{answered + "/" + counted.length}</td>
-                  <td className={styles.number}>{ungraded ? ungraded : "—"}</td>
+                  <td className={styles.number} data-waiting={ungraded > 0 || undefined}>{ungraded ? ungraded : "—"}</td>
                   {appeals && <td className={styles.appeal}>{appeal && <GradeAppealStatusTag appeal={appeal} />}</td>}
                 </>}
               </tr>

@@ -1,22 +1,27 @@
 $rank-width: 72px;
+/* One 8px gap between cells, across and down alike: each slot pads 4px on every side. */
+$cell-gap: 8px;
+$paper-column: 48px + $cell-gap;
+$coding-column: 72px + $cell-gap;
 $rank-width-narrow: 56px;
 
 @mixin tones {
   &[data-tone="empty"] { background: var(--qj-surface-muted); color: var(--qj-text-muted); }
-  &[data-tone="ungraded"] { background: var(--qj-surface); box-shadow: inset 0 0 0 1px var(--qj-border-strong); color: var(--qj-text-secondary); }
+  &[data-tone="ungraded"] { background: var(--qj-surface); box-shadow: inset 0 0 0 1px var(--qj-warning); color: var(--qj-warning); }
   &[data-tone="zero"],
-  &[data-tone="fail"] { background: var(--qj-danger-soft); color: var(--qj-danger); }
+  &[data-tone="fail"] { background: var(--qj-surface); box-shadow: inset 0 0 0 1px var(--qj-danger); color: var(--qj-danger); }
   &[data-tone="partial"] { background: var(--qj-warning-soft); color: var(--qj-warning); }
-  &[data-tone="ac"] { background: var(--qj-success); color: var(--qj-surface); }
+  &[data-tone="ac"] { background: var(--qj-heat-5); color: var(--qj-heat-text); }
   &[data-tone="pending"] {
     background: repeating-linear-gradient(135deg, var(--qj-surface-muted) 0 6px, var(--qj-surface) 6px 12px);
     box-shadow: inset 0 0 0 1px var(--qj-border);
     color: var(--qj-text-secondary);
   }
-  &[data-step="2"] { background: var(--qj-success-soft); color: var(--qj-text); }
-  &[data-step="3"] { background: color-mix(in srgb, var(--qj-success) 30%, var(--qj-surface)); color: var(--qj-text); }
-  &[data-step="4"] { background: color-mix(in srgb, var(--qj-success) 60%, var(--qj-surface)); color: var(--qj-text); }
-  &[data-step="5"] { background: var(--qj-success); color: var(--qj-surface); }
+  &[data-step="1"] { background: var(--qj-heat-1); color: var(--qj-heat-text); }
+  &[data-step="2"] { background: var(--qj-heat-2); color: var(--qj-heat-text); }
+  &[data-step="3"] { background: var(--qj-heat-3); color: var(--qj-heat-text); }
+  &[data-step="4"] { background: var(--qj-heat-4); color: var(--qj-heat-text); }
+  &[data-step="5"] { background: var(--qj-heat-5); color: var(--qj-heat-text); }
 }
 
 .root {
@@ -26,20 +31,20 @@ $rank-width-narrow: 56px;
 .legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 14px;
+  gap: var(--qj-space-5);
   margin: 0;
-  padding: 14px 32px;
+  padding: var(--qj-space-4) var(--qj-space-6);
   border-bottom: 1px solid var(--qj-border);
   list-style: none;
-  font-size: 12px;
-  color: var(--qj-text-muted);
+  font-size: 13px;
+  color: var(--qj-text-secondary);
 
   i {
     display: inline-block;
-    width: 14px;
-    height: 12px;
-    margin-inline-end: 6px;
-    vertical-align: -1px;
+    width: 16px;
+    height: 14px;
+    margin-inline-end: var(--qj-space-2);
+    vertical-align: -2px;
     @include tones;
   }
 }
@@ -53,20 +58,22 @@ $rank-width-narrow: 56px;
   min-width: 100%;
   border-collapse: separate;
   border-spacing: 0;
-  font-size: 13px;
+  font-size: 14px;
 
   :where(th, td) {
     padding: 0;
     white-space: nowrap;
+    vertical-align: middle;
   }
 
   thead th {
     position: sticky;
     top: 0;
     z-index: 2;
+    height: 52px;
     background: var(--qj-surface);
     border-bottom: 1px solid var(--qj-border-strong);
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 400;
     color: var(--qj-text-secondary);
   }
@@ -104,7 +111,7 @@ $rank-width-narrow: 56px;
   position: sticky;
   left: 0;
   z-index: 1;
-  padding-inline: 32px 16px;
+  padding-inline: 32px 24px;
   background: var(--qj-surface);
   text-align: left;
 
@@ -123,8 +130,28 @@ $rank-width-narrow: 56px;
   }
 }
 
+.question,
+.slot {
+  box-sizing: border-box;
+  width: $paper-column;
+  min-width: $paper-column;
+  max-width: $paper-column;
+
+  .table[data-coding] & {
+    width: $coding-column;
+    min-width: $coding-column;
+    max-width: $coding-column;
+  }
+}
+
+/* Spare width collects here, after the questions, so the grid never stretches apart. */
+.fill {
+  width: 100%;
+  min-width: var(--qj-space-5);
+}
+
 .question {
-  padding: 8px 2px;
+  padding: var(--qj-space-2) $cell-gap * 0.5;
   text-align: center;
 
   button {
@@ -136,13 +163,13 @@ $rank-width-narrow: 56px;
 
   b {
     font-family: var(--qj-font-numeral);
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 500;
     color: var(--qj-text);
   }
 
   small {
-    font-size: 11px;
+    font-size: 12px;
     color: var(--qj-text-muted);
   }
 
@@ -153,36 +180,45 @@ $rank-width-narrow: 56px;
 }
 
 .slot {
-  padding: 2px;
+  padding: $cell-gap * 0.5;
+  text-align: center;
 }
 
 .cell {
   display: flex;
+  box-sizing: border-box;
+  margin-inline: auto;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 36px;
-  line-height: 1.15;
+  width: 48px;
+  height: 40px;
   font-family: var(--qj-font-numeral);
+  font-size: 14px;
   font-variant-numeric: tabular-nums;
   @include tones;
 
   b {
     font-weight: 400;
+    line-height: 20px;
   }
 
   small {
-    font-size: 11px;
-    opacity: 0.85;
+    font-size: 12px;
+    line-height: 16px;
   }
 
   .table[data-coding] & {
-    width: 64px;
-    height: 48px;
+    width: 72px;
+    height: 52px;
+    font-size: 15px;
 
     b {
       font-weight: 500;
+    }
+
+    small {
+      min-height: 16px;
     }
   }
 
@@ -193,7 +229,8 @@ $rank-width-narrow: 56px;
 }
 
 .number {
-  padding-inline: 12px;
+  min-width: 64px;
+  padding-inline: var(--qj-space-4);
   font-family: var(--qj-font-numeral);
   color: var(--qj-text-secondary);
   text-align: right;
@@ -203,7 +240,8 @@ $rank-width-narrow: 56px;
   position: sticky;
   right: 0;
   z-index: 1;
-  padding-inline: 16px 32px;
+  min-width: 64px;
+  padding-inline: var(--qj-space-5) 32px;
   border-left: 1px solid var(--qj-border);
   background: var(--qj-surface);
   font-family: var(--qj-font-numeral);

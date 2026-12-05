@@ -41,9 +41,23 @@ describe("buildCodingResults", () => {
   it("counts final results per student, with pending apart from failures", () => {
     expect(data.questions[0].distribution).toEqual([
       { label: "AC", count: 2, correct: true },
-      { label: "WA", count: 1 },
+      { label: "WA", count: 1, tone: "danger" },
       { label: "pending", count: 1, pending: true },
     ]);
+  });
+
+  it("marks slow results amber and wrong ones red, leaving the rest plain", () => {
+    const statuses: SubmissionStatus[] = ["TLE", "MLE", "WA", "RE", "CE", "SE"];
+    const mixed = buildCodingResults({ ...board, rows: statuses.map((status, index) => ({
+      userId: "x" + index, displayName: "X" + index, solvedCount: 0, totalScore: 0, penalty: 0, rank: index + 1, problems: { p1: cell(status, 0) },
+    })) }, labels);
+    expect(Object.fromEntries(mixed.questions[0].distribution.map((row) => [row.label, row.tone]))).toEqual({
+      TLE: "warning", MLE: "warning", WA: "danger", RE: "danger", CE: "danger", SE: undefined,
+    });
+  });
+
+  it("counts students without a submission and judged results worth zero", () => {
+    expect(data.questions.map((question) => [question.label, question.unanswered, question.zero])).toEqual([["A", 0, 1], ["B", 1, 1]]);
   });
 
   it("averages judged submissions and leaves pending ones out", () => {

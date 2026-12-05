@@ -21,6 +21,13 @@
   --qj-danger-soft: #fbe9e6;
   /* Teacher red pen: the published grade, never errors. */
   --qj-ink: #d42b2b;
+  /* Light green steps for score heat; never a dark solid fill. */
+  --qj-heat-1: #f4f7f5;
+  --qj-heat-2: #eef4f1;
+  --qj-heat-3: #e0ece6;
+  --qj-heat-4: #cfe1d8;
+  --qj-heat-5: #b9d4c6;
+  --qj-heat-text: #1d4d38;
   --qj-focus: #3b6fd6;
   --qj-backdrop: rgb(15 16 18 / 45%);
   --qj-shadow: 0 1px 2px rgb(16 24 40 / 4%);
@@ -30,6 +37,13 @@
   --qj-radius-sm: 6px;
   --qj-radius-md: 10px;
   --qj-bar: 48px;
+  --qj-space-1: 4px;
+  --qj-space-2: 8px;
+  --qj-space-3: 12px;
+  --qj-space-4: 16px;
+  --qj-space-5: 24px;
+  --qj-space-6: 32px;
+  --qj-space-7: 48px;
   --qj-font: "Noto Sans TC", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", sans-serif;
   --qj-font-numeral: "Inter", var(--qj-font);
 }
@@ -56,6 +70,12 @@
   --qj-danger: #f17b68;
   --qj-danger-soft: #2f1814;
   --qj-ink: #ff7466;
+  --qj-heat-1: #1b1e1f;
+  --qj-heat-2: #1f2a28;
+  --qj-heat-3: #243731;
+  --qj-heat-4: #2b483d;
+  --qj-heat-5: #335c4b;
+  --qj-heat-text: #c9efda;
   --qj-focus: #7fa6ff;
   --qj-backdrop: rgb(0 0 0 / 62%);
   --qj-shadow: none;

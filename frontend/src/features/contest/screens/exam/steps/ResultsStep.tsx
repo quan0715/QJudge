@@ -60,7 +60,6 @@ export default function ResultsStep({ contest, contestId }: AdminPanelProps) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [highlight, setHighlight] = useState<{ id: string } | null>(null);
-  const highlightId = highlight?.id ?? null;
 
   const labels = useMemo(() => ({
     unanswered: t("examWorkspace.results.unanswered"),
@@ -168,7 +167,7 @@ export default function ResultsStep({ contest, contestId }: AdminPanelProps) {
       </header>
       {loadError && <p className={styles.error} role="alert">{loadError}</p>}
       {loading ? <div className={styles.loading} aria-busy="true" />
-        : view === "overview" ? <ResultsOverview questions={data.questions} highlightId={highlightId} />
+        : view === "overview" ? <ResultsOverview questions={data.questions} focus={highlight} />
         : view === "heat"
           ? <ResultsHeat data={data} ranked={!isPaper} onJump={jump} onOpenStudent={openStudent}
               onOpenCell={isPaper ? (questionId, studentId) => openGrading(paperCellSearch(questionId, studentId)) : undefined} />

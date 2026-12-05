@@ -8,6 +8,8 @@ export interface DistributionRow {
   count: number;
   correct?: boolean;
   pending?: boolean;
+  /** What a wrong result means: amber for slow, red for wrong. */
+  tone?: "warning" | "danger";
 }
 
 export interface ResultsQuestion {
@@ -23,6 +25,10 @@ export interface ResultsQuestion {
   average: number | null;
   /** average / maxScore, as a 0–1 ratio. */
   rate: number | null;
+  /** Students who left it blank (coding: never submitted). */
+  unanswered: number;
+  /** Students whose graded answer earned nothing. */
+  zero: number;
   distribution: DistributionRow[];
   /** Students the shares are taken over; defaults to the sum of the rows. Multiple choice counts each pick. */
   respondents?: number;
@@ -105,6 +111,30 @@ export function rateStep(rate: number | null): 0 | 1 | 2 | 3 | 4 | 5 {
   if (rate < 0.7) return 3;
   if (rate < 0.9) return 4;
   return 5;
+}
+
+export type RateTone = "low" | "mid" | "high";
+
+/** Below 40% needs a look, 70% and up went well; the same cut points as the heat steps. */
+export function rateTone(rate: number | null): RateTone | undefined {
+  if (rate === null || Number.isNaN(rate)) return undefined;
+  if (rate < 0.4) return "low";
+  if (rate < 0.7) return "mid";
+  return "high";
+}
+
+export type OverviewSort = "rate" | "order" | "unanswered" | "zero";
+
+/** Orders the overview rows; ties and questions without a rate keep paper order. */
+export function sortOverview<T extends Pick<ResultsQuestion, "rate" | "unanswered" | "zero">>(questions: T[], key: OverviewSort): T[] {
+  const indexed = questions.map((question, index) => ({ question, index }));
+  const compare = {
+    order: () => 0,
+    rate: (a: T, b: T) => (a.rate === null ? (b.rate === null ? 0 : 1) : b.rate === null ? -1 : a.rate - b.rate),
+    unanswered: (a: T, b: T) => b.unanswered - a.unanswered,
+    zero: (a: T, b: T) => b.zero - a.zero,
+  }[key];
+  return indexed.sort((a, b) => compare(a.question, b.question) || a.index - b.index).map(({ question }) => question);
 }
 
 export function formatBandLabel(rangeLabel: string): string {

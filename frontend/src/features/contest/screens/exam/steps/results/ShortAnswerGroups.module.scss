@@ -1,17 +1,20 @@
 .groups {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
+  /* Columns follow the room it has, so the groups stack in the side panel. */
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: var(--qj-space-5);
 }
 
 .title {
   display: flex;
   justify-content: space-between;
-  margin: 0 0 4px;
-  padding-bottom: 6px;
+  margin: 0 0 var(--qj-space-1);
+  padding-bottom: var(--qj-space-2);
   border-bottom: 2px solid currentcolor;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
+  gap: var(--qj-space-2);
+  white-space: nowrap;
 
   span {
     color: var(--qj-text-secondary);
@@ -39,17 +42,23 @@
   li {
     display: flex;
     justify-content: space-between;
-    gap: 12px;
-    padding: 4px 0;
+    align-items: center;
+    gap: var(--qj-space-3);
+    min-height: 32px;
+    padding-block: var(--qj-space-1);
     border-bottom: 1px solid var(--qj-border);
-    font-size: 13px;
+    font-size: 14px;
   }
 
+  /* Keeps every space but wraps, and stops a long multi-line answer at three lines. */
   code {
+    display: -webkit-box;
     overflow: hidden;
     font-family: ui-monospace, Menlo, monospace;
-    text-overflow: ellipsis;
-    white-space: pre;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
   }
 }
 
@@ -69,13 +78,8 @@
 }
 
 .footer {
-  margin: 12px 0 0;
-  color: var(--qj-text-muted);
-  font-size: 12px;
+  margin: var(--qj-space-3) 0 0;
+  color: var(--qj-text-secondary);
+  font-size: 13px;
 }
 
-@media (max-width: 1056px) {
-  .groups {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}

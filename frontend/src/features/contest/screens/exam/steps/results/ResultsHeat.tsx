@@ -70,6 +70,7 @@ export function ResultsHeat({ data, ranked, onJump, onOpenStudent, onOpenCell }:
                   </button>
                 </th>
               ))}
+              <th aria-hidden="true" className={styles.fill} />
               {coding && <th className={styles.number}>{t("examWorkspace.results.solved")}</th>}
               {coding && <th className={styles.number}>{t("examWorkspace.results.penalty")}</th>}
               <th className={styles.total}>{t("examWorkspace.results.total")}</th>
@@ -87,7 +88,8 @@ export function ResultsHeat({ data, ranked, onJump, onOpenStudent, onOpenCell }:
                   const cell = question.counted ? data.cells.get(cellKey(question.id, student.id)) : undefined;
                   const face = coding ? codingFace(cell) : paperFace(cell);
                   const title = cellTitle(student, question, cell);
-                  const content = <><b>{face.main}</b>{face.sub && <small>{face.sub}</small>}</>;
+                  // Coding cells keep an empty second line so every score in a row sits on the same line.
+                  const content = <><b>{face.main}</b>{(coding || face.sub) && <small>{face.sub}</small>}</>;
                   return (
                     <td key={question.id} className={styles.slot}>
                       {onOpenCell
@@ -97,6 +99,7 @@ export function ResultsHeat({ data, ranked, onJump, onOpenStudent, onOpenCell }:
                     </td>
                   );
                 })}
+                <td aria-hidden="true" className={styles.fill} />
                 {coding && <td className={styles.number}>{(student.solved ?? 0) + "/" + data.questions.length}</td>}
                 {coding && <td className={styles.number}>{student.penalty ?? ""}</td>}
                 <td className={styles.total}>{student.total === null ? "" : formatScoreCompact(student.total)}</td>

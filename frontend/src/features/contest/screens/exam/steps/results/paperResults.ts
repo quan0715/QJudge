@@ -117,6 +117,7 @@ export function buildPaperResults(input: PaperResultsInput, labels: PaperResults
         }))
       : scoreBandRows(answeredRows, question.maxScore, labels);
     const unanswered = input.students.length - answeredRows.length;
+    const zero = fullMarks ? 0 : answeredRows.filter((row) => row.score === 0).length;
     const shortAnswer = kind === "short_answer";
     return {
       id: question.questionId,
@@ -128,6 +129,8 @@ export function buildPaperResults(input: PaperResultsInput, labels: PaperResults
       answered: answeredRows.length,
       average,
       rate: average === null || question.maxScore === 0 ? null : average / question.maxScore,
+      unanswered,
+      zero,
       distribution: shortAnswer ? [] : [...answers, { label: labels.unanswered, count: unanswered }],
       ...(shortAnswer ? { answerGroups: shortAnswerGroups(answeredRows, question.maxScore, unanswered) } : {}),
       respondents: input.students.length,

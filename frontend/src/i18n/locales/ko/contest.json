@@ -149,8 +149,6 @@
       "toGrading": "채점으로",
       "answeredCount": "{{count}}명 응답",
       "averageLine": "평균 {{average}} / {{max}} · 득점률 {{rate}}%",
-      "expandPrompt": "문항 전체 보기",
-      "collapsePrompt": "접기",
       "kindCoding": "코딩",
       "unanswered": "미응답",
       "other": "기타",
@@ -187,7 +185,24 @@
       "answeredColumn": "응답",
       "ungradedColumn": "채점 대기",
       "appealColumn": "이의 신청",
-      "submissionsColumn": "제출"
+      "submissionsColumn": "제출",
+      "sortLabel": "정렬",
+      "sort": {
+        "rate": "득점률 낮은 순",
+        "order": "문항 번호",
+        "unanswered": "미응답 많은 순",
+        "zero": "0점 많은 순"
+      },
+      "unansweredCount": "미응답 {{count}}",
+      "zeroCount": "0점 {{count}}",
+      "columnQuestion": "문항",
+      "columnAverage": "평균",
+      "columnRate": "득점률",
+      "previousQuestion": "이전 문항",
+      "nextQuestion": "다음 문항",
+      "closeDetail": "닫기",
+      "distributionTitle": "응답 분포",
+      "promptTitle": "문항 내용"
     },
     "navigation": "시험 단계",
     "types": {

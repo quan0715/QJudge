@@ -6,6 +6,9 @@ export interface CodingResultsLabels {
   notSubmitted: string;
 }
 
+/** Too slow or too large is nearly there; a wrong answer, crash or compile error is not. */
+const STATUS_TONE: Partial<Record<string, "warning" | "danger">> = { TLE: "warning", MLE: "warning", WA: "danger", RE: "danger", CE: "danger" };
+
 /** Turns the scoreboard into the results dashboard model: each student's final result per problem. */
 export function buildCodingResults(board: ScoreboardData, labels: CodingResultsLabels): ResultsData {
   const problems = [...board.problems].sort((a, b) => a.order - b.order);
@@ -15,6 +18,7 @@ export function buildCodingResults(board: ScoreboardData, labels: CodingResultsL
     const statuses = new Map<string, number>();
     let pending = 0;
     let missing = 0;
+    let zero = 0;
     const scores: number[] = [];
     for (const row of board.rows) {
       const source = row.problems[problem.id];
@@ -27,11 +31,16 @@ export function buildCodingResults(board: ScoreboardData, labels: CodingResultsL
       else {
         statuses.set(source.status, (statuses.get(source.status) ?? 0) + 1);
         scores.push(source.score);
+        if (source.score === 0) zero += 1;
       }
     }
     const distribution: DistributionRow[] = [...statuses.entries()]
       .sort(([a, left], [b, right]) => right - left || a.localeCompare(b))
-      .map(([status, count]) => (status === "AC" ? { label: status, count, correct: true } : { label: status, count }));
+      .map(([status, count]) => {
+        if (status === "AC") return { label: status, count, correct: true };
+        const tone = STATUS_TONE[status];
+        return tone ? { label: status, count, tone } : { label: status, count };
+      });
     if (pending) distribution.push({ label: labels.pending, count: pending, pending: true });
     if (missing && board.rows.length) distribution.push({ label: labels.notSubmitted, count: missing });
     const average = scores.length ? scores.reduce((sum, score) => sum + score, 0) / scores.length : null;
@@ -45,6 +54,8 @@ export function buildCodingResults(board: ScoreboardData, labels: CodingResultsL
       answered: board.rows.length - missing,
       average,
       rate: average === null || problem.score === 0 ? null : average / problem.score,
+      unanswered: missing,
+      zero,
       distribution,
     };
   });

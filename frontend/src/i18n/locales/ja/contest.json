@@ -149,8 +149,6 @@
       "toGrading": "採点へ",
       "answeredCount": "{{count}} 人が解答",
       "averageLine": "平均 {{average}} / {{max}} · 得点率 {{rate}}%",
-      "expandPrompt": "問題文を表示",
-      "collapsePrompt": "折りたたむ",
       "kindCoding": "プログラミング",
       "unanswered": "未解答",
       "other": "その他",
@@ -187,7 +185,24 @@
       "answeredColumn": "解答",
       "ungradedColumn": "未採点",
       "appealColumn": "申し立て",
-      "submissionsColumn": "提出"
+      "submissionsColumn": "提出",
+      "sortLabel": "並べ替え",
+      "sort": {
+        "rate": "得点率の低い順",
+        "order": "問題番号",
+        "unanswered": "未解答の多い順",
+        "zero": "0 点の多い順"
+      },
+      "unansweredCount": "未解答 {{count}}",
+      "zeroCount": "0 点 {{count}}",
+      "columnQuestion": "問題",
+      "columnAverage": "平均",
+      "columnRate": "得点率",
+      "previousQuestion": "前の問題",
+      "nextQuestion": "次の問題",
+      "closeDetail": "閉じる",
+      "distributionTitle": "解答の分布",
+      "promptTitle": "問題文"
     },
     "navigation": "試験の手順",
     "types": {

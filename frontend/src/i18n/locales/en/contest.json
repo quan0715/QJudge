@@ -149,8 +149,6 @@
       "toGrading": "Go to grading",
       "answeredCount": "{{count}} answered",
       "averageLine": "Average {{average}} / {{max}} · {{rate}}% scored",
-      "expandPrompt": "Show full question",
-      "collapsePrompt": "Show less",
       "kindCoding": "Coding",
       "unanswered": "No answer",
       "other": "Other",
@@ -187,7 +185,24 @@
       "answeredColumn": "Answered",
       "ungradedColumn": "To grade",
       "appealColumn": "Appeal",
-      "submissionsColumn": "Submissions"
+      "submissionsColumn": "Submissions",
+      "sortLabel": "Sort",
+      "sort": {
+        "rate": "Lowest score rate",
+        "order": "Question order",
+        "unanswered": "Most unanswered",
+        "zero": "Most zeros"
+      },
+      "unansweredCount": "{{count}} unanswered",
+      "zeroCount": "{{count}} zero",
+      "columnQuestion": "Question",
+      "columnAverage": "Average",
+      "columnRate": "Score rate",
+      "previousQuestion": "Previous question",
+      "nextQuestion": "Next question",
+      "closeDetail": "Close",
+      "distributionTitle": "Answers",
+      "promptTitle": "Question"
     },
     "navigation": "Exam steps",
     "types": {

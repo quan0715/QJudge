@@ -1,14 +1,16 @@
 .row {
   display: grid;
-  grid-template-columns: 52px minmax(0, 1fr) 44px;
-  gap: 12px;
+  grid-template-columns: 56px minmax(0, 1fr) 48px;
+  gap: var(--qj-space-3);
   align-items: center;
-  font-size: 12px;
-  line-height: 18px;
+  min-height: 24px;
+  font-size: 13px;
+  line-height: 20px;
 
   &[data-wide] {
-    grid-template-columns: minmax(0, 120px) minmax(0, 1fr) 52px;
-    gap: 14px;
+    grid-template-columns: minmax(0, 128px) minmax(0, 1fr) 56px;
+    gap: var(--qj-space-4);
+    min-height: 28px;
     font-size: 14px;
     line-height: 20px;
   }
@@ -34,7 +36,7 @@
 
 .track {
   position: relative;
-  height: 3px;
+  height: 4px;
   background: var(--qj-border);
 }
 
@@ -43,8 +45,16 @@
   inset: 0 auto 0 0;
   background: var(--qj-border-strong);
 
-  &[data-tone="ink"] {
-    background: var(--qj-ink);
+  &[data-tone="strong"] {
+    background: var(--qj-text-muted);
+  }
+
+  &[data-tone="warning"] {
+    background: var(--qj-warning);
+  }
+
+  &[data-tone="danger"] {
+    background: var(--qj-danger);
   }
 
   .row[data-correct] & {

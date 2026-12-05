@@ -1,20 +1,28 @@
+/* Grey page with a summary rail and a white sheet, the same split as @Work results. */
 .page {
   display: grid;
-  grid-template-columns: 360px minmax(0, 1fr);
-  gap: 40px;
-  align-items: start;
+  grid-template-columns: 400px minmax(0, 1fr);
+  min-height: 100%;
   box-sizing: border-box;
-  padding: 32px 40px 60px;
+  background: var(--qj-canvas);
   color: var(--qj-text);
 }
 
 .side {
-  position: sticky;
-  top: 32px;
+  box-sizing: border-box;
+  padding: var(--qj-space-5) var(--qj-space-6) var(--qj-space-7) 40px;
+  border-inline-end: 1px solid var(--qj-border);
+
+  > * {
+    position: sticky;
+    top: var(--qj-space-5);
+  }
 }
 
 .panel {
+  align-self: start;
   min-width: 0;
+  margin: var(--qj-space-5) 40px var(--qj-space-7) 0;
   background: var(--qj-surface);
 }
 
@@ -22,7 +30,7 @@
   display: flex;
   align-items: center;
   height: 56px;
-  padding-inline-start: 32px;
+  padding-inline-start: var(--qj-space-6);
   border-bottom: 1px solid var(--qj-border);
 
   h2 {
@@ -34,7 +42,7 @@
 
 .error {
   margin: 0;
-  padding: 16px 32px;
+  padding: var(--qj-space-4) var(--qj-space-6);
   font-size: 13px;
   color: var(--qj-danger);
 }
@@ -46,17 +54,25 @@
 @media (max-width: 1056px) {
   .page {
     grid-template-columns: minmax(0, 1fr);
-    gap: 24px;
-    padding: 24px 16px 40px;
   }
 
   .side {
-    position: static;
-    max-width: 560px;
+    padding: var(--qj-space-5) var(--qj-space-4);
+    border-inline-end: 0;
+    border-bottom: 1px solid var(--qj-border);
+
+    > * {
+      position: static;
+      max-width: 560px;
+    }
+  }
+
+  .panel {
+    margin: var(--qj-space-4) var(--qj-space-4) 40px;
   }
 
   .panelHead {
-    padding-inline-start: 16px;
+    padding-inline-start: var(--qj-space-4);
   }
 }
 
@@ -66,12 +82,12 @@
   margin-inline-start: auto;
 
   button {
-    padding: 0 18px;
+    padding: 0 var(--qj-space-5);
     border: 0;
     border-inline-start: 1px solid var(--qj-border);
     background: none;
     font: inherit;
-    font-size: 13px;
+    font-size: 14px;
     color: var(--qj-text-secondary);
     cursor: pointer;
 

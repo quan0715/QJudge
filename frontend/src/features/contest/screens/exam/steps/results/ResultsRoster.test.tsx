@@ -87,7 +87,7 @@ it("leaves the total blank for a student who never submitted", () => {
   const last = rows().at(-1)!;
   expect(within(last).getByRole("button", { name: "學生 9" })).toBeVisible();
   expect(last.querySelector("[data-total]")?.textContent).toBe("");
-  expect(container.querySelector("[data-total] [style]")).not.toBeNull();
+  expect(container.querySelector("[data-bar] [style]")).not.toBeNull();
 });
 
 it("leaves questions that do not count out of the answered and ungraded counts", () => {
@@ -101,5 +101,5 @@ it("leaves questions that do not count out of the answered and ungraded counts",
 
 it("measures the total bar against the full mark it is given", () => {
   const { container } = render(<ResultsRoster data={paperRoster} ranked={false} maxTotal={6} onOpenStudent={vi.fn()} />);
-  expect(container.querySelector<HTMLElement>("[data-total] [style]")?.style.width).toBe("50%");
+  expect(container.querySelector<HTMLElement>("[data-bar] [style]")?.style.width).toBe("50%");
 });

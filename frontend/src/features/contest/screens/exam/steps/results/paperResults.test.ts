@@ -61,6 +61,12 @@ describe("buildPaperResults", () => {
     expect(q).toMatchObject({ answered: 2, average: 1, rate: 0.5 });
   });
 
+  it("counts who left a question blank and who scored zero on it", () => {
+    expect(data.questions.map((item) => [item.label, item.unanswered, item.zero])).toEqual([
+      ["01", 1, 1], ["02", 1, 0], ["03", 1, 0], ["04", 2, 0],
+    ]);
+  });
+
   it("groups short answers by the score each copy earned", () => {
     const rows = [row(short, "1", { text: "18" }, 2), row(short, "2", { text: "18" }, 2), row(short, "3", { text: "17" }, 0)];
     const result = buildPaperResults({ questionProgress: [short], students, answersByQuestion: new Map([["q2", rows]]) }, labels);
