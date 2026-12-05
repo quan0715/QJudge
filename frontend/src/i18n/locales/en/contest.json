@@ -1439,7 +1439,18 @@
     "sourceTabAdd": "Add question",
     "typeSwitchRestricted": "Type change restricted",
     "typeSwitchRule": "You can only switch between single choice and multiple choice, or between short answer and essay.",
-    "lockedReason": "Students have started, so the exam content is locked"
+    "lockedReason": "Students have started, so the exam content is locked",
+    "codingModeHint": "Students write code · automatically judged against test cases",
+    "codingTabPreviewHint": "Student preview view · switch to tabs on the right to edit problem statement, test cases, or languages",
+    "codingTabContentHint": "Write problem statement, input/output specs, and examples with Markdown and math",
+    "codingTabTestCasesHint": "Manage public sample cases and hidden grading test cases; points scale with pass ratio",
+    "codingTabBasicHint": "Configure problem title, difficulty tag, and time/memory execution limits",
+    "codingTabLanguageHint": "Choose allowed languages, starter templates, and required or forbidden keywords",
+    "codingEmptyHint": "Create a blank coding problem to write from scratch, or pick existing problems from your bank.",
+    "codingCreateStarterDesc": "Start from a blank coding problem and upload evaluation test cases",
+    "codingImportStarterDesc": "Browse your coding question banks and import with one click",
+    "closeSourcePanel": "Close question sources",
+    "tabTestCases": "Test cases"
   },
   "examStatus": {
     "in_progress": "In Progress",

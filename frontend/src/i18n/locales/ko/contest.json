@@ -1439,7 +1439,18 @@
     "sourceTabAdd": "문항 추가",
     "typeSwitchRestricted": "문항 유형 변경 제한",
     "typeSwitchRule": "단일 선택형과 복수 선택형 간에, 또는 단답형과 서술형 간에만 변경할 수 있습니다.",
-    "lockedReason": "응시자가 답안을 작성하기 시작하여 시험 내용이 잠겼습니다"
+    "lockedReason": "응시자가 답안을 작성하기 시작하여 시험 내용이 잠겼습니다",
+    "codingModeHint": "학생이 코드를 작성하면 테스트 케이스 기준으로 자동 채점됩니다",
+    "codingTabPreviewHint": "학생 응시 미리보기 화면입니다. 오른쪽 탭으로 전환해 문제 내용, 테스트 케이스, 언어를 편집하세요",
+    "codingTabContentHint": "문제 설명, 입출력 형식 및 예제를 Markdown과 수식으로 작성합니다",
+    "codingTabTestCasesHint": "공개 예제와 비공개 채점 테스트 케이스를 관리합니다",
+    "codingTabBasicHint": "문제 제목, 난이도 태그 및 시간/메모리 실행 제한을 설정합니다",
+    "codingTabLanguageHint": "허용할 프로그래밍 언어, 시작 코드 템플릿 및 필수/금지 키워드를 설정합니다",
+    "codingEmptyHint": "빈 코딩 문제를 새로 만들거나 기존 문제 은행에서 바로 가져오세요.",
+    "codingCreateStarterDesc": "빈 코딩 문제에서 시작하여 지문과 채점 테스트 케이스를 등록합니다",
+    "codingImportStarterDesc": "코딩 문제 은행을 탐색해 한 번의 클릭으로 가져옵니다",
+    "closeSourcePanel": "문항 소스 닫기",
+    "tabTestCases": "테스트 케이스"
   },
   "examStatus": {
     "in_progress": "진행 중",

@@ -1,29 +1,52 @@
-@use "@carbon/layout";
-
 .root {
   display: flex;
   flex-direction: column;
   min-height: 0;
   height: 100%;
-  background: var(--cds-layer);
+  background: var(--qj-surface);
+  color: var(--qj-text);
 }
 
-.tabsRoot {
+.tabBar {
   display: flex;
-  flex-direction: column;
-  min-height: 0;
-  height: 100%;
+  align-items: center;
+  gap: 4px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--qj-border);
+  flex-shrink: 0;
 }
 
-.tabsContentScope {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  height: 100%;
+.tabButton {
+  padding: 10px 10px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  background: transparent;
+  color: var(--qj-text-secondary);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--qj-text);
+  }
+
+  &[aria-selected="true"] {
+    color: var(--qj-text);
+    font-weight: 500;
+    border-bottom-color: var(--qj-text);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--qj-focus);
+    outline-offset: -2px;
+    border-radius: 4px;
+  }
 }
 
 .tabPanelFill {
-  height: 100%;
+  flex: 1;
   min-height: 0;
   display: flex;
   flex-direction: column;
@@ -33,22 +56,72 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
-  height: 100%;
-  gap: layout.$spacing-03;
-  padding: layout.$spacing-03;
+  flex: 1;
+  gap: 10px;
+  padding: 14px 16px;
 }
 
-.controlRow {
+.controlGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
   flex-shrink: 0;
+}
+
+.controlLabel {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--qj-text-secondary);
+}
+
+.selectInput,
+.searchInput {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 7px 10px;
+  border-radius: var(--qj-radius-sm);
+  border: 1px solid var(--qj-border-strong);
+  background: var(--qj-surface);
+  color: var(--qj-text);
+  font: inherit;
+  font-size: 0.8125rem;
+
+  &:focus {
+    outline: 2px solid var(--qj-focus);
+    outline-offset: -1px;
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+}
+
+.searchWrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.searchIcon {
+  position: absolute;
+  left: 10px;
+  color: var(--qj-text-muted);
+  pointer-events: none;
+}
+
+.searchInput {
+  padding-left: 30px;
 }
 
 .listArea {
   display: flex;
   flex-direction: column;
-  gap: layout.$spacing-02;
+  gap: 8px;
   min-height: 0;
-  overflow: auto;
-  padding-bottom: layout.$spacing-03;
+  flex: 1;
+  overflow-y: auto;
+  padding-bottom: 12px;
 }
 
 .previewCardWrap {
@@ -64,31 +137,48 @@
 }
 
 .typeItem {
-  padding: layout.$spacing-03;
-  border: 1px solid var(--cds-border-subtle);
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: var(--qj-radius-sm);
+  border: 1px solid var(--qj-border);
+  background: var(--qj-surface);
+  color: var(--qj-text);
+  font: inherit;
   cursor: grab;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: layout.$spacing-03;
+  gap: 10px;
+  text-align: left;
+  transition: background-color 120ms ease, border-color 120ms ease;
+
+  &:hover {
+    background: var(--qj-surface-hover);
+    border-color: var(--qj-border-strong);
+  }
 
   &:active {
     cursor: grabbing;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--qj-focus);
+    outline-offset: 1px;
   }
 }
 
 .typeItemMain {
   display: flex;
   align-items: center;
-  gap: layout.$spacing-03;
+  gap: 10px;
   min-width: 0;
   flex: 1;
 }
 
 .sourceItemTitle {
-  font-size: 0.875rem;
-  color: var(--cds-text-primary);
-  font-weight: 600;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--qj-text);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -97,26 +187,27 @@
 .sourceItemActions {
   display: inline-flex;
   align-items: center;
-  gap: layout.$spacing-02;
-  color: var(--cds-icon-secondary);
+  color: var(--qj-text-muted);
   flex-shrink: 0;
 }
 
 .typeIcon {
-  color: var(--cds-icon-secondary);
+  color: var(--qj-text-secondary);
   display: inline-flex;
+  flex-shrink: 0;
 }
 
 .typeInfo {
   display: flex;
   flex-direction: column;
-  gap: layout.$spacing-01;
+  gap: 2px;
   min-width: 0;
 }
 
 .typeDesc {
   font-size: 0.75rem;
-  color: var(--cds-text-secondary);
+  font-weight: 400;
+  color: var(--qj-text-muted);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -124,14 +215,14 @@
 
 .emptyText {
   margin: 0;
-  color: var(--cds-text-secondary);
-  font-size: 0.875rem;
-  padding: layout.$spacing-05 0;
+  color: var(--qj-text-muted);
+  font-size: 0.8125rem;
+  padding: 18px 0;
 }
 
 .errorText {
   margin: 0;
-  color: var(--cds-text-error);
-  font-size: 0.875rem;
-  padding: layout.$spacing-05;
+  color: var(--qj-danger);
+  font-size: 0.8125rem;
+  padding: 16px;
 }

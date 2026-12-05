@@ -1439,7 +1439,18 @@
     "sourceTabAdd": "問題を追加",
     "typeSwitchRestricted": "問題形式の変更には制限があります",
     "typeSwitchRule": "単一選択と複数選択の間、または短答と論述の間でのみ変更できます。",
-    "lockedReason": "受験者が解答を開始したため、試験内容はロックされています"
+    "lockedReason": "受験者が解答を開始したため、試験内容はロックされています",
+    "codingModeHint": "学生がコードを作成・テストケースに基づき自動採点",
+    "codingTabPreviewHint": "現在は学生向けのプレビュー表示です。右のタブから問題文・テストケース・言語設定を編集できます",
+    "codingTabContentHint": "問題文、入出力形式、サンプル説明を Markdown と数式で作成できます",
+    "codingTabTestCasesHint": "公開サンプルと非公開の評価用テストケースを管理します",
+    "codingTabBasicHint": "問題タイトル、難易度タグ、実行時間・メモリ制限を設定します",
+    "codingTabLanguageHint": "許可するプログラミング言語、初期コード、禁止・必須キーワードを設定します",
+    "codingEmptyHint": "新しいプログラミング問題を作成するか、既存の問題バンクから追加してください。",
+    "codingCreateStarterDesc": "空のプログラミング問題から作成し、評価用テストケースを登録します",
+    "codingImportStarterDesc": "問題バンクを閲覧してワンクリックで問題を取り込みます",
+    "closeSourcePanel": "問題ソースを閉じる",
+    "tabTestCases": "テストケース"
   },
   "examStatus": {
     "in_progress": "進行中",

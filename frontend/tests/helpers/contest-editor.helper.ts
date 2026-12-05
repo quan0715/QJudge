@@ -125,20 +125,20 @@ export async function clickFirstVisibleBankPreview(page: Page): Promise<void> {
   await preview.evaluate((el) => (el as HTMLElement).click());
 }
 
-/** 紙本題型來源：Carbon Tile 含 draggable，以 DOM click 觸發 onAddType。 */
+/** 紙本題型來源：含 draggable，以 DOM click 觸發 onAddType。 */
 export async function clickPaperExamTypeTile(page: Page, examType: string): Promise<void> {
   const root = page.getByTestId(`question-source-exam-type-${examType}`);
-  const tile = root.locator(".cds--tile").first();
+  const tile = root.locator("button, [role='button'], .cds--tile").first();
   await expect(tile).toBeVisible({ timeout: 15000 });
   await tile.scrollIntoViewIfNeeded();
   await tile.evaluate((el) => (el as HTMLElement).click());
 }
 
-/** 程式題「新增題目」分頁：點擊 Carbon Tile（與題庫預覽相同，用 DOM click 避免 Playwright 指標誤觸拖曳）。 */
+/** 程式題「新增題目」分頁：用 DOM click 避免 Playwright 指標誤觸拖曳。 */
 export async function clickCodingTemplateTile(page: Page): Promise<void> {
   const root = page.getByTestId("question-source-coding-template-tile").filter({ visible: true });
   await expect(root).toBeVisible({ timeout: 20000 });
-  const tile = root.locator(".cds--tile").first();
+  const tile = root.locator("button, [role='button'], .cds--tile").first();
   await tile.scrollIntoViewIfNeeded();
   await tile.evaluate((el) => (el as HTMLElement).click());
 }

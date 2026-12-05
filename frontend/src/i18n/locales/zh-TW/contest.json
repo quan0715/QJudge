@@ -1439,7 +1439,18 @@
     "sourceTabAdd": "新增題目",
     "typeSwitchRestricted": "題型切換受限",
     "typeSwitchRule": "僅允許「單選題 ↔ 多選題」與「簡答題 ↔ 問答題」互相切換。",
-    "lockedReason": "已有考生開始作答，競賽內容已鎖定"
+    "lockedReason": "已有考生開始作答，競賽內容已鎖定",
+    "codingModeHint": "學生撰寫程式碼，系統依測資自動判題計分",
+    "codingTabPreviewHint": "目前為學生作答預覽視角；切至右側分頁即可直接編輯題敘、測資或語言設定",
+    "codingTabContentHint": "撰寫題目背景、輸入與輸出格式及範例說明，支援 Markdown 與數學公式",
+    "codingTabTestCasesHint": "管理公開範例與隱藏評測測資，系統將依通過比例自動計分",
+    "codingTabBasicHint": "調整題目標題、難度標籤與時間／記憶體執行限制",
+    "codingTabLanguageHint": "設定允許作答的程式語言、起始範本或禁／必用關鍵字",
+    "codingEmptyHint": "建立空白程式題開始撰寫，或直接從既有程式題庫挑選題目加入這場考試。",
+    "codingCreateStarterDesc": "從空白題目開始，撰寫題敘並上傳評測測資",
+    "codingImportStarterDesc": "從既有程式題庫瀏覽並一鍵匯入題目",
+    "closeSourcePanel": "關閉題目來源",
+    "tabTestCases": "測資"
   },
   "examStatus": {
     "in_progress": "進行中",
