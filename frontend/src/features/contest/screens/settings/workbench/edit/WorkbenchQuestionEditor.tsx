@@ -36,23 +36,13 @@ import {
 } from "@/shared/ui/editor";
 import { Button, Tag } from "@/shared/ui/kit";
 import MarkdownRenderer from "@/shared/ui/markdown/MarkdownRenderer";
-import { formatScore } from "@/shared/utils/scoreFormat";
 import { EditSaveStatus } from "./EditSaveStatus";
 import { LockedSavePanel } from "./LockedSavePanel";
 import type { WorkbenchEditActions } from "./WorkbenchEditScreen";
 import WorkbenchMarkdownField from "./WorkbenchMarkdownField";
 import { WorkbenchQuestionTypeMenu } from "./WorkbenchQuestionTypeMenu";
-import type { QuestionAnswerSummary } from "./questionAnswerSummary";
 import { useQuestionDraft } from "./useQuestionDraft";
 import styles from "./WorkbenchEdit.module.scss";
-
-const DEFAULT_TYPE_HINTS: Record<ExamQuestionType, string> = {
-  single_choice: "學生擇一作答・系統自動計分",
-  multiple_choice: "學生可複選・系統自動計分",
-  true_false: "是非二選一・系統自動計分",
-  short_answer: "短句作答・考後對照參考答案批改",
-  essay: "申論長文・考後由教師或 AI 輔助批改",
-};
 
 export interface WorkbenchQuestionEditorProps {
   question: ExamQuestion;
@@ -65,12 +55,8 @@ export interface WorkbenchQuestionEditorProps {
   actions: WorkbenchEditActions;
   saveStatus: ToolbarSaveStatus;
   compact?: boolean;
-  answerSummary?: QuestionAnswerSummary;
   answerCounts?: { total: number; graded: number } | null;
   highlightField?: "answer" | "prompt" | "options";
-  impactError?: boolean;
-  onRetryImpact?: () => void;
-  onGradeQuestion?: () => void;
   registerFlush?: (flush: (() => Promise<void>) | null) => void;
 }
 
@@ -86,11 +72,7 @@ export function WorkbenchQuestionEditor({
   saveStatus,
   compact = false,
   registerFlush,
-  answerSummary,
   answerCounts,
-  impactError,
-  onRetryImpact,
-  onGradeQuestion,
   highlightField,
 }: WorkbenchQuestionEditorProps) {
   const { t } = useTranslation("contest");
@@ -174,21 +156,6 @@ export function WorkbenchQuestionEditor({
   );
 
   const scoreId = `score-${question.id}`;
-  const choiceHint =
-    form.questionType === "multiple_choice"
-      ? t(
-          "workbench.edit.choiceMultipleHint",
-          "可勾選多個字母圓標作為正確答案（學生可複選）",
-        )
-      : form.questionType === "true_false"
-        ? t(
-            "workbench.edit.choiceTrueFalseHint",
-            "點選左側 A 或 B 指定這題的正確答案",
-          )
-        : t(
-            "workbench.edit.choiceSingleHint",
-            "點選左側字母圓標即可指定正確答案（學生僅能擇一）",
-          );
 
   const content = (
     <article className={styles.editor}>
@@ -270,48 +237,6 @@ export function WorkbenchQuestionEditor({
         </div>
       </header>
 
-      {locked && (
-        <section
-          className={styles.answerStats}
-          aria-label={t("workbench.edit.answerStats", "作答統計")}
-        >
-          <div>
-            <span>{t("workbench.graded", "已批改")}</span>
-            <strong>
-              {answerSummary
-                ? `${answerSummary.graded} / ${answerSummary.total}`
-                : "—"}
-            </strong>
-          </div>
-          <div>
-            <span>{t("workbench.average", "平均分數")}</span>
-            <strong>
-              {answerSummary?.average == null
-                ? "—"
-                : `${formatScore(answerSummary.average)} / ${question.effectiveMaxScore ?? question.score}`}
-            </strong>
-          </div>
-          <div>
-            <span>{t("workbench.rate", "得分率")}</span>
-            <strong>
-              {answerSummary?.rate == null
-                ? "—"
-                : `${Math.round(answerSummary.rate * 100)}%`}
-            </strong>
-          </div>
-          <Button kind="ghost" size="sm" data-navigation="" onClick={onGradeQuestion}>
-            {workspace
-              ? t("examWorkspace.compose.gradeQuestion", "批改這題")
-              : t("workbench.edit.goGrade", "到批改模式看這題")}
-          </Button>
-          {impactError && (
-            <Button kind="ghost" size="sm" data-navigation="" onClick={onRetryImpact}>
-              {t("workbench.edit.retryImpact", "重新載入作答統計")}
-            </Button>
-          )}
-        </section>
-      )}
-
       <div className={styles.metaBar}>
         <div
           className={styles.metaTypeCluster}
@@ -327,12 +252,6 @@ export function WorkbenchQuestionEditor({
               if (choice.kind === "question") switchType(choice.type);
             }}
           />
-          <span className={styles.typeHintText}>
-            {t(
-              `workbench.edit.typeHints.${form.questionType}`,
-              DEFAULT_TYPE_HINTS[form.questionType],
-            )}
-          </span>
         </div>
 
         <div className={styles.scoreCluster}>
@@ -370,14 +289,6 @@ export function WorkbenchQuestionEditor({
       >
         <div className={styles.sectionHead}>
           <h2>{t("workbench.edit.prompt", "題目敘述")}</h2>
-          {!locked && (
-            <p className={styles.sectionCue}>
-              {t(
-                "workbench.edit.promptHint",
-                "支援 Markdown 語法、程式碼區塊與數學公式（$...$）",
-              )}
-            </p>
-          )}
         </div>
         {highlightField === "prompt" && (
           <p className={styles.checkHint}>
@@ -415,16 +326,6 @@ export function WorkbenchQuestionEditor({
               ? t("workbench.edit.optionsAnswer", "選項與正確答案")
               : t("workbench.edit.reference", "評分參考答案")}
           </h2>
-          {!locked && (
-            <p className={styles.sectionCue}>
-              {isChoiceType(form.questionType)
-                ? choiceHint
-                : t(
-                    "workbench.edit.referenceHint",
-                    "學生交卷前看不到；考後將顯示於批改畫面，並作為 AI 輔助評分依據",
-                  )}
-            </p>
-          )}
         </div>
         {(highlightField === "answer" || highlightField === "options") && (
           <p className={styles.checkHint}>
@@ -597,14 +498,6 @@ export function WorkbenchQuestionEditor({
       >
         <div className={styles.sectionHead}>
           <h2>{t("workbench.edit.explanation", "詳解")}</h2>
-          {!locked && (
-            <p className={styles.sectionCue}>
-              {t(
-                "workbench.edit.explanationHint",
-                "選填；成績公布後顯示給學生複習用",
-              )}
-            </p>
-          )}
         </div>
         {form.answerFormat === "open_document" ? (
           <OpenAnswerDocumentEditor

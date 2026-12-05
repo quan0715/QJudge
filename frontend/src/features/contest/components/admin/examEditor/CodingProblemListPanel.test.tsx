@@ -34,7 +34,9 @@ describe("CodingProblemListPanel", () => {
       />,
     );
 
-    expect(screen.getByText("總分 300")).toBeVisible();
+    expect(screen.getByText("3 題")).toBeVisible();
+    expect(screen.queryByText(/總分/)).toBeNull();
+    expect(screen.queryByText("100")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "格陣" }));
     expect(screen.getByRole("button", { name: "格陣" })).toHaveAttribute("aria-pressed", "true");
 

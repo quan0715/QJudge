@@ -15,7 +15,7 @@ export interface WorkbenchEditRailProps {
   activeKey: string | null;
   locked: boolean;
   issueCount: number;
-  summary: { totalScore: number };
+  questionCount: number;
   onSelect(key: string): void;
   onMove(itemId: string, target: PaperMoveTarget): void | Promise<void>;
   onAdd(choice: AddMenuChoice): void;
@@ -28,7 +28,7 @@ export function WorkbenchEditRail({
   activeKey,
   locked,
   issueCount,
-  summary,
+  questionCount,
   onSelect,
   onMove,
   onAdd,
@@ -197,7 +197,7 @@ export function WorkbenchEditRail({
         {header}
         <div className={styles.railMetaRow}>
           <p className={styles.summary}>
-            {t("workbench.edit.summary", "總分 {{totalScore}}", summary)}
+            {t("examEditor.questionCount", "{{count}} 題", { count: questionCount })}
           </p>
           {rows.length > 0 && (
             <div

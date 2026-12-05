@@ -149,23 +149,14 @@ beforeEach(() => {
   mocks.updateExamPaperBlock.mockResolvedValue(paperFixture().blocks[1]);
 });
 describe("edit container", () => {
-  it.each(["q1", "c1"])("keeps unsaved locked edits when cancelling grading navigation from %s", async (id) => {
+  it("focuses strictly on authoring without score policy or grading stats even when locked", async () => {
     mocks.contest.questionEditLocked = true;
-    await setup(`edit_item=${id}`);
-    fireEvent.change(screen.getByRole("spinbutton", { name: "配分" }), { target: { value: "6" } });
-    fireEvent.click(screen.getByRole("button", { name: "到批改模式看這題" }));
-    const dialog = await screen.findByRole("dialog", { name: "要捨棄未儲存的變更嗎？" });
-    fireEvent.click(within(dialog).getByRole("button", { name: "留在這題" }));
-    await waitFor(() => expect(mocks.confirmOpen).toBe(false));
-    expect(screen.getByTestId("current-location")).not.toHaveTextContent("workbench_mode=grade");
-    expect(screen.getByRole("spinbutton", { name: "配分" })).toHaveValue(6);
-  });
-  it("preserves score policy actions for the selected question", async () => {
     await setup("edit_item=q1");
-    fireEvent.click(screen.getByRole("button", { name: "分數政策" }));
-    expect(screen.getByRole("menuitem", { name: "設為不計分" })).toBeVisible();
-    expect(screen.getByRole("menuitem", { name: "設為送分" })).toBeVisible();
-    expect(screen.getByRole("menuitem", { name: "設為配分重分配" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "分數政策" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "到批改模式看這題" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "批改這題" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "作答統計" })).toBeNull();
+    expect(screen.queryByText(/已批改|平均分數|得分率/)).toBeNull();
   });
   it("navigates in paper order when block questions are separate API objects", async () => {
     const paper = paperFixture();
@@ -521,19 +512,12 @@ it("ends publish review when another item is selected from the rail", async () =
   );
 });
 
-it("keeps the paper total independent of rounded redistributed question scores", async () => {
+it("shows pure question count in the rail header rather than score totals", async () => {
   const paper = paperFixture();
-  Object.assign(paper.questions[0], {
-    score: 15,
-    scorePolicy: "redistribute",
-    effectiveMaxScore: 15,
-  });
-  Object.assign(paper.questions[1], { score: 5, effectiveMaxScore: 5.88 });
-  Object.assign(paper.questions[2], { score: 10, effectiveMaxScore: 11.76 });
-  Object.assign(paper.questions[3], { score: 70, effectiveMaxScore: 82.35 });
   mocks.getExamPaper.mockResolvedValue(paper);
   await setup();
-  expect(screen.getByText("總分 100", { exact: true })).toBeTruthy();
+  expect(screen.getByText("4 題", { exact: true })).toBeTruthy();
+  expect(screen.queryByText(/總分/)).toBeNull();
 });
 
 it("keeps the mode header without a legacy link while loading and after a load error", async () => {

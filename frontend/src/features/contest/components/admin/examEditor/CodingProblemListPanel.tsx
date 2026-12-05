@@ -6,7 +6,6 @@ import type { ContestProblemSummary } from "@/core/entities/contest.entity";
 import type { ToolbarSaveStatus } from "@/features/contest/components/admin/examEditor/hooks/useToolbarSaveStatus";
 import { labelForContestProblemOrder } from "@/features/contest/domain/contestProblemOrderLabel";
 import { attachReorderPointerSession } from "@/shared/ui/cardListEditor";
-import { formatScoreCompact } from "@/shared/utils/scoreFormat";
 import styles from "./CodingCompose.module.scss";
 
 const PLACEHOLDER_PROBLEM_TITLE = /^test\s*-\s*q\d+$/i;
@@ -95,9 +94,6 @@ const ProblemTreeItem: React.FC<{
           <span className={styles.rowTitle} title={titleText}>
             {titleText}
           </span>
-          {problem.maxScore != null && (
-            <span className={styles.rowScore}>{formatScoreCompact(problem.maxScore)}</span>
-          )}
         </button>
       </div>
     </Reorder.Item>
@@ -130,11 +126,6 @@ const CodingProblemListPanel: React.FC<CodingProblemListPanelProps> = ({
     [onReorderPointerSessionChange],
   );
 
-  const totalScore = problems.reduce(
-    (sum, problem) => sum + (problem.maxScore ?? 0),
-    0,
-  );
-
   React.useEffect(() => {
     if (!selectedId || !listRef.current) return;
     if (reorderDragDepthRef.current > 0) return;
@@ -162,9 +153,7 @@ const CodingProblemListPanel: React.FC<CodingProblemListPanelProps> = ({
         {header}
         <div className={styles.railMetaRow}>
           <p className={styles.summary}>
-            {t("workbench.edit.summary", "總分 {{totalScore}}", {
-              totalScore: formatScoreCompact(totalScore),
-            })}
+            {t("examEditor.questionCount", "{{count}} 題", { count: problems.length })}
           </p>
           {problems.length > 0 && (
             <div
@@ -281,14 +270,13 @@ const CodingProblemListPanel: React.FC<CodingProblemListPanelProps> = ({
         </Reorder.Group>
       )}
 
-      <div className={styles.railFooter}>
-        <span>{t("examEditor.questionCount", "{{count}} 題", { count: problems.length })}</span>
-        {statusText && (
+      {statusText && (
+        <div className={styles.railFooter}>
           <span className={styles.saveStatus} data-state={saveStatus} role="status">
             {statusText}
           </span>
-        )}
-      </div>
+        </div>
+      )}
     </aside>
   );
 };

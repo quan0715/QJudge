@@ -10,7 +10,6 @@ import { useTranslation } from "react-i18next";
 import type { ExamPaperBlock } from "@/core/entities/contest.entity";
 import type { ToolbarSaveStatus } from "@/features/contest/components/admin/examEditor/hooks/useToolbarSaveStatus";
 import type { ExamPublishIssueItem } from "@/features/contest/domain/examPublishIssues";
-import { paperQuestionPoints } from "@/features/contest/domain/paperQuestionPoints";
 import { Button } from "@/shared/ui/kit";
 import MarkdownRenderer from "@/shared/ui/markdown/MarkdownRenderer";
 import { EditSaveStatus } from "./EditSaveStatus";
@@ -18,13 +17,7 @@ import type { WorkbenchEditActions } from "./WorkbenchEditScreen";
 import WorkbenchMarkdownField from "./WorkbenchMarkdownField";
 import { WorkbenchQuestionEditor } from "./WorkbenchQuestionEditor";
 import { WorkbenchQuestionTypeMenu } from "./WorkbenchQuestionTypeMenu";
-import type { QuestionAnswerSummary } from "./questionAnswerSummary";
 import styles from "./WorkbenchEdit.module.scss";
-
-export interface QuestionEditAnswerData {
-  summary: QuestionAnswerSummary;
-  counts: { total: number; graded: number };
-}
 
 export interface WorkbenchGroupEditorProps {
   block: Extract<ExamPaperBlock, { kind: "group" }>;
@@ -37,10 +30,7 @@ export interface WorkbenchGroupEditorProps {
   actions: WorkbenchEditActions;
   saveStatus: ToolbarSaveStatus;
   registerFlush?: (flush: (() => Promise<void>) | null) => void;
-  answerData?: Map<string, QuestionEditAnswerData>;
-  impactError?: boolean;
-  onRetryImpact?: () => void;
-  onGradeQuestion?: (id: string) => void;
+  answerCountsByQuestion?: Map<string, { total: number; graded: number }>;
   highlightField?: ExamPublishIssueItem["field"];
 }
 
@@ -55,10 +45,7 @@ export function WorkbenchGroupEditor({
   actions,
   saveStatus,
   registerFlush,
-  answerData,
-  impactError,
-  onRetryImpact,
-  onGradeQuestion,
+  answerCountsByQuestion,
   highlightField,
 }: WorkbenchGroupEditorProps) {
   const { t } = useTranslation("contest");
@@ -212,20 +199,6 @@ export function WorkbenchGroupEditor({
               }
             />
           </div>
-          <div className={styles.groupMetric}>
-            <span>{t("workbench.edit.children", "子題")}</span>
-            <strong>
-              {t("workbench.edit.childCount", "{{count}} 題", {
-                count: block.children.length,
-              })}
-            </strong>
-          </div>
-          <div className={styles.groupMetric}>
-            <span>{t("workbench.edit.groupScore", "題組合計")}</span>
-            <strong>
-              {block.children.reduce((sum, q) => sum + paperQuestionPoints(q), 0)}
-            </strong>
-          </div>
         </div>
 
         {block.children.length > 0 && (
@@ -262,14 +235,6 @@ export function WorkbenchGroupEditor({
         >
           <div className={styles.sectionHead}>
             <h2>{t("workbench.edit.sharedStem", "共同題幹")}</h2>
-            {!locked && (
-              <p className={styles.sectionCue}>
-                {t(
-                  "workbench.edit.sharedStemHint",
-                  "所有子題共用此題幹，適合閱讀理解、圖表判讀或程式碼追蹤題",
-                )}
-              </p>
-            )}
           </div>
           {locked ? (
             <MarkdownRenderer>{form.stem}</MarkdownRenderer>
@@ -339,7 +304,6 @@ export function WorkbenchGroupEditor({
                     <span className={styles.childPrompt}>
                       {child.prompt.split("\n")[0]}
                     </span>
-                    <span className={styles.childNum}>{paperQuestionPoints(child)}</span>
                     {open ? (
                       <ChevronUp size={16} aria-hidden="true" />
                     ) : (
@@ -362,11 +326,7 @@ export function WorkbenchGroupEditor({
                         saveStatus={saveStatus}
                         onNavigate={() => {}}
                         registerFlush={registerChildFlush}
-                        answerSummary={answerData?.get(child.id)?.summary}
-                        answerCounts={answerData?.get(child.id)?.counts}
-                        impactError={impactError}
-                        onRetryImpact={onRetryImpact}
-                        onGradeQuestion={() => onGradeQuestion?.(child.id)}
+                        answerCounts={answerCountsByQuestion?.get(child.id)}
                         highlightField={highlightField}
                       />
                       {!locked && (

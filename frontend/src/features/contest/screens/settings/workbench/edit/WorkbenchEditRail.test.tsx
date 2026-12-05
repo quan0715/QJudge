@@ -75,7 +75,7 @@ const base = () => ({
   activeKey: "q1",
   locked: false,
   issueCount: 2,
-  summary: { totalScore: 20 },
+  questionCount: 4,
   onSelect: vi.fn(),
   onMove: vi.fn(),
   onAdd: vi.fn(),
@@ -231,10 +231,10 @@ describe("edit rail", () => {
     rerender(<WorkbenchEditRail {...props} issueCount={0} />);
     expect(screen.queryByRole("region", { name: "發布前檢查" })).toBeNull();
   });
-  it("shows only the total without question counts, block counts or a legacy shortcut", () => {
+  it("shows only the question count without total score, block counts or a legacy shortcut", () => {
     render(<WorkbenchEditRail {...base()} />);
-    expect(screen.getByText("總分 20", { exact: true })).toBeVisible();
-    expect(screen.queryByText(/4 題|3 區塊/)).toBeNull();
+    expect(screen.getByText("4 題", { exact: true })).toBeVisible();
+    expect(screen.queryByText(/總分|3 區塊/)).toBeNull();
     expect(screen.queryByRole("link", { name: "改用舊版考卷管理" })).toBeNull();
   });
   it("switches to the numbered tile grid and selects a question tile", () => {

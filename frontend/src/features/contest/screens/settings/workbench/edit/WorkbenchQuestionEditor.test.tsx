@@ -109,7 +109,7 @@ describe("question editor", () => {
     expect(screen.queryByLabelText("作答格式")).toBeNull();
   });
 
-  it("shows plain-language type hint and marks multiple-choice answers via option cards", () => {
+  it("marks multiple-choice answers via option cards cleanly without prose clutter", () => {
     const props = base();
     render(
       <WorkbenchQuestionEditor
@@ -121,12 +121,19 @@ describe("question editor", () => {
         })}
       />,
     );
-    expect(screen.getByText("學生可複選・系統自動計分")).toBeVisible();
-    expect(screen.getByText("可勾選多個字母圓標作為正確答案（學生可複選）")).toBeVisible();
+    expect(screen.queryByText("學生可複選・系統自動計分")).toBeNull();
+    expect(screen.queryByText("可勾選多個字母圓標作為正確答案（學生可複選）")).toBeNull();
     const boxB = screen.getByRole("checkbox", { name: "B" });
     expect(boxB).not.toBeChecked();
     fireEvent.click(boxB);
     expect(boxB).toBeChecked();
+  });
+
+  it("renders no grading stats strip even when locked", () => {
+    const props = base();
+    render(<WorkbenchQuestionEditor {...props} locked />);
+    expect(screen.queryByRole("region", { name: "作答統計" })).toBeNull();
+    expect(screen.queryByText(/已批改|平均分數|得分率/)).toBeNull();
   });
 });
 

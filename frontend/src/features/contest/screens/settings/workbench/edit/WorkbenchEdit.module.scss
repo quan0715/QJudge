@@ -470,13 +470,6 @@
   gap: 14px;
 }
 
-.policyActions {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  gap: 8px;
-}
-
 .editor {
   display: flex;
   flex-direction: column;
@@ -608,12 +601,6 @@
   min-width: 0;
 }
 
-.typeHintText {
-  font-size: 0.8125rem;
-  font-weight: 400;
-  color: var(--qj-text-secondary);
-}
-
 .scoreCluster {
   display: flex;
   flex-direction: column;
@@ -694,14 +681,6 @@
   font-size: 0.8125rem;
   font-weight: 500;
   color: var(--qj-text-secondary);
-}
-
-.sectionCue {
-  margin: 0;
-  font-size: 0.75rem;
-  font-weight: 400;
-  line-height: 1.45;
-  color: var(--qj-text-muted);
 }
 
 /* Flat click-to-edit Markdown surface (no rest box around content) */
@@ -962,39 +941,6 @@
   border-top: 1px solid var(--qj-border);
 }
 
-/* Flat locked exam stats strip */
-.answerStats {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 24px;
-  padding: 0 0 16px;
-  border-bottom: 1px solid var(--qj-border);
-}
-
-.answerStats > div {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.answerStats span {
-  font-size: 0.75rem;
-  font-weight: 400;
-  color: var(--qj-text-secondary);
-}
-
-.answerStats strong {
-  font-family: var(--qj-font-numeral);
-  font-size: 0.9375rem;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-}
-
-.answerStats > button:first-of-type {
-  margin-inline-start: auto;
-}
-
 .lockedSave {
   display: flex;
   flex-direction: column;
@@ -1054,10 +1000,8 @@
 
 /* Group editor (flat hairline layout) */
 .groupSettings {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  gap: 16px;
-  align-items: end;
+  display: flex;
+  flex-direction: column;
 }
 
 .textFieldWrap {
@@ -1087,29 +1031,6 @@
   &:focus {
     outline: 2px solid var(--qj-focus);
     outline-offset: -1px;
-  }
-}
-
-.groupMetric {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 6px 12px;
-  border-radius: var(--qj-radius-sm);
-  border: 1px solid var(--qj-border);
-  background: transparent;
-
-  span {
-    font-size: 0.75rem;
-    font-weight: 400;
-    color: var(--qj-text-secondary);
-  }
-
-  strong {
-    font-family: var(--qj-font-numeral);
-    font-size: 0.9375rem;
-    font-weight: 500;
-    font-variant-numeric: tabular-nums;
   }
 }
 
@@ -1178,7 +1099,7 @@
 .childHeading {
   width: 100%;
   display: grid;
-  grid-template-columns: auto auto minmax(0, 1fr) auto auto;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 12px;
   padding: 12px 6px;
@@ -1464,16 +1385,8 @@
     padding: 16px;
   }
 
-  .groupSettings {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-
-  .groupSettings > :first-child {
-    grid-column: 1 / -1;
-  }
-
   .childHeading {
-    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-columns: auto minmax(0, 1fr) auto;
     gap: 8px;
   }
 

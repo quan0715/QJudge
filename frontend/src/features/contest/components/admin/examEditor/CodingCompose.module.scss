@@ -228,14 +228,6 @@
   color: var(--qj-text);
 }
 
-.rowScore {
-  font-size: 0.75rem;
-  font-family: var(--qj-font-numeral);
-  font-variant-numeric: tabular-nums;
-  color: var(--qj-text-muted);
-  flex-shrink: 0;
-}
-
 /* 4-column letter tile grid view */
 .railGrid {
   flex: 1;
@@ -479,35 +471,13 @@
   }
 }
 
-/* Flat horizontal authoring meta bar */
-.metaBar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px 20px;
-  padding: 0 0 16px;
-  border-bottom: 1px solid var(--qj-border);
-}
-
-.metaCluster {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
-  min-width: 0;
-}
-
-.typeHintText {
-  font-size: 0.8125rem;
-  font-weight: 400;
-  color: var(--qj-text-secondary);
-}
-
+/* Inline score & clean underline tab bar */
 .scoreControl {
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  padding-bottom: 6px;
+  flex-shrink: 0;
 }
 
 .scoreLabel {
@@ -547,26 +517,34 @@
   color: var(--qj-text-muted);
 }
 
-/* Clean underline tab bar + teacher cue */
 .tabSection {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
+}
+
+.tabBarRow {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  border-bottom: 1px solid var(--qj-border);
 }
 
 .tabBar {
   display: flex;
   align-items: center;
   gap: 4px;
+  margin-bottom: -1px;
   overflow-x: auto;
-  border-bottom: 1px solid var(--qj-border);
+  min-width: 0;
 }
 
 .tabButton {
   padding: 8px 12px;
   border: 0;
   border-bottom: 2px solid transparent;
-  margin-bottom: -1px;
   background: transparent;
   color: var(--qj-text-secondary);
   font: inherit;
@@ -593,17 +571,9 @@
   }
 }
 
-.tabCue {
-  margin: 0;
-  font-size: 0.75rem;
-  font-weight: 400;
-  line-height: 1.45;
-  color: var(--qj-text-muted);
-}
-
 .tabPanel {
   min-width: 0;
-  padding-top: 4px;
+  padding-top: 2px;
 }
 
 .problemNavigation {

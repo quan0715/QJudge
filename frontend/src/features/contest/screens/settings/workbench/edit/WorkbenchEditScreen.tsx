@@ -49,19 +49,13 @@ import { EmptyState } from "@/shared/ui/EmptyState";
 import { EXAM_QUESTION_TYPE_ICON } from "@/shared/ui/examQuestionTypeVisual";
 import { Button } from "@/shared/ui/kit";
 import { ConfirmModal, useConfirmModal } from "@/shared/ui/modal";
-import { roundScore } from "@/shared/utils/scoreFormat";
-import ScorePolicyMenu, { ScorePolicyTag } from "../../grading/components/ScorePolicyMenu";
 import { PublishCheckBar } from "./PublishCheckBar";
 import { PublishCheckDrawer } from "./PublishCheckDrawer";
 import { WorkbenchEditRail } from "./WorkbenchEditRail";
-import {
-  WorkbenchGroupEditor,
-  type QuestionEditAnswerData,
-} from "./WorkbenchGroupEditor";
+import { WorkbenchGroupEditor } from "./WorkbenchGroupEditor";
 import { WorkbenchQuestionEditor } from "./WorkbenchQuestionEditor";
 import type { AddMenuChoice } from "./WorkbenchQuestionTypeMenu";
 import { buildEditRailRows } from "./editRailModel";
-import { summarizeQuestionAnswers } from "./questionAnswerSummary";
 import styles from "./WorkbenchEdit.module.scss";
 
 export interface WorkbenchEditActions {
@@ -93,11 +87,11 @@ const STARTER_TYPES: Array<{ type: ExamQuestionType; name: string; hint: string 
 
 export default function WorkbenchEditScreen({
   header,
-  onGradeQuestion,
+  workspace = false,
   registerBeforeLeave,
 }: {
   header: ReactNode;
-  onGradeQuestion?: (id: string) => void;
+  workspace?: boolean;
   onPreview?: () => void;
   registerBeforeLeave?: (flush: (() => Promise<void>) | null) => void;
 }) {
@@ -172,33 +166,21 @@ export default function WorkbenchEditScreen({
     };
   }, [contestId, contest?.expandQuestionNumbers, applyPaper]);
 
-  const impactData = useEditorImpactData(contestId, paper?.questions ?? []);
+  const impactData = useEditorImpactData(
+    locked ? contestId : undefined,
+    locked ? (paper?.questions ?? []) : [],
+  );
   const refreshImpact = impactData.refresh;
 
-  const answerData = useMemo(() => {
-    if (impactData.status !== "loaded") return undefined;
-    const all = [...impactData.impactContext.answersByStudent.values()].flat();
-    return new Map<string, QuestionEditAnswerData>(
-      (paper?.questions ?? []).map((q) => {
-        const progress = impactData.impactContext.questions.find(
-          (item) => item.questionId === q.id,
-        );
-        return [
-          q.id,
-          {
-            summary: summarizeQuestionAnswers(
-              all.filter((row) => row.questionId === q.id),
-              q.effectiveMaxScore ?? q.score,
-            ),
-            counts: {
-              total: progress?.totalAnswers ?? 0,
-              graded: progress?.gradedCount ?? 0,
-            },
-          },
-        ];
-      }),
+  const answerCountsByQuestion = useMemo(() => {
+    if (!locked || impactData.status !== "loaded") return undefined;
+    return new Map<string, { total: number; graded: number }>(
+      impactData.impactContext.questions.map((item) => [
+        item.questionId,
+        { total: item.totalAnswers, graded: item.gradedCount },
+      ]),
     );
-  }, [paper, impactData.status, impactData.impactContext]);
+  }, [locked, impactData.status, impactData.impactContext]);
 
   const issues = useMemo(
     () => getExamPublishIssueItems(paper?.questions ?? []),
@@ -267,25 +249,6 @@ export default function WorkbenchEditScreen({
     },
     [writeSelection],
   );
-
-  const goToGrading = async (questionId: string) => {
-    try {
-      await beforeLeave.current?.();
-    } catch {
-      return;
-    }
-    if (onGradeQuestion) {
-      onGradeQuestion(questionId);
-      return;
-    }
-    setParams((previous) => {
-      const next = new URLSearchParams(previous);
-      next.set("workbench_mode", "grade");
-      next.set("grading_question", questionId);
-      next.delete("grading_student");
-      return next;
-    });
-  };
 
   useLayoutEffect(() => {
     if (mainRef.current) mainRef.current.scrollTop = 0;
@@ -566,7 +529,6 @@ export default function WorkbenchEditScreen({
   const currentBlock = paper.blocks.find((b) => b.id === selectedBlockId);
   const currentQuestion =
     currentBlock?.kind === "question" ? currentBlock.question : undefined;
-  const policyQuestion = paper.questions.find((question) => question.id === selected);
   const questionRows = rows.filter((row) => row.kind !== "group");
   const questionIndex = questionRows.findIndex((row) => row.key === currentQuestion?.id);
   const previousQuestion = questionRows[questionIndex - 1];
@@ -580,16 +542,7 @@ export default function WorkbenchEditScreen({
         activeKey={selectedBlockId ?? null}
         locked={locked}
         issueCount={issues.length}
-        summary={{
-          totalScore: roundScore(
-            paper.questions.reduce(
-              (sum, question) =>
-                sum +
-                (question.scorePolicy === "excluded" ? 0 : question.score),
-              0,
-            ),
-          ),
-        }}
+        questionCount={paper.questions.length}
         onSelect={select}
         onMove={(id, target) => actions.move(id, target)}
         onAdd={(choice) => {
@@ -604,31 +557,6 @@ export default function WorkbenchEditScreen({
           aria-label={t("workbench.edit.editor", "題目編輯")}
         >
           <div className={styles.canvasShell}>
-            {policyQuestion && (
-              <div className={styles.policyActions}>
-                <ScorePolicyTag policy={policyQuestion.scorePolicy ?? "normal"} />
-                {impactData.status === "loaded" ? (
-                  <ScorePolicyMenu
-                    key={policyQuestion.id}
-                    questionId={policyQuestion.id}
-                    questionIndex={policyQuestion.order + 1}
-                    questionLabel={selectedRow?.label}
-                    currentPolicy={policyQuestion.scorePolicy ?? "normal"}
-                    allQuestions={paper.questions}
-                    impactContext={impactData.impactContext}
-                    onPolicyChanged={() => {
-                      void loadPaper().catch(failed);
-                      refreshImpact();
-                    }}
-                  />
-                ) : impactData.status === "error" ? (
-                  <Button kind="ghost" size="sm" data-navigation="" onClick={refreshImpact}>
-                    {t("workbench.edit.retryImpact", "重新載入作答統計")}
-                  </Button>
-                ) : null}
-              </div>
-            )}
-
             {review && (
               <PublishCheckBar
                 items={issues}
@@ -658,14 +586,8 @@ export default function WorkbenchEditScreen({
                   rows.find((r) => r.key === currentQuestion.id)?.label ?? ""
                 }
                 locked={locked}
-                workspace={Boolean(onGradeQuestion)}
-                answerSummary={answerData?.get(currentQuestion.id)?.summary}
-                answerCounts={answerData?.get(currentQuestion.id)?.counts}
-                impactError={impactData.status === "error"}
-                onRetryImpact={refreshImpact}
-                onGradeQuestion={() => {
-                  void goToGrading(currentQuestion.id);
-                }}
+                workspace={workspace}
+                answerCounts={answerCountsByQuestion?.get(currentQuestion.id)}
                 actions={actions}
                 saveStatus={saveStatus}
                 registerFlush={registerFlush}
@@ -690,7 +612,7 @@ export default function WorkbenchEditScreen({
                   )
                 }
                 locked={locked}
-                workspace={Boolean(onGradeQuestion)}
+                workspace={workspace}
                 expandedChildId={
                   selectedRow?.kind === "child" ? selectedRow.key : null
                 }
@@ -708,12 +630,7 @@ export default function WorkbenchEditScreen({
                 actions={actions}
                 saveStatus={saveStatus}
                 registerFlush={registerFlush}
-                answerData={answerData}
-                impactError={impactData.status === "error"}
-                onRetryImpact={refreshImpact}
-                onGradeQuestion={(id) => {
-                  void goToGrading(id);
-                }}
+                answerCountsByQuestion={answerCountsByQuestion}
               />
             ) : (
               <div className={styles.emptySheet}>

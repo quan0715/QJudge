@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useRef, useState, type ReactNode } from "react";
-import { Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { Navigate, useLocation, useSearchParams } from "react-router-dom";
 import type { AdminPanelProps } from "@/features/contest/modules/types";
 import { WorkbenchRailHeader } from "./workbench/WorkbenchRailHeader";
 import {
@@ -20,7 +20,6 @@ const ContestGradingWorkbenchScreen = lazy(
 );
 export default function ContestWorkbenchScreen(props: AdminPanelProps & { workspaceMode?: WorkbenchMode; gradeAction?: ReactNode }) {
   const location = useLocation();
-  const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const beforeLeave = useRef<(() => Promise<void>) | null>(null);
   const [modeAttempt, setModeAttempt] = useState(0);
@@ -82,10 +81,7 @@ export default function ContestWorkbenchScreen(props: AdminPanelProps & { worksp
       <WorkbenchEditScreen
         key={props.contestId}
         header={header}
-        onGradeQuestion={props.workspaceMode ? (id) => {
-          const search = new URLSearchParams({ workbench_mode: "grade", grading_question: id });
-          navigate({ pathname: "../grade", search: search.toString() }, { relative: "path" });
-        } : undefined}
+        workspace={Boolean(props.workspaceMode)}
         onPreview={props.onPreview}
         registerBeforeLeave={registerBeforeLeave}
       />
