@@ -6,7 +6,8 @@ type Flush = () => Promise<void>;
 export const ExamWorkspaceSlots = createContext<{
   actionHost: HTMLElement | null;
   registerBeforeLeave: (flush: Flush | undefined) => () => void;
-  requestStep: (step: ExamStep) => void;
+  /** Null opens the exam's overview. */
+  requestStep: (step: ExamStep | null) => void;
 } | null>(null);
 
 export function ExamHeaderActions({ children }: { children: ReactNode }) {

@@ -25,6 +25,7 @@ const steps = {
   proctor: lazy(() => import("./steps/ProctorStep")), grade: lazy(() => import("./steps/GradeStep")),
   results: lazy(() => import("./steps/ResultsStep")),
 };
+const OverviewStep = lazy(() => import("./steps/overview/OverviewStep"));
 
 function Workspace({ contest, classroomId }: { contest: ContestDetail; classroomId: string }) {
   const { step } = useParams();
@@ -91,14 +92,14 @@ function Workspace({ contest, classroomId }: { contest: ContestDetail; classroom
     try { await refreshParticipants(); } finally { setRetryingRoster(false); }
   }
 
-  if (params.has("panel") || !isExamStep(step)) {
+  // The bare exam address is its overview; legacy panel links and unknown steps are sent to a step or back to it.
+  if (params.has("panel") || (step !== undefined && !isExamStep(step))) {
     const canonical = resolveRetiredAdminQuery(params, contest.contestType) ?? new URLSearchParams(params);
     const legacy = legacyAdminStep(canonical, contest.contestType);
-    if (!legacy && !isExamStep(step) && !contest.resultsPublished && needsProgress && grading.isPending) return <PageLoading />;
     if (canonical.get("panel") === "clarifications") canonical.set("tab", "clarifications");
     canonical.delete("panel");
     canonical.delete("workbench_mode");
-    return <Navigate replace to={{ pathname: examStepPath(classroomId, contest.id, legacy ?? (isExamStep(step) ? step : natural)), search: canonical.toString(), hash }} />;
+    return <Navigate replace to={{ pathname: examStepPath(classroomId, contest.id, legacy ?? (isExamStep(step) ? step : undefined)), search: canonical.toString(), hash }} />;
   }
 
   async function goTo(path: string) {
@@ -114,8 +115,8 @@ function Workspace({ contest, classroomId }: { contest: ContestDetail; classroom
       leaving.current = false;
     }
   }
-  function requestStep(next: ExamStep) {
-    if (next !== step) void goTo(examStepPath(classroomId, contest.id, next));
+  function requestStep(next: ExamStep | null) {
+    if ((next ?? undefined) !== step) void goTo(examStepPath(classroomId, contest.id, next ?? undefined));
   }
   if (initialLoading) return <PageLoading />;
   const requestEdit = (target: HTMLElement) => {
@@ -133,13 +134,13 @@ function Workspace({ contest, classroomId }: { contest: ContestDetail; classroom
     // Hand focus back so the teacher can keep typing where they started.
     window.setTimeout(() => target?.focus(), 0);
   };
-  const Step = steps[step];
+  const Step = step ? steps[step] : OverviewStep;
   const previewPath = getClassroomContestDashboardPath(classroomId, contest.id) + "/exam-preview";
   return <ExamWorkspaceSlots.Provider value={{ actionHost, registerBeforeLeave, requestStep }}>
     <TeacherWorkspaceFrame>
-      <AppShell topBar={<ExamTopBar classroomId={classroomId} contest={contest} step={step} natural={natural} progress={progress} appeals={pendingAppeals} requestStep={requestStep} goTo={goTo} />}>
+      <AppShell topBar={<ExamTopBar classroomId={classroomId} contest={contest} step={step ?? null} natural={natural} progress={progress} appeals={pendingAppeals} requestStep={requestStep} goTo={goTo} />}>
         {/* The results step shows the exam in its own summary column. */}
-        {step !== "results" && <ExamHeader contest={contest} count={participants.length} actions={<div ref={setActionHost} className={styles.actions} />} />}
+        {step && step !== "results" && <ExamHeader contest={contest} count={participants.length} actions={<div ref={setActionHost} className={styles.actions} />} />}
         {saveError && <div role="alert">{saveError}</div>}
         <div className={styles.content}>
           {rosterUnavailable && <div role="alert" className={styles.rosterError}>
@@ -150,7 +151,7 @@ function Workspace({ contest, classroomId }: { contest: ContestDetail; classroom
           <ExamEditGuard active={guarded} onAttempt={requestEdit}>
             <Suspense fallback={<PageLoading />}>
               {/* Keyed by step so each step fades in when the teacher moves between them. */}
-              <div key={step} className={styles.stepView}>
+              <div key={step ?? "overview"} className={styles.stepView}>
                 <Step contestId={contest.id} contest={contest} onExport={() => setExportOpen(true)}
                   onPreview={() => window.open(previewPath, "_blank", "noopener")}
                   onOpenSettings={() => requestStep("publish")} />

@@ -26,6 +26,7 @@ vi.mock("./steps/PublishStep", () => ({ default: () => <input aria-label="Schedu
 vi.mock("./steps/ProctorStep", () => ({ default: () => <p>Monitoring</p> }));
 vi.mock("./steps/GradeStep", () => ({ default: () => null }));
 vi.mock("./steps/ResultsStep", () => ({ default: () => null }));
+vi.mock("./steps/overview/OverviewStep", () => ({ default: () => <p>Exam overview</p> }));
 const summary = vi.hoisted(() => vi.fn());
 vi.mock("@/infrastructure/api/repositories/exam.repository", () => ({ getExamDashboardSummary: summary }));
 vi.mock("@/features/contest/contexts", () => {
@@ -75,10 +76,26 @@ function start(path: string) {
 }
 beforeEach(() => { state.contest = { ...contest }; state.initialLoading = false; state.rosterAvailable = true; state.rosterStale = false; state.started = 2; retryRoster.mockClear(); summary.mockReset(); appealState.appeals = []; appealState.refreshKeys = []; });
 
-it("opens proctoring for an active exam and marks its link current", async () => {
+it("opens the exam's overview at its root without the step tabs", async () => {
   start(root);
+  expect(await screen.findByText("Exam overview")).toBeVisible();
+  expect(screen.getByRole("link", { name: "總覽" })).toHaveAttribute("aria-current", "page");
+  expect(screen.queryByRole("link", { name: "監考" })).toBeNull();
+  expect(screen.getByTestId("location")).toHaveTextContent(root);
+});
+
+it("marks the open step and returns to the overview from it", async () => {
+  start(root + "/proctor");
   expect(await screen.findByRole("link", { name: "監考" })).toHaveAttribute("aria-current", "page");
-  expect(screen.getByTestId("location")).toHaveTextContent(root + "/proctor");
+  fireEvent.click(screen.getByRole("link", { name: "總覽" }));
+  expect(await screen.findByText("Exam overview")).toBeVisible();
+  expect(screen.getByTestId("location").textContent).toBe(root);
+});
+
+it("opens the overview for a legacy link with no matching step", async () => {
+  start(root + "?panel=overview");
+  expect(await screen.findByText("Exam overview")).toBeVisible();
+  expect(screen.getByTestId("location").textContent).toBe(root);
 });
 
 it.each([
@@ -96,17 +113,6 @@ it("redirects unauthorized students without mounting controls", async () => {
   start(root + "/grade");
   expect(await screen.findByText("Exam home")).toBeVisible();
   expect(screen.queryByRole("link")).toBeNull();
-});
-
-it("waits for the paper grading summary before selecting the default step", async () => {
-  state.contest.endTime = "2020-01-02";
-  let resolve!: (value: object) => void;
-  summary.mockReturnValue(new Promise((done) => { resolve = done; }));
-  start(root);
-  await waitFor(() => expect(summary).toHaveBeenCalledWith("e"));
-  expect(screen.getByTestId("location").textContent).toBe(root);
-  resolve({ questions: [] });
-  await waitFor(() => expect(screen.getByTestId("location").textContent).toBe(root + "/results"));
 });
 
 function attemptEdit(label: string) {

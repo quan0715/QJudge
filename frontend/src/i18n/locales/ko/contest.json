@@ -119,7 +119,8 @@
       "publish": "공개",
       "proctor": "감독",
       "grade": "채점",
-      "results": "성적"
+      "results": "성적",
+      "overview": "개요"
     },
     "editConfirm": {
       "rosterError": "응시자 명단을 불러오지 못했습니다. 시험을 수정하기 전에 다시 시도해 주세요.",
@@ -211,7 +212,71 @@
     },
     "participants": "응시자 {{count}}명",
     "saveFailed": "변경 사항을 저장하지 못했습니다",
-    "loadFailed": "시험을 불러오지 못했습니다"
+    "loadFailed": "시험을 불러오지 못했습니다",
+    "overview": {
+      "settings": "시험 설정",
+      "type": "유형",
+      "questions": "문제",
+      "questionCount": "{{count}}문제",
+      "fullMark": "만점 {{score}}",
+      "participants": "응시자",
+      "participantCount": "{{count}}명",
+      "integrity": "부정행위 방지",
+      "integrityFullscreen": "전체 화면",
+      "integrityDetection": "이상 감지",
+      "integrityWebcam": "웹캠",
+      "integrityOff": "꺼짐",
+      "entries": "시험 입구",
+      "entry": {
+        "prepare": "준비",
+        "proctor": "감독",
+        "grade": "채점",
+        "results": "성적"
+      },
+      "draft": "초안",
+      "published": "게시됨",
+      "answering": "{{count}}명 응시 중",
+      "notOpened": "시작 전",
+      "ended": "종료",
+      "pendingGrading": "채점 대기 {{count}}",
+      "appealCount": "이의 신청 {{count}}",
+      "submissions": "제출 {{count}}건",
+      "resultsPublished": "공개됨",
+      "resultsUnpublished": "비공개",
+      "attempts": "응시 현황",
+      "submitted": "제출함",
+      "active": "응시 중",
+      "notStarted": "시작 전",
+      "graded": "채점됨",
+      "passRate": "합격률",
+      "passed": "{{passed}} / {{total}}명 합격",
+      "appeals": "대기 중인 이의 신청",
+      "submissionsTotal": "제출 수",
+      "distribution": "점수 분포",
+      "averageOf": "/ {{max}} 평균",
+      "figures": "중앙값 {{median}} · 최고 {{highest}} · 최저 {{lowest}}",
+      "questionsTitle": "문제별 점수",
+      "paper": {
+        "full": "만점",
+        "partial": "부분 점수",
+        "zero": "0점",
+        "pending": "채점 대기",
+        "unanswered": "무응답"
+      },
+      "coding": {
+        "full": "AC",
+        "partial": "부분 통과",
+        "zero": "실패",
+        "pending": "채점 중",
+        "unanswered": "미제출"
+      },
+      "goTo": "{{name}} 바로가기",
+      "grading": "채점 진행",
+      "ungradedLabel": "채점 대기",
+      "startsAt": "시작",
+      "endsAt": "종료",
+      "length": "시간"
+    }
   },
   "access": {
     "open": "비밀번호 없음",

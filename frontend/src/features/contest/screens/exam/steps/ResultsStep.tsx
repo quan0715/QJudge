@@ -1,9 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { updateContest } from "@/infrastructure/api/repositories";
-import { getContestStandings } from "@/infrastructure/api/repositories/contest.repository";
 import { exportContestResults } from "@/infrastructure/api/repositories/contestExports.repository";
 import { ConfirmDialog } from "@/shared/ui/kit";
 import { formatDate } from "@/shared/utils/format";
@@ -13,10 +11,8 @@ import { examStepPath } from "../../../domain/examLifecycle";
 import { isAwaitingStaff } from "../../../domain/gradeAppeals";
 import { useGradeAppeals } from "../../../hooks/useGradeAppeals";
 import type { AdminPanelProps } from "../../../modules/types";
-import { useGradingData } from "../../settings/grading";
-import { buildCodingResults } from "./results/codingResults";
-import { buildPaperResults } from "./results/paperResults";
-import { parseResultsView, questionAnchor, type ResultsData, type ResultsView } from "./results/resultsModel";
+import { parseResultsView, questionAnchor, type ResultsView } from "./results/resultsModel";
+import { useResultsData } from "./results/useResultsData";
 import { ResultsHeat } from "./results/ResultsHeat";
 import { codingStudentSearch, paperCellSearch, paperStudentSearch } from "./results/resultsNavigation";
 import { ResultsOverview } from "./results/ResultsOverview";
@@ -24,7 +20,6 @@ import { ResultsRoster } from "./results/ResultsRoster";
 import { ResultsSummary } from "./results/ResultsSummary";
 import styles from "./results/Results.module.scss";
 
-const EMPTY: ResultsData = { questions: [], students: [], cells: new Map() };
 const HIGHLIGHT_MS = 1500;
 const VIEWS: ResultsView[] = ["overview", "table", "heat"];
 const LEGACY_VIEW_KEYS = ["view", "tab", "grading_view"];
@@ -38,45 +33,19 @@ export default function ResultsStep({ contest, contestId }: AdminPanelProps) {
   const { t } = useTranslation("contest");
   const { t: tc } = useTranslation("common");
   const { refreshContest } = useContest();
-  const { participants, refreshAllAdminData } = useContestAdmin();
+  const { refreshAllAdminData } = useContestAdmin();
   const { classroomId } = useParams();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const view = parseResultsView(searchParams);
   const [version, setVersion] = useState(0);
   const dashboard = useContestResultDashboard(contest, version);
-  const { appeals } = useGradeAppeals(contestId, contest?.contestType === "paper_exam", version);
-  const isPaper = contest?.contestType === "paper_exam";
-  const grading = useGradingData({ participantsOverride: participants, refetchOnParticipantsChange: false });
-  const standings = useQuery({
-    queryKey: ["contestStandings", contest?.id, contest?.currentUserRole],
-    queryFn: () => getContestStandings(contest!.id),
-    enabled: Boolean(contest?.id) && !isPaper,
-    refetchOnMount: "always",
-    refetchOnWindowFocus: false,
-    retry: false,
-  });
+  const { data, totals, isPaper, loading, error: dataError } = useResultsData(contest);
+  const { appeals } = useGradeAppeals(contestId, isPaper, version);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [highlight, setHighlight] = useState<{ id: string } | null>(null);
-
-  const labels = useMemo(() => ({
-    unanswered: t("examWorkspace.results.unanswered"),
-    other: t("examWorkspace.results.other"),
-    full: t("examWorkspace.results.full"),
-    partial: t("examWorkspace.results.partial"),
-    zero: t("examWorkspace.results.zero"),
-    ungraded: t("examWorkspace.results.ungraded"),
-    pending: t("examWorkspace.results.pending"),
-    notSubmitted: t("examWorkspace.results.notSubmitted"),
-  }), [t]);
-  const { questionProgress, students, answersByQuestion } = grading;
-  const data = useMemo(() => {
-    if (isPaper) return buildPaperResults({ questionProgress, students, answersByQuestion }, labels);
-    return standings.data ? buildCodingResults(standings.data, labels) : EMPTY;
-  }, [isPaper, questionProgress, students, answersByQuestion, standings.data, labels]);
-  const totals = useMemo(() => data.students.flatMap((student) => (student.total === null ? [] : [student.total])), [data]);
 
   // Scroll once the overview is on screen; picking the same question again restarts the highlight.
   useEffect(() => {
@@ -89,8 +58,7 @@ export default function ResultsStep({ contest, contestId }: AdminPanelProps) {
   if (!contest) return null;
   const published = contest.resultsPublished;
   const toggleLabel = t(published ? "examWorkspace.results.retract" : "examWorkspace.results.release");
-  const loading = isPaper ? grading.loading : standings.isLoading;
-  const loadError = (isPaper ? null : standings.error instanceof Error ? standings.error.message : null) ?? dashboard.error;
+  const loadError = dataError ?? dashboard.error;
 
   async function act(exporting = false) {
     if (busy) return;

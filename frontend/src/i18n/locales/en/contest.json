@@ -119,7 +119,8 @@
       "publish": "Publish",
       "proctor": "Proctor",
       "grade": "Grade",
-      "results": "Results"
+      "results": "Results",
+      "overview": "Overview"
     },
     "editConfirm": {
       "rosterError": "Could not load the student roster. Retry to edit the exam.",
@@ -211,7 +212,71 @@
     },
     "participants": "{{count}} students",
     "saveFailed": "Could not save changes",
-    "loadFailed": "Could not load the exam"
+    "loadFailed": "Could not load the exam",
+    "overview": {
+      "settings": "Exam settings",
+      "type": "Type",
+      "questions": "Questions",
+      "questionCount": "{{count}} questions",
+      "fullMark": "{{score}} points",
+      "participants": "Students",
+      "participantCount": "{{count}} students",
+      "integrity": "Integrity",
+      "integrityFullscreen": "Fullscreen",
+      "integrityDetection": "Anomaly detection",
+      "integrityWebcam": "Webcam",
+      "integrityOff": "Off",
+      "entries": "Exam entries",
+      "entry": {
+        "prepare": "Prepare",
+        "proctor": "Proctor",
+        "grade": "Grade",
+        "results": "Results"
+      },
+      "draft": "Draft",
+      "published": "Published",
+      "answering": "{{count}} answering",
+      "notOpened": "Not started",
+      "ended": "Ended",
+      "pendingGrading": "{{count}} to grade",
+      "appealCount": "{{count}} appeals",
+      "submissions": "{{count}} submissions",
+      "resultsPublished": "Released",
+      "resultsUnpublished": "Not released",
+      "attempts": "Attempts",
+      "submitted": "Submitted",
+      "active": "Answering",
+      "notStarted": "Not started",
+      "graded": "Graded",
+      "passRate": "Pass rate",
+      "passed": "{{passed}} / {{total}} passed",
+      "appeals": "Pending appeals",
+      "submissionsTotal": "Submissions",
+      "distribution": "Score distribution",
+      "averageOf": "/ {{max}} average",
+      "figures": "Median {{median}} · High {{highest}} · Low {{lowest}}",
+      "questionsTitle": "Scores by question",
+      "paper": {
+        "full": "Full",
+        "partial": "Partial",
+        "zero": "Zero",
+        "pending": "Ungraded",
+        "unanswered": "Blank"
+      },
+      "coding": {
+        "full": "AC",
+        "partial": "Partial",
+        "zero": "Failed",
+        "pending": "Judging",
+        "unanswered": "Not submitted"
+      },
+      "goTo": "Go to {{name}}",
+      "grading": "Grading",
+      "ungradedLabel": "To grade",
+      "startsAt": "Starts",
+      "endsAt": "Ends",
+      "length": "Length"
+    }
   },
   "access": {
     "open": "No password",

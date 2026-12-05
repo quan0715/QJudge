@@ -119,7 +119,8 @@
       "publish": "發布",
       "proctor": "監考",
       "grade": "批改",
-      "results": "成績"
+      "results": "成績",
+      "overview": "總覽"
     },
     "editConfirm": {
       "rosterError": "無法載入考生名單，請重試後再修改考試。",
@@ -211,7 +212,71 @@
     },
     "participants": "{{count}} 位考生",
     "saveFailed": "無法儲存變更",
-    "loadFailed": "無法載入考試"
+    "loadFailed": "無法載入考試",
+    "overview": {
+      "settings": "考試設定",
+      "type": "類型",
+      "questions": "題目",
+      "questionCount": "{{count}} 題",
+      "fullMark": "滿分 {{score}}",
+      "participants": "考生",
+      "participantCount": "{{count}} 人",
+      "integrity": "防作弊",
+      "integrityFullscreen": "全螢幕",
+      "integrityDetection": "異常偵測",
+      "integrityWebcam": "視訊",
+      "integrityOff": "未開啟",
+      "entries": "考試入口",
+      "entry": {
+        "prepare": "準備",
+        "proctor": "監考",
+        "grade": "批改",
+        "results": "成績"
+      },
+      "draft": "草稿",
+      "published": "已發布",
+      "answering": "{{count}} 人作答中",
+      "notOpened": "尚未開考",
+      "ended": "已結束",
+      "pendingGrading": "待批 {{count}}",
+      "appealCount": "申訴 {{count}}",
+      "submissions": "{{count}} 次提交",
+      "resultsPublished": "已公布",
+      "resultsUnpublished": "尚未公布",
+      "attempts": "作答狀態",
+      "submitted": "已交卷",
+      "active": "作答中",
+      "notStarted": "未開始",
+      "graded": "已批改",
+      "passRate": "及格率",
+      "passed": "{{passed}} / {{total}} 人及格",
+      "appeals": "待處理申訴",
+      "submissionsTotal": "總提交數",
+      "distribution": "分數分布",
+      "averageOf": "/ {{max}} 平均",
+      "figures": "中位數 {{median}} · 最高 {{highest}} · 最低 {{lowest}}",
+      "questionsTitle": "各題得分",
+      "paper": {
+        "full": "滿分",
+        "partial": "部分給分",
+        "zero": "0 分",
+        "pending": "待批改",
+        "unanswered": "未作答"
+      },
+      "coding": {
+        "full": "AC",
+        "partial": "部分通過",
+        "zero": "未通過",
+        "pending": "評測中",
+        "unanswered": "未提交"
+      },
+      "goTo": "前往{{name}}",
+      "grading": "批改進度",
+      "ungradedLabel": "待批改",
+      "startsAt": "開始",
+      "endsAt": "結束",
+      "length": "時長"
+    }
   },
   "access": {
     "open": "免密碼",
