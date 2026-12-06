@@ -1570,6 +1570,7 @@
     "expectedUnlock": "예상 해제 시간",
     "followRulesReminder": "참고: 다시 잠기지 않도록 시험 규칙을 준수하세요.",
     "forbiddenAction": "금지된 동작이 감지되었습니다",
+    "unmatchedPaste": "붙여넣은 내용이 시험 중 마지막으로 복사한 텍스트와 일치하지 않습니다",
     "forbiddenContextMenu": "우클릭 메뉴가 비활성화되었습니다",
     "forbiddenCopy": "복사 및 잘라내기는 금지되어 있습니다",
     "forbiddenKeyboardShortcut": "키보드 단축키 사용은 금지되어 있습니다",
@@ -2622,7 +2623,7 @@
       "autoSubmitAt": "답안은 <b>자동 저장</b>되며, {{time}}에 <b>자동 제출</b>됩니다.",
       "confirmStart": "이해했습니다. 시험을 시작합니다",
       "keepFullscreen": "시험 내내 <b>전체 화면을 유지</b>하세요. 전체 화면을 벗어나면 기록됩니다.",
-      "recorded": "시험 중에는 {{sources}}과(와) 클립보드 내용이 기록되며, 감독관이 <b>무작위로 확인</b>할 수 있습니다.",
+      "recorded": "시험 중 {{sources}}을(를) 기록하며 감독관이 <b>수시로 확인</b>할 수 있습니다. 시험 중 마지막으로 복사한 텍스트와 일치하지 않는 붙여넣기는 내용 없이 동작만 기록합니다.",
       "title": "응시 규정"
     },
     "topBar": {

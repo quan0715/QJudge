@@ -57,6 +57,28 @@ def test_rejoin_only_resets_detectors_when_authenticated_attempt_changes(tmp_pat
         recovered.close()
 
 
+def test_legacy_clipboard_payload_is_redacted_before_durable_receipt_and_replay(tmp_path):
+    value = batch()
+    record = value.records[0]
+    record.event_type = "clipboard_action"
+    record.payload = {"action": "paste", "content": "private-clipboard-fixture",
+                      "content_captured": True, "sha256": "private-digest-fixture"}
+    for _ in range(2):
+        worker = runtime(tmp_path)
+        try:
+            assert worker.accept_batch(value, NOW_MS).acked_through_seq == 1
+            assert worker.receipts.receipt_at(1).batch.records[0].payload == {
+                "action": "paste", "content_captured": False,
+            }
+        finally:
+            worker.close()
+    for path in tmp_path.rglob("*"):
+        if path.is_file():
+            data = path.read_bytes()
+            assert b"private-clipboard-fixture" not in data
+            assert b"private-digest-fixture" not in data
+
+
 def test_durable_receipt_survives_backend_outage_and_restart(tmp_path):
     backend = FakeBackend()
     backend.failures_remaining = 100

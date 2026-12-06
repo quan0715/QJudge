@@ -1570,6 +1570,7 @@
     "expectedUnlock": "預計解鎖",
     "followRulesReminder": "提醒：請遵守考試規則，避免再次被鎖定。",
     "forbiddenAction": "偵測到禁止操作",
+    "unmatchedPaste": "貼上內容未匹配本次考試最近複製或剪下的文字",
     "forbiddenContextMenu": "禁止使用右鍵選單",
     "forbiddenCopy": "禁止複製或剪下內容",
     "forbiddenKeyboardShortcut": "禁止使用快捷鍵",
@@ -2622,7 +2623,7 @@
       "autoSubmitAt": "作答內容<b>即時自動儲存</b>，{{time}} 截止後<b>自動交卷</b>。",
       "confirmStart": "我已瞭解並確認開始考試",
       "keepFullscreen": "請<b>全程維持全螢幕</b>，離開全螢幕會被記錄。",
-      "recorded": "考試期間會記錄{{sources}}與剪貼簿內容，監考人員可能<b>隨機抽查</b>。",
+      "recorded": "考試期間會記錄{{sources}}，供監考人員<b>抽查</b>。貼上的文字與最近一次在考試頁複製或剪下的文字不符時，只記錄貼上事件。",
       "title": "作答規範"
     },
     "topBar": {

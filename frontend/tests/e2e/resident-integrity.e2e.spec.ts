@@ -55,7 +55,14 @@ async function json<T>(response: APIResponse): Promise<T> {
   return response.json() as Promise<T>;
 }
 
-type ProjectedEvent = { id: string; user: number; event_type: string; penalized: boolean; metadata: { source?: string } };
+type ProjectedEvent = {
+  id: string;
+  user: number;
+  event_type: string;
+  client_occurred_at_ms: number | null;
+  penalized: boolean;
+  metadata: Record<string, unknown>;
+};
 
 test("resident monitored paper exam survives checkpoint outage and resets to a new attempt", async ({ browser }, testInfo) => {
   test.setTimeout(300_000);
@@ -170,13 +177,10 @@ test("resident monitored paper exam survives checkpoint outage and resets to a n
       const document = answers.find((answer) => String(answer.question_id) === String(question.id))?.answer.document;
       return document?.nodes.map((node) => node.children.map((child) => child.text ?? "").join("")).join("\n");
     };
-    const copyAnswer = async () => {
-      const input = student.getByTestId(`exam-answer-input-${question.id}`).getByRole("textbox");
-      await input.focus();
-      await input.press("ControlOrMeta+A");
-      await input.press("ControlOrMeta+C");
-    };
-
+    const scratch = await studentContext.newPage();
+    await scratch.setContent('<textarea aria-label="Text from outside the exam"></textarea>');
+    const outsideInput = scratch.getByRole("textbox");
+    await student.bringToFront();
     await gotoExamAnsweringThroughPrecheck(student, contestId);
     // Open answers are a rich editor; its textbox sits inside the answer-input wrapper.
     const input = student.getByTestId(`exam-answer-input-${question.id}`).getByRole("textbox");
@@ -184,8 +188,40 @@ test("resident monitored paper exam survives checkpoint outage and resets to a n
     await input.fill(firstAnswer);
     await input.blur();
     await expect.poll(savedAnswer, { timeout: 20_000 }).toBe(firstAnswer);
-    await copyAnswer();
-    await expect.poll(async () => (await clipboardEvents()).length, { timeout: 45_000 }).toBeGreaterThan(0);
+    const pasteUnmatched = async (text: string) => {
+      await scratch.bringToFront();
+      await outsideInput.fill(text);
+      await outsideInput.press("ControlOrMeta+A");
+      await outsideInput.press("ControlOrMeta+C");
+      await student.bringToFront();
+      await input.focus();
+      await input.press("ControlOrMeta+A");
+      await input.press("ControlOrMeta+V");
+      await expect(input).toHaveText(text);
+    };
+    await input.click({ button: "right" });
+    await input.press("ControlOrMeta+A");
+    await input.press("ControlOrMeta+C");
+    await input.press("Backspace");
+    await input.press("ControlOrMeta+V");
+    await expect(input).toHaveText(firstAnswer);
+    await input.press("ControlOrMeta+A");
+    await input.press("ControlOrMeta+X");
+    await expect(input).toHaveText("");
+    await input.press("ControlOrMeta+V");
+    await expect(input).toHaveText(firstAnswer);
+    const beforeUnmatchedPaste = await student.evaluate(() => Date.now());
+    await pasteUnmatched("Unmatched clipboard fixture.");
+    await expect.poll(async () => (await clipboardEvents()).length, { timeout: 45_000 }).toBe(1);
+    const [pasteEvent] = await clipboardEvents();
+    expect(pasteEvent.client_occurred_at_ms).toBeGreaterThanOrEqual(beforeUnmatchedPaste);
+    expect(pasteEvent.penalized).toBe(false);
+    expect(pasteEvent.metadata).toMatchObject({ action: "paste", matched_local_copy: false });
+    expect(pasteEvent.metadata).not.toHaveProperty("content");
+    expect(pasteEvent.metadata).not.toHaveProperty("sha256");
+    await input.fill(firstAnswer);
+    await input.blur();
+    await expect.poll(savedAnswer).toBe(firstAnswer);
     const firstEventIds = new Set((await clipboardEvents()).map((event) => event.id));
     await expect.poll(() => attempts.size, { timeout: 20_000 }).toBe(1);
     const firstAttempt = [...attempts][0];
@@ -209,7 +245,11 @@ test("resident monitored paper exam survives checkpoint outage and resets to a n
     await expect.poll(savedAnswer).toBe(finalAnswer);
     await student.unroute(isCheckpoint);
     await expect.poll(() => completedAttempts.has(firstAttempt), { timeout: 90_000 }).toBe(true);
-    const previousEventIds = new Set((await studentEvents()).map((event) => event.id));
+    const firstAttemptEvents = await studentEvents();
+    expect(firstAttemptEvents.filter(event => event.event_type === "forbidden_action")).toHaveLength(0);
+    expect(firstAttemptEvents.filter(event => event.event_type === "clipboard_action")
+      .map(event => event.id)).toEqual([pasteEvent.id]);
+    const previousEventIds = new Set(firstAttemptEvents.map(event => event.id));
 
     await json(await teacher.request.post(`/api/v1/contests/${contestId}/participants/reset_exam_record/`, {
       headers: teacherHeaders, data: { user_id: Number(studentId) },
@@ -222,8 +262,7 @@ test("resident monitored paper exam survives checkpoint outage and resets to a n
     await expect.poll(() => getContestExamStatus(student, contestId)).toBe("in_progress");
     expect((await studentEvents()).filter((event) => !previousEventIds.has(event.id) && event.penalized)).toEqual([]);
     await expect(input).toHaveText("");
-    await input.fill("A genuinely new attempt after explicit teacher reset.");
-    await copyAnswer();
+    await pasteUnmatched("A genuinely new attempt after explicit teacher reset.");
     await expect.poll(async () => (await clipboardEvents()).some((event) => !firstEventIds.has(event.id)), { timeout: 45_000 }).toBe(true);
     await expect.poll(() => [...attempts].some((attempt) => attempt !== firstAttempt), { timeout: 20_000 }).toBe(true);
     // Finish the second attempt too, so this test leaves no student mid-exam.
@@ -231,7 +270,7 @@ test("resident monitored paper exam survives checkpoint outage and resets to a n
     await submitPaperExamFromAnswering(student, contestId);
     await expect.poll(() => getContestExamStatus(student, contestId)).toBe("submitted");
     await expect.poll(() => [...attempts].filter((attempt) => attempt !== firstAttempt).every((attempt) => completedAttempts.has(attempt)), { timeout: 90_000 }).toBe(true);
-    // Clipboard is intentionally auditable/penalized under the frozen policy.
+    // An unmatched paste is informational.
     // It must not resurrect the previous attempt's connectivity deadline.
     expect((await studentEvents()).filter((event) => !previousEventIds.has(event.id) &&
       event.event_type === "connectivity_timeout" && event.penalized)).toEqual([]);
