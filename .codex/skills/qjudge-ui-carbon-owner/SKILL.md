@@ -11,7 +11,7 @@ description: Use when implementing or reviewing QJudge frontend components, Carb
 
 ## Quick start
 - 先確認需求屬於：元件/UI 行為、樣式、版面或 Storybook。
-- 先讀：`references/carbon-policy.md`。
+- 先讀：`references/carbon-policy.md` 與 `references/ui-visual-restraint.md`。
 - Carbon component、icon、Charts 或 Labs API 不確定時，套用 `carbon-builder` 的 MCP Discover → Canonicalize → Target 流程；QJudge 專案規則仍以本 skill 為準。
 - 若是捲動/裁切問題，再讀：`references/overflow-layout-playbook.md`。
 - 共用元件的變更若適合獨立展示，再更新 colocated stories；`.storybook/main.ts` 會自動探索，沒有 manual registry。
@@ -35,6 +35,11 @@ description: Use when implementing or reviewing QJudge frontend components, Carb
 - 避免同一內容出現多餘的父子捲軸；split pane、編輯器與長列表可各自捲動，重點是內容可達與焦點不被裁切。
 - 操作回饋（成功/失敗）優先使用 `useToast`；避免在內容區堆疊 `InlineNotification`。
 - 原生 `<button>` / `<input>` / `<select>` / `<textarea>` 原則上改用 Carbon；`shared/copilot` package boundary、file input、editor/canvas 等例外仍須具備完整 HTML semantics 與 accessible name。
+- 文案與視覺克制（詳見 `references/ui-visual-restraint.md`）：
+  - 禁止在 L2 drill header、Hero 狀態列或 panel 雙側重複考試名稱／步驟名／分頁名稱；禁止把實體危險操作（如刪除考試）放在流程儀表板頁尾。
+  - L2 工作台狀態與控制列須透過 `ExamHeaderActions` 整併進 drill header，不疊加第二條控制列；全局操作（匯出、預覽）只留在 TopBar。
+  - 重複性工具操作（卡片編輯鉛筆、重整、次要篩選、已具標題入口的 `→`）優先採低調 icon-only；數值為 0 的例外統計與單一選項的快速篩選列隱藏不顯示。
+  - 禁止裝飾性側邊條（`border-left` accent stripe），優先使用 1px hairline flush grid 與安靜的 6px 狀態圓點。
 
 ## Toolbar / Navbar
 - 延續所在頁面的密度與視覺層級。按鈕大小、內距與背景依用途選擇，不以檔名或固定高度限制所有 toolbar。
@@ -53,6 +58,7 @@ description: Use when implementing or reviewing QJudge frontend components, Carb
 
 ## 參考文件
 - Carbon 規範：`references/carbon-policy.md`
+- 視覺克制與文案精簡規範：`references/ui-visual-restraint.md`
 - Storybook：`references/storybook.md`
 - Overflow 修復：`references/overflow-layout-playbook.md`
 
