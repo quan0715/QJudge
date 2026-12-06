@@ -137,7 +137,7 @@ describe("question editor", () => {
   });
 });
 
-it("keeps locked content read-only and discards unsaved grading edits", async () => {
+it("allows wording edits after attempts and discards unsaved grading edits", async () => {
   vi.useFakeTimers();
   const props = base();
   render(
@@ -151,7 +151,7 @@ it("keeps locked content read-only and discards unsaved grading edits", async ()
       })}
     />,
   );
-  expect(screen.queryByRole("textbox", { name: "題目敘述" })).toBeNull();
+  expect(screen.getByRole("textbox", { name: "題目敘述" })).toBeEnabled();
   expect(screen.getByRole("button", { name: "問答題" })).toBeDisabled();
   fireEvent.change(screen.getByRole("textbox", { name: "評分參考答案" }), {
     target: { value: "Changed" },
@@ -195,4 +195,17 @@ it("lets next/prev navigation bypass ExamEditGuard while guarding answer edits",
   const radioB = screen.getByRole("radio", { name: "B" });
   fireEvent.pointerDown(radioB);
   expect(onAttempt).toHaveBeenCalledOnce();
+});
+
+
+it("saves an in-place option correction without sending the answer key", async () => {
+  const props = base();
+  render(<WorkbenchQuestionEditor {...props} locked />);
+  fireEvent.change(screen.getByRole("textbox", { name: "選項 B" }), {
+    target: { value: "Corrected option" },
+  });
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "儲存變更" })));
+  expect(props.actions.saveQuestion).toHaveBeenCalledWith(
+    "q1", { options: [props.question.options[0], "Corrected option"] }, undefined,
+  );
 });

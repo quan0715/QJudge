@@ -69,7 +69,17 @@ export function useQuestionDraft(
     const payload = buildPayload(sent, current.opts.requireScore);
     // Clearing an answer must clear the persisted key as well.
     payload.correct_answer = payload.correct_answer ?? null;
-    const operation = current.opts.save(payload).then(() => {
+    let patch: Partial<ExamQuestionUpsertPayload> = payload;
+    if (!current.opts.autosave) {
+      const before = buildPayload(current.state.saved, current.opts.requireScore);
+      before.correct_answer ??= null;
+      patch = Object.fromEntries(
+        Object.entries(payload).filter(([key, value]) =>
+          JSON.stringify(value) !== JSON.stringify(before[key as keyof typeof before]),
+        ),
+      );
+    }
+    const operation = current.opts.save(patch).then(() => {
       if (snapshot.current.state.id !== id) return;
       snapshot.current = {
         ...snapshot.current,

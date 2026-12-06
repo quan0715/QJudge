@@ -11,7 +11,6 @@ import type { ExamPaperBlock } from "@/core/entities/contest.entity";
 import type { ToolbarSaveStatus } from "@/features/contest/components/admin/examEditor/hooks/useToolbarSaveStatus";
 import type { ExamPublishIssueItem } from "@/features/contest/domain/examPublishIssues";
 import { Button } from "@/shared/ui/kit";
-import MarkdownRenderer from "@/shared/ui/markdown/MarkdownRenderer";
 import { EditSaveStatus } from "./EditSaveStatus";
 import type { WorkbenchEditActions } from "./WorkbenchEditScreen";
 import WorkbenchMarkdownField from "./WorkbenchMarkdownField";
@@ -54,9 +53,9 @@ export function WorkbenchGroupEditor({
     stem: block.group.sharedStemMarkdown,
   }));
   const [saved, setSaved] = useState(form);
-  const latest = useRef({ form, saved, locked, actions, id: block.id });
+  const latest = useRef({ form, saved, actions, id: block.id });
   useLayoutEffect(() => {
-    latest.current = { form, saved, locked, actions, id: block.id };
+    latest.current = { form, saved, actions, id: block.id };
   });
   const pending = useRef<Promise<void> | null>(null);
   const childSections = useRef(new Map<string, HTMLElement>());
@@ -81,7 +80,6 @@ export function WorkbenchGroupEditor({
   const flush = useCallback(async () => {
     if (pending.current) await pending.current;
     const current = latest.current;
-    if (current.locked) return;
     const changes: { title?: string; shared_stem_markdown?: string } = {};
     if (current.form.title !== current.saved.title) {
       changes.title = current.form.title;
@@ -105,14 +103,14 @@ export function WorkbenchGroupEditor({
   }, []);
 
   useEffect(() => {
-    if (locked || (form.title === saved.title && form.stem === saved.stem)) {
+    if (form.title === saved.title && form.stem === saved.stem) {
       return;
     }
     const timer = setTimeout(() => {
       void flush().catch(() => {});
     }, 1000);
     return () => clearTimeout(timer);
-  }, [form, saved, locked, flush]);
+  }, [form, saved, flush]);
 
   useLayoutEffect(
     () => () => {
@@ -159,7 +157,7 @@ export function WorkbenchGroupEditor({
           <div className={styles.noticeBanner} role="status">
             {t(
               "workbench.edit.lockedNotice",
-              "已有考生開始作答，題目內容已鎖定。仍可修正參考答案、配分與詳解；這類變更改為手動儲存，儲存前會先說明對既有批改的影響。",
+              "已有考生開始作答。可修正題幹與選項文字，也可在末尾新增選項。既有作答會保留原選項位置。",
             )}
           </div>
         )}
@@ -192,7 +190,6 @@ export function WorkbenchGroupEditor({
               id={titleId}
               type="text"
               className={styles.textInput}
-              readOnly={locked}
               value={form.title}
               onChange={(event) =>
                 setForm((p) => ({ ...p, title: event.target.value }))
@@ -236,20 +233,16 @@ export function WorkbenchGroupEditor({
           <div className={styles.sectionHead}>
             <h2>{t("workbench.edit.sharedStem", "共同題幹")}</h2>
           </div>
-          {locked ? (
-            <MarkdownRenderer>{form.stem}</MarkdownRenderer>
-          ) : (
-            <WorkbenchMarkdownField
-              id={`group-stem-${block.id}`}
-              labelText={t("workbench.edit.sharedStem", "共同題幹")}
-              placeholder={t(
-                "workbench.edit.sharedStemPlaceholder",
-                "點此撰寫共同題幹或閱讀材料…",
-              )}
-              value={form.stem}
-              onChange={(stem) => setForm((p) => ({ ...p, stem }))}
-            />
-          )}
+          <WorkbenchMarkdownField
+            id={`group-stem-${block.id}`}
+            labelText={t("workbench.edit.sharedStem", "共同題幹")}
+            placeholder={t(
+              "workbench.edit.sharedStemPlaceholder",
+              "點此撰寫共同題幹或閱讀材料…",
+            )}
+            value={form.stem}
+            onChange={(stem) => setForm((p) => ({ ...p, stem }))}
+          />
         </section>
 
         <section className={styles.field}>

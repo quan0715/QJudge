@@ -28,8 +28,6 @@ export const ALLOWED_TYPE_SWITCHES: Record<
 // --- Form types & helpers ---
 
 export interface QuestionFormState extends LockedQuestionComparableState {
-  prompt: string;
-  options: string[];
   answerFormat: ExamQuestionAnswerFormat;
 }
 
@@ -197,24 +195,6 @@ export const buildPayload = (
     payload.correct_answer = Number(form.singleAnswerIndex);
   }
   return payload;
-};
-
-/**
- * A locked question only accepts grading fields. Content fields are dropped so
- * values the form filled in for display (e.g. default true/false options) are
- * not sent back as content edits.
- */
-export const toLockedGradingPayload = (
-  payload: ExamQuestionUpsertPayload,
-): Partial<ExamQuestionUpsertPayload> => {
-  const {
-    question_type: _questionType,
-    prompt: _prompt,
-    options: _options,
-    answer_format: _answerFormat,
-    ...grading
-  } = payload;
-  return grading;
 };
 
 /** Deep-compare two form states to detect dirty */

@@ -280,12 +280,12 @@ export default function WorkbenchEditScreen({
   );
 
   const runSave = useCallback(
-    async (operation: () => Promise<unknown>) => {
+    async (operation: () => Promise<unknown>, gradesChanged = false) => {
       try {
         await track(async () => {
           await operation();
           await loadPaper();
-          refreshImpact();
+          if (gradesChanged) refreshImpact();
         });
       } catch (err) {
         failed(err);
@@ -320,17 +320,17 @@ export default function WorkbenchEditScreen({
   const actions = useMemo<WorkbenchEditActions>(
     () => ({
       saveQuestion: async (id, payload, action) =>
-        runSave(() =>
-          updateExamPaperBlock(contestId, id, {
+        runSave(
+          () => updateExamPaperBlock(contestId, id, {
             kind: "question",
             question: {
               ...payload,
               ...(action ? { existing_grades_action: action } : {}),
             },
           }),
+          action === "regrade" || action === "mark_pending",
         ),
       saveGroup: async (id, group) => {
-        if (lockedRef.current) return;
         await runSave(() =>
           updateExamPaperBlock(contestId, id, { kind: "group", group }),
         );

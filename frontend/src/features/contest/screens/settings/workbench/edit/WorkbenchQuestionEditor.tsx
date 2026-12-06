@@ -26,7 +26,6 @@ import {
   ALLOWED_TYPE_SWITCHES,
   isChoiceType,
   toFormState,
-  toLockedGradingPayload,
 } from "@/features/contest/components/admin/examEditor/examQuestionFormModel";
 import type { ToolbarSaveStatus } from "@/features/contest/components/admin/examEditor/hooks/useToolbarSaveStatus";
 import { classifyLockedQuestionSave } from "@/features/contest/components/admin/examEditor/lockedQuestionSaveImpact";
@@ -35,7 +34,6 @@ import {
   createEmptyOpenAnswerDocument,
 } from "@/shared/ui/editor";
 import { Button, Tag } from "@/shared/ui/kit";
-import MarkdownRenderer from "@/shared/ui/markdown/MarkdownRenderer";
 import { EditSaveStatus } from "./EditSaveStatus";
 import { LockedSavePanel } from "./LockedSavePanel";
 import type { WorkbenchEditActions } from "./WorkbenchEditScreen";
@@ -82,7 +80,7 @@ export function WorkbenchQuestionEditor({
       locked
         ? actions.saveQuestion(
             question.id,
-            toLockedGradingPayload(payload as ExamQuestionUpsertPayload),
+            payload,
             saveAction.current,
           )
         : actions.saveQuestion(question.id, payload),
@@ -163,7 +161,7 @@ export function WorkbenchQuestionEditor({
         <div className={styles.noticeBanner} role="status">
           {t(
             "workbench.edit.lockedNotice",
-            "已有考生開始作答，題目內容已鎖定。仍可修正參考答案、配分與詳解；這類變更改為手動儲存，儲存前會先說明對既有批改的影響。",
+            "已有考生開始作答。可修正題幹與選項文字，也可在末尾新增選項。既有作答會保留原選項位置。",
           )}
         </div>
       )}
@@ -295,17 +293,13 @@ export function WorkbenchQuestionEditor({
             {t("workbench.edit.autoResolve", "改好後這一項會自動消失")}
           </p>
         )}
-        {locked ? (
-          <MarkdownRenderer>{form.prompt}</MarkdownRenderer>
-        ) : (
-          <WorkbenchMarkdownField
-            id={`prompt-${question.id}`}
-            labelText={t("workbench.edit.prompt", "題目敘述")}
-            placeholder={t("workbench.edit.promptPlaceholder", "點此撰寫題目內容…")}
-            value={form.prompt}
-            onChange={(value) => setForm((p) => ({ ...p, prompt: value }))}
-          />
-        )}
+        <WorkbenchMarkdownField
+          id={`prompt-${question.id}`}
+          labelText={t("workbench.edit.prompt", "題目敘述")}
+          placeholder={t("workbench.edit.promptPlaceholder", "點此撰寫題目內容…")}
+          value={form.prompt}
+          onChange={(value) => setForm((p) => ({ ...p, prompt: value }))}
+        />
       </section>
 
       <section
@@ -404,7 +398,7 @@ export function WorkbenchQuestionEditor({
                         "點此輸入選項內容…",
                       )}
                       value={option}
-                      disabled={locked || form.questionType === "true_false"}
+                      disabled={form.questionType === "true_false"}
                       invalid={!option.trim()}
                       invalidText={t(
                         "workbench.edit.blankOption",
@@ -421,7 +415,7 @@ export function WorkbenchQuestionEditor({
                     />
                   </div>
 
-                  {!locked && form.questionType !== "true_false" && (
+                  {(!locked || index >= question.options.length) && form.questionType !== "true_false" && (
                     <button
                       type="button"
                       className={styles.sheetIconBtn}
@@ -444,7 +438,7 @@ export function WorkbenchQuestionEditor({
                 </div>
               );
             })}
-            {!locked && form.questionType !== "true_false" && (
+            {form.questionType !== "true_false" && (
               <button
                 type="button"
                 className={styles.addOptionButton}

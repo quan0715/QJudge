@@ -1,4 +1,4 @@
-"""Atomic grading-rule updates for questions whose exam content is locked."""
+"""Atomic wording and grading updates after a paper exam attempt."""
 from __future__ import annotations
 
 import json
@@ -20,15 +20,7 @@ from .question_edit_lock import ContestQuestionEditLocked
 
 ExistingGradesAction = Literal["regrade", "keep", "mark_pending"]
 
-CONTENT_FIELDS = frozenset({
-    "prompt",
-    "options",
-    "question_type",
-    "order",
-    "group_id",
-    "order_in_group",
-    "answer_format",
-})
+WORDING_FIELDS = frozenset({"prompt", "options"})
 OBJECTIVE_QUESTION_TYPES = frozenset({
     ExamQuestionType.TRUE_FALSE,
     ExamQuestionType.SINGLE_CHOICE,
@@ -78,6 +70,8 @@ def _validate_action(
         allowed = {"regrade"}
     elif subjective_impact:
         allowed = {"keep", "mark_pending"}
+    elif changes <= WORDING_FIELDS | EXPLANATION_FIELDS:
+        allowed = {None, "keep"}
     else:
         allowed = {"keep"}
 
@@ -94,21 +88,27 @@ def apply_locked_question_update(
     validated_data: dict,
     action: ExistingGradesAction | None,
 ) -> ExamQuestion:
-    """Update grading fields and apply the selected existing-grade action."""
+    """Apply an edit without changing the meaning of stored answer indexes."""
     contest = Contest.objects.select_for_update().get(pk=question.contest_id)
     locked_question = ExamQuestion.objects.select_for_update().get(pk=question.pk)
-    answers = list(
-        ExamAnswer.objects.select_for_update()
-        .filter(question=locked_question)
-        .select_related("participant", "question")
-    )
-
     changes = _changed_fields(locked_question, validated_data)
-    if changes & CONTENT_FIELDS:
+    if changes - (GRADING_FIELDS | WORDING_FIELDS):
         raise ContestQuestionEditLocked()
-    unsupported = changes - GRADING_FIELDS
-    if unsupported:
-        raise ContestQuestionEditLocked()
+    if "options" in changes:
+        if locked_question.question_type not in {
+            ExamQuestionType.SINGLE_CHOICE, ExamQuestionType.MULTIPLE_CHOICE,
+        }:
+            raise ContestQuestionEditLocked()
+        # Stored answers and keys refer to positions. Existing slots may be
+        # relabelled, and new slots may be appended.
+        old = locked_question.options
+        new = validated_data["options"]
+        replaced = {previous for previous, current in zip(old, new) if previous != current}
+        inserted = {current for i, current in enumerate(new) if i >= len(old) or current != old[i]}
+        if len(new) < len(old) or replaced & inserted:
+            raise DRFValidationError({
+                "options": "已有考生作答，可原位修正選項文字或在末尾新增選項。請保留既有選項的位置。",
+            })
     if not changes:
         return locked_question
     if (
@@ -131,6 +131,7 @@ def apply_locked_question_update(
     locked_question.save(update_fields=[*changes, "updated_at"])
 
     if action == "regrade":
+        answers = list(ExamAnswer.objects.select_for_update().filter(question=locked_question))
         now = timezone.now()
         for answer in answers:
             answer.question = locked_question
@@ -144,24 +145,10 @@ def apply_locked_question_update(
                 ["score", "is_correct", "graded_by", "graded_at", "updated_at"],
             )
     elif action == "mark_pending":
-        now = timezone.now()
-        for answer in answers:
-            answer.score = None
-            answer.is_correct = None
-            answer.graded_by = None
-            answer.graded_at = None
-            answer.updated_at = now
-        if answers:
-            ExamAnswer.objects.bulk_update(
-                answers,
-                [
-                    "score",
-                    "is_correct",
-                    "graded_by",
-                    "graded_at",
-                    "updated_at",
-                ],
-            )
+        ExamAnswer.objects.filter(question=locked_question).update(
+            score=None, is_correct=None, graded_by=None, graded_at=None,
+            updated_at=timezone.now(),
+        )
 
     policy_changed = bool(changes & POLICY_FIELDS)
     scores_changed = action in {"regrade", "mark_pending"} or policy_changed
