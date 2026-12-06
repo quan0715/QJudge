@@ -12,10 +12,11 @@ const params = new URLSearchParams(location.search);
 const theme = params.has("dark") ? "g100" : "white";
 document.documentElement.dataset.carbonTheme = theme;
 const initialPaper = paperFixture();
-initialPaper.blocks.push(...Array.from({ length: 35 }, (_, index) => {
-  const id = `extra-${index}`;
-  return { kind: "question" as const, id, question: questionFixture(id) };
-}));
+for (let index = 0; index < 35; index++) {
+  const question = questionFixture(`extra-${index}`);
+  initialPaper.questions.push(question);
+  initialPaper.blocks.push({ kind: "question", id: question.id, question });
+}
 
 export function Fixture() {
   const [paper, setPaper] = useState(initialPaper);
@@ -31,7 +32,7 @@ export function Fixture() {
           activeKey={activeKey}
           locked={params.has("locked")}
           issueCount={0}
-          summary={{ totalScore: 195 }}
+          questionCount={paper.questions.length}
           onSelect={setActiveKey}
           onMove={async (id, target) => {
             setMoves((previous) => [...previous, { id, target }]);
