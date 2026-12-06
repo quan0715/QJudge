@@ -606,6 +606,7 @@ export default function ContestGradingWorkbenchScreen({
     </div>
   );
 
+  const policies = new Map(data.questionProgress.map((q) => [q.questionId, q.scorePolicy]));
   const unitPolicyActions = (
     <>
       {isGroup && aiMenuItems.length > 0 && (
@@ -621,7 +622,7 @@ export default function ContestGradingWorkbenchScreen({
           questionId={unit.questions[0].id}
           questionIndex={unit.questions[0].order + 1}
           questionLabel={labels.get(unit.questions[0].id)?.label}
-          currentPolicy={unit.questions[0].scorePolicy ?? "normal"}
+          currentPolicy={policies.get(unit.questions[0].id) ?? unit.questions[0].scorePolicy ?? "normal"}
           allQuestions={(paper.questions ?? []).map((q) => ({
             id: q.id,
             order: q.order,
@@ -629,7 +630,7 @@ export default function ContestGradingWorkbenchScreen({
             prompt: q.prompt,
             score: q.score,
             questionType: q.questionType,
-            scorePolicy: q.scorePolicy,
+            scorePolicy: policies.get(q.id) ?? q.scorePolicy,
           }))}
           onPolicyChanged={() => { data.refreshData(); void invalidateProgress(); }}
           impactContext={{
