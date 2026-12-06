@@ -19,4 +19,28 @@ describe("submitted exam receipt", () => {
     </MemoryRouter>);
     expect(screen.getByText(examStatus === "submitted" ? "Algorithms final" : "Exam overview")).toBeInTheDocument();
   });
+
+  it("renders receipt without redirecting in preview mode and links back to prepare or replay", () => {
+    vi.mocked(useContest).mockReturnValue({
+      contest: { name: "Draft midterm", examStatus: "not_started" },
+      loading: false,
+    } as ReturnType<typeof useContest>);
+    render(
+      <MemoryRouter initialEntries={["/classrooms/r/contest/e/exam-preview/submitted"]}>
+        <Routes>
+          <Route
+            path="/classrooms/:classroomId/contest/:contestId/exam-preview/submitted"
+            element={<ExamReceiptScreen preview />}
+          />
+          <Route
+            path="/classrooms/:classroomId/contest/:contestId/admin/publish"
+            element={<p>Prepare overview</p>}
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(screen.getByText("Draft midterm")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "返回準備頁" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "重新體驗流程" })).toBeInTheDocument();
+  });
 });

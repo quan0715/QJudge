@@ -256,3 +256,59 @@ describe("ExamPrecheckScreen keeps the checklist short", () => {
     expect(points).toHaveLength(3);
   });
 });
+
+describe("ExamPrecheckScreen in preview mode", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    mocks.startSession.mockClear();
+    mocks.navigate.mockClear();
+    mocks.contest.examStatus = "not_started";
+    mocks.contest.attendanceStatus = { attendanceRequired: true, checkInStatus: "pending" };
+    mocks.fullscreen = true;
+    vi.stubGlobal("navigator", {
+      mediaDevices: { getUserMedia: vi.fn(), getDisplayMedia: vi.fn() },
+    });
+  });
+
+  afterEach(() => {
+    mocks.contest.examStatus = "not_started";
+    mocks.contest.attendanceStatus = undefined;
+    mocks.fullscreen = true;
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it("passes eligibility for teacher/un-enrolled contest and navigates to /exam-preview/solve without startSession", async () => {
+    render(<ExamPrecheckScreen preview />);
+
+    fireEvent.click(screen.getByTestId("precheck-step1-next-btn"));
+    for (const id of ["graphics", "singleMonitor", "shareScreen", "fullscreen", "interaction"]) {
+      const btn = screen.getByTestId("precheck-step2-primary-btn");
+      expect(btn).toHaveTextContent(`precheck.actions.${id}`);
+      await act(async () => {
+        fireEvent.click(btn);
+      });
+    }
+
+    fireEvent.click(screen.getByTestId("precheck-step2-next-btn"));
+    await act(async () => {
+      fireEvent.click(screen.getByTestId("precheck-confirm-start-btn"));
+    });
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(6000);
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "precheck.tour.skip" }));
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000);
+    });
+
+    expect(mocks.startSession).not.toHaveBeenCalled();
+    expect(mocks.navigate).toHaveBeenCalledWith(
+      "/classrooms/room-1/contest/contest-1/exam-preview/solve",
+      { replace: true },
+    );
+  });
+});

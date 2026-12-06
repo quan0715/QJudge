@@ -34,10 +34,10 @@ const problem = (id: string) => ({
   languageConfigs: [{ language: "cpp", templateCode: "int main() {}", isEnabled: true }],
   testCases: [],
 }) as never;
-const renderSolve = (id = "p1", onJudged?: (event: JudgedEvent) => void) => {
+const renderSolve = (id = "p1", onJudged?: (event: JudgedEvent) => void, testOnly = false) => {
   const view = (problemId: string) => (
     <JudgeQueueProvider userId="u1" onJudged={onJudged}>
-      <ProblemFullPageSolve key={problemId} problem={problem(problemId)} problemLabel="B" contestId="c1" renderSubmissions={() => null} />
+      <ProblemFullPageSolve testOnly={testOnly} key={problemId} problem={problem(problemId)} problemLabel="B" contestId="c1" renderSubmissions={() => null} />
     </JudgeQueueProvider>
   );
   const result = render(view(id));
@@ -58,6 +58,15 @@ beforeEach(() => {
 });
 
 describe("ProblemFullPageSolve", () => {
+  it("runs preview cases without offering or creating a formal submission", async () => {
+    vi.mocked(testRun).mockResolvedValue({ run_id: "r1", execution_status: "complete", results: [] } as never);
+    renderSolve("p1", undefined, true);
+    expect(screen.queryByRole("button", { name: "繳交" })).toBeNull();
+    fireEvent.click(toolbarButton("測試"));
+    await waitFor(() => expect(testRun).toHaveBeenCalledOnce());
+    expect(submitSolution).not.toHaveBeenCalled();
+  });
+
   it("asks before resubmitting while the problem has a judging submission", async () => {
     renderSolve();
     await submitOnce(1);

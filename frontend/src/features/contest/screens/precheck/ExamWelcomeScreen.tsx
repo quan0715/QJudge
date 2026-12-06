@@ -6,7 +6,13 @@ import { useTranslation } from "react-i18next";
 import { BrandLockup } from "@/shared/brand/BrandLockup";
 import { PageLoading } from "@/shared/ui/PageLoading";
 import { useContest } from "../../contexts/ContestContext";
-import { getClassroomContestDashboardPath, getClassroomContestPrecheckPath, getExamReceiptPath } from "../../domain/contestRoutePolicy";
+import {
+  getClassroomContestDashboardPath,
+  getClassroomContestPrecheckPath,
+  getExamPreviewPrecheckPath,
+  getExamPreviewSolvePath,
+  getExamReceiptPath,
+} from "../../domain/contestRoutePolicy";
 import { getClassroomBackPath } from "../../domain/contestAdminPaths";
 import { getContestTypeModule } from "../../modules/registry";
 import { enterExamUseCase } from "@/core/usecases/exam/enterExam.usecase";
@@ -15,7 +21,7 @@ import { ExamPreferences, ExamStepTitle } from "./ExamEntryPresentation";
 import { ExamStartSequence } from "./ExamStartSequence";
 import styles from "./ExamPrecheck.module.scss";
 
-export default function ExamWelcomeScreen() {
+export default function ExamWelcomeScreen({ preview = false }: { preview?: boolean } = {}) {
   const { t } = useTranslation("contest");
   const { contest, loading } = useContest();
   const { classroomId, contestId } = useParams();
@@ -27,7 +33,7 @@ export default function ExamWelcomeScreen() {
   if (loading) return <PageLoading fullScreen />;
   if (!classroomId || !contestId) return <Navigate to={getClassroomBackPath(classroomId)} replace />;
   if (!contest) return <Navigate to={getClassroomContestDashboardPath(classroomId, contestId)} replace />;
-  if (contest.examStatus === "submitted" && !contest.allowMultipleJoins) {
+  if (!preview && contest.examStatus === "submitted" && !contest.allowMultipleJoins) {
     return <Navigate to={getExamReceiptPath(classroomId, contestId)} replace />;
   }
 
@@ -35,6 +41,13 @@ export default function ExamWelcomeScreen() {
     if (pending.current) return;
     pending.current = true;
     setBusy(true);
+    if (preview) {
+      const target = contest.cheatDetectionEnabled
+        ? getExamPreviewPrecheckPath(classroomId, contestId)
+        : getExamPreviewSolvePath(classroomId, contestId);
+      navigate(target, { replace: true });
+      return;
+    }
     const answeringEntryPath = getContestTypeModule(contest.contestType).student.getAnsweringEntryPath(contestId, { ...contest, boundClassroomId: classroomId });
     const result = await enterExamUseCase({
       contestId, cheatDetectionEnabled: contest.cheatDetectionEnabled,
