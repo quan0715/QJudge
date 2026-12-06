@@ -55,7 +55,14 @@ async function json<T>(response: APIResponse): Promise<T> {
   return response.json() as Promise<T>;
 }
 
-type ProjectedEvent = { id: string; user: number; event_type: string; penalized: boolean; metadata: { source?: string } };
+type ProjectedEvent = {
+  id: string;
+  user: number;
+  event_type: string;
+  client_occurred_at_ms: number | null;
+  penalized: boolean;
+  metadata: Record<string, unknown>;
+};
 
 test("resident monitored paper exam survives checkpoint outage and resets to a new attempt", async ({ browser }, testInfo) => {
   test.setTimeout(300_000);
@@ -185,13 +192,22 @@ test("resident monitored paper exam survives checkpoint outage and resets to a n
       await input.press("ControlOrMeta+V");
       await expect(input).toHaveText(text);
     };
-    await input.focus();
+    await input.click({ button: "right" });
     await input.press("ControlOrMeta+A");
     await input.press("ControlOrMeta+C");
+    await input.press("Backspace");
     await input.press("ControlOrMeta+V");
+    await expect(input).toHaveText(firstAnswer);
+    await input.press("ControlOrMeta+A");
+    await input.press("ControlOrMeta+X");
+    await expect(input).toHaveText("");
+    await input.press("ControlOrMeta+V");
+    await expect(input).toHaveText(firstAnswer);
+    const beforeUnmatchedPaste = await student.evaluate(() => Date.now());
     await pasteUnmatched("Unmatched clipboard fixture.");
     await expect.poll(async () => (await clipboardEvents()).length, { timeout: 45_000 }).toBe(1);
     const [pasteEvent] = await clipboardEvents();
+    expect(pasteEvent.client_occurred_at_ms).toBeGreaterThanOrEqual(beforeUnmatchedPaste);
     expect(pasteEvent.penalized).toBe(false);
     expect(pasteEvent.metadata).toMatchObject({ action: "paste", matched_local_copy: false });
     expect(pasteEvent.metadata).not.toHaveProperty("content");
@@ -222,7 +238,11 @@ test("resident monitored paper exam survives checkpoint outage and resets to a n
     await expect.poll(savedAnswer).toBe(finalAnswer);
     await student.unroute(isCheckpoint);
     await expect.poll(() => completedAttempts.has(firstAttempt), { timeout: 90_000 }).toBe(true);
-    const previousEventIds = new Set((await studentEvents()).map((event) => event.id));
+    const firstAttemptEvents = await studentEvents();
+    expect(firstAttemptEvents.filter(event => event.event_type === "forbidden_action")).toHaveLength(0);
+    expect(firstAttemptEvents.filter(event => event.event_type === "clipboard_action")
+      .map(event => event.id)).toEqual([pasteEvent.id]);
+    const previousEventIds = new Set(firstAttemptEvents.map(event => event.id));
 
     await json(await teacher.request.post(`/api/v1/contests/${contestId}/participants/reset_exam_record/`, {
       headers: teacherHeaders, data: { user_id: Number(studentId) },
