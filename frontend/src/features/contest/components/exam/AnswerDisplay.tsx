@@ -27,6 +27,7 @@ export interface AnswerDisplayProps {
   answerFormat?: ExamQuestionAnswerFormat;
   showCorrectness?: boolean;
   showAnswerContent?: boolean;
+  hideAnswerLabel?: boolean;
 }
 
 function isSelected(
@@ -77,6 +78,7 @@ const AnswerDisplay: React.FC<AnswerDisplayProps> = ({
   answerFormat = "plain_text",
   showCorrectness = true,
   showAnswerContent = true,
+  hideAnswerLabel = false,
 }) => {
   const { t } = useTranslation("contest");
   const subjective = isSubjectiveType(questionType);
@@ -91,25 +93,32 @@ const AnswerDisplay: React.FC<AnswerDisplayProps> = ({
     const openDocumentAnswer = isOpenAnswerDocument(answerContent.document)
       ? answerContent.document
       : null;
+    const answerNode = openDocumentAnswer ? (
+      <OpenAnswerDocumentRenderer document={openDocumentAnswer} />
+    ) : text ? (
+      answerFormat === "plain_text" ? (
+        <div className={styles.plainText}>{text}</div>
+      ) : (
+        <MarkdownContent.Rich>{text}</MarkdownContent.Rich>
+      )
+    ) : (
+      <span className={styles.noAnswer}>
+        {t("dashboard.noAnswer", "未作答")}
+      </span>
+    );
     return (
       <div className={styles.root}>
-        {showAnswerContent && <ExamQuestionPreviewSection
-          label={t("grading.answerContent", "作答內容")}
-        >
-          {openDocumentAnswer ? (
-            <OpenAnswerDocumentRenderer document={openDocumentAnswer} />
-          ) : text ? (
-            answerFormat === "plain_text" ? (
-              <div className={styles.plainText}>{text}</div>
-            ) : (
-              <MarkdownContent.Rich>{text}</MarkdownContent.Rich>
-            )
+        {showAnswerContent && (
+          hideAnswerLabel ? (
+            <div>{answerNode}</div>
           ) : (
-            <span className={styles.noAnswer}>
-              {t("dashboard.noAnswer", "未作答")}
-            </span>
-          )}
-        </ExamQuestionPreviewSection>}
+            <ExamQuestionPreviewSection
+              label={t("grading.answerContent", "作答內容")}
+            >
+              {answerNode}
+            </ExamQuestionPreviewSection>
+          )
+        )}
         {referenceAnswerDocument ? (
           <ExamQuestionPreviewSection
             label={t("grading.referenceAnswer", "參考答案")}
@@ -156,58 +165,68 @@ const AnswerDisplay: React.FC<AnswerDisplayProps> = ({
     );
   }
 
+  const optionsNode = (
+    <div className={styles.optionsList}>
+      {effectiveOptions.map((opt, i) => {
+        const selected = isSelected(answerContent, i);
+        const correct = showCorrectness && isCorrect(correctAnswer, i);
+        const classNames = [
+          styles.optionItem,
+          selected && !showCorrectness ? styles.optionSelected : "",
+          selected && showCorrectness && correct
+            ? styles.optionSelectedCorrect
+            : "",
+          selected && showCorrectness && !correct
+            ? styles.optionSelectedWrong
+            : "",
+          !selected && showCorrectness && correct
+            ? styles.optionCorrect
+            : "",
+        ]
+          .filter(Boolean)
+          .join(" ");
+
+        return (
+          <div key={i} className={classNames}>
+            <span className={styles.optionLabel}>
+              <span className={styles.optionText}>
+                <span className={styles.optionLetter}>
+                  {String.fromCharCode(65 + i)}.
+                </span>
+                <MarkdownContent.Problem className={styles.optionMarkdown}>
+                  {opt}
+                </MarkdownContent.Problem>
+              </span>
+              {selected ? (
+                <DotMark
+                  size={16}
+                  className={styles.selectedIcon}
+                  aria-label="Your answer"
+                />
+              ) : null}
+            </span>
+            {correct && (
+              <Checkmark size={16} className={styles.correctIcon} />
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+
   return (
     <div className={styles.root}>
-      {showAnswerContent && <ExamQuestionPreviewSection
-        label={t("grading.answerContent", "作答內容")}
-      >
-        <div className={styles.optionsList}>
-          {effectiveOptions.map((opt, i) => {
-            const selected = isSelected(answerContent, i);
-            const correct = showCorrectness && isCorrect(correctAnswer, i);
-            const classNames = [
-              styles.optionItem,
-              selected && !showCorrectness ? styles.optionSelected : "",
-              selected && showCorrectness && correct
-                ? styles.optionSelectedCorrect
-                : "",
-              selected && showCorrectness && !correct
-                ? styles.optionSelectedWrong
-                : "",
-              !selected && showCorrectness && correct
-                ? styles.optionCorrect
-                : "",
-            ]
-              .filter(Boolean)
-              .join(" ");
-
-            return (
-              <div key={i} className={classNames}>
-                <span className={styles.optionLabel}>
-                  <span className={styles.optionText}>
-                    <span className={styles.optionLetter}>
-                      {String.fromCharCode(65 + i)}.
-                    </span>
-                    <MarkdownContent.Problem className={styles.optionMarkdown}>
-                      {opt}
-                    </MarkdownContent.Problem>
-                  </span>
-                  {selected ? (
-                    <DotMark
-                      size={16}
-                      className={styles.selectedIcon}
-                      aria-label="Your answer"
-                    />
-                  ) : null}
-                </span>
-                {correct && (
-                  <Checkmark size={16} className={styles.correctIcon} />
-                )}
-              </div>
-            );
-          })}
-        </div>
-      </ExamQuestionPreviewSection>}
+      {showAnswerContent && (
+        hideAnswerLabel ? (
+          optionsNode
+        ) : (
+          <ExamQuestionPreviewSection
+            label={t("grading.answerContent", "作答內容")}
+          >
+            {optionsNode}
+          </ExamQuestionPreviewSection>
+        )
+      )}
       {showCorrectness && correctAnswer != null && (
         <ExamQuestionPreviewSection label={t("grading.correctAnswer", "正確答案")}>
           <span className={styles.correctValues}>

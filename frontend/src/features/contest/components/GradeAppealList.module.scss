@@ -5,20 +5,21 @@
 }
 
 .row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  gap: 8px;
-  align-items: center;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
   width: 100%;
-  min-height: 40px;
-  padding: 6px 16px;
+  padding: 10px 16px;
   border: 0;
-  background: none;
+  border-bottom: 1px solid var(--qj-border);
+  background: transparent;
   font: inherit;
   font-size: 13px;
   color: var(--qj-text);
   text-align: left;
   cursor: pointer;
+  transition: background-color 140ms ease;
 
   &:hover {
     background: var(--qj-surface-hover);
@@ -34,13 +35,32 @@
   }
 }
 
+.rowTop {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
 .who {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-weight: 500;
+  color: var(--qj-text);
 }
 
 .question {
+  flex: none;
   font-family: var(--qj-font-numeral);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
   color: var(--qj-text-secondary);
+}
+
+.rowMeta {
+  display: flex;
+  align-items: center;
 }

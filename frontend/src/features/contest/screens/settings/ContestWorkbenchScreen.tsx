@@ -73,8 +73,14 @@ export default function ContestWorkbenchScreen(props: AdminPanelProps & { worksp
   );
   return mode === "grade" ? (
     <Suspense fallback={header}>
-      <ContestGradingWorkbenchScreen header={header} gradeAction={props.gradeAction}
-        onPreview={props.onPreview} onExport={props.onExport} registerBeforeLeave={registerBeforeLeave} />
+      <ContestGradingWorkbenchScreen
+        header={header}
+        workspace={Boolean(props.workspaceMode)}
+        gradeAction={props.gradeAction}
+        onPreview={props.onPreview}
+        onExport={props.onExport}
+        registerBeforeLeave={registerBeforeLeave}
+      />
     </Suspense>
   ) : (
     <Suspense fallback={header}>

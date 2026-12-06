@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import type { GradeAppeal } from "@/core/entities/gradeAppeal.entity";
 import { GradeAppealList } from "./GradeAppealList";
-import { isAwaitingStaff } from "../domain/gradeAppeals";
+import { isAwaitingStaff, isOpenAppeal } from "../domain/gradeAppeals";
 
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 
@@ -16,12 +16,12 @@ const closed = appeal(3, "closed-student", { status: "closed", waiting_for: null
 const waitingStudent = appeal(2, "waiting-student", { waiting_for: "student" });
 const waitingStaff = appeal(1, "waiting-staff", {});
 
-it("lists appeals waiting for staff first", () => {
+it("lists appeals waiting for staff first, then open disputes, then closed", () => {
   render(<GradeAppealList appeals={[closed, waitingStudent, waitingStaff]} activeId={null} onSelect={vi.fn()} />);
   expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual([
     expect.stringContaining("waiting-staff"),
-    expect.stringContaining("closed-student"),
     expect.stringContaining("waiting-student"),
+    expect.stringContaining("closed-student"),
   ]);
 });
 
@@ -38,6 +38,7 @@ it("shows each appeal's question and status", () => {
   expect(screen.getByRole("button", { name: /1\..*gradeAppeal.waitingForStaff/ })).toBeVisible();
 });
 
-it("counts only open appeals waiting for staff", () => {
+it("counts only open appeals waiting for staff vs all unclosed disputes", () => {
   expect([closed, waitingStudent, waitingStaff].filter(isAwaitingStaff)).toEqual([waitingStaff]);
+  expect([closed, waitingStudent, waitingStaff].filter(isOpenAppeal)).toEqual([waitingStudent, waitingStaff]);
 });

@@ -542,4 +542,29 @@ describe("grade appeals in the workbench", () => {
     expect(await screen.findByTestId("appeal-dialog")).toHaveTextContent("appeal 31");
     expect(screen.getByRole("searchbox", { name: "搜尋學生" })).toHaveValue("");
   });
+
+  it("renders focused 2-pane workspace without question rail or analytics when workspace is set (without gradeAction)", async () => {
+    mocks.published = true;
+    mocks.appeals = [appeal];
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter initialEntries={["/?grading_question=a"]}>
+          <ContestGradingWorkbenchScreen workspace />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    const contextPane = await screen.findByRole("complementary", { name: "題目與詳解" });
+    expect(screen.queryByRole("navigation", { name: "題目" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "作答統計" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /完成批改|Finish/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /更多操作/ })).toBeNull();
+    expect(within(contextPane).getByText("Prompt a")).toBeInTheDocument();
+    expect(within(contextPane).getByText("0 / 2")).toBeInTheDocument();
+
+    fireEvent.click(within(contextPane).getByRole("button", { name: "下一題" }));
+    expect(await within(contextPane).findByText("2 / 2")).toBeInTheDocument();
+    expect(within(contextPane).getByText(/申訴 1/)).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "作答" })).toBeInTheDocument();
+  });
 });

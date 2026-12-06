@@ -241,9 +241,20 @@ const ContestSubmissionListScreen: React.FC<ContestSubmissionListScreenProps> = 
   const title = showSkeleton
     ? t("submissions.title")
     : t("submissions.titleWithCount", { count: totalItems });
-  const refreshAction = (
+  const refreshAction = embedded ? (
     <Button
-      kind={embedded ? "ghost" : "tertiary"}
+      kind="ghost"
+      size="md"
+      hasIconOnly
+      renderIcon={isFetching ? InlineLoading : Renew}
+      iconDescription={isFetching ? t("submissions.refreshing") : t("submissions.refresh")}
+      tooltipPosition="left"
+      onClick={handleRefresh}
+      disabled={isFetching}
+    />
+  ) : (
+    <Button
+      kind="tertiary"
       renderIcon={isFetching ? InlineLoading : Renew}
       onClick={handleRefresh}
       disabled={isFetching}
@@ -258,7 +269,7 @@ const ContestSubmissionListScreen: React.FC<ContestSubmissionListScreenProps> = 
     <div className={embedded ? styles.filters : styles.sidebarFilters}>
       <Dropdown
         id="problem-filter"
-        titleText={t("submissions.problemLabel")}
+        titleText={embedded ? "" : t("submissions.problemLabel")}
         label={t("submissions.selectProblem")}
         items={[
           { id: "all", label: t("submissions.allProblems") },
@@ -291,7 +302,7 @@ const ContestSubmissionListScreen: React.FC<ContestSubmissionListScreenProps> = 
 
       <Dropdown
         id="status-filter"
-        titleText={t("submissions.statusLabel")}
+        titleText={embedded ? "" : t("submissions.statusLabel")}
         label={t("submissions.selectStatus")}
         items={statusOptions}
         itemToString={(item) => (item ? item.label : "")}

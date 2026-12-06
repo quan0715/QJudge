@@ -14,7 +14,7 @@ import {
   SelectItem,
   Tag,
 } from "@carbon/react";
-import { Document, MachineLearningModel } from "@carbon/icons-react";
+import { ChevronLeft, ChevronRight, Document, ErrorFilled, Filter, Information, MachineLearningModel, WarningAlt } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import { useCopilotModels, useCopilotSessions } from "@copilot";
 import { selectLatestTodoItems } from "@/features/chatbot/adapters/qJudgeCopilotMessageData";
@@ -29,14 +29,14 @@ import { MODEL_NOTICE_I18N_KEY, modelAvailabilityNotice } from "@/shared/ai/mode
 import { useToast } from "@/shared/contexts/ToastContext";
 import { EmptyState } from "@/shared/ui/EmptyState";
 import { useGradingData } from "./grading/useGradingData";
-import { isSubjectiveType, type GradingAnswerRow } from "./grading/gradingTypes";
+import { isSubjectiveType, questionTypeLabel, type GradingAnswerRow } from "./grading/gradingTypes";
 import ScorePolicyMenu from "./grading/components/ScorePolicyMenu";
 import { useBatchGrading } from "./grading/batchGrading/useBatchGrading";
 import { BatchGradingFilesModal } from "./grading/batchGrading/BatchGradingFilesModal";
 import { BatchGradingQuestionNotice } from "./grading/batchGrading/BatchGradingQuestionNotice";
 import type { BatchQuestionFiles } from "./grading/batchGrading/batchGradingApi";
 import { BATCH_ACTIVE_STATUSES, selectBatchQuestions } from "./grading/batchGrading/batchGradingModel";
-import { buildWorkbenchUnits, type GradeDraft } from "./grading/workbench/gradingWorkbenchModel";
+import { buildWorkbenchUnits, type GradeDraft, type GradingWorkbenchUnit } from "./grading/workbench/gradingWorkbenchModel";
 
 import { useAiGradingDrafts } from "./grading/workbench/useAiGradingDrafts";
 import { useWorkbenchDrafts } from "./grading/workbench/useWorkbenchDrafts";
@@ -60,7 +60,7 @@ import styles from "./grading/workbench/GradingWorkbench.module.scss";
 
 import { Button as KitButton } from "@/shared/ui/kit";
 import { useGradeAppeals } from "@/features/contest/hooks/useGradeAppeals";
-import { isAwaitingStaff } from "@/features/contest/domain/gradeAppeals";
+import { isAwaitingStaff, isOpenAppeal } from "@/features/contest/domain/gradeAppeals";
 import GradeAppealDialog from "@/features/contest/components/GradeAppealDialog";
 import { GradeAppealList } from "@/features/contest/components/GradeAppealList";
 import { ExamHeaderActions } from "../exam/ExamWorkspaceSlots";
@@ -69,13 +69,19 @@ type AiScope = "exam" | "question";
 
 type GradingScreenProps = {
   header?: ReactNode;
+  workspace?: boolean;
   gradeAction?: ReactNode;
   onExport?: () => void;
   onPreview?: () => void;
   registerBeforeLeave?: (flush: (() => Promise<void>) | null) => void;
 };
 
-export default function ContestGradingWorkbenchScreen({ header, gradeAction, onExport, onPreview, registerBeforeLeave }: GradingScreenProps = {}) {
+export default function ContestGradingWorkbenchScreen({
+  header,
+  workspace: workspaceProp,
+  gradeAction,
+  registerBeforeLeave,
+}: GradingScreenProps = {}) {
   const { t } = useTranslation("contest");
   const { t: tChatbot } = useTranslation("chatbot");
   const { contest } = useContest();
@@ -94,6 +100,7 @@ export default function ContestGradingWorkbenchScreen({ header, gradeAction, onE
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [scoreFilter, setScoreFilter] = useState<ScoreFilter>("all");
   const [sourceFilter, setSourceFilter] = useState<SourceFilter>("all");
+  const [appealedOnly, setAppealedOnly] = useState(false);
   const [sort, setSort] = useState<RowSort>("seat");
   const [expanded, setExpanded] = useState<string | null>(params.get("grading_student"));
   const [drafts, setDrafts] = useWorkbenchDrafts(contestId, String(user?.id ?? ""));
@@ -170,11 +177,32 @@ export default function ContestGradingWorkbenchScreen({ header, gradeAction, onE
     sort,
   );
   const stats = computeQuestionStats(allRows, maxScore);
-  /** A student can appeal several questions of one group: the one picked in the rail wins, then the one waiting for us. */
+  /** A student can appeal several questions of one group: the one picked in the rail wins, then one awaiting staff, then any open dispute. */
   const appealFor = (studentId: string | null) => {
     const own = appeals.filter((item) => String(item.student_id) === studentId && unitIds.has(item.question_id));
-    return own.find((item) => item.id === pickedAppealId) ?? own.find(isAwaitingStaff) ?? own[0];
+    return own.find((item) => item.id === pickedAppealId) ?? own.find(isAwaitingStaff) ?? own.find(isOpenAppeal) ?? own[0];
   };
+  const openAppealsCount = useMemo(() => appeals.filter(isOpenAppeal).length, [appeals]);
+  const unitAppeals = useMemo(
+    () => appeals.filter((item) => unitIds.has(item.question_id)),
+    [appeals, unitIds],
+  );
+  const unitOpenAppealsCount = useMemo(
+    () => unitAppeals.filter(isOpenAppeal).length,
+    [unitAppeals],
+  );
+  const appealedStudentIds = useMemo(
+    () => new Set(unitAppeals.map((item) => String(item.student_id))),
+    [unitAppeals],
+  );
+  const workspace = Boolean(workspaceProp || gradeAction);
+  const unitIndex = unit ? units.findIndex((item) => item.id === unit.id) : -1;
+  const prevUnit = unitIndex > 0 ? units[unitIndex - 1] : undefined;
+  const nextUnit = unitIndex >= 0 && unitIndex + 1 < units.length ? units[unitIndex + 1] : undefined;
+  const displayedRows = useMemo(
+    () => (appealedOnly ? visible.filter((row) => appealedStudentIds.has(row.studentId)) : visible),
+    [appealedOnly, appealedStudentIds, visible],
+  );
   const pendingAnswers = unitAnswers.filter((row) => isPendingSuggestion(row, suggestions.suggestions[row.id]));
   const suggestionScores = Object.fromEntries(
     pendingAnswers.map((row) => [
@@ -374,12 +402,17 @@ export default function ContestGradingWorkbenchScreen({ header, gradeAction, onE
     states.every((state) => state.status === "completed" || state.status === "skipped"),
   ).length;
 
-  const headerActions = gradeAction && <ExamHeaderActions>
-    <KitButton disabled={!unit || !!error || aiBlocked || examRunning || examSummary.answers === 0} onClick={() => setAiScope("exam")}>
-      {t("examWorkspace.grade.aiRemaining", { count: examSummary.answers })}
-    </KitButton>
-    {gradeAction}
-  </ExamHeaderActions>;
+  const showExamAiAction = !aiBlocked && (examSummary.answers > 0 || examRunning);
+  const headerActions = workspace && (showExamAiAction || gradeAction) ? (
+    <ExamHeaderActions>
+      {showExamAiAction && (
+        <KitButton disabled={!unit || !!error || examRunning || examSummary.answers === 0} onClick={() => setAiScope("exam")}>
+          {t("examWorkspace.grade.aiRemaining", { count: examSummary.answers })}
+        </KitButton>
+      )}
+      {gradeAction}
+    </ExamHeaderActions>
+  ) : null;
 
   if (error)
     return (
@@ -457,296 +490,562 @@ export default function ContestGradingWorkbenchScreen({ header, gradeAction, onE
     : [];
   const aiMenuItems = [...aiRubricItems, ...aiRevertItems];
 
-  return (
-    <div className={styles.root} data-workspace={gradeAction ? true : undefined}>
-      {headerActions}
-      <WorkbenchQuestionRail
-        workspace={Boolean(gradeAction)}
-        header={header}
-        units={railUnits}
-        activeId={unit.id}
-        disabled={saving}
-        examAi={{
-          state: examRunning ? "running" : "idle",
-          completedUnits,
-          totalUnits: startedUnits.length,
-          progressText: startedUnits.length
-            ? t("workbench.examProgress", "{{done}}/{{total}} 題", {
-                done: completedUnits,
-                total: startedUnits.length,
-              })
-            : "",
-          canStart: !aiBlocked && examSummary.answers > 0,
-          todos:
-            examRunning && activeSession.status === "ready" && activeSession.data.id === batch.sessionId
-              ? selectLatestTodoItems(activeSession.data.messages)
-              : undefined,
-          disabledReason: resultsPublished ? t("grading.batch.publishedDisabled") : undefined,
-        }}
-        onSelect={(id) => {
-          const target = units.find((item) => item.id === id);
-          if (!target) return;
-          update({ grading_question: target.questions[0].id });
-          setExpanded(null);
-          setScoreFilter("all");
-          setSourceFilter("all");
-        }}
-        onStartExam={() => setAiScope("exam")}
-        onStopExam={() => void batch.stop()}
-        footer={
-          appeals.length > 0 && (
-            <section className={styles.railAppeals}>
-              <h3 className={styles.railAppealsTitle}>{t("gradeAppeal.title", "成績申訴")}</h3>
-              <GradeAppealList
-                appeals={appeals}
-                activeId={appealFor(expanded)?.id ?? null}
-                onSelect={(appeal) => {
-                  update({ grading_question: appeal.question_id, grading_student: String(appeal.student_id) });
-                  setPickedAppealId(appeal.id);
-                  setExpanded(String(appeal.student_id));
-                  setSearch("");
-                  setScoreFilter("all");
-                  setSourceFilter("all");
-                }}
-              />
-            </section>
-          )
-        }
-      />
-      <main
-        className={styles.main}
-        onKeyDown={(event) => {
-          if (
-            expandedRow &&
-            !saving &&
-            !event.nativeEvent.isComposing &&
-            event.key === "Enter" &&
-            (event.ctrlKey || event.metaKey)
-          ) {
-            event.preventDefault();
-            void (expandedRow.source === "suggestion" ? adopt(expandedRow) : save(expandedRow));
-          }
-        }}
-      >
-        <header className={styles.header}>
-          <h1 title={unit.title}>
-            {t("workbench.questionNumber", "{{number}}.", { number: unit.label })}
-            <span className={styles.headerTitle}>{unit.title}</span>
-          </h1>
-          <div className={styles.headerActions}>
-            {gradeAction && <KitButton size="sm" kind="ghost" aria-expanded={filtersOpen}
-              onClick={() => setFiltersOpen((open) => !open)}>{t("examWorkspace.grade.filters")}</KitButton>}
-            {gradeAction && (onPreview || onExport) && (
-              <OverflowMenu aria-label={t("workbench.moreActions")} iconDescription={t("workbench.moreActions")} flipped>
-                {onPreview && <OverflowMenuItem itemText={t("workbench.edit.preview")} onClick={onPreview} />}
-                {onExport && <OverflowMenuItem itemText={t("adminLayout.header.exportFiles")} onClick={onExport} />}
-              </OverflowMenu>
-            )}
-            {objective ? (
-              <Tag type="teal">{t("workbench.autoGraded", "自動批改")}</Tag>
-            ) : (
-              <Button
-                kind="tertiary"
-                size="md"
-                renderIcon={MachineLearningModel}
-                disabled={aiBlocked || unitRunning || examRunning}
-                onClick={() => setAiScope("question")}
-              >
-                {unitRunning ? t("workbench.aiRunningShort", "AI 批改中…") : t("workbench.questionAi", "AI 批改這題")}
-              </Button>
-            )}
-            <IconButton kind="ghost" label={t("workbench.questionContext", "題目與參考答案")} onClick={() => setQuestionOpen(true)}>
-              <Document />
-            </IconButton>
-            {isGroup && aiMenuItems.length > 0 && (
-              <OverflowMenu aria-label={t("workbench.aiMenu", "AI 操作")} iconDescription={t("workbench.aiMenu", "AI 操作")} flipped>
-                {aiMenuItems}
-              </OverflowMenu>
-            )}
-            {!isGroup && (
-              <ScorePolicyMenu
-                leadingItems={aiRubricItems}
-                trailingItems={aiRevertItems}
-                menuLabel={aiMenuItems.length ? t("workbench.moreActions", "更多操作") : undefined}
-                questionId={unit.questions[0].id}
-                questionIndex={unit.questions[0].order + 1}
-                questionLabel={labels.get(unit.questions[0].id)?.label}
-                currentPolicy={unit.questions[0].scorePolicy ?? "normal"}
-                allQuestions={(paper.questions ?? []).map((q) => ({
-                  id: q.id,
-                  order: q.order,
-                  questionLabel: labels.get(q.id)?.label,
-                  prompt: q.prompt,
-                  score: q.score,
-                  questionType: q.questionType,
-                  scorePolicy: q.scorePolicy,
-                }))}
-                onPolicyChanged={() => { data.refreshData(); void invalidateProgress(); }}
-                impactContext={{
-                  questions: data.questionProgress,
-                  studentIds: data.students.map((student) => student.studentId),
-                  answersByStudent: data.answersByStudent,
-                }}
-              />
-            )}
-          </div>
-        </header>
+  const selectUnit = (target: GradingWorkbenchUnit) => {
+    update({ grading_question: target.questions[0].id });
+    setExpanded(null);
+    setScoreFilter("all");
+    setSourceFilter("all");
+    setAppealedOnly(false);
+  };
 
-        {modelNotice && !objective && (
-          <InlineNotification
-            kind="warning"
-            lowContrast
-            hideCloseButton
-            title={tChatbot(MODEL_NOTICE_I18N_KEY[modelNotice.kind])}
-          />
-        )}
-        {(batch.error || suggestions.error || aiDrafts.error) && (
-          <InlineNotification kind="error" lowContrast hideCloseButton title={batch.error ?? suggestions.error ?? aiDrafts.error ?? ""} />
-        )}
-        {noticeState && <BatchGradingQuestionNotice state={noticeState} />}
-        {suggestions.running && (
-          <InlineNotification kind="info" lowContrast hideCloseButton title={t("workbench.suggesting", "AI 正在產生建議")} />
-        )}
-        {pendingAnswers.length > 0 && (
-          <div className={styles.suggestionBar} role="status">
-            <span>{t("workbench.pending", "AI 建議 {{count}} 份待審查", { count: pendingAnswers.length })}</span>
-            <Button
-              kind="ghost"
-              size="sm"
-              onClick={() => setSourceFilter(sourceFilter === "suggestion" ? "all" : "suggestion")}
-            >
-              {sourceFilter === "suggestion" ? t("workbench.showAll", "顯示全部") : t("workbench.onlyPending", "只看待審")}
-            </Button>
-            <Button kind="ghost" size="sm" disabled={saving} onClick={() => void adoptAll()}>
-              {t("workbench.adoptAll", "全部採用")}
-            </Button>
-          </div>
-        )}
+  const primaryType = unit.questions[0]?.questionType;
+  const gradedPercent = stats.total > 0 ? Math.round((stats.graded / stats.total) * 100) : 0;
 
-        <section className={styles.stats} aria-label={t("workbench.stats", "作答統計")}>
-          <div className={styles.stat}>
-            <span className={styles.statLabel}>{t("workbench.average", "平均分數")}</span>
-            <span className={styles.statValue}>
-              <span>{stats.average === null ? "—" : String(Math.round(stats.average * 10) / 10)}</span>
-              <span className={styles.statMax}> / {compactScore(maxScore)}</span>
-            </span>
-          </div>
-          <div className={styles.stat}>
-            <span className={styles.statLabel}>{t("workbench.rate", "得分率")}</span>
-            <span className={styles.statValue}>{stats.rate === null ? "—" : `${Math.round(stats.rate * 100)}%`}</span>
-          </div>
-          <div className={styles.stat}>
-            <span className={styles.statLabel}>{t("workbench.graded", "已批改")}</span>
-            <span className={styles.statValue}>{`${stats.graded} / ${stats.total}`}</span>
-          </div>
-          {objective && (
-            <div className={styles.stat}>
-              <span className={styles.statLabel}>{t("workbench.options", "選項分布")}</span>
-              <span className={styles.statValue}>
-                {optionCounts.map((item) => `${item.label}${item.correct ? "✓" : ""} ${item.count}`).join(" · ")}
-              </span>
-            </div>
-          )}
-        </section>
-
-        {(!gradeAction || filtersOpen) && <div className={styles.filters}>
-          <Search
-            size="md"
-            labelText={t("workbench.search", "搜尋學生")}
-            placeholder={t("workbench.search", "搜尋學生")}
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-          />
-          <Select
-            id="workbench-score-filter"
-            labelText={t("workbench.scoreFilter", "分數")}
-            value={scoreFilter}
-            onChange={(event) => setScoreFilter(event.target.value as ScoreFilter)}
-          >
-            <SelectItem value="all" text={t("workbench.filterAll", "全部")} />
-            <SelectItem value="zero" text={t("workbench.filterZero", "0 分")} />
-            <SelectItem value="partial" text={t("workbench.filterPartial", "部分給分")} />
-            <SelectItem value="full" text={t("workbench.filterFull", "滿分")} />
-          </Select>
-          <Select
-            id="workbench-source-filter"
-            labelText={t("workbench.sourceFilter", "來源")}
-            value={sourceFilter}
-            onChange={(event) => setSourceFilter(event.target.value as SourceFilter)}
-          >
-            {sourceOptions.map((value) => (
-              <SelectItem key={value} value={value} text={sourceLabel[value]} />
-            ))}
-          </Select>
-          <Select
-            id="workbench-sort"
-            labelText={t("workbench.sort", "排序")}
-            value={sort}
-            onChange={(event) => setSort(event.target.value as RowSort)}
-          >
-            <SelectItem value="seat" text={t("workbench.sortSeat", "學生順序")} />
-            <SelectItem value="asc" text={t("workbench.sortAsc", "分數低到高")} />
-            <SelectItem value="desc" text={t("workbench.sortDesc", "分數高到低")} />
-          </Select>
-          <span className={styles.count}>
-            {t("workbench.count", "顯示 {{shown}} / {{total}} 份", { shown: visible.length, total: allRows.length })}
-          </span>
-        </div>}
-
-        <section className={styles.list} aria-label={t("workbench.answers", "作答")}>
-          <div className={styles.listHead} aria-hidden="true">
-            <span>{t("workbench.student", "學生")}</span>
-            <span>{t("workbench.scoreLabel", "分數")}</span>
-            <span>{objective ? t("workbench.answer", "作答") : t("workbench.comment", "評語")}</span>
-            <span>{t("workbench.sourceHeader", "來源")}</span>
-          </div>
-          {visible.map((row) => {
-            const appeal = appealFor(row.studentId);
-            return (
-            <WorkbenchStudentRow
-              key={row.studentId}
-              appeal={appeal}
-              appealPanel={
-                appeal && (
-                  <GradeAppealDialog
-                    inline
-                    managing
-                    showContext={false}
-                    contestId={contestId}
-                    appealId={appeal.id}
-                    onClose={() => openRow(null)}
-                    onChanged={updateAppeal}
-                  />
-                )
+  const unitAnswersSection = (
+    <section className={styles.list} aria-label={t("workbench.answers", "作答")}>
+      <div className={styles.listHead} aria-hidden="true">
+        <span>{t("workbench.student", "學生")}</span>
+        <span>{t("workbench.scoreLabel", "分數")}</span>
+        <span>{objective ? t("workbench.answer", "作答") : t("workbench.comment", "評語")}</span>
+        <span>{t("workbench.sourceHeader", "來源")}</span>
+      </div>
+      {(workspace ? displayedRows : visible).map((row) => {
+        const appeal = appealFor(row.studentId);
+        return (
+          <WorkbenchStudentRow
+            key={row.studentId}
+            appeal={appeal}
+            appealPanel={
+              appeal && (
+                <GradeAppealDialog
+                  inline
+                  managing
+                  showContext={false}
+                  contestId={contestId}
+                  appealId={appeal.id}
+                  onClose={() => openRow(null)}
+                  onChanged={updateAppeal}
+                />
+              )
+            }
+            row={row}
+            questions={unit.questions}
+            labels={labels}
+            maxScore={maxScore}
+            expanded={expanded === row.studentId}
+            drafts={drafts}
+            suggestionScores={suggestionScores}
+            aiDraftScores={aiDrafts.scores}
+            busy={saving}
+            aiRunning={unitRunning}
+            onToggle={() => openRow(expanded === row.studentId ? null : row.studentId)}
+            onDraftChange={(answerId, draft: GradeDraft) => setDrafts((previous) => ({ ...previous, [answerId]: draft }))}
+            onPrimary={() => void (row.source === "suggestion" ? adopt(row) : save(row))}
+            onSecondary={() => {
+              if (row.source === "suggestion") void skip(row);
+              else {
+                clearDrafts(row);
+                setExpanded(null);
               }
-              row={row}
-              questions={unit.questions}
-              labels={labels}
-              maxScore={maxScore}
-              expanded={expanded === row.studentId}
-              drafts={drafts}
-              suggestionScores={suggestionScores}
-              aiDraftScores={aiDrafts.scores}
-              busy={saving}
-              aiRunning={unitRunning}
-              onToggle={() => openRow(expanded === row.studentId ? null : row.studentId)}
-              onDraftChange={(answerId, draft: GradeDraft) => setDrafts((previous) => ({ ...previous, [answerId]: draft }))}
-              onPrimary={() => void (row.source === "suggestion" ? adopt(row) : save(row))}
-              onSecondary={() => {
-                if (row.source === "suggestion") void skip(row);
-                else {
-                  clearDrafts(row);
-                  setExpanded(null);
-                }
-              }}
-            />
-            );
-          })}
-          {!visible.length && (
-            <EmptyState title={t("grading.noMatchingStudents", "沒有符合搜尋條件的學生")} compact />
-          )}
-        </section>
-      </main>
+            }}
+          />
+        );
+      })}
+      {!(workspace ? displayedRows : visible).length && (
+        <EmptyState title={t("grading.noMatchingStudents", "沒有符合搜尋條件的學生")} compact />
+      )}
+    </section>
+  );
+
+  const filterBar = (
+    <div className={styles.filters}>
+      <Search
+        size="md"
+        labelText={t("workbench.search", "搜尋學生")}
+        placeholder={t("workbench.search", "搜尋學生")}
+        value={search}
+        onChange={(event) => setSearch(event.target.value)}
+      />
+      <Select
+        id="workbench-score-filter"
+        labelText={t("workbench.scoreFilter", "分數")}
+        value={scoreFilter}
+        onChange={(event) => setScoreFilter(event.target.value as ScoreFilter)}
+      >
+        <SelectItem value="all" text={t("workbench.filterAll", "全部")} />
+        <SelectItem value="zero" text={t("workbench.filterZero", "0 分")} />
+        <SelectItem value="partial" text={t("workbench.filterPartial", "部分給分")} />
+        <SelectItem value="full" text={t("workbench.filterFull", "滿分")} />
+      </Select>
+      <Select
+        id="workbench-source-filter"
+        labelText={t("workbench.sourceFilter", "來源")}
+        value={sourceFilter}
+        onChange={(event) => setSourceFilter(event.target.value as SourceFilter)}
+      >
+        {sourceOptions.map((value) => (
+          <SelectItem key={value} value={value} text={sourceLabel[value]} />
+        ))}
+      </Select>
+      <Select
+        id="workbench-sort"
+        labelText={t("workbench.sort", "排序")}
+        value={sort}
+        onChange={(event) => setSort(event.target.value as RowSort)}
+      >
+        <SelectItem value="seat" text={t("workbench.sortSeat", "學生順序")} />
+        <SelectItem value="asc" text={t("workbench.sortAsc", "分數低到高")} />
+        <SelectItem value="desc" text={t("workbench.sortDesc", "分數高到低")} />
+      </Select>
+      <span className={styles.count}>
+        {t("workbench.count", "顯示 {{shown}} / {{total}} 份", {
+          shown: (workspace ? displayedRows : visible).length,
+          total: allRows.length,
+        })}
+      </span>
+    </div>
+  );
+
+  const unitPolicyActions = (
+    <>
+      {isGroup && aiMenuItems.length > 0 && (
+        <OverflowMenu aria-label={t("workbench.aiMenu", "AI 操作")} iconDescription={t("workbench.aiMenu", "AI 操作")} flipped>
+          {aiMenuItems}
+        </OverflowMenu>
+      )}
+      {!isGroup && (
+        <ScorePolicyMenu
+          leadingItems={aiRubricItems}
+          trailingItems={aiRevertItems}
+          menuLabel={aiMenuItems.length ? t("workbench.moreActions", "更多操作") : undefined}
+          questionId={unit.questions[0].id}
+          questionIndex={unit.questions[0].order + 1}
+          questionLabel={labels.get(unit.questions[0].id)?.label}
+          currentPolicy={unit.questions[0].scorePolicy ?? "normal"}
+          allQuestions={(paper.questions ?? []).map((q) => ({
+            id: q.id,
+            order: q.order,
+            questionLabel: labels.get(q.id)?.label,
+            prompt: q.prompt,
+            score: q.score,
+            questionType: q.questionType,
+            scorePolicy: q.scorePolicy,
+          }))}
+          onPolicyChanged={() => { data.refreshData(); void invalidateProgress(); }}
+          impactContext={{
+            questions: data.questionProgress,
+            studentIds: data.students.map((student) => student.studentId),
+            answersByStudent: data.answersByStudent,
+          }}
+        />
+      )}
+    </>
+  );
+
+  const onWorkbenchKeyDown = (event: React.KeyboardEvent<HTMLElement>) => {
+    if (
+      expandedRow &&
+      !saving &&
+      !event.nativeEvent.isComposing &&
+      event.key === "Enter" &&
+      (event.ctrlKey || event.metaKey)
+    ) {
+      event.preventDefault();
+      void (expandedRow.source === "suggestion" ? adopt(expandedRow) : save(expandedRow));
+    }
+  };
+
+  return (
+    <div className={styles.root} data-workspace={workspace || undefined}>
+      {headerActions}
+      {workspace ? (
+        <>
+          <aside
+            className={styles.contextPane}
+            aria-label={t("examWorkspace.grade.questionPaneTitle", "題目與詳解")}
+          >
+            <div className={styles.contextNav}>
+              <div className={styles.contextSwitcher}>
+                <button
+                  type="button"
+                  className={styles.navIconBtn}
+                  aria-label={t("examWorkspace.grade.prevQuestion", "上一題")}
+                  disabled={saving || !prevUnit}
+                  onClick={() => prevUnit && selectUnit(prevUnit)}
+                >
+                  <ChevronLeft size={16} aria-hidden="true" />
+                </button>
+                <select
+                  aria-label={t("examWorkspace.grade.switchQuestion", "切換題目")}
+                  className={styles.unitSelect}
+                  disabled={saving}
+                  value={unit.id}
+                  onChange={(event) => {
+                    const target = units.find((item) => item.id === event.target.value);
+                    if (target) selectUnit(target);
+                  }}
+                >
+                  {units.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {t("workbench.questionNumber", "{{number}}.", { number: item.label })} {item.title}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  className={styles.navIconBtn}
+                  aria-label={t("examWorkspace.grade.nextQuestion", "下一題")}
+                  disabled={saving || !nextUnit}
+                  onClick={() => nextUnit && selectUnit(nextUnit)}
+                >
+                  <ChevronRight size={16} aria-hidden="true" />
+                </button>
+              </div>
+              <div className={styles.contextNavMeta}>
+                <span className={styles.navPos}>
+                  {unitIndex + 1} / {units.length}
+                </span>
+                {unitPolicyActions}
+              </div>
+            </div>
+
+            <div className={styles.gradingStatus}>
+              <div className={styles.statusMeta}>
+                <span className={styles.statusType}>
+                  {objective
+                    ? t("workbench.autoGraded", "自動批改")
+                    : primaryType
+                      ? (questionTypeLabel[primaryType] ?? primaryType)
+                      : unit.label}
+                  {" · "}
+                  {t("workbench.points", "{{count}} 分", { count: maxScore })}
+                </span>
+                <span className={styles.statusProgress}>
+                  {stats.graded} / {stats.total}
+                  {unitOpenAppealsCount > 0 && (
+                    <span className={styles.statusAppealNote}>
+                      {" · "}
+                      {t("examWorkspace.grade.statusDisputedShort", "申訴 {{count}}", {
+                        count: unitOpenAppealsCount,
+                      })}
+                    </span>
+                  )}
+                </span>
+              </div>
+              <span className={styles.statusTrack} aria-hidden="true">
+                <span
+                  className={styles.statusFill}
+                  data-complete={stats.total > 0 && stats.graded >= stats.total || undefined}
+                  style={{ width: `${gradedPercent}%` }}
+                />
+              </span>
+
+              {!objective && (!aiBlocked || modelNotice) && (
+                <div className={styles.aiQuietRow}>
+                  {!aiBlocked ? (
+                    <Button
+                      kind="tertiary"
+                      size="sm"
+                      renderIcon={MachineLearningModel}
+                      disabled={unitRunning || examRunning}
+                      onClick={() => setAiScope("question")}
+                    >
+                      {unitRunning ? t("workbench.aiRunningShort", "AI 批改中…") : t("workbench.questionAi", "AI 批改這題")}
+                    </Button>
+                  ) : modelNotice ? (
+                    <p className={styles.aiMutedNotice} role="status">
+                      <WarningAlt size={14} aria-hidden="true" />
+                      <span>{tChatbot(MODEL_NOTICE_I18N_KEY[modelNotice.kind])}</span>
+                    </p>
+                  ) : null}
+                </div>
+              )}
+
+              {(batch.error || suggestions.error || aiDrafts.error) && (
+                <div className={styles.noticeBar} data-tone="error" role="alert">
+                  <ErrorFilled size={16} aria-hidden="true" />
+                  <span>{batch.error ?? suggestions.error ?? aiDrafts.error ?? ""}</span>
+                </div>
+              )}
+              {noticeState && <BatchGradingQuestionNotice state={noticeState} />}
+              {suggestions.running && (
+                <div className={styles.noticeBar} data-tone="info" role="status">
+                  <Information size={16} aria-hidden="true" />
+                  <span>{t("workbench.suggesting", "AI 正在產生建議")}</span>
+                </div>
+              )}
+            </div>
+
+            <div className={styles.contextBody}>
+              {unit.sharedStem && (
+                <section className={styles.contextQuestion}>
+                  <span className={styles.contextSectionLabel}>
+                    {t("examWorkspace.grade.sharedStemHeading", "題組說明")}
+                  </span>
+                  <ExamQuestionPrompt content={unit.sharedStem} emptyText="—" compact />
+                </section>
+              )}
+              {unit.questions.map((question) => (
+                <section key={question.id} className={styles.contextQuestion}>
+                  {isGroup && (
+                    <span className={styles.contextSectionLabel}>
+                      {`${labels.get(question.id)?.label ?? ""} · ${t("workbench.points", "{{count}} 分", { count: question.score })}`}
+                    </span>
+                  )}
+                  <ExamQuestionPrompt content={question.prompt} emptyText="—" compact />
+                  <div className={styles.contextKey}>
+                    <AnswerDisplay
+                      questionType={question.questionType}
+                      answerFormat={question.answerFormat}
+                      showAnswerContent={false}
+                      answerContent={{}}
+                      options={question.options}
+                      correctAnswer={question.correctAnswer}
+                      explanation={question.explanation}
+                      referenceAnswerDocument={question.referenceAnswerDocument}
+                      explanationDocument={question.explanationDocument}
+                    />
+                  </div>
+                </section>
+              ))}
+            </div>
+          </aside>
+
+          <main className={styles.answersPane} onKeyDown={onWorkbenchKeyDown}>
+            <header className={styles.answersHead}>
+              <div className={styles.answersHeadLeft}>
+                <h2 className={styles.answersTitle}>
+                  {t("examWorkspace.grade.studentAnswersTitle", "學生作答")}
+                </h2>
+                <span className={styles.answersCount}>
+                  {displayedRows.length} / {allRows.length}
+                </span>
+                {(!objective || unitAppeals.length > 0) && (
+                  <div className={styles.quickFilters} role="group" aria-label={t("examWorkspace.grade.filters", "篩選")}>
+                    <button
+                      type="button"
+                      className={styles.quickFilterBtn}
+                      aria-pressed={!appealedOnly && sourceFilter === "all"}
+                      onClick={() => {
+                        setAppealedOnly(false);
+                        setSourceFilter("all");
+                      }}
+                    >
+                      {t("examWorkspace.grade.quickAll", "全部")}
+                    </button>
+                    {!objective && (
+                      <button
+                        type="button"
+                        className={styles.quickFilterBtn}
+                        aria-pressed={!appealedOnly && sourceFilter === "none"}
+                        onClick={() => {
+                          setAppealedOnly(false);
+                          setSourceFilter((current) => (current === "none" ? "all" : "none"));
+                        }}
+                      >
+                        {t("examWorkspace.grade.quickUngraded", "未批改")} ({ungradedCount})
+                      </button>
+                    )}
+                    {unitAppeals.length > 0 && (
+                      <button
+                        type="button"
+                        className={styles.quickFilterBtn}
+                        aria-pressed={appealedOnly}
+                        onClick={() => setAppealedOnly((current) => !current)}
+                      >
+                        {t("examWorkspace.grade.quickAppealed", "有申訴")} ({unitAppeals.length})
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+              <div className={styles.headerActions}>
+                <button
+                  type="button"
+                  className={styles.filterIconBtn}
+                  aria-label={t("examWorkspace.grade.filters", "篩選")}
+                  aria-expanded={filtersOpen}
+                  data-active={Boolean(search || scoreFilter !== "all" || sourceFilter !== "all" || sort !== "seat" || appealedOnly) || undefined}
+                  onClick={() => setFiltersOpen((open) => !open)}
+                >
+                  <Filter size={16} aria-hidden="true" />
+                </button>
+              </div>
+            </header>
+
+            {filtersOpen && filterBar}
+            {pendingAnswers.length > 0 && (
+              <div className={styles.suggestionBar} role="status">
+                <span>{t("workbench.pending", "AI 建議 {{count}} 份待審查", { count: pendingAnswers.length })}</span>
+                <Button
+                  kind="ghost"
+                  size="sm"
+                  onClick={() => setSourceFilter(sourceFilter === "suggestion" ? "all" : "suggestion")}
+                >
+                  {sourceFilter === "suggestion" ? t("workbench.showAll", "顯示全部") : t("workbench.onlyPending", "只看待審")}
+                </Button>
+                <Button kind="ghost" size="sm" disabled={saving} onClick={() => void adoptAll()}>
+                  {t("workbench.adoptAll", "全部採用")}
+                </Button>
+              </div>
+            )}
+            {unitAnswersSection}
+          </main>
+        </>
+      ) : (
+        <>
+          <WorkbenchQuestionRail
+            header={header}
+            units={railUnits}
+            activeId={unit.id}
+            disabled={saving}
+            examAi={{
+              state: examRunning ? "running" : "idle",
+              completedUnits,
+              totalUnits: startedUnits.length,
+              progressText: startedUnits.length
+                ? t("workbench.examProgress", "{{done}}/{{total}} 題", {
+                    done: completedUnits,
+                    total: startedUnits.length,
+                  })
+                : "",
+              canStart: !aiBlocked && examSummary.answers > 0,
+              todos:
+                examRunning && activeSession.status === "ready" && activeSession.data.id === batch.sessionId
+                  ? selectLatestTodoItems(activeSession.data.messages)
+                  : undefined,
+              disabledReason: resultsPublished ? t("grading.batch.publishedDisabled") : undefined,
+            }}
+            onSelect={(id) => {
+              const target = units.find((item) => item.id === id);
+              if (target) selectUnit(target);
+            }}
+            onStartExam={() => setAiScope("exam")}
+            onStopExam={() => void batch.stop()}
+            footer={
+              appeals.length > 0 && (
+                <section className={styles.railAppeals}>
+                  <div className={styles.railSectionHead}>
+                    <span>{t("gradeAppeal.title", "成績申訴")}</span>
+                    {openAppealsCount > 0 && (
+                      <span className={styles.railSectionCount}>
+                        {t("examWorkspace.grade.openAppealsCount", "{{count}} 未結案", {
+                          count: openAppealsCount,
+                        })}
+                      </span>
+                    )}
+                  </div>
+                  <div className={styles.railAppealsBody}>
+                    <GradeAppealList
+                      appeals={appeals}
+                      activeId={appealFor(expanded)?.id ?? null}
+                      onSelect={(appeal) => {
+                        update({ grading_question: appeal.question_id, grading_student: String(appeal.student_id) });
+                        setPickedAppealId(appeal.id);
+                        setExpanded(String(appeal.student_id));
+                        setSearch("");
+                        setScoreFilter("all");
+                        setSourceFilter("all");
+                      }}
+                    />
+                  </div>
+                </section>
+              )
+            }
+          />
+          <main className={styles.main} onKeyDown={onWorkbenchKeyDown}>
+            <header className={styles.header}>
+              <h1 title={unit.title}>
+                {t("workbench.questionNumber", "{{number}}.", { number: unit.label })}
+                <span className={styles.headerTitle}>{unit.title}</span>
+              </h1>
+              <div className={styles.headerActions}>
+                {objective ? (
+                  <Tag type="teal">{t("workbench.autoGraded", "自動批改")}</Tag>
+                ) : (
+                  <Button
+                    kind="tertiary"
+                    size="md"
+                    renderIcon={MachineLearningModel}
+                    disabled={aiBlocked || unitRunning || examRunning}
+                    onClick={() => setAiScope("question")}
+                  >
+                    {unitRunning ? t("workbench.aiRunningShort", "AI 批改中…") : t("workbench.questionAi", "AI 批改這題")}
+                  </Button>
+                )}
+                <IconButton kind="ghost" label={t("workbench.questionContext", "題目與參考答案")} onClick={() => setQuestionOpen(true)}>
+                  <Document />
+                </IconButton>
+                {unitPolicyActions}
+              </div>
+            </header>
+
+            {modelNotice && !objective && (
+              <div className={styles.noticeBar} data-tone="warning" role="status">
+                <WarningAlt size={16} aria-hidden="true" />
+                <span>{tChatbot(MODEL_NOTICE_I18N_KEY[modelNotice.kind])}</span>
+              </div>
+            )}
+            {(batch.error || suggestions.error || aiDrafts.error) && (
+              <div className={styles.noticeBar} data-tone="error" role="alert">
+                <ErrorFilled size={16} aria-hidden="true" />
+                <span>{batch.error ?? suggestions.error ?? aiDrafts.error ?? ""}</span>
+              </div>
+            )}
+            {noticeState && <BatchGradingQuestionNotice state={noticeState} />}
+            {suggestions.running && (
+              <div className={styles.noticeBar} data-tone="info" role="status">
+                <Information size={16} aria-hidden="true" />
+                <span>{t("workbench.suggesting", "AI 正在產生建議")}</span>
+              </div>
+            )}
+            {pendingAnswers.length > 0 && (
+              <div className={styles.suggestionBar} role="status">
+                <span>{t("workbench.pending", "AI 建議 {{count}} 份待審查", { count: pendingAnswers.length })}</span>
+                <Button
+                  kind="ghost"
+                  size="sm"
+                  onClick={() => setSourceFilter(sourceFilter === "suggestion" ? "all" : "suggestion")}
+                >
+                  {sourceFilter === "suggestion" ? t("workbench.showAll", "顯示全部") : t("workbench.onlyPending", "只看待審")}
+                </Button>
+                <Button kind="ghost" size="sm" disabled={saving} onClick={() => void adoptAll()}>
+                  {t("workbench.adoptAll", "全部採用")}
+                </Button>
+              </div>
+            )}
+
+            <section className={styles.stats} aria-label={t("workbench.stats", "作答統計")}>
+              <div className={styles.stat}>
+                <span className={styles.statLabel}>{t("workbench.average", "平均分數")}</span>
+                <span className={styles.statValue}>
+                  <span>{stats.average === null ? "—" : String(Math.round(stats.average * 10) / 10)}</span>
+                  <span className={styles.statMax}> / {compactScore(maxScore)}</span>
+                </span>
+              </div>
+              <div className={styles.stat}>
+                <span className={styles.statLabel}>{t("workbench.rate", "得分率")}</span>
+                <span className={styles.statValue}>{stats.rate === null ? "—" : `${Math.round(stats.rate * 100)}%`}</span>
+              </div>
+              <div className={styles.stat}>
+                <span className={styles.statLabel}>{t("workbench.graded", "已批改")}</span>
+                <span className={styles.statValue}>{`${stats.graded} / ${stats.total}`}</span>
+              </div>
+              {objective && (
+                <div className={styles.stat}>
+                  <span className={styles.statLabel}>{t("workbench.options", "選項分布")}</span>
+                  <span className={styles.statValue}>
+                    {optionCounts.map((item) => `${item.label}${item.correct ? "✓" : ""} ${item.count}`).join(" · ")}
+                  </span>
+                </div>
+              )}
+            </section>
+
+            {filterBar}
+            {unitAnswersSection}
+          </main>
+        </>
+      )}
 
       <WorkbenchAiModal
         open={aiScope !== null}
@@ -764,36 +1063,38 @@ export default function ContestGradingWorkbenchScreen({ header, gradeAction, onE
         onClose={() => setAiScope(null)}
         onConfirm={startAi}
       />
-      <Modal
-        open={questionOpen}
-        passiveModal
-        size="lg"
-        modalHeading={t("workbench.questionContext", "題目與參考答案")}
-        onRequestClose={() => setQuestionOpen(false)}
-      >
-        <div className={styles.questionContext}>
-          {unit.sharedStem && <ExamQuestionPrompt content={unit.sharedStem} emptyText="—" compact />}
-          {unit.questions.map((question) => (
-            <section key={question.id}>
-              <h3>
-                {labels.get(question.id)?.label} · {t("workbench.points", "{{count}} 分", { count: question.score })}
-              </h3>
-              <ExamQuestionPrompt content={question.prompt} emptyText="—" compact />
-              <AnswerDisplay
-                questionType={question.questionType}
-                answerFormat={question.answerFormat}
-                showAnswerContent={false}
-                answerContent={{}}
-                options={question.options}
-                correctAnswer={question.correctAnswer}
-                explanation={question.explanation}
-                referenceAnswerDocument={question.referenceAnswerDocument}
-                explanationDocument={question.explanationDocument}
-              />
-            </section>
-          ))}
-        </div>
-      </Modal>
+      {!workspace && (
+        <Modal
+          open={questionOpen}
+          passiveModal
+          size="lg"
+          modalHeading={t("workbench.questionContext", "題目與參考答案")}
+          onRequestClose={() => setQuestionOpen(false)}
+        >
+          <div className={styles.questionContext}>
+            {unit.sharedStem && <ExamQuestionPrompt content={unit.sharedStem} emptyText="—" compact />}
+            {unit.questions.map((question) => (
+              <section key={question.id}>
+                <h3>
+                  {labels.get(question.id)?.label} · {t("workbench.points", "{{count}} 分", { count: question.score })}
+                </h3>
+                <ExamQuestionPrompt content={question.prompt} emptyText="—" compact />
+                <AnswerDisplay
+                  questionType={question.questionType}
+                  answerFormat={question.answerFormat}
+                  showAnswerContent={false}
+                  answerContent={{}}
+                  options={question.options}
+                  correctAnswer={question.correctAnswer}
+                  explanation={question.explanation}
+                  referenceAnswerDocument={question.referenceAnswerDocument}
+                  explanationDocument={question.explanationDocument}
+                />
+              </section>
+            ))}
+          </div>
+        </Modal>
+      )}
       {firstState && (
         <BatchGradingFilesModal
           open={filesState.open}

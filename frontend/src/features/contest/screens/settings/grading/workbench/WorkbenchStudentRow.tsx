@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Button, ButtonSet, Layer, Tag, TextArea } from "@carbon/react";
+import { Button, ButtonSet, Layer, TextArea } from "@carbon/react";
 import { useTranslation } from "react-i18next";
 import type { ExamQuestion } from "@/core/entities/contest.entity";
 import type { GradeAppeal } from "@/core/entities/gradeAppeal.entity";
@@ -36,15 +36,6 @@ interface WorkbenchStudentRowProps {
   onPrimary(): void;
   onSecondary(): void;
 }
-
-const TAG_TYPE: Record<AnswerSource, "purple" | "gray" | "teal" | "outline"> = {
-  ai: "purple",
-  manual: "gray",
-  auto: "teal",
-  none: "outline",
-  suggestion: "outline",
-  unanswered: "outline",
-};
 
 const optionLabel = (row: GradingAnswerRow, index: number) =>
   row.questionType === "true_false" ? (index === 0 ? "是" : "否") : String.fromCharCode(65 + index);
@@ -165,17 +156,16 @@ export function WorkbenchStudentRow({
           <span className={styles.rowSummary}>{summary}</span>
         )}
         {aiGrading ? (
-          <Tag type="blue" size="sm">
+          <span className={styles.sourceBadge} data-source="aiGrading">
             {t("workbench.aiGrading", "AI 批改中")}
-          </Tag>
+          </span>
         ) : (
-          <Tag
-            type={hasAiDraft ? "purple" : TAG_TYPE[row.source]}
-            size="sm"
-            className={row.source === "suggestion" ? styles.suggestionTag : undefined}
+          <span
+            className={styles.sourceBadge}
+            data-source={hasAiDraft ? "aiDraft" : row.source}
           >
             {hasAiDraft ? t("workbench.source.aiDraft", "AI 草稿") : sourceText[row.source]}
-          </Tag>
+          </span>
         )}
       </button>
       {expanded && (

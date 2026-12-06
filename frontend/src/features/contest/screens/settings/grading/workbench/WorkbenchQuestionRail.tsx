@@ -96,6 +96,12 @@ export function WorkbenchQuestionRail({
           </div>
         )}
       </div>}
+      {workspace && (
+        <div className={styles.railSectionHead}>
+          <span>{t("workbench.questions", "題目")}</span>
+          <span className={styles.railSectionCount}>{units.length}</span>
+        </div>
+      )}
       <nav className={styles.railList} aria-label={t("workbench.questions", "題目")}>
         {units.map((unit) => {
           const TypeIcon = unit.questionType ? EXAM_QUESTION_TYPE_ICON[unit.questionType] : GroupObjects;
