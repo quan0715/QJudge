@@ -116,6 +116,16 @@ class ReceiptStore:
             if fence is not None and UUID(fence["attempt_id"]) != attempt_id:
                 raise ValueError("fence attempt does not match trusted receipt")
         prior = self._by_batch.get(batch.batch_id)
+        # Older open tabs and offline outboxes can still submit clipboard text.
+        # Strip it before either journal writes. An exact pre-upgrade receipt
+        # can be acknowledged as-is because a retry writes no new receipt.
+        if prior is None or prior.batch != batch:
+            for record in batch.records:
+                if record.event_type == "clipboard_action":
+                    record.payload.pop("content", None)
+                    record.payload.pop("sha256", None)
+                    if "content_captured" in record.payload:
+                        record.payload["content_captured"] = False
         if prior is not None and (prior.batch != batch or prior.attempt_id != attempt_id):
             raise BatchIdentityConflict(str(batch.batch_id))
         accepted = self._sequencer.accept(batch, commit=False)

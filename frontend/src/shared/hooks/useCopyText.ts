@@ -1,3 +1,4 @@
+import { writeClipboardText } from "@/shared/utils/clipboard";
 import { useState, useCallback } from 'react';
 
 export const useCopyText = (timeout = 2000) => {
@@ -6,7 +7,7 @@ export const useCopyText = (timeout = 2000) => {
   const copy = useCallback(async (text: string) => {
     if (!text) return;
     try {
-      await navigator.clipboard.writeText(text);
+      await writeClipboardText(text);
       setIsCopied(true);
       setTimeout(() => setIsCopied(false), timeout);
     } catch (err) {

@@ -1017,6 +1017,7 @@
     "expectedUnlock": "Expected unlock",
     "followRulesReminder": "Reminder: Please follow exam rules to avoid being locked again.",
     "forbiddenAction": "Forbidden action detected",
+    "unmatchedPaste": "Paste did not match the last in-exam copy",
     "forbiddenContextMenu": "Context menu is disabled",
     "forbiddenCopy": "Copying and cutting is forbidden",
     "forbiddenKeyboardShortcut": "Keyboard shortcuts are disabled",
@@ -2058,7 +2059,7 @@
       "autoSubmitAt": "Your answers are <b>saved automatically</b>, and submitted <b>automatically</b> at {{time}}.",
       "confirmStart": "I understand, start exam",
       "keepFullscreen": "Stay in <b>fullscreen</b> for the whole exam; leaving fullscreen is recorded.",
-      "recorded": "During the exam, {{sources}} and clipboard contents are recorded, and proctors may <b>spot-check</b> them.",
+      "recorded": "During the exam, {{sources}} are recorded for proctor <b>spot checks</b>. Unmatched text pastes are logged without their contents.",
       "title": "Exam Rules"
     },
     "steps": {

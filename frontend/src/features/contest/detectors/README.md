@@ -25,7 +25,7 @@ interface ExamDetector {
 
 | ID | 類別 | Severity | 說明 |
 |---|---|---|---|
-| `clipboard` | ClipboardDetector | info | 記錄 copy/paste/cut；攔截 contextmenu |
+| `clipboard` | ClipboardDetector | info | 複製、剪下只在記憶體保留比對值；僅記未匹配的文字貼上，不含原文。靜默攔截右鍵選單 |
 | `keyboard-shortcut` | KeyboardShortcutDetector | info | 攔截危險快捷鍵（Cmd+T/N/W/P、Cmd+Space、F12 等）+ 列印保護 |
 | `popup-guard` | PopupGuardDetector | info | 攔截 `window.open`、PiP、Notification |
 | `multi-display` | MultiDisplayDetector | violation | 透過 Screen Enumeration API 偵測多螢幕（見上方例外說明） |
