@@ -22,16 +22,20 @@ export function buildCodingResults(board: ScoreboardData, labels: CodingResultsL
     const scores: number[] = [];
     for (const row of board.rows) {
       const source = row.problems[problem.id];
-      const answered = Boolean(source && (source.tries > 0 || source.pending));
+      const count = source?.submission_count ?? source?.tries ?? 0;
+      const answered = count > 0 || Boolean(source?.pending);
+      const status = source?.status ?? undefined;
       cells.set(cellKey(problem.id, row.userId), answered && source
-        ? { score: source.score, max: problem.score, status: source.status ?? undefined, tries: source.tries, pending: source.pending, answered }
+        ? { score: status === "SE" ? null : source.score, max: problem.score, status, tries: count, pending: source.pending, answered }
         : { score: null, max: problem.score, answered: false });
       if (!answered || !source) missing += 1;
-      else if (source.pending || !source.status) pending += 1;
+      else if (source.pending || !status) pending += 1;
       else {
-        statuses.set(source.status, (statuses.get(source.status) ?? 0) + 1);
-        scores.push(source.score);
-        if (source.score === 0) zero += 1;
+        statuses.set(status, (statuses.get(status) ?? 0) + 1);
+        if (status !== "SE") {
+          scores.push(source.score);
+          if (source.score === 0) zero += 1;
+        }
       }
     }
     const distribution: DistributionRow[] = [...statuses.entries()]
@@ -60,22 +64,19 @@ export function buildCodingResults(board: ScoreboardData, labels: CodingResultsL
     };
   });
 
-  const sorted = [...board.rows].sort((a, b) => b.totalScore - a.totalScore || a.displayName.localeCompare(b.displayName));
-  // Competition ranking: tied totals share a rank and the next rank skips ahead (1, 2, 2, 4).
-  const students: ResultsStudent[] = [];
-  sorted.forEach((row, index) => {
-    const previous = students[index - 1];
-    const tied = previous && sorted[index - 1].totalScore === row.totalScore;
-    students.push({
+  const students: ResultsStudent[] = [...board.rows]
+    .sort((a, b) => a.rank - b.rank)
+    .map((row) => ({
       id: row.userId,
       name: row.displayName,
-      rank: tied ? previous.rank : index + 1,
+      rank: row.rank,
       total: row.totalScore,
       solved: row.solvedCount,
       penalty: row.penalty,
-      submissions: Object.values(row.problems).reduce((sum, cell) => sum + cell.tries, 0),
-    });
-  });
+      submissions: Object.values(row.problems).reduce(
+        (sum, cell) => sum + (cell.submission_count ?? cell.tries), 0,
+      ),
+    }));
 
   return { questions, students, cells };
 }

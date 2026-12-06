@@ -17,7 +17,7 @@ const board: ScoreboardData = {
     { id: "p1", label: "A", problemId: "x1", title: "First", order: 0, score: 50 },
   ],
   rows: [
-    { userId: "u3", displayName: "Cid", solvedCount: 0, totalScore: 50, penalty: 0, rank: 3, problems: { p1: cell("WA", 0, 3), p2: cell("AC", 50) } },
+    { userId: "u3", displayName: "Cid", solvedCount: 0, totalScore: 50, penalty: 0, rank: 3, problems: { p1: { ...cell("WA", 0, 3), submission_count: 6 }, p2: cell("AC", 50) } },
     { userId: "u1", displayName: "Amy", solvedCount: 2, totalScore: 100, penalty: 0, rank: 1, problems: { p1: cell("AC", 50), p2: cell("AC", 50) } },
     { userId: "u2", displayName: "Ben", solvedCount: 1, totalScore: 50, penalty: 0, rank: 2, problems: { p1: cell("AC", 50), p2: cell("WA", 0, 2) } },
     { userId: "u4", displayName: "Dan", solvedCount: 0, totalScore: 0, penalty: 0, rank: 4, problems: { p1: cell(null, 0, 1, true) } },
@@ -34,8 +34,8 @@ describe("buildCodingResults", () => {
     expect(data.questions[0]).toMatchObject({ prompt: "First", maxScore: 50, counted: true });
   });
 
-  it("ranks tied totals equally", () => {
-    expect(data.students.map((student) => [student.name, student.rank])).toEqual([["Amy", 1], ["Ben", 2], ["Cid", 2], ["Dan", 4]]);
+  it("uses official ranks for equal scores", () => {
+    expect(data.students.map((student) => [student.name, student.rank])).toEqual([["Amy", 1], ["Ben", 2], ["Cid", 3], ["Dan", 4]]);
   });
 
   it("counts final results per student, with pending apart from failures", () => {
@@ -56,6 +56,13 @@ describe("buildCodingResults", () => {
     });
   });
 
+  it("counts a system error as a submission without assigning a judged score", () => {
+    const row = { ...board.rows[0], problems: { p1: { ...cell("SE", 0, 0), submission_count: 1 } } };
+    const result = buildCodingResults({ ...board, rows: [row] }, labels);
+    expect(result.questions[0]).toMatchObject({ answered: 1, unanswered: 0, zero: 0, average: null });
+    expect(result.cells.get(cellKey("p1", row.userId))).toMatchObject({ status: "SE", score: null, tries: 1 });
+  });
+
   it("counts students without a submission and judged results worth zero", () => {
     expect(data.questions.map((question) => [question.label, question.unanswered, question.zero])).toEqual([["A", 0, 1], ["B", 1, 1]]);
   });
@@ -71,12 +78,12 @@ describe("buildCodingResults", () => {
   });
 
   it("keeps the result and submission count on each cell", () => {
-    expect(data.cells.get(cellKey("p1", "u3"))).toEqual({ score: 0, max: 50, status: "WA", tries: 3, pending: false, answered: true });
+    expect(data.cells.get(cellKey("p1", "u3"))).toEqual({ score: 0, max: 50, status: "WA", tries: 6, pending: false, answered: true });
     expect(data.cells.get(cellKey("p1", "u4"))).toMatchObject({ pending: true, answered: true });
   });
 
   it("keeps solved count, penalty and submissions for the standings", () => {
-    expect(data.students.find((s) => s.id === "u3")).toMatchObject({ solved: 0, penalty: 0, submissions: 4 });
+    expect(data.students.find((s) => s.id === "u3")).toMatchObject({ solved: 0, penalty: 0, submissions: 7 });
     expect(data.students.find((s) => s.id === "u1")).toMatchObject({ solved: 2, submissions: 2 });
   });
 
