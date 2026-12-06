@@ -51,6 +51,14 @@ vi.mock("@/features/app/contexts/PageHeaderActionsContext", () => ({
   usePageHeaderActionsSlot: () => null,
 }));
 vi.mock("@/shared/contexts/PageContextProvider", () => ({ usePublishPageContext: () => {} }));
+// This suite mounts the legacy navigation directly. The teacher page owns its own toolbar.
+vi.mock("./TeacherWorkspaceChrome", () => ({
+  TeacherWorkspaceFrame: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+  StandaloneWorkspaceTopBar: () => null,
+  TeacherBrand: () => null,
+  TeacherClassroomSwitcher: () => null,
+  TeacherWorkspaceActions: () => null,
+}));
 vi.mock("@/features/app/components/UserMenu", () => ({ UserMenu: () => null }));
 vi.mock("@/features/app/components/workspace/AiAssistantNavButton", () => ({
   AiAssistantNavButton: () => null,

@@ -9,6 +9,6 @@ export interface ContestRuntimeMode {
 
 export const useContestRuntimeMode = (): ContestRuntimeMode => {
   const { pathname } = useLocation();
-  const isPreview = /^\/classrooms\/[^/]+\/contest\/[^/]+\/exam-preview\/?$/.test(pathname);
+  const isPreview = /^\/classrooms\/[^/]+\/contest\/[^/]+\/exam-preview(?:\/solve)?\/?$/.test(pathname);
   return { isRuntime: RUNTIME_REGEX.test(pathname) || isPreview, isPreview };
 };

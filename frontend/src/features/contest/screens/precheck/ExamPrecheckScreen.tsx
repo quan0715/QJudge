@@ -37,7 +37,11 @@ import {
   clearPrecheckWebcamHandoff,
   setPrecheckWebcamHandoff,
 } from "@/features/contest/anticheat/webcamHandoffStore";
-import { getClassroomContestDashboardPath } from "@/features/contest/domain/contestRoutePolicy";
+import {
+  getClassroomContestAdminPath,
+  getClassroomContestDashboardPath,
+  getExamPreviewSolvePath,
+} from "@/features/contest/domain/contestRoutePolicy";
 import { getContestTypeModule } from "@/features/contest/modules/registry";
 import { setAnticheatPhase } from "@/features/contest/anticheat/orchestrator";
 import {
@@ -70,7 +74,11 @@ import styles from "./ExamPrecheck.module.scss";
 
 const ATTENDANCE_READY_CHECK_IN_STATUSES = new Set(["photo_confirmed", "teacher_assisted"]);
 
-const ExamPrecheckScreen: React.FC = () => {
+interface ExamPrecheckScreenProps {
+  preview?: boolean;
+}
+
+const ExamPrecheckScreen: React.FC<ExamPrecheckScreenProps> = ({ preview = false }) => {
   const { t } = useTranslation(["contest", "common"]);
   const navigate = useNavigate();
   const { classroomId } = useParams<{ classroomId?: string }>();
@@ -96,13 +104,16 @@ const ExamPrecheckScreen: React.FC = () => {
   // paper exam does not). Ask the type module instead of hardcoding /solve.
   const getPostPrecheckRoute = useCallback(() => {
     if (!contestId || !effectiveClassroomId) return "";
+    if (preview) {
+      return getExamPreviewSolvePath(effectiveClassroomId, contestId);
+    }
     return getContestTypeModule(contest?.contestType).student.getAnsweringEntryPath(
       contestId,
       // Route param wins over the payload so a contest fetched without
       // boundClassroomId still resolves inside the classroom we came from.
       contest ? { ...contest, boundClassroomId: effectiveClassroomId } : contest,
     );
-  }, [contest, contestId, effectiveClassroomId]);
+  }, [contest, contestId, effectiveClassroomId, preview]);
 
   const handleBackToDashboard = useCallback(() => {
     if (!contestId) return;
@@ -110,8 +121,12 @@ const ExamPrecheckScreen: React.FC = () => {
       navigate("/classrooms");
       return;
     }
+    if (preview) {
+      navigate(`${getClassroomContestAdminPath(effectiveClassroomId, contestId)}/publish`);
+      return;
+    }
     navigate(getClassroomContestDashboardPath(effectiveClassroomId, contestId));
-  }, [contestId, effectiveClassroomId, navigate]);
+  }, [contestId, effectiveClassroomId, navigate, preview]);
 
   const [currentStep, setCurrentStep] = useState(0);
   const panel = useRef<HTMLElement>(null);
@@ -250,43 +265,55 @@ const ExamPrecheckScreen: React.FC = () => {
   // Initialize precheck phase and clear stale handoffs once per route entry.
   useEffect(() => {
     if (!contestId) return;
-    setAnticheatPhase(contestId, "PRECHECK");
+    if (!preview) {
+      setAnticheatPhase(contestId, "PRECHECK");
+    }
     clearPrecheckScreenShareHandoff(true);
     clearPrecheckWebcamHandoff(true);
-  }, [contestId]);
+    return () => {
+      if (preview) {
+        clearPrecheckScreenShareHandoff(true);
+        clearPrecheckWebcamHandoff(true);
+      }
+    };
+  }, [contestId, preview]);
 
   // Keep precheck-gate in sync with server status.
   useEffect(() => {
-    if (!contest || !contestId) return;
+    if (preview || !contest || !contestId) return;
     // Do not clear gate on precheck mount to avoid redirect loops.
     // Fresh-attempt reset is handled at dashboard start action.
     syncExamPrecheckGateByStatus(contestId, contest.examStatus);
-  }, [contest, contestId]);
+  }, [contest, contestId, preview]);
 
   useEffect(() => {
-    if (!contestId || !contest) return;
+    if (preview || !contestId || !contest) return;
     if (contest.examStatus !== "in_progress") return;
     if (!hasExamPrecheckPassed(contestId)) return;
     navigate(getPostPrecheckRoute(), { replace: true });
-  }, [contest, contestId, getPostPrecheckRoute, navigate]);
+  }, [contest, contestId, getPostPrecheckRoute, navigate, preview]);
 
   const entryInitialized = useRef<string | null>(null);
   // Step 1: Participation & submission verification
   useEffect(() => {
     if (!contest) return;
-    const attendanceRequired = !!contest.attendanceStatus?.attendanceRequired;
-    const attendanceReady = ATTENDANCE_READY_CHECK_IN_STATUSES.has(
-      contest.attendanceStatus?.checkInStatus ?? "",
-    );
+    const attendanceRequired = preview
+      ? !!(contest.attendanceCheckEnabled || contest.attendanceStatus?.attendanceRequired)
+      : !!contest.attendanceStatus?.attendanceRequired;
+    const attendanceReady =
+      preview ||
+      ATTENDANCE_READY_CHECK_IN_STATUSES.has(
+        contest.attendanceStatus?.checkInStatus ?? "",
+      );
 
     const eligibility = createEligibilityChecks(t, { requireAttendance: attendanceRequired }).map<CheckItem>((item) => {
       if (item.id === "participation") {
-        return contest.examStatus
+        return preview || contest.examStatus
           ? { ...item, status: "pass", detail: t("precheck.eligibility.status.passed") }
           : { ...item, status: "fail", detail: t("precheck.eligibility.status.failed") };
       }
       if (item.id === "submitted") {
-        if (contest.examStatus === "submitted") {
+        if (!preview && contest.examStatus === "submitted") {
           return contest.allowMultipleJoins
             ? { ...item, status: "pass", detail: t("precheck.eligibility.status.submittedAllowed") }
             : { ...item, status: "fail", detail: t("precheck.eligibility.status.submittedDenied") };
@@ -311,10 +338,12 @@ const ExamPrecheckScreen: React.FC = () => {
     setChecks(eligibility);
     if (entryInitialized.current !== contest.id) {
       entryInitialized.current = contest.id;
-      const resume = contest.examStatus === "in_progress" || contest.examStatus === "paused";
-      if (resume && eligibility.every(item => item.status === "pass")) setCurrentStep(1);
+      if (!preview) {
+        const resume = contest.examStatus === "in_progress" || contest.examStatus === "paused";
+        if (resume && eligibility.every(item => item.status === "pass")) setCurrentStep(1);
+      }
     }
-  }, [contest, t]);
+  }, [contest, preview, t]);
 
   const needsAttendance = checks.some(item => item.id === "attendance" && item.status === "fail");
   const step1AllPass = checks.every((c) => c.status === "pass");
@@ -354,11 +383,13 @@ const ExamPrecheckScreen: React.FC = () => {
 
   const envAllPass = envChecks.every((c) => c.status === "pass");
 
+  const attendanceStatus = contest?.attendanceStatus;
   const handleStart = useCallback(async () => {
     setStartGuardError(null);
     if (
-      contest?.attendanceStatus?.attendanceRequired &&
-      !ATTENDANCE_READY_CHECK_IN_STATUSES.has(contest.attendanceStatus.checkInStatus)
+      !preview &&
+      attendanceStatus?.attendanceRequired &&
+      !ATTENDANCE_READY_CHECK_IN_STATUSES.has(attendanceStatus.checkInStatus)
     ) {
       setStartGuardError(t("precheck.eligibility.status.attendanceRequired", "請先在競賽主頁完成簽到。"));
       setCurrentStep(0);
@@ -393,7 +424,8 @@ const ExamPrecheckScreen: React.FC = () => {
     }
     setPhase("preparing");
   }, [
-    contest?.attendanceStatus,
+    preview,
+    attendanceStatus,
     monitoringPlan.allowed,
     monitoringPlan.missingEnabledSources,
     monitoringPlan.precheck.requireScreenShare,
@@ -432,17 +464,22 @@ const ExamPrecheckScreen: React.FC = () => {
       }
       // Hand the observation to the server so a passed pre-check leaves an
       // auditable record instead of only a sessionStorage flag.
-      const started = startedContestId === contestId || await startSession({
-        precheck: {
-          ...observation,
-          policy_version: anticheatConfig?.integrityRun?.registrySnapshot?.version,
-          checks: envChecks.map((item) => ({ id: item.id, status: item.status })),
-          device: entryDeviceMetadata,
-        },
-        precheck_client_occurred_at_ms: Date.now(),
-      });
+      const started =
+        preview ||
+        startedContestId === contestId ||
+        await startSession({
+          precheck: {
+            ...observation,
+            policy_version: anticheatConfig?.integrityRun?.registrySnapshot?.version,
+            checks: envChecks.map((item) => ({ id: item.id, status: item.status })),
+            device: entryDeviceMetadata,
+          },
+          precheck_client_occurred_at_ms: Date.now(),
+        });
       if (!started || !contestId) { setPhase("ready"); return; }
-      setStartedContestId(contestId);
+      if (!preview) {
+        setStartedContestId(contestId);
+      }
       if (!isFullscreen()) {
         const detail = t("precheck.environment.errors.fullscreenFailed");
         applyPreflightFailureToEnvChecks({ checkId: "fullscreen", detail }, setEnvChecks, setEnvTestRunning, t);
@@ -451,10 +488,17 @@ const ExamPrecheckScreen: React.FC = () => {
         setPhase("ready");
         return;
       }
+      if (preview) {
+        clearPrecheckScreenShareHandoff(true);
+        clearPrecheckWebcamHandoff(true);
+        navigate(getPostPrecheckRoute(), { replace: true });
+        return;
+      }
       markExamPrecheckPassed(contestId);
       navigate(getPostPrecheckRoute());
     })();
   }, [
+    preview,
     phase,
     startedContestId,
     contestId,
@@ -742,9 +786,11 @@ const ExamPrecheckScreen: React.FC = () => {
                   disabled={loading}
                   onClick={handleStart}
                 >
-                  {contest?.examStatus === "in_progress" ||
-                  contest?.examStatus === "paused" ||
-                  startedContestId === contestId
+                  {!preview && (
+                    contest?.examStatus === "in_progress" ||
+                    contest?.examStatus === "paused" ||
+                    startedContestId === contestId
+                  )
                     ? t("precheck.resume")
                     : t("precheck.begin")}
                 </Button>

@@ -93,3 +93,17 @@ it("retains the reopen reason after a failed request", async () => {
   await waitFor(() => expect(screen.getByRole("button", { name: "重新開啟申訴" })).not.toBeDisabled());
   expect(screen.getByRole("textbox")).toHaveValue("My reason");
 });
+
+it("reports a failed load as an alert", async () => {
+  vi.mocked(api.getGradeAppeal).mockRejectedValueOnce(new Error("Offline"));
+  render(<GradeAppealDialog contestId="c1" appealId={7} managing inline onClose={vi.fn()} onChanged={vi.fn()} />);
+  expect(await screen.findByRole("alert")).toHaveTextContent("Offline");
+});
+
+it("leaves out the question and answer when the grader already shows them", async () => {
+  vi.mocked(api.getGradeAppeal).mockResolvedValue(ticket);
+  render(<GradeAppealDialog contestId="c1" appealId={7} managing inline showContext={false} onClose={vi.fn()} onChanged={vi.fn()} />);
+  expect(await screen.findByText("Please review")).toBeInTheDocument();
+  expect(screen.queryByRole("region", { name: "申訴題目與作答" })).toBeNull();
+  expect(screen.queryByText("Saved answer")).toBeNull();
+});

@@ -1,17 +1,22 @@
 import { useCallback, useMemo, useState } from "react";
-import { Search } from "@carbon/react";
-import { UserMultiple } from "@carbon/icons-react";
+import { Close, Search as SearchIcon, UserMultiple } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import type { ClassroomDetail } from "@/core/entities/classroom.entity";
+import { SectionHeader } from "@/shared/ui/kit";
 import { MemberGrid, type MemberCardData } from "../../components/MemberTable";
-import { EmptyState } from "@/shared/ui/EmptyState";
+import styles from "./MembersPanel.module.scss";
 
 interface MembersPanelProps {
   classroom: ClassroomDetail;
+  hideHeader?: boolean;
 }
 
-export const MembersPanel: React.FC<MembersPanelProps> = ({ classroom }) => {
+export const MembersPanel: React.FC<MembersPanelProps> = ({
+  classroom,
+  hideHeader = false,
+}) => {
   const { t } = useTranslation("classroom");
+  const { t: tc } = useTranslation("common");
   const [keyword, setKeyword] = useState("");
 
   const managers: MemberCardData[] = useMemo(() => {
@@ -49,30 +54,43 @@ export const MembersPanel: React.FC<MembersPanelProps> = ({ classroom }) => {
   const totalVisible = groups.reduce((sum, g) => sum + g.members.length, 0);
 
   return (
-    <section className="classroom-admin-section">
-      <div className="classroom-admin-section__header">
-        <div className="classroom-admin-section__title">
-          <h3>{t("membersTitle", "成員列表")}</h3>
-        </div>
-      </div>
-      <div className="classroom-admin-member-search">
-        <Search
+    <section className={styles.section}>
+      {!hideHeader && (
+        <h3 className={styles.heading}>{t("membersTitle", "成員列表")}</h3>
+      )}
+      <div className={styles.searchWrap}>
+        <SearchIcon size={16} aria-hidden="true" />
+        <input
           id="classroom-member-search"
-          labelText={t("memberSearch", "搜尋成員")}
+          type="search"
+          className={styles.searchInput}
+          aria-label={t("memberSearch", "搜尋成員")}
           placeholder={t("memberSearchPlaceholder", "搜尋 username 或 email")}
-          size="md"
           value={keyword}
-          onChange={(event: React.ChangeEvent<HTMLInputElement>) => setKeyword(event.target.value)}
+          onChange={(event) => setKeyword(event.target.value)}
         />
+        {keyword ? (
+          <button
+            type="button"
+            className={styles.clearBtn}
+            aria-label={tc("button.clear", "清除")}
+            onClick={() => setKeyword("")}
+          >
+            <Close size={14} aria-hidden="true" />
+          </button>
+        ) : null}
       </div>
       {totalVisible === 0 ? (
-        <EmptyState icon={UserMultiple} title={t("memberNoResult", "找不到符合篩選條件的成員")} compact />
+        <div className={styles.empty}>
+          <UserMultiple size={20} aria-hidden="true" />
+          <span>{t("memberNoResult", "找不到符合篩選條件的成員")}</span>
+        </div>
       ) : (
-        <div className="classroom-admin-member-groups">
+        <div className={styles.groups}>
           {groups.map((group) =>
             group.members.length > 0 ? (
-              <div key={group.key} className="classroom-admin-member-group">
-                <h4 className="classroom-admin-member-group__title">{group.label}</h4>
+              <div key={group.key}>
+                <SectionHeader count={group.members.length}>{group.label}</SectionHeader>
                 <MemberGrid members={group.members} />
               </div>
             ) : null,

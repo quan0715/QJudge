@@ -6,6 +6,7 @@ import { useState, type ReactNode } from "react";
 import { WorkbenchRailHeader } from "./workbench/WorkbenchRailHeader";
 import type { ExamPaper, ExamQuestion } from "@/core/entities/contest.entity";
 import type { GradingAnswerRow } from "./grading/gradingTypes";
+import type { GradeAppeal } from "@/core/entities/gradeAppeal.entity";
 import ContestGradingWorkbenchScreen from "./ContestGradingWorkbenchScreen";
 
 const mocks = vi.hoisted(() => ({
@@ -31,10 +32,20 @@ const mocks = vi.hoisted(() => ({
   },
   suggestions: {} as Record<string, { score: number | null; reason: string; synced: boolean }>,
   suggest: { start: vi.fn(), adopt: vi.fn(), skip: vi.fn() },
+  published: false,
+  appeals: [] as GradeAppeal[],
+}));
+vi.mock("@/features/contest/hooks/useGradeAppeals", () => ({
+  useGradeAppeals: (_contestId: string, enabled: boolean) => ({
+    appeals: enabled ? mocks.appeals : [], loading: false, error: "", refresh: vi.fn(), updateAppeal: vi.fn(),
+  }),
+}));
+vi.mock("@/features/contest/components/GradeAppealDialog", () => ({
+  default: ({ appealId }: { appealId: number }) => <div data-testid="appeal-dialog">appeal {appealId}</div>,
 }));
 
 vi.mock("@/features/contest/contexts", () => ({
-  useContest: () => ({ contest: { id: "exam", resultsPublished: false } }),
+  useContest: () => ({ contest: { id: "exam", resultsPublished: mocks.published } }),
 }));
 vi.mock("@/features/auth/contexts/AuthContext", () => ({
   useAuth: () => ({ user: { id: 1 } }),
@@ -164,6 +175,8 @@ function edit(label: string, score: number, feedback: string, index: number) {
 beforeEach(() => {
   sessionStorage.clear();
   vi.clearAllMocks();
+  mocks.published = false;
+  mocks.appeals = [];
   mocks.suggestions = {};
   mocks.batch.aiWrittenAnswerIds = new Set(["s2-c"]);
   mocks.batch.sessionId = null;
@@ -207,6 +220,28 @@ describe("grading workbench", () => {
       ["s1-b", 1, "Partial"],
     ]);
     await waitFor(() => expect(expandedRow("s2")).toBeInTheDocument());
+  });
+
+  it("waits for an active save and refreshes the lifecycle count after grading", async () => {
+    const client = new QueryClient();
+    const key = ["exam-grading-progress", "exam"];
+    client.setQueryData(key, { graded: 1, pending: 1 });
+    const pending = Promise.withResolvers<void>();
+    mocks.gradeAnswer.mockReturnValueOnce(pending.promise);
+    let flush: (() => Promise<void>) | null = null;
+    render(<QueryClientProvider client={client}><MemoryRouter initialEntries={["/?grading_question=a&grading_student=s1"]}>
+      <ContestGradingWorkbenchScreen gradeAction={<button>Finish</button>} registerBeforeLeave={(fn) => { flush = fn; }} />
+    </MemoryRouter></QueryClientProvider>);
+    await screen.findByRole("textbox", { name: "1(a)" });
+    edit("1(a)", 2, "Review", 0);
+    fireEvent.click(screen.getByRole("button", { name: "儲存並下一位" }));
+    await waitFor(() => expect(mocks.gradeAnswer).toHaveBeenCalled());
+    const left = vi.fn();
+    const leaving = flush!().then(left);
+    expect(left).not.toHaveBeenCalled();
+    pending.resolve();
+    await leaving;
+    await waitFor(() => expect(client.getQueryState(key)?.isInvalidated).toBe(true));
   });
 
   it("keeps the failed draft on partial failure", async () => {
@@ -443,3 +478,93 @@ describe("grading workbench", () => {
 });
 
 vi.mock("./grading/workbench/useGradeCsvProgress", () => ({ useGradeCsvProgress: () => ({progress: {}}) }));
+
+describe("grade appeals in the workbench", () => {
+  const appeal = {
+    id: 31, exam_answer: 5, question_id: "c", question_order: 2, question_label: "2", question_prompt: "Write a bill",
+    student_id: "s2" as unknown as number, student_username: "s2", status: "open", waiting_for: "staff",
+    created_at: "2026-11-01T00:00:00Z", closed_at: null, closed_by: null, last_message_at: "2026-11-02T00:00:00Z",
+  } as GradeAppeal;
+
+  it("lists appeals under the questions once results are published", async () => {
+    mocks.published = true;
+    mocks.appeals = [appeal];
+    await setup();
+    expect(screen.getByRole("list", { name: "成績申訴" })).toBeVisible();
+  });
+
+  it("hides the appeals section before results are published", async () => {
+    mocks.appeals = [appeal];
+    await setup();
+    expect(screen.queryByRole("list", { name: "成績申訴" })).toBeNull();
+  });
+
+  it("opens the appealed answer from the rail", async () => {
+    mocks.published = true;
+    mocks.appeals = [appeal];
+    await setup();
+    fireEvent.click(within(screen.getByRole("list", { name: "成績申訴" })).getByRole("button", { name: /s2/ }));
+    expect(await screen.findByTestId("appeal-dialog")).toHaveTextContent("appeal 31");
+    expect(expandedRow("s2")).toBeVisible();
+  });
+
+  it("marks a student row that has an appeal", async () => {
+    mocks.published = true;
+    mocks.appeals = [appeal];
+    await setup("grading_question=c");
+    const studentRow = (name: string) => screen.getByRole("button", { name: new RegExp(`^${name}`), expanded: false });
+    expect(studentRow("s2")).toHaveTextContent("等待教師回覆");
+    expect(studentRow("s1")).not.toHaveTextContent("等待教師回覆");
+  });
+
+  it("opens the appeal picked in the rail when a student has two in one group", async () => {
+    mocks.published = true;
+    mocks.appeals = [
+      { ...appeal, id: 40, question_id: "a", question_label: "1(a)", status: "closed", waiting_for: "student" } as GradeAppeal,
+      { ...appeal, id: 41, question_id: "b", question_label: "1(b)" } as GradeAppeal,
+      { ...appeal, id: 42, question_id: "a", question_label: "1(a)", student_id: "s1" as unknown as number, student_username: "s1", status: "closed", waiting_for: "student" } as GradeAppeal,
+    ];
+    await setup("grading_question=a");
+    const rail = within(screen.getByRole("list", { name: "成績申訴" }));
+    fireEvent.click(rail.getByRole("button", { name: /s2.*1\(a\)/ }));
+    expect(await screen.findByTestId("appeal-dialog")).toHaveTextContent("appeal 40");
+    fireEvent.click(rail.getByRole("button", { name: /s2.*1\(b\)/ }));
+    expect(await screen.findByTestId("appeal-dialog")).toHaveTextContent("appeal 41");
+    expect(rail.getByRole("button", { name: /s2.*1\(b\)/ })).toHaveAttribute("aria-current", "true");
+  });
+
+  it("clears the row filters when an appeal is picked", async () => {
+    mocks.published = true;
+    mocks.appeals = [appeal];
+    await setup();
+    fireEvent.change(screen.getByRole("searchbox", { name: "搜尋學生" }), { target: { value: "nobody" } });
+    fireEvent.click(within(screen.getByRole("list", { name: "成績申訴" })).getByRole("button", { name: /s2/ }));
+    expect(await screen.findByTestId("appeal-dialog")).toHaveTextContent("appeal 31");
+    expect(screen.getByRole("searchbox", { name: "搜尋學生" })).toHaveValue("");
+  });
+
+  it("renders focused 2-pane workspace without question rail or analytics when workspace is set (without gradeAction)", async () => {
+    mocks.published = true;
+    mocks.appeals = [appeal];
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter initialEntries={["/?grading_question=a"]}>
+          <ContestGradingWorkbenchScreen workspace />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    const contextPane = await screen.findByRole("complementary", { name: "題目與詳解" });
+    expect(screen.queryByRole("navigation", { name: "題目" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "作答統計" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /完成批改|Finish/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /更多操作/ })).toBeNull();
+    expect(within(contextPane).getByText("Prompt a")).toBeInTheDocument();
+    expect(within(contextPane).getByText("0 / 2")).toBeInTheDocument();
+
+    fireEvent.click(within(contextPane).getByRole("button", { name: "下一題" }));
+    expect(await within(contextPane).findByText("2 / 2")).toBeInTheDocument();
+    expect(within(contextPane).getByText(/申訴 1/)).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "作答" })).toBeInTheDocument();
+  });
+});

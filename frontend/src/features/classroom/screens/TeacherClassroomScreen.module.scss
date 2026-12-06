@@ -1,0 +1,44 @@
+.toolbar {
+  flex: none;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.content {
+  width: min(1000px, calc(100% - 64px));
+  margin: 32px auto;
+}
+
+.groups {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.progressStack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.progressTrack {
+  width: 84px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--qj-border);
+  overflow: hidden;
+}
+
+.progressFill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--qj-text);
+}
+
+@media (max-width: 672px) {
+  .content {
+    width: calc(100% - 32px);
+    margin: 20px auto;
+  }
+}

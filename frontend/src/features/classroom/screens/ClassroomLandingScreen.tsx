@@ -1,20 +1,23 @@
 import { useEffect, useState } from "react";
+import { Add } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
-import { Button } from "@carbon/react";
-import { Add } from "@carbon/icons-react";
 import type { Classroom } from "@/core/entities/classroom.entity";
+import {
+  StandaloneWorkspaceTopBar,
+  TeacherWorkspaceFrame,
+} from "@/features/app/components/workspace/TeacherWorkspaceChrome";
 import { useAuth } from "@/features/auth/contexts/AuthContext";
-import { useToast } from "@/shared/contexts/ToastContext";
-import { EmptyState } from "@/shared/ui/EmptyState";
 import {
   createClassroom,
   getClassrooms,
 } from "@/infrastructure/api/repositories/classroom.repository";
 import { readLastClassroomId } from "@/infrastructure/browser/lastClassroom";
-import { pickLandingClassroom } from "../domain/classroomLanding";
+import { useToast } from "@/shared/contexts/ToastContext";
+import { AppShell, Button } from "@/shared/ui/kit";
 import { ClassroomSkeleton } from "../components/ClassroomSkeleton";
 import { CreateClassroomModal } from "../components/CreateClassroomModal";
+import { pickLandingClassroom } from "../domain/classroomLanding";
 import styles from "./ClassroomLandingScreen.module.scss";
 
 type LandingState =
@@ -61,9 +64,13 @@ const ClassroomLandingScreen = () => {
 
   if (state.status === "error") {
     return (
-      <div className={styles.root}>
-        <EmptyState title={t("loadFailed", "載入教室失敗")} />
-      </div>
+      <TeacherWorkspaceFrame>
+        <AppShell topBar={<StandaloneWorkspaceTopBar label={t("landing.title", "教室")} />}>
+          <div className={styles.empty}>
+            <p className={styles.emptyTitle}>{t("loadFailed", "載入教室失敗")}</p>
+          </div>
+        </AppShell>
+      </TeacherWorkspaceFrame>
     );
   }
 
@@ -74,26 +81,29 @@ const ClassroomLandingScreen = () => {
   if (target) return <Navigate to={`/classrooms/${target.id}`} replace />;
 
   return (
-    <div className={styles.root}>
-      <EmptyState
-        title={t("landing.emptyTitle", "尚未加入任何教室")}
-        action={
-          canCreate ? (
-            <Button kind="primary" size="md" renderIcon={Add} onClick={() => setCreateOpen(true)}>
+    <TeacherWorkspaceFrame>
+      <AppShell topBar={<StandaloneWorkspaceTopBar label={t("landing.title", "教室")} />}>
+        <div className={styles.empty}>
+          <p className={styles.emptyTitle}>
+            {t("landing.emptyTitle", "尚未加入任何教室")}
+          </p>
+          {canCreate ? (
+            <Button kind="primary" onClick={() => setCreateOpen(true)}>
+              <Add size={16} aria-hidden="true" />
               {t("landing.create", "建立教室")}
             </Button>
-          ) : undefined
-        }
-      />
-      {/* Mounted only while open: the header's switcher has its own. */}
-      {canCreate && createOpen && (
-        <CreateClassroomModal
-          open
-          onClose={() => setCreateOpen(false)}
-          onSubmit={handleCreate}
-        />
-      )}
-    </div>
+          ) : null}
+        </div>
+        {/* Mounted only while open: the header's switcher has its own. */}
+        {canCreate && createOpen && (
+          <CreateClassroomModal
+            open
+            onClose={() => setCreateOpen(false)}
+            onSubmit={handleCreate}
+          />
+        )}
+      </AppShell>
+    </TeacherWorkspaceFrame>
   );
 };
 

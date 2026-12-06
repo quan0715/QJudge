@@ -2,12 +2,12 @@
   "activitySchedule": {
     "announcementLabel": "公告",
     "previewDescription": "說明",
-    "previewDescriptionEmpty": "這個競賽目前沒有補充說明。",
+    "previewDescriptionEmpty": "這場考試目前沒有補充說明。",
     "previewEndTime": "結束時間",
-    "previewEnter": "前往競賽",
+    "previewEnter": "前往考試",
     "previewParticipants": "參與人數",
     "previewStartTime": "開始時間",
-    "previewTypeExam": "考試 / 競賽"
+    "previewTypeExam": "考試"
   },
   "addMembers": "新增成員",
   "addMembersFailed": "新增成員失敗",
@@ -188,5 +188,34 @@
     "draft": "草稿",
     "unpublished": "未發布",
     "submittedProgress": "{{submitted}} / {{total}} 交卷"
+  },
+  "classroomPage": {
+    "tabs": {
+      "exams": "考試",
+      "announcements": "公告",
+      "members": "成員",
+      "gradebook": "成績總表"
+    },
+    "groups": {
+      "running": "進行中",
+      "upcoming": "即將開始",
+      "drafts": "草稿",
+      "ended": "已結束"
+    },
+    "status": {
+      "draft": "草稿",
+      "resultsPublished": "成績已公布",
+      "resultsUnpublished": "成績未公布"
+    },
+    "createExam": "建立考試",
+    "settingsTitle": "教室設定",
+    "navigation": "教室導覽",
+    "memberCounts": "學生 {{students}} 人 · 助教 {{tas}} 人",
+    "submittedSuffix": "/ {{total}} 交卷",
+    "archiveClassroom": "封存教室",
+    "archiveConfirm": "確定要封存「{{name}}」？",
+    "archive": "封存",
+    "archived": "教室已封存",
+    "archiveFailed": "無法封存教室"
   }
 }

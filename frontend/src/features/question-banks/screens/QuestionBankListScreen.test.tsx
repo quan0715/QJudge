@@ -15,6 +15,10 @@ vi.mock("@/infrastructure/api/repositories/questionBank.repository", () => ({
 vi.mock("@/features/auth/contexts/AuthContext", () => ({
   useAuth: () => ({ user: { id: 7, username: "teacher", role: "teacher" } }),
 }));
+vi.mock("@/features/app/components/workspace/TeacherWorkspaceChrome", () => ({
+  TeacherWorkspaceFrame: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+  StandaloneWorkspaceTopBar: () => null,
+}));
 vi.mock("../components/CreateBankModal", () => ({
   CreateBankModal: ({
     open,
@@ -65,7 +69,7 @@ describe("QuestionBankListScreen", () => {
       expect(await screen.findAllByText(`題庫 ${i}`)).not.toHaveLength(0);
     }
     expect(screen.queryByText("顯示更多")).toBeNull();
-    expect(screen.getByRole("heading", { name: "我的題庫", level: 2 })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "我的題庫", level: 1 })).toBeInTheDocument();
   });
 
   it("shows only a title when there are no banks", async () => {

@@ -5,7 +5,6 @@ import { I18nextProvider } from "react-i18next";
 import { HelmetProvider } from "react-helmet-async";
 
 import i18n from "@/i18n";
-import ExamPreviewLayout from "@/features/app/components/workspace/ExamPreviewLayout";
 import MainLayout from "@/features/app/components/MainLayout";
 import ErrorBoundary from "@/features/app/components/ErrorBoundary";
 import {
@@ -35,7 +34,7 @@ import {
   classroomContestAdminRoute,
   classroomContestAttendanceProjectionRoute,
   classroomContestAttendanceScanRoute,
-  classroomExamPreviewRoute,
+  classroomExamPreviewRoutes,
   classroomExamPrecheckRoute,
   classroomExamWelcomeRoute,
   classroomExamReceiptRoute,
@@ -127,11 +126,8 @@ function App() {
                         {/* Protected Routes (Dashboard, Problems, etc.) */}
                         <Route element={<RequireAuth />}>
                           <Route element={<RequireCompletedOnboarding />}>
-                            <Route element={<MainLayout />}>
-                              {classroomLandingRoute}
-                              {/* Classroom Detail - inside MainLayout for shared sidebar */}
-                              {classroomDetailRoute}
-                            </Route>
+                            {classroomLandingRoute}
+                            {classroomDetailRoute}
 
                             {/* Classroom Contest - ContestProvider wraps MainLayout/WorkspaceShell */}
                             <Route
@@ -151,13 +147,9 @@ function App() {
 
                             {/* Classroom management follows classroom membership, not platform role. */}
                             <Route element={<RequireClassroomManager />}>
-                              <Route element={<MainLayout />}>
-                                {classroomContestAdminRoute}
-                              </Route>
+                              {classroomContestAdminRoute}
                               {classroomContestAttendanceProjectionRoute}
-                              <Route element={<ExamPreviewLayout />}>
-                                {classroomExamPreviewRoute}
-                              </Route>
+                              {classroomExamPreviewRoutes}
                             </Route>
                           </Route>
 
@@ -166,8 +158,8 @@ function App() {
                         {/* Teacher/Admin Routes */}
                         <Route element={<RequireTeacherOrAdmin />}>
                           <Route element={<RequireCompletedOnboarding />}>
+                            {questionBankListRoute}
                             <Route element={<MainLayout />}>
-                              {questionBankListRoute}
                               {questionBankDetailRoute}
                               <Route
                                 path="/chat"

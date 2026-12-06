@@ -114,9 +114,11 @@ describe("StudentExamsPanel", () => {
     expect(row).toHaveTextContent("紙本");
   });
 
-  it("ended row shows score / max when results are published", () => {
+  it("ended row shows red-pen score / max when results are published", () => {
     renderPanel(classroomWith(), [{ contestId: "e1", submitted: true, score: 86, maxScore: 100 }]);
-    expect(rowOf("作業 5")).toHaveTextContent("86 / 100");
+    const row = rowOf("作業 5");
+    expect(row).toHaveTextContent("86 / 100");
+    expect(within(row).getByText("86").closest("[data-ink]")).toHaveAttribute("data-ink", "true");
   });
 
   it("shows 0 / 100 for a zero score", () => {
@@ -171,5 +173,11 @@ describe("StudentExamsPanel", () => {
   it("shows the classroom description as one line when present and nothing when empty", () => {
     renderPanel(classroomWith({ description: "週三 13:20 工程三館" }));
     expect(screen.getByText("週三 13:20 工程三館")).toBeInTheDocument();
+  });
+
+  it("renders pin icon on pinned announcements in the rail", () => {
+    renderPanel(classroomWith({ announcements: [announcement("p", true)] }));
+    const pinnedBtn = screen.getByRole("button", { name: /公告 p/ });
+    expect(pinnedBtn.querySelector("svg[aria-hidden='true']")).toBeInTheDocument();
   });
 });

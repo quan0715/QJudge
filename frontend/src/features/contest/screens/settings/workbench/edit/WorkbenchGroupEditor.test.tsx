@@ -88,10 +88,10 @@ describe("group editor", () => {
     );
     expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
   });
-  it("autosaves the changed group title after 1000ms", async () => {
+  it.each([false, true])("saves the group title with attempts locked=%s", async (locked) => {
     vi.useFakeTimers();
     const props = base();
-    render(<WorkbenchGroupEditor {...props} />);
+    render(<WorkbenchGroupEditor {...props} locked={locked} />);
     fireEvent.change(screen.getByRole("textbox", { name: "題組標題" }), {
       target: { value: "新標題" },
     });

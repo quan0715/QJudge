@@ -31,8 +31,10 @@ interface ProblemFullPageSolveProps {
   menuPanel?: React.ReactNode;
   /** Disable text selection/copy for exam mode */
   disableCopy?: boolean;
-  /** Disable submission button */
+  /** Disable both sample runs and formal submissions. */
   submissionDisabled?: boolean;
+  /** Allow sample runs only in the teacher preview. */
+  testOnly?: boolean;
   /** Contest-scoped submissions tab content */
   renderSubmissions: () => React.ReactNode;
   /** Footer under the statement, e.g. previous / next question. */
@@ -61,6 +63,7 @@ const ProblemSolveSession: React.FC<ProblemFullPageSolveProps & { userId: string
   menuPanel,
   disableCopy = false,
   submissionDisabled = false,
+  testOnly = false,
   renderSubmissions,
   userId,
   statementFooter,
@@ -174,7 +177,7 @@ const ProblemSolveSession: React.FC<ProblemFullPageSolveProps & { userId: string
             collapsed={!solver.resultOpen}
             onToggle={solver.toggleResult}
             onRunTest={submissionDisabled ? undefined : solver.runTest}
-            onSubmit={submissionDisabled ? undefined : handleSubmit}
+            onSubmit={submissionDisabled || testOnly ? undefined : handleSubmit}
             testDisabled={solver.testRunning}
             submitDisabled={solver.submitting}
             renderSubmissions={renderSubmissions}

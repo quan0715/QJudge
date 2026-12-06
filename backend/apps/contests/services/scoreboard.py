@@ -103,6 +103,7 @@ class ScoreboardService:
                 stats[participant.user.id]["problems"][problem_key] = {
                     "status": status_default,
                     "tries": 0,
+                    "submission_count": 0,
                     "time": 0,
                     "pending": False,
                     "score": 0,
@@ -120,10 +121,13 @@ class ScoreboardService:
 
             problem_stats = stats[user_id]["problems"][problem_id]
 
+            problem_stats["submission_count"] += 1
             if problem_stats["status"] == "AC":
                 continue
 
             if submission.status == "SE":
+                if not problem_stats["tries"]:
+                    problem_stats["status"] = "SE"
                 continue
 
             if submission.status in ["pending", "judging"]:
@@ -134,6 +138,7 @@ class ScoreboardService:
             max_problem_score = max_score_by_problem.get(problem_id, 0)
 
             if submission.status == "AC":
+                problem_stats["pending"] = False
                 problem_stats["status"] = "AC"
                 start_time = contest.start_time or contest.created_at
                 time_diff = submission.created_at - start_time

@@ -99,6 +99,7 @@ const CodingProblemPreviewCard: React.FC<CodingProblemPreviewCardProps> = ({
           {!frozen && onPointerDownDrag && (
             <div
               className={examStyles.dragIndicator}
+              data-drag-handle=""
               data-testid={`coding-card-reorder-${contestProblemId}`}
               onPointerDown={(e) => {
                 e.stopPropagation();

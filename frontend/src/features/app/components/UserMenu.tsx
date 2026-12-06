@@ -30,6 +30,7 @@ interface UserMenuProps {
   contest?: ContestDetail | null;
   onContestRefresh?: () => void;
   settingsOnly?: boolean;
+  square?: boolean;
 }
 
 export const UserMenu: React.FC<UserMenuProps> = ({
@@ -38,6 +39,7 @@ export const UserMenu: React.FC<UserMenuProps> = ({
   contestMode = false,
   contest,
   settingsOnly,
+  square,
 }) => {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
@@ -145,6 +147,7 @@ export const UserMenu: React.FC<UserMenuProps> = ({
         ref={triggerRef}
         data-testid="user-menu-toggle-btn"
         type="button"
+        data-square={square || undefined}
         className={`user-menu-trigger ${isExpanded ? "user-menu-trigger--active" : ""}`}
         aria-label={t("header.userMenu")}
         aria-controls="user-menu-panel"

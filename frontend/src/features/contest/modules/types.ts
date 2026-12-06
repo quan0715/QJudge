@@ -46,7 +46,8 @@ export type ContestExportTarget =
   | "exam-question"
   | "exam-answer"
   | "coding-pdf"
-  | "coding-markdown";
+  | "coding-markdown"
+  | "results-csv";
 
 export interface ContestStudentModule {
   getSolveRenderer: () => ContestSolveRenderer;

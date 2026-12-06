@@ -1,0 +1,41 @@
+.marker {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  font-size: 12px;
+  line-height: 1;
+  transition: background-color 200ms ease, color 200ms ease, border-color 200ms ease;
+
+  &[data-state="current"] {
+    background: var(--qj-button);
+    color: var(--qj-on-button);
+  }
+
+  &[data-state="done"] {
+    background: var(--qj-surface-selected);
+  }
+
+  &[data-state="upcoming"] {
+    border: 1px solid var(--qj-border-strong);
+    color: var(--qj-text-muted);
+  }
+}
+
+.muted,
+.meta {
+  color: var(--qj-text-muted);
+}
+
+.meta {
+  font-size: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marker {
+    transition: none;
+  }
+}

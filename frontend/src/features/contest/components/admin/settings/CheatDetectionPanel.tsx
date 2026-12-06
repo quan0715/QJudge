@@ -4,6 +4,7 @@ import { ActionRow, Section } from "@/shared/layout/SettingsPanel";
 import type { ContestSettingsPanelProps } from "./contestSettingsPanel.types";
 
 export default function CheatDetectionPanel({
+  inline = false,
   t,
   form,
   getState,
@@ -27,7 +28,7 @@ export default function CheatDetectionPanel({
       <ActionRow
         label={t("settings.enableExamMode")}
         labelId="settings-exam-mode-label"
-        description={t(
+        description={inline ? undefined : t(
           "settings.enableExamModeDesc",
           "考生須使用可分享螢幕的電腦作答，並固定偵測全螢幕、多螢幕與滑鼠離開。"
         )}
@@ -53,7 +54,7 @@ export default function CheatDetectionPanel({
       <ActionRow
         label={t("settings.anticheat.requireWebcam", "要求 Webcam")}
         labelId="settings-require-webcam-label"
-        description={t(
+        description={inline ? undefined : t(
           "settings.anticheat.requireWebcamDesc",
           "考生除了分享螢幕，也需開啟 Webcam。"
         )}

@@ -1,16 +1,18 @@
+import type { ReactNode } from "react";
 import { Outlet, useLocation, useOutletContext } from "react-router-dom";
 import { Content } from "@carbon/react";
 import { WorkspaceShell } from "@/features/chatbot/components/workspace/WorkspaceShell";
 import { ExamWorkspaceShell } from "@/features/contest/components/layout/ExamWorkspaceShell";
 import styles from "./MainLayout.module.scss";
 
-const MainLayout = () => {
+const MainLayout = ({ children }: { children?: ReactNode }) => {
   const location = useLocation();
   const outletContext = useOutletContext<unknown>();
+  const content = children ?? <Outlet context={outletContext} />;
   const isChatPage = location.pathname.startsWith("/chat");
 
   const examRoute = /^\/classrooms\/[^/]+\/contest\/[^/]+(\/solve(?:\/[^/]+)?)?\/?$/.exec(location.pathname);
-  if (examRoute) return <ExamWorkspaceShell key={examRoute[1] ? "solve" : "overview"} dashboard={!examRoute[1]}><Outlet context={outletContext} /></ExamWorkspaceShell>;
+  if (examRoute) return <ExamWorkspaceShell key={examRoute[1] ? "solve" : "overview"} dashboard={!examRoute[1]}>{content}</ExamWorkspaceShell>;
   const isClassroomDetail = /^\/classrooms\/[^/]+\/?$/.test(location.pathname);
 
   return (
@@ -19,13 +21,13 @@ const MainLayout = () => {
         <WorkspaceShell omitAppSidebar={isClassroomDetail}>
           {isChatPage ? (
             <div style={{ flex: 1, height: "100%", overflow: "hidden", display: "flex", flexDirection: "column" }}>
-              <Outlet context={outletContext} />
+              {content}
             </div>
           ) : (
             <Content
               className={styles.content}
             >
-              <Outlet context={outletContext} />
+              {content}
             </Content>
           )}
         </WorkspaceShell>

@@ -1,7 +1,10 @@
-import { render, screen } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
-
+import {
+  PageHeaderActionsProvider,
+  usePageHeaderActionsSlot,
+} from "@/features/app/contexts/PageHeaderActionsContext";
 import type { ContestDetail, ExamQuestion } from "@/core/entities/contest.entity";
 import type { CodingProblemDetail } from "@/core/entities/problem.entity";
 import StudentExamDemoScreen from "./StudentExamDemoScreen";
@@ -42,14 +45,14 @@ vi.mock("../../components/exam/PaperExamCore", () => ({
 
 vi.mock("@/features/problems/components/solve/editorview/ProblemFullPageSolve", () => ({
   ProblemFullPageSolve: ({
-    submissionDisabled,
+    testOnly,
     renderSubmissions,
   }: {
-    submissionDisabled?: boolean;
+    testOnly?: boolean;
     renderSubmissions: () => React.ReactNode;
   }) => (
     <div data-testid="coding-editor-preview">
-      {submissionDisabled ? "execution-and-submission-disabled" : "submission-enabled"}
+      {testOnly ? "test-only" : "submission-enabled"}
       {renderSubmissions()}
     </div>
   ),
@@ -98,15 +101,29 @@ const buildContest = (contestType: ContestDetail["contestType"]): ContestDetail 
   ],
 } as ContestDetail);
 
+const HeaderSlotHost = () => {
+  const actions = usePageHeaderActionsSlot();
+  return <header>{actions}</header>;
+};
+
+const Where = () => <div data-testid="where">{useLocation().pathname}</div>;
+
 const renderScreen = () => render(
-  <MemoryRouter initialEntries={["/classrooms/classroom-1/contest/contest-1/exam-preview"]}>
-    <Routes>
-      <Route
-        path="/classrooms/:classroomId/contest/:contestId/exam-preview"
-        element={<StudentExamDemoScreen />}
-      />
-    </Routes>
-  </MemoryRouter>,
+  <PageHeaderActionsProvider>
+    <MemoryRouter initialEntries={["/classrooms/classroom-1/contest/contest-1/exam-preview/solve"]}>
+      <HeaderSlotHost />
+      <Routes>
+        <Route
+          path="/classrooms/:classroomId/contest/:contestId/exam-preview/solve"
+          element={<StudentExamDemoScreen />}
+        />
+        <Route
+          path="/classrooms/:classroomId/contest/:contestId/exam-preview/submitted"
+          element={<Where />}
+        />
+      </Routes>
+    </MemoryRouter>
+  </PageHeaderActionsProvider>,
 );
 
 describe("StudentExamDemoScreen", () => {
@@ -121,7 +138,7 @@ describe("StudentExamDemoScreen", () => {
 
     renderScreen();
 
-    expect(await screen.findByTestId("coding-editor-preview")).toHaveTextContent("submission-enabled");
+    expect(await screen.findByTestId("coding-editor-preview")).toHaveTextContent("test-only");
     expect(screen.getByTestId("contest-problem-submissions")).toHaveAttribute(
       "data-coding-problem-id",
       codingProblem.id,
@@ -137,6 +154,7 @@ describe("StudentExamDemoScreen", () => {
 
     expect(await screen.findByTestId("paper-exam-preview")).toBeInTheDocument();
   });
+
   it("renders the shared stem and consecutive labels for an expanded question group", async () => {
     mocks.getContest.mockResolvedValue({ ...buildContest("paper_exam"), problems: [] });
     const group = { id: "g", title: "Reading", sharedStemMarkdown: "Shared reading passage", expandQuestionNumbers: true, totalScore: 2 };
@@ -149,5 +167,34 @@ describe("StudentExamDemoScreen", () => {
     expect(await screen.findByText("Shared reading passage")).toBeInTheDocument();
     expect(screen.getByText("1–2. · Reading")).toBeInTheDocument();
     expect(screen.getByTestId("exam-question-card-a")).toBeInTheDocument();
+  });
+
+  it("opens HandInCheck on submit and navigates to preview receipt when confirmed", async () => {
+    mocks.getContest.mockResolvedValue({ ...buildContest("paper_exam"), problems: [] });
+    const questions = [
+      {
+        id: "q1",
+        prompt: "Choose A",
+        questionType: "single_choice",
+        options: ["A", "B"],
+        score: 5,
+        order: 0,
+      },
+    ] as ExamQuestion[];
+    mocks.getExamPaper.mockResolvedValue({ questions, groups: [], sections: [], blocks: [] });
+
+    renderScreen();
+
+    const submitTrigger = await screen.findByTestId("preview-exam-open-submit-btn");
+    fireEvent.click(submitTrigger);
+
+    expect(screen.getByTestId("paper-exam-submit-review-modal")).toBeVisible();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /answering\.submit\.confirmButton/ }));
+    });
+
+    expect(screen.getByTestId("where")).toHaveTextContent(
+      "/classrooms/classroom-1/contest/contest-1/exam-preview/submitted",
+    );
   });
 });

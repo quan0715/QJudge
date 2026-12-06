@@ -1,0 +1,8 @@
+.submissions {
+  min-width: 0;
+  padding: 24px 32px;
+}
+
+@media (max-width: 640px) {
+  .submissions { padding-inline: 16px; }
+}

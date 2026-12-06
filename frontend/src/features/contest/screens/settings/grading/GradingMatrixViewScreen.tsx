@@ -14,6 +14,8 @@ interface GradingMatrixViewScreenProps {
   }[];
   answersByQuestion: Map<string, GradingAnswerRow[]>;
   onSelectCell: (questionId: string, studentId: string) => void;
+  /** "fill" stretches into a fixed-height panel; "content" grows with its rows inside a scrolling page. */
+  fit?: "fill" | "content";
 }
 
 type CellState = "graded" | "pending" | "empty";
@@ -23,6 +25,7 @@ export default function GradingMatrixViewScreen({
   students,
   answersByQuestion,
   onSelectCell,
+  fit = "fill",
 }: GradingMatrixViewScreenProps) {
   const { t } = useTranslation("contest");
   const gridRef = useRef<HTMLDivElement | null>(null);
@@ -175,7 +178,7 @@ export default function GradingMatrixViewScreen({
   const colCount = questionProgress.length;
 
   return (
-    <div className={styles.root}>
+    <div className={fit === "content" ? `${styles.root} ${styles.fitContent}` : styles.root}>
       <div className={styles.header}>
         <div className={styles.summary}>
           <span>{t("grading.matrixGradedCount", "已批改 {{count}}", { count: matrixSummary.graded })}</span>

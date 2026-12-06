@@ -171,7 +171,6 @@
   },
   "user": {
     "management": {
-      "activateTeacher": "教員権限を有効化",
       "activationInvite": {
         "copied": "コピーしました",
         "copy": "リンクをコピー",
@@ -180,7 +179,8 @@
         "send": "リンクを生成",
         "sending": "生成中...",
         "sent": "教員有効化リンクを生成しました",
-        "title": "教員招待による有効化"
+        "title": "教員招待による有効化",
+        "description": "教員用の招待リンクを発行します。受け取った方がログインまたは新規登録すると、教員として利用できます。リンクは1回限り有効です。"
       },
       "adminPermissionNote": "管理者に設定すると、そのユーザーには完全なシステム管理権限が付与されます。",
       "columns": {
@@ -215,13 +215,11 @@
         "completed": "完了",
         "pending": "未完了"
       },
-      "revokeTeacher": "学生に戻す",
       "searchFailed": "検索に失敗しました",
       "searchFailedRetry": "検索に失敗しました。後でもう一度お試しください",
       "searchLabel": "ユーザー検索（任意）",
       "searchPlaceholder": "ユーザー名またはメールアドレスでフィルタリング...",
       "searchResults": "検索結果（{{count}}件）",
-      "sendTeacherInvite": "有効化リンクを生成",
       "summary": {
         "pendingOnboarding": "未完了オンボーディング",
         "teachers": "有効化された教員",
@@ -229,7 +227,14 @@
       },
       "title": "ユーザー管理",
       "updateFailed": "更新に失敗しました",
-      "updateFailedRetry": "更新に失敗しました。後でもう一度お試しください"
+      "updateFailedRetry": "更新に失敗しました。後でもう一度お試しください",
+      "passwordReset": {
+        "generate": "パスワード再設定リンクを発行",
+        "title": "パスワード再設定リンク",
+        "description": "{{user}} にこのリンクを渡してください。本人が新しいパスワードを設定できます。リンクは {{minutes}} 分間有効で、使用できるのは1回だけです。",
+        "failed": "パスワード再設定リンクを発行できませんでした"
+      },
+      "changeRole": "ロールを変更"
     },
     "role": {
       "admin": "管理者",

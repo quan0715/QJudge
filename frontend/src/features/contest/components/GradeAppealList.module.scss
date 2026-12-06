@@ -1,0 +1,66 @@
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  padding: 10px 16px;
+  border: 0;
+  border-bottom: 1px solid var(--qj-border);
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
+  color: var(--qj-text);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 140ms ease;
+
+  &:hover {
+    background: var(--qj-surface-hover);
+  }
+
+  &[aria-current="true"] {
+    background: var(--qj-surface-selected);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--qj-focus);
+    outline-offset: -2px;
+  }
+}
+
+.rowTop {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.who {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+  color: var(--qj-text);
+}
+
+.question {
+  flex: none;
+  font-family: var(--qj-font-numeral);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--qj-text-secondary);
+}
+
+.rowMeta {
+  display: flex;
+  align-items: center;
+}

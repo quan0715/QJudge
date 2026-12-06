@@ -2,15 +2,19 @@ import { useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Button, Theme } from "@carbon/react";
 import { MemoryRouter } from "react-router-dom";
-import { ContestAdminProvider, AdminPanelRefreshProvider } from "@/features/contest/contexts";
+import { ContestAdminProvider } from "@/features/contest/contexts";
 import { ToastProvider } from "@/shared/contexts/ToastContext";
-import AdminParticipantsPanel from "@/features/contest/screens/admin/panels/AdminParticipantsPanel";
+import { LiveWorkbench } from "@/features/contest/screens/exam/steps/proctor/live/LiveWorkbench";
+import { buildProctorOverview } from "@/features/contest/screens/exam/steps/proctor/proctorModel";
 import "@/i18n";
 import "@/styles/globals.scss";
+import "@/shared/ui/kit/tokens.scss";
 import type { ContestDetail, ContestParticipant } from "@/core/entities/contest.entity";
 import type { LiveSource } from "@/core/entities/liveMonitoring.entity";
 import type { LiveTransport } from "@/infrastructure/realtime/livekitTransport";
-import ProctorMonitorGrid from "@/features/contest/screens/admin/panels/ProctorMonitorGrid";
+import { LiveGrid } from "@/features/contest/screens/exam/steps/proctor/live/LiveGrid";
+import { screenRoster } from "@/features/contest/screens/exam/steps/proctor/live/liveWorkbenchModel";
+import type { LiveTargetSnapshot } from "@/core/entities/liveMonitoring.entity";
 
 // Synthetic tracks exercise actual video playback and Carbon layout without a server.
 const streams = new Map<LiveSource, MediaStream>();
@@ -42,8 +46,9 @@ const participants = Array.from({ length: 14 }, (_, index) => ({
   displayName: `Student ${String(index).padStart(2, "0")}`, violationCount: 0,
 } as ContestParticipant));
 
-// A running exam window so the panel's monitor mode can be switched on.
+// A synthetic exam in the live monitoring window.
 const runningContest = {
+  id: "fixtures",
   startTime: new Date(Date.now() - 60_000).toISOString(),
   endTime: new Date(Date.now() + 3_600_000).toISOString(),
 } as ContestDetail;
@@ -52,23 +57,27 @@ function Fixture() {
   const size = new URLSearchParams(location.search).get("size") === "9" ? 9 : 4;
   const [sharing, setSharing] = useState(true);
   const [page, setPage] = useState(0);
+  const snapshot: LiveTargetSnapshot = { stale: false, observedAt: null,
+    targets: sharing ? participants.slice(4).map(row => ({
+      userId: row.userId, identity: row.userId, sources: ["screen_share", "webcam"],
+    })) : [],
+  };
   return <Theme theme="white">
     <div style={{ height: "100dvh", display: "flex", flexDirection: "column" }}>
       <Button onClick={() => setSharing(!sharing)}>Toggle sharing</Button>
-      <ProctorMonitorGrid participants={participants} snapshot={{ stale: false, observedAt: null,
-        targets: sharing ? participants.slice(4).map(row => ({ userId: row.userId,
-          identity: row.userId, sources: ["screen_share", "webcam"] })) : [],
-      }} transport={transport} state="connected" size={size} page={page}
-        onPageChange={setPage} onFocus={() => {}} />
+      <LiveGrid roster={screenRoster(participants, snapshot)} snapshot={snapshot} transport={transport}
+        state="connected" size={size} page={page} onPage={setPage} onFocus={() => {}} />
     </div>
   </Theme>;
 }
 createRoot(document.getElementById("root")!).render(
-  new URLSearchParams(location.search).has("panel") ? <MemoryRouter initialEntries={["/?monitor=1"]}>
-    <ToastProvider><ContestAdminProvider autoLoad={false}><AdminPanelRefreshProvider>
+  new URLSearchParams(location.search).has("panel") ? <MemoryRouter>
+    <ToastProvider><ContestAdminProvider autoLoad={false}>
       <div style={{ height: "100dvh" }}>
-        <AdminParticipantsPanel contestId="" contest={runningContest} />
+        <LiveWorkbench classroomId="class" contest={runningContest} participants={participants}
+          overview={buildProctorOverview(runningContest, participants)} inExamWindow
+          isRefreshing={false} onRefresh={async () => {}} onOpenAnswers={() => {}} />
       </div>
-    </AdminPanelRefreshProvider></ContestAdminProvider></ToastProvider>
+    </ContestAdminProvider></ToastProvider>
   </MemoryRouter> : <Fixture />,
 );

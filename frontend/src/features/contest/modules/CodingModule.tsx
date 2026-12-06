@@ -42,6 +42,6 @@ export const codingContestModule: ContestTypeModule = {
     editorKind: "coding",
     getAvailablePanels: (contest) =>
       contest?.status === "draft" ? DRAFT_ADMIN_PANELS : CODING_ADMIN_PANELS,
-    getExportTargets: () => ["coding-pdf", "coding-markdown"],
+    getExportTargets: () => ["coding-pdf", "coding-markdown", "results-csv"],
   },
 };

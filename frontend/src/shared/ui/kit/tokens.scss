@@ -1,0 +1,125 @@
+:root {
+  color-scheme: light;
+  --qj-canvas: #f2f3f5;
+  --qj-surface: #ffffff;
+  --qj-surface-muted: #f8f9fa;
+  --qj-surface-hover: #f0f1f3;
+  --qj-surface-selected: #e8eaed;
+  --qj-border: #e4e6ea;
+  --qj-border-strong: #cfd3d9;
+  --qj-text: #1d2127;
+  --qj-text-secondary: #555c66;
+  --qj-text-muted: #8a9099;
+  --qj-button: #1d2127;
+  --qj-button-hover: #3a4049;
+  --qj-on-button: #ffffff;
+  /* Brand blue for data on dashboards, with a soft tint for tracks and a teal companion. */
+  --qj-brand: #0f62fe;
+  --qj-brand-soft: #d0e2ff;
+  --qj-teal: #007d79;
+  --qj-success: #2c7a57;
+  --qj-success-soft: #e6f3ec;
+  --qj-warning: #a5670d;
+  --qj-warning-soft: #fbf0dc;
+  --qj-danger: #c03a28;
+  --qj-danger-soft: #fbe9e6;
+  /* Teacher red pen: the published grade, never errors. */
+  --qj-ink: #d42b2b;
+  /* Light green steps for score heat; never a dark solid fill. */
+  --qj-heat-1: #f4f7f5;
+  --qj-heat-2: #eef4f1;
+  --qj-heat-3: #e0ece6;
+  --qj-heat-4: #cfe1d8;
+  --qj-heat-5: #b9d4c6;
+  --qj-heat-text: #1d4d38;
+  --qj-focus: #3b6fd6;
+  --qj-backdrop: rgb(15 16 18 / 45%);
+  --qj-shadow: 0 1px 2px rgb(16 24 40 / 4%);
+  --qj-tooltip: #2a2e35;
+  --qj-on-tooltip: #ffffff;
+
+  --qj-radius-sm: 6px;
+  --qj-radius-md: 10px;
+  --qj-bar: 48px;
+  --qj-space-1: 4px;
+  --qj-space-2: 8px;
+  --qj-space-3: 12px;
+  --qj-space-4: 16px;
+  --qj-space-5: 24px;
+  --qj-space-6: 32px;
+  --qj-space-7: 48px;
+  --qj-font: "Noto Sans TC", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", sans-serif;
+  --qj-font-numeral: "Inter", var(--qj-font);
+}
+
+[data-carbon-theme="g100"] {
+  color-scheme: dark;
+  --qj-canvas: #0f1012;
+  --qj-surface: #18191c;
+  --qj-surface-muted: #141518;
+  --qj-surface-hover: #212328;
+  --qj-surface-selected: #2a2d33;
+  --qj-border: #282a2f;
+  --qj-border-strong: #3a3d44;
+  --qj-text: #e7e9ec;
+  --qj-text-secondary: #a8aeb6;
+  --qj-text-muted: #767d86;
+  --qj-button: #41454d;
+  --qj-button-hover: #50555e;
+  --qj-on-button: #ffffff;
+  --qj-brand: #4589ff;
+  --qj-brand-soft: #0f2a5c;
+  --qj-teal: #3ddbd9;
+  --qj-success: #5cc191;
+  --qj-success-soft: #17291f;
+  --qj-warning: #e0a54a;
+  --qj-warning-soft: #2c2213;
+  --qj-danger: #f17b68;
+  --qj-danger-soft: #2f1814;
+  --qj-ink: #ff7466;
+  --qj-heat-1: #1b1e1f;
+  --qj-heat-2: #1f2a28;
+  --qj-heat-3: #243731;
+  --qj-heat-4: #2b483d;
+  --qj-heat-5: #335c4b;
+  --qj-heat-text: #c9efda;
+  --qj-focus: #7fa6ff;
+  --qj-backdrop: rgb(0 0 0 / 62%);
+  --qj-shadow: none;
+  --qj-tooltip: #e7e9ec;
+  --qj-on-tooltip: #121316;
+}
+
+@mixin qj-carbon-remap {
+  --cds-background: var(--qj-surface);
+  --cds-background-hover: var(--qj-surface-hover);
+  --cds-background-selected: var(--qj-surface-selected);
+  --cds-layer-01: var(--qj-surface);
+  --cds-layer-02: var(--qj-surface-muted);
+  --cds-layer-hover-01: var(--qj-surface-hover);
+  --cds-layer-hover-02: var(--qj-surface-hover);
+  --cds-layer-selected-01: var(--qj-surface-selected);
+  --cds-layer-accent-01: var(--qj-surface-selected);
+  --cds-field-01: var(--qj-surface-muted);
+  --cds-field-02: var(--qj-surface);
+  --cds-field-hover-01: var(--qj-surface-hover);
+  --cds-border-subtle-00: var(--qj-border);
+  --cds-border-subtle-01: var(--qj-border);
+  --cds-border-subtle-02: var(--qj-border);
+  --cds-border-strong-01: var(--qj-border-strong);
+  --cds-text-primary: var(--qj-text);
+  --cds-text-secondary: var(--qj-text-secondary);
+  --cds-text-helper: var(--qj-text-muted);
+  --cds-text-placeholder: var(--qj-text-muted);
+  --cds-icon-primary: var(--qj-text);
+  --cds-icon-secondary: var(--qj-text-secondary);
+  --cds-button-primary: var(--qj-button);
+  --cds-button-primary-hover: var(--qj-button-hover);
+  --cds-button-primary-active: var(--qj-button-hover);
+  --cds-button-tertiary: var(--qj-text);
+  --cds-button-tertiary-hover: var(--qj-surface-hover);
+  --cds-link-primary: var(--qj-text);
+  --cds-link-primary-hover: var(--qj-text-secondary);
+  --cds-focus: var(--qj-focus);
+  --cds-border-interactive: var(--qj-text);
+}

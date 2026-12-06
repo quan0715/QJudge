@@ -25,6 +25,10 @@ vi.mock("@/features/auth/contexts/AuthContext", () => ({
 vi.mock("@/shared/contexts/ToastContext", () => ({
   useToast: () => ({ showToast: vi.fn() }),
 }));
+vi.mock("@/features/app/components/workspace/TeacherWorkspaceChrome", () => ({
+  TeacherWorkspaceFrame: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+  StandaloneWorkspaceTopBar: () => null,
+}));
 vi.mock("../components/CreateClassroomModal", () => ({
   CreateClassroomModal: ({
     open,

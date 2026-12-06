@@ -214,27 +214,29 @@ class ContestExamQuestionViewSet(viewsets.ModelViewSet):
             f"Created exam question #{serializer.instance.id}"
         )
 
-    def perform_update(self, serializer):
-        contest = self._get_contest()
+    @transaction.atomic
+    def update(self, request, *args, **kwargs):
+        # Validate partial payloads against the same snapshot that is saved.
+        contest = get_object_or_404(Contest.objects.select_for_update(), pk=self.kwargs['contest_pk'])
         self._ensure_admin_permission(contest)
+        return super().update(request, *args, **kwargs)
 
+    def perform_update(self, serializer):
+        contest = serializer.context['contest']
         action = serializer.validated_data.pop("existing_grades_action", None)
-        with transaction.atomic():
-            contest = Contest.objects.select_for_update().get(pk=contest.pk)
-            locked = is_contest_question_edit_locked(contest)
-            if locked:
-                serializer.instance = apply_locked_question_update(
-                    question=serializer.instance,
-                    validated_data=serializer.validated_data,
-                    action=action,
-                )
-            else:
-                serializer.save()
-
-            ensure_contest_binding_for_exam_question(
-                exam_question=serializer.instance,
-                actor=self.request.user,
+        if is_contest_question_edit_locked(contest):
+            serializer.instance = apply_locked_question_update(
+                question=serializer.instance,
+                validated_data=serializer.validated_data,
+                action=action,
             )
+        else:
+            serializer.save()
+
+        ensure_contest_binding_for_exam_question(
+            exam_question=serializer.instance,
+            actor=self.request.user,
+        )
 
         log_contest_activity(
             contest,

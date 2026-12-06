@@ -22,3 +22,11 @@
 .teal { --entity-mark-tile: #{colors.$teal-60}; }
 .cyan { --entity-mark-tile: #{colors.$cyan-60}; }
 .green { --entity-mark-tile: #{colors.$green-60}; }
+
+.mark[data-teacher] {
+  color: var(--qj-success);
+  --entity-mark-tile: var(--qj-success-soft);
+  border-radius: var(--qj-radius-sm);
+
+  &.lg { width: 52px; height: 52px; }
+}

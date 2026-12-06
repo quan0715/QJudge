@@ -14,6 +14,9 @@ function Consumer() {
   return <>
     <span>{admin.initialLoading ? "loading" : "ready"}</span>
     <span>{admin.examEventsLoading ? "events-loading" : "events-idle"}</span>
+    <span>{admin.participantsLoaded ? "roster ready" : "roster unknown"}</span>
+    <span>{admin.participantsStale ? "stale snapshot" : "no failed refresh"}</span>
+    <span>students: {admin.participants.length}</span>
     <span>events: {admin.examEvents.length}</span>
     <button onClick={() => void admin.refreshAllAdminData()}>refresh</button>
   </>;
@@ -61,4 +64,24 @@ describe("admin event demand", () => {
     await waitFor(() => expect(getExamEvents).toHaveBeenCalledWith("c2"));
     expect(getContestActivities).toHaveBeenCalledWith("c2");
   });
+});
+
+it("distinguishes a failed initial roster from an empty roster and keeps successful data after refresh failure", async () => {
+  const response = [{ userId: "s", examStatus: "submitted" }] as Awaited<ReturnType<typeof getContestParticipants>>;
+  vi.mocked(getContestParticipants).mockRejectedValueOnce(new Error("Offline")).mockResolvedValueOnce(response).mockRejectedValueOnce(new Error("Offline"));
+  render(view());
+  await screen.findByText("ready");
+  expect(screen.getByText("roster unknown")).toBeVisible();
+  fireEvent.click(screen.getByText("refresh"));
+  expect(await screen.findByText("roster ready")).toBeVisible();
+  expect(screen.getByText("students: 1")).toBeVisible();
+  fireEvent.click(screen.getByText("refresh"));
+  await screen.findByText("stale snapshot");
+  await waitFor(() => expect(getContestParticipants).toHaveBeenCalledTimes(3));
+  expect(screen.getByText("roster ready")).toBeVisible();
+  expect(screen.getByText("students: 1")).toBeVisible();
+  vi.mocked(getContestParticipants).mockResolvedValueOnce([]);
+  fireEvent.click(screen.getByText("refresh"));
+  expect(await screen.findByText("students: 0")).toBeVisible();
+  expect(screen.getByText("no failed refresh")).toBeVisible();
 });

@@ -1,0 +1,156 @@
+$ease-out: cubic-bezier(0.2, 0, 0, 1);
+
+button.trigger {
+  flex-shrink: 1;
+  min-width: 64px;
+  max-width: 240px;
+
+  &[data-state="open"] {
+    background: var(--qj-surface-selected);
+  }
+}
+
+.label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chevron {
+  flex: none;
+  color: var(--qj-text-muted);
+  transition: transform 180ms $ease-out, color 120ms;
+
+  .trigger:hover &,
+  .trigger[data-state="open"] & {
+    color: var(--qj-text);
+  }
+
+  .trigger[data-state="open"] & {
+    transform: rotate(180deg);
+  }
+}
+
+/* Square sheet hanging from the bar: it drops in and fades out. */
+.menu {
+  z-index: 1000;
+  box-sizing: border-box;
+  min-width: max(var(--radix-dropdown-menu-trigger-width), 240px);
+  max-width: 420px;
+  max-height: min(480px, var(--radix-dropdown-menu-content-available-height));
+  overflow-y: auto;
+  padding: var(--qj-space-1) 0;
+  border: 1px solid var(--qj-border);
+  background: var(--qj-surface);
+  color: var(--qj-text);
+  font-family: var(--qj-font);
+  font-size: 14px;
+  box-shadow: 0 12px 32px -8px rgb(16 24 40 / 18%), 0 2px 6px rgb(16 24 40 / 6%);
+  transform-origin: var(--radix-dropdown-menu-content-transform-origin);
+
+  &[data-state="open"] {
+    animation: menu-in 180ms $ease-out;
+  }
+
+  &[data-state="closed"] {
+    animation: menu-out 120ms ease-in forwards;
+  }
+
+  :global([data-carbon-theme="g100"]) & {
+    box-shadow: 0 12px 32px -8px rgb(0 0 0 / 60%), 0 0 0 1px rgb(255 255 255 / 2%);
+  }
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes menu-out {
+  to {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+.item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--qj-space-3);
+  min-height: 40px;
+  padding: 0 var(--qj-space-4);
+  color: var(--qj-text-secondary);
+  cursor: pointer;
+  outline: none;
+  user-select: none;
+  transition: background-color 120ms, color 120ms;
+
+  /* A bar on the left edge follows the pointer and the keyboard. */
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 2px;
+    background: var(--qj-text);
+    transform: scaleY(0);
+    transition: transform 160ms $ease-out;
+  }
+
+  &[data-highlighted] {
+    background: var(--qj-surface-hover);
+    color: var(--qj-text);
+
+    &::before {
+      transform: scaleY(1);
+    }
+  }
+
+  &[aria-current="true"] {
+    color: var(--qj-text);
+    font-weight: 600;
+  }
+
+  &[data-action] {
+    color: var(--qj-text-secondary);
+  }
+}
+
+.leading {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+}
+
+.itemLabel {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.check {
+  flex: none;
+  color: var(--qj-text);
+}
+
+.separator {
+  height: 1px;
+  margin: var(--qj-space-1) 0;
+  background: var(--qj-border);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu[data-state],
+  .item,
+  .item::before,
+  .chevron {
+    animation: none;
+    transition: none;
+  }
+}

@@ -6,7 +6,7 @@ from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APIClient
 
-from apps.contests.models import ContestParticipant, ExamAnswer, ExamQuestion, ExamQuestionType, ExamStatus
+from apps.contests.models import ContestParticipant, ExamAnswer, ExamQuestion, ExamQuestionGroup, ExamQuestionType, ExamStatus
 from apps.contests.services.exam_scoring import ExamScoringService
 from apps.contests.services.locked_question_update import apply_locked_question_update
 from apps.users.models import User
@@ -199,16 +199,93 @@ def test_subjective_keep_preserves_grades_and_publication(locked_exam):
 
 
 @pytest.mark.django_db
-def test_locked_content_change_is_rejected(locked_exam):
+@pytest.mark.parametrize("nested", [False, True])
+def test_wording_change_preserves_answer_grading_and_publication(locked_exam, nested):
+    question = locked_exam["objective"]
+    url = question_url(locked_exam, question)
+    fields = {"prompt": "Corrected prompt", "options": ["A", "Corrected B", "C"]}
+    payload = fields
+    if nested:
+        url = url.replace("/exam-questions/", "/exam-paper/")
+        payload = {"kind": "question", "question": fields}
+    answer = locked_exam["objective_answer"]
+    before = (answer.answer, answer.score, answer.graded_by_id, answer.updated_at)
+    response = locked_exam["client"].patch(url, payload, format="json")
+
+    assert response.status_code == status.HTTP_200_OK, response.data
+    question.refresh_from_db()
+    answer.refresh_from_db()
+    locked_exam["contest"].refresh_from_db()
+    assert (question.prompt, question.options) == (fields["prompt"], fields["options"])
+    assert question.correct_answer == 0
+    assert (answer.answer, answer.score, answer.graded_by_id, answer.updated_at) == before
+    assert locked_exam["contest"].results_published
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("options", [["B", "A", "C"], ["A", "C"]])
+def test_option_positions_are_preserved_after_attempts(locked_exam, options):
+    question = locked_exam["objective"]
+    question.options = ["A", "B", "C"]
+    question.save()
     response = locked_exam["client"].patch(
-        question_url(locked_exam, locked_exam["essay"]),
-        {"prompt": "Changed prompt", "existing_grades_action": "keep"},
+        question_url(locked_exam, question), {"options": options}, format="json",
+    )
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+    question.refresh_from_db()
+    assert question.options == ["A", "B", "C"]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("nested", [False, True])
+def test_group_stem_can_change_but_membership_cannot(locked_exam, nested):
+    group = ExamQuestionGroup.objects.create(contest=locked_exam["contest"], title="Reading", order=2)
+    url = f"/api/v1/contests/{locked_exam['contest'].id}/exam-paper/{group.id}/"
+    payload = {"shared_stem_markdown": "Corrected passage", "order": group.order}
+    structural = {"order": 3}
+    if nested:
+        payload = {"kind": "group", "group": payload}
+        structural = {**payload, "children": []}
+    else:
+        url = url.replace("/exam-paper/", "/exam-question-groups/")
+    assert locked_exam["client"].patch(url, payload, format="json").status_code == 200
+    group.refresh_from_db()
+    assert group.shared_stem_markdown == "Corrected passage"
+    assert locked_exam["client"].patch(url, structural, format="json").status_code == 409
+
+
+@pytest.mark.django_db
+def test_published_exam_without_attempts_allows_option_reordering(locked_exam):
+    locked_exam["participant"].delete()
+    question = locked_exam["objective"]
+    response = locked_exam["client"].patch(
+        question_url(locked_exam, question),
+        {"prompt": "New prompt", "options": ["B", "A"], "correct_answer": 1},
         format="json",
     )
+    assert response.status_code == status.HTTP_200_OK
+    question.refresh_from_db()
+    assert (question.options, question.correct_answer) == (["B", "A"], 1)
 
-    assert response.status_code == status.HTTP_409_CONFLICT
-    locked_exam["essay"].refresh_from_db()
-    assert locked_exam["essay"].prompt == "Explain"
+
+@pytest.mark.django_db
+def test_multiple_choice_correction_can_fix_duplicate_labels(locked_exam):
+    question = locked_exam["objective"]
+    question.question_type = ExamQuestionType.MULTIPLE_CHOICE
+    question.options = ["A", "A", "C"]
+    question.correct_answer = [0, 1]
+    question.save()
+    answer = locked_exam["objective_answer"]
+    answer.answer = {"selected": [1, 2]}
+    answer.save()
+    response = locked_exam["client"].patch(
+        question_url(locked_exam, question), {"options": ["A", "B", "C"]}, format="json",
+    )
+    assert response.status_code == status.HTTP_200_OK
+    answer.refresh_from_db()
+    question.refresh_from_db()
+    assert answer.answer == {"selected": [1, 2]}
+    assert (question.options, question.correct_answer) == (["A", "B", "C"], [0, 1])
 
 
 @pytest.mark.django_db

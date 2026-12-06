@@ -24,6 +24,11 @@ const base = {
 };
 
 describe("WorkbenchQuestionRail", () => {
+  it("renders a footer under the questions", () => {
+    render(<WorkbenchQuestionRail {...base} footer={<p>appeals here</p>} examAi={{ state: "idle", progressText: "", canStart: true }} />);
+    expect(screen.getByText("appeals here")).toBeVisible();
+  });
+
   it("rail shows status instead of progress", () => {
     render(<WorkbenchQuestionRail {...base} examAi={{ state: "idle", progressText: "", canStart: true }} />);
     expect(screen.getByRole("heading", { name: "工作台" })).toBeTruthy();

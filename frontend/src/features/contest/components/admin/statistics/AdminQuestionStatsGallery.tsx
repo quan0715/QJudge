@@ -40,6 +40,7 @@ interface AdminQuestionStatsGalleryProps {
   onQuestionKindFilterChange?: (kind: string) => void;
   showFilterToolbar?: boolean;
   embedded?: boolean;
+  rows?: boolean;
 }
 
 type AttentionToneKey = "critical" | "warning" | "success";
@@ -84,7 +85,7 @@ export default function AdminQuestionStatsGallery({
   questionKindFilter: controlledQuestionKindFilter,
   onQuestionKindFilterChange,
   showFilterToolbar = true,
-  embedded = false,
+  embedded = false, rows = false,
 }: AdminQuestionStatsGalleryProps) {
   const { t } = useTranslation("contest");
   const [focusMetric, setFocusMetric] = useState<FocusMetricKey>("score_rate");
@@ -132,7 +133,7 @@ export default function AdminQuestionStatsGallery({
   if (loading) {
     return (
       <section className={`${styles.root} ${embedded ? styles.embedded : ""}`} aria-label={t("questionStats.title", "各題作答數據")}>
-        <GalleryHeader
+        <GalleryHeader rows={rows}
           focusMetric={focusMetric}
           onFocusMetricChange={setFocusMetric}
         />
@@ -153,7 +154,7 @@ export default function AdminQuestionStatsGallery({
   if (error || !dashboard) {
     return (
       <section className={`${styles.root} ${embedded ? styles.embedded : ""}`} aria-label={t("questionStats.title", "各題作答數據")}>
-        <GalleryHeader
+        <GalleryHeader rows={rows}
           focusMetric={focusMetric}
           onFocusMetricChange={setFocusMetric}
         />
@@ -217,7 +218,7 @@ export default function AdminQuestionStatsGallery({
 
   return (
     <section className={`${styles.root} ${embedded ? styles.embedded : ""}`} aria-label={t("questionStats.title", "各題作答數據")}>
-      <GalleryHeader
+      <GalleryHeader rows={rows}
         count={sortedQuestions.length}
         focusMetric={focusMetric}
         onFocusMetricChange={setFocusMetric}
@@ -232,9 +233,9 @@ export default function AdminQuestionStatsGallery({
       {sortedQuestions.length === 0 ? (
         <div className={styles.emptyState}>{t("questionStats.empty", "目前沒有題目資料")}</div>
       ) : (
-        <div className={styles.grid}>
+        <div className={rows ? styles.rows : styles.grid}>
           {sortedQuestions.map((question) => (
-            <QuestionStatsCard
+            <QuestionStatsCard row={rows}
               key={question.questionId}
               question={question}
               participantCount={dashboard.contest.participantCount}
@@ -260,6 +261,7 @@ export default function AdminQuestionStatsGallery({
 }
 
 function GalleryHeader({
+  rows,
   count,
   focusMetric,
   onFocusMetricChange,
@@ -271,6 +273,7 @@ function GalleryHeader({
   onQuestionKindChange,
   showFilterToolbar = true,
 }: {
+  rows?: boolean;
   count?: number;
   focusMetric: FocusMetricKey;
   onFocusMetricChange: (metric: FocusMetricKey) => void;
@@ -292,7 +295,7 @@ function GalleryHeader({
     <div className={styles.header}>
       <BlockHeader
         title={t("questionStats.title", "各題作答數據")}
-        description={selectedMetric ? t(`questionStats.focus.${selectedMetric.key}.description`, selectedMetric.description) : undefined}
+        description={!rows && selectedMetric ? t(`questionStats.focus.${selectedMetric.key}.description`, selectedMetric.description) : undefined}
         actions={typeof count === "number" ? <Tag type="cool-gray" size="sm">{count} {t("questionStats.questionsUnit", "題")}</Tag> : undefined}
       />
       <div className={styles.focusGroup} role="group" aria-label={t("questionStats.focusGroup", "關注數據")}>
@@ -349,6 +352,7 @@ function GalleryHeader({
 }
 
 function QuestionStatsCard({
+  row,
   question,
   participantCount,
   focusMetric,
@@ -357,6 +361,7 @@ function QuestionStatsCard({
   question: DashboardQuestionSummary;
   participantCount: number;
   focusMetric: FocusMetricKey;
+  row?: boolean;
   onOpen: () => void;
 }) {
   const { t } = useTranslation("contest");
@@ -367,6 +372,12 @@ function QuestionStatsCard({
       : 0;
   const focus = getQuestionFocusMetric(question, participantCount, focusMetric);
 
+  if (row) return <button type="button" className={styles.questionRow} onClick={onOpen}>
+    <span>{getQuestionLabel(question)}</span>
+    <span className={styles.questionName}>{question.title}</span>
+    <span>{t("questionStats.average")} {formatScore(question.averageScore)} / {formatScore(question.maxScore)}</span>
+    <span>{t(`questionStats.focus.${focusMetric}.label`)} {formatScore(focus.value)}%</span>
+  </button>;
   return (
     <button type="button" className={styles.card} onClick={onOpen}>
       <div className={styles.cardMeta}>

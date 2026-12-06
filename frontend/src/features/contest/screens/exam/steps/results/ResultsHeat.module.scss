@@ -1,0 +1,344 @@
+$rank-width: 72px;
+/* Cells sit almost flush, one 2px gap across and down alike: each slot pads 1px on every side. */
+$cell-gap: 2px;
+$paper-column: 48px + $cell-gap;
+$coding-column: 72px + $cell-gap;
+$rank-width-narrow: 56px;
+
+@mixin tones {
+  &[data-tone="empty"] { background: var(--qj-surface-muted); color: var(--qj-text-muted); }
+  &[data-tone="ungraded"] { background: var(--qj-surface); box-shadow: inset 0 0 0 1px var(--qj-warning); color: var(--qj-warning); }
+  &[data-tone="zero"],
+  &[data-tone="fail"] { background: var(--qj-surface); box-shadow: inset 0 0 0 1px var(--qj-danger); color: var(--qj-danger); }
+  &[data-tone="partial"] { background: var(--qj-warning-soft); color: var(--qj-warning); }
+  &[data-tone="ac"] { background: var(--qj-heat-5); color: var(--qj-heat-text); }
+  &[data-tone="pending"] {
+    background: repeating-linear-gradient(135deg, var(--qj-surface-muted) 0 6px, var(--qj-surface) 6px 12px);
+    box-shadow: inset 0 0 0 1px var(--qj-border);
+    color: var(--qj-text-secondary);
+  }
+  &[data-step="1"] { background: var(--qj-heat-1); color: var(--qj-heat-text); }
+  &[data-step="2"] { background: var(--qj-heat-2); color: var(--qj-heat-text); }
+  &[data-step="3"] { background: var(--qj-heat-3); color: var(--qj-heat-text); }
+  &[data-step="4"] { background: var(--qj-heat-4); color: var(--qj-heat-text); }
+  &[data-step="5"] { background: var(--qj-heat-5); color: var(--qj-heat-text); }
+}
+
+.root {
+  min-width: 0;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--qj-space-4);
+  padding: var(--qj-space-3) var(--qj-space-6);
+  border-bottom: 1px solid var(--qj-border);
+}
+
+.legend {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: var(--qj-space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  color: var(--qj-text-secondary);
+
+  i {
+    display: inline-block;
+    width: 16px;
+    height: 14px;
+    margin-inline-end: var(--qj-space-2);
+    vertical-align: -2px;
+    @include tones;
+  }
+}
+
+/* Equal columns, or each question as wide as its share of the points. */
+.widths {
+  display: flex;
+  flex: none;
+  border: 1px solid var(--qj-border);
+
+  button {
+    padding: 2px var(--qj-space-3);
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: 13px;
+    color: var(--qj-text-secondary);
+    cursor: pointer;
+
+    & + button {
+      border-left: 1px solid var(--qj-border);
+    }
+
+    &:hover {
+      background: var(--qj-surface-hover);
+    }
+
+    &[aria-pressed="true"] {
+      background: var(--qj-text);
+      color: var(--qj-surface);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--qj-focus);
+      outline-offset: -2px;
+    }
+  }
+}
+
+.scroller {
+  overflow: auto;
+  max-height: calc(100vh - 220px);
+}
+
+.table {
+  min-width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 14px;
+
+  :where(th, td) {
+    padding: 0;
+    white-space: nowrap;
+    vertical-align: middle;
+  }
+
+  thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    height: 52px;
+    background: var(--qj-surface);
+    border-bottom: 1px solid var(--qj-border-strong);
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--qj-text-secondary);
+  }
+
+  button {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+  }
+}
+
+.rank {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  box-sizing: border-box;
+  width: $rank-width;
+  min-width: $rank-width;
+  max-width: $rank-width;
+  padding-inline-start: 32px;
+  background: var(--qj-surface);
+  font-family: var(--qj-font-numeral);
+  color: var(--qj-text-secondary);
+  text-align: left;
+
+  @at-root .table thead th#{&} {
+    z-index: 3;
+  }
+}
+
+.student {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  padding-inline: 32px 24px;
+  background: var(--qj-surface);
+  text-align: left;
+
+  .rank + & {
+    left: $rank-width;
+    padding-inline-start: 0;
+  }
+
+  @at-root .table thead th#{&} {
+    z-index: 3;
+  }
+
+  button:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+/* A student whose appeal waits for the teacher. */
+.appeal {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-inline-start: var(--qj-space-2);
+  border-radius: 50%;
+  background: var(--qj-warning);
+  vertical-align: middle;
+}
+
+.question,
+.slot {
+  box-sizing: border-box;
+  width: $paper-column;
+  min-width: $paper-column;
+  max-width: $paper-column;
+
+  .table[data-coding] & {
+    width: $coding-column;
+    min-width: $coding-column;
+    max-width: $coding-column;
+  }
+}
+
+/* Spare width collects here, after the questions, so the grid never stretches apart. */
+.fill {
+  width: 100%;
+  min-width: var(--qj-space-5);
+}
+
+.question {
+  padding: var(--qj-space-2) $cell-gap * 0.5;
+  text-align: center;
+
+  button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+  }
+
+  b {
+    font-family: var(--qj-font-numeral);
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--qj-text);
+  }
+
+  small {
+    font-size: 12px;
+    color: var(--qj-text-muted);
+  }
+
+  button:hover b {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+.slot {
+  padding: $cell-gap * 0.5;
+  text-align: center;
+}
+
+.cell {
+  display: flex;
+  box-sizing: border-box;
+  margin-inline: auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 40px;
+  font-family: var(--qj-font-numeral);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  @include tones;
+
+  b {
+    font-weight: 400;
+    line-height: 20px;
+  }
+
+  small {
+    font-size: 12px;
+    line-height: 16px;
+  }
+
+  .table[data-coding] & {
+    width: 72px;
+    height: 52px;
+    font-size: 15px;
+
+    b {
+      font-weight: 500;
+    }
+
+    small {
+      min-height: 16px;
+    }
+  }
+
+  /* A weighed column sets its own width; the cell fills it. */
+  .table[data-weighed] & {
+    width: 100%;
+  }
+
+  &:is(button):hover {
+    outline: 2px solid var(--qj-text);
+    outline-offset: -2px;
+  }
+}
+
+.number {
+  min-width: 64px;
+  padding-inline: var(--qj-space-4);
+  font-family: var(--qj-font-numeral);
+  color: var(--qj-text-secondary);
+  text-align: right;
+}
+
+.total {
+  position: sticky;
+  right: 0;
+  z-index: 1;
+  min-width: 64px;
+  padding-inline: var(--qj-space-5) 32px;
+  border-left: 1px solid var(--qj-border);
+  background: var(--qj-surface);
+  font-family: var(--qj-font-numeral);
+  font-weight: 500;
+  text-align: right;
+
+  @at-root .table thead th#{&} {
+    z-index: 3;
+  }
+}
+
+@media (max-width: 1056px) {
+  .toolbar {
+    padding-inline: 16px;
+  }
+
+  .rank {
+    width: $rank-width-narrow;
+    min-width: $rank-width-narrow;
+    max-width: $rank-width-narrow;
+    padding-inline-start: 16px;
+  }
+
+  .student {
+    padding-inline-start: 16px;
+
+    .rank + & {
+      left: $rank-width-narrow;
+    }
+  }
+
+  .total {
+    padding-inline-end: 16px;
+  }
+}
+
+/* The student open in the drawer keeps a mark on their row while the teacher reads their case. */
+tr[aria-selected="true"] .student {
+  background: var(--qj-brand-soft);
+  font-weight: 600;
+}

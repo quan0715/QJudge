@@ -17,7 +17,7 @@ QJudge 維護中的技能位於 `.codex/skills/`：
 - dev Compose、CI 測試環境、`deploy/qjudge`、migrate 與服務診斷：`qjudge-env-compose-owner`
 - branch、commit、PR 與 dev-to-main release：`qjudge-github-workflow-owner`
 - architecture、exports 與 Carbon gates：`qjudge-quality-gates-owner`
-- Carbon 元件、版面、Storybook 與 accessibility：`qjudge-ui-carbon-owner`
+- Carbon 元件、版面、視覺克制與文案精簡規範（`references/ui-visual-restraint.md`）、Storybook 與 accessibility：`qjudge-ui-carbon-owner`
 - AI model catalog：`qjudge-ai-model-registry`
 
 

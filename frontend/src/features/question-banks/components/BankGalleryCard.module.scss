@@ -1,87 +1,94 @@
-@use "@carbon/layout";
-/* ── Bank gallery card ── */
-
 .galleryCard {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
   min-height: 0;
   padding: 0;
   overflow: hidden;
-  border: 1px solid var(--cds-border-subtle);
-  display: flex;
-  flex-direction: column;
+  border: 1px solid var(--qj-border);
+  border-radius: var(--qj-radius-md);
+  background: var(--qj-surface);
+  color: var(--qj-text);
+  font-family: inherit;
+  text-align: start;
   transition: border-color 120ms ease, box-shadow 120ms ease, transform 120ms ease;
 }
 
 .clickableCard {
   cursor: pointer;
-}
 
-.clickableCard:hover {
-  border-color: var(--cds-border-interactive);
-  box-shadow: 0 0.5rem 1.25rem rgba(0, 0, 0, 0.18);
-  transform: translateY(-2px);
+  &:hover {
+    border-color: var(--qj-border-strong);
+    box-shadow: var(--qj-shadow);
+    transform: translateY(-2px);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--qj-focus);
+    outline-offset: 2px;
+  }
 }
 
 .banner {
-  min-height: 7.25rem;
-  padding: layout.$spacing-05;
+  min-height: 112px;
+  padding: 16px;
   position: relative;
-  color: var(--cds-text-primary);
-  background: var(--cds-layer-accent-01);
+  color: var(--qj-text);
+  background: var(--qj-surface-selected);
   background-size: cover;
   background-position: center 40%;
 }
 
-// An uploaded cover sits under a dark gradient, so the title turns white.
 .bannerWithCover {
-  color: #fff;
+  color: var(--qj-on-button);
 }
 
 .bannerTitle {
   margin: 0;
-  font-size: 1.25rem;
-  font-weight: 400;
-  line-height: 1.3;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 24px;
   color: inherit;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-// The mark's own tile is the frame; it straddles the banner's lower edge.
 .bannerAvatar {
   position: absolute;
-  right: layout.$spacing-05;
-  bottom: -1rem;
+  right: 16px;
+  bottom: -16px;
   display: flex;
 }
 
 .body {
   display: flex;
   flex-direction: column;
-  gap: layout.$spacing-03;
-  padding: 1.625rem layout.$spacing-05 layout.$spacing-05;
+  gap: 8px;
+  padding: 24px 16px 16px;
 }
 
 .description {
   margin: 0;
-  font-size: 0.875rem;
-  line-height: 1.4;
-  color: var(--cds-text-secondary);
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--qj-text-secondary);
   display: inline-flex;
   align-items: center;
-  gap: layout.$spacing-02;
+  gap: 6px;
 }
 
 .meta {
   margin: 0;
   display: inline-flex;
   align-items: center;
-  gap: layout.$spacing-02;
-  font-size: 0.75rem;
-  color: var(--cds-text-secondary);
+  gap: 6px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--qj-text-muted);
+  font-variant-numeric: tabular-nums;
 }
 
-// ── Mini view (mobile) ── hidden by default
 .miniBody {
   display: none;
 }
@@ -95,8 +102,8 @@
   .miniBody {
     display: flex;
     align-items: center;
-    gap: layout.$spacing-04;
-    padding: layout.$spacing-04 layout.$spacing-05;
+    gap: 14px;
+    padding: 14px 16px;
   }
 
   .miniIcon {
@@ -110,21 +117,23 @@
 
     h4 {
       margin: 0;
-      font-size: 0.875rem;
-      font-weight: 500;
-      color: var(--cds-text-primary);
+      font-size: 14px;
+      line-height: 20px;
+      font-weight: 600;
+      color: var(--qj-text);
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
 
     p {
-      margin: 0;
-      font-size: 0.75rem;
-      color: var(--cds-text-secondary);
+      margin: 2px 0 0;
+      font-size: 12px;
+      line-height: 16px;
+      color: var(--qj-text-secondary);
       display: inline-flex;
       align-items: center;
-      gap: layout.$spacing-02;
+      gap: 6px;
     }
   }
 }

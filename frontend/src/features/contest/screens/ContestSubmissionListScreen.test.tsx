@@ -1,0 +1,44 @@
+import { fireEvent, render, screen } from "@testing-library/react";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { beforeEach, expect, it, vi } from "vitest";
+import ContestSubmissionListScreen from "./ContestSubmissionListScreen";
+
+const mocks = vi.hoisted(() => ({ useContestSubmissions: vi.fn() }));
+
+vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { language: "zh-TW" } }) }));
+vi.mock("@/features/auth/contexts/AuthContext", () => ({ useAuth: () => ({ user: { id: 1, username: "teacher" } }) }));
+vi.mock("@/features/contest/contexts/ContestContext", () => ({ useContest: () => ({ contest: { id: "exam", problems: [] } }) }));
+vi.mock("@/features/contest/hooks/useContestSubmissions", () => ({ useContestSubmissions: mocks.useContestSubmissions }));
+vi.mock("@/features/submissions/components", () => ({ SubmissionDetailModal: () => null }));
+
+function renderList(url: string) {
+  render(
+    <MemoryRouter initialEntries={[url]}>
+      <Routes>
+        <Route path="/contest/:contestId/grade" element={<ContestSubmissionListScreen embedded />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+}
+
+beforeEach(() => {
+  mocks.useContestSubmissions.mockReset();
+  mocks.useContestSubmissions.mockReturnValue({ data: { results: [], count: 0 }, isLoading: false, isFetching: false, refetch: vi.fn() });
+});
+
+it("filters embedded submissions by the student in the URL", () => {
+  renderList("/contest/exam/grade?grading_student=42");
+  expect(mocks.useContestSubmissions).toHaveBeenLastCalledWith(expect.objectContaining({ userId: "42" }));
+});
+
+it("clears the student filter", () => {
+  renderList("/contest/exam/grade?grading_student=42");
+  fireEvent.click(screen.getByRole("button", { name: "submissions.clearStudentFilter" }));
+  expect(mocks.useContestSubmissions).toHaveBeenLastCalledWith(expect.objectContaining({ userId: undefined }));
+});
+
+it("shows every student without the parameter", () => {
+  renderList("/contest/exam/grade");
+  expect(mocks.useContestSubmissions).toHaveBeenLastCalledWith(expect.objectContaining({ userId: undefined }));
+  expect(screen.queryByRole("button", { name: "submissions.clearStudentFilter" })).toBeNull();
+});
