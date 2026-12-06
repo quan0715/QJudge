@@ -177,6 +177,10 @@ test("resident monitored paper exam survives checkpoint outage and resets to a n
       const document = answers.find((answer) => String(answer.question_id) === String(question.id))?.answer.document;
       return document?.nodes.map((node) => node.children.map((child) => child.text ?? "").join("")).join("\n");
     };
+    const scratch = await studentContext.newPage();
+    await scratch.setContent('<textarea aria-label="Text from outside the exam"></textarea>');
+    const outsideInput = scratch.getByRole("textbox");
+    await student.bringToFront();
     await gotoExamAnsweringThroughPrecheck(student, contestId);
     // Open answers are a rich editor; its textbox sits inside the answer-input wrapper.
     const input = student.getByTestId(`exam-answer-input-${question.id}`).getByRole("textbox");
@@ -185,9 +189,12 @@ test("resident monitored paper exam survives checkpoint outage and resets to a n
     await input.blur();
     await expect.poll(savedAnswer, { timeout: 20_000 }).toBe(firstAnswer);
     const pasteUnmatched = async (text: string) => {
+      await scratch.bringToFront();
+      await outsideInput.fill(text);
+      await outsideInput.press("ControlOrMeta+A");
+      await outsideInput.press("ControlOrMeta+C");
+      await student.bringToFront();
       await input.focus();
-      // Seed the OS clipboard without generating an in-exam copy event.
-      await student.evaluate(value => navigator.clipboard.writeText(value), text);
       await input.press("ControlOrMeta+A");
       await input.press("ControlOrMeta+V");
       await expect(input).toHaveText(text);
