@@ -1,3 +1,5 @@
+@use "./entryColors" as entry;
+
 $bar: 4px;
 
 /* One flush grid straight on the work area, like the other steps: cells share their borders and sit with no gap. */
@@ -109,6 +111,7 @@ $bar: 4px;
 }
 
 .name {
+  view-transition-name: exam-title;
   margin: 0;
   font-size: 28px;
   line-height: 36px;
@@ -165,10 +168,8 @@ $bar: 4px;
 }
 
 .entry {
-  --entry-bg: #e8f0fe;
-  --entry-ink: #0b3a8c;
-  --entry-line: #1a56c4;
-  --entry-fill: #a8c5fb;
+  @include entry.colors;
+  @include entry.transition-names;
 
   display: flex;
   flex-direction: column;
@@ -200,55 +201,6 @@ $bar: 4px;
   &:focus-visible {
     outline: 2px solid var(--qj-focus);
     outline-offset: -2px;
-  }
-
-  &[data-entry="proctor"] {
-    --entry-bg: #e3f4ee;
-    --entry-ink: #0a4a3b;
-    --entry-line: #0f6e56;
-    --entry-fill: #7fd1b3;
-  }
-
-  &[data-entry="grade"] {
-    --entry-bg: #fbf0dc;
-    --entry-ink: #5c3605;
-    --entry-line: #8a540c;
-    --entry-fill: #f5c46c;
-  }
-
-  &[data-entry="results"] {
-    --entry-bg: #eeecfd;
-    --entry-ink: #33297a;
-    --entry-line: #534ab7;
-    --entry-fill: #b3acf0;
-  }
-
-  :global([data-carbon-theme="g100"]) & {
-    --entry-bg: #10223f;
-    --entry-ink: #c9dbff;
-    --entry-line: #8ab2ff;
-    --entry-fill: #2f5bb3;
-
-    &[data-entry="proctor"] {
-      --entry-bg: #0e2c25;
-      --entry-ink: #bfeadb;
-      --entry-line: #6fd0ad;
-      --entry-fill: #1f6b55;
-    }
-
-    &[data-entry="grade"] {
-      --entry-bg: #33240c;
-      --entry-ink: #f7dfb0;
-      --entry-line: #e6b25e;
-      --entry-fill: #7d5a19;
-    }
-
-    &[data-entry="results"] {
-      --entry-bg: #221f45;
-      --entry-ink: #dcd8ff;
-      --entry-line: #a9a1f2;
-      --entry-fill: #4a40a8;
-    }
   }
 }
 
@@ -415,47 +367,6 @@ $bar: 4px;
 .averageOf {
   font-size: 14px;
   color: var(--qj-text-secondary);
-}
-
-.histogram {
-  position: relative;
-  display: flex;
-  align-items: flex-end;
-  height: 160px;
-  margin-top: var(--qj-space-5);
-  border-bottom: 1px solid var(--qj-border-strong);
-}
-
-.band {
-  display: flex;
-  flex: 1;
-  align-items: flex-end;
-  justify-content: center;
-  height: 100%;
-
-  i {
-    display: block;
-    width: 6px;
-    min-height: 6px;
-    border-radius: 3px;
-    background: var(--qj-brand);
-  }
-}
-
-.averageMark {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  border-left: 1px dashed var(--qj-warning);
-}
-
-.axis {
-  display: flex;
-  justify-content: space-between;
-  margin-top: var(--qj-space-1);
-  font-family: var(--qj-font-numeral);
-  font-size: 12px;
-  color: var(--qj-text-muted);
 }
 
 /* Questions: one stacked thin bar per question. */

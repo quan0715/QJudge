@@ -60,8 +60,14 @@ export type EntryKey = "prepare" | "proctor" | "grade" | "results";
 
 export const ENTRIES: readonly EntryKey[] = ["prepare", "proctor", "grade", "results"];
 
-export function entryStep(entry: EntryKey, status: ContestStatus): ExamStep {
-  if (entry === "prepare") return status === "draft" ? "compose" : "publish";
+/** Which of the four entries a step belongs to; setting questions and publishing are both preparation. */
+export function stepEntry(step: ExamStep): EntryKey {
+  return step === "compose" || step === "publish" ? "prepare" : step;
+}
+
+/** The preparation entry opens on the prepare dashboard; the remaining entries map straight to their steps. */
+export function entryStep(entry: EntryKey, _status?: ContestStatus): ExamStep {
+  if (entry === "prepare") return "publish";
   return entry;
 }
 

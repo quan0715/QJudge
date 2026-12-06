@@ -3,11 +3,13 @@ import { useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ExamShell } from "@/shared/layout/ExamShell";
 import { usePageHeaderActionsSlot } from "@/features/app/contexts/PageHeaderActionsContext";
+import { exitFullscreen, isFullscreen } from "@/infrastructure/browser/fullscreen";
 import { RuntimeNavExtras } from "@/features/app/components/workspace/WorkspaceTopNav";
 import { UserMenu } from "@/features/app/components/UserMenu";
 import { useContest } from "../../contexts/ContestContext";
 import { useContestRuntimeNavigator } from "../../contexts/useContestRuntimeNavigator";
 import { ExamReviewSlotContext } from "../../contexts/ExamReviewSlotContext";
+import { getClassroomContestAdminPath } from "../../domain/contestRoutePolicy";
 import { isContestParticipant, shouldLockContestWorkspaceNavigation } from "../../domain/contestRuntimePolicy";
 import { resolveStudentContestPhase } from "../studentDashboard/studentDashboardState";
 import { ExamQuestionList } from "./ExamQuestionList";
@@ -95,12 +97,22 @@ export function ExamWorkspaceShell({ children, preview = false, dashboard = fals
 
   // Only a proctored attempt in progress keeps the student inside the exam.
   const canLeave = preview || !(contest?.cheatDetectionEnabled && shouldLockContestWorkspaceNavigation(contest));
+  const handleLeave = () => {
+    if (preview && isFullscreen()) {
+      void exitFullscreen().catch(() => {});
+    }
+    if (preview && classroomId && contestId) {
+      navigate(`${getClassroomContestAdminPath(classroomId, contestId)}/publish`);
+      return;
+    }
+    navigate(`/classrooms/${classroomId}`);
+  };
 
   const header = (
     <>
       <div className={styles.headerLead}>
         {canLeave && (
-          <ExamIconButton label={t("workspace.header.back", "返回課程")} onClick={() => navigate(`/classrooms/${classroomId}`)}>
+          <ExamIconButton label={t("workspace.header.back", "返回課程")} onClick={handleLeave}>
             <ExamWorkspaceIcon name="back" />
           </ExamIconButton>
         )}
@@ -119,6 +131,7 @@ export function ExamWorkspaceShell({ children, preview = false, dashboard = fals
         <div className={styles.headerStatus}>
           <span className={styles.modeChip}>{t("workspace.header.previewMode", "試作答")}</span>
           <span className={styles.statusText}>{t("workspace.header.previewNotSaved", "不儲存答案")}</span>
+          {headerActions}
         </div>
       ) : (
         <div className={styles.headerActions}><RuntimeNavExtras showRefresh={!headerActions} />{headerActions}</div>

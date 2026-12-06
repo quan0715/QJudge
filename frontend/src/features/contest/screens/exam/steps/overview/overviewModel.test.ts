@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { cellKey, type ResultsCell, type ResultsData, type ResultsQuestion } from "../results/resultsModel";
-import { currentEntry, examWindow, countAttempts, entryStep, passSummary, stackQuestions } from "./overviewModel";
+import { currentEntry, examWindow, stepEntry, countAttempts, entryStep, passSummary, stackQuestions } from "./overviewModel";
 
 const question = (id: string, maxScore = 10): ResultsQuestion => ({
   id, label: id, kind: "short_answer", prompt: "", maxScore, counted: true, answered: 0,
@@ -77,8 +77,8 @@ describe("currentEntry", () => {
 });
 
 describe("entryStep", () => {
-  it("sends preparation to the questions while drafting and to the settings once published", () => {
-    expect(entryStep("prepare", "draft")).toBe("compose");
+  it("always opens preparation on the prepare dashboard and maps remaining entries directly", () => {
+    expect(entryStep("prepare", "draft")).toBe("publish");
     expect(entryStep("prepare", "published")).toBe("publish");
     expect(entryStep("proctor", "published")).toBe("proctor");
     expect(entryStep("grade", "published")).toBe("grade");
@@ -93,5 +93,12 @@ describe("examWindow", () => {
 
   it("keeps the date on an end that falls on another day", () => {
     expect(examWindow("2026-10-27T23:00:00", "2026-10-28T01:05:00")).toEqual({ start: "2026/10/27 23:00", end: "2026/10/28 01:05" });
+  });
+});
+
+describe("stepEntry", () => {
+  it("files setting questions and publishing under preparation", () => {
+    expect(["compose", "publish", "proctor", "grade", "results"].map((step) => stepEntry(step as never)))
+      .toEqual(["prepare", "prepare", "proctor", "grade", "results"]);
   });
 });

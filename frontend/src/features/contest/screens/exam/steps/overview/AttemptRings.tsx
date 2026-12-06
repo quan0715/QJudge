@@ -67,8 +67,8 @@ export function GradingRing({ grading }: { grading: { graded: number; pending: n
       <Donut total={answers} center={center} parts={grading ? [{ key: "graded", value: grading.graded }] : []} />
       {grading && (
         <Legend rows={[
-          { key: "graded", label: t("examWorkspace.overview.graded"), value: grading.graded + " / " + answers },
-          { key: "none", label: t("examWorkspace.overview.ungradedLabel"), value: grading.pending },
+          { key: "graded", label: t("examWorkspace.overview.gradedShort", "已批"), value: grading.graded + " / " + answers },
+          { key: "none", label: t("examWorkspace.overview.ungradedShort", "待批"), value: grading.pending },
         ]} />
       )}
     </div>

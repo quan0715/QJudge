@@ -1,46 +1,56 @@
-import { useCallback, useContext, useEffect, useId, useState } from "react";
+import { useCallback, useContext, useEffect, useState } from "react";
 import {
+  ArrowRight,
   ChartColumn,
   Edit,
-  Education,
   ListNumbered,
   Locked,
-  Notebook,
   QrCode,
   Renew,
   Security,
-  Video,
+  Undo,
 } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router-dom";
-import type { AttendancePhotoPolicy, ContestDetail } from "@/core/entities/contest.entity";
+import { useNavigate, useParams } from "react-router-dom";
+import type {
+  AttendancePhotoPolicy,
+  ContestDetail,
+  ExamPaper,
+} from "@/core/entities/contest.entity";
 import { useExamAutoSave } from "@/features/contest/components/admin/examEditor/hooks/useExamAutoSave";
 import { getContestSettingsBackPath } from "@/features/contest/domain/contestAdminPaths";
 import {
-  EXAM_PRESETS,
   addDurationToStart,
-  computeExamDurationMinutes,
-  detectExamPreset,
   formatExamDuration,
   fromLocalDateTimeInput,
   toLocalDateTimeInput,
-  type ExamPresetId,
 } from "@/features/contest/domain/examPublishConfig";
-import { deleteContest, updateContest } from "@/infrastructure/api/repositories";
-import { Button, ConfirmDialog, Switch } from "@/shared/ui/kit";
-import MarkdownRenderer from "@/shared/ui/markdown/MarkdownRenderer";
+import { getExamPublishIssueItems } from "@/features/contest/domain/examPublishIssues";
+import { formatPaperQuestionLabel } from "@/features/contest/domain/paperQuestionLabels";
+import { deleteContest, getExamPaper, updateContest } from "@/infrastructure/api/repositories";
+import { ConfirmDialog } from "@/shared/ui/kit";
 import { useConfirmModal } from "@/shared/ui/modal";
+import { formatScoreCompact } from "@/shared/utils/scoreFormat";
+import { examWindow } from "./overview/overviewModel";
 import { useContest, useContestAdmin } from "../../../contexts";
+import { examStepPath } from "../../../domain/examLifecycle";
 import { useExamPublishWarning } from "../../../hooks/useExamPublishWarning";
 import type { AdminPanelProps } from "../../../modules/types";
 import { buildAdminPreparationOverview } from "../../admin/panels/adminOverviewDashboard.model";
+import { ExamWorkspaceSlots, useExamBeforeLeave } from "../ExamWorkspaceSlots";
 import {
-  ExamHeaderActions,
-  ExamWorkspaceSlots,
-  useExamBeforeLeave,
-} from "../ExamWorkspaceSlots";
-import { PublishJourneyPreview } from "./PublishJourneyPreview";
-import styles from "./PublishStep.module.scss";
+  buildCodingBreakdown,
+  buildCodingProblemOverview,
+  buildPaperBreakdown,
+  buildPaperQuestionOverview,
+  buildPrepareReadiness,
+} from "./prepare/prepareModel";
+import {
+  PrepareDrawer,
+  type PrepareDrawerMode,
+  type PrepareModalOptionField,
+} from "./prepare/PrepareDrawer";
+import styles from "./prepare/PrepareDashboard.module.scss";
 
 interface PublishDraft {
   name: string;
@@ -74,18 +84,20 @@ function toDraft(contest: ContestDetail): PublishDraft {
   };
 }
 
-const PRESET_ICONS: Record<ExamPresetId, typeof Notebook> = {
-  practice: Notebook,
-  in_class: Education,
-  proctored: Security,
+const MAX_OVERVIEW_ROWS = 8;
+
+const DIFFICULTY_FALLBACK: Record<string, string> = {
+  easy: "Easy",
+  medium: "Medium",
+  hard: "Hard",
+  unset: "未分級",
 };
 
-const QUICK_DURATIONS = [50, 90, 120] as const;
-
-export default function PublishStep({ contest, onPreview }: AdminPanelProps) {
+export default function PublishStep({ contest }: AdminPanelProps) {
   const { t } = useTranslation("contest");
   const { t: tc } = useTranslation("common");
   const navigate = useNavigate();
+  const { classroomId = "" } = useParams();
   const requestStep = useContext(ExamWorkspaceSlots)?.requestStep;
   const { refreshContest } = useContest();
   const { participants } = useContestAdmin();
@@ -100,9 +112,11 @@ export default function PublishStep({ contest, onPreview }: AdminPanelProps) {
   }
   const draft = draftState?.draft ?? (contest ? toDraft(contest) : null);
 
-  const [editingField, setEditingField] = useState<"name" | "description" | null>(null);
-  const [rulesPreview, setRulesPreview] = useState(false);
-  const [presetBusy, setPresetBusy] = useState(false);
+  const [paperState, setPaperState] = useState<{
+    contestId: string;
+    paper: ExamPaper;
+  } | null>(null);
+  const [drawer, setDrawer] = useState<PrepareDrawerMode>(null);
   const [batchSaved, setBatchSaved] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -119,15 +133,26 @@ export default function PublishStep({ contest, onPreview }: AdminPanelProps) {
     setEndInput(toLocalDateTimeInput(contest.endTime));
   }
 
-  const startId = useId();
-  const endId = useId();
-  const attendanceLabelId = useId();
-  const proctorLabelId = useId();
-  const webcamLabelId = useId();
-  const rejoinLabelId = useId();
-  const scoreboardLabelId = useId();
-
   const contestId = contest?.id ?? "";
+  const isPaper = contest?.contestType === "paper_exam";
+
+  useEffect(() => {
+    let active = true;
+    if (!contestId || !isPaper) return;
+    getExamPaper(contestId)
+      .then((next) => {
+        if (active && next) {
+          setPaperState({ contestId, paper: next });
+        }
+      })
+      .catch(() => {
+        /* Fallback cleanly to examQuestionsCount when paper details fail or are unmocked. */
+      });
+    return () => {
+      active = false;
+    };
+  }, [contestId, isPaper, contest?.examQuestionsCount]);
+
   const autoSave = useExamAutoSave({
     contestId,
     debounceMs: 900,
@@ -146,21 +171,30 @@ export default function PublishStep({ contest, onPreview }: AdminPanelProps) {
 
   useExamBeforeLeave(flushSettings);
 
-  useEffect(() => {
-    if (editingField === "name") {
-      document.getElementById("publish-exam-name")?.focus();
-    } else if (editingField === "description") {
-      document.getElementById("publish-exam-description")?.focus();
-    }
-  }, [editingField]);
-
   if (!contest || !draft) return null;
   const exam = contest;
   const isDraft = exam.status === "draft";
   const toggleLabel = t(isDraft ? "examWorkspace.steps.publish" : "examWorkspace.publish.retract");
 
-  const questionCount =
-    exam.contestType === "paper_exam" ? exam.examQuestionsCount : (exam.problems?.length ?? 0);
+  const loadedPaper = isPaper && paperState?.contestId === exam.id ? paperState.paper : null;
+  const questionCount = loadedPaper
+    ? loadedPaper.questions.length
+    : isPaper
+      ? (exam.examQuestionsCount ?? 0)
+      : (exam.problems?.length ?? 0);
+
+  const paperIssues = loadedPaper ? getExamPublishIssueItems(loadedPaper.questions) : null;
+  const breakdown = loadedPaper
+    ? buildPaperBreakdown(loadedPaper.questions)
+    : !isPaper
+      ? buildCodingBreakdown(exam.problems ?? [])
+      : { parts: [], count: questionCount, totalScore: 0 };
+  const paperOverview = loadedPaper
+    ? buildPaperQuestionOverview(loadedPaper.questions, paperIssues ?? [])
+    : null;
+  const codingOverview = !isPaper ? buildCodingProblemOverview(exam.problems ?? []) : null;
+  const visiblePaperRows = paperOverview?.rows.slice(0, MAX_OVERVIEW_ROWS) ?? [];
+  const visibleCodingRows = codingOverview?.rows.slice(0, MAX_OVERVIEW_ROWS) ?? [];
 
   const patchDraft = (patch: Partial<PublishDraft>) => {
     setDraftState((prev) =>
@@ -182,29 +216,6 @@ export default function PublishStep({ contest, onPreview }: AdminPanelProps) {
       void autoSave.saveField(field, value);
     } else {
       autoSave.debouncedSaveField(field, value);
-    }
-  };
-
-  const applyPreset = async (presetId: ExamPresetId) => {
-    if (presetBusy || busy) return;
-    const presetValues = EXAM_PRESETS[presetId];
-    const previous = draft;
-    setError("");
-    setBatchSaved(false);
-    setPresetBusy(true);
-    patchDraft(presetValues);
-    try {
-      await autoSave.flushPending();
-      await updateContest(exam.id, presetValues);
-      setBatchSaved(true);
-      await refreshContest();
-    } catch (failure) {
-      patchDraft(previous);
-      setError(
-        failure instanceof Error ? failure.message : t("examWorkspace.saveFailed", "儲存失敗"),
-      );
-    } finally {
-      setPresetBusy(false);
     }
   };
 
@@ -300,6 +311,7 @@ export default function PublishStep({ contest, onPreview }: AdminPanelProps) {
   };
 
   const handleDeleteExam = async () => {
+    setDrawer(null);
     const confirmed = await confirm({
       title: t("settings.confirmDelete"),
       confirmLabel: tc("button.delete"),
@@ -311,39 +323,38 @@ export default function PublishStep({ contest, onPreview }: AdminPanelProps) {
     navigate(getContestSettingsBackPath(exam.id, exam.boundClassroomId));
   };
 
-  const toggleConfig = {
-    attendanceCheckEnabled: draft.attendanceCheckEnabled,
-    attendancePhotoPolicy: draft.attendancePhotoPolicy,
-    cheatDetectionEnabled: draft.cheatDetectionEnabled,
-    webcamRequired: draft.webcamRequired,
-    allowMultipleJoins: draft.allowMultipleJoins,
-    scoreboardVisibleDuringContest: draft.scoreboardVisibleDuringContest,
+  const goCompose = (issueQuestionId?: string) => {
+    if (issueQuestionId && classroomId) {
+      const base = examStepPath(classroomId, exam.id, "compose");
+      navigate(`${base}?edit_item=${encodeURIComponent(issueQuestionId)}`);
+      return;
+    }
+    if (requestStep) {
+      requestStep("compose");
+      return;
+    }
+    if (classroomId) {
+      navigate(examStepPath(classroomId, exam.id, "compose"));
+    }
   };
-  const presetMatch = detectExamPreset(toggleConfig);
-  const durationMinutes = computeExamDurationMinutes(draft.startTime, draft.endTime);
-  const endMs = Date.parse(draft.endTime);
-  const endsInPast = isDraft && Number.isFinite(endMs) && endMs < Date.now();
-  const canPublish = durationMinutes !== null && durationMinutes > 0;
+
+  const readiness = buildPrepareReadiness({
+    contestType: exam.contestType,
+    startTime: draft.startTime,
+    endTime: draft.endTime,
+    status: exam.status,
+    questionCount,
+    issues: paperIssues,
+  });
+  const windowFormatted =
+    draft.startTime && draft.endTime ? examWindow(draft.startTime, draft.endTime) : null;
 
   const erroredFields = Object.entries(autoSave.fieldStates)
     .filter(([, state]) => state.status === "error")
     .map(([field]) => field);
 
   let saveStatusNode = null;
-  if (erroredFields.length > 0) {
-    saveStatusNode = (
-      <span className={styles.saveStatus}>
-        {t("examWorkspace.saveFailed", "儲存失敗")}
-        <button
-          type="button"
-          className={styles.saveRetry}
-          onClick={() => erroredFields.forEach((f) => autoSave.retrySave(f))}
-        >
-          {t("examWorkspace.editConfirm.retry", "重試")}
-        </button>
-      </span>
-    );
-  } else if (autoSave.globalStatus === "saving" || presetBusy) {
+  if (autoSave.globalStatus === "saving") {
     saveStatusNode = (
       <span className={styles.saveStatus}>{t("examWorkspace.publish.saving", "儲存中…")}</span>
     );
@@ -353,543 +364,733 @@ export default function PublishStep({ contest, onPreview }: AdminPanelProps) {
     );
   }
 
+  const handleToggleCheatDetection = (checked: boolean) => {
+    if (!checked && draft.webcamRequired) {
+      setError("");
+      setBatchSaved(false);
+      patchDraft({ cheatDetectionEnabled: false, webcamRequired: false });
+      void autoSave.saveField("cheatDetectionEnabled", false);
+      void autoSave.saveField("webcamRequired", false);
+    } else {
+      updateField("cheatDetectionEnabled", checked, true);
+    }
+  };
+
+  const handleModalFieldUpdate = (
+    field: PrepareModalOptionField,
+    value: boolean | AttendancePhotoPolicy,
+  ) => {
+    updateField(field, value as PublishDraft[typeof field], true);
+  };
+
+  const handleCloseModal = () => {
+    void autoSave.flushPending();
+    setDrawer(null);
+  };
+
+  const issueCount = paperIssues?.length ?? 0;
+
   return (
     <div className={styles.page}>
-      <ExamHeaderActions>
-        {onPreview && (
-          <Button onClick={onPreview}>{t("examWorkspace.publish.preview")}</Button>
-        )}
-        <Button
-          kind={isDraft ? "primary" : "secondary"}
-          disabled={busy || !exam.permissions?.canToggleStatus}
-          onClick={() => void toggleStatus()}
-        >
-          {toggleLabel}
-        </Button>
-      </ExamHeaderActions>
-
       {error && (
-        <p role="alert" className={styles.alert}>
+        <p role="alert" className={styles.alertBanner}>
           {error}
         </p>
       )}
+      {erroredFields.length > 0 && (
+        <div role="alert" className={styles.alertBanner}>
+          <span>{t("examWorkspace.saveFailed", "儲存失敗")}</span>
+          <button
+            type="button"
+            className={`${styles.inlineAction} ${styles.saveRetry}`}
+            onClick={() => erroredFields.forEach((f) => autoSave.retrySave(f))}
+          >
+            {t("examWorkspace.editConfirm.retry", "重試")}
+          </button>
+        </div>
+      )}
 
-      <div className={styles.grid}>
-        <div className={styles.main}>
-          <section className={styles.section}>
-            <div className={styles.sectionHeader}>
-              <div className={styles.sectionTitleWrap}>
-                <h2 className={styles.sectionTitle}>
-                  {t("examWorkspace.publish.presetsTitle", "選擇考場情境")}
+      <div className={styles.splitLayout}>
+        {/* Left Half: Read-only Exam Configuration (click any block to open modal) */}
+        <div className={styles.leftPane}>
+          {/* L1: Basic Info & Rules */}
+          <section
+            aria-label={t("examWorkspace.prepare.infoAndRules", "基本資訊")}
+            className={styles.configSection}
+          >
+            <button
+              type="button"
+              data-navigation=""
+              className={styles.configTrigger}
+              onClick={() => setDrawer("info")}
+            >
+              <div className={styles.cellHead}>
+                <h2 className={styles.label}>
+                  {t("examWorkspace.prepare.infoAndRules", "基本資訊")}
                 </h2>
-                <p className={styles.sectionHint}>
-                  {t(
-                    "examWorkspace.publish.presetsHint",
-                    "套用常見教學組合後，仍可在下方個別微調。",
-                  )}
-                </p>
-              </div>
-              {saveStatusNode}
-            </div>
-            <div className={styles.presets}>
-              {(["practice", "in_class", "proctored"] as const).map((id) => {
-                const Icon = PRESET_ICONS[id];
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    disabled={presetBusy}
-                    aria-pressed={presetMatch === id}
-                    className={styles.presetCard}
-                    onClick={() => void applyPreset(id)}
-                  >
-                    <span className={styles.presetHead}>
-                      <Icon size={16} aria-hidden="true" />
-                      <span>{t(`examWorkspace.publish.presets.${id}.title`)}</span>
-                    </span>
-                    <span className={styles.presetDesc}>
-                      {t(`examWorkspace.publish.presets.${id}.desc`)}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </section>
-
-          <section className={styles.section}>
-            <div className={styles.sectionTitleWrap}>
-              <h2 className={styles.sectionTitle}>
-                {t("settings.basicInfo", "基本資訊")}
-              </h2>
-            </div>
-            <div className={styles.cardList}>
-              <div className={styles.specRow}>
-                <span className={styles.specLabel}>{t("examWorkspace.publish.name", "考試名稱")}</span>
-                {editingField === "name" ? (
-                  <input
-                    id="publish-exam-name"
-                    type="text"
-                    className={styles.textInput}
-                    aria-label={t("examWorkspace.publish.name", "考試名稱")}
-                    value={draft.name}
-                    onChange={(event) => updateField("name", event.target.value)}
-                    onBlur={() => setEditingField(null)}
-                    onKeyDown={(event) => {
-                      if (event.key === "Enter" || event.key === "Escape") {
-                        setEditingField(null);
-                      }
-                    }}
-                  />
-                ) : (
-                  <button
-                    type="button"
-                    className={styles.clickValue}
-                    aria-label={t("examWorkspace.publish.name", "考試名稱")}
-                    onClick={() => setEditingField("name")}
-                  >
-                    <span className={styles.titleValue}>
-                      {draft.name.trim() || (
-                        <span className={styles.placeholder}>
-                          {t("examWorkspace.publish.untitled", "未命名考試")}
-                        </span>
-                      )}
-                    </span>
-                    <Edit size={14} className={styles.editCue} aria-hidden="true" />
-                  </button>
-                )}
-              </div>
-
-              <div className={styles.specRow}>
-                <span className={styles.specLabel}>
-                  {t("examWorkspace.publish.description", "考試說明")}
-                </span>
-                {editingField === "description" ? (
-                  <textarea
-                    id="publish-exam-description"
-                    className={styles.textArea}
-                    aria-label={t("examWorkspace.publish.description", "考試說明")}
-                    placeholder={t(
-                      "examWorkspace.publish.descriptionPlaceholder",
-                      "簡短說明考試範圍或注意事項，學生點開預覽時會看到",
-                    )}
-                    value={draft.description}
-                    onChange={(event) => updateField("description", event.target.value)}
-                    onBlur={() => setEditingField(null)}
-                  />
-                ) : (
-                  <button
-                    type="button"
-                    className={styles.clickValue}
-                    aria-label={t("examWorkspace.publish.description", "考試說明")}
-                    onClick={() => setEditingField("description")}
-                  >
-                    <span className={styles.descValue}>
-                      {draft.description.trim() || (
-                        <span className={styles.placeholder}>
-                          {t(
-                            "examWorkspace.publish.descriptionPlaceholder",
-                            "簡短說明考試範圍或注意事項，學生點開預覽時會看到",
-                          )}
-                        </span>
-                      )}
-                    </span>
-                    <Edit size={14} className={styles.editCue} aria-hidden="true" />
-                  </button>
-                )}
-              </div>
-
-              <div className={styles.specRow}>
-                <div className={styles.specLabelRow}>
-                  <span className={styles.specLabel}>
-                    {t("examWorkspace.publish.rules", "考試規則")}
+                <div className={styles.cellMetaGroup}>
+                  {saveStatusNode}
+                  <span className={styles.configEditCue} aria-hidden="true">
+                    <Edit size={14} />
                   </span>
-                  <div className={styles.tabLinks}>
-                    <button
-                      type="button"
-                      data-navigation=""
-                      aria-pressed={!rulesPreview}
-                      className={styles.tabLink}
-                      onClick={() => setRulesPreview(false)}
-                    >
-                      {tc("button.edit", "編輯")}
-                    </button>
-                    <button
-                      type="button"
-                      data-navigation=""
-                      aria-pressed={rulesPreview}
-                      className={styles.tabLink}
-                      onClick={() => setRulesPreview(true)}
-                    >
-                      {t("examWorkspace.publish.previewRules", "預覽規則")}
-                    </button>
-                  </div>
                 </div>
-                {rulesPreview ? (
-                  <div className={styles.rulesPreview}>
-                    {draft.rules.trim() ? (
-                      <MarkdownRenderer>{draft.rules}</MarkdownRenderer>
-                    ) : (
-                      <span className={styles.placeholder}>
-                        {t("examWorkspace.publish.rulesEmpty", "尚未填寫作答須知")}
-                      </span>
-                    )}
-                  </div>
-                ) : (
-                  <textarea
-                    id="settings-rules"
-                    className={styles.textArea}
-                    aria-label={t("examWorkspace.publish.rules", "考試規則")}
-                    placeholder={t(
-                      "examWorkspace.publish.rulesPlaceholder",
-                      "可使用 Markdown 撰寫考場規則、可攜帶資料或繳交說明…",
-                    )}
-                    value={draft.rules}
-                    onChange={(event) => updateField("rules", event.target.value)}
-                  />
-                )}
               </div>
-            </div>
+
+              <div className={styles.infoBody}>
+                <dl className={styles.infoSnippets}>
+                  <div>
+                    <dt>{t("examWorkspace.publish.description", "考試說明")}</dt>
+                    <dd>
+                      {draft.description.trim() || (
+                        <span className={styles.mutedText}>—</span>
+                      )}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>{t("examWorkspace.publish.rules", "考試規則")}</dt>
+                    <dd>
+                      {draft.rules.trim() || (
+                        <span className={styles.mutedText}>—</span>
+                      )}
+                    </dd>
+                  </div>
+                </dl>
+              </div>
+            </button>
           </section>
 
-          <section className={styles.section}>
-            <div className={styles.sectionTitleWrap}>
-              <h2 className={styles.sectionTitle}>
-                {t("examWorkspace.publish.scheduleTitle", "考試時段與時長")}
-              </h2>
-              <p className={styles.sectionHint}>
-                {t(
-                  "examWorkspace.publish.scheduleHint",
-                  "學生只會在開放時間內進入作答，超過結束時間將自動停止收卷。",
-                )}
-              </p>
-            </div>
-            <div className={styles.scheduleBox}>
-              <div className={styles.scheduleFields}>
-                <div className={styles.fieldGroup}>
-                  <label htmlFor={startId} className={styles.specLabel}>
-                    {t("examWorkspace.publish.startAt", "開始時間")}
-                  </label>
-                  <input
-                    id={startId}
-                    type="datetime-local"
-                    className={styles.dateTimeInput}
-                    value={startInput}
-                    onChange={(event) => handleScheduleChange("startTime", event.target.value)}
-                  />
-                </div>
-                <div className={styles.fieldGroup}>
-                  <label htmlFor={endId} className={styles.specLabel}>
-                    {t("examWorkspace.publish.endAt", "結束時間")}
-                  </label>
-                  <input
-                    id={endId}
-                    type="datetime-local"
-                    className={styles.dateTimeInput}
-                    value={endInput}
-                    onChange={(event) => handleScheduleChange("endTime", event.target.value)}
-                  />
-                </div>
+          {/* L2: Schedule & Duration */}
+          <section
+            aria-label={t("examWorkspace.publish.scheduleTitle", "考試時段")}
+            className={styles.configSection}
+          >
+            <button
+              type="button"
+              data-navigation=""
+              className={styles.configTrigger}
+              onClick={() => setDrawer("schedule")}
+            >
+              <div className={styles.cellHead}>
+                <h2 className={styles.label}>
+                  {t("examWorkspace.publish.scheduleTitle", "考試時段")}
+                </h2>
+                <span className={styles.configEditCue} aria-hidden="true">
+                  <Edit size={14} />
+                </span>
               </div>
-              <div className={styles.scheduleFooter}>
-                <span
-                  className={styles.durationText}
+
+              <div className={styles.scheduleSummaryRow}>
+                <p
+                  className={styles.scheduleFigure}
                   data-tone={
-                    durationMinutes !== null && durationMinutes <= 0
+                    readiness.durationMinutes !== null && readiness.durationMinutes <= 0
                       ? "danger"
-                      : endsInPast
+                      : readiness.endsInPast
                         ? "warning"
                         : undefined
                   }
                 >
-                  {durationMinutes === null
-                    ? t("examWorkspace.publish.scheduleUnset", "尚未設定完整起訖時間")
-                    : durationMinutes <= 0
-                      ? t("examWorkspace.publish.scheduleInvalidOrder", "結束時間必須晚於開始時間")
-                      : endsInPast
-                        ? t(
-                            "examWorkspace.publish.schedulePastWarning",
-                            "共 {{duration}}（結束時間早於現在，發布後會直接歸為已結束）",
-                            { duration: formatExamDuration(durationMinutes, t) },
-                          )
-                        : t("examWorkspace.publish.scheduleDuration", "共 {{duration}}", {
-                            duration: formatExamDuration(durationMinutes, t),
-                          })}
+                  {readiness.durationMinutes !== null && readiness.durationMinutes > 0
+                    ? formatExamDuration(readiness.durationMinutes, t)
+                    : "—"}
+                </p>
+
+                <dl className={styles.scheduleTimes}>
+                  <div>
+                    <dt>{t("examWorkspace.overview.startsAt", "開始")}</dt>
+                    <dd>{windowFormatted?.start ?? "—"}</dd>
+                  </div>
+                  <div>
+                    <dt>{t("examWorkspace.overview.endsAt", "結束")}</dt>
+                    <dd>{windowFormatted?.end ?? "—"}</dd>
+                  </div>
+                </dl>
+              </div>
+            </button>
+          </section>
+
+          {/* L3: Security & Attendance */}
+          <section
+            aria-label={t("examWorkspace.prepare.securityTitle", "防作弊與簽到")}
+            className={styles.configSection}
+          >
+            <button
+              type="button"
+              data-navigation=""
+              className={styles.configTrigger}
+              onClick={() => setDrawer("security")}
+            >
+              <div className={styles.cellHead}>
+                <h2 className={styles.label}>
+                  {t("examWorkspace.prepare.securityTitle", "防作弊與簽到")}
+                </h2>
+                <span className={styles.configEditCue} aria-hidden="true">
+                  <Edit size={14} />
                 </span>
-                <div className={styles.quickDurations}>
-                  {QUICK_DURATIONS.map((mins) => (
-                    <button
-                      key={mins}
-                      type="button"
-                      className={styles.quickChip}
-                      onClick={() => void applyQuickDuration(mins)}
-                    >
-                      {t("examWorkspace.publish.quickDuration", "{{minutes}} 分鐘", {
-                        minutes: mins,
+              </div>
+
+              <dl className={styles.configRows}>
+                <div className={styles.configRow}>
+                  <dt className={styles.configRowLabel}>
+                    <Security size={15} className={styles.configRowIcon} aria-hidden="true" />
+                    <span>{t("examWorkspace.prepare.antiCheat", "防作弊監控")}</span>
+                  </dt>
+                  <dd
+                    className={styles.configRowValue}
+                    data-active={String(draft.cheatDetectionEnabled)}
+                  >
+                    <span
+                      className={styles.configDot}
+                      data-active={String(draft.cheatDetectionEnabled)}
+                      aria-hidden="true"
+                    />
+                    <span>
+                      {draft.cheatDetectionEnabled
+                        ? draft.webcamRequired
+                          ? `${t("examWorkspace.prepare.stateEnabled", "已啟用")} · ${t("examWorkspace.prepare.webcamShort", "需開 Webcam")}`
+                          : t("examWorkspace.prepare.stateEnabled", "已啟用")
+                        : t("examWorkspace.prepare.stateDisabled", "未啟用")}
+                    </span>
+                  </dd>
+                </div>
+
+                <div className={styles.configRow}>
+                  <dt className={styles.configRowLabel}>
+                    <QrCode size={15} className={styles.configRowIcon} aria-hidden="true" />
+                    <span>{t("settings.attendanceCheck.label", "QR 簽到簽退")}</span>
+                  </dt>
+                  <dd
+                    className={styles.configRowValue}
+                    data-active={String(draft.attendanceCheckEnabled)}
+                  >
+                    <span
+                      className={styles.configDot}
+                      data-active={String(draft.attendanceCheckEnabled)}
+                      aria-hidden="true"
+                    />
+                    <span>
+                      {draft.attendanceCheckEnabled
+                        ? `${t("examWorkspace.prepare.stateEnabled", "已啟用")} · ${
+                            draft.attendancePhotoPolicy === "room_and_selfie"
+                              ? t("settings.attendancePhotoPolicy.roomAndSelfie", "前＋後鏡頭")
+                              : t("settings.attendancePhotoPolicy.room", "後鏡頭現場")
+                          }`
+                        : t("examWorkspace.prepare.stateDisabled", "未啟用")}
+                    </span>
+                  </dd>
+                </div>
+              </dl>
+            </button>
+          </section>
+
+          {/* L4: Answering Options */}
+          <section
+            aria-label={t("examWorkspace.prepare.answeringOptionsTitle", "作答選項")}
+            className={styles.configSection}
+          >
+            <button
+              type="button"
+              data-navigation=""
+              className={styles.configTrigger}
+              onClick={() => setDrawer("options")}
+            >
+              <div className={styles.cellHead}>
+                <h2 className={styles.label}>
+                  {t("examWorkspace.prepare.answeringOptionsTitle", "作答選項")}
+                </h2>
+                <span className={styles.configEditCue} aria-hidden="true">
+                  <Edit size={14} />
+                </span>
+              </div>
+
+              <dl className={styles.configRows}>
+                <div className={styles.configRow}>
+                  <dt className={styles.configRowLabel}>
+                    <Renew size={15} className={styles.configRowIcon} aria-hidden="true" />
+                    <span>{t("settings.allowMultipleJoins", "允許斷線重入")}</span>
+                  </dt>
+                  <dd
+                    className={styles.configRowValue}
+                    data-active={String(draft.allowMultipleJoins)}
+                  >
+                    <span
+                      className={styles.configDot}
+                      data-active={String(draft.allowMultipleJoins)}
+                      aria-hidden="true"
+                    />
+                    <span>
+                      {draft.allowMultipleJoins
+                        ? t("examWorkspace.prepare.stateEnabled", "已啟用")
+                        : t("examWorkspace.prepare.stateDisabled", "未啟用")}
+                    </span>
+                  </dd>
+                </div>
+
+                <div className={styles.configRow}>
+                  <dt className={styles.configRowLabel}>
+                    <ChartColumn size={15} className={styles.configRowIcon} aria-hidden="true" />
+                    <span>{t("examWorkspace.publish.scoreboard", "考中顯示排行榜")}</span>
+                  </dt>
+                  <dd
+                    className={styles.configRowValue}
+                    data-active={String(draft.scoreboardVisibleDuringContest)}
+                  >
+                    <span
+                      className={styles.configDot}
+                      data-active={String(draft.scoreboardVisibleDuringContest)}
+                      aria-hidden="true"
+                    />
+                    <span>
+                      {draft.scoreboardVisibleDuringContest
+                        ? t("examWorkspace.prepare.stateVisible", "顯示")
+                        : t("examWorkspace.prepare.stateHidden", "隱藏")}
+                    </span>
+                  </dd>
+                </div>
+
+                {isPaper && (
+                  <div className={styles.configRow}>
+                    <dt className={styles.configRowLabel}>
+                      <ListNumbered size={15} className={styles.configRowIcon} aria-hidden="true" />
+                      <span>{t("settings.questionNumbering", "題號顯示方式")}</span>
+                    </dt>
+                    <dd className={styles.configRowValue}>
+                      {exam.questionEditLocked && <Locked size={12} aria-hidden="true" />}
+                      <span>{draft.expandQuestionNumbers ? "1. 2. 3." : "1(a). 1(b)."}</span>
+                    </dd>
+                  </div>
+                )}
+              </dl>
+            </button>
+          </section>
+        </div>
+
+        {/* Right Half: Questions / Paper Workbench & Overview */}
+        <div className={styles.rightPane}>
+          {/* R1: Questions Breakdown & Prepare Flush Footer Actions */}
+          <section
+            aria-label={t("examWorkspace.prepare.questionsTileTitle", "試卷與出題工作台")}
+            className={`${styles.cell} ${styles.composeCell}`}
+            data-entry="prepare"
+          >
+          <div className={styles.composeBody}>
+            <div className={styles.composeTop}>
+              <div className={styles.composeHeading}>
+                <h2 className={styles.composeLabel}>
+                  {t("examWorkspace.prepare.questionsTileTitle", "試卷與出題工作台")}
+                </h2>
+                <div className={styles.composeMetricRow}>
+                  <p className={styles.bigFigure}>
+                    {t("examWorkspace.overview.questionCount", "{{count}} 題", {
+                      count: breakdown.count,
+                    })}
+                  </p>
+                  {breakdown.totalScore > 0 && (
+                    <span className={styles.composeSub}>
+                      {t("examWorkspace.overview.fullMark", "滿分 {{score}}", {
+                        score: formatScoreCompact(breakdown.totalScore),
                       })}
+                    </span>
+                  )}
+                  <span className={styles.composeTypeTag}>
+                    {t("examWorkspace.types." + exam.contestType)}
+                  </span>
+                </div>
+              </div>
+
+              <svg viewBox="0 0 64 48" className={styles.composeIllustration} aria-hidden="true">
+                <rect x="8" y="4" width="34" height="40" className={styles.composePaperFill} />
+                <line x1="15" y1="14" x2="35" y2="14" />
+                <line x1="15" y1="22" x2="35" y2="22" />
+                <line x1="15" y1="30" x2="27" y2="30" />
+                <path d="M38 40 L54 16 L58 19 L42 43 Z" className={styles.composeAccentFill} />
+              </svg>
+            </div>
+
+            {breakdown.parts.length > 0 && (
+              <div className={styles.breakdownWrap}>
+                <div className={styles.breakdownBar} aria-hidden="true">
+                  {breakdown.parts.map((part) => (
+                    <i
+                      key={part.key}
+                      data-breakdown={part.key}
+                      style={{ flexGrow: part.count }}
+                    />
+                  ))}
+                </div>
+                <div className={styles.breakdownLegend}>
+                  {breakdown.parts.map((part) => {
+                    const partLabel = isPaper
+                      ? t(`common:questionType.label.${part.key}`, part.key)
+                      : t(
+                          `examWorkspace.prepare.difficulty.${part.key}`,
+                          DIFFICULTY_FALLBACK[part.key] ?? part.key,
+                        );
+                    return (
+                      <span key={part.key}>
+                        <i data-breakdown={part.key} aria-hidden="true" />
+                        {partLabel} {part.count}
+                      </span>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className={styles.actionList}>
+            {isDraft ? (
+              <>
+                <button
+                  type="button"
+                  data-navigation=""
+                  className={styles.actionRow}
+                  onClick={() => goCompose(paperIssues?.[0]?.questionId)}
+                >
+                  <span className={styles.actionMain}>
+                    <span className={styles.actionTitle}>
+                      {isPaper
+                        ? t("examWorkspace.prepare.editPaper", "前往考卷編輯")
+                        : t("examWorkspace.prepare.editProblems", "前往題目編輯")}
+                    </span>
+                  </span>
+                  <span className={styles.actionTrail}>
+                    {issueCount > 0 && (
+                      <span className={styles.actionMeta} data-tone="warning">
+                        {t("examWorkspace.prepare.issuesCount", "{{count}} 項待修正", {
+                          count: issueCount,
+                        })}
+                      </span>
+                    )}
+                    <ArrowRight size={16} className={styles.actionArrow} aria-hidden="true" />
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  className={styles.actionRow}
+                  data-emphasis="primary"
+                  disabled={busy || !exam.permissions?.canToggleStatus}
+                  onClick={() => void toggleStatus()}
+                >
+                  <span className={styles.actionMain}>
+                    <span className={styles.actionTitle}>
+                      {t("examWorkspace.prepare.publishExam", "發布考試")}
+                    </span>
+                  </span>
+                  <ArrowRight size={16} className={styles.actionArrow} aria-hidden="true" />
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  className={styles.actionRow}
+                  disabled={busy || !exam.permissions?.canToggleStatus}
+                  onClick={() => void toggleStatus()}
+                >
+                  <span className={styles.actionRowStart}>
+                    <Undo size={16} className={styles.actionRowIcon} aria-hidden="true" />
+                    <span className={styles.actionMain}>
+                      <span className={styles.actionTitle}>{toggleLabel}</span>
+                    </span>
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  data-navigation=""
+                  className={styles.actionRow}
+                  onClick={() => goCompose(paperIssues?.[0]?.questionId)}
+                >
+                  <span className={styles.actionMain}>
+                    <span className={styles.actionTitle}>
+                      {isPaper
+                        ? t("examWorkspace.prepare.editPaper", "前往考卷編輯")
+                        : t("examWorkspace.prepare.editProblems", "前往題目編輯")}
+                    </span>
+                  </span>
+                  <span className={styles.actionTrail}>
+                    {issueCount > 0 && (
+                      <span className={styles.actionMeta} data-tone="warning">
+                        {t("examWorkspace.prepare.issuesCount", "{{count}} 項待修正", {
+                          count: issueCount,
+                        })}
+                      </span>
+                    )}
+                    <ArrowRight size={16} className={styles.actionArrow} aria-hidden="true" />
+                  </span>
+                </button>
+              </>
+            )}
+          </div>
+        </section>
+
+          {/* R2: Question / Problem Overview */}
+          <section
+            aria-label={t("examWorkspace.prepare.questionOverviewTitle", "試題總覽")}
+            className={`${styles.cell} ${styles.overviewCell}`}
+          >
+          {isPaper && paperOverview ? (
+            <>
+              <div className={styles.overviewHeader}>
+                <div className={styles.cellHead}>
+                  <h2 className={styles.label}>
+                    {t("examWorkspace.prepare.questionOverviewTitle", "試題總覽")}
+                  </h2>
+                </div>
+                <div className={styles.overviewStats}>
+                  <span className={styles.overviewStat}>
+                    {t("examWorkspace.prepare.autoGraded", "自動批改")}
+                    <span className={styles.overviewStatValue}>
+                      {paperOverview.autoGradedCount}
+                    </span>
+                  </span>
+                  <span className={styles.overviewStat}>
+                    {t("examWorkspace.prepare.manualGraded", "人工批改")}
+                    <span className={styles.overviewStatValue}>
+                      {paperOverview.manualGradedCount}
+                    </span>
+                  </span>
+                  <span className={styles.overviewStat}>
+                    {t("examWorkspace.prepare.averageScore", "平均配分")}
+                    <span className={styles.overviewStatValue}>
+                      {t("examWorkspace.prepare.scorePoints", "{{score}} 分", {
+                        score: formatScoreCompact(paperOverview.averageScore),
+                      })}
+                    </span>
+                  </span>
+                  {paperOverview.groupCount > 0 && (
+                    <span className={styles.overviewStat}>
+                      {t("examWorkspace.prepare.questionGroups", "題組")}
+                      <span className={styles.overviewStatValue}>
+                        {t("examWorkspace.prepare.groupsCount", "{{count}} 組", {
+                          count: paperOverview.groupCount,
+                        })}
+                      </span>
+                    </span>
+                  )}
+                  <span className={styles.overviewStat}>
+                    {t("examWorkspace.prepare.paperCheck", "試題檢查")}
+                    <span
+                      className={styles.overviewStatValue}
+                      data-tone={paperOverview.issueCount > 0 ? "warning" : "success"}
+                    >
+                      {paperOverview.issueCount > 0
+                        ? t("examWorkspace.prepare.issuesCount", "{{count}} 項待修正", {
+                            count: paperOverview.issueCount,
+                          })
+                        : t("examWorkspace.prepare.checkPassed", "通過")}
+                    </span>
+                  </span>
+                </div>
+              </div>
+
+              {visiblePaperRows.length > 0 ? (
+                <div className={styles.questionCardGrid}>
+                  {visiblePaperRows.map((row) => (
+                    <button
+                      key={row.id}
+                      type="button"
+                      data-navigation=""
+                      className={styles.questionCard}
+                      onClick={() => goCompose(row.id)}
+                    >
+                      <div className={styles.cardHead}>
+                        <span className={styles.cardHeadLeft}>
+                          <span className={styles.cardIndex}>
+                            {formatPaperQuestionLabel(row.label)}
+                          </span>
+                          <span className={styles.cardType}>
+                            {t(`common:questionType.label.${row.questionType}`, row.questionType)}
+                          </span>
+                        </span>
+                        <span className={styles.cardScore}>
+                          {t("examWorkspace.prepare.scorePoints", "{{score}} 分", {
+                            score: formatScoreCompact(row.score),
+                          })}
+                        </span>
+                      </div>
+
+                      <p
+                        className={styles.cardPrompt}
+                        data-empty={row.promptPreview ? undefined : "true"}
+                      >
+                        {row.promptPreview ||
+                          t("examWorkspace.prepare.emptyPrompt", "尚未填寫題幹內容")}
+                      </p>
+
+                      {row.issueKind && (
+                        <div className={styles.cardFoot}>
+                          <span className={styles.cardStatus} data-tone="warning">
+                            {row.issueKind === "missingAnswer"
+                              ? t("examWorkspace.prepare.issueMissingAnswer", "缺參考答案")
+                              : t("examWorkspace.prepare.issueDefaultContent", "預設題幹待修改")}
+                          </span>
+                        </div>
+                      )}
                     </button>
                   ))}
                 </div>
-              </div>
-            </div>
-          </section>
+              ) : (
+                <p className={styles.overviewEmpty}>
+                  {t("examWorkspace.prepare.noQuestions", "尚未新增題目")}
+                </p>
+              )}
 
-          <section className={styles.section}>
-            <div className={styles.sectionTitleWrap}>
-              <h2 className={styles.sectionTitle}>
-                {t("examWorkspace.publish.options", "考場規則與監控")}
-              </h2>
-            </div>
-            <div className={styles.cardList}>
-              <div className={styles.toggleRow}>
-                <div className={styles.toggleMain}>
-                  <div className={styles.toggleMeta}>
-                    <QrCode size={16} className={styles.toggleIcon} aria-hidden="true" />
-                    <div className={styles.toggleCopy}>
-                      <span id={attendanceLabelId} className={styles.toggleLabel}>
-                        {t("settings.attendanceCheck.label", "QR 簽到簽退")}
-                      </span>
-                      <span className={styles.toggleDesc}>
-                        {t(
-                          "examWorkspace.publish.attendanceHint",
-                          "開啟後，學生須掃描教室投影 QR Code 並拍照簽到，才能開始作答。",
-                        )}
-                      </span>
-                    </div>
-                  </div>
-                  <Switch
-                    id="settings-attendance-check"
-                    labelledBy={attendanceLabelId}
-                    checked={draft.attendanceCheckEnabled}
-                    onChange={(checked) => updateField("attendanceCheckEnabled", checked, true)}
-                  />
-                </div>
-                {draft.attendanceCheckEnabled && (
-                  <div className={styles.subSetting}>
-                    <span className={styles.subLabel}>
-                      {t("settings.attendancePhotoPolicy.label", "簽到佐證照片")}
+              {paperOverview.rows.length > MAX_OVERVIEW_ROWS && (
+                <div className={styles.questionOverviewFoot}>
+                  <button
+                    type="button"
+                    data-navigation=""
+                    className={styles.questionMoreBtn}
+                    onClick={() => goCompose()}
+                  >
+                    <span>
+                      {t("examWorkspace.prepare.viewAllQuestions", "查看全部 {{count}} 題", {
+                        count: paperOverview.rows.length,
+                      })}
                     </span>
-                    <div className={styles.segmentGroup} role="group" aria-label={t("settings.attendancePhotoPolicy.label", "簽到佐證照片")}>
-                      <button
-                        type="button"
-                        aria-pressed={draft.attendancePhotoPolicy === "room"}
-                        className={styles.segmentOption}
-                        onClick={() => updateField("attendancePhotoPolicy", "room", true)}
-                      >
-                        {t("settings.attendancePhotoPolicy.room", "後鏡頭現場照片")}
-                      </button>
-                      <button
-                        type="button"
-                        aria-pressed={draft.attendancePhotoPolicy === "room_and_selfie"}
-                        className={styles.segmentOption}
-                        onClick={() => updateField("attendancePhotoPolicy", "room_and_selfie", true)}
-                      >
-                        {t("settings.attendancePhotoPolicy.roomAndSelfie", "前鏡頭本人 + 後鏡頭現場")}
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              <div className={styles.toggleRow}>
-                <div className={styles.toggleMain}>
-                  <div className={styles.toggleMeta}>
-                    <Security size={16} className={styles.toggleIcon} aria-hidden="true" />
-                    <div className={styles.toggleCopy}>
-                      <span id={proctorLabelId} className={styles.toggleLabel}>
-                        {t("settings.enableExamMode", "防作弊監控")}
-                      </span>
-                      <span className={styles.toggleDesc}>
-                        {t(
-                          "examWorkspace.publish.proctorHint",
-                          "作答前檢查全螢幕、多螢幕與螢幕分享，切出視窗時會記錄違規提示。",
-                        )}
-                      </span>
-                    </div>
-                  </div>
-                  <Switch
-                    id="settings-exam-mode"
-                    labelledBy={proctorLabelId}
-                    checked={draft.cheatDetectionEnabled}
-                    onChange={(checked) => {
-                      if (!checked && draft.webcamRequired) {
-                        patchDraft({ cheatDetectionEnabled: false, webcamRequired: false });
-                        void autoSave.saveField("cheatDetectionEnabled", false);
-                        void autoSave.saveField("webcamRequired", false);
-                      } else {
-                        updateField("cheatDetectionEnabled", checked, true);
-                      }
-                    }}
-                  />
-                </div>
-                {draft.cheatDetectionEnabled && (
-                  <div className={styles.subSetting}>
-                    <div className={styles.toggleMeta}>
-                      <Video size={15} className={styles.toggleIcon} aria-hidden="true" />
-                      <div className={styles.toggleCopy}>
-                        <span id={webcamLabelId} className={styles.toggleLabel}>
-                          {t("settings.anticheat.requireWebcam", "要求開啟 Webcam")}
-                        </span>
-                        <span className={styles.toggleDesc}>
-                          {t(
-                            "examWorkspace.publish.webcamHint",
-                            "除了螢幕分享外，同步確認並紀錄學生前鏡頭畫面。",
-                          )}
-                        </span>
-                      </div>
-                    </div>
-                    <Switch
-                      id="settings-require-webcam"
-                      labelledBy={webcamLabelId}
-                      checked={draft.webcamRequired}
-                      onChange={(checked) => updateField("webcamRequired", checked, true)}
-                    />
-                  </div>
-                )}
-              </div>
-
-              <div className={styles.toggleRow}>
-                <div className={styles.toggleMain}>
-                  <div className={styles.toggleMeta}>
-                    <Renew size={16} className={styles.toggleIcon} aria-hidden="true" />
-                    <div className={styles.toggleCopy}>
-                      <span id={rejoinLabelId} className={styles.toggleLabel}>
-                        {t("settings.allowMultipleJoins", "允許斷線後重新進入")}
-                      </span>
-                      <span className={styles.toggleDesc}>
-                        {t(
-                          "examWorkspace.publish.rejoinHint",
-                          "開啟後，學生重整或更換裝置仍可接續原本作答進度；關閉則為單次鎖定。",
-                        )}
-                      </span>
-                    </div>
-                  </div>
-                  <Switch
-                    id="settings-multi-join"
-                    labelledBy={rejoinLabelId}
-                    checked={draft.allowMultipleJoins}
-                    onChange={(checked) => updateField("allowMultipleJoins", checked, true)}
-                  />
-                </div>
-              </div>
-
-              <div className={styles.toggleRow}>
-                <div className={styles.toggleMain}>
-                  <div className={styles.toggleMeta}>
-                    <ChartColumn size={16} className={styles.toggleIcon} aria-hidden="true" />
-                    <div className={styles.toggleCopy}>
-                      <span id={scoreboardLabelId} className={styles.toggleLabel}>
-                        {t("examWorkspace.publish.scoreboard", "考試期間顯示排行榜")}
-                      </span>
-                      <span className={styles.toggleDesc}>
-                        {t(
-                          "examWorkspace.publish.scoreboardHint",
-                          "作答尚未結束前就公開即時排名；正式考建議關閉以免影響考生。",
-                        )}
-                      </span>
-                    </div>
-                  </div>
-                  <Switch
-                    id="settings-scoreboard"
-                    labelledBy={scoreboardLabelId}
-                    checked={draft.scoreboardVisibleDuringContest}
-                    onChange={(checked) =>
-                      updateField("scoreboardVisibleDuringContest", checked, true)
-                    }
-                  />
-                </div>
-              </div>
-
-              {exam.contestType === "paper_exam" && (
-                <div className={styles.toggleRow}>
-                  <div className={styles.toggleMeta}>
-                    <ListNumbered size={16} className={styles.toggleIcon} aria-hidden="true" />
-                    <div className={styles.toggleCopy}>
-                      <span className={styles.toggleLabel}>
-                        {t("settings.questionNumbering", "題號顯示方式")}
-                      </span>
-                      <span className={styles.toggleDesc}>
-                        {t(
-                          "examWorkspace.publish.numberingHint",
-                          "決定題組子題在考卷與作答導覽列顯示為巢狀或連續題號。",
-                        )}
-                      </span>
-                    </div>
-                  </div>
-                  <div className={styles.numberingChoices} role="radiogroup" aria-label={t("settings.questionNumbering", "題號顯示方式")}>
-                    <button
-                      type="button"
-                      role="radio"
-                      aria-checked={!draft.expandQuestionNumbers}
-                      disabled={Boolean(exam.questionEditLocked)}
-                      className={styles.numberingCard}
-                      onClick={() => updateField("expandQuestionNumbers", false, true)}
-                    >
-                      <span className={styles.numberingSample}>1(a). 1(b). 2.</span>
-                      <span className={styles.numberingCaption}>
-                        {t("examWorkspace.publish.numberingNestedLabel", "依大題巢狀編號")}
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      role="radio"
-                      aria-checked={draft.expandQuestionNumbers}
-                      disabled={Boolean(exam.questionEditLocked)}
-                      className={styles.numberingCard}
-                      onClick={() => updateField("expandQuestionNumbers", true, true)}
-                    >
-                      <span className={styles.numberingSample}>1. 2. 3.</span>
-                      <span className={styles.numberingCaption}>
-                        {t("examWorkspace.publish.numberingExpandedLabel", "全文連續編號")}
-                      </span>
-                    </button>
-                  </div>
-                  {exam.questionEditLocked && (
-                    <span className={styles.lockNote}>
-                      <Locked size={12} aria-hidden="true" />
-                      {t("examWorkspace.publish.numberingLocked", "已有學生開始作答，題號格式已鎖定")}
-                    </span>
-                  )}
+                    <ArrowRight size={14} aria-hidden="true" />
+                  </button>
                 </div>
               )}
-            </div>
-          </section>
+            </>
+          ) : codingOverview ? (
+            <>
+              <div className={styles.overviewHeader}>
+                <div className={styles.cellHead}>
+                  <h2 className={styles.label}>
+                    {t("examWorkspace.prepare.questionOverviewTitle", "試題總覽")}
+                  </h2>
+                </div>
+                <div className={styles.overviewStats}>
+                  <span className={styles.overviewStat}>
+                    {t("examWorkspace.prepare.averageScore", "平均配分")}
+                    <span className={styles.overviewStatValue}>
+                      {t("examWorkspace.prepare.scorePoints", "{{score}} 分", {
+                        score: formatScoreCompact(codingOverview.averageScore),
+                      })}
+                    </span>
+                  </span>
+                  <span className={styles.overviewStat}>
+                    {t("examWorkspace.prepare.fromBank", "題庫匯入")}
+                    <span className={styles.overviewStatValue}>
+                      {codingOverview.bankImportedCount}
+                    </span>
+                  </span>
+                </div>
+              </div>
 
-          <div className={styles.dangerRow}>
-            <div className={styles.dangerCopy}>
-              <span className={styles.dangerTitle}>{t("examWorkspace.publish.delete", "刪除考試")}</span>
-              <span className={styles.dangerDesc}>
-                {t(
-                  "examWorkspace.publish.deleteHint",
-                  "刪除後無法復原，題目與學生作答紀錄將一併移除。",
-                )}
-              </span>
-            </div>
-            <Button
-              kind="danger"
-              size="sm"
-              disabled={!exam.permissions?.canDeleteContest}
-              onClick={() => void handleDeleteExam()}
-            >
-              {tc("button.delete")}
-            </Button>
-          </div>
-        </div>
+              {visibleCodingRows.length > 0 ? (
+                <div className={styles.questionCardGrid}>
+                  {visibleCodingRows.map((row) => (
+                    <button
+                      key={row.id}
+                      type="button"
+                      data-navigation=""
+                      className={styles.questionCard}
+                      onClick={() => goCompose()}
+                    >
+                      <div className={styles.cardHead}>
+                        <span className={styles.cardHeadLeft}>
+                          <span className={styles.cardIndex}>{row.label}.</span>
+                          <span className={styles.cardType}>
+                            {t(
+                              `examWorkspace.prepare.difficulty.${row.difficulty?.toLowerCase() ?? "unset"}`,
+                              DIFFICULTY_FALLBACK[row.difficulty?.toLowerCase() ?? "unset"] ?? "未分級",
+                            )}
+                          </span>
+                        </span>
+                        <span className={styles.cardScore}>
+                          {t("examWorkspace.prepare.scorePoints", "{{score}} 分", {
+                            score: formatScoreCompact(row.maxScore),
+                          })}
+                        </span>
+                      </div>
 
-        <div className={styles.previewRail}>
-          <PublishJourneyPreview
-            name={draft.name}
-            contestType={exam.contestType}
-            status={exam.status}
-            startTime={draft.startTime}
-            endTime={draft.endTime}
-            questionCount={questionCount}
-            canPublish={canPublish}
-            presetId={presetMatch}
-            config={toggleConfig}
-            onGoCompose={requestStep ? () => requestStep("compose") : undefined}
-          />
+                      <p className={styles.cardPrompt}>{row.title}</p>
+
+                      {row.fromBank && (
+                        <div className={styles.cardFoot}>
+                          <span className={styles.cardStatus} data-tone="auto">
+                            {t("examWorkspace.prepare.fromBank", "題庫匯入")}
+                          </span>
+                        </div>
+                      )}
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <p className={styles.overviewEmpty}>
+                  {t("examWorkspace.prepare.noProblems", "尚未新增題目")}
+                </p>
+              )}
+
+              {codingOverview.rows.length > MAX_OVERVIEW_ROWS && (
+                <div className={styles.questionOverviewFoot}>
+                  <button
+                    type="button"
+                    data-navigation=""
+                    className={styles.questionMoreBtn}
+                    onClick={() => goCompose()}
+                  >
+                    <span>
+                      {t("examWorkspace.prepare.viewAllQuestions", "查看全部 {{count}} 題", {
+                        count: codingOverview.rows.length,
+                      })}
+                    </span>
+                    <ArrowRight size={14} aria-hidden="true" />
+                  </button>
+                </div>
+              )}
+            </>
+          ) : (
+            <div className={styles.overviewHeader}>
+              <div className={styles.cellHead}>
+                <h2 className={styles.label}>
+                  {t("examWorkspace.prepare.questionOverviewTitle", "試題總覽")}
+                </h2>
+              </div>
+              {questionCount === 0 && (
+                <p className={styles.mutedText}>
+                  {t("examWorkspace.prepare.noQuestions", "尚未新增題目")}
+                </p>
+              )}
+            </div>
+          )}
+        </section>
         </div>
       </div>
+
+      <PrepareDrawer
+        mode={drawer}
+        onClose={handleCloseModal}
+        isPaper={isPaper}
+        questionEditLocked={Boolean(exam.questionEditLocked)}
+        canDeleteExam={Boolean(exam.permissions?.canDeleteContest)}
+        name={draft.name}
+        description={draft.description}
+        rules={draft.rules}
+        startInput={startInput}
+        endInput={endInput}
+        durationMinutes={readiness.durationMinutes}
+        endsInPast={readiness.endsInPast}
+        cheatDetectionEnabled={draft.cheatDetectionEnabled}
+        webcamRequired={draft.webcamRequired}
+        attendanceCheckEnabled={draft.attendanceCheckEnabled}
+        attendancePhotoPolicy={draft.attendancePhotoPolicy}
+        allowMultipleJoins={draft.allowMultipleJoins}
+        scoreboardVisibleDuringContest={draft.scoreboardVisibleDuringContest}
+        expandQuestionNumbers={draft.expandQuestionNumbers}
+        saveStatusNode={saveStatusNode}
+        onScheduleChange={handleScheduleChange}
+        onApplyQuickDuration={applyQuickDuration}
+        onUpdateText={(field, value) => updateField(field, value)}
+        onToggleCheatDetection={handleToggleCheatDetection}
+        onUpdateField={handleModalFieldUpdate}
+        onDeleteExam={() => void handleDeleteExam()}
+      />
 
       <ConfirmDialog
         {...modalProps}

@@ -1,0 +1,64 @@
+/* The four entries' colours, shared by the overview tiles and the step header tabs. */
+@mixin colors {
+  --entry-bg: #e8f0fe;
+  --entry-ink: #0b3a8c;
+  --entry-line: #1a56c4;
+  --entry-fill: #a8c5fb;
+
+  &[data-entry="proctor"] {
+    --entry-bg: #e3f4ee;
+    --entry-ink: #0a4a3b;
+    --entry-line: #0f6e56;
+    --entry-fill: #7fd1b3;
+  }
+
+  &[data-entry="grade"] {
+    --entry-bg: #fbf0dc;
+    --entry-ink: #5c3605;
+    --entry-line: #8a540c;
+    --entry-fill: #f5c46c;
+  }
+
+  &[data-entry="results"] {
+    --entry-bg: #eeecfd;
+    --entry-ink: #33297a;
+    --entry-line: #534ab7;
+    --entry-fill: #b3acf0;
+  }
+
+  :global([data-carbon-theme="g100"]) & {
+    --entry-bg: #10223f;
+    --entry-ink: #c9dbff;
+    --entry-line: #8ab2ff;
+    --entry-fill: #2f5bb3;
+
+    &[data-entry="proctor"] {
+      --entry-bg: #0e2c25;
+      --entry-ink: #bfeadb;
+      --entry-line: #6fd0ad;
+      --entry-fill: #1f6b55;
+    }
+
+    &[data-entry="grade"] {
+      --entry-bg: #33240c;
+      --entry-ink: #f7dfb0;
+      --entry-line: #e6b25e;
+      --entry-fill: #7d5a19;
+    }
+
+    &[data-entry="results"] {
+      --entry-bg: #221f45;
+      --entry-ink: #dcd8ff;
+      --entry-line: #a9a1f2;
+      --entry-fill: #4a40a8;
+    }
+  }
+}
+
+/* One name per entry, so the browser can carry an overview tile into its header tab and back. */
+@mixin transition-names {
+  &[data-entry="prepare"] { view-transition-name: exam-entry-prepare; }
+  &[data-entry="proctor"] { view-transition-name: exam-entry-proctor; }
+  &[data-entry="grade"] { view-transition-name: exam-entry-grade; }
+  &[data-entry="results"] { view-transition-name: exam-entry-results; }
+}

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
-import { beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import ExamWorkspaceScreen from "./ExamWorkspaceScreen";
 
@@ -22,11 +22,32 @@ const contest = {
 const state = { contest: { ...contest }, initialLoading: false, rosterAvailable: true, rosterStale: false, started: 2 };
 const retryRoster = vi.fn();
 vi.mock("./steps/ComposeStep", () => ({ default: () => <><button data-navigation>Next question</button><input aria-label="Question editor" /></> }));
-vi.mock("./steps/PublishStep", () => ({ default: () => <input aria-label="Schedule editor" /> }));
+vi.mock("./steps/PublishStep", async () => {
+  const { useRequestExamStep } = await import("./ExamWorkspaceSlots");
+  function PublishStepStub() {
+    const requestStep = useRequestExamStep();
+    return (
+      <>
+        <button type="button" data-navigation="" onClick={() => requestStep("compose")}>
+          前往考卷編輯
+        </button>
+        <input aria-label="Schedule editor" />
+      </>
+    );
+  }
+  return { default: PublishStepStub };
+});
 vi.mock("./steps/ProctorStep", () => ({ default: () => <p>Monitoring</p> }));
 vi.mock("./steps/GradeStep", () => ({ default: () => null }));
 vi.mock("./steps/ResultsStep", () => ({ default: () => null }));
 vi.mock("./steps/overview/OverviewStep", () => ({ default: () => <p>Exam overview</p> }));
+vi.mock("./students/StudentDrawer", () => ({
+  default: ({ studentId, onClose }: { studentId: string; onClose: () => void }) => <div role="dialog" aria-label={"Student " + studentId}><button onClick={onClose}>Close drawer</button></div>,
+}));
+vi.mock("../../components/admin/ContestExportDialog", () => ({
+  default: ({ open, contestId }: { open: boolean; contestId: string }) =>
+    open ? <div role="dialog" aria-label="匯出檔案" data-contest-id={contestId} /> : null,
+}));
 const summary = vi.hoisted(() => vi.fn());
 vi.mock("@/infrastructure/api/repositories/exam.repository", () => ({ getExamDashboardSummary: summary }));
 vi.mock("@/features/contest/contexts", () => {
@@ -66,6 +87,7 @@ function start(path: string) {
         <Location />
         <Routes>
           <Route path="/classrooms/:classroomId/contest/:contestId/admin/:step?" element={<ExamWorkspaceScreen />} />
+          <Route path="/classrooms/:classroomId/contest/:contestId/admin/students/:studentId?" element={<ExamWorkspaceScreen section="students" />} />
           <Route path="/classrooms/:classroomId/contest/:contestId" element={<p>Exam home</p>} />
         </Routes>
       </MemoryRouter>
@@ -84,12 +106,39 @@ it("opens the exam's overview at its root without the step tabs", async () => {
   expect(screen.getByTestId("location")).toHaveTextContent(root);
 });
 
-it("marks the open step and returns to the overview from it", async () => {
+it("marks the open step in the step header alone and returns to the overview from it", async () => {
   start(root + "/proctor");
   expect(await screen.findByRole("link", { name: "監考" })).toHaveAttribute("aria-current", "page");
+  expect(screen.queryByRole("link", { name: /發布/ })).toBeNull();
+  expect(screen.getByRole("heading", { name: contest.name })).toBeVisible();
   fireEvent.click(screen.getByRole("link", { name: "總覽" }));
   expect(await screen.findByText("Exam overview")).toBeVisible();
   expect(screen.getByTestId("location").textContent).toBe(root);
+});
+
+it("opens a student over the current step from the address", async () => {
+  start(root + "/proctor?student=42");
+  expect(await screen.findByRole("dialog", { name: "Student 42" })).toBeVisible();
+  expect(screen.getByText("Monitoring")).toBeVisible();
+  expect(screen.getByRole("link", { name: "監考" })).toHaveAttribute("aria-current", "page");
+});
+
+it("closes the student and stays on the step", async () => {
+  start(root + "/proctor?student=42");
+  fireEvent.click(await screen.findByRole("button", { name: "Close drawer" }));
+  await waitFor(() => expect(screen.getByTestId("location").textContent).toBe(root + "/proctor"));
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+it("sends an old case address to the results with the student open", async () => {
+  start(root + "/students/42");
+  await waitFor(() => expect(screen.getByTestId("location").textContent).toBe(root + "/results?student=42"));
+  expect(screen.queryByRole("link", { name: "學生" })).toBeNull();
+});
+
+it("sends the old student list address to the results", async () => {
+  start(root + "/students");
+  await waitFor(() => expect(screen.getByTestId("location").textContent).toBe(root + "/results"));
 });
 
 it("opens the overview for a legacy link with no matching step", async () => {
@@ -122,7 +171,9 @@ function attemptEdit(label: string) {
 
 it("goes straight to an edit step and shows it without asking", async () => {
   start(root + "/proctor");
-  fireEvent.click(await screen.findByRole("link", { name: "出題" }));
+  fireEvent.click(await screen.findByRole("link", { name: "準備" }));
+  expect(await screen.findByLabelText("Schedule editor")).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "前往考卷編輯" }));
   expect(await screen.findByLabelText("Question editor")).toBeVisible();
   expect(screen.getByTestId("location").textContent).toBe(root + "/compose");
   expect(screen.queryByRole("dialog")).toBeNull();
@@ -179,7 +230,7 @@ it("asks again after leaving the step", async () => {
   await screen.findByLabelText("Question editor");
   attemptEdit("Question editor");
   fireEvent.click(await screen.findByRole("button", { name: "繼續修改" }));
-  fireEvent.click(screen.getByRole("link", { name: "發布" }));
+  fireEvent.click(screen.getByRole("link", { name: /返回準備頁/ }));
   await screen.findByLabelText("Schedule editor");
   attemptEdit("Schedule editor");
   expect(await screen.findByRole("dialog")).toBeVisible();
@@ -232,16 +283,20 @@ it.each([
 it("shows the pending appeal count next to grading once results are out", async () => {
   state.contest = { ...contest, endTime: "2020-01-02", resultsPublished: true };
   summary.mockResolvedValue({ questions: [] });
-  appealState.appeals = [{ id: 1, status: "open", waiting_for: "staff" }, { id: 2, status: "open", waiting_for: "student" }];
+  appealState.appeals = [
+    { id: 1, status: "open", waiting_for: "staff" },
+    { id: 2, status: "open", waiting_for: "student" },
+    { id: 3, status: "closed", waiting_for: "student" },
+  ];
   start(root + "/results");
-  expect(await screen.findByText(/申訴 1/)).toBeVisible();
+  expect(await screen.findByText(/申訴 2/)).toBeVisible();
 });
 
 it("refreshes the appeal count when the window regains focus", async () => {
   state.contest = { ...contest, endTime: "2020-01-02", resultsPublished: true };
   summary.mockResolvedValue({ questions: [] });
   start(root + "/results");
-  await waitFor(() => expect(summary).toHaveBeenCalled());
+  await screen.findByRole("heading", { name: contest.name });
   fireEvent.focus(window);
   await waitFor(() => expect(appealState.refreshKeys.at(-1)).toBe(1));
 });
@@ -251,6 +306,67 @@ it("leaves the appeal count off before results are released", async () => {
   summary.mockResolvedValue({ questions: [] });
   appealState.appeals = [{ id: 1, status: "open", waiting_for: "staff" }];
   start(root + "/grade");
-  await waitFor(() => expect(summary).toHaveBeenCalled());
+  await screen.findByRole("heading", { name: contest.name });
   expect(screen.queryByText(/申訴/)).toBeNull();
+});
+
+describe("moving between the overview and a step", () => {
+  const startViewTransition = vi.fn((update: () => void | Promise<void>) => {
+    void update();
+    return { finished: Promise.resolve(), ready: Promise.resolve(), updateCallbackDone: Promise.resolve(), skipTransition: () => {} };
+  });
+  beforeEach(() => {
+    startViewTransition.mockClear();
+    Object.defineProperty(document, "startViewTransition", { configurable: true, value: startViewTransition });
+  });
+  afterEach(() => {
+    Reflect.deleteProperty(document, "startViewTransition");
+  });
+
+  it("carries the step header back into the overview", async () => {
+    start(root + "/results");
+    fireEvent.click(await screen.findByRole("link", { name: "總覽" }));
+    expect(await screen.findByText("Exam overview")).toBeVisible();
+    expect(startViewTransition).toHaveBeenCalledOnce();
+  });
+
+  it("lets the browser take the new snapshot only once the overview is on screen", async () => {
+    let drawn: boolean | undefined;
+    startViewTransition.mockImplementationOnce((update) => {
+      void Promise.resolve(update()).then(() => { drawn = screen.queryByText("Exam overview") !== null; });
+      return { finished: Promise.resolve(), ready: Promise.resolve(), updateCallbackDone: Promise.resolve(), skipTransition: () => {} };
+    });
+    start(root + "/results");
+    fireEvent.click(await screen.findByRole("link", { name: "總覽" }));
+    await waitFor(() => expect(drawn).toBe(true));
+  });
+
+  it("only moves the filled tab between steps", async () => {
+    start(root + "/results");
+    fireEvent.click(await screen.findByRole("link", { name: "監考" }));
+    expect(await screen.findByText("Monitoring")).toBeVisible();
+    expect(startViewTransition).not.toHaveBeenCalled();
+  });
+});
+
+it("shows the exam preview action on the top bar and opens /exam-preview in a new tab", async () => {
+  const openSpy = vi.spyOn(window, "open").mockImplementation(() => null);
+  try {
+    start(root + "/publish");
+    const previewLink = await screen.findByRole("link", { name: "考試預覽" });
+    expect(previewLink).toHaveAttribute("href", "/classrooms/c/contest/e/exam-preview");
+    fireEvent.click(previewLink);
+    expect(openSpy).toHaveBeenCalledWith("/classrooms/c/contest/e/exam-preview", "_blank", "noopener");
+  } finally {
+    openSpy.mockRestore();
+  }
+});
+
+it("shows the export action on the top bar and opens ContestExportDialog on click", async () => {
+  start(root + "/publish");
+  const exportBtn = await screen.findByRole("button", { name: "匯出檔案" });
+  fireEvent.click(exportBtn);
+  const dialog = await screen.findByRole("dialog", { name: "匯出檔案" });
+  expect(dialog).toBeVisible();
+  expect(dialog).toHaveAttribute("data-contest-id", "e");
 });

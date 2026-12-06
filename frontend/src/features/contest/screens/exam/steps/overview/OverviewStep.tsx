@@ -7,12 +7,13 @@ import { formatExamDuration } from "../../../../utils/examWorkspaceFormat";
 import { useContestResultDashboard } from "../../../../components/admin/statistics/useContestResultDashboard";
 import { useContestAdmin } from "../../../../contexts";
 import { examStepPath } from "../../../../domain/examLifecycle";
-import { isAwaitingStaff } from "../../../../domain/gradeAppeals";
+import { isOpenAppeal } from "../../../../domain/gradeAppeals";
 import { useExamGradingProgressQuery } from "../../../../hooks/useExamGradingProgress";
 import { useGradeAppeals } from "../../../../hooks/useGradeAppeals";
 import type { AdminPanelProps } from "../../../../modules/types";
 import { useRequestExamStep } from "../../ExamWorkspaceSlots";
 import { rateTone } from "../results/resultsModel";
+import { ScoreHistogram } from "../results/ScoreHistogram";
 import { useResultsData } from "../results/useResultsData";
 import { EntryIllustration } from "./EntryIllustration";
 import { AttemptRing, GradingRing } from "./AttemptRings";
@@ -69,13 +70,12 @@ export default function OverviewStep({ contest, contestId }: AdminPanelProps) {
   const { appeals } = useGradeAppeals(contestId, gradable && Boolean(contest?.resultsPublished));
   if (!contest) return null;
 
-  const pendingAppeals = appeals.filter(isAwaitingStaff).length;
+  const pendingAppeals = appeals.filter(isOpenAppeal).length;
   const attempts = countAttempts(participants);
   const summary = dashboard.data?.summary;
   const maxTotal = summary?.maxTotalScore ?? 0;
   const pass = passSummary(results.totals, maxTotal);
   const bands = dashboard.data?.scoreDistribution ?? [];
-  const peak = Math.max(1, ...bands.map((band) => band.count));
   const stacks = stackQuestions(results.data);
   const submissions = results.data.students.reduce((sum, student) => sum + (student.submissions ?? 0), 0);
   const running = now >= startMs && !ended;
@@ -146,9 +146,8 @@ export default function OverviewStep({ contest, contestId }: AdminPanelProps) {
                     <span className={styles.entryName}>{t("examWorkspace.overview.entry." + key)}</span>
                     <span className={styles.entryStatus}>{entryStatus[key]}</span>
                   </span>
-                  <span className={styles.entryGo}>
-                    {t("examWorkspace.overview.goTo", { name: t("examWorkspace.overview.entry." + key) })}
-                    <ArrowRight size={16} aria-hidden="true" />
+                  <span className={styles.entryGo} aria-hidden="true">
+                    <ArrowRight size={16} />
                   </span>
                 </span>
               </Link>
@@ -171,7 +170,7 @@ export default function OverviewStep({ contest, contestId }: AdminPanelProps) {
           <p className={styles.figure} data-tone={rateTone(pass.rate)}>{pass.rate === null ? DASH : Math.round(pass.rate * 100) + "%"}</p>
           {pass.rate !== null && <>
             <span className={styles.meter} data-tone={rateTone(pass.rate)} aria-hidden="true"><i style={{ width: pass.rate * 100 + "%" }} /></span>
-            <p className={styles.note}>{t("examWorkspace.overview.passed", { passed: pass.passed, total: pass.total })}</p>
+            <p className={styles.note}>{`${pass.passed} / ${pass.total}`}</p>
           </>}
         </Cell>
 
@@ -197,15 +196,7 @@ export default function OverviewStep({ contest, contestId }: AdminPanelProps) {
               lowest: formatScoreCompact(Math.min(...results.totals)),
             })}</p>
           )}
-          <div className={styles.histogram} aria-hidden="true">
-            {bands.map((band) => (
-              <span key={band.rangeLabel} data-band className={styles.band}><i style={{ height: (band.count / peak) * 100 + "%" }} /></span>
-            ))}
-            {average !== null && maxTotal > 0 && <span className={styles.averageMark} style={{ left: Math.min(1, average / maxTotal) * 100 + "%" }} />}
-          </div>
-          {bands.length > 0 && (
-            <div className={styles.axis} aria-hidden="true"><span>0</span><span>{formatScoreCompact(maxTotal)}</span></div>
-          )}
+          <ScoreHistogram bands={bands} average={average} maxTotal={maxTotal} />
         </Cell>
 
         <Cell label={t("examWorkspace.overview.questionsTitle")} span={2}>

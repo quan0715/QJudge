@@ -8,6 +8,8 @@ export const ExamWorkspaceSlots = createContext<{
   registerBeforeLeave: (flush: Flush | undefined) => () => void;
   /** Null opens the exam's overview. */
   requestStep: (step: ExamStep | null) => void;
+  /** Opens one student in the drawer; the order is the list they were picked from, for moving to the next. */
+  openStudent?: (studentId: string, order?: readonly string[]) => void;
 } | null>(null);
 
 export function ExamHeaderActions({ children }: { children: ReactNode }) {
@@ -25,4 +27,8 @@ export function useRequestExamStep() {
   const slots = useContext(ExamWorkspaceSlots);
   if (!slots) throw new Error("An exam workspace is required for step navigation");
   return slots.requestStep;
+}
+
+export function useOpenStudent() {
+  return useContext(ExamWorkspaceSlots)?.openStudent;
 }

@@ -88,7 +88,7 @@ it("starts with the exam's settings", () => {
   expect(within(settings).getByText("考生").nextSibling).toHaveTextContent("4 人");
   expect(within(settings).getByText("開始").nextSibling).toHaveTextContent(/^2020\/01\/0\d \d{2}:\d{2}$/);
   expect(within(settings).getByText("結束").nextSibling).toHaveTextContent(/\d{2}:\d{2}$/);
-  expect(within(settings).getByText("時長").nextSibling).toHaveTextContent("2 小時 0 分");
+  expect(within(settings).getByText("時長").nextSibling).toHaveTextContent("2 小時");
 });
 
 it("opens each step from its entry", () => {
@@ -101,7 +101,7 @@ it("opens each step from its entry", () => {
   fireEvent.click(within(entries).getByRole("link", { name: /批改/ }));
   expect(requestStep).toHaveBeenCalledWith("grade");
   expect(within(entries).getByRole("link", { name: /批改/ })).toHaveTextContent("待批 2 · 申訴 1");
-  expect(within(entries).getByRole("link", { name: /批改/ })).toHaveTextContent("前往批改");
+  expect(within(entries).getByRole("link", { name: /批改/ })).not.toHaveTextContent("前往批改");
 });
 
 it("shows attempts and grading as two rings of their own", () => {
@@ -124,7 +124,7 @@ it("leaves the grading ring empty while nothing can be graded yet", () => {
 
 it("shows the pass rate, the pending appeals and the score distribution", () => {
   renderOverview();
-  expect(within(screen.getByRole("region", { name: "及格率" })).getByText("1 / 2 人及格")).toBeVisible();
+  expect(within(screen.getByRole("region", { name: "及格率" })).getByText("1 / 2")).toBeVisible();
   expect(within(screen.getByRole("region", { name: "待處理申訴" })).getByText("1")).toBeVisible();
   const distribution = screen.getByRole("region", { name: "分數分布" });
   expect(within(distribution).getByText("62.90")).toBeVisible();
