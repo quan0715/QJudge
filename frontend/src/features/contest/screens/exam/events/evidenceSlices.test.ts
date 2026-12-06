@@ -4,7 +4,7 @@ import {
   buildEvidenceTimeSlices,
   filterEvidenceReviewItems,
   formatEvidenceRelativeRange,
-} from "./integrityEvidenceTimeline";
+} from "./evidenceSlices";
 
 const chunk = (
   chunkId: string,

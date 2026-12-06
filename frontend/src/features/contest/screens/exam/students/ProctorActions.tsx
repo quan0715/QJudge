@@ -1,0 +1,114 @@
+import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Button, Modal, TextArea } from "@carbon/react";
+import { DocumentTasks, Locked, Unlocked } from "@carbon/icons-react";
+import { ConfirmModal } from "@/shared/ui/modal";
+import type { ContestDetail, ParticipantDashboard } from "@/core/entities/contest.entity";
+import { useParticipantActions } from "../../../hooks/useParticipantActions";
+import styles from "./StudentDrawer.module.scss";
+
+type Props = {
+  classroomId: string;
+  contest: ContestDetail;
+  studentId: string;
+  dashboard: ParticipantDashboard;
+  running: boolean;
+  onChanged: () => Promise<void>;
+  /** Told whenever one of the action dialogs opens or closes, so the caller can pause its own keys. */
+  onModalChange?: (open: boolean) => void;
+};
+
+/** What a proctor can do to one student: unlock, lock with a reason, hand in for them, or reopen. */
+export function ProctorActions({ classroomId, contest, studentId, dashboard, running, onChanged, onModalChange }: Props) {
+  const { t } = useTranslation("contest");
+  const [lockModalOpen, setLockModalOpen] = useState(false);
+  const [lockReason, setLockReason] = useState("");
+  const [forceSubmitOpen, setForceSubmitOpen] = useState(false);
+  const actions = useParticipantActions({ contestId: contest.id, userId: studentId, classroomId, onChanged });
+  const canManage = Boolean(dashboard.actions?.canEditStatus || contest.permissions?.canEditContest);
+  const status = dashboard.participant.examStatus;
+  const showUnlock = Boolean(dashboard.actions?.canUnlock || (canManage && status === "locked"));
+  const showLock = running && canManage && status === "in_progress";
+  const showForceSubmit = running && canManage && (status === "in_progress" || status === "paused" || status === "locked");
+  const showReopen = Boolean(dashboard.actions?.canReopenExam);
+  // A refresh can take an action away while its dialog is open; close it so the caller's keys come back.
+  const lockAsking = lockModalOpen && showLock;
+  const forceAsking = forceSubmitOpen && showForceSubmit;
+  const modalOpen = lockAsking || forceAsking || actions.confirmModalProps.open;
+
+  useEffect(() => { if (lockModalOpen && !showLock) setLockModalOpen(false); }, [lockModalOpen, showLock]);
+  useEffect(() => { if (forceSubmitOpen && !showForceSubmit) setForceSubmitOpen(false); }, [forceSubmitOpen, showForceSubmit]);
+  useEffect(() => { onModalChange?.(modalOpen); }, [modalOpen, onModalChange]);
+
+  if (!showUnlock && !showLock && !showForceSubmit && !showReopen) return null;
+
+  const submitLock = async () => {
+    if (await actions.lock(lockReason)) {
+      setLockModalOpen(false);
+      setLockReason("");
+    }
+  };
+  const submitForce = async () => {
+    if (await actions.updateStatus("submitted", "")) setForceSubmitOpen(false);
+  };
+
+  return <section className={styles.proctorActions} aria-label={t("examWorkspace.students.proctorActions.title")}>
+    <h3 className={styles.sectionTitle}>{t("examWorkspace.students.proctorActions.title")}</h3>
+    <div className={styles.actionButtons}>
+      {showUnlock && (
+        <Button kind="secondary" size="sm" renderIcon={Unlocked} disabled={actions.busy} onClick={() => void actions.unlock()}>
+          {t("examWorkspace.students.proctorActions.unlock")}
+        </Button>
+      )}
+      {showLock && (
+        <Button kind="danger--tertiary" size="sm" renderIcon={Locked} disabled={actions.busy} onClick={() => setLockModalOpen(true)}>
+          {t("examWorkspace.students.proctorActions.lock")}
+        </Button>
+      )}
+      {showForceSubmit && (
+        <Button kind="danger--ghost" size="sm" disabled={actions.busy} onClick={() => setForceSubmitOpen(true)}>
+          {t("examWorkspace.students.proctorActions.forceSubmit")}
+        </Button>
+      )}
+      {showReopen && (
+        <Button kind="tertiary" size="sm" renderIcon={DocumentTasks} disabled={actions.busy} onClick={() => void actions.reopen()}>
+          {t("examWorkspace.students.proctorActions.reopen")}
+        </Button>
+      )}
+    </div>
+    {lockModalOpen && (
+      <Modal
+        open
+        modalHeading={t("proctoringPanel.manualLockModalTitle", "鎖定參賽者")}
+        primaryButtonText={actions.busy ? t("action.loading", "連線中...") : t("examWorkspace.students.proctorActions.lock")}
+        secondaryButtonText={t("button.cancel", "取消")}
+        primaryButtonDisabled={actions.busy}
+        danger
+        onRequestClose={actions.busy ? undefined : () => setLockModalOpen(false)}
+        onRequestSubmit={() => void submitLock()}
+      >
+        <TextArea
+          id={"proctor-lock-reason-" + studentId}
+          labelText={t("proctoringPanel.manualLockReasonLabel", "鎖定原因")}
+          value={lockReason}
+          maxLength={500}
+          disabled={actions.busy}
+          onChange={(event) => setLockReason(event.target.value)}
+        />
+      </Modal>
+    )}
+    {forceSubmitOpen && (
+      <ConfirmModal
+        open
+        title={t("examWorkspace.students.proctorActions.confirmForceSubmitTitle")}
+        body={t("examWorkspace.students.proctorActions.confirmForceSubmitBody")}
+        confirmLabel={t("examWorkspace.students.proctorActions.forceSubmit")}
+        cancelLabel={t("button.cancel", "取消")}
+        danger
+        onConfirm={() => void submitForce()}
+        onCancel={() => setForceSubmitOpen(false)}
+      />
+    )}
+    {actions.confirmModalProps.open && <ConfirmModal {...actions.confirmModalProps} />}
+  </section>;
+}

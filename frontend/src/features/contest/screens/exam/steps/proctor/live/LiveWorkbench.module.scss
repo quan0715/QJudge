@@ -1,0 +1,509 @@
+// Video windows are the one place with rounded corners: small radius, equal gaps,
+// laid on a muted ground so each student reads as a separate window.
+$radius: 6px;
+$gap: var(--qj-space-3);
+
+.window {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: $radius;
+  background: #000;
+  color: #fff;
+  font: inherit;
+  text-align: start;
+}
+
+button.window {
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--qj-focus);
+    outline-offset: 2px;
+  }
+}
+
+.window[aria-pressed="true"] {
+  outline: 2px solid var(--qj-brand);
+  outline-offset: 2px;
+}
+
+.media {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+
+  video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    pointer-events: none;
+  }
+}
+
+// Centred line drawings replace status sentences; the label lives in aria-label only.
+.signalArt {
+  position: absolute;
+  width: clamp(48px, 28%, 120px);
+  height: auto;
+  overflow: visible;
+}
+
+.window[data-variant="thumb"] .signalArt {
+  width: clamp(24px, 34%, 44px);
+}
+
+.window[data-variant="stage"] .signalArt {
+  width: clamp(96px, 16%, 160px);
+}
+
+.artLine {
+  fill: none;
+  stroke: rgb(255 255 255 / 42%);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.artFill {
+  fill: rgb(255 255 255 / 42%);
+  stroke: none;
+}
+
+.artAccent {
+  stroke: var(--qj-warning);
+}
+
+.artDots circle {
+  fill: rgb(255 255 255 / 70%);
+  stroke: none;
+  animation: signal-dot 1.2s ease-in-out infinite;
+}
+
+.artDots circle:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.artDots circle:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+@keyframes signal-dot {
+  0%, 100% { opacity: 0.25; }
+  50% { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .artDots circle {
+    animation: none;
+  }
+}
+
+.webcam {
+  position: absolute;
+  inset-inline-end: var(--qj-space-3);
+  bottom: var(--qj-space-3);
+  width: 26%;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: $radius;
+  background: #111;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 24%);
+
+  video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.window[data-variant="stage"] .webcam {
+  width: 22%;
+  max-width: 280px;
+}
+
+.attention,
+.connected,
+.windowName {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--qj-space-1);
+  padding: 2px var(--qj-space-2);
+  border-radius: 4px;
+  background: rgb(0 0 0 / 72%);
+  font-size: 12px;
+  line-height: 20px;
+}
+
+.attention {
+  top: var(--qj-space-2);
+  inset-inline-start: var(--qj-space-2);
+
+  svg {
+    fill: var(--qj-warning);
+  }
+}
+
+.connected {
+  top: var(--qj-space-2);
+  inset-inline-end: var(--qj-space-2);
+  padding: 2px;
+
+  svg {
+    fill: var(--qj-success);
+  }
+}
+
+.windowName {
+  bottom: var(--qj-space-2);
+  inset-inline-start: var(--qj-space-2);
+  max-width: calc(100% - 2 * var(--qj-space-2));
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.window[data-variant="tile"] .webcam ~ .windowName {
+  max-width: 68%;
+}
+
+.squareButton,
+.textButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--qj-space-2);
+  height: 32px;
+  min-width: 32px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--qj-text);
+  font: inherit;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: var(--qj-surface-hover);
+  }
+
+  &:disabled {
+    color: var(--qj-text-muted);
+    cursor: default;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--qj-focus);
+    outline-offset: -2px;
+  }
+
+  svg {
+    fill: currentColor;
+  }
+}
+
+.textButton {
+  justify-content: flex-start;
+  padding: 0 var(--qj-space-3);
+  color: var(--qj-brand);
+  font-size: 14px;
+}
+
+/* Grid */
+
+.gridView {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  height: 100%;
+  min-height: 0;
+  background: var(--qj-surface-muted);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(12rem, 1fr));
+  gap: $gap;
+  padding: $gap;
+  min-height: 0;
+  overflow: auto;
+}
+
+.grid[data-size="9"] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(3, minmax(10rem, 1fr));
+}
+
+.empty {
+  margin: 0;
+  color: var(--qj-text-secondary);
+  font-size: 14px;
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--qj-space-1);
+  padding: 0 $gap $gap;
+  color: var(--qj-text-secondary);
+  font-size: 12px;
+
+  span {
+    margin-inline-end: var(--qj-space-2);
+  }
+}
+
+/* Single view */
+
+.focusView {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  grid-template-rows: minmax(0, 1fr) 120px;
+  grid-template-areas: "stage panel" "strip panel";
+  gap: $gap;
+  height: 100%;
+  min-height: 0;
+  padding: $gap;
+  background: var(--qj-surface-muted);
+}
+
+.stage {
+  grid-area: stage;
+  min-height: 0;
+}
+
+// Thumbnails keep the grid's page width, so a short last page does not stretch them.
+.strip {
+  grid-area: strip;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: $gap;
+  min-height: 0;
+}
+
+.strip[data-size="9"] {
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+}
+
+.panel {
+  grid-area: panel;
+  display: grid;
+  grid-template-rows: 48px minmax(0, 1fr);
+  min-height: 0;
+  background: var(--qj-surface);
+}
+
+.panelBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--qj-space-2);
+  border-bottom: 1px solid var(--qj-border);
+}
+
+.stepper {
+  display: inline-flex;
+}
+
+.panelBody {
+  display: grid;
+  align-content: start;
+  gap: var(--qj-space-5);
+  padding: var(--qj-space-5);
+  overflow: auto;
+}
+
+.identity {
+  display: flex;
+  align-items: center;
+  gap: var(--qj-space-4);
+}
+
+.identityText {
+  display: grid;
+  gap: var(--qj-space-1);
+  min-width: 0;
+}
+
+.status {
+  margin: 0;
+  color: var(--qj-text-secondary);
+  font-size: 12px;
+
+  &[data-status="locked"] {
+    color: var(--qj-danger);
+  }
+}
+
+.name {
+  margin: 0;
+  overflow: hidden;
+  font-size: 24px;
+  font-weight: 300;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.meta {
+  margin: 0;
+  color: var(--qj-text-secondary);
+  font-size: 14px;
+}
+
+.facts {
+  display: grid;
+  margin: 0;
+  font-size: 14px;
+
+  div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--qj-space-3);
+    padding: var(--qj-space-2) 0;
+    border-bottom: 1px solid var(--qj-border);
+  }
+
+  dt {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--qj-space-2);
+    color: var(--qj-text-secondary);
+
+    svg {
+      flex: none;
+      fill: var(--qj-text-muted);
+    }
+  }
+
+  dd {
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+  }
+
+  div[data-alert] {
+    dt svg {
+      fill: var(--qj-warning);
+    }
+
+    dd {
+      color: var(--qj-warning);
+      font-weight: 600;
+    }
+  }
+}
+
+.panelActions {
+  display: grid;
+  gap: var(--qj-space-3);
+}
+
+.sectionTitle {
+  margin: 0 0 var(--qj-space-3);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+
+
+
+@media (max-width: 66rem) {
+  .focusView {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(16rem, 1fr) 96px auto;
+    grid-template-areas: "stage" "strip" "panel";
+    height: auto;
+    overflow: auto;
+  }
+
+  .grid[data-size="9"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: none;
+    grid-auto-rows: 12rem;
+  }
+}
+
+/* Workbench frame */
+
+.workbench {
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - 96px);
+  min-height: 32rem;
+  background: var(--qj-surface-muted);
+}
+
+.headerControls {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--qj-space-3);
+}
+
+.headerDivider {
+  flex: none;
+  width: 1px;
+  height: 18px;
+  background: var(--qj-border);
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--qj-space-3);
+  min-height: 48px;
+  padding: 0 var(--qj-space-3) 0 var(--qj-space-5);
+  border-bottom: 1px solid var(--qj-border);
+  background: var(--qj-surface);
+}
+
+.summary {
+  margin: 0;
+  color: var(--qj-text-secondary);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.controls,
+.sizes {
+  display: inline-flex;
+  align-items: center;
+}
+
+.sizes .squareButton {
+  padding: 0 var(--qj-space-3);
+  font-size: 13px;
+
+  &[aria-pressed="true"] {
+    background: var(--qj-brand-soft);
+    color: var(--qj-brand);
+    font-weight: 500;
+  }
+}
+
+.notice {
+  margin: var(--qj-space-3) var(--qj-space-3) 0;
+  padding: var(--qj-space-2) var(--qj-space-4);
+  background: var(--qj-surface);
+  color: var(--qj-text-secondary);
+  font-size: 13px;
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+}
