@@ -1,43 +1,188 @@
-/* Grey page with a summary rail and a white sheet, the same split as @Work results. */
+@use "../overview/entryColors" as entry;
+
+
+/* Results as a dashboard: one flush grid straight on the work area, like the overview. */
 .page {
-  display: grid;
-  grid-template-columns: 400px minmax(0, 1fr);
-  min-height: 100%;
   box-sizing: border-box;
-  background: var(--qj-canvas);
+  min-height: 100%;
+  overflow: hidden;
+  background: var(--qj-surface);
   color: var(--qj-text);
 }
 
-.side {
-  box-sizing: border-box;
-  padding: var(--qj-space-5) var(--qj-space-6) var(--qj-space-7) 40px;
-  border-inline-end: 1px solid var(--qj-border);
+.grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  /* The outer cells' borders tuck under the work area's own edge. */
+  margin: 0 -1px -1px 0;
 
-  > * {
-    position: sticky;
-    top: var(--qj-space-5);
+  @media (max-width: 1056px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-.panel {
-  align-self: start;
+/* The left half: how the class's totals spread over the score bands. */
+.cell {
+  box-sizing: border-box;
+  grid-column: span 2;
   min-width: 0;
-  margin: var(--qj-space-5) 40px var(--qj-space-7) 0;
-  background: var(--qj-surface);
+  padding: var(--qj-space-5) var(--qj-space-6);
+  border-right: 1px solid var(--qj-border);
+  border-bottom: 1px solid var(--qj-border);
+}
+
+.label {
+  margin: 0 0 var(--qj-space-4);
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--qj-text-secondary);
+}
+
+/* The right half is the lead block, in the results entry's colours like the prepare step's question block. */
+.hero {
+  @include entry.colors;
+
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  grid-column: span 2;
+  min-width: 0;
+  border-right: 1px solid var(--qj-border);
+  border-bottom: 1px solid var(--qj-border);
+  background: var(--entry-bg);
+  color: var(--entry-ink);
+}
+
+.heroBody {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--qj-space-5);
+  padding: var(--qj-space-5) var(--qj-space-6);
+}
+
+.heroTop {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--qj-space-4);
+}
+
+.heroLabel {
+  display: flex;
+  gap: var(--qj-space-3);
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--entry-line);
+}
+
+.heroStatus {
+  font-weight: 400;
+}
+
+.heroFigure {
+  display: flex;
+  align-items: baseline;
+  gap: var(--qj-space-2);
+  margin: var(--qj-space-1) 0;
+  font-family: var(--qj-font-numeral);
+  font-size: 48px;
+  line-height: 56px;
+  font-variant-numeric: tabular-nums;
+}
+
+.heroSuffix {
+  font-family: var(--qj-font-sans, inherit);
+  font-size: 16px;
+  line-height: 24px;
+  color: var(--entry-line);
+}
+
+.heroCaption {
+  margin: 0;
+  font-size: 13px;
+  color: var(--entry-line);
+}
+
+.heroArt {
+  flex: none;
+  width: 64px;
+  height: 48px;
+  fill: none;
+  stroke: var(--entry-line);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.heroPaper {
+  fill: var(--qj-surface);
+}
+
+.heroAccent {
+  fill: var(--entry-fill);
+}
+
+/* Releasing or retracting is the block's one action, a flush row along its foot like the prepare block's actions. */
+.heroAction {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 56px;
+  padding: var(--qj-space-3) var(--qj-space-6);
+  border: 0;
+  border-top: 1px solid color-mix(in srgb, var(--entry-line) 24%, transparent);
+  background: transparent;
+  color: var(--entry-ink);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 140ms ease;
+
+  &:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--entry-line) 12%, transparent);
+  }
+
+  /* Results still held back: releasing them is the next step, so it carries the brand fill. */
+  &[data-emphasis="primary"] {
+    border-top-color: transparent;
+    background: var(--qj-brand);
+    color: #ffffff;
+
+    &:hover:not(:disabled) {
+      background: var(--qj-brand);
+      filter: brightness(0.94);
+    }
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--qj-focus);
+    outline-offset: -2px;
+  }
+}
+
+/* The views run the full width under the lead row. */
+.panel {
+  grid-column: 1 / -1;
+  min-width: 0;
+  border-right: 1px solid var(--qj-border);
+  border-bottom: 1px solid var(--qj-border);
 }
 
 .panelHead {
   display: flex;
   align-items: center;
   height: 56px;
-  padding-inline-start: var(--qj-space-6);
   border-bottom: 1px solid var(--qj-border);
-
-  h2 {
-    margin: 0;
-    font-size: 15px;
-    font-weight: 600;
-  }
 }
 
 .error {
@@ -51,40 +196,14 @@
   min-height: 320px;
 }
 
-@media (max-width: 1056px) {
-  .page {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .side {
-    padding: var(--qj-space-5) var(--qj-space-4);
-    border-inline-end: 0;
-    border-bottom: 1px solid var(--qj-border);
-
-    > * {
-      position: static;
-      max-width: 560px;
-    }
-  }
-
-  .panel {
-    margin: var(--qj-space-4) var(--qj-space-4) 40px;
-  }
-
-  .panelHead {
-    padding-inline-start: var(--qj-space-4);
-  }
-}
-
 .modes {
   display: flex;
   align-self: stretch;
-  margin-inline-start: auto;
 
   button {
     padding: 0 var(--qj-space-5);
     border: 0;
-    border-inline-start: 1px solid var(--qj-border);
+    border-inline-end: 1px solid var(--qj-border);
     background: none;
     font: inherit;
     font-size: 14px;
@@ -98,7 +217,7 @@
     &[aria-pressed="true"] {
       background: var(--qj-surface-selected);
       color: var(--qj-text);
-      font-weight: 600;
+      font-weight: 500;
     }
 
     &:focus-visible {

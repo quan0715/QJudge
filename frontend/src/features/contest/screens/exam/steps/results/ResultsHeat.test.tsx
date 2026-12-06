@@ -108,3 +108,22 @@ it("shows a question that does not count as unanswered", () => {
   const { container } = render(<ResultsHeat data={uncounted} ranked={false} onJump={noop} onOpenStudent={noop} />);
   expect(cellsOf(container)[0]).toEqual(["empty", "—"]);
 });
+
+it("widens each question's column by its points once the teacher weighs them", () => {
+  const weighed = data(
+    [{ ...question("q1", "01", 4), kind: "essay" }, { ...question("q2", "02", 10), kind: "essay" }],
+    [{ id: "2", name: "學生 2", rank: null, total: 13 }],
+    {
+      [cellKey("q1", "2")]: { score: 3, max: 4, answered: true },
+      [cellKey("q2", "2")]: { score: 10, max: 10, answered: true },
+    },
+  );
+  render(<ResultsHeat data={weighed} ranked={false} onJump={noop} onOpenStudent={noop} />);
+  const header = (label: string) => screen.getByRole("button", { name: new RegExp("^" + label) }).closest("th")!;
+  expect(header("01").style.width).toBe("");
+  const widths = within(screen.getByRole("group", { name: "examWorkspace.results.columnWidth" }));
+  expect(widths.getByRole("button", { name: "examWorkspace.results.columnsEqual" })).toHaveAttribute("aria-pressed", "true");
+  fireEvent.click(widths.getByRole("button", { name: "examWorkspace.results.columnsWeighted" }));
+  expect(header("01")).toHaveStyle({ width: "29px" });
+  expect(header("02")).toHaveStyle({ width: "71px" });
+});

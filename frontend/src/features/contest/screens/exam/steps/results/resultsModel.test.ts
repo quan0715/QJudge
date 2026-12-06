@@ -1,29 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { cellKey, formatBandLabel, parseResultsView, rateStep, rateTone, sortOverview, summarizeTotals } from "./resultsModel";
+import { cellKey, formatBandLabel, parseResultsView, rateStep, rateTone, sortOverview } from "./resultsModel";
 
 describe("parseResultsView", () => {
   it.each([
     ["", "overview"],
-    ["view=table", "table"],
+    ["view=table", "heat"],
     ["view=heat", "heat"],
     ["view=standings", "overview"],
     ["view=nonsense", "overview"],
     ["tab=standings", "heat"],
-    ["grading_view=matrix", "table"],
-    ["tab=standings&grading_view=matrix", "table"],
-    ["view=table&tab=standings", "table"],
+    ["grading_view=matrix", "heat"],
+    ["tab=standings&grading_view=matrix", "heat"],
+    ["view=table&tab=standings", "heat"],
   ])("parses %s as %s", (query, view) => {
     expect(parseResultsView(new URLSearchParams(query))).toBe(view);
-  });
-});
-
-describe("summarizeTotals", () => {
-  it("summarizes totals against 60% of full marks", () => {
-    expect(summarizeTotals([30, 60, 90, 59.9], 100)).toEqual({ highest: 90, passRate: 0.5 });
-  });
-
-  it("returns no numbers when nobody has a total", () => {
-    expect(summarizeTotals([], 100)).toEqual({ highest: null, passRate: null });
   });
 });
 

@@ -1,6 +1,6 @@
 import type { ExamQuestionType } from "@/core/entities/contest.entity";
 
-export type ResultsView = "overview" | "table" | "heat";
+export type ResultsView = "overview" | "heat";
 export type ResultsKind = ExamQuestionType | "coding";
 
 export interface DistributionRow {
@@ -83,24 +83,15 @@ export const cellKey = (questionId: string, studentId: string) => questionId + "
 /** DOM id of a question section in the overview, used to scroll to it. */
 export const questionAnchor = (questionId: string) => "results-question-" + questionId;
 
-const VIEWS: readonly ResultsView[] = ["overview", "table", "heat"];
+const VIEWS: readonly ResultsView[] = ["overview", "heat"];
 
 export function parseResultsView(params: URLSearchParams): ResultsView {
   const view = params.get("view");
+  // The student table folded into the heatmap, so its old links land there.
+  if (view === "table") return "heat";
   if (view) return VIEWS.includes(view as ResultsView) ? (view as ResultsView) : "overview";
-  // Old matrix links arrive as tab=standings&grading_view=matrix, so the matrix check comes first.
-  if (params.get("grading_view") === "matrix") return "table";
-  if (params.get("tab") === "standings") return "heat";
+  if (params.get("grading_view") === "matrix" || params.get("tab") === "standings") return "heat";
   return "overview";
-}
-
-export function summarizeTotals(totals: number[], maxTotal: number): { highest: number | null; passRate: number | null } {
-  if (!totals.length) return { highest: null, passRate: null };
-  const line = maxTotal * 0.6;
-  return {
-    highest: Math.max(...totals),
-    passRate: totals.filter((total) => total >= line).length / totals.length,
-  };
 }
 
 /** 0 means no data; 1–5 run from a light tint to full green. */

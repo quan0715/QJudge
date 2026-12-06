@@ -63,11 +63,6 @@ $columns: 56px minmax(0, 1fr) 104px minmax(96px, 200px) 56px;
   }
 }
 
-.sortLabel {
-  margin-inline-end: var(--qj-space-2);
-  color: var(--qj-text-muted);
-}
-
 .head {
   @include row-grid;
   height: 40px;

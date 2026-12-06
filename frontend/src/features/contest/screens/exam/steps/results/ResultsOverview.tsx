@@ -39,8 +39,12 @@ function QuestionRow({ question, open, onOpen }: { question: ResultsQuestion; op
           <span className={styles.meta}>
             <span>{kind}</span>
             <span>{t("examWorkspace.results.answeredCount", { count: question.answered })}</span>
-            <span>{t("examWorkspace.results.unansweredCount", { count: question.unanswered })}</span>
-            <span>{t("examWorkspace.results.zeroCount", { count: question.zero })}</span>
+            {question.unanswered > 0 && (
+              <span>{t("examWorkspace.results.unansweredCount", { count: question.unanswered })}</span>
+            )}
+            {question.zero > 0 && (
+              <span>{t("examWorkspace.results.zeroCount", { count: question.zero })}</span>
+            )}
           </span>
         </span>
         <span className={styles.average}>
@@ -146,7 +150,6 @@ export function ResultsOverview({ questions, focus }: ResultsOverviewProps) {
   return (
     <div className={styles.overview}>
       <div className={styles.sorts} role="group" aria-label={t("examWorkspace.results.sortLabel")}>
-        <span className={styles.sortLabel}>{t("examWorkspace.results.sortLabel")}</span>
         {SORTS.map((key) => (
           <button key={key} type="button" aria-pressed={sort === key} onClick={() => setSort(key)}>
             {t("examWorkspace.results.sort." + key)}

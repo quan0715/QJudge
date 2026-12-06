@@ -16,14 +16,18 @@ const hardQuestion: ResultsQuestion = { ...choiceQuestion, id: "q2", label: "02"
 
 const rowLabels = () => screen.getAllByRole("button", { name: /^0\d / }).map((row) => row.getAttribute("aria-label")?.slice(0, 2));
 
-it("lists every question as one row with its average, score rate and counts", () => {
-  render(<ResultsOverview questions={[choiceQuestion]} focus={null} />);
+it("lists every question as one row with its average, score rate and non-zero counts", () => {
+  render(<ResultsOverview questions={[choiceQuestion, hardQuestion]} focus={null} />);
   const row = screen.getByRole("button", { name: /^01 / });
   expect(within(row).getByText("Which is fastest?")).toBeVisible();
   expect(within(row).getByText("2 / 4")).toBeVisible();
   expect(within(row).getByText("50%")).toBeVisible();
   expect(within(row).getByText(/unansweredCount.*"count":1/)).toBeVisible();
   expect(within(row).getByText(/zeroCount.*"count":1/)).toBeVisible();
+
+  const rowTwo = screen.getByRole("button", { name: /^02 / });
+  expect(within(rowTwo).queryByText(/unansweredCount/)).toBeNull();
+  expect(within(rowTwo).getByText(/zeroCount.*"count":3/)).toBeVisible();
 });
 
 it("puts the lowest score rate first and re-sorts on request", () => {

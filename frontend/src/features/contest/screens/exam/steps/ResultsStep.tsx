@@ -2,30 +2,29 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { updateContest } from "@/infrastructure/api/repositories";
-import { exportContestResults } from "@/infrastructure/api/repositories/contestExports.repository";
 import { ConfirmDialog } from "@/shared/ui/kit";
-import { formatDate } from "@/shared/utils/format";
+import { formatScore, formatScoreCompact } from "@/shared/utils/scoreFormat";
 import { useContestResultDashboard } from "../../../components/admin/statistics/useContestResultDashboard";
 import { useContest, useContestAdmin } from "../../../contexts";
 import { examStepPath } from "../../../domain/examLifecycle";
-import { isAwaitingStaff } from "../../../domain/gradeAppeals";
 import { useGradeAppeals } from "../../../hooks/useGradeAppeals";
+import { isOpenAppeal } from "../../../domain/gradeAppeals";
 import type { AdminPanelProps } from "../../../modules/types";
+import { useOpenStudent } from "../ExamWorkspaceSlots";
 import { parseResultsView, questionAnchor, type ResultsView } from "./results/resultsModel";
 import { useResultsData } from "./results/useResultsData";
 import { ResultsHeat } from "./results/ResultsHeat";
-import { codingStudentSearch, paperCellSearch, paperStudentSearch } from "./results/resultsNavigation";
+import { paperCellSearch } from "./results/resultsNavigation";
 import { ResultsOverview } from "./results/ResultsOverview";
-import { ResultsRoster } from "./results/ResultsRoster";
-import { ResultsSummary } from "./results/ResultsSummary";
+import { ScoreBands } from "./results/ScoreBands";
 import styles from "./results/Results.module.scss";
 
 const HIGHLIGHT_MS = 1500;
-const VIEWS: ResultsView[] = ["overview", "table", "heat"];
+const DASH = "—";
+const VIEWS: ResultsView[] = ["overview", "heat"];
 const LEGACY_VIEW_KEYS = ["view", "tab", "grading_view"];
 const VIEW_LABELS: Record<ResultsView, string> = {
   overview: "examWorkspace.results.viewOverview",
-  table: "examWorkspace.results.viewTable",
   heat: "examWorkspace.results.viewHeat",
 };
 
@@ -36,6 +35,7 @@ export default function ResultsStep({ contest, contestId }: AdminPanelProps) {
   const { refreshAllAdminData } = useContestAdmin();
   const { classroomId } = useParams();
   const navigate = useNavigate();
+  const showStudent = useOpenStudent();
   const [searchParams, setSearchParams] = useSearchParams();
   const view = parseResultsView(searchParams);
   const [version, setVersion] = useState(0);
@@ -60,18 +60,15 @@ export default function ResultsStep({ contest, contestId }: AdminPanelProps) {
   const toggleLabel = t(published ? "examWorkspace.results.retract" : "examWorkspace.results.release");
   const loadError = dataError ?? dashboard.error;
 
-  async function act(exporting = false) {
+  async function act() {
     if (busy) return;
     setConfirming(false);
     setBusy(true);
     setError("");
     try {
-      if (exporting) await exportContestResults(contestId);
-      else {
-        await updateContest(contestId, { resultsPublished: !published });
-        await Promise.all([refreshContest(), refreshAllAdminData()]);
-        setVersion((previous) => previous + 1);
-      }
+      await updateContest(contestId, { resultsPublished: !published });
+      await Promise.all([refreshContest(), refreshAllAdminData()]);
+      setVersion((previous) => previous + 1);
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : t("examWorkspace.saveFailed"));
     } finally {
@@ -97,36 +94,48 @@ export default function ResultsStep({ contest, contestId }: AdminPanelProps) {
     setHighlight({ id: questionId });
   }
 
-  const openStudent = (studentId: string) =>
-    openGrading(isPaper ? paperStudentSearch(studentId, data.questions, data.cells) : codingStudentSearch(studentId));
+  const openStudent = (studentId: string) => showStudent?.(studentId, data.students.map((student) => student.id));
   const summary = dashboard.data?.summary;
+  const maxTotal = summary?.maxTotalScore ?? 0;
+  const average = summary && totals.length ? summary.averageScore : null;
+  const appealing = new Set(appeals.filter(isOpenAppeal).map((appeal) => String(appeal.student_id)));
   return <div className={styles.page}>
-    <div className={styles.side}>
-      <ResultsSummary
-        kindLabel={t("examWorkspace.types." + contest.contestType)}
-        name={contest.name}
-        schedule={[contest.startTime, contest.endTime].filter(Boolean).map((date) => formatDate(date, { includeSeconds: false })).join(" – ")}
-        published={published}
-        average={summary && totals.length ? summary.averageScore : null}
-        median={summary && totals.length ? summary.medianScore : null}
-        maxTotal={summary?.maxTotalScore ?? 0}
-        totals={totals}
-        participantCount={dashboard.data?.contest.participantCount ?? data.students.length}
-        bands={dashboard.data?.scoreDistribution ?? []}
-        questions={data.questions}
-        busy={busy}
-        error={error}
-        onTogglePublish={() => setConfirming(true)}
-        onExport={() => void act(true)}
-        appeals={isPaper && classroomId
-          ? { pending: appeals.filter(isAwaitingStaff).length, href: examStepPath(classroomId, contestId, "grade") }
-          : undefined}
-        onJump={jump}
-      />
-    </div>
+    {error && <p className={styles.error} role="alert">{error}</p>}
+    <div className={styles.grid}>
+      <section aria-label={t("examWorkspace.results.distribution")} className={styles.cell}>
+        <h2 className={styles.label}>{t("examWorkspace.results.distribution")}</h2>
+        <ScoreBands bands={dashboard.data?.scoreDistribution ?? []} average={average} maxTotal={maxTotal} />
+      </section>
+      {/* The lead block, in the results entry's colours: the class average, and releasing the results as its one action. */}
+      <section aria-label={t("examWorkspace.results.heroTitle")} className={styles.hero} data-entry="results">
+        <div className={styles.heroBody}>
+          <div className={styles.heroTop}>
+            <h2 className={styles.heroLabel}>
+              <span className={styles.heroStatus}>{t(published ? "examWorkspace.results.statusPublished" : "examWorkspace.results.statusUnpublished")}</span>
+            </h2>
+            <svg viewBox="0 0 64 48" className={styles.heroArt} aria-hidden="true">
+              <rect x="6" y="6" width="40" height="36" className={styles.heroPaper} />
+              <path d="M14 34 V26 M22 34 V18 M30 34 V22 M38 34 V12" />
+              <circle cx="50" cy="34" r="8" className={styles.heroAccent} />
+              <path d="M46.5 34 L49 36.5 L54 31.5" />
+            </svg>
+          </div>
+          <div>
+            <p className={styles.heroCaption}>{t("examWorkspace.results.average")}</p>
+            <p className={styles.heroFigure}>
+              {average === null ? DASH : formatScore(average)}
+              {maxTotal > 0 && <span className={styles.heroSuffix}>{"/ " + formatScoreCompact(maxTotal)}</span>}
+            </p>
+            <p className={styles.heroCaption}>{t("examWorkspace.results.withTotals", { count: totals.length })}</p>
+          </div>
+        </div>
+        <button type="button" className={styles.heroAction} data-emphasis={published ? undefined : "primary"} disabled={busy} onClick={() => setConfirming(true)}>
+          <span>{toggleLabel}</span>
+          <span aria-hidden="true">→</span>
+        </button>
+      </section>
     <section className={styles.panel}>
       <header className={styles.panelHead}>
-        <h2>{t(VIEW_LABELS[view])}</h2>
         <div className={styles.modes} role="group" aria-label={t("examWorkspace.results.views")}>
           {VIEWS.map((item) => (
             <button key={item} type="button" aria-pressed={item === view} onClick={() => showView(item)}>{t(VIEW_LABELS[item])}</button>
@@ -136,12 +145,10 @@ export default function ResultsStep({ contest, contestId }: AdminPanelProps) {
       {loadError && <p className={styles.error} role="alert">{loadError}</p>}
       {loading ? <div className={styles.loading} aria-busy="true" />
         : view === "overview" ? <ResultsOverview questions={data.questions} focus={highlight} />
-        : view === "heat"
-          ? <ResultsHeat data={data} ranked={!isPaper} onJump={jump} onOpenStudent={openStudent}
-              onOpenCell={isPaper ? (questionId, studentId) => openGrading(paperCellSearch(questionId, studentId)) : undefined} />
-        : <ResultsRoster data={data} ranked={!isPaper} appeals={isPaper ? appeals : undefined}
-            maxTotal={summary?.maxTotalScore} onOpenStudent={openStudent} />}
+        : <ResultsHeat data={data} ranked={!isPaper} appealing={appealing} onJump={jump} onOpenStudent={openStudent} selected={searchParams.get("student")}
+            onOpenCell={isPaper ? (questionId, studentId) => openGrading(paperCellSearch(questionId, studentId)) : undefined} />}
     </section>
+    </div>
     <ConfirmDialog open={confirming} title={toggleLabel} body={t(published ? "examWorkspace.results.retractBody" : "examWorkspace.results.releaseBody")}
       confirmLabel={toggleLabel} cancelLabel={tc("button.cancel")} onCancel={() => setConfirming(false)} onConfirm={() => void act()} danger={published} />
   </div>;

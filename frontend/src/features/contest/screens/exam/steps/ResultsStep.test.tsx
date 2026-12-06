@@ -14,7 +14,7 @@ const mocks = vi.hoisted(() => ({
   getContestStandings: vi.fn(),
   refreshContest: vi.fn(),
   refreshAllAdminData: vi.fn(),
-  appeals: [] as Array<{ id: number; status: string; waiting_for: string }>,
+  appeals: [] as Array<{ id: number; student_id: number; status: string; waiting_for: string; created_at: string }>,
 }));
 
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
@@ -23,7 +23,7 @@ vi.mock("@/infrastructure/api/repositories/contestExports.repository", () => ({ 
 vi.mock("@/infrastructure/api/repositories/contest.repository", () => ({ getContestStandings: mocks.getContestStandings }));
 vi.mock("../../../contexts", () => ({
   useContest: () => ({ refreshContest: mocks.refreshContest }),
-  useContestAdmin: () => ({ participants: [], refreshAllAdminData: mocks.refreshAllAdminData }),
+  useContestAdmin: () => ({ participants: [{ userId: "7", username: "s7", displayName: "學生 7", score: 3, joinedAt: "", examStatus: "submitted", violationCount: 0 }], refreshAllAdminData: mocks.refreshAllAdminData }),
 }));
 vi.mock("../../../components/admin/statistics/useContestResultDashboard", () => ({
   useContestResultDashboard: () => ({
@@ -68,6 +68,7 @@ const board: ScoreboardData = {
 };
 
 let actionHost: HTMLDivElement;
+const openStudent = vi.fn();
 const probe: { location: ReturnType<typeof useLocation> | null } = { location: null };
 function LocationProbe() {
   const current = useLocation();
@@ -82,7 +83,7 @@ function renderStep(contestType: "paper_exam" | "coding", contest: Partial<Conte
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <MemoryRouter initialEntries={[url]}>
-        <ExamWorkspaceSlots.Provider value={{ actionHost, registerBeforeLeave: () => () => {}, requestStep: vi.fn() }}>
+        <ExamWorkspaceSlots.Provider value={{ actionHost, registerBeforeLeave: () => () => {}, requestStep: vi.fn(), openStudent }}>
           <Routes>
             <Route path="/classrooms/:classroomId/contest/:contestId/admin/*" element={<><ResultsStep contestId="exam" contest={exam} /><LocationProbe /></>} />
           </Routes>
@@ -93,19 +94,36 @@ function renderStep(contestType: "paper_exam" | "coding", contest: Partial<Conte
 }
 
 beforeEach(() => {
-  actionHost = document.createElement("div");
+  actionHost = document.body.appendChild(document.createElement("div"));
   mocks.getContestStandings.mockResolvedValue(board);
   mocks.updateContest.mockResolvedValue({});
   Element.prototype.scrollIntoView = vi.fn();
 });
-afterEach(() => vi.clearAllMocks());
+afterEach(() => {
+  actionHost.remove();
+  vi.clearAllMocks();
+});
 
-it("renders the summary and overview for a paper exam without header actions", () => {
+it("leads with the average beside the score distribution", () => {
   renderStep("paper_exam");
-  expect(screen.getByText("62.06")).toBeVisible();
-  expect(screen.getByText("期中考")).toBeVisible();
+  const hero = screen.getByRole("region", { name: "examWorkspace.results.heroTitle" });
+  expect(hero).toHaveAttribute("data-entry", "results");
+  expect(within(hero).getByText("62.06")).toBeVisible();
+  expect(within(hero).getByText("/ 100")).toBeVisible();
+  expect(within(hero).getByText("examWorkspace.results.statusPublished")).toBeVisible();
+  const distribution = screen.getByRole("region", { name: "examWorkspace.results.distribution" });
+  expect(within(distribution).getAllByRole("listitem")).toHaveLength(2);
+  expect(screen.queryByText("examWorkspace.results.passRate")).toBeNull();
   expect(document.getElementById("results-question-q1")).not.toBeNull();
-  expect(actionHost).toBeEmptyDOMElement();
+  expect(screen.queryByText("期中考")).toBeNull();
+});
+
+it("releases from the foot of the lead block without rendering a duplicate export button", () => {
+  renderStep("paper_exam");
+  const hero = screen.getByRole("region", { name: "examWorkspace.results.heroTitle" });
+  expect(within(hero).getByRole("button", { name: "examWorkspace.results.retract" })).toBeVisible();
+  expect(within(actionHost).queryByRole("button", { name: "examWorkspace.results.retract" })).toBeNull();
+  expect(within(actionHost).queryByRole("button", { name: "examWorkspace.results.export" })).toBeNull();
 });
 
 it("builds the coding overview from the scoreboard", async () => {
@@ -116,16 +134,9 @@ it("builds the coding overview from the scoreboard", async () => {
 
 it("confirms before releasing results", async () => {
   renderStep("paper_exam", { resultsPublished: false });
-  fireEvent.click(screen.getByRole("button", { name: "examWorkspace.results.release" }));
+  fireEvent.click(within(screen.getByRole("region", { name: "examWorkspace.results.heroTitle" })).getByRole("button", { name: "examWorkspace.results.release" }));
   fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "examWorkspace.results.release" }));
   await waitFor(() => expect(mocks.updateContest).toHaveBeenCalledWith("exam", { resultsPublished: true }));
-});
-
-it("scrolls to a question picked in the grid", async () => {
-  renderStep("paper_exam", {}, "/classrooms/1/contest/exam/admin/results?view=table");
-  fireEvent.click(within(screen.getByRole("complementary")).getByRole("button", { name: "01" }));
-  await waitFor(() => expect(Element.prototype.scrollIntoView).toHaveBeenCalled());
-  await waitFor(() => expect(probe.location?.search).toBe(""));
 });
 
 it("switches views through the URL without leaving the page", async () => {
@@ -142,10 +153,23 @@ it("opens the heatmap for an old standings link", async () => {
   expect(await screen.findByText("examWorkspace.results.legendPending")).toBeVisible();
 });
 
-it("shows the student roster in table view", async () => {
+it("offers only the question overview and the heatmap", () => {
+  renderStep("paper_exam");
+  const modes = within(screen.getByRole("group", { name: "examWorkspace.results.views" })).getAllByRole("button");
+  expect(modes.map((mode) => mode.textContent)).toEqual(["examWorkspace.results.viewOverview", "examWorkspace.results.viewHeat"]);
+});
+
+it("opens the heatmap for an old table link", () => {
   renderStep("paper_exam", {}, "/classrooms/1/contest/exam/admin/results?view=table");
-  expect(await screen.findByRole("columnheader", { name: "examWorkspace.results.answeredColumn" })).toBeVisible();
-  expect(within(screen.getByRole("table")).queryByRole("button", { name: "01" })).toBeNull();
+  expect(screen.getByRole("button", { name: "examWorkspace.results.viewHeat" })).toHaveAttribute("aria-pressed", "true");
+});
+
+it("marks a student whose appeal waits for the teacher in the heatmap", () => {
+  mocks.appeals = [{ id: 1, student_id: 7, status: "open", waiting_for: "staff", created_at: "2026-11-01T00:00:00Z" }];
+  renderStep("paper_exam", {}, "/classrooms/1/contest/exam/admin/results?view=heat");
+  const row = screen.getByRole("button", { name: "學生 7" }).closest("tr")!;
+  expect(within(row).getByLabelText("examWorkspace.results.appealMark")).toBeVisible();
+  mocks.appeals = [];
 });
 
 it("returns to the overview when a header is clicked in the heatmap", async () => {
@@ -155,34 +179,21 @@ it("returns to the overview when a header is clicked in the heatmap", async () =
   expect(document.getElementById("results-question-q1")).not.toBeNull();
 });
 
-it("sends a paper student to grading at their first ungraded answer", async () => {
-  renderStep("paper_exam", {}, "/classrooms/1/contest/exam/admin/results?view=table");
+it("opens a paper student from the heatmap, in the heatmap's order", () => {
+  renderStep("paper_exam", {}, "/classrooms/1/contest/exam/admin/results?view=heat");
   fireEvent.click(screen.getByRole("button", { name: "學生 7" }));
-  await waitFor(() => expect(probe.location?.pathname).toBe("/classrooms/1/contest/exam/admin/grade"));
-  expect(probe.location?.search).toContain("grading_student=7");
+  expect(openStudent).toHaveBeenCalledWith("7", ["7"]);
 });
 
-it("sends a coding student to the submissions filtered by that student", async () => {
-  renderStep("coding", {}, "/classrooms/1/contest/exam/admin/results?view=table");
+it("marks the heatmap row of the student open in the drawer", () => {
+  renderStep("paper_exam", {}, "/classrooms/1/contest/exam/admin/results?view=heat&student=7");
+  expect(screen.getByRole("button", { name: "學生 7" }).closest("tr")).toHaveAttribute("aria-selected", "true");
+});
+
+it("opens a coding student from the heatmap", async () => {
+  renderStep("coding", {}, "/classrooms/1/contest/exam/admin/results?view=heat");
   fireEvent.click(await screen.findByRole("button", { name: "學生 1" }));
-  await waitFor(() => expect(probe.location?.pathname).toBe("/classrooms/1/contest/exam/admin/grade"));
-  expect(probe.location?.search).toBe("?grading_student=u1");
-});
-
-it("links the results summary to grading with the pending count", () => {
-  mocks.appeals = [{ id: 1, status: "open", waiting_for: "staff" }, { id: 2, status: "closed", waiting_for: "student" }];
-  renderStep("paper_exam");
-  expect(screen.getByRole("link", { name: "examWorkspace.results.toGrading" })).toHaveAttribute("href", expect.stringMatching(/\/grade$/));
-  expect(screen.getByText("examWorkspace.results.appealsWaiting")).toBeVisible();
-  expect(screen.queryByText("appeals")).toBeNull();
-  mocks.appeals = [];
-});
-
-it("shows no appeals link for a coding exam", async () => {
-  mocks.getContestStandings.mockResolvedValue(board);
-  renderStep("coding");
-  await screen.findByText("A + B");
-  expect(screen.queryByRole("link", { name: "examWorkspace.results.toGrading" })).toBeNull();
+  expect(openStudent).toHaveBeenCalledWith("u1", ["u1"]);
 });
 
 it("scrolls to the question once the overview has rendered", async () => {

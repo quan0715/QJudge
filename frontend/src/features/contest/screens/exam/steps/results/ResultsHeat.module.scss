@@ -1,6 +1,6 @@
 $rank-width: 72px;
-/* One 8px gap between cells, across and down alike: each slot pads 4px on every side. */
-$cell-gap: 8px;
+/* Cells sit almost flush, one 2px gap across and down alike: each slot pads 1px on every side. */
+$cell-gap: 2px;
 $paper-column: 48px + $cell-gap;
 $coding-column: 72px + $cell-gap;
 $rank-width-narrow: 56px;
@@ -28,13 +28,21 @@ $rank-width-narrow: 56px;
   min-width: 0;
 }
 
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--qj-space-4);
+  padding: var(--qj-space-3) var(--qj-space-6);
+  border-bottom: 1px solid var(--qj-border);
+}
+
 .legend {
   display: flex;
+  flex: 1;
   flex-wrap: wrap;
   gap: var(--qj-space-5);
   margin: 0;
-  padding: var(--qj-space-4) var(--qj-space-6);
-  border-bottom: 1px solid var(--qj-border);
+  padding: 0;
   list-style: none;
   font-size: 13px;
   color: var(--qj-text-secondary);
@@ -46,6 +54,41 @@ $rank-width-narrow: 56px;
     margin-inline-end: var(--qj-space-2);
     vertical-align: -2px;
     @include tones;
+  }
+}
+
+/* Equal columns, or each question as wide as its share of the points. */
+.widths {
+  display: flex;
+  flex: none;
+  border: 1px solid var(--qj-border);
+
+  button {
+    padding: 2px var(--qj-space-3);
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: 13px;
+    color: var(--qj-text-secondary);
+    cursor: pointer;
+
+    & + button {
+      border-left: 1px solid var(--qj-border);
+    }
+
+    &:hover {
+      background: var(--qj-surface-hover);
+    }
+
+    &[aria-pressed="true"] {
+      background: var(--qj-text);
+      color: var(--qj-surface);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--qj-focus);
+      outline-offset: -2px;
+    }
   }
 }
 
@@ -128,6 +171,17 @@ $rank-width-narrow: 56px;
     text-decoration: underline;
     text-underline-offset: 3px;
   }
+}
+
+/* A student whose appeal waits for the teacher. */
+.appeal {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-inline-start: var(--qj-space-2);
+  border-radius: 50%;
+  background: var(--qj-warning);
+  vertical-align: middle;
 }
 
 .question,
@@ -222,6 +276,11 @@ $rank-width-narrow: 56px;
     }
   }
 
+  /* A weighed column sets its own width; the cell fills it. */
+  .table[data-weighed] & {
+    width: 100%;
+  }
+
   &:is(button):hover {
     outline: 2px solid var(--qj-text);
     outline-offset: -2px;
@@ -254,7 +313,7 @@ $rank-width-narrow: 56px;
 }
 
 @media (max-width: 1056px) {
-  .legend {
+  .toolbar {
     padding-inline: 16px;
   }
 
@@ -276,4 +335,10 @@ $rank-width-narrow: 56px;
   .total {
     padding-inline-end: 16px;
   }
+}
+
+/* The student open in the drawer keeps a mark on their row while the teacher reads their case. */
+tr[aria-selected="true"] .student {
+  background: var(--qj-brand-soft);
+  font-weight: 600;
 }
