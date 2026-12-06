@@ -1,3 +1,4 @@
+import { writeClipboardText } from "@/shared/utils/clipboard";
 import MarkdownRenderer from "@/shared/ui/markdown/MarkdownRenderer";
 import type { CodingProblemDetail } from "@/core/entities/problem.entity";
 import { useTranslation } from "react-i18next";
@@ -169,7 +170,7 @@ const SampleCaseCard = ({ index, input, output, t }: SampleCaseCardProps) => {
   const [copiedOutput, setCopiedOutput] = useState(false);
 
   const handleCopy = async (text: string, type: "input" | "output") => {
-    await navigator.clipboard.writeText(text);
+    await writeClipboardText(text);
     if (type === "input") {
       setCopiedInput(true);
       setTimeout(() => setCopiedInput(false), 2000);

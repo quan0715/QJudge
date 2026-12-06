@@ -951,6 +951,7 @@
     "expectedUnlock": "解除予定",
     "followRulesReminder": "注意：再度ロックされないよう、試験ルールに従ってください。",
     "forbiddenAction": "禁止操作が検出されました",
+    "unmatchedPaste": "貼り付けた内容が試験中に直前にコピーしたテキストと一致しません",
     "forbiddenContextMenu": "右クリックメニューは無効です",
     "forbiddenCopy": "コピーと切り取りは禁止されています",
     "forbiddenKeyboardShortcut": "キーボードショートカットの使用は禁止されています",
@@ -1820,7 +1821,7 @@
       "autoSubmitAt": "解答は<b>自動保存</b>され、{{time}} に<b>自動提出</b>されます。",
       "confirmStart": "理解しました。試験を開始します",
       "keepFullscreen": "試験中は<b>全画面を維持</b>してください。全画面を終了すると記録されます。",
-      "recorded": "試験中は{{sources}}とクリップボードの内容が記録され、試験監督が<b>無作為に確認</b>することがあります。",
+      "recorded": "試験中は{{sources}}が記録され、試験監督が<b>随時確認</b>できます。試験内で直前にコピーしたテキストと一致しない貼り付けは、内容を保存せず操作のみ記録します。",
       "title": "受験ルール"
     },
     "steps": {

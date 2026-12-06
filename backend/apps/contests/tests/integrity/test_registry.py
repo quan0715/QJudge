@@ -21,7 +21,7 @@ def test_registry_has_every_active_signal_once():
     assert set(signal_ids) == ACTIVE_SIGNAL_IDS
     assert len(signal_ids) == len(set(signal_ids))
     assert snapshot["version"] == REGISTRY_VERSION
-    assert snapshot["version"] == "2026-09-30.1"
+    assert snapshot["version"] == "2026-12-06.1"
 
 
 def test_registry_definitions_are_data_not_core_switches():
@@ -115,6 +115,7 @@ def test_only_evidence_loss_events_send_the_student_back_to_precheck():
 def test_incident_evidence_asks_the_source_that_captured_it():
     definitions = build_registry_snapshot()["definitions"]
 
+    assert definitions["clipboard"]["evidence"]["sources"] == []
     assert "viewport" not in definitions
     assert definitions["webcam"]["evidence"]["sources"] == ["webcam"]
     assert definitions["screen_share"]["evidence"]["sources"] == ["screen_share"]

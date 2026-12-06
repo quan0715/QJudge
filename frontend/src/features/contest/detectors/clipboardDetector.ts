@@ -1,179 +1,77 @@
-import type { ExamDetector, ViolationEvent } from "./types";
 import type { TFunction } from "i18next";
+import { observeClipboardWrites } from "@/shared/utils/clipboard";
+import type { ExamDetector, ViolationEvent } from "./types";
 
-const MAX_CLIPBOARD_METADATA_BYTES = 28 * 1024;
-
-type ClipboardAction = "copy" | "cut" | "paste";
-
-const getEditableText = (target: EventTarget | null): string => {
-  const element = target as HTMLInputElement | HTMLTextAreaElement | null;
-  if (!element || typeof element !== "object") return "";
+function selectedText(target: EventTarget | null): string {
   if (
-    (element instanceof HTMLTextAreaElement || element instanceof HTMLInputElement) &&
-    typeof element.selectionStart === "number" &&
-    typeof element.selectionEnd === "number"
+    (target instanceof HTMLTextAreaElement || target instanceof HTMLInputElement) &&
+    target.selectionStart !== null && target.selectionEnd !== null
   ) {
-    return element.value.slice(element.selectionStart, element.selectionEnd);
+    return target.value.slice(target.selectionStart, target.selectionEnd);
   }
-  return document.getSelection()?.toString() || "";
-};
+  return document.getSelection()?.toString() ?? "";
+}
 
-const getLineCount = (text: string): number => {
-  if (!text) return 0;
-  return text.split(/\r\n|\r|\n/).length;
-};
-
-const getTargetMetadata = (target: EventTarget | null): Record<string, unknown> => {
-  const element = target as HTMLElement | null;
-  const tagName = element?.tagName?.toLowerCase() || "unknown";
-  const isEditable =
-    !!element &&
-    (
-      element.isContentEditable ||
-      tagName === "textarea" ||
-      tagName === "input"
-    );
-  return {
-    target_tag: tagName,
-    is_editable: isEditable,
-  };
-};
-
-const sha256Hex = async (text: string): Promise<string | undefined> => {
-  const subtle = globalThis.crypto?.subtle;
-  if (!subtle) return undefined;
-  const data = new TextEncoder().encode(text);
-  const digest = await subtle.digest("SHA-256", data);
-  return Array.from(new Uint8Array(digest))
-    .map((byte) => byte.toString(16).padStart(2, "0"))
-    .join("");
-};
-
-const utf8ByteLength = (value: string): number => new TextEncoder().encode(value).byteLength;
-
-const trimToJsonByteLimit = (
-  text: string,
-  buildMetadata: (content: string) => Record<string, unknown>,
-): string => {
-  if (utf8ByteLength(JSON.stringify(buildMetadata(text))) <= MAX_CLIPBOARD_METADATA_BYTES) {
-    return text;
-  }
-  const encoder = new TextEncoder();
-  let low = 0;
-  let high = text.length;
-  while (low < high) {
-    const mid = Math.ceil((low + high) / 2);
-    if (encoder.encode(JSON.stringify(buildMetadata(text.slice(0, mid)))).byteLength <= MAX_CLIPBOARD_METADATA_BYTES) {
-      low = mid;
-    } else {
-      high = mid - 1;
-    }
-  }
-  return text.slice(0, low);
-};
-
-/** Keep the complete metadata envelope well below the 32 KiB outbox limit. */
-export const buildClipboardMetadata = ({
-  action,
-  rawText,
-  target,
-  sha256,
-}: {
-  action: ClipboardAction;
-  rawText: string;
-  target: EventTarget | null;
-  sha256?: string;
-}): Record<string, unknown> => {
-  const metadata: Record<string, unknown> = {
-    source: "clipboard_detector",
-    action,
-    content_captured: true,
-    text_length: rawText.length,
-    line_count: getLineCount(rawText),
-    ...getTargetMetadata(target),
-    ...(sha256 ? { sha256 } : {}),
-  };
-  const buildContentMetadata = (content: string): Record<string, unknown> => ({
-    ...metadata,
-    content,
-    content_truncated: true,
-    original_text_length: rawText.length,
-    captured_text_length: content.length,
-  });
-  const capturedText = trimToJsonByteLimit(rawText, buildContentMetadata);
-  if (capturedText === rawText) {
-    return { ...metadata, content: capturedText, content_truncated: false };
-  }
-  return buildContentMetadata(capturedText);
-};
+async function fingerprint(text: string): Promise<string> {
+  // Clipboard line endings can change on a round trip through the OS.
+  const bytes = new TextEncoder().encode(text.replace(/\r\n/g, "\n"));
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+}
 
 export class ClipboardDetector implements ExamDetector {
   readonly id = "clipboard" as const;
   readonly severity = "info" as const;
+  private listeners?: AbortController;
 
-  private t: TFunction;
-  private onViolation: ((e: ViolationEvent) => void) | null = null;
-  private handleCopyPaste: ((e: ClipboardEvent) => void) | null = null;
-  private handleContextMenu: ((e: MouseEvent) => void) | null = null;
+  private readonly t: TFunction;
 
-  constructor(t: TFunction) {
-    this.t = t;
-  }
+  constructor(t: TFunction) { this.t = t; }
 
-  start(onViolation: (e: ViolationEvent) => void): void {
-    this.onViolation = onViolation;
+  start(onViolation: (event: ViolationEvent) => void): void {
+    this.stop();
+    this.listeners = new AbortController();
+    const { signal } = this.listeners;
+    let lastCopy: Promise<string | null> | undefined;
+    const remember = (text: string) => {
+      if (text) lastCopy = fingerprint(text).catch(() => null);
+    };
+    observeClipboardWrites(remember, signal);
 
-    this.handleCopyPaste = (e: ClipboardEvent) => {
+    for (const type of ["copy", "cut"] as const) {
+      // Capture before a cut removes the selection. Rich editors can replace
+      // that text with their own serialization while handling the event.
+      document.addEventListener(type, event => remember(selectedText(event.target)), { capture: true, signal });
+      document.addEventListener(type, event => remember(event.clipboardData?.getData("text/plain") ?? ""), { signal });
+    }
+
+    document.addEventListener("paste", async (event) => {
+      const text = event.clipboardData?.getData("text/plain");
+      if (!text) return;
       const clientOccurredAtMs = Date.now();
-      const action = e.type as ClipboardAction;
-      const rawText =
-        action === "paste"
-          ? e.clipboardData?.getData("text/plain") || ""
-          : getEditableText(e.target);
-
-      void sha256Hex(rawText).catch(() => undefined).then((hash) => {
-        this.onViolation?.({
-          detectorId: this.id,
-          eventType: "clipboard_action",
-          clientOccurredAtMs,
-          message: this.t("exam.clipboardAction", "Clipboard action recorded"),
-          severity: this.severity,
-          metadata: buildClipboardMetadata({
-            action,
-            rawText,
-            target: e.target,
-            sha256: hash,
-          }),
-        });
-      });
-    };
-
-    this.handleContextMenu = (e: MouseEvent) => {
-      e.preventDefault();
-      this.onViolation?.({
+      if (lastCopy) {
+        const [copied, pasted] = await Promise.all([lastCopy, fingerprint(text).catch(() => null)]);
+        if (!copied || !pasted || copied === pasted) return;
+      }
+      if (signal.aborted) return;
+      onViolation({
         detectorId: this.id,
-        eventType: "forbidden_action",
-        clientOccurredAtMs: Date.now(),
-        message: this.t("exam.forbiddenContextMenu", "Context menu is forbidden"),
+        eventType: "clipboard_action",
+        clientOccurredAtMs,
+        message: this.t("exam.unmatchedPaste", "Paste did not match the last in-exam copy"),
         severity: this.severity,
+        metadata: { source: "clipboard_detector", action: "paste", matched_local_copy: false },
       });
-    };
+    }, { capture: true, signal });
 
-    document.addEventListener("copy", this.handleCopyPaste);
-    document.addEventListener("cut", this.handleCopyPaste);
-    document.addEventListener("paste", this.handleCopyPaste);
-    document.addEventListener("contextmenu", this.handleContextMenu);
+    document.addEventListener("contextmenu", (event) => {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }, { capture: true, signal });
   }
 
   stop(): void {
-    if (this.handleCopyPaste) {
-      document.removeEventListener("copy", this.handleCopyPaste);
-      document.removeEventListener("cut", this.handleCopyPaste);
-      document.removeEventListener("paste", this.handleCopyPaste);
-    }
-    if (this.handleContextMenu) {
-      document.removeEventListener("contextmenu", this.handleContextMenu);
-    }
-    this.onViolation = null;
+    this.listeners?.abort();
+    this.listeners = undefined;
   }
 }
