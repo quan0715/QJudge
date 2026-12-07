@@ -414,7 +414,8 @@
     "type": "タイプ",
     "untitled": "無題",
     "usedInContests": "{{count}} 件の試験",
-    "noBank": "問題バンクはまだありません"
+    "noBank": "問題バンクはまだありません",
+    "questionCount": "{{count}} 問"
   },
   "questionType": {
     "description": {

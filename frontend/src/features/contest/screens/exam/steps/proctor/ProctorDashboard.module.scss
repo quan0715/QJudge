@@ -328,14 +328,13 @@
     background: color-mix(in srgb, var(--entry-line) 12%, transparent);
   }
 
+  /* The next step is told by brand ink and weight, not a filled bar: the block stays as quiet as its neighbours. */
   &[data-emphasis="primary"] {
-    border-top-color: transparent;
-    background: var(--qj-brand);
-    color: #ffffff;
+    color: var(--qj-brand);
+    font-weight: 600;
 
     &:hover:not(:disabled) {
-      background: var(--qj-brand);
-      filter: brightness(0.94);
+      background: var(--qj-brand-soft);
     }
   }
 

@@ -414,7 +414,8 @@
     "type": "유형",
     "untitled": "제목 없음",
     "usedInContests": "시험 {{count}}건",
-    "noBank": "아직 문제 은행이 없습니다"
+    "noBank": "아직 문제 은행이 없습니다",
+    "questionCount": "{{count}}문항"
   },
   "questionType": {
     "description": {

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Add } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import type { QuestionBank } from "@/core/entities/question-bank.entity";
 import { StandaloneMobileNav } from "@/features/app/components/workspace/MobileNavDrawer";
 import {
@@ -11,7 +11,6 @@ import {
 import { useAuth } from "@/features/auth/contexts/AuthContext";
 import { listMine } from "@/infrastructure/api/repositories/questionBank.repository";
 import { AppShell, Button, PageHeader } from "@/shared/ui/kit";
-import { BankGalleryCard } from "../components/BankGalleryCard";
 import { CreateBankModal } from "../components/CreateBankModal";
 import styles from "./QuestionBankListScreen.module.scss";
 
@@ -52,11 +51,11 @@ const QuestionBankListScreen = () => {
   const renderBody = () => {
     if (state.status === "loading") {
       return (
-        <div className={styles.grid}>
+        <ul className={styles.list} aria-hidden="true">
           {Array.from({ length: 4 }).map((_, idx) => (
-            <div key={idx} className={styles.skeletonCard} aria-hidden="true" />
+            <li key={idx} className={styles.skeletonRow} />
           ))}
-        </div>
+        </ul>
       );
     }
     if (state.status === "error") {
@@ -77,21 +76,19 @@ const QuestionBankListScreen = () => {
       );
     }
     return (
-      <div className={styles.grid}>
+      <ul className={styles.list}>
         {state.banks.map((bank) => (
-          <BankGalleryCard
-            key={bank.id}
-            title={bank.name}
-            category={bank.category}
-            provider={bank.ownerUsername || user?.username || ""}
-            questionCount={String(bank.questionCount)}
-            coverUrl={bank.coverUrl || undefined}
-            identity={bank.id}
-            icon={bank.icon}
-            onClick={() => navigate(`/question-banks/${bank.id}`)}
-          />
+          <li key={bank.id}>
+            <Link className={styles.row} to={`/question-banks/${bank.id}`}>
+              <span className={styles.name}>{bank.name}</span>
+              <span className={styles.meta}>{bank.ownerUsername || user?.username || ""}</span>
+              <span className={styles.count}>
+                {t("questionBank.questionCount", "{{count}} 題", { count: bank.questionCount })}
+              </span>
+            </Link>
+          </li>
         ))}
-      </div>
+      </ul>
     );
   };
 

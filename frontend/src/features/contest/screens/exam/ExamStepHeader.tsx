@@ -3,7 +3,7 @@ import { ArrowLeft } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import type { ContestDetail } from "@/core/entities/contest.entity";
-import { StatusIndicator } from "@/shared/ui/kit";
+import { StatusIndicator, ToolbarSegment } from "@/shared/ui/kit";
 import { CONTEST_STATUS } from "@/features/contest/constants/statusTones";
 import { examStepPath, type ExamStep } from "../../domain/examLifecycle";
 import { EntryIllustration } from "./steps/overview/EntryIllustration";
@@ -89,12 +89,12 @@ export function ExamStepHeader({ classroomId, contest, step, appeals, requestSte
         {ENTRIES.map((key) => {
           const target = entryStep(key, contest.status);
           return (
-            <Link key={key} to={examStepPath(classroomId, contest.id, target)} className={styles.tab} data-entry={key}
-              aria-current={key === current ? "page" : undefined} onClick={go(key === current ? step : target)}>
+            <ToolbarSegment key={key} to={examStepPath(classroomId, contest.id, target)} className={styles.tab} data-entry={key}
+              selected={key === current} onClick={go(key === current ? step : target)}>
               <EntryIllustration entry={key} />
               <span>{t("examWorkspace.overview.entry." + key)}</span>
               {key === "grade" && appeals > 0 && <span className={styles.badge}>{t("examWorkspace.grade.appealsMeta", { count: appeals })}</span>}
-            </Link>
+            </ToolbarSegment>
           );
         })}
       </nav>

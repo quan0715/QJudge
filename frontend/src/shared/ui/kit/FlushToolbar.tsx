@@ -28,7 +28,7 @@ type ToolbarSegmentProps = ContentProps & {
   "aria-pressed"?: boolean;
   "aria-busy"?: boolean;
   title?: string;
-};
+} & { [data: `data-${string}`]: string | undefined };
 
 export function ToolbarSegment({ children, className, selected, square, disabled, to, buttonRef, onClick, ...props }: ToolbarSegmentProps) {
   const attributes = {

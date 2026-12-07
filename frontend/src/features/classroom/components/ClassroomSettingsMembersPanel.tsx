@@ -2,24 +2,9 @@ import React, { useMemo, useState } from "react";
 import ReactDOM from "react-dom";
 import { useTranslation } from "react-i18next";
 import { getModalPortalRoot } from "@/shared/ui/theme/portalRoot";
-import {
-  Button,
-  DataTable,
-  Dropdown,
-  Modal,
-  Tag,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableHeader,
-  TableRow,
-  TableToolbar,
-  TableToolbarContent,
-  TableToolbarSearch,
-} from "@carbon/react";
-import { Add, Edit, TrashCan } from "@carbon/icons-react";
+import { Button, Dropdown, Modal } from "@carbon/react";
+import { Add, ArrowDown, ArrowUp, Edit, Search, TrashCan } from "@carbon/icons-react";
+import { Button as KitButton } from "@/shared/ui/kit";
 import {
   isClassroomOwnerRole,
   type ClassroomDetail,
@@ -33,6 +18,7 @@ import {
   regenerateCode,
 } from "@/infrastructure/api/repositories/classroom.repository";
 import { InviteCodeDisplay } from "./InviteCodeDisplay";
+import styles from "./ClassroomSettingsMembersPanel.module.scss";
 
 interface ClassroomSettingsMembersPanelProps {
   classroom: ClassroomDetail;
@@ -40,6 +26,8 @@ interface ClassroomSettingsMembersPanelProps {
   /** Called when the user clicks "Add Members" — caller is responsible for rendering the modal */
   onOpenAddMembers: () => void;
 }
+
+type SortKey = "username" | "email" | "role";
 
 const ROLE_ITEMS = [
   { id: "student" as const, label: "" },
@@ -74,6 +62,8 @@ export const ClassroomSettingsMembersPanel: React.FC<ClassroomSettingsMembersPan
 
   const [regenerateConfirmOpen, setRegenerateConfirmOpen] = useState(false);
   const [roleFilter, setRoleFilter] = useState<"all" | "student" | "ta">("all");
+  const [query, setQuery] = useState("");
+  const [sort, setSort] = useState<{ key: SortKey; direction: "ascending" | "descending" }>({ key: "username", direction: "ascending" });
 
   // Edit modal state
   const [editingMember, setEditingMember] = useState<ClassroomMember | null>(null);
@@ -100,41 +90,26 @@ export const ClassroomSettingsMembersPanel: React.FC<ClassroomSettingsMembersPan
     })).filter((row) => row.numericId !== undefined && row.username !== classroom.ownerUsername);
   }, [classroom.members, classroom.ownerUsername]);
 
-  const filteredRows = useMemo(() => {
-    if (roleFilter === "all") return allRows;
-    if (roleFilter === "student" || roleFilter === "ta") {
-      return allRows.filter((r) => r.role === roleFilter);
-    }
-    return allRows;
-  }, [allRows, roleFilter]);
+  const visibleRows = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    const sign = sort.direction === "ascending" ? 1 : -1;
+    return allRows
+      .filter((row) => roleFilter === "all" || row.role === roleFilter)
+      .filter((row) => !needle || row.username.toLowerCase().includes(needle) || (row.email ?? "").toLowerCase().includes(needle))
+      .sort((left, right) => sign * String(left[sort.key] ?? "").localeCompare(String(right[sort.key] ?? "")));
+  }, [allRows, roleFilter, query, sort]);
 
-  const headers = useMemo(
-    () => [
-      { key: "username", header: t("memberUsername") },
-      { key: "email", header: t("memberEmail") },
-      { key: "role", header: t("memberRole") },
-      { key: "actions", header: "" },
-    ],
-    [t],
-  );
+  const columns: { key: SortKey; label: string }[] = [
+    { key: "username", label: t("memberUsername") },
+    { key: "email", label: t("memberEmail") },
+    { key: "role", label: t("memberRole") },
+  ];
 
-  const rows = useMemo(
-    () =>
-      filteredRows.map((r) => ({
-        id: r.id,
-        username: r.username,
-        email: r.email,
-        role: r.role,
-      })),
-    [filteredRows],
-  );
-
-  // Quick lookup from row id to numeric id
-  const rowIdMap = useMemo(() => {
-    const map = new Map<string, number>();
-    for (const r of allRows) map.set(r.id, r.numericId);
-    return map;
-  }, [allRows]);
+  const toggleSort = (key: SortKey) =>
+    setSort((current) => ({
+      key,
+      direction: current.key === key && current.direction === "ascending" ? "descending" : "ascending",
+    }));
 
   const handleRegenerateCode = async () => {
     try {
@@ -209,108 +184,85 @@ export const ClassroomSettingsMembersPanel: React.FC<ClassroomSettingsMembersPan
       )}
 
       <Section title={t("membersTitle")}>
-        <DataTable rows={rows} headers={headers} isSortable>
-          {({ rows: tableRows, headers: tableHeaders, getTableProps, getHeaderProps, getRowProps, onInputChange }) => (
-            <TableContainer>
-              <TableToolbar>
-                <TableToolbarContent>
-                  <TableToolbarSearch
-                    onChange={(event) => {
-                      if (event && typeof event !== "string") {
-                        onInputChange(event);
-                      }
-                    }}
-                    placeholder={t("memberSearchPlaceholder")}
-                    persistent
-                  />
-                  <Dropdown
-                    id="settings-member-role-filter"
-                    label={t("memberRoleFilter")}
-                    titleText=""
-                    hideLabel
-                    items={roleItems}
-                    itemToString={(item: { id: string; label: string } | null) => item?.label ?? ""}
-                    selectedItem={roleItems.find((r) => r.id === roleFilter) ?? roleItems[0]}
-                    onChange={({ selectedItem }: { selectedItem: { id: string; label: string } | null }) => {
-                      if (selectedItem) setRoleFilter(selectedItem.id as "all" | "student" | "ta");
-                    }}
-                    size="lg"
-                    style={{ minWidth: "8rem" }}
-                  />
-                  <Button kind="primary" size="lg" renderIcon={Add} onClick={onOpenAddMembers}>
-                    {t("addMembers")}
-                  </Button>
-                </TableToolbarContent>
-              </TableToolbar>
-              <Table {...getTableProps()} size="md">
-                <TableHead>
-                  <TableRow>
-                    {tableHeaders.map((header) => (
-                      <TableHeader {...getHeaderProps({ header })} key={header.key}>
-                        {header.header}
-                      </TableHeader>
-                    ))}
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {tableRows.length === 0 ? (
-                    <TableRow>
-                      <TableCell colSpan={headers.length} style={{ textAlign: "center" }}>
-                        {t("memberNoResult")}
-                      </TableCell>
-                    </TableRow>
-                  ) : (
-                    tableRows.map((row) => {
-                      const numericId = rowIdMap.get(row.id);
-                      const member = numericId != null ? memberMap.get(numericId) : undefined;
-                      const roleValue = (member?.role ?? "student") as RowRole;
-                      const roleTagType = roleValue === "ta" ? "purple" : "teal";
-                      const roleLabel = tc(`role.${roleValue}`);
-                      return (
-                        <TableRow {...getRowProps({ row })} key={row.id}>
-                          {row.cells.map((cell) => {
-                            if (cell.info.header === "role") {
-                              return (
-                                <TableCell key={cell.id}>
-                                  <Tag type={roleTagType} size="sm">
-                                    {roleLabel}
-                                  </Tag>
-                                </TableCell>
-                              );
-                            }
-                            if (cell.info.header === "actions") {
-                              if (!canManageRoles && roleValue === "ta") {
-                                return <TableCell key={cell.id} />;
-                              }
-                              return (
-                                <TableCell key={cell.id}>
-                                  <div style={{ display: "flex", justifyContent: "center" }}>
-                                    <Button
-                                      kind="ghost"
-                                      size="sm"
-                                      hasIconOnly
-                                      renderIcon={Edit}
-                                      iconDescription={tc("edit")}
-                                      onClick={(e: React.MouseEvent) => {
-                                        e.stopPropagation();
-                                        if (member) openEditModal(member);
-                                      }}
-                                    />
-                                  </div>
-                                </TableCell>
-                              );
-                            }
-                            return <TableCell key={cell.id}>{cell.value}</TableCell>;
-                          })}
-                        </TableRow>
-                      );
-                    })
-                  )}
-                </TableBody>
-              </Table>
-            </TableContainer>
-          )}
-        </DataTable>
+        <div className={styles.toolbar}>
+          <label className={styles.search}>
+            <Search size={16} aria-hidden="true" />
+            <input
+              type="search"
+              aria-label={t("memberSearchPlaceholder")}
+              placeholder={t("memberSearchPlaceholder")}
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+          </label>
+          <select
+            className={styles.roleFilter}
+            aria-label={t("memberRoleFilter")}
+            value={roleFilter}
+            onChange={(event) => setRoleFilter(event.target.value as "all" | "student" | "ta")}
+          >
+            {roleItems.map((item) => (
+              <option key={item.id} value={item.id}>{item.label}</option>
+            ))}
+          </select>
+          <KitButton kind="primary" onClick={onOpenAddMembers}>
+            <Add size={16} aria-hidden="true" />
+            {t("addMembers")}
+          </KitButton>
+        </div>
+        <table className={styles.table}>
+          <thead>
+            <tr>
+              {columns.map((column) => {
+                const active = sort.key === column.key;
+                return (
+                  <th key={column.key} scope="col" aria-sort={active ? sort.direction : undefined}>
+                    <button type="button" className={styles.sortButton} onClick={() => toggleSort(column.key)}>
+                      {column.label}
+                      {active && (sort.direction === "ascending"
+                        ? <ArrowUp size={14} aria-hidden="true" />
+                        : <ArrowDown size={14} aria-hidden="true" />)}
+                    </button>
+                  </th>
+                );
+              })}
+              <th scope="col" className={styles.actionsColumn}><span className={styles.visuallyHidden}>{tc("edit")}</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            {visibleRows.length === 0 ? (
+              <tr>
+                <td colSpan={columns.length + 1} className={styles.noResult}>{t("memberNoResult")}</td>
+              </tr>
+            ) : (
+              visibleRows.map((row) => {
+                const member = memberMap.get(row.numericId);
+                return (
+                  <tr key={row.id}>
+                    <td>{row.username}</td>
+                    <td className={styles.secondary}>{row.email}</td>
+                    <td className={styles.secondary}>{tc(`role.${row.role}`)}</td>
+                    <td className={styles.actionsColumn}>
+                      {(canManageRoles || row.role !== "ta") && (
+                        <button
+                          type="button"
+                          className={styles.iconButton}
+                          aria-label={tc("edit")}
+                          title={tc("edit")}
+                          onClick={() => {
+                            if (member) openEditModal(member);
+                          }}
+                        >
+                          <Edit size={16} aria-hidden="true" />
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })
+            )}
+          </tbody>
+        </table>
       </Section>
 
       {/* Edit member modal */}

@@ -1,0 +1,151 @@
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--qj-space-3);
+  margin-bottom: var(--qj-space-3);
+}
+
+.search {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--qj-space-2);
+  min-width: 0;
+  height: 40px;
+  padding: 0 var(--qj-space-3);
+  border: 1px solid var(--qj-border);
+  border-radius: var(--qj-radius-sm);
+  background: var(--qj-surface);
+  color: var(--qj-text-muted);
+
+  &:focus-within {
+    border-color: var(--qj-text);
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    color: var(--qj-text);
+    font: inherit;
+    font-size: 14px;
+    outline: none;
+  }
+}
+
+.roleFilter {
+  height: 40px;
+  padding: 0 var(--qj-space-3);
+  border: 1px solid var(--qj-border);
+  border-radius: var(--qj-radius-sm);
+  background: var(--qj-surface);
+  color: var(--qj-text);
+  font: inherit;
+  font-size: 14px;
+}
+
+/* No fills: the header is told by weight, rows by hairlines. */
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  border-top: 1px solid var(--qj-border);
+  font-size: 14px;
+
+  th,
+  td {
+    height: 44px;
+    padding: 0 var(--qj-space-3);
+    border-bottom: 1px solid var(--qj-border);
+    text-align: start;
+    vertical-align: middle;
+  }
+
+  th {
+    color: var(--qj-text-secondary);
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  tbody tr:hover td {
+    background: var(--qj-surface-hover);
+  }
+}
+
+.sortButton {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--qj-space-1);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--qj-text);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--qj-focus);
+    outline-offset: 2px;
+  }
+}
+
+.secondary {
+  color: var(--qj-text-secondary);
+}
+
+.actionsColumn {
+  width: 48px;
+  text-align: center;
+}
+
+.iconButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--qj-radius-sm);
+  background: transparent;
+  color: var(--qj-text-secondary);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--qj-surface-selected);
+    color: var(--qj-text);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--qj-focus);
+    outline-offset: -2px;
+  }
+}
+
+.noResult {
+  color: var(--qj-text-secondary);
+  text-align: center;
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 672px) {
+  .toolbar {
+    flex-wrap: wrap;
+  }
+
+  .search {
+    flex-basis: 100%;
+  }
+}

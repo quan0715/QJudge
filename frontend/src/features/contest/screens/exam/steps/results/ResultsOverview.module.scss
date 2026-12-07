@@ -179,7 +179,7 @@ $columns: 56px minmax(0, 1fr) 104px minmax(96px, 200px) 56px;
   text-align: right;
 }
 
-/* The one chart on the page: red needs a look, amber is middling, green went well. */
+/* The one chart on the page, in plain ink; a low rate is flagged on the number beside it. */
 .bar {
   position: relative;
   display: block;
@@ -189,13 +189,9 @@ $columns: 56px minmax(0, 1fr) 104px minmax(96px, 200px) 56px;
   i {
     position: absolute;
     inset: 0 auto 0 0;
-    background: var(--qj-text-muted);
+    background: var(--qj-text-secondary);
     transition: width 300ms $ease-out;
   }
-
-  &[data-tone="low"] i { background: var(--qj-danger); }
-  &[data-tone="mid"] i { background: var(--qj-warning); }
-  &[data-tone="high"] i { background: var(--qj-success); }
 
   @media (max-width: 640px) {
     display: none;
@@ -210,7 +206,7 @@ $columns: 56px minmax(0, 1fr) 104px minmax(96px, 200px) 56px;
   text-align: right;
 
   &[data-tone="low"] {
-    color: var(--qj-danger);
+    color: var(--qj-warning);
   }
 }
 
@@ -348,7 +344,7 @@ $columns: 56px minmax(0, 1fr) 104px minmax(96px, 200px) 56px;
   line-height: 24px;
 
   &[data-tone="low"] {
-    color: var(--qj-danger);
+    color: var(--qj-warning);
   }
 }
 

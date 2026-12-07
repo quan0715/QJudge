@@ -73,25 +73,13 @@ $bar: 4px;
   line-height: 40px;
   font-variant-numeric: tabular-nums;
 
-  &[data-alert],
-  &[data-tone="low"] {
-    color: var(--qj-danger);
-  }
-
-  &[data-tone="mid"] {
+  /* A count that waits on the teacher (pending appeals) is the only figure given a colour. */
+  &[data-alert] {
     color: var(--qj-warning);
-  }
-
-  &[data-tone="high"] {
-    color: var(--qj-success);
-  }
-
-  &[data-tone="brand"] {
-    color: var(--qj-brand);
   }
 }
 
-/* A thin meter under a rate, in the rate's own tone. */
+/* A thin meter under a rate, in plain ink: the number says how good it is. */
 .meter {
   display: block;
   height: $bar;
@@ -106,10 +94,6 @@ $bar: 4px;
     border-radius: $bar * 0.5;
     background: var(--qj-text-secondary);
   }
-
-  &[data-tone="low"] i { background: var(--qj-danger); }
-  &[data-tone="mid"] i { background: var(--qj-warning); }
-  &[data-tone="high"] i { background: var(--qj-success); }
 }
 
 .note {
@@ -511,7 +495,7 @@ $bar: 4px;
   text-align: right;
 
   &[data-low] {
-    color: var(--qj-danger);
+    color: var(--qj-warning);
   }
 }
 

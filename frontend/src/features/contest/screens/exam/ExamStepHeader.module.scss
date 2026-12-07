@@ -7,7 +7,7 @@
   z-index: 20;
   display: flex;
   flex: none;
-  min-height: 56px;
+  min-height: var(--qj-bar);
   border-bottom: 1px solid var(--qj-border);
   background: var(--qj-surface);
 }
@@ -98,46 +98,26 @@
   min-width: 480px;
 }
 
-.tab {
+/* The tabs are flush toolbar segments; only the column grid and the drawing are this header's own. */
+.tabs > .tab {
   @include entry.colors;
   @include entry.transition-names;
 
-  display: flex;
-  align-items: center;
-  gap: var(--qj-space-2);
+  justify-content: flex-start;
   min-width: 0;
-  padding: 0 var(--qj-space-4);
+  gap: var(--qj-space-2);
   border-left: 1px solid var(--qj-border);
-  color: var(--entry-ink);
-  font-size: 14px;
-  font-weight: 500;
-  text-decoration: none;
-  transition: background-color 150ms;
 
   svg {
     flex: none;
-    width: 32px;
-    height: 24px;
-  }
-
-  &:hover {
-    background: color-mix(in srgb, var(--entry-bg) 60%, transparent);
-  }
-
-  /* The step the teacher is on is the one filled in. */
-  &[aria-current="page"] {
-    background: var(--entry-bg);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: -2px;
+    width: 28px;
+    height: 20px;
   }
 }
 
 .badge {
   overflow: hidden;
-  color: var(--entry-line);
+  color: var(--qj-text-secondary);
   font-size: 12px;
   font-weight: 400;
   white-space: nowrap;

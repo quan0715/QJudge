@@ -317,14 +317,15 @@ $bar: 4px;
   }
 }
 
+/* Question types are series: brand and teal at two strengths. Difficulty is an order, so one ink ramp. */
 [data-breakdown="single_choice"] { background: var(--qj-brand); }
 [data-breakdown="multiple_choice"] { background: var(--qj-teal); }
-[data-breakdown="true_false"] { background: var(--qj-success); }
-[data-breakdown="short_answer"] { background: var(--qj-warning); }
-[data-breakdown="essay"] { background: #534ab7; }
-[data-breakdown="easy"] { background: var(--qj-success); }
-[data-breakdown="medium"] { background: var(--qj-warning); }
-[data-breakdown="hard"] { background: var(--qj-danger); }
+[data-breakdown="true_false"] { background: color-mix(in srgb, var(--qj-brand) 50%, var(--qj-surface)); }
+[data-breakdown="short_answer"] { background: color-mix(in srgb, var(--qj-teal) 50%, var(--qj-surface)); }
+[data-breakdown="essay"] { background: var(--qj-text-secondary); }
+[data-breakdown="easy"] { background: color-mix(in srgb, var(--qj-text) 25%, var(--qj-surface)); }
+[data-breakdown="medium"] { background: color-mix(in srgb, var(--qj-text) 50%, var(--qj-surface)); }
+[data-breakdown="hard"] { background: color-mix(in srgb, var(--qj-text) 80%, var(--qj-surface)); }
 [data-breakdown="unset"] { background: var(--qj-border-strong); }
 
 .composeTypeTag {
@@ -378,18 +379,13 @@ $bar: 4px;
     background: color-mix(in srgb, var(--entry-line) 12%, transparent);
   }
 
+  /* The next step is told by brand ink and weight, not a filled bar: the block stays as quiet as its neighbours. */
   &[data-emphasis="primary"] {
-    border-top-color: transparent;
-    background: var(--qj-brand);
-    color: #ffffff;
+    color: var(--qj-brand);
+    font-weight: 600;
 
     &:hover:not(:disabled) {
-      background: var(--qj-brand);
-      filter: brightness(0.94);
-    }
-
-    .actionHint {
-      color: rgb(255 255 255 / 84%);
+      background: var(--qj-brand-soft);
     }
   }
 
