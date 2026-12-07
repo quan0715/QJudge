@@ -58,7 +58,12 @@ class ContestExamQuestionViewSet(viewsets.ModelViewSet):
 
     def _get_contest(self):
         contest_pk = self.kwargs.get('contest_pk')
-        return get_object_or_404(Contest, pk=contest_pk)
+        cached = getattr(self, '_cached_contest', None)
+        if cached is not None and str(cached.id) == str(contest_pk):
+            return cached
+        contest = get_object_or_404(Contest, pk=contest_pk)
+        self._cached_contest = contest
+        return contest
 
     def _is_admin(self, contest):
         return can_manage_contest(self.request.user, contest)
@@ -149,7 +154,11 @@ class ContestExamQuestionViewSet(viewsets.ModelViewSet):
             ):
                 raise PermissionDenied('You must start the exam before viewing questions')
 
-        qs = ExamQuestion.objects.filter(contest=contest).select_related("group", "contest").order_by('order', 'id')
+        qs = (
+            ExamQuestion.objects.filter(contest=contest)
+            .select_related("group", "contest", "question_binding")
+            .order_by('order', 'id')
+        )
 
         kind_filter = parse_kind_filter(self.request.query_params.get('kind'))
         if kind_filter is not None:
