@@ -34,6 +34,7 @@ describe("formatBandLabel", () => {
   it("formats backend band labels", () => {
     expect(formatBandLabel("0-9%")).toBe("0–9");
     expect(formatBandLabel("90-100%")).toBe("90–100");
+    expect(formatBandLabel("90%-100%")).toBe("90–100");
   });
 });
 

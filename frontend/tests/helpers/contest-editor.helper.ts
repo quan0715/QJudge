@@ -53,7 +53,10 @@ export async function gotoContestProblemEditor(page: Page, contestName: string):
     `/classrooms/${classroomId}/contest/${contestId}/admin?panel=problem_editor`,
     { waitUntil: "domcontentloaded" },
   );
-  await expect(page).toHaveURL(/panel=(problem_editor|grading-workbench)/);
+  await expect(page).toHaveURL((url) =>
+    url.pathname === `/classrooms/${classroomId}/contest/${contestId}/admin/compose` &&
+    url.searchParams.get("workbench_mode") === "edit",
+  );
 }
 
 /**
@@ -65,8 +68,6 @@ export async function gotoPaperContestProblemEditor(
   minQuestions = 2,
 ): Promise<void> {
   await gotoContestProblemEditor(page, contestName);
-  await expect(page).toHaveURL(/panel=grading-workbench/, { timeout: 60000 });
-  await expect(page).toHaveURL(/workbench_mode=edit/);
   await expect(async () => {
     expect(await page.locator("[data-row-key]").count()).toBeGreaterThanOrEqual(minQuestions);
   }).toPass({ timeout: 90000 });
@@ -150,8 +151,6 @@ export async function waitCodingEditorShell(page: Page): Promise<void> {
 
 /** 等候側欄至少 N 筆題目（接在 draft 長流程後載入較慢時，先確認 URL 再等 toolbar）。 */
 export async function waitCodingSidebarMinProblems(page: Page, min: number): Promise<void> {
-  await expect(page).toHaveURL(/panel=grading-workbench/, { timeout: 60000 });
-  await expect(page).toHaveURL(/workbench_mode=edit/);
   await waitCodingEditorShell(page);
   await expect(async () => {
     expect(await page.locator("[data-problem-id]").count()).toBeGreaterThanOrEqual(min);

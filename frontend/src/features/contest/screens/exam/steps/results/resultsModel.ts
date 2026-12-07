@@ -129,5 +129,5 @@ export function sortOverview<T extends Pick<ResultsQuestion, "rate" | "unanswere
 }
 
 export function formatBandLabel(rangeLabel: string): string {
-  return rangeLabel.replace("%", "").replace("-", "–");
+  return rangeLabel.replaceAll("%", "").replace("-", "–");
 }
