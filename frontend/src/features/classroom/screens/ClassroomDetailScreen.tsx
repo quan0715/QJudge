@@ -28,7 +28,7 @@ import {
   CLASSROOM_PANEL_ALIASES,
   getClassroomPanels,
   type ClassroomAdminPanelId,
-} from "@/features/classroom/components/ClassroomAdminLayout";
+} from "@/features/classroom/domain/classroomPanels";
 import { ClassroomTopBar } from "../components/ClassroomTopBar";
 import { useAuth } from "@/features/auth/contexts/AuthContext";
 import {

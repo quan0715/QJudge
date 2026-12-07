@@ -38,13 +38,6 @@ vi.mock("@/features/auth/contexts/AuthContext", () => ({
 vi.mock("@/shared/contexts/ToastContext", () => ({
   useToast: () => ({ showToast: mocks.showToast }),
 }));
-vi.mock("@/features/classroom/components/ClassroomAdminLayout", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/features/classroom/components/ClassroomAdminLayout")>();
-  return {
-    ...actual,
-    default: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-  };
-});
 vi.mock("./panels/MembersPanel", () => ({ MembersPanel: () => <div data-testid="members-panel" /> }));
 vi.mock("./panels/GradebookPanel", () => ({ GradebookPanel: () => <div data-testid="gradebook-panel" /> }));
 vi.mock("../components/AnnouncementSection", () => ({

@@ -76,13 +76,6 @@ vi.mock("@/features/contest/components/modals/ExamModeMonitorModal", () => ({
 vi.mock("@/features/contest/contexts/ExamMonitoringStatusContext", () => ({
   useExamMonitoringStatus: () => null,
 }));
-vi.mock("@/features/classroom/components/ClassroomAdminLayout", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/features/classroom/components/ClassroomAdminLayout")>();
-  return {
-    ...actual,
-    default: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-  };
-});
 vi.mock("@/features/classroom/screens/panels/MembersPanel", () => ({ MembersPanel: () => null }));
 vi.mock("@/features/classroom/screens/panels/GradebookPanel", () => ({ GradebookPanel: () => null }));
 vi.mock("@/features/classroom/components/AnnouncementModal", () => ({ AnnouncementModal: () => null }));

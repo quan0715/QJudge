@@ -11,7 +11,7 @@ import { AddMembersModal } from "../components/AddMembersModal";
 import { ClassroomSettingsMembersPanel } from "../components/ClassroomSettingsMembersPanel";
 import { ClassroomTopBar } from "../components/ClassroomTopBar";
 import { TeacherExamList } from "../components/TeacherExamList";
-import type { ClassroomAdminPanelId } from "../components/ClassroomAdminLayout";
+import type { ClassroomAdminPanelId } from "../domain/classroomPanels";
 import { GradebookPanel } from "./panels/GradebookPanel";
 import { ClassroomSettingsScreen } from "./ClassroomSettingsScreen";
 import styles from "./TeacherClassroomScreen.module.scss";

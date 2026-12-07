@@ -1,6 +1,3 @@
-import { type ReactNode } from "react";
-import styles from "./ClassroomAdminLayout.module.scss";
-
 export type ClassroomAdminPanelId =
   | "exams"
   | "announcements"
@@ -34,15 +31,3 @@ const TEACHER_CLASSROOM_PANELS: ClassroomAdminPanelId[] = [
 export function getClassroomPanels(isPrivileged: boolean): ClassroomAdminPanelId[] {
   return isPrivileged ? [...TEACHER_CLASSROOM_PANELS] : [...STUDENT_CLASSROOM_PANELS];
 }
-
-interface ClassroomAdminLayoutProps {
-  children: ReactNode;
-}
-
-const ClassroomAdminLayout = ({ children }: ClassroomAdminLayoutProps) => (
-  <div className={styles.shell}>
-    <main className={styles.content}>{children}</main>
-  </div>
-);
-
-export default ClassroomAdminLayout;
