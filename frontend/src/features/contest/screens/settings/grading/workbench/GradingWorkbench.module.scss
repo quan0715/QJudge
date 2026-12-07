@@ -323,71 +323,175 @@
 .rowDetail {
   display: flex;
   flex-direction: column;
-  gap: layout.$spacing-06;
-  padding: layout.$spacing-05 layout.$spacing-05 0;
-  background: var(--cds-layer-01);
+  gap: 16px;
+  padding: 18px 24px 20px;
+  border-top: 1px solid var(--qj-border);
+  background: var(--qj-surface-muted);
 }
 .answerBlock {
   display: flex;
   flex-direction: column;
-  gap: layout.$spacing-03;
+  gap: 12px;
 }
 .answerBody {
   display: flex;
-  flex-wrap: wrap;
-  gap: layout.$spacing-07;
+  flex-direction: column;
+  gap: 16px;
 }
 .rowAnswer {
   display: flex;
-  flex: 1 1 22rem;
   flex-direction: column;
-  gap: layout.$spacing-05;
+  gap: 12px;
   min-width: 0;
+}
+.answerSurface {
+  padding: 14px 16px;
+  border: 1px solid var(--qj-border);
+  border-radius: var(--qj-radius-sm);
+  background: var(--qj-surface);
+  overflow-x: auto;
 }
 .rowForm {
   display: flex;
-  flex: 1 1 18rem;
   flex-direction: column;
-  gap: layout.$spacing-03;
+  gap: 12px;
   min-width: 0;
 }
 .subLabel {
-  @include type.type-style("heading-compact-01");
   margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--qj-text);
 }
 .currentScore {
-  @include type.type-style("body-compact-01");
   margin: 0;
-  padding: layout.$spacing-03 layout.$spacing-04;
-  background: var(--cds-layer-accent-01);
+  padding: 8px 12px;
+  border: 1px solid var(--qj-border);
+  border-radius: var(--qj-radius-sm);
+  background: var(--qj-surface);
+  font-size: 13px;
+  color: var(--qj-text-secondary);
 }
 .unansweredNote {
-  @include type.type-style("body-compact-01");
   margin: 0;
-  color: var(--cds-text-secondary);
+  font-size: 13px;
+  color: var(--qj-text-secondary);
+}
+.feedbackInput {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 76px;
+  padding: 10px 12px;
+  border: 1px solid var(--qj-border-strong);
+  border-radius: var(--qj-radius-sm);
+  background: var(--qj-surface);
+  color: var(--qj-text);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.55;
+  resize: vertical;
+
+  &::placeholder {
+    color: var(--qj-text-muted);
+  }
+
+  &:focus {
+    outline: 2px solid var(--qj-focus);
+    outline-offset: -1px;
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
 }
 .rowActions {
-  justify-content: flex-end;
-  margin: 0 (-(layout.$spacing-05));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 4px;
 }
-// Beats Carbon's .cds--btn-set .cds--btn max-width so each button takes a quarter of the row.
-.rowDetail .rowActions > button {
-  flex: 0 1 25%;
-  max-width: none;
+.rowActionHint {
+  font-family: var(--qj-font-numeral);
+  font-size: 12px;
+  color: var(--qj-text-muted);
+  white-space: nowrap;
+}
+.rowActionBtns {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+
+  button {
+    white-space: nowrap;
+  }
 }
 .scoreField {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: layout.$spacing-02;
+  gap: 10px;
 }
-.scoreInput {
-  flex: 0 0 5rem;
-  width: 5rem;
+.scoreStepper {
+  display: inline-flex;
+  align-items: stretch;
+  height: 34px;
+  border: 1px solid var(--qj-border-strong);
+  border-radius: var(--qj-radius-sm);
+  background: var(--qj-surface);
+  overflow: hidden;
+
+  &:focus-within {
+    outline: 2px solid var(--qj-focus);
+    outline-offset: -1px;
+  }
 }
-.scoreField .scoreInput input {
-  text-align: center;
+.stepperBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--qj-text-secondary);
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+
+  &:hover:enabled {
+    background: var(--qj-surface-hover);
+    color: var(--qj-text);
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+}
+.scoreTextInput {
+  width: 56px;
+  padding: 0 6px;
+  border: 0;
+  border-inline: 1px solid var(--qj-border);
+  background: transparent;
+  color: var(--qj-text);
+  font-family: var(--qj-font-numeral);
+  font-size: 14px;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
+  text-align: center;
+  outline: none;
+
+  &::placeholder {
+    color: var(--qj-text-muted);
+    font-weight: 400;
+  }
+
+  &:disabled {
+    opacity: 0.6;
+  }
 }
 .optionList {
   display: flex;
@@ -395,21 +499,29 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  background: var(--cds-layer-02);
+  border: 1px solid var(--qj-border);
+  border-radius: var(--qj-radius-sm);
+  background: var(--qj-surface);
+  overflow: hidden;
 }
 .optionList > li {
   display: grid;
   grid-template-columns: 1.5rem minmax(0, 1fr) auto;
-  gap: layout.$spacing-04;
+  gap: 12px;
   align-items: center;
-  padding: layout.$spacing-04;
-  border-bottom: 1px solid var(--cds-border-subtle);
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--qj-border);
+  font-size: 13px;
+
+  &:last-child {
+    border-bottom: 0;
+  }
 }
 .optionPicked {
-  background: var(--cds-highlight);
+  background: var(--qj-success-soft);
 }
 .optionWrong {
-  background: var(--cds-notification-background-error);
+  background: var(--qj-danger-soft);
 }
 
 /* Question rail */
@@ -611,12 +723,16 @@
 }
 
 .root[data-workspace] {
-  grid-template-columns: calc(var(--qj-bar) + 1px) minmax(360px, 42%) minmax(0, 1fr);
+  grid-template-columns: calc(var(--qj-bar) + 1px) minmax(280px, 32%) minmax(0, 1fr);
   height: 100%;
   min-height: 0;
   overflow: hidden;
   background: var(--qj-surface);
   color: var(--qj-text);
+
+  &[data-context-collapsed="true"] {
+    grid-template-columns: calc(var(--qj-bar) + 1px) minmax(0, 1fr);
+  }
 
   .contextPane {
     display: flex;
@@ -625,7 +741,7 @@
     min-height: 0;
     overflow-y: auto;
     border-right: 1px solid var(--qj-border);
-    background: var(--qj-surface);
+    background: var(--qj-surface-muted);
   }
 
   .contextNav {
@@ -637,11 +753,11 @@
     flex: none;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
+    gap: 10px;
     height: 52px;
-    padding: 0 20px;
+    padding: 0 16px;
     border-bottom: 1px solid var(--qj-border);
-    background: var(--qj-surface);
+    background: var(--qj-surface-muted);
   }
 
   .contextSwitcher {
@@ -662,7 +778,7 @@
     padding: 0;
     border: 1px solid var(--qj-border);
     border-radius: var(--qj-radius-sm);
-    background: transparent;
+    background: var(--qj-surface);
     color: var(--qj-text-secondary);
     cursor: pointer;
 
@@ -688,14 +804,11 @@
     margin: 0 4px;
     overflow: hidden;
     color: var(--qj-text);
-    font: 500 14px/20px var(--qj-font);
+    font: 500 13px/18px var(--qj-font);
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
-  // Question numbers as a flush column: bar-high square cells, no gap, no padding, hairlines between.
-  // Fills come from the shared status palette (tokens.scss): settled cells success-soft, AI at work accent-soft;
-  // a corner icon marks what asks for action or failed.
   .questionStrip {
     display: flex;
     flex-direction: column;
@@ -720,6 +833,7 @@
     font: 400 13px/1 var(--qj-font-numeral);
     font-variant-numeric: tabular-nums;
     cursor: pointer;
+    transition: background-color 120ms ease, color 120ms ease;
 
     &[data-status-tone] {
       background: var(--qj-status-soft);
@@ -728,6 +842,7 @@
 
     &:hover:not(:disabled) {
       background: var(--qj-surface-hover);
+      color: var(--qj-text);
     }
 
     &:focus-visible {
@@ -739,11 +854,19 @@
       cursor: not-allowed;
     }
 
-    // The current question, as in the flush toolbar: an underline and heavier figure, the fill kept.
     &[aria-current="page"] {
-      color: var(--qj-text);
+      background: var(--qj-text);
+      color: var(--qj-surface);
       font-weight: 600;
-      box-shadow: inset 0 -2px 0 var(--qj-text);
+
+      &:hover:not(:disabled) {
+        background: var(--qj-text);
+        color: var(--qj-surface);
+      }
+
+      .stripMark svg {
+        fill: var(--qj-status);
+      }
     }
   }
 
@@ -770,7 +893,7 @@
     font-size: 12px;
     font-variant-numeric: tabular-nums;
     color: var(--qj-text-muted);
-    margin-inline-end: 4px;
+    margin-inline-end: 2px;
   }
 
   .gradingStatus {
@@ -778,7 +901,7 @@
     flex: none;
     flex-direction: column;
     gap: 10px;
-    padding: 16px 24px;
+    padding: 14px 20px;
     border-bottom: 1px solid var(--qj-border);
   }
 
@@ -787,7 +910,7 @@
     align-items: baseline;
     justify-content: space-between;
     gap: 12px;
-    font-size: 13px;
+    font-size: 12px;
     font-variant-numeric: tabular-nums;
   }
 
@@ -796,24 +919,23 @@
   }
 
   .statusProgress {
+    font-family: var(--qj-font-numeral);
+    font-weight: 500;
     color: var(--qj-text);
   }
 
-  .statusAppealNote {
-    color: var(--qj-warning);
-  }
-
   .statusTrack {
-    display: block;
-    height: 3px;
+    display: flex;
+    height: 4px;
     overflow: hidden;
+    border-radius: 1px;
     background: var(--qj-border);
   }
 
   .statusFill {
-    display: block;
+    flex: none;
     height: 100%;
-    background: var(--qj-warning);
+    background: var(--qj-brand);
     transition: width 200ms ease;
 
     &[data-complete="true"] {
@@ -821,10 +943,18 @@
     }
   }
 
+  .statusAppealFill {
+    flex: none;
+    min-width: 6px;
+    height: 100%;
+    background: var(--qj-warning);
+    transition: width 200ms ease;
+  }
+
   .aiQuietRow {
     display: flex;
     align-items: center;
-    padding-top: 4px;
+    padding-top: 2px;
   }
 
   .aiMutedNotice {
@@ -846,14 +976,35 @@
     display: flex;
     flex: 1 0 auto;
     flex-direction: column;
-    padding: 20px 24px 40px;
-    gap: 24px;
+    padding: 16px 20px 32px;
+    gap: 16px;
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--qj-text-secondary);
+
+    p,
+    ul,
+    ol {
+      margin-block: 0 8px;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    h1,
+    h2,
+    h3,
+    h4 {
+      margin-block: 10px 6px;
+      font-size: 14px;
+      line-height: 1.45;
+      color: var(--qj-text);
+    }
   }
 
   .contextQuestion {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 8px;
     min-width: 0;
   }
 
@@ -866,9 +1017,9 @@
   .contextKey {
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    padding-top: 16px;
-    margin-top: 6px;
+    gap: 8px;
+    padding-top: 12px;
+    margin-top: 4px;
     border-top: 1px solid var(--qj-border);
   }
 
@@ -903,6 +1054,45 @@
     align-items: center;
     gap: 12px;
     min-width: 0;
+  }
+
+  .contextExpandBtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 240px;
+    height: 28px;
+    padding: 0 10px;
+    border: 1px solid var(--qj-border);
+    border-radius: var(--qj-radius-sm);
+    background: var(--qj-surface-muted);
+    color: var(--qj-text);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+
+    svg {
+      flex: none;
+      color: var(--qj-text-secondary);
+    }
+
+    &:hover {
+      background: var(--qj-surface-hover);
+      border-color: var(--qj-border-strong);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--qj-focus);
+      outline-offset: 1px;
+    }
+  }
+
+  .contextExpandLabel {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .answersTitle {
@@ -1066,13 +1256,13 @@
   }
 
   .rowDetail {
-    padding: 20px 28px 0;
+    padding: 18px 28px 20px;
     border-top: 1px solid var(--qj-border);
     background: var(--qj-surface-muted);
   }
 
   .rowActions {
-    margin: 0 -28px;
+    margin: 0;
   }
 }
 
@@ -1081,6 +1271,10 @@
     grid-template-columns: minmax(0, 1fr);
     height: auto;
     overflow: visible;
+
+    &[data-context-collapsed="true"] {
+      grid-template-columns: minmax(0, 1fr);
+    }
 
     .questionStrip {
       flex-flow: row wrap;
@@ -1139,7 +1333,11 @@
     }
 
     .rowActions {
-      margin: 0 -16px;
+      margin: 0;
+    }
+
+    .rowActionHint {
+      display: none;
     }
 
     .listHead,

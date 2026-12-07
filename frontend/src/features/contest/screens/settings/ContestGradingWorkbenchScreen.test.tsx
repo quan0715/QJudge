@@ -567,7 +567,12 @@ describe("grade appeals in the workbench", () => {
 
     fireEvent.click(within(contextPane).getByRole("button", { name: "下一題" }));
     expect(await within(contextPane).findByText("2 / 2")).toBeInTheDocument();
-    expect(within(contextPane).getByText(/申訴 1/)).toBeInTheDocument();
+    expect(within(contextPane).getByRole("progressbar")).toHaveAttribute("aria-label", "已批改 2 / 2，申訴 1");
     expect(screen.getByRole("region", { name: "作答" })).toBeInTheDocument();
+
+    fireEvent.click(within(contextPane).getByRole("button", { name: "收合題目參考" }));
+    expect(screen.queryByRole("complementary", { name: "題目與詳解" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "顯示題目與詳解" }));
+    expect(await screen.findByRole("complementary", { name: "題目與詳解" })).toBeInTheDocument();
   });
 });

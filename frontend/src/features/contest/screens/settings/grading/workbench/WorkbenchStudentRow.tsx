@@ -1,10 +1,9 @@
 import type { ReactNode } from "react";
-import { Button, ButtonSet, Layer, TextArea } from "@carbon/react";
 import { useTranslation } from "react-i18next";
 import type { ExamQuestion } from "@/core/entities/contest.entity";
 import type { GradeAppeal } from "@/core/entities/gradeAppeal.entity";
 import AnswerDisplay from "@/features/contest/components/exam/AnswerDisplay";
-import { StatusIndicator, type StatusTone } from "@/shared/ui/kit";
+import { Button as KitButton, StatusIndicator, type StatusTone } from "@/shared/ui/kit";
 import { APPEAL_STATUS, appealState } from "@/features/contest/constants/statusTones";
 import { isSubjectiveType, type GradingAnswerRow } from "../gradingTypes";
 import { isCountedQuestion } from "../scorePolicyUtils";
@@ -184,7 +183,7 @@ export function WorkbenchStudentRow({
         </span>
       </button>
       {expanded && (
-        <Layer className={styles.rowDetail}>
+        <div className={styles.rowDetail}>
           {pending && (
             <p className={styles.currentScore}>
               {t("workbench.currentScore", "目前成績 {{score}} 分", { score: current })}
@@ -246,14 +245,16 @@ export function WorkbenchStudentRow({
                         })}
                       </ul>
                     ) : (
-                      <AnswerDisplay
-                        questionType={answer.questionType}
-                        answerFormat={answer.answerFormat}
-                        answerContent={answer.answerContent}
-                        options={answer.questionOptions}
-                        correctAnswer={null}
-                        showCorrectness={false}
-                      />
+                      <div className={styles.answerSurface}>
+                        <AnswerDisplay
+                          questionType={answer.questionType}
+                          answerFormat={answer.answerFormat}
+                          answerContent={answer.answerContent}
+                          options={answer.questionOptions}
+                          correctAnswer={null}
+                          showCorrectness={false}
+                        />
+                      </div>
                     )}
                   </div>
                   <div className={styles.rowForm}>
@@ -266,10 +267,10 @@ export function WorkbenchStudentRow({
                       disabled={busy}
                       onChange={(score) => update({ score })}
                     />
-                    <TextArea
+                    <textarea
                       id={`feedback-${answer.id}`}
-                      labelText={t("workbench.feedback", "評語（選填）")}
-                      hideLabel
+                      className={styles.feedbackInput}
+                      aria-label={t("workbench.feedback", "評語（選填）")}
                       placeholder={t("workbench.feedback", "評語（選填）")}
                       rows={3}
                       value={value?.feedback ?? ""}
@@ -281,16 +282,21 @@ export function WorkbenchStudentRow({
               </section>
             );
           })}
-          <ButtonSet className={styles.rowActions}>
-            <Button kind="secondary" disabled={busy} onClick={onSecondary}>
-              {pending ? t("workbench.skip", "略過建議") : t("workbench.cancel", "取消")}
-            </Button>
-            <Button kind="primary" disabled={busy} onClick={onPrimary}>
-              {pending ? t("workbench.adoptNext", "採用並下一位") : t("workbench.saveNext", "儲存並下一位")}
-            </Button>
-          </ButtonSet>
+          <div className={styles.rowActions}>
+            <span className={styles.rowActionHint} aria-hidden="true">
+              Ctrl / ⌘ + Enter
+            </span>
+            <div className={styles.rowActionBtns}>
+              <KitButton kind="ghost" size="md" disabled={busy} onClick={onSecondary}>
+                {pending ? t("workbench.skip", "略過建議") : t("workbench.cancel", "取消")}
+              </KitButton>
+              <KitButton kind="primary" size="md" disabled={busy} onClick={onPrimary}>
+                {pending ? t("workbench.adoptNext", "採用並下一位") : t("workbench.saveNext", "儲存並下一位")}
+              </KitButton>
+            </div>
+          </div>
           {appealPanel}
-        </Layer>
+        </div>
       )}
     </div>
   );

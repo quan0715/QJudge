@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { Button, TextInput } from "@carbon/react";
 import { Add, Subtract } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
+import { Button as KitButton } from "@/shared/ui/kit";
 import { roundScore } from "@/shared/utils/scoreFormat";
 import { compactScore } from "./workbenchStatsModel";
 import styles from "./GradingWorkbench.module.scss";
@@ -29,20 +29,21 @@ export function WorkbenchScoreField({ label, max, step, value, aiValue, disabled
   const emit = (next: number) => onChange(Math.min(max, Math.max(0, roundScore(next))));
   return (
     <div className={styles.scoreField}>
-      <Button
-        kind="ghost"
-        hasIconOnly
-        renderIcon={Subtract}
-        iconDescription={t("workbench.decrease", "{{label}} 減 {{step}} 分", { label, step })}
-        tooltipPosition="bottom"
-        disabled={disabled}
-        onClick={() => emit((value ?? 0) - step)}
-      />
-      <div className={styles.scoreInput}>
-        <TextInput
+      <div className={styles.scoreStepper}>
+        <button
+          type="button"
+          className={styles.stepperBtn}
+          aria-label={t("workbench.decrease", "{{label}} 減 {{step}} 分", { label, step })}
+          disabled={disabled}
+          onClick={() => emit((value ?? 0) - step)}
+        >
+          <Subtract size={14} aria-hidden="true" />
+        </button>
+        <input
           id={`score-${label}-${max}`}
-          labelText={label}
-          hideLabel
+          type="text"
+          className={styles.scoreTextInput}
+          aria-label={label}
           inputMode="decimal"
           placeholder="—"
           value={text}
@@ -57,21 +58,21 @@ export function WorkbenchScoreField({ label, max, step, value, aiValue, disabled
             }
           }}
         />
+        <button
+          type="button"
+          className={styles.stepperBtn}
+          aria-label={t("workbench.increase", "{{label}} 加 {{step}} 分", { label, step })}
+          disabled={disabled}
+          onClick={() => emit((value ?? 0) + step)}
+        >
+          <Add size={14} aria-hidden="true" />
+        </button>
       </div>
-      <Button
-        kind="ghost"
-        hasIconOnly
-        renderIcon={Add}
-        iconDescription={t("workbench.increase", "{{label}} 加 {{step}} 分", { label, step })}
-        tooltipPosition="bottom"
-        disabled={disabled}
-        onClick={() => emit((value ?? 0) + step)}
-      />
       <span className={styles.scoreMax}>/ {compactScore(max)}</span>
       {aiValue !== null && value !== aiValue && (
-        <Button kind="ghost" size="sm" disabled={disabled} onClick={() => onChange(aiValue)}>
+        <KitButton kind="ghost" size="sm" disabled={disabled} onClick={() => onChange(aiValue)}>
           {t("workbench.restoreAi", "還原 AI 的 {{score}} 分", { score: compactScore(aiValue) })}
-        </Button>
+        </KitButton>
       )}
     </div>
   );
