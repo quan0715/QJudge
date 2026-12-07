@@ -1,3 +1,4 @@
+import { useQuestionTypeLabel } from "@/shared/ui/questionType";
 import React from "react";
 import { ClickableTile, Tag } from "@carbon/react";
 import { Download, EventSchedule } from "@carbon/icons-react";
@@ -51,6 +52,7 @@ export const QuestionBankPreviewCard: React.FC<QuestionBankPreviewCardProps> = (
   className,
 }) => {
   const { t } = useTranslation("common");
+  const questionKindLabel = useQuestionTypeLabel();
   const meta = buildQuestionPreviewMeta(question, bank);
   const { Icon, tone } = getQuestionVisualFromBankQuestion(
     question,
@@ -63,7 +65,7 @@ export const QuestionBankPreviewCard: React.FC<QuestionBankPreviewCardProps> = (
   const questionTypeLabel =
     question.questionType === "exam"
       ? getQuestionTypeLabel(resolveExamQuestionType(question))
-      : t("questionType.label.coding", "程式題");
+      : questionKindLabel("coding");
 
   const iconClass = iconVariant === "colored" && tone ? ICON_TONE_CLASS[tone] : undefined;
 

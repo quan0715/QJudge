@@ -29,7 +29,8 @@ import { MODEL_NOTICE_I18N_KEY, modelAvailabilityNotice } from "@/shared/ai/mode
 import { useToast } from "@/shared/contexts/ToastContext";
 import { EmptyState } from "@/shared/ui/EmptyState";
 import { useGradingData } from "./grading/useGradingData";
-import { isSubjectiveType, questionTypeLabel, type GradingAnswerRow } from "./grading/gradingTypes";
+import { isSubjectiveType, type GradingAnswerRow } from "./grading/gradingTypes";
+import { useQuestionTypeLabel } from "@/shared/ui/questionType";
 import ScorePolicyMenu from "./grading/components/ScorePolicyMenu";
 import { useBatchGrading } from "./grading/batchGrading/useBatchGrading";
 import { BatchGradingFilesModal } from "./grading/batchGrading/BatchGradingFilesModal";
@@ -55,6 +56,7 @@ import {
 import { compactScore, computeQuestionStats, countOptions } from "./grading/workbench/workbenchStatsModel";
 import { WorkbenchStudentRow } from "./grading/workbench/WorkbenchStudentRow";
 import { WorkbenchQuestionRail, type RailUnit } from "./grading/workbench/WorkbenchQuestionRail";
+import { WorkbenchQuestionStrip, type StripUnit } from "./grading/workbench/WorkbenchQuestionStrip";
 import { WorkbenchAiModal, type AiMode, type AiRange } from "./grading/workbench/WorkbenchAiModal";
 import styles from "./grading/workbench/GradingWorkbench.module.scss";
 
@@ -83,6 +85,7 @@ export default function ContestGradingWorkbenchScreen({
   registerBeforeLeave,
 }: GradingScreenProps = {}) {
   const { t } = useTranslation("contest");
+  const questionKindLabel = useQuestionTypeLabel();
   const { t: tChatbot } = useTranslation("chatbot");
   const { contest } = useContest();
   const { user } = useAuth();
@@ -371,7 +374,7 @@ export default function ContestGradingWorkbenchScreen({
     return batch.regradeQuestion(questionIds[0], undefined, modelId);
   };
 
-  const railUnits: RailUnit[] = units.map((item) => {
+  const railUnits: Array<RailUnit & { graded: number; total: number }> = units.map((item) => {
     const students = buildStudentRows(item, data.answers, ctx, data.students);
     const states = batch.questions.filter((state) => item.questions.some((q) => q.id === state.questionId));
     const aiStatus = states.some((state) => state.status === "running" || state.status === "awaiting-approval")
@@ -383,9 +386,12 @@ export default function ContestGradingWorkbenchScreen({
           : undefined;
     const draft = batch.units?.find((entry) => item.questions.some((q) => entry.question_ids.includes(q.id))
       && states.every((state) => !state.runId || state.runId === entry.run_id));
-    const progress = `${students.filter((row) => row.total !== null).length}/${students.length}`;
+    const graded = students.filter((row) => row.total !== null).length;
+    const progress = `${graded}/${students.length}`;
     return {
       id: item.id,
+      graded,
+      total: students.length,
       label: t("workbench.questionNumber", "{{number}}.", { number: item.label }),
       aiProgress: progress,
       title: item.title,
@@ -395,6 +401,15 @@ export default function ContestGradingWorkbenchScreen({
       aiStatus,
     };
   });
+  const stripUnits: StripUnit[] = railUnits.map((rail, index) => ({
+    id: rail.id,
+    number: units[index].label,
+    title: rail.title,
+    graded: rail.graded,
+    total: rail.total,
+    aiStatus: rail.aiStatus,
+    appealsAwaiting: appeals.filter((item) => isAwaitingStaff(item) && units[index].questions.some((q) => q.id === item.question_id)).length,
+  }));
   const startedUnits = units.map((item) =>
     batch.questions.filter((state) => item.questions.some((q) => q.id === state.questionId)),
   ).filter((states) => states.some((state) => state.status !== "idle" && state.status !== "skipped"));
@@ -507,7 +522,7 @@ export default function ContestGradingWorkbenchScreen({
         <span>{t("workbench.student", "學生")}</span>
         <span>{t("workbench.scoreLabel", "分數")}</span>
         <span>{objective ? t("workbench.answer", "作答") : t("workbench.comment", "評語")}</span>
-        <span>{t("workbench.sourceHeader", "來源")}</span>
+        <span>{t("workbench.statusHeader", "狀態")}</span>
       </div>
       {(workspace ? displayedRows : visible).map((row) => {
         const appeal = appealFor(row.studentId);
@@ -661,6 +676,15 @@ export default function ContestGradingWorkbenchScreen({
       {headerActions}
       {workspace ? (
         <>
+          <WorkbenchQuestionStrip
+            units={stripUnits}
+            activeId={unit.id}
+            disabled={saving}
+            onSelect={(id) => {
+              const target = units.find((item) => item.id === id);
+              if (target) selectUnit(target);
+            }}
+          />
           <aside
             className={styles.contextPane}
             aria-label={t("examWorkspace.grade.questionPaneTitle", "題目與詳解")}
@@ -676,22 +700,9 @@ export default function ContestGradingWorkbenchScreen({
                 >
                   <ChevronLeft size={16} aria-hidden="true" />
                 </button>
-                <select
-                  aria-label={t("examWorkspace.grade.switchQuestion", "切換題目")}
-                  className={styles.unitSelect}
-                  disabled={saving}
-                  value={unit.id}
-                  onChange={(event) => {
-                    const target = units.find((item) => item.id === event.target.value);
-                    if (target) selectUnit(target);
-                  }}
-                >
-                  {units.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {t("workbench.questionNumber", "{{number}}.", { number: item.label })} {item.title}
-                    </option>
-                  ))}
-                </select>
+                <h2 className={styles.unitTitle} title={unit.title}>
+                  {t("workbench.questionNumber", "{{number}}.", { number: unit.label })} {unit.title}
+                </h2>
                 <button
                   type="button"
                   className={styles.navIconBtn}
@@ -716,7 +727,7 @@ export default function ContestGradingWorkbenchScreen({
                   {objective
                     ? t("workbench.autoGraded", "自動批改")
                     : primaryType
-                      ? (questionTypeLabel[primaryType] ?? primaryType)
+                      ? questionKindLabel(primaryType)
                       : unit.label}
                   {" · "}
                   {t("workbench.points", "{{count}} 分", { count: maxScore })}

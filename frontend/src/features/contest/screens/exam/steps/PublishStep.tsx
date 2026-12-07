@@ -1,3 +1,4 @@
+import { useQuestionTypeLabel, type QuestionKind } from "@/shared/ui/questionType";
 import { useCallback, useContext, useEffect, useState } from "react";
 import {
   ArrowRight,
@@ -28,7 +29,8 @@ import {
 import { getExamPublishIssueItems } from "@/features/contest/domain/examPublishIssues";
 import { formatPaperQuestionLabel } from "@/features/contest/domain/paperQuestionLabels";
 import { deleteContest, getExamPaper, updateContest } from "@/infrastructure/api/repositories";
-import { ConfirmDialog } from "@/shared/ui/kit";
+import { ConfirmDialog, StatusIndicator } from "@/shared/ui/kit";
+import { CHECK_STATUS } from "@/features/contest/constants/statusTones";
 import { useConfirmModal } from "@/shared/ui/modal";
 import { formatScoreCompact } from "@/shared/utils/scoreFormat";
 import { examWindow } from "./overview/overviewModel";
@@ -96,6 +98,7 @@ const DIFFICULTY_FALLBACK: Record<string, string> = {
 export default function PublishStep({ contest }: AdminPanelProps) {
   const { t } = useTranslation("contest");
   const { t: tc } = useTranslation("common");
+  const questionKindLabel = useQuestionTypeLabel();
   const navigate = useNavigate();
   const { classroomId = "" } = useParams();
   const requestStep = useContext(ExamWorkspaceSlots)?.requestStep;
@@ -721,7 +724,7 @@ export default function PublishStep({ contest }: AdminPanelProps) {
                 <div className={styles.breakdownLegend}>
                   {breakdown.parts.map((part) => {
                     const partLabel = isPaper
-                      ? t(`common:questionType.label.${part.key}`, part.key)
+                      ? questionKindLabel(part.key as QuestionKind)
                       : t(
                           `examWorkspace.prepare.difficulty.${part.key}`,
                           DIFFICULTY_FALLBACK[part.key] ?? part.key,
@@ -756,11 +759,11 @@ export default function PublishStep({ contest }: AdminPanelProps) {
                   </span>
                   <span className={styles.actionTrail}>
                     {issueCount > 0 && (
-                      <span className={styles.actionMeta} data-tone="warning">
+                      <StatusIndicator {...CHECK_STATUS.warning}>
                         {t("examWorkspace.prepare.issuesCount", "{{count}} 項待修正", {
                           count: issueCount,
                         })}
-                      </span>
+                      </StatusIndicator>
                     )}
                     <ArrowRight size={16} className={styles.actionArrow} aria-hidden="true" />
                   </span>
@@ -812,11 +815,11 @@ export default function PublishStep({ contest }: AdminPanelProps) {
                   </span>
                   <span className={styles.actionTrail}>
                     {issueCount > 0 && (
-                      <span className={styles.actionMeta} data-tone="warning">
+                      <StatusIndicator {...CHECK_STATUS.warning}>
                         {t("examWorkspace.prepare.issuesCount", "{{count}} 項待修正", {
                           count: issueCount,
                         })}
-                      </span>
+                      </StatusIndicator>
                     )}
                     <ArrowRight size={16} className={styles.actionArrow} aria-hidden="true" />
                   </span>
@@ -872,15 +875,14 @@ export default function PublishStep({ contest }: AdminPanelProps) {
                   )}
                   <span className={styles.overviewStat}>
                     {t("examWorkspace.prepare.paperCheck", "試題檢查")}
-                    <span
-                      className={styles.overviewStatValue}
-                      data-tone={paperOverview.issueCount > 0 ? "warning" : "success"}
-                    >
-                      {paperOverview.issueCount > 0
-                        ? t("examWorkspace.prepare.issuesCount", "{{count}} 項待修正", {
-                            count: paperOverview.issueCount,
-                          })
-                        : t("examWorkspace.prepare.checkPassed", "通過")}
+                    <span className={styles.overviewStatValue}>
+                      <StatusIndicator {...CHECK_STATUS[paperOverview.issueCount > 0 ? "warning" : "done"]}>
+                        {paperOverview.issueCount > 0
+                          ? t("examWorkspace.prepare.issuesCount", "{{count}} 項待修正", {
+                              count: paperOverview.issueCount,
+                            })
+                          : t("examWorkspace.prepare.checkPassed", "通過")}
+                      </StatusIndicator>
                     </span>
                   </span>
                 </div>
@@ -902,7 +904,7 @@ export default function PublishStep({ contest }: AdminPanelProps) {
                             {formatPaperQuestionLabel(row.label)}
                           </span>
                           <span className={styles.cardType}>
-                            {t(`common:questionType.label.${row.questionType}`, row.questionType)}
+                            {questionKindLabel(row.questionType)}
                           </span>
                         </span>
                         <span className={styles.cardScore}>
@@ -922,11 +924,11 @@ export default function PublishStep({ contest }: AdminPanelProps) {
 
                       {row.issueKind && (
                         <div className={styles.cardFoot}>
-                          <span className={styles.cardStatus} data-tone="warning">
+                          <StatusIndicator {...CHECK_STATUS.warning}>
                             {row.issueKind === "missingAnswer"
                               ? t("examWorkspace.prepare.issueMissingAnswer", "缺參考答案")
                               : t("examWorkspace.prepare.issueDefaultContent", "預設題幹待修改")}
-                          </span>
+                          </StatusIndicator>
                         </div>
                       )}
                     </button>
@@ -1013,7 +1015,7 @@ export default function PublishStep({ contest }: AdminPanelProps) {
 
                       {row.fromBank && (
                         <div className={styles.cardFoot}>
-                          <span className={styles.cardStatus} data-tone="auto">
+                          <span className={styles.cardSource}>
                             {t("examWorkspace.prepare.fromBank", "題庫匯入")}
                           </span>
                         </div>

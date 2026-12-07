@@ -1,0 +1,21 @@
+// The icon takes the tone's colour (tokens.scss status block); the label stays quiet text.
+.status {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  min-width: 0;
+  color: var(--qj-text-secondary);
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+
+  svg {
+    flex: none;
+    fill: var(--qj-status);
+  }
+}
+
+.label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

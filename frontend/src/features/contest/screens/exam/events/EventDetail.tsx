@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { EventFeedItem } from "@/core/entities/contest.entity";
 import { formatContestClockTime, formatContestMonthDay } from "@/features/contest/utils/contestTimeFormat";
 import { EventEvidence } from "./EventEvidence";
+import { StatusIndicator } from "@/shared/ui/kit";
 import styles from "./EventTimeline.module.scss";
 
 /** Metadata the detail already shows in its own way, or that only the backend needs. */
@@ -62,15 +63,15 @@ export function EventDetail({ contestId, event }: { contestId: string; event: Ev
         {status && (
           <div>
             <dt>{t("logs.detail.incidentStatus")}</dt>
-            <dd><span className={styles.status} data-tone={status === "restored" ? "success" : "warning"}>
+            <dd><StatusIndicator tone={status === "restored" ? "success" : "warning"}>
               {t("examWorkspace.events.incident." + status, { defaultValue: status })}
-            </span></dd>
+            </StatusIndicator></dd>
           </div>
         )}
         {event.penalized && (
           <div>
             <dt>{t("logs.detail.penalized")}</dt>
-            <dd><span className={styles.status} data-tone="warning">{t("common.yes")}</span></dd>
+            <dd><StatusIndicator tone="warning">{t("common.yes")}</StatusIndicator></dd>
           </div>
         )}
       </dl>

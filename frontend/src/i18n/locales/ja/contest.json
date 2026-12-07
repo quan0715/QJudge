@@ -3125,7 +3125,12 @@
     "student": "学生",
     "answer": "解答",
     "comment": "コメント",
-    "sourceHeader": "採点元",
+    "statusHeader": "状態",
+    "status": {
+      "appealAwaitingStaff": "未返信の異議",
+      "appealOpen": "異議対応中",
+      "appealsAwaitingCount": "未返信の異議 {{count}}"
+    },
     "questionAiTitle": "AI で第 {{number}} 問を採点",
     "points": "{{count}} 点",
     "nothingToRegrade": "この問題には再採点できる AI の点数がありません",

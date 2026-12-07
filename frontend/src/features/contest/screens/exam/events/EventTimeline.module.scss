@@ -12,14 +12,11 @@
   font-variant-numeric: tabular-nums;
 }
 
-[data-tone="warning"] > .icon,
-.icon[data-tone="warning"] {
-  color: var(--qj-warning);
-}
-
-[data-tone="danger"] > .icon,
-.icon[data-tone="danger"] {
-  color: var(--qj-danger);
+[data-status-tone="warning"] > .icon,
+[data-status-tone="danger"] > .icon,
+.icon[data-status-tone="warning"],
+.icon[data-status-tone="danger"] {
+  color: var(--qj-status);
 }
 
 /* ---------- List ---------- */
@@ -244,33 +241,6 @@
     margin: 0;
     font-size: 14px;
     overflow-wrap: anywhere;
-  }
-}
-
-.status {
-  display: inline-flex;
-  gap: 6px;
-  align-items: center;
-  font-size: 13px;
-
-  &::before {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: var(--qj-text-muted);
-    content: "";
-  }
-
-  &[data-tone="success"]::before {
-    background: var(--qj-success);
-  }
-
-  &[data-tone="warning"]::before {
-    background: var(--qj-warning);
-  }
-
-  &[data-tone="danger"]::before {
-    background: var(--qj-danger);
   }
 }
 

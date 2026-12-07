@@ -119,6 +119,18 @@ vi.mock("@carbon/icons-react", () => {
   const Icon = () => <span aria-hidden="true" />;
   return {
     ArrowRight: Icon,
+    CheckmarkOutline: Icon,
+    Locked: Icon,
+    PauseFilled: Icon,
+    ErrorFilled: Icon,
+    WarningAltFilled: Icon,
+    CircleDash: Icon,
+    Boolean: Icon,
+    Checkbox: Icon,
+    Code: Icon,
+    GroupObjects: Icon,
+    Pen: Icon,
+    RadioButton: Icon,
     Checkmark: Icon,
     CheckmarkFilled: Icon,
     CloseFilled: Icon,

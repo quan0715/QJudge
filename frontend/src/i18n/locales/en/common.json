@@ -425,12 +425,15 @@
       "true_false": "Judge a statement as true or false"
     },
     "label": {
+      "coding": "Coding",
+      "group": "Question group",
       "essay": "Essay",
       "multiple_choice": "Multiple Choice",
       "short_answer": "Short Answer",
       "single_choice": "Single Choice",
       "true_false": "True/False"
-    }
+    },
+    "exam": "Exam question"
   },
   "role": {
     "admin": "Admin",

@@ -425,12 +425,15 @@
       "true_false": "문장이 맞는지 틀린지 판단"
     },
     "label": {
+      "coding": "코딩 문제",
+      "group": "문제 묶음",
       "essay": "서술형",
       "multiple_choice": "다중 선택",
       "short_answer": "단답형",
       "single_choice": "단일 선택",
       "true_false": "O/X 문제"
-    }
+    },
+    "exam": "시험 문제"
   },
   "role": {
     "admin": "관리자",

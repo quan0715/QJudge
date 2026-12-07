@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { ChevronDown, ChevronUp, Close } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
-import { getQuestionTypeLabel } from "@/features/contest/constants/examLabels";
+import { useQuestionTypeLabel } from "@/shared/ui/questionType";
 import MarkdownRenderer from "@/shared/ui/markdown/MarkdownRenderer";
 import { formatScoreCompact } from "@/shared/utils/scoreFormat";
 import { MeterRow } from "./MeterRow";
@@ -17,8 +17,8 @@ const DASH = "—";
 const previewText = (markdown: string) => markdown.replace(/```[\w-]*|~~~[\w-]*/g, " ").replace(/\s+/g, " ").trim();
 
 function useKindLabel() {
-  const { t } = useTranslation("contest");
-  return (question: ResultsQuestion) => (question.kind === "coding" ? t("examWorkspace.results.kindCoding") : getQuestionTypeLabel(question.kind));
+  const label = useQuestionTypeLabel();
+  return (question: ResultsQuestion) => label(question.kind);
 }
 
 const scored = (question: ResultsQuestion) => question.counted && question.average !== null && question.rate !== null;

@@ -42,7 +42,7 @@ $bar: 4px;
   min-width: 0;
 
   @media (max-width: 1056px) {
-    border-bottom: 1px solid var(--qj-border);
+    display: contents;
   }
 }
 
@@ -53,6 +53,7 @@ $bar: 4px;
   border-left: 1px solid var(--qj-border);
 
   @media (max-width: 1056px) {
+    display: contents;
     border-left: 0;
   }
 }
@@ -77,6 +78,11 @@ $bar: 4px;
   padding: 0;
   gap: 0;
   overflow: hidden;
+
+  @media (max-width: 1056px) {
+    order: 1;
+    border-bottom: 0;
+  }
 }
 
 .cellHead {
@@ -153,6 +159,11 @@ $bar: 4px;
   justify-content: space-between;
   background: var(--entry-bg);
   color: var(--entry-ink);
+
+  @media (max-width: 1056px) {
+    order: -1;
+    border-bottom: 1px solid var(--qj-border);
+  }
 }
 
 .composeBody {
@@ -162,6 +173,10 @@ $bar: 4px;
   gap: var(--qj-space-4);
   min-width: 0;
   padding: var(--qj-space-5) var(--qj-space-6);
+
+  @media (max-width: 640px) {
+    padding: var(--qj-space-4);
+  }
 }
 
 .composeTop {
@@ -196,6 +211,11 @@ $bar: 4px;
   font-weight: 400;
   line-height: 38px;
   font-variant-numeric: tabular-nums;
+
+  @media (max-width: 640px) {
+    font-size: 26px;
+    line-height: 32px;
+  }
 }
 
 .composeSub {
@@ -212,6 +232,11 @@ $bar: 4px;
   stroke-width: 1.5;
   stroke-linecap: round;
   stroke-linejoin: round;
+
+  @media (max-width: 640px) {
+    width: 48px;
+    height: 36px;
+  }
 }
 
 .composePaperFill {
@@ -297,6 +322,10 @@ $bar: 4px;
   gap: var(--qj-space-3);
   padding: 12px var(--qj-space-6);
   border: 0;
+
+  @media (max-width: 640px) {
+    padding: 12px var(--qj-space-4);
+  }
   border-top: 1px solid color-mix(in srgb, var(--entry-line) 24%, transparent);
   border-radius: 0;
   background: transparent;
@@ -330,14 +359,6 @@ $bar: 4px;
 
     .actionHint {
       color: rgb(255 255 255 / 84%);
-    }
-
-    .actionMeta {
-      color: rgb(255 255 255 / 88%);
-
-      &[data-tone="warning"] {
-        color: #fef08a;
-      }
     }
   }
 
@@ -413,6 +434,11 @@ $bar: 4px;
   line-height: 34px;
   font-variant-numeric: tabular-nums;
   color: var(--qj-text);
+
+  @media (max-width: 640px) {
+    font-size: 24px;
+    line-height: 30px;
+  }
 
   &[data-tone="danger"] {
     color: var(--qj-danger);
@@ -590,6 +616,14 @@ $bar: 4px;
   &:last-child {
     border-bottom: 0;
   }
+
+  @media (max-width: 1056px) {
+    order: 0;
+
+    &:last-child {
+      border-bottom: 1px solid var(--qj-border);
+    }
+  }
 }
 
 .configTrigger {
@@ -600,6 +634,10 @@ $bar: 4px;
   width: 100%;
   min-width: 0;
   padding: var(--qj-space-5) var(--qj-space-6);
+
+  @media (max-width: 640px) {
+    padding: var(--qj-space-4);
+  }
   border: 0;
   background: transparent;
   color: var(--qj-text);
@@ -654,6 +692,11 @@ $bar: 4px;
   min-width: 210px;
   margin: 0;
   font-size: 13px;
+
+  @media (max-width: 640px) {
+    min-width: 0;
+    width: 100%;
+  }
 
   div {
     display: flex;
@@ -773,6 +816,10 @@ $bar: 4px;
   gap: var(--qj-space-3);
   padding: var(--qj-space-5) var(--qj-space-6) var(--qj-space-4);
   border-bottom: 1px solid var(--qj-border);
+
+  @media (max-width: 640px) {
+    padding: var(--qj-space-4);
+  }
 }
 
 .overviewStats {
@@ -794,14 +841,6 @@ $bar: 4px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   color: var(--qj-text);
-
-  &[data-tone="warning"] {
-    color: var(--qj-warning);
-  }
-
-  &[data-tone="success"] {
-    color: var(--qj-success);
-  }
 }
 
 .questionCardGrid {
@@ -825,6 +864,10 @@ $bar: 4px;
   min-width: 0;
   min-height: 112px;
   padding: var(--qj-space-4) var(--qj-space-6);
+
+  @media (max-width: 640px) {
+    padding: var(--qj-space-4);
+  }
   border: 0;
   border-right: 1px solid var(--qj-border);
   border-bottom: 1px solid var(--qj-border);
@@ -851,6 +894,10 @@ $bar: 4px;
   padding: var(--qj-space-5) var(--qj-space-6);
   color: var(--qj-text-muted);
   font-size: 13px;
+
+  @media (max-width: 640px) {
+    padding: var(--qj-space-4);
+  }
 }
 
 .cardHead {
@@ -913,43 +960,20 @@ $bar: 4px;
   margin-top: auto;
 }
 
-.cardStatus {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+/* Where a question came from: a plain fact, not a state. */
+.cardSource {
   font-size: 12px;
   color: var(--qj-text-secondary);
-
-  &::before {
-    content: "";
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: var(--qj-text-muted);
-  }
-
-  &[data-tone="auto"]::before {
-    background: var(--qj-brand);
-  }
-
-  &[data-tone="manual"]::before {
-    background: var(--qj-text-secondary);
-  }
-
-  &[data-tone="warning"] {
-    font-weight: 500;
-    color: var(--qj-warning);
-
-    &::before {
-      background: var(--qj-warning);
-    }
-  }
 }
 
 .questionOverviewFoot {
   display: flex;
   justify-content: flex-start;
   padding: var(--qj-space-3) var(--qj-space-6) var(--qj-space-4);
+
+  @media (max-width: 640px) {
+    padding: var(--qj-space-3) var(--qj-space-4) var(--qj-space-4);
+  }
 }
 
 .questionMoreBtn {

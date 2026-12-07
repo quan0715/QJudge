@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { ExamQuestion } from "@/core/entities/contest.entity";
+import type { GradeAppeal } from "@/core/entities/gradeAppeal.entity";
 import type { GradingAnswerRow } from "../gradingTypes";
 import type { WorkbenchStudentRow as Row } from "./workbenchRowModel";
 import { WorkbenchScoreField } from "./WorkbenchScoreField";
@@ -294,4 +295,32 @@ it("previews zero-point AI drafts and replaces them with official scores", () =>
   rerender(<WorkbenchStudentRow {...props} row={studentRow([answer({score: 2, feedback: "正式評語"})], {source: "ai"})} />);
   expect(screen.queryByText("AI 草稿")).not.toBeInTheDocument();
   expect(screen.getByRole("textbox", {name: "分數"})).toHaveValue("2");
+});
+
+describe("WorkbenchStudentRow status", () => {
+  const appeal = (over: Partial<GradeAppeal>) => ({ id: 1, status: "open", waiting_for: "staff", ...over }) as GradeAppeal;
+  const renderRow = (props: Partial<Parameters<typeof WorkbenchStudentRow>[0]> = {}) =>
+    render(<WorkbenchStudentRow {...baseProps} questions={[question()]} expanded={false} row={studentRow([answer({})], { source: "ai" })} {...props} />);
+
+  it("puts an appeal awaiting the teacher in the status column instead of the source", () => {
+    renderRow({ appeal: appeal({}) });
+    expect(screen.getByText("待回覆申訴").closest("[data-status-tone]")).toHaveAttribute("data-status-tone", "warning");
+    expect(screen.getByRole("button", { expanded: false })).not.toHaveTextContent("AI");
+  });
+
+  it("shows an appeal waiting for the student as an ongoing appeal", () => {
+    renderRow({ appeal: appeal({ waiting_for: "student" }) });
+    expect(screen.getByText("申訴中").closest("[data-status-tone]")).toHaveAttribute("data-status-tone", "neutral");
+  });
+
+  it("returns to the grading source once the appeal is closed", () => {
+    renderRow({ appeal: appeal({ status: "closed", waiting_for: null }) });
+    expect(screen.getByText("AI").closest("[data-status-tone]")).toHaveAttribute("data-status-tone", "accent");
+    expect(screen.queryByText("已結案")).toBeNull();
+  });
+
+  it("keeps the student cell to the name alone", () => {
+    renderRow({ appeal: appeal({}) });
+    expect(screen.getByText("模擬學生 01")).toHaveTextContent(/^模擬學生 01$/);
+  });
 });

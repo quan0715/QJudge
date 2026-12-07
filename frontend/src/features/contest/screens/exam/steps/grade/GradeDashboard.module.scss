@@ -29,7 +29,11 @@
   padding: var(--qj-space-5) var(--qj-space-6);
 
   @media (max-width: 1056px) {
-    border-bottom: 1px solid var(--qj-border);
+    border-bottom: 0;
+  }
+
+  @media (max-width: 640px) {
+    padding: var(--qj-space-4);
   }
 }
 
@@ -179,7 +183,8 @@
 
   @media (max-width: 640px) {
     grid-template-columns: minmax(0, 1fr);
-    justify-items: start;
+    justify-items: center;
+    gap: var(--qj-space-4);
   }
 }
 
@@ -200,10 +205,10 @@
   stroke-width: 8;
   transition: opacity 150ms ease;
 
-  &[data-bucket="autoGraded"] { stroke: var(--qj-brand); }
-  &[data-bucket="manualDone"] { stroke: var(--qj-success); }
-  &[data-bucket="manualPending"] { stroke: var(--qj-warning); }
-  &[data-bucket="disputed"] { stroke: var(--qj-danger); }
+  stroke: var(--qj-status);
+
+  // Both kinds of graded share the success tone; automatic grading reads lighter so the ring tells them apart.
+  &[data-bucket="autoGraded"] { stroke: color-mix(in srgb, var(--qj-status) 55%, var(--qj-surface)); }
 
   &[data-dimmed="true"] {
     opacity: 0.24;
@@ -286,10 +291,9 @@
   height: 8px;
   border-radius: 50%;
 
-  &[data-bucket="autoGraded"] { background: var(--qj-brand); }
-  &[data-bucket="manualDone"] { background: var(--qj-success); }
-  &[data-bucket="manualPending"] { background: var(--qj-warning); }
-  &[data-bucket="disputed"] { background: var(--qj-danger); }
+  background: var(--qj-status);
+
+  &[data-bucket="autoGraded"] { background: color-mix(in srgb, var(--qj-status) 55%, var(--qj-surface)); }
 }
 
 .legendLabel {
@@ -327,7 +331,9 @@
   color: var(--entry-ink);
 
   @media (max-width: 1056px) {
+    order: -1;
     border-left: 0;
+    border-bottom: 1px solid var(--qj-border);
   }
 }
 
@@ -338,6 +344,10 @@
   justify-content: space-between;
   gap: var(--qj-space-5);
   padding: var(--qj-space-5) var(--qj-space-6);
+
+  @media (max-width: 640px) {
+    padding: var(--qj-space-4);
+  }
 }
 
 .heroTop {
@@ -369,6 +379,11 @@
   font-size: 48px;
   line-height: 56px;
   font-variant-numeric: tabular-nums;
+
+  @media (max-width: 640px) {
+    font-size: 36px;
+    line-height: 42px;
+  }
 }
 
 .heroSuffix {
@@ -428,6 +443,10 @@
   gap: var(--qj-space-3);
   padding: 12px var(--qj-space-6);
   border: 0;
+
+  @media (max-width: 640px) {
+    padding: 12px var(--qj-space-4);
+  }
   border-top: 1px solid color-mix(in srgb, var(--entry-line) 24%, transparent);
   border-radius: 0;
   background: transparent;
@@ -515,12 +534,21 @@
     padding-inline-start: var(--qj-space-6);
     font-size: 15px;
     font-weight: 500;
+
+    @media (max-width: 640px) {
+      padding-inline-start: var(--qj-space-4);
+    }
   }
 }
 
 .modes {
   display: flex;
   align-self: stretch;
+
+  @media (max-width: 640px) {
+    max-width: 100%;
+    overflow-x: auto;
+  }
 
   button {
     padding: 0 var(--qj-space-5);
@@ -531,6 +559,11 @@
     font-size: 14px;
     color: var(--qj-text-secondary);
     cursor: pointer;
+
+    @media (max-width: 640px) {
+      padding: 0 var(--qj-space-4);
+      white-space: nowrap;
+    }
 
     &:hover {
       background: var(--qj-surface-hover);
@@ -577,6 +610,10 @@
 
 .panelBody {
   padding: var(--qj-space-5) var(--qj-space-6);
+
+  @media (max-width: 640px) {
+    padding: var(--qj-space-4);
+  }
 }
 
 .panelBodyFlush {
@@ -609,6 +646,10 @@
   min-width: 0;
   min-height: 140px;
   padding: var(--qj-space-5) var(--qj-space-6);
+
+  @media (max-width: 640px) {
+    padding: var(--qj-space-4);
+  }
   border: 0;
   border-right: 1px solid var(--qj-border);
   border-bottom: 1px solid var(--qj-border);
@@ -659,53 +700,6 @@
   white-space: nowrap;
 }
 
-.cardStatus {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  flex: none;
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--qj-text-secondary);
-  white-space: nowrap;
-
-  &::before {
-    content: "";
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--qj-text-muted);
-  }
-
-  &[data-bucket="autoGraded"]::before {
-    background: var(--qj-brand);
-  }
-
-  &[data-bucket="manualDone"] {
-    color: var(--qj-success);
-
-    &::before {
-      background: var(--qj-success);
-    }
-  }
-
-  &[data-bucket="manualPending"] {
-    color: var(--qj-warning);
-
-    &::before {
-      background: var(--qj-warning);
-    }
-  }
-
-  &[data-bucket="disputed"] {
-    color: var(--qj-danger);
-
-    &::before {
-      background: var(--qj-danger);
-    }
-  }
-}
-
 .cardPrompt {
   margin: 0;
   font-size: 14px;
@@ -736,12 +730,10 @@
   display: block;
   height: 100%;
   border-radius: 0;
-  background: var(--qj-brand);
+  background: var(--qj-status);
   transition: width 200ms ease;
 
-  &[data-bucket="manualDone"] { background: var(--qj-success); }
-  &[data-bucket="manualPending"] { background: var(--qj-warning); }
-  &[data-bucket="disputed"] { background: var(--qj-danger); }
+  &[data-bucket="autoGraded"] { background: color-mix(in srgb, var(--qj-status) 55%, var(--qj-surface)); }
 }
 
 .cardMeta {

@@ -3,6 +3,8 @@ import { ArrowLeft } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import type { ContestDetail } from "@/core/entities/contest.entity";
+import { StatusIndicator } from "@/shared/ui/kit";
+import { CONTEST_STATUS } from "@/features/contest/constants/statusTones";
 import { examStepPath, type ExamStep } from "../../domain/examLifecycle";
 import { EntryIllustration } from "./steps/overview/EntryIllustration";
 import { ENTRIES, entryStep, stepEntry } from "./steps/overview/overviewModel";
@@ -35,8 +37,10 @@ export function ExamStepHeader({ classroomId, contest, step, appeals, requestSte
     requestStep(target);
   };
   const statusDot = (
-    <span className={styles.statusIndicator} data-status={contest.status}>
-      {t(contest.status === "draft" ? "examWorkspace.publish.draft" : "examWorkspace.publish.published")}
+    <span className={styles.statusIndicator}>
+      <StatusIndicator {...CONTEST_STATUS[contest.status]}>
+        {t(contest.status === "draft" ? "examWorkspace.publish.draft" : "examWorkspace.publish.published")}
+      </StatusIndicator>
     </span>
   );
 

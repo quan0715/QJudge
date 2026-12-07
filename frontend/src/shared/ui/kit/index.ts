@@ -1,5 +1,6 @@
 export { Button } from "./Button";
 export { Tag } from "./Tag";
+export { StatusIndicator, type StatusIcon, type StatusSpec, type StatusTone } from "./StatusIndicator";
 export { Numeral } from "./Numeral";
 export { FlushToolbar, ToolbarBrand, ToolbarDivider, ToolbarSegment, ToolbarSpacer } from "./FlushToolbar";
 export { LifecycleStep } from "./LifecycleStep";

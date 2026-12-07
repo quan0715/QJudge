@@ -10,7 +10,7 @@ import type { BankQuestion, QuestionBank } from "@/core/entities/question-bank.e
 import { createQuestion } from "@/infrastructure/api/repositories/questionBank.repository";
 import type { ExamQuestionUpsertPayload } from "@/infrastructure/api/repositories/examQuestions.repository";
 import { useToast } from "@/shared/contexts";
-import { EXAM_QUESTION_TYPE_ICON as QUESTION_TYPE_ICONS } from "@/shared/ui/examQuestionTypeVisual";
+import { QUESTION_KIND_ICON, useQuestionTypeLabel } from "@/shared/ui/questionType";
 import QuestionBankPreviewCard from "@/features/question-banks/components/QuestionBankPreviewCard";
 import {
   filterAndSortQuestions,
@@ -157,6 +157,7 @@ const ExamTypePickerModal = ({
   onSelect: (questionType: ExamQuestionType) => void;
 }) => {
   const { t } = useTranslation("common");
+  const questionKindLabel = useQuestionTypeLabel();
   return (
     <Modal
       open={open}
@@ -167,7 +168,7 @@ const ExamTypePickerModal = ({
     >
       <div className={styles.typePickerGrid}>
         {QUESTION_TYPE_ORDER.map((questionType) => {
-          const Icon = QUESTION_TYPE_ICONS[questionType];
+          const Icon = QUESTION_KIND_ICON[questionType];
           return (
             <button
               key={questionType}
@@ -178,7 +179,7 @@ const ExamTypePickerModal = ({
               <Icon size={24} />
               <div className={styles.typePickerInfo}>
                 <span className={styles.typePickerLabel}>
-                  {t(`questionType.label.${questionType}`, questionType)}
+                  {questionKindLabel(questionType)}
                 </span>
                 <span className={styles.typePickerDesc}>
                   {t(`questionType.description.${questionType}`, "")}

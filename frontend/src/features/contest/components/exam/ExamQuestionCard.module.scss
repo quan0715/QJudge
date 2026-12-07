@@ -45,6 +45,12 @@
   gap: layout.$spacing-03;
 }
 
+.typeLabel {
+  color: var(--cds-text-secondary);
+  font-size: 12px;
+  font-weight: 400;
+}
+
 .score {
   @include type.type-style("body-compact-01");
   color: var(--cds-text-helper);

@@ -127,6 +127,33 @@ describe("buildPaperGradeOverview", () => {
       disputed: 1,
     });
   });
+
+  it("caps completionPercent at 99% whenever pending manual answers remain", () => {
+    const questions: QuestionProgress[] = [
+      {
+        questionId: "q1",
+        questionIndex: 1,
+        questionType: "essay",
+        prompt: "Long essay",
+        maxScore: 10,
+        totalAnswers: 749,
+        gradedCount: 747,
+        progressPercent: 99,
+        isObjective: false,
+      },
+    ];
+    const partial = buildPaperGradeOverview(questions, []);
+    expect(partial.gradedManualAnswers).toBe(747);
+    expect(partial.pendingManualAnswers).toBe(2);
+    expect(partial.completionPercent).toBe(99);
+
+    const complete = buildPaperGradeOverview(
+      [{ ...questions[0], gradedCount: 749, progressPercent: 100 }],
+      []
+    );
+    expect(complete.pendingManualAnswers).toBe(0);
+    expect(complete.completionPercent).toBe(100);
+  });
 });
 
 describe("buildCodingGradeOverview", () => {

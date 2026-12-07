@@ -4,6 +4,8 @@ import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
 import type { ContestDetail } from "@/core/entities/contest.entity";
 import GradeAppealStatusTag from "@/features/contest/components/GradeAppealStatusTag";
+import { StatusIndicator } from "@/shared/ui/kit";
+import { QuestionType, useQuestionTypeLabel } from "@/shared/ui/questionType";
 import {
   isAwaitingStaff,
   isOpenAppeal,
@@ -24,6 +26,7 @@ import { useResultsData } from "./results/useResultsData";
 import {
   buildCodingGradeOverview,
   buildPaperGradeOverview,
+  GRADE_BUCKET_STATUS,
   isGradeWorkbenchMode,
   type QuestionBreakdown,
   type QuestionGradeBucket,
@@ -112,6 +115,7 @@ function QuestionStatusDonut({
               r={DONUT_RADIUS}
               className={styles.donutArc}
               data-bucket={seg.bucket}
+              data-status-tone={GRADE_BUCKET_STATUS[seg.bucket].tone}
               data-dimmed={
                 activeBucket !== "all" && activeBucket !== seg.bucket ? "true" : undefined
               }
@@ -147,7 +151,7 @@ function QuestionStatusDonut({
               onClick={() => onToggleBucket(bucket)}
             >
               <span className={styles.legendMain}>
-                <span className={styles.legendDot} data-bucket={bucket} aria-hidden="true" />
+                <span className={styles.legendDot} data-bucket={bucket} data-status-tone={GRADE_BUCKET_STATUS[bucket].tone} aria-hidden="true" />
                 <span className={styles.legendLabel}>{bucketLabels[bucket]}</span>
               </span>
               <span className={styles.legendCount}>
@@ -181,6 +185,7 @@ function PaperGradeDashboard({
   contestId: string;
 }) {
   const { t } = useTranslation("contest");
+  const questionKindLabel = useQuestionTypeLabel();
   const [searchParams, setSearchParams] = useSearchParams();
   const requestStep = useRequestExamStep();
   const openStudent = useOpenStudent();
@@ -496,17 +501,15 @@ function PaperGradeDashboard({
                         <span className={styles.cardHeadLeft}>
                           <span className={styles.cardIndex}>{row.label}.</span>
                           <span className={styles.cardType}>
-                            {t(`common:questionType.label.${row.questionType}`, row.questionType)}
+                            <QuestionType type={row.questionType} display="label" />
                           </span>
                         </span>
-                        <span className={styles.cardStatus} data-bucket={row.bucket}>
-                          {statusLabel}
-                        </span>
+                        <StatusIndicator {...GRADE_BUCKET_STATUS[row.bucket]}>{statusLabel}</StatusIndicator>
                       </div>
 
                       <p className={styles.cardPrompt}>
                         {row.promptPreview ||
-                          t(`common:questionType.label.${row.questionType}`, row.questionType)}
+                          questionKindLabel(row.questionType)}
                       </p>
 
                       <div className={styles.cardFoot}>
@@ -514,6 +517,7 @@ function PaperGradeDashboard({
                           <span
                             className={styles.cardFill}
                             data-bucket={row.bucket}
+                            data-status-tone={GRADE_BUCKET_STATUS[row.bucket].tone}
                             style={{ width: `${row.progressPercent}%` }}
                           />
                         </span>

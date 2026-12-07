@@ -14,6 +14,8 @@ import {
 } from "@/features/contest/domain/participantRoster";
 import type { AdminPanelProps } from "@/features/contest/modules/types";
 import { EventTimeline } from "../events/EventTimeline";
+import { StatusIndicator, type StatusTone } from "@/shared/ui/kit";
+import { CONNECTION_STATUS, EXAM_STATUS, FLAGGED_STATUS } from "@/features/contest/constants/statusTones";
 import { formatScoreCompact } from "@/features/contest/utils/scoreFormat";
 import { useOpenStudent, useRequestExamStep } from "../ExamWorkspaceSlots";
 import {
@@ -48,7 +50,7 @@ type StatusBucket = {
   filter: ProctorRosterFilter;
   label: string;
   count: number;
-  tone: "default" | "success" | "danger" | "warning" | "muted";
+  tone: StatusTone;
 };
 
 function connectionKey(participant: ContestParticipant): "live" | "online" | "offline" {
@@ -178,25 +180,25 @@ export default function ProctorStep({ contestId, contest }: AdminPanelProps) {
       filter: "in_progress",
       label: t("examWorkspace.proctor.filters.in_progress"),
       count: overview.inProgress,
-      tone: "default",
+      tone: EXAM_STATUS.in_progress.tone,
     },
     {
       filter: "submitted",
       label: t("examWorkspace.proctor.filters.submitted"),
       count: overview.submitted,
-      tone: "success",
+      tone: EXAM_STATUS.submitted.tone,
     },
     {
       filter: "locked",
       label: t("examWorkspace.proctor.filters.locked"),
       count: overview.locked,
-      tone: "danger",
+      tone: EXAM_STATUS.locked.tone,
     },
     {
       filter: "not_started",
       label: t("examWorkspace.proctor.filters.not_started"),
       count: overview.notStarted,
-      tone: "muted",
+      tone: EXAM_STATUS.not_started.tone,
     },
     ...(showViolations
       ? [
@@ -204,7 +206,7 @@ export default function ProctorStep({ contestId, contest }: AdminPanelProps) {
             filter: "flagged" as const,
             label: t("examWorkspace.proctor.filters.flagged"),
             count: overview.flaggedCount,
-            tone: "warning" as const,
+            tone: FLAGGED_STATUS.tone,
           },
         ]
       : []),
@@ -292,28 +294,28 @@ export default function ProctorStep({ contestId, contest }: AdminPanelProps) {
               {overview.inProgress > 0 && (
                 <span
                   className={styles.statusSegment}
-                  data-status="in_progress"
+                  data-status-tone={EXAM_STATUS.in_progress.tone}
                   style={{ width: `${(overview.inProgress / overview.total) * 100}%` }}
                 />
               )}
               {overview.submitted > 0 && (
                 <span
                   className={styles.statusSegment}
-                  data-status="submitted"
+                  data-status-tone={EXAM_STATUS.submitted.tone}
                   style={{ width: `${(overview.submitted / overview.total) * 100}%` }}
                 />
               )}
               {overview.locked > 0 && (
                 <span
                   className={styles.statusSegment}
-                  data-status="locked"
+                  data-status-tone={EXAM_STATUS.locked.tone}
                   style={{ width: `${(overview.locked / overview.total) * 100}%` }}
                 />
               )}
               {overview.notStarted > 0 && (
                 <span
                   className={styles.statusSegment}
-                  data-status="not_started"
+                  data-status-tone={EXAM_STATUS.not_started.tone}
                   style={{ width: `${(overview.notStarted / overview.total) * 100}%` }}
                 />
               )}
@@ -341,7 +343,7 @@ export default function ProctorStep({ contestId, contest }: AdminPanelProps) {
                   <span className={styles.miniTrack}>
                     <span
                       className={styles.miniFill}
-                      data-tone={bucket.tone}
+                      data-status-tone={bucket.tone}
                       style={{ width: `${pct}%` }}
                     />
                   </span>
@@ -526,14 +528,14 @@ export default function ProctorStep({ contestId, contest }: AdminPanelProps) {
                             </button>
                           </td>
                           <td>
-                            <span className={styles.statusDot} data-status={status}>
+                            <StatusIndicator {...EXAM_STATUS[status]}>
                               {t(`examStatus.${status}`, status)}
-                            </span>
+                            </StatusIndicator>
                           </td>
                           <td>
-                            <span className={styles.statusDot} data-status={conn}>
+                            <StatusIndicator {...CONNECTION_STATUS[conn]}>
                               {t(`examWorkspace.students.monitoring.${conn}`)}
-                            </span>
+                            </StatusIndicator>
                           </td>
                           {showViolations && (
                             <td>

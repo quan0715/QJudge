@@ -513,8 +513,8 @@ describe("grade appeals in the workbench", () => {
     mocks.appeals = [appeal];
     await setup("grading_question=c");
     const studentRow = (name: string) => screen.getByRole("button", { name: new RegExp(`^${name}`), expanded: false });
-    expect(studentRow("s2")).toHaveTextContent("等待教師回覆");
-    expect(studentRow("s1")).not.toHaveTextContent("等待教師回覆");
+    expect(studentRow("s2")).toHaveTextContent("待回覆申訴");
+    expect(studentRow("s1")).not.toHaveTextContent("待回覆申訴");
   });
 
   it("opens the appeal picked in the rail when a student has two in one group", async () => {
@@ -543,7 +543,7 @@ describe("grade appeals in the workbench", () => {
     expect(screen.getByRole("searchbox", { name: "搜尋學生" })).toHaveValue("");
   });
 
-  it("renders focused 2-pane workspace without question rail or analytics when workspace is set (without gradeAction)", async () => {
+  it("renders the focused workspace with a question-number strip instead of the rail or analytics when workspace is set (without gradeAction)", async () => {
     mocks.published = true;
     mocks.appeals = [appeal];
     render(
@@ -555,7 +555,8 @@ describe("grade appeals in the workbench", () => {
     );
 
     const contextPane = await screen.findByRole("complementary", { name: "題目與詳解" });
-    expect(screen.queryByRole("navigation", { name: "題目" })).toBeNull();
+    expect(screen.queryByRole("complementary", { name: "題目" })).toBeNull();
+    expect(screen.getByRole("navigation", { name: "題目" })).toHaveTextContent(/^123$/);
     expect(screen.queryByRole("region", { name: "作答統計" })).toBeNull();
     expect(screen.queryByRole("button", { name: /完成批改|Finish/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /更多操作/ })).toBeNull();

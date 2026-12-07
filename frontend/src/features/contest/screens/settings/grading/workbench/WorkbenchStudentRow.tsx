@@ -4,7 +4,8 @@ import { useTranslation } from "react-i18next";
 import type { ExamQuestion } from "@/core/entities/contest.entity";
 import type { GradeAppeal } from "@/core/entities/gradeAppeal.entity";
 import AnswerDisplay from "@/features/contest/components/exam/AnswerDisplay";
-import GradeAppealStatusTag from "@/features/contest/components/GradeAppealStatusTag";
+import { StatusIndicator, type StatusTone } from "@/shared/ui/kit";
+import { APPEAL_STATUS, appealState } from "@/features/contest/constants/statusTones";
 import { isSubjectiveType, type GradingAnswerRow } from "../gradingTypes";
 import { isCountedQuestion } from "../scorePolicyUtils";
 import { correctOptionIndexes, selectedOptionIndexes } from "../objectiveRegrade";
@@ -39,6 +40,16 @@ interface WorkbenchStudentRowProps {
 
 const optionLabel = (row: GradingAnswerRow, index: number) =>
   row.questionType === "true_false" ? (index === 0 ? "是" : "否") : String.fromCharCode(65 + index);
+
+/** Grading sources on the shared status palette: AI output is in progress, a confirmed or automatic score is settled. */
+const SOURCE_TONE: Record<AnswerSource, StatusTone> = {
+  none: "neutral",
+  unanswered: "neutral",
+  suggestion: "accent",
+  ai: "accent",
+  manual: "success",
+  auto: "success",
+};
 
 function optionTexts(row: GradingAnswerRow): string[] {
   return row.questionType === "true_false" ? ["是", "否"] : (row.questionOptions ?? []);
@@ -129,13 +140,26 @@ export function WorkbenchStudentRow({
     unanswered: t("workbench.noAnswer", "未作答"),
   };
 
+  /** One status per row: an open appeal outranks how the answer was graded. */
+  const appealNow = appeal ? appealState(appeal) : "closed";
+  const status: { text: string; tone: StatusTone } =
+    appealNow !== "closed"
+      ? {
+          text: appealNow === "awaitingStaff"
+            ? t("workbench.status.appealAwaitingStaff", "待回覆申訴")
+            : t("workbench.status.appealOpen", "申訴中"),
+          tone: APPEAL_STATUS[appealNow].tone,
+        }
+      : aiGrading
+        ? { text: t("workbench.aiGrading", "AI 批改中"), tone: "accent" }
+        : hasAiDraft
+          ? { text: t("workbench.source.aiDraft", "AI 草稿"), tone: "accent" }
+          : { text: sourceText[row.source], tone: SOURCE_TONE[row.source] };
+
   return (
     <div className={aiGrading ? `${styles.studentRow} ${styles.rowAiGrading}` : styles.studentRow} data-expanded={expanded}>
       <button type="button" className={styles.rowButton} aria-expanded={expanded} onClick={onToggle}>
-        <span className={styles.rowName}>
-          {row.name}
-          {appeal && <GradeAppealStatusTag appeal={appeal} />}
-        </span>
+        <span className={styles.rowName}>{row.name}</span>
         <span className={pending ? styles.rowScorePending : styles.rowScore}>
           {aiGrading ? (
             <span className={styles.aiDots} aria-hidden="true">
@@ -155,18 +179,9 @@ export function WorkbenchStudentRow({
         ) : (
           <span className={styles.rowSummary}>{summary}</span>
         )}
-        {aiGrading ? (
-          <span className={styles.sourceBadge} data-source="aiGrading">
-            {t("workbench.aiGrading", "AI 批改中")}
-          </span>
-        ) : (
-          <span
-            className={styles.sourceBadge}
-            data-source={hasAiDraft ? "aiDraft" : row.source}
-          >
-            {hasAiDraft ? t("workbench.source.aiDraft", "AI 草稿") : sourceText[row.source]}
-          </span>
-        )}
+        <span className={styles.rowStatus}>
+          <StatusIndicator tone={status.tone}>{status.text}</StatusIndicator>
+        </span>
       </button>
       {expanded && (
         <Layer className={styles.rowDetail}>
