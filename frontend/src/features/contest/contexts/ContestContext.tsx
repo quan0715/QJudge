@@ -8,6 +8,7 @@ import React, {
   useMemo,
 } from "react";
 import type { ReactNode } from "react";
+import { PageLoading } from "@/shared/ui/PageLoading";
 import { useParams } from "react-router-dom";
 import {
   getContest,
@@ -210,7 +211,7 @@ export const ContestProvider: React.FC<ContestProviderProps> = ({
   return (
     <ContestContext.Provider value={value}>
       {enableLiveMonitoring ? (
-        <Suspense fallback={contestContent}>
+        <Suspense fallback={<PageLoading />}>
           <LazyLiveMonitoringProvider contestId={contestId ?? ""} runtimeState={runtime.state}>
             {contestContent}
           </LazyLiveMonitoringProvider>
