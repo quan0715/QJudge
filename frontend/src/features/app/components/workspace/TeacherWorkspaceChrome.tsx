@@ -16,6 +16,7 @@ import { AppShellMenuButton, AppShellSidePanel, FlushToolbar, Switcher, ToolbarB
 import { useWorkspace } from "@/features/app/contexts/WorkspaceContext";
 import { UserMenu } from "../UserMenu";
 import { AiAssistantNavButton } from "./AiAssistantNavButton";
+import { DOCKED_PANEL_WIDTH, useDockedPanelWidth } from "./useDockedPanelWidth";
 import styles from "./TeacherWorkspaceChrome.module.scss";
 
 /**
@@ -26,11 +27,16 @@ export function TeacherWorkspaceFrame({ children }: { children: ReactNode }) {
   const { t } = useTranslation("common");
   const { isMobile, right } = useWorkspace();
   const docked = !isMobile && right.isOpen;
+  const [panelWidth, setPanelWidth] = useDockedPanelWidth();
   return (
     <WorkspaceShell omitAppSidebar omitTopNav omitDesktopDock>
       <AppShellSidePanel
         label={t("workspaceTopNav.aiAssistant", "AI 助教")}
         content={docked ? <QJudgeChatPanel mode="sidebar" docked onClose={right.close} /> : null}
+        width={panelWidth}
+        minWidth={DOCKED_PANEL_WIDTH.min}
+        maxWidth={DOCKED_PANEL_WIDTH.max}
+        onResize={setPanelWidth}
       >
         {children}
       </AppShellSidePanel>

@@ -22,11 +22,44 @@ $drawer-ease: cubic-bezier(0.2, 0, 0.38, 0.9);
 .side {
   @include tokens.qj-carbon-remap;
 
+  position: relative;
   display: flex;
   flex: 0 0 calc(var(--qj-side-panel-width, 420px) + 18px);
   flex-direction: column;
   min-width: 0;
   min-height: 0;
+}
+
+/* The whole gutter is the grip; a 1px line shows where it will drag from. */
+.resizeHandle {
+  position: absolute;
+  inset-block: var(--qj-bar) 12px;
+  inset-inline-start: -6px;
+  z-index: 2;
+  width: 12px;
+  cursor: col-resize;
+  touch-action: none;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 5px;
+    width: 2px;
+    border-radius: 1px;
+    background: transparent;
+    transition: background-color 150ms;
+  }
+
+  &:hover::after,
+  &:active::after,
+  &:focus-visible::after {
+    background: var(--qj-border-strong);
+  }
+
+  &:focus-visible {
+    outline: none;
+  }
 }
 
 .viewport {

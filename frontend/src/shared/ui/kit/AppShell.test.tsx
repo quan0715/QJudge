@@ -133,4 +133,47 @@ describe("AppShell side panel", () => {
     expect(screen.queryByRole("complementary")).toBeNull();
     expect(screen.getByRole("main").closest("[data-side-panel]")).toBeNull();
   });
+
+  it("resizes the panel from the gutter with the keyboard and the pointer", () => {
+    mockNarrowViewport(false);
+    const onResize = vi.fn();
+    render(
+      <AppShellSidePanel label="AI 助教" content={<p>對話</p>} width={420} minWidth={320} maxWidth={640} onResize={onResize}>
+        <AppShell topBar={<span>頂列</span>}>
+          <div>主內容</div>
+        </AppShell>
+      </AppShellSidePanel>,
+    );
+    const handle = screen.getByRole("separator", { name: "調整面板寬度" });
+    expect(handle).toHaveAttribute("aria-valuenow", "420");
+    expect(screen.getByRole("complementary", { name: "AI 助教" })).toHaveStyle({ "--qj-side-panel-width": "420px" });
+
+    fireEvent.keyDown(handle, { key: "ArrowLeft" });
+    expect(onResize).toHaveBeenLastCalledWith(436);
+    fireEvent.keyDown(handle, { key: "End" });
+    expect(onResize).toHaveBeenLastCalledWith(640);
+
+    vi.spyOn(document.documentElement, "clientWidth", "get").mockReturnValue(1440);
+    fireEvent.pointerDown(handle, { clientX: 1002, pointerId: 1 });
+    fireEvent.pointerMove(document, { clientX: 902, pointerId: 1 });
+    expect(onResize).toHaveBeenLastCalledWith(520);
+    fireEvent.pointerMove(document, { clientX: 100, pointerId: 1 });
+    expect(onResize).toHaveBeenLastCalledWith(640);
+    fireEvent.pointerUp(document, { pointerId: 1 });
+    onResize.mockClear();
+    fireEvent.pointerMove(document, { clientX: 902, pointerId: 1 });
+    expect(onResize).not.toHaveBeenCalled();
+  });
+
+  it("has no handle when the width is fixed", () => {
+    mockNarrowViewport(false);
+    render(
+      <AppShellSidePanel label="AI 助教" content={<p>對話</p>}>
+        <AppShell topBar={<span>頂列</span>}>
+          <div>主內容</div>
+        </AppShell>
+      </AppShellSidePanel>,
+    );
+    expect(screen.queryByRole("separator")).toBeNull();
+  });
 });

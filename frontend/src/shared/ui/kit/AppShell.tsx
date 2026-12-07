@@ -6,6 +6,8 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
+  type CSSProperties,
+  type PointerEvent as ReactPointerEvent,
   type ReactNode,
   type TouchEvent,
 } from "react";
@@ -15,7 +17,12 @@ import {
   useAppShellDrawer,
   type AppShellDrawerContextValue,
 } from "./AppShellDrawerContext";
-import { AppShellSidePanelContext, useAppShellSidePanel } from "./AppShellSidePanelContext";
+import {
+  AppShellSidePanelContext,
+  useAppShellSidePanel,
+  type AppShellSidePanelResize,
+  type AppShellSidePanelValue,
+} from "./AppShellSidePanelContext";
 import { ToolbarDivider, ToolbarSegment } from "./FlushToolbar";
 import styles from "./AppShell.module.scss";
 
@@ -63,8 +70,19 @@ export function AppShellMenuButton({ label = "開啟選單" }: { label?: string 
  * Pass `content={null}` to close it. The column starts at the centre of the gutter, so its
  * content draws the divider on its left edge and sets its own card 6px in.
  */
-export function AppShellSidePanel({ label, content, children }: { label: string; content: ReactNode; children: ReactNode }) {
-  const value = useMemo(() => (content ? { label, content } : null), [content, label]);
+export function AppShellSidePanel({
+  label,
+  content,
+  width,
+  minWidth,
+  maxWidth,
+  onResize,
+  children,
+}: AppShellSidePanelResize & { label: string; content: ReactNode; children: ReactNode }) {
+  const value = useMemo(
+    () => (content ? { label, content, width, minWidth, maxWidth, onResize } : null),
+    [content, label, maxWidth, minWidth, onResize, width],
+  );
   return <AppShellSidePanelContext.Provider value={value}>{children}</AppShellSidePanelContext.Provider>;
 }
 
@@ -171,8 +189,78 @@ export function AppShell({
           {topBar}
           <main className={styles.panel}>{children}</main>
         </div>
-        {side && <aside className={styles.side} aria-label={side.label}>{side.content}</aside>}
+        {side && <SidePanel side={side} />}
       </div>
     </AppShellDrawerContext.Provider>
+  );
+}
+
+const RIGHT_MARGIN = 12;
+const HALF_GUTTER = 6;
+const KEY_STEP = 16;
+
+/** The docked column. Its left edge is the gutter centre, where the resize handle sits. */
+function SidePanel({ side }: { side: AppShellSidePanelValue }) {
+  const { label, content, width, minWidth = 320, maxWidth = 640, onResize } = side;
+  const stopDrag = useRef<(() => void) | null>(null);
+  useEffect(() => () => stopDrag.current?.(), []);
+  const clamp = (next: number) => Math.round(Math.min(maxWidth, Math.max(minWidth, next)));
+
+  const startDrag = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!onResize) return;
+    event.preventDefault();
+    stopDrag.current?.();
+    const { cursor, userSelect } = document.body.style;
+    document.body.style.cursor = "col-resize";
+    document.body.style.userSelect = "none";
+    const onMove = (move: PointerEvent) => {
+      const viewport = document.documentElement.clientWidth;
+      onResize(clamp(viewport - RIGHT_MARGIN - HALF_GUTTER - move.clientX));
+    };
+    const stop = () => {
+      document.body.style.cursor = cursor;
+      document.body.style.userSelect = userSelect;
+      document.removeEventListener("pointermove", onMove);
+      document.removeEventListener("pointerup", stop);
+      document.removeEventListener("pointercancel", stop);
+      stopDrag.current = null;
+    };
+    stopDrag.current = stop;
+    document.addEventListener("pointermove", onMove);
+    document.addEventListener("pointerup", stop);
+    document.addEventListener("pointercancel", stop);
+  };
+
+  const resizable = Boolean(onResize) && width !== undefined;
+  const style = width === undefined ? undefined : ({ "--qj-side-panel-width": `${width}px` } as CSSProperties);
+
+  return (
+    <aside className={styles.side} aria-label={label} style={style}>
+      {resizable && (
+        <div
+          className={styles.resizeHandle}
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="調整面板寬度"
+          aria-valuemin={minWidth}
+          aria-valuemax={maxWidth}
+          aria-valuenow={width}
+          tabIndex={0}
+          onPointerDown={startDrag}
+          onKeyDown={(event) => {
+            const next: Record<string, number> = {
+              ArrowLeft: (width ?? 0) + KEY_STEP,
+              ArrowRight: (width ?? 0) - KEY_STEP,
+              Home: minWidth,
+              End: maxWidth,
+            };
+            if (!(event.key in next)) return;
+            event.preventDefault();
+            onResize?.(clamp(next[event.key]));
+          }}
+        />
+      )}
+      {content}
+    </aside>
   );
 }
