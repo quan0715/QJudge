@@ -27,3 +27,51 @@
     background: color-mix(in srgb, var(--qj-focus) 10%, var(--qj-surface));
   }
 }
+
+/* With an icon or a remove button the tag is a 24px row whose label truncates. */
+.tag[data-rich] {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  box-sizing: border-box;
+  max-width: 100%;
+  height: 24px;
+  padding: 0 2px 0 6px;
+}
+
+.icon {
+  display: inline-flex;
+  flex: none;
+}
+
+.label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dismiss {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--qj-surface-hover);
+    color: var(--qj-text);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--qj-focus);
+    outline-offset: -2px;
+  }
+}

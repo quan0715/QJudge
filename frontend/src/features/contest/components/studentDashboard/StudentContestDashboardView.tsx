@@ -1,3 +1,4 @@
+import { useQuestionTypeLabel } from "@/shared/ui/questionType";
 import { buildPaperQuestionLabels } from "@/features/contest/domain/paperQuestionLabels";
 import GradeAppealDialog from "@/features/contest/components/GradeAppealDialog";
 import { useGradeAppeals } from "@/features/contest/hooks/useGradeAppeals";
@@ -111,14 +112,6 @@ const EMPTY_PAPER_DATA: PaperExamDashboardData = {
   results: null,
 };
 
-const QUESTION_TYPE_LABEL: Record<string, string> = {
-  true_false: "是非題",
-  single_choice: "單選題",
-  multiple_choice: "多選題",
-  short_answer: "簡答題",
-  essay: "申論題",
-};
-
 const CONTEST_STATE_REFRESH_INTERVAL_MS = 30_000;
 
 
@@ -134,6 +127,7 @@ export default function StudentContestDashboard({
 }: StudentContestDashboardProps) {
   const { t } = useTranslation("contest");
   const { t: tc } = useTranslation("common");
+  const questionKindLabel = useQuestionTypeLabel();
   const navigate = useNavigate();
   const { classroomId } = useParams();
   const { user } = useAuth();
@@ -788,7 +782,7 @@ export default function StudentContestDashboard({
             : `${question.scorePolicy === "excluded" ? "—" : formatScore(result?.effectiveScore)} / ${formatScore(maxScore)}`;
           return {
             id: String(question.id), label,
-            typeLabel: t(`common:questionType.label.${questionType}`, QUESTION_TYPE_LABEL[questionType] ?? questionType) + (question.scorePolicy === "excluded" ? " · 不計分" : question.scorePolicy === "full_marks" ? " · 送分" : question.scorePolicy === "redistribute" ? " · 配分重分配" : ""),
+            typeLabel: questionKindLabel(questionType) + (question.scorePolicy === "excluded" ? " · 不計分" : question.scorePolicy === "full_marks" ? " · 送分" : question.scorePolicy === "redistribute" ? " · 配分重分配" : ""),
             score: scoreText, status: status.label, tone: status.tone,
             detail: <PaperQuestionReportCard
               hideHeader
@@ -798,10 +792,7 @@ export default function StudentContestDashboard({
               questionLabel={questionLabels.get(question.id)?.label}
               questionType={questionType}
               answerFormat={question.answerFormat}
-              typeLabel={t(
-                `common:questionType.label.${questionType}`,
-                QUESTION_TYPE_LABEL[questionType] ?? questionType,
-              )}
+              typeLabel={questionKindLabel(questionType)}
               prompt={prompt}
               options={question.options}
               answer={answerPayload ?? {}}

@@ -6,6 +6,7 @@ import {
 } from "@/infrastructure/api/repositories/exam.repository";
 import { formatContestClockTime } from "@/features/contest/utils/contestTimeFormat";
 import { buildEvidenceTimeSlices, filterEvidenceReviewItems, formatEvidenceRelativeRange } from "./evidenceSlices";
+import { StatusIndicator } from "@/shared/ui/kit";
 import styles from "./EventTimeline.module.scss";
 
 const clock = (value: number | string) => formatContestClockTime(value, undefined, { includeSeconds: true, hour12: false });
@@ -38,9 +39,9 @@ export function EventEvidence({ contestId, eventId, occurredAt }: { contestId: s
       <div className={styles.sectionHead}>
         <h3 className={styles.sectionTitle}>{t("logs.detail.evidenceTimeline")}</h3>
         {review && (
-          <span className={styles.status} data-tone={review.evidenceStatus === "available" ? "success" : review.evidenceStatus === "unavailable" ? "danger" : "neutral"}>
+          <StatusIndicator tone={review.evidenceStatus === "available" ? "success" : review.evidenceStatus === "unavailable" ? "danger" : "neutral"}>
             {t("examWorkspace.events.evidence." + review.evidenceStatus)}
-          </span>
+          </StatusIndicator>
         )}
       </div>
       {failed ? <p role="alert" className={styles.quiet}>{t("logs.detail.evidenceLoadFailed")}</p>

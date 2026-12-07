@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { updateContest } from "@/infrastructure/api/repositories";
-import { ConfirmDialog } from "@/shared/ui/kit";
+import { ConfirmDialog, SkeletonBlock, SkeletonLine } from "@/shared/ui/kit";
 import { formatScore, formatScoreCompact } from "@/shared/utils/scoreFormat";
 import { useContestResultDashboard } from "../../../components/admin/statistics/useContestResultDashboard";
 import { useContest, useContestAdmin } from "../../../contexts";
@@ -123,8 +123,14 @@ export default function ResultsStep({ contest, contestId }: AdminPanelProps) {
           <div>
             <p className={styles.heroCaption}>{t("examWorkspace.results.average")}</p>
             <p className={styles.heroFigure}>
-              {average === null ? DASH : formatScore(average)}
-              {maxTotal > 0 && <span className={styles.heroSuffix}>{"/ " + formatScoreCompact(maxTotal)}</span>}
+              {dashboard.loading ? (
+                <SkeletonLine size="xl" width={96} />
+              ) : (
+                <>
+                  {average === null ? DASH : formatScore(average)}
+                  {maxTotal > 0 && <span className={styles.heroSuffix}>{"/ " + formatScoreCompact(maxTotal)}</span>}
+                </>
+              )}
             </p>
             <p className={styles.heroCaption}>{t("examWorkspace.results.withTotals", { count: totals.length })}</p>
           </div>
@@ -143,8 +149,19 @@ export default function ResultsStep({ contest, contestId }: AdminPanelProps) {
         </div>
       </header>
       {loadError && <p className={styles.error} role="alert">{loadError}</p>}
-      {loading ? <div className={styles.loading} aria-busy="true" />
-        : view === "overview" ? <ResultsOverview questions={data.questions} focus={highlight} />
+      {loading ? (
+        <div className={styles.loading} aria-busy="true" aria-label={t("common:message.loading", "載入中")}>
+          {[0, 1, 2, 3, 4, 5].map((index) => (
+            <div key={index} className={styles.loadingRow}>
+              <SkeletonLine size="xs" width={24} />
+              <SkeletonLine size="sm" width={index % 2 === 0 ? "46%" : "58%"} />
+              <SkeletonLine size="xs" width={52} />
+              <SkeletonBlock width="100%" height={6} shape="pill" />
+              <SkeletonLine size="sm" width={36} />
+            </div>
+          ))}
+        </div>
+      ) : view === "overview" ? <ResultsOverview questions={data.questions} focus={highlight} />
         : <ResultsHeat data={data} ranked={!isPaper} appealing={appealing} onJump={jump} onOpenStudent={openStudent} selected={searchParams.get("student")}
             onOpenCell={isPaper ? (questionId, studentId) => openGrading(paperCellSearch(questionId, studentId)) : undefined} />}
     </section>

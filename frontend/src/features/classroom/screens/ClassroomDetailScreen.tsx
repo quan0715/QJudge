@@ -28,8 +28,8 @@ import {
   CLASSROOM_PANEL_ALIASES,
   getClassroomPanels,
   type ClassroomAdminPanelId,
-} from "@/features/classroom/components/ClassroomAdminLayout";
-import { ClassroomTopBar } from "../components/ClassroomTopBar";
+} from "@/features/classroom/domain/classroomPanels";
+import { ClassroomTopBar, ClassroomMobileNav } from "../components/ClassroomTopBar";
 import { useAuth } from "@/features/auth/contexts/AuthContext";
 import {
   forgetLastClassroom,
@@ -282,7 +282,10 @@ const ClassroomDetailView = ({ classroomId }: { classroomId?: string }) => {
         onCreateAnnouncement={() => { setEditingAnnouncement(null); setAnnouncementModalOpen(true); }}
         onRefresh={refreshAll} onArchive={handleDeleteClassroom} /> : (
         <TeacherWorkspaceFrame>
-          <AppShell topBar={<ClassroomTopBar classroom={classroom} active={activePanel} isPrivileged={false} />}>
+          <AppShell
+            topBar={<ClassroomTopBar classroom={classroom} active={activePanel} isPrivileged={false} />}
+            mobileDrawer={<ClassroomMobileNav classroom={classroom} active={activePanel} isPrivileged={false} />}
+          >
             <PageHeader
               variant="classroom"
               leading={<EntityMark name={classroom.name} identity={classroom.id} icon={classroom.icon} size="lg" />}

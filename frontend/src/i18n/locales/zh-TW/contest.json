@@ -3130,7 +3130,12 @@
     "comment": "評語",
     "questionAiTitle": "AI 批改{{number}}.",
     "points": "{{count}} 分",
-    "sourceHeader": "來源",
+    "statusHeader": "狀態",
+    "status": {
+      "appealAwaitingStaff": "待回覆申訴",
+      "appealOpen": "申訴中",
+      "appealsAwaitingCount": "待回覆申訴 {{count}}"
+    },
     "nothingToRegrade": "這題沒有 AI 寫入的分數可以重改",
     "edit": {
       "title": "工作台",

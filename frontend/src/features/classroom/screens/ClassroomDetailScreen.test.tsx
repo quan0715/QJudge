@@ -38,13 +38,6 @@ vi.mock("@/features/auth/contexts/AuthContext", () => ({
 vi.mock("@/shared/contexts/ToastContext", () => ({
   useToast: () => ({ showToast: mocks.showToast }),
 }));
-vi.mock("@/features/classroom/components/ClassroomAdminLayout", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/features/classroom/components/ClassroomAdminLayout")>();
-  return {
-    ...actual,
-    default: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-  };
-});
 vi.mock("./panels/MembersPanel", () => ({ MembersPanel: () => <div data-testid="members-panel" /> }));
 vi.mock("./panels/GradebookPanel", () => ({ GradebookPanel: () => <div data-testid="gradebook-panel" /> }));
 vi.mock("../components/AnnouncementSection", () => ({
@@ -160,10 +153,23 @@ describe("ClassroomDetailScreen", () => {
     expect(screen.queryByRole("button", { name: "建立考試" })).toBeNull();
   });
 
-  it("teacher lands on teacher exams panel and does not call my-results", async () => {
-    mocks.getClassroom.mockResolvedValue(detail({ currentUserRole: "owner", contests: [endedPublishedContest] }));
+  it("teacher lands on teacher exams panel and omits student/TA member counts in the header", async () => {
+    mocks.getClassroom.mockResolvedValue(
+      detail({
+        currentUserRole: "owner",
+        description: "115 上學期",
+        members: [
+          { username: "s1", role: "student" },
+          { username: "ta1", role: "ta" },
+        ],
+        contests: [endedPublishedContest],
+      }),
+    );
     renderScreen();
     expect(await screen.findByRole("button", { name: "建立考試" })).toBeInTheDocument();
+    expect(screen.getByText("115 上學期")).toBeInTheDocument();
+    expect(screen.queryByText(/學生.*人/)).toBeNull();
+    expect(screen.queryByText(/助教.*人/)).toBeNull();
     expect(screen.getByText("期中考")).toBeInTheDocument();
     expect(mocks.getClassroomMyResults).not.toHaveBeenCalled();
   });

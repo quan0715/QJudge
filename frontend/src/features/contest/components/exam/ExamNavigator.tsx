@@ -1,3 +1,4 @@
+import { useQuestionTypeLabel } from "@/shared/ui/questionType";
 import { type ComponentType, type FC, memo, useEffect, useRef } from "react";
 import { IconButton } from "@carbon/react";
 import { useTranslation } from "react-i18next";
@@ -44,6 +45,7 @@ export const ExamNavigator: FC<ExamNavigatorProps> = memo(({
   hideHeader = false,
 }) => {
   const { t } = useTranslation("contest");
+  const questionKindLabel = useQuestionTypeLabel();
   const questionLabels = buildPaperQuestionLabels(items.flatMap((item) => item.kind === "question" ? [item.data] : []));
   const answeredCount = items.filter((item) => {
     const id = item.kind === "coding" ? item.data.id : item.data.id;
@@ -154,8 +156,8 @@ export const ExamNavigator: FC<ExamNavigatorProps> = memo(({
 
           const typeLabel =
             item.kind === "coding"
-              ? t("answering.questionTypes.coding")
-              : t(`answering.questionTypes.${item.data.questionType}`);
+              ? questionKindLabel("coding")
+              : questionKindLabel(item.data.questionType);
 
           const itemClassName = [
             styles.item,

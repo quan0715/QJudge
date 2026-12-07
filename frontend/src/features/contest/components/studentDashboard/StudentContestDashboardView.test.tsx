@@ -20,7 +20,8 @@ import userEvent from "@testing-library/user-event";
 import StudentContestDashboard from "./StudentContestDashboardView";
 import { ExamReviewSlotContext } from "../../contexts/ExamReviewSlotContext";
 
-vi.mock("@tanstack/react-query", () => ({
+vi.mock("@tanstack/react-query", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@tanstack/react-query")>(),
   useQueryClient: () => ({ invalidateQueries: vi.fn().mockResolvedValue(undefined) }),
 }));
 
@@ -119,6 +120,18 @@ vi.mock("@carbon/icons-react", () => {
   const Icon = () => <span aria-hidden="true" />;
   return {
     ArrowRight: Icon,
+    CheckmarkOutline: Icon,
+    Locked: Icon,
+    PauseFilled: Icon,
+    ErrorFilled: Icon,
+    WarningAltFilled: Icon,
+    CircleDash: Icon,
+    Boolean: Icon,
+    Checkbox: Icon,
+    Code: Icon,
+    GroupObjects: Icon,
+    Pen: Icon,
+    RadioButton: Icon,
     Checkmark: Icon,
     CheckmarkFilled: Icon,
     CloseFilled: Icon,

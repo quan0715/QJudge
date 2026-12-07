@@ -97,3 +97,122 @@
   color: var(--cds-text-secondary);
   font-style: italic;
 }
+
+// Docked panel: the steps are a flush list of 36px rows between hairlines, ticked like
+// StatusIndicator (success tone). Each row is a native <details>.
+:global([data-docked]) {
+  .label {
+    margin-bottom: 4px;
+    color: var(--qj-text-muted);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  .success { color: var(--qj-success); fill: var(--qj-success); }
+  .failure { color: var(--qj-danger); fill: var(--qj-danger); }
+  .processing { color: var(--qj-text-secondary); fill: var(--qj-text-secondary); }
+
+  .stepTitle {
+    flex: 1;
+    color: var(--qj-text);
+    font-size: 13px;
+  }
+
+  .json {
+    border-radius: var(--qj-radius-sm);
+    background: var(--qj-surface-hover);
+  }
+
+  .subagentIcon {
+    fill: var(--qj-text-secondary);
+  }
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--qj-border);
+  list-style: none;
+
+  .rows {
+    margin-left: 24px;
+    border-top: 0;
+  }
+}
+
+.row {
+  border-bottom: 1px solid var(--qj-border);
+}
+
+.rowSummary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 36px;
+  padding: 0 4px 0 0;
+  cursor: pointer;
+  list-style: none;
+  transition: background-color 120ms;
+
+  &::-webkit-details-marker {
+    display: none;
+  }
+
+  &:hover {
+    background: var(--qj-surface-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--qj-focus);
+    outline-offset: -2px;
+  }
+}
+
+.rowMeta {
+  flex: none;
+  color: var(--qj-text-muted);
+  font-size: 12px;
+  font-family: var(--qj-font-numeral);
+}
+
+.rowChevron {
+  flex: none;
+  fill: var(--qj-text-muted);
+  transition: transform 160ms;
+
+  details[open] > .rowSummary & {
+    transform: rotate(180deg);
+  }
+}
+
+.rowBody {
+  padding: 4px 0 12px 24px;
+}
+
+.unfold {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--qj-text-secondary);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--qj-surface-hover);
+    color: var(--qj-text);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--qj-focus);
+    outline-offset: -2px;
+  }
+}

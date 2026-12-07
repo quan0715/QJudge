@@ -143,12 +143,17 @@ it("places read-only config sections on the left, question workbench and overvie
 
   const regions = container.querySelectorAll("section[aria-label]");
   expect(regions).toHaveLength(6);
-  expect(regions[0]).toHaveAttribute("aria-label", "基本資訊");
-  expect(regions[1]).toHaveAttribute("aria-label", "考試時段");
-  expect(regions[2]).toHaveAttribute("aria-label", "防作弊與簽到");
-  expect(regions[3]).toHaveAttribute("aria-label", "作答選項");
+  expect(regions[0]).toHaveAttribute("aria-label", "考試時段");
+  expect(regions[1]).toHaveAttribute("aria-label", "防作弊與簽到");
+  expect(regions[2]).toHaveAttribute("aria-label", "作答選項");
+  expect(regions[3]).toHaveAttribute("aria-label", "基本資訊");
   expect(regions[4]).toHaveAttribute("aria-label", "試卷與出題工作台");
   expect(regions[5]).toHaveAttribute("aria-label", "試題總覽");
+
+  const scheduleRegion = screen.getByRole("region", { name: "考試時段" });
+  expect(within(scheduleRegion).getByText("1 天")).toBeVisible();
+  expect(within(scheduleRegion).getByText("開始")).toBeVisible();
+  expect(within(scheduleRegion).getByText("結束")).toBeVisible();
 
   const actionTile = screen.getByRole("region", { name: "試卷與出題工作台" });
   const publishBtn = within(actionTile).getByRole("button", { name: /發布考試/ });
@@ -230,7 +235,7 @@ it("opens security and answering options modals on click and reflects updated re
 
   const securityRegion = screen.getByRole("region", { name: "防作弊與簽到" });
   expect(within(securityRegion).getAllByText("未啟用")).toHaveLength(2);
-  fireEvent.click(within(securityRegion).getByRole("button", { name: /防作弊與簽到/ }));
+  fireEvent.click(within(securityRegion).getByRole("button", { name: /防作弊監控/ }));
   const securityDialog = await screen.findByRole("dialog", { name: "防作弊與簽到設定" });
   expect(within(securityDialog).queryByLabelText("考試名稱")).toBeNull();
   fireEvent.click(within(securityDialog).getByRole("switch", { name: "防作弊監控" }));
@@ -241,7 +246,7 @@ it("opens security and answering options modals on click and reflects updated re
   expect(within(securityRegion).getByText("已啟用")).toBeVisible();
 
   const optionsRegion = screen.getByRole("region", { name: "作答選項" });
-  fireEvent.click(within(optionsRegion).getByRole("button", { name: /作答選項/ }));
+  fireEvent.click(within(optionsRegion).getByRole("button", { name: /允許斷線重入/ }));
   const optionsDialog = await screen.findByRole("dialog", { name: "考生與作答選項設定" });
   fireEvent.click(within(optionsDialog).getByRole("switch", { name: "允許斷線重入" }));
   await waitFor(() => expect(update).toHaveBeenCalledWith("e", { allowMultipleJoins: true }));
@@ -285,7 +290,7 @@ it("opens config modals as read-only under ExamEditGuard and guards controls ins
   expect(onAttempt).not.toHaveBeenCalled();
   expect(screen.queryByRole("dialog")).toBeNull();
 
-  const securityBtn = screen.getByRole("button", { name: /防作弊與簽到/ });
+  const securityBtn = screen.getByRole("button", { name: /防作弊監控/ });
   fireEvent.pointerDown(securityBtn);
   fireEvent.click(securityBtn);
   expect(onAttempt).not.toHaveBeenCalled();
@@ -320,10 +325,59 @@ it("navigates to the compose workbench from the prepare action list and question
   expect(requestStep).toHaveBeenCalledWith("compose");
 
   const overviewTile = screen.getByRole("region", { name: "試題總覽" });
-  expect(within(overviewTile).getByText("自動批改")).toBeVisible();
-  expect(within(overviewTile).getByText("人工批改")).toBeVisible();
+  expect(within(overviewTile).queryByText("自動批改")).toBeNull();
+  expect(within(overviewTile).queryByText("人工批改")).toBeNull();
+  expect(within(overviewTile).queryByText("平均配分")).toBeNull();
+  expect(within(overviewTile).queryByText("試題檢查")).toBeNull();
+  expect(within(overviewTile).queryByText(/待修正/)).toBeNull();
   fireEvent.click(within(overviewTile).getByRole("button", { name: /Q1/ }));
   expect(screen.getByTestId("where")).toHaveTextContent("compose?edit_item=q1");
+});
+
+it("renders warning status only when paper questions have issues, and shows all coding problems without bank/avg stats", async () => {
+  const problems12: ContestProblemSummary[] = Array.from({ length: 12 }, (_, index) => ({
+    id: `p${index + 1}`,
+    problemId: `cp${index + 1}`,
+    label: String.fromCharCode(65 + index),
+    title: `Problem ${index + 1}`,
+    maxScore: 100,
+    difficulty: "easy",
+    sourceBank: "bank-1",
+  }));
+  const { unmount } = renderPublish({
+    ...exam,
+    contestType: "coding",
+    examQuestionsCount: 0,
+    problems: problems12,
+  });
+
+  const codingOverview = screen.getByRole("region", { name: "試題總覽" });
+  expect(within(codingOverview).queryByText("平均配分")).toBeNull();
+  expect(within(codingOverview).queryByText("題庫匯入")).toBeNull();
+  expect(within(codingOverview).queryByRole("button", { name: /查看全部/ })).toBeNull();
+  expect(within(codingOverview).getAllByRole("button")).toHaveLength(12);
+  unmount();
+
+  getPaper.mockResolvedValueOnce({
+    questions: [
+      {
+        id: "q-warn",
+        questionType: "single_choice",
+        prompt: "Question missing answer",
+        options: ["A", "B"],
+        correctAnswer: null,
+        score: 10,
+        order: 0,
+      },
+    ],
+    groups: [],
+    sections: [],
+    blocks: [],
+  });
+  renderPublish();
+  await waitFor(() => expect(getPaper).toHaveBeenCalledWith("e"));
+  const paperOverview = screen.getByRole("region", { name: "試題總覽" });
+  expect(within(paperOverview).getByText("1 項待修正")).toBeVisible();
 });
 
 it("renders coding problem action label and difficulty breakdown on coding exams", () => {

@@ -3,6 +3,7 @@ import { Add } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import type { Classroom } from "@/core/entities/classroom.entity";
+import { StandaloneMobileNav } from "@/features/app/components/workspace/MobileNavDrawer";
 import {
   StandaloneWorkspaceTopBar,
   TeacherWorkspaceFrame,
@@ -65,7 +66,10 @@ const ClassroomLandingScreen = () => {
   if (state.status === "error") {
     return (
       <TeacherWorkspaceFrame>
-        <AppShell topBar={<StandaloneWorkspaceTopBar label={t("landing.title", "教室")} />}>
+        <AppShell
+          topBar={<StandaloneWorkspaceTopBar label={t("landing.title", "教室")} />}
+          mobileDrawer={<StandaloneMobileNav label={t("landing.title", "教室")} />}
+        >
           <div className={styles.empty}>
             <p className={styles.emptyTitle}>{t("loadFailed", "載入教室失敗")}</p>
           </div>
@@ -82,7 +86,10 @@ const ClassroomLandingScreen = () => {
 
   return (
     <TeacherWorkspaceFrame>
-      <AppShell topBar={<StandaloneWorkspaceTopBar label={t("landing.title", "教室")} />}>
+      <AppShell
+        topBar={<StandaloneWorkspaceTopBar label={t("landing.title", "教室")} />}
+        mobileDrawer={<StandaloneMobileNav label={t("landing.title", "教室")} />}
+      >
         <div className={styles.empty}>
           <p className={styles.emptyTitle}>
             {t("landing.emptyTitle", "尚未加入任何教室")}

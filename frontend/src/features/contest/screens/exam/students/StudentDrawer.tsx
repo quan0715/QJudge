@@ -2,14 +2,16 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronDown, ChevronUp, Close, Identification, Locked, Login, Logout, Screen, Task, Time, Video, WarningAlt, Wifi, WifiOff, type CarbonIconType } from "@carbon/icons-react";
 import { Avatar } from "@/shared/ui/avatar";
-import type { ContestDetail, ParticipantDashboard } from "@/core/entities/contest.entity";
+import type { ContestDetail, ExamStatusType, ParticipantDashboard } from "@/core/entities/contest.entity";
+import { StatusIndicator } from "@/shared/ui/kit";
+import { EXAM_STATUS } from "@/features/contest/constants/statusTones";
 import { formatScoreCompact } from "@/features/contest/utils/scoreFormat";
 import { useContestAdmin } from "../../../contexts";
 import { useParticipantDashboard } from "../../../hooks/useParticipantDashboard";
 import { EventTimeline } from "../events/EventTimeline";
 import { ProctorActions } from "./ProctorActions";
 import { StudentAnswers, questionAnchor } from "./StudentAnswers";
-import { caseItems, studentNeighbours, type AnswerFilter, type CaseItem, type CaseTone } from "./studentsModel";
+import { CASE_STATUS, caseItems, studentNeighbours, type AnswerFilter, type CaseItem, type CaseTone } from "./studentsModel";
 import styles from "./StudentDrawer.module.scss";
 
 type Props = {
@@ -121,7 +123,7 @@ function Identity({ id, status, name, meta }: { id: string; status: string; name
   return <div className={styles.identity}>
     <Avatar identity={id} name={name} size="lg" />
     <div className={styles.identityText}>
-      <p className={styles.status} data-status={status}>{t("examStatus." + status)}</p>
+      <p className={styles.status}><StatusIndicator {...EXAM_STATUS[status as ExamStatusType]}>{t("examStatus." + status)}</StatusIndicator></p>
       <h2 className={styles.name}>{name}</h2>
       {meta && <p className={styles.meta}><Identification size={16} aria-hidden="true" />{meta}</p>}
     </div>
@@ -198,7 +200,7 @@ function CaseSummary({ contestId, dashboard, running, current, onJump, onEventOp
       </div>
       <div className={styles.tiles} role="group" aria-label={t("examWorkspace.students.questions")}>
         {items.map((item) => (
-          <button key={item.id} type="button" className={styles.tile} data-tone={item.tone} aria-current={item.id === current || undefined}
+          <button key={item.id} type="button" className={styles.tile} data-status-tone={CASE_STATUS[item.tone].tone} aria-current={item.id === current || undefined}
             title={(item.score === null ? "—" : formatScoreCompact(item.score)) + " / " + formatScoreCompact(item.max)} onClick={() => onJump(item.id)}>
             {item.label}
           </button>

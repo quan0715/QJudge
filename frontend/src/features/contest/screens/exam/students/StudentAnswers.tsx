@@ -1,14 +1,15 @@
 import { Link } from "react-router-dom";
-import { Chat, CheckmarkFilled, CheckmarkOutline, CircleDash, CloseFilled, Time, type CarbonIconType } from "@carbon/icons-react";
+import { Chat } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import type { ParticipantCodingProblemDetail, ParticipantDashboard, ParticipantPaperQuestionDetail } from "@/core/entities/contest.entity";
 import AnswerDisplay from "@/features/contest/components/exam/AnswerDisplay";
-import { questionTypeLabel } from "@/features/contest/screens/settings/grading/gradingTypes";
+import { QuestionType } from "@/shared/ui/questionType";
 import { formatScoreCompact } from "@/features/contest/utils/scoreFormat";
 import MarkdownRenderer from "@/shared/ui/markdown/MarkdownRenderer";
 import { examStepPath } from "../../../domain/examLifecycle";
 import { codingStudentSearch, paperCellSearch } from "../steps/results/resultsNavigation";
-import { caseItems, itemsFor, type AnswerFilter, type CaseItem, type CaseTone } from "./studentsModel";
+import { StatusIndicator } from "@/shared/ui/kit";
+import { CASE_STATUS, caseItems, itemsFor, type AnswerFilter, type CaseItem, type CaseTone } from "./studentsModel";
 import styles from "./StudentDrawer.module.scss";
 
 const FILTERS: AnswerFilter[] = ["all", "lost", "ungraded"];
@@ -57,24 +58,14 @@ export function StudentAnswers({ classroomId, contestId, studentId, dashboard, f
   </section>;
 }
 
-const TONE_ICONS: Record<CaseTone, CarbonIconType> = {
-  full: CheckmarkFilled, partial: CheckmarkOutline, zero: CloseFilled, pending: Time, blank: CircleDash, void: CircleDash,
-};
-
-/** How the answer turned out, as a quiet icon in its colour with accessible label. */
+/** How the answer turned out, as its status icon named by the outcome. */
 function Result({ tone }: { tone: CaseTone }) {
   const { t } = useTranslation("contest");
-  const Icon = TONE_ICONS[tone];
-  const label = t("examWorkspace.students.tones." + tone);
-  return (
-    <span className={styles.result} data-tone={tone} role="img" aria-label={label} title={label}>
-      <Icon size={16} aria-hidden="true" />
-    </span>
-  );
+  return <StatusIndicator {...CASE_STATUS[tone]} iconOnly>{t("examWorkspace.students.tones." + tone)}</StatusIndicator>;
 }
 
 function Points({ item }: { item: CaseItem }) {
-  return <span className={styles.points} data-tone={item.tone}>
+  return <span className={styles.points} data-status-tone={CASE_STATUS[item.tone].tone}>
     {item.score === null ? "—" : formatScoreCompact(item.score)}
     <span>{" / " + formatScoreCompact(item.max)}</span>
   </span>;
@@ -86,7 +77,7 @@ function PaperAnswer({ question, item, gradeTo }: { question: ParticipantPaperQu
   return <article id={questionAnchor(question.questionId)} className={styles.question} data-tone={item.tone}>
     <div className={styles.questionHead}>
       <span className={styles.questionNumber}>{`${item.label}.`}</span>
-      <span>{questionTypeLabel[question.questionType] ?? question.questionType}</span>
+      <QuestionType type={question.questionType} display="label" />
       <Result tone={item.tone} />
       <Points item={item} />
     </div>

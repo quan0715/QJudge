@@ -425,12 +425,15 @@
       "true_false": "判斷敘述為「是」或「否」"
     },
     "label": {
+      "coding": "程式題",
+      "group": "題組",
       "essay": "問答題",
       "multiple_choice": "多選題",
       "short_answer": "簡答題",
       "single_choice": "單選題",
       "true_false": "是非題"
-    }
+    },
+    "exam": "考卷題"
   },
   "role": {
     "admin": "管理員",

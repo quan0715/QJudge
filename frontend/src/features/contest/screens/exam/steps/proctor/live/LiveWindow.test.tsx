@@ -5,8 +5,6 @@ import type { LiveTarget } from "@/core/entities/liveMonitoring.entity";
 import type { LiveTransport } from "@/infrastructure/realtime/livekitTransport";
 import { LiveWindow } from "./LiveWindow";
 
-vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
-
 const student = (extra = {}) => ({ userId: "7", username: "u7", displayName: "王小明", violationCount: 0, ...extra }) as ContestParticipant;
 const target: LiveTarget = { userId: "7", identity: "id-7", sources: ["screen_share", "webcam"] };
 const transport = () => ({ bindTargetVideo: vi.fn() }) as unknown as LiveTransport;
@@ -28,9 +26,9 @@ it("draws no video for the student shown on the stage", () => {
   expect(live.bindTargetVideo).not.toHaveBeenCalled();
 });
 
-it("flags violations with an icon and words", () => {
+it("shows the student's violation count on the tile", () => {
   render(<LiveWindow participant={student({ violationCount: 2 })} target={target} transport={transport()} state="connected" variant="tile" />);
-  expect(screen.getByText("proctoringPanel.violationCount")).toBeVisible();
+  expect(screen.getByText("違規 2 次")).toBeVisible();
 });
 
 it("opens the student when clicked", () => {
@@ -42,13 +40,13 @@ it("opens the student when clicked", () => {
 
 it("shows a picture instead of words when the student shares no screen", () => {
   render(<LiveWindow participant={student({ connectionStatus: "online" })} transport={transport()} state="connected" variant="tile" />);
-  expect(screen.getByRole("img", { name: "proctoringPanel.noScreen" })).toBeVisible();
-  expect(screen.queryByText("proctoringPanel.noScreen")).toBeNull();
+  expect(screen.getByRole("img", { name: "尚無螢幕分享" })).toBeVisible();
+  expect(screen.queryByText("尚無螢幕分享")).toBeNull();
 });
 
 it("shows the connecting picture while the screen is on its way", () => {
   render(<LiveWindow participant={student()} target={target} transport={transport()} state="connecting" variant="tile" />);
-  expect(screen.getByRole("img", { name: "action.loading" })).toBeVisible();
+  expect(screen.getByRole("img", { name: "連線中..." })).toBeVisible();
 });
 
 it("shows the signal-lost picture when the student has dropped off", () => {

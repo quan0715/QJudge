@@ -18,8 +18,7 @@ function exam(name: string, values: Partial<BoundContest> = {}): BoundContest {
 it("groups exams in lifecycle order, skips empty groups, and opens the selected exam", () => {
   const onOpen = vi.fn();
   const contests = [
-    exam("已公布", { contestEndTime: start, resultsPublished: true }),
-    exam("未公布", { contestEndTime: start }),
+    exam("期末考", { contestEndTime: start }),
     exam("草稿題", { contestStatus: "draft" }),
     exam("現場測驗"),
   ];
@@ -29,10 +28,24 @@ it("groups exams in lifecycle order, skips empty groups, and opens the selected 
   expect(running).toHaveTextContent("12");
   expect(running).toHaveTextContent("/ 20 交卷");
   expect(running.querySelector("[style*='60%']")).toBeInTheDocument();
-  expect(within(screen.getByRole("button", { name: "已公布" })).getByText("成績已公布")).toHaveAttribute("data-tone", "success");
-  expect(within(screen.getByRole("button", { name: "未公布" })).getByText("成績未公布")).toHaveAttribute("data-tone", "neutral");
   fireEvent.click(running);
   expect(onOpen).toHaveBeenCalledWith("現場測驗");
+});
+
+it("shows the submission count and result publication status for each ended exam", () => {
+  const contests = [
+    exam("期中考", { contestEndTime: start, submittedCount: 30, participantCount: 32, resultsPublished: true }),
+    exam("隨堂測驗", { contestEndTime: start, submittedCount: 0, resultsPublished: false }),
+  ];
+  render(<TeacherExamList contests={contests} nowMs={now} onOpen={vi.fn()} />);
+
+  const published = screen.getByRole("button", { name: "期中考" });
+  expect(published).toHaveTextContent("30 / 32 交卷");
+  expect(within(published).getByText("成績已公布")).toHaveAttribute("data-tone", "success");
+
+  const unpublished = screen.getByRole("button", { name: "隨堂測驗" });
+  expect(unpublished).toHaveTextContent("0 / 20 交卷");
+  expect(within(unpublished).getByText("成績未公布")).toHaveAttribute("data-tone", "neutral");
 });
 
 it("shows the start time for an upcoming exam and omits an unavailable submission count", () => {

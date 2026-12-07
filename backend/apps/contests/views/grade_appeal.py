@@ -54,7 +54,7 @@ class GradeAppealViewSet(viewsets.GenericViewSet):
     @staticmethod
     def _question_labels(contest):
         return build_paper_question_labels(
-            contest.exam_questions.only("id", "group_id", "order").order_by("order", "id"),
+            contest.exam_questions.select_related("group").order_by("order", "id"),
             expand_question_numbers=contest.expand_question_numbers
         )
 
@@ -107,10 +107,17 @@ class GradeAppealViewSet(viewsets.GenericViewSet):
     def list(self, request, contest_pk=None):
         contest = self._contest()
         latest_message = GradeAppealMessage.objects.filter(appeal_id=OuterRef('pk')).order_by('-created_at', '-id')
-        tickets = self._tickets(contest).select_related('exam_answer__participant__user__profile', 'exam_answer__question__group').annotate(
-            last_message_at=Max('messages__created_at'),
-            last_author_id=Subquery(latest_message.values('author_id')[:1]),
-        ).order_by('-last_message_at', '-id')
+        tickets = list(
+            self._tickets(contest)
+            .select_related('exam_answer__participant__user__profile', 'exam_answer__question__group')
+            .annotate(
+                last_message_at=Max('messages__created_at'),
+                last_author_id=Subquery(latest_message.values('author_id')[:1]),
+            )
+            .order_by('-last_message_at', '-id')
+        )
+        if not tickets:
+            return envelope([], meta={'count': 0})
         question_labels = self._question_labels(contest)
         data = [self._summary(t, question_labels, t.last_author_id) for t in tickets]
         return envelope(data, meta={'count': len(data)})

@@ -1,6 +1,8 @@
 import type { ContestType, ExamQuestionType } from "@/core/entities/contest.entity";
 import type { GradeAppeal } from "@/core/entities/gradeAppeal.entity";
 import { isOpenAppeal } from "@/features/contest/domain/gradeAppeals";
+import { APPEAL_STATUS } from "@/features/contest/constants/statusTones";
+import type { StatusSpec } from "@/shared/ui/kit";
 import type { QuestionProgress } from "@/features/contest/screens/settings/grading/gradingTypes";
 import { plainPromptPreview } from "../prepare/prepareModel";
 import { cellKey, type ResultsData } from "../results/resultsModel";
@@ -23,6 +25,14 @@ export type QuestionGradeBucket =
   | "manualDone"
   | "manualPending"
   | "disputed";
+
+/** Each question's grading state on the shared palette: graded is settled, grading underway in progress, an appeal waiting asks for action. */
+export const GRADE_BUCKET_STATUS: Record<QuestionGradeBucket, StatusSpec> = {
+  autoGraded: { tone: "success" },
+  manualDone: { tone: "success" },
+  manualPending: { tone: "accent" },
+  disputed: APPEAL_STATUS.awaitingStaff,
+};
 
 export interface QuestionBreakdown {
   total: number;
@@ -138,8 +148,15 @@ export function buildPaperGradeOverview(
   });
 
   const pendingManualAnswers = Math.max(0, totalManualAnswers - gradedManualAnswers);
-  const completionPercent =
+  const rawCompletionPercent =
     totalManualAnswers > 0 ? Math.round((gradedManualAnswers / totalManualAnswers) * 100) : null;
+  // Never display 100% while any manual answer remains ungraded (e.g. 747 / 749 = 99.73%).
+  const completionPercent =
+    rawCompletionPercent === null
+      ? null
+      : pendingManualAnswers > 0
+        ? Math.min(99, rawCompletionPercent)
+        : rawCompletionPercent;
 
   return {
     autoQuestionCount,

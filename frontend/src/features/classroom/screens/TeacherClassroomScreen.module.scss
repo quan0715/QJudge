@@ -4,6 +4,22 @@
   scrollbar-width: thin;
 }
 
+.desktopNav {
+  display: contents;
+}
+
+.classroomSwitcherWrap {
+  display: inline-flex;
+  align-items: stretch;
+  min-width: 0;
+}
+
+@media (max-width: 1056px) {
+  .classroomSwitcherWrap button {
+    max-width: 180px;
+  }
+}
+
 .content {
   width: min(1000px, calc(100% - 64px));
   margin: 32px auto;
@@ -37,8 +53,13 @@
 }
 
 @media (max-width: 672px) {
+  .desktopNav {
+    display: none;
+  }
+
   .content {
     width: calc(100% - 32px);
     margin: 20px auto;
+    padding-bottom: 84px;
   }
 }

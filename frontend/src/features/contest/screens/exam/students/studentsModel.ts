@@ -1,4 +1,6 @@
+import { CheckmarkOutline, CloseFilled, Time } from "@carbon/icons-react";
 import type { ParticipantDashboard } from "@/core/entities/contest.entity";
+import type { StatusSpec } from "@/shared/ui/kit";
 
 /** The students on either side of one, in the order of the list the drawer was opened from. */
 export function studentNeighbours(order: readonly string[], id: string): { previous: string | null; next: string | null } {
@@ -10,6 +12,16 @@ export function studentNeighbours(order: readonly string[], id: string): { previ
 /** How one answer turned out; "void" is a question taken out of the total. */
 export type CaseTone = "full" | "partial" | "zero" | "pending" | "blank" | "void";
 export type AnswerFilter = "all" | "lost" | "ungraded";
+
+/** Each outcome on the shared status palette, with the icon that tells partial and zero apart at a glance. */
+export const CASE_STATUS: Record<CaseTone, StatusSpec> = {
+  full: { tone: "success" },
+  partial: { tone: "warning", icon: CheckmarkOutline },
+  zero: { tone: "danger", icon: CloseFilled },
+  pending: { tone: "accent", icon: Time },
+  blank: { tone: "neutral" },
+  void: { tone: "neutral" },
+};
 
 export interface CaseItem {
   id: string;

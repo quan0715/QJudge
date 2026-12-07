@@ -320,3 +320,90 @@
   0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
   40% { transform: scale(1); opacity: 1; }
 }
+
+// Docked panel (Edu shell): qj tokens, a quiet user bubble, and headings and tables that stay
+// at body size so a reply reads as one column of text.
+:global([data-docked]) {
+  .bubble {
+    padding: 8px 20px;
+  }
+
+  .user .content {
+    max-width: calc(100% - 48px);
+  }
+
+  .text {
+    padding: 8px 12px;
+    border-radius: var(--qj-radius-md);
+    background: var(--qj-surface-hover);
+    color: var(--qj-text);
+    line-height: 22px;
+  }
+
+  .markdown {
+    color: var(--qj-text);
+    line-height: 22px;
+
+    :global(h1),
+    :global(h2),
+    :global(h3),
+    :global(h4) {
+      margin: 16px 0 4px;
+      color: var(--qj-text);
+      font-size: 14px;
+      font-weight: 500;
+      line-height: 22px;
+      letter-spacing: 0;
+    }
+
+    :global(code) {
+      border-radius: 4px;
+      background: var(--qj-surface-hover);
+    }
+
+    :global(blockquote) {
+      border-left: 0;
+      padding-left: 12px;
+      color: var(--qj-text-secondary);
+    }
+
+    :global(a) {
+      color: var(--qj-text);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    :global(.markdown-table) {
+      width: 100%;
+      table-layout: fixed;
+      border-collapse: collapse;
+      background: transparent;
+    }
+
+    :global(.markdown-table thead),
+    :global(.markdown-table tbody),
+    :global(.markdown-table tr),
+    :global(.markdown-table tbody tr:hover td) {
+      background: transparent;
+    }
+
+    :global(.markdown-table th),
+    :global(.markdown-table td) {
+      height: auto;
+      padding: 8px 8px 8px 0;
+      border-top: 0;
+      border-bottom: 1px solid var(--qj-border);
+      background: transparent;
+      color: var(--qj-text);
+      font-size: 13px;
+      line-height: 20px;
+      vertical-align: top;
+      overflow-wrap: anywhere;
+    }
+
+    :global(.markdown-table th) {
+      color: var(--qj-text-secondary);
+      font-weight: 500;
+    }
+  }
+}

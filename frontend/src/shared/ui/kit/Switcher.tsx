@@ -19,11 +19,16 @@ type SwitcherProps = {
   label: string;
   triggerTestId?: string;
   leading?: ReactNode;
+  /** Shows only this icon on a square trigger; `label` becomes its accessible name. */
+  icon?: ReactNode;
+  /** Which edge of the trigger the menu lines up with. */
+  align?: "start" | "end";
+  disabled?: boolean;
   items: SwitcherItem[];
   onSelect: (id: string) => void;
 };
 
-export function Switcher({ label, leading, items, onSelect, triggerTestId }: SwitcherProps) {
+export function Switcher({ label, leading, icon, align = "start", disabled, items, onSelect, triggerTestId }: SwitcherProps) {
   const choices = items.filter((item) => !item.action);
   const actions = items.filter((item) => item.action);
   const row = (item: SwitcherItem) => (
@@ -43,14 +48,20 @@ export function Switcher({ label, leading, items, onSelect, triggerTestId }: Swi
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger asChild>
-        <ToolbarSegment className={styles.trigger} aria-label={label} data-testid={triggerTestId}>
-          {leading}
-          <span className={styles.label}>{label}</span>
-          <ChevronDown aria-hidden="true" size={16} className={styles.chevron} />
-        </ToolbarSegment>
+        {icon ? (
+          <ToolbarSegment square disabled={disabled} className={styles.iconTrigger} aria-label={label} title={label} data-testid={triggerTestId}>
+            {icon}
+          </ToolbarSegment>
+        ) : (
+          <ToolbarSegment disabled={disabled} className={styles.trigger} aria-label={label} data-testid={triggerTestId}>
+            {leading}
+            <span className={styles.label}>{label}</span>
+            <ChevronDown aria-hidden="true" size={16} className={styles.chevron} />
+          </ToolbarSegment>
+        )}
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
-        <DropdownMenu.Content align="start" sideOffset={0} collisionPadding={8} className={styles.menu}>
+        <DropdownMenu.Content align={align} sideOffset={0} collisionPadding={8} className={styles.menu}>
           {choices.map(row)}
           {choices.length > 0 && actions.length > 0 && <DropdownMenu.Separator className={styles.separator} />}
           {actions.map(row)}

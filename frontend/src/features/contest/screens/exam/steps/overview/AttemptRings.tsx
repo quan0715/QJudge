@@ -61,7 +61,11 @@ export function AttemptRing({ attempts }: { attempts: AttemptCounts }) {
 export function GradingRing({ grading }: { grading: { graded: number; pending: number } | null }) {
   const { t } = useTranslation("contest");
   const answers = grading ? grading.graded + grading.pending : 0;
-  const center = grading && answers > 0 ? Math.round((grading.graded / answers) * 100) + "%" : DASH;
+  const rawPercent = grading && answers > 0 ? Math.round((grading.graded / answers) * 100) : null;
+  const center =
+    rawPercent !== null && grading
+      ? (grading.pending > 0 ? Math.min(99, rawPercent) : rawPercent) + "%"
+      : DASH;
   return (
     <div className={styles.rings}>
       <Donut total={answers} center={center} parts={grading ? [{ key: "graded", value: grading.graded }] : []} />

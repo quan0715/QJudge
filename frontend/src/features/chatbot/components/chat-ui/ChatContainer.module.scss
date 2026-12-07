@@ -136,3 +136,31 @@
   display: flex;
   flex-direction: column;
 }
+
+// Docked beside the shell's main card: the copilot header sits on the canvas in the top bar,
+// and everything under it is one card (6px from the gutter centre, 12px from the window edge).
+.docked {
+  :global(.copilot-root) {
+    --copilot-font-family: var(--qj-font);
+    --copilot-color-background: transparent;
+    --copilot-color-surface: var(--qj-surface-hover);
+    --copilot-color-text: var(--qj-text);
+    --copilot-color-accent: var(--qj-text);
+  }
+
+  --chat-composer-width: 100%;
+  --chat-composer-max-width: none;
+  --chat-composer-bottom-space: 0px;
+  --chat-composer-safe-area: 0px;
+
+  background: transparent;
+  color: var(--qj-text);
+  font-family: var(--qj-font);
+
+  :global(.copilot-panel-body) {
+    margin: 0 12px 12px 6px;
+    overflow: hidden;
+    background: var(--qj-surface);
+    border-radius: var(--qj-radius-md);
+  }
+}

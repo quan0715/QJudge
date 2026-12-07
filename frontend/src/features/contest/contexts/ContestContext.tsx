@@ -1,4 +1,6 @@
 import React, {
+  lazy,
+  Suspense,
   useContext,
   useState,
   useEffect,
@@ -6,6 +8,7 @@ import React, {
   useMemo,
 } from "react";
 import type { ReactNode } from "react";
+import { PageLoading } from "@/shared/ui/PageLoading";
 import { useParams } from "react-router-dom";
 import {
   getContest,
@@ -17,8 +20,13 @@ import type {
 } from "@/core/entities/contest.entity";
 import { useExamRuntimeState, mergeExamRuntimeState } from "../hooks/useExamRuntimeState";
 import { IntegrityUploadProvider } from "./IntegrityUploadProvider";
-import { LiveMonitoringProvider } from "./LiveMonitoringProvider";
 import ContestContext, { type ContestContextType } from "./ContestValueContext";
+
+const LazyLiveMonitoringProvider = lazy(() =>
+  import("./LiveMonitoringProvider").then((module) => ({
+    default: module.LiveMonitoringProvider,
+  })),
+);
 
 interface ContestProviderProps {
   runtime?: ReturnType<typeof useExamRuntimeState>;
@@ -69,6 +77,7 @@ export const ContestProvider: React.FC<ContestProviderProps> = ({
       : undefined,
   );
   const runtime = externalRuntime ?? ownRuntime;
+  const refreshRuntime = runtime.refresh;
   const currentContest = useMemo(() => mergeExamRuntimeState(contest, runtime.state, runtime.confirmedStatus), [contest, runtime.state, runtime.confirmedStatus]);
 
   const fetchContest = useCallback(async () => {
@@ -114,8 +123,8 @@ export const ContestProvider: React.FC<ContestProviderProps> = ({
       return;
     }
     await fetchContest();
-    void runtime.refresh();
-  }, [onRefresh, fetchContest, runtime.refresh]);
+    void refreshRuntime();
+  }, [onRefresh, fetchContest, refreshRuntime]);
 
   const refreshStandings = useCallback(async () => {
     setIsRefreshing(true);
@@ -202,9 +211,11 @@ export const ContestProvider: React.FC<ContestProviderProps> = ({
   return (
     <ContestContext.Provider value={value}>
       {enableLiveMonitoring ? (
-        <LiveMonitoringProvider contestId={contestId ?? ""} runtimeState={runtime.state}>
-          {contestContent}
-        </LiveMonitoringProvider>
+        <Suspense fallback={<PageLoading />}>
+          <LazyLiveMonitoringProvider contestId={contestId ?? ""} runtimeState={runtime.state}>
+            {contestContent}
+          </LazyLiveMonitoringProvider>
+        </Suspense>
       ) : (
         contestContent
       )}

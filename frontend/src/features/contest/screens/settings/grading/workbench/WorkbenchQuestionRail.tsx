@@ -1,10 +1,10 @@
 import type { ReactNode } from "react";
 import { Button, Dropdown, ProgressBar } from "@carbon/react";
-import { GroupObjects, MachineLearningModel, WarningAlt } from "@carbon/icons-react";
+import { MachineLearningModel, WarningAlt } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import { TodoList, type TodoListItem } from "@/shared/ai/TodoList";
 import type { ExamQuestionType } from "@/core/entities/contest.entity";
-import { EXAM_QUESTION_TYPE_ICON } from "@/shared/ui/examQuestionTypeVisual";
+import { QuestionType } from "@/shared/ui/questionType";
 import { ListItem, ListItemLeading, ListItemContent, ListItemTitle, ListItemTrailing } from "@/shared/ui/list/ListPanel";
 import styles from "./GradingWorkbench.module.scss";
 
@@ -104,7 +104,6 @@ export function WorkbenchQuestionRail({
       )}
       <nav className={styles.railList} aria-label={t("workbench.questions", "題目")}>
         {units.map((unit) => {
-          const TypeIcon = unit.questionType ? EXAM_QUESTION_TYPE_ICON[unit.questionType] : GroupObjects;
           return (
             <ListItem
               key={unit.id}
@@ -115,7 +114,7 @@ export function WorkbenchQuestionRail({
             >
               <ListItemLeading>
                 <span className={styles.railLabel}>{unit.label}</span>
-                {!workspace && <TypeIcon size={16} />}
+                {!workspace && <QuestionType type={unit.questionType ?? "group"} display="icon" decorative />}
               </ListItemLeading>
               <ListItemContent>
                 <ListItemTitle><span title={unit.title}>{unit.title}</span></ListItemTitle>

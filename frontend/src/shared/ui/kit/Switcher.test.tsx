@@ -33,3 +33,14 @@ it("keeps action items apart from the list behind a separator", () => {
   const children = [...menu.querySelectorAll("[role=menuitem], [role=separator]")].map((node) => node.getAttribute("role") === "separator" ? "|" : node.textContent);
   expect(children).toEqual(["期中考", "期末考", "|", "建立"]);
 });
+
+it("shows only the icon on a square trigger when given one", () => {
+  const onSelect = vi.fn();
+  render(<Switcher label="更多" icon={<svg data-testid="more" />} items={[{ id: "rename", label: "重新命名" }]} onSelect={onSelect} />);
+  const trigger = screen.getByRole("button", { name: "更多" });
+  expect(trigger).toHaveAttribute("data-square", "true");
+  expect(trigger).not.toHaveTextContent("更多");
+  fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false });
+  fireEvent.click(screen.getByRole("menuitem", { name: "重新命名" }));
+  expect(onSelect).toHaveBeenCalledWith("rename");
+});

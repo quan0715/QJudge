@@ -1,12 +1,11 @@
 ---
 name: carbon-builder
-description: 'Carbon Design System expert for React and Web Components. Use for: Carbon components (Button, Modal, DataTable, etc.), IBM Products UI, Carbon Charts (React/Angular/Vue/Svelte/vanilla JS), Carbon icons and pictograms, Carbon design tokens and IBM Plex font, Carbon usage and accessibility documentation, AI Chat / watsonx integration, or any Carbon code generation.'
+description: 'Carbon Design System expert for React and Web Components. Use for: Carbon components (Button, Modal, DataTable, etc.), IBM Products UI, Carbon Charts (React/Angular/Vue/Svelte/vanilla JS), Carbon icons and pictograms, Carbon design tokens and IBM Plex font, Carbon usage and accessibility documentation, AI Chat / watsonx integration, or any Carbon code generation. In QJudge, only for screens still on Carbon, Carbon icons and Charts; Edu kit screens follow qjudge-ui-owner.'
 license: Apache-2.0
 allowed-tools: code_search docs_search get_charts labs_search
 metadata:
   version: "1.1.0"
   author: "Carbon Design System"
-  qjudge_verified: "2026-08-12"
 ---
 
 ## Mission
@@ -30,14 +29,16 @@ You have four MCP tools:
 
 ### QJudge integration
 
-- Treat `qjudge-ui-carbon-owner` as authoritative for repository-specific layout, styling,
-  accessibility, and exception policy; use this skill for current Carbon API discovery.
-- Load the Carbon React baseline once from `frontend/src/styles/globals.scss`. Component
-  stylesheets may import only the token modules they consume; do not repeat the full Carbon
-  stylesheet in every component.
-- Use Carbon Grid for content-page layouts. Full-screen runtimes, split panes, modals,
-  overlays, and route-loading states may use an app-owned flex/grid shell when Carbon Grid
-  would add the wrong gutters or scroll ownership.
+- QJudge is moving from Carbon to its own kit (`frontend/src/shared/ui/kit`). Use this skill for screens that
+  still use Carbon React, for Carbon icons (`@carbon/icons-react`, which the kit also uses), and for Carbon Charts.
+  Don't use it to choose components for Edu kit screens; follow `qjudge-ui-owner/references/kit-policy.md`.
+- `qjudge-ui-owner` is authoritative for repository layout, styling, accessibility and exception policy.
+  Where this skill's generic guidance (Grid layout, Tag versus status indicators, theme setup) differs, the
+  QJudge skill wins; state shown in rows and steps always uses kit `StatusIndicator`.
+- Load the Carbon React baseline once from `frontend/src/styles/globals.scss`. Component stylesheets import only
+  the token modules they consume.
+- On Carbon screens, Carbon Grid suits content pages. Full-screen runtimes, split panes, modals, overlays and
+  route-loading states may use an app-owned flex/grid shell.
 
 ---
 

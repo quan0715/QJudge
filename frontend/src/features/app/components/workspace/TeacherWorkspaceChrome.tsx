@@ -5,19 +5,43 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import type { Classroom } from "@/core/entities/classroom.entity";
 import { useAuth } from "@/features/auth/contexts/AuthContext";
+import { QJudgeChatPanel } from "@/features/chatbot/components/chat-ui/QJudgeChatPanel";
 import { WorkspaceShell } from "@/features/chatbot/components/workspace/WorkspaceShell";
 import { CreateClassroomModal } from "@/features/classroom/components/CreateClassroomModal";
 import { sortClassroomsByRole } from "@/features/classroom/domain/classroomLanding";
 import { createClassroom, getClassrooms } from "@/infrastructure/api/repositories/classroom.repository";
 import { usePublishPageContext } from "@/shared/contexts/PageContextProvider";
 import { EntityMark } from "@/shared/ui/avatar";
-import { FlushToolbar, Switcher, ToolbarBrand, ToolbarDivider, ToolbarSpacer } from "@/shared/ui/kit";
+import { AppShellMenuButton, AppShellSidePanel, FlushToolbar, Switcher, ToolbarBrand, ToolbarDivider, ToolbarSpacer } from "@/shared/ui/kit";
+import { useWorkspace } from "@/features/app/contexts/WorkspaceContext";
 import { UserMenu } from "../UserMenu";
 import { AiAssistantNavButton } from "./AiAssistantNavButton";
+import { DOCKED_PANEL_WIDTH, useDockedPanelWidth } from "./useDockedPanelWidth";
 import styles from "./TeacherWorkspaceChrome.module.scss";
 
+/**
+ * The teacher shell. On desktop the AI assistant docks as a second card beside the page's
+ * AppShell; on phones WorkspaceShell keeps it as a bottom sheet.
+ */
 export function TeacherWorkspaceFrame({ children }: { children: ReactNode }) {
-  return <WorkspaceShell omitAppSidebar omitTopNav>{children}</WorkspaceShell>;
+  const { t } = useTranslation("common");
+  const { isMobile, right } = useWorkspace();
+  const docked = !isMobile && right.isOpen;
+  const [panelWidth, setPanelWidth] = useDockedPanelWidth();
+  return (
+    <WorkspaceShell omitAppSidebar omitTopNav omitDesktopDock>
+      <AppShellSidePanel
+        label={t("workspaceTopNav.aiAssistant", "AI 助教")}
+        content={docked ? <QJudgeChatPanel mode="sidebar" docked onClose={right.close} /> : null}
+        width={panelWidth}
+        minWidth={DOCKED_PANEL_WIDTH.min}
+        maxWidth={DOCKED_PANEL_WIDTH.max}
+        onResize={setPanelWidth}
+      >
+        {children}
+      </AppShellSidePanel>
+    </WorkspaceShell>
+  );
 }
 
 /** The QJudge @Edu logo at the start of every teacher bar, linking back to the classrooms. */
@@ -30,7 +54,7 @@ export function TeacherBrand() {
 }
 
 export function TeacherWorkspaceActions() {
-  return <><ToolbarDivider /><AiAssistantNavButton /><UserMenu square /></>;
+  return <><ToolbarDivider /><AiAssistantNavButton flush /><UserMenu square /></>;
 }
 
 export function StandaloneWorkspaceTopBar({
@@ -43,9 +67,12 @@ export function StandaloneWorkspaceTopBar({
   const { t } = useTranslation("classroom");
   return (
     <FlushToolbar label={t("classroomPage.navigation", "教室導覽")}>
+      <AppShellMenuButton />
       <TeacherBrand />
-      <ToolbarDivider />
-      <TeacherClassroomSwitcher fallbackLabel={label} currentSection={currentSection} />
+      <span className={styles.desktopSwitcher}>
+        <ToolbarDivider />
+        <TeacherClassroomSwitcher fallbackLabel={label} currentSection={currentSection} />
+      </span>
       <ToolbarSpacer />
       <TeacherWorkspaceActions />
     </FlushToolbar>

@@ -72,3 +72,17 @@ describe("AiAssistantNavButton", () => {
     expect(screen.queryByRole("button", { name: "AI 助教" })).not.toBeInTheDocument();
   });
 });
+
+describe("AiAssistantNavButton in a flush toolbar", () => {
+  it("is a square bar segment that keeps the pressed state", () => {
+    workspace.right = { isAllowed: true, isDisabled: false, isOpen: true, toggle: vi.fn() };
+    activity.state = { status: "ready" };
+    render(<AiAssistantNavButton flush />);
+
+    const button = screen.getByRole("button", { name: "AI 助教" });
+    expect(button).toHaveAttribute("data-square", "true");
+    expect(button).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(button);
+    expect(workspace.right.toggle).toHaveBeenCalledTimes(1);
+  });
+});

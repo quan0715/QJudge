@@ -1,25 +1,25 @@
-import { Tag } from "@carbon/react";
 import { useTranslation } from "react-i18next";
+import { PendingFilled } from "@carbon/icons-react";
+import { StatusIndicator, type StatusSpec } from "@/shared/ui/kit";
 import type { BatchQuestionStatus } from "./batchGradingModel";
 
-type TagType = "gray" | "blue" | "magenta" | "green" | "red" | "warm-gray" | "purple";
-
-const STATUS_TAG: Partial<Record<BatchQuestionStatus, { type: TagType; key: string }>> = {
-  queued: { type: "gray", key: "queued" },
-  running: { type: "blue", key: "running" },
-  "awaiting-approval": { type: "magenta", key: "awaitingApproval" },
-  completed: { type: "green", key: "completed" },
-  failed: { type: "red", key: "failed" },
-  cancelled: { type: "warm-gray", key: "cancelled" },
+/** Batch AI grading per question: waits, runs, waits for the teacher to approve, then settles. */
+export const BATCH_STATUS: Partial<Record<BatchQuestionStatus, StatusSpec & { key: string }>> = {
+  queued: { tone: "neutral", key: "queued" },
+  running: { tone: "accent", key: "running" },
+  "awaiting-approval": { tone: "accent", icon: PendingFilled, key: "awaitingApproval" },
+  completed: { tone: "success", key: "completed" },
+  failed: { tone: "danger", key: "failed" },
+  cancelled: { tone: "neutral", key: "cancelled" },
 };
 
 export function BatchStatusTag({ status }: { status: BatchQuestionStatus }) {
   const { t } = useTranslation("contest");
-  const config = STATUS_TAG[status];
+  const config = BATCH_STATUS[status];
   if (!config) return null;
   return (
-    <Tag type={config.type} size="sm">
+    <StatusIndicator tone={config.tone} icon={config.icon}>
       {t(`grading.batch.status.${config.key}`)}
-    </Tag>
+    </StatusIndicator>
   );
 }

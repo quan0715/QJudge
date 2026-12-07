@@ -8,6 +8,7 @@ import {
   Location,
   StopFilled,
   Warning,
+  WarningAltFilled,
 } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import { Button, TextArea, Callout, DismissibleTag } from "@carbon/react";
@@ -20,6 +21,7 @@ import { SessionBadges } from "./SessionBadges";
 import { ThinkingIndicator } from "./ThinkingIndicator";
 import { useSessionBadgeSummary } from "./useSessionBadgeSummary";
 import { ModelSelect } from "@/shared/ai/ModelSelect";
+import { Switcher, Tag, ToolbarDivider, ToolbarSegment, ToolbarSpacer } from "@/shared/ui/kit";
 import styles from "./ComposerBar.module.scss";
 
 const TEXTAREA_MAX_HEIGHT = 160; // sync with $chat-textarea-max-height in _variables.scss
@@ -48,6 +50,8 @@ interface ComposerBarProps {
   /** Where the next message will say the user is; null hides the chip. */
   pageContextLabel?: string | null;
   onDismissPageContext?: () => void;
+  /** The docked panel's composer: a hairline-topped section of the card with a flush action row. */
+  flush?: boolean;
 }
 
 export function ComposerBar({
@@ -71,6 +75,7 @@ export function ComposerBar({
   messages,
   pageContextLabel,
   onDismissPageContext,
+  flush = false,
 }: ComposerBarProps) {
   const { t } = useTranslation("chatbot");
   const displayPlaceholder = placeholder || t("ui.inputPlaceholder");
@@ -155,17 +160,29 @@ export function ComposerBar({
     e.target.value = "";
   }, [onAddAttachments]);
 
+  const selectedModel = models.find((model) => model.id === selectedModelId);
   const modelOptions = models.map((model) => ({
     id: model.id,
     label: model.displayName,
   }));
 
   return (
-    <div className={styles.bar}>
+    <div className={flush ? styles.flushBar : styles.bar}>
       {isStreaming && <ThinkingIndicator messages={messages} />}
       {hasStatusBlock && (
         <div className={styles.statusStack}>
-          {modelNotice && (
+          {modelNotice && flush && (
+            <p className={styles.flushNotice} role="alert">
+              <WarningAltFilled size={16} aria-hidden="true" className={styles.flushNoticeIcon} />
+              <span className={styles.flushNoticeText}>{modelNotice}</span>
+              {onModelNoticeRetry && (
+                <button type="button" className={styles.flushRetry} onClick={onModelNoticeRetry}>
+                  {t("ui.retry")}
+                </button>
+              )}
+            </p>
+          )}
+          {modelNotice && !flush && (
             <Callout
               kind="warning"
               lowContrast
@@ -186,6 +203,16 @@ export function ComposerBar({
 
       {pageContextLabel && onDismissPageContext && (
         <div className={styles.pageContextRow}>
+          {flush ? (
+            <Tag
+              icon={<Location size={14} aria-hidden="true" />}
+              title={pageContextLabel}
+              onDismiss={disabled ? undefined : onDismissPageContext}
+              dismissLabel={t("ui.pageContextDismiss", "不附帶目前頁面")}
+            >
+              {pageContextLabel}
+            </Tag>
+          ) : (
           <DismissibleTag
             size="sm"
             type="cool-gray"
@@ -196,6 +223,7 @@ export function ComposerBar({
             onClose={onDismissPageContext}
             disabled={disabled}
           />
+          )}
         </div>
       )}
 
@@ -245,6 +273,22 @@ export function ComposerBar({
           </div>
         )}
         {badgeSummary.hasAny && messages && <SessionBadges messages={messages} inline />}
+        {flush ? (
+          <textarea
+            ref={textareaRef}
+            id={`chat-message-${inputId}`}
+            className={styles.flushInput}
+            aria-label={t("ui.inputAriaLabel", "輸入訊息")}
+            value={value}
+            placeholder={displayPlaceholder}
+            rows={2}
+            disabled={disabled}
+            onChange={handleChange}
+            onKeyDown={handleKeyDown}
+            onCompositionStart={() => { composingRef.current = true; }}
+            onCompositionEnd={() => { composingRef.current = false; }}
+          />
+        ) : (
         <TextArea
           ref={textareaRef}
           value={value}
@@ -261,7 +305,38 @@ export function ComposerBar({
           rows={2}
           disabled={disabled}
         />
+        )}
 
+        {flush ? (
+          <div className={styles.flushRow} role="group" aria-label={t("ui.composerActions", "訊息操作")}>
+            <ToolbarSegment
+              square
+              aria-label={t("ui.addAttachment")}
+              title={t("ui.addAttachment")}
+              disabled={!canUpload}
+              onClick={handlePickFile}
+            >
+              <Add size={18} aria-hidden="true" />
+            </ToolbarSegment>
+            <ToolbarDivider />
+            <Switcher
+              label={selectedModel?.displayName ?? t("ui.modelUnavailable", "無可用模型")}
+              items={models.map((model) => ({ id: model.id, label: model.displayName, current: model.id === selectedModelId }))}
+              onSelect={onModelChange}
+              disabled={disabled || isStreaming || models.length === 0}
+            />
+            <ToolbarSpacer />
+            {isStreaming ? (
+              <ToolbarSegment square className={styles.flushSend} aria-label={t("ui.stopGenerating")} title={t("ui.stopGenerating")} onClick={onStop}>
+                <StopFilled size={16} aria-hidden="true" />
+              </ToolbarSegment>
+            ) : (
+              <ToolbarSegment square className={styles.flushSend} aria-label={t("ui.send", "送出")} title={t("ui.send", "送出")} disabled={!canSubmit} onClick={handleSubmit}>
+                <ArrowUp size={18} aria-hidden="true" />
+              </ToolbarSegment>
+            )}
+          </div>
+        ) : (
         <div className={styles.toolbar} role="group" aria-label={t("ui.composerActions", "訊息操作")}>
           <Button kind="ghost" size="lg" hasIconOnly renderIcon={Add}
             iconDescription={t("ui.addAttachment")} tooltipAlignment="start"
@@ -285,6 +360,7 @@ export function ComposerBar({
               onClick={handleSubmit} disabled={!canSubmit} />
           )}
         </div>
+        )}
       </div>
     </div>
   );

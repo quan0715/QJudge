@@ -95,6 +95,31 @@ export function buildPrepareReadiness(input: {
   };
 }
 
+export interface TicketEndpoint {
+  time: string;
+  date: string;
+  weekday: string;
+}
+
+export function formatTicketEndpoint(
+  iso: string | undefined,
+  locale = "zh-TW",
+): TicketEndpoint | null {
+  if (!iso) return null;
+  const dateObj = new Date(iso);
+  if (Number.isNaN(dateObj.getTime())) return null;
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const time = `${pad(dateObj.getHours())}:${pad(dateObj.getMinutes())}`;
+  const date = `${dateObj.getFullYear()}/${pad(dateObj.getMonth() + 1)}/${pad(dateObj.getDate())}`;
+  let weekday = "";
+  try {
+    weekday = new Intl.DateTimeFormat(locale || "zh-TW", { weekday: "short" }).format(dateObj);
+  } catch {
+    weekday = "";
+  }
+  return { time, date, weekday };
+}
+
 export function buildPaperBreakdown(questions: ExamQuestion[]): PrepareBreakdown {
   const counts = new Map<ExamQuestionType, number>();
   let totalScore = 0;

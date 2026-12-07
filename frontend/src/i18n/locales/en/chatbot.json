@@ -65,6 +65,9 @@
     "toolObjectFields": "{{count}} fields",
     "toolTechnicalDetails": "View technical details",
     "useSkill": "Use skill {{skillName}}",
-    "welcome": "Hello! I am QJudge AI Assistant, how can I help you?"
+    "welcome": "Hello! I am QJudge AI Assistant, how can I help you?",
+    "newChat": "New chat",
+    "renameChat": "Rename chat",
+    "moreSteps": "+ {{count}} more steps"
   }
 }

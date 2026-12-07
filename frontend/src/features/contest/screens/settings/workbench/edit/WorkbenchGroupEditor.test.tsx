@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ExamPaperBlock } from "@/core/entities/contest.entity";
 import { paperFixture } from "./workbenchEdit.fixture";
@@ -82,11 +82,13 @@ describe("group editor", () => {
       );
     }
     render(<View />);
+    const section = screen.getByRole("button", { name: /Prompt c2/, expanded: false }).closest("section")!;
+    const scroll = vi.spyOn(section, "scrollIntoView").mockImplementation(() => {});
     fireEvent.click(screen.getByRole("button", { name: "編輯 2(b)" }));
     expect(await screen.findByRole("textbox", { name: "題目敘述" })).toHaveValue(
       "Prompt c2",
     );
-    expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
+    await waitFor(() => expect(scroll).toHaveBeenCalledWith({ block: "start", behavior: "smooth" }));
   });
   it.each([false, true])("saves the group title with attempts locked=%s", async (locked) => {
     vi.useFakeTimers();

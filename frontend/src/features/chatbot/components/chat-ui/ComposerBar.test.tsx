@@ -226,3 +226,42 @@ describe("ComposerBar page context chip", () => {
     ).not.toBeInTheDocument();
   });
 });
+
+describe("ComposerBar in the docked panel", () => {
+  const models = [{ id: "fast", displayName: "Fast" }, { id: "deep", displayName: "Deep" }];
+
+  it("sends from a square button at the end of the flush row", () => {
+    const onSend = vi.fn().mockResolvedValue(true);
+    render(<ComposerBar {...baseProps} flush attachments={[]} onSend={onSend} />);
+    const send = screen.getByRole("button", { name: /send|送出/i });
+    expect(send).toHaveAttribute("data-square", "true");
+    fireEvent.click(send);
+    expect(onSend).toHaveBeenCalledOnce();
+  });
+
+  it("switches the model from the row's model segment", () => {
+    const onModelChange = vi.fn();
+    render(<ComposerBar {...baseProps} flush attachments={[]} models={models} onModelChange={onModelChange} />);
+    fireEvent.pointerDown(screen.getByRole("button", { name: "Fast" }), { button: 0, ctrlKey: false });
+    fireEvent.click(screen.getByRole("menuitem", { name: "Deep" }));
+    expect(onModelChange).toHaveBeenCalledWith("deep");
+  });
+
+  it("shows a model problem as one line with a retry link", () => {
+    const onRetry = vi.fn();
+    render(<ComposerBar {...baseProps} flush attachments={[]} modelNotice="AI 服務暫時無法使用" onModelNoticeRetry={onRetry} />);
+    const line = screen.getByRole("alert");
+    expect(line).toHaveTextContent("AI 服務暫時無法使用");
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: /retry|重試/i }));
+    expect(onRetry).toHaveBeenCalledOnce();
+  });
+
+  it("keeps the page context dismissible", () => {
+    const onDismiss = vi.fn();
+    render(<ComposerBar {...baseProps} flush attachments={[]} pageContextLabel="資工一甲 / 期中考" onDismissPageContext={onDismiss} />);
+    expect(screen.getByText("資工一甲 / 期中考")).toHaveAttribute("title", "資工一甲 / 期中考");
+    fireEvent.click(screen.getByRole("button", { name: "不附帶目前頁面" }));
+    expect(onDismiss).toHaveBeenCalledOnce();
+  });
+});

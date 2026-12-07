@@ -3128,7 +3128,12 @@
     "student": "Student",
     "answer": "Answer",
     "comment": "Feedback",
-    "sourceHeader": "Source",
+    "statusHeader": "Status",
+    "status": {
+      "appealAwaitingStaff": "Appeal to answer",
+      "appealOpen": "Appeal open",
+      "appealsAwaitingCount": "{{count}} appeals to answer"
+    },
     "questionAiTitle": "AI grade question {{number}}",
     "points": "{{count}} pts",
     "nothingToRegrade": "This question has no AI-written scores to regrade",

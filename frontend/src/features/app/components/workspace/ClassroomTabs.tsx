@@ -7,7 +7,7 @@ import {
   CLASSROOM_PANEL_ALIASES,
   getClassroomPanels,
   type ClassroomAdminPanelId,
-} from "@/features/classroom/components/ClassroomAdminLayout";
+} from "@/features/classroom/domain/classroomPanels";
 import { CLASSROOM_OPEN_SETTINGS_QUERY } from "@/features/classroom/constants/classroomUrlParams";
 import { useMediaQuery } from "@/shared/hooks/useMediaQuery";
 import styles from "./ClassroomTabs.module.scss";

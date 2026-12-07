@@ -1,3 +1,4 @@
+import { QuestionType, useQuestionTypeLabel } from "@/shared/ui/questionType";
 import { useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
@@ -88,9 +89,7 @@ const QuestionPreviewPanel = ({ question, bank }: { question: BankQuestion; bank
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: "1rem" }}>
           <span style={{ fontWeight: 600, display: "flex", alignItems: "center", gap: "0.5rem" }}>
             {t("contest:answering.submit.questionPreview", { index: Number(question.order || 0) + 1 })}
-            <Tag size="sm" type={TYPE_COLOR[resolveExamQuestionType(question)] as never}>
-              {t(`common:questionType.label.${resolveExamQuestionType(question)}`)}
-            </Tag>
+            <QuestionType type={resolveExamQuestionType(question)} />
           </span>
           <span style={{ fontSize: "0.875rem", color: "var(--cds-text-helper)" }}>
             {examQ.score} {t("contest:scoreboard.status.pts")}
@@ -111,14 +110,6 @@ const QuestionPreviewPanel = ({ question, bank }: { question: BankQuestion; bank
   }
 
   return <ProblemPreview problem={toBankProblemDetail(question)} compact />;
-};
-
-const TYPE_COLOR: Record<string, string> = {
-  true_false: "teal",
-  single_choice: "blue",
-  multiple_choice: "purple",
-  short_answer: "cyan",
-  essay: "magenta",
 };
 
 // ---------------------------------------------------------------------------
@@ -242,6 +233,7 @@ const QuestionEditModal = ({
   onSaved,
 }: QuestionEditModalProps) => {
   const { t } = useTranslation("common");
+  const questionKindLabel = useQuestionTypeLabel();
 
   const isCoding = question?.questionType === "coding";
 
@@ -259,7 +251,7 @@ const QuestionEditModal = ({
   const isExam = question.questionType === "exam";
   const examType = isExam ? resolveExamQuestionType(question) : null;
   const heading = isExam
-    ? `#${Number(question.order || 0) + 1} · ${t(`questionType.label.${examType}`, examType || "")}`
+    ? `#${Number(question.order || 0) + 1} · ${examType ? questionKindLabel(examType) : ""}`
     : getQuestionDisplayTitle(question);
 
   if (isCoding) {

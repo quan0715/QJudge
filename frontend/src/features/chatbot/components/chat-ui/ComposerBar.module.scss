@@ -149,3 +149,116 @@
 
 .spinningIcon { animation: spin 1s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
+
+/* Docked panel: the composer is the bottom section of the card, under one hairline. */
+.flushBar {
+  flex-shrink: 0;
+  min-width: 0;
+  border-top: 1px solid var(--qj-border);
+  background: var(--qj-surface);
+  color: var(--qj-text);
+  font-family: var(--qj-font);
+  font-size: 14px;
+  transition: border-color 150ms;
+
+  &:focus-within {
+    border-top-color: var(--qj-border-strong);
+  }
+
+  .statusStack,
+  .pageContextRow,
+  .pendingFileList {
+    margin: 0;
+    padding: 10px 16px 0;
+  }
+}
+
+.flushNotice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  color: var(--qj-text-secondary);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.flushNoticeIcon {
+  flex: none;
+  fill: var(--qj-warning);
+}
+
+.flushNoticeText {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.flushRetry {
+  flex: none;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--qj-text);
+  font: inherit;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--qj-focus);
+    outline-offset: 2px;
+  }
+}
+
+.flushInput {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 64px;
+  max-height: $chat-textarea-max-height;
+  margin: 0;
+  padding: 10px 16px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--qj-text);
+  font: inherit;
+  line-height: 22px;
+  resize: none;
+
+  &::placeholder {
+    color: var(--qj-text-muted);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+  }
+}
+
+.flushRow {
+  display: flex;
+  align-items: stretch;
+  box-sizing: border-box;
+  min-width: 0;
+  height: calc(var(--qj-bar) + 1px);
+  border-top: 1px solid var(--qj-border);
+}
+
+button.flushSend {
+  background: var(--qj-text);
+  color: var(--qj-surface);
+
+  &:hover {
+    background: var(--qj-text-secondary);
+  }
+
+  &:disabled {
+    background: var(--qj-surface-selected);
+    color: var(--qj-text-muted);
+  }
+}

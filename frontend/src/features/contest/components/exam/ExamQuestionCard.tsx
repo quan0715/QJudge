@@ -1,10 +1,10 @@
+import { QuestionType, useQuestionTypeLabel } from "@/shared/ui/questionType";
 import { type FC, memo, useRef, useLayoutEffect, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
   RadioButton,
   RadioButtonGroup,
   Checkbox,
-  Tag,
   IconButton,
 } from "@carbon/react";
 import { Flag, FlagFilled, DocumentBlank, Home } from "@carbon/icons-react";
@@ -25,14 +25,6 @@ import ExamQuestionGroupStem from "./ExamQuestionGroupStem";
 import { PanelHeader } from "@/shared/layout/PanelHeader";
 import { SolverLayout } from "@/shared/layout/SolverLayout";
 import styles from "./ExamQuestionCard.module.scss";
-
-const TYPE_COLORS: Record<ExamQuestionType, string> = {
-  true_false: "teal",
-  single_choice: "blue",
-  multiple_choice: "purple",
-  short_answer: "cyan",
-  essay: "magenta",
-};
 
 const OptionMarkdownLabel: FC<{ letter: string; children: string }> = ({
   letter,
@@ -89,6 +81,7 @@ export const ExamQuestionCard: FC<ExamQuestionCardProps> = memo(({
   onToggleMark,
 }) => {
   const { t } = useTranslation(["contest", "common"]);
+  const questionKindLabel = useQuestionTypeLabel();
   const isObjective = question.questionType === "single_choice"
     || question.questionType === "multiple_choice"
     || question.questionType === "true_false";
@@ -254,7 +247,7 @@ export const ExamQuestionCard: FC<ExamQuestionCardProps> = memo(({
         <div className={styles.header}>
           <span className={styles.label}>
             {t("answering.submit.questionPreview", { index: displayLabel ?? index + 1 })}
-            <span className={styles.typeChip}>{t(`answering.questionTypes.${question.questionType}`)}</span>
+            <span className={styles.typeChip}><QuestionType type={question.questionType} display="label" /></span>
           </span>
           <div className={styles.headerRight}>
             {onBackToDashboard && <IconButton kind="ghost" size="sm" label={t("contestShell.backToContestHome", "返回競賽主頁")} onClick={onBackToDashboard}><Home size={16} /></IconButton>}
@@ -324,7 +317,7 @@ export const ExamQuestionCard: FC<ExamQuestionCardProps> = memo(({
               </MarkdownRenderer>
             ) : null}
             {" "}<span className={styles.objectiveMeta}>
-              （{t(`answering.questionTypes.${question.questionType}`)}，{roundScore(question.score)} {t("scoreboard.status.pts")}）
+              （{questionKindLabel(question.questionType)}，{roundScore(question.score)} {t("scoreboard.status.pts")}）
             </span>
             {markButton}
           </div>
@@ -333,9 +326,7 @@ export const ExamQuestionCard: FC<ExamQuestionCardProps> = memo(({
       <div className={styles.header}>
         <span className={styles.label}>
           {displayLabel ?? index + 1}.
-          <Tag size="sm" type={TYPE_COLORS[question.questionType] as never}>
-            {t(`answering.questionTypes.${question.questionType}`)}
-          </Tag>
+          <span className={styles.typeLabel}><QuestionType type={question.questionType} /></span>
         </span>
         <div className={styles.headerRight}>
           {markButton}

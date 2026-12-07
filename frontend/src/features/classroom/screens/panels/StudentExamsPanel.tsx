@@ -7,7 +7,7 @@ import type {
   ClassroomDetail,
   ClassroomMyResult,
 } from "@/core/entities/classroom.entity";
-import { Button, ListRow, Numeral, SectionHeader, Tag } from "@/shared/ui/kit";
+import { Button, ExamTypeIllustration, ListRow, Numeral, SectionHeader, Tag } from "@/shared/ui/kit";
 import { formatScoreCompact } from "@/shared/utils/scoreFormat";
 import {
   examRowDateMs,
@@ -130,6 +130,7 @@ export const StudentExamsPanel: React.FC<StudentExamsPanelProps> = ({
         key={contest.contestId}
         month={date ? monthFormat.format(date) : ""}
         day={date ? String(date.getDate()) : "—"}
+        leading={<ExamTypeIllustration type={contest.contestType} size="sm" />}
         title={contest.contestName}
         meta={meta}
         trailing={trailing}

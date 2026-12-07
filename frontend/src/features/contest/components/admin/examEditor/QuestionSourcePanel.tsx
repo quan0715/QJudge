@@ -6,7 +6,7 @@ import type { BankQuestion, QuestionBank } from "@/core/entities/question-bank.e
 import { QuestionBankPreviewCard } from "@/features/question-banks/components/QuestionBankPreviewCard";
 import { getQuestionDisplayTitle } from "@/features/question-banks/components/questionBankProblemManagement.utils";
 import { listMine, listQuestions } from "@/infrastructure/api/repositories/questionBank.repository";
-import { EXAM_QUESTION_TYPE_ICON } from "@/shared/ui/examQuestionTypeVisual";
+import { QUESTION_KIND_ICON, useQuestionTypeLabel } from "@/shared/ui/questionType";
 import styles from "./QuestionSourcePanel.module.scss";
 import composeStyles from "./CodingCompose.module.scss";
 import {
@@ -50,6 +50,7 @@ const QuestionSourcePanel = ({
   onAddTemplate,
 }: QuestionSourcePanelProps) => {
   const { t } = useTranslation("contest");
+  const questionKindLabel = useQuestionTypeLabel();
   const [activeTab, setActiveTab] = useState<"add" | "bank">(initialTab);
   const [banks, setBanks] = useState<QuestionBank[]>([]);
   const [questions, setQuestions] = useState<BankQuestion[]>([]);
@@ -402,7 +403,7 @@ const QuestionSourcePanel = ({
                     </button>
                   </div>
                   {QUESTION_TYPE_ORDER.map((type) => {
-                    const Icon = EXAM_QUESTION_TYPE_ICON[type];
+                    const Icon = QUESTION_KIND_ICON[type];
                     return (
                       <div key={type} data-testid={`question-source-exam-type-${type}`}>
                         <button
@@ -421,7 +422,7 @@ const QuestionSourcePanel = ({
                             </span>
                             <div className={styles.typeInfo}>
                               <div className={styles.sourceItemTitle}>
-                                {t(`common:questionType.label.${type}`, type)}
+                                {questionKindLabel(type)}
                               </div>
                               <div className={styles.typeDesc}>
                                 {t(`common:questionType.description.${type}`, "")}

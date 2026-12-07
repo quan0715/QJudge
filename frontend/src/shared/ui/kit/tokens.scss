@@ -123,3 +123,34 @@
   --cds-focus: var(--qj-focus);
   --cds-border-interactive: var(--qj-text);
 }
+
+/*
+ * The status palette, in one place. Anything that shows a state sets data-status-tone and paints
+ * with --qj-status (icon, fill, bar) or --qj-status-soft (a quiet cell background).
+ * neutral waits · accent is in progress · success is settled · warning asks for action · danger failed.
+ * Labels: StatusIndicator (kit). Tone of each domain state: one map per domain, never inline.
+ */
+[data-status-tone] {
+  --qj-status: var(--qj-text-muted);
+  --qj-status-soft: transparent;
+}
+
+[data-status-tone="accent"] {
+  --qj-status: var(--qj-focus);
+  --qj-status-soft: color-mix(in srgb, var(--qj-focus) 12%, var(--qj-surface));
+}
+
+[data-status-tone="success"] {
+  --qj-status: var(--qj-success);
+  --qj-status-soft: var(--qj-success-soft);
+}
+
+[data-status-tone="warning"] {
+  --qj-status: var(--qj-warning);
+  --qj-status-soft: var(--qj-warning-soft);
+}
+
+[data-status-tone="danger"] {
+  --qj-status: var(--qj-danger);
+  --qj-status-soft: var(--qj-danger-soft);
+}

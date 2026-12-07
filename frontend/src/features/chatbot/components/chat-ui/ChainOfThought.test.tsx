@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { CopilotToolPart } from "@copilot";
 
 import { ChainOfThought } from "./ChainOfThought";
+import { QJudgeChatPresentationContext } from "./qJudgeChatPresentationContext";
 
 const task = (overrides: Partial<CopilotToolPart> = {}): CopilotToolPart => ({
   type: "tool",
@@ -113,5 +114,40 @@ describe("ChainOfThought subagents", () => {
     expect(screen.getByText("正在讀取作答")).toBeVisible();
     expect(screen.getByText("建立 rubric")).toBeVisible();
     expect(screen.getByText(/echo_tool/)).toBeVisible();
+  });
+});
+
+describe("ChainOfThought in the docked panel", () => {
+  const tool = (n: number): CopilotToolPart => ({
+    type: "tool",
+    toolCallId: `S${n}`,
+    toolName: `tool_${n}`,
+    state: "output-ready",
+  });
+  const docked = (ui: React.ReactNode) =>
+    render(
+      <QJudgeChatPresentationContext.Provider value={{ mode: "sidebar", docked: true }}>
+        {ui}
+      </QJudgeChatPresentationContext.Provider>,
+    );
+
+  it("lists steps as plain rows that open to show their details", () => {
+    docked(<ChainOfThought steps={[{ ...tool(1), input: { q: 1 } }]} isProcessing={false} />);
+
+    const row = screen.getByText("tool_1").closest("details");
+    expect(row).not.toBeNull();
+    fireEvent.click(within(row as HTMLElement).getByText("tool_1"));
+    expect(row).toHaveAttribute("open");
+    expect(within(row as HTMLElement).getByText(/"q": 1/)).toBeInTheDocument();
+  });
+
+  it("folds steps after the third behind one row", () => {
+    docked(<ChainOfThought steps={[1, 2, 3, 4, 5].map(tool)} isProcessing={false} />);
+
+    expect(screen.getByText("tool_3")).toBeInTheDocument();
+    expect(screen.queryByText("tool_4")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "＋ 2 個步驟" }));
+    expect(screen.getByText("tool_5")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /個步驟/ })).toBeNull();
   });
 });

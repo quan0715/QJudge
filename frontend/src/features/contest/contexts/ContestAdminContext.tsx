@@ -96,6 +96,8 @@ interface ContestAdminProviderProps {
   autoLoad?: boolean;
   /** Only panels that consume the whole-contest journal opt in. */
   loadEvents?: boolean;
+  /** Opt out in redesigned views that read online counts directly from participants. */
+  loadOverviewMetrics?: boolean;
 }
 
 export const ContestAdminProvider = (props: ContestAdminProviderProps) => {
@@ -105,7 +107,11 @@ export const ContestAdminProvider = (props: ContestAdminProviderProps) => {
 };
 
 const AdminDataProvider = ({
-  children, contestId, autoLoad = true, loadEvents = false,
+  children,
+  contestId,
+  autoLoad = true,
+  loadEvents = false,
+  loadOverviewMetrics = true,
 }: ContestAdminProviderProps) => {
   const rosterRequests = useRef({ issued: 0, settled: 0 });
   const [participantsStale, setParticipantsStale] = useState(false);
@@ -190,18 +196,25 @@ const AdminDataProvider = ({
   }, [contestId]);
 
   const refreshAllAdminData = useCallback(async () => {
-    await Promise.all([refreshAdminData(), refreshOverviewMetrics()]);
-  }, [refreshAdminData, refreshOverviewMetrics]);
+    await Promise.all([
+      refreshAdminData(),
+      ...(loadOverviewMetrics ? [refreshOverviewMetrics()] : []),
+    ]);
+  }, [loadOverviewMetrics, refreshAdminData, refreshOverviewMetrics]);
 
   useEffect(() => {
     if (!autoLoad || !contestId) return;
     // Participant and overview data do not depend on the event journal.
-    void Promise.all([refreshParticipants(), refreshOverviewMetrics()]).finally(
+    void Promise.all([
+      refreshParticipants(),
+      ...(loadOverviewMetrics ? [refreshOverviewMetrics()] : []),
+    ]).finally(
       () => setInitialLoading(false),
     );
   }, [
     autoLoad,
     contestId,
+    loadOverviewMetrics,
     refreshOverviewMetrics,
     refreshParticipants,
   ]);

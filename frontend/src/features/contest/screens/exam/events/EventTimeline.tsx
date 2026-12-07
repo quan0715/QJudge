@@ -6,6 +6,7 @@ import type { EventFeedItem } from "@/core/entities/contest.entity";
 import { getEventTypeIcon, getEventTypeLabel } from "@/features/contest/constants/eventTaxonomy";
 import { formatContestClockTime, formatContestMonthDay } from "@/features/contest/utils/contestTimeFormat";
 import { EventDetail } from "./EventDetail";
+import type { StatusTone } from "@/shared/ui/kit";
 import styles from "./EventTimeline.module.scss";
 
 type Props = {
@@ -18,7 +19,8 @@ type Props = {
 };
 
 const clock = (value: string) => formatContestClockTime(value, undefined, { includeSeconds: true, hour12: false });
-const tone = (event: EventFeedItem) => (event.priority === 0 ? "danger" : event.penalized ? "warning" : "neutral");
+/** An event on the shared status palette: critical ones failed the exam's rules, penalized ones ask for review. */
+const tone = (event: EventFeedItem): StatusTone => (event.priority === 0 ? "danger" : event.penalized ? "warning" : "neutral");
 
 /** The one list of exam events: newest first, a row per event, opening its detail in a dialog. */
 export function EventTimeline({ contestId, events, showStudent = false, onModalChange }: Props) {
@@ -46,7 +48,7 @@ export function EventTimeline({ contestId, events, showStudent = false, onModalC
             <Fragment key={event.incidentKey}>
               {newDay && <li role="separator" className={styles.day}>{date}</li>}
               <li>
-                <button type="button" className={styles.row} data-tone={tone(event)} data-penalized={event.penalized}
+                <button type="button" className={styles.row} data-status-tone={tone(event)} data-penalized={event.penalized}
                   data-student={showStudent || undefined} onClick={() => show(event)}>
                   <time className={styles.time} dateTime={event.firstAt}>{clock(event.firstAt)}</time>
                   <span className={styles.icon} aria-hidden="true">{createElement(getEventTypeIcon(event.eventType, event.priority), { size: 16 })}</span>
@@ -71,7 +73,7 @@ export function EventTimeline({ contestId, events, showStudent = false, onModalC
           {open && (
             <Dialog.Content key={open.incidentKey} className={styles.dialog} aria-describedby={undefined}>
               <header className={styles.dialogHead}>
-                <span className={styles.icon} data-tone={tone(open)} aria-hidden="true">
+                <span className={styles.icon} data-status-tone={tone(open)} aria-hidden="true">
                   {createElement(getEventTypeIcon(open.eventType, open.priority), { size: 20 })}
                 </span>
                 <div className={styles.dialogTitle}>

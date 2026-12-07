@@ -1,0 +1,62 @@
+// The rule sits 6px left of the card, at the centre of the 12px gutter, and runs the bar's height.
+// The title starts where the card's content does (6px + 20px from the rule).
+.header {
+  display: flex;
+  align-items: stretch;
+  flex: 0 0 auto;
+  min-width: 0;
+  height: var(--qj-bar);
+  border-left: 1px solid var(--qj-border);
+  background: var(--qj-canvas);
+  color: var(--qj-text);
+  font-family: var(--qj-font);
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.title {
+  display: flex;
+  min-width: 0;
+  flex-shrink: 1;
+
+  // The switcher's own padding plus this inset lines its text up with the card content.
+  > button {
+    max-width: 100%;
+    padding-left: 25px;
+    font-weight: 500;
+  }
+}
+
+.rename {
+  flex: 1;
+  min-width: 0;
+  margin: 8px 0 8px 19px;
+  padding: 0 6px;
+  border: 1px solid var(--qj-border-strong);
+  border-radius: var(--qj-radius-sm);
+  background: var(--qj-surface);
+  color: var(--qj-text);
+  font: inherit;
+  font-weight: 500;
+
+  &:focus-visible {
+    outline: 2px solid var(--qj-focus);
+    outline-offset: -1px;
+  }
+}
+
+.skeleton {
+  display: flex;
+  align-items: center;
+  padding-left: 25px;
+}
+
+.plainTitle {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding-left: 25px;
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+}

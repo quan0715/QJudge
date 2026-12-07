@@ -20,6 +20,10 @@ $bar: 4px;
   @media (max-width: 1056px) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
+  @media (max-width: 640px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .cell {
@@ -32,6 +36,10 @@ $bar: 4px;
 
   &[data-span="2"] {
     grid-column: span 2;
+
+    @media (max-width: 640px) {
+      grid-column: 1 / -1;
+    }
   }
 
   &[data-span="4"] {
@@ -40,6 +48,14 @@ $bar: 4px;
     @media (max-width: 1056px) {
       grid-column: span 2;
     }
+
+    @media (max-width: 640px) {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @media (max-width: 640px) {
+    padding: var(--qj-space-4);
   }
 }
 
@@ -102,6 +118,26 @@ $bar: 4px;
   color: var(--qj-text-muted);
 }
 
+.meterSkeleton {
+  margin-top: var(--qj-space-3);
+}
+
+.distributionSkeleton {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  align-items: end;
+  justify-items: center;
+  gap: 8px;
+  height: 112px;
+  margin-top: var(--qj-space-4);
+}
+
+.stacksSkeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
 /* Settings: the starting point in the top-left corner. */
 .settings {
   display: flex;
@@ -110,11 +146,24 @@ $bar: 4px;
   gap: var(--qj-space-5);
 }
 
+.nameRow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--qj-space-4);
+}
+
 .name {
   view-transition-name: exam-title;
   margin: 0;
+  min-width: 0;
   font-size: 28px;
   line-height: 36px;
+
+  @media (max-width: 640px) {
+    font-size: 22px;
+    line-height: 30px;
+  }
 }
 
 /* Exam facts in a two-column grid: label above value, the same gap both ways. */
@@ -123,6 +172,11 @@ $bar: 4px;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--qj-space-5);
   margin: 0;
+
+  @media (max-width: 640px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--qj-space-3);
+  }
 
   div {
     display: flex;
@@ -158,9 +212,9 @@ $bar: 4px;
   grid-column: 3 / span 2;
   grid-row: 1;
 
-  /* Under the settings on narrow screens, in one row of four. */
+  /* Preserve 2x2 bento grid under settings on narrow screens and phones. */
   @media (max-width: 1056px) {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-template-rows: auto;
     grid-column: 1 / -1;
     grid-row: auto;
@@ -185,6 +239,12 @@ $bar: 4px;
   color: var(--entry-ink);
   text-decoration: none;
   transition: background-color 150ms;
+
+  @media (max-width: 640px) {
+    min-height: 112px;
+    padding: var(--qj-space-3);
+    gap: var(--qj-space-3);
+  }
 
   &:hover {
     background: color-mix(in srgb, var(--entry-bg) 60%, transparent);
@@ -213,6 +273,11 @@ $bar: 4px;
   stroke-linecap: round;
   stroke-linejoin: round;
   transition: transform 200ms cubic-bezier(0.2, 0, 0, 1);
+
+  @media (max-width: 640px) {
+    width: 44px;
+    height: 34px;
+  }
 
   .paper {
     fill: var(--qj-surface);
@@ -259,6 +324,10 @@ $bar: 4px;
 .entryName {
   font-size: 17px;
   font-weight: 500;
+
+  @media (max-width: 640px) {
+    font-size: 15px;
+  }
 }
 
 .entryStatus {
@@ -267,7 +336,7 @@ $bar: 4px;
 }
 
 /* Attempts and grading: one ring inside the other. */
-/* In a narrow cell the ring shrinks to leave the legend its full width. */
+/* Explicit SVG width/height prevents WebKit flex collapse on tablet/mobile. */
 .rings {
   display: flex;
   align-items: center;
@@ -276,12 +345,21 @@ $bar: 4px;
   @media (max-width: 1200px) {
     gap: var(--qj-space-3);
   }
+
+  @media (max-width: 640px) {
+    gap: var(--qj-space-4);
+  }
 }
 
 .ringChart {
-  flex: 0 1 112px;
-  min-width: 48px;
-  aspect-ratio: 1;
+  flex: none;
+  width: 96px;
+  height: 96px;
+
+  @media (max-width: 640px) {
+    width: 80px;
+    height: 80px;
+  }
 }
 
 .ringTrack,

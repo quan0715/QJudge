@@ -1,0 +1,17 @@
+.type {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  min-width: 0;
+  white-space: nowrap;
+
+  svg {
+    flex: none;
+    fill: currentColor;
+  }
+}
+
+.label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

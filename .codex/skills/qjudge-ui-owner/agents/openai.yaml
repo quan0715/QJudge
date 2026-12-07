@@ -1,0 +1,4 @@
+interface:
+  display_name: "QJudge UI Owner"
+  short_description: "Edu kit and Carbon UI, tokens, layout, mobile actions, Storybook, and accessibility"
+  default_prompt: "Implement or review QJudge UI: kit components and --qj-*/--ex-* tokens on Edu screens, Carbon public APIs on screens not yet migrated, shared StatusIndicator and QuestionType, single-scroll-owner layouts, mobile primary actions, and accessible semantics."

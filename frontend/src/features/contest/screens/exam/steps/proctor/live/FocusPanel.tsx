@@ -5,6 +5,8 @@ import {
 } from "@carbon/icons-react";
 import type { ContestDetail, ContestParticipant } from "@/core/entities/contest.entity";
 import { Avatar } from "@/shared/ui/avatar";
+import { StatusIndicator } from "@/shared/ui/kit";
+import { EXAM_STATUS } from "@/features/contest/constants/statusTones";
 import { isParticipantLive } from "@/features/contest/domain/participantRoster";
 import { useContestAdmin } from "../../../../../contexts";
 import { useParticipantDashboard } from "../../../../../hooks/useParticipantDashboard";
@@ -70,7 +72,7 @@ export function FocusPanel({ classroomId, contest, participant, live, neighbours
       <div className={styles.identity}>
         <Avatar identity={studentId} name={name} size="lg" />
         <div className={styles.identityText}>
-          <p className={styles.status} data-status={status}>{t("examStatus." + status)}</p>
+          <p className={styles.status}><StatusIndicator {...EXAM_STATUS[status]}>{t("examStatus." + status)}</StatusIndicator></p>
           <h2 className={styles.name}>{name}</h2>
           {participant.displayName && participant.displayName !== participant.username && <p className={styles.meta}>{participant.username}</p>}
         </div>

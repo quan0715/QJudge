@@ -7,6 +7,7 @@ import "@/styles/globals.scss";
 import { ContentLanguageProvider, ToastProvider } from "@/shared/contexts";
 import { ThemeProvider } from "@/shared/ui/theme/ThemeContext";
 import ContestContext, { type ContestContextType } from "@/features/contest/contexts/ContestValueContext";
+import { ContestAdminProvider } from "@/features/contest/contexts/ContestAdminContext";
 import type { ContestDetail } from "@/core/entities/contest.entity";
 import { SettingsDialogProvider } from "@/features/auth/contexts/SettingsDialogContext";
 import { QJudgeCopilotProvider } from "@/features/chatbot/contexts/QJudgeCopilotProvider";
@@ -29,7 +30,9 @@ const workbench = (
     <ExamTopBar classroomId="class" contest={contest} step={grading ? "grade" : "compose"}
       requestStep={() => {}} goTo={() => {}}
       onExport={() => { document.getElementById("fixture-action")!.textContent = "匯出"; }} />
-    <ContestWorkbenchScreen contestId={contest.id} contest={contest} workspaceMode={grading ? "grade" : "edit"} />
+    <ContestAdminProvider autoLoad={grading} loadOverviewMetrics={false}>
+      <ContestWorkbenchScreen contestId={contest.id} contest={contest} workspaceMode={grading ? "grade" : "edit"} />
+    </ContestAdminProvider>
     <output id="fixture-action" aria-label="合成操作" style={{ position: "fixed", bottom: 0, right: 0 }} />
   </div>
 );
