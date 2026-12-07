@@ -1,11 +1,6 @@
 // Submission UI Components
 
 export {
-  SubmissionPreviewCard,
-  type SubmissionPreviewCardProps,
-} from "./SubmissionPreviewCard";
-
-export {
   SubmissionDataTable,
   type SubmissionDataTableProps,
   STATUS_OPTIONS,
