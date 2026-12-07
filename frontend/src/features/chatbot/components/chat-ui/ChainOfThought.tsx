@@ -1,14 +1,16 @@
-import { memo, useMemo } from "react";
-import { Accordion, AccordionItem } from "@carbon/react";
+import { memo, useMemo, useState } from "react";
 import { InProgress } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import type { CopilotToolPart } from "@copilot";
 import { ChainOfThoughtStep } from "./ChainOfThoughtStep";
 import { formatToolName } from "./chainOfThoughtFormat";
 import { SubagentStep } from "./SubagentStep";
+import { StepGroup, StepShell, useDockedSteps } from "./StepShell";
 import styles from "./ChainOfThought.module.scss";
 
 const SUBAGENT_TOOL_NAME = "task";
+/** In the docked panel, steps after this many fold behind one row. */
+const DOCKED_VISIBLE_STEPS = 3;
 
 interface ChainOfThoughtProps {
   /** Finished top-level steps plus every sub-agent step (any state). */
@@ -44,14 +46,20 @@ function ChainOfThoughtComponent({
   const { topLevel, children } = useMemo(() => groupChildren(steps), [steps]);
   const activeName = activeStep?.toolName ?? currentToolName;
   const activeIsSubagent = activeStep?.toolName === SUBAGENT_TOOL_NAME;
+  const docked = useDockedSteps();
+  const [expanded, setExpanded] = useState(false);
+  const folded = docked && !expanded && topLevel.length > DOCKED_VISIBLE_STEPS
+    ? topLevel.length - DOCKED_VISIBLE_STEPS
+    : 0;
+  const shown = folded ? topLevel.slice(0, DOCKED_VISIBLE_STEPS) : topLevel;
 
   if (topLevel.length === 0 && !isProcessing) return null;
 
   return (
     <div className={styles.cot}>
       <div className={styles.label}>{t("ui.reasoningSteps")}</div>
-      <Accordion size="sm">
-        {topLevel.map((step, i) =>
+      <StepGroup>
+        {shown.map((step, i) =>
           step.toolName === SUBAGENT_TOOL_NAME ? (
             <SubagentStep
               key={step.toolCallId}
@@ -72,19 +80,27 @@ function ChainOfThoughtComponent({
         )}
 
         {isProcessing && activeName && !activeIsSubagent && (
-          <AccordionItem
+          <StepShell
             open
+            meta={docked ? `#${topLevel.length + 1}` : undefined}
             title={
               <span className={styles.stepTitle}>
                 <InProgress size={16} className={styles.processing} />
-                {formatToolName(activeName, t)} #{topLevel.length + 1}
+                {docked ? formatToolName(activeName, t) : `${formatToolName(activeName, t)} #${topLevel.length + 1}`}
               </span>
             }
           >
             <div className={styles.processingText}>{t("ui.processing")}</div>
-          </AccordionItem>
+          </StepShell>
         )}
-      </Accordion>
+        {folded > 0 && (
+          <li className={styles.row}>
+            <button type="button" className={styles.unfold} onClick={() => setExpanded(true)}>
+              {t("ui.moreSteps", "＋ {{count}} 個步驟", { count: folded })}
+            </button>
+          </li>
+        )}
+      </StepGroup>
     </div>
   );
 }

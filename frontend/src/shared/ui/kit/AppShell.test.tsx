@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { AppShell, AppShellMenuButton } from "./AppShell";
+import { AppShell, AppShellMenuButton, AppShellSidePanel } from "./AppShell";
 import { useAppShellDrawer } from "./AppShellDrawerContext";
 
 function mockNarrowViewport(matches: boolean) {
@@ -96,5 +96,41 @@ describe("AppShell mobile push-aside drawer", () => {
       fireEvent.touchEnd(shell, { changedTouches: [{ clientX: 80 }] });
     });
     expect(shell).not.toHaveAttribute("data-drawer");
+  });
+});
+
+describe("AppShell side panel", () => {
+  const originalMatchMedia = window.matchMedia;
+
+  afterEach(() => {
+    window.matchMedia = originalMatchMedia;
+  });
+
+  it("docks the side panel provided above it next to the main card", () => {
+    mockNarrowViewport(false);
+    render(
+      <AppShellSidePanel label="AI 助教" content={<p>對話</p>}>
+        <AppShell topBar={<span>頂列</span>}>
+          <div>主內容</div>
+        </AppShell>
+      </AppShellSidePanel>,
+    );
+    const aside = screen.getByRole("complementary", { name: "AI 助教" });
+    expect(aside).toHaveTextContent("對話");
+    expect(screen.getByRole("main")).toHaveTextContent("主內容");
+    expect(screen.getByRole("main").closest("[data-side-panel]")).not.toBeNull();
+  });
+
+  it("renders no side column when nothing is provided", () => {
+    mockNarrowViewport(false);
+    render(
+      <AppShellSidePanel label="AI 助教" content={null}>
+        <AppShell topBar={<span>頂列</span>}>
+          <div>主內容</div>
+        </AppShell>
+      </AppShellSidePanel>,
+    );
+    expect(screen.queryByRole("complementary")).toBeNull();
+    expect(screen.getByRole("main").closest("[data-side-panel]")).toBeNull();
   });
 });

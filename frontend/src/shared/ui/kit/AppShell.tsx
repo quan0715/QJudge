@@ -15,6 +15,7 @@ import {
   useAppShellDrawer,
   type AppShellDrawerContextValue,
 } from "./AppShellDrawerContext";
+import { AppShellSidePanelContext, useAppShellSidePanel } from "./AppShellSidePanelContext";
 import { ToolbarDivider, ToolbarSegment } from "./FlushToolbar";
 import styles from "./AppShell.module.scss";
 
@@ -57,6 +58,16 @@ export function AppShellMenuButton({ label = "開啟選單" }: { label?: string 
   );
 }
 
+/**
+ * Docks a panel (such as the AI assistant) beside the main card of every `AppShell` below it.
+ * Pass `content={null}` to close it. The column starts at the centre of the gutter, so its
+ * content draws the divider on its left edge and sets its own card 6px in.
+ */
+export function AppShellSidePanel({ label, content, children }: { label: string; content: ReactNode; children: ReactNode }) {
+  const value = useMemo(() => (content ? { label, content } : null), [content, label]);
+  return <AppShellSidePanelContext.Provider value={value}>{children}</AppShellSidePanelContext.Provider>;
+}
+
 export function AppShell({
   topBar,
   mobileDrawer,
@@ -77,6 +88,8 @@ export function AppShell({
   const swipeFrom = useRef<number | null>(null);
 
   const drawerOpen = narrow && hasDrawer && open;
+  const sidePanel = useAppShellSidePanel();
+  const side = narrow ? null : sidePanel;
 
   const openDrawer = useCallback(() => {
     if (narrow && hasDrawer) setOpen(true);
@@ -129,6 +142,7 @@ export function AppShell({
       <div
         className={styles.shell}
         data-drawer={drawerOpen ? "true" : undefined}
+        data-side-panel={side ? "true" : undefined}
         onTouchStart={narrow && hasDrawer ? onTouchStart : undefined}
         onTouchEnd={narrow && hasDrawer ? onTouchEnd : undefined}
       >
@@ -157,6 +171,7 @@ export function AppShell({
           {topBar}
           <main className={styles.panel}>{children}</main>
         </div>
+        {side && <aside className={styles.side} aria-label={side.label}>{side.content}</aside>}
       </div>
     </AppShellDrawerContext.Provider>
   );

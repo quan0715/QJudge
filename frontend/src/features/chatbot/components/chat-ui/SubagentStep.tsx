@@ -1,11 +1,12 @@
 import { memo } from "react";
-import { Accordion, AccordionItem, ListItem, UnorderedList } from "@carbon/react";
+import { ListItem, UnorderedList } from "@carbon/react";
 import { Bot } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import type { CopilotToolPart } from "@copilot";
 import { ChainOfThoughtStep, StepStatusIcon } from "./ChainOfThoughtStep";
 import MarkdownRenderer from "@/shared/ui/markdown/MarkdownRenderer";
 import { formatSubagentResult, subagentTitle } from "./chainOfThoughtFormat";
+import { StepGroup, StepShell } from "./StepShell";
 import styles from "./ChainOfThought.module.scss";
 
 function todoLabels(todos: readonly unknown[] | undefined): string[] {
@@ -32,7 +33,7 @@ export const SubagentStep = memo(function SubagentStep({
   const name = subagentTitle(step, t("ui.subagent"));
 
   return (
-    <AccordionItem
+    <StepShell
       open={open}
       title={
         <span className={styles.stepTitle}>
@@ -52,11 +53,11 @@ export const SubagentStep = memo(function SubagentStep({
         </UnorderedList>
       )}
       {childSteps.length > 0 && (
-        <Accordion size="sm">
+        <StepGroup>
           {childSteps.map((child, i) => (
             <ChainOfThoughtStep key={child.toolCallId} step={child} index={i} />
           ))}
-        </Accordion>
+        </StepGroup>
       )}
       {step.activity?.text && <MarkdownRenderer enableMath className={styles.subagentText}>{step.activity.text}</MarkdownRenderer>}
       {isRunning && <div className={styles.processingText}>{t("ui.subagentRunning")}</div>}
@@ -66,6 +67,6 @@ export const SubagentStep = memo(function SubagentStep({
           <MarkdownRenderer enableMath className={styles.subagentText}>{result}</MarkdownRenderer>
         </div>
       )}
-    </AccordionItem>
+    </StepShell>
   );
 });

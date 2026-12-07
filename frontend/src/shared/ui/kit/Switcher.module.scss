@@ -10,6 +10,10 @@ button.trigger {
   }
 }
 
+button.iconTrigger[data-state="open"] {
+  background: var(--qj-surface-selected);
+}
+
 .label {
   min-width: 0;
   overflow: hidden;

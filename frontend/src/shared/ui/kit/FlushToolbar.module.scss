@@ -80,6 +80,12 @@
     }
   }
 
+  &:disabled {
+    color: var(--qj-text-muted);
+    cursor: not-allowed;
+    background: transparent;
+  }
+
   &[data-square] {
     width: var(--qj-bar);
     padding: 0;

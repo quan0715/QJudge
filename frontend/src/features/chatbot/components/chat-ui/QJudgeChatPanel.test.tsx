@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import {
@@ -73,6 +73,18 @@ const renderPanel = (
   );
 
 describe("QJudgeChatPanel", () => {
+  it("puts flush bar controls on the docked panel instead of its own header", async () => {
+    const transport = new MemoryCopilotTransport();
+    const onClose = vi.fn();
+    renderPanel(transport, null, <QJudgeChatPanel mode="sidebar" docked onClose={onClose} />);
+
+    const bar = await screen.findByRole("toolbar", { name: /AI 助教|chatbotTitle/ });
+    expect(within(bar).queryByRole("combobox")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /關閉|close/i }));
+    expect(onClose).toHaveBeenCalledOnce();
+    expect(bar.closest("[data-docked]")).not.toBeNull();
+  });
+
   it("blocks the composer when the catalog has no models", async () => {
     const transport = new MemoryCopilotTransport();
     renderPanel(

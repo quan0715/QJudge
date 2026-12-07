@@ -1,9 +1,9 @@
 import { memo, useMemo } from "react";
-import { AccordionItem } from "@carbon/react";
 import { Checkmark, Warning, InProgress } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import type { CopilotToolPart } from "@copilot";
 import { formatJson, formatToolName } from "./chainOfThoughtFormat";
+import { StepShell, useDockedSteps } from "./StepShell";
 import styles from "./ChainOfThought.module.scss";
 
 export function StepStatusIcon({ step }: { step: CopilotToolPart }) {
@@ -29,13 +29,16 @@ export const ChainOfThoughtStep = memo(function ChainOfThoughtStep({
     [step.input],
   );
   const resultText = useMemo(() => formatJson(step.output), [step.output]);
+  const docked = useDockedSteps();
+  const name = formatToolName(step.toolName, t);
 
   return (
-    <AccordionItem
+    <StepShell
+      meta={docked ? `#${index + 1}` : undefined}
       title={
         <span className={styles.stepTitle}>
           <StepStatusIcon step={step} />
-          {formatToolName(step.toolName, t)} #{index + 1}
+          {docked ? <span className={styles.stepName} title={name}>{name}</span> : `${name} #${index + 1}`}
         </span>
       }
     >
@@ -51,6 +54,6 @@ export const ChainOfThoughtStep = memo(function ChainOfThoughtStep({
           <pre className={styles.json}>{resultText}</pre>
         </div>
       )}
-    </AccordionItem>
+    </StepShell>
   );
 });

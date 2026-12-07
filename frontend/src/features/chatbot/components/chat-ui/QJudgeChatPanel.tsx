@@ -12,12 +12,15 @@ import { qJudgeCopilotSlots } from "./qJudgeCopilotSlots";
 
 export interface QJudgeChatPanelProps {
   mode: "full" | "sidebar";
+  /** Docked as a card beside the shell (AppShellSidePanel) with its controls in the top bar. */
+  docked?: boolean;
   onClose?: () => void;
   className?: string;
 }
 
 export function QJudgeChatPanel({
   mode,
+  docked = false,
   onClose,
   className,
 }: QJudgeChatPanelProps) {
@@ -25,7 +28,7 @@ export function QJudgeChatPanel({
   const { isOpen: artifactOpen } = useArtifactPanel();
   const showSplitPanel = artifactOpen && !isMobile;
   const showBottomSheet = artifactOpen && isMobile;
-  const presentation = useMemo(() => ({ mode, onClose }), [mode, onClose]);
+  const presentation = useMemo(() => ({ mode, docked, onClose }), [docked, mode, onClose]);
 
   const shell =
     mode === "full" ? (
@@ -45,7 +48,10 @@ export function QJudgeChatPanel({
 
   return (
     <QJudgeChatPresentationContext.Provider value={presentation}>
-      <div className={`${styles.container} ${styles[mode]} ${className ?? ""}`}>
+      <div
+        className={`${styles.container} ${docked ? styles.docked : styles[mode]} ${className ?? ""}`}
+        data-docked={docked || undefined}
+      >
         {showSplitPanel ? (
           <Group orientation="horizontal" className={styles.splitPanels}>
             <Panel id="chat-panel" defaultSize={62} minSize="420px">

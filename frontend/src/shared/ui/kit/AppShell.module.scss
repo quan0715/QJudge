@@ -14,7 +14,24 @@ $drawer-ease: cubic-bezier(0.2, 0, 0.38, 0.9);
   font-family: var(--qj-font);
 }
 
+/* With a docked side panel the bar and the main card share the row with it, 12px apart. */
+.shell[data-side-panel] {
+  display: flex;
+}
+
+.side {
+  @include tokens.qj-carbon-remap;
+
+  display: flex;
+  flex: 0 0 calc(var(--qj-side-panel-width, 420px) + 18px);
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
 .viewport {
+  flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -98,4 +115,8 @@ $drawer-ease: cubic-bezier(0.2, 0, 0.38, 0.9);
   overflow: auto;
   background: var(--qj-surface);
   border-radius: var(--qj-radius-md);
+}
+
+.shell[data-side-panel] .panel {
+  margin-right: 6px;
 }

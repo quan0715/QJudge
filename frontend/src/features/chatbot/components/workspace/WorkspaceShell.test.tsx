@@ -68,4 +68,10 @@ describe("Mobile chat Escape handling", () => {
     expect(screen.getByTestId("workspace-top-nav")).toHaveAttribute("data-show-sidebar-control", "false");
     expect(screen.queryByTestId("app-sidebar")).not.toBeInTheDocument();
   });
+
+  it("leaves the desktop panel to the page when omitDesktopDock is true", () => {
+    render(<MemoryRouter><WorkspaceShell omitDesktopDock>Content</WorkspaceShell></MemoryRouter>);
+    expect(screen.queryByRole("separator", { name: "調整面板寬度" })).not.toBeInTheDocument();
+    expect(screen.queryByText("檢查題目")).not.toBeInTheDocument();
+  });
 });
