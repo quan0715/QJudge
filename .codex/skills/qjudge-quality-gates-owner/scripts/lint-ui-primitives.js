@@ -91,9 +91,6 @@ const ALLOWLIST = {
     "shared/ui/tag/SubmissionStatusBadge.tsx",
   ],
   "question-type-visual": [
-    // No importers; slated for deletion.
-    "features/contest/screens/settings/grading/QuestionSidebarScreen.tsx",
-    "features/contest/screens/settings/grading/GradingByStudentTabScreen.tsx",
     // Question editor, owned by the exam compose work in progress.
     "features/contest/screens/settings/workbench/edit/WorkbenchEditScreen.tsx",
     "features/contest/screens/settings/workbench/edit/WorkbenchEditRailEntry.tsx",

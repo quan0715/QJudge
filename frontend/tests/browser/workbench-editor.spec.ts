@@ -33,6 +33,75 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
+test("switches questions and opens the selected student's answer on a phone", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "Exercises touch navigation at phone width");
+  await page.setViewportSize({ width: 390, height: 844 });
+  const students = [
+    { user_id: 11, username: "amy", display_name: "Amy" },
+    { user_id: 12, username: "ben", display_name: "Ben" },
+  ];
+  await page.route("**/contests/fixtures/participants/", route => route.fulfill({ json: students }));
+  await page.route("**/contests/fixtures/exam-answers/all-answers/?**", route => route.fulfill({ json: {
+    data: students.map(student => ({
+      id: student.user_id, participant_user_id: student.user_id, question_id: "q2",
+      answer: { text: student.display_name + " 的推導過程" }, score: null, feedback: "",
+    })),
+    meta: { count: students.length, projection: "grading" },
+  } }));
+
+  await page.goto("/tests/browser/fixtures/workbench-editor.html?grading_question=q1");
+  const strip = page.getByRole("navigation", { name: "題目", exact: true });
+  await expect(strip.getByRole("button", { name: /^1\./ })).toHaveAttribute("aria-current", "page");
+  const secondQuestion = strip.getByRole("button", { name: /^2\./ });
+  await secondQuestion.tap();
+  await expect(secondQuestion).toHaveAttribute("aria-current", "page");
+  await expect(page).toHaveURL(/[?&]grading_question=q2(?:&|$)/);
+
+  const answers = page.getByRole("region", { name: "作答", exact: true });
+  const ben = answers.getByRole("button", { name: /^Ben/i });
+  await ben.tap();
+  await expect(ben).toHaveAttribute("aria-expanded", "true");
+  await expect(answers.getByText("Ben 的推導過程", { exact: true })).toBeVisible();
+  await expect(answers.getByRole("button", { name: /^Amy/i })).toHaveAttribute("aria-expanded", "false");
+  await expect(page).toHaveURL(/[?&]grading_student=12(?:&|$)/);
+});
+
+test("cancelling an edit preserves a saved manual grade and feedback", async ({ page }) => {
+  await page.route("**/contests/fixtures/participants/", route => route.fulfill({ json: [
+    { user_id: 12, username: "ben", display_name: "Ben" },
+  ] }));
+  await page.route("**/contests/fixtures/exam-answers/all-answers/?**", route => route.fulfill({ json: {
+    data: [{
+      id: 31, participant_user_id: 12, question_id: "q2", answer: { text: "推導過程" },
+      score: "7", feedback: "部分正確", graded_by_username: "fixture-teacher",
+      graded_at: "2026-12-01T10:00:00Z", is_ai_graded: false,
+    }],
+    meta: { count: 1, projection: "grading" },
+  } }));
+  const gradeWrites: string[] = [];
+  page.on("request", request => {
+    if (request.method() === "POST" && request.url().includes("/exam-answers/31/")) {
+      gradeWrites.push(request.url());
+    }
+  });
+
+  await page.goto("/tests/browser/fixtures/workbench-editor.html?grading_question=q2");
+  const answers = page.getByRole("region", { name: "作答", exact: true });
+  const student = answers.getByRole("button", { name: /^Ben/i });
+  await student.click();
+  const score = answers.getByRole("textbox", { name: "分數", exact: true });
+  const feedback = answers.getByRole("textbox", { name: "評語（選填）" });
+  await expect(score).toHaveValue("7");
+  await score.fill("4");
+  await feedback.fill("尚未儲存");
+  await answers.getByRole("button", { name: "取消", exact: true }).click();
+  await expect(student).toHaveAttribute("aria-expanded", "false");
+  await student.click();
+  await expect(score).toHaveValue("7");
+  await expect(feedback).toHaveValue("部分正確");
+  expect(gradeWrites).toEqual([]);
+});
+
 test("confirms a score policy against the selected contest and refreshes its saved state", async ({ page }) => {
   await page.goto("/tests/browser/fixtures/workbench-editor.html?grading_question=q1");
   const policy = page.getByRole("button", { name: "分數政策", exact: true });
