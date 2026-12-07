@@ -9,11 +9,30 @@
   border-bottom: 1px solid var(--qj-border);
 
   &[data-variant="classroom"] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    column-gap: 24px;
+    row-gap: 12px;
     width: min(1000px, calc(100% - 64px));
     min-height: 62px;
     margin: 36px auto 0;
     padding: 0;
     border: 0;
+
+    .leading {
+      grid-column: 1 / -1;
+      justify-self: start;
+    }
+
+    .heading {
+      grid-column: 1;
+    }
+
+    .actions {
+      grid-column: 2;
+      align-self: end;
+    }
   }
 }
 
@@ -52,8 +71,24 @@
     padding: 16px;
 
     &[data-variant="classroom"] {
+      grid-template-columns: minmax(0, 1fr);
       width: calc(100% - 32px);
       margin-top: 20px;
+
+      .actions {
+        position: fixed;
+        inset-inline-end: 20px;
+        inset-block-end: calc(20px + env(safe-area-inset-bottom, 0px));
+        z-index: 40;
+
+        > button {
+          height: 44px;
+          padding-inline: 16px;
+          border-radius: var(--qj-radius-md);
+          border-color: var(--qj-border-strong);
+          box-shadow: 0 6px 20px rgb(0 0 0 / 26%);
+        }
+      }
     }
   }
 

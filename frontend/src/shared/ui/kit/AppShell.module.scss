@@ -1,14 +1,90 @@
 @use "./tokens" as tokens;
 
+$drawer-width: min(85vw, 20rem);
+$drawer-duration: 240ms;
+$drawer-ease: cubic-bezier(0.2, 0, 0.38, 0.9);
+
 .shell {
-  display: flex;
-  flex-direction: column;
+  position: relative;
   height: 100dvh;
   min-height: 100dvh;
-  overflow: auto;
+  overflow: hidden;
   background: var(--qj-canvas);
   color: var(--qj-text);
   font-family: var(--qj-font);
+}
+
+.viewport {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: auto;
+}
+
+.drawer {
+  @include tokens.qj-carbon-remap;
+
+  position: fixed;
+  inset-block: 0;
+  inset-inline-start: 0;
+  z-index: 8001;
+  display: flex;
+  flex-direction: column;
+  inline-size: $drawer-width;
+  box-sizing: border-box;
+  overflow-y: auto;
+  border-right: 1px solid var(--qj-border);
+  background: var(--qj-surface);
+  color: var(--qj-text);
+  font-family: var(--qj-font);
+  transform: translateX(-100%);
+  visibility: hidden;
+  transition:
+    transform $drawer-duration $drawer-ease,
+    visibility 0s $drawer-duration;
+
+  &[data-open="true"] {
+    transform: none;
+    visibility: visible;
+    transition: transform $drawer-duration $drawer-ease;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &,
+    &[data-open="true"] {
+      transition: none;
+    }
+  }
+}
+
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 8000;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+@media (max-width: 672px) {
+  .viewport {
+    transition:
+      transform $drawer-duration $drawer-ease,
+      filter $drawer-duration,
+      opacity $drawer-duration;
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+  }
+
+  .shell[data-drawer="true"] .viewport {
+    transform: translateX($drawer-width);
+    filter: blur(8px);
+    opacity: 0.5;
+    pointer-events: none;
+  }
 }
 
 .panel {

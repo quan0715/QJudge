@@ -1,0 +1,41 @@
+.root {
+  display: block;
+  flex: none;
+  fill: none;
+  stroke: var(--qj-text-secondary);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+
+  &[data-size="xs"] {
+    width: 20px;
+    height: 15px;
+    stroke-width: 1.5;
+  }
+
+  &[data-size="sm"] {
+    width: 24px;
+    height: 18px;
+    stroke-width: 1.5;
+  }
+
+  &[data-size="md"] {
+    width: 36px;
+    height: 27px;
+    stroke-width: 1.6;
+  }
+
+  &[data-size="lg"] {
+    width: 52px;
+    height: 39px;
+    stroke-width: 1.6;
+  }
+
+  &[data-tone="neutral"] {
+    stroke: var(--qj-text-secondary);
+  }
+
+  &[data-tone="entry"] {
+    stroke: var(--entry-line);
+  }
+}

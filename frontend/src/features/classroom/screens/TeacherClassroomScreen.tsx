@@ -9,7 +9,7 @@ import { EntityMark } from "@/shared/ui/avatar";
 import { AppShell, Button, PageHeader } from "@/shared/ui/kit";
 import { AddMembersModal } from "../components/AddMembersModal";
 import { ClassroomSettingsMembersPanel } from "../components/ClassroomSettingsMembersPanel";
-import { ClassroomTopBar } from "../components/ClassroomTopBar";
+import { ClassroomMobileNav, ClassroomTopBar } from "../components/ClassroomTopBar";
 import { TeacherExamList } from "../components/TeacherExamList";
 import type { ClassroomAdminPanelId } from "../domain/classroomPanels";
 import { GradebookPanel } from "./panels/GradebookPanel";
@@ -31,8 +31,6 @@ export function TeacherClassroomScreen({ classroom, activePanel, nowMs, announce
   const { t } = useTranslation("classroom");
   const navigate = useNavigate();
   const [addingMembers, setAddingMembers] = useState(false);
-  const students = classroom.members.filter((member) => member.role === "student").length;
-  const tas = classroom.members.filter((member) => member.role === "ta").length;
   const actions =
     activePanel === "exams" ? (
       <Button kind="primary" onClick={onCreate} data-testid="classroom-create-contest-btn">
@@ -46,12 +44,15 @@ export function TeacherClassroomScreen({ classroom, activePanel, nowMs, announce
       </Button>
     ) : undefined;
   return <TeacherWorkspaceFrame>
-    <AppShell topBar={<ClassroomTopBar classroom={classroom} active={activePanel} />}>
+    <AppShell
+      topBar={<ClassroomTopBar classroom={classroom} active={activePanel} />}
+      mobileDrawer={<ClassroomMobileNav classroom={classroom} active={activePanel} />}
+    >
       {activePanel === "settings"
         ? <ClassroomSettingsScreen classroom={classroom} onArchive={onArchive} onRefresh={onRefresh} />
         : <>
           <PageHeader variant="classroom" leading={<EntityMark name={classroom.name} identity={classroom.id} icon={classroom.icon} size="lg" teacher />}
-            title={classroom.name} meta={<>{classroom.description && <><span>{classroom.description}</span> · </>}{t("classroomPage.memberCounts", "學生 {{students}} 人 · 助教 {{tas}} 人", { students, tas })}</>}
+            title={classroom.name} meta={classroom.description || undefined}
             actions={actions} />
           <div className={styles.content}>
             {activePanel === "exams" && <TeacherExamList contests={classroom.contests} nowMs={nowMs} onOpen={(id) => navigate(examStepPath(classroom.id, id))} />}

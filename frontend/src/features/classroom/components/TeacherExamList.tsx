@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import type { BoundContest } from "@/core/entities/classroom.entity";
-import { ListRow, Numeral, SectionHeader, Tag } from "@/shared/ui/kit";
+import { ExamTypeIllustration, ListRow, Numeral, SectionHeader, Tag } from "@/shared/ui/kit";
 import { examRowDateMs, groupClassroomExams, type ClassroomExamGroup } from "../domain/classroomExamGroups";
 import styles from "../screens/TeacherClassroomScreen.module.scss";
 
@@ -61,6 +61,7 @@ export function TeacherExamList({ contests, nowMs, onOpen }: Props) {
         : <Tag>{t("classroomPage.status.resultsUnpublished", "成績未公布")}</Tag>;
     }
     return <ListRow key={exam.contestId} month={date ? monthFormat.format(date) : ""} day={date ? String(date.getDate()) : "—"}
+      leading={<ExamTypeIllustration type={exam.contestType} size="sm" />}
       title={exam.contestName} meta={meta} trailing={trailing} highlight={group === "running"} onOpen={() => onOpen(exam.contestId)} />;
   }
 

@@ -6,8 +6,11 @@ export { FlushToolbar, ToolbarBrand, ToolbarDivider, ToolbarSegment, ToolbarSpac
 export { LifecycleStep } from "./LifecycleStep";
 export { Switcher } from "./Switcher";
 export { ConfirmDialog } from "./ConfirmDialog";
-export { AppShell } from "./AppShell";
+export { AppShell, AppShellMenuButton } from "./AppShell";
+export { useAppShellDrawer } from "./AppShellDrawerContext";
 export { ListRow } from "./ListRow";
 export { PageHeader } from "./KitPageHeader";
 export { SectionHeader } from "./SectionHeader";
 export { Switch } from "./Switch";
+export { ExamTypeIllustration } from "./ExamTypeIllustration";
+export { SkeletonBlock, SkeletonLine } from "./Skeleton";

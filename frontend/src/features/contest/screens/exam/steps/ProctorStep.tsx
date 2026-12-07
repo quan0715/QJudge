@@ -15,6 +15,7 @@ import {
 import type { AdminPanelProps } from "@/features/contest/modules/types";
 import { EventTimeline } from "../events/EventTimeline";
 import { StatusIndicator, type StatusTone } from "@/shared/ui/kit";
+import { SplitDashboardSkeleton } from "../ExamSkeletons";
 import { CONNECTION_STATUS, EXAM_STATUS, FLAGGED_STATUS } from "@/features/contest/constants/statusTones";
 import { formatScoreCompact } from "@/features/contest/utils/scoreFormat";
 import { useOpenStudent, useRequestExamStep } from "../ExamWorkspaceSlots";
@@ -64,6 +65,7 @@ export default function ProctorStep({ contestId, contest }: AdminPanelProps) {
   const {
     participants,
     eventFeed,
+    initialLoading,
     isRefreshing,
     refreshAdminData,
   } = useContestAdmin();
@@ -172,6 +174,10 @@ export default function ProctorStep({ contestId, contest }: AdminPanelProps) {
         onOpenAnswers={openStudent}
       />
     );
+  }
+
+  if (initialLoading) {
+    return <SplitDashboardSkeleton variant="proctor" />;
   }
 
   const totalDenominator = Math.max(1, overview.total);

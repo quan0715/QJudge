@@ -3,6 +3,7 @@ import { Add } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import type { QuestionBank } from "@/core/entities/question-bank.entity";
+import { StandaloneMobileNav } from "@/features/app/components/workspace/MobileNavDrawer";
 import {
   StandaloneWorkspaceTopBar,
   TeacherWorkspaceFrame,
@@ -101,6 +102,7 @@ const QuestionBankListScreen = () => {
     <TeacherWorkspaceFrame>
       <AppShell
         topBar={<StandaloneWorkspaceTopBar currentSection="banks" label={pageTitle} />}
+        mobileDrawer={<StandaloneMobileNav currentSection="banks" label={pageTitle} />}
       >
         <PageHeader
           variant="classroom"

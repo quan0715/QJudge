@@ -13,8 +13,10 @@ import { isOpenAppeal } from "../../domain/gradeAppeals";
 import { PageLoading } from "@/shared/ui/PageLoading";
 import { AppShell, Button, ConfirmDialog } from "@/shared/ui/kit";
 import { ExamEditGuard } from "./ExamEditGuard";
+import { ExamStepSkeleton } from "./ExamSkeletons";
+import { ExamWorkspaceShellSkeleton } from "./ExamWorkspaceShellSkeleton";
 import { ExamStepHeader, type ExamStepDrill } from "./ExamStepHeader";
-import { ExamTopBar } from "./ExamTopBar";
+import { ExamTopBar, ExamMobileNav } from "./ExamTopBar";
 import { ExamWorkspaceSlots } from "./ExamWorkspaceSlots";
 import { isGradeWorkbenchMode } from "./steps/grade/gradeModel";
 import { isProctorLiveMode } from "./steps/proctor/proctorModel";
@@ -150,7 +152,6 @@ function Workspace({ contest, classroomId, section }: { contest: ContestDetail; 
       return next;
     }, { replace: Boolean(openedStudent) });
   }
-  if (initialLoading) return <PageLoading />;
   const requestEdit = (target: HTMLElement) => {
     attemptTarget.current = target;
     setApproval((previous) => ({ ...previous, pending: true }));
@@ -194,7 +195,10 @@ function Workspace({ contest, classroomId, section }: { contest: ContestDetail; 
 
   return <ExamWorkspaceSlots.Provider value={{ actionHost, registerBeforeLeave, requestStep, openStudent: showStudent }}>
     <TeacherWorkspaceFrame>
-      <AppShell topBar={<ExamTopBar classroomId={classroomId} contest={contest} step={step ?? null} requestStep={requestStep} goTo={goTo} onExport={() => setExportOpen(true)} />}>
+      <AppShell
+        topBar={<ExamTopBar classroomId={classroomId} contest={contest} step={step ?? null} requestStep={requestStep} goTo={goTo} onExport={() => setExportOpen(true)} />}
+        mobileDrawer={<ExamMobileNav classroomId={classroomId} contest={contest} step={step ?? null} requestStep={requestStep} goTo={goTo} onExport={() => setExportOpen(true)} />}
+      >
         <div className={styles.content}>
           {step && <ExamStepHeader classroomId={classroomId} contest={contest} step={step} appeals={pendingAppeals}
             requestStep={requestStep} actions={<div ref={setActionHost} className={styles.actions} />} drill={stepDrill} />}
@@ -205,7 +209,7 @@ function Workspace({ contest, classroomId, section }: { contest: ContestDetail; 
             <Button kind="ghost" onClick={cancelEdit}>{t("examWorkspace.editConfirm.cancel")}</Button>
           </div>}
           <ExamEditGuard active={guarded} onAttempt={requestEdit}>
-            <Suspense fallback={<PageLoading />}>
+            <Suspense fallback={<ExamStepSkeleton step={step} contestType={contest.contestType} />}>
               {/* Keyed by step so each step fades in when the teacher moves between them. */}
               <div key={step ?? "overview"} className={styles.stepView}>
                 <Step contestId={contest.id} contest={contest} onExport={() => setExportOpen(true)}
@@ -234,12 +238,12 @@ function AuthorizedExam({ classroomId, contestId, section }: { classroomId: stri
   const { step } = useParams();
   const { t } = useTranslation("contest");
   if (!contest || contest.id !== contestId) {
-    return loading ? <PageLoading /> : <p role="alert">{error ?? t("examWorkspace.loadFailed")}</p>;
+    return loading ? <ExamWorkspaceShellSkeleton step={step} /> : <p role="alert">{error ?? t("examWorkspace.loadFailed")}</p>;
   }
   if (!contest.permissions?.canEditContest && !isContestManagerScopeRole(contest.currentUserRole)) {
     return <Navigate replace to={getClassroomContestDashboardPath(classroomId, contestId)} />;
   }
-  return <ContestAdminProvider contestId={contestId} loadEvents={step === "proctor"}>
+  return <ContestAdminProvider contestId={contestId} loadEvents={step === "proctor"} loadOverviewMetrics={false}>
     <Workspace contest={contest} classroomId={classroomId} section={section} />
   </ContestAdminProvider>;
 }
@@ -247,7 +251,7 @@ function AuthorizedExam({ classroomId, contestId, section }: { classroomId: stri
 export default function ExamWorkspaceScreen({ section }: { section?: Section } = {}) {
   const { contestId, classroomId } = useParams();
   if (!contestId || !classroomId) return <Navigate replace to="/classrooms" />;
-  return <ContestProvider key={contestId} contestId={contestId} enableRuntimePolling={false}>
+  return <ContestProvider key={contestId} contestId={contestId} enableRuntimePolling={false} enableLiveMonitoring={false}>
     <AdminPanelRefreshProvider><AuthorizedExam classroomId={classroomId} contestId={contestId} section={section} /></AdminPanelRefreshProvider>
   </ContestProvider>;
 }

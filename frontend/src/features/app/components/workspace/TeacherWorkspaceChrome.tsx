@@ -11,7 +11,7 @@ import { sortClassroomsByRole } from "@/features/classroom/domain/classroomLandi
 import { createClassroom, getClassrooms } from "@/infrastructure/api/repositories/classroom.repository";
 import { usePublishPageContext } from "@/shared/contexts/PageContextProvider";
 import { EntityMark } from "@/shared/ui/avatar";
-import { FlushToolbar, Switcher, ToolbarBrand, ToolbarDivider, ToolbarSpacer } from "@/shared/ui/kit";
+import { AppShellMenuButton, FlushToolbar, Switcher, ToolbarBrand, ToolbarDivider, ToolbarSpacer } from "@/shared/ui/kit";
 import { UserMenu } from "../UserMenu";
 import { AiAssistantNavButton } from "./AiAssistantNavButton";
 import styles from "./TeacherWorkspaceChrome.module.scss";
@@ -43,9 +43,12 @@ export function StandaloneWorkspaceTopBar({
   const { t } = useTranslation("classroom");
   return (
     <FlushToolbar label={t("classroomPage.navigation", "教室導覽")}>
+      <AppShellMenuButton />
       <TeacherBrand />
-      <ToolbarDivider />
-      <TeacherClassroomSwitcher fallbackLabel={label} currentSection={currentSection} />
+      <span className={styles.desktopSwitcher}>
+        <ToolbarDivider />
+        <TeacherClassroomSwitcher fallbackLabel={label} currentSection={currentSection} />
+      </span>
       <ToolbarSpacer />
       <TeacherWorkspaceActions />
     </FlushToolbar>

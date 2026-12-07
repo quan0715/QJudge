@@ -1,3 +1,13 @@
+.desktopSwitcher {
+  display: contents;
+}
+
+@media (max-width: 672px) {
+  .desktopSwitcher {
+    display: none;
+  }
+}
+
 .logo {
   display: block;
   width: auto;

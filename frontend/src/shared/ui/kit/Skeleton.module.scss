@@ -1,0 +1,66 @@
+@keyframes qj-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.block,
+.line {
+  display: block;
+  flex: none;
+  background-color: var(--qj-surface-hover);
+  background-image: linear-gradient(
+    90deg,
+    var(--qj-surface-hover) 25%,
+    var(--qj-surface-selected) 50%,
+    var(--qj-surface-hover) 75%
+  );
+  background-size: 200% 100%;
+  animation: qj-shimmer 1.4s ease-in-out infinite;
+}
+
+.block {
+  border-radius: var(--qj-radius-sm);
+
+  &[data-shape="circle"] {
+    border-radius: 50%;
+  }
+
+  &[data-shape="pill"] {
+    border-radius: 999px;
+  }
+}
+
+.line {
+  border-radius: 4px;
+
+  &[data-size="xs"] {
+    height: 12px;
+  }
+
+  &[data-size="sm"] {
+    height: 14px;
+  }
+
+  &[data-size="md"] {
+    height: 18px;
+  }
+
+  &[data-size="lg"] {
+    height: 28px;
+  }
+
+  &[data-size="xl"] {
+    height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .block,
+  .line {
+    animation: none;
+  }
+}

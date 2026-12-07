@@ -77,6 +77,12 @@
   gap: 1px;
 }
 
+.leading {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+}
+
 .row[data-highlight] .date > span {
   color: var(--qj-text);
 }

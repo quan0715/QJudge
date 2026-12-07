@@ -4,9 +4,54 @@
   scrollbar-width: thin;
 }
 
-.chevron {
-  align-self: center;
-  color: var(--qj-text-muted);
+.desktopExamNav {
+  display: contents;
+}
+
+.classroomTrail {
+  display: contents;
+}
+
+.examSwitcherWrap {
+  display: inline-flex;
+  align-items: stretch;
+  min-width: 0;
+}
+
+.actionLabel {
+  white-space: nowrap;
+}
+
+@media (max-width: 900px) {
+  .actionLabel {
+    display: none;
+  }
+}
+
+@media (max-width: 672px) {
+  .desktopExamNav {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .classroomTrail {
+    display: none;
+  }
+
+  .examSwitcherWrap button {
+    max-width: 120px;
+  }
+}
+
+.breadcrumbSep {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  padding: 0 2px;
+  color: var(--qj-border-strong);
+  user-select: none;
 }
 
 .actions {

@@ -21,6 +21,7 @@ import {
   useOpenStudent,
   useRequestExamStep,
 } from "../ExamWorkspaceSlots";
+import { SplitDashboardSkeleton } from "../ExamSkeletons";
 import { plainPromptPreview } from "./prepare/prepareModel";
 import { useResultsData } from "./results/useResultsData";
 import {
@@ -244,6 +245,10 @@ function PaperGradeDashboard({
     (contest.resultsPublished || appeals.length > 0)
       ? "appeals"
       : "questions";
+
+  if (grading.loading) {
+    return <SplitDashboardSkeleton variant="grade" />;
+  }
 
   const showView = (next: "questions" | "appeals") => {
     setSearchParams(
@@ -646,6 +651,10 @@ function CodingGradeDashboard({ contest }: { contest: ContestDetail }) {
   const requestStep = useRequestExamStep();
   const results = useResultsData(contest);
   const overview = useMemo(() => buildCodingGradeOverview(results.data), [results.data]);
+
+  if (results.loading) {
+    return <SplitDashboardSkeleton variant="grade" />;
+  }
 
   return (
     <div className={styles.page}>

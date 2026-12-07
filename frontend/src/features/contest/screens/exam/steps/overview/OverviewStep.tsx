@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router-dom";
 import { ArrowRight } from "@carbon/icons-react";
+import { ExamTypeIllustration, SkeletonBlock, SkeletonLine } from "@/shared/ui/kit";
 import { formatScore, formatScoreCompact } from "@/shared/utils/scoreFormat";
 import { formatExamDuration } from "../../../../utils/examWorkspaceFormat";
 import { useContestResultDashboard } from "../../../../components/admin/statistics/useContestResultDashboard";
@@ -53,7 +54,7 @@ export default function OverviewStep({ contest, contestId }: AdminPanelProps) {
   const { t } = useTranslation("contest");
   const { classroomId = "" } = useParams();
   const requestStep = useRequestExamStep();
-  const { participants } = useContestAdmin();
+  const { participants, initialLoading } = useContestAdmin();
   const results = useResultsData(contest);
   const dashboard = useContestResultDashboard(contest, 0);
   const [now, setNow] = useState(Date.now);
@@ -124,7 +125,10 @@ export default function OverviewStep({ contest, contestId }: AdminPanelProps) {
     <div className={styles.page}>
       <div className={styles.grid}>
         <Cell label={t("examWorkspace.overview.settings")} span={2} className={styles.settings} hideLabel>
-          <p className={styles.name}>{contest.name}</p>
+          <div className={styles.nameRow}>
+            <p className={styles.name}>{contest.name}</p>
+            <ExamTypeIllustration type={contest.contestType} size="md" />
+          </div>
           <dl className={styles.facts}>
             {settings.map(([label, value], index) => (
               <div key={label} data-wide={index === settings.length - 1 || undefined}><dt>{label}</dt><dd>{value}</dd></div>
@@ -157,21 +161,52 @@ export default function OverviewStep({ contest, contestId }: AdminPanelProps) {
 
         {/* Coding exams are judged automatically, so their attempts take the grading block's place too. */}
         <Cell label={t("examWorkspace.overview.attempts")} span={isPaper ? undefined : 2}>
-          <AttemptRing attempts={attempts} />
+          {initialLoading ? (
+            <div className={styles.rings}>
+              <SkeletonBlock width={96} height={96} shape="circle" />
+              <div className={styles.ringLegend}>
+                <SkeletonLine size="xs" width={72} />
+                <SkeletonLine size="xs" width={72} />
+                <SkeletonLine size="xs" width={72} />
+              </div>
+            </div>
+          ) : (
+            <AttemptRing attempts={attempts} />
+          )}
         </Cell>
 
         {isPaper && (
           <Cell label={t("examWorkspace.overview.grading")}>
-            <GradingRing grading={progress} />
+            {gradable && !progress && dashboard.loading ? (
+              <div className={styles.rings}>
+                <SkeletonBlock width={96} height={96} shape="circle" />
+                <div className={styles.ringLegend}>
+                  <SkeletonLine size="xs" width={78} />
+                  <SkeletonLine size="xs" width={64} />
+                </div>
+              </div>
+            ) : (
+              <GradingRing grading={progress} />
+            )}
           </Cell>
         )}
 
         <Cell label={t("examWorkspace.overview.passRate")}>
-          <p className={styles.figure} data-tone={rateTone(pass.rate)}>{pass.rate === null ? DASH : Math.round(pass.rate * 100) + "%"}</p>
-          {pass.rate !== null && <>
-            <span className={styles.meter} data-tone={rateTone(pass.rate)} aria-hidden="true"><i style={{ width: pass.rate * 100 + "%" }} /></span>
-            <p className={styles.note}>{`${pass.passed} / ${pass.total}`}</p>
-          </>}
+          {results.loading || dashboard.loading ? (
+            <>
+              <SkeletonLine size="lg" width={68} />
+              <SkeletonBlock width="100%" height={4} shape="pill" className={styles.meterSkeleton} />
+              <SkeletonLine size="xs" width={48} className={styles.note} />
+            </>
+          ) : (
+            <>
+              <p className={styles.figure} data-tone={rateTone(pass.rate)}>{pass.rate === null ? DASH : Math.round(pass.rate * 100) + "%"}</p>
+              {pass.rate !== null && <>
+                <span className={styles.meter} data-tone={rateTone(pass.rate)} aria-hidden="true"><i style={{ width: pass.rate * 100 + "%" }} /></span>
+                <p className={styles.note}>{`${pass.passed} / ${pass.total}`}</p>
+              </>}
+            </>
+          )}
         </Cell>
 
         {isPaper ? (
@@ -180,34 +215,66 @@ export default function OverviewStep({ contest, contestId }: AdminPanelProps) {
           </Cell>
         ) : (
           <Cell label={t("examWorkspace.overview.submissionsTotal")}>
-            <p className={styles.figure} data-tone="brand">{submissions}</p>
+            {results.loading ? (
+              <SkeletonLine size="lg" width={56} />
+            ) : (
+              <p className={styles.figure} data-tone="brand">{submissions}</p>
+            )}
           </Cell>
         )}
 
         <Cell label={t("examWorkspace.overview.distribution")} span={2}>
-          <p className={styles.average}>
-            <span className={styles.figure}>{average === null ? DASH : formatScore(average)}</span>
-            {maxTotal > 0 && <span className={styles.averageOf}>{t("examWorkspace.overview.averageOf", { max: formatScoreCompact(maxTotal) })}</span>}
-          </p>
-          {average !== null && summary && (
-            <p className={styles.note}>{t("examWorkspace.overview.figures", {
-              median: formatScore(summary.medianScore),
-              highest: formatScoreCompact(Math.max(...results.totals)),
-              lowest: formatScoreCompact(Math.min(...results.totals)),
-            })}</p>
+          {dashboard.loading ? (
+            <>
+              <SkeletonLine size="lg" width={128} />
+              <SkeletonLine size="xs" width="54%" className={styles.note} />
+              <div className={styles.distributionSkeleton} aria-hidden="true">
+                {[28, 44, 68, 90, 76, 52, 34].map((pct, index) => (
+                  <SkeletonBlock key={index} width={6} height={`${pct}%`} shape="pill" />
+                ))}
+              </div>
+            </>
+          ) : (
+            <>
+              <p className={styles.average}>
+                <span className={styles.figure}>{average === null ? DASH : formatScore(average)}</span>
+                {maxTotal > 0 && <span className={styles.averageOf}>{t("examWorkspace.overview.averageOf", { max: formatScoreCompact(maxTotal) })}</span>}
+              </p>
+              {average !== null && summary && (
+                <p className={styles.note}>{t("examWorkspace.overview.figures", {
+                  median: formatScore(summary.medianScore),
+                  highest: formatScoreCompact(Math.max(...results.totals)),
+                  lowest: formatScoreCompact(Math.min(...results.totals)),
+                })}</p>
+              )}
+              <ScoreHistogram bands={bands} average={average} maxTotal={maxTotal} />
+            </>
           )}
-          <ScoreHistogram bands={bands} average={average} maxTotal={maxTotal} />
         </Cell>
 
         <Cell label={t("examWorkspace.overview.questionsTitle")} span={2}>
-          <div className={styles.legend} aria-hidden="true">
-            {STACK_PARTS.filter((part) => part !== "pending" || stacks.some((stack) => stack.pending > 0)).map((part) => (
-              <span key={part}><i data-part={part} />{t(legendKey(part))}</span>
-            ))}
-          </div>
-          <ol className={styles.stacks}>
-            {stacks.map((stack) => <StackRow key={stack.id} stack={stack} />)}
-          </ol>
+          {results.loading ? (
+            <div className={styles.stacksSkeleton} aria-hidden="true">
+              {[0, 1, 2, 3, 4].map((index) => (
+                <div key={index} className={styles.stackRow}>
+                  <SkeletonLine size="xs" width={20} />
+                  <SkeletonBlock width="100%" height={6} shape="pill" />
+                  <SkeletonLine size="xs" width={36} />
+                </div>
+              ))}
+            </div>
+          ) : (
+            <>
+              <div className={styles.legend} aria-hidden="true">
+                {STACK_PARTS.filter((part) => part !== "pending" || stacks.some((stack) => stack.pending > 0)).map((part) => (
+                  <span key={part}><i data-part={part} />{t(legendKey(part))}</span>
+                ))}
+              </div>
+              <ol className={styles.stacks}>
+                {stacks.map((stack) => <StackRow key={stack.id} stack={stack} />)}
+              </ol>
+            </>
+          )}
         </Cell>
       </div>
     </div>

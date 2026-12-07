@@ -1,4 +1,4 @@
-import type { MouseEventHandler, ReactNode } from "react";
+import type { MouseEventHandler, ReactNode, Ref } from "react";
 import { Link } from "react-router-dom";
 import styles from "./FlushToolbar.module.scss";
 
@@ -19,11 +19,15 @@ type ToolbarSegmentProps = ContentProps & {
   selected?: boolean;
   square?: boolean;
   to?: string;
+  buttonRef?: Ref<HTMLButtonElement>;
   onClick?: MouseEventHandler<HTMLElement>;
   "aria-label"?: string;
+  "aria-expanded"?: boolean;
+  "aria-controls"?: string;
+  title?: string;
 };
 
-export function ToolbarSegment({ children, className, selected, square, to, onClick, ...props }: ToolbarSegmentProps) {
+export function ToolbarSegment({ children, className, selected, square, to, buttonRef, onClick, ...props }: ToolbarSegmentProps) {
   const attributes = {
     ...props,
     className: [styles.segment, className].filter(Boolean).join(" "),
@@ -41,7 +45,7 @@ export function ToolbarSegment({ children, className, selected, square, to, onCl
       </Link>
     );
   }
-  return <button {...attributes} type="button" onClick={onClick}>{children}</button>;
+  return <button ref={buttonRef} {...attributes} type="button" onClick={onClick}>{children}</button>;
 }
 
 export function ToolbarDivider() {

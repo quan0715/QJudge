@@ -6,6 +6,7 @@ import styles from "./ListRow.module.scss";
 type ListRowProps = {
   month: string;
   day: string;
+  leading?: ReactNode;
   title: string;
   meta?: ReactNode;
   trailing?: ReactNode;
@@ -18,6 +19,7 @@ type ListRowProps = {
 export function ListRow({
   month,
   day,
+  leading,
   title,
   meta,
   trailing,
@@ -32,6 +34,7 @@ export function ListRow({
         <span className={styles.month}>{month}</span>
         <Numeral value={day} size="sm" />
       </span>
+      {leading && <span className={styles.leading}>{leading}</span>}
       <span className={styles.content}>
         <span className={styles.title}>{title}</span>
         {meta != null && <span className={styles.meta}>{meta}</span>}

@@ -4,7 +4,7 @@ import { Calendar, Close, Time, UserMultiple } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import { getBoundContestTimeRange, type BoundContest } from "@/core/entities/classroom.entity";
 import { getContestState, getContestStateLabel } from "@/core/entities/contest.entity";
-import { Button, Tag } from "@/shared/ui/kit";
+import { Button, ExamTypeIllustration, Tag } from "@/shared/ui/kit";
 import styles from "./ClassroomContestPreviewModal.module.scss";
 
 interface ClassroomContestPreviewModalProps {
@@ -71,7 +71,10 @@ export function ClassroomContestPreviewModal({
           }}
         >
           <div className={styles.header}>
-            <Dialog.Title className={styles.title}>{contest.contestName}</Dialog.Title>
+            <div className={styles.headerStart}>
+              <ExamTypeIllustration type={contest.contestType} size="sm" />
+              <Dialog.Title className={styles.title}>{contest.contestName}</Dialog.Title>
+            </div>
             <Dialog.Close asChild>
               <button
                 type="button"

@@ -1,0 +1,100 @@
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { AppShell, AppShellMenuButton } from "./AppShell";
+import { useAppShellDrawer } from "./AppShellDrawerContext";
+
+function mockNarrowViewport(matches: boolean) {
+  Object.defineProperty(window, "matchMedia", {
+    writable: true,
+    value: vi.fn().mockImplementation((query: string) => ({
+      matches: query.includes("672px") ? matches : false,
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    })),
+  });
+}
+
+function DrawerNavFixture() {
+  const { close } = useAppShellDrawer();
+  return (
+    <nav aria-label="側欄導覽">
+      <button type="button" onClick={close}>
+        考試列表
+      </button>
+    </nav>
+  );
+}
+
+describe("AppShell mobile push-aside drawer", () => {
+  const originalMatchMedia = window.matchMedia;
+
+  afterEach(() => {
+    window.matchMedia = originalMatchMedia;
+  });
+
+  it("hides the hamburger trigger and aside drawer on desktop viewports", () => {
+    mockNarrowViewport(false);
+    render(
+      <AppShell topBar={<AppShellMenuButton />} mobileDrawer={<DrawerNavFixture />}>
+        <div>主內容</div>
+      </AppShell>,
+    );
+    expect(screen.queryByRole("button", { name: "開啟選單" })).toBeNull();
+    expect(screen.queryByRole("navigation", { name: "側欄導覽" })).toBeNull();
+  });
+
+  it("opens from the toolbar menu button, blurs viewport, and closes via Escape, scrim, and nav item", () => {
+    mockNarrowViewport(true);
+    const { container } = render(
+      <AppShell topBar={<AppShellMenuButton />} mobileDrawer={<DrawerNavFixture />}>
+        <div>主內容</div>
+      </AppShell>,
+    );
+
+    const shell = container.firstElementChild as HTMLElement;
+    const menuButton = screen.getByRole("button", { name: "開啟選單" });
+    expect(shell).not.toHaveAttribute("data-drawer");
+
+    fireEvent.click(menuButton);
+    expect(shell).toHaveAttribute("data-drawer", "true");
+    expect(screen.getByRole("navigation", { name: "側欄導覽" })).toBeInTheDocument();
+
+    // Scrim click closes drawer
+    fireEvent.click(screen.getByRole("button", { name: "關閉選單" }));
+    expect(shell).not.toHaveAttribute("data-drawer");
+
+    // Re-open and close with Escape
+    fireEvent.click(menuButton);
+    expect(shell).toHaveAttribute("data-drawer", "true");
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(shell).not.toHaveAttribute("data-drawer");
+
+    // Re-open and close from a drawer item
+    fireEvent.click(menuButton);
+    fireEvent.click(screen.getByRole("button", { name: "考試列表" }));
+    expect(shell).not.toHaveAttribute("data-drawer");
+  });
+
+  it("supports left-edge touch swipe to open and swipe left to close", () => {
+    mockNarrowViewport(true);
+    const { container } = render(
+      <AppShell topBar={<AppShellMenuButton />} mobileDrawer={<DrawerNavFixture />}>
+        <div>主內容</div>
+      </AppShell>,
+    );
+    const shell = container.firstElementChild as HTMLElement;
+
+    act(() => {
+      fireEvent.touchStart(shell, { touches: [{ clientX: 10 }] });
+      fireEvent.touchEnd(shell, { changedTouches: [{ clientX: 110 }] });
+    });
+    expect(shell).toHaveAttribute("data-drawer", "true");
+
+    act(() => {
+      fireEvent.touchStart(shell, { touches: [{ clientX: 180 }] });
+      fireEvent.touchEnd(shell, { changedTouches: [{ clientX: 80 }] });
+    });
+    expect(shell).not.toHaveAttribute("data-drawer");
+  });
+});

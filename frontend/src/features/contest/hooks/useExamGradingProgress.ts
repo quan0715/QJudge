@@ -15,9 +15,10 @@ export function summarizeGrading(summary: ExamDashboardSummaryDto) {
 
 export function useExamGradingProgressQuery(contestId: string, enabled: boolean) {
   return useQuery({
-    queryKey: ["exam-grading-progress", contestId],
+    queryKey: ["exam-dashboard-summary", contestId],
     queryFn: () => getExamDashboardSummary(contestId),
     select: summarizeGrading,
+    staleTime: 20_000,
     enabled,
   });
 }

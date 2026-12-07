@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
+import { QueryClientContext } from "@tanstack/react-query";
 import type { ContestDetail } from "@/core/entities/contest.entity";
 import {
   getExamDashboardQuestionDetail,
@@ -38,6 +39,7 @@ export function useContestResultDashboard(
     details: Record<string, DashboardQuestionDetail>;
   } | null>(null);
 
+  const queryClient = useContext(QueryClientContext);
   const contestId = contest?.id;
 
   useEffect(() => {
@@ -57,7 +59,13 @@ export function useContestResultDashboard(
 
     void (async () => {
       try {
-        const summary = await getExamDashboardSummary(contestId);
+        const summary = queryClient
+          ? await queryClient.fetchQuery({
+              queryKey: ["exam-dashboard-summary", contestId],
+              queryFn: () => getExamDashboardSummary(contestId),
+              staleTime: refreshKey > 0 ? 0 : 20_000,
+            })
+          : await getExamDashboardSummary(contestId);
         if (requestRef.current !== request) return;
         setData({ ...mapDashboardSummary(summary), details: request.details });
         hydratedContestIdRef.current = contestId;
@@ -74,7 +82,7 @@ export function useContestResultDashboard(
     return () => {
       requestRef.current = null;
     };
-  }, [contestId, refreshKey]);
+  }, [contestId, queryClient, refreshKey]);
 
   const loadQuestionDetail = useCallback(
     async (questionId: string) => {
