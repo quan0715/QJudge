@@ -127,7 +127,7 @@ export default function ContestGradingWorkbenchScreen({
   );
   const reloadAnswers = data.reloadAnswers;
   const reloadGrading = useCallback(async () => {
-    const [rows] = await Promise.all([reloadAnswers(), invalidateProgress()]);
+    const [rows] = await Promise.all([reloadAnswers("fresh"), invalidateProgress()]);
     return rows;
   }, [reloadAnswers, invalidateProgress]);
   const batch = useBatchGrading(contestId, data.answers, {

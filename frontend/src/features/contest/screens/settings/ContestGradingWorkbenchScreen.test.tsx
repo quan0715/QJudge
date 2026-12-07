@@ -11,6 +11,7 @@ import ContestGradingWorkbenchScreen from "./ContestGradingWorkbenchScreen";
 
 const mocks = vi.hoisted(() => ({
   gradeAnswer: vi.fn(),
+  reloadAnswers: vi.fn(),
   showToast: vi.fn(),
   getExamPaper: vi.fn(),
   batch: {
@@ -150,7 +151,7 @@ vi.mock("./grading/useGradingData", () => ({
     answersByStudent: new Map(["s1", "s2"].map((id) => [id, rows.filter((r) => r.studentId === id)])),
     questionProgress: [],
     gradeAnswer: mocks.gradeAnswer,
-    reloadAnswers: vi.fn(),
+    reloadAnswers: mocks.reloadAnswers,
     refreshData: vi.fn(),
   }),
 }));
@@ -295,6 +296,7 @@ describe("grading workbench", () => {
     expect(screen.getByText("AI 建議 1 份待審查")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "全部採用" }));
     await waitFor(() => expect(mocks.suggest.adopt).toHaveBeenCalled());
+    await waitFor(() => expect(mocks.reloadAnswers).toHaveBeenCalledWith("fresh"));
     const [entries] = mocks.suggest.adopt.mock.calls[0];
     expect(entries.map((entry: { row: GradingAnswerRow; score: number; feedback: string }) => [entry.row.id, entry.score, entry.feedback])).toEqual([
       ["s1-c", 11, "new"],

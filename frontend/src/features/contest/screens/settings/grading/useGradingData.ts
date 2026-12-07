@@ -110,7 +110,7 @@ export function useGradingData(options: UseGradingDataOptions = {}) {
     if (!refreshQuestions && !forceFetch && pending?.scope === scope) return pending.promise;
     const sequence = ++loadSequence.current;
     let definition = questionRequestRef.current;
-    if (!definition || definition.scope !== scope || ((refreshQuestions || forceFetch) && definition.settled)) {
+    if (!definition || definition.scope !== scope || (refreshQuestions && definition.settled)) {
       const promise = queryClient
         ? queryClient.fetchQuery({
             queryKey: ["exam-questions", contestId],
@@ -154,6 +154,17 @@ export function useGradingData(options: UseGradingDataOptions = {}) {
     rowsRequestRef.current = { scope, promise };
     return promise;
   }, [contestId, isPaperExam, queryClient]);
+
+  const reloadAnswers = useCallback(async (mode?: "fresh") => {
+    if (mode !== "fresh") return loadRows();
+    // A request started before the write can still resolve with the old score.
+    // Start the new fetch once React Query has released that request.
+    const pending = queryClient?.getQueryCache().find({
+      queryKey: ["exam-answers-grading", contestId], exact: true, fetchStatus: "fetching",
+    })?.promise;
+    if (pending) await Promise.allSettled([pending]);
+    return loadRows(false, true);
+  }, [contestId, loadRows, queryClient]);
 
   // Fetch real data
   const fetchData = useCallback(async (forceFetch = false) => {
@@ -458,7 +469,7 @@ export function useGradingData(options: UseGradingDataOptions = {}) {
     regradingObjective,
     refreshData,
     /** Background refresh: returns the latest rows and never shows the loading screen. */
-    reloadAnswers: loadRows,
+    reloadAnswers,
     loading,
   };
 }

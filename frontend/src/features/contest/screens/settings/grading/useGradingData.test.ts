@@ -1,3 +1,5 @@
+import { createElement, type PropsWithChildren } from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, it, expect, vi } from "vitest";
 import { useGradingData } from "./useGradingData";
@@ -26,6 +28,44 @@ beforeEach(() => {
 });
 
 describe("background reload", () => {
+  it.each(["cached", "in flight"] as const)(
+    "reads the saved batch score when the pre-write answers are %s",
+    async (previousRead) => {
+      context.contest.contestType = "paper_exam";
+      const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+      const answer = {
+        id: "a1", questionId: "q1", participantUserId: "s1", answer: {},
+        score: null, isCorrect: null, isAiGraded: false, feedback: "",
+        gradedByUsername: null, gradedAt: null, createdAt: "", updatedAt: "",
+      };
+      const beforeWrite = { data: [answer], meta: {} };
+      let finishRead!: () => void;
+      const pending = new Promise<typeof beforeWrite>((resolve) => {
+        finishRead = () => resolve(beforeWrite);
+      });
+      vi.mocked(getAllExamAnswersForGrading)
+        .mockImplementationOnce(async () => previousRead === "cached" ? beforeWrite : pending)
+        .mockResolvedValue({ data: [{ ...answer, score: 8, isAiGraded: true }], meta: {} });
+
+      const { result } = renderHook(() => useGradingData(), {
+        wrapper: ({ children }: PropsWithChildren) =>
+          createElement(QueryClientProvider, { client }, children),
+      });
+      await waitFor(() => expect(getAllExamAnswersForGrading).toHaveBeenCalledTimes(1));
+      if (previousRead === "cached") {
+        await waitFor(() => expect(result.current.answers[0]?.score).toBeNull());
+      }
+      await act(async () => {
+        const refresh = result.current.reloadAnswers("fresh");
+        finishRead();
+        expect((await refresh)[0].score).toBe(8);
+      });
+      expect(result.current.answers[0]).toMatchObject({ score: 8, isAiGraded: true });
+      expect(getAllExamAnswersForGrading).toHaveBeenCalledTimes(2);
+      expect(getExamQuestions).toHaveBeenCalledTimes(1);
+    },
+  );
+
   it("reloads answers without switching the screen to loading", async () => {
     context.contest.contestType = "paper_exam";
     vi.mocked(getAllExamAnswersForGrading).mockResolvedValue({ data: [] } as never);
