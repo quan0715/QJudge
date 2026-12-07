@@ -15,11 +15,11 @@ description: QJudge 架構全責技能。當任務涉及分層責任、import di
 - 先做責任切分，再做檔案搬移或重命名。
 
 ## 責任邊界（Owner Scope）
-- ✅ layer 目錄責任（features/shared/core/infrastructure/...）。
+- ✅ layer 目錄責任（features/shared/core/infrastructure/...），含 `shared/ui/kit` 的歸屬。
 - ✅ import direction 與 boundary 例外策略。
 - ✅ feature workflow（spec -> shared -> feature -> wiring）。
 - ❌ 不定義 PR 策略（交給 `qjudge-github-workflow-owner`）。
-- ❌ 不定義 UI 視覺與 Carbon 細節（交給 `qjudge-ui-carbon-owner`）。
+- ❌ 不定義 UI 視覺與 Carbon 細節（交給 `qjudge-ui-owner`）。
 - ❌ 不定義容器執行流程（交給 `qjudge-env-compose-owner`）。
 
 ## 核心規則
@@ -37,7 +37,7 @@ description: QJudge 架構全責技能。當任務涉及分層責任、import di
 
 ## Cross-skill handoff
 - 需要提交/PR/release，轉 `qjudge-github-workflow-owner`。
-- 需要 UI 規範與 Storybook，轉 `qjudge-ui-carbon-owner`。
+- 需要 UI 規範與 Storybook，轉 `qjudge-ui-owner`。
 - 需要容器環境執行，轉 `qjudge-env-compose-owner`。
 
 ## Portable notes

@@ -1,10 +1,27 @@
-# Overflow Layout Playbook (QJudge + Carbon)
+# Overflow Layout Playbook (QJudge)
+
+Use when a page shows unintended double scrollbars, clipped content, split-pane height problems or mobile viewport jumps.
+
+## Fix procedure
+
+1. Reproduce the page and viewport. Find which element actually scrolls and which content is clipped (see "DevTools 快速定位" below).
+2. Trace height constraints from the shell down to that element. Add `min-height: 0` or `min-width: 0` where a flex/grid item must shrink; don't apply them mechanically to every ancestor.
+3. Choose scroll ownership per content region. Independent panes, editors and lists may each scroll; avoid a parent and child scrolling the same content.
+4. Keep the existing shell unless its geometry causes the bug. Use `100dvh` when dynamic viewport height matters; fixed positioning is an option, not the default fix.
+5. Verify content stays reachable, keyboard focus is visible, and headers or footers don't cover it. Test the reproduced viewport and one neighbouring breakpoint; add theme or virtual-keyboard checks when affected.
+
+Don't hide overflow indiscriminately: it clips menus, focus rings and content. Lock body scroll only for shells and dialogs that need it, and restore the previous value on unmount.
+
+## Shells in use
+
+- Edu teacher screens: kit `AppShell` (`100dvh`, `overflow: hidden` on the frame, the content viewport scrolls; on mobile the drawer slides the viewport aside).
+- Student answering: `shared/layout/ExamShell`.
+- System admin and AI workspace: `shared/layout/AdminShellLayout` (Pattern A below).
 
 ## Pattern A: Full-bleed Admin Shell（避免 page + panel 雙捲動）
 
 適用：
-- `/contests/:contestId/admin` 類型頁面
-- 有固定 header / rail sidenav
+- `AdminShellLayout` 這類固定 header / rail sidenav 的殼層
 
 ```scss
 .layout {
@@ -47,7 +64,7 @@ useEffect(() => {
 }, []);
 ```
 
-原因：Carbon `Toggle` 等互動元件的 `focus()` 呼叫會觸發瀏覽器 `scrollIntoView()`。若 body 未鎖定，browser 會找到 `document` 並移動 `window.scrollY`，造成 fixed 版面位移。
+原因：互動元件（例如 Carbon `Toggle`）的 `focus()` 呼叫會觸發瀏覽器 `scrollIntoView()`。若 body 未鎖定，browser 會找到 `document` 並移動 `window.scrollY`，造成 fixed 版面位移。
 
 Panel 可用 flex scroll 模式；是否需要由 panel 自己捲動取決於內容：
 
@@ -126,7 +143,7 @@ Panel 可用 flex scroll 模式；是否需要由 panel 自己捲動取決於內
 3. **flex 子元素漏掉 `min-height: 0`，導致內容把父層撐爆**（最常見！flex item 預設 `min-height: auto`，忽略 `overflow-y: auto`）
 4. 用 `margin/padding` 模擬 header 高度，卻沒鎖定內容區邊界
 5. 在 `.cds--*` 內部 class 硬改 overflow，造成 Carbon 行為不可預期
-6. **`position: fixed; inset: 0` 的 shell 沒有鎖定 body scroll** → Carbon Toggle 的 `focus()` 呼叫觸發瀏覽器 `scrollIntoView()`，移動 `window.scrollY` 並造成版面位移
+6. **`position: fixed; inset: 0` 的 shell 沒有鎖定 body scroll** → 元件的 `focus()` 呼叫觸發瀏覽器 `scrollIntoView()`，移動 `window.scrollY` 並造成版面位移
 7. Mobile shell 只使用 `100vh`，瀏覽器 chrome、safe area 或虛擬鍵盤改變可視高度後造成 footer 跳動
 
 ## DevTools 快速定位

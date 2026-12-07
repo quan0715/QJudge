@@ -19,4 +19,4 @@
 
 Avoid one-prop-per-story noise and fixtures that diverge from real component contracts.
 
-The current `preview.ts` loads global styles and sets canvas backgrounds, but does not provide a Carbon Theme decorator. A dark canvas alone does not verify dark component styling; use the app theme or an explicit story wrapper for theme checks.
+The current `preview.ts` loads global styles and sets canvas backgrounds, but provides no theme decorator and does not load `shared/ui/kit/tokens.scss`. Stories of kit-styled components import the tokens themselves (see `LiveWorkbench.stories.tsx`). A dark canvas alone does not verify dark styling: wrap the story in an element with `data-carbon-theme="g100"` to switch `--qj-*`, and in Carbon `<Theme theme="g100">` when it renders Carbon components.

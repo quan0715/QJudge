@@ -29,13 +29,13 @@ Design and review standard for QJudge teacher/admin workspaces (`frontend/src/fe
 ## 4. Surface & Typography Restraint
 
 - **No decorative side-border accent stripes**: Never add `border-left` / `box-shadow: inset <N>px 0 ...` accent stripes on cards, list items, callouts, notes, or active nav states. Keep structural 1px layout dividers only.
-- **Flush 1px hairline grids over pill cards**: Structured item overviews use `border-radius: 0`, `gap: 0`, and shared 1px hairline grid borders (`box-shadow` / `border-right` + `border-bottom`).
-- **Quiet status indicators over pills**: Prefer 6px color dots + plain text over boxed pill tags for routine row states and L1 step status readouts.
+- **Flush 1px hairline grids over pill cards**: Structured item overviews and list rows stay square (`border-radius: 0`, `gap: 0`) with shared 1px hairline grid borders (`box-shadow` / `border-right` + `border-bottom`). Panels and floating surfaces use `--qj-radius-md` (10px); buttons and tags use `--qj-radius-sm` (6px).
+- **Quiet status indicators over pills**: Routine row states and step status readouts use `StatusIndicator` (coloured icon + plain text), not boxed pill tags or hand-made dots. See §7.
 - **Restrained font weights**: Default body/names/table headers to `400`, reserving `500` for key numeric readouts and primary headings.
 
 ## 5. Pre-Delivery Visual Review Checklist
 
-Before marking any UI PR or screen refactor complete, verify all 8 points (in light and dark mode screenshots where available):
+Before marking any UI PR or screen refactor complete, verify each point (in light and dark mode screenshots where available):
 1. Does TopBar already show this title, or can an L2 header title be removed?
 2. Does any card, hero, or panel repeat the active step/tab name?
 3. Are there two sibling bars or headings stacked where one belongs in `ExamHeaderActions` or `.panelHead`?
@@ -43,4 +43,24 @@ Before marking any UI PR or screen refactor complete, verify all 8 points (in li
 5. Are `匯出檔案` / `考試預覽` / `刪除考試` strictly in their canonical tier?
 6. Are zero-value counters, routine card footers, or 1-option filter groups adding noise?
 7. Do all panels avoid decorative `border-left` stripes and heavy pill badges?
-8. Did we inspect actual rendered screenshots (light + dark) at desktop width rather than relying solely on tests/lint?
+8. Did we inspect actual rendered screenshots across Desktop (`1440×900`, light + dark), Portrait Tablet (`820×1180`), and Mobile (`390×844`) with zero horizontal overflow (`scrollWidth <= innerWidth`)?
+9. Do progress/completion percentages never round up to `100%` while pending items remain (`pending > 0 -> <= 99%`)?
+
+## 6. Responsive Tiers & Multi-Viewport Discipline
+
+- **Three layout tiers**: desktop (`> 1056px`), portrait tablet (`641px–1056px`), mobile (`<= 672px`, the `AppShell` drawer breakpoint). Check every changed screen at one size in each tier it affects, with zero horizontal overflow (`document.documentElement.scrollWidth <= window.innerWidth`). The exact geometry lives in each screen's SCSS; don't copy pixel values into this file.
+- **Desktop**: the top bar, switcher, breadcrumb and actions share one 48px row. Split dashboards put summary and settings on one side and the primary state block (hero) on the other.
+- **Tablet**: headers may wrap to two rows, but tab bars stay one full-width row. Entry tiles keep a symmetric grid (2×2 rather than 1×4). When a split dashboard stacks, the hero and its primary action come first.
+- **Mobile**: workspace navigation moves into the `AppShell` push-aside drawer; the top bar keeps only the menu button, brand and personal actions. Side-by-side rails become single scrollable columns, and secondary table columns drop out. The page's primary action becomes a floating button (see `mobile-actions.md`).
+- **Classroom header**: the classroom `EntityMark` sits above the class name at every size; the header meta shows the description, not member counts.
+- **Chart & SVG stability**: inline SVG rings and donuts in flex containers declare explicit pixel `width` and `height`, so WebKit/iPadOS never collapses them.
+- **Honest completion rounding**: progress percentages (`completionPercent`, `GradingRing`) cap at `99%` while `pending > 0`, so `747/749` never reads `100%`.
+
+## 7. Shared Display Primitives (one implementation each)
+
+Status and question type each have one implementation. Build on it; never rebuild it per screen. `lint-ui-primitives.js` (CI) fails new copies.
+
+- **Status**: `StatusIndicator` from `@/shared/ui/kit`, with `tone` (`neutral` waits / not started, `accent` in progress or AI output to confirm, `success` settled, `warning` asks for action, `danger` failed / blocked), an optional more specific `icon`, and `iconOnly` for dense cells. Fills, bars, tiles and counts set `data-status-tone` and read `var(--qj-status)` / `var(--qj-status-soft)`; no screen-owned `data-status` colours, hex values or dot pseudo-elements.
+- **One tone map per domain**: map domain states to a `StatusSpec` once — `features/contest/constants/statusTones.ts` for exam, contest, connection, checks and appeals, or beside the model (`CASE_STATUS`, `GRADE_BUCKET_STATUS`, `BATCH_STATUS`). Spread the spec: `<StatusIndicator {...EXAM_STATUS[status]}>`. A domain wrapper such as `GradeAppealStatusTag` is fine when it renders `StatusIndicator`.
+- **Question type**: `<QuestionType type display>` from `@/shared/ui/questionType` — `icon-label` (default), `label`, or `icon` (named by its label; `decorative` when the surrounding control already names the question). Plain strings come from `useQuestionTypeLabel()`; icons from `QUESTION_KIND_ICON`. No local label maps, raw `questionType.label.*` / `answering.questionTypes.*` keys or per-screen coloured type tags.
+- **Out of scope**: data-viz scales (score bands, heatmaps), notice banners, and judge verdicts (`SubmissionStatusBadge`, sourced from `core/config/status.config`).

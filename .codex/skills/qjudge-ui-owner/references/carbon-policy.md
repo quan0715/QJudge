@@ -1,5 +1,7 @@
 # Carbon Policy (QJudge)
 
+Applies to screens that still use Carbon React, and to a Carbon component used inside a kit screen. Edu screens built on `shared/ui/kit` follow `kit-policy.md`; Carbon is being removed screen by screen, so don't add Carbon where a kit component exists.
+
 ## Version evidence
 
 Use `frontend/package-lock.json` for the installed version, then inspect that version's types/source or matching official documentation. MCP examples may target another release; compare them with the installed API. Historical query dates are not a compatibility guarantee.
@@ -45,14 +47,14 @@ node .codex/skills/qjudge-quality-gates-owner/scripts/fix-carbon-spacing-tokens.
 
 ## Component decisions
 
-| Need | Carbon-first choice | Required review |
+| Need | Carbon choice | Required review |
 | --- | --- | --- |
 | Action | `Button`; `IconButton` or `Button hasIconOnly` for icon-only actions | Icon-only actions need `label`, `iconDescription`, or equivalent accessible name. Button labels use concise sentence case and hierarchy follows primary/secondary/ghost/danger intent. |
 | Text/form input | `TextInput`, `TextArea`, `NumberInput`, `Checkbox`, `Toggle`, `RadioButton` | Give controls a stable `id` and programmatic label. Associate helper/error text. Use read-only when users must still perceive the value; disabled controls are not focusable. |
 | Single submitted choice | `Select` | Use inside a form when one value is submitted. Provide `id` and `labelText`. |
 | Filter, sort, or action choice | `Dropdown`, `ComboBox`, `MultiSelect` | Provide `id` plus `titleText` or an equivalent label. `Dropdown` is not a drop-in replacement for form `Select`. |
 | Dialog | `Modal` | Provide concise `modalHeading` or an equivalent accessible label, predictable initial focus, close behavior, and focus return. Avoid stacking dialogs when an in-modal step can work. |
-| Status message | `InlineNotification`, `ToastNotification`, or `ActionableNotification` | Inline is contextual task-flow state; toast is transient global feedback; actionable is only for an interactive recovery path. QJudge operation success/failure normally goes through `useToast`. |
+| Notice | `InlineNotification`, `ToastNotification`, or `ActionableNotification` | Inline is contextual task-flow state; toast is transient global feedback; actionable is only for an interactive recovery path. QJudge operation success/failure normally goes through `useToast`. Row and step states are not notices: use kit `StatusIndicator` (`ui-visual-restraint.md` §7). |
 | Loading | `Loading`, `InlineLoading`, skeleton variants | Localize `description`/`iconDescription`; use `InlineLoading` next to an in-progress action and a skeleton for initial content loading. Keep `aria-live` proportional to urgency. |
 | Tabular data | `DataTable` with Carbon table subcomponents | Preserve `TableContainer`, header/row prop helpers, toolbar semantics, and an `aria-label` or visible title. Do not restyle internal table selectors. |
 | Page layout | `Grid` and `Column` | Follow the Carbon 2x Grid, responsive column spans, and token spacing before custom fixed gutters. |
