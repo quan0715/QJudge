@@ -20,7 +20,8 @@ import userEvent from "@testing-library/user-event";
 import StudentContestDashboard from "./StudentContestDashboardView";
 import { ExamReviewSlotContext } from "../../contexts/ExamReviewSlotContext";
 
-vi.mock("@tanstack/react-query", () => ({
+vi.mock("@tanstack/react-query", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@tanstack/react-query")>(),
   useQueryClient: () => ({ invalidateQueries: vi.fn().mockResolvedValue(undefined) }),
 }));
 
