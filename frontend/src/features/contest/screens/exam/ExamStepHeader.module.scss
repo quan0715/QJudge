@@ -5,6 +5,8 @@
   z-index: 20;
   display: flex;
   flex: none;
+  /* The bar's height plus its rule, with or without buttons, so it ends on the same line as a docked panel's header. */
+  box-sizing: content-box;
   min-height: var(--qj-bar);
   border-bottom: 1px solid var(--qj-border);
   background: var(--qj-surface);
@@ -30,9 +32,9 @@
 .title {
   overflow: hidden;
   margin: 0;
-  font-size: 16px;
-  font-weight: 600;
-  line-height: 24px;
+  font-size: var(--qj-bar-title-size);
+  font-weight: var(--qj-bar-title-weight);
+  line-height: 20px;
   white-space: nowrap;
   text-overflow: ellipsis;
 }

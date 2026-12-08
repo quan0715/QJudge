@@ -69,7 +69,7 @@ export function AppShellMenuButton({ label = "開啟選單" }: { label?: string 
         aria-controls={drawerId}
         onClick={openDrawer}
       >
-        <Menu size={18} aria-hidden="true" />
+        <Menu size={16} aria-hidden="true" />
       </ToolbarSegment>
       <ToolbarDivider />
     </>
@@ -131,7 +131,10 @@ export function AppShell({
   if (compact.active !== compactSidebar) setCompact({ active: compactSidebar, override: null });
   const compactOverride = compact.active === compactSidebar ? compact.override : null;
   const collapsed = compactSidebar ? compactOverride ?? true : savedCollapsed;
+  // The content cascades in only after a toggle, not on every page load.
+  const [toggled, setToggled] = useState(false);
   const toggleSidebar = useCallback(() => {
+    setToggled(true);
     if (compactSidebar) {
       setCompact({ active: true, override: !collapsed });
       return;
@@ -148,7 +151,7 @@ export function AppShell({
 
   const drawerOpen = narrow && hasDrawer && open;
   const sidePanel = useAppShellSidePanel();
-  const side = narrow ? null : sidePanel;
+  const side = useDockedSidePanel(narrow ? null : sidePanel);
 
   const openDrawer = useCallback(() => {
     if (narrow && hasDrawer) setOpen(true);
@@ -237,7 +240,7 @@ export function AppShell({
         <div className={styles.viewport} inert={drawerOpen}>
           {sidebar && docked ? (
             <div className={styles.body}>
-              <nav className={styles.sidebar} aria-label={sidebarLabel}>
+              <nav className={styles.sidebar} aria-label={sidebarLabel} data-motion={toggled || undefined}>
                 <div className={styles.sidebarHead}>
                   {!collapsed && sidebarBrand}
                   <button
@@ -249,8 +252,8 @@ export function AppShell({
                     onClick={toggleSidebar}
                   >
                     {collapsed
-                      ? <SidePanelOpen size={18} aria-hidden="true" />
-                      : <SidePanelClose size={18} aria-hidden="true" />}
+                      ? <SidePanelOpen size={16} aria-hidden="true" />
+                      : <SidePanelClose size={16} aria-hidden="true" />}
                   </button>
                 </div>
                 {sidebar}
@@ -280,12 +283,50 @@ export function AppShell({
 }
 
 const RIGHT_MARGIN = 12;
-const HALF_GUTTER = 6;
 const KEY_STEP = 16;
+const SIDE_PANEL_MS = 240;
 
-/** The docked column. Its left edge is the gutter centre, where the resize handle sits. */
-function SidePanel({ side }: { side: AppShellSidePanelValue }) {
-  const { label, content, width, minWidth = 320, maxWidth = 640, onResize } = side;
+type DockedSidePanel = AppShellSidePanelValue & { motion: "enter" | "exit" | null };
+
+/**
+ * Keeps a closing panel on screen until it has slid away, and marks a panel opened after the
+ * page loaded so it slides in; a panel already open when the page mounts just appears.
+ */
+function useDockedSidePanel(side: AppShellSidePanelValue | null): DockedSidePanel | null {
+  const [kept, setKept] = useState(side);
+  const [entering, setEntering] = useState(false);
+  if (side && side !== kept) {
+    if (!kept) setEntering(true);
+    setKept(side);
+  }
+  const exiting = !side && kept !== null;
+
+  useEffect(() => {
+    if (!exiting) return;
+    const reduce = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const timer = window.setTimeout(() => {
+      setKept(null);
+      setEntering(false);
+    }, reduce ? 0 : SIDE_PANEL_MS);
+    return () => window.clearTimeout(timer);
+  }, [exiting]);
+
+  useEffect(() => {
+    if (!entering) return;
+    const timer = window.setTimeout(() => setEntering(false), SIDE_PANEL_MS);
+    return () => window.clearTimeout(timer);
+  }, [entering]);
+
+  const shown = side ?? kept;
+  return shown ? { ...shown, motion: exiting ? "exit" : entering ? "enter" : null } : null;
+}
+
+/**
+ * The docked column, joined to the main card: one frame, split by a 1px rule where the resize
+ * handle sits. Its content keeps its full width and the column's edge uncovers it as it opens.
+ */
+function SidePanel({ side }: { side: DockedSidePanel }) {
+  const { label, content, width, minWidth = 320, maxWidth = 640, onResize, motion } = side;
   const stopDrag = useRef<(() => void) | null>(null);
   useEffect(() => () => stopDrag.current?.(), []);
   const clamp = (next: number) => Math.round(Math.min(maxWidth, Math.max(minWidth, next)));
@@ -299,7 +340,7 @@ function SidePanel({ side }: { side: AppShellSidePanelValue }) {
     document.body.style.userSelect = "none";
     const onMove = (move: PointerEvent) => {
       const viewport = document.documentElement.clientWidth;
-      onResize(clamp(viewport - RIGHT_MARGIN - HALF_GUTTER - move.clientX));
+      onResize(clamp(viewport - RIGHT_MARGIN - move.clientX));
     };
     const stop = () => {
       document.body.style.cursor = cursor;
@@ -319,7 +360,8 @@ function SidePanel({ side }: { side: AppShellSidePanelValue }) {
   const style = width === undefined ? undefined : ({ "--qj-side-panel-width": `${width}px` } as CSSProperties);
 
   return (
-    <aside className={styles.side} aria-label={label} style={style}>
+    <aside className={styles.side} aria-label={label} style={style} data-motion={motion ?? undefined}
+      inert={motion === "exit"} aria-hidden={motion === "exit" || undefined}>
       {resizable && (
         <div
           className={styles.resizeHandle}
@@ -344,7 +386,7 @@ function SidePanel({ side }: { side: AppShellSidePanelValue }) {
           }}
         />
       )}
-      {content}
+      <div className={styles.sideFrame}>{content}</div>
     </aside>
   );
 }

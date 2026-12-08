@@ -93,12 +93,12 @@ export function ChatDockHeader({
           onNewChat();
         }}
       >
-        <Add size={18} aria-hidden="true" />
+        <Add size={16} aria-hidden="true" />
       </ToolbarSegment>
       {currentSessionId && (
         <Switcher
           label={t("ui.moreOptions", "對話選項")}
-          icon={<OverflowMenuHorizontal size={18} aria-hidden="true" />}
+          icon={<OverflowMenuHorizontal size={16} aria-hidden="true" />}
           align="end"
           items={[
             { id: "rename", label: t("ui.rename", "重新命名") },
@@ -112,7 +112,7 @@ export function ChatDockHeader({
       )}
       {onClose && (
         <ToolbarSegment square aria-label={t("ui.close", "關閉")} title={t("ui.close", "關閉")} onClick={onClose}>
-          <Close size={18} aria-hidden="true" />
+          <Close size={16} aria-hidden="true" />
         </ToolbarSegment>
       )}
     </div>

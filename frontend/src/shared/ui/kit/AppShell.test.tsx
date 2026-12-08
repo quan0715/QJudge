@@ -122,6 +122,31 @@ describe("AppShell side panel", () => {
     expect(screen.getByRole("main").closest("[data-side-panel]")).not.toBeNull();
   });
 
+  it("slides a panel in when it opens and keeps it, inert, until it has slid away", () => {
+    mockNarrowViewport(false);
+    vi.useFakeTimers();
+    const shell = (content: string | null) => (
+      <AppShellSidePanel label="AI 助教" content={content && <p>{content}</p>}>
+        <AppShell topBar={<span>頂列</span>}>
+          <div>主內容</div>
+        </AppShell>
+      </AppShellSidePanel>
+    );
+    const { rerender, container } = render(shell(null));
+    rerender(shell("對話"));
+    expect(screen.getByRole("complementary", { name: "AI 助教" })).toHaveAttribute("data-motion", "enter");
+
+    rerender(shell(null));
+    const closing = container.querySelector("aside[aria-label='AI 助教']");
+    expect(closing).toHaveAttribute("data-motion", "exit");
+    expect(closing).toHaveAttribute("inert");
+    expect(container.querySelector("[data-side-panel]")).not.toBeNull();
+    act(() => vi.advanceTimersByTime(240));
+    expect(container.querySelector("aside[aria-label='AI 助教']")).toBeNull();
+    expect(container.querySelector("[data-side-panel]")).toBeNull();
+    vi.useRealTimers();
+  });
+
   it("renders no side column when nothing is provided", () => {
     mockNarrowViewport(false);
     render(
@@ -157,7 +182,7 @@ describe("AppShell side panel", () => {
     vi.spyOn(document.documentElement, "clientWidth", "get").mockReturnValue(1440);
     fireEvent.pointerDown(handle, { clientX: 1002, pointerId: 1 });
     fireEvent.pointerMove(document, { clientX: 902, pointerId: 1 });
-    expect(onResize).toHaveBeenLastCalledWith(520);
+    expect(onResize).toHaveBeenLastCalledWith(526);
     fireEvent.pointerMove(document, { clientX: 100, pointerId: 1 });
     expect(onResize).toHaveBeenLastCalledWith(640);
     fireEvent.pointerUp(document, { pointerId: 1 });

@@ -40,7 +40,10 @@
 
   --qj-radius-sm: 6px;
   --qj-radius-md: 10px;
-  --qj-bar: 48px;
+  /* Every header row: the top bar, a card's header and a docked panel's header share one height. */
+  --qj-bar: 40px;
+  --qj-bar-title-size: 14px;
+  --qj-bar-title-weight: 500;
   --qj-space-1: 4px;
   --qj-space-2: 8px;
   --qj-space-3: 12px;

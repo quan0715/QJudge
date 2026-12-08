@@ -3,6 +3,8 @@
 $drawer-width: min(85vw, 20rem);
 $drawer-duration: 240ms;
 $drawer-ease: cubic-bezier(0.2, 0, 0.38, 0.9);
+$enter-ease: cubic-bezier(0, 0, 0.38, 0.9);
+$sidebar-duration: 240ms;
 
 .shell {
   position: relative;
@@ -14,7 +16,11 @@ $drawer-ease: cubic-bezier(0.2, 0, 0.38, 0.9);
   font-family: var(--qj-font);
 }
 
-/* With a docked side panel the bar and the main card share the row with it, 12px apart. */
+/*
+ * A docked side panel joins the main card: no gap between them, one 1px rule between, and the
+ * pair keeps the card's outer corners. The rule runs the full height, through the header row too,
+ * so both headers read as one band.
+ */
 .shell[data-side-panel] {
   display: flex;
 }
@@ -24,16 +30,95 @@ $drawer-ease: cubic-bezier(0.2, 0, 0.38, 0.9);
 
   position: relative;
   display: flex;
-  flex: 0 0 calc(var(--qj-side-panel-width, 420px) + 18px);
+  flex: 0 0 calc(var(--qj-side-panel-width, 420px) + 12px);
   flex-direction: column;
+  box-sizing: border-box;
   min-width: 0;
   min-height: 0;
+  padding: 0 12px 12px 0;
 }
 
-/* The whole gutter is the grip; a 1px line shows where it will drag from. */
+.sideFrame {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: var(--qj-side-panel-width, 420px);
+  min-height: 0;
+  border-left: 1px solid var(--qj-border);
+}
+
+/* Beside a full-height sidebar there is no top bar: the panel is the right half of the card, header included. */
+.shell[data-sidebar] .side {
+  padding-top: 12px;
+}
+
+.shell[data-sidebar] .sideFrame {
+  overflow: hidden;
+  border-radius: 0 var(--qj-radius-md) var(--qj-radius-md) 0;
+  background: var(--qj-surface);
+}
+
+/* Opening, the column widens from nothing and pushes the card aside while the panel slides in; closing reverses it. */
+@keyframes sidePanelWiden {
+  from {
+    flex-basis: 0;
+    padding-right: 0;
+  }
+}
+
+@keyframes sidePanelNarrow {
+  to {
+    flex-basis: 0;
+    padding-right: 0;
+  }
+}
+
+@keyframes sideFrameIn {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+
+@keyframes sideFrameOut {
+  to {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+
+.side[data-motion] {
+  overflow: hidden;
+}
+
+.side[data-motion="enter"] {
+  animation: sidePanelWiden $drawer-duration $drawer-ease;
+
+  .sideFrame {
+    animation: sideFrameIn $drawer-duration $enter-ease;
+  }
+}
+
+.side[data-motion="exit"] {
+  animation: sidePanelNarrow $drawer-duration $drawer-ease forwards;
+
+  .sideFrame {
+    animation: sideFrameOut $drawer-duration $drawer-ease forwards;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .side[data-motion],
+  .side[data-motion] .sideFrame {
+    animation: none;
+  }
+}
+
+/* The grip straddles the rule; a 2px line shows where it will drag from. */
 .resizeHandle {
   position: absolute;
-  inset-block: var(--qj-bar) 12px;
+  inset-block: 0 12px;
   inset-inline-start: -6px;
   z-index: 2;
   width: 12px;
@@ -151,7 +236,9 @@ $drawer-ease: cubic-bezier(0.2, 0, 0.38, 0.9);
 }
 
 .shell[data-side-panel] .panel {
-  margin-right: 6px;
+  margin-right: 0;
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
 }
 
 /* Sidebar layout: the sidebar runs the full height on the canvas and the card sits beside it, 12px from every edge. */
@@ -175,7 +262,7 @@ $drawer-ease: cubic-bezier(0.2, 0, 0.38, 0.9);
 }
 
 .shell[data-side-panel] .body > .panel {
-  margin-right: 6px;
+  margin-right: 0;
 }
 
 .shell[data-sidebar] .resizeHandle {
@@ -194,7 +281,49 @@ $drawer-ease: cubic-bezier(0.2, 0, 0.38, 0.9);
   padding: 0 12px 12px;
   overflow: hidden auto;
   scrollbar-width: thin;
-  transition: flex-basis 200ms $drawer-ease;
+  transition: flex-basis $sidebar-duration $drawer-ease;
+
+  /*
+   * The content takes its final width at once and the moving edge uncovers or covers it,
+   * so text never rewraps mid-animation and the rail icons stay put while the edge closes in.
+   */
+  > :not(.sidebarHead) {
+    width: calc(var(--qj-sidebar-width) - 24px);
+  }
+}
+
+/* After a toggle the new content cascades in, one block after another, while the edge moves. */
+@keyframes sidebarContentIn {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+}
+
+@keyframes sidebarRailIn {
+  from {
+    opacity: 0;
+    transform: translateX(-4px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sidebar[data-motion] {
+    > :not(.sidebarHead) > *,
+    .sidebarHead > :not(.sidebarToggle) {
+      animation: sidebarContentIn 240ms $enter-ease both;
+    }
+
+    @for $i from 1 through 6 {
+      > :not(.sidebarHead) > :nth-child(#{$i}) {
+        animation-delay: #{40 + ($i - 1) * 30}ms;
+      }
+    }
+
+    .shell[data-sidebar="collapsed"] & > :not(.sidebarHead) > * {
+      animation-name: sidebarRailIn;
+    }
+  }
 }
 
 /* Same height and offset as the card's header row, so the logo and the page title share one line. */
@@ -212,9 +341,14 @@ $drawer-ease: cubic-bezier(0.2, 0, 0.38, 0.9);
     height: var(--qj-bar);
   }
 
+  > * {
+    flex: none;
+  }
+
+  /* Pinned to the left, centred in the rail's 64px, so it does not slide while the edge closes in. */
   .shell[data-sidebar="collapsed"] & {
-    justify-content: center;
-    padding-inline: 0;
+    justify-content: flex-start;
+    padding-inline: 14px 0;
   }
 }
 
@@ -231,7 +365,9 @@ $drawer-ease: cubic-bezier(0.2, 0, 0.38, 0.9);
   background: transparent;
   color: var(--qj-text-secondary);
   cursor: pointer;
-  transition: background-color 150ms, color 150ms;
+  transition:
+    background-color 150ms,
+    color 150ms;
 
   &:hover {
     background: var(--qj-surface-hover);

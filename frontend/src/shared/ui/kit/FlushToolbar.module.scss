@@ -91,6 +91,12 @@
     padding: 0;
   }
 
+  /* Bar icons are 16px wherever they come from, so every header reads at one weight. */
+  > svg {
+    width: 16px;
+    height: 16px;
+  }
+
   &:focus-visible {
     outline: 2px solid var(--qj-focus);
     outline-offset: -2px;
