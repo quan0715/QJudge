@@ -99,4 +99,56 @@ describe("ReactRouterCopilotSessionLocation", () => {
 
     expect(router.search).toBe("?panel=overview");
   });
+
+  it("keeps the session when page navigation drops the param", () => {
+    const router: {
+      navigate: NavigateFunction | null;
+      search: string;
+      location: { get(): string | null } | null;
+    } = { navigate: null, search: "", location: null };
+    const seen: Array<string | null> = [];
+
+    function Harness() {
+      const location = useReactRouterCopilotSessionLocation();
+      router.navigate = useNavigate();
+      router.search = useLocation().search;
+      router.location = location;
+      useLayoutEffect(() => location.subscribe((id) => seen.push(id)), [location]);
+      return null;
+    }
+
+    render(
+      <MemoryRouter initialEntries={["/classrooms/1?ai_session_id=session-1"]}>
+        <Harness />
+      </MemoryRouter>,
+    );
+
+    act(() => router.navigate?.("/classrooms/1?panel=announcements"));
+
+    expect(router.location?.get()).toBe("session-1");
+    expect(seen).toEqual([]);
+    expect(new URLSearchParams(router.search).get("panel")).toBe("announcements");
+    expect(new URLSearchParams(router.search).get("ai_session_id")).toBe("session-1");
+  });
+
+  it("follows a link that names another session", () => {
+    const router: { navigate: NavigateFunction | null } = { navigate: null };
+    const seen: Array<string | null> = [];
+
+    function Harness() {
+      const location = useReactRouterCopilotSessionLocation();
+      router.navigate = useNavigate();
+      useLayoutEffect(() => location.subscribe((id) => seen.push(id)), [location]);
+      return null;
+    }
+
+    render(
+      <MemoryRouter initialEntries={["/?ai_session_id=session-1"]}>
+        <Harness />
+      </MemoryRouter>,
+    );
+
+    act(() => router.navigate?.("/other?ai_session_id=session-2"));
+    expect(seen).toEqual(["session-2"]);
+  });
 });

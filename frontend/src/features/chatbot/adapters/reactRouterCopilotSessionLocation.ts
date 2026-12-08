@@ -55,9 +55,21 @@ export class ReactRouterCopilotSessionLocation
     this.setSearchParams = setSearchParams;
   }
 
-  /** Notifies listeners when the URL changed outside of `set`. */
+  /**
+   * Notifies listeners when the URL names another session outside of `set`.
+   * The session is not page state: a navigation that drops the param keeps the
+   * current session and writes it back onto the new URL.
+   */
   syncFromUrl(): void {
-    this.updateId(this.searchParams.get(this.paramName));
+    const fromUrl = this.searchParams.get(this.paramName);
+    if (fromUrl === null && this.currentId !== null) {
+      const next = new URLSearchParams(this.searchParams);
+      next.set(this.paramName, this.currentId);
+      this.searchParams = next;
+      this.setSearchParams(next, { replace: true });
+      return;
+    }
+    this.updateId(fromUrl);
   }
 
   private updateId(id: string | null): void {
