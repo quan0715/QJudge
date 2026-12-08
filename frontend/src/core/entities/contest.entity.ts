@@ -383,6 +383,7 @@ export interface ContestAnticheatConfig {
 
 // Scoreboard Types
 export interface ScoreboardProblemCell {
+  submission_count?: number;
   status: SubmissionStatus | null;
   tries: number;
   time: number | null; // Minutes

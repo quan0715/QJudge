@@ -1,26 +1,29 @@
 import { expect, test } from "@playwright/test";
 
-test("mode switch shares the top action bar and remembers the multiple-view size", async ({ page }) => {
-  // The full panel imports the admin feature graph on a cold Vite server.
-  test.setTimeout(60_000);
+test("switches grid size and returns from a focused student to the same page", async ({ page }) => {
+  await page.route("**/api/v1/contests/fixtures/**", route => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith("/targets/")) return route.fulfill({ json: { targets:
+      Array.from({ length: 10 }, (_, i) => ({ user_id: String(i + 4), identity: String(i + 4), sources: ["screen_share"] })),
+    } });
+    if (path.endsWith("/config/")) return route.fulfill({ json: { enabled: false, configured: false } });
+    return route.fulfill({ status: 404, json: {} });
+  });
   await page.goto("/tests/browser/fixtures/proctor-grid.html?panel");
-  const toggle = page.getByRole("switch", { name: /監考模式|Monitor mode/ });
-  const count = page.getByRole("combobox", { name: /每頁監看人數|Students per page/ });
-  await expect(toggle).toBeChecked({ timeout: 30_000 });
-  await count.selectOption("9");
-  const toggleBox = await toggle.boundingBox();
-  const headingBox = await page.getByRole("heading", { name: /參賽者|Participants/ }).boundingBox();
-  expect(Math.abs(toggleBox!.y - headingBox!.y)).toBeLessThan(30);
-  await toggle.focus();
-  await page.keyboard.press("Space");
-  await expect(toggle).not.toBeChecked();
-  await expect(count).toHaveCount(0);
-  await page.keyboard.press("Space");
-  await expect(count).toHaveValue("9");
-  await expect(page.getByRole("button", { name: /重新整理|Refresh/ })).toHaveCount(1);
-  await expect(page.getByRole("button", { name: /重新連線|Reconnect/ })).toHaveCount(0);
+  const four = page.getByRole("button", { name: "4 格" });
+  const nine = page.getByRole("button", { name: "9 格" });
+  await expect(four).toHaveAttribute("aria-pressed", "true");
+  await nine.click();
+  await expect(page.getByRole("button", { name: /Student/ })).toHaveCount(9);
+  await page.getByRole("button", { name: "下一頁" }).click();
+  const last = page.getByRole("button", { name: /Student 13/ });
+  await last.click();
+  await expect(page.getByRole("complementary", { name: "Student 13" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(nine).toHaveAttribute("aria-pressed", "true");
+  await expect(last).toBeVisible();
+  await expect(page.getByRole("button", { name: /Student/ })).toHaveCount(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-  await page.screenshot({ path: test.info().outputPath("toolbar.png") });
 });
 
 for (const size of [4, 9]) {

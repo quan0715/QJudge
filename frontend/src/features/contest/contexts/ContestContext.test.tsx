@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ContestProvider, useContest } from "./ContestContext";
@@ -59,6 +59,30 @@ describe("ContestProvider runtime polling", () => {
     await waitFor(() => expect(mockGetContest).toHaveBeenCalledTimes(1));
 
     expect(mockGetRuntimeState).not.toHaveBeenCalled();
+  });
+
+  it("waits for live monitoring before mounting the protected exam", async () => {
+    let finishLoading!: () => void;
+    const loading = new Promise<void>((resolve) => { finishLoading = resolve; });
+    mockLiveMonitoringProvider.mockImplementation(() => { throw loading; });
+    const Exam = vi.fn(() => <div>protected exam</div>);
+
+    render(
+      <MemoryRouter>
+        <ContestProvider contestId="contest-1">
+          <Exam />
+        </ContestProvider>
+      </MemoryRouter>,
+    );
+    await waitFor(() => expect(mockLiveMonitoringProvider).toHaveBeenCalled());
+    expect(Exam).not.toHaveBeenCalled();
+
+    await act(async () => {
+      mockLiveMonitoringProvider.mockReset();
+      finishLoading();
+      await loading;
+    });
+    expect(await screen.findByText("protected exam")).toBeVisible();
   });
 
   it("can disable LiveKit publisher creation for the precheck surface", async () => {

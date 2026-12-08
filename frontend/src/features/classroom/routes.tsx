@@ -11,7 +11,7 @@ const ClassroomDetailScreen = lazy(() => import("./screens/ClassroomDetailScreen
 export const classroomDetailRoute = (
   <>
     <Route
-      path="/classrooms/:classroomId"
+      path="/classrooms/:classroomId/settings?"
       element={
         <RouteLoadingBoundary>
           <ClassroomDetailScreen />

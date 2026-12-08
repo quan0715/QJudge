@@ -3,6 +3,7 @@ Serializers for classrooms.
 """
 from rest_framework import serializers
 from django.contrib.auth import get_user_model
+from django.db.models import Count, Q
 
 from .models import Classroom, ClassroomMember, ClassroomContest, ClassroomAnnouncement
 from apps.contests.models import ContestParticipant, ExamStatus
@@ -87,12 +88,18 @@ class BoundContestSerializer(serializers.ModelSerializer):
 
     def get_participant_count(self, obj):
         """Same roster size the contest page shows."""
+        counts = self.context.get('participant_counts')
+        if counts is not None and obj.contest_id in counts:
+            return counts[obj.contest_id]
         return len(roster_user_ids(obj.contest))
 
     def get_submitted_count(self, obj):
         """Submitted participants, shown to classroom managers only."""
         if not self.context.get('include_submitted_count'):
             return None
+        counts = self.context.get('submitted_counts')
+        if counts is not None:
+            return counts.get(obj.contest_id, 0)
         return ContestParticipant.objects.filter(
             contest=obj.contest, exam_status=ExamStatus.SUBMITTED
         ).count()
@@ -156,7 +163,7 @@ class ClassroomDetailSerializer(serializers.ModelSerializer):
 
     def get_members(self, obj):
         return ClassroomMemberSerializer(
-            obj.memberships.select_related('user').exclude(user_id=obj.owner_id),
+            obj.memberships.select_related('user', 'user__profile').exclude(user_id=obj.owner_id),
             many=True
         ).data
 
@@ -164,13 +171,68 @@ class ClassroomDetailSerializer(serializers.ModelSerializer):
         request = self.context.get('request')
         user = getattr(request, 'user', None)
         role = get_user_role_in_classroom(user, obj) if user and user.is_authenticated else None
-        bindings = obj.classroom_contests.select_related('contest')
-        if role not in CLASSROOM_MANAGER_ROLES:
-            bindings = bindings.filter(contest__status='published')
+        include_submitted = role in CLASSROOM_MANAGER_ROLES
+        bindings_qs = obj.classroom_contests.select_related('contest', 'contest__owner')
+        if not include_submitted:
+            bindings_qs = bindings_qs.filter(contest__status='published')
+        bindings = list(bindings_qs)
+        contest_ids = [binding.contest_id for binding in bindings]
+        participant_counts = {}
+        submitted_counts = {}
+        if contest_ids:
+            staff_ids = {obj.owner_id} | set(
+                obj.memberships.filter(role='ta').values_list('user_id', flat=True)
+            )
+            classroom_student_ids = set(
+                obj.memberships.exclude(user_id__in=staff_ids)
+                .exclude(user__is_staff=True)
+                .exclude(user__is_superuser=True)
+                .values_list('user_id', flat=True)
+            )
+            primary_classroom_by_contest = {}
+            for contest_id, classroom_id in (
+                ClassroomContest.objects.filter(contest_id__in=contest_ids)
+                .order_by('contest_id', 'bound_at')
+                .values_list('contest_id', 'classroom_id')
+            ):
+                primary_classroom_by_contest.setdefault(contest_id, classroom_id)
+
+            attempted_by_contest = {}
+            for contest_id, user_id in (
+                ContestParticipant.objects.filter(contest_id__in=contest_ids)
+                .filter(Q(started_at__isnull=False) | ~Q(exam_status=ExamStatus.NOT_STARTED))
+                .values_list('contest_id', 'user_id')
+            ):
+                attempted_by_contest.setdefault(contest_id, set()).add(user_id)
+
+            for binding in bindings:
+                c_id = binding.contest_id
+                if primary_classroom_by_contest.get(c_id) == obj.id:
+                    participant_counts[c_id] = len(
+                        classroom_student_ids | attempted_by_contest.get(c_id, set())
+                    )
+                else:
+                    participant_counts[c_id] = len(roster_user_ids(binding.contest))
+
+            if include_submitted:
+                submitted_counts = {
+                    row['contest_id']: row['count']
+                    for row in ContestParticipant.objects.filter(
+                        contest_id__in=contest_ids,
+                        exam_status=ExamStatus.SUBMITTED,
+                    )
+                    .values('contest_id')
+                    .annotate(count=Count('id'))
+                }
+
         return BoundContestSerializer(
             bindings,
             many=True,
-            context={'include_submitted_count': role in CLASSROOM_MANAGER_ROLES},
+            context={
+                'include_submitted_count': include_submitted,
+                'participant_counts': participant_counts,
+                'submitted_counts': submitted_counts,
+            },
         ).data
 
     def get_announcements(self, obj):

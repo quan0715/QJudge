@@ -1,0 +1,289 @@
+@use "../overview/entryColors" as entry;
+
+
+/* Results as a dashboard: one flush grid straight on the work area, like the overview. */
+.page {
+  box-sizing: border-box;
+  min-height: 100%;
+  overflow: hidden;
+  background: var(--qj-surface);
+  color: var(--qj-text);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  /* The outer cells' borders tuck under the work area's own edge. */
+  margin: 0 -1px -1px 0;
+
+  @media (max-width: 1056px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* The left half: how the class's totals spread over the score bands. */
+.cell {
+  box-sizing: border-box;
+  grid-column: span 2;
+  min-width: 0;
+  padding: var(--qj-space-5) var(--qj-space-6);
+  border-right: 1px solid var(--qj-border);
+  border-bottom: 1px solid var(--qj-border);
+
+  @media (max-width: 640px) {
+    padding: var(--qj-space-4);
+  }
+}
+
+.label {
+  margin: 0 0 var(--qj-space-4);
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--qj-text-secondary);
+}
+
+/* The right half is the lead block, in the results entry's colours like the prepare step's question block. */
+.hero {
+  @include entry.colors;
+
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  grid-column: span 2;
+  min-width: 0;
+  border-right: 1px solid var(--qj-border);
+  border-bottom: 1px solid var(--qj-border);
+  background: var(--entry-bg);
+  color: var(--entry-ink);
+
+  @media (max-width: 1056px) {
+    order: -1;
+  }
+}
+
+.heroBody {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--qj-space-5);
+  padding: var(--qj-space-5) var(--qj-space-6);
+
+  @media (max-width: 640px) {
+    padding: var(--qj-space-4);
+  }
+}
+
+.heroTop {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--qj-space-4);
+}
+
+.heroLabel {
+  display: flex;
+  gap: var(--qj-space-3);
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--entry-line);
+}
+
+.heroStatus {
+  font-weight: 400;
+}
+
+.heroFigure {
+  display: flex;
+  align-items: baseline;
+  gap: var(--qj-space-2);
+  margin: var(--qj-space-1) 0;
+  font-family: var(--qj-font-numeral);
+  font-size: 48px;
+  line-height: 56px;
+  font-variant-numeric: tabular-nums;
+
+  @media (max-width: 640px) {
+    font-size: 36px;
+    line-height: 42px;
+  }
+}
+
+.heroSuffix {
+  font-family: var(--qj-font-sans, inherit);
+  font-size: 16px;
+  line-height: 24px;
+  color: var(--entry-line);
+}
+
+.heroCaption {
+  margin: 0;
+  font-size: 13px;
+  color: var(--entry-line);
+}
+
+.heroArt {
+  flex: none;
+  width: 64px;
+  height: 48px;
+  fill: none;
+  stroke: var(--entry-line);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.heroPaper {
+  fill: var(--qj-surface);
+}
+
+.heroAccent {
+  fill: var(--entry-fill);
+}
+
+/* Releasing or retracting is the block's one action, a flush row along its foot like the prepare block's actions. */
+.heroAction {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 56px;
+  padding: var(--qj-space-3) var(--qj-space-6);
+  border: 0;
+
+  @media (max-width: 640px) {
+    padding: var(--qj-space-3) var(--qj-space-4);
+  }
+  border-top: 1px solid color-mix(in srgb, var(--entry-line) 24%, transparent);
+  background: transparent;
+  color: var(--entry-ink);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 140ms ease;
+
+  &:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--entry-line) 12%, transparent);
+  }
+
+  /* Results still held back: releasing them is the next step, so it carries the brand fill. */
+  &[data-emphasis="primary"] {
+    border-top-color: transparent;
+    background: var(--qj-brand);
+    color: #ffffff;
+
+    &:hover:not(:disabled) {
+      background: var(--qj-brand);
+      filter: brightness(0.94);
+    }
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--qj-focus);
+    outline-offset: -2px;
+  }
+}
+
+/* The views run the full width under the lead row. */
+.panel {
+  grid-column: 1 / -1;
+  min-width: 0;
+  border-right: 1px solid var(--qj-border);
+  border-bottom: 1px solid var(--qj-border);
+
+  @media (max-width: 1056px) {
+    order: 2;
+  }
+}
+
+.panelHead {
+  display: flex;
+  align-items: center;
+  height: 56px;
+  border-bottom: 1px solid var(--qj-border);
+}
+
+.error {
+  margin: 0;
+  padding: var(--qj-space-4) var(--qj-space-6);
+  font-size: 13px;
+  color: var(--qj-danger);
+}
+
+.loading {
+  min-height: 320px;
+}
+
+.loadingRow {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) 104px minmax(96px, 200px) 56px;
+  column-gap: var(--qj-space-5);
+  align-items: center;
+  min-height: 64px;
+  padding-inline: var(--qj-space-6);
+  border-bottom: 1px solid var(--qj-border);
+
+  @media (max-width: 1056px) {
+    grid-template-columns: 40px minmax(0, 1fr) 88px 96px 48px;
+    column-gap: var(--qj-space-4);
+    padding-inline: var(--qj-space-4);
+  }
+
+  @media (max-width: 640px) {
+    grid-template-columns: 32px minmax(0, 1fr) auto 52px;
+    column-gap: var(--qj-space-3);
+    padding-inline: var(--qj-space-4);
+
+    > :nth-child(4) {
+      display: none;
+    }
+  }
+}
+
+.modes {
+  display: flex;
+  align-self: stretch;
+
+  @media (max-width: 640px) {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  button {
+    padding: 0 var(--qj-space-5);
+    border: 0;
+    border-inline-end: 1px solid var(--qj-border);
+    background: none;
+    font: inherit;
+    font-size: 14px;
+    color: var(--qj-text-secondary);
+    cursor: pointer;
+
+    @media (max-width: 640px) {
+      padding: 0 var(--qj-space-4);
+      white-space: nowrap;
+    }
+
+    &:hover {
+      background: var(--qj-surface-hover);
+    }
+
+    &[aria-pressed="true"] {
+      background: var(--qj-surface-selected);
+      color: var(--qj-text);
+      font-weight: 500;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--qj-focus);
+      outline-offset: -2px;
+    }
+  }
+}

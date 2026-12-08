@@ -1,0 +1,530 @@
+.page {
+  box-sizing: border-box;
+  min-height: 100%;
+  background: var(--qj-surface);
+  overflow: hidden;
+}
+
+.shellTopBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: none;
+  height: var(--qj-bar);
+  padding-inline: 16px;
+  background: var(--qj-canvas);
+}
+
+.barCluster {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.barDivider {
+  width: 1px;
+  height: 24px;
+  background: var(--qj-border);
+}
+
+.shellContent {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: auto;
+}
+
+.stepHeader {
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  flex: none;
+  min-height: 56px;
+  border-bottom: 1px solid var(--qj-border);
+
+  @media (max-width: 1056px) {
+    flex-direction: column;
+  }
+}
+
+.stepLead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  padding: 12px var(--qj-space-6);
+
+  @media (max-width: 640px) {
+    padding: 10px var(--qj-space-4);
+  }
+}
+
+.stepTabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  width: 50%;
+  min-width: 480px;
+  border-left: 1px solid var(--qj-border);
+
+  @media (max-width: 1056px) {
+    width: 100%;
+    min-width: 0;
+    border-left: 0;
+    border-top: 1px solid var(--qj-border);
+  }
+}
+
+.stepTab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 56px;
+  padding-inline: 12px;
+
+  & + & {
+    border-left: 1px solid var(--qj-border);
+  }
+}
+
+.stepBody {
+  flex: 1;
+  min-height: 0;
+}
+
+/* ── Overview Bento Grid Skeleton ──────────────────────────────────────────── */
+.overviewGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0 -1px -1px 0;
+
+  @media (max-width: 1056px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @media (max-width: 640px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.overviewSettings {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--qj-space-5);
+  grid-column: span 2;
+  padding: var(--qj-space-5) var(--qj-space-6);
+  border-right: 1px solid var(--qj-border);
+  border-bottom: 1px solid var(--qj-border);
+
+  @media (max-width: 640px) {
+    grid-column: 1 / -1;
+    padding: var(--qj-space-4);
+  }
+}
+
+.overviewNameRow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--qj-space-4);
+}
+
+.overviewFacts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--qj-space-5);
+
+  @media (max-width: 640px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--qj-space-3);
+  }
+}
+
+.factCell,
+.factCellWide {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: var(--qj-space-3);
+  border-top: 1px solid var(--qj-border);
+}
+
+.factCellWide {
+  grid-column: 1 / -1;
+}
+
+.overviewEntries {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  grid-column: 3 / span 2;
+  grid-row: 1;
+
+  @media (max-width: 1056px) {
+    grid-column: 1 / -1;
+    grid-row: auto;
+    grid-template-rows: auto;
+  }
+}
+
+.overviewEntryTile {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--qj-space-4);
+  min-height: 136px;
+  padding: var(--qj-space-4);
+  border-right: 1px solid var(--qj-border);
+  border-bottom: 1px solid var(--qj-border);
+
+  @media (max-width: 640px) {
+    min-height: 112px;
+  }
+}
+
+.entryTileFoot {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.overviewCell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--qj-space-3);
+  padding: var(--qj-space-5) var(--qj-space-6);
+  border-right: 1px solid var(--qj-border);
+  border-bottom: 1px solid var(--qj-border);
+
+  &[data-span="2"] {
+    grid-column: span 2;
+
+    @media (max-width: 640px) {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @media (max-width: 640px) {
+    padding: var(--qj-space-4);
+  }
+}
+
+.ringRow {
+  display: flex;
+  align-items: center;
+  gap: var(--qj-space-5);
+}
+
+.ringLegend {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.histogramRow {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 8px;
+  align-items: end;
+  height: 112px;
+  padding-top: var(--qj-space-3);
+}
+
+.histogramBar {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  height: 100%;
+}
+
+.stacksList {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: var(--qj-space-2);
+}
+
+.stackItem {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) 40px;
+  align-items: center;
+  gap: var(--qj-space-3);
+}
+
+/* ── Split L1 Dashboard Skeleton ───────────────────────────────────────────── */
+.splitGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  border-bottom: 1px solid var(--qj-border);
+
+  @media (max-width: 1056px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.splitLeft {
+  min-width: 0;
+}
+
+.prepareCards {
+  display: flex;
+  flex-direction: column;
+}
+
+.prepareCard {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: var(--qj-space-5) var(--qj-space-6);
+  border-bottom: 1px solid var(--qj-border);
+
+  &:last-child {
+    border-bottom: 0;
+  }
+
+  @media (max-width: 640px) {
+    padding: var(--qj-space-4);
+  }
+}
+
+.prepareTicketRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--qj-space-4);
+  padding-top: 4px;
+}
+
+.prepareTicketSide {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.prepareTileGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-bottom: 1px solid var(--qj-border);
+}
+
+.prepareTile {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 88px;
+  padding: var(--qj-space-4) var(--qj-space-6);
+  border-right: 1px solid var(--qj-border);
+  border-bottom: 1px solid var(--qj-border);
+
+  &:nth-child(2n) {
+    border-right: 0;
+  }
+
+  &:nth-last-child(-n + 2) {
+    border-bottom: 0;
+  }
+}
+
+.summaryBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--qj-space-4);
+  padding: var(--qj-space-5) var(--qj-space-6);
+
+  @media (max-width: 640px) {
+    padding: var(--qj-space-4);
+  }
+}
+
+.summaryTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.meterList,
+.bandList {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.meterRow {
+  display: grid;
+  grid-template-columns: 80px minmax(0, 1fr) 52px;
+  align-items: center;
+  gap: var(--qj-space-3);
+}
+
+.bandRow {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) 40px;
+  align-items: center;
+  gap: var(--qj-space-3);
+}
+
+.donutSkeleton {
+  display: grid;
+  grid-template-columns: 156px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--qj-space-6);
+
+  @media (max-width: 640px) {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+  }
+}
+
+.donutLegend {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+}
+
+.donutLegendRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--qj-space-3);
+}
+
+.splitHero {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 240px;
+  border-left: 1px solid var(--qj-border);
+  background: var(--qj-surface-muted);
+
+  @media (max-width: 1056px) {
+    order: -1;
+    border-left: 0;
+    border-bottom: 1px solid var(--qj-border);
+  }
+}
+
+.heroBody {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  flex: 1;
+  gap: var(--qj-space-5);
+  padding: var(--qj-space-5) var(--qj-space-6);
+
+  @media (max-width: 640px) {
+    padding: var(--qj-space-4);
+  }
+}
+
+.heroTop {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.heroMetric {
+  display: flex;
+  flex-direction: column;
+  gap: var(--qj-space-3);
+}
+
+.heroActions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  border-top: 1px solid var(--qj-border);
+}
+
+.heroActionCell {
+  display: flex;
+  align-items: center;
+  min-height: 56px;
+  padding: 12px var(--qj-space-6);
+
+  & + & {
+    border-left: 1px solid var(--qj-border);
+  }
+
+  @media (max-width: 640px) {
+    padding: 12px var(--qj-space-4);
+  }
+}
+
+.bottomPanel {
+  min-width: 0;
+}
+
+.bottomPanelHead {
+  display: flex;
+  align-items: center;
+  gap: var(--qj-space-5);
+  height: 56px;
+  padding-inline: var(--qj-space-6);
+  border-bottom: 1px solid var(--qj-border);
+
+  @media (max-width: 640px) {
+    padding-inline: var(--qj-space-4);
+  }
+}
+
+.cardGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0 -1px -1px 0;
+
+  @media (max-width: 1200px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @media (max-width: 720px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.cardCell {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--qj-space-3);
+  min-height: 128px;
+  padding: var(--qj-space-5) var(--qj-space-6);
+  border-right: 1px solid var(--qj-border);
+  border-bottom: 1px solid var(--qj-border);
+
+  @media (max-width: 640px) {
+    padding: var(--qj-space-4);
+  }
+}
+
+.cardTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.tableList {
+  display: flex;
+  flex-direction: column;
+}
+
+.tableRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--qj-space-4);
+  padding: 14px var(--qj-space-6);
+  border-bottom: 1px solid var(--qj-border);
+
+  @media (max-width: 640px) {
+    padding: 14px var(--qj-space-4);
+  }
+}
+
+@media (max-width: 672px) {
+  .desktopOnly {
+    display: none;
+  }
+}

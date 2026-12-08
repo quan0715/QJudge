@@ -1,0 +1,136 @@
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 268px;
+  gap: 32px;
+
+  @media (max-width: 900px) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+}
+
+.main {
+  min-width: 0;
+}
+
+.description {
+  margin: 0 0 24px;
+  color: var(--qj-text-secondary);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.groups {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.empty {
+  margin: 40px 0;
+  color: var(--qj-text-muted);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.rail {
+  min-width: 0;
+  padding-inline-start: 28px;
+  border-inline-start: 1px solid var(--qj-border);
+
+  @media (max-width: 900px) {
+    padding-inline-start: 0;
+    padding-top: 24px;
+    border-inline-start: 0;
+    border-top: 1px solid var(--qj-border);
+  }
+}
+
+.railEmpty {
+  margin: 0;
+  color: var(--qj-text-muted);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.announcements {
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.announcement {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 4px;
+  border: 0;
+  border-top: 1px solid var(--qj-border);
+  background: transparent;
+  color: var(--qj-text);
+  font-family: inherit;
+  cursor: pointer;
+  text-align: start;
+
+  &:hover {
+    background: var(--qj-surface-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--qj-focus);
+    outline-offset: -2px;
+  }
+}
+
+.announcementTitle {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--qj-text);
+}
+
+.announcementTitleText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pinIcon {
+  flex: none;
+  color: var(--qj-text-muted);
+}
+
+.announcementDate {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--qj-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.viewAll {
+  display: inline-block;
+  padding: 8px 0;
+  border: 0;
+  background: transparent;
+  color: var(--qj-text-secondary);
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 18px;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--qj-text);
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--qj-focus);
+    outline-offset: 2px;
+    border-radius: var(--qj-radius-sm);
+  }
+}

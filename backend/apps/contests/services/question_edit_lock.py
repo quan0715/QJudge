@@ -8,7 +8,7 @@ from apps.contests.models import Contest, ExamAnswer
 from apps.contests.services.participation import attempted_participants
 
 LOCKED_ERROR_CODE = "CONTEST_QUESTION_EDIT_LOCKED"
-LOCKED_ERROR_MESSAGE = "已有考生開始作答，競賽內容已鎖定"
+LOCKED_ERROR_MESSAGE = "已有考生開始作答，無法變更試卷結構"
 
 
 class ContestQuestionEditLocked(APIException):
@@ -27,7 +27,7 @@ class ContestQuestionEditLocked(APIException):
 
 
 def is_contest_question_edit_locked(contest: Contest) -> bool:
-    """Return whether anyone sitting a paper exam locks its question content.
+    """Return whether anyone sitting a paper exam locks its question structure.
 
     Paper exams lock once any attempt exists -- staff test runs included, the
     same as students; resetting the attempt releases it. Coding contests stay

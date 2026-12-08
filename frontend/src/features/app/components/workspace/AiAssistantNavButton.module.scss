@@ -8,3 +8,8 @@
     fill: var(--cds-icon-primary);
   }
 }
+
+// In the flush bar the open panel is a selected segment: a quiet fill, never blue.
+.flush[aria-pressed="true"] {
+  background: var(--qj-surface-selected);
+}

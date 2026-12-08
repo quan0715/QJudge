@@ -1,3 +1,4 @@
+import { useQuestionTypeLabel } from "@/shared/ui/questionType";
 import { memo, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import ReactMarkdown from "react-markdown";
@@ -49,6 +50,7 @@ const SUMMARY_COMPONENTS = {
 
 export const ExamQuestionList = memo(function ExamQuestionList({ items, activeIndex, answeredIds, markedIds, onSelect, collapsed }: ExamQuestionListProps) {
   const { t } = useTranslation("contest");
+  const questionKindLabel = useQuestionTypeLabel();
   const rowRefs = useRef(new Map<number, HTMLButtonElement>());
 
   const rows = useMemo<ListRow[]>(() => {
@@ -59,7 +61,7 @@ export const ExamQuestionList = memo(function ExamQuestionList({ items, activeIn
           index,
           id: item.data.id,
           badge: item.data.label || String(index + 1),
-          typeLabel: t("answering.questionTypes.coding", "程式題"),
+          typeLabel: questionKindLabel("coding"),
           summary: item.data.title,
           isCoding: true,
           grouped: false,
@@ -74,7 +76,7 @@ export const ExamQuestionList = memo(function ExamQuestionList({ items, activeIn
         index,
         id: item.data.id,
         badge: label?.label ?? String(index + 1),
-        typeLabel: t(`answering.questionTypes.${item.data.questionType}`),
+        typeLabel: questionKindLabel(item.data.questionType),
         summary: item.data.prompt,
         isCoding: false,
         groupStart,

@@ -81,10 +81,11 @@ jobs:
       - name: Frontend Quality Gate Contract Tests
         run: node --test .codex/skills/qjudge-quality-gates-owner/scripts/*.test.js
 
-      - name: Frontend Architecture, Repository Exports, and Carbon Gates
+      - name: Frontend Architecture, Repository Exports, UI Primitives, and Carbon Gates
         run: |
           node .codex/skills/qjudge-quality-gates-owner/scripts/lint-architecture.js --root frontend/src
           node .codex/skills/qjudge-quality-gates-owner/scripts/lint-repository-exports.js
+          node .codex/skills/qjudge-quality-gates-owner/scripts/lint-ui-primitives.js --root frontend/src
           bash .codex/skills/qjudge-quality-gates-owner/scripts/check-carbon-style.sh --all
 
       - name: i18n Health Check (Reporting)

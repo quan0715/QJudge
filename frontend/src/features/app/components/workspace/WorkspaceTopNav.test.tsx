@@ -51,6 +51,14 @@ vi.mock("@/features/app/contexts/PageHeaderActionsContext", () => ({
   usePageHeaderActionsSlot: () => null,
 }));
 vi.mock("@/shared/contexts/PageContextProvider", () => ({ usePublishPageContext: () => {} }));
+// This suite mounts the legacy navigation directly. The teacher page owns its own toolbar.
+vi.mock("./TeacherWorkspaceChrome", () => ({
+  TeacherWorkspaceFrame: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+  StandaloneWorkspaceTopBar: () => null,
+  TeacherBrand: () => null,
+  TeacherClassroomSwitcher: () => null,
+  TeacherWorkspaceActions: () => null,
+}));
 vi.mock("@/features/app/components/UserMenu", () => ({ UserMenu: () => null }));
 vi.mock("@/features/app/components/workspace/AiAssistantNavButton", () => ({
   AiAssistantNavButton: () => null,
@@ -68,13 +76,6 @@ vi.mock("@/features/contest/components/modals/ExamModeMonitorModal", () => ({
 vi.mock("@/features/contest/contexts/ExamMonitoringStatusContext", () => ({
   useExamMonitoringStatus: () => null,
 }));
-vi.mock("@/features/classroom/components/ClassroomAdminLayout", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/features/classroom/components/ClassroomAdminLayout")>();
-  return {
-    ...actual,
-    default: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-  };
-});
 vi.mock("@/features/classroom/screens/panels/MembersPanel", () => ({ MembersPanel: () => null }));
 vi.mock("@/features/classroom/screens/panels/GradebookPanel", () => ({ GradebookPanel: () => null }));
 vi.mock("@/features/classroom/components/AnnouncementModal", () => ({ AnnouncementModal: () => null }));

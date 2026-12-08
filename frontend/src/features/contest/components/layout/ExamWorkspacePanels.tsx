@@ -1,3 +1,4 @@
+import { useQuestionTypeLabel } from "@/shared/ui/questionType";
 import { useState, type ReactNode } from "react";
 import { useAuth } from "@/features/auth/contexts/AuthContext";
 import StudentStandingsTable from "../exam/StudentStandingsTable";
@@ -151,6 +152,7 @@ interface ReviewPanelProps {
 
 function ReviewPanel({ contest, onQuestion, hasRecords, recordsRef, reviewActionsRef }: ReviewPanelProps) {
   const { t } = useTranslation("contest");
+  const questionKindLabel = useQuestionTypeLabel();
   const navigator = useContestRuntimeNavigator();
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const items: ExamItem[] = navigator?.items ?? [];
@@ -204,7 +206,7 @@ function ReviewPanel({ contest, onQuestion, hasRecords, recordsRef, reviewAction
                       <span className={styles.reviewBadge} data-answered={isAnswered}>{label}</span>
                       <span className={styles.reviewTitle}>
                         {t("workspace.review.questionTitle", `第 ${label} 題`, { label })}
-                        <span className={styles.reviewMeta}>{t(`answering.questionTypes.${item.data.questionType}`)} · {formatScore(item.data.score)} {t("workspace.review.points", "分")}</span>
+                        <span className={styles.reviewMeta}>{questionKindLabel(item.data.questionType)} · {formatScore(item.data.score)} {t("workspace.review.points", "分")}</span>
                       </span>
                       {isMarked && <StatusPill tone="warning">{t("workspace.status.marked", "已標記")}</StatusPill>}
                       <StatusPill tone={isAnswered ? "success" : "neutral"}>{isAnswered ? t("workspace.status.answered", "已作答") : t("workspace.status.unanswered", "未作答")}</StatusPill>

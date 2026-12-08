@@ -1,0 +1,116 @@
+.toolbar {
+  display: flex;
+  align-items: stretch;
+  flex: 0 0 auto;
+  height: var(--qj-bar);
+  padding: 0;
+  gap: 0;
+  background: var(--qj-canvas);
+  color: var(--qj-text);
+  font-family: var(--qj-font);
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.brand,
+.segment {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  height: var(--qj-bar);
+  padding: 0 clamp(6px, calc(4vw - 35px), 16px);
+}
+
+.brand {
+  color: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 150ms, opacity 150ms;
+
+  &[href]:hover {
+    background: var(--qj-surface-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--qj-focus);
+    outline-offset: -2px;
+  }
+}
+
+.segment {
+  position: relative;
+  gap: 6px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 180ms ease, color 180ms ease;
+
+  /* The current tab's underline grows in while the last one shrinks away. */
+  &::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 2px;
+    background: var(--qj-text);
+    transform: scaleX(0);
+    transition: transform 240ms cubic-bezier(0.2, 0, 0, 1);
+  }
+
+  &:hover {
+    background: var(--qj-surface-hover);
+  }
+
+  &:active {
+    background: var(--qj-surface-selected);
+  }
+
+  &[aria-current="page"] {
+    background: var(--qj-surface-selected);
+    font-weight: 600;
+
+    &::after {
+      transform: scaleX(1);
+    }
+  }
+
+  &:disabled {
+    color: var(--qj-text-muted);
+    cursor: not-allowed;
+    background: transparent;
+  }
+
+  &[data-square] {
+    width: var(--qj-bar);
+    padding: 0;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--qj-focus);
+    outline-offset: -2px;
+  }
+}
+
+.divider {
+  flex: 0 0 1px;
+  height: var(--qj-bar);
+  background: var(--qj-border);
+}
+
+.spacer {
+  flex: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brand,
+  .segment,
+  .segment::after {
+    transition: none;
+  }
+}

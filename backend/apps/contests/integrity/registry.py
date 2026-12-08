@@ -5,7 +5,7 @@ from types import MappingProxyType
 from typing import Literal, TypeAlias
 
 
-REGISTRY_VERSION = "2026-09-30.1"
+REGISTRY_VERSION = "2026-12-06.1"
 
 Emission = Literal["every", "edge", "sample", "health_snapshot"]
 Origin = Literal["browser", "server"]
@@ -195,7 +195,6 @@ DEFINITIONS = MappingProxyType(
             emission="every",
             family="clipboard",
             priority=2,
-            sources=("screen_share",),
         ),
         "forbidden_action": _definition(
             "forbidden_action",

@@ -8,6 +8,8 @@ export type { ExistingGradesAction };
 
 export interface LockedQuestionComparableState {
   questionType: ExamQuestionType;
+  prompt: string;
+  options: string[];
   score: string;
   singleAnswerIndex: string;
   multiAnswerIndexes: string[];
@@ -33,7 +35,9 @@ export const classifyLockedQuestionSave = (
   answerCounts: { total: number; graded: number } | null,
 ): LockedSaveImpact => {
   const scoreChanged = before.score !== after.score;
-  const explanationChanged =
+  const wordingChanged =
+    before.prompt !== after.prompt ||
+    !same(before.options, after.options) ||
     before.explanation !== after.explanation ||
     !same(before.explanationDocument, after.explanationDocument);
   const answerChanged =
@@ -43,7 +47,7 @@ export const classifyLockedQuestionSave = (
     before.shortAnswer !== after.shortAnswer ||
     !same(before.referenceAnswerDocument, after.referenceAnswerDocument);
 
-  if (!scoreChanged && !answerChanged && !explanationChanged) {
+  if (!scoreChanged && !answerChanged && !wordingChanged) {
     return { kind: "no-op", affectedCount: 0 };
   }
 

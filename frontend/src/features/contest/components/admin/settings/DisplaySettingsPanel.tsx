@@ -4,6 +4,7 @@ import { ActionRow, Section } from "@/shared/layout/SettingsPanel";
 import type { ContestSettingsPanelProps } from "./contestSettingsPanel.types";
 
 export default function DisplaySettingsPanel({
+  inline = false,
   t,
   contest,
   form,
@@ -13,7 +14,7 @@ export default function DisplaySettingsPanel({
 }: ContestSettingsPanelProps) {
   return (
     <Section
-      title={contest.contestType === "paper_exam" ? t("settings.paperOptions", "考卷設定") : t("settings.contestOptions", "競賽設定")}
+      title={contest.contestType === "paper_exam" ? t("settings.paperOptions", "考卷設定") : t(inline ? "examWorkspace.publish.options" : "settings.contestOptions", "考試設定")}
       action={
         <SectionSaveIndicator
           fields={["scoreboardVisibleDuringContest", "expandQuestionNumbers"]}
@@ -26,7 +27,7 @@ export default function DisplaySettingsPanel({
         <ActionRow
           label={t("settings.questionNumbering", "題號")}
           labelId="settings-question-numbering-label"
-          description={t("settings.questionNumberingHelp", "套用整份考卷；展開時子題各自連號，不展開時使用大題與子題編號。")}
+          description={inline ? undefined : t("settings.questionNumberingHelp", "套用整份考卷；展開時子題各自連號，不展開時使用大題與子題編號。")}
         >
           <Select
             id="settings-question-numbering"
@@ -43,9 +44,9 @@ export default function DisplaySettingsPanel({
         </ActionRow>
       )}
       <ActionRow
-        label={t("settings.showDuringContest")}
+        label={t(inline ? "examWorkspace.publish.scoreboard" : "settings.showDuringContest")}
         labelId="settings-scoreboard-label"
-        description={t("settings.showDuringContestHelp")}
+        description={inline ? undefined : t("settings.showDuringContestHelp")}
       >
         <Toggle
           id="settings-scoreboard"

@@ -14,6 +14,16 @@
   background: var(--cds-layer);
 }
 
+/* Inside a scrolling page the matrix sizes to its rows instead of its parent. */
+.fitContent {
+  height: auto;
+
+  .scroller {
+    flex: none;
+    max-height: 70vh;
+  }
+}
+
 /* ── Top bars ── */
 .header {
   display: flex;

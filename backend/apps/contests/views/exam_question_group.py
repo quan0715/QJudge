@@ -11,7 +11,7 @@ from rest_framework.response import Response
 from ..models import Contest, ExamQuestion, ExamQuestionGroup
 from ..permissions import can_manage_contest
 from ..serializers import ExamQuestionGroupSerializer
-from ..services.question_edit_lock import lock_contest_for_question_edit
+from ..services.question_edit_lock import ensure_contest_question_editable, lock_contest_for_question_edit
 from ..services.activity_log import log_contest_activity
 
 
@@ -60,7 +60,11 @@ class ContestExamQuestionGroupViewSet(viewsets.ModelViewSet):
     def perform_update(self, serializer):
         contest = self._get_contest()
         self._ensure_admin_permission(contest)
-        contest = lock_contest_for_question_edit(contest=contest)
+        contest = Contest.objects.select_for_update().get(pk=contest.pk)
+        group = get_object_or_404(ExamQuestionGroup, pk=serializer.instance.pk, contest=contest)
+        serializer.instance = group
+        if serializer.validated_data.get('order', group.order) != group.order:
+            ensure_contest_question_editable(contest=contest)
         serializer.save()
         log_contest_activity(
             contest,

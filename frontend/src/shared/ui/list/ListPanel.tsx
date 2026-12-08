@@ -50,6 +50,8 @@ export const ListFooter = ({ children, className }: { children: ReactNode; class
 // ─── ListItem ───────────────────────────────────────────────
 interface ListItemProps {
   children: ReactNode;
+  /** Marks the primary action as moving between items rather than changing them. */
+  navigates?: boolean;
   secondaryAction?: ReactNode;
   active?: boolean;
   disabled?: boolean;
@@ -75,7 +77,9 @@ export const ListItem = ({
   onClick,
   className,
   testId,
+  navigates = false,
 }: ListItemProps) => {
+  const navigation = navigates ? "" : undefined;
   const cls = cx(
     styles.item,
     active && styles.itemActive,
@@ -96,6 +100,7 @@ export const ListItem = ({
             className={styles.itemPrimaryAction}
             disabled={disabled}
             aria-current={ariaCurrent}
+            data-navigation={navigation}
             onClick={onClick}
           >
             {children}
@@ -110,7 +115,7 @@ export const ListItem = ({
 
   if (asButton || onClick) {
     return (
-      <button type="button" disabled={disabled} className={cls} aria-current={ariaCurrent} onClick={onClick} data-testid={testId}>
+      <button type="button" disabled={disabled} className={cls} aria-current={ariaCurrent} data-navigation={navigation} onClick={onClick} data-testid={testId}>
         {children}
       </button>
     );

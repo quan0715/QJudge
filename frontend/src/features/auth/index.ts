@@ -12,7 +12,6 @@ export { default as InviteLinkScreen } from "./screens/InviteLinkScreen";
 
 // Components
 export { default as AuthLayout } from "./components/layout/AuthLayout";
-export { default as UserSettingsModal } from "./components/UserSettingsModal";
 export { default as UserPreferencesHydrator } from "./components/UserPreferencesHydrator";
 export {
   RequireAuth,

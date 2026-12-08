@@ -1,9 +1,10 @@
-import React, {
+import {
   createContext,
   useCallback,
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import type { ReactNode } from "react";
@@ -23,6 +24,8 @@ import type {
 
 interface ContestAdminContextType {
   participants: ContestParticipant[];
+  participantsLoaded: boolean;
+  participantsStale: boolean;
   examEvents: ExamEvent[];
   eventFeed: EventFeedItem[];
   overviewMetrics: ContestOverviewMetrics | null;
@@ -93,17 +96,26 @@ interface ContestAdminProviderProps {
   autoLoad?: boolean;
   /** Only panels that consume the whole-contest journal opt in. */
   loadEvents?: boolean;
+  /** Opt out in redesigned views that read online counts directly from participants. */
+  loadOverviewMetrics?: boolean;
 }
 
-export const ContestAdminProvider: React.FC<ContestAdminProviderProps> = ({
+export const ContestAdminProvider = (props: ContestAdminProviderProps) => {
+  const params = useParams<{ contestId: string }>();
+  const contestId = props.contestId || params.contestId;
+  return <AdminDataProvider key={contestId} {...props} contestId={contestId} />;
+};
+
+const AdminDataProvider = ({
   children,
-  contestId: propContestId,
+  contestId,
   autoLoad = true,
   loadEvents = false,
-}) => {
-  const params = useParams<{ contestId: string }>();
-  const contestId = propContestId || params.contestId;
-
+  loadOverviewMetrics = true,
+}: ContestAdminProviderProps) => {
+  const rosterRequests = useRef({ issued: 0, settled: 0 });
+  const [participantsStale, setParticipantsStale] = useState(false);
+  const [participantsLoaded, setParticipantsLoaded] = useState(false);
   const [participants, setParticipants] = useState<ContestParticipant[]>([]);
   const [examEvents, setExamEvents] = useState<ExamEvent[]>([]);
   const [eventFeed, setEventFeed] = useState<EventFeedItem[]>([]);
@@ -117,12 +129,20 @@ export const ContestAdminProvider: React.FC<ContestAdminProviderProps> = ({
   const refreshParticipants = useCallback(async () => {
     if (!contestId) return;
 
+    const request = ++rosterRequests.current.issued;
     try {
       const participantsData = await getContestParticipants(contestId);
+      if (request < rosterRequests.current.settled) return;
+      rosterRequests.current.settled = request;
+      setParticipantsStale(false);
+      setParticipantsLoaded(true);
       setParticipants((prev) =>
         sameParticipantSnapshot(prev, participantsData) ? prev : participantsData,
       );
     } catch (err) {
+      if (request < rosterRequests.current.settled) return;
+      rosterRequests.current.settled = request;
+      setParticipantsStale(true);
       console.error("Failed to fetch contest participants:", err);
     }
   }, [contestId]);
@@ -176,18 +196,25 @@ export const ContestAdminProvider: React.FC<ContestAdminProviderProps> = ({
   }, [contestId]);
 
   const refreshAllAdminData = useCallback(async () => {
-    await Promise.all([refreshAdminData(), refreshOverviewMetrics()]);
-  }, [refreshAdminData, refreshOverviewMetrics]);
+    await Promise.all([
+      refreshAdminData(),
+      ...(loadOverviewMetrics ? [refreshOverviewMetrics()] : []),
+    ]);
+  }, [loadOverviewMetrics, refreshAdminData, refreshOverviewMetrics]);
 
   useEffect(() => {
     if (!autoLoad || !contestId) return;
     // Participant and overview data do not depend on the event journal.
-    void Promise.all([refreshParticipants(), refreshOverviewMetrics()]).finally(
+    void Promise.all([
+      refreshParticipants(),
+      ...(loadOverviewMetrics ? [refreshOverviewMetrics()] : []),
+    ]).finally(
       () => setInitialLoading(false),
     );
   }, [
     autoLoad,
     contestId,
+    loadOverviewMetrics,
     refreshOverviewMetrics,
     refreshParticipants,
   ]);
@@ -199,6 +226,8 @@ export const ContestAdminProvider: React.FC<ContestAdminProviderProps> = ({
   const value = useMemo(
     () => ({
       participants,
+      participantsLoaded,
+      participantsStale,
       examEvents,
       eventFeed,
       overviewMetrics,
@@ -214,6 +243,8 @@ export const ContestAdminProvider: React.FC<ContestAdminProviderProps> = ({
     }),
     [
       participants,
+      participantsLoaded,
+      participantsStale,
       examEvents,
       eventFeed,
       overviewMetrics,

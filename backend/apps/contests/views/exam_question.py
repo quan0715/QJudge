@@ -58,7 +58,12 @@ class ContestExamQuestionViewSet(viewsets.ModelViewSet):
 
     def _get_contest(self):
         contest_pk = self.kwargs.get('contest_pk')
-        return get_object_or_404(Contest, pk=contest_pk)
+        cached = getattr(self, '_cached_contest', None)
+        if cached is not None and str(cached.id) == str(contest_pk):
+            return cached
+        contest = get_object_or_404(Contest, pk=contest_pk)
+        self._cached_contest = contest
+        return contest
 
     def _is_admin(self, contest):
         return can_manage_contest(self.request.user, contest)
@@ -149,7 +154,11 @@ class ContestExamQuestionViewSet(viewsets.ModelViewSet):
             ):
                 raise PermissionDenied('You must start the exam before viewing questions')
 
-        qs = ExamQuestion.objects.filter(contest=contest).select_related("group", "contest").order_by('order', 'id')
+        qs = (
+            ExamQuestion.objects.filter(contest=contest)
+            .select_related("group", "contest", "question_binding")
+            .order_by('order', 'id')
+        )
 
         kind_filter = parse_kind_filter(self.request.query_params.get('kind'))
         if kind_filter is not None:
@@ -214,27 +223,29 @@ class ContestExamQuestionViewSet(viewsets.ModelViewSet):
             f"Created exam question #{serializer.instance.id}"
         )
 
-    def perform_update(self, serializer):
-        contest = self._get_contest()
+    @transaction.atomic
+    def update(self, request, *args, **kwargs):
+        # Validate partial payloads against the same snapshot that is saved.
+        contest = get_object_or_404(Contest.objects.select_for_update(), pk=self.kwargs['contest_pk'])
         self._ensure_admin_permission(contest)
+        return super().update(request, *args, **kwargs)
 
+    def perform_update(self, serializer):
+        contest = serializer.context['contest']
         action = serializer.validated_data.pop("existing_grades_action", None)
-        with transaction.atomic():
-            contest = Contest.objects.select_for_update().get(pk=contest.pk)
-            locked = is_contest_question_edit_locked(contest)
-            if locked:
-                serializer.instance = apply_locked_question_update(
-                    question=serializer.instance,
-                    validated_data=serializer.validated_data,
-                    action=action,
-                )
-            else:
-                serializer.save()
-
-            ensure_contest_binding_for_exam_question(
-                exam_question=serializer.instance,
-                actor=self.request.user,
+        if is_contest_question_edit_locked(contest):
+            serializer.instance = apply_locked_question_update(
+                question=serializer.instance,
+                validated_data=serializer.validated_data,
+                action=action,
             )
+        else:
+            serializer.save()
+
+        ensure_contest_binding_for_exam_question(
+            exam_question=serializer.instance,
+            actor=self.request.user,
+        )
 
         log_contest_activity(
             contest,

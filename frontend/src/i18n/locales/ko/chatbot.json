@@ -65,6 +65,9 @@
     "toolObjectFields": "{{count}}개 필드",
     "toolTechnicalDetails": "기술 세부정보 보기",
     "useSkill": "스킬 사용 {{skillName}}",
-    "welcome": "안녕하세요! QJudge AI 조교입니다. 무엇을 도와드릴까요?"
+    "welcome": "안녕하세요! QJudge AI 조교입니다. 무엇을 도와드릴까요?",
+    "newChat": "새 대화",
+    "renameChat": "대화 이름 변경",
+    "moreSteps": "＋ {{count}}개 단계"
   }
 }

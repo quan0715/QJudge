@@ -53,7 +53,10 @@ export async function gotoContestProblemEditor(page: Page, contestName: string):
     `/classrooms/${classroomId}/contest/${contestId}/admin?panel=problem_editor`,
     { waitUntil: "domcontentloaded" },
   );
-  await expect(page).toHaveURL(/panel=(problem_editor|grading-workbench)/);
+  await expect(page).toHaveURL((url) =>
+    url.pathname === `/classrooms/${classroomId}/contest/${contestId}/admin/compose` &&
+    url.searchParams.get("workbench_mode") === "edit",
+  );
 }
 
 /**
@@ -65,8 +68,6 @@ export async function gotoPaperContestProblemEditor(
   minQuestions = 2,
 ): Promise<void> {
   await gotoContestProblemEditor(page, contestName);
-  await expect(page).toHaveURL(/panel=grading-workbench/, { timeout: 60000 });
-  await expect(page).toHaveURL(/workbench_mode=edit/);
   await expect(async () => {
     expect(await page.locator("[data-row-key]").count()).toBeGreaterThanOrEqual(minQuestions);
   }).toPass({ timeout: 90000 });
@@ -125,20 +126,20 @@ export async function clickFirstVisibleBankPreview(page: Page): Promise<void> {
   await preview.evaluate((el) => (el as HTMLElement).click());
 }
 
-/** 紙本題型來源：Carbon Tile 含 draggable，以 DOM click 觸發 onAddType。 */
+/** 紙本題型來源：含 draggable，以 DOM click 觸發 onAddType。 */
 export async function clickPaperExamTypeTile(page: Page, examType: string): Promise<void> {
   const root = page.getByTestId(`question-source-exam-type-${examType}`);
-  const tile = root.locator(".cds--tile").first();
+  const tile = root.locator("button, [role='button'], .cds--tile").first();
   await expect(tile).toBeVisible({ timeout: 15000 });
   await tile.scrollIntoViewIfNeeded();
   await tile.evaluate((el) => (el as HTMLElement).click());
 }
 
-/** 程式題「新增題目」分頁：點擊 Carbon Tile（與題庫預覽相同，用 DOM click 避免 Playwright 指標誤觸拖曳）。 */
+/** 程式題「新增題目」分頁：用 DOM click 避免 Playwright 指標誤觸拖曳。 */
 export async function clickCodingTemplateTile(page: Page): Promise<void> {
   const root = page.getByTestId("question-source-coding-template-tile").filter({ visible: true });
   await expect(root).toBeVisible({ timeout: 20000 });
-  const tile = root.locator(".cds--tile").first();
+  const tile = root.locator("button, [role='button'], .cds--tile").first();
   await tile.scrollIntoViewIfNeeded();
   await tile.evaluate((el) => (el as HTMLElement).click());
 }
@@ -150,8 +151,6 @@ export async function waitCodingEditorShell(page: Page): Promise<void> {
 
 /** 等候側欄至少 N 筆題目（接在 draft 長流程後載入較慢時，先確認 URL 再等 toolbar）。 */
 export async function waitCodingSidebarMinProblems(page: Page, min: number): Promise<void> {
-  await expect(page).toHaveURL(/panel=grading-workbench/, { timeout: 60000 });
-  await expect(page).toHaveURL(/workbench_mode=edit/);
   await waitCodingEditorShell(page);
   await expect(async () => {
     expect(await page.locator("[data-problem-id]").count()).toBeGreaterThanOrEqual(min);

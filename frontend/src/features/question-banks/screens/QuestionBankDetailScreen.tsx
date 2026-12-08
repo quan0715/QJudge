@@ -1,3 +1,4 @@
+import { useQuestionTypeLabel } from "@/shared/ui/questionType";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -51,6 +52,7 @@ const getErrorMessage = (error: unknown, fallback: string): string =>
   error instanceof Error ? error.message : fallback;
 
 const QuestionBankDetailView = ({ bankId }: { bankId?: string }) => {
+  const questionKindLabel = useQuestionTypeLabel();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const { t } = useTranslation("common");
@@ -135,14 +137,14 @@ const QuestionBankDetailView = ({ bankId }: { bankId?: string }) => {
   const questionTypeFilterOptions = useMemo(
     () => [
       { id: "all", label: t("questionBank.allTypes", "全部題型") },
-      { id: "coding", label: t("questionType.label.coding", "程式題") },
-      { id: "exam:single_choice", label: t("questionType.label.single_choice", "單選題") },
-      { id: "exam:multiple_choice", label: t("questionType.label.multiple_choice", "多選題") },
-      { id: "exam:true_false", label: t("questionType.label.true_false", "是非題") },
-      { id: "exam:short_answer", label: t("questionType.label.short_answer", "簡答題") },
-      { id: "exam:essay", label: t("questionType.label.essay", "問答題") },
+      { id: "coding", label: questionKindLabel("coding") },
+      { id: "exam:single_choice", label: questionKindLabel("single_choice") },
+      { id: "exam:multiple_choice", label: questionKindLabel("multiple_choice") },
+      { id: "exam:true_false", label: questionKindLabel("true_false") },
+      { id: "exam:short_answer", label: questionKindLabel("short_answer") },
+      { id: "exam:essay", label: questionKindLabel("essay") },
     ],
-    [t]
+    [t, questionKindLabel]
   );
 
   const sortOptions = useMemo(

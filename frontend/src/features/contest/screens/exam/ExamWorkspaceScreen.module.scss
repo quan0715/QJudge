@@ -1,0 +1,178 @@
+.toolbar {
+  flex: none;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.desktopExamNav {
+  display: contents;
+}
+
+.classroomTrail {
+  display: contents;
+}
+
+.examSwitcherWrap {
+  display: inline-flex;
+  align-items: stretch;
+  min-width: 0;
+}
+
+.actionLabel {
+  white-space: nowrap;
+}
+
+@media (max-width: 900px) {
+  .actionLabel {
+    display: none;
+  }
+}
+
+@media (max-width: 672px) {
+  .desktopExamNav {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .classroomTrail {
+    display: none;
+  }
+
+  .examSwitcherWrap button {
+    max-width: 120px;
+  }
+}
+
+.breadcrumbSep {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  padding: 0 2px;
+  color: var(--qj-border-strong);
+  user-select: none;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: auto;
+}
+
+.stepView {
+  flex: 1;
+  min-height: 0;
+  animation: step-in 260ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+@keyframes step-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stepView {
+    animation: none;
+  }
+}
+
+.rosterError {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 24px 32px;
+}
+
+.editGuard {
+  display: contents;
+}
+
+/* The overview ↔ step morph: the four tiles slide one after another into the header row, the exam's name follows,
+   and the page around them steps aside, then rises in once the tiles are nearly home. */
+$morph-ease: cubic-bezier(0.2, 0, 0, 1);
+
+::view-transition-group(exam-title),
+::view-transition-group(exam-entry-prepare),
+::view-transition-group(exam-entry-proctor),
+::view-transition-group(exam-entry-grade),
+::view-transition-group(exam-entry-results) {
+  animation-duration: 480ms;
+  animation-timing-function: $morph-ease;
+}
+
+::view-transition-group(exam-entry-proctor) { animation-delay: 40ms; }
+::view-transition-group(exam-entry-grade) { animation-delay: 80ms; }
+::view-transition-group(exam-entry-results) { animation-delay: 120ms; }
+
+/* A tile and a tab are different shapes: fill the moving box with each snapshot instead of letting one overflow it,
+   and hand over from the tile's face to the tab's early in the move. */
+::view-transition-old(exam-entry-prepare),
+::view-transition-old(exam-entry-proctor),
+::view-transition-old(exam-entry-grade),
+::view-transition-old(exam-entry-results),
+::view-transition-new(exam-entry-prepare),
+::view-transition-new(exam-entry-proctor),
+::view-transition-new(exam-entry-grade),
+::view-transition-new(exam-entry-results) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: left center;
+}
+
+::view-transition-old(exam-entry-prepare),
+::view-transition-old(exam-entry-proctor),
+::view-transition-old(exam-entry-grade),
+::view-transition-old(exam-entry-results) {
+  animation: morph-out 160ms linear both;
+}
+
+::view-transition-new(exam-entry-prepare),
+::view-transition-new(exam-entry-proctor),
+::view-transition-new(exam-entry-grade),
+::view-transition-new(exam-entry-results) {
+  animation: morph-in 220ms linear 100ms both;
+}
+
+::view-transition-old(root) {
+  animation: morph-out 160ms linear both;
+}
+
+::view-transition-new(root) {
+  animation: page-rise 280ms $morph-ease 260ms both;
+}
+
+@keyframes morph-out {
+  to { opacity: 0; }
+}
+
+@keyframes morph-in {
+  from { opacity: 0; }
+}
+
+@keyframes page-rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+/* The name changes size, not shape: scale it from its left edge instead of stretching both snapshots to one box. */
+::view-transition-old(exam-title),
+::view-transition-new(exam-title) {
+  width: auto;
+  height: 100%;
+  object-position: left center;
+}

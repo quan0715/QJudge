@@ -65,6 +65,9 @@
     "toolObjectFields": "{{count}} 個欄位",
     "toolTechnicalDetails": "檢視技術明細",
     "useSkill": "使用技能 {{skillName}}",
-    "welcome": "你好！我是 QJudge AI 助教，有什麼可以幫你的嗎？"
+    "welcome": "你好！我是 QJudge AI 助教，有什麼可以幫你的嗎？",
+    "newChat": "新對話",
+    "renameChat": "重新命名對話",
+    "moreSteps": "＋ {{count}} 個步驟"
   }
 }

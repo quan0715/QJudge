@@ -284,7 +284,8 @@
     "problemList": "문제 목록",
     "problems": "문제",
     "questionBanks": "문제 은행",
-    "submissions": "제출 기록"
+    "submissions": "제출 기록",
+    "backToClassroom": "교실로 돌아가기"
   },
   "oauth": {
     "authorize": {
@@ -412,7 +413,8 @@
     "timeLimit": "시간 제한(ms)",
     "type": "유형",
     "untitled": "제목 없음",
-    "usedInContests": "시험 {{count}}건"
+    "usedInContests": "시험 {{count}}건",
+    "noBank": "아직 문제 은행이 없습니다"
   },
   "questionType": {
     "description": {
@@ -423,12 +425,15 @@
       "true_false": "문장이 맞는지 틀린지 판단"
     },
     "label": {
+      "coding": "코딩 문제",
+      "group": "문제 묶음",
       "essay": "서술형",
       "multiple_choice": "다중 선택",
       "short_answer": "단답형",
       "single_choice": "단일 선택",
       "true_false": "O/X 문제"
-    }
+    },
+    "exam": "시험 문제"
   },
   "role": {
     "admin": "관리자",
@@ -590,5 +595,14 @@
     "design": "디자인",
     "trophy": "대회",
     "idea": "프로젝트"
+  },
+  "answering": {
+    "runtimeNav": {
+      "startsIn": "시작까지 {{time}}"
+    }
+  },
+  "ui": {
+    "collapseSidebar": "사이드바 접기",
+    "expandSidebar": "사이드바 펼치기"
   }
 }

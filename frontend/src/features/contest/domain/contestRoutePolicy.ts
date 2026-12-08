@@ -32,6 +32,18 @@ export const getExamWelcomePath = (classroomId: string, contestId: string): stri
 export const getExamReceiptPath = (classroomId: string, contestId: string): string =>
   `${getClassroomContestDashboardPath(classroomId, contestId)}/submitted`;
 
+export const getExamPreviewPath = (classroomId: string, contestId: string): string =>
+  `${getClassroomContestDashboardPath(classroomId, contestId)}/exam-preview`;
+
+export const getExamPreviewPrecheckPath = (classroomId: string, contestId: string): string =>
+  `${getExamPreviewPath(classroomId, contestId)}/precheck`;
+
+export const getExamPreviewSolvePath = (classroomId: string, contestId: string): string =>
+  `${getExamPreviewPath(classroomId, contestId)}/solve`;
+
+export const getExamPreviewReceiptPath = (classroomId: string, contestId: string): string =>
+  `${getExamPreviewPath(classroomId, contestId)}/submitted`;
+
 export const getClassroomContestPrecheckPath = (
   classroomId: string,
   contestId: string,

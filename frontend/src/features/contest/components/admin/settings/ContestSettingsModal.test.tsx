@@ -1,4 +1,4 @@
-import { render } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { describe, expect, it, vi } from "vitest";
 
@@ -60,5 +60,14 @@ describe("ContestSettingsModal", () => {
     renderModal({ initialActiveId: "general" });
 
     expect(settingsModalProps.current?.initialActiveId).toBe("general");
+  });
+
+  it("puts deleting the exam after every other inline setting", () => {
+    renderModal({ presentation: "inline" });
+    const switches = screen.getAllByRole("switch");
+    const remove = screen.getByRole("button", { name: /delete$/ });
+    for (const control of switches) {
+      expect(control.compareDocumentPosition(remove) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
   });
 });

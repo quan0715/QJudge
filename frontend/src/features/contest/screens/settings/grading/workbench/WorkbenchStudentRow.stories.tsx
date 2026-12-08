@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Theme } from "@carbon/react";
 import "@/i18n";
+import "@/shared/ui/kit/tokens.scss";
 import type { ExamQuestion } from "@/core/entities/contest.entity";
+import type { GradeAppeal } from "@/core/entities/gradeAppeal.entity";
 import type { GradingAnswerRow } from "../gradingTypes";
 import { resolveAnswerSource } from "./workbenchRowModel";
 import { WorkbenchStudentRow } from "./WorkbenchStudentRow";
@@ -63,3 +65,7 @@ export const Unanswered: Story = {
     expanded: true,
   },
 };
+const appeal = { id: 1, status: "open", waiting_for: "staff" } as GradeAppeal;
+export const AppealAwaitingTeacher: Story = { args: { appeal } };
+export const AppealWaitingForStudent: Story = { args: { appeal: { ...appeal, waiting_for: "student" } } };
+export const AppealClosed: Story = { args: { appeal: { ...appeal, status: "closed", waiting_for: null } } };

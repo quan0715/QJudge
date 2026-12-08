@@ -5,6 +5,7 @@ import ContestExportDialog from "./ContestExportDialog";
 
 const downloadContestFileMock = vi.fn();
 const downloadExamPaperFileMock = vi.fn();
+const exportContestResultsMock = vi.fn();
 
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (key: string) => key }),
@@ -17,6 +18,10 @@ vi.mock("react-i18next", () => ({
 vi.mock("@/infrastructure/api/repositories", () => ({
   downloadContestFile: (...args: unknown[]) => downloadContestFileMock(...args),
   downloadExamPaperFile: (...args: unknown[]) => downloadExamPaperFileMock(...args),
+}));
+
+vi.mock("@/infrastructure/api/repositories/contestExports.repository", () => ({
+  exportContestResults: (...args: unknown[]) => exportContestResultsMock(...args),
 }));
 
 const buildContest = (overrides: Partial<ContestDetail> = {}): ContestDetail => ({
@@ -59,8 +64,10 @@ describe("ContestExportDialog", () => {
   beforeEach(() => {
     downloadContestFileMock.mockReset();
     downloadExamPaperFileMock.mockReset();
+    exportContestResultsMock.mockReset();
     downloadContestFileMock.mockResolvedValue(new Blob(["x"], { type: "text/plain" }));
     downloadExamPaperFileMock.mockResolvedValue(undefined);
+    exportContestResultsMock.mockResolvedValue(undefined);
     Object.defineProperty(window.URL, "createObjectURL", {
       configurable: true,
       writable: true,
@@ -254,6 +261,27 @@ describe("ContestExportDialog", () => {
     resolveDownload?.(new Blob(["ok"], { type: "text/markdown" }));
 
     await waitFor(() => {
+      expect(onClose).toHaveBeenCalled();
+    });
+  });
+
+  it("exports results CSV when results target is selected without showing format settings", async () => {
+    const onClose = vi.fn();
+    render(
+      <ContestExportDialog
+        open
+        onClose={onClose}
+        contest={buildContest({ contestType: "paper_exam", problems: [] })}
+        contestId="contest-1"
+      />
+    );
+
+    fireEvent.click(screen.getByLabelText("成績總表（CSV） — 匯出所有考生的成績紀錄"));
+    expect(screen.queryByText("download.settings")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "匯出" }));
+
+    await waitFor(() => {
+      expect(exportContestResultsMock).toHaveBeenCalledWith("contest-1");
       expect(onClose).toHaveBeenCalled();
     });
   });

@@ -9,6 +9,7 @@ const keys = (page: Page) => page.locator("[data-row-key]").evaluateAll((nodes) 
 // CDP delivers trusted touch input, allowing Chromium's native pan arbitration.
 // dispatchEvent(pointermove) alone cannot test native touch scrolling.
 async function gesture(page: Page, source: Locator, dy: number, touch: boolean, cancel = false) {
+  await source.scrollIntoViewIfNeeded();
   const box = await source.boundingBox();
   if (!box) throw new Error("Gesture target is not visible");
   const x = box.x + box.width / 2;
@@ -86,9 +87,12 @@ test("pending save blocks a second drag but leaves content scrollable", async ({
   await expect(page.getByLabel("儲存次數")).toHaveText("1");
   await expect(handle(page, "g")).toBeDisabled();
   const list = page.getByRole("navigation", { name: "題目" });
-  if (isMobile) await gesture(page, content(page, "q2"), -140, true);
-  else { await content(page, "q2").hover(); await page.mouse.wheel(0, 200); }
-  await expect.poll(() => list.evaluate((node) => node.scrollTop)).toBeGreaterThan(30);
+  const target = content(page, "q2");
+  await target.scrollIntoViewIfNeeded();
+  const startScroll = await list.evaluate((node) => node.scrollTop);
+  if (isMobile) await gesture(page, target, -140, true);
+  else { await target.hover(); await page.mouse.wheel(0, 200); }
+  await expect.poll(() => list.evaluate((node) => node.scrollTop)).toBeGreaterThan(startScroll + 30);
   await expect(page.getByLabel("儲存次數")).toHaveText("1");
   await page.getByRole("button", { name: "完成合成儲存" }).click();
   await expect(handle(page, "g")).toBeEnabled();
@@ -97,12 +101,18 @@ test("pending save blocks a second drag but leaves content scrollable", async ({
 test("touch cancellation restores order and allows repeated drag then selection", async ({ page, isMobile }) => {
   test.skip(!isMobile, "Native touch cancellation uses the tablet project");
   await page.goto(fixture);
-  const initialY = (await handle(page, "c2").boundingBox())!.y;
+  const child = handle(page, "c2");
+  await child.scrollIntoViewIfNeeded();
+  const positionInList = () => child.evaluate((button) => {
+    const list = button.closest("nav")!;
+    return button.getBoundingClientRect().top - list.getBoundingClientRect().top + list.scrollTop;
+  });
+  const initialY = await positionInList();
   for (let attempt = 0; attempt < 2; attempt++) {
     await gesture(page, handle(page, "c2"), -60, true, true);
     await expect(page.getByLabel("儲存次數")).toHaveText("0");
     await expect.poll(() => keys(page)).toEqual(["q1", "g", "c1", "c2", "q2"]);
-    await expect.poll(async () => (await handle(page, "c2").boundingBox())!.y).toBeCloseTo(initialY, 0);
+    await expect.poll(positionInList).toBeCloseTo(initialY, 0);
   }
   await gesture(page, handle(page, "c2"), -60, true);
   await expect(page.getByLabel("儲存次數")).toHaveText("1");

@@ -1,6 +1,6 @@
 ---
 name: qjudge-quality-gates-owner
-description: Use when auditing or enforcing QJudge architecture, Carbon practices, accessibility candidates, style restrictions, or CI quality profiles.
+description: Use when auditing or enforcing QJudge architecture, repository exports, shared UI primitives (StatusIndicator, QuestionType), Carbon practices, accessibility candidates, style restrictions, or CI quality profiles.
 ---
 
 # QJudge Quality Gates Owner
@@ -15,6 +15,8 @@ description: Use when auditing or enforcing QJudge architecture, Carbon practice
   - `node .codex/skills/qjudge-quality-gates-owner/scripts/lint-architecture.js --root frontend/src`
 - 檢查 repository public surface：
   - `node .codex/skills/qjudge-quality-gates-owner/scripts/lint-repository-exports.js`
+- 檢查狀態與題型顯示沒有另起一套（StatusIndicator、QuestionType）：
+  - `node .codex/skills/qjudge-quality-gates-owner/scripts/lint-ui-primitives.js --root frontend/src`
 - 跑 Carbon 全量 audit（不因 review findings 失敗）：
   - `node .codex/skills/qjudge-quality-gates-owner/scripts/audit-carbon-practices.js --root frontend/src`
 - 本機快速檢查 staged hard blockers：
@@ -35,7 +37,8 @@ description: Use when auditing or enforcing QJudge architecture, Carbon practice
 ## Policy
 - `audit`：全量掃描，將每個檔案標成 `clean`、`findings`、`exception-review` 或 `not-applicable`；review 類不阻擋。
 - `staged`：以 `--staged` 快速檢查已暫存檔案，供本機迭代使用；它不是 CI 的完整替代。
-- `strict`：以 `--all` 掃整個 root；只要仍有 blocker 就失敗。這是目前 `.github/workflows/ci.yml` 的 CI hard gate。
+- `strict`：CI Static Analysis 依序跑 gate contract tests、lint-architecture、lint-repository-exports、lint-ui-primitives 與 `check-carbon-style.sh --all`；任何一項失敗就阻擋。完整清單見 `references/quality-profiles.md`。
+- 修改 `scripts/` 裡的 gate 時，同步更新對應的 `*.test.js`；CI 以 `node --test .codex/skills/qjudge-quality-gates-owner/scripts/*.test.js` 驗證它們。
 
 ## Carbon audit contract
 
@@ -50,9 +53,11 @@ description: Use when auditing or enforcing QJudge architecture, Carbon practice
 - `references/quality-profiles.md`
 - `scripts/lint-architecture.js`
 - `scripts/lint-repository-exports.js`
+- `scripts/lint-ui-primitives.js`（allowlist 只收既有檔案，遷移後移除該列）
 - `scripts/audit-carbon-practices.js`
 - `scripts/check-carbon-style.sh`
 
 ## Portable notes
 - 可移植核心：可執行規則 > 文字規範。
 - 新專案只需替換 root path 與 package-specific exception policy，即可重用。
+- Carbon gates 只抓 Carbon blocker；kit 畫面的 token 用法由 review 檢查（`qjudge-ui-owner/references/kit-policy.md`）。

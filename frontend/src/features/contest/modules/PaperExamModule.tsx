@@ -30,6 +30,6 @@ export const paperExamContestModule: ContestTypeModule = {
       contest?.status === "draft"
         ? DRAFT_ADMIN_PANELS
         : PAPER_EXAM_ADMIN_PANELS,
-    getExportTargets: () => ["exam-question", "exam-answer"],
+    getExportTargets: () => ["exam-question", "exam-answer", "results-csv"],
   },
 };

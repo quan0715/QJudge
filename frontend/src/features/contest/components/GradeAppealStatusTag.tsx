@@ -1,16 +1,19 @@
-import { Tag } from "@carbon/react";
 import { useTranslation } from "react-i18next";
 import type { GradeAppeal } from "@/core/entities/gradeAppeal.entity";
+import { StatusIndicator } from "@/shared/ui/kit";
+import { APPEAL_STATUS, appealState, type AppealState } from "@/features/contest/constants/statusTones";
 
+const LABEL: Record<AppealState, [key: string, fallback: string]> = {
+  closed: ["gradeAppeal.statusClosed", "已結案"],
+  awaitingStudent: ["gradeAppeal.waitingForStudent", "等待考生回覆"],
+  awaitingStaff: ["gradeAppeal.waitingForStaff", "等待教師回覆"],
+  open: ["gradeAppeal.statusOpen", "未結案"],
+};
+
+/** Where a grade appeal stands, on the shared status palette. */
 export default function GradeAppealStatusTag({ appeal }: { appeal: GradeAppeal }) {
   const { t } = useTranslation("contest");
-  if (appeal.status === "closed") {
-    return <Tag size="sm" type="gray">{t("gradeAppeal.statusClosed", "已結案")}</Tag>;
-  }
-  if (appeal.waiting_for === "student") {
-    return <Tag size="sm" type="teal">{t("gradeAppeal.waitingForStudent", "等待考生回覆")}</Tag>;
-  }
-  return <Tag size="sm" type="blue">{appeal.waiting_for === "staff"
-    ? t("gradeAppeal.waitingForStaff", "等待教師回覆")
-    : t("gradeAppeal.statusOpen", "未結案")}</Tag>;
+  const state = appealState(appeal);
+  const [key, fallback] = LABEL[state];
+  return <StatusIndicator {...APPEAL_STATUS[state]}>{t(key, fallback)}</StatusIndicator>;
 }

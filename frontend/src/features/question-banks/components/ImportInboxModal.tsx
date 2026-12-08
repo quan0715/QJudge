@@ -1,3 +1,4 @@
+import { useQuestionTypeLabel, type QuestionKind } from "@/shared/ui/questionType";
 import { useEffect, useMemo, useState } from "react";
 import { Button, Loading, Modal, Tag } from "@carbon/react";
 import { useTranslation } from "react-i18next";
@@ -38,6 +39,7 @@ export const ImportInboxModal = ({
   onIngested,
 }: ImportInboxModalProps) => {
   const { t } = useTranslation("common");
+  const questionKindLabel = useQuestionTypeLabel();
   const { showToast } = useToast();
 
   const [items, setItems] = useState<QuestionInboxItem[]>([]);
@@ -167,8 +169,10 @@ export const ImportInboxModal = ({
               const toneClass = TONE_CLASS[tone || "coding"];
               const typeLabel =
                 item.sourceType === "problem"
-                  ? t("questionType.label.coding", "程式題")
-                  : t(`questionType.label.${item.questionType || "exam"}`, item.questionType || "考卷題");
+                  ? questionKindLabel("coding")
+                  : item.questionType
+                    ? questionKindLabel(item.questionType as QuestionKind)
+                    : t("questionType.exam", "考卷題");
 
               return (
                 <div

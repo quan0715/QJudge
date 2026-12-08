@@ -110,6 +110,29 @@ class StandingsAPITests(APITestCase):
         response = self.client.get(url)
         return response
 
+    def test_submission_count_includes_unjudged_and_post_ac_submissions(self):
+        from apps.submissions.models import Submission
+
+        for verdict in ("pending", "SE", "AC", "WA"):
+            Submission.objects.create(
+                user=self.student, problem=self.problem_a, contest=self.contest,
+                language="python", code="print(1)", status=verdict,
+            )
+        Submission.objects.create(
+            user=self.student, problem=self.problem_b, contest=self.contest,
+            language="python", code="print(2)", status="SE",
+        )
+        response = self.get_standings(self.teacher)
+        self.assertEqual(response.status_code, 200)
+        row = next(row for row in response.data["standings"] if row["user"]["id"] == self.student.id)
+        cell = row["problems"][str(self.problem_a.id)]
+        self.assertEqual(cell["tries"], 1)
+        self.assertEqual(cell["submission_count"], 4)
+        self.assertEqual(cell["status"], "AC")
+        self.assertFalse(cell["pending"])
+        error = row["problems"][str(self.problem_b.id)]
+        self.assertEqual((error["status"], error["tries"], error["submission_count"]), ("SE", 0, 1))
+
     def test_standings_preserve_embedded_user_contract(self):
         response = self.get_standings(self.teacher)
         self.assertEqual(response.status_code, status.HTTP_200_OK)

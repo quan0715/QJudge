@@ -1,0 +1,155 @@
+@use "./tokens" as tokens;
+
+$drawer-width: min(85vw, 20rem);
+$drawer-duration: 240ms;
+$drawer-ease: cubic-bezier(0.2, 0, 0.38, 0.9);
+
+.shell {
+  position: relative;
+  height: 100dvh;
+  min-height: 100dvh;
+  overflow: hidden;
+  background: var(--qj-canvas);
+  color: var(--qj-text);
+  font-family: var(--qj-font);
+}
+
+/* With a docked side panel the bar and the main card share the row with it, 12px apart. */
+.shell[data-side-panel] {
+  display: flex;
+}
+
+.side {
+  @include tokens.qj-carbon-remap;
+
+  position: relative;
+  display: flex;
+  flex: 0 0 calc(var(--qj-side-panel-width, 420px) + 18px);
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* The whole gutter is the grip; a 1px line shows where it will drag from. */
+.resizeHandle {
+  position: absolute;
+  inset-block: var(--qj-bar) 12px;
+  inset-inline-start: -6px;
+  z-index: 2;
+  width: 12px;
+  cursor: col-resize;
+  touch-action: none;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 5px;
+    width: 2px;
+    border-radius: 1px;
+    background: transparent;
+    transition: background-color 150ms;
+  }
+
+  &:hover::after,
+  &:active::after,
+  &:focus-visible::after {
+    background: var(--qj-border-strong);
+  }
+
+  &:focus-visible {
+    outline: none;
+  }
+}
+
+.viewport {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: auto;
+}
+
+.drawer {
+  @include tokens.qj-carbon-remap;
+
+  position: fixed;
+  inset-block: 0;
+  inset-inline-start: 0;
+  z-index: 8001;
+  display: flex;
+  flex-direction: column;
+  inline-size: $drawer-width;
+  box-sizing: border-box;
+  overflow-y: auto;
+  border-right: 1px solid var(--qj-border);
+  background: var(--qj-surface);
+  color: var(--qj-text);
+  font-family: var(--qj-font);
+  transform: translateX(-100%);
+  visibility: hidden;
+  transition:
+    transform $drawer-duration $drawer-ease,
+    visibility 0s $drawer-duration;
+
+  &[data-open="true"] {
+    transform: none;
+    visibility: visible;
+    transition: transform $drawer-duration $drawer-ease;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &,
+    &[data-open="true"] {
+      transition: none;
+    }
+  }
+}
+
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 8000;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+@media (max-width: 672px) {
+  .viewport {
+    transition:
+      transform $drawer-duration $drawer-ease,
+      filter $drawer-duration,
+      opacity $drawer-duration;
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+  }
+
+  .shell[data-drawer="true"] .viewport {
+    transform: translateX($drawer-width);
+    filter: blur(8px);
+    opacity: 0.5;
+    pointer-events: none;
+  }
+}
+
+.panel {
+  @include tokens.qj-carbon-remap;
+
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  margin: 0 12px 12px;
+  overflow: auto;
+  background: var(--qj-surface);
+  border-radius: var(--qj-radius-md);
+}
+
+.shell[data-side-panel] .panel {
+  margin-right: 6px;
+}

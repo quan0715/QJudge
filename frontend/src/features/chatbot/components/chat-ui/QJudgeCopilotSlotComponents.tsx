@@ -17,6 +17,7 @@ import { MODEL_NOTICE_I18N_KEY, modelAvailabilityNotice } from "@/shared/ai/mode
 
 import { usePageContextAttachment } from "../../contexts/PageContextAttachmentProvider";
 import { ChatHistoryPanel } from "./ChatHistoryPanel";
+import { ChatDockHeader } from "./ChatDockHeader";
 import { ChatTopBar } from "./ChatTopBar";
 import { ComposerBar } from "./ComposerBar";
 import { MessageBubble } from "./MessageBubble";
@@ -28,17 +29,31 @@ export function QJudgeCopilotHeader({
   onNewSession,
 }: CopilotHeaderProps) {
   const sessions = useCopilotSessions();
-  const { mode, onClose } = useContext(QJudgeChatPresentationContext);
+  const { mode, docked, onClose } = useContext(QJudgeChatPresentationContext);
   const title = activeSession.data?.title;
+  const loading = activeSession.status === "initializing" || activeSession.status === "loading";
+
+  if (docked) {
+    return (
+      <ChatDockHeader
+        loading={loading}
+        title={title}
+        sessions={sessions.sessions}
+        currentSessionId={sessions.activeSession.id}
+        onSelectSession={(id) => void sessions.select(id)}
+        onNewChat={onNewSession}
+        onRenameSession={(id, nextTitle) => void sessions.rename(id, nextTitle)}
+        onDeleteSession={(id) => void sessions.remove(id)}
+        onClose={onClose}
+      />
+    );
+  }
 
   return (
     <ChatTopBar
       mode="full"
       hideSidebarControl={mode === "sidebar"}
-      loading={
-        activeSession.status === "initializing" ||
-        activeSession.status === "loading"
-      }
+      loading={loading}
       title={title}
       sessions={sessions.sessions}
       currentSessionId={sessions.activeSession.id}
@@ -73,6 +88,7 @@ export function QJudgeCopilotHistory({
 
 export function QJudgeCopilotComposer() {
   const { t } = useTranslation("chatbot");
+  const { docked } = useContext(QJudgeChatPresentationContext);
   const composer = useCopilotComposer();
   const run = useCopilotRun();
   const models = useCopilotModels();
@@ -125,6 +141,7 @@ export function QJudgeCopilotComposer() {
       messages={sessions.activeSession.data?.messages ?? []}
       pageContextLabel={pageContext.label}
       onDismissPageContext={pageContext.dismiss}
+      flush={docked}
     />
   );
 }

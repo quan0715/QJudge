@@ -188,5 +188,34 @@
     "draft": "초안",
     "unpublished": "미게시",
     "submittedProgress": "{{submitted}} / {{total}} 제출"
+  },
+  "classroomPage": {
+    "tabs": {
+      "exams": "시험",
+      "announcements": "공지",
+      "members": "멤버",
+      "gradebook": "성적표"
+    },
+    "groups": {
+      "running": "진행 중",
+      "upcoming": "예정",
+      "drafts": "초안",
+      "ended": "종료"
+    },
+    "status": {
+      "draft": "초안",
+      "resultsPublished": "성적 공개됨",
+      "resultsUnpublished": "성적 미공개"
+    },
+    "createExam": "시험 만들기",
+    "settingsTitle": "교실 설정",
+    "navigation": "교실 탐색",
+    "memberCounts": "학생 {{students}}명 · 조교 {{tas}}명",
+    "submittedSuffix": "/ {{total}}명 제출",
+    "archiveClassroom": "교실 보관",
+    "archiveConfirm": "“{{name}}” 교실을 보관할까요?",
+    "archive": "보관",
+    "archived": "교실을 보관했습니다",
+    "archiveFailed": "교실을 보관하지 못했습니다"
   }
 }

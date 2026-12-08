@@ -12,6 +12,7 @@ import {
   useRef,
 } from "react";
 import { useParams } from "react-router-dom";
+import { QueryClientContext } from "@tanstack/react-query";
 import {
   getAllExamAnswersForGrading,
   gradeExamAnswer,
@@ -43,6 +44,7 @@ interface UseGradingDataOptions {
 
 export function useGradingData(options: UseGradingDataOptions = {}) {
   const { contestId } = useParams<{ contestId: string }>();
+  const queryClient = useContext(QueryClientContext);
   const contestAdminContext = useContext(ContestAdminContext);
   const participants = useMemo(
     () => options.participantsOverride ?? contestAdminContext?.participants ?? [],
@@ -96,7 +98,7 @@ export function useGradingData(options: UseGradingDataOptions = {}) {
   } | null>(null);
 
   /** Poll scores without reloading unchanged definitions or overlapping reads. */
-  const loadRows = useCallback((refreshQuestions = false): Promise<GradingAnswerRow[]> => {
+  const loadRows = useCallback((refreshQuestions = false, forceFetch = false): Promise<GradingAnswerRow[]> => {
     if (scopeRef.current.contestId !== contestId || scopeRef.current.isPaperExam !== isPaperExam) return Promise.resolve([]);
     const scope = scopeRef.current;
     if (!contestId || !isPaperExam) {
@@ -105,11 +107,18 @@ export function useGradingData(options: UseGradingDataOptions = {}) {
       return Promise.resolve([]);
     }
     const pending = rowsRequestRef.current;
-    if (!refreshQuestions && pending?.scope === scope) return pending.promise;
+    if (!refreshQuestions && !forceFetch && pending?.scope === scope) return pending.promise;
     const sequence = ++loadSequence.current;
     let definition = questionRequestRef.current;
     if (!definition || definition.scope !== scope || (refreshQuestions && definition.settled)) {
-      const request = { scope, promise: getExamQuestions(contestId), settled: false };
+      const promise = queryClient
+        ? queryClient.fetchQuery({
+            queryKey: ["exam-questions", contestId],
+            queryFn: () => getExamQuestions(contestId),
+            staleTime: forceFetch ? 0 : 15_000,
+          })
+        : getExamQuestions(contestId);
+      const request = { scope, promise, settled: false };
       request.promise = request.promise.then((value) => {
         request.settled = true;
         return value;
@@ -121,9 +130,16 @@ export function useGradingData(options: UseGradingDataOptions = {}) {
       definition = request;
     }
     const questionsPromise = definition.promise;
+    const answersPromise = queryClient
+      ? queryClient.fetchQuery({
+          queryKey: ["exam-answers-grading", contestId],
+          queryFn: () => getAllExamAnswersForGrading(contestId),
+          staleTime: forceFetch ? 0 : 15_000,
+        })
+      : getAllExamAnswersForGrading(contestId);
     const promise = (async () => {
       const [{ data: allAnswers }, questions] = await Promise.all([
-        getAllExamAnswersForGrading(contestId), questionsPromise,
+        answersPromise, questionsPromise,
       ]);
       const sortedQuestions = questions.slice().sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
       const rows = buildGradingRows(allAnswers, questions, participantMapRef.current);
@@ -137,19 +153,30 @@ export function useGradingData(options: UseGradingDataOptions = {}) {
     });
     rowsRequestRef.current = { scope, promise };
     return promise;
-  }, [contestId, isPaperExam]);
+  }, [contestId, isPaperExam, queryClient]);
+
+  const reloadAnswers = useCallback(async (mode?: "fresh") => {
+    if (mode !== "fresh") return loadRows();
+    // A request started before the write can still resolve with the old score.
+    // Start the new fetch once React Query has released that request.
+    const pending = queryClient?.getQueryCache().find({
+      queryKey: ["exam-answers-grading", contestId], exact: true, fetchStatus: "fetching",
+    })?.promise;
+    if (pending) await Promise.allSettled([pending]);
+    return loadRows(false, true);
+  }, [contestId, loadRows, queryClient]);
 
   // Fetch real data
-  const fetchData = useCallback(async () => {
+  const fetchData = useCallback(async (forceFetch = false) => {
     const scope = scopeRef.current;
     const current = () => mountedRef.current && scopeRef.current === scope;
     if (!isPaperExam) {
-      await loadRows();
+      await loadRows(false, forceFetch);
       if (current()) setLoading(false);
       return;
     }
     setLoading(true);
-    const loadingRows = loadRows(true);
+    const loadingRows = loadRows(true, forceFetch);
     const sequence = loadSequence.current;
     try {
       await loadingRows;
@@ -164,9 +191,11 @@ export function useGradingData(options: UseGradingDataOptions = {}) {
     }
   }, [isPaperExam, loadRows]);
 
+  const participantDep = refetchOnParticipantsChange ? participantMap : null;
+
   useEffect(() => {
     void fetchData();
-  }, [fetchData, refetchOnParticipantsChange ? participantMap : null]);
+  }, [fetchData, participantDep]);
 
   // ── Derived: unique question info (source of truth = question list; fallback = answers) ──
   const questionInfoMap = useMemo(() => {
@@ -339,8 +368,10 @@ export function useGradingData(options: UseGradingDataOptions = {}) {
             : a
         )
       );
+      void queryClient?.invalidateQueries({ queryKey: ["exam-answers-grading", contestId] });
+      void queryClient?.invalidateQueries({ queryKey: ["exam-dashboard-summary", contestId] });
     },
-    [contestId]
+    [contestId, queryClient]
   );
 
   const ungradeAnswer = useCallback(
@@ -362,12 +393,14 @@ export function useGradingData(options: UseGradingDataOptions = {}) {
             : a
         )
       );
+      void queryClient?.invalidateQueries({ queryKey: ["exam-answers-grading", contestId] });
+      void queryClient?.invalidateQueries({ queryKey: ["exam-dashboard-summary", contestId] });
     },
-    [contestId]
+    [contestId, queryClient]
   );
 
   const refreshData = useCallback(() => {
-    void fetchData();
+    void fetchData(true);
   }, [fetchData]);
 
   const regradeObjectiveAnswers = useCallback(async () => {
@@ -410,7 +443,8 @@ export function useGradingData(options: UseGradingDataOptions = {}) {
         }
       }
     } finally {
-      await fetchData();
+      await fetchData(true);
+      void queryClient?.invalidateQueries({ queryKey: ["exam-dashboard-summary", contestId] });
       setRegradingObjective(false);
     }
 
@@ -420,7 +454,7 @@ export function useGradingData(options: UseGradingDataOptions = {}) {
       failed,
       skipped,
     };
-  }, [answers, contestId, fetchData]);
+  }, [answers, contestId, fetchData, queryClient]);
 
   return {
     answers,
@@ -435,7 +469,7 @@ export function useGradingData(options: UseGradingDataOptions = {}) {
     regradingObjective,
     refreshData,
     /** Background refresh: returns the latest rows and never shows the loading screen. */
-    reloadAnswers: loadRows,
+    reloadAnswers,
     loading,
   };
 }

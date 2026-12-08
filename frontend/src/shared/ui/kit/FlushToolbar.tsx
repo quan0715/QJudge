@@ -1,0 +1,60 @@
+import type { MouseEventHandler, ReactNode, Ref } from "react";
+import { Link } from "react-router-dom";
+import styles from "./FlushToolbar.module.scss";
+
+type ContentProps = { children: ReactNode };
+
+export function FlushToolbar({ children, label }: ContentProps & { label: string }) {
+  return <nav aria-label={label} className={styles.toolbar}>{children}</nav>;
+}
+
+/** The product mark at the start of the bar; with `to` it links home under `label`. */
+export function ToolbarBrand({ children, to, label }: ContentProps & { to?: string; label?: string }) {
+  if (to === undefined) return <div className={styles.brand}>{children}</div>;
+  return <Link className={styles.brand} to={to} aria-label={label}>{children}</Link>;
+}
+
+type ToolbarSegmentProps = ContentProps & {
+  className?: string;
+  selected?: boolean;
+  square?: boolean;
+  disabled?: boolean;
+  to?: string;
+  buttonRef?: Ref<HTMLButtonElement>;
+  onClick?: MouseEventHandler<HTMLElement>;
+  "aria-label"?: string;
+  "aria-expanded"?: boolean;
+  "aria-controls"?: string;
+  "aria-pressed"?: boolean;
+  "aria-busy"?: boolean;
+  title?: string;
+};
+
+export function ToolbarSegment({ children, className, selected, square, disabled, to, buttonRef, onClick, ...props }: ToolbarSegmentProps) {
+  const attributes = {
+    ...props,
+    className: [styles.segment, className].filter(Boolean).join(" "),
+    "aria-current": selected ? "page" as const : undefined,
+    "data-square": square || undefined,
+  };
+  if (to !== undefined) {
+    return (
+      <Link {...attributes} to={to} onClick={(event) => {
+        if (event.button === 0 && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
+          onClick?.(event);
+        }
+      }}>
+        {children}
+      </Link>
+    );
+  }
+  return <button ref={buttonRef} {...attributes} type="button" disabled={disabled} onClick={onClick}>{children}</button>;
+}
+
+export function ToolbarDivider() {
+  return <span aria-hidden="true" className={styles.divider} />;
+}
+
+export function ToolbarSpacer() {
+  return <span aria-hidden="true" className={styles.spacer} />;
+}

@@ -26,10 +26,10 @@ const STATUS_LABELS: Record<ContestStatus, string> = {
 };
 
 interface DangerActionProps {
-  title: string;
-  description: string;
+  title?: string;
+  description?: string;
   buttonLabel: string;
-  buttonKind?: "danger" | "danger--ghost" | "secondary";
+  buttonKind?: "danger" | "danger--ghost" | "danger--tertiary" | "secondary";
   disabled?: boolean;
   onClick: () => void;
 }
@@ -44,8 +44,8 @@ const DangerAction = ({
 }: DangerActionProps) => (
   <div className={s.dangerRow}>
     <div className={s.actionRowContent}>
-      <div className={s.rowTitle}>{title}</div>
-      <div className={s.rowDescription}>{description}</div>
+      {title && <div className={s.rowTitle}>{title}</div>}
+      {description && <div className={s.rowDescription}>{description}</div>}
     </div>
     <Button
       kind={buttonKind}
@@ -64,6 +64,7 @@ interface AccessSettingsPanelProps extends ContestSettingsPanelProps {
 }
 
 export default function AccessSettingsPanel({
+  inline = false,
   t,
   tc,
   contest,
@@ -80,9 +81,9 @@ export default function AccessSettingsPanel({
         title={t("settings.accessControl", "存取控制與權限")}
         action={<SectionSaveIndicator fields={SAVE_FIELDS} getState={getState} onRetry={onRetry} />}
       >
-        <ActionRow
+        {!inline && <ActionRow
           label={t("settings.statusLabel")}
-          description="Draft 狀態僅管理員可見；Published 後學生即可加入"
+          description={inline ? undefined : "Draft 狀態僅管理員可見；Published 後學生即可加入"}
         >
           <Select
             id="settings-status"
@@ -104,12 +105,12 @@ export default function AccessSettingsPanel({
             <SelectItem value="draft" text={tc("status.draft")} />
             <SelectItem value="published" text={tc("status.published")} />
           </Select>
-        </ActionRow>
+        </ActionRow>}
 
         <ActionRow
           label={t("settings.attendanceCheck.label", "QR 簽到簽退")}
           labelId="settings-attendance-check-label"
-          description={t(
+          description={inline ? undefined : t(
             "settings.attendanceCheck.description",
             "啟用後學生需先在競賽主頁掃描 QR Code 並提交現場照片，完成簽到後才能開始考試。",
           )}
@@ -125,7 +126,7 @@ export default function AccessSettingsPanel({
 
         <ActionRow
           label={t("settings.attendancePhotoPolicy.label", "簽到佐證照片")}
-          description={t(
+          description={inline ? undefined : t(
             "settings.attendancePhotoPolicy.description",
             "可要求學生拍攝現場環境，或現場環境與本人到場照片各一張。",
           )}
@@ -156,7 +157,7 @@ export default function AccessSettingsPanel({
         <ActionRow
           label={t("settings.allowMultipleJoins")}
           labelId="settings-multi-join-label"
-          description={t(
+          description={inline ? undefined : t(
             "settings.allowMultipleJoinsDesc",
             "允許學生在離開後重新進入考試，並接管原有的作答進度。",
           )}
@@ -171,16 +172,24 @@ export default function AccessSettingsPanel({
         </ActionRow>
       </Section>
 
-      <Section title="Danger Zone">
-        <DangerAction
-          title={t("settings.deleteContest")}
-          description={t("settings.deleteDesc")}
-          buttonLabel={tc("button.delete")}
-          buttonKind="danger"
-          disabled={!contest.permissions?.canDeleteContest}
-          onClick={onDelete}
-        />
-      </Section>
+      {!inline && <DeleteContestSection t={t} tc={tc} contest={contest} onDelete={onDelete} />}
     </>
+  );
+}
+
+/** Deleting the exam; the inline settings page places it after every other section. */
+export function DeleteContestSection({ inline = false, t, tc, contest, onDelete }:
+  Pick<AccessSettingsPanelProps, "inline" | "t" | "tc" | "contest" | "onDelete">) {
+  return (
+    <Section title={inline ? t("examWorkspace.publish.delete") : "Danger Zone"}>
+      <DangerAction
+        title={inline ? undefined : t("settings.deleteContest")}
+        description={inline ? undefined : t("settings.deleteDesc")}
+        buttonLabel={tc("button.delete")}
+        buttonKind={inline ? "danger--tertiary" : "danger"}
+        disabled={!contest.permissions?.canDeleteContest}
+        onClick={onDelete}
+      />
+    </Section>
   );
 }

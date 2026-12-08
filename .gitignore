@@ -173,7 +173,9 @@ running/
 
 # AI/Agent tools
 .agent/
-.claude/
+.claude/*
+# Shared skills: a link to .codex/skills so every agent reads the same files.
+!.claude/skills
 .opencode/
 .superpowers/
 # Host-specific AI catalog; provider credentials use the existing *.env ignore.

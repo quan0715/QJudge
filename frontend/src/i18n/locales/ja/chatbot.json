@@ -65,6 +65,9 @@
     "toolObjectFields": "{{count}} 個の項目",
     "toolTechnicalDetails": "技術的な詳細を表示",
     "useSkill": "スキルを使用する {{skillName}}",
-    "welcome": "こんにちは！QJudge AIアシスタントです。何かお手伝いしましょうか？"
+    "welcome": "こんにちは！QJudge AIアシスタントです。何かお手伝いしましょうか？",
+    "newChat": "新しいチャット",
+    "renameChat": "チャット名を変更",
+    "moreSteps": "＋ {{count}} ステップ"
   }
 }

@@ -1092,20 +1092,20 @@ class TestQuestionEditLockGuard:
         }, format="json")
         assert create_res.status_code == status.HTTP_409_CONFLICT
         assert create_res.data["error"]["code"] == "CONTEST_QUESTION_EDIT_LOCKED"
-        assert create_res.data["error"]["details"]["message"] == "已有考生開始作答，競賽內容已鎖定"
+        assert create_res.data["error"]["details"]["message"] == "已有考生開始作答，無法變更試卷結構"
 
         q = ExamQuestion.objects.create(
             contest=contest, question_type="essay", prompt="Q", score=1, order=0,
         )
-        update_res = api_client.patch(url(contest.id, q.id), {"prompt": "new"}, format="json")
+        update_res = api_client.patch(url(contest.id, q.id), {"order": 2}, format="json")
         assert update_res.status_code == status.HTTP_409_CONFLICT
         assert update_res.data["error"]["code"] == "CONTEST_QUESTION_EDIT_LOCKED"
-        assert update_res.data["error"]["details"]["message"] == "已有考生開始作答，競賽內容已鎖定"
+        assert update_res.data["error"]["details"]["message"] == "已有考生開始作答，無法變更試卷結構"
 
         delete_res = api_client.delete(url(contest.id, q.id))
         assert delete_res.status_code == status.HTTP_409_CONFLICT
         assert delete_res.data["error"]["code"] == "CONTEST_QUESTION_EDIT_LOCKED"
-        assert delete_res.data["error"]["details"]["message"] == "已有考生開始作答，競賽內容已鎖定"
+        assert delete_res.data["error"]["details"]["message"] == "已有考生開始作答，無法變更試卷結構"
 
         reorder_res = api_client.post(
             url(contest.id) + "reorder/",

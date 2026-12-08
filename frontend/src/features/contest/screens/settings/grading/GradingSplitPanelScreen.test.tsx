@@ -46,6 +46,20 @@ vi.mock("@/shared/contexts/ToastContext", () => ({
 }));
 
 describe("GradingSplitPanelScreen", () => {
+  it("requests withdrawal of the selected answer's saved manual grade", async () => {
+    const onUngrade = vi.fn().mockResolvedValue(undefined);
+    render(
+      <GradingSplitPanelScreen
+        answer={{ ...answer, gradedBy: "teacher", feedback: "Partial credit" }}
+        onGrade={vi.fn()}
+        onUngrade={onUngrade}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /撤回批改/ }));
+    expect(onUngrade).toHaveBeenCalledWith(answer.id);
+    await waitFor(() => expect(screen.getByLabelText("評語（選填）")).toHaveValue(""));
+  });
+
   it("keeps the header focused on the current question", () => {
     render(
       <GradingSplitPanelScreen

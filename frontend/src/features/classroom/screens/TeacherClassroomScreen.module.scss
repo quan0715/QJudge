@@ -1,0 +1,65 @@
+.toolbar {
+  flex: none;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.desktopNav {
+  display: contents;
+}
+
+.classroomSwitcherWrap {
+  display: inline-flex;
+  align-items: stretch;
+  min-width: 0;
+}
+
+@media (max-width: 1056px) {
+  .classroomSwitcherWrap button {
+    max-width: 180px;
+  }
+}
+
+.content {
+  width: min(1000px, calc(100% - 64px));
+  margin: 32px auto;
+}
+
+.groups {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.progressStack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.progressTrack {
+  width: 84px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--qj-border);
+  overflow: hidden;
+}
+
+.progressFill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--qj-text);
+}
+
+@media (max-width: 672px) {
+  .desktopNav {
+    display: none;
+  }
+
+  .content {
+    width: calc(100% - 32px);
+    margin: 20px auto;
+    padding-bottom: 84px;
+  }
+}

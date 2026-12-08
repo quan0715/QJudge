@@ -1,0 +1,84 @@
+.groups {
+  display: grid;
+  /* Columns follow the room it has, so the groups stack in the side panel. */
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: var(--qj-space-5);
+}
+
+.title {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 0 var(--qj-space-1);
+  padding-bottom: var(--qj-space-2);
+  border-bottom: 2px solid currentcolor;
+  font-size: 14px;
+  font-weight: 500;
+  gap: var(--qj-space-2);
+  white-space: nowrap;
+
+  span {
+    color: var(--qj-text-secondary);
+    font-weight: 400;
+  }
+}
+
+.group[data-tone="full"] .title {
+  color: var(--qj-success);
+}
+
+.group[data-tone="partial"] .title {
+  color: var(--qj-warning);
+}
+
+.group[data-tone="zero"] .title {
+  color: var(--qj-danger);
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--qj-space-3);
+    min-height: 32px;
+    padding-block: var(--qj-space-1);
+    border-bottom: 1px solid var(--qj-border);
+    font-size: 14px;
+  }
+
+  /* Keeps every space but wraps, and stops a long multi-line answer at three lines. */
+  code {
+    display: -webkit-box;
+    overflow: hidden;
+    font-family: ui-monospace, Menlo, monospace;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+  }
+}
+
+.space {
+  color: var(--qj-text-muted);
+}
+
+.other {
+  color: var(--qj-text-secondary);
+}
+
+.count {
+  flex-shrink: 0;
+  color: var(--qj-text-secondary);
+  font-family: var(--qj-font-numeral);
+  font-variant-numeric: tabular-nums;
+}
+
+.footer {
+  margin: var(--qj-space-3) 0 0;
+  color: var(--qj-text-secondary);
+  font-size: 13px;
+}

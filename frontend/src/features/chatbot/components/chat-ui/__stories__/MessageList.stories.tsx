@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
+import "@/shared/ui/kit/tokens.scss";
 import { MessageList } from "../MessageList";
 import { MessageBubble } from "../MessageBubble";
+import { QJudgeChatPresentationContext } from "../qJudgeChatPresentationContext";
 import {
   mockUserMessage,
   mockAiSimple,
@@ -75,6 +77,22 @@ export const Conversation: Story = {
       error: null,
     },
   },
+};
+
+/** The conversation inside the Edu shell's docked panel card (420px, qj tokens). */
+export const Docked: Story = {
+  name: "對話流（側欄卡片）",
+  args: Conversation.args,
+  globals: { backgrounds: { value: "carbon-light" } },
+  decorators: [
+    (Story) => (
+      <QJudgeChatPresentationContext.Provider value={{ mode: "sidebar", docked: true }}>
+        <div data-docked="true" style={{ width: 420, background: "var(--qj-surface)", borderRadius: "var(--qj-radius-md)", fontFamily: "var(--qj-font)" }}>
+          <Story />
+        </div>
+      </QJudgeChatPresentationContext.Provider>
+    ),
+  ],
 };
 
 export const LoadingHistory: Story = {

@@ -43,6 +43,9 @@ interface WorkspaceShellProps {
    * 與左側 drawer，只保留右側 chat 面板行為。
    */
   omitAppSidebar?: boolean;
+  omitTopNav?: boolean;
+  /** The page docks the chat panel itself on desktop (AppShellSidePanel); only the mobile sheet stays here. */
+  omitDesktopDock?: boolean;
 }
 
 /**
@@ -57,13 +60,13 @@ interface WorkspaceShellProps {
  * 行為由 `useWorkspace()` 管理；頁面可呼叫 `useDisablePanel('right')` 等 hook
  * 宣告式禁用面板（例如 `/chat` 主畫面、競賽進行中）。
  */
-export function WorkspaceShell({ children, omitAppSidebar = false }: WorkspaceShellProps) {
+export function WorkspaceShell({ children, omitAppSidebar = false, omitTopNav = false, omitDesktopDock = false }: WorkspaceShellProps) {
   const { isMobile, left, right } = useWorkspace();
 
   const leftEnabled = !omitAppSidebar;
   const dockLeft = leftEnabled && !isMobile;
   const showLeftMobileOverlay = leftEnabled && isMobile && left.isOpen;
-  const dockRight = !isMobile && right.isOpen;
+  const dockRight = !omitDesktopDock && !isMobile && right.isOpen;
   const showRightMobileSheet = isMobile && right.isOpen;
 
   const panelRef = useRef<HTMLElement>(null);
@@ -198,7 +201,7 @@ export function WorkspaceShell({ children, omitAppSidebar = false }: WorkspaceSh
 
   return (
     <div className={styles.shell}>
-      <WorkspaceTopNav showSidebarControl={leftEnabled && isMobile} />
+      {!omitTopNav && <WorkspaceTopNav showSidebarControl={leftEnabled && isMobile} />}
 
       <div className={styles.bodyRow}>
         {dockLeft && (

@@ -16,6 +16,7 @@ import {
   downloadContestFile,
   downloadExamPaperFile,
 } from "@/infrastructure/api/repositories";
+import { exportContestResults } from "@/infrastructure/api/repositories/contestExports.repository";
 import type { ContestDetail } from "@/core/entities/contest.entity";
 import { getContestTypeModule } from "@/features/contest/modules/registry";
 import type { ContestExportTarget } from "@/features/contest/modules/types";
@@ -43,6 +44,7 @@ const ALL_EXPORT_TARGETS: readonly ExportTarget[] = [
   "exam-answer",
   "coding-pdf",
   "coding-markdown",
+  "results-csv",
 ];
 
 const isExportTarget = (value: unknown): value is ExportTarget =>
@@ -84,6 +86,8 @@ const getExportLoadingDescription = (target: ExportTarget): string => {
       return "正在產生 PDF...";
     case "coding-markdown":
       return "正在匯出 Markdown...";
+    case "results-csv":
+      return "正在匯出成績 CSV...";
     default:
       return "正在匯出...";
   }
@@ -151,7 +155,9 @@ export default function ContestExportDialog({
     if (!availableTargets.includes(target)) return;
     setBusy(true);
     try {
-      if (target === "exam-question" || target === "exam-answer") {
+      if (target === "results-csv") {
+        await exportContestResults(contestId);
+      } else if (target === "exam-question" || target === "exam-answer") {
         await downloadExamPaperFile(
           contestId,
           target === "exam-answer" ? "answer" : "question",
@@ -246,6 +252,17 @@ export default function ContestExportDialog({
                   />
                 );
               }
+              if (value === "results-csv") {
+                return (
+                  <RadioButton
+                    key="export-results-csv"
+                    id="export-results-csv"
+                    labelText="成績總表（CSV） — 匯出所有考生的成績紀錄"
+                    value="results-csv"
+                    disabled={exporting}
+                  />
+                );
+              }
               return (
                 <RadioButton
                   key="export-coding-pdf"
@@ -259,7 +276,7 @@ export default function ContestExportDialog({
           </RadioButtonGroup>
         </div>
 
-        {hasSelectedTarget && (
+        {hasSelectedTarget && target !== "results-csv" && (
           <div className={s.section}>
             <p className={s.sectionTitle}>{t("download.settings")}</p>
             {/* Paper exam options */}

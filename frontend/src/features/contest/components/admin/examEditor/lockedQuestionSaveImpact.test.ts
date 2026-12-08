@@ -7,6 +7,8 @@ import {
 
 const objectiveBefore: LockedQuestionComparableState = {
   questionType: "single_choice",
+  prompt: "Pick one",
+  options: ["A", "B"],
   score: "5",
   singleAnswerIndex: "0",
   multiAnswerIndexes: [],

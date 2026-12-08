@@ -188,5 +188,34 @@
     "draft": "下書き",
     "unpublished": "未公開",
     "submittedProgress": "{{submitted}} / {{total}} 提出"
+  },
+  "classroomPage": {
+    "tabs": {
+      "exams": "試験",
+      "announcements": "お知らせ",
+      "members": "メンバー",
+      "gradebook": "成績一覧"
+    },
+    "groups": {
+      "running": "実施中",
+      "upcoming": "開始予定",
+      "drafts": "下書き",
+      "ended": "終了"
+    },
+    "status": {
+      "draft": "下書き",
+      "resultsPublished": "成績公開済み",
+      "resultsUnpublished": "成績未公開"
+    },
+    "createExam": "試験を作成",
+    "settingsTitle": "教室設定",
+    "navigation": "クラスのナビゲーション",
+    "memberCounts": "学生 {{students}} 人 · TA {{tas}} 人",
+    "submittedSuffix": "/ {{total}} 人提出",
+    "archiveClassroom": "クラスをアーカイブ",
+    "archiveConfirm": "「{{name}}」をアーカイブしますか？",
+    "archive": "アーカイブ",
+    "archived": "クラスをアーカイブしました",
+    "archiveFailed": "クラスをアーカイブできませんでした"
   }
 }

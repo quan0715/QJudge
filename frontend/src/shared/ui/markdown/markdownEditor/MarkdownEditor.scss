@@ -145,62 +145,6 @@
   }
 }
 
-// Field trigger styles
-.markdown-field-trigger {
-  cursor: pointer;
-  transition: border-color 0.15s ease;
-
-  &:hover {
-    border-color: var(--cds-border-strong-01);
-  }
-
-  &:focus-within {
-    outline: 2px solid var(--cds-focus);
-    outline-offset: -2px;
-  }
-
-  &__label {
-    display: block;
-    margin-bottom: layout.$spacing-02;
-    font-size: 0.75rem;
-    font-weight: 600;
-    color: var(--cds-text-secondary);
-  }
-
-  &__content {
-    min-height: 80px;
-    max-height: 200px;
-    padding: layout.$spacing-05;
-    overflow: auto;
-    background: var(--cds-field-01);
-    border: 1px solid var(--cds-border-subtle-01);
-
-    .markdown-body {
-      font-size: 0.875rem;
-
-      // Space between markdown elements
-      > *:not(:last-child) {
-        margin-bottom: layout.$spacing-04;
-      }
-    }
-  }
-
-  &__placeholder {
-    color: var(--cds-text-placeholder);
-    font-size: 0.875rem;
-    font-style: italic;
-  }
-
-  &__edit-hint {
-    display: flex;
-    align-items: center;
-    gap: layout.$spacing-02;
-    margin-top: layout.$spacing-02;
-    font-size: 0.75rem;
-    color: var(--cds-text-helper);
-  }
-}
-
 // Inline Markdown Editor styles
 .inline-markdown-editor {
   cursor: pointer;

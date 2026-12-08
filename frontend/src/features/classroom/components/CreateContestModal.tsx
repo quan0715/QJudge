@@ -5,9 +5,9 @@ import {
   InlineNotification,
   Toggle,
 } from "@carbon/react";
-import { Code, Education } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import { createClassroomContest } from "@/infrastructure/api/repositories/classroom.repository";
+import { ExamTypeIllustration } from "@/shared/ui/kit";
 import styles from "./CreateContestModal.module.scss";
 
 interface CreateContestModalProps {
@@ -153,7 +153,7 @@ const CreateContestModal: React.FC<CreateContestModalProps> = ({
                 aria-pressed={creationType === "coding_test"}
                 aria-label={t("createModal.typeCoding")}
               >
-                <Code size={20} />
+                <ExamTypeIllustration type="coding" size="md" />
                 <span className={styles.typeTitle}>{t("createModal.typeCoding")}</span>
                 <span className={styles.typeSubtitle}>{t("createModal.typeCodingDesc")}</span>
               </button>
@@ -168,7 +168,7 @@ const CreateContestModal: React.FC<CreateContestModalProps> = ({
                 aria-pressed={creationType === "exam"}
                 aria-label={t("createModal.typeExam")}
               >
-                <Education size={20} />
+                <ExamTypeIllustration type="paper_exam" size="md" />
                 <span className={styles.typeTitle}>{t("createModal.typeExam")}</span>
                 <span className={styles.typeSubtitle}>{t("createModal.typeExamDesc")}</span>
               </button>

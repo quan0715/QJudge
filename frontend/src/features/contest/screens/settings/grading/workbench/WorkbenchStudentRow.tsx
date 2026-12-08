@@ -1,7 +1,10 @@
-import { Button, ButtonSet, Layer, Tag, TextArea } from "@carbon/react";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { ExamQuestion } from "@/core/entities/contest.entity";
+import type { GradeAppeal } from "@/core/entities/gradeAppeal.entity";
 import AnswerDisplay from "@/features/contest/components/exam/AnswerDisplay";
+import { Button as KitButton, StatusIndicator, type StatusTone } from "@/shared/ui/kit";
+import { APPEAL_STATUS, appealState } from "@/features/contest/constants/statusTones";
 import { isSubjectiveType, type GradingAnswerRow } from "../gradingTypes";
 import { isCountedQuestion } from "../scorePolicyUtils";
 import { correctOptionIndexes, selectedOptionIndexes } from "../objectiveRegrade";
@@ -24,23 +27,28 @@ interface WorkbenchStudentRowProps {
   busy: boolean;
   /** The AI is grading this row's unit; ungraded rows show it is working on them. */
   aiRunning?: boolean;
+  /** The student's grade appeal on this unit, if any. */
+  appeal?: GradeAppeal;
+  /** The appeal thread, shown at the end of the expanded row. */
+  appealPanel?: ReactNode;
   onToggle(): void;
   onDraftChange(answerId: string, draft: GradeDraft): void;
   onPrimary(): void;
   onSecondary(): void;
 }
 
-const TAG_TYPE: Record<AnswerSource, "purple" | "gray" | "teal" | "outline"> = {
-  ai: "purple",
-  manual: "gray",
-  auto: "teal",
-  none: "outline",
-  suggestion: "outline",
-  unanswered: "outline",
-};
-
 const optionLabel = (row: GradingAnswerRow, index: number) =>
   row.questionType === "true_false" ? (index === 0 ? "是" : "否") : String.fromCharCode(65 + index);
+
+/** Grading sources on the shared status palette: AI output is in progress, a confirmed or automatic score is settled. */
+const SOURCE_TONE: Record<AnswerSource, StatusTone> = {
+  none: "neutral",
+  unanswered: "neutral",
+  suggestion: "accent",
+  ai: "accent",
+  manual: "success",
+  auto: "success",
+};
 
 function optionTexts(row: GradingAnswerRow): string[] {
   return row.questionType === "true_false" ? ["是", "否"] : (row.questionOptions ?? []);
@@ -57,6 +65,8 @@ export function WorkbenchStudentRow({
   aiDraftScores = {},
   busy,
   aiRunning = false,
+  appeal,
+  appealPanel,
   onToggle,
   onDraftChange,
   onPrimary,
@@ -129,6 +139,22 @@ export function WorkbenchStudentRow({
     unanswered: t("workbench.noAnswer", "未作答"),
   };
 
+  /** One status per row: an open appeal outranks how the answer was graded. */
+  const appealNow = appeal ? appealState(appeal) : "closed";
+  const status: { text: string; tone: StatusTone } =
+    appealNow !== "closed"
+      ? {
+          text: appealNow === "awaitingStaff"
+            ? t("workbench.status.appealAwaitingStaff", "待回覆申訴")
+            : t("workbench.status.appealOpen", "申訴中"),
+          tone: APPEAL_STATUS[appealNow].tone,
+        }
+      : aiGrading
+        ? { text: t("workbench.aiGrading", "AI 批改中"), tone: "accent" }
+        : hasAiDraft
+          ? { text: t("workbench.source.aiDraft", "AI 草稿"), tone: "accent" }
+          : { text: sourceText[row.source], tone: SOURCE_TONE[row.source] };
+
   return (
     <div className={aiGrading ? `${styles.studentRow} ${styles.rowAiGrading}` : styles.studentRow} data-expanded={expanded}>
       <button type="button" className={styles.rowButton} aria-expanded={expanded} onClick={onToggle}>
@@ -152,22 +178,12 @@ export function WorkbenchStudentRow({
         ) : (
           <span className={styles.rowSummary}>{summary}</span>
         )}
-        {aiGrading ? (
-          <Tag type="blue" size="sm">
-            {t("workbench.aiGrading", "AI 批改中")}
-          </Tag>
-        ) : (
-          <Tag
-            type={hasAiDraft ? "purple" : TAG_TYPE[row.source]}
-            size="sm"
-            className={row.source === "suggestion" ? styles.suggestionTag : undefined}
-          >
-            {hasAiDraft ? t("workbench.source.aiDraft", "AI 草稿") : sourceText[row.source]}
-          </Tag>
-        )}
+        <span className={styles.rowStatus}>
+          <StatusIndicator tone={status.tone}>{status.text}</StatusIndicator>
+        </span>
       </button>
       {expanded && (
-        <Layer className={styles.rowDetail}>
+        <div className={styles.rowDetail}>
           {pending && (
             <p className={styles.currentScore}>
               {t("workbench.currentScore", "目前成績 {{score}} 分", { score: current })}
@@ -229,14 +245,16 @@ export function WorkbenchStudentRow({
                         })}
                       </ul>
                     ) : (
-                      <AnswerDisplay
-                        questionType={answer.questionType}
-                        answerFormat={answer.answerFormat}
-                        answerContent={answer.answerContent}
-                        options={answer.questionOptions}
-                        correctAnswer={null}
-                        showCorrectness={false}
-                      />
+                      <div className={styles.answerSurface}>
+                        <AnswerDisplay
+                          questionType={answer.questionType}
+                          answerFormat={answer.answerFormat}
+                          answerContent={answer.answerContent}
+                          options={answer.questionOptions}
+                          correctAnswer={null}
+                          showCorrectness={false}
+                        />
+                      </div>
                     )}
                   </div>
                   <div className={styles.rowForm}>
@@ -249,10 +267,10 @@ export function WorkbenchStudentRow({
                       disabled={busy}
                       onChange={(score) => update({ score })}
                     />
-                    <TextArea
+                    <textarea
                       id={`feedback-${answer.id}`}
-                      labelText={t("workbench.feedback", "評語（選填）")}
-                      hideLabel
+                      className={styles.feedbackInput}
+                      aria-label={t("workbench.feedback", "評語（選填）")}
                       placeholder={t("workbench.feedback", "評語（選填）")}
                       rows={3}
                       value={value?.feedback ?? ""}
@@ -264,15 +282,21 @@ export function WorkbenchStudentRow({
               </section>
             );
           })}
-          <ButtonSet className={styles.rowActions}>
-            <Button kind="secondary" disabled={busy} onClick={onSecondary}>
-              {pending ? t("workbench.skip", "略過建議") : t("workbench.cancel", "取消")}
-            </Button>
-            <Button kind="primary" disabled={busy} onClick={onPrimary}>
-              {pending ? t("workbench.adoptNext", "採用並下一位") : t("workbench.saveNext", "儲存並下一位")}
-            </Button>
-          </ButtonSet>
-        </Layer>
+          <div className={styles.rowActions}>
+            <span className={styles.rowActionHint} aria-hidden="true">
+              Ctrl / ⌘ + Enter
+            </span>
+            <div className={styles.rowActionBtns}>
+              <KitButton kind="ghost" size="md" disabled={busy} onClick={onSecondary}>
+                {pending ? t("workbench.skip", "略過建議") : t("workbench.cancel", "取消")}
+              </KitButton>
+              <KitButton kind="primary" size="md" disabled={busy} onClick={onPrimary}>
+                {pending ? t("workbench.adoptNext", "採用並下一位") : t("workbench.saveNext", "儲存並下一位")}
+              </KitButton>
+            </div>
+          </div>
+          {appealPanel}
+        </div>
       )}
     </div>
   );

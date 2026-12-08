@@ -1,0 +1,53 @@
+@font-face {
+  font-family: "Inter";
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+  src: url("/fonts/inter/inter-latin-300-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "EB Garamond";
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+  src: url("/fonts/eb-garamond/eb-garamond-latin-400-italic.woff2") format("woff2");
+}
+
+.numeral {
+  font-family: var(--qj-font-numeral);
+  font-weight: 300;
+  font-size: 30px;
+  line-height: 34px;
+  font-variant-numeric: tabular-nums;
+  color: var(--qj-text);
+
+  &[data-size="md"] {
+    font-size: 22px;
+    line-height: 26px;
+  }
+
+  &[data-size="sm"] {
+    font-size: 18px;
+    line-height: 22px;
+    font-weight: 400;
+    color: var(--qj-text-secondary);
+  }
+
+  &[data-ink="true"] {
+    font-family: "EB Garamond", Georgia, serif;
+    font-style: italic;
+    font-weight: 400;
+    color: var(--qj-ink);
+  }
+}
+
+.suffix {
+  margin-inline-start: 4px;
+  font-style: normal;
+  font-family: var(--qj-font);
+  font-weight: 400;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--qj-text-muted);
+}

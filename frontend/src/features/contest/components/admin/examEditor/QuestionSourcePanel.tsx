@@ -1,30 +1,19 @@
-import { useCallback, useEffect, useMemo, useState, type DragEvent } from "react";
-import {
-  Dropdown,
-  ExpandableSearch,
-  InlineLoading,
-  Tab,
-  TabList,
-  TabPanel,
-  TabPanels,
-  Tabs,
-  Tile,
-} from "@carbon/react";
-import { Add, Draggable } from "@carbon/icons-react";
+import { useCallback, useEffect, useId, useMemo, useState, type DragEvent } from "react";
+import { Add, Close, Code, Draggable, Search } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import type { ExamQuestionType } from "@/core/entities/contest.entity";
 import type { BankQuestion, QuestionBank } from "@/core/entities/question-bank.entity";
-import { listMine, listQuestions } from "@/infrastructure/api/repositories/questionBank.repository";
 import { QuestionBankPreviewCard } from "@/features/question-banks/components/QuestionBankPreviewCard";
 import { getQuestionDisplayTitle } from "@/features/question-banks/components/questionBankProblemManagement.utils";
-import { EXAM_QUESTION_TYPE_ICON } from "@/shared/ui/examQuestionTypeVisual";
-import { Code } from "@carbon/icons-react";
+import { listMine, listQuestions } from "@/infrastructure/api/repositories/questionBank.repository";
+import { QUESTION_KIND_ICON, useQuestionTypeLabel } from "@/shared/ui/questionType";
+import styles from "./QuestionSourcePanel.module.scss";
+import composeStyles from "./CodingCompose.module.scss";
 import {
   QUESTION_SOURCE_DRAG_MIME,
   type QuestionSourceBankQuestion,
   type QuestionSourceDragItem,
 } from "./questionSource.types";
-import styles from "./QuestionSourcePanel.module.scss";
 
 const QUESTION_TYPE_ORDER: ExamQuestionType[] = [
   "single_choice",
@@ -36,7 +25,9 @@ const QUESTION_TYPE_ORDER: ExamQuestionType[] = [
 
 interface QuestionSourcePanelProps {
   mode: "paper" | "coding";
+  initialTab?: "add" | "bank";
   className?: string;
+  onClose?: () => void;
   onDragStart?: (item: QuestionSourceDragItem) => void;
   onDragEnd?: () => void;
   onAddType?: (questionType: ExamQuestionType) => void;
@@ -48,7 +39,9 @@ interface QuestionSourcePanelProps {
 
 const QuestionSourcePanel = ({
   mode,
+  initialTab = "add",
   className,
+  onClose,
   onDragStart,
   onDragEnd,
   onAddType,
@@ -57,7 +50,8 @@ const QuestionSourcePanel = ({
   onAddTemplate,
 }: QuestionSourcePanelProps) => {
   const { t } = useTranslation("contest");
-  const [activeTabIndex, setActiveTabIndex] = useState(0);
+  const questionKindLabel = useQuestionTypeLabel();
+  const [activeTab, setActiveTab] = useState<"add" | "bank">(initialTab);
   const [banks, setBanks] = useState<QuestionBank[]>([]);
   const [questions, setQuestions] = useState<BankQuestion[]>([]);
   const [selectedBankId, setSelectedBankId] = useState<string>("");
@@ -65,6 +59,12 @@ const QuestionSourcePanel = ({
   const [loadingBanks, setLoadingBanks] = useState(false);
   const [loadingQuestions, setLoadingQuestions] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const selectId = useId();
+  const searchId = useId();
+
+  useEffect(() => {
+    setActiveTab(initialTab);
+  }, [initialTab]);
 
   const bankCategory = mode === "paper" ? "exam" : "coding";
 
@@ -74,7 +74,7 @@ const QuestionSourcePanel = ({
       event.dataTransfer.effectAllowed = "copy";
       event.dataTransfer.setData(QUESTION_SOURCE_DRAG_MIME, JSON.stringify(item));
     },
-    [onDragStart]
+    [onDragStart],
   );
 
   const handleDragEnd = useCallback(() => {
@@ -97,7 +97,7 @@ const QuestionSourcePanel = ({
       setError(
         fetchError instanceof Error
           ? fetchError.message
-          : t("examEditor.sourceLoadFailed", "載入題庫來源失敗")
+          : t("examEditor.sourceLoadFailed", "載入題庫來源失敗"),
       );
     } finally {
       setLoadingBanks(false);
@@ -119,13 +119,13 @@ const QuestionSourcePanel = ({
         setError(
           fetchError instanceof Error
             ? fetchError.message
-            : t("examEditor.sourceLoadFailed", "載入題庫來源失敗")
+            : t("examEditor.sourceLoadFailed", "載入題庫來源失敗"),
         );
       } finally {
         setLoadingQuestions(false);
       }
     },
-    [bankCategory, t]
+    [bankCategory, t],
   );
 
   useEffect(() => {
@@ -149,39 +149,58 @@ const QuestionSourcePanel = ({
 
   const selectedBank = useMemo(
     () => banks.find((bank) => bank.id === selectedBankId) ?? null,
-    [banks, selectedBankId]
+    [banks, selectedBankId],
   );
 
   const bankContent = (
     <div className={styles.section}>
-      <div className={styles.controlRow}>
-        <Dropdown
-          id={`question-source-bank-${mode}`}
-          titleText={t("examEditor.sourceBankLabel", "題庫")}
-          label={t("examEditor.sourceSelectBank", "選擇題庫")}
-          size="sm"
-          items={banks}
-          itemToString={(item) => item?.name ?? ""}
-          selectedItem={banks.find((bank) => bank.id === selectedBankId) ?? null}
-          onChange={(selection) => setSelectedBankId(selection.selectedItem?.id || "")}
+      <div className={styles.controlGroup}>
+        <label htmlFor={selectId} className={styles.controlLabel}>
+          {t("examEditor.sourceBankLabel", "題庫")}
+        </label>
+        <select
+          id={selectId}
+          data-navigation=""
+          className={styles.selectInput}
+          value={selectedBankId}
           disabled={loadingBanks || banks.length === 0}
-        />
+          onChange={(event) => setSelectedBankId(event.target.value)}
+        >
+          {banks.length === 0 ? (
+            <option value="">{t("examEditor.sourceSelectBank", "選擇題庫")}</option>
+          ) : (
+            banks.map((bank) => (
+              <option key={bank.id} value={bank.id}>
+                {bank.name}
+              </option>
+            ))
+          )}
+        </select>
       </div>
 
-      <div className={styles.controlRow}>
-        <ExpandableSearch
-          id={`question-source-search-${mode}`}
-          size="md"
-          labelText={t("examEditor.sourceSearch", "搜尋題目")}
-          placeholder={t("examEditor.sourceSearchPlaceholder", "搜尋題目")}
-          value={keyword}
-          onChange={(event) => setKeyword((event.target as HTMLInputElement).value || "")}
-        />
+      <div className={styles.controlGroup}>
+        <label htmlFor={searchId} className={styles.controlLabel}>
+          {t("examEditor.sourceSearch", "搜尋題目")}
+        </label>
+        <div className={styles.searchWrap}>
+          <Search size={14} className={styles.searchIcon} aria-hidden="true" />
+          <input
+            id={searchId}
+            type="search"
+            data-navigation=""
+            className={styles.searchInput}
+            placeholder={t("examEditor.sourceSearchPlaceholder", "搜尋題目")}
+            value={keyword}
+            onChange={(event) => setKeyword(event.target.value)}
+          />
+        </div>
       </div>
 
       <div className={styles.listArea}>
         {loadingQuestions ? (
-          <InlineLoading description={t("common.saving", "載入中...")} />
+          <p className={styles.emptyText} role="status">
+            {t("common.saving", "載入中...")}
+          </p>
         ) : filteredQuestions.length === 0 ? (
           <p className={styles.emptyText}>
             {t("examEditor.sourceNoQuestions", "目前沒有可拖入的題目")}
@@ -204,9 +223,7 @@ const QuestionSourcePanel = ({
               title,
             };
 
-            if (!selectedBank) {
-              return null;
-            }
+            if (!selectedBank) return null;
 
             return (
               <div
@@ -243,202 +260,192 @@ const QuestionSourcePanel = ({
   if (error) {
     return (
       <div className={[styles.root, className].filter(Boolean).join(" ")}>
+        {onClose && (
+          <header className={composeStyles.drawerHeader}>
+            <h2>{t("examEditor.sourceTabAdd", "新增題目")}</h2>
+            <button
+              type="button"
+              data-navigation=""
+              className={composeStyles.sheetIconBtn}
+              aria-label={t("examEditor.closeSourcePanel", "關閉題目來源")}
+              onClick={onClose}
+            >
+              <Close size={16} aria-hidden="true" />
+            </button>
+          </header>
+        )}
         <p className={styles.errorText}>{error}</p>
       </div>
     );
   }
 
-  if (mode === "coding") {
-    return (
-      <div className={[styles.root, className].filter(Boolean).join(" ")}>
-        <div className={styles.tabsRoot}>
-          <div className={styles.tabsContentScope}>
-            <Tabs
-              selectedIndex={activeTabIndex}
-              onChange={({ selectedIndex }) => setActiveTabIndex(selectedIndex)}
-            >
-              <TabList aria-label={t("examEditor.sourceTabs", "題目來源分頁")}>
-                <Tab data-testid="question-source-tab-coding-add">{t("examEditor.sourceTabAdd", "新增題目")}</Tab>
-                <Tab data-testid="question-source-tab-coding-bank">{t("examEditor.sourceTabBank", "題庫")}</Tab>
-              </TabList>
-              <TabPanels>
-                <TabPanel>
-                  <div className={styles.tabPanelFill}>
-                    <div className={styles.section}>
-                      <div className={styles.listArea}>
-                        {(() => {
-                          const templateItem: QuestionSourceDragItem = {
-                            kind: "coding_template",
-                            title: "Hello World",
-                          };
-                          return (
-                            <div data-testid="question-source-coding-template-tile">
-                              <Tile
-                                className={styles.typeItem}
-                                draggable
-                                onDragStart={(event) => handleDragStart(event, templateItem)}
-                                onDragEnd={handleDragEnd}
-                                onClick={() => onAddTemplate?.()}
-                                onKeyDown={(event) => {
-                                  if (event.key === "Enter" || event.key === " ") {
-                                    event.preventDefault();
-                                    onAddTemplate?.();
-                                  }
-                                }}
-                                role="button"
-                                tabIndex={0}
-                              >
-                                <div className={styles.typeItemMain}>
-                                  <span className={styles.typeIcon}>
-                                    <Code size={18} />
-                                  </span>
-                                  <div className={styles.typeInfo}>
-                                    <div className={styles.sourceItemTitle}>
-                                      {t("examEditor.codingTemplate", "程式題")}
-                                    </div>
-                                    <div className={styles.typeDesc}>
-                                      {t("examEditor.codingTemplateDesc", "拖入或點擊以新增一道程式題")}
-                                    </div>
-                                  </div>
-                                </div>
-                                <div className={styles.sourceItemActions}>
-                                  <Draggable size={14} />
-                                </div>
-                              </Tile>
-                            </div>
-                          );
-                        })()}
-                      </div>
-                    </div>
-                  </div>
-                </TabPanel>
-                <TabPanel>
-                  <div className={styles.tabPanelFill}>{bankContent}</div>
-                </TabPanel>
-              </TabPanels>
-            </Tabs>
-          </div>
-        </div>
-      </div>
-    );
-  }
+  const addTabTestId =
+    mode === "coding" ? "question-source-tab-coding-add" : "question-source-tab-paper-types";
+  const bankTabTestId =
+    mode === "coding" ? "question-source-tab-coding-bank" : "question-source-tab-paper-bank";
+  const addTabLabel =
+    mode === "coding"
+      ? t("examEditor.sourceTabAdd", "新增題目")
+      : t("examEditor.sourceTabTypes", "題型");
 
   return (
     <div className={[styles.root, className].filter(Boolean).join(" ")}>
-      <div className={styles.tabsRoot}>
-        <div className={styles.tabsContentScope}>
-          <Tabs
-            selectedIndex={activeTabIndex}
-            onChange={({ selectedIndex }) => setActiveTabIndex(selectedIndex)}
+      {onClose && (
+        <header className={composeStyles.drawerHeader}>
+          <h2>{t("examEditor.sourceTabAdd", "新增題目")}</h2>
+          <button
+            type="button"
+            data-navigation=""
+            className={composeStyles.sheetIconBtn}
+            aria-label={t("examEditor.closeSourcePanel", "關閉題目來源")}
+            onClick={onClose}
           >
-            <TabList aria-label={t("examEditor.sourceTabs", "題目來源分頁")}>
-              <Tab data-testid="question-source-tab-paper-types">{t("examEditor.sourceTabTypes", "題型")}</Tab>
-              <Tab data-testid="question-source-tab-paper-bank">{t("examEditor.sourceTabBank", "題庫")}</Tab>
-            </TabList>
-            <TabPanels>
-              <TabPanel>
-                <div className={styles.tabPanelFill}>
-                  <div className={styles.section}>
-                    <div className={styles.listArea}>
-                      {(() => {
-                        const item: QuestionSourceDragItem = {
+            <Close size={16} aria-hidden="true" />
+          </button>
+        </header>
+      )}
+
+      <div
+        role="tablist"
+        aria-label={t("examEditor.sourceTabs", "題目來源分頁")}
+        className={styles.tabBar}
+      >
+        <button
+          type="button"
+          role="tab"
+          data-navigation=""
+          data-testid={addTabTestId}
+          aria-selected={activeTab === "add"}
+          className={styles.tabButton}
+          onClick={() => setActiveTab("add")}
+        >
+          {addTabLabel}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          data-navigation=""
+          data-testid={bankTabTestId}
+          aria-selected={activeTab === "bank"}
+          className={styles.tabButton}
+          onClick={() => setActiveTab("bank")}
+        >
+          {t("examEditor.sourceTabBank", "題庫")}
+        </button>
+      </div>
+
+      {activeTab === "add" ? (
+        <div role="tabpanel" className={styles.tabPanelFill}>
+          <div className={styles.section}>
+            <div className={styles.listArea}>
+              {mode === "coding" ? (
+                <div data-testid="question-source-coding-template-tile">
+                  <button
+                    type="button"
+                    className={styles.typeItem}
+                    draggable
+                    onDragStart={(event) =>
+                      handleDragStart(event, { kind: "coding_template", title: "Hello World" })
+                    }
+                    onDragEnd={handleDragEnd}
+                    onClick={() => onAddTemplate?.()}
+                  >
+                    <div className={styles.typeItemMain}>
+                      <span className={styles.typeIcon} aria-hidden="true">
+                        <Code size={18} />
+                      </span>
+                      <div className={styles.typeInfo}>
+                        <div className={styles.sourceItemTitle}>
+                          {t("examEditor.codingTemplate", "程式題")}
+                        </div>
+                        <div className={styles.typeDesc}>
+                          {t("examEditor.codingTemplateDesc", "拖入或點擊以新增一道程式題")}
+                        </div>
+                      </div>
+                    </div>
+                    <span className={styles.sourceItemActions} aria-hidden="true">
+                      <Draggable size={14} />
+                    </span>
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <div data-testid="question-source-exam-group">
+                    <button
+                      type="button"
+                      className={styles.typeItem}
+                      draggable
+                      onDragStart={(event) =>
+                        handleDragStart(event, {
                           kind: "exam_group",
                           title: t("examEditor.groupBlock", "題組"),
-                        };
-                        return (
-                          <div data-testid="question-source-exam-group">
-                            <Tile
-                              className={styles.typeItem}
-                              draggable
-                              onDragStart={(event) => handleDragStart(event, item)}
-                              onDragEnd={handleDragEnd}
-                              onClick={() => onAddGroup?.()}
-                              onKeyDown={(event) => {
-                                if (event.key === "Enter" || event.key === " ") {
-                                  event.preventDefault();
-                                  onAddGroup?.();
-                                }
-                              }}
-                              role="button"
-                              tabIndex={0}
-                            >
-                              <div className={styles.typeItemMain}>
-                                <span className={styles.typeIcon}>
-                                  <Add size={18} />
-                                </span>
-                                <div className={styles.typeInfo}>
-                                  <div className={styles.sourceItemTitle}>
-                                    {t("examEditor.groupBlock", "題組")}
-                                  </div>
-                                  <div className={styles.typeDesc}>
-                                    {t("examEditor.groupBlockDesc", "共同題幹加多個子題")}
-                                  </div>
-                                </div>
-                              </div>
-                              <div className={styles.sourceItemActions}>
-                                <Draggable size={14} />
-                              </div>
-                            </Tile>
+                        })
+                      }
+                      onDragEnd={handleDragEnd}
+                      onClick={() => onAddGroup?.()}
+                    >
+                      <div className={styles.typeItemMain}>
+                        <span className={styles.typeIcon} aria-hidden="true">
+                          <Add size={18} />
+                        </span>
+                        <div className={styles.typeInfo}>
+                          <div className={styles.sourceItemTitle}>
+                            {t("examEditor.groupBlock", "題組")}
                           </div>
-                        );
-                      })()}
-                      {QUESTION_TYPE_ORDER.map((type) => {
-                        const Icon = EXAM_QUESTION_TYPE_ICON[type];
-                        const handleClick = () => {
-                          onAddType?.(type);
-                        };
-                        const item: QuestionSourceDragItem = {
-                          kind: "exam_type",
-                          questionType: type,
-                        };
-                        return (
-                          <div key={type} data-testid={`question-source-exam-type-${type}`}>
-                            <Tile
-                              className={styles.typeItem}
-                              draggable
-                              onDragStart={(event) => handleDragStart(event, item)}
-                              onDragEnd={handleDragEnd}
-                              onClick={handleClick}
-                              onKeyDown={(event) => {
-                                if (event.key === "Enter" || event.key === " ") {
-                                  event.preventDefault();
-                                  handleClick();
-                                }
-                              }}
-                              role="button"
-                              tabIndex={0}
-                            >
-                              <div className={styles.typeItemMain}>
-                                <span className={styles.typeIcon}>
-                                  <Icon size={18} />
-                                </span>
-                                <div className={styles.typeInfo}>
-                                  <div className={styles.sourceItemTitle}>
-                                    {t(`common:questionType.label.${type}`, type)}
-                                  </div>
-                                  <div className={styles.typeDesc}>
-                                    {t(`common:questionType.description.${type}`, "")}
-                                  </div>
-                                </div>
-                              </div>
-                              <div className={styles.sourceItemActions}>
-                                <Draggable size={14} />
-                              </div>
-                            </Tile>
+                          <div className={styles.typeDesc}>
+                            {t("examEditor.groupBlockDesc", "共同題幹加多個子題")}
                           </div>
-                        );
-                      })}
-                    </div>
+                        </div>
+                      </div>
+                      <span className={styles.sourceItemActions} aria-hidden="true">
+                        <Draggable size={14} />
+                      </span>
+                    </button>
                   </div>
-                </div>
-              </TabPanel>
-              <TabPanel>
-                <div className={styles.tabPanelFill}>{bankContent}</div>
-              </TabPanel>
-            </TabPanels>
-          </Tabs>
+                  {QUESTION_TYPE_ORDER.map((type) => {
+                    const Icon = QUESTION_KIND_ICON[type];
+                    return (
+                      <div key={type} data-testid={`question-source-exam-type-${type}`}>
+                        <button
+                          type="button"
+                          className={styles.typeItem}
+                          draggable
+                          onDragStart={(event) =>
+                            handleDragStart(event, { kind: "exam_type", questionType: type })
+                          }
+                          onDragEnd={handleDragEnd}
+                          onClick={() => onAddType?.(type)}
+                        >
+                          <div className={styles.typeItemMain}>
+                            <span className={styles.typeIcon} aria-hidden="true">
+                              <Icon size={18} />
+                            </span>
+                            <div className={styles.typeInfo}>
+                              <div className={styles.sourceItemTitle}>
+                                {questionKindLabel(type)}
+                              </div>
+                              <div className={styles.typeDesc}>
+                                {t(`common:questionType.description.${type}`, "")}
+                              </div>
+                            </div>
+                          </div>
+                          <span className={styles.sourceItemActions} aria-hidden="true">
+                            <Draggable size={14} />
+                          </span>
+                        </button>
+                      </div>
+                    );
+                  })}
+                </>
+              )}
+            </div>
+          </div>
         </div>
-      </div>
+      ) : (
+        <div role="tabpanel" className={styles.tabPanelFill}>
+          {bankContent}
+        </div>
+      )}
     </div>
   );
 };

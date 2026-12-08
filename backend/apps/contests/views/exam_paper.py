@@ -516,22 +516,24 @@ class ContestExamPaperViewSet(viewsets.ViewSet):
                 }
 
             else:
-                ensure_contest_question_editable(contest=contest)
                 if group is None:
                     raise DRFValidationError('group block not found')
                 group_payload = request.data.get('group') or {}
+                if not isinstance(group_payload, dict):
+                    raise DRFValidationError({'group': 'group payload must be an object'})
+                group_order = self._int_or_default(group_payload.get('order'), group.order)
+                children_payload = request.data.get('children')
+                if group_order != group.order or children_payload is not None:
+                    ensure_contest_question_editable(contest=contest)
                 if group_payload:
-                    if not isinstance(group_payload, dict):
-                        raise DRFValidationError({'group': 'group payload must be an object'})
                     if 'title' in group_payload:
                         group.title = str(group_payload.get('title') or '')
                     if 'shared_stem_markdown' in group_payload:
                         group.shared_stem_markdown = str(group_payload.get('shared_stem_markdown') or '')
                     if 'order' in group_payload:
-                        group.order = self._int_or_default(group_payload.get('order'), group.order)
+                        group.order = group_order
                     group.save(update_fields=['title', 'shared_stem_markdown', 'order', 'updated_at'])
 
-                children_payload = request.data.get('children')
                 if children_payload is not None:
                     if not isinstance(children_payload, list):
                         raise DRFValidationError({'children': 'children must be an array'})
@@ -575,19 +577,20 @@ class ContestExamPaperViewSet(viewsets.ViewSet):
                             next_order += 1
 
                 children = list(group.questions.order_by('order_in_group', 'order', 'id'))
-                dirty = []
-                for index, child in enumerate(children, start=1):
-                    if child.order_in_group != index:
-                        child.order_in_group = index
-                        dirty.append(child)
-                if dirty:
-                    ExamQuestion.objects.bulk_update(dirty, ['order_in_group'])
+                if children_payload is not None:
+                    dirty = []
+                    for index, child in enumerate(children, start=1):
+                        if child.order_in_group != index:
+                            child.order_in_group = index
+                            dirty.append(child)
+                    if dirty:
+                        ExamQuestion.objects.bulk_update(dirty, ['order_in_group'])
 
                 section = {
                     'kind': 'group',
                     'id': str(group.id),
                     'group': group,
-                    'children': list(group.questions.order_by('order_in_group', 'order', 'id')),
+                    'children': children,
                 }
 
         log_contest_activity(

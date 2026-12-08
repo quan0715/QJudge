@@ -1,17 +1,19 @@
 import { useState } from "react";
-import { Button, RadioButton, RadioButtonGroup } from "@carbon/react";
 import { useTranslation } from "react-i18next";
 import type {
-  LockedSaveImpact,
   ExistingGradesAction,
+  LockedSaveImpact,
 } from "@/features/contest/components/admin/examEditor/lockedQuestionSaveImpact";
+import { Button } from "@/shared/ui/kit";
 import styles from "./WorkbenchEdit.module.scss";
+
 export interface LockedSavePanelProps {
   impact: LockedSaveImpact;
   saving: boolean;
   onSave(action?: ExistingGradesAction): void;
   onCancel(): void;
 }
+
 export function LockedSavePanel({
   impact,
   saving,
@@ -22,6 +24,7 @@ export function LockedSavePanel({
   const [action, setAction] = useState<"keep" | "mark_pending">("keep");
   if (impact.kind === "no-op") return null;
   const waiting = impact.affectedCount === null;
+
   return (
     <section
       className={styles.lockedSave}
@@ -47,24 +50,31 @@ export function LockedSavePanel({
               )}
             </p>
           )}
-          <RadioButtonGroup
-            name="existing-grades-action"
-            legendText={t("workbench.edit.existingGrades", "既有批改")}
-            orientation="vertical"
-            valueSelected={action}
-            onChange={(value) => setAction(value as "keep" | "mark_pending")}
-          >
-            <RadioButton
-              id="grades-keep"
-              value="keep"
-              labelText={t("workbench.edit.keepGrades", "保留既有批改")}
-            />
-            <RadioButton
-              id="grades-pending"
-              value="mark_pending"
-              labelText={t("workbench.edit.markPending", "標記為待批改")}
-            />
-          </RadioButtonGroup>
+          <fieldset className={styles.radioGroup}>
+            <legend className={styles.radioGroupLegend}>
+              {t("workbench.edit.existingGrades", "既有批改")}
+            </legend>
+            <label className={styles.radioCard}>
+              <input
+                type="radio"
+                name="existing-grades-action"
+                value="keep"
+                checked={action === "keep"}
+                onChange={() => setAction("keep")}
+              />
+              <span>{t("workbench.edit.keepGrades", "保留既有批改")}</span>
+            </label>
+            <label className={styles.radioCard}>
+              <input
+                type="radio"
+                name="existing-grades-action"
+                value="mark_pending"
+                checked={action === "mark_pending"}
+                onChange={() => setAction("mark_pending")}
+              />
+              <span>{t("workbench.edit.markPending", "標記為待批改")}</span>
+            </label>
+          </fieldset>
         </>
       )}
       {waiting && <p>{t("workbench.edit.loadingImpact", "載入作答統計中…")}</p>}
@@ -73,6 +83,7 @@ export function LockedSavePanel({
           {t("workbench.edit.cancel", "取消")}
         </Button>
         <Button
+          kind="primary"
           size="sm"
           disabled={saving || waiting}
           onClick={() =>
