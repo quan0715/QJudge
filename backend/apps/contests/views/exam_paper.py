@@ -15,8 +15,7 @@ from ..serializers import (
     ExamQuestionStudentSerializer,
 )
 from ..services.question_edit_lock import (
-    ensure_contest_question_editable,
-    is_contest_question_edit_locked,
+    has_exam_attempts,
     lock_contest_for_question_edit,
 )
 from ..services.locked_question_update import apply_locked_question_update
@@ -495,7 +494,7 @@ class ContestExamPaperViewSet(viewsets.ViewSet):
                 )
                 serializer.is_valid(raise_exception=True)
                 action = serializer.validated_data.pop("existing_grades_action", None)
-                if is_contest_question_edit_locked(contest):
+                if has_exam_attempts(contest):
                     question = apply_locked_question_update(
                         question=question,
                         validated_data=serializer.validated_data,
@@ -523,8 +522,6 @@ class ContestExamPaperViewSet(viewsets.ViewSet):
                     raise DRFValidationError({'group': 'group payload must be an object'})
                 group_order = self._int_or_default(group_payload.get('order'), group.order)
                 children_payload = request.data.get('children')
-                if group_order != group.order or children_payload is not None:
-                    ensure_contest_question_editable(contest=contest)
                 if group_payload:
                     if 'title' in group_payload:
                         group.title = str(group_payload.get('title') or '')

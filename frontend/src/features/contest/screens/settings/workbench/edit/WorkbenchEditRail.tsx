@@ -15,7 +15,6 @@ export interface WorkbenchEditRailProps {
   title?: string;
   rows: EditRailRow[];
   activeKey: string | null;
-  locked: boolean;
   issueCount: number;
   /** The paper's full score. */
   totalScore: number;
@@ -43,7 +42,6 @@ export function WorkbenchEditRail({
   title,
   rows,
   activeKey,
-  locked,
   issueCount,
   totalScore,
   onSelect,
@@ -73,7 +71,6 @@ export function WorkbenchEditRail({
       total={totalScore}
       rows={rows.map(toListRow)}
       activeKey={activeKey}
-      locked={locked}
       addAction={<WorkbenchQuestionTypeMenu toolbar onAdd={onAdd} />}
       footer={
         issueCount > 0 ? (

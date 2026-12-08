@@ -90,7 +90,7 @@ const makeContest = (list: ContestProblemSummary[]): ContestDetail =>
     contestType: "coding",
     status: "draft",
     problems: list,
-    questionEditLocked: false,
+    hasExamAttempts: false,
   }) as ContestDetail;
 
 beforeEach(() => {

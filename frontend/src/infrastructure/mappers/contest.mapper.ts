@@ -95,7 +95,7 @@ export function mapContestDetailDto(dto: ContestDetailDto): ContestDetail {
     allowMultipleJoins: !!dto.allow_multiple_joins,
     expandQuestionNumbers: !!dto.expand_question_numbers,
     resultsPublished: !!dto.results_published,
-    questionEditLocked: !!dto.question_edit_locked,
+    hasExamAttempts: !!dto.has_exam_attempts,
     examQuestionsCount: dto.exam_questions_count ?? 0,
 
     hasStarted: !!dto.has_started,

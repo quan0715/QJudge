@@ -79,7 +79,6 @@ export interface QuestionListRailProps {
   total: number;
   rows: QuestionListRow[];
   activeKey: string | null;
-  locked?: boolean;
   loading?: boolean;
   emptyText?: string;
   /** A square bar button, after the view switch. */
@@ -100,7 +99,6 @@ export function QuestionListRail({
   total,
   rows,
   activeKey,
-  locked = false,
   loading = false,
   emptyText,
   addAction,
@@ -132,7 +130,7 @@ export function QuestionListRail({
   };
 
   const start = (row: QuestionListRow) => {
-    if (locked || saving) return;
+    if (saving) return;
     drag.current = { row, initialKeys: siblingsOf(row, rows).map((item) => item.key) };
     previewRef.current = rows;
   };
@@ -144,13 +142,13 @@ export function QuestionListRail({
 
   // Top rows carry their group's questions along with them.
   const reorderTop = (keys: string[]) => {
-    if (!drag.current || locked) return;
+    if (!drag.current) return;
     const current = previewRef.current ?? rows;
     showPreview(keys.flatMap((key) => current.filter((row) => row.key === key || row.parentKey === key)));
   };
 
   const reorderChildren = (parentKey: string, keys: string[]) => {
-    if (!drag.current || locked) return;
+    if (!drag.current) return;
     const current = previewRef.current ?? rows;
     const byKey = new Map(current.map((row) => [row.key, row]));
     let index = 0;
@@ -171,7 +169,7 @@ export function QuestionListRail({
 
   const finish = async () => {
     const session = drag.current;
-    if (!session || locked) {
+    if (!session) {
       resetPreview();
       return;
     }
@@ -207,7 +205,6 @@ export function QuestionListRail({
         key={row.key}
         row={row}
         active={activeKey === row.key}
-        locked={locked}
         busy={saving}
         onSelect={() => onSelect(row.key)}
         onMoveUp={up ? () => void commit(up) : undefined}
@@ -260,7 +257,7 @@ export function QuestionListRail({
       <FlushToolbar label={t("workbench.edit.railTools", "題目工具")}>
         <p className={styles.count}>{t("examEditor.fullScore", "滿分 {{score}}", { score: total })}</p>
         <ToolbarSpacer />
-        {!locked && addAction && (
+        {addAction && (
           <>
             <ToolbarDivider />
             {addAction}
@@ -278,7 +275,6 @@ export function QuestionListRail({
 function QuestionListEntry({
   row,
   active,
-  locked,
   busy,
   children,
   onSelect,
@@ -290,7 +286,6 @@ function QuestionListEntry({
 }: {
   row: QuestionListRow;
   active: boolean;
-  locked: boolean;
   busy: boolean;
   children?: ReactNode;
   onSelect(): void;
@@ -312,7 +307,7 @@ function QuestionListEntry({
       value={row.key}
       dragListener={false}
       dragControls={dragControls}
-      drag={!locked && !busy}
+      drag={!busy}
       onDragStart={() => {
         wasDragged.current = true;
         onDragStart();
@@ -339,29 +334,27 @@ function QuestionListEntry({
           }
         }}
       >
-        {!locked && (
-          <button
-            type="button"
-            disabled={busy}
-            aria-label={dragLabel}
-            title={dragLabel}
-            className={`${styles.iconBtn} ${styles.dragHandle}`}
-            onPointerDown={(event) => {
-              wasDragged.current = false;
-              if (busy) return;
-              event.stopPropagation();
-              dragControls.start(event);
-            }}
-            onKeyDown={(event) => {
-              // The handle moves its row from the keyboard too, one place per arrow key.
-              if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
-              event.preventDefault();
-              if (!busy) (event.key === "ArrowUp" ? onMoveUp : onMoveDown)?.();
-            }}
-          >
-            <Draggable size={15} aria-hidden="true" />
-          </button>
-        )}
+        <button
+          type="button"
+          disabled={busy}
+          aria-label={dragLabel}
+          title={dragLabel}
+          className={`${styles.iconBtn} ${styles.dragHandle}`}
+          onPointerDown={(event) => {
+            wasDragged.current = false;
+            if (busy) return;
+            event.stopPropagation();
+            dragControls.start(event);
+          }}
+          onKeyDown={(event) => {
+            // The handle moves its row from the keyboard too, one place per arrow key.
+            if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+            event.preventDefault();
+            if (!busy) (event.key === "ArrowUp" ? onMoveUp : onMoveDown)?.();
+          }}
+        >
+          <Draggable size={15} aria-hidden="true" />
+        </button>
 
         <button
           type="button"

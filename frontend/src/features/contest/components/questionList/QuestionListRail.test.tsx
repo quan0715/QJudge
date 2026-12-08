@@ -84,11 +84,6 @@ describe("QuestionListRail", () => {
     expect(onMove).toHaveBeenCalledWith({ key: "c", neighborKey: "g", position: "before", parentKey: undefined });
   });
 
-  it("offers no moving or adding when locked", () => {
-    setup({ locked: true, addAction: undefined });
-    expect(screen.queryByRole("button", { name: /拖曳/ })).toBeNull();
-  });
-
   it("names the view above the list when it is the sidebar's second level", () => {
     setup({ title: "題目編輯" });
     expect(screen.getByRole("heading", { name: "題目編輯" })).toBeVisible();

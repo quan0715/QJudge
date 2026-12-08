@@ -22,7 +22,8 @@ const mocks = vi.hoisted(() => ({
   reorderExamPaperBlocks: vi.fn(),
   importExamQuestionsFromBank: vi.fn(),
   showToast: vi.fn(),
-  contest: { id: "c1", status: "draft", questionEditLocked: false },
+  contest: { id: "c1", status: "draft", hasExamAttempts: false },
+  impactQuestions: [] as { questionId: string; totalAnswers: number; gradedCount: number }[],
   rail: null as WorkbenchEditRailProps | null,
   confirmOpen: false,
   confirmCount: 0,
@@ -86,7 +87,7 @@ vi.mock(
       status: "loaded",
       refresh: vi.fn(),
       impactContext: {
-        questions: [],
+        questions: mocks.impactQuestions,
         studentIds: [],
         answersByStudent: new Map(),
       },
@@ -139,7 +140,8 @@ beforeEach(() => {
   mocks.rail = null;
   mocks.confirmOpen = false;
   mocks.confirmCount = 0;
-  mocks.contest.questionEditLocked = false;
+  mocks.contest.hasExamAttempts = false;
+  mocks.impactQuestions = [];
   mocks.getExamPaper.mockResolvedValue(paperFixture());
   mocks.reorderExamPaperBlocks.mockResolvedValue(paperFixture());
   mocks.createExamPaperBlock.mockResolvedValue({
@@ -151,7 +153,7 @@ beforeEach(() => {
 });
 describe("edit container", () => {
   it("focuses strictly on authoring without score policy or grading stats even when locked", async () => {
-    mocks.contest.questionEditLocked = true;
+    mocks.contest.hasExamAttempts = true;
     await setup("edit_item=q1");
     expect(screen.queryByRole("button", { name: "分數政策" })).toBeNull();
     expect(screen.queryByRole("button", { name: "到批改模式看這題" })).toBeNull();
@@ -388,21 +390,38 @@ describe("edit container", () => {
       expect(mocks.deleteExamPaperBlock).toHaveBeenCalledWith("c1", "q1"),
     );
   });
-  it("locked paper never calls structural APIs", async () => {
-    mocks.contest.questionEditLocked = true;
+  it("answered paper still allows adding, moving and deleting", async () => {
+    mocks.contest.hasExamAttempts = true;
+    mocks.deleteExamPaperBlock.mockResolvedValue(undefined);
     await setup();
+    expect(screen.getAllByRole("button", { name: /拖曳排序/ }).length).toBeGreaterThan(0);
     await act(async () => {
-      mocks.rail!.onMove("q1", {
+      await mocks.rail!.onMove("q1", {
         zone: "top",
         refBlockId: "g",
         position: "after",
       });
+    });
+    await waitFor(() => expect(mocks.reorderExamPaperBlocks).toHaveBeenCalled());
+    await act(async () => {
       mocks.rail!.onAdd({ kind: "question", type: "essay" });
     });
-    expect(mocks.createExamPaperBlock).not.toHaveBeenCalled();
-    expect(mocks.updateExamPaperBlock).not.toHaveBeenCalled();
-    expect(mocks.reorderExamPaperBlocks).not.toHaveBeenCalled();
-    expect(mocks.deleteExamPaperBlock).not.toHaveBeenCalled();
+    await waitFor(() => expect(mocks.createExamPaperBlock).toHaveBeenCalled());
+  });
+  it("names the answers that deleting an answered question removes", async () => {
+    mocks.contest.hasExamAttempts = true;
+    mocks.impactQuestions = [{ questionId: "q1", totalAnswers: 3, gradedCount: 1 }];
+    mocks.deleteExamPaperBlock.mockResolvedValue(undefined);
+    await setup("edit_item=q1");
+    fireEvent.click(
+      within(screen.getByRole("main")).getByRole("button", { name: /刪除這題$/ }),
+    );
+    const dialog = await screen.findByRole("dialog", { name: "刪除這題" });
+    expect(dialog).toHaveTextContent("3 份作答");
+    fireEvent.click(within(dialog).getByRole("button", { name: /刪除$/ }));
+    await waitFor(() =>
+      expect(mocks.deleteExamPaperBlock).toHaveBeenCalledWith("c1", "q1"),
+    );
   });
 });
 
@@ -553,7 +572,7 @@ async function findDiscardDialog() {
 }
 describe("locked unsaved edits", () => {
   beforeEach(() => {
-    mocks.contest.questionEditLocked = true;
+    mocks.contest.hasExamAttempts = true;
   });
   it("confirms discarding a child only once before opening another child", async () => {
     await setup("edit_item=c1");
@@ -569,9 +588,6 @@ describe("locked unsaved edits", () => {
     expect(mocks.confirmOpen).toBe(false);
     expect(mocks.confirmCount).toBe(1);
     expect(mocks.updateExamPaperBlock).not.toHaveBeenCalled();
-    expect(
-      within(screen.getByRole("main")).queryByRole("button", { name: "下移", exact: true }),
-    ).toBeNull();
   });
   it("asks before leaving a question with unsaved changes", async () => {
     await setup();

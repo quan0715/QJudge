@@ -11,20 +11,17 @@ import {
 } from "./contest.mapper";
 
 describe("contest mapper", () => {
-  it("keeps only the computed question lock boolean", () => {
+  it("maps whether anyone has started the exam", () => {
     const result = mapContestDetailDto({
       id: "contest-1",
       name: "Exam",
-      question_edit_locked: true,
-      question_edit_locked_at: "2026-08-10T12:00:00+08:00",
-      question_edit_lock_trigger: "exam_started",
+      has_exam_attempts: true,
       permissions: {},
       problems: [],
     } as any);
 
-    expect(result.questionEditLocked).toBe(true);
-    expect(result).not.toHaveProperty("questionEditLockedAt");
-    expect(result).not.toHaveProperty("questionEditLockTrigger");
+    expect(result.hasExamAttempts).toBe(true);
+    expect(result).not.toHaveProperty("questionEditLocked");
   });
 
   it("normalizes contest problem score aliases to maxScore", () => {

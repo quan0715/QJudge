@@ -71,15 +71,15 @@ def paper_url(contest_id):
 
 @pytest.mark.django_db
 class TestExamQuestionGroupsApi:
-    def test_paper_numbering_cannot_change_after_a_candidate_starts(self, api_client, teacher, contest):
+    def test_paper_numbering_can_change_after_a_candidate_starts(self, api_client, teacher, contest):
         contest.contest_type = 'paper_exam'
         contest.save(update_fields=['contest_type'])
         ContestParticipant.objects.create(contest=contest, user=teacher, started_at=timezone.now())
         api_client.force_authenticate(user=teacher)
         updated = api_client.patch(f'/api/v1/contests/{contest.id}/', {'expand_question_numbers': True}, format='json')
-        assert updated.status_code == status.HTTP_400_BAD_REQUEST
+        assert updated.status_code == status.HTTP_200_OK
         contest.refresh_from_db()
-        assert contest.expand_question_numbers is False
+        assert contest.expand_question_numbers is True
 
     def test_group_child_can_keep_an_empty_prompt(self, api_client, teacher, contest):
         api_client.force_authenticate(user=teacher)

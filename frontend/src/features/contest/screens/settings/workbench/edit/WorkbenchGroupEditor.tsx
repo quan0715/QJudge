@@ -168,20 +168,18 @@ export function WorkbenchGroupEditor({
             <span className={styles.questionTitle}>{form.title}</span>
           </h1>
           <EditSaveStatus status={saveStatus} />
-          {!locked && (
-            <div className={styles.questionActions}>
-              <ToolbarSegment
-                square
-                aria-label={t("workbench.edit.deleteGroup", "刪除題組")}
-                title={t("workbench.edit.deleteGroup", "刪除題組")}
-                onClick={() => {
-                  void actions.remove(block.id);
-                }}
-              >
-                <TrashCan size={16} aria-hidden="true" />
-              </ToolbarSegment>
-            </div>
-          )}
+          <div className={styles.questionActions}>
+            <ToolbarSegment
+              square
+              aria-label={t("workbench.edit.deleteGroup", "刪除題組")}
+              title={t("workbench.edit.deleteGroup", "刪除題組")}
+              onClick={() => {
+                void actions.remove(block.id);
+              }}
+            >
+              <TrashCan size={16} aria-hidden="true" />
+            </ToolbarSegment>
+          </div>
         </header>
 
         <div className={styles.groupSettings}>
@@ -251,17 +249,15 @@ export function WorkbenchGroupEditor({
         <section className={styles.field}>
           <div className={styles.childListHeader}>
             <h2>{t("workbench.edit.children", "子題")}</h2>
-            {!locked && (
-              <WorkbenchQuestionTypeMenu
-                questionsOnly
-                label={t("workbench.edit.addChild", "新增子題")}
-                onAdd={(choice) => {
-                  if (choice.kind === "question") {
-                    void actions.addChild(block.id, choice.type);
-                  }
-                }}
-              />
-            )}
+            <WorkbenchQuestionTypeMenu
+              questionsOnly
+              label={t("workbench.edit.addChild", "新增子題")}
+              onAdd={(choice) => {
+                if (choice.kind === "question") {
+                  void actions.addChild(block.id, choice.type);
+                }
+              }}
+            />
           </div>
           {block.children.length === 0 && (
             <p className={styles.markdownEmpty}>
@@ -325,42 +321,40 @@ export function WorkbenchGroupEditor({
                         answerCounts={answerCountsByQuestion?.get(child.id)}
                         highlightField={highlightField}
                       />
-                      {!locked && (
-                        <div className={styles.childActions}>
-                          <Button
-                            kind="ghost"
-                            size="sm"
-                            disabled={index === 0}
-                            onClick={() => {
-                              void actions.move(child.id, {
-                                zone: "group",
-                                groupId: block.id,
-                                refQuestionId: block.children[index - 1].id,
-                                position: "before",
-                              });
-                            }}
-                          >
-                            <ArrowUp size={14} aria-hidden="true" />
-                            <span>{t("workbench.edit.moveUp", "上移")}</span>
-                          </Button>
-                          <Button
-                            kind="ghost"
-                            size="sm"
-                            disabled={index === block.children.length - 1}
-                            onClick={() => {
-                              void actions.move(child.id, {
-                                zone: "group",
-                                groupId: block.id,
-                                refQuestionId: block.children[index + 1].id,
-                                position: "after",
-                              });
-                            }}
-                          >
-                            <ArrowDown size={14} aria-hidden="true" />
-                            <span>{t("workbench.edit.moveDown", "下移")}</span>
-                          </Button>
-                        </div>
-                      )}
+                      <div className={styles.childActions}>
+                        <Button
+                          kind="ghost"
+                          size="sm"
+                          disabled={index === 0}
+                          onClick={() => {
+                            void actions.move(child.id, {
+                              zone: "group",
+                              groupId: block.id,
+                              refQuestionId: block.children[index - 1].id,
+                              position: "before",
+                            });
+                          }}
+                        >
+                          <ArrowUp size={14} aria-hidden="true" />
+                          <span>{t("workbench.edit.moveUp", "上移")}</span>
+                        </Button>
+                        <Button
+                          kind="ghost"
+                          size="sm"
+                          disabled={index === block.children.length - 1}
+                          onClick={() => {
+                            void actions.move(child.id, {
+                              zone: "group",
+                              groupId: block.id,
+                              refQuestionId: block.children[index + 1].id,
+                              position: "after",
+                            });
+                          }}
+                        >
+                          <ArrowDown size={14} aria-hidden="true" />
+                          <span>{t("workbench.edit.moveDown", "下移")}</span>
+                        </Button>
+                      </div>
                     </div>
                   )}
                 </section>

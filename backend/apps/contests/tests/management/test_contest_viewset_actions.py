@@ -765,7 +765,7 @@ def test_contest_problem_destroy_keeps_asset_when_in_bank(
 
 
 @pytest.mark.django_db
-def test_contest_question_mutations_blocked_when_question_edit_locked(
+def test_contest_question_mutations_allowed_after_an_attempt(
     api_client: APIClient,
     owner: User,
     student: User,
@@ -787,27 +787,27 @@ def test_contest_question_mutations_blocked_when_question_edit_locked(
 
     add_resp = api_client.post(
         f"/api/v1/contests/{contest.id}/problems/",
-        {"title": "Should Fail"},
+        {"title": "Added After Start"},
         format="json",
     )
-    assert add_resp.status_code == status.HTTP_409_CONFLICT
-    assert "CONTEST_QUESTION_EDIT_LOCKED" in str(add_resp.data)
+    assert add_resp.status_code != status.HTTP_409_CONFLICT
+    assert "CONTEST_QUESTION_EDIT_LOCKED" not in str(add_resp.data)
 
     reorder_resp = api_client.post(
         f"/api/v1/contests/{contest.id}/problems/reorder/",
         {"orders": [{"id": binding.id, "order": 0}]},
         format="json",
     )
-    assert reorder_resp.status_code == status.HTTP_409_CONFLICT
-    assert "CONTEST_QUESTION_EDIT_LOCKED" in str(reorder_resp.data)
+    assert reorder_resp.status_code == status.HTTP_200_OK
 
     score_resp = api_client.patch(
         f"/api/v1/contests/{contest.id}/problems/{binding.id}/score/",
         {"max_score": 30},
         format="json",
     )
-    assert score_resp.status_code == status.HTTP_409_CONFLICT
-    assert "CONTEST_QUESTION_EDIT_LOCKED" in str(score_resp.data)
+    assert score_resp.status_code == status.HTTP_200_OK
+    binding.refresh_from_db()
+    assert binding.score == 30
 
 
 @pytest.mark.django_db
@@ -859,7 +859,7 @@ def test_reorder_problems_updates_and_normalizes_order(
 
 
 @pytest.mark.django_db
-def test_contest_detail_computes_question_edit_lock_from_attempt(
+def test_contest_detail_reports_exam_attempts(
     api_client: APIClient,
     owner: User,
     student: User,
@@ -878,13 +878,14 @@ def test_contest_detail_computes_question_edit_lock_from_attempt(
     api_client.force_authenticate(user=owner)
     response = api_client.get(f"/api/v1/contests/{contest.id}/")
     assert response.status_code == status.HTTP_200_OK
-    assert response.data["question_edit_locked"] is True
+    assert response.data["has_exam_attempts"] is True
+    assert "question_edit_locked" not in response.data
     assert "question_edit_lock_trigger" not in response.data
     assert "question_edit_locked_at" not in response.data
 
 
 @pytest.mark.django_db
-def test_contest_list_omits_question_edit_lock_metadata(
+def test_contest_list_omits_exam_attempt_metadata(
     api_client: APIClient,
     owner: User,
     contest: Contest,
@@ -896,6 +897,7 @@ def test_contest_list_omits_question_edit_lock_metadata(
     assert response.status_code == status.HTTP_200_OK
     rows = response.data.get("results", response.data)
     row = next(item for item in rows if str(item["id"]) == str(contest.id))
+    assert "has_exam_attempts" not in row
     assert "question_edit_locked" not in row
     assert "question_edit_lock_trigger" not in row
     assert "question_edit_locked_at" not in row

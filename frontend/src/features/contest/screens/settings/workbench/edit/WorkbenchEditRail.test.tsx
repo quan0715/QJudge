@@ -73,7 +73,6 @@ const base = () => ({
   header: <h2>工作台</h2>,
   rows: buildEditRailRows(paperFixture(), [], t as TFunction),
   activeKey: "q1",
-  locked: false,
   issueCount: 2,
   totalScore: 20,
   onSelect: vi.fn(),
@@ -229,12 +228,6 @@ describe("edit rail", () => {
   it("labels the add button so a teacher can spot it", () => {
     render(<WorkbenchEditRail {...base()} />);
     expect(screen.getByRole("button", { name: "新增題目" })).toHaveTextContent("新增");
-  });
-  it("locked rail offers no move controls", () => {
-    render(<WorkbenchEditRail {...base()} locked />);
-    expect(screen.queryByRole("button", { name: /拖曳/ })).toBeNull();
-    expect(screen.queryByRole("button", { name: "下移" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "新增題目" })).toBeNull();
   });
   it("shows a publish warning that opens checks and disappears once resolved", () => {
     const props = base();

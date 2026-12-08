@@ -14,7 +14,7 @@ from apps.contests.models import (
 )
 from apps.contests.services.participant_state import reset_participant_exam_record
 from apps.contests.services.question_edit_lock import (
-    is_contest_question_edit_locked,
+    has_exam_attempts,
 )
 from apps.problems.models import CodingProblem
 from apps.submissions.models import Submission
@@ -66,10 +66,10 @@ def test_paper_exam_lock_tracks_current_started_participant(
         started_at=timezone.now(),
     )
 
-    assert is_contest_question_edit_locked(contest) is True
+    assert has_exam_attempts(contest) is True
 
     participant.delete()
-    assert is_contest_question_edit_locked(contest) is False
+    assert has_exam_attempts(contest) is False
 
 
 @pytest.mark.django_db
@@ -93,10 +93,10 @@ def test_paper_exam_lock_tracks_current_answer_without_started_at(
         answer={"text": "response"},
     )
 
-    assert is_contest_question_edit_locked(contest) is True
+    assert has_exam_attempts(contest) is True
 
     answer.delete()
-    assert is_contest_question_edit_locked(contest) is False
+    assert has_exam_attempts(contest) is False
 
 
 @pytest.mark.django_db
@@ -113,14 +113,14 @@ def test_paper_exam_lock_counts_a_staff_test_run_like_any_attempt(
         exam_status="in_progress",
     )
 
-    assert is_contest_question_edit_locked(contest) is True
+    assert has_exam_attempts(contest) is True
 
     reset_participant_exam_record(
         participant,
         activity_user=owner,
         activity_details="reset test run",
     )
-    assert is_contest_question_edit_locked(contest) is False
+    assert has_exam_attempts(contest) is False
 
 
 @pytest.mark.django_db
@@ -132,7 +132,7 @@ def test_checking_in_alone_does_not_lock_a_paper_exam(
     contest.save(update_fields=["contest_type"])
     ContestParticipant.objects.create(contest=contest, user=student)
 
-    assert is_contest_question_edit_locked(contest) is False
+    assert has_exam_attempts(contest) is False
 
 
 @pytest.mark.django_db
@@ -159,4 +159,4 @@ def test_coding_contest_stays_editable_after_student_submissions(
         code="print(1)",
     )
 
-    assert is_contest_question_edit_locked(contest) is False
+    assert has_exam_attempts(contest) is False
