@@ -34,6 +34,7 @@ export const SubagentStep = memo(function SubagentStep({
 
   return (
     <StepShell
+      stepId={step.toolCallId}
       open={open}
       title={
         <span className={styles.stepTitle}>
