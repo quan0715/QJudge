@@ -238,20 +238,25 @@ def test_option_positions_are_preserved_after_attempts(locked_exam, options):
 
 @pytest.mark.django_db
 @pytest.mark.parametrize("nested", [False, True])
-def test_group_stem_can_change_but_membership_cannot(locked_exam, nested):
+def test_group_stem_and_structure_can_change_after_submission(locked_exam, nested):
     group = ExamQuestionGroup.objects.create(contest=locked_exam["contest"], title="Reading", order=2)
     url = f"/api/v1/contests/{locked_exam['contest'].id}/exam-paper/{group.id}/"
     payload = {"shared_stem_markdown": "Corrected passage", "order": group.order}
     structural = {"order": 3}
     if nested:
         payload = {"kind": "group", "group": payload}
-        structural = {**payload, "children": []}
+        structural = {**payload, "children": [{"question_type": "essay", "prompt": "Follow-up", "score": 5}]}
     else:
         url = url.replace("/exam-paper/", "/exam-question-groups/")
     assert locked_exam["client"].patch(url, payload, format="json").status_code == 200
     group.refresh_from_db()
     assert group.shared_stem_markdown == "Corrected passage"
-    assert locked_exam["client"].patch(url, structural, format="json").status_code == 409
+    assert locked_exam["client"].patch(url, structural, format="json").status_code == status.HTTP_200_OK
+    if nested:
+        assert group.questions.get().prompt == "Follow-up"
+    else:
+        group.refresh_from_db()
+        assert group.order == 3
 
 
 @pytest.mark.django_db
