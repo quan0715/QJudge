@@ -188,7 +188,6 @@
       "quickAppealed": "有申訴"
     },
     "proctor": {
-      "roster": "考生",
       "view": "顯示方式",
       "rosterFilter": "考生狀態",
       "noAnnouncements": "目前沒有公告",
@@ -210,8 +209,6 @@
       "heroEndedCaption": "{{flagged}} 人有異常紀錄 · {{events}} 筆事件",
       "enterLiveStage": "進入即時監考台",
       "goToPrepare": "前往準備頁",
-      "goToGrade": "前往批改頁",
-      "goToResults": "前往成績頁",
       "views": {
         "roster": "考生名單",
         "events": "異常與事件"
@@ -226,7 +223,6 @@
       },
       "searchPlaceholder": "搜尋姓名或帳號…",
       "emptyRoster": "目前沒有符合條件的考生",
-      "liveOutsideWindow": "目前不在考試時段內，即時畫面僅於考試進行期間提供。",
       "liveSummary": "{{online}} / {{total}} 在線 · {{flagged}} 異常",
       "columns": {
         "student": "考生",
@@ -239,9 +235,11 @@
         "open": "查看 {{name}}",
         "back": "回到多格",
         "openAnswers": "看作答",
-        "grid": "每頁人數",
-        "strip": "同頁考生",
-        "signalLost": "訊號中斷"
+        "strip": "分享畫面的考生",
+        "notStarted": "考試尚未開始",
+        "noScreens": "還沒有考生分享畫面",
+        "signalLost": "訊號中斷",
+        "search": "搜尋考生"
       },
       "progressTitle": "交卷進度",
       "clockRemaining": "剩餘時間",
@@ -251,6 +249,8 @@
     "prepare": {
       "overviewTab": "準備總覽",
       "questionsTileTitle": "試卷與出題工作台",
+      "paperTitle": "試卷",
+      "problemsTitle": "題目",
       "goCompose": "前往出題工作台",
       "publishExam": "發布考試",
       "publishHint": "公開後學生可於時段內入場",
@@ -557,6 +557,7 @@
       "mockExam": "模擬考試",
       "overview": "總覽",
       "gradeList": "批改列表",
+      "compose": "題目編輯",
       "liveProctor": "即時監考",
       "startsAt": "{{time}} 開始",
       "endedAt": "{{time}} 結束",
@@ -1663,6 +1664,7 @@
     "webcamSensorWarning": "請重新授權 Webcam 以恢復監考來源。"
   },
   "examEditor": {
+    "addShort": "新增",
     "actions": {
       "copy": "複製",
       "delete": "刪除",
@@ -1772,7 +1774,7 @@
     "sourceInsertFallback": "題目已新增至尾端",
     "sourceInsertFallbackDetail": "無法精準識別新題目，已改為尾端插入",
     "sourceLoadFailed": "載入題庫來源失敗",
-    "sourceNoQuestions": "目前沒有可拖入的題目",
+    "sourceNoQuestions": "目前沒有題目",
     "sourcePanelTitle": "題目來源",
     "sourceSearch": "搜尋題目",
     "sourceSearchPlaceholder": "搜尋題目",
@@ -1794,7 +1796,7 @@
     "addChildQuestion": "新增子題",
     "blockCount": "{{count}} blocks",
     "codingTemplate": "程式題",
-    "codingTemplateDesc": "拖入或點擊以新增一道程式題",
+    "codingTemplateDesc": "點擊以新增一道程式題",
     "confirmDeleteGroup": "刪除這個題組與所有子題？",
     "defaultGroupTitle": "新題組",
     "groupBlock": "題組",
@@ -2670,8 +2672,6 @@
     "previousPage": "上一頁",
     "nextPage": "下一頁",
     "gridSize": "每頁監看人數",
-    "fourView": "4 格",
-    "nineView": "9 格",
     "previousStudent": "上一位",
     "nextStudent": "下一位",
     "events": "事件",

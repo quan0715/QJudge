@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { expect, it, vi } from "vitest";
-import { FlushToolbar, ToolbarBrand, ToolbarSegment } from "./FlushToolbar";
+import { FlushToolbar, ToolbarBrand, ToolbarSearch, ToolbarSegment } from "./FlushToolbar";
 import { LifecycleStep } from "./LifecycleStep";
 
 function Location() {
@@ -77,4 +77,12 @@ it("links the brand home under its own name", () => {
   );
   fireEvent.click(screen.getByRole("link", { name: "QJudge @Edu" }));
   expect(screen.getByRole("status")).toHaveTextContent("/classrooms");
+});
+
+it("searches from a full-height field named by its label", () => {
+  const onChange = vi.fn();
+  render(<ToolbarSearch label="搜尋考生" value="" onChange={onChange} />);
+  const field = screen.getByRole("searchbox", { name: "搜尋考生" });
+  fireEvent.change(field, { target: { value: "陳" } });
+  expect(onChange).toHaveBeenCalledWith("陳");
 });

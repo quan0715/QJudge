@@ -1,16 +1,15 @@
-// The rule sits 6px left of the card, at the centre of the 12px gutter, and runs the bar's height.
-// The title starts where the card's content does (6px + 20px from the rule).
+// The rule between the main card and the panel belongs to the shell (AppShellSidePanel), so the
+// header only lays out its own row; it takes the frame's background, canvas or card.
 .header {
   display: flex;
   align-items: stretch;
   flex: 0 0 auto;
   min-width: 0;
   height: var(--qj-bar);
-  border-left: 1px solid var(--qj-border);
-  background: var(--qj-canvas);
+  background: transparent;
   color: var(--qj-text);
   font-family: var(--qj-font);
-  font-size: 14px;
+  font-size: var(--qj-bar-title-size);
   white-space: nowrap;
 }
 
@@ -22,22 +21,22 @@
   // The switcher's own padding plus this inset lines its text up with the card content.
   > button {
     max-width: 100%;
-    padding-left: 25px;
-    font-weight: 500;
+    padding-left: 19px;
+    font-weight: var(--qj-bar-title-weight);
   }
 }
 
 .rename {
   flex: 1;
   min-width: 0;
-  margin: 8px 0 8px 19px;
+  margin: 6px 0 6px 13px;
   padding: 0 6px;
   border: 1px solid var(--qj-border-strong);
   border-radius: var(--qj-radius-sm);
   background: var(--qj-surface);
   color: var(--qj-text);
   font: inherit;
-  font-weight: 500;
+  font-weight: var(--qj-bar-title-weight);
 
   &:focus-visible {
     outline: 2px solid var(--qj-focus);
@@ -48,15 +47,15 @@
 .skeleton {
   display: flex;
   align-items: center;
-  padding-left: 25px;
+  padding-left: 19px;
 }
 
 .plainTitle {
   display: flex;
   align-items: center;
   min-width: 0;
-  padding-left: 25px;
+  padding-left: 19px;
   overflow: hidden;
-  font-weight: 500;
+  font-weight: var(--qj-bar-title-weight);
   text-overflow: ellipsis;
 }

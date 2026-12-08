@@ -188,7 +188,6 @@
       "quickAppealed": "異議あり"
     },
     "proctor": {
-      "roster": "受験者",
       "view": "表示形式",
       "rosterFilter": "受験者の状態",
       "noAnnouncements": "お知らせはありません",
@@ -210,8 +209,6 @@
       "heroEndedCaption": "異常記録 {{flagged}} 名 · イベント {{events}} 件",
       "enterLiveStage": "リアルタイム監督を開く",
       "goToPrepare": "準備へ",
-      "goToGrade": "採点へ",
-      "goToResults": "成績へ",
       "views": {
         "roster": "受験者一覧",
         "events": "イベント"
@@ -226,7 +223,6 @@
       },
       "searchPlaceholder": "氏名・アカウントで検索…",
       "emptyRoster": "条件に一致する受験者がいません",
-      "liveOutsideWindow": "試験時間外のため、リアルタイム映像は試験実施中のみ利用できます。",
       "liveSummary": "{{online}} / {{total}} オンライン · 異常 {{flagged}}",
       "columns": {
         "student": "受験者",
@@ -239,9 +235,11 @@
         "open": "{{name}} を表示",
         "back": "グリッドに戻る",
         "openAnswers": "解答を見る",
-        "grid": "1ページの人数",
-        "strip": "同じページの受験者",
-        "signalLost": "信号が途切れました"
+        "strip": "画面共有中の受験者",
+        "notStarted": "試験はまだ始まっていません",
+        "noScreens": "画面を共有している受験者はいません",
+        "signalLost": "信号が途切れました",
+        "search": "受験者を検索"
       },
       "progressTitle": "提出状況",
       "clockRemaining": "残り時間",
@@ -251,6 +249,8 @@
     "prepare": {
       "overviewTab": "準備概要",
       "questionsTileTitle": "問題と作問ワークベンチ",
+      "paperTitle": "試験問題",
+      "problemsTitle": "問題",
       "goCompose": "作問ワークベンチへ",
       "publishExam": "試験を公開",
       "publishHint": "公開すると設定時刻に受験可能になります",
@@ -557,6 +557,7 @@
       "mockExam": "模擬試験",
       "overview": "概要",
       "gradeList": "採点リスト",
+      "compose": "問題の編集",
       "liveProctor": "ライブ監督",
       "startsAt": "{{time}} 開始",
       "endedAt": "{{time}} 終了",
@@ -1663,6 +1664,7 @@
     "webcamSensorWarning": "ウェブカメラの使用を再度許可して試験監督を再開してください。"
   },
   "examEditor": {
+    "addShort": "追加",
     "actions": {
       "copy": "コピー",
       "delete": "削除",
@@ -1772,7 +1774,7 @@
     "sourceInsertFallback": "問題を末尾に追加しました",
     "sourceInsertFallbackDetail": "新しい問題を特定できなかったため、末尾に追加しました",
     "sourceLoadFailed": "問題バンクソースの読み込みに失敗しました",
-    "sourceNoQuestions": "ドラッグできる問題がありません",
+    "sourceNoQuestions": "問題がありません",
     "sourcePanelTitle": "問題ソース",
     "sourceSearch": "問題を検索",
     "sourceSearchPlaceholder": "問題を検索",
@@ -1794,7 +1796,7 @@
     "addChildQuestion": "小問を追加",
     "blockCount": "{{count}} ブロック",
     "codingTemplate": "プログラミング問題",
-    "codingTemplateDesc": "ドラッグまたはクリックしてプログラミング問題を追加",
+    "codingTemplateDesc": "クリックしてプログラミング問題を追加",
     "confirmDeleteGroup": "この問題グループとすべての小問を削除しますか？",
     "defaultGroupTitle": "新しいグループ",
     "groupBlock": "問題グループ",
@@ -2669,8 +2671,6 @@
     "pageCount": "{{page}}／{{pages}} ページ・{{count}} 人",
     "previousPage": "前のページ",
     "nextPage": "次のページ",
-    "fourView": "4 枠",
-    "nineView": "9 枠",
     "previousStudent": "前の受験者",
     "nextStudent": "次の受験者",
     "gridSize": "1ページの受験者数",

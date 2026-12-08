@@ -148,12 +148,12 @@ describe("ProctorStep", () => {
     vi.clearAllMocks();
   });
 
-  it("offers live proctoring as the one header action while the exam runs", () => {
+  it("offers live proctoring as the one primary header action while the exam runs", () => {
     renderProctor();
 
     expect(screen.queryByRole("region", { name: "examWorkspace.proctor.heroLabel" })).toBeNull();
     const actions = within(screen.getAllByTestId("header-actions").at(-1)!);
-    expect(actions.getAllByRole("button")).toHaveLength(1);
+    expect(actions.getAllByRole("button").filter((button) => button.dataset.kind === "primary")).toHaveLength(1);
     const live = actions.getByRole("button", { name: "examWorkspace.proctor.enterLiveStage" });
     expect(live).toHaveAttribute("data-kind", "primary");
 
@@ -220,24 +220,23 @@ describe("ProctorStep", () => {
     expect(screen.queryByRole("button", { name: /eventsTitle/ })).toBeNull();
   });
 
-  it("navigates to grade for ended paper exams and results for ended coding exams", () => {
-    const endedPaper = { ...baseContest, endTime: "2020-01-02T00:00:00Z" };
-    const { requestStep } = renderProctor(endedPaper);
+  it("keeps the header to finding students once the exam has ended, with no next-phase button", () => {
+    renderProctor({ ...baseContest, endTime: "2020-01-02T00:00:00Z" });
 
-    fireEvent.click(screen.getByRole("button", { name: "examWorkspace.proctor.goToGrade" }));
-    expect(requestStep).toHaveBeenCalledWith("grade");
+    const actions = within(screen.getAllByTestId("header-actions").at(-1)!);
+    expect(actions.getByRole("searchbox")).toBeVisible();
+    expect(actions.getByRole("button", { name: "adminLayout.header.refresh" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "examWorkspace.proctor.goToGrade" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "examWorkspace.proctor.goToResults" })).toBeNull();
   });
 
-  it("routes ended coding exams to results step", () => {
-    const endedCoding = {
-      ...baseContest,
-      contestType: "coding",
-      endTime: "2020-01-02T00:00:00Z",
-    } as ContestDetail;
-    const { requestStep } = renderProctor(endedCoding);
+  it("finds a student from the header search", () => {
+    renderProctor();
 
-    fireEvent.click(screen.getByRole("button", { name: "examWorkspace.proctor.goToResults" }));
-    expect(requestStep).toHaveBeenCalledWith("results");
+    const actions = within(screen.getAllByTestId("header-actions").at(-1)!);
+    fireEvent.change(actions.getByRole("searchbox"), { target: { value: "陳" } });
+    expect(screen.getByRole("button", { name: /陳小美/ })).toBeVisible();
+    expect(screen.queryByRole("button", { name: /李大華/ })).toBeNull();
   });
 
   it("opens a student who handed in in the drawer, in roster order", () => {

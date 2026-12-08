@@ -137,8 +137,9 @@
   flex-direction: column;
 }
 
-// Docked beside the shell's main card: the copilot header sits on the canvas in the top bar,
-// and everything under it is one card (6px from the gutter centre, 12px from the window edge).
+// Docked beside the shell's main card (AppShellSidePanel owns the frame and the rule between them).
+// Under a top bar the copilot header sits on the canvas in that bar and the body below is the card's
+// right half; beside a full-height sidebar the frame is already the card.
 .docked {
   :global(.copilot-root) {
     --copilot-font-family: var(--qj-font);
@@ -158,22 +159,16 @@
   font-family: var(--qj-font);
 
   :global(.copilot-panel-body) {
-    margin: 0 12px 12px 6px;
     overflow: hidden;
     background: var(--qj-surface);
-    border-radius: var(--qj-radius-md);
+    border-radius: 0 var(--qj-radius-md) var(--qj-radius-md) 0;
   }
 
-  // Beside a full-height sidebar there is no top bar: the header moves into the card, so it
-  // lines up with the main card's header row.
+  // Beside a full-height sidebar the header is the card's own, in line with the main card's header row.
   :global([data-sidebar]) & :global(.copilot-panel-content) {
-    margin: 12px 12px 12px 6px;
-    overflow: hidden;
-    background: var(--qj-surface);
-    border-radius: var(--qj-radius-md);
-
+    // Its rule sits under the bar, as under the main card's header, so the two rows end on one line.
     > :first-child:not(:global(.copilot-panel-body)) {
-      box-sizing: border-box;
+      box-sizing: content-box;
       min-height: var(--qj-bar);
       border-bottom: 1px solid var(--qj-border);
     }

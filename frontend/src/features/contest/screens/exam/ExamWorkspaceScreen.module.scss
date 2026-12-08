@@ -22,6 +22,11 @@
   .desktopExamNav {
     display: none;
   }
+
+  /* Room under the last row for the header's floating primary button. */
+  .content:has(> header [data-kind="primary"]) {
+    padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  }
 }
 
 .actions {

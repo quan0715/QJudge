@@ -27,3 +27,9 @@ export function formatCountdown(ms: number): string {
   const pad = (value: number) => String(value).padStart(2, "0");
   return `${pad(Math.floor(total / 3600))}:${pad(Math.floor((total % 3600) / 60))}:${pad(total % 60)}`;
 }
+
+/** A moment as a 24-hour hh:mm, for the ends of the exam window. */
+export function formatClockTime(ms: number): string {
+  const date = new Date(ms);
+  return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+}

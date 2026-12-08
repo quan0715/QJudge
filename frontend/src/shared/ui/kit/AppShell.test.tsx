@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { AppShell, AppShellMenuButton, AppShellSidePanel } from "./AppShell";
+import { AppShell, AppShellMenuButton, AppShellSecondary, AppShellSidePanel } from "./AppShell";
 import { useAppShellDrawer } from "./AppShellDrawerContext";
 import { useAppShellSidebar } from "./AppShellSidebarContext";
 
@@ -122,6 +122,31 @@ describe("AppShell side panel", () => {
     expect(screen.getByRole("main").closest("[data-side-panel]")).not.toBeNull();
   });
 
+  it("slides a panel in when it opens and keeps it, inert, until it has slid away", () => {
+    mockNarrowViewport(false);
+    vi.useFakeTimers();
+    const shell = (content: string | null) => (
+      <AppShellSidePanel label="AI 助教" content={content && <p>{content}</p>}>
+        <AppShell topBar={<span>頂列</span>}>
+          <div>主內容</div>
+        </AppShell>
+      </AppShellSidePanel>
+    );
+    const { rerender, container } = render(shell(null));
+    rerender(shell("對話"));
+    expect(screen.getByRole("complementary", { name: "AI 助教" })).toHaveAttribute("data-motion", "enter");
+
+    rerender(shell(null));
+    const closing = container.querySelector("aside[aria-label='AI 助教']");
+    expect(closing).toHaveAttribute("data-motion", "exit");
+    expect(closing).toHaveAttribute("inert");
+    expect(container.querySelector("[data-side-panel]")).not.toBeNull();
+    act(() => vi.advanceTimersByTime(240));
+    expect(container.querySelector("aside[aria-label='AI 助教']")).toBeNull();
+    expect(container.querySelector("[data-side-panel]")).toBeNull();
+    vi.useRealTimers();
+  });
+
   it("renders no side column when nothing is provided", () => {
     mockNarrowViewport(false);
     render(
@@ -157,7 +182,7 @@ describe("AppShell side panel", () => {
     vi.spyOn(document.documentElement, "clientWidth", "get").mockReturnValue(1440);
     fireEvent.pointerDown(handle, { clientX: 1002, pointerId: 1 });
     fireEvent.pointerMove(document, { clientX: 902, pointerId: 1 });
-    expect(onResize).toHaveBeenLastCalledWith(520);
+    expect(onResize).toHaveBeenLastCalledWith(526);
     fireEvent.pointerMove(document, { clientX: 100, pointerId: 1 });
     expect(onResize).toHaveBeenLastCalledWith(640);
     fireEvent.pointerUp(document, { pointerId: 1 });
@@ -248,5 +273,51 @@ describe("AppShell sidebar", () => {
     expect(screen.queryByRole("button", { name: "收合側欄" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "開啟選單" }));
     expect(screen.getByRole("complementary", { name: "考試導覽" })).toHaveTextContent("準備");
+  });
+});
+
+describe("AppShell second-level sidebar", () => {
+  const originalMatchMedia = window.matchMedia;
+
+  afterEach(() => {
+    window.matchMedia = originalMatchMedia;
+  });
+
+  function Workbench() {
+    return (
+      <div>
+        <AppShellSecondary>
+          <nav aria-label="題目清單">1. 第一題</nav>
+        </AppShellSecondary>
+        <p>編輯區</p>
+      </div>
+    );
+  }
+
+  it("puts a workbench's list beside the sidebar and folds the sidebar to icons", () => {
+    mockNarrowViewport(false);
+    render(
+      <AppShell sidebar={<a href="/prepare">準備</a>}>
+        <Workbench />
+      </AppShell>,
+    );
+    const list = screen.getByRole("navigation", { name: "題目清單" });
+    expect(screen.getByRole("main")).not.toContainElement(list);
+    expect(screen.getByText("編輯區")).toBeVisible();
+    expect(screen.getByRole("button", { name: "展開側欄" })).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("keeps the list in the page on phones and outside the shell", () => {
+    mockNarrowViewport(true);
+    const { unmount } = render(
+      <AppShell sidebar={<a href="/prepare">準備</a>}>
+        <Workbench />
+      </AppShell>,
+    );
+    expect(screen.getByRole("main")).toContainElement(screen.getByRole("navigation", { name: "題目清單" }));
+    unmount();
+
+    render(<Workbench />);
+    expect(screen.getByRole("navigation", { name: "題目清單" })).toBeVisible();
   });
 });

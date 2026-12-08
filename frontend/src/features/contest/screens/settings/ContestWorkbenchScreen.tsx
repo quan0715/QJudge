@@ -68,7 +68,7 @@ export default function ContestWorkbenchScreen(props: AdminPanelProps & { worksp
   );
   if (coding) return (
     <Suspense fallback={header}>
-      <CodingTestEditorLayout key={props.contestId} contestId={props.contestId} contest={props.contest} header={header} registerBeforeLeave={registerBeforeLeave} />
+      <CodingTestEditorLayout key={props.contestId} contestId={props.contestId} contest={props.contest} header={header} workspace={Boolean(props.workspaceMode)} registerBeforeLeave={registerBeforeLeave} />
     </Suspense>
   );
   return mode === "grade" ? (

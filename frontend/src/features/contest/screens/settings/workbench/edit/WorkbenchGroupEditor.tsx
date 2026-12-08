@@ -5,12 +5,12 @@ import {
   useRef,
   useState,
 } from "react";
-import { ArrowDown, ArrowUp, ChevronDown, ChevronUp } from "@carbon/icons-react";
+import { ArrowDown, ArrowUp, ChevronDown, ChevronUp, TrashCan } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import type { ExamPaperBlock } from "@/core/entities/contest.entity";
 import type { ToolbarSaveStatus } from "@/features/contest/components/admin/examEditor/hooks/useToolbarSaveStatus";
 import type { ExamPublishIssueItem } from "@/features/contest/domain/examPublishIssues";
-import { Button } from "@/shared/ui/kit";
+import { Button, ToolbarSegment } from "@/shared/ui/kit";
 import { EditSaveStatus } from "./EditSaveStatus";
 import type { WorkbenchEditActions } from "./WorkbenchEditScreen";
 import WorkbenchMarkdownField from "./WorkbenchMarkdownField";
@@ -169,15 +169,18 @@ export function WorkbenchGroupEditor({
           </h1>
           <EditSaveStatus status={saveStatus} />
           {!locked && (
-            <Button
-              kind="danger"
-              size="sm"
-              onClick={() => {
-                void actions.remove(block.id);
-              }}
-            >
-              {t("workbench.edit.deleteGroup", "刪除題組")}
-            </Button>
+            <div className={styles.questionActions}>
+              <ToolbarSegment
+                square
+                aria-label={t("workbench.edit.deleteGroup", "刪除題組")}
+                title={t("workbench.edit.deleteGroup", "刪除題組")}
+                onClick={() => {
+                  void actions.remove(block.id);
+                }}
+              >
+                <TrashCan size={16} aria-hidden="true" />
+              </ToolbarSegment>
+            </div>
           )}
         </header>
 

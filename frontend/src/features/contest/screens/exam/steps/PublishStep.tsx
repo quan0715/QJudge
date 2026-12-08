@@ -27,9 +27,8 @@ import {
   toLocalDateTimeInput,
 } from "@/features/contest/domain/examPublishConfig";
 import { getExamPublishIssueItems } from "@/features/contest/domain/examPublishIssues";
-import { formatPaperQuestionLabel } from "@/features/contest/domain/paperQuestionLabels";
 import { deleteContest, getExamPaper, updateContest } from "@/infrastructure/api/repositories";
-import { ConfirmDialog, ExamTypeIllustration, SkeletonLine, StatusIndicator } from "@/shared/ui/kit";
+import { ConfirmDialog, ExamTypeIllustration, StatusIndicator } from "@/shared/ui/kit";
 import { CHECK_STATUS } from "@/features/contest/constants/statusTones";
 import { useConfirmModal } from "@/shared/ui/modal";
 import { formatScoreCompact } from "@/shared/utils/scoreFormat";
@@ -41,9 +40,7 @@ import { buildAdminPreparationOverview } from "../../admin/panels/adminOverviewD
 import { ExamWorkspaceSlots, useExamBeforeLeave } from "../ExamWorkspaceSlots";
 import {
   buildCodingBreakdown,
-  buildCodingProblemOverview,
   buildPaperBreakdown,
-  buildPaperQuestionOverview,
   buildPrepareReadiness,
   formatTicketEndpoint,
 } from "./prepare/prepareModel";
@@ -190,10 +187,6 @@ export default function PublishStep({ contest }: AdminPanelProps) {
     : !isPaper
       ? buildCodingBreakdown(exam.problems ?? [])
       : { parts: [], count: questionCount, totalScore: 0 };
-  const paperOverview = loadedPaper
-    ? buildPaperQuestionOverview(loadedPaper.questions, paperIssues ?? [])
-    : null;
-  const codingOverview = !isPaper ? buildCodingProblemOverview(exam.problems ?? []) : null;
 
   const patchDraft = (patch: Partial<PublishDraft>) => {
     setDraftState((prev) =>
@@ -416,8 +409,128 @@ export default function PublishStep({ contest }: AdminPanelProps) {
         </div>
       )}
 
+      {/* The paper across the top: how many questions, how they split, and the publish switch. */}
+      <div className={styles.paperBand}>
+        <section
+          aria-label={isPaper ? t("examWorkspace.prepare.paperTitle", "試卷") : t("examWorkspace.prepare.problemsTitle", "題目")}
+          className={`${styles.cell} ${styles.composeCell}`}
+          data-entry="prepare"
+        >
+        <div className={styles.composeBody}>
+          <div className={styles.composeTop}>
+            <div className={styles.composeHeading}>
+              <h2 className={styles.composeLabel}>{isPaper ? t("examWorkspace.prepare.paperTitle", "試卷") : t("examWorkspace.prepare.problemsTitle", "題目")}</h2>
+              <div className={styles.composeMetricRow}>
+                <p className={styles.bigFigure}>
+                  {t("examWorkspace.overview.questionCount", "{{count}} 題", {
+                    count: breakdown.count,
+                  })}
+                </p>
+                {breakdown.totalScore > 0 && (
+                  <span className={styles.composeSub}>
+                    {t("examWorkspace.overview.fullMark", "滿分 {{score}}", {
+                      score: formatScoreCompact(breakdown.totalScore),
+                    })}
+                  </span>
+                )}
+                <span className={styles.composeTypeTag}>
+                  {t("examWorkspace.types." + exam.contestType)}
+                </span>
+              </div>
+            </div>
+
+            <ExamTypeIllustration
+              type={exam.contestType}
+              size="lg"
+              tone="entry"
+              className={styles.composeIllustration}
+            />
+          </div>
+
+          {breakdown.parts.length > 0 && (
+            <div className={styles.breakdownWrap}>
+              <div className={styles.breakdownBar} aria-hidden="true">
+                {breakdown.parts.map((part) => (
+                  <i
+                    key={part.key}
+                    data-breakdown={part.key}
+                    style={{ flexGrow: part.count }}
+                  />
+                ))}
+              </div>
+              <div className={styles.breakdownLegend}>
+                {breakdown.parts.map((part) => {
+                  const partLabel = isPaper
+                    ? questionKindLabel(part.key as QuestionKind)
+                    : t(
+                        `examWorkspace.prepare.difficulty.${part.key}`,
+                        DIFFICULTY_FALLBACK[part.key] ?? part.key,
+                      );
+                  return (
+                    <span key={part.key}>
+                      <i data-breakdown={part.key} aria-hidden="true" />
+                      {partLabel} {part.count}
+                    </span>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Editing has its own page in the sidebar; here are only the fixes the paper needs and the publish switch. */}
+        <div className={styles.actionList}>
+          {issueCount > 0 && (
+            <button
+              type="button"
+              data-navigation=""
+              className={styles.actionRow}
+              onClick={() => goCompose(paperIssues?.[0]?.questionId)}
+            >
+              <span className={styles.actionMain}>
+                <StatusIndicator {...CHECK_STATUS.warning}>
+                  {t("examWorkspace.prepare.issuesCount", "{{count}} 項待修正", { count: issueCount })}
+                </StatusIndicator>
+              </span>
+              <ArrowRight size={16} className={styles.actionArrow} aria-hidden="true" />
+            </button>
+          )}
+          {isDraft ? (
+            <button
+              type="button"
+              className={styles.actionRow}
+              data-emphasis="primary"
+              disabled={busy || !exam.permissions?.canToggleStatus}
+              onClick={() => void toggleStatus()}
+            >
+              <span className={styles.actionMain}>
+                <span className={styles.actionTitle}>
+                  {t("examWorkspace.prepare.publishExam", "發布考試")}
+                </span>
+              </span>
+              <ArrowRight size={16} className={styles.actionArrow} aria-hidden="true" />
+            </button>
+          ) : (
+            <button
+              type="button"
+              className={styles.actionRow}
+              disabled={busy || !exam.permissions?.canToggleStatus}
+              onClick={() => void toggleStatus()}
+            >
+              <span className={styles.actionRowStart}>
+                <Undo size={16} className={styles.actionRowIcon} aria-hidden="true" />
+                <span className={styles.actionMain}>
+                  <span className={styles.actionTitle}>{toggleLabel}</span>
+                </span>
+              </span>
+            </button>
+          )}
+        </div>
+      </section>
+      </div>
+
       <div className={styles.splitLayout}>
-        {/* Left Half: Ticket Schedule -> Square Control Tiles -> Basic Info */}
+        {/* Settings in two columns: when and how the exam runs on the left, what students read on the right. */}
         <div className={styles.leftPane}>
           {/* L1 (Top): Ticket-style Schedule & Duration */}
           <section
@@ -630,7 +743,9 @@ export default function PublishStep({ contest }: AdminPanelProps) {
               )}
             </div>
           </section>
+        </div>
 
+        <div className={styles.rightPane}>
           {/* L3 (Bottom): Basic Info & Rules (vertically stacked, optional details) */}
           <section
             aria-label={t("examWorkspace.prepare.infoAndRules", "基本資訊")}
@@ -673,323 +788,6 @@ export default function PublishStep({ contest }: AdminPanelProps) {
               </div>
             </button>
           </section>
-        </div>
-
-        {/* Right Half: Questions / Paper Workbench & Overview */}
-        <div className={styles.rightPane}>
-          {/* R1: Questions Breakdown & Prepare Flush Footer Actions */}
-          <section
-            aria-label={t("examWorkspace.prepare.questionsTileTitle", "試卷與出題工作台")}
-            className={`${styles.cell} ${styles.composeCell}`}
-            data-entry="prepare"
-          >
-          <div className={styles.composeBody}>
-            <div className={styles.composeTop}>
-              <div className={styles.composeHeading}>
-                <h2 className={styles.composeLabel}>
-                  {t("examWorkspace.prepare.questionsTileTitle", "試卷與出題工作台")}
-                </h2>
-                <div className={styles.composeMetricRow}>
-                  <p className={styles.bigFigure}>
-                    {t("examWorkspace.overview.questionCount", "{{count}} 題", {
-                      count: breakdown.count,
-                    })}
-                  </p>
-                  {breakdown.totalScore > 0 && (
-                    <span className={styles.composeSub}>
-                      {t("examWorkspace.overview.fullMark", "滿分 {{score}}", {
-                        score: formatScoreCompact(breakdown.totalScore),
-                      })}
-                    </span>
-                  )}
-                  <span className={styles.composeTypeTag}>
-                    {t("examWorkspace.types." + exam.contestType)}
-                  </span>
-                </div>
-              </div>
-
-              <ExamTypeIllustration
-                type={exam.contestType}
-                size="lg"
-                tone="entry"
-                className={styles.composeIllustration}
-              />
-            </div>
-
-            {breakdown.parts.length > 0 && (
-              <div className={styles.breakdownWrap}>
-                <div className={styles.breakdownBar} aria-hidden="true">
-                  {breakdown.parts.map((part) => (
-                    <i
-                      key={part.key}
-                      data-breakdown={part.key}
-                      style={{ flexGrow: part.count }}
-                    />
-                  ))}
-                </div>
-                <div className={styles.breakdownLegend}>
-                  {breakdown.parts.map((part) => {
-                    const partLabel = isPaper
-                      ? questionKindLabel(part.key as QuestionKind)
-                      : t(
-                          `examWorkspace.prepare.difficulty.${part.key}`,
-                          DIFFICULTY_FALLBACK[part.key] ?? part.key,
-                        );
-                    return (
-                      <span key={part.key}>
-                        <i data-breakdown={part.key} aria-hidden="true" />
-                        {partLabel} {part.count}
-                      </span>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-          </div>
-
-          <div className={styles.actionList}>
-            {isDraft ? (
-              <>
-                <button
-                  type="button"
-                  data-navigation=""
-                  className={styles.actionRow}
-                  onClick={() => goCompose(paperIssues?.[0]?.questionId)}
-                >
-                  <span className={styles.actionMain}>
-                    <span className={styles.actionTitle}>
-                      {isPaper
-                        ? t("examWorkspace.prepare.editPaper", "前往考卷編輯")
-                        : t("examWorkspace.prepare.editProblems", "前往題目編輯")}
-                    </span>
-                  </span>
-                  <span className={styles.actionTrail}>
-                    {issueCount > 0 && (
-                      <StatusIndicator {...CHECK_STATUS.warning}>
-                        {t("examWorkspace.prepare.issuesCount", "{{count}} 項待修正", {
-                          count: issueCount,
-                        })}
-                      </StatusIndicator>
-                    )}
-                    <ArrowRight size={16} className={styles.actionArrow} aria-hidden="true" />
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  className={styles.actionRow}
-                  data-emphasis="primary"
-                  disabled={busy || !exam.permissions?.canToggleStatus}
-                  onClick={() => void toggleStatus()}
-                >
-                  <span className={styles.actionMain}>
-                    <span className={styles.actionTitle}>
-                      {t("examWorkspace.prepare.publishExam", "發布考試")}
-                    </span>
-                  </span>
-                  <ArrowRight size={16} className={styles.actionArrow} aria-hidden="true" />
-                </button>
-              </>
-            ) : (
-              <>
-                <button
-                  type="button"
-                  className={styles.actionRow}
-                  disabled={busy || !exam.permissions?.canToggleStatus}
-                  onClick={() => void toggleStatus()}
-                >
-                  <span className={styles.actionRowStart}>
-                    <Undo size={16} className={styles.actionRowIcon} aria-hidden="true" />
-                    <span className={styles.actionMain}>
-                      <span className={styles.actionTitle}>{toggleLabel}</span>
-                    </span>
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  data-navigation=""
-                  className={styles.actionRow}
-                  onClick={() => goCompose(paperIssues?.[0]?.questionId)}
-                >
-                  <span className={styles.actionMain}>
-                    <span className={styles.actionTitle}>
-                      {isPaper
-                        ? t("examWorkspace.prepare.editPaper", "前往考卷編輯")
-                        : t("examWorkspace.prepare.editProblems", "前往題目編輯")}
-                    </span>
-                  </span>
-                  <span className={styles.actionTrail}>
-                    {issueCount > 0 && (
-                      <StatusIndicator {...CHECK_STATUS.warning}>
-                        {t("examWorkspace.prepare.issuesCount", "{{count}} 項待修正", {
-                          count: issueCount,
-                        })}
-                      </StatusIndicator>
-                    )}
-                    <ArrowRight size={16} className={styles.actionArrow} aria-hidden="true" />
-                  </span>
-                </button>
-              </>
-            )}
-          </div>
-        </section>
-
-          {/* R2: Question / Problem Overview (scrollable all-questions block) */}
-          <section
-            aria-label={t("examWorkspace.prepare.questionOverviewTitle", "試題總覽")}
-            className={`${styles.cell} ${styles.overviewCell}`}
-          >
-          {isPaper && paperOverview ? (
-            <>
-              <div className={styles.overviewHeader}>
-                <div className={styles.cellHead}>
-                  <h2 className={styles.label}>
-                    {t("examWorkspace.prepare.questionOverviewTitle", "試題總覽")}
-                  </h2>
-                  {paperOverview.issueCount > 0 && (
-                    <StatusIndicator {...CHECK_STATUS.warning}>
-                      {t("examWorkspace.prepare.issuesCount", "{{count}} 項待修正", {
-                        count: paperOverview.issueCount,
-                      })}
-                    </StatusIndicator>
-                  )}
-                </div>
-              </div>
-
-              {paperOverview.rows.length > 0 ? (
-                <div className={styles.questionScrollArea}>
-                  <div className={styles.questionCardGrid}>
-                    {paperOverview.rows.map((row) => (
-                      <button
-                        key={row.id}
-                        type="button"
-                        data-navigation=""
-                        className={styles.questionCard}
-                        onClick={() => goCompose(row.id)}
-                      >
-                        <div className={styles.cardHead}>
-                          <span className={styles.cardHeadLeft}>
-                            <span className={styles.cardIndex}>
-                              {formatPaperQuestionLabel(row.label)}
-                            </span>
-                            <span className={styles.cardType}>
-                              {questionKindLabel(row.questionType)}
-                            </span>
-                          </span>
-                          <span className={styles.cardScore}>
-                            {t("examWorkspace.prepare.scorePoints", "{{score}} 分", {
-                              score: formatScoreCompact(row.score),
-                            })}
-                          </span>
-                        </div>
-
-                        <p
-                          className={styles.cardPrompt}
-                          data-empty={row.promptPreview ? undefined : "true"}
-                        >
-                          {row.promptPreview ||
-                            t("examWorkspace.prepare.emptyPrompt", "尚未填寫題幹內容")}
-                        </p>
-
-                        {row.issueKind && (
-                          <div className={styles.cardFoot}>
-                            <StatusIndicator {...CHECK_STATUS.warning}>
-                              {row.issueKind === "missingAnswer"
-                                ? t("examWorkspace.prepare.issueMissingAnswer", "缺參考答案")
-                                : t("examWorkspace.prepare.issueDefaultContent", "預設題幹待修改")}
-                            </StatusIndicator>
-                          </div>
-                        )}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              ) : (
-                <p className={styles.overviewEmpty}>
-                  {t("examWorkspace.prepare.noQuestions", "尚未新增題目")}
-                </p>
-              )}
-            </>
-          ) : codingOverview ? (
-            <>
-              <div className={styles.overviewHeader}>
-                <div className={styles.cellHead}>
-                  <h2 className={styles.label}>
-                    {t("examWorkspace.prepare.questionOverviewTitle", "試題總覽")}
-                  </h2>
-                </div>
-              </div>
-
-              {codingOverview.rows.length > 0 ? (
-                <div className={styles.questionScrollArea}>
-                  <div className={styles.questionCardGrid}>
-                    {codingOverview.rows.map((row) => (
-                      <button
-                        key={row.id}
-                        type="button"
-                        data-navigation=""
-                        className={styles.questionCard}
-                        onClick={() => goCompose()}
-                      >
-                        <div className={styles.cardHead}>
-                          <span className={styles.cardHeadLeft}>
-                            <span className={styles.cardIndex}>{row.label}.</span>
-                            <span className={styles.cardType}>
-                              {t(
-                                `examWorkspace.prepare.difficulty.${row.difficulty?.toLowerCase() ?? "unset"}`,
-                                DIFFICULTY_FALLBACK[row.difficulty?.toLowerCase() ?? "unset"] ?? "未分級",
-                              )}
-                            </span>
-                          </span>
-                          <span className={styles.cardScore}>
-                            {t("examWorkspace.prepare.scorePoints", "{{score}} 分", {
-                              score: formatScoreCompact(row.maxScore),
-                            })}
-                          </span>
-                        </div>
-
-                        <p className={styles.cardPrompt}>{row.title}</p>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              ) : (
-                <p className={styles.overviewEmpty}>
-                  {t("examWorkspace.prepare.noProblems", "尚未新增題目")}
-                </p>
-              )}
-            </>
-          ) : (
-            <>
-              <div className={styles.overviewHeader}>
-                <div className={styles.cellHead}>
-                  <h2 className={styles.label}>
-                    {t("examWorkspace.prepare.questionOverviewTitle", "試題總覽")}
-                  </h2>
-                </div>
-                {questionCount === 0 && (
-                  <p className={styles.mutedText}>
-                    {t("examWorkspace.prepare.noQuestions", "尚未新增題目")}
-                  </p>
-                )}
-              </div>
-              {isPaper && questionCount > 0 && (
-                <div className={styles.questionCardGrid} aria-busy="true">
-                  {[0, 1, 2, 3].map((index) => (
-                    <div key={index} className={styles.questionCard}>
-                      <div className={styles.cardHead}>
-                        <SkeletonLine size="xs" width={72} />
-                        <SkeletonLine size="xs" width={36} />
-                      </div>
-                      <SkeletonLine size="sm" width="84%" />
-                    </div>
-                  ))}
-                </div>
-              )}
-            </>
-          )}
-        </section>
         </div>
       </div>
 

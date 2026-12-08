@@ -215,6 +215,21 @@ describe("edit rail", () => {
       position: "after",
     });
   });
+  it("keeps the count, the list and grid views, and adding a question on one bar", () => {
+    render(<WorkbenchEditRail {...base()} />);
+    const bar = screen.getByRole("navigation", { name: "題目工具" });
+    expect(within(bar).getByText("4 題")).toBeVisible();
+    expect(within(bar).getByRole("button", { name: "清單" })).toHaveAttribute("aria-pressed", "true");
+    expect(within(bar).getByRole("button", { name: "格陣" })).toHaveAttribute("aria-pressed", "false");
+    const add = within(bar).getByRole("button", { name: "新增題目" });
+    expect(add).toHaveAttribute("aria-haspopup", "menu");
+    fireEvent.click(add);
+    expect(screen.getByRole("menu", { name: "新增題目" })).toBeVisible();
+  });
+  it("labels the add button so a teacher can spot it", () => {
+    render(<WorkbenchEditRail {...base()} />);
+    expect(screen.getByRole("button", { name: "新增題目" })).toHaveTextContent("新增");
+  });
   it("locked rail offers no move controls", () => {
     render(<WorkbenchEditRail {...base()} locked />);
     expect(screen.queryByRole("button", { name: /拖曳/ })).toBeNull();

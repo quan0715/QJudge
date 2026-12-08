@@ -1,3 +1,6 @@
+$fold-duration: 240ms;
+$fold-ease: cubic-bezier(0.2, 0, 0.38, 0.9);
+
 /* All of the exam's navigation on the canvas: where, the four phases, tools, then the teacher at the foot. */
 .sidebar {
   display: flex;
@@ -16,7 +19,7 @@
   flex-direction: column;
   gap: 6px;
   min-width: 0;
-  padding: 0 10px;
+  padding: 0 12px;
 }
 
 .title {
@@ -37,7 +40,7 @@
   width: 100%;
   min-width: 0;
   height: 36px;
-  padding: 0 10px;
+  padding: 0 12px;
   border: 0;
   border-radius: var(--qj-radius-sm);
   background: transparent;
@@ -59,9 +62,15 @@
     outline-offset: -2px;
   }
 
-  &[aria-current="step"],
+  /* The open page takes the fill; a phase whose own view is open keeps only the weight. */
+  &[aria-current="page"],
   &[aria-pressed="true"] {
     background: var(--qj-surface-selected);
+    color: var(--qj-text);
+    font-weight: 600;
+  }
+
+  &[aria-current="step"] {
     color: var(--qj-text);
     font-weight: 600;
   }
@@ -100,31 +109,28 @@
 .phase {
   position: relative;
 
-  &:not(:last-child)::after {
-    content: "";
-    position: absolute;
-    top: 28px;
-    bottom: -12px;
-    left: 19px;
-    width: 1px;
-    background: var(--qj-border);
-  }
-
-  &[data-state="done"]:not(:last-child)::after {
-    background: var(--qj-text-muted);
-  }
-
   .row {
     color: var(--qj-text);
   }
+
+  /* Phases still ahead read quieter; how far each one got is its number. */
+  &[data-state="upcoming"] .row {
+    color: var(--qj-text-secondary);
+  }
 }
 
-/* A phase's overview and work view, under its name; the open view takes the highlight. */
-.phase:has(.views) .row[aria-current="step"] {
-  background: transparent;
+/* A phase's own views fold under its name and slide open when it is the open phase, pushing the rest down. */
+.viewsFold {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows $fold-duration $fold-ease,
+    opacity $fold-duration $fold-ease;
 
-  &:hover {
-    background: var(--qj-surface-hover);
+  .phase[data-open] & {
+    grid-template-rows: 1fr;
+    opacity: 1;
   }
 }
 
@@ -132,9 +138,16 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  margin: 2px 0 0;
+  min-height: 0;
+  margin: 0;
   padding: 0;
+  overflow: hidden;
   list-style: none;
+
+  /* Spaced from the phase inside the fold, so a folded group closes to nothing. */
+  > li:first-child {
+    margin-top: 2px;
+  }
 }
 
 .view {
@@ -142,7 +155,7 @@
   align-items: center;
   box-sizing: border-box;
   height: 32px;
-  padding: 0 10px 0 42px;
+  padding: 0 12px 0 40px;
   border-radius: var(--qj-radius-sm);
   color: var(--qj-text-secondary);
   font-size: 14px;
@@ -166,33 +179,21 @@
   }
 }
 
+/* The phase's icon; the phase the exam is in gets a dot at its corner, open or collapsed. */
 .marker {
   position: relative;
-  z-index: 1;
   display: inline-flex;
   flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 20px;
-  height: 20px;
-  box-sizing: border-box;
-  border: 1px solid var(--qj-border-strong);
-  border-radius: 50%;
-  background: var(--qj-canvas);
-  color: var(--qj-text-secondary);
-  font-size: 11px;
-  font-weight: 400;
-  font-variant-numeric: tabular-nums;
 
-  .phase[data-state="done"] & {
-    border-color: var(--qj-text-muted);
-    color: var(--qj-text);
-  }
-
-  .phase[data-state="now"] & {
-    border-color: var(--qj-text);
-    background: var(--qj-text);
-    color: var(--qj-canvas);
+  .phase[data-state="now"] &::after {
+    content: "";
+    position: absolute;
+    top: -3px;
+    right: -5px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--qj-status);
   }
 }
 
@@ -235,9 +236,62 @@
     padding: 0;
   }
 
-  /* Each phase is its icon; the phase the exam is in gets a dot. */
-  .phase::after {
-    display: none;
+  /*
+   * The open phase and its own views share one group in two tones: the group one step off the canvas
+   * and a capsule on the open page, sliding between the pages as the teacher moves.
+   */
+  .phase {
+    --group: var(--qj-surface-selected);
+    --capsule: var(--qj-surface);
+
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    box-sizing: border-box;
+    width: 40px;
+    border-radius: var(--qj-radius-md);
+    background: transparent;
+    transition:
+      background-color $fold-duration $fold-ease,
+      padding $fold-duration $fold-ease;
+
+    :global([data-carbon-theme="g100"]) & {
+      --group: var(--qj-surface);
+      --capsule: var(--qj-surface-selected);
+    }
+
+    .row {
+      transition:
+        width $fold-duration $fold-ease,
+        height $fold-duration $fold-ease,
+        background-color 150ms;
+    }
+  }
+
+  .phase[data-open] {
+    padding: 4px;
+    background: var(--group);
+
+    .row {
+      width: 32px;
+      height: 32px;
+    }
+
+    .row,
+    .view {
+      position: relative;
+      z-index: 1;
+    }
+
+    .row,
+    .row:hover,
+    .row[aria-current],
+    .view,
+    .view:hover,
+    .view[aria-current="page"] {
+      background: transparent;
+    }
   }
 
   .views {
@@ -249,21 +303,32 @@
     width: 32px;
     padding: 0;
   }
-
-  .phase[data-state="now"] .row::after {
-    content: "";
-    position: absolute;
-    top: 6px;
-    right: 4px;
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: var(--qj-text);
-  }
 }
 
 .sidebar button.iconSwitch {
   width: 40px;
   height: 40px;
   border-radius: var(--qj-radius-sm);
+}
+
+/* Each page is 32px with 2px between, so the capsule moves 34px a step. */
+.capsule {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--qj-radius-sm);
+  background: var(--capsule);
+  transform: translateY(calc(var(--capsule-index, 0) * 34px));
+  transition: transform $fold-duration $fold-ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .capsule,
+  .viewsFold,
+  .sidebar[data-collapsed] .phase,
+  .sidebar[data-collapsed] .phase .row {
+    transition: none;
+  }
 }

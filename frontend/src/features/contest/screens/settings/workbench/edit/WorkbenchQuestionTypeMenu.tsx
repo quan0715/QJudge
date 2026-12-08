@@ -3,6 +3,7 @@ import { ChevronDown, DocumentImport, GroupObjects } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import type { ExamQuestionType } from "@/core/entities/contest.entity";
 import { EXAM_QUESTION_TYPE_ICON } from "@/shared/ui/examQuestionTypeVisual";
+import { QuestionListAddButton } from "@/features/contest/components/questionList/QuestionListRail";
 import styles from "./WorkbenchEdit.module.scss";
 
 export type AddMenuChoice =
@@ -34,6 +35,7 @@ export function WorkbenchQuestionTypeMenu({
   allowedTypes,
   disabled = false,
   fullWidth = false,
+  toolbar = false,
 }: {
   onAdd(choice: AddMenuChoice): void;
   questionsOnly?: boolean;
@@ -42,6 +44,8 @@ export function WorkbenchQuestionTypeMenu({
   allowedTypes?: ExamQuestionType[];
   disabled?: boolean;
   fullWidth?: boolean;
+  /** The question list's labelled add button, as tall as the bar it sits in. */
+  toolbar?: boolean;
 }) {
   const { t } = useTranslation("contest");
   const [open, setOpen] = useState(false);
@@ -90,25 +94,38 @@ export function WorkbenchQuestionTypeMenu({
   return (
     <div
       ref={wrapRef}
-      className={[styles.menuWrap, fullWidth ? styles.menuWrapFull : ""].filter(Boolean).join(" ")}
+      className={[styles.menuWrap, fullWidth ? styles.menuWrapFull : "", toolbar ? styles.menuWrapBar : ""]
+        .filter(Boolean)
+        .join(" ")}
     >
-      <button
-        ref={triggerRef}
-        type="button"
-        disabled={disabled}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        className={[styles.menuTrigger, fullWidth ? styles.menuTriggerFull : ""]
-          .filter(Boolean)
-          .join(" ")}
-        onClick={() => setOpen((prev) => !prev)}
-      >
-        <span className={styles.menuTriggerLabel}>
-          {ValueIcon && <ValueIcon size={15} aria-hidden="true" />}
-          <span>{triggerLabel}</span>
-        </span>
-        <ChevronDown size={14} aria-hidden="true" />
-      </button>
+      {toolbar ? (
+        <QuestionListAddButton
+          label={triggerLabel}
+          popup="menu"
+          open={open}
+          disabled={disabled}
+          buttonRef={triggerRef}
+          onClick={() => setOpen((prev) => !prev)}
+        />
+      ) : (
+        <button
+          ref={triggerRef}
+          type="button"
+          disabled={disabled}
+          aria-haspopup="menu"
+          aria-expanded={open}
+          className={[styles.menuTrigger, fullWidth ? styles.menuTriggerFull : ""]
+            .filter(Boolean)
+            .join(" ")}
+          onClick={() => setOpen((prev) => !prev)}
+        >
+          <span className={styles.menuTriggerLabel}>
+            {ValueIcon && <ValueIcon size={15} aria-hidden="true" />}
+            <span>{triggerLabel}</span>
+          </span>
+          <ChevronDown size={14} aria-hidden="true" />
+        </button>
+      )}
 
       {open && !disabled && (
         <div role="menu" aria-label={triggerLabel} className={styles.menuPopover}>
