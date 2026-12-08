@@ -723,7 +723,7 @@
 }
 
 .root[data-workspace] {
-  grid-template-columns: calc(var(--qj-bar) + 1px) minmax(280px, 32%) minmax(0, 1fr);
+  grid-template-columns: minmax(280px, 32%) minmax(0, 1fr);
   height: 100%;
   min-height: 0;
   overflow: hidden;
@@ -731,7 +731,7 @@
   color: var(--qj-text);
 
   &[data-context-collapsed="true"] {
-    grid-template-columns: calc(var(--qj-bar) + 1px) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .contextPane {
@@ -741,7 +741,7 @@
     min-height: 0;
     overflow-y: auto;
     border-right: 1px solid var(--qj-border);
-    background: var(--qj-surface-muted);
+    background: var(--qj-surface);
   }
 
   .contextNav {
@@ -757,7 +757,7 @@
     height: var(--qj-bar);
     padding: 0 8px 0 16px;
     border-bottom: 1px solid var(--qj-border);
-    background: var(--qj-surface-muted);
+    background: var(--qj-surface);
   }
 
   .navIconBtn {
@@ -799,81 +799,6 @@
     font: 500 13px/18px var(--qj-font);
     text-overflow: ellipsis;
     white-space: nowrap;
-  }
-
-  .questionStrip {
-    display: flex;
-    flex-direction: column;
-    min-height: 0;
-    overflow-y: auto;
-    scrollbar-width: none;
-    border-right: 1px solid var(--qj-border);
-    background: var(--qj-surface);
-  }
-
-  .stripCell {
-    position: relative;
-    flex: none;
-    width: var(--qj-bar);
-    height: var(--qj-bar);
-    padding: 0;
-    border: 0;
-    border-bottom: 1px solid var(--qj-border);
-    border-radius: 0;
-    background: transparent;
-    color: var(--qj-text-secondary);
-    font: 400 13px/1 var(--qj-font-numeral);
-    font-variant-numeric: tabular-nums;
-    cursor: pointer;
-    transition: background-color 120ms ease, color 120ms ease;
-
-    /* Graded or being graded: a small dot beside the number, not a coloured cell. */
-    &[data-status-tone]::after {
-      content: "";
-      position: absolute;
-      top: 50%;
-      left: 8px;
-      width: 5px;
-      height: 5px;
-      margin-top: -2.5px;
-      border-radius: 50%;
-      background: var(--qj-status);
-    }
-
-    &:hover:not(:disabled) {
-      background: var(--qj-surface-hover);
-      color: var(--qj-text);
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--qj-focus);
-      outline-offset: -2px;
-    }
-
-    &:disabled {
-      cursor: not-allowed;
-    }
-
-    &[aria-current="page"] {
-      background: var(--qj-surface-selected);
-      color: var(--qj-text);
-      font-weight: 600;
-
-      &:hover:not(:disabled) {
-        background: var(--qj-surface-selected);
-      }
-    }
-  }
-
-  .stripMark {
-    position: absolute;
-    top: 4px;
-    right: 4px;
-    display: flex;
-
-    svg {
-      fill: var(--qj-status);
-    }
   }
 
   .contextNavMeta {
@@ -1261,16 +1186,6 @@
 
     &[data-context-collapsed="true"] {
       grid-template-columns: minmax(0, 1fr);
-    }
-
-    .questionStrip {
-      flex-flow: row wrap;
-      border-right: 0;
-      border-bottom: 1px solid var(--qj-border);
-    }
-
-    .stripCell {
-      border-right: 1px solid var(--qj-border);
     }
 
     .contextPane {

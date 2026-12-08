@@ -176,7 +176,7 @@ function Workspace({ contest, classroomId, section }: { contest: ContestDetail; 
           view={subView} goTo={(path) => void goTo(path)} onExport={() => setExportOpen(true)} />}
         sidebarLabel={t("examWorkspace.overview.entries")}
         sidebarBrand={<TeacherBrand />}
-        compactSidebar={gradeWorkbench || proctorLive}
+        compactSidebar={proctorLive}
         mobileDrawer={<ExamMobileNav classroomId={classroomId} contest={contest} step={current} requestStep={requestStep} goTo={goTo} onExport={() => setExportOpen(true)} />}
       >
         <div className={styles.content}>

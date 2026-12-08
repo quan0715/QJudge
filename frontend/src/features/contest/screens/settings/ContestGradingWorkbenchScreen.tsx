@@ -56,7 +56,7 @@ import {
 import { compactScore, computeQuestionStats, countOptions } from "./grading/workbench/workbenchStatsModel";
 import { WorkbenchStudentRow } from "./grading/workbench/WorkbenchStudentRow";
 import { WorkbenchQuestionRail, type RailUnit } from "./grading/workbench/WorkbenchQuestionRail";
-import { WorkbenchQuestionStrip, type StripUnit } from "./grading/workbench/WorkbenchQuestionStrip";
+import { GradingQuestionRail, type GradingRailUnit } from "./grading/workbench/GradingQuestionRail";
 import { WorkbenchAiModal, type AiMode, type AiRange } from "./grading/workbench/WorkbenchAiModal";
 import styles from "./grading/workbench/GradingWorkbench.module.scss";
 
@@ -398,7 +398,7 @@ export default function ContestGradingWorkbenchScreen({
       aiStatus,
     };
   });
-  const stripUnits: StripUnit[] = railUnits.map((rail, index) => ({
+  const gradingUnits: GradingRailUnit[] = railUnits.map((rail, index) => ({
     id: rail.id,
     number: units[index].label,
     title: rail.title,
@@ -694,8 +694,9 @@ export default function ContestGradingWorkbenchScreen({
     >
       {workspace ? (
         <>
-          <WorkbenchQuestionStrip
-            units={stripUnits}
+          <GradingQuestionRail
+            title={t("examWorkspace.sidebar.gradeList", "批改列表")}
+            units={gradingUnits}
             activeId={unit.id}
             disabled={saving}
             onSelect={(id) => {
