@@ -161,6 +161,16 @@ describe("edit container", () => {
     expect(screen.queryByRole("region", { name: "作答統計" })).toBeNull();
     expect(screen.queryByText(/已批改|平均分數|得分率/)).toBeNull();
   });
+  it("lists a group's questions under it and highlights the open one", async () => {
+    await setup("edit_item=c1");
+    expect(mocks.rail?.rows.map((row) => row.key)).toEqual(
+      expect.arrayContaining(["g", "c1", "c2"]),
+    );
+    expect(mocks.rail?.activeKey).toBe("c1");
+    expect(
+      document.querySelector('[data-row-key="c1"]')?.closest("[role=group]"),
+    ).not.toBeNull();
+  });
   it("navigates in paper order when block questions are separate API objects", async () => {
     const paper = paperFixture();
     paper.questions = paper.questions.map((question) => ({ ...question }));
@@ -170,7 +180,7 @@ describe("edit container", () => {
     expect(within(navigation).getByRole("button", { name: "下一題", exact: true })).toBeDisabled();
     fireEvent.click(within(navigation).getByRole("button", { name: "上一題 2(b)." }));
     await waitFor(() => expect(screen.getByRole("textbox", { name: "題目敘述" })).toHaveValue("Prompt c2"));
-    expect(mocks.rail?.activeKey).toBe("g");
+    expect(mocks.rail?.activeKey).toBe("c2");
   });
   it("moves forward from the first question into the first group child", async () => {
     const paper = paperFixture();
@@ -180,7 +190,7 @@ describe("edit container", () => {
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "下一題 2(a)." })); });
     await waitFor(() => expect(screen.getByRole("textbox", { name: "題目敘述" })).toHaveValue("Prompt c1"));
   });
-  it("opens a linked child inside its group and only lists the group in the rail", async () => {
+  it("opens a linked child inside its group", async () => {
     await setup("edit_item=c1");
     const main = screen.getByRole("main");
     expect(within(main).getByRole("textbox", { name: "共同題幹" })).toHaveValue(
@@ -189,8 +199,7 @@ describe("edit container", () => {
     expect(within(main).getByRole("textbox", { name: "題目敘述" })).toHaveValue(
       "Prompt c1",
     );
-    expect(mocks.rail?.activeKey).toBe("g");
-    expect(mocks.rail?.rows.map((row) => row.key)).toEqual(["q1", "g", "q2"]);
+    expect(mocks.rail?.activeKey).toBe("c1");
     expect(
       within(main).getByRole("navigation", { name: "子題導覽" }),
     ).toBeInTheDocument();
@@ -223,7 +232,7 @@ describe("edit container", () => {
     await waitFor(() =>
       expect(screen.getByRole("textbox", { name: "題目敘述" })).toHaveValue("Prompt c2"),
     );
-    expect(mocks.rail?.activeKey).toBe("g");
+    expect(mocks.rail?.activeKey).toBe("c2");
   });
   it("opens a child publish issue inside its group and highlights the answer field", async () => {
     const paper = paperFixture();
@@ -325,7 +334,7 @@ describe("edit container", () => {
       Array.from(document.querySelectorAll("[data-row-key]")).map((n) =>
         n.getAttribute("data-row-key"),
       ),
-    ).toEqual(["q1", "g", "q2"]);
+    ).toEqual(["q1", "g", "c1", "c2", "q2"]);
   });
   it("adds a question after the selected block", async () => {
     await setup();

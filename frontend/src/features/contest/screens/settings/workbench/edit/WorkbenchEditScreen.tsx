@@ -555,8 +555,8 @@ export default function WorkbenchEditScreen({
       <WorkbenchEditRail
         header={header}
         title={workspace ? railTitle : undefined}
-        rows={rows.filter((row) => row.kind !== "child")}
-        activeKey={selectedBlockId ?? null}
+        rows={rows}
+        activeKey={selectedRow?.key ?? selectedBlockId ?? null}
         issueCount={issues.length}
         totalScore={paper.questions.reduce((sum, question) => sum + (question.score ?? 0), 0)}
         onSelect={select}
