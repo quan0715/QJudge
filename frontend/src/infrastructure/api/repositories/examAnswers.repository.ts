@@ -176,14 +176,14 @@ export const getExamAnswerDraft = (
   }
 };
 
-const clearExamAnswerDraft = (
+export const clearExamAnswerDraft = (
   contestId: string,
   questionId: string,
-  savedAnswer: Record<string, unknown>
+  savedAnswer?: Record<string, unknown>
 ): void => {
   try {
     // A previous write must not discard a newer unsent edit.
-    if (JSON.stringify(getExamAnswerDraft(contestId, questionId)) !== JSON.stringify(savedAnswer)) return;
+    if (savedAnswer !== undefined && JSON.stringify(getExamAnswerDraft(contestId, questionId)) !== JSON.stringify(savedAnswer)) return;
     localStorage.removeItem(`${DRAFT_PREFIX}.${contestId}.${questionId}`);
   } catch {
     // Ignore storage errors (quota/private mode); draft cleanup is best-effort.
