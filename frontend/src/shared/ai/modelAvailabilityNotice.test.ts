@@ -78,4 +78,15 @@ describe("modelAvailabilityNotice", () => {
       }),
     ).toBeNull();
   });
+
+  it("asks for another model when the selected one has run out of quota", () => {
+    expect(
+      modelAvailabilityNotice({
+        status: "ready",
+        models: [model],
+        error: null,
+        runError: upstream("MODEL_QUOTA_EXHAUSTED", "subscribe-run"),
+      }),
+    ).toEqual({ kind: "model-quota-exhausted", blocking: false });
+  });
 });

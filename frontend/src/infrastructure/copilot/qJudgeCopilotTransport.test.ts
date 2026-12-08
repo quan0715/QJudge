@@ -1212,6 +1212,38 @@ describe("createQJudgeCopilotTransport", () => {
     expect(subscription.closed).toBe(true);
   });
 
+  it("carries the AI service error code of a failed run", async () => {
+    const repository = createRepository({
+      subscribeRunEvents: vi.fn(
+        async (_run: ChatRun, callbacks: StreamCallbacks) => {
+          callbacks.onRunStatus?.("failed", 4);
+          callbacks.onMessageUpdate?.(
+            {
+              runStatus: "failed",
+              runError: "The selected AI model has no remaining provider quota.",
+              runErrorCode: "MODEL_QUOTA_EXHAUSTED",
+            },
+            4,
+          );
+          await Promise.resolve();
+          callbacks.onComplete?.(legacySession, 4);
+        },
+      ),
+    });
+    const transport = createQJudgeCopilotTransport(repository, vi.fn());
+    const run = await transport.startRun({ sessionId: legacySession.id, text: "Hi" });
+    const events: CopilotRunEvent[] = [];
+    const complete = vi.fn();
+    transport.subscribeRun(run, { next: (event) => events.push(event), error: vi.fn(), complete });
+
+    await vi.waitFor(() => expect(complete).toHaveBeenCalledOnce());
+
+    const failed = events[0] as Extract<CopilotRunEvent, { type: "run-status" }>;
+    expect(failed.error?.cause).toMatchObject({
+      envelope: { error: { code: "MODEL_QUOTA_EXHAUSTED" } },
+    });
+  });
+
   it("retains the failed run when canonical session synchronization fails", async () => {
     const repository = createRepository({
       subscribeRunEvents: vi.fn(

@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import {
   DefaultCopilotTranslations,
+  type CopilotError,
   type CopilotUISlots,
 } from "@copilot";
 import {
@@ -115,6 +116,57 @@ describe("QJudgeChatPanel", () => {
     expect(screen.queryByText(/aiServiceUnavailable|AI 服務暫時無法使用/)).not.toBeInTheDocument();
   });
 
+
+  const sendAndFail = async (transport: MemoryCopilotTransport, error: CopilotError) => {
+    const session = await transport.createSession();
+    const startRun = vi.spyOn(transport, "startRun");
+    renderPanel(transport, session.id, <QJudgeChatPanel mode="sidebar" docked />);
+    const input = await screen.findByRole("textbox", { name: /message|輸入/i });
+    await waitFor(() => expect(input).toBeEnabled());
+    fireEvent.change(input, { target: { value: "Hi" } });
+    fireEvent.click(screen.getByRole("button", { name: /send|送出/i }));
+    await waitFor(() => expect(startRun).toHaveBeenCalled());
+    const run = await startRun.mock.results[0].value;
+    await act(async () => {
+      transport.emit(run.id, {
+        type: "run-status",
+        runId: run.id,
+        sessionId: session.id,
+        sequence: 1,
+        status: "failed",
+        error,
+      });
+    });
+  };
+
+  it("tells the docked reader to pick another model when the model is out of quota", async () => {
+    await sendAndFail(new MemoryCopilotTransport(), {
+      code: "run-failed",
+      operation: "subscribe-run",
+      recoverable: false,
+      message: "The selected AI model has no remaining provider quota.",
+      cause: { envelope: { error: { code: "MODEL_QUOTA_EXHAUSTED" } } },
+    });
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(/aiModelQuotaExhausted|額度/);
+    expect(screen.queryByText(/no remaining provider quota/)).toBeNull();
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
+  });
+
+  it("shows a docked run failure above the composer with a retry", async () => {
+    await sendAndFail(new MemoryCopilotTransport(), {
+      code: "run-failed",
+      operation: "subscribe-run",
+      recoverable: false,
+      message: "Tool execution failed",
+    });
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Tool execution failed");
+    expect(within(alert).getByRole("button", { name: /retry|重試/i })).toBeInTheDocument();
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
+  });
 
   it("shows message and title skeletons while session bootstrap is pending", async () => {
     const transport = new MemoryCopilotTransport();

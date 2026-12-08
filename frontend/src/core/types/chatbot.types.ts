@@ -106,6 +106,8 @@ export interface ChatMessage {
   runId?: string;
   runStatus?: ChatRunStatus;
   runError?: string;
+  /** AI Service error code of a failed run (e.g. MODEL_QUOTA_EXHAUSTED). */
+  runErrorCode?: string;
   lastEventSeq?: number;
   nextTurnOptions?: NextTurnOption[];
 }

@@ -2,13 +2,14 @@ import type { CopilotError, CopilotModel, CopilotModelStatus } from "@copilot";
 
 export type ModelAvailabilityNotice =
   | { kind: "config-invalid" | "no-models" | "service-unavailable"; blocking: true }
-  | { kind: "model-not-available"; blocking: false };
+  | { kind: "model-not-available" | "model-quota-exhausted"; blocking: false };
 
 export const MODEL_NOTICE_I18N_KEY: Record<ModelAvailabilityNotice["kind"], string> = {
   "config-invalid": "errors.aiModelConfigInvalid",
   "no-models": "errors.aiNoModelsConfigured",
   "service-unavailable": "errors.aiServiceUnavailable",
   "model-not-available": "errors.aiModelNotAvailable",
+  "model-quota-exhausted": "errors.aiModelQuotaExhausted",
 };
 
 /** AI Service error code carried by a failed request, through wrapped causes. */
@@ -47,6 +48,9 @@ export function modelAvailabilityNotice(input: {
         aiErrorCode(input.runError) === "MODEL_NOT_AVAILABLE"))
   ) {
     return { kind: "model-not-available", blocking: false };
+  }
+  if (input.runErrorCode === "MODEL_QUOTA_EXHAUSTED" || aiErrorCode(input.runError) === "MODEL_QUOTA_EXHAUSTED") {
+    return { kind: "model-quota-exhausted", blocking: false };
   }
   return null;
 }
