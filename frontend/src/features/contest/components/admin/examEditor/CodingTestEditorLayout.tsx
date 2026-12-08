@@ -48,6 +48,9 @@ const problemDisplayTitle = (problem: ContestProblemSummary): string => {
 };
 
 /** The order after a move: the problem taken out and put back beside its neighbour. */
+/** A problem without its own score counts for 100, as its score field shows. */
+const problemScore = (problem: ContestProblemSummary) => problem.maxScore ?? 100;
+
 const applyMove = (list: ContestProblemSummary[], { key, neighborKey, position }: QuestionListMove) => {
   const moving = list.find((problem) => problem.id === key);
   if (!moving) return list;
@@ -434,11 +437,12 @@ const CodingTestEditorLayout: React.FC<CodingTestEditorLayoutProps> = ({
         label={t("workbench.edit.questions", "題目")}
         title={workspace ? t("examWorkspace.sidebar.compose", "題目編輯") : undefined}
         header={header ? <div className={styles.legacyWorkbenchHeader}>{header}</div> : undefined}
-        count={orderedProblems.length}
+        total={orderedProblems.reduce((sum, problem) => sum + problemScore(problem), 0)}
         rows={orderedProblems.map((problem, index) => ({
           key: problem.id,
           label: `${problem.label || labelForContestProblemOrder(index)}.`,
           title: problemDisplayTitle(problem),
+          score: problemScore(problem),
         }))}
         activeKey={effectiveSelectedId}
         locked={questionEditLocked}

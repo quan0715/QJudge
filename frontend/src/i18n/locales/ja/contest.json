@@ -1664,6 +1664,7 @@
     "webcamSensorWarning": "ウェブカメラの使用を再度許可して試験監督を再開してください。"
   },
   "examEditor": {
+    "fullScore": "満点 {{score}}",
     "addShort": "追加",
     "actions": {
       "copy": "コピー",
@@ -3258,8 +3259,6 @@
       "sharedStemHint": "すべての小問で共有される問題文です（長文読解やコード追跡に最適）",
       "sharedStemPlaceholder": "クリックして共通の問題文や資料を入力…",
       "scoreUnit": "点",
-      "railViewList": "リスト",
-      "railViewGrid": "グリッド",
       "railViewAria": "問題ナビゲーション表示を切り替え",
       "emptyPaperHint": "下の問題形式カードから作成を始めるか、問題バンクから取り込めます。",
       "clickToEdit": "クリックして編集",

@@ -75,7 +75,7 @@ const base = () => ({
   activeKey: "q1",
   locked: false,
   issueCount: 2,
-  questionCount: 4,
+  totalScore: 20,
   onSelect: vi.fn(),
   onMove: vi.fn(),
   onAdd: vi.fn(),
@@ -105,7 +105,7 @@ describe("edit rail", () => {
     expect(question).toHaveAttribute("aria-current", "page");
     expect(within(question).getByRole("img", { name: "單選題" })).toBeVisible();
     expect(within(question).queryByText("單選題")).toBeNull();
-    expect(within(question).queryByText("5")).toBeNull();
+    expect(within(question).getByText("5")).toBeVisible();
     expect(screen.getAllByRole("button", { name: /拖曳排序/ })).toHaveLength(5);
     expect(
       screen.getByRole("button", { name: /^2..*題組.*Shared task/ }),
@@ -205,22 +205,22 @@ describe("edit rail", () => {
     fireEvent.click(card, { detail: 1 });
     expect(props.onSelect).toHaveBeenCalledExactlyOnceWith("q1");
   });
-  it("active row move-down button calls onMove", () => {
+  it("moves a row down with the arrow key on its drag handle", () => {
     const props = base();
     render(<WorkbenchEditRail {...props} />);
-    fireEvent.click(screen.getByRole("button", { name: "下移" }));
+    expect(screen.queryByRole("button", { name: "下移" })).toBeNull();
+    fireEvent.keyDown(screen.getAllByRole("button", { name: /拖曳排序/ })[0], { key: "ArrowDown" });
     expect(props.onMove).toHaveBeenCalledWith("q1", {
       zone: "top",
       refBlockId: "g",
       position: "after",
     });
   });
-  it("keeps the count, the list and grid views, and adding a question on one bar", () => {
+  it("keeps the full score and adding a question on one bar, without a grid view", () => {
     render(<WorkbenchEditRail {...base()} />);
     const bar = screen.getByRole("navigation", { name: "題目工具" });
-    expect(within(bar).getByText("4 題")).toBeVisible();
-    expect(within(bar).getByRole("button", { name: "清單" })).toHaveAttribute("aria-pressed", "true");
-    expect(within(bar).getByRole("button", { name: "格陣" })).toHaveAttribute("aria-pressed", "false");
+    expect(within(bar).getByText("滿分 20")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "格陣" })).toBeNull();
     const add = within(bar).getByRole("button", { name: "新增題目" });
     expect(add).toHaveAttribute("aria-haspopup", "menu");
     fireEvent.click(add);
@@ -246,20 +246,13 @@ describe("edit rail", () => {
     rerender(<WorkbenchEditRail {...props} issueCount={0} />);
     expect(screen.queryByRole("region", { name: "發布前檢查" })).toBeNull();
   });
-  it("shows only the question count without total score, block counts or a legacy shortcut", () => {
+  it("shows each question's score and a group's total on its row", () => {
     render(<WorkbenchEditRail {...base()} />);
-    expect(screen.getByText("4 題", { exact: true })).toBeVisible();
-    expect(screen.queryByText(/總分|3 區塊/)).toBeNull();
+    const row = (key: string) => document.querySelector<HTMLElement>(`[data-row-key="${key}"]`)!;
+    expect(within(row("q1")).getByText("5")).toBeVisible();
+    expect(within(row("g")).getByText("10")).toBeVisible();
+    expect(screen.queryByText(/\d+ 題$/)).toBeNull();
     expect(screen.queryByRole("link", { name: "改用舊版考卷管理" })).toBeNull();
-  });
-  it("switches to the numbered tile grid and selects a question tile", () => {
-    const props = base();
-    render(<WorkbenchEditRail {...props} />);
-    fireEvent.click(screen.getByRole("button", { name: "格陣" }));
-    expect(screen.getByRole("button", { name: "格陣" })).toHaveAttribute("aria-pressed", "true");
-    const tile = screen.getByRole("button", { name: /^3\..*Prompt q2/ });
-    fireEvent.click(tile);
-    expect(props.onSelect).toHaveBeenCalledWith("q2");
   });
   it("allows read-only navigation under ExamEditGuard without triggering edit confirmation", () => {
     const props = base();
@@ -276,19 +269,9 @@ describe("edit rail", () => {
     expect(onAttempt).not.toHaveBeenCalled();
     expect(props.onSelect).toHaveBeenCalledWith("g");
 
-    fireEvent.pointerDown(screen.getByRole("button", { name: "下移" }));
+    fireEvent.keyDown(screen.getAllByRole("button", { name: /拖曳排序/ })[0], { key: "ArrowDown" });
     expect(onAttempt).toHaveBeenCalledTimes(1);
 
-    const gridSwitch = screen.getByRole("button", { name: "格陣" });
-    fireEvent.pointerDown(gridSwitch);
-    fireEvent.click(gridSwitch);
-    expect(onAttempt).toHaveBeenCalledTimes(1);
-
-    const tile = screen.getByRole("button", { name: /^3\..*Prompt q2/ });
-    fireEvent.pointerDown(tile);
-    fireEvent.click(tile);
-    expect(onAttempt).toHaveBeenCalledTimes(1);
-    expect(props.onSelect).toHaveBeenCalledWith("q2");
 
     const reviewBtn = within(screen.getByRole("region", { name: "發布前檢查" })).getByRole("button", {
       name: "查看",

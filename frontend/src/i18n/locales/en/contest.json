@@ -1664,6 +1664,7 @@
     "webcamSensorWarning": "Re-authorize the webcam to restore proctoring."
   },
   "examEditor": {
+    "fullScore": "Full score {{score}}",
     "addShort": "Add",
     "actions": {
       "copy": "Copy",
@@ -3261,8 +3262,6 @@
       "sharedStemHint": "Shared across all subquestions — ideal for reading passages or code traces",
       "sharedStemPlaceholder": "Click to write shared passage or context…",
       "scoreUnit": "pts",
-      "railViewList": "List",
-      "railViewGrid": "Grid",
       "railViewAria": "Switch question outline view",
       "emptyPaperHint": "Pick a question type below to start writing, or import existing questions from a bank.",
       "clickToEdit": "Click to edit",

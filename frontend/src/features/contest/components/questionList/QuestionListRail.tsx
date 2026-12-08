@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ComponentType, type ReactNode, type Ref } from "react";
-import { Add, ArrowDown, ArrowUp, Close, Draggable, Grid, List, WarningAlt } from "@carbon/icons-react";
+import { Add, Close, Draggable, WarningAlt } from "@carbon/icons-react";
 import { Reorder, useDragControls } from "motion/react";
 import { useTranslation } from "react-i18next";
 import { AppShellSecondary, FlushToolbar, ToolbarDivider, ToolbarSegment, ToolbarSpacer } from "@/shared/ui/kit";
@@ -13,6 +13,8 @@ export interface QuestionListRow {
   icon?: ComponentType<{ size?: number }>;
   iconLabel?: string;
   hasIssue?: boolean;
+  /** Points the question is worth; a group's row shows its questions' sum. */
+  score?: number;
   group?: boolean;
   parentKey?: string;
 }
@@ -73,7 +75,8 @@ export interface QuestionListRailProps {
   /** Set when the list is the sidebar's second level: it names the view above the list. */
   title?: string;
   header?: ReactNode;
-  count: number;
+  /** The exam's full score. */
+  total: number;
   rows: QuestionListRow[];
   activeKey: string | null;
   locked?: boolean;
@@ -89,12 +92,12 @@ export interface QuestionListRailProps {
 const siblingsOf = (row: QuestionListRow, list: QuestionListRow[]) =>
   list.filter((item) => item.parentKey === row.parentKey);
 
-/** The question list every exam type shares: a flush bar, then the list or a grid of numbers. */
+/** The question list every exam type shares: a flush bar, then the list. */
 export function QuestionListRail({
   label,
   title,
   header,
-  count,
+  total,
   rows,
   activeKey,
   locked = false,
@@ -106,7 +109,6 @@ export function QuestionListRail({
   onMove,
 }: QuestionListRailProps) {
   const { t } = useTranslation("contest");
-  const [viewMode, setViewMode] = useState<"list" | "grid">("list");
   const [preview, setPreview] = useState<QuestionListRow[] | null>(null);
   const [saving, setSaving] = useState(false);
   const previewRef = useRef<QuestionListRow[] | null>(null);
@@ -121,7 +123,7 @@ export function QuestionListRail({
     if (element && typeof element.scrollIntoView === "function") {
       element.scrollIntoView({ block: "nearest" });
     }
-  }, [activeKey, viewMode]);
+  }, [activeKey]);
 
   const resetPreview = () => {
     drag.current = null;
@@ -236,32 +238,6 @@ export function QuestionListRail({
     <div className={styles.empty} role="status">{t("common.saving", "載入中...")}</div>
   ) : rows.length === 0 ? (
     <div className={styles.empty}>{emptyText ?? t("examEditor.noQuestions", "尚無題目")}</div>
-  ) : viewMode === "grid" ? (
-    <nav ref={listRef} className={styles.grid} aria-label={label}>
-      <div className={styles.gridTiles}>
-        {topRows.map((row) => {
-          const active = activeKey === row.key;
-          return (
-            <button
-              key={row.key}
-              type="button"
-              data-navigation=""
-              data-row-key={row.key}
-              aria-current={active ? "page" : undefined}
-              aria-label={[row.label, row.iconLabel, row.title, row.hasIssue ? t("workbench.edit.hasIssue", "有發布前問題") : ""]
-                .filter(Boolean)
-                .join(" · ")}
-              title={row.title || row.label}
-              className={styles.gridTile}
-              onClick={() => onSelect(row.key)}
-            >
-              <span>{row.label.replace(/\.$/, "")}</span>
-              {row.hasIssue && <span className={styles.gridTileDot} aria-hidden="true" />}
-            </button>
-          );
-        })}
-      </div>
-    </nav>
   ) : (
     <Reorder.Group
       ref={listRef}
@@ -282,32 +258,8 @@ export function QuestionListRail({
       {title && <h2 className={styles.title}>{title}</h2>}
       {header && <div className={styles.header}>{header}</div>}
       <FlushToolbar label={t("workbench.edit.railTools", "題目工具")}>
-        <p className={styles.count}>{t("examEditor.questionCount", "{{count}} 題", { count })}</p>
+        <p className={styles.count}>{t("examEditor.fullScore", "滿分 {{score}}", { score: total })}</p>
         <ToolbarSpacer />
-        {rows.length > 0 && (
-          <>
-            <ToolbarSegment
-              square
-              data-navigation=""
-              aria-label={t("workbench.edit.railViewList", "清單")}
-              title={t("workbench.edit.railViewList", "清單")}
-              aria-pressed={viewMode === "list"}
-              onClick={() => setViewMode("list")}
-            >
-              <List size={16} aria-hidden="true" />
-            </ToolbarSegment>
-            <ToolbarSegment
-              square
-              data-navigation=""
-              aria-label={t("workbench.edit.railViewGrid", "格陣")}
-              title={t("workbench.edit.railViewGrid", "格陣")}
-              aria-pressed={viewMode === "grid"}
-              onClick={() => setViewMode("grid")}
-            >
-              <Grid size={16} aria-hidden="true" />
-            </ToolbarSegment>
-          </>
-        )}
         {!locked && addAction && (
           <>
             <ToolbarDivider />
@@ -400,6 +352,12 @@ function QuestionListEntry({
               event.stopPropagation();
               dragControls.start(event);
             }}
+            onKeyDown={(event) => {
+              // The handle moves its row from the keyboard too, one place per arrow key.
+              if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+              event.preventDefault();
+              if (!busy) (event.key === "ArrowUp" ? onMoveUp : onMoveDown)?.();
+            }}
           >
             <Draggable size={15} aria-hidden="true" />
           </button>
@@ -419,35 +377,13 @@ function QuestionListEntry({
             </span>
           )}
           <span className={styles.rowTitle} title={row.title}>{row.title}</span>
+          {row.score != null && (
+            <span className={styles.score}>{row.score}</span>
+          )}
           {row.hasIssue && (
             <WarningAlt size={15} className={styles.warning} aria-label={t("workbench.edit.hasIssue", "有發布前問題")} />
           )}
         </button>
-
-        {!locked && active && (
-          <div className={styles.moveControls}>
-            <button
-              type="button"
-              className={styles.iconBtn}
-              aria-label={t("workbench.edit.moveUp", "上移")}
-              title={t("workbench.edit.moveUp", "上移")}
-              disabled={busy || !onMoveUp}
-              onClick={onMoveUp}
-            >
-              <ArrowUp size={15} aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              className={styles.iconBtn}
-              aria-label={t("workbench.edit.moveDown", "下移")}
-              title={t("workbench.edit.moveDown", "下移")}
-              disabled={busy || !onMoveDown}
-              onClick={onMoveDown}
-            >
-              <ArrowDown size={15} aria-hidden="true" />
-            </button>
-          </div>
-        )}
       </div>
       {children}
     </Reorder.Item>

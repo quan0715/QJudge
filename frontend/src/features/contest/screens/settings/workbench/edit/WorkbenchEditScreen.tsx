@@ -497,7 +497,7 @@ export default function WorkbenchEditScreen({
           label={t("workbench.edit.questions", "題目")}
           title={workspace ? railTitle : undefined}
           header={header}
-          count={0}
+          total={0}
           rows={[]}
           activeKey={null}
           loading={!error}
@@ -550,7 +550,7 @@ export default function WorkbenchEditScreen({
         activeKey={selectedBlockId ?? null}
         locked={locked}
         issueCount={issues.length}
-        questionCount={paper.questions.length}
+        totalScore={paper.questions.reduce((sum, question) => sum + (question.score ?? 0), 0)}
         onSelect={select}
         onMove={(id, target) => actions.move(id, target)}
         onAdd={(choice) => {

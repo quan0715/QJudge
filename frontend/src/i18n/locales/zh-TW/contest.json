@@ -1664,6 +1664,7 @@
     "webcamSensorWarning": "請重新授權 Webcam 以恢復監考來源。"
   },
   "examEditor": {
+    "fullScore": "滿分 {{score}}",
     "addShort": "新增",
     "actions": {
       "copy": "複製",
@@ -3261,8 +3262,6 @@
       "sharedStemHint": "所有子題共用此題幹，適合閱讀理解、圖表判讀或程式碼追蹤題",
       "sharedStemPlaceholder": "點此撰寫共同題幹或閱讀材料…",
       "scoreUnit": "分",
-      "railViewList": "清單",
-      "railViewGrid": "格陣",
       "railViewAria": "切換題目導覽檢視",
       "emptyPaperHint": "點選下方題型卡片即可開始出題，或從既有題庫匯入題目。",
       "clickToEdit": "點擊編輯",

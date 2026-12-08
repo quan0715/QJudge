@@ -1664,6 +1664,7 @@
     "webcamSensorWarning": "시험 감독을 재개하려면 웹캠 사용을 다시 허용하세요."
   },
   "examEditor": {
+    "fullScore": "만점 {{score}}",
     "addShort": "추가",
     "actions": {
       "copy": "복사",
@@ -3258,8 +3259,6 @@
       "sharedStemHint": "모든 하위 문항이 공유하는 지문입니다 (독해, 도표, 코드 추적에 적합)",
       "sharedStemPlaceholder": "여기를 클릭하여 공통 지문이나 자료를 작성하세요…",
       "scoreUnit": "점",
-      "railViewList": "목록",
-      "railViewGrid": "격자",
       "railViewAria": "문항 탐색 보기 전환",
       "emptyPaperHint": "아래 문항 유형 카드를 눌러 출제를 시작하거나 문제 은행에서 가져오세요.",
       "clickToEdit": "클릭하여 편집",

@@ -301,7 +301,7 @@ describe("edit container", () => {
   });
   it("move sends full reorder payload", async () => {
     await setup();
-    fireEvent.click(screen.getByRole("button", { name: "下移" }));
+    fireEvent.keyDown(screen.getAllByRole("button", { name: /拖曳排序/ })[0], { key: "ArrowDown" });
     await waitFor(() =>
       expect(mocks.reorderExamPaperBlocks).toHaveBeenCalledWith("c1", [
         { kind: "group", id: "g", children: ["c1", "c2"] },
@@ -313,7 +313,7 @@ describe("edit container", () => {
   it("reverts order and toasts when reorder fails", async () => {
     mocks.reorderExamPaperBlocks.mockRejectedValueOnce(new Error("offline"));
     await setup();
-    fireEvent.click(screen.getByRole("button", { name: "下移" }));
+    fireEvent.keyDown(screen.getAllByRole("button", { name: /拖曳排序/ })[0], { key: "ArrowDown" });
     await waitFor(() =>
       expect(mocks.showToast).toHaveBeenCalledWith(
         expect.objectContaining({ kind: "error" }),
@@ -476,7 +476,7 @@ it("keeps the initial question selected after reordering the first block", async
   await waitFor(() =>
     expect(screen.getByTestId("current-location")).toHaveTextContent("edit_item=q1"),
   );
-  fireEvent.click(screen.getByRole("button", { name: "下移" }));
+  fireEvent.keyDown(screen.getAllByRole("button", { name: /拖曳排序/ })[0], { key: "ArrowDown" });
   await waitFor(() => expect(mocks.reorderExamPaperBlocks).toHaveBeenCalled());
   await waitFor(() =>
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Prompt q1"),
@@ -513,12 +513,12 @@ it("ends publish review when another item is selected from the rail", async () =
   );
 });
 
-it("shows pure question count in the rail header rather than score totals", async () => {
+it("shows the paper's full score in the rail header rather than the question count", async () => {
   const paper = paperFixture();
   mocks.getExamPaper.mockResolvedValue(paper);
   await setup();
-  expect(screen.getByText("4 題", { exact: true })).toBeTruthy();
-  expect(screen.queryByText(/總分/)).toBeNull();
+  expect(screen.getByText("滿分 20", { exact: true })).toBeTruthy();
+  expect(screen.queryByText("4 題", { exact: true })).toBeNull();
 });
 
 it("keeps the mode header without a legacy link while loading and after a load error", async () => {

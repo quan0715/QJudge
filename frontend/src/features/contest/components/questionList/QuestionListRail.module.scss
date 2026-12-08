@@ -26,10 +26,6 @@
   > nav:first-of-type {
     background: transparent;
     border-bottom: 0;
-
-    [aria-pressed="true"] {
-      background: var(--qj-surface);
-    }
   }
 
   .list {
@@ -56,21 +52,7 @@
     font-weight: 500;
   }
 
-  .gridTile {
-    border-color: transparent;
-
-    &[aria-current="page"] {
-      background: var(--qj-surface);
-      border-color: transparent;
-    }
-  }
-
-  .add {
-  color: var(--qj-brand);
-  font-weight: 500;
-}
-
-.footer {
+  .footer {
     padding: 8px;
     border-top: 0;
   }
@@ -234,76 +216,28 @@
   white-space: nowrap;
 }
 
+.score {
+  flex: none;
+  padding-inline: 4px;
+  font-family: var(--qj-font-numeral);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--qj-text-secondary);
+}
+
 .warning {
   flex-shrink: 0;
   color: var(--qj-warning);
 }
 
-.moveControls {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: 2px;
-}
 
-.grid {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  padding: 14px 16px;
-}
 
-.gridTiles {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
-}
 
-.gridTile {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 38px;
-  padding: 0 4px;
-  border: 1px solid var(--qj-border);
-  border-radius: var(--qj-radius-sm);
-  background: transparent;
-  color: var(--qj-text-secondary);
-  font: inherit;
-  font-family: var(--qj-font-numeral);
-  font-size: 0.8125rem;
+
+
+.add {
+  color: var(--qj-brand);
   font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  cursor: pointer;
-  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
-
-  &:hover {
-    background: var(--qj-surface-hover);
-    border-color: var(--qj-border-strong);
-    color: var(--qj-text);
-  }
-
-  &[aria-current="page"] {
-    background: var(--qj-surface-selected);
-    border-color: var(--qj-text);
-    color: var(--qj-text);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: 1px;
-  }
-}
-
-.gridTileDot {
-  position: absolute;
-  top: 4px;
-  right: 4px;
-  width: 6px;
-  height: 6px;
-  border-radius: 999px;
-  background: var(--qj-warning);
 }
 
 .footer {
