@@ -61,3 +61,19 @@
 .iconSuccess { color: var(--cds-support-success); flex-shrink: 0; }
 .iconFail { color: var(--cds-support-error); flex-shrink: 0; }
 .iconProgress { color: var(--cds-support-info); flex-shrink: 0; }
+
+// Docked panel: the badge row and its popover use the panel's one rule colour.
+:global([data-docked]) {
+  .wrapper,
+  .popoverHeader {
+    border-bottom-color: var(--qj-border);
+  }
+
+  .badge + .badge {
+    border-inline-start-color: var(--qj-border);
+  }
+
+  .popover {
+    border-color: var(--qj-border);
+  }
+}

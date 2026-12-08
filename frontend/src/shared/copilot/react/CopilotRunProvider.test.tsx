@@ -887,6 +887,40 @@ describe("CopilotProvider run lifecycle", () => {
     });
   });
 
+  it("keeps a run failure on screen after the stream closes and no run is active", async () => {
+    const transport = new MemoryCopilotTransport();
+    const getActiveRun = vi.spyOn(transport, "getActiveRun");
+    const { result } = renderHook(
+      () => ({ composer: useCopilotComposer(), run: useCopilotRun() }),
+      { wrapper: wrapper(transport) },
+    );
+    act(() => result.current.composer.setDraft("Fail"));
+    await waitFor(() => expect(result.current.composer.canSend).toBe(true));
+    const sent = await act(() => result.current.composer.send());
+    const error: CopilotError = {
+      code: "run-failed",
+      operation: "subscribe-run",
+      recoverable: false,
+      message: "這個模型的額度已用完",
+    };
+    const callsBefore = getActiveRun.mock.calls.length;
+
+    await act(async () => {
+      transport.emit(sent.runId!, {
+        type: "run-status",
+        runId: sent.runId!,
+        sessionId: sent.sessionId,
+        sequence: 1,
+        status: "failed",
+        error,
+      });
+    });
+    await waitFor(() => expect(getActiveRun.mock.calls.length).toBeGreaterThan(callsBefore));
+    await act(async () => {});
+
+    expect(result.current.run.state).toMatchObject({ status: "error", error });
+  });
+
   it("does not let a reconnect timer subscribe after a session switch", async () => {
     const transport = new MemoryCopilotTransport();
     const first = await transport.createSession();

@@ -48,7 +48,7 @@ describe("ComposerBar model notice", () => {
       <ComposerBar
         {...baseProps}
         attachments={[]}
-        modelNotice="此站台尚未設定 AI 模型，請聯絡站台管理員。"
+        notice="此站台尚未設定 AI 模型，請聯絡站台管理員。"
       />,
     );
     expect(screen.getByText("此站台尚未設定 AI 模型，請聯絡站台管理員。")).toBeInTheDocument();
@@ -249,7 +249,7 @@ describe("ComposerBar in the docked panel", () => {
 
   it("shows a model problem as one line with a retry link", () => {
     const onRetry = vi.fn();
-    render(<ComposerBar {...baseProps} flush attachments={[]} modelNotice="AI 服務暫時無法使用" onModelNoticeRetry={onRetry} />);
+    render(<ComposerBar {...baseProps} flush attachments={[]} notice="AI 服務暫時無法使用" onNoticeRetry={onRetry} />);
     const line = screen.getByRole("alert");
     expect(line).toHaveTextContent("AI 服務暫時無法使用");
     expect(screen.getAllByRole("alert")).toHaveLength(1);

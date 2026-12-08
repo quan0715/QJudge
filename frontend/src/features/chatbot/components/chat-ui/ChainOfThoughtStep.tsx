@@ -31,9 +31,11 @@ export const ChainOfThoughtStep = memo(function ChainOfThoughtStep({
   const resultText = useMemo(() => formatJson(step.output), [step.output]);
   const docked = useDockedSteps();
   const name = formatToolName(step.toolName, t);
+  const isRunning = step.state === "input-streaming" || step.state === "input-ready";
 
   return (
     <StepShell
+      stepId={step.toolCallId}
       meta={docked ? `#${index + 1}` : undefined}
       title={
         <span className={styles.stepTitle}>
@@ -54,6 +56,7 @@ export const ChainOfThoughtStep = memo(function ChainOfThoughtStep({
           <pre className={styles.json}>{resultText}</pre>
         </div>
       )}
+      {isRunning && !resultText && <div className={styles.processingText}>{t("ui.processing")}</div>}
     </StepShell>
   );
 });

@@ -375,11 +375,18 @@ export function useCopilotRunSubscription(
               sessionId,
               previousRunId,
             );
+            // A run that just failed is no longer active, but its failure is still the last
+            // word on it: keep it until the next send, retry or another run replaces it.
+            const current = next.runs[sessionId];
+            const keepFailure =
+              current?.status === "error" &&
+              current.run !== null &&
+              current.run.id === previousRunId;
             return {
               ...next,
               runs: {
                 ...next.runs,
-                [sessionId]: { status: "ready", run: null },
+                [sessionId]: keepFailure ? current : { status: "ready", run: null },
               },
             };
           });

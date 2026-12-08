@@ -131,23 +131,71 @@ describe("ChainOfThought in the docked panel", () => {
       </QJudgeChatPresentationContext.Provider>,
     );
 
-  it("lists steps as plain rows that open to show their details", () => {
+  it("lists steps as rows whose button opens and closes their details", () => {
     docked(<ChainOfThought steps={[{ ...tool(1), input: { q: 1 } }]} isProcessing={false} />);
 
-    const row = screen.getByText("tool_1").closest("details");
-    expect(row).not.toBeNull();
-    fireEvent.click(within(row as HTMLElement).getByText("tool_1"));
-    expect(row).toHaveAttribute("open");
-    expect(within(row as HTMLElement).getByText(/"q": 1/)).toBeInTheDocument();
+    const toggle = screen.getByRole("button", { name: /tool_1/ });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    const body = document.getElementById(toggle.getAttribute("aria-controls") ?? "");
+    expect(body).not.toBeNull();
+    expect(body).not.toBeVisible();
+
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(body).toBeVisible();
+    expect(within(body as HTMLElement).getByText(/"q": 1/)).toBeVisible();
+
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
   });
 
-  it("folds steps after the third behind one row", () => {
+  it("shows a running step's input and keeps it open once it finishes", () => {
+    const running: CopilotToolPart = { ...tool(1), state: "input-ready", input: { q: 1 } };
+    const { rerender } = docked(
+      <ChainOfThought steps={[]} isProcessing activeStep={running} />,
+    );
+
+    const toggle = screen.getByRole("button", { name: /tool_1/ });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(toggle);
+    expect(screen.getByText(/"q": 1/)).toBeVisible();
+
+    rerender(
+      <QJudgeChatPresentationContext.Provider value={{ mode: "sidebar", docked: true }}>
+        <ChainOfThought
+          steps={[{ ...running, state: "output-ready", output: { ok: true } }]}
+          isProcessing={false}
+        />
+      </QJudgeChatPresentationContext.Provider>,
+    );
+
+    expect(screen.getByRole("button", { name: /tool_1/ })).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByText(/"ok": true/)).toBeVisible();
+  });
+
+  it("remembers an opened step when its message remounts under its saved id", () => {
+    const presentation = { mode: "sidebar" as const, docked: true, stepDisclosure: new Map<string, boolean>() };
+    const view = (messageId: string) => (
+      <QJudgeChatPresentationContext.Provider value={presentation}>
+        <ChainOfThought key={messageId} steps={[{ ...tool(1), input: { q: 1 } }]} isProcessing={false} />
+      </QJudgeChatPresentationContext.Provider>
+    );
+    const { rerender } = render(view("run-1-assistant"));
+    fireEvent.click(screen.getByRole("button", { name: /tool_1/ }));
+
+    rerender(view("message-42"));
+    expect(screen.getByRole("button", { name: /tool_1/ })).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("folds all but the latest three steps behind one row", () => {
     docked(<ChainOfThought steps={[1, 2, 3, 4, 5].map(tool)} isProcessing={false} />);
 
     expect(screen.getByText("tool_3")).toBeInTheDocument();
-    expect(screen.queryByText("tool_4")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "＋ 2 個步驟" }));
     expect(screen.getByText("tool_5")).toBeInTheDocument();
+    expect(screen.queryByText("tool_2")).toBeNull();
+    expect(screen.getByRole("button", { name: /tool_5/ })).toHaveTextContent("#5");
+    fireEvent.click(screen.getByRole("button", { name: "＋ 2 個步驟" }));
+    expect(screen.getByText("tool_1")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /個步驟/ })).toBeNull();
   });
 });

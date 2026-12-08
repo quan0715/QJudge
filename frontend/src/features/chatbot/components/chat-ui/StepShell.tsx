@@ -1,4 +1,4 @@
-import { useContext, type ReactNode } from "react";
+import { useContext, useId, useState, type ReactNode } from "react";
 import { Accordion, AccordionItem } from "@carbon/react";
 import { ChevronDown } from "@carbon/icons-react";
 import { QJudgeChatPresentationContext } from "./qJudgeChatPresentationContext";
@@ -15,31 +15,58 @@ export function StepGroup({ children }: { children: ReactNode }) {
   return <Accordion size="sm">{children}</Accordion>;
 }
 
-/** One step: its row opens to show `children`. `meta` is secondary text at the row's end. */
+/**
+ * One step: its row opens to show `children`. `meta` is secondary text at the row's end.
+ * `open` is only where the row starts; after that the reader decides, so the row keeps its
+ * state while the step runs and when it finishes.
+ */
 export function StepShell({
+  stepId,
   title,
   meta,
   open = false,
   children,
 }: {
+  /** The tool call id; with it the reader's choice outlives a remount of the reply. */
+  stepId?: string;
   title: ReactNode;
   meta?: ReactNode;
   open?: boolean;
   children: ReactNode;
 }) {
-  if (useDockedSteps()) {
+  const { docked, stepDisclosure } = useContext(QJudgeChatPresentationContext);
+  const [expanded, setExpanded] = useState(
+    () => (stepId !== undefined ? stepDisclosure?.get(stepId) : undefined) ?? open,
+  );
+  const toggle = () => {
+    const next = !expanded;
+    if (stepId !== undefined) stepDisclosure?.set(stepId, next);
+    setExpanded(next);
+  };
+  const bodyId = useId();
+  if (docked) {
     return (
       <li className={styles.row}>
-        <details open={open || undefined}>
-          <summary className={styles.rowSummary}>
-            {title}
-            {meta !== undefined && <span className={styles.rowMeta}>{meta}</span>}
-            <ChevronDown size={16} aria-hidden="true" className={styles.rowChevron} />
-          </summary>
-          <div className={styles.rowBody}>{children}</div>
-        </details>
+        <button
+          type="button"
+          className={styles.rowSummary}
+          aria-expanded={expanded}
+          aria-controls={bodyId}
+          onClick={toggle}
+        >
+          {title}
+          {meta !== undefined && <span className={styles.rowMeta}>{meta}</span>}
+          <ChevronDown size={16} aria-hidden="true" className={styles.rowChevron} />
+        </button>
+        <div id={bodyId} className={styles.rowBody} hidden={!expanded}>
+          {children}
+        </div>
       </li>
     );
   }
-  return <AccordionItem open={open} title={title}>{children}</AccordionItem>;
+  return (
+    <AccordionItem open={expanded} onHeadingClick={toggle} title={title}>
+      {children}
+    </AccordionItem>
+  );
 }

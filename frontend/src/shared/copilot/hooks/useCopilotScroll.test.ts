@@ -52,4 +52,33 @@ describe("useCopilotScroll", () => {
     expect(remove).toHaveBeenCalledWith("scroll", expect.any(Function));
     vi.unstubAllGlobals();
   });
+
+  it("stops following the stream after the reader opens a step", () => {
+    vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
+      callback(0);
+      return 1;
+    });
+    const ref = createRef<HTMLElement>();
+    const node = element();
+    const toggle = document.createElement("button");
+    toggle.setAttribute("aria-expanded", "false");
+    node.appendChild(toggle);
+    Object.defineProperty(ref, "current", { value: node });
+    type Message = { id: string; role: "user" | "assistant" | "system" };
+    const user: Message = { id: "user-1", role: "user" };
+    const { rerender } = renderHook(
+      ({ messages }) =>
+        useCopilotScroll({ containerRef: ref, messages, activeSessionId: "one", loading: false }),
+      { initialProps: { messages: [user] as Message[] } },
+    );
+    vi.mocked(node.scrollTo).mockClear();
+
+    act(() => toggle.click());
+    rerender({ messages: [user, { id: "assistant-1", role: "assistant" }] });
+    expect(node.scrollTo).not.toHaveBeenCalled();
+
+    rerender({ messages: [user, { id: "assistant-1", role: "assistant" }, { id: "user-2", role: "user" }] });
+    expect(node.scrollTo).toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
 });

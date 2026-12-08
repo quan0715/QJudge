@@ -119,6 +119,14 @@ export function QJudgeCopilotComposer() {
   }, [modelNotice?.kind, refreshModels, runError]);
   const disabled =
     !sessionAcceptsInput || isAwaitingHumanInput || composer.isSending || Boolean(modelNotice?.blocking);
+  // In the docked panel a failed run is told above the input, where the reader acts next.
+  const runFailure = docked && runError && !modelNotice ? runError.message || t("ui.error") : null;
+  const notice = modelNotice ? t(MODEL_NOTICE_I18N_KEY[modelNotice.kind]) : runFailure;
+  const onNoticeRetry = modelNotice?.blocking
+    ? () => void refreshModels()
+    : runFailure
+      ? () => void run.retry()
+      : undefined;
 
   return (
     <ComposerBar
@@ -136,8 +144,8 @@ export function QJudgeCopilotComposer() {
       isStreaming={isStreaming}
       disabled={disabled}
       sessionNotice={run.notice}
-      modelNotice={modelNotice ? t(MODEL_NOTICE_I18N_KEY[modelNotice.kind]) : null}
-      onModelNoticeRetry={modelNotice?.blocking ? () => void refreshModels() : undefined}
+      notice={notice}
+      onNoticeRetry={onNoticeRetry}
       messages={sessions.activeSession.data?.messages ?? []}
       pageContextLabel={pageContext.label}
       onDismissPageContext={pageContext.dismiss}
@@ -165,6 +173,10 @@ export function QJudgeCopilotErrorState({
   onRetry,
 }: CopilotErrorStateProps) {
   const { t } = useTranslation("chatbot");
+  const { docked } = useContext(QJudgeChatPresentationContext);
+  const run = useCopilotRun();
+  // The docked composer already tells this run's failure.
+  if (docked && run.state.status === "error" && run.state.error === error) return null;
   return (
     <div>
       <InlineNotification

@@ -331,6 +331,7 @@ export function handleChatStreamEvent(
       notify(callbacks.onRunStatus, "failed");
       currentMessage.isThinking = false;
       currentMessage.runError = runFailureMessage;
+      if (event.error_code) currentMessage.runErrorCode = event.error_code;
       notify(callbacks.onMessageUpdate, { ...currentMessage });
       notify(callbacks.onSessionNotice, null);
       notify(callbacks.onTodoItemsUpdate, null);
