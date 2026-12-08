@@ -1664,6 +1664,7 @@
     "webcamSensorWarning": "Re-authorize the webcam to restore proctoring."
   },
   "examEditor": {
+    "addShort": "Add",
     "actions": {
       "copy": "Copy",
       "delete": "Delete",
@@ -1773,7 +1774,7 @@
     "sourceInsertFallback": "Question added to the end",
     "sourceInsertFallbackDetail": "Unable to identify the new question precisely, appended to the end instead",
     "sourceLoadFailed": "Failed to load question bank sources",
-    "sourceNoQuestions": "No draggable questions available",
+    "sourceNoQuestions": "No questions available",
     "sourcePanelTitle": "Question Sources",
     "sourceSearch": "Search questions",
     "sourceSearchPlaceholder": "Search questions",
@@ -1795,7 +1796,7 @@
     "addChildQuestion": "Add sub-question",
     "blockCount": "{{count}} blocks",
     "codingTemplate": "Coding question",
-    "codingTemplateDesc": "Drag or click to add a coding question",
+    "codingTemplateDesc": "Click to add a coding question",
     "confirmDeleteGroup": "Delete this group and all its sub-questions?",
     "defaultGroupTitle": "New group",
     "groupBlock": "Question group",

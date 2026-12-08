@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { AppShell, AppShellMenuButton, AppShellSidePanel } from "./AppShell";
+import { AppShell, AppShellMenuButton, AppShellSecondary, AppShellSidePanel } from "./AppShell";
 import { useAppShellDrawer } from "./AppShellDrawerContext";
 import { useAppShellSidebar } from "./AppShellSidebarContext";
 
@@ -273,5 +273,51 @@ describe("AppShell sidebar", () => {
     expect(screen.queryByRole("button", { name: "收合側欄" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "開啟選單" }));
     expect(screen.getByRole("complementary", { name: "考試導覽" })).toHaveTextContent("準備");
+  });
+});
+
+describe("AppShell second-level sidebar", () => {
+  const originalMatchMedia = window.matchMedia;
+
+  afterEach(() => {
+    window.matchMedia = originalMatchMedia;
+  });
+
+  function Workbench() {
+    return (
+      <div>
+        <AppShellSecondary>
+          <nav aria-label="題目清單">1. 第一題</nav>
+        </AppShellSecondary>
+        <p>編輯區</p>
+      </div>
+    );
+  }
+
+  it("puts a workbench's list beside the sidebar and folds the sidebar to icons", () => {
+    mockNarrowViewport(false);
+    render(
+      <AppShell sidebar={<a href="/prepare">準備</a>}>
+        <Workbench />
+      </AppShell>,
+    );
+    const list = screen.getByRole("navigation", { name: "題目清單" });
+    expect(screen.getByRole("main")).not.toContainElement(list);
+    expect(screen.getByText("編輯區")).toBeVisible();
+    expect(screen.getByRole("button", { name: "展開側欄" })).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("keeps the list in the page on phones and outside the shell", () => {
+    mockNarrowViewport(true);
+    const { unmount } = render(
+      <AppShell sidebar={<a href="/prepare">準備</a>}>
+        <Workbench />
+      </AppShell>,
+    );
+    expect(screen.getByRole("main")).toContainElement(screen.getByRole("navigation", { name: "題目清單" }));
+    unmount();
+
+    render(<Workbench />);
+    expect(screen.getByRole("navigation", { name: "題目清單" })).toBeVisible();
   });
 });

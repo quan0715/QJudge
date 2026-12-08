@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useId, useMemo, useState, type DragEvent } from "react";
-import { Add, Close, Code, Draggable, Search } from "@carbon/icons-react";
+import { useCallback, useEffect, useId, useMemo, useState } from "react";
+import { Add, Close, Code, Search } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import type { ExamQuestionType } from "@/core/entities/contest.entity";
 import type { BankQuestion, QuestionBank } from "@/core/entities/question-bank.entity";
@@ -9,11 +9,7 @@ import { listMine, listQuestions } from "@/infrastructure/api/repositories/quest
 import { QUESTION_KIND_ICON, useQuestionTypeLabel } from "@/shared/ui/questionType";
 import styles from "./QuestionSourcePanel.module.scss";
 import composeStyles from "./CodingCompose.module.scss";
-import {
-  QUESTION_SOURCE_DRAG_MIME,
-  type QuestionSourceBankQuestion,
-  type QuestionSourceDragItem,
-} from "./questionSource.types";
+import type { QuestionSourceBankQuestion } from "./questionSource.types";
 
 const QUESTION_TYPE_ORDER: ExamQuestionType[] = [
   "single_choice",
@@ -28,8 +24,6 @@ interface QuestionSourcePanelProps {
   initialTab?: "add" | "bank";
   className?: string;
   onClose?: () => void;
-  onDragStart?: (item: QuestionSourceDragItem) => void;
-  onDragEnd?: () => void;
   onAddType?: (questionType: ExamQuestionType) => void;
   onAddGroup?: () => void;
   onAddBankQuestion?: (item: QuestionSourceBankQuestion) => void;
@@ -42,8 +36,6 @@ const QuestionSourcePanel = ({
   initialTab = "add",
   className,
   onClose,
-  onDragStart,
-  onDragEnd,
   onAddType,
   onAddGroup,
   onAddBankQuestion,
@@ -68,18 +60,6 @@ const QuestionSourcePanel = ({
 
   const bankCategory = mode === "paper" ? "exam" : "coding";
 
-  const handleDragStart = useCallback(
-    (event: DragEvent, item: QuestionSourceDragItem) => {
-      onDragStart?.(item);
-      event.dataTransfer.effectAllowed = "copy";
-      event.dataTransfer.setData(QUESTION_SOURCE_DRAG_MIME, JSON.stringify(item));
-    },
-    [onDragStart],
-  );
-
-  const handleDragEnd = useCallback(() => {
-    onDragEnd?.();
-  }, [onDragEnd]);
 
   const loadBanks = useCallback(async () => {
     setLoadingBanks(true);
@@ -203,7 +183,7 @@ const QuestionSourcePanel = ({
           </p>
         ) : filteredQuestions.length === 0 ? (
           <p className={styles.emptyText}>
-            {t("examEditor.sourceNoQuestions", "目前沒有可拖入的題目")}
+            {t("examEditor.sourceNoQuestions", "目前沒有題目")}
           </p>
         ) : (
           filteredQuestions.map((question) => {
@@ -215,13 +195,6 @@ const QuestionSourcePanel = ({
                 title,
               });
             };
-            const sourceItem: QuestionSourceDragItem = {
-              kind: "bank_question",
-              category: bankCategory,
-              questionBankId: question.bankId,
-              questionId: question.bankItemId,
-              title,
-            };
 
             if (!selectedBank) return null;
 
@@ -230,9 +203,6 @@ const QuestionSourcePanel = ({
                 key={question.bankItemId}
                 className={styles.previewCardWrap}
                 data-testid={`question-source-bank-preview-${question.bankItemId}`}
-                draggable
-                onDragStart={(event) => handleDragStart(event, sourceItem)}
-                onDragEnd={handleDragEnd}
                 onKeyDown={(event) => {
                   if (event.key === "Enter" || event.key === " ") {
                     event.preventDefault();
@@ -343,11 +313,6 @@ const QuestionSourcePanel = ({
                   <button
                     type="button"
                     className={styles.typeItem}
-                    draggable
-                    onDragStart={(event) =>
-                      handleDragStart(event, { kind: "coding_template", title: "Hello World" })
-                    }
-                    onDragEnd={handleDragEnd}
                     onClick={() => onAddTemplate?.()}
                   >
                     <div className={styles.typeItemMain}>
@@ -359,13 +324,10 @@ const QuestionSourcePanel = ({
                           {t("examEditor.codingTemplate", "程式題")}
                         </div>
                         <div className={styles.typeDesc}>
-                          {t("examEditor.codingTemplateDesc", "拖入或點擊以新增一道程式題")}
+                          {t("examEditor.codingTemplateDesc", "點擊以新增一道程式題")}
                         </div>
                       </div>
                     </div>
-                    <span className={styles.sourceItemActions} aria-hidden="true">
-                      <Draggable size={14} />
-                    </span>
                   </button>
                 </div>
               ) : (
@@ -374,14 +336,6 @@ const QuestionSourcePanel = ({
                     <button
                       type="button"
                       className={styles.typeItem}
-                      draggable
-                      onDragStart={(event) =>
-                        handleDragStart(event, {
-                          kind: "exam_group",
-                          title: t("examEditor.groupBlock", "題組"),
-                        })
-                      }
-                      onDragEnd={handleDragEnd}
                       onClick={() => onAddGroup?.()}
                     >
                       <div className={styles.typeItemMain}>
@@ -397,9 +351,6 @@ const QuestionSourcePanel = ({
                           </div>
                         </div>
                       </div>
-                      <span className={styles.sourceItemActions} aria-hidden="true">
-                        <Draggable size={14} />
-                      </span>
                     </button>
                   </div>
                   {QUESTION_TYPE_ORDER.map((type) => {
@@ -409,11 +360,6 @@ const QuestionSourcePanel = ({
                         <button
                           type="button"
                           className={styles.typeItem}
-                          draggable
-                          onDragStart={(event) =>
-                            handleDragStart(event, { kind: "exam_type", questionType: type })
-                          }
-                          onDragEnd={handleDragEnd}
                           onClick={() => onAddType?.(type)}
                         >
                           <div className={styles.typeItemMain}>
@@ -429,9 +375,6 @@ const QuestionSourcePanel = ({
                               </div>
                             </div>
                           </div>
-                          <span className={styles.sourceItemActions} aria-hidden="true">
-                            <Draggable size={14} />
-                          </span>
                         </button>
                       </div>
                     );

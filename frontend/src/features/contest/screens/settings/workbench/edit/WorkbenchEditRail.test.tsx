@@ -226,6 +226,10 @@ describe("edit rail", () => {
     fireEvent.click(add);
     expect(screen.getByRole("menu", { name: "新增題目" })).toBeVisible();
   });
+  it("labels the add button so a teacher can spot it", () => {
+    render(<WorkbenchEditRail {...base()} />);
+    expect(screen.getByRole("button", { name: "新增題目" })).toHaveTextContent("新增");
+  });
   it("locked rail offers no move controls", () => {
     render(<WorkbenchEditRail {...base()} locked />);
     expect(screen.queryByRole("button", { name: /拖曳/ })).toBeNull();

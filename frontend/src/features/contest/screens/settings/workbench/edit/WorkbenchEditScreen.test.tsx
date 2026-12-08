@@ -13,6 +13,7 @@ import type { WorkbenchEditRailProps } from "./WorkbenchEditRail";
 import type { ConfirmModalProps } from "@/shared/ui/modal";
 import WorkbenchEditScreen from "./WorkbenchEditScreen";
 import { ThemeProvider } from "@/shared/ui/theme/ThemeContext";
+import { AppShell } from "@/shared/ui/kit";
 const mocks = vi.hoisted(() => ({
   getExamPaper: vi.fn(),
   createExamPaperBlock: vi.fn(),
@@ -620,4 +621,21 @@ describe("locked unsaved edits", () => {
       "Shared task",
     );
   });
+});
+
+it("shows the question list as the sidebar's second level in the exam workspace", async () => {
+  render(
+    <MemoryRouter initialEntries={["/"]}>
+      <ThemeProvider>
+        <AppShell sidebar={<a href="/prepare">準備</a>}>
+          <WorkbenchEditScreen header={null} workspace />
+        </AppShell>
+      </ThemeProvider>
+    </MemoryRouter>,
+  );
+  await waitFor(() => expect(mocks.rail).not.toBeNull());
+  const list = await screen.findByRole("complementary", { name: "題目" });
+  expect(within(list).getByRole("heading", { name: "題目編輯" })).toBeVisible();
+  expect(screen.getByRole("main", { name: "題目編輯" })).not.toContainElement(list);
+  expect(screen.getByRole("button", { name: "展開側欄" })).toBeVisible();
 });

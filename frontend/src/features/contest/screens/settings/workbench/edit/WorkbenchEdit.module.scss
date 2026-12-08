@@ -8,250 +8,13 @@
   color: var(--qj-text);
 }
 
-/* ── Left outline & grid rail ──────────────────────────────────────────────── */
-.rail {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  border-right: 1px solid var(--qj-border);
-  background: var(--qj-surface);
-}
-
-.railHeader {
-  padding: 14px 16px 12px;
-  border-bottom: 1px solid var(--qj-border);
-}
-
-/* The rail's bar: the count on the left, the view switch and add on the right, flush to the edges. */
-.rail > nav:first-of-type {
-  flex: none;
-  background: var(--qj-surface);
-  border-bottom: 1px solid var(--qj-border);
-
-  [aria-pressed="true"] {
-    background: var(--qj-surface-selected);
-  }
-}
-
-.railCount {
-  display: flex;
-  align-items: center;
-  margin: 0;
-  padding-inline: 16px;
-  font-family: var(--qj-font-numeral);
-  font-size: 0.875rem;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  color: var(--qj-text);
-}
-
-.railList {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  padding: 4px 0;
-}
-
-.reorderItem {
-  position: relative;
-  background: var(--qj-surface);
-}
-
-.railRow {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  min-height: 40px;
-  padding-inline: 6px;
-  border-bottom: 1px solid var(--qj-border);
-  transition: background-color 120ms ease;
-
-  &:hover {
-    background: var(--qj-surface-hover);
-  }
-}
-
-.childRow {
-  padding-left: 22px;
-}
-
-.activeRow {
-  background: var(--qj-surface-selected);
-
-  &:hover {
-    background: var(--qj-surface-selected);
-  }
-}
-
-.railIconBtn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 26px;
-  height: 26px;
-  padding: 0;
-  border: 0;
-  border-radius: 4px;
-  background: transparent;
-  color: var(--qj-text-muted);
-  cursor: pointer;
-  flex-shrink: 0;
-
-  &:hover:not(:disabled) {
-    background: var(--qj-surface-hover);
-    color: var(--qj-text);
-  }
-
-  &:disabled {
-    opacity: 0.35;
-    cursor: default;
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: -1px;
-  }
-}
-
-.dragHandle {
-  cursor: grab;
-  touch-action: none;
-
-  &:active {
-    cursor: grabbing;
-  }
-}
-
-.rowSelect {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 6px;
-  border: 0;
-  background: transparent;
-  color: var(--qj-text);
-  font: inherit;
-  font-weight: 400;
-  text-align: left;
-  cursor: pointer;
-
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: -2px;
-    border-radius: 4px;
-  }
-}
-
-.rowLabel {
-  min-width: 1.5rem;
-  font-size: 0.75rem;
-  font-weight: 500;
-  font-family: var(--qj-font-numeral);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  color: var(--qj-text-secondary);
-}
-
-.rowTypeIcon {
-  display: inline-flex;
-  align-items: center;
-  color: var(--qj-text-muted);
-  flex-shrink: 0;
-}
-
-.rowTitle {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 0.8125rem;
-  font-weight: 400;
-  color: var(--qj-text);
+.root[data-rail-docked] {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .warning {
+  flex-shrink: 0;
   color: var(--qj-warning);
-  flex-shrink: 0;
-}
-
-.moveControls {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  flex-shrink: 0;
-}
-
-/* QJudge @Work–inspired numbered tile grid view */
-.railGrid {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  padding: 14px 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.railGridTiles {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.gridTile {
-  position: relative;
-  height: 38px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0 4px;
-  border: 1px solid var(--qj-border);
-  border-radius: var(--qj-radius-sm);
-  background: transparent;
-  color: var(--qj-text-secondary);
-  font: inherit;
-  font-family: var(--qj-font-numeral);
-  font-size: 0.8125rem;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  cursor: pointer;
-  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
-
-  &:hover {
-    background: var(--qj-surface-hover);
-    border-color: var(--qj-border-strong);
-    color: var(--qj-text);
-  }
-
-  &[aria-current="page"] {
-    background: var(--qj-surface-selected);
-    border-color: var(--qj-text);
-    color: var(--qj-text);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: 1px;
-  }
-}
-
-.gridTileDot {
-  position: absolute;
-  top: 4px;
-  right: 4px;
-  width: 6px;
-  height: 6px;
-  border-radius: 999px;
-  background: var(--qj-warning);
-}
-
-.railFooter {
-  padding: 12px;
-  border-top: 1px solid var(--qj-border);
 }
 
 .publishNotice {
@@ -283,6 +46,12 @@
 
 .menuWrapBar {
   display: flex;
+}
+
+/* The list's add button sits at the bar's right edge; its menu opens inward. */
+.menuWrapBar .menuPopover {
+  right: 0;
+  left: auto;
 }
 
 .menuWrapFull {

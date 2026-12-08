@@ -176,13 +176,13 @@ function Workspace({ contest, classroomId, section }: { contest: ContestDetail; 
           view={subView} goTo={(path) => void goTo(path)} onExport={() => setExportOpen(true)} />}
         sidebarLabel={t("examWorkspace.overview.entries")}
         sidebarBrand={<TeacherBrand />}
-        compactSidebar={composing || gradeWorkbench || proctorLive}
+        compactSidebar={gradeWorkbench || proctorLive}
         mobileDrawer={<ExamMobileNav classroomId={classroomId} contest={contest} step={current} requestStep={requestStep} goTo={goTo} onExport={() => setExportOpen(true)} />}
       >
         <div className={styles.content}>
-          {/* The grading list's own column heads are the card's header row; the sidebar already names it. */}
-          {gradeWorkbench ? (
-            <h1 className={styles.hiddenTitle}>{t("examWorkspace.sidebar.gradeList")}</h1>
+          {/* The grading list's own column heads and the question editor's bar are the card's header row; the sidebar already names them. */}
+          {gradeWorkbench || composing ? (
+            <h1 className={styles.hiddenTitle}>{t(composing ? "examWorkspace.sidebar.compose" : "examWorkspace.sidebar.gradeList")}</h1>
           ) : (
             <ExamStepHeader contest={contest} step={current}
               actions={<div ref={setActionHost} className={styles.actions} />}

@@ -47,7 +47,8 @@ import { SaveToBankModal } from "@/features/question-banks/components/SaveToBank
 import { useToast } from "@/shared/contexts/ToastContext";
 import { EmptyState } from "@/shared/ui/EmptyState";
 import { EXAM_QUESTION_TYPE_ICON } from "@/shared/ui/examQuestionTypeVisual";
-import { Button } from "@/shared/ui/kit";
+import { Button, useAppShellSecondaryDocked } from "@/shared/ui/kit";
+import { QuestionListRail } from "@/features/contest/components/questionList/QuestionListRail";
 import { ConfirmModal, useConfirmModal } from "@/shared/ui/modal";
 import { PublishCheckBar } from "./PublishCheckBar";
 import { PublishCheckDrawer } from "./PublishCheckDrawer";
@@ -103,6 +104,8 @@ export default function WorkbenchEditScreen({
     lockedRef.current = locked;
   }, [locked]);
   const { t } = useTranslation("contest");
+  const railDocked = useAppShellSecondaryDocked() && workspace;
+  const railTitle = t("examWorkspace.sidebar.compose", "題目編輯");
   const { showToast } = useToast();
   const [params, setParams] = useSearchParams();
   const [paper, setPaper] = useState<ExamPaper | null>(null);
@@ -489,14 +492,18 @@ export default function WorkbenchEditScreen({
 
   if (error || !paper) {
     return (
-      <div className={styles.root}>
-        <aside
-          className={styles.rail}
-          aria-label={t("workbench.edit.questions", "題目")}
-        >
-          <div className={styles.railHeader}>{header}</div>
-          <div className={styles.railList} />
-        </aside>
+      <div className={styles.root} data-rail-docked={railDocked || undefined}>
+        <QuestionListRail
+          label={t("workbench.edit.questions", "題目")}
+          title={workspace ? railTitle : undefined}
+          header={header}
+          count={0}
+          rows={[]}
+          activeKey={null}
+          loading={!error}
+          onSelect={() => undefined}
+          onMove={() => undefined}
+        />
         <div className={styles.mainArea}>
           <main className={styles.main}>
             {error ? (
@@ -535,9 +542,10 @@ export default function WorkbenchEditScreen({
   const nextQuestion = questionRows[questionIndex + 1];
 
   return (
-    <div className={styles.root}>
+    <div className={styles.root} data-rail-docked={railDocked || undefined}>
       <WorkbenchEditRail
         header={header}
+        title={workspace ? railTitle : undefined}
         rows={rows.filter((row) => row.kind !== "child")}
         activeKey={selectedBlockId ?? null}
         locked={locked}

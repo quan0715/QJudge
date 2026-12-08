@@ -1664,6 +1664,7 @@
     "webcamSensorWarning": "請重新授權 Webcam 以恢復監考來源。"
   },
   "examEditor": {
+    "addShort": "新增",
     "actions": {
       "copy": "複製",
       "delete": "刪除",
@@ -1773,7 +1774,7 @@
     "sourceInsertFallback": "題目已新增至尾端",
     "sourceInsertFallbackDetail": "無法精準識別新題目，已改為尾端插入",
     "sourceLoadFailed": "載入題庫來源失敗",
-    "sourceNoQuestions": "目前沒有可拖入的題目",
+    "sourceNoQuestions": "目前沒有題目",
     "sourcePanelTitle": "題目來源",
     "sourceSearch": "搜尋題目",
     "sourceSearchPlaceholder": "搜尋題目",
@@ -1795,7 +1796,7 @@
     "addChildQuestion": "新增子題",
     "blockCount": "{{count}} blocks",
     "codingTemplate": "程式題",
-    "codingTemplateDesc": "拖入或點擊以新增一道程式題",
+    "codingTemplateDesc": "點擊以新增一道程式題",
     "confirmDeleteGroup": "刪除這個題組與所有子題？",
     "defaultGroupTitle": "新題組",
     "groupBlock": "題組",

@@ -1664,6 +1664,7 @@
     "webcamSensorWarning": "ウェブカメラの使用を再度許可して試験監督を再開してください。"
   },
   "examEditor": {
+    "addShort": "追加",
     "actions": {
       "copy": "コピー",
       "delete": "削除",
@@ -1773,7 +1774,7 @@
     "sourceInsertFallback": "問題を末尾に追加しました",
     "sourceInsertFallbackDetail": "新しい問題を特定できなかったため、末尾に追加しました",
     "sourceLoadFailed": "問題バンクソースの読み込みに失敗しました",
-    "sourceNoQuestions": "ドラッグできる問題がありません",
+    "sourceNoQuestions": "問題がありません",
     "sourcePanelTitle": "問題ソース",
     "sourceSearch": "問題を検索",
     "sourceSearchPlaceholder": "問題を検索",
@@ -1795,7 +1796,7 @@
     "addChildQuestion": "小問を追加",
     "blockCount": "{{count}} ブロック",
     "codingTemplate": "プログラミング問題",
-    "codingTemplateDesc": "ドラッグまたはクリックしてプログラミング問題を追加",
+    "codingTemplateDesc": "クリックしてプログラミング問題を追加",
     "confirmDeleteGroup": "この問題グループとすべての小問を削除しますか？",
     "defaultGroupTitle": "新しいグループ",
     "groupBlock": "問題グループ",

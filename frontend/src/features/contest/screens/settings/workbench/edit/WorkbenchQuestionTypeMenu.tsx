@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { Add, ChevronDown, DocumentImport, GroupObjects } from "@carbon/icons-react";
+import { ChevronDown, DocumentImport, GroupObjects } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import type { ExamQuestionType } from "@/core/entities/contest.entity";
 import { EXAM_QUESTION_TYPE_ICON } from "@/shared/ui/examQuestionTypeVisual";
-import { ToolbarSegment } from "@/shared/ui/kit";
+import { QuestionListAddButton } from "@/features/contest/components/questionList/QuestionListRail";
 import styles from "./WorkbenchEdit.module.scss";
 
 export type AddMenuChoice =
@@ -44,7 +44,7 @@ export function WorkbenchQuestionTypeMenu({
   allowedTypes?: ExamQuestionType[];
   disabled?: boolean;
   fullWidth?: boolean;
-  /** A square bar button with only the add icon, as tall as the bar it sits in. */
+  /** The question list's labelled add button, as tall as the bar it sits in. */
   toolbar?: boolean;
 }) {
   const { t } = useTranslation("contest");
@@ -99,18 +99,14 @@ export function WorkbenchQuestionTypeMenu({
         .join(" ")}
     >
       {toolbar ? (
-        <ToolbarSegment
-          square
-          buttonRef={triggerRef}
+        <QuestionListAddButton
+          label={triggerLabel}
+          popup="menu"
+          open={open}
           disabled={disabled}
-          aria-haspopup="menu"
-          aria-expanded={open}
-          aria-label={triggerLabel}
-          title={triggerLabel}
+          buttonRef={triggerRef}
           onClick={() => setOpen((prev) => !prev)}
-        >
-          <Add size={20} aria-hidden="true" />
-        </ToolbarSegment>
+        />
       ) : (
         <button
           ref={triggerRef}

@@ -6,7 +6,8 @@ export { FlushToolbar, ToolbarBrand, ToolbarDivider, ToolbarSearch, ToolbarSegme
 export { LifecycleStep } from "./LifecycleStep";
 export { Switcher } from "./Switcher";
 export { ConfirmDialog } from "./ConfirmDialog";
-export { AppShell, AppShellMenuButton, AppShellSidePanel } from "./AppShell";
+export { AppShell, AppShellMenuButton, AppShellSecondary, AppShellSidePanel } from "./AppShell";
+export { useAppShellSecondaryDocked } from "./AppShellSecondaryContext";
 export { useAppShellDrawer } from "./AppShellDrawerContext";
 export { useAppShellSidebar } from "./AppShellSidebarContext";
 export { ListRow } from "./ListRow";

@@ -1664,6 +1664,7 @@
     "webcamSensorWarning": "시험 감독을 재개하려면 웹캠 사용을 다시 허용하세요."
   },
   "examEditor": {
+    "addShort": "추가",
     "actions": {
       "copy": "복사",
       "delete": "삭제",
@@ -1773,7 +1774,7 @@
     "sourceInsertFallback": "문항이 맨 뒤에 추가되었습니다",
     "sourceInsertFallbackDetail": "새 문항을 정확히 식별할 수 없어 맨 뒤에 추가했습니다",
     "sourceLoadFailed": "문항 은행 소스 로드에 실패했습니다",
-    "sourceNoQuestions": "드래그 가능한 문항이 없습니다",
+    "sourceNoQuestions": "문항이 없습니다",
     "sourcePanelTitle": "문항 소스",
     "sourceSearch": "문항 검색",
     "sourceSearchPlaceholder": "문항 검색",
@@ -1795,7 +1796,7 @@
     "addChildQuestion": "하위 문항 추가",
     "blockCount": "블록 {{count}}개",
     "codingTemplate": "프로그래밍 문제",
-    "codingTemplateDesc": "드래그하거나 클릭하여 프로그래밍 문제 추가",
+    "codingTemplateDesc": "클릭하여 프로그래밍 문제 추가",
     "confirmDeleteGroup": "이 문항 그룹과 모든 하위 문항을 삭제할까요?",
     "defaultGroupTitle": "새 그룹",
     "groupBlock": "문항 그룹",
