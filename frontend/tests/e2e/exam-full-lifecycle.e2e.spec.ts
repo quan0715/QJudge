@@ -90,10 +90,9 @@ test.describe("Exam full lifecycle E2E", () => {
     expect(contestId).toBeTruthy();
 
     await teacherPage.goto(
-      `/classrooms/${classroomId}/contest/${contestId}/admin?panel=problem_editor`,
+      `/classrooms/${classroomId}/contest/${contestId}/admin/compose`,
       { waitUntil: "domcontentloaded" },
     );
-    await expect(teacherPage).toHaveURL(/panel=grading-workbench/, { timeout: 60000 });
     await teacherPage.getByRole("button", { name: "新增題目", exact: true }).click();
     await teacherPage.getByRole("menuitem", { name: "簡答題", exact: true }).click();
     await expect(async () => {
@@ -138,7 +137,7 @@ test.describe("Exam full lifecycle E2E", () => {
       .toBe("submitted");
 
     await teacherPage.goto(
-      `/classrooms/${classroomId}/contest/${contestId}/admin?panel=grading-workbench&workbench_mode=grade&grading_student=${studentUserId}`,
+      `/classrooms/${classroomId}/contest/${contestId}/admin/grade?grading_student=${studentUserId}`,
       { waitUntil: "domcontentloaded" },
     );
     await expect(teacherPage.getByRole("textbox", { name: "評語（選填）" })).toBeVisible({
@@ -155,7 +154,10 @@ test.describe("Exam full lifecycle E2E", () => {
       { timeout: 20000 },
     );
     await teacherPage.getByRole("button", { name: "儲存並下一位", exact: true }).click();
-    await gradeResp;
+    const saved = await gradeResp;
+    expect(saved.ok()).toBeTruthy();
+    const answerId = (await saved.json()).id;
+    expect(answerId).toBeTruthy();
 
     const headers = await authHeaders(teacherPage);
     await expect
@@ -165,10 +167,10 @@ test.describe("Exam full lifecycle E2E", () => {
           { headers },
         );
         if (!r.ok()) return -1;
-        const rows = (await r.json()) as { score?: number | null }[];
-        return rows.filter((row) => row.score != null && Number(row.score) > 0).length;
+        const rows = (await r.json()) as { id: string; score: number | null }[];
+        return Number(rows.find((row) => row.id === answerId)?.score);
       }, { timeout: 20000 })
-      .toBeGreaterThanOrEqual(1);
+      .toBe(5);
 
     } finally {
       await Promise.all([teacherContext.close(), studentContext.close()]);
