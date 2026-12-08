@@ -260,6 +260,26 @@ def test_group_stem_and_structure_can_change_after_submission(locked_exam, neste
 
 
 @pytest.mark.django_db
+def test_group_child_patch_preserves_answer_option_positions(locked_exam):
+    contest = locked_exam["contest"]
+    question = locked_exam["objective"]
+    group = ExamQuestionGroup.objects.create(contest=contest, title="Reading", order=0)
+    question.group = group
+    question.save(update_fields=["group"])
+    response = locked_exam["client"].patch(
+        f"/api/v1/contests/{contest.id}/exam-paper/{group.id}/",
+        {"kind": "group", "children": [{"id": str(question.id), "options": ["B", "A"]}]},
+        format="json",
+    )
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+    question.refresh_from_db()
+    assert question.options == ["A", "B"]
+    answer = locked_exam["objective_answer"]
+    answer.refresh_from_db()
+    assert answer.answer == {"selected": 1}
+
+
+@pytest.mark.django_db
 def test_published_exam_without_attempts_allows_option_reordering(locked_exam):
     locked_exam["participant"].delete()
     question = locked_exam["objective"]

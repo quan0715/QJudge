@@ -39,14 +39,15 @@ export function usePaperExamQuestions(contestId: string | undefined) {
 
   const answeredIds = useMemo(() => {
     const ids = new Set<string>();
-    for (const [id, value] of Object.entries(answers)) {
+    for (const { id } of examQuestions) {
+      const value = answers[id];
       if (value !== undefined && value !== null && value !== "") {
         if (Array.isArray(value) && value.length === 0) continue;
         ids.add(id);
       }
     }
     return ids;
-  }, [answers]);
+  }, [answers, examQuestions]);
 
   // Fetch exam questions
   useEffect(() => {
@@ -61,30 +62,42 @@ export function usePaperExamQuestions(contestId: string | undefined) {
     queueMicrotask(() => {
       if (isCurrent) setLoadingQuestions(true);
     });
-    getExamPaper(contestId)
-      .then((paper) => {
+    let busy = false;
+    async function loadPaper(id: string, initial: boolean) {
+      if (busy) return;
+      busy = true;
+      try {
+        const paper = await getExamPaper(id);
         if (!isCurrent) return;
         setExamQuestions(paper.questions);
         setGroups(paper.groups);
         setSections(paper.sections);
-      })
-      .catch(() => {
-        if (!isCurrent) return;
-        setExamQuestions([]);
-        setGroups([]);
-        setSections([]);
-        showToast({
-          kind: "error",
-          title: tRef.current("answering.error.loadQuestionsFailed"),
-          subtitle: tRef.current("answering.error.loadQuestionsSubtitle"),
-        });
-      })
-      .finally(() => {
-        if (isCurrent) setLoadingQuestions(false);
-      });
-
+      } catch {
+        if (isCurrent && initial) {
+          setExamQuestions([]);
+          setGroups([]);
+          setSections([]);
+          showToast({
+            kind: "error",
+            title: tRef.current("answering.error.loadQuestionsFailed"),
+            subtitle: tRef.current("answering.error.loadQuestionsSubtitle"),
+          });
+        }
+      } finally {
+        busy = false;
+        if (isCurrent && initial) setLoadingQuestions(false);
+      }
+    }
+    void loadPaper(contestId, true);
+    const refresh = () => {
+      if (!document.hidden) void loadPaper(contestId, false);
+    };
+    const timer = window.setInterval(refresh, 30_000);
+    document.addEventListener("visibilitychange", refresh);
     return () => {
       isCurrent = false;
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
     };
   }, [contestId, showToast]);
 
