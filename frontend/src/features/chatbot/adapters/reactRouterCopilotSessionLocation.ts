@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useLocation, useSearchParams } from "react-router-dom";
 import type { CopilotSessionLocation } from "@copilot";
 
 type SetSearchParams = (
   next: URLSearchParams,
-  options?: { replace?: boolean },
+  options?: { replace?: boolean; state?: unknown },
 ) => void;
 
 const SESSION_PARAM = "ai_session_id";
@@ -16,6 +16,8 @@ export class ReactRouterCopilotSessionLocation
   private currentId: string | null;
   private searchParams: URLSearchParams;
   private setSearchParams: SetSearchParams;
+  /** The current entry's navigation state, carried over when the param is written back. */
+  private navigationState: unknown = null;
   private readonly paramName: string;
 
   constructor(
@@ -50,9 +52,14 @@ export class ReactRouterCopilotSessionLocation
   }
 
   /** Points writes at the latest router state; safe to call during render. */
-  bind(searchParams: URLSearchParams, setSearchParams: SetSearchParams): void {
+  bind(
+    searchParams: URLSearchParams,
+    setSearchParams: SetSearchParams,
+    navigationState: unknown = null,
+  ): void {
     this.searchParams = searchParams;
     this.setSearchParams = setSearchParams;
+    this.navigationState = navigationState;
   }
 
   /**
@@ -66,7 +73,8 @@ export class ReactRouterCopilotSessionLocation
       const next = new URLSearchParams(this.searchParams);
       next.set(this.paramName, this.currentId);
       this.searchParams = next;
-      this.setSearchParams(next, { replace: true });
+      // Replace the entry the navigation just made, keeping the state it was given.
+      this.setSearchParams(next, { replace: true, state: this.navigationState });
       return;
     }
     this.updateId(fromUrl);
@@ -81,13 +89,14 @@ export class ReactRouterCopilotSessionLocation
 
 export function useReactRouterCopilotSessionLocation(): CopilotSessionLocation {
   const [searchParams, setSearchParams] = useSearchParams();
+  const { state: navigationState } = useLocation();
   const [location] = useState(
     () => new ReactRouterCopilotSessionLocation(searchParams, setSearchParams),
   );
   // Bind during render: CopilotProvider writes from layout effects, which run
   // before this hook's passive effect. A setter bound later would resolve
   // against a stale URL and navigate back to it (e.g. the previous panel).
-  location.bind(searchParams, setSearchParams);
+  location.bind(searchParams, setSearchParams, navigationState);
   useEffect(() => {
     location.syncFromUrl();
   }, [location, searchParams]);

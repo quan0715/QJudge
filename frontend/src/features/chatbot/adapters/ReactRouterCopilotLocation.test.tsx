@@ -151,4 +151,34 @@ describe("ReactRouterCopilotSessionLocation", () => {
     act(() => router.navigate?.("/other?ai_session_id=session-2"));
     expect(seen).toEqual(["session-2"]);
   });
+
+  it("keeps the destination's navigation state when it restores the param", () => {
+    const router: { navigate: NavigateFunction | null; state: unknown; search: string } = {
+      navigate: null,
+      state: null,
+      search: "",
+    };
+
+    function Harness() {
+      useReactRouterCopilotSessionLocation();
+      router.navigate = useNavigate();
+      const routerLocation = useLocation();
+      router.state = routerLocation.state;
+      router.search = routerLocation.search;
+      return null;
+    }
+
+    render(
+      <MemoryRouter initialEntries={["/classrooms/1?ai_session_id=session-1"]}>
+        <Harness />
+      </MemoryRouter>,
+    );
+
+    act(() =>
+      router.navigate?.("/classrooms", { state: { inaccessibleClassroomId: "1" } }),
+    );
+
+    expect(new URLSearchParams(router.search).get("ai_session_id")).toBe("session-1");
+    expect(router.state).toEqual({ inaccessibleClassroomId: "1" });
+  });
 });
