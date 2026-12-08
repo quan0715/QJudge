@@ -16,10 +16,6 @@
   color: var(--qj-text-secondary);
 }
 
-.note {
-  color: var(--qj-text-muted);
-}
-
 .track {
   position: relative;
   height: 3px;
@@ -106,7 +102,30 @@
   font-variant-numeric: tabular-nums;
 }
 
-.boardNote {
+/* The exam window under the figure: its track, then start, day and end beneath it. */
+.boardWindow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--qj-space-2);
+  margin-top: var(--qj-space-2);
+}
+
+.boardEnds {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--qj-space-3);
+  color: var(--qj-text-secondary);
   font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.boardDate {
   color: var(--qj-text-muted);
+}
+
+.fillDone {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--qj-text-muted);
 }

@@ -19,8 +19,8 @@ from ..services.livekit_service import (
     resolve_live_scope,
 )
 from ..services.live_monitoring_presence import (
-    current_live_run,
     get_live_snapshot,
+    live_run_for_manager,
 )
 
 
@@ -68,7 +68,7 @@ class ExamLiveMixin:
                 {"error": "You are not allowed to use live monitoring."},
                 status=status.HTTP_403_FORBIDDEN,
             )
-        run = current_live_run(contest)
+        run = live_run_for_manager(contest, request.user.id)
         if run is None:
             return Response(
                 {"error": "The exam live monitoring session is not available for this scope."},

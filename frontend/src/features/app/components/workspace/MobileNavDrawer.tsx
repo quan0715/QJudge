@@ -65,7 +65,7 @@ export function MobileNavHeader({
         aria-label="關閉選單"
         onClick={close}
       >
-        <Close size={18} aria-hidden="true" />
+        <Close size={16} aria-hidden="true" />
       </button>
     </div>
   );

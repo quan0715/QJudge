@@ -13,6 +13,7 @@ from django.utils import timezone
 
 from apps.contests.models import Contest, ContestParticipant, ExamIntegrityRun
 from apps.contests.services.anti_cheat_session import get_active_sessions
+from apps.contests.services.integrity_sessions import ensure_resident_session
 from apps.contests.services.livekit_service import (
     LIVE_PUBLISHER_STATES,
     LIVE_SESSION_STATES,
@@ -59,6 +60,21 @@ def current_live_run(contest: Contest) -> ExamIntegrityRun | None:
         .order_by("-created_at")
         .first()
     )
+
+
+def live_run_for_manager(contest: Contest, actor_id: int | None) -> ExamIntegrityRun | None:
+    """The run a teacher watches, preparing it when a monitored exam never got one.
+
+    A run is normally prepared at publish or by the reconciler's sweep. Until then the
+    teacher's first look would otherwise fail, so it uses the same repair entrypoint.
+    """
+    run = current_live_run(contest)
+    if run is not None:
+        return run
+    prepared = ensure_resident_session(contest.id, actor_id=actor_id)
+    if prepared is None or prepared.data_state != ExamIntegrityRun.DataState.OPEN:
+        return None
+    return prepared
 
 
 def live_monitoring_status(snapshot: dict[str, Any] | None) -> str:

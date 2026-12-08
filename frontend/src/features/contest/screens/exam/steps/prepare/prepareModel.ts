@@ -6,7 +6,6 @@ import type {
   ExamQuestionType,
 } from "@/core/entities/contest.entity";
 import { computeExamDurationMinutes } from "@/features/contest/domain/examPublishConfig";
-import { buildPaperQuestionLabels } from "@/features/contest/domain/paperQuestionLabels";
 import type { ExamPublishIssueItem } from "@/features/contest/domain/examPublishIssues";
 import { roundScore } from "@/shared/utils/scoreFormat";
 
@@ -161,51 +160,6 @@ export function buildCodingBreakdown(problems: ContestProblemSummary[]): Prepare
   };
 }
 
-const AUTO_GRADED_TYPES = new Set<ExamQuestionType>([
-  "single_choice",
-  "multiple_choice",
-  "true_false",
-]);
-
-export interface PaperQuestionOverviewRow {
-  id: string;
-  label: string;
-  questionType: ExamQuestionType;
-  isAutoGraded: boolean;
-  promptPreview: string;
-  score: number;
-  issueKind?: ExamPublishIssueItem["kind"];
-}
-
-export interface PaperQuestionOverview {
-  autoGradedCount: number;
-  manualGradedCount: number;
-  groupCount: number;
-  averageScore: number;
-  issueCount: number;
-  rows: PaperQuestionOverviewRow[];
-}
-
-export interface CodingProblemOverviewRow {
-  id: string;
-  problemId: string;
-  label: string;
-  title: string;
-  maxScore: number;
-  difficulty?: ContestProblemSummary["difficulty"];
-  fromBank: boolean;
-}
-
-export interface CodingProblemOverview {
-  easyCount: number;
-  mediumCount: number;
-  hardCount: number;
-  unsetCount: number;
-  bankImportedCount: number;
-  averageScore: number;
-  rows: CodingProblemOverviewRow[];
-}
-
 export function plainPromptPreview(prompt: string, maxLength = 72): string {
   const cleaned = prompt
     .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1")
@@ -218,102 +172,4 @@ export function plainPromptPreview(prompt: string, maxLength = 72): string {
   if (!cleaned) return "";
   if (cleaned.length <= maxLength) return cleaned;
   return `${cleaned.slice(0, maxLength - 1).trimEnd()}…`;
-}
-
-export function buildPaperQuestionOverview(
-  questions: readonly ExamQuestion[],
-  issues: readonly ExamPublishIssueItem[] = [],
-): PaperQuestionOverview {
-  const ordered = [...questions].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
-  const labels = buildPaperQuestionLabels(ordered);
-  const issueByQuestion = new Map<string, ExamPublishIssueItem["kind"]>();
-  for (const issue of issues) {
-    if (!issueByQuestion.has(issue.questionId)) {
-      issueByQuestion.set(issue.questionId, issue.kind);
-    }
-  }
-
-  let autoGradedCount = 0;
-  let manualGradedCount = 0;
-  let totalScore = 0;
-  const groups = new Set<string>();
-
-  const rows: PaperQuestionOverviewRow[] = ordered.map((question, index) => {
-    const isAutoGraded = AUTO_GRADED_TYPES.has(question.questionType);
-    if (isAutoGraded) {
-      autoGradedCount += 1;
-    } else {
-      manualGradedCount += 1;
-    }
-    if (question.groupId) {
-      groups.add(question.groupId);
-    }
-    const score = roundScore(question.score ?? 0);
-    totalScore += score;
-
-    return {
-      id: question.id,
-      label: labels.get(question.id)?.label ?? String(index + 1),
-      questionType: question.questionType,
-      isAutoGraded,
-      promptPreview: plainPromptPreview(question.prompt ?? ""),
-      score,
-      issueKind: issueByQuestion.get(question.id),
-    };
-  });
-
-  return {
-    autoGradedCount,
-    manualGradedCount,
-    groupCount: groups.size,
-    averageScore: ordered.length > 0 ? roundScore(totalScore / ordered.length) : 0,
-    issueCount: issues.length,
-    rows,
-  };
-}
-
-export function buildCodingProblemOverview(
-  problems: readonly ContestProblemSummary[],
-): CodingProblemOverview {
-  const ordered = [...problems].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
-  let easyCount = 0;
-  let mediumCount = 0;
-  let hardCount = 0;
-  let unsetCount = 0;
-  let bankImportedCount = 0;
-  let totalScore = 0;
-
-  const rows: CodingProblemOverviewRow[] = ordered.map((problem, index) => {
-    const raw = problem.difficulty?.toLowerCase();
-    if (raw === "easy") easyCount += 1;
-    else if (raw === "medium") mediumCount += 1;
-    else if (raw === "hard") hardCount += 1;
-    else unsetCount += 1;
-
-    const fromBank = Boolean(problem.sourceBank);
-    if (fromBank) bankImportedCount += 1;
-
-    const maxScore = roundScore(problem.maxScore ?? 0);
-    totalScore += maxScore;
-
-    return {
-      id: problem.id,
-      problemId: problem.problemId,
-      label: problem.label || String.fromCharCode(65 + index),
-      title: problem.title,
-      maxScore,
-      difficulty: problem.difficulty,
-      fromBank,
-    };
-  });
-
-  return {
-    easyCount,
-    mediumCount,
-    hardCount,
-    unsetCount,
-    bankImportedCount,
-    averageScore: ordered.length > 0 ? roundScore(totalScore / ordered.length) : 0,
-    rows,
-  };
 }

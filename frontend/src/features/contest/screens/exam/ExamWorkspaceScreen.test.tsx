@@ -109,7 +109,7 @@ it("lists the four phases in the sidebar and marks the open one", async () => {
   start(root + "/proctor");
   const phases = within(await screen.findByRole("navigation", { name: "考試入口" })).getAllByRole("list")[0];
   const links = Array.from(phases.querySelectorAll(":scope > li > a"));
-  expect(links.map((link) => link.getAttribute("aria-current"))).toEqual([null, "step", null, null]);
+  expect(links.map((link) => link.getAttribute("aria-current"))).toEqual([null, "page", null, null]);
   expect(screen.getByRole("heading", { level: 1, name: "監考" })).toBeVisible();
   fireEvent.click(within(phases).getByRole("link", { name: /^成績/ }));
   await waitFor(() => expect(screen.getByTestId("location").textContent).toBe(root + "/results"));
@@ -119,7 +119,7 @@ it("keeps the exam's state and the phase counts in the sidebar", async () => {
   start(root + "/proctor");
   const sidebar = await screen.findByRole("navigation", { name: "考試入口" });
   expect(within(sidebar).getByText(/^剩 /)).toBeVisible();
-  expect(within(sidebar).getByRole("link", { name: "監考，2 人作答中" })).toHaveAttribute("aria-current", "step");
+  expect(within(sidebar).getByRole("link", { name: "監考，2 人作答中" })).toHaveAttribute("aria-current", "page");
   expect(within(sidebar).getByRole("link", { name: "準備，0 題" })).toBeVisible();
 });
 
@@ -133,7 +133,7 @@ it("opens a student over the current step from the address", async () => {
   start(root + "/proctor?student=42");
   expect(await screen.findByRole("dialog", { name: "Student 42" })).toBeVisible();
   expect(screen.getByText("Monitoring")).toBeVisible();
-  expect(screen.getByRole("link", { name: /^監考/ })).toHaveAttribute("aria-current", "step");
+  expect(screen.getByRole("link", { name: /^監考/ })).toHaveAttribute("aria-current", "page");
 });
 
 it("closes the student and stays on the step", async () => {
@@ -242,7 +242,7 @@ it("asks again after leaving the step", async () => {
   await screen.findByLabelText("Question editor");
   attemptEdit("Question editor");
   fireEvent.click(await screen.findByRole("button", { name: "繼續修改" }));
-  fireEvent.click(screen.getByRole("link", { name: /返回準備頁/ }));
+  fireEvent.click(within(screen.getByRole("navigation", { name: "考試入口" })).getByRole("link", { name: /^準備/ }));
   await screen.findByLabelText("Schedule editor");
   attemptEdit("Schedule editor");
   expect(await screen.findByRole("dialog")).toBeVisible();
@@ -344,15 +344,29 @@ it("shows the grading overview and list under grading and moves between them", a
   summary.mockResolvedValue({ questions: [] });
   start(root + "/grade");
   const sidebar = await screen.findByRole("navigation", { name: "考試入口" });
-  const overview = within(sidebar).getByRole("link", { name: "總覽" });
-  expect(overview).toHaveAttribute("aria-current", "page");
+  expect(within(sidebar).queryByRole("link", { name: "總覽" })).toBeNull();
+  expect(within(sidebar).getByRole("link", { name: /^批改(，|$)/ })).toHaveAttribute("aria-current", "page");
   fireEvent.click(within(sidebar).getByRole("link", { name: "批改列表" }));
   await waitFor(() => expect(screen.getByTestId("location").textContent).toBe(root + "/grade?mode=work"));
   expect(within(sidebar).getByRole("link", { name: "批改列表" })).toHaveAttribute("aria-current", "page");
   expect(screen.getByRole("heading", { level: 1, name: "批改列表" })).toBeVisible();
   expect(screen.queryByRole("link", { name: "返回批改頁" })).toBeNull();
-  fireEvent.click(within(sidebar).getByRole("link", { name: "總覽" }));
+  expect(within(sidebar).getByRole("link", { name: /^批改(，|$)/ })).toHaveAttribute("aria-current", "step");
+  fireEvent.click(within(sidebar).getByRole("link", { name: /^批改(，|$)/ }));
   await waitFor(() => expect(screen.getByTestId("location").textContent).toBe(root + "/grade"));
+});
+
+it("opens question editing under preparation and goes back to the preparation overview from its row", async () => {
+  start(root + "/publish");
+  const sidebar = await screen.findByRole("navigation", { name: "考試入口" });
+  fireEvent.click(within(sidebar).getByRole("link", { name: "題目編輯" }));
+  await waitFor(() => expect(screen.getByTestId("location").textContent).toBe(root + "/compose"));
+  expect(within(sidebar).getByRole("link", { name: "題目編輯" })).toHaveAttribute("aria-current", "page");
+  expect(within(sidebar).getByRole("link", { name: /^準備/ })).toHaveAttribute("aria-current", "step");
+  expect(screen.getByRole("heading", { level: 1, name: "題目編輯" })).toBeVisible();
+  expect(screen.queryByRole("link", { name: /返回準備頁/ })).toBeNull();
+  fireEvent.click(within(sidebar).getByRole("link", { name: /^準備/ }));
+  await waitFor(() => expect(screen.getByTestId("location").textContent).toBe(root + "/publish"));
 });
 
 it("goes back to the grading overview from the grading phase row", async () => {
@@ -376,7 +390,7 @@ it("opens the exam events as their own proctoring page, with a full sidebar", as
   fireEvent.click(within(sidebar).getByRole("link", { name: "異常事件" }));
   await waitFor(() => expect(screen.getByTestId("location").textContent).toBe(root + "/proctor?view=events"));
   expect(within(sidebar).getByRole("link", { name: "異常事件" })).toHaveAttribute("aria-current", "page");
-  expect(within(sidebar).getByRole("link", { name: "總覽" })).not.toHaveAttribute("aria-current");
+  expect(within(sidebar).getByRole("link", { name: /^監考(，|$)/ })).toHaveAttribute("aria-current", "step");
   expect(screen.getByRole("heading", { level: 1, name: "異常事件" })).toBeVisible();
   expect(within(sidebar).getByRole("heading", { level: 2 })).toBeVisible();
   fireEvent.click(within(sidebar).getByRole("link", { name: /^監考(，|$)/ }));
@@ -386,7 +400,7 @@ it("opens the exam events as their own proctoring page, with a full sidebar", as
 it("shows the proctoring overview and live view under proctoring and moves between them", async () => {
   start(root + "/proctor");
   const sidebar = await screen.findByRole("navigation", { name: "考試入口" });
-  expect(within(sidebar).getByRole("link", { name: "總覽" })).toHaveAttribute("aria-current", "page");
+  expect(within(sidebar).getByRole("link", { name: /^監考(，|$)/ })).toHaveAttribute("aria-current", "page");
   fireEvent.click(within(sidebar).getByRole("link", { name: "即時監考" }));
   await waitFor(() => expect(screen.getByTestId("location").textContent).toBe(root + "/proctor?mode=live"));
   expect(within(sidebar).getByRole("link", { name: "即時監考" })).toHaveAttribute("aria-current", "page");

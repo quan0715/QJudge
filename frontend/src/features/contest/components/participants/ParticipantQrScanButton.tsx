@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 import { Button, Modal } from "@carbon/react";
 import { Scan } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
@@ -14,9 +14,11 @@ interface ParticipantQrScanButtonProps {
   contestId: string;
   participants: ContestParticipant[];
   onSelect: (userId: string) => void;
+  /** Draws the button that opens the scanner, for bars with their own button style; it gets the label and the opener. */
+  renderTrigger?: (label: string, open: () => void) => ReactNode;
 }
 
-export default function ParticipantQrScanButton({ contestId, participants, onSelect }: ParticipantQrScanButtonProps) {
+export default function ParticipantQrScanButton({ contestId, participants, onSelect, renderTrigger }: ParticipantQrScanButtonProps) {
   const { t } = useTranslation("contest");
   const { showToast } = useToast();
   const [open, setOpen] = useState(false);
@@ -72,16 +74,20 @@ export default function ParticipantQrScanButton({ contestId, participants, onSel
     onDetected: handleDetected,
   });
 
+  const triggerLabel = t("adminOverview.screen.actions.studentQrScan", "掃描學生 QR");
+
   return (
     <>
-      <Button
-        kind="ghost"
-        size="md"
-        hasIconOnly
-        renderIcon={Scan}
-        iconDescription={t("adminOverview.screen.actions.studentQrScan", "掃描學生 QR")}
-        onClick={() => setOpen(true)}
-      />
+      {renderTrigger ? renderTrigger(triggerLabel, () => setOpen(true)) : (
+        <Button
+          kind="ghost"
+          size="md"
+          hasIconOnly
+          renderIcon={Scan}
+          iconDescription={triggerLabel}
+          onClick={() => setOpen(true)}
+        />
+      )}
       <Modal
         open={open}
         modalHeading={t("adminOverview.command.participants.studentQr.heading", "掃描學生 QR")}

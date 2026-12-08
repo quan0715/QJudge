@@ -1,6 +1,8 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ContestDetail, ContestProblemSummary } from "@/core/entities/contest.entity";
+import { ExamEditGuard } from "@/features/contest/screens/exam/ExamEditGuard";
+import { AppShell } from "@/shared/ui/kit";
 import CodingTestEditorLayout from "./CodingTestEditorLayout";
 
 const mocks = vi.hoisted(() => ({
@@ -132,7 +134,52 @@ describe("CodingTestEditorLayout", () => {
     fireEvent.click(screen.getByRole("button", { name: "下一題 B" }));
     expect(screen.getByTestId("embedded-editor")).toHaveAttribute("data-problem", "p2");
 
-    fireEvent.click(screen.getByTestId("contest-editor-open-source"));
+    fireEvent.click(screen.getByRole("button", { name: "新增題目" }));
     expect(screen.getByTestId("source-panel-mock")).toHaveAttribute("data-initial-tab", "add");
+    expect(screen.getByRole("button", { name: "新增題目" })).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("lists the problems in the shared question list and saves a move", async () => {
+    render(<CodingTestEditorLayout contestId="c1" contest={makeContest(problems)} header={null} />);
+
+    const list = screen.getByRole("navigation", { name: "題目" });
+    expect(screen.getByRole("navigation", { name: "題目工具" })).toHaveTextContent("3 題");
+    expect(list).toHaveTextContent("Valid Parentheses");
+
+    fireEvent.click(screen.getByRole("button", { name: "下移" }));
+    await waitFor(
+      () =>
+        expect(mocks.reorderContestProblems).toHaveBeenCalledWith("c1", [
+          { id: "p2", order: 0 },
+          { id: "p1", order: 1 },
+          { id: "p3", order: 2 },
+        ]),
+      { timeout: 2000 },
+    );
+  });
+
+  it("lets a teacher open the question sources while editing is guarded", () => {
+    const onAttempt = vi.fn();
+    render(
+      <ExamEditGuard active onAttempt={onAttempt}>
+        <CodingTestEditorLayout contestId="c1" contest={makeContest(problems)} header={null} />
+      </ExamEditGuard>,
+    );
+    const add = screen.getByRole("button", { name: "新增題目" });
+    fireEvent.pointerDown(add);
+    fireEvent.click(add);
+    expect(onAttempt).not.toHaveBeenCalled();
+    expect(screen.getByTestId("source-panel-mock")).toBeVisible();
+  });
+
+  it("shows the problem list as the sidebar's second level in the exam workspace", () => {
+    render(
+      <AppShell sidebar={<a href="/prepare">準備</a>}>
+        <CodingTestEditorLayout contestId="c1" contest={makeContest(problems)} header={null} workspace />
+      </AppShell>,
+    );
+    const list = screen.getByRole("complementary", { name: "題目" });
+    expect(screen.getByRole("heading", { name: "題目編輯" })).toBeVisible();
+    expect(screen.getByRole("main", { name: "題目編輯" })).not.toContainElement(list);
   });
 });

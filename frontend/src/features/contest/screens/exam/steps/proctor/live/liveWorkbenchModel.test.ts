@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ContestParticipant } from "@/core/entities/contest.entity";
 import type { LiveTargetSnapshot } from "@/core/entities/liveMonitoring.entity";
-import { pageCount, pageOf, pageRows, resolveFocus, screenRoster, withFocus } from "./liveWorkbenchModel";
+import { gridLayout, pageCount, pageOf, pageRows, resolveFocus, screenRoster, withFocus } from "./liveWorkbenchModel";
 
 const person = (userId: string, displayName: string) => ({ userId, username: "u" + userId, displayName }) as ContestParticipant;
 const snapshot = (targets: Array<[string, string[]]>): LiveTargetSnapshot => ({
@@ -41,5 +41,24 @@ describe("focus in the address", () => {
     expect(resolveFocus(new URLSearchParams("mode=live"))).toBeNull();
     expect(withFocus(new URLSearchParams("mode=live"), "7").toString()).toBe("mode=live&focus=7");
     expect(withFocus(new URLSearchParams("mode=live&focus=7"), null).toString()).toBe("mode=live");
+  });
+});
+
+describe("gridLayout", () => {
+  it("fits a few students on one page, as large as the area allows", () => {
+    expect(gridLayout(4, 1200, 800)).toEqual({ columns: 2, rows: 2, perPage: 4 });
+    expect(gridLayout(1, 1200, 800)).toEqual({ columns: 1, rows: 1, perPage: 1 });
+  });
+
+  it("pages a full room at the smallest readable window size", () => {
+    expect(gridLayout(32, 1200, 800)).toEqual({ columns: 3, rows: 3, perPage: 9 });
+  });
+
+  it("uses more columns on a wider area", () => {
+    expect(gridLayout(32, 1800, 800).columns).toBeGreaterThan(3);
+  });
+
+  it("falls back to four windows before the area is measured", () => {
+    expect(gridLayout(10, 0, 0)).toEqual({ columns: 2, rows: 2, perPage: 4 });
   });
 });

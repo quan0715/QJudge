@@ -232,17 +232,12 @@ button.window {
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-rows: repeat(2, minmax(12rem, 1fr));
+  grid-template-columns: repeat(var(--grid-columns, 2), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--grid-rows, 2), minmax(0, 1fr));
   gap: $gap;
   padding: $gap;
   min-height: 0;
   overflow: auto;
-}
-
-.grid[data-size="9"] {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  grid-template-rows: repeat(3, minmax(10rem, 1fr));
 }
 
 .empty {
@@ -284,17 +279,24 @@ button.window {
   min-height: 0;
 }
 
-// Thumbnails keep the grid's page width, so a short last page does not stretch them.
+// Everyone sharing a screen, one fixed-size thumbnail each, scrolling sideways.
 .strip {
   grid-area: strip;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  display: flex;
   gap: $gap;
+  min-width: 0;
   min-height: 0;
-}
+  // Room for the selected and focus outlines, which sit 4px outside a thumbnail and would be clipped by the scroll.
+  padding: 4px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
 
-.strip[data-size="9"] {
-  grid-template-columns: repeat(9, minmax(0, 1fr));
+  > * {
+    flex: 0 0 auto;
+    width: auto;
+    height: 100%;
+    aspect-ratio: 16 / 10;
+  }
 }
 
 .panel {
@@ -423,17 +425,10 @@ button.window {
     height: auto;
     overflow: auto;
   }
-
-  .grid[data-size="9"] {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-rows: none;
-    grid-auto-rows: 12rem;
-  }
 }
 
 @media (max-width: 640px) {
-  .grid,
-  .grid[data-size="9"] {
+  .grid {
     grid-template-columns: repeat(1, minmax(0, 1fr));
     grid-template-rows: none;
     grid-auto-rows: 13rem;
@@ -460,17 +455,28 @@ button.window {
   background: var(--qj-surface-muted);
 }
 
+/* Flush with the header: the count, search and filter, then refresh at the edge. */
 .headerControls {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--qj-space-3);
+  display: flex;
+  align-self: stretch;
+  align-items: stretch;
+  height: var(--qj-bar);
+
+  .summary {
+    display: flex;
+    align-items: center;
+    padding: 0 var(--qj-space-4);
+  }
 }
 
-.headerDivider {
+.find {
+  display: flex;
+  align-items: stretch;
   flex: none;
-  width: 1px;
-  height: 18px;
-  background: var(--qj-border);
+
+  > * {
+    flex-shrink: 0;
+  }
 }
 
 .bar {
@@ -492,21 +498,9 @@ button.window {
   font-variant-numeric: tabular-nums;
 }
 
-.controls,
-.sizes {
+.controls {
   display: inline-flex;
   align-items: center;
-}
-
-.sizes .squareButton {
-  padding: 0 var(--qj-space-3);
-  font-size: 13px;
-
-  &[aria-pressed="true"] {
-    background: var(--qj-brand-soft);
-    color: var(--qj-brand);
-    font-weight: 500;
-  }
 }
 
 .notice {
@@ -520,4 +514,31 @@ button.window {
 .body {
   flex: 1;
   min-height: 0;
+}
+
+.emptyState {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--qj-space-2);
+  height: 100%;
+  min-height: 16rem;
+  color: var(--qj-text-muted);
+  text-align: center;
+}
+
+.emptyTitle {
+  margin: var(--qj-space-2) 0 0;
+  color: var(--qj-text);
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.emptyDetail {
+  margin: 0;
+  color: var(--qj-text-secondary);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
 }

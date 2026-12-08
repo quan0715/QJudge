@@ -18,20 +18,45 @@ import {
 } from "@/infrastructure/api/repositories";
 import { useToast } from "@/shared/contexts";
 import { usePublishPageContext } from "@/shared/contexts/PageContextProvider";
+import { QuestionListAddButton, QuestionListRail, type QuestionListMove } from "@/features/contest/components/questionList/QuestionListRail";
+import { useAppShellSecondaryDocked } from "@/shared/ui/kit";
 import styles from "./CodingCompose.module.scss";
-import CodingProblemListPanel from "./CodingProblemListPanel";
 import EmbeddedProblemEditor from "./EmbeddedProblemEditor";
 import QuestionSourcePanel from "./QuestionSourcePanel";
 import { codingProblemPageContext } from "./editorPageContext";
 import useToolbarSaveStatus from "./hooks/useToolbarSaveStatus";
-import type { QuestionSourceDragItem } from "./questionSource.types";
 
 interface CodingTestEditorLayoutProps {
   contestId: string;
   contest: ContestDetail;
   header: React.ReactNode;
   registerBeforeLeave?: (flush: (() => Promise<void>) | null) => void;
+  /** In the exam workspace the problem list is the sidebar's second level. */
+  workspace?: boolean;
 }
+
+type SourceItem =
+  | { kind: "bank_question"; questionBankId: string; questionId: string }
+  | { kind: "coding_template"; title: string };
+
+const PLACEHOLDER_PROBLEM_TITLE = /^test\s*-\s*q\d+$/i;
+
+const problemDisplayTitle = (problem: ContestProblemSummary): string => {
+  const rawTitle = (problem.title || "").trim();
+  if (rawTitle.length > 0 && !PLACEHOLDER_PROBLEM_TITLE.test(rawTitle)) return rawTitle;
+  return problem.label ? `Problem ${problem.label}` : "Untitled Problem";
+};
+
+/** The order after a move: the problem taken out and put back beside its neighbour. */
+const applyMove = (list: ContestProblemSummary[], { key, neighborKey, position }: QuestionListMove) => {
+  const moving = list.find((problem) => problem.id === key);
+  if (!moving) return list;
+  const rest = list.filter((problem) => problem.id !== key);
+  const at = rest.findIndex((problem) => problem.id === neighborKey);
+  if (at < 0) return list;
+  rest.splice(position === "before" ? at : at + 1, 0, moving);
+  return rest;
+};
 
 const sortProblems = (rows: ContestProblemSummary[]): ContestProblemSummary[] =>
   [...rows].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
@@ -70,6 +95,7 @@ const CodingTestEditorLayout: React.FC<CodingTestEditorLayoutProps> = ({
   contest,
   header,
   registerBeforeLeave,
+  workspace = false,
 }) => {
   const { t } = useTranslation("contest");
   const { showToast } = useToast();
@@ -85,14 +111,13 @@ const CodingTestEditorLayout: React.FC<CodingTestEditorLayoutProps> = ({
     setSyncedProblems(contest.problems);
     setOrderedProblems(sortProblems(contest.problems ?? []));
   }
-  const [sourceDragItem, setSourceDragItem] = useState<QuestionSourceDragItem | null>(null);
-  const [sourceDropHover, setSourceDropHover] = useState(false);
   const [sourcePanelExpanded, setSourcePanelExpanded] = useState(false);
   const [sourceInitialTab, setSourceInitialTab] = useState<"add" | "bank">("add");
-  const [viewReorderPointerDepth, setViewReorderPointerDepth] = useState(0);
 
   const mainRef = useRef<HTMLElement>(null);
   const reorderTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const railDocked = useAppShellSecondaryDocked() && workspace;
 
   const effectiveSelectedId =
     selectedId && orderedProblems.some((p) => p.id === selectedId)
@@ -111,10 +136,6 @@ const CodingTestEditorLayout: React.FC<CodingTestEditorLayoutProps> = ({
       : undefined;
 
   usePublishPageContext(selectedProblem ? codingProblemPageContext(selectedProblem) : null);
-
-  const onReorderPointerSessionChange = useCallback((delta: 1 | -1) => {
-    setViewReorderPointerDepth((d) => Math.max(0, d + delta));
-  }, []);
 
   const questionEditLocked = !!contest.questionEditLocked;
   const lockedReason = t(
@@ -314,7 +335,7 @@ const CodingTestEditorLayout: React.FC<CodingTestEditorLayoutProps> = ({
   );
 
   const handleInsertFromSource = useCallback(
-    async (targetIndex: number, sourceItem: QuestionSourceDragItem) => {
+    async (targetIndex: number, sourceItem: SourceItem) => {
       if (sourceItem.kind === "bank_question") {
         await insertImportedProblemAt(targetIndex, async () => {
           await listSave.track(() =>
@@ -397,47 +418,56 @@ const CodingTestEditorLayout: React.FC<CodingTestEditorLayoutProps> = ({
     setSourcePanelExpanded(true);
   };
 
+  const saveText =
+    listSave.status === "saving"
+      ? t("examWorkspace.publish.saving", "儲存中…")
+      : listSave.status === "saved"
+        ? t("examWorkspace.publish.saved", "已儲存")
+        : listSave.status === "error"
+          ? t("answering.status.error", "儲存失敗")
+          : null;
+  const addLabel = t("workbench.edit.addQuestion", "新增題目");
+
   return (
-    <div className={styles.root}>
-      <CodingProblemListPanel
+    <div className={styles.root} data-rail-docked={railDocked || undefined}>
+      <QuestionListRail
+        label={t("workbench.edit.questions", "題目")}
+        title={workspace ? t("examWorkspace.sidebar.compose", "題目編輯") : undefined}
         header={header ? <div className={styles.legacyWorkbenchHeader}>{header}</div> : undefined}
-        problems={orderedProblems}
-        selectedId={effectiveSelectedId}
+        count={orderedProblems.length}
+        rows={orderedProblems.map((problem, index) => ({
+          key: problem.id,
+          label: `${problem.label || labelForContestProblemOrder(index)}.`,
+          title: problemDisplayTitle(problem),
+        }))}
+        activeKey={effectiveSelectedId}
         locked={questionEditLocked}
         loading={contestLoading && orderedProblems.length === 0}
-        saveStatus={listSave.status}
-        sourcePanelOpen={sourcePanelExpanded}
-        onToggleSourcePanel={() => toggleSourcePanel("add")}
+        addAction={
+          <QuestionListAddButton
+            label={addLabel}
+            open={sourcePanelExpanded}
+            navigation
+            testId="contest-editor-open-source"
+            onClick={() => toggleSourcePanel("add")}
+          />
+        }
+        footer={
+          saveText ? (
+            <span className={styles.saveStatus} data-state={listSave.status} role="status">
+              {saveText}
+            </span>
+          ) : undefined
+        }
         onSelect={setSelectedId}
-        onReorder={handleReorder}
-        onReorderPointerSessionChange={onReorderPointerSessionChange}
+        onMove={(move) => handleReorder(applyMove(orderedProblems, move))}
       />
 
       <div className={styles.mainArea}>
         <main
           ref={mainRef}
           aria-label={t("workbench.edit.editor", "題目編輯")}
-          className={[
-            styles.main,
-            sourceDropHover ? styles.mainDropActive : "",
-            viewReorderPointerDepth > 0 ? styles.reorderPointerScrollLock : "",
-          ]
-            .filter(Boolean)
-            .join(" ")}
-          onDragOver={(event) => {
-            if (!sourceDragItem || questionEditLocked) return;
-            event.preventDefault();
-            setSourceDropHover(true);
-          }}
-          onDragLeave={() => setSourceDropHover(false)}
-          onDrop={(event) => {
-            if (!sourceDragItem || questionEditLocked) return;
-            event.preventDefault();
-            const dropped = sourceDragItem;
-            setSourceDragItem(null);
-            setSourceDropHover(false);
-            void handleInsertFromSource(orderedProblems.length, dropped);
-          }}
+          className={styles.main}
         >
           <div className={styles.canvasShell}>
             {questionEditLocked && (
@@ -555,18 +585,11 @@ const CodingTestEditorLayout: React.FC<CodingTestEditorLayoutProps> = ({
                 initialTab={sourceInitialTab}
                 onClose={() => setSourcePanelExpanded(false)}
                 onAddTemplate={handleAddTemplate}
-                onDragStart={(item) => setSourceDragItem(item)}
-                onDragEnd={() => {
-                  setSourceDragItem(null);
-                  setSourceDropHover(false);
-                }}
                 onAddBankQuestion={(item) => {
                   void handleInsertFromSource(orderedProblems.length, {
                     kind: "bank_question",
-                    category: "coding",
                     questionBankId: item.questionBankId,
                     questionId: item.questionId,
-                    title: item.title,
                   });
                 }}
               />

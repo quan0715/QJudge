@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ContestDetail } from "@/core/entities/contest.entity";
+import { formatDateTime } from "@/i18n/dateUtils";
 import { StatusIndicator, type StatusTone } from "@/shared/ui/kit";
 import { formatExamDuration, formatExamTime } from "../../../utils/examWorkspaceFormat";
-import { examClockState, formatCountdown, type ExamClockState } from "./clockModel";
+import { examClockState, formatClockTime, formatCountdown, type ExamClockState } from "./clockModel";
 import styles from "./ExamClock.module.scss";
 
 type Props = {
@@ -21,6 +22,7 @@ const TONE: Record<ExamClockState["kind"], StatusTone> = {
 };
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+const DAY_FORMAT = { month: "long", day: "numeric", weekday: "short" } as const;
 const RING = 28;
 const RING_R = 11;
 const RING_C = 2 * Math.PI * RING_R;
@@ -77,17 +79,26 @@ export function ExamClock({ contest, variant }: Props) {
       : state.kind === "countdown" || state.kind === "scheduled" ? t("examWorkspace.proctor.clockStartsIn")
       : state.kind === "ended" ? t("examWorkspace.proctor.clockEnded")
       : t("examWorkspace.overview.draft");
+    // Before and during the exam the big figure counts down; afterwards it is how long the exam ran.
     const value =
       state.kind === "running" || state.kind === "countdown" ? time(state.remainingMs)
       : state.kind === "scheduled" ? formatExamTime(contest.startTime)
+      : state.kind === "ended" ? formatExamDuration(Math.round((endMs - startMs) / 60_000), t)
       : null;
+    const sameDay = new Date(startMs).toDateString() === new Date(endMs).toDateString();
     return (
       <div className={styles.board} data-kind={state.kind}>
         <span className={styles.boardLabel}>{label}</span>
         {value && <span className={styles.boardValue}>{value}</span>}
-        {bar}
-        {state.kind === "ended" && (
-          <span className={styles.boardNote}>{t("examWorkspace.sidebar.endedAt", { time: formatExamTime(contest.endTime) })}</span>
+        {state.kind !== "draft" && (
+          <div className={styles.boardWindow}>
+            {bar || <div className={styles.track} aria-hidden="true">{state.kind === "ended" && <span className={styles.fillDone} />}</div>}
+            <div className={styles.boardEnds}>
+              <span>{sameDay ? formatClockTime(startMs) : formatExamTime(contest.startTime)}</span>
+              {sameDay && <span className={styles.boardDate}>{formatDateTime(startMs, DAY_FORMAT)}</span>}
+              <span>{sameDay ? formatClockTime(endMs) : formatExamTime(contest.endTime)}</span>
+            </div>
+          </div>
         )}
       </div>
     );
@@ -97,7 +108,6 @@ export function ExamClock({ contest, variant }: Props) {
     <div className={styles.line} data-kind={state.kind}>
       <span className={styles.lineText}>
         <StatusIndicator tone={TONE[state.kind]}>{line}</StatusIndicator>
-        {state.kind === "ended" && <span className={styles.note}>{formatExamTime(contest.endTime)}</span>}
       </span>
       {bar}
     </div>

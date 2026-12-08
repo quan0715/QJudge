@@ -242,21 +242,6 @@ def build_live_identity(
     return f"qj-{digest[:48]}"
 
 
-def _current_live_run(contest: Contest) -> ExamIntegrityRun:
-    run = (
-        ExamIntegrityRun.objects.filter(
-            contest=contest,
-            data_state=ExamIntegrityRun.DataState.OPEN,
-            session_state__in=LIVE_SESSION_STATES,
-        )
-        .order_by("-created_at")
-        .first()
-    )
-    if run is None:
-        raise LiveMonitoringConflict()
-    return run
-
-
 def _allowed_sources(run: ExamIntegrityRun) -> tuple[str, ...]:
     if run.policy_snapshot["webcam_required"]:
         return LIVE_SOURCES
@@ -349,7 +334,12 @@ def _publisher_scope(request, contest: Contest, config: LiveKitConfig) -> LiveSc
 def _subscriber_scope(request, contest: Contest, config: LiveKitConfig) -> LiveScope:
     if not can_manage_contest(request.user, contest):
         raise LiveMonitoringForbidden()
-    run = _current_live_run(contest)
+    # Imported here: live_monitoring_presence imports this module.
+    from apps.contests.services.live_monitoring_presence import live_run_for_manager
+
+    run = live_run_for_manager(contest, request.user.id)
+    if run is None:
+        raise LiveMonitoringConflict()
     device_id = get_device_id(request)
     identity = build_live_identity(
         config=config,

@@ -32,7 +32,7 @@ async function gesture(page: Page, source: Locator, dy: number, touch: boolean, 
 test("content swipes scroll without changing order or saving, including groups and locked papers", async ({ page, isMobile }) => {
   for (const locked of [false, true]) {
     await page.goto(`${fixture}${locked ? "?locked" : ""}`);
-    const list = page.getByRole("navigation", { name: "題目" });
+    const list = page.getByRole("navigation", { name: "題目", exact: true });
     const before = await keys(page);
     if (isMobile) {
       for (const key of ["q1", "g", "c1"]) {
@@ -86,7 +86,7 @@ test("pending save blocks a second drag but leaves content scrollable", async ({
   await gesture(page, handle(page, "q1"), 190, isMobile);
   await expect(page.getByLabel("儲存次數")).toHaveText("1");
   await expect(handle(page, "g")).toBeDisabled();
-  const list = page.getByRole("navigation", { name: "題目" });
+  const list = page.getByRole("navigation", { name: "題目", exact: true });
   const target = content(page, "q2");
   await target.scrollIntoViewIfNeeded();
   const startScroll = await list.evaluate((node) => node.scrollTop);
