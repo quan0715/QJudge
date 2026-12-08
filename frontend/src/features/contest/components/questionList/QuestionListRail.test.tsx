@@ -36,14 +36,24 @@ function setup(props: Partial<Parameters<typeof QuestionListRail>[0]> = {}) {
 }
 
 describe("QuestionListRail", () => {
-  it("keeps the full score and adding on one bar, with the list as the only view", () => {
+  it("puts adding above the first question and the full score below the list", () => {
     setup();
-    const bar = screen.getByRole("navigation", { name: "題目工具" });
-    expect(within(bar).getByText("滿分 20")).toBeVisible();
-    expect(within(bar).queryByText(/題$/)).toBeNull();
-    expect(within(bar).getByRole("button", { name: "新增題目" })).toBeVisible();
+    const list = screen.getByRole("navigation", { name: "題目" });
+    const add = screen.getByRole("button", { name: "新增題目" });
+    const total = screen.getByText("滿分 20");
+    expect(screen.queryByRole("navigation", { name: "題目工具" })).toBeNull();
+    expect(add.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(list.compareDocumentPosition(total) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.queryByRole("button", { name: "格陣" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "清單" })).toBeNull();
+  });
+
+  it("names each question's type on its own line above the title", () => {
+    setup({ rows: [{ key: "a", label: "1.", title: "救救小百", iconLabel: "單選題", icon: () => <svg />, score: 4 }] });
+    const row = document.querySelector<HTMLElement>('[data-row-key="a"]')!;
+    const type = within(row).getByText("單選題");
+    const title = within(row).getByText("救救小百");
+    expect(type.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(type.closest("[data-line]")).not.toBe(title.closest("[data-line]"));
   });
 
   it("shows each question's score on its row", () => {

@@ -1664,7 +1664,6 @@
   },
   "examEditor": {
     "fullScore": "滿分 {{score}}",
-    "addShort": "新增",
     "actions": {
       "copy": "複製",
       "delete": "刪除",

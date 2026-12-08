@@ -1664,7 +1664,6 @@
   },
   "examEditor": {
     "fullScore": "Full score {{score}}",
-    "addShort": "Add",
     "actions": {
       "copy": "Copy",
       "delete": "Delete",

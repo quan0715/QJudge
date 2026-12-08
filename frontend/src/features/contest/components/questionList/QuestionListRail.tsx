@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ComponentType, type ReactNode, type R
 import { Add, Close, Draggable, WarningAlt } from "@carbon/icons-react";
 import { Reorder, useDragControls } from "motion/react";
 import { useTranslation } from "react-i18next";
-import { AppShellSecondary, FlushToolbar, ToolbarDivider, ToolbarSegment, ToolbarSpacer } from "@/shared/ui/kit";
+import { AppShellSecondary } from "@/shared/ui/kit";
 import styles from "./QuestionListRail.module.scss";
 
 /** One line of an exam's question list. A group holds the rows whose `parentKey` is its key. */
@@ -27,7 +27,7 @@ export interface QuestionListMove {
   parentKey?: string;
 }
 
-/** The list's add action: a labelled bar button, so adding a question is easy to spot. */
+/** The list's add action: a full-width row above the first question, so adding is easy to spot. */
 export function QuestionListAddButton({
   label,
   open = false,
@@ -48,12 +48,12 @@ export function QuestionListAddButton({
   buttonRef?: Ref<HTMLButtonElement>;
   onClick(): void;
 }) {
-  const { t } = useTranslation("contest");
   const Icon = open && !popup ? Close : Add;
   return (
-    <ToolbarSegment
+    <button
+      type="button"
       className={styles.add}
-      buttonRef={buttonRef}
+      ref={buttonRef}
       disabled={disabled}
       data-navigation={navigation ? "" : undefined}
       data-testid={testId}
@@ -64,8 +64,8 @@ export function QuestionListAddButton({
       onClick={onClick}
     >
       <Icon size={16} aria-hidden="true" />
-      <span aria-hidden="true">{t("examEditor.addShort", "新增")}</span>
-    </ToolbarSegment>
+      <span aria-hidden="true">{label}</span>
+    </button>
   );
 }
 
@@ -81,7 +81,7 @@ export interface QuestionListRailProps {
   activeKey: string | null;
   loading?: boolean;
   emptyText?: string;
-  /** A square bar button, after the view switch. */
+  /** Sits in its own row above the first question. */
   addAction?: ReactNode;
   footer?: ReactNode;
   onSelect(key: string): void;
@@ -91,7 +91,7 @@ export interface QuestionListRailProps {
 const siblingsOf = (row: QuestionListRow, list: QuestionListRow[]) =>
   list.filter((item) => item.parentKey === row.parentKey);
 
-/** The question list every exam type shares: a flush bar, then the list. */
+/** The question list every exam type shares: adding on top, the list, the full score at the foot. */
 export function QuestionListRail({
   label,
   title,
@@ -254,18 +254,12 @@ export function QuestionListRail({
     <aside className={styles.rail} data-level={title ? "secondary" : undefined} aria-label={label}>
       {title && <h2 className={styles.title}>{title}</h2>}
       {header && <div className={styles.header}>{header}</div>}
-      <FlushToolbar label={t("workbench.edit.railTools", "題目工具")}>
-        <p className={styles.count}>{t("examEditor.fullScore", "滿分 {{score}}", { score: total })}</p>
-        <ToolbarSpacer />
-        {addAction && (
-          <>
-            <ToolbarDivider />
-            {addAction}
-          </>
-        )}
-      </FlushToolbar>
+      {addAction && <div className={styles.addRow}>{addAction}</div>}
       {list}
-      {footer && <div className={styles.footer}>{footer}</div>}
+      <div className={styles.footer}>
+        <p className={styles.total}>{t("examEditor.fullScore", "滿分 {{score}}", { score: total })}</p>
+        {footer}
+      </div>
     </aside>
   );
 
@@ -363,13 +357,18 @@ function QuestionListEntry({
           onClick={onSelect}
           className={styles.select}
         >
-          <span className={styles.label}>{row.label}</span>
           {Icon && (
-            <span className={styles.icon} role="img" aria-label={row.iconLabel} title={row.iconLabel}>
-              <Icon size={15} />
+            <span className={styles.icon} aria-hidden="true">
+              <Icon size={16} />
             </span>
           )}
-          <span className={styles.rowTitle} title={row.title}>{row.title}</span>
+          <span className={styles.body}>
+            <span className={styles.meta} data-line="meta">
+              <span className={styles.label}>{row.label}</span>
+              {row.iconLabel && <span>{row.iconLabel}</span>}
+            </span>
+            <span className={styles.rowTitle} data-line="title" title={row.title}>{row.title}</span>
+          </span>
           {row.score != null && (
             <span className={styles.score}>{row.score}</span>
           )}

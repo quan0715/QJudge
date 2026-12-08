@@ -102,8 +102,7 @@ describe("edit rail", () => {
     });
     expect(within(question).getByText("Prompt q1")).toBeVisible();
     expect(question).toHaveAttribute("aria-current", "page");
-    expect(within(question).getByRole("img", { name: "單選題" })).toBeVisible();
-    expect(within(question).queryByText("單選題")).toBeNull();
+    expect(within(question).getByText("單選題")).toBeVisible();
     expect(within(question).getByText("5")).toBeVisible();
     expect(screen.getAllByRole("button", { name: /拖曳排序/ })).toHaveLength(5);
     expect(
@@ -215,12 +214,11 @@ describe("edit rail", () => {
       position: "after",
     });
   });
-  it("keeps the full score and adding a question on one bar, without a grid view", () => {
+  it("shows the full score and opens the add menu from its own row", () => {
     render(<WorkbenchEditRail {...base()} />);
-    const bar = screen.getByRole("navigation", { name: "題目工具" });
-    expect(within(bar).getByText("滿分 20")).toBeVisible();
+    expect(screen.getByText("滿分 20")).toBeVisible();
     expect(screen.queryByRole("button", { name: "格陣" })).toBeNull();
-    const add = within(bar).getByRole("button", { name: "新增題目" });
+    const add = screen.getByRole("button", { name: "新增題目" });
     expect(add).toHaveAttribute("aria-haspopup", "menu");
     fireEvent.click(add);
     expect(screen.getByRole("menu", { name: "新增題目" })).toBeVisible();

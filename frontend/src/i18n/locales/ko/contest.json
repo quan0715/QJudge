@@ -1664,7 +1664,6 @@
   },
   "examEditor": {
     "fullScore": "만점 {{score}}",
-    "addShort": "추가",
     "actions": {
       "copy": "복사",
       "delete": "삭제",

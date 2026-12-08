@@ -143,7 +143,7 @@ describe("CodingTestEditorLayout", () => {
     render(<CodingTestEditorLayout contestId="c1" contest={makeContest(problems)} header={null} />);
 
     const list = screen.getByRole("navigation", { name: "題目" });
-    expect(screen.getByRole("navigation", { name: "題目工具" })).toHaveTextContent("滿分 300");
+    expect(screen.getByText("滿分 300")).toBeVisible();
     expect(list).toHaveTextContent("Valid Parentheses");
 
     fireEvent.keyDown(screen.getAllByRole("button", { name: /拖曳排序/ })[0], { key: "ArrowDown" });
@@ -164,7 +164,7 @@ describe("CodingTestEditorLayout", () => {
     const row = (key: string) => document.querySelector<HTMLElement>(`[data-row-key="${key}"]`)!;
     expect(within(row("p2")).getByText("40")).toBeVisible();
     expect(within(row("p3")).getByText("100")).toBeVisible();
-    expect(screen.getByRole("navigation", { name: "題目工具" })).toHaveTextContent("滿分 240");
+    expect(screen.getByText("滿分 240")).toBeVisible();
   });
 
   it("lets a teacher open the question sources while editing is guarded", () => {
