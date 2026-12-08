@@ -66,7 +66,7 @@ function Fixture() {
     <div style={{ height: "100dvh", display: "flex", flexDirection: "column" }}>
       <Button onClick={() => setSharing(!sharing)}>Toggle sharing</Button>
       <LiveGrid roster={screenRoster(participants, snapshot)} snapshot={snapshot} transport={transport}
-        state="connected" size={size} page={page} onPage={setPage} onFocus={() => {}} />
+        state="connected" layout={size === 9 ? { columns: 3, rows: 3, perPage: 9 } : { columns: 2, rows: 2, perPage: 4 }} page={page} onPage={setPage} onFocus={() => {}} />
     </div>
   </Theme>;
 }

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("switches grid size and returns from a focused student to the same page", async ({ page }) => {
+test("fits the grid to the screen and returns from a focused student to the same page", async ({ page }) => {
   await page.route("**/api/v1/contests/fixtures/**", route => {
     const path = new URL(route.request().url()).pathname;
     if (path.endsWith("/targets/")) return route.fulfill({ json: { targets:
@@ -10,19 +10,15 @@ test("switches grid size and returns from a focused student to the same page", a
     return route.fulfill({ status: 404, json: {} });
   });
   await page.goto("/tests/browser/fixtures/proctor-grid.html?panel");
-  const four = page.getByRole("button", { name: "4 格" });
-  const nine = page.getByRole("button", { name: "9 格" });
-  await expect(four).toHaveAttribute("aria-pressed", "true");
-  await nine.click();
-  await expect(page.getByRole("button", { name: /Student/ })).toHaveCount(9);
-  await page.getByRole("button", { name: "下一頁" }).click();
+  const tiles = page.getByRole("button", { name: /Student/ });
+  await expect(tiles.first()).toBeVisible();
+  const next = page.getByRole("button", { name: "下一頁" });
   const last = page.getByRole("button", { name: /Student 13/ });
+  while (!(await last.isVisible()) && await next.isEnabled()) await next.click();
   await last.click();
   await expect(page.getByRole("complementary", { name: "Student 13" })).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(nine).toHaveAttribute("aria-pressed", "true");
   await expect(last).toBeVisible();
-  await expect(page.getByRole("button", { name: /Student/ })).toHaveCount(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
