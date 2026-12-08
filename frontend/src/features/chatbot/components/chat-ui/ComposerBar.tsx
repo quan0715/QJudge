@@ -42,9 +42,10 @@ interface ComposerBarProps {
   disabled?: boolean;
   placeholder?: string;
   sessionNotice?: string | null;
-  modelNotice?: string | null;
-  /** Reloads the model list; shown as the notice action when set. */
-  onModelNoticeRetry?: () => void;
+  /** One line above the input: a model problem or a failed run. */
+  notice?: string | null;
+  /** Shown as the notice action when set (reload the models, or retry a failed run). */
+  onNoticeRetry?: () => void;
   /** Session-scoped messages to feed SessionBadges (todo/artifact). */
   messages?: readonly CopilotMessage[];
   /** Where the next message will say the user is; null hides the chip. */
@@ -70,8 +71,8 @@ export function ComposerBar({
   disabled = false,
   placeholder,
   sessionNotice,
-  modelNotice,
-  onModelNoticeRetry,
+  notice,
+  onNoticeRetry,
   messages,
   pageContextLabel,
   onDismissPageContext,
@@ -145,7 +146,7 @@ export function ComposerBar({
     !disabled &&
     !isStreaming &&
     !hasUploadingAttachment;
-  const hasStatusBlock = Boolean(sessionNotice || modelNotice);
+  const hasStatusBlock = Boolean(sessionNotice || notice);
   const canUpload = !disabled && !isStreaming && !hasUploadingAttachment;
 
   const handlePickFile = useCallback(() => {
@@ -171,24 +172,24 @@ export function ComposerBar({
       {isStreaming && <ThinkingIndicator messages={messages} />}
       {hasStatusBlock && (
         <div className={styles.statusStack}>
-          {modelNotice && flush && (
+          {notice && flush && (
             <p className={styles.flushNotice} role="alert">
               <WarningAltFilled size={16} aria-hidden="true" className={styles.flushNoticeIcon} />
-              <span className={styles.flushNoticeText}>{modelNotice}</span>
-              {onModelNoticeRetry && (
-                <button type="button" className={styles.flushRetry} onClick={onModelNoticeRetry}>
+              <span className={styles.flushNoticeText}>{notice}</span>
+              {onNoticeRetry && (
+                <button type="button" className={styles.flushRetry} onClick={onNoticeRetry}>
                   {t("ui.retry")}
                 </button>
               )}
             </p>
           )}
-          {modelNotice && !flush && (
+          {notice && !flush && (
             <Callout
               kind="warning"
               lowContrast
-              title={modelNotice}
-              actionButtonLabel={onModelNoticeRetry ? t("ui.retry") : undefined}
-              onActionButtonClick={onModelNoticeRetry}
+              title={notice}
+              actionButtonLabel={onNoticeRetry ? t("ui.retry") : undefined}
+              onActionButtonClick={onNoticeRetry}
             />
           )}
           {sessionNotice && (

@@ -5,6 +5,11 @@ export interface QJudgeChatPresentationValue {
   /** Docked beside the shell's main card: the header joins the top bar, the body is a card. */
   docked?: boolean;
   onClose?: () => void;
+  /**
+   * Which steps the reader opened or closed, by tool call id. A reply remounts when its streamed
+   * message is replaced by the saved one, so the choice lives with the panel, not the row.
+   */
+  stepDisclosure?: Map<string, boolean>;
 }
 
 export const QJudgeChatPresentationContext =

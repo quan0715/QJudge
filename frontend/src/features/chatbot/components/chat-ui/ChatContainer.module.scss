@@ -154,6 +154,18 @@
   --chat-composer-bottom-space: 0px;
   --chat-composer-safe-area: 0px;
 
+  // Every rule in the panel is one 1px structural line in the shell's border colour; Carbon
+  // parts (thinking, approval and question cards) read these tokens for their rules.
+  --cds-border-subtle: var(--qj-border);
+  --cds-border-subtle-00: var(--qj-border);
+  --cds-border-subtle-01: var(--qj-border);
+
+  // No coloured side bars: a quote in any reply, thought or step result is set off by indent alone.
+  :global(.markdown-body blockquote) {
+    border-left: 0;
+    padding-left: 12px;
+  }
+
   background: transparent;
   color: var(--qj-text);
   font-family: var(--qj-font);

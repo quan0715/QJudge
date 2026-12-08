@@ -324,7 +324,13 @@ export function createQJudgeCopilotTransport(
           const sourceSequence = resumeSequence ?? update.lastEventSeq;
           if (update.runStatus) latestStatus = update.runStatus;
           if (typeof update.runError === "string" && update.runError.length > 0) {
-            runFailureError = mapQJudgeError("subscribe-run", update.runError, {
+            // Keep the AI Service code where `aiErrorCode` reads it, like a failed request's.
+            const cause = update.runErrorCode
+              ? Object.assign(new Error(update.runError), {
+                  envelope: { error: { code: update.runErrorCode } },
+                })
+              : update.runError;
+            runFailureError = mapQJudgeError("subscribe-run", cause, {
               code: "run-failed",
               recoverable: false,
             });

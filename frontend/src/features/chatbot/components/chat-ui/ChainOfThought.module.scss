@@ -99,7 +99,7 @@
 }
 
 // Docked panel: the steps are a flush list of 36px rows between hairlines, ticked like
-// StatusIndicator (success tone). Each row is a native <details>.
+// StatusIndicator (success tone). Each row is a disclosure button over its details.
 :global([data-docked]) {
   .label {
     margin-bottom: 4px;
@@ -123,6 +123,8 @@
   .json {
     border-radius: var(--qj-radius-sm);
     background: var(--qj-surface-hover);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
   }
 
   .subagentIcon {
@@ -150,16 +152,19 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  box-sizing: border-box;
+  width: 100%;
   min-width: 0;
   min-height: 36px;
+  margin: 0;
   padding: 0 4px 0 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
   cursor: pointer;
-  list-style: none;
   transition: background-color 120ms;
-
-  &::-webkit-details-marker {
-    display: none;
-  }
 
   &:hover {
     background: var(--qj-surface-hover);
@@ -183,7 +188,7 @@
   fill: var(--qj-text-muted);
   transition: transform 160ms;
 
-  details[open] > .rowSummary & {
+  .rowSummary[aria-expanded="true"] & {
     transform: rotate(180deg);
   }
 }
