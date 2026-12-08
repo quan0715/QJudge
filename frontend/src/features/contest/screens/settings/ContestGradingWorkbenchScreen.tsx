@@ -812,8 +812,8 @@ export default function ContestGradingWorkbenchScreen({
               </div>
             </header>
 
-            {paneTab === "answers" ? (
-              <div role="tabpanel" id={`${answersTabId}-panel`} aria-labelledby={answersTabId} className={styles.paneBody}>
+            {/* Both panels stay mounted so a look at the key keeps whatever the teacher was typing. */}
+            <div role="tabpanel" id={`${answersTabId}-panel`} aria-labelledby={answersTabId} className={styles.paneBody} hidden={paneTab !== "answers"}>
                 {aiNotices}
                 {filtersOpen && filterBar}
                 {pendingAnswers.length > 0 && (
@@ -833,8 +833,7 @@ export default function ContestGradingWorkbenchScreen({
                 )}
                 {unitAnswersSection}
               </div>
-            ) : (
-              <div role="tabpanel" id={`${questionTabId}-panel`} aria-labelledby={questionTabId} className={styles.paneBody}>
+              <div role="tabpanel" id={`${questionTabId}-panel`} aria-labelledby={questionTabId} className={styles.paneBody} hidden={paneTab !== "question"}>
                 <div className={styles.gradingStatus}>
                   <div className={styles.statusMeta}>
                     <span className={styles.statusType}>
@@ -931,7 +930,6 @@ export default function ContestGradingWorkbenchScreen({
                   ))}
                 </div>
               </div>
-            )}
           </main>
         </>
       ) : (

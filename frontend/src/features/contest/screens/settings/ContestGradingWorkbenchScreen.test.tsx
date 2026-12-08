@@ -573,8 +573,8 @@ describe("grade appeals in the workbench", () => {
     // The tab is a name only; the list says how many are graded.
     expect(answersTab).toHaveAccessibleName("學生作答");
     expect(screen.getByRole("button", { name: /^未批改/ })).toBeEnabled();
-    expect(screen.getByRole("region", { name: "作答" })).toBeInTheDocument();
-    expect(screen.queryByText("Prompt a")).toBeNull();
+    const answersRegion = screen.getByRole("region", { name: "作答" });
+    expect(screen.getByText("Prompt a")).not.toBeVisible();
 
     fireEvent.click(screen.getByRole("tab", { name: "題目與詳解" }));
     const questionPanel = screen.getByRole("tabpanel", { name: "題目與詳解" });
@@ -590,7 +590,8 @@ describe("grade appeals in the workbench", () => {
     expect(within(screen.getByRole("tabpanel", { name: "題目與詳解" })).getByRole("progressbar")).toHaveAttribute("aria-label", "已批改 2 / 2，申訴 1");
 
     fireEvent.click(screen.getByRole("tab", { name: /^學生作答/ }));
-    expect(screen.getByRole("region", { name: "作答" })).toBeInTheDocument();
+    // The answers stay mounted behind the other tab, so an unsent appeal reply survives a look at the key.
+    expect(screen.getByRole("region", { name: "作答" })).toBe(answersRegion);
     // Nothing left to grade here, so that filter rests.
     expect(screen.getByRole("button", { name: /^未批改/ })).toBeDisabled();
     expect(screen.queryByRole("tabpanel", { name: "題目與詳解" })).toBeNull();

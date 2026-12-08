@@ -936,6 +936,10 @@
     display: flex;
     flex-direction: column;
     min-width: 0;
+
+    &[hidden] {
+      display: none;
+    }
   }
 
   .paneBody > .contextBody {
