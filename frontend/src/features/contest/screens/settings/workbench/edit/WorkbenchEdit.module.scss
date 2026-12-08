@@ -46,12 +46,15 @@
 
 .menuWrapBar {
   display: flex;
+  width: 100%;
 }
 
-/* The list's add button sits at the bar's right edge; its menu opens inward. */
+/* The list's add row spans the rail, so its menu opens under it at the rail's width. */
 .menuWrapBar .menuPopover {
   right: 0;
-  left: auto;
+  left: 0;
+  min-width: 0;
+  max-width: none;
 }
 
 .menuWrapFull {

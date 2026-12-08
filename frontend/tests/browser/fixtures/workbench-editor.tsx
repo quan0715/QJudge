@@ -19,7 +19,7 @@ import { WorkspaceProvider } from "@/features/app/contexts/WorkspaceContext";
 const params = new URLSearchParams(location.search);
 const coding = params.has("coding");
 const grading = params.has("grading_question");
-const contest = { id: "fixtures", name: "合成考卷", status: grading ? "published" : "draft", contestType: coding ? "coding" : "paper_exam", questionEditLocked: false,
+const contest = { id: "fixtures", name: "合成考卷", status: grading ? "published" : "draft", contestType: coding ? "coding" : "paper_exam", hasExamAttempts: false,
   problems: coding ? [{ id: "binding-1", problemId: "problem-1", title: "A + B", label: "A", order: 0, maxScore: 100 }] : [],
 } as ContestDetail;
 const context = { contest, refreshContest: async () => {} } as ContestContextType;

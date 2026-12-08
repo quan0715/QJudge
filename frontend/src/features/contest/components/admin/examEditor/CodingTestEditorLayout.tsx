@@ -48,6 +48,9 @@ const problemDisplayTitle = (problem: ContestProblemSummary): string => {
 };
 
 /** The order after a move: the problem taken out and put back beside its neighbour. */
+/** A problem without its own score counts for 100, as its score field shows. */
+const problemScore = (problem: ContestProblemSummary) => problem.maxScore ?? 100;
+
 const applyMove = (list: ContestProblemSummary[], { key, neighborKey, position }: QuestionListMove) => {
   const moving = list.find((problem) => problem.id === key);
   if (!moving) return list;
@@ -137,12 +140,6 @@ const CodingTestEditorLayout: React.FC<CodingTestEditorLayoutProps> = ({
 
   usePublishPageContext(selectedProblem ? codingProblemPageContext(selectedProblem) : null);
 
-  const questionEditLocked = !!contest.questionEditLocked;
-  const lockedReason = t(
-    "examEditor.questionLockedReason",
-    "已有考生開始作答，競賽內容已鎖定",
-  );
-
   useLayoutEffect(() => {
     if (mainRef.current) mainRef.current.scrollTop = 0;
   }, [selectedProblem?.id]);
@@ -189,11 +186,6 @@ const CodingTestEditorLayout: React.FC<CodingTestEditorLayoutProps> = ({
 
   const handleReorder = useCallback(
     (newOrder: ContestProblemSummary[]) => {
-      if (questionEditLocked) {
-        showToast({ kind: "warning", title: lockedReason });
-        return;
-      }
-
       const normalized = newOrder.map((problem, order) => ({
         ...problem,
         order,
@@ -228,8 +220,6 @@ const CodingTestEditorLayout: React.FC<CodingTestEditorLayoutProps> = ({
       contestId,
       flushOrder,
       listSave,
-      lockedReason,
-      questionEditLocked,
       refreshAfterListMutation,
       showToast,
       t,
@@ -238,11 +228,6 @@ const CodingTestEditorLayout: React.FC<CodingTestEditorLayoutProps> = ({
 
   const handleScoreChange = useCallback(
     async (contestProblemId: string, maxScore: number) => {
-      if (questionEditLocked) {
-        showToast({ kind: "warning", title: lockedReason });
-        throw new Error(lockedReason);
-      }
-
       try {
         await listSave.track(() =>
           updateContestProblemScore(contestId, contestProblemId, maxScore),
@@ -261,8 +246,6 @@ const CodingTestEditorLayout: React.FC<CodingTestEditorLayoutProps> = ({
     [
       contestId,
       listSave,
-      lockedReason,
-      questionEditLocked,
       refreshAfterListMutation,
       showToast,
       t,
@@ -271,11 +254,6 @@ const CodingTestEditorLayout: React.FC<CodingTestEditorLayoutProps> = ({
 
   const insertImportedProblemAt = useCallback(
     async (targetIndex: number, importer: () => Promise<void>) => {
-      if (questionEditLocked) {
-        showToast({ kind: "warning", title: lockedReason });
-        return;
-      }
-
       const beforeIds = new Set(orderedProblems.map((problem) => problem.id));
       try {
         await importer();
@@ -324,9 +302,7 @@ const CodingTestEditorLayout: React.FC<CodingTestEditorLayoutProps> = ({
       contestId,
       fetchLatestProblems,
       listSave,
-      lockedReason,
       orderedProblems,
-      questionEditLocked,
       refreshAfterListMutation,
       refreshContest,
       showToast,
@@ -367,10 +343,6 @@ const CodingTestEditorLayout: React.FC<CodingTestEditorLayoutProps> = ({
 
   const handleDuplicateCodingProblemExcerpt = useCallback(
     async (problemId: string) => {
-      if (questionEditLocked) {
-        showToast({ kind: "warning", title: lockedReason });
-        return;
-      }
       const beforeIds = new Set(orderedProblems.map((p) => p.id));
       try {
         await listSave.track(() =>
@@ -400,9 +372,7 @@ const CodingTestEditorLayout: React.FC<CodingTestEditorLayoutProps> = ({
       contestId,
       fetchLatestProblems,
       listSave,
-      lockedReason,
       orderedProblems,
-      questionEditLocked,
       refreshContest,
       showToast,
       t,
@@ -434,14 +404,14 @@ const CodingTestEditorLayout: React.FC<CodingTestEditorLayoutProps> = ({
         label={t("workbench.edit.questions", "題目")}
         title={workspace ? t("examWorkspace.sidebar.compose", "題目編輯") : undefined}
         header={header ? <div className={styles.legacyWorkbenchHeader}>{header}</div> : undefined}
-        count={orderedProblems.length}
+        total={orderedProblems.reduce((sum, problem) => sum + problemScore(problem), 0)}
         rows={orderedProblems.map((problem, index) => ({
           key: problem.id,
           label: `${problem.label || labelForContestProblemOrder(index)}.`,
           title: problemDisplayTitle(problem),
+          score: problemScore(problem),
         }))}
         activeKey={effectiveSelectedId}
-        locked={questionEditLocked}
         loading={contestLoading && orderedProblems.length === 0}
         addAction={
           <QuestionListAddButton
@@ -470,12 +440,6 @@ const CodingTestEditorLayout: React.FC<CodingTestEditorLayoutProps> = ({
           className={styles.main}
         >
           <div className={styles.canvasShell}>
-            {questionEditLocked && (
-              <div className={styles.noticeBanner} role="status">
-                {lockedReason}
-              </div>
-            )}
-
             {selectedProblem ? (
               <EmbeddedProblemEditor
                 key={selectedProblem.id}
@@ -489,7 +453,6 @@ const CodingTestEditorLayout: React.FC<CodingTestEditorLayoutProps> = ({
                   sourceMode: selectedProblem.sourceMode,
                 }}
                 score={selectedProblem.maxScore}
-                frozen={questionEditLocked}
                 prevLabel={prevProblem?.label}
                 nextLabel={nextProblem?.label}
                 onNavigate={(direction) => {
@@ -497,11 +460,7 @@ const CodingTestEditorLayout: React.FC<CodingTestEditorLayoutProps> = ({
                   if (target) setSelectedId(target.id);
                 }}
                 onScoreChange={(maxScore) => handleScoreChange(selectedProblem.id, maxScore)}
-                onDuplicate={
-                  questionEditLocked
-                    ? undefined
-                    : () => handleDuplicateCodingProblemExcerpt(selectedProblem.problemId)
-                }
+                onDuplicate={() => handleDuplicateCodingProblemExcerpt(selectedProblem.problemId)}
                 onDelete={async () => {
                   await removeContestProblem(contestId, selectedProblem.id);
                   await refreshAfterListMutation();
@@ -512,62 +471,58 @@ const CodingTestEditorLayout: React.FC<CodingTestEditorLayoutProps> = ({
               <div className={styles.emptySheet}>
                 <div className={styles.emptyHeader}>
                   <h2>{t("examEditor.noQuestions", "尚無題目")}</h2>
-                  {!questionEditLocked && (
-                    <p>
-                      {t(
-                        "examEditor.codingEmptyHint",
-                        "建立空白程式題開始撰寫，或直接從既有程式題庫挑選題目加入這場考試。",
-                      )}
-                    </p>
-                  )}
+                  <p>
+                    {t(
+                      "examEditor.codingEmptyHint",
+                      "建立空白程式題開始撰寫，或直接從既有程式題庫挑選題目加入這場考試。",
+                    )}
+                  </p>
                 </div>
-                {!questionEditLocked && (
-                  <div className={styles.starterGrid}>
-                    <button
-                      type="button"
-                      className={styles.starterCard}
-                      onClick={handleAddTemplate}
-                    >
-                      <Add size={18} className={styles.starterIcon} aria-hidden="true" />
-                      <span className={styles.starterCopy}>
-                        <span className={styles.starterTitle}>
-                          {t("examEditor.createQuestion", "直接建立新題目")}
-                        </span>
-                        <span className={styles.starterDesc}>
-                          {t(
-                            "examEditor.codingCreateStarterDesc",
-                            "從空白題目開始，撰寫題敘並上傳評測測資",
-                          )}
-                        </span>
+                <div className={styles.starterGrid}>
+                  <button
+                    type="button"
+                    className={styles.starterCard}
+                    onClick={handleAddTemplate}
+                  >
+                    <Add size={18} className={styles.starterIcon} aria-hidden="true" />
+                    <span className={styles.starterCopy}>
+                      <span className={styles.starterTitle}>
+                        {t("examEditor.createQuestion", "直接建立新題目")}
                       </span>
-                    </button>
-                    <button
-                      type="button"
-                      className={styles.starterCard}
-                      data-navigation=""
-                      onClick={() => toggleSourcePanel("bank")}
-                    >
-                      <DataBase size={18} className={styles.starterIcon} aria-hidden="true" />
-                      <span className={styles.starterCopy}>
-                        <span className={styles.starterTitle}>
-                          {t("examEditor.importFromBank", "從題庫匯入")}
-                        </span>
-                        <span className={styles.starterDesc}>
-                          {t(
-                            "examEditor.codingImportStarterDesc",
-                            "從既有程式題庫瀏覽並一鍵匯入題目",
-                          )}
-                        </span>
+                      <span className={styles.starterDesc}>
+                        {t(
+                          "examEditor.codingCreateStarterDesc",
+                          "從空白題目開始，撰寫題敘並上傳評測測資",
+                        )}
                       </span>
-                    </button>
-                  </div>
-                )}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.starterCard}
+                    data-navigation=""
+                    onClick={() => toggleSourcePanel("bank")}
+                  >
+                    <DataBase size={18} className={styles.starterIcon} aria-hidden="true" />
+                    <span className={styles.starterCopy}>
+                      <span className={styles.starterTitle}>
+                        {t("examEditor.importFromBank", "從題庫匯入")}
+                      </span>
+                      <span className={styles.starterDesc}>
+                        {t(
+                          "examEditor.codingImportStarterDesc",
+                          "從既有程式題庫瀏覽並一鍵匯入題目",
+                        )}
+                      </span>
+                    </span>
+                  </button>
+                </div>
               </div>
             )}
           </div>
         </main>
 
-        {!questionEditLocked && sourcePanelExpanded && (
+        {sourcePanelExpanded && (
           <aside
             className={styles.sourceDrawer}
             aria-label={t("examEditor.sourcePanelTitle", "題目來源")}

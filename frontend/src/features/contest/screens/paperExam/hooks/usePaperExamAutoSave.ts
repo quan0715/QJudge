@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   submitExamAnswer,
   getExamAnswerDraft,
+  clearExamAnswerDraft,
   saveExamAnswerDraft,
 } from "@/infrastructure/api/repositories/examAnswers.repository";
 import type {
@@ -74,6 +75,21 @@ export function usePaperExamAutoSave({
     [],
   );
 
+  useEffect(() => {
+    if (!contestId || !questionIds) return;
+    const active = new Set(questionIds);
+    let removed = false;
+    for (const id of latestEdits.current.keys()) {
+      if (active.has(id)) continue;
+      clearTimeout(pendingSaves.current.get(id)?.timeout);
+      pendingSaves.current.delete(id);
+      latestEdits.current.delete(id);
+      clearExamAnswerDraft(contestId, id);
+      removed = true;
+    }
+    if (removed) setSaveStatus(hasPendingWork() ? "saving" : "saved");
+  }, [contestId, questionIds, hasPendingWork]);
+
   // Restore any locally-cached drafts so answers survive a page reload caused
   // by a server error.  Only applies when the server hasn't returned saved
   // answers yet (caller passes empty initial answers).
@@ -102,8 +118,9 @@ export function usePaperExamAutoSave({
     // Writes for the same answer must reach the server in edit order.
     saveExamAnswerDraft(contestId!, questionId, entry.payload);
     const previous = byQuestion.get(questionId);
-    const send = () => {
+    const send = async () => {
       if (pendingSaves.current !== pending) throw new Error("Exam changed while saving answers");
+      if (!latest.has(questionId)) return;
       return submitExamAnswer(contestId!, questionId, entry.payload);
     };
     const response = previous ? previous.catch(() => {}).then(send) : send();
@@ -118,6 +135,10 @@ export function usePaperExamAutoSave({
       (error: unknown) => {
         running.delete(request);
         if (byQuestion.get(questionId) === request) byQuestion.delete(questionId);
+        if (!latest.has(questionId)) {
+          if (pendingSaves.current === pending) setSaveStatus(hasPendingWork() ? "saving" : "saved");
+          return;
+        }
         // A failed save remains retryable without replacing a newer edit.
         if (latest.get(questionId) === entry) pending.set(questionId, entry);
         if (pendingSaves.current === pending) setSaveStatus("error");

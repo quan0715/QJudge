@@ -22,7 +22,6 @@ interface EmbeddedProblemEditorProps {
   orderLabel: string;
   contestBinding: Pick<ContestProblemSummary, "sourceBank" | "sourceMode">;
   score?: number;
-  frozen?: boolean;
   prevLabel?: string;
   nextLabel?: string;
   onNavigate?: (direction: "prev" | "next") => void;
@@ -38,7 +37,6 @@ const EmbeddedProblemEditor: React.FC<EmbeddedProblemEditorProps> = ({
   orderLabel,
   contestBinding,
   score,
-  frozen = false,
   prevLabel,
   nextLabel,
   onNavigate,
@@ -103,7 +101,6 @@ const EmbeddedProblemEditor: React.FC<EmbeddedProblemEditorProps> = ({
             orderLabel={orderLabel}
             score={score}
             difficulty={problem.difficulty}
-            frozen={frozen}
             prevLabel={prevLabel}
             nextLabel={nextLabel}
             onNavigate={onNavigate}
@@ -111,8 +108,8 @@ const EmbeddedProblemEditor: React.FC<EmbeddedProblemEditorProps> = ({
             contestBinding={contestBinding}
             problemId={problem.id}
             onSaveToBankSuccess={() => void onSaveToBankSuccess?.()}
-            onDelete={frozen ? undefined : onDelete}
-            onDuplicate={frozen ? undefined : onDuplicate}
+            onDelete={onDelete}
+            onDuplicate={onDuplicate}
           />
         </ProblemEditProvider>
       </FormProvider>

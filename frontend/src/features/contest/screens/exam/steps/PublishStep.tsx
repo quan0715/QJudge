@@ -5,7 +5,6 @@ import {
   ChartColumn,
   Edit,
   ListNumbered,
-  Locked,
   QrCode,
   Renew,
   Security,
@@ -736,7 +735,6 @@ export default function PublishStep({ contest }: AdminPanelProps) {
                     </span>
                   </span>
                   <span className={styles.configRowValue}>
-                    {exam.questionEditLocked && <Locked size={12} aria-hidden="true" />}
                     <span>{draft.expandQuestionNumbers ? "1. 2. 3." : "1(a). 1(b)."}</span>
                   </span>
                 </button>
@@ -795,7 +793,6 @@ export default function PublishStep({ contest }: AdminPanelProps) {
         mode={drawer}
         onClose={handleCloseModal}
         isPaper={isPaper}
-        questionEditLocked={Boolean(exam.questionEditLocked)}
         canDeleteExam={Boolean(exam.permissions?.canDeleteContest)}
         name={draft.name}
         description={draft.description}

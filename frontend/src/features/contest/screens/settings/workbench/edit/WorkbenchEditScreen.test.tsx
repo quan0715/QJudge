@@ -22,7 +22,8 @@ const mocks = vi.hoisted(() => ({
   reorderExamPaperBlocks: vi.fn(),
   importExamQuestionsFromBank: vi.fn(),
   showToast: vi.fn(),
-  contest: { id: "c1", status: "draft", questionEditLocked: false },
+  contest: { id: "c1", status: "draft", hasExamAttempts: false },
+  impactQuestions: [] as { questionId: string; totalAnswers: number; gradedCount: number }[],
   rail: null as WorkbenchEditRailProps | null,
   confirmOpen: false,
   confirmCount: 0,
@@ -86,7 +87,7 @@ vi.mock(
       status: "loaded",
       refresh: vi.fn(),
       impactContext: {
-        questions: [],
+        questions: mocks.impactQuestions,
         studentIds: [],
         answersByStudent: new Map(),
       },
@@ -139,7 +140,8 @@ beforeEach(() => {
   mocks.rail = null;
   mocks.confirmOpen = false;
   mocks.confirmCount = 0;
-  mocks.contest.questionEditLocked = false;
+  mocks.contest.hasExamAttempts = false;
+  mocks.impactQuestions = [];
   mocks.getExamPaper.mockResolvedValue(paperFixture());
   mocks.reorderExamPaperBlocks.mockResolvedValue(paperFixture());
   mocks.createExamPaperBlock.mockResolvedValue({
@@ -151,13 +153,23 @@ beforeEach(() => {
 });
 describe("edit container", () => {
   it("focuses strictly on authoring without score policy or grading stats even when locked", async () => {
-    mocks.contest.questionEditLocked = true;
+    mocks.contest.hasExamAttempts = true;
     await setup("edit_item=q1");
     expect(screen.queryByRole("button", { name: "分數政策" })).toBeNull();
     expect(screen.queryByRole("button", { name: "到批改模式看這題" })).toBeNull();
     expect(screen.queryByRole("button", { name: "批改這題" })).toBeNull();
     expect(screen.queryByRole("region", { name: "作答統計" })).toBeNull();
     expect(screen.queryByText(/已批改|平均分數|得分率/)).toBeNull();
+  });
+  it("lists a group's questions under it and highlights the open one", async () => {
+    await setup("edit_item=c1");
+    expect(mocks.rail?.rows.map((row) => row.key)).toEqual(
+      expect.arrayContaining(["g", "c1", "c2"]),
+    );
+    expect(mocks.rail?.activeKey).toBe("c1");
+    expect(
+      document.querySelector('[data-row-key="c1"]')?.closest("[role=group]"),
+    ).not.toBeNull();
   });
   it("navigates in paper order when block questions are separate API objects", async () => {
     const paper = paperFixture();
@@ -168,7 +180,7 @@ describe("edit container", () => {
     expect(within(navigation).getByRole("button", { name: "下一題", exact: true })).toBeDisabled();
     fireEvent.click(within(navigation).getByRole("button", { name: "上一題 2(b)." }));
     await waitFor(() => expect(screen.getByRole("textbox", { name: "題目敘述" })).toHaveValue("Prompt c2"));
-    expect(mocks.rail?.activeKey).toBe("g");
+    expect(mocks.rail?.activeKey).toBe("c2");
   });
   it("moves forward from the first question into the first group child", async () => {
     const paper = paperFixture();
@@ -178,7 +190,7 @@ describe("edit container", () => {
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "下一題 2(a)." })); });
     await waitFor(() => expect(screen.getByRole("textbox", { name: "題目敘述" })).toHaveValue("Prompt c1"));
   });
-  it("opens a linked child inside its group and only lists the group in the rail", async () => {
+  it("opens a linked child inside its group", async () => {
     await setup("edit_item=c1");
     const main = screen.getByRole("main");
     expect(within(main).getByRole("textbox", { name: "共同題幹" })).toHaveValue(
@@ -187,8 +199,7 @@ describe("edit container", () => {
     expect(within(main).getByRole("textbox", { name: "題目敘述" })).toHaveValue(
       "Prompt c1",
     );
-    expect(mocks.rail?.activeKey).toBe("g");
-    expect(mocks.rail?.rows.map((row) => row.key)).toEqual(["q1", "g", "q2"]);
+    expect(mocks.rail?.activeKey).toBe("c1");
     expect(
       within(main).getByRole("navigation", { name: "子題導覽" }),
     ).toBeInTheDocument();
@@ -221,7 +232,7 @@ describe("edit container", () => {
     await waitFor(() =>
       expect(screen.getByRole("textbox", { name: "題目敘述" })).toHaveValue("Prompt c2"),
     );
-    expect(mocks.rail?.activeKey).toBe("g");
+    expect(mocks.rail?.activeKey).toBe("c2");
   });
   it("opens a child publish issue inside its group and highlights the answer field", async () => {
     const paper = paperFixture();
@@ -301,7 +312,7 @@ describe("edit container", () => {
   });
   it("move sends full reorder payload", async () => {
     await setup();
-    fireEvent.click(screen.getByRole("button", { name: "下移" }));
+    fireEvent.keyDown(screen.getAllByRole("button", { name: /拖曳排序/ })[0], { key: "ArrowDown" });
     await waitFor(() =>
       expect(mocks.reorderExamPaperBlocks).toHaveBeenCalledWith("c1", [
         { kind: "group", id: "g", children: ["c1", "c2"] },
@@ -313,7 +324,7 @@ describe("edit container", () => {
   it("reverts order and toasts when reorder fails", async () => {
     mocks.reorderExamPaperBlocks.mockRejectedValueOnce(new Error("offline"));
     await setup();
-    fireEvent.click(screen.getByRole("button", { name: "下移" }));
+    fireEvent.keyDown(screen.getAllByRole("button", { name: /拖曳排序/ })[0], { key: "ArrowDown" });
     await waitFor(() =>
       expect(mocks.showToast).toHaveBeenCalledWith(
         expect.objectContaining({ kind: "error" }),
@@ -323,7 +334,7 @@ describe("edit container", () => {
       Array.from(document.querySelectorAll("[data-row-key]")).map((n) =>
         n.getAttribute("data-row-key"),
       ),
-    ).toEqual(["q1", "g", "q2"]);
+    ).toEqual(["q1", "g", "c1", "c2", "q2"]);
   });
   it("adds a question after the selected block", async () => {
     await setup();
@@ -388,21 +399,38 @@ describe("edit container", () => {
       expect(mocks.deleteExamPaperBlock).toHaveBeenCalledWith("c1", "q1"),
     );
   });
-  it("locked paper never calls structural APIs", async () => {
-    mocks.contest.questionEditLocked = true;
+  it("answered paper still allows adding, moving and deleting", async () => {
+    mocks.contest.hasExamAttempts = true;
+    mocks.deleteExamPaperBlock.mockResolvedValue(undefined);
     await setup();
+    expect(screen.getAllByRole("button", { name: /拖曳排序/ }).length).toBeGreaterThan(0);
     await act(async () => {
-      mocks.rail!.onMove("q1", {
+      await mocks.rail!.onMove("q1", {
         zone: "top",
         refBlockId: "g",
         position: "after",
       });
+    });
+    await waitFor(() => expect(mocks.reorderExamPaperBlocks).toHaveBeenCalled());
+    await act(async () => {
       mocks.rail!.onAdd({ kind: "question", type: "essay" });
     });
-    expect(mocks.createExamPaperBlock).not.toHaveBeenCalled();
-    expect(mocks.updateExamPaperBlock).not.toHaveBeenCalled();
-    expect(mocks.reorderExamPaperBlocks).not.toHaveBeenCalled();
-    expect(mocks.deleteExamPaperBlock).not.toHaveBeenCalled();
+    await waitFor(() => expect(mocks.createExamPaperBlock).toHaveBeenCalled());
+  });
+  it("names the answers that deleting an answered question removes", async () => {
+    mocks.contest.hasExamAttempts = true;
+    mocks.impactQuestions = [{ questionId: "q1", totalAnswers: 3, gradedCount: 1 }];
+    mocks.deleteExamPaperBlock.mockResolvedValue(undefined);
+    await setup("edit_item=q1");
+    fireEvent.click(
+      within(screen.getByRole("main")).getByRole("button", { name: /刪除這題$/ }),
+    );
+    const dialog = await screen.findByRole("dialog", { name: "刪除這題" });
+    expect(dialog).toHaveTextContent("3 份作答");
+    fireEvent.click(within(dialog).getByRole("button", { name: /刪除$/ }));
+    await waitFor(() =>
+      expect(mocks.deleteExamPaperBlock).toHaveBeenCalledWith("c1", "q1"),
+    );
   });
 });
 
@@ -476,7 +504,7 @@ it("keeps the initial question selected after reordering the first block", async
   await waitFor(() =>
     expect(screen.getByTestId("current-location")).toHaveTextContent("edit_item=q1"),
   );
-  fireEvent.click(screen.getByRole("button", { name: "下移" }));
+  fireEvent.keyDown(screen.getAllByRole("button", { name: /拖曳排序/ })[0], { key: "ArrowDown" });
   await waitFor(() => expect(mocks.reorderExamPaperBlocks).toHaveBeenCalled());
   await waitFor(() =>
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Prompt q1"),
@@ -513,12 +541,12 @@ it("ends publish review when another item is selected from the rail", async () =
   );
 });
 
-it("shows pure question count in the rail header rather than score totals", async () => {
+it("shows the paper's full score in the rail header rather than the question count", async () => {
   const paper = paperFixture();
   mocks.getExamPaper.mockResolvedValue(paper);
   await setup();
-  expect(screen.getByText("4 題", { exact: true })).toBeTruthy();
-  expect(screen.queryByText(/總分/)).toBeNull();
+  expect(screen.getByText("滿分 20", { exact: true })).toBeTruthy();
+  expect(screen.queryByText("4 題", { exact: true })).toBeNull();
 });
 
 it("keeps the mode header without a legacy link while loading and after a load error", async () => {
@@ -553,7 +581,7 @@ async function findDiscardDialog() {
 }
 describe("locked unsaved edits", () => {
   beforeEach(() => {
-    mocks.contest.questionEditLocked = true;
+    mocks.contest.hasExamAttempts = true;
   });
   it("confirms discarding a child only once before opening another child", async () => {
     await setup("edit_item=c1");
@@ -569,9 +597,6 @@ describe("locked unsaved edits", () => {
     expect(mocks.confirmOpen).toBe(false);
     expect(mocks.confirmCount).toBe(1);
     expect(mocks.updateExamPaperBlock).not.toHaveBeenCalled();
-    expect(
-      within(screen.getByRole("main")).queryByRole("button", { name: "下移", exact: true }),
-    ).toBeNull();
   });
   it("asks before leaving a question with unsaved changes", async () => {
     await setup();

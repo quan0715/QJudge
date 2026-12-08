@@ -159,11 +159,6 @@
   color: var(--qj-text);
   font-family: var(--qj-font);
   font-size: 14px;
-  transition: border-color 150ms;
-
-  &:focus-within {
-    border-top-color: var(--qj-border-strong);
-  }
 
   .statusStack,
   .pageContextRow,

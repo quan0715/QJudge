@@ -22,10 +22,10 @@ describe("paper numbering setting", () => {
     fireEvent.change(screen.getByRole("combobox", { name: "題號" }), { target: { value: "expanded" } });
     expect(p.onChange).toHaveBeenCalledWith("expandQuestionNumbers", true);
   });
-  it("keeps numbering fixed after students start", () => {
+  it("still lets the teacher change numbering after students start", () => {
     const p = props();
-    render(<DisplaySettingsPanel {...p} contest={{ ...p.contest, questionEditLocked: true }} />);
-    expect(screen.getByRole("combobox", { name: "題號" })).toBeDisabled();
+    render(<DisplaySettingsPanel {...p} contest={{ ...p.contest, hasExamAttempts: true }} />);
+    expect(screen.getByRole("combobox", { name: "題號" })).toBeEnabled();
   });
   it("only offers paper numbering for paper exams", () => {
     const p = props();

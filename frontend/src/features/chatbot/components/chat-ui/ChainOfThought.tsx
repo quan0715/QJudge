@@ -9,7 +9,7 @@ import { StepGroup, StepShell, useDockedSteps } from "./StepShell";
 import styles from "./ChainOfThought.module.scss";
 
 const SUBAGENT_TOOL_NAME = "task";
-/** In the docked panel, steps after this many fold behind one row. */
+/** In the docked panel, only this many latest steps show; earlier ones fold behind one row. */
 const DOCKED_VISIBLE_STEPS = 3;
 
 interface ChainOfThoughtProps {
@@ -44,14 +44,13 @@ function ChainOfThoughtComponent({
 }: ChainOfThoughtProps) {
   const { t } = useTranslation("chatbot");
   const { topLevel, children } = useMemo(() => groupChildren(steps), [steps]);
-  const activeName = activeStep?.toolName ?? currentToolName;
-  const activeIsSubagent = activeStep?.toolName === SUBAGENT_TOOL_NAME;
   const docked = useDockedSteps();
   const [expanded, setExpanded] = useState(false);
   const folded = docked && !expanded && topLevel.length > DOCKED_VISIBLE_STEPS
     ? topLevel.length - DOCKED_VISIBLE_STEPS
     : 0;
-  const shown = folded ? topLevel.slice(0, DOCKED_VISIBLE_STEPS) : topLevel;
+  // Fold the earlier steps so the one that just finished stays where the reader saw it run.
+  const shown = folded ? topLevel.slice(folded) : topLevel;
 
   if (topLevel.length === 0 && !isProcessing) return null;
 
@@ -59,46 +58,41 @@ function ChainOfThoughtComponent({
     <div className={styles.cot}>
       <div className={styles.label}>{t("ui.reasoningSteps")}</div>
       <StepGroup>
-        {shown.map((step, i) =>
-          step.toolName === SUBAGENT_TOOL_NAME ? (
-            <SubagentStep
-              key={step.toolCallId}
-              step={step}
-              childSteps={children.get(step.toolCallId) ?? []}
-            />
-          ) : (
-            <ChainOfThoughtStep key={step.toolCallId} step={step} index={i} />
-          ),
-        )}
-
-        {isProcessing && activeStep && activeIsSubagent && (
-          <SubagentStep
-            open
-            step={activeStep}
-            childSteps={children.get(activeStep.toolCallId) ?? []}
-          />
-        )}
-
-        {isProcessing && activeName && !activeIsSubagent && (
-          <StepShell
-            open
-            meta={docked ? `#${topLevel.length + 1}` : undefined}
-            title={
-              <span className={styles.stepTitle}>
-                <InProgress size={16} className={styles.processing} />
-                {docked ? formatToolName(activeName, t) : `${formatToolName(activeName, t)} #${topLevel.length + 1}`}
-              </span>
-            }
-          >
-            <div className={styles.processingText}>{t("ui.processing")}</div>
-          </StepShell>
-        )}
         {folded > 0 && (
           <li className={styles.row}>
             <button type="button" className={styles.unfold} onClick={() => setExpanded(true)}>
               {t("ui.moreSteps", "＋ {{count}} 個步驟", { count: folded })}
             </button>
           </li>
+        )}
+        {/* The running step sits in the same keyed list it lands in when it finishes, so a
+            row the reader opened stays open. */}
+        {(isProcessing && activeStep ? [...shown, activeStep] : shown).map((step) => {
+          const index = step === activeStep ? topLevel.length : topLevel.indexOf(step);
+          return step.toolName === SUBAGENT_TOOL_NAME ? (
+            <SubagentStep
+              key={step.toolCallId}
+              open={step === activeStep}
+              step={step}
+              childSteps={children.get(step.toolCallId) ?? []}
+            />
+          ) : (
+            <ChainOfThoughtStep key={step.toolCallId} step={step} index={index} />
+          );
+        })}
+
+        {isProcessing && !activeStep && currentToolName && (
+          <StepShell
+            meta={docked ? `#${topLevel.length + 1}` : undefined}
+            title={
+              <span className={styles.stepTitle}>
+                <InProgress size={16} className={styles.processing} />
+                {docked ? formatToolName(currentToolName, t) : `${formatToolName(currentToolName, t)} #${topLevel.length + 1}`}
+              </span>
+            }
+          >
+            <div className={styles.processingText}>{t("ui.processing")}</div>
+          </StepShell>
         )}
       </StepGroup>
     </div>

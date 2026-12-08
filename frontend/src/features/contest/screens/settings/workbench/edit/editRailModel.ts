@@ -14,6 +14,8 @@ export interface EditRailRow extends PaperRowRef {
   questionType?: ExamQuestionType;
   typeText: string;
   hasIssue: boolean;
+  /** Points: the question's, or the sum of a group's questions. */
+  score: number;
 }
 export function buildEditRailRows(
   paper: ExamPaper,
@@ -53,6 +55,7 @@ export function buildEditRailRows(
         title: b.group.title || t("workbench.edit.addGroup", "題組"),
         typeText: t("workbench.edit.addGroup", "題組"),
         hasIssue: b.children.some((q) => issueIds.has(q.id)),
+        score: b.children.reduce((sum, q) => sum + (q.score ?? 0), 0),
       });
     const questions = b.kind === "question" ? [b.question] : b.children;
     questions.forEach((q) =>
@@ -71,6 +74,7 @@ export function buildEditRailRows(
           typeNames[q.questionType],
         ),
         hasIssue: issueIds.has(q.id),
+        score: q.score ?? 0,
       }),
     );
   }

@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Group, Panel, Separator } from "react-resizable-panels";
 
 import { CopilotEmbedShell, CopilotFullPageShell } from "@copilot";
@@ -28,7 +28,11 @@ export function QJudgeChatPanel({
   const { isOpen: artifactOpen } = useArtifactPanel();
   const showSplitPanel = artifactOpen && !isMobile;
   const showBottomSheet = artifactOpen && isMobile;
-  const presentation = useMemo(() => ({ mode, docked, onClose }), [docked, mode, onClose]);
+  const [stepDisclosure] = useState(() => new Map<string, boolean>());
+  const presentation = useMemo(
+    () => ({ mode, docked, onClose, stepDisclosure }),
+    [docked, mode, onClose, stepDisclosure],
+  );
 
   const shell =
     mode === "full" ? (

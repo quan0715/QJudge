@@ -545,7 +545,7 @@ describe("grade appeals in the workbench", () => {
     expect(screen.getByRole("searchbox", { name: "搜尋學生" })).toHaveValue("");
   });
 
-  it("renders the focused workspace with a question-number strip instead of the rail or analytics when workspace is set (without gradeAction)", async () => {
+  it("renders the focused workspace with the grading list as the sidebar's second level and one tabbed panel instead of the rail or analytics when workspace is set (without gradeAction)", async () => {
     mocks.published = true;
     mocks.appeals = [appeal];
     render(
@@ -556,27 +556,44 @@ describe("grade appeals in the workbench", () => {
       </QueryClientProvider>,
     );
 
-    const contextPane = await screen.findByRole("complementary", { name: "題目與詳解" });
+    const answersTab = await screen.findByRole("tab", { name: /^學生作答/ });
+    expect(screen.queryByRole("complementary", { name: "題目與詳解" })).toBeNull();
     expect(screen.queryByRole("complementary", { name: "題目" })).toBeNull();
-    expect(screen.getByRole("navigation", { name: "題目" })).toHaveTextContent(/^123$/);
+    const gradeList = screen.getByRole("complementary", { name: "批改列表" });
+    expect(gradeList).toHaveAttribute("data-level", "secondary");
+    const listRows = within(within(gradeList).getByRole("navigation", { name: "題目" })).getAllByRole("button");
+    expect(listRows).toHaveLength(3);
+    expect(listRows[0]).toHaveTextContent("0/2");
     expect(screen.queryByRole("region", { name: "作答統計" })).toBeNull();
     expect(screen.queryByRole("button", { name: /完成批改|Finish/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /更多操作/ })).toBeNull();
-    expect(within(contextPane).getByText("Prompt a")).toBeInTheDocument();
-    expect(within(contextPane).getByText("0 / 2")).toBeInTheDocument();
 
-    expect(within(contextPane).queryByRole("button", { name: /上一題|下一題/ })).toBeNull();
-    expect(within(contextPane).queryByText("1 / 3")).toBeNull();
-    const strip = screen.getByRole("navigation", { name: "題目" });
-    fireEvent.click(within(strip).getByRole("button", { name: /^2\./ }));
-    expect(await within(contextPane).findByText("2 / 2")).toBeInTheDocument();
-    expect(within(strip).getByRole("button", { name: /^2\./ })).toHaveAttribute("aria-current", "page");
-    expect(within(contextPane).getByRole("progressbar")).toHaveAttribute("aria-label", "已批改 2 / 2，申訴 1");
-    expect(screen.getByRole("region", { name: "作答" })).toBeInTheDocument();
+    // One panel: the answers first, the question and key a tab away.
+    expect(answersTab).toHaveAttribute("aria-selected", "true");
+    // The tab is a name only; the list says how many are graded.
+    expect(answersTab).toHaveAccessibleName("學生作答");
+    expect(screen.getByRole("button", { name: /^未批改/ })).toBeEnabled();
+    const answersRegion = screen.getByRole("region", { name: "作答" });
+    expect(screen.getByText("Prompt a")).not.toBeVisible();
 
-    fireEvent.click(within(contextPane).getByRole("button", { name: "收合題目參考" }));
-    expect(screen.queryByRole("complementary", { name: "題目與詳解" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "顯示題目與詳解" }));
-    expect(await screen.findByRole("complementary", { name: "題目與詳解" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: "題目與詳解" }));
+    const questionPanel = screen.getByRole("tabpanel", { name: "題目與詳解" });
+    expect(within(questionPanel).getByText("Prompt a")).toBeInTheDocument();
+    expect(within(questionPanel).getByText("0 / 2")).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "作答" })).toBeNull();
+    expect(within(questionPanel).queryByRole("button", { name: /上一題|下一題/ })).toBeNull();
+
+    // Picking another question keeps the tab.
+    fireEvent.click(within(gradeList).getByRole("button", { name: /^2\./ }));
+    expect(await within(screen.getByRole("tabpanel", { name: "題目與詳解" })).findByText("2 / 2")).toBeInTheDocument();
+    expect(within(gradeList).getByRole("button", { name: /^2\./ })).toHaveAttribute("aria-current", "page");
+    expect(within(screen.getByRole("tabpanel", { name: "題目與詳解" })).getByRole("progressbar")).toHaveAttribute("aria-label", "已批改 2 / 2，申訴 1");
+
+    fireEvent.click(screen.getByRole("tab", { name: /^學生作答/ }));
+    // The answers stay mounted behind the other tab, so an unsent appeal reply survives a look at the key.
+    expect(screen.getByRole("region", { name: "作答" })).toBe(answersRegion);
+    // Nothing left to grade here, so that filter rests.
+    expect(screen.getByRole("button", { name: /^未批改/ })).toBeDisabled();
+    expect(screen.queryByRole("tabpanel", { name: "題目與詳解" })).toBeNull();
   });
 });

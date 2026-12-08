@@ -34,7 +34,6 @@ export default function DisplaySettingsPanel({
             labelText=""
             hideLabel
             aria-labelledby="settings-question-numbering-label"
-            disabled={contest.questionEditLocked}
             value={form.expandQuestionNumbers ? "expanded" : "nested"}
             onChange={(event) => onChange("expandQuestionNumbers", event.target.value === "expanded")}
           >
