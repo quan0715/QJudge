@@ -103,27 +103,27 @@ test.describe("Contest problem editor E2E", () => {
     test("draft: add problem via template click", async ({ page }) => {
       await gotoContestProblemEditor(page, TEST_CONTESTS.draftCodingEditor.name);
       await waitCodingEditorShell(page);
-      const before = await page.locator("[data-problem-id]").count();
+      const before = await page.locator("[data-row-key]").count();
 
       await openQuestionSourcePanel(page);
       await clickCodingTemplateTile(page);
 
       await expect(async () => {
-        expect(await page.locator("[data-problem-id]").count()).toBeGreaterThan(before);
+        expect(await page.locator("[data-row-key]").count()).toBeGreaterThan(before);
       }).toPass({ timeout: 25000 });
     });
 
     test("draft: add from coding bank via click", async ({ page }) => {
       await gotoContestProblemEditor(page, TEST_CONTESTS.draftCodingEditor.name);
       await waitCodingEditorShell(page);
-      const before = await page.locator("[data-problem-id]").count();
+      const before = await page.locator("[data-row-key]").count();
 
       await openQuestionSourcePanel(page);
       await clickQuestionSourceTab(page, "question-source-tab-coding-bank");
       await clickFirstVisibleBankPreview(page);
 
       await expect(async () => {
-        expect(await page.locator("[data-problem-id]").count()).toBeGreaterThan(before);
+        expect(await page.locator("[data-row-key]").count()).toBeGreaterThan(before);
       }).toPass({ timeout: 25000 });
     });
 
@@ -132,9 +132,9 @@ test.describe("Contest problem editor E2E", () => {
       await gotoContestProblemEditor(page, TEST_CONTESTS.active.name);
       await waitCodingSidebarMinProblems(page, 1);
 
-      const before = await page.locator("[data-problem-id]").count();
-      const idsBefore = await page.locator("[data-problem-id]").evaluateAll((els) =>
-        els.map((el) => el.getAttribute("data-problem-id")!).filter(Boolean),
+      const before = await page.locator("[data-row-key]").count();
+      const idsBefore = await page.locator("[data-row-key]").evaluateAll((els) =>
+        els.map((el) => el.getAttribute("data-row-key")!).filter(Boolean),
       );
 
       await openQuestionSourcePanel(page);
@@ -142,21 +142,21 @@ test.describe("Contest problem editor E2E", () => {
       await clickFirstVisibleBankPreview(page);
 
       await expect(async () => {
-        expect(await page.locator("[data-problem-id]").count()).toBeGreaterThan(before);
+        expect(await page.locator("[data-row-key]").count()).toBeGreaterThan(before);
       }).toPass({ timeout: 35000 });
 
-      const idsAfter = await page.locator("[data-problem-id]").evaluateAll((els) =>
-        els.map((el) => el.getAttribute("data-problem-id")!).filter(Boolean),
+      const idsAfter = await page.locator("[data-row-key]").evaluateAll((els) =>
+        els.map((el) => el.getAttribute("data-row-key")!).filter(Boolean),
       );
       const addedId = idsAfter.find((id) => !idsBefore.includes(id));
       expect(addedId).toBeTruthy();
 
-      await page.locator(`[data-problem-id="${addedId}"]`).first().click();
+      await page.locator(`[data-row-key="${addedId}"]`).first().click();
       await page.getByTestId(`coding-card-delete-${addedId}`).click({ force: true });
       await submitConfirmModal(page);
 
       await expect(async () => {
-        expect(await page.locator("[data-problem-id]").count()).toBe(before);
+        expect(await page.locator("[data-row-key]").count()).toBe(before);
       }).toPass({ timeout: 20000 });
     });
 
@@ -164,9 +164,9 @@ test.describe("Contest problem editor E2E", () => {
       await gotoContestProblemEditor(page, TEST_CONTESTS.active.name);
       await waitCodingSidebarMinProblems(page, 1);
 
-      const firstId = await page.locator("[data-problem-id]").first().getAttribute("data-problem-id");
+      const firstId = await page.locator("[data-row-key]").first().getAttribute("data-row-key");
       expect(firstId).toBeTruthy();
-      await page.locator("[data-problem-id]").first().click();
+      await page.locator("[data-row-key]").first().click();
       await page.getByTestId(`coding-card-save-to-bank-${firstId}`).click();
       await expectSaveToBankModalVisible(page);
       await page.keyboard.press("Escape");
