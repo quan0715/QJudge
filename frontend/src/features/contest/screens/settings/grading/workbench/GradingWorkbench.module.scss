@@ -723,165 +723,12 @@
 }
 
 .root[data-workspace] {
-  grid-template-columns: calc(var(--qj-bar) + 1px) minmax(280px, 32%) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   height: 100%;
   min-height: 0;
   overflow: hidden;
   background: var(--qj-surface);
   color: var(--qj-text);
-
-  &[data-context-collapsed="true"] {
-    grid-template-columns: calc(var(--qj-bar) + 1px) minmax(0, 1fr);
-  }
-
-  .contextPane {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-    min-height: 0;
-    overflow-y: auto;
-    border-right: 1px solid var(--qj-border);
-    background: var(--qj-surface-muted);
-  }
-
-  .contextNav {
-    position: sticky;
-    top: 0;
-    z-index: 2;
-    box-sizing: border-box;
-    display: flex;
-    flex: none;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    height: var(--qj-bar);
-    padding: 0 8px 0 16px;
-    border-bottom: 1px solid var(--qj-border);
-    background: var(--qj-surface-muted);
-  }
-
-  .navIconBtn {
-    display: inline-flex;
-    flex: none;
-    align-items: center;
-    justify-content: center;
-    width: 28px;
-    height: 28px;
-    padding: 0;
-    border: 1px solid var(--qj-border);
-    border-radius: var(--qj-radius-sm);
-    background: var(--qj-surface);
-    color: var(--qj-text-secondary);
-    cursor: pointer;
-
-    &:hover:not(:disabled) {
-      background: var(--qj-surface-hover);
-      color: var(--qj-text);
-    }
-
-    &:disabled {
-      opacity: 0.35;
-      cursor: default;
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--qj-focus);
-      outline-offset: 1px;
-    }
-  }
-
-  .unitTitle {
-    flex: 1;
-    min-width: 0;
-    margin: 0;
-    overflow: hidden;
-    color: var(--qj-text);
-    font: 500 13px/18px var(--qj-font);
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .questionStrip {
-    display: flex;
-    flex-direction: column;
-    min-height: 0;
-    overflow-y: auto;
-    scrollbar-width: none;
-    border-right: 1px solid var(--qj-border);
-    background: var(--qj-surface);
-  }
-
-  .stripCell {
-    position: relative;
-    flex: none;
-    width: var(--qj-bar);
-    height: var(--qj-bar);
-    padding: 0;
-    border: 0;
-    border-bottom: 1px solid var(--qj-border);
-    border-radius: 0;
-    background: transparent;
-    color: var(--qj-text-secondary);
-    font: 400 13px/1 var(--qj-font-numeral);
-    font-variant-numeric: tabular-nums;
-    cursor: pointer;
-    transition: background-color 120ms ease, color 120ms ease;
-
-    /* Graded or being graded: a small dot beside the number, not a coloured cell. */
-    &[data-status-tone]::after {
-      content: "";
-      position: absolute;
-      top: 50%;
-      left: 8px;
-      width: 5px;
-      height: 5px;
-      margin-top: -2.5px;
-      border-radius: 50%;
-      background: var(--qj-status);
-    }
-
-    &:hover:not(:disabled) {
-      background: var(--qj-surface-hover);
-      color: var(--qj-text);
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--qj-focus);
-      outline-offset: -2px;
-    }
-
-    &:disabled {
-      cursor: not-allowed;
-    }
-
-    &[aria-current="page"] {
-      background: var(--qj-surface-selected);
-      color: var(--qj-text);
-      font-weight: 600;
-
-      &:hover:not(:disabled) {
-        background: var(--qj-surface-selected);
-      }
-    }
-  }
-
-  .stripMark {
-    position: absolute;
-    top: 4px;
-    right: 4px;
-    display: flex;
-
-    svg {
-      fill: var(--qj-status);
-    }
-  }
-
-  .contextNavMeta {
-    display: inline-flex;
-    flex: none;
-    align-items: center;
-    gap: 4px;
-  }
 
   .gradingStatus {
     display: flex;
@@ -1031,108 +878,124 @@
     justify-content: space-between;
     gap: 12px;
     height: var(--qj-bar);
-    padding: 0 12px 0 28px;
+    padding: 0 12px 0 20px;
     border-bottom: 1px solid var(--qj-border);
     background: var(--qj-surface);
   }
 
   .answersHeadLeft {
     display: flex;
+    align-self: stretch;
     align-items: center;
     gap: 12px;
     min-width: 0;
   }
 
-  .contextExpandBtn {
+  /* Answers and the question share the panel; the tabs are the bar's title. */
+  .paneTabs {
+    display: flex;
+    flex: none;
+    align-self: stretch;
+    gap: 4px;
+  }
+
+  .paneTab {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    max-width: 240px;
-    height: 28px;
-    padding: 0 10px;
-    border: 1px solid var(--qj-border);
-    border-radius: var(--qj-radius-sm);
-    background: var(--qj-surface-muted);
-    color: var(--qj-text);
+    gap: 8px;
+    margin-bottom: -1px;
+    padding: 0 8px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    color: var(--qj-text-secondary);
     font: inherit;
-    font-size: 12px;
-    font-weight: 500;
+    font-size: 14px;
+    font-weight: 400;
+    white-space: nowrap;
     cursor: pointer;
 
-    svg {
-      flex: none;
-      color: var(--qj-text-secondary);
+    &:hover {
+      color: var(--qj-text);
     }
 
-    &:hover {
-      background: var(--qj-surface-hover);
-      border-color: var(--qj-border-strong);
+    &[aria-selected="true"] {
+      border-bottom-color: var(--qj-text);
+      color: var(--qj-text);
+      font-weight: 500;
     }
 
     &:focus-visible {
       outline: 2px solid var(--qj-focus);
-      outline-offset: 1px;
+      outline-offset: -2px;
+      border-radius: var(--qj-radius-sm);
     }
   }
 
-  .contextExpandLabel {
+  .paneBody {
+    display: flex;
+    flex-direction: column;
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+
+    &[hidden] {
+      display: none;
+    }
   }
 
-  .answersTitle {
-    margin: 0;
-    font-size: 14px;
-    font-weight: 500;
-    color: var(--qj-text);
-    white-space: nowrap;
+  .paneBody > .contextBody {
+    max-width: 880px;
   }
 
-  .answersCount {
-    font-family: var(--qj-font-numeral);
-    font-size: 12px;
-    font-variant-numeric: tabular-nums;
-    color: var(--qj-text-muted);
-    white-space: nowrap;
-  }
-
+  /* Filters for the answers, quiet text beside the filter icon so the tabs keep the left. */
   .quickFilters {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    margin-inline-start: 4px;
+    gap: 2px;
   }
 
   .quickFilterBtn {
-    height: 26px;
-    padding: 0 10px;
-    border: 1px solid var(--qj-border);
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 28px;
+    padding: 0 8px;
+    border: 0;
     border-radius: var(--qj-radius-sm);
     background: transparent;
     color: var(--qj-text-secondary);
     font: inherit;
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 400;
     cursor: pointer;
     white-space: nowrap;
 
-    &:hover {
+    &:hover:not(:disabled) {
       background: var(--qj-surface-hover);
       color: var(--qj-text);
     }
 
     &[aria-pressed="true"] {
-      border-color: var(--qj-text);
-      background: var(--qj-text);
-      color: var(--qj-surface);
+      background: var(--qj-surface-selected);
+      color: var(--qj-text);
+      font-weight: 500;
+    }
+
+    &:disabled {
+      color: var(--qj-text-muted);
+      opacity: 0.6;
+      cursor: default;
     }
 
     &:focus-visible {
       outline: 2px solid var(--qj-focus);
-      outline-offset: 1px;
+      outline-offset: -2px;
     }
+  }
+
+  .quickFilterCount {
+    font-family: var(--qj-font-numeral);
+    font-variant-numeric: tabular-nums;
+    color: var(--qj-text-muted);
   }
 
   .headerActions {
@@ -1259,26 +1122,6 @@
     height: auto;
     overflow: visible;
 
-    &[data-context-collapsed="true"] {
-      grid-template-columns: minmax(0, 1fr);
-    }
-
-    .questionStrip {
-      flex-flow: row wrap;
-      border-right: 0;
-      border-bottom: 1px solid var(--qj-border);
-    }
-
-    .stripCell {
-      border-right: 1px solid var(--qj-border);
-    }
-
-    .contextPane {
-      overflow: visible;
-      border-right: 0;
-      border-bottom: 1px solid var(--qj-border);
-    }
-
     .answersPane {
       overflow: visible;
     }
@@ -1287,27 +1130,39 @@
 
 @media (max-width: 640px) {
   .root[data-workspace] {
-    .contextNav {
-      height: auto;
-      min-height: 48px;
-      padding: 8px 16px;
-      flex-wrap: wrap;
-    }
-
     .contextBody {
       padding: 16px 16px 28px;
       gap: 16px;
     }
 
+    /* Tabs take the first line; the filters and actions share the second. */
     .answersHead {
       height: auto;
-      min-height: 48px;
-      padding: 8px 16px;
+      padding: 0 12px 8px;
       flex-wrap: wrap;
+      row-gap: 8px;
+    }
+
+    .answersHeadLeft {
+      display: contents;
+    }
+
+    .paneTabs {
+      flex: 1 0 100%;
+      height: var(--qj-bar);
+      margin-inline: -12px;
+      padding-inline: 8px;
+      border-bottom: 1px solid var(--qj-border);
+    }
+
+    .headerActions {
+      flex: 1 0 100%;
     }
 
     .quickFilters {
       flex-wrap: wrap;
+      order: -1;
+      margin-inline: -8px auto;
     }
 
     .filters,
