@@ -10,7 +10,7 @@ from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APITestCase
 
-from apps.contests.models import ContestParticipant, ExamIntegrityRun, ExamStatus
+from apps.contests.models import Contest, ContestParticipant, ExamIntegrityRun, ExamStatus
 from apps.contests.services.anti_cheat_session import active_session_key
 from apps.contests.services.livekit_service import (
     build_video_grants,
@@ -388,10 +388,52 @@ class ExamLiveApiTests(APITestCase):
         assert response.status_code == status.HTTP_403_FORBIDDEN
 
     @override_settings(**LIVEKIT_SETTINGS)
-    def test_subscriber_without_current_run_returns_409(self):
+    def test_subscriber_without_a_monitored_exam_returns_409(self):
         self.run.session_state = ExamIntegrityRun.SessionState.CLOSED
         self.run.save(update_fields=["session_state"])
+        Contest.objects.filter(pk=self.contest.pk).update(cheat_detection_enabled=False)
 
         response = self._post_token(self.teacher, {"role": "subscriber"})
 
         assert response.status_code == status.HTTP_409_CONFLICT
+
+    def _drop_run(self):
+        self.run.session_state = ExamIntegrityRun.SessionState.CLOSED
+        self.run.save(update_fields=["session_state"])
+
+    @override_settings(**LIVEKIT_SETTINGS)
+    @patch("apps.contests.views.exam_live.get_live_snapshot")
+    def test_targets_prepare_the_missing_session_instead_of_409(self, get_snapshot):
+        """A monitored exam whose session was never prepared gets one on the teacher's first look."""
+        self._drop_run()
+        get_snapshot.return_value = {"observed_at": None, "stale": False, "targets": []}
+        self.client.force_authenticate(user=self.teacher)
+
+        response = self.client.get(f"/api/v1/contests/{self.contest.id}/exam/live/targets/")
+
+        assert response.status_code == status.HTTP_200_OK
+        assert response.data["targets"] == []
+        prepared = ExamIntegrityRun.objects.get(contest=self.contest, session_state="prepared")
+        get_snapshot.assert_called_once_with(self.contest, prepared)
+
+    @override_settings(**LIVEKIT_SETTINGS)
+    @patch("apps.contests.views.exam_live.ensure_live_room")
+    def test_subscriber_token_prepares_the_missing_session_instead_of_409(self, ensure_room):
+        self._drop_run()
+
+        response = self._post_token(self.teacher, {"role": "subscriber"})
+
+        assert response.status_code == status.HTTP_200_OK
+        prepared = ExamIntegrityRun.objects.get(contest=self.contest, session_state="prepared")
+        assert response.data["run_id"] == str(prepared.id)
+
+    @override_settings(**LIVEKIT_SETTINGS)
+    def test_targets_still_409_for_an_unmonitored_exam(self):
+        self._drop_run()
+        Contest.objects.filter(pk=self.contest.pk).update(cheat_detection_enabled=False)
+        self.client.force_authenticate(user=self.teacher)
+
+        response = self.client.get(f"/api/v1/contests/{self.contest.id}/exam/live/targets/")
+
+        assert response.status_code == status.HTTP_409_CONFLICT
+        assert not ExamIntegrityRun.objects.filter(contest=self.contest, session_state="prepared").exists()
