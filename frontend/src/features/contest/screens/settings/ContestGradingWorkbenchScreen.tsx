@@ -1,4 +1,4 @@
-import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 import {
@@ -14,7 +14,7 @@ import {
   SelectItem,
   Tag,
 } from "@carbon/react";
-import { Document, ErrorFilled, Filter, Information, MachineLearningModel, SidePanelClose, SidePanelOpen, WarningAlt } from "@carbon/icons-react";
+import { Document, ErrorFilled, Filter, Information, MachineLearningModel, WarningAlt } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import { useCopilotModels, useCopilotSessions } from "@copilot";
 import { selectLatestTodoItems } from "@/features/chatbot/adapters/qJudgeCopilotMessageData";
@@ -103,7 +103,9 @@ export default function ContestGradingWorkbenchScreen({
   const [scoreFilter, setScoreFilter] = useState<ScoreFilter>("all");
   const [sourceFilter, setSourceFilter] = useState<SourceFilter>("all");
   const [appealedOnly, setAppealedOnly] = useState(false);
-  const [contextCollapsed, setContextCollapsed] = useState(false);
+  // The workspace keeps the answers and the question in one panel, a tab apart.
+  const [paneTab, setPaneTab] = useState<"answers" | "question">("answers");
+  const paneTabsId = useId();
   const [sort, setSort] = useState<RowSort>("seat");
   const [expanded, setExpanded] = useState<string | null>(params.get("grading_student"));
   const [drafts, setDrafts] = useWorkbenchDrafts(contestId, String(user?.id ?? ""));
@@ -686,11 +688,30 @@ export default function ContestGradingWorkbenchScreen({
     }
   };
 
+  const aiNotices = (
+    <>
+      {(batch.error || suggestions.error || aiDrafts.error) && (
+        <div className={styles.noticeBar} data-tone="error" role="alert">
+          <ErrorFilled size={16} aria-hidden="true" />
+          <span>{batch.error ?? suggestions.error ?? aiDrafts.error ?? ""}</span>
+        </div>
+      )}
+      {noticeState && <BatchGradingQuestionNotice state={noticeState} />}
+      {suggestions.running && (
+        <div className={styles.noticeBar} data-tone="info" role="status">
+          <Information size={16} aria-hidden="true" />
+          <span>{t("workbench.suggesting", "AI 正在產生建議")}</span>
+        </div>
+      )}
+    </>
+  );
+  const answersTabId = `${paneTabsId}-answers`;
+  const questionTabId = `${paneTabsId}-question`;
+
   return (
     <div
       className={styles.root}
       data-workspace={workspace || undefined}
-      data-context-collapsed={workspace && contextCollapsed ? "true" : undefined}
     >
       {workspace ? (
         <>
@@ -704,163 +725,37 @@ export default function ContestGradingWorkbenchScreen({
               if (target) selectUnit(target);
             }}
           />
-          {!contextCollapsed && (
-            <aside
-              className={styles.contextPane}
-              aria-label={t("examWorkspace.grade.questionPaneTitle", "題目與詳解")}
-            >
-              <div className={styles.contextNav}>
-                <h2 className={styles.unitTitle} title={unit.title}>
-                  {t("workbench.questionNumber", "{{number}}.", { number: unit.label })} {unit.title}
-                </h2>
-                <div className={styles.contextNavMeta}>
-                  {unitPolicyActions}
-                  <button
-                    type="button"
-                    className={styles.navIconBtn}
-                    aria-label={t("examWorkspace.grade.collapseQuestionPane", "收合題目參考")}
-                    title={t("examWorkspace.grade.collapseQuestionPane", "收合題目參考")}
-                    onClick={() => setContextCollapsed(true)}
-                  >
-                    <SidePanelClose size={15} aria-hidden="true" />
-                  </button>
-                </div>
-              </div>
-
-              <div className={styles.gradingStatus}>
-                <div className={styles.statusMeta}>
-                  <span className={styles.statusType}>
-                    {objective
-                      ? t("workbench.autoGraded", "自動批改")
-                      : primaryType
-                        ? questionKindLabel(primaryType)
-                        : unit.label}
-                    {" · "}
-                    {t("workbench.points", "{{count}} 分", { count: maxScore })}
-                  </span>
-                  <span className={styles.statusProgress}>
-                    {stats.graded} / {stats.total}
-                  </span>
-                </div>
-                <span
-                  className={styles.statusTrack}
-                  role="progressbar"
-                  aria-label={statusProgressLabel}
-                  aria-valuemin={0}
-                  aria-valuemax={stats.total}
-                  aria-valuenow={stats.graded}
-                  title={statusProgressLabel}
-                >
-                  <span
-                    className={styles.statusFill}
-                    data-complete={(stats.total > 0 && stats.graded >= stats.total && disputedCount === 0) || undefined}
-                    style={{ width: `${cleanPercent}%` }}
-                  />
-                  {disputedCount > 0 && (
-                    <span
-                      className={styles.statusAppealFill}
-                      style={{ width: `${disputedPercent}%` }}
-                    />
-                  )}
-                </span>
-
-                {!objective && (!aiBlocked || modelNotice) && (
-                  <div className={styles.aiQuietRow}>
-                    {!aiBlocked ? (
-                      <KitButton
-                        kind="secondary"
-                        size="sm"
-                        disabled={unitRunning || examRunning}
-                        onClick={() => setAiScope("question")}
-                      >
-                        <MachineLearningModel size={14} aria-hidden="true" />
-                        <span>
-                          {unitRunning ? t("workbench.aiRunningShort", "AI 批改中…") : t("workbench.questionAi", "AI 批改這題")}
-                        </span>
-                      </KitButton>
-                    ) : modelNotice ? (
-                      <p className={styles.aiMutedNotice} role="status">
-                        <WarningAlt size={14} aria-hidden="true" />
-                        <span>{tChatbot(MODEL_NOTICE_I18N_KEY[modelNotice.kind])}</span>
-                      </p>
-                    ) : null}
-                  </div>
-                )}
-
-                {(batch.error || suggestions.error || aiDrafts.error) && (
-                  <div className={styles.noticeBar} data-tone="error" role="alert">
-                    <ErrorFilled size={16} aria-hidden="true" />
-                    <span>{batch.error ?? suggestions.error ?? aiDrafts.error ?? ""}</span>
-                  </div>
-                )}
-                {noticeState && <BatchGradingQuestionNotice state={noticeState} />}
-                {suggestions.running && (
-                  <div className={styles.noticeBar} data-tone="info" role="status">
-                    <Information size={16} aria-hidden="true" />
-                    <span>{t("workbench.suggesting", "AI 正在產生建議")}</span>
-                  </div>
-                )}
-              </div>
-
-              <div className={styles.contextBody}>
-                {unit.sharedStem && (
-                  <section className={styles.contextQuestion}>
-                    <span className={styles.contextSectionLabel}>
-                      {t("examWorkspace.grade.sharedStemHeading", "題組說明")}
-                    </span>
-                    <ExamQuestionPrompt content={unit.sharedStem} emptyText="—" compact />
-                  </section>
-                )}
-                {unit.questions.map((question) => (
-                  <section key={question.id} className={styles.contextQuestion}>
-                    {isGroup && (
-                      <span className={styles.contextSectionLabel}>
-                        {`${labels.get(question.id)?.label ?? ""} · ${t("workbench.points", "{{count}} 分", { count: question.score })}`}
-                      </span>
-                    )}
-                    <ExamQuestionPrompt content={question.prompt} emptyText="—" compact />
-                    <div className={styles.contextKey}>
-                      <AnswerDisplay
-                        questionType={question.questionType}
-                        answerFormat={question.answerFormat}
-                        showAnswerContent={false}
-                        answerContent={{}}
-                        options={question.options}
-                        correctAnswer={question.correctAnswer}
-                        explanation={question.explanation}
-                        referenceAnswerDocument={question.referenceAnswerDocument}
-                        explanationDocument={question.explanationDocument}
-                      />
-                    </div>
-                  </section>
-                ))}
-              </div>
-            </aside>
-          )}
-
           <main className={styles.answersPane} onKeyDown={onWorkbenchKeyDown}>
             <header className={styles.answersHead}>
               <div className={styles.answersHeadLeft}>
-                {contextCollapsed && (
+                <div className={styles.paneTabs} role="tablist" aria-label={t("examWorkspace.grade.paneTabs", "批改檢視")}>
                   <button
                     type="button"
-                    className={styles.contextExpandBtn}
-                    aria-label={t("examWorkspace.grade.expandQuestionPane", "顯示題目與詳解")}
-                    onClick={() => setContextCollapsed(false)}
+                    role="tab"
+                    id={answersTabId}
+                    aria-controls={`${answersTabId}-panel`}
+                    aria-selected={paneTab === "answers"}
+                    className={styles.paneTab}
+                    onClick={() => setPaneTab("answers")}
                   >
-                    <SidePanelOpen size={15} aria-hidden="true" />
-                    <span className={styles.contextExpandLabel}>
-                      {t("workbench.questionNumber", "{{number}}.", { number: unit.label })} {unit.title}
+                    {t("examWorkspace.grade.studentAnswersTitle", "學生作答")}
+                    <span className={styles.answersCount}>
+                      {displayedRows.length} / {allRows.length}
                     </span>
                   </button>
-                )}
-                <h2 className={styles.answersTitle}>
-                  {t("examWorkspace.grade.studentAnswersTitle", "學生作答")}
-                </h2>
-                <span className={styles.answersCount}>
-                  {displayedRows.length} / {allRows.length}
-                </span>
-                {(!objective || unitAppeals.length > 0) && (
+                  <button
+                    type="button"
+                    role="tab"
+                    id={questionTabId}
+                    aria-controls={`${questionTabId}-panel`}
+                    aria-selected={paneTab === "question"}
+                    className={styles.paneTab}
+                    onClick={() => setPaneTab("question")}
+                  >
+                    {t("examWorkspace.grade.questionPaneTitle", "題目與詳解")}
+                  </button>
+                </div>
+                {paneTab === "answers" && (!objective || unitAppeals.length > 0) && (
                   <div className={styles.quickFilters} role="group" aria-label={t("examWorkspace.grade.filters", "篩選")}>
                     <button
                       type="button"
@@ -900,37 +795,143 @@ export default function ContestGradingWorkbenchScreen({
                 )}
               </div>
               <div className={styles.headerActions}>
+                {unitPolicyActions}
                 {headerActions}
-                <button
-                  type="button"
-                  className={styles.filterIconBtn}
-                  aria-label={t("examWorkspace.grade.filters", "篩選")}
-                  aria-expanded={filtersOpen}
-                  data-active={Boolean(search || scoreFilter !== "all" || sourceFilter !== "all" || sort !== "seat" || appealedOnly) || undefined}
-                  onClick={() => setFiltersOpen((open) => !open)}
-                >
-                  <Filter size={16} aria-hidden="true" />
-                </button>
+                {paneTab === "answers" && (
+                  <button
+                    type="button"
+                    className={styles.filterIconBtn}
+                    aria-label={t("examWorkspace.grade.filters", "篩選")}
+                    aria-expanded={filtersOpen}
+                    data-active={Boolean(search || scoreFilter !== "all" || sourceFilter !== "all" || sort !== "seat" || appealedOnly) || undefined}
+                    onClick={() => setFiltersOpen((open) => !open)}
+                  >
+                    <Filter size={16} aria-hidden="true" />
+                  </button>
+                )}
               </div>
             </header>
 
-            {filtersOpen && filterBar}
-            {pendingAnswers.length > 0 && (
-              <div className={styles.suggestionBar} role="status">
-                <span>{t("workbench.pending", "AI 建議 {{count}} 份待審查", { count: pendingAnswers.length })}</span>
-                <Button
-                  kind="ghost"
-                  size="sm"
-                  onClick={() => setSourceFilter(sourceFilter === "suggestion" ? "all" : "suggestion")}
-                >
-                  {sourceFilter === "suggestion" ? t("workbench.showAll", "顯示全部") : t("workbench.onlyPending", "只看待審")}
-                </Button>
-                <Button kind="ghost" size="sm" disabled={saving} onClick={() => void adoptAll()}>
-                  {t("workbench.adoptAll", "全部採用")}
-                </Button>
+            {paneTab === "answers" ? (
+              <div role="tabpanel" id={`${answersTabId}-panel`} aria-labelledby={answersTabId} className={styles.paneBody}>
+                {aiNotices}
+                {filtersOpen && filterBar}
+                {pendingAnswers.length > 0 && (
+                  <div className={styles.suggestionBar} role="status">
+                    <span>{t("workbench.pending", "AI 建議 {{count}} 份待審查", { count: pendingAnswers.length })}</span>
+                    <Button
+                      kind="ghost"
+                      size="sm"
+                      onClick={() => setSourceFilter(sourceFilter === "suggestion" ? "all" : "suggestion")}
+                    >
+                      {sourceFilter === "suggestion" ? t("workbench.showAll", "顯示全部") : t("workbench.onlyPending", "只看待審")}
+                    </Button>
+                    <Button kind="ghost" size="sm" disabled={saving} onClick={() => void adoptAll()}>
+                      {t("workbench.adoptAll", "全部採用")}
+                    </Button>
+                  </div>
+                )}
+                {unitAnswersSection}
+              </div>
+            ) : (
+              <div role="tabpanel" id={`${questionTabId}-panel`} aria-labelledby={questionTabId} className={styles.paneBody}>
+                <div className={styles.gradingStatus}>
+                  <div className={styles.statusMeta}>
+                    <span className={styles.statusType}>
+                      {objective
+                        ? t("workbench.autoGraded", "自動批改")
+                        : primaryType
+                          ? questionKindLabel(primaryType)
+                          : unit.label}
+                      {" · "}
+                      {t("workbench.points", "{{count}} 分", { count: maxScore })}
+                    </span>
+                    <span className={styles.statusProgress}>
+                      {stats.graded} / {stats.total}
+                    </span>
+                  </div>
+                  <span
+                    className={styles.statusTrack}
+                    role="progressbar"
+                    aria-label={statusProgressLabel}
+                    aria-valuemin={0}
+                    aria-valuemax={stats.total}
+                    aria-valuenow={stats.graded}
+                    title={statusProgressLabel}
+                  >
+                    <span
+                      className={styles.statusFill}
+                      data-complete={(stats.total > 0 && stats.graded >= stats.total && disputedCount === 0) || undefined}
+                      style={{ width: `${cleanPercent}%` }}
+                    />
+                    {disputedCount > 0 && (
+                      <span
+                        className={styles.statusAppealFill}
+                        style={{ width: `${disputedPercent}%` }}
+                      />
+                    )}
+                  </span>
+
+                  {!objective && (!aiBlocked || modelNotice) && (
+                    <div className={styles.aiQuietRow}>
+                      {!aiBlocked ? (
+                        <KitButton
+                          kind="secondary"
+                          size="sm"
+                          disabled={unitRunning || examRunning}
+                          onClick={() => setAiScope("question")}
+                        >
+                          <MachineLearningModel size={14} aria-hidden="true" />
+                          <span>
+                            {unitRunning ? t("workbench.aiRunningShort", "AI 批改中…") : t("workbench.questionAi", "AI 批改這題")}
+                          </span>
+                        </KitButton>
+                      ) : modelNotice ? (
+                        <p className={styles.aiMutedNotice} role="status">
+                          <WarningAlt size={14} aria-hidden="true" />
+                          <span>{tChatbot(MODEL_NOTICE_I18N_KEY[modelNotice.kind])}</span>
+                        </p>
+                      ) : null}
+                    </div>
+                  )}
+                  {aiNotices}
+                </div>
+
+                <div className={styles.contextBody}>
+                  {unit.sharedStem && (
+                    <section className={styles.contextQuestion}>
+                      <span className={styles.contextSectionLabel}>
+                        {t("examWorkspace.grade.sharedStemHeading", "題組說明")}
+                      </span>
+                      <ExamQuestionPrompt content={unit.sharedStem} emptyText="—" compact />
+                    </section>
+                  )}
+                  {unit.questions.map((question) => (
+                    <section key={question.id} className={styles.contextQuestion}>
+                      {isGroup && (
+                        <span className={styles.contextSectionLabel}>
+                          {`${labels.get(question.id)?.label ?? ""} · ${t("workbench.points", "{{count}} 分", { count: question.score })}`}
+                        </span>
+                      )}
+                      <ExamQuestionPrompt content={question.prompt} emptyText="—" compact />
+                      <div className={styles.contextKey}>
+                        <AnswerDisplay
+                          questionType={question.questionType}
+                          answerFormat={question.answerFormat}
+                          showAnswerContent={false}
+                          answerContent={{}}
+                          options={question.options}
+                          correctAnswer={question.correctAnswer}
+                          explanation={question.explanation}
+                          referenceAnswerDocument={question.referenceAnswerDocument}
+                          explanationDocument={question.explanationDocument}
+                        />
+                      </div>
+                    </section>
+                  ))}
+                </div>
               </div>
             )}
-            {unitAnswersSection}
           </main>
         </>
       ) : (

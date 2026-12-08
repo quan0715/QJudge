@@ -176,7 +176,8 @@ function Workspace({ contest, classroomId, section }: { contest: ContestDetail; 
           view={subView} goTo={(path) => void goTo(path)} onExport={() => setExportOpen(true)} />}
         sidebarLabel={t("examWorkspace.overview.entries")}
         sidebarBrand={<TeacherBrand />}
-        compactSidebar={proctorLive}
+        // Grading folds before its list loads into the second level, so the sidebar does not jump.
+        compactSidebar={gradeWorkbench || proctorLive}
         mobileDrawer={<ExamMobileNav classroomId={classroomId} contest={contest} step={current} requestStep={requestStep} goTo={goTo} onExport={() => setExportOpen(true)} />}
       >
         <div className={styles.content}>

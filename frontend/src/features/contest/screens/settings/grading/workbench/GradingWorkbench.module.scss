@@ -723,90 +723,12 @@
 }
 
 .root[data-workspace] {
-  grid-template-columns: minmax(280px, 32%) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   height: 100%;
   min-height: 0;
   overflow: hidden;
   background: var(--qj-surface);
   color: var(--qj-text);
-
-  &[data-context-collapsed="true"] {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .contextPane {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-    min-height: 0;
-    overflow-y: auto;
-    border-right: 1px solid var(--qj-border);
-    background: var(--qj-surface);
-  }
-
-  .contextNav {
-    position: sticky;
-    top: 0;
-    z-index: 2;
-    box-sizing: border-box;
-    display: flex;
-    flex: none;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    height: var(--qj-bar);
-    padding: 0 8px 0 16px;
-    border-bottom: 1px solid var(--qj-border);
-    background: var(--qj-surface);
-  }
-
-  .navIconBtn {
-    display: inline-flex;
-    flex: none;
-    align-items: center;
-    justify-content: center;
-    width: 28px;
-    height: 28px;
-    padding: 0;
-    border: 1px solid var(--qj-border);
-    border-radius: var(--qj-radius-sm);
-    background: var(--qj-surface);
-    color: var(--qj-text-secondary);
-    cursor: pointer;
-
-    &:hover:not(:disabled) {
-      background: var(--qj-surface-hover);
-      color: var(--qj-text);
-    }
-
-    &:disabled {
-      opacity: 0.35;
-      cursor: default;
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--qj-focus);
-      outline-offset: 1px;
-    }
-  }
-
-  .unitTitle {
-    flex: 1;
-    min-width: 0;
-    margin: 0;
-    overflow: hidden;
-    color: var(--qj-text);
-    font: 500 13px/18px var(--qj-font);
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .contextNavMeta {
-    display: inline-flex;
-    flex: none;
-    align-items: center;
-    gap: 4px;
-  }
 
   .gradingStatus {
     display: flex;
@@ -956,63 +878,68 @@
     justify-content: space-between;
     gap: 12px;
     height: var(--qj-bar);
-    padding: 0 12px 0 28px;
+    padding: 0 12px 0 20px;
     border-bottom: 1px solid var(--qj-border);
     background: var(--qj-surface);
   }
 
   .answersHeadLeft {
     display: flex;
+    align-self: stretch;
     align-items: center;
     gap: 12px;
     min-width: 0;
   }
 
-  .contextExpandBtn {
+  /* Answers and the question share the panel; the tabs are the bar's title. */
+  .paneTabs {
+    display: flex;
+    flex: none;
+    align-self: stretch;
+    gap: 4px;
+  }
+
+  .paneTab {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    max-width: 240px;
-    height: 28px;
-    padding: 0 10px;
-    border: 1px solid var(--qj-border);
-    border-radius: var(--qj-radius-sm);
-    background: var(--qj-surface-muted);
-    color: var(--qj-text);
+    gap: 8px;
+    margin-bottom: -1px;
+    padding: 0 8px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    color: var(--qj-text-secondary);
     font: inherit;
-    font-size: 12px;
-    font-weight: 500;
+    font-size: 14px;
+    font-weight: 400;
+    white-space: nowrap;
     cursor: pointer;
 
-    svg {
-      flex: none;
-      color: var(--qj-text-secondary);
+    &:hover {
+      color: var(--qj-text);
     }
 
-    &:hover {
-      background: var(--qj-surface-hover);
-      border-color: var(--qj-border-strong);
+    &[aria-selected="true"] {
+      border-bottom-color: var(--qj-text);
+      color: var(--qj-text);
+      font-weight: 500;
     }
 
     &:focus-visible {
       outline: 2px solid var(--qj-focus);
-      outline-offset: 1px;
+      outline-offset: -2px;
+      border-radius: var(--qj-radius-sm);
     }
   }
 
-  .contextExpandLabel {
+  .paneBody {
+    display: flex;
+    flex-direction: column;
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 
-  .answersTitle {
-    margin: 0;
-    font-size: 14px;
-    font-weight: 500;
-    color: var(--qj-text);
-    white-space: nowrap;
+  .paneBody > .contextBody {
+    max-width: 880px;
   }
 
   .answersCount {
@@ -1184,16 +1111,6 @@
     height: auto;
     overflow: visible;
 
-    &[data-context-collapsed="true"] {
-      grid-template-columns: minmax(0, 1fr);
-    }
-
-    .contextPane {
-      overflow: visible;
-      border-right: 0;
-      border-bottom: 1px solid var(--qj-border);
-    }
-
     .answersPane {
       overflow: visible;
     }
@@ -1202,27 +1119,38 @@
 
 @media (max-width: 640px) {
   .root[data-workspace] {
-    .contextNav {
-      height: auto;
-      min-height: 48px;
-      padding: 8px 16px;
-      flex-wrap: wrap;
-    }
-
     .contextBody {
       padding: 16px 16px 28px;
       gap: 16px;
     }
 
+    /* Tabs take the first line; the filters and actions share the second. */
     .answersHead {
       height: auto;
-      min-height: 48px;
-      padding: 8px 16px;
+      padding: 0 12px 8px;
       flex-wrap: wrap;
+      row-gap: 8px;
+    }
+
+    .answersHeadLeft {
+      display: contents;
+    }
+
+    .paneTabs {
+      flex: 1 0 100%;
+      height: var(--qj-bar);
+      margin-inline: -12px;
+      padding-inline: 8px;
+      border-bottom: 1px solid var(--qj-border);
     }
 
     .quickFilters {
       flex-wrap: wrap;
+      margin-inline-start: 0;
+    }
+
+    .headerActions {
+      margin-inline-start: auto;
     }
 
     .filters,
