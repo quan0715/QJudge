@@ -65,13 +65,67 @@
   }
 }
 
-@media (max-width: 640px) {
+/*
+ * Phones: the title and status keep the bar. A page's flush tools drop to a second flush row under it,
+ * edge to edge, with search taking the room left; the page's one primary button floats at the bottom
+ * corner, as on every kit screen (see mobile-actions).
+ */
+@media (max-width: 672px) {
   .lead {
+    flex-wrap: wrap;
+    gap: 0 var(--qj-space-2);
     padding: 0 0 0 var(--qj-space-4);
-    gap: var(--qj-space-2);
+  }
+
+  .heading {
+    flex: 1 1 auto;
+    min-height: var(--qj-bar);
   }
 
   .actions:not(:has([data-flush-edge])) {
     padding-inline-end: var(--qj-space-4);
+  }
+
+  .actions:has([data-flush-edge]) {
+    flex: 1 0 100%;
+    height: var(--qj-bar);
+    margin-inline-start: calc(-1 * var(--qj-space-4));
+    border-top: 1px solid var(--qj-border);
+
+    > *,
+    [data-flush-edge] {
+      flex: 1;
+      min-width: 0;
+    }
+
+    /* The row starts at the card's edge, so the rule before its first tool has nothing to divide. */
+    [data-flush-edge] > [aria-hidden="true"]:first-child {
+      display: none;
+    }
+
+    [data-flush-edge] > label {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    /* The primary button leaves the row, and so does the rule and padding that held its place. */
+    [data-flush-edge] > :has(> [data-kind="primary"]) {
+      display: contents;
+    }
+
+    [data-flush-edge] > [aria-hidden="true"]:has(+ :has(> [data-kind="primary"])) {
+      display: none;
+    }
+  }
+
+  .actions [data-kind="primary"] {
+    position: fixed;
+    inset-inline-end: 20px;
+    inset-block-end: calc(20px + env(safe-area-inset-bottom, 0px));
+    z-index: 40;
+    height: 44px;
+    padding-inline: 16px;
+    border-radius: var(--qj-radius-md);
+    box-shadow: 0 6px 20px rgb(0 0 0 / 26%);
   }
 }
