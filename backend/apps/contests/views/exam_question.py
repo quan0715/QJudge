@@ -34,7 +34,7 @@ from ..services.export_service import (
     parse_scale,
 )
 from ..services.question_edit_lock import (
-    is_contest_question_edit_locked,
+    has_exam_attempts,
     lock_contest_for_question_edit,
 )
 from ..services.locked_question_update import apply_locked_question_update
@@ -233,7 +233,7 @@ class ContestExamQuestionViewSet(viewsets.ModelViewSet):
     def perform_update(self, serializer):
         contest = serializer.context['contest']
         action = serializer.validated_data.pop("existing_grades_action", None)
-        if is_contest_question_edit_locked(contest):
+        if has_exam_attempts(contest):
             serializer.instance = apply_locked_question_update(
                 question=serializer.instance,
                 validated_data=serializer.validated_data,

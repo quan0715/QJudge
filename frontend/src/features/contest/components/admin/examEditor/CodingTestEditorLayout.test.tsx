@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ContestDetail, ContestProblemSummary } from "@/core/entities/contest.entity";
 import { ExamEditGuard } from "@/features/contest/screens/exam/ExamEditGuard";
@@ -90,7 +90,7 @@ const makeContest = (list: ContestProblemSummary[]): ContestDetail =>
     contestType: "coding",
     status: "draft",
     problems: list,
-    questionEditLocked: false,
+    hasExamAttempts: false,
   }) as ContestDetail;
 
 beforeEach(() => {
@@ -143,10 +143,10 @@ describe("CodingTestEditorLayout", () => {
     render(<CodingTestEditorLayout contestId="c1" contest={makeContest(problems)} header={null} />);
 
     const list = screen.getByRole("navigation", { name: "題目" });
-    expect(screen.getByRole("navigation", { name: "題目工具" })).toHaveTextContent("3 題");
+    expect(screen.getByText("滿分 300")).toBeVisible();
     expect(list).toHaveTextContent("Valid Parentheses");
 
-    fireEvent.click(screen.getByRole("button", { name: "下移" }));
+    fireEvent.keyDown(screen.getAllByRole("button", { name: /拖曳排序/ })[0], { key: "ArrowDown" });
     await waitFor(
       () =>
         expect(mocks.reorderContestProblems).toHaveBeenCalledWith("c1", [
@@ -156,6 +156,15 @@ describe("CodingTestEditorLayout", () => {
         ]),
       { timeout: 2000 },
     );
+  });
+
+  it("shows each problem's score on its row", () => {
+    const scored = [problems[0], { ...problems[1], maxScore: 40 }, { ...problems[2], maxScore: undefined }];
+    render(<CodingTestEditorLayout contestId="c1" contest={makeContest(scored)} header={null} />);
+    const row = (key: string) => document.querySelector<HTMLElement>(`[data-row-key="${key}"]`)!;
+    expect(within(row("p2")).getByText("40")).toBeVisible();
+    expect(within(row("p3")).getByText("100")).toBeVisible();
+    expect(screen.getByText("滿分 240")).toBeVisible();
   });
 
   it("lets a teacher open the question sources while editing is guarded", () => {

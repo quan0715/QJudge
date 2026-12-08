@@ -72,6 +72,14 @@ describe("usePaperExamQuestions", () => {
         data: paper.questions[0],
       },
     ]);
+
+    await act(async () => result.current.setAnswers({ q1: "unsaved draft" }));
+    vi.mocked(getExamPaper).mockResolvedValue({
+      ...paper, questions: [...paper.questions, { ...paper.questions[0], id: "q2" }],
+    });
+    act(() => document.dispatchEvent(new Event("visibilitychange")));
+    await waitFor(() => expect(result.current.items.map((item) => item.data.id)).toEqual(["q1", "q2"]));
+    expect(result.current.answers).toEqual({ q1: "unsaved draft" });
   });
 
   it("ignores stale paper responses when contestId changes", async () => {

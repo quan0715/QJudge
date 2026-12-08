@@ -196,18 +196,16 @@ export function WorkbenchQuestionEditor({
         )}
 
         <div className={styles.questionActions}>
-          {!locked && (
-            <ToolbarSegment
-              square
-              aria-label={t("workbench.edit.duplicate", "複製這題")}
-              title={t("workbench.edit.duplicate", "複製這題")}
-              onClick={() => {
-                void actions.duplicate(question.id);
-              }}
-            >
-              <Copy size={16} aria-hidden="true" />
-            </ToolbarSegment>
-          )}
+          <ToolbarSegment
+            square
+            aria-label={t("workbench.edit.duplicate", "複製這題")}
+            title={t("workbench.edit.duplicate", "複製這題")}
+            onClick={() => {
+              void actions.duplicate(question.id);
+            }}
+          >
+            <Copy size={16} aria-hidden="true" />
+          </ToolbarSegment>
           <ToolbarSegment
             square
             data-navigation=""
@@ -217,18 +215,16 @@ export function WorkbenchQuestionEditor({
           >
             <DocumentAdd size={16} aria-hidden="true" />
           </ToolbarSegment>
-          {!locked && (
-            <ToolbarSegment
-              square
-              aria-label={t("workbench.edit.deleteQuestion", "刪除這題")}
-              title={t("workbench.edit.deleteQuestion", "刪除這題")}
-              onClick={() => {
-                void actions.remove(question.id);
-              }}
-            >
-              <TrashCan size={16} aria-hidden="true" />
-            </ToolbarSegment>
-          )}
+          <ToolbarSegment
+            square
+            aria-label={t("workbench.edit.deleteQuestion", "刪除這題")}
+            title={t("workbench.edit.deleteQuestion", "刪除這題")}
+            onClick={() => {
+              void actions.remove(question.id);
+            }}
+          >
+            <TrashCan size={16} aria-hidden="true" />
+          </ToolbarSegment>
         </div>
       </header>
 

@@ -295,7 +295,7 @@ export interface ContestDetail extends Contest {
   resultsPublished: boolean;
 
   // Contest-level question edit lock
-  questionEditLocked?: boolean;
+  hasExamAttempts?: boolean;
 
   examQuestionsCount: number;
 

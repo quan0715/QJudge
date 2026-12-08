@@ -1,4 +1,11 @@
-"""Contest question edit lock service (single source of truth)."""
+"""What a paper exam's existing answers allow a teacher to change (single source of truth).
+
+The paper's structure stays editable throughout: questions can be added,
+moved, regrouped, renumbered or deleted at any time. Once anyone has an
+attempt, edits to an answered question go through the answer-preserving path
+in ``locked_question_update``, which refuses only changes that would make the
+stored answers point at something else (a new type, moved option slots).
+"""
 from __future__ import annotations
 
 from rest_framework import status
@@ -8,11 +15,11 @@ from apps.contests.models import Contest, ExamAnswer
 from apps.contests.services.participation import attempted_participants
 
 LOCKED_ERROR_CODE = "CONTEST_QUESTION_EDIT_LOCKED"
-LOCKED_ERROR_MESSAGE = "已有考生開始作答，無法變更試卷結構"
+LOCKED_ERROR_MESSAGE = "已有考生作答，無法變更題型或既有選項的位置"
 
 
 class ContestQuestionEditLocked(APIException):
-    """Raised when a contest question mutation is blocked by lock policy."""
+    """Raised when an edit would no longer match the answers already given."""
 
     status_code = status.HTTP_409_CONFLICT
     default_code = LOCKED_ERROR_CODE
@@ -26,12 +33,12 @@ class ContestQuestionEditLocked(APIException):
         )
 
 
-def is_contest_question_edit_locked(contest: Contest) -> bool:
-    """Return whether anyone sitting a paper exam locks its question structure.
+def has_exam_attempts(contest: Contest) -> bool:
+    """Return whether anyone has sat this paper exam.
 
-    Paper exams lock once any attempt exists -- staff test runs included, the
-    same as students; resetting the attempt releases it. Coding contests stay
-    editable throughout: a mid-contest change is announced on site instead.
+    Any attempt counts -- staff test runs included, the same as students;
+    resetting the attempt clears it. Coding contests have no stored paper
+    answers, so they never take the answer-preserving path.
     """
     if contest.contest_type != "paper_exam":
         return False
@@ -45,16 +52,5 @@ def lock_contest_for_question_edit(
     *,
     contest: Contest,
 ) -> Contest:
-    """Lock the contest row and return it after verifying content is editable."""
-    locked_contest = Contest.objects.select_for_update().get(pk=contest.pk)
-    ensure_contest_question_editable(contest=locked_contest)
-    return locked_contest
-
-
-def ensure_contest_question_editable(
-    *,
-    contest: Contest,
-) -> None:
-    """Raise 409 if contest question editing is locked."""
-    if is_contest_question_edit_locked(contest):
-        raise ContestQuestionEditLocked()
+    """Lock the contest row so concurrent paper edits serialize."""
+    return Contest.objects.select_for_update().get(pk=contest.pk)

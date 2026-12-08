@@ -1043,35 +1043,10 @@ class TestQuestionEditLockGuard:
 
         assert response.status_code == status.HTTP_201_CREATED
 
-    def test_started_participant_blocks_content_edits_when_legacy_flag_is_false(
-        self,
-        api_client,
-        teacher,
-        student,
-        contest,
-    ):
-        enrol_candidates(contest, student)
-        ContestParticipant.objects.create(
-            contest=contest,
-            user=student,
-            exam_status=ExamStatus.IN_PROGRESS,
-            started_at=timezone.now(),
-        )
-        api_client.force_authenticate(user=teacher)
-
-        create_res = api_client.post(url(contest.id), {
-            "question_type": "essay",
-            "prompt": "blocked",
-            "score": 1,
-        }, format="json")
-
-        assert create_res.status_code == status.HTTP_409_CONFLICT
-        assert create_res.data["error"]["code"] == "CONTEST_QUESTION_EDIT_LOCKED"
-
-    def test_blocks_exam_question_create_update_delete_reorder_and_import(self, api_client, teacher, contest):
+    def test_started_participant_still_allows_structure_changes(self, api_client, teacher, contest):
         student = User.objects.create_user(
-            username="locked-question-student",
-            email="locked-question-student@example.com",
+            username="answered-question-student",
+            email="answered-question-student@example.com",
             password="pass123",
             role="student",
         )
@@ -1082,46 +1057,57 @@ class TestQuestionEditLockGuard:
             exam_status=ExamStatus.IN_PROGRESS,
             started_at=timezone.now(),
         )
-
         api_client.force_authenticate(user=teacher)
 
         create_res = api_client.post(url(contest.id), {
             "question_type": "essay",
-            "prompt": "blocked",
+            "prompt": "added after the start",
             "score": 1,
         }, format="json")
-        assert create_res.status_code == status.HTTP_409_CONFLICT
-        assert create_res.data["error"]["code"] == "CONTEST_QUESTION_EDIT_LOCKED"
-        assert create_res.data["error"]["details"]["message"] == "已有考生開始作答，無法變更試卷結構"
+        assert create_res.status_code == status.HTTP_201_CREATED
 
         q = ExamQuestion.objects.create(
             contest=contest, question_type="essay", prompt="Q", score=1, order=0,
         )
         update_res = api_client.patch(url(contest.id, q.id), {"order": 2}, format="json")
-        assert update_res.status_code == status.HTTP_409_CONFLICT
-        assert update_res.data["error"]["code"] == "CONTEST_QUESTION_EDIT_LOCKED"
-        assert update_res.data["error"]["details"]["message"] == "已有考生開始作答，無法變更試卷結構"
-
-        delete_res = api_client.delete(url(contest.id, q.id))
-        assert delete_res.status_code == status.HTTP_409_CONFLICT
-        assert delete_res.data["error"]["code"] == "CONTEST_QUESTION_EDIT_LOCKED"
-        assert delete_res.data["error"]["details"]["message"] == "已有考生開始作答，無法變更試卷結構"
+        assert update_res.status_code == status.HTTP_200_OK
+        q.refresh_from_db()
+        assert q.order == 2
 
         reorder_res = api_client.post(
             url(contest.id) + "reorder/",
             {"orders": [{"id": q.id, "order": 0}]},
             format="json",
         )
-        assert reorder_res.status_code == status.HTTP_409_CONFLICT
-        assert reorder_res.data["error"]["code"] == "CONTEST_QUESTION_EDIT_LOCKED"
+        assert reorder_res.status_code == status.HTTP_200_OK
 
-        import_res = api_client.post(
-            url(contest.id) + "import-from-bank/",
-            {"items": [{"question_bank_id": "x", "question_id": 1}]},
-            format="json",
+        delete_res = api_client.delete(url(contest.id, q.id))
+        assert delete_res.status_code == status.HTTP_204_NO_CONTENT
+        assert not ExamQuestion.objects.filter(pk=q.pk).exists()
+
+    def test_started_participant_still_blocks_a_type_change(self, api_client, teacher, contest):
+        student = User.objects.create_user(
+            username="type-change-student",
+            email="type-change-student@example.com",
+            password="pass123",
+            role="student",
         )
-        assert import_res.status_code == status.HTTP_409_CONFLICT
-        assert import_res.data["error"]["code"] == "CONTEST_QUESTION_EDIT_LOCKED"
+        enrol_candidates(contest, student)
+        ContestParticipant.objects.create(
+            contest=contest,
+            user=student,
+            exam_status=ExamStatus.IN_PROGRESS,
+            started_at=timezone.now(),
+        )
+        q = ExamQuestion.objects.create(
+            contest=contest, question_type="essay", prompt="Q", score=1, order=0,
+        )
+        api_client.force_authenticate(user=teacher)
+
+        res = api_client.patch(url(contest.id, q.id), {"question_type": "short_answer"}, format="json")
+
+        assert res.status_code == status.HTTP_409_CONFLICT
+        assert res.data["error"]["code"] == "CONTEST_QUESTION_EDIT_LOCKED"
 
 # ═══════════════════════════════════════════════════════════════════
 # Export Paper

@@ -5,7 +5,7 @@ from django.contrib.auth import get_user_model
 from django.utils import timezone
 from datetime import timedelta
 from apps.contests.models import Contest, ContestParticipant, ExamStatus
-from apps.contests.services.question_edit_lock import is_contest_question_edit_locked
+from apps.contests.services.question_edit_lock import has_exam_attempts
 from apps.contests.tests.classroom_candidates import enrol_candidates
 
 User = get_user_model()
@@ -41,17 +41,17 @@ class ExamStateTests(APITestCase):
         p = ContestParticipant.objects.get(user=self.user, contest=self.contest)
         self.assertEqual(p.exam_status, ExamStatus.IN_PROGRESS)
 
-    def test_start_exam_locks_question_content(self):
+    def test_start_exam_records_an_attempt(self):
         url = reverse('contests:contest-exam-start-exam', args=[self.contest.id])
 
         response = self.client.post(url)
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertTrue(is_contest_question_edit_locked(self.contest))
+        self.assertTrue(has_exam_attempts(self.contest))
 
         detail = self.client.get(f'/api/v1/contests/{self.contest.id}/')
         self.assertEqual(detail.status_code, status.HTTP_200_OK)
-        self.assertTrue(detail.data['question_edit_locked'])
+        self.assertTrue(detail.data['has_exam_attempts'])
         self.assertNotIn('question_edit_locked_at', detail.data)
         self.assertNotIn('question_edit_lock_trigger', detail.data)
 

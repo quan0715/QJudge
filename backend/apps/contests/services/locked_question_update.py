@@ -33,6 +33,8 @@ SUBJECTIVE_REVIEW_FIELDS = frozenset({
     "score",
 })
 POLICY_FIELDS = frozenset({"score_policy", "score_policy_config"})
+# Where a question sits on the paper; moving it leaves its answers untouched.
+STRUCTURE_FIELDS = frozenset({"order", "group", "order_in_group"})
 EXPLANATION_FIELDS = frozenset({"explanation", "explanation_document"})
 GRADING_FIELDS = (
     OBJECTIVE_REGRADING_FIELDS
@@ -70,7 +72,7 @@ def _validate_action(
         allowed = {"regrade"}
     elif subjective_impact:
         allowed = {"keep", "mark_pending"}
-    elif changes <= WORDING_FIELDS | EXPLANATION_FIELDS:
+    elif changes <= WORDING_FIELDS | EXPLANATION_FIELDS | STRUCTURE_FIELDS:
         allowed = {None, "keep"}
     else:
         allowed = {"keep"}
@@ -92,7 +94,7 @@ def apply_locked_question_update(
     contest = Contest.objects.select_for_update().get(pk=question.contest_id)
     locked_question = ExamQuestion.objects.select_for_update().get(pk=question.pk)
     changes = _changed_fields(locked_question, validated_data)
-    if changes - (GRADING_FIELDS | WORDING_FIELDS):
+    if changes - (GRADING_FIELDS | WORDING_FIELDS | STRUCTURE_FIELDS):
         raise ContestQuestionEditLocked()
     if "options" in changes:
         if locked_question.question_type not in {

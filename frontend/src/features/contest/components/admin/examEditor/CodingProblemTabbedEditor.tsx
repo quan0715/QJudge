@@ -26,7 +26,6 @@ interface CodingProblemTabbedEditorProps {
   orderLabel: string;
   score?: number;
   difficulty?: string;
-  frozen?: boolean;
   contestBinding: Pick<ContestProblemSummary, "sourceBank" | "sourceMode">;
   problemId: string;
   prevLabel?: string;
@@ -49,7 +48,6 @@ const CodingProblemTabbedEditor: React.FC<CodingProblemTabbedEditorProps> = ({
   orderLabel,
   score,
   difficulty,
-  frozen = false,
   contestBinding,
   problemId,
   prevLabel,
@@ -93,12 +91,10 @@ const CodingProblemTabbedEditor: React.FC<CodingProblemTabbedEditorProps> = ({
   const diffTone = difficulty ? (DIFFICULTY_TONE[difficulty] ?? "neutral") : "neutral";
 
   const inBank = isContestProblemLinkedToBank(contestBinding);
-  const saveToBankDisabled = !!frozen || inBank;
-  const saveToBankTitle = frozen
-    ? t("examEditor.questionLockedReason", "已有考生開始作答，競賽內容已鎖定")
-    : inBank
-      ? t("examEditor.saveToBankAlreadyInBank", "此題已收錄至題庫")
-      : undefined;
+  const saveToBankDisabled = inBank;
+  const saveToBankTitle = inBank
+    ? t("examEditor.saveToBankAlreadyInBank", "此題已收錄至題庫")
+    : undefined;
 
   const titleShown =
     (typeof titleLive === "string" && titleLive.trim()) ||
@@ -159,7 +155,7 @@ const CodingProblemTabbedEditor: React.FC<CodingProblemTabbedEditorProps> = ({
         <div className={styles.headerActions}>
           {contestBinding.sourceBank ? (
             <Tag tone="neutral">{contestBinding.sourceBank.name}</Tag>
-          ) : !frozen ? (
+          ) : (
             <button
               type="button"
               data-navigation=""
@@ -175,9 +171,9 @@ const CodingProblemTabbedEditor: React.FC<CodingProblemTabbedEditorProps> = ({
               <DataBase size={13} aria-hidden="true" />
               <span>{t("examEditor.saveToBank", "收錄到題庫")}</span>
             </button>
-          ) : null}
+          )}
 
-          {onDuplicate && !frozen && (
+          {onDuplicate && (
             <button
               type="button"
               className={styles.sheetIconBtn}
@@ -189,7 +185,7 @@ const CodingProblemTabbedEditor: React.FC<CodingProblemTabbedEditorProps> = ({
               <Copy size={16} aria-hidden="true" />
             </button>
           )}
-          {onDelete && !frozen && (
+          {onDelete && (
             <button
               type="button"
               className={styles.sheetIconBtn}
@@ -239,7 +235,6 @@ const CodingProblemTabbedEditor: React.FC<CodingProblemTabbedEditorProps> = ({
                 step={1}
                 className={styles.scoreInput}
                 value={scoreDraft ?? score ?? 100}
-                disabled={frozen}
                 onChange={(event) => setScoreDraft(event.target.value)}
                 onBlur={handleScoreBlur}
               />

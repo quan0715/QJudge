@@ -10,7 +10,7 @@ from apps.contests.models import (
     Contest, ContestParticipant, ExamQuestion, ExamAnswer,
     ExamStatus, ExamQuestionType, ExamQuestionScorePolicy,
 )
-from apps.contests.services.question_edit_lock import is_contest_question_edit_locked
+from apps.contests.services.question_edit_lock import has_exam_attempts
 
 User = get_user_model()
 
@@ -250,23 +250,23 @@ class ExamAnswerSubmitTests(ExamAnswerTestBase):
         }, format='json')
         self.assertIn(resp.status_code, [status.HTTP_401_UNAUTHORIZED, status.HTTP_403_FORBIDDEN])
 
-    def test_started_participant_keeps_question_edit_locked_after_answer(self):
+    def test_answer_records_an_attempt(self):
         self.client.force_authenticate(user=self.student)
         resp = self.client.post(self._url(), {
             'question_id': self.q_essay.id,
             'answer': {'text': 'hello'},
         }, format='json')
         self.assertEqual(resp.status_code, status.HTTP_201_CREATED)
-        self.assertTrue(is_contest_question_edit_locked(self.contest))
+        self.assertTrue(has_exam_attempts(self.contest))
 
-    def test_started_participant_keeps_question_edit_locked_with_empty_answer(self):
+    def test_empty_answer_records_an_attempt(self):
         self.client.force_authenticate(user=self.student)
         resp = self.client.post(self._url(), {
             'question_id': self.q_essay.id,
             'answer': {'text': ''},
         }, format='json')
         self.assertEqual(resp.status_code, status.HTTP_201_CREATED)
-        self.assertTrue(is_contest_question_edit_locked(self.contest))
+        self.assertTrue(has_exam_attempts(self.contest))
 
 
 class ExamAnswerMyAnswersTests(ExamAnswerTestBase):

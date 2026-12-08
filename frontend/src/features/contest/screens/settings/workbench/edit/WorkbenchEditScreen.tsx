@@ -98,11 +98,7 @@ export default function WorkbenchEditScreen({
 }) {
   const { contest } = useContest();
   const contestId = contest?.id ?? "";
-  const locked = contest?.questionEditLocked ?? false;
-  const lockedRef = useRef(locked);
-  useLayoutEffect(() => {
-    lockedRef.current = locked;
-  }, [locked]);
+  const answered = contest?.hasExamAttempts ?? false;
   const { t } = useTranslation("contest");
   const railDocked = useAppShellSecondaryDocked() && workspace;
   const railTitle = t("examWorkspace.sidebar.compose", "題目編輯");
@@ -170,20 +166,20 @@ export default function WorkbenchEditScreen({
   }, [contestId, contest?.expandQuestionNumbers, applyPaper]);
 
   const impactData = useEditorImpactData(
-    locked ? contestId : undefined,
-    locked ? (paper?.questions ?? []) : [],
+    answered ? contestId : undefined,
+    answered ? (paper?.questions ?? []) : [],
   );
   const refreshImpact = impactData.refresh;
 
   const answerCountsByQuestion = useMemo(() => {
-    if (!locked || impactData.status !== "loaded") return undefined;
+    if (!answered || impactData.status !== "loaded") return undefined;
     return new Map<string, { total: number; graded: number }>(
       impactData.impactContext.questions.map((item) => [
         item.questionId,
         { total: item.totalAnswers, graded: item.gradedCount },
       ]),
     );
-  }, [locked, impactData.status, impactData.impactContext]);
+  }, [answered, impactData.status, impactData.impactContext]);
 
   const issues = useMemo(
     () => getExamPublishIssueItems(paper?.questions ?? []),
@@ -300,11 +296,10 @@ export default function WorkbenchEditScreen({
 
   const structural = useCallback(
     async (operation: () => Promise<void>) => {
-      if (lockedRef.current || structuralBusy.current) return;
+      if (structuralBusy.current) return;
       structuralBusy.current = true;
       try {
         await beforeLeave.current?.();
-        if (lockedRef.current) return;
         await track(operation);
       } catch (err) {
         try {
@@ -397,10 +392,24 @@ export default function WorkbenchEditScreen({
           }
         }),
       remove: async (id) => {
-        if (lockedRef.current) return;
+        const block = paper?.blocks.find((item) => item.id === id);
+        const questionIds =
+          block?.kind === "group" ? block.children.map((child) => child.id) : [id];
+        const answerCount = questionIds.reduce(
+          (sum, questionId) =>
+            sum + (answerCountsByQuestion?.get(questionId)?.total ?? 0),
+          0,
+        );
         const accepted = await confirm({
           title: t("workbench.edit.deleteQuestion", "刪除這題"),
-          body: t("workbench.edit.deleteConfirm", "確定刪除選取的題目或題組？"),
+          body:
+            answerCount > 0
+              ? t(
+                  "workbench.edit.deleteAnsweredConfirm",
+                  "已有 {{count}} 份作答，刪除後會一併移除。",
+                  { count: answerCount },
+                )
+              : t("workbench.edit.deleteConfirm", "確定刪除選取的題目或題組？"),
           danger: true,
           confirmLabel: t("workbench.edit.delete", "刪除"),
           cancelLabel: t("workbench.edit.cancel", "取消"),
@@ -444,11 +453,11 @@ export default function WorkbenchEditScreen({
       confirm,
       t,
       applyPaper,
+      answerCountsByQuestion,
     ],
   );
 
   const add = async (choice: AddMenuChoice) => {
-    if (lockedRef.current) return;
     if (choice.kind === "bank") {
       setImportOpen(true);
       return;
@@ -497,7 +506,7 @@ export default function WorkbenchEditScreen({
           label={t("workbench.edit.questions", "題目")}
           title={workspace ? railTitle : undefined}
           header={header}
-          count={0}
+          total={0}
           rows={[]}
           activeKey={null}
           loading={!error}
@@ -546,11 +555,10 @@ export default function WorkbenchEditScreen({
       <WorkbenchEditRail
         header={header}
         title={workspace ? railTitle : undefined}
-        rows={rows.filter((row) => row.kind !== "child")}
-        activeKey={selectedBlockId ?? null}
-        locked={locked}
+        rows={rows}
+        activeKey={selectedRow?.key ?? selectedBlockId ?? null}
         issueCount={issues.length}
-        questionCount={paper.questions.length}
+        totalScore={paper.questions.reduce((sum, question) => sum + (question.score ?? 0), 0)}
         onSelect={select}
         onMove={(id, target) => actions.move(id, target)}
         onAdd={(choice) => {
@@ -593,7 +601,7 @@ export default function WorkbenchEditScreen({
                 label={
                   rows.find((r) => r.key === currentQuestion.id)?.label ?? ""
                 }
-                locked={locked}
+                locked={answered}
                 workspace={workspace}
                 answerCounts={answerCountsByQuestion?.get(currentQuestion.id)}
                 actions={actions}
@@ -619,7 +627,7 @@ export default function WorkbenchEditScreen({
                       .map((r) => [r.key, r.label]),
                   )
                 }
-                locked={locked}
+                locked={answered}
                 workspace={workspace}
                 expandedChildId={
                   selectedRow?.kind === "child" ? selectedRow.key : null
@@ -644,70 +652,66 @@ export default function WorkbenchEditScreen({
               <div className={styles.emptySheet}>
                 <div className={styles.emptyHeader}>
                     <h2>{t("workbench.edit.emptyPaper", "考卷尚無題目")}</h2>
-                    {!locked && (
-                      <p>
-                        {t(
-                          "workbench.edit.emptyPaperHint",
-                          "點選下方題型卡片即可開始出題，或從既有題庫匯入題目。",
-                        )}
-                      </p>
-                    )}
+                    <p>
+                      {t(
+                        "workbench.edit.emptyPaperHint",
+                        "點選下方題型卡片即可開始出題，或從既有題庫匯入題目。",
+                      )}
+                    </p>
                   </div>
-                  {!locked && (
-                    <div className={styles.starterGrid}>
-                      {STARTER_TYPES.map((item) => {
-                        const TypeIcon = EXAM_QUESTION_TYPE_ICON[item.type];
-                        return (
-                          <button
-                            key={item.type}
-                            type="button"
-                            className={styles.starterCard}
-                            onClick={() => void add({ kind: "question", type: item.type })}
-                          >
-                            <TypeIcon size={18} className={styles.starterIcon} aria-hidden="true" />
-                            <span className={styles.starterCopy}>
-                              <span className={styles.starterTitle}>
-                                {t(`common:questionType.label.${item.type}`, item.name)}
-                              </span>
-                              <span className={styles.starterDesc}>
-                                {t(`workbench.edit.typeHints.${item.type}`, item.hint)}
-                              </span>
+                  <div className={styles.starterGrid}>
+                    {STARTER_TYPES.map((item) => {
+                      const TypeIcon = EXAM_QUESTION_TYPE_ICON[item.type];
+                      return (
+                        <button
+                          key={item.type}
+                          type="button"
+                          className={styles.starterCard}
+                          onClick={() => void add({ kind: "question", type: item.type })}
+                        >
+                          <TypeIcon size={18} className={styles.starterIcon} aria-hidden="true" />
+                          <span className={styles.starterCopy}>
+                            <span className={styles.starterTitle}>
+                              {t(`common:questionType.label.${item.type}`, item.name)}
                             </span>
-                          </button>
-                        );
-                      })}
-                      <button
-                        type="button"
-                        className={styles.starterCard}
-                        onClick={() => void add({ kind: "group" })}
-                      >
-                        <GroupObjects size={18} className={styles.starterIcon} aria-hidden="true" />
-                        <span className={styles.starterCopy}>
-                          <span className={styles.starterTitle}>
-                            {t("workbench.edit.addGroup", "題組")}
+                            <span className={styles.starterDesc}>
+                              {t(`workbench.edit.typeHints.${item.type}`, item.hint)}
+                            </span>
                           </span>
-                          <span className={styles.starterDesc}>
-                            {t(
-                              "workbench.edit.sharedStemHint",
-                              "所有子題共用此題幹，適合閱讀理解、圖表判讀或程式碼追蹤題",
-                            )}
-                          </span>
+                        </button>
+                      );
+                    })}
+                    <button
+                      type="button"
+                      className={styles.starterCard}
+                      onClick={() => void add({ kind: "group" })}
+                    >
+                      <GroupObjects size={18} className={styles.starterIcon} aria-hidden="true" />
+                      <span className={styles.starterCopy}>
+                        <span className={styles.starterTitle}>
+                          {t("workbench.edit.addGroup", "題組")}
                         </span>
-                      </button>
-                      <button
-                        type="button"
-                        className={styles.starterCard}
-                        onClick={() => void add({ kind: "bank" })}
-                      >
-                        <DocumentImport size={18} className={styles.starterIcon} aria-hidden="true" />
-                        <span className={styles.starterCopy}>
-                          <span className={styles.starterTitle}>
-                            {t("workbench.edit.importBank", "從題庫匯入…")}
-                          </span>
+                        <span className={styles.starterDesc}>
+                          {t(
+                            "workbench.edit.sharedStemHint",
+                            "所有子題共用此題幹，適合閱讀理解、圖表判讀或程式碼追蹤題",
+                          )}
                         </span>
-                      </button>
-                    </div>
-                  )}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      className={styles.starterCard}
+                      onClick={() => void add({ kind: "bank" })}
+                    >
+                      <DocumentImport size={18} className={styles.starterIcon} aria-hidden="true" />
+                      <span className={styles.starterCopy}>
+                        <span className={styles.starterTitle}>
+                          {t("workbench.edit.importBank", "從題庫匯入…")}
+                        </span>
+                      </span>
+                    </button>
+                  </div>
                 </div>
             )}
           </div>

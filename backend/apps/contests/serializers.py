@@ -26,7 +26,7 @@ from .services.attendance import build_attendance_status
 from .services.objective_answer import objective_answer_error
 from .services.open_answer_document import validate_open_answer_document
 from .services.question_context import question_prompt_with_context
-from .services.question_edit_lock import is_contest_question_edit_locked
+from .services.question_edit_lock import has_exam_attempts
 from .services.participation import is_contest_candidate, roster_user_ids
 from apps.users.serializers import EmbeddedUserSerializer
 
@@ -97,7 +97,7 @@ class ContestDetailSerializer(serializers.ModelSerializer):
     participant_count = serializers.SerializerMethodField()
     bound_classroom_id = serializers.SerializerMethodField()
     exam_questions_count = serializers.SerializerMethodField()
-    question_edit_locked = serializers.SerializerMethodField()
+    has_exam_attempts = serializers.SerializerMethodField()
 
     # SSoT computed flags — frontend should consume these instead of deriving from examStatus
     is_exam_monitored = serializers.SerializerMethodField()
@@ -146,7 +146,7 @@ class ContestDetailSerializer(serializers.ModelSerializer):
             'bound_classroom_id',
             'results_published',
             'exam_questions_count',
-            'question_edit_locked',
+            'has_exam_attempts',
             'attendance_status',
             'is_exam_monitored',
             'requires_fullscreen',
@@ -160,8 +160,8 @@ class ContestDetailSerializer(serializers.ModelSerializer):
             return None
         return user
 
-    def get_question_edit_locked(self, obj):
-        return is_contest_question_edit_locked(obj)
+    def get_has_exam_attempts(self, obj):
+        return has_exam_attempts(obj)
 
     def _get_current_registration(self, obj):
         user = self._get_request_user()
@@ -380,10 +380,6 @@ class ContestCreateUpdateSerializer(serializers.ModelSerializer):
     
     def validate(self, data):
         """Validate contest data."""
-        if (self.instance and 'expand_question_numbers' in data
-                and data['expand_question_numbers'] != self.instance.expand_question_numbers
-                and is_contest_question_edit_locked(self.instance)):
-            raise serializers.ValidationError({'expand_question_numbers': '考生開始作答後無法變更題號規則。'})
         status_in_data = 'status' in data
         target_status = data.get('status') if status_in_data else (self.instance.status if self.instance else None)
 

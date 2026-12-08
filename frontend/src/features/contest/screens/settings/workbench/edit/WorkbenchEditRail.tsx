@@ -15,9 +15,9 @@ export interface WorkbenchEditRailProps {
   title?: string;
   rows: EditRailRow[];
   activeKey: string | null;
-  locked: boolean;
   issueCount: number;
-  questionCount: number;
+  /** The paper's full score. */
+  totalScore: number;
   onSelect(key: string): void;
   onMove(itemId: string, target: PaperMoveTarget): void | Promise<void>;
   onAdd(choice: AddMenuChoice): void;
@@ -31,6 +31,7 @@ const toListRow = (row: EditRailRow): QuestionListRow => ({
   icon: QUESTION_KIND_ICON[row.questionType ?? "group"],
   iconLabel: row.typeText,
   hasIssue: row.hasIssue,
+  score: row.score,
   group: row.kind === "group",
   parentKey: row.kind === "child" ? row.blockId : undefined,
 });
@@ -41,9 +42,8 @@ export function WorkbenchEditRail({
   title,
   rows,
   activeKey,
-  locked,
   issueCount,
-  questionCount,
+  totalScore,
   onSelect,
   onMove,
   onAdd,
@@ -68,10 +68,9 @@ export function WorkbenchEditRail({
       label={t("workbench.edit.questions", "題目")}
       title={title}
       header={header}
-      count={questionCount}
+      total={totalScore}
       rows={rows.map(toListRow)}
       activeKey={activeKey}
-      locked={locked}
       addAction={<WorkbenchQuestionTypeMenu toolbar onAdd={onAdd} />}
       footer={
         issueCount > 0 ? (

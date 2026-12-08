@@ -117,7 +117,7 @@ export interface ContestDetailDto extends ContestDto {
   allow_multiple_joins?: boolean;
   expand_question_numbers?: boolean;
   results_published?: boolean;
-  question_edit_locked?: boolean;
+  has_exam_attempts?: boolean;
   exam_questions_count?: number;
   has_started?: boolean;
   started_at?: string;

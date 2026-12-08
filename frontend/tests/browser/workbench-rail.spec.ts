@@ -66,14 +66,14 @@ test("handles reorder a group and its children once per drop, without selecting"
   await expect(page.getByLabel("選取題目")).toHaveText("c1");
 });
 
-test("keyboard selection and move buttons remain usable", async ({ page }) => {
+test("keyboard selection and arrow-key moves on the drag handle remain usable", async ({ page }) => {
   await page.goto(fixture);
   await content(page, "q1").focus();
   await page.keyboard.press("Enter");
   await expect(page.getByLabel("選取題目")).toHaveText("q1");
-  await page.keyboard.press("Tab");
-  await expect(page.getByRole("button", { name: "下移", exact: true })).toBeFocused();
-  await page.keyboard.press("Enter");
+  await expect(page.getByRole("button", { name: "下移", exact: true })).toHaveCount(0);
+  await handle(page, "q1").focus();
+  await page.keyboard.press("ArrowDown");
   await expect(page.getByLabel("儲存次數")).toHaveText("1");
   expect(await keys(page)).toEqual(["g", "c1", "c2", "q1", "q2"]);
   await content(page, "c2").focus();

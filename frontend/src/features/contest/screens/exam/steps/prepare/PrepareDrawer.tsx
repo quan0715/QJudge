@@ -2,7 +2,6 @@ import { useEffect, useId, useState, type ReactNode } from "react";
 import {
   ChartColumn,
   Close,
-  Locked,
   QrCode,
   Renew,
   Security,
@@ -32,7 +31,6 @@ export interface PrepareDrawerProps {
   mode: PrepareDrawerMode;
   onClose: () => void;
   isPaper: boolean;
-  questionEditLocked: boolean;
   canDeleteExam?: boolean;
   name: string;
   description: string;
@@ -64,7 +62,6 @@ export function PrepareDrawer({
   mode,
   onClose,
   isPaper,
-  questionEditLocked,
   canDeleteExam = false,
   name,
   description,
@@ -443,7 +440,6 @@ export function PrepareDrawer({
                       type="button"
                       role="radio"
                       aria-checked={!expandQuestionNumbers}
-                      disabled={questionEditLocked}
                       className={styles.segmentBtn}
                       onClick={() => onUpdateField("expandQuestionNumbers", false)}
                     >
@@ -453,19 +449,12 @@ export function PrepareDrawer({
                       type="button"
                       role="radio"
                       aria-checked={expandQuestionNumbers}
-                      disabled={questionEditLocked}
                       className={styles.segmentBtn}
                       onClick={() => onUpdateField("expandQuestionNumbers", true)}
                     >
                       1. 2. 3.
                     </button>
                   </div>
-                  {questionEditLocked && (
-                    <span className={styles.lockNote}>
-                      <Locked size={12} aria-hidden="true" />
-                      {t("examWorkspace.publish.numberingLocked", "已有學生開始作答，題號格式已鎖定")}
-                    </span>
-                  )}
                 </div>
               )}
             </div>
