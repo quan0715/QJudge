@@ -565,8 +565,12 @@ describe("grade appeals in the workbench", () => {
     expect(within(contextPane).getByText("Prompt a")).toBeInTheDocument();
     expect(within(contextPane).getByText("0 / 2")).toBeInTheDocument();
 
-    fireEvent.click(within(contextPane).getByRole("button", { name: "下一題" }));
+    expect(within(contextPane).queryByRole("button", { name: /上一題|下一題/ })).toBeNull();
+    expect(within(contextPane).queryByText("1 / 3")).toBeNull();
+    const strip = screen.getByRole("navigation", { name: "題目" });
+    fireEvent.click(within(strip).getByRole("button", { name: /^2\./ }));
     expect(await within(contextPane).findByText("2 / 2")).toBeInTheDocument();
+    expect(within(strip).getByRole("button", { name: /^2\./ })).toHaveAttribute("aria-current", "page");
     expect(within(contextPane).getByRole("progressbar")).toHaveAttribute("aria-label", "已批改 2 / 2，申訴 1");
     expect(screen.getByRole("region", { name: "作答" })).toBeInTheDocument();
 

@@ -130,6 +130,7 @@
       "continueGrading": "Continue grading",
       "openWorkbench": "Open grading workbench",
       "goToResults": "Go to results",
+      "handleAppeals": "Handle appeals",
       "viewQuestions": "Question progress",
       "viewAppeals": "Grade appeals",
       "viewSubmissions": "Submissions",
@@ -189,16 +190,15 @@
     "proctor": {
       "roster": "Examinees",
       "view": "View",
+      "rosterFilter": "Student status",
       "noAnnouncements": "No announcements",
       "backToProctor": "Back to proctor",
       "liveTitle": "Live proctor stage",
-      "summaryLabel": "Session overview",
       "heroLabel": "Proctor",
       "statusUpcoming": "Not started",
       "statusRunning": "In progress",
       "statusEnded": "Ended",
       "statTotal": "Total",
-      "statOnline": "Online",
       "statViolations": "Flagged",
       "statLocked": "Locked",
       "statCheckedIn": "Entered",
@@ -209,14 +209,12 @@
       "heroUpcomingCaption": "Exam has not started yet. Post an announcement or review setup.",
       "heroEndedCaption": "{{flagged}} flagged · {{events}} events",
       "enterLiveStage": "Open live monitor",
-      "postAnnouncement": "Post announcement",
       "goToPrepare": "Go to prepare",
       "goToGrade": "Go to grade",
       "goToResults": "Go to results",
       "views": {
         "roster": "Roster",
-        "events": "Events",
-        "announcements": "Announcements"
+        "events": "Events"
       },
       "filters": {
         "all": "All",
@@ -244,7 +242,11 @@
         "grid": "Students per page",
         "strip": "Students on this page",
         "signalLost": "Signal lost"
-      }
+      },
+      "progressTitle": "Hand-in progress",
+      "clockRemaining": "Time left",
+      "clockStartsIn": "Starts in",
+      "clockEnded": "Exam ended"
     },
     "prepare": {
       "overviewTab": "Prepare overview",
@@ -547,6 +549,19 @@
         "paste": "Paste",
         "cut": "Cut"
       }
+    },
+    "sidebar": {
+      "startsIn": "Starts in {{time}}",
+      "remaining": "{{time}} left",
+      "autoGraded": "Auto-graded",
+      "mockExam": "Mock exam",
+      "overview": "Overview",
+      "gradeList": "Grading list",
+      "liveProctor": "Live proctoring",
+      "startsAt": "Starts {{time}}",
+      "endedAt": "Ended {{time}}",
+      "examProgress": "Exam progress",
+      "events": "Exam events"
     }
   },
   "access": {

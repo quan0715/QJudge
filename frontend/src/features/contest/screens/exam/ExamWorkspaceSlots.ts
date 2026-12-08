@@ -6,8 +6,7 @@ type Flush = () => Promise<void>;
 export const ExamWorkspaceSlots = createContext<{
   actionHost: HTMLElement | null;
   registerBeforeLeave: (flush: Flush | undefined) => () => void;
-  /** Null opens the exam's overview. */
-  requestStep: (step: ExamStep | null) => void;
+  requestStep: (step: ExamStep) => void;
   /** Opens one student in the drawer; the order is the list they were picked from, for moving to the next. */
   openStudent?: (studentId: string, order?: readonly string[]) => void;
 } | null>(null);

@@ -1,12 +1,12 @@
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { hasStartedExam, isContestManagerScopeRole, type ContestDetail } from "@/core/entities/contest.entity";
-import { TeacherWorkspaceFrame } from "@/features/app/components/workspace/TeacherWorkspaceChrome";
+import { TeacherBrand, TeacherWorkspaceFrame } from "@/features/app/components/workspace/TeacherWorkspaceChrome";
 import { AdminPanelRefreshProvider, ContestAdminProvider, ContestProvider, useContest, useContestAdmin } from "../../contexts";
-import { examStepPath, isExamStep, legacyAdminStep, type ExamStep } from "../../domain/examLifecycle";
+import { defaultExamStep, examStepPath, isExamStep, legacyAdminStep, type ExamStep } from "../../domain/examLifecycle";
 import { resolveRetiredAdminQuery } from "../../domain/retiredAdminQuery";
-import { getClassroomContestDashboardPath } from "../../domain/contestRoutePolicy";
+import { getClassroomContestDashboardPath, getExamPreviewPath } from "../../domain/contestRoutePolicy";
 import { useAdminParticipantsPolling } from "../../hooks/useAdminParticipantsPolling";
 import { useGradeAppeals } from "../../hooks/useGradeAppeals";
 import { isOpenAppeal } from "../../domain/gradeAppeals";
@@ -16,10 +16,11 @@ import { ExamEditGuard } from "./ExamEditGuard";
 import { ExamStepSkeleton } from "./ExamSkeletons";
 import { ExamWorkspaceShellSkeleton } from "./ExamWorkspaceShellSkeleton";
 import { ExamStepHeader, type ExamStepDrill } from "./ExamStepHeader";
+import { ExamSidebar } from "./ExamSidebar";
 import { ExamTopBar, ExamMobileNav } from "./ExamTopBar";
 import { ExamWorkspaceSlots } from "./ExamWorkspaceSlots";
 import { isGradeWorkbenchMode } from "./steps/grade/gradeModel";
-import { isProctorLiveMode } from "./steps/proctor/proctorModel";
+import { isProctorLiveMode, resolveProctorView } from "./steps/proctor/proctorModel";
 import styles from "./ExamWorkspaceScreen.module.scss";
 
 const ExportDialog = lazy(() => import("../../components/admin/ContestExportDialog"));
@@ -28,7 +29,6 @@ const steps = {
   proctor: lazy(() => import("./steps/ProctorStep")), grade: lazy(() => import("./steps/GradeStep")),
   results: lazy(() => import("./steps/ResultsStep")),
 };
-const OverviewStep = lazy(() => import("./steps/overview/OverviewStep"));
 const StudentDrawer = lazy(() => import("./students/StudentDrawer"));
 
 /** Old addresses outside the four steps: the student pages, now a drawer over the results. */
@@ -72,12 +72,6 @@ function Workspace({ contest, classroomId, section }: { contest: ContestDetail; 
     return () => { if (beforeLeave.current === flush) beforeLeave.current = undefined; };
   }, []);
   const leaving = useRef(false);
-  // Settles a pending overview/step transition once the new page has been committed.
-  const drawn = useRef<(() => void) | null>(null);
-  useLayoutEffect(() => {
-    drawn.current?.();
-    drawn.current = null;
-  }, [step]);
   const started = participants.filter(hasStartedExam).length;
   const rosterFresh = participantsLoaded && !participantsStale;
   // Only a published exam past its start can have answers that an edit would affect.
@@ -102,7 +96,7 @@ function Workspace({ contest, classroomId, section }: { contest: ContestDetail; 
     try { await refreshParticipants(); } finally { setRetryingRoster(false); }
   }
 
-  // The bare exam address is its overview; legacy panel links and unknown steps are sent to a step or back to it.
+  // Legacy panel links and unknown steps are sent to a step; the bare exam address opens the phase the exam is in.
   if (params.has("panel") || (step !== undefined && !isExamStep(step))) {
     const canonical = resolveRetiredAdminQuery(params, contest.contestType) ?? new URLSearchParams(params);
     const legacy = legacyAdminStep(canonical, contest.contestType);
@@ -112,36 +106,33 @@ function Workspace({ contest, classroomId, section }: { contest: ContestDetail; 
     return <Navigate replace to={{ pathname: examStepPath(classroomId, contest.id, legacy ?? (isExamStep(step) ? step : undefined)), search: canonical.toString(), hash }} />;
   }
 
+  if (step === undefined && section !== "students") {
+    const natural = defaultExamStep({
+      status: contest.status, startMs: start, endMs: end, resultsPublished: Boolean(contest.resultsPublished),
+      contestType: contest.contestType, pendingGrading: null,
+    }, now);
+    return <Navigate replace to={{ pathname: examStepPath(classroomId, contest.id, natural), search: params.toString(), hash }} />;
+  }
+
   if (section === "students") {
     return <Navigate replace to={{ pathname: examStepPath(classroomId, contest.id, "results"), search: studentId ? "student=" + encodeURIComponent(studentId) : "" }} />;
   }
 
-  async function goTo(path: string, morph = false) {
+  async function goTo(path: string) {
     if (leaving.current) return;
     leaving.current = true;
     try {
       await beforeLeave.current?.();
       setSaveError("");
-      // Between the overview and a step the browser carries each entry tile into its header tab and back.
-      const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-      if (morph && document.startViewTransition && !reduced) {
-        // The router renders the new page in a React transition, so wait for it to commit before the browser takes its snapshot.
-        document.startViewTransition(() => new Promise<void>((resolve) => {
-          drawn.current = resolve;
-          navigate(path);
-          window.setTimeout(resolve, 1500);
-        }));
-      } else {
-        navigate(path);
-      }
+      navigate(path);
     } catch (error) {
       setSaveError(error instanceof Error ? error.message : t("examWorkspace.saveFailed"));
     } finally {
       leaving.current = false;
     }
   }
-  function requestStep(next: ExamStep | null) {
-    if ((next ?? undefined) !== step) void goTo(examStepPath(classroomId, contest.id, next ?? undefined), !next !== !step);
+  function requestStep(next: ExamStep) {
+    if (next !== step) void goTo(examStepPath(classroomId, contest.id, next));
   }
   function showStudent(id: string | null, order?: readonly string[]) {
     if (order) setStudentOrder(order);
@@ -167,8 +158,13 @@ function Workspace({ contest, classroomId, section }: { contest: ContestDetail; 
     // Hand focus back so the teacher can keep typing where they started.
     window.setTimeout(() => target?.focus(), 0);
   };
-  const Step = step ? steps[step] : OverviewStep;
+  const current = step as ExamStep;
+  const Step = steps[current];
   const previewPath = getClassroomContestDashboardPath(classroomId, contest.id) + "/exam-preview";
+  const gradeWorkbench = step === "grade" && isGradeWorkbenchMode(params, contest.contestType);
+  const proctorLive = step === "proctor" && isProctorLiveMode(params);
+  const proctorEvents = step === "proctor" && !proctorLive && resolveProctorView(params) === "events";
+  const subView = gradeWorkbench ? "work" : proctorLive ? "live" : proctorEvents ? "events" : "overview";
   let stepDrill: ExamStepDrill | undefined;
   if (step === "compose") {
     stepDrill = {
@@ -177,31 +173,29 @@ function Workspace({ contest, classroomId, section }: { contest: ContestDetail; 
       contextLabel: t("examWorkspace.prepare.questionsTileTitle", "試卷與出題工作台"),
       onBack: () => requestStep("publish"),
     };
-  } else if (step === "grade" && isGradeWorkbenchMode(params, contest.contestType)) {
-    stepDrill = {
-      backTo: examStepPath(classroomId, contest.id, "grade"),
-      backLabel: t("examWorkspace.grade.backToGrade", "返回批改頁"),
-      contextLabel: t("examWorkspace.grade.workbenchTitle", "批改工作台"),
-      onBack: () => void goTo(examStepPath(classroomId, contest.id, "grade")),
-    };
-  } else if (step === "proctor" && isProctorLiveMode(params)) {
-    stepDrill = {
-      backTo: examStepPath(classroomId, contest.id, "proctor"),
-      backLabel: t("examWorkspace.proctor.backToProctor", "返回監考頁"),
-      contextLabel: t("examWorkspace.proctor.liveTitle", "即時監考台"),
-      onBack: () => void goTo(examStepPath(classroomId, contest.id, "proctor")),
-    };
   }
 
   return <ExamWorkspaceSlots.Provider value={{ actionHost, registerBeforeLeave, requestStep, openStudent: showStudent }}>
     <TeacherWorkspaceFrame>
       <AppShell
-        topBar={<ExamTopBar classroomId={classroomId} contest={contest} step={step ?? null} requestStep={requestStep} goTo={goTo} onExport={() => setExportOpen(true)} />}
-        mobileDrawer={<ExamMobileNav classroomId={classroomId} contest={contest} step={step ?? null} requestStep={requestStep} goTo={goTo} onExport={() => setExportOpen(true)} />}
+        topBar={<ExamTopBar classroomId={classroomId} contest={contest} onExport={() => setExportOpen(true)} />}
+        sidebar={<ExamSidebar classroomId={classroomId} contest={contest} step={current} appeals={pendingAppeals} now={now}
+          previewPath={getExamPreviewPath(classroomId, contest.id)} requestStep={requestStep}
+          view={subView} goTo={(path) => void goTo(path)} onExport={() => setExportOpen(true)} />}
+        sidebarLabel={t("examWorkspace.overview.entries")}
+        sidebarBrand={<TeacherBrand />}
+        compactSidebar={Boolean(stepDrill) || gradeWorkbench || proctorLive}
+        mobileDrawer={<ExamMobileNav classroomId={classroomId} contest={contest} step={current} requestStep={requestStep} goTo={goTo} onExport={() => setExportOpen(true)} />}
       >
         <div className={styles.content}>
-          {step && <ExamStepHeader classroomId={classroomId} contest={contest} step={step} appeals={pendingAppeals}
-            requestStep={requestStep} actions={<div ref={setActionHost} className={styles.actions} />} drill={stepDrill} />}
+          {/* The grading list's own column heads are the card's header row; the sidebar already names it. */}
+          {gradeWorkbench ? (
+            <h1 className={styles.hiddenTitle}>{t("examWorkspace.sidebar.gradeList")}</h1>
+          ) : (
+            <ExamStepHeader classroomId={classroomId} contest={contest} step={current}
+              requestStep={requestStep} actions={<div ref={setActionHost} className={styles.actions} />} drill={stepDrill}
+              title={proctorLive ? t("examWorkspace.sidebar.liveProctor") : proctorEvents ? t("examWorkspace.sidebar.events") : undefined} />
+          )}
           {saveError && <div role="alert">{saveError}</div>}
           {rosterUnavailable && <div role="alert" className={styles.rosterError}>
             <span>{t("examWorkspace.editConfirm.rosterError")}</span>
@@ -211,7 +205,7 @@ function Workspace({ contest, classroomId, section }: { contest: ContestDetail; 
           <ExamEditGuard active={guarded} onAttempt={requestEdit}>
             <Suspense fallback={<ExamStepSkeleton step={step} contestType={contest.contestType} />}>
               {/* Keyed by step so each step fades in when the teacher moves between them. */}
-              <div key={step ?? "overview"} className={styles.stepView}>
+              <div key={current} className={styles.stepView}>
                 <Step contestId={contest.id} contest={contest} onExport={() => setExportOpen(true)}
                   onPreview={() => window.open(previewPath, "_blank", "noopener")}
                   onOpenSettings={() => requestStep("publish")} />

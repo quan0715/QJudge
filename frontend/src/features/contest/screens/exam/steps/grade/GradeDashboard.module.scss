@@ -224,12 +224,6 @@
   dominant-baseline: central;
 }
 
-.donutCenterUnit {
-  fill: var(--qj-text-secondary);
-  font-size: 12px;
-  text-anchor: middle;
-  dominant-baseline: central;
-}
 
 .donutLegend {
   display: flex;
@@ -310,12 +304,49 @@
   white-space: nowrap;
 }
 
-.legendPct {
-  font-family: var(--qj-font-numeral);
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-  color: var(--qj-text-secondary);
+
+/* ── Paper overview: one strip of question states above the cards ─────────── */
+.summaryStrip {
+  box-sizing: border-box;
+  padding: var(--qj-space-4) var(--qj-space-6);
+  border-bottom: 1px solid var(--qj-border);
+
+  .donutLayout {
+    grid-template-columns: 64px minmax(0, 1fr);
+    justify-items: start;
+    gap: var(--qj-space-5);
+    margin: 0;
+  }
+
+  .donutSvg {
+    width: 64px;
+    height: 64px;
+  }
+
+  .donutTrack,
+  .donutArc {
+    stroke-width: 14;
+  }
+
+  .donutCenterValue {
+    font-size: 44px;
+  }
+
+  .donutLegend {
+    flex-flow: row wrap;
+    gap: 4px;
+  }
+
+  .legendRow {
+    display: inline-flex;
+    gap: var(--qj-space-3);
+    width: auto;
+    margin-inline: 0;
+  }
+
+  @media (max-width: 640px) {
+    padding: var(--qj-space-4);
+  }
 }
 
 /* ── Right Half: Amber Grade Hero ──────────────────────────────────────────── */

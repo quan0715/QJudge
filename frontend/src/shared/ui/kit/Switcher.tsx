@@ -17,18 +17,24 @@ type SwitcherItem = {
 
 type SwitcherProps = {
   label: string;
+  /** A second, smaller line under the label, such as a role. */
+  description?: string;
   triggerTestId?: string;
   leading?: ReactNode;
   /** Shows only this icon on a square trigger; `label` becomes its accessible name. */
   icon?: ReactNode;
   /** Which edge of the trigger the menu lines up with. */
   align?: "start" | "end";
+  /** Which side of the trigger the menu opens on. */
+  side?: "top" | "right" | "bottom" | "left";
   disabled?: boolean;
+  /** Extra class on the trigger, for switchers that sit outside a toolbar. */
+  className?: string;
   items: SwitcherItem[];
   onSelect: (id: string) => void;
 };
 
-export function Switcher({ label, leading, icon, align = "start", disabled, items, onSelect, triggerTestId }: SwitcherProps) {
+export function Switcher({ label, description, leading, icon, align = "start", side = "bottom", disabled, className, items, onSelect, triggerTestId }: SwitcherProps) {
   const choices = items.filter((item) => !item.action);
   const actions = items.filter((item) => item.action);
   const row = (item: SwitcherItem) => (
@@ -49,19 +55,26 @@ export function Switcher({ label, leading, icon, align = "start", disabled, item
     <DropdownMenu.Root>
       <DropdownMenu.Trigger asChild>
         {icon ? (
-          <ToolbarSegment square disabled={disabled} className={styles.iconTrigger} aria-label={label} title={label} data-testid={triggerTestId}>
+          <ToolbarSegment square disabled={disabled} className={[styles.iconTrigger, className].filter(Boolean).join(" ")} aria-label={label} title={label} data-testid={triggerTestId}>
             {icon}
           </ToolbarSegment>
         ) : (
-          <ToolbarSegment disabled={disabled} className={styles.trigger} aria-label={label} data-testid={triggerTestId}>
+          <ToolbarSegment disabled={disabled} className={[styles.trigger, className].filter(Boolean).join(" ")} aria-label={label} data-testid={triggerTestId}>
             {leading}
-            <span className={styles.label}>{label}</span>
+            {description ? (
+              <span className={styles.text}>
+                <span className={styles.label}>{label}</span>
+                <span className={styles.description}>{description}</span>
+              </span>
+            ) : (
+              <span className={styles.label}>{label}</span>
+            )}
             <ChevronDown aria-hidden="true" size={16} className={styles.chevron} />
           </ToolbarSegment>
         )}
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
-        <DropdownMenu.Content align={align} sideOffset={0} collisionPadding={8} className={styles.menu}>
+        <DropdownMenu.Content align={align} side={side} sideOffset={side === "bottom" ? 0 : 4} collisionPadding={8} className={styles.menu}>
           {choices.map(row)}
           {choices.length > 0 && actions.length > 0 && <DropdownMenu.Separator className={styles.separator} />}
           {actions.map(row)}

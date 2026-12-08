@@ -153,3 +153,118 @@ $drawer-ease: cubic-bezier(0.2, 0, 0.38, 0.9);
 .shell[data-side-panel] .panel {
   margin-right: 6px;
 }
+
+/* Sidebar layout: the sidebar runs the full height on the canvas and the card sits beside it, 12px from every edge. */
+.shell[data-sidebar] {
+  --qj-sidebar-width: 264px;
+}
+
+.shell[data-sidebar="collapsed"] {
+  --qj-sidebar-width: 64px;
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+
+  > .panel {
+    margin: 12px 12px 12px 0;
+  }
+}
+
+.shell[data-side-panel] .body > .panel {
+  margin-right: 6px;
+}
+
+.shell[data-sidebar] .resizeHandle {
+  inset-block: 12px;
+}
+
+.sidebar {
+  @include tokens.qj-carbon-remap;
+
+  display: flex;
+  flex: 0 0 var(--qj-sidebar-width);
+  flex-direction: column;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 0;
+  padding: 0 12px 12px;
+  overflow: hidden auto;
+  scrollbar-width: thin;
+  transition: flex-basis 200ms $drawer-ease;
+}
+
+/* Same height and offset as the card's header row, so the logo and the page title share one line. */
+.sidebarHead {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  height: calc(var(--qj-bar) + 12px);
+  margin: 0 -12px var(--qj-space-2);
+  padding: 12px 8px 0 6px;
+  box-sizing: border-box;
+
+  > a {
+    height: var(--qj-bar);
+  }
+
+  .shell[data-sidebar="collapsed"] & {
+    justify-content: center;
+    padding-inline: 0;
+  }
+}
+
+.sidebarToggle {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--qj-radius-sm);
+  background: transparent;
+  color: var(--qj-text-secondary);
+  cursor: pointer;
+  transition: background-color 150ms, color 150ms;
+
+  &:hover {
+    background: var(--qj-surface-hover);
+    color: var(--qj-text);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--qj-focus);
+    outline-offset: -2px;
+  }
+}
+
+/* Phones: the sidebar is the drawer, and a short strip keeps the menu button. */
+.strip {
+  display: flex;
+  flex: 0 0 var(--qj-bar);
+  min-width: 0;
+  height: var(--qj-bar);
+}
+
+.stripBar {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+
+  .strip & > * {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar {
+    transition: none;
+  }
+}

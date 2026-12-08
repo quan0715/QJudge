@@ -754,18 +754,10 @@
     align-items: center;
     justify-content: space-between;
     gap: 10px;
-    height: 52px;
-    padding: 0 16px;
+    height: var(--qj-bar);
+    padding: 0 8px 0 16px;
     border-bottom: 1px solid var(--qj-border);
     background: var(--qj-surface-muted);
-  }
-
-  .contextSwitcher {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    min-width: 0;
-    flex: 1;
   }
 
   .navIconBtn {
@@ -801,7 +793,7 @@
   .unitTitle {
     flex: 1;
     min-width: 0;
-    margin: 0 4px;
+    margin: 0;
     overflow: hidden;
     color: var(--qj-text);
     font: 500 13px/18px var(--qj-font);
@@ -835,9 +827,17 @@
     cursor: pointer;
     transition: background-color 120ms ease, color 120ms ease;
 
-    &[data-status-tone] {
-      background: var(--qj-status-soft);
-      color: var(--qj-status);
+    /* Graded or being graded: a small dot beside the number, not a coloured cell. */
+    &[data-status-tone]::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 8px;
+      width: 5px;
+      height: 5px;
+      margin-top: -2.5px;
+      border-radius: 50%;
+      background: var(--qj-status);
     }
 
     &:hover:not(:disabled) {
@@ -855,17 +855,12 @@
     }
 
     &[aria-current="page"] {
-      background: var(--qj-text);
-      color: var(--qj-surface);
+      background: var(--qj-surface-selected);
+      color: var(--qj-text);
       font-weight: 600;
 
       &:hover:not(:disabled) {
-        background: var(--qj-text);
-        color: var(--qj-surface);
-      }
-
-      .stripMark svg {
-        fill: var(--qj-status);
+        background: var(--qj-surface-selected);
       }
     }
   }
@@ -886,14 +881,6 @@
     flex: none;
     align-items: center;
     gap: 4px;
-  }
-
-  .navPos {
-    font-family: var(--qj-font-numeral);
-    font-size: 12px;
-    font-variant-numeric: tabular-nums;
-    color: var(--qj-text-muted);
-    margin-inline-end: 2px;
   }
 
   .gradingStatus {
@@ -1043,8 +1030,8 @@
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    height: 52px;
-    padding: 0 28px;
+    height: var(--qj-bar);
+    padding: 0 12px 0 28px;
     border-bottom: 1px solid var(--qj-border);
     background: var(--qj-surface);
   }

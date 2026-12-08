@@ -35,8 +35,8 @@ describe("resolveProctorView", () => {
   it("resolves view params and legacy tab=clarifications", () => {
     expect(resolveProctorView(new URLSearchParams(""))).toBe("roster");
     expect(resolveProctorView(new URLSearchParams("view=events"))).toBe("events");
-    expect(resolveProctorView(new URLSearchParams("view=announcements"))).toBe("announcements");
-    expect(resolveProctorView(new URLSearchParams("tab=clarifications"))).toBe("announcements");
+    expect(resolveProctorView(new URLSearchParams("view=announcements"))).toBe("roster");
+    expect(resolveProctorView(new URLSearchParams("tab=clarifications"))).toBe("roster");
     expect(resolveProctorView(new URLSearchParams("view=unknown"))).toBe("roster");
   });
 });
@@ -110,6 +110,8 @@ describe("filterProctorRoster", () => {
       "3",
     ]);
     expect(filterProctorRoster(participants, "locked", "").map((p) => p.userId)).toEqual(["2"]);
+    // A locked student is still in the room, so answering lists them, as the hand-in donut counts them.
+    expect(filterProctorRoster(participants, "in_progress", "").map((p) => p.userId)).toEqual(["2", "1"]);
     expect(filterProctorRoster(participants, "all", "mei").map((p) => p.userId)).toEqual(["3"]);
     expect(filterProctorRoster(participants, "all", "王小明").map((p) => p.userId)).toEqual(["1"]);
   });

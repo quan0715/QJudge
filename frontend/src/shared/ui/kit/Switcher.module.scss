@@ -14,6 +14,23 @@ button.iconTrigger[data-state="open"] {
   background: var(--qj-surface-selected);
 }
 
+.text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 18px;
+  text-align: left;
+}
+
+.description {
+  overflow: hidden;
+  color: var(--qj-text-muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .label {
   min-width: 0;
   overflow: hidden;

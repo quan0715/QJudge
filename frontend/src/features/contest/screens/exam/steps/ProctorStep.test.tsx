@@ -7,6 +7,7 @@ import ProctorStep from "./ProctorStep";
 
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (key: string) => key }),
+  initReactI18next: { type: "3rdParty", init: () => undefined },
 }));
 
 const adminMock = vi.hoisted(() => ({
@@ -19,12 +20,6 @@ const adminMock = vi.hoisted(() => ({
 vi.mock("@/features/contest/contexts", () => ({
   useContestAdmin: () => adminMock,
   useAdminPanelRefresh: () => ({ registerPanelRefresh: () => () => undefined }),
-}));
-
-vi.mock("@/features/contest/components/ContestClarifications", () => ({
-  default: ({ announcementOpen }: { announcementOpen?: boolean }) => (
-    <div data-testid="clarifications-panel" data-announcement-open={String(Boolean(announcementOpen))} />
-  ),
 }));
 
 vi.mock("../events/EventTimeline", () => ({
@@ -114,11 +109,15 @@ function renderProctor(contest: ContestDetail = baseContest, initialUrl = "/proc
   const requestStep = vi.fn();
   const openStudent = vi.fn();
   const registerBeforeLeave = vi.fn(() => () => undefined);
+  // The page header's action slot, as the exam workspace provides it.
+  const actionHost = document.createElement("div");
+  actionHost.setAttribute("data-testid", "header-actions");
+  document.body.appendChild(actionHost);
 
   render(
     <MemoryRouter initialEntries={[initialUrl]}>
       <ExamWorkspaceSlots.Provider
-        value={{ actionHost: null, registerBeforeLeave, requestStep, openStudent }}
+        value={{ actionHost, registerBeforeLeave, requestStep, openStudent }}
       >
         <Routes>
           <Route
@@ -149,16 +148,76 @@ describe("ProctorStep", () => {
     vi.clearAllMocks();
   });
 
-  it("renders running proctor dashboard with green hero and drills into ?mode=live", () => {
+  it("offers live proctoring as the one header action while the exam runs", () => {
     renderProctor();
 
-    const hero = screen.getByRole("region", { name: "examWorkspace.proctor.heroLabel" });
-    expect(hero).toHaveAttribute("data-entry", "proctor");
-    expect(within(hero).getByText("examWorkspace.proctor.statusRunning")).toBeVisible();
+    expect(screen.queryByRole("region", { name: "examWorkspace.proctor.heroLabel" })).toBeNull();
+    const actions = within(screen.getAllByTestId("header-actions").at(-1)!);
+    expect(actions.getAllByRole("button")).toHaveLength(1);
+    const live = actions.getByRole("button", { name: "examWorkspace.proctor.enterLiveStage" });
+    expect(live).toHaveAttribute("data-kind", "primary");
 
-    fireEvent.click(within(hero).getByRole("button", { name: "examWorkspace.proctor.enterLiveStage" }));
+    fireEvent.click(live);
     expect(screen.getByTestId("location-search").textContent).toContain("mode=live");
     expect(screen.getByTestId("live-stage")).toBeVisible();
+  });
+
+  it("switches roster categories from status tabs, with no view switch above them", () => {
+    renderProctor();
+
+    expect(screen.queryByRole("button", { name: "examWorkspace.proctor.views.roster" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /examWorkspace\.proctor\.views\.events/ })).toBeNull();
+    const tabs = within(screen.getByRole("group", { name: "examWorkspace.proctor.rosterFilter" }));
+    expect(tabs.getByRole("button", { name: /filters\.all.*3/ })).toHaveAttribute("aria-pressed", "true");
+    const inProgress = tabs.getByRole("button", { name: /filters\.in_progress.*2/ });
+    expect(inProgress.querySelector('[data-status-tone="accent"] svg')).not.toBeNull();
+    expect(tabs.getByRole("button", { name: /filters\.submitted/ }).querySelector('[data-status-tone="success"] svg')).not.toBeNull();
+    expect(tabs.getByRole("button", { name: /filters\.flagged.*1/ }).querySelector('[data-status-tone="warning"] svg')).not.toBeNull();
+    expect(tabs.queryByRole("button", { name: /filters\.locked/ })).toBeNull();
+
+    fireEvent.click(tabs.getByRole("button", { name: /filters\.submitted/ }));
+    expect(tabs.getByRole("button", { name: /filters\.submitted/ })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: /陳小美/ })).toBeVisible();
+    expect(screen.queryByRole("button", { name: /李大華/ })).toBeNull();
+  });
+
+  it("names each part of the hand-in donut in a legend with its count", () => {
+    renderProctor();
+
+    const legend = within(screen.getByRole("list", { name: "examWorkspace.proctor.progressTitle" }));
+    expect(legend.getByText("examWorkspace.proctor.filters.not_started").closest("li")).toHaveTextContent(/0$/);
+    expect(legend.getByText("examWorkspace.proctor.filters.in_progress").closest("li")).toHaveTextContent(/2$/);
+    expect(legend.getByText("examWorkspace.proctor.filters.submitted").closest("li")).toHaveTextContent(/1$/);
+  });
+
+  it("shows the exam events on their own page", () => {
+    renderProctor(baseContest, "/proctor?view=events");
+
+    expect(screen.getByTestId("logs-panel")).toHaveAttribute("data-show-student", "true");
+    expect(screen.queryByRole("group", { name: "examWorkspace.proctor.rosterFilter" })).toBeNull();
+    expect(screen.queryByRole("img", { name: "examWorkspace.proctor.progressTitle" })).toBeNull();
+  });
+
+  it("opens a student still in the exam on the live dashboard, focused on them", () => {
+    const { openStudent } = renderProctor();
+
+    fireEvent.click(screen.getByRole("button", { name: /王小明/ }));
+    const search = screen.getByTestId("location-search").textContent ?? "";
+    expect(search).toContain("mode=live");
+    expect(search).toContain("focus=1");
+    expect(openStudent).not.toHaveBeenCalled();
+  });
+
+  it("shows the hand-in donut beside the exam clock, without an event chart", () => {
+    adminMock.eventFeed = [
+      { incidentKey: "a", eventType: "blur", priority: 0, category: "focus", penalized: true, firstAt: "2026-11-01T00:10:00Z", lastAt: "2026-11-01T00:10:00Z", count: 1, hasEvidence: false, summary: "", source: "exam_event" },
+    ];
+    renderProctor();
+
+    expect(screen.getByRole("img", { name: "examWorkspace.proctor.progressTitle" })).toBeVisible();
+    expect(screen.getByText("examWorkspace.proctor.clockRemaining")).toBeVisible();
+    expect(screen.getByRole("progressbar", { name: "examWorkspace.sidebar.examProgress" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: /eventsTitle/ })).toBeNull();
   });
 
   it("navigates to grade for ended paper exams and results for ended coding exams", () => {
@@ -181,19 +240,18 @@ describe("ProctorStep", () => {
     expect(requestStep).toHaveBeenCalledWith("results");
   });
 
-  it("opens StudentDrawer with filtered order when clicking a student row", () => {
+  it("opens a student who handed in in the drawer, in roster order", () => {
     const { openStudent } = renderProctor();
 
-    fireEvent.click(screen.getByRole("button", { name: /李大華/ }));
-    expect(openStudent).toHaveBeenCalledWith("2", ["2", "1", "3"]);
+    fireEvent.click(screen.getByRole("button", { name: /陳小美/ }));
+    expect(openStudent).toHaveBeenCalledWith("3", ["2", "1", "3"]);
   });
 
-  it("switches to events and announcements tabs and supports legacy ?tab=clarifications", () => {
+  it("hides questions and announcements, sending legacy links to the roster", () => {
     renderProctor(baseContest, "/proctor?tab=clarifications");
-    expect(screen.getByTestId("clarifications-panel")).toBeVisible();
-
-    fireEvent.click(screen.getByRole("button", { name: "examWorkspace.proctor.views.events" }));
-    expect(screen.getByTestId("logs-panel")).toHaveAttribute("data-show-student", "true");
+    expect(screen.queryByTestId("clarifications-panel")).toBeNull();
+    expect(screen.queryByRole("button", { name: "examWorkspace.proctor.views.announcements" })).toBeNull();
+    expect(screen.getByRole("button", { name: /李大華/ })).toBeVisible();
   });
 
   it("opens a student's answers in the drawer from the live workbench", () => {

@@ -11,7 +11,7 @@ import {
   type ReactNode,
   type TouchEvent,
 } from "react";
-import { Menu } from "@carbon/icons-react";
+import { Menu, SidePanelClose, SidePanelOpen } from "@carbon/icons-react";
 import {
   AppShellDrawerContext,
   useAppShellDrawer,
@@ -23,10 +23,21 @@ import {
   type AppShellSidePanelResize,
   type AppShellSidePanelValue,
 } from "./AppShellSidePanelContext";
+import { AppShellSidebarContext, type AppShellSidebarValue } from "./AppShellSidebarContext";
 import { ToolbarDivider, ToolbarSegment } from "./FlushToolbar";
 import styles from "./AppShell.module.scss";
 
 const NARROW_QUERY = "(max-width: 672px)";
+const ROOMY_QUERY = "(min-width: 1280px)";
+const SIDEBAR_KEY = "edu_sidebar_collapsed";
+
+/** Saved choice, or collapsed by default on screens under 1280px. */
+function initialCollapsed() {
+  if (typeof window === "undefined") return false;
+  const saved = window.localStorage.getItem(SIDEBAR_KEY);
+  if (saved === "true" || saved === "false") return saved === "true";
+  return typeof window.matchMedia === "function" && !window.matchMedia(ROOMY_QUERY).matches;
+}
 
 function subscribeNarrow(onChange: () => void) {
   if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
@@ -88,17 +99,47 @@ export function AppShellSidePanel({
 
 export function AppShell({
   topBar,
-  mobileDrawer,
-  mobileDrawerLabel = "導覽選單",
+  sidebar,
+  sidebarLabel = "導覽",
+  sidebarBrand,
+  compactSidebar = false,
+  mobileDrawer: drawerContent,
+  mobileDrawerLabel,
   children,
 }: {
-  topBar: ReactNode;
+  /** The bar above the card. With a sidebar it only shows on phones, after the menu button. */
+  topBar?: ReactNode;
+  /** All navigation, on the canvas left of the main card from top to bottom, with its own collapse toggle. */
+  sidebar?: ReactNode;
+  sidebarLabel?: string;
+  /** Shown at the top of the open sidebar, before the toggle. */
+  sidebarBrand?: ReactNode;
+  /** Workbench screens start with the sidebar collapsed and do not save a toggle. */
+  compactSidebar?: boolean;
   mobileDrawer?: ReactNode;
   mobileDrawerLabel?: string;
   children: ReactNode;
 }) {
   const narrow = useSyncExternalStore(subscribeNarrow, getNarrowSnapshot, () => false);
+  // Phones have no room beside the card, so the sidebar becomes the drawer.
+  const mobileDrawer = drawerContent ?? sidebar;
+  const drawerLabel = mobileDrawerLabel ?? (drawerContent ? "導覽選單" : sidebarLabel);
   const hasDrawer = Boolean(mobileDrawer);
+  const [savedCollapsed, setSavedCollapsed] = useState(initialCollapsed);
+  // A toggle on a workbench lasts until the teacher leaves it.
+  const [compact, setCompact] = useState({ active: compactSidebar, override: null as boolean | null });
+  if (compact.active !== compactSidebar) setCompact({ active: compactSidebar, override: null });
+  const compactOverride = compact.active === compactSidebar ? compact.override : null;
+  const collapsed = compactSidebar ? compactOverride ?? true : savedCollapsed;
+  const toggleSidebar = useCallback(() => {
+    if (compactSidebar) {
+      setCompact({ active: true, override: !collapsed });
+      return;
+    }
+    setSavedCollapsed(!collapsed);
+    window.localStorage.setItem(SIDEBAR_KEY, String(!collapsed));
+  }, [collapsed, compactSidebar]);
+  const docked = Boolean(sidebar) && !narrow;
   const [open, setOpen] = useState(false);
   const drawerId = useId();
   const menuRef = useRef<HTMLButtonElement>(null);
@@ -150,6 +191,12 @@ export function AppShell({
     else if (drawerOpen && dx < -60) close();
   };
 
+  const sidebarValue = useMemo<AppShellSidebarValue>(
+    // In the drawer the sidebar always shows in full.
+    () => ({ hasSidebar: Boolean(sidebar), collapsed: docked && collapsed, toggle: toggleSidebar }),
+    [collapsed, docked, sidebar, toggleSidebar],
+  );
+
   const contextValue = useMemo<AppShellDrawerContextValue>(
     () => ({ narrow, open: drawerOpen, hasDrawer, drawerId, menuRef, openDrawer, close }),
     [close, drawerId, drawerOpen, hasDrawer, narrow, openDrawer],
@@ -157,8 +204,10 @@ export function AppShell({
 
   return (
     <AppShellDrawerContext.Provider value={contextValue}>
+      <AppShellSidebarContext.Provider value={sidebarValue}>
       <div
         className={styles.shell}
+        data-sidebar={sidebar ? (docked && collapsed ? "collapsed" : "expanded") : undefined}
         data-drawer={drawerOpen ? "true" : undefined}
         data-side-panel={side ? "true" : undefined}
         onTouchStart={narrow && hasDrawer ? onTouchStart : undefined}
@@ -177,7 +226,7 @@ export function AppShell({
             ref={asideRef}
             id={drawerId}
             className={styles.drawer}
-            aria-label={mobileDrawerLabel}
+            aria-label={drawerLabel}
             data-open={drawerOpen ? "true" : "false"}
             inert={!drawerOpen}
             aria-hidden={!drawerOpen}
@@ -186,11 +235,46 @@ export function AppShell({
           </aside>
         )}
         <div className={styles.viewport} inert={drawerOpen}>
-          {topBar}
-          <main className={styles.panel}>{children}</main>
+          {sidebar && docked ? (
+            <div className={styles.body}>
+              <nav className={styles.sidebar} aria-label={sidebarLabel}>
+                <div className={styles.sidebarHead}>
+                  {!collapsed && sidebarBrand}
+                  <button
+                    type="button"
+                    className={styles.sidebarToggle}
+                    aria-label={collapsed ? "展開側欄" : "收合側欄"}
+                    aria-expanded={!collapsed}
+                    title={collapsed ? "展開側欄" : "收合側欄"}
+                    onClick={toggleSidebar}
+                  >
+                    {collapsed
+                      ? <SidePanelOpen size={18} aria-hidden="true" />
+                      : <SidePanelClose size={18} aria-hidden="true" />}
+                  </button>
+                </div>
+                {sidebar}
+              </nav>
+              <main className={styles.panel}>{children}</main>
+            </div>
+          ) : sidebar ? (
+            <>
+              <div className={styles.strip}>
+                <AppShellMenuButton />
+                <div className={styles.stripBar}>{topBar}</div>
+              </div>
+              <main className={styles.panel}>{children}</main>
+            </>
+          ) : (
+            <>
+              {topBar}
+              <main className={styles.panel}>{children}</main>
+            </>
+          )}
         </div>
         {side && <SidePanel side={side} />}
       </div>
+      </AppShellSidebarContext.Provider>
     </AppShellDrawerContext.Provider>
   );
 }

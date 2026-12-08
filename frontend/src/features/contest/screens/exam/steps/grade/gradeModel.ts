@@ -7,11 +7,11 @@ import type { QuestionProgress } from "@/features/contest/screens/settings/gradi
 import { plainPromptPreview } from "../prepare/prepareModel";
 import { cellKey, type ResultsData } from "../results/resultsModel";
 
+// Not ai_session_id: the AI chat panel keeps its own session under that name on every page.
 const WORKBENCH_PARAM_KEYS = [
   "grading_question",
   "grading_student",
   "ai_grading_question",
-  "ai_session_id",
 ] as const;
 
 export function isGradeWorkbenchMode(params: URLSearchParams, contestType: ContestType): boolean {

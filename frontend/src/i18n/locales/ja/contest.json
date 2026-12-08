@@ -130,6 +130,7 @@
       "continueGrading": "採点を続ける",
       "openWorkbench": "採点ワークベンチを開く",
       "goToResults": "成績へ進む",
+      "handleAppeals": "申し立てに対応",
       "viewQuestions": "問題別進捗",
       "viewAppeals": "成績異議",
       "viewSubmissions": "提出履歴",
@@ -189,16 +190,15 @@
     "proctor": {
       "roster": "受験者",
       "view": "表示形式",
+      "rosterFilter": "受験者の状態",
       "noAnnouncements": "お知らせはありません",
       "backToProctor": "試験監督へ戻る",
       "liveTitle": "ライブ監督ステージ",
-      "summaryLabel": "試験状況サマリー",
       "heroLabel": "試験監督",
       "statusUpcoming": "開始前",
       "statusRunning": "実施中",
       "statusEnded": "終了",
       "statTotal": "合計",
-      "statOnline": "オンライン",
       "statViolations": "異常あり",
       "statLocked": "ロック済み",
       "statCheckedIn": "入室済み",
@@ -209,14 +209,12 @@
       "heroUpcomingCaption": "試験開始前です。事前アナウンスや設定確認ができます。",
       "heroEndedCaption": "異常記録 {{flagged}} 名 · イベント {{events}} 件",
       "enterLiveStage": "リアルタイム監督を開く",
-      "postAnnouncement": "アナウンスを投稿",
       "goToPrepare": "準備へ",
       "goToGrade": "採点へ",
       "goToResults": "成績へ",
       "views": {
         "roster": "受験者一覧",
-        "events": "イベント",
-        "announcements": "質問・お知らせ"
+        "events": "イベント"
       },
       "filters": {
         "all": "すべて",
@@ -244,7 +242,11 @@
         "grid": "1ページの人数",
         "strip": "同じページの受験者",
         "signalLost": "信号が途切れました"
-      }
+      },
+      "progressTitle": "提出状況",
+      "clockRemaining": "残り時間",
+      "clockStartsIn": "開始まで",
+      "clockEnded": "試験終了"
     },
     "prepare": {
       "overviewTab": "準備概要",
@@ -547,6 +549,19 @@
         "paste": "貼り付け",
         "cut": "切り取り"
       }
+    },
+    "sidebar": {
+      "startsIn": "{{time}}後に開始",
+      "remaining": "残り {{time}}",
+      "autoGraded": "自動採点",
+      "mockExam": "模擬試験",
+      "overview": "概要",
+      "gradeList": "採点リスト",
+      "liveProctor": "ライブ監督",
+      "startsAt": "{{time}} 開始",
+      "endedAt": "{{time}} 終了",
+      "examProgress": "試験の進行",
+      "events": "異常イベント"
     }
   },
   "access": {

@@ -8,8 +8,11 @@ import { useTranslation } from "react-i18next";
 import { useWorkspace } from "@/features/app/contexts/WorkspaceContext";
 import styles from "./AiAssistantNavButton.module.scss";
 
-/** Opens and closes the AI assistant panel from the top navigation. */
-export function AiAssistantNavButton({ flush = false }: { flush?: boolean }) {
+/**
+ * Opens and closes the AI assistant panel. `flush` draws it as a toolbar square; `row` as a
+ * sidebar row whose label hides when the sidebar is collapsed.
+ */
+export function AiAssistantNavButton({ flush = false, row }: { flush?: boolean; row?: { className?: string; compact?: boolean } }) {
   const { t } = useTranslation("common");
   const { right } = useWorkspace();
   const { state } = useCopilotRun();
@@ -19,6 +22,23 @@ export function AiAssistantNavButton({ flush = false }: { flush?: boolean }) {
   const label = t("workspaceTopNav.aiAssistant", "AI 助教");
   if (!right.isAllowed || right.isDisabled) return null;
   const name = isRunning ? `${label} · ${t("action.processing", "處理中")}` : label;
+
+  if (row) {
+    return (
+      <button
+        type="button"
+        className={row.className}
+        aria-label={name}
+        title={row.compact ? name : undefined}
+        aria-pressed={right.isOpen}
+        aria-busy={isRunning}
+        onClick={right.toggle}
+      >
+        {isRunning ? <ThinkingPen size={20} /> : <AiLaunch size={16} aria-hidden="true" />}
+        {!row.compact && <span>{label}</span>}
+      </button>
+    );
+  }
 
   if (flush) {
     return (

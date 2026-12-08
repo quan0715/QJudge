@@ -1,6 +1,5 @@
 /*
- * The four entries share one quiet palette, used by the overview tiles, the step header tabs and
- * each step's lead block. A phase is told apart by its place, drawing and name, not by a hue:
+ * The four phases share one quiet palette, used by each step's lead block. A phase is told apart by its place, drawing and name, not by a hue:
  * colour on these screens is left for the data (see qjudge-ui-taste-review T1/T2).
  */
 @mixin colors {
@@ -8,12 +7,4 @@
   --entry-ink: var(--qj-text);
   --entry-line: var(--qj-text-secondary);
   --entry-fill: color-mix(in srgb, var(--qj-text) 12%, transparent);
-}
-
-/* One name per entry, so the browser can carry an overview tile into its header tab and back. */
-@mixin transition-names {
-  &[data-entry="prepare"] { view-transition-name: exam-entry-prepare; }
-  &[data-entry="proctor"] { view-transition-name: exam-entry-proctor; }
-  &[data-entry="grade"] { view-transition-name: exam-entry-grade; }
-  &[data-entry="results"] { view-transition-name: exam-entry-results; }
 }

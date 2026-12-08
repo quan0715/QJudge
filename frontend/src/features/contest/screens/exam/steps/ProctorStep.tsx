@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Button, TableToolbarSearch } from "@carbon/react";
-import { ArrowRight, Close, Renew } from "@carbon/icons-react";
+import { Renew } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import { useParams, useSearchParams } from "react-router-dom";
 import type { ContestParticipant } from "@/core/entities/contest.entity";
-import ContestClarifications from "@/features/contest/components/ContestClarifications";
 import ParticipantQrScanButton from "@/features/contest/components/participants/ParticipantQrScanButton";
 import { useAdminPanelRefresh, useContestAdmin } from "@/features/contest/contexts";
 import { isContestInExamWindow } from "@/features/contest/domain/examWindow";
@@ -14,45 +13,35 @@ import {
 } from "@/features/contest/domain/participantRoster";
 import type { AdminPanelProps } from "@/features/contest/modules/types";
 import { EventTimeline } from "../events/EventTimeline";
-import { StatusIndicator, type StatusTone } from "@/shared/ui/kit";
+import { Button as KitButton, StatusIndicator, type StatusSpec } from "@/shared/ui/kit";
 import { SplitDashboardSkeleton } from "../ExamSkeletons";
 import { CONNECTION_STATUS, EXAM_STATUS, FLAGGED_STATUS } from "@/features/contest/constants/statusTones";
 import { formatScoreCompact } from "@/features/contest/utils/scoreFormat";
-import { useOpenStudent, useRequestExamStep } from "../ExamWorkspaceSlots";
+import { ExamHeaderActions, useOpenStudent, useRequestExamStep } from "../ExamWorkspaceSlots";
 import {
   buildProctorOverview,
   filterProctorRoster,
   isProctorLiveMode,
   resolveProctorView,
   type ProctorRosterFilter,
-  type ProctorViewMode,
 } from "./proctor/proctorModel";
 import { LiveWorkbench } from "./proctor/live/LiveWorkbench";
+import { withFocus } from "./proctor/live/liveWorkbenchModel";
+import { ProctorProgressDonut } from "./proctor/ProctorCharts";
+import { ExamClock } from "../clock/ExamClock";
 import styles from "./proctor/ProctorDashboard.module.scss";
 
 const NOW_TICK_MS = 30_000;
-
-function ProctorHeroIllustration() {
-  return (
-    <svg viewBox="0 0 64 48" className={styles.heroArt} aria-hidden="true">
-      <rect x="8" y="8" width="21" height="14" className={styles.heroPaper} />
-      <rect x="35" y="8" width="21" height="14" className={styles.heroPaper} />
-      <rect x="8" y="26" width="21" height="14" className={styles.heroPaper} />
-      <rect x="35" y="26" width="21" height="14" className={styles.heroAccent} />
-      <circle cx="15" cy="15" r="2.2" />
-      <circle cx="42" cy="15" r="2.2" />
-      <circle cx="15" cy="33" r="2.2" />
-      <path d="M41 33 L44 36 L50 30" />
-    </svg>
-  );
-}
 
 type StatusBucket = {
   filter: ProctorRosterFilter;
   label: string;
   count: number;
-  tone: StatusTone;
+  status?: StatusSpec;
 };
+
+// Still in the exam: the live dashboard shows them, so a click opens it on them.
+const IN_ROOM = new Set(["in_progress", "paused", "locked"]);
 
 function connectionKey(participant: ContestParticipant): "live" | "online" | "offline" {
   if (isParticipantLive(participant)) return "live";
@@ -78,7 +67,6 @@ export default function ProctorStep({ contestId, contest }: AdminPanelProps) {
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [rosterFilter, setRosterFilter] = useState<ProctorRosterFilter>("all");
   const [query, setQuery] = useState(() => searchParams.get("q") ?? "");
-  const [announcementOpen, setAnnouncementOpen] = useState(false);
 
   useEffect(() => {
     const intervalId = window.setInterval(() => setNowMs(Date.now()), NOW_TICK_MS);
@@ -129,36 +117,21 @@ export default function ProctorStep({ contestId, contest }: AdminPanelProps) {
   const liveMode = isProctorLiveMode(searchParams);
   const inExamWindow = isContestInExamWindow(contest, nowMs);
   const viewMode = resolveProctorView(searchParams);
-  const canManageClarifications = Boolean(contest.permissions?.canManageClarifications);
   const showViolations = Boolean(contest.cheatDetectionEnabled);
 
-  const setViewMode = (mode: ProctorViewMode) => {
-    setSearchParams(
-      (previous) => {
-        const next = new URLSearchParams(previous);
-        next.delete("tab");
-        if (mode === "roster") next.delete("view");
-        else next.set("view", mode);
-        return next;
-      },
-      { replace: true },
-    );
+  const withMode = (previous: URLSearchParams) => {
+    const next = new URLSearchParams(previous);
+    next.delete("view");
+    next.set("mode", "live");
+    return next;
   };
 
   const enterLiveStage = () => {
-    setSearchParams(
-      (previous) => {
-        const next = new URLSearchParams(previous);
-        next.set("mode", "live");
-        return next;
-      },
-      { replace: false },
-    );
+    setSearchParams(withMode, { replace: false });
   };
 
-  const openPostAnnouncement = () => {
-    setViewMode("announcements");
-    setAnnouncementOpen(true);
+  const watchLive = (id: string) => {
+    setSearchParams((previous) => withFocus(withMode(previous), id), { replace: false });
   };
 
   if (liveMode) {
@@ -180,31 +153,39 @@ export default function ProctorStep({ contestId, contest }: AdminPanelProps) {
     return <SplitDashboardSkeleton variant="proctor" />;
   }
 
-  const totalDenominator = Math.max(1, overview.total);
+  if (viewMode === "events") {
+    return (
+      <div className={styles.page}>
+        <div className={styles.embedPanel}>
+          <EventTimeline contestId={contestId} events={eventFeed} showStudent />
+        </div>
+      </div>
+    );
+  }
+
   const buckets: StatusBucket[] = [
+    {
+      filter: "all",
+      label: t("examWorkspace.proctor.filters.all"),
+      count: overview.total,
+    },
     {
       filter: "in_progress",
       label: t("examWorkspace.proctor.filters.in_progress"),
-      count: overview.inProgress,
-      tone: EXAM_STATUS.in_progress.tone,
+      count: overview.inProgress + overview.locked,
+      status: EXAM_STATUS.in_progress,
     },
     {
       filter: "submitted",
       label: t("examWorkspace.proctor.filters.submitted"),
       count: overview.submitted,
-      tone: EXAM_STATUS.submitted.tone,
-    },
-    {
-      filter: "locked",
-      label: t("examWorkspace.proctor.filters.locked"),
-      count: overview.locked,
-      tone: EXAM_STATUS.locked.tone,
+      status: EXAM_STATUS.submitted,
     },
     {
       filter: "not_started",
       label: t("examWorkspace.proctor.filters.not_started"),
       count: overview.notStarted,
-      tone: EXAM_STATUS.not_started.tone,
+      status: EXAM_STATUS.not_started,
     },
     ...(showViolations
       ? [
@@ -212,47 +193,18 @@ export default function ProctorStep({ contestId, contest }: AdminPanelProps) {
             filter: "flagged" as const,
             label: t("examWorkspace.proctor.filters.flagged"),
             count: overview.flaggedCount,
-            tone: FLAGGED_STATUS.tone,
+            status: FLAGGED_STATUS,
           },
         ]
       : []),
   ];
 
-  const heroStatus =
-    overview.phase === "running"
-      ? t("examWorkspace.proctor.statusRunning")
-      : overview.phase === "upcoming"
-        ? t("examWorkspace.proctor.statusUpcoming")
-        : t("examWorkspace.proctor.statusEnded");
+  const openRow = (id: string, status: string) => {
+    if (overview.phase === "running" && IN_ROOM.has(status)) watchLive(id);
+    else openStudent(id, filteredIds);
+  };
 
-  const heroValue =
-    overview.phase === "running"
-      ? overview.inProgress
-      : overview.phase === "upcoming"
-        ? overview.total
-        : overview.submitted;
-
-  const heroSuffix =
-    overview.phase === "running"
-      ? t("examWorkspace.proctor.heroRunningSuffix", { total: overview.total })
-      : overview.phase === "upcoming"
-        ? t("examWorkspace.proctor.heroUpcomingSuffix")
-        : t("examWorkspace.proctor.heroEndedSuffix", { total: overview.total });
-
-  const heroCaption =
-    overview.phase === "running"
-      ? t("examWorkspace.proctor.heroRunningCaption", {
-          online: overview.onlineCount,
-          submitted: overview.submitted,
-          locked: overview.locked,
-        })
-      : overview.phase === "upcoming"
-        ? t("examWorkspace.proctor.heroUpcomingCaption")
-        : t("examWorkspace.proctor.heroEndedCaption", {
-            flagged: overview.flaggedCount,
-            events: eventFeed.length,
-          });
-
+  // One next step for the page header: watch live while it runs, otherwise the phase before or after.
   const primaryAction =
     overview.phase === "running"
       ? {
@@ -273,173 +225,36 @@ export default function ProctorStep({ contestId, contest }: AdminPanelProps) {
               requestStep(contest.contestType === "coding" ? "results" : "grade"),
           };
 
-  const actionCols = canManageClarifications ? 2 : 1;
-
   return (
     <div className={styles.page}>
-      <div className={styles.splitLayout}>
-        <section
-          className={styles.summaryCell}
-          aria-label={t("examWorkspace.proctor.summaryLabel")}
-        >
-          <div className={styles.summaryTopRow}>
-            <p className={styles.label}>{t("examWorkspace.proctor.summaryLabel")}</p>
-            <span className={styles.summaryStat}>
-              {t("examWorkspace.proctor.statOnline")}
-              <strong
-                className={styles.summaryStatValue}
-                data-tone={overview.onlineCount > 0 ? "success" : undefined}
-              >
-                {overview.onlineCount} / {overview.total}
-              </strong>
-            </span>
-          </div>
+      <ExamHeaderActions>
+        <KitButton kind="primary" onClick={primaryAction.onClick}>{primaryAction.label}</KitButton>
+      </ExamHeaderActions>
 
-          {overview.total > 0 && (
-            <div className={styles.statusBar} aria-hidden="true">
-              {overview.inProgress > 0 && (
-                <span
-                  className={styles.statusSegment}
-                  data-status-tone={EXAM_STATUS.in_progress.tone}
-                  style={{ width: `${(overview.inProgress / overview.total) * 100}%` }}
-                />
-              )}
-              {overview.submitted > 0 && (
-                <span
-                  className={styles.statusSegment}
-                  data-status-tone={EXAM_STATUS.submitted.tone}
-                  style={{ width: `${(overview.submitted / overview.total) * 100}%` }}
-                />
-              )}
-              {overview.locked > 0 && (
-                <span
-                  className={styles.statusSegment}
-                  data-status-tone={EXAM_STATUS.locked.tone}
-                  style={{ width: `${(overview.locked / overview.total) * 100}%` }}
-                />
-              )}
-              {overview.notStarted > 0 && (
-                <span
-                  className={styles.statusSegment}
-                  data-status-tone={EXAM_STATUS.not_started.tone}
-                  style={{ width: `${(overview.notStarted / overview.total) * 100}%` }}
-                />
-              )}
-            </div>
-          )}
-
-          <div className={styles.miniBarList}>
-            {buckets.map((bucket) => {
-              const pct = Math.round((bucket.count / totalDenominator) * 100);
-              const active = viewMode === "roster" && rosterFilter === bucket.filter;
-              return (
-                <button
-                  key={bucket.filter}
-                  type="button"
-                  className={styles.miniBarRow}
-                  aria-pressed={active}
-                  onClick={() => {
-                    setRosterFilter((current) =>
-                      current === bucket.filter ? "all" : bucket.filter,
-                    );
-                    if (viewMode !== "roster") setViewMode("roster");
-                  }}
-                >
-                  <span className={styles.miniBarLabel}>{bucket.label}</span>
-                  <span className={styles.miniTrack}>
-                    <span
-                      className={styles.miniFill}
-                      data-status-tone={bucket.tone}
-                      style={{ width: `${pct}%` }}
-                    />
-                  </span>
-                  <span className={styles.miniRatio}>
-                    {bucket.count} ({pct}%)
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </section>
-
-        <section
-          className={styles.hero}
-          data-entry="proctor"
-          aria-label={t("examWorkspace.proctor.heroLabel")}
-        >
-          <div className={styles.heroBody}>
-            <div className={styles.heroTop}>
-              <p className={styles.heroLabel}>
-                <span className={styles.heroStatus}>{heroStatus}</span>
-              </p>
-              <ProctorHeroIllustration />
-            </div>
-
-            <div>
-              <p className={styles.heroFigure}>
-                <span>{heroValue}</span>
-                <span className={styles.heroSuffix}>{heroSuffix}</span>
-              </p>
-              <p className={styles.heroCaption}>{heroCaption}</p>
-            </div>
-          </div>
-
-          <div className={styles.actionList} data-cols={actionCols}>
-            {canManageClarifications && (
-              <button
-                type="button"
-                className={styles.actionRow}
-                onClick={openPostAnnouncement}
-              >
-                <span className={styles.actionTitle}>
-                  {t("examWorkspace.proctor.postAnnouncement")}
-                </span>
-                <ArrowRight size={16} className={styles.actionArrow} aria-hidden="true" />
-              </button>
-            )}
-            <button
-              type="button"
-              className={styles.actionRow}
-              data-emphasis="primary"
-              onClick={primaryAction.onClick}
-            >
-              <span className={styles.actionTitle}>{primaryAction.label}</span>
-              <ArrowRight size={16} className={styles.actionArrow} aria-hidden="true" />
-            </button>
-          </div>
-        </section>
+      {/* Where the room stands: how far hand-in has got, and how long the exam has left. */}
+      <div className={styles.charts}>
+        <ProctorProgressDonut overview={overview} />
+        <div className={styles.chartCell}>
+          <ExamClock contest={contest} variant="board" />
+        </div>
       </div>
 
       <section className={styles.panel}>
-        <header className={styles.panelHead}>
-          <div className={styles.modes} role="group" aria-label={t("examWorkspace.proctor.view")}>
-            <button
-              type="button"
-              aria-pressed={viewMode === "roster"}
-              onClick={() => setViewMode("roster")}
-            >
-              {`${t("examWorkspace.proctor.views.roster")} (${filteredRoster.length})`}
-            </button>
-            <button
-              type="button"
-              aria-pressed={viewMode === "events"}
-              onClick={() => setViewMode("events")}
-            >
-              {t("examWorkspace.proctor.views.events")}
-              {eventFeed.length > 0 ? ` (${eventFeed.length})` : ""}
-            </button>
-            <button
-              type="button"
-              aria-pressed={viewMode === "announcements"}
-              onClick={() => setViewMode("announcements")}
-            >
-              {t("examWorkspace.proctor.views.announcements")}
-            </button>
-          </div>
-        </header>
 
-        {viewMode === "roster" && (
-          <>
+        <>
+            <div className={styles.filterTabs} role="group" aria-label={t("examWorkspace.proctor.rosterFilter")}>
+              {buckets.map((bucket) => (
+                <button
+                  key={bucket.filter}
+                  type="button"
+                  aria-pressed={rosterFilter === bucket.filter}
+                  onClick={() => setRosterFilter(bucket.filter)}
+                >
+                  {bucket.status ? <StatusIndicator {...bucket.status}>{bucket.label}</StatusIndicator> : bucket.label}
+                  <span className={styles.filterCount}>{bucket.count}</span>
+                </button>
+              ))}
+            </div>
             <div className={styles.rosterToolbar}>
               <div className={styles.searchWrap}>
                 <TableToolbarSearch
@@ -455,17 +270,6 @@ export default function ProctorStep({ contestId, contest }: AdminPanelProps) {
                   }}
                 />
               </div>
-
-              {rosterFilter !== "all" && (
-                <button
-                  type="button"
-                  className={styles.activeFilterPill}
-                  onClick={() => setRosterFilter("all")}
-                >
-                  <span>{t(`examWorkspace.proctor.filters.${rosterFilter}`)}</span>
-                  <Close size={14} aria-hidden="true" />
-                </button>
-              )}
 
               <div className={styles.toolbarEnd}>
                 {contest.attendanceCheckEnabled && (
@@ -514,7 +318,7 @@ export default function ProctorStep({ contestId, contest }: AdminPanelProps) {
                       return (
                         <tr
                           key={uid}
-                          onClick={() => openStudent(uid, filteredIds)}
+                          onClick={() => openRow(uid, status)}
                         >
                           <td>
                             <button
@@ -522,7 +326,7 @@ export default function ProctorStep({ contestId, contest }: AdminPanelProps) {
                               className={styles.studentCell}
                               onClick={(event) => {
                                 event.stopPropagation();
-                                openStudent(uid, filteredIds);
+                                openRow(uid, status);
                               }}
                             >
                               <span className={styles.studentPrimary}>{displayName}</span>
@@ -568,30 +372,8 @@ export default function ProctorStep({ contestId, contest }: AdminPanelProps) {
                 </table>
               </div>
             )}
-          </>
-        )}
+        </>
 
-        {viewMode === "events" && (
-          <div className={styles.embedPanel}>
-            <EventTimeline contestId={contestId} events={eventFeed} showStudent />
-          </div>
-        )}
-
-        {viewMode === "announcements" && (
-          <div className={styles.embedPanel}>
-            <ContestClarifications
-              contestId={contestId}
-              mode="manage"
-              problems={contest.problems}
-              contestStatus={contest.status}
-              contestEndTime={contest.endTime}
-              embedded
-              compact
-              announcementOpen={announcementOpen}
-              onAnnouncementOpenChange={setAnnouncementOpen}
-            />
-          </div>
-        )}
       </section>
     </div>
   );

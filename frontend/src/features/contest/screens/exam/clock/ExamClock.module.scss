@@ -1,0 +1,112 @@
+/* The exam's clock in three sizes; while the exam runs a thin bar moves along with the time. */
+.line {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.lineText {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--qj-text-secondary);
+}
+
+.note {
+  color: var(--qj-text-muted);
+}
+
+.track {
+  position: relative;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--qj-border);
+}
+
+.fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: inherit;
+  background: var(--qj-text);
+  transition: width 1s linear;
+
+  /* A soft light running along the filled part, so the bar reads as moving even between seconds. */
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--qj-surface) 55%, transparent), transparent);
+    background-size: 40% 100%;
+    background-repeat: no-repeat;
+    animation: sweep 2.4s linear infinite;
+  }
+}
+
+@keyframes sweep {
+  from { background-position: -40% 0; }
+  to { background-position: 140% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fill { transition: none; }
+  .fill::after { animation: none; }
+}
+
+.rail {
+  display: inline-flex;
+  width: 28px;
+  height: 28px;
+
+  svg {
+    width: 100%;
+    height: 100%;
+  }
+}
+
+.ringTrack {
+  fill: none;
+  stroke: var(--qj-border);
+  stroke-width: 2.5;
+}
+
+.ringArc {
+  fill: none;
+  stroke: var(--qj-text);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  transition: stroke-dasharray 1s linear;
+}
+
+.ringDot {
+  fill: var(--qj-status);
+}
+
+.board {
+  display: flex;
+  flex-direction: column;
+  gap: var(--qj-space-2);
+  min-width: 0;
+}
+
+.boardLabel {
+  font-size: 13px;
+  color: var(--qj-text-secondary);
+}
+
+.boardValue {
+  font-family: var(--qj-font-numeral);
+  font-size: 30px;
+  font-weight: 300;
+  line-height: 34px;
+  font-variant-numeric: tabular-nums;
+}
+
+.boardNote {
+  font-size: 12px;
+  color: var(--qj-text-muted);
+}
