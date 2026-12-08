@@ -19,67 +19,30 @@
 
 .railHeader {
   padding: 14px 16px 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
   border-bottom: 1px solid var(--qj-border);
 }
 
-.railMetaRow {
+/* The rail's bar: the count on the left, the view switch and add on the right, flush to the edges. */
+.rail > nav:first-of-type {
+  flex: none;
+  background: var(--qj-surface);
+  border-bottom: 1px solid var(--qj-border);
+
+  [aria-pressed="true"] {
+    background: var(--qj-surface-selected);
+  }
+}
+
+.railCount {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.summary {
   margin: 0;
-  font-size: 0.8125rem;
-  font-weight: 500;
+  padding-inline: 16px;
   font-family: var(--qj-font-numeral);
-  font-variant-numeric: tabular-nums;
-  color: var(--qj-text-secondary);
-}
-
-.viewSwitcher {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 2px;
-  border-radius: var(--qj-radius-sm);
-  border: 1px solid var(--qj-border);
-  background: var(--qj-surface-muted);
-}
-
-.viewSwitchButton {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 3px 8px;
-  border: 0;
-  border-radius: 4px;
-  background: transparent;
-  color: var(--qj-text-secondary);
-  font: inherit;
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   font-weight: 500;
-  cursor: pointer;
-  transition: background-color 120ms ease, color 120ms ease;
-
-  &:hover {
-    color: var(--qj-text);
-  }
-
-  &[aria-pressed="true"] {
-    background: var(--qj-surface);
-    color: var(--qj-text);
-    box-shadow: var(--qj-shadow);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: 1px;
-  }
+  font-variant-numeric: tabular-nums;
+  color: var(--qj-text);
 }
 
 .railList {
@@ -318,6 +281,10 @@
   display: inline-flex;
 }
 
+.menuWrapBar {
+  display: flex;
+}
+
 .menuWrapFull {
   width: 100%;
 }
@@ -456,14 +423,17 @@
   box-sizing: border-box;
   min-width: 0;
   min-height: 0;
+  overflow-x: hidden;
   overflow-y: auto;
   position: relative;
-  padding: 24px 36px 56px;
+  padding: 0 36px 56px;
   background: var(--qj-surface);
+  container-type: inline-size;
 }
 
 .canvasShell {
   max-width: 740px;
+  padding-top: 24px;
   margin-inline: auto;
   display: flex;
   flex-direction: column;
@@ -499,16 +469,30 @@
 .editorHeader {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
   gap: 12px;
-  padding-bottom: 14px;
   border-bottom: 1px solid var(--qj-border);
+}
+
+/* In the workbench the header becomes the pane's bar: as tall as the rail's, edge to edge, and pinned while the question scrolls. */
+.main .editorHeader {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  box-sizing: border-box;
+  height: var(--qj-bar);
+  margin-inline: calc(50% - 50cqw - 36px);
+  padding-inline-start: calc(50cqw - 50% + 36px);
+  background: var(--qj-surface);
+}
+
+.main .canvasShell:has(> .editor:first-child) {
+  padding-top: 0;
 }
 
 .editorHeader h1 {
   display: flex;
   align-items: baseline;
-  flex: 1 1 20rem;
+  flex: 1 1 auto;
   gap: 10px;
   min-width: 0;
   margin: 0;
@@ -547,9 +531,10 @@
 
 .questionActions {
   display: flex;
+  align-self: stretch;
   margin-inline-start: auto;
-  align-items: center;
-  gap: 4px;
+  gap: 0;
+  border-left: 1px solid var(--qj-border);
 }
 
 .sheetIconBtn {

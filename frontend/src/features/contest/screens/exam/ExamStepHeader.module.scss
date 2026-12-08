@@ -16,7 +16,7 @@
   align-items: center;
   gap: var(--qj-space-4);
   min-width: 0;
-  padding: 0 var(--qj-space-6);
+  padding: 0 0 0 var(--qj-space-6);
 }
 
 /* A fixed-height row, so the card's header and the AI panel's header read as one line. */
@@ -37,50 +37,6 @@
   text-overflow: ellipsis;
 }
 
-.backLink {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 10px;
-  margin-inline-start: -10px;
-  border-radius: var(--qj-radius-sm);
-  color: var(--qj-text-secondary);
-  font-size: 13px;
-  font-weight: 500;
-  text-decoration: none;
-  white-space: nowrap;
-  transition: background-color 120ms ease, color 120ms ease;
-
-  &:hover {
-    background: var(--qj-surface-hover);
-    color: var(--qj-text);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: -2px;
-  }
-}
-
-.backDivider {
-  flex: none;
-  width: 1px;
-  height: 20px;
-  background: var(--qj-border);
-}
-
-.drillTitle {
-  overflow: hidden;
-  margin: 0;
-  color: var(--qj-text);
-  font-size: 16px;
-  font-weight: 500;
-  line-height: 24px;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
 /* The sidebar carries the exam's status; phones have no sidebar, so the header keeps it there. */
 .statusIndicator {
   display: none;
@@ -96,25 +52,24 @@
   flex: none;
   align-items: center;
   gap: var(--qj-space-2);
+  align-self: stretch;
   margin-inline-start: auto;
+  padding-inline-end: var(--qj-space-6);
   white-space: nowrap;
-}
 
-@media (max-width: 768px) {
-  .header[data-mode="drill"] {
-    min-height: 48px;
-  }
-
-  .header[data-mode="drill"] .lead {
-    flex-wrap: wrap;
-    padding: 8px var(--qj-space-4);
-    gap: var(--qj-space-2);
+  /* Flush tools run to the card's edge, like the rest of the bar. */
+  &:has([data-flush-edge]) {
+    padding-inline-end: 0;
   }
 }
 
 @media (max-width: 640px) {
-  .header:not([data-mode="drill"]) .lead {
-    padding: 0 var(--qj-space-4);
+  .lead {
+    padding: 0 0 0 var(--qj-space-4);
     gap: var(--qj-space-2);
+  }
+
+  .actions:not(:has([data-flush-edge])) {
+    padding-inline-end: var(--qj-space-4);
   }
 }

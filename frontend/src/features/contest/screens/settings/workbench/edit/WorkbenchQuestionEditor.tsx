@@ -33,7 +33,7 @@ import {
   OpenAnswerDocumentEditor,
   createEmptyOpenAnswerDocument,
 } from "@/shared/ui/editor";
-import { Button, Tag } from "@/shared/ui/kit";
+import { Button, Tag, ToolbarSegment } from "@/shared/ui/kit";
 import { EditSaveStatus } from "./EditSaveStatus";
 import { LockedSavePanel } from "./LockedSavePanel";
 import type { WorkbenchEditActions } from "./WorkbenchEditScreen";
@@ -197,9 +197,8 @@ export function WorkbenchQuestionEditor({
 
         <div className={styles.questionActions}>
           {!locked && (
-            <button
-              type="button"
-              className={styles.sheetIconBtn}
+            <ToolbarSegment
+              square
               aria-label={t("workbench.edit.duplicate", "複製這題")}
               title={t("workbench.edit.duplicate", "複製這題")}
               onClick={() => {
@@ -207,22 +206,20 @@ export function WorkbenchQuestionEditor({
               }}
             >
               <Copy size={16} aria-hidden="true" />
-            </button>
+            </ToolbarSegment>
           )}
-          <button
-            type="button"
+          <ToolbarSegment
+            square
             data-navigation=""
-            className={styles.sheetIconBtn}
             aria-label={t("workbench.edit.saveToBank", "收錄到題庫")}
             title={t("workbench.edit.saveToBank", "收錄到題庫")}
             onClick={() => actions.saveToBank(question)}
           >
             <DocumentAdd size={16} aria-hidden="true" />
-          </button>
+          </ToolbarSegment>
           {!locked && (
-            <button
-              type="button"
-              className={styles.sheetIconBtn}
+            <ToolbarSegment
+              square
               aria-label={t("workbench.edit.deleteQuestion", "刪除這題")}
               title={t("workbench.edit.deleteQuestion", "刪除這題")}
               onClick={() => {
@@ -230,7 +227,7 @@ export function WorkbenchQuestionEditor({
               }}
             >
               <TrashCan size={16} aria-hidden="true" />
-            </button>
+            </ToolbarSegment>
           )}
         </div>
       </header>

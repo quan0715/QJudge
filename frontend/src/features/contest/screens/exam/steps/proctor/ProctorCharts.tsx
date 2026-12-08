@@ -23,22 +23,24 @@ export function ProctorProgressDonut({ overview }: { overview: ProctorOverview }
     <div className={styles.chartCell}>
       <span className={styles.chartLabel}>{t("examWorkspace.proctor.progressTitle")}</span>
       <div className={styles.donutBody}>
-        <svg viewBox={`0 0 ${RING} ${RING}`} className={styles.donut} role="img" aria-label={t("examWorkspace.proctor.progressTitle")}>
-          <circle cx={RING / 2} cy={RING / 2} r={RADIUS} className={styles.donutTrack} />
-          {parts.filter((part) => part.count > 0).map((part) => {
-            const dash = (part.count / total) * CIRCUMFERENCE;
-            const arc = (
-              <circle key={part.key} cx={RING / 2} cy={RING / 2} r={RADIUS} className={styles.donutArc}
-                data-status-tone={part.tone} strokeDasharray={`${dash} ${CIRCUMFERENCE}`} strokeDashoffset={-offset}
-                transform={`rotate(-90 ${RING / 2} ${RING / 2})`} />
-            );
-            offset += dash;
-            return arc;
-          })}
-        </svg>
-        <div className={styles.donutFigure}>
-          <span className={styles.donutValue}>{share}%</span>
-          <span className={styles.donutCaption}>{t("examWorkspace.proctor.filters.submitted")}</span>
+        <div className={styles.donutRing}>
+          <svg viewBox={`0 0 ${RING} ${RING}`} className={styles.donut} role="img" aria-label={t("examWorkspace.proctor.progressTitle")}>
+            <circle cx={RING / 2} cy={RING / 2} r={RADIUS} className={styles.donutTrack} />
+            {parts.filter((part) => part.count > 0).map((part) => {
+              const dash = (part.count / total) * CIRCUMFERENCE;
+              const arc = (
+                <circle key={part.key} cx={RING / 2} cy={RING / 2} r={RADIUS} className={styles.donutArc}
+                  data-status-tone={part.tone} strokeDasharray={`${dash} ${CIRCUMFERENCE}`} strokeDashoffset={-offset}
+                  transform={`rotate(-90 ${RING / 2} ${RING / 2})`} />
+              );
+              offset += dash;
+              return arc;
+            })}
+          </svg>
+          <div className={styles.donutFigure}>
+            <span className={styles.donutValue}>{share}%</span>
+            <span className={styles.donutCaption}>{t("examWorkspace.proctor.filters.submitted")}</span>
+          </div>
         </div>
         <ul className={styles.legend} aria-label={t("examWorkspace.proctor.progressTitle")}>
           {parts.map((part) => (

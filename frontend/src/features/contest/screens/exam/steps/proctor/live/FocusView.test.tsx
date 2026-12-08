@@ -55,14 +55,24 @@ it("puts the student on the stage beside their panel", () => {
   expect(boundScreens).toHaveLength(1);
 });
 
-it("shows the strip page that holds the student", () => {
-  show("e");
-  expect(strip().getAllByRole("button")).toHaveLength(1);
+it("lists every student sharing a screen in the strip, streaming only the page around the focused one", () => {
+  const transport = show("e");
+  expect(strip().getAllByRole("button")).toHaveLength(5);
+  expect(strip().getAllByRole("button")[4]).toHaveAttribute("aria-pressed", "true");
+  const selected = (transport.selectTargets as ReturnType<typeof vi.fn>).mock.calls.at(-1)?.[0] as Array<{ identity: string }>;
+  expect(selected.map((target) => target.identity)).toEqual(["id-e"]);
+});
+
+it("scrolls the strip sideways with the mouse wheel", () => {
+  show("a");
+  const row = screen.getByRole("group", { name: "examWorkspace.proctor.live.strip" });
+  fireEvent.wheel(row, { deltaY: 120 });
+  expect(row.scrollLeft).toBe(120);
 });
 
 it("falls back to the first page for a student not sharing", () => {
   show("z", [person("z")]);
-  expect(strip().getAllByRole("button")).toHaveLength(4);
+  expect(strip().getAllByRole("button")).toHaveLength(5);
   expect(screen.getByRole("img", { name: "proctoringPanel.noScreen" })).toBeVisible();
   expect(screen.getByRole("heading", { name: "Z" })).toBeVisible();
 });

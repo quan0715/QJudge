@@ -103,6 +103,45 @@
   background: var(--qj-border);
 }
 
+.search {
+  display: inline-flex;
+  flex: 0 1 240px;
+  align-items: center;
+  gap: var(--qj-space-2);
+  min-width: 120px;
+  height: var(--qj-bar);
+  padding: 0 var(--qj-space-4);
+  color: var(--qj-text-secondary);
+  cursor: text;
+  transition: background-color 180ms ease;
+
+  &:hover {
+    background: var(--qj-surface-hover);
+  }
+
+  &:focus-within {
+    outline: 2px solid var(--qj-focus);
+    outline-offset: -2px;
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--qj-text);
+    font: inherit;
+    font-size: 14px;
+    outline: none;
+  }
+
+  input::placeholder {
+    color: var(--qj-text-muted);
+  }
+}
+
 .spacer {
   flex: 1;
 }

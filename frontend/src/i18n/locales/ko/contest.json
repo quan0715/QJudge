@@ -188,7 +188,6 @@
       "quickAppealed": "이의 있음"
     },
     "proctor": {
-      "roster": "응시자",
       "view": "보기 방식",
       "rosterFilter": "응시자 상태",
       "noAnnouncements": "공지 없음",
@@ -210,8 +209,6 @@
       "heroEndedCaption": "이상 기록 {{flagged}}명 · 이벤트 {{events}}건",
       "enterLiveStage": "실시간 감독 열기",
       "goToPrepare": "준비로 이동",
-      "goToGrade": "채점으로 이동",
-      "goToResults": "성적으로 이동",
       "views": {
         "roster": "응시자 목록",
         "events": "이벤트"
@@ -226,7 +223,6 @@
       },
       "searchPlaceholder": "이름 또는 계정 검색…",
       "emptyRoster": "조건에 맞는 응시자가 없습니다",
-      "liveOutsideWindow": "시험 시간 외에는 실시간 화면을 볼 수 없습니다.",
       "liveSummary": "{{online}} / {{total}} 온라인 · 이상 {{flagged}}",
       "columns": {
         "student": "응시자",
@@ -239,9 +235,11 @@
         "open": "{{name}} 보기",
         "back": "그리드로 돌아가기",
         "openAnswers": "답안 보기",
-        "grid": "페이지당 인원",
-        "strip": "같은 페이지의 응시자",
-        "signalLost": "신호 끊김"
+        "strip": "화면 공유 중인 응시자",
+        "notStarted": "시험이 아직 시작되지 않았습니다",
+        "noScreens": "화면을 공유 중인 응시자가 없습니다",
+        "signalLost": "신호 끊김",
+        "search": "응시자 검색"
       },
       "progressTitle": "제출 진행",
       "clockRemaining": "남은 시간",
@@ -251,6 +249,8 @@
     "prepare": {
       "overviewTab": "준비 개요",
       "questionsTileTitle": "시험지 및 출제 워크벤치",
+      "paperTitle": "시험지",
+      "problemsTitle": "문제",
       "goCompose": "출제 워크벤치 열기",
       "publishExam": "시험 공개",
       "publishHint": "공개 후 설정된 시간에 응시할 수 있습니다",
@@ -557,6 +557,7 @@
       "mockExam": "모의 시험",
       "overview": "개요",
       "gradeList": "채점 목록",
+      "compose": "문제 편집",
       "liveProctor": "실시간 감독",
       "startsAt": "{{time}} 시작",
       "endedAt": "{{time}} 종료",
@@ -2669,8 +2670,6 @@
     "pageCount": "{{page}}／{{pages}} 페이지 · {{count}}명",
     "previousPage": "이전 페이지",
     "nextPage": "다음 페이지",
-    "fourView": "4분할",
-    "nineView": "9분할",
     "previousStudent": "이전 응시자",
     "nextStudent": "다음 응시자",
     "gridSize": "페이지당 응시자 수",

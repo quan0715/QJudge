@@ -15,7 +15,7 @@ import { AppShell, Button, ConfirmDialog } from "@/shared/ui/kit";
 import { ExamEditGuard } from "./ExamEditGuard";
 import { ExamStepSkeleton } from "./ExamSkeletons";
 import { ExamWorkspaceShellSkeleton } from "./ExamWorkspaceShellSkeleton";
-import { ExamStepHeader, type ExamStepDrill } from "./ExamStepHeader";
+import { ExamStepHeader } from "./ExamStepHeader";
 import { ExamSidebar } from "./ExamSidebar";
 import { ExamTopBar, ExamMobileNav } from "./ExamTopBar";
 import { ExamWorkspaceSlots } from "./ExamWorkspaceSlots";
@@ -164,16 +164,8 @@ function Workspace({ contest, classroomId, section }: { contest: ContestDetail; 
   const gradeWorkbench = step === "grade" && isGradeWorkbenchMode(params, contest.contestType);
   const proctorLive = step === "proctor" && isProctorLiveMode(params);
   const proctorEvents = step === "proctor" && !proctorLive && resolveProctorView(params) === "events";
-  const subView = gradeWorkbench ? "work" : proctorLive ? "live" : proctorEvents ? "events" : "overview";
-  let stepDrill: ExamStepDrill | undefined;
-  if (step === "compose") {
-    stepDrill = {
-      backTo: examStepPath(classroomId, contest.id, "publish"),
-      backLabel: t("examWorkspace.prepare.backToPrepare", "返回準備頁"),
-      contextLabel: t("examWorkspace.prepare.questionsTileTitle", "試卷與出題工作台"),
-      onBack: () => requestStep("publish"),
-    };
-  }
+  const composing = step === "compose";
+  const subView = composing ? "compose" : gradeWorkbench ? "work" : proctorLive ? "live" : proctorEvents ? "events" : "overview";
 
   return <ExamWorkspaceSlots.Provider value={{ actionHost, registerBeforeLeave, requestStep, openStudent: showStudent }}>
     <TeacherWorkspaceFrame>
@@ -184,7 +176,7 @@ function Workspace({ contest, classroomId, section }: { contest: ContestDetail; 
           view={subView} goTo={(path) => void goTo(path)} onExport={() => setExportOpen(true)} />}
         sidebarLabel={t("examWorkspace.overview.entries")}
         sidebarBrand={<TeacherBrand />}
-        compactSidebar={Boolean(stepDrill) || gradeWorkbench || proctorLive}
+        compactSidebar={composing || gradeWorkbench || proctorLive}
         mobileDrawer={<ExamMobileNav classroomId={classroomId} contest={contest} step={current} requestStep={requestStep} goTo={goTo} onExport={() => setExportOpen(true)} />}
       >
         <div className={styles.content}>
@@ -192,8 +184,8 @@ function Workspace({ contest, classroomId, section }: { contest: ContestDetail; 
           {gradeWorkbench ? (
             <h1 className={styles.hiddenTitle}>{t("examWorkspace.sidebar.gradeList")}</h1>
           ) : (
-            <ExamStepHeader classroomId={classroomId} contest={contest} step={current}
-              requestStep={requestStep} actions={<div ref={setActionHost} className={styles.actions} />} drill={stepDrill}
+            <ExamStepHeader contest={contest} step={current}
+              actions={<div ref={setActionHost} className={styles.actions} />}
               title={proctorLive ? t("examWorkspace.sidebar.liveProctor") : proctorEvents ? t("examWorkspace.sidebar.events") : undefined} />
           )}
           {saveError && <div role="alert">{saveError}</div>}

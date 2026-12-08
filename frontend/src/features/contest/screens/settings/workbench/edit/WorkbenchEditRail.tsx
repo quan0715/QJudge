@@ -3,7 +3,7 @@ import { Grid, List, WarningAlt } from "@carbon/icons-react";
 import { Reorder } from "motion/react";
 import { useTranslation } from "react-i18next";
 import type { PaperMoveTarget } from "@/features/contest/domain/paperMoveModel";
-import { Button } from "@/shared/ui/kit";
+import { Button, FlushToolbar, ToolbarDivider, ToolbarSegment, ToolbarSpacer } from "@/shared/ui/kit";
 import type { EditRailRow } from "./editRailModel";
 import { WorkbenchEditRailEntry } from "./WorkbenchEditRailEntry";
 import { WorkbenchQuestionTypeMenu, type AddMenuChoice } from "./WorkbenchQuestionTypeMenu";
@@ -193,43 +193,43 @@ export function WorkbenchEditRail({
       className={styles.rail}
       aria-label={t("workbench.edit.questions", "題目")}
     >
-      <div className={styles.railHeader}>
-        {header}
-        <div className={styles.railMetaRow}>
-          <p className={styles.summary}>
-            {t("examEditor.questionCount", "{{count}} 題", { count: questionCount })}
-          </p>
-          {rows.length > 0 && (
-            <div
-              className={styles.viewSwitcher}
-              role="group"
-              aria-label={t("workbench.edit.railViewAria", "切換題目導覽檢視")}
+      {header && <div className={styles.railHeader}>{header}</div>}
+      <FlushToolbar label={t("workbench.edit.railTools", "題目工具")}>
+        <p className={styles.railCount}>
+          {t("examEditor.questionCount", "{{count}} 題", { count: questionCount })}
+        </p>
+        <ToolbarSpacer />
+        {rows.length > 0 && (
+          <>
+            <ToolbarSegment
+              square
+              data-navigation=""
+              aria-label={t("workbench.edit.railViewList", "清單")}
+              title={t("workbench.edit.railViewList", "清單")}
+              aria-pressed={viewMode === "list"}
+              onClick={() => setViewMode("list")}
             >
-              <button
-                type="button"
-                data-navigation=""
-                className={styles.viewSwitchButton}
-                aria-pressed={viewMode === "list"}
-                onClick={() => setViewMode("list")}
-              >
-                <List size={13} aria-hidden="true" />
-                <span>{t("workbench.edit.railViewList", "清單")}</span>
-              </button>
-              <button
-                type="button"
-                data-navigation=""
-                className={styles.viewSwitchButton}
-                aria-pressed={viewMode === "grid"}
-                onClick={() => setViewMode("grid")}
-              >
-                <Grid size={13} aria-hidden="true" />
-                <span>{t("workbench.edit.railViewGrid", "格陣")}</span>
-              </button>
-            </div>
-          )}
-        </div>
-        {!locked && <WorkbenchQuestionTypeMenu fullWidth onAdd={onAdd} />}
-      </div>
+              <List size={16} aria-hidden="true" />
+            </ToolbarSegment>
+            <ToolbarSegment
+              square
+              data-navigation=""
+              aria-label={t("workbench.edit.railViewGrid", "格陣")}
+              title={t("workbench.edit.railViewGrid", "格陣")}
+              aria-pressed={viewMode === "grid"}
+              onClick={() => setViewMode("grid")}
+            >
+              <Grid size={16} aria-hidden="true" />
+            </ToolbarSegment>
+          </>
+        )}
+        {!locked && (
+          <>
+            <ToolbarDivider />
+            <WorkbenchQuestionTypeMenu toolbar onAdd={onAdd} />
+          </>
+        )}
+      </FlushToolbar>
 
       {viewMode === "grid" ? (
         <nav

@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Button, TableToolbarSearch } from "@carbon/react";
-import { Renew } from "@carbon/icons-react";
+import { Renew, Scan } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import { useParams, useSearchParams } from "react-router-dom";
 import type { ContestParticipant } from "@/core/entities/contest.entity";
@@ -13,7 +12,7 @@ import {
 } from "@/features/contest/domain/participantRoster";
 import type { AdminPanelProps } from "@/features/contest/modules/types";
 import { EventTimeline } from "../events/EventTimeline";
-import { Button as KitButton, StatusIndicator, type StatusSpec } from "@/shared/ui/kit";
+import { Button as KitButton, StatusIndicator, ToolbarDivider, ToolbarSearch, ToolbarSegment, type StatusSpec } from "@/shared/ui/kit";
 import { SplitDashboardSkeleton } from "../ExamSkeletons";
 import { CONNECTION_STATUS, EXAM_STATUS, FLAGGED_STATUS } from "@/features/contest/constants/statusTones";
 import { formatScoreCompact } from "@/features/contest/utils/scoreFormat";
@@ -204,31 +203,49 @@ export default function ProctorStep({ contestId, contest }: AdminPanelProps) {
     else openStudent(id, filteredIds);
   };
 
-  // One next step for the page header: watch live while it runs, otherwise the phase before or after.
+  // One next step for the page header while there is one: watch live while it runs, or finish preparing before it.
   const primaryAction =
     overview.phase === "running"
-      ? {
-          label: t("examWorkspace.proctor.enterLiveStage"),
-          onClick: enterLiveStage,
-        }
+      ? { label: t("examWorkspace.proctor.enterLiveStage"), onClick: enterLiveStage }
       : overview.phase === "upcoming"
-        ? {
-            label: t("examWorkspace.proctor.goToPrepare"),
-            onClick: () => requestStep("publish"),
-          }
-        : {
-            label:
-              contest.contestType === "coding"
-                ? t("examWorkspace.proctor.goToResults")
-                : t("examWorkspace.proctor.goToGrade"),
-            onClick: () =>
-              requestStep(contest.contestType === "coding" ? "results" : "grade"),
-          };
+        ? { label: t("examWorkspace.proctor.goToPrepare"), onClick: () => requestStep("publish") }
+        : null;
 
   return (
     <div className={styles.page}>
       <ExamHeaderActions>
-        <KitButton kind="primary" onClick={primaryAction.onClick}>{primaryAction.label}</KitButton>
+        <div className={styles.headerTools} data-flush-edge>
+          <ToolbarDivider />
+          <ToolbarSearch label={t("examWorkspace.proctor.searchPlaceholder")} value={query} onChange={setQuery} />
+          {contest.attendanceCheckEnabled && (
+            <>
+              <ToolbarDivider />
+              <ParticipantQrScanButton
+                contestId={contestId}
+                participants={participants}
+                onSelect={(uid) => openStudent(uid, filteredIds)}
+                renderTrigger={(label, open) => (
+                  <ToolbarSegment square aria-label={label} title={label} onClick={open}>
+                    <Scan size={16} aria-hidden="true" />
+                  </ToolbarSegment>
+                )}
+              />
+            </>
+          )}
+          <ToolbarDivider />
+          <ToolbarSegment square aria-label={t("adminLayout.header.refresh", "重新整理")} title={t("adminLayout.header.refresh", "重新整理")}
+            disabled={isRefreshing} onClick={() => void refreshPanel()}>
+            <Renew size={16} aria-hidden="true" />
+          </ToolbarSegment>
+          {primaryAction && (
+            <>
+              <ToolbarDivider />
+              <div className={styles.headerPrimary}>
+                <KitButton kind="primary" onClick={primaryAction.onClick}>{primaryAction.label}</KitButton>
+              </div>
+            </>
+          )}
+        </div>
       </ExamHeaderActions>
 
       {/* Where the room stands: how far hand-in has got, and how long the exam has left. */}
@@ -255,43 +272,6 @@ export default function ProctorStep({ contestId, contest }: AdminPanelProps) {
                 </button>
               ))}
             </div>
-            <div className={styles.rosterToolbar}>
-              <div className={styles.searchWrap}>
-                <TableToolbarSearch
-                  labelText={t("examWorkspace.proctor.roster")}
-                  placeholder={t("examWorkspace.proctor.searchPlaceholder")}
-                  size="sm"
-                  value={query}
-                  persistent
-                  onChange={(event) => {
-                    if (event && typeof event !== "string" && "target" in event) {
-                      setQuery(event.target.value);
-                    }
-                  }}
-                />
-              </div>
-
-              <div className={styles.toolbarEnd}>
-                {contest.attendanceCheckEnabled && (
-                  <ParticipantQrScanButton
-                    contestId={contestId}
-                    participants={participants}
-                    onSelect={(uid) => openStudent(uid, filteredIds)}
-                  />
-                )}
-                <Button
-                  kind="ghost"
-                  size="sm"
-                  hasIconOnly
-                  renderIcon={Renew}
-                  iconDescription={t("adminLayout.header.refresh", "重新整理")}
-                  tooltipPosition="bottom"
-                  disabled={isRefreshing}
-                  onClick={() => void refreshPanel()}
-                />
-              </div>
-            </div>
-
             {filteredRoster.length === 0 ? (
               <p className={styles.emptyState}>{t("examWorkspace.proctor.emptyRoster")}</p>
             ) : (

@@ -10,7 +10,7 @@ import { LiveWorkbench } from "./LiveWorkbench";
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string, ...rest: unknown[]) => {
   const values = rest.find((arg): arg is Record<string, unknown> => typeof arg === "object" && arg !== null);
   return values?.page ? key + ":" + values.page : key;
-} }) }));
+} }), initReactI18next: { type: "3rdParty", init: () => undefined } }));
 const getTargets = vi.hoisted(() => vi.fn());
 vi.mock("@/infrastructure/api/repositories/liveMonitoring.repository", () => ({ getLiveMonitoringTargets: getTargets }));
 vi.mock("@/features/contest/hooks/useLiveMonitoringConnection", () => ({
@@ -23,7 +23,7 @@ vi.mock("./FocusPanel", () => ({
 }));
 
 const ids = ["a", "b", "c", "d", "e"];
-const participants = ids.map((id) => ({ userId: id, username: id, displayName: id.toUpperCase(), violationCount: 0 }) as ContestParticipant);
+const participants = ids.map((id) => ({ userId: id, username: id, displayName: id.toUpperCase(), violationCount: id === "b" ? 2 : 0, examStatus: "in_progress" }) as ContestParticipant);
 const contest = { id: "x", name: "期中考", startTime: "2020-01-01T00:00:00Z", endTime: "2090-01-01T00:00:00Z" } as ContestDetail;
 const overview = { onlineCount: 5, total: 5, flaggedCount: 0 } as ProctorOverview;
 
@@ -63,11 +63,21 @@ it("returns to the grid page the student was on", async () => {
   expect(screen.getByText("proctoringPanel.pageCount:2")).toBeVisible();
 });
 
-it("stays offline outside the exam window", async () => {
+it("stays offline before the exam, with an empty state in place of the grid", async () => {
   show(false);
   await act(async () => {});
   expect(getTargets).not.toHaveBeenCalled();
-  expect(screen.getByText("examWorkspace.proctor.liveOutsideWindow")).toBeVisible();
+  expect(screen.getByRole("heading", { name: "examWorkspace.proctor.live.notStarted" })).toBeVisible();
+  expect(screen.queryByRole("searchbox")).toBeNull();
+  expect(screen.queryByText(/proctoringPanel.pageCount/)).toBeNull();
+});
+
+it("says so when nobody is sharing a screen yet", async () => {
+  getTargets.mockResolvedValue({ observedAt: "t", stale: false, targets: [] });
+  show();
+  await act(async () => {});
+  expect(screen.getByRole("heading", { name: "examWorkspace.proctor.live.noScreens" })).toBeVisible();
+  expect(screen.queryByText(/proctoringPanel.pageCount/)).toBeNull();
 });
 
 it("keeps the grid on the page of the student the browser Back left", async () => {
@@ -91,26 +101,60 @@ it("goes back in history from the single view instead of stacking another grid e
   expect(screen.getByTestId("search").textContent).toBe("");
 });
 
-function SlottedLive({ inExamWindow = true }: { inExamWindow?: boolean }) {
+function SlottedLive({ inExamWindow = true, phase }: { inExamWindow?: boolean; phase?: ProctorOverview["phase"] }) {
   const [actionHost, setActionHost] = useState<HTMLDivElement | null>(null);
   return (
     <MemoryRouter initialEntries={["/proctor?mode=live"]}>
       <div data-testid="header-actions" ref={setActionHost} />
       <ExamWorkspaceSlots.Provider value={{ actionHost, registerBeforeLeave: () => () => {}, requestStep: vi.fn() }}>
-        <LiveWorkbench classroomId="c" contest={contest} participants={[]} overview={overview} inExamWindow={inExamWindow}
+        <LiveWorkbench classroomId="c" contest={contest} participants={participants} overview={{ ...overview, phase } as ProctorOverview} inExamWindow={inExamWindow}
           isRefreshing={false} onRefresh={async () => {}} onOpenAnswers={vi.fn()} />
       </ExamWorkspaceSlots.Provider>
     </MemoryRouter>
   );
 }
 
-it("portals summary, grid switcher, and refresh into the L2 header and consolidates outside-window notices", async () => {
-  render(<SlottedLive inExamWindow={false} />);
+it("portals search, summary, and refresh into the L2 header", async () => {
+  render(<SlottedLive />);
   await act(async () => {});
   const host = screen.getByTestId("header-actions");
   expect(within(host).getByText("examWorkspace.proctor.liveSummary")).toBeVisible();
-  expect(within(host).getByRole("group", { name: "examWorkspace.proctor.live.grid" })).toBeVisible();
+  expect(within(host).getByRole("searchbox")).toBeVisible();
   expect(within(host).getByRole("button", { name: "adminLayout.header.refresh" })).toBeVisible();
-  expect(screen.getByText("examWorkspace.proctor.liveOutsideWindow")).toBeVisible();
-  expect(screen.queryByText("proctoringPanel.noMatches")).toBeNull();
+});
+
+it("leaves the header empty after the exam and names it as ended", async () => {
+  render(<SlottedLive inExamWindow={false} phase="ended" />);
+  await act(async () => {});
+  expect(within(screen.getByTestId("header-actions")).queryByRole("searchbox")).toBeNull();
+  expect(screen.getByRole("heading", { name: "examWorkspace.proctor.clockEnded" })).toBeVisible();
+});
+
+it("finds a student by name from the header search", async () => {
+  show();
+  await act(async () => {});
+  fireEvent.change(screen.getByRole("searchbox", { name: "examWorkspace.proctor.live.search" }), { target: { value: "c" } });
+  const windows = screen.getAllByRole("button", { name: "examWorkspace.proctor.live.open" });
+  expect(windows).toHaveLength(1);
+  fireEvent.click(windows[0]);
+  expect(screen.getByTestId("search").textContent).toContain("focus=c");
+});
+
+it("narrows the screens to students with incidents from the header filter", async () => {
+  show();
+  await act(async () => {});
+  fireEvent.pointerDown(screen.getByRole("button", { name: "examWorkspace.proctor.filters.all" }), { button: 0, ctrlKey: false });
+  fireEvent.click(screen.getByRole("menuitem", { name: "examWorkspace.proctor.filters.flagged" }));
+  const windows = screen.getAllByRole("button", { name: "examWorkspace.proctor.live.open" });
+  expect(windows).toHaveLength(1);
+  fireEvent.click(windows[0]);
+  expect(screen.getByTestId("search").textContent).toContain("focus=b");
+});
+
+it("lays the grid out by itself, with no windows-per-page switch", async () => {
+  show();
+  await act(async () => {});
+  expect(screen.queryByRole("group", { name: "examWorkspace.proctor.live.grid" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "proctoringPanel.fourView" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "proctoringPanel.nineView" })).toBeNull();
 });

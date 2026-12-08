@@ -130,7 +130,7 @@ beforeEach(() => {
   });
 });
 
-it("places read-only config sections on the left, question workbench and overview on the right, and exposes no inline form controls", () => {
+it("places read-only config sections on the left and the paper summary on the right, with question editing left to its own page", () => {
   const { container } = renderPublish(exam);
 
   expect(screen.queryByText(/考場情境/)).toBeNull();
@@ -142,27 +142,24 @@ it("places read-only config sections on the left, question workbench and overvie
   expect(screen.queryAllByRole("textbox")).toHaveLength(0);
 
   const regions = container.querySelectorAll("section[aria-label]");
-  expect(regions).toHaveLength(6);
-  expect(regions[0]).toHaveAttribute("aria-label", "考試時段");
-  expect(regions[1]).toHaveAttribute("aria-label", "防作弊與簽到");
-  expect(regions[2]).toHaveAttribute("aria-label", "作答選項");
-  expect(regions[3]).toHaveAttribute("aria-label", "基本資訊");
-  expect(regions[4]).toHaveAttribute("aria-label", "試卷與出題工作台");
-  expect(regions[5]).toHaveAttribute("aria-label", "試題總覽");
+  expect(regions).toHaveLength(5);
+  expect(regions[1]).toHaveAttribute("aria-label", "考試時段");
+  expect(regions[2]).toHaveAttribute("aria-label", "防作弊與簽到");
+  expect(regions[3]).toHaveAttribute("aria-label", "作答選項");
+  expect(regions[4]).toHaveAttribute("aria-label", "基本資訊");
+  expect(regions[0]).toHaveAttribute("aria-label", "試卷");
+  expect(screen.queryByRole("region", { name: "試題總覽" })).toBeNull();
 
   const scheduleRegion = screen.getByRole("region", { name: "考試時段" });
   expect(within(scheduleRegion).getByText("1 天")).toBeVisible();
   expect(within(scheduleRegion).getByText("開始")).toBeVisible();
   expect(within(scheduleRegion).getByText("結束")).toBeVisible();
 
-  const actionTile = screen.getByRole("region", { name: "試卷與出題工作台" });
+  const actionTile = screen.getByRole("region", { name: "試卷" });
   const publishBtn = within(actionTile).getByRole("button", { name: /發布考試/ });
-  const editBtn = within(actionTile).getByRole("button", { name: /前往考卷編輯/ });
   expect(publishBtn).toBeVisible();
   expect(publishBtn).toHaveAttribute("data-emphasis", "primary");
-  expect(editBtn).toBeVisible();
-  expect(editBtn).not.toHaveAttribute("data-surface");
-  expect(editBtn).not.toHaveAttribute("data-emphasis");
+  expect(screen.queryByRole("button", { name: /前往考卷編輯/ })).toBeNull();
   expect(within(actionTile).queryByRole("button", { name: /匯出檔案/ })).toBeNull();
 });
 
@@ -184,18 +181,14 @@ it("keeps publication blocked while a paper warning awaits confirmation", async 
   expect(update).not.toHaveBeenCalled();
 });
 
-it("returns a published exam to draft only after confirmation and keeps withdraw on the left", async () => {
+it("returns a published exam to draft only after confirmation", async () => {
   renderPublish({ ...exam, status: "published" });
-  const actionTile = screen.getByRole("region", { name: "試卷與出題工作台" });
+  const actionTile = screen.getByRole("region", { name: "試卷" });
   const withdrawBtn = within(actionTile).getByRole("button", {
     name: /examWorkspace\.publish\.retract/,
   });
-  const editBtn = within(actionTile).getByRole("button", { name: /前往考卷編輯/ });
   expect(withdrawBtn).not.toHaveAttribute("data-surface");
   expect(withdrawBtn).not.toHaveAttribute("data-emphasis");
-  expect(editBtn).not.toHaveAttribute("data-surface");
-  expect(editBtn).not.toHaveAttribute("data-emphasis");
-  expect(withdrawBtn.compareDocumentPosition(editBtn) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
   fireEvent.click(withdrawBtn);
   expect(await screen.findByRole("dialog")).toBeVisible();
@@ -317,46 +310,11 @@ it("opens the info & rules modal and supports markdown rules preview", async () 
   expect(within(dialog).getByText("禁止交談")).toBeVisible();
 });
 
-it("navigates to the compose workbench from the prepare action list and question overview rows", async () => {
-  renderPublish();
+it("offers the paper's fixes only when questions need one, opening the first of them in the editor", async () => {
+  const clean = renderPublish();
   await waitFor(() => expect(getPaper).toHaveBeenCalledWith("e"));
-  const actionTile = screen.getByRole("region", { name: "試卷與出題工作台" });
-  fireEvent.click(within(actionTile).getByRole("button", { name: /前往考卷編輯/ }));
-  expect(requestStep).toHaveBeenCalledWith("compose");
-
-  const overviewTile = screen.getByRole("region", { name: "試題總覽" });
-  expect(within(overviewTile).queryByText("自動批改")).toBeNull();
-  expect(within(overviewTile).queryByText("人工批改")).toBeNull();
-  expect(within(overviewTile).queryByText("平均配分")).toBeNull();
-  expect(within(overviewTile).queryByText("試題檢查")).toBeNull();
-  expect(within(overviewTile).queryByText(/待修正/)).toBeNull();
-  fireEvent.click(within(overviewTile).getByRole("button", { name: /Q1/ }));
-  expect(screen.getByTestId("where")).toHaveTextContent("compose?edit_item=q1");
-});
-
-it("renders warning status only when paper questions have issues, and shows all coding problems without bank/avg stats", async () => {
-  const problems12: ContestProblemSummary[] = Array.from({ length: 12 }, (_, index) => ({
-    id: `p${index + 1}`,
-    problemId: `cp${index + 1}`,
-    label: String.fromCharCode(65 + index),
-    title: `Problem ${index + 1}`,
-    maxScore: 100,
-    difficulty: "easy",
-    sourceBank: "bank-1",
-  }));
-  const { unmount } = renderPublish({
-    ...exam,
-    contestType: "coding",
-    examQuestionsCount: 0,
-    problems: problems12,
-  });
-
-  const codingOverview = screen.getByRole("region", { name: "試題總覽" });
-  expect(within(codingOverview).queryByText("平均配分")).toBeNull();
-  expect(within(codingOverview).queryByText("題庫匯入")).toBeNull();
-  expect(within(codingOverview).queryByRole("button", { name: /查看全部/ })).toBeNull();
-  expect(within(codingOverview).getAllByRole("button")).toHaveLength(12);
-  unmount();
+  expect(screen.queryByRole("button", { name: /待修正/ })).toBeNull();
+  clean.unmount();
 
   getPaper.mockResolvedValueOnce({
     questions: [
@@ -375,12 +333,13 @@ it("renders warning status only when paper questions have issues, and shows all 
     blocks: [],
   });
   renderPublish();
-  await waitFor(() => expect(getPaper).toHaveBeenCalledWith("e"));
-  const paperOverview = screen.getByRole("region", { name: "試題總覽" });
-  expect(within(paperOverview).getByText("1 項待修正")).toBeVisible();
+  await waitFor(() => expect(getPaper).toHaveBeenCalledTimes(2));
+  const paper = screen.getByRole("region", { name: "試卷" });
+  fireEvent.click(await within(paper).findByRole("button", { name: /1 項待修正/ }));
+  expect(screen.getByTestId("where")).toHaveTextContent("compose?edit_item=q-warn");
 });
 
-it("renders coding problem action label and difficulty breakdown on coding exams", () => {
+it("summarizes a coding exam's problems by difficulty", () => {
   const codingProblems: ContestProblemSummary[] = [
     { id: "p1", problemId: "cp1", label: "A", title: "Sum", maxScore: 100, difficulty: "easy" },
     { id: "p2", problemId: "cp2", label: "B", title: "Tree", maxScore: 200, difficulty: "hard" },
@@ -392,8 +351,8 @@ it("renders coding problem action label and difficulty breakdown on coding exams
     problems: codingProblems,
   });
 
-  const composeTile = screen.getByRole("region", { name: "試卷與出題工作台" });
-  expect(within(composeTile).getByRole("button", { name: /前往題目編輯/ })).toBeVisible();
+  const composeTile = screen.getByRole("region", { name: "題目" });
+  expect(screen.queryByRole("button", { name: /前往題目編輯/ })).toBeNull();
   expect(within(composeTile).getByText(/Easy 1/)).toBeVisible();
   expect(within(composeTile).getByText(/Hard 1/)).toBeVisible();
   expect(within(composeTile).getByText("滿分 300")).toBeVisible();

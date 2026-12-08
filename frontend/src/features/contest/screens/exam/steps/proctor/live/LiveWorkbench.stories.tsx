@@ -7,7 +7,7 @@ import type { LiveTargetSnapshot } from "@/core/entities/liveMonitoring.entity";
 import type { LiveTransport } from "@/infrastructure/realtime/livekitTransport";
 import { LiveGrid } from "./LiveGrid";
 import { LiveWindow } from "./LiveWindow";
-import type { GridSize } from "./liveWorkbenchModel";
+import { gridLayout } from "./liveWorkbenchModel";
 
 const NAMES = ["王小明", "李大華", "陳怡君", "林志豪", "張雅婷", "黃柏翰", "吳佳穎", "劉冠廷", "蔡宜蓁", "鄭宇翔", "許庭瑜", "謝承恩"];
 
@@ -75,7 +75,7 @@ function fakeTransport(names: Map<string, string>, waiting: Set<string>): LiveTr
   } as unknown as LiveTransport;
 }
 
-function GridDemo({ size, count, waiting = [], flagged = [] }: { size: GridSize; count: number; waiting?: string[]; flagged?: string[] }) {
+function GridDemo({ count, waiting = [], flagged = [] }: { count: number; waiting?: string[]; flagged?: string[] }) {
   const roster = people(count, (index) => ({ violationCount: flagged.includes(String(index + 1)) ? 2 : 0 }));
   const snapshot: LiveTargetSnapshot = { observedAt: null, stale: false, targets: roster.map((row, index) => ({
     userId: row.userId, identity: "id-" + row.userId, sources: index % 3 === 2 ? ["screen_share"] : ["screen_share", "webcam"],
@@ -84,7 +84,7 @@ function GridDemo({ size, count, waiting = [], flagged = [] }: { size: GridSize;
     new Set(waiting.map((id) => "id-" + id))));
   const [page, setPage] = useState(0);
   return <div style={{ height: "100vh" }}>
-    <LiveGrid roster={roster} snapshot={snapshot} transport={transport} state="connected" size={size}
+    <LiveGrid roster={roster} snapshot={snapshot} transport={transport} state="connected" layout={gridLayout(count, window.innerWidth, window.innerHeight - 44)}
       page={page} onPage={setPage} onFocus={() => undefined} />
   </div>;
 }
@@ -96,9 +96,9 @@ const meta: Meta = {
 export default meta;
 type Story = StoryObj;
 
-export const FourWindows: Story = { render: () => <GridDemo size={4} count={6} waiting={["3"]} flagged={["2"]} /> };
+export const FewScreens: Story = { render: () => <GridDemo count={6} waiting={["3"]} flagged={["2"]} /> };
 
-export const NineWindows: Story = { render: () => <GridDemo size={9} count={12} waiting={["5", "9"]} flagged={["2", "7"]} /> };
+export const ManyScreens: Story = { render: () => <GridDemo count={36} waiting={["5", "9"]} flagged={["2", "7"]} /> };
 
 /** The three pictures that stand in for a missing screen. */
 export const SignalStates: Story = {

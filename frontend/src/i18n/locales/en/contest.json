@@ -188,7 +188,6 @@
       "quickAppealed": "Appealed"
     },
     "proctor": {
-      "roster": "Examinees",
       "view": "View",
       "rosterFilter": "Student status",
       "noAnnouncements": "No announcements",
@@ -210,8 +209,6 @@
       "heroEndedCaption": "{{flagged}} flagged · {{events}} events",
       "enterLiveStage": "Open live monitor",
       "goToPrepare": "Go to prepare",
-      "goToGrade": "Go to grade",
-      "goToResults": "Go to results",
       "views": {
         "roster": "Roster",
         "events": "Events"
@@ -226,7 +223,6 @@
       },
       "searchPlaceholder": "Search name or username…",
       "emptyRoster": "No matching examinees",
-      "liveOutsideWindow": "Outside the exam window. Live streams are only available while the exam is running.",
       "liveSummary": "{{online}} / {{total}} online · {{flagged}} flagged",
       "columns": {
         "student": "Examinee",
@@ -239,9 +235,11 @@
         "open": "View {{name}}",
         "back": "Back to grid",
         "openAnswers": "View answers",
-        "grid": "Students per page",
-        "strip": "Students on this page",
-        "signalLost": "Signal lost"
+        "strip": "Students sharing a screen",
+        "notStarted": "The exam has not started",
+        "noScreens": "No one is sharing a screen yet",
+        "signalLost": "Signal lost",
+        "search": "Search students"
       },
       "progressTitle": "Hand-in progress",
       "clockRemaining": "Time left",
@@ -251,6 +249,8 @@
     "prepare": {
       "overviewTab": "Prepare overview",
       "questionsTileTitle": "Paper & compose workbench",
+      "paperTitle": "Paper",
+      "problemsTitle": "Problems",
       "goCompose": "Open compose workbench",
       "publishExam": "Publish exam",
       "publishHint": "Students can enter during the scheduled window",
@@ -557,6 +557,7 @@
       "mockExam": "Mock exam",
       "overview": "Overview",
       "gradeList": "Grading list",
+      "compose": "Edit questions",
       "liveProctor": "Live proctoring",
       "startsAt": "Starts {{time}}",
       "endedAt": "Ended {{time}}",
@@ -2670,8 +2671,6 @@
     "previousPage": "Previous page",
     "nextPage": "Next page",
     "gridSize": "Students per page",
-    "fourView": "4 grid",
-    "nineView": "9 grid",
     "previousStudent": "Previous student",
     "nextStudent": "Next student",
     "events": "Events",

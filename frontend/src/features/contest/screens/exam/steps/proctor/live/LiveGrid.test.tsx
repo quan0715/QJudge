@@ -14,7 +14,7 @@ const snapshot: LiveTargetSnapshot = { observedAt: null, stale: false,
 afterEach(() => vi.clearAllMocks());
 
 function show(page: number, onFocus = vi.fn(), transport = { selectTargets: vi.fn(), bindTargetVideo: vi.fn() } as unknown as LiveTransport) {
-  const view = render(<LiveGrid roster={roster} snapshot={snapshot} transport={transport} state="connected" size={4}
+  const view = render(<LiveGrid roster={roster} snapshot={snapshot} transport={transport} state="connected" layout={{ columns: 2, rows: 2, perPage: 4 }}
     page={page} onPage={vi.fn()} onFocus={onFocus} />);
   return { ...view, transport, onFocus };
 }
@@ -30,7 +30,7 @@ it("shows one page of sharing students and focuses one on click", () => {
 it("subscribes only the students on the page", () => {
   const { transport, rerender } = show(0);
   expect((transport.selectTargets as ReturnType<typeof vi.fn>).mock.lastCall?.[0]).toHaveLength(4);
-  rerender(<LiveGrid roster={roster} snapshot={snapshot} transport={transport} state="connected" size={4}
+  rerender(<LiveGrid roster={roster} snapshot={snapshot} transport={transport} state="connected" layout={{ columns: 2, rows: 2, perPage: 4 }}
     page={1} onPage={vi.fn()} onFocus={vi.fn()} />);
   expect((transport.selectTargets as ReturnType<typeof vi.fn>).mock.lastCall?.[0]).toEqual([{ identity: "id-e", sources: ["screen_share"] }]);
 });
