@@ -7,19 +7,18 @@ import {
   MobileNavItem,
   MobileNavSection,
 } from "@/features/app/components/workspace/MobileNavDrawer";
-import { TeacherBrand, TeacherClassroomSwitcher, TeacherWorkspaceActions } from "@/features/app/components/workspace/TeacherWorkspaceChrome";
+import { TeacherWorkspaceActions } from "@/features/app/components/workspace/TeacherWorkspaceChrome";
 import { getClassroom } from "@/infrastructure/api/repositories/classroom.repository";
 import { usePublishPageContext } from "@/shared/contexts/PageContextProvider";
-import { AppShellMenuButton, ExamTypeIllustration, FlushToolbar, ToolbarDivider, ToolbarSegment, ToolbarSpacer, Switcher } from "@/shared/ui/kit";
+import { ExamTypeIllustration, FlushToolbar, ToolbarDivider, ToolbarSegment, ToolbarSpacer } from "@/shared/ui/kit";
 import { getExamPreviewPath } from "../../domain/contestRoutePolicy";
 import { examStepPath, type ExamStep } from "../../domain/examLifecycle";
 import { ENTRIES, entryStep, stepEntry } from "./steps/overview/overviewModel";
 import styles from "./ExamWorkspaceScreen.module.scss";
 
 type Props = {
-  /** Null on the overview; the steps themselves are tabs in the step header. */
-  classroomId: string; contest: ContestDetail; step: ExamStep | null;
-  requestStep: (step: ExamStep | null) => void; goTo: (path: string) => void;
+  classroomId: string; contest: ContestDetail; step: ExamStep;
+  requestStep: (step: ExamStep) => void; goTo: (path: string) => void;
   onExport?: () => void;
 };
 
@@ -31,7 +30,7 @@ export function ExamMobileNav({ classroomId, contest, step, requestStep, goTo, o
   });
   const previewPath = getExamPreviewPath(classroomId, contest.id);
   const exams = classroom?.contests ?? [];
-  const currentEntry = step ? stepEntry(step) : null;
+  const currentEntry = stepEntry(step);
 
   return (
     <nav aria-label={t("examWorkspace.navigation")}>
@@ -41,11 +40,6 @@ export function ExamMobileNav({ classroomId, contest, step, requestStep, goTo, o
         onClick={() => goTo("/classrooms/" + classroomId)}
       />
       <MobileNavSection title={contest.name}>
-        <MobileNavItem
-          label={t("examWorkspace.steps.overview")}
-          active={step === null}
-          onClick={() => requestStep(null)}
-        />
         {ENTRIES.map((key) => {
           const target = entryStep(key, contest.status);
           return (
@@ -91,56 +85,13 @@ export function ExamMobileNav({ classroomId, contest, step, requestStep, goTo, o
   );
 }
 
-export function ExamTopBar({ classroomId, contest, step, requestStep, goTo, onExport }: Props) {
+/** The strip above the card: small tools only. Where the teacher is lives at the top of the sidebar. */
+export function ExamTopBar({ classroomId, contest, onExport }: Pick<Props, "classroomId" | "contest" | "onExport">) {
   const { t } = useTranslation("contest");
-  const { data: classroom } = useQuery({
-    queryKey: ["teacher-classroom", classroomId], queryFn: async () => (await getClassroom(classroomId)) ?? null,
-  });
   usePublishPageContext({ type: "contest", label: contest.name, ids: { contest_id: contest.id } });
   const previewPath = getExamPreviewPath(classroomId, contest.id);
-  const exams = classroom?.contests.map((exam) => ({
-    id: exam.contestId,
-    label: exam.contestName,
-    current: exam.contestId === contest.id,
-    leading: <ExamTypeIllustration type={exam.contestType} size="xs" />,
-  })) ?? [];
-  if (!exams.some((exam) => exam.current)) {
-    exams.unshift({
-      id: contest.id,
-      label: contest.name,
-      current: true,
-      leading: <ExamTypeIllustration type={contest.contestType} size="xs" />,
-    });
-  }
   return <div className={styles.toolbar}>
-    <FlushToolbar label={t("examWorkspace.navigation")}>
-      <AppShellMenuButton />
-      <TeacherBrand />
-      <span className={styles.desktopExamNav}>
-        <span className={styles.classroomTrail}>
-          <ToolbarDivider />
-          <TeacherClassroomSwitcher classroomId={classroomId} classroom={classroom ?? undefined} goTo={goTo} />
-          <span className={styles.breadcrumbSep} aria-hidden="true">
-            <svg width="12" height="20" viewBox="0 0 12 20" fill="none">
-              <line x1="9.5" y1="2.5" x2="2.5" y2="17.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-            </svg>
-          </span>
-        </span>
-        <span className={styles.examSwitcherWrap}>
-          <Switcher
-            triggerTestId="exam-switcher-trigger"
-            label={contest.name}
-            leading={<ExamTypeIllustration type={contest.contestType} size="xs" />}
-            items={exams}
-            onSelect={(id) => { if (id !== contest.id) goTo(examStepPath(classroomId, id)); }}
-          />
-        </span>
-        <ToolbarDivider />
-        <ToolbarSegment to={examStepPath(classroomId, contest.id)} selected={step === null} onClick={(event) => {
-          event.preventDefault();
-          requestStep(null);
-        }}>{t("examWorkspace.steps.overview")}</ToolbarSegment>
-      </span>
+    <FlushToolbar label={t("examWorkspace.topBar.tools", "工具")}>
       <ToolbarSpacer />
       <span className={styles.desktopExamNav}>
         {onExport && (

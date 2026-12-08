@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
 import type { ContestDetail } from "@/core/entities/contest.entity";
 import GradeAppealStatusTag from "@/features/contest/components/GradeAppealStatusTag";
-import { StatusIndicator } from "@/shared/ui/kit";
+import { Button as KitButton, StatusIndicator } from "@/shared/ui/kit";
 import { QuestionType, useQuestionTypeLabel } from "@/shared/ui/questionType";
 import {
   isAwaitingStaff,
@@ -18,6 +18,7 @@ import ContestSubmissionListScreen from "../../ContestSubmissionListScreen";
 import ContestWorkbenchScreen from "../../settings/ContestWorkbenchScreen";
 import { useGradingData } from "../../settings/grading";
 import {
+  ExamHeaderActions,
   useOpenStudent,
   useRequestExamStep,
 } from "../ExamWorkspaceSlots";
@@ -125,11 +126,8 @@ function QuestionStatusDonut({
               transform={`rotate(-90 ${DONUT_CENTER} ${DONUT_CENTER})`}
             />
           ))}
-        <text x={DONUT_CENTER} y={DONUT_CENTER - 6} className={styles.donutCenterValue}>
+        <text x={DONUT_CENTER} y={DONUT_CENTER} className={styles.donutCenterValue}>
           {activeCount}
-        </text>
-        <text x={DONUT_CENTER} y={DONUT_CENTER + 18} className={styles.donutCenterUnit}>
-          {t("examWorkspace.grade.donutUnit", "題")}
         </text>
       </svg>
 
@@ -140,7 +138,6 @@ function QuestionStatusDonut({
       >
         {BUCKET_ORDER.map((bucket) => {
           const count = breakdown[bucket];
-          const pct = breakdown.total > 0 ? Math.round((count / breakdown.total) * 100) : 0;
           const pressed = activeBucket === bucket;
           return (
             <button
@@ -158,7 +155,6 @@ function QuestionStatusDonut({
               <span className={styles.legendCount}>
                 {t("examWorkspace.grade.questionUnitCount", "{{count}} 題", { count })}
               </span>
-              <span className={styles.legendPct}>{pct}%</span>
             </button>
           );
         })}
@@ -275,47 +271,25 @@ function PaperGradeDashboard({
     });
   };
 
-  const needsWork = overview.pendingManualAnswers > 0 || overview.awaitingAppeals > 0;
-  const heroStatusLabel =
-    overview.awaitingAppeals > 0
-      ? t("examWorkspace.grade.statusAppeals", "有待處理申訴")
-      : overview.manualQuestionCount === 0
-        ? t("examWorkspace.grade.statusAutoGraded", "自動判題")
-        : overview.pendingManualAnswers > 0
-          ? t("examWorkspace.grade.statusInProgress", "批改中")
-          : t("examWorkspace.grade.statusDone", "批改完成");
-
-  const heroFigure = grading.loading
-    ? DASH
-    : overview.completionPercent !== null
-      ? `${overview.completionPercent}%`
-      : overview.manualQuestionCount === 0
-        ? "100%"
-        : DASH;
-
-  const heroCaption =
-    overview.manualQuestionCount === 0
-      ? t(
-          "examWorkspace.grade.allAutoGradedCaption",
-          "本考卷全數為自動批改題型，無需人工評分",
-        )
-      : overview.totalManualAnswers === 0
-        ? t("examWorkspace.grade.noAnswersCaption", "尚無可批改的學生作答")
-        : t("examWorkspace.grade.gradedOfTotal", "已批改 {{graded}} / {{total}} 份人工評分作答", {
-            graded: overview.gradedManualAnswers,
-            total: overview.totalManualAnswers,
-          });
-
-  const primaryActionHint =
+  // One next step for the page header: grade what is left, then answer appeals waiting on the teacher, then results.
+  const primaryAction =
     overview.pendingManualAnswers > 0
-      ? t("examWorkspace.grade.pendingCaption", "尚有 {{count}} 份待批改", {
-          count: overview.pendingManualAnswers,
-        })
-      : overview.awaitingAppeals > 0
-        ? t("examWorkspace.grade.pendingAppealsCount", "待處理申訴 {{count}} 件", {
-            count: overview.awaitingAppeals,
-          })
-        : undefined;
+      ? {
+          label:
+            overview.gradedManualAnswers === 0
+              ? t("examWorkspace.grade.startGrading", "開始批改")
+              : t("examWorkspace.grade.continueGrading", "繼續批改"),
+          run: () => openWorkbench(overview.nextPendingQuestionId),
+        }
+      : appealFilterCounts.staff > 0
+        ? {
+            label: t("examWorkspace.grade.handleAppeals"),
+            run: () => {
+              setAppealFilter("staff");
+              showView("appeals");
+            },
+          }
+        : { label: t("examWorkspace.grade.goToResults", "前往成績頁"), run: () => requestStep("results") };
 
   const toggleBucketFilter = (bucket: QuestionGradeBucket) => {
     setBucketFilter((current) => (current === bucket ? "all" : bucket));
@@ -324,113 +298,22 @@ function PaperGradeDashboard({
 
   return (
     <div className={styles.page}>
-      <div className={styles.splitLayout}>
+      <ExamHeaderActions>
+        <KitButton kind="primary" onClick={primaryAction.run}>{primaryAction.label}</KitButton>
+      </ExamHeaderActions>
+
+      {overview.questionBreakdown.total > 0 && (
         <section
           aria-label={t("examWorkspace.grade.progressTitle", "批改進度總覽")}
-          className={styles.summaryCell}
+          className={styles.summaryStrip}
         >
-          <h2 className={styles.label}>
-            {t("examWorkspace.grade.donutTitle", "題目批改狀態")}
-          </h2>
-
-          {overview.questionBreakdown.total > 0 ? (
-            <QuestionStatusDonut
-              breakdown={overview.questionBreakdown}
-              activeBucket={bucketFilter}
-              onToggleBucket={toggleBucketFilter}
-            />
-          ) : (
-            <p className={styles.mutedText}>
-              {t("examWorkspace.grade.noAnswersCaption", "尚無可批改的學生作答")}
-            </p>
-          )}
+          <QuestionStatusDonut
+            breakdown={overview.questionBreakdown}
+            activeBucket={bucketFilter}
+            onToggleBucket={toggleBucketFilter}
+          />
         </section>
-
-        <section
-          aria-label={t("examWorkspace.grade.heroTitle", "批改")}
-          className={styles.hero}
-          data-entry="grade"
-        >
-          <div className={styles.heroBody}>
-            <div className={styles.heroTop}>
-              <h2 className={styles.heroLabel}>
-                <span className={styles.heroStatus}>{heroStatusLabel}</span>
-              </h2>
-              <GradeHeroIllustration />
-            </div>
-
-            <div>
-              <p className={styles.heroFigure}>{heroFigure}</p>
-              <p className={styles.heroCaption}>{heroCaption}</p>
-            </div>
-          </div>
-
-          <div className={styles.actionList}>
-            {needsWork ? (
-              <>
-                <button
-                  type="button"
-                  className={styles.actionRow}
-                  onClick={() => requestStep("results")}
-                >
-                  <span className={styles.actionMain}>
-                    <span className={styles.actionTitle}>
-                      {t("examWorkspace.grade.goToResults", "前往成績頁")}
-                    </span>
-                  </span>
-                  <ArrowRight size={16} className={styles.actionArrow} aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  className={styles.actionRow}
-                  data-emphasis="primary"
-                  onClick={() => openWorkbench(overview.nextPendingQuestionId)}
-                >
-                  <span className={styles.actionMain}>
-                    <span className={styles.actionTitle}>
-                      {overview.gradedManualAnswers === 0
-                        ? t("examWorkspace.grade.startGrading", "開始批改")
-                        : t("examWorkspace.grade.continueGrading", "繼續批改")}
-                    </span>
-                    {primaryActionHint && (
-                      <span className={styles.actionHint}>{primaryActionHint}</span>
-                    )}
-                  </span>
-                  <ArrowRight size={16} className={styles.actionArrow} aria-hidden="true" />
-                </button>
-              </>
-            ) : (
-              <>
-                <button
-                  type="button"
-                  className={styles.actionRow}
-                  onClick={() => openWorkbench(overview.nextPendingQuestionId)}
-                >
-                  <span className={styles.actionMain}>
-                    <span className={styles.actionTitle}>
-                      {t("examWorkspace.grade.openWorkbench", "進入批改工作台")}
-                    </span>
-                  </span>
-                  <ArrowRight size={16} className={styles.actionArrow} aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  className={styles.actionRow}
-                  data-emphasis="primary"
-                  onClick={() => requestStep("results")}
-                >
-                  <span className={styles.actionMain}>
-                    <span className={styles.actionTitle}>
-                      {t("examWorkspace.grade.goToResults", "前往成績頁")}
-                    </span>
-                  </span>
-                  <ArrowRight size={16} className={styles.actionArrow} aria-hidden="true" />
-                </button>
-              </>
-            )}
-          </div>
-        </section>
-      </div>
+      )}
 
       <section className={styles.panel}>
         <header className={styles.panelHead}>

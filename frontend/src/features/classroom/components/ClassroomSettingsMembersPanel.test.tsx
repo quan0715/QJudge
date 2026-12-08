@@ -26,7 +26,7 @@ const renderPanel = (role: ClassroomScopeRole) =>
     <ClassroomSettingsMembersPanel classroom={classroomFor(role)} onRefresh={vi.fn()} onOpenAddMembers={vi.fn()} />,
   );
 
-// Renders the full Carbon DataTable and modals, which is slow under CI coverage.
+// Renders the table and the Carbon modals, which is slow under CI coverage.
 describe("ClassroomSettingsMembersPanel", { timeout: 20_000 }, () => {
   it("lets a TA remove students but not change roles or touch other TAs", () => {
     renderPanel("manager");
@@ -52,4 +52,33 @@ describe("ClassroomSettingsMembersPanel", { timeout: 20_000 }, () => {
 
     expect(document.getElementById("edit-member-role")).not.toBeNull();
   });
+
+  it("narrows the list by search text and by role", () => {
+    renderPanel("owner");
+    const usernames = () => screen.getAllByRole("row").slice(1).map((row) => row.querySelector("td")?.textContent);
+    expect(usernames()).toEqual(["student-three", "ta-two"]);
+
+    fireEvent.change(screen.getByRole("searchbox", { name: "memberSearchPlaceholder" }), { target: { value: "ta@" } });
+    expect(usernames()).toEqual(["ta-two"]);
+
+    fireEvent.change(screen.getByRole("searchbox", { name: "memberSearchPlaceholder" }), { target: { value: "" } });
+    fireEvent.change(screen.getByRole("combobox", { name: "memberRoleFilter" }), { target: { value: "student" } });
+    expect(usernames()).toEqual(["student-three"]);
+  });
+
+  it("sorts by a column when its header is pressed", () => {
+    renderPanel("owner");
+    const header = screen.getByRole("button", { name: "memberUsername" });
+    fireEvent.click(header);
+    expect(header.closest("th")).toHaveAttribute("aria-sort", "descending");
+    const first = screen.getAllByRole("row")[1].querySelector("td")?.textContent;
+    expect(first).toBe("ta-two");
+  });
+
+  it("shows the role as plain text, not a coloured tag", () => {
+    renderPanel("owner");
+    const cell = screen.getByRole("cell", { name: "role.ta" });
+    expect(cell.querySelector("[class*=tag]")).toBeNull();
+  });
 });
+

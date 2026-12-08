@@ -1,21 +1,10 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import {
-  Button,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableHeader,
-  TableRow,
-  TableToolbar,
-  TableToolbarContent,
-} from "@carbon/react";
 import { Download, Report } from "@carbon/icons-react";
 import type { ClassroomGradebook } from "@/core/entities/classroom.entity";
 import { EmptyState } from "@/shared/ui/EmptyState";
-import { formatScore } from "@/shared/utils/scoreFormat";
+import { Button } from "@/shared/ui/kit";
+import { formatScoreCompact } from "@/shared/utils/scoreFormat";
 import styles from "./GradebookTable.module.scss";
 
 interface GradebookTableProps {
@@ -50,99 +39,79 @@ export const GradebookTable: React.FC<GradebookTableProps> = ({
   );
 
   return (
-    <TableContainer
-      title={t("gradebook.title", "成績總表")}
-      description={t("gradebook.summary", "學生 {{students}} 人 · 考試 {{contests}} 場", {
-        students: students.length,
-        contests: contests.length,
-      })}
-    >
-      <TableToolbar aria-label={t("gradebook.title", "成績總表")}>
-        <TableToolbarContent>
-          <Button
-            kind="primary"
-            renderIcon={Download}
-            disabled={isEmpty || exporting}
-            onClick={onExport}
-          >
-            {t("gradebook.export", "匯出 CSV")}
-          </Button>
-        </TableToolbarContent>
-      </TableToolbar>
+    <section className={styles.section} aria-labelledby="gradebook-title">
+      <header className={styles.head}>
+        <div>
+          <h2 id="gradebook-title" className={styles.title}>{t("gradebook.title", "成績總表")}</h2>
+          <p className={styles.summary}>
+            {t("gradebook.summary", "學生 {{students}} 人 · 考試 {{contests}} 場", {
+              students: students.length,
+              contests: contests.length,
+            })}
+          </p>
+        </div>
+        <Button kind="secondary" disabled={isEmpty || exporting} onClick={onExport}>
+          <Download size={16} aria-hidden="true" />
+          {t("gradebook.export", "匯出 CSV")}
+        </Button>
+      </header>
       {isEmpty ? (
-        <EmptyState
-          icon={Report}
-          description={t("gradebook.empty", "目前沒有學生或考試")}
-        />
+        <EmptyState icon={Report} description={t("gradebook.empty", "目前沒有學生或考試")} />
       ) : (
         <div className={styles.scroll}>
-          <Table>
-            <TableHead>
-              <TableRow>
-                <TableHeader
-                  className={`${styles.stickyHead} ${styles.accountColumn}`}
-                >
+          <table className={styles.table}>
+            <thead>
+              <tr>
+                <th scope="col" className={`${styles.sticky} ${styles.accountColumn}`}>
                   {t("gradebook.colUsername", "帳號")}
-                </TableHeader>
-                <TableHeader
-                  className={`${styles.stickyHead} ${styles.nameColumn}`}
-                >
+                </th>
+                <th scope="col" className={`${styles.sticky} ${styles.nameColumn}`}>
                   {t("gradebook.colDisplayName", "姓名")}
-                </TableHeader>
+                </th>
                 {contests.map((contest) => (
-                  <TableHeader key={contest.id} className={styles.contestColumn}>
-                    <span className={styles.contestName}>{contest.name}</span>
-                  </TableHeader>
+                  <th key={contest.id} scope="col" className={styles.contestColumn}>
+                    {contest.name}
+                  </th>
                 ))}
-              </TableRow>
-            </TableHead>
-            <TableBody>
+              </tr>
+            </thead>
+            <tbody>
               {students.map((student) => (
-                <TableRow key={student.userId} className={styles.row}>
-                  <TableCell
-                    className={`${styles.stickyCell} ${styles.accountColumn}`}
-                    title={student.username}
-                  >
+                <tr key={student.userId}>
+                  <td className={`${styles.sticky} ${styles.accountColumn}`} title={student.username}>
                     {student.username}
-                  </TableCell>
-                  <TableCell
-                    className={`${styles.stickyCell} ${styles.nameColumn}`}
-                    title={student.displayName || undefined}
-                  >
+                  </td>
+                  <td className={`${styles.sticky} ${styles.nameColumn}`} title={student.displayName || undefined}>
                     {student.displayName}
-                  </TableCell>
+                  </td>
                   {contests.map((contest) => {
                     const score = student.scores[contest.id] ?? null;
                     return (
-                      <TableCell key={contest.id}>
-                        <span className={styles.score}>
-                          {score === null ? notAttempted : formatScore(score)}
-                        </span>
-                      </TableCell>
+                      <td key={contest.id} className={styles.score}>
+                        {score === null ? notAttempted : formatScoreCompact(score)}
+                      </td>
                     );
                   })}
-                </TableRow>
+                </tr>
               ))}
-              <TableRow className={`${styles.row} ${styles.averageRow}`}>
-                <TableCell className={`${styles.stickyCell} ${styles.accountColumn}`}>
-                  {t("gradebook.average", "平均")}
-                </TableCell>
-                <TableCell className={`${styles.stickyCell} ${styles.nameColumn}`} />
+            </tbody>
+            <tfoot>
+              <tr className={styles.averageRow}>
+                <td className={`${styles.sticky} ${styles.accountColumn}`}>{t("gradebook.average", "平均")}</td>
+                <td className={`${styles.sticky} ${styles.nameColumn}`} />
                 {contests.map((contest) => {
                   const average = averageScore(gradebook, contest.id);
                   return (
-                    <TableCell key={contest.id}>
-                      <span className={styles.score}>
-                        {average === null ? notAttempted : formatScore(average)}
-                      </span>
-                    </TableCell>
+                    <td key={contest.id} className={styles.score}>
+                      {average === null ? notAttempted : formatScoreCompact(average)}
+                    </td>
                   );
                 })}
-              </TableRow>
-            </TableBody>
-          </Table>
+              </tr>
+            </tfoot>
+          </table>
         </div>
       )}
-    </TableContainer>
+    </section>
   );
 };

@@ -1,13 +1,11 @@
-@use "./steps/overview/entryColors" as entry;
-
-/* One header for every step: the exam's name, then the four entry tabs over the right half, where the overview keeps its tiles. */
+/* The top of the card for every phase; the phases themselves live in the sidebar. */
 .header {
   position: sticky;
   top: 0;
   z-index: 20;
   display: flex;
   flex: none;
-  min-height: 56px;
+  min-height: var(--qj-bar);
   border-bottom: 1px solid var(--qj-border);
   background: var(--qj-surface);
 }
@@ -21,13 +19,20 @@
   padding: 0 var(--qj-space-6);
 }
 
+/* A fixed-height row, so the card's header and the AI panel's header read as one line. */
+.heading {
+  display: flex;
+  align-items: center;
+  gap: var(--qj-space-3);
+  min-width: 0;
+}
+
 .title {
-  view-transition-name: exam-title;
   overflow: hidden;
   margin: 0;
-  font-size: 20px;
-  font-weight: 400;
-  line-height: 28px;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -76,9 +81,14 @@
   text-overflow: ellipsis;
 }
 
+/* The sidebar carries the exam's status; phones have no sidebar, so the header keeps it there. */
 .statusIndicator {
-  display: inline-flex;
+  display: none;
   flex: none;
+
+  @media (max-width: 672px) {
+    display: inline-flex;
+  }
 }
 
 .actions {
@@ -88,88 +98,6 @@
   gap: var(--qj-space-2);
   margin-inline-start: auto;
   white-space: nowrap;
-}
-
-.tabs {
-  display: grid;
-  flex: none;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  width: 50%;
-  min-width: 480px;
-}
-
-.tab {
-  @include entry.colors;
-  @include entry.transition-names;
-
-  display: flex;
-  align-items: center;
-  gap: var(--qj-space-2);
-  min-width: 0;
-  padding: 0 var(--qj-space-4);
-  border-left: 1px solid var(--qj-border);
-  color: var(--entry-ink);
-  font-size: 14px;
-  font-weight: 500;
-  text-decoration: none;
-  transition: background-color 150ms;
-
-  svg {
-    flex: none;
-    width: 32px;
-    height: 24px;
-  }
-
-  &:hover {
-    background: color-mix(in srgb, var(--entry-bg) 60%, transparent);
-  }
-
-  /* The step the teacher is on is the one filled in. */
-  &[aria-current="page"] {
-    background: var(--entry-bg);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: -2px;
-  }
-}
-
-.badge {
-  overflow: hidden;
-  color: var(--entry-line);
-  font-size: 12px;
-  font-weight: 400;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-@media (max-width: 1056px) {
-  .header:not([data-mode="drill"]) {
-    flex-direction: column;
-    min-height: 0;
-  }
-
-  .header:not([data-mode="drill"]) .lead {
-    min-height: 48px;
-    padding: 0 var(--qj-space-5);
-  }
-
-  .header:not([data-mode="drill"]) .tabs {
-    width: 100%;
-    min-width: 0;
-    height: 48px;
-    border-top: 1px solid var(--qj-border);
-  }
-
-  .header:not([data-mode="drill"]) .tab {
-    justify-content: center;
-    padding: 0 var(--qj-space-2);
-  }
-
-  .header:not([data-mode="drill"]) .tab:first-child {
-    border-left: 0;
-  }
 }
 
 @media (max-width: 768px) {
@@ -188,20 +116,5 @@
   .header:not([data-mode="drill"]) .lead {
     padding: 0 var(--qj-space-4);
     gap: var(--qj-space-2);
-  }
-
-  .title {
-    font-size: 16px;
-    line-height: 22px;
-  }
-
-  .header:not([data-mode="drill"]) .tab {
-    gap: var(--qj-space-1);
-    padding: 0 6px;
-    font-size: 13px;
-
-    svg {
-      display: none;
-    }
   }
 }

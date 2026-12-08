@@ -1,4 +1,4 @@
-import type { MouseEvent, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { ArrowLeft } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
@@ -6,8 +6,7 @@ import type { ContestDetail } from "@/core/entities/contest.entity";
 import { StatusIndicator } from "@/shared/ui/kit";
 import { CONTEST_STATUS } from "@/features/contest/constants/statusTones";
 import { examStepPath, type ExamStep } from "../../domain/examLifecycle";
-import { EntryIllustration } from "./steps/overview/EntryIllustration";
-import { ENTRIES, entryStep, stepEntry } from "./steps/overview/overviewModel";
+import { stepEntry } from "./steps/overview/overviewModel";
 import styles from "./ExamStepHeader.module.scss";
 
 export type ExamStepDrill = {
@@ -21,21 +20,16 @@ type Props = {
   classroomId: string;
   contest: ContestDetail;
   step: ExamStep;
-  /** Grade appeals waiting for a teacher's reply. */
-  appeals: number;
   requestStep: (step: ExamStep) => void;
   actions: ReactNode;
   drill?: ExamStepDrill;
+  /** Names a view inside the phase, such as live proctoring, in place of the phase name. */
+  title?: string;
 };
 
-/** Every step's header: the exam on the left, the overview's four entries as tabs on the right (except drill-in workbench modes). */
-export function ExamStepHeader({ classroomId, contest, step, appeals, requestStep, actions, drill }: Props) {
+/** The top of the card: the phase as a big title, the exam's status under it, and the phase's own buttons. Workbenches get a back link instead. */
+export function ExamStepHeader({ classroomId, contest, step, requestStep, actions, drill, title }: Props) {
   const { t } = useTranslation("contest");
-  const current = stepEntry(step);
-  const go = (target: ExamStep) => (event: MouseEvent) => {
-    event.preventDefault();
-    requestStep(target);
-  };
   const statusDot = (
     <span className={styles.statusIndicator}>
       <StatusIndicator {...CONTEST_STATUS[contest.status]}>
@@ -81,23 +75,12 @@ export function ExamStepHeader({ classroomId, contest, step, appeals, requestSte
   return (
     <header className={styles.header}>
       <div className={styles.lead}>
-        <h1 className={styles.title}>{contest.name}</h1>
-        {statusDot}
+        <div className={styles.heading}>
+          <h1 className={styles.title}>{title ?? t("examWorkspace.overview.entry." + stepEntry(step))}</h1>
+          {statusDot}
+        </div>
         <div className={styles.actions}>{actions}</div>
       </div>
-      <nav aria-label={t("examWorkspace.overview.entries")} className={styles.tabs}>
-        {ENTRIES.map((key) => {
-          const target = entryStep(key, contest.status);
-          return (
-            <Link key={key} to={examStepPath(classroomId, contest.id, target)} className={styles.tab} data-entry={key}
-              aria-current={key === current ? "page" : undefined} onClick={go(key === current ? step : target)}>
-              <EntryIllustration entry={key} />
-              <span>{t("examWorkspace.overview.entry." + key)}</span>
-              {key === "grade" && appeals > 0 && <span className={styles.badge}>{t("examWorkspace.grade.appealsMeta", { count: appeals })}</span>}
-            </Link>
-          );
-        })}
-      </nav>
     </header>
   );
 }

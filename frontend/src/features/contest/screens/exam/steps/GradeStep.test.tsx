@@ -115,11 +115,15 @@ const baseExam: ContestDetail = {
 } as ContestDetail;
 
 function renderGrade(contest: ContestDetail = baseExam, url = "/classrooms/c1/contest/e1/admin/grade") {
+  // The page header's action slot, as the exam workspace provides it.
+  const actionHost = document.createElement("div");
+  actionHost.setAttribute("data-testid", "header-actions");
+  document.body.appendChild(actionHost);
   return render(
     <MemoryRouter initialEntries={[url]}>
       <ExamWorkspaceSlots.Provider
         value={{
-          actionHost: null,
+          actionHost,
           registerBeforeLeave: () => () => {},
           requestStep: mocks.requestStep,
           openStudent: mocks.openStudent,
@@ -201,14 +205,11 @@ describe("GradeStep", () => {
     expect(within(legend).getByRole("button", { name: /自動批改.*1 題/ })).toBeVisible();
     expect(within(legend).getByRole("button", { name: /申訴爭議中.*1 題/ })).toBeVisible();
 
-    const hero = screen.getByRole("region", { name: "批改" });
-    expect(hero).toHaveAttribute("data-entry", "grade");
-    expect(within(hero).getByText("60%")).toBeVisible();
-    expect(within(hero).getByText(/已批改 6 \/ 10 份人工評分作答/)).toBeVisible();
-    expect(within(hero).getByRole("button", { name: /繼續批改/ })).toHaveAttribute(
-      "data-emphasis",
-      "primary",
-    );
+    expect(screen.queryByRole("region", { name: "批改" })).toBeNull();
+    expect(screen.queryByText("60%")).toBeNull();
+    const actions = within(screen.getAllByTestId("header-actions").at(-1)!);
+    expect(actions.getAllByRole("button")).toHaveLength(1);
+    expect(actions.getByRole("button", { name: "繼續批改" })).toHaveAttribute("data-kind", "primary");
 
     // Filter cards via donut legend click and clear filter
     expect(screen.getByRole("button", { name: /1\+1=\?/ })).toBeVisible();
@@ -234,6 +235,14 @@ describe("GradeStep", () => {
     expect(screen.getAllByTestId("grading-workbench").length).toBeGreaterThan(0);
   });
 
+  it("opens the grading list on the question a card stands for", async () => {
+    renderGrade();
+    fireEvent.click(screen.getByRole("button", { name: /1\+1=\?/ }));
+    expect(await screen.findByTestId("grading-workbench")).toBeVisible();
+    expect(probe.search).toContain("mode=work");
+    expect(probe.search).toContain("grading_question=q1");
+  });
+
   it("supports the appeals tab with open dispute filters, opens StudentDrawer, and drills to appeal review", async () => {
     renderGrade();
     fireEvent.click(screen.getByRole("button", { name: /成績申訴/ }));
@@ -251,7 +260,27 @@ describe("GradeStep", () => {
     expect(probe.search).toContain("grading_student=7");
   });
 
-  it("switches hero primary CTA to Go to results once all manual grading and appeals are done", () => {
+  it("offers the appeals once only appeals are left", () => {
+    mocks.questionProgress[1] = { ...mocks.questionProgress[1], gradedCount: 10, progressPercent: 100 };
+
+    renderGrade();
+    const actions = within(screen.getAllByTestId("header-actions").at(-1)!);
+    fireEvent.click(actions.getByRole("button", { name: "處理申訴" }));
+    expect(probe.search).toContain("view=appeals");
+    expect(screen.getByRole("button", { name: "等待教師回覆 (1)" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("goes to results while the open appeals all wait for students", () => {
+    mocks.questionProgress[1] = { ...mocks.questionProgress[1], gradedCount: 10, progressPercent: 100 };
+    mocks.appeals = [{ ...mocks.appeals[0], waiting_for: "student" }];
+
+    renderGrade();
+    const actions = within(screen.getAllByTestId("header-actions").at(-1)!);
+    expect(actions.queryByRole("button", { name: "處理申訴" })).toBeNull();
+    expect(actions.getByRole("button", { name: "前往成績頁" })).toBeVisible();
+  });
+
+  it("switches the header action to Go to results once all manual grading and appeals are done", () => {
     mocks.questionProgress[1] = {
       ...mocks.questionProgress[1],
       gradedCount: 10,
@@ -260,9 +289,8 @@ describe("GradeStep", () => {
     mocks.appeals = [];
 
     renderGrade();
-    const hero = screen.getByRole("region", { name: "批改" });
-    const resultsBtn = within(hero).getByRole("button", { name: /前往成績頁/ });
-    expect(resultsBtn).toHaveAttribute("data-emphasis", "primary");
+    const actions = within(screen.getAllByTestId("header-actions").at(-1)!);
+    const resultsBtn = actions.getByRole("button", { name: "前往成績頁" });
     fireEvent.click(resultsBtn);
     expect(mocks.requestStep).toHaveBeenCalledWith("results");
   });

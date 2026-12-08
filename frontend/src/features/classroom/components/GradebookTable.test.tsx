@@ -70,7 +70,7 @@ describe("GradebookTable", () => {
     const averageRow = screen.getByText("平均").closest("tr") as HTMLElement;
     const cells = within(averageRow).getAllByRole("cell");
     // Lab 1: (300 + 210) / 2; 期中考: only 96 attempted; Lab 2: nobody attempted.
-    expect(cells.map((cell) => cell.textContent)).toEqual(["平均", "", "255.00", "96.00", "—"]);
+    expect(cells.map((cell) => cell.textContent)).toEqual(["平均", "", "255", "96", "—"]);
   });
 
   it("renders the account and name columns with the student identity", () => {
@@ -149,9 +149,9 @@ describe("GradebookTable", () => {
 
     const firstRow = screen.getByText("110550001").closest("tr") as HTMLElement;
     const secondRow = screen.getByText("110550002").closest("tr") as HTMLElement;
-    expect(within(firstRow).getByText("300.00")).toBeInTheDocument();
-    expect(within(firstRow).getByText("96.00")).toBeInTheDocument();
-    expect(within(secondRow).getByText("210.00")).toBeInTheDocument();
+    expect(within(firstRow).getByText("300")).toBeInTheDocument();
+    expect(within(firstRow).getByText("96")).toBeInTheDocument();
+    expect(within(secondRow).getByText("210")).toBeInTheDocument();
     expect(within(secondRow).getByLabelText("未參加")).toHaveTextContent("—");
   });
 

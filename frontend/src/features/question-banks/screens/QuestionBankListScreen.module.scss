@@ -3,17 +3,61 @@
   margin: 28px auto 40px;
 }
 
-.grid {
-  display: grid;
-  gap: 16px;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+/* A plain list: the bank's name leads, owner and size follow in quieter ink, rows split by hairlines. */
+.list {
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--qj-border);
+  list-style: none;
 }
 
-.skeletonCard {
-  height: 184px;
-  border: 1px solid var(--qj-border);
-  border-radius: var(--qj-radius-md);
-  background: var(--qj-surface-muted);
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 160px) 80px;
+  align-items: center;
+  gap: var(--qj-space-4);
+  min-height: 56px;
+  padding: 0 var(--qj-space-3);
+  border-bottom: 1px solid var(--qj-border);
+  color: var(--qj-text);
+  text-decoration: none;
+  transition: background-color 120ms;
+
+  &:hover {
+    background: var(--qj-surface-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--qj-focus);
+    outline-offset: -2px;
+  }
+}
+
+.name {
+  overflow: hidden;
+  font-size: 16px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.meta,
+.count {
+  overflow: hidden;
+  color: var(--qj-text-secondary);
+  font-size: 13px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.count {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.skeletonRow {
+  height: 56px;
+  border-bottom: 1px solid var(--qj-border);
+  background: linear-gradient(var(--qj-surface-muted), var(--qj-surface-muted)) var(--qj-space-3) center / 40% 12px no-repeat;
 }
 
 .empty {
@@ -40,8 +84,11 @@
     padding-bottom: 84px;
   }
 
-  .grid {
-    grid-template-columns: 1fr;
-    gap: 12px;
+  .row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .meta {
+    display: none;
   }
 }

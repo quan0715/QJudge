@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AppShell, AppShellMenuButton, AppShellSidePanel } from "./AppShell";
 import { useAppShellDrawer } from "./AppShellDrawerContext";
+import { useAppShellSidebar } from "./AppShellSidebarContext";
 
 function mockNarrowViewport(matches: boolean) {
   Object.defineProperty(window, "matchMedia", {
@@ -175,5 +176,77 @@ describe("AppShell side panel", () => {
       </AppShellSidePanel>,
     );
     expect(screen.queryByRole("separator")).toBeNull();
+  });
+});
+
+function SidebarFixture() {
+  const { collapsed } = useAppShellSidebar();
+  return <a href="#prepare">{collapsed ? "1" : "準備"}</a>;
+}
+
+describe("AppShell sidebar", () => {
+  const originalMatchMedia = window.matchMedia;
+
+  afterEach(() => {
+    window.matchMedia = originalMatchMedia;
+    vi.mocked(window.localStorage.setItem).mockClear();
+    vi.mocked(window.localStorage.getItem).mockReset();
+  });
+
+  it("starts collapsed under 1280px when the teacher has not chosen", () => {
+    mockNarrowViewport(false);
+    render(
+      <AppShell topBar={null} sidebar={<SidebarFixture />} sidebarLabel="考試導覽">
+        <div>主內容</div>
+      </AppShell>,
+    );
+    expect(screen.getByRole("button", { name: "展開側欄" })).toBeInTheDocument();
+  });
+
+  it("puts the sidebar on the canvas beside the main card with a toggle in the strip", () => {
+    mockNarrowViewport(false);
+    vi.mocked(window.localStorage.getItem).mockReturnValue("false");
+    render(
+      <AppShell topBar={<span>位置</span>} sidebar={<SidebarFixture />} sidebarLabel="考試導覽">
+        <div>主內容</div>
+      </AppShell>,
+    );
+    const nav = screen.getByRole("navigation", { name: "考試導覽" });
+    expect(nav).toHaveTextContent("準備");
+    expect(screen.getByRole("main")).toHaveTextContent("主內容");
+    expect(nav.compareDocumentPosition(screen.getByRole("main")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    const toggle = screen.getByRole("button", { name: "收合側欄" });
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    fireEvent.click(toggle);
+    expect(screen.getByRole("button", { name: "展開側欄" })).toHaveAttribute("aria-expanded", "false");
+    expect(nav).toHaveTextContent("1");
+    expect(window.localStorage.setItem).toHaveBeenCalledWith("edu_sidebar_collapsed", "true");
+  });
+
+  it("keeps a compact screen collapsed without saving the choice", () => {
+    mockNarrowViewport(false);
+    render(
+      <AppShell topBar={null} sidebar={<SidebarFixture />} sidebarLabel="考試導覽" compactSidebar>
+        <div>主內容</div>
+      </AppShell>,
+    );
+    expect(screen.getByRole("navigation", { name: "考試導覽" })).toHaveTextContent("1");
+    fireEvent.click(screen.getByRole("button", { name: "展開側欄" }));
+    expect(screen.getByRole("navigation", { name: "考試導覽" })).toHaveTextContent("準備");
+    expect(window.localStorage.setItem).not.toHaveBeenCalledWith("edu_sidebar_collapsed", expect.anything());
+  });
+
+  it("moves the sidebar into the drawer on phones", () => {
+    mockNarrowViewport(true);
+    vi.mocked(window.localStorage.getItem).mockReturnValue("true");
+    render(
+      <AppShell topBar={<span>位置</span>} sidebar={<SidebarFixture />} sidebarLabel="考試導覽">
+        <div>主內容</div>
+      </AppShell>,
+    );
+    expect(screen.queryByRole("button", { name: "收合側欄" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "開啟選單" }));
+    expect(screen.getByRole("complementary", { name: "考試導覽" })).toHaveTextContent("準備");
   });
 });

@@ -15,7 +15,8 @@ describe("isGradeWorkbenchMode", () => {
     expect(isGradeWorkbenchMode(new URLSearchParams("grading_question=q2"), "paper_exam")).toBe(true);
     expect(isGradeWorkbenchMode(new URLSearchParams("grading_student=u1"), "paper_exam")).toBe(true);
     expect(isGradeWorkbenchMode(new URLSearchParams("ai_grading_question=q1"), "paper_exam")).toBe(true);
-    expect(isGradeWorkbenchMode(new URLSearchParams("ai_session_id=s1"), "paper_exam")).toBe(true);
+    // The AI chat keeps its own session in ai_session_id, so it alone must not open the workbench.
+    expect(isGradeWorkbenchMode(new URLSearchParams("ai_session_id=s1"), "paper_exam")).toBe(false);
     expect(isGradeWorkbenchMode(new URLSearchParams("mode=work&grading_student=u1"), "coding")).toBe(false);
   });
 });

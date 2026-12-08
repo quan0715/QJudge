@@ -1,39 +1,82 @@
-@use "@carbon/layout";
-@use "@carbon/type";
+$account-width: 120px;
+$name-width: 136px;
+$contest-width: 120px;
+// Below 672px the identity columns scroll away with the rest: pinning them
+// would leave almost no room for the scores on a phone.
+$sticky-min-width: 672px;
 
-$account-width: layout.rem(120px);
-$name-width: layout.rem(136px);
-$contest-width: layout.rem(192px);
-// Carbon `md` breakpoint (42rem). Below it the identity columns scroll away with
-// the rest: pinning them would leave almost no room for the scores on a phone.
-$sticky-min-width: 42rem;
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--qj-space-4);
+  min-width: 0;
+}
 
-// Guards horizontal overflow for wide gradebooks (many contests). The sticky
-// columns attach to whichever ancestor actually scrolls, this wrapper or
-// Carbon's own table wrapper.
+.head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--qj-space-4);
+}
+
+.title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 400;
+  line-height: 28px;
+}
+
+.summary {
+  margin: var(--qj-space-1) 0 0;
+  color: var(--qj-text-secondary);
+  font-size: 13px;
+}
+
+/* Wide gradebooks (many contests) scroll sideways; the sticky columns attach here. */
 .scroll {
   min-width: 0;
   overflow-x: auto;
+  border-top: 1px solid var(--qj-border);
 }
 
-.stickyHead,
-.stickyCell {
-  box-sizing: border-box;
+/* No fills: the header is told by weight, rows by hairlines. */
+.table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 14px;
+
+  th,
+  td {
+    box-sizing: border-box;
+    height: 44px;
+    padding: 0 var(--qj-space-3);
+    border-bottom: 1px solid var(--qj-border);
+    background: var(--qj-surface);
+    text-align: start;
+    white-space: nowrap;
+  }
+
+  td {
+    vertical-align: middle;
+  }
+
+  th {
+    padding-block: var(--qj-space-2);
+    vertical-align: bottom;
+    color: var(--qj-text-secondary);
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  tbody tr:hover td {
+    background: var(--qj-surface-hover);
+  }
+}
+
+.sticky {
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.stickyHead {
-  background: var(--cds-layer-accent);
-}
-
-.stickyCell {
-  background: var(--cds-layer);
-}
-
-.row:hover .stickyCell {
-  background: var(--cds-layer-hover);
 }
 
 .accountColumn {
@@ -51,34 +94,30 @@ $sticky-min-width: 42rem;
 }
 
 @media (min-width: $sticky-min-width) {
-  .stickyHead,
-  .stickyCell {
+  .sticky {
     position: sticky;
     z-index: 1;
   }
 
   .nameColumn {
-    box-shadow: inset -1px 0 0 var(--cds-border-subtle);
+    box-shadow: inset -1px 0 0 var(--qj-border);
   }
 }
 
-.contestColumn {
+.table th.contestColumn {
   min-width: $contest-width;
-}
-
-.contestName {
-  display: block;
+  white-space: normal;
   overflow-wrap: anywhere;
   text-align: end;
 }
 
-.averageRow {
-  @include type.type-style("heading-compact-01");
+.table .score {
+  font-family: var(--qj-font-numeral);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
 }
 
-// Carbon aligns table cells to the start, so the cell content owns the alignment.
-.score {
-  display: block;
-  text-align: end;
-  font-variant-numeric: tabular-nums;
+.averageRow td {
+  border-bottom: 0;
+  font-weight: 600;
 }

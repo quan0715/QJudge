@@ -8,6 +8,7 @@ export { Switcher } from "./Switcher";
 export { ConfirmDialog } from "./ConfirmDialog";
 export { AppShell, AppShellMenuButton, AppShellSidePanel } from "./AppShell";
 export { useAppShellDrawer } from "./AppShellDrawerContext";
+export { useAppShellSidebar } from "./AppShellSidebarContext";
 export { ListRow } from "./ListRow";
 export { PageHeader } from "./KitPageHeader";
 export { SectionHeader } from "./SectionHeader";

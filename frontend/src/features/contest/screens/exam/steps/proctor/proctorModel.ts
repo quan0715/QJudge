@@ -7,7 +7,7 @@ import {
 } from "@/features/contest/domain/participantRoster";
 
 export type ProctorPhase = "upcoming" | "running" | "ended";
-export type ProctorViewMode = "roster" | "events" | "announcements";
+export type ProctorViewMode = "roster" | "events";
 export type ProctorRosterFilter =
   | "all"
   | "in_progress"
@@ -34,10 +34,8 @@ export function isProctorLiveMode(params: URLSearchParams): boolean {
 }
 
 export function resolveProctorView(params: URLSearchParams): ProctorViewMode {
-  const view = params.get("view");
-  if (view === "events" || view === "announcements") return view;
-  if (params.get("tab") === "clarifications") return "announcements";
-  return "roster";
+  // Questions and announcements are hidden for now (#515); their old links land on the roster.
+  return params.get("view") === "events" ? "events" : "roster";
 }
 
 export function resolveProctorPhase(
@@ -106,7 +104,8 @@ function matchesRosterFilter(
     case "all":
       return true;
     case "in_progress":
-      return status === "in_progress" || status === "paused";
+      // Locked students are still in the room; the hand-in donut counts them as answering too.
+      return status === "in_progress" || status === "paused" || status === "locked";
     case "submitted":
       return status === "submitted";
     case "locked":

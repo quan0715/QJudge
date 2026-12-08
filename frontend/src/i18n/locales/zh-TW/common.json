@@ -414,7 +414,8 @@
     "type": "類型",
     "untitled": "未命名",
     "usedInContests": "{{count}} 場考試",
-    "noBank": "尚無題庫"
+    "noBank": "尚無題庫",
+    "questionCount": "{{count}} 題"
   },
   "questionType": {
     "description": {

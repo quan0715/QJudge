@@ -130,6 +130,7 @@
       "continueGrading": "채점 계속하기",
       "openWorkbench": "채점 워크벤치 열기",
       "goToResults": "성적으로 이동",
+      "handleAppeals": "이의 신청 처리",
       "viewQuestions": "문항별 진행",
       "viewAppeals": "성적 이의신청",
       "viewSubmissions": "제출 기록",
@@ -189,16 +190,15 @@
     "proctor": {
       "roster": "응시자",
       "view": "보기 방식",
+      "rosterFilter": "응시자 상태",
       "noAnnouncements": "공지 없음",
       "backToProctor": "감독으로 돌아가기",
       "liveTitle": "실시간 감독 화면",
-      "summaryLabel": "시험 현황 요약",
       "heroLabel": "감독",
       "statusUpcoming": "시작 전",
       "statusRunning": "진행 중",
       "statusEnded": "종료",
       "statTotal": "전체",
-      "statOnline": "온라인",
       "statViolations": "이상 인원",
       "statLocked": "잠김",
       "statCheckedIn": "입장",
@@ -209,14 +209,12 @@
       "heroUpcomingCaption": "시험 시작 전입니다. 사전 공지를 올리거나 준비 설정을 확인하세요.",
       "heroEndedCaption": "이상 기록 {{flagged}}명 · 이벤트 {{events}}건",
       "enterLiveStage": "실시간 감독 열기",
-      "postAnnouncement": "공지 등록",
       "goToPrepare": "준비로 이동",
       "goToGrade": "채점으로 이동",
       "goToResults": "성적으로 이동",
       "views": {
         "roster": "응시자 목록",
-        "events": "이벤트",
-        "announcements": "질문 및 공지"
+        "events": "이벤트"
       },
       "filters": {
         "all": "전체",
@@ -244,7 +242,11 @@
         "grid": "페이지당 인원",
         "strip": "같은 페이지의 응시자",
         "signalLost": "신호 끊김"
-      }
+      },
+      "progressTitle": "제출 진행",
+      "clockRemaining": "남은 시간",
+      "clockStartsIn": "시작까지",
+      "clockEnded": "시험 종료"
     },
     "prepare": {
       "overviewTab": "준비 개요",
@@ -547,6 +549,19 @@
         "paste": "붙여넣기",
         "cut": "잘라내기"
       }
+    },
+    "sidebar": {
+      "startsIn": "{{time}} 후 시작",
+      "remaining": "{{time}} 남음",
+      "autoGraded": "자동 채점",
+      "mockExam": "모의 시험",
+      "overview": "개요",
+      "gradeList": "채점 목록",
+      "liveProctor": "실시간 감독",
+      "startsAt": "{{time}} 시작",
+      "endedAt": "{{time}} 종료",
+      "examProgress": "시험 진행",
+      "events": "이상 이벤트"
     }
   },
   "access": {

@@ -163,4 +163,24 @@
     background: var(--qj-surface);
     border-radius: var(--qj-radius-md);
   }
+
+  // Beside a full-height sidebar there is no top bar: the header moves into the card, so it
+  // lines up with the main card's header row.
+  :global([data-sidebar]) & :global(.copilot-panel-content) {
+    margin: 12px 12px 12px 6px;
+    overflow: hidden;
+    background: var(--qj-surface);
+    border-radius: var(--qj-radius-md);
+
+    > :first-child:not(:global(.copilot-panel-body)) {
+      box-sizing: border-box;
+      min-height: var(--qj-bar);
+      border-bottom: 1px solid var(--qj-border);
+    }
+
+    :global(.copilot-panel-body) {
+      margin: 0;
+      border-radius: 0;
+    }
+  }
 }

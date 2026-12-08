@@ -86,6 +86,7 @@ export function TeacherClassroomSwitcher({
   currentSection = "classroom",
   goTo,
   teacher = true,
+  className,
 }: {
   classroomId?: string;
   classroom?: Pick<Classroom, "id" | "name" | "icon">;
@@ -93,6 +94,7 @@ export function TeacherClassroomSwitcher({
   currentSection?: "classroom" | "banks";
   goTo?: (path: string) => void;
   teacher?: boolean;
+  className?: string;
 }) {
   const { t } = useTranslation("classroom");
   const { user } = useAuth();
@@ -128,7 +130,7 @@ export function TeacherClassroomSwitcher({
     );
   }
   return <>
-    <Switcher triggerTestId="classroom-switcher-trigger" label={current?.name ?? fallbackLabel ?? t("landing.title")} items={choices}
+    <Switcher triggerTestId="classroom-switcher-trigger" className={className} label={current?.name ?? fallbackLabel ?? t("landing.title")} items={choices}
       leading={classroomId ? <EntityMark name={current?.name ?? ""} identity={classroomId} icon={current?.icon} size="sm" teacher={teacher} /> : undefined}
       onSelect={(id) => {
         if (id === "create") setCreating(true);

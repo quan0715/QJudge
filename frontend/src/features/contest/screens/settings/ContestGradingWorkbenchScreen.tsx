@@ -14,7 +14,7 @@ import {
   SelectItem,
   Tag,
 } from "@carbon/react";
-import { ChevronLeft, ChevronRight, Document, ErrorFilled, Filter, Information, MachineLearningModel, SidePanelClose, SidePanelOpen, WarningAlt } from "@carbon/icons-react";
+import { Document, ErrorFilled, Filter, Information, MachineLearningModel, SidePanelClose, SidePanelOpen, WarningAlt } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import { useCopilotModels, useCopilotSessions } from "@copilot";
 import { selectLatestTodoItems } from "@/features/chatbot/adapters/qJudgeCopilotMessageData";
@@ -65,7 +65,6 @@ import { useGradeAppeals } from "@/features/contest/hooks/useGradeAppeals";
 import { isAwaitingStaff, isOpenAppeal } from "@/features/contest/domain/gradeAppeals";
 import GradeAppealDialog from "@/features/contest/components/GradeAppealDialog";
 import { GradeAppealList } from "@/features/contest/components/GradeAppealList";
-import { ExamHeaderActions } from "../exam/ExamWorkspaceSlots";
 
 type AiScope = "exam" | "question";
 
@@ -200,9 +199,6 @@ export default function ContestGradingWorkbenchScreen({
     [unitAppeals],
   );
   const workspace = Boolean(workspaceProp || gradeAction);
-  const unitIndex = unit ? units.findIndex((item) => item.id === unit.id) : -1;
-  const prevUnit = unitIndex > 0 ? units[unitIndex - 1] : undefined;
-  const nextUnit = unitIndex >= 0 && unitIndex + 1 < units.length ? units[unitIndex + 1] : undefined;
   const displayedRows = useMemo(
     () => (appealedOnly ? visible.filter((row) => appealedStudentIds.has(row.studentId)) : visible),
     [appealedOnly, appealedStudentIds, visible],
@@ -419,15 +415,16 @@ export default function ContestGradingWorkbenchScreen({
   ).length;
 
   const showExamAiAction = !aiBlocked && (examSummary.answers > 0 || examRunning);
+  // The workspace has no page header of its own; its actions sit at the end of the answers header.
   const headerActions = workspace && (showExamAiAction || gradeAction) ? (
-    <ExamHeaderActions>
+    <>
       {showExamAiAction && (
         <KitButton disabled={!unit || !!error || examRunning || examSummary.answers === 0} onClick={() => setAiScope("exam")}>
           {t("examWorkspace.grade.aiRemaining", { count: examSummary.answers })}
         </KitButton>
       )}
       {gradeAction}
-    </ExamHeaderActions>
+    </>
   ) : null;
 
   if (error)
@@ -695,7 +692,6 @@ export default function ContestGradingWorkbenchScreen({
       data-workspace={workspace || undefined}
       data-context-collapsed={workspace && contextCollapsed ? "true" : undefined}
     >
-      {headerActions}
       {workspace ? (
         <>
           <WorkbenchQuestionStrip
@@ -713,33 +709,10 @@ export default function ContestGradingWorkbenchScreen({
               aria-label={t("examWorkspace.grade.questionPaneTitle", "題目與詳解")}
             >
               <div className={styles.contextNav}>
-                <div className={styles.contextSwitcher}>
-                  <button
-                    type="button"
-                    className={styles.navIconBtn}
-                    aria-label={t("examWorkspace.grade.prevQuestion", "上一題")}
-                    disabled={saving || !prevUnit}
-                    onClick={() => prevUnit && selectUnit(prevUnit)}
-                  >
-                    <ChevronLeft size={16} aria-hidden="true" />
-                  </button>
-                  <h2 className={styles.unitTitle} title={unit.title}>
-                    {t("workbench.questionNumber", "{{number}}.", { number: unit.label })} {unit.title}
-                  </h2>
-                  <button
-                    type="button"
-                    className={styles.navIconBtn}
-                    aria-label={t("examWorkspace.grade.nextQuestion", "下一題")}
-                    disabled={saving || !nextUnit}
-                    onClick={() => nextUnit && selectUnit(nextUnit)}
-                  >
-                    <ChevronRight size={16} aria-hidden="true" />
-                  </button>
-                </div>
+                <h2 className={styles.unitTitle} title={unit.title}>
+                  {t("workbench.questionNumber", "{{number}}.", { number: unit.label })} {unit.title}
+                </h2>
                 <div className={styles.contextNavMeta}>
-                  <span className={styles.navPos}>
-                    {unitIndex + 1} / {units.length}
-                  </span>
                   {unitPolicyActions}
                   <button
                     type="button"
@@ -926,6 +899,7 @@ export default function ContestGradingWorkbenchScreen({
                 )}
               </div>
               <div className={styles.headerActions}>
+                {headerActions}
                 <button
                   type="button"
                   className={styles.filterIconBtn}

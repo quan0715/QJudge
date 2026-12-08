@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import ExamWorkspaceScreen from "./ExamWorkspaceScreen";
 
@@ -10,7 +10,7 @@ vi.mock("react-i18next", async () => {
   const translations = (await import("@/i18n/locales/zh-TW/contest.json")).default;
   const i18n = createInstance();
   await i18n.init({ lng: "zh-TW", resources: { "zh-TW": { contest: translations } } });
-  return { useTranslation: (ns: string) => ({ t: i18n.getFixedT("zh-TW", ns) }) };
+  return { useTranslation: (ns: string) => ({ t: i18n.getFixedT("zh-TW", ns) }), initReactI18next: { type: "3rdParty", init: () => {} } };
 });
 
 const root = "/classrooms/c/contest/e/admin";
@@ -40,7 +40,6 @@ vi.mock("./steps/PublishStep", async () => {
 vi.mock("./steps/ProctorStep", () => ({ default: () => <p>Monitoring</p> }));
 vi.mock("./steps/GradeStep", () => ({ default: () => null }));
 vi.mock("./steps/ResultsStep", () => ({ default: () => null }));
-vi.mock("./steps/overview/OverviewStep", () => ({ default: () => <p>Exam overview</p> }));
 vi.mock("./students/StudentDrawer", () => ({
   default: ({ studentId, onClose }: { studentId: string; onClose: () => void }) => <div role="dialog" aria-label={"Student " + studentId}><button onClick={onClose}>Close drawer</button></div>,
 }));
@@ -63,6 +62,8 @@ vi.mock("@/features/app/components/workspace/TeacherWorkspaceChrome", () => ({
   TeacherBrand: () => null, TeacherClassroomSwitcher: () => null, TeacherWorkspaceActions: () => null,
   TeacherWorkspaceFrame: ({ children }: { children: ReactNode }) => children,
 }));
+vi.mock("@/features/app/components/workspace/AiAssistantNavButton", () => ({ AiAssistantNavButton: () => null }));
+vi.mock("@/features/app/components/workspace/SidebarAccount", () => ({ SidebarAccount: () => null }));
 vi.mock("@/infrastructure/api/repositories/classroom.repository", () => ({
   getClassroom: async () => ({ id: "c", name: "班級", contests: [{ contestId: "e", contestName: "期末考" }] }),
 }));
@@ -96,31 +97,43 @@ function start(path: string) {
   const result = render(tree());
   return () => result.rerender(tree());
 }
-beforeEach(() => { state.contest = { ...contest }; state.initialLoading = false; state.rosterAvailable = true; state.rosterStale = false; state.started = 2; retryRoster.mockClear(); summary.mockReset(); appealState.appeals = []; appealState.refreshKeys = []; });
+beforeEach(() => { state.contest = { ...contest }; state.initialLoading = false; state.rosterAvailable = true; state.rosterStale = false; state.started = 2; retryRoster.mockClear(); summary.mockReset(); appealState.appeals = []; appealState.refreshKeys = []; vi.mocked(window.localStorage.getItem).mockReturnValue("false"); });
 
-it("opens the exam's overview at its root without the step tabs", async () => {
+it("opens the bare exam address on the phase the exam is in", async () => {
   start(root);
-  expect(await screen.findByText("Exam overview")).toBeVisible();
-  expect(screen.getByRole("link", { name: "總覽" })).toHaveAttribute("aria-current", "page");
-  expect(screen.queryByRole("link", { name: "監考" })).toBeNull();
-  expect(screen.getByTestId("location")).toHaveTextContent(root);
+  await waitFor(() => expect(screen.getByTestId("location").textContent).toBe(root + "/proctor"));
+  expect(await screen.findByText("Monitoring")).toBeVisible();
 });
 
-it("marks the open step in the step header alone and returns to the overview from it", async () => {
+it("lists the four phases in the sidebar and marks the open one", async () => {
   start(root + "/proctor");
-  expect(await screen.findByRole("link", { name: "監考" })).toHaveAttribute("aria-current", "page");
-  expect(screen.queryByRole("link", { name: /發布/ })).toBeNull();
-  expect(screen.getByRole("heading", { name: contest.name })).toBeVisible();
-  fireEvent.click(screen.getByRole("link", { name: "總覽" }));
-  expect(await screen.findByText("Exam overview")).toBeVisible();
-  expect(screen.getByTestId("location").textContent).toBe(root);
+  const phases = within(await screen.findByRole("navigation", { name: "考試入口" })).getAllByRole("list")[0];
+  const links = Array.from(phases.querySelectorAll(":scope > li > a"));
+  expect(links.map((link) => link.getAttribute("aria-current"))).toEqual([null, "step", null, null]);
+  expect(screen.getByRole("heading", { level: 1, name: "監考" })).toBeVisible();
+  fireEvent.click(within(phases).getByRole("link", { name: /^成績/ }));
+  await waitFor(() => expect(screen.getByTestId("location").textContent).toBe(root + "/results"));
 });
 
+it("keeps the exam's state and the phase counts in the sidebar", async () => {
+  start(root + "/proctor");
+  const sidebar = await screen.findByRole("navigation", { name: "考試入口" });
+  expect(within(sidebar).getByText(/^剩 /)).toBeVisible();
+  expect(within(sidebar).getByRole("link", { name: "監考，2 人作答中" })).toHaveAttribute("aria-current", "step");
+  expect(within(sidebar).getByRole("link", { name: "準備，0 題" })).toBeVisible();
+});
+
+it("titles the sidebar with the exam's name", async () => {
+  start(root + "/proctor");
+  const sidebar = await screen.findByRole("navigation", { name: "考試入口" });
+  expect(within(sidebar).getByRole("heading", { level: 2, name: contest.name })).toBeVisible();
+  expect(within(sidebar).queryByRole("button", { name: "切換學生" })).toBeNull();
+});
 it("opens a student over the current step from the address", async () => {
   start(root + "/proctor?student=42");
   expect(await screen.findByRole("dialog", { name: "Student 42" })).toBeVisible();
   expect(screen.getByText("Monitoring")).toBeVisible();
-  expect(screen.getByRole("link", { name: "監考" })).toHaveAttribute("aria-current", "page");
+  expect(screen.getByRole("link", { name: /^監考/ })).toHaveAttribute("aria-current", "step");
 });
 
 it("closes the student and stays on the step", async () => {
@@ -141,10 +154,9 @@ it("sends the old student list address to the results", async () => {
   await waitFor(() => expect(screen.getByTestId("location").textContent).toBe(root + "/results"));
 });
 
-it("opens the overview for a legacy link with no matching step", async () => {
+it("opens the current phase for a legacy link with no matching step", async () => {
   start(root + "?panel=overview");
-  expect(await screen.findByText("Exam overview")).toBeVisible();
-  expect(screen.getByTestId("location").textContent).toBe(root);
+  await waitFor(() => expect(screen.getByTestId("location").textContent).toBe(root + "/proctor"));
 });
 
 it.each([
@@ -171,7 +183,7 @@ function attemptEdit(label: string) {
 
 it("goes straight to an edit step and shows it without asking", async () => {
   start(root + "/proctor");
-  fireEvent.click(await screen.findByRole("link", { name: "準備" }));
+  fireEvent.click(await screen.findByRole("link", { name: /^準備/ }));
   expect(await screen.findByLabelText("Schedule editor")).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "前往考卷編輯" }));
   expect(await screen.findByLabelText("Question editor")).toBeVisible();
@@ -296,7 +308,7 @@ it("refreshes the appeal count when the window regains focus", async () => {
   state.contest = { ...contest, endTime: "2020-01-02", resultsPublished: true };
   summary.mockResolvedValue({ questions: [] });
   start(root + "/results");
-  await screen.findByRole("heading", { name: contest.name });
+  await screen.findByRole("heading", { level: 1 });
   fireEvent.focus(window);
   await waitFor(() => expect(appealState.refreshKeys.at(-1)).toBe(1));
 });
@@ -306,67 +318,80 @@ it("leaves the appeal count off before results are released", async () => {
   summary.mockResolvedValue({ questions: [] });
   appealState.appeals = [{ id: 1, status: "open", waiting_for: "staff" }];
   start(root + "/grade");
-  await screen.findByRole("heading", { name: contest.name });
+  await screen.findByRole("heading", { level: 1 });
   expect(screen.queryByText(/申訴/)).toBeNull();
 });
 
-describe("moving between the overview and a step", () => {
-  const startViewTransition = vi.fn((update: () => void | Promise<void>) => {
-    void update();
-    return { finished: Promise.resolve(), ready: Promise.resolve(), updateCallbackDone: Promise.resolve(), skipTransition: () => {} };
-  });
-  beforeEach(() => {
-    startViewTransition.mockClear();
-    Object.defineProperty(document, "startViewTransition", { configurable: true, value: startViewTransition });
-  });
-  afterEach(() => {
-    Reflect.deleteProperty(document, "startViewTransition");
-  });
-
-  it("carries the step header back into the overview", async () => {
-    start(root + "/results");
-    fireEvent.click(await screen.findByRole("link", { name: "總覽" }));
-    expect(await screen.findByText("Exam overview")).toBeVisible();
-    expect(startViewTransition).toHaveBeenCalledOnce();
-  });
-
-  it("lets the browser take the new snapshot only once the overview is on screen", async () => {
-    let drawn: boolean | undefined;
-    startViewTransition.mockImplementationOnce((update) => {
-      void Promise.resolve(update()).then(() => { drawn = screen.queryByText("Exam overview") !== null; });
-      return { finished: Promise.resolve(), ready: Promise.resolve(), updateCallbackDone: Promise.resolve(), skipTransition: () => {} };
-    });
-    start(root + "/results");
-    fireEvent.click(await screen.findByRole("link", { name: "總覽" }));
-    await waitFor(() => expect(drawn).toBe(true));
-  });
-
-  it("only moves the filled tab between steps", async () => {
-    start(root + "/results");
-    fireEvent.click(await screen.findByRole("link", { name: "監考" }));
-    expect(await screen.findByText("Monitoring")).toBeVisible();
-    expect(startViewTransition).not.toHaveBeenCalled();
-  });
+it("opens the mock exam from the sidebar in a new tab", async () => {
+  start(root + "/publish");
+  const sidebar = await screen.findByRole("navigation", { name: "考試入口" });
+  const previewLink = within(sidebar).getByRole("link", { name: "模擬考試" });
+  expect(previewLink).toHaveAttribute("href", "/classrooms/c/contest/e/exam-preview");
+  expect(previewLink).toHaveAttribute("target", "_blank");
 });
 
-it("shows the exam preview action on the top bar and opens /exam-preview in a new tab", async () => {
-  const openSpy = vi.spyOn(window, "open").mockImplementation(() => null);
-  try {
-    start(root + "/publish");
-    const previewLink = await screen.findByRole("link", { name: "考試預覽" });
-    expect(previewLink).toHaveAttribute("href", "/classrooms/c/contest/e/exam-preview");
-    fireEvent.click(previewLink);
-    expect(openSpy).toHaveBeenCalledWith("/classrooms/c/contest/e/exam-preview", "_blank", "noopener");
-  } finally {
-    openSpy.mockRestore();
-  }
-});
-
-it("shows the export action on the top bar and opens ContestExportDialog on click", async () => {
+it("opens ContestExportDialog from the sidebar export action", async () => {
   start(root + "/publish");
   const exportBtn = await screen.findByRole("button", { name: "匯出檔案" });
   fireEvent.click(exportBtn);
   const dialog = await screen.findByRole("dialog", { name: "匯出檔案" });
   expect(dialog).toBeVisible();
   expect(dialog).toHaveAttribute("data-contest-id", "e");
+});
+
+it("shows the grading overview and list under grading and moves between them", async () => {
+  state.contest = { ...contest, endTime: "2020-01-02" };
+  summary.mockResolvedValue({ questions: [] });
+  start(root + "/grade");
+  const sidebar = await screen.findByRole("navigation", { name: "考試入口" });
+  const overview = within(sidebar).getByRole("link", { name: "總覽" });
+  expect(overview).toHaveAttribute("aria-current", "page");
+  fireEvent.click(within(sidebar).getByRole("link", { name: "批改列表" }));
+  await waitFor(() => expect(screen.getByTestId("location").textContent).toBe(root + "/grade?mode=work"));
+  expect(within(sidebar).getByRole("link", { name: "批改列表" })).toHaveAttribute("aria-current", "page");
+  expect(screen.getByRole("heading", { level: 1, name: "批改列表" })).toBeVisible();
+  expect(screen.queryByRole("link", { name: "返回批改頁" })).toBeNull();
+  fireEvent.click(within(sidebar).getByRole("link", { name: "總覽" }));
+  await waitFor(() => expect(screen.getByTestId("location").textContent).toBe(root + "/grade"));
+});
+
+it("goes back to the grading overview from the grading phase row", async () => {
+  state.contest = { ...contest, endTime: "2020-01-02" };
+  summary.mockResolvedValue({ questions: [] });
+  start(root + "/grade?mode=work");
+  const sidebar = await screen.findByRole("navigation", { name: "考試入口" });
+  fireEvent.click(within(sidebar).getByRole("link", { name: /^批改(，|$)/ }));
+  await waitFor(() => expect(screen.getByTestId("location").textContent).toBe(root + "/grade"));
+});
+
+it("keeps the grading sub-items off other phases", async () => {
+  start(root + "/proctor");
+  const sidebar = await screen.findByRole("navigation", { name: "考試入口" });
+  expect(within(sidebar).queryByRole("link", { name: "批改列表" })).toBeNull();
+});
+
+it("opens the exam events as their own proctoring page, with a full sidebar", async () => {
+  start(root + "/proctor");
+  const sidebar = await screen.findByRole("navigation", { name: "考試入口" });
+  fireEvent.click(within(sidebar).getByRole("link", { name: "異常事件" }));
+  await waitFor(() => expect(screen.getByTestId("location").textContent).toBe(root + "/proctor?view=events"));
+  expect(within(sidebar).getByRole("link", { name: "異常事件" })).toHaveAttribute("aria-current", "page");
+  expect(within(sidebar).getByRole("link", { name: "總覽" })).not.toHaveAttribute("aria-current");
+  expect(screen.getByRole("heading", { level: 1, name: "異常事件" })).toBeVisible();
+  expect(within(sidebar).getByRole("heading", { level: 2 })).toBeVisible();
+  fireEvent.click(within(sidebar).getByRole("link", { name: /^監考(，|$)/ }));
+  await waitFor(() => expect(screen.getByTestId("location").textContent).toBe(root + "/proctor"));
+});
+
+it("shows the proctoring overview and live view under proctoring and moves between them", async () => {
+  start(root + "/proctor");
+  const sidebar = await screen.findByRole("navigation", { name: "考試入口" });
+  expect(within(sidebar).getByRole("link", { name: "總覽" })).toHaveAttribute("aria-current", "page");
+  fireEvent.click(within(sidebar).getByRole("link", { name: "即時監考" }));
+  await waitFor(() => expect(screen.getByTestId("location").textContent).toBe(root + "/proctor?mode=live"));
+  expect(within(sidebar).getByRole("link", { name: "即時監考" })).toHaveAttribute("aria-current", "page");
+  expect(screen.getByRole("heading", { level: 1, name: "即時監考" })).toBeVisible();
+  expect(screen.queryByRole("link", { name: "返回監考頁" })).toBeNull();
+  fireEvent.click(within(sidebar).getByRole("link", { name: /^監考(，|$)/ }));
+  await waitFor(() => expect(screen.getByTestId("location").textContent).toBe(root + "/proctor"));
 });

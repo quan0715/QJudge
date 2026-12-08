@@ -1,0 +1,269 @@
+/* All of the exam's navigation on the canvas: where, the four phases, tools, then the teacher at the foot. */
+.sidebar {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--qj-space-5);
+  min-width: 0;
+  min-height: 0;
+  color: var(--qj-text);
+  font-size: 14px;
+}
+
+/* The exam's name as the sidebar's title, with its state under it. */
+.context {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 0 10px;
+}
+
+.title {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 22px;
+  font-weight: 400;
+  line-height: 30px;
+}
+
+/* One row style for phases and tools. */
+.row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--qj-space-3);
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 36px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--qj-radius-sm);
+  background: transparent;
+  color: var(--qj-text-secondary);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 150ms, color 150ms;
+
+  &:hover {
+    background: var(--qj-surface-hover);
+    color: var(--qj-text);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--qj-focus);
+    outline-offset: -2px;
+  }
+
+  &[aria-current="step"],
+  &[aria-pressed="true"] {
+    background: var(--qj-surface-selected);
+    color: var(--qj-text);
+    font-weight: 600;
+  }
+
+  svg {
+    flex: none;
+  }
+}
+
+.label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.meta {
+  flex: none;
+  color: var(--qj-text-muted);
+  font-size: 12px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The phases as stops on one line. */
+.phases {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.phase {
+  position: relative;
+
+  &:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    top: 28px;
+    bottom: -12px;
+    left: 19px;
+    width: 1px;
+    background: var(--qj-border);
+  }
+
+  &[data-state="done"]:not(:last-child)::after {
+    background: var(--qj-text-muted);
+  }
+
+  .row {
+    color: var(--qj-text);
+  }
+}
+
+/* A phase's overview and work view, under its name; the open view takes the highlight. */
+.phase:has(.views) .row[aria-current="step"] {
+  background: transparent;
+
+  &:hover {
+    background: var(--qj-surface-hover);
+  }
+}
+
+.views {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.view {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: 32px;
+  padding: 0 10px 0 42px;
+  border-radius: var(--qj-radius-sm);
+  color: var(--qj-text-secondary);
+  font-size: 14px;
+  text-decoration: none;
+  transition: background-color 150ms, color 150ms;
+
+  &:hover {
+    background: var(--qj-surface-hover);
+    color: var(--qj-text);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--qj-focus);
+    outline-offset: -2px;
+  }
+
+  &[aria-current="page"] {
+    background: var(--qj-surface-selected);
+    color: var(--qj-text);
+    font-weight: 600;
+  }
+}
+
+.marker {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  box-sizing: border-box;
+  border: 1px solid var(--qj-border-strong);
+  border-radius: 50%;
+  background: var(--qj-canvas);
+  color: var(--qj-text-secondary);
+  font-size: 11px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+
+  .phase[data-state="done"] & {
+    border-color: var(--qj-text-muted);
+    color: var(--qj-text);
+  }
+
+  .phase[data-state="now"] & {
+    border-color: var(--qj-text);
+    background: var(--qj-text);
+    color: var(--qj-canvas);
+  }
+}
+
+/* Tools and the account sit at the foot. */
+.tools {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: auto;
+  padding-top: var(--qj-space-3);
+  border-top: 1px solid var(--qj-border);
+}
+
+.sidebar button.account {
+  justify-content: flex-start;
+  width: 100%;
+  max-width: none;
+  height: 48px;
+  padding: 0 10px;
+  border-radius: var(--qj-radius-sm);
+  white-space: nowrap;
+  margin-top: calc(var(--qj-space-3) * -1);
+}
+
+/* Collapsed to a rail: every item keeps a 40px icon, centred, named on hover. */
+.sidebar[data-collapsed] {
+  align-items: center;
+  gap: var(--qj-space-4);
+
+  .phases,
+  .tools {
+    align-items: center;
+    width: 100%;
+  }
+
+  .row {
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+  }
+
+  /* Each phase is its icon; the phase the exam is in gets a dot. */
+  .phase::after {
+    display: none;
+  }
+
+  .views {
+    align-items: center;
+  }
+
+  .view {
+    justify-content: center;
+    width: 32px;
+    padding: 0;
+  }
+
+  .phase[data-state="now"] .row::after {
+    content: "";
+    position: absolute;
+    top: 6px;
+    right: 4px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--qj-text);
+  }
+}
+
+.sidebar button.iconSwitch {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--qj-radius-sm);
+}

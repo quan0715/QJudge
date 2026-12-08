@@ -414,7 +414,8 @@
     "type": "Type",
     "untitled": "Untitled",
     "usedInContests": "{{count}} contest(s)",
-    "noBank": "No question banks yet"
+    "noBank": "No question banks yet",
+    "questionCount": "{{count}} questions"
   },
   "questionType": {
     "description": {

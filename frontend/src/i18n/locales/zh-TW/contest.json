@@ -130,6 +130,7 @@
       "continueGrading": "繼續批改",
       "openWorkbench": "進入批改工作台",
       "goToResults": "前往成績頁",
+      "handleAppeals": "處理申訴",
       "viewQuestions": "各題批改進度",
       "viewAppeals": "成績申訴",
       "viewSubmissions": "提交紀錄",
@@ -189,16 +190,15 @@
     "proctor": {
       "roster": "考生",
       "view": "顯示方式",
+      "rosterFilter": "考生狀態",
       "noAnnouncements": "目前沒有公告",
       "backToProctor": "返回監考頁",
       "liveTitle": "即時監考台",
-      "summaryLabel": "考場狀態總覽",
       "heroLabel": "監考",
       "statusUpcoming": "尚未開考",
       "statusRunning": "考試進行中",
       "statusEnded": "考試已結束",
       "statTotal": "總人數",
-      "statOnline": "在線",
       "statViolations": "異常人數",
       "statLocked": "已鎖定",
       "statCheckedIn": "已進入",
@@ -209,14 +209,12 @@
       "heroUpcomingCaption": "考試尚未開始，可先發布考前公告或返回準備頁調整設定",
       "heroEndedCaption": "{{flagged}} 人有異常紀錄 · {{events}} 筆事件",
       "enterLiveStage": "進入即時監考台",
-      "postAnnouncement": "發布公告",
       "goToPrepare": "前往準備頁",
       "goToGrade": "前往批改頁",
       "goToResults": "前往成績頁",
       "views": {
         "roster": "考生名單",
-        "events": "異常與事件",
-        "announcements": "提問與公告"
+        "events": "異常與事件"
       },
       "filters": {
         "all": "全部",
@@ -244,7 +242,11 @@
         "grid": "每頁人數",
         "strip": "同頁考生",
         "signalLost": "訊號中斷"
-      }
+      },
+      "progressTitle": "交卷進度",
+      "clockRemaining": "剩餘時間",
+      "clockStartsIn": "距離開始",
+      "clockEnded": "考試已結束"
     },
     "prepare": {
       "overviewTab": "準備總覽",
@@ -547,6 +549,19 @@
         "paste": "貼上",
         "cut": "剪下"
       }
+    },
+    "sidebar": {
+      "startsIn": "{{time}}後開始",
+      "remaining": "剩 {{time}}",
+      "autoGraded": "自動評分",
+      "mockExam": "模擬考試",
+      "overview": "總覽",
+      "gradeList": "批改列表",
+      "liveProctor": "即時監考",
+      "startsAt": "{{time}} 開始",
+      "endedAt": "{{time}} 結束",
+      "examProgress": "考試進度",
+      "events": "異常事件"
     }
   },
   "access": {
