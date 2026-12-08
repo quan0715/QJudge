@@ -448,6 +448,7 @@ const CodingTestEditorLayout: React.FC<CodingTestEditorLayoutProps> = ({
             label={addLabel}
             open={sourcePanelExpanded}
             navigation
+            testId="contest-editor-open-source"
             onClick={() => toggleSourcePanel("add")}
           />
         }

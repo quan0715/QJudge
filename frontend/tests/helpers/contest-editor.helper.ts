@@ -153,7 +153,7 @@ export async function waitCodingEditorShell(page: Page): Promise<void> {
 export async function waitCodingSidebarMinProblems(page: Page, min: number): Promise<void> {
   await waitCodingEditorShell(page);
   await expect(async () => {
-    expect(await page.locator("[data-problem-id]").count()).toBeGreaterThanOrEqual(min);
+    expect(await page.locator("[data-row-key]").count()).toBeGreaterThanOrEqual(min);
   }).toPass({ timeout: 60000 });
 }
 

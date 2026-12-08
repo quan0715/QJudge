@@ -32,10 +32,12 @@ export function QuestionListAddButton({
   popup,
   disabled,
   navigation = false,
+  testId,
   buttonRef,
   onClick,
 }: {
   label: string;
+  testId?: string;
   /** Opening it changes nothing, so it stays usable while editing is guarded. */
   navigation?: boolean;
   open?: boolean;
@@ -52,6 +54,7 @@ export function QuestionListAddButton({
       buttonRef={buttonRef}
       disabled={disabled}
       data-navigation={navigation ? "" : undefined}
+      data-testid={testId}
       aria-label={label}
       aria-haspopup={popup}
       aria-expanded={open}
