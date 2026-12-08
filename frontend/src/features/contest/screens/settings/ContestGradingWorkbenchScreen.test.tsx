@@ -570,6 +570,9 @@ describe("grade appeals in the workbench", () => {
 
     // One panel: the answers first, the question and key a tab away.
     expect(answersTab).toHaveAttribute("aria-selected", "true");
+    // The tab is a name only; the list says how many are graded.
+    expect(answersTab).toHaveAccessibleName("學生作答");
+    expect(screen.getByRole("button", { name: /^未批改/ })).toBeEnabled();
     expect(screen.getByRole("region", { name: "作答" })).toBeInTheDocument();
     expect(screen.queryByText("Prompt a")).toBeNull();
 
@@ -588,6 +591,8 @@ describe("grade appeals in the workbench", () => {
 
     fireEvent.click(screen.getByRole("tab", { name: /^學生作答/ }));
     expect(screen.getByRole("region", { name: "作答" })).toBeInTheDocument();
+    // Nothing left to grade here, so that filter rests.
+    expect(screen.getByRole("button", { name: /^未批改/ })).toBeDisabled();
     expect(screen.queryByRole("tabpanel", { name: "題目與詳解" })).toBeNull();
   });
 });

@@ -942,49 +942,56 @@
     max-width: 880px;
   }
 
-  .answersCount {
-    font-family: var(--qj-font-numeral);
-    font-size: 12px;
-    font-variant-numeric: tabular-nums;
-    color: var(--qj-text-muted);
-    white-space: nowrap;
-  }
-
+  /* Filters for the answers, quiet text beside the filter icon so the tabs keep the left. */
   .quickFilters {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    margin-inline-start: 4px;
+    gap: 2px;
   }
 
   .quickFilterBtn {
-    height: 26px;
-    padding: 0 10px;
-    border: 1px solid var(--qj-border);
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 28px;
+    padding: 0 8px;
+    border: 0;
     border-radius: var(--qj-radius-sm);
     background: transparent;
     color: var(--qj-text-secondary);
     font: inherit;
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 400;
     cursor: pointer;
     white-space: nowrap;
 
-    &:hover {
+    &:hover:not(:disabled) {
       background: var(--qj-surface-hover);
       color: var(--qj-text);
     }
 
     &[aria-pressed="true"] {
-      border-color: var(--qj-text);
-      background: var(--qj-text);
-      color: var(--qj-surface);
+      background: var(--qj-surface-selected);
+      color: var(--qj-text);
+      font-weight: 500;
+    }
+
+    &:disabled {
+      color: var(--qj-text-muted);
+      opacity: 0.6;
+      cursor: default;
     }
 
     &:focus-visible {
       outline: 2px solid var(--qj-focus);
-      outline-offset: 1px;
+      outline-offset: -2px;
     }
+  }
+
+  .quickFilterCount {
+    font-family: var(--qj-font-numeral);
+    font-variant-numeric: tabular-nums;
+    color: var(--qj-text-muted);
   }
 
   .headerActions {
@@ -1144,13 +1151,14 @@
       border-bottom: 1px solid var(--qj-border);
     }
 
-    .quickFilters {
-      flex-wrap: wrap;
-      margin-inline-start: 0;
+    .headerActions {
+      flex: 1 0 100%;
     }
 
-    .headerActions {
-      margin-inline-start: auto;
+    .quickFilters {
+      flex-wrap: wrap;
+      order: -1;
+      margin-inline: -8px auto;
     }
 
     .filters,

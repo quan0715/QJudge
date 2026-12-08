@@ -739,9 +739,6 @@ export default function ContestGradingWorkbenchScreen({
                     onClick={() => setPaneTab("answers")}
                   >
                     {t("examWorkspace.grade.studentAnswersTitle", "學生作答")}
-                    <span className={styles.answersCount}>
-                      {displayedRows.length} / {allRows.length}
-                    </span>
                   </button>
                   <button
                     type="button"
@@ -755,6 +752,10 @@ export default function ContestGradingWorkbenchScreen({
                     {t("examWorkspace.grade.questionPaneTitle", "題目與詳解")}
                   </button>
                 </div>
+              </div>
+              <div className={styles.headerActions}>
+                {unitPolicyActions}
+                {headerActions}
                 {paneTab === "answers" && (!objective || unitAppeals.length > 0) && (
                   <div className={styles.quickFilters} role="group" aria-label={t("examWorkspace.grade.filters", "篩選")}>
                     <button
@@ -773,12 +774,14 @@ export default function ContestGradingWorkbenchScreen({
                         type="button"
                         className={styles.quickFilterBtn}
                         aria-pressed={!appealedOnly && sourceFilter === "none"}
+                        disabled={ungradedCount === 0 && sourceFilter !== "none"}
                         onClick={() => {
                           setAppealedOnly(false);
                           setSourceFilter((current) => (current === "none" ? "all" : "none"));
                         }}
                       >
-                        {t("examWorkspace.grade.quickUngraded", "未批改")} ({ungradedCount})
+                        {t("examWorkspace.grade.quickUngraded", "未批改")}{" "}
+                        <span className={styles.quickFilterCount}>{ungradedCount}</span>
                       </button>
                     )}
                     {unitAppeals.length > 0 && (
@@ -788,15 +791,12 @@ export default function ContestGradingWorkbenchScreen({
                         aria-pressed={appealedOnly}
                         onClick={() => setAppealedOnly((current) => !current)}
                       >
-                        {t("examWorkspace.grade.quickAppealed", "有申訴")} ({unitAppeals.length})
+                        {t("examWorkspace.grade.quickAppealed", "有申訴")}{" "}
+                        <span className={styles.quickFilterCount}>{unitAppeals.length}</span>
                       </button>
                     )}
                   </div>
                 )}
-              </div>
-              <div className={styles.headerActions}>
-                {unitPolicyActions}
-                {headerActions}
                 {paneTab === "answers" && (
                   <button
                     type="button"
