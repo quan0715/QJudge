@@ -1,25 +1,21 @@
-import React, { useMemo, useState } from "react";
-import { ArrowLeft, ArrowRight, Copy, DataBase, TrashCan } from "@carbon/icons-react";
+import React from "react";
 import { useFormContext, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import type { ContestProblemSummary } from "@/core/entities/contest.entity";
+import { QuestionEditorFrame } from "@/features/contest/components/questionWorkbench/QuestionEditorFrame";
+import { QuestionScoreInput } from "@/features/contest/components/questionWorkbench/QuestionScoreInput";
 import BasicInfoSection from "@/features/problems/components/edit/problemForm/sections/BasicInfoSection";
-import ContentSection from "@/features/problems/components/edit/problemForm/sections/ContentSection";
 import LanguageConfigSection from "@/features/problems/components/edit/problemForm/sections/LanguageConfigSection";
 import TestCasesSection from "@/features/problems/components/edit/problemForm/sections/TestCasesSection";
 import { useProblemEdit } from "@/features/problems/contexts/ProblemEditContext";
 import type { ProblemFormSchema } from "@/features/problems/forms/problemFormSchema";
-import { formSchemaToPreview } from "@/features/problems/forms/problemPreviewAdapter";
 import { SaveToBankModal } from "@/features/question-banks/components/SaveToBankModal";
-import { Button, Tag } from "@/shared/ui/kit";
+import { Tag } from "@/shared/ui/kit";
 import { ConfirmModal, useConfirmModal } from "@/shared/ui/modal";
-import { ProblemPreview } from "@/shared/ui/problem";
-import { formatScoreCompact } from "@/shared/utils/scoreFormat";
-import styles from "./CodingCompose.module.scss";
+import { EditSaveStatus } from "@/features/contest/components/questionWorkbench/EditSaveStatus";
+import CodingContentTab from "./CodingContentTab";
 import { isContestProblemLinkedToBank } from "./codingContestProblemBank";
 import { CODING_PROBLEM_DIFFICULTY_TAG } from "./codingProblemDifficultyDisplay";
-
-type CodingTabId = "preview" | "content" | "testCases" | "basic" | "languages";
 
 interface CodingProblemTabbedEditorProps {
   contestProblemId: string;
@@ -60,18 +56,10 @@ const CodingProblemTabbedEditor: React.FC<CodingProblemTabbedEditorProps> = ({
 }) => {
   const { t } = useTranslation("contest");
   const { control } = useFormContext<ProblemFormSchema>();
-  const formValues = useWatch({ control });
-  const titleLive = formValues?.title;
+  const titleLive = useWatch({ control, name: "title" });
   const { autoSave } = useProblemEdit();
   const { confirm, modalProps } = useConfirmModal();
-  const [activeTab, setActiveTab] = useState<CodingTabId>("preview");
-  const [saveToBankOpen, setSaveToBankOpen] = useState(false);
-  const [scoreDraft, setScoreDraft] = useState<number | string | null>(null);
-
-  const previewData = useMemo(
-    () => formSchemaToPreview(formValues as ProblemFormSchema),
-    [formValues],
-  );
+  const [saveToBankOpen, setSaveToBankOpen] = React.useState(false);
 
   const handleDelete = async () => {
     if (!onDelete) return;
@@ -84,215 +72,58 @@ const CodingProblemTabbedEditor: React.FC<CodingProblemTabbedEditorProps> = ({
     if (accepted) await onDelete();
   };
 
-  const diffMeta =
-    difficulty && CODING_PROBLEM_DIFFICULTY_TAG[difficulty]
-      ? CODING_PROBLEM_DIFFICULTY_TAG[difficulty]
-      : null;
+  const diffMeta = difficulty ? CODING_PROBLEM_DIFFICULTY_TAG[difficulty] : undefined;
   const diffTone = difficulty ? (DIFFICULTY_TONE[difficulty] ?? "neutral") : "neutral";
-
   const inBank = isContestProblemLinkedToBank(contestBinding);
-  const saveToBankDisabled = inBank;
-  const saveToBankTitle = inBank
-    ? t("examEditor.saveToBankAlreadyInBank", "此題已收錄至題庫")
-    : undefined;
-
   const titleShown =
     (typeof titleLive === "string" && titleLive.trim()) ||
     t("examEditor.codingProblemUntitled", "未定標題的程式題");
 
-  const handleScoreBlur = () => {
-    if (!onScoreChange) return;
-    const currentScore = score ?? 100;
-    const nextScore = Number(scoreDraft ?? currentScore);
-    if (!Number.isInteger(nextScore) || nextScore <= 0) {
-      setScoreDraft(null);
-      return;
-    }
-    if (nextScore === currentScore) {
-      setScoreDraft(null);
-      return;
-    }
-
-    void onScoreChange(nextScore)
-      .then(() => setScoreDraft(null))
-      .catch(() => setScoreDraft(currentScore));
-  };
-
-  const statusText =
-    autoSave.globalStatus === "saving"
-      ? t("examWorkspace.publish.saving", "儲存中…")
-      : autoSave.globalStatus === "saved"
-        ? t("examWorkspace.publish.saved", "已儲存")
-        : autoSave.globalStatus === "error"
-          ? t("answering.status.error", "儲存失敗")
-          : null;
-
-  const tabs: Array<{ id: CodingTabId; label: string }> = [
-    { id: "preview", label: t("examEditor.tabPreview", "預覽") },
-    { id: "content", label: t("examEditor.tabContent", "題目內容") },
-    { id: "testCases", label: t("examEditor.tabTestCases", "測資") },
-    { id: "basic", label: t("examEditor.tabBasicInfo", "基本資訊") },
-    { id: "languages", label: t("examEditor.tabCodeSettings", "撰寫設定") },
-  ];
-
-  const scoreId = `coding-score-${contestProblemId}`;
-
   return (
-    <article className={styles.editor}>
-      <header className={styles.editorHeader}>
-        <h1>
-          <span className={styles.orderLabel}>{orderLabel}.</span>
-          <span className={styles.problemTitle} title={titleShown}>
-            {titleShown}
-          </span>
-        </h1>
-        {diffMeta && <Tag tone={diffTone}>{diffMeta.label}</Tag>}
-        {statusText && (
-          <span className={styles.saveStatus} data-state={autoSave.globalStatus} role="status">
-            {statusText}
-          </span>
-        )}
-        <div className={styles.headerActions}>
-          {contestBinding.sourceBank ? (
-            <Tag tone="neutral">{contestBinding.sourceBank.name}</Tag>
-          ) : (
-            <button
-              type="button"
-              data-navigation=""
-              className={styles.actionTextBtn}
-              data-testid={`coding-card-save-to-bank-${contestProblemId}`}
-              title={saveToBankTitle}
-              disabled={saveToBankDisabled}
-              onClick={() => {
-                if (saveToBankDisabled) return;
-                setSaveToBankOpen(true);
-              }}
-            >
-              <DataBase size={13} aria-hidden="true" />
-              <span>{t("examEditor.saveToBank", "收錄到題庫")}</span>
-            </button>
-          )}
-
-          {onDuplicate && (
-            <button
-              type="button"
-              className={styles.sheetIconBtn}
-              aria-label={t("examEditor.actions.copy", "複製")}
-              title={t("examEditor.actions.copy", "複製")}
-              data-testid={`coding-card-duplicate-${contestProblemId}`}
-              onClick={() => void onDuplicate()}
-            >
-              <Copy size={16} aria-hidden="true" />
-            </button>
-          )}
-          {onDelete && (
-            <button
-              type="button"
-              className={styles.sheetIconBtn}
-              aria-label={t("examEditor.actions.delete", "刪除")}
-              title={t("examEditor.actions.delete", "刪除")}
-              data-testid={`coding-card-delete-${contestProblemId}`}
-              onClick={() => void handleDelete()}
-            >
-              <TrashCan size={16} aria-hidden="true" />
-            </button>
-          )}
-        </div>
-      </header>
-
-      <section className={styles.tabSection}>
-        <div className={styles.tabBarRow}>
-          <div
-            role="tablist"
-            aria-label={t("examEditor.problemEditTabs", "題目編輯分頁")}
-            className={styles.tabBar}
-          >
-            {tabs.map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                data-navigation=""
-                aria-selected={activeTab === tab.id}
-                className={styles.tabButton}
-                onClick={() => setActiveTab(tab.id)}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-
-          {onScoreChange ? (
-            <div className={styles.scoreControl}>
-              <label htmlFor={scoreId} className={styles.scoreLabel}>
-                {t("examEditor.maxScoreFieldLabel", "配分")}
-              </label>
-              <input
-                id={scoreId}
-                data-testid={`coding-score-input-${contestProblemId}`}
-                type="number"
-                min={1}
-                step={1}
-                className={styles.scoreInput}
-                value={scoreDraft ?? score ?? 100}
-                onChange={(event) => setScoreDraft(event.target.value)}
-                onBlur={handleScoreBlur}
-              />
-              <span className={styles.scoreUnit}>
-                {t("examEditor.scoreLabel", "分")}
-              </span>
-            </div>
-          ) : score != null ? (
-            <span className={styles.scoreUnit}>
-              {t("examEditor.scoreUnit", "{{score}} 分", { score: formatScoreCompact(score) })}
-            </span>
-          ) : null}
-        </div>
-        <div role="tabpanel" className={styles.tabPanel}>
-          {activeTab === "preview" && <ProblemPreview problem={previewData} compact />}
-          {activeTab === "content" && <ContentSection directEdit />}
-          {activeTab === "testCases" && <TestCasesSection />}
-          {activeTab === "basic" && <BasicInfoSection directEdit />}
-          {activeTab === "languages" && <LanguageConfigSection />}
-        </div>
-      </section>
-
-      {onNavigate && (
-        <nav
-          className={styles.problemNavigation}
-          aria-label={t("workbench.edit.questionNavigation", "切換題目")}
-        >
-          <Button
-            kind="ghost"
-            size="sm"
-            data-navigation=""
-            disabled={!prevLabel}
-            onClick={() => onNavigate("prev")}
-          >
-            <ArrowLeft size={14} aria-hidden="true" />
-            <span>
-              {prevLabel
-                ? t("workbench.edit.previousLabel", "上一題 {{label}}", { label: prevLabel })
-                : t("workbench.edit.previous", "上一題")}
-            </span>
-          </Button>
-          <Button
-            kind="ghost"
-            size="sm"
-            data-navigation=""
-            disabled={!nextLabel}
-            onClick={() => onNavigate("next")}
-          >
-            <span>
-              {nextLabel
-                ? t("workbench.edit.nextLabel", "下一題 {{label}}", { label: nextLabel })
-                : t("workbench.edit.next", "下一題")}
-            </span>
-            <ArrowRight size={14} aria-hidden="true" />
-          </Button>
-        </nav>
-      )}
-
+    <>
+      <QuestionEditorFrame
+        label={`${orderLabel}.`}
+        title={titleShown}
+        badges={
+          <>
+            {diffMeta && <Tag tone={diffTone}>{diffMeta.label}</Tag>}
+            {contestBinding.sourceBank && <Tag tone="neutral">{contestBinding.sourceBank.name}</Tag>}
+          </>
+        }
+        status={<EditSaveStatus status={autoSave.globalStatus} />}
+        onSaveToBank={contestBinding.sourceBank ? undefined : () => setSaveToBankOpen(true)}
+        saveToBankDisabledReason={
+          inBank ? t("examEditor.saveToBankAlreadyInBank", "此題已收錄至題庫") : undefined
+        }
+        onDuplicate={onDuplicate ? () => void onDuplicate() : undefined}
+        onDelete={onDelete ? () => void handleDelete() : undefined}
+        score={
+          onScoreChange ? (
+            <QuestionScoreInput
+              id={`coding-score-${contestProblemId}`}
+              value={score ?? 100}
+              integerOnly
+              onCommit={(next) => void onScoreChange(next).catch(() => {})}
+            />
+          ) : undefined
+        }
+        tabs={[
+          { id: "content", content: <CodingContentTab /> },
+          { id: "grading", content: <TestCasesSection /> },
+          {
+            id: "settings",
+            content: (
+              <>
+                <BasicInfoSection directEdit hideContentFields />
+                <LanguageConfigSection />
+              </>
+            ),
+          },
+        ]}
+        prevLabel={prevLabel}
+        nextLabel={nextLabel}
+        onNavigate={onNavigate}
+      />
       <SaveToBankModal
         open={saveToBankOpen}
         onClose={() => setSaveToBankOpen(false)}
@@ -302,7 +133,7 @@ const CodingProblemTabbedEditor: React.FC<CodingProblemTabbedEditorProps> = ({
         onSaved={onSaveToBankSuccess}
       />
       <ConfirmModal {...modalProps} />
-    </article>
+    </>
   );
 };
 

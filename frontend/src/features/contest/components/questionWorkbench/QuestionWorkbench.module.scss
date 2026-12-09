@@ -185,3 +185,14 @@
     outline-offset: 2px;
   }
 }
+
+.saveStatus {
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--qj-text-muted);
+  white-space: nowrap;
+
+  &[data-state="error"] {
+    color: var(--qj-danger);
+  }
+}

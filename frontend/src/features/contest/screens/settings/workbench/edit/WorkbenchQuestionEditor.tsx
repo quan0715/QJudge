@@ -29,7 +29,7 @@ import {
 import { Button, Tag } from "@/shared/ui/kit";
 import { QuestionEditorFrame } from "@/features/contest/components/questionWorkbench/QuestionEditorFrame";
 import { QuestionScoreInput } from "@/features/contest/components/questionWorkbench/QuestionScoreInput";
-import { EditSaveStatus } from "./EditSaveStatus";
+import { EditSaveStatus } from "@/features/contest/components/questionWorkbench/EditSaveStatus";
 import { LockedSavePanel } from "./LockedSavePanel";
 import type { WorkbenchEditActions } from "./WorkbenchEditScreen";
 import ClickToEditMarkdown from "@/features/contest/components/questionWorkbench/ClickToEditMarkdown";

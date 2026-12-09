@@ -1,0 +1,77 @@
+import { render, screen } from "@testing-library/react";
+import { FormProvider, useForm } from "react-hook-form";
+import { MemoryRouter } from "react-router-dom";
+import { describe, expect, it, vi } from "vitest";
+import {
+  DEFAULT_PROBLEM_FORM_VALUES,
+  type ProblemFormSchema,
+} from "@/features/problems/forms/problemFormSchema";
+import CodingProblemTabbedEditor from "./CodingProblemTabbedEditor";
+
+vi.mock("react-i18next", () => ({
+  useTranslation: () => ({
+    t: (_key: string, fallback: string, values?: Record<string, string>) =>
+      fallback.replace(/\{\{(\w+)\}\}/g, (_, key) => values?.[key] ?? ""),
+  }),
+}));
+vi.mock("@/features/problems/contexts/ProblemEditContext", () => ({
+  useProblemEdit: () => ({ autoSave: { globalStatus: "idle" } }),
+}));
+vi.mock("./CodingContentTab", () => ({ default: () => <p>content tab body</p> }));
+vi.mock("@/features/problems/components/edit/problemForm/sections/TestCasesSection", () => ({
+  default: () => <p>test cases body</p>,
+}));
+vi.mock("@/features/problems/components/edit/problemForm/sections/BasicInfoSection", () => ({
+  default: ({ hideContentFields }: { hideContentFields?: boolean }) => (
+    <p>basic info {hideContentFields ? "without content fields" : "with content fields"}</p>
+  ),
+}));
+vi.mock("@/features/problems/components/edit/problemForm/sections/LanguageConfigSection", () => ({
+  default: () => <p>languages body</p>,
+}));
+vi.mock("@/features/question-banks/components/SaveToBankModal", () => ({ SaveToBankModal: () => null }));
+
+function Harness({ search = "" }: { search?: string }) {
+  const form = useForm<ProblemFormSchema>({ defaultValues: { ...DEFAULT_PROBLEM_FORM_VALUES, title: "Sum" } });
+  return (
+    <MemoryRouter initialEntries={[`/compose${search}`]}>
+      <FormProvider {...form}>
+        <CodingProblemTabbedEditor
+          contestProblemId="cp1"
+          orderLabel="A"
+          score={10}
+          difficulty="easy"
+          contestBinding={{ sourceBank: null, sourceMode: "manual" }}
+          problemId="p1"
+          onDelete={vi.fn()}
+        />
+      </FormProvider>
+    </MemoryRouter>
+  );
+}
+
+describe("CodingProblemTabbedEditor", () => {
+  it("shows 題目, 評分, 設定 tabs for a coding problem", () => {
+    render(<Harness />);
+    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["題目", "評分", "設定"]);
+    expect(screen.getByText("content tab body")).toBeInTheDocument();
+    expect(screen.queryByRole("tab", { name: "預覽" })).toBeNull();
+  });
+
+  it("puts test cases on the grading tab", () => {
+    render(<Harness search="?edit_tab=grading" />);
+    expect(screen.getByText("test cases body")).toBeInTheDocument();
+  });
+
+  it("settings tab omits title and hint", () => {
+    render(<Harness search="?edit_tab=settings" />);
+    expect(screen.getByText("basic info without content fields")).toBeInTheDocument();
+    expect(screen.getByText("languages body")).toBeInTheDocument();
+  });
+
+  it("shows the difficulty badge and the A label in the header", () => {
+    render(<Harness />);
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("A.Sum");
+    expect(screen.getByText("Easy")).toBeInTheDocument();
+  });
+});

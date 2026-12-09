@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { useTranslation } from "react-i18next";
 import type { ExamPaperBlock } from "@/core/entities/contest.entity";
 import type { ToolbarSaveStatus } from "@/features/contest/components/admin/examEditor/hooks/useToolbarSaveStatus";
-import { EditSaveStatus } from "./EditSaveStatus";
+import { EditSaveStatus } from "@/features/contest/components/questionWorkbench/EditSaveStatus";
 import type { WorkbenchEditActions } from "./WorkbenchEditScreen";
 import ClickToEditMarkdown from "@/features/contest/components/questionWorkbench/ClickToEditMarkdown";
 import { QuestionEditorFrame } from "@/features/contest/components/questionWorkbench/QuestionEditorFrame";
