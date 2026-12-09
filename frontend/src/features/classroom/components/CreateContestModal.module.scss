@@ -1,109 +1,51 @@
-@use "@carbon/layout";
 .stepStack {
-  display: flex;
-  flex-direction: column;
-  gap: layout.$spacing-05;
-}
-
-.helperText {
-  margin: 0;
-  color: var(--cds-text-secondary);
-  font-size: 0.875rem;
-  line-height: 1.375rem;
+  display: grid;
+  gap: var(--qj-space-4);
 }
 
 .typeSelector {
   display: grid;
-  grid-template-columns: 1fr;
-  gap: layout.$spacing-04;
+  gap: var(--qj-space-3);
 }
 
-.typeOption {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.35rem;
+/* A selectable card on the kit button: the illustration leads, selection is a light fill. */
+.typeSelector .typeOption {
+  justify-content: flex-start;
+  gap: var(--qj-space-3);
   width: 100%;
-  min-height: 5.5rem;
-  padding: 0.875rem layout.$spacing-05;
-  border: 1px solid var(--cds-border-subtle-01);
-  border-radius: 0.25rem;
-  background: var(--cds-layer-01);
-  color: var(--cds-text-primary);
-  text-align: left;
-  cursor: pointer;
-  transition: border-color 120ms ease, background-color 120ms ease, transform 120ms ease;
+  height: auto;
+  padding: var(--qj-space-3) var(--qj-space-4);
+  border-color: var(--qj-border);
+  border-radius: var(--qj-radius-md);
+  text-align: start;
+
+  &[aria-pressed="true"] {
+    border-color: var(--qj-text);
+    background: var(--qj-surface-selected);
+  }
 }
 
-.typeOption:hover {
-  border-color: var(--cds-border-interactive);
-  transform: translateY(-1px);
-}
-
-.typeOptionActive {
-  border-color: var(--cds-border-interactive);
-  background: var(--cds-layer-selected-01);
+.typeText {
+  display: grid;
+  gap: var(--qj-space-1);
+  min-width: 0;
 }
 
 .typeTitle {
-  font-size: 0.9375rem;
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 500;
 }
 
 .typeSubtitle {
-  font-size: 0.8125rem;
-  color: var(--cds-text-secondary);
-  line-height: 1.25rem;
+  color: var(--qj-text-secondary);
+  font-size: 13px;
+  line-height: 20px;
 }
 
-.nameInput {
-  margin-top: layout.$spacing-02;
-}
-
-.sectionLabel {
-  color: var(--cds-text-primary);
-  font-size: 0.875rem;
-  font-weight: 600;
-  line-height: 1.25rem;
-}
-
-.questionCard {
-  display: grid;
-  gap: layout.$spacing-04;
-  padding: 0.875rem layout.$spacing-05;
-  border: 1px solid var(--cds-border-subtle-01);
-  border-radius: 0.25rem;
-  background: var(--cds-layer-01);
-}
-
-.questionHeader {
+.switchRow {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: layout.$spacing-05;
-}
-
-.questionCopy {
-  display: grid;
-  gap: layout.$spacing-02;
-  min-width: 0;
-  align-self: center;
-}
-
-.questionTitle {
-  color: var(--cds-text-primary);
-  font-size: 0.875rem;
-  font-weight: 600;
-  line-height: 1.25rem;
-}
-
-.questionHint {
-  color: var(--cds-text-secondary);
-  font-size: 0.8125rem;
-  line-height: 1.25rem;
-}
-
-.questionToggle {
-  flex-shrink: 0;
-  align-self: center;
+  gap: var(--qj-space-3);
+  font-size: 14px;
 }

@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { DataTableSkeleton } from "@carbon/react";
 import { Report } from "@carbon/icons-react";
 import type {
   ClassroomDetail,
@@ -12,7 +11,9 @@ import {
 } from "@/infrastructure/api/repositories/classroom.repository";
 import { useToast } from "@/shared/contexts/ToastContext";
 import { EmptyState } from "@/shared/ui/EmptyState";
+import { SkeletonBlock, SkeletonLine } from "@/shared/ui/kit";
 import { GradebookTable } from "../../components/GradebookTable";
+import styles from "./GradebookPanel.module.scss";
 
 interface GradebookPanelProps {
   classroom: ClassroomDetail;
@@ -62,7 +63,7 @@ export const GradebookPanel: React.FC<GradebookPanelProps> = ({ classroom }) => 
   const current = result?.classroomId === classroom.id ? result : null;
 
   if (!current) {
-    return <DataTableSkeleton columnCount={5} rowCount={6} showToolbar />;
+    return <GradebookSkeleton label={t("gradebook.loading", "載入成績總表中")} />;
   }
 
   if (!current.gradebook) {
@@ -84,3 +85,30 @@ export const GradebookPanel: React.FC<GradebookPanelProps> = ({ classroom }) => 
     />
   );
 };
+
+const SKELETON_ROWS = 6;
+const SKELETON_COLUMNS = 5;
+
+/** The gradebook's own shape: heading and export button, then hairline rows. */
+function GradebookSkeleton({ label }: { label: string }) {
+  return (
+    <div className={styles.skeleton} aria-busy="true" aria-label={label}>
+      <div className={styles.skeletonHead}>
+        <div className={styles.skeletonTitle}>
+          <SkeletonLine size="lg" width={120} />
+          <SkeletonLine size="xs" width={160} />
+        </div>
+        <SkeletonBlock width={104} height={32} />
+      </div>
+      <div className={styles.skeletonRows}>
+        {Array.from({ length: SKELETON_ROWS + 1 }, (_, row) => (
+          <div key={row} className={styles.skeletonRow}>
+            {Array.from({ length: SKELETON_COLUMNS }, (_, column) => (
+              <SkeletonLine key={column} size={row === 0 ? "xs" : "sm"} width={column < 2 ? "70%" : "40%"} />
+            ))}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

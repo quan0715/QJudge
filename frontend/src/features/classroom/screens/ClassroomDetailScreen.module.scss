@@ -1,0 +1,19 @@
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--qj-space-4);
+  min-height: 100vh;
+  background: var(--qj-canvas);
+  color: var(--qj-text-secondary);
+  font-family: var(--qj-font);
+
+  p {
+    margin: 0;
+  }
+}
+
+.emptyIcon {
+  color: var(--qj-text-muted);
+}

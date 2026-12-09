@@ -39,148 +39,6 @@
 }
 
 /* ── Accessible question-type dropdown menu ────────────────────────────────── */
-.menuWrap {
-  position: relative;
-  display: inline-flex;
-}
-
-.menuWrapBar {
-  display: flex;
-  width: 100%;
-}
-
-/* The list's add row spans the rail, so its menu opens under it at the rail's width. */
-.menuWrapBar .menuPopover {
-  right: 0;
-  left: 0;
-  min-width: 0;
-  max-width: none;
-}
-
-.menuWrapFull {
-  width: 100%;
-}
-
-.menuTrigger {
-  display: inline-flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 6px 11px;
-  border-radius: var(--qj-radius-sm);
-  border: 1px solid var(--qj-border-strong);
-  background: var(--qj-surface);
-  color: var(--qj-text);
-  font: inherit;
-  font-size: 0.8125rem;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background-color 120ms ease, border-color 120ms ease;
-
-  &:hover:not(:disabled) {
-    background: var(--qj-surface-hover);
-  }
-
-  &:disabled {
-    opacity: 0.65;
-    cursor: not-allowed;
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: 1px;
-  }
-}
-
-.menuTriggerFull {
-  width: 100%;
-  padding: 7px 12px;
-  background: var(--qj-button);
-  border-color: var(--qj-button);
-  color: var(--qj-on-button);
-
-  &:hover:not(:disabled) {
-    background: var(--qj-button-hover);
-  }
-}
-
-.menuTriggerLabel {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.menuPopover {
-  position: absolute;
-  top: calc(100% + 4px);
-  left: 0;
-  min-width: 240px;
-  max-width: min(300px, 90vw);
-  z-index: 30;
-  padding: 6px;
-  border-radius: var(--qj-radius-md);
-  border: 1px solid var(--qj-border-strong);
-  background: var(--qj-surface);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 14%);
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.menuItem {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  width: 100%;
-  padding: 8px 10px;
-  border: 0;
-  border-radius: var(--qj-radius-sm);
-  background: transparent;
-  color: var(--qj-text);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-
-  &:hover,
-  &:focus-visible {
-    background: var(--qj-surface-hover);
-    outline: none;
-  }
-}
-
-.menuItemIcon {
-  display: inline-flex;
-  align-items: center;
-  margin-top: 2px;
-  color: var(--qj-text-secondary);
-  flex-shrink: 0;
-}
-
-.menuItemCopy {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.menuItemTitle {
-  font-size: 0.8125rem;
-  font-weight: 500;
-  color: var(--qj-text);
-}
-
-.menuItemHint {
-  font-size: 0.75rem;
-  font-weight: 400;
-  color: var(--qj-text-muted);
-}
-
-.menuDivider {
-  height: 1px;
-  margin: 4px 6px;
-  background: var(--qj-border);
-}
-
 /* ── Main calm surface workspace (zero card-in-card nesting) ───────────────── */
 .mainArea {
   position: relative;
@@ -212,10 +70,8 @@
   gap: 14px;
 }
 
-.editor {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
+.main .canvasShell:has(> article:first-child) {
+  padding-top: 0;
 }
 
 .loadingWrap {
@@ -225,88 +81,6 @@
   min-height: 240px;
   color: var(--qj-text-secondary);
   font-size: 0.875rem;
-}
-
-.noticeBanner {
-  padding: 10px 14px;
-  border-radius: var(--qj-radius-sm);
-  border: 1px solid color-mix(in srgb, var(--qj-warning) 35%, var(--qj-border));
-  background: var(--qj-warning-soft);
-  color: var(--qj-text);
-  font-size: 0.8125rem;
-  font-weight: 400;
-  line-height: 1.5;
-}
-
-.editorHeader {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  border-bottom: 1px solid var(--qj-border);
-}
-
-/* In the workbench the header becomes the pane's bar: as tall as the rail's, edge to edge, and pinned while the question scrolls. */
-.main .editorHeader {
-  position: sticky;
-  top: 0;
-  z-index: 5;
-  box-sizing: border-box;
-  height: var(--qj-bar);
-  margin-inline: calc(50% - 50cqw - 36px);
-  padding-inline-start: calc(50cqw - 50% + 36px);
-  background: var(--qj-surface);
-}
-
-.main .canvasShell:has(> .editor:first-child) {
-  padding-top: 0;
-}
-
-.editorHeader h1 {
-  display: flex;
-  align-items: baseline;
-  flex: 1 1 auto;
-  gap: 10px;
-  min-width: 0;
-  margin: 0;
-  font-size: 1.0625rem;
-  font-weight: 500;
-  line-height: 1.4;
-  color: var(--qj-text);
-}
-
-.questionLabel {
-  font-family: var(--qj-font-numeral);
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  color: var(--qj-text-secondary);
-}
-
-.questionTitle {
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  font-weight: 500;
-}
-
-.saveStatus {
-  font-size: 0.75rem;
-  font-weight: 400;
-  color: var(--qj-text-muted);
-  white-space: nowrap;
-
-  &[data-state="error"] {
-    color: var(--qj-danger);
-  }
-}
-
-.questionActions {
-  display: flex;
-  align-self: stretch;
-  margin-inline-start: auto;
-  gap: 0;
-  border-left: 1px solid var(--qj-border);
 }
 
 .sheetIconBtn {
@@ -339,80 +113,6 @@
   }
 }
 
-/* Flat horizontal authoring metadata row */
-.metaBar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px 20px;
-  padding: 0 0 16px;
-  border-bottom: 1px solid var(--qj-border);
-}
-
-.metaTypeCluster {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
-  min-width: 0;
-}
-
-.scoreCluster {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 4px;
-}
-
-.scoreControl {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.scoreLabel {
-  font-size: 0.8125rem;
-  font-weight: 400;
-  color: var(--qj-text-secondary);
-}
-
-.scoreInput {
-  width: 68px;
-  padding: 4px 8px;
-  border-radius: var(--qj-radius-sm);
-  border: 1px solid var(--qj-border-strong);
-  background: var(--qj-surface);
-  color: var(--qj-text);
-  font: inherit;
-  font-family: var(--qj-font-numeral);
-  font-size: 0.9375rem;
-  font-weight: 500;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-
-  &:focus {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: -1px;
-  }
-
-  &[aria-invalid="true"] {
-    border-color: var(--qj-danger);
-  }
-}
-
-.scoreUnit {
-  font-size: 0.8125rem;
-  font-weight: 400;
-  color: var(--qj-text-muted);
-}
-
-.inlineError {
-  font-size: 0.75rem;
-  font-weight: 400;
-  color: var(--qj-danger);
-}
-
 /* Sections & quiet inline editorial headers */
 .field {
   display: flex;
@@ -438,146 +138,6 @@
   font-size: 0.8125rem;
   font-weight: 500;
   color: var(--qj-text-secondary);
-}
-
-/* Flat click-to-edit Markdown surface (no rest box around content) */
-.markdownSurface {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: start;
-  gap: 8px;
-  min-width: 0;
-}
-
-.markdownEditable {
-  padding: 4px 0;
-  border-radius: var(--qj-radius-sm);
-  border: 1px solid transparent;
-  background: transparent;
-  transition: background-color 120ms ease, border-color 120ms ease;
-
-  &:hover {
-    background: var(--qj-surface-muted);
-  }
-
-  &:focus-within {
-    border-color: var(--qj-focus);
-  }
-
-  .markdownRendered {
-    cursor: text;
-    outline: none;
-  }
-}
-
-.markdownToggle {
-  grid-column: 2;
-  grid-row: 1;
-}
-
-.markdownActionBtn {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 3px 8px;
-  border-radius: 4px;
-  border: 1px solid var(--qj-border);
-  background: var(--qj-surface);
-  color: var(--qj-text-secondary);
-  font: inherit;
-  font-size: 0.75rem;
-  font-weight: 400;
-  cursor: pointer;
-
-  &:hover {
-    background: var(--qj-surface-hover);
-    color: var(--qj-text);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: 1px;
-  }
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .markdownEditable .markdownActionBtn {
-    opacity: 0;
-    transition: opacity 120ms ease;
-  }
-
-  .markdownEditable:hover .markdownActionBtn,
-  .markdownEditable:focus-within .markdownActionBtn {
-    opacity: 1;
-  }
-}
-
-.markdownSurface > :not(.markdownToggle) {
-  grid-column: 1;
-  grid-row: 1;
-  min-width: 0;
-}
-
-.markdownSource {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.markdownSourceBar {
-  display: flex;
-  justify-content: flex-end;
-}
-
-.markdownRendered {
-  font-size: 0.9375rem;
-  font-weight: 400;
-  line-height: 1.65;
-  color: var(--qj-text);
-}
-
-.markdownContent {
-  font-size: inherit;
-  font-weight: inherit;
-  line-height: inherit;
-  p,
-  li,
-  td,
-  th {
-    font-size: inherit;
-    font-weight: inherit;
-    line-height: inherit;
-  }
-  > :first-child {
-    margin-top: 0;
-  }
-  > :last-child {
-    margin-bottom: 0;
-  }
-}
-
-.markdownWithSuffix {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  > :first-child {
-    min-width: 0;
-    flex: 1 1 auto;
-  }
-}
-
-.markdownEmpty {
-  color: var(--qj-text-muted);
-  font-size: 0.9375rem;
-  font-weight: 400;
-}
-
-.markdownInvalid {
-  margin: 4px 0 0;
-  font-size: 0.75rem;
-  font-weight: 400;
-  color: var(--qj-danger);
 }
 
 /* Single-level QJudge @Work–style option rows */
@@ -654,16 +214,6 @@
   min-width: 0;
 }
 
-.optionBody .markdownEditable {
-  padding: 2px 4px;
-  border-color: transparent;
-  background: transparent;
-
-  &:hover {
-    background: transparent;
-  }
-}
-
 .addOptionButton {
   align-self: flex-start;
   display: inline-flex;
@@ -689,13 +239,6 @@
     outline: 2px solid var(--qj-focus);
     outline-offset: 1px;
   }
-}
-
-.questionNavigation {
-  display: flex;
-  justify-content: space-between;
-  padding-top: 16px;
-  border-top: 1px solid var(--qj-border);
 }
 
 .lockedSave {
@@ -755,85 +298,6 @@
   gap: 8px;
 }
 
-/* Group editor (flat hairline layout) */
-.groupSettings {
-  display: flex;
-  flex-direction: column;
-}
-
-.textFieldWrap {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.textFieldLabel {
-  font-size: 0.8125rem;
-  font-weight: 500;
-  color: var(--qj-text-secondary);
-}
-
-.textInput {
-  width: 100%;
-  box-sizing: border-box;
-  padding: 8px 12px;
-  border-radius: var(--qj-radius-sm);
-  border: 1px solid var(--qj-border-strong);
-  background: var(--qj-surface);
-  color: var(--qj-text);
-  font: inherit;
-  font-size: 0.9375rem;
-  font-weight: 400;
-
-  &:focus {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: -1px;
-  }
-}
-
-.childJump {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.childJumpLabel {
-  font-size: 0.8125rem;
-  font-weight: 400;
-  color: var(--qj-text-secondary);
-  margin-right: 4px;
-}
-
-.childJumpButton {
-  padding: 4px 10px;
-  border-radius: var(--qj-radius-sm);
-  border: 1px solid var(--qj-border);
-  background: transparent;
-  color: var(--qj-text-secondary);
-  font: inherit;
-  font-family: var(--qj-font-numeral);
-  font-size: 0.8125rem;
-  font-weight: 500;
-  cursor: pointer;
-
-  &:hover {
-    background: var(--qj-surface-hover);
-    color: var(--qj-text);
-  }
-
-  &[aria-pressed="true"] {
-    background: var(--qj-surface-selected);
-    border-color: var(--qj-border-strong);
-    color: var(--qj-text);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: 1px;
-  }
-}
-
 .childListHeader {
   display: flex;
   justify-content: space-between;
@@ -844,13 +308,13 @@
 .childListStack {
   display: flex;
   flex-direction: column;
-}
+  margin: 0;
+  padding: 0;
+  list-style: none;
 
-.childSection {
-  border: 0;
-  border-bottom: 1px solid var(--qj-border);
-  background: transparent;
-  scroll-margin-top: 24px;
+  > li {
+    border-bottom: 1px solid var(--qj-border);
+  }
 }
 
 .childHeading {
@@ -897,20 +361,10 @@
   white-space: nowrap;
 }
 
-.childEditor {
-  padding: 16px 8px 20px;
-  border-top: 1px solid var(--qj-border);
-  background: var(--qj-surface);
-}
-
-.childActions {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding-top: 14px;
-  margin-top: 14px;
-  border-top: 1px solid var(--qj-border);
+.childScore {
+  font-family: var(--qj-font-numeral);
+  font-variant-numeric: tabular-nums;
+  color: var(--qj-text-secondary);
 }
 
 /* Empty paper onboarding starter sheet */
@@ -1030,20 +484,6 @@
   border-left: 1px solid var(--qj-border);
   background: var(--qj-surface);
   box-shadow: -8px 0 24px rgb(0 0 0 / 12%);
-}
-
-.drawerHeader {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 16px 18px;
-  border-bottom: 1px solid var(--qj-border);
-
-  h2 {
-    margin: 0;
-    font-size: 0.9375rem;
-    font-weight: 500;
-  }
 }
 
 .drawerBody {

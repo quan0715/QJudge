@@ -1,0 +1,262 @@
+/* Shared question editor frame */
+.editor {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.editorHeader {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid var(--qj-border);
+}
+
+/* The header is the pane's bar: as tall as the rail's, edge to edge across the
+   editor pane (a 36px-padded inline-size container), and pinned while the question scrolls. */
+.editorHeader {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  box-sizing: border-box;
+  height: var(--qj-bar);
+  margin-inline: calc(50% - 50cqw - 36px);
+  padding-inline-start: calc(50cqw - 50% + 36px);
+  background: var(--qj-surface);
+}
+
+/* Number, type and badges sit together; the rest of the bar goes to status and actions. */
+.headerIdentity {
+  display: flex;
+  align-items: center;
+  flex: 1 1 auto;
+  gap: 10px;
+  min-width: 0;
+}
+
+.editorHeader h1 {
+  display: flex;
+  align-items: baseline;
+  flex: 0 1 auto;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--qj-text);
+
+  /* A header title takes the room up to the status and actions. */
+  &:has(input) {
+    flex: 1 1 auto;
+  }
+}
+
+.questionLabel {
+  font-family: var(--qj-font-numeral);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--qj-text-secondary);
+}
+
+/* Reads as the heading until hovered or focused. */
+.titleInput {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 2px 6px;
+  margin-inline-start: -6px;
+  border: 1px solid transparent;
+  border-radius: var(--qj-radius-sm);
+  background: transparent;
+  color: var(--qj-text);
+  font: inherit;
+  text-overflow: ellipsis;
+
+  &::placeholder {
+    color: var(--qj-text-secondary);
+  }
+
+  &:hover {
+    background: var(--qj-surface-muted);
+  }
+
+  &:focus {
+    outline: none;
+    border-color: var(--qj-focus);
+  }
+
+  &[aria-invalid] {
+    border-color: var(--qj-danger);
+  }
+}
+
+.questionActions {
+  display: flex;
+  align-self: stretch;
+  margin-inline-start: auto;
+  gap: 0;
+  border-left: 1px solid var(--qj-border);
+}
+
+.scoreCluster {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.scoreControl {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.scoreLabel {
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: var(--qj-text-secondary);
+}
+
+.scoreInput {
+  width: 68px;
+  padding: 4px 8px;
+  border-radius: var(--qj-radius-sm);
+  border: 1px solid var(--qj-border-strong);
+  background: var(--qj-surface);
+  color: var(--qj-text);
+  font: inherit;
+  font-family: var(--qj-font-numeral);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+
+  &:focus {
+    outline: 2px solid var(--qj-focus);
+    outline-offset: -1px;
+  }
+
+  &[aria-invalid="true"] {
+    border-color: var(--qj-danger);
+  }
+}
+
+.scoreUnit {
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: var(--qj-text-muted);
+}
+
+.inlineError {
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--qj-danger);
+}
+
+.tabBarRow {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  border-bottom: 1px solid var(--qj-border);
+}
+
+.tabBar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: -1px;
+  overflow-x: auto;
+  min-width: 0;
+}
+
+.tabButton {
+  position: relative;
+  padding: 8px 12px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--qj-text-secondary);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 120ms ease, border-color 120ms ease;
+
+  &:hover {
+    color: var(--qj-text);
+  }
+
+  &[aria-selected="true"] {
+    color: var(--qj-text);
+    font-weight: 500;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--qj-focus);
+    outline-offset: -2px;
+    border-radius: 4px;
+  }
+}
+
+/* The selected tab's underline; it glides to the tab that is picked. */
+.tabIndicator {
+  position: absolute;
+  right: 0;
+  bottom: -2px;
+  left: 0;
+  height: 2px;
+  background: var(--qj-text);
+}
+
+/* Each tab's sections (prompt, options, answer…) stand apart like the editor's own parts. */
+.tabPanel {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+  padding-top: 2px;
+}
+
+.questionNavigation {
+  display: flex;
+  justify-content: space-between;
+  padding-top: 16px;
+  border-top: 1px solid var(--qj-border);
+}
+
+.backLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--qj-text-secondary);
+  font: inherit;
+  font-size: 0.8125rem;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--qj-text);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--qj-focus);
+    outline-offset: 2px;
+  }
+}
+
+.saveStatus {
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--qj-text-muted);
+  white-space: nowrap;
+
+  &[data-state="error"] {
+    color: var(--qj-danger);
+  }
+}

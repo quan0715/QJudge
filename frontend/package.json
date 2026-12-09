@@ -48,6 +48,7 @@
     "@tiptap/extension-placeholder": "3.34.0",
     "@tiptap/react": "3.34.0",
     "@tiptap/starter-kit": "3.34.0",
+    "@types/three": "^0.187.0",
     "driver.js": "1.14.0",
     "github-slugger": "^2.0.0",
     "i18next": "^25.7.2",
@@ -72,6 +73,7 @@
     "remark-gfm": "^4.0.1",
     "remark-math": "^6.0.0",
     "sass": "^1.108.2",
+    "three": "^0.187.0",
     "zod": "4.6.7"
   },
   "devDependencies": {

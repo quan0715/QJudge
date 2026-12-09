@@ -14,6 +14,7 @@ import { problemFormSchema } from "@/features/problems/forms/problemFormValidati
 import { getContestProblem } from "@/infrastructure/api/repositories/contestProblems.repository";
 import { MarkdownEditorProvider } from "@/shared/ui/markdown/markdownEditor";
 import styles from "./CodingCompose.module.scss";
+import type { ToolbarSaveStatus } from "./hooks/useToolbarSaveStatus";
 import CodingProblemTabbedEditor from "./CodingProblemTabbedEditor";
 
 interface EmbeddedProblemEditorProps {
@@ -26,9 +27,11 @@ interface EmbeddedProblemEditorProps {
   nextLabel?: string;
   onNavigate?: (direction: "prev" | "next") => void;
   onScoreChange?: (score: number) => Promise<void>;
-  onDelete?: () => Promise<void>;
+  /** Deletes the problem; call discardPending once confirmed so unsent edits are not saved to it. */
+  onDelete?: (discardPending: () => void) => Promise<void>;
   onDuplicate?: () => void | Promise<void>;
   onSaveToBankSuccess?: () => void | Promise<void>;
+  listSaveStatus?: ToolbarSaveStatus;
 }
 
 const EmbeddedProblemEditor: React.FC<EmbeddedProblemEditorProps> = ({
@@ -44,6 +47,7 @@ const EmbeddedProblemEditor: React.FC<EmbeddedProblemEditorProps> = ({
   onDelete,
   onDuplicate,
   onSaveToBankSuccess,
+  listSaveStatus,
 }) => {
   const { t } = useTranslation("contest");
 
@@ -110,6 +114,7 @@ const EmbeddedProblemEditor: React.FC<EmbeddedProblemEditorProps> = ({
             onSaveToBankSuccess={() => void onSaveToBankSuccess?.()}
             onDelete={onDelete}
             onDuplicate={onDuplicate}
+            listSaveStatus={listSaveStatus}
           />
         </ProblemEditProvider>
       </FormProvider>

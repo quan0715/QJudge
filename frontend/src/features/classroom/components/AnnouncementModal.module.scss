@@ -1,0 +1,13 @@
+.form {
+  display: grid;
+  gap: var(--qj-space-4);
+}
+
+.pinRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--qj-space-3);
+  color: var(--qj-text-secondary);
+  font-size: 13px;
+}

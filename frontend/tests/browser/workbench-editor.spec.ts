@@ -116,11 +116,13 @@ test("confirms a score policy against the selected contest and refreshes its sav
 
 test("opens the existing coding content, test-case and language controls inside the workbench", async ({ page }, testInfo) => {
   await page.goto("/tests/browser/fixtures/workbench-editor.html?coding=1");
-  await expect(page.getByRole("tab", { name: "基本資訊", exact: true })).toBeVisible();
-  await expect(page.getByRole("tab", { name: "題目內容", exact: true })).toBeVisible();
-  await page.getByRole("tab", { name: "測資", exact: true }).click();
+  await expect(page.getByRole("textbox", { name: "題目標題", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "題目描述", exact: true })).toBeVisible();
   await expect(page.getByRole("spinbutton", { name: "配分", exact: true })).toBeVisible();
-  await page.getByRole("tab", { name: "撰寫設定", exact: true }).click();
+  await page.getByRole("tab", { name: "評分", exact: true }).click();
+  await expect(page.getByText("測試案例", { exact: true })).toBeVisible();
+  await page.getByRole("tab", { name: "設定", exact: true }).click();
+  await expect(page.getByText("程式語言設定", { exact: true })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("workbench-coding.png") });
 });
 
@@ -150,6 +152,8 @@ test("saves a changed answer before switching to the next question", async ({ pa
   await page.getByRole("button", { name: /下一題 2/ }).click();
   expect((await saved).postDataJSON().question.correct_answer).toBe(0);
   await expect(page).toHaveURL(/edit_item=q2/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^2\./);
+  await page.getByRole("tab", { name: "評分", exact: true }).click();
   await expect(page.getByRole("heading", { name: "評分參考答案" })).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("workbench-editor-dark.png") });
 });

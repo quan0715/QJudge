@@ -1,13 +1,14 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { Button, TextInput, TextArea } from "@carbon/react";
 import { isClassroomOwnerRole, type ClassroomDetail } from "@/core/entities/classroom.entity";
 import { useGeneralSettingsDraft } from "@/shared/hooks/useGeneralSettingsDraft";
 import { useEntityIconSetting } from "@/shared/hooks/useEntityIconSetting";
 import { useToast } from "@/shared/contexts/ToastContext";
 import { Section, FieldRow, ActionRow } from "@/shared/layout/SettingsPanel";
 import { EntityIconPicker } from "@/shared/ui/avatar";
+import { Button, TextArea, TextInput } from "@/shared/ui/kit";
 import { updateClassroom } from "@/infrastructure/api/repositories/classroom.repository";
+import styles from "./ClassroomSettingsGeneralPanel.module.scss";
 
 interface ClassroomSettingsGeneralPanelProps {
   classroom: ClassroomDetail;
@@ -53,7 +54,7 @@ export const ClassroomSettingsGeneralPanel: React.FC<ClassroomSettingsGeneralPan
             id="classroom-settings-name"
             data-testid="classroom-settings-name"
             hideLabel
-            labelText={t("name")}
+            label={t("name")}
             value={fields.name}
             onChange={(event) => changeField("name", event.target.value)}
           />
@@ -63,7 +64,7 @@ export const ClassroomSettingsGeneralPanel: React.FC<ClassroomSettingsGeneralPan
             id="classroom-settings-description"
             data-testid="classroom-settings-description"
             hideLabel
-            labelText={t("description")}
+            label={t("description")}
             value={fields.description}
             onChange={(event) => changeField("description", event.target.value)}
             rows={4}
@@ -94,10 +95,9 @@ export const ClassroomSettingsGeneralPanel: React.FC<ClassroomSettingsGeneralPan
 
       {canDeleteClassroom && (
         <Section title={archiveLabel ?? t("deleteClassroom", "刪除教室")}>
-          <div style={{ display: "flex", justifyContent: "flex-end" }}>
+          <div className={styles.dangerRow}>
             <Button
-              kind="danger--tertiary"
-              size="sm"
+              kind="secondary"
               data-testid="classroom-settings-open-delete"
               onClick={onOpenDeleteConfirm}
             >

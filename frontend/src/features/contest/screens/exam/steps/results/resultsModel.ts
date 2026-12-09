@@ -1,6 +1,8 @@
 import type { ExamQuestionType } from "@/core/entities/contest.entity";
 
-export type ResultsView = "overview" | "heat";
+export type ResultsPerspective = "questions" | "students";
+/** The overview, or the full score table that is its own view under results. */
+export type ResultsPage = "overview" | "table";
 export type ResultsKind = ExamQuestionType | "coding";
 
 export interface DistributionRow {
@@ -83,51 +85,141 @@ export const cellKey = (questionId: string, studentId: string) => questionId + "
 /** DOM id of a question section in the overview, used to scroll to it. */
 export const questionAnchor = (questionId: string) => "results-question-" + questionId;
 
-const VIEWS: readonly ResultsView[] = ["overview", "heat"];
+/** Old addresses of the student table and standings, which now land on the score table. */
+const LEGACY_TABLE_VIEWS = new Set(["heat", "table"]);
 
-export function parseResultsView(params: URLSearchParams): ResultsView {
-  const view = params.get("view");
-  // The student table folded into the heatmap, so its old links land there.
-  if (view === "table") return "heat";
-  if (view) return VIEWS.includes(view as ResultsView) ? (view as ResultsView) : "overview";
-  if (params.get("grading_view") === "matrix" || params.get("tab") === "standings") return "heat";
-  return "overview";
+export function parseResultsState(params: URLSearchParams): { page: ResultsPage; view: ResultsPerspective } {
+  const view = params.get("view") ?? "";
+  if (params.get("mode") === "table" || params.get("layout") === "table" || LEGACY_TABLE_VIEWS.has(view)
+    || params.get("tab") === "standings" || params.get("grading_view") === "matrix") {
+    return { page: "table", view: "students" };
+  }
+  // Questions show as tiles and students as a list; an old layout key chooses nothing.
+  return { page: "overview", view: view === "questions" ? "questions" : "students" };
 }
 
-/** 0 means no data; 1–5 run from a light tint to full green. */
-export function rateStep(rate: number | null): 0 | 1 | 2 | 3 | 4 | 5 {
-  if (rate === null || Number.isNaN(rate)) return 0;
-  if (rate <= 0) return 1;
-  if (rate < 0.4) return 2;
-  if (rate < 0.7) return 3;
-  if (rate < 0.9) return 4;
-  return 5;
+/** Whether the address opens the score table rather than the overview. */
+export const isResultsTableMode = (params: URLSearchParams) => parseResultsState(params).page === "table";
+
+/** Below this share of the points a student or a question needs a look; the same line as passing. */
+export const ATTENTION_RATE = 0.6;
+
+export function needsAttention(rate: number | null): boolean {
+  return rate !== null && !Number.isNaN(rate) && rate < ATTENTION_RATE;
+}
+
+export type Outcome = "full" | "partial" | "zero" | "blank" | "pending";
+export const OUTCOMES: readonly Outcome[] = ["full", "partial", "zero", "blank", "pending"];
+
+export function outcomeOf(cell: ResultsCell | undefined, coding: boolean): Outcome {
+  if (!cell?.answered) return "blank";
+  if (coding) {
+    if (cell.pending) return "pending";
+    if (cell.status === "AC") return "full";
+    return (cell.score ?? 0) > 0 ? "partial" : "zero";
+  }
+  if (cell.score === null) return "pending";
+  if (cell.score <= 0) return "zero";
+  return cell.max > 0 && cell.score >= cell.max ? "full" : "partial";
+}
+
+const isCoding = (data: ResultsData) => data.questions.some((question) => question.kind === "coding");
+
+/** How many students reached each outcome on one question. */
+export function composition(question: ResultsQuestion, data: ResultsData): Record<Outcome, number> {
+  const counts: Record<Outcome, number> = { full: 0, partial: 0, zero: 0, blank: 0, pending: 0 };
+  const coding = isCoding(data);
+  for (const student of data.students) counts[outcomeOf(data.cells.get(cellKey(question.id, student.id)), coding)] += 1;
+  return counts;
+}
+
+export function studentOutcomes(studentId: string, data: ResultsData): Outcome[] {
+  const coding = isCoding(data);
+  return data.questions.map((question) => outcomeOf(data.cells.get(cellKey(question.id, studentId)), coding));
+}
+
+export function studentRate(total: number | null, maxTotal: number): number | null {
+  return total === null || maxTotal <= 0 ? null : total / maxTotal;
+}
+
+/** Column and height of each item when they are stacked low to high in columns `step` wide; 100% stays in the last column. */
+export function stackColumns(items: { id: string; rate: number }[], step: number): Map<string, { column: number; level: number }> {
+  const last = Math.round(1 / step) - 1;
+  const heights = new Map<number, number>();
+  const placed = new Map<string, { column: number; level: number }>();
+  for (const item of [...items].sort((a, b) => a.rate - b.rate)) {
+    const column = Math.max(0, Math.min(last, Math.floor(item.rate / step + 1e-9)));
+    const level = heights.get(column) ?? 0;
+    heights.set(column, level + 1);
+    placed.set(item.id, { column, level });
+  }
+  return placed;
+}
+
+/** A question worth at least twice the paper's median points takes two tiles' width. */
+export function tileSpan(maxScore: number, scores: number[]): 1 | 2 {
+  const sorted = [...scores].sort((a, b) => a - b);
+  if (!sorted.length) return 1;
+  const middle = Math.floor(sorted.length / 2);
+  const median = sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
+  return median > 0 && maxScore >= median * 2 ? 2 : 1;
+}
+
+export type GradeBand = "low" | "mid" | "pass" | "high";
+
+/** Below 40% is low, up to the pass line is mid, the pass line to 80% passes, 80% and up is high; no rate, no band. */
+export function gradeBand(rate: number | null): GradeBand | undefined {
+  if (rate === null || Number.isNaN(rate)) return undefined;
+  if (rate < 0.4) return "low";
+  if (rate < ATTENTION_RATE) return "mid";
+  if (rate < 0.8) return "pass";
+  return "high";
 }
 
 export type RateTone = "low" | "mid" | "high";
 
-/** Below 40% needs a look, 70% and up went well; the same cut points as the heat steps. */
+/** Below the attention line needs a look, 80% and up went well. */
 export function rateTone(rate: number | null): RateTone | undefined {
   if (rate === null || Number.isNaN(rate)) return undefined;
-  if (rate < 0.4) return "low";
-  if (rate < 0.7) return "mid";
+  if (rate < ATTENTION_RATE) return "low";
+  if (rate < 0.8) return "mid";
   return "high";
 }
 
-export type OverviewSort = "rate" | "order" | "unanswered" | "zero";
-
-/** Orders the overview rows; ties and questions without a rate keep paper order. */
-export function sortOverview<T extends Pick<ResultsQuestion, "rate" | "unanswered" | "zero">>(questions: T[], key: OverviewSort): T[] {
-  const indexed = questions.map((question, index) => ({ question, index }));
-  const compare = {
-    order: () => 0,
-    rate: (a: T, b: T) => (a.rate === null ? (b.rate === null ? 0 : 1) : b.rate === null ? -1 : a.rate - b.rate),
-    unanswered: (a: T, b: T) => b.unanswered - a.unanswered,
-    zero: (a: T, b: T) => b.zero - a.zero,
-  }[key];
-  return indexed.sort((a, b) => compare(a.question, b.question) || a.index - b.index).map(({ question }) => question);
+/** Lowest totals first, so the students who need a look lead; students without a total go last. */
+export function sortStudents<T extends Pick<ResultsStudent, "total">>(students: T[]): T[] {
+  return students
+    .map((student, index) => ({ student, index }))
+    .sort((a, b) => {
+      const x = a.student.total, y = b.student.total;
+      if (x === null || y === null) return x === y ? a.index - b.index : x === null ? 1 : -1;
+      return x - y || a.index - b.index;
+    })
+    .map(({ student }) => student);
 }
 
 export function formatBandLabel(rangeLabel: string): string {
   return rangeLabel.replaceAll("%", "").replace("-", "–");
+}
+
+/** One-line preview text: code fences dropped, whitespace collapsed, code itself kept. */
+export const previewText = (markdown: string) => markdown.replace(/```[\w-]*|~~~[\w-]*/g, " ").replace(/\s+/g, " ").trim();
+
+export const isScored = (question: ResultsQuestion) => question.counted && question.average !== null && question.rate !== null;
+
+type ColumnSizes = { preferred: number; minimum: number; narrowest: number };
+
+/**
+ * Question column widths that fit `available` pixels: equal columns, or grown and shrunk by points.
+ * Columns never pass the preferred width nor drop below the minimum; `overflow` says the table must still scroll sideways.
+ */
+export function fitColumnWidths(questions: { id: string; maxScore: number }[], available: number, weighed: boolean, sizes: ColumnSizes) {
+  const mean = questions.reduce((sum, question) => sum + question.maxScore, 0) / Math.max(1, questions.length);
+  const weight = (maxScore: number) => (weighed && mean > 0 ? maxScore / mean : 1);
+  const total = questions.reduce((sum, question) => sum + weight(question.maxScore), 0);
+  const base = available > 0 && total > 0 ? Math.min(sizes.preferred, available / total) : sizes.preferred;
+  const floor = weighed ? sizes.narrowest : sizes.minimum;
+  const widths = new Map(questions.map((question) => [question.id, Math.max(floor, Math.floor(base * weight(question.maxScore)))]));
+  const used = [...widths.values()].reduce((sum, width) => sum + width, 0);
+  return { widths, overflow: available > 0 && used > available };
 }

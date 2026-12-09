@@ -26,29 +26,25 @@
   box-sizing: border-box;
   min-width: 0;
   min-height: 0;
+  overflow-x: hidden;
   overflow-y: auto;
   position: relative;
-  padding: 24px 36px 56px;
+  padding: 0 36px 56px;
   background: var(--qj-surface);
+  container-type: inline-size;
 }
 
 .canvasShell {
   max-width: 820px;
+  padding-top: 24px;
   margin-inline: auto;
   display: flex;
   flex-direction: column;
   gap: 18px;
 }
 
-.noticeBanner {
-  padding: 10px 14px;
-  border-radius: var(--qj-radius-sm);
-  border: 1px solid color-mix(in srgb, var(--qj-warning) 35%, var(--qj-border));
-  background: var(--qj-warning-soft);
-  color: var(--qj-text);
-  font-size: 0.8125rem;
-  font-weight: 400;
-  line-height: 1.5;
+.canvasShell:has(> article:first-child) {
+  padding-top: 0;
 }
 
 .loadingWrap {
@@ -60,276 +56,7 @@
   font-size: 0.875rem;
 }
 
-.editor {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-}
-
-.editorHeader {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-  padding-bottom: 14px;
-  border-bottom: 1px solid var(--qj-border);
-}
-
-.editorHeader h1 {
-  display: flex;
-  align-items: baseline;
-  flex: 1 1 20rem;
-  gap: 10px;
-  min-width: 0;
-  margin: 0;
-  font-size: 1.0625rem;
-  font-weight: 500;
-  line-height: 1.4;
-  color: var(--qj-text);
-}
-
-.orderLabel {
-  font-family: var(--qj-font-numeral);
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  color: var(--qj-text-secondary);
-}
-
-.problemTitle {
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  font-weight: 500;
-}
-
-.saveStatus {
-  font-size: 0.75rem;
-  font-weight: 400;
-  color: var(--qj-text-muted);
-  white-space: nowrap;
-
-  &[data-state="error"] {
-    color: var(--qj-danger);
-  }
-}
-
-.headerActions {
-  display: flex;
-  margin-inline-start: auto;
-  align-items: center;
-  gap: 6px;
-}
-
-.actionTextBtn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 10px;
-  border-radius: var(--qj-radius-sm);
-  border: 1px solid var(--qj-border);
-  background: transparent;
-  color: var(--qj-text-secondary);
-  font: inherit;
-  font-size: 0.75rem;
-  font-weight: 400;
-  cursor: pointer;
-
-  &:hover:not(:disabled) {
-    background: var(--qj-surface-hover);
-    color: var(--qj-text);
-    border-color: var(--qj-border-strong);
-  }
-
-  &:disabled {
-    opacity: 0.5;
-    cursor: default;
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: 1px;
-  }
-}
-
-.sheetIconBtn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 30px;
-  height: 30px;
-  padding: 0;
-  border: 1px solid transparent;
-  border-radius: var(--qj-radius-sm);
-  background: transparent;
-  color: var(--qj-text-secondary);
-  cursor: pointer;
-
-  &:hover:not(:disabled) {
-    background: var(--qj-surface-hover);
-    border-color: var(--qj-border);
-    color: var(--qj-text);
-  }
-
-  &:disabled {
-    opacity: 0.4;
-    cursor: default;
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: 1px;
-  }
-}
-
 /* Inline score & clean underline tab bar */
-.scoreControl {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding-bottom: 6px;
-  flex-shrink: 0;
-}
-
-.scoreLabel {
-  font-size: 0.8125rem;
-  font-weight: 400;
-  color: var(--qj-text-secondary);
-}
-
-.scoreInput {
-  width: 72px;
-  padding: 4px 8px;
-  border-radius: var(--qj-radius-sm);
-  border: 1px solid var(--qj-border-strong);
-  background: var(--qj-surface);
-  color: var(--qj-text);
-  font: inherit;
-  font-family: var(--qj-font-numeral);
-  font-size: 0.9375rem;
-  font-weight: 500;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-
-  &:focus {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: -1px;
-  }
-
-  &:disabled {
-    opacity: 0.65;
-    cursor: not-allowed;
-  }
-}
-
-.scoreUnit {
-  font-size: 0.8125rem;
-  font-weight: 400;
-  color: var(--qj-text-muted);
-}
-
-.tabSection {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.tabBarRow {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px 16px;
-  border-bottom: 1px solid var(--qj-border);
-}
-
-.tabBar {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  margin-bottom: -1px;
-  overflow-x: auto;
-  min-width: 0;
-}
-
-.tabButton {
-  padding: 8px 12px;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  background: transparent;
-  color: var(--qj-text-secondary);
-  font: inherit;
-  font-size: 0.8125rem;
-  font-weight: 400;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: color 120ms ease, border-color 120ms ease;
-
-  &:hover {
-    color: var(--qj-text);
-  }
-
-  &[aria-selected="true"] {
-    color: var(--qj-text);
-    font-weight: 500;
-    border-bottom-color: var(--qj-text);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: -2px;
-    border-radius: 4px;
-  }
-}
-
-.tabPanel {
-  min-width: 0;
-  padding-top: 2px;
-}
-
-.problemNavigation {
-  display: flex;
-  justify-content: space-between;
-  padding-top: 16px;
-  border-top: 1px solid var(--qj-border);
-}
-
-/* Slide-over Question Source drawer */
-.sourceDrawer {
-  position: absolute;
-  inset: 0 0 0 auto;
-  width: min(340px, 100%);
-  display: flex;
-  flex-direction: column;
-  z-index: 15;
-  border-left: 1px solid var(--qj-border);
-  background: var(--qj-surface);
-  box-shadow: -8px 0 24px rgb(0 0 0 / 12%);
-}
-
-.drawerHeader {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 14px 16px;
-  border-bottom: 1px solid var(--qj-border);
-
-  h2 {
-    margin: 0;
-    font-size: 0.9375rem;
-    font-weight: 500;
-  }
-}
-
-.drawerBody {
-  flex: 1;
-  min-height: 0;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-}
-
 /* Empty onboarding sheet */
 .emptySheet {
   display: flex;
@@ -426,18 +153,47 @@
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr);
   }
+}
 
-  .rail {
-    max-height: 18rem;
-    border-right: 0;
-    border-bottom: 1px solid var(--qj-border);
-  }
+/* Content tab: the problem as students read it */
+.contentTab {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
 
-  .railList {
-    max-height: 9rem;
-  }
+.contentSection {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
 
-  .main {
-    padding: 16px;
-  }
+.contentHeading {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--qj-text);
+}
+
+.sample {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.sampleLabel {
+  font-size: 0.75rem;
+  color: var(--qj-text-secondary);
+}
+
+.samplePre {
+  margin: 4px 0 0;
+  padding: 8px 12px;
+  border-radius: var(--qj-radius-sm);
+  background: var(--qj-surface-muted);
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }

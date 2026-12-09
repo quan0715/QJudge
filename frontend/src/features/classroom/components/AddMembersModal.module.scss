@@ -1,0 +1,58 @@
+.form {
+  display: grid;
+  gap: var(--qj-space-3);
+}
+
+.importRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--qj-space-2);
+}
+
+.hiddenInput {
+  display: none;
+}
+
+.csvName {
+  min-width: 0;
+  color: var(--qj-text-secondary);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+/* Hairline rows, no fills, like the member list. */
+.table {
+  width: 100%;
+  margin-top: var(--qj-space-2);
+  border-collapse: collapse;
+  border-top: 1px solid var(--qj-border);
+  font-size: 13px;
+
+  th,
+  td {
+    padding: var(--qj-space-2) var(--qj-space-2);
+    border-bottom: 1px solid var(--qj-border);
+    text-align: start;
+    vertical-align: top;
+  }
+
+  th {
+    color: var(--qj-text-secondary);
+    font-weight: 500;
+  }
+
+  td:first-child {
+    white-space: nowrap;
+  }
+}
+
+.countColumn {
+  width: 48px;
+  font-variant-numeric: tabular-nums;
+}
+
+.items {
+  color: var(--qj-text-secondary);
+  overflow-wrap: anywhere;
+}

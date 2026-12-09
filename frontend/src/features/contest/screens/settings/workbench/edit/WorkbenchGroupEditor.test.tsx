@@ -1,11 +1,12 @@
-import { useState } from "react";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type { ReactElement } from "react";
+import { fireEvent, render as rtlRender, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ExamPaperBlock } from "@/core/entities/contest.entity";
 import { paperFixture } from "./workbenchEdit.fixture";
 import type { WorkbenchEditActions } from "./WorkbenchEditScreen";
 import { WorkbenchGroupEditor } from "./WorkbenchGroupEditor";
-vi.mock("./WorkbenchMarkdownField", () => ({
+vi.mock("@/features/contest/components/questionWorkbench/ClickToEditMarkdown", () => ({
   default: ({
     value,
     onChange,
@@ -28,6 +29,8 @@ vi.mock("react-i18next", () => ({
       fallback.replace(/\{\{(\w+)\}\}/g, (_, k) => String(values?.[k] ?? "")),
   }),
 }));
+const render = (ui: ReactElement) => rtlRender(<MemoryRouter>{ui}</MemoryRouter>);
+
 const base = () => ({
   block: paperFixture().blocks[1] as Extract<ExamPaperBlock, { kind: "group" }>,
   label: "第 2 題（題組）",
@@ -36,8 +39,7 @@ const base = () => ({
     ["c2", "2(b)"],
   ]),
   locked: false,
-  expandedChildId: null,
-  onExpandChild: vi.fn(),
+  onOpenChild: vi.fn(),
   saveStatus: "idle" as const,
   actions: {
     saveGroup: vi.fn().mockResolvedValue(undefined),
@@ -69,93 +71,27 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 describe("group editor", () => {
-  it("jumps to a child and expands it from the group navigation", async () => {
+  it("lists children and opens one on click", async () => {
     const props = base();
-    function View() {
-      const [expanded, setExpanded] = useState<string | null>(null);
-      return (
-        <WorkbenchGroupEditor
-          {...props}
-          expandedChildId={expanded}
-          onExpandChild={setExpanded}
-        />
-      );
-    }
-    render(<View />);
-    const section = screen.getByRole("button", { name: /Prompt c2/, expanded: false }).closest("section")!;
-    const scroll = vi.spyOn(section, "scrollIntoView").mockImplementation(() => {});
-    fireEvent.click(screen.getByRole("button", { name: "編輯 2(b)" }));
-    expect(await screen.findByRole("textbox", { name: "題目敘述" })).toHaveValue(
-      "Prompt c2",
-    );
-    await waitFor(() => expect(scroll).toHaveBeenCalledWith({ block: "start", behavior: "smooth" }));
+    render(<WorkbenchGroupEditor {...props} />);
+    fireEvent.click(screen.getByRole("button", { name: /^2\(a\)/ }));
+    await waitFor(() => expect(props.onOpenChild).toHaveBeenCalledWith("c1"));
+    expect(screen.queryByRole("textbox", { name: "題目敘述" })).toBeNull();
+    expect(screen.queryByRole("tablist")).toBeNull();
   });
-  it.each([false, true])("saves the group title with attempts locked=%s", async (locked) => {
-    vi.useFakeTimers();
+  it("lists each child by its prompt as plain text", () => {
     const props = base();
-    render(<WorkbenchGroupEditor {...props} locked={locked} />);
-    fireEvent.change(screen.getByRole("textbox", { name: "題組標題" }), {
-      target: { value: "新標題" },
-    });
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(1000);
-    });
-    expect(props.actions.saveGroup).toHaveBeenCalledWith("g", {
-      title: "新標題",
-    });
+    props.block.children[0].prompt = "**From 67 Notation to Decimal**\n\nConvert 7676.";
+    render(<WorkbenchGroupEditor {...props} />);
+    const row = screen.getByRole("button", { name: /^2\(a\)/ });
+    expect(row).toHaveTextContent("From 67 Notation to Decimal");
+    expect(row.textContent).not.toContain("**");
   });
-  it("expands a child editor", async () => {
+  it("deletes the whole group from the header", () => {
     const props = base();
-    function View() {
-      const [expanded, setExpanded] = useState<string | null>(null);
-      return (
-        <WorkbenchGroupEditor
-          {...props}
-          expandedChildId={expanded}
-          onExpandChild={setExpanded}
-        />
-      );
-    }
-    render(<View />);
-    fireEvent.click(screen.getByRole("button", { name: /2\(a\).*Prompt c1/ }));
-    expect(
-      await screen.findByRole("textbox", { name: "題目敘述" }),
-    ).toHaveValue("Prompt c1");
-  });
-  it("keeps an invalid child draft expanded on collapse or child switch", async () => {
-    const props = base();
-    function View() {
-      const [expanded, setExpanded] = useState<string | null>("c1");
-      return (
-        <WorkbenchGroupEditor
-          {...props}
-          expandedChildId={expanded}
-          onExpandChild={setExpanded}
-        />
-      );
-    }
-    render(<View />);
-    fireEvent.change(screen.getByRole("textbox", { name: "題目敘述" }), {
-      target: { value: "Keep this child draft" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "新增選項" }));
-    await act(async () => {
-      fireEvent.click(
-        screen.getByRole("button", { name: /2\(a\).*Prompt c1/ }),
-      );
-    });
-    expect(screen.getByRole("textbox", { name: "題目敘述" })).toHaveValue(
-      "Keep this child draft",
-    );
-    await act(async () => {
-      fireEvent.click(
-        screen.getByRole("button", { name: /2\(b\).*Prompt c2/ }),
-      );
-    });
-    expect(screen.getByRole("textbox", { name: "題目敘述" })).toHaveValue(
-      "Keep this child draft",
-    );
-    expect(props.actions.saveQuestion).not.toHaveBeenCalled();
+    render(<WorkbenchGroupEditor {...props} />);
+    fireEvent.click(screen.getByRole("button", { name: "刪除題組" }));
+    expect(props.actions.remove).toHaveBeenCalledWith("g");
   });
   it("adds the chosen subquestion type", async () => {
     const props = base();

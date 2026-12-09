@@ -1,0 +1,217 @@
+@use "motion";
+@use "grades";
+
+.hero {
+  display: grid;
+  grid-template-columns: minmax(280px, 330px) minmax(0, 1fr);
+  gap: 48px;
+  padding: 32px 0 40px;
+  border-bottom: 1px solid var(--qj-border);
+
+  @media (max-width: 1056px) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+  }
+}
+
+.lead {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.kicker {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 14px;
+  color: var(--qj-text-muted);
+}
+
+.figure {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin: 8px 0 28px;
+  font-family: var(--qj-font-numeral);
+  font-weight: 200;
+  font-size: 104px;
+  line-height: 1;
+  white-space: nowrap;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  color: var(--qj-text);
+
+  @media (max-width: 1056px) {
+    font-size: 72px;
+  }
+}
+
+.fraction {
+  opacity: 0.34;
+}
+
+.suffix {
+  font-size: 18px;
+  font-weight: 300;
+  letter-spacing: 0;
+  color: var(--qj-text-muted);
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px 24px;
+  margin: auto 0 0;
+  padding-top: 20px;
+  border-top: 1px solid var(--qj-border);
+
+  dt {
+    font-size: 12px;
+    color: var(--qj-text-muted);
+  }
+
+  dd {
+    margin: 4px 0 0;
+    font-family: var(--qj-font-numeral);
+    font-size: 24px;
+    font-weight: 300;
+    font-variant-numeric: tabular-nums;
+    color: var(--qj-text);
+  }
+
+  small {
+    margin-left: 4px;
+    font-size: 12px;
+    color: var(--qj-text-muted);
+  }
+}
+
+/* The dashboard names read as one line, "題目分布 / 學生分布": the one on screen is lit, the other waits in muted ink. */
+.views {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin: 0 0 20px;
+}
+
+.view {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--qj-text-muted);
+  font: inherit;
+  font-size: 20px;
+  font-weight: 400;
+  cursor: pointer;
+  transition: color 0.2s;
+
+  &:hover {
+    color: var(--qj-text-secondary);
+  }
+
+  &[aria-pressed="true"] {
+    color: var(--qj-text);
+    cursor: default;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--qj-brand);
+    outline-offset: 2px;
+  }
+}
+
+/* The dashboard on screen wears its icon, which slides in as it is chosen. */
+.viewIcon {
+  color: var(--qj-brand);
+  animation: icon-in 0.24s cubic-bezier(0.2, 0, 0, 1);
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes icon-in {
+  from {
+    opacity: 0;
+    transform: translateX(-6px);
+  }
+}
+
+.slash {
+  font-size: 20px;
+  font-weight: 200;
+  color: var(--qj-border-strong);
+}
+
+.plot {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.plotHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+
+  h2 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--qj-text);
+  }
+}
+
+.legend {
+  display: flex;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  color: var(--qj-text-muted);
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  small {
+    font-family: var(--qj-font-numeral);
+    font-size: 12px;
+    color: var(--qj-text-secondary);
+  }
+
+  li::before {
+    content: "";
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+  }
+
+  @each $band in grades.$bands {
+    li[data-grade="#{$band}"]::before {
+      background: grades.mark($band);
+    }
+  }
+
+  @each $outcome, $fill in grades.$outcome-fills {
+    li[data-outcome="#{$outcome}"]::before {
+      background: $fill;
+    }
+  }
+}
+
+.enter {
+  @include motion.enter;
+}

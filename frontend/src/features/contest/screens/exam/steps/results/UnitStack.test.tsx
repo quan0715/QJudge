@@ -1,0 +1,83 @@
+import { fireEvent, render, screen } from "@testing-library/react";
+import { expect, it, vi } from "vitest";
+import { UnitStack, type StackItem } from "./UnitStack";
+
+const items: StackItem[] = [
+  { id: "a", rate: 0.5, title: "學生 a · 125" },
+  { id: "b", rate: 0.9, title: "學生 b · 225" },
+  { id: "c", rate: 0.92, title: "學生 c · 230", label: "07" },
+];
+const ticks = [0, 0.2, 0.4, 0.6, 0.8, 1].map((rate) => ({ rate, label: String(rate * 250) }));
+
+function renderStack(overrides: Partial<Parameters<typeof UnitStack>[0]> = {}) {
+  const props = {
+    items, step: 0.05, ticks, label: "總分分布",
+    threshold: { rate: 0.6, label: "及格 150" },
+    average: { rate: 0.645, label: "平均 161.2" },
+    highlight: null, onHover: vi.fn(), onSelect: vi.fn(),
+    ...overrides,
+  };
+  const view = render(<UnitStack {...props} />);
+  return { ...view, props };
+}
+
+it("renders one block per item named by its title", () => {
+  renderStack();
+  expect(screen.getAllByRole("button").map((block) => block.getAttribute("aria-label"))).toEqual(
+    expect.arrayContaining(["學生 a · 125", "學生 b · 225", "學生 c · 230"]),
+  );
+  expect(screen.getAllByRole("button")).toHaveLength(3);
+  expect(screen.getByText("07")).toBeInTheDocument();
+});
+
+it("colours each block by its grade band", () => {
+  renderStack();
+  expect(screen.getByRole("button", { name: "學生 a · 125" })).toHaveAttribute("data-grade", "mid");
+  expect(screen.getByRole("button", { name: "學生 b · 225" })).toHaveAttribute("data-grade", "high");
+});
+
+it("selects on click and Enter and reports hover", () => {
+  const { props } = renderStack();
+  const block = screen.getByRole("button", { name: "學生 a · 125" });
+  fireEvent.click(block);
+  fireEvent.keyDown(block, { key: "Enter" });
+  expect(props.onSelect).toHaveBeenNthCalledWith(1, "a");
+  expect(props.onSelect).toHaveBeenNthCalledWith(2, "a");
+  fireEvent.mouseEnter(block);
+  fireEvent.mouseLeave(block);
+  expect(props.onHover).toHaveBeenNthCalledWith(1, "a");
+  expect(props.onHover).toHaveBeenNthCalledWith(2, null);
+});
+
+it("dims the other blocks while one is highlighted", () => {
+  const { container } = renderStack({ highlight: "b" });
+  expect(container.querySelector("svg")).toHaveAttribute("data-dim", "true");
+  expect(screen.getByRole("button", { name: "學生 b · 225" })).toHaveAttribute("data-hl", "true");
+  expect(screen.getByRole("button", { name: "學生 a · 125" })).not.toHaveAttribute("data-hl");
+});
+
+it("labels the threshold, the average and the ticks", () => {
+  renderStack();
+  expect(screen.getByText("及格 150")).toBeInTheDocument();
+  expect(screen.getByText("平均 161.2")).toBeInTheDocument();
+  expect(screen.getByText("250")).toBeInTheDocument();
+  expect(screen.getByRole("figure", { name: "總分分布" })).toBeInTheDocument();
+});
+
+it("draws an empty plot without blocks or an average", () => {
+  renderStack({ items: [], average: null });
+  expect(screen.queryAllByRole("button")).toHaveLength(0);
+  expect(screen.queryByText("平均 161.2")).toBeNull();
+});
+
+it("names the highlighted block and how many share its column", () => {
+  renderStack({ highlight: "b", columnNote: (column: number, count: number) => "第 " + column + " 欄 " + count + " 人" });
+  const tip = screen.getByRole("tooltip");
+  expect(tip).toHaveTextContent("學生 b · 225");
+  expect(tip).toHaveTextContent("第 18 欄 2 人");
+});
+
+it("shows no count card without a highlight", () => {
+  renderStack({ columnNote: () => "x" });
+  expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+});

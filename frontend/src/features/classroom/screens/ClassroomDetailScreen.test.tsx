@@ -57,6 +57,12 @@ vi.mock("@/features/app/components/workspace/TeacherWorkspaceChrome", () => ({
   TeacherBrand: () => null, TeacherClassroomSwitcher: () => null,
   TeacherWorkspaceActions: () => null,
 }));
+vi.mock("@/features/app/components/workspace/SidebarAccount", () => ({
+  SidebarAccount: () => null,
+}));
+vi.mock("@/features/app/components/workspace/AiAssistantNavButton", () => ({
+  AiAssistantNavButton: () => null,
+}));
 
 const detail = (over: Record<string, unknown> = {}) => ({
   id: "c1",

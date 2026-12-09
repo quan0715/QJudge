@@ -1,0 +1,15 @@
+/* Switching dashboards fades the new one in and lifts it a little. */
+@keyframes results-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@mixin enter {
+  animation: results-enter 0.32s cubic-bezier(0.2, 0, 0, 1);
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}

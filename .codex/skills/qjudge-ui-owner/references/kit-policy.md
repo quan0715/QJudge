@@ -8,6 +8,7 @@ The kit in `frontend/src/shared/ui/kit` is the component layer for Edu screens. 
 | --- | --- |
 | Action | `Button` (`kind` primary / secondary / ghost / danger, `size` md / sm) |
 | Top bar and its actions | `FlushToolbar` with `ToolbarBrand`, `ToolbarSegment`, `ToolbarDivider`, `ToolbarSpacer` |
+| Top bar of a panel, drawer or dialog | `PanelBar` with `PanelBarTitle`, `PanelBarMeta` and square `ToolbarSegment`s |
 | App frame and mobile drawer | `AppShell`, `AppShellMenuButton`, `useAppShellDrawer` |
 | Switching classroom or exam | `Switcher` (Radix dropdown menu) |
 | Confirmation | `ConfirmDialog` (Radix dialog) |
@@ -22,13 +23,15 @@ The kit in `frontend/src/shared/ui/kit` is the component layer for Edu screens. 
 
 Question types use `@/shared/ui/questionType`; entity icons use `@/shared/ui/avatar`.
 
+Kit components are general-purpose. Build them from composable parts (a shell plus optional parts the screen arranges), not one component with a fixed layout. Copy, counts, icons and sizes come from the caller; a kit component holds no product text and no layout that only one screen needs. Every part accepts `className` and passes native attributes through.
+
 If a pattern repeats and the kit lacks it, add it to the kit with a test. Build dialogs, menus and popovers on Radix primitives (`@radix-ui/react-dialog`, `@radix-ui/react-dropdown-menu`), so focus trapping and keyboard behaviour come from Radix. Don't hand-roll them.
 
 ## Tokens
 
 - Teacher screens use `--qj-*` from `shared/ui/kit/tokens.scss`, which `main.tsx` loads once. Dark mode follows `[data-carbon-theme="g100"]`.
 - The student answering shell uses `--ex-*` from `shared/layout/ExamShell.module.scss`. It is the same cool-grey palette; keep values aligned with `--qj-*` when either one changes.
-- Spacing is `--qj-space-1` to `--qj-space-7` (4 to 48px). Radius is `--qj-radius-sm` (6px: buttons, tags) and `--qj-radius-md` (10px: panels). Grids and list rows stay square. Top bars are `--qj-bar` (48px).
+- Spacing is `--qj-space-1` to `--qj-space-7` (4 to 48px). Radius is `--qj-radius-sm` (6px: buttons, tags) and `--qj-radius-md` (10px: panels). Grids and list rows stay square. Top bars are `--qj-bar` (40px) plus a 1px rule. Panel, drawer and dialog bars use `PanelBar`, so they line up with the page bar.
 - Colour comes from tokens only. The brand blue (`--qj-brand`) is the primary data colour. Green, amber and red are semantic and used sparingly; the red pen (`--qj-ink`) marks published grades only. Heat maps use `--qj-heat-1` to `--qj-heat-5`.
 - Don't write hex values, Carbon spacing (`layout.$spacing-*`) or `--cds-*` colours in kit-styled SCSS.
 

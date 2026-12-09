@@ -2,17 +2,54 @@ import { TeacherWorkspaceFrame } from "@/features/app/components/workspace/Teach
 import { AppShell, SkeletonBlock, SkeletonLine } from "@/shared/ui/kit";
 import styles from "./ClassroomSkeleton.module.scss";
 
+function ClassroomSidebarSkeleton() {
+  return (
+    <div className={styles.sidebar} aria-hidden="true">
+      <div className={styles.coverSkeleton}>
+        <div className={styles.coverTopSkeleton}>
+          <SkeletonBlock width={32} height={32} className={styles.mark} />
+          <SkeletonLine size="xs" width={68} />
+        </div>
+        <SkeletonLine size="lg" width="84%" />
+        <SkeletonBlock width="100%" height={44} className={styles.flushCtaSkeleton} />
+      </div>
+
+      <div className={styles.navSkeleton}>
+        {[0, 1, 2, 3].map((index) => (
+          <div key={index} className={styles.navRow}>
+            <SkeletonBlock width={16} height={16} />
+            <SkeletonLine size="sm" width={index === 3 ? "48%" : "36%"} />
+          </div>
+        ))}
+      </div>
+
+      <div className={styles.toolsSkeleton}>
+        <div className={styles.toolRow}>
+          <SkeletonBlock width={16} height={16} />
+          <SkeletonLine size="xs" width="34%" />
+        </div>
+        <div className={styles.toolRow}>
+          <SkeletonBlock width={16} height={16} />
+          <SkeletonLine size="xs" width="42%" />
+        </div>
+      </div>
+
+      <div className={styles.accountSkeleton}>
+        <SkeletonBlock width={28} height={28} shape="circle" />
+        <div className={styles.accountText}>
+          <SkeletonLine size="xs" width="52%" />
+          <SkeletonLine size="xs" width="32%" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function ClassroomTopBarSkeleton() {
   return (
     <div className={styles.topBar} aria-hidden="true">
       <div className={styles.barLeft}>
         <SkeletonLine size="sm" width={92} />
-        <span className={styles.barDivider} />
-        <SkeletonLine size="sm" width={140} className={styles.desktopOnly} />
-        <span className={`${styles.barDivider} ${styles.desktopOnly}`} />
-        <SkeletonLine size="sm" width={40} className={styles.desktopOnly} />
-        <SkeletonLine size="sm" width={40} className={styles.desktopOnly} />
-        <SkeletonLine size="sm" width={40} className={styles.desktopOnly} />
       </div>
       <div className={styles.barRight}>
         <SkeletonBlock width={24} height={24} />
@@ -24,33 +61,40 @@ function ClassroomTopBarSkeleton() {
 
 export const ClassroomSkeleton = () => (
   <TeacherWorkspaceFrame>
-    <AppShell topBar={<ClassroomTopBarSkeleton />}>
+    <AppShell
+      sidebar={<ClassroomSidebarSkeleton />}
+      sidebarBrand={<SkeletonLine size="sm" width={92} />}
+      topBar={<ClassroomTopBarSkeleton />}
+    >
       <div className={styles.root} aria-busy="true" aria-label="載入教室中">
-        <header className={styles.header}>
+        <header className={styles.mobileHeader}>
           <SkeletonBlock width={44} height={44} className={styles.mark} />
-          <div className={styles.headerRow}>
-            <div className={styles.headerText}>
-              <SkeletonLine size="lg" width="58%" />
-              <SkeletonLine size="xs" width="76%" />
-            </div>
-            <SkeletonBlock width={104} height={32} className={styles.desktopAction} />
+          <div className={styles.headerText}>
+            <SkeletonLine size="lg" width="58%" />
+            <SkeletonLine size="xs" width="76%" />
           </div>
         </header>
+
+        <div className={styles.sectionBarSkeleton}>
+          <SkeletonLine size="lg" width={72} />
+        </div>
 
         <div className={styles.groups}>
           <section className={styles.group}>
             <SkeletonLine size="sm" width={88} />
-            <div className={styles.highlightRow}>
-              <div className={styles.rowDate}>
-                <SkeletonLine size="xs" width={28} />
-                <SkeletonLine size="md" width={24} />
+            <div className={styles.focusCardSkeleton}>
+              <div className={styles.focusSkeletonMain}>
+                <div className={styles.focusSkeletonEyebrow}>
+                  <SkeletonBlock width={22} height={18} />
+                  <SkeletonLine size="xs" width={64} />
+                </div>
+                <SkeletonLine size="lg" width="44%" />
+                <SkeletonLine size="xs" width={148} />
               </div>
-              <SkeletonBlock width={28} height={22} />
-              <div className={styles.rowBody}>
-                <SkeletonLine size="sm" width="42%" />
-                <SkeletonLine size="xs" width="60%" />
+              <div className={styles.focusSkeletonAside}>
+                <SkeletonLine size="md" width={88} />
+                <SkeletonBlock width={120} height={4} />
               </div>
-              <SkeletonLine size="md" width={72} />
             </div>
           </section>
 

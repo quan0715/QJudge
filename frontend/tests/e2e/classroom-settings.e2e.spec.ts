@@ -28,8 +28,7 @@ test.describe("Classroom settings E2E", () => {
     await page.locator("#classroom-description").fill("e2e description");
     const createClassroomBtn = page
       .getByTestId("create-classroom-modal")
-      .getByRole("button")
-      .filter({ has: page.getByTestId("create-classroom-submit") });
+      .getByTestId("create-classroom-submit");
     await expect(createClassroomBtn).toBeEnabled({ timeout: 5000 });
 
     const createClassroomResp = page.waitForResponse(

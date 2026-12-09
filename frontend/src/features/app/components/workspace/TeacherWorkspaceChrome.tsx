@@ -31,7 +31,7 @@ export function TeacherWorkspaceFrame({ children }: { children: ReactNode }) {
   return (
     <WorkspaceShell omitAppSidebar omitTopNav omitDesktopDock>
       <AppShellSidePanel
-        label={t("workspaceTopNav.aiAssistant", "AI 助教")}
+        label={t("workspaceTopNav.aiAssistant", "小米")}
         content={docked ? <QJudgeChatPanel mode="sidebar" docked onClose={right.close} /> : null}
         width={panelWidth}
         minWidth={DOCKED_PANEL_WIDTH.min}
@@ -86,6 +86,11 @@ export function TeacherClassroomSwitcher({
   currentSection = "classroom",
   goTo,
   teacher = true,
+  compact = false,
+  side = "bottom",
+  align = "start",
+  triggerLabel,
+  hideLeading = false,
   className,
 }: {
   classroomId?: string;
@@ -94,6 +99,11 @@ export function TeacherClassroomSwitcher({
   currentSection?: "classroom" | "banks";
   goTo?: (path: string) => void;
   teacher?: boolean;
+  compact?: boolean;
+  side?: "top" | "right" | "bottom" | "left";
+  align?: "start" | "end";
+  triggerLabel?: string;
+  hideLeading?: boolean;
   className?: string;
 }) {
   const { t } = useTranslation("classroom");
@@ -114,6 +124,9 @@ export function TeacherClassroomSwitcher({
   );
   const mark = (item: Pick<Classroom, "id" | "name" | "icon">) =>
     <EntityMark name={item.name} identity={item.id} icon={item.icon} size="sm" teacher={teacher} />;
+  const currentMark = classroomId ? (
+    <EntityMark name={current?.name ?? ""} identity={classroomId} icon={current?.icon} size="sm" teacher={teacher} />
+  ) : undefined;
   const choices: Array<{ id: string; label: string; current: boolean; testId?: string; leading?: ReactNode; action?: boolean }> = classrooms.map((item) => ({
     id: item.id,
     label: item.name,
@@ -130,8 +143,11 @@ export function TeacherClassroomSwitcher({
     );
   }
   return <>
-    <Switcher triggerTestId="classroom-switcher-trigger" className={className} label={current?.name ?? fallbackLabel ?? t("landing.title")} items={choices}
-      leading={classroomId ? <EntityMark name={current?.name ?? ""} identity={classroomId} icon={current?.icon} size="sm" teacher={teacher} /> : undefined}
+    <Switcher triggerTestId="classroom-switcher-trigger" className={className} label={triggerLabel ?? current?.name ?? fallbackLabel ?? t("landing.title")} items={choices}
+      side={side}
+      align={align}
+      icon={compact ? currentMark : undefined}
+      leading={compact || hideLeading ? undefined : currentMark}
       onSelect={(id) => {
         if (id === "create") setCreating(true);
         else go(id === "banks" ? "/question-banks" : "/classrooms/" + id);

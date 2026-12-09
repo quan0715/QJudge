@@ -1,0 +1,69 @@
+.root {
+  position: relative;
+  display: flex;
+  align-self: stretch;
+}
+
+.trigger {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 16px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--qj-surface-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--qj-brand);
+    outline-offset: -2px;
+  }
+
+  &[aria-expanded="true"] .chevron {
+    transform: rotate(180deg);
+  }
+}
+
+.chevron {
+  color: var(--qj-text-muted);
+  transition: transform 0.15s;
+}
+
+.panel {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 10;
+  min-width: 100%;
+  padding: 4px 0;
+  border: 1px solid var(--qj-border);
+  background: var(--qj-surface);
+}
+
+.action {
+  display: block;
+  width: 100%;
+  padding: 10px 16px;
+  border: 0;
+  background: none;
+  color: var(--qj-danger);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--qj-surface-hover);
+  }
+
+  &:disabled {
+    color: var(--qj-text-muted);
+    cursor: default;
+  }
+}

@@ -98,6 +98,7 @@
     "export": "CSV 내보내기",
     "exportFailed": "내보내기에 실패했습니다",
     "loadFailed": "성적표를 불러올 수 없습니다",
+    "loading": "성적표를 불러오는 중",
     "notAttempted": "미참여",
     "summary": "학생 {{students}}명 · 시험 {{contests}}개",
     "title": "성적표"

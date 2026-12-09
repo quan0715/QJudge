@@ -1,5 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { useState } from "react";
 import { expect, it, vi } from "vitest";
+import { Dialog, DialogTitle } from "./Dialog";
 import { Switcher } from "./Switcher";
 
 const items = [{ id: "c1", label: "期中考", current: true }, { id: "c2", label: "期末考" }];
@@ -43,4 +45,27 @@ it("shows only the icon on a square trigger when given one", () => {
   fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false });
   fireEvent.click(screen.getByRole("menuitem", { name: "重新命名" }));
   expect(onSelect).toHaveBeenCalledWith("rename");
+});
+
+it("leaves the page clickable after an item opens a dialog that then closes", async () => {
+  function CreateFromMenu() {
+    const [open, setOpen] = useState(false);
+    return (
+      <>
+        <Switcher label="教室" items={[{ id: "create", label: "建立教室", action: true }]} onSelect={() => setOpen(true)} />
+        {open && (
+          <Dialog open onClose={() => setOpen(false)}>
+            <DialogTitle>建立教室</DialogTitle>
+            <button type="button" onClick={() => setOpen(false)}>建立</button>
+          </Dialog>
+        )}
+      </>
+    );
+  }
+  render(<CreateFromMenu />);
+  fireEvent.pointerDown(screen.getByRole("button", { name: "教室" }), { button: 0, ctrlKey: false });
+  fireEvent.click(screen.getByRole("menuitem", { name: "建立教室" }));
+  fireEvent.click(await screen.findByRole("button", { name: "建立" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  await waitFor(() => expect(document.body.style.pointerEvents).not.toBe("none"));
 });

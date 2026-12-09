@@ -49,6 +49,8 @@ import { EmptyState } from "@/shared/ui/EmptyState";
 import { EXAM_QUESTION_TYPE_ICON } from "@/shared/ui/examQuestionTypeVisual";
 import { Button, useAppShellSecondaryDocked } from "@/shared/ui/kit";
 import { QuestionListRail } from "@/features/contest/components/questionList/QuestionListRail";
+import { buildQuestionDeleteConfirm } from "@/features/contest/components/questionWorkbench/questionDeleteConfirm";
+import type { QuestionEditorTabId } from "@/features/contest/components/questionWorkbench/questionEditorTabs";
 import { ConfirmModal, useConfirmModal } from "@/shared/ui/modal";
 import { PublishCheckBar } from "./PublishCheckBar";
 import { PublishCheckDrawer } from "./PublishCheckDrawer";
@@ -104,6 +106,9 @@ export default function WorkbenchEditScreen({
   const railTitle = t("examWorkspace.sidebar.compose", "題目編輯");
   const { showToast } = useToast();
   const [params, setParams] = useSearchParams();
+  // A selection written after an awaited save must build on the URL as it is then, not as it was on click.
+  const latestParams = useRef(params);
+  latestParams.current = params;
   const [paper, setPaper] = useState<ExamPaper | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [checksOpen, setChecksOpen] = useState(false);
@@ -221,11 +226,12 @@ export default function WorkbenchEditScreen({
   }, []);
 
   const writeSelection = useCallback(
-    (id: string) => {
+    (id: string, tab?: QuestionEditorTabId) => {
       setParams(
-        (prev) => {
-          const next = new URLSearchParams(prev);
+        () => {
+          const next = new URLSearchParams(latestParams.current);
           next.set("edit_item", id);
+          if (tab) next.set("edit_tab", tab);
           return next;
         },
         { replace: true },
@@ -235,11 +241,11 @@ export default function WorkbenchEditScreen({
   );
 
   const select = useCallback(
-    async (id: string, keepReview = false) => {
+    async (id: string, keepReview = false, tab?: QuestionEditorTabId) => {
       try {
         await beforeLeave.current?.();
         if (!keepReview) setReview(null);
-        writeSelection(id);
+        writeSelection(id, tab);
         return true;
       } catch {
         /* The save action reports the error; stay on the draft. */
@@ -251,10 +257,11 @@ export default function WorkbenchEditScreen({
 
   useLayoutEffect(() => {
     if (mainRef.current) mainRef.current.scrollTop = 0;
-  }, [selectedBlockId]);
+  }, [selected]);
 
   const goIssue = async (item: ExamPublishIssueItem) => {
-    if (await select(item.questionId, true)) {
+    // Every publish issue (prompt, options, choice answer) lives on the content tab.
+    if (await select(item.questionId, true, "content")) {
       setReview({
         item,
         index: issues.findIndex(
@@ -400,20 +407,9 @@ export default function WorkbenchEditScreen({
             sum + (answerCountsByQuestion?.get(questionId)?.total ?? 0),
           0,
         );
-        const accepted = await confirm({
-          title: t("workbench.edit.deleteQuestion", "刪除這題"),
-          body:
-            answerCount > 0
-              ? t(
-                  "workbench.edit.deleteAnsweredConfirm",
-                  "已有 {{count}} 份作答，刪除後會一併移除。",
-                  { count: answerCount },
-                )
-              : t("workbench.edit.deleteConfirm", "確定刪除選取的題目或題組？"),
-          danger: true,
-          confirmLabel: t("workbench.edit.delete", "刪除"),
-          cancelLabel: t("workbench.edit.cancel", "取消"),
-        });
+        const accepted = await confirm(
+          buildQuestionDeleteConfirm(t, { count: answerCount, unit: "answers" }),
+        );
         if (!accepted) return;
         await structural(async () => {
           const parent = paper?.blocks.find(
@@ -544,11 +540,23 @@ export default function WorkbenchEditScreen({
 
   const currentBlock = paper.blocks.find((b) => b.id === selectedBlockId);
   const currentQuestion =
-    currentBlock?.kind === "question" ? currentBlock.question : undefined;
-  const questionRows = rows.filter((row) => row.kind !== "group");
-  const questionIndex = questionRows.findIndex((row) => row.key === currentQuestion?.id);
-  const previousQuestion = questionRows[questionIndex - 1];
-  const nextQuestion = questionRows[questionIndex + 1];
+    currentBlock?.kind === "question"
+      ? currentBlock.question
+      : selectedRow?.kind === "child"
+        ? currentBlock?.children.find((child) => child.id === selectedRow.key)
+        : undefined;
+  const parentRow =
+    selectedRow?.kind === "child" ? rows.find((row) => row.key === selectedRow.blockId) : undefined;
+  // Prev/next walks every question; a group joins the walk only while its own page is open.
+  const pageId = currentQuestion?.id ?? (currentBlock?.kind === "group" ? currentBlock.id : undefined);
+  const pageRows = rows.filter((row) => row.kind !== "group" || row.key === pageId);
+  const pageIndex = pageRows.findIndex((row) => row.key === pageId);
+  const previousQuestion = pageIndex >= 0 ? pageRows[pageIndex - 1] : undefined;
+  const nextQuestion = pageIndex >= 0 ? pageRows[pageIndex + 1] : undefined;
+  const navigate = (direction: "prev" | "next") => {
+    const target = direction === "prev" ? previousQuestion : nextQuestion;
+    if (target) void select(target.key);
+  };
 
   return (
     <div className={styles.root} data-rail-docked={railDocked || undefined}>
@@ -602,24 +610,24 @@ export default function WorkbenchEditScreen({
                   rows.find((r) => r.key === currentQuestion.id)?.label ?? ""
                 }
                 locked={answered}
-                workspace={workspace}
                 answerCounts={answerCountsByQuestion?.get(currentQuestion.id)}
                 actions={actions}
                 saveStatus={saveStatus}
                 registerFlush={registerFlush}
+                backLabel={parentRow?.label}
+                onBack={parentRow ? () => void select(parentRow.key) : undefined}
                 prevLabel={previousQuestion?.label}
                 nextLabel={nextQuestion?.label}
-                onNavigate={(direction) => {
-                  const target =
-                    direction === "prev" ? previousQuestion : nextQuestion;
-                  if (target) void select(target.key);
-                }}
+                onNavigate={navigate}
               />
             ) : currentBlock?.kind === "group" ? (
               <WorkbenchGroupEditor
                 key={currentBlock.id}
                 block={currentBlock}
                 label={rows.find((r) => r.key === currentBlock.id)?.label ?? ""}
+                prevLabel={previousQuestion?.label}
+                nextLabel={nextQuestion?.label}
+                onNavigate={navigate}
                 childLabels={
                   new Map(
                     rows
@@ -627,26 +635,13 @@ export default function WorkbenchEditScreen({
                       .map((r) => [r.key, r.label]),
                   )
                 }
-                locked={answered}
-                workspace={workspace}
-                expandedChildId={
-                  selectedRow?.kind === "child" ? selectedRow.key : null
-                }
-                onExpandChild={(id) => {
+                onOpenChild={(id) => {
                   setReview(null);
-                  writeSelection(id ?? currentBlock.id);
+                  writeSelection(id);
                 }}
-                highlightField={
-                  review &&
-                  !review.resolved &&
-                  review.item.questionId === selected
-                    ? review.item.field
-                    : undefined
-                }
                 actions={actions}
                 saveStatus={saveStatus}
                 registerFlush={registerFlush}
-                answerCountsByQuestion={answerCountsByQuestion}
               />
             ) : (
               <div className={styles.emptySheet}>

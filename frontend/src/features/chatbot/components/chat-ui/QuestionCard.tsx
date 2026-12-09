@@ -46,7 +46,7 @@ export function QuestionCard({
         <div className={styles.cardHeader}>
           <Help className={styles.headerIcon} />
           <span className={styles.headerLabel}>
-            {t("ui.agentQuestion", "AI 助教提問")}
+            {t("ui.agentQuestion", "小米提問")}
           </span>
         </div>
 

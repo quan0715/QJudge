@@ -33,6 +33,8 @@ import { HintField } from "./ContentSection";
 interface BasicInfoSectionProps {
   directEdit?: boolean;
   showTags?: boolean;
+  /** Title and hint are edited on the exam editor's content tab. */
+  hideContentFields?: boolean;
 }
 
 // Tag color mapping based on tag properties or index
@@ -65,7 +67,7 @@ const TAG_HEX_COLORS = [
  * BasicInfoSection - Form section for basic problem info
  * Uses AutoSaveField for field-level auto-save
  */
-const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({ directEdit = false, showTags = true }) => {
+const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({ directEdit = false, showTags = true, hideContentFields = false }) => {
   const { user } = useAuth();
   const isAdmin = user?.role === "admin" || (user as any)?.is_staff;
   const isTeacherOrAdmin =
@@ -188,6 +190,8 @@ const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({ directEdit = false,
 
   return (
     <Section title="基本資訊">
+      {!hideContentFields && (
+        <>
       <ActionRow label="題目標題" description="顯示於題目列表與題目頁面的標題" descriptionId="problem-title-help">
         <div style={{ width: "18rem" }}>
           <AutoSaveField name="title">
@@ -216,6 +220,8 @@ const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({ directEdit = false,
       </ActionRow>
 
       <HintField directEdit={directEdit} />
+        </>
+      )}
 
       <ActionRow label="難度">
         <div style={{ width: "10rem" }}>

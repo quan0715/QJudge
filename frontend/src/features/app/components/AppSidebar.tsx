@@ -1,6 +1,7 @@
 import { IconButton } from "@carbon/react";
 import { SidePanelClose, SidePanelOpen } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
+import { AiAssistantNavButton } from "./workspace/AiAssistantNavButton";
 import { SideMenu } from "./SideMenu";
 import styles from "./AppSidebar.module.scss";
 
@@ -28,6 +29,17 @@ export function AppSidebar({
       {/* ── Navigation ── */}
       <div className={styles.nav}>
         <SideMenu compact={compact} />
+      </div>
+
+      <div className={styles.assistantSlot}>
+        <AiAssistantNavButton
+          row={{
+            className: compact
+              ? styles.assistantRowCompact
+              : styles.assistantRow,
+            compact,
+          }}
+        />
       </div>
 
       <div className={styles.footer}>

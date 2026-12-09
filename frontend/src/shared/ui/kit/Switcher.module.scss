@@ -54,7 +54,7 @@ button.iconTrigger[data-state="open"] {
 
 /* Square sheet hanging from the bar: it drops in and fades out. */
 .menu {
-  z-index: 1000;
+  z-index: 9000;
   box-sizing: border-box;
   min-width: max(var(--radix-dropdown-menu-trigger-width), 240px);
   max-width: 420px;

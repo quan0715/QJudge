@@ -1,0 +1,453 @@
+.sidebar {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--qj-space-5);
+  min-width: 0;
+  min-height: 0;
+  color: var(--qj-text);
+  font-size: 14px;
+}
+
+/* Course Dossier Cover */
+.cover {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  padding: 2px 2px 4px;
+}
+
+.coverTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sidebar button.switchTrigger {
+  height: 28px;
+  max-width: none;
+  padding: 0 8px;
+  border-radius: var(--qj-radius-sm);
+  color: var(--qj-text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+
+  &:hover {
+    background: var(--qj-surface-hover);
+    color: var(--qj-text);
+  }
+}
+
+.courseTitle {
+  margin: 4px 0;
+  font-family: "IBM Plex Sans", var(--qj-font);
+  font-size: 26px;
+  font-weight: 300;
+  line-height: 34px;
+  letter-spacing: -0.02em;
+  color: var(--qj-text);
+  overflow-wrap: anywhere;
+}
+
+.quickCreate {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-sizing: border-box;
+  width: 100%;
+  height: 44px;
+  margin-top: 2px;
+  padding: 0 14px;
+  border: 1px solid var(--qj-border-strong);
+  border-radius: 0;
+  background: var(--qj-surface);
+  color: var(--qj-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  transition: background-color 150ms, color 150ms, border-color 150ms;
+
+  &:hover {
+    background: var(--qj-text);
+    color: var(--qj-surface);
+    border-color: var(--qj-text);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--qj-focus);
+    outline-offset: 2px;
+  }
+
+  svg {
+    flex: none;
+  }
+}
+
+/* Editorial Hairline Index Navigation */
+.nav {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--qj-border);
+  list-style: none;
+}
+
+.navItem {
+  border-bottom: 1px solid var(--qj-border);
+}
+
+.hoverArrow {
+  flex: none;
+  margin-inline-start: auto;
+  color: var(--qj-text);
+  opacity: 0;
+  transform: translate(-3px, 3px);
+  transition: opacity 160ms, transform 160ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 48px;
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  color: var(--qj-text-muted);
+  font-family: "IBM Plex Sans", var(--qj-font);
+  font-size: 18px;
+  font-weight: 300;
+  letter-spacing: -0.015em;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition: color 150ms, background-color 150ms;
+
+  &:hover {
+    background: color-mix(in srgb, var(--qj-text) 3%, transparent);
+    color: var(--qj-text);
+  }
+
+  &:hover .hoverArrow,
+  &:focus-visible .hoverArrow {
+    opacity: 1;
+    transform: translate(0, 0);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--qj-focus);
+    outline-offset: -2px;
+  }
+
+  &[aria-current="page"] {
+    color: var(--qj-text);
+    font-weight: 500;
+  }
+
+  svg {
+    flex: none;
+  }
+}
+
+.label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Live Context: Latest Announcements (student) */
+.announcementsBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.announcementsHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 2px;
+}
+
+.announcementsLabel {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--qj-text-muted);
+}
+
+.announcementsAll {
+  font-size: 12px;
+  color: var(--qj-text-secondary);
+  text-decoration: none;
+
+  &:hover {
+    color: var(--qj-text);
+    text-decoration: underline;
+  }
+}
+
+.announcementList {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--qj-border);
+  list-style: none;
+}
+
+.announcementItem {
+  border-bottom: 1px solid var(--qj-border);
+}
+
+.announcementBtn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 2px;
+  border: 0;
+  background: transparent;
+  color: var(--qj-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--qj-text);
+    background: color-mix(in srgb, var(--qj-text) 3%, transparent);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--qj-focus);
+    outline-offset: -2px;
+  }
+}
+
+.announcementTitle {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--qj-text-secondary);
+
+  .announcementBtn:hover & {
+    color: var(--qj-text);
+  }
+}
+
+.announcementTitleText {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pinIcon {
+  flex: none;
+  color: var(--qj-text-muted);
+}
+
+.announcementDate {
+  flex: none;
+  font-size: 11px;
+  color: var(--qj-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Editorial Hairline Workspace Tools & Account Footer */
+.tools {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin-top: auto;
+  padding-top: 0;
+  border-top: 1px solid var(--qj-border);
+}
+
+.toolRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 40px;
+  padding: 0 2px;
+  border: 0;
+  border-bottom: 1px solid var(--qj-border);
+  border-radius: 0;
+  background: transparent;
+  color: var(--qj-text-muted);
+  font-family: "IBM Plex Sans", var(--qj-font);
+  font-size: 14px;
+  font-weight: 300;
+  letter-spacing: -0.01em;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 150ms, color 150ms;
+
+  &:hover {
+    background: color-mix(in srgb, var(--qj-text) 3%, transparent);
+    color: var(--qj-text);
+  }
+
+  &:hover .hoverArrow,
+  &:focus-visible .hoverArrow {
+    opacity: 1;
+    transform: translate(0, 0);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--qj-focus);
+    outline-offset: -2px;
+  }
+
+  &[aria-current="page"],
+  &[aria-pressed="true"] {
+    background: transparent;
+    color: var(--qj-text);
+    font-weight: 500;
+  }
+
+  &[aria-current="page"] .hoverArrow,
+  &[aria-pressed="true"] .hoverArrow {
+    opacity: 0;
+  }
+
+  > span {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  svg {
+    flex: none;
+  }
+}
+
+.toolLabel {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sidebar button.account {
+  justify-content: flex-start;
+  width: 100%;
+  max-width: none;
+  height: 48px;
+  padding: 0 4px;
+  border-radius: var(--qj-radius-sm);
+  white-space: nowrap;
+  margin-top: calc(var(--qj-space-2) * -1);
+}
+
+/* Collapsed 64px Icon Rail */
+.railTop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.iconCreate {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--qj-radius-sm);
+  background: var(--qj-button);
+  color: var(--qj-on-button);
+  cursor: pointer;
+  transition: background-color 150ms;
+
+  &:hover {
+    background: var(--qj-button-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--qj-focus);
+    outline-offset: 2px;
+  }
+}
+
+.sidebar[data-collapsed] {
+  align-items: center;
+  gap: var(--qj-space-4);
+
+  .nav,
+  .tools {
+    align-items: center;
+    width: 100%;
+    border-top: 0;
+  }
+
+  .nav {
+    gap: 2px;
+  }
+
+  .navItem {
+    border-bottom: 0;
+  }
+
+  .tools {
+    gap: 2px;
+    padding-top: var(--qj-space-3);
+    border-top: 1px solid var(--qj-border);
+  }
+
+  .row,
+  .toolRow {
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border-bottom: 0;
+    border-radius: var(--qj-radius-sm);
+  }
+
+  .row[aria-current="page"],
+  .toolRow[aria-current="page"],
+  .toolRow[aria-pressed="true"] {
+    background: var(--qj-surface-selected);
+    color: var(--qj-text);
+  }
+}
+
+.sidebar button.iconSwitch {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--qj-radius-sm);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hoverArrow {
+    transition: none;
+    transform: none;
+  }
+}

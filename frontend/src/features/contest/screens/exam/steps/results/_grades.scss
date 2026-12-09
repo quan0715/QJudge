@@ -1,0 +1,46 @@
+@use "sass:map";
+
+/* Grades read as a soft traffic light: red below 40%, yellow up to the pass line, light green to 80%, green from there.
+   Each hue is mixed into the surface, so a page full of them stays calm in light and dark alike. */
+$hues: (
+  low: var(--qj-danger),
+  mid: var(--qj-warning),
+  pass: var(--qj-success),
+  high: var(--qj-success),
+);
+
+/* The two greens share a hue; the lower one is drawn at about two thirds the strength. */
+$weights: (
+  low: 1,
+  mid: 1,
+  pass: 0.65,
+  high: 1,
+);
+
+$bands: map.keys($hues);
+
+/* A tint behind text; a mark is a small solid shape such as a block, bar or swatch. */
+@function tint($band, $strength: 14%) {
+  @return color-mix(in srgb, map.get($hues, $band) calc($strength * map.get($weights, $band)), var(--qj-surface));
+}
+
+@function mark($band) {
+  @return color-mix(in srgb, map.get($hues, $band) calc(62% * map.get($weights, $band)), var(--qj-surface));
+}
+
+@mixin tints($property: background, $strength: 14%) {
+  @each $band in $bands {
+    &[data-grade="#{$band}"] {
+      #{$property}: tint($band, $strength);
+    }
+  }
+}
+
+/* One fill per answer outcome: a full answer reads green like a high grade, partial yellow, zero red, blank and pending grey. */
+$outcome-fills: (
+  full: mark(high),
+  partial: mark(mid),
+  zero: mark(low),
+  blank: var(--qj-border-strong),
+  pending: var(--qj-surface-selected),
+);

@@ -22,3 +22,8 @@ it("names problem controls and preserves their editing callbacks", () => {
   fireEvent.change(difficulty, {target:{value:"hard"}});
   expect(save).toHaveBeenCalledWith("difficulty", "hard");
 });
+it("leaves title and hint to the content tab when asked", () => {
+  render(<BasicInfoSection showTags={false} hideContentFields />);
+  expect(screen.queryByRole("textbox", {name: "題目標題"})).toBeNull();
+  expect(screen.getByRole("combobox", {name:"難度"})).toBeInTheDocument();
+});
