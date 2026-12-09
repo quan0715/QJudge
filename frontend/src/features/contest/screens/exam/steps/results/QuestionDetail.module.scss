@@ -1,0 +1,127 @@
+@use "../../../../../../shared/ui/kit/tokens" as tokens;
+
+$ease-out: cubic-bezier(0.2, 0, 0, 1);
+
+/* Side panel: slides in over the page's right edge, full height like the student drawer, and leaves the list usable beside it. */
+.panel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 900;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: min(560px, 100vw);
+  border-left: 1px solid var(--qj-border);
+  background: var(--qj-surface);
+  color: var(--qj-text);
+  font-family: var(--qj-font);
+  box-shadow: -16px 0 40px -16px rgb(16 24 40 / 20%);
+  outline: none;
+  /* Portalled outside the shell, so it maps Carbon's tokens itself to follow the theme. */
+  @include tokens.qj-carbon-remap;
+
+  @media (max-width: 640px) {
+    width: 100vw;
+    border-left: 0;
+  }
+
+  &[data-state="open"] {
+    animation: panel-in 240ms $ease-out;
+  }
+
+  &[data-state="closed"] {
+    animation: panel-out 160ms ease-in forwards;
+  }
+
+  :global([data-carbon-theme="g100"]) & {
+    box-shadow: -16px 0 40px -16px rgb(0 0 0 / 70%);
+  }
+}
+
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translateX(32px);
+  }
+}
+
+@keyframes panel-out {
+  to {
+    opacity: 0;
+    transform: translateX(32px);
+  }
+}
+
+.titleNumber {
+  margin-inline-end: var(--qj-space-2);
+  font-family: var(--qj-font-numeral);
+  font-variant-numeric: tabular-nums;
+}
+
+.panelBody {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--qj-space-5) var(--qj-space-6) var(--qj-space-7);
+  animation: body-in 220ms $ease-out;
+
+  @media (max-width: 640px) {
+    padding: var(--qj-space-4) var(--qj-space-4) var(--qj-space-6);
+  }
+}
+
+@keyframes body-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+.panelAverage {
+  margin: 0;
+  font-family: var(--qj-font-numeral);
+  font-size: 17px;
+  line-height: 24px;
+
+  &[data-tone="low"] {
+    color: var(--qj-warning);
+  }
+}
+
+.panelMeta {
+  margin: var(--qj-space-1) 0 0;
+  font-size: 13px;
+  color: var(--qj-text-secondary);
+}
+
+.panelSection {
+  margin-top: var(--qj-space-6);
+  padding-top: var(--qj-space-5);
+  border-top: 1px solid var(--qj-border);
+
+  h3 {
+    margin: 0 0 var(--qj-space-3);
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--qj-text-secondary);
+  }
+}
+
+.fullPrompt {
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.distribution {
+  display: flex;
+  flex-direction: column;
+  gap: var(--qj-space-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel[data-state],
+  .panelBody {
+    animation: none;
+  }
+}

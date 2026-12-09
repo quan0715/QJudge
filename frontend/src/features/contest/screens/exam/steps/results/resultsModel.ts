@@ -213,3 +213,8 @@ export function sortOverview<T extends Pick<ResultsQuestion, "rate" | "unanswere
 export function formatBandLabel(rangeLabel: string): string {
   return rangeLabel.replaceAll("%", "").replace("-", "–");
 }
+
+/** One-line preview text: code fences dropped, whitespace collapsed, code itself kept. */
+export const previewText = (markdown: string) => markdown.replace(/```[\w-]*|~~~[\w-]*/g, " ").replace(/\s+/g, " ").trim();
+
+export const isScored = (question: ResultsQuestion) => question.counted && question.average !== null && question.rate !== null;
