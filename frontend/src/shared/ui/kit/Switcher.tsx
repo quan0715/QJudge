@@ -52,7 +52,7 @@ export function Switcher({ label, description, leading, icon, align = "start", s
     </DropdownMenu.Item>
   );
   return (
-    <DropdownMenu.Root>
+    <DropdownMenu.Root modal={false}>
       <DropdownMenu.Trigger asChild>
         {icon ? (
           <ToolbarSegment square disabled={disabled} className={[styles.iconTrigger, className].filter(Boolean).join(" ")} aria-label={label} title={label} data-testid={triggerTestId}>
