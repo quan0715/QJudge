@@ -162,33 +162,6 @@
   gap: 20px;
 }
 
-.titleInput {
-  width: 100%;
-  padding: 4px 0;
-  border: 1px solid transparent;
-  border-radius: var(--qj-radius-sm);
-  background: transparent;
-  color: var(--qj-text);
-  font: inherit;
-  font-size: 1.25rem;
-  font-weight: 500;
-
-  &:hover {
-    background: var(--qj-surface-muted);
-  }
-
-  &:focus {
-    outline: none;
-    border-color: var(--qj-focus);
-  }
-}
-
-.fieldError {
-  margin: 4px 0 0;
-  font-size: 0.75rem;
-  color: var(--qj-danger);
-}
-
 .contentSection {
   display: flex;
   flex-direction: column;

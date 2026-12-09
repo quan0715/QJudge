@@ -9,6 +9,7 @@ import { QuestionEditorFrame } from "@/features/contest/components/questionWorkb
 import { formatScoreCompact } from "@/shared/utils/scoreFormat";
 import { WorkbenchQuestionTypeMenu } from "./WorkbenchQuestionTypeMenu";
 import styles from "./WorkbenchEdit.module.scss";
+import { QuestionTitleInput } from "@/features/contest/components/questionWorkbench/QuestionTitleInput";
 import { promptSummary } from "./editRailModel";
 
 export interface WorkbenchGroupEditorProps {
@@ -111,25 +112,9 @@ export function WorkbenchGroupEditor({
     short_answer: "簡答題",
     essay: "問答題",
   };
-  const titleId = `group-title-${block.id}`;
 
   const content = (
     <>
-      <div className={styles.groupSettings}>
-        <div className={styles.textFieldWrap}>
-          <label htmlFor={titleId} className={styles.textFieldLabel}>
-            {t("workbench.edit.groupTitle", "題組標題")}
-          </label>
-          <input
-            id={titleId}
-            type="text"
-            className={styles.textInput}
-            value={form.title}
-            onChange={(event) => setForm((p) => ({ ...p, title: event.target.value }))}
-          />
-        </div>
-      </div>
-
       <section className={styles.field} aria-label={t("workbench.edit.sharedStem", "共同題幹")}>
         <div className={styles.sectionHead}>
           <h2>{t("workbench.edit.sharedStem", "共同題幹")}</h2>
@@ -186,7 +171,14 @@ export function WorkbenchGroupEditor({
   return (
     <QuestionEditorFrame
       label={label}
-      typeLabel={t("workbench.edit.addGroup", "題組")}
+      title={
+        <QuestionTitleInput
+          label={t("workbench.edit.groupTitle", "題組標題")}
+          placeholder={t("workbench.edit.addGroup", "題組")}
+          value={form.title}
+          onChange={(title) => setForm((p) => ({ ...p, title }))}
+        />
+      }
       status={<EditSaveStatus status={saveStatus} />}
       onDelete={() => void actions.remove(block.id)}
       deleteLabel={t("workbench.edit.deleteGroup", "刪除題組")}

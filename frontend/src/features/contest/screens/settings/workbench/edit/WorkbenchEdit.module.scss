@@ -298,42 +298,6 @@
   gap: 8px;
 }
 
-/* Group editor (flat hairline layout) */
-.groupSettings {
-  display: flex;
-  flex-direction: column;
-}
-
-.textFieldWrap {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.textFieldLabel {
-  font-size: 0.8125rem;
-  font-weight: 500;
-  color: var(--qj-text-secondary);
-}
-
-.textInput {
-  width: 100%;
-  box-sizing: border-box;
-  padding: 8px 12px;
-  border-radius: var(--qj-radius-sm);
-  border: 1px solid var(--qj-border-strong);
-  background: var(--qj-surface);
-  color: var(--qj-text);
-  font: inherit;
-  font-size: 0.9375rem;
-  font-weight: 400;
-
-  &:focus {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: -1px;
-  }
-}
-
 .childListHeader {
   display: flex;
   justify-content: space-between;

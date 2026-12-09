@@ -48,28 +48,6 @@ const CodingContentTab: React.FC = () => {
 
   return (
     <div className={styles.contentTab}>
-      <AutoSaveField name="title">
-        {({ field, invalid, error, onAutoSaveChange, onAutoSaveBlur }) => (
-          <div>
-            <input
-              className={styles.titleInput}
-              aria-label={t("examEditor.problemTitle", "題目標題")}
-              placeholder={t("examEditor.codingProblemUntitled", "未定標題的程式題")}
-              aria-invalid={invalid || undefined}
-              value={String(field.value ?? "")}
-              onChange={(event) => {
-                field.onChange(event);
-                onAutoSaveChange(event.target.value);
-              }}
-              onBlur={() => {
-                field.onBlur();
-                onAutoSaveBlur();
-              }}
-            />
-            {invalid && <p className={styles.fieldError}>{error}</p>}
-          </div>
-        )}
-      </AutoSaveField>
       <MarkdownSection
         name="translationZh.description"
         label={t("examEditor.problemDescription", "題目描述")}

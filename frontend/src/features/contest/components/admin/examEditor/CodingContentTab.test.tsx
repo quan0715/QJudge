@@ -76,9 +76,9 @@ describe("CodingContentTab", () => {
     expect(write).toHaveBeenCalledWith("translationZh.description", "Quick edit");
   });
 
-  it("edits the title in place", () => {
+  it("leaves the title to the header", () => {
     render(<Harness write={vi.fn().mockResolvedValue(undefined)} />);
-    expect(screen.getByRole("textbox", { name: "題目標題" })).toHaveValue("Save Xiao Bai");
+    expect(screen.queryByRole("textbox", { name: "題目標題" })).toBeNull();
   });
 
   it("shows samples read-only and hides hidden cases", () => {

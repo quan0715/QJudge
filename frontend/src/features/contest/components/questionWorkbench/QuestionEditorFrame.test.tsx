@@ -1,7 +1,8 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import { QuestionEditorFrame, type QuestionEditorFrameProps } from "./QuestionEditorFrame";
+import { QuestionTitleInput } from "./QuestionTitleInput";
 
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({
@@ -18,15 +19,22 @@ const tabs: QuestionEditorFrameProps["tabs"] = [
 function renderFrame(props: Partial<QuestionEditorFrameProps> = {}, search = "") {
   return render(
     <MemoryRouter initialEntries={[`/compose${search}`]}>
-      <QuestionEditorFrame label="2." typeLabel="題組" tabs={tabs} {...props} />
+      <QuestionEditorFrame label="2." tabs={tabs} {...props} />
     </MemoryRouter>,
   );
 }
 
 describe("QuestionEditorFrame", () => {
-  it("names the question by its number and type only", () => {
-    renderFrame();
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/^2\.\s*題組$/);
+  it("edits the title right in the header", () => {
+    const onChange = vi.fn();
+    renderFrame({
+      title: <QuestionTitleInput label="題組標題" value="Shared task" onChange={onChange} />,
+    });
+    const heading = screen.getByRole("heading", { level: 1 });
+    const input = within(heading).getByRole("textbox", { name: "題組標題" });
+    expect(input).toHaveValue("Shared task");
+    fireEvent.change(input, { target: { value: "Renamed" } });
+    expect(onChange).toHaveBeenCalledWith("Renamed");
   });
 
   it("puts the type picker beside the number instead of a type name", () => {

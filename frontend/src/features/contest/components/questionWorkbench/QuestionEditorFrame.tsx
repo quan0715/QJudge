@@ -8,8 +8,8 @@ import styles from "./QuestionWorkbench.module.scss";
 
 export interface QuestionEditorFrameProps {
   label: string;
-  /** The question type as text, when the type cannot be changed here (groups, coding). */
-  typeLabel?: string;
+  /** The question's own title, edited in the header (groups, coding). */
+  title?: ReactNode;
   typeControl?: ReactNode;
   badges?: ReactNode;
   status?: ReactNode;
@@ -34,7 +34,7 @@ export interface QuestionEditorFrameProps {
 /** One editor layout for every question type: header, tabs, score, navigation. */
 export function QuestionEditorFrame({
   label,
-  typeLabel,
+  title,
   typeControl,
   badges,
   status,
@@ -76,7 +76,7 @@ export function QuestionEditorFrame({
         <div className={styles.headerIdentity}>
           <h1>
             <span className={styles.questionLabel}>{label}</span>
-            {typeLabel && <span className={styles.questionType}>{typeLabel}</span>}
+            {title}
           </h1>
           {typeControl}
           {badges}

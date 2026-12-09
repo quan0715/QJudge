@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { FormProvider, useForm } from "react-hook-form";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
@@ -23,6 +23,9 @@ vi.mock("@/features/problems/contexts/ProblemEditContext", () => ({
   useProblemEdit: () => ({ autoSave }),
 }));
 vi.mock("./CodingContentTab", () => ({ default: () => <p>content tab body</p> }));
+vi.mock("./CodingTitleField", () => ({
+  default: () => <input aria-label="題目標題" defaultValue="Sum" />,
+}));
 vi.mock("@/features/problems/components/edit/problemForm/sections/TestCasesSection", () => ({
   default: () => <p>test cases body</p>,
 }));
@@ -75,9 +78,11 @@ describe("CodingProblemTabbedEditor", () => {
     expect(screen.getByText("languages body")).toBeInTheDocument();
   });
 
-  it("shows the number, type and difficulty in the header, not the title", () => {
+  it("edits the title and shows the difficulty in the header", () => {
     render(<Harness />);
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/^A\.\s*程式題$/);
+    const heading = screen.getByRole("heading", { level: 1 });
+    expect(heading).toHaveTextContent(/^A\./);
+    expect(within(heading).getByRole("textbox", { name: "題目標題" })).toHaveValue("Sum");
     expect(screen.getByText("Easy")).toBeInTheDocument();
   });
 
