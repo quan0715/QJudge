@@ -3,9 +3,9 @@ import { Checkmark, Edit } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import { MarkdownField } from "@/shared/ui/markdown/markdownEditor";
 import MarkdownRenderer from "@/shared/ui/markdown/MarkdownRenderer";
-import styles from "./WorkbenchEdit.module.scss";
+import styles from "./ClickToEditMarkdown.module.scss";
 
-export default function WorkbenchMarkdownField({
+export default function ClickToEditMarkdown({
   id,
   labelText,
   value,
@@ -16,6 +16,7 @@ export default function WorkbenchMarkdownField({
   suffix,
   placeholder,
   minHeight = "128px",
+  flat = false,
 }: {
   id: string;
   labelText: string;
@@ -27,6 +28,8 @@ export default function WorkbenchMarkdownField({
   suffix?: ReactNode;
   placeholder?: string;
   minHeight?: string;
+  /** Drop the hover box, e.g. inside an option row. */
+  flat?: boolean;
 }) {
   const { t } = useTranslation("contest");
   const [source, setSource] = useState(false);
@@ -65,7 +68,7 @@ export default function WorkbenchMarkdownField({
 
   return (
     <div
-      className={[styles.markdownSurface, !disabled ? styles.markdownEditable : ""]
+      className={[styles.markdownSurface, !disabled ? styles.markdownEditable : "", flat ? styles.markdownFlat : ""]
         .filter(Boolean)
         .join(" ")}
     >

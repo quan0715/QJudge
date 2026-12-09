@@ -63,7 +63,7 @@ vi.mock("./WorkbenchEditRail", async (original) => {
     },
   };
 });
-vi.mock("./WorkbenchMarkdownField", () => ({
+vi.mock("@/features/contest/components/questionWorkbench/ClickToEditMarkdown", () => ({
   default: ({
     value,
     onChange,
@@ -190,19 +190,23 @@ describe("edit container", () => {
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "下一題 2(a)." })); });
     await waitFor(() => expect(screen.getByRole("textbox", { name: "題目敘述" })).toHaveValue("Prompt c1"));
   });
-  it("opens a linked child inside its group", async () => {
+  it("opens a child question as a full page", async () => {
     await setup("edit_item=c1");
     const main = screen.getByRole("main");
-    expect(within(main).getByRole("textbox", { name: "共同題幹" })).toHaveValue(
-      "Shared stem",
-    );
-    expect(within(main).getByRole("textbox", { name: "題目敘述" })).toHaveValue(
-      "Prompt c1",
-    );
+    expect(within(main).getByRole("heading", { level: 1 })).toHaveTextContent("2(a).");
+    expect(within(main).getByRole("textbox", { name: "題目敘述" })).toHaveValue("Prompt c1");
+    expect(within(main).queryByRole("textbox", { name: "共同題幹" })).toBeNull();
     expect(mocks.rail?.activeKey).toBe("c1");
-    expect(
-      within(main).getByRole("navigation", { name: "子題導覽" }),
-    ).toBeInTheDocument();
+    fireEvent.click(within(main).getByRole("button", { name: "回到 2." }));
+    await waitFor(() => expect(mocks.rail?.activeKey).toBe("g"));
+    expect(await screen.findByRole("textbox", { name: "共同題幹" })).toHaveValue("Shared stem");
+  });
+  it("walks prev and next through group children", async () => {
+    await setup("edit_item=c1");
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "下一題 2(b)." })); });
+    await waitFor(() => expect(mocks.rail?.activeKey).toBe("c2"));
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: /^下一題 3/ })); });
+    await waitFor(() => expect(mocks.rail?.activeKey).toBe("q2"));
   });
   it("waits for the open child to save before jumping to another child", async () => {
     let finishSave: () => void = () => {};
@@ -216,7 +220,7 @@ describe("edit container", () => {
     const saved = paperFixture();
     saved.questions[1].prompt = "Saved before switching";
     mocks.getExamPaper.mockResolvedValue(saved);
-    fireEvent.click(screen.getByRole("button", { name: "編輯 2(b)." }));
+    fireEvent.click(screen.getByRole("button", { name: "下一題 2(b)." }));
     await waitFor(() =>
       expect(mocks.updateExamPaperBlock).toHaveBeenCalledWith(
         "c1", "c1",
@@ -233,6 +237,29 @@ describe("edit container", () => {
       expect(screen.getByRole("textbox", { name: "題目敘述" })).toHaveValue("Prompt c2"),
     );
     expect(mocks.rail?.activeKey).toBe("c2");
+  });
+  it("walks from a group page to the question before it and to its first child", async () => {
+    await setup("edit_item=g");
+    expect(await screen.findByRole("textbox", { name: "共同題幹" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^上一題 1/ })).toBeEnabled();
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "下一題 2(a)." })); });
+    await waitFor(() => expect(mocks.rail?.activeKey).toBe("c1"));
+  });
+  it("keeps a tab picked while the previous question is still saving", async () => {
+    let finishSave: () => void = () => {};
+    mocks.updateExamPaperBlock.mockImplementationOnce(
+      () => new Promise<void>((resolve) => { finishSave = resolve; }),
+    );
+    await setup("edit_item=c1");
+    fireEvent.change(screen.getByRole("textbox", { name: "題目敘述" }), {
+      target: { value: "Saved before switching" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "下一題 2(b)." }));
+    await waitFor(() => expect(mocks.updateExamPaperBlock).toHaveBeenCalled());
+    fireEvent.click(screen.getByRole("tab", { name: "評分" }));
+    await act(async () => finishSave());
+    await waitFor(() => expect(mocks.rail?.activeKey).toBe("c2"));
+    expect(screen.getByTestId("current-location").textContent).toContain("edit_tab=grading");
   });
   it("opens a child publish issue inside its group and highlights the answer field", async () => {
     const paper = paperFixture();
@@ -251,21 +278,38 @@ describe("edit container", () => {
       ),
     );
     await screen.findByRole("navigation", { name: "發布前檢查導覽" });
-    expect(await screen.findByRole("textbox", { name: "共同題幹" })).toHaveValue(
-      "Shared stem",
+    await waitFor(() =>
+      expect(screen.getByRole("textbox", { name: "題目敘述" })).toHaveValue("Prompt c2"),
     );
-    expect(screen.getByRole("textbox", { name: "題目敘述" })).toHaveValue("Prompt c2");
+    expect(screen.queryByRole("textbox", { name: "共同題幹" })).toBeNull();
     expect(
       within(screen.getByRole("region", { name: "選項與正確答案" })).getByText(
         "改好後這一項會自動消失",
       ),
     ).toBeInTheDocument();
   });
-  it("reorders children within the group editor", async () => {
-    await setup("edit_item=c1");
+  it("jumps to the content tab for a publish issue", async () => {
+    const paper = paperFixture();
+    paper.questions[0].correctAnswer = null;
+    mocks.getExamPaper.mockResolvedValue(paper);
+    await setup("edit_item=q2&edit_tab=grading");
     fireEvent.click(
-      within(screen.getByRole("main")).getByRole("button", { name: "下移", exact: true }),
+      within(screen.getByRole("region", { name: "發布前檢查" })).getByRole("button", { name: "查看" }),
     );
+    fireEvent.click(
+      within(await screen.findByRole("complementary", { name: "發布前檢查" })).getByRole("button", {
+        name: /1..*Prompt q1/,
+      }),
+    );
+    await waitFor(() =>
+      expect(screen.getByRole("tab", { name: "題目" })).toHaveAttribute("aria-selected", "true"),
+    );
+    expect(screen.getByTestId("current-location").textContent).toContain("edit_item=q1");
+    expect(screen.getByRole("region", { name: "選項與正確答案" })).toBeInTheDocument();
+  });
+  it("reorders children from the question list", async () => {
+    await setup("edit_item=c1");
+    fireEvent.keyDown(screen.getAllByRole("button", { name: /拖曳排序/ })[2], { key: "ArrowDown" });
     await waitFor(() =>
       expect(mocks.reorderExamPaperBlocks).toHaveBeenCalledWith("c1", [
         { kind: "question", id: "q1" },
@@ -293,7 +337,7 @@ describe("edit container", () => {
     );
     await waitFor(() => expect(mocks.rail?.activeKey).toBe("g"));
     expect(
-      screen.getByRole("textbox", { name: "共同題幹" }),
+      await screen.findByRole("textbox", { name: "共同題幹" }),
     ).toBeInTheDocument();
     await waitFor(() =>
       expect(screen.queryByRole("textbox", { name: "題目敘述" })).toBeNull(),
@@ -465,18 +509,14 @@ it("stays on a fixed issue until the teacher moves on, then closes when all are 
   expect(
     screen.getByRole("navigation", { name: "發布前檢查導覽" }),
   ).toHaveTextContent("已修好，還有 1 項");
-  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-    "Prompt q1",
-  );
+  expect(screen.getByRole("textbox", { name: "題目敘述" })).toHaveValue("Prompt q1");
   expect(screen.queryByText("改好後這一項會自動消失")).toBeNull();
   expect(screen.getByRole("button", { name: "上一項" })).toBeDisabled();
   fireEvent.click(screen.getByRole("button", { name: "下一項" }));
   await act(async () => {
     await vi.advanceTimersByTimeAsync(0);
   });
-  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-    "New question",
-  );
+  expect(screen.getByRole("textbox", { name: "題目敘述" })).toHaveValue("New question");
   expect(
     screen.getByRole("navigation", { name: "發布前檢查導覽" }),
   ).toHaveTextContent("1/1");
@@ -507,7 +547,7 @@ it("keeps the initial question selected after reordering the first block", async
   fireEvent.keyDown(screen.getAllByRole("button", { name: /拖曳排序/ })[0], { key: "ArrowDown" });
   await waitFor(() => expect(mocks.reorderExamPaperBlocks).toHaveBeenCalled());
   await waitFor(() =>
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Prompt q1"),
+    expect(screen.getByRole("textbox", { name: "題目敘述" })).toHaveValue("Prompt q1"),
   );
 });
 
@@ -535,9 +575,7 @@ it("ends publish review when another item is selected from the rail", async () =
     ).toBeNull(),
   );
   await waitFor(() =>
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-      "Shared task",
-    ),
+    expect(screen.getByRole("textbox", { name: "題組標題" })).toHaveValue("Shared task"),
   );
 });
 
@@ -586,14 +624,12 @@ describe("locked unsaved edits", () => {
   it("confirms discarding a child only once before opening another child", async () => {
     await setup("edit_item=c1");
     fireEvent.click(screen.getByRole("radio", { name: "B" }));
-    fireEvent.click(screen.getByRole("button", { name: "編輯 2(b)." }));
+    fireEvent.click(screen.getByRole("button", { name: "下一題 2(b)." }));
     const dialog = await findDiscardDialog();
     await act(async () => {
       fireEvent.click(within(dialog).getByRole("button", { name: /捨棄變更$/ }));
     });
-    await waitFor(() =>
-      expect(screen.getByRole("button", { name: "編輯 2(b)." })).toHaveAttribute("aria-pressed", "true"),
-    );
+    await waitFor(() => expect(mocks.rail?.activeKey).toBe("c2"));
     expect(mocks.confirmOpen).toBe(false);
     expect(mocks.confirmCount).toBe(1);
     expect(mocks.updateExamPaperBlock).not.toHaveBeenCalled();
@@ -606,9 +642,7 @@ describe("locked unsaved edits", () => {
     });
     let dialog = await findDiscardDialog();
     fireEvent.click(within(dialog).getByRole("button", { name: "留在這題" }));
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-      "Prompt q1",
-    );
+    expect(screen.getByRole("textbox", { name: "題目敘述" })).toHaveValue("Prompt q1");
     expect(screen.getByRole("radio", { name: "B" })).toBeChecked();
     await act(async () => {
       void mocks.rail!.onSelect("q2");
@@ -616,9 +650,7 @@ describe("locked unsaved edits", () => {
     dialog = await findDiscardDialog();
     fireEvent.click(within(dialog).getByRole("button", { name: /捨棄變更$/ }));
     await waitFor(() =>
-      expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-        "Prompt q2",
-      ),
+      expect(screen.getByRole("textbox", { name: "題目敘述" })).toHaveValue("Prompt q2"),
     );
     expect(mocks.updateExamPaperBlock).not.toHaveBeenCalled();
   });
@@ -628,9 +660,7 @@ describe("locked unsaved edits", () => {
       await mocks.rail!.onSelect("q2");
     });
     expect(screen.queryByText("要捨棄未儲存的變更嗎？")).toBeNull();
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-      "Prompt q2",
-    );
+    expect(screen.getByRole("textbox", { name: "題目敘述" })).toHaveValue("Prompt q2");
   });
   it("asks before leaving a group whose open child has unsaved changes", async () => {
     await setup("edit_item=g");
@@ -642,9 +672,7 @@ describe("locked unsaved edits", () => {
     });
     const dialog = await findDiscardDialog();
     fireEvent.click(within(dialog).getByRole("button", { name: "留在這題" }));
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-      "Shared task",
-    );
+    expect(screen.getByRole("textbox", { name: "題目敘述" })).toHaveValue("Prompt c1");
   });
 });
 

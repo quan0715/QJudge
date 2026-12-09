@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import type { ToolbarSaveStatus } from "@/features/contest/components/admin/examEditor/hooks/useToolbarSaveStatus";
-import styles from "./WorkbenchEdit.module.scss";
+import styles from "./QuestionWorkbench.module.scss";
 
 export function EditSaveStatus({ status }: { status: ToolbarSaveStatus }) {
   const { t } = useTranslation("contest");

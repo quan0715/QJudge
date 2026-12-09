@@ -7,6 +7,10 @@ import type {
 import { buildPaperQuestionLabels, formatPaperQuestionLabel } from "@/features/contest/domain/paperQuestionLabels";
 import type { PaperRowRef } from "@/features/contest/domain/paperMoveModel";
 import type { ExamPublishIssueItem } from "@/features/contest/domain/examPublishIssues";
+
+/** A prompt's first non-empty line without Markdown marks, for lists. */
+export const promptSummary = (prompt: string) =>
+  (prompt.split("\n").find((line) => line.trim()) ?? "").replace(/[#*_`>]/g, "").trim();
 export interface EditRailRow extends PaperRowRef {
   key: string;
   label: string;
@@ -65,9 +69,7 @@ export function buildEditRailRows(
         blockId: b.id,
         questionId: q.id,
         label: formatPaperQuestionLabel(labels.get(q.id)?.label ?? number),
-        title: (q.prompt.split("\n").find((line) => line.trim()) ?? "")
-          .replace(/[#*_`>]/g, "")
-          .trim(),
+        title: promptSummary(q.prompt),
         questionType: q.questionType,
         typeText: t(
           `common:questionType.label.${q.questionType}`,

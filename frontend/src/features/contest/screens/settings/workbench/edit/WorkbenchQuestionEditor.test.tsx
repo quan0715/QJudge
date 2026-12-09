@@ -1,11 +1,13 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import type { ReactElement } from "react";
+import { act, fireEvent, render as rtlRender, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { questionFixture } from "./workbenchEdit.fixture";
 import type { WorkbenchEditActions } from "./WorkbenchEditScreen";
 import { WorkbenchQuestionEditor } from "./WorkbenchQuestionEditor";
 import { ExamEditGuard } from "@/features/contest/screens/exam/ExamEditGuard";
 
-vi.mock("./WorkbenchMarkdownField", () => ({
+vi.mock("@/features/contest/components/questionWorkbench/ClickToEditMarkdown", () => ({
   default: ({
     value,
     onChange,
@@ -28,6 +30,9 @@ vi.mock("react-i18next", () => ({
       fallback.replace(/\{\{(\w+)\}\}/g, (_, k) => String(values?.[k] ?? "")),
   }),
 }));
+
+const render = (ui: ReactElement, search = "") =>
+  rtlRender(<MemoryRouter initialEntries={[`/compose${search}`]}>{ui}</MemoryRouter>);
 
 const actions = (): WorkbenchEditActions => ({
   saveQuestion: vi.fn().mockResolvedValue(undefined),
@@ -153,6 +158,7 @@ it("allows wording edits after attempts and discards unsaved grading edits", asy
   );
   expect(screen.getByRole("textbox", { name: "題目敘述" })).toBeEnabled();
   expect(screen.getByRole("button", { name: "問答題" })).toBeDisabled();
+  fireEvent.click(screen.getByRole("tab", { name: "評分" }));
   fireEvent.change(screen.getByRole("textbox", { name: "評分參考答案" }), {
     target: { value: "Changed" },
   });
@@ -208,4 +214,29 @@ it("saves an in-place option correction without sending the answer key", async (
   expect(props.actions.saveQuestion).toHaveBeenCalledWith(
     "q1", { options: [props.question.options[0], "Corrected option"] }, undefined,
   );
+});
+
+describe("editor tabs", () => {
+  it("puts the prompt and options on the content tab", () => {
+    render(<WorkbenchQuestionEditor {...base()} />);
+    expect(screen.getByRole("textbox", { name: "題目敘述" })).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "選項 A" })).toBeInTheDocument();
+    expect(screen.queryByRole("textbox", { name: "詳解" })).toBeNull();
+  });
+
+  it("puts explanation on the grading tab", () => {
+    render(<WorkbenchQuestionEditor {...base()} />, "?edit_tab=grading");
+    expect(screen.getByRole("textbox", { name: "詳解" })).toBeInTheDocument();
+    expect(screen.queryByRole("textbox", { name: "選項 A" })).toBeNull();
+  });
+
+  it("keeps a locked draft across tab switches", () => {
+    render(<WorkbenchQuestionEditor {...base()} locked />);
+    fireEvent.change(screen.getByRole("textbox", { name: "題目敘述" }), { target: { value: "New prompt" } });
+    expect(screen.getByRole("button", { name: "儲存變更" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: "評分" }));
+    expect(screen.getByRole("button", { name: "儲存變更" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: "題目" }));
+    expect(screen.getByRole("textbox", { name: "題目敘述" })).toHaveValue("New prompt");
+  });
 });

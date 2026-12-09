@@ -1,0 +1,31 @@
+import { useTranslation } from "react-i18next";
+import { AutoSaveField } from "@/features/problems/components/edit/common";
+import { QuestionTitleInput } from "@/features/contest/components/questionWorkbench/QuestionTitleInput";
+
+/** The coding problem's title, autosaved from the editor header. */
+const CodingTitleField: React.FC = () => {
+  const { t } = useTranslation("contest");
+  return (
+    <AutoSaveField name="title">
+      {({ field, invalid, error, onAutoSaveChange, onAutoSaveBlur }) => (
+        <QuestionTitleInput
+          label={t("examEditor.problemTitle", "題目標題")}
+          placeholder={t("examEditor.codingProblemUntitled", "未定標題的程式題")}
+          invalid={invalid}
+          error={typeof error === "string" ? error : undefined}
+          value={String(field.value ?? "")}
+          onChange={(value) => {
+            field.onChange(value);
+            onAutoSaveChange(value);
+          }}
+          onBlur={() => {
+            field.onBlur();
+            onAutoSaveBlur();
+          }}
+        />
+      )}
+    </AutoSaveField>
+  );
+};
+
+export default CodingTitleField;

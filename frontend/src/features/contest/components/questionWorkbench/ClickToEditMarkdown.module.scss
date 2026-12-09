@@ -1,0 +1,150 @@
+/* Flat click-to-edit Markdown surface (no rest box around content) */
+.markdownSurface {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 8px;
+  min-width: 0;
+}
+
+.markdownEditable {
+  padding: 4px 0;
+  border-radius: var(--qj-radius-sm);
+  border: 1px solid transparent;
+  background: transparent;
+  transition: background-color 120ms ease, border-color 120ms ease;
+
+  &:hover {
+    background: var(--qj-surface-muted);
+  }
+
+  &:focus-within {
+    border-color: var(--qj-focus);
+  }
+
+  .markdownRendered {
+    cursor: text;
+    outline: none;
+  }
+}
+
+.markdownToggle {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.markdownActionBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  border: 1px solid var(--qj-border);
+  background: var(--qj-surface);
+  color: var(--qj-text-secondary);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 400;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--qj-surface-hover);
+    color: var(--qj-text);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--qj-focus);
+    outline-offset: 1px;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .markdownEditable .markdownActionBtn {
+    opacity: 0;
+    transition: opacity 120ms ease;
+  }
+
+  .markdownEditable:hover .markdownActionBtn,
+  .markdownEditable:focus-within .markdownActionBtn {
+    opacity: 1;
+  }
+}
+
+.markdownSurface > :not(.markdownToggle) {
+  grid-column: 1;
+  grid-row: 1;
+  min-width: 0;
+}
+
+.markdownSource {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.markdownSourceBar {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.markdownRendered {
+  font-size: 0.9375rem;
+  font-weight: 400;
+  line-height: 1.65;
+  color: var(--qj-text);
+}
+
+.markdownContent {
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+  p,
+  li,
+  td,
+  th {
+    font-size: inherit;
+    font-weight: inherit;
+    line-height: inherit;
+  }
+  > :first-child {
+    margin-top: 0;
+  }
+  > :last-child {
+    margin-bottom: 0;
+  }
+}
+
+.markdownWithSuffix {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  > :first-child {
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+}
+
+.markdownEmpty {
+  color: var(--qj-text-muted);
+  font-size: 0.9375rem;
+  font-weight: 400;
+}
+
+.markdownInvalid {
+  margin: 4px 0 0;
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--qj-danger);
+}
+
+/* Inside an option row: no hover box */
+.markdownFlat.markdownEditable {
+  padding: 2px 4px;
+  border-color: transparent;
+  background: transparent;
+
+  &:hover {
+    background: transparent;
+  }
+}

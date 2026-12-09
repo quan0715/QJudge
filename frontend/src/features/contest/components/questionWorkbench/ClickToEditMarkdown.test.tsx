@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import WorkbenchMarkdownField from "./WorkbenchMarkdownField";
+import ClickToEditMarkdown from "./ClickToEditMarkdown";
 
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({
@@ -22,7 +22,7 @@ describe("Markdown source switching", () => {
   it("shows formatted content immediately and preserves changes when toggling source", () => {
     function Field() {
       const [value, setValue] = useState("**Original answer**");
-      return <WorkbenchMarkdownField id="answer" labelText="詳解" value={value} onChange={setValue} />;
+      return <ClickToEditMarkdown id="answer" labelText="詳解" value={value} onChange={setValue} />;
     }
     render(<Field />);
     expect(screen.getByText("Original answer").tagName).toBe("STRONG");
@@ -36,7 +36,7 @@ describe("Markdown source switching", () => {
     expect(screen.getByRole("textbox", { name: "詳解" })).toHaveValue("**Changed answer**");
   });
   it("renders locked content without an editing action", () => {
-    render(<WorkbenchMarkdownField id="stem" labelText="題幹" value="Locked stem" onChange={vi.fn()} disabled />);
+    render(<ClickToEditMarkdown id="stem" labelText="題幹" value="Locked stem" onChange={vi.fn()} disabled />);
     expect(screen.getByText("Locked stem")).toBeInTheDocument();
     expect(screen.queryByRole("button")).toBeNull();
   });
