@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { IconButton } from "@carbon/react";
 import { AiLaunch } from "@carbon/icons-react";
 import { useCopilotRun } from "@copilot";
@@ -12,7 +13,13 @@ import styles from "./AiAssistantNavButton.module.scss";
  * Opens and closes the AI assistant panel. `flush` draws it as a toolbar square; `row` as a
  * sidebar row whose label hides when the sidebar is collapsed.
  */
-export function AiAssistantNavButton({ flush = false, row }: { flush?: boolean; row?: { className?: string; compact?: boolean } }) {
+export function AiAssistantNavButton({
+  flush = false,
+  row,
+}: {
+  flush?: boolean;
+  row?: { className?: string; compact?: boolean; trailing?: ReactNode };
+}) {
   const { t } = useTranslation("common");
   const { right } = useWorkspace();
   const { state } = useCopilotRun();
@@ -36,6 +43,7 @@ export function AiAssistantNavButton({ flush = false, row }: { flush?: boolean; 
       >
         {isRunning ? <ThinkingPen size={20} /> : <AiLaunch size={16} aria-hidden="true" />}
         {!row.compact && <span>{label}</span>}
+        {!row.compact && !right.isOpen && row.trailing}
       </button>
     );
   }

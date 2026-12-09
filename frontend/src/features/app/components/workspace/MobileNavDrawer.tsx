@@ -148,12 +148,14 @@ export function ClassroomSwitcherDrawerSection({
   currentSection = "classroom",
   goTo,
   teacher = true,
+  hideQuestionBanks = false,
 }: {
   classroomId?: string;
   classroom?: Pick<Classroom, "id" | "name" | "icon">;
   currentSection?: "classroom" | "banks";
   goTo?: (path: string) => void;
   teacher?: boolean;
+  hideQuestionBanks?: boolean;
 }) {
   const { t } = useTranslation("classroom");
   const { user } = useAuth();
@@ -206,12 +208,14 @@ export function ClassroomSwitcherDrawerSection({
               label={t("switcher.create", "建立教室")}
               onClick={() => setCreating(true)}
             />
-            <MobileNavItem
-              leading={<Catalog size={16} aria-hidden="true" />}
-              label={t("switcher.questionBanks", "題庫")}
-              active={currentSection === "banks"}
-              onClick={() => go("/question-banks")}
-            />
+            {!hideQuestionBanks && (
+              <MobileNavItem
+                leading={<Catalog size={16} aria-hidden="true" />}
+                label={t("switcher.questionBanks", "題庫")}
+                active={currentSection === "banks"}
+                onClick={() => go("/question-banks")}
+              />
+            )}
           </>
         )}
       </MobileNavSection>

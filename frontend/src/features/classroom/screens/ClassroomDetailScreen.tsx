@@ -19,9 +19,9 @@ import {
   deleteClassroom,
   deleteAnnouncement,
 } from "@/infrastructure/api/repositories/classroom.repository";
-import { TeacherWorkspaceFrame } from "@/features/app/components/workspace/TeacherWorkspaceChrome";
+import { TeacherBrand, TeacherWorkspaceFrame } from "@/features/app/components/workspace/TeacherWorkspaceChrome";
 import { EntityMark } from "@/shared/ui/avatar";
-import { AppShell, Button, PageHeader } from "@/shared/ui/kit";
+import { AppShell, Button, PageHeader, useAppShellDrawer, useAppShellSidebar } from "@/shared/ui/kit";
 import { AnnouncementModal } from "../components/AnnouncementModal";
 import CreateContestModal from "@/features/classroom/components/CreateContestModal";
 import {
@@ -29,6 +29,7 @@ import {
   getClassroomPanels,
   type ClassroomAdminPanelId,
 } from "@/features/classroom/domain/classroomPanels";
+import { ClassroomSidebar } from "../components/ClassroomSidebar";
 import { ClassroomTopBar, ClassroomMobileNav } from "../components/ClassroomTopBar";
 import { useAuth } from "@/features/auth/contexts/AuthContext";
 import {
@@ -48,6 +49,76 @@ import { CLASSROOM_OPEN_SETTINGS_QUERY } from "../constants/classroomUrlParams";
 import { useTabWithUrlParam } from "@/shared/hooks";
 
 import styles from "./ClassroomDetailScreen.module.scss";
+
+const STUDENT_TAB_FALLBACKS: Record<"exams" | "announcements" | "members", string> = {
+  exams: "考試",
+  announcements: "公告",
+  members: "成員",
+};
+
+function StudentClassroomBody({
+  classroom,
+  activePanel,
+  myResults,
+  nowMs,
+  announcements,
+  onEnterExam,
+  onPreviewExam,
+  onViewAllAnnouncements,
+  onViewAnnouncement,
+}: {
+  classroom: ClassroomDetail;
+  activePanel: ClassroomAdminPanelId;
+  myResults: ClassroomMyResult[] | null;
+  nowMs: number;
+  announcements: React.ReactNode;
+  onEnterExam: (contestId: string) => void;
+  onPreviewExam: (contest: BoundContest) => void;
+  onViewAllAnnouncements: () => void;
+  onViewAnnouncement: (announcement: ClassroomAnnouncement) => void;
+}) {
+  const { t } = useTranslation("classroom");
+  const { narrow } = useAppShellDrawer();
+  const { collapsed } = useAppShellSidebar();
+  const sidebarHasCover = !narrow && !collapsed;
+  const tabKey = activePanel === "announcements" || activePanel === "members" ? activePanel : "exams";
+  const tabTitle = t("classroomPage.tabs." + tabKey, STUDENT_TAB_FALLBACKS[tabKey]);
+
+  return (
+    <>
+      {!sidebarHasCover && (
+        <PageHeader
+          variant="classroom"
+          leading={<EntityMark name={classroom.name} identity={classroom.id} icon={classroom.icon} size="lg" />}
+          title={classroom.name}
+          meta={narrow ? undefined : classroom.description || undefined}
+        />
+      )}
+      <div className={teacherStyles.content}>
+        {sidebarHasCover && (
+          <div className={teacherStyles.sectionBar}>
+            <h2 className={teacherStyles.sectionTitle}>{tabTitle}</h2>
+          </div>
+        )}
+        {activePanel === "exams" && (
+          <StudentExamsPanel
+            classroom={classroom}
+            myResults={myResults}
+            nowMs={nowMs}
+            hideDescription
+            hideAnnouncementsRail={sidebarHasCover}
+            onEnterExam={onEnterExam}
+            onPreviewExam={onPreviewExam}
+            onViewAllAnnouncements={onViewAllAnnouncements}
+            onViewAnnouncement={onViewAnnouncement}
+          />
+        )}
+        {activePanel === "announcements" && announcements}
+        {activePanel === "members" && <MembersPanel classroom={classroom} hideHeader />}
+      </div>
+    </>
+  );
+}
 
 const ClassroomDetailView = ({ classroomId }: { classroomId?: string }) => {
   const { t } = useTranslation("classroom");
@@ -283,31 +354,30 @@ const ClassroomDetailView = ({ classroomId }: { classroomId?: string }) => {
         onRefresh={refreshAll} onArchive={handleDeleteClassroom} /> : (
         <TeacherWorkspaceFrame>
           <AppShell
-            topBar={<ClassroomTopBar classroom={classroom} active={activePanel} isPrivileged={false} />}
+            sidebar={
+              <ClassroomSidebar
+                classroom={classroom}
+                active={activePanel}
+                isPrivileged={false}
+                onViewAnnouncement={setViewingAnnouncement}
+              />
+            }
+            sidebarLabel={t("classroomPage.navigation", "教室導覽")}
+            sidebarBrand={<TeacherBrand />}
+            topBar={<ClassroomTopBar />}
             mobileDrawer={<ClassroomMobileNav classroom={classroom} active={activePanel} isPrivileged={false} />}
           >
-            <PageHeader
-              variant="classroom"
-              leading={<EntityMark name={classroom.name} identity={classroom.id} icon={classroom.icon} size="lg" />}
-              title={classroom.name}
-              meta={classroom.description || undefined}
+            <StudentClassroomBody
+              classroom={classroom}
+              activePanel={activePanel}
+              myResults={myResults}
+              nowMs={nowMs}
+              announcements={announcements}
+              onEnterExam={handleNavigateContest}
+              onPreviewExam={setPreviewContest}
+              onViewAllAnnouncements={() => handlePanelChange("announcements")}
+              onViewAnnouncement={setViewingAnnouncement}
             />
-            <div className={teacherStyles.content}>
-              {activePanel === "exams" && (
-                <StudentExamsPanel
-                  classroom={classroom}
-                  myResults={myResults}
-                  nowMs={nowMs}
-                  hideDescription
-                  onEnterExam={handleNavigateContest}
-                  onPreviewExam={setPreviewContest}
-                  onViewAllAnnouncements={() => handlePanelChange("announcements")}
-                  onViewAnnouncement={setViewingAnnouncement}
-                />
-              )}
-              {activePanel === "announcements" && announcements}
-              {activePanel === "members" && <MembersPanel classroom={classroom} hideHeader />}
-            </div>
           </AppShell>
         </TeacherWorkspaceFrame>
       )}

@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { Pin } from "@carbon/icons-react";
+import { ChevronRight, Pin } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import type {
   BoundContest,
@@ -24,6 +24,7 @@ interface StudentExamsPanelProps {
   myResults: ClassroomMyResult[] | null;
   nowMs: number;
   hideDescription?: boolean;
+  hideAnnouncementsRail?: boolean;
   onEnterExam: (contestId: string) => void;
   onPreviewExam: (contest: BoundContest) => void;
   onViewAllAnnouncements: () => void;
@@ -35,6 +36,7 @@ export const StudentExamsPanel: React.FC<StudentExamsPanelProps> = ({
   myResults,
   nowMs,
   hideDescription = false,
+  hideAnnouncementsRail = false,
   onEnterExam,
   onPreviewExam,
   onViewAllAnnouncements,
@@ -91,40 +93,88 @@ export const StudentExamsPanel: React.FC<StudentExamsPanelProps> = ({
     );
   };
 
-  const renderRow = (contest: BoundContest, group: ClassroomExamGroup) => {
+  const renderFocusCard = (contest: BoundContest, group: "running" | "upcoming", wide: boolean) => {
     const stamp = examRowDateMs(contest, group);
     const date = stamp === null ? null : new Date(stamp);
-    let meta: React.ReactNode = null;
-    let trailing: React.ReactNode = null;
-    let trailingInteractive = false;
+    const typeLabel =
+      contest.contestType === "paper_exam"
+        ? t("exams.paper", "紙本")
+        : t("exams.coding", "程式");
+
+    let schedule: string | null = null;
+    let action: React.ReactNode = null;
     let showChevron = false;
 
     if (group === "running") {
       const ends = formatShort(contest.contestEndTime);
-      meta = ends ? t("exams.endsAt", "{{time}} 截止", { time: ends }) : null;
+      schedule = ends ? t("exams.endsAt", "{{time}} 截止", { time: ends }) : null;
       if (resultById.get(contest.contestId)?.submitted) {
-        trailing = <Tag tone="success">{t("exams.submitted", "已交卷")}</Tag>;
+        action = <Tag tone="success">{t("exams.submitted", "已交卷")}</Tag>;
         showChevron = true;
       } else {
-        trailingInteractive = true;
-        trailing = (
-          <Button kind="primary" size="sm" onClick={() => onEnterExam(contest.contestId)}>
+        action = (
+          <Button
+            kind="primary"
+            size="sm"
+            onClick={(event) => {
+              event.stopPropagation();
+              onEnterExam(contest.contestId);
+            }}
+          >
             {t("exams.enter", "進入考試")}
           </Button>
         );
       }
-    } else if (group === "upcoming") {
-      const starts = formatShort(contest.contestStartTime);
-      const startsAt = starts ? t("exams.startsAt", "{{time}} 開始", { time: starts }) : "";
-      const paperLabel = contest.contestType === "paper_exam" ? t("exams.paper", "紙本") : "";
-      meta = [startsAt, paperLabel].filter(Boolean).join(" · ") || null;
-      trailing = <Tag>{t("exams.notStarted", "未開始")}</Tag>;
-      showChevron = true;
     } else {
-      trailing = endedTrailing(contest);
+      const starts = formatShort(contest.contestStartTime);
+      schedule = starts ? t("exams.startsAt", "{{time}} 開始", { time: starts }) : null;
+      action = <Tag>{t("exams.notStarted", "未開始")}</Tag>;
       showChevron = true;
     }
 
+    return (
+      <div
+        key={contest.contestId}
+        className={styles.focusCard}
+        data-exam-row=""
+        data-exam-focus=""
+        data-tone={group}
+        data-layout={wide ? "wide" : "grid"}
+        onClick={() => onPreviewExam(contest)}
+      >
+        <div className={styles.focusMain}>
+          <div className={styles.focusEyebrow}>
+            <ExamTypeIllustration type={contest.contestType} size="sm" />
+            <span className={styles.focusTypeLabel}>{typeLabel}</span>
+            {date && (
+              <span className={styles.focusDate}>
+                {monthFormat.format(date)} {date.getDate()}
+              </span>
+            )}
+          </div>
+          <button
+            type="button"
+            className={styles.focusTitleButton}
+            onClick={(event) => {
+              event.stopPropagation();
+              onPreviewExam(contest);
+            }}
+          >
+            {contest.contestName}
+          </button>
+          {schedule && <span className={styles.focusSchedule}>{schedule}</span>}
+        </div>
+        <div className={styles.focusAside}>
+          {action}
+          {showChevron && <ChevronRight size={16} className={styles.focusChevron} aria-hidden="true" />}
+        </div>
+      </div>
+    );
+  };
+
+  const renderEndedRow = (contest: BoundContest) => {
+    const stamp = examRowDateMs(contest, "ended");
+    const date = stamp === null ? null : new Date(stamp);
     return (
       <ListRow
         key={contest.contestId}
@@ -132,11 +182,8 @@ export const StudentExamsPanel: React.FC<StudentExamsPanelProps> = ({
         day={date ? String(date.getDate()) : "—"}
         leading={<ExamTypeIllustration type={contest.contestType} size="sm" />}
         title={contest.contestName}
-        meta={meta}
-        trailing={trailing}
-        trailingInteractive={trailingInteractive}
-        showChevron={showChevron}
-        highlight={group === "running"}
+        trailing={endedTrailing(contest)}
+        showChevron
         onOpen={() => onPreviewExam(contest)}
       />
     );
@@ -150,7 +197,7 @@ export const StudentExamsPanel: React.FC<StudentExamsPanelProps> = ({
   const hasExams = sections.some(([group]) => groups[group].length > 0);
 
   return (
-    <div className={styles.split}>
+    <div className={styles.split} data-single={hideAnnouncementsRail || undefined}>
       <div className={styles.main}>
         {!hideDescription && classroom.description ? (
           <p className={styles.description}>{classroom.description}</p>
@@ -166,7 +213,18 @@ export const StudentExamsPanel: React.FC<StudentExamsPanelProps> = ({
                   >
                     {label}
                   </SectionHeader>
-                  {groups[group].map((contest) => renderRow(contest, group))}
+                  {group === "running" || group === "upcoming" ? (
+                    <div
+                      className={styles.focusGrid}
+                      data-layout={groups[group].length === 1 ? "wide" : "grid"}
+                    >
+                      {groups[group].map((contest) =>
+                        renderFocusCard(contest, group, groups[group].length === 1),
+                      )}
+                    </div>
+                  ) : (
+                    groups[group].map((contest) => renderEndedRow(contest))
+                  )}
                 </section>
               ) : null,
             )}
@@ -175,6 +233,7 @@ export const StudentExamsPanel: React.FC<StudentExamsPanelProps> = ({
           <p className={styles.empty}>{t("exams.empty", "尚無考試")}</p>
         )}
       </div>
+      {!hideAnnouncementsRail && (
       <aside className={styles.rail} aria-label={t("announcements", "公告")}>
         <SectionHeader count={announcements.length > 0 ? announcements.length : undefined}>
           {t("announcements", "公告")}
@@ -210,6 +269,7 @@ export const StudentExamsPanel: React.FC<StudentExamsPanelProps> = ({
           </button>
         ) : null}
       </aside>
+      )}
     </div>
   );
 };

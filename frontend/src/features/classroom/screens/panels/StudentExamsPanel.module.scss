@@ -3,6 +3,10 @@
   grid-template-columns: minmax(0, 1fr) 268px;
   gap: 32px;
 
+  &[data-single="true"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   @media (max-width: 900px) {
     grid-template-columns: minmax(0, 1fr);
     gap: 24px;
@@ -24,6 +28,148 @@
   display: flex;
   flex-direction: column;
   gap: 28px;
+}
+
+.focusGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 14px;
+
+  &[data-layout="wide"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.focusCard {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 18px;
+  min-width: 0;
+  padding: 20px 22px;
+  border: 1px solid var(--qj-border);
+  border-radius: var(--qj-radius-md);
+  background: var(--qj-surface-muted);
+  color: var(--qj-text);
+  cursor: pointer;
+  transition: background-color 150ms, border-color 150ms;
+
+  &[data-tone="running"] {
+    background: color-mix(in srgb, var(--qj-focus) 7%, var(--qj-surface));
+    border-color: color-mix(in srgb, var(--qj-focus) 22%, var(--qj-border));
+
+    &:hover {
+      background: color-mix(in srgb, var(--qj-focus) 11%, var(--qj-surface));
+      border-color: color-mix(in srgb, var(--qj-focus) 34%, var(--qj-border));
+    }
+
+    :global([data-carbon-theme="g100"]) & {
+      background: color-mix(in srgb, var(--qj-focus) 12%, var(--qj-surface));
+      border-color: color-mix(in srgb, var(--qj-focus) 28%, var(--qj-border));
+
+      &:hover {
+        background: color-mix(in srgb, var(--qj-focus) 17%, var(--qj-surface));
+        border-color: color-mix(in srgb, var(--qj-focus) 40%, var(--qj-border));
+      }
+    }
+  }
+
+  &[data-tone="upcoming"]:hover {
+    background: var(--qj-surface-hover);
+    border-color: var(--qj-border-strong);
+  }
+
+  &[data-layout="wide"] {
+    flex-direction: row;
+    align-items: flex-end;
+    gap: 20px;
+  }
+
+  @media (max-width: 672px) {
+    padding: 18px 16px;
+
+    &[data-layout="wide"] {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+  }
+}
+
+.focusMain {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+}
+
+.focusEyebrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--qj-text-secondary);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.focusTypeLabel {
+  font-weight: 500;
+}
+
+.focusDate {
+  color: var(--qj-text-muted);
+  font-variant-numeric: tabular-nums;
+
+  &::before {
+    content: "·";
+    margin-inline-end: 8px;
+  }
+}
+
+.focusTitleButton {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--qj-text);
+  font-family: inherit;
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 28px;
+  letter-spacing: -0.015em;
+  text-align: left;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+
+  &:focus-visible {
+    outline: 2px solid var(--qj-focus);
+    outline-offset: 2px;
+    border-radius: var(--qj-radius-sm);
+  }
+}
+
+.focusSchedule {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--qj-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.focusAside {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: none;
+}
+
+.focusChevron {
+  flex: none;
+  color: var(--qj-text-muted);
+  transition: transform 150ms, color 150ms;
+
+  .focusCard:hover & {
+    color: var(--qj-text);
+    transform: translateX(2px);
+  }
 }
 
 .empty {

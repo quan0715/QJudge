@@ -1,99 +1,155 @@
-import { Settings } from "@carbon/icons-react";
-import { useTranslation } from "react-i18next";
-import type { ClassroomDetail } from "@/core/entities/classroom.entity";
 import {
-  ClassroomSwitcherDrawerSection,
-  MobileNavHeader,
-  MobileNavItem,
-  MobileNavSection,
-} from "@/features/app/components/workspace/MobileNavDrawer";
-import { TeacherBrand, TeacherClassroomSwitcher, TeacherWorkspaceActions } from "@/features/app/components/workspace/TeacherWorkspaceChrome";
+  Add,
+  ArrowUpRight,
+  Bullhorn,
+  Catalog,
+  ChartColumn,
+  Close,
+  Settings,
+  TaskEdit,
+  UserMultiple,
+  type CarbonIconType,
+} from "@carbon/icons-react";
+import { useTranslation } from "react-i18next";
+import { Link } from "react-router-dom";
+import type { ClassroomDetail } from "@/core/entities/classroom.entity";
+import { useAuth } from "@/features/auth/contexts/AuthContext";
+import { ClassroomSwitcherDrawerSection } from "@/features/app/components/workspace/MobileNavDrawer";
+import { TeacherBrand, TeacherWorkspaceActions } from "@/features/app/components/workspace/TeacherWorkspaceChrome";
 import { EntityMark } from "@/shared/ui/avatar";
-import { AppShellMenuButton, FlushToolbar, ToolbarDivider, ToolbarSegment, ToolbarSpacer } from "@/shared/ui/kit";
+import { FlushToolbar, ToolbarSpacer, useAppShellDrawer } from "@/shared/ui/kit";
 import type { ClassroomAdminPanelId } from "../domain/classroomPanels";
 import styles from "../screens/TeacherClassroomScreen.module.scss";
+import mobileStyles from "./ClassroomMobileNav.module.scss";
 
-const tabs = [["exams", "考試"], ["announcements", "公告"], ["members", "成員"], ["gradebook", "成績總表"]] as const;
+const navTabs: Array<{
+  id: Exclude<ClassroomAdminPanelId, "settings">;
+  fallback: string;
+  icon: CarbonIconType;
+}> = [
+  { id: "exams", fallback: "考試", icon: TaskEdit },
+  { id: "announcements", fallback: "公告", icon: Bullhorn },
+  { id: "members", fallback: "成員", icon: UserMultiple },
+  { id: "gradebook", fallback: "成績總表", icon: ChartColumn },
+];
 
 export function ClassroomMobileNav({
   classroom,
   active,
   isPrivileged = true,
+  onCreateExam,
 }: {
   classroom: ClassroomDetail;
   active: ClassroomAdminPanelId;
   isPrivileged?: boolean;
+  onCreateExam?: () => void;
 }) {
   const { t } = useTranslation("classroom");
+  const { close } = useAppShellDrawer();
+  const { user } = useAuth();
   const root = "/classrooms/" + classroom.id;
-  const visibleTabs = isPrivileged ? tabs : tabs.filter(([id]) => id !== "gradebook");
+  const visibleTabs = isPrivileged ? navTabs : navTabs.filter((tab) => tab.id !== "gradebook");
+  const canManageBanks = isPrivileged && (user?.role === "teacher" || user?.role === "admin");
 
   return (
-    <nav aria-label={t("classroomPage.navigation", "教室導覽")}>
-      <MobileNavHeader
-        leading={<EntityMark name={classroom.name} identity={classroom.id} icon={classroom.icon} size="sm" teacher={isPrivileged} />}
-        title={classroom.name}
-        to={root}
-      />
-      <MobileNavSection title={t("classroomPage.navigation", "教室導覽")}>
-        {visibleTabs.map(([id, fallback]) => (
-          <MobileNavItem
-            key={id}
-            label={t("classroomPage.tabs." + id, fallback)}
-            to={id === "exams" ? root : root + "?panel=" + id}
-            active={active === id}
-          />
-        ))}
-        {isPrivileged && (
-          <MobileNavItem
-            leading={<Settings size={16} aria-hidden="true" />}
-            label={t("classroomPage.settingsTitle", "教室設定")}
-            to={root + "/settings"}
-            active={active === "settings"}
-          />
+    <nav className={mobileStyles.drawerNav} aria-label={t("classroomPage.navigation", "教室導覽")}>
+      <div className={mobileStyles.drawerHead}>
+        <TeacherBrand />
+        <button type="button" className={mobileStyles.closeBtn} aria-label="關閉選單" onClick={close}>
+          <Close size={16} aria-hidden="true" />
+        </button>
+      </div>
+
+      <div className={mobileStyles.cover}>
+        <EntityMark
+          name={classroom.name}
+          identity={classroom.id}
+          icon={classroom.icon}
+          size="md"
+          teacher={isPrivileged}
+        />
+        <div className={mobileStyles.courseTitle}>{classroom.name}</div>
+        {isPrivileged && onCreateExam && (
+          <button
+            type="button"
+            className={mobileStyles.quickCreate}
+            onClick={() => {
+              close();
+              onCreateExam();
+            }}
+          >
+            <span>{t("classroomPage.createExam", "建立考試")}</span>
+            <Add size={16} aria-hidden="true" />
+          </button>
         )}
-      </MobileNavSection>
-      <ClassroomSwitcherDrawerSection classroomId={classroom.id} classroom={classroom} teacher={isPrivileged} />
+      </div>
+
+      <ul className={mobileStyles.nav}>
+        {visibleTabs.map(({ id, fallback, icon: Icon }) => {
+          const isCurrent = active === id;
+          return (
+            <li key={id} className={mobileStyles.navItem}>
+              <Link
+                to={id === "exams" ? root : root + "?panel=" + id}
+                className={mobileStyles.row}
+                aria-current={isCurrent ? "page" : undefined}
+                onClick={close}
+              >
+                <Icon size={16} aria-hidden="true" />
+                <span className={mobileStyles.label}>{t("classroomPage.tabs." + id, fallback)}</span>
+                {!isCurrent && <ArrowUpRight size={15} className={mobileStyles.goArrow} aria-hidden="true" />}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+
+      {isPrivileged && (
+        <div className={mobileStyles.tools}>
+          {canManageBanks && (
+            <Link to="/question-banks" className={mobileStyles.toolRow} onClick={close}>
+              <Catalog size={16} aria-hidden="true" />
+              <span className={mobileStyles.label}>{t("switcher.questionBanks", "題庫")}</span>
+              <ArrowUpRight size={14} className={mobileStyles.goArrow} aria-hidden="true" />
+            </Link>
+          )}
+          <Link
+            to={root + "/settings"}
+            className={mobileStyles.toolRow}
+            aria-current={active === "settings" ? "page" : undefined}
+            onClick={close}
+          >
+            <Settings size={16} aria-hidden="true" />
+            <span className={mobileStyles.label}>{t("classroomPage.settingsTitle", "教室設定")}</span>
+            {active !== "settings" && (
+              <ArrowUpRight size={14} className={mobileStyles.goArrow} aria-hidden="true" />
+            )}
+          </Link>
+        </div>
+      )}
+
+      <div className={mobileStyles.switcherWrap}>
+        <ClassroomSwitcherDrawerSection
+          classroomId={classroom.id}
+          classroom={classroom}
+          teacher={isPrivileged}
+          hideQuestionBanks
+        />
+      </div>
     </nav>
   );
 }
 
-export function ClassroomTopBar({
-  classroom,
-  active,
-  isPrivileged = true,
-}: {
-  classroom: ClassroomDetail;
-  active: ClassroomAdminPanelId;
-  isPrivileged?: boolean;
-}) {
+/** Phone-only bar above the main card when the classroom sidebar becomes a drawer. */
+export function ClassroomTopBar() {
   const { t } = useTranslation("classroom");
-  const root = "/classrooms/" + classroom.id;
-  const visibleTabs = isPrivileged ? tabs : tabs.filter(([id]) => id !== "gradebook");
-  return <div className={styles.toolbar}>
-    <FlushToolbar label={t("classroomPage.navigation", "教室導覽")}>
-      <AppShellMenuButton />
-      <TeacherBrand />
-      <span className={styles.desktopNav}>
-        <ToolbarDivider />
-        <span className={styles.classroomSwitcherWrap}>
-          <TeacherClassroomSwitcher classroomId={classroom.id} classroom={classroom} teacher={isPrivileged} />
-        </span>
-        <ToolbarDivider />
-        {visibleTabs.map(([id, fallback]) => <ToolbarSegment key={id} selected={active === id} to={id === "exams" ? root : root + "?panel=" + id}>
-          {t("classroomPage.tabs." + id, fallback)}
-        </ToolbarSegment>)}
-      </span>
-      <ToolbarSpacer />
-      {isPrivileged && (
-        <span className={styles.desktopNav}>
-          <ToolbarDivider />
-          <ToolbarSegment to={root + "/settings"} square selected={active === "settings"} data-testid="classroom-settings-gear" aria-label={t("classroomPage.settingsTitle", "教室設定")}>
-            <Settings size={18} />
-          </ToolbarSegment>
-        </span>
-      )}
-      <TeacherWorkspaceActions />
-    </FlushToolbar>
-  </div>;
+  return (
+    <div className={styles.toolbar}>
+      <FlushToolbar label={t("classroomPage.navigation", "教室導覽")}>
+        <TeacherBrand />
+        <ToolbarSpacer />
+        <TeacherWorkspaceActions />
+      </FlushToolbar>
+    </div>
+  );
 }
