@@ -7,12 +7,9 @@ import { test, expect } from "@playwright/test";
 import { loginViaAPI } from "../helpers/auth.helper";
 import { TEST_CONTESTS } from "../helpers/data.helper";
 import {
-  clickCodingTemplateTile,
-  clickFirstVisibleBankPreview,
-  clickQuestionSourceTab,
   gotoContestProblemEditor,
   gotoPaperContestProblemEditor,
-  openQuestionSourcePanel,
+  importAllFromBank,
   submitConfirmModal,
   expectSaveToBankModalVisible,
   waitCodingEditorShell,
@@ -100,35 +97,33 @@ test.describe("Contest problem editor E2E", () => {
   test.describe("Coding (draft + published)", () => {
     test.describe.configure({ mode: "serial" });
 
-    test("draft: add problem via template click", async ({ page }) => {
+    test("draft: add a blank coding problem from the add menu", async ({ page }) => {
       await gotoContestProblemEditor(page, TEST_CONTESTS.draftCodingEditor.name);
       await waitCodingEditorShell(page);
       const before = await page.locator("[data-row-key]").count();
 
-      await openQuestionSourcePanel(page);
-      await clickCodingTemplateTile(page);
+      await page.getByRole("button", { name: "新增題目", exact: true }).click();
+      await page.getByRole("menuitem", { name: "程式題", exact: true }).click();
 
       await expect(async () => {
         expect(await page.locator("[data-row-key]").count()).toBeGreaterThan(before);
       }).toPass({ timeout: 25000 });
     });
 
-    test("draft: add from coding bank via click", async ({ page }) => {
+    test("draft: import from the coding bank", async ({ page }) => {
       await gotoContestProblemEditor(page, TEST_CONTESTS.draftCodingEditor.name);
       await waitCodingEditorShell(page);
       const before = await page.locator("[data-row-key]").count();
 
-      await openQuestionSourcePanel(page);
-      await clickQuestionSourceTab(page, "question-source-tab-coding-bank");
-      await clickFirstVisibleBankPreview(page);
+      await importAllFromBank(page);
 
       await expect(async () => {
         expect(await page.locator("[data-row-key]").count()).toBeGreaterThan(before);
       }).toPass({ timeout: 25000 });
     });
 
-    // 已發布：題庫點擊新增再刪除（避免反覆跑 E2E 後 clone_problem slug 撞鍵導致複製 API 500）
-    test("published: add from bank then delete added problem", async ({ page }) => {
+    // 已發布：題庫匯入再刪除（避免反覆跑 E2E 後 clone_problem slug 撞鍵導致複製 API 500）
+    test("published: import from bank then delete the added problem", async ({ page }) => {
       await gotoContestProblemEditor(page, TEST_CONTESTS.active.name);
       await waitCodingSidebarMinProblems(page, 1);
 
@@ -137,9 +132,7 @@ test.describe("Contest problem editor E2E", () => {
         els.map((el) => el.getAttribute("data-row-key")!).filter(Boolean),
       );
 
-      await openQuestionSourcePanel(page);
-      await clickQuestionSourceTab(page, "question-source-tab-coding-bank");
-      await clickFirstVisibleBankPreview(page);
+      await importAllFromBank(page);
 
       await expect(async () => {
         expect(await page.locator("[data-row-key]").count()).toBeGreaterThan(before);
@@ -152,22 +145,28 @@ test.describe("Contest problem editor E2E", () => {
       expect(addedId).toBeTruthy();
 
       await page.locator(`[data-row-key="${addedId}"]`).first().click();
-      await page.getByTestId(`coding-card-delete-${addedId}`).click({ force: true });
+      await page.getByRole("button", { name: "刪除這題", exact: true }).click();
       await submitConfirmModal(page);
 
       await expect(async () => {
-        expect(await page.locator("[data-row-key]").count()).toBe(before);
+        expect(await page.locator("[data-row-key]").count()).toBe(idsAfter.length - 1);
       }).toPass({ timeout: 20000 });
+      await expect(page.locator(`[data-row-key="${addedId}"]`)).toHaveCount(0);
     });
 
-    test("published: open save-to-bank from preview", async ({ page }) => {
+    test("published: open save-to-bank from the editor header", async ({ page }) => {
       await gotoContestProblemEditor(page, TEST_CONTESTS.active.name);
       await waitCodingSidebarMinProblems(page, 1);
 
-      const firstId = await page.locator("[data-row-key]").first().getAttribute("data-row-key");
-      expect(firstId).toBeTruthy();
       await page.locator("[data-row-key]").first().click();
-      await page.getByTestId(`coding-card-save-to-bank-${firstId}`).click();
+      const saveToBank = page.getByRole("button", { name: "收錄到題庫", exact: true });
+      await expect(saveToBank).toBeVisible({ timeout: 20000 });
+      // A problem already linked to the bank keeps the action disabled and says why.
+      if (await saveToBank.isDisabled()) {
+        await expect(saveToBank).toHaveAttribute("title", "此題已收錄至題庫");
+        return;
+      }
+      await saveToBank.click();
       await expectSaveToBankModalVisible(page);
       await page.keyboard.press("Escape");
     });

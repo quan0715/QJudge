@@ -12,10 +12,12 @@ type ConfirmDialogProps = {
   onConfirm: () => void;
   onCancel: () => void;
   danger?: boolean;
+  testId?: string;
+  confirmTestId?: string;
 };
 
 export function ConfirmDialog({
-  open, title, body, confirmLabel, cancelLabel, onConfirm, onCancel, danger,
+  open, title, body, confirmLabel, cancelLabel, onConfirm, onCancel, danger, testId, confirmTestId,
 }: ConfirmDialogProps) {
   const opener = useRef<HTMLElement | null>(null);
   return (
@@ -24,6 +26,7 @@ export function ConfirmDialog({
         <Dialog.Overlay className={styles.overlay} />
         <Dialog.Content
           className={styles.dialog}
+          data-testid={testId}
           onOpenAutoFocus={() => {
             opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
           }}
@@ -36,7 +39,7 @@ export function ConfirmDialog({
           <Dialog.Description asChild><div className={styles.body}>{body}</div></Dialog.Description>
           <div className={styles.actions}>
             <Button onClick={onCancel}>{cancelLabel}</Button>
-            <Button kind={danger ? "danger" : "primary"} onClick={onConfirm}>{confirmLabel}</Button>
+            <Button kind={danger ? "danger" : "primary"} data-testid={confirmTestId} onClick={onConfirm}>{confirmLabel}</Button>
           </div>
         </Dialog.Content>
       </Dialog.Portal>
