@@ -33,17 +33,6 @@
   fill: var(--qj-text-muted);
 }
 
-.threshold {
-  stroke: var(--qj-warning);
-  stroke-width: 1;
-  stroke-dasharray: 3 3;
-}
-
-.thresholdLabel {
-  fill: var(--qj-warning);
-  font-weight: 500;
-}
-
 .unit {
   cursor: pointer;
   outline: none;
@@ -101,10 +90,5 @@
 
   rect {
     fill: var(--qj-text);
-  }
-
-  text {
-    fill: var(--qj-surface);
-    font-weight: 500;
   }
 }

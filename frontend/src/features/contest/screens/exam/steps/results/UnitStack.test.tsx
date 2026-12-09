@@ -12,7 +12,6 @@ const ticks = [0, 0.2, 0.4, 0.6, 0.8, 1].map((rate) => ({ rate, label: String(ra
 function renderStack(overrides: Partial<Parameters<typeof UnitStack>[0]> = {}) {
   const props = {
     items, step: 0.05, ticks, label: "總分分布",
-    threshold: { rate: 0.6, label: "及格 150" },
     average: { rate: 0.645, label: "平均 161.2" },
     highlight: null, onHover: vi.fn(), onSelect: vi.fn(),
     ...overrides,
@@ -56,10 +55,11 @@ it("dims the other blocks while one is highlighted", () => {
   expect(screen.getByRole("button", { name: "學生 a · 125" })).not.toHaveAttribute("data-hl");
 });
 
-it("labels the threshold, the average and the ticks", () => {
+it("marks the average with a quiet line named only for assistive tech, and draws no pass line", () => {
   renderStack();
-  expect(screen.getByText("及格 150")).toBeInTheDocument();
-  expect(screen.getByText("平均 161.2")).toBeInTheDocument();
+  expect(screen.getByRole("img", { name: "平均 161.2" })).toBeInTheDocument();
+  expect(screen.queryByText("平均 161.2")).toBeNull();
+  expect(screen.queryByText(/及格/)).toBeNull();
   expect(screen.getByText("250")).toBeInTheDocument();
   expect(screen.getByRole("figure", { name: "總分分布" })).toBeInTheDocument();
 });
@@ -67,7 +67,7 @@ it("labels the threshold, the average and the ticks", () => {
 it("draws an empty plot without blocks or an average", () => {
   renderStack({ items: [], average: null });
   expect(screen.queryAllByRole("button")).toHaveLength(0);
-  expect(screen.queryByText("平均 161.2")).toBeNull();
+  expect(screen.queryByRole("img", { name: "平均 161.2" })).toBeNull();
 });
 
 it("names the highlighted block and how many share its column", () => {

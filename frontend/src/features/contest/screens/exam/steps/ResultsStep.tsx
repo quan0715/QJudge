@@ -13,7 +13,7 @@ import { isOpenAppeal } from "../../../domain/gradeAppeals";
 import type { AdminPanelProps } from "../../../modules/types";
 import { ExamHeaderActions, useOpenStudent } from "../ExamWorkspaceSlots";
 import {
-  ATTENTION_RATE, OUTCOMES, composition, gradeBand, parseResultsState, sortStudents,
+  OUTCOMES, composition, gradeBand, parseResultsState, sortStudents,
   type Outcome, type ResultsData, type ResultsPerspective,
 } from "./results/resultsModel";
 import { useResultsData } from "./results/useResultsData";
@@ -41,7 +41,7 @@ const GRADE_LEGEND = [["low", "examWorkspace.results.gradeLow"], ["mid", "examWo
 const STUDENT_STEP = 0.05;
 
 type HeroModel = Omit<Parameters<typeof ResultsHero>[0], "loading" | "chart" | "views" | "viewsLabel"> & { items: StackItem[]; bars: BarItem[]; step: number;
-  ticks: { rate: number; label: string }[]; threshold: { rate: number; label: string }; average: { rate: number; label: string } | null;
+  ticks: { rate: number; label: string }[]; average: { rate: number; label: string } | null;
 };
 
 /** The lead is always the class average; the chart beside it follows the view. */
@@ -50,7 +50,6 @@ function useHero(view: ResultsPerspective, data: ResultsData, maxTotal: number, 
   return useMemo(() => {
     const scored = data.students.filter((student) => student.total !== null);
     const totals = scored.map((student) => student.total as number);
-    const line = maxTotal * ATTENTION_RATE;
     const average = summary && totals.length ? summary.averageScore : null;
     const lead = {
       kicker: t("examWorkspace.results.classAverage"),
@@ -76,7 +75,6 @@ function useHero(view: ResultsPerspective, data: ResultsData, maxTotal: number, 
         bars: [],
         step: STUDENT_STEP,
         ticks: TICKS.map((rate) => ({ rate, label: formatScoreCompact(rate * maxTotal) })),
-        threshold: { rate: ATTENTION_RATE, label: t("examWorkspace.results.passLine", { score: formatScoreCompact(line) }) },
         average: average !== null && maxTotal > 0
           ? { rate: average / maxTotal, label: t("examWorkspace.results.averagePin", { value: formatScoreCompact(average) }) } : null,
       };
@@ -95,7 +93,6 @@ function useHero(view: ResultsPerspective, data: ResultsData, maxTotal: number, 
       }),
       step: 0.1,
       ticks: TICKS.map((rate) => ({ rate, label: percent(rate) + "%" })),
-      threshold: { rate: ATTENTION_RATE, label: t("examWorkspace.results.attentionLine", { rate: percent(ATTENTION_RATE) }) },
       average: null,
     };
   }, [view, data, maxTotal, summary, t]);
@@ -218,7 +215,7 @@ export default function ResultsStep({ contest, contestId }: AdminPanelProps) {
     <ResultsHero {...hero} viewsLabel={t("examWorkspace.results.views")} views={views} loading={loading || dashboard.loading}
       chart={<div data-results-list>
         {view === "students"
-          ? <UnitStack items={hero.items} step={hero.step} ticks={hero.ticks} threshold={hero.threshold} average={hero.average}
+          ? <UnitStack items={hero.items} step={hero.step} ticks={hero.ticks} average={hero.average}
             label={hero.chartTitle} highlight={highlight} onHover={setHighlight} onSelect={(id) => openStudent(id)}
             columnNote={(column, count) => t("examWorkspace.results.columnPeople", {
               from: formatScoreCompact(column * STUDENT_STEP * maxTotal),
