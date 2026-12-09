@@ -25,7 +25,7 @@ export function SidebarAccount({ compact, className }: { compact: boolean; class
     { id: "settings", label: t("settings.title"), leading: <Settings size={16} /> },
     ...(user.role === "admin" ? [{ id: "system", label: t("header.systemAdmin", "系統管理"), leading: <BareMetalServer size={16} /> }] : []),
     ...(import.meta.env.DEV ? [{ id: "storybook", label: "Storybook", leading: <Code size={16} /> }] : []),
-    { id: "logout", label: t("button.logout"), leading: <Logout size={16} />, action: true },
+    { id: "logout", label: t("button.logout"), leading: <Logout size={16} />, action: true, testId: "user-menu-logout-request" },
   ];
   const select = (id: string) => {
     if (id === "docs") navigate("/docs");
@@ -43,7 +43,7 @@ export function SidebarAccount({ compact, className }: { compact: boolean; class
         <Switcher leading={avatar} label={name} description={role} className={className} side="top"
           triggerTestId="user-menu-toggle-btn" items={items} onSelect={select} />
       )}
-      <ConfirmDialog open={confirming} danger title={t("auth.logout.confirmTitle")} body={t("auth.logout.confirmMessage")}
+      <ConfirmDialog open={confirming} danger testId="user-menu-logout-modal" confirmTestId="user-menu-logout-confirm" title={t("auth.logout.confirmTitle")} body={t("auth.logout.confirmMessage")}
         confirmLabel={t("auth.logout.confirmButton")} cancelLabel={t("button.cancel")}
         onCancel={() => setConfirming(false)}
         onConfirm={() => {

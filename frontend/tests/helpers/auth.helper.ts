@@ -142,11 +142,10 @@ export async function login(page: Page, role: UserRole = "student") {
 export async function logout(page: Page) {
   await page.getByTestId("user-menu-toggle-btn").click({ timeout: 5000 });
   await page.getByTestId("user-menu-logout-request").click({ timeout: 5000 });
-  const confirmBtn = page
+  await page
     .getByTestId("user-menu-logout-modal")
-    .getByRole("button")
-    .filter({ has: page.getByTestId("user-menu-logout-confirm") });
-  await confirmBtn.click({ timeout: 5000 });
+    .getByTestId("user-menu-logout-confirm")
+    .click({ timeout: 5000 });
 
   // Observe the application logout; never clear state here to force success.
   await expect.poll(() => page.evaluate(() =>

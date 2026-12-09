@@ -48,8 +48,7 @@ test.describe("Exam full lifecycle E2E", () => {
     await teacherPage.locator("#classroom-description").fill("e2e full lifecycle");
     const createClassroomBtn = teacherPage
       .getByTestId("create-classroom-modal")
-      .getByRole("button")
-      .filter({ has: teacherPage.getByTestId("create-classroom-submit") });
+      .getByTestId("create-classroom-submit");
     const createClassroomResp = teacherPage.waitForResponse(
       (res) =>
         res.request().method() === "POST" &&

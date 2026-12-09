@@ -17,8 +17,7 @@ async function createClassroomAndOpen(page: import("@playwright/test").Page): Pr
   await page.locator("#classroom-description").fill("e2e contest create");
   const createClassroomBtn = page
     .getByTestId("create-classroom-modal")
-    .getByRole("button")
-    .filter({ has: page.getByTestId("create-classroom-submit") });
+    .getByTestId("create-classroom-submit");
   const createClassroomResp = page.waitForResponse(
     (res) =>
       res.request().method() === "POST" &&
