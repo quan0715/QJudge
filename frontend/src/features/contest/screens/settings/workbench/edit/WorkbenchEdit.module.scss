@@ -522,20 +522,6 @@
   box-shadow: -8px 0 24px rgb(0 0 0 / 12%);
 }
 
-.drawerHeader {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 16px 18px;
-  border-bottom: 1px solid var(--qj-border);
-
-  h2 {
-    margin: 0;
-    font-size: 0.9375rem;
-    font-weight: 500;
-  }
-}
-
 .drawerBody {
   overflow-y: auto;
   min-height: 0;

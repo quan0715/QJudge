@@ -158,55 +158,13 @@
   }
 }
 
-.dialogHead {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: var(--qj-space-3);
-  align-items: center;
-  padding: var(--qj-space-4) var(--qj-space-5);
-  border-bottom: 1px solid var(--qj-border);
+/* The event's icon leads the bar, so the title tucks in after it. */
+.barIcon {
+  align-self: center;
+  padding-inline-start: var(--qj-space-4);
 
-  .icon {
-    height: 24px;
-  }
-}
-
-.dialogTitle {
-  min-width: 0;
-
-  h2 {
-    margin: 0;
-    font-size: 18px;
-    font-weight: 500;
-    line-height: 24px;
-  }
-}
-
-.close {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  margin: calc(var(--qj-space-2) * -1) calc(var(--qj-space-3) * -1) calc(var(--qj-space-2) * -1) 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: var(--qj-text-secondary);
-  cursor: pointer;
-
-  svg {
-    fill: currentColor;
-  }
-
-  &:hover {
-    background: var(--qj-surface-hover);
-    color: var(--qj-text);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: -2px;
+  + h2 {
+    padding-inline-start: var(--qj-space-2);
   }
 }
 

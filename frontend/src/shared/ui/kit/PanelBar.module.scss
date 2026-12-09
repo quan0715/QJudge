@@ -1,0 +1,45 @@
+/* The bar is the page bar's height plus its rule, like the exam header and the docked chat header. */
+.bar {
+  display: flex;
+  flex: none;
+  align-items: stretch;
+  box-sizing: content-box;
+  height: var(--qj-bar);
+  min-width: 0;
+  border-bottom: 1px solid var(--qj-border);
+  color: var(--qj-text);
+  font-family: var(--qj-font);
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.title {
+  align-self: center;
+  min-width: 0;
+  margin: 0;
+  padding-inline: var(--qj-space-4);
+  overflow: hidden;
+  color: var(--qj-text);
+  font-size: var(--qj-bar-title-size);
+  font-weight: var(--qj-bar-title-weight);
+  line-height: 20px;
+  text-overflow: ellipsis;
+
+  &:has(+ .meta) {
+    flex: 0 1 auto;
+    padding-inline-end: var(--qj-space-3);
+  }
+}
+
+.meta {
+  display: inline-flex;
+  align-items: center;
+  align-self: center;
+  gap: var(--qj-space-2);
+  min-width: 0;
+  padding-inline-end: var(--qj-space-4);
+  overflow: hidden;
+  color: var(--qj-text-secondary);
+  font-size: 13px;
+  text-overflow: ellipsis;
+}

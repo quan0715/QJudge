@@ -302,21 +302,9 @@ button.window {
 .panel {
   grid-area: panel;
   display: grid;
-  grid-template-rows: 48px minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
   min-height: 0;
   background: var(--qj-surface);
-}
-
-.panelBar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 var(--qj-space-2);
-  border-bottom: 1px solid var(--qj-border);
-}
-
-.stepper {
-  display: inline-flex;
 }
 
 .panelBody {
@@ -485,7 +473,8 @@ button.window {
   align-items: center;
   justify-content: space-between;
   gap: var(--qj-space-3);
-  min-height: 48px;
+  box-sizing: content-box;
+  min-height: var(--qj-bar);
   padding: 0 var(--qj-space-3) 0 var(--qj-space-5);
   border-bottom: 1px solid var(--qj-border);
   background: var(--qj-surface);

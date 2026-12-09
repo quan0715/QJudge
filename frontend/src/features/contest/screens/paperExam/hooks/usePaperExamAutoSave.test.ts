@@ -10,6 +10,7 @@ import { createEmptyOpenAnswerDocument } from "@/shared/ui/editor";
 vi.mock("@/infrastructure/api/repositories/examAnswers.repository", () => ({
   submitExamAnswer: vi.fn().mockResolvedValue({}),
   saveExamAnswerDraft: vi.fn(),
+  clearExamAnswerDraft: vi.fn(),
 }));
 
 const mockedSubmitExamAnswer = vi.mocked(submitExamAnswer);
@@ -47,6 +48,21 @@ describe("usePaperExamAutoSave", () => {
 
   afterEach(() => {
     vi.useRealTimers();
+  });
+
+  it("flushes surviving edits after a question with a pending save is deleted", async () => {
+    const setAnswers = vi.fn();
+    const { result, rerender } = renderHook(({ questionIds }) =>
+      usePaperExamAutoSave({ contestId: "exam", questionIds, setAnswers }),
+      { initialProps: { questionIds: ["removed", "kept"] } },
+    );
+    act(() => {
+      result.current.handleAnswerChange("removed", "old", "essay");
+      result.current.handleAnswerChange("kept", "current", "essay");
+    });
+    rerender({ questionIds: ["kept"] });
+    await act(() => result.current.flushAll());
+    expect(mockedSubmitExamAnswer.mock.calls).toEqual([["exam", "kept", { text: "current" }]]);
   });
 
   it("submits selected payload for single_choice", async () => {

@@ -1110,53 +1110,6 @@ $bar: 4px;
   overflow: hidden;
 }
 
-.drawerHeader {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--qj-space-3);
-  padding: var(--qj-space-4) var(--qj-space-6);
-  border-bottom: 1px solid var(--qj-border);
-}
-
-.drawerHeaderMeta {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--qj-space-3);
-  min-width: 0;
-}
-
-.drawerTitle {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 500;
-  color: var(--qj-text);
-}
-
-.drawerClose {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 30px;
-  height: 30px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--qj-radius-sm);
-  background: transparent;
-  color: var(--qj-text-secondary);
-  cursor: pointer;
-
-  &:hover {
-    background: var(--qj-surface-hover);
-    color: var(--qj-text);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: 1px;
-  }
-}
-
 .drawerBody {
   flex: 1;
   min-height: 0;

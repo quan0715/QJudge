@@ -210,10 +210,10 @@ $columns: 56px minmax(0, 1fr) 104px minmax(96px, 200px) 56px;
   }
 }
 
-/* Side panel: slides in under the top bar and leaves the list usable beside it. */
+/* Side panel: slides in over the page's right edge, full height like the student drawer, and leaves the list usable beside it. */
 .panel {
   position: fixed;
-  top: var(--qj-bar);
+  top: 0;
   right: 0;
   bottom: 0;
   z-index: 900;
@@ -262,61 +262,10 @@ $columns: 56px minmax(0, 1fr) 104px minmax(96px, 200px) 56px;
   }
 }
 
-.panelHead {
-  display: flex;
-  flex: none;
-  align-items: stretch;
-  height: 56px;
-  padding-inline-start: var(--qj-space-6);
-  border-bottom: 1px solid var(--qj-border);
-
-  @media (max-width: 640px) {
-    padding-inline-start: var(--qj-space-4);
-  }
-}
-
-.panelTitle {
-  display: flex;
-  align-items: center;
-  gap: var(--qj-space-3);
-  margin: 0;
-  font-size: 15px;
-  font-weight: 600;
-}
-
-.panelActions {
-  display: flex;
-  margin-inline-start: auto;
-
-  button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 56px;
-    padding: 0;
-    border: 0;
-    border-inline-start: 1px solid var(--qj-border);
-    background: none;
-    color: var(--qj-text-secondary);
-    cursor: pointer;
-    transition: background-color 150ms, color 150ms;
-
-    &:hover:not(:disabled) {
-      background: var(--qj-surface-hover);
-      color: var(--qj-text);
-    }
-
-    &:disabled {
-      color: var(--qj-text-muted);
-      opacity: 0.4;
-      cursor: default;
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--qj-focus);
-      outline-offset: -2px;
-    }
-  }
+.titleNumber {
+  margin-inline-end: var(--qj-space-2);
+  font-family: var(--qj-font-numeral);
+  font-variant-numeric: tabular-nums;
 }
 
 .panelBody {

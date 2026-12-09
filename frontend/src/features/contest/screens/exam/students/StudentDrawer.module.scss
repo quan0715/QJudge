@@ -6,7 +6,7 @@ $rail: clamp(300px, 26vw, 380px);
   inset: 0 0 0 auto;
   z-index: 8000;
   display: grid;
-  grid-template-rows: 48px minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
   width: min(1200px, 78vw);
   border-left: 1px solid var(--qj-border);
   background: var(--qj-surface);
@@ -37,14 +37,6 @@ $rail: clamp(300px, 26vw, 380px);
   }
 }
 
-.bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 var(--qj-space-2);
-  border-bottom: 1px solid var(--qj-border);
-}
-
 .body {
   display: grid;
   grid-template-columns: $rail minmax(0, 1fr);
@@ -54,40 +46,6 @@ $rail: clamp(300px, 26vw, 380px);
     display: block;
     overflow-y: auto;
   }
-}
-
-.iconButton {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--qj-text-secondary);
-  cursor: pointer;
-
-  &:hover:not(:disabled) {
-    background: var(--qj-surface-hover);
-    color: var(--qj-text);
-  }
-
-  &:disabled {
-    color: var(--qj-text-muted);
-    opacity: 0.5;
-    cursor: default;
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: -2px;
-  }
-}
-
-.stepper {
-  display: inline-flex;
 }
 
 /* The student: identity, the score as the one large figure, then the answer grid and the events. */
@@ -359,7 +317,8 @@ $rail: clamp(300px, 26vw, 380px);
   z-index: 3;
   display: flex;
   align-items: stretch;
-  height: 48px;
+  box-sizing: content-box;
+  height: var(--qj-bar);
   border-bottom: 1px solid var(--qj-border);
   background: var(--qj-surface);
 
@@ -417,7 +376,7 @@ $rail: clamp(300px, 26vw, 380px);
   gap: var(--qj-space-4);
   padding: var(--qj-space-6);
   border-bottom: 1px solid var(--qj-border);
-  scroll-margin-top: 48px;
+  scroll-margin-top: calc(var(--qj-bar) + 1px);
 
   @media (max-width: 900px) {
     padding: var(--qj-space-4);

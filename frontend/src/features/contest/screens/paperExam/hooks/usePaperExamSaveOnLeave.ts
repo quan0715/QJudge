@@ -35,7 +35,13 @@ export function usePaperExamSaveOnLeave({
   const contestIdRef = useRef(contestId);
 
   useEffect(() => { answersRef.current = answers; }, [answers]);
-  useEffect(() => { itemsRef.current = items; }, [items]);
+  useEffect(() => {
+    itemsRef.current = items;
+    const active = new Set(items.filter(item => item.kind === "question").map(item => item.data.id));
+    for (const id of dirtySetRef.current) {
+      if (!active.has(id)) dirtySetRef.current.delete(id);
+    }
+  }, [items]);
   useEffect(() => { contestIdRef.current = contestId; }, [contestId]);
 
   const getQuestion = useCallback(
@@ -56,12 +62,14 @@ export function usePaperExamSaveOnLeave({
       if (value === undefined) return;
 
       const question = getQuestion(questionId);
-      const payload = buildExamAnswerPayload(value, question?.questionType, question?.answerFormat);
+      if (!question) return;
+      const payload = buildExamAnswerPayload(value, question.questionType, question.answerFormat);
       setSaveStatus("saving");
       try {
         await submitExamAnswer(cId, questionId, payload);
         setSaveStatus("saved");
       } catch (error) {
+        if (!getQuestion(questionId)) return;
         setSaveStatus("error");
         throw error;
       }

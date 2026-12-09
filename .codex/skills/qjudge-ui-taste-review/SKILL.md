@@ -38,7 +38,7 @@ description: Use when reviewing or designing how a QJudge@Edu screen looks — c
 - 監考視訊窗等視窗型內容另有設計，以該畫面規格為準。
 
 ### T6 貼邊工具列（flush toolbar）
-- 頂列與面板清單：action 是和列等高（`--qj-bar`，48px）的方塊，間距 0、貼齊邊緣，組間用 1px 細線，選中用 `--qj-surface-selected` 底色，不用藍色。只有標題保留內距。用 kit `FlushToolbar`／`ToolbarSegment`／`ToolbarDivider`，不另寫一次性樣式。
+- 頂列與面板清單：action 是和列等高（`--qj-bar`，40px）的方塊，間距 0、貼齊邊緣，組間用 1px 細線，選中用 `--qj-surface-selected` 底色，不用藍色。只有標題保留內距。用 kit `FlushToolbar`／`ToolbarSegment`／`ToolbarDivider`，面板、抽屜與對話框的頂列用 `PanelBar`，不另寫一次性樣式。
 - 頁首主要動作仍用一般按鈕。
 
 ### T7 格狀間距一致
