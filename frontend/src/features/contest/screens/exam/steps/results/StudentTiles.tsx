@@ -30,7 +30,7 @@ export function StudentMarks({ student, data, appealing }: { student: ResultsStu
   );
 }
 
-/** Every student as a tile, lowest total first, with the total in ink. */
+/** Every student as a tile, lowest total first, with the total. */
 export function StudentTiles({ data, maxTotal, appealing, selected, highlight, onHover, onOpen }: StudentViewProps) {
   const { students, order } = useStudentOrder(data);
   return (

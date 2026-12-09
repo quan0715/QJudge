@@ -10,8 +10,6 @@ type ResultsHeroProps = {
   chip?: string;
   value: number | null;
   suffix: string;
-  /** Student scores are written in ink; question rates are not. */
-  ink: boolean;
   stats: Stat[];
   loading: boolean;
   chart: ReactNode;
@@ -19,12 +17,12 @@ type ResultsHeroProps = {
   legend: { tone: "ramp" | "attention"; label: string }[];
 };
 
-function Figure({ value, suffix, ink }: Pick<ResultsHeroProps, "value" | "suffix" | "ink">) {
+function Figure({ value, suffix }: Pick<ResultsHeroProps, "value" | "suffix">) {
   if (value === null || !Number.isFinite(value)) return <p className={styles.figure}><span>—</span></p>;
   const [whole, fraction] = formatScoreCompact(value).split(".");
   return (
     <p className={styles.figure}>
-      <span data-ink={ink || undefined} className={styles.number}>
+      <span className={styles.number}>
         <span>{whole}</span>
         {fraction && <span className={styles.fraction}>.{fraction}</span>}
       </span>
@@ -34,7 +32,7 @@ function Figure({ value, suffix, ink }: Pick<ResultsHeroProps, "value" | "suffix
 }
 
 /** The results lead: one large figure with four supporting numbers, and the distribution beside it. */
-export function ResultsHero({ kicker, chip, value, suffix, ink, stats, loading, chart, chartTitle, legend }: ResultsHeroProps) {
+export function ResultsHero({ kicker, chip, value, suffix, stats, loading, chart, chartTitle, legend }: ResultsHeroProps) {
   return (
     <section aria-label={kicker} aria-busy={loading || undefined} className={styles.hero}>
       <div className={styles.lead}>
@@ -42,7 +40,7 @@ export function ResultsHero({ kicker, chip, value, suffix, ink, stats, loading, 
           <span>{kicker}</span>
           {chip && !loading && <span className={styles.chip}>{chip}</span>}
         </p>
-        {loading ? <SkeletonLine size="xl" width="60%" /> : <Figure value={value} suffix={suffix} ink={ink} />}
+        {loading ? <SkeletonLine size="xl" width="60%" /> : <Figure value={value} suffix={suffix} />}
         <dl className={styles.stats}>
           {stats.map((stat) => (
             <div key={stat.label}>

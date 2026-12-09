@@ -75,7 +75,7 @@ it("keeps rank, solved, penalty and total for coding", () => {
   expect(within(row).getAllByRole("cell")[0]).toHaveTextContent("1");
   expect(within(row).getByText("2/2")).toBeVisible();
   expect(within(row).getByText("30")).toBeVisible();
-  expect(within(row).getByText("100")).toHaveAttribute("data-ink", "true");
+  expect(within(row).getByText("100")).toBeVisible();
 });
 
 it("splits the rows at the attention line of the full score", () => {
@@ -149,10 +149,36 @@ it("widens each question's column by its points once the teacher weighs them", (
   );
   render(<ResultsHeat data={weighed} ranked={false} maxTotal={100} onOpenQuestion={noop} onOpenStudent={noop} />);
   const header = (label: string) => screen.getByRole("button", { name: new RegExp("^" + label) }).closest("th")!;
-  expect(header("01").style.width).toBe("");
+  expect(header("01")).toHaveStyle({ width: "50px" });
   const widths = within(screen.getByRole("group", { name: "examWorkspace.results.columnWidth" }));
   expect(widths.getByRole("button", { name: "examWorkspace.results.columnsEqual" })).toHaveAttribute("aria-pressed", "true");
   fireEvent.click(widths.getByRole("button", { name: "examWorkspace.results.columnsWeighted" }));
-  expect(header("01")).toHaveStyle({ width: "29px" });
+  expect(header("01")).toHaveStyle({ width: "28px" });
   expect(header("02")).toHaveStyle({ width: "71px" });
+});
+
+function withScrollerWidth(width: number, run: () => void) {
+  const original = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "clientWidth");
+  Object.defineProperty(HTMLElement.prototype, "clientWidth", {
+    configurable: true,
+    get() { return (this as HTMLElement).hasAttribute("data-heat-scroller") ? width : 0; },
+  });
+  try { run(); } finally { if (original) Object.defineProperty(HTMLElement.prototype, "clientWidth", original); }
+}
+
+it("fits the question columns into the page without a sideways scrollbar", () => {
+  withScrollerWidth(140, () => {
+    render(<ResultsHeat data={codingData} ranked maxTotal={100} onOpenQuestion={noop} onOpenStudent={noop} />);
+    const header = screen.getByRole("button", { name: /^A/ }).closest("th")!;
+    expect(header).toHaveStyle({ width: "60px" });
+    expect(document.querySelector("[data-heat-scroller]")).not.toHaveAttribute("data-overflow");
+  });
+});
+
+it("scrolls sideways only when the narrowest columns still do not fit", () => {
+  withScrollerWidth(80, () => {
+    render(<ResultsHeat data={codingData} ranked maxTotal={100} onOpenQuestion={noop} onOpenStudent={noop} />);
+    expect(screen.getByRole("button", { name: /^A/ }).closest("th")).toHaveStyle({ width: "58px" });
+    expect(document.querySelector("[data-heat-scroller]")).toHaveAttribute("data-overflow", "true");
+  });
 });

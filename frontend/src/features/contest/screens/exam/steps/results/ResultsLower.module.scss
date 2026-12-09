@@ -73,7 +73,7 @@ $ease-out: cubic-bezier(0.2, 0, 0, 1);
   }
 }
 
-/* Students carry their standing in the ink total alone; a tint per tile would flood the page with one colour. */
+/* Students carry their standing in the total alone; a tint per tile would flood the page with one colour. */
 .studentTiles {
   --tile-columns: 6;
 
@@ -198,7 +198,7 @@ $ease-out: cubic-bezier(0.2, 0, 0, 1);
   line-height: 1;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
-  color: var(--qj-ink);
+  color: var(--qj-text);
 
   small {
     margin-left: 4px;
@@ -333,7 +333,7 @@ $ease-out: cubic-bezier(0.2, 0, 0, 1);
   font-weight: 200;
   font-variant-numeric: tabular-nums;
   text-align: right;
-  color: var(--qj-ink);
+  color: var(--qj-text);
 
   small {
     margin-left: 4px;

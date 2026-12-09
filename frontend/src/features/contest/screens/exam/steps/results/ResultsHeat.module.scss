@@ -92,9 +92,13 @@ $rank-width-narrow: 56px;
   }
 }
 
+/* The table scrolls with the page, so its header sticks to the top of the work area; it scrolls sideways only when the narrowest columns still do not fit. */
 .scroller {
-  overflow: auto;
-  max-height: calc(100vh - 220px);
+  min-width: 0;
+
+  &[data-overflow] {
+    overflow-x: auto;
+  }
 }
 
 .table {
@@ -245,7 +249,7 @@ $rank-width-narrow: 56px;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  width: 48px;
+  width: 100%;
   height: 40px;
   font-family: var(--qj-font-numeral);
   font-size: 14px;
@@ -263,7 +267,6 @@ $rank-width-narrow: 56px;
   }
 
   .table[data-coding] & {
-    width: 72px;
     height: 52px;
     font-size: 15px;
 
@@ -274,11 +277,6 @@ $rank-width-narrow: 56px;
     small {
       min-height: 16px;
     }
-  }
-
-  /* A weighed column sets its own width; the cell fills it. */
-  .table[data-weighed] & {
-    width: 100%;
   }
 
   &:is(button):hover {
@@ -307,10 +305,6 @@ $rank-width-narrow: 56px;
   font-size: 18px;
   font-weight: 300;
   text-align: right;
-
-  [data-ink] {
-    color: var(--qj-ink);
-  }
 
   @at-root .table thead th#{&} {
     z-index: 3;

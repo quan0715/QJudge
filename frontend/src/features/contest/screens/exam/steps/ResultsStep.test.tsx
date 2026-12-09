@@ -118,10 +118,10 @@ it("leads with the questions' average score rate and shows them as tiles", () =>
   expect(screen.getByRole("button", { name: /^01 Explain/ })).toHaveAttribute("data-tone", "ramp");
 });
 
-it("leads the student view with the class average in ink", () => {
+it("leads the student view with the class average", () => {
   renderStep("paper_exam", {}, R + "?view=students");
   const hero = region("examWorkspace.results.classAverage");
-  expect(within(hero).getByText("62").parentElement).toHaveAttribute("data-ink", "true");
+  expect(within(hero).getByText("62")).toBeVisible();
   expect(within(hero).getByText(".06")).toBeVisible();
   expect(within(hero).getByText("/ 100")).toBeVisible();
   expect(within(hero).getByRole("button", { name: /學生 7/ })).toBeInTheDocument();

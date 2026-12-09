@@ -1,7 +1,7 @@
-import { Fragment, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { Fragment, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { formatScoreCompact } from "@/shared/utils/scoreFormat";
-import { cellKey, needsAttention, rampLevel, sortStudents, studentRate, type ResultsCell, type ResultsData, type ResultsQuestion, type ResultsStudent } from "./resultsModel";
+import { cellKey, fitColumnWidths, needsAttention, rampLevel, sortStudents, studentRate, type ResultsCell, type ResultsData, type ResultsQuestion, type ResultsStudent } from "./resultsModel";
 import styles from "./ResultsHeat.module.scss";
 
 type ResultsHeatProps = {
@@ -22,16 +22,11 @@ type ResultsHeatProps = {
 
 type Face = { tone: string; step?: number; main: ReactNode; sub?: ReactNode };
 
-/** Column widths, slot gap included, matching the stylesheet's equal columns. */
-const PAPER_COLUMN = 50;
-const CODING_COLUMN = 74;
-const NARROWEST = 28;
-
-/** Each question's column grown or shrunk by its points, so the average column keeps the equal width. */
-function weighedWidths(questions: ResultsQuestion[], base: number): Map<string, number> {
-  const mean = questions.reduce((sum, question) => sum + question.maxScore, 0) / Math.max(1, questions.length);
-  return new Map(questions.map((question) => [question.id, mean > 0 ? Math.max(NARROWEST, Math.round((base * question.maxScore) / mean)) : base]));
-}
+/** Column widths, slot gap included: the preferred width, the floor for equal columns, and the floor for weighed ones. */
+const PAPER_SIZES = { preferred: 50, minimum: 34, narrowest: 28 };
+const CODING_SIZES = { preferred: 74, minimum: 58, narrowest: 40 };
+/** Room the spare column keeps after the last question. */
+const FILL_MIN = 20;
 
 /** Students by questions as square cells that carry the score (paper) or the standings result (coding). */
 export function ResultsHeat({ data, ranked, appealing, maxTotal, onOpenQuestion, onOpenStudent, onOpenCell, selected, highlight, onHover }: ResultsHeatProps) {
@@ -39,7 +34,23 @@ export function ResultsHeat({ data, ranked, appealing, maxTotal, onOpenQuestion,
   const coding = data.questions.some((question) => question.kind === "coding");
   const [weighed, setWeighed] = useState(false);
   const [byRate, setByRate] = useState(false);
-  const widths = weighed ? weighedWidths(data.questions, coding ? CODING_COLUMN : PAPER_COLUMN) : null;
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const [available, setAvailable] = useState(0);
+  // The question columns share what the page leaves after the name, rank and total columns, so the table scrolls with the page.
+  useLayoutEffect(() => {
+    const scroller = scrollerRef.current;
+    if (!scroller) return;
+    const measure = () => {
+      const others = [...scroller.querySelectorAll<HTMLElement>("thead th:not([data-question])")]
+        .reduce((sum, cell) => sum + cell.offsetWidth, 0);
+      setAvailable(scroller.clientWidth > 0 ? Math.max(1, scroller.clientWidth - others - FILL_MIN) : 0);
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(scroller);
+    return () => observer.disconnect();
+  }, [ranked, coding]);
   const questions = useMemo(() => byRate
     ? data.questions.map((question, index) => ({ question, index }))
       .sort((a, b) => (a.question.rate ?? Infinity) - (b.question.rate ?? Infinity) || a.index - b.index)
@@ -52,8 +63,9 @@ export function ResultsHeat({ data, ranked, appealing, maxTotal, onOpenQuestion,
   const flagged = students.filter((student) => needsAttention(rate(student))).length;
   const fine = students.filter((student) => rate(student) !== null && !needsAttention(rate(student))).length;
   const span = (ranked ? 1 : 0) + 1 + questions.length + 1 + (coding ? 2 : 0) + 1;
+  const fit = fitColumnWidths(questions, available, weighed, coding ? CODING_SIZES : PAPER_SIZES);
   const columnStyle = (questionId: string): CSSProperties | undefined => {
-    const width = widths?.get(questionId);
+    const width = fit.widths.get(questionId);
     return width === undefined ? undefined : { width, minWidth: width, maxWidth: width };
   };
 
@@ -110,14 +122,14 @@ export function ResultsHeat({ data, ranked, appealing, maxTotal, onOpenQuestion,
           ))}
         </div>
       </div>
-      <div className={styles.scroller}>
+      <div ref={scrollerRef} className={styles.scroller} data-heat-scroller data-overflow={fit.overflow || undefined}>
         <table className={styles.table} data-coding={coding || undefined} data-weighed={weighed || undefined}>
           <thead>
             <tr>
               {ranked && <th className={styles.rank}>{t("examWorkspace.results.rank")}</th>}
               <th className={styles.student}>{t("examWorkspace.results.student")}</th>
               {questions.map((question) => (
-                <th key={question.id} className={styles.question} style={columnStyle(question.id)}>
+                <th key={question.id} className={styles.question} data-question style={columnStyle(question.id)}>
                   <button type="button" onClick={() => onOpenQuestion(question.id)}>
                     <b>{question.label}</b>
                     <small>{t("examWorkspace.results.points", { score: formatScoreCompact(question.maxScore) })}</small>
@@ -167,7 +179,7 @@ export function ResultsHeat({ data, ranked, appealing, maxTotal, onOpenQuestion,
                 <td aria-hidden="true" className={styles.fill} />
                 {coding && <td className={styles.number}>{(student.solved ?? 0) + "/" + data.questions.length}</td>}
                 {coding && <td className={styles.number}>{student.penalty ?? ""}</td>}
-                <td className={styles.total}>{student.total === null ? "" : <span data-ink="true">{formatScoreCompact(student.total)}</span>}</td>
+                <td className={styles.total}>{student.total === null ? "" : formatScoreCompact(student.total)}</td>
               </tr>
               </Fragment>
             ))}

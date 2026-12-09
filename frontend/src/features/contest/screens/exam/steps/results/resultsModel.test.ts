@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  cellKey, composition, formatBandLabel, needsAttention, outcomeOf, parseResultsState, rampLevel, rateTone, sortOverview,
+  cellKey, composition, fitColumnWidths, formatBandLabel, needsAttention, outcomeOf, parseResultsState, rampLevel, rateTone, sortOverview,
   sortStudents, stackColumns, studentOutcomes, studentRate, tileSpan, type ResultsData, type ResultsQuestion,
 } from "./resultsModel";
 
@@ -150,5 +150,39 @@ describe("sortStudents", () => {
   it("orders totals low to high with missing totals last", () => {
     const s = (id: string, total: number | null) => ({ id, name: id, rank: null, total });
     expect(sortStudents([s("a", 80), s("b", null), s("c", 10)]).map((student) => student.id)).toEqual(["c", "a", "b"]);
+  });
+});
+
+describe("fitColumnWidths", () => {
+  const questions = [{ id: "a", maxScore: 4 }, { id: "b", maxScore: 4 }, { id: "c", maxScore: 12 }];
+  const sizes = { preferred: 50, minimum: 34, narrowest: 28 };
+
+  it("keeps the preferred width when there is room", () => {
+    const fit = fitColumnWidths(questions, 600, false, sizes);
+    expect([...fit.widths.values()]).toEqual([50, 50, 50]);
+    expect(fit.overflow).toBe(false);
+  });
+
+  it("shrinks equal columns to fit the available width", () => {
+    const fit = fitColumnWidths(questions, 120, false, sizes);
+    expect([...fit.widths.values()]).toEqual([40, 40, 40]);
+    expect(fit.overflow).toBe(false);
+  });
+
+  it("stops at the minimum and reports that the table must scroll sideways", () => {
+    const fit = fitColumnWidths(questions, 60, false, sizes);
+    expect([...fit.widths.values()]).toEqual([34, 34, 34]);
+    expect(fit.overflow).toBe(true);
+  });
+
+  it("weighs columns by points within the available width", () => {
+    const fit = fitColumnWidths(questions, 100, true, sizes);
+    expect([...fit.widths.values()]).toEqual([28, 28, 60]);
+    expect(fit.overflow).toBe(true);
+  });
+
+  it("uses the preferred width before the table has been measured", () => {
+    expect([...fitColumnWidths(questions, 0, false, sizes).widths.values()]).toEqual([50, 50, 50]);
+    expect(fitColumnWidths(questions, 0, false, sizes).overflow).toBe(false);
   });
 });

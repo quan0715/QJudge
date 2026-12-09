@@ -74,7 +74,7 @@ it("puts a student without a total last with a dash", () => {
   expect(within(last).getByText("—")).toBeInTheDocument();
 });
 
-it("lists the same order as tiles with the total in ink", () => {
+it("lists the same order as tiles with the total", () => {
   const p = props({ appealing: new Set(["a"]), highlight: "d" });
   render(<StudentTiles {...p} />);
   expect(names()).toEqual(["Student c", "Student d", "Student a", "Student b"]);

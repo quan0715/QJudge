@@ -218,3 +218,20 @@ export function formatBandLabel(rangeLabel: string): string {
 export const previewText = (markdown: string) => markdown.replace(/```[\w-]*|~~~[\w-]*/g, " ").replace(/\s+/g, " ").trim();
 
 export const isScored = (question: ResultsQuestion) => question.counted && question.average !== null && question.rate !== null;
+
+type ColumnSizes = { preferred: number; minimum: number; narrowest: number };
+
+/**
+ * Question column widths that fit `available` pixels: equal columns, or grown and shrunk by points.
+ * Columns never pass the preferred width nor drop below the minimum; `overflow` says the table must still scroll sideways.
+ */
+export function fitColumnWidths(questions: { id: string; maxScore: number }[], available: number, weighed: boolean, sizes: ColumnSizes) {
+  const mean = questions.reduce((sum, question) => sum + question.maxScore, 0) / Math.max(1, questions.length);
+  const weight = (maxScore: number) => (weighed && mean > 0 ? maxScore / mean : 1);
+  const total = questions.reduce((sum, question) => sum + weight(question.maxScore), 0);
+  const base = available > 0 && total > 0 ? Math.min(sizes.preferred, available / total) : sizes.preferred;
+  const floor = weighed ? sizes.narrowest : sizes.minimum;
+  const widths = new Map(questions.map((question) => [question.id, Math.max(floor, Math.floor(base * weight(question.maxScore)))]));
+  const used = [...widths.values()].reduce((sum, width) => sum + width, 0);
+  return { widths, overflow: available > 0 && used > available };
+}

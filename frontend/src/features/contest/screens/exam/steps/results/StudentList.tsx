@@ -15,7 +15,7 @@ function stripLabels(student: ResultsStudent, data: ResultsData) {
   });
 }
 
-/** One row per student, lowest first: blanks and zeros, one square per answer, and the total in ink. */
+/** One row per student, lowest first: blanks and zeros, one square per answer, and the total. */
 export function StudentList({ data, maxTotal, coding, appealing, selected, highlight, onHover, onOpen, onOpenCell }: StudentViewProps) {
   const { t } = useTranslation("contest");
   const { students, order } = useStudentOrder(data);

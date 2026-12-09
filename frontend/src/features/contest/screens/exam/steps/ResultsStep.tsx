@@ -52,7 +52,7 @@ function useHero(view: ResultsPerspective, data: ResultsData, maxTotal: number, 
       return {
         kicker: t("examWorkspace.results.classAverage"),
         chip: summary && totals.length ? t("examWorkspace.results.medianChip", { value: formatScoreCompact(summary.medianScore) }) : undefined,
-        value: average, suffix: "/ " + formatScoreCompact(maxTotal), ink: true,
+        value: average, suffix: "/ " + formatScoreCompact(maxTotal),
         stats: [
           { label: t("examWorkspace.results.highest"), value: totals.length ? formatScoreCompact(Math.max(...totals)) : DASH },
           { label: t("examWorkspace.results.lowest"), value: totals.length ? formatScoreCompact(Math.min(...totals)) : DASH },
@@ -78,7 +78,7 @@ function useHero(view: ResultsPerspective, data: ResultsData, maxTotal: number, 
     return {
       kicker: t("examWorkspace.results.averageRate"),
       chip: t("examWorkspace.results.questionCount", { count: scored.length }),
-      value: mean === null ? null : Math.round(mean * 1000) / 10, suffix: "%", ink: false,
+      value: mean === null ? null : Math.round(mean * 1000) / 10, suffix: "%",
       stats: [
         { label: t("examWorkspace.results.highest"), value: rates.length ? percent(Math.max(...rates)) + "%" : DASH },
         { label: t("examWorkspace.results.lowest"), value: rates.length ? percent(Math.min(...rates)) + "%" : DASH },
