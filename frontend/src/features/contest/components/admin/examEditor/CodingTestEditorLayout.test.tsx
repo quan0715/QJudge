@@ -45,14 +45,19 @@ vi.mock("./EmbeddedProblemEditor", () => ({
     orderLabel,
     nextLabel,
     onNavigate,
+    onDelete,
+    listSaveStatus,
   }: {
     contestProblemId: string;
     orderLabel: string;
     nextLabel?: string;
     onNavigate?: (dir: "prev" | "next") => void;
+    onDelete?: () => void;
+    listSaveStatus?: string;
   }) => (
-    <div data-testid="embedded-editor" data-problem={contestProblemId}>
+    <div data-testid="embedded-editor" data-problem={contestProblemId} data-list-status={listSaveStatus}>
       <span>{`${orderLabel}. Active Problem`}</span>
+      <button type="button" onClick={() => onDelete?.()}>mock delete</button>
       {nextLabel && (
         <button type="button" onClick={() => onNavigate?.("next")}>
           {`下一題 ${nextLabel}`}
@@ -62,10 +67,9 @@ vi.mock("./EmbeddedProblemEditor", () => ({
   ),
 }));
 
-vi.mock("./QuestionSourcePanel", () => ({
-  default: ({ initialTab }: { initialTab?: string }) => (
-    <div data-testid="source-panel-mock" data-initial-tab={initialTab} />
-  ),
+vi.mock("./QuestionBankImportModal", () => ({
+  default: ({ open, category }: { open: boolean; category: string }) =>
+    open ? <div role="dialog" aria-label="bank import" data-category={category} /> : null,
 }));
 
 vi.mock("react-i18next", () => ({
@@ -73,7 +77,9 @@ vi.mock("react-i18next", () => ({
     t: (_key: string, fallback: unknown, values?: Record<string, unknown>) =>
       typeof fallback === "string"
         ? fallback.replace(/\{\{(\w+)\}\}/g, (_, k) => String(values?.[k] ?? ""))
-        : String(_key),
+        : _key === "questionType.label.coding"
+          ? "程式題"
+          : String(_key),
   }),
 }));
 
@@ -117,26 +123,60 @@ describe("CodingTestEditorLayout", () => {
     );
   });
 
-  it("mounts only the active problem editor and opens the source drawer on demand", () => {
-    render(
-      <CodingTestEditorLayout
-        contestId="c1"
-        contest={makeContest(problems)}
-        header={null}
-      />,
-    );
-
+  it("mounts only the active problem editor and opens the add menu", () => {
+    render(<CodingTestEditorLayout contestId="c1" contest={makeContest(problems)} header={null} />);
     const editors = screen.getAllByTestId("embedded-editor");
     expect(editors).toHaveLength(1);
     expect(editors[0]).toHaveAttribute("data-problem", "p1");
-    expect(screen.queryByTestId("source-panel-mock")).toBeNull();
-
     fireEvent.click(screen.getByRole("button", { name: "下一題 B" }));
     expect(screen.getByTestId("embedded-editor")).toHaveAttribute("data-problem", "p2");
 
     fireEvent.click(screen.getByRole("button", { name: "新增題目" }));
-    expect(screen.getByTestId("source-panel-mock")).toHaveAttribute("data-initial-tab", "add");
-    expect(screen.getByRole("button", { name: "新增題目" })).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("menuitem", { name: "程式題" })).toBeVisible();
+    expect(screen.getByRole("menuitem", { name: "從題庫匯入…" })).toBeVisible();
+    expect(screen.queryByRole("complementary", { name: "題目來源" })).toBeNull();
+  });
+
+  it("adds a coding problem from the add menu", async () => {
+    render(<CodingTestEditorLayout contestId="c1" contest={makeContest(problems)} header={null} />);
+    fireEvent.click(screen.getByRole("button", { name: "新增題目" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "程式題" }));
+    await waitFor(() => expect(mocks.createContestProblem).toHaveBeenCalledWith("c1", { title: "Hello World" }));
+  });
+
+  it("opens bank import from the add menu", () => {
+    render(<CodingTestEditorLayout contestId="c1" contest={makeContest(problems)} header={null} />);
+    fireEvent.click(screen.getByRole("button", { name: "新增題目" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "從題庫匯入…" }));
+    expect(screen.getByRole("dialog", { name: "bank import" })).toHaveAttribute("data-category", "coding");
+  });
+
+  it("asks with the submission count before deleting", async () => {
+    const submitted = [{ ...problems[0], submissionCount: 3 }, problems[1]];
+    mocks.removeContestProblem.mockResolvedValue(undefined);
+    render(<CodingTestEditorLayout contestId="c1" contest={makeContest(submitted)} header={null} />);
+    fireEvent.click(screen.getByRole("button", { name: "mock delete" }));
+    const dialog = await screen.findByRole("dialog", { name: "刪除這題" });
+    expect(dialog).toHaveTextContent("已有 3 份提交，刪除後會一併移除。");
+    fireEvent.click(within(dialog).getByRole("button", { name: /刪除$/ }));
+    await waitFor(() => expect(mocks.removeContestProblem).toHaveBeenCalledWith("c1", "p1"));
+  });
+
+  it("shows list saves in the editor header, not in the list", async () => {
+    let finish: () => void = () => {};
+    mocks.reorderContestProblems.mockImplementation(() => new Promise<void>((resolve) => { finish = resolve; }));
+    render(<CodingTestEditorLayout contestId="c1" contest={makeContest(problems)} header={null} />);
+    fireEvent.keyDown(screen.getAllByRole("button", { name: /拖曳排序/ })[0], { key: "ArrowDown" });
+    await waitFor(() => expect(screen.getByTestId("embedded-editor")).toHaveAttribute("data-list-status", "saving"), { timeout: 2000 });
+    expect(within(screen.getByRole("navigation", { name: "題目" })).queryByRole("status")).toBeNull();
+    finish();
+  });
+
+  it("shows a coding icon on each row", () => {
+    render(<CodingTestEditorLayout contestId="c1" contest={makeContest(problems)} header={null} />);
+    const row = document.querySelector<HTMLElement>('[data-row-key="p1"]')!;
+    expect(row).toHaveTextContent("程式題");
+    expect(row.querySelector("svg")).not.toBeNull();
   });
 
   it("lists the problems in the shared question list and saves a move", async () => {
@@ -178,7 +218,7 @@ describe("CodingTestEditorLayout", () => {
     fireEvent.pointerDown(add);
     fireEvent.click(add);
     expect(onAttempt).not.toHaveBeenCalled();
-    expect(screen.getByTestId("source-panel-mock")).toBeVisible();
+    expect(screen.getByRole("menuitem", { name: "程式題" })).toBeVisible();
   });
 
   it("shows the problem list as the sidebar's second level in the exam workspace", () => {

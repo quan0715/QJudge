@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import type { ExamQuestionType } from "@/core/entities/contest.entity";
 import { EXAM_QUESTION_TYPE_ICON } from "@/shared/ui/examQuestionTypeVisual";
 import { QuestionListAddButton } from "@/features/contest/components/questionList/QuestionListRail";
-import styles from "./WorkbenchEdit.module.scss";
+import styles from "@/features/contest/components/questionWorkbench/QuestionAddMenu.module.scss";
 
 export type AddMenuChoice =
   | { kind: "question"; type: ExamQuestionType }

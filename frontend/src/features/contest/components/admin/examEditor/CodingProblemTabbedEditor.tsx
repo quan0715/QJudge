@@ -11,9 +11,9 @@ import { useProblemEdit } from "@/features/problems/contexts/ProblemEditContext"
 import type { ProblemFormSchema } from "@/features/problems/forms/problemFormSchema";
 import { SaveToBankModal } from "@/features/question-banks/components/SaveToBankModal";
 import { Tag } from "@/shared/ui/kit";
-import { ConfirmModal, useConfirmModal } from "@/shared/ui/modal";
 import { EditSaveStatus } from "@/features/contest/components/questionWorkbench/EditSaveStatus";
 import CodingContentTab from "./CodingContentTab";
+import type { ToolbarSaveStatus } from "./hooks/useToolbarSaveStatus";
 import { isContestProblemLinkedToBank } from "./codingContestProblemBank";
 import { CODING_PROBLEM_DIFFICULTY_TAG } from "./codingProblemDifficultyDisplay";
 
@@ -31,6 +31,8 @@ interface CodingProblemTabbedEditorProps {
   onSaveToBankSuccess?: () => void;
   onDelete?: () => Promise<void>;
   onDuplicate?: () => void | Promise<void>;
+  /** Saves the question list made (moves, scores), shown with the problem's own saves. */
+  listSaveStatus?: ToolbarSaveStatus;
 }
 
 const DIFFICULTY_TONE: Record<string, "success" | "accent" | "danger" | "neutral"> = {
@@ -53,24 +55,13 @@ const CodingProblemTabbedEditor: React.FC<CodingProblemTabbedEditorProps> = ({
   onSaveToBankSuccess,
   onDelete,
   onDuplicate,
+  listSaveStatus,
 }) => {
   const { t } = useTranslation("contest");
   const { control } = useFormContext<ProblemFormSchema>();
   const titleLive = useWatch({ control, name: "title" });
   const { autoSave } = useProblemEdit();
-  const { confirm, modalProps } = useConfirmModal();
   const [saveToBankOpen, setSaveToBankOpen] = React.useState(false);
-
-  const handleDelete = async () => {
-    if (!onDelete) return;
-    const accepted = await confirm({
-      title: t("examEditor.confirmRemoveProblem", "確定要從競賽移除此題？"),
-      danger: true,
-      confirmLabel: t("button.delete", "刪除"),
-      cancelLabel: t("button.cancel", "取消"),
-    });
-    if (accepted) await onDelete();
-  };
 
   const diffMeta = difficulty ? CODING_PROBLEM_DIFFICULTY_TAG[difficulty] : undefined;
   const diffTone = difficulty ? (DIFFICULTY_TONE[difficulty] ?? "neutral") : "neutral";
@@ -90,13 +81,17 @@ const CodingProblemTabbedEditor: React.FC<CodingProblemTabbedEditorProps> = ({
             {contestBinding.sourceBank && <Tag tone="neutral">{contestBinding.sourceBank.name}</Tag>}
           </>
         }
-        status={<EditSaveStatus status={autoSave.globalStatus} />}
+        status={
+          <EditSaveStatus
+            status={autoSave.globalStatus !== "idle" ? autoSave.globalStatus : (listSaveStatus ?? "idle")}
+          />
+        }
         onSaveToBank={contestBinding.sourceBank ? undefined : () => setSaveToBankOpen(true)}
         saveToBankDisabledReason={
           inBank ? t("examEditor.saveToBankAlreadyInBank", "此題已收錄至題庫") : undefined
         }
         onDuplicate={onDuplicate ? () => void onDuplicate() : undefined}
-        onDelete={onDelete ? () => void handleDelete() : undefined}
+        onDelete={onDelete ? () => void onDelete() : undefined}
         score={
           onScoreChange ? (
             <QuestionScoreInput
@@ -132,7 +127,6 @@ const CodingProblemTabbedEditor: React.FC<CodingProblemTabbedEditorProps> = ({
         sourceTitle={titleShown}
         onSaved={onSaveToBankSuccess}
       />
-      <ConfirmModal {...modalProps} />
     </>
   );
 };

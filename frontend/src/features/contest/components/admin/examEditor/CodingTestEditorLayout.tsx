@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Add, DataBase } from "@carbon/icons-react";
+import { Add, DataBase, DocumentImport } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import type {
   ContestDetail,
@@ -18,11 +18,15 @@ import {
 } from "@/infrastructure/api/repositories";
 import { useToast } from "@/shared/contexts";
 import { usePublishPageContext } from "@/shared/contexts/PageContextProvider";
-import { QuestionListAddButton, QuestionListRail, type QuestionListMove } from "@/features/contest/components/questionList/QuestionListRail";
+import { QuestionListRail, type QuestionListMove } from "@/features/contest/components/questionList/QuestionListRail";
+import { QuestionAddMenu } from "@/features/contest/components/questionWorkbench/QuestionAddMenu";
+import { buildQuestionDeleteConfirm } from "@/features/contest/components/questionWorkbench/questionDeleteConfirm";
+import { QUESTION_KIND_ICON, useQuestionTypeLabel } from "@/shared/ui/questionType";
+import { ConfirmModal, useConfirmModal } from "@/shared/ui/modal";
 import { useAppShellSecondaryDocked } from "@/shared/ui/kit";
 import styles from "./CodingCompose.module.scss";
 import EmbeddedProblemEditor from "./EmbeddedProblemEditor";
-import QuestionSourcePanel from "./QuestionSourcePanel";
+import QuestionBankImportModal from "./QuestionBankImportModal";
 import { codingProblemPageContext } from "./editorPageContext";
 import useToolbarSaveStatus from "./hooks/useToolbarSaveStatus";
 
@@ -114,8 +118,9 @@ const CodingTestEditorLayout: React.FC<CodingTestEditorLayoutProps> = ({
     setSyncedProblems(contest.problems);
     setOrderedProblems(sortProblems(contest.problems ?? []));
   }
-  const [sourcePanelExpanded, setSourcePanelExpanded] = useState(false);
-  const [sourceInitialTab, setSourceInitialTab] = useState<"add" | "bank">("add");
+  const [bankImportOpen, setBankImportOpen] = useState(false);
+  const { confirm, modalProps } = useConfirmModal();
+  const codingLabel = useQuestionTypeLabel()("coding");
 
   const mainRef = useRef<HTMLElement>(null);
   const reorderTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -291,7 +296,6 @@ const CodingTestEditorLayout: React.FC<CodingTestEditorLayoutProps> = ({
         }
 
         setSelectedId(insertedId);
-        setSourcePanelExpanded(false);
       } catch (error) {
         console.error("Failed to insert imported coding problem", error);
         showToast({ kind: "error", title: t("examEditor.addFailed", "新增失敗") });
@@ -379,23 +383,6 @@ const CodingTestEditorLayout: React.FC<CodingTestEditorLayoutProps> = ({
     ],
   );
 
-  const toggleSourcePanel = (tab: "add" | "bank" = "add") => {
-    if (sourcePanelExpanded && sourceInitialTab === tab) {
-      setSourcePanelExpanded(false);
-      return;
-    }
-    setSourceInitialTab(tab);
-    setSourcePanelExpanded(true);
-  };
-
-  const saveText =
-    listSave.status === "saving"
-      ? t("examWorkspace.publish.saving", "儲存中…")
-      : listSave.status === "saved"
-        ? t("examWorkspace.publish.saved", "已儲存")
-        : listSave.status === "error"
-          ? t("answering.status.error", "儲存失敗")
-          : null;
   const addLabel = t("workbench.edit.addQuestion", "新增題目");
 
   return (
@@ -410,24 +397,25 @@ const CodingTestEditorLayout: React.FC<CodingTestEditorLayoutProps> = ({
           label: `${problem.label || labelForContestProblemOrder(index)}.`,
           title: problemDisplayTitle(problem),
           score: problemScore(problem),
+          icon: QUESTION_KIND_ICON.coding,
+          iconLabel: codingLabel,
         }))}
         activeKey={effectiveSelectedId}
         loading={contestLoading && orderedProblems.length === 0}
         addAction={
-          <QuestionListAddButton
+          <QuestionAddMenu
             label={addLabel}
-            open={sourcePanelExpanded}
-            navigation
-            testId="contest-editor-open-source"
-            onClick={() => toggleSourcePanel("add")}
+            items={[
+              { id: "coding", label: codingLabel, icon: QUESTION_KIND_ICON.coding },
+              {
+                id: "bank",
+                label: t("workbench.edit.importBank", "從題庫匯入…"),
+                icon: DocumentImport,
+                divided: true,
+              },
+            ]}
+            onPick={(id) => (id === "bank" ? setBankImportOpen(true) : handleAddTemplate())}
           />
-        }
-        footer={
-          saveText ? (
-            <span className={styles.saveStatus} data-state={listSave.status} role="status">
-              {saveText}
-            </span>
-          ) : undefined
         }
         onSelect={setSelectedId}
         onMove={(move) => handleReorder(applyMove(orderedProblems, move))}
@@ -462,9 +450,17 @@ const CodingTestEditorLayout: React.FC<CodingTestEditorLayoutProps> = ({
                 onScoreChange={(maxScore) => handleScoreChange(selectedProblem.id, maxScore)}
                 onDuplicate={() => handleDuplicateCodingProblemExcerpt(selectedProblem.problemId)}
                 onDelete={async () => {
-                  await removeContestProblem(contestId, selectedProblem.id);
+                  const accepted = await confirm(
+                    buildQuestionDeleteConfirm(t, {
+                      count: selectedProblem.submissionCount ?? 0,
+                      unit: "submissions",
+                    }),
+                  );
+                  if (!accepted) return;
+                  await listSave.track(() => removeContestProblem(contestId, selectedProblem.id));
                   await refreshAfterListMutation();
                 }}
+                listSaveStatus={listSave.status}
                 onSaveToBankSuccess={refreshAfterListMutation}
               />
             ) : (
@@ -501,7 +497,7 @@ const CodingTestEditorLayout: React.FC<CodingTestEditorLayoutProps> = ({
                     type="button"
                     className={styles.starterCard}
                     data-navigation=""
-                    onClick={() => toggleSourcePanel("bank")}
+                    onClick={() => setBankImportOpen(true)}
                   >
                     <DataBase size={18} className={styles.starterIcon} aria-hidden="true" />
                     <span className={styles.starterCopy}>
@@ -522,36 +518,23 @@ const CodingTestEditorLayout: React.FC<CodingTestEditorLayoutProps> = ({
           </div>
         </main>
 
-        {sourcePanelExpanded && (
-          <aside
-            className={styles.sourceDrawer}
-            aria-label={t("examEditor.sourcePanelTitle", "題目來源")}
-            onKeyDown={(event) => {
-              if (event.key === "Escape") {
-                event.preventDefault();
-                setSourcePanelExpanded(false);
-              }
-            }}
-          >
-            <div className={styles.drawerBody}>
-              <QuestionSourcePanel
-                key={sourceInitialTab}
-                mode="coding"
-                initialTab={sourceInitialTab}
-                onClose={() => setSourcePanelExpanded(false)}
-                onAddTemplate={handleAddTemplate}
-                onAddBankQuestion={(item) => {
-                  void handleInsertFromSource(orderedProblems.length, {
-                    kind: "bank_question",
-                    questionBankId: item.questionBankId,
-                    questionId: item.questionId,
-                  });
-                }}
-              />
-            </div>
-          </aside>
-        )}
       </div>
+      <QuestionBankImportModal
+        open={bankImportOpen}
+        category="coding"
+        onClose={() => setBankImportOpen(false)}
+        onConfirm={async (items) => {
+          setBankImportOpen(false);
+          for (const item of items) {
+            await handleInsertFromSource(orderedProblems.length, {
+              kind: "bank_question",
+              questionBankId: item.questionBankId,
+              questionId: item.questionId,
+            });
+          }
+        }}
+      />
+      <ConfirmModal {...modalProps} />
     </div>
   );
 };

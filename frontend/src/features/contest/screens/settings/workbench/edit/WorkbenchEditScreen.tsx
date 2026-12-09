@@ -49,6 +49,7 @@ import { EmptyState } from "@/shared/ui/EmptyState";
 import { EXAM_QUESTION_TYPE_ICON } from "@/shared/ui/examQuestionTypeVisual";
 import { Button, useAppShellSecondaryDocked } from "@/shared/ui/kit";
 import { QuestionListRail } from "@/features/contest/components/questionList/QuestionListRail";
+import { buildQuestionDeleteConfirm } from "@/features/contest/components/questionWorkbench/questionDeleteConfirm";
 import type { QuestionEditorTabId } from "@/features/contest/components/questionWorkbench/questionEditorTabs";
 import { ConfirmModal, useConfirmModal } from "@/shared/ui/modal";
 import { PublishCheckBar } from "./PublishCheckBar";
@@ -403,20 +404,9 @@ export default function WorkbenchEditScreen({
             sum + (answerCountsByQuestion?.get(questionId)?.total ?? 0),
           0,
         );
-        const accepted = await confirm({
-          title: t("workbench.edit.deleteQuestion", "刪除這題"),
-          body:
-            answerCount > 0
-              ? t(
-                  "workbench.edit.deleteAnsweredConfirm",
-                  "已有 {{count}} 份作答，刪除後會一併移除。",
-                  { count: answerCount },
-                )
-              : t("workbench.edit.deleteConfirm", "確定刪除選取的題目或題組？"),
-          danger: true,
-          confirmLabel: t("workbench.edit.delete", "刪除"),
-          cancelLabel: t("workbench.edit.cancel", "取消"),
-        });
+        const accepted = await confirm(
+          buildQuestionDeleteConfirm(t, { count: answerCount, unit: "answers" }),
+        );
         if (!accepted) return;
         await structural(async () => {
           const parent = paper?.blocks.find(
