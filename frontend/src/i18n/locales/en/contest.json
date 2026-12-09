@@ -573,7 +573,20 @@
       "endedAt": "Ended {{time}}",
       "examProgress": "Exam progress",
       "events": "Exam events",
-      "resultsTable": "Score table"
+      "resultsTable": "Score table",
+      "backToClassroom": "Back to classroom",
+      "quickAction": {
+        "compose": "Edit questions",
+        "publish": "Publish settings",
+        "liveProctor": "Open live proctoring",
+        "events": "View exam events",
+        "handleAppeals": "Handle appeals ({{count}})",
+        "continueGrading": "Continue grading ({{count}})",
+        "gradeOverview": "Grading overview",
+        "publishResults": "Review & publish results",
+        "viewResults": "View results",
+        "exportScores": "Export files"
+      }
     }
   },
   "access": {

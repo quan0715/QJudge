@@ -79,7 +79,7 @@ describe("QJudgeChatPanel", () => {
     const onClose = vi.fn();
     renderPanel(transport, null, <QJudgeChatPanel mode="sidebar" docked onClose={onClose} />);
 
-    const bar = await screen.findByRole("toolbar", { name: /AI 助教|chatbotTitle/ });
+    const bar = await screen.findByRole("toolbar", { name: /小米|AI 助教|chatbotTitle/ });
     expect(within(bar).queryByRole("combobox")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /關閉|close/i }));
     expect(onClose).toHaveBeenCalledOnce();

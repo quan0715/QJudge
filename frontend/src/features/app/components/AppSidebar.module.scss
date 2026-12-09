@@ -43,3 +43,47 @@
   flex-shrink: 0;
   color: var(--cds-icon-primary);
 }
+
+.assistantSlot {
+  flex-shrink: 0;
+  padding: layout.$spacing-02 layout.$spacing-03;
+  border-top: 1px solid var(--cds-border-subtle-01);
+
+  &:empty {
+    display: none;
+  }
+}
+
+.compact .assistantSlot {
+  display: flex;
+  justify-content: center;
+  padding: layout.$spacing-02;
+}
+
+.assistantRow,
+.assistantRowCompact {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  border: 0;
+  border-radius: 4px;
+  padding: 4px 6px;
+  background: transparent;
+  color: var(--cds-text-primary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--cds-layer-hover-01);
+  }
+}
+
+.assistantRowCompact {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  justify-content: center;
+}

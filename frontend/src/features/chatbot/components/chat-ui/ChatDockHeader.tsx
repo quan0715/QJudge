@@ -34,7 +34,7 @@ export function ChatDockHeader({
 }: ChatDockHeaderProps) {
   const { t } = useTranslation("chatbot");
   const [renaming, setRenaming] = useState<string | null>(null);
-  const label = title || t("ui.chatbotTitle", "AI 助教");
+  const label = title || t("ui.chatbotTitle", "小米");
   const renameRef = useRef<HTMLInputElement>(null);
   const isRenaming = renaming !== null;
 
@@ -52,7 +52,7 @@ export function ChatDockHeader({
   };
 
   return (
-    <div className={styles.header} role="toolbar" aria-label={t("ui.chatbotTitle", "AI 助教")}>
+    <div className={styles.header} role="toolbar" aria-label={t("ui.chatbotTitle", "小米")}>
       {loading ? (
         <span className={styles.skeleton} data-testid="chat-title-skeleton"><SkeletonLine width="8rem" /></span>
       ) : isRenaming ? (
@@ -76,7 +76,7 @@ export function ChatDockHeader({
             label={label}
             items={sessions.slice(0, 15).map((session) => ({
               id: session.id,
-              label: session.title || t("ui.chatbotTitle", "AI 助教"),
+              label: session.title || t("ui.chatbotTitle", "小米"),
               current: session.id === currentSessionId,
             }))}
             onSelect={onSelectSession}

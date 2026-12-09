@@ -29,9 +29,17 @@ export function QJudgeChatPanel({
   const showSplitPanel = artifactOpen && !isMobile;
   const showBottomSheet = artifactOpen && isMobile;
   const [stepDisclosure] = useState(() => new Map<string, boolean>());
+  const [isComposing, setIsComposing] = useState(false);
   const presentation = useMemo(
-    () => ({ mode, docked, onClose, stepDisclosure }),
-    [docked, mode, onClose, stepDisclosure],
+    () => ({
+      mode,
+      docked,
+      onClose,
+      stepDisclosure,
+      isComposing,
+      onComposingChange: setIsComposing,
+    }),
+    [docked, isComposing, mode, onClose, stepDisclosure],
   );
 
   const shell =

@@ -1,4 +1,4 @@
-import { useMemo, useRef } from "react";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowDown } from "@carbon/icons-react";
 import { Button, SkeletonText } from "@carbon/react";
@@ -7,6 +7,8 @@ import {
   type CopilotMessage,
   type CopilotMessageListSlotProps,
 } from "@copilot";
+import { QSlumpMascot, type MascotMood } from "@/shared/ui/mascot";
+import { QJudgeChatPresentationContext } from "./qJudgeChatPresentationContext";
 import styles from "./MessageList.module.scss";
 
 export function MessageList({
@@ -17,10 +19,62 @@ export function MessageList({
   messageComponent: MessageComponent,
 }: CopilotMessageListSlotProps) {
   const { t } = useTranslation("chatbot");
+  const { isComposing } = useContext(QJudgeChatPresentationContext);
   const containerRef = useRef<HTMLDivElement>(null);
   const isLoading =
     activeSession.status === "initializing" ||
     activeSession.status === "loading";
+
+  const isRunning =
+    run.status === "submitted" || run.status === "streaming";
+  const [celebrating, setCelebrating] = useState(false);
+  const [sparkleBurst, setSparkleBurst] = useState(0);
+  const sparkleTimerRef = useRef<number | null>(null);
+  const prevRunningRef = useRef(isRunning);
+  useEffect(() => {
+    const wasRunning = prevRunningRef.current;
+    prevRunningRef.current = isRunning;
+    if (wasRunning && !isRunning && run.status === "ready") {
+      const startId = window.setTimeout(() => setCelebrating(true), 0);
+      const endId = window.setTimeout(() => setCelebrating(false), 2400);
+      return () => {
+        window.clearTimeout(startId);
+        window.clearTimeout(endId);
+      };
+    }
+    return undefined;
+  }, [isRunning, run.status]);
+
+  useEffect(
+    () => () => {
+      if (sparkleTimerRef.current !== null) {
+        window.clearTimeout(sparkleTimerRef.current);
+      }
+    },
+    [],
+  );
+
+  const handleMascotEasterEgg = useCallback(() => {
+    setSparkleBurst((n) => n + 1);
+    if (sparkleTimerRef.current !== null) {
+      window.clearTimeout(sparkleTimerRef.current);
+    }
+    sparkleTimerRef.current = window.setTimeout(() => {
+      setSparkleBurst(0);
+      sparkleTimerRef.current = null;
+    }, 1400);
+  }, []);
+
+  const isLookingDown = Boolean(isComposing) && !isRunning && !celebrating;
+  const mascotMood: MascotMood = isRunning
+    ? "thinking"
+    : celebrating
+      ? "happy"
+      : run.status === "awaiting-approval" ||
+          run.status === "awaiting-answer" ||
+          isLookingDown
+        ? "listening"
+        : "daze";
 
   const displayMessages = useMemo(() => {
     if (messages.length === 0) {
@@ -50,6 +104,33 @@ export function MessageList({
 
   return (
     <div className={styles.wrapper}>
+      <div className={styles.mascotTopOverlay} aria-hidden="true">
+        <div className={styles.mascotTopBackdrop} />
+        <div className={styles.mascotTopStack}>
+          {sparkleBurst > 0 && (
+            <span
+              key={sparkleBurst}
+              className={styles.mascotSparkle}
+              aria-hidden="true"
+            >
+              ♥
+            </span>
+          )}
+          <div className={styles.mascotTopSlot}>
+            <QSlumpMascot
+              mode="panel"
+              mood={mascotMood}
+              lookingDown={isLookingDown}
+              draggableSpin
+              onEasterEgg={handleMascotEasterEgg}
+            />
+          </div>
+          <span className={styles.mascotTopName}>
+            {t("ui.chatbotTitle", "小米")}
+          </span>
+        </div>
+      </div>
+
       <div className={styles.list} ref={containerRef}>
         {isLoading ? (
           <MessageListSkeleton />

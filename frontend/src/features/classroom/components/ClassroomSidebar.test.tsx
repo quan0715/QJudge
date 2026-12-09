@@ -36,7 +36,7 @@ vi.mock("@/features/app/components/workspace/TeacherWorkspaceChrome", () => ({
 vi.mock("@/features/app/components/workspace/AiAssistantNavButton", () => ({
   AiAssistantNavButton: ({ row }: { row?: { compact?: boolean } }) => (
     <button type="button" data-testid="ai-stub" data-compact={String(Boolean(row?.compact))}>
-      AI 助教
+      小米
     </button>
   ),
 }));
