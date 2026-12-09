@@ -134,7 +134,7 @@ describe("tileSpan", () => {
 });
 
 describe("gradeBand", () => {
-  it.each([[0, "low"], [0.39, "low"], [0.4, "mid"], [0.59, "mid"], [0.6, "pass"], [1, "pass"]])("puts %s in %s", (rate, band) => {
+  it.each([[0, "low"], [0.39, "low"], [0.4, "mid"], [0.59, "mid"], [0.6, "pass"], [0.79, "pass"], [0.8, "high"], [1, "high"]])("puts %s in %s", (rate, band) => {
     expect(gradeBand(rate)).toBe(band);
   });
 

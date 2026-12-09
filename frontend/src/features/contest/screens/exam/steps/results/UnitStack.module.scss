@@ -60,7 +60,7 @@
     fill: var(--qj-text);
   }
 
-  @each $band in (low, mid, pass) {
+  @each $band in grades.$bands {
     &[data-grade="#{$band}"] rect {
       fill: grades.mark($band);
     }

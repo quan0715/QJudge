@@ -141,7 +141,7 @@
     border-radius: 3px;
   }
 
-  @each $band in (low, mid, pass) {
+  @each $band in grades.$bands {
     li[data-grade="#{$band}"]::before {
       background: grades.mark($band);
     }
