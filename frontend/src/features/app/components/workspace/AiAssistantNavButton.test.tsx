@@ -28,7 +28,7 @@ describe("AiAssistantNavButton", () => {
   it("toggles the AI panel", () => {
     render(<AiAssistantNavButton />);
 
-    const button = screen.getByRole("button", { name: "AI 助教" });
+    const button = screen.getByRole("button", { name: "小米" });
     expect(button).toHaveAttribute("aria-pressed", "false");
     fireEvent.click(button);
     expect(workspace.right.toggle).toHaveBeenCalledTimes(1);
@@ -38,7 +38,7 @@ describe("AiAssistantNavButton", () => {
     workspace.right.isOpen = true;
     render(<AiAssistantNavButton />);
 
-    expect(screen.getByRole("button", { name: "AI 助教" })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: "小米" })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
@@ -48,7 +48,7 @@ describe("AiAssistantNavButton", () => {
     activity.state = { status };
     render(<AiAssistantNavButton />);
 
-    const button = screen.getByRole("button", { name: "AI 助教 · 處理中" });
+    const button = screen.getByRole("button", { name: "小米 · 處理中" });
     expect(button).toHaveAttribute("aria-busy", "true");
     expect(button).toHaveAttribute("aria-pressed", "false");
     fireEvent.click(button);
@@ -59,7 +59,7 @@ describe("AiAssistantNavButton", () => {
     activity.state = { status };
     render(<AiAssistantNavButton />);
 
-    expect(screen.getByRole("button", { name: "AI 助教" })).toHaveAttribute("aria-busy", "false");
+    expect(screen.getByRole("button", { name: "小米" })).toHaveAttribute("aria-busy", "false");
   });
 
   it.each([
@@ -69,7 +69,7 @@ describe("AiAssistantNavButton", () => {
     Object.assign(workspace.right, override);
     render(<AiAssistantNavButton />);
 
-    expect(screen.queryByRole("button", { name: "AI 助教" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "小米" })).not.toBeInTheDocument();
   });
 });
 
@@ -79,7 +79,7 @@ describe("AiAssistantNavButton in a flush toolbar", () => {
     activity.state = { status: "ready" };
     render(<AiAssistantNavButton flush />);
 
-    const button = screen.getByRole("button", { name: "AI 助教" });
+    const button = screen.getByRole("button", { name: "小米" });
     expect(button).toHaveAttribute("data-square", "true");
     expect(button).toHaveAttribute("aria-pressed", "true");
     fireEvent.click(button);
