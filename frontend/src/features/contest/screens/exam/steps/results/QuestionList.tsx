@@ -6,7 +6,7 @@ import { formatScoreCompact } from "@/shared/utils/scoreFormat";
 import { CompositionBar, OutcomeLegend } from "./OutcomeBar";
 import type { QuestionViewProps } from "./QuestionTiles";
 import { DASH, questionTone, ratePercent } from "./resultsView";
-import { composition, isScored, needsAttention, previewText, questionAnchor, sortOverview, type OverviewSort, type ResultsQuestion } from "./resultsModel";
+import { composition, gradeBand, isScored, needsAttention, previewText, questionAnchor, sortOverview, type OverviewSort, type ResultsQuestion } from "./resultsModel";
 import styles from "./ResultsLower.module.scss";
 
 const SORTS: OverviewSort[] = ["rate", "order", "unanswered", "zero"];
@@ -65,7 +65,7 @@ export function QuestionList({ questions, data, openId, highlight, onHover, onOp
                     {isScored(question) ? formatScoreCompact(question.average as number) + " / " + formatScoreCompact(question.maxScore) : DASH}
                   </span>
                   <CompositionBar counts={counts} />
-                  <span className={styles.rateChip} data-tone={questionTone(question)}>{ratePercent(question)}</span>
+                  <span className={styles.rateChip} data-tone={questionTone(question)} data-grade={gradeBand(isScored(question) ? question.rate : null)}>{ratePercent(question)}</span>
                 </button>
               </li>
             </Fragment>

@@ -1,7 +1,9 @@
+@use "grades";
+
 $outcome-fills: (
-  full: var(--qj-success),
-  partial: color-mix(in srgb, var(--qj-brand) 55%, var(--qj-surface)),
-  zero: var(--qj-danger),
+  full: grades.mark(pass),
+  partial: grades.mark(mid),
+  zero: grades.mark(low),
   blank: var(--qj-border-strong),
   pending: var(--qj-surface-selected),
 );

@@ -1,3 +1,5 @@
+@use "grades";
+
 .hero {
   display: grid;
   grid-template-columns: minmax(280px, 330px) minmax(0, 1fr);
@@ -137,10 +139,11 @@
     width: 10px;
     height: 10px;
     border-radius: 3px;
-    background: var(--qj-brand);
   }
 
-  li[data-tone="attention"]::before {
-    background: var(--qj-warning);
+  @each $band in (low, mid, pass) {
+    li[data-grade="#{$band}"]::before {
+      background: grades.mark($band);
+    }
   }
 }

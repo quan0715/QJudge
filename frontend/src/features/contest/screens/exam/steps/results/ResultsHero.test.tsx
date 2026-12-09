@@ -13,7 +13,7 @@ function renderHero(overrides: Partial<Parameters<typeof ResultsHero>[0]> = {}) 
   return render(
     <ResultsHero kicker="班平均" chip="中位數 64" value={71.4} suffix="/ 100" stats={stats} loading={false}
       chart={<div data-testid="chart" />} chartTitle="總分分布"
-      legend={[{ tone: "ramp", label: "已及格" }, { tone: "attention", label: "需要注意" }]} {...overrides} />,
+      legend={[{ grade: "pass", label: "已及格" }, { grade: "low", label: "需要注意" }]} {...overrides} />,
   );
 }
 

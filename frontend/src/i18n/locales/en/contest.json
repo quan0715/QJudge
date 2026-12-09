@@ -350,9 +350,6 @@
       "student": "Student",
       "total": "Total",
       "legendUnanswered": "No answer",
-      "legendZero": "Zero",
-      "legendPartial": "Partial",
-      "legendFull": "Full marks",
       "legendPending": "Judging",
       "cellTitle": "{{student}} · Q{{question}} · {{score}} / {{max}}",
       "cellTitleCoding": "{{student}} · {{question}} · {{status}} · {{score}} / {{max}} · {{tries}} submissions",
@@ -399,9 +396,6 @@
       "peopleUnit": "",
       "graded": "Graded",
       "totalDistribution": "Total score distribution",
-      "legendBelow": "Below passing",
-      "legendAbove": "Passing and above",
-      "legendNeedsLook": "Needs a look",
       "passLine": "Pass {{score}}",
       "averagePin": "Avg {{value}}",
       "averageRate": "Average score rate",
@@ -426,7 +420,10 @@
         "zero": "Zero",
         "blank": "Blank",
         "pending": "Pending"
-      }
+      },
+      "gradeLow": "Below 40%",
+      "gradeMid": "40–59%",
+      "gradePass": "60% and up"
     },
     "navigation": "Exam steps",
     "types": {

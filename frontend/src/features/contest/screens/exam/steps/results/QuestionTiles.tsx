@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useQuestionTypeLabel } from "@/shared/ui/questionType";
 import { formatScoreCompact } from "@/shared/utils/scoreFormat";
-import { isScored, previewText, rampLevel, tileSpan, type ResultsData, type ResultsQuestion } from "./resultsModel";
+import { isScored, previewText, gradeBand, tileSpan, type ResultsData, type ResultsQuestion } from "./resultsModel";
 import { questionTone, ratePercent } from "./resultsView";
 import styles from "./ResultsLower.module.scss";
 
@@ -32,7 +32,7 @@ export function QuestionTiles({ questions, openId, highlight, onHover, onOpen }:
           <li key={question.id} style={wide ? { gridColumn: "span 2" } : undefined}>
             <button type="button" className={styles.tile} aria-haspopup="dialog"
               aria-label={question.label + " " + (preview || kind)} aria-current={openId === question.id || undefined}
-              data-tone={questionTone(question)} data-level={rampLevel(rate)} data-hl={highlight === question.id || undefined}
+              data-tone={questionTone(question)} data-grade={gradeBand(rate)} data-hl={highlight === question.id || undefined}
               onClick={() => onOpen(question.id)} onMouseEnter={() => onHover(question.id)} onMouseLeave={() => onHover(null)}
               onFocus={() => onHover(question.id)} onBlur={() => onHover(null)}>
               <span className={styles.tileHead}>

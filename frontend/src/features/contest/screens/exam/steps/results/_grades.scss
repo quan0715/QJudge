@@ -1,0 +1,34 @@
+@use "sass:map";
+
+/* Grades read as a soft traffic light: red below 40%, yellow up to the pass line, green from it.
+   Each hue is mixed into the surface, so a page full of them stays calm in light and dark alike. */
+$hues: (
+  low: var(--qj-danger),
+  mid: var(--qj-warning),
+  pass: var(--qj-success),
+);
+
+/* A tint behind text; a mark is a small solid shape such as a block, bar or swatch. */
+@function tint($band, $strength: 14%) {
+  @return color-mix(in srgb, map.get($hues, $band) $strength, var(--qj-surface));
+}
+
+@function mark($band) {
+  @return color-mix(in srgb, map.get($hues, $band) 58%, var(--qj-surface));
+}
+
+@mixin tints($property: background, $strength: 14%) {
+  @each $band, $hue in $hues {
+    &[data-grade="#{$band}"] {
+      #{$property}: tint($band, $strength);
+    }
+  }
+}
+
+@mixin marks($property: background) {
+  @each $band, $hue in $hues {
+    &[data-grade="#{$band}"] {
+      #{$property}: mark($band);
+    }
+  }
+}

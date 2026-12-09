@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  cellKey, composition, fitColumnWidths, formatBandLabel, needsAttention, outcomeOf, parseResultsState, rampLevel, rateTone, sortOverview,
+  cellKey, composition, fitColumnWidths, formatBandLabel, needsAttention, outcomeOf, parseResultsState, gradeBand, rateTone, sortOverview,
   sortStudents, stackColumns, studentOutcomes, studentRate, tileSpan, type ResultsData, type ResultsQuestion,
 } from "./resultsModel";
 
@@ -133,9 +133,13 @@ describe("tileSpan", () => {
   });
 });
 
-describe("rampLevel", () => {
-  it.each([[null, 0], [0.59, 1], [0.6, 2], [0.7, 3], [0.8, 4], [0.9, 5], [1, 5]])("maps %s to %s", (rate, level) => {
-    expect(rampLevel(rate)).toBe(level);
+describe("gradeBand", () => {
+  it.each([[0, "low"], [0.39, "low"], [0.4, "mid"], [0.59, "mid"], [0.6, "pass"], [1, "pass"]])("puts %s in %s", (rate, band) => {
+    expect(gradeBand(rate)).toBe(band);
+  });
+
+  it("has no band without a rate", () => {
+    expect(gradeBand(null)).toBeUndefined();
   });
 });
 

@@ -350,9 +350,6 @@
       "student": "학생",
       "total": "총점",
       "legendUnanswered": "미응답",
-      "legendZero": "0점",
-      "legendPartial": "부분",
-      "legendFull": "만점",
       "legendPending": "채점 중",
       "cellTitle": "{{student}} · {{question}}번 · {{score}} / {{max}}",
       "cellTitleCoding": "{{student}} · {{question}} · {{status}} · {{score}} / {{max}} · 제출 {{tries}}회",
@@ -399,9 +396,6 @@
       "peopleUnit": "명",
       "graded": "채점 완료",
       "totalDistribution": "총점 분포",
-      "legendBelow": "합격 미만",
-      "legendAbove": "합격 이상",
-      "legendNeedsLook": "확인 필요",
       "passLine": "합격 {{score}}",
       "averagePin": "평균 {{value}}",
       "averageRate": "평균 득점률",
@@ -426,7 +420,10 @@
         "zero": "0점",
         "blank": "미응답",
         "pending": "채점 대기"
-      }
+      },
+      "gradeLow": "40% 미만",
+      "gradeMid": "40–59%",
+      "gradePass": "60% 이상"
     },
     "navigation": "시험 단계",
     "types": {
