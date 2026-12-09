@@ -395,8 +395,6 @@
       "attentionLine": "注意 {{rate}}%",
       "groupAttention": "要確認 · {{count}}",
       "groupFine": "その他 · {{count}}",
-      "pendingMark": "未採点あり",
-      "solvedPenalty": "正解 {{solved}}/{{total}} · ペナルティ {{penalty}}",
       "columnOrder": "列の順序",
       "columnsByOrder": "問題順",
       "columnsByRate": "得点率順",
@@ -412,10 +410,7 @@
       "gradePass": "60–79%",
       "gradeHigh": "80% 以上",
       "questionOutcomes": "設問別の解答状況",
-      "columnPeople": "{{from}}–{{to}} 点 · {{count}} 人",
-      "kindRate": "{{kind}} {{rate}}%",
-      "pendingCount": "未採点 {{count}} 問",
-      "violationCount": "異常 {{count}} 件"
+      "columnPeople": "{{from}}–{{to}} 点 · {{count}} 人"
     },
     "navigation": "試験の手順",
     "types": {

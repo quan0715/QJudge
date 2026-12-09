@@ -22,7 +22,7 @@ const paper: ResultsData = {
 
 function props(overrides: Record<string, unknown> = {}) {
   return { data: paper, maxTotal: 250, coding: false, appealing: new Set<string>(), selected: null, highlight: null,
-    violations: new Map<string, number>(), onHover: vi.fn(), onOpen: vi.fn(), onOpenCell: vi.fn(), ...overrides };
+    usernames: new Map<string, string>(), onHover: vi.fn(), onOpen: vi.fn(), onOpenCell: vi.fn(), ...overrides };
 }
 const names = () => screen.getAllByRole("button", { name: /^Student / }).map((button) => button.getAttribute("aria-label"));
 
@@ -42,10 +42,8 @@ it("splits the list at 60% of a 250 maximum", () => {
   expect(within(items[3]).getByRole("button", { name: "Student d" })).toBeInTheDocument();
 });
 
-it("marks an appeal, a pending grade and the selected student", () => {
-  render(<StudentList {...props({ appealing: new Set(["d"]), selected: "c" })} />);
-  expect(screen.getAllByRole("img", { name: "examWorkspace.results.appealMark" })).toHaveLength(1);
-  expect(screen.getAllByRole("img", { name: "examWorkspace.results.pendingMark" })).toHaveLength(1);
+it("marks the selected student", () => {
+  render(<StudentList {...props({ selected: "c" })} />);
   expect(screen.getByRole("button", { name: "Student c" })).toHaveAttribute("aria-current", "true");
 });
 
@@ -57,13 +55,13 @@ it("opens one answer for grading from the paper answer strip", () => {
   expect(p.onOpen).not.toHaveBeenCalled();
 });
 
-it("shows rank, solved and penalty for a coding exam", () => {
+it("shows the rank for a coding exam with nothing under the name", () => {
   const coding: ResultsData = { ...paper, questions: [question("q1", "A", "coding")],
     students: [student("a", 200, { rank: 1, solved: 1, penalty: 42 })], cells: new Map() };
   render(<StudentList {...props({ data: coding, coding: true, onOpenCell: undefined })} />);
   const row = screen.getByRole("button", { name: "Student a" }).closest("li") as HTMLElement;
   expect(within(row).getByText("1")).toBeInTheDocument();
-  expect(within(row).getByText(/solvedPenalty.*"solved":1.*"total":1.*"penalty":42/)).toBeInTheDocument();
+  expect(within(row).queryByText(/solvedPenalty/)).not.toBeInTheDocument();
   expect(within(row).queryAllByRole("button", { name: /^A / })).toHaveLength(0);
 });
 
@@ -82,23 +80,14 @@ it("heads the answer squares with the question numbers", () => {
   expect(within(head).getByText("02")).toBeInTheDocument();
 });
 
-it("rates each question kind when the exam mixes kinds, instead of counting blanks and zeros", () => {
-  const mixed = { ...paper, questions: [question("q1", "01", "single_choice"), question("q2", "02")] };
-  render(<StudentList {...props({ data: mixed })} />);
-  const row = rowOf("Student c");
-  expect(within(row).getByText(/kindRate.*"rate":80/)).toBeInTheDocument();
-  expect(within(row).getByText(/kindRate.*"rate":0/)).toBeInTheDocument();
-  expect(screen.queryByText(/studentCounts/)).not.toBeInTheDocument();
+it("shows the username under the name only when they differ", () => {
+  render(<StudentList {...props({ usernames: new Map([["c", "s110"], ["d", "Student d"]]) })} />);
+  expect(within(rowOf("Student c")).getByText("s110")).toBeInTheDocument();
+  expect(within(rowOf("Student d")).getAllByText("Student d")).toHaveLength(1);
 });
 
-it("gives no kind rates when every question is the same kind", () => {
-  render(<StudentList {...props()} />);
-  expect(screen.queryByText(/kindRate/)).not.toBeInTheDocument();
-});
-
-it("notes answers still to grade and abnormal events only where there are some", () => {
-  render(<StudentList {...props({ violations: new Map([["d", 3]]) })} />);
-  expect(within(rowOf("Student a")).getByText(/pendingCount.*"count":1/)).toBeInTheDocument();
-  expect(within(rowOf("Student d")).getByText(/violationCount.*"count":3/)).toBeInTheDocument();
-  expect(within(rowOf("Student c")).queryByText(/pendingCount|violationCount/)).not.toBeInTheDocument();
+it("adds nothing under the name but an open appeal", () => {
+  render(<StudentList {...props({ appealing: new Set(["d"]) })} />);
+  expect(within(rowOf("Student d")).getByText("examWorkspace.results.appealMark")).toBeInTheDocument();
+  expect(within(rowOf("Student a")).queryByText(/appealMark|pendingMark|pendingCount|studentCounts/)).not.toBeInTheDocument();
 });

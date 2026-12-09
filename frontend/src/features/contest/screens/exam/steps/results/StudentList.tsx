@@ -1,11 +1,9 @@
 import { Fragment, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
-import { StatusIndicator } from "@/shared/ui/kit";
-import { useQuestionTypeLabel } from "@/shared/ui/questionType";
 import { formatScoreCompact } from "@/shared/utils/scoreFormat";
 import { AnswerStrip, OutcomeLegend } from "./OutcomeBar";
 import { DASH, totalText, useStudentOrder } from "./resultsView";
-import { cellKey, kindRates, needsAttention, studentOutcomes, studentRate, type ResultsData, type ResultsStudent } from "./resultsModel";
+import { cellKey, needsAttention, studentOutcomes, studentRate, type ResultsData, type ResultsStudent } from "./resultsModel";
 import styles from "./ResultsLower.module.scss";
 
 export type StudentViewProps = {
@@ -13,8 +11,8 @@ export type StudentViewProps = {
   maxTotal: number;
   coding: boolean;
   appealing: ReadonlySet<string>;
-  /** Abnormal events the proctoring recorded per student. */
-  violations: ReadonlyMap<string, number>;
+  /** Account names by student, shown under a display name that differs. */
+  usernames: ReadonlyMap<string, string>;
   selected: string | null;
   highlight: string | null;
   onHover(id: string | null): void;
@@ -22,18 +20,6 @@ export type StudentViewProps = {
   /** Paper exams only: open one answer for grading. */
   onOpenCell?(questionId: string, studentId: string): void;
 };
-
-/** The marks beside a name: a waiting appeal, and answers not graded yet. */
-function StudentMarks({ student, data, appealing }: { student: ResultsStudent; data: ResultsData; appealing: ReadonlySet<string> }) {
-  const { t } = useTranslation("contest");
-  const pending = studentOutcomes(student.id, data).includes("pending");
-  return (
-    <>
-      {appealing.has(student.id) && <StatusIndicator tone="warning" iconOnly>{t("examWorkspace.results.appealMark")}</StatusIndicator>}
-      {pending && <StatusIndicator tone="neutral" iconOnly>{t("examWorkspace.results.pendingMark")}</StatusIndicator>}
-    </>
-  );
-}
 
 function stripLabels(student: ResultsStudent, data: ResultsData) {
   return data.questions.map((question) => {
@@ -43,12 +29,10 @@ function stripLabels(student: ResultsStudent, data: ResultsData) {
   });
 }
 
-/** One row per student, lowest first: how each question kind went, one square per answer under its number, and the total. */
-export function StudentList({ data, maxTotal, coding, appealing, violations, selected, highlight, onHover, onOpen, onOpenCell }: StudentViewProps) {
+/** One row per student, lowest first: the name, one square per answer under its number, and the total. */
+export function StudentList({ data, maxTotal, coding, appealing, usernames, selected, highlight, onHover, onOpen, onOpenCell }: StudentViewProps) {
   const { t } = useTranslation("contest");
-  const kindLabel = useQuestionTypeLabel();
   const { students, order } = useStudentOrder(data);
-  const mixed = new Set(data.questions.filter((question) => question.counted).map((question) => question.kind)).size > 1;
   const rated = (student: ResultsStudent) => studentRate(student.total, maxTotal);
   const flagged = students.filter((student) => needsAttention(rated(student))).length;
   const fine = students.filter((student) => rated(student) !== null && !needsAttention(rated(student))).length;
@@ -68,14 +52,8 @@ export function StudentList({ data, maxTotal, coding, appealing, violations, sel
       <ol className={styles.list} data-results-list>
         {students.map((student, index) => {
           const outcomes = studentOutcomes(student.id, data);
-          const pending = outcomes.filter((outcome) => outcome === "pending").length;
-          const events = violations.get(student.id) ?? 0;
-          const notes = [
-            ...(coding
-              ? [t("examWorkspace.results.solvedPenalty", { solved: student.solved ?? 0, total: data.questions.length, penalty: student.penalty ?? 0 })]
-              : mixed ? kindRates(student.id, data).map(({ kind, rate }) => t("examWorkspace.results.kindRate", { kind: kindLabel(kind), rate: Math.round(rate * 100) })) : []),
-            ...(pending > 0 ? [t("examWorkspace.results.pendingCount", { count: pending })] : []),
-          ];
+          const username = usernames.get(student.id);
+          const appeal = appealing.has(student.id);
           return (
             <Fragment key={student.id}>
               {index === firstFlagged && (
@@ -87,16 +65,13 @@ export function StudentList({ data, maxTotal, coding, appealing, violations, sel
                 onClick={() => onOpen(student.id, order)} onMouseEnter={() => onHover(student.id)} onMouseLeave={() => onHover(null)}>
                 <span className={styles.rowNumber}>{coding ? (student.rank ?? DASH) : index + 1}</span>
                 <span className={styles.rowBody}>
-                  <span className={styles.studentName}>
-                    <button type="button" className={styles.rowLink} aria-label={student.name} aria-current={selected === student.id || undefined}
-                      onClick={(event) => { event.stopPropagation(); onOpen(student.id, order); }}
-                      onFocus={() => onHover(student.id)} onBlur={() => onHover(null)}>{student.name}</button>
-                    <StudentMarks student={student} data={data} appealing={appealing} />
-                  </span>
-                  {(notes.length > 0 || events > 0) && (
+                  <button type="button" className={styles.rowLink} aria-label={student.name} aria-current={selected === student.id || undefined}
+                    onClick={(event) => { event.stopPropagation(); onOpen(student.id, order); }}
+                    onFocus={() => onHover(student.id)} onBlur={() => onHover(null)}>{student.name}</button>
+                  {((username && username !== student.name) || appeal) && (
                     <span className={styles.rowMeta}>
-                      {notes.map((note) => <span key={note}>{note}</span>)}
-                      {events > 0 && <span data-tone="warning">{t("examWorkspace.results.violationCount", { count: events })}</span>}
+                      {username && username !== student.name && <span>{username}</span>}
+                      {appeal && <span data-tone="warning">{t("examWorkspace.results.appealMark")}</span>}
                     </span>
                   )}
                 </span>

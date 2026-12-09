@@ -9,7 +9,6 @@ import { ExamWorkspaceSlots } from "../ExamWorkspaceSlots";
 import ResultsStep from "./ResultsStep";
 
 const mocks = vi.hoisted(() => ({
-  violations: 0,
   updateContest: vi.fn(),
   exportContestResults: vi.fn(),
   getContestStandings: vi.fn(),
@@ -24,7 +23,7 @@ vi.mock("@/infrastructure/api/repositories/contestExports.repository", () => ({ 
 vi.mock("@/infrastructure/api/repositories/contest.repository", () => ({ getContestStandings: mocks.getContestStandings }));
 vi.mock("../../../contexts", () => ({
   useContest: () => ({ refreshContest: mocks.refreshContest }),
-  useContestAdmin: () => ({ participants: [{ userId: "7", username: "s7", displayName: "學生 7", score: 3, joinedAt: "", examStatus: "submitted", violationCount: mocks.violations }], refreshAllAdminData: mocks.refreshAllAdminData }),
+  useContestAdmin: () => ({ participants: [{ userId: "7", username: "s7", displayName: "學生 7", score: 3, joinedAt: "", examStatus: "submitted", violationCount: 0 }], refreshAllAdminData: mocks.refreshAllAdminData }),
 }));
 vi.mock("../../../components/admin/statistics/useContestResultDashboard", () => ({
   useContestResultDashboard: () => ({
@@ -159,12 +158,10 @@ it("lists students with no layout choice, the old tile link included", () => {
   expect(screen.queryByRole("table")).not.toBeInTheDocument();
 });
 
-it("notes the abnormal events proctoring recorded for a student", () => {
-  mocks.violations = 2;
+it("shows a student's username beside the display name", () => {
   renderStep("paper_exam", {}, R + "?view=students");
   const row = screen.getByRole("button", { name: "學生 7" }).closest("li")!;
-  expect(within(row).getByText(/violationCount/)).toBeInTheDocument();
-  mocks.violations = 0;
+  expect(within(row).getByText("s7")).toBeInTheDocument();
 });
 
 it("opens the question tiles for the old overview link", () => {
@@ -200,7 +197,7 @@ it("marks a student whose appeal waits for the teacher", () => {
   mocks.appeals = [{ id: 1, student_id: 7, status: "open", waiting_for: "staff", created_at: "2026-11-01T00:00:00Z" }];
   renderStep("paper_exam", {}, R + "?view=students");
   const row = screen.getByRole("button", { name: "學生 7" }).closest("li")!;
-  expect(within(row).getByRole("img", { name: "examWorkspace.results.appealMark" })).toBeInTheDocument();
+  expect(within(row).getByText("examWorkspace.results.appealMark")).toBeInTheDocument();
   mocks.appeals = [];
 });
 

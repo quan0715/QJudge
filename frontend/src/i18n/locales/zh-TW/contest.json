@@ -395,8 +395,6 @@
       "attentionLine": "注意 {{rate}}%",
       "groupAttention": "需要注意 · {{count}}",
       "groupFine": "其餘 · {{count}}",
-      "pendingMark": "有待批改",
-      "solvedPenalty": "解題 {{solved}}/{{total}} · 罰時 {{penalty}}",
       "columnOrder": "欄位順序",
       "columnsByOrder": "依題序",
       "columnsByRate": "依得分率",
@@ -412,10 +410,7 @@
       "gradePass": "60–79%",
       "gradeHigh": "80% 以上",
       "questionOutcomes": "各題作答情形",
-      "columnPeople": "{{from}}–{{to}} 分 · 共 {{count}} 人",
-      "kindRate": "{{kind}} {{rate}}%",
-      "pendingCount": "{{count}} 題待批改",
-      "violationCount": "異常 {{count}} 次"
+      "columnPeople": "{{from}}–{{to}} 分 · 共 {{count}} 人"
     },
     "navigation": "考試步驟",
     "types": {

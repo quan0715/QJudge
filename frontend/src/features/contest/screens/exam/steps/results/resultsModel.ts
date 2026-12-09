@@ -224,21 +224,3 @@ export function fitColumnWidths(questions: { id: string; maxScore: number }[], a
   const used = [...widths.values()].reduce((sum, width) => sum + width, 0);
   return { widths, overflow: available > 0 && used > available };
 }
-
-/**
- * A student's share of the points per question kind, kinds in paper order. A blank answer counts as nothing;
- * answers still to grade and questions that do not count are left out, and a kind with nothing left is skipped.
- */
-export function kindRates(studentId: string, data: ResultsData): { kind: ResultsKind; rate: number }[] {
-  const sums = new Map<ResultsKind, { score: number; max: number }>();
-  for (const question of data.questions) {
-    if (!question.counted) continue;
-    const cell = data.cells.get(cellKey(question.id, studentId));
-    if (cell?.answered && cell.score === null) continue;
-    const sum = sums.get(question.kind) ?? { score: 0, max: 0 };
-    sum.score += cell?.answered ? (cell.score as number) : 0;
-    sum.max += question.maxScore;
-    sums.set(question.kind, sum);
-  }
-  return [...sums].filter(([, sum]) => sum.max > 0).map(([kind, sum]) => ({ kind, rate: sum.score / sum.max }));
-}

@@ -113,7 +113,7 @@ export default function ResultsStep({ contest, contestId }: AdminPanelProps) {
   const { t: tc } = useTranslation("common");
   const { refreshContest } = useContest();
   const { participants, refreshAllAdminData } = useContestAdmin();
-  const violations = useMemo(() => new Map(participants.map((participant) => [participant.userId, participant.violationCount ?? 0])), [participants]);
+  const usernames = useMemo(() => new Map(participants.map((participant) => [participant.userId, participant.username])), [participants]);
   const { classroomId } = useParams();
   const navigate = useNavigate();
   const showStudent = useOpenStudent();
@@ -177,7 +177,7 @@ export default function ResultsStep({ contest, contestId }: AdminPanelProps) {
   const selectedStudent = searchParams.get("student");
   const detailIndex = data.questions.findIndex((question) => question.id === openQuestion);
   const questionProps = { questions: data.questions, data, openId: openQuestion, highlight, onHover: setHighlight, onOpen: setOpenQuestion };
-  const studentProps = { data, maxTotal, coding: !isPaper, appealing, violations, selected: selectedStudent, highlight, onHover: setHighlight,
+  const studentProps = { data, maxTotal, coding: !isPaper, appealing, usernames, selected: selectedStudent, highlight, onHover: setHighlight,
     onOpen: openStudent, onOpenCell: openCell };
 
   function lower() {

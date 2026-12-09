@@ -395,8 +395,6 @@
       "attentionLine": "Watch {{rate}}%",
       "groupAttention": "Needs a look · {{count}}",
       "groupFine": "The rest · {{count}}",
-      "pendingMark": "Grading pending",
-      "solvedPenalty": "Solved {{solved}}/{{total}} · Penalty {{penalty}}",
       "columnOrder": "Column order",
       "columnsByOrder": "By order",
       "columnsByRate": "By score rate",
@@ -412,10 +410,7 @@
       "gradePass": "60–79%",
       "gradeHigh": "80% and up",
       "questionOutcomes": "Answers by question",
-      "columnPeople": "{{count}} students scored {{from}}–{{to}}",
-      "kindRate": "{{kind}} {{rate}}%",
-      "pendingCount": "{{count}} to grade",
-      "violationCount": "{{count}} abnormal events"
+      "columnPeople": "{{count}} students scored {{from}}–{{to}}"
     },
     "navigation": "Exam steps",
     "types": {

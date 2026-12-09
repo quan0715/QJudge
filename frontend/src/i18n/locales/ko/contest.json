@@ -395,8 +395,6 @@
       "attentionLine": "주의 {{rate}}%",
       "groupAttention": "확인 필요 · {{count}}",
       "groupFine": "나머지 · {{count}}",
-      "pendingMark": "채점 대기 있음",
-      "solvedPenalty": "해결 {{solved}}/{{total}} · 패널티 {{penalty}}",
       "columnOrder": "열 순서",
       "columnsByOrder": "문항 순",
       "columnsByRate": "득점률 순",
@@ -412,10 +410,7 @@
       "gradePass": "60–79%",
       "gradeHigh": "80% 이상",
       "questionOutcomes": "문항별 응답 현황",
-      "columnPeople": "{{from}}–{{to}}점 구간 {{count}}명",
-      "kindRate": "{{kind}} {{rate}}%",
-      "pendingCount": "채점 대기 {{count}}문항",
-      "violationCount": "이상 {{count}}건"
+      "columnPeople": "{{from}}–{{to}}점 구간 {{count}}명"
     },
     "navigation": "시험 단계",
     "types": {
