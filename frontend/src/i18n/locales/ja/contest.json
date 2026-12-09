@@ -364,13 +364,6 @@
       "solved": "正解数",
       "penalty": "ペナルティ",
       "points": "{{score}} 点",
-      "sortLabel": "並べ替え",
-      "sort": {
-        "rate": "得点率の低い順",
-        "order": "問題番号",
-        "unanswered": "未解答の多い順",
-        "zero": "0 点の多い順"
-      },
       "unansweredCount": "未解答 {{count}}",
       "zeroCount": "0 点 {{count}}",
       "previousQuestion": "前の問題",
@@ -403,11 +396,9 @@
       "attentionQuestions": "要確認",
       "questionUnit": "問",
       "mostBlank": "未回答最多",
-      "rateDistribution": "問題別得点率の分布",
       "attentionLine": "注意 {{rate}}%",
       "groupAttention": "要確認 · {{count}}",
       "groupFine": "その他 · {{count}}",
-      "outcomeCounts": "満点 {{full}} · 0 点 {{zero}} · 未回答 {{blank}}",
       "pendingMark": "未採点あり",
       "studentCounts": "未回答 {{blank}} · 0 点 {{zero}}",
       "solvedPenalty": "正解 {{solved}}/{{total}} · ペナルティ {{penalty}}",
@@ -424,7 +415,8 @@
       "gradeLow": "40% 未満",
       "gradeMid": "40–59%",
       "gradePass": "60–79%",
-      "gradeHigh": "80% 以上"
+      "gradeHigh": "80% 以上",
+      "questionOutcomes": "設問別の解答状況"
     },
     "navigation": "試験の手順",
     "types": {

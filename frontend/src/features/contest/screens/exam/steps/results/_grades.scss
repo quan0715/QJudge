@@ -35,3 +35,12 @@ $bands: map.keys($hues);
     }
   }
 }
+
+/* One fill per answer outcome: a full answer reads green like a high grade, partial yellow, zero red, blank and pending grey. */
+$outcome-fills: (
+  full: mark(high),
+  partial: mark(mid),
+  zero: mark(low),
+  blank: var(--qj-border-strong),
+  pending: var(--qj-surface-selected),
+);

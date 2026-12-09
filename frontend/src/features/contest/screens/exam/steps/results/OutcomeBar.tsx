@@ -2,17 +2,6 @@ import { useTranslation } from "react-i18next";
 import { OUTCOMES, type Outcome } from "./resultsModel";
 import styles from "./OutcomeBar.module.scss";
 
-/** How the class did on one question: one segment per outcome, sized by how many students got it. */
-export function CompositionBar({ counts }: { counts: Record<Outcome, number> }) {
-  return (
-    <span className={styles.composition} aria-hidden="true">
-      {OUTCOMES.filter((outcome) => counts[outcome] > 0).map((outcome) => (
-        <i key={outcome} data-outcome={outcome} style={{ flexGrow: counts[outcome] }} />
-      ))}
-    </span>
-  );
-}
-
 type AnswerStripProps = { outcomes: Outcome[]; labels: string[]; onCell?(index: number): void };
 
 /** One square per question in paper order; on a paper exam each opens that answer for grading. */

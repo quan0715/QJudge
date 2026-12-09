@@ -364,13 +364,6 @@
       "solved": "通過",
       "penalty": "罰時",
       "points": "{{score}} 分",
-      "sortLabel": "排序",
-      "sort": {
-        "rate": "得分率低優先",
-        "order": "題號",
-        "unanswered": "未作答多",
-        "zero": "0 分多"
-      },
       "unansweredCount": "未作答 {{count}}",
       "zeroCount": "0 分 {{count}}",
       "previousQuestion": "上一題",
@@ -403,11 +396,9 @@
       "attentionQuestions": "需要注意",
       "questionUnit": "題",
       "mostBlank": "空白最多",
-      "rateDistribution": "各題得分率分布",
       "attentionLine": "注意 {{rate}}%",
       "groupAttention": "需要注意 · {{count}}",
       "groupFine": "其餘 · {{count}}",
-      "outcomeCounts": "滿分 {{full}} · 0 分 {{zero}} · 空白 {{blank}}",
       "pendingMark": "有待批改",
       "studentCounts": "空白 {{blank}} · 0 分 {{zero}}",
       "solvedPenalty": "解題 {{solved}}/{{total}} · 罰時 {{penalty}}",
@@ -424,7 +415,8 @@
       "gradeLow": "未滿 40%",
       "gradeMid": "40–59%",
       "gradePass": "60–79%",
-      "gradeHigh": "80% 以上"
+      "gradeHigh": "80% 以上",
+      "questionOutcomes": "各題作答情形"
     },
     "navigation": "考試步驟",
     "types": {

@@ -95,10 +95,10 @@ export function parseResultsState(params: URLSearchParams): { view: ResultsPersp
     return { view: "students", layout: "table" };
   }
   const layout = params.get("layout") ?? "";
-  return {
-    view: PERSPECTIVES.includes(view as ResultsPerspective) ? (view as ResultsPerspective) : "questions",
-    layout: LAYOUTS.includes(layout as ResultsLayout) ? (layout as ResultsLayout) : "tiles",
-  };
+  const perspective = PERSPECTIVES.includes(view as ResultsPerspective) ? (view as ResultsPerspective) : "questions";
+  // Questions have no list: the bar chart above the tiles already lists every question.
+  const known = LAYOUTS.includes(layout as ResultsLayout) && !(perspective === "questions" && layout === "list");
+  return { view: perspective, layout: known ? (layout as ResultsLayout) : "tiles" };
 }
 
 /** Below this share of the points a student or a question needs a look; the same line as passing. */
@@ -125,6 +125,7 @@ export function outcomeOf(cell: ResultsCell | undefined, coding: boolean): Outco
 
 const isCoding = (data: ResultsData) => data.questions.some((question) => question.kind === "coding");
 
+/** How many students reached each outcome on one question. */
 export function composition(question: ResultsQuestion, data: ResultsData): Record<Outcome, number> {
   const counts: Record<Outcome, number> = { full: 0, partial: 0, zero: 0, blank: 0, pending: 0 };
   const coding = isCoding(data);
@@ -195,20 +196,6 @@ export function sortStudents<T extends Pick<ResultsStudent, "total">>(students: 
       return x - y || a.index - b.index;
     })
     .map(({ student }) => student);
-}
-
-export type OverviewSort = "rate" | "order" | "unanswered" | "zero";
-
-/** Orders the overview rows; ties and questions without a rate keep paper order. */
-export function sortOverview<T extends Pick<ResultsQuestion, "rate" | "unanswered" | "zero">>(questions: T[], key: OverviewSort): T[] {
-  const indexed = questions.map((question, index) => ({ question, index }));
-  const compare = {
-    order: () => 0,
-    rate: (a: T, b: T) => (a.rate === null ? (b.rate === null ? 0 : 1) : b.rate === null ? -1 : a.rate - b.rate),
-    unanswered: (a: T, b: T) => b.unanswered - a.unanswered,
-    zero: (a: T, b: T) => b.zero - a.zero,
-  }[key];
-  return indexed.sort((a, b) => compare(a.question, b.question) || a.index - b.index).map(({ question }) => question);
 }
 
 export function formatBandLabel(rangeLabel: string): string {
