@@ -47,6 +47,29 @@
   padding: 18px 16px 16px;
 }
 
+.coverTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.drawerNav button.switchTrigger {
+  height: 28px;
+  max-width: none;
+  padding: 0 8px;
+  border-radius: var(--qj-radius-sm);
+  color: var(--qj-text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+
+  &:hover {
+    background: var(--qj-surface-hover);
+    color: var(--qj-text);
+  }
+}
+
 .courseTitle {
   font-family: "IBM Plex Sans", var(--qj-font);
   font-size: 22px;
@@ -104,10 +127,6 @@
 
 .navItem {
   border-bottom: 1px solid var(--qj-border);
-
-  &:last-child {
-    border-bottom: 0;
-  }
 }
 
 .row {
@@ -174,7 +193,8 @@
 .tools {
   display: flex;
   flex-direction: column;
-  padding: 0 16px;
+  margin-top: auto;
+  padding: 0 16px 16px;
   border-top: 1px solid var(--qj-border);
 }
 
@@ -199,10 +219,6 @@
   text-decoration: none;
   cursor: pointer;
 
-  &:last-child {
-    border-bottom: 0;
-  }
-
   &:hover,
   &:active {
     color: var(--qj-text);
@@ -221,8 +237,4 @@
   svg {
     flex: none;
   }
-}
-
-.switcherWrap {
-  border-top: 1px solid var(--qj-border);
 }

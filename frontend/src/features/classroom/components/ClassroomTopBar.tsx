@@ -11,11 +11,14 @@ import {
   type CarbonIconType,
 } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import type { ClassroomDetail } from "@/core/entities/classroom.entity";
 import { useAuth } from "@/features/auth/contexts/AuthContext";
-import { ClassroomSwitcherDrawerSection } from "@/features/app/components/workspace/MobileNavDrawer";
-import { TeacherBrand, TeacherWorkspaceActions } from "@/features/app/components/workspace/TeacherWorkspaceChrome";
+import {
+  TeacherBrand,
+  TeacherClassroomSwitcher,
+  TeacherWorkspaceActions,
+} from "@/features/app/components/workspace/TeacherWorkspaceChrome";
 import { EntityMark } from "@/shared/ui/avatar";
 import { FlushToolbar, ToolbarSpacer, useAppShellDrawer } from "@/shared/ui/kit";
 import type { ClassroomAdminPanelId } from "../domain/classroomPanels";
@@ -47,6 +50,7 @@ export function ClassroomMobileNav({
   const { t } = useTranslation("classroom");
   const { close } = useAppShellDrawer();
   const { user } = useAuth();
+  const navigate = useNavigate();
   const root = "/classrooms/" + classroom.id;
   const visibleTabs = isPrivileged ? navTabs : navTabs.filter((tab) => tab.id !== "gradebook");
   const canManageBanks = isPrivileged && (user?.role === "teacher" || user?.role === "admin");
@@ -61,13 +65,29 @@ export function ClassroomMobileNav({
       </div>
 
       <div className={mobileStyles.cover}>
-        <EntityMark
-          name={classroom.name}
-          identity={classroom.id}
-          icon={classroom.icon}
-          size="md"
-          teacher={isPrivileged}
-        />
+        <div className={mobileStyles.coverTop}>
+          <EntityMark
+            name={classroom.name}
+            identity={classroom.id}
+            icon={classroom.icon}
+            size="md"
+            teacher={isPrivileged}
+          />
+          <TeacherClassroomSwitcher
+            classroomId={classroom.id}
+            classroom={classroom}
+            teacher={isPrivileged}
+            hideLeading
+            triggerLabel={t("switcher.switch", "切換教室")}
+            side="bottom"
+            align="end"
+            goTo={(path) => {
+              close();
+              navigate(path);
+            }}
+            className={mobileStyles.switchTrigger}
+          />
+        </div>
         <div className={mobileStyles.courseTitle}>{classroom.name}</div>
         {isPrivileged && onCreateExam && (
           <button
@@ -127,15 +147,6 @@ export function ClassroomMobileNav({
           </Link>
         </div>
       )}
-
-      <div className={mobileStyles.switcherWrap}>
-        <ClassroomSwitcherDrawerSection
-          classroomId={classroom.id}
-          classroom={classroom}
-          teacher={isPrivileged}
-          hideQuestionBanks
-        />
-      </div>
     </nav>
   );
 }
