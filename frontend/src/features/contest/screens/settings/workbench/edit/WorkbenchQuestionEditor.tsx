@@ -37,7 +37,7 @@ import { Button, Tag, ToolbarSegment } from "@/shared/ui/kit";
 import { EditSaveStatus } from "./EditSaveStatus";
 import { LockedSavePanel } from "./LockedSavePanel";
 import type { WorkbenchEditActions } from "./WorkbenchEditScreen";
-import WorkbenchMarkdownField from "./WorkbenchMarkdownField";
+import ClickToEditMarkdown from "@/features/contest/components/questionWorkbench/ClickToEditMarkdown";
 import { WorkbenchQuestionTypeMenu } from "./WorkbenchQuestionTypeMenu";
 import { useQuestionDraft } from "./useQuestionDraft";
 import styles from "./WorkbenchEdit.module.scss";
@@ -286,7 +286,7 @@ export function WorkbenchQuestionEditor({
             {t("workbench.edit.autoResolve", "改好後這一項會自動消失")}
           </p>
         )}
-        <WorkbenchMarkdownField
+        <ClickToEditMarkdown
           id={`prompt-${question.id}`}
           labelText={t("workbench.edit.prompt", "題目敘述")}
           placeholder={t("workbench.edit.promptPlaceholder", "點此撰寫題目內容…")}
@@ -373,8 +373,9 @@ export function WorkbenchQuestionEditor({
                   </label>
 
                   <div className={styles.optionBody}>
-                    <WorkbenchMarkdownField
+                    <ClickToEditMarkdown
                       id={`option-${question.id}-${index}`}
+                      flat
                       minHeight="76px"
                       suffix={
                         correct ? (
@@ -455,7 +456,7 @@ export function WorkbenchQuestionEditor({
             ariaLabel={t("workbench.edit.reference", "評分參考答案")}
           />
         ) : (
-          <WorkbenchMarkdownField
+          <ClickToEditMarkdown
             id={`reference-${question.id}`}
             labelText={t("workbench.edit.reference", "評分參考答案")}
             placeholder={t(
@@ -495,7 +496,7 @@ export function WorkbenchQuestionEditor({
             ariaLabel={t("workbench.edit.explanation", "詳解")}
           />
         ) : (
-          <WorkbenchMarkdownField
+          <ClickToEditMarkdown
             id={`explanation-${question.id}`}
             labelText={t("workbench.edit.explanation", "詳解")}
             placeholder={t(

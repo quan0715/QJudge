@@ -5,7 +5,7 @@ import type { ExamPaperBlock } from "@/core/entities/contest.entity";
 import { paperFixture } from "./workbenchEdit.fixture";
 import type { WorkbenchEditActions } from "./WorkbenchEditScreen";
 import { WorkbenchGroupEditor } from "./WorkbenchGroupEditor";
-vi.mock("./WorkbenchMarkdownField", () => ({
+vi.mock("@/features/contest/components/questionWorkbench/ClickToEditMarkdown", () => ({
   default: ({
     value,
     onChange,

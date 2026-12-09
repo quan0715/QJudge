@@ -63,7 +63,7 @@ vi.mock("./WorkbenchEditRail", async (original) => {
     },
   };
 });
-vi.mock("./WorkbenchMarkdownField", () => ({
+vi.mock("@/features/contest/components/questionWorkbench/ClickToEditMarkdown", () => ({
   default: ({
     value,
     onChange,

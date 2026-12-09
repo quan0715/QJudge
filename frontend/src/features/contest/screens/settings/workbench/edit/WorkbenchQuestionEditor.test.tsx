@@ -5,7 +5,7 @@ import type { WorkbenchEditActions } from "./WorkbenchEditScreen";
 import { WorkbenchQuestionEditor } from "./WorkbenchQuestionEditor";
 import { ExamEditGuard } from "@/features/contest/screens/exam/ExamEditGuard";
 
-vi.mock("./WorkbenchMarkdownField", () => ({
+vi.mock("@/features/contest/components/questionWorkbench/ClickToEditMarkdown", () => ({
   default: ({
     value,
     onChange,

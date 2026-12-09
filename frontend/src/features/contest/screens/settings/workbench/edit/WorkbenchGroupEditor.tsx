@@ -13,7 +13,7 @@ import type { ExamPublishIssueItem } from "@/features/contest/domain/examPublish
 import { Button, ToolbarSegment } from "@/shared/ui/kit";
 import { EditSaveStatus } from "./EditSaveStatus";
 import type { WorkbenchEditActions } from "./WorkbenchEditScreen";
-import WorkbenchMarkdownField from "./WorkbenchMarkdownField";
+import ClickToEditMarkdown from "@/features/contest/components/questionWorkbench/ClickToEditMarkdown";
 import { WorkbenchQuestionEditor } from "./WorkbenchQuestionEditor";
 import { WorkbenchQuestionTypeMenu } from "./WorkbenchQuestionTypeMenu";
 import styles from "./WorkbenchEdit.module.scss";
@@ -234,7 +234,7 @@ export function WorkbenchGroupEditor({
           <div className={styles.sectionHead}>
             <h2>{t("workbench.edit.sharedStem", "共同題幹")}</h2>
           </div>
-          <WorkbenchMarkdownField
+          <ClickToEditMarkdown
             id={`group-stem-${block.id}`}
             labelText={t("workbench.edit.sharedStem", "共同題幹")}
             placeholder={t(
