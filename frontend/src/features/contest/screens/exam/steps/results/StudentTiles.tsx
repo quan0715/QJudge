@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { StatusIndicator } from "@/shared/ui/kit";
 import { formatScoreCompact } from "@/shared/utils/scoreFormat";
-import { rampLevel, studentOutcomes, studentRate, type ResultsData, type ResultsStudent } from "./resultsModel";
+import { gradeBand, studentOutcomes, studentRate, type ResultsData, type ResultsStudent } from "./resultsModel";
 import { studentTone, totalText, useStudentOrder } from "./resultsView";
 import styles from "./ResultsLower.module.scss";
 
@@ -39,7 +39,7 @@ export function StudentTiles({ data, maxTotal, appealing, selected, highlight, o
         <li key={student.id}>
           <button type="button" className={styles.tile} aria-label={student.name}
             aria-current={selected === student.id || undefined} data-hl={highlight === student.id || undefined}
-            data-tone={studentTone(student, maxTotal)} data-level={rampLevel(studentRate(student.total, maxTotal))}
+            data-tone={studentTone(student, maxTotal)} data-grade={gradeBand(studentRate(student.total, maxTotal))}
             onClick={() => onOpen(student.id, order)} onMouseEnter={() => onHover(student.id)} onMouseLeave={() => onHover(null)}
             onFocus={() => onHover(student.id)} onBlur={() => onHover(null)}>
             <span className={styles.studentName}>

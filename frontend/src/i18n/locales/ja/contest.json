@@ -350,9 +350,6 @@
       "student": "学生",
       "total": "合計",
       "legendUnanswered": "未解答",
-      "legendZero": "0 点",
-      "legendPartial": "部分点",
-      "legendFull": "満点",
       "legendPending": "判定中",
       "cellTitle": "{{student}} · 問{{question}} · {{score}} / {{max}}",
       "cellTitleCoding": "{{student}} · {{question}} · {{status}} · {{score}} / {{max}} · 提出 {{tries}} 回",
@@ -399,9 +396,6 @@
       "peopleUnit": "人",
       "graded": "採点済み",
       "totalDistribution": "合計点の分布",
-      "legendBelow": "合格未満",
-      "legendAbove": "合格以上",
-      "legendNeedsLook": "要確認",
       "passLine": "合格 {{score}}",
       "averagePin": "平均 {{value}}",
       "averageRate": "平均得点率",
@@ -426,7 +420,10 @@
         "zero": "0 点",
         "blank": "未回答",
         "pending": "未採点"
-      }
+      },
+      "gradeLow": "40% 未満",
+      "gradeMid": "40–59%",
+      "gradePass": "60% 以上"
     },
     "navigation": "試験の手順",
     "types": {

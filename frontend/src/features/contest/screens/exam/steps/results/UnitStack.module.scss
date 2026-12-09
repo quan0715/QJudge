@@ -1,3 +1,5 @@
+@use "grades";
+
 .figure {
   min-width: 0;
   margin: 0;
@@ -55,27 +57,13 @@
     font-weight: 600;
     letter-spacing: 0.02em;
     pointer-events: none;
-    fill: var(--qj-surface);
+    fill: var(--qj-text);
   }
 
-  &[data-tone="attention"] rect {
-    fill: var(--qj-warning);
-  }
-
-  &[data-level="2"] rect {
-    fill: color-mix(in srgb, var(--qj-brand) 40%, var(--qj-surface));
-  }
-
-  &[data-level="3"] rect {
-    fill: color-mix(in srgb, var(--qj-brand) 60%, var(--qj-surface));
-  }
-
-  &[data-level="4"] rect {
-    fill: color-mix(in srgb, var(--qj-brand) 80%, var(--qj-surface));
-  }
-
-  &[data-level="5"] rect {
-    fill: var(--qj-brand);
+  @each $band in (low, mid, pass) {
+    &[data-grade="#{$band}"] rect {
+      fill: grades.mark($band);
+    }
   }
 
   &[data-level="2"] text {

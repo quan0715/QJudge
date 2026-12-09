@@ -1,5 +1,5 @@
 import { useMemo, type KeyboardEvent } from "react";
-import { needsAttention, rampLevel, stackColumns } from "./resultsModel";
+import { needsAttention, gradeBand, stackColumns } from "./resultsModel";
 import styles from "./UnitStack.module.scss";
 
 export type StackItem = { id: string; rate: number; label?: string; title: string };
@@ -82,7 +82,7 @@ export function UnitStack({ items, step, ticks, threshold, average, highlight, o
           return (
             <g key={item.id} role="button" tabIndex={0} aria-label={item.title} className={styles.unit}
               style={{ transform: `translate(${left}px, ${top}px)` }}
-              data-tone={attention ? "attention" : "ramp"} data-level={rampLevel(item.rate)}
+              data-tone={attention ? "attention" : "ramp"} data-grade={gradeBand(item.rate)}
               data-hl={highlight === item.id || undefined}
               onClick={() => onSelect(item.id)} onKeyDown={(event) => keyDown(event, item.id)}
               onMouseEnter={() => onHover(item.id)} onMouseLeave={() => onHover(null)}

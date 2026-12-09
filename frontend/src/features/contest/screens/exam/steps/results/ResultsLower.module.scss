@@ -1,26 +1,6 @@
+@use "grades";
 $ease-out: cubic-bezier(0.2, 0, 0, 1);
 
-@mixin ramp-tint {
-  &[data-tone="attention"] {
-    background: var(--qj-warning-soft);
-  }
-
-  &[data-level="2"] {
-    background: color-mix(in srgb, var(--qj-brand) 6%, var(--qj-surface));
-  }
-
-  &[data-level="3"] {
-    background: color-mix(in srgb, var(--qj-brand) 10%, var(--qj-surface));
-  }
-
-  &[data-level="4"] {
-    background: color-mix(in srgb, var(--qj-brand) 15%, var(--qj-surface));
-  }
-
-  &[data-level="5"] {
-    background: color-mix(in srgb, var(--qj-brand) 21%, var(--qj-surface));
-  }
-}
 
 @mixin hoverable {
   cursor: pointer;
@@ -73,13 +53,11 @@ $ease-out: cubic-bezier(0.2, 0, 0, 1);
   }
 }
 
-/* Students carry their standing in the total alone; a tint per tile would flood the page with one colour. */
 .studentTiles {
   --tile-columns: 6;
 
   > li > .tile {
     min-height: 120px;
-    background: var(--qj-surface);
   }
 
   @media (max-width: 1056px) {
@@ -101,7 +79,7 @@ $ease-out: cubic-bezier(0.2, 0, 0, 1);
   font: inherit;
   text-align: left;
   container-type: inline-size;
-  @include ramp-tint;
+  @include grades.tints;
   @include hoverable;
 }
 
@@ -167,11 +145,13 @@ $ease-out: cubic-bezier(0.2, 0, 0, 1);
     display: block;
     height: 100%;
     border-radius: inherit;
-    background: var(--qj-brand);
+    background: var(--qj-text-muted);
   }
 
-  .tile[data-tone="attention"] & i {
-    background: var(--qj-warning);
+  @each $band in (low, mid, pass) {
+    .tile[data-grade="#{$band}"] & i {
+      background: grades.mark($band);
+    }
   }
 }
 
@@ -351,13 +331,8 @@ $ease-out: cubic-bezier(0.2, 0, 0, 1);
   font-size: 13px;
   font-variant-numeric: tabular-nums;
   text-align: center;
-  background: var(--qj-brand-soft);
   color: var(--qj-text);
-
-  &[data-tone="attention"] {
-    background: var(--qj-warning-soft);
-    color: var(--qj-warning);
-  }
+  @include grades.tints(background, 22%);
 
   &[data-tone="none"] {
     background: transparent;

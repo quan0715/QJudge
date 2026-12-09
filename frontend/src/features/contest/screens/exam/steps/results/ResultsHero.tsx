@@ -1,3 +1,4 @@
+import type { GradeBand } from "./resultsModel";
 import type { ReactNode } from "react";
 import { SkeletonBlock, SkeletonLine } from "@/shared/ui/kit";
 import { formatScoreCompact } from "@/shared/utils/scoreFormat";
@@ -14,7 +15,7 @@ type ResultsHeroProps = {
   loading: boolean;
   chart: ReactNode;
   chartTitle: string;
-  legend: { tone: "ramp" | "attention"; label: string }[];
+  legend: { grade: GradeBand; label: string }[];
 };
 
 function Figure({ value, suffix }: Pick<ResultsHeroProps, "value" | "suffix">) {
@@ -54,7 +55,7 @@ export function ResultsHero({ kicker, chip, value, suffix, stats, loading, chart
         <div className={styles.plotHead}>
           <h2>{chartTitle}</h2>
           <ul className={styles.legend}>
-            {legend.map((item) => <li key={item.label} data-tone={item.tone}>{item.label}</li>)}
+            {legend.map((item) => <li key={item.label} data-grade={item.grade}>{item.label}</li>)}
           </ul>
         </div>
         {loading ? <SkeletonBlock height={220} /> : chart}

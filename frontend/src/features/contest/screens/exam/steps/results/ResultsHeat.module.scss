@@ -1,3 +1,5 @@
+@use "grades";
+
 $rank-width: 72px;
 /* Cells sit almost flush, one 2px gap across and down alike: each slot pads 1px on every side. */
 $cell-gap: 2px;
@@ -8,20 +10,16 @@ $rank-width-narrow: 56px;
 @mixin tones {
   &[data-tone="empty"] { background: var(--qj-surface-muted); color: var(--qj-text-muted); }
   &[data-tone="ungraded"] { background: var(--qj-surface); box-shadow: inset 0 0 0 1px var(--qj-warning); color: var(--qj-warning); }
-  &[data-tone="zero"],
-  &[data-tone="fail"] { background: var(--qj-surface); box-shadow: inset 0 0 0 1px var(--qj-danger); color: var(--qj-danger); }
-  &[data-tone="partial"] { background: var(--qj-warning-soft); color: var(--qj-warning); }
-  &[data-tone="ac"] { background: var(--qj-brand); color: var(--qj-surface); }
+  &[data-tone="fail"] { background: grades.tint(low, 26%); color: var(--qj-text); }
+  &[data-tone="partial"] { background: grades.tint(mid, 26%); color: var(--qj-text); }
+  &[data-tone="ac"] { background: grades.tint(pass, 26%); color: var(--qj-text); }
   &[data-tone="pending"] {
     background: repeating-linear-gradient(135deg, var(--qj-surface-muted) 0 6px, var(--qj-surface) 6px 12px);
     box-shadow: inset 0 0 0 1px var(--qj-border);
     color: var(--qj-text-secondary);
   }
-  &[data-step="1"] { background: var(--qj-warning-soft); color: var(--qj-warning); }
-  &[data-step="2"] { background: color-mix(in srgb, var(--qj-brand) 18%, var(--qj-surface)); color: var(--qj-text); }
-  &[data-step="3"] { background: color-mix(in srgb, var(--qj-brand) 34%, var(--qj-surface)); color: var(--qj-text); }
-  &[data-step="4"] { background: color-mix(in srgb, var(--qj-brand) 60%, var(--qj-surface)); color: var(--qj-surface); }
-  &[data-step="5"] { background: var(--qj-brand); color: var(--qj-surface); }
+  &[data-tone="scored"] { color: var(--qj-text); }
+  @include grades.tints(background, 26%);
 }
 
 .root {

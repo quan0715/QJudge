@@ -1,7 +1,7 @@
 import { Fragment, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { formatScoreCompact } from "@/shared/utils/scoreFormat";
-import { cellKey, fitColumnWidths, needsAttention, rampLevel, sortStudents, studentRate, type ResultsCell, type ResultsData, type ResultsQuestion, type ResultsStudent } from "./resultsModel";
+import { cellKey, fitColumnWidths, gradeBand, needsAttention, sortStudents, studentRate, type ResultsCell, type ResultsData, type ResultsQuestion, type ResultsStudent } from "./resultsModel";
 import styles from "./ResultsHeat.module.scss";
 
 type ResultsHeatProps = {
@@ -20,7 +20,7 @@ type ResultsHeatProps = {
   onHover?(id: string | null): void;
 };
 
-type Face = { tone: string; step?: number; main: ReactNode; sub?: ReactNode };
+type Face = { tone: string; grade?: string; main: ReactNode; sub?: ReactNode };
 
 /** Column widths, slot gap included: the preferred width, the floor for equal columns, and the floor for weighed ones. */
 const PAPER_SIZES = { preferred: 50, minimum: 34, narrowest: 28 };
@@ -72,8 +72,8 @@ export function ResultsHeat({ data, ranked, appealing, maxTotal, onOpenQuestion,
   function paperFace(cell: ResultsCell | undefined): Face {
     if (!cell?.answered) return { tone: "empty", main: "—" };
     if (cell.score === null) return { tone: "ungraded", main: "?" };
-    if (cell.score === 0) return { tone: "zero", main: "0" };
-    return { tone: "scored", step: cell.max > 0 ? rampLevel(cell.score / cell.max) : 0, main: formatScoreCompact(cell.score) };
+    if (cell.score === 0) return { tone: "scored", grade: "low", main: "0" };
+    return { tone: "scored", grade: cell.max > 0 ? gradeBand(cell.score / cell.max) : undefined, main: formatScoreCompact(cell.score) };
   }
 
   function codingFace(cell: ResultsCell | undefined): Face {
@@ -96,15 +96,15 @@ export function ResultsHeat({ data, ranked, appealing, maxTotal, onOpenQuestion,
 
   const legend = coding
     ? [["ac", "legendAccepted"], ["partial", "legendPartialPass"], ["fail", "legendFailed"], ["pending", "legendPending"]]
-    : [["empty", "legendUnanswered"], ["ungraded", "legendUngraded"], ["zero", "legendZero"], ["scored:3", "legendPartial"], ["scored:5", "legendFull"]];
+    : [["empty", "legendUnanswered"], ["ungraded", "legendUngraded"], ["scored:low", "gradeLow"], ["scored:mid", "gradeMid"], ["scored:pass", "gradePass"]];
 
   return (
     <div className={styles.root}>
       <div className={styles.toolbar}>
         <ul className={styles.legend}>
           {legend.map(([tone, key]) => {
-            const [name, step] = tone.split(":");
-            return <li key={key}><i data-tone={name} data-step={step} />{t("examWorkspace.results." + key)}</li>;
+            const [name, grade] = tone.split(":");
+            return <li key={key}><i data-tone={name} data-grade={grade} />{t("examWorkspace.results." + key)}</li>;
           })}
         </ul>
         <div className={styles.widths} role="group" aria-label={t("examWorkspace.results.columnOrder")}>
@@ -170,9 +170,9 @@ export function ResultsHeat({ data, ranked, appealing, maxTotal, onOpenQuestion,
                   return (
                     <td key={question.id} className={styles.slot} style={columnStyle(question.id)}>
                       {onOpenCell
-                        ? <button type="button" className={styles.cell} data-tone={face.tone} data-step={face.step} title={title} aria-label={title}
+                        ? <button type="button" className={styles.cell} data-tone={face.tone} data-grade={face.grade} title={title} aria-label={title}
                             onClick={() => onOpenCell(question.id, student.id)}>{content}</button>
-                        : <span className={styles.cell} data-tone={face.tone} data-step={face.step} title={title}>{content}</span>}
+                        : <span className={styles.cell} data-tone={face.tone} data-grade={face.grade} title={title}>{content}</span>}
                     </td>
                   );
                 })}
