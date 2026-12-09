@@ -41,7 +41,6 @@ export interface WorkbenchQuestionEditorProps {
   question: ExamQuestion;
   label: string;
   locked: boolean;
-  workspace?: boolean;
   prevLabel?: string;
   nextLabel?: string;
   onNavigate(direction: "prev" | "next"): void;
@@ -59,7 +58,6 @@ export function WorkbenchQuestionEditor({
   question,
   label,
   locked,
-  workspace = false,
   prevLabel,
   nextLabel,
   onNavigate,

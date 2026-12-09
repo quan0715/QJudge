@@ -601,7 +601,6 @@ export default function WorkbenchEditScreen({
                   rows.find((r) => r.key === currentQuestion.id)?.label ?? ""
                 }
                 locked={answered}
-                workspace={workspace}
                 answerCounts={answerCountsByQuestion?.get(currentQuestion.id)}
                 actions={actions}
                 saveStatus={saveStatus}

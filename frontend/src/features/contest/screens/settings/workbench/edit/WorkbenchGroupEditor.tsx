@@ -14,8 +14,6 @@ export interface WorkbenchGroupEditorProps {
   block: Extract<ExamPaperBlock, { kind: "group" }>;
   label: string;
   childLabels: Map<string, string>;
-  locked?: boolean;
-  workspace?: boolean;
   /** Opens a child question as its own editor page. */
   onOpenChild(id: string): void;
   actions: WorkbenchEditActions;
