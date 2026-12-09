@@ -333,7 +333,6 @@
       "statusUnpublished": "未公布",
       "export": "匯出成績",
       "questions": "題目",
-      "appealsWaiting": "待回覆申訴",
       "toGrading": "到批改",
       "answeredCount": "{{count}} 人作答",
       "averageLine": "平均 {{average}} / {{max}} · 得分率 {{rate}}%",
@@ -375,7 +374,6 @@
       "columnsEqual": "等寬",
       "columnsWeighted": "依配分",
       "classAverage": "班平均",
-      "medianChip": "中位數 {{value}}",
       "belowLine": "未滿 {{score}}",
       "peopleUnit": "人",
       "totalDistribution": "總分分布",
@@ -401,8 +399,12 @@
       "gradeHigh": "80% 以上",
       "questionOutcomes": "各題作答情形",
       "columnPeople": "{{from}}–{{to}} 分 · 共 {{count}} 人",
-      "hardestQuestion": "最需檢討",
-      "appealUnit": "件"
+      "questionsDashboard": "題目分布",
+      "studentsDashboard": "學生分布",
+      "median": "中位數",
+      "highest": "最高",
+      "lowest": "最低",
+      "views": "顯示方式"
     },
     "navigation": "考試步驟",
     "types": {

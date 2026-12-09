@@ -8,16 +8,16 @@ import { useContestResultDashboard } from "../../../components/admin/statistics/
 import { useContest, useContestAdmin } from "../../../contexts";
 import { examStepPath } from "../../../domain/examLifecycle";
 import { useGradeAppeals } from "../../../hooks/useGradeAppeals";
-import { isAwaitingStaff, isOpenAppeal } from "../../../domain/gradeAppeals";
+import { isOpenAppeal } from "../../../domain/gradeAppeals";
 import type { AdminPanelProps } from "../../../modules/types";
 import { ExamHeaderActions, useOpenStudent } from "../ExamWorkspaceSlots";
 import {
-  ATTENTION_RATE, OUTCOMES, composition, gradeBand, isScored, parseResultsState, sortStudents,
+  ATTENTION_RATE, OUTCOMES, composition, gradeBand, parseResultsState, sortStudents,
   type Outcome, type ResultsData, type ResultsPerspective,
 } from "./results/resultsModel";
 import { useResultsData } from "./results/useResultsData";
 import { ResultsHeat } from "./results/ResultsHeat";
-import { ResultsHero, type HeroKpi } from "./results/ResultsHero";
+import { ResultsHero, type HeroView } from "./results/ResultsHero";
 import { StatusMenu } from "./results/StatusMenu";
 import { UnitStack, type StackItem } from "./results/UnitStack";
 import { QuestionBars, type BarItem } from "./results/QuestionBars";
@@ -28,6 +28,7 @@ import { paperCellSearch } from "./results/resultsNavigation";
 import styles from "./results/Results.module.scss";
 
 const DASH = "—";
+const PERSPECTIVES: ResultsPerspective[] = ["questions", "students"];
 /** Old keys that once chose the view or layout; any write drops them. */
 const LEGACY_KEYS = ["tab", "grading_view", "mode", "layout"];
 const TICKS = [0, 0.2, 0.4, 0.6, 0.8, 1];
@@ -37,9 +38,9 @@ const GRADE_LEGEND = [["low", "examWorkspace.results.gradeLow"], ["mid", "examWo
 /** Student columns are 5% of the full score wide. */
 const STUDENT_STEP = 0.05;
 
-type HeroModel = Omit<Parameters<typeof ResultsHero>[0], "loading" | "chart" | "kpis"> & { items: StackItem[]; bars: BarItem[]; step: number;
+type HeroModel = Omit<Parameters<typeof ResultsHero>[0], "loading" | "chart" | "views" | "viewsLabel"> & { items: StackItem[]; bars: BarItem[]; step: number;
   ticks: { rate: number; label: string }[]; threshold: { rate: number; label: string }; average: { rate: number; label: string } | null;
-  below: number; hardest: ResultsData["questions"][number] | undefined };
+};
 
 /** The lead is always the class average; the chart beside it follows the view. */
 function useHero(view: ResultsPerspective, data: ResultsData, maxTotal: number, summary: { averageScore: number; medianScore: number } | undefined): HeroModel {
@@ -49,14 +50,16 @@ function useHero(view: ResultsPerspective, data: ResultsData, maxTotal: number, 
     const totals = scored.map((student) => student.total as number);
     const line = maxTotal * ATTENTION_RATE;
     const average = summary && totals.length ? summary.averageScore : null;
-    // The question the class did worst on is the one to go over first.
-    const hardest = [...data.questions.filter(isScored)].sort((a, b) => (a.rate as number) - (b.rate as number))[0];
     const lead = {
       kicker: t("examWorkspace.results.classAverage"),
-      chip: summary && totals.length ? t("examWorkspace.results.medianChip", { value: formatScoreCompact(summary.medianScore) }) : undefined,
       value: average, suffix: "/ " + formatScoreCompact(maxTotal),
-      below: totals.filter((total) => total < line).length,
-      hardest,
+      stats: [
+        { label: t("examWorkspace.results.median"), value: summary && totals.length ? formatScoreCompact(summary.medianScore) : DASH },
+        { label: t("examWorkspace.results.highest"), value: totals.length ? formatScoreCompact(Math.max(...totals)) : DASH },
+        { label: t("examWorkspace.results.lowest"), value: totals.length ? formatScoreCompact(Math.min(...totals)) : DASH },
+        { label: t("examWorkspace.results.belowLine", { score: formatScoreCompact(line) }), value: String(totals.filter((total) => total < line).length),
+          unit: t("examWorkspace.results.peopleUnit") },
+      ],
     };
     if (view === "students") {
       return {
@@ -125,7 +128,6 @@ export default function ResultsStep({ contest, contestId }: AdminPanelProps) {
   const hero = useHero(view, data, maxTotal, summary);
   const order = useMemo(() => sortStudents(data.students).map((student) => student.id), [data.students]);
   const appealing = useMemo(() => new Set(appeals.filter(isOpenAppeal).map((appeal) => String(appeal.student_id))), [appeals]);
-  const awaiting = appeals.filter(isAwaitingStaff).length;
 
   if (!contest) return null;
   const published = contest.resultsPublished;
@@ -171,29 +173,16 @@ export default function ResultsStep({ contest, contestId }: AdminPanelProps) {
   const studentProps = { data, maxTotal, coding: !isPaper, appealing, usernames, selected: selectedStudent, highlight, onHover: setHighlight,
     onOpen: openStudent, onOpenCell: openCell };
 
-  const { hardest } = hero;
-  const kpis: HeroKpi[] = [
-    {
-      key: "below", label: t("examWorkspace.results.belowLine", { score: formatScoreCompact(maxTotal * ATTENTION_RATE) }),
-      value: String(hero.below), unit: t("examWorkspace.results.peopleUnit"), pressed: view === "students", onSelect: () => show("students"),
-    },
-    {
-      key: "hardest", label: t("examWorkspace.results.hardestQuestion"),
-      value: hardest ? t("examWorkspace.students.questionNumber", { label: hardest.label }) : DASH, unit: hardest ? percent(hardest.rate as number) + "%" : undefined, pressed: view === "questions",
-      onSelect: () => {
-        show("questions");
-        if (hardest) setHighlight(hardest.id);
-      },
-    },
-    ...(awaiting > 0 ? [{
-      key: "appeals", label: t("examWorkspace.results.appealsWaiting"), value: String(awaiting), unit: t("examWorkspace.results.appealUnit"),
-      tone: "warning" as const, onSelect: () => openGrading(""),
-    }] : []),
-  ];
+  const views: HeroView[] = PERSPECTIVES.map((item) => ({
+    key: item, label: t(item === "questions" ? "examWorkspace.results.questionsDashboard" : "examWorkspace.results.studentsDashboard"),
+    pressed: view === item, onSelect: () => show(item),
+  }));
 
+  // Keyed by the view, so the list below plays the same entrance as the chart when the dashboard switches.
   function lower() {
-    if (view === "students") return <StudentList {...studentProps} />;
-    return <QuestionTiles {...questionProps} />;
+    return <div key={view} className={styles.enter}>
+      {view === "students" ? <StudentList {...studentProps} /> : <QuestionTiles {...questionProps} />}
+    </div>;
   }
 
   return <div className={styles.page}>
@@ -230,7 +219,7 @@ export default function ResultsStep({ contest, contestId }: AdminPanelProps) {
         )}
       </section>
     ) : <>
-    <ResultsHero {...hero} kpis={kpis} loading={loading || dashboard.loading}
+    <ResultsHero {...hero} viewsLabel={t("examWorkspace.results.views")} views={views} loading={loading || dashboard.loading}
       chart={<div data-results-list>
         {view === "students"
           ? <UnitStack items={hero.items} step={hero.step} ticks={hero.ticks} threshold={hero.threshold} average={hero.average}

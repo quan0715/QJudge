@@ -333,7 +333,6 @@
       "statusUnpublished": "未公開",
       "export": "成績をエクスポート",
       "questions": "問題",
-      "appealsWaiting": "未回答の異議申立て",
       "toGrading": "採点へ",
       "answeredCount": "{{count}} 人が解答",
       "averageLine": "平均 {{average}} / {{max}} · 得点率 {{rate}}%",
@@ -375,7 +374,6 @@
       "columnsEqual": "均等",
       "columnsWeighted": "配点比例",
       "classAverage": "クラス平均",
-      "medianChip": "中央値 {{value}}",
       "belowLine": "{{score}} 未満",
       "peopleUnit": "人",
       "totalDistribution": "合計点の分布",
@@ -401,8 +399,12 @@
       "gradeHigh": "80% 以上",
       "questionOutcomes": "設問別の解答状況",
       "columnPeople": "{{from}}–{{to}} 点 · {{count}} 人",
-      "hardestQuestion": "最も難しい問題",
-      "appealUnit": "件"
+      "questionsDashboard": "問題別",
+      "studentsDashboard": "学生別",
+      "median": "中央値",
+      "highest": "最高",
+      "lowest": "最低",
+      "views": "表示"
     },
     "navigation": "試験の手順",
     "types": {

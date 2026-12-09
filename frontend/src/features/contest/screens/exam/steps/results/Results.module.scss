@@ -1,3 +1,4 @@
+@use "motion";
 /* Results as one dashboard on the work area: the lead figure and its chart, then the questions or students below. */
 .page {
   box-sizing: border-box;
@@ -43,6 +44,10 @@
   padding: var(--qj-space-4) 0;
   font-size: 13px;
   color: var(--qj-danger);
+}
+
+.enter {
+  @include motion.enter;
 }
 
 .lower {

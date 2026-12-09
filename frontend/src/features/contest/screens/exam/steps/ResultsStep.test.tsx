@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { fireEvent, render, screen, waitFor, within, cleanup } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -116,36 +116,24 @@ it("leads the question view with the class average too, and has no view switch i
   expect(screen.getByRole("button", { name: /^01 Explain/ })).toHaveAttribute("data-tone", "ramp");
 });
 
-it("names the hardest question beside the average and marks the question view as open", () => {
-  renderStep("paper_exam");
-  const hardest = within(region("examWorkspace.results.classAverage")).getByRole("button", { name: /hardestQuestion/ });
-  expect(hardest).toHaveTextContent("examWorkspace.students.questionNumber");
-  expect(hardest).toHaveTextContent("75%");
-  expect(hardest).toHaveAttribute("aria-pressed", "true");
-});
-
-it("opens the student list from the count below the line, and the questions from the hardest one", async () => {
+it("switches between the question and student dashboards from the names above the average", async () => {
   renderStep("paper_exam");
   const hero = region("examWorkspace.results.classAverage");
-  const below = within(hero).getByRole("button", { name: /belowLine/ });
-  expect(below).toHaveTextContent("1");
-  fireEvent.click(below);
+  expect(within(hero).getByRole("button", { name: "examWorkspace.results.questionsDashboard" })).toHaveAttribute("aria-pressed", "true");
+  fireEvent.click(within(hero).getByRole("button", { name: "examWorkspace.results.studentsDashboard" }));
   await waitFor(() => expect(probe.location?.search).toBe("?view=students"));
   expect(screen.getByRole("button", { name: "學生 7" }).closest("li")).toBeInTheDocument();
-  fireEvent.click(within(region("examWorkspace.results.classAverage")).getByRole("button", { name: /hardestQuestion/ }));
-  await waitFor(() => expect(probe.location?.search).toBe(""));
+  expect(within(region("examWorkspace.results.classAverage")).getByRole("button", { name: "examWorkspace.results.studentsDashboard" }))
+    .toHaveAttribute("aria-pressed", "true");
 });
 
-it("counts appeals waiting for a reply only when there are some, and opens grading from it", async () => {
+it("keeps the median, highest, lowest and the count below the line under the average", () => {
   renderStep("paper_exam");
-  expect(screen.queryByRole("button", { name: /appealsWaiting/ })).not.toBeInTheDocument();
-  cleanup();
-  actionHost = document.body.appendChild(document.createElement("div"));
-  mocks.appeals = [{ id: 1, student_id: 7, status: "open", waiting_for: "staff", created_at: "2026-11-01T00:00:00Z" }];
-  renderStep("paper_exam");
-  fireEvent.click(screen.getByRole("button", { name: /appealsWaiting/ }));
-  await waitFor(() => expect(probe.location?.pathname).toBe("/classrooms/1/contest/exam/admin/grade"));
-  mocks.appeals = [];
+  const hero = region("examWorkspace.results.classAverage");
+  for (const label of ["examWorkspace.results.median", "examWorkspace.results.highest", "examWorkspace.results.lowest", "examWorkspace.results.belowLine"]) {
+    expect(within(hero).getByText(label)).toBeInTheDocument();
+  }
+  expect(within(hero).getByText("64")).toBeInTheDocument();
 });
 
 it("keeps retracting behind the published status", async () => {
@@ -205,7 +193,7 @@ it("shows a student's username beside the display name", () => {
 
 it("opens the question tiles for the old overview link", () => {
   renderStep("paper_exam", {}, R + "?view=overview");
-  expect(screen.getByRole("button", { name: /hardestQuestion/ })).toHaveAttribute("aria-pressed", "true");
+  expect(screen.getByRole("button", { name: "examWorkspace.results.questionsDashboard" })).toHaveAttribute("aria-pressed", "true");
   expect(screen.getByRole("button", { name: /^01 Explain/ })).toBeVisible();
 });
 
