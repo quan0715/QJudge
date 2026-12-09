@@ -1,4 +1,4 @@
-import { Fragment, type CSSProperties } from "react";
+import { Fragment } from "react";
 import { useTranslation } from "react-i18next";
 import { formatScoreCompact } from "@/shared/utils/scoreFormat";
 import { AnswerStrip, OutcomeLegend } from "./OutcomeBar";
@@ -38,10 +38,8 @@ export function StudentList({ data, maxTotal, coding, appealing, usernames, sele
   const fine = students.filter((student) => rated(student) !== null && !needsAttention(rated(student))).length;
   const firstFlagged = students.findIndex((student) => needsAttention(rated(student)));
   const firstFine = students.findIndex((student) => rated(student) !== null && !needsAttention(rated(student)));
-  // Every strip shares one column per question, so a question's squares line up down the list under its number.
-  const columns = { "--questions": data.questions.length } as CSSProperties;
   return (
-    <div className={styles.listZone} style={columns}>
+    <div className={styles.listZone}>
       <div className={styles.listLegend}><OutcomeLegend /></div>
       <div className={[styles.row, styles.studentRow, styles.listHead].join(" ")} data-list-head aria-hidden="true">
         <span />

@@ -1,6 +1,9 @@
-/* One column per question, shared by every row of a list and its number header, so a question lines up down the list. */
+/*
+ * One 16px column per question, wrapping when the list is too narrow. The number header sits in a column of the same width,
+ * so it wraps at the same question and every square stays under its number however long the exam is.
+ */
 @mixin question-columns {
   display: grid;
-  grid-template-columns: repeat(var(--questions, 1), minmax(0, 16px));
+  grid-template-columns: repeat(auto-fill, 16px);
   gap: 3px;
 }
