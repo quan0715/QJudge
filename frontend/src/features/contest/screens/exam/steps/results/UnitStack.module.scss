@@ -1,0 +1,121 @@
+.figure {
+  min-width: 0;
+  margin: 0;
+}
+
+.chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+
+  text {
+    font-family: var(--qj-font-numeral);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.grid {
+  stroke: var(--qj-border);
+  stroke-width: 1;
+}
+
+.base {
+  stroke: var(--qj-border-strong);
+  stroke-width: 1;
+}
+
+.tick {
+  fill: var(--qj-text-muted);
+}
+
+.threshold {
+  stroke: var(--qj-warning);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.thresholdLabel {
+  fill: var(--qj-warning);
+  font-weight: 500;
+}
+
+.unit {
+  cursor: pointer;
+  outline: none;
+  transition: transform 0.45s cubic-bezier(0.2, 0.75, 0.25, 1);
+
+  rect {
+    transition: fill 0.15s, opacity 0.15s;
+  }
+
+  text {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    pointer-events: none;
+    fill: var(--qj-surface);
+  }
+
+  &[data-tone="attention"] rect {
+    fill: var(--qj-warning);
+  }
+
+  &[data-level="2"] rect {
+    fill: color-mix(in srgb, var(--qj-brand) 40%, var(--qj-surface));
+  }
+
+  &[data-level="3"] rect {
+    fill: color-mix(in srgb, var(--qj-brand) 60%, var(--qj-surface));
+  }
+
+  &[data-level="4"] rect {
+    fill: color-mix(in srgb, var(--qj-brand) 80%, var(--qj-surface));
+  }
+
+  &[data-level="5"] rect {
+    fill: var(--qj-brand);
+  }
+
+  &[data-level="2"] text {
+    fill: var(--qj-text);
+  }
+
+  &:focus-visible rect {
+    stroke: var(--qj-text);
+    stroke-width: 2;
+  }
+
+  &[data-hl] rect {
+    fill: var(--qj-text);
+  }
+
+  &[data-hl] text {
+    fill: var(--qj-surface);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+.chart[data-dim] .unit:not([data-hl]) rect {
+  opacity: 0.28;
+}
+
+.average {
+  line {
+    stroke: var(--qj-text);
+    stroke-width: 1.25;
+  }
+
+  rect {
+    fill: var(--qj-text);
+  }
+
+  text {
+    fill: var(--qj-surface);
+    font-weight: 500;
+  }
+}

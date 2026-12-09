@@ -104,108 +104,101 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-it("leads with the average beside the score distribution", () => {
+const R = "/classrooms/1/contest/exam/admin/results";
+const region = (name: string) => screen.getByRole("region", { name });
+const pressed = (name: string) => expect(screen.getByRole("button", { name })).toHaveAttribute("aria-pressed", "true");
+
+it("leads with the questions' average score rate and shows them as tiles", () => {
   renderStep("paper_exam");
-  const hero = screen.getByRole("region", { name: "examWorkspace.results.heroTitle" });
-  expect(hero).toHaveAttribute("data-entry", "results");
-  expect(within(hero).getByText("62.06")).toBeVisible();
+  const hero = region("examWorkspace.results.averageRate");
+  expect(within(hero).getByText("75")).toBeVisible();
+  expect(within(hero).getByText("%")).toBeVisible();
+  pressed("examWorkspace.results.viewQuestions");
+  pressed("examWorkspace.results.layoutTiles");
+  expect(screen.getByRole("button", { name: /^01 Explain/ })).toHaveAttribute("data-tone", "ramp");
+});
+
+it("leads the student view with the class average", () => {
+  renderStep("paper_exam", {}, R + "?view=students");
+  const hero = region("examWorkspace.results.classAverage");
+  expect(within(hero).getByText("62")).toBeVisible();
+  expect(within(hero).getByText(".06")).toBeVisible();
   expect(within(hero).getByText("/ 100")).toBeVisible();
-  expect(within(hero).getByText("examWorkspace.results.statusPublished")).toBeVisible();
-  const distribution = screen.getByRole("region", { name: "examWorkspace.results.distribution" });
-  expect(within(distribution).getAllByRole("listitem")).toHaveLength(2);
-  expect(screen.queryByText("examWorkspace.results.passRate")).toBeNull();
-  expect(document.getElementById("results-question-q1")).not.toBeNull();
-  expect(screen.queryByText("期中考")).toBeNull();
+  expect(within(hero).getByRole("button", { name: /學生 7/ })).toBeInTheDocument();
 });
 
-it("releases from the foot of the lead block without rendering a duplicate export button", () => {
-  renderStep("paper_exam");
-  const hero = screen.getByRole("region", { name: "examWorkspace.results.heroTitle" });
-  expect(within(hero).getByRole("button", { name: "examWorkspace.results.retract" })).toBeVisible();
-  expect(within(actionHost).queryByRole("button", { name: "examWorkspace.results.retract" })).toBeNull();
-  expect(within(actionHost).queryByRole("button", { name: "examWorkspace.results.export" })).toBeNull();
-});
-
-it("builds the coding overview from the scoreboard", async () => {
-  renderStep("coding");
-  expect(await screen.findByText("A + B")).toBeVisible();
-  expect(mocks.getContestStandings).toHaveBeenCalledWith("exam");
-});
-
-it("confirms before releasing results", async () => {
+it("shows the release status and releases from the header after confirming", async () => {
   renderStep("paper_exam", { resultsPublished: false });
-  fireEvent.click(within(screen.getByRole("region", { name: "examWorkspace.results.heroTitle" })).getByRole("button", { name: "examWorkspace.results.release" }));
+  expect(within(actionHost).getByText("examWorkspace.results.statusUnpublished")).toBeVisible();
+  fireEvent.click(within(actionHost).getByRole("button", { name: "examWorkspace.results.release" }));
   fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "examWorkspace.results.release" }));
   await waitFor(() => expect(mocks.updateContest).toHaveBeenCalledWith("exam", { resultsPublished: true }));
 });
 
-it("switches views through the URL without leaving the page", async () => {
+it("switches view and layout through the URL without leaving the page", async () => {
   renderStep("paper_exam");
-  fireEvent.click(screen.getByRole("button", { name: "examWorkspace.results.viewHeat" }));
-  expect(screen.getByRole("button", { name: "examWorkspace.results.viewHeat" })).toHaveAttribute("aria-pressed", "true");
-  await waitFor(() => expect(probe.location?.search).toBe("?view=heat"));
+  fireEvent.click(within(actionHost).getByRole("button", { name: "examWorkspace.results.viewStudents" }));
+  await waitFor(() => expect(probe.location?.search).toBe("?view=students"));
+  fireEvent.click(within(actionHost).getByRole("button", { name: "examWorkspace.results.layoutList" }));
+  await waitFor(() => expect(probe.location?.search).toBe("?view=students&layout=list"));
+  pressed("examWorkspace.results.layoutList");
+  expect(screen.getByRole("button", { name: "學生 7" }).closest("li")).toBeInTheDocument();
+});
+
+it.each(["?tab=standings", "?view=heat", "?view=table", "?grading_view=matrix"])("opens the student table for the old link %s", (query) => {
+  renderStep("paper_exam", {}, R + query);
+  pressed("examWorkspace.results.viewStudents");
+  pressed("examWorkspace.results.layoutTable");
   expect(screen.getByRole("table")).toBeVisible();
 });
 
-it("opens the heatmap for an old standings link", async () => {
-  renderStep("coding", {}, "/classrooms/1/contest/exam/admin/results?tab=standings");
-  expect(screen.getByRole("button", { name: "examWorkspace.results.viewHeat" })).toHaveAttribute("aria-pressed", "true");
-  expect(await screen.findByText("examWorkspace.results.legendPending")).toBeVisible();
+it("opens the question tiles for the old overview link", () => {
+  renderStep("paper_exam", {}, R + "?view=overview");
+  pressed("examWorkspace.results.viewQuestions");
+  pressed("examWorkspace.results.layoutTiles");
 });
 
-it("offers only the question overview and the heatmap", () => {
+it("keeps the table row of the student open in the drawer for an old heat link", () => {
+  renderStep("paper_exam", {}, R + "?view=heat&student=7");
+  expect(screen.getByRole("button", { name: "學生 7" }).closest("tr")).toHaveAttribute("aria-selected", "true");
+});
+
+it("opens one question's detail from a tile and from a table header", () => {
   renderStep("paper_exam");
-  const modes = within(screen.getByRole("group", { name: "examWorkspace.results.views" })).getAllByRole("button");
-  expect(modes.map((mode) => mode.textContent)).toEqual(["examWorkspace.results.viewOverview", "examWorkspace.results.viewHeat"]);
+  fireEvent.click(screen.getByRole("button", { name: /^01 Explain/ }));
+  expect(within(screen.getByRole("dialog")).getByText("examWorkspace.results.distributionTitle")).toBeVisible();
 });
 
-it("opens the heatmap for an old table link", () => {
-  renderStep("paper_exam", {}, "/classrooms/1/contest/exam/admin/results?view=table");
-  expect(screen.getByRole("button", { name: "examWorkspace.results.viewHeat" })).toHaveAttribute("aria-pressed", "true");
-});
-
-it("marks a student whose appeal waits for the teacher in the heatmap", () => {
-  mocks.appeals = [{ id: 1, student_id: 7, status: "open", waiting_for: "staff", created_at: "2026-11-01T00:00:00Z" }];
-  renderStep("paper_exam", {}, "/classrooms/1/contest/exam/admin/results?view=heat");
-  const row = screen.getByRole("button", { name: "學生 7" }).closest("tr")!;
-  expect(within(row).getByLabelText("examWorkspace.results.appealMark")).toBeVisible();
-  mocks.appeals = [];
-});
-
-it("returns to the overview when a header is clicked in the heatmap", async () => {
-  renderStep("paper_exam", {}, "/classrooms/1/contest/exam/admin/results?view=heat");
+it("opens the question detail from a table header", () => {
+  renderStep("paper_exam", {}, R + "?view=students&layout=table");
   fireEvent.click(within(screen.getByRole("table")).getByRole("button", { name: /^01/ }));
-  await waitFor(() => expect(probe.location?.search).toBe(""));
-  expect(document.getElementById("results-question-q1")).not.toBeNull();
+  expect(screen.getByRole("dialog")).toBeVisible();
 });
 
-it("opens a paper student from the heatmap, in the heatmap's order", () => {
-  renderStep("paper_exam", {}, "/classrooms/1/contest/exam/admin/results?view=heat");
+it("opens a student in the order on screen", () => {
+  renderStep("paper_exam", {}, R + "?view=students");
   fireEvent.click(screen.getByRole("button", { name: "學生 7" }));
   expect(openStudent).toHaveBeenCalledWith("7", ["7"]);
 });
 
-it("marks the heatmap row of the student open in the drawer", () => {
-  renderStep("paper_exam", {}, "/classrooms/1/contest/exam/admin/results?view=heat&student=7");
-  expect(screen.getByRole("button", { name: "學生 7" }).closest("tr")).toHaveAttribute("aria-selected", "true");
+it("marks a student whose appeal waits for the teacher", () => {
+  mocks.appeals = [{ id: 1, student_id: 7, status: "open", waiting_for: "staff", created_at: "2026-11-01T00:00:00Z" }];
+  renderStep("paper_exam", {}, R + "?view=students&layout=list");
+  const row = screen.getByRole("button", { name: "學生 7" }).closest("li")!;
+  expect(within(row).getByRole("img", { name: "examWorkspace.results.appealMark" })).toBeInTheDocument();
+  mocks.appeals = [];
 });
 
-it("opens a coding student from the heatmap", async () => {
-  renderStep("coding", {}, "/classrooms/1/contest/exam/admin/results?view=heat");
-  fireEvent.click(await screen.findByRole("button", { name: "學生 1" }));
+it("opens one answer for grading from the student list", async () => {
+  renderStep("paper_exam", {}, R + "?view=students&layout=list");
+  fireEvent.click(screen.getByRole("button", { name: /^01 3 \/ 4/ }));
+  await waitFor(() => expect(probe.location?.pathname).toBe("/classrooms/1/contest/exam/admin/grade"));
+});
+
+it("builds the coding results from the scoreboard", async () => {
+  renderStep("coding", {}, R + "?view=students&layout=list");
+  expect(await screen.findByRole("button", { name: "學生 1" })).toBeVisible();
+  expect(mocks.getContestStandings).toHaveBeenCalledWith("exam");
+  fireEvent.click(screen.getByRole("button", { name: "學生 1" }));
   expect(openStudent).toHaveBeenCalledWith("u1", ["u1"]);
-});
-
-it("scrolls to the question once the overview has rendered", async () => {
-  const scroll = vi.fn();
-  Element.prototype.scrollIntoView = scroll;
-  const frame = vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => {
-    callback(0);
-    return 0;
-  });
-  renderStep("paper_exam", {}, "/classrooms/1/contest/exam/admin/results?view=heat");
-  fireEvent.click(within(screen.getByRole("table")).getByRole("button", { name: /^01/ }));
-  await waitFor(() => expect(scroll).toHaveBeenCalled());
-  expect(scroll.mock.contexts[0]).toHaveProperty("id", "results-question-q1");
-  frame.mockRestore();
 });

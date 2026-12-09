@@ -1,0 +1,107 @@
+import { useMemo, type KeyboardEvent } from "react";
+import { needsAttention, rampLevel, stackColumns } from "./resultsModel";
+import styles from "./UnitStack.module.scss";
+
+export type StackItem = { id: string; rate: number; label?: string; title: string };
+
+type Mark = { rate: number; label: string };
+
+type UnitStackProps = {
+  items: StackItem[];
+  /** Column width as a share of the full score: 0.05 for students, 0.1 for questions. */
+  step: number;
+  ticks: Mark[];
+  threshold: Mark;
+  average: Mark | null;
+  highlight: string | null;
+  onHover(id: string | null): void;
+  onSelect(id: string): void;
+  label: string;
+};
+
+const WIDTH = 820;
+const LEFT = 6;
+const RIGHT = 814;
+const TOP = 28;
+const BASE = 212;
+const GAP = 3;
+const MAX_BLOCK = 40;
+const MIN_BLOCK = 6;
+const PILL_CHAR = 7.6;
+
+const x = (rate: number) => LEFT + Math.max(0, Math.min(1, rate)) * (RIGHT - LEFT);
+
+/** One rounded block per student or question, stacked in score columns, with the attention line and the average pinned on top. */
+export function UnitStack({ items, step, ticks, threshold, average, highlight, onHover, onSelect, label }: UnitStackProps) {
+  const placed = useMemo(() => stackColumns(items, step), [items, step]);
+  const columns = Math.round(1 / step);
+  const columnWidth = (RIGHT - LEFT) / columns;
+  const tallest = Math.max(0, ...[...placed.values()].map((spot) => spot.level + 1));
+  const block = tallest ? Math.max(MIN_BLOCK, Math.min(MAX_BLOCK, (BASE - TOP - tallest * GAP) / tallest)) : MAX_BLOCK;
+  const blockWidth = Math.max(2, columnWidth - 4);
+  const dim = highlight !== null && placed.has(highlight);
+
+  function keyDown(event: KeyboardEvent, id: string) {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      onSelect(id);
+    }
+  }
+
+  const averageX = average ? x(average.rate) : 0;
+  const pillWidth = average ? average.label.length * PILL_CHAR + 16 : 0;
+  const thresholdX = x(threshold.rate);
+  // The average's pill sits on the side away from the attention line, and stays inside the plot.
+  const pillRight = average ? average.rate >= threshold.rate : true;
+  const pillLeft = pillRight && averageX + 10 + pillWidth <= RIGHT ? averageX + 10 : Math.max(LEFT, averageX - 10 - pillWidth);
+  const thresholdOnLeft = !average || pillLeft > thresholdX;
+
+  return (
+    <div role="figure" aria-label={label} className={styles.figure}>
+      <svg viewBox={`0 0 ${WIDTH} 250`} className={styles.chart} data-dim={dim || undefined}>
+        {[0.25, 0.5, 0.75, 1].map((share) => {
+          const y = BASE - (BASE - TOP) * share;
+          return <line key={share} x1={LEFT} x2={RIGHT} y1={y} y2={y} className={styles.grid} />;
+        })}
+        <line x1={LEFT} x2={RIGHT} y1={BASE + 0.5} y2={BASE + 0.5} className={styles.base} />
+        {ticks.map((tick, index) => (
+          <g key={tick.rate}>
+            <line x1={x(tick.rate)} x2={x(tick.rate)} y1={BASE} y2={BASE + 6} className={styles.base} />
+            <text x={x(tick.rate)} y={BASE + 24} className={styles.tick}
+              textAnchor={index === 0 ? "start" : index === ticks.length - 1 ? "end" : "middle"}>{tick.label}</text>
+          </g>
+        ))}
+        <line x1={thresholdX} x2={thresholdX} y1={TOP - 2} y2={BASE} className={styles.threshold} />
+        <text x={thresholdOnLeft ? thresholdX - 6 : thresholdX + 6} y={TOP + 6} textAnchor={thresholdOnLeft ? "end" : "start"}
+          className={styles.thresholdLabel}>{threshold.label}</text>
+        {items.map((item) => {
+          const spot = placed.get(item.id)!;
+          const left = LEFT + spot.column * columnWidth + 2;
+          const top = BASE - (spot.level + 1) * (block + GAP) + GAP - 1;
+          const attention = needsAttention(item.rate);
+          return (
+            <g key={item.id} role="button" tabIndex={0} aria-label={item.title} className={styles.unit}
+              style={{ transform: `translate(${left}px, ${top}px)` }}
+              data-tone={attention ? "attention" : "ramp"} data-level={rampLevel(item.rate)}
+              data-hl={highlight === item.id || undefined}
+              onClick={() => onSelect(item.id)} onKeyDown={(event) => keyDown(event, item.id)}
+              onMouseEnter={() => onHover(item.id)} onMouseLeave={() => onHover(null)}
+              onFocus={() => onHover(item.id)} onBlur={() => onHover(null)}>
+              <title>{item.title}</title>
+              <rect width={blockWidth} height={block} rx={4} />
+              {item.label && block >= 14 && <text x={blockWidth / 2} y={block / 2 + 3.8} textAnchor="middle">{item.label}</text>}
+            </g>
+          );
+        })}
+        {average && (
+          <g className={styles.average}>
+            <line x1={averageX} x2={averageX} y1={10} y2={BASE} />
+            <rect x={averageX - 4} y={6} width={8} height={8} transform={`rotate(45 ${averageX} 10)`} />
+            <rect x={pillLeft} y={1} width={pillWidth} height={22} rx={11} />
+            <text x={pillLeft + pillWidth / 2} y={16.5} textAnchor="middle">{average.label}</text>
+          </g>
+        )}
+      </svg>
+    </div>
+  );
+}
