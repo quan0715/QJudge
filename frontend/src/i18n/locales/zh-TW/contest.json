@@ -411,7 +411,6 @@
       "mostBlank": "空白最多",
       "rateDistribution": "各題得分率分布",
       "attentionLine": "注意 {{rate}}%",
-      "kindPoints": "{{kind}} · {{points}} 分",
       "groupAttention": "需要注意 · {{count}}",
       "groupFine": "其餘 · {{count}}",
       "outcomeCounts": "滿分 {{full}} · 0 分 {{zero}} · 空白 {{blank}}",

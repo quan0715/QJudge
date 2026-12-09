@@ -43,8 +43,9 @@
   margin: 8px 0 28px;
   font-family: var(--qj-font-numeral);
   font-weight: 200;
-  font-size: 112px;
+  font-size: 104px;
   line-height: 1;
+  white-space: nowrap;
   letter-spacing: -0.04em;
   font-variant-numeric: tabular-nums;
   color: var(--qj-text);
@@ -63,7 +64,7 @@
 }
 
 .suffix {
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 300;
   letter-spacing: 0;
   color: var(--qj-text-muted);

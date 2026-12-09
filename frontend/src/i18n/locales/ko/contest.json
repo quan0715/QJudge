@@ -411,7 +411,6 @@
       "mostBlank": "미응답 최다",
       "rateDistribution": "문항별 득점률 분포",
       "attentionLine": "주의 {{rate}}%",
-      "kindPoints": "{{kind}} · {{points}}점",
       "groupAttention": "확인 필요 · {{count}}",
       "groupFine": "나머지 · {{count}}",
       "outcomeCounts": "만점 {{full}} · 0점 {{zero}} · 미응답 {{blank}}",

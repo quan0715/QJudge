@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { DataTable, Grid, List } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { updateContest } from "@/infrastructure/api/repositories";
@@ -30,6 +31,7 @@ import styles from "./results/Results.module.scss";
 const DASH = "—";
 const PERSPECTIVES: ResultsPerspective[] = ["questions", "students"];
 const LAYOUTS: ResultsLayout[] = ["tiles", "list", "table"];
+const LAYOUT_ICONS = { tiles: Grid, list: List, table: DataTable } as const;
 /** Old keys that once chose the view; any write drops them. */
 const LEGACY_KEYS = ["tab", "grading_view"];
 const TICKS = [0, 0.2, 0.4, 0.6, 0.8, 1];
@@ -196,11 +198,14 @@ export default function ResultsStep({ contest, contestId }: AdminPanelProps) {
         </div>
         <ToolbarDivider />
         <div role="group" aria-label={t("examWorkspace.results.layouts")} className={styles.headerGroup}>
-          {LAYOUTS.map((item) => (
-            <ToolbarSegment key={item} aria-pressed={layout === item} selected={layout === item} onClick={() => show({ layout: item })}>
-              {t("examWorkspace.results.layout" + item[0].toUpperCase() + item.slice(1))}
-            </ToolbarSegment>
-          ))}
+          {LAYOUTS.map((item) => {
+            const Icon = LAYOUT_ICONS[item];
+            const label = t("examWorkspace.results.layout" + item[0].toUpperCase() + item.slice(1));
+            return (
+              <ToolbarSegment key={item} square aria-label={label} title={label} aria-pressed={layout === item} selected={layout === item}
+                onClick={() => show({ layout: item })}><Icon size={16} aria-hidden="true" /></ToolbarSegment>
+            );
+          })}
         </div>
         <ToolbarDivider />
         <div className={styles.headerPrimary}>

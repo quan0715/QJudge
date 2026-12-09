@@ -25,9 +25,9 @@ const RIGHT = 814;
 const TOP = 28;
 const BASE = 212;
 const GAP = 3;
-const MAX_BLOCK = 24;
+const MAX_BLOCK = 40;
 const MIN_BLOCK = 6;
-const PILL_CHAR = 6.6;
+const PILL_CHAR = 7.6;
 
 const x = (rate: number) => LEFT + Math.max(0, Math.min(1, rate)) * (RIGHT - LEFT);
 
@@ -50,8 +50,11 @@ export function UnitStack({ items, step, ticks, threshold, average, highlight, o
 
   const averageX = average ? x(average.rate) : 0;
   const pillWidth = average ? average.label.length * PILL_CHAR + 16 : 0;
-  // Keep the average's pill inside the plot: it flips to the left of the pin near the right edge.
-  const pillLeft = averageX + 10 + pillWidth > RIGHT ? averageX - 10 - pillWidth : averageX + 10;
+  const thresholdX = x(threshold.rate);
+  // The average's pill sits on the side away from the attention line, and stays inside the plot.
+  const pillRight = average ? average.rate >= threshold.rate : true;
+  const pillLeft = pillRight && averageX + 10 + pillWidth <= RIGHT ? averageX + 10 : Math.max(LEFT, averageX - 10 - pillWidth);
+  const thresholdOnLeft = !average || pillLeft > thresholdX;
 
   return (
     <div role="figure" aria-label={label} className={styles.figure}>
@@ -64,12 +67,13 @@ export function UnitStack({ items, step, ticks, threshold, average, highlight, o
         {ticks.map((tick, index) => (
           <g key={tick.rate}>
             <line x1={x(tick.rate)} x2={x(tick.rate)} y1={BASE} y2={BASE + 6} className={styles.base} />
-            <text x={x(tick.rate)} y={BASE + 22} className={styles.tick}
+            <text x={x(tick.rate)} y={BASE + 24} className={styles.tick}
               textAnchor={index === 0 ? "start" : index === ticks.length - 1 ? "end" : "middle"}>{tick.label}</text>
           </g>
         ))}
-        <line x1={x(threshold.rate)} x2={x(threshold.rate)} y1={TOP - 2} y2={BASE} className={styles.threshold} />
-        <text x={x(threshold.rate) - 6} y={TOP + 4} textAnchor="end" className={styles.thresholdLabel}>{threshold.label}</text>
+        <line x1={thresholdX} x2={thresholdX} y1={TOP - 2} y2={BASE} className={styles.threshold} />
+        <text x={thresholdOnLeft ? thresholdX - 6 : thresholdX + 6} y={TOP + 6} textAnchor={thresholdOnLeft ? "end" : "start"}
+          className={styles.thresholdLabel}>{threshold.label}</text>
         {items.map((item) => {
           const spot = placed.get(item.id)!;
           const left = LEFT + spot.column * columnWidth + 2;
@@ -93,8 +97,8 @@ export function UnitStack({ items, step, ticks, threshold, average, highlight, o
           <g className={styles.average}>
             <line x1={averageX} x2={averageX} y1={10} y2={BASE} />
             <rect x={averageX - 4} y={6} width={8} height={8} transform={`rotate(45 ${averageX} 10)`} />
-            <rect x={pillLeft} y={1} width={pillWidth} height={19} rx={9.5} />
-            <text x={pillLeft + pillWidth / 2} y={14.5} textAnchor="middle">{average.label}</text>
+            <rect x={pillLeft} y={1} width={pillWidth} height={22} rx={11} />
+            <text x={pillLeft + pillWidth / 2} y={16.5} textAnchor="middle">{average.label}</text>
           </g>
         )}
       </svg>

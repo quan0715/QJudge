@@ -411,7 +411,6 @@
       "mostBlank": "未回答最多",
       "rateDistribution": "問題別得点率の分布",
       "attentionLine": "注意 {{rate}}%",
-      "kindPoints": "{{kind}} · {{points}} 点",
       "groupAttention": "要確認 · {{count}}",
       "groupFine": "その他 · {{count}}",
       "outcomeCounts": "満点 {{full}} · 0 点 {{zero}} · 未回答 {{blank}}",

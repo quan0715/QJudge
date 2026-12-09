@@ -50,16 +50,18 @@ $ease-out: cubic-bezier(0.2, 0, 0, 1);
 .tiles {
   display: grid;
   grid-template-columns: repeat(var(--tile-columns, 8), minmax(0, 1fr));
-  gap: 1px;
   margin: 0;
   padding: 0;
   list-style: none;
-  border: 1px solid var(--qj-border);
-  background: var(--qj-border);
+  border-top: 1px solid var(--qj-border);
+  border-left: 1px solid var(--qj-border);
 
+  /* Each tile draws its own right and bottom hairline, so a short last row leaves no block behind. */
   > li {
     display: flex;
     min-width: 0;
+    border-right: 1px solid var(--qj-border);
+    border-bottom: 1px solid var(--qj-border);
   }
 
   @media (max-width: 1056px) {
@@ -71,8 +73,14 @@ $ease-out: cubic-bezier(0.2, 0, 0, 1);
   }
 }
 
+/* Students carry their standing in the ink total alone; a tint per tile would flood the page with one colour. */
 .studentTiles {
   --tile-columns: 6;
+
+  > li > .tile {
+    min-height: 120px;
+    background: var(--qj-surface);
+  }
 
   @media (max-width: 1056px) {
     --tile-columns: 3;
@@ -92,6 +100,7 @@ $ease-out: cubic-bezier(0.2, 0, 0, 1);
   color: var(--qj-text);
   font: inherit;
   text-align: left;
+  container-type: inline-size;
   @include ramp-tint;
   @include hoverable;
 }
@@ -99,10 +108,24 @@ $ease-out: cubic-bezier(0.2, 0, 0, 1);
 .tileHead {
   display: flex;
   align-items: baseline;
-  justify-content: space-between;
   gap: 8px;
+  min-width: 0;
   font-size: 12px;
   color: var(--qj-text-secondary);
+}
+
+.tileKind {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tilePoints {
+  flex: none;
+  font-family: var(--qj-font-numeral);
+  font-variant-numeric: tabular-nums;
 }
 
 .tileNumber {
@@ -126,7 +149,8 @@ $ease-out: cubic-bezier(0.2, 0, 0, 1);
 .tileRate {
   margin-top: auto;
   font-family: var(--qj-font-numeral);
-  font-size: 40px;
+  /* Shrinks with a narrow tile so "100%" always fits. */
+  font-size: min(40px, 42cqi);
   font-weight: 200;
   line-height: 1;
   letter-spacing: -0.02em;
@@ -169,7 +193,7 @@ $ease-out: cubic-bezier(0.2, 0, 0, 1);
 .score {
   margin-top: auto;
   font-family: var(--qj-font-numeral);
-  font-size: 40px;
+  font-size: min(40px, 34cqi);
   font-weight: 200;
   line-height: 1;
   letter-spacing: -0.02em;

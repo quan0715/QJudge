@@ -411,7 +411,6 @@
       "mostBlank": "Most left blank",
       "rateDistribution": "Score rate by question",
       "attentionLine": "Watch {{rate}}%",
-      "kindPoints": "{{kind}} · {{points}} pts",
       "groupAttention": "Needs a look · {{count}}",
       "groupFine": "The rest · {{count}}",
       "outcomeCounts": "Full {{full}} · Zero {{zero}} · Blank {{blank}}",

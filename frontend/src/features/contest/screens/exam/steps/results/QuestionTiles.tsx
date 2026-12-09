@@ -37,7 +37,8 @@ export function QuestionTiles({ questions, openId, highlight, onHover, onOpen }:
               onFocus={() => onHover(question.id)} onBlur={() => onHover(null)}>
               <span className={styles.tileHead}>
                 <span className={styles.tileNumber}>{question.label}</span>
-                <span>{t("examWorkspace.results.kindPoints", { kind, points: formatScoreCompact(question.maxScore) })}</span>
+                <span className={styles.tileKind}>{kind}</span>
+                <span className={styles.tilePoints}>{t("examWorkspace.results.points", { score: formatScoreCompact(question.maxScore) })}</span>
               </span>
               <span className={styles.tilePrompt}>{preview || kind}</span>
               <span className={styles.tileRate}>{ratePercent(question)}</span>
