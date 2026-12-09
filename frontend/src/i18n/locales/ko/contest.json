@@ -364,13 +364,6 @@
       "solved": "해결",
       "penalty": "패널티",
       "points": "{{score}}점",
-      "sortLabel": "정렬",
-      "sort": {
-        "rate": "득점률 낮은 순",
-        "order": "문항 번호",
-        "unanswered": "미응답 많은 순",
-        "zero": "0점 많은 순"
-      },
       "unansweredCount": "미응답 {{count}}",
       "zeroCount": "0점 {{count}}",
       "previousQuestion": "이전 문항",
@@ -403,11 +396,9 @@
       "attentionQuestions": "확인 필요",
       "questionUnit": "문항",
       "mostBlank": "미응답 최다",
-      "rateDistribution": "문항별 득점률 분포",
       "attentionLine": "주의 {{rate}}%",
       "groupAttention": "확인 필요 · {{count}}",
       "groupFine": "나머지 · {{count}}",
-      "outcomeCounts": "만점 {{full}} · 0점 {{zero}} · 미응답 {{blank}}",
       "pendingMark": "채점 대기 있음",
       "studentCounts": "미응답 {{blank}} · 0점 {{zero}}",
       "solvedPenalty": "해결 {{solved}}/{{total}} · 패널티 {{penalty}}",
@@ -424,7 +415,8 @@
       "gradeLow": "40% 미만",
       "gradeMid": "40–59%",
       "gradePass": "60–79%",
-      "gradeHigh": "80% 이상"
+      "gradeHigh": "80% 이상",
+      "questionOutcomes": "문항별 응답 현황"
     },
     "navigation": "시험 단계",
     "types": {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  cellKey, composition, fitColumnWidths, formatBandLabel, needsAttention, outcomeOf, parseResultsState, gradeBand, rateTone, sortOverview,
+  cellKey, composition, fitColumnWidths, formatBandLabel, needsAttention, outcomeOf, parseResultsState, gradeBand, rateTone,
   sortStudents, stackColumns, studentOutcomes, studentRate, tileSpan, type ResultsData, type ResultsQuestion,
 } from "./resultsModel";
 
@@ -15,26 +15,6 @@ describe("formatBandLabel", () => {
 describe("cellKey", () => {
   it("joins question and student", () => {
     expect(cellKey("q1", "7")).toBe("q1:7");
-  });
-});
-
-describe("sortOverview", () => {
-  const base = { kind: "essay" as const, prompt: "", maxScore: 4, counted: true, answered: 2, average: 2, distribution: [] };
-  const questions = [
-    { ...base, id: "a", label: "01", rate: 0.8, unanswered: 0, zero: 3 },
-    { ...base, id: "b", label: "02", rate: null, unanswered: 5, zero: 0 },
-    { ...base, id: "c", label: "03", rate: 0.2, unanswered: 1, zero: 1 },
-  ];
-  const ids = (key: Parameters<typeof sortOverview>[1]) => sortOverview(questions, key).map((question) => question.id);
-
-  it("puts the lowest score rate first and questions without one last", () => {
-    expect(ids("rate")).toEqual(["c", "a", "b"]);
-  });
-
-  it("keeps paper order, or puts the most blanks or zeros first", () => {
-    expect(ids("order")).toEqual(["a", "b", "c"]);
-    expect(ids("unanswered")).toEqual(["b", "c", "a"]);
-    expect(ids("zero")).toEqual(["a", "c", "b"]);
   });
 });
 
@@ -188,5 +168,12 @@ describe("fitColumnWidths", () => {
   it("uses the preferred width before the table has been measured", () => {
     expect([...fitColumnWidths(questions, 0, false, sizes).widths.values()]).toEqual([50, 50, 50]);
     expect(fitColumnWidths(questions, 0, false, sizes).overflow).toBe(false);
+  });
+});
+
+describe("parseResultsState for questions", () => {
+  it("opens tiles for an old question list link, since questions have no list", () => {
+    expect(parseResultsState(new URLSearchParams("layout=list"))).toEqual({ view: "questions", layout: "tiles" });
+    expect(parseResultsState(new URLSearchParams("view=students&layout=list"))).toEqual({ view: "students", layout: "list" });
   });
 });

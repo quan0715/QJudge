@@ -13,15 +13,15 @@ import { isOpenAppeal } from "../../../domain/gradeAppeals";
 import type { AdminPanelProps } from "../../../modules/types";
 import { ExamHeaderActions, useOpenStudent } from "../ExamWorkspaceSlots";
 import {
-  ATTENTION_RATE, isScored, needsAttention, parseResultsState, sortStudents, studentOutcomes,
+  ATTENTION_RATE, OUTCOMES, composition, isScored, needsAttention, parseResultsState, sortStudents, studentOutcomes,
   type ResultsData, type ResultsLayout, type ResultsPerspective,
 } from "./results/resultsModel";
 import { useResultsData } from "./results/useResultsData";
 import { ResultsHeat } from "./results/ResultsHeat";
 import { ResultsHero } from "./results/ResultsHero";
 import { UnitStack, type StackItem } from "./results/UnitStack";
+import { QuestionBars, type BarItem } from "./results/QuestionBars";
 import { QuestionTiles } from "./results/QuestionTiles";
-import { QuestionList } from "./results/QuestionList";
 import { QuestionDetail } from "./results/QuestionDetail";
 import { StudentTiles } from "./results/StudentTiles";
 import { StudentList } from "./results/StudentList";
@@ -37,7 +37,7 @@ const LEGACY_KEYS = ["tab", "grading_view"];
 const TICKS = [0, 0.2, 0.4, 0.6, 0.8, 1];
 const percent = (rate: number) => Math.round(rate * 100);
 
-type HeroModel = Omit<Parameters<typeof ResultsHero>[0], "loading" | "chart"> & { items: StackItem[]; step: number;
+type HeroModel = Omit<Parameters<typeof ResultsHero>[0], "loading" | "chart"> & { items: StackItem[]; bars: BarItem[]; step: number;
   ticks: { rate: number; label: string }[]; threshold: { rate: number; label: string }; average: { rate: number; label: string } | null };
 
 function useHero(view: ResultsPerspective, data: ResultsData, maxTotal: number, summary: { averageScore: number; medianScore: number } | undefined): HeroModel {
@@ -64,6 +64,7 @@ function useHero(view: ResultsPerspective, data: ResultsData, maxTotal: number, 
         items: maxTotal > 0 ? scored.map((student) => ({
           id: student.id, rate: (student.total as number) / maxTotal, title: student.name + " · " + formatScoreCompact(student.total),
         })) : [],
+        bars: [],
         step: 0.05,
         ticks: TICKS.map((rate) => ({ rate, label: formatScoreCompact(rate * maxTotal) })),
         threshold: { rate: ATTENTION_RATE, label: t("examWorkspace.results.passLine", { score: formatScoreCompact(line) }) },
@@ -85,9 +86,16 @@ function useHero(view: ResultsPerspective, data: ResultsData, maxTotal: number, 
         { label: t("examWorkspace.results.attentionQuestions"), value: String(scored.filter((question) => needsAttention(question.rate)).length), unit: t("examWorkspace.results.questionUnit") },
         { label: t("examWorkspace.results.mostBlank"), value: blankest && blankest.unanswered > 0 ? blankest.label + " · " + blankest.unanswered : DASH },
       ],
-      chartTitle: t("examWorkspace.results.rateDistribution"),
-      legend: [{ grade: "low", label: t("examWorkspace.results.gradeLow") }, { grade: "mid", label: t("examWorkspace.results.gradeMid") }, { grade: "pass", label: t("examWorkspace.results.gradePass") }, { grade: "high", label: t("examWorkspace.results.gradeHigh") }],
-      items: scored.map((question) => ({ id: question.id, rate: question.rate as number, label: question.label, title: question.label + " · " + percent(question.rate as number) + "%" })),
+      chartTitle: t("examWorkspace.results.questionOutcomes"),
+      legend: OUTCOMES.map((outcome) => ({ outcome, label: t("examWorkspace.results.outcome." + outcome) })),
+      items: [],
+      // Paper order, so a column sits where the teacher expects the question.
+      bars: data.questions.filter((question) => question.counted).map((question) => {
+        const counts = composition(question, data);
+        const parts = OUTCOMES.filter((outcome) => counts[outcome] > 0)
+          .map((outcome) => t("examWorkspace.results.outcome." + outcome) + " " + counts[outcome]);
+        return { id: question.id, label: question.label, counts, title: [question.label, ...parts].join(" · ") };
+      }),
       step: 0.1,
       ticks: TICKS.map((rate) => ({ rate, label: percent(rate) + "%" })),
       threshold: { rate: ATTENTION_RATE, label: t("examWorkspace.results.attentionLine", { rate: percent(ATTENTION_RATE) }) },
@@ -177,7 +185,7 @@ export default function ResultsStep({ contest, contestId }: AdminPanelProps) {
         onOpenStudent={(studentId) => openStudent(studentId)} onOpenCell={openCell} />;
     }
     if (view === "students") return layout === "list" ? <StudentList {...studentProps} /> : <StudentTiles {...studentProps} />;
-    return layout === "list" ? <QuestionList {...questionProps} /> : <QuestionTiles {...questionProps} />;
+    return <QuestionTiles {...questionProps} />;
   }
 
   return <div className={styles.page}>
@@ -198,7 +206,7 @@ export default function ResultsStep({ contest, contestId }: AdminPanelProps) {
         </div>
         <ToolbarDivider />
         <div role="group" aria-label={t("examWorkspace.results.layouts")} className={styles.headerGroup}>
-          {LAYOUTS.map((item) => {
+          {LAYOUTS.filter((item) => view === "students" || item !== "list").map((item) => {
             const Icon = LAYOUT_ICONS[item];
             const label = t("examWorkspace.results.layout" + item[0].toUpperCase() + item.slice(1));
             return (
@@ -217,9 +225,10 @@ export default function ResultsStep({ contest, contestId }: AdminPanelProps) {
     {loadError && <p className={styles.error} role="alert">{loadError}</p>}
     <ResultsHero {...hero} loading={loading || dashboard.loading}
       chart={<div data-results-list>
-        <UnitStack items={hero.items} step={hero.step} ticks={hero.ticks} threshold={hero.threshold} average={hero.average}
-          label={hero.chartTitle} highlight={highlight} onHover={setHighlight}
-          onSelect={(id) => (view === "students" ? openStudent(id) : setOpenQuestion(id))} />
+        {view === "students"
+          ? <UnitStack items={hero.items} step={hero.step} ticks={hero.ticks} threshold={hero.threshold} average={hero.average}
+            label={hero.chartTitle} highlight={highlight} onHover={setHighlight} onSelect={(id) => openStudent(id)} />
+          : <QuestionBars items={hero.bars} label={hero.chartTitle} highlight={highlight} onHover={setHighlight} onSelect={setOpenQuestion} />}
       </div>} />
     <section className={styles.lower} aria-busy={loading || undefined}>
       {loading ? (

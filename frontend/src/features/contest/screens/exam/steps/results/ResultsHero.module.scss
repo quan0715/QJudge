@@ -146,4 +146,10 @@
       background: grades.mark($band);
     }
   }
+
+  @each $outcome, $fill in grades.$outcome-fills {
+    li[data-outcome="#{$outcome}"]::before {
+      background: $fill;
+    }
+  }
 }

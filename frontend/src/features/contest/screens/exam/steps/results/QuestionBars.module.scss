@@ -1,0 +1,35 @@
+@use "grades";
+
+.segment {
+  transition: opacity 0.15s;
+
+  @each $outcome, $fill in grades.$outcome-fills {
+    &[data-outcome="#{$outcome}"] {
+      fill: $fill;
+    }
+  }
+}
+
+.bar {
+  cursor: pointer;
+  outline: none;
+
+  &:focus-visible .frame {
+    stroke: var(--qj-text);
+    stroke-width: 2;
+  }
+
+  &[data-hl] .frame {
+    stroke: var(--qj-text);
+    stroke-width: 1.5;
+  }
+}
+
+.frame,
+.hit {
+  fill: transparent;
+}
+
+.chart[data-dim] .bar:not([data-hl]) .segment {
+  opacity: 0.3;
+}

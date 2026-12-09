@@ -88,6 +88,13 @@
   }
 }
 
+/* A bar's hit area stays clear in every state. */
+.unit .hit,
+.unit[data-hl] .hit {
+  fill: transparent;
+  stroke: none;
+}
+
 .chart[data-dim] .unit:not([data-hl]) rect {
   opacity: 0.28;
 }

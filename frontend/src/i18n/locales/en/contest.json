@@ -364,13 +364,6 @@
       "solved": "Solved",
       "penalty": "Penalty",
       "points": "{{score}} pts",
-      "sortLabel": "Sort",
-      "sort": {
-        "rate": "Lowest score rate",
-        "order": "Question order",
-        "unanswered": "Most unanswered",
-        "zero": "Most zeros"
-      },
       "unansweredCount": "{{count}} unanswered",
       "zeroCount": "{{count}} zero",
       "previousQuestion": "Previous question",
@@ -403,11 +396,9 @@
       "attentionQuestions": "Need a look",
       "questionUnit": "",
       "mostBlank": "Most left blank",
-      "rateDistribution": "Score rate by question",
       "attentionLine": "Watch {{rate}}%",
       "groupAttention": "Needs a look · {{count}}",
       "groupFine": "The rest · {{count}}",
-      "outcomeCounts": "Full {{full}} · Zero {{zero}} · Blank {{blank}}",
       "pendingMark": "Grading pending",
       "studentCounts": "Blank {{blank}} · Zero {{zero}}",
       "solvedPenalty": "Solved {{solved}}/{{total}} · Penalty {{penalty}}",
@@ -424,7 +415,8 @@
       "gradeLow": "Below 40%",
       "gradeMid": "40–59%",
       "gradePass": "60–79%",
-      "gradeHigh": "80% and up"
+      "gradeHigh": "80% and up",
+      "questionOutcomes": "Answers by question"
     },
     "navigation": "Exam steps",
     "types": {

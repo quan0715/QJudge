@@ -202,3 +202,9 @@ it("builds the coding results from the scoreboard", async () => {
   fireEvent.click(screen.getByRole("button", { name: "學生 1" }));
   expect(openStudent).toHaveBeenCalledWith("u1", ["u1"]);
 });
+
+it("charts every question as a bar and offers no list layout for questions", async () => {
+  renderStep("paper_exam");
+  expect(await screen.findByRole("figure", { name: "examWorkspace.results.questionOutcomes" })).toBeInTheDocument();
+  expect(within(actionHost).queryByRole("button", { name: "examWorkspace.results.layoutList" })).not.toBeInTheDocument();
+});

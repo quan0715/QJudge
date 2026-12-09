@@ -322,24 +322,6 @@ $ease-out: cubic-bezier(0.2, 0, 0, 1);
   }
 }
 
-.rateChip {
-  justify-self: end;
-  min-width: 48px;
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-family: var(--qj-font-numeral);
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-  text-align: center;
-  color: var(--qj-text);
-  @include grades.tints(background, 22%);
-
-  &[data-tone="none"] {
-    background: transparent;
-    color: var(--qj-text-muted);
-  }
-}
-
 .listLegend {
   display: flex;
   justify-content: flex-end;
