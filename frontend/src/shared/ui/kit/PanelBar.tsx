@@ -1,4 +1,4 @@
-import type { ComponentPropsWithRef, ReactNode } from "react";
+import type { ComponentPropsWithRef } from "react";
 import styles from "./PanelBar.module.scss";
 
 /**
@@ -6,8 +6,8 @@ import styles from "./PanelBar.module.scss";
  * so a panel opened beside the page lines up with it. Fill it with `PanelBarTitle`, `PanelBarMeta` and square
  * `ToolbarSegment`s; a `ToolbarSpacer` pushes what follows to the far edge.
  */
-export function PanelBar({ children }: { children: ReactNode }) {
-  return <header className={styles.bar}>{children}</header>;
+export function PanelBar({ className, ...props }: ComponentPropsWithRef<"header">) {
+  return <header {...props} className={[styles.bar, className].filter(Boolean).join(" ")} />;
 }
 
 /** The panel's name, at the bar's title size; it trims with an ellipsis when the bar runs out of room. */
@@ -16,6 +16,6 @@ export function PanelBarTitle({ className, ...props }: ComponentPropsWithRef<"h2
 }
 
 /** Quiet text after the title, such as who the panel is about or whether it has saved. */
-export function PanelBarMeta({ children }: { children: ReactNode }) {
-  return <span className={styles.meta}>{children}</span>;
+export function PanelBarMeta({ className, ...props }: ComponentPropsWithRef<"span">) {
+  return <span {...props} className={[styles.meta, className].filter(Boolean).join(" ")} />;
 }

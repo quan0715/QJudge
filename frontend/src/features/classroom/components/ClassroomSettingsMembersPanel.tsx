@@ -1,7 +1,20 @@
 import React, { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Add, ArrowDown, ArrowUp, Edit, Search, TrashCan } from "@carbon/icons-react";
-import { Button, ConfirmDialog, Dialog, Select, TextInput } from "@/shared/ui/kit";
+import {
+  Button,
+  ConfirmDialog,
+  Dialog,
+  DialogAction,
+  DialogBar,
+  DialogBody,
+  DialogCancel,
+  DialogClose,
+  DialogFooter,
+  DialogTitle,
+  Select,
+  TextInput,
+} from "@/shared/ui/kit";
 import {
   isClassroomOwnerRole,
   type ClassroomDetail,
@@ -262,19 +275,12 @@ export const ClassroomSettingsMembersPanel: React.FC<ClassroomSettingsMembersPan
         </div>
       </Section>
 
-      <Dialog
-        open={Boolean(editingMember) && !pendingMemberRemoval}
-        onClose={() => setEditingMember(null)}
-        size="sm"
-        title={t("editMember")}
-        closeLabel={tc("button.close")}
-        footer={
-          <>
-            <Button onClick={() => setEditingMember(null)}>{tc("button.cancel")}</Button>
-            <Button kind="primary" onClick={handleEditSave}>{tc("button.save")}</Button>
-          </>
-        }
-      >
+      <Dialog open={Boolean(editingMember) && !pendingMemberRemoval} onClose={() => setEditingMember(null)} size="sm">
+        <DialogBar>
+          <DialogClose label={tc("button.close")} />
+        </DialogBar>
+        <DialogBody>
+        <DialogTitle display>{t("editMember")}</DialogTitle>
         {editingMember && (
           <div className={styles.editBody}>
             <div className={styles.editIdentity}>
@@ -303,6 +309,11 @@ export const ClassroomSettingsMembersPanel: React.FC<ClassroomSettingsMembersPan
             </div>
           </div>
         )}
+        </DialogBody>
+        <DialogFooter>
+          <DialogCancel onClick={() => setEditingMember(null)}>{tc("button.cancel")}</DialogCancel>
+          <DialogAction onClick={handleEditSave}>{tc("button.save")}</DialogAction>
+        </DialogFooter>
       </Dialog>
 
       <ConfirmDialog

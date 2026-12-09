@@ -1,7 +1,22 @@
+import { ArrowRight } from "@carbon/icons-react";
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { createClassroomContest } from "@/infrastructure/api/repositories/classroom.repository";
-import { Button, Dialog, ExamTypeIllustration, Switch, TextInput } from "@/shared/ui/kit";
+import {
+  Button,
+  Dialog,
+  DialogAction,
+  DialogBar,
+  DialogBody,
+  DialogCancel,
+  DialogClose,
+  DialogFooter,
+  DialogMeta,
+  DialogTitle,
+  ExamTypeIllustration,
+  Switch,
+  TextInput,
+} from "@/shared/ui/kit";
 import styles from "./CreateContestModal.module.scss";
 
 interface CreateContestModalProps {
@@ -104,36 +119,17 @@ const CreateContestModal: React.FC<CreateContestModalProps> = ({
   ];
 
   return (
-    <Dialog
-      open={open}
-      onClose={handleClose}
-      size="sm"
-      testId="create-contest-modal"
-      meta={step === "select_type" ? "1 / 2" : "2 / 2"}
-      title={
-        step === "select_type"
+    <Dialog open={open} onClose={handleClose} size="sm" testId="create-contest-modal">
+      <DialogBar>
+        <DialogMeta>{step === "select_type" ? "1 / 2" : "2 / 2"}</DialogMeta>
+        <DialogClose label={tc("button.close")} />
+      </DialogBar>
+      <DialogBody>
+      <DialogTitle display>
+        {step === "select_type"
           ? t("createModal.chooseTypeTitle", "建立競賽")
-          : t("createModal.configureBasic", "設定基本資訊")
-      }
-      closeLabel={tc("button.close")}
-      footer={
-        step === "select_type" ? (
-          <>
-            <Button onClick={handleClose}>{tc("button.cancel")}</Button>
-            <Button kind="primary" disabled={!creationType} onClick={goNext}>
-              {tc("button.next", "下一步")}
-            </Button>
-          </>
-        ) : (
-          <>
-            <Button onClick={goBack}>{tc("button.back", "返回")}</Button>
-            <Button kind="primary" disabled={loading} onClick={() => void handleSubmit()}>
-              {tc("button.create")}
-            </Button>
-          </>
-        )
-      }
-    >
+          : t("createModal.configureBasic", "設定基本資訊")}
+      </DialogTitle>
       {step === "select_type" && (
         <div className={styles.typeSelector}>
           {typeOptions.map((option) => (
@@ -187,6 +183,22 @@ const CreateContestModal: React.FC<CreateContestModalProps> = ({
             />
           </div>
         </form>
+      )}
+      </DialogBody>
+      {step === "select_type" ? (
+        <DialogFooter>
+          <DialogCancel onClick={handleClose}>{tc("button.cancel")}</DialogCancel>
+          <DialogAction disabled={!creationType} trailingIcon={<ArrowRight />} onClick={goNext}>
+            {tc("button.next", "下一步")}
+          </DialogAction>
+        </DialogFooter>
+      ) : (
+        <DialogFooter>
+          <DialogCancel onClick={goBack}>{tc("button.back", "返回")}</DialogCancel>
+          <DialogAction disabled={loading} trailingIcon={<ArrowRight />} onClick={() => void handleSubmit()}>
+            {tc("button.create")}
+          </DialogAction>
+        </DialogFooter>
       )}
     </Dialog>
   );

@@ -1,7 +1,19 @@
+import { ArrowRight } from "@carbon/icons-react";
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useToast } from "@/shared/contexts/ToastContext";
-import { Button, Dialog, TextArea, TextInput } from "@/shared/ui/kit";
+import {
+  Dialog,
+  DialogAction,
+  DialogBar,
+  DialogBody,
+  DialogCancel,
+  DialogClose,
+  DialogFooter,
+  DialogTitle,
+  TextArea,
+  TextInput,
+} from "@/shared/ui/kit";
 import styles from "./CreateClassroomModal.module.scss";
 
 interface CreateClassroomModalProps {
@@ -46,26 +58,12 @@ export const CreateClassroomModal: React.FC<CreateClassroomModalProps> = ({
   };
 
   return (
-    <Dialog
-      open={open}
-      onClose={handleClose}
-      title="建立教室"
-      closeLabel={tc("button.close", "關閉")}
-      testId="create-classroom-modal"
-      footer={
-        <>
-          <Button onClick={handleClose}>{tc("button.cancel", "取消")}</Button>
-          <Button
-            kind="primary"
-            data-testid="create-classroom-submit"
-            disabled={submitting || !name.trim()}
-            onClick={() => void handleSubmit()}
-          >
-            {submitting ? "建立中..." : "建立"}
-          </Button>
-        </>
-      }
-    >
+    <Dialog open={open} onClose={handleClose} testId="create-classroom-modal">
+      <DialogBar>
+        <DialogClose label={tc("button.close", "關閉")} />
+      </DialogBar>
+      <DialogBody>
+      <DialogTitle display>建立教室</DialogTitle>
       <form
         className={styles.form}
         onSubmit={(event) => {
@@ -91,6 +89,18 @@ export const CreateClassroomModal: React.FC<CreateClassroomModalProps> = ({
           placeholder="課程簡介"
         />
       </form>
+      </DialogBody>
+      <DialogFooter>
+        <DialogCancel onClick={handleClose}>{tc("button.cancel", "取消")}</DialogCancel>
+        <DialogAction
+          data-testid="create-classroom-submit"
+          disabled={submitting || !name.trim()}
+          trailingIcon={<ArrowRight />}
+          onClick={() => void handleSubmit()}
+        >
+          {submitting ? "建立中..." : "建立"}
+        </DialogAction>
+      </DialogFooter>
     </Dialog>
   );
 };

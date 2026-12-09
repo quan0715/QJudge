@@ -1,3 +1,4 @@
+import { ArrowRight } from "@carbon/icons-react";
 import React, { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { MarkdownField } from "@/shared/ui/markdown/markdownEditor";
@@ -7,7 +8,18 @@ import {
   updateAnnouncement,
 } from "@/infrastructure/api/repositories/classroom.repository";
 import type { ClassroomAnnouncement } from "@/core/entities/classroom.entity";
-import { Button, Dialog, Switch, TextInput } from "@/shared/ui/kit";
+import {
+  Dialog,
+  DialogAction,
+  DialogBar,
+  DialogBody,
+  DialogCancel,
+  DialogClose,
+  DialogFooter,
+  DialogTitle,
+  Switch,
+  TextInput,
+} from "@/shared/ui/kit";
 import styles from "./AnnouncementModal.module.scss";
 
 interface AnnouncementModalProps {
@@ -87,21 +99,12 @@ export const AnnouncementModal: React.FC<AnnouncementModalProps> = ({
     : t("announcement.modal.submitCreate");
 
   return (
-    <Dialog
-      open={open}
-      onClose={onClose}
-      size="lg"
-      title={isEdit ? t("announcement.modal.titleEdit") : t("announcement.modal.titleCreate")}
-      closeLabel={t("common:button.close")}
-      footer={
-        <>
-          <Button onClick={onClose}>{t("common:button.cancel")}</Button>
-          <Button kind="primary" disabled={submitting || !title.trim()} onClick={() => void handleSubmit()}>
-            {submitLabel}
-          </Button>
-        </>
-      }
-    >
+    <Dialog open={open} onClose={onClose} size="lg">
+      <DialogBar>
+        <DialogClose label={t("common:button.close")} />
+      </DialogBar>
+      <DialogBody>
+      <DialogTitle display>{isEdit ? t("announcement.modal.titleEdit") : t("announcement.modal.titleCreate")}</DialogTitle>
       <div className={styles.form}>
         <TextInput
           id="announcement-title"
@@ -130,6 +133,13 @@ export const AnnouncementModal: React.FC<AnnouncementModalProps> = ({
           minHeight="250px"
         />
       </div>
+      </DialogBody>
+      <DialogFooter>
+        <DialogCancel onClick={onClose}>{t("common:button.cancel")}</DialogCancel>
+        <DialogAction disabled={submitting || !title.trim()} trailingIcon={<ArrowRight />} onClick={() => void handleSubmit()}>
+          {submitLabel}
+        </DialogAction>
+      </DialogFooter>
     </Dialog>
   );
 };

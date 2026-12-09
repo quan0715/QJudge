@@ -3,7 +3,18 @@ import { Calendar, Pin } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import type { ClassroomAnnouncement } from "@/core/entities/classroom.entity";
 import MarkdownRenderer from "@/shared/ui/markdown/MarkdownRenderer";
-import { Button, ConfirmDialog, Dialog, Tag } from "@/shared/ui/kit";
+import {
+  ConfirmDialog,
+  Dialog,
+  DialogAction,
+  DialogBar,
+  DialogBody,
+  DialogCancel,
+  DialogClose,
+  DialogFooter,
+  DialogTitle,
+  Tag,
+} from "@/shared/ui/kit";
 import styles from "./AnnouncementViewModal.module.scss";
 
 interface AnnouncementViewModalProps {
@@ -28,21 +39,12 @@ export const AnnouncementViewModal: React.FC<AnnouncementViewModalProps> = ({
   if (!announcement) return null;
   return (
     <>
-      <Dialog
-        open={!confirmDeleteOpen}
-        onClose={onClose}
-        size="lg"
-        title={announcement.title}
-        closeLabel={tc("button.close")}
-        footer={
-          canEdit ? (
-            <>
-              <Button kind="ghost" onClick={() => setConfirmDeleteOpen(true)}>{tc("button.delete")}</Button>
-              <Button kind="primary" onClick={onEdit}>{tc("button.edit")}</Button>
-            </>
-          ) : undefined
-        }
-      >
+      <Dialog open={!confirmDeleteOpen} onClose={onClose} size="lg">
+        <DialogBar>
+          <DialogClose label={tc("button.close")} />
+        </DialogBar>
+        <DialogBody>
+        <DialogTitle display>{announcement.title}</DialogTitle>
         <div className={styles.meta}>
           {announcement.isPinned && (
             <Tag icon={<Pin size={12} aria-hidden="true" />}>{t("announcement.modal.form.pinned")}</Tag>
@@ -56,6 +58,13 @@ export const AnnouncementViewModal: React.FC<AnnouncementViewModalProps> = ({
         <div className={styles.body}>
           <MarkdownRenderer>{announcement.content}</MarkdownRenderer>
         </div>
+        </DialogBody>
+        {canEdit && (
+          <DialogFooter>
+            <DialogCancel onClick={() => setConfirmDeleteOpen(true)}>{tc("button.delete")}</DialogCancel>
+            <DialogAction onClick={onEdit}>{tc("button.edit")}</DialogAction>
+          </DialogFooter>
+        )}
       </Dialog>
 
       <ConfirmDialog

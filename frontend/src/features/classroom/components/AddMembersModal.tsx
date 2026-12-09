@@ -1,8 +1,22 @@
+import { ArrowRight } from "@carbon/icons-react";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { addMembers } from "@/infrastructure/api/repositories/classroom.repository";
 import { useToast } from "@/shared/contexts/ToastContext";
-import { Button, Dialog, StatusIndicator, TextArea, type StatusTone } from "@/shared/ui/kit";
+import {
+  Button,
+  Dialog,
+  DialogAction,
+  DialogBar,
+  DialogBody,
+  DialogCancel,
+  DialogClose,
+  DialogFooter,
+  DialogTitle,
+  StatusIndicator,
+  TextArea,
+  type StatusTone,
+} from "@/shared/ui/kit";
 import styles from "./AddMembersModal.module.scss";
 
 interface AddMembersModalProps {
@@ -258,20 +272,12 @@ export const AddMembersModal: React.FC<AddMembersModalProps> = ({
   const canSubmit = !submitting && Boolean(preview) && (preview?.valid.length ?? 0) > 0;
 
   return (
-    <Dialog
-      open={open}
-      onClose={handleClose}
-      title={t("addMembersModal.title")}
-      closeLabel={tc("button.close")}
-      footer={
-        <>
-          <Button onClick={handleClose}>{tc("button.cancel")}</Button>
-          <Button kind="primary" disabled={!canSubmit} onClick={() => void handleSubmit()}>
-            {submitting ? t("addMembersModal.processing") : t("addMembersModal.confirm")}
-          </Button>
-        </>
-      }
-    >
+    <Dialog open={open} onClose={handleClose}>
+      <DialogBar>
+        <DialogClose label={tc("button.close")} />
+      </DialogBar>
+      <DialogBody>
+      <DialogTitle display>{t("addMembersModal.title")}</DialogTitle>
       <div className={styles.form}>
         <TextArea
           id="add-members-textarea"
@@ -324,6 +330,13 @@ export const AddMembersModal: React.FC<AddMembersModalProps> = ({
           </table>
         )}
       </div>
+      </DialogBody>
+      <DialogFooter>
+        <DialogCancel onClick={handleClose}>{tc("button.cancel")}</DialogCancel>
+        <DialogAction disabled={!canSubmit} trailingIcon={<ArrowRight />} onClick={() => void handleSubmit()}>
+          {submitting ? t("addMembersModal.processing") : t("addMembersModal.confirm")}
+        </DialogAction>
+      </DialogFooter>
     </Dialog>
   );
 };

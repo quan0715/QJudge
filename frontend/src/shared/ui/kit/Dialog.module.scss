@@ -1,5 +1,7 @@
 @use "./tokens" as tokens;
 
+$ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+
 .overlay {
   position: fixed;
   inset: 0;
@@ -11,6 +13,8 @@
   // The dialog is portaled out of AppShell, so it carries the remap for any Carbon piece inside.
   @include tokens.qj-carbon-remap;
 
+  --qj-dialog-size: 560px;
+
   position: fixed;
   top: 50%;
   left: 50%;
@@ -19,24 +23,39 @@
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
-  width: min(560px, calc(100% - var(--qj-space-6)));
+  width: min(var(--qj-dialog-width, var(--qj-dialog-size)), calc(100% - var(--qj-space-6)));
   max-height: calc(100% - var(--qj-space-6));
-  border: 1px solid var(--qj-border);
-  border-radius: var(--qj-radius-md);
+  border: 1px solid var(--qj-border-strong);
+  border-radius: 0;
   background: var(--qj-surface);
   color: var(--qj-text);
   font-family: var(--qj-font);
   font-size: 14px;
-  box-shadow: var(--qj-shadow);
   overflow: hidden;
 
   &[data-size="sm"] {
-    width: min(420px, calc(100% - var(--qj-space-6)));
+    --qj-dialog-size: 420px;
   }
 
   &[data-size="lg"] {
-    width: min(760px, calc(100% - var(--qj-space-6)));
+    --qj-dialog-size: 760px;
   }
+}
+
+.close svg {
+  transition: transform 250ms $ease;
+}
+
+.close:hover svg {
+  transform: rotate(90deg);
+}
+
+.displayTitle {
+  margin: 0 0 var(--qj-space-4);
+  color: var(--qj-text);
+  font: 300 24px/1.3 var(--qj-font);
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
 }
 
 .body {
@@ -48,11 +67,124 @@
 
 .footer {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: var(--qj-space-2);
-  padding: var(--qj-space-4) var(--qj-space-5);
+  flex: none;
+  align-items: stretch;
+  min-height: 48px;
+  padding-inline-start: var(--qj-space-5);
   border-top: 1px solid var(--qj-border);
+}
+
+.cancel {
+  align-self: center;
+  margin-inline-end: auto;
+  padding: 0 0 2px;
+  border: 0;
+  background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
+  color: var(--qj-text-secondary);
+  font: inherit;
+  cursor: pointer;
+  transition: background-size 250ms $ease, color 150ms;
+
+  &:hover:enabled {
+    color: var(--qj-text);
+    background-size: 100% 1px;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--qj-focus);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
+
+.summary {
+  align-self: center;
+  margin-inline-start: auto;
+  padding-inline: var(--qj-space-4);
+  color: var(--qj-text-muted);
+  font-size: 12px;
+  text-align: end;
+
+  b {
+    margin-inline: 2px;
+    color: var(--qj-text);
+    font: 300 20px/1 var(--qj-font-numeral);
+  }
+
+  + .action {
+    margin-inline-start: 0;
+  }
+}
+
+.action {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--qj-space-4);
+  margin-inline-start: auto;
+  padding: 0 18px 0 var(--qj-space-5);
+  border: 0;
+  border-radius: 0;
+  background: var(--qj-button);
+  color: var(--qj-on-button);
+  font: 500 14px var(--qj-font);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 150ms;
+
+  &[data-kind="danger"] {
+    background: var(--qj-danger);
+    color: var(--qj-surface);
+  }
+
+  &[data-kind="primary"]:hover:enabled {
+    background: var(--qj-button-hover);
+  }
+
+  &[data-kind="danger"]:hover:enabled {
+    filter: brightness(1.08);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--qj-focus);
+    outline-offset: -4px;
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+
+  /* Several actions sit side by side, split by a hairline. */
+  + .action {
+    margin-inline-start: 0;
+    border-inline-start: 1px solid var(--qj-surface);
+  }
+}
+
+.trailing {
+  display: inline-flex;
+  transition: transform 250ms $ease;
+
+  svg {
+    width: 16px;
+    height: 16px;
+  }
+}
+
+.action:hover:enabled .trailing {
+  transform: translateX(4px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .close svg,
+  .cancel,
+  .trailing {
+    transition: none;
+  }
 }
 
 @media (max-width: 672px) {
@@ -61,6 +193,10 @@
   }
 
   .footer {
-    padding: var(--qj-space-3) var(--qj-space-4);
+    padding-inline-start: var(--qj-space-4);
+  }
+
+  .displayTitle {
+    font-size: 20px;
   }
 }

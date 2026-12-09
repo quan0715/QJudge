@@ -6,7 +6,18 @@ export { FlushToolbar, ToolbarBrand, ToolbarDivider, ToolbarSearch, ToolbarSegme
 export { LifecycleStep } from "./LifecycleStep";
 export { Switcher } from "./Switcher";
 export { ConfirmDialog } from "./ConfirmDialog";
-export { Dialog } from "./Dialog";
+export {
+  Dialog,
+  DialogAction,
+  DialogBar,
+  DialogBody,
+  DialogCancel,
+  DialogClose,
+  DialogFooter,
+  DialogMeta,
+  DialogSummary,
+  DialogTitle,
+} from "./Dialog";
 export { TextArea, TextInput } from "./TextField";
 export { Select } from "./Select";
 export { AppShell, AppShellMenuButton, AppShellSecondary, AppShellSidePanel } from "./AppShell";

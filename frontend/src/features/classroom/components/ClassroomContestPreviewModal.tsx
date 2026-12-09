@@ -1,10 +1,19 @@
-import { useRef } from "react";
-import * as Dialog from "@radix-ui/react-dialog";
-import { Calendar, Close, Time, UserMultiple } from "@carbon/icons-react";
+import { ArrowRight, Calendar, Time, UserMultiple } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import { getBoundContestTimeRange, type BoundContest } from "@/core/entities/classroom.entity";
 import { getContestState, getContestStateLabel } from "@/core/entities/contest.entity";
-import { Button, ExamTypeIllustration, Tag } from "@/shared/ui/kit";
+import {
+  Dialog,
+  DialogAction,
+  DialogBar,
+  DialogBody,
+  DialogCancel,
+  DialogClose,
+  DialogFooter,
+  DialogTitle,
+  ExamTypeIllustration,
+  Tag,
+} from "@/shared/ui/kit";
 import styles from "./ClassroomContestPreviewModal.module.scss";
 
 interface ClassroomContestPreviewModalProps {
@@ -22,7 +31,6 @@ export function ClassroomContestPreviewModal({
 }: ClassroomContestPreviewModalProps) {
   const { t, i18n } = useTranslation("classroom");
   const { t: tc } = useTranslation("common");
-  const opener = useRef<HTMLElement | null>(null);
 
   if (!contest) return null;
 
@@ -55,35 +63,14 @@ export function ClassroomContestPreviewModal({
   const description = contest.contestDescription?.trim();
 
   return (
-    <Dialog.Root open={open} onOpenChange={(next) => { if (!next) onClose(); }}>
-      <Dialog.Portal>
-        <Dialog.Overlay className={styles.overlay} />
-        <Dialog.Content
-          className={styles.dialog}
-          aria-describedby={undefined}
-          onOpenAutoFocus={() => {
-            opener.current =
-              document.activeElement instanceof HTMLElement ? document.activeElement : null;
-          }}
-          onCloseAutoFocus={(event) => {
-            event.preventDefault();
-            if (opener.current?.isConnected) opener.current.focus();
-          }}
-        >
+    <Dialog open={open} onClose={onClose} className={styles.dialog}>
+      <DialogBar>
+        <DialogClose label={tc("button.close", "關閉")} />
+      </DialogBar>
+      <DialogBody>
           <div className={styles.header}>
-            <div className={styles.headerStart}>
-              <ExamTypeIllustration type={contest.contestType} size="sm" />
-              <Dialog.Title className={styles.title}>{contest.contestName}</Dialog.Title>
-            </div>
-            <Dialog.Close asChild>
-              <button
-                type="button"
-                className={styles.closeButton}
-                aria-label={tc("button.close", "關閉")}
-              >
-                <Close size={16} aria-hidden="true" />
-              </button>
-            </Dialog.Close>
+            <ExamTypeIllustration type={contest.contestType} size="sm" />
+            <DialogTitle display className={styles.title}>{contest.contestName}</DialogTitle>
           </div>
 
           <div className={styles.tags}>
@@ -130,16 +117,13 @@ export function ClassroomContestPreviewModal({
             )}
           </div>
 
-          <div className={styles.actions}>
-            <Button kind="secondary" onClick={onClose}>
-              {tc("button.cancel", "取消")}
-            </Button>
-            <Button kind="primary" onClick={() => onEnterContest(contest.contestId)}>
-              {t("activitySchedule.previewEnter", "前往考試")}
-            </Button>
-          </div>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+      </DialogBody>
+      <DialogFooter>
+        <DialogCancel onClick={onClose}>{tc("button.cancel", "取消")}</DialogCancel>
+        <DialogAction trailingIcon={<ArrowRight />} onClick={() => onEnterContest(contest.contestId)}>
+          {t("activitySchedule.previewEnter", "前往考試")}
+        </DialogAction>
+      </DialogFooter>
+    </Dialog>
   );
 }

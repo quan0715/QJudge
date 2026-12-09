@@ -23,6 +23,8 @@ The kit in `frontend/src/shared/ui/kit` is the component layer for Edu screens. 
 
 Question types use `@/shared/ui/questionType`; entity icons use `@/shared/ui/avatar`.
 
+Kit components are general-purpose. Build them from composable parts (a shell plus optional parts the screen arranges), not one component with a fixed layout. Copy, counts, icons and sizes come from the caller; a kit component holds no product text and no layout that only one screen needs. Every part accepts `className` and passes native attributes through.
+
 If a pattern repeats and the kit lacks it, add it to the kit with a test. Build dialogs, menus and popovers on Radix primitives (`@radix-ui/react-dialog`, `@radix-ui/react-dropdown-menu`), so focus trapping and keyboard behaviour come from Radix. Don't hand-roll them.
 
 ## Tokens
