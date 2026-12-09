@@ -6,43 +6,13 @@
 }
 
 .search {
-  display: flex;
   flex: 1;
-  align-items: center;
-  gap: var(--qj-space-2);
   min-width: 0;
-  height: 40px;
-  padding: 0 var(--qj-space-3);
-  border: 1px solid var(--qj-border);
-  border-radius: var(--qj-radius-sm);
-  background: var(--qj-surface);
-  color: var(--qj-text-muted);
-
-  &:focus-within {
-    border-color: var(--qj-text);
-  }
-
-  input {
-    flex: 1;
-    min-width: 0;
-    border: 0;
-    background: transparent;
-    color: var(--qj-text);
-    font: inherit;
-    font-size: 14px;
-    outline: none;
-  }
 }
 
-.roleFilter {
-  height: 40px;
-  padding: 0 var(--qj-space-3);
-  border: 1px solid var(--qj-border);
-  border-radius: var(--qj-radius-sm);
-  background: var(--qj-surface);
-  color: var(--qj-text);
-  font: inherit;
-  font-size: 14px;
+.scroll {
+  min-width: 0;
+  overflow-x: auto;
 }
 
 /* No fills: the header is told by weight, rows by hairlines. */
@@ -72,25 +42,12 @@
   }
 }
 
-.sortButton {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--qj-space-1);
-  padding: 0;
-  border: 0;
-  background: transparent;
+.table th .sortButton {
+  height: auto;
+  margin-inline-start: calc(-1 * var(--qj-space-2));
+  padding: var(--qj-space-1) var(--qj-space-2);
   color: inherit;
-  font: inherit;
-  cursor: pointer;
-
-  &:hover {
-    color: var(--qj-text);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: 2px;
-  }
+  font-weight: inherit;
 }
 
 .secondary {
@@ -102,28 +59,43 @@
   text-align: center;
 }
 
-.iconButton {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+.table .iconButton {
   width: 32px;
   height: 32px;
   padding: 0;
-  border: 0;
-  border-radius: var(--qj-radius-sm);
-  background: transparent;
   color: var(--qj-text-secondary);
-  cursor: pointer;
 
-  &:hover {
-    background: var(--qj-surface-selected);
+  &:hover:enabled {
     color: var(--qj-text);
   }
+}
 
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: -2px;
-  }
+.editBody {
+  display: grid;
+  gap: var(--qj-space-4);
+}
+
+.editIdentity {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--qj-space-2);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.editUsername {
+  font-weight: 500;
+}
+
+.editDanger {
+  padding-top: var(--qj-space-3);
+  border-top: 1px solid var(--qj-border);
+}
+
+.editDanger .removeButton {
+  margin-inline-start: calc(-1 * var(--qj-space-2));
+  color: var(--qj-danger);
 }
 
 .noResult {
@@ -147,5 +119,10 @@
 
   .search {
     flex-basis: 100%;
+  }
+
+  /* The username names the row; email drops out so role and edit stay on screen. */
+  .table .emailColumn {
+    display: none;
   }
 }

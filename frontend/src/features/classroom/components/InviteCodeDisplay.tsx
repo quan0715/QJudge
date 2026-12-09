@@ -1,9 +1,9 @@
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Button, Tag, Tooltip } from "@carbon/react";
-import { Copy, Renew } from "@carbon/icons-react";
+import { Checkmark, Copy, Renew } from "@carbon/icons-react";
 import { useToast } from "@/shared/contexts/ToastContext";
-import "./InviteCodeDisplay.scss";
+import { Button, StatusIndicator } from "@/shared/ui/kit";
+import styles from "./InviteCodeDisplay.module.scss";
 
 interface InviteCodeDisplayProps {
   code: string;
@@ -37,35 +37,21 @@ export const InviteCodeDisplay: React.FC<InviteCodeDisplayProps> = ({
     }
   };
 
+  const copyLabel = copied ? t("inviteLink.copied", "已複製") : t("inviteLink.copy", "複製連結");
+
   return (
-    <div className="classroom-invite-link">
-      <div className="classroom-invite-link__row">
-        <code className="classroom-invite-link__url">{inviteLink}</code>
-        <Tooltip
-          label={copied ? t("inviteLink.copied", "已複製") : t("inviteLink.copy", "複製連結")}
-          align="top"
-        >
-          <Button
-            kind="ghost"
-            size="sm"
-            hasIconOnly
-            renderIcon={Copy}
-            iconDescription={t("inviteLink.copy", "複製連結")}
-            onClick={handleCopy}
-          />
-        </Tooltip>
+    <div className={styles.root}>
+      <div className={styles.row}>
+        <code className={styles.url}>{inviteLink}</code>
         {!enabled && (
-          <Tag type="red" size="sm">
-            {t("inviteLink.disabled", "已停用")}
-          </Tag>
+          <StatusIndicator tone="danger">{t("inviteLink.disabled", "已停用")}</StatusIndicator>
         )}
+        <Button kind="ghost" size="sm" aria-label={copyLabel} title={copyLabel} onClick={() => void handleCopy()}>
+          {copied ? <Checkmark size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
+        </Button>
       </div>
-      <Button
-        kind="ghost"
-        size="sm"
-        renderIcon={Renew}
-        onClick={onRegenerate}
-      >
+      <Button kind="ghost" size="sm" className={styles.regenerate} onClick={onRegenerate}>
+        <Renew size={16} aria-hidden="true" />
         {t("inviteLink.regenerate", "重新產生連結")}
       </Button>
     </div>

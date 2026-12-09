@@ -1,10 +1,20 @@
 import React, { useMemo, useState } from "react";
-import ReactDOM from "react-dom";
 import { useTranslation } from "react-i18next";
-import { getModalPortalRoot } from "@/shared/ui/theme/portalRoot";
-import { Button, Dropdown, Modal } from "@carbon/react";
 import { Add, ArrowDown, ArrowUp, Edit, Search, TrashCan } from "@carbon/icons-react";
-import { Button as KitButton } from "@/shared/ui/kit";
+import {
+  Button,
+  ConfirmDialog,
+  Dialog,
+  DialogAction,
+  DialogBar,
+  DialogBody,
+  DialogCancel,
+  DialogClose,
+  DialogFooter,
+  DialogTitle,
+  Select,
+  TextInput,
+} from "@/shared/ui/kit";
 import {
   isClassroomOwnerRole,
   type ClassroomDetail,
@@ -29,10 +39,7 @@ interface ClassroomSettingsMembersPanelProps {
 
 type SortKey = "username" | "email" | "role";
 
-const ROLE_ITEMS = [
-  { id: "student" as const, label: "" },
-  { id: "ta" as const, label: "" },
-];
+type RoleFilter = "all" | "student" | "ta";
 
 export const ClassroomSettingsMembersPanel: React.FC<ClassroomSettingsMembersPanelProps> = ({
   classroom,
@@ -42,18 +49,16 @@ export const ClassroomSettingsMembersPanel: React.FC<ClassroomSettingsMembersPan
   const { t } = useTranslation("classroom");
   const { t: tc } = useTranslation("common");
 
-  const roleItems = useMemo(
+  const roleOptions = useMemo(
     () => [
-      { id: "all", label: t("memberRoleAll") },
-      { id: "student", label: tc("role.student") },
-      { id: "ta", label: tc("role.ta") },
+      { value: "student" as const, label: tc("role.student") },
+      { value: "ta" as const, label: tc("role.ta") },
     ],
-    [t, tc],
-  );
-
-  const localizedRoleItems = useMemo(
-    () => ROLE_ITEMS.map((r) => ({ ...r, label: tc(`role.${r.id}`) })),
     [tc],
+  );
+  const roleFilterOptions = useMemo(
+    () => [{ value: "all" as const, label: t("memberRoleAll") }, ...roleOptions],
+    [t, roleOptions],
   );
 
   const { showToast } = useToast();
@@ -61,7 +66,7 @@ export const ClassroomSettingsMembersPanel: React.FC<ClassroomSettingsMembersPan
   const canManageRoles = isClassroomOwnerRole(classroom.currentUserRole);
 
   const [regenerateConfirmOpen, setRegenerateConfirmOpen] = useState(false);
-  const [roleFilter, setRoleFilter] = useState<"all" | "student" | "ta">("all");
+  const [roleFilter, setRoleFilter] = useState<RoleFilter>("all");
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<{ key: SortKey; direction: "ascending" | "descending" }>({ key: "username", direction: "ascending" });
 
@@ -185,178 +190,164 @@ export const ClassroomSettingsMembersPanel: React.FC<ClassroomSettingsMembersPan
 
       <Section title={t("membersTitle")}>
         <div className={styles.toolbar}>
-          <label className={styles.search}>
-            <Search size={16} aria-hidden="true" />
-            <input
-              type="search"
-              aria-label={t("memberSearchPlaceholder")}
-              placeholder={t("memberSearchPlaceholder")}
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-            />
-          </label>
-          <select
-            className={styles.roleFilter}
-            aria-label={t("memberRoleFilter")}
+          <TextInput
+            type="search"
+            className={styles.search}
+            label={t("memberSearchPlaceholder")}
+            hideLabel
+            icon={<Search size={16} />}
+            placeholder={t("memberSearchPlaceholder")}
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+          <Select
+            label={t("memberRoleFilter")}
+            hideLabel
+            options={roleFilterOptions}
             value={roleFilter}
-            onChange={(event) => setRoleFilter(event.target.value as "all" | "student" | "ta")}
-          >
-            {roleItems.map((item) => (
-              <option key={item.id} value={item.id}>{item.label}</option>
-            ))}
-          </select>
-          <KitButton kind="primary" onClick={onOpenAddMembers}>
+            onChange={setRoleFilter}
+          />
+          <Button kind="primary" onClick={onOpenAddMembers}>
             <Add size={16} aria-hidden="true" />
             {t("addMembers")}
-          </KitButton>
+          </Button>
         </div>
-        <table className={styles.table}>
-          <thead>
-            <tr>
-              {columns.map((column) => {
-                const active = sort.key === column.key;
-                return (
-                  <th key={column.key} scope="col" aria-sort={active ? sort.direction : undefined}>
-                    <button type="button" className={styles.sortButton} onClick={() => toggleSort(column.key)}>
-                      {column.label}
-                      {active && (sort.direction === "ascending"
-                        ? <ArrowUp size={14} aria-hidden="true" />
-                        : <ArrowDown size={14} aria-hidden="true" />)}
-                    </button>
-                  </th>
-                );
-              })}
-              <th scope="col" className={styles.actionsColumn}><span className={styles.visuallyHidden}>{tc("edit")}</span></th>
-            </tr>
-          </thead>
-          <tbody>
-            {visibleRows.length === 0 ? (
+        <div className={styles.scroll}>
+          <table className={styles.table}>
+            <thead>
               <tr>
-                <td colSpan={columns.length + 1} className={styles.noResult}>{t("memberNoResult")}</td>
+                {columns.map((column) => {
+                  const active = sort.key === column.key;
+                  return (
+                    <th
+                      key={column.key}
+                      scope="col"
+                      aria-sort={active ? sort.direction : undefined}
+                      className={column.key === "email" ? styles.emailColumn : undefined}
+                    >
+                      <Button kind="ghost" size="sm" className={styles.sortButton} onClick={() => toggleSort(column.key)}>
+                        {column.label}
+                        {active && (sort.direction === "ascending"
+                          ? <ArrowUp size={14} aria-hidden="true" />
+                          : <ArrowDown size={14} aria-hidden="true" />)}
+                      </Button>
+                    </th>
+                  );
+                })}
+                <th scope="col" className={styles.actionsColumn}><span className={styles.visuallyHidden}>{tc("button.edit")}</span></th>
               </tr>
-            ) : (
-              visibleRows.map((row) => {
-                const member = memberMap.get(row.numericId);
-                return (
-                  <tr key={row.id}>
-                    <td>{row.username}</td>
-                    <td className={styles.secondary}>{row.email}</td>
-                    <td className={styles.secondary}>{tc(`role.${row.role}`)}</td>
-                    <td className={styles.actionsColumn}>
-                      {(canManageRoles || row.role !== "ta") && (
-                        <button
-                          type="button"
-                          className={styles.iconButton}
-                          aria-label={tc("edit")}
-                          title={tc("edit")}
-                          onClick={() => {
-                            if (member) openEditModal(member);
-                          }}
-                        >
-                          <Edit size={16} aria-hidden="true" />
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })
-            )}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {visibleRows.length === 0 ? (
+                <tr>
+                  <td colSpan={columns.length + 1} className={styles.noResult}>{t("memberNoResult")}</td>
+                </tr>
+              ) : (
+                visibleRows.map((row) => {
+                  const member = memberMap.get(row.numericId);
+                  return (
+                    <tr key={row.id}>
+                      <td>{row.username}</td>
+                      <td className={`${styles.secondary} ${styles.emailColumn}`}>{row.email}</td>
+                      <td className={styles.secondary}>{tc(`role.${row.role}`)}</td>
+                      <td className={styles.actionsColumn}>
+                        {(canManageRoles || row.role !== "ta") && (
+                          <Button
+                            kind="ghost"
+                            size="sm"
+                            className={styles.iconButton}
+                            aria-label={tc("button.edit")}
+                            title={tc("button.edit")}
+                            onClick={() => {
+                              if (member) openEditModal(member);
+                            }}
+                          >
+                            <Edit size={16} aria-hidden="true" />
+                          </Button>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
       </Section>
 
-      {/* Edit member modal */}
-      {ReactDOM.createPortal(
-        <Modal
-          open={Boolean(editingMember) && !pendingMemberRemoval}
-          onRequestClose={() => setEditingMember(null)}
-          onRequestSubmit={handleEditSave}
-          modalHeading={t("editMember")}
-          primaryButtonText={tc("button.save")}
-          secondaryButtonText={tc("button.cancel")}
-          size="sm"
-        >
-          {editingMember && (
-            <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
-              <div>
-                <strong>{editingMember.username}</strong>
-                <span style={{ color: "var(--cds-text-secondary)", marginLeft: "0.5rem" }}>
-                  {editingMember.email}
-                </span>
-              </div>
-              {canManageRoles && (
-              <Dropdown
-                id="edit-member-role"
-                label=""
-                titleText={t("memberRole")}
-                items={localizedRoleItems}
-                itemToString={(item: { id: string; label: string } | null) => item?.label ?? ""}
-                selectedItem={localizedRoleItems.find((r) => r.id === editRole) ?? localizedRoleItems[0]}
-                onChange={({ selectedItem }: { selectedItem: { id: string; label: string } | null }) => {
-                  if (selectedItem) setEditRole(selectedItem.id as "student" | "ta");
-                }}
-              />
-              )}
-              <div style={{ borderTop: "1px solid var(--cds-border-subtle-01)", paddingTop: "1rem" }}>
-                <Button
-                  kind="danger--ghost"
-                  size="sm"
-                  renderIcon={TrashCan}
-                  onClick={() => setPendingMemberRemoval(editingMember)}
-                >
-                  {t("removeMember")}
-                </Button>
-              </div>
+      <Dialog open={Boolean(editingMember) && !pendingMemberRemoval} onClose={() => setEditingMember(null)} size="sm">
+        <DialogBar>
+          <DialogClose label={tc("button.close")} />
+        </DialogBar>
+        <DialogBody>
+        <DialogTitle display>{t("editMember")}</DialogTitle>
+        {editingMember && (
+          <div className={styles.editBody}>
+            <div className={styles.editIdentity}>
+              <span className={styles.editUsername}>{editingMember.username}</span>
+              <span className={styles.secondary}>{editingMember.email}</span>
             </div>
-          )}
-        </Modal>,
-        getModalPortalRoot(),
-      )}
+            {canManageRoles && (
+              <Select
+                id="edit-member-role"
+                label={t("memberRole")}
+                options={roleOptions}
+                value={editRole}
+                onChange={setEditRole}
+              />
+            )}
+            <div className={styles.editDanger}>
+              <Button
+                kind="ghost"
+                size="sm"
+                className={styles.removeButton}
+                onClick={() => setPendingMemberRemoval(editingMember)}
+              >
+                <TrashCan size={16} aria-hidden="true" />
+                {t("removeMember")}
+              </Button>
+            </div>
+          </div>
+        )}
+        </DialogBody>
+        <DialogFooter>
+          <DialogCancel onClick={() => setEditingMember(null)}>{tc("button.cancel")}</DialogCancel>
+          <DialogAction onClick={handleEditSave}>{tc("button.save")}</DialogAction>
+        </DialogFooter>
+      </Dialog>
 
-      {/* Regenerate code confirm */}
-      {ReactDOM.createPortal(
-        <Modal
-          open={regenerateConfirmOpen}
-          size="sm"
-          danger
-          modalHeading={t("confirmRegenerateLinkTitle")}
-          primaryButtonText={tc("button.confirm")}
-          secondaryButtonText={tc("button.cancel")}
-          onRequestClose={() => setRegenerateConfirmOpen(false)}
-          onRequestSubmit={() => {
-            void handleRegenerateCode();
-          }}
-        >
-          <p>
-            {t("confirmRegenerateLinkBody")}
-          </p>
-        </Modal>,
-        getModalPortalRoot(),
-      )}
+      <ConfirmDialog
+        open={regenerateConfirmOpen}
+        danger
+        title={t("confirmRegenerateLinkTitle")}
+        body={t("confirmRegenerateLinkBody")}
+        confirmLabel={tc("button.confirm")}
+        cancelLabel={tc("button.cancel")}
+        onCancel={() => setRegenerateConfirmOpen(false)}
+        onConfirm={() => {
+          void handleRegenerateCode();
+        }}
+      />
 
-      {/* Remove member confirm */}
-      {ReactDOM.createPortal(
-        <Modal
-          open={Boolean(pendingMemberRemoval)}
-          size="sm"
-          danger
-          modalHeading={t("confirmRemoveMemberTitle")}
-          primaryButtonText={t("removeMember")}
-          secondaryButtonText={tc("button.cancel")}
-          onRequestClose={() => setPendingMemberRemoval(null)}
-          onRequestSubmit={() => {
-            if (pendingMemberRemoval) {
-              void handleRemoveMember(pendingMemberRemoval);
-            }
-          }}
-        >
-          <p>
+      <ConfirmDialog
+        open={Boolean(pendingMemberRemoval)}
+        danger
+        title={t("confirmRemoveMemberTitle")}
+        body={
+          <>
             {t("confirmRemoveMemberBody")}{" "}
             <strong>{pendingMemberRemoval?.username}</strong>
-          </p>
-        </Modal>,
-        getModalPortalRoot(),
-      )}
+          </>
+        }
+        confirmLabel={t("removeMember")}
+        cancelLabel={tc("button.cancel")}
+        onCancel={() => setPendingMemberRemoval(null)}
+        onConfirm={() => {
+          if (pendingMemberRemoval) {
+            void handleRemoveMember(pendingMemberRemoval);
+          }
+        }}
+      />
     </>
   );
 };

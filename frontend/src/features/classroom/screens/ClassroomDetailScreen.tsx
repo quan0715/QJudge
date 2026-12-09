@@ -47,7 +47,7 @@ import teacherStyles from "./TeacherClassroomScreen.module.scss";
 import { CLASSROOM_OPEN_SETTINGS_QUERY } from "../constants/classroomUrlParams";
 import { useTabWithUrlParam } from "@/shared/hooks";
 
-import "./ClassroomDetailScreen.scss";
+import styles from "./ClassroomDetailScreen.module.scss";
 
 const ClassroomDetailView = ({ classroomId }: { classroomId?: string }) => {
   const { t } = useTranslation("classroom");
@@ -245,8 +245,8 @@ const ClassroomDetailView = ({ classroomId }: { classroomId?: string }) => {
 
   if (!classroom) {
     return (
-      <div className="classroom-admin-empty">
-        <Education size={48} className="classroom-admin-empty__icon" />
+      <div className={styles.empty}>
+        <Education size={48} className={styles.emptyIcon} />
         <p>
           {loadFailed
             ? t("loadFailed", "載入教室失敗")

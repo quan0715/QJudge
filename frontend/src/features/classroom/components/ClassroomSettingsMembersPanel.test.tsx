@@ -31,7 +31,7 @@ describe("ClassroomSettingsMembersPanel", { timeout: 20_000 }, () => {
   it("lets a TA remove students but not change roles or touch other TAs", () => {
     renderPanel("manager");
 
-    const editButtons = screen.getAllByRole("button", { name: "edit" });
+    const editButtons = screen.getAllByRole("button", { name: "button.edit" });
     expect(editButtons).toHaveLength(1);
 
     const removeLabelsBefore = screen.queryAllByText("removeMember").length;
@@ -45,7 +45,7 @@ describe("ClassroomSettingsMembersPanel", { timeout: 20_000 }, () => {
   it("lets the classroom owner change roles of every member", () => {
     renderPanel("owner");
 
-    const editButtons = screen.getAllByRole("button", { name: "edit" });
+    const editButtons = screen.getAllByRole("button", { name: "button.edit" });
     expect(editButtons).toHaveLength(2);
 
     fireEvent.click(editButtons[0]);

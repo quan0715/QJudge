@@ -1,6 +1,6 @@
+import { ArrowRight } from "@carbon/icons-react";
 import React, { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { Modal, TextInput, Toggle } from "@carbon/react";
 import { MarkdownField } from "@/shared/ui/markdown/markdownEditor";
 import { useToast } from "@/shared/contexts/ToastContext";
 import {
@@ -8,7 +8,19 @@ import {
   updateAnnouncement,
 } from "@/infrastructure/api/repositories/classroom.repository";
 import type { ClassroomAnnouncement } from "@/core/entities/classroom.entity";
-import "./AnnouncementModal.scss";
+import {
+  Dialog,
+  DialogAction,
+  DialogBar,
+  DialogBody,
+  DialogCancel,
+  DialogClose,
+  DialogFooter,
+  DialogTitle,
+  Switch,
+  TextInput,
+} from "@/shared/ui/kit";
+import styles from "./AnnouncementModal.module.scss";
 
 interface AnnouncementModalProps {
   open: boolean;
@@ -78,46 +90,39 @@ export const AnnouncementModal: React.FC<AnnouncementModalProps> = ({
     }
   };
 
+  const submitLabel = submitting
+    ? isEdit
+      ? t("announcement.modal.submittingEdit")
+      : t("announcement.modal.submittingCreate")
+    : isEdit
+    ? t("announcement.modal.submitEdit")
+    : t("announcement.modal.submitCreate");
+
   return (
-    <Modal
-      open={open}
-      onRequestClose={onClose}
-      onRequestSubmit={handleSubmit}
-      modalHeading={
-        isEdit ? t("announcement.modal.titleEdit") : t("announcement.modal.titleCreate")
-      }
-      primaryButtonText={
-        submitting
-          ? isEdit
-            ? t("announcement.modal.submittingEdit")
-            : t("announcement.modal.submittingCreate")
-          : isEdit
-          ? t("announcement.modal.submitEdit")
-          : t("announcement.modal.submitCreate")
-      }
-      primaryButtonDisabled={submitting || !title.trim()}
-      secondaryButtonText={t('common:button.cancel')}
-      size="lg"
-    >
-      <div className="classroom-announcement-modal__form">
-        {!isEdit && <p>{t("announcement.modal.emailNotice")}</p>}
+    <Dialog open={open} onClose={onClose} size="lg">
+      <DialogBar>
+        <DialogClose label={t("common:button.close")} />
+      </DialogBar>
+      <DialogBody>
+      <DialogTitle display>{isEdit ? t("announcement.modal.titleEdit") : t("announcement.modal.titleCreate")}</DialogTitle>
+      <div className={styles.form}>
         <TextInput
           id="announcement-title"
-          labelText={t("announcement.modal.form.title")}
+          label={t("announcement.modal.form.title")}
           placeholder={t("announcement.modal.form.titlePlaceholder")}
           value={title}
           onChange={(e) => setTitle(e.target.value)}
         />
 
-        <Toggle
-          id="announcement-pinned"
-          labelText={t("announcement.modal.form.pinned")}
-          labelA={t("announcement.modal.form.no")}
-          labelB={t("announcement.modal.form.yes")}
-          toggled={isPinned}
-          onToggle={(checked: boolean) => setIsPinned(checked)}
-          size="sm"
-        />
+        <div className={styles.pinRow}>
+          <span id="announcement-pinned-label">{t("announcement.modal.form.pinned")}</span>
+          <Switch
+            id="announcement-pinned"
+            labelledBy="announcement-pinned-label"
+            checked={isPinned}
+            onChange={setIsPinned}
+          />
+        </div>
 
         <MarkdownField
           id="announcement-content"
@@ -128,6 +133,13 @@ export const AnnouncementModal: React.FC<AnnouncementModalProps> = ({
           minHeight="250px"
         />
       </div>
-    </Modal>
+      </DialogBody>
+      <DialogFooter>
+        <DialogCancel onClick={onClose}>{t("common:button.cancel")}</DialogCancel>
+        <DialogAction disabled={submitting || !title.trim()} trailingIcon={<ArrowRight />} onClick={() => void handleSubmit()}>
+          {submitLabel}
+        </DialogAction>
+      </DialogFooter>
+    </Dialog>
   );
 };
