@@ -13,8 +13,8 @@ import { isOpenAppeal } from "../../../domain/gradeAppeals";
 import type { AdminPanelProps } from "../../../modules/types";
 import { ExamHeaderActions, useOpenStudent } from "../ExamWorkspaceSlots";
 import {
-  ATTENTION_RATE, OUTCOMES, composition, isScored, needsAttention, parseResultsState, sortStudents, studentOutcomes,
-  type ResultsData, type ResultsLayout, type ResultsPerspective,
+  ATTENTION_RATE, OUTCOMES, composition, gradeBand, isScored, needsAttention, parseResultsState, sortStudents, studentOutcomes,
+  type Outcome, type ResultsData, type ResultsLayout, type ResultsPerspective,
 } from "./results/resultsModel";
 import { useResultsData } from "./results/useResultsData";
 import { ResultsHeat } from "./results/ResultsHeat";
@@ -36,6 +36,10 @@ const LAYOUT_ICONS = { tiles: Grid, list: List, table: DataTable } as const;
 const LEGACY_KEYS = ["tab", "grading_view"];
 const TICKS = [0, 0.2, 0.4, 0.6, 0.8, 1];
 const percent = (rate: number) => Math.round(rate * 100);
+const GRADE_LEGEND = [["low", "examWorkspace.results.gradeLow"], ["mid", "examWorkspace.results.gradeMid"],
+  ["pass", "examWorkspace.results.gradePass"], ["high", "examWorkspace.results.gradeHigh"]] as const;
+/** Student columns are 5% of the full score wide. */
+const STUDENT_STEP = 0.05;
 
 type HeroModel = Omit<Parameters<typeof ResultsHero>[0], "loading" | "chart"> & { items: StackItem[]; bars: BarItem[]; step: number;
   ticks: { rate: number; label: string }[]; threshold: { rate: number; label: string }; average: { rate: number; label: string } | null };
@@ -60,12 +64,16 @@ function useHero(view: ResultsPerspective, data: ResultsData, maxTotal: number, 
           { label: t("examWorkspace.results.graded"), value: graded + " / " + data.students.length },
         ],
         chartTitle: t("examWorkspace.results.totalDistribution"),
-        legend: [{ grade: "low", label: t("examWorkspace.results.gradeLow") }, { grade: "mid", label: t("examWorkspace.results.gradeMid") }, { grade: "pass", label: t("examWorkspace.results.gradePass") }, { grade: "high", label: t("examWorkspace.results.gradeHigh") }],
+        // Each band carries its head count, so the split of the class reads without pointing at anything.
+        legend: GRADE_LEGEND.map(([grade, key]) => ({
+          grade, label: t(key),
+          count: (maxTotal > 0 ? totals.filter((total) => gradeBand(total / maxTotal) === grade).length : 0) + " " + t("examWorkspace.results.peopleUnit"),
+        })),
         items: maxTotal > 0 ? scored.map((student) => ({
           id: student.id, rate: (student.total as number) / maxTotal, title: student.name + " · " + formatScoreCompact(student.total),
         })) : [],
         bars: [],
-        step: 0.05,
+        step: STUDENT_STEP,
         ticks: TICKS.map((rate) => ({ rate, label: formatScoreCompact(rate * maxTotal) })),
         threshold: { rate: ATTENTION_RATE, label: t("examWorkspace.results.passLine", { score: formatScoreCompact(line) }) },
         average: average !== null && maxTotal > 0
@@ -227,8 +235,13 @@ export default function ResultsStep({ contest, contestId }: AdminPanelProps) {
       chart={<div data-results-list>
         {view === "students"
           ? <UnitStack items={hero.items} step={hero.step} ticks={hero.ticks} threshold={hero.threshold} average={hero.average}
-            label={hero.chartTitle} highlight={highlight} onHover={setHighlight} onSelect={(id) => openStudent(id)} />
-          : <QuestionBars items={hero.bars} label={hero.chartTitle} highlight={highlight} onHover={setHighlight} onSelect={setOpenQuestion} />}
+            label={hero.chartTitle} highlight={highlight} onHover={setHighlight} onSelect={(id) => openStudent(id)}
+            columnNote={(column, count) => t("examWorkspace.results.columnPeople", {
+              from: formatScoreCompact(column * STUDENT_STEP * maxTotal),
+              to: formatScoreCompact(Math.min(1, (column + 1) * STUDENT_STEP) * maxTotal), count,
+            })} />
+          : <QuestionBars items={hero.bars} label={hero.chartTitle} peopleUnit={t("examWorkspace.results.peopleUnit")}
+            outcomeLabels={Object.fromEntries(OUTCOMES.map((outcome) => [outcome, t("examWorkspace.results.outcome." + outcome)])) as Record<Outcome, string>} highlight={highlight} onHover={setHighlight} onSelect={setOpenQuestion} />}
       </div>} />
     <section className={styles.lower} aria-busy={loading || undefined}>
       {loading ? (

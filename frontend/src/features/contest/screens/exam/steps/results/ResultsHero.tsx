@@ -15,7 +15,7 @@ type ResultsHeroProps = {
   loading: boolean;
   chart: ReactNode;
   chartTitle: string;
-  legend: { grade?: GradeBand; outcome?: Outcome; label: string }[];
+  legend: { grade?: GradeBand; outcome?: Outcome; label: string; count?: string }[];
 };
 
 function Figure({ value, suffix }: Pick<ResultsHeroProps, "value" | "suffix">) {
@@ -55,7 +55,7 @@ export function ResultsHero({ kicker, chip, value, suffix, stats, loading, chart
         <div className={styles.plotHead}>
           <h2>{chartTitle}</h2>
           <ul className={styles.legend}>
-            {legend.map((item) => <li key={item.label} data-grade={item.grade} data-outcome={item.outcome}>{item.label}</li>)}
+            {legend.map((item) => <li key={item.label} data-grade={item.grade} data-outcome={item.outcome}>{item.label}{item.count && <small>{item.count}</small>}</li>)}
           </ul>
         </div>
         {loading ? <SkeletonBlock height={220} /> : chart}

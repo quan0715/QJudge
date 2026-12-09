@@ -46,3 +46,9 @@ it("marks itself busy and hides the figure while loading", () => {
   expect(screen.queryByText("71")).toBeNull();
   expect(screen.queryByTestId("chart")).toBeNull();
 });
+
+it("shows a count beside a legend entry when given", () => {
+  renderHero({ legend: [{ grade: "low", label: "未滿 40%", count: "2 人" }, { grade: "high", label: "80% 以上" }] });
+  expect(screen.getByText("未滿 40%").closest("li")).toHaveTextContent("未滿 40%2 人");
+  expect(screen.getByText("80% 以上").closest("li")).toHaveTextContent(/^80% 以上$/);
+});

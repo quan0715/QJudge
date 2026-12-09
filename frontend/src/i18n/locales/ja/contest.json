@@ -416,7 +416,8 @@
       "gradeMid": "40–59%",
       "gradePass": "60–79%",
       "gradeHigh": "80% 以上",
-      "questionOutcomes": "設問別の解答状況"
+      "questionOutcomes": "設問別の解答状況",
+      "columnPeople": "{{from}}–{{to}} 点 · {{count}} 人"
     },
     "navigation": "試験の手順",
     "types": {

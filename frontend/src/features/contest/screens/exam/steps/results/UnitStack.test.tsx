@@ -69,3 +69,15 @@ it("draws an empty plot without blocks or an average", () => {
   expect(screen.queryAllByRole("button")).toHaveLength(0);
   expect(screen.queryByText("平均 161.2")).toBeNull();
 });
+
+it("names the highlighted block and how many share its column", () => {
+  renderStack({ highlight: "b", columnNote: (column: number, count: number) => "第 " + column + " 欄 " + count + " 人" });
+  const tip = screen.getByRole("tooltip");
+  expect(tip).toHaveTextContent("學生 b · 225");
+  expect(tip).toHaveTextContent("第 18 欄 2 人");
+});
+
+it("shows no count card without a highlight", () => {
+  renderStack({ columnNote: () => "x" });
+  expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+});

@@ -9,7 +9,11 @@ const items: BarItem[] = [
 ];
 
 function renderBars(overrides: Partial<Parameters<typeof QuestionBars>[0]> = {}) {
-  const props = { items, label: "各題作答情形", highlight: null, onHover: vi.fn(), onSelect: vi.fn(), ...overrides };
+  const props = {
+    items, label: "各題作答情形", highlight: null, onHover: vi.fn(), onSelect: vi.fn(),
+    outcomeLabels: { full: "滿分", partial: "部分得分", zero: "0 分", blank: "空白", pending: "待批改" }, peopleUnit: "人",
+    ...overrides,
+  };
   return { ...render(<QuestionBars {...props} />), props };
 }
 
@@ -51,4 +55,16 @@ it("dims the other bars while one is highlighted", () => {
   const { container } = renderBars({ highlight: "q2" });
   expect(container.querySelector("svg")).toHaveAttribute("data-dim", "true");
   expect(bar("第 02 題")).toHaveAttribute("data-hl", "true");
+});
+
+it("lists how many students reached each outcome for the highlighted question", () => {
+  renderBars({ highlight: "q2" });
+  const tip = screen.getByRole("tooltip");
+  expect(tip.querySelector("strong")).toHaveTextContent("02");
+  expect([...tip.querySelectorAll("li")].map((row) => row.textContent)).toEqual(["滿分2 人20%", "0 分4 人40%", "空白4 人40%"]);
+});
+
+it("shows no count card while nothing in the chart is highlighted", () => {
+  renderBars();
+  expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
 });
