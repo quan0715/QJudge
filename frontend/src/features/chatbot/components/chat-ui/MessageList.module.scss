@@ -13,6 +13,91 @@
   position: relative; // For floating button
 }
 
+.mascotTopOverlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 110px;
+  z-index: 12;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  pointer-events: none;
+}
+
+.mascotTopBackdrop {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    var(--cds-background) 0%,
+    transparent 100%
+  );
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  mask-image: linear-gradient(to bottom, #000 50%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 50%, transparent 100%);
+}
+
+.mascotTopStack {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+}
+
+.mascotTopSlot {
+  width: 86px;
+  height: 74px;
+  margin-top: 2px;
+  pointer-events: auto;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+
+  &:active {
+    cursor: grabbing;
+  }
+}
+
+.mascotSparkle {
+  position: absolute;
+  top: 6px;
+  right: 2px;
+  font-size: 13px;
+  line-height: 1;
+  color: var(--cds-interactive, #0f62fe);
+  pointer-events: none;
+  animation: mascotSparkleFloat 1.35s ease-out forwards;
+}
+
+@keyframes mascotSparkleFloat {
+  0% {
+    opacity: 0;
+    transform: translateY(4px) scale(0.7);
+  }
+  20% {
+    opacity: 1;
+    transform: translateY(-2px) scale(1.05);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-18px) scale(0.9);
+  }
+}
+
+.mascotTopName {
+  margin-top: -2px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--cds-text-secondary);
+  letter-spacing: 0.02em;
+}
+
 .list {
   flex: 1;
   box-sizing: border-box;
@@ -27,7 +112,7 @@
   // 不會擋住內部垂直捲動。
   overscroll-behavior: contain;
   touch-action: pan-y;
-  padding: layout.$spacing-05 0 layout.$spacing-06;
+  padding: 102px 0 layout.$spacing-06;
 
   // Center message content within full-width scroll container
   display: flex;

@@ -88,8 +88,15 @@ export function QJudgeCopilotHistory({
 
 export function QJudgeCopilotComposer() {
   const { t } = useTranslation("chatbot");
-  const { docked } = useContext(QJudgeChatPresentationContext);
+  const { docked, onComposingChange } = useContext(
+    QJudgeChatPresentationContext,
+  );
   const composer = useCopilotComposer();
+  const hasDraft = composer.draft.trim().length > 0;
+  useEffect(() => {
+    onComposingChange?.(hasDraft);
+  }, [hasDraft, onComposingChange]);
+  useEffect(() => () => onComposingChange?.(false), [onComposingChange]);
   const run = useCopilotRun();
   const models = useCopilotModels();
   const sessions = useCopilotSessions();

@@ -13,3 +13,25 @@
 .flush[aria-pressed="true"] {
   background: var(--qj-surface-selected);
 }
+
+.avatarIcon,
+.avatarIconCompact {
+  width: 26px;
+  height: 26px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.avatarIcon {
+  margin-left: -4px;
+}
+
+.avatarIconCompact {
+  width: 28px;
+  height: 28px;
+}

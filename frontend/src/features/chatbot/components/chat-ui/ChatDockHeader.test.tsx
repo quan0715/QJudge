@@ -62,6 +62,6 @@ it("hides the menu for a conversation that has not started", () => {
 
 it("shows the title as plain text when there is no other conversation to switch to", () => {
   renderHeader({ sessions: [], currentSessionId: null, title: undefined });
-  expect(screen.queryByRole("button", { name: "AI 助教" })).toBeNull();
-  expect(screen.getByText("AI 助教")).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "小米" })).toBeNull();
+  expect(screen.getByText("小米")).toBeInTheDocument();
 });

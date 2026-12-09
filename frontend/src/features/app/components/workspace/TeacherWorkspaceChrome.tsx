@@ -31,7 +31,7 @@ export function TeacherWorkspaceFrame({ children }: { children: ReactNode }) {
   return (
     <WorkspaceShell omitAppSidebar omitTopNav omitDesktopDock>
       <AppShellSidePanel
-        label={t("workspaceTopNav.aiAssistant", "AI 助教")}
+        label={t("workspaceTopNav.aiAssistant", "小米")}
         content={docked ? <QJudgeChatPanel mode="sidebar" docked onClose={right.close} /> : null}
         width={panelWidth}
         minWidth={DOCKED_PANEL_WIDTH.min}
