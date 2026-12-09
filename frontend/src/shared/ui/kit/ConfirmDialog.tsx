@@ -1,7 +1,5 @@
-import { useRef, type ReactNode } from "react";
-import * as Dialog from "@radix-ui/react-dialog";
-import { Button } from "./Button";
-import styles from "./ConfirmDialog.module.scss";
+import { useId, type ReactNode } from "react";
+import { Dialog, DialogAction, DialogBar, DialogBody, DialogCancel, DialogFooter, DialogTitle } from "./Dialog";
 
 type ConfirmDialogProps = {
   open: boolean;
@@ -16,33 +14,21 @@ type ConfirmDialogProps = {
   confirmTestId?: string;
 };
 
+/** A yes / no question in the shared dialog shell: the title in the bar, the question in the body, cancel and the action in the footer. */
 export function ConfirmDialog({
   open, title, body, confirmLabel, cancelLabel, onConfirm, onCancel, danger, testId, confirmTestId,
 }: ConfirmDialogProps) {
-  const opener = useRef<HTMLElement | null>(null);
+  const bodyId = useId();
   return (
-    <Dialog.Root open={open} onOpenChange={(next) => { if (!next) onCancel(); }}>
-      <Dialog.Portal>
-        <Dialog.Overlay className={styles.overlay} />
-        <Dialog.Content
-          className={styles.dialog}
-          data-testid={testId}
-          onOpenAutoFocus={() => {
-            opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-          }}
-          onCloseAutoFocus={(event) => {
-            event.preventDefault();
-            if (opener.current?.isConnected) opener.current.focus();
-          }}
-        >
-          <Dialog.Title className={styles.title}>{title}</Dialog.Title>
-          <Dialog.Description asChild><div className={styles.body}>{body}</div></Dialog.Description>
-          <div className={styles.actions}>
-            <Button onClick={onCancel}>{cancelLabel}</Button>
-            <Button kind={danger ? "danger" : "primary"} data-testid={confirmTestId} onClick={onConfirm}>{confirmLabel}</Button>
-          </div>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+    <Dialog open={open} onClose={onCancel} size="sm" testId={testId} describedBy={bodyId}>
+      <DialogBar>
+        <DialogTitle>{title}</DialogTitle>
+      </DialogBar>
+      <DialogBody id={bodyId}>{body}</DialogBody>
+      <DialogFooter>
+        <DialogCancel onClick={onCancel}>{cancelLabel}</DialogCancel>
+        <DialogAction kind={danger ? "danger" : "primary"} data-testid={confirmTestId} onClick={onConfirm}>{confirmLabel}</DialogAction>
+      </DialogFooter>
+    </Dialog>
   );
 }
