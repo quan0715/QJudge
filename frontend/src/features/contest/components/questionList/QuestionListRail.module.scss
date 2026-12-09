@@ -136,12 +136,53 @@
   }
 }
 
+/* The handle takes the type icon's place only while the row is hovered or the
+   handle has keyboard focus, so it costs the row no width. */
 .dragHandle {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  left: 12px;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--qj-radius-sm);
+  background: var(--qj-surface-hover);
+  opacity: 0;
   cursor: grab;
   touch-action: none;
+  transform: translateY(-50%);
 
   &:active {
     cursor: grabbing;
+  }
+}
+
+.row[data-child] .dragHandle {
+  left: 28px;
+}
+
+.row[data-active] .dragHandle {
+  background: var(--qj-surface-selected);
+}
+
+.row:hover .dragHandle:not(:disabled),
+.dragHandle:focus-visible {
+  opacity: 1;
+}
+
+.row:hover:has(.dragHandle:not(:disabled)) .icon,
+.row:has(.dragHandle:focus-visible) .icon {
+  visibility: hidden;
+}
+
+/* Without hover the handle stays in the icon's place. */
+@media (hover: none) {
+  .dragHandle:not(:disabled) {
+    opacity: 1;
+  }
+
+  .row:has(.dragHandle:not(:disabled)) .icon {
+    visibility: hidden;
   }
 }
 
