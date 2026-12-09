@@ -98,8 +98,8 @@ export function ClassroomSidebar({
   );
 
   const dayFormat = useMemo(
-    () => new Intl.DateTimeFormat(i18n.language || "zh-TW", { month: "2-digit", day: "2-digit" }),
-    [i18n.language],
+    () => new Intl.DateTimeFormat(i18n?.language || "zh-TW", { month: "2-digit", day: "2-digit" }),
+    [i18n?.language],
   );
 
   const canManageBanks = isPrivileged && (user?.role === "teacher" || user?.role === "admin");

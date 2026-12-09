@@ -63,6 +63,9 @@ vi.mock("@/features/app/components/UserMenu", () => ({ UserMenu: () => null }));
 vi.mock("@/features/app/components/workspace/AiAssistantNavButton", () => ({
   AiAssistantNavButton: () => null,
 }));
+vi.mock("@/features/app/components/workspace/SidebarAccount", () => ({
+  SidebarAccount: () => null,
+}));
 vi.mock("@/shared/brand/BrandLockup", () => ({ BrandLockup: () => null }));
 vi.mock("@/features/contest/hooks", () => ({
   useContestRuntimeMode: () => ({ isRuntime: false, isPreview: false }),

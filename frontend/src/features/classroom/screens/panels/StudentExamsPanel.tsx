@@ -43,7 +43,7 @@ export const StudentExamsPanel: React.FC<StudentExamsPanelProps> = ({
   onViewAnnouncement,
 }) => {
   const { t, i18n } = useTranslation("classroom");
-  const language = i18n.language || "zh-TW";
+  const language = i18n?.language || "zh-TW";
 
   const groups = useMemo(
     () => groupClassroomExams(classroom.contests, nowMs),

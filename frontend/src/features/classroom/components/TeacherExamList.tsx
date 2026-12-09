@@ -13,7 +13,7 @@ const sections = [
 export function TeacherExamList({ contests, nowMs, onOpen }: Props) {
   const { t, i18n } = useTranslation("classroom");
   const groups = groupClassroomExams(contests, nowMs);
-  const language = i18n.language || "zh-TW";
+  const language = i18n?.language || "zh-TW";
   const monthFormat = new Intl.DateTimeFormat(language, { month: "short" });
   const dateFormat = new Intl.DateTimeFormat(language, { month: "numeric", day: "numeric" });
   const timeFormat = new Intl.DateTimeFormat(language, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
