@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => ({
   updateContestProblemScore: vi.fn(),
   refreshContest: vi.fn(),
   showToast: vi.fn(),
+  discardPending: vi.fn(),
 }));
 
 vi.mock("@/infrastructure/api/repositories", () => ({
@@ -52,12 +53,12 @@ vi.mock("./EmbeddedProblemEditor", () => ({
     orderLabel: string;
     nextLabel?: string;
     onNavigate?: (dir: "prev" | "next") => void;
-    onDelete?: () => void;
+    onDelete?: (discardPending?: () => void) => void;
     listSaveStatus?: string;
   }) => (
     <div data-testid="embedded-editor" data-problem={contestProblemId} data-list-status={listSaveStatus}>
       <span>{`${orderLabel}. Active Problem`}</span>
-      <button type="button" onClick={() => onDelete?.()}>mock delete</button>
+      <button type="button" onClick={() => onDelete?.(mocks.discardPending)}>mock delete</button>
       {nextLabel && (
         <button type="button" onClick={() => onNavigate?.("next")}>
           {`下一題 ${nextLabel}`}
@@ -68,8 +69,30 @@ vi.mock("./EmbeddedProblemEditor", () => ({
 }));
 
 vi.mock("./QuestionBankImportModal", () => ({
-  default: ({ open, category }: { open: boolean; category: string }) =>
-    open ? <div role="dialog" aria-label="bank import" data-category={category} /> : null,
+  default: ({
+    open,
+    category,
+    onConfirm,
+  }: {
+    open: boolean;
+    category: string;
+    onConfirm: (items: Array<{ questionBankId: string; questionId: string; title: string }>) => Promise<void>;
+  }) =>
+    open ? (
+      <div role="dialog" aria-label="bank import" data-category={category}>
+        <button
+          type="button"
+          onClick={() =>
+            void onConfirm([
+              { questionBankId: "b1", questionId: "q1", title: "One" },
+              { questionBankId: "b1", questionId: "q2", title: "Two" },
+            ])
+          }
+        >
+          mock import
+        </button>
+      </div>
+    ) : null,
 }));
 
 vi.mock("react-i18next", () => ({
@@ -151,6 +174,26 @@ describe("CodingTestEditorLayout", () => {
     expect(screen.getByRole("dialog", { name: "bank import" })).toHaveAttribute("data-category", "coding");
   });
 
+  it("imports picked bank problems in one request and opens the last one", async () => {
+    mocks.importContestProblemsFromBank.mockResolvedValue(undefined);
+    const imported = [
+      ...problems,
+      { id: "p4", problemId: "prob4", label: "D", title: "One", order: 3, maxScore: 100 },
+      { id: "p5", problemId: "prob5", label: "E", title: "Two", order: 4, maxScore: 100 },
+    ];
+    mocks.getContest.mockResolvedValue(makeContest(imported));
+    render(<CodingTestEditorLayout contestId="c1" contest={makeContest(problems)} header={null} />);
+    fireEvent.click(screen.getByRole("button", { name: "新增題目" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "從題庫匯入…" }));
+    fireEvent.click(screen.getByRole("button", { name: "mock import" }));
+    await waitFor(() => expect(screen.getByTestId("embedded-editor")).toHaveAttribute("data-problem", "p5"));
+    expect(mocks.importContestProblemsFromBank).toHaveBeenCalledTimes(1);
+    expect(mocks.importContestProblemsFromBank).toHaveBeenCalledWith("c1", [
+      { question_bank_id: "b1", question_id: "q1" },
+      { question_bank_id: "b1", question_id: "q2" },
+    ]);
+  });
+
   it("asks with the submission count before deleting", async () => {
     const submitted = [{ ...problems[0], submissionCount: 3 }, problems[1]];
     mocks.removeContestProblem.mockResolvedValue(undefined);
@@ -160,6 +203,43 @@ describe("CodingTestEditorLayout", () => {
     expect(dialog).toHaveTextContent("已有 3 份提交，刪除後會一併移除。");
     fireEvent.click(within(dialog).getByRole("button", { name: /刪除$/ }));
     await waitFor(() => expect(mocks.removeContestProblem).toHaveBeenCalledWith("c1", "p1"));
+  });
+
+  it("drops unsent edits and selects the next problem after a delete", async () => {
+    mocks.removeContestProblem.mockResolvedValue(undefined);
+    mocks.getContest.mockResolvedValue(makeContest([problems[0], problems[2]]));
+    render(<CodingTestEditorLayout contestId="c1" contest={makeContest(problems)} header={null} />);
+    fireEvent.click(screen.getByRole("button", { name: "下一題 B" }));
+    fireEvent.click(screen.getByRole("button", { name: "mock delete" }));
+    const dialog = await screen.findByRole("dialog", { name: "刪除這題" });
+    fireEvent.click(within(dialog).getByRole("button", { name: /刪除$/ }));
+    await waitFor(() => expect(mocks.removeContestProblem).toHaveBeenCalledWith("c1", "p2"));
+    expect(mocks.discardPending).toHaveBeenCalled();
+    await waitFor(() => expect(screen.getByTestId("embedded-editor")).toHaveAttribute("data-problem", "p3"));
+  });
+
+  it("selects the previous problem after deleting the last one", async () => {
+    mocks.removeContestProblem.mockResolvedValue(undefined);
+    mocks.getContest.mockResolvedValue(makeContest([problems[0], problems[1]]));
+    render(<CodingTestEditorLayout contestId="c1" contest={makeContest(problems)} header={null} />);
+    fireEvent.click(screen.getByRole("button", { name: "下一題 B" }));
+    fireEvent.click(screen.getByRole("button", { name: "下一題 C" }));
+    fireEvent.click(screen.getByRole("button", { name: "mock delete" }));
+    const dialog = await screen.findByRole("dialog", { name: "刪除這題" });
+    fireEvent.click(within(dialog).getByRole("button", { name: /刪除$/ }));
+    await waitFor(() => expect(mocks.removeContestProblem).toHaveBeenCalledWith("c1", "p3"));
+    await waitFor(() => expect(screen.getByTestId("embedded-editor")).toHaveAttribute("data-problem", "p2"));
+  });
+
+  it("tells the teacher when a delete fails", async () => {
+    mocks.removeContestProblem.mockRejectedValue(new Error("boom"));
+    render(<CodingTestEditorLayout contestId="c1" contest={makeContest(problems)} header={null} />);
+    fireEvent.click(screen.getByRole("button", { name: "mock delete" }));
+    const dialog = await screen.findByRole("dialog", { name: "刪除這題" });
+    fireEvent.click(within(dialog).getByRole("button", { name: /刪除$/ }));
+    await waitFor(() =>
+      expect(mocks.showToast).toHaveBeenCalledWith(expect.objectContaining({ kind: "error", title: "刪除失敗" })),
+    );
   });
 
   it("shows list saves in the editor header, not in the list", async () => {

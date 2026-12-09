@@ -106,6 +106,9 @@ export default function WorkbenchEditScreen({
   const railTitle = t("examWorkspace.sidebar.compose", "題目編輯");
   const { showToast } = useToast();
   const [params, setParams] = useSearchParams();
+  // A selection written after an awaited save must build on the URL as it is then, not as it was on click.
+  const latestParams = useRef(params);
+  latestParams.current = params;
   const [paper, setPaper] = useState<ExamPaper | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [checksOpen, setChecksOpen] = useState(false);
@@ -225,8 +228,8 @@ export default function WorkbenchEditScreen({
   const writeSelection = useCallback(
     (id: string, tab?: QuestionEditorTabId) => {
       setParams(
-        (prev) => {
-          const next = new URLSearchParams(prev);
+        () => {
+          const next = new URLSearchParams(latestParams.current);
           next.set("edit_item", id);
           if (tab) next.set("edit_tab", tab);
           return next;
@@ -544,10 +547,16 @@ export default function WorkbenchEditScreen({
         : undefined;
   const parentRow =
     selectedRow?.kind === "child" ? rows.find((row) => row.key === selectedRow.blockId) : undefined;
-  const questionRows = rows.filter((row) => row.kind !== "group");
-  const questionIndex = questionRows.findIndex((row) => row.key === currentQuestion?.id);
-  const previousQuestion = questionRows[questionIndex - 1];
-  const nextQuestion = questionRows[questionIndex + 1];
+  // Prev/next walks every question; a group joins the walk only while its own page is open.
+  const pageId = currentQuestion?.id ?? (currentBlock?.kind === "group" ? currentBlock.id : undefined);
+  const pageRows = rows.filter((row) => row.kind !== "group" || row.key === pageId);
+  const pageIndex = pageRows.findIndex((row) => row.key === pageId);
+  const previousQuestion = pageIndex >= 0 ? pageRows[pageIndex - 1] : undefined;
+  const nextQuestion = pageIndex >= 0 ? pageRows[pageIndex + 1] : undefined;
+  const navigate = (direction: "prev" | "next") => {
+    const target = direction === "prev" ? previousQuestion : nextQuestion;
+    if (target) void select(target.key);
+  };
 
   return (
     <div className={styles.root} data-rail-docked={railDocked || undefined}>
@@ -609,17 +618,16 @@ export default function WorkbenchEditScreen({
                 onBack={parentRow ? () => void select(parentRow.key) : undefined}
                 prevLabel={previousQuestion?.label}
                 nextLabel={nextQuestion?.label}
-                onNavigate={(direction) => {
-                  const target =
-                    direction === "prev" ? previousQuestion : nextQuestion;
-                  if (target) void select(target.key);
-                }}
+                onNavigate={navigate}
               />
             ) : currentBlock?.kind === "group" ? (
               <WorkbenchGroupEditor
                 key={currentBlock.id}
                 block={currentBlock}
                 label={rows.find((r) => r.key === currentBlock.id)?.label ?? ""}
+                prevLabel={previousQuestion?.label}
+                nextLabel={nextQuestion?.label}
+                onNavigate={navigate}
                 childLabels={
                   new Map(
                     rows

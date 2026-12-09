@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { QuestionScoreInput } from "./QuestionScoreInput";
 
@@ -41,5 +41,23 @@ describe("QuestionScoreInput", () => {
     render(<QuestionScoreInput id="p" value="5" onChange={onChange} />);
     fireEvent.change(screen.getByRole("spinbutton", { name: "配分" }), { target: { value: "7.5" } });
     expect(onChange).toHaveBeenCalledWith("7.5");
+  });
+
+  it("keeps the committed score while it saves", async () => {
+    let finish: () => void = () => {};
+    const onCommit = vi.fn(() => new Promise<void>((resolve) => { finish = resolve; }));
+    const { input } = renderInput(onCommit);
+    fireEvent.change(input, { target: { value: "20" } });
+    fireEvent.blur(input);
+    expect(input).toHaveValue(20);
+    await act(async () => finish());
+  });
+
+  it("goes back to the saved score when the save fails", async () => {
+    const onCommit = vi.fn().mockRejectedValue(new Error("nope"));
+    const { input } = renderInput(onCommit);
+    fireEvent.change(input, { target: { value: "20" } });
+    fireEvent.blur(input);
+    await waitFor(() => expect(input).toHaveValue(10));
   });
 });

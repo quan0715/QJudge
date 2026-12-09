@@ -39,10 +39,6 @@ interface CodingTestEditorLayoutProps {
   workspace?: boolean;
 }
 
-type SourceItem =
-  | { kind: "bank_question"; questionBankId: string; questionId: string }
-  | { kind: "coding_template"; title: string };
-
 const PLACEHOLDER_PROBLEM_TITLE = /^test\s*-\s*q\d+$/i;
 
 const problemDisplayTitle = (problem: ContestProblemSummary): string => {
@@ -314,36 +310,40 @@ const CodingTestEditorLayout: React.FC<CodingTestEditorLayoutProps> = ({
     ],
   );
 
-  const handleInsertFromSource = useCallback(
-    async (targetIndex: number, sourceItem: SourceItem) => {
-      if (sourceItem.kind === "bank_question") {
-        await insertImportedProblemAt(targetIndex, async () => {
-          await listSave.track(() =>
-            importContestProblemsFromBank(contestId, [
-              {
-                question_bank_id: sourceItem.questionBankId,
-                question_id: sourceItem.questionId,
-              },
-            ]),
-          );
-        });
-      } else if (sourceItem.kind === "coding_template") {
-        await insertImportedProblemAt(targetIndex, async () => {
-          await listSave.track(() =>
-            createContestProblem(contestId, { title: sourceItem.title }),
-          );
-        });
+  /** Bank picks are appended in one request, then the last one opens. */
+  const handleImportFromBank = useCallback(
+    async (items: Array<{ questionBankId: string; questionId: string }>) => {
+      if (items.length === 0) return;
+      const beforeIds = new Set(orderedProblems.map((problem) => problem.id));
+      try {
+        await listSave.track(() =>
+          importContestProblemsFromBank(
+            contestId,
+            items.map((item) => ({
+              question_bank_id: item.questionBankId,
+              question_id: item.questionId,
+            })),
+          ),
+        );
+        await refreshContest();
+        const latest = await fetchLatestProblems();
+        setOrderedProblems(latest);
+        const added = latest.filter((problem) => !beforeIds.has(problem.id));
+        if (added.length > 0) setSelectedId(added[added.length - 1].id);
+      } catch (error) {
+        console.error("Failed to import coding problems from bank", error);
+        showToast({ kind: "error", title: t("examEditor.addFailed", "新增失敗") });
+        await refreshAfterListMutation();
       }
     },
-    [contestId, insertImportedProblemAt, listSave],
+    [contestId, fetchLatestProblems, listSave, orderedProblems, refreshAfterListMutation, refreshContest, showToast, t],
   );
 
   const handleAddTemplate = useCallback(() => {
-    void handleInsertFromSource(orderedProblems.length, {
-      kind: "coding_template",
-      title: "Hello World",
+    void insertImportedProblemAt(orderedProblems.length, async () => {
+      await listSave.track(() => createContestProblem(contestId, { title: "Hello World" }));
     });
-  }, [handleInsertFromSource, orderedProblems.length]);
+  }, [contestId, insertImportedProblemAt, listSave, orderedProblems.length]);
 
   const handleDuplicateCodingProblemExcerpt = useCallback(
     async (problemId: string) => {
@@ -449,7 +449,7 @@ const CodingTestEditorLayout: React.FC<CodingTestEditorLayoutProps> = ({
                 }}
                 onScoreChange={(maxScore) => handleScoreChange(selectedProblem.id, maxScore)}
                 onDuplicate={() => handleDuplicateCodingProblemExcerpt(selectedProblem.problemId)}
-                onDelete={async () => {
+                onDelete={async (discardPending) => {
                   const accepted = await confirm(
                     buildQuestionDeleteConfirm(t, {
                       count: selectedProblem.submissionCount ?? 0,
@@ -457,7 +457,19 @@ const CodingTestEditorLayout: React.FC<CodingTestEditorLayoutProps> = ({
                     }),
                   );
                   if (!accepted) return;
-                  await listSave.track(() => removeContestProblem(contestId, selectedProblem.id));
+                  discardPending();
+                  const neighbour = nextProblem ?? prevProblem;
+                  try {
+                    await listSave.track(() => removeContestProblem(contestId, selectedProblem.id));
+                  } catch (error) {
+                    showToast({
+                      kind: "error",
+                      title: t("examEditor.deleteFailed", "刪除失敗"),
+                      subtitle: error instanceof Error ? error.message : undefined,
+                    });
+                    return;
+                  }
+                  setSelectedId(neighbour?.id ?? null);
                   await refreshAfterListMutation();
                 }}
                 listSaveStatus={listSave.status}
@@ -525,13 +537,7 @@ const CodingTestEditorLayout: React.FC<CodingTestEditorLayoutProps> = ({
         onClose={() => setBankImportOpen(false)}
         onConfirm={async (items) => {
           setBankImportOpen(false);
-          for (const item of items) {
-            await handleInsertFromSource(orderedProblems.length, {
-              kind: "bank_question",
-              questionBankId: item.questionBankId,
-              questionId: item.questionId,
-            });
-          }
+          await handleImportFromBank(items);
         }}
       />
       <ConfirmModal {...modalProps} />

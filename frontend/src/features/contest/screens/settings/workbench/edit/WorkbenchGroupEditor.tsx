@@ -19,6 +19,9 @@ export interface WorkbenchGroupEditorProps {
   actions: WorkbenchEditActions;
   saveStatus: ToolbarSaveStatus;
   registerFlush?: (flush: (() => Promise<void>) | null) => void;
+  prevLabel?: string;
+  nextLabel?: string;
+  onNavigate?: (direction: "prev" | "next") => void;
 }
 
 export function WorkbenchGroupEditor({
@@ -29,6 +32,9 @@ export function WorkbenchGroupEditor({
   actions,
   saveStatus,
   registerFlush,
+  prevLabel,
+  nextLabel,
+  onNavigate,
 }: WorkbenchGroupEditorProps) {
   const { t } = useTranslation("contest");
   const [form, setForm] = useState(() => ({
@@ -184,6 +190,9 @@ export function WorkbenchGroupEditor({
       onDelete={() => void actions.remove(block.id)}
       deleteLabel={t("workbench.edit.deleteGroup", "刪除題組")}
       tabs={[{ id: "content", content }]}
+      prevLabel={prevLabel}
+      nextLabel={nextLabel}
+      onNavigate={onNavigate}
     />
   );
 }

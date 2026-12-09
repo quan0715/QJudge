@@ -29,7 +29,7 @@ interface CodingProblemTabbedEditorProps {
   onNavigate?: (direction: "prev" | "next") => void;
   onScoreChange?: (score: number) => Promise<void>;
   onSaveToBankSuccess?: () => void;
-  onDelete?: () => Promise<void>;
+  onDelete?: (discardPending: () => void) => Promise<void>;
   onDuplicate?: () => void | Promise<void>;
   /** Saves the question list made (moves, scores), shown with the problem's own saves. */
   listSaveStatus?: ToolbarSaveStatus;
@@ -97,14 +97,14 @@ const CodingProblemTabbedEditor: React.FC<CodingProblemTabbedEditorProps> = ({
           inBank ? t("examEditor.saveToBankAlreadyInBank", "此題已收錄至題庫") : undefined
         }
         onDuplicate={onDuplicate ? () => void onDuplicate() : undefined}
-        onDelete={onDelete ? () => void onDelete() : undefined}
+        onDelete={onDelete ? () => void onDelete(autoSave.discardPending) : undefined}
         score={
           onScoreChange ? (
             <QuestionScoreInput
               id={`coding-score-${contestProblemId}`}
               value={score ?? 100}
               integerOnly
-              onCommit={(next) => void onScoreChange(next).catch(() => {})}
+              onCommit={onScoreChange}
             />
           ) : undefined
         }

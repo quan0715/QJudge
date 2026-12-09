@@ -21,6 +21,8 @@ export interface FieldAutoSaveReturn {
   saveField: (field: string, value: unknown) => Promise<void>;
   debouncedSaveField: (field: string, value: unknown) => void;
   cancelPendingSave: (field: string) => void;
+  /** Drops every save not yet sent, e.g. when the item being edited is deleted. */
+  discardPending: () => void;
   retrySave: (field: string) => void;
   hasPendingChanges: boolean;
 }
@@ -113,6 +115,20 @@ export function useFieldAutoSave(options: FieldAutoSaveOptions): FieldAutoSaveRe
     }
   }, [queue, update, flush]);
 
+  const discardPending = useCallback(() => {
+    for (const timer of queue.timers.values()) clearTimeout(timer);
+    queue.timers.clear();
+    const fields = [...queue.pending.keys()];
+    queue.pending.clear();
+    if (queue.active && fields.length > 0) {
+      setFieldStates(previous => {
+        const next = { ...previous };
+        for (const field of fields) delete next[field];
+        return next;
+      });
+    }
+  }, [queue]);
+
   const flushPending = useCallback(async () => {
     for (const field of queue.pending.keys()) {
       cancelPendingSave(field);
@@ -127,7 +143,7 @@ export function useFieldAutoSave(options: FieldAutoSaveOptions): FieldAutoSaveRe
     status => states.some(state => state.status === status),
   ) ?? "idle";
   return {
-    fieldStates, globalStatus, flushPending, saveField, debouncedSaveField, cancelPendingSave, retrySave,
+    fieldStates, globalStatus, flushPending, saveField, debouncedSaveField, cancelPendingSave, discardPending, retrySave,
     hasPendingChanges: states.some(state => state.status === "saving" || state.status === "error"),
   };
 }

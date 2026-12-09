@@ -27,7 +27,8 @@ interface EmbeddedProblemEditorProps {
   nextLabel?: string;
   onNavigate?: (direction: "prev" | "next") => void;
   onScoreChange?: (score: number) => Promise<void>;
-  onDelete?: () => Promise<void>;
+  /** Deletes the problem; call discardPending once confirmed so unsent edits are not saved to it. */
+  onDelete?: (discardPending: () => void) => Promise<void>;
   onDuplicate?: () => void | Promise<void>;
   onSaveToBankSuccess?: () => void | Promise<void>;
   listSaveStatus?: ToolbarSaveStatus;

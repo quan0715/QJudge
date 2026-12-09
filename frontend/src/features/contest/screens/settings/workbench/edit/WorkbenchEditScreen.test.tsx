@@ -238,6 +238,29 @@ describe("edit container", () => {
     );
     expect(mocks.rail?.activeKey).toBe("c2");
   });
+  it("walks from a group page to the question before it and to its first child", async () => {
+    await setup("edit_item=g");
+    expect(await screen.findByRole("textbox", { name: "共同題幹" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^上一題 1/ })).toBeEnabled();
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "下一題 2(a)." })); });
+    await waitFor(() => expect(mocks.rail?.activeKey).toBe("c1"));
+  });
+  it("keeps a tab picked while the previous question is still saving", async () => {
+    let finishSave: () => void = () => {};
+    mocks.updateExamPaperBlock.mockImplementationOnce(
+      () => new Promise<void>((resolve) => { finishSave = resolve; }),
+    );
+    await setup("edit_item=c1");
+    fireEvent.change(screen.getByRole("textbox", { name: "題目敘述" }), {
+      target: { value: "Saved before switching" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "下一題 2(b)." }));
+    await waitFor(() => expect(mocks.updateExamPaperBlock).toHaveBeenCalled());
+    fireEvent.click(screen.getByRole("tab", { name: "評分" }));
+    await act(async () => finishSave());
+    await waitFor(() => expect(mocks.rail?.activeKey).toBe("c2"));
+    expect(screen.getByTestId("current-location").textContent).toContain("edit_tab=grading");
+  });
   it("opens a child publish issue inside its group and highlights the answer field", async () => {
     const paper = paperFixture();
     paper.questions[2].correctAnswer = null;
@@ -314,7 +337,7 @@ describe("edit container", () => {
     );
     await waitFor(() => expect(mocks.rail?.activeKey).toBe("g"));
     expect(
-      screen.getByRole("textbox", { name: "共同題幹" }),
+      await screen.findByRole("textbox", { name: "共同題幹" }),
     ).toBeInTheDocument();
     await waitFor(() =>
       expect(screen.queryByRole("textbox", { name: "題目敘述" })).toBeNull(),

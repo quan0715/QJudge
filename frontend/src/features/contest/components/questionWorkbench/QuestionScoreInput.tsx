@@ -11,8 +11,8 @@ export interface QuestionScoreInputProps {
   invalidText?: string;
   /** Called on every keystroke (paper drafts). */
   onChange?(value: string): void;
-  /** Called on blur with a valid, changed value (coding problems). */
-  onCommit?(value: number): void;
+  /** Called on blur with a valid, changed value (coding problems); the value shows until it settles. */
+  onCommit?(value: number): void | Promise<unknown>;
 }
 
 export function QuestionScoreInput({
@@ -26,13 +26,18 @@ export function QuestionScoreInput({
 }: QuestionScoreInputProps) {
   const { t } = useTranslation("contest");
   const [draft, setDraft] = useState<string | null>(null);
+  const [saving, setSaving] = useState<number | null>(null);
 
   const commit = () => {
     if (!onCommit || draft === null) return;
     const next = Number(draft);
     const valid = integerOnly ? Number.isInteger(next) && next > 0 : next > 0;
     setDraft(null);
-    if (valid && next !== Number(value)) onCommit(next);
+    if (!valid || next === Number(value)) return;
+    setSaving(next);
+    void Promise.resolve(onCommit(next))
+      .catch(() => {})
+      .finally(() => setSaving(null));
   };
 
   return (
@@ -47,7 +52,7 @@ export function QuestionScoreInput({
           min={integerOnly ? 1 : 0}
           step={integerOnly ? 1 : "any"}
           className={styles.scoreInput}
-          value={draft ?? value}
+          value={draft ?? saving ?? value}
           aria-invalid={invalid || undefined}
           onChange={(event) => {
             if (onCommit) setDraft(event.target.value);
