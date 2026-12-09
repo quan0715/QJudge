@@ -96,7 +96,7 @@ export function ResultsHeat({ data, ranked, appealing, maxTotal, onOpenQuestion,
 
   const legend = coding
     ? [["ac", "legendAccepted"], ["partial", "legendPartialPass"], ["fail", "legendFailed"], ["pending", "legendPending"]]
-    : [["empty", "legendUnanswered"], ["ungraded", "legendUngraded"], ["scored:low", "gradeLow"], ["scored:mid", "gradeMid"], ["scored:pass", "gradePass"]];
+    : [["empty", "legendUnanswered"], ["ungraded", "legendUngraded"], ["scored:low", "gradeLow"], ["scored:mid", "gradeMid"], ["scored:pass", "gradePass"], ["scored:high", "gradeHigh"]];
 
   return (
     <div className={styles.root}>

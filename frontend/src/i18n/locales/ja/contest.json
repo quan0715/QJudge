@@ -423,7 +423,8 @@
       },
       "gradeLow": "40% 未満",
       "gradeMid": "40–59%",
-      "gradePass": "60% 以上"
+      "gradePass": "60–79%",
+      "gradeHigh": "80% 以上"
     },
     "navigation": "試験の手順",
     "types": {

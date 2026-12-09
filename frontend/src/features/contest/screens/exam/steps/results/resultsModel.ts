@@ -164,14 +164,15 @@ export function tileSpan(maxScore: number, scores: number[]): 1 | 2 {
   return median > 0 && maxScore >= median * 2 ? 2 : 1;
 }
 
-export type GradeBand = "low" | "mid" | "pass";
+export type GradeBand = "low" | "mid" | "pass" | "high";
 
-/** Below 40% is low, up to the pass line is mid, the pass line and up passes; no rate, no band. */
+/** Below 40% is low, up to the pass line is mid, the pass line to 80% passes, 80% and up is high; no rate, no band. */
 export function gradeBand(rate: number | null): GradeBand | undefined {
   if (rate === null || Number.isNaN(rate)) return undefined;
   if (rate < 0.4) return "low";
   if (rate < ATTENTION_RATE) return "mid";
-  return "pass";
+  if (rate < 0.8) return "pass";
+  return "high";
 }
 
 export type RateTone = "low" | "mid" | "high";

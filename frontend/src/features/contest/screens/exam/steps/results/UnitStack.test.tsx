@@ -33,7 +33,7 @@ it("renders one block per item named by its title", () => {
 it("colours each block by its grade band", () => {
   renderStack();
   expect(screen.getByRole("button", { name: "學生 a · 125" })).toHaveAttribute("data-grade", "mid");
-  expect(screen.getByRole("button", { name: "學生 b · 225" })).toHaveAttribute("data-grade", "pass");
+  expect(screen.getByRole("button", { name: "學生 b · 225" })).toHaveAttribute("data-grade", "high");
 });
 
 it("selects on click and Enter and reports hover", () => {

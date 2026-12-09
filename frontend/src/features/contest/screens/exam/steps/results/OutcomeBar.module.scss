@@ -1,7 +1,7 @@
 @use "grades";
 
 $outcome-fills: (
-  full: grades.mark(pass),
+  full: grades.mark(high),
   partial: grades.mark(mid),
   zero: grades.mark(low),
   blank: var(--qj-border-strong),

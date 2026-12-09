@@ -148,7 +148,7 @@ $ease-out: cubic-bezier(0.2, 0, 0, 1);
     background: var(--qj-text-muted);
   }
 
-  @each $band in (low, mid, pass) {
+  @each $band in grades.$bands {
     .tile[data-grade="#{$band}"] & i {
       background: grades.mark($band);
     }
