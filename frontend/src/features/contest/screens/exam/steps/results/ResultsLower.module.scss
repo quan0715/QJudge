@@ -32,7 +32,7 @@ $ease-out: cubic-bezier(0.2, 0, 0, 1);
   }
 
   &[aria-current="true"],
-  &[aria-selected="true"] {
+  &[data-selected] {
     box-shadow: inset 0 0 0 2px var(--qj-brand);
   }
 
@@ -338,5 +338,31 @@ $ease-out: cubic-bezier(0.2, 0, 0, 1);
   &[data-tone="none"] {
     background: transparent;
     color: var(--qj-text-muted);
+  }
+}
+
+.listLegend {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0 16px 12px;
+}
+
+/* The name opens the student; the row around it does too, for the pointer. */
+.rowLink {
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 500;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--qj-brand);
+    outline-offset: 2px;
   }
 }
