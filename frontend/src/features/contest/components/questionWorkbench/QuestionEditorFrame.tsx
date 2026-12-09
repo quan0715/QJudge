@@ -16,6 +16,8 @@ export interface QuestionEditorFrameProps {
   onSaveToBank?: () => void;
   saveToBankDisabledReason?: string;
   onDelete?: () => void;
+  /** Defaults to 刪除這題. */
+  deleteLabel?: string;
   score?: ReactNode;
   /** Only the tabs that have content for this question. */
   tabs: QuestionEditorTab[];
@@ -39,6 +41,7 @@ export function QuestionEditorFrame({
   onSaveToBank,
   saveToBankDisabledReason,
   onDelete,
+  deleteLabel: deleteLabelProp,
   score,
   tabs,
   footer,
@@ -58,7 +61,7 @@ export function QuestionEditorFrame({
   };
   const saveToBankLabel = t("workbench.edit.saveToBank", "收錄到題庫");
   const duplicateLabel = t("workbench.edit.duplicate", "複製這題");
-  const deleteLabel = t("workbench.edit.deleteQuestion", "刪除這題");
+  const deleteLabel = deleteLabelProp ?? t("workbench.edit.deleteQuestion", "刪除這題");
 
   return (
     <article className={styles.editor}>
@@ -104,26 +107,36 @@ export function QuestionEditorFrame({
         </div>
       </header>
 
-      <div className={styles.tabBarRow}>
-        <div role="tablist" aria-label={t("examEditor.problemEditTabs", "題目編輯分頁")} className={styles.tabBar}>
-          {ordered.map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              data-navigation=""
-              aria-selected={active === tab.id}
-              className={styles.tabButton}
-              onClick={() => setActive(tab.id)}
-            >
-              {tabLabel[tab.id]}
-            </button>
-          ))}
+      {(ordered.length > 1 || score) && (
+        <div className={styles.tabBarRow}>
+          {ordered.length > 1 ? (
+            <div role="tablist" aria-label={t("examEditor.problemEditTabs", "題目編輯分頁")} className={styles.tabBar}>
+              {ordered.map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  data-navigation=""
+                  aria-selected={active === tab.id}
+                  className={styles.tabButton}
+                  onClick={() => setActive(tab.id)}
+                >
+                  {tabLabel[tab.id]}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <span />
+          )}
+          {score}
         </div>
-        {score}
-      </div>
+      )}
 
-      <div role="tabpanel" aria-label={tabLabel[active]} className={styles.tabPanel}>
+      <div
+        role={ordered.length > 1 ? "tabpanel" : undefined}
+        aria-label={ordered.length > 1 ? tabLabel[active] : undefined}
+        className={styles.tabPanel}
+      >
         {ordered.find((tab) => tab.id === active)?.content}
       </div>
 

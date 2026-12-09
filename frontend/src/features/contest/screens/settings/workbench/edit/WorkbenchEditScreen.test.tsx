@@ -190,19 +190,23 @@ describe("edit container", () => {
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "下一題 2(a)." })); });
     await waitFor(() => expect(screen.getByRole("textbox", { name: "題目敘述" })).toHaveValue("Prompt c1"));
   });
-  it("opens a linked child inside its group", async () => {
+  it("opens a child question as a full page", async () => {
     await setup("edit_item=c1");
     const main = screen.getByRole("main");
-    expect(within(main).getByRole("textbox", { name: "共同題幹" })).toHaveValue(
-      "Shared stem",
-    );
-    expect(within(main).getByRole("textbox", { name: "題目敘述" })).toHaveValue(
-      "Prompt c1",
-    );
+    expect(within(main).getByRole("heading", { level: 1 })).toHaveTextContent("2(a).");
+    expect(within(main).getByRole("textbox", { name: "題目敘述" })).toHaveValue("Prompt c1");
+    expect(within(main).queryByRole("textbox", { name: "共同題幹" })).toBeNull();
     expect(mocks.rail?.activeKey).toBe("c1");
-    expect(
-      within(main).getByRole("navigation", { name: "子題導覽" }),
-    ).toBeInTheDocument();
+    fireEvent.click(within(main).getByRole("button", { name: "回到 2." }));
+    await waitFor(() => expect(mocks.rail?.activeKey).toBe("g"));
+    expect(screen.getByRole("textbox", { name: "共同題幹" })).toHaveValue("Shared stem");
+  });
+  it("walks prev and next through group children", async () => {
+    await setup("edit_item=c1");
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "下一題 2(b)." })); });
+    await waitFor(() => expect(mocks.rail?.activeKey).toBe("c2"));
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: /^下一題 3/ })); });
+    await waitFor(() => expect(mocks.rail?.activeKey).toBe("q2"));
   });
   it("waits for the open child to save before jumping to another child", async () => {
     let finishSave: () => void = () => {};
@@ -216,7 +220,7 @@ describe("edit container", () => {
     const saved = paperFixture();
     saved.questions[1].prompt = "Saved before switching";
     mocks.getExamPaper.mockResolvedValue(saved);
-    fireEvent.click(screen.getByRole("button", { name: "編輯 2(b)." }));
+    fireEvent.click(screen.getByRole("button", { name: "下一題 2(b)." }));
     await waitFor(() =>
       expect(mocks.updateExamPaperBlock).toHaveBeenCalledWith(
         "c1", "c1",
@@ -251,21 +255,19 @@ describe("edit container", () => {
       ),
     );
     await screen.findByRole("navigation", { name: "發布前檢查導覽" });
-    expect(await screen.findByRole("textbox", { name: "共同題幹" })).toHaveValue(
-      "Shared stem",
+    await waitFor(() =>
+      expect(screen.getByRole("textbox", { name: "題目敘述" })).toHaveValue("Prompt c2"),
     );
-    expect(screen.getByRole("textbox", { name: "題目敘述" })).toHaveValue("Prompt c2");
+    expect(screen.queryByRole("textbox", { name: "共同題幹" })).toBeNull();
     expect(
       within(screen.getByRole("region", { name: "選項與正確答案" })).getByText(
         "改好後這一項會自動消失",
       ),
     ).toBeInTheDocument();
   });
-  it("reorders children within the group editor", async () => {
+  it("reorders children from the question list", async () => {
     await setup("edit_item=c1");
-    fireEvent.click(
-      within(screen.getByRole("main")).getByRole("button", { name: "下移", exact: true }),
-    );
+    fireEvent.keyDown(screen.getAllByRole("button", { name: /拖曳排序/ })[2], { key: "ArrowDown" });
     await waitFor(() =>
       expect(mocks.reorderExamPaperBlocks).toHaveBeenCalledWith("c1", [
         { kind: "question", id: "q1" },
@@ -586,14 +588,12 @@ describe("locked unsaved edits", () => {
   it("confirms discarding a child only once before opening another child", async () => {
     await setup("edit_item=c1");
     fireEvent.click(screen.getByRole("radio", { name: "B" }));
-    fireEvent.click(screen.getByRole("button", { name: "編輯 2(b)." }));
+    fireEvent.click(screen.getByRole("button", { name: "下一題 2(b)." }));
     const dialog = await findDiscardDialog();
     await act(async () => {
       fireEvent.click(within(dialog).getByRole("button", { name: /捨棄變更$/ }));
     });
-    await waitFor(() =>
-      expect(screen.getByRole("button", { name: "編輯 2(b)." })).toHaveAttribute("aria-pressed", "true"),
-    );
+    await waitFor(() => expect(mocks.rail?.activeKey).toBe("c2"));
     expect(mocks.confirmOpen).toBe(false);
     expect(mocks.confirmCount).toBe(1);
     expect(mocks.updateExamPaperBlock).not.toHaveBeenCalled();
@@ -643,7 +643,7 @@ describe("locked unsaved edits", () => {
     const dialog = await findDiscardDialog();
     fireEvent.click(within(dialog).getByRole("button", { name: "留在這題" }));
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-      "Shared task",
+      "Prompt c1",
     );
   });
 });

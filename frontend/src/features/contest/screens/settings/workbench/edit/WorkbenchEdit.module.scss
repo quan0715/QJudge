@@ -611,49 +611,6 @@
   }
 }
 
-.childJump {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.childJumpLabel {
-  font-size: 0.8125rem;
-  font-weight: 400;
-  color: var(--qj-text-secondary);
-  margin-right: 4px;
-}
-
-.childJumpButton {
-  padding: 4px 10px;
-  border-radius: var(--qj-radius-sm);
-  border: 1px solid var(--qj-border);
-  background: transparent;
-  color: var(--qj-text-secondary);
-  font: inherit;
-  font-family: var(--qj-font-numeral);
-  font-size: 0.8125rem;
-  font-weight: 500;
-  cursor: pointer;
-
-  &:hover {
-    background: var(--qj-surface-hover);
-    color: var(--qj-text);
-  }
-
-  &[aria-pressed="true"] {
-    background: var(--qj-surface-selected);
-    border-color: var(--qj-border-strong);
-    color: var(--qj-text);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: 1px;
-  }
-}
-
 .childListHeader {
   display: flex;
   justify-content: space-between;
@@ -664,13 +621,13 @@
 .childListStack {
   display: flex;
   flex-direction: column;
-}
+  margin: 0;
+  padding: 0;
+  list-style: none;
 
-.childSection {
-  border: 0;
-  border-bottom: 1px solid var(--qj-border);
-  background: transparent;
-  scroll-margin-top: 24px;
+  > li {
+    border-bottom: 1px solid var(--qj-border);
+  }
 }
 
 .childHeading {
@@ -717,20 +674,10 @@
   white-space: nowrap;
 }
 
-.childEditor {
-  padding: 16px 8px 20px;
-  border-top: 1px solid var(--qj-border);
-  background: var(--qj-surface);
-}
-
-.childActions {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding-top: 14px;
-  margin-top: 14px;
-  border-top: 1px solid var(--qj-border);
+.childScore {
+  font-family: var(--qj-font-numeral);
+  font-variant-numeric: tabular-nums;
+  color: var(--qj-text-secondary);
 }
 
 /* Empty paper onboarding starter sheet */

@@ -48,7 +48,6 @@ export interface WorkbenchQuestionEditorProps {
   onNavigate(direction: "prev" | "next"): void;
   actions: WorkbenchEditActions;
   saveStatus: ToolbarSaveStatus;
-  compact?: boolean;
   answerCounts?: { total: number; graded: number } | null;
   highlightField?: "answer" | "prompt" | "options";
   registerFlush?: (flush: (() => Promise<void>) | null) => void;
@@ -67,7 +66,6 @@ export function WorkbenchQuestionEditor({
   onNavigate,
   actions,
   saveStatus,
-  compact = false,
   registerFlush,
   answerCounts,
   highlightField,
@@ -161,9 +159,14 @@ export function WorkbenchQuestionEditor({
       : highlightField
         ? "content"
         : null;
+  const setTabRef = useRef(setTab);
+  useLayoutEffect(() => {
+    setTabRef.current = setTab;
+  });
+  // Only when the highlight changes: setTab changes with every URL update.
   useEffect(() => {
-    if (highlightTab) setTab(highlightTab);
-  }, [highlightTab, setTab]);
+    if (highlightTab) setTabRef.current(highlightTab);
+  }, [highlightTab]);
 
   const score = (
     <QuestionScoreInput
@@ -456,21 +459,6 @@ export function WorkbenchQuestionEditor({
     if (locked) onNavigate(direction);
     else void draft.flush().then(() => onNavigate(direction)).catch(() => {});
   };
-
-  if (compact) {
-    return (
-      <article className={styles.editor}>
-        <div className={styles.metaBar}>
-          <div className={styles.metaTypeCluster}>{typeControl}</div>
-          {score}
-        </div>
-        {promptSection}
-        {answerSection}
-        {explanationSection}
-        {lockedPanel}
-      </article>
-    );
-  }
 
   const choice = isChoiceType(form.questionType);
   return (

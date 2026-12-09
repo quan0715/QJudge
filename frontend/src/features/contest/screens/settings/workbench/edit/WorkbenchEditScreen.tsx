@@ -251,7 +251,7 @@ export default function WorkbenchEditScreen({
 
   useLayoutEffect(() => {
     if (mainRef.current) mainRef.current.scrollTop = 0;
-  }, [selectedBlockId]);
+  }, [selected]);
 
   const goIssue = async (item: ExamPublishIssueItem) => {
     if (await select(item.questionId, true)) {
@@ -544,7 +544,13 @@ export default function WorkbenchEditScreen({
 
   const currentBlock = paper.blocks.find((b) => b.id === selectedBlockId);
   const currentQuestion =
-    currentBlock?.kind === "question" ? currentBlock.question : undefined;
+    currentBlock?.kind === "question"
+      ? currentBlock.question
+      : selectedRow?.kind === "child"
+        ? currentBlock?.children.find((child) => child.id === selectedRow.key)
+        : undefined;
+  const parentRow =
+    selectedRow?.kind === "child" ? rows.find((row) => row.key === selectedRow.blockId) : undefined;
   const questionRows = rows.filter((row) => row.kind !== "group");
   const questionIndex = questionRows.findIndex((row) => row.key === currentQuestion?.id);
   const previousQuestion = questionRows[questionIndex - 1];
@@ -607,6 +613,8 @@ export default function WorkbenchEditScreen({
                 actions={actions}
                 saveStatus={saveStatus}
                 registerFlush={registerFlush}
+                backLabel={parentRow?.label}
+                onBack={parentRow ? () => void select(parentRow.key) : undefined}
                 prevLabel={previousQuestion?.label}
                 nextLabel={nextQuestion?.label}
                 onNavigate={(direction) => {
@@ -627,26 +635,13 @@ export default function WorkbenchEditScreen({
                       .map((r) => [r.key, r.label]),
                   )
                 }
-                locked={answered}
-                workspace={workspace}
-                expandedChildId={
-                  selectedRow?.kind === "child" ? selectedRow.key : null
-                }
-                onExpandChild={(id) => {
+                onOpenChild={(id) => {
                   setReview(null);
-                  writeSelection(id ?? currentBlock.id);
+                  writeSelection(id);
                 }}
-                highlightField={
-                  review &&
-                  !review.resolved &&
-                  review.item.questionId === selected
-                    ? review.item.field
-                    : undefined
-                }
                 actions={actions}
                 saveStatus={saveStatus}
                 registerFlush={registerFlush}
-                answerCountsByQuestion={answerCountsByQuestion}
               />
             ) : (
               <div className={styles.emptySheet}>

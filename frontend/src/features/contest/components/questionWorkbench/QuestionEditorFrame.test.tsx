@@ -68,4 +68,10 @@ describe("QuestionEditorFrame", () => {
     fireEvent.click(screen.getByRole("button", { name: "回到 3." }));
     expect(onBack).toHaveBeenCalledTimes(1);
   });
+
+  it("hides the tab list when there is only one tab", () => {
+    renderFrame({ tabs: [{ id: "content", content: <p>only body</p> }] });
+    expect(screen.queryByRole("tablist")).toBeNull();
+    expect(screen.getByText("only body")).toBeInTheDocument();
+  });
 });
