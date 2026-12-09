@@ -42,4 +42,9 @@
   color: var(--qj-text-secondary);
   font-size: 13px;
   text-overflow: ellipsis;
+
+  /* With no title before it, the meta opens the bar and takes the title's inset. */
+  &:first-child {
+    padding-inline-start: var(--qj-space-4);
+  }
 }
