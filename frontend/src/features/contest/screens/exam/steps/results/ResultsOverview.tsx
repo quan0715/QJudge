@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { ChevronDown, ChevronUp, Close } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
+import { PanelBar, PanelBarTitle, ToolbarDivider, ToolbarSegment, ToolbarSpacer } from "@/shared/ui/kit";
 import { useQuestionTypeLabel } from "@/shared/ui/questionType";
 import MarkdownRenderer from "@/shared/ui/markdown/MarkdownRenderer";
 import { formatScoreCompact } from "@/shared/utils/scoreFormat";
@@ -87,18 +88,20 @@ function QuestionDetail({ question, previous, next, onShow }: DetailProps) {
             // Picking another row swaps the panel's question instead of closing it.
             if (event.target instanceof Element && event.target.closest("[data-results-list]")) event.preventDefault();
           }}>
-          <header className={styles.panelHead}>
-            <Dialog.Title className={styles.panelTitle}>
-              <span className={styles.number}>{question.label}</span>{kind}
+          <PanelBar>
+            <Dialog.Title asChild>
+              <PanelBarTitle><span className={styles.titleNumber}>{question.label}</span>{kind}</PanelBarTitle>
             </Dialog.Title>
-            <div className={styles.panelActions}>
-              <button type="button" disabled={!previous} aria-label={t("examWorkspace.results.previousQuestion")}
-                onClick={() => previous && onShow(previous.id)}><ChevronUp size={20} /></button>
-              <button type="button" disabled={!next} aria-label={t("examWorkspace.results.nextQuestion")}
-                onClick={() => next && onShow(next.id)}><ChevronDown size={20} /></button>
-              <Dialog.Close aria-label={t("examWorkspace.results.closeDetail")}><Close size={20} /></Dialog.Close>
-            </div>
-          </header>
+            <ToolbarSpacer />
+            <ToolbarSegment square disabled={!previous} aria-label={t("examWorkspace.results.previousQuestion")}
+              onClick={() => previous && onShow(previous.id)}><ChevronUp size={16} aria-hidden="true" /></ToolbarSegment>
+            <ToolbarSegment square disabled={!next} aria-label={t("examWorkspace.results.nextQuestion")}
+              onClick={() => next && onShow(next.id)}><ChevronDown size={16} aria-hidden="true" /></ToolbarSegment>
+            <ToolbarDivider />
+            <ToolbarSegment square aria-label={t("examWorkspace.results.closeDetail")} onClick={() => onShow(null)}>
+              <Close size={16} aria-hidden="true" />
+            </ToolbarSegment>
+          </PanelBar>
           <div className={styles.panelBody} key={question.id}>
             <p className={styles.panelAverage} data-tone={tone}>
               {scored(question)

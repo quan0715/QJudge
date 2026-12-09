@@ -49,6 +49,7 @@ description: Use when implementing or reviewing QJudge frontend UI — the Edu k
 ## Toolbar / 頂列
 - 一次只有一條頂列；進入考試工作區時，由工作區頂列取代全域導覽。
 - 頂列動作用 kit `FlushToolbar`：與列等高的方塊按鈕、間距 0，組間用細線分隔，選中用 selected 底色。頁首主要動作仍用一般按鈕。
+- 面板、抽屜與對話框的頂列用 kit `PanelBar`，與頁面頂列同高。
 
 ## 檢查命令
 - 狀態與題型：`node .codex/skills/qjudge-quality-gates-owner/scripts/lint-ui-primitives.js --root frontend/src`

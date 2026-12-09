@@ -12,6 +12,7 @@ export { useAppShellDrawer } from "./AppShellDrawerContext";
 export { useAppShellSidebar } from "./AppShellSidebarContext";
 export { ListRow } from "./ListRow";
 export { PageHeader } from "./KitPageHeader";
+export { PanelBar, PanelBarMeta, PanelBarTitle } from "./PanelBar";
 export { SectionHeader } from "./SectionHeader";
 export { Switch } from "./Switch";
 export { ExamTypeIllustration } from "./ExamTypeIllustration";

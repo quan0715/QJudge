@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { ChevronDown, ChevronUp, Close, Identification, Locked, Login, Logout, Screen, Task, Time, Video, WarningAlt, Wifi, WifiOff, type CarbonIconType } from "@carbon/icons-react";
 import { Avatar } from "@/shared/ui/avatar";
 import type { ContestDetail, ExamStatusType, ParticipantDashboard } from "@/core/entities/contest.entity";
-import { StatusIndicator } from "@/shared/ui/kit";
+import { PanelBar, StatusIndicator, ToolbarSegment, ToolbarSpacer } from "@/shared/ui/kit";
 import { EXAM_STATUS } from "@/features/contest/constants/statusTones";
 import { formatScoreCompact } from "@/features/contest/utils/scoreFormat";
 import { useContestAdmin } from "../../../contexts";
@@ -80,21 +80,20 @@ export default function StudentDrawer({ classroomId, contest, studentId, order, 
   }
 
   return <div className={styles.drawer} role="dialog" aria-label={name}>
-    <header className={styles.bar}>
-      <button type="button" className={styles.iconButton} aria-label={t("examWorkspace.students.close")} onClick={onClose}>
-        <Close size={20} aria-hidden="true" />
-      </button>
-      <span className={styles.stepper}>
-        <button type="button" className={styles.iconButton} aria-label={t("examWorkspace.students.previous")}
-          disabled={!neighbours.previous} onClick={() => neighbours.previous && onSelect(neighbours.previous)}>
-          <ChevronUp size={16} aria-hidden="true" />
-        </button>
-        <button type="button" className={styles.iconButton} aria-label={t("examWorkspace.students.next")}
-          disabled={!neighbours.next} onClick={() => neighbours.next && onSelect(neighbours.next)}>
-          <ChevronDown size={16} aria-hidden="true" />
-        </button>
-      </span>
-    </header>
+    <PanelBar>
+      <ToolbarSegment square aria-label={t("examWorkspace.students.close")} onClick={onClose}>
+        <Close size={16} aria-hidden="true" />
+      </ToolbarSegment>
+      <ToolbarSpacer />
+      <ToolbarSegment square aria-label={t("examWorkspace.students.previous")}
+        disabled={!neighbours.previous} onClick={() => neighbours.previous && onSelect(neighbours.previous)}>
+        <ChevronUp size={16} aria-hidden="true" />
+      </ToolbarSegment>
+      <ToolbarSegment square aria-label={t("examWorkspace.students.next")}
+        disabled={!neighbours.next} onClick={() => neighbours.next && onSelect(neighbours.next)}>
+        <ChevronDown size={16} aria-hidden="true" />
+      </ToolbarSegment>
+    </PanelBar>
     <div className={styles.body}>
       <section className={styles.rail} aria-label={t("examWorkspace.students.summary")}>
         {data ? (
