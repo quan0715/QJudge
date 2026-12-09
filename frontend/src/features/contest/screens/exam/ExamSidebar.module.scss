@@ -1,4 +1,6 @@
 $fold-duration: 240ms;
+/* The shell's sidebar padding: lists bleed through it so hover fills and hairlines meet the sidebar's edges. */
+$edge: 12px;
 $fold-ease: cubic-bezier(0.2, 0, 0.38, 0.9);
 
 .sidebar {
@@ -182,7 +184,7 @@ $fold-ease: cubic-bezier(0.2, 0, 0.38, 0.9);
   display: flex;
   flex-direction: column;
   gap: 0;
-  margin: 0;
+  margin: 0 (-$edge);
   padding: 0;
   border-top: 1px solid var(--qj-border);
   list-style: none;
@@ -201,7 +203,7 @@ $fold-ease: cubic-bezier(0.2, 0, 0.38, 0.9);
   width: 100%;
   min-width: 0;
   height: 48px;
-  padding: 0 2px;
+  padding: 0 ($edge + 2px);
   border: 0;
   border-radius: 0;
   background: transparent;
@@ -309,7 +311,7 @@ $fold-ease: cubic-bezier(0.2, 0, 0.38, 0.9);
   gap: 8px;
   box-sizing: border-box;
   height: 36px;
-  padding: 0 2px 0 30px;
+  padding: 0 ($edge + 2px) 0 ($edge + 30px);
   border-radius: 0;
   color: var(--qj-text-muted);
   font-family: "IBM Plex Sans", var(--qj-font);
@@ -365,7 +367,7 @@ $fold-ease: cubic-bezier(0.2, 0, 0.38, 0.9);
   display: flex;
   flex-direction: column;
   gap: 0;
-  margin-top: auto;
+  margin: auto (-$edge) 0;
   padding-top: 0;
   border-top: 1px solid var(--qj-border);
 }
@@ -378,7 +380,7 @@ $fold-ease: cubic-bezier(0.2, 0, 0.38, 0.9);
   width: 100%;
   min-width: 0;
   height: 40px;
-  padding: 0 2px;
+  padding: 0 ($edge + 2px);
   border: 0;
   border-bottom: 1px solid var(--qj-border);
   border-radius: 0;
@@ -463,6 +465,7 @@ $fold-ease: cubic-bezier(0.2, 0, 0.38, 0.9);
     align-items: center;
     gap: 4px;
     width: 100%;
+    margin-inline: 0;
     border-top: 0;
   }
 
