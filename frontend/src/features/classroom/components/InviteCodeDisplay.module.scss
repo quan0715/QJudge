@@ -1,0 +1,35 @@
+.root {
+  display: grid;
+  justify-items: start;
+  gap: var(--qj-space-2);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--qj-space-2);
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 36px;
+  padding: 0 var(--qj-space-1) 0 var(--qj-space-3);
+  border: 1px solid var(--qj-border);
+  border-radius: var(--qj-radius-sm);
+  background: var(--qj-surface-muted);
+}
+
+.url {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--qj-text-secondary);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.regenerate {
+  margin-inline-start: calc(-1 * var(--qj-space-2));
+  color: var(--qj-text-secondary);
+}

@@ -1,24 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import ReactDOM from "react-dom";
 import { useTranslation } from "react-i18next";
-import { getModalPortalRoot } from "@/shared/ui/theme/portalRoot";
-import {
-  Modal,
-  TextArea,
-  InlineNotification,
-  Button,
-  Tag,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@carbon/react";
 import { addMembers } from "@/infrastructure/api/repositories/classroom.repository";
 import { useToast } from "@/shared/contexts/ToastContext";
-import "./AddMembersModal.scss";
+import { Button, Dialog, StatusIndicator, TextArea, type StatusTone } from "@/shared/ui/kit";
+import styles from "./AddMembersModal.module.scss";
 
 interface AddMembersModalProps {
   open: boolean;
@@ -132,22 +117,22 @@ export const AddMembersModal: React.FC<AddMembersModalProps> = ({
         {
           label: t("addMembersModal.statusAdded", "已加入"),
           items: result.added,
-          tagType: "green" as const,
+          tone: "success" as StatusTone,
         },
         {
           label: t("addMembersModal.statusPending", "未加入"),
           items: result.already_exists,
-          tagType: "blue" as const,
+          tone: "neutral" as StatusTone,
         },
         {
           label: t("addMembersModal.statusNotFound", "帳號不存在"),
           items: result.not_found,
-          tagType: "red" as const,
+          tone: "danger" as StatusTone,
         },
         {
           label: t("addMembersModal.statusReserved", "保留名單"),
           items: preview?.reserved ?? [],
-          tagType: "gray" as const,
+          tone: "neutral" as StatusTone,
         },
       ];
     }
@@ -158,22 +143,22 @@ export const AddMembersModal: React.FC<AddMembersModalProps> = ({
       {
         label: t("addMembersModal.statusAddable", "可加入"),
         items: preview.valid,
-        tagType: "green" as const,
+        tone: "success" as StatusTone,
       },
       {
         label: t("addMembersModal.statusDuplicated", "重複"),
         items: preview.duplicated,
-        tagType: "blue" as const,
+        tone: "neutral" as StatusTone,
       },
       {
         label: t("addMembersModal.statusInvalid", "格式錯誤"),
         items: preview.invalid,
-        tagType: "red" as const,
+        tone: "danger" as StatusTone,
       },
       {
         label: t("addMembersModal.statusReserved", "保留名單"),
         items: preview.reserved,
-        tagType: "gray" as const,
+        tone: "neutral" as StatusTone,
       },
     ];
   }, [preview, result, t]);
@@ -269,104 +254,76 @@ export const AddMembersModal: React.FC<AddMembersModalProps> = ({
     onClose();
   };
 
-  return ReactDOM.createPortal(
-    <Modal
+  const visibleRows = summaryRows?.filter((row) => row.items.length > 0) ?? [];
+  const canSubmit = !submitting && Boolean(preview) && (preview?.valid.length ?? 0) > 0;
+
+  return (
+    <Dialog
       open={open}
-      onRequestClose={handleClose}
-      onRequestSubmit={handleSubmit}
-      modalHeading={t("addMembersModal.title")}
-      primaryButtonText={submitting ? t("addMembersModal.processing") : t("addMembersModal.confirm")}
-      primaryButtonDisabled={submitting || !preview || preview.valid.length === 0}
-      secondaryButtonText={tc("button.cancel")}
+      onClose={handleClose}
+      title={t("addMembersModal.title")}
+      closeLabel={tc("button.close")}
+      footer={
+        <>
+          <Button onClick={handleClose}>{tc("button.cancel")}</Button>
+          <Button kind="primary" disabled={!canSubmit} onClick={() => void handleSubmit()}>
+            {submitting ? t("addMembersModal.processing") : t("addMembersModal.confirm")}
+          </Button>
+        </>
+      }
     >
-      <TextArea
-        id="add-members-textarea"
-        labelText={t("addMembersModal.usernameLabel")}
-        value={text}
-        onChange={(e) => {
-          setText(e.target.value);
-          setResult(null);
-        }}
-        rows={5}
-        placeholder="student1&#10;student2&#10;student3"
-      />
-      <div className="classroom-add-members__actions-row">
-        <Button
-          kind="tertiary"
-          size="sm"
-          onClick={() => fileInputRef.current?.click()}
-        >
-          {t("addMembersModal.importCsv")}
-        </Button>
-        <input
-          ref={fileInputRef}
-          id="add-members-csv-input"
-          type="file"
-          accept=".csv,text/csv"
-          className="classroom-add-members__hidden-input"
-          onChange={handleFileUpload}
+      <div className={styles.form}>
+        <TextArea
+          id="add-members-textarea"
+          label={t("addMembersModal.usernameLabel")}
+          value={text}
+          onChange={(e) => {
+            setText(e.target.value);
+            setResult(null);
+          }}
+          rows={5}
+          placeholder={"student1\nstudent2\nstudent3"}
         />
-        {csvName ? <span className="classroom-add-members__csv-name">{t("addMembersModal.csvLoaded")}{csvName}</span> : null}
-      </div>
-      <p className="classroom-add-members__hint">
-        {t(
-          "addMembersModal.hint",
-          "輸入 username 或 email。支援換行、逗號、分號、Tab，CSV 匯入後會自動檢查。",
-        )}
-      </p>
-
-      {summaryRows && (
-        <div className="classroom-add-members__result">
-          {result?.added.length ? (
-            <InlineNotification
-              kind="success"
-              title={t(
-                "addMembersModal.successTitle",
-                `成功新增 ${result.added.length} 人`,
-              )}
-              subtitle={result.added.join(", ")}
-              lowContrast
-              hideCloseButton
-            />
-          ) : null}
-
-          <TableContainer
-            title={result ? t("addMembersModal.resultTableTitle", "送出結果") : t("addMembersModal.previewTableTitle", "即時檢查結果")}
-          >
-            <Table useZebraStyles size="sm">
-              <TableHead>
-                <TableRow>
-                  <TableHeader>{t("addMembersModal.tableStatus", "狀態")}</TableHeader>
-                  <TableHeader>{t("addMembersModal.tableCount", "數量")}</TableHeader>
-                  <TableHeader>{t("addMembersModal.tableMembers", "名單")}</TableHeader>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {summaryRows.map((row) => (
-                  <TableRow key={row.label}>
-                    <TableCell>
-                      <Tag type={row.tagType}>{row.label}</Tag>
-                    </TableCell>
-                    <TableCell>{row.items.length}</TableCell>
-                    <TableCell>
-                      <div className="classroom-add-members__table-items">
-                        {row.items.length > 0 ? row.items.join(", ") : "—"}
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </TableContainer>
-
-          {!result ? (
-            <p className="classroom-add-members__hint classroom-add-members__hint--tight">
-              {t("addMembersModal.previewHint", "下方表格會即時顯示已加入、未加入、帳號不存在與保留名單。")}
-            </p>
-          ) : null}
+        <div className={styles.importRow}>
+          <Button size="sm" onClick={() => fileInputRef.current?.click()}>
+            {t("addMembersModal.importCsv")}
+          </Button>
+          <input
+            ref={fileInputRef}
+            id="add-members-csv-input"
+            type="file"
+            accept=".csv,text/csv"
+            aria-label={t("addMembersModal.importCsv")}
+            className={styles.hiddenInput}
+            onChange={handleFileUpload}
+          />
+          {csvName ? <span className={styles.csvName}>{t("addMembersModal.csvLoaded")}{csvName}</span> : null}
         </div>
-      )}
-    </Modal>,
-    getModalPortalRoot(),
-  ) as unknown as React.ReactElement;
+
+        {visibleRows.length > 0 && (
+          <table
+            className={styles.table}
+            aria-label={result ? t("addMembersModal.resultTableTitle", "送出結果") : t("addMembersModal.previewTableTitle", "即時檢查結果")}
+          >
+            <thead>
+              <tr>
+                <th scope="col">{t("addMembersModal.tableStatus", "狀態")}</th>
+                <th scope="col" className={styles.countColumn}>{t("addMembersModal.tableCount", "數量")}</th>
+                <th scope="col">{t("addMembersModal.tableMembers", "名單")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {visibleRows.map((row) => (
+                <tr key={row.label}>
+                  <td><StatusIndicator tone={row.tone}>{row.label}</StatusIndicator></td>
+                  <td className={styles.countColumn}>{row.items.length}</td>
+                  <td className={styles.items}>{row.items.join(", ")}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+    </Dialog>
+  );
 };

@@ -83,9 +83,6 @@ vi.mock("@/features/classroom/components/AnnouncementViewModal", () => ({
   AnnouncementViewModal: () => null,
 }));
 vi.mock("@/features/classroom/components/CreateContestModal", () => ({ default: () => null }));
-vi.mock("@/features/classroom/components/ClassroomSettingsModal", () => ({
-  ClassroomSettingsModal: () => null,
-}));
 
 const row = (id: string, name: string, role: string) => ({
   id,

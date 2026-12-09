@@ -98,6 +98,7 @@
     "export": "CSV をエクスポート",
     "exportFailed": "エクスポートに失敗しました",
     "loadFailed": "成績一覧を読み込めません",
+    "loading": "成績一覧を読み込んでいます",
     "notAttempted": "未参加",
     "summary": "学生 {{students}} 名 · 試験 {{contests}} 件",
     "title": "成績一覧"

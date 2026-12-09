@@ -1,13 +1,7 @@
 import React, { useState } from "react";
-import {
-  Modal,
-  TextInput,
-  InlineNotification,
-  Toggle,
-} from "@carbon/react";
 import { useTranslation } from "react-i18next";
 import { createClassroomContest } from "@/infrastructure/api/repositories/classroom.repository";
-import { ExamTypeIllustration } from "@/shared/ui/kit";
+import { Button, Dialog, ExamTypeIllustration, Switch, TextInput } from "@/shared/ui/kit";
 import styles from "./CreateContestModal.module.scss";
 
 interface CreateContestModalProps {
@@ -81,151 +75,120 @@ const CreateContestModal: React.FC<CreateContestModalProps> = ({
     }
   };
 
+  const goNext = () => {
+    if (!creationType) return;
+    setStep("basic");
+    setError("");
+  };
+
+  const goBack = () => {
+    setStep("select_type");
+    setError("");
+  };
+
+  const typeOptions = [
+    {
+      type: "coding_test" as const,
+      illustration: "coding" as const,
+      testId: "create-contest-type-coding",
+      title: t("createModal.typeCoding"),
+      subtitle: t("createModal.typeCodingDesc"),
+    },
+    {
+      type: "exam" as const,
+      illustration: "paper_exam" as const,
+      testId: "create-contest-type-exam",
+      title: t("createModal.typeExam"),
+      subtitle: t("createModal.typeExamDesc"),
+    },
+  ];
+
   return (
-    <Modal
+    <Dialog
       open={open}
-      data-testid="create-contest-modal"
-      onRequestClose={handleClose}
-      modalLabel={step === "select_type" ? "1 / 2" : "2 / 2"}
-      modalHeading={
+      onClose={handleClose}
+      size="sm"
+      testId="create-contest-modal"
+      eyebrow={step === "select_type" ? "1 / 2" : "2 / 2"}
+      title={
         step === "select_type"
           ? t("createModal.chooseTypeTitle", "建立競賽")
           : t("createModal.configureBasic", "設定基本資訊")
       }
-      primaryButtonText={
-        step === "basic" ? tc("button.create") : tc("button.next", "下一步")
+      closeLabel={tc("button.close")}
+      footer={
+        step === "select_type" ? (
+          <>
+            <Button onClick={handleClose}>{tc("button.cancel")}</Button>
+            <Button kind="primary" disabled={!creationType} onClick={goNext}>
+              {tc("button.next", "下一步")}
+            </Button>
+          </>
+        ) : (
+          <>
+            <Button onClick={goBack}>{tc("button.back", "返回")}</Button>
+            <Button kind="primary" disabled={loading} onClick={() => void handleSubmit()}>
+              {tc("button.create")}
+            </Button>
+          </>
+        )
       }
-      secondaryButtonText={
-        step === "select_type" ? tc("button.cancel") : tc("button.back", "返回")
-      }
-      onRequestSubmit={() => {
-        if (step === "select_type") {
-          if (creationType) {
-            setStep("basic");
-            setError("");
-          }
-          return;
-        }
-        void handleSubmit();
-      }}
-      onSecondarySubmit={() => {
-        if (step === "basic") {
-          setStep("select_type");
-          setError("");
-          return;
-        }
-        handleClose();
-      }}
-      primaryButtonDisabled={step === "select_type" ? !creationType : loading}
-      size="sm"
-      hasScrollingContent
-      selectorPrimaryFocus={step === "basic" ? "#contest-name" : undefined}
     >
-      <>
-        {error && (
-          <InlineNotification
-            kind="error"
-            title={tc("message.error")}
-            subtitle={error}
-            style={{ marginBottom: "1rem" }}
-            lowContrast
-            hideCloseButton
+      {step === "select_type" && (
+        <div className={styles.typeSelector}>
+          {typeOptions.map((option) => (
+            <Button
+              key={option.type}
+              data-testid={option.testId}
+              className={styles.typeOption}
+              aria-pressed={creationType === option.type}
+              aria-label={option.title}
+              onClick={() => setCreationType(option.type)}
+            >
+              <ExamTypeIllustration type={option.illustration} size="md" />
+              <span className={styles.typeText}>
+                <span className={styles.typeTitle}>{option.title}</span>
+                <span className={styles.typeSubtitle}>{option.subtitle}</span>
+              </span>
+            </Button>
+          ))}
+        </div>
+      )}
+
+      {step === "basic" && creationType && (
+        <form
+          className={styles.stepStack}
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (!loading) void handleSubmit();
+          }}
+        >
+          <TextInput
+            id="contest-name"
+            data-testid="create-contest-name"
+            label={t("createModal.contestName", "競賽名稱")}
+            placeholder={t("createModal.contestNamePlaceholder", "例如：114-2 期中評量")}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            required
+            autoFocus
+            error={error || undefined}
           />
-        )}
 
-        {step === "select_type" && (
-          <div className={styles.stepStack}>
-            <p className={styles.helperText}>
-              {t(
-                "createModal.stepIntro",
-                "請先選擇競賽類型。",
-              )}
-            </p>
-
-            <div className={styles.typeSelector}>
-              <button
-                type="button"
-                data-testid="create-contest-type-coding"
-                onClick={() => setCreationType("coding_test")}
-                className={`${styles.typeOption} ${
-                  creationType === "coding_test" ? styles.typeOptionActive : ""
-                }`}
-                aria-pressed={creationType === "coding_test"}
-                aria-label={t("createModal.typeCoding")}
-              >
-                <ExamTypeIllustration type="coding" size="md" />
-                <span className={styles.typeTitle}>{t("createModal.typeCoding")}</span>
-                <span className={styles.typeSubtitle}>{t("createModal.typeCodingDesc")}</span>
-              </button>
-
-              <button
-                type="button"
-                data-testid="create-contest-type-exam"
-                onClick={() => setCreationType("exam")}
-                className={`${styles.typeOption} ${
-                  creationType === "exam" ? styles.typeOptionActive : ""
-                }`}
-                aria-pressed={creationType === "exam"}
-                aria-label={t("createModal.typeExam")}
-              >
-                <ExamTypeIllustration type="paper_exam" size="md" />
-                <span className={styles.typeTitle}>{t("createModal.typeExam")}</span>
-                <span className={styles.typeSubtitle}>{t("createModal.typeExamDesc")}</span>
-              </button>
-            </div>
-          </div>
-        )}
-
-        {step === "basic" && creationType && (
-          <div className={styles.stepStack}>
-            <div className={styles.sectionLabel}>
-              {t("createModal.configureBasic", "設定基本資訊")}
-            </div>
-            <p className={styles.helperText}>
-              {t(
-                "createModal.basicIntro",
-                "競賽會先建立為草稿，發布時再設定正式時段。",
-              )}
-            </p>
-
-            <TextInput
-              id="contest-name"
-              data-testid="create-contest-name"
-              labelText={t("createModal.contestName", "競賽名稱")}
-              placeholder={t("createModal.contestNamePlaceholder", "例如：114-2 期中評量")}
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              required
-              className={styles.nameInput}
+          <div className={styles.switchRow}>
+            <span id="contest-exam-mode-label">
+              {t("createModal.examModeTitle", "啟用考試模式")}
+            </span>
+            <Switch
+              id="contest-exam-mode"
+              labelledBy="contest-exam-mode-label"
+              checked={examModeEnabled}
+              onChange={setExamModeEnabled}
             />
-
-            <div className={styles.questionCard}>
-              <div className={styles.questionHeader}>
-                <div className={styles.questionCopy}>
-                  <div className={styles.questionTitle} id="contest-exam-mode-label">
-                    {t("createModal.examModeTitle", "啟用考試模式")}
-                  </div>
-                  <div className={styles.questionHint}>
-                    {t("createModal.examModeHint", "啟用後將套用考試所需的監考與防作弊設定。")}
-                  </div>
-                </div>
-                <Toggle
-                  id="contest-exam-mode"
-                  className={styles.questionToggle}
-                  aria-labelledby="contest-exam-mode-label"
-                  labelText=""
-                  hideLabel
-                  toggled={examModeEnabled}
-                  onToggle={(checked: boolean) => setExamModeEnabled(checked)}
-                  labelA=""
-                  labelB=""
-                />
-              </div>
-            </div>
           </div>
-        )}
-      </>
-    </Modal>
+        </form>
+      )}
+    </Dialog>
   );
 };
 

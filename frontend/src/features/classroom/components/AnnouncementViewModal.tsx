@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { Modal, Tag } from "@carbon/react";
 import { Calendar, Pin } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import type { ClassroomAnnouncement } from "@/core/entities/classroom.entity";
 import MarkdownRenderer from "@/shared/ui/markdown/MarkdownRenderer";
+import { Button, ConfirmDialog, Dialog, Tag } from "@/shared/ui/kit";
+import styles from "./AnnouncementViewModal.module.scss";
 
 interface AnnouncementViewModalProps {
   announcement: ClassroomAnnouncement | null;
@@ -27,57 +28,54 @@ export const AnnouncementViewModal: React.FC<AnnouncementViewModalProps> = ({
   if (!announcement) return null;
   return (
     <>
-      <Modal
-        open
-        passiveModal={!canEdit}
-        onRequestClose={onClose}
-        onRequestSubmit={onEdit}
-        modalHeading={announcement.title}
-        primaryButtonText={canEdit ? tc("button.edit") : undefined}
-        secondaryButtonText={canEdit ? tc("button.delete") : undefined}
-        onSecondarySubmit={() => setConfirmDeleteOpen(true)}
+      <Dialog
+        open={!confirmDeleteOpen}
+        onClose={onClose}
         size="lg"
-        danger={false}
+        title={announcement.title}
+        closeLabel={tc("button.close")}
+        footer={
+          canEdit ? (
+            <>
+              <Button kind="ghost" onClick={() => setConfirmDeleteOpen(true)}>{tc("button.delete")}</Button>
+              <Button kind="primary" onClick={onEdit}>{tc("button.edit")}</Button>
+            </>
+          ) : undefined
+        }
       >
-        <div className="classroom-admin-announcement-view">
-          <div className="classroom-admin-announcement-view__meta">
-            {announcement.isPinned && (
-              <Tag type="red" size="sm">
-                <Pin size={12} /> 置頂
-              </Tag>
-            )}
-            {announcement.createdByUsername && (
-              <Tag type="high-contrast" size="sm">
-                {announcement.createdByUsername}
-              </Tag>
-            )}
-            <span>
-              <Calendar size={12} />
-              {new Date(announcement.createdAt).toLocaleDateString()}
-            </span>
-          </div>
-          <div className="classroom-admin-announcement-view__body">
-            <MarkdownRenderer>{announcement.content}</MarkdownRenderer>
-          </div>
+        <div className={styles.meta}>
+          {announcement.isPinned && (
+            <Tag icon={<Pin size={12} aria-hidden="true" />}>{t("announcement.modal.form.pinned")}</Tag>
+          )}
+          {announcement.createdByUsername && <span>{announcement.createdByUsername}</span>}
+          <span className={styles.date}>
+            <Calendar size={12} aria-hidden="true" />
+            {new Date(announcement.createdAt).toLocaleDateString()}
+          </span>
         </div>
-      </Modal>
+        <div className={styles.body}>
+          <MarkdownRenderer>{announcement.content}</MarkdownRenderer>
+        </div>
+      </Dialog>
 
-      <Modal
+      <ConfirmDialog
         open={confirmDeleteOpen}
-        size="sm"
         danger
-        modalHeading={t("confirmDeleteAnnouncementTitle")}
-        primaryButtonText={tc("button.delete")}
-        secondaryButtonText={tc("button.cancel")}
-        onRequestClose={() => setConfirmDeleteOpen(false)}
-        onRequestSubmit={() => {
+        title={t("confirmDeleteAnnouncementTitle")}
+        body={
+          <>
+            <p>{t("confirmDeleteAnnouncementBody")}</p>
+            <p><strong>{announcement.title}</strong></p>
+          </>
+        }
+        confirmLabel={tc("button.delete")}
+        cancelLabel={tc("button.cancel")}
+        onCancel={() => setConfirmDeleteOpen(false)}
+        onConfirm={() => {
           setConfirmDeleteOpen(false);
           onDelete();
         }}
-      >
-        <p>{t("confirmDeleteAnnouncementBody")}</p>
-        <p><strong>{announcement.title}</strong></p>
-      </Modal>
+      />
     </>
   );
 };

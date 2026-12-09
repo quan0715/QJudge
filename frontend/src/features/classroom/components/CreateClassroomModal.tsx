@@ -1,7 +1,8 @@
 import React, { useState } from "react";
-import { Modal, TextInput, TextArea } from "@carbon/react";
+import { useTranslation } from "react-i18next";
 import { useToast } from "@/shared/contexts/ToastContext";
-import "./CreateClassroomModal.scss";
+import { Button, Dialog, TextArea, TextInput } from "@/shared/ui/kit";
+import styles from "./CreateClassroomModal.module.scss";
 
 interface CreateClassroomModalProps {
   open: boolean;
@@ -14,13 +15,14 @@ export const CreateClassroomModal: React.FC<CreateClassroomModalProps> = ({
   onClose,
   onSubmit,
 }) => {
+  const { t: tc } = useTranslation("common");
   const { showToast } = useToast();
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
   const handleSubmit = async () => {
-    if (!name.trim()) return;
+    if (!name.trim() || submitting) return;
     setSubmitting(true);
     try {
       await onSubmit(name.trim(), description.trim());
@@ -44,41 +46,51 @@ export const CreateClassroomModal: React.FC<CreateClassroomModalProps> = ({
   };
 
   return (
-    <Modal
+    <Dialog
       open={open}
-      data-testid="create-classroom-modal"
-      onRequestClose={handleClose}
-      onRequestSubmit={handleSubmit}
-      modalHeading="建立教室"
-      primaryButtonText={
-        submitting ? (
-          "建立中..."
-        ) : (
-          <span data-testid="create-classroom-submit">建立</span>
-        )
+      onClose={handleClose}
+      title="建立教室"
+      closeLabel={tc("button.close", "關閉")}
+      testId="create-classroom-modal"
+      footer={
+        <>
+          <Button onClick={handleClose}>{tc("button.cancel", "取消")}</Button>
+          <Button
+            kind="primary"
+            data-testid="create-classroom-submit"
+            disabled={submitting || !name.trim()}
+            onClick={() => void handleSubmit()}
+          >
+            {submitting ? "建立中..." : "建立"}
+          </Button>
+        </>
       }
-      primaryButtonDisabled={submitting || !name.trim()}
-      secondaryButtonText="取消"
     >
-      <TextInput
-        id="classroom-name"
-        data-testid="create-classroom-name"
-        labelText="教室名稱"
-        value={name}
-        onChange={(e) => setName(e.target.value)}
-        placeholder="例：資料結構 2026 秋"
-      />
-      <div className="classroom-create-modal__description-row">
+      <form
+        className={styles.form}
+        onSubmit={(event) => {
+          event.preventDefault();
+          void handleSubmit();
+        }}
+      >
+        <TextInput
+          id="classroom-name"
+          data-testid="create-classroom-name"
+          label="教室名稱"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="例：資料結構 2026 秋"
+        />
         <TextArea
           id="classroom-description"
           data-testid="create-classroom-description"
-          labelText="描述（選填）"
+          label="描述（選填）"
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           rows={3}
           placeholder="課程簡介"
         />
-      </div>
-    </Modal>
+      </form>
+    </Dialog>
   );
 };
