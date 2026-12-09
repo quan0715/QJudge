@@ -308,20 +308,6 @@
   box-shadow: -8px 0 24px rgb(0 0 0 / 12%);
 }
 
-.drawerHeader {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 14px 16px;
-  border-bottom: 1px solid var(--qj-border);
-
-  h2 {
-    margin: 0;
-    font-size: 0.9375rem;
-    font-weight: 500;
-  }
-}
-
 .drawerBody {
   flex: 1;
   min-height: 0;

@@ -6,7 +6,7 @@ import type { EventFeedItem } from "@/core/entities/contest.entity";
 import { getEventTypeIcon, getEventTypeLabel } from "@/features/contest/constants/eventTaxonomy";
 import { formatContestClockTime, formatContestMonthDay } from "@/features/contest/utils/contestTimeFormat";
 import { EventDetail } from "./EventDetail";
-import type { StatusTone } from "@/shared/ui/kit";
+import { PanelBar, PanelBarMeta, PanelBarTitle, ToolbarSegment, ToolbarSpacer, type StatusTone } from "@/shared/ui/kit";
 import styles from "./EventTimeline.module.scss";
 
 type Props = {
@@ -72,18 +72,17 @@ export function EventTimeline({ contestId, events, showStudent = false, onModalC
           <Dialog.Overlay className={styles.overlay} />
           {open && (
             <Dialog.Content key={open.incidentKey} className={styles.dialog} aria-describedby={undefined}>
-              <header className={styles.dialogHead}>
-                <span className={styles.icon} data-status-tone={tone(open)} aria-hidden="true">
-                  {createElement(getEventTypeIcon(open.eventType, open.priority), { size: 20 })}
+              <PanelBar>
+                <span className={`${styles.icon} ${styles.barIcon}`} data-status-tone={tone(open)} aria-hidden="true">
+                  {createElement(getEventTypeIcon(open.eventType, open.priority), { size: 16 })}
                 </span>
-                <div className={styles.dialogTitle}>
-                  <Dialog.Title asChild><h2>{getEventTypeLabel(t, open.eventType)}</h2></Dialog.Title>
-                  {open.userName && <p className={styles.quiet}>{open.userName}</p>}
-                </div>
-                <Dialog.Close className={styles.close} aria-label={t("button.close")}>
-                  <Close size={20} aria-hidden="true" />
-                </Dialog.Close>
-              </header>
+                <Dialog.Title asChild><PanelBarTitle>{getEventTypeLabel(t, open.eventType)}</PanelBarTitle></Dialog.Title>
+                {open.userName && <PanelBarMeta>{open.userName}</PanelBarMeta>}
+                <ToolbarSpacer />
+                <ToolbarSegment square aria-label={t("button.close")} onClick={() => show(null)}>
+                  <Close size={16} aria-hidden="true" />
+                </ToolbarSegment>
+              </PanelBar>
               <EventDetail contestId={contestId} event={open} />
             </Dialog.Content>
           )}

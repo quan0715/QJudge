@@ -11,7 +11,7 @@ import {
 import { useTranslation } from "react-i18next";
 import type { AttendancePhotoPolicy } from "@/core/entities/contest.entity";
 import { formatExamDuration } from "@/features/contest/domain/examPublishConfig";
-import { Switch } from "@/shared/ui/kit";
+import { PanelBar, PanelBarMeta, PanelBarTitle, Switch, ToolbarSegment, ToolbarSpacer } from "@/shared/ui/kit";
 import MarkdownRenderer from "@/shared/ui/markdown/MarkdownRenderer";
 import styles from "./PrepareDashboard.module.scss";
 
@@ -133,23 +133,14 @@ export function PrepareDrawer({
         className={styles.drawer}
         onClick={(event) => event.stopPropagation()}
       >
-        <div className={styles.drawerHeader}>
-          <div className={styles.drawerHeaderMeta}>
-            <h2 id={titleId} className={styles.drawerTitle}>
-              {heading}
-            </h2>
-            {saveStatusNode}
-          </div>
-          <button
-            type="button"
-            data-navigation=""
-            className={styles.drawerClose}
-            aria-label={tc("button.close", "關閉")}
-            onClick={onClose}
-          >
-            <Close size={18} aria-hidden="true" />
-          </button>
-        </div>
+        <PanelBar>
+          <PanelBarTitle id={titleId}>{heading}</PanelBarTitle>
+          {saveStatusNode && <PanelBarMeta>{saveStatusNode}</PanelBarMeta>}
+          <ToolbarSpacer />
+          <ToolbarSegment square data-navigation="" aria-label={tc("button.close", "關閉")} onClick={onClose}>
+            <Close size={16} aria-hidden="true" />
+          </ToolbarSegment>
+        </PanelBar>
 
         <div className={styles.drawerBody}>
           {mode === "schedule" && (

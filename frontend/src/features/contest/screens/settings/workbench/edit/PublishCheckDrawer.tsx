@@ -5,7 +5,7 @@ import type {
   ExamPublishIssueItem,
   ExamPublishIssueKind,
 } from "@/features/contest/domain/examPublishIssues";
-import { Tag } from "@/shared/ui/kit";
+import { PanelBar, PanelBarTitle, Tag, ToolbarSegment, ToolbarSpacer } from "@/shared/ui/kit";
 import styles from "./WorkbenchEdit.module.scss";
 
 export interface PublishCheckDrawerProps {
@@ -77,19 +77,13 @@ export function PublishCheckDrawer({
         }
       }}
     >
-      <header className={styles.drawerHeader}>
-        <h2>{t("workbench.edit.publishCheck", "發布前檢查")}</h2>
-        <button
-          ref={closeRef}
-          type="button"
-          data-navigation=""
-          className={styles.sheetIconBtn}
-          aria-label={t("workbench.edit.closeChecks", "關閉發布前檢查")}
-          onClick={onClose}
-        >
+      <PanelBar>
+        <PanelBarTitle>{t("workbench.edit.publishCheck", "發布前檢查")}</PanelBarTitle>
+        <ToolbarSpacer />
+        <ToolbarSegment square buttonRef={closeRef} data-navigation="" aria-label={t("workbench.edit.closeChecks", "關閉發布前檢查")} onClick={onClose}>
           <Close size={16} aria-hidden="true" />
-        </button>
-      </header>
+        </ToolbarSegment>
+      </PanelBar>
       <div className={styles.drawerBody}>
         {groups.map((group) => {
           const matches = items.filter((item) => item.kind === group.kind);

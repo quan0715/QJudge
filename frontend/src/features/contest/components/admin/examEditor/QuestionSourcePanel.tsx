@@ -6,9 +6,9 @@ import type { BankQuestion, QuestionBank } from "@/core/entities/question-bank.e
 import { QuestionBankPreviewCard } from "@/features/question-banks/components/QuestionBankPreviewCard";
 import { getQuestionDisplayTitle } from "@/features/question-banks/components/questionBankProblemManagement.utils";
 import { listMine, listQuestions } from "@/infrastructure/api/repositories/questionBank.repository";
+import { PanelBar, PanelBarTitle, ToolbarSegment, ToolbarSpacer } from "@/shared/ui/kit";
 import { QUESTION_KIND_ICON, useQuestionTypeLabel } from "@/shared/ui/questionType";
 import styles from "./QuestionSourcePanel.module.scss";
-import composeStyles from "./CodingCompose.module.scss";
 import type { QuestionSourceBankQuestion } from "./questionSource.types";
 
 const QUESTION_TYPE_ORDER: ExamQuestionType[] = [
@@ -231,18 +231,13 @@ const QuestionSourcePanel = ({
     return (
       <div className={[styles.root, className].filter(Boolean).join(" ")}>
         {onClose && (
-          <header className={composeStyles.drawerHeader}>
-            <h2>{t("examEditor.sourceTabAdd", "新增題目")}</h2>
-            <button
-              type="button"
-              data-navigation=""
-              className={composeStyles.sheetIconBtn}
-              aria-label={t("examEditor.closeSourcePanel", "關閉題目來源")}
-              onClick={onClose}
-            >
+          <PanelBar>
+            <PanelBarTitle>{t("examEditor.sourceTabAdd", "新增題目")}</PanelBarTitle>
+            <ToolbarSpacer />
+            <ToolbarSegment square data-navigation="" aria-label={t("examEditor.closeSourcePanel", "關閉題目來源")} onClick={onClose}>
               <Close size={16} aria-hidden="true" />
-            </button>
-          </header>
+            </ToolbarSegment>
+          </PanelBar>
         )}
         <p className={styles.errorText}>{error}</p>
       </div>
@@ -261,18 +256,13 @@ const QuestionSourcePanel = ({
   return (
     <div className={[styles.root, className].filter(Boolean).join(" ")}>
       {onClose && (
-        <header className={composeStyles.drawerHeader}>
-          <h2>{t("examEditor.sourceTabAdd", "新增題目")}</h2>
-          <button
-            type="button"
-            data-navigation=""
-            className={composeStyles.sheetIconBtn}
-            aria-label={t("examEditor.closeSourcePanel", "關閉題目來源")}
-            onClick={onClose}
-          >
+        <PanelBar>
+          <PanelBarTitle>{t("examEditor.sourceTabAdd", "新增題目")}</PanelBarTitle>
+          <ToolbarSpacer />
+          <ToolbarSegment square data-navigation="" aria-label={t("examEditor.closeSourcePanel", "關閉題目來源")} onClick={onClose}>
             <Close size={16} aria-hidden="true" />
-          </button>
-        </header>
+          </ToolbarSegment>
+        </PanelBar>
       )}
 
       <div

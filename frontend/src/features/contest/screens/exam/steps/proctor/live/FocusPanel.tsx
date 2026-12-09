@@ -5,7 +5,7 @@ import {
 } from "@carbon/icons-react";
 import type { ContestDetail, ContestParticipant } from "@/core/entities/contest.entity";
 import { Avatar } from "@/shared/ui/avatar";
-import { StatusIndicator } from "@/shared/ui/kit";
+import { PanelBar, StatusIndicator, ToolbarSegment, ToolbarSpacer } from "@/shared/ui/kit";
 import { EXAM_STATUS } from "@/features/contest/constants/statusTones";
 import { isParticipantLive } from "@/features/contest/domain/participantRoster";
 import { useContestAdmin } from "../../../../../contexts";
@@ -53,21 +53,20 @@ export function FocusPanel({ classroomId, contest, participant, live, neighbours
   const violations = data?.participant.violationCount ?? participant.violationCount;
 
   return <aside className={styles.panel} aria-label={name}>
-    <div className={styles.panelBar}>
-      <button type="button" className={styles.squareButton} aria-label={t("examWorkspace.proctor.live.back")} onClick={onBack}>
+    <PanelBar>
+      <ToolbarSegment square aria-label={t("examWorkspace.proctor.live.back")} onClick={onBack}>
         <ArrowLeft size={16} aria-hidden="true" />
-      </button>
-      <span className={styles.stepper}>
-        <button type="button" className={styles.squareButton} aria-label={t("examWorkspace.students.previous")}
-          disabled={!neighbours.previous} onClick={() => neighbours.previous && onFocus(neighbours.previous)}>
-          <ChevronUp size={16} aria-hidden="true" />
-        </button>
-        <button type="button" className={styles.squareButton} aria-label={t("examWorkspace.students.next")}
-          disabled={!neighbours.next} onClick={() => neighbours.next && onFocus(neighbours.next)}>
-          <ChevronDown size={16} aria-hidden="true" />
-        </button>
-      </span>
-    </div>
+      </ToolbarSegment>
+      <ToolbarSpacer />
+      <ToolbarSegment square aria-label={t("examWorkspace.students.previous")}
+        disabled={!neighbours.previous} onClick={() => neighbours.previous && onFocus(neighbours.previous)}>
+        <ChevronUp size={16} aria-hidden="true" />
+      </ToolbarSegment>
+      <ToolbarSegment square aria-label={t("examWorkspace.students.next")}
+        disabled={!neighbours.next} onClick={() => neighbours.next && onFocus(neighbours.next)}>
+        <ChevronDown size={16} aria-hidden="true" />
+      </ToolbarSegment>
+    </PanelBar>
     <div className={styles.panelBody}>
       <div className={styles.identity}>
         <Avatar identity={studentId} name={name} size="lg" />

@@ -49,7 +49,7 @@ Before marking any UI PR or screen refactor complete, verify each point (in ligh
 ## 6. Responsive Tiers & Multi-Viewport Discipline
 
 - **Three layout tiers**: desktop (`> 1056px`), portrait tablet (`641px–1056px`), mobile (`<= 672px`, the `AppShell` drawer breakpoint). Check every changed screen at one size in each tier it affects, with zero horizontal overflow (`document.documentElement.scrollWidth <= window.innerWidth`). The exact geometry lives in each screen's SCSS; don't copy pixel values into this file.
-- **Desktop**: the top bar, switcher, breadcrumb and actions share one 48px row. Split dashboards put summary and settings on one side and the primary state block (hero) on the other.
+- **Desktop**: the top bar, switcher, breadcrumb and actions share one 40px row (`--qj-bar`). Split dashboards put summary and settings on one side and the primary state block (hero) on the other.
 - **Tablet**: headers may wrap to two rows, but tab bars stay one full-width row. Entry tiles keep a symmetric grid (2×2 rather than 1×4). When a split dashboard stacks, the hero and its primary action come first.
 - **Mobile**: workspace navigation moves into the `AppShell` push-aside drawer; the top bar keeps only the menu button, brand and personal actions. Side-by-side rails become single scrollable columns, and secondary table columns drop out. The page's primary action becomes a floating button (see `mobile-actions.md`).
 - **Classroom header**: the classroom `EntityMark` sits above the class name at every size; the header meta shows the description, not member counts.
