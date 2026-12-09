@@ -1,70 +1,225 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft, Download, Launch } from "@carbon/icons-react";
+import { Link } from "react-router-dom";
+import { ArrowLeft, ArrowUpRight, Close, Download, Education } from "@carbon/icons-react";
 import type { ContestDetail } from "@/core/entities/contest.entity";
 import {
-  MobileNavHeader,
-  MobileNavItem,
-  MobileNavSection,
-} from "@/features/app/components/workspace/MobileNavDrawer";
-import { TeacherWorkspaceActions } from "@/features/app/components/workspace/TeacherWorkspaceChrome";
+  TeacherBrand,
+  TeacherWorkspaceActions,
+} from "@/features/app/components/workspace/TeacherWorkspaceChrome";
 import { getClassroom } from "@/infrastructure/api/repositories/classroom.repository";
 import { usePublishPageContext } from "@/shared/contexts/PageContextProvider";
-import { FlushToolbar, ToolbarDivider, ToolbarSegment, ToolbarSpacer } from "@/shared/ui/kit";
+import {
+  ExamTypeIllustration,
+  FlushToolbar,
+  ToolbarDivider,
+  ToolbarSegment,
+  ToolbarSpacer,
+  useAppShellDrawer,
+} from "@/shared/ui/kit";
 import { getExamPreviewPath } from "../../domain/contestRoutePolicy";
-import { type ExamStep } from "../../domain/examLifecycle";
+import { examStepPath, type ExamStep } from "../../domain/examLifecycle";
+import { useExamGradingProgressQuery } from "../../hooks/useExamGradingProgress";
+import { useContestAdmin } from "../../contexts";
+import { ExamClock } from "./clock/ExamClock";
+import {
+  buildPhaseViews,
+  buildSidebarQuickAction,
+  buildUrgentSignals,
+  PHASE_ICONS,
+} from "./examSidebarModel";
 import { ENTRIES, entryStep, stepEntry } from "./steps/overview/overviewModel";
+import mobileStyles from "./ExamMobileNav.module.scss";
 import styles from "./ExamWorkspaceScreen.module.scss";
 
 type Props = {
-  classroomId: string; contest: ContestDetail; step: ExamStep;
-  requestStep: (step: ExamStep) => void; goTo: (path: string) => void;
+  classroomId: string;
+  contest: ContestDetail;
+  step: ExamStep;
+  view?: string;
+  now?: number;
+  appeals?: number;
+  requestStep: (step: ExamStep) => void;
+  goTo: (path: string) => void;
   onExport?: () => void;
 };
 
-export function ExamMobileNav({ classroomId, contest, step, requestStep, goTo, onExport }: Props) {
+export function ExamMobileNav({
+  classroomId,
+  contest,
+  step,
+  view = "overview",
+  now: nowProp,
+  appeals = 0,
+  requestStep,
+  goTo,
+  onExport,
+}: Props) {
   const { t } = useTranslation("contest");
+  const { close } = useAppShellDrawer();
+  const { participants } = useContestAdmin();
+  const [fallbackNow] = useState(() => Date.now());
+  const now = nowProp ?? fallbackNow;
   const { data: classroom } = useQuery({
     queryKey: ["teacher-classroom", classroomId],
     queryFn: async () => (await getClassroom(classroomId)) ?? null,
+    enabled: Boolean(classroomId),
+    staleTime: 30_000,
   });
+
+  const endMs = Date.parse(contest.endTime);
+  const ended = now >= endMs;
+  const isPaper = contest.contestType === "paper_exam";
+  const gradable = isPaper && contest.status === "published" && ended;
+  const grading = useExamGradingProgressQuery(contest.id, gradable).data ?? null;
+  const selected = stepEntry(step);
+  const signals = buildUrgentSignals({ contest, participants, grading, appeals, now, t });
+  const quickAction = buildSidebarQuickAction({
+    classroomId,
+    contest,
+    grading,
+    appeals,
+    now,
+    selected,
+    view,
+    requestStep: (nextStep) => {
+      close();
+      requestStep(nextStep);
+    },
+    goTo: (path) => {
+      close();
+      goTo(path);
+    },
+    onExport: () => {
+      close();
+      onExport?.();
+    },
+    t,
+  });
+  const viewsOf = buildPhaseViews({ classroomId, contest, selected, view, t });
+
+  const classroomPath = classroomId ? `/classrooms/${classroomId}` : "/classrooms";
+  const backLabel = classroom?.name ?? t("examWorkspace.sidebar.backToClassroom", "返回教室");
   const previewPath = getExamPreviewPath(classroomId, contest.id);
-  const currentEntry = stepEntry(step);
+  const exportLabel = t("adminLayout.header.exportFiles", "匯出檔案");
+  const mockLabel = t("examWorkspace.sidebar.mockExam");
+  const QuickIcon = quickAction.icon;
 
   return (
-    <nav aria-label={t("examWorkspace.navigation")}>
-      <MobileNavHeader
-        leading={<ArrowLeft size={16} aria-hidden="true" />}
-        title={classroom?.name ?? t("examWorkspace.backToClassroom", "返回教室")}
-        onClick={() => goTo("/classrooms/" + classroomId)}
-      />
-      <MobileNavSection title={contest.name}>
+    <nav className={mobileStyles.drawerNav} aria-label={t("examWorkspace.navigation")}>
+      <div className={mobileStyles.drawerHead}>
+        <TeacherBrand />
+        <button type="button" className={mobileStyles.closeBtn} aria-label="關閉選單" onClick={close}>
+          <Close size={16} aria-hidden="true" />
+        </button>
+      </div>
+
+      <div className={mobileStyles.cover}>
+        <Link to={classroomPath} className={mobileStyles.backLink} onClick={close}>
+          <ArrowLeft size={14} aria-hidden="true" />
+          <span>{backLabel}</span>
+        </Link>
+        <div className={mobileStyles.titleBlock}>
+          <div className={mobileStyles.examTitle}>{contest.name}</div>
+          <span className={mobileStyles.typeBadge}>
+            <ExamTypeIllustration type={contest.contestType} size="xs" className={mobileStyles.typeBadgeIcon} />
+            <span>{t(`examWorkspace.types.${contest.contestType}`)}</span>
+          </span>
+        </div>
+        <ExamClock contest={contest} variant="line" />
+        <button type="button" className={mobileStyles.quickAction} onClick={quickAction.onClick}>
+          <span>{quickAction.label}</span>
+          <QuickIcon size={16} aria-hidden="true" />
+        </button>
+      </div>
+
+      <ol className={mobileStyles.nav}>
         {ENTRIES.map((key) => {
           const target = entryStep(key, contest.status);
+          const name = t("examWorkspace.overview.entry." + key);
+          const Icon = PHASE_ICONS[key];
+          const signal = signals[key];
+          const views = viewsOf(key);
+          const open = key === selected && views.length > 0;
+          const isCurrentOverview = key === selected && view === "overview";
           return (
-            <MobileNavItem
-              key={key}
-              label={t("examWorkspace.overview.entry." + key)}
-              active={currentEntry === key}
-              onClick={() => requestStep(currentEntry === key ? step : target)}
-            />
+            <li key={key} className={mobileStyles.navItem}>
+              <Link
+                to={examStepPath(classroomId, contest.id, target)}
+                className={mobileStyles.row}
+                aria-current={key === selected ? (view === "overview" ? "page" : "step") : undefined}
+                aria-label={signal ? `${name}，${signal.text}` : name}
+                onClick={(event) => {
+                  event.preventDefault();
+                  close();
+                  if (key === selected && view !== "overview") goTo(examStepPath(classroomId, contest.id, target));
+                  else requestStep(target);
+                }}
+              >
+                <Icon size={16} aria-hidden="true" />
+                <span className={mobileStyles.label}>{name}</span>
+                {signal ? (
+                  <span className={mobileStyles.signal} data-tone={signal.tone} aria-hidden="true">
+                    {signal.text}
+                  </span>
+                ) : (
+                  !isCurrentOverview && <ArrowUpRight size={15} className={mobileStyles.goArrow} aria-hidden="true" />
+                )}
+              </Link>
+              {open && (
+                <ul className={mobileStyles.views}>
+                  {views.map(({ key: subKey, label, href, active }) => (
+                    <li key={subKey}>
+                      <Link
+                        to={href}
+                        className={mobileStyles.view}
+                        aria-current={active ? "page" : undefined}
+                        onClick={(event) => {
+                          event.preventDefault();
+                          close();
+                          if (!active) goTo(href);
+                        }}
+                      >
+                        <span className={mobileStyles.label}>{label}</span>
+                        {!active && <ArrowUpRight size={13} className={mobileStyles.goArrow} aria-hidden="true" />}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </li>
           );
         })}
-      </MobileNavSection>
-      <MobileNavSection title={t("examWorkspace.topBar.tools", "工具")}>
+      </ol>
+
+      <div className={mobileStyles.tools}>
         {onExport && (
-          <MobileNavItem
-            leading={<Download size={16} aria-hidden="true" />}
-            label={t("adminLayout.header.exportFiles", "匯出檔案")}
-            onClick={onExport}
-          />
+          <button
+            type="button"
+            className={mobileStyles.toolRow}
+            onClick={() => {
+              close();
+              onExport();
+            }}
+          >
+            <Download size={16} aria-hidden="true" />
+            <span className={mobileStyles.label}>{exportLabel}</span>
+            <ArrowUpRight size={14} className={mobileStyles.goArrow} aria-hidden="true" />
+          </button>
         )}
-        <MobileNavItem
-          leading={<Launch size={16} aria-hidden="true" />}
-          label={t("examWorkspace.topBar.examPreview", "考試預覽")}
-          onClick={() => window.open(previewPath, "_blank", "noopener")}
-        />
-      </MobileNavSection>
+        <a
+          href={previewPath}
+          className={mobileStyles.toolRow}
+          target="_blank"
+          rel="noopener"
+          onClick={close}
+        >
+          <Education size={16} aria-hidden="true" />
+          <span className={mobileStyles.label}>{mockLabel}</span>
+          <ArrowUpRight size={14} className={mobileStyles.goArrow} aria-hidden="true" />
+        </a>
+      </div>
     </nav>
   );
 }
@@ -74,38 +229,40 @@ export function ExamTopBar({ classroomId, contest, onExport }: Pick<Props, "clas
   const { t } = useTranslation("contest");
   usePublishPageContext({ type: "contest", label: contest.name, ids: { contest_id: contest.id } });
   const previewPath = getExamPreviewPath(classroomId, contest.id);
-  return <div className={styles.toolbar}>
-    <FlushToolbar label={t("examWorkspace.topBar.tools", "工具")}>
-      <ToolbarSpacer />
-      <span className={styles.desktopExamNav}>
-        {onExport && (
-          <>
-            <ToolbarDivider />
-            <ToolbarSegment
-              onClick={onExport}
-              aria-label={t("adminLayout.header.exportFiles", "匯出檔案")}
-              title={t("adminLayout.header.exportFiles", "匯出檔案")}
-            >
-              <Download size={15} aria-hidden="true" />
-              <span className={styles.actionLabel}>{t("adminLayout.header.exportFiles", "匯出檔案")}</span>
-            </ToolbarSegment>
-          </>
-        )}
-        <ToolbarDivider />
-        <ToolbarSegment
-          to={previewPath}
-          aria-label={t("examWorkspace.topBar.examPreview", "考試預覽")}
-          title={t("examWorkspace.topBar.examPreview", "考試預覽")}
-          onClick={(event) => {
-            event.preventDefault();
-            window.open(previewPath, "_blank", "noopener");
-          }}
-        >
-          <Launch size={15} aria-hidden="true" />
-          <span className={styles.actionLabel}>{t("examWorkspace.topBar.examPreview", "考試預覽")}</span>
-        </ToolbarSegment>
-      </span>
-      <TeacherWorkspaceActions />
-    </FlushToolbar>
-  </div>;
+  return (
+    <div className={styles.toolbar}>
+      <FlushToolbar label={t("examWorkspace.topBar.tools", "工具")}>
+        <ToolbarSpacer />
+        <span className={styles.desktopExamNav}>
+          {onExport && (
+            <>
+              <ToolbarDivider />
+              <ToolbarSegment
+                onClick={onExport}
+                aria-label={t("adminLayout.header.exportFiles", "匯出檔案")}
+                title={t("adminLayout.header.exportFiles", "匯出檔案")}
+              >
+                <Download size={15} aria-hidden="true" />
+                <span className={styles.actionLabel}>{t("adminLayout.header.exportFiles", "匯出檔案")}</span>
+              </ToolbarSegment>
+            </>
+          )}
+          <ToolbarDivider />
+          <ToolbarSegment
+            to={previewPath}
+            aria-label={t("examWorkspace.topBar.examPreview", "考試預覽")}
+            title={t("examWorkspace.topBar.examPreview", "考試預覽")}
+            onClick={(event) => {
+              event.preventDefault();
+              window.open(previewPath, "_blank", "noopener");
+            }}
+          >
+            <Education size={15} aria-hidden="true" />
+            <span className={styles.actionLabel}>{t("examWorkspace.topBar.examPreview", "考試預覽")}</span>
+          </ToolbarSegment>
+        </span>
+        <TeacherWorkspaceActions />
+      </FlushToolbar>
+    </div>
+  );
 }
