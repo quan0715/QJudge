@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  cellKey, composition, isResultsTableMode, fitColumnWidths, formatBandLabel, needsAttention, outcomeOf, parseResultsState, gradeBand, rateTone,
+  cellKey, composition, kindRates, isResultsTableMode, fitColumnWidths, formatBandLabel, needsAttention, outcomeOf, parseResultsState, gradeBand, rateTone,
   sortStudents, stackColumns, studentOutcomes, studentRate, tileSpan, type ResultsData, type ResultsQuestion,
 } from "./resultsModel";
 
@@ -20,12 +20,12 @@ describe("cellKey", () => {
 
 describe("parseResultsState", () => {
   it.each([
-    ["", "questions", "tiles"],
-    ["view=overview", "questions", "tiles"],
-    ["view=students&layout=list", "students", "list"],
-    ["view=nonsense&layout=x", "questions", "tiles"],
-  ])("parses the overview %s", (query, view, layout) => {
-    expect(parseResultsState(new URLSearchParams(query))).toEqual({ page: "overview", view, layout });
+    ["", "questions"],
+    ["view=overview", "questions"],
+    ["view=students&layout=list", "students"],
+    ["view=nonsense&layout=x", "questions"],
+  ])("parses the overview %s", (query, view) => {
+    expect(parseResultsState(new URLSearchParams(query))).toEqual({ page: "overview", view });
   });
 
   it.each(["mode=table", "view=students&layout=table", "view=questions&layout=table", "view=heat", "view=table", "tab=standings", "grading_view=matrix"])(
@@ -176,9 +176,31 @@ describe("fitColumnWidths", () => {
   });
 });
 
-describe("parseResultsState for questions", () => {
-  it("opens tiles for an old question list link, since questions have no list", () => {
-    expect(parseResultsState(new URLSearchParams("layout=list"))).toEqual({ page: "overview", view: "questions", layout: "tiles" });
-    expect(parseResultsState(new URLSearchParams("view=students&layout=list"))).toEqual({ page: "overview", view: "students", layout: "list" });
+describe("kindRates", () => {
+  const base = { prompt: "", counted: true, answered: 1, average: 0, rate: 0, unanswered: 0, zero: 0, distribution: [] };
+  const data: ResultsData = {
+    questions: [
+      { ...base, id: "m1", label: "01", kind: "single_choice", maxScore: 2 },
+      { ...base, id: "m2", label: "02", kind: "single_choice", maxScore: 2 },
+      { ...base, id: "e1", label: "03", kind: "essay", maxScore: 6 },
+      { ...base, id: "e2", label: "04", kind: "essay", maxScore: 4 },
+      { ...base, id: "x", label: "05", kind: "essay", maxScore: 10, counted: false },
+    ],
+    students: [{ id: "a", name: "a", rank: null, total: 5 }],
+    cells: new Map([
+      [cellKey("m1", "a"), { score: 2, max: 2, answered: true }],
+      [cellKey("e1", "a"), { score: 3, max: 6, answered: true }],
+      [cellKey("e2", "a"), { score: null, max: 4, answered: true }],
+      [cellKey("x", "a"), { score: 10, max: 10, answered: true }],
+    ]),
+  };
+
+  it("rates a student per question kind in paper order, a blank answer counting as nothing", () => {
+    expect(kindRates("a", data)).toEqual([{ kind: "single_choice", rate: 0.5 }, { kind: "essay", rate: 0.5 }]);
+  });
+
+  it("leaves out answers still to be graded and questions that do not count", () => {
+    const essayOnly = { ...data, questions: data.questions.filter((question) => question.kind === "essay") };
+    expect(kindRates("a", essayOnly)).toEqual([{ kind: "essay", rate: 0.5 }]);
   });
 });

@@ -9,6 +9,7 @@ import { ExamWorkspaceSlots } from "../ExamWorkspaceSlots";
 import ResultsStep from "./ResultsStep";
 
 const mocks = vi.hoisted(() => ({
+  violations: 0,
   updateContest: vi.fn(),
   exportContestResults: vi.fn(),
   getContestStandings: vi.fn(),
@@ -23,7 +24,7 @@ vi.mock("@/infrastructure/api/repositories/contestExports.repository", () => ({ 
 vi.mock("@/infrastructure/api/repositories/contest.repository", () => ({ getContestStandings: mocks.getContestStandings }));
 vi.mock("../../../contexts", () => ({
   useContest: () => ({ refreshContest: mocks.refreshContest }),
-  useContestAdmin: () => ({ participants: [{ userId: "7", username: "s7", displayName: "學生 7", score: 3, joinedAt: "", examStatus: "submitted", violationCount: 0 }], refreshAllAdminData: mocks.refreshAllAdminData }),
+  useContestAdmin: () => ({ participants: [{ userId: "7", username: "s7", displayName: "學生 7", score: 3, joinedAt: "", examStatus: "submitted", violationCount: mocks.violations }], refreshAllAdminData: mocks.refreshAllAdminData }),
 }));
 vi.mock("../../../components/admin/statistics/useContestResultDashboard", () => ({
   useContestResultDashboard: () => ({
@@ -135,13 +136,10 @@ it("shows the release status and releases from the header after confirming", asy
   await waitFor(() => expect(mocks.updateContest).toHaveBeenCalledWith("exam", { resultsPublished: true }));
 });
 
-it("switches view and layout through the URL without leaving the page", async () => {
+it("switches to the student list through the URL without leaving the page", async () => {
   renderStep("paper_exam");
   fireEvent.click(within(actionHost).getByRole("button", { name: "examWorkspace.results.viewStudents" }));
   await waitFor(() => expect(probe.location?.search).toBe("?view=students"));
-  fireEvent.click(within(actionHost).getByRole("button", { name: "examWorkspace.results.layoutList" }));
-  await waitFor(() => expect(probe.location?.search).toBe("?view=students&layout=list"));
-  pressed("examWorkspace.results.layoutList");
   expect(screen.getByRole("button", { name: "學生 7" }).closest("li")).toBeInTheDocument();
 });
 
@@ -154,11 +152,19 @@ it.each(["?mode=table", "?tab=standings", "?view=heat", "?view=table", "?grading
     expect(within(actionHost).getByRole("button", { name: "examWorkspace.results.retract" })).toBeVisible();
   });
 
-it("offers no table layout on the overview, and lists only for students", () => {
-  renderStep("paper_exam", {}, R + "?view=students");
-  expect(within(actionHost).queryByRole("button", { name: "examWorkspace.results.layoutTable" })).not.toBeInTheDocument();
-  expect(within(actionHost).getByRole("button", { name: "examWorkspace.results.layoutList" })).toBeVisible();
+it("lists students with no layout choice, the old tile link included", () => {
+  renderStep("paper_exam", {}, R + "?view=students&layout=tiles");
+  expect(within(actionHost).queryByRole("group", { name: "examWorkspace.results.layouts" })).not.toBeInTheDocument();
+  expect(document.querySelector("[data-list-head]")).toBeInTheDocument();
   expect(screen.queryByRole("table")).not.toBeInTheDocument();
+});
+
+it("notes the abnormal events proctoring recorded for a student", () => {
+  mocks.violations = 2;
+  renderStep("paper_exam", {}, R + "?view=students");
+  const row = screen.getByRole("button", { name: "學生 7" }).closest("li")!;
+  expect(within(row).getByText(/violationCount/)).toBeInTheDocument();
+  mocks.violations = 0;
 });
 
 it("opens the question tiles for the old overview link", () => {
@@ -192,30 +198,29 @@ it("opens a student in the order on screen", () => {
 
 it("marks a student whose appeal waits for the teacher", () => {
   mocks.appeals = [{ id: 1, student_id: 7, status: "open", waiting_for: "staff", created_at: "2026-11-01T00:00:00Z" }];
-  renderStep("paper_exam", {}, R + "?view=students&layout=list");
+  renderStep("paper_exam", {}, R + "?view=students");
   const row = screen.getByRole("button", { name: "學生 7" }).closest("li")!;
   expect(within(row).getByRole("img", { name: "examWorkspace.results.appealMark" })).toBeInTheDocument();
   mocks.appeals = [];
 });
 
 it("opens one answer for grading from the student list", async () => {
-  renderStep("paper_exam", {}, R + "?view=students&layout=list");
+  renderStep("paper_exam", {}, R + "?view=students");
   fireEvent.click(screen.getByRole("button", { name: /^01 3 \/ 4/ }));
   await waitFor(() => expect(probe.location?.pathname).toBe("/classrooms/1/contest/exam/admin/grade"));
 });
 
 it("builds the coding results from the scoreboard", async () => {
-  renderStep("coding", {}, R + "?view=students&layout=list");
+  renderStep("coding", {}, R + "?view=students");
   expect(await screen.findByRole("button", { name: "學生 1" })).toBeVisible();
   expect(mocks.getContestStandings).toHaveBeenCalledWith("exam");
   fireEvent.click(screen.getByRole("button", { name: "學生 1" }));
   expect(openStudent).toHaveBeenCalledWith("u1", ["u1"]);
 });
 
-it("charts every question as a bar and offers no list layout for questions", async () => {
+it("charts every question as a bar", async () => {
   renderStep("paper_exam");
   expect(await screen.findByRole("figure", { name: "examWorkspace.results.questionOutcomes" })).toBeInTheDocument();
-  expect(within(actionHost).queryByRole("button", { name: "examWorkspace.results.layoutList" })).not.toBeInTheDocument();
 });
 
 it("counts the students in each grade band beside the legend", () => {

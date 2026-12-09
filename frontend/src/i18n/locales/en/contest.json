@@ -377,9 +377,6 @@
       "columnsWeighted": "By points",
       "viewQuestions": "Questions",
       "viewStudents": "Students",
-      "layouts": "Layout",
-      "layoutTiles": "Tiles",
-      "layoutList": "List",
       "classAverage": "Class average",
       "medianChip": "Median {{value}}",
       "highest": "Highest",
@@ -399,7 +396,6 @@
       "groupAttention": "Needs a look · {{count}}",
       "groupFine": "The rest · {{count}}",
       "pendingMark": "Grading pending",
-      "studentCounts": "Blank {{blank}} · Zero {{zero}}",
       "solvedPenalty": "Solved {{solved}}/{{total}} · Penalty {{penalty}}",
       "columnOrder": "Column order",
       "columnsByOrder": "By order",
@@ -416,7 +412,10 @@
       "gradePass": "60–79%",
       "gradeHigh": "80% and up",
       "questionOutcomes": "Answers by question",
-      "columnPeople": "{{count}} students scored {{from}}–{{to}}"
+      "columnPeople": "{{count}} students scored {{from}}–{{to}}",
+      "kindRate": "{{kind}} {{rate}}%",
+      "pendingCount": "{{count}} to grade",
+      "violationCount": "{{count}} abnormal events"
     },
     "navigation": "Exam steps",
     "types": {

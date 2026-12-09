@@ -1,7 +1,6 @@
 import type { ExamQuestionType } from "@/core/entities/contest.entity";
 
 export type ResultsPerspective = "questions" | "students";
-export type ResultsLayout = "tiles" | "list";
 /** The overview, or the full score table that is its own view under results. */
 export type ResultsPage = "overview" | "table";
 export type ResultsKind = ExamQuestionType | "coding";
@@ -87,21 +86,17 @@ export const cellKey = (questionId: string, studentId: string) => questionId + "
 export const questionAnchor = (questionId: string) => "results-question-" + questionId;
 
 const PERSPECTIVES: readonly ResultsPerspective[] = ["questions", "students"];
-const LAYOUTS: readonly ResultsLayout[] = ["tiles", "list"];
 /** Old addresses of the student table and standings, which now land on the score table. */
 const LEGACY_TABLE_VIEWS = new Set(["heat", "table"]);
 
-export function parseResultsState(params: URLSearchParams): { page: ResultsPage; view: ResultsPerspective; layout: ResultsLayout } {
+export function parseResultsState(params: URLSearchParams): { page: ResultsPage; view: ResultsPerspective } {
   const view = params.get("view") ?? "";
   if (params.get("mode") === "table" || params.get("layout") === "table" || LEGACY_TABLE_VIEWS.has(view)
     || params.get("tab") === "standings" || params.get("grading_view") === "matrix") {
-    return { page: "table", view: "students", layout: "tiles" };
+    return { page: "table", view: "students" };
   }
-  const layout = params.get("layout") ?? "";
-  const perspective = PERSPECTIVES.includes(view as ResultsPerspective) ? (view as ResultsPerspective) : "questions";
-  // Questions have no list: the bar chart above the tiles already lists every question.
-  const known = LAYOUTS.includes(layout as ResultsLayout) && !(perspective === "questions" && layout === "list");
-  return { page: "overview", view: perspective, layout: known ? (layout as ResultsLayout) : "tiles" };
+  // Questions show as tiles and students as a list; an old layout key chooses nothing.
+  return { page: "overview", view: PERSPECTIVES.includes(view as ResultsPerspective) ? (view as ResultsPerspective) : "questions" };
 }
 
 /** Whether the address opens the score table rather than the overview. */
@@ -228,4 +223,22 @@ export function fitColumnWidths(questions: { id: string; maxScore: number }[], a
   const widths = new Map(questions.map((question) => [question.id, Math.max(floor, Math.floor(base * weight(question.maxScore)))]));
   const used = [...widths.values()].reduce((sum, width) => sum + width, 0);
   return { widths, overflow: available > 0 && used > available };
+}
+
+/**
+ * A student's share of the points per question kind, kinds in paper order. A blank answer counts as nothing;
+ * answers still to grade and questions that do not count are left out, and a kind with nothing left is skipped.
+ */
+export function kindRates(studentId: string, data: ResultsData): { kind: ResultsKind; rate: number }[] {
+  const sums = new Map<ResultsKind, { score: number; max: number }>();
+  for (const question of data.questions) {
+    if (!question.counted) continue;
+    const cell = data.cells.get(cellKey(question.id, studentId));
+    if (cell?.answered && cell.score === null) continue;
+    const sum = sums.get(question.kind) ?? { score: 0, max: 0 };
+    sum.score += cell?.answered ? (cell.score as number) : 0;
+    sum.max += question.maxScore;
+    sums.set(question.kind, sum);
+  }
+  return [...sums].filter(([, sum]) => sum.max > 0).map(([kind, sum]) => ({ kind, rate: sum.score / sum.max }));
 }

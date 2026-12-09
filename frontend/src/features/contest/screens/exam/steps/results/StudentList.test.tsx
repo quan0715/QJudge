@@ -1,7 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { StudentList } from "./StudentList";
-import { StudentTiles } from "./StudentTiles";
 import { cellKey, type ResultsData, type ResultsQuestion, type ResultsStudent } from "./resultsModel";
 
 vi.mock("react-i18next", () => ({
@@ -23,7 +22,7 @@ const paper: ResultsData = {
 
 function props(overrides: Record<string, unknown> = {}) {
   return { data: paper, maxTotal: 250, coding: false, appealing: new Set<string>(), selected: null, highlight: null,
-    onHover: vi.fn(), onOpen: vi.fn(), onOpenCell: vi.fn(), ...overrides };
+    violations: new Map<string, number>(), onHover: vi.fn(), onOpen: vi.fn(), onOpenCell: vi.fn(), ...overrides };
 }
 const names = () => screen.getAllByRole("button", { name: /^Student / }).map((button) => button.getAttribute("aria-label"));
 
@@ -74,15 +73,32 @@ it("puts a student without a total last with a dash", () => {
   expect(within(last).getByText("—")).toBeInTheDocument();
 });
 
-it("lists the same order as tiles with the total", () => {
-  const p = props({ appealing: new Set(["a"]), highlight: "d" });
-  render(<StudentTiles {...p} />);
-  expect(names()).toEqual(["Student c", "Student d", "Student a", "Student b"]);
-  expect(screen.getByRole("button", { name: "Student c" })).toHaveTextContent("100");
-  expect(screen.getByRole("button", { name: "Student d" })).toHaveAttribute("data-hl", "true");
-  expect(screen.getByRole("button", { name: "Student c" })).toHaveAttribute("data-tone", "attention");
-  fireEvent.mouseEnter(screen.getByRole("button", { name: "Student a" }));
-  expect(p.onHover).toHaveBeenCalledWith("a");
-  fireEvent.click(screen.getByRole("button", { name: "Student a" }));
-  expect(p.onOpen).toHaveBeenCalledWith("a", ["c", "d", "a", "b"]);
+const rowOf = (name: string) => screen.getByRole("button", { name }).closest("li") as HTMLElement;
+
+it("heads the answer squares with the question numbers", () => {
+  render(<StudentList {...props()} />);
+  const head = document.querySelector("[data-list-head]") as HTMLElement;
+  expect(within(head).getByText("01")).toBeInTheDocument();
+  expect(within(head).getByText("02")).toBeInTheDocument();
+});
+
+it("rates each question kind when the exam mixes kinds, instead of counting blanks and zeros", () => {
+  const mixed = { ...paper, questions: [question("q1", "01", "single_choice"), question("q2", "02")] };
+  render(<StudentList {...props({ data: mixed })} />);
+  const row = rowOf("Student c");
+  expect(within(row).getByText(/kindRate.*"rate":80/)).toBeInTheDocument();
+  expect(within(row).getByText(/kindRate.*"rate":0/)).toBeInTheDocument();
+  expect(screen.queryByText(/studentCounts/)).not.toBeInTheDocument();
+});
+
+it("gives no kind rates when every question is the same kind", () => {
+  render(<StudentList {...props()} />);
+  expect(screen.queryByText(/kindRate/)).not.toBeInTheDocument();
+});
+
+it("notes answers still to grade and abnormal events only where there are some", () => {
+  render(<StudentList {...props({ violations: new Map([["d", 3]]) })} />);
+  expect(within(rowOf("Student a")).getByText(/pendingCount.*"count":1/)).toBeInTheDocument();
+  expect(within(rowOf("Student d")).getByText(/violationCount.*"count":3/)).toBeInTheDocument();
+  expect(within(rowOf("Student c")).queryByText(/pendingCount|violationCount/)).not.toBeInTheDocument();
 });

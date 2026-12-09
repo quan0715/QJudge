@@ -1,4 +1,5 @@
 @use "grades";
+@use "columns";
 
 $outcome-fills: grades.$outcome-fills;
 
@@ -15,14 +16,12 @@ $outcome-fills: grades.$outcome-fills;
 }
 
 .strip {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 3px;
+  @include columns.question-columns;
 
   i,
   button {
-    width: 16px;
-    height: 16px;
+    width: 100%;
+    aspect-ratio: 1;
     padding: 0;
     border: 0;
     border-radius: 4px;

@@ -377,9 +377,6 @@
       "columnsWeighted": "依配分",
       "viewQuestions": "題目",
       "viewStudents": "學生",
-      "layouts": "版型",
-      "layoutTiles": "方格",
-      "layoutList": "列表",
       "classAverage": "班平均",
       "medianChip": "中位數 {{value}}",
       "highest": "最高",
@@ -399,7 +396,6 @@
       "groupAttention": "需要注意 · {{count}}",
       "groupFine": "其餘 · {{count}}",
       "pendingMark": "有待批改",
-      "studentCounts": "空白 {{blank}} · 0 分 {{zero}}",
       "solvedPenalty": "解題 {{solved}}/{{total}} · 罰時 {{penalty}}",
       "columnOrder": "欄位順序",
       "columnsByOrder": "依題序",
@@ -416,7 +412,10 @@
       "gradePass": "60–79%",
       "gradeHigh": "80% 以上",
       "questionOutcomes": "各題作答情形",
-      "columnPeople": "{{from}}–{{to}} 分 · 共 {{count}} 人"
+      "columnPeople": "{{from}}–{{to}} 分 · 共 {{count}} 人",
+      "kindRate": "{{kind}} {{rate}}%",
+      "pendingCount": "{{count}} 題待批改",
+      "violationCount": "異常 {{count}} 次"
     },
     "navigation": "考試步驟",
     "types": {

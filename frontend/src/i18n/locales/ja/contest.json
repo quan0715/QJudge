@@ -377,9 +377,6 @@
       "columnsWeighted": "配点比例",
       "viewQuestions": "問題",
       "viewStudents": "学生",
-      "layouts": "レイアウト",
-      "layoutTiles": "タイル",
-      "layoutList": "リスト",
       "classAverage": "クラス平均",
       "medianChip": "中央値 {{value}}",
       "highest": "最高",
@@ -399,7 +396,6 @@
       "groupAttention": "要確認 · {{count}}",
       "groupFine": "その他 · {{count}}",
       "pendingMark": "未採点あり",
-      "studentCounts": "未回答 {{blank}} · 0 点 {{zero}}",
       "solvedPenalty": "正解 {{solved}}/{{total}} · ペナルティ {{penalty}}",
       "columnOrder": "列の順序",
       "columnsByOrder": "問題順",
@@ -416,7 +412,10 @@
       "gradePass": "60–79%",
       "gradeHigh": "80% 以上",
       "questionOutcomes": "設問別の解答状況",
-      "columnPeople": "{{from}}–{{to}} 点 · {{count}} 人"
+      "columnPeople": "{{from}}–{{to}} 点 · {{count}} 人",
+      "kindRate": "{{kind}} {{rate}}%",
+      "pendingCount": "未採点 {{count}} 問",
+      "violationCount": "異常 {{count}} 件"
     },
     "navigation": "試験の手順",
     "types": {

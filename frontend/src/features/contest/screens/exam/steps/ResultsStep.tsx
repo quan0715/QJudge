@@ -1,5 +1,4 @@
 import { useMemo, useState } from "react";
-import { Grid, List } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { updateContest } from "@/infrastructure/api/repositories";
@@ -14,7 +13,7 @@ import type { AdminPanelProps } from "../../../modules/types";
 import { ExamHeaderActions, useOpenStudent } from "../ExamWorkspaceSlots";
 import {
   ATTENTION_RATE, OUTCOMES, composition, gradeBand, isScored, needsAttention, parseResultsState, sortStudents, studentOutcomes,
-  type Outcome, type ResultsData, type ResultsLayout, type ResultsPerspective,
+  type Outcome, type ResultsData, type ResultsPerspective,
 } from "./results/resultsModel";
 import { useResultsData } from "./results/useResultsData";
 import { ResultsHeat } from "./results/ResultsHeat";
@@ -23,17 +22,14 @@ import { UnitStack, type StackItem } from "./results/UnitStack";
 import { QuestionBars, type BarItem } from "./results/QuestionBars";
 import { QuestionTiles } from "./results/QuestionTiles";
 import { QuestionDetail } from "./results/QuestionDetail";
-import { StudentTiles } from "./results/StudentTiles";
 import { StudentList } from "./results/StudentList";
 import { paperCellSearch } from "./results/resultsNavigation";
 import styles from "./results/Results.module.scss";
 
 const DASH = "—";
 const PERSPECTIVES: ResultsPerspective[] = ["questions", "students"];
-const LAYOUTS: ResultsLayout[] = ["tiles", "list"];
-const LAYOUT_ICONS = { tiles: Grid, list: List } as const;
-/** Old keys that once chose the view; any write drops them. */
-const LEGACY_KEYS = ["tab", "grading_view", "mode"];
+/** Old keys that once chose the view or layout; any write drops them. */
+const LEGACY_KEYS = ["tab", "grading_view", "mode", "layout"];
 const TICKS = [0, 0.2, 0.4, 0.6, 0.8, 1];
 const percent = (rate: number) => Math.round(rate * 100);
 const GRADE_LEGEND = [["low", "examWorkspace.results.gradeLow"], ["mid", "examWorkspace.results.gradeMid"],
@@ -116,12 +112,13 @@ export default function ResultsStep({ contest, contestId }: AdminPanelProps) {
   const { t } = useTranslation("contest");
   const { t: tc } = useTranslation("common");
   const { refreshContest } = useContest();
-  const { refreshAllAdminData } = useContestAdmin();
+  const { participants, refreshAllAdminData } = useContestAdmin();
+  const violations = useMemo(() => new Map(participants.map((participant) => [participant.userId, participant.violationCount ?? 0])), [participants]);
   const { classroomId } = useParams();
   const navigate = useNavigate();
   const showStudent = useOpenStudent();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { page, view, layout } = parseResultsState(searchParams);
+  const { page, view } = parseResultsState(searchParams);
   const [version, setVersion] = useState(0);
   const dashboard = useContestResultDashboard(contest, version);
   const { data, isPaper, loading, error: dataError } = useResultsData(contest);
@@ -160,16 +157,13 @@ export default function ResultsStep({ contest, contestId }: AdminPanelProps) {
     }
   }
 
-  function show(next: { view?: ResultsPerspective; layout?: ResultsLayout }) {
-    const target = { view, layout, ...next };
+  function show(target: ResultsPerspective) {
     setHighlight(null);
     setSearchParams((previous) => {
       const params = new URLSearchParams(previous);
       for (const key of LEGACY_KEYS) params.delete(key);
       params.delete("view");
-      params.delete("layout");
-      if (target.view !== "questions") params.set("view", target.view);
-      if (target.layout !== "tiles") params.set("layout", target.layout);
+      if (target !== "questions") params.set("view", target);
       return params;
     }, { replace: true });
   }
@@ -183,11 +177,11 @@ export default function ResultsStep({ contest, contestId }: AdminPanelProps) {
   const selectedStudent = searchParams.get("student");
   const detailIndex = data.questions.findIndex((question) => question.id === openQuestion);
   const questionProps = { questions: data.questions, data, openId: openQuestion, highlight, onHover: setHighlight, onOpen: setOpenQuestion };
-  const studentProps = { data, maxTotal, coding: !isPaper, appealing, selected: selectedStudent, highlight, onHover: setHighlight,
+  const studentProps = { data, maxTotal, coding: !isPaper, appealing, violations, selected: selectedStudent, highlight, onHover: setHighlight,
     onOpen: openStudent, onOpenCell: openCell };
 
   function lower() {
-    if (view === "students") return layout === "list" ? <StudentList {...studentProps} /> : <StudentTiles {...studentProps} />;
+    if (view === "students") return <StudentList {...studentProps} />;
     return <QuestionTiles {...questionProps} />;
   }
 
@@ -203,24 +197,10 @@ export default function ResultsStep({ contest, contestId }: AdminPanelProps) {
         {page === "overview" && <>
           <div role="group" aria-label={t("examWorkspace.results.views")} className={styles.headerGroup}>
             {PERSPECTIVES.map((item) => (
-              <ToolbarSegment key={item} aria-pressed={view === item} selected={view === item} onClick={() => show({ view: item })}>
+              <ToolbarSegment key={item} aria-pressed={view === item} selected={view === item} onClick={() => show(item)}>
                 {t("examWorkspace.results.view" + (item === "questions" ? "Questions" : "Students"))}
               </ToolbarSegment>
             ))}
-          </div>
-          <ToolbarDivider />
-        </>}
-        {/* Questions come only as tiles; students as tiles or a list. */}
-        {page === "overview" && view === "students" && <>
-          <div role="group" aria-label={t("examWorkspace.results.layouts")} className={styles.headerGroup}>
-            {LAYOUTS.map((item) => {
-              const Icon = LAYOUT_ICONS[item];
-              const label = t("examWorkspace.results.layout" + item[0].toUpperCase() + item.slice(1));
-              return (
-                <ToolbarSegment key={item} square aria-label={label} title={label} aria-pressed={layout === item} selected={layout === item}
-                  onClick={() => show({ layout: item })}><Icon size={16} aria-hidden="true" /></ToolbarSegment>
-              );
-            })}
           </div>
           <ToolbarDivider />
         </>}

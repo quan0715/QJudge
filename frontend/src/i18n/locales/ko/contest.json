@@ -377,9 +377,6 @@
       "columnsWeighted": "배점 비율",
       "viewQuestions": "문항",
       "viewStudents": "학생",
-      "layouts": "레이아웃",
-      "layoutTiles": "타일",
-      "layoutList": "목록",
       "classAverage": "반 평균",
       "medianChip": "중앙값 {{value}}",
       "highest": "최고",
@@ -399,7 +396,6 @@
       "groupAttention": "확인 필요 · {{count}}",
       "groupFine": "나머지 · {{count}}",
       "pendingMark": "채점 대기 있음",
-      "studentCounts": "미응답 {{blank}} · 0점 {{zero}}",
       "solvedPenalty": "해결 {{solved}}/{{total}} · 패널티 {{penalty}}",
       "columnOrder": "열 순서",
       "columnsByOrder": "문항 순",
@@ -416,7 +412,10 @@
       "gradePass": "60–79%",
       "gradeHigh": "80% 이상",
       "questionOutcomes": "문항별 응답 현황",
-      "columnPeople": "{{from}}–{{to}}점 구간 {{count}}명"
+      "columnPeople": "{{from}}–{{to}}점 구간 {{count}}명",
+      "kindRate": "{{kind}} {{rate}}%",
+      "pendingCount": "채점 대기 {{count}}문항",
+      "violationCount": "이상 {{count}}건"
     },
     "navigation": "시험 단계",
     "types": {

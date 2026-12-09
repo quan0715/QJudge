@@ -1,4 +1,5 @@
 @use "grades";
+@use "columns";
 $ease-out: cubic-bezier(0.2, 0, 0, 1);
 
 
@@ -297,7 +298,34 @@ $ease-out: cubic-bezier(0.2, 0, 0, 1);
   flex-wrap: wrap;
   gap: 4px 12px;
   font-size: 12px;
+  font-variant-numeric: tabular-nums;
   color: var(--qj-text-muted);
+
+  [data-tone="warning"] {
+    color: var(--qj-warning);
+  }
+}
+
+/* Question numbers over the answer squares; the same grid as the rows below. */
+.listHead {
+  min-height: 0;
+  padding-block: 0 8px;
+  border-bottom: 0;
+  background: none;
+  pointer-events: none;
+}
+
+.stripHead {
+  @include columns.question-columns;
+  font-family: var(--qj-font-numeral);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  color: var(--qj-text-muted);
+
+  span {
+    text-align: center;
+    white-space: nowrap;
+  }
 }
 
 .rowAverage {
