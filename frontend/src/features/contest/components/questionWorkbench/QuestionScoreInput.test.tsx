@@ -1,0 +1,45 @@
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { QuestionScoreInput } from "./QuestionScoreInput";
+
+vi.mock("react-i18next", () => ({
+  useTranslation: () => ({
+    t: (_key: string, fallback: string, values?: Record<string, string>) =>
+      fallback.replace(/\{\{(\w+)\}\}/g, (_, key) => values?.[key] ?? ""),
+  }),
+}));
+
+function renderInput(onCommit = vi.fn()) {
+  render(<QuestionScoreInput id="s" value={10} integerOnly onCommit={onCommit} />);
+  return { input: screen.getByRole("spinbutton", { name: "配分" }), onCommit };
+}
+
+describe("QuestionScoreInput", () => {
+  it("commits a changed positive integer on blur", () => {
+    const { input, onCommit } = renderInput();
+    fireEvent.change(input, { target: { value: "20" } });
+    fireEvent.blur(input);
+    expect(onCommit).toHaveBeenCalledWith(20);
+  });
+
+  it.each(["2.5", "0"])("reverts invalid integer input %s on blur without committing", (value) => {
+    const { input, onCommit } = renderInput();
+    fireEvent.change(input, { target: { value } });
+    fireEvent.blur(input);
+    expect(onCommit).not.toHaveBeenCalled();
+    expect(input).toHaveValue(10);
+  });
+
+  it("does not commit an unchanged value", () => {
+    const { input, onCommit } = renderInput();
+    fireEvent.blur(input);
+    expect(onCommit).not.toHaveBeenCalled();
+  });
+
+  it("reports every keystroke through onChange", () => {
+    const onChange = vi.fn();
+    render(<QuestionScoreInput id="p" value="5" onChange={onChange} />);
+    fireEvent.change(screen.getByRole("spinbutton", { name: "配分" }), { target: { value: "7.5" } });
+    expect(onChange).toHaveBeenCalledWith("7.5");
+  });
+});
