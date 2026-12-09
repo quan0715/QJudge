@@ -90,3 +90,20 @@ it("keeps a tall column inside the plot", () => {
   const gridTop = Math.min(...[...container.querySelectorAll("line")].map((line) => Number(line.getAttribute("y1"))));
   expect(top).toBeGreaterThanOrEqual(gridTop);
 });
+
+it("names the average and splits the class around it on hover or focus", () => {
+  const { container } = renderStack({ average: { rate: 0.645, label: "平均 161.2", note: "高於平均 2 人 · 低於 1 人" } });
+  const line = screen.getByRole("img", { name: "平均 161.2" });
+  expect(line).toHaveAttribute("tabindex", "0");
+  fireEvent.mouseEnter(line);
+  const tip = screen.getByRole("tooltip");
+  expect(tip).toHaveTextContent("平均 161.2");
+  expect(tip).toHaveTextContent("高於平均 2 人 · 低於 1 人");
+  expect(container.querySelector("svg")).toHaveAttribute("data-split", "true");
+  expect(screen.getByRole("button", { name: "學生 a · 125" })).toHaveAttribute("data-below", "true");
+  expect(screen.getByRole("button", { name: "學生 b · 225" })).not.toHaveAttribute("data-below");
+  fireEvent.mouseLeave(line);
+  expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+  fireEvent.focus(line);
+  expect(screen.getByRole("tooltip")).toHaveTextContent("平均 161.2");
+});

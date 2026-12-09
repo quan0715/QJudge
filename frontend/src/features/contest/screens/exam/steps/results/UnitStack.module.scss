@@ -78,17 +78,32 @@
   }
 }
 
-.chart[data-dim] .unit:not([data-hl]) rect {
+.chart[data-dim] .unit:not([data-hl]) rect,
+.chart[data-split] .unit[data-below] rect {
   opacity: 0.28;
 }
 
 .average {
+  cursor: default;
+  outline: none;
+
   line {
     stroke: var(--qj-text);
     stroke-width: 1.25;
+    transition: stroke-width 0.15s;
+  }
+
+  &:hover line,
+  &:focus-visible line {
+    stroke-width: 2.5;
   }
 
   rect {
     fill: var(--qj-text);
   }
+}
+
+/* A wider invisible strip, so the thin line is easy to point at. */
+.average .averageHit {
+  fill: transparent;
 }

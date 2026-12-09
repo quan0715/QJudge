@@ -377,6 +377,7 @@
       "peopleUnit": "人",
       "totalDistribution": "合計点の分布",
       "averagePin": "平均 {{value}}",
+      "averageSplit": "平均以上 {{above}} 人 · 未満 {{below}} 人",
       "questionUnit": "問",
       "groupAttention": "要確認 · {{count}}",
       "groupFine": "その他 · {{count}}",

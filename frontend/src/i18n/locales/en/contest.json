@@ -377,6 +377,7 @@
       "peopleUnit": "",
       "totalDistribution": "Total score distribution",
       "averagePin": "Avg {{value}}",
+      "averageSplit": "{{above}} at or above · {{below}} below",
       "questionUnit": "",
       "groupAttention": "Needs a look · {{count}}",
       "groupFine": "The rest · {{count}}",

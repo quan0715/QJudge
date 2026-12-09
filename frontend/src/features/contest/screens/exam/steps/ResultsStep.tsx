@@ -76,7 +76,9 @@ function useHero(view: ResultsPerspective, data: ResultsData, maxTotal: number, 
         step: STUDENT_STEP,
         ticks: TICKS.map((rate) => ({ rate, label: formatScoreCompact(rate * maxTotal) })),
         average: average !== null && maxTotal > 0
-          ? { rate: average / maxTotal, label: t("examWorkspace.results.averagePin", { value: formatScoreCompact(average) }) } : null,
+          ? { rate: average / maxTotal, label: t("examWorkspace.results.averagePin", { value: formatScoreCompact(average) }),
+            note: t("examWorkspace.results.averageSplit", { above: totals.filter((total) => total >= average).length,
+              below: totals.filter((total) => total < average).length }) } : null,
       };
     }
     return {

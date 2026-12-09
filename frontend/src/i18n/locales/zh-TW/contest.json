@@ -377,6 +377,7 @@
       "peopleUnit": "人",
       "totalDistribution": "總分分布",
       "averagePin": "平均 {{value}}",
+      "averageSplit": "高於平均 {{above}} 人 · 低於 {{below}} 人",
       "questionUnit": "題",
       "groupAttention": "需要注意 · {{count}}",
       "groupFine": "其餘 · {{count}}",

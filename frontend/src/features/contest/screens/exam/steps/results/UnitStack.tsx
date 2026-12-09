@@ -1,4 +1,4 @@
-import { useMemo, type KeyboardEvent } from "react";
+import { useMemo, useState, type KeyboardEvent } from "react";
 import { needsAttention, gradeBand, stackColumns } from "./resultsModel";
 import { ChartTip } from "./ChartTip";
 import styles from "./UnitStack.module.scss";
@@ -12,8 +12,8 @@ type UnitStackProps = {
   /** Column width as a share of the full score: 0.05 for students, 0.1 for questions. */
   step: number;
   ticks: Mark[];
-  /** A thin line only: the lead beside the chart already shows the figure, so the label is for assistive tech. */
-  average: Mark | null;
+  /** A thin line: the lead beside the chart already shows the figure, so its name and note appear only on hover or focus. */
+  average: (Mark & { note?: string }) | null;
   highlight: string | null;
   onHover(id: string | null): void;
   onSelect(id: string): void;
@@ -45,7 +45,9 @@ export function UnitStack({ items, step, ticks, average, highlight, onHover, onS
   const block = pitch - gap;
   const blockWidth = Math.max(2, Math.min(columnWidth - 4, columnWidth * 0.64));
   const radius = Math.min(6, blockWidth / 3, block / 3);
-  const dim = highlight !== null && placed.has(highlight);
+  const [onAverage, setOnAverage] = useState(false);
+  const split = Boolean(average) && onAverage;
+  const dim = !split && highlight !== null && placed.has(highlight);
 
   function keyDown(event: KeyboardEvent, id: string) {
     if (event.key === "Enter" || event.key === " ") {
@@ -56,18 +58,18 @@ export function UnitStack({ items, step, ticks, average, highlight, onHover, onS
 
   const tipItem = highlight === null ? undefined : items.find((item) => item.id === highlight);
   const tipSpot = tipItem && placed.get(tipItem.id);
-  const tip = tipItem && tipSpot ? {
+  const tip = split || !tipItem || !tipSpot ? null : {
     item: tipItem, column: tipSpot.column,
     count: [...placed.values()].filter((spot) => spot.column === tipSpot.column).length,
     x: LEFT + (tipSpot.column + 0.5) * columnWidth,
     y: BASE - (tipSpot.level + 1) * pitch,
-  } : null;
+  };
 
   const averageX = average ? x(average.rate) : 0;
 
   return (
     <div role="figure" aria-label={label} className={styles.figure}>
-      <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className={styles.chart} data-dim={dim || undefined}>
+      <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className={styles.chart} data-dim={dim || undefined} data-split={split || undefined}>
         {[0.25, 0.5, 0.75, 1].map((share) => {
           const y = BASE - (BASE - TOP) * share;
           return <line key={share} x1={LEFT} x2={RIGHT} y1={y} y2={y} className={styles.grid} />;
@@ -89,7 +91,7 @@ export function UnitStack({ items, step, ticks, average, highlight, onHover, onS
             <g key={item.id} role="button" tabIndex={0} aria-label={item.title} className={styles.unit}
               style={{ transform: `translate(${left}px, ${top}px)` }}
               data-tone={attention ? "attention" : "ramp"} data-grade={gradeBand(item.rate)}
-              data-hl={highlight === item.id || undefined}
+              data-hl={highlight === item.id || undefined} data-below={(average && item.rate < average.rate) || undefined}
               onClick={() => onSelect(item.id)} onKeyDown={(event) => keyDown(event, item.id)}
               onMouseEnter={() => onHover(item.id)} onMouseLeave={() => onHover(null)}
               onFocus={() => onHover(item.id)} onBlur={() => onHover(null)}>
@@ -100,12 +102,22 @@ export function UnitStack({ items, step, ticks, average, highlight, onHover, onS
           );
         })}
         {average && (
-          <g className={styles.average} role="img" aria-label={average.label}>
+          // Pointing at the average names it and fades everyone below it, so the split of the class reads at once.
+          <g className={styles.average} role="img" aria-label={average.label} tabIndex={0}
+            onMouseEnter={() => setOnAverage(true)} onMouseLeave={() => setOnAverage(false)}
+            onFocus={() => setOnAverage(true)} onBlur={() => setOnAverage(false)}>
+            <rect x={averageX - 8} y={TOP - 12} width={16} height={BASE - TOP + 12} className={styles.averageHit} />
             <line x1={averageX} x2={averageX} y1={TOP - 4} y2={BASE} />
             <rect x={averageX - 3.5} y={TOP - 11} width={7} height={7} transform={`rotate(45 ${averageX} ${TOP - 7.5})`} />
           </g>
         )}
       </svg>
+      {split && average && (
+        <ChartTip x={x(average.rate) / WIDTH} y={(TOP - 12) / HEIGHT}>
+          <strong>{average.label}</strong>
+          {average.note && <p>{average.note}</p>}
+        </ChartTip>
+      )}
       {tip && (
         <ChartTip x={tip.x / WIDTH} y={tip.y / HEIGHT}>
           <strong>{tip.item.title}</strong>
