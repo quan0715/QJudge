@@ -1,0 +1,48 @@
+.tip {
+  position: absolute;
+  z-index: 2;
+  min-width: 140px;
+  padding: 8px 10px;
+  border: 1px solid var(--qj-border-strong);
+  border-radius: 6px;
+  background: var(--qj-surface);
+  font-size: 12px;
+  color: var(--qj-text);
+  pointer-events: none;
+  transform: translate(var(--tip-shift), calc(-100% - 6px));
+
+  strong {
+    display: block;
+    margin-bottom: 4px;
+    font-weight: 500;
+  }
+
+  p {
+    margin: 0;
+    color: var(--qj-text-secondary);
+  }
+
+  ul {
+    display: grid;
+    grid-template-columns: 8px auto auto auto;
+    align-items: center;
+    gap: 4px 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    display: contents;
+  }
+
+  li span:nth-child(n + 3) {
+    font-family: var(--qj-font-numeral);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+
+  li span:last-child {
+    color: var(--qj-text-secondary);
+  }
+}

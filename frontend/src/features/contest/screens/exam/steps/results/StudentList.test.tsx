@@ -1,7 +1,6 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { StudentList } from "./StudentList";
-import { StudentTiles } from "./StudentTiles";
 import { cellKey, type ResultsData, type ResultsQuestion, type ResultsStudent } from "./resultsModel";
 
 vi.mock("react-i18next", () => ({
@@ -23,7 +22,7 @@ const paper: ResultsData = {
 
 function props(overrides: Record<string, unknown> = {}) {
   return { data: paper, maxTotal: 250, coding: false, appealing: new Set<string>(), selected: null, highlight: null,
-    onHover: vi.fn(), onOpen: vi.fn(), onOpenCell: vi.fn(), ...overrides };
+    usernames: new Map<string, string>(), onHover: vi.fn(), onOpen: vi.fn(), onOpenCell: vi.fn(), ...overrides };
 }
 const names = () => screen.getAllByRole("button", { name: /^Student / }).map((button) => button.getAttribute("aria-label"));
 
@@ -43,10 +42,8 @@ it("splits the list at 60% of a 250 maximum", () => {
   expect(within(items[3]).getByRole("button", { name: "Student d" })).toBeInTheDocument();
 });
 
-it("marks an appeal, a pending grade and the selected student", () => {
-  render(<StudentList {...props({ appealing: new Set(["d"]), selected: "c" })} />);
-  expect(screen.getAllByRole("img", { name: "examWorkspace.results.appealMark" })).toHaveLength(1);
-  expect(screen.getAllByRole("img", { name: "examWorkspace.results.pendingMark" })).toHaveLength(1);
+it("marks the selected student", () => {
+  render(<StudentList {...props({ selected: "c" })} />);
   expect(screen.getByRole("button", { name: "Student c" })).toHaveAttribute("aria-current", "true");
 });
 
@@ -58,13 +55,13 @@ it("opens one answer for grading from the paper answer strip", () => {
   expect(p.onOpen).not.toHaveBeenCalled();
 });
 
-it("shows rank, solved and penalty for a coding exam", () => {
+it("shows the rank for a coding exam with nothing under the name", () => {
   const coding: ResultsData = { ...paper, questions: [question("q1", "A", "coding")],
     students: [student("a", 200, { rank: 1, solved: 1, penalty: 42 })], cells: new Map() };
   render(<StudentList {...props({ data: coding, coding: true, onOpenCell: undefined })} />);
   const row = screen.getByRole("button", { name: "Student a" }).closest("li") as HTMLElement;
   expect(within(row).getByText("1")).toBeInTheDocument();
-  expect(within(row).getByText(/solvedPenalty.*"solved":1.*"total":1.*"penalty":42/)).toBeInTheDocument();
+  expect(within(row).queryByText(/solvedPenalty/)).not.toBeInTheDocument();
   expect(within(row).queryAllByRole("button", { name: /^A / })).toHaveLength(0);
 });
 
@@ -74,15 +71,23 @@ it("puts a student without a total last with a dash", () => {
   expect(within(last).getByText("—")).toBeInTheDocument();
 });
 
-it("lists the same order as tiles with the total", () => {
-  const p = props({ appealing: new Set(["a"]), highlight: "d" });
-  render(<StudentTiles {...p} />);
-  expect(names()).toEqual(["Student c", "Student d", "Student a", "Student b"]);
-  expect(screen.getByRole("button", { name: "Student c" })).toHaveTextContent("100");
-  expect(screen.getByRole("button", { name: "Student d" })).toHaveAttribute("data-hl", "true");
-  expect(screen.getByRole("button", { name: "Student c" })).toHaveAttribute("data-tone", "attention");
-  fireEvent.mouseEnter(screen.getByRole("button", { name: "Student a" }));
-  expect(p.onHover).toHaveBeenCalledWith("a");
-  fireEvent.click(screen.getByRole("button", { name: "Student a" }));
-  expect(p.onOpen).toHaveBeenCalledWith("a", ["c", "d", "a", "b"]);
+const rowOf = (name: string) => screen.getByRole("button", { name }).closest("li") as HTMLElement;
+
+it("heads the answer squares with the question numbers", () => {
+  render(<StudentList {...props()} />);
+  const head = document.querySelector("[data-list-head]") as HTMLElement;
+  expect(within(head).getByText("01")).toBeInTheDocument();
+  expect(within(head).getByText("02")).toBeInTheDocument();
+});
+
+it("shows the username under the name only when they differ", () => {
+  render(<StudentList {...props({ usernames: new Map([["c", "s110"], ["d", "Student d"]]) })} />);
+  expect(within(rowOf("Student c")).getByText("s110")).toBeInTheDocument();
+  expect(within(rowOf("Student d")).getAllByText("Student d")).toHaveLength(1);
+});
+
+it("adds nothing under the name but an open appeal", () => {
+  render(<StudentList {...props({ appealing: new Set(["d"]) })} />);
+  expect(within(rowOf("Student d")).getByText("examWorkspace.results.appealMark")).toBeInTheDocument();
+  expect(within(rowOf("Student a")).queryByText(/appealMark|pendingMark|pendingCount|studentCounts/)).not.toBeInTheDocument();
 });

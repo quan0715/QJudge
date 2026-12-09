@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  cellKey, composition, fitColumnWidths, formatBandLabel, needsAttention, outcomeOf, parseResultsState, rampLevel, rateTone, sortOverview,
+  cellKey, composition, isResultsTableMode, fitColumnWidths, formatBandLabel, needsAttention, outcomeOf, parseResultsState, gradeBand, rateTone,
   sortStudents, stackColumns, studentOutcomes, studentRate, tileSpan, type ResultsData, type ResultsQuestion,
 } from "./resultsModel";
 
@@ -18,39 +18,25 @@ describe("cellKey", () => {
   });
 });
 
-describe("sortOverview", () => {
-  const base = { kind: "essay" as const, prompt: "", maxScore: 4, counted: true, answered: 2, average: 2, distribution: [] };
-  const questions = [
-    { ...base, id: "a", label: "01", rate: 0.8, unanswered: 0, zero: 3 },
-    { ...base, id: "b", label: "02", rate: null, unanswered: 5, zero: 0 },
-    { ...base, id: "c", label: "03", rate: 0.2, unanswered: 1, zero: 1 },
-  ];
-  const ids = (key: Parameters<typeof sortOverview>[1]) => sortOverview(questions, key).map((question) => question.id);
-
-  it("puts the lowest score rate first and questions without one last", () => {
-    expect(ids("rate")).toEqual(["c", "a", "b"]);
-  });
-
-  it("keeps paper order, or puts the most blanks or zeros first", () => {
-    expect(ids("order")).toEqual(["a", "b", "c"]);
-    expect(ids("unanswered")).toEqual(["b", "c", "a"]);
-    expect(ids("zero")).toEqual(["a", "c", "b"]);
-  });
-});
-
 describe("parseResultsState", () => {
   it.each([
-    ["", "questions", "tiles"],
-    ["view=overview", "questions", "tiles"],
-    ["view=students&layout=list", "students", "list"],
-    ["view=questions&layout=table", "questions", "table"],
-    ["view=heat", "students", "table"],
-    ["view=table", "students", "table"],
-    ["tab=standings", "students", "table"],
-    ["grading_view=matrix", "students", "table"],
-    ["view=nonsense&layout=x", "questions", "tiles"],
-  ])("parses %s", (query, view, layout) => {
-    expect(parseResultsState(new URLSearchParams(query))).toEqual({ view, layout });
+    ["", "students"],
+    ["view=overview", "students"],
+    ["view=questions", "questions"],
+    ["view=students&layout=list", "students"],
+    ["view=nonsense&layout=x", "students"],
+  ])("parses the overview %s", (query, view) => {
+    expect(parseResultsState(new URLSearchParams(query))).toEqual({ page: "overview", view });
+  });
+
+  it.each(["mode=table", "view=students&layout=table", "view=questions&layout=table", "view=heat", "view=table", "tab=standings", "grading_view=matrix"])(
+    "opens the results table for %s", (query) => {
+      expect(parseResultsState(new URLSearchParams(query)).page).toBe("table");
+      expect(isResultsTableMode(new URLSearchParams(query))).toBe(true);
+    });
+
+  it("keeps the overview off the results table", () => {
+    expect(isResultsTableMode(new URLSearchParams("view=students"))).toBe(false);
   });
 });
 
@@ -133,9 +119,13 @@ describe("tileSpan", () => {
   });
 });
 
-describe("rampLevel", () => {
-  it.each([[null, 0], [0.59, 1], [0.6, 2], [0.7, 3], [0.8, 4], [0.9, 5], [1, 5]])("maps %s to %s", (rate, level) => {
-    expect(rampLevel(rate)).toBe(level);
+describe("gradeBand", () => {
+  it.each([[0, "low"], [0.39, "low"], [0.4, "mid"], [0.59, "mid"], [0.6, "pass"], [0.79, "pass"], [0.8, "high"], [1, "high"]])("puts %s in %s", (rate, band) => {
+    expect(gradeBand(rate)).toBe(band);
+  });
+
+  it("has no band without a rate", () => {
+    expect(gradeBand(null)).toBeUndefined();
   });
 });
 
@@ -186,3 +176,4 @@ describe("fitColumnWidths", () => {
     expect(fitColumnWidths(questions, 0, false, sizes).overflow).toBe(false);
   });
 });
+

@@ -1,3 +1,6 @@
+@use "motion";
+@use "grades";
+
 .hero {
   display: grid;
   grid-template-columns: minmax(280px, 330px) minmax(0, 1fr);
@@ -24,16 +27,6 @@
   margin: 0;
   font-size: 14px;
   color: var(--qj-text-muted);
-}
-
-.chip {
-  padding: 2px 8px;
-  border: 1px solid var(--qj-border);
-  border-radius: 999px;
-  font-size: 12px;
-  font-family: var(--qj-font-numeral);
-  font-variant-numeric: tabular-nums;
-  color: var(--qj-text);
 }
 
 .figure {
@@ -95,6 +88,67 @@
   }
 }
 
+/* The dashboard names read as one line, "題目分布 / 學生分布": the one on screen is lit, the other waits in muted ink. */
+.views {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin: 0 0 20px;
+}
+
+.view {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--qj-text-muted);
+  font: inherit;
+  font-size: 20px;
+  font-weight: 400;
+  cursor: pointer;
+  transition: color 0.2s;
+
+  &:hover {
+    color: var(--qj-text-secondary);
+  }
+
+  &[aria-pressed="true"] {
+    color: var(--qj-text);
+    cursor: default;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--qj-brand);
+    outline-offset: 2px;
+  }
+}
+
+/* The dashboard on screen wears its icon, which slides in as it is chosen. */
+.viewIcon {
+  color: var(--qj-brand);
+  animation: icon-in 0.24s cubic-bezier(0.2, 0, 0, 1);
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes icon-in {
+  from {
+    opacity: 0;
+    transform: translateX(-6px);
+  }
+}
+
+.slash {
+  font-size: 20px;
+  font-weight: 200;
+  color: var(--qj-border-strong);
+}
+
 .plot {
   display: flex;
   flex-direction: column;
@@ -132,15 +186,32 @@
     gap: 6px;
   }
 
+  small {
+    font-family: var(--qj-font-numeral);
+    font-size: 12px;
+    color: var(--qj-text-secondary);
+  }
+
   li::before {
     content: "";
     width: 10px;
     height: 10px;
     border-radius: 3px;
-    background: var(--qj-brand);
   }
 
-  li[data-tone="attention"]::before {
-    background: var(--qj-warning);
+  @each $band in grades.$bands {
+    li[data-grade="#{$band}"]::before {
+      background: grades.mark($band);
+    }
   }
+
+  @each $outcome, $fill in grades.$outcome-fills {
+    li[data-outcome="#{$outcome}"]::before {
+      background: $fill;
+    }
+  }
+}
+
+.enter {
+  @include motion.enter;
 }

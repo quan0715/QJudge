@@ -1,5 +1,6 @@
 import {
   ChartColumn,
+  DataTable,
   Download,
   Edit,
   ListChecked,
@@ -212,6 +213,8 @@ export function buildPhaseViews({
       { key: "events", label: t("examWorkspace.sidebar.events"), query: "?view=events", icon: WarningAlt },
     ],
     ...(isPaper ? { grade: [{ key: "work", label: t("examWorkspace.sidebar.gradeList"), query: "?mode=work", icon: ListChecked }] } : {}),
+    // Results lay every score out in one table, the coding leaderboard included.
+    results: [{ key: "table", label: t("examWorkspace.sidebar.resultsTable"), query: "?mode=table", icon: DataTable }],
   };
 
   return (key: EntryKey) => {

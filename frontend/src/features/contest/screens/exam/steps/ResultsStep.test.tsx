@@ -106,16 +106,52 @@ afterEach(() => {
 
 const R = "/classrooms/1/contest/exam/admin/results";
 const region = (name: string) => screen.getByRole("region", { name });
-const pressed = (name: string) => expect(screen.getByRole("button", { name })).toHaveAttribute("aria-pressed", "true");
 
-it("leads with the questions' average score rate and shows them as tiles", () => {
-  renderStep("paper_exam");
-  const hero = region("examWorkspace.results.averageRate");
-  expect(within(hero).getByText("75")).toBeVisible();
-  expect(within(hero).getByText("%")).toBeVisible();
-  pressed("examWorkspace.results.viewQuestions");
-  pressed("examWorkspace.results.layoutTiles");
+it("leads the question view with the class average too, and has no view switch in the header", () => {
+  renderStep("paper_exam", {}, R + "?view=questions");
+  const hero = region("examWorkspace.results.classAverage");
+  expect(within(hero).getByText("62")).toBeVisible();
+  expect(screen.queryByRole("region", { name: "examWorkspace.results.averageRate" })).not.toBeInTheDocument();
+  expect(within(actionHost).queryByRole("group", { name: "examWorkspace.results.views" })).not.toBeInTheDocument();
   expect(screen.getByRole("button", { name: /^01 Explain/ })).toHaveAttribute("data-tone", "ramp");
+});
+
+it("opens on the students, named first, and switches to the questions from the names above the average", async () => {
+  renderStep("paper_exam");
+  const hero = region("examWorkspace.results.classAverage");
+  const names = within(within(hero).getByRole("group", { name: "examWorkspace.results.views" })).getAllByRole("button");
+  expect(names.map((button) => button.textContent)).toEqual(["examWorkspace.results.studentsDashboard", "examWorkspace.results.questionsDashboard"]);
+  expect(names[0]).toHaveAttribute("aria-pressed", "true");
+  expect(screen.getByRole("button", { name: "學生 7" }).closest("li")).toBeInTheDocument();
+  fireEvent.click(names[1]);
+  await waitFor(() => expect(probe.location?.search).toBe("?view=questions"));
+  expect(screen.getByRole("button", { name: /^01 Explain/ })).toBeVisible();
+  fireEvent.click(within(region("examWorkspace.results.classAverage")).getByRole("button", { name: "examWorkspace.results.studentsDashboard" }));
+  await waitFor(() => expect(probe.location?.search).toBe(""));
+});
+
+it("keeps the median, highest, lowest and the count below the line under the average", () => {
+  renderStep("paper_exam");
+  const hero = region("examWorkspace.results.classAverage");
+  for (const label of ["examWorkspace.results.median", "examWorkspace.results.highest", "examWorkspace.results.lowest", "examWorkspace.results.belowLine"]) {
+    expect(within(hero).getByText(label)).toBeInTheDocument();
+  }
+  expect(within(hero).getByText("64")).toBeInTheDocument();
+});
+
+it("keeps retracting behind the published status", async () => {
+  renderStep("paper_exam");
+  expect(within(actionHost).queryByRole("button", { name: "examWorkspace.results.retract" })).not.toBeInTheDocument();
+  const status = within(actionHost).getByRole("button", { name: /statusPublished/ });
+  expect(status).toHaveAttribute("aria-expanded", "false");
+  fireEvent.click(status);
+  expect(status).toHaveAttribute("aria-expanded", "true");
+  fireEvent.keyDown(status, { key: "Escape" });
+  expect(status).toHaveAttribute("aria-expanded", "false");
+  fireEvent.click(status);
+  fireEvent.click(within(actionHost).getByRole("button", { name: "examWorkspace.results.retract" }));
+  fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "examWorkspace.results.retract" }));
+  await waitFor(() => expect(mocks.updateContest).toHaveBeenCalledWith("exam", { resultsPublished: false }));
 });
 
 it("leads the student view with the class average", () => {
@@ -130,32 +166,38 @@ it("leads the student view with the class average", () => {
 it("shows the release status and releases from the header after confirming", async () => {
   renderStep("paper_exam", { resultsPublished: false });
   expect(within(actionHost).getByText("examWorkspace.results.statusUnpublished")).toBeVisible();
+  expect(within(actionHost).queryByRole("button", { name: /statusUnpublished/ })).not.toBeInTheDocument();
   fireEvent.click(within(actionHost).getByRole("button", { name: "examWorkspace.results.release" }));
   fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "examWorkspace.results.release" }));
   await waitFor(() => expect(mocks.updateContest).toHaveBeenCalledWith("exam", { resultsPublished: true }));
 });
 
-it("switches view and layout through the URL without leaving the page", async () => {
-  renderStep("paper_exam");
-  fireEvent.click(within(actionHost).getByRole("button", { name: "examWorkspace.results.viewStudents" }));
-  await waitFor(() => expect(probe.location?.search).toBe("?view=students"));
-  fireEvent.click(within(actionHost).getByRole("button", { name: "examWorkspace.results.layoutList" }));
-  await waitFor(() => expect(probe.location?.search).toBe("?view=students&layout=list"));
-  pressed("examWorkspace.results.layoutList");
-  expect(screen.getByRole("button", { name: "學生 7" }).closest("li")).toBeInTheDocument();
+it.each(["?mode=table", "?tab=standings", "?view=heat", "?view=table", "?grading_view=matrix", "?view=students&layout=table"])(
+  "opens the results table on its own for %s", (query) => {
+    renderStep("paper_exam", {}, R + query);
+    expect(screen.getByRole("table")).toBeVisible();
+    expect(screen.queryByRole("region", { name: "examWorkspace.results.classAverage" })).not.toBeInTheDocument();
+    expect(within(actionHost).queryByRole("group", { name: "examWorkspace.results.views" })).not.toBeInTheDocument();
+    expect(within(actionHost).getByRole("button", { name: /statusPublished/ })).toBeVisible();
+  });
+
+it("lists students with no layout choice, the old tile link included", () => {
+  renderStep("paper_exam", {}, R + "?view=students&layout=tiles");
+  expect(within(actionHost).queryByRole("group", { name: "examWorkspace.results.layouts" })).not.toBeInTheDocument();
+  expect(document.querySelector("[data-list-head]")).toBeInTheDocument();
+  expect(screen.queryByRole("table")).not.toBeInTheDocument();
 });
 
-it.each(["?tab=standings", "?view=heat", "?view=table", "?grading_view=matrix"])("opens the student table for the old link %s", (query) => {
-  renderStep("paper_exam", {}, R + query);
-  pressed("examWorkspace.results.viewStudents");
-  pressed("examWorkspace.results.layoutTable");
-  expect(screen.getByRole("table")).toBeVisible();
+it("shows a student's username beside the display name", () => {
+  renderStep("paper_exam", {}, R + "?view=students");
+  const row = screen.getByRole("button", { name: "學生 7" }).closest("li")!;
+  expect(within(row).getByText("s7")).toBeInTheDocument();
 });
 
-it("opens the question tiles for the old overview link", () => {
+it("opens the student list for the old overview link", () => {
   renderStep("paper_exam", {}, R + "?view=overview");
-  pressed("examWorkspace.results.viewQuestions");
-  pressed("examWorkspace.results.layoutTiles");
+  expect(screen.getByRole("button", { name: "examWorkspace.results.studentsDashboard" })).toHaveAttribute("aria-pressed", "true");
+  expect(screen.getByRole("button", { name: "學生 7" }).closest("li")).toBeInTheDocument();
 });
 
 it("keeps the table row of the student open in the drawer for an old heat link", () => {
@@ -164,13 +206,13 @@ it("keeps the table row of the student open in the drawer for an old heat link",
 });
 
 it("opens one question's detail from a tile and from a table header", () => {
-  renderStep("paper_exam");
+  renderStep("paper_exam", {}, R + "?view=questions");
   fireEvent.click(screen.getByRole("button", { name: /^01 Explain/ }));
   expect(within(screen.getByRole("dialog")).getByText("examWorkspace.results.distributionTitle")).toBeVisible();
 });
 
 it("opens the question detail from a table header", () => {
-  renderStep("paper_exam", {}, R + "?view=students&layout=table");
+  renderStep("paper_exam", {}, R + "?mode=table");
   fireEvent.click(within(screen.getByRole("table")).getByRole("button", { name: /^01/ }));
   expect(screen.getByRole("dialog")).toBeVisible();
 });
@@ -183,22 +225,34 @@ it("opens a student in the order on screen", () => {
 
 it("marks a student whose appeal waits for the teacher", () => {
   mocks.appeals = [{ id: 1, student_id: 7, status: "open", waiting_for: "staff", created_at: "2026-11-01T00:00:00Z" }];
-  renderStep("paper_exam", {}, R + "?view=students&layout=list");
+  renderStep("paper_exam", {}, R + "?view=students");
   const row = screen.getByRole("button", { name: "學生 7" }).closest("li")!;
-  expect(within(row).getByRole("img", { name: "examWorkspace.results.appealMark" })).toBeInTheDocument();
+  expect(within(row).getByText("examWorkspace.results.appealMark")).toBeInTheDocument();
   mocks.appeals = [];
 });
 
 it("opens one answer for grading from the student list", async () => {
-  renderStep("paper_exam", {}, R + "?view=students&layout=list");
+  renderStep("paper_exam", {}, R + "?view=students");
   fireEvent.click(screen.getByRole("button", { name: /^01 3 \/ 4/ }));
   await waitFor(() => expect(probe.location?.pathname).toBe("/classrooms/1/contest/exam/admin/grade"));
 });
 
 it("builds the coding results from the scoreboard", async () => {
-  renderStep("coding", {}, R + "?view=students&layout=list");
+  renderStep("coding", {}, R + "?view=students");
   expect(await screen.findByRole("button", { name: "學生 1" })).toBeVisible();
   expect(mocks.getContestStandings).toHaveBeenCalledWith("exam");
   fireEvent.click(screen.getByRole("button", { name: "學生 1" }));
   expect(openStudent).toHaveBeenCalledWith("u1", ["u1"]);
+});
+
+it("charts every question as a bar", async () => {
+  renderStep("paper_exam", {}, R + "?view=questions");
+  expect(await screen.findByRole("figure", { name: "examWorkspace.results.questionOutcomes" })).toBeInTheDocument();
+});
+
+it("counts the students in each grade band beside the legend", () => {
+  renderStep("paper_exam", {}, R + "?view=students");
+  const hero = region("examWorkspace.results.classAverage");
+  expect(within(hero).getByText("examWorkspace.results.gradeLow").closest("li")).toHaveTextContent("1 examWorkspace.results.peopleUnit");
+  expect(within(hero).getByText("examWorkspace.results.gradeHigh").closest("li")).toHaveTextContent("0 examWorkspace.results.peopleUnit");
 });

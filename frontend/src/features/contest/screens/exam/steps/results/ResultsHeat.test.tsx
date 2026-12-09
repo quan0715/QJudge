@@ -94,9 +94,9 @@ it("orders columns by score rate when asked", () => {
   expect(headers()).toEqual(["02", "01"]);
 });
 
-it("tints a paper score by its share of the points", () => {
+it("colours a paper score by the grade band of its share of the points", () => {
   const { container } = render(<ResultsHeat data={paperData} ranked={false} maxTotal={4} onOpenQuestion={noop} onOpenStudent={noop} />);
-  expect(container.querySelector("tbody [data-tone=scored]")).toHaveAttribute("data-step", "3");
+  expect(container.querySelector("tbody [data-tone=scored]")).toHaveAttribute("data-grade", "pass");
 });
 
 it("reports hover on a student row", () => {

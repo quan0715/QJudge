@@ -1,10 +1,7 @@
-$outcome-fills: (
-  full: var(--qj-success),
-  partial: color-mix(in srgb, var(--qj-brand) 55%, var(--qj-surface)),
-  zero: var(--qj-danger),
-  blank: var(--qj-border-strong),
-  pending: var(--qj-surface-selected),
-);
+@use "grades";
+@use "columns";
+
+$outcome-fills: grades.$outcome-fills;
 
 @mixin outcome-fill($pseudo: "") {
   @each $outcome, $fill in $outcome-fills {
@@ -18,24 +15,8 @@ $outcome-fills: (
   }
 }
 
-.composition {
-  display: flex;
-  gap: 2px;
-  width: 100%;
-  height: 8px;
-
-  i {
-    flex-basis: 0;
-    min-width: 3px;
-    border-radius: 2px;
-    @include outcome-fill;
-  }
-}
-
 .strip {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 3px;
+  @include columns.question-columns;
 
   i,
   button {

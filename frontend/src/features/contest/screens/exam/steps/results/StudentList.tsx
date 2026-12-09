@@ -2,10 +2,24 @@ import { Fragment } from "react";
 import { useTranslation } from "react-i18next";
 import { formatScoreCompact } from "@/shared/utils/scoreFormat";
 import { AnswerStrip, OutcomeLegend } from "./OutcomeBar";
-import { StudentMarks, type StudentViewProps } from "./StudentTiles";
 import { DASH, totalText, useStudentOrder } from "./resultsView";
 import { cellKey, needsAttention, studentOutcomes, studentRate, type ResultsData, type ResultsStudent } from "./resultsModel";
 import styles from "./ResultsLower.module.scss";
+
+export type StudentViewProps = {
+  data: ResultsData;
+  maxTotal: number;
+  coding: boolean;
+  appealing: ReadonlySet<string>;
+  /** Account names by student, shown under a display name that differs. */
+  usernames: ReadonlyMap<string, string>;
+  selected: string | null;
+  highlight: string | null;
+  onHover(id: string | null): void;
+  onOpen(studentId: string, order: string[]): void;
+  /** Paper exams only: open one answer for grading. */
+  onOpenCell?(questionId: string, studentId: string): void;
+};
 
 function stripLabels(student: ResultsStudent, data: ResultsData) {
   return data.questions.map((question) => {
@@ -15,8 +29,8 @@ function stripLabels(student: ResultsStudent, data: ResultsData) {
   });
 }
 
-/** One row per student, lowest first: blanks and zeros, one square per answer, and the total. */
-export function StudentList({ data, maxTotal, coding, appealing, selected, highlight, onHover, onOpen, onOpenCell }: StudentViewProps) {
+/** One row per student, lowest first: the name, one square per answer under its number, and the total. */
+export function StudentList({ data, maxTotal, coding, appealing, usernames, selected, highlight, onHover, onOpen, onOpenCell }: StudentViewProps) {
   const { t } = useTranslation("contest");
   const { students, order } = useStudentOrder(data);
   const rated = (student: ResultsStudent) => studentRate(student.total, maxTotal);
@@ -27,11 +41,17 @@ export function StudentList({ data, maxTotal, coding, appealing, selected, highl
   return (
     <div className={styles.listZone}>
       <div className={styles.listLegend}><OutcomeLegend /></div>
+      <div className={[styles.row, styles.studentRow, styles.listHead].join(" ")} data-list-head aria-hidden="true">
+        <span />
+        <span />
+        <span className={styles.stripHead}>{data.questions.map((question) => <span key={question.id}>{question.label}</span>)}</span>
+        <span />
+      </div>
       <ol className={styles.list} data-results-list>
         {students.map((student, index) => {
           const outcomes = studentOutcomes(student.id, data);
-          const blank = outcomes.filter((outcome) => outcome === "blank").length;
-          const zero = outcomes.filter((outcome) => outcome === "zero").length;
+          const username = usernames.get(student.id);
+          const appeal = appealing.has(student.id);
           return (
             <Fragment key={student.id}>
               {index === firstFlagged && (
@@ -43,17 +63,15 @@ export function StudentList({ data, maxTotal, coding, appealing, selected, highl
                 onClick={() => onOpen(student.id, order)} onMouseEnter={() => onHover(student.id)} onMouseLeave={() => onHover(null)}>
                 <span className={styles.rowNumber}>{coding ? (student.rank ?? DASH) : index + 1}</span>
                 <span className={styles.rowBody}>
-                  <span className={styles.studentName}>
-                    <button type="button" className={styles.rowLink} aria-label={student.name} aria-current={selected === student.id || undefined}
-                      onClick={(event) => { event.stopPropagation(); onOpen(student.id, order); }}
-                      onFocus={() => onHover(student.id)} onBlur={() => onHover(null)}>{student.name}</button>
-                    <StudentMarks student={student} data={data} appealing={appealing} />
-                  </span>
-                  <span className={styles.rowMeta}>
-                    {coding
-                      ? <span>{t("examWorkspace.results.solvedPenalty", { solved: student.solved ?? 0, total: data.questions.length, penalty: student.penalty ?? 0 })}</span>
-                      : <span>{t("examWorkspace.results.studentCounts", { blank, zero })}</span>}
-                  </span>
+                  <button type="button" className={styles.rowLink} aria-label={student.name} aria-current={selected === student.id || undefined}
+                    onClick={(event) => { event.stopPropagation(); onOpen(student.id, order); }}
+                    onFocus={() => onHover(student.id)} onBlur={() => onHover(null)}>{student.name}</button>
+                  {((username && username !== student.name) || appeal) && (
+                    <span className={styles.rowMeta}>
+                      {username && username !== student.name && <span>{username}</span>}
+                      {appeal && <span data-tone="warning">{t("examWorkspace.results.appealMark")}</span>}
+                    </span>
+                  )}
                 </span>
                 <AnswerStrip outcomes={outcomes} labels={stripLabels(student, data)}
                   onCell={onOpenCell ? (cell) => onOpenCell(data.questions[cell].id, student.id) : undefined} />

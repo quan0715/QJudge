@@ -412,6 +412,13 @@ it("shows the proctoring overview and live view under proctoring and moves betwe
   await waitFor(() => expect(screen.getByTestId("location").textContent).toBe(root + "/proctor"));
 });
 
+it("opens the results table as a view under results", async () => {
+  start(root + "/results?mode=table");
+  const sidebar = await screen.findByRole("navigation", { name: "考試入口" });
+  expect(within(sidebar).getByRole("link", { name: "成績表" })).toHaveAttribute("href", root + "/results?mode=table");
+  expect(screen.getByRole("heading", { level: 1, name: "成績表" })).toBeVisible();
+});
+
 it("links back to the classroom from the dossier cover and drops settled noise", async () => {
   state.contest = { ...contest, contestType: "coding", endTime: "2020-01-02", resultsPublished: true };
   start(root + "/publish");

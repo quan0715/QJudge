@@ -30,12 +30,10 @@ it("renders one block per item named by its title", () => {
   expect(screen.getByText("07")).toBeInTheDocument();
 });
 
-it("colours blocks below the threshold as attention and the rest on the blue ramp", () => {
+it("colours each block by its grade band", () => {
   renderStack();
-  expect(screen.getByRole("button", { name: "學生 a · 125" })).toHaveAttribute("data-tone", "attention");
-  const ramp = screen.getByRole("button", { name: "學生 b · 225" });
-  expect(ramp).toHaveAttribute("data-tone", "ramp");
-  expect(ramp).toHaveAttribute("data-level", "5");
+  expect(screen.getByRole("button", { name: "學生 a · 125" })).toHaveAttribute("data-grade", "mid");
+  expect(screen.getByRole("button", { name: "學生 b · 225" })).toHaveAttribute("data-grade", "high");
 });
 
 it("selects on click and Enter and reports hover", () => {
@@ -70,4 +68,16 @@ it("draws an empty plot without blocks or an average", () => {
   renderStack({ items: [], average: null });
   expect(screen.queryAllByRole("button")).toHaveLength(0);
   expect(screen.queryByText("平均 161.2")).toBeNull();
+});
+
+it("names the highlighted block and how many share its column", () => {
+  renderStack({ highlight: "b", columnNote: (column: number, count: number) => "第 " + column + " 欄 " + count + " 人" });
+  const tip = screen.getByRole("tooltip");
+  expect(tip).toHaveTextContent("學生 b · 225");
+  expect(tip).toHaveTextContent("第 18 欄 2 人");
+});
+
+it("shows no count card without a highlight", () => {
+  renderStack({ columnNote: () => "x" });
+  expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
 });

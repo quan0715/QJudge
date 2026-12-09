@@ -1,26 +1,7 @@
+@use "grades";
+@use "columns";
 $ease-out: cubic-bezier(0.2, 0, 0, 1);
 
-@mixin ramp-tint {
-  &[data-tone="attention"] {
-    background: var(--qj-warning-soft);
-  }
-
-  &[data-level="2"] {
-    background: color-mix(in srgb, var(--qj-brand) 6%, var(--qj-surface));
-  }
-
-  &[data-level="3"] {
-    background: color-mix(in srgb, var(--qj-brand) 10%, var(--qj-surface));
-  }
-
-  &[data-level="4"] {
-    background: color-mix(in srgb, var(--qj-brand) 15%, var(--qj-surface));
-  }
-
-  &[data-level="5"] {
-    background: color-mix(in srgb, var(--qj-brand) 21%, var(--qj-surface));
-  }
-}
 
 @mixin hoverable {
   cursor: pointer;
@@ -73,13 +54,11 @@ $ease-out: cubic-bezier(0.2, 0, 0, 1);
   }
 }
 
-/* Students carry their standing in the total alone; a tint per tile would flood the page with one colour. */
 .studentTiles {
   --tile-columns: 6;
 
   > li > .tile {
     min-height: 120px;
-    background: var(--qj-surface);
   }
 
   @media (max-width: 1056px) {
@@ -101,7 +80,7 @@ $ease-out: cubic-bezier(0.2, 0, 0, 1);
   font: inherit;
   text-align: left;
   container-type: inline-size;
-  @include ramp-tint;
+  @include grades.tints;
   @include hoverable;
 }
 
@@ -167,11 +146,13 @@ $ease-out: cubic-bezier(0.2, 0, 0, 1);
     display: block;
     height: 100%;
     border-radius: inherit;
-    background: var(--qj-brand);
+    background: var(--qj-text-muted);
   }
 
-  .tile[data-tone="attention"] & i {
-    background: var(--qj-warning);
+  @each $band in grades.$bands {
+    .tile[data-grade="#{$band}"] & i {
+      background: grades.mark($band);
+    }
   }
 }
 
@@ -317,7 +298,34 @@ $ease-out: cubic-bezier(0.2, 0, 0, 1);
   flex-wrap: wrap;
   gap: 4px 12px;
   font-size: 12px;
+  font-variant-numeric: tabular-nums;
   color: var(--qj-text-muted);
+
+  [data-tone="warning"] {
+    color: var(--qj-warning);
+  }
+}
+
+/* Question numbers over the answer squares; the same grid as the rows below. */
+.listHead {
+  min-height: 0;
+  padding-block: 0 8px;
+  border-bottom: 0;
+  background: none;
+  pointer-events: none;
+}
+
+.stripHead {
+  @include columns.question-columns;
+  font-family: var(--qj-font-numeral);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  color: var(--qj-text-muted);
+
+  span {
+    text-align: center;
+    white-space: nowrap;
+  }
 }
 
 .rowAverage {
@@ -338,29 +346,6 @@ $ease-out: cubic-bezier(0.2, 0, 0, 1);
   small {
     margin-left: 4px;
     font-size: 12px;
-    color: var(--qj-text-muted);
-  }
-}
-
-.rateChip {
-  justify-self: end;
-  min-width: 48px;
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-family: var(--qj-font-numeral);
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-  text-align: center;
-  background: var(--qj-brand-soft);
-  color: var(--qj-text);
-
-  &[data-tone="attention"] {
-    background: var(--qj-warning-soft);
-    color: var(--qj-warning);
-  }
-
-  &[data-tone="none"] {
-    background: transparent;
     color: var(--qj-text-muted);
   }
 }

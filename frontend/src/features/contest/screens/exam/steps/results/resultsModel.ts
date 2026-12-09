@@ -1,7 +1,8 @@
 import type { ExamQuestionType } from "@/core/entities/contest.entity";
 
 export type ResultsPerspective = "questions" | "students";
-export type ResultsLayout = "tiles" | "list" | "table";
+/** The overview, or the full score table that is its own view under results. */
+export type ResultsPage = "overview" | "table";
 export type ResultsKind = ExamQuestionType | "coding";
 
 export interface DistributionRow {
@@ -84,22 +85,21 @@ export const cellKey = (questionId: string, studentId: string) => questionId + "
 /** DOM id of a question section in the overview, used to scroll to it. */
 export const questionAnchor = (questionId: string) => "results-question-" + questionId;
 
-const PERSPECTIVES: readonly ResultsPerspective[] = ["questions", "students"];
-const LAYOUTS: readonly ResultsLayout[] = ["tiles", "list", "table"];
-/** Old addresses of the student table and standings, which now land on the student table layout. */
+/** Old addresses of the student table and standings, which now land on the score table. */
 const LEGACY_TABLE_VIEWS = new Set(["heat", "table"]);
 
-export function parseResultsState(params: URLSearchParams): { view: ResultsPerspective; layout: ResultsLayout } {
+export function parseResultsState(params: URLSearchParams): { page: ResultsPage; view: ResultsPerspective } {
   const view = params.get("view") ?? "";
-  if (LEGACY_TABLE_VIEWS.has(view) || params.get("tab") === "standings" || params.get("grading_view") === "matrix") {
-    return { view: "students", layout: "table" };
+  if (params.get("mode") === "table" || params.get("layout") === "table" || LEGACY_TABLE_VIEWS.has(view)
+    || params.get("tab") === "standings" || params.get("grading_view") === "matrix") {
+    return { page: "table", view: "students" };
   }
-  const layout = params.get("layout") ?? "";
-  return {
-    view: PERSPECTIVES.includes(view as ResultsPerspective) ? (view as ResultsPerspective) : "questions",
-    layout: LAYOUTS.includes(layout as ResultsLayout) ? (layout as ResultsLayout) : "tiles",
-  };
+  // Questions show as tiles and students as a list; an old layout key chooses nothing.
+  return { page: "overview", view: view === "questions" ? "questions" : "students" };
 }
+
+/** Whether the address opens the score table rather than the overview. */
+export const isResultsTableMode = (params: URLSearchParams) => parseResultsState(params).page === "table";
 
 /** Below this share of the points a student or a question needs a look; the same line as passing. */
 export const ATTENTION_RATE = 0.6;
@@ -125,6 +125,7 @@ export function outcomeOf(cell: ResultsCell | undefined, coding: boolean): Outco
 
 const isCoding = (data: ResultsData) => data.questions.some((question) => question.kind === "coding");
 
+/** How many students reached each outcome on one question. */
 export function composition(question: ResultsQuestion, data: ResultsData): Record<Outcome, number> {
   const counts: Record<Outcome, number> = { full: 0, partial: 0, zero: 0, blank: 0, pending: 0 };
   const coding = isCoding(data);
@@ -164,14 +165,15 @@ export function tileSpan(maxScore: number, scores: number[]): 1 | 2 {
   return median > 0 && maxScore >= median * 2 ? 2 : 1;
 }
 
-/** 0 means no data, 1 needs attention, 2–5 run from a light to the full brand blue. */
-export function rampLevel(rate: number | null): 0 | 1 | 2 | 3 | 4 | 5 {
-  if (rate === null || Number.isNaN(rate)) return 0;
-  if (rate < ATTENTION_RATE) return 1;
-  if (rate < 0.7) return 2;
-  if (rate < 0.8) return 3;
-  if (rate < 0.9) return 4;
-  return 5;
+export type GradeBand = "low" | "mid" | "pass" | "high";
+
+/** Below 40% is low, up to the pass line is mid, the pass line to 80% passes, 80% and up is high; no rate, no band. */
+export function gradeBand(rate: number | null): GradeBand | undefined {
+  if (rate === null || Number.isNaN(rate)) return undefined;
+  if (rate < 0.4) return "low";
+  if (rate < ATTENTION_RATE) return "mid";
+  if (rate < 0.8) return "pass";
+  return "high";
 }
 
 export type RateTone = "low" | "mid" | "high";
@@ -194,20 +196,6 @@ export function sortStudents<T extends Pick<ResultsStudent, "total">>(students: 
       return x - y || a.index - b.index;
     })
     .map(({ student }) => student);
-}
-
-export type OverviewSort = "rate" | "order" | "unanswered" | "zero";
-
-/** Orders the overview rows; ties and questions without a rate keep paper order. */
-export function sortOverview<T extends Pick<ResultsQuestion, "rate" | "unanswered" | "zero">>(questions: T[], key: OverviewSort): T[] {
-  const indexed = questions.map((question, index) => ({ question, index }));
-  const compare = {
-    order: () => 0,
-    rate: (a: T, b: T) => (a.rate === null ? (b.rate === null ? 0 : 1) : b.rate === null ? -1 : a.rate - b.rate),
-    unanswered: (a: T, b: T) => b.unanswered - a.unanswered,
-    zero: (a: T, b: T) => b.zero - a.zero,
-  }[key];
-  return indexed.sort((a, b) => compare(a.question, b.question) || a.index - b.index).map(({ question }) => question);
 }
 
 export function formatBandLabel(rangeLabel: string): string {
