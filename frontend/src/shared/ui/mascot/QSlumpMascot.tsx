@@ -9,9 +9,12 @@ function canUseWebGL(): boolean {
   }
   try {
     const canvas = document.createElement("canvas");
+    // A browser without GPU acceleration renders WebGL in software, where building the model freezes the page
+    // for seconds; it keeps the still mascot instead.
+    const options: WebGLContextAttributes = { failIfMajorPerformanceCaveat: true };
     return Boolean(
       window.WebGLRenderingContext &&
-        (canvas.getContext("webgl2") || canvas.getContext("webgl")),
+        (canvas.getContext("webgl2", options) || canvas.getContext("webgl", options)),
     );
   } catch {
     return false;
