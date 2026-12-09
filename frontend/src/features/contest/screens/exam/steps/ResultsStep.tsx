@@ -2,22 +2,23 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { updateContest } from "@/infrastructure/api/repositories";
-import { Button as KitButton, ConfirmDialog, SkeletonLine, StatusIndicator, ToolbarDivider, ToolbarSegment } from "@/shared/ui/kit";
+import { Button as KitButton, ConfirmDialog, SkeletonLine, StatusIndicator, ToolbarDivider } from "@/shared/ui/kit";
 import { formatScoreCompact } from "@/shared/utils/scoreFormat";
 import { useContestResultDashboard } from "../../../components/admin/statistics/useContestResultDashboard";
 import { useContest, useContestAdmin } from "../../../contexts";
 import { examStepPath } from "../../../domain/examLifecycle";
 import { useGradeAppeals } from "../../../hooks/useGradeAppeals";
-import { isOpenAppeal } from "../../../domain/gradeAppeals";
+import { isAwaitingStaff, isOpenAppeal } from "../../../domain/gradeAppeals";
 import type { AdminPanelProps } from "../../../modules/types";
 import { ExamHeaderActions, useOpenStudent } from "../ExamWorkspaceSlots";
 import {
-  ATTENTION_RATE, OUTCOMES, composition, gradeBand, isScored, needsAttention, parseResultsState, sortStudents, studentOutcomes,
+  ATTENTION_RATE, OUTCOMES, composition, gradeBand, isScored, parseResultsState, sortStudents,
   type Outcome, type ResultsData, type ResultsPerspective,
 } from "./results/resultsModel";
 import { useResultsData } from "./results/useResultsData";
 import { ResultsHeat } from "./results/ResultsHeat";
-import { ResultsHero } from "./results/ResultsHero";
+import { ResultsHero, type HeroKpi } from "./results/ResultsHero";
+import { StatusMenu } from "./results/StatusMenu";
 import { UnitStack, type StackItem } from "./results/UnitStack";
 import { QuestionBars, type BarItem } from "./results/QuestionBars";
 import { QuestionTiles } from "./results/QuestionTiles";
@@ -27,7 +28,6 @@ import { paperCellSearch } from "./results/resultsNavigation";
 import styles from "./results/Results.module.scss";
 
 const DASH = "—";
-const PERSPECTIVES: ResultsPerspective[] = ["questions", "students"];
 /** Old keys that once chose the view or layout; any write drops them. */
 const LEGACY_KEYS = ["tab", "grading_view", "mode", "layout"];
 const TICKS = [0, 0.2, 0.4, 0.6, 0.8, 1];
@@ -37,28 +37,30 @@ const GRADE_LEGEND = [["low", "examWorkspace.results.gradeLow"], ["mid", "examWo
 /** Student columns are 5% of the full score wide. */
 const STUDENT_STEP = 0.05;
 
-type HeroModel = Omit<Parameters<typeof ResultsHero>[0], "loading" | "chart"> & { items: StackItem[]; bars: BarItem[]; step: number;
-  ticks: { rate: number; label: string }[]; threshold: { rate: number; label: string }; average: { rate: number; label: string } | null };
+type HeroModel = Omit<Parameters<typeof ResultsHero>[0], "loading" | "chart" | "kpis"> & { items: StackItem[]; bars: BarItem[]; step: number;
+  ticks: { rate: number; label: string }[]; threshold: { rate: number; label: string }; average: { rate: number; label: string } | null;
+  below: number; hardest: ResultsData["questions"][number] | undefined };
 
+/** The lead is always the class average; the chart beside it follows the view. */
 function useHero(view: ResultsPerspective, data: ResultsData, maxTotal: number, summary: { averageScore: number; medianScore: number } | undefined): HeroModel {
   const { t } = useTranslation("contest");
   return useMemo(() => {
+    const scored = data.students.filter((student) => student.total !== null);
+    const totals = scored.map((student) => student.total as number);
+    const line = maxTotal * ATTENTION_RATE;
+    const average = summary && totals.length ? summary.averageScore : null;
+    // The question the class did worst on is the one to go over first.
+    const hardest = [...data.questions.filter(isScored)].sort((a, b) => (a.rate as number) - (b.rate as number))[0];
+    const lead = {
+      kicker: t("examWorkspace.results.classAverage"),
+      chip: summary && totals.length ? t("examWorkspace.results.medianChip", { value: formatScoreCompact(summary.medianScore) }) : undefined,
+      value: average, suffix: "/ " + formatScoreCompact(maxTotal),
+      below: totals.filter((total) => total < line).length,
+      hardest,
+    };
     if (view === "students") {
-      const scored = data.students.filter((student) => student.total !== null);
-      const totals = scored.map((student) => student.total as number);
-      const line = maxTotal * ATTENTION_RATE;
-      const graded = data.students.filter((student) => student.total !== null && !studentOutcomes(student.id, data).includes("pending")).length;
-      const average = summary && totals.length ? summary.averageScore : null;
       return {
-        kicker: t("examWorkspace.results.classAverage"),
-        chip: summary && totals.length ? t("examWorkspace.results.medianChip", { value: formatScoreCompact(summary.medianScore) }) : undefined,
-        value: average, suffix: "/ " + formatScoreCompact(maxTotal),
-        stats: [
-          { label: t("examWorkspace.results.highest"), value: totals.length ? formatScoreCompact(Math.max(...totals)) : DASH },
-          { label: t("examWorkspace.results.lowest"), value: totals.length ? formatScoreCompact(Math.min(...totals)) : DASH },
-          { label: t("examWorkspace.results.belowLine", { score: formatScoreCompact(line) }), value: String(totals.filter((total) => total < line).length), unit: t("examWorkspace.results.peopleUnit") },
-          { label: t("examWorkspace.results.graded"), value: graded + " / " + data.students.length },
-        ],
+        ...lead,
         chartTitle: t("examWorkspace.results.totalDistribution"),
         // Each band carries its head count, so the split of the class reads without pointing at anything.
         legend: GRADE_LEGEND.map(([grade, key]) => ({
@@ -76,20 +78,8 @@ function useHero(view: ResultsPerspective, data: ResultsData, maxTotal: number, 
           ? { rate: average / maxTotal, label: t("examWorkspace.results.averagePin", { value: formatScoreCompact(average) }) } : null,
       };
     }
-    const scored = data.questions.filter(isScored);
-    const rates = scored.map((question) => question.rate as number);
-    const mean = rates.length ? rates.reduce((sum, rate) => sum + rate, 0) / rates.length : null;
-    const blankest = [...scored].sort((a, b) => b.unanswered - a.unanswered)[0];
     return {
-      kicker: t("examWorkspace.results.averageRate"),
-      chip: t("examWorkspace.results.questionCount", { count: scored.length }),
-      value: mean === null ? null : Math.round(mean * 1000) / 10, suffix: "%",
-      stats: [
-        { label: t("examWorkspace.results.highest"), value: rates.length ? percent(Math.max(...rates)) + "%" : DASH },
-        { label: t("examWorkspace.results.lowest"), value: rates.length ? percent(Math.min(...rates)) + "%" : DASH },
-        { label: t("examWorkspace.results.attentionQuestions"), value: String(scored.filter((question) => needsAttention(question.rate)).length), unit: t("examWorkspace.results.questionUnit") },
-        { label: t("examWorkspace.results.mostBlank"), value: blankest && blankest.unanswered > 0 ? blankest.label + " · " + blankest.unanswered : DASH },
-      ],
+      ...lead,
       chartTitle: t("examWorkspace.results.questionOutcomes"),
       legend: OUTCOMES.map((outcome) => ({ outcome, label: t("examWorkspace.results.outcome." + outcome) })),
       items: [],
@@ -103,7 +93,7 @@ function useHero(view: ResultsPerspective, data: ResultsData, maxTotal: number, 
       step: 0.1,
       ticks: TICKS.map((rate) => ({ rate, label: percent(rate) + "%" })),
       threshold: { rate: ATTENTION_RATE, label: t("examWorkspace.results.attentionLine", { rate: percent(ATTENTION_RATE) }) },
-      average: mean === null ? null : { rate: mean, label: t("examWorkspace.results.averagePin", { value: percent(mean) + "%" }) },
+      average: null,
     };
   }, [view, data, maxTotal, summary, t]);
 }
@@ -135,6 +125,7 @@ export default function ResultsStep({ contest, contestId }: AdminPanelProps) {
   const hero = useHero(view, data, maxTotal, summary);
   const order = useMemo(() => sortStudents(data.students).map((student) => student.id), [data.students]);
   const appealing = useMemo(() => new Set(appeals.filter(isOpenAppeal).map((appeal) => String(appeal.student_id))), [appeals]);
+  const awaiting = appeals.filter(isAwaitingStaff).length;
 
   if (!contest) return null;
   const published = contest.resultsPublished;
@@ -180,6 +171,26 @@ export default function ResultsStep({ contest, contestId }: AdminPanelProps) {
   const studentProps = { data, maxTotal, coding: !isPaper, appealing, usernames, selected: selectedStudent, highlight, onHover: setHighlight,
     onOpen: openStudent, onOpenCell: openCell };
 
+  const { hardest } = hero;
+  const kpis: HeroKpi[] = [
+    {
+      key: "below", label: t("examWorkspace.results.belowLine", { score: formatScoreCompact(maxTotal * ATTENTION_RATE) }),
+      value: String(hero.below), unit: t("examWorkspace.results.peopleUnit"), pressed: view === "students", onSelect: () => show("students"),
+    },
+    {
+      key: "hardest", label: t("examWorkspace.results.hardestQuestion"),
+      value: hardest ? t("examWorkspace.students.questionNumber", { label: hardest.label }) : DASH, unit: hardest ? percent(hardest.rate as number) + "%" : undefined, pressed: view === "questions",
+      onSelect: () => {
+        show("questions");
+        if (hardest) setHighlight(hardest.id);
+      },
+    },
+    ...(awaiting > 0 ? [{
+      key: "appeals", label: t("examWorkspace.results.appealsWaiting"), value: String(awaiting), unit: t("examWorkspace.results.appealUnit"),
+      tone: "warning" as const, onSelect: () => openGrading(""),
+    }] : []),
+  ];
+
   function lower() {
     if (view === "students") return <StudentList {...studentProps} />;
     return <QuestionTiles {...questionProps} />;
@@ -188,25 +199,20 @@ export default function ResultsStep({ contest, contestId }: AdminPanelProps) {
   return <div className={styles.page}>
     <ExamHeaderActions>
       <div className={styles.headerTools} data-flush-edge>
-        <div className={styles.headerStatus}>
-          <StatusIndicator tone={published ? "success" : "neutral"}>
-            {t(published ? "examWorkspace.results.statusPublished" : "examWorkspace.results.statusUnpublished")}
-          </StatusIndicator>
-        </div>
-        <ToolbarDivider />
-        {page === "overview" && <>
-          <div role="group" aria-label={t("examWorkspace.results.views")} className={styles.headerGroup}>
-            {PERSPECTIVES.map((item) => (
-              <ToolbarSegment key={item} aria-pressed={view === item} selected={view === item} onClick={() => show(item)}>
-                {t("examWorkspace.results.view" + (item === "questions" ? "Questions" : "Students"))}
-              </ToolbarSegment>
-            ))}
+        {/* Releasing is the last step of the exam, so it is the page's one button; retracting is rare and waits behind the status. */}
+        {published ? (
+          <StatusMenu label={t("examWorkspace.results.statusPublished")} actionLabel={toggleLabel} disabled={busy} onAction={() => setConfirming(true)}>
+            <StatusIndicator tone="success">{t("examWorkspace.results.statusPublished")}</StatusIndicator>
+          </StatusMenu>
+        ) : <>
+          <div className={styles.headerStatus}>
+            <StatusIndicator tone="neutral">{t("examWorkspace.results.statusUnpublished")}</StatusIndicator>
           </div>
           <ToolbarDivider />
+          <div className={styles.headerPrimary}>
+            <KitButton kind="primary" disabled={busy} onClick={() => setConfirming(true)}>{toggleLabel}</KitButton>
+          </div>
         </>}
-        <div className={styles.headerPrimary}>
-          <KitButton kind={published ? "secondary" : "primary"} disabled={busy} onClick={() => setConfirming(true)}>{toggleLabel}</KitButton>
-        </div>
       </div>
     </ExamHeaderActions>
     {error && <p className={styles.error} role="alert">{error}</p>}
@@ -224,7 +230,7 @@ export default function ResultsStep({ contest, contestId }: AdminPanelProps) {
         )}
       </section>
     ) : <>
-    <ResultsHero {...hero} loading={loading || dashboard.loading}
+    <ResultsHero {...hero} kpis={kpis} loading={loading || dashboard.loading}
       chart={<div data-results-list>
         {view === "students"
           ? <UnitStack items={hero.items} step={hero.step} ticks={hero.ticks} threshold={hero.threshold} average={hero.average}

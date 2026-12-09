@@ -1,17 +1,17 @@
-import { render, screen } from "@testing-library/react";
-import { expect, it } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { expect, it, vi } from "vitest";
 import { ResultsHero } from "./ResultsHero";
 
-const stats = [
-  { label: "最高", value: "98" },
-  { label: "最低", value: "12" },
-  { label: "未滿 60", value: "3", unit: "人" },
-  { label: "已批改", value: "30 / 32" },
+const onBelow = vi.fn();
+const onHardest = vi.fn();
+const kpis = [
+  { key: "below", label: "未滿 60", value: "3", unit: "人", pressed: true, onSelect: onBelow },
+  { key: "hardest", label: "最需檢討", value: "07", unit: "32%", pressed: false, onSelect: onHardest },
 ];
 
 function renderHero(overrides: Partial<Parameters<typeof ResultsHero>[0]> = {}) {
   return render(
-    <ResultsHero kicker="班平均" chip="中位數 64" value={71.4} suffix="/ 100" stats={stats} loading={false}
+    <ResultsHero kicker="班平均" chip="中位數 64" value={71.4} suffix="/ 100" kpis={kpis} loading={false}
       chart={<div data-testid="chart" />} chartTitle="總分分布"
       legend={[{ grade: "pass", label: "已及格" }, { grade: "low", label: "需要注意" }]} {...overrides} />,
   );
@@ -30,10 +30,17 @@ it("shows a dash without a value", () => {
   expect(screen.getByText("—")).toBeInTheDocument();
 });
 
-it("lists the four stats, the chart and its legend", () => {
+it("offers each figure beside the lead as a button that says which view it opened", () => {
   renderHero();
-  for (const stat of stats) expect(screen.getByText(stat.label)).toBeInTheDocument();
-  expect(screen.getByText("30 / 32")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: /未滿 60.*3.*人/ })).toHaveAttribute("aria-pressed", "true");
+  const hardest = screen.getByRole("button", { name: /最需檢討.*07.*32%/ });
+  expect(hardest).toHaveAttribute("aria-pressed", "false");
+  fireEvent.click(hardest);
+  expect(onHardest).toHaveBeenCalled();
+});
+
+it("shows the chart and its legend", () => {
+  renderHero();
   expect(screen.getByTestId("chart")).toBeInTheDocument();
   expect(screen.getByText("總分分布")).toBeInTheDocument();
   expect(screen.getByText("已及格")).toBeInTheDocument();

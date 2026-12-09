@@ -68,33 +68,78 @@
   color: var(--qj-text-muted);
 }
 
-.stats {
+.kpis {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 20px 24px;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
   margin: auto 0 0;
-  padding-top: 20px;
   border-top: 1px solid var(--qj-border);
+}
 
-  dt {
-    font-size: 12px;
-    color: var(--qj-text-muted);
+/* A figure that opens the view explaining it; the one on screen carries a solid underline. */
+.kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px 12px 14px 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--qj-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s;
+
+  &:hover {
+    border-bottom-color: var(--qj-border-strong);
+
+    .kpiArrow {
+      opacity: 1;
+      transform: translateX(2px);
+    }
   }
 
-  dd {
-    margin: 4px 0 0;
-    font-family: var(--qj-font-numeral);
-    font-size: 24px;
-    font-weight: 300;
-    font-variant-numeric: tabular-nums;
-    color: var(--qj-text);
+  &[aria-pressed="true"] {
+    border-bottom-color: var(--qj-text);
   }
+
+  &:focus-visible {
+    outline: 2px solid var(--qj-brand);
+    outline-offset: -2px;
+  }
+
+  &[data-tone="warning"] .kpiLabel {
+    color: var(--qj-warning);
+  }
+}
+
+.kpiLabel {
+  font-size: 12px;
+  color: var(--qj-text-muted);
+}
+
+.kpiValue {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  font-family: var(--qj-font-numeral);
+  font-size: 24px;
+  font-weight: 300;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 
   small {
-    margin-left: 4px;
     font-size: 12px;
     color: var(--qj-text-muted);
   }
+}
+
+.kpiArrow {
+  align-self: center;
+  margin-left: auto;
+  color: var(--qj-text-muted);
+  opacity: 0;
+  transition: opacity 0.15s, transform 0.15s;
 }
 
 .plot {

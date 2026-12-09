@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within, cleanup } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -106,16 +106,61 @@ afterEach(() => {
 
 const R = "/classrooms/1/contest/exam/admin/results";
 const region = (name: string) => screen.getByRole("region", { name });
-const pressed = (name: string) => expect(screen.getByRole("button", { name })).toHaveAttribute("aria-pressed", "true");
 
-it("leads with the questions' average score rate and shows them as tiles", () => {
+it("leads the question view with the class average too, and has no view switch in the header", () => {
   renderStep("paper_exam");
-  const hero = region("examWorkspace.results.averageRate");
-  expect(within(hero).getByText("75")).toBeVisible();
-  expect(within(hero).getByText("%")).toBeVisible();
-  pressed("examWorkspace.results.viewQuestions");
-  expect(within(actionHost).queryByRole("group", { name: "examWorkspace.results.layouts" })).not.toBeInTheDocument();
+  const hero = region("examWorkspace.results.classAverage");
+  expect(within(hero).getByText("62")).toBeVisible();
+  expect(screen.queryByRole("region", { name: "examWorkspace.results.averageRate" })).not.toBeInTheDocument();
+  expect(within(actionHost).queryByRole("group", { name: "examWorkspace.results.views" })).not.toBeInTheDocument();
   expect(screen.getByRole("button", { name: /^01 Explain/ })).toHaveAttribute("data-tone", "ramp");
+});
+
+it("names the hardest question beside the average and marks the question view as open", () => {
+  renderStep("paper_exam");
+  const hardest = within(region("examWorkspace.results.classAverage")).getByRole("button", { name: /hardestQuestion/ });
+  expect(hardest).toHaveTextContent("examWorkspace.students.questionNumber");
+  expect(hardest).toHaveTextContent("75%");
+  expect(hardest).toHaveAttribute("aria-pressed", "true");
+});
+
+it("opens the student list from the count below the line, and the questions from the hardest one", async () => {
+  renderStep("paper_exam");
+  const hero = region("examWorkspace.results.classAverage");
+  const below = within(hero).getByRole("button", { name: /belowLine/ });
+  expect(below).toHaveTextContent("1");
+  fireEvent.click(below);
+  await waitFor(() => expect(probe.location?.search).toBe("?view=students"));
+  expect(screen.getByRole("button", { name: "學生 7" }).closest("li")).toBeInTheDocument();
+  fireEvent.click(within(region("examWorkspace.results.classAverage")).getByRole("button", { name: /hardestQuestion/ }));
+  await waitFor(() => expect(probe.location?.search).toBe(""));
+});
+
+it("counts appeals waiting for a reply only when there are some, and opens grading from it", async () => {
+  renderStep("paper_exam");
+  expect(screen.queryByRole("button", { name: /appealsWaiting/ })).not.toBeInTheDocument();
+  cleanup();
+  actionHost = document.body.appendChild(document.createElement("div"));
+  mocks.appeals = [{ id: 1, student_id: 7, status: "open", waiting_for: "staff", created_at: "2026-11-01T00:00:00Z" }];
+  renderStep("paper_exam");
+  fireEvent.click(screen.getByRole("button", { name: /appealsWaiting/ }));
+  await waitFor(() => expect(probe.location?.pathname).toBe("/classrooms/1/contest/exam/admin/grade"));
+  mocks.appeals = [];
+});
+
+it("keeps retracting behind the published status", async () => {
+  renderStep("paper_exam");
+  expect(within(actionHost).queryByRole("button", { name: "examWorkspace.results.retract" })).not.toBeInTheDocument();
+  const status = within(actionHost).getByRole("button", { name: /statusPublished/ });
+  expect(status).toHaveAttribute("aria-expanded", "false");
+  fireEvent.click(status);
+  expect(status).toHaveAttribute("aria-expanded", "true");
+  fireEvent.keyDown(status, { key: "Escape" });
+  expect(status).toHaveAttribute("aria-expanded", "false");
+  fireEvent.click(status);
+  fireEvent.click(within(actionHost).getByRole("button", { name: "examWorkspace.results.retract" }));
+  fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "examWorkspace.results.retract" }));
+  await waitFor(() => expect(mocks.updateContest).toHaveBeenCalledWith("exam", { resultsPublished: false }));
 });
 
 it("leads the student view with the class average", () => {
@@ -130,16 +175,10 @@ it("leads the student view with the class average", () => {
 it("shows the release status and releases from the header after confirming", async () => {
   renderStep("paper_exam", { resultsPublished: false });
   expect(within(actionHost).getByText("examWorkspace.results.statusUnpublished")).toBeVisible();
+  expect(within(actionHost).queryByRole("button", { name: /statusUnpublished/ })).not.toBeInTheDocument();
   fireEvent.click(within(actionHost).getByRole("button", { name: "examWorkspace.results.release" }));
   fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "examWorkspace.results.release" }));
   await waitFor(() => expect(mocks.updateContest).toHaveBeenCalledWith("exam", { resultsPublished: true }));
-});
-
-it("switches to the student list through the URL without leaving the page", async () => {
-  renderStep("paper_exam");
-  fireEvent.click(within(actionHost).getByRole("button", { name: "examWorkspace.results.viewStudents" }));
-  await waitFor(() => expect(probe.location?.search).toBe("?view=students"));
-  expect(screen.getByRole("button", { name: "學生 7" }).closest("li")).toBeInTheDocument();
 });
 
 it.each(["?mode=table", "?tab=standings", "?view=heat", "?view=table", "?grading_view=matrix", "?view=students&layout=table"])(
@@ -148,7 +187,7 @@ it.each(["?mode=table", "?tab=standings", "?view=heat", "?view=table", "?grading
     expect(screen.getByRole("table")).toBeVisible();
     expect(screen.queryByRole("region", { name: "examWorkspace.results.classAverage" })).not.toBeInTheDocument();
     expect(within(actionHost).queryByRole("group", { name: "examWorkspace.results.views" })).not.toBeInTheDocument();
-    expect(within(actionHost).getByRole("button", { name: "examWorkspace.results.retract" })).toBeVisible();
+    expect(within(actionHost).getByRole("button", { name: /statusPublished/ })).toBeVisible();
   });
 
 it("lists students with no layout choice, the old tile link included", () => {
@@ -166,7 +205,7 @@ it("shows a student's username beside the display name", () => {
 
 it("opens the question tiles for the old overview link", () => {
   renderStep("paper_exam", {}, R + "?view=overview");
-  pressed("examWorkspace.results.viewQuestions");
+  expect(screen.getByRole("button", { name: /hardestQuestion/ })).toHaveAttribute("aria-pressed", "true");
   expect(screen.getByRole("button", { name: /^01 Explain/ })).toBeVisible();
 });
 
