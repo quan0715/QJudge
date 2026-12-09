@@ -15,6 +15,10 @@
   background: var(--qj-canvas);
 }
 
+.barSpacer {
+  flex: 1;
+}
+
 .barCluster {
   display: flex;
   align-items: center;
@@ -25,6 +29,75 @@
   width: 1px;
   height: 24px;
   background: var(--qj-border);
+}
+
+.sidebarSkeleton {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--qj-space-4);
+  min-width: 0;
+  min-height: 0;
+}
+
+.coverSkeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 2px 2px 4px;
+}
+
+.flushCtaSkeleton {
+  margin-top: 4px;
+  border-radius: 0;
+}
+
+.navSkeleton {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--qj-border);
+}
+
+.navRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 48px;
+  padding: 0 2px;
+  border-bottom: 1px solid var(--qj-border);
+}
+
+.toolsSkeleton {
+  display: flex;
+  flex-direction: column;
+  margin-top: auto;
+  border-top: 1px solid var(--qj-border);
+}
+
+.toolRowSkeleton {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 40px;
+  padding: 0 2px;
+  border-bottom: 1px solid var(--qj-border);
+}
+
+.accountSkeleton {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 48px;
+  padding: 0 4px;
+  margin-top: calc(var(--qj-space-3) * -1);
+}
+
+.accountText {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
 }
 
 .shellContent {

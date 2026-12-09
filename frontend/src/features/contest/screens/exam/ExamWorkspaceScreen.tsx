@@ -178,7 +178,19 @@ function Workspace({ contest, classroomId, section }: { contest: ContestDetail; 
         sidebarBrand={<TeacherBrand />}
         // Grading folds before its list loads into the second level, so the sidebar does not jump.
         compactSidebar={gradeWorkbench || proctorLive}
-        mobileDrawer={<ExamMobileNav classroomId={classroomId} contest={contest} step={current} requestStep={requestStep} goTo={goTo} onExport={() => setExportOpen(true)} />}
+        mobileDrawer={
+          <ExamMobileNav
+            classroomId={classroomId}
+            contest={contest}
+            step={current}
+            view={subView}
+            now={now}
+            appeals={pendingAppeals}
+            requestStep={requestStep}
+            goTo={goTo}
+            onExport={() => setExportOpen(true)}
+          />
+        }
       >
         <div className={styles.content}>
           {/* The grading list's own column heads and the question editor's bar are the card's header row; the sidebar already names them. */}

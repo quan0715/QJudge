@@ -115,18 +115,20 @@ it("lists the four phases in the sidebar and marks the open one", async () => {
   await waitFor(() => expect(screen.getByTestId("location").textContent).toBe(root + "/results"));
 });
 
-it("keeps the exam's state and the phase counts in the sidebar", async () => {
+it("keeps the exam's state and urgent-only phase signals in the sidebar", async () => {
   start(root + "/proctor");
   const sidebar = await screen.findByRole("navigation", { name: "考試入口" });
   expect(within(sidebar).getByText(/^剩 /)).toBeVisible();
   expect(within(sidebar).getByRole("link", { name: "監考，2 人作答中" })).toHaveAttribute("aria-current", "page");
-  expect(within(sidebar).getByRole("link", { name: "準備，0 題" })).toBeVisible();
+  expect(within(sidebar).getByRole("link", { name: "準備" })).toBeVisible();
+  expect(within(sidebar).queryByText("0 題")).toBeNull();
 });
 
 it("titles the sidebar with the exam's name", async () => {
   start(root + "/proctor");
   const sidebar = await screen.findByRole("navigation", { name: "考試入口" });
   expect(within(sidebar).getByRole("heading", { level: 2, name: contest.name })).toBeVisible();
+  expect(within(sidebar).getByText("紙本考試")).toBeVisible();
   expect(within(sidebar).queryByRole("button", { name: "切換學生" })).toBeNull();
 });
 it("opens a student over the current step from the address", async () => {
@@ -408,4 +410,54 @@ it("shows the proctoring overview and live view under proctoring and moves betwe
   expect(screen.queryByRole("link", { name: "返回監考頁" })).toBeNull();
   fireEvent.click(within(sidebar).getByRole("link", { name: /^監考(，|$)/ }));
   await waitFor(() => expect(screen.getByTestId("location").textContent).toBe(root + "/proctor"));
+});
+
+it("links back to the classroom from the dossier cover and drops settled noise", async () => {
+  state.contest = { ...contest, contestType: "coding", endTime: "2020-01-02", resultsPublished: true };
+  start(root + "/publish");
+  const sidebar = await screen.findByRole("navigation", { name: "考試入口" });
+  const backLink = await within(sidebar).findByRole("link", { name: "班級" });
+  expect(backLink).toHaveAttribute("href", "/classrooms/c");
+  expect(within(sidebar).getByText("程式考試")).toBeVisible();
+  expect(within(sidebar).queryByText("自動評分")).toBeNull();
+  expect(within(sidebar).queryByText("已公布")).toBeNull();
+});
+
+it("uses edit questions as the flush CTA for draft exams", async () => {
+  state.contest = { ...contest, status: "draft" };
+  start(root + "/publish");
+  const draftCta = await screen.findByTestId("exam-sidebar-quick-action");
+  expect(draftCta).toHaveTextContent("編輯題目");
+  fireEvent.click(draftCta);
+  await waitFor(() => expect(screen.getByTestId("location").textContent).toBe(root + "/compose"));
+});
+
+it("uses live proctoring as the flush CTA while an exam is running", async () => {
+  state.contest = { ...contest };
+  start(root + "/proctor");
+  const liveCta = await screen.findByTestId("exam-sidebar-quick-action");
+  expect(liveCta).toHaveTextContent("進入即時監考");
+  fireEvent.click(liveCta);
+  await waitFor(() => expect(screen.getByTestId("location").textContent).toBe(root + "/proctor?mode=live"));
+});
+
+it("surfaces urgent pending grading signal and continue-grading CTA after an exam ends", async () => {
+  state.contest = { ...contest, endTime: "2020-01-02" };
+  summary.mockResolvedValue({ questions: [{ subjective_stats: { graded_count: 6, pending_count: 4 } }] });
+  start(root + "/publish");
+  const sidebar = await screen.findByRole("navigation", { name: "考試入口" });
+  expect(await within(sidebar).findByText("待批 4")).toBeVisible();
+  const gradeCta = within(sidebar).getByTestId("exam-sidebar-quick-action");
+  expect(gradeCta).toHaveTextContent("繼續批改 (4)");
+  fireEvent.click(gradeCta);
+  await waitFor(() => expect(screen.getByTestId("location").textContent).toBe(root + "/grade?mode=work"));
+});
+
+it("uses view results as the flush CTA once an exam is settled", async () => {
+  state.contest = { ...contest, contestType: "coding", endTime: "2020-01-02", resultsPublished: true };
+  start(root + "/publish");
+  const resultsCta = await screen.findByTestId("exam-sidebar-quick-action");
+  expect(resultsCta).toHaveTextContent("查看成績報表");
+  fireEvent.click(resultsCta);
+  await waitFor(() => expect(screen.getByTestId("location").textContent).toBe(root + "/results"));
 });

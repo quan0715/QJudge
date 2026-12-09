@@ -594,7 +594,20 @@
       "startsAt": "{{time}} 開始",
       "endedAt": "{{time}} 結束",
       "examProgress": "考試進度",
-      "events": "異常事件"
+      "events": "異常事件",
+      "backToClassroom": "返回教室",
+      "quickAction": {
+        "compose": "編輯題目",
+        "publish": "發布設定",
+        "liveProctor": "進入即時監考",
+        "events": "檢視異常事件",
+        "handleAppeals": "處理申訴 ({{count}})",
+        "continueGrading": "繼續批改 ({{count}})",
+        "gradeOverview": "批改總覽",
+        "publishResults": "檢視並公布成績",
+        "viewResults": "查看成績報表",
+        "exportScores": "匯出檔案"
+      }
     }
   },
   "access": {
