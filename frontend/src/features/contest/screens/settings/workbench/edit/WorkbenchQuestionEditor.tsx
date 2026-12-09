@@ -29,7 +29,6 @@ import {
 import { Button, Tag } from "@/shared/ui/kit";
 import { QuestionEditorFrame } from "@/features/contest/components/questionWorkbench/QuestionEditorFrame";
 import { QuestionScoreInput } from "@/features/contest/components/questionWorkbench/QuestionScoreInput";
-import { useEditorTab } from "@/features/contest/components/questionWorkbench/useEditorTab";
 import { EditSaveStatus } from "./EditSaveStatus";
 import { LockedSavePanel } from "./LockedSavePanel";
 import type { WorkbenchEditActions } from "./WorkbenchEditScreen";
@@ -151,22 +150,6 @@ export function WorkbenchQuestionEditor({
     form,
     answerCounts ?? null,
   );
-
-  const [, setTab] = useEditorTab(["content", "grading"]);
-  const highlightTab =
-    highlightField === "answer" && !isChoiceType(question.questionType)
-      ? "grading"
-      : highlightField
-        ? "content"
-        : null;
-  const setTabRef = useRef(setTab);
-  useLayoutEffect(() => {
-    setTabRef.current = setTab;
-  });
-  // Only when the highlight changes: setTab changes with every URL update.
-  useEffect(() => {
-    if (highlightTab) setTabRef.current(highlightTab);
-  }, [highlightTab]);
 
   const score = (
     <QuestionScoreInput

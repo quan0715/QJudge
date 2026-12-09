@@ -230,24 +230,6 @@ describe("editor tabs", () => {
     expect(screen.queryByRole("textbox", { name: "選項 A" })).toBeNull();
   });
 
-  it("opens the grading tab for a missing short-answer reference", () => {
-    render(
-      <WorkbenchQuestionEditor
-        {...base()}
-        question={questionFixture("q1", { questionType: "short_answer", options: [], correctAnswer: "" })}
-        highlightField="answer"
-      />,
-    );
-    expect(screen.getByRole("tab", { name: "評分" })).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByRole("region", { name: "評分參考答案" }).className).toMatch(/highlightField/);
-  });
-
-  it("keeps choice answer highlights on the content tab", () => {
-    render(<WorkbenchQuestionEditor {...base()} highlightField="answer" />, "?edit_tab=grading");
-    expect(screen.getByRole("tab", { name: "題目" })).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByRole("textbox", { name: "選項 A" })).toBeInTheDocument();
-  });
-
   it("keeps a locked draft across tab switches", () => {
     render(<WorkbenchQuestionEditor {...base()} locked />);
     fireEvent.change(screen.getByRole("textbox", { name: "題目敘述" }), { target: { value: "New prompt" } });

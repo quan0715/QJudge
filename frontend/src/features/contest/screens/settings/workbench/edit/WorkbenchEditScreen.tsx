@@ -49,6 +49,7 @@ import { EmptyState } from "@/shared/ui/EmptyState";
 import { EXAM_QUESTION_TYPE_ICON } from "@/shared/ui/examQuestionTypeVisual";
 import { Button, useAppShellSecondaryDocked } from "@/shared/ui/kit";
 import { QuestionListRail } from "@/features/contest/components/questionList/QuestionListRail";
+import type { QuestionEditorTabId } from "@/features/contest/components/questionWorkbench/questionEditorTabs";
 import { ConfirmModal, useConfirmModal } from "@/shared/ui/modal";
 import { PublishCheckBar } from "./PublishCheckBar";
 import { PublishCheckDrawer } from "./PublishCheckDrawer";
@@ -221,11 +222,12 @@ export default function WorkbenchEditScreen({
   }, []);
 
   const writeSelection = useCallback(
-    (id: string) => {
+    (id: string, tab?: QuestionEditorTabId) => {
       setParams(
         (prev) => {
           const next = new URLSearchParams(prev);
           next.set("edit_item", id);
+          if (tab) next.set("edit_tab", tab);
           return next;
         },
         { replace: true },
@@ -235,11 +237,11 @@ export default function WorkbenchEditScreen({
   );
 
   const select = useCallback(
-    async (id: string, keepReview = false) => {
+    async (id: string, keepReview = false, tab?: QuestionEditorTabId) => {
       try {
         await beforeLeave.current?.();
         if (!keepReview) setReview(null);
-        writeSelection(id);
+        writeSelection(id, tab);
         return true;
       } catch {
         /* The save action reports the error; stay on the draft. */
@@ -254,7 +256,8 @@ export default function WorkbenchEditScreen({
   }, [selected]);
 
   const goIssue = async (item: ExamPublishIssueItem) => {
-    if (await select(item.questionId, true)) {
+    // Every publish issue (prompt, options, choice answer) lives on the content tab.
+    if (await select(item.questionId, true, "content")) {
       setReview({
         item,
         index: issues.findIndex(

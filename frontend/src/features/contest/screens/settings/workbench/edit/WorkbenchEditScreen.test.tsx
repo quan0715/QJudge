@@ -265,6 +265,25 @@ describe("edit container", () => {
       ),
     ).toBeInTheDocument();
   });
+  it("jumps to the content tab for a publish issue", async () => {
+    const paper = paperFixture();
+    paper.questions[0].correctAnswer = null;
+    mocks.getExamPaper.mockResolvedValue(paper);
+    await setup("edit_item=q2&edit_tab=grading");
+    fireEvent.click(
+      within(screen.getByRole("region", { name: "發布前檢查" })).getByRole("button", { name: "查看" }),
+    );
+    fireEvent.click(
+      within(await screen.findByRole("complementary", { name: "發布前檢查" })).getByRole("button", {
+        name: /1..*Prompt q1/,
+      }),
+    );
+    await waitFor(() =>
+      expect(screen.getByRole("tab", { name: "題目" })).toHaveAttribute("aria-selected", "true"),
+    );
+    expect(screen.getByTestId("current-location").textContent).toContain("edit_item=q1");
+    expect(screen.getByRole("region", { name: "選項與正確答案" })).toBeInTheDocument();
+  });
   it("reorders children from the question list", async () => {
     await setup("edit_item=c1");
     fireEvent.keyDown(screen.getAllByRole("button", { name: /拖曳排序/ })[2], { key: "ArrowDown" });
