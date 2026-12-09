@@ -134,6 +134,12 @@
     gap: 6px;
   }
 
+  small {
+    font-family: var(--qj-font-numeral);
+    font-size: 12px;
+    color: var(--qj-text-secondary);
+  }
+
   li::before {
     content: "";
     width: 10px;

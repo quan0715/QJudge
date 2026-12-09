@@ -33,3 +33,16 @@
 .chart[data-dim] .bar:not([data-hl]) .segment {
   opacity: 0.3;
 }
+
+.swatch {
+  display: block;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+
+  @each $outcome, $fill in grades.$outcome-fills {
+    &[data-outcome="#{$outcome}"] {
+      background: $fill;
+    }
+  }
+}

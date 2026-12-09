@@ -208,3 +208,10 @@ it("charts every question as a bar and offers no list layout for questions", asy
   expect(await screen.findByRole("figure", { name: "examWorkspace.results.questionOutcomes" })).toBeInTheDocument();
   expect(within(actionHost).queryByRole("button", { name: "examWorkspace.results.layoutList" })).not.toBeInTheDocument();
 });
+
+it("counts the students in each grade band beside the legend", () => {
+  renderStep("paper_exam", {}, R + "?view=students");
+  const hero = region("examWorkspace.results.classAverage");
+  expect(within(hero).getByText("examWorkspace.results.gradeLow").closest("li")).toHaveTextContent("1 examWorkspace.results.peopleUnit");
+  expect(within(hero).getByText("examWorkspace.results.gradeHigh").closest("li")).toHaveTextContent("0 examWorkspace.results.peopleUnit");
+});
