@@ -409,3 +409,10 @@ it("shows the proctoring overview and live view under proctoring and moves betwe
   fireEvent.click(within(sidebar).getByRole("link", { name: /^監考(，|$)/ }));
   await waitFor(() => expect(screen.getByTestId("location").textContent).toBe(root + "/proctor"));
 });
+
+it("opens the results table as a view under results", async () => {
+  start(root + "/results?mode=table");
+  const sidebar = await screen.findByRole("navigation", { name: "考試入口" });
+  expect(within(sidebar).getByRole("link", { name: "成績表" })).toHaveAttribute("href", root + "/results?mode=table");
+  expect(screen.getByRole("heading", { level: 1, name: "成績表" })).toBeVisible();
+});

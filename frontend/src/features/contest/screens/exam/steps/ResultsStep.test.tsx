@@ -114,7 +114,7 @@ it("leads with the questions' average score rate and shows them as tiles", () =>
   expect(within(hero).getByText("75")).toBeVisible();
   expect(within(hero).getByText("%")).toBeVisible();
   pressed("examWorkspace.results.viewQuestions");
-  pressed("examWorkspace.results.layoutTiles");
+  expect(within(actionHost).queryByRole("group", { name: "examWorkspace.results.layouts" })).not.toBeInTheDocument();
   expect(screen.getByRole("button", { name: /^01 Explain/ })).toHaveAttribute("data-tone", "ramp");
 });
 
@@ -145,17 +145,26 @@ it("switches view and layout through the URL without leaving the page", async ()
   expect(screen.getByRole("button", { name: "學生 7" }).closest("li")).toBeInTheDocument();
 });
 
-it.each(["?tab=standings", "?view=heat", "?view=table", "?grading_view=matrix"])("opens the student table for the old link %s", (query) => {
-  renderStep("paper_exam", {}, R + query);
-  pressed("examWorkspace.results.viewStudents");
-  pressed("examWorkspace.results.layoutTable");
-  expect(screen.getByRole("table")).toBeVisible();
+it.each(["?mode=table", "?tab=standings", "?view=heat", "?view=table", "?grading_view=matrix", "?view=students&layout=table"])(
+  "opens the results table on its own for %s", (query) => {
+    renderStep("paper_exam", {}, R + query);
+    expect(screen.getByRole("table")).toBeVisible();
+    expect(screen.queryByRole("region", { name: "examWorkspace.results.classAverage" })).not.toBeInTheDocument();
+    expect(within(actionHost).queryByRole("group", { name: "examWorkspace.results.views" })).not.toBeInTheDocument();
+    expect(within(actionHost).getByRole("button", { name: "examWorkspace.results.retract" })).toBeVisible();
+  });
+
+it("offers no table layout on the overview, and lists only for students", () => {
+  renderStep("paper_exam", {}, R + "?view=students");
+  expect(within(actionHost).queryByRole("button", { name: "examWorkspace.results.layoutTable" })).not.toBeInTheDocument();
+  expect(within(actionHost).getByRole("button", { name: "examWorkspace.results.layoutList" })).toBeVisible();
+  expect(screen.queryByRole("table")).not.toBeInTheDocument();
 });
 
 it("opens the question tiles for the old overview link", () => {
   renderStep("paper_exam", {}, R + "?view=overview");
   pressed("examWorkspace.results.viewQuestions");
-  pressed("examWorkspace.results.layoutTiles");
+  expect(screen.getByRole("button", { name: /^01 Explain/ })).toBeVisible();
 });
 
 it("keeps the table row of the student open in the drawer for an old heat link", () => {
@@ -170,7 +179,7 @@ it("opens one question's detail from a tile and from a table header", () => {
 });
 
 it("opens the question detail from a table header", () => {
-  renderStep("paper_exam", {}, R + "?view=students&layout=table");
+  renderStep("paper_exam", {}, R + "?mode=table");
   fireEvent.click(within(screen.getByRole("table")).getByRole("button", { name: /^01/ }));
   expect(screen.getByRole("dialog")).toBeVisible();
 });

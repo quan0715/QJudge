@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
-import { ChartColumn, Download, Edit, Education, ListChecked, Screen, WarningAlt, TaskApproved, TaskEdit, View, type CarbonIconType } from "@carbon/icons-react";
+import { ChartColumn, DataTable, Download, Edit, Education, ListChecked, Screen, WarningAlt, TaskApproved, TaskEdit, View, type CarbonIconType } from "@carbon/icons-react";
 import type { ContestDetail } from "@/core/entities/contest.entity";
 import { AiAssistantNavButton } from "@/features/app/components/workspace/AiAssistantNavButton";
 import { SidebarAccount } from "@/features/app/components/workspace/SidebarAccount";
@@ -77,8 +77,8 @@ export function ExamSidebar({ classroomId, contest, step, appeals, now, previewP
   };
 
   // A phase's own views beside its overview, which is the phase row itself: preparation edits the questions,
-  // proctoring watches live and reads the exam's events, grading works the list. A view is the overview with a
-  // query, or a step of its own.
+  // proctoring watches live and reads the exam's events, grading works the list, results lay every score out in one
+  // table. A view is the overview with a query, or a step of its own.
   type SubView = { key: string; label: string; query?: string; step?: ExamStep; icon: CarbonIconType };
   const phaseViews: Partial<Record<EntryKey, SubView[]>> = {
     prepare: [{ key: "compose", label: t("examWorkspace.sidebar.compose"), step: "compose", icon: Edit }],
@@ -87,6 +87,7 @@ export function ExamSidebar({ classroomId, contest, step, appeals, now, previewP
       { key: "events", label: t("examWorkspace.sidebar.events"), query: "?view=events", icon: WarningAlt },
     ],
     ...(isPaper ? { grade: [{ key: "work", label: t("examWorkspace.sidebar.gradeList"), query: "?mode=work", icon: ListChecked }] } : {}),
+    results: [{ key: "table", label: t("examWorkspace.sidebar.resultsTable"), query: "?mode=table", icon: DataTable }],
   };
   const viewsOf = (key: EntryKey) => {
     const own = phaseViews[key];

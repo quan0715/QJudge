@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  cellKey, composition, fitColumnWidths, formatBandLabel, needsAttention, outcomeOf, parseResultsState, gradeBand, rateTone,
+  cellKey, composition, isResultsTableMode, fitColumnWidths, formatBandLabel, needsAttention, outcomeOf, parseResultsState, gradeBand, rateTone,
   sortStudents, stackColumns, studentOutcomes, studentRate, tileSpan, type ResultsData, type ResultsQuestion,
 } from "./resultsModel";
 
@@ -23,14 +23,19 @@ describe("parseResultsState", () => {
     ["", "questions", "tiles"],
     ["view=overview", "questions", "tiles"],
     ["view=students&layout=list", "students", "list"],
-    ["view=questions&layout=table", "questions", "table"],
-    ["view=heat", "students", "table"],
-    ["view=table", "students", "table"],
-    ["tab=standings", "students", "table"],
-    ["grading_view=matrix", "students", "table"],
     ["view=nonsense&layout=x", "questions", "tiles"],
-  ])("parses %s", (query, view, layout) => {
-    expect(parseResultsState(new URLSearchParams(query))).toEqual({ view, layout });
+  ])("parses the overview %s", (query, view, layout) => {
+    expect(parseResultsState(new URLSearchParams(query))).toEqual({ page: "overview", view, layout });
+  });
+
+  it.each(["mode=table", "view=students&layout=table", "view=questions&layout=table", "view=heat", "view=table", "tab=standings", "grading_view=matrix"])(
+    "opens the results table for %s", (query) => {
+      expect(parseResultsState(new URLSearchParams(query)).page).toBe("table");
+      expect(isResultsTableMode(new URLSearchParams(query))).toBe(true);
+    });
+
+  it("keeps the overview off the results table", () => {
+    expect(isResultsTableMode(new URLSearchParams("view=students"))).toBe(false);
   });
 });
 
@@ -173,7 +178,7 @@ describe("fitColumnWidths", () => {
 
 describe("parseResultsState for questions", () => {
   it("opens tiles for an old question list link, since questions have no list", () => {
-    expect(parseResultsState(new URLSearchParams("layout=list"))).toEqual({ view: "questions", layout: "tiles" });
-    expect(parseResultsState(new URLSearchParams("view=students&layout=list"))).toEqual({ view: "students", layout: "list" });
+    expect(parseResultsState(new URLSearchParams("layout=list"))).toEqual({ page: "overview", view: "questions", layout: "tiles" });
+    expect(parseResultsState(new URLSearchParams("view=students&layout=list"))).toEqual({ page: "overview", view: "students", layout: "list" });
   });
 });

@@ -380,7 +380,6 @@
       "layouts": "레이아웃",
       "layoutTiles": "타일",
       "layoutList": "목록",
-      "layoutTable": "표",
       "classAverage": "반 평균",
       "medianChip": "중앙값 {{value}}",
       "highest": "최고",
@@ -585,7 +584,8 @@
       "startsAt": "{{time}} 시작",
       "endedAt": "{{time}} 종료",
       "examProgress": "시험 진행",
-      "events": "이상 이벤트"
+      "events": "이상 이벤트",
+      "resultsTable": "성적표"
     }
   },
   "access": {

@@ -21,6 +21,7 @@ import { ExamTopBar, ExamMobileNav } from "./ExamTopBar";
 import { ExamWorkspaceSlots } from "./ExamWorkspaceSlots";
 import { isGradeWorkbenchMode } from "./steps/grade/gradeModel";
 import { isProctorLiveMode, resolveProctorView } from "./steps/proctor/proctorModel";
+import { isResultsTableMode } from "./steps/results/resultsModel";
 import styles from "./ExamWorkspaceScreen.module.scss";
 
 const ExportDialog = lazy(() => import("../../components/admin/ContestExportDialog"));
@@ -164,8 +165,9 @@ function Workspace({ contest, classroomId, section }: { contest: ContestDetail; 
   const gradeWorkbench = step === "grade" && isGradeWorkbenchMode(params, contest.contestType);
   const proctorLive = step === "proctor" && isProctorLiveMode(params);
   const proctorEvents = step === "proctor" && !proctorLive && resolveProctorView(params) === "events";
+  const resultsTable = step === "results" && isResultsTableMode(params);
   const composing = step === "compose";
-  const subView = composing ? "compose" : gradeWorkbench ? "work" : proctorLive ? "live" : proctorEvents ? "events" : "overview";
+  const subView = composing ? "compose" : gradeWorkbench ? "work" : proctorLive ? "live" : proctorEvents ? "events" : resultsTable ? "table" : "overview";
 
   return <ExamWorkspaceSlots.Provider value={{ actionHost, registerBeforeLeave, requestStep, openStudent: showStudent }}>
     <TeacherWorkspaceFrame>
@@ -187,7 +189,8 @@ function Workspace({ contest, classroomId, section }: { contest: ContestDetail; 
           ) : (
             <ExamStepHeader contest={contest} step={current}
               actions={<div ref={setActionHost} className={styles.actions} />}
-              title={proctorLive ? t("examWorkspace.sidebar.liveProctor") : proctorEvents ? t("examWorkspace.sidebar.events") : undefined} />
+              title={proctorLive ? t("examWorkspace.sidebar.liveProctor") : proctorEvents ? t("examWorkspace.sidebar.events")
+                : resultsTable ? t("examWorkspace.sidebar.resultsTable") : undefined} />
           )}
           {saveError && <div role="alert">{saveError}</div>}
           {rosterUnavailable && <div role="alert" className={styles.rosterError}>
