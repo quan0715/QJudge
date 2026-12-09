@@ -11,6 +11,7 @@ import { useProblemEdit } from "@/features/problems/contexts/ProblemEditContext"
 import type { ProblemFormSchema } from "@/features/problems/forms/problemFormSchema";
 import { SaveToBankModal } from "@/features/question-banks/components/SaveToBankModal";
 import { Tag } from "@/shared/ui/kit";
+import { useQuestionTypeLabel } from "@/shared/ui/questionType";
 import { EditSaveStatus } from "@/features/contest/components/questionWorkbench/EditSaveStatus";
 import CodingContentTab from "./CodingContentTab";
 import type { ToolbarSaveStatus } from "./hooks/useToolbarSaveStatus";
@@ -67,6 +68,7 @@ const CodingProblemTabbedEditor: React.FC<CodingProblemTabbedEditorProps> = ({
   const { control } = useFormContext<ProblemFormSchema>();
   const titleLive = useWatch({ control, name: "title" });
   const { autoSave } = useProblemEdit();
+  const typeLabel = useQuestionTypeLabel();
   const [saveToBankOpen, setSaveToBankOpen] = React.useState(false);
 
   const diffMeta = difficulty ? CODING_PROBLEM_DIFFICULTY_TAG[difficulty] : undefined;
@@ -80,7 +82,7 @@ const CodingProblemTabbedEditor: React.FC<CodingProblemTabbedEditorProps> = ({
     <>
       <QuestionEditorFrame
         label={`${orderLabel}.`}
-        title={titleShown}
+        typeLabel={typeLabel("coding")}
         badges={
           <>
             {diffMeta && <Tag tone={diffTone}>{diffMeta.label}</Tag>}

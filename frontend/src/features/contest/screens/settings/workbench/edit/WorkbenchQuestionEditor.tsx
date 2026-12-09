@@ -445,7 +445,6 @@ export function WorkbenchQuestionEditor({
   return (
     <QuestionEditorFrame
       label={label}
-      title={form.prompt.split("\n")[0]}
       typeControl={typeControl}
       status={status}
       onSaveToBank={() => actions.saveToBank(question)}

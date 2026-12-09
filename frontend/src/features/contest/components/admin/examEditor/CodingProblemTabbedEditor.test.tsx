@@ -10,8 +10,12 @@ import CodingProblemTabbedEditor from "./CodingProblemTabbedEditor";
 
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({
-    t: (_key: string, fallback: string, values?: Record<string, string>) =>
-      fallback.replace(/\{\{(\w+)\}\}/g, (_, key) => values?.[key] ?? ""),
+    t: (key: string, fallback?: string, values?: Record<string, string>) =>
+      fallback === undefined
+        ? key === "questionType.label.coding"
+          ? "程式題"
+          : key
+        : fallback.replace(/\{\{(\w+)\}\}/g, (_, name) => values?.[name] ?? ""),
   }),
 }));
 const autoSave = vi.hoisted(() => ({ globalStatus: "idle" as string }));
@@ -71,9 +75,9 @@ describe("CodingProblemTabbedEditor", () => {
     expect(screen.getByText("languages body")).toBeInTheDocument();
   });
 
-  it("shows the difficulty badge and the A label in the header", () => {
+  it("shows the number, type and difficulty in the header, not the title", () => {
     render(<Harness />);
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("A.Sum");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/^A\.\s*程式題$/);
     expect(screen.getByText("Easy")).toBeInTheDocument();
   });
 

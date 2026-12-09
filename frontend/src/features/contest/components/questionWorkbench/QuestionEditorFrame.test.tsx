@@ -18,12 +18,23 @@ const tabs: QuestionEditorFrameProps["tabs"] = [
 function renderFrame(props: Partial<QuestionEditorFrameProps> = {}, search = "") {
   return render(
     <MemoryRouter initialEntries={[`/compose${search}`]}>
-      <QuestionEditorFrame label="2." title="Prime numbers" tabs={tabs} {...props} />
+      <QuestionEditorFrame label="2." typeLabel="題組" tabs={tabs} {...props} />
     </MemoryRouter>,
   );
 }
 
 describe("QuestionEditorFrame", () => {
+  it("names the question by its number and type only", () => {
+    renderFrame();
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/^2\.\s*題組$/);
+  });
+
+  it("puts the type picker beside the number instead of a type name", () => {
+    renderFrame({ typeLabel: undefined, typeControl: <button type="button">單選題</button> });
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/^2\.$/);
+    expect(screen.getByRole("button", { name: "單選題" })).toBeInTheDocument();
+  });
+
   it("renders only the tabs it is given, in fixed order", () => {
     renderFrame();
     expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["題目", "評分"]);

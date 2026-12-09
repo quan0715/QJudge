@@ -25,10 +25,19 @@
   background: var(--qj-surface);
 }
 
+/* Number, type and badges sit together; the rest of the bar goes to status and actions. */
+.headerIdentity {
+  display: flex;
+  align-items: center;
+  flex: 1 1 auto;
+  gap: 10px;
+  min-width: 0;
+}
+
 .editorHeader h1 {
   display: flex;
   align-items: baseline;
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   gap: 10px;
   min-width: 0;
   margin: 0;
@@ -46,7 +55,7 @@
   color: var(--qj-text-secondary);
 }
 
-.questionTitle {
+.questionType {
   min-width: 0;
   overflow: hidden;
   white-space: nowrap;

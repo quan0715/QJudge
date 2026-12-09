@@ -186,7 +186,7 @@ export function WorkbenchGroupEditor({
   return (
     <QuestionEditorFrame
       label={label}
-      title={form.title}
+      typeLabel={t("workbench.edit.addGroup", "題組")}
       status={<EditSaveStatus status={saveStatus} />}
       onDelete={() => void actions.remove(block.id)}
       deleteLabel={t("workbench.edit.deleteGroup", "刪除題組")}

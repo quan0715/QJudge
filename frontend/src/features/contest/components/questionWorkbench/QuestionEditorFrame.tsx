@@ -8,7 +8,8 @@ import styles from "./QuestionWorkbench.module.scss";
 
 export interface QuestionEditorFrameProps {
   label: string;
-  title: string;
+  /** The question type as text, when the type cannot be changed here (groups, coding). */
+  typeLabel?: string;
   typeControl?: ReactNode;
   badges?: ReactNode;
   status?: ReactNode;
@@ -33,7 +34,7 @@ export interface QuestionEditorFrameProps {
 /** One editor layout for every question type: header, tabs, score, navigation. */
 export function QuestionEditorFrame({
   label,
-  title,
+  typeLabel,
   typeControl,
   badges,
   status,
@@ -72,14 +73,14 @@ export function QuestionEditorFrame({
             <span>{t("workbench.edit.backToGroup", "回到 {{label}}", { label: backLabel })}</span>
           </button>
         )}
-        <h1>
-          <span className={styles.questionLabel}>{label}</span>
-          <span className={styles.questionTitle} title={title}>
-            {title}
-          </span>
-        </h1>
-        {typeControl}
-        {badges}
+        <div className={styles.headerIdentity}>
+          <h1>
+            <span className={styles.questionLabel}>{label}</span>
+            {typeLabel && <span className={styles.questionType}>{typeLabel}</span>}
+          </h1>
+          {typeControl}
+          {badges}
+        </div>
         {status}
         <div className={styles.questionActions}>
           {onSaveToBank && (
