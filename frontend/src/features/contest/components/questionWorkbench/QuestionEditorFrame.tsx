@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
+import { motion, useReducedMotion } from "motion/react";
 import { ArrowLeft, ArrowRight, Copy, DocumentAdd, TrashCan } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import { Button, ToolbarSegment } from "@/shared/ui/kit";
@@ -55,6 +56,16 @@ export function QuestionEditorFrame({
   const { t } = useTranslation("contest");
   const ordered = QUESTION_EDITOR_TAB_ORDER.flatMap((id) => tabs.filter((tab) => tab.id === id));
   const [active, setActive] = useEditorTab(ordered.map((tab) => tab.id));
+  const reduceMotion = useReducedMotion();
+  const indicatorId = useId();
+  // Tab content slides in from the side of the tab that was picked.
+  const activeIndex = ordered.findIndex((tab) => tab.id === active);
+  const [tabMove, setTabMove] = useState({ index: activeIndex, direction: 0 });
+  if (tabMove.index !== activeIndex) {
+    setTabMove({ index: activeIndex, direction: Math.sign(activeIndex - tabMove.index) });
+  }
+  const tabDirection = tabMove.direction;
+  const ease = [0.2, 0, 0, 1] as const;
   const tabLabel = {
     content: t("workbench.edit.tabs.content", "題目"),
     grading: t("workbench.edit.tabs.grading", "評分"),
@@ -65,7 +76,12 @@ export function QuestionEditorFrame({
   const deleteLabel = deleteLabelProp ?? t("workbench.edit.deleteQuestion", "刪除這題");
 
   return (
-    <article className={styles.editor}>
+    <motion.article
+      className={styles.editor}
+      initial={reduceMotion ? false : { opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.22, ease }}
+    >
       <header className={styles.editorHeader}>
         {backLabel && onBack && (
           <button type="button" data-navigation="" className={styles.backLink} onClick={onBack}>
@@ -123,6 +139,13 @@ export function QuestionEditorFrame({
                   onClick={() => setActive(tab.id)}
                 >
                   {tabLabel[tab.id]}
+                  {active === tab.id && (
+                    <motion.span
+                      layoutId={`${indicatorId}-tab`}
+                      className={styles.tabIndicator}
+                      transition={reduceMotion ? { duration: 0 } : { duration: 0.22, ease }}
+                    />
+                  )}
                 </button>
               ))}
             </div>
@@ -133,13 +156,17 @@ export function QuestionEditorFrame({
         </div>
       )}
 
-      <div
+      <motion.div
+        key={active}
         role={ordered.length > 1 ? "tabpanel" : undefined}
         aria-label={ordered.length > 1 ? tabLabel[active] : undefined}
         className={styles.tabPanel}
+        initial={reduceMotion || tabDirection === 0 ? false : { opacity: 0, x: tabDirection * 16 }}
+        animate={{ opacity: 1, x: 0 }}
+        transition={{ duration: 0.2, ease }}
       >
         {ordered.find((tab) => tab.id === active)?.content}
-      </div>
+      </motion.div>
 
       {footer}
 
@@ -163,6 +190,6 @@ export function QuestionEditorFrame({
           </Button>
         </nav>
       )}
-    </article>
+    </motion.article>
   );
 }
