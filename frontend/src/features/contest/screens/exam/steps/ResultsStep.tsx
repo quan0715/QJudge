@@ -1,32 +1,98 @@
-import { useEffect, useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { updateContest } from "@/infrastructure/api/repositories";
-import { ConfirmDialog, SkeletonBlock, SkeletonLine } from "@/shared/ui/kit";
-import { formatScore, formatScoreCompact } from "@/shared/utils/scoreFormat";
+import { Button as KitButton, ConfirmDialog, SkeletonLine, StatusIndicator, ToolbarDivider, ToolbarSegment } from "@/shared/ui/kit";
+import { formatScoreCompact } from "@/shared/utils/scoreFormat";
 import { useContestResultDashboard } from "../../../components/admin/statistics/useContestResultDashboard";
 import { useContest, useContestAdmin } from "../../../contexts";
 import { examStepPath } from "../../../domain/examLifecycle";
 import { useGradeAppeals } from "../../../hooks/useGradeAppeals";
 import { isOpenAppeal } from "../../../domain/gradeAppeals";
 import type { AdminPanelProps } from "../../../modules/types";
-import { useOpenStudent } from "../ExamWorkspaceSlots";
-import { parseResultsView, questionAnchor, type ResultsView } from "./results/resultsModel";
+import { ExamHeaderActions, useOpenStudent } from "../ExamWorkspaceSlots";
+import {
+  ATTENTION_RATE, isScored, needsAttention, parseResultsState, sortStudents, studentOutcomes,
+  type ResultsData, type ResultsLayout, type ResultsPerspective,
+} from "./results/resultsModel";
 import { useResultsData } from "./results/useResultsData";
 import { ResultsHeat } from "./results/ResultsHeat";
+import { ResultsHero } from "./results/ResultsHero";
+import { UnitStack, type StackItem } from "./results/UnitStack";
+import { QuestionTiles } from "./results/QuestionTiles";
+import { QuestionList } from "./results/QuestionList";
+import { QuestionDetail } from "./results/QuestionDetail";
+import { StudentTiles } from "./results/StudentTiles";
+import { StudentList } from "./results/StudentList";
 import { paperCellSearch } from "./results/resultsNavigation";
-import { ResultsOverview } from "./results/ResultsOverview";
-import { ScoreBands } from "./results/ScoreBands";
 import styles from "./results/Results.module.scss";
 
-const HIGHLIGHT_MS = 1500;
 const DASH = "—";
-const VIEWS: ResultsView[] = ["overview", "heat"];
-const LEGACY_VIEW_KEYS = ["view", "tab", "grading_view"];
-const VIEW_LABELS: Record<ResultsView, string> = {
-  overview: "examWorkspace.results.viewOverview",
-  heat: "examWorkspace.results.viewHeat",
-};
+const PERSPECTIVES: ResultsPerspective[] = ["questions", "students"];
+const LAYOUTS: ResultsLayout[] = ["tiles", "list", "table"];
+/** Old keys that once chose the view; any write drops them. */
+const LEGACY_KEYS = ["tab", "grading_view"];
+const TICKS = [0, 0.2, 0.4, 0.6, 0.8, 1];
+const percent = (rate: number) => Math.round(rate * 100);
+
+type HeroModel = Omit<Parameters<typeof ResultsHero>[0], "loading" | "chart"> & { items: StackItem[]; step: number;
+  ticks: { rate: number; label: string }[]; threshold: { rate: number; label: string }; average: { rate: number; label: string } | null };
+
+function useHero(view: ResultsPerspective, data: ResultsData, maxTotal: number, summary: { averageScore: number; medianScore: number } | undefined): HeroModel {
+  const { t } = useTranslation("contest");
+  return useMemo(() => {
+    if (view === "students") {
+      const scored = data.students.filter((student) => student.total !== null);
+      const totals = scored.map((student) => student.total as number);
+      const line = maxTotal * ATTENTION_RATE;
+      const graded = data.students.filter((student) => student.total !== null && !studentOutcomes(student.id, data).includes("pending")).length;
+      const average = summary && totals.length ? summary.averageScore : null;
+      return {
+        kicker: t("examWorkspace.results.classAverage"),
+        chip: summary && totals.length ? t("examWorkspace.results.medianChip", { value: formatScoreCompact(summary.medianScore) }) : undefined,
+        value: average, suffix: "/ " + formatScoreCompact(maxTotal), ink: true,
+        stats: [
+          { label: t("examWorkspace.results.highest"), value: totals.length ? formatScoreCompact(Math.max(...totals)) : DASH },
+          { label: t("examWorkspace.results.lowest"), value: totals.length ? formatScoreCompact(Math.min(...totals)) : DASH },
+          { label: t("examWorkspace.results.belowLine", { score: formatScoreCompact(line) }), value: String(totals.filter((total) => total < line).length), unit: t("examWorkspace.results.peopleUnit") },
+          { label: t("examWorkspace.results.graded"), value: graded + " / " + data.students.length },
+        ],
+        chartTitle: t("examWorkspace.results.totalDistribution"),
+        legend: [{ tone: "attention", label: t("examWorkspace.results.legendBelow") }, { tone: "ramp", label: t("examWorkspace.results.legendAbove") }],
+        items: maxTotal > 0 ? scored.map((student) => ({
+          id: student.id, rate: (student.total as number) / maxTotal, title: student.name + " · " + formatScoreCompact(student.total),
+        })) : [],
+        step: 0.05,
+        ticks: TICKS.map((rate) => ({ rate, label: formatScoreCompact(rate * maxTotal) })),
+        threshold: { rate: ATTENTION_RATE, label: t("examWorkspace.results.passLine", { score: formatScoreCompact(line) }) },
+        average: average !== null && maxTotal > 0
+          ? { rate: average / maxTotal, label: t("examWorkspace.results.averagePin", { value: formatScoreCompact(average) }) } : null,
+      };
+    }
+    const scored = data.questions.filter(isScored);
+    const rates = scored.map((question) => question.rate as number);
+    const mean = rates.length ? rates.reduce((sum, rate) => sum + rate, 0) / rates.length : null;
+    const blankest = [...scored].sort((a, b) => b.unanswered - a.unanswered)[0];
+    return {
+      kicker: t("examWorkspace.results.averageRate"),
+      chip: t("examWorkspace.results.questionCount", { count: scored.length }),
+      value: mean === null ? null : Math.round(mean * 1000) / 10, suffix: "%", ink: false,
+      stats: [
+        { label: t("examWorkspace.results.highest"), value: rates.length ? percent(Math.max(...rates)) + "%" : DASH },
+        { label: t("examWorkspace.results.lowest"), value: rates.length ? percent(Math.min(...rates)) + "%" : DASH },
+        { label: t("examWorkspace.results.attentionQuestions"), value: String(scored.filter((question) => needsAttention(question.rate)).length), unit: t("examWorkspace.results.questionUnit") },
+        { label: t("examWorkspace.results.mostBlank"), value: blankest && blankest.unanswered > 0 ? blankest.label + " · " + blankest.unanswered : DASH },
+      ],
+      chartTitle: t("examWorkspace.results.rateDistribution"),
+      legend: [{ tone: "attention", label: t("examWorkspace.results.legendNeedsLook") }, { tone: "ramp", label: t("examWorkspace.results.legendAbove") }],
+      items: scored.map((question) => ({ id: question.id, rate: question.rate as number, label: question.label, title: question.label + " · " + percent(question.rate as number) + "%" })),
+      step: 0.1,
+      ticks: TICKS.map((rate) => ({ rate, label: percent(rate) + "%" })),
+      threshold: { rate: ATTENTION_RATE, label: t("examWorkspace.results.attentionLine", { rate: percent(ATTENTION_RATE) }) },
+      average: mean === null ? null : { rate: mean, label: t("examWorkspace.results.averagePin", { value: percent(mean) + "%" }) },
+    };
+  }, [view, data, maxTotal, summary, t]);
+}
 
 export default function ResultsStep({ contest, contestId }: AdminPanelProps) {
   const { t } = useTranslation("contest");
@@ -37,23 +103,23 @@ export default function ResultsStep({ contest, contestId }: AdminPanelProps) {
   const navigate = useNavigate();
   const showStudent = useOpenStudent();
   const [searchParams, setSearchParams] = useSearchParams();
-  const view = parseResultsView(searchParams);
+  const { view, layout } = parseResultsState(searchParams);
   const [version, setVersion] = useState(0);
   const dashboard = useContestResultDashboard(contest, version);
-  const { data, totals, isPaper, loading, error: dataError } = useResultsData(contest);
+  const { data, isPaper, loading, error: dataError } = useResultsData(contest);
   const { appeals } = useGradeAppeals(contestId, isPaper, version);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [highlight, setHighlight] = useState<{ id: string } | null>(null);
+  const [highlight, setHighlight] = useState<string | null>(null);
+  const [openQuestion, setOpenQuestion] = useState<string | null>(null);
 
-  // Scroll once the overview is on screen; picking the same question again restarts the highlight.
-  useEffect(() => {
-    if (!highlight || view !== "overview") return;
-    document.getElementById(questionAnchor(highlight.id))?.scrollIntoView({ block: "start", behavior: "smooth" });
-    const timer = window.setTimeout(() => setHighlight(null), HIGHLIGHT_MS);
-    return () => window.clearTimeout(timer);
-  }, [highlight, view]);
+  const summary = dashboard.data?.summary;
+  const countedMax = data.questions.filter((question) => question.counted).reduce((sum, question) => sum + question.maxScore, 0);
+  const maxTotal = summary?.maxTotalScore || countedMax;
+  const hero = useHero(view, data, maxTotal, summary);
+  const order = useMemo(() => sortStudents(data.students).map((student) => student.id), [data.students]);
+  const appealing = useMemo(() => new Set(appeals.filter(isOpenAppeal).map((appeal) => String(appeal.student_id))), [appeals]);
 
   if (!contest) return null;
   const published = contest.resultsPublished;
@@ -76,11 +142,16 @@ export default function ResultsStep({ contest, contestId }: AdminPanelProps) {
     }
   }
 
-  function showView(next: ResultsView) {
+  function show(next: { view?: ResultsPerspective; layout?: ResultsLayout }) {
+    const target = { view, layout, ...next };
+    setHighlight(null);
     setSearchParams((previous) => {
       const params = new URLSearchParams(previous);
-      for (const key of LEGACY_VIEW_KEYS) params.delete(key);
-      if (next !== "overview") params.set("view", next);
+      for (const key of LEGACY_KEYS) params.delete(key);
+      params.delete("view");
+      params.delete("layout");
+      if (target.view !== "questions") params.set("view", target.view);
+      if (target.layout !== "tiles") params.set("layout", target.layout);
       return params;
     }, { replace: true });
   }
@@ -89,83 +160,73 @@ export default function ResultsStep({ contest, contestId }: AdminPanelProps) {
     if (classroomId) navigate({ pathname: examStepPath(classroomId, contestId, "grade"), search });
   }
 
-  function jump(questionId: string) {
-    showView("overview");
-    setHighlight({ id: questionId });
+  const openStudent = (studentId: string, ids: string[] = order) => showStudent?.(studentId, ids);
+  const openCell = isPaper ? (questionId: string, studentId: string) => openGrading(paperCellSearch(questionId, studentId)) : undefined;
+  const selectedStudent = searchParams.get("student");
+  const detailIndex = data.questions.findIndex((question) => question.id === openQuestion);
+  const questionProps = { questions: data.questions, data, openId: openQuestion, highlight, onHover: setHighlight, onOpen: setOpenQuestion };
+  const studentProps = { data, maxTotal, coding: !isPaper, appealing, selected: selectedStudent, highlight, onHover: setHighlight,
+    onOpen: openStudent, onOpenCell: openCell };
+
+  function lower() {
+    if (layout === "table") {
+      return <ResultsHeat data={data} ranked={!isPaper} appealing={appealing} maxTotal={maxTotal} selected={selectedStudent}
+        highlight={highlight} onHover={setHighlight} onOpenQuestion={setOpenQuestion}
+        onOpenStudent={(studentId) => openStudent(studentId)} onOpenCell={openCell} />;
+    }
+    if (view === "students") return layout === "list" ? <StudentList {...studentProps} /> : <StudentTiles {...studentProps} />;
+    return layout === "list" ? <QuestionList {...questionProps} /> : <QuestionTiles {...questionProps} />;
   }
 
-  const openStudent = (studentId: string) => showStudent?.(studentId, data.students.map((student) => student.id));
-  const summary = dashboard.data?.summary;
-  const maxTotal = summary?.maxTotalScore ?? 0;
-  const average = summary && totals.length ? summary.averageScore : null;
-  const appealing = new Set(appeals.filter(isOpenAppeal).map((appeal) => String(appeal.student_id)));
   return <div className={styles.page}>
+    <ExamHeaderActions>
+      <div className={styles.headerTools} data-flush-edge>
+        <div className={styles.headerStatus}>
+          <StatusIndicator tone={published ? "success" : "neutral"}>
+            {t(published ? "examWorkspace.results.statusPublished" : "examWorkspace.results.statusUnpublished")}
+          </StatusIndicator>
+        </div>
+        <ToolbarDivider />
+        <div role="group" aria-label={t("examWorkspace.results.views")} className={styles.headerGroup}>
+          {PERSPECTIVES.map((item) => (
+            <ToolbarSegment key={item} aria-pressed={view === item} selected={view === item} onClick={() => show({ view: item })}>
+              {t("examWorkspace.results.view" + (item === "questions" ? "Questions" : "Students"))}
+            </ToolbarSegment>
+          ))}
+        </div>
+        <ToolbarDivider />
+        <div role="group" aria-label={t("examWorkspace.results.layouts")} className={styles.headerGroup}>
+          {LAYOUTS.map((item) => (
+            <ToolbarSegment key={item} aria-pressed={layout === item} selected={layout === item} onClick={() => show({ layout: item })}>
+              {t("examWorkspace.results.layout" + item[0].toUpperCase() + item.slice(1))}
+            </ToolbarSegment>
+          ))}
+        </div>
+        <ToolbarDivider />
+        <div className={styles.headerPrimary}>
+          <KitButton kind={published ? "secondary" : "primary"} disabled={busy} onClick={() => setConfirming(true)}>{toggleLabel}</KitButton>
+        </div>
+      </div>
+    </ExamHeaderActions>
     {error && <p className={styles.error} role="alert">{error}</p>}
-    <div className={styles.grid}>
-      <section aria-label={t("examWorkspace.results.distribution")} className={styles.cell}>
-        <h2 className={styles.label}>{t("examWorkspace.results.distribution")}</h2>
-        <ScoreBands bands={dashboard.data?.scoreDistribution ?? []} average={average} maxTotal={maxTotal} />
-      </section>
-      {/* The lead block, in the results entry's colours: the class average, and releasing the results as its one action. */}
-      <section aria-label={t("examWorkspace.results.heroTitle")} className={styles.hero} data-entry="results">
-        <div className={styles.heroBody}>
-          <div className={styles.heroTop}>
-            <h2 className={styles.heroLabel}>
-              <span className={styles.heroStatus}>{t(published ? "examWorkspace.results.statusPublished" : "examWorkspace.results.statusUnpublished")}</span>
-            </h2>
-            <svg viewBox="0 0 64 48" className={styles.heroArt} aria-hidden="true">
-              <rect x="6" y="6" width="40" height="36" className={styles.heroPaper} />
-              <path d="M14 34 V26 M22 34 V18 M30 34 V22 M38 34 V12" />
-              <circle cx="50" cy="34" r="8" className={styles.heroAccent} />
-              <path d="M46.5 34 L49 36.5 L54 31.5" />
-            </svg>
-          </div>
-          <div>
-            <p className={styles.heroCaption}>{t("examWorkspace.results.average")}</p>
-            <p className={styles.heroFigure}>
-              {dashboard.loading ? (
-                <SkeletonLine size="xl" width={96} />
-              ) : (
-                <>
-                  {average === null ? DASH : formatScore(average)}
-                  {maxTotal > 0 && <span className={styles.heroSuffix}>{"/ " + formatScoreCompact(maxTotal)}</span>}
-                </>
-              )}
-            </p>
-            <p className={styles.heroCaption}>{t("examWorkspace.results.withTotals", { count: totals.length })}</p>
-          </div>
-        </div>
-        <button type="button" className={styles.heroAction} data-emphasis={published ? undefined : "primary"} disabled={busy} onClick={() => setConfirming(true)}>
-          <span>{toggleLabel}</span>
-          <span aria-hidden="true">→</span>
-        </button>
-      </section>
-    <section className={styles.panel}>
-      <header className={styles.panelHead}>
-        <div className={styles.modes} role="group" aria-label={t("examWorkspace.results.views")}>
-          {VIEWS.map((item) => (
-            <button key={item} type="button" aria-pressed={item === view} onClick={() => showView(item)}>{t(VIEW_LABELS[item])}</button>
-          ))}
-        </div>
-      </header>
-      {loadError && <p className={styles.error} role="alert">{loadError}</p>}
+    {loadError && <p className={styles.error} role="alert">{loadError}</p>}
+    <ResultsHero {...hero} loading={loading || dashboard.loading}
+      chart={<div data-results-list>
+        <UnitStack items={hero.items} step={hero.step} ticks={hero.ticks} threshold={hero.threshold} average={hero.average}
+          label={hero.chartTitle} highlight={highlight} onHover={setHighlight}
+          onSelect={(id) => (view === "students" ? openStudent(id) : setOpenQuestion(id))} />
+      </div>} />
+    <section className={styles.lower} aria-busy={loading || undefined}>
       {loading ? (
-        <div className={styles.loading} aria-busy="true" aria-label={t("common:message.loading", "載入中")}>
-          {[0, 1, 2, 3, 4, 5].map((index) => (
-            <div key={index} className={styles.loadingRow}>
-              <SkeletonLine size="xs" width={24} />
-              <SkeletonLine size="sm" width={index % 2 === 0 ? "46%" : "58%"} />
-              <SkeletonLine size="xs" width={52} />
-              <SkeletonBlock width="100%" height={6} shape="pill" />
-              <SkeletonLine size="sm" width={36} />
-            </div>
-          ))}
+        <div className={styles.loading}>
+          {[0, 1, 2, 3, 4, 5].map((index) => <SkeletonLine key={index} size="lg" width={index % 2 === 0 ? "86%" : "64%"} />)}
         </div>
-      ) : view === "overview" ? <ResultsOverview questions={data.questions} focus={highlight} />
-        : <ResultsHeat data={data} ranked={!isPaper} appealing={appealing} onJump={jump} onOpenStudent={openStudent} selected={searchParams.get("student")}
-            onOpenCell={isPaper ? (questionId, studentId) => openGrading(paperCellSearch(questionId, studentId)) : undefined} />}
+      ) : lower()}
     </section>
-    </div>
+    {detailIndex >= 0 && (
+      <QuestionDetail question={data.questions[detailIndex]} previous={data.questions[detailIndex - 1]}
+        next={data.questions[detailIndex + 1]} onShow={setOpenQuestion} />
+    )}
     <ConfirmDialog open={confirming} title={toggleLabel} body={t(published ? "examWorkspace.results.retractBody" : "examWorkspace.results.releaseBody")}
       confirmLabel={toggleLabel} cancelLabel={tc("button.cancel")} onCancel={() => setConfirming(false)} onConfirm={() => void act()} danger={published} />
   </div>;

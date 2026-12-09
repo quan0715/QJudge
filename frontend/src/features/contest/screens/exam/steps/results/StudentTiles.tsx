@@ -1,8 +1,8 @@
-import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { StatusIndicator } from "@/shared/ui/kit";
 import { formatScoreCompact } from "@/shared/utils/scoreFormat";
-import { needsAttention, rampLevel, sortStudents, studentOutcomes, studentRate, type ResultsData, type ResultsStudent } from "./resultsModel";
+import { rampLevel, studentOutcomes, studentRate, type ResultsData, type ResultsStudent } from "./resultsModel";
+import { studentTone, totalText, useStudentOrder } from "./resultsView";
 import styles from "./ResultsLower.module.scss";
 
 export type StudentViewProps = {
@@ -18,22 +18,6 @@ export type StudentViewProps = {
   onOpenCell?(questionId: string, studentId: string): void;
 };
 
-export const DASH = "—";
-
-/** Students lowest first, with the order the drawer steps through. */
-export function useStudentOrder(data: ResultsData) {
-  return useMemo(() => {
-    const students = sortStudents(data.students);
-    return { students, order: students.map((student) => student.id) };
-  }, [data.students]);
-}
-
-export function studentTone(student: ResultsStudent, maxTotal: number) {
-  const rate = studentRate(student.total, maxTotal);
-  if (rate === null) return "none";
-  return needsAttention(rate) ? "attention" : "ramp";
-}
-
 /** The marks beside a name: a waiting appeal, and answers not graded yet. */
 export function StudentMarks({ student, data, appealing }: { student: ResultsStudent; data: ResultsData; appealing: ReadonlySet<string> }) {
   const { t } = useTranslation("contest");
@@ -45,8 +29,6 @@ export function StudentMarks({ student, data, appealing }: { student: ResultsStu
     </>
   );
 }
-
-export const totalText = (total: number | null) => total === null ? DASH : formatScoreCompact(total);
 
 /** Every student as a tile, lowest total first, with the total in ink. */
 export function StudentTiles({ data, maxTotal, appealing, selected, highlight, onHover, onOpen }: StudentViewProps) {

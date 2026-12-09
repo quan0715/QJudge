@@ -2,7 +2,8 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useQuestionTypeLabel } from "@/shared/ui/questionType";
 import { formatScoreCompact } from "@/shared/utils/scoreFormat";
-import { isScored, needsAttention, previewText, rampLevel, tileSpan, type ResultsData, type ResultsQuestion } from "./resultsModel";
+import { isScored, previewText, rampLevel, tileSpan, type ResultsData, type ResultsQuestion } from "./resultsModel";
+import { questionTone, ratePercent } from "./resultsView";
 import styles from "./ResultsLower.module.scss";
 
 export type QuestionViewProps = {
@@ -13,16 +14,6 @@ export type QuestionViewProps = {
   onHover(id: string | null): void;
   onOpen(id: string): void;
 };
-
-export const DASH = "—";
-
-/** Tone of a question's mark: no score, below the attention line, or on the blue ramp. */
-export function questionTone(question: ResultsQuestion) {
-  if (!isScored(question)) return "none";
-  return needsAttention(question.rate) ? "attention" : "ramp";
-}
-
-export const ratePercent = (question: ResultsQuestion) => isScored(question) ? Math.round((question.rate as number) * 100) + "%" : DASH;
 
 /** Every question as a tile in paper order; a question worth much more than the rest takes two tiles' width. */
 export function QuestionTiles({ questions, openId, highlight, onHover, onOpen }: QuestionViewProps) {

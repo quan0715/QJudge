@@ -4,7 +4,8 @@ import { FlushToolbar, ToolbarSegment, ToolbarSpacer } from "@/shared/ui/kit";
 import { useQuestionTypeLabel } from "@/shared/ui/questionType";
 import { formatScoreCompact } from "@/shared/utils/scoreFormat";
 import { CompositionBar, OutcomeLegend } from "./OutcomeBar";
-import { DASH, questionTone, ratePercent, type QuestionViewProps } from "./QuestionTiles";
+import type { QuestionViewProps } from "./QuestionTiles";
+import { DASH, questionTone, ratePercent } from "./resultsView";
 import { composition, isScored, needsAttention, previewText, questionAnchor, sortOverview, type OverviewSort, type ResultsQuestion } from "./resultsModel";
 import styles from "./ResultsLower.module.scss";
 

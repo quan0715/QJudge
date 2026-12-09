@@ -2,7 +2,8 @@ import { Fragment } from "react";
 import { useTranslation } from "react-i18next";
 import { formatScoreCompact } from "@/shared/utils/scoreFormat";
 import { AnswerStrip, OutcomeLegend } from "./OutcomeBar";
-import { StudentMarks, totalText, useStudentOrder, type StudentViewProps } from "./StudentTiles";
+import { StudentMarks, type StudentViewProps } from "./StudentTiles";
+import { DASH, totalText, useStudentOrder } from "./resultsView";
 import { cellKey, needsAttention, studentOutcomes, studentRate, type ResultsData, type ResultsStudent } from "./resultsModel";
 import styles from "./ResultsLower.module.scss";
 
@@ -40,7 +41,7 @@ export function StudentList({ data, maxTotal, coding, appealing, selected, highl
               <li className={[styles.row, styles.studentRow].join(" ")} data-hl={highlight === student.id || undefined}
                 data-selected={selected === student.id || undefined}
                 onClick={() => onOpen(student.id, order)} onMouseEnter={() => onHover(student.id)} onMouseLeave={() => onHover(null)}>
-                <span className={styles.rowNumber}>{coding ? (student.rank ?? DASH_RANK) : index + 1}</span>
+                <span className={styles.rowNumber}>{coding ? (student.rank ?? DASH) : index + 1}</span>
                 <span className={styles.rowBody}>
                   <span className={styles.studentName}>
                     <button type="button" className={styles.rowLink} aria-label={student.name} aria-current={selected === student.id || undefined}
@@ -65,5 +66,3 @@ export function StudentList({ data, maxTotal, coding, appealing, selected, highl
     </div>
   );
 }
-
-const DASH_RANK = "—";
