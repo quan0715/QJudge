@@ -3,7 +3,7 @@ import { ChartColumn, UserMultiple } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { updateContest } from "@/infrastructure/api/repositories";
-import { Button as KitButton, ConfirmDialog, SkeletonLine, StatusIndicator, ToolbarDivider } from "@/shared/ui/kit";
+import { Button as KitButton, ConfirmDialog, StatusIndicator, ToolbarDivider } from "@/shared/ui/kit";
 import { formatScoreCompact } from "@/shared/utils/scoreFormat";
 import { useContestResultDashboard } from "../../../components/admin/statistics/useContestResultDashboard";
 import { useContest, useContestAdmin } from "../../../contexts";
@@ -59,8 +59,6 @@ function useHero(view: ResultsPerspective, data: ResultsData, maxTotal: number, 
         { label: t("examWorkspace.results.median"), value: summary && totals.length ? formatScoreCompact(summary.medianScore) : DASH },
         { label: t("examWorkspace.results.highest"), value: totals.length ? formatScoreCompact(Math.max(...totals)) : DASH },
         { label: t("examWorkspace.results.lowest"), value: totals.length ? formatScoreCompact(Math.min(...totals)) : DASH },
-        { label: t("examWorkspace.results.belowLine", { score: formatScoreCompact(line) }), value: String(totals.filter((total) => total < line).length),
-          unit: t("examWorkspace.results.peopleUnit") },
       ],
     };
     if (view === "students") {
@@ -180,9 +178,9 @@ export default function ResultsStep({ contest, contestId }: AdminPanelProps) {
     pressed: view === item, onSelect: () => show(item),
   }));
 
-  // Keyed by the view, so the list below plays the same entrance as the chart when the dashboard switches.
+  // Keyed by the view, so the list below slides in with the chart when the dashboard switches.
   function lower() {
-    return <div key={view} className={styles.enter}>
+    return <div key={view} className={styles.slide} data-slide={view === "students" ? "back" : undefined}>
       {view === "students" ? <StudentList {...studentProps} /> : <QuestionTiles {...questionProps} />}
     </div>;
   }
@@ -210,11 +208,7 @@ export default function ResultsStep({ contest, contestId }: AdminPanelProps) {
     {loadError && <p className={styles.error} role="alert">{loadError}</p>}
     {page === "table" ? (
       <section className={styles.lower} aria-busy={loading || undefined}>
-        {loading ? (
-          <div className={styles.loading}>
-            {[0, 1, 2, 3, 4, 5].map((index) => <SkeletonLine key={index} size="lg" width={index % 2 === 0 ? "86%" : "64%"} />)}
-          </div>
-        ) : (
+        {!loading && (
           <ResultsHeat data={data} ranked={!isPaper} appealing={appealing} maxTotal={maxTotal} selected={selectedStudent}
             highlight={highlight} onHover={setHighlight} onOpenQuestion={setOpenQuestion}
             onOpenStudent={(studentId) => openStudent(studentId)} onOpenCell={openCell} />
@@ -234,11 +228,7 @@ export default function ResultsStep({ contest, contestId }: AdminPanelProps) {
             outcomeLabels={Object.fromEntries(OUTCOMES.map((outcome) => [outcome, t("examWorkspace.results.outcome." + outcome)])) as Record<Outcome, string>} highlight={highlight} onHover={setHighlight} onSelect={setOpenQuestion} />}
       </div>} />
     <section className={styles.lower} aria-busy={loading || undefined}>
-      {loading ? (
-        <div className={styles.loading}>
-          {[0, 1, 2, 3, 4, 5].map((index) => <SkeletonLine key={index} size="lg" width={index % 2 === 0 ? "86%" : "64%"} />)}
-        </div>
-      ) : lower()}
+      {!loading && lower()}
     </section>
     </>}
     {detailIndex >= 0 && (

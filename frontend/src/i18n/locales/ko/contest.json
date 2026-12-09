@@ -374,7 +374,6 @@
       "columnsEqual": "균등",
       "columnsWeighted": "배점 비율",
       "classAverage": "반 평균",
-      "belowLine": "{{score}} 미만",
       "peopleUnit": "명",
       "totalDistribution": "총점 분포",
       "passLine": "합격 {{score}}",

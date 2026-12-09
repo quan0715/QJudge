@@ -374,7 +374,6 @@
       "columnsEqual": "Equal",
       "columnsWeighted": "By points",
       "classAverage": "Class average",
-      "belowLine": "Below {{score}}",
       "peopleUnit": "",
       "totalDistribution": "Total score distribution",
       "passLine": "Pass {{score}}",

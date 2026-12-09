@@ -23,14 +23,13 @@ type UnitStackProps = {
 };
 
 const WIDTH = 820;
-const HEIGHT = 250;
+const HEIGHT = 340;
 const LEFT = 6;
 const RIGHT = 814;
 const TOP = 28;
-const BASE = 212;
+const BASE = 302;
 const GAP = 3;
 const MAX_BLOCK = 40;
-const MIN_BLOCK = 6;
 const PILL_CHAR = 7.6;
 
 const x = (rate: number) => LEFT + Math.max(0, Math.min(1, rate)) * (RIGHT - LEFT);
@@ -41,7 +40,10 @@ export function UnitStack({ items, step, ticks, threshold, average, highlight, o
   const columns = Math.round(1 / step);
   const columnWidth = (RIGHT - LEFT) / columns;
   const tallest = Math.max(0, ...[...placed.values()].map((spot) => spot.level + 1));
-  const block = tallest ? Math.max(MIN_BLOCK, Math.min(MAX_BLOCK, (BASE - TOP - tallest * GAP) / tallest)) : MAX_BLOCK;
+  // A tall column shrinks its blocks and gaps together, so its top never leaves the plot.
+  const pitch = tallest ? Math.min(MAX_BLOCK + GAP, (BASE - TOP) / tallest) : MAX_BLOCK + GAP;
+  const gap = Math.min(GAP, pitch / 4);
+  const block = pitch - gap;
   const blockWidth = Math.max(2, Math.min(columnWidth - 4, columnWidth * 0.64));
   const radius = Math.min(6, blockWidth / 3, block / 3);
   const dim = highlight !== null && placed.has(highlight);
@@ -59,7 +61,7 @@ export function UnitStack({ items, step, ticks, threshold, average, highlight, o
     item: tipItem, column: tipSpot.column,
     count: [...placed.values()].filter((spot) => spot.column === tipSpot.column).length,
     x: LEFT + (tipSpot.column + 0.5) * columnWidth,
-    y: BASE - (tipSpot.level + 1) * (block + GAP),
+    y: BASE - (tipSpot.level + 1) * pitch,
   } : null;
 
   const averageX = average ? x(average.rate) : 0;
@@ -91,7 +93,7 @@ export function UnitStack({ items, step, ticks, threshold, average, highlight, o
         {items.map((item) => {
           const spot = placed.get(item.id)!;
           const left = LEFT + spot.column * columnWidth + (columnWidth - blockWidth) / 2;
-          const top = BASE - (spot.level + 1) * (block + GAP) + GAP - 1;
+          const top = BASE - (spot.level + 1) * pitch + gap - 1;
           const attention = needsAttention(item.rate);
           return (
             <g key={item.id} role="button" tabIndex={0} aria-label={item.title} className={styles.unit}

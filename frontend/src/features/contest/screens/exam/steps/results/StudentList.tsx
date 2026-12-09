@@ -1,9 +1,8 @@
-import { Fragment } from "react";
 import { useTranslation } from "react-i18next";
 import { formatScoreCompact } from "@/shared/utils/scoreFormat";
 import { AnswerStrip, OutcomeLegend } from "./OutcomeBar";
 import { DASH, totalText, useStudentOrder } from "./resultsView";
-import { cellKey, needsAttention, studentOutcomes, studentRate, type ResultsData, type ResultsStudent } from "./resultsModel";
+import { cellKey, studentOutcomes, type ResultsData, type ResultsStudent } from "./resultsModel";
 import styles from "./ResultsLower.module.scss";
 
 export type StudentViewProps = {
@@ -29,36 +28,20 @@ function stripLabels(student: ResultsStudent, data: ResultsData) {
   });
 }
 
-/** One row per student, lowest first: the name, one square per answer under its number, and the total. */
+/** One row per student, lowest first: the name, one square per answer, and the total. */
 export function StudentList({ data, maxTotal, coding, appealing, usernames, selected, highlight, onHover, onOpen, onOpenCell }: StudentViewProps) {
   const { t } = useTranslation("contest");
   const { students, order } = useStudentOrder(data);
-  const rated = (student: ResultsStudent) => studentRate(student.total, maxTotal);
-  const flagged = students.filter((student) => needsAttention(rated(student))).length;
-  const fine = students.filter((student) => rated(student) !== null && !needsAttention(rated(student))).length;
-  const firstFlagged = students.findIndex((student) => needsAttention(rated(student)));
-  const firstFine = students.findIndex((student) => rated(student) !== null && !needsAttention(rated(student)));
   return (
     <div className={styles.listZone}>
       <div className={styles.listLegend}><OutcomeLegend /></div>
-      <div className={[styles.row, styles.studentRow, styles.listHead].join(" ")} data-list-head aria-hidden="true">
-        <span />
-        <span />
-        <span className={styles.stripHead}>{data.questions.map((question) => <span key={question.id}>{question.label}</span>)}</span>
-        <span />
-      </div>
       <ol className={styles.list} data-results-list>
         {students.map((student, index) => {
           const outcomes = studentOutcomes(student.id, data);
           const username = usernames.get(student.id);
           const appeal = appealing.has(student.id);
           return (
-            <Fragment key={student.id}>
-              {index === firstFlagged && (
-                <li className={styles.split} data-tone="attention">{t("examWorkspace.results.groupAttention", { count: flagged })}</li>
-              )}
-              {index === firstFine && <li className={styles.split}>{t("examWorkspace.results.groupFine", { count: fine })}</li>}
-              <li className={[styles.row, styles.studentRow].join(" ")} data-hl={highlight === student.id || undefined}
+              <li key={student.id} className={[styles.row, styles.studentRow].join(" ")} data-hl={highlight === student.id || undefined}
                 data-selected={selected === student.id || undefined}
                 onClick={() => onOpen(student.id, order)} onMouseEnter={() => onHover(student.id)} onMouseLeave={() => onHover(null)}>
                 <span className={styles.rowNumber}>{coding ? (student.rank ?? DASH) : index + 1}</span>
@@ -77,7 +60,6 @@ export function StudentList({ data, maxTotal, coding, appealing, usernames, sele
                   onCell={onOpenCell ? (cell) => onOpenCell(data.questions[cell].id, student.id) : undefined} />
                 <span className={styles.rowScore}>{totalText(student.total)}<small>/ {formatScoreCompact(maxTotal)}</small></span>
               </li>
-            </Fragment>
           );
         })}
       </ol>

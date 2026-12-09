@@ -64,11 +64,11 @@ it("shows the chart and its legend", () => {
   expect(screen.getByRole("region", { name: "班平均" })).toBeInTheDocument();
 });
 
-it("marks itself busy and hides the figure while loading", () => {
-  renderHero({ loading: true });
+it("marks itself busy while loading without placeholder shapes", () => {
+  const { container } = renderHero({ loading: true });
   expect(screen.getByRole("region", { name: "班平均" })).toHaveAttribute("aria-busy", "true");
   expect(screen.queryByText("71")).toBeNull();
-  expect(screen.queryByTestId("chart")).toBeNull();
+  expect(container.querySelector("span[aria-hidden='true']:empty")).toBeNull();
 });
 
 it("shows a count beside a legend entry when given", () => {

@@ -1,13 +1,17 @@
-/* Switching dashboards fades the new one in and lifts it a little. */
-@keyframes results-enter {
+/* Switching dashboards slides the new one in from the side its name sits on: 學生 from the left, 題目 from the right. */
+@keyframes results-slide {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateX(var(--results-slide-from, 32px));
   }
 }
 
-@mixin enter {
-  animation: results-enter 0.32s cubic-bezier(0.2, 0, 0, 1);
+@mixin slide {
+  animation: results-slide 0.36s cubic-bezier(0.2, 0, 0, 1);
+
+  &[data-slide="back"] {
+    --results-slide-from: -32px;
+  }
 
   @media (prefers-reduced-motion: reduce) {
     animation: none;

@@ -81,3 +81,12 @@ it("shows no count card without a highlight", () => {
   renderStack({ columnNote: () => "x" });
   expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
 });
+
+it("keeps a tall column inside the plot", () => {
+  const tall = Array.from({ length: 40 }, (_, index) => ({ id: "t" + index, rate: 0.82, title: "t" + index }));
+  const { container } = renderStack({ items: tall, average: null });
+  const top = Math.min(...[...container.querySelectorAll("[role=button]")].map((block) =>
+    Number(/translate\([^,]+,\s*(-?[\d.]+)px\)/.exec(block.getAttribute("style") ?? "")![1])));
+  const gridTop = Math.min(...[...container.querySelectorAll("line")].map((line) => Number(line.getAttribute("y1"))));
+  expect(top).toBeGreaterThanOrEqual(gridTop);
+});

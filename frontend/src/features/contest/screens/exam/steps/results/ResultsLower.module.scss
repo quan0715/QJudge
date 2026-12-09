@@ -1,5 +1,4 @@
 @use "grades";
-@use "columns";
 $ease-out: cubic-bezier(0.2, 0, 0, 1);
 
 
@@ -213,17 +212,6 @@ $ease-out: cubic-bezier(0.2, 0, 0, 1);
   border-top: 1px solid var(--qj-border);
 }
 
-.split {
-  padding: 20px 16px 8px;
-  border-bottom: 1px solid var(--qj-border);
-  font-size: 12px;
-  color: var(--qj-text-secondary);
-
-  &[data-tone="attention"] {
-    color: var(--qj-warning);
-  }
-}
-
 .row {
   display: grid;
   grid-template-columns: 48px minmax(0, 1fr) 96px minmax(96px, 220px) 64px;
@@ -303,28 +291,6 @@ $ease-out: cubic-bezier(0.2, 0, 0, 1);
 
   [data-tone="warning"] {
     color: var(--qj-warning);
-  }
-}
-
-/* Question numbers over the answer squares; the same grid as the rows below. */
-.listHead {
-  min-height: 0;
-  padding-block: 0 8px;
-  border-bottom: 0;
-  background: none;
-  pointer-events: none;
-}
-
-.stripHead {
-  @include columns.question-columns;
-  font-family: var(--qj-font-numeral);
-  font-size: 10px;
-  font-variant-numeric: tabular-nums;
-  color: var(--qj-text-muted);
-
-  span {
-    text-align: center;
-    white-space: nowrap;
   }
 }
 

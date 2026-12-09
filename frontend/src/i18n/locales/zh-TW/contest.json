@@ -374,7 +374,6 @@
       "columnsEqual": "等寬",
       "columnsWeighted": "依配分",
       "classAverage": "班平均",
-      "belowLine": "未滿 {{score}}",
       "peopleUnit": "人",
       "totalDistribution": "總分分布",
       "passLine": "及格 {{score}}",

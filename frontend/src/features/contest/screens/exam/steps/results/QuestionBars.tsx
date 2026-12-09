@@ -20,8 +20,8 @@ const WIDTH = 820;
 const LEFT = 44;
 const RIGHT = 814;
 const TOP = 12;
-const BASE = 212;
-const HEIGHT = 240;
+const BASE = 302;
+const HEIGHT = 330;
 const MAX_BAR = 24;
 const GAP = 2;
 /** Narrower slots than this label only every other question. */

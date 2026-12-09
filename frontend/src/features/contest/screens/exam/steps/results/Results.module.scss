@@ -46,8 +46,8 @@
   color: var(--qj-danger);
 }
 
-.enter {
-  @include motion.enter;
+.slide {
+  @include motion.slide;
 }
 
 .lower {
@@ -55,9 +55,3 @@
   min-width: 0;
 }
 
-.loading {
-  display: flex;
-  flex-direction: column;
-  gap: var(--qj-space-4);
-  min-height: 320px;
-}

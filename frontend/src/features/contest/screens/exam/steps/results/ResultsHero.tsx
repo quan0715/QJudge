@@ -1,7 +1,6 @@
 import type { GradeBand, Outcome } from "./resultsModel";
 import { Fragment, type ReactNode } from "react";
 import type { CarbonIconType } from "@carbon/icons-react";
-import { SkeletonBlock, SkeletonLine } from "@/shared/ui/kit";
 import { formatScoreCompact } from "@/shared/utils/scoreFormat";
 import styles from "./ResultsHero.module.scss";
 
@@ -57,24 +56,25 @@ export function ResultsHero({ kicker, viewsLabel, views, value, suffix, stats, l
           ))}
         </div>
         <p className={styles.kicker}>{kicker}</p>
-        {loading ? <SkeletonLine size="xl" width="60%" /> : <Figure value={value} suffix={suffix} />}
+        <Figure value={loading ? null : value} suffix={suffix} />
         <dl className={styles.stats}>
           {stats.map((stat) => (
             <div key={stat.label}>
               <dt>{stat.label}</dt>
-              <dd>{loading ? <SkeletonLine size="lg" width="50%" /> : <>{stat.value}{stat.unit && <small>{stat.unit}</small>}</>}</dd>
+              <dd>{stat.value}{stat.unit && <small>{stat.unit}</small>}</dd>
             </div>
           ))}
         </dl>
       </div>
-      <div className={[styles.plot, styles.enter].join(" ")} key={views.find((view) => view.pressed)?.key}>
+      <div className={[styles.plot, styles.slide].join(" ")} key={views.find((view) => view.pressed)?.key}
+        data-slide={views.findIndex((view) => view.pressed) === 0 ? "back" : undefined}>
         <div className={styles.plotHead}>
           <h2>{chartTitle}</h2>
           <ul className={styles.legend}>
             {legend.map((item) => <li key={item.label} data-grade={item.grade} data-outcome={item.outcome}>{item.label}{item.count && <small>{item.count}</small>}</li>)}
           </ul>
         </div>
-        {loading ? <SkeletonBlock height={220} /> : chart}
+        {chart}
       </div>
     </section>
   );
