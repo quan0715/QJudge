@@ -199,7 +199,7 @@ describe("edit container", () => {
     expect(mocks.rail?.activeKey).toBe("c1");
     fireEvent.click(within(main).getByRole("button", { name: "回到 2." }));
     await waitFor(() => expect(mocks.rail?.activeKey).toBe("g"));
-    expect(screen.getByRole("textbox", { name: "共同題幹" })).toHaveValue("Shared stem");
+    expect(await screen.findByRole("textbox", { name: "共同題幹" })).toHaveValue("Shared stem");
   });
   it("walks prev and next through group children", async () => {
     await setup("edit_item=c1");
