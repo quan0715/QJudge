@@ -3,6 +3,8 @@ import type { MascotMode, MascotMood, MascotTuning } from "./types";
 
 const LazyQSlumpCanvas = lazy(() => import("./QSlumpCanvas"));
 
+const SOFTWARE_RENDERERS = /swiftshader|llvmpipe|softpipe|software|basic render/i;
+
 function canUseWebGL(): boolean {
   if (typeof window === "undefined" || typeof document === "undefined") {
     return false;
@@ -11,11 +13,14 @@ function canUseWebGL(): boolean {
     const canvas = document.createElement("canvas");
     // A browser without GPU acceleration renders WebGL in software, where building the model freezes the page
     // for seconds; it keeps the still mascot instead.
+    // Not every browser refuses the caveat, so the renderer's own name is checked too.
     const options: WebGLContextAttributes = { failIfMajorPerformanceCaveat: true };
-    return Boolean(
-      window.WebGLRenderingContext &&
-        (canvas.getContext("webgl2", options) || canvas.getContext("webgl", options)),
-    );
+    if (!window.WebGLRenderingContext) return false;
+    const gl = canvas.getContext("webgl2", options) || canvas.getContext("webgl", options);
+    if (!gl) return false;
+    const info = gl.getExtension("WEBGL_debug_renderer_info");
+    const renderer = info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL) ?? "") : "";
+    return !SOFTWARE_RENDERERS.test(renderer);
   } catch {
     return false;
   }
