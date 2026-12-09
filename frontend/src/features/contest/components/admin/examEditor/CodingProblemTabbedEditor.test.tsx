@@ -14,8 +14,9 @@ vi.mock("react-i18next", () => ({
       fallback.replace(/\{\{(\w+)\}\}/g, (_, key) => values?.[key] ?? ""),
   }),
 }));
+const autoSave = vi.hoisted(() => ({ globalStatus: "idle" as string }));
 vi.mock("@/features/problems/contexts/ProblemEditContext", () => ({
-  useProblemEdit: () => ({ autoSave: { globalStatus: "idle" } }),
+  useProblemEdit: () => ({ autoSave }),
 }));
 vi.mock("./CodingContentTab", () => ({ default: () => <p>content tab body</p> }));
 vi.mock("@/features/problems/components/edit/problemForm/sections/TestCasesSection", () => ({
@@ -31,7 +32,7 @@ vi.mock("@/features/problems/components/edit/problemForm/sections/LanguageConfig
 }));
 vi.mock("@/features/question-banks/components/SaveToBankModal", () => ({ SaveToBankModal: () => null }));
 
-function Harness({ search = "" }: { search?: string }) {
+function Harness({ search = "", listSaveStatus }: { search?: string; listSaveStatus?: "idle" | "saving" | "saved" | "error" }) {
   const form = useForm<ProblemFormSchema>({ defaultValues: { ...DEFAULT_PROBLEM_FORM_VALUES, title: "Sum" } });
   return (
     <MemoryRouter initialEntries={[`/compose${search}`]}>
@@ -44,6 +45,7 @@ function Harness({ search = "" }: { search?: string }) {
           contestBinding={{ sourceBank: null, sourceMode: "manual" }}
           problemId="p1"
           onDelete={vi.fn()}
+          listSaveStatus={listSaveStatus}
         />
       </FormProvider>
     </MemoryRouter>
@@ -73,5 +75,12 @@ describe("CodingProblemTabbedEditor", () => {
     render(<Harness />);
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("A.Sum");
     expect(screen.getByText("Easy")).toBeInTheDocument();
+  });
+
+  it("shows a failed list save even after a field has saved", () => {
+    autoSave.globalStatus = "saved";
+    render(<Harness listSaveStatus="error" />);
+    expect(screen.getByRole("status")).toHaveTextContent("儲存失敗");
+    autoSave.globalStatus = "idle";
   });
 });

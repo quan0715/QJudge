@@ -26,29 +26,25 @@
   box-sizing: border-box;
   min-width: 0;
   min-height: 0;
+  overflow-x: hidden;
   overflow-y: auto;
   position: relative;
-  padding: 24px 36px 56px;
+  padding: 0 36px 56px;
   background: var(--qj-surface);
+  container-type: inline-size;
 }
 
 .canvasShell {
   max-width: 820px;
+  padding-top: 24px;
   margin-inline: auto;
   display: flex;
   flex-direction: column;
   gap: 18px;
 }
 
-.noticeBanner {
-  padding: 10px 14px;
-  border-radius: var(--qj-radius-sm);
-  border: 1px solid color-mix(in srgb, var(--qj-warning) 35%, var(--qj-border));
-  background: var(--qj-warning-soft);
-  color: var(--qj-text);
-  font-size: 0.8125rem;
-  font-weight: 400;
-  line-height: 1.5;
+.canvasShell:has(> article:first-child) {
+  padding-top: 0;
 }
 
 .loadingWrap {
@@ -61,21 +57,6 @@
 }
 
 /* Inline score & clean underline tab bar */
-/* Slide-over Question Source drawer */
-.drawerHeader {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 14px 16px;
-  border-bottom: 1px solid var(--qj-border);
-
-  h2 {
-    margin: 0;
-    font-size: 0.9375rem;
-    font-weight: 500;
-  }
-}
-
 /* Empty onboarding sheet */
 .emptySheet {
   display: flex;
@@ -171,20 +152,6 @@
   .root {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr);
-  }
-
-  .rail {
-    max-height: 18rem;
-    border-right: 0;
-    border-bottom: 1px solid var(--qj-border);
-  }
-
-  .railList {
-    max-height: 9rem;
-  }
-
-  .main {
-    padding: 16px;
   }
 }
 

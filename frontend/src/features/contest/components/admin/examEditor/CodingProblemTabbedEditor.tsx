@@ -41,6 +41,12 @@ const DIFFICULTY_TONE: Record<string, "success" | "accent" | "danger" | "neutral
   hard: "danger",
 };
 
+const SAVE_STATUS_PRIORITY: ToolbarSaveStatus[] = ["saving", "error", "saved"];
+
+/** The problem's field saves and the list's saves share one status; the more urgent wins. */
+const mergeSaveStatus = (...statuses: Array<ToolbarSaveStatus | undefined>): ToolbarSaveStatus =>
+  SAVE_STATUS_PRIORITY.find((status) => statuses.includes(status)) ?? "idle";
+
 const CodingProblemTabbedEditor: React.FC<CodingProblemTabbedEditorProps> = ({
   contestProblemId,
   orderLabel,
@@ -83,7 +89,7 @@ const CodingProblemTabbedEditor: React.FC<CodingProblemTabbedEditorProps> = ({
         }
         status={
           <EditSaveStatus
-            status={autoSave.globalStatus !== "idle" ? autoSave.globalStatus : (listSaveStatus ?? "idle")}
+            status={mergeSaveStatus(autoSave.globalStatus, listSaveStatus)}
           />
         }
         onSaveToBank={contestBinding.sourceBank ? undefined : () => setSaveToBankOpen(true)}
