@@ -79,6 +79,14 @@ describe("group editor", () => {
     expect(screen.queryByRole("textbox", { name: "題目敘述" })).toBeNull();
     expect(screen.queryByRole("tablist")).toBeNull();
   });
+  it("lists each child by its prompt as plain text", () => {
+    const props = base();
+    props.block.children[0].prompt = "**From 67 Notation to Decimal**\n\nConvert 7676.";
+    render(<WorkbenchGroupEditor {...props} />);
+    const row = screen.getByRole("button", { name: /^2\(a\)/ });
+    expect(row).toHaveTextContent("From 67 Notation to Decimal");
+    expect(row.textContent).not.toContain("**");
+  });
   it("deletes the whole group from the header", () => {
     const props = base();
     render(<WorkbenchGroupEditor {...props} />);

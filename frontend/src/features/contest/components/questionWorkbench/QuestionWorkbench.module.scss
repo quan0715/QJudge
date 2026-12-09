@@ -165,7 +165,11 @@
   }
 }
 
+/* Each tab's sections (prompt, options, answer…) stand apart like the editor's own parts. */
 .tabPanel {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
   min-width: 0;
   padding-top: 2px;
 }

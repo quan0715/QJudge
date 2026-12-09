@@ -218,8 +218,9 @@
   padding: 8px 12px;
   border-radius: var(--qj-radius-sm);
   background: var(--qj-surface-muted);
-  font-family: var(--qj-font-mono, monospace);
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
   font-size: 0.8125rem;
+  line-height: 1.6;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }

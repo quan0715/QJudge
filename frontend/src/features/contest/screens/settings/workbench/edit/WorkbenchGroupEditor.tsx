@@ -9,6 +9,7 @@ import { QuestionEditorFrame } from "@/features/contest/components/questionWorkb
 import { formatScoreCompact } from "@/shared/utils/scoreFormat";
 import { WorkbenchQuestionTypeMenu } from "./WorkbenchQuestionTypeMenu";
 import styles from "./WorkbenchEdit.module.scss";
+import { promptSummary } from "./editRailModel";
 
 export interface WorkbenchGroupEditorProps {
   block: Extract<ExamPaperBlock, { kind: "group" }>;
@@ -169,7 +170,7 @@ export function WorkbenchGroupEditor({
                   <span className={styles.childType}>
                     {t(`common:questionType.label.${child.questionType}`, names[child.questionType])}
                   </span>
-                  <span className={styles.childPrompt}>{child.prompt.split("\n")[0]}</span>
+                  <span className={styles.childPrompt}>{promptSummary(child.prompt)}</span>
                   <span className={styles.childScore}>
                     {t("examEditor.scoreUnit", "{{score}} 分", { score: formatScoreCompact(child.score ?? 0) })}
                   </span>
