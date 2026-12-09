@@ -1,7 +1,7 @@
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { Fragment, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { formatScoreCompact } from "@/shared/utils/scoreFormat";
-import { cellKey, rateStep, type ResultsCell, type ResultsData, type ResultsQuestion, type ResultsStudent } from "./resultsModel";
+import { cellKey, needsAttention, rampLevel, sortStudents, studentRate, type ResultsCell, type ResultsData, type ResultsQuestion, type ResultsStudent } from "./resultsModel";
 import styles from "./ResultsHeat.module.scss";
 
 type ResultsHeatProps = {
@@ -9,11 +9,15 @@ type ResultsHeatProps = {
   ranked: boolean;
   /** Students whose appeal waits for the teacher. */
   appealing?: ReadonlySet<string>;
-  onJump(questionId: string): void;
+  /** The full score, for the attention line between rows. */
+  maxTotal: number;
+  onOpenQuestion(questionId: string): void;
   onOpenStudent(studentId: string): void;
   /** The student open in the drawer, whose row stays marked. */
   selected?: string | null;
   onOpenCell?(questionId: string, studentId: string): void;
+  highlight?: string | null;
+  onHover?(id: string | null): void;
 };
 
 type Face = { tone: string; step?: number; main: ReactNode; sub?: ReactNode };
@@ -30,11 +34,24 @@ function weighedWidths(questions: ResultsQuestion[], base: number): Map<string, 
 }
 
 /** Students by questions as square cells that carry the score (paper) or the standings result (coding). */
-export function ResultsHeat({ data, ranked, appealing, onJump, onOpenStudent, onOpenCell, selected }: ResultsHeatProps) {
+export function ResultsHeat({ data, ranked, appealing, maxTotal, onOpenQuestion, onOpenStudent, onOpenCell, selected, highlight, onHover }: ResultsHeatProps) {
   const { t } = useTranslation("contest");
   const coding = data.questions.some((question) => question.kind === "coding");
   const [weighed, setWeighed] = useState(false);
+  const [byRate, setByRate] = useState(false);
   const widths = weighed ? weighedWidths(data.questions, coding ? CODING_COLUMN : PAPER_COLUMN) : null;
+  const questions = useMemo(() => byRate
+    ? data.questions.map((question, index) => ({ question, index }))
+      .sort((a, b) => (a.question.rate ?? Infinity) - (b.question.rate ?? Infinity) || a.index - b.index)
+      .map(({ question }) => question)
+    : data.questions, [data.questions, byRate]);
+  const students = useMemo(() => sortStudents(data.students), [data.students]);
+  const rate = (student: ResultsStudent) => studentRate(student.total, maxTotal);
+  const firstFlagged = students.findIndex((student) => needsAttention(rate(student)));
+  const firstFine = students.findIndex((student) => rate(student) !== null && !needsAttention(rate(student)));
+  const flagged = students.filter((student) => needsAttention(rate(student))).length;
+  const fine = students.filter((student) => rate(student) !== null && !needsAttention(rate(student))).length;
+  const span = (ranked ? 1 : 0) + 1 + questions.length + 1 + (coding ? 2 : 0) + 1;
   const columnStyle = (questionId: string): CSSProperties | undefined => {
     const width = widths?.get(questionId);
     return width === undefined ? undefined : { width, minWidth: width, maxWidth: width };
@@ -44,7 +61,7 @@ export function ResultsHeat({ data, ranked, appealing, onJump, onOpenStudent, on
     if (!cell?.answered) return { tone: "empty", main: "—" };
     if (cell.score === null) return { tone: "ungraded", main: "?" };
     if (cell.score === 0) return { tone: "zero", main: "0" };
-    return { tone: "scored", step: cell.max > 0 ? rateStep(cell.score / cell.max) : 0, main: formatScoreCompact(cell.score) };
+    return { tone: "scored", step: cell.max > 0 ? rampLevel(cell.score / cell.max) : 0, main: formatScoreCompact(cell.score) };
   }
 
   function codingFace(cell: ResultsCell | undefined): Face {
@@ -78,6 +95,13 @@ export function ResultsHeat({ data, ranked, appealing, onJump, onOpenStudent, on
             return <li key={key}><i data-tone={name} data-step={step} />{t("examWorkspace.results." + key)}</li>;
           })}
         </ul>
+        <div className={styles.widths} role="group" aria-label={t("examWorkspace.results.columnOrder")}>
+          {([false, true] as const).map((option) => (
+            <button key={String(option)} type="button" aria-pressed={byRate === option} onClick={() => setByRate(option)}>
+              {t(option ? "examWorkspace.results.columnsByRate" : "examWorkspace.results.columnsByOrder")}
+            </button>
+          ))}
+        </div>
         <div className={styles.widths} role="group" aria-label={t("examWorkspace.results.columnWidth")}>
           {([false, true] as const).map((option) => (
             <button key={String(option)} type="button" aria-pressed={weighed === option} onClick={() => setWeighed(option)}>
@@ -92,9 +116,9 @@ export function ResultsHeat({ data, ranked, appealing, onJump, onOpenStudent, on
             <tr>
               {ranked && <th className={styles.rank}>{t("examWorkspace.results.rank")}</th>}
               <th className={styles.student}>{t("examWorkspace.results.student")}</th>
-              {data.questions.map((question) => (
+              {questions.map((question) => (
                 <th key={question.id} className={styles.question} style={columnStyle(question.id)}>
-                  <button type="button" onClick={() => onJump(question.id)}>
+                  <button type="button" onClick={() => onOpenQuestion(question.id)}>
                     <b>{question.label}</b>
                     <small>{t("examWorkspace.results.points", { score: formatScoreCompact(question.maxScore) })}</small>
                   </button>
@@ -107,15 +131,24 @@ export function ResultsHeat({ data, ranked, appealing, onJump, onOpenStudent, on
             </tr>
           </thead>
           <tbody>
-            {data.students.map((student) => (
-              <tr key={student.id} aria-selected={student.id === selected || undefined}>
+            {students.map((student, index) => (
+              <Fragment key={student.id}>
+              {(index === firstFlagged || index === firstFine) && (
+                <tr role="presentation" data-split={index === firstFlagged ? "attention" : "fine"} className={styles.split}>
+                  <td colSpan={span}>{index === firstFlagged
+                    ? t("examWorkspace.results.groupAttention", { count: flagged })
+                    : t("examWorkspace.results.groupFine", { count: fine })}</td>
+                </tr>
+              )}
+              <tr aria-selected={student.id === selected || undefined} data-hl={highlight === student.id || undefined}
+                onMouseEnter={() => onHover?.(student.id)} onMouseLeave={() => onHover?.(null)}>
                 {ranked && <td className={styles.rank}>{student.rank ?? ""}</td>}
                 <td className={styles.student}>
                   <button type="button" onClick={() => onOpenStudent(student.id)}>{student.name}</button>
                   {appealing?.has(student.id) && <i className={styles.appeal} role="img" aria-label={t("examWorkspace.results.appealMark")}
                     title={t("examWorkspace.results.appealMark")} />}
                 </td>
-                {data.questions.map((question) => {
+                {questions.map((question) => {
                   // A question that does not count shows as unanswered, so the colours agree with the totals.
                   const cell = question.counted ? data.cells.get(cellKey(question.id, student.id)) : undefined;
                   const face = coding ? codingFace(cell) : paperFace(cell);
@@ -134,8 +167,9 @@ export function ResultsHeat({ data, ranked, appealing, onJump, onOpenStudent, on
                 <td aria-hidden="true" className={styles.fill} />
                 {coding && <td className={styles.number}>{(student.solved ?? 0) + "/" + data.questions.length}</td>}
                 {coding && <td className={styles.number}>{student.penalty ?? ""}</td>}
-                <td className={styles.total}>{student.total === null ? "" : formatScoreCompact(student.total)}</td>
+                <td className={styles.total}>{student.total === null ? "" : <span data-ink="true">{formatScoreCompact(student.total)}</span>}</td>
               </tr>
+              </Fragment>
             ))}
           </tbody>
         </table>

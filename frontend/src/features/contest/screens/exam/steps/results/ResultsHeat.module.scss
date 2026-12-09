@@ -11,17 +11,17 @@ $rank-width-narrow: 56px;
   &[data-tone="zero"],
   &[data-tone="fail"] { background: var(--qj-surface); box-shadow: inset 0 0 0 1px var(--qj-danger); color: var(--qj-danger); }
   &[data-tone="partial"] { background: var(--qj-warning-soft); color: var(--qj-warning); }
-  &[data-tone="ac"] { background: var(--qj-heat-5); color: var(--qj-heat-text); }
+  &[data-tone="ac"] { background: var(--qj-brand); color: var(--qj-surface); }
   &[data-tone="pending"] {
     background: repeating-linear-gradient(135deg, var(--qj-surface-muted) 0 6px, var(--qj-surface) 6px 12px);
     box-shadow: inset 0 0 0 1px var(--qj-border);
     color: var(--qj-text-secondary);
   }
-  &[data-step="1"] { background: var(--qj-heat-1); color: var(--qj-heat-text); }
-  &[data-step="2"] { background: var(--qj-heat-2); color: var(--qj-heat-text); }
-  &[data-step="3"] { background: var(--qj-heat-3); color: var(--qj-heat-text); }
-  &[data-step="4"] { background: var(--qj-heat-4); color: var(--qj-heat-text); }
-  &[data-step="5"] { background: var(--qj-heat-5); color: var(--qj-heat-text); }
+  &[data-step="1"] { background: var(--qj-warning-soft); color: var(--qj-warning); }
+  &[data-step="2"] { background: color-mix(in srgb, var(--qj-brand) 18%, var(--qj-surface)); color: var(--qj-text); }
+  &[data-step="3"] { background: color-mix(in srgb, var(--qj-brand) 34%, var(--qj-surface)); color: var(--qj-text); }
+  &[data-step="4"] { background: color-mix(in srgb, var(--qj-brand) 60%, var(--qj-surface)); color: var(--qj-surface); }
+  &[data-step="5"] { background: var(--qj-brand); color: var(--qj-surface); }
 }
 
 .root {
@@ -304,8 +304,13 @@ $rank-width-narrow: 56px;
   border-left: 1px solid var(--qj-border);
   background: var(--qj-surface);
   font-family: var(--qj-font-numeral);
-  font-weight: 500;
+  font-size: 18px;
+  font-weight: 300;
   text-align: right;
+
+  [data-ink] {
+    color: var(--qj-ink);
+  }
 
   @at-root .table thead th#{&} {
     z-index: 3;
@@ -341,4 +346,22 @@ $rank-width-narrow: 56px;
 tr[aria-selected="true"] .student {
   background: var(--qj-brand-soft);
   font-weight: 600;
+}
+
+tr[data-hl] .student {
+  background: var(--qj-surface-hover);
+}
+
+/* The attention line between rows: below it the totals reach 60% of the full score. */
+.split td {
+  position: sticky;
+  left: 0;
+  padding: var(--qj-space-4) var(--qj-space-6) var(--qj-space-2);
+  font-size: 12px;
+  color: var(--qj-text-secondary);
+  text-align: left;
+}
+
+.split[data-split="attention"] td {
+  color: var(--qj-warning);
 }
