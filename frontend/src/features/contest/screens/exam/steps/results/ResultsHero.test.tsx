@@ -1,11 +1,12 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
+import { ChartColumn, UserMultiple } from "@carbon/icons-react";
 import { ResultsHero } from "./ResultsHero";
 
-const onStudents = vi.fn();
+const onQuestions = vi.fn();
 const views = [
-  { key: "questions", label: "題目分布", pressed: true, onSelect: vi.fn() },
-  { key: "students", label: "學生分布", pressed: false, onSelect: onStudents },
+  { key: "students", label: "學生分布", icon: UserMultiple, pressed: true, onSelect: vi.fn() },
+  { key: "questions", label: "題目分布", icon: ChartColumn, pressed: false, onSelect: onQuestions },
 ];
 const stats = [
   { label: "中位數", value: "64" },
@@ -37,10 +38,16 @@ it("shows a dash without a value", () => {
 it("switches views from the slash-separated names above the lead", () => {
   renderHero();
   const group = screen.getByRole("group", { name: "顯示方式" });
-  expect(group).toHaveTextContent("題目分布/學生分布");
-  expect(screen.getByRole("button", { name: "題目分布" })).toHaveAttribute("aria-pressed", "true");
-  fireEvent.click(screen.getByRole("button", { name: "學生分布" }));
-  expect(onStudents).toHaveBeenCalled();
+  expect(group).toHaveTextContent("學生分布/題目分布");
+  expect(screen.getByRole("button", { name: "學生分布" })).toHaveAttribute("aria-pressed", "true");
+  fireEvent.click(screen.getByRole("button", { name: "題目分布" }));
+  expect(onQuestions).toHaveBeenCalled();
+});
+
+it("marks only the dashboard on screen with its icon", () => {
+  renderHero();
+  expect(screen.getByRole("button", { name: "學生分布" }).querySelector("svg")).not.toBeNull();
+  expect(screen.getByRole("button", { name: "題目分布" }).querySelector("svg")).toBeNull();
 });
 
 it("lists the small figures under the lead", () => {

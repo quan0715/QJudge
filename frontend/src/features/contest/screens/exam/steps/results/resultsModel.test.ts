@@ -20,10 +20,11 @@ describe("cellKey", () => {
 
 describe("parseResultsState", () => {
   it.each([
-    ["", "questions"],
-    ["view=overview", "questions"],
+    ["", "students"],
+    ["view=overview", "students"],
+    ["view=questions", "questions"],
     ["view=students&layout=list", "students"],
-    ["view=nonsense&layout=x", "questions"],
+    ["view=nonsense&layout=x", "students"],
   ])("parses the overview %s", (query, view) => {
     expect(parseResultsState(new URLSearchParams(query))).toEqual({ page: "overview", view });
   });

@@ -1,12 +1,13 @@
 import type { GradeBand, Outcome } from "./resultsModel";
 import { Fragment, type ReactNode } from "react";
+import type { CarbonIconType } from "@carbon/icons-react";
 import { SkeletonBlock, SkeletonLine } from "@/shared/ui/kit";
 import { formatScoreCompact } from "@/shared/utils/scoreFormat";
 import styles from "./ResultsHero.module.scss";
 
 type Stat = { label: string; value: string; unit?: string };
 /** One of the dashboards the page switches between; `pressed` marks the one on screen. */
-export type HeroView = { key: string; label: string; pressed: boolean; onSelect(): void };
+export type HeroView = { key: string; label: string; icon: CarbonIconType; pressed: boolean; onSelect(): void };
 
 type ResultsHeroProps = {
   kicker: string;
@@ -48,7 +49,10 @@ export function ResultsHero({ kicker, viewsLabel, views, value, suffix, stats, l
           {views.map((view, index) => (
             <Fragment key={view.key}>
               {index > 0 && <span className={styles.slash} aria-hidden="true">/</span>}
-              <button type="button" className={styles.view} aria-pressed={view.pressed} onClick={view.onSelect}>{view.label}</button>
+              <button type="button" className={styles.view} aria-pressed={view.pressed} onClick={view.onSelect}>
+                {view.pressed && <view.icon size={20} aria-hidden="true" className={styles.viewIcon} />}
+                {view.label}
+              </button>
             </Fragment>
           ))}
         </div>

@@ -98,6 +98,9 @@
 }
 
 .view {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   padding: 0;
   border: 0;
   background: none;
@@ -120,6 +123,23 @@
   &:focus-visible {
     outline: 2px solid var(--qj-brand);
     outline-offset: 2px;
+  }
+}
+
+/* The dashboard on screen wears its icon, which slides in as it is chosen. */
+.viewIcon {
+  color: var(--qj-brand);
+  animation: icon-in 0.24s cubic-bezier(0.2, 0, 0, 1);
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes icon-in {
+  from {
+    opacity: 0;
+    transform: translateX(-6px);
   }
 }
 

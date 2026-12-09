@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { ChartColumn, UserMultiple } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { updateContest } from "@/infrastructure/api/repositories";
@@ -28,7 +29,8 @@ import { paperCellSearch } from "./results/resultsNavigation";
 import styles from "./results/Results.module.scss";
 
 const DASH = "—";
-const PERSPECTIVES: ResultsPerspective[] = ["questions", "students"];
+const PERSPECTIVES: ResultsPerspective[] = ["students", "questions"];
+const VIEW_ICONS = { students: UserMultiple, questions: ChartColumn } as const;
 /** Old keys that once chose the view or layout; any write drops them. */
 const LEGACY_KEYS = ["tab", "grading_view", "mode", "layout"];
 const TICKS = [0, 0.2, 0.4, 0.6, 0.8, 1];
@@ -156,7 +158,7 @@ export default function ResultsStep({ contest, contestId }: AdminPanelProps) {
       const params = new URLSearchParams(previous);
       for (const key of LEGACY_KEYS) params.delete(key);
       params.delete("view");
-      if (target !== "questions") params.set("view", target);
+      if (target !== "students") params.set("view", target);
       return params;
     }, { replace: true });
   }
@@ -174,7 +176,7 @@ export default function ResultsStep({ contest, contestId }: AdminPanelProps) {
     onOpen: openStudent, onOpenCell: openCell };
 
   const views: HeroView[] = PERSPECTIVES.map((item) => ({
-    key: item, label: t(item === "questions" ? "examWorkspace.results.questionsDashboard" : "examWorkspace.results.studentsDashboard"),
+    key: item, label: t(item === "questions" ? "examWorkspace.results.questionsDashboard" : "examWorkspace.results.studentsDashboard"), icon: VIEW_ICONS[item],
     pressed: view === item, onSelect: () => show(item),
   }));
 

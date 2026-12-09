@@ -85,7 +85,6 @@ export const cellKey = (questionId: string, studentId: string) => questionId + "
 /** DOM id of a question section in the overview, used to scroll to it. */
 export const questionAnchor = (questionId: string) => "results-question-" + questionId;
 
-const PERSPECTIVES: readonly ResultsPerspective[] = ["questions", "students"];
 /** Old addresses of the student table and standings, which now land on the score table. */
 const LEGACY_TABLE_VIEWS = new Set(["heat", "table"]);
 
@@ -96,7 +95,7 @@ export function parseResultsState(params: URLSearchParams): { page: ResultsPage;
     return { page: "table", view: "students" };
   }
   // Questions show as tiles and students as a list; an old layout key chooses nothing.
-  return { page: "overview", view: PERSPECTIVES.includes(view as ResultsPerspective) ? (view as ResultsPerspective) : "questions" };
+  return { page: "overview", view: view === "questions" ? "questions" : "students" };
 }
 
 /** Whether the address opens the score table rather than the overview. */

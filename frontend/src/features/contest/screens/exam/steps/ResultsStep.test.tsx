@@ -108,7 +108,7 @@ const R = "/classrooms/1/contest/exam/admin/results";
 const region = (name: string) => screen.getByRole("region", { name });
 
 it("leads the question view with the class average too, and has no view switch in the header", () => {
-  renderStep("paper_exam");
+  renderStep("paper_exam", {}, R + "?view=questions");
   const hero = region("examWorkspace.results.classAverage");
   expect(within(hero).getByText("62")).toBeVisible();
   expect(screen.queryByRole("region", { name: "examWorkspace.results.averageRate" })).not.toBeInTheDocument();
@@ -116,15 +116,18 @@ it("leads the question view with the class average too, and has no view switch i
   expect(screen.getByRole("button", { name: /^01 Explain/ })).toHaveAttribute("data-tone", "ramp");
 });
 
-it("switches between the question and student dashboards from the names above the average", async () => {
+it("opens on the students, named first, and switches to the questions from the names above the average", async () => {
   renderStep("paper_exam");
   const hero = region("examWorkspace.results.classAverage");
-  expect(within(hero).getByRole("button", { name: "examWorkspace.results.questionsDashboard" })).toHaveAttribute("aria-pressed", "true");
-  fireEvent.click(within(hero).getByRole("button", { name: "examWorkspace.results.studentsDashboard" }));
-  await waitFor(() => expect(probe.location?.search).toBe("?view=students"));
+  const names = within(within(hero).getByRole("group", { name: "examWorkspace.results.views" })).getAllByRole("button");
+  expect(names.map((button) => button.textContent)).toEqual(["examWorkspace.results.studentsDashboard", "examWorkspace.results.questionsDashboard"]);
+  expect(names[0]).toHaveAttribute("aria-pressed", "true");
   expect(screen.getByRole("button", { name: "學生 7" }).closest("li")).toBeInTheDocument();
-  expect(within(region("examWorkspace.results.classAverage")).getByRole("button", { name: "examWorkspace.results.studentsDashboard" }))
-    .toHaveAttribute("aria-pressed", "true");
+  fireEvent.click(names[1]);
+  await waitFor(() => expect(probe.location?.search).toBe("?view=questions"));
+  expect(screen.getByRole("button", { name: /^01 Explain/ })).toBeVisible();
+  fireEvent.click(within(region("examWorkspace.results.classAverage")).getByRole("button", { name: "examWorkspace.results.studentsDashboard" }));
+  await waitFor(() => expect(probe.location?.search).toBe(""));
 });
 
 it("keeps the median, highest, lowest and the count below the line under the average", () => {
@@ -191,10 +194,10 @@ it("shows a student's username beside the display name", () => {
   expect(within(row).getByText("s7")).toBeInTheDocument();
 });
 
-it("opens the question tiles for the old overview link", () => {
+it("opens the student list for the old overview link", () => {
   renderStep("paper_exam", {}, R + "?view=overview");
-  expect(screen.getByRole("button", { name: "examWorkspace.results.questionsDashboard" })).toHaveAttribute("aria-pressed", "true");
-  expect(screen.getByRole("button", { name: /^01 Explain/ })).toBeVisible();
+  expect(screen.getByRole("button", { name: "examWorkspace.results.studentsDashboard" })).toHaveAttribute("aria-pressed", "true");
+  expect(screen.getByRole("button", { name: "學生 7" }).closest("li")).toBeInTheDocument();
 });
 
 it("keeps the table row of the student open in the drawer for an old heat link", () => {
@@ -203,7 +206,7 @@ it("keeps the table row of the student open in the drawer for an old heat link",
 });
 
 it("opens one question's detail from a tile and from a table header", () => {
-  renderStep("paper_exam");
+  renderStep("paper_exam", {}, R + "?view=questions");
   fireEvent.click(screen.getByRole("button", { name: /^01 Explain/ }));
   expect(within(screen.getByRole("dialog")).getByText("examWorkspace.results.distributionTitle")).toBeVisible();
 });
@@ -243,7 +246,7 @@ it("builds the coding results from the scoreboard", async () => {
 });
 
 it("charts every question as a bar", async () => {
-  renderStep("paper_exam");
+  renderStep("paper_exam", {}, R + "?view=questions");
   expect(await screen.findByRole("figure", { name: "examWorkspace.results.questionOutcomes" })).toBeInTheDocument();
 });
 
