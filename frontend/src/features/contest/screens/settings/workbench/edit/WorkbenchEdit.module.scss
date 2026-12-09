@@ -274,22 +274,6 @@
   color: var(--qj-text);
 }
 
-.questionLabel {
-  font-family: var(--qj-font-numeral);
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  color: var(--qj-text-secondary);
-}
-
-.questionTitle {
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  font-weight: 500;
-}
-
 .saveStatus {
   font-size: 0.75rem;
   font-weight: 400;
@@ -299,14 +283,6 @@
   &[data-state="error"] {
     color: var(--qj-danger);
   }
-}
-
-.questionActions {
-  display: flex;
-  align-self: stretch;
-  margin-inline-start: auto;
-  gap: 0;
-  border-left: 1px solid var(--qj-border);
 }
 
 .sheetIconBtn {
@@ -540,13 +516,6 @@
     outline: 2px solid var(--qj-focus);
     outline-offset: 1px;
   }
-}
-
-.questionNavigation {
-  display: flex;
-  justify-content: space-between;
-  padding-top: 16px;
-  border-top: 1px solid var(--qj-border);
 }
 
 .lockedSave {

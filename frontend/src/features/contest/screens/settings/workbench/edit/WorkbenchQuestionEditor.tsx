@@ -5,14 +5,7 @@ import {
   useRef,
   useState,
 } from "react";
-import {
-  Add,
-  ArrowLeft,
-  ArrowRight,
-  Copy,
-  DocumentAdd,
-  TrashCan,
-} from "@carbon/icons-react";
+import { Add, TrashCan } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import type {
   ExamQuestion,
@@ -33,7 +26,10 @@ import {
   OpenAnswerDocumentEditor,
   createEmptyOpenAnswerDocument,
 } from "@/shared/ui/editor";
-import { Button, Tag, ToolbarSegment } from "@/shared/ui/kit";
+import { Button, Tag } from "@/shared/ui/kit";
+import { QuestionEditorFrame } from "@/features/contest/components/questionWorkbench/QuestionEditorFrame";
+import { QuestionScoreInput } from "@/features/contest/components/questionWorkbench/QuestionScoreInput";
+import { useEditorTab } from "@/features/contest/components/questionWorkbench/useEditorTab";
 import { EditSaveStatus } from "./EditSaveStatus";
 import { LockedSavePanel } from "./LockedSavePanel";
 import type { WorkbenchEditActions } from "./WorkbenchEditScreen";
@@ -56,6 +52,9 @@ export interface WorkbenchQuestionEditorProps {
   answerCounts?: { total: number; graded: number } | null;
   highlightField?: "answer" | "prompt" | "options";
   registerFlush?: (flush: (() => Promise<void>) | null) => void;
+  /** Child questions: the group to go back to. */
+  backLabel?: string;
+  onBack?: () => void;
 }
 
 export function WorkbenchQuestionEditor({
@@ -72,6 +71,8 @@ export function WorkbenchQuestionEditor({
   registerFlush,
   answerCounts,
   highlightField,
+  backLabel,
+  onBack,
 }: WorkbenchQuestionEditorProps) {
   const { t } = useTranslation("contest");
   const saveAction = useRef<ExistingGradesAction | undefined>(undefined);
@@ -153,127 +154,52 @@ export function WorkbenchQuestionEditor({
     answerCounts ?? null,
   );
 
-  const scoreId = `score-${question.id}`;
+  const [, setTab] = useEditorTab(["content", "grading"]);
+  const highlightTab =
+    highlightField === "answer" && !isChoiceType(question.questionType)
+      ? "grading"
+      : highlightField
+        ? "content"
+        : null;
+  useEffect(() => {
+    if (highlightTab) setTab(highlightTab);
+  }, [highlightTab, setTab]);
 
-  const content = (
-    <article className={styles.editor}>
-      {locked && !compact && !workspace && (
-        <div className={styles.noticeBanner} role="status">
-          {t(
-            "workbench.edit.lockedNotice",
-            "已有考生開始作答。可修正題幹與選項文字，也可在末尾新增選項。既有作答會保留原選項位置。",
-          )}
-        </div>
-      )}
+  const score = (
+    <QuestionScoreInput
+      id={`score-${question.id}`}
+      value={form.score}
+      invalid={draft.error === "invalidScore"}
+      invalidText={t("workbench.edit.invalidScore", "配分必須大於 0")}
+      onChange={(value) => setForm((p) => ({ ...p, score: value }))}
+    />
+  );
 
-      <header className={styles.editorHeader}>
-        {!compact && (
-          <h1>
-            <span className={styles.questionLabel}>{label}</span>
-            <span className={styles.questionTitle} title={form.prompt}>
-              {form.prompt.split("\n")[0]}
-            </span>
-          </h1>
-        )}
-        {locked && draft.dirty ? (
-          <>
-            <Tag tone="neutral">
-              {t("workbench.edit.unsaved", "{{count}} 項未儲存", {
-                count: dirtyCount,
-              })}
-            </Tag>
-            <Button
-              kind="ghost"
-              size="sm"
-              disabled={manualSaving}
-              onClick={draft.reset}
-            >
-              {t("workbench.edit.discard", "捨棄變更")}
-            </Button>
-          </>
-        ) : (
-          <EditSaveStatus status={saveStatus} />
-        )}
-
-        <div className={styles.questionActions}>
-          <ToolbarSegment
-            square
-            aria-label={t("workbench.edit.duplicate", "複製這題")}
-            title={t("workbench.edit.duplicate", "複製這題")}
-            onClick={() => {
-              void actions.duplicate(question.id);
-            }}
-          >
-            <Copy size={16} aria-hidden="true" />
-          </ToolbarSegment>
-          <ToolbarSegment
-            square
-            data-navigation=""
-            aria-label={t("workbench.edit.saveToBank", "收錄到題庫")}
-            title={t("workbench.edit.saveToBank", "收錄到題庫")}
-            onClick={() => actions.saveToBank(question)}
-          >
-            <DocumentAdd size={16} aria-hidden="true" />
-          </ToolbarSegment>
-          <ToolbarSegment
-            square
-            aria-label={t("workbench.edit.deleteQuestion", "刪除這題")}
-            title={t("workbench.edit.deleteQuestion", "刪除這題")}
-            onClick={() => {
-              void actions.remove(question.id);
-            }}
-          >
-            <TrashCan size={16} aria-hidden="true" />
-          </ToolbarSegment>
-        </div>
-      </header>
-
-      <div className={styles.metaBar}>
-        <div
-          className={styles.metaTypeCluster}
-          role="group"
-          aria-label={t("workbench.edit.type", "題型")}
-        >
-          <WorkbenchQuestionTypeMenu
-            questionsOnly
-            value={form.questionType}
-            allowedTypes={ALLOWED_TYPE_SWITCHES[form.questionType]}
-            disabled={locked}
-            onAdd={(choice) => {
-              if (choice.kind === "question") switchType(choice.type);
-            }}
-          />
-        </div>
-
-        <div className={styles.scoreCluster}>
-          <div className={styles.scoreControl}>
-            <label htmlFor={scoreId} className={styles.scoreLabel}>
-              {t("workbench.edit.score", "配分")}
-            </label>
-            <input
-              id={scoreId}
-              type="number"
-              min={0}
-              step="any"
-              className={styles.scoreInput}
-              value={form.score}
-              aria-invalid={draft.error === "invalidScore"}
-              onChange={(event) =>
-                setForm((p) => ({ ...p, score: event.target.value }))
-              }
-            />
-            <span className={styles.scoreUnit}>
-              {t("workbench.edit.scoreUnit", "分")}
-            </span>
-          </div>
-          {draft.error === "invalidScore" && (
-            <span className={styles.inlineError}>
-              {t("workbench.edit.invalidScore", "配分必須大於 0")}
-            </span>
-          )}
-        </div>
-      </div>
-
+  const typeControl = (
+    <WorkbenchQuestionTypeMenu
+      questionsOnly
+      value={form.questionType}
+      allowedTypes={ALLOWED_TYPE_SWITCHES[form.questionType]}
+      disabled={locked}
+      onAdd={(choice) => {
+        if (choice.kind === "question") switchType(choice.type);
+      }}
+    />
+  );
+  const status =
+    locked && draft.dirty ? (
+      <>
+        <Tag tone="neutral">
+          {t("workbench.edit.unsaved", "{{count}} 項未儲存", { count: dirtyCount })}
+        </Tag>
+        <Button kind="ghost" size="sm" disabled={manualSaving} onClick={draft.reset}>
+          {t("workbench.edit.discard", "捨棄變更")}
+        </Button>
+      </>
+    ) : (
+      <EditSaveStatus status={saveStatus} />
+    );
+  const promptSection = (
       <section
         className={`${styles.field} ${highlightField === "prompt" ? styles.highlightField : ""}`}
         aria-label={t("workbench.edit.prompt", "題目敘述")}
@@ -294,7 +220,8 @@ export function WorkbenchQuestionEditor({
           onChange={(value) => setForm((p) => ({ ...p, prompt: value }))}
         />
       </section>
-
+  );
+  const answerSection = (
       <section
         className={`${styles.field} ${
           highlightField === "answer" || highlightField === "options"
@@ -479,7 +406,8 @@ export function WorkbenchQuestionEditor({
           />
         )}
       </section>
-
+  );
+  const explanationSection = (
       <section
         className={`${styles.field} ${styles.fieldDivider}`}
         aria-label={t("workbench.edit.explanation", "詳解")}
@@ -508,8 +436,8 @@ export function WorkbenchQuestionEditor({
           />
         )}
       </section>
-
-      {locked && draft.dirty && (
+  );
+  const lockedPanel = locked && draft.dirty ? (
         <LockedSavePanel
           impact={impact}
           saving={manualSaving || saveStatus === "saving"}
@@ -523,65 +451,64 @@ export function WorkbenchQuestionEditor({
               .finally(() => setManualSaving(false));
           }}
         />
-      )}
+  ) : null;
+  const navigate = (direction: "prev" | "next") => {
+    if (locked) onNavigate(direction);
+    else void draft.flush().then(() => onNavigate(direction)).catch(() => {});
+  };
 
-      {!compact && (
-        <nav
-          className={styles.questionNavigation}
-          aria-label={t("workbench.edit.questionNavigation", "切換題目")}
-        >
-          <Button
-            kind="ghost"
-            size="sm"
-            data-navigation=""
-            disabled={!prevLabel}
-            onClick={() => {
-              if (locked) onNavigate("prev");
-              else {
-                void draft
-                  .flush()
-                  .then(() => onNavigate("prev"))
-                  .catch(() => {});
-              }
-            }}
-          >
-            <ArrowLeft size={14} aria-hidden="true" />
-            <span>
-              {prevLabel
-                ? t("workbench.edit.previousLabel", "上一題 {{label}}", {
-                    label: prevLabel,
-                  })
-                : t("workbench.edit.previous", "上一題")}
-            </span>
-          </Button>
-          <Button
-            kind="ghost"
-            size="sm"
-            data-navigation=""
-            disabled={!nextLabel}
-            onClick={() => {
-              if (locked) onNavigate("next");
-              else {
-                void draft
-                  .flush()
-                  .then(() => onNavigate("next"))
-                  .catch(() => {});
-              }
-            }}
-          >
-            <span>
-              {nextLabel
-                ? t("workbench.edit.nextLabel", "下一題 {{label}}", {
-                    label: nextLabel,
-                  })
-                : t("workbench.edit.next", "下一題")}
-            </span>
-            <ArrowRight size={14} aria-hidden="true" />
-          </Button>
-        </nav>
-      )}
-    </article>
+  if (compact) {
+    return (
+      <article className={styles.editor}>
+        <div className={styles.metaBar}>
+          <div className={styles.metaTypeCluster}>{typeControl}</div>
+          {score}
+        </div>
+        {promptSection}
+        {answerSection}
+        {explanationSection}
+        {lockedPanel}
+      </article>
+    );
+  }
+
+  const choice = isChoiceType(form.questionType);
+  return (
+    <QuestionEditorFrame
+      label={label}
+      title={form.prompt.split("\n")[0]}
+      typeControl={typeControl}
+      status={status}
+      onSaveToBank={() => actions.saveToBank(question)}
+      onDuplicate={() => void actions.duplicate(question.id)}
+      onDelete={() => void actions.remove(question.id)}
+      score={score}
+      tabs={[
+        {
+          id: "content",
+          content: (
+            <>
+              {promptSection}
+              {choice && answerSection}
+            </>
+          ),
+        },
+        {
+          id: "grading",
+          content: (
+            <>
+              {!choice && answerSection}
+              {explanationSection}
+            </>
+          ),
+        },
+      ]}
+      footer={lockedPanel}
+      backLabel={backLabel}
+      onBack={onBack}
+      prevLabel={prevLabel}
+      nextLabel={nextLabel}
+      onNavigate={navigate}
+    />
   );
-
-  return content;
 }
