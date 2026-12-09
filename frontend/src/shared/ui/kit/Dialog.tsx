@@ -1,6 +1,8 @@
 import { useRef, type ReactNode } from "react";
 import * as RadixDialog from "@radix-ui/react-dialog";
 import { Close } from "@carbon/icons-react";
+import { ToolbarSegment, ToolbarSpacer } from "./FlushToolbar";
+import { PanelBar, PanelBarMeta, PanelBarTitle } from "./PanelBar";
 import styles from "./Dialog.module.scss";
 
 type DialogProps = {
@@ -9,8 +11,8 @@ type DialogProps = {
   title: ReactNode;
   /** Names the close button in the header. */
   closeLabel: string;
-  /** A short line above the title, such as a step count. */
-  eyebrow?: string;
+  /** Quiet text after the title in the bar, such as a step count. */
+  meta?: string;
   /** sm 420px · md 560px · lg 760px. */
   size?: "sm" | "md" | "lg";
   /** Actions, end-aligned below the scrolling body. */
@@ -20,11 +22,11 @@ type DialogProps = {
 };
 
 /**
- * A modal dialog with a title, a scrolling body and a footer of actions, on Radix so focus trapping,
+ * A modal dialog with a `PanelBar` title, a scrolling body and a footer of actions, on Radix so focus trapping,
  * Escape and outside clicks behave. For a yes / no question use `ConfirmDialog`.
  */
 export function Dialog({
-  open, onClose, title, closeLabel, eyebrow, size = "md", footer, testId, children,
+  open, onClose, title, closeLabel, meta, size = "md", footer, testId, children,
 }: DialogProps) {
   const opener = useRef<HTMLElement | null>(null);
   return (
@@ -44,17 +46,14 @@ export function Dialog({
             if (opener.current?.isConnected) opener.current.focus();
           }}
         >
-          <div className={styles.header}>
-            <div className={styles.heading}>
-              {eyebrow && <span className={styles.eyebrow}>{eyebrow}</span>}
-              <RadixDialog.Title className={styles.title}>{title}</RadixDialog.Title>
-            </div>
-            <RadixDialog.Close asChild>
-              <button type="button" className={styles.close} aria-label={closeLabel} title={closeLabel}>
-                <Close size={16} aria-hidden="true" />
-              </button>
-            </RadixDialog.Close>
-          </div>
+          <PanelBar>
+            <RadixDialog.Title asChild><PanelBarTitle>{title}</PanelBarTitle></RadixDialog.Title>
+            {meta && <PanelBarMeta>{meta}</PanelBarMeta>}
+            <ToolbarSpacer />
+            <ToolbarSegment square aria-label={closeLabel} title={closeLabel} onClick={onClose}>
+              <Close size={16} aria-hidden="true" />
+            </ToolbarSegment>
+          </PanelBar>
           <div className={styles.body}>{children}</div>
           {footer && <div className={styles.footer}>{footer}</div>}
         </RadixDialog.Content>

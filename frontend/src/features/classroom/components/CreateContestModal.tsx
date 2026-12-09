@@ -109,7 +109,7 @@ const CreateContestModal: React.FC<CreateContestModalProps> = ({
       onClose={handleClose}
       size="sm"
       testId="create-contest-modal"
-      eyebrow={step === "select_type" ? "1 / 2" : "2 / 2"}
+      meta={step === "select_type" ? "1 / 2" : "2 / 2"}
       title={
         step === "select_type"
           ? t("createModal.chooseTypeTitle", "建立競賽")

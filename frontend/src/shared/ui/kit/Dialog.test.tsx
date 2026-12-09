@@ -4,9 +4,9 @@ import { expect, it, vi } from "vitest";
 import { Dialog } from "./Dialog";
 import { Button } from "./Button";
 
-it("names itself by its title and renders the body, eyebrow and footer", () => {
+it("names itself by its title and renders the body, meta and footer", () => {
   render(
-    <Dialog open onClose={() => {}} title="建立教室" eyebrow="1 / 2" closeLabel="關閉" footer={<Button>建立</Button>}>
+    <Dialog open onClose={() => {}} title="建立教室" meta="1 / 2" closeLabel="關閉" footer={<Button>建立</Button>}>
       <p>內容</p>
     </Dialog>,
   );
