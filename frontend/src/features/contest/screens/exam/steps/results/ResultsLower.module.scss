@@ -85,7 +85,7 @@ $ease-out: cubic-bezier(0.2, 0, 0, 1);
 
 .tileHead {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 8px;
   min-width: 0;
   font-size: 12px;
@@ -93,8 +93,10 @@ $ease-out: cubic-bezier(0.2, 0, 0, 1);
 }
 
 .tileKind {
+  display: flex;
   flex: 1;
   min-width: 0;
+  color: var(--qj-text-muted);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

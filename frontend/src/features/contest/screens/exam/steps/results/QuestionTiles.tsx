@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { useQuestionTypeLabel } from "@/shared/ui/questionType";
+import { QUESTION_KIND_ICON, QuestionType, useQuestionTypeLabel, type QuestionKind } from "@/shared/ui/questionType";
 import { formatScoreCompact } from "@/shared/utils/scoreFormat";
 import { isScored, previewText, gradeBand, tileSpan, type ResultsData, type ResultsQuestion } from "./resultsModel";
 import { questionTone, ratePercent } from "./resultsView";
@@ -37,7 +37,10 @@ export function QuestionTiles({ questions, openId, highlight, onHover, onOpen }:
               onFocus={() => onHover(question.id)} onBlur={() => onHover(null)}>
               <span className={styles.tileHead}>
                 <span className={styles.tileNumber}>{question.label}</span>
-                <span className={styles.tileKind}>{kind}</span>
+                {/* An icon tells the kinds apart at a glance; its name stays in the tooltip and the accessible name. */}
+                <span className={styles.tileKind}>
+                  {question.kind in QUESTION_KIND_ICON ? <QuestionType type={question.kind as QuestionKind} display="icon" /> : kind}
+                </span>
                 <span className={styles.tilePoints}>{t("examWorkspace.results.points", { score: formatScoreCompact(question.maxScore) })}</span>
               </span>
               <span className={styles.tilePrompt}>{preview || kind}</span>
