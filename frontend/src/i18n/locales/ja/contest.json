@@ -380,7 +380,6 @@
       "layouts": "レイアウト",
       "layoutTiles": "タイル",
       "layoutList": "リスト",
-      "layoutTable": "表",
       "classAverage": "クラス平均",
       "medianChip": "中央値 {{value}}",
       "highest": "最高",
@@ -585,7 +584,8 @@
       "startsAt": "{{time}} 開始",
       "endedAt": "{{time}} 終了",
       "examProgress": "試験の進行",
-      "events": "異常イベント"
+      "events": "異常イベント",
+      "resultsTable": "成績表"
     }
   },
   "access": {

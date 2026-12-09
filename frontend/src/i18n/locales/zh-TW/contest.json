@@ -380,7 +380,6 @@
       "layouts": "版型",
       "layoutTiles": "方格",
       "layoutList": "列表",
-      "layoutTable": "表格",
       "classAverage": "班平均",
       "medianChip": "中位數 {{value}}",
       "highest": "最高",
@@ -585,7 +584,8 @@
       "startsAt": "{{time}} 開始",
       "endedAt": "{{time}} 結束",
       "examProgress": "考試進度",
-      "events": "異常事件"
+      "events": "異常事件",
+      "resultsTable": "成績表"
     }
   },
   "access": {

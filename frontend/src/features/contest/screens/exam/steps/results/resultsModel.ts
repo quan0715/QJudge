@@ -1,7 +1,9 @@
 import type { ExamQuestionType } from "@/core/entities/contest.entity";
 
 export type ResultsPerspective = "questions" | "students";
-export type ResultsLayout = "tiles" | "list" | "table";
+export type ResultsLayout = "tiles" | "list";
+/** The overview, or the full score table that is its own view under results. */
+export type ResultsPage = "overview" | "table";
 export type ResultsKind = ExamQuestionType | "coding";
 
 export interface DistributionRow {
@@ -85,21 +87,25 @@ export const cellKey = (questionId: string, studentId: string) => questionId + "
 export const questionAnchor = (questionId: string) => "results-question-" + questionId;
 
 const PERSPECTIVES: readonly ResultsPerspective[] = ["questions", "students"];
-const LAYOUTS: readonly ResultsLayout[] = ["tiles", "list", "table"];
-/** Old addresses of the student table and standings, which now land on the student table layout. */
+const LAYOUTS: readonly ResultsLayout[] = ["tiles", "list"];
+/** Old addresses of the student table and standings, which now land on the score table. */
 const LEGACY_TABLE_VIEWS = new Set(["heat", "table"]);
 
-export function parseResultsState(params: URLSearchParams): { view: ResultsPerspective; layout: ResultsLayout } {
+export function parseResultsState(params: URLSearchParams): { page: ResultsPage; view: ResultsPerspective; layout: ResultsLayout } {
   const view = params.get("view") ?? "";
-  if (LEGACY_TABLE_VIEWS.has(view) || params.get("tab") === "standings" || params.get("grading_view") === "matrix") {
-    return { view: "students", layout: "table" };
+  if (params.get("mode") === "table" || params.get("layout") === "table" || LEGACY_TABLE_VIEWS.has(view)
+    || params.get("tab") === "standings" || params.get("grading_view") === "matrix") {
+    return { page: "table", view: "students", layout: "tiles" };
   }
   const layout = params.get("layout") ?? "";
   const perspective = PERSPECTIVES.includes(view as ResultsPerspective) ? (view as ResultsPerspective) : "questions";
   // Questions have no list: the bar chart above the tiles already lists every question.
   const known = LAYOUTS.includes(layout as ResultsLayout) && !(perspective === "questions" && layout === "list");
-  return { view: perspective, layout: known ? (layout as ResultsLayout) : "tiles" };
+  return { page: "overview", view: perspective, layout: known ? (layout as ResultsLayout) : "tiles" };
 }
+
+/** Whether the address opens the score table rather than the overview. */
+export const isResultsTableMode = (params: URLSearchParams) => parseResultsState(params).page === "table";
 
 /** Below this share of the points a student or a question needs a look; the same line as passing. */
 export const ATTENTION_RATE = 0.6;

@@ -380,7 +380,6 @@
       "layouts": "Layout",
       "layoutTiles": "Tiles",
       "layoutList": "List",
-      "layoutTable": "Table",
       "classAverage": "Class average",
       "medianChip": "Median {{value}}",
       "highest": "Highest",
@@ -585,7 +584,8 @@
       "startsAt": "Starts {{time}}",
       "endedAt": "Ended {{time}}",
       "examProgress": "Exam progress",
-      "events": "Exam events"
+      "events": "Exam events",
+      "resultsTable": "Score table"
     }
   },
   "access": {

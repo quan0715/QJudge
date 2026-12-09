@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { DataTable, Grid, List } from "@carbon/icons-react";
+import { Grid, List } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { updateContest } from "@/infrastructure/api/repositories";
@@ -30,10 +30,10 @@ import styles from "./results/Results.module.scss";
 
 const DASH = "—";
 const PERSPECTIVES: ResultsPerspective[] = ["questions", "students"];
-const LAYOUTS: ResultsLayout[] = ["tiles", "list", "table"];
-const LAYOUT_ICONS = { tiles: Grid, list: List, table: DataTable } as const;
+const LAYOUTS: ResultsLayout[] = ["tiles", "list"];
+const LAYOUT_ICONS = { tiles: Grid, list: List } as const;
 /** Old keys that once chose the view; any write drops them. */
-const LEGACY_KEYS = ["tab", "grading_view"];
+const LEGACY_KEYS = ["tab", "grading_view", "mode"];
 const TICKS = [0, 0.2, 0.4, 0.6, 0.8, 1];
 const percent = (rate: number) => Math.round(rate * 100);
 const GRADE_LEGEND = [["low", "examWorkspace.results.gradeLow"], ["mid", "examWorkspace.results.gradeMid"],
@@ -121,7 +121,7 @@ export default function ResultsStep({ contest, contestId }: AdminPanelProps) {
   const navigate = useNavigate();
   const showStudent = useOpenStudent();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { view, layout } = parseResultsState(searchParams);
+  const { page, view, layout } = parseResultsState(searchParams);
   const [version, setVersion] = useState(0);
   const dashboard = useContestResultDashboard(contest, version);
   const { data, isPaper, loading, error: dataError } = useResultsData(contest);
@@ -187,11 +187,6 @@ export default function ResultsStep({ contest, contestId }: AdminPanelProps) {
     onOpen: openStudent, onOpenCell: openCell };
 
   function lower() {
-    if (layout === "table") {
-      return <ResultsHeat data={data} ranked={!isPaper} appealing={appealing} maxTotal={maxTotal} selected={selectedStudent}
-        highlight={highlight} onHover={setHighlight} onOpenQuestion={setOpenQuestion}
-        onOpenStudent={(studentId) => openStudent(studentId)} onOpenCell={openCell} />;
-    }
     if (view === "students") return layout === "list" ? <StudentList {...studentProps} /> : <StudentTiles {...studentProps} />;
     return <QuestionTiles {...questionProps} />;
   }
@@ -205,25 +200,30 @@ export default function ResultsStep({ contest, contestId }: AdminPanelProps) {
           </StatusIndicator>
         </div>
         <ToolbarDivider />
-        <div role="group" aria-label={t("examWorkspace.results.views")} className={styles.headerGroup}>
-          {PERSPECTIVES.map((item) => (
-            <ToolbarSegment key={item} aria-pressed={view === item} selected={view === item} onClick={() => show({ view: item })}>
-              {t("examWorkspace.results.view" + (item === "questions" ? "Questions" : "Students"))}
-            </ToolbarSegment>
-          ))}
-        </div>
-        <ToolbarDivider />
-        <div role="group" aria-label={t("examWorkspace.results.layouts")} className={styles.headerGroup}>
-          {LAYOUTS.filter((item) => view === "students" || item !== "list").map((item) => {
-            const Icon = LAYOUT_ICONS[item];
-            const label = t("examWorkspace.results.layout" + item[0].toUpperCase() + item.slice(1));
-            return (
-              <ToolbarSegment key={item} square aria-label={label} title={label} aria-pressed={layout === item} selected={layout === item}
-                onClick={() => show({ layout: item })}><Icon size={16} aria-hidden="true" /></ToolbarSegment>
-            );
-          })}
-        </div>
-        <ToolbarDivider />
+        {page === "overview" && <>
+          <div role="group" aria-label={t("examWorkspace.results.views")} className={styles.headerGroup}>
+            {PERSPECTIVES.map((item) => (
+              <ToolbarSegment key={item} aria-pressed={view === item} selected={view === item} onClick={() => show({ view: item })}>
+                {t("examWorkspace.results.view" + (item === "questions" ? "Questions" : "Students"))}
+              </ToolbarSegment>
+            ))}
+          </div>
+          <ToolbarDivider />
+        </>}
+        {/* Questions come only as tiles; students as tiles or a list. */}
+        {page === "overview" && view === "students" && <>
+          <div role="group" aria-label={t("examWorkspace.results.layouts")} className={styles.headerGroup}>
+            {LAYOUTS.map((item) => {
+              const Icon = LAYOUT_ICONS[item];
+              const label = t("examWorkspace.results.layout" + item[0].toUpperCase() + item.slice(1));
+              return (
+                <ToolbarSegment key={item} square aria-label={label} title={label} aria-pressed={layout === item} selected={layout === item}
+                  onClick={() => show({ layout: item })}><Icon size={16} aria-hidden="true" /></ToolbarSegment>
+              );
+            })}
+          </div>
+          <ToolbarDivider />
+        </>}
         <div className={styles.headerPrimary}>
           <KitButton kind={published ? "secondary" : "primary"} disabled={busy} onClick={() => setConfirming(true)}>{toggleLabel}</KitButton>
         </div>
@@ -231,6 +231,19 @@ export default function ResultsStep({ contest, contestId }: AdminPanelProps) {
     </ExamHeaderActions>
     {error && <p className={styles.error} role="alert">{error}</p>}
     {loadError && <p className={styles.error} role="alert">{loadError}</p>}
+    {page === "table" ? (
+      <section className={styles.lower} aria-busy={loading || undefined}>
+        {loading ? (
+          <div className={styles.loading}>
+            {[0, 1, 2, 3, 4, 5].map((index) => <SkeletonLine key={index} size="lg" width={index % 2 === 0 ? "86%" : "64%"} />)}
+          </div>
+        ) : (
+          <ResultsHeat data={data} ranked={!isPaper} appealing={appealing} maxTotal={maxTotal} selected={selectedStudent}
+            highlight={highlight} onHover={setHighlight} onOpenQuestion={setOpenQuestion}
+            onOpenStudent={(studentId) => openStudent(studentId)} onOpenCell={openCell} />
+        )}
+      </section>
+    ) : <>
     <ResultsHero {...hero} loading={loading || dashboard.loading}
       chart={<div data-results-list>
         {view === "students"
@@ -250,6 +263,7 @@ export default function ResultsStep({ contest, contestId }: AdminPanelProps) {
         </div>
       ) : lower()}
     </section>
+    </>}
     {detailIndex >= 0 && (
       <QuestionDetail question={data.questions[detailIndex]} previous={data.questions[detailIndex - 1]}
         next={data.questions[detailIndex + 1]} onShow={setOpenQuestion} />
