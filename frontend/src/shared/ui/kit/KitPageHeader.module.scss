@@ -75,6 +75,14 @@
       width: calc(100% - 32px);
       margin-top: 20px;
 
+      .title {
+        font-family: "IBM Plex Sans", var(--qj-font);
+        font-size: 26px;
+        font-weight: 300;
+        line-height: 33px;
+        letter-spacing: -0.02em;
+      }
+
       .actions {
         position: fixed;
         inset-inline-end: 20px;
@@ -84,7 +92,7 @@
         > button {
           height: 44px;
           padding-inline: 16px;
-          border-radius: var(--qj-radius-md);
+          border-radius: 0;
           border-color: var(--qj-border-strong);
           box-shadow: 0 6px 20px rgb(0 0 0 / 26%);
         }

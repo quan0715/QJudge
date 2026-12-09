@@ -10,9 +10,9 @@ import {
 import { TeacherWorkspaceActions } from "@/features/app/components/workspace/TeacherWorkspaceChrome";
 import { getClassroom } from "@/infrastructure/api/repositories/classroom.repository";
 import { usePublishPageContext } from "@/shared/contexts/PageContextProvider";
-import { ExamTypeIllustration, FlushToolbar, ToolbarDivider, ToolbarSegment, ToolbarSpacer } from "@/shared/ui/kit";
+import { FlushToolbar, ToolbarDivider, ToolbarSegment, ToolbarSpacer } from "@/shared/ui/kit";
 import { getExamPreviewPath } from "../../domain/contestRoutePolicy";
-import { examStepPath, type ExamStep } from "../../domain/examLifecycle";
+import { type ExamStep } from "../../domain/examLifecycle";
 import { ENTRIES, entryStep, stepEntry } from "./steps/overview/overviewModel";
 import styles from "./ExamWorkspaceScreen.module.scss";
 
@@ -29,7 +29,6 @@ export function ExamMobileNav({ classroomId, contest, step, requestStep, goTo, o
     queryFn: async () => (await getClassroom(classroomId)) ?? null,
   });
   const previewPath = getExamPreviewPath(classroomId, contest.id);
-  const exams = classroom?.contests ?? [];
   const currentEntry = stepEntry(step);
 
   return (
@@ -66,21 +65,6 @@ export function ExamMobileNav({ classroomId, contest, step, requestStep, goTo, o
           onClick={() => window.open(previewPath, "_blank", "noopener")}
         />
       </MobileNavSection>
-      {exams.length > 0 && (
-        <MobileNavSection title={t("examWorkspace.topBar.switchExam", "切換考試")}>
-          {exams.map((exam) => (
-            <MobileNavItem
-              key={exam.contestId}
-              leading={<ExamTypeIllustration type={exam.contestType} size="xs" />}
-              label={exam.contestName}
-              active={exam.contestId === contest.id}
-              onClick={() => {
-                if (exam.contestId !== contest.id) goTo(examStepPath(classroomId, exam.contestId));
-              }}
-            />
-          ))}
-        </MobileNavSection>
-      )}
     </nav>
   );
 }

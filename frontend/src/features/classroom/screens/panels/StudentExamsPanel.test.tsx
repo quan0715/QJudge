@@ -95,9 +95,18 @@ describe("StudentExamsPanel", () => {
 
   it("running row has 進入考試 that calls onEnterExam", () => {
     const props = renderPanel(classroomWith());
-    fireEvent.click(within(rowOf("期中考 程式題")).getByRole("button", { name: "進入考試" }));
+    const card = rowOf("期中考 程式題");
+    expect(card).toHaveAttribute("data-exam-focus", "");
+    expect(card).toHaveAttribute("data-tone", "running");
+    fireEvent.click(within(card).getByRole("button", { name: "進入考試" }));
     expect(props.onEnterExam).toHaveBeenCalledWith("r1");
     expect(props.onPreviewExam).not.toHaveBeenCalled();
+  });
+
+  it("opens preview modal when clicking running focus card", () => {
+    const props = renderPanel(classroomWith());
+    fireEvent.click(rowOf("期中考 程式題"));
+    expect(props.onPreviewExam).toHaveBeenCalledWith(running);
   });
 
   it("running row shows 已交卷 instead when myResults says submitted", () => {
@@ -179,5 +188,21 @@ describe("StudentExamsPanel", () => {
     renderPanel(classroomWith({ announcements: [announcement("p", true)] }));
     const pinnedBtn = screen.getByRole("button", { name: /公告 p/ });
     expect(pinnedBtn.querySelector("svg[aria-hidden='true']")).toBeInTheDocument();
+  });
+
+  it("omits the side announcements rail when hideAnnouncementsRail is true", () => {
+    render(
+      <StudentExamsPanel
+        classroom={classroomWith({ announcements: [announcement("p", true)] })}
+        myResults={[]}
+        nowMs={NOW}
+        hideAnnouncementsRail
+        onEnterExam={vi.fn()}
+        onPreviewExam={vi.fn()}
+        onViewAllAnnouncements={vi.fn()}
+        onViewAnnouncement={vi.fn()}
+      />,
+    );
+    expect(screen.queryByRole("complementary", { name: "公告" })).not.toBeInTheDocument();
   });
 });

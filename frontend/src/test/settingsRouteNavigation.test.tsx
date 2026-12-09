@@ -29,6 +29,12 @@ vi.mock("@/features/app/components/workspace/TeacherWorkspaceChrome", () => ({
   TeacherBrand: () => null, TeacherClassroomSwitcher: () => null,
   TeacherWorkspaceActions: () => null,
 }));
+vi.mock("@/features/app/components/workspace/SidebarAccount", () => ({
+  SidebarAccount: () => null,
+}));
+vi.mock("@/features/app/components/workspace/AiAssistantNavButton", () => ({
+  AiAssistantNavButton: () => null,
+}));
 vi.mock("@/shared/ui/image", () => ({ ImageEditDialog: () => null }));
 vi.mock("@/features/classroom/components/AnnouncementModal", () => ({ AnnouncementModal: () => null }));
 vi.mock("@/features/classroom/components/CreateContestModal", () => ({ default: () => null }));

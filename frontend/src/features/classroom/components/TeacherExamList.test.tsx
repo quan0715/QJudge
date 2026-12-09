@@ -25,9 +25,13 @@ it("groups exams in lifecycle order, skips empty groups, and opens the selected 
   render(<TeacherExamList contests={contests} nowMs={now} onOpen={onOpen} />);
   expect(screen.getAllByRole("heading", { level: 2 }).map((node) => node.textContent)).toEqual(["進行中", "草稿", "已結束"]);
   const running = screen.getByRole("button", { name: "現場測驗" });
+  expect(running).toHaveAttribute("data-exam-focus", "");
+  expect(running).toHaveAttribute("data-tone", "running");
   expect(running).toHaveTextContent("12");
   expect(running).toHaveTextContent("/ 20 交卷");
   expect(running.querySelector("[style*='60%']")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "草稿題" })).toHaveAttribute("data-exam-row", "");
+  expect(screen.getByRole("button", { name: "期末考" })).toHaveAttribute("data-exam-row", "");
   fireEvent.click(running);
   expect(onOpen).toHaveBeenCalledWith("現場測驗");
 });
