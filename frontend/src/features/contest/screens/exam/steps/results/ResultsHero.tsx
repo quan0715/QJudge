@@ -87,7 +87,7 @@ export function ResultsHero({ kicker, viewsLabel, views, value, suffix, stats, l
   return (
     <section aria-label={kicker} aria-busy={loading || undefined} className={styles.hero}>
       <div className={styles.lead}>
-        <div role="group" aria-label={viewsLabel} className={styles.views}>
+        <div role="group" aria-label={viewsLabel} className={styles.views} data-switched={slide ? true : undefined}>
           {views.map((view, index) => (
             <Fragment key={view.key}>
               {index > 0 && <span className={styles.slash} aria-hidden="true">/</span>}
@@ -116,7 +116,15 @@ export function ResultsHero({ kicker, viewsLabel, views, value, suffix, stats, l
         <div className={styles.plotHead}>
           <h2>{chartTitle}</h2>
           <ul className={styles.legend}>
-            {legend.map((item) => <li key={item.label} data-grade={item.grade} data-outcome={item.outcome}>{item.label}{item.count && <small>{item.count}</small>}</li>)}
+            {/* Each count keeps its place while loading and fades in after, one band after another. */}
+            {legend.map((item, index) => (
+              <li key={item.label} data-grade={item.grade} data-outcome={item.outcome}>
+                {item.label}
+                {loading && item.count !== undefined
+                  ? <span className={styles.countHold} data-count-hold><SkeletonLine size="xs" width={28} /></span>
+                  : item.count && <small style={{ "--index": index } as CSSProperties}>{item.count}</small>}
+              </li>
+            ))}
           </ul>
         </div>
         {loading ? <ChartSkeleton /> : chart}

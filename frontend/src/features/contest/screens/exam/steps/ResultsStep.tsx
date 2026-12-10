@@ -25,18 +25,18 @@ import { QuestionBars, type BarItem } from "./results/QuestionBars";
 import { QuestionTiles } from "./results/QuestionTiles";
 import { QuestionDetail } from "./results/QuestionDetail";
 import { StudentList, StudentListSkeleton } from "./results/StudentList";
+import { GRADE_LEGEND } from "./results/resultsView";
 import { paperCellSearch } from "./results/resultsNavigation";
 import styles from "./results/Results.module.scss";
 
 const DASH = "—";
+
 const PERSPECTIVES: ResultsPerspective[] = ["students", "questions"];
 const VIEW_ICONS = { students: UserMultiple, questions: ChartColumn } as const;
 /** Old keys that once chose the view or layout; any write drops them. */
 const LEGACY_KEYS = ["tab", "grading_view", "mode", "layout"];
 const TICKS = [0, 0.2, 0.4, 0.6, 0.8, 1];
 const percent = (rate: number) => Math.round(rate * 100);
-const GRADE_LEGEND = [["low", "examWorkspace.results.gradeLow"], ["mid", "examWorkspace.results.gradeMid"],
-  ["pass", "examWorkspace.results.gradePass"], ["high", "examWorkspace.results.gradeHigh"]] as const;
 /** Student columns are 5% of the full score wide. */
 const STUDENT_STEP = 0.05;
 

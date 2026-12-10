@@ -214,9 +214,12 @@
   }
 }
 
-/* The dashboard on screen wears its icon, which slides in as it is chosen. */
+/* The dashboard on screen wears its icon, which slides in only when the teacher switches to it. */
 .viewIcon {
   color: var(--qj-brand);
+}
+
+.views[data-switched] .viewIcon {
   animation: icon-in 0.24s cubic-bezier(0.2, 0, 0, 1);
 
   @media (prefers-reduced-motion: reduce) {
@@ -278,6 +281,12 @@
     font-family: var(--qj-font-numeral);
     font-size: 12px;
     color: var(--qj-text-secondary);
+    animation: count-in 0.32s cubic-bezier(0.2, 0, 0, 1) backwards;
+    animation-delay: calc(var(--index, 0) * 60ms);
+
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+    }
   }
 
   li::before {
@@ -302,4 +311,18 @@
 
 .slide {
   @include motion.slide;
+}
+
+@keyframes count-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+/* As wide as a short count, so the legend keeps its width when the numbers arrive. */
+.countHold {
+  display: inline-flex;
+  align-items: center;
+  height: 1em;
 }

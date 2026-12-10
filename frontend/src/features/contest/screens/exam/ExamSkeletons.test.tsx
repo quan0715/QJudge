@@ -9,6 +9,8 @@ it("draws the results page's own frame while it loads: rolling digits, a ghost c
   expect(container.querySelector("[data-rolling]")).not.toBeNull();
   expect(container.querySelector("[data-chart-skeleton]")).not.toBeNull();
   expect(container.querySelectorAll("[data-results-skeleton] > *").length).toBeGreaterThan(3);
+  expect(container).toHaveTextContent("examWorkspace.results.gradeLow");
+  expect(container.querySelectorAll("[data-count-hold]")).toHaveLength(4);
 });
 
 it("keeps the dashboard placeholder for the grading step", () => {
