@@ -1,0 +1,63 @@
+.root {
+  min-width: 0;
+}
+
+.bar {
+  cursor: pointer;
+  outline: none;
+
+  &:focus-visible .column {
+    stroke: var(--qj-text);
+    stroke-width: 2;
+  }
+}
+
+.hit {
+  fill: transparent;
+}
+
+.column {
+  fill: var(--qj-brand);
+  transition: opacity 0.15s;
+
+  .bar[data-counted="false"] & {
+    fill: var(--qj-border-strong);
+  }
+
+  .bar[data-issue="true"] & {
+    fill: var(--qj-warning-soft);
+    stroke: var(--qj-warning);
+    stroke-width: 1.5;
+    stroke-dasharray: 4 3;
+  }
+}
+
+svg[data-dim] .bar:not([data-hl]) .column {
+  opacity: 0.35;
+}
+
+.flag {
+  fill: var(--qj-warning);
+  font-weight: 600;
+}
+
+.tipIssue {
+  color: var(--qj-warning);
+}
+
+.groups {
+  display: flex;
+  gap: 4px;
+  margin-top: var(--qj-space-2);
+  font-size: 12px;
+  color: var(--qj-text-muted);
+
+  span {
+    min-width: 0;
+    padding-top: var(--qj-space-1);
+    overflow: hidden;
+    border-top: 1px solid var(--qj-border-strong);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
