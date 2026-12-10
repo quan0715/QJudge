@@ -112,3 +112,29 @@ it("lets a started exam's cells open but guards the switches", () => {
   fireEvent.pointerDown(screen.getByRole("switch", { name: "防作弊監控" }));
   expect(onAttempt).toHaveBeenCalledTimes(1);
 });
+
+it("turns the preview to what a setting changes and marks the spot", () => {
+  const settings = fakeSettings();
+  const view = render(<Harness settings={settings} />);
+  expect(screen.getByRole("tab", { name: "考試首頁" })).toHaveAttribute("aria-selected", "true");
+  fireEvent.click(cell("QR 簽到簽退"));
+  expect(screen.getByRole("tab", { name: "簽到" })).toHaveAttribute("aria-selected", "true");
+  view.rerender(<Harness settings={{ ...settings, draft: { ...settings.draft!, allowMultipleJoins: true } } as PrepareSettings} />);
+  expect(screen.getByRole("tab", { name: "開考前檢查" })).toHaveAttribute("aria-selected", "true");
+  expect(screen.getByTestId("student-frame").querySelector("[data-flash]")).toHaveTextContent(/斷線後可以直接重新進入/);
+});
+
+it("updates the preview as the teacher types the name", () => {
+  const settings = fakeSettings();
+  const view = render(<Harness settings={settings} initial="name" />);
+  view.rerender(<Harness settings={{ ...settings, draft: { ...settings.draft!, name: "期末考" } } as PrepareSettings} initial="name" />);
+  expect(within(screen.getByTestId("student-frame")).getByRole("heading", { name: "期末考" })).toBeInTheDocument();
+});
+
+it("keeps a tab the teacher picked until another setting is touched", () => {
+  render(<Harness settings={fakeSettings()} initial="name" />);
+  fireEvent.click(screen.getByRole("tab", { name: "排行榜" }));
+  expect(screen.getByRole("tab", { name: "排行榜" })).toHaveAttribute("aria-selected", "true");
+  fireEvent.click(cell("題號"));
+  expect(screen.getByRole("tab", { name: "試卷" })).toHaveAttribute("aria-selected", "true");
+});

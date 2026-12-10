@@ -357,6 +357,28 @@
         "required": "需要",
         "notRequired": "不需要",
         "studentSees": "學生看到"
+      },
+      "preview": {
+        "page": {
+          "home": "考試首頁",
+          "check": "開考前檢查",
+          "attend": "簽到",
+          "paper": "試卷",
+          "board": "排行榜"
+        },
+        "attendTitle": "簽到",
+        "attendScan": "掃描投影上的 QR Code，並拍下以下照片",
+        "photoRoom": "後鏡頭：考場",
+        "photoSelfie": "前鏡頭：自拍",
+        "attendOff": "這場考試不用簽到，學生不會看到這一頁",
+        "boardTitle": "排行榜",
+        "boardOff": "考試期間學生看不到排行榜",
+        "checkOff": "這場考試不用開考前檢查",
+        "rejoinOn": "斷線後可以直接重新進入",
+        "rejoinOff": "斷線後需等老師解鎖才能繼續",
+        "when": "考試時間",
+        "unscheduled": "尚未公布",
+        "noQuestions": "這份試卷還沒有題目"
       }
     },
     "topBar": {

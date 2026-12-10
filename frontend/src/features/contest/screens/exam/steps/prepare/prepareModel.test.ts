@@ -10,6 +10,8 @@ import {
   canUnpublish,
   issueQuestions,
   parseSettingFocus,
+  previewPageFor,
+  changedSetting,
   plainPromptPreview,
   startCountdown,
 } from "./prepareModel";
@@ -224,5 +226,35 @@ describe("parseSettingFocus", () => {
 
   it.each([null, "", "bogus"])("ignores %s", (value) => {
     expect(parseSettingFocus(value)).toBeNull();
+  });
+});
+
+describe("previewPageFor", () => {
+  it.each([
+    ["schedule", "home"], ["name", "home"], ["description", "home"], ["rules", "home"],
+    ["cheat", "check"], ["webcam", "check"], ["rejoin", "check"],
+    ["attendance", "attend"], ["numbering", "paper"], ["scoreboard", "board"],
+  ] as const)("shows %s on the %s page", (focus, page) => {
+    expect(previewPageFor(focus)).toBe(page);
+  });
+});
+
+describe("changedSetting", () => {
+  const before = {
+    name: "期中考", description: "", rules: "", startTime: "a", endTime: "b",
+    attendanceCheckEnabled: false, attendancePhotoPolicy: "room", cheatDetectionEnabled: true, webcamRequired: true,
+    allowMultipleJoins: false, scoreboardVisibleDuringContest: false, expandQuestionNumbers: false,
+  } as Parameters<typeof changedSetting>[0];
+
+  it.each([
+    [{ name: "期末考" }, "name"], [{ endTime: "c" }, "schedule"], [{ webcamRequired: false }, "webcam"],
+    [{ attendancePhotoPolicy: "room_and_selfie" }, "attendance"], [{ expandQuestionNumbers: true }, "numbering"],
+    [{ rules: "- x" }, "rules"], [{ scoreboardVisibleDuringContest: true }, "scoreboard"],
+  ] as const)("names the setting %o changed", (change, focus) => {
+    expect(changedSetting(before, { ...before, ...change })).toBe(focus);
+  });
+
+  it("names nothing when nothing changed", () => {
+    expect(changedSetting(before, { ...before })).toBeNull();
   });
 });

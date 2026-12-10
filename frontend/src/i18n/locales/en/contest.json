@@ -357,6 +357,28 @@
         "required": "Required",
         "notRequired": "Not required",
         "studentSees": "Students see"
+      },
+      "preview": {
+        "page": {
+          "home": "Exam home",
+          "check": "Pre-exam check",
+          "attend": "Check-in",
+          "paper": "Paper",
+          "board": "Scoreboard"
+        },
+        "attendTitle": "Check-in",
+        "attendScan": "Scan the QR code on the projector and take these photos",
+        "photoRoom": "Rear camera: the room",
+        "photoSelfie": "Front camera: a selfie",
+        "attendOff": "No check-in for this exam; students will not see this page",
+        "boardTitle": "Scoreboard",
+        "boardOff": "Students cannot see the scoreboard during the exam",
+        "checkOff": "No pre-exam check for this exam",
+        "rejoinOn": "Students can rejoin right away after a disconnect",
+        "rejoinOff": "After a disconnect, students wait for the teacher to unlock them",
+        "when": "Exam time",
+        "unscheduled": "Not announced yet",
+        "noQuestions": "This paper has no questions yet"
       }
     },
     "topBar": {

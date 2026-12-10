@@ -289,3 +289,36 @@ export type SettingFocus = (typeof SETTING_FOCUSES)[number];
 export function parseSettingFocus(value: string | null): SettingFocus | null {
   return SETTING_FOCUSES.find((focus) => focus === value) ?? null;
 }
+
+/** A page of the student preview beside the exam settings. */
+export type PreviewPage = "home" | "check" | "attend" | "paper" | "board";
+export const PREVIEW_PAGES: readonly PreviewPage[] = ["home", "check", "attend", "paper", "board"];
+
+const PREVIEW_PAGE: Record<SettingFocus, PreviewPage> = {
+  schedule: "home", name: "home", description: "home", rules: "home",
+  cheat: "check", webcam: "check", rejoin: "check",
+  attendance: "attend", numbering: "paper", scoreboard: "board",
+};
+
+/** The student page a setting shows up on. */
+export function previewPageFor(focus: SettingFocus): PreviewPage {
+  return PREVIEW_PAGE[focus];
+}
+
+type PublishDraftFields = {
+  name: string; description: string; rules: string; startTime: string; endTime: string;
+  attendanceCheckEnabled: boolean; attendancePhotoPolicy: string; cheatDetectionEnabled: boolean; webcamRequired: boolean;
+  allowMultipleJoins: boolean; scoreboardVisibleDuringContest: boolean; expandQuestionNumbers: boolean;
+};
+
+const FIELD_SETTING: [keyof PublishDraftFields, SettingFocus][] = [
+  ["name", "name"], ["description", "description"], ["rules", "rules"], ["startTime", "schedule"], ["endTime", "schedule"],
+  ["cheatDetectionEnabled", "cheat"], ["webcamRequired", "webcam"], ["attendanceCheckEnabled", "attendance"],
+  ["attendancePhotoPolicy", "attendance"], ["allowMultipleJoins", "rejoin"], ["scoreboardVisibleDuringContest", "scoreboard"],
+  ["expandQuestionNumbers", "numbering"],
+];
+
+/** The setting an edit touched, so the preview can turn to it; anti-cheat wins when turning it off also clears the webcam. */
+export function changedSetting(before: PublishDraftFields, after: PublishDraftFields): SettingFocus | null {
+  return FIELD_SETTING.find(([field]) => before[field] !== after[field])?.[1] ?? null;
+}
