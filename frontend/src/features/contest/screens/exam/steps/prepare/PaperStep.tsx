@@ -55,7 +55,9 @@ export function PaperStep({ contestType, count, totalScore, bars, groups, done, 
               {[
                 totalScore > 0 ? t("examWorkspace.overview.fullMark", "滿分 {{score}}", { score: formatScoreCompact(totalScore) }) : null,
                 ...Object.entries(distribution).map(([key, value]) => groupLabel(key) + " " + value),
-              ].filter(Boolean).join(" · ")}
+              ].filter(Boolean).map((item, index) => (
+                <span key={index} className={styles.metaItem}>{index > 0 && <span aria-hidden="true">· </span>}{item}</span>
+              ))}
             </p>
           )}
         </div>
