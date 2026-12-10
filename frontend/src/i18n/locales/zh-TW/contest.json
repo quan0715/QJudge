@@ -353,7 +353,9 @@
         "notSet": "未設定",
         "day": "日期",
         "previousWeek": "上一週",
-        "nextWeek": "下一週"
+        "nextWeek": "下一週",
+        "questionCount": "{{count}} 題",
+        "questionList": "題目"
       },
       "preview": {
         "step": {
@@ -373,7 +375,14 @@
         "running": "考試進行中",
         "endsIn": "還剩 {{left}}",
         "ended": "考試已結束"
-      }
+      },
+      "block": {
+        "intro": "測驗",
+        "venue": "考場設定",
+        "next": "下一步",
+        "finish": "完成"
+      },
+      "studentPreview": "學生預覽"
     },
     "topBar": {
       "examPreview": "考試預覽"

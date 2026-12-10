@@ -353,7 +353,9 @@
         "notSet": "未設定",
         "day": "日付",
         "previousWeek": "前の週",
-        "nextWeek": "次の週"
+        "nextWeek": "次の週",
+        "questionCount": "{{count}} 問",
+        "questionList": "問題"
       },
       "preview": {
         "step": {
@@ -373,7 +375,14 @@
         "running": "試験中",
         "endsIn": "残り {{left}}",
         "ended": "終了しました"
-      }
+      },
+      "block": {
+        "intro": "試験",
+        "venue": "試験会場の設定",
+        "next": "次へ",
+        "finish": "完了"
+      },
+      "studentPreview": "受験者プレビュー"
     },
     "topBar": {
       "examPreview": "試験プレビュー"

@@ -477,12 +477,9 @@ it("uses view results as the flush CTA once an exam is settled", async () => {
   await waitFor(() => expect(screen.getByTestId("location").textContent).toBe(root + "/results"));
 });
 
-it("opens the exam settings as their own prepare page, with a full sidebar", async () => {
+it("keeps the exam settings on the prepare page, with no page of their own in the sidebar", async () => {
   state.contest = { ...contest, status: "draft" };
   start(root + "/publish");
   const sidebar = await screen.findByRole("navigation", { name: "考試入口" });
-  fireEvent.click(within(sidebar).getByRole("link", { name: "考試設定" }));
-  await waitFor(() => expect(screen.getByTestId("location").textContent).toBe(root + "/publish?view=settings"));
-  expect(within(sidebar).getByRole("link", { name: "考試設定" })).toHaveAttribute("aria-current", "page");
-  expect(screen.getByRole("heading", { level: 1, name: "考試設定" })).toBeVisible();
+  expect(within(sidebar).queryByRole("link", { name: "考試設定" })).toBeNull();
 });

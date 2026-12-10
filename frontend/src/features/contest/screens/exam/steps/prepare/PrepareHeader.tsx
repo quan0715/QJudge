@@ -1,5 +1,8 @@
 import { useTranslation } from "react-i18next";
+import { useParams } from "react-router-dom";
+import { Launch } from "@carbon/icons-react";
 import type { ContestDetail } from "@/core/entities/contest.entity";
+import { getExamPreviewPath } from "@/features/contest/domain/contestRoutePolicy";
 import { computeExamDurationMinutes } from "@/features/contest/domain/examPublishConfig";
 import { Button, ConfirmDialog, ToolbarDivider } from "@/shared/ui/kit";
 import { ExamHeaderActions } from "../../ExamWorkspaceSlots";
@@ -12,6 +15,7 @@ import styles from "./PrepareOverview.module.scss";
 export function PrepareHeader({ contest, settings, now }: { contest: ContestDetail; settings: PrepareSettings; now: number }) {
   const { t } = useTranslation("contest");
   const { t: tc } = useTranslation("common");
+  const { classroomId = "" } = useParams();
   const draft = settings.draft;
   if (!draft) return null;
   const isDraft = contest.status === "draft";
@@ -33,6 +37,15 @@ export function PrepareHeader({ contest, settings, now }: { contest: ContestDeta
       <ExamHeaderActions>
         <div className={styles.headerTools} data-flush-edge>
           {saveText && <span className={styles.headerStatus}>{saveText}</span>}
+          {classroomId && (
+            <>
+              {saveText && <ToolbarDivider />}
+              <a className={styles.headerLink} href={getExamPreviewPath(classroomId, contest.id)} target="_blank" rel="noopener">
+                {t("examWorkspace.prepare.studentPreview", "學生預覽")}
+                <Launch size={14} aria-hidden="true" />
+              </a>
+            </>
+          )}
           {more.length > 0 && <><ToolbarDivider /><MoreMenu label={t("examWorkspace.prepare.path.more", "更多動作")} actions={more} /></>}
           {isDraft && (
             <>

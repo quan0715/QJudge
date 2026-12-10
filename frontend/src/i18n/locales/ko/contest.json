@@ -353,7 +353,9 @@
         "notSet": "미설정",
         "day": "날짜",
         "previousWeek": "이전 주",
-        "nextWeek": "다음 주"
+        "nextWeek": "다음 주",
+        "questionCount": "{{count}}문제",
+        "questionList": "문제"
       },
       "preview": {
         "step": {
@@ -373,7 +375,14 @@
         "running": "시험 진행 중",
         "endsIn": "{{left}} 남음",
         "ended": "종료됨"
-      }
+      },
+      "block": {
+        "intro": "시험",
+        "venue": "시험장 설정",
+        "next": "다음",
+        "finish": "완료"
+      },
+      "studentPreview": "학생 미리보기"
     },
     "topBar": {
       "examPreview": "시험 미리보기"

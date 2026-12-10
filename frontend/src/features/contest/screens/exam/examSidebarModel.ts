@@ -5,7 +5,6 @@ import {
   Edit,
   ListChecked,
   Screen,
-  SettingsAdjust,
   TaskApproved,
   TaskEdit,
   View,
@@ -210,7 +209,6 @@ export function buildPhaseViews({
   const phaseViews: Partial<Record<EntryKey, SubView[]>> = {
     prepare: [
       { key: "compose", label: t("examWorkspace.sidebar.compose"), step: "compose", icon: Edit },
-      { key: "settings", label: t("examWorkspace.sidebar.settings", "考試設定"), query: "?view=settings", icon: SettingsAdjust },
     ],
     proctor: [
       { key: "live", label: t("examWorkspace.sidebar.liveProctor"), query: "?mode=live", icon: Screen },

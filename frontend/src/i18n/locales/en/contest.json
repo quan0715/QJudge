@@ -353,7 +353,9 @@
         "notSet": "Not set",
         "day": "Day",
         "previousWeek": "Previous week",
-        "nextWeek": "Next week"
+        "nextWeek": "Next week",
+        "questionCount": "{{count}} questions",
+        "questionList": "Questions"
       },
       "preview": {
         "step": {
@@ -373,7 +375,14 @@
         "running": "In progress",
         "endsIn": "{{left}} left",
         "ended": "Ended"
-      }
+      },
+      "block": {
+        "intro": "Exam",
+        "venue": "Room settings",
+        "next": "Next",
+        "finish": "Done"
+      },
+      "studentPreview": "Student preview"
     },
     "topBar": {
       "examPreview": "Exam preview"

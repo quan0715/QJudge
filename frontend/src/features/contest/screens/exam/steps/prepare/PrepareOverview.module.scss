@@ -47,97 +47,6 @@
   cursor: pointer;
 }
 
-.paper {
-  margin-top: var(--qj-space-3);
-}
-
-.lead {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--qj-space-2) var(--qj-space-5);
-  min-width: 0;
-
-  .meta {
-    margin: 0;
-  }
-}
-
-.figure {
-  display: flex;
-  align-items: baseline;
-  gap: var(--qj-space-2);
-  margin: 0;
-  font-family: var(--qj-font-numeral);
-  font-size: 72px;
-  font-weight: 200;
-  line-height: 1;
-  letter-spacing: -0.03em;
-  font-variant-numeric: tabular-nums;
-  color: var(--qj-text);
-
-  span {
-    font-family: var(--qj-font);
-    font-size: 18px;
-    font-weight: 400;
-    letter-spacing: 0;
-    color: var(--qj-text-muted);
-  }
-}
-
-.meta {
-  display: flex;
-  flex-wrap: wrap;
-  row-gap: 2px;
-  margin: var(--qj-space-2) 0 0;
-  font-size: 13px;
-  color: var(--qj-text-secondary);
-}
-
-
-.empty {
-  display: flex;
-  align-items: center;
-  min-height: 120px;
-}
-
-.next {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--qj-space-2) var(--qj-space-3);
-  min-height: 44px;
-  margin-top: var(--qj-space-4);
-  padding: var(--qj-space-2) var(--qj-space-4);
-  background: var(--qj-warning-soft);
-  border-radius: var(--qj-radius-sm);
-
-  .meta {
-    margin: 0;
-  }
-}
-
-.nextText {
-  color: var(--qj-warning);
-}
-
-.fix {
-  margin-left: auto;
-  padding: 0;
-  font: inherit;
-  font-weight: 500;
-  color: var(--qj-text);
-  background: none;
-  border: 0;
-  cursor: pointer;
-
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: 2px;
-  }
-}
-
-
 .stage {
   display: flex;
   flex-wrap: wrap;
@@ -154,6 +63,43 @@
 
   .stage[data-stage="running"] & {
     color: var(--qj-brand);
+  }
+}
+
+.stageJump {
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  background: none;
+  border: 0;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--qj-focus);
+    outline-offset: 2px;
+  }
+}
+
+.headerLink {
+  display: flex;
+  gap: var(--qj-space-2);
+  align-items: center;
+  padding: 0 var(--qj-space-4);
+  font-size: 13px;
+  color: var(--qj-text-secondary);
+  white-space: nowrap;
+  text-decoration: none;
+
+  &:hover {
+    color: var(--qj-text);
+    background: var(--qj-surface-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--qj-focus);
+    outline-offset: -2px;
   }
 }
 

@@ -181,6 +181,8 @@ export type IssueKind = ExamPublishIssueKind;
 export interface PaperTile {
   id: string;
   label: string;
+  /** The question's prompt, first line, or the problem's title. */
+  title: string;
   group: string;
   score: number;
   counted: boolean;
@@ -207,6 +209,7 @@ export function buildPaperTiles(questions: ExamQuestion[], issues: ExamPublishIs
     return {
       id: question.id,
       label: labels.get(question.id)?.label ?? String(question.order + 1),
+      title: plainPromptPreview(question.prompt ?? ""),
       group: question.questionType,
       score,
       counted: question.scorePolicy !== "excluded" && score > 0,
@@ -226,6 +229,7 @@ export function buildCodingTiles(problems: ContestProblemSummary[]): PaperTile[]
     return {
       id: problem.id,
       label: problem.label,
+      title: problem.title ?? "",
       group: raw === "easy" || raw === "medium" || raw === "hard" ? raw : "unset",
       score,
       counted: score > 0,
@@ -236,30 +240,6 @@ export function buildCodingTiles(problems: ContestProblemSummary[]): PaperTile[]
 
 export function issueQuestions(tiles: PaperTile[]): IssueQuestion[] {
   return tiles.filter((tile) => tile.issues.length > 0).map((tile) => ({ id: tile.id, label: tile.label, kinds: tile.issues }));
-}
-
-export type PrepareStepKey = "paper" | "schedule" | "rules" | "publish";
-export const PREPARE_STEPS: readonly PrepareStepKey[] = ["paper", "schedule", "rules", "publish"];
-
-export interface PrepareSteps {
-  done: Record<PrepareStepKey, boolean>;
-  /** The first step still open; none once every step is done. */
-  current: PrepareStepKey | null;
-}
-
-export function buildPrepareSteps(input: {
-  questionCount: number;
-  issueCount: number;
-  readiness: Pick<PrepareReadiness, "checks">;
-  status: ContestStatus;
-}): PrepareSteps {
-  const done: Record<PrepareStepKey, boolean> = {
-    paper: input.questionCount > 0 && input.issueCount === 0,
-    schedule: input.readiness.checks.some((check) => check.key === "schedule" && check.tone === "done"),
-    rules: true,
-    publish: input.status !== "draft",
-  };
-  return { done, current: PREPARE_STEPS.find((key) => !done[key]) ?? null };
 }
 
 export function startCountdown(
@@ -311,23 +291,6 @@ export function buildPrepareStage(input: {
   return { kind: "ended" };
 }
 
-export interface GroupScore {
-  group: string;
-  score: number;
-  count: number;
-}
-
-/** Each group's share of the paper, in the order the groups first appear. */
-export function scoreByGroup(tiles: PaperTile[]): GroupScore[] {
-  const groups = new Map<string, GroupScore>();
-  for (const tile of tiles) {
-    const entry = groups.get(tile.group) ?? { group: tile.group, score: 0, count: 0 };
-    entry.score = roundScore(entry.score + tile.score);
-    entry.count += 1;
-    groups.set(tile.group, entry);
-  }
-  return [...groups.values()];
-}
 
 /** A published exam can go back to draft only until it starts. */
 export function canUnpublish(status: ContestStatus, startTime: string, nowMs: number): boolean {
@@ -335,68 +298,15 @@ export function canUnpublish(status: ContestStatus, startTime: string, nowMs: nu
   return status === "published" && Number.isFinite(startMs) && nowMs < startMs;
 }
 
-/** A setting the exam settings page can open on, from the overview or a link. */
-export const SETTING_FOCUSES = ["schedule", "cheat", "webcam", "attendance", "rejoin", "scoreboard", "numbering", "name", "description", "rules"] as const;
-export type SettingFocus = (typeof SETTING_FOCUSES)[number];
+/** A block of the prepare page, opened one at a time to edit in place. */
+export const PREPARE_BLOCKS = ["intro", "paper", "schedule", "venue"] as const;
+export type PrepareBlockKey = (typeof PREPARE_BLOCKS)[number];
 
-export function parseSettingFocus(value: string | null): SettingFocus | null {
-  return SETTING_FOCUSES.find((focus) => focus === value) ?? null;
+export function parsePrepareBlock(value: string | null): PrepareBlockKey | null {
+  return PREPARE_BLOCKS.find((key) => key === value) ?? null;
 }
 
-/** A page of the student preview beside the exam settings: each is the real student screen. */
-export type PreviewPage = "home" | "enter" | "check" | "paper" | "board";
-
-/** The preview's pages for an exam; only coding exams have a scoreboard. */
-export function previewPagesFor(contestType: string | undefined): PreviewPage[] {
-  return ["home", "enter", "check", "paper", ...(contestType === "coding" ? (["board"] as const) : [])];
-}
-
-const PREVIEW_PAGE: Record<SettingFocus, PreviewPage> = {
-  schedule: "home", name: "home", description: "home", rules: "home",
-  cheat: "check", webcam: "check", attendance: "check",
-  rejoin: "enter", numbering: "paper", scoreboard: "board",
-};
-
-/** A step of the student flow, as a tab above the preview: entering (the exam home, then the entry page), answering (the pre-exam check, then the paper), and the scoreboard on coding exams. */
-export type PreviewStep = "enter" | "answer" | "board";
-
-export function previewStepsFor(contestType: string | undefined): PreviewStep[] {
-  return ["enter", "answer", ...(contestType === "coding" ? (["board"] as const) : [])];
-}
-
-const PAGE_STEP: Record<PreviewPage, PreviewStep> = { home: "enter", enter: "enter", check: "answer", paper: "answer", board: "board" };
-
-/** The step a student page belongs to. */
-export function previewStepOf(page: PreviewPage): PreviewStep {
-  return PAGE_STEP[page];
-}
-
-/** The page a step starts on; answering starts at the pre-exam check only when the exam has one. */
-export function previewStepStart(step: PreviewStep, cheatDetectionEnabled: boolean): PreviewPage {
-  if (step === "answer") return cheatDetectionEnabled ? "check" : "paper";
-  return step;
-}
-
-/** The student page a setting shows up on. */
-export function previewPageFor(focus: SettingFocus, contestType: string | undefined): PreviewPage {
-  const page = PREVIEW_PAGE[focus];
-  return previewPagesFor(contestType).includes(page) ? page : "home";
-}
-
-type PublishDraftFields = {
-  name: string; description: string; rules: string; startTime: string; endTime: string;
-  attendanceCheckEnabled: boolean; attendancePhotoPolicy: string; cheatDetectionEnabled: boolean; webcamRequired: boolean;
-  allowMultipleJoins: boolean; scoreboardVisibleDuringContest: boolean; expandQuestionNumbers: boolean;
-};
-
-const FIELD_SETTING: [keyof PublishDraftFields, SettingFocus][] = [
-  ["name", "name"], ["description", "description"], ["rules", "rules"], ["startTime", "schedule"], ["endTime", "schedule"],
-  ["cheatDetectionEnabled", "cheat"], ["webcamRequired", "webcam"], ["attendanceCheckEnabled", "attendance"],
-  ["attendancePhotoPolicy", "attendance"], ["allowMultipleJoins", "rejoin"], ["scoreboardVisibleDuringContest", "scoreboard"],
-  ["expandQuestionNumbers", "numbering"],
-];
-
-/** The setting an edit touched, so the preview can turn to it; anti-cheat wins when turning it off also clears the webcam. */
-export function changedSetting(before: PublishDraftFields, after: PublishDraftFields): SettingFocus | null {
-  return FIELD_SETTING.find(([field]) => before[field] !== after[field])?.[1] ?? null;
+/** The block that holds what a draft still lacks. */
+export function blockForBlocker(blocker: "questions" | "issues" | "schedule"): PrepareBlockKey {
+  return blocker === "schedule" ? "schedule" : "paper";
 }

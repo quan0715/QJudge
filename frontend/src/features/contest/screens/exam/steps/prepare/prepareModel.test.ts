@@ -6,19 +6,13 @@ import {
   buildPaperBreakdown,
   buildPaperTiles,
   buildPrepareReadiness,
-  buildPrepareSteps,
   canUnpublish,
   issueQuestions,
-  parseSettingFocus,
-  previewPageFor,
-  previewStepOf,
-  previewStepStart,
-  previewStepsFor,
-  changedSetting,
   plainPromptPreview,
   startCountdown,
   buildPrepareStage,
-  scoreByGroup,
+  blockForBlocker,
+  parsePrepareBlock,
 } from "./prepareModel";
 
 describe("buildPrepareReadiness", () => {
@@ -189,26 +183,6 @@ describe("prepare path model", () => {
     ]);
   });
 
-  describe("buildPrepareSteps", () => {
-    const readiness = (tone: "done" | "warning" | "blocking") =>
-      ({ checks: [{ key: "schedule", tone }] }) as unknown as Parameters<typeof buildPrepareSteps>[0]["readiness"];
-
-    it.each([
-      [{ questionCount: 0, issueCount: 0, readiness: readiness("blocking"), status: "draft" }, "paper"],
-      [{ questionCount: 5, issueCount: 2, readiness: readiness("done"), status: "draft" }, "paper"],
-      [{ questionCount: 5, issueCount: 0, readiness: readiness("blocking"), status: "draft" }, "schedule"],
-      [{ questionCount: 5, issueCount: 0, readiness: readiness("warning"), status: "draft" }, "schedule"],
-      [{ questionCount: 5, issueCount: 0, readiness: readiness("done"), status: "draft" }, "publish"],
-      [{ questionCount: 5, issueCount: 1, readiness: readiness("done"), status: "published" }, "paper"],
-      [{ questionCount: 5, issueCount: 0, readiness: readiness("done"), status: "published" }, null],
-    ] as const)("marks the first unfinished step as current (%#)", (input, current) => {
-      const steps = buildPrepareSteps(input);
-      expect(steps.current).toBe(current);
-      expect(steps.done.rules).toBe(true);
-      expect(steps.done.publish).toBe(input.status !== "draft");
-    });
-  });
-
   it("startCountdown splits the time left into days, hours and minutes", () => {
     const now = Date.parse("2026-05-01T00:00:00.000Z");
     expect(startCountdown("2026-05-03T03:05:00.000Z", now)).toEqual({ days: 2, hours: 3, minutes: 5 });
@@ -221,65 +195,6 @@ describe("prepare path model", () => {
     expect(canUnpublish("published", "2026-05-02T00:00:00.000Z", now)).toBe(true);
     expect(canUnpublish("published", "2026-04-30T00:00:00.000Z", now)).toBe(false);
     expect(canUnpublish("draft", "2026-05-02T00:00:00.000Z", now)).toBe(false);
-  });
-});
-
-describe("parseSettingFocus", () => {
-  it.each(["schedule", "cheat", "webcam", "attendance", "rejoin", "scoreboard", "numbering", "name", "description", "rules"])("accepts %s", (value) => {
-    expect(parseSettingFocus(value)).toBe(value);
-  });
-
-  it.each([null, "", "bogus"])("ignores %s", (value) => {
-    expect(parseSettingFocus(value)).toBeNull();
-  });
-});
-
-describe("previewPageFor", () => {
-  it.each([
-    ["schedule", "home"], ["name", "home"], ["description", "home"], ["rules", "home"],
-    ["cheat", "check"], ["webcam", "check"], ["attendance", "check"],
-    ["rejoin", "enter"], ["numbering", "paper"],
-  ] as const)("shows %s on the %s page", (focus, page) => {
-    expect(previewPageFor(focus, "paper_exam")).toBe(page);
-  });
-
-  it("shows the scoreboard only where an exam has one", () => {
-    expect(previewPageFor("scoreboard", "coding")).toBe("board");
-    expect(previewPageFor("scoreboard", "paper_exam")).toBe("home");
-  });
-});
-
-describe("changedSetting", () => {
-  const before = {
-    name: "期中考", description: "", rules: "", startTime: "a", endTime: "b",
-    attendanceCheckEnabled: false, attendancePhotoPolicy: "room", cheatDetectionEnabled: true, webcamRequired: true,
-    allowMultipleJoins: false, scoreboardVisibleDuringContest: false, expandQuestionNumbers: false,
-  } as Parameters<typeof changedSetting>[0];
-
-  it.each([
-    [{ name: "期末考" }, "name"], [{ endTime: "c" }, "schedule"], [{ webcamRequired: false }, "webcam"],
-    [{ attendancePhotoPolicy: "room_and_selfie" }, "attendance"], [{ expandQuestionNumbers: true }, "numbering"],
-    [{ rules: "- x" }, "rules"], [{ scoreboardVisibleDuringContest: true }, "scoreboard"],
-  ] as const)("names the setting %o changed", (change, focus) => {
-    expect(changedSetting(before, { ...before, ...change })).toBe(focus);
-  });
-
-  it("names nothing when nothing changed", () => {
-    expect(changedSetting(before, { ...before })).toBeNull();
-  });
-});
-
-describe("preview steps", () => {
-  it("groups the student pages into entering and answering", () => {
-    expect(["home", "enter", "check", "paper", "board"].map((page) => previewStepOf(page as never))).toEqual(["enter", "enter", "answer", "answer", "board"]);
-    expect(previewStepsFor("paper_exam")).toEqual(["enter", "answer"]);
-    expect(previewStepsFor("coding")).toEqual(["enter", "answer", "board"]);
-  });
-
-  it("starts answering at the pre-exam check only when the exam has one", () => {
-    expect(previewStepStart("answer", true)).toBe("check");
-    expect(previewStepStart("answer", false)).toBe("paper");
-    expect(previewStepStart("enter", true)).toBe("enter");
   });
 });
 
@@ -311,10 +226,16 @@ describe("buildPrepareStage", () => {
   });
 });
 
-describe("scoreByGroup", () => {
-  it("adds up each group's score in the order the groups first appear", () => {
-    const tile = (group: string, score: number) => ({ id: group + score, label: "", group, score, counted: true, issues: [] });
-    expect(scoreByGroup([tile("essay", 10), tile("short_answer", 4), tile("essay", 6)]))
-      .toEqual([{ group: "essay", score: 16, count: 2 }, { group: "short_answer", score: 4, count: 1 }]);
+describe("prepare blocks", () => {
+  it("reads a block from the address and ignores one it does not know", () => {
+    expect(parsePrepareBlock("venue")).toBe("venue");
+    expect(parsePrepareBlock("bogus")).toBeNull();
+    expect(parsePrepareBlock(null)).toBeNull();
+  });
+
+  it("opens the paper for questions to add or fix, and the window for a missing time", () => {
+    expect(blockForBlocker("questions")).toBe("paper");
+    expect(blockForBlocker("issues")).toBe("paper");
+    expect(blockForBlocker("schedule")).toBe("schedule");
   });
 });

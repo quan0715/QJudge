@@ -3,7 +3,13 @@ import type { PrepareStage } from "./prepareModel";
 import styles from "./PrepareOverview.module.scss";
 
 /** Where the exam stands as one line at the top of the overview: a draft and what it lacks, or a published exam and its clock. */
-export function StageLine({ stage }: { stage: PrepareStage }) {
+type StageLineProps = {
+  stage: PrepareStage;
+  /** Opens the block that holds what a draft lacks. */
+  onJump(blocker: "questions" | "issues" | "schedule"): void;
+};
+
+export function StageLine({ stage, onJump }: StageLineProps) {
   const { t } = useTranslation("contest");
   const k = (key: string, fallback: string, options?: Record<string, unknown>) => t("examWorkspace.prepare.stage." + key, fallback, options);
   const left = (value: { days: number; hours: number; minutes: number }) => value.days > 0
@@ -25,7 +31,13 @@ export function StageLine({ stage }: { stage: PrepareStage }) {
   return (
     <p className={styles.stage} data-stage={stage.kind} data-blocked={stage.kind === "draft" && stage.blocker !== null || undefined}>
       <span className={styles.stageName}>{name}</span>
-      {detail && <span className={styles.stageDetail}>{detail}</span>}
+      {detail && (
+        <span className={styles.stageDetail}>
+          {stage.kind === "draft" && stage.blocker
+            ? <button type="button" data-navigation="" className={styles.stageJump} onClick={() => onJump(stage.blocker!)}>{detail}</button>
+            : detail}
+        </span>
+      )}
     </p>
   );
 }
