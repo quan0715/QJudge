@@ -50,7 +50,7 @@ const group = (name: string) => screen.getByRole("region", { name });
 
 it("puts what students read above the time, and the time above the room", () => {
   render(<Harness settings={fakeSettings()} />);
-  expect(screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent)).toEqual(["學生須知", "時間", "作答環境"]);
+  expect(screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent)).toEqual(["學生須知", "時段", "作答環境"]);
 });
 
 it("edits each setting in place, with its value shown only once", () => {
@@ -67,7 +67,7 @@ it("edits each setting in place, with its value shown only once", () => {
 it("opens the calendar for the endpoint the teacher picks", () => {
   const onFocus = vi.fn();
   render(<Harness settings={fakeSettings({ startTime: "", endTime: "" })} onFocus={onFocus} />);
-  expect(within(group("時間")).getAllByText("未設定")).toHaveLength(2);
+  expect(within(group("時段")).getAllByText("未設定")).toHaveLength(2);
   expect(screen.queryByRole("grid")).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: /^結束時間/ }));
   expect(onFocus).toHaveBeenLastCalledWith("schedule");

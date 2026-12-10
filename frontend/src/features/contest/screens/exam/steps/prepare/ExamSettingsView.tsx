@@ -75,9 +75,9 @@ export function ExamSettingsView({ contest, settings, focus, onFocus }: ExamSett
         </section>
 
         <section aria-labelledby="settings-time">
-          <h2 id="settings-time" className={styles.group}>{path("groupTime", "時間")}</h2>
+          <h2 id="settings-time" className={styles.group}>{path("schedule", "時段")}</h2>
           <div className={styles.cells}>
-            <SettingCell wide label={path("schedule", "時段")} {...focusProps("schedule")}>
+            <SettingCell wide hideLabel label={path("schedule", "時段")} {...focusProps("schedule")}>
               <ScheduleEditor startInput={settings.startInput} endInput={settings.endInput} invalid={invalid}
                 duration={minutes !== null && minutes > 0 ? formatExamDuration(minutes, t) : undefined}
                 open={focus === "schedule"} onOpen={() => onFocus("schedule")}
@@ -102,10 +102,10 @@ export function ExamSettingsView({ contest, settings, focus, onFocus }: ExamSett
             </SettingCell>
             <SettingCell label={t("settings.allowMultipleJoins", "允許斷線重入")} {...focusProps("rejoin")}
               toggle={{ checked: draft.allowMultipleJoins, onChange: (checked) => set("allowMultipleJoins", checked, true) }} />
-            <SettingCell label={t("examWorkspace.publish.scoreboard", "考中顯示排行榜")} {...focusProps("scoreboard")}
+            <SettingCell wide label={t("examWorkspace.publish.scoreboard", "考中顯示排行榜")} {...focusProps("scoreboard")}
               toggle={{ checked: draft.scoreboardVisibleDuringContest, onChange: (checked) => set("scoreboardVisibleDuringContest", checked, true) }} />
             {isPaper && (
-              <SettingCell label={t("settings.questionNumbering", "題號")} {...focusProps("numbering")}>
+              <SettingCell wide inline label={t("settings.questionNumbering", "題號")} {...focusProps("numbering")}>
                 {segment(t("settings.questionNumbering", "題號"), [
                   { value: false, label: "1(a). 1(b)." },
                   { value: true, label: "1. 2. 3." },

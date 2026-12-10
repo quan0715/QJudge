@@ -50,6 +50,11 @@
 }
 
 .stage {
+  display: flex;
+  flex: 1;
+  justify-content: center;
+  align-items: flex-start;
+  min-height: 0;
   padding: var(--qj-space-4) var(--qj-space-5) var(--qj-space-5);
 }
 

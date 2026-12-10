@@ -12,22 +12,29 @@ type SettingCellProps = {
   toggle?: { checked: boolean; disabled?: boolean; onChange(checked: boolean): void };
   /** The setting's own controls, edited in place. */
   children?: ReactNode;
+  /** Small controls, such as a short choice, sit on the label's line instead of below it. */
+  inline?: boolean;
+  /** The section's heading already names the setting. */
+  hideLabel?: boolean;
 };
 
 /** One setting as a cell: its name, its switch, and its controls in place, so its value shows only once. */
-export function SettingCell({ label, wide = false, focused, onFocus, toggle, children }: SettingCellProps) {
+export function SettingCell({ label, wide = false, focused, onFocus, toggle, children, inline = false, hideLabel = false }: SettingCellProps) {
   return (
     <div className={styles.cell} data-wide={wide || undefined} data-focused={focused || undefined} data-off={toggle?.disabled || undefined}
       onFocusCapture={onFocus} onClick={onFocus}>
-      <div className={styles.cellHead}>
-        <span className={styles.cellLabel} aria-hidden={toggle || children ? true : undefined}>{label}</span>
-        {toggle && (
-          <span className={styles.cellSwitch}>
-            <Switch label={label} checked={toggle.checked} disabled={toggle.disabled} onChange={toggle.onChange} />
-          </span>
-        )}
-      </div>
-      {children && <div className={styles.cellEditor}>{children}</div>}
+      {!hideLabel && (
+        <div className={styles.cellHead}>
+          <span className={styles.cellLabel} aria-hidden={toggle || children ? true : undefined}>{label}</span>
+          {toggle && (
+            <span className={styles.cellSwitch}>
+              <Switch label={label} checked={toggle.checked} disabled={toggle.disabled} onChange={toggle.onChange} />
+            </span>
+          )}
+          {inline && children && <span className={styles.cellAside}>{children}</span>}
+        </div>
+      )}
+      {!inline && children && <div className={styles.cellEditor} data-bare={hideLabel || undefined}>{children}</div>}
     </div>
   );
 }

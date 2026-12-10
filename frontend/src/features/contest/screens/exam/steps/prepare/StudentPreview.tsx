@@ -49,7 +49,9 @@ function sendTo(frame: HTMLIFrameElement | null, path: string) {
 }
 
 /** The student pages are laid out at a laptop's size, then scaled to fit beside the settings. */
-const SCREEN = { width: 1280, height: 800 };
+const SCREEN = { width: 1280, height: 800, minHeight: 640 };
+/** The browser bar drawn above the frame. */
+const CHROME = 28;
 
 /** The real student pages in one frame, showing the unsaved settings: the teacher walks through them as a student would, the tabs jump ahead, and nothing is saved. */
 export function StudentPreview({ draft, contestType, page, onPage }: StudentPreviewProps) {
@@ -57,7 +59,8 @@ export function StudentPreview({ draft, contestType, page, onPage }: StudentPrev
   const { classroomId = "", contestId = "" } = useParams();
   const frame = useRef<HTMLIFrameElement>(null);
   const stage = useRef<HTMLDivElement>(null);
-  const [scale, setScale] = useState(0.5);
+  const [view, setView] = useState({ scale: 0.5, height: SCREEN.height });
+  const { scale } = view;
   const latest = useRef(draft);
   const label = (key: PreviewStep) => t("examWorkspace.prepare.preview.step." + key, STEP_FALLBACK[key]);
   const studentSees = t("examWorkspace.prepare.path.studentSees", "學生看到");
@@ -96,7 +99,12 @@ export function StudentPreview({ draft, contestType, page, onPage }: StudentPrev
   useEffect(() => {
     const element = stage.current;
     if (!element || typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(([entry]) => setScale(Math.min(1, entry.contentRect.width / SCREEN.width)));
+    // A laptop-wide screen scaled to the column's width, as tall as the column allows, so the frame fills the room.
+    const observer = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect;
+      const next = Math.max(0.2, Math.min(1, width / SCREEN.width));
+      setView({ scale: next, height: Math.max(SCREEN.minHeight, Math.floor((height - CHROME) / next)) });
+    });
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
@@ -118,11 +126,11 @@ export function StudentPreview({ draft, contestType, page, onPage }: StudentPrev
         </div>
       </div>
       <div ref={stage} className={styles.stage}>
-        <div className={styles.device} style={{ height: SCREEN.height * scale + 28 }}>
+        <div className={styles.device} style={{ width: SCREEN.width * scale, height: view.height * scale + CHROME }}>
           <div className={styles.chrome} aria-hidden="true"><i /><i /><i /><span>q-judge.com</span></div>
-          <div className={styles.viewport} style={{ height: SCREEN.height * scale }}>
+          <div className={styles.viewport} style={{ height: view.height * scale }}>
             <iframe ref={frame} name={EXAM_PREVIEW_FRAME} src={src} title={studentSees} className={styles.frame}
-              style={{ width: SCREEN.width, height: SCREEN.height, transform: `scale(${scale})` }} />
+              style={{ width: SCREEN.width, height: view.height, transform: `scale(${scale})` }} />
           </div>
         </div>
       </div>
