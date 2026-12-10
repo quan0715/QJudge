@@ -89,3 +89,15 @@ it("adds nothing under the name but an open appeal", () => {
   expect(within(rowOf("Student d")).getByText("examWorkspace.results.appealMark")).toBeInTheDocument();
   expect(within(rowOf("Student a")).queryByText(/appealMark|pendingMark|pendingCount|studentCounts/)).not.toBeInTheDocument();
 });
+
+it("shows each total with its share of the full score instead of repeating the full score", () => {
+  render(<StudentList {...props()} />);
+  expect(within(rowOf("Student c")).getByText("40%")).toBeInTheDocument();
+  expect(within(rowOf("Student c")).queryByText(/\/ 250/)).not.toBeInTheDocument();
+  expect(within(rowOf("Student b")).queryByText(/%/)).not.toBeInTheDocument();
+});
+
+it("drops the share when the full score is 100, where it would repeat the total", () => {
+  render(<StudentList {...props({ maxTotal: 100 })} />);
+  expect(within(rowOf("Student c")).queryByText(/%/)).not.toBeInTheDocument();
+});

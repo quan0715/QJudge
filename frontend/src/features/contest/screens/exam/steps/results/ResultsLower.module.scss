@@ -309,10 +309,13 @@ $ease-out: cubic-bezier(0.2, 0, 0, 1);
   font-weight: 200;
   font-variant-numeric: tabular-nums;
   text-align: right;
+  white-space: nowrap;
   color: var(--qj-text);
 
   small {
-    margin-left: 4px;
+    display: inline-block;
+    min-width: 4ch;
+    margin-left: 8px;
     font-size: 12px;
     color: var(--qj-text-muted);
   }

@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { formatScoreCompact } from "@/shared/utils/scoreFormat";
 import { AnswerStrip, OutcomeLegend } from "./OutcomeBar";
 import { DASH, totalText, useStudentOrder } from "./resultsView";
-import { cellKey, studentOutcomes, type ResultsData, type ResultsStudent } from "./resultsModel";
+import { cellKey, studentOutcomes, studentRate, type ResultsData, type ResultsStudent } from "./resultsModel";
 import styles from "./ResultsLower.module.scss";
 
 export type StudentViewProps = {
@@ -43,6 +43,7 @@ export function StudentList({ data, maxTotal, coding, appealing, usernames, sele
           const outcomes = studentOutcomes(student.id, data);
           const username = usernames.get(student.id);
           const appeal = appealing.has(student.id);
+          const rate = studentRate(student.total, maxTotal);
           return (
               <li key={student.id} className={[styles.row, styles.studentRow].join(" ")} data-hl={highlight === student.id || undefined}
                 data-selected={selected === student.id || undefined}
@@ -61,7 +62,11 @@ export function StudentList({ data, maxTotal, coding, appealing, usernames, sele
                 </span>
                 <AnswerStrip outcomes={outcomes} labels={stripLabels(student, data)}
                   onCell={onOpenCell ? (cell) => onOpenCell(data.questions[cell].id, student.id) : undefined} />
-                <span className={styles.rowScore}>{totalText(student.total)}<small>/ {formatScoreCompact(maxTotal)}</small></span>
+                {/* Every row shares the full score, so its share says more than repeating it; out of 100 the share is the total itself. */}
+                <span className={styles.rowScore}>
+                  {totalText(student.total)}
+                  {rate !== null && maxTotal !== 100 && <small>{Math.round(rate * 100)}%</small>}
+                </span>
               </li>
           );
         })}
