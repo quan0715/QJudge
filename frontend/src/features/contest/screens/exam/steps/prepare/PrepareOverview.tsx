@@ -11,13 +11,12 @@ import { MoreMenu, type MoreAction } from "./MoreMenu";
 import { PaperStep } from "./PaperStep";
 import {
   buildCodingBreakdown,
-  buildCodingScoreBars,
+  buildCodingTiles,
   buildPaperBreakdown,
-  buildPaperScoreBars,
+  buildPaperTiles,
   buildPrepareReadiness,
   buildPrepareSteps,
   canUnpublish,
-  groupScoreBars,
   issueQuestions,
   startCountdown,
 } from "./prepareModel";
@@ -50,8 +49,7 @@ export function PrepareOverview({ contest, paper, now }: PrepareOverviewProps) {
 
   const isPaper = contest.contestType === "paper_exam";
   const issues = paper ? getExamPublishIssueItems(paper.questions) : null;
-  const bars = paper ? buildPaperScoreBars(paper.questions, issues ?? []) : isPaper ? [] : buildCodingScoreBars(contest.problems ?? []);
-  const groups = groupScoreBars(bars);
+  const tiles = paper ? buildPaperTiles(paper.questions, issues ?? []) : isPaper ? [] : buildCodingTiles(contest.problems ?? []);
   const breakdown = paper ? buildPaperBreakdown(paper.questions) : isPaper ? null : buildCodingBreakdown(contest.problems ?? []);
   const count = breakdown?.count ?? contest.examQuestionsCount ?? 0;
   const readiness = buildPrepareReadiness({
@@ -63,7 +61,7 @@ export function PrepareOverview({ contest, paper, now }: PrepareOverviewProps) {
     issues,
     nowMs: now,
   });
-  const built = buildPrepareSteps({ questionCount: count, issueCount: issueQuestions(bars).length, readiness, status: contest.status });
+  const built = buildPrepareSteps({ questionCount: count, issueCount: issueQuestions(tiles).length, readiness, status: contest.status });
   // Until the paper loads its fixes are unknown, so the paper is not called done.
   const steps = isPaper && !paper
     ? { done: { ...built.done, paper: false }, current: "paper" as const }
@@ -122,7 +120,7 @@ export function PrepareOverview({ contest, paper, now }: PrepareOverviewProps) {
         </div>
       )}
 
-      <PaperStep contestType={contest.contestType} count={count} totalScore={breakdown?.totalScore ?? 0} bars={bars} groups={groups}
+      <PaperStep contestType={contest.contestType} count={count} totalScore={breakdown?.totalScore ?? 0} tiles={tiles}
         done={steps.done.paper} current={steps.current === "paper"} onCompose={compose} />
       <ScheduleStep settings={settings} done={steps.done.schedule} current={steps.current === "schedule"}
         countdown={isDraft ? null : startCountdown(draft.startTime, now)} endsInPast={readiness.endsInPast}

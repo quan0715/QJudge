@@ -323,7 +323,6 @@
         "editQuestions": "問題を編集",
         "questionsUnit": "問",
         "startComposing": "作問を始める",
-        "chartTitle": "問題ごとの配点",
         "nextIssue": "第 {{label}} 問 {{kinds}}",
         "moreIssues": "残り {{count}} 問",
         "fixThis": "この問題を修正",
@@ -333,7 +332,8 @@
         "notPublished": "未公開",
         "needSchedule": "日時を設定すると公開できます",
         "endsInPast": "終了時刻を過ぎています",
-        "unpublishStarted": "試験が始まったため、公開を取り消せません"
+        "unpublishStarted": "試験が始まったため、公開を取り消せません",
+        "tilesTitle": "問題番号"
       }
     },
     "topBar": {

@@ -48,20 +48,19 @@
 }
 
 .paper {
-  display: grid;
-  grid-template-columns: minmax(160px, 220px) minmax(0, 1fr);
-  gap: var(--qj-space-6);
-  align-items: end;
   margin-top: var(--qj-space-3);
-
-  @media (max-width: 1056px) {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--qj-space-4);
-  }
 }
 
 .lead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--qj-space-2) var(--qj-space-5);
   min-width: 0;
+
+  .meta {
+    margin: 0;
+  }
 }
 
 .figure {

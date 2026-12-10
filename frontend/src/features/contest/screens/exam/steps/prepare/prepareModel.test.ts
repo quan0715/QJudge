@@ -2,13 +2,12 @@ import { describe, expect, it } from "vitest";
 import type { ContestProblemSummary, ExamQuestion } from "@/core/entities/contest.entity";
 import {
   buildCodingBreakdown,
-  buildCodingScoreBars,
+  buildCodingTiles,
   buildPaperBreakdown,
-  buildPaperScoreBars,
+  buildPaperTiles,
   buildPrepareReadiness,
   buildPrepareSteps,
   canUnpublish,
-  groupScoreBars,
   issueQuestions,
   plainPromptPreview,
   startCountdown,
@@ -137,28 +136,22 @@ describe("prepare path model", () => {
   const q = (id: string, order: number, extra: Partial<ExamQuestion> = {}): ExamQuestion =>
     ({ id, questionType: "single_choice", prompt: id, options: ["A", "B"], correctAnswer: 0, score: 10, order, ...extra }) as ExamQuestion;
 
-  it("buildPaperScoreBars orders by paper order and labels with the paper numbering", () => {
-    const bars = buildPaperScoreBars([q("late", 1), q("early", 0)], []);
+  it("buildPaperTiles orders by paper order and labels with the paper numbering", () => {
+    const bars = buildPaperTiles([q("late", 1), q("early", 0)], []);
     expect(bars.map((bar) => [bar.id, bar.label])).toEqual([["early", "1"], ["late", "2"]]);
   });
 
-  it("buildPaperScoreBars scales to the highest counted score", () => {
-    const bars = buildPaperScoreBars([q("a", 0, { score: 10 }), q("b", 1, { score: 40 })], []);
-    expect(bars.map((bar) => bar.share)).toEqual([0.25, 1]);
-    expect(bars.every((bar) => bar.counted)).toBe(true);
-  });
-
-  it("buildPaperScoreBars keeps excluded and zero-score questions uncounted", () => {
-    const bars = buildPaperScoreBars([
+  it("buildPaperTiles keeps excluded and zero-score questions uncounted", () => {
+    const bars = buildPaperTiles([
       q("a", 0, { score: 20 }),
       q("b", 1, { score: 30, scorePolicy: "excluded" }),
       q("c", 2, { score: 0 }),
     ], []);
-    expect(bars.map((bar) => [bar.counted, bar.share])).toEqual([[true, 1], [false, 0], [false, 0]]);
+    expect(bars.map((bar) => bar.counted)).toEqual([true, false, false]);
   });
 
-  it("buildPaperScoreBars merges both issue kinds of one question", () => {
-    const bars = buildPaperScoreBars([q("a", 0)], [
+  it("buildPaperTiles merges both issue kinds of one question", () => {
+    const bars = buildPaperTiles([q("a", 0)], [
       { questionId: "a", kind: "missingAnswer", field: "answer" },
       { questionId: "a", kind: "defaultContent", field: "prompt" },
     ]);
@@ -166,7 +159,7 @@ describe("prepare path model", () => {
   });
 
   it("issueQuestions lists one entry per question in paper order", () => {
-    const bars = buildPaperScoreBars([q("q1", 0), q("q2", 1), q("q3", 2)], [
+    const bars = buildPaperTiles([q("q1", 0), q("q2", 1), q("q3", 2)], [
       { questionId: "q3", kind: "missingAnswer", field: "answer" },
       { questionId: "q1", kind: "defaultContent", field: "prompt" },
       { questionId: "q1", kind: "missingAnswer", field: "answer" },
@@ -177,26 +170,14 @@ describe("prepare path model", () => {
     ]);
   });
 
-  it("buildCodingScoreBars groups by difficulty and labels with the problem label", () => {
-    const bars = buildCodingScoreBars([
+  it("buildCodingTiles groups by difficulty and labels with the problem label", () => {
+    const bars = buildCodingTiles([
       { id: "p1", problemId: "1", label: "A", title: "a", difficulty: "Hard", maxScore: 30 },
       { id: "p2", problemId: "2", label: "B", title: "b", maxScore: 60 },
     ] as ContestProblemSummary[]);
-    expect(bars.map((bar) => [bar.label, bar.group, bar.score, bar.share])).toEqual([
-      ["A", "hard", 30, 0.5],
-      ["B", "unset", 60, 1],
-    ]);
-  });
-
-  it("groupScoreBars merges adjacent bars of one group", () => {
-    const bars = buildPaperScoreBars([
-      q("a", 0, { score: 5 }),
-      q("b", 1, { score: 7 }),
-      q("c", 2, { questionType: "essay", score: 20 }),
-    ], []);
-    expect(groupScoreBars(bars)).toEqual([
-      { key: "single_choice", first: "1", last: "2", count: 2, score: 12 },
-      { key: "essay", first: "3", last: "3", count: 1, score: 20 },
+    expect(bars.map((bar) => [bar.label, bar.group, bar.score])).toEqual([
+      ["A", "hard", 30],
+      ["B", "unset", 60],
     ]);
   });
 

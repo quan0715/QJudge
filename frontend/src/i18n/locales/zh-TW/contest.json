@@ -323,7 +323,6 @@
         "editQuestions": "編輯題目",
         "questionsUnit": "題",
         "startComposing": "開始出題",
-        "chartTitle": "每題配分",
         "nextIssue": "第 {{label}} 題 {{kinds}}",
         "moreIssues": "還有 {{count}} 題",
         "fixThis": "修正這題",
@@ -333,7 +332,8 @@
         "notPublished": "尚未發布",
         "needSchedule": "設定時段後才能發布",
         "endsInPast": "結束時間已過",
-        "unpublishStarted": "考試已開始，不能取消發布"
+        "unpublishStarted": "考試已開始，不能取消發布",
+        "tilesTitle": "題號"
       }
     },
     "topBar": {

@@ -177,23 +177,14 @@ export function plainPromptPreview(prompt: string, maxLength = 72): string {
 
 export type IssueKind = ExamPublishIssueKind;
 
-/** One column of the score chart: a question or problem, its share of the highest score, and what still needs fixing. */
-export interface ScoreBar {
+/** One tile of the paper: a question or problem, its type or difficulty, its score, and what still needs fixing. */
+export interface PaperTile {
   id: string;
   label: string;
   group: string;
   score: number;
-  share: number;
   counted: boolean;
   issues: IssueKind[];
-}
-
-export interface ScoreBarGroup {
-  key: string;
-  first: string;
-  last: string;
-  count: number;
-  score: number;
 }
 
 export interface IssueQuestion {
@@ -202,12 +193,7 @@ export interface IssueQuestion {
   kinds: IssueKind[];
 }
 
-function withShares(bars: Omit<ScoreBar, "share">[]): ScoreBar[] {
-  const top = Math.max(0, ...bars.filter((bar) => bar.counted).map((bar) => bar.score));
-  return bars.map((bar) => ({ ...bar, share: bar.counted && top > 0 ? bar.score / top : 0 }));
-}
-
-export function buildPaperScoreBars(questions: ExamQuestion[], issues: ExamPublishIssueItem[]): ScoreBar[] {
+export function buildPaperTiles(questions: ExamQuestion[], issues: ExamPublishIssueItem[]): PaperTile[] {
   const sorted = [...questions].sort((a, b) => a.order - b.order);
   const labels = buildPaperQuestionLabels(sorted);
   const kinds = new Map<string, IssueKind[]>();
@@ -216,7 +202,7 @@ export function buildPaperScoreBars(questions: ExamQuestion[], issues: ExamPubli
     if (!list.includes(issue.kind)) list.push(issue.kind);
     kinds.set(issue.questionId, list);
   }
-  return withShares(sorted.map((question) => {
+  return sorted.map((question) => {
     const score = question.score ?? 0;
     return {
       id: question.id,
@@ -226,15 +212,15 @@ export function buildPaperScoreBars(questions: ExamQuestion[], issues: ExamPubli
       counted: question.scorePolicy !== "excluded" && score > 0,
       issues: kinds.get(question.id) ?? [],
     };
-  }));
+  });
 }
 
-export function buildCodingScoreBars(problems: ContestProblemSummary[]): ScoreBar[] {
+export function buildCodingTiles(problems: ContestProblemSummary[]): PaperTile[] {
   const sorted = problems
     .map((problem, index) => ({ problem, index }))
     .sort((a, b) => (a.problem.order ?? a.index) - (b.problem.order ?? b.index))
     .map(({ problem }) => problem);
-  return withShares(sorted.map((problem) => {
+  return sorted.map((problem) => {
     const raw = problem.difficulty?.toLowerCase();
     const score = problem.maxScore ?? 0;
     return {
@@ -245,27 +231,11 @@ export function buildCodingScoreBars(problems: ContestProblemSummary[]): ScoreBa
       counted: score > 0,
       issues: [],
     };
-  }));
+  });
 }
 
-export function groupScoreBars(bars: ScoreBar[]): ScoreBarGroup[] {
-  const groups: ScoreBarGroup[] = [];
-  for (const bar of bars) {
-    const last = groups[groups.length - 1];
-    const score = bar.counted ? bar.score : 0;
-    if (last && last.key === bar.group) {
-      last.last = bar.label;
-      last.count += 1;
-      last.score = roundScore(last.score + score);
-    } else {
-      groups.push({ key: bar.group, first: bar.label, last: bar.label, count: 1, score: roundScore(score) });
-    }
-  }
-  return groups;
-}
-
-export function issueQuestions(bars: ScoreBar[]): IssueQuestion[] {
-  return bars.filter((bar) => bar.issues.length > 0).map((bar) => ({ id: bar.id, label: bar.label, kinds: bar.issues }));
+export function issueQuestions(tiles: PaperTile[]): IssueQuestion[] {
+  return tiles.filter((tile) => tile.issues.length > 0).map((tile) => ({ id: tile.id, label: tile.label, kinds: tile.issues }));
 }
 
 export type PrepareStepKey = "paper" | "schedule" | "rules" | "publish";

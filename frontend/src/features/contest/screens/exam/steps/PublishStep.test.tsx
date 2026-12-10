@@ -143,7 +143,7 @@ it("walks the four steps in order and marks the first unfinished one", async () 
   expect(step("時段")).not.toHaveAttribute("aria-current");
 });
 
-it("leads the paper step with the count and one bar per question", async () => {
+it("leads the paper step with the count and one tile per question", async () => {
   renderPublish({ ...exam, ...future });
   const paper = step("試卷");
   await waitFor(() => expect(within(paper).getAllByRole("button", { name: /分/ })).toHaveLength(2));
@@ -164,7 +164,7 @@ it("offers one fix at a time in paper order", async () => {
   expect(screen.getByTestId("where")).toHaveTextContent("compose?edit_item=q2");
 });
 
-it("opens a flagged question from its bar", async () => {
+it("opens a flagged question from its tile", async () => {
   getPaper.mockResolvedValue(paperWith([paperQuestions[0], { ...paperQuestions[1], questionType: "single_choice", options: ["A", "B"], correctAnswer: null }]));
   renderPublish({ ...exam, ...future });
   fireEvent.click(await within(step("試卷")).findByRole("button", { name: /缺參考答案/ }));
@@ -254,7 +254,7 @@ it("opens one step for editing at a time", () => {
   expect(within(step("考場規則")).getByRole("switch", { name: "防作弊監控" })).toBeVisible();
 });
 
-it("opens the editor from a coding exam's bar", () => {
+it("opens the editor from a coding exam's tile", () => {
   const codingProblems: ContestProblemSummary[] = [
     { id: "p1", problemId: "cp1", label: "A", title: "Sum", maxScore: 100, difficulty: "easy" },
     { id: "p2", problemId: "cp2", label: "B", title: "Tree", maxScore: 200, difficulty: "hard" },
@@ -262,8 +262,8 @@ it("opens the editor from a coding exam's bar", () => {
   renderPublish({ ...exam, ...future, contestType: "coding", examQuestionsCount: 0, problems: codingProblems });
   const paper = step("題目");
   expect(within(paper).getByText(/滿分 300/)).toBeVisible();
-  expect(within(paper).getByText(/Hard B/)).toBeVisible();
-  fireEvent.click(within(paper).getByRole("button", { name: /Easy A/ }));
+  expect(within(paper).getByRole("button", { name: /^B.*Hard/ })).toBeVisible();
+  fireEvent.click(within(paper).getByRole("button", { name: /^A.*Easy/ }));
   expect(requestStep).toHaveBeenCalledWith("compose");
 });
 

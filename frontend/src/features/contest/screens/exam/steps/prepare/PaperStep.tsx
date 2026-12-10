@@ -3,9 +3,9 @@ import type { ContestType } from "@/core/entities/contest.entity";
 import { Button } from "@/shared/ui/kit";
 import { useQuestionTypeLabel, type QuestionKind } from "@/shared/ui/questionType";
 import { formatScoreCompact } from "@/shared/utils/scoreFormat";
-import { issueQuestions, type IssueKind, type ScoreBar, type ScoreBarGroup } from "./prepareModel";
+import { issueQuestions, type IssueKind, type PaperTile } from "./prepareModel";
 import { StepRow, StepToggle } from "./PrepareSteps";
-import { ScoreBars } from "./ScoreBars";
+import { PaperTiles } from "./PaperTiles";
 import styles from "./PrepareOverview.module.scss";
 
 const DIFFICULTY_FALLBACK: Record<string, string> = { easy: "Easy", medium: "Medium", hard: "Hard", unset: "未分級" };
@@ -14,16 +14,15 @@ type PaperStepProps = {
   contestType: ContestType;
   count: number;
   totalScore: number;
-  bars: ScoreBar[];
-  groups: ScoreBarGroup[];
+  tiles: PaperTile[];
   done: boolean;
   current: boolean;
   /** Opens one question in the editor, or the editor itself when no question is given. */
   onCompose(questionId?: string): void;
 };
 
-/** Step one: the paper in a big thin figure and a chart of every question's score, with the next question to fix under it. */
-export function PaperStep({ contestType, count, totalScore, bars, groups, done, current, onCompose }: PaperStepProps) {
+/** Step one: the paper in a big thin figure and a tile per question, with the next question to fix under it. */
+export function PaperStep({ contestType, count, totalScore, tiles, done, current, onCompose }: PaperStepProps) {
   const { t } = useTranslation("contest");
   const kindLabel = useQuestionTypeLabel();
   const isPaper = contestType === "paper_exam";
@@ -33,10 +32,10 @@ export function PaperStep({ contestType, count, totalScore, bars, groups, done, 
     kind === "missingAnswer"
       ? t("examWorkspace.prepare.issueMissingAnswer", "缺參考答案")
       : t("examWorkspace.prepare.issueDefaultContent", "預設題幹待修改");
-  const fixes = issueQuestions(bars);
+  const fixes = issueQuestions(tiles);
   const next = fixes[0];
-  const distribution = groups.reduce<Record<string, number>>((counts, group) => {
-    counts[group.key] = (counts[group.key] ?? 0) + group.count;
+  const distribution = tiles.reduce<Record<string, number>>((counts, tile) => {
+    counts[tile.group] = (counts[tile.group] ?? 0) + 1;
     return counts;
   }, {});
   const path = (key: string, fallback: string, options?: Record<string, unknown>) => t("examWorkspace.prepare.path." + key, fallback, options);
@@ -65,9 +64,8 @@ export function PaperStep({ contestType, count, totalScore, bars, groups, done, 
           <div className={styles.empty}>
             <Button kind="primary" data-navigation="" onClick={() => onCompose()}>{path("startComposing", "開始出題")}</Button>
           </div>
-        ) : bars.length > 0 && (
-          <ScoreBars bars={bars} groups={groups} label={path("chartTitle", "每題配分")}
-            groupLabel={groupLabel} issueLabel={issueLabel} onSelect={open} />
+        ) : tiles.length > 0 && (
+          <PaperTiles tiles={tiles} label={path("tilesTitle", "題號")} groupLabel={groupLabel} issueLabel={issueLabel} onSelect={open} />
         )}
       </div>
       {next && (

@@ -323,7 +323,6 @@
         "editQuestions": "Edit questions",
         "questionsUnit": "questions",
         "startComposing": "Start writing questions",
-        "chartTitle": "Score per question",
         "nextIssue": "Question {{label}}: {{kinds}}",
         "moreIssues": "{{count}} more",
         "fixThis": "Fix this",
@@ -333,7 +332,8 @@
         "notPublished": "Not published",
         "needSchedule": "Set the schedule to publish",
         "endsInPast": "The end time has passed",
-        "unpublishStarted": "The exam has started and can no longer be unpublished"
+        "unpublishStarted": "The exam has started and can no longer be unpublished",
+        "tilesTitle": "Questions"
       }
     },
     "topBar": {
