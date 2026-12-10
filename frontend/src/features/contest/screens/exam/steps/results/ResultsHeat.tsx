@@ -1,7 +1,7 @@
-import { Fragment, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { formatScoreCompact } from "@/shared/utils/scoreFormat";
-import { cellKey, fitColumnWidths, gradeBand, needsAttention, sortStudents, studentRate, type ResultsCell, type ResultsData, type ResultsQuestion, type ResultsStudent } from "./resultsModel";
+import { cellKey, fitColumnWidths, gradeBand, sortStudents, type ResultsCell, type ResultsData, type ResultsQuestion, type ResultsStudent } from "./resultsModel";
 import styles from "./ResultsHeat.module.scss";
 
 type ResultsHeatProps = {
@@ -10,7 +10,6 @@ type ResultsHeatProps = {
   /** Students whose appeal waits for the teacher. */
   appealing?: ReadonlySet<string>;
   /** The full score, for the attention line between rows. */
-  maxTotal: number;
   onOpenQuestion(questionId: string): void;
   onOpenStudent(studentId: string): void;
   /** The student open in the drawer, whose row stays marked. */
@@ -29,7 +28,7 @@ const CODING_SIZES = { preferred: 74, minimum: 58, narrowest: 40 };
 const FILL_MIN = 20;
 
 /** Students by questions as square cells that carry the score (paper) or the standings result (coding). */
-export function ResultsHeat({ data, ranked, appealing, maxTotal, onOpenQuestion, onOpenStudent, onOpenCell, selected, highlight, onHover }: ResultsHeatProps) {
+export function ResultsHeat({ data, ranked, appealing, onOpenQuestion, onOpenStudent, onOpenCell, selected, highlight, onHover }: ResultsHeatProps) {
   const { t } = useTranslation("contest");
   const coding = data.questions.some((question) => question.kind === "coding");
   const [weighed, setWeighed] = useState(false);
@@ -57,12 +56,6 @@ export function ResultsHeat({ data, ranked, appealing, maxTotal, onOpenQuestion,
       .map(({ question }) => question)
     : data.questions, [data.questions, byRate]);
   const students = useMemo(() => sortStudents(data.students), [data.students]);
-  const rate = (student: ResultsStudent) => studentRate(student.total, maxTotal);
-  const firstFlagged = students.findIndex((student) => needsAttention(rate(student)));
-  const firstFine = students.findIndex((student) => rate(student) !== null && !needsAttention(rate(student)));
-  const flagged = students.filter((student) => needsAttention(rate(student))).length;
-  const fine = students.filter((student) => rate(student) !== null && !needsAttention(rate(student))).length;
-  const span = (ranked ? 1 : 0) + 1 + questions.length + 1 + (coding ? 2 : 0) + 1;
   const fit = fitColumnWidths(questions, available, weighed, coding ? CODING_SIZES : PAPER_SIZES);
   const columnStyle = (questionId: string): CSSProperties | undefined => {
     const width = fit.widths.get(questionId);
@@ -143,16 +136,8 @@ export function ResultsHeat({ data, ranked, appealing, maxTotal, onOpenQuestion,
             </tr>
           </thead>
           <tbody>
-            {students.map((student, index) => (
-              <Fragment key={student.id}>
-              {(index === firstFlagged || index === firstFine) && (
-                <tr role="presentation" data-split={index === firstFlagged ? "attention" : "fine"} className={styles.split}>
-                  <td colSpan={span}>{index === firstFlagged
-                    ? t("examWorkspace.results.groupAttention", { count: flagged })
-                    : t("examWorkspace.results.groupFine", { count: fine })}</td>
-                </tr>
-              )}
-              <tr aria-selected={student.id === selected || undefined} data-hl={highlight === student.id || undefined}
+            {students.map((student) => (
+              <tr key={student.id} aria-selected={student.id === selected || undefined} data-hl={highlight === student.id || undefined}
                 onMouseEnter={() => onHover?.(student.id)} onMouseLeave={() => onHover?.(null)}>
                 {ranked && <td className={styles.rank}>{student.rank ?? ""}</td>}
                 <td className={styles.student}>
@@ -181,7 +166,6 @@ export function ResultsHeat({ data, ranked, appealing, maxTotal, onOpenQuestion,
                 {coding && <td className={styles.number}>{student.penalty ?? ""}</td>}
                 <td className={styles.total}>{student.total === null ? "" : formatScoreCompact(student.total)}</td>
               </tr>
-              </Fragment>
             ))}
           </tbody>
         </table>

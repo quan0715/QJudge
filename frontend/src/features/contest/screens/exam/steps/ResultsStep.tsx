@@ -208,7 +208,7 @@ export default function ResultsStep({ contest, contestId }: AdminPanelProps) {
     {page === "table" ? (
       <section className={styles.lower} aria-busy={loading || undefined}>
         {!loading && (
-          <ResultsHeat data={data} ranked={!isPaper} appealing={appealing} maxTotal={maxTotal} selected={selectedStudent}
+          <ResultsHeat data={data} ranked={!isPaper} appealing={appealing} selected={selectedStudent}
             highlight={highlight} onHover={setHighlight} onOpenQuestion={setOpenQuestion}
             onOpenStudent={(studentId) => openStudent(studentId)} onOpenCell={openCell} />
         )}

@@ -345,15 +345,3 @@ tr[data-hl] .student {
 }
 
 /* The attention line between rows: below it the totals reach 60% of the full score. */
-.split td {
-  position: sticky;
-  left: 0;
-  padding: var(--qj-space-4) var(--qj-space-6) var(--qj-space-2);
-  font-size: 12px;
-  color: var(--qj-text-secondary);
-  text-align: left;
-}
-
-.split[data-split="attention"] td {
-  color: var(--qj-warning);
-}

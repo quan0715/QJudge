@@ -309,7 +309,7 @@
       "publish": "發布",
       "proctor": "監考",
       "grade": "批改",
-      "results": "成績",
+      "results": "測驗結果",
       "overview": "總覽"
     },
     "editConfirm": {
@@ -379,8 +379,6 @@
       "averagePin": "平均 {{value}}",
       "averageSplit": "高於平均 {{above}} 人 · 低於 {{below}} 人",
       "questionUnit": "題",
-      "groupAttention": "需要注意 · {{count}}",
-      "groupFine": "其餘 · {{count}}",
       "columnOrder": "欄位順序",
       "columnsByOrder": "依題序",
       "columnsByRate": "依得分率",
@@ -430,7 +428,7 @@
         "prepare": "準備",
         "proctor": "監考",
         "grade": "批改",
-        "results": "成績"
+        "results": "測驗結果"
       },
       "draft": "草稿",
       "published": "已發布",

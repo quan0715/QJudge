@@ -48,13 +48,13 @@ const cellsOf = (container: HTMLElement) =>
 it("writes the score inside each paper cell and marks ungraded answers", () => {
   const withUngraded = data(paperData.questions, [...paperData.students, { id: "5", name: "學生 5", rank: null, total: 0 }],
     { ...Object.fromEntries(paperData.cells), [cellKey("q1", "5")]: { score: null, max: 4, answered: true } });
-  const { container } = render(<ResultsHeat data={withUngraded} ranked={false} maxTotal={100} onOpenQuestion={noop} onOpenStudent={noop} />);
+  const { container } = render(<ResultsHeat data={withUngraded} ranked={false} onOpenQuestion={noop} onOpenStudent={noop} />);
   expect(cellsOf(container)).toEqual([["ungraded", "?"], ["scored", "3"], ["empty", "—"]]);
   expect(screen.getByRole("columnheader", { name: /01.*examWorkspace\.results\.points/ })).toBeInTheDocument();
 });
 
 it("shows standings content in coding cells, lowest total first", () => {
-  const { container } = render(<ResultsHeat data={codingData} ranked maxTotal={100} onOpenQuestion={noop} onOpenStudent={noop} />);
+  const { container } = render(<ResultsHeat data={codingData} ranked onOpenQuestion={noop} onOpenStudent={noop} />);
   expect(cellsOf(container)).toEqual([
     ["fail", "−3WA"], ["ac", "50"],
     ["pending", "…"], ["empty", ""],
@@ -65,12 +65,12 @@ it("shows standings content in coding cells, lowest total first", () => {
 it("shows the score and result for a partial pass", () => {
   const partial = data(codingData.questions.slice(0, 1), [codingData.students[0]],
     { [cellKey("p1", "u1")]: { score: 25, max: 50, status: "WA", tries: 2, pending: false, answered: true } });
-  const { container } = render(<ResultsHeat data={partial} ranked maxTotal={100} onOpenQuestion={noop} onOpenStudent={noop} />);
+  const { container } = render(<ResultsHeat data={partial} ranked onOpenQuestion={noop} onOpenStudent={noop} />);
   expect(cellsOf(container)).toEqual([["partial", "25WA · 2"]]);
 });
 
 it("keeps rank, solved, penalty and total for coding", () => {
-  render(<ResultsHeat data={codingData} ranked maxTotal={100} onOpenQuestion={noop} onOpenStudent={noop} />);
+  render(<ResultsHeat data={codingData} ranked onOpenQuestion={noop} onOpenStudent={noop} />);
   const row = screen.getByRole("button", { name: "學生 1" }).closest("tr") as HTMLElement;
   expect(within(row).getAllByRole("cell")[0]).toHaveTextContent("1");
   expect(within(row).getByText("2/2")).toBeVisible();
@@ -78,16 +78,16 @@ it("keeps rank, solved, penalty and total for coding", () => {
   expect(within(row).getByText("100")).toBeVisible();
 });
 
-it("splits the rows at the attention line of the full score", () => {
-  render(<ResultsHeat data={codingData} ranked maxTotal={100} onOpenQuestion={noop} onOpenStudent={noop} />);
+it("lists the students without group headings", () => {
+  render(<ResultsHeat data={codingData} ranked onOpenQuestion={noop} onOpenStudent={noop} />);
   const body = document.querySelector("tbody") as HTMLElement;
-  const lines = [...body.querySelectorAll("tr")].map((row) => row.hasAttribute("data-split") ? "split" : row.querySelector("button")?.textContent);
-  expect(lines).toEqual(["split", "學生 2", "學生 3", "split", "學生 1"]);
+  const lines = [...body.querySelectorAll("tr")].map((row) => row.querySelector("button")?.textContent ?? "split");
+  expect(lines).toEqual(["學生 2", "學生 3", "學生 1"]);
 });
 
 it("orders columns by score rate when asked", () => {
   const rated = { ...paperData, questions: [{ ...paperData.questions[0], rate: 0.9 }, { ...paperData.questions[0], id: "q2", label: "02", rate: 0.3 }] };
-  render(<ResultsHeat data={rated} ranked={false} maxTotal={8} onOpenQuestion={noop} onOpenStudent={noop} />);
+  render(<ResultsHeat data={rated} ranked={false} onOpenQuestion={noop} onOpenStudent={noop} />);
   const headers = () => [...document.querySelectorAll("thead th b")].map((cell) => cell.textContent);
   expect(headers()).toEqual(["01", "02"]);
   fireEvent.click(screen.getByRole("button", { name: "examWorkspace.results.columnsByRate" }));
@@ -95,13 +95,13 @@ it("orders columns by score rate when asked", () => {
 });
 
 it("colours a paper score by the grade band of its share of the points", () => {
-  const { container } = render(<ResultsHeat data={paperData} ranked={false} maxTotal={4} onOpenQuestion={noop} onOpenStudent={noop} />);
+  const { container } = render(<ResultsHeat data={paperData} ranked={false} onOpenQuestion={noop} onOpenStudent={noop} />);
   expect(container.querySelector("tbody [data-tone=scored]")).toHaveAttribute("data-grade", "pass");
 });
 
 it("reports hover on a student row", () => {
   const onHover = vi.fn();
-  render(<ResultsHeat data={paperData} ranked={false} maxTotal={4} onOpenQuestion={noop} onOpenStudent={noop} onHover={onHover} highlight="2" />);
+  render(<ResultsHeat data={paperData} ranked={false} onOpenQuestion={noop} onOpenStudent={noop} onHover={onHover} highlight="2" />);
   const row = screen.getByRole("button", { name: "學生 2" }).closest("tr") as HTMLElement;
   expect(row).toHaveAttribute("data-hl", "true");
   fireEvent.mouseEnter(row);
@@ -109,7 +109,7 @@ it("reports hover on a student row", () => {
 });
 
 it("describes a coding cell with result and tries", () => {
-  render(<ResultsHeat data={codingData} ranked maxTotal={100} onOpenQuestion={noop} onOpenStudent={noop} />);
+  render(<ResultsHeat data={codingData} ranked onOpenQuestion={noop} onOpenStudent={noop} />);
   expect(screen.getByTitle(/學生 2 · A · WA · 0 · 50 · 3/)).toBeInTheDocument();
   expect(screen.getByText("examWorkspace.results.legendPending")).toBeVisible();
 });
@@ -118,7 +118,7 @@ it("routes header, student and cell clicks", () => {
   const onJump = vi.fn();
   const onOpenStudent = vi.fn();
   const onOpenCell = vi.fn();
-  render(<ResultsHeat data={paperData} ranked={false} maxTotal={100} onOpenQuestion={onJump} onOpenStudent={onOpenStudent} onOpenCell={onOpenCell} />);
+  render(<ResultsHeat data={paperData} ranked={false} onOpenQuestion={onJump} onOpenStudent={onOpenStudent} onOpenCell={onOpenCell} />);
   fireEvent.click(screen.getByRole("button", { name: /^01/ }));
   fireEvent.click(screen.getByRole("button", { name: "學生 2" }));
   fireEvent.click(screen.getByRole("button", { name: /學生 2 · 01/ }));
@@ -128,13 +128,13 @@ it("routes header, student and cell clicks", () => {
 });
 
 it("renders only headers when nobody has submitted", () => {
-  render(<ResultsHeat data={{ ...paperData, students: [] }} ranked={false} maxTotal={100} onOpenQuestion={noop} onOpenStudent={noop} />);
+  render(<ResultsHeat data={{ ...paperData, students: [] }} ranked={false} onOpenQuestion={noop} onOpenStudent={noop} />);
   expect(screen.getAllByRole("row")).toHaveLength(1);
 });
 
 it("shows a question that does not count as unanswered", () => {
   const uncounted = { ...paperData, questions: [{ ...paperData.questions[0], counted: false }] };
-  const { container } = render(<ResultsHeat data={uncounted} ranked={false} maxTotal={100} onOpenQuestion={noop} onOpenStudent={noop} />);
+  const { container } = render(<ResultsHeat data={uncounted} ranked={false} onOpenQuestion={noop} onOpenStudent={noop} />);
   expect(cellsOf(container)[0]).toEqual(["empty", "—"]);
 });
 
@@ -147,7 +147,7 @@ it("widens each question's column by its points once the teacher weighs them", (
       [cellKey("q2", "2")]: { score: 10, max: 10, answered: true },
     },
   );
-  render(<ResultsHeat data={weighed} ranked={false} maxTotal={100} onOpenQuestion={noop} onOpenStudent={noop} />);
+  render(<ResultsHeat data={weighed} ranked={false} onOpenQuestion={noop} onOpenStudent={noop} />);
   const header = (label: string) => screen.getByRole("button", { name: new RegExp("^" + label) }).closest("th")!;
   expect(header("01")).toHaveStyle({ width: "50px" });
   const widths = within(screen.getByRole("group", { name: "examWorkspace.results.columnWidth" }));
@@ -168,7 +168,7 @@ function withScrollerWidth(width: number, run: () => void) {
 
 it("fits the question columns into the page without a sideways scrollbar", () => {
   withScrollerWidth(140, () => {
-    render(<ResultsHeat data={codingData} ranked maxTotal={100} onOpenQuestion={noop} onOpenStudent={noop} />);
+    render(<ResultsHeat data={codingData} ranked onOpenQuestion={noop} onOpenStudent={noop} />);
     const header = screen.getByRole("button", { name: /^A/ }).closest("th")!;
     expect(header).toHaveStyle({ width: "60px" });
     expect(document.querySelector("[data-heat-scroller]")).not.toHaveAttribute("data-overflow");
@@ -177,7 +177,7 @@ it("fits the question columns into the page without a sideways scrollbar", () =>
 
 it("scrolls sideways only when the narrowest columns still do not fit", () => {
   withScrollerWidth(80, () => {
-    render(<ResultsHeat data={codingData} ranked maxTotal={100} onOpenQuestion={noop} onOpenStudent={noop} />);
+    render(<ResultsHeat data={codingData} ranked onOpenQuestion={noop} onOpenStudent={noop} />);
     expect(screen.getByRole("button", { name: /^A/ }).closest("th")).toHaveStyle({ width: "58px" });
     expect(document.querySelector("[data-heat-scroller]")).toHaveAttribute("data-overflow", "true");
   });

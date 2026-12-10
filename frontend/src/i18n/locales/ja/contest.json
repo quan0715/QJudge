@@ -379,8 +379,6 @@
       "averagePin": "平均 {{value}}",
       "averageSplit": "平均以上 {{above}} 人 · 未満 {{below}} 人",
       "questionUnit": "問",
-      "groupAttention": "要確認 · {{count}}",
-      "groupFine": "その他 · {{count}}",
       "columnOrder": "列の順序",
       "columnsByOrder": "問題順",
       "columnsByRate": "得点率順",

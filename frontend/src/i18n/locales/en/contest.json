@@ -379,8 +379,6 @@
       "averagePin": "Avg {{value}}",
       "averageSplit": "{{above}} at or above · {{below}} below",
       "questionUnit": "",
-      "groupAttention": "Needs a look · {{count}}",
-      "groupFine": "The rest · {{count}}",
       "columnOrder": "Column order",
       "columnsByOrder": "By order",
       "columnsByRate": "By score rate",

@@ -111,7 +111,7 @@ it("lists the four phases in the sidebar and marks the open one", async () => {
   const links = Array.from(phases.querySelectorAll(":scope > li > a"));
   expect(links.map((link) => link.getAttribute("aria-current"))).toEqual([null, "page", null, null]);
   expect(screen.getByRole("heading", { level: 1, name: "監考" })).toBeVisible();
-  fireEvent.click(within(phases).getByRole("link", { name: /^成績/ }));
+  fireEvent.click(within(phases).getByRole("link", { name: /^測驗結果/ }));
   await waitFor(() => expect(screen.getByTestId("location").textContent).toBe(root + "/results"));
 });
 
