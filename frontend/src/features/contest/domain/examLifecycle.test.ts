@@ -7,7 +7,7 @@ const base = {
 };
 
 it.each([
-  [{ ...base, status: "draft" as const }, 1500, "compose"],
+  [{ ...base, status: "draft" as const }, 1500, "publish"],
   [base, 999, "publish"],
   [base, 1000, "proctor"],
   [base, 1999, "proctor"],
