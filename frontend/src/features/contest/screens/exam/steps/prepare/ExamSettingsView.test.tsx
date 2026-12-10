@@ -138,3 +138,13 @@ it("keeps a tab the teacher picked until another setting is touched", () => {
   fireEvent.click(cell("題號"));
   expect(screen.getByRole("tab", { name: "試卷" })).toHaveAttribute("aria-selected", "true");
 });
+
+it("keeps the student's screen in place while the teacher types, so its scroll holds", () => {
+  const settings = fakeSettings();
+  const view = render(<Harness settings={settings} initial="rules" />);
+  const frame = screen.getByTestId("student-frame");
+  view.rerender(<Harness settings={{ ...settings, draft: { ...settings.draft!, rules: "- 禁止交談" } } as PrepareSettings} initial="rules" />);
+  view.rerender(<Harness settings={{ ...settings, draft: { ...settings.draft!, rules: "- 禁止交談\n- 關手機" } } as PrepareSettings} initial="rules" />);
+  expect(screen.getByTestId("student-frame")).toBe(frame);
+  expect(frame.querySelector("[data-flash]")).not.toBeNull();
+});

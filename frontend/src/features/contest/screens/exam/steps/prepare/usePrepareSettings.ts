@@ -158,9 +158,11 @@ export function usePrepareSettings(contest: ContestDetail | null | undefined) {
   const toggleStatus = async () => {
     if (!contest || !draft || busy || !contest.permissions?.canToggleStatus) return;
     const isDraft = contest.status === "draft";
-    // The page may have sat open past the start; once students can sit the exam it stays published.
-    if (!isDraft && !canUnpublish(contest.status, draft.startTime, Date.now())) {
-      setError(t("examWorkspace.prepare.path.unpublishStarted", "考試已開始，不能取消發布"));
+    // The page may have sat open past the saved start; once students can sit the exam it stays published.
+    const started = () => !isDraft && !canUnpublish(contest.status, contest.startTime, Date.now());
+    const refuseStarted = () => setError(t("examWorkspace.prepare.path.unpublishStarted", "考試已開始，不能取消發布"));
+    if (started()) {
+      refuseStarted();
       return;
     }
     setBusy(true);
@@ -206,6 +208,10 @@ export function usePrepareSettings(contest: ContestDetail | null | undefined) {
           danger: true,
         }))
       ) {
+        return;
+      } else if (started()) {
+        // The start may have passed while the dialog was open.
+        refuseStarted();
         return;
       }
       await updateContest(contest.id, { status: isDraft ? "published" : "draft" });

@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import type { ContestDetail, ExamPaper } from "@/core/entities/contest.entity";
 import { computeExamDurationMinutes, formatExamDuration } from "@/features/contest/domain/examPublishConfig";
@@ -28,6 +29,16 @@ export function StudentPreview({ draft, contest, paper, page, onPage, flash }: S
   const { t } = useTranslation("contest");
   const preview = (key: string, fallback: string, options?: Record<string, unknown>) => t("examWorkspace.prepare.preview." + key, fallback, options);
   const lit = (area: PreviewArea) => (flash?.area === area ? "" : undefined);
+  const screenRef = useRef<HTMLDivElement>(null);
+  const seq = flash?.seq ?? 0;
+  // Replay the highlight on each edit without remounting the screen, so its scroll holds while the teacher types.
+  useEffect(() => {
+    const animations = screenRef.current?.getAnimations?.({ subtree: true }) ?? [];
+    for (const animation of animations) {
+      animation.cancel();
+      animation.play();
+    }
+  }, [seq]);
 
   return (
     <div className={styles.preview}>
@@ -45,8 +56,7 @@ export function StudentPreview({ draft, contest, paper, page, onPage, flash }: S
       <div className={styles.stage}>
         <div className={styles.device} role="tabpanel" aria-label={preview("page." + page, PAGE_FALLBACK[page])}>
           <div className={styles.chrome} aria-hidden="true"><i /><i /><i /><span>q-judge.com</span></div>
-          {/* Keyed by the edit, so the highlight replays on each one. */}
-          <div key={flash?.seq ?? 0} className={styles.screen} data-testid="student-frame" inert>
+          <div ref={screenRef} className={styles.screen} data-testid="student-frame" inert>
             {page === "home" && <HomePage draft={draft} lit={lit} />}
             {page === "check" && <CheckPage draft={draft} lit={lit} />}
             {page === "attend" && (

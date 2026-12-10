@@ -18,7 +18,7 @@ export function PrepareHeader({ contest, settings, now }: { contest: ContestDeta
   const minutes = computeExamDurationMinutes(draft.startTime, draft.endTime);
   const canPublish = minutes !== null && minutes > 0;
   const more: MoreAction[] = [
-    ...(contest.permissions?.canToggleStatus && canUnpublish(contest.status, draft.startTime, now)
+    ...(contest.permissions?.canToggleStatus && canUnpublish(contest.status, contest.startTime, now)
       ? [{ key: "unpublish", label: t("examWorkspace.publish.retract", "取消發布"), disabled: settings.busy, onSelect: () => void settings.toggleStatus() }]
       : []),
     ...(contest.permissions?.canDeleteContest

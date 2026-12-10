@@ -274,6 +274,29 @@ it("refuses to unpublish once the start passes while the page is open", async ()
   later.mockRestore();
 });
 
+it("refuses to unpublish when the start passes while the confirm dialog is open", async () => {
+  const start = Date.now() + 60_000;
+  renderPublish({ ...exam, status: "published", startTime: new Date(start).toISOString(), endTime: new Date(start + 3_600_000).toISOString() });
+  fireEvent.click(screen.getByRole("button", { name: "更多動作" }));
+  fireEvent.click(screen.getByRole("menuitem", { name: "取消發布" }));
+  const dialog = await screen.findByRole("dialog");
+  const later = vi.spyOn(Date, "now").mockReturnValue(start + 20_000);
+  fireEvent.click(within(dialog).getByRole("button", { name: "examWorkspace.publish.retract" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("考試已開始，不能取消發布");
+  expect(update).not.toHaveBeenCalledWith("e", { status: "draft" });
+  later.mockRestore();
+});
+
+it("keeps a started exam published even after its draft start is moved later", () => {
+  const past = Date.now() - 60_000;
+  renderPublish({ ...exam, status: "published", startTime: new Date(past).toISOString(), endTime: new Date(past + 7_200_000).toISOString() }, "?view=settings&focus=schedule");
+  const later = new Date(Date.now() + 3_600_000);
+  const local = new Date(later.getTime() - later.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+  fireEvent.change(screen.getByLabelText("開始時間"), { target: { value: local } });
+  fireEvent.click(screen.getByRole("button", { name: "更多動作" }));
+  expect(screen.queryByRole("menuitem", { name: "取消發布" })).toBeNull();
+});
+
 it("opens the exam settings focused on the step the teacher picked", async () => {
   renderPublish({ ...exam, startTime: "", endTime: "" });
   fireEvent.click(within(step("時段")).getByRole("button", { name: /\?\?:\?\?/ }));
