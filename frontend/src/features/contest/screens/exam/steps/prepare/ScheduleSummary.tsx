@@ -18,7 +18,7 @@ type ScheduleSummaryProps = {
   onOpen(): void;
 };
 
-/** Step two: the exam's window in big figures, question marks while it is unset; the settings page edits it. */
+/** Step two: the exam's window in big figures, or 未設定 where it is unset; the settings page edits it. */
 export function ScheduleSummary({ startTime, endTime, current, done, countdown, endsInPast, onOpen }: ScheduleSummaryProps) {
   const { t, i18n } = useTranslation("contest");
   const start = formatTicketEndpoint(startTime, i18n.language);
@@ -28,6 +28,7 @@ export function ScheduleSummary({ startTime, endTime, current, done, countdown, 
   const unset = !start || !end;
   const date = (endpoint: NonNullable<typeof start>) => endpoint.date.slice(5) + (endpoint.weekday ? "（" + endpoint.weekday + "）" : "");
   const tone = unset ? "unset" : invalid ? "danger" : endsInPast ? "warning" : undefined;
+  const notSet = t("examWorkspace.prepare.path.notSet", "未設定");
 
   return (
     <StepRow index={2} title={t("examWorkspace.prepare.path.schedule", "時段")} done={done} current={current}
@@ -35,14 +36,20 @@ export function ScheduleSummary({ startTime, endTime, current, done, countdown, 
       <div className={styles.window}>
         <button type="button" data-navigation="" className={styles.windowButton} onClick={onOpen}>
           <p className={styles.windowFigures} data-tone={tone}>
-            <span>{start?.time ?? "??:??"}</span>
-            <span className={styles.arrow} aria-hidden="true">→</span>
-            <span>{end?.time ?? "??:??"}</span>
+            {!start && !end ? <span>{notSet}</span> : (
+              <>
+                <span>{start?.time ?? notSet}</span>
+                <span className={styles.arrow} aria-hidden="true">→</span>
+                <span>{end?.time ?? notSet}</span>
+              </>
+            )}
           </p>
-          <span className={styles.meta}>
-            {start && end ? date(start) + (start.date !== end.date ? " – " + date(end) : "") : "??/??（?）"}
-            {minutes !== null && minutes > 0 ? " · " + formatExamDuration(minutes, t) : ""}
-          </span>
+          {(start || end) && (
+            <span className={styles.meta}>
+              {start && end ? date(start) + (start.date !== end.date ? " – " + date(end) : "") : date((start ?? end)!)}
+              {minutes !== null && minutes > 0 ? " · " + formatExamDuration(minutes, t) : ""}
+            </span>
+          )}
         </button>
         {endsInPast && !invalid && !unset && (
           <StatusIndicator {...CHECK_STATUS.warning} iconOnly>{t("examWorkspace.prepare.path.endsInPast", "結束時間已過")}</StatusIndicator>

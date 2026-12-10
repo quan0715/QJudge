@@ -20,6 +20,7 @@ export {
 } from "./Dialog";
 export { TextArea, TextInput } from "./TextField";
 export { Select } from "./Select";
+export { Calendar } from "./Calendar";
 export { AppShell, AppShellMenuButton, AppShellSecondary, AppShellSidePanel } from "./AppShell";
 export { useAppShellSecondaryDocked } from "./AppShellSecondaryContext";
 export { useAppShellDrawer } from "./AppShellDrawerContext";

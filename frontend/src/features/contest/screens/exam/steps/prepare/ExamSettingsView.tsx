@@ -2,14 +2,13 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ContestDetail, ExamPaper } from "@/core/entities/contest.entity";
 import { computeExamDurationMinutes, formatExamDuration } from "@/features/contest/domain/examPublishConfig";
-import { Button, TextArea, TextInput } from "@/shared/ui/kit";
+import { TextArea, TextInput } from "@/shared/ui/kit";
 import { changedSetting, formatTicketEndpoint, previewPageFor, type PreviewPage, type SettingFocus } from "./prepareModel";
+import { ScheduleEditor } from "./ScheduleEditor";
 import { SettingCell } from "./SettingCell";
 import { StudentPreview, type PreviewArea } from "./StudentPreview";
 import type { PrepareSettings } from "./usePrepareSettings";
 import styles from "./ExamSettings.module.scss";
-
-const QUICK_DURATIONS = [50, 90, 120] as const;
 
 const PREVIEW_AREA: Record<SettingFocus, PreviewArea> = {
   schedule: "schedule", name: "title", description: "description", rules: "rules",
@@ -52,6 +51,7 @@ export function ExamSettingsView({ contest, paper, settings, focus, onFocus }: E
   const end = formatTicketEndpoint(draft.endTime, i18n.language);
   const minutes = computeExamDurationMinutes(draft.startTime, draft.endTime);
   const invalid = minutes !== null && minutes <= 0;
+  const notSet = path("notSet", "未設定");
   const date = (endpoint: NonNullable<typeof start>) => endpoint.date.slice(5) + (endpoint.weekday ? "（" + endpoint.weekday + "）" : "");
   const photo = draft.attendancePhotoPolicy === "room_and_selfie"
     ? t("settings.attendancePhotoPolicy.roomAndSelfie", "前＋後鏡頭") : t("settings.attendancePhotoPolicy.room", "後鏡頭現場");
@@ -77,28 +77,18 @@ export function ExamSettingsView({ contest, paper, settings, focus, onFocus }: E
               value={
                 <span className={styles.window}>
                   <span className={styles.windowFigures} data-tone={!start || !end ? "unset" : invalid ? "danger" : undefined}>
-                    <span>{start?.time ?? "??:??"}</span><span aria-hidden="true"> → </span><span>{end?.time ?? "??:??"}</span>
+                    {!start && !end ? notSet : <>{start?.time ?? notSet}<span aria-hidden="true"> → </span>{end?.time ?? notSet}</>}
                   </span>
-                  <span className={styles.windowMeta}>
-                    {start && end ? date(start) + (start.date !== end.date ? " – " + date(end) : "") : "??/??（?）"}
-                    {minutes !== null && minutes > 0 ? " · " + formatExamDuration(minutes, t) : ""}
-                  </span>
+                  {(start || end) && (
+                    <span className={styles.windowMeta}>
+                      {start && end ? date(start) + (start.date !== end.date ? " – " + date(end) : "") : date((start ?? end)!)}
+                      {minutes !== null && minutes > 0 ? " · " + formatExamDuration(minutes, t) : ""}
+                    </span>
+                  )}
                 </span>
               }>
-              <div className={styles.fieldRow}>
-                <TextInput type="datetime-local" label={t("examWorkspace.publish.startAt", "開始時間")} value={settings.startInput}
-                  onChange={(event) => settings.changeSchedule("startTime", event.target.value)} />
-                <TextInput type="datetime-local" label={t("examWorkspace.publish.endAt", "結束時間")} value={settings.endInput}
-                  error={invalid ? t("examWorkspace.publish.scheduleInvalidOrder", "結束時間必須晚於開始時間") : undefined}
-                  onChange={(event) => settings.changeSchedule("endTime", event.target.value)} />
-              </div>
-              <div className={styles.quick}>
-                {QUICK_DURATIONS.map((value) => (
-                  <Button key={value} size="sm" onClick={() => void settings.applyQuickDuration(value)}>
-                    {t("examWorkspace.publish.quickDuration", "{{minutes}} 分鐘", { minutes: value })}
-                  </Button>
-                ))}
-              </div>
+              <ScheduleEditor startInput={settings.startInput} endInput={settings.endInput} invalid={invalid}
+                onChange={settings.changeSchedule} onQuick={(value) => void settings.applyQuickDuration(value)} />
             </SettingCell>
           </div>
         </section>

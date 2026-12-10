@@ -50,26 +50,46 @@ it("focuses one cell at a time", () => {
   render(<Harness settings={fakeSettings()} onFocus={onFocus} />);
   fireEvent.click(cell("時段"));
   expect(onFocus).toHaveBeenLastCalledWith("schedule");
-  expect(screen.getByLabelText("開始時間")).toBeVisible();
+  expect(screen.getByRole("grid", { name: "開始時間" })).toBeVisible();
   fireEvent.click(cell("題號"));
   expect(onFocus).toHaveBeenLastCalledWith("numbering");
-  expect(screen.queryByLabelText("開始時間")).toBeNull();
+  expect(screen.queryByRole("grid")).toBeNull();
   expect(screen.getAllByRole("button", { expanded: true })).toHaveLength(1);
 });
 
-it("shows question marks for an unset window and edits it in place", () => {
+it("says an unset window is unset and picks its days and times in place", () => {
   const settings = fakeSettings({ startTime: "", endTime: "" });
   render(<Harness settings={settings} initial="schedule" />);
-  expect(within(cell("時段")).getAllByText("??:??")).toHaveLength(2);
-  fireEvent.change(screen.getByLabelText("開始時間"), { target: { value: "2026-10-27T14:00" } });
-  expect(settings.changeSchedule).toHaveBeenCalledWith("startTime", "2026-10-27T14:00");
+  expect(within(cell("時段")).getByText("未設定")).toBeVisible();
+  expect(screen.queryByText(/\?\?/)).toBeNull();
+  expect(screen.queryByLabelText("開始時間", { selector: "input" })).toBeNull();
+  const today = new Date();
+  const day = (n: number) => `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(n).padStart(2, "0")}`;
+  fireEvent.click(within(screen.getByRole("grid", { name: "開始時間" })).getByRole("button", { name: new RegExp(`${today.getMonth() + 1}月15日`) }));
+  expect(settings.changeSchedule).toHaveBeenLastCalledWith("startTime", day(15) + "T09:00");
+  fireEvent.click(screen.getByRole("button", { name: /^結束時間/ }));
+  expect(screen.getByRole("grid", { name: "結束時間" })).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "90 分鐘" }));
   expect(settings.applyQuickDuration).toHaveBeenCalledWith(90);
 });
 
-it("marks an end before the start on the end field", () => {
+it("changes the hour and minute of the endpoint being edited", () => {
+  const settings = fakeSettings();
+  render(<Harness settings={settings} initial="schedule" />);
+  expect(screen.getByRole("button", { name: /^開始時間/ })).toHaveAttribute("aria-pressed", "true");
+  fireEvent.change(screen.getByLabelText("開始時間：時"), { target: { value: "14" } });
+  expect(settings.changeSchedule).toHaveBeenLastCalledWith("startTime", "2026-10-27T14:20");
+  fireEvent.click(screen.getByRole("button", { name: /^結束時間/ }));
+  fireEvent.change(screen.getByLabelText("結束時間：分"), { target: { value: "45" } });
+  expect(settings.changeSchedule).toHaveBeenLastCalledWith("endTime", "2026-10-27T16:45");
+  fireEvent.click(within(screen.getByRole("grid", { name: "結束時間" })).getByRole("button", { name: /10月28日/ }));
+  expect(settings.changeSchedule).toHaveBeenLastCalledWith("endTime", "2026-10-28T16:20");
+});
+
+it("marks an end before the start on the end", () => {
   render(<Harness settings={fakeSettings({ startTime: local(16, 20), endTime: local(13, 20) })} initial="schedule" />);
-  expect(screen.getByLabelText("結束時間")).toHaveAttribute("aria-invalid", "true");
+  expect(screen.getByRole("button", { name: /^結束時間/ })).toHaveAttribute("aria-invalid", "true");
+  expect(screen.getByText("結束時間必須晚於開始時間")).toBeVisible();
 });
 
 it("toggles a setting from its cell and keeps Webcam under anti-cheat", () => {

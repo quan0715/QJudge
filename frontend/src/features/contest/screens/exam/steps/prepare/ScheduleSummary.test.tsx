@@ -16,14 +16,14 @@ it("shows the window in big figures with the date and length", () => {
   expect(screen.getByText(/3 小時/)).toBeInTheDocument();
 });
 
-it("fills an unset window with question marks and opens the settings from it", () => {
+it("says an unset window is unset and opens the settings from it", () => {
   const onOpen = vi.fn();
   renderSummary({ startTime: "", endTime: "", onOpen });
-  expect(screen.getAllByText("??:??")).toHaveLength(2);
-  expect(screen.getByText(/\?\?\/\?\?/)).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: /\?\?:\?\?/ }));
+  expect(screen.getAllByText("未設定")).toHaveLength(1);
+  expect(screen.queryByText(/\?/)).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: /^未設定/ }));
   expect(onOpen).toHaveBeenCalledTimes(1);
-  fireEvent.click(screen.getByRole("button", { name: /設定/ }));
+  fireEvent.click(screen.getByRole("button", { name: /^設定/ }));
   expect(onOpen).toHaveBeenCalledTimes(2);
 });
 

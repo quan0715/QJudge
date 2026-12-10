@@ -182,7 +182,7 @@ it("starts a new draft at the paper with an unset window", async () => {
   expect(within(paper).getByText(figure("0"))).toBeVisible();
   fireEvent.click(within(paper).getByRole("button", { name: "開始出題" }));
   expect(requestStep).toHaveBeenCalledWith("compose");
-  expect(within(step("時段")).getAllByText("??:??")).toHaveLength(2);
+  expect(within(step("時段")).getAllByText("未設定")).toHaveLength(1);
   expect(screen.getByRole("button", { name: "發布考試" })).toBeDisabled();
   expect(within(step("發布")).getByText("設定時段後才能發布")).toBeVisible();
 });
@@ -291,15 +291,14 @@ it("keeps a started exam published even after its draft start is moved later", (
   const past = Date.now() - 60_000;
   renderPublish({ ...exam, status: "published", startTime: new Date(past).toISOString(), endTime: new Date(past + 7_200_000).toISOString() }, "?view=settings&focus=schedule");
   const later = new Date(Date.now() + 3_600_000);
-  const local = new Date(later.getTime() - later.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
-  fireEvent.change(screen.getByLabelText("開始時間"), { target: { value: local } });
+  fireEvent.change(screen.getByLabelText("開始時間：時"), { target: { value: String(later.getHours()).padStart(2, "0") } });
   fireEvent.click(screen.getByRole("button", { name: "更多動作" }));
   expect(screen.queryByRole("menuitem", { name: "取消發布" })).toBeNull();
 });
 
 it("opens the exam settings focused on the step the teacher picked", async () => {
   renderPublish({ ...exam, startTime: "", endTime: "" });
-  fireEvent.click(within(step("時段")).getByRole("button", { name: /\?\?:\?\?/ }));
+  fireEvent.click(within(step("時段")).getByRole("button", { name: /^未設定/ }));
   await waitFor(() => expect(screen.getByTestId("search")).toHaveTextContent("view=settings&focus=schedule"));
 });
 

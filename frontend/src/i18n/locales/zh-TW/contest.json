@@ -356,7 +356,12 @@
         "groupNotice": "學生須知",
         "required": "需要",
         "notRequired": "不需要",
-        "studentSees": "學生看到"
+        "studentSees": "學生看到",
+        "notSet": "未設定",
+        "previousMonth": "上個月",
+        "nextMonth": "下個月",
+        "hour": "時",
+        "minute": "分"
       },
       "preview": {
         "page": {

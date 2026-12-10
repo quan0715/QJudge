@@ -356,7 +356,12 @@
         "groupNotice": "For students",
         "required": "Required",
         "notRequired": "Not required",
-        "studentSees": "Students see"
+        "studentSees": "Students see",
+        "notSet": "Not set",
+        "previousMonth": "Previous month",
+        "nextMonth": "Next month",
+        "hour": "hour",
+        "minute": "minute"
       },
       "preview": {
         "page": {
