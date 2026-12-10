@@ -1,4 +1,4 @@
-import type { KeyboardEvent } from "react";
+import type { CSSProperties, KeyboardEvent } from "react";
 import { OUTCOMES, type Outcome } from "./resultsModel";
 import { ChartTip } from "./ChartTip";
 import frame from "./UnitStack.module.scss";
@@ -72,13 +72,16 @@ export function QuestionBars({ items, outcomeLabels, peopleUnit, highlight, onHo
                 onFocus={() => onHover(item.id)} onBlur={() => onHover(null)}>
                 <title>{item.title}</title>
                 <rect x={center - slot / 2} y={TOP} width={slot} height={BASE - TOP} className={styles.hit} />
-                {total > 0 && present.map((outcome) => {
-                  const height = (room * item.counts[outcome]) / total;
-                  bottom -= height;
-                  const top = bottom;
-                  bottom -= GAP;
-                  return <rect key={outcome} data-outcome={outcome} className={styles.segment} x={left} y={top} width={barWidth} height={height} rx={Math.min(4, barWidth / 3, height / 2)} />;
-                })}
+                {/* The column rises from the base when it appears, the questions one after another from the left. */}
+                <g className={styles.rise} style={{ "--index": Math.min(index, 30) } as CSSProperties}>
+                  {total > 0 && present.map((outcome) => {
+                    const height = (room * item.counts[outcome]) / total;
+                    bottom -= height;
+                    const top = bottom;
+                    bottom -= GAP;
+                    return <rect key={outcome} data-outcome={outcome} className={styles.segment} x={left} y={top} width={barWidth} height={height} rx={Math.min(4, barWidth / 3, height / 2)} />;
+                  })}
+                </g>
                 <rect x={left - 2} y={TOP - 2} width={barWidth + 4} height={BASE - TOP + 4} rx={5} className={styles.frame} />
               </g>
               {index % every === 0 && <text x={center} y={BASE + 22} textAnchor="middle" className={frame.tick}>{item.label}</text>}

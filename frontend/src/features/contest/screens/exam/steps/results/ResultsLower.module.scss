@@ -36,10 +36,17 @@ $ease-out: cubic-bezier(0.2, 0, 0, 1);
   border-top: 1px solid var(--qj-border);
   border-left: 1px solid var(--qj-border);
 
-  /* Each tile draws its own right and bottom hairline, so a short last row leaves no block behind. */
+  /* Each tile draws its own right and bottom hairline, so a short last row leaves no block behind. Tiles light up one
+     after another when the questions appear, and each rate bar fills from the left after its tile. */
   > li {
     display: flex;
     min-width: 0;
+    animation: row-light 0.36s cubic-bezier(0.2, 0, 0, 1) backwards;
+    animation-delay: calc(80ms + var(--tile, 0) * 26ms);
+
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+    }
     border-right: 1px solid var(--qj-border);
     border-bottom: 1px solid var(--qj-border);
   }
@@ -148,6 +155,13 @@ $ease-out: cubic-bezier(0.2, 0, 0, 1);
     height: 100%;
     border-radius: inherit;
     background: var(--qj-text-muted);
+    transform-origin: left;
+    animation: bar-fill 0.6s cubic-bezier(0.2, 0, 0, 1) backwards;
+    animation-delay: calc(240ms + var(--tile, 0) * 26ms);
+
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+    }
   }
 
   @each $band in grades.$bands {
@@ -378,4 +392,10 @@ $ease-out: cubic-bezier(0.2, 0, 0, 1);
 .legendHold {
   display: block;
   height: 12px;
+}
+
+@keyframes bar-fill {
+  from {
+    transform: scaleX(0);
+  }
 }
