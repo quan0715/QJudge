@@ -293,7 +293,6 @@
       "stateVisible": "Visible",
       "stateHidden": "Hidden",
       "webcamShort": "Webcam required",
-      "done": "Done",
       "difficulty": {
         "easy": "Easy",
         "medium": "Medium",
@@ -304,7 +303,6 @@
         "edit": "Edit",
         "schedule": "Schedule",
         "rules": "Exam rules",
-        "countdown": "Starts in",
         "countdownDays": "{{days}} d {{hours}} h",
         "countdownHours": "{{hours}} h {{minutes}} min",
         "scheduleUnset": "Not set",
@@ -327,10 +325,6 @@
         "moreIssues": "{{count}} more",
         "fixThis": "Fix this",
         "more": "More actions",
-        "publish": "Publish",
-        "published": "Published",
-        "notPublished": "Not published",
-        "needSchedule": "Set the schedule to publish",
         "endsInPast": "The end time has passed",
         "unpublishStarted": "The exam has started and can no longer be unpublished",
         "tilesTitle": "Questions",
@@ -367,6 +361,18 @@
           "answer": "Answering",
           "board": "Scoreboard"
         }
+      },
+      "stage": {
+        "draft": "Draft",
+        "noQuestions": "No questions yet",
+        "issues": "{{count}} questions to fix",
+        "noSchedule": "No window set",
+        "ready": "Ready to publish",
+        "published": "Published",
+        "startsIn": "Starts in {{left}}",
+        "running": "In progress",
+        "endsIn": "{{left}} left",
+        "ended": "Ended"
       }
     },
     "topBar": {

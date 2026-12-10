@@ -1,0 +1,31 @@
+import { useTranslation } from "react-i18next";
+import type { PrepareStage } from "./prepareModel";
+import styles from "./PrepareOverview.module.scss";
+
+/** Where the exam stands as one line at the top of the overview: a draft and what it lacks, or a published exam and its clock. */
+export function StageLine({ stage }: { stage: PrepareStage }) {
+  const { t } = useTranslation("contest");
+  const k = (key: string, fallback: string, options?: Record<string, unknown>) => t("examWorkspace.prepare.stage." + key, fallback, options);
+  const left = (value: { days: number; hours: number; minutes: number }) => value.days > 0
+    ? t("examWorkspace.prepare.path.countdownDays", "{{days}} 天 {{hours}} 時", value)
+    : t("examWorkspace.prepare.path.countdownHours", "{{hours}} 時 {{minutes}} 分", value);
+
+  const [name, detail] =
+    stage.kind === "draft" ? [
+      k("draft", "草稿"),
+      stage.blocker === "questions" ? k("noQuestions", "還沒有題目")
+        : stage.blocker === "issues" ? k("issues", "{{count}} 題待修正", { count: stage.count })
+          : stage.blocker === "schedule" ? k("noSchedule", "還沒設定時段")
+            : k("ready", "可以發布"),
+    ]
+      : stage.kind === "scheduled" ? [k("published", "已發布"), k("startsIn", "距開考 {{left}}", { left: left(stage.left) })]
+        : stage.kind === "running" ? [k("running", "考試進行中"), k("endsIn", "還剩 {{left}}", { left: left(stage.left) })]
+          : [k("ended", "考試已結束"), null];
+
+  return (
+    <p className={styles.stage} data-stage={stage.kind} data-blocked={stage.kind === "draft" && stage.blocker !== null || undefined}>
+      <span className={styles.stageName}>{name}</span>
+      {detail && <span className={styles.stageDetail}>{detail}</span>}
+    </p>
+  );
+}

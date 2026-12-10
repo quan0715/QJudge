@@ -10,7 +10,7 @@ const draft: PublishDraft = {
 } as PublishDraft;
 
 const renderSummary = (overrides: Partial<PublishDraft> = {}, isPaper = true, onOpen = vi.fn()) =>
-  render(<RulesSummary draft={{ ...draft, ...overrides }} isPaper={isPaper} done onOpen={onOpen} />);
+  render(<RulesSummary draft={{ ...draft, ...overrides }} isPaper={isPaper} onOpen={onOpen} />);
 
 const cell = (name: string) => screen.getByRole("button", { name: new RegExp("^" + name) });
 

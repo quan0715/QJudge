@@ -17,11 +17,23 @@ const renderTiles = (onSelect = vi.fn()) =>
       issueLabel={(kind) => (kind === "missingAnswer" ? "缺參考答案" : "預設題幹待修改")} />,
   );
 
-it("lays out one tile per question in paper order with its type and score", () => {
+it("lays out the paper as one bar, a segment per question named with its type and score", () => {
   renderTiles();
   const list = screen.getByRole("list", { name: "題號" });
   const buttons = within(list).getAllByRole("button");
-  expect(buttons.map((button) => button.textContent)).toEqual(["1單選 · 5 分", "2缺參考答案、預設題幹待修改", "3問答 · 20 分"]);
+  expect(buttons.map((button) => button.getAttribute("aria-label"))).toEqual(["1 單選 · 5 分", "2 缺參考答案、預設題幹待修改", "3 問答 · 20 分"]);
+  expect(buttons.map((button) => button.textContent)).toEqual(["1", "2", "3"]);
+});
+
+it("sums each type under the bar once the paper mixes types", () => {
+  renderTiles();
+  expect(screen.getByText("單選 10 分")).toBeVisible();
+  expect(screen.getByText("問答 20 分")).toBeVisible();
+});
+
+it("leaves the sums out when every question is the same type", () => {
+  render(<PaperTiles tiles={tiles.slice(0, 2)} label="題號" onSelect={vi.fn()} groupLabel={() => "程式題"} issueLabel={() => "缺參考答案"} />);
+  expect(screen.queryByText(/程式題 \d+ 分/)).toBeNull();
 });
 
 it("marks a question that needs fixing with what is wrong", () => {

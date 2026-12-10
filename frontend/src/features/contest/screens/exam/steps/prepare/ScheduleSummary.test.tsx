@@ -5,9 +5,9 @@ import { ScheduleSummary } from "./ScheduleSummary";
 
 const local = (hour: number, minute: number) => new Date(2026, 9, 27, hour, minute).toISOString();
 
-type Extra = { startTime?: string; endTime?: string; countdown?: { days: number; hours: number; minutes: number } | null; endsInPast?: boolean; onOpen?: () => void };
-const renderSummary = ({ startTime = local(13, 20), endTime = local(16, 20), countdown = null, endsInPast = false, onOpen = vi.fn() }: Extra = {}) =>
-  render(<ScheduleSummary startTime={startTime} endTime={endTime} done current={false} countdown={countdown} endsInPast={endsInPast} onOpen={onOpen} />);
+type Extra = { startTime?: string; endTime?: string; endsInPast?: boolean; onOpen?: () => void };
+const renderSummary = ({ startTime = local(13, 20), endTime = local(16, 20), endsInPast = false, onOpen = vi.fn() }: Extra = {}) =>
+  render(<ScheduleSummary startTime={startTime} endTime={endTime} current={false} endsInPast={endsInPast} onOpen={onOpen} />);
 
 it("shows the window in big figures with the date and length", () => {
   renderSummary();
@@ -33,11 +33,6 @@ it("edits nothing here", () => {
   expect(screen.queryByLabelText("開始時間")).toBeNull();
 });
 
-it("shows a countdown once published", () => {
-  renderSummary({ countdown: { days: 2, hours: 3, minutes: 0 } });
-  expect(screen.getByText("距開考")).toBeInTheDocument();
-  expect(screen.getByText("2 天 3 時")).toBeInTheDocument();
-});
 
 it("marks an end before the start in the danger tone", () => {
   renderSummary({ startTime: local(16, 20), endTime: local(13, 20) });
@@ -57,7 +52,7 @@ it("opens the settings on a started exam without counting as an edit", () => {
   const onAttempt = vi.fn();
   const onOpen = vi.fn();
   render(<ExamEditGuard active onAttempt={onAttempt}>
-    <ScheduleSummary startTime={local(13, 20)} endTime={local(16, 20)} done current={false} countdown={null} endsInPast={false} onOpen={onOpen} />
+    <ScheduleSummary startTime={local(13, 20)} endTime={local(16, 20)} current={false} endsInPast={false} onOpen={onOpen} />
   </ExamEditGuard>);
   const window = screen.getByRole("button", { name: /13:20/ });
   fireEvent.pointerDown(window);

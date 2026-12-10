@@ -293,7 +293,6 @@
       "stateVisible": "表示",
       "stateHidden": "非表示",
       "webcamShort": "Webcam 必須",
-      "done": "完了",
       "difficulty": {
         "easy": "Easy",
         "medium": "Medium",
@@ -304,7 +303,6 @@
         "edit": "変更",
         "schedule": "日時",
         "rules": "試験ルール",
-        "countdown": "開始まで",
         "countdownDays": "{{days}} 日 {{hours}} 時間",
         "countdownHours": "{{hours}} 時間 {{minutes}} 分",
         "scheduleUnset": "未設定",
@@ -327,10 +325,6 @@
         "moreIssues": "残り {{count}} 問",
         "fixThis": "この問題を修正",
         "more": "その他の操作",
-        "publish": "公開",
-        "published": "公開済み",
-        "notPublished": "未公開",
-        "needSchedule": "日時を設定すると公開できます",
         "endsInPast": "終了時刻を過ぎています",
         "unpublishStarted": "試験が始まったため、公開を取り消せません",
         "tilesTitle": "問題番号",
@@ -367,6 +361,18 @@
           "answer": "解答",
           "board": "順位表"
         }
+      },
+      "stage": {
+        "draft": "下書き",
+        "noQuestions": "問題がまだありません",
+        "issues": "要修正 {{count}} 問",
+        "noSchedule": "時間帯が未設定",
+        "ready": "公開できます",
+        "published": "公開済み",
+        "startsIn": "開始まで {{left}}",
+        "running": "試験中",
+        "endsIn": "残り {{left}}",
+        "ended": "終了しました"
       }
     },
     "topBar": {

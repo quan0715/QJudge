@@ -276,6 +276,59 @@ export function startCountdown(
   };
 }
 
+type TimeLeft = { days: number; hours: number; minutes: number };
+
+function timeLeft(fromMs: number, toMs: number): TimeLeft {
+  const minutesLeft = Math.floor((toMs - fromMs) / 60_000);
+  return { days: Math.floor(minutesLeft / 1440), hours: Math.floor((minutesLeft % 1440) / 60), minutes: minutesLeft % 60 };
+}
+
+/** Where the exam stands as a whole: a draft and what it still lacks, or a published exam before, during or after its window. */
+export type PrepareStage =
+  | { kind: "draft"; blocker: "questions" | "issues" | "schedule" | null; count: number }
+  | { kind: "scheduled"; left: TimeLeft }
+  | { kind: "running"; left: TimeLeft }
+  | { kind: "ended" };
+
+export function buildPrepareStage(input: {
+  status: ContestStatus;
+  startTime: string;
+  endTime: string;
+  questionCount: number;
+  issueCount: number;
+  canPublish: boolean;
+  nowMs: number;
+}): PrepareStage {
+  if (input.status === "draft") {
+    if (input.questionCount === 0) return { kind: "draft", blocker: "questions", count: 0 };
+    if (input.issueCount > 0) return { kind: "draft", blocker: "issues", count: input.issueCount };
+    return { kind: "draft", blocker: input.canPublish ? null : "schedule", count: 0 };
+  }
+  const startMs = Date.parse(input.startTime);
+  const endMs = Date.parse(input.endTime);
+  if (Number.isFinite(startMs) && input.nowMs < startMs) return { kind: "scheduled", left: timeLeft(input.nowMs, startMs) };
+  if (Number.isFinite(endMs) && input.nowMs < endMs) return { kind: "running", left: timeLeft(input.nowMs, endMs) };
+  return { kind: "ended" };
+}
+
+export interface GroupScore {
+  group: string;
+  score: number;
+  count: number;
+}
+
+/** Each group's share of the paper, in the order the groups first appear. */
+export function scoreByGroup(tiles: PaperTile[]): GroupScore[] {
+  const groups = new Map<string, GroupScore>();
+  for (const tile of tiles) {
+    const entry = groups.get(tile.group) ?? { group: tile.group, score: 0, count: 0 };
+    entry.score = roundScore(entry.score + tile.score);
+    entry.count += 1;
+    groups.set(tile.group, entry);
+  }
+  return [...groups.values()];
+}
+
 /** A published exam can go back to draft only until it starts. */
 export function canUnpublish(status: ContestStatus, startTime: string, nowMs: number): boolean {
   const startMs = Date.parse(startTime);

@@ -293,7 +293,6 @@
       "stateVisible": "顯示",
       "stateHidden": "隱藏",
       "webcamShort": "需開 Webcam",
-      "done": "完成",
       "difficulty": {
         "easy": "Easy",
         "medium": "Medium",
@@ -304,7 +303,6 @@
         "edit": "修改",
         "schedule": "時段",
         "rules": "考場規則",
-        "countdown": "距開考",
         "countdownDays": "{{days}} 天 {{hours}} 時",
         "countdownHours": "{{hours}} 時 {{minutes}} 分",
         "scheduleUnset": "尚未設定",
@@ -327,10 +325,6 @@
         "moreIssues": "還有 {{count}} 題",
         "fixThis": "修正這題",
         "more": "更多動作",
-        "publish": "發布",
-        "published": "已發布",
-        "notPublished": "尚未發布",
-        "needSchedule": "設定時段後才能發布",
         "endsInPast": "結束時間已過",
         "unpublishStarted": "考試已開始，不能取消發布",
         "tilesTitle": "題號",
@@ -367,6 +361,18 @@
           "answer": "作答",
           "board": "排行榜"
         }
+      },
+      "stage": {
+        "draft": "草稿",
+        "noQuestions": "還沒有題目",
+        "issues": "{{count}} 題待修正",
+        "noSchedule": "還沒設定時段",
+        "ready": "可以發布",
+        "published": "已發布",
+        "startsIn": "距開考 {{left}}",
+        "running": "考試進行中",
+        "endsIn": "還剩 {{left}}",
+        "ended": "考試已結束"
       }
     },
     "topBar": {

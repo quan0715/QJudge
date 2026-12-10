@@ -293,7 +293,6 @@
       "stateVisible": "표시",
       "stateHidden": "숨김",
       "webcamShort": "웹캠 필수",
-      "done": "완료",
       "difficulty": {
         "easy": "Easy",
         "medium": "Medium",
@@ -304,7 +303,6 @@
         "edit": "수정",
         "schedule": "시간",
         "rules": "시험 규칙",
-        "countdown": "시작까지",
         "countdownDays": "{{days}}일 {{hours}}시간",
         "countdownHours": "{{hours}}시간 {{minutes}}분",
         "scheduleUnset": "미설정",
@@ -327,10 +325,6 @@
         "moreIssues": "{{count}}문항 더",
         "fixThis": "이 문항 수정",
         "more": "더 보기",
-        "publish": "게시",
-        "published": "게시됨",
-        "notPublished": "게시 전",
-        "needSchedule": "시간을 설정해야 게시할 수 있습니다",
         "endsInPast": "종료 시간이 지났습니다",
         "unpublishStarted": "시험이 시작되어 게시를 취소할 수 없습니다",
         "tilesTitle": "문항 번호",
@@ -367,6 +361,18 @@
           "answer": "답안 작성",
           "board": "순위표"
         }
+      },
+      "stage": {
+        "draft": "초안",
+        "noQuestions": "아직 문제가 없습니다",
+        "issues": "수정할 문제 {{count}}개",
+        "noSchedule": "시간대 미설정",
+        "ready": "게시할 수 있습니다",
+        "published": "게시됨",
+        "startsIn": "시작까지 {{left}}",
+        "running": "시험 진행 중",
+        "endsIn": "{{left}} 남음",
+        "ended": "종료됨"
       }
     },
     "topBar": {

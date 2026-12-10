@@ -136,13 +136,17 @@ const future = { startTime: "2030-05-01T01:00:00.000Z", endTime: "2030-05-01T04:
 const stepNames = () => screen.getAllByRole("region").map((region) => within(region).getByRole("heading").textContent);
 const step = (name: string) => screen.getByRole("region", { name: new RegExp(name) });
 const figure = (value: string) => (_: string, element: Element | null) => element?.tagName === "P" && element.textContent === value + "題";
+const stage = (value: string | RegExp) => screen.getByText((_, element) =>
+  element?.tagName === "P" && element.getAttribute("data-stage") !== null
+  && (typeof value === "string" ? element.textContent === value : value.test(element.textContent ?? "")));
 const paperWith = (questions: ExamQuestion[]) => ({ questions, groups: [], sections: [], blocks: [] });
 
-it("walks the four steps in order and marks the first unfinished one", async () => {
+it("walks the three steps in order and says what the draft still lacks", async () => {
   getPaper.mockResolvedValue(paperWith([{ ...paperQuestions[0], correctAnswer: null }, paperQuestions[1]]));
   renderPublish({ ...exam, ...future });
   await waitFor(() => expect(step("試卷")).toHaveAttribute("aria-current", "step"));
-  expect(stepNames()).toEqual(["試卷", "時段", "考場規則", "發布"]);
+  expect(stepNames()).toEqual(["試卷", "時段", "考場規則"]);
+  expect(stage("草稿1 題待修正")).toBeVisible();
   expect(step("時段")).not.toHaveAttribute("aria-current");
 });
 
@@ -184,7 +188,7 @@ it("starts a new draft at the paper with an unset window", async () => {
   expect(requestStep).toHaveBeenCalledWith("compose");
   expect(within(step("時段")).getAllByText("未設定")).toHaveLength(1);
   expect(screen.getByRole("button", { name: "發布考試" })).toBeDisabled();
-  expect(within(step("發布")).getByText("設定時段後才能發布")).toBeVisible();
+  expect(stage("草稿還沒有題目")).toBeVisible();
 });
 
 it("publishes a scheduled draft from the header after checking its paper", async () => {
@@ -209,14 +213,26 @@ it("keeps fixing after an early publish", async () => {
   getPaper.mockResolvedValue(paperWith([{ ...paperQuestions[0], correctAnswer: null }, paperQuestions[1]]));
   renderPublish({ ...exam, ...future, status: "published" });
   await waitFor(() => expect(step("試卷")).toHaveAttribute("aria-current", "step"));
-  expect(within(step("發布")).getByText("已發布")).toBeVisible();
-  expect(within(step("時段")).getByText("距開考")).toBeVisible();
+  expect(stage(/^已發布距開考 \d+ 天/)).toBeVisible();
+  expect(screen.queryAllByRole("img", { name: "完成" })).toHaveLength(0);
   expect(screen.queryByRole("button", { name: "發布考試" })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "更多動作" }));
   fireEvent.click(screen.getByRole("menuitem", { name: "取消發布" }));
   expect(await screen.findByRole("dialog")).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "examWorkspace.publish.retract" }));
   await waitFor(() => expect(update).toHaveBeenCalledWith("e", { status: "draft" }));
+});
+
+it("says a published exam is running and how long it has left", () => {
+  const start = new Date(Date.now() - 30 * 60_000).toISOString();
+  const end = new Date(Date.now() + 90 * 60_000 + 30_000).toISOString();
+  renderPublish({ ...exam, status: "published", startTime: start, endTime: end });
+  expect(stage("考試進行中還剩 1 時 30 分")).toBeVisible();
+});
+
+it("says a scheduled draft can be published", async () => {
+  renderPublish({ ...exam, ...future });
+  expect(await screen.findByText((_, element) => element?.getAttribute("data-stage") !== null && element?.textContent === "草稿可以發布")).toBeVisible();
 });
 
 it("drops unpublish once the exam has started", () => {
@@ -250,6 +266,7 @@ it("opens the editor from a coding exam's tile", () => {
   const paper = step("題目");
   expect(within(paper).getByText(/滿分 300/)).toBeVisible();
   expect(within(paper).getByRole("button", { name: /^B.*Hard/ })).toBeVisible();
+  expect(within(paper).queryByText(/Easy 100 分/)).toBeNull();
   fireEvent.click(within(paper).getByRole("button", { name: /^A.*Easy/ }));
   expect(requestStep).toHaveBeenCalledWith("compose");
 });

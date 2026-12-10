@@ -7,13 +7,12 @@ import styles from "./PrepareSteps.module.scss";
 type RulesSummaryProps = {
   draft: PublishDraft;
   isPaper: boolean;
-  done: boolean;
   /** Opens the exam settings, on one setting when the teacher picked a cell. */
   onOpen(focus?: SettingFocus): void;
 };
 
 /** Step three: how the exam runs, one cell per setting with its current value; each cell opens the settings page on it. */
-export function RulesSummary({ draft, isPaper, done, onOpen }: RulesSummaryProps) {
+export function RulesSummary({ draft, isPaper, onOpen }: RulesSummaryProps) {
   const { t } = useTranslation("contest");
   const path = (key: string, fallback: string, options?: Record<string, unknown>) => t("examWorkspace.prepare.path." + key, fallback, options);
   const ruleLines = draft.rules.split("\n").filter((line) => line.trim()).length;
@@ -49,7 +48,7 @@ export function RulesSummary({ draft, isPaper, done, onOpen }: RulesSummaryProps
   ];
 
   return (
-    <StepRow index={3} title={path("rules", "考場規則")} done={done} current={false}
+    <StepRow index={3} title={path("rules", "考場規則")} current={false}
       aside={<StepToggle onClick={() => onOpen()}>{path("openSettings", "考試設定")} →</StepToggle>}>
       <ul className={styles.cells}>
         {cells.map((cell) => (

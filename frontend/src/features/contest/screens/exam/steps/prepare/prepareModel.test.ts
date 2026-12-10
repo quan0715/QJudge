@@ -17,6 +17,8 @@ import {
   changedSetting,
   plainPromptPreview,
   startCountdown,
+  buildPrepareStage,
+  scoreByGroup,
 } from "./prepareModel";
 
 describe("buildPrepareReadiness", () => {
@@ -278,5 +280,41 @@ describe("preview steps", () => {
     expect(previewStepStart("answer", true)).toBe("check");
     expect(previewStepStart("answer", false)).toBe("paper");
     expect(previewStepStart("enter", true)).toBe("enter");
+  });
+});
+
+describe("buildPrepareStage", () => {
+  const at = (iso: string) => Date.parse(iso);
+  const base = {
+    status: "draft" as const,
+    startTime: "2026-05-01T01:00:00.000Z",
+    endTime: "2026-05-01T04:00:00.000Z",
+    questionCount: 3,
+    issueCount: 0,
+    canPublish: true,
+    nowMs: at("2026-04-29T00:00:00.000Z"),
+  };
+
+  it("names the first thing a draft still lacks", () => {
+    expect(buildPrepareStage({ ...base, questionCount: 0, canPublish: false })).toEqual({ kind: "draft", blocker: "questions", count: 0 });
+    expect(buildPrepareStage({ ...base, issueCount: 2, canPublish: false })).toEqual({ kind: "draft", blocker: "issues", count: 2 });
+    expect(buildPrepareStage({ ...base, canPublish: false })).toEqual({ kind: "draft", blocker: "schedule", count: 0 });
+    expect(buildPrepareStage(base)).toEqual({ kind: "draft", blocker: null, count: 0 });
+  });
+
+  it("follows a published exam through its window", () => {
+    const published = { ...base, status: "published" as const };
+    expect(buildPrepareStage(published)).toEqual({ kind: "scheduled", left: { days: 2, hours: 1, minutes: 0 } });
+    expect(buildPrepareStage({ ...published, nowMs: at("2026-05-01T02:30:00.000Z") }))
+      .toEqual({ kind: "running", left: { days: 0, hours: 1, minutes: 30 } });
+    expect(buildPrepareStage({ ...published, nowMs: at("2026-05-01T04:00:00.000Z") })).toEqual({ kind: "ended" });
+  });
+});
+
+describe("scoreByGroup", () => {
+  it("adds up each group's score in the order the groups first appear", () => {
+    const tile = (group: string, score: number) => ({ id: group + score, label: "", group, score, counted: true, issues: [] });
+    expect(scoreByGroup([tile("essay", 10), tile("short_answer", 4), tile("essay", 6)]))
+      .toEqual([{ group: "essay", score: 16, count: 2 }, { group: "short_answer", score: 4, count: 1 }]);
   });
 });
