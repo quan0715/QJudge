@@ -21,6 +21,8 @@ type ResultsHeroProps = {
   chart: ReactNode;
   chartTitle: string;
   legend: { grade?: GradeBand; outcome?: Outcome; label: string; count?: string }[];
+  /** Set only once the teacher switches dashboards: the side the new one slides in from. */
+  slide?: "forward" | "back";
 };
 
 const REEL = [..."01234567890123456789"];
@@ -81,7 +83,7 @@ function ChartSkeleton() {
  * The results lead: the dashboard names as a slash-separated switch, one large figure, small figures under it, and the chart
  * beside it. The chart side is keyed by the dashboard on screen, so switching plays its entrance again.
  */
-export function ResultsHero({ kicker, viewsLabel, views, value, suffix, stats, loading, chart, chartTitle, legend }: ResultsHeroProps) {
+export function ResultsHero({ kicker, viewsLabel, views, value, suffix, stats, loading, chart, chartTitle, legend, slide }: ResultsHeroProps) {
   return (
     <section aria-label={kicker} aria-busy={loading || undefined} className={styles.hero}>
       <div className={styles.lead}>
@@ -102,13 +104,15 @@ export function ResultsHero({ kicker, viewsLabel, views, value, suffix, stats, l
           {stats.map((stat) => (
             <div key={stat.label}>
               <dt>{stat.label}</dt>
-              <dd>{loading ? <SkeletonLine size="lg" width="50%" /> : <>{stat.value}{stat.unit && <small>{stat.unit}</small>}</>}</dd>
+              {/* While loading, a hidden digit keeps the line as tall as the figure it stands for. */}
+              <dd>{loading ? <span className={styles.statHold}>0<SkeletonLine size="lg" width="50%" /></span>
+                : <>{stat.value}{stat.unit && <small>{stat.unit}</small>}</>}</dd>
             </div>
           ))}
         </dl>
       </div>
       <div className={[styles.plot, styles.slide].join(" ")} key={views.find((view) => view.pressed)?.key}
-        data-slide={views.findIndex((view) => view.pressed) === 0 ? "back" : undefined}>
+        data-slide={slide}>
         <div className={styles.plotHead}>
           <h2>{chartTitle}</h2>
           <ul className={styles.legend}>

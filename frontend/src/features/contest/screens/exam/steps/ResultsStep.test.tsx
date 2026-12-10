@@ -279,3 +279,10 @@ it("draws placeholder rows under the chart while the results load", () => {
   expect(rows.length).toBeGreaterThan(3);
   expect(screen.queryByRole("button", { name: "學生 7" })).not.toBeInTheDocument();
 });
+
+it("slides the dashboards in only when switching between them, not when the page first appears", async () => {
+  renderStep("paper_exam");
+  expect(document.querySelector("[data-slide]")).toBeNull();
+  fireEvent.click(within(region("examWorkspace.results.classAverage")).getByRole("button", { name: "examWorkspace.results.questionsDashboard" }));
+  await waitFor(() => expect(document.querySelectorAll("[data-slide='forward']").length).toBe(2));
+});

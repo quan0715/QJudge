@@ -249,7 +249,6 @@ $ease-out: cubic-bezier(0.2, 0, 0, 1);
 @keyframes row-light {
   from {
     opacity: 0;
-    transform: translateX(-8px);
   }
 }
 
@@ -374,4 +373,9 @@ $ease-out: cubic-bezier(0.2, 0, 0, 1);
   > :last-child {
     justify-self: end;
   }
+}
+
+.legendHold {
+  display: block;
+  height: 12px;
 }

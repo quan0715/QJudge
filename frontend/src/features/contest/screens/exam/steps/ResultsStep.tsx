@@ -122,6 +122,9 @@ export default function ResultsStep({ contest, contestId }: AdminPanelProps) {
   const [openQuestion, setOpenQuestion] = useState<string | null>(null);
   /** The score column picked in the student chart; the list below shows only its students. */
   const [column, setColumn] = useState<number | null>(null);
+  /** Whether the teacher has switched dashboards yet: only a switch slides the chart and list in. */
+  const [switched, setSwitched] = useState(false);
+  const slide = switched ? (view === "students" ? "back" : "forward") : undefined;
 
   const summary = dashboard.data?.summary;
   const countedMax = data.questions.filter((question) => question.counted).reduce((sum, question) => sum + question.maxScore, 0);
@@ -154,6 +157,7 @@ export default function ResultsStep({ contest, contestId }: AdminPanelProps) {
   }
 
   function show(target: ResultsPerspective) {
+    setSwitched(true);
     setHighlight(null);
     setColumn(null);
     setSearchParams((previous) => {
@@ -189,7 +193,7 @@ export default function ResultsStep({ contest, contestId }: AdminPanelProps) {
 
   // Keyed by the view, so the list below slides in with the chart when the dashboard switches.
   function lower() {
-    return <div key={view} className={styles.slide} data-slide={view === "students" ? "back" : undefined}>
+    return <div key={view} className={styles.slide} data-slide={slide}>
       {view === "students" ? <StudentList {...studentProps} filter={column === null ? undefined : (
         <div role="status" aria-label={t("examWorkspace.results.columnFilter")} className={styles.columnFilter}>
           <span>{columnNote(column, listed.students.length)}</span>
@@ -229,7 +233,7 @@ export default function ResultsStep({ contest, contestId }: AdminPanelProps) {
         )}
       </section>
     ) : <>
-    <ResultsHero {...hero} viewsLabel={t("examWorkspace.results.views")} views={views} loading={loading || dashboard.loading}
+    <ResultsHero {...hero} viewsLabel={t("examWorkspace.results.views")} views={views} loading={loading || dashboard.loading} slide={slide}
       chart={<div data-results-list>
         {view === "students"
           ? <UnitStack items={hero.items} step={hero.step} ticks={hero.ticks} average={hero.average}

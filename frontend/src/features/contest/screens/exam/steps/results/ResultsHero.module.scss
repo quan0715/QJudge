@@ -115,6 +115,19 @@
   }
 }
 
+.statHold {
+  position: relative;
+  display: block;
+  color: transparent;
+
+  > * {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    translate: 0 -50%;
+  }
+}
+
 .chartSkeleton {
   display: flex;
   align-items: flex-end;

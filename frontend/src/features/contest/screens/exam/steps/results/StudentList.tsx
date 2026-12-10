@@ -81,6 +81,8 @@ export function StudentList({ data, maxTotal, coding, appealing, usernames, sele
 export function StudentListSkeleton() {
   return (
     <div className={styles.listZone} aria-hidden="true">
+      {/* Holds the legend row's place, so the rows do not move when the real list arrives. */}
+      <div className={styles.listLegend}><span className={styles.legendHold} /></div>
       <ol className={styles.list} data-results-skeleton>
         {Array.from({ length: 8 }, (_, index) => (
           <li key={index} className={[styles.row, styles.studentRow, styles.skeletonRow].join(" ")}>
