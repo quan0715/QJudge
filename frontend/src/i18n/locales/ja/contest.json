@@ -333,7 +333,24 @@
         "needSchedule": "日時を設定すると公開できます",
         "endsInPast": "終了時刻を過ぎています",
         "unpublishStarted": "試験が始まったため、公開を取り消せません",
-        "tilesTitle": "問題番号"
+        "tilesTitle": "問題番号",
+        "setSchedule": "設定",
+        "openSettings": "試験設定",
+        "cellCheat": "不正防止",
+        "cellAttendance": "出席確認",
+        "cellRejoin": "再接続",
+        "cellScoreboard": "試験中の順位表",
+        "cellNumbering": "問題番号",
+        "cellRules": "試験ルール",
+        "cellName": "試験名",
+        "on": "オン",
+        "off": "オフ",
+        "allowed": "可",
+        "denied": "不可",
+        "shown": "表示",
+        "hidden": "非表示",
+        "ruleLines": "{{count}} 行",
+        "none": "なし"
       }
     },
     "topBar": {

@@ -1,6 +1,6 @@
-import { useContext, useState } from "react";
+import { useContext } from "react";
 import { useTranslation } from "react-i18next";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import type { ContestDetail, ExamPaper } from "@/core/entities/contest.entity";
 import { getExamPublishIssueItems } from "@/features/contest/domain/examPublishIssues";
 import { Button, ConfirmDialog, StatusIndicator, ToolbarDivider } from "@/shared/ui/kit";
@@ -19,10 +19,11 @@ import {
   canUnpublish,
   issueQuestions,
   startCountdown,
+  type SettingFocus,
 } from "./prepareModel";
 import { StepRow } from "./PrepareSteps";
-import { RulesStep } from "./RulesStep";
-import { ScheduleStep } from "./ScheduleStep";
+import { RulesSummary } from "./RulesSummary";
+import { ScheduleSummary } from "./ScheduleSummary";
 import { usePrepareSettings } from "./usePrepareSettings";
 import styles from "./PrepareOverview.module.scss";
 
@@ -33,8 +34,6 @@ type PrepareOverviewProps = {
   now: number;
 };
 
-type OpenStep = "schedule" | "rules" | null;
-
 /** The prepare overview as one path from the paper to publishing: each step done or next, edited where it stands. */
 export function PrepareOverview({ contest, paper, now }: PrepareOverviewProps) {
   const { t } = useTranslation("contest");
@@ -43,7 +42,7 @@ export function PrepareOverview({ contest, paper, now }: PrepareOverviewProps) {
   const { classroomId = "" } = useParams();
   const requestStep = useContext(ExamWorkspaceSlots)?.requestStep;
   const settings = usePrepareSettings(contest);
-  const [chosenOpen, setOpenStep] = useState<OpenStep | undefined>(undefined);
+  const [, setSearchParams] = useSearchParams();
   const draft = settings.draft;
   if (!draft) return null;
 
@@ -68,8 +67,13 @@ export function PrepareOverview({ contest, paper, now }: PrepareOverviewProps) {
     : built;
   const isDraft = contest.status === "draft";
   // A missing window waits open on the step that needs it, until the teacher closes it.
-  const openStep: OpenStep = chosenOpen !== undefined ? chosenOpen : steps.current === "schedule" && readiness.durationMinutes === null ? "schedule" : null;
-  const toggle = (key: Exclude<OpenStep, null>) => (open: boolean) => setOpenStep(open ? key : openStep === key ? null : openStep);
+  const openSettings = (focus?: SettingFocus) => setSearchParams((params) => {
+    const next = new URLSearchParams(params);
+    next.set("view", "settings");
+    if (focus) next.set("focus", focus);
+    else next.delete("focus");
+    return next;
+  });
 
   const compose = (questionId?: string) => {
     if (questionId && classroomId) {
@@ -122,10 +126,10 @@ export function PrepareOverview({ contest, paper, now }: PrepareOverviewProps) {
 
       <PaperStep contestType={contest.contestType} count={count} totalScore={breakdown?.totalScore ?? 0} tiles={tiles}
         done={steps.done.paper} current={steps.current === "paper"} onCompose={compose} />
-      <ScheduleStep settings={settings} done={steps.done.schedule} current={steps.current === "schedule"}
+      <ScheduleSummary startTime={draft.startTime} endTime={draft.endTime} done={steps.done.schedule} current={steps.current === "schedule"}
         countdown={isDraft ? null : startCountdown(draft.startTime, now)} endsInPast={readiness.endsInPast}
-        open={openStep === "schedule"} onOpenChange={toggle("schedule")} />
-      <RulesStep settings={settings} isPaper={isPaper} done={steps.done.rules} open={openStep === "rules"} onOpenChange={toggle("rules")} />
+        onOpen={() => openSettings("schedule")} />
+      <RulesSummary draft={draft} isPaper={isPaper} done={steps.done.rules} onOpen={openSettings} />
       <StepRow index={4} title={t("examWorkspace.prepare.path.publish", "發布")} done={steps.done.publish} current={steps.current === "publish"}>
         <p className={styles.publishState}>
           {!isDraft ? (

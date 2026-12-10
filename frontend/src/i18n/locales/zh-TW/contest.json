@@ -333,7 +333,24 @@
         "needSchedule": "設定時段後才能發布",
         "endsInPast": "結束時間已過",
         "unpublishStarted": "考試已開始，不能取消發布",
-        "tilesTitle": "題號"
+        "tilesTitle": "題號",
+        "setSchedule": "設定",
+        "openSettings": "考試設定",
+        "cellCheat": "防作弊",
+        "cellAttendance": "簽到",
+        "cellRejoin": "斷線重入",
+        "cellScoreboard": "考中排行榜",
+        "cellNumbering": "題號",
+        "cellRules": "考試規則",
+        "cellName": "考試名稱",
+        "on": "開啟",
+        "off": "關閉",
+        "allowed": "可",
+        "denied": "不可",
+        "shown": "顯示",
+        "hidden": "不顯示",
+        "ruleLines": "{{count}} 行",
+        "none": "沒有"
       }
     },
     "topBar": {

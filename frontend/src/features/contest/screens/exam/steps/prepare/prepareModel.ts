@@ -281,3 +281,11 @@ export function canUnpublish(status: ContestStatus, startTime: string, nowMs: nu
   const startMs = Date.parse(startTime);
   return status === "published" && Number.isFinite(startMs) && nowMs < startMs;
 }
+
+/** A setting the exam settings page can open on, from the overview or a link. */
+export const SETTING_FOCUSES = ["schedule", "cheat", "webcam", "attendance", "rejoin", "scoreboard", "numbering", "name", "description", "rules"] as const;
+export type SettingFocus = (typeof SETTING_FOCUSES)[number];
+
+export function parseSettingFocus(value: string | null): SettingFocus | null {
+  return SETTING_FOCUSES.find((focus) => focus === value) ?? null;
+}

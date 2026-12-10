@@ -9,6 +9,7 @@ import {
   buildPrepareSteps,
   canUnpublish,
   issueQuestions,
+  parseSettingFocus,
   plainPromptPreview,
   startCountdown,
 } from "./prepareModel";
@@ -213,5 +214,15 @@ describe("prepare path model", () => {
     expect(canUnpublish("published", "2026-05-02T00:00:00.000Z", now)).toBe(true);
     expect(canUnpublish("published", "2026-04-30T00:00:00.000Z", now)).toBe(false);
     expect(canUnpublish("draft", "2026-05-02T00:00:00.000Z", now)).toBe(false);
+  });
+});
+
+describe("parseSettingFocus", () => {
+  it.each(["schedule", "cheat", "webcam", "attendance", "rejoin", "scoreboard", "numbering", "name", "description", "rules"])("accepts %s", (value) => {
+    expect(parseSettingFocus(value)).toBe(value);
+  });
+
+  it.each([null, "", "bogus"])("ignores %s", (value) => {
+    expect(parseSettingFocus(value)).toBeNull();
   });
 });

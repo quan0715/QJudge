@@ -333,7 +333,24 @@
         "needSchedule": "Set the schedule to publish",
         "endsInPast": "The end time has passed",
         "unpublishStarted": "The exam has started and can no longer be unpublished",
-        "tilesTitle": "Questions"
+        "tilesTitle": "Questions",
+        "setSchedule": "Set",
+        "openSettings": "Exam settings",
+        "cellCheat": "Anti-cheat",
+        "cellAttendance": "Check-in",
+        "cellRejoin": "Rejoin",
+        "cellScoreboard": "Live scoreboard",
+        "cellNumbering": "Numbering",
+        "cellRules": "Exam rules",
+        "cellName": "Exam name",
+        "on": "On",
+        "off": "Off",
+        "allowed": "Allowed",
+        "denied": "Not allowed",
+        "shown": "Shown",
+        "hidden": "Hidden",
+        "ruleLines": "{{count}} lines",
+        "none": "None"
       }
     },
     "topBar": {

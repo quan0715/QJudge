@@ -42,6 +42,8 @@ const Where = () => {
   );
 };
 
+const Search = () => <div data-testid="search">{useLocation().search}</div>;
+
 const paperQuestions: ExamQuestion[] = [
   {
     id: "q1",
@@ -93,6 +95,7 @@ function PublishHarness({
   return (
     <>
       <div ref={setActionHost} />
+      <Search />
       <ExamWorkspaceSlots.Provider
         value={{ actionHost, registerBeforeLeave: () => () => {}, requestStep }}
       >
@@ -171,7 +174,7 @@ it("opens a flagged question from its tile", async () => {
   expect(screen.getByTestId("where")).toHaveTextContent("compose?edit_item=q2");
 });
 
-it("starts a new draft at the paper with its schedule open", async () => {
+it("starts a new draft at the paper with an unset window", async () => {
   getPaper.mockResolvedValue(paperWith([]));
   renderPublish({ ...exam, examQuestionsCount: 0, startTime: "", endTime: "" });
   const paper = step("試卷");
@@ -179,16 +182,9 @@ it("starts a new draft at the paper with its schedule open", async () => {
   expect(within(paper).getByText(figure("0"))).toBeVisible();
   fireEvent.click(within(paper).getByRole("button", { name: "開始出題" }));
   expect(requestStep).toHaveBeenCalledWith("compose");
-  expect(within(step("時段")).queryByLabelText("開始時間")).toBeNull();
-  expect(within(step("時段")).getByText("尚未設定")).toBeVisible();
+  expect(within(step("時段")).getAllByText("??:??")).toHaveLength(2);
   expect(screen.getByRole("button", { name: "發布考試" })).toBeDisabled();
   expect(within(step("發布")).getByText("設定時段後才能發布")).toBeVisible();
-});
-
-it("opens the missing window once the paper is ready", async () => {
-  renderPublish({ ...exam, startTime: "", endTime: "" });
-  await waitFor(() => expect(step("時段")).toHaveAttribute("aria-current", "step"));
-  expect(within(step("時段")).getByLabelText("開始時間")).toBeVisible();
 });
 
 it("publishes a scheduled draft from the header after checking its paper", async () => {
@@ -245,15 +241,6 @@ it("deletes the exam from the more menu after confirmation", async () => {
   await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/classrooms/c1"));
 });
 
-it("opens one step for editing at a time", () => {
-  renderPublish({ ...exam, ...future });
-  fireEvent.click(within(step("時段")).getByRole("button", { name: "修改" }));
-  expect(within(step("時段")).getByLabelText("開始時間")).toBeVisible();
-  fireEvent.click(within(step("考場規則")).getByRole("button", { name: "修改" }));
-  expect(within(step("時段")).queryByLabelText("開始時間")).toBeNull();
-  expect(within(step("考場規則")).getByRole("switch", { name: "防作弊監控" })).toBeVisible();
-});
-
 it("opens the editor from a coding exam's tile", () => {
   const codingProblems: ContestProblemSummary[] = [
     { id: "p1", problemId: "cp1", label: "A", title: "Sum", maxScore: 100, difficulty: "easy" },
@@ -285,4 +272,22 @@ it("refuses to unpublish once the start passes while the page is open", async ()
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(update).not.toHaveBeenCalled();
   later.mockRestore();
+});
+
+it("opens the exam settings focused on the step the teacher picked", async () => {
+  renderPublish({ ...exam, startTime: "", endTime: "" });
+  fireEvent.click(within(step("時段")).getByRole("button", { name: /\?\?:\?\?/ }));
+  await waitFor(() => expect(screen.getByTestId("search")).toHaveTextContent("view=settings&focus=schedule"));
+});
+
+it("opens the exam settings from a rules cell", async () => {
+  renderPublish({ ...exam, ...future });
+  fireEvent.click(within(step("考場規則")).getByRole("button", { name: /^簽到/ }));
+  await waitFor(() => expect(screen.getByTestId("search")).toHaveTextContent("view=settings&focus=attendance"));
+});
+
+it("keeps every switch and field off the overview", () => {
+  renderPublish({ ...exam, ...future });
+  expect(screen.queryByRole("switch")).toBeNull();
+  expect(screen.queryByRole("textbox")).toBeNull();
 });
