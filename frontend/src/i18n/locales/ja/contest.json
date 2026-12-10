@@ -395,6 +395,7 @@
       "gradeHigh": "80% 以上",
       "questionOutcomes": "設問別の解答状況",
       "columnPeople": "{{from}}–{{to}} 点 · {{count}} 人",
+      "columnFilter": "得点帯で絞り込み",
       "questionsDashboard": "問題別",
       "studentsDashboard": "学生別",
       "median": "中央値",

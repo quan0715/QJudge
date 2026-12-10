@@ -13,7 +13,7 @@ import { isOpenAppeal } from "../../../domain/gradeAppeals";
 import type { AdminPanelProps } from "../../../modules/types";
 import { ExamHeaderActions, useOpenStudent } from "../ExamWorkspaceSlots";
 import {
-  OUTCOMES, composition, gradeBand, parseResultsState, sortStudents,
+  OUTCOMES, columnMembers, composition, gradeBand, parseResultsState, sortStudents,
   type Outcome, type ResultsData, type ResultsPerspective,
 } from "./results/resultsModel";
 import { useResultsData } from "./results/useResultsData";
@@ -120,11 +120,15 @@ export default function ResultsStep({ contest, contestId }: AdminPanelProps) {
   const [error, setError] = useState("");
   const [highlight, setHighlight] = useState<string | null>(null);
   const [openQuestion, setOpenQuestion] = useState<string | null>(null);
+  /** The score column picked in the student chart; the list below shows only its students. */
+  const [column, setColumn] = useState<number | null>(null);
 
   const summary = dashboard.data?.summary;
   const countedMax = data.questions.filter((question) => question.counted).reduce((sum, question) => sum + question.maxScore, 0);
   const maxTotal = summary?.maxTotalScore || countedMax;
   const hero = useHero(view, data, maxTotal, summary);
+  const members = useMemo(() => (column === null ? null : columnMembers(hero.items, STUDENT_STEP, column)), [column, hero.items]);
+  const listed = useMemo(() => (members ? { ...data, students: data.students.filter((student) => members.has(student.id)) } : data), [data, members]);
   const order = useMemo(() => sortStudents(data.students).map((student) => student.id), [data.students]);
   const appealing = useMemo(() => new Set(appeals.filter(isOpenAppeal).map((appeal) => String(appeal.student_id))), [appeals]);
 
@@ -151,6 +155,7 @@ export default function ResultsStep({ contest, contestId }: AdminPanelProps) {
 
   function show(target: ResultsPerspective) {
     setHighlight(null);
+    setColumn(null);
     setSearchParams((previous) => {
       const params = new URLSearchParams(previous);
       for (const key of LEGACY_KEYS) params.delete(key);
@@ -169,7 +174,7 @@ export default function ResultsStep({ contest, contestId }: AdminPanelProps) {
   const selectedStudent = searchParams.get("student");
   const detailIndex = data.questions.findIndex((question) => question.id === openQuestion);
   const questionProps = { questions: data.questions, data, openId: openQuestion, highlight, onHover: setHighlight, onOpen: setOpenQuestion };
-  const studentProps = { data, maxTotal, coding: !isPaper, appealing, usernames, selected: selectedStudent, highlight, onHover: setHighlight,
+  const studentProps = { data: listed, maxTotal, coding: !isPaper, appealing, usernames, selected: selectedStudent, highlight, onHover: setHighlight,
     onOpen: openStudent, onOpenCell: openCell };
 
   const views: HeroView[] = PERSPECTIVES.map((item) => ({
@@ -177,9 +182,20 @@ export default function ResultsStep({ contest, contestId }: AdminPanelProps) {
     pressed: view === item, onSelect: () => show(item),
   }));
 
+  const columnNote = (index: number, count: number) => t("examWorkspace.results.columnPeople", {
+    from: formatScoreCompact(index * STUDENT_STEP * maxTotal),
+    to: formatScoreCompact(Math.min(1, (index + 1) * STUDENT_STEP) * maxTotal), count,
+  });
+
   // Keyed by the view, so the list below slides in with the chart when the dashboard switches.
   function lower() {
     return <div key={view} className={styles.slide} data-slide={view === "students" ? "back" : undefined}>
+      {view === "students" && column !== null && (
+        <div role="status" aria-label={t("examWorkspace.results.columnFilter")} className={styles.columnFilter}>
+          <span>{columnNote(column, listed.students.length)}</span>
+          <button type="button" onClick={() => setColumn(null)}>{tc("button.clear")}</button>
+        </div>
+      )}
       {view === "students" ? <StudentList {...studentProps} /> : <QuestionTiles {...questionProps} />}
     </div>;
   }
@@ -218,11 +234,8 @@ export default function ResultsStep({ contest, contestId }: AdminPanelProps) {
       chart={<div data-results-list>
         {view === "students"
           ? <UnitStack items={hero.items} step={hero.step} ticks={hero.ticks} average={hero.average}
-            label={hero.chartTitle} highlight={highlight} onHover={setHighlight} onSelect={(id) => openStudent(id)}
-            columnNote={(column, count) => t("examWorkspace.results.columnPeople", {
-              from: formatScoreCompact(column * STUDENT_STEP * maxTotal),
-              to: formatScoreCompact(Math.min(1, (column + 1) * STUDENT_STEP) * maxTotal), count,
-            })} />
+            label={hero.chartTitle} highlight={highlight} onHover={setHighlight} selectedColumn={column} onSelectColumn={setColumn}
+            columnNote={columnNote} />
           : <QuestionBars items={hero.bars} label={hero.chartTitle} peopleUnit={t("examWorkspace.results.peopleUnit")}
             outcomeLabels={Object.fromEntries(OUTCOMES.map((outcome) => [outcome, t("examWorkspace.results.outcome." + outcome)])) as Record<Outcome, string>} highlight={highlight} onHover={setHighlight} onSelect={setOpenQuestion} />}
       </div>} />

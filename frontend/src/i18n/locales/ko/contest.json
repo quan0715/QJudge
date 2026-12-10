@@ -395,6 +395,7 @@
       "gradeHigh": "80% 이상",
       "questionOutcomes": "문항별 응답 현황",
       "columnPeople": "{{from}}–{{to}}점 구간 {{count}}명",
+      "columnFilter": "점수 구간 필터",
       "questionsDashboard": "문항별 분포",
       "studentsDashboard": "학생별 분포",
       "median": "중앙값",

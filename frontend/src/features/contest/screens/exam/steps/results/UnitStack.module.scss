@@ -78,6 +78,7 @@
   }
 }
 
+.chart .unit[data-out] rect,
 .chart[data-dim] .unit:not([data-hl]) rect,
 .chart[data-split] .unit[data-below] rect {
   opacity: 0.28;
@@ -106,4 +107,9 @@
 /* A wider invisible strip, so the thin line is easy to point at. */
 .average .averageHit {
   fill: transparent;
+}
+
+/* The picked score column sits on a faint band, so it reads as chosen while the list below shows its students. */
+.columnMark {
+  fill: color-mix(in srgb, var(--qj-text) 6%, transparent);
 }

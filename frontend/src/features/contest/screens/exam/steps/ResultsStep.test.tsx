@@ -257,3 +257,15 @@ it("counts the students in each grade band beside the legend", () => {
   expect(within(hero).getByText("examWorkspace.results.gradeLow").closest("li")).toHaveTextContent("1 examWorkspace.results.peopleUnit");
   expect(within(hero).getByText("examWorkspace.results.gradeHigh").closest("li")).toHaveTextContent("0 examWorkspace.results.peopleUnit");
 });
+
+it("narrows the student list to the score column picked in the chart and clears it again", () => {
+  renderStep("paper_exam");
+  const hero = region("examWorkspace.results.classAverage");
+  fireEvent.click(within(hero).getByRole("button", { name: /學生 7/ }));
+  const filter = screen.getByRole("status", { name: "examWorkspace.results.columnFilter" });
+  expect(filter).toHaveTextContent(/columnPeople/);
+  expect(openStudent).not.toHaveBeenCalled();
+  expect(screen.getByRole("button", { name: "學生 7" }).closest("li")).toBeInTheDocument();
+  fireEvent.click(within(filter).getByRole("button", { name: "button.clear" }));
+  expect(screen.queryByRole("status", { name: "examWorkspace.results.columnFilter" })).not.toBeInTheDocument();
+});

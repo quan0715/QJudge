@@ -13,7 +13,7 @@ function renderStack(overrides: Partial<Parameters<typeof UnitStack>[0]> = {}) {
   const props = {
     items, step: 0.05, ticks, label: "總分分布",
     average: { rate: 0.645, label: "平均 161.2" },
-    highlight: null, onHover: vi.fn(), onSelect: vi.fn(),
+    highlight: null, selectedColumn: null, onHover: vi.fn(), onSelectColumn: vi.fn(),
     ...overrides,
   };
   const view = render(<UnitStack {...props} />);
@@ -35,17 +35,30 @@ it("colours each block by its grade band", () => {
   expect(screen.getByRole("button", { name: "學生 b · 225" })).toHaveAttribute("data-grade", "high");
 });
 
-it("selects on click and Enter and reports hover", () => {
+it("picks a block's column on click and Enter and reports hover", () => {
   const { props } = renderStack();
+  fireEvent.click(screen.getByRole("button", { name: "學生 b · 225" }));
+  fireEvent.keyDown(screen.getByRole("button", { name: "學生 a · 125" }), { key: "Enter" });
+  expect(props.onSelectColumn).toHaveBeenNthCalledWith(1, 18);
+  expect(props.onSelectColumn).toHaveBeenNthCalledWith(2, 10);
   const block = screen.getByRole("button", { name: "學生 a · 125" });
-  fireEvent.click(block);
-  fireEvent.keyDown(block, { key: "Enter" });
-  expect(props.onSelect).toHaveBeenNthCalledWith(1, "a");
-  expect(props.onSelect).toHaveBeenNthCalledWith(2, "a");
   fireEvent.mouseEnter(block);
   fireEvent.mouseLeave(block);
   expect(props.onHover).toHaveBeenNthCalledWith(1, "a");
   expect(props.onHover).toHaveBeenNthCalledWith(2, null);
+});
+
+it("lets go of the column when one of its blocks is picked again", () => {
+  const { props } = renderStack({ selectedColumn: 18 });
+  fireEvent.click(screen.getByRole("button", { name: "學生 c · 230" }));
+  expect(props.onSelectColumn).toHaveBeenCalledWith(null);
+});
+
+it("marks the picked column and fades the blocks outside it", () => {
+  renderStack({ selectedColumn: 18 });
+  expect(screen.getByRole("button", { name: "學生 a · 125" })).toHaveAttribute("data-out", "true");
+  expect(screen.getByRole("button", { name: "學生 b · 225" })).toHaveAttribute("aria-pressed", "true");
+  expect(screen.getByRole("button", { name: "學生 b · 225" })).not.toHaveAttribute("data-out");
 });
 
 it("dims the other blocks while one is highlighted", () => {

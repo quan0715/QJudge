@@ -395,6 +395,7 @@
       "gradeHigh": "80% 以上",
       "questionOutcomes": "各題作答情形",
       "columnPeople": "{{from}}–{{to}} 分 · 共 {{count}} 人",
+      "columnFilter": "分數區間篩選",
       "questionsDashboard": "題目分布",
       "studentsDashboard": "學生分布",
       "median": "中位數",

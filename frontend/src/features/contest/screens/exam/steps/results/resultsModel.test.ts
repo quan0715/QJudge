@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   cellKey, composition, isResultsTableMode, fitColumnWidths, formatBandLabel, needsAttention, outcomeOf, parseResultsState, gradeBand, rateTone,
-  sortStudents, stackColumns, studentOutcomes, studentRate, tileSpan, type ResultsData, type ResultsQuestion,
+  columnMembers, sortStudents, stackColumns, studentOutcomes, studentRate, tileSpan, type ResultsData, type ResultsQuestion,
 } from "./resultsModel";
 
 describe("formatBandLabel", () => {
@@ -177,3 +177,9 @@ describe("fitColumnWidths", () => {
   });
 });
 
+it("lists the members of one score column", () => {
+  const items = [{ id: "a", rate: 0.16 }, { id: "b", rate: 0.19 }, { id: "c", rate: 0.2 }, { id: "d", rate: 0.99 }];
+  expect([...columnMembers(items, 0.05, 3)].sort()).toEqual(["a", "b"]);
+  expect([...columnMembers(items, 0.05, 19)]).toEqual(["d"]);
+  expect(columnMembers(items, 0.05, 7).size).toBe(0);
+});

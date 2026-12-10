@@ -55,3 +55,35 @@
   min-width: 0;
 }
 
+
+/* The score column picked in the chart, named above the list it narrows, with a way back to the whole class. */
+.columnFilter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--qj-space-4);
+  min-height: 40px;
+  padding: 0 var(--qj-space-4);
+  border-bottom: 1px solid var(--qj-border);
+  background: color-mix(in srgb, var(--qj-text) 4%, transparent);
+  font-size: 13px;
+  color: var(--qj-text);
+
+  button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--qj-text-secondary);
+    font: inherit;
+    cursor: pointer;
+
+    &:hover {
+      color: var(--qj-text);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--qj-focus);
+      outline-offset: 2px;
+    }
+  }
+}

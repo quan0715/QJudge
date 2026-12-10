@@ -395,6 +395,7 @@
       "gradeHigh": "80% and up",
       "questionOutcomes": "Answers by question",
       "columnPeople": "{{count}} students scored {{from}}–{{to}}",
+      "columnFilter": "Score range filter",
       "questionsDashboard": "Questions",
       "studentsDashboard": "Students",
       "median": "Median",

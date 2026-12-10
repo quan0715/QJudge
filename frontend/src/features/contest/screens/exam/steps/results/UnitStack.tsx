@@ -15,8 +15,11 @@ type UnitStackProps = {
   /** A thin line: the lead beside the chart already shows the figure, so its name and note appear only on hover or focus. */
   average: (Mark & { note?: string }) | null;
   highlight: string | null;
+  /** The score column picked to narrow the list below, or null for the whole class. */
+  selectedColumn: number | null;
   onHover(id: string | null): void;
-  onSelect(id: string): void;
+  /** Picking a block picks its column; picking the picked column again lets it go. */
+  onSelectColumn(column: number | null): void;
   label: string;
   /** What the highlighted block's column holds, given its index and how many share it. */
   columnNote?(column: number, count: number): string;
@@ -34,7 +37,7 @@ const MAX_BLOCK = 40;
 const x = (rate: number) => LEFT + Math.max(0, Math.min(1, rate)) * (RIGHT - LEFT);
 
 /** One rounded block per student, stacked in score columns; the colours already split the class, so no pass line is drawn. */
-export function UnitStack({ items, step, ticks, average, highlight, onHover, onSelect, label, columnNote }: UnitStackProps) {
+export function UnitStack({ items, step, ticks, average, highlight, selectedColumn, onHover, onSelectColumn, label, columnNote }: UnitStackProps) {
   const placed = useMemo(() => stackColumns(items, step), [items, step]);
   const columns = Math.round(1 / step);
   const columnWidth = (RIGHT - LEFT) / columns;
@@ -49,10 +52,16 @@ export function UnitStack({ items, step, ticks, average, highlight, onHover, onS
   const split = Boolean(average) && onAverage;
   const dim = !split && highlight !== null && placed.has(highlight);
 
+  function pick(id: string) {
+    const column = placed.get(id)?.column;
+    if (column === undefined) return;
+    onSelectColumn(column === selectedColumn ? null : column);
+  }
+
   function keyDown(event: KeyboardEvent, id: string) {
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
-      onSelect(id);
+      pick(id);
     }
   }
 
@@ -74,6 +83,9 @@ export function UnitStack({ items, step, ticks, average, highlight, onHover, onS
           const y = BASE - (BASE - TOP) * share;
           return <line key={share} x1={LEFT} x2={RIGHT} y1={y} y2={y} className={styles.grid} />;
         })}
+        {selectedColumn !== null && (
+          <rect x={LEFT + selectedColumn * columnWidth} y={TOP - 4} width={columnWidth} height={BASE - TOP + 4} className={styles.columnMark} />
+        )}
         <line x1={LEFT} x2={RIGHT} y1={BASE + 0.5} y2={BASE + 0.5} className={styles.base} />
         {ticks.map((tick, index) => (
           <g key={tick.rate}>
@@ -91,8 +103,10 @@ export function UnitStack({ items, step, ticks, average, highlight, onHover, onS
             <g key={item.id} role="button" tabIndex={0} aria-label={item.title} className={styles.unit}
               style={{ transform: `translate(${left}px, ${top}px)` }}
               data-tone={attention ? "attention" : "ramp"} data-grade={gradeBand(item.rate)}
+              aria-pressed={spot.column === selectedColumn}
+              data-out={(selectedColumn !== null && spot.column !== selectedColumn) || undefined}
               data-hl={highlight === item.id || undefined} data-below={(average && item.rate < average.rate) || undefined}
-              onClick={() => onSelect(item.id)} onKeyDown={(event) => keyDown(event, item.id)}
+              onClick={() => pick(item.id)} onKeyDown={(event) => keyDown(event, item.id)}
               onMouseEnter={() => onHover(item.id)} onMouseLeave={() => onHover(null)}
               onFocus={() => onHover(item.id)} onBlur={() => onHover(null)}>
               <title>{item.title}</title>
