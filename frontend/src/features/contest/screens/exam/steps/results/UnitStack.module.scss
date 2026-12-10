@@ -112,5 +112,36 @@
 
 /* The picked score column sits on a faint band, so it reads as chosen while the list below shows its students. */
 .columnMark {
-  fill: color-mix(in srgb, var(--qj-text) 6%, transparent);
+  fill: color-mix(in srgb, var(--qj-text) 10%, transparent);
+  pointer-events: none;
+}
+
+/* The column under the pointer lights up a little less than the picked one. */
+.columnHover {
+  fill: color-mix(in srgb, var(--qj-text) 7%, transparent);
+  pointer-events: none;
+}
+
+.columnHit {
+  fill: transparent;
+  cursor: pointer;
+}
+
+@keyframes unit-rise {
+  from {
+    opacity: 0;
+    transform: scaleY(0);
+  }
+}
+
+/* Blocks grow up from the base, the columns one after another from the left and each column from the bottom up. */
+.rise {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: unit-rise 0.42s cubic-bezier(0.2, 0, 0, 1) backwards;
+  animation-delay: calc(var(--column, 0) * 26ms + var(--level, 0) * 20ms);
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
 }

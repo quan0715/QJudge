@@ -246,8 +246,22 @@ $ease-out: cubic-bezier(0.2, 0, 0, 1);
   }
 }
 
+@keyframes row-light {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+}
+
+/* Rows light up one after another, top first, once the scores are in. */
 .studentRow {
   grid-template-columns: 48px minmax(140px, 1fr) minmax(0, 2fr) 120px;
+  animation: row-light 0.36s cubic-bezier(0.2, 0, 0, 1) backwards;
+  animation-delay: calc(120ms + var(--row, 0) * 32ms);
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
 
   @media (max-width: 1056px) {
     grid-template-columns: 40px minmax(0, 1fr) 96px;
@@ -350,5 +364,14 @@ $ease-out: cubic-bezier(0.2, 0, 0, 1);
   &:focus-visible {
     outline: 2px solid var(--qj-brand);
     outline-offset: 2px;
+  }
+}
+
+.skeletonRow {
+  animation: none;
+  pointer-events: none;
+
+  > :last-child {
+    justify-self: end;
   }
 }

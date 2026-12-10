@@ -1,6 +1,7 @@
 import type { GradeBand, Outcome } from "./resultsModel";
-import { Fragment, type ReactNode } from "react";
+import { Fragment, type CSSProperties, type ReactNode } from "react";
 import type { CarbonIconType } from "@carbon/icons-react";
+import { SkeletonBlock, SkeletonLine } from "@/shared/ui/kit";
 import { formatScoreCompact } from "@/shared/utils/scoreFormat";
 import styles from "./ResultsHero.module.scss";
 
@@ -22,17 +23,57 @@ type ResultsHeroProps = {
   legend: { grade?: GradeBand; outcome?: Outcome; label: string; count?: string }[];
 };
 
-function Figure({ value, suffix }: Pick<ResultsHeroProps, "value" | "suffix">) {
+const REEL = [..."01234567890123456789"];
+
+/** One digit on a reel of 0–9 twice over: it spins while the scores load, then rolls on to its digit. */
+function Reel({ digit, index }: { digit?: string; index: number }) {
+  return (
+    <span className={styles.reel} data-reel={digit} style={{ "--digit": Number(digit ?? 0), "--index": index } as CSSProperties}>
+      <span className={styles.strip}>{REEL.map((face, at) => <span key={at}>{face}</span>)}</span>
+    </span>
+  );
+}
+
+/** Digits become reels, numbered left to right so they settle one after another; anything else stays as it is. */
+function reels(text: string, from: number) {
+  return [...text].map((char, at) => (/\d/.test(char) ? <Reel key={at} digit={char} index={from + at} /> : <span key={at}>{char}</span>));
+}
+
+function Figure({ value, suffix, loading }: Pick<ResultsHeroProps, "value" | "suffix" | "loading">) {
+  if (loading) {
+    return (
+      <p className={styles.figure} data-rolling>
+        <span className={styles.number} aria-hidden="true">
+          <span><Reel index={0} /><Reel index={1} /></span>
+          <span className={styles.fraction}>.<Reel index={2} /><Reel index={3} /></span>
+        </span>
+        <span className={styles.suffix}>{suffix}</span>
+      </p>
+    );
+  }
   if (value === null || !Number.isFinite(value)) return <p className={styles.figure}><span>—</span></p>;
-  const [whole, fraction] = formatScoreCompact(value).split(".");
+  const text = formatScoreCompact(value);
+  const [whole, fraction] = text.split(".");
   return (
     <p className={styles.figure}>
-      <span className={styles.number}>
-        <span>{whole}</span>
-        {fraction && <span className={styles.fraction}>.{fraction}</span>}
+      <span className={styles.srOnly}>{text}</span>
+      <span className={styles.number} aria-hidden="true">
+        <span>{reels(whole, 0)}</span>
+        {fraction && <span className={styles.fraction}>.{reels(fraction, whole.length)}</span>}
       </span>
       <span className={styles.suffix}>{suffix}</span>
     </p>
+  );
+}
+
+/** Ghost columns in the chart's frame, rising toward the middle the way a class usually does. */
+const GHOST = [6, 10, 8, 16, 22, 30, 26, 40, 48, 58, 52, 64, 56, 46, 38, 30, 22, 14, 10, 6];
+
+function ChartSkeleton() {
+  return (
+    <div className={styles.chartSkeleton} data-chart-skeleton aria-hidden="true">
+      {GHOST.map((height, index) => <SkeletonBlock key={index} height={`${height}%`} />)}
+    </div>
   );
 }
 
@@ -56,12 +97,12 @@ export function ResultsHero({ kicker, viewsLabel, views, value, suffix, stats, l
           ))}
         </div>
         <p className={styles.kicker}>{kicker}</p>
-        <Figure value={loading ? null : value} suffix={suffix} />
+        <Figure value={value} suffix={suffix} loading={loading} />
         <dl className={styles.stats}>
           {stats.map((stat) => (
             <div key={stat.label}>
               <dt>{stat.label}</dt>
-              <dd>{stat.value}{stat.unit && <small>{stat.unit}</small>}</dd>
+              <dd>{loading ? <SkeletonLine size="lg" width="50%" /> : <>{stat.value}{stat.unit && <small>{stat.unit}</small>}</>}</dd>
             </div>
           ))}
         </dl>
@@ -74,7 +115,7 @@ export function ResultsHero({ kicker, viewsLabel, views, value, suffix, stats, l
             {legend.map((item) => <li key={item.label} data-grade={item.grade} data-outcome={item.outcome}>{item.label}{item.count && <small>{item.count}</small>}</li>)}
           </ul>
         </div>
-        {chart}
+        {loading ? <ChartSkeleton /> : chart}
       </div>
     </section>
   );

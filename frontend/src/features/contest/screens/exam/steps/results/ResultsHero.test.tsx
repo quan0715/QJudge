@@ -23,11 +23,13 @@ function renderHero(overrides: Partial<Parameters<typeof ResultsHero>[0]> = {}) 
   );
 }
 
-it("splits the lead figure into its whole part and its fraction", () => {
-  renderHero();
-  expect(screen.getByText("71")).toBeInTheDocument();
-  expect(screen.getByText(".4")).toBeInTheDocument();
+it("reads the lead figure as one number while its digits roll into place", () => {
+  const { container } = renderHero();
+  expect(screen.getByText("71.4")).toBeInTheDocument();
   expect(screen.getByText("/ 100")).toBeInTheDocument();
+  const reels = container.querySelectorAll("[data-reel]");
+  expect([...reels].map((reel) => reel.getAttribute("data-reel"))).toEqual(["7", "1", "4"]);
+  expect(reels[0].closest("[aria-hidden='true']")).not.toBeNull();
 });
 
 it("shows a dash without a value", () => {
@@ -64,11 +66,14 @@ it("shows the chart and its legend", () => {
   expect(screen.getByRole("region", { name: "班平均" })).toBeInTheDocument();
 });
 
-it("marks itself busy while loading without placeholder shapes", () => {
+it("rolls its digits and draws placeholders for the figures and the chart while loading", () => {
   const { container } = renderHero({ loading: true });
   expect(screen.getByRole("region", { name: "班平均" })).toHaveAttribute("aria-busy", "true");
-  expect(screen.queryByText("71")).toBeNull();
-  expect(container.querySelector("span[aria-hidden='true']:empty")).toBeNull();
+  expect(screen.queryByText("71.4")).toBeNull();
+  expect(container.querySelector("[data-rolling]")).not.toBeNull();
+  expect(screen.queryByText("98")).toBeNull();
+  expect(screen.queryByTestId("chart")).toBeNull();
+  expect(container.querySelector("[data-chart-skeleton]")).not.toBeNull();
 });
 
 it("shows a count beside a legend entry when given", () => {

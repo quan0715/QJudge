@@ -138,3 +138,17 @@ it("names the average and splits the class around it on hover or focus", () => {
   fireEvent.focus(line);
   expect(screen.getByRole("tooltip")).toHaveTextContent("平均 161.2");
 });
+
+it("lights a whole score column under the pointer, names it, and picks it on click", () => {
+  const columnNote = (column: number, count: number) => `欄 ${column} · ${count} 人`;
+  const { container, props } = renderStack({ columnNote });
+  expect(container.querySelector("[data-column-hit='0']")).toBeNull();
+  const column = container.querySelector("[data-column-hit='18']") as SVGElement;
+  fireEvent.mouseEnter(column);
+  expect(container.querySelector("[data-column-hover]")).not.toBeNull();
+  expect(screen.getByRole("tooltip")).toHaveTextContent("欄 18 · 2 人");
+  fireEvent.click(column);
+  expect(props.onSelectColumn).toHaveBeenCalledWith(18);
+  fireEvent.mouseLeave(column);
+  expect(container.querySelector("[data-column-hover]")).toBeNull();
+});

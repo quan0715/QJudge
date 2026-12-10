@@ -24,7 +24,7 @@ import { UnitStack, type StackItem } from "./results/UnitStack";
 import { QuestionBars, type BarItem } from "./results/QuestionBars";
 import { QuestionTiles } from "./results/QuestionTiles";
 import { QuestionDetail } from "./results/QuestionDetail";
-import { StudentList } from "./results/StudentList";
+import { StudentList, StudentListSkeleton } from "./results/StudentList";
 import { paperCellSearch } from "./results/resultsNavigation";
 import styles from "./results/Results.module.scss";
 
@@ -222,7 +222,7 @@ export default function ResultsStep({ contest, contestId }: AdminPanelProps) {
     {loadError && <p className={styles.error} role="alert">{loadError}</p>}
     {page === "table" ? (
       <section className={styles.lower} aria-busy={loading || undefined}>
-        {!loading && (
+        {loading ? <StudentListSkeleton /> : (
           <ResultsHeat data={data} ranked={!isPaper} appealing={appealing} selected={selectedStudent}
             highlight={highlight} onHover={setHighlight} onOpenQuestion={setOpenQuestion}
             onOpenStudent={(studentId) => openStudent(studentId)} onOpenCell={openCell} />
@@ -239,7 +239,7 @@ export default function ResultsStep({ contest, contestId }: AdminPanelProps) {
             outcomeLabels={Object.fromEntries(OUTCOMES.map((outcome) => [outcome, t("examWorkspace.results.outcome." + outcome)])) as Record<Outcome, string>} highlight={highlight} onHover={setHighlight} onSelect={setOpenQuestion} />}
       </div>} />
     <section className={styles.lower} aria-busy={loading || undefined}>
-      {!loading && lower()}
+      {loading ? <StudentListSkeleton /> : lower()}
     </section>
     </>}
     {detailIndex >= 0 && (

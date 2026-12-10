@@ -1,10 +1,14 @@
 import { render } from "@testing-library/react";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
+
+vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 import { ExamStepSkeleton } from "./ExamSkeletons";
 
-it("draws nothing while the results step loads, which brings its own layout", () => {
+it("draws the results page's own frame while it loads: rolling digits, a ghost chart and placeholder rows", () => {
   const { container } = render(<ExamStepSkeleton step="results" />);
-  expect(container).toBeEmptyDOMElement();
+  expect(container.querySelector("[data-rolling]")).not.toBeNull();
+  expect(container.querySelector("[data-chart-skeleton]")).not.toBeNull();
+  expect(container.querySelectorAll("[data-results-skeleton] > *").length).toBeGreaterThan(3);
 });
 
 it("keeps the dashboard placeholder for the grading step", () => {
