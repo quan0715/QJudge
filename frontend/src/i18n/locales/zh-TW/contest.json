@@ -663,7 +663,8 @@
         "publishResults": "檢視並公布成績",
         "viewResults": "查看成績報表",
         "exportScores": "匯出檔案"
-      }
+      },
+      "settings": "考試設定"
     }
   },
   "access": {

@@ -663,7 +663,8 @@
         "publishResults": "Review & publish results",
         "viewResults": "View results",
         "exportScores": "Export files"
-      }
+      },
+      "settings": "Exam settings"
     }
   },
   "access": {

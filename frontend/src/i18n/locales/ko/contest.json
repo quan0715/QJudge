@@ -650,7 +650,8 @@
       "endedAt": "{{time}} 종료",
       "examProgress": "시험 진행",
       "events": "이상 이벤트",
-      "resultsTable": "성적표"
+      "resultsTable": "성적표",
+      "settings": "시험 설정"
     }
   },
   "access": {

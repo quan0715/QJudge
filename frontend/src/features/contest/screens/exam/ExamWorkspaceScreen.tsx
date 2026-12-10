@@ -167,7 +167,8 @@ function Workspace({ contest, classroomId, section }: { contest: ContestDetail; 
   const proctorEvents = step === "proctor" && !proctorLive && resolveProctorView(params) === "events";
   const resultsTable = step === "results" && isResultsTableMode(params);
   const composing = step === "compose";
-  const subView = composing ? "compose" : gradeWorkbench ? "work" : proctorLive ? "live" : proctorEvents ? "events" : resultsTable ? "table" : "overview";
+  const settingsView = step === "publish" && params.get("view") === "settings";
+  const subView = composing ? "compose" : settingsView ? "settings" : gradeWorkbench ? "work" : proctorLive ? "live" : proctorEvents ? "events" : resultsTable ? "table" : "overview";
 
   return <ExamWorkspaceSlots.Provider value={{ actionHost, registerBeforeLeave, requestStep, openStudent: showStudent }}>
     <TeacherWorkspaceFrame>
@@ -201,7 +202,7 @@ function Workspace({ contest, classroomId, section }: { contest: ContestDetail; 
           ) : (
             <ExamStepHeader contest={contest} step={current}
               actions={<div ref={setActionHost} className={styles.actions} />}
-              title={proctorLive ? t("examWorkspace.sidebar.liveProctor") : proctorEvents ? t("examWorkspace.sidebar.events")
+              title={settingsView ? t("examWorkspace.sidebar.settings", "考試設定") : proctorLive ? t("examWorkspace.sidebar.liveProctor") : proctorEvents ? t("examWorkspace.sidebar.events")
                 : resultsTable ? t("examWorkspace.sidebar.resultsTable") : undefined} />
           )}
           {saveError && <div role="alert">{saveError}</div>}

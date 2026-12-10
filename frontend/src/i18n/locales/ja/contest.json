@@ -650,7 +650,8 @@
       "endedAt": "{{time}} 終了",
       "examProgress": "試験の進行",
       "events": "異常イベント",
-      "resultsTable": "成績表"
+      "resultsTable": "成績表",
+      "settings": "試験の設定"
     }
   },
   "access": {
