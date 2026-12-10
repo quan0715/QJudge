@@ -52,6 +52,94 @@
   opacity: 0.34;
 }
 
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* A digit is a window one digit tall over a strip of 0–9 twice over. Once the score is in, each strip rolls from 0 on to
+   its digit in the second run, the leftmost first; while loading, every strip spins. */
+@keyframes reel-settle {
+  from {
+    transform: translateY(0);
+  }
+}
+
+@keyframes reel-spin {
+  to {
+    transform: translateY(-10em);
+  }
+}
+
+.reel {
+  display: inline-block;
+  height: 1em;
+  overflow: hidden;
+  vertical-align: bottom;
+}
+
+.strip {
+  display: flex;
+  flex-direction: column;
+  transform: translateY(calc(var(--digit) * -1em - 10em));
+  animation: reel-settle calc(0.8s + var(--index) * 0.16s) cubic-bezier(0.16, 1, 0.3, 1) backwards;
+
+  > span {
+    display: block;
+    height: 1em;
+    line-height: 1;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+.figure[data-rolling] {
+  .number {
+    opacity: 0.28;
+  }
+
+  .strip {
+    transform: none;
+    animation: reel-spin 0.6s linear infinite;
+    animation-delay: calc(var(--index) * -0.13s);
+
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+    }
+  }
+}
+
+.statHold {
+  position: relative;
+  display: block;
+  color: transparent;
+
+  > * {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    translate: 0 -50%;
+  }
+}
+
+.chartSkeleton {
+  display: flex;
+  align-items: flex-end;
+  gap: 1.2%;
+  aspect-ratio: 820 / 340;
+  padding: 8% 1% 11%;
+
+  > * {
+    flex: 1;
+  }
+}
+
 .suffix {
   font-size: 18px;
   font-weight: 300;
@@ -126,9 +214,12 @@
   }
 }
 
-/* The dashboard on screen wears its icon, which slides in as it is chosen. */
+/* The dashboard on screen wears its icon, which slides in only when the teacher switches to it. */
 .viewIcon {
   color: var(--qj-brand);
+}
+
+.views[data-switched] .viewIcon {
   animation: icon-in 0.24s cubic-bezier(0.2, 0, 0, 1);
 
   @media (prefers-reduced-motion: reduce) {
@@ -190,6 +281,12 @@
     font-family: var(--qj-font-numeral);
     font-size: 12px;
     color: var(--qj-text-secondary);
+    animation: count-in 0.32s cubic-bezier(0.2, 0, 0, 1) backwards;
+    animation-delay: calc(var(--index, 0) * 60ms);
+
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+    }
   }
 
   li::before {
@@ -214,4 +311,18 @@
 
 .slide {
   @include motion.slide;
+}
+
+@keyframes count-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+/* As wide as a short count, so the legend keeps its width when the numbers arrive. */
+.countHold {
+  display: inline-flex;
+  align-items: center;
+  height: 1em;
 }

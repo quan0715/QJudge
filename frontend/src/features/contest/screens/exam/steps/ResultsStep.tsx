@@ -24,19 +24,19 @@ import { UnitStack, type StackItem } from "./results/UnitStack";
 import { QuestionBars, type BarItem } from "./results/QuestionBars";
 import { QuestionTiles } from "./results/QuestionTiles";
 import { QuestionDetail } from "./results/QuestionDetail";
-import { StudentList } from "./results/StudentList";
+import { StudentList, StudentListSkeleton } from "./results/StudentList";
+import { GRADE_LEGEND } from "./results/resultsView";
 import { paperCellSearch } from "./results/resultsNavigation";
 import styles from "./results/Results.module.scss";
 
 const DASH = "—";
+
 const PERSPECTIVES: ResultsPerspective[] = ["students", "questions"];
 const VIEW_ICONS = { students: UserMultiple, questions: ChartColumn } as const;
 /** Old keys that once chose the view or layout; any write drops them. */
 const LEGACY_KEYS = ["tab", "grading_view", "mode", "layout"];
 const TICKS = [0, 0.2, 0.4, 0.6, 0.8, 1];
 const percent = (rate: number) => Math.round(rate * 100);
-const GRADE_LEGEND = [["low", "examWorkspace.results.gradeLow"], ["mid", "examWorkspace.results.gradeMid"],
-  ["pass", "examWorkspace.results.gradePass"], ["high", "examWorkspace.results.gradeHigh"]] as const;
 /** Student columns are 5% of the full score wide. */
 const STUDENT_STEP = 0.05;
 
@@ -122,6 +122,9 @@ export default function ResultsStep({ contest, contestId }: AdminPanelProps) {
   const [openQuestion, setOpenQuestion] = useState<string | null>(null);
   /** The score column picked in the student chart; the list below shows only its students. */
   const [column, setColumn] = useState<number | null>(null);
+  /** Whether the teacher has switched dashboards yet: only a switch slides the chart and list in. */
+  const [switched, setSwitched] = useState(false);
+  const slide = switched ? (view === "students" ? "back" : "forward") : undefined;
 
   const summary = dashboard.data?.summary;
   const countedMax = data.questions.filter((question) => question.counted).reduce((sum, question) => sum + question.maxScore, 0);
@@ -154,6 +157,7 @@ export default function ResultsStep({ contest, contestId }: AdminPanelProps) {
   }
 
   function show(target: ResultsPerspective) {
+    setSwitched(true);
     setHighlight(null);
     setColumn(null);
     setSearchParams((previous) => {
@@ -189,7 +193,7 @@ export default function ResultsStep({ contest, contestId }: AdminPanelProps) {
 
   // Keyed by the view, so the list below slides in with the chart when the dashboard switches.
   function lower() {
-    return <div key={view} className={styles.slide} data-slide={view === "students" ? "back" : undefined}>
+    return <div key={view} className={styles.slide} data-slide={slide}>
       {view === "students" ? <StudentList {...studentProps} filter={column === null ? undefined : (
         <div role="status" aria-label={t("examWorkspace.results.columnFilter")} className={styles.columnFilter}>
           <span>{columnNote(column, listed.students.length)}</span>
@@ -222,14 +226,14 @@ export default function ResultsStep({ contest, contestId }: AdminPanelProps) {
     {loadError && <p className={styles.error} role="alert">{loadError}</p>}
     {page === "table" ? (
       <section className={styles.lower} aria-busy={loading || undefined}>
-        {!loading && (
+        {loading ? <StudentListSkeleton /> : (
           <ResultsHeat data={data} ranked={!isPaper} appealing={appealing} selected={selectedStudent}
             highlight={highlight} onHover={setHighlight} onOpenQuestion={setOpenQuestion}
             onOpenStudent={(studentId) => openStudent(studentId)} onOpenCell={openCell} />
         )}
       </section>
     ) : <>
-    <ResultsHero {...hero} viewsLabel={t("examWorkspace.results.views")} views={views} loading={loading || dashboard.loading}
+    <ResultsHero {...hero} viewsLabel={t("examWorkspace.results.views")} views={views} loading={loading || dashboard.loading} slide={slide}
       chart={<div data-results-list>
         {view === "students"
           ? <UnitStack items={hero.items} step={hero.step} ticks={hero.ticks} average={hero.average}
@@ -239,7 +243,7 @@ export default function ResultsStep({ contest, contestId }: AdminPanelProps) {
             outcomeLabels={Object.fromEntries(OUTCOMES.map((outcome) => [outcome, t("examWorkspace.results.outcome." + outcome)])) as Record<Outcome, string>} highlight={highlight} onHover={setHighlight} onSelect={setOpenQuestion} />}
       </div>} />
     <section className={styles.lower} aria-busy={loading || undefined}>
-      {!loading && lower()}
+      {loading ? <StudentListSkeleton /> : lower()}
     </section>
     </>}
     {detailIndex >= 0 && (

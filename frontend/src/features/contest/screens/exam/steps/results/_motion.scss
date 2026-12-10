@@ -6,14 +6,19 @@
   }
 }
 
+/* Only a switch sets data-slide, so the page's first appearance stays still. */
 @mixin slide {
-  animation: results-slide 0.36s cubic-bezier(0.2, 0, 0, 1);
+  &[data-slide] {
+    animation: results-slide 0.36s cubic-bezier(0.2, 0, 0, 1);
+  }
 
   &[data-slide="back"] {
     --results-slide-from: -32px;
   }
 
   @media (prefers-reduced-motion: reduce) {
-    animation: none;
+    &[data-slide] {
+      animation: none;
+    }
   }
 }

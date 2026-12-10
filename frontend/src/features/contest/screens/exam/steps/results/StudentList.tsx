@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
+import { SkeletonBlock, SkeletonLine } from "@/shared/ui/kit";
 import { useTranslation } from "react-i18next";
 import { formatScoreCompact } from "@/shared/utils/scoreFormat";
 import { AnswerStrip, OutcomeLegend } from "./OutcomeBar";
@@ -46,6 +47,7 @@ export function StudentList({ data, maxTotal, coding, appealing, usernames, sele
           const rate = studentRate(student.total, maxTotal);
           return (
               <li key={student.id} className={[styles.row, styles.studentRow].join(" ")} data-hl={highlight === student.id || undefined}
+                style={{ "--row": Math.min(index, 30) } as CSSProperties}
                 data-selected={selected === student.id || undefined}
                 onClick={() => onOpen(student.id, order)} onMouseEnter={() => onHover(student.id)} onMouseLeave={() => onHover(null)}>
                 <span className={styles.rowNumber}>{coding ? (student.rank ?? DASH) : index + 1}</span>
@@ -70,6 +72,26 @@ export function StudentList({ data, maxTotal, coding, appealing, usernames, sele
               </li>
           );
         })}
+      </ol>
+    </div>
+  );
+}
+
+/** Placeholder rows in the list's own grid, shown while the scores load. */
+export function StudentListSkeleton() {
+  return (
+    <div className={styles.listZone} aria-hidden="true">
+      {/* Holds the legend row's place, so the rows do not move when the real list arrives. */}
+      <div className={styles.listLegend}><span className={styles.legendHold} /></div>
+      <ol className={styles.list} data-results-skeleton>
+        {Array.from({ length: 8 }, (_, index) => (
+          <li key={index} className={[styles.row, styles.studentRow, styles.skeletonRow].join(" ")}>
+            <SkeletonLine size="sm" width={20} />
+            <SkeletonLine size="sm" width={`${48 + ((index * 17) % 36)}%`} />
+            <SkeletonBlock height={14} />
+            <SkeletonLine size="lg" width={56} />
+          </li>
+        ))}
       </ol>
     </div>
   );

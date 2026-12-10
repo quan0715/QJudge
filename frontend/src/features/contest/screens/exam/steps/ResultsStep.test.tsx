@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
   getContestStandings: vi.fn(),
   refreshContest: vi.fn(),
   refreshAllAdminData: vi.fn(),
+  gradingLoading: false,
   appeals: [] as Array<{ id: number; student_id: number; status: string; waiting_for: string; created_at: string }>,
 }));
 
@@ -50,7 +51,7 @@ const answer = {
 } as GradingAnswerRow;
 vi.mock("../../settings/grading", () => ({
   useGradingData: () => ({
-    loading: false,
+    loading: mocks.gradingLoading,
     questionProgress: [question],
     students: [{ studentId: "7", username: "s7", displayName: "學生 7" }],
     answersByQuestion: new Map([["q1", [answer]]]),
@@ -100,6 +101,7 @@ beforeEach(() => {
   Element.prototype.scrollIntoView = vi.fn();
 });
 afterEach(() => {
+  mocks.gradingLoading = false;
   actionHost.remove();
   vi.clearAllMocks();
 });
@@ -110,7 +112,7 @@ const region = (name: string) => screen.getByRole("region", { name });
 it("leads the question view with the class average too, and has no view switch in the header", () => {
   renderStep("paper_exam", {}, R + "?view=questions");
   const hero = region("examWorkspace.results.classAverage");
-  expect(within(hero).getByText("62")).toBeVisible();
+  expect(within(hero).getByText("62.06")).toBeInTheDocument();
   expect(screen.queryByRole("region", { name: "examWorkspace.results.averageRate" })).not.toBeInTheDocument();
   expect(within(actionHost).queryByRole("group", { name: "examWorkspace.results.views" })).not.toBeInTheDocument();
   expect(screen.getByRole("button", { name: /^01 Explain/ })).toHaveAttribute("data-tone", "ramp");
@@ -158,8 +160,7 @@ it("keeps retracting behind the published status", async () => {
 it("leads the student view with the class average", () => {
   renderStep("paper_exam", {}, R + "?view=students");
   const hero = region("examWorkspace.results.classAverage");
-  expect(within(hero).getByText("62")).toBeVisible();
-  expect(within(hero).getByText(".06")).toBeVisible();
+  expect(within(hero).getByText("62.06")).toBeInTheDocument();
   expect(within(hero).getByText("/ 100")).toBeVisible();
   expect(within(hero).getByRole("button", { name: /學生 7/ })).toBeInTheDocument();
 });
@@ -269,4 +270,19 @@ it("narrows the student list to the score column picked in the chart and clears 
   expect(screen.getByRole("button", { name: "學生 7" }).closest("li")).toBeInTheDocument();
   fireEvent.click(within(filter).getByRole("button", { name: "button.clear" }));
   expect(screen.queryByRole("status", { name: "examWorkspace.results.columnFilter" })).not.toBeInTheDocument();
+});
+
+it("draws placeholder rows under the chart while the results load", () => {
+  mocks.gradingLoading = true;
+  renderStep("paper_exam");
+  const rows = document.querySelectorAll("[data-results-skeleton] > *");
+  expect(rows.length).toBeGreaterThan(3);
+  expect(screen.queryByRole("button", { name: "學生 7" })).not.toBeInTheDocument();
+});
+
+it("slides the dashboards in only when switching between them, not when the page first appears", async () => {
+  renderStep("paper_exam");
+  expect(document.querySelector("[data-slide]")).toBeNull();
+  fireEvent.click(within(region("examWorkspace.results.classAverage")).getByRole("button", { name: "examWorkspace.results.questionsDashboard" }));
+  await waitFor(() => expect(document.querySelectorAll("[data-slide='forward']").length).toBe(2));
 });

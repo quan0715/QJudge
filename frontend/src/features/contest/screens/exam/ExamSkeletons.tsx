@@ -1,5 +1,6 @@
 import type { ContestType } from "@/core/entities/contest.entity";
 import { SkeletonBlock, SkeletonLine } from "@/shared/ui/kit";
+import { ResultsSkeleton } from "./steps/results/ResultsSkeleton";
 import styles from "./ExamSkeletons.module.scss";
 
 export type SplitSkeletonVariant = "prepare" | "proctor" | "grade";
@@ -252,8 +253,8 @@ export function ExamStepSkeleton({
   step?: string | null;
   contestType?: ContestType;
 }) {
-  // The results page draws its own frame at once and fills it as the scores arrive.
-  if (step === "results") return null;
+  // The results page's own frame, so nothing jumps when the step itself takes over.
+  if (step === "results") return <ResultsSkeleton />;
   const splitVariant = toSplitVariant(step);
   if (splitVariant) {
     return <SplitDashboardSkeleton variant={splitVariant} />;
