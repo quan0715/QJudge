@@ -36,3 +36,8 @@ it("places the review download action inside the same header as its title", () =
   expect(target).toBeInstanceOf(HTMLElement);
   expect(header).toContainElement(target);
 });
+
+it("leaves the schedule off an overview whose window is not set", () => {
+  render(<ExamWorkspacePanels page="overview" onQuestion={vi.fn()} />);
+  expect(screen.queryByText(/NaN/)).toBeNull();
+});

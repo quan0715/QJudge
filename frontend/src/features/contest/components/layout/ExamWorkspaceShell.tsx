@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ExamShell } from "@/shared/layout/ExamShell";
 import { usePageHeaderActionsSlot } from "@/features/app/contexts/PageHeaderActionsContext";
@@ -36,6 +36,8 @@ interface RailEntry {
   icon: ExamWorkspaceIconName;
 }
 
+const PAGES: readonly ExamWorkspacePage[] = ["overview", "questions", "announcements", "review", "standings"];
+
 export function ExamWorkspaceShell({ children, preview = false, dashboard = false }: ExamWorkspaceShellProps) {
   const { t } = useTranslation("contest");
   const { contest } = useContest();
@@ -44,7 +46,12 @@ export function ExamWorkspaceShell({ children, preview = false, dashboard = fals
   const { classroomId, contestId } = useParams();
   const headerActions = usePageHeaderActionsSlot();
   const contestPath = `/classrooms/${classroomId}/contest/${contestId}`;
-  const [page, setPage] = useState<ExamWorkspacePage>(dashboard ? "overview" : "questions");
+  const [searchParams] = useSearchParams();
+  // A preview can open on a named page, so the teacher's settings page can show the one a setting changes.
+  const [page, setPage] = useState<ExamWorkspacePage>(() => {
+    const named = preview ? searchParams.get("page") : null;
+    return named && PAGES.includes(named as ExamWorkspacePage) ? (named as ExamWorkspacePage) : dashboard ? "overview" : "questions";
+  });
   const [listCollapsed, setListCollapsed] = useState(isNarrowViewport);
 
   const [recordsTarget, setRecordsTarget] = useState<HTMLElement | null>(null);

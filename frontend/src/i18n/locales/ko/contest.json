@@ -366,24 +366,11 @@
       "preview": {
         "page": {
           "home": "시험 홈",
+          "enter": "입장",
           "check": "시험 전 점검",
-          "attend": "출석 확인",
-          "paper": "시험지",
+          "paper": "답안 작성",
           "board": "순위표"
-        },
-        "attendTitle": "출석 확인",
-        "attendScan": "화면의 QR 코드를 스캔하고 다음 사진을 찍습니다",
-        "photoRoom": "후면 카메라: 시험장",
-        "photoSelfie": "전면 카메라: 셀카",
-        "attendOff": "이 시험은 출석 확인이 없어 학생에게 이 페이지가 보이지 않습니다",
-        "boardTitle": "순위표",
-        "boardOff": "시험 중에는 학생이 순위표를 볼 수 없습니다",
-        "checkOff": "이 시험은 시험 전 점검이 없습니다",
-        "rejoinOn": "연결이 끊겨도 바로 다시 들어올 수 있습니다",
-        "rejoinOff": "연결이 끊기면 교사가 잠금을 해제할 때까지 기다립니다",
-        "when": "시험 시간",
-        "unscheduled": "미공개",
-        "noQuestions": "이 시험지에는 아직 문항이 없습니다"
+        }
       }
     },
     "topBar": {

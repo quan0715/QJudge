@@ -278,6 +278,24 @@ describe("ExamPrecheckScreen in preview mode", () => {
     vi.unstubAllGlobals();
   });
 
+  it("checks the webcam the exam's own settings ask for, so a teacher sees an unsaved change", async () => {
+    mocks.config.webcamRequired = false;
+    (mocks.contest as { webcamRequired?: boolean }).webcamRequired = true;
+    render(<ExamPrecheckScreen preview />);
+    fireEvent.click(screen.getByTestId("precheck-step1-next-btn"));
+    const seen: string[] = [];
+    for (let step = 0; step < 6; step += 1) {
+      const btn = screen.queryByTestId("precheck-step2-primary-btn");
+      if (!btn) break;
+      seen.push(btn.textContent ?? "");
+      await act(async () => {
+        fireEvent.click(btn);
+      });
+    }
+    expect(seen).toContain("precheck.actions.webcam");
+    delete (mocks.contest as { webcamRequired?: boolean }).webcamRequired;
+  });
+
   it("passes eligibility for teacher/un-enrolled contest and navigates to /exam-preview/solve without startSession", async () => {
     render(<ExamPrecheckScreen preview />);
 

@@ -52,7 +52,7 @@ export default function PublishStep({ contest }: AdminPanelProps) {
     <>
       <PrepareHeader contest={contest} settings={settings} now={now} />
       {params.get("view") === "settings"
-        ? <ExamSettingsView contest={contest} paper={paper} settings={settings} focus={focus} onFocus={changeFocus} />
+        ? <ExamSettingsView contest={contest} settings={settings} focus={focus} onFocus={changeFocus} />
         : <PrepareOverview contest={contest} paper={paper} now={now} settings={settings} />}
     </>
   );

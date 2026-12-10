@@ -2,6 +2,7 @@ import { lazy } from "react";
 import { Route } from "react-router-dom";
 import { RouteLoadingBoundary } from "@/shared/ui/RouteLoadingBoundary";
 import ExamPreviewLayout from "@/features/app/components/workspace/ExamPreviewLayout";
+import { ExamPreviewDraftBridge } from "./components/preview/ExamPreviewDraftBridge";
 import RuntimeRouteWrapper from "./components/layout/RuntimeRouteWrapper";
 import { ContestProvider } from "./contexts/ContestContext";
 
@@ -113,7 +114,7 @@ export const classroomExamPreviewRoutes = (
       element={
         <ContestProvider enableLiveMonitoring={false} enableRuntimePolling={false}>
           <RouteLoadingBoundary>
-            <ExamWelcomeScreen preview />
+            <ExamPreviewDraftBridge><ExamWelcomeScreen preview /></ExamPreviewDraftBridge>
           </RouteLoadingBoundary>
         </ContestProvider>
       }
@@ -123,7 +124,7 @@ export const classroomExamPreviewRoutes = (
       element={
         <ContestProvider enableLiveMonitoring={false} enableRuntimePolling={false}>
           <RouteLoadingBoundary>
-            <ExamPrecheckScreen preview />
+            <ExamPreviewDraftBridge><ExamPrecheckScreen preview /></ExamPreviewDraftBridge>
           </RouteLoadingBoundary>
         </ContestProvider>
       }
@@ -143,7 +144,7 @@ export const classroomExamPreviewRoutes = (
       element={
         <ContestProvider enableLiveMonitoring={false} enableRuntimePolling={false}>
           <RouteLoadingBoundary>
-            <ExamReceiptScreen preview />
+            <ExamPreviewDraftBridge><ExamReceiptScreen preview /></ExamPreviewDraftBridge>
           </RouteLoadingBoundary>
         </ContestProvider>
       }

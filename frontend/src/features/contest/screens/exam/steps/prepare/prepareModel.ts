@@ -290,19 +290,24 @@ export function parseSettingFocus(value: string | null): SettingFocus | null {
   return SETTING_FOCUSES.find((focus) => focus === value) ?? null;
 }
 
-/** A page of the student preview beside the exam settings. */
-export type PreviewPage = "home" | "check" | "attend" | "paper" | "board";
-export const PREVIEW_PAGES: readonly PreviewPage[] = ["home", "check", "attend", "paper", "board"];
+/** A page of the student preview beside the exam settings: each is the real student screen. */
+export type PreviewPage = "home" | "enter" | "check" | "paper" | "board";
+
+/** The preview's pages for an exam; only coding exams have a scoreboard. */
+export function previewPagesFor(contestType: string | undefined): PreviewPage[] {
+  return ["home", "enter", "check", "paper", ...(contestType === "coding" ? (["board"] as const) : [])];
+}
 
 const PREVIEW_PAGE: Record<SettingFocus, PreviewPage> = {
   schedule: "home", name: "home", description: "home", rules: "home",
-  cheat: "check", webcam: "check", rejoin: "check",
-  attendance: "attend", numbering: "paper", scoreboard: "board",
+  cheat: "check", webcam: "check", attendance: "check",
+  rejoin: "enter", numbering: "paper", scoreboard: "board",
 };
 
 /** The student page a setting shows up on. */
-export function previewPageFor(focus: SettingFocus): PreviewPage {
-  return PREVIEW_PAGE[focus];
+export function previewPageFor(focus: SettingFocus, contestType: string | undefined): PreviewPage {
+  const page = PREVIEW_PAGE[focus];
+  return previewPagesFor(contestType).includes(page) ? page : "home";
 }
 
 type PublishDraftFields = {

@@ -193,3 +193,8 @@ describe("ExamWorkspaceShell", () => {
     state.contest.contestType = "paper_exam";
   });
 });
+
+it("opens a preview on the page its link names", () => {
+  render(<MemoryRouter initialEntries={["/?page=overview"]}><ExamWorkspaceShell preview><input aria-label="答案" /></ExamWorkspaceShell></MemoryRouter>);
+  expect(screen.getByRole("heading", { name: "overview" })).toBeInTheDocument();
+});

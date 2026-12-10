@@ -1,10 +1,7 @@
-@use "../../../../../../shared/layout/examTokens" as *;
-
 .preview {
   display: flex;
   flex-direction: column;
   height: 100%;
-  min-height: 520px;
 }
 
 .tabs {
@@ -53,17 +50,12 @@
 }
 
 .stage {
-  display: flex;
-  flex: 1;
-  justify-content: center;
   padding: var(--qj-space-4) var(--qj-space-5) var(--qj-space-5);
 }
 
 .device {
   display: flex;
   flex-direction: column;
-  width: 100%;
-  max-width: 760px;
   overflow: hidden;
   border: 1px solid var(--qj-border-strong);
   border-radius: 8px;
@@ -71,6 +63,7 @@
 
 .chrome {
   display: flex;
+  flex: none;
   align-items: center;
   gap: 6px;
   height: 28px;
@@ -91,158 +84,13 @@
   }
 }
 
-.screen {
-  @include light-tokens;
-
-  flex: 1;
-  min-height: 420px;
-  max-height: 640px;
-  overflow: auto;
-  padding: var(--qj-space-5);
-  color: var(--ex-text);
-  background: var(--ex-canvas);
-  user-select: none;
+.viewport {
+  position: relative;
+  overflow: hidden;
 }
 
-:global([data-carbon-theme="g90"]) .screen,
-:global([data-carbon-theme="g100"]) .screen {
-  @include dark-tokens;
-}
-
-.page {
-  padding: var(--qj-space-5);
-  background: var(--ex-surface);
-  border: 1px solid var(--ex-border);
-  border-radius: var(--ex-radius);
-}
-
-.title {
-  margin: 0 0 var(--qj-space-4);
-  font-size: 20px;
-  font-weight: 400;
-}
-
-.text {
-  margin: var(--qj-space-4) 0 0;
-  font-size: 14px;
-  color: var(--ex-text-secondary);
-}
-
-.skipped {
-  margin: 0;
-  padding: var(--qj-space-5);
-  font-size: 13px;
-  text-align: center;
-  color: var(--ex-text-muted);
-  border: 1px dashed var(--ex-border-strong);
-  border-radius: var(--ex-radius);
-}
-
-.rules {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-
-  li {
-    display: grid;
-    gap: 2px;
-    padding: var(--qj-space-3) 0;
-    font-size: 13px;
-    color: var(--ex-text-secondary);
-    border-top: 1px solid var(--ex-border);
-  }
-
-  strong {
-    font-weight: 500;
-    color: var(--ex-text);
-  }
-}
-
-.photos {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-  gap: var(--qj-space-3);
-  margin-top: var(--qj-space-3);
-
-  span {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    aspect-ratio: 4 / 3;
-    font-size: 12px;
-    color: var(--ex-text-muted);
-    background: var(--ex-surface-muted);
-    border: 1px dashed var(--ex-border-strong);
-  }
-}
-
-.questions {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-
-  li {
-    display: flex;
-    gap: var(--qj-space-3);
-    padding: var(--qj-space-3) 0;
-    font-size: 14px;
-    border-bottom: 1px solid var(--ex-border);
-  }
-}
-
-.number {
-  flex: none;
-  min-width: 44px;
-  font-family: var(--qj-font-numeral);
-  font-weight: 500;
-}
-
-.board {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-
-  li {
-    display: grid;
-    grid-template-columns: 32px 1fr auto;
-    padding: var(--qj-space-2) 0;
-    font-size: 14px;
-    border-bottom: 1px solid var(--ex-border);
-  }
-}
-
-/* The last edit lights up where it landed for a moment. */
-@keyframes flash {
-  from {
-    background: color-mix(in srgb, var(--qj-brand) 28%, transparent);
-    box-shadow: 0 0 0 4px color-mix(in srgb, var(--qj-brand) 28%, transparent);
-  }
-
-  to {
-    background: transparent;
-    box-shadow: 0 0 0 0 transparent;
-  }
-}
-
-[data-flash],
-.home[data-flash="title"] h2,
-.home[data-flash="description"] h2 + div,
-.home[data-flash="rules"] section section,
-.home[data-flash="schedule"] footer {
-  border-radius: 4px;
-  animation: flash 1.1s ease-out;
-}
-
-.home[data-flash] {
-  animation: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  [data-flash],
-  .home[data-flash] h2,
-  .home[data-flash] h2 + div,
-  .home[data-flash] section section,
-  .home[data-flash] footer {
-    animation: none;
-  }
+.frame {
+  display: block;
+  border: 0;
+  transform-origin: 0 0;
 }

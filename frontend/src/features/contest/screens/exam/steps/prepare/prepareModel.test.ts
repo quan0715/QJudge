@@ -232,10 +232,15 @@ describe("parseSettingFocus", () => {
 describe("previewPageFor", () => {
   it.each([
     ["schedule", "home"], ["name", "home"], ["description", "home"], ["rules", "home"],
-    ["cheat", "check"], ["webcam", "check"], ["rejoin", "check"],
-    ["attendance", "attend"], ["numbering", "paper"], ["scoreboard", "board"],
+    ["cheat", "check"], ["webcam", "check"], ["attendance", "check"],
+    ["rejoin", "enter"], ["numbering", "paper"],
   ] as const)("shows %s on the %s page", (focus, page) => {
-    expect(previewPageFor(focus)).toBe(page);
+    expect(previewPageFor(focus, "paper_exam")).toBe(page);
+  });
+
+  it("shows the scoreboard only where an exam has one", () => {
+    expect(previewPageFor("scoreboard", "coding")).toBe("board");
+    expect(previewPageFor("scoreboard", "paper_exam")).toBe("home");
   });
 });
 

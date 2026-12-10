@@ -1,47 +1,41 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { ContestDetail, ExamPaper } from "@/core/entities/contest.entity";
+import type { ContestDetail } from "@/core/entities/contest.entity";
 import { computeExamDurationMinutes, formatExamDuration } from "@/features/contest/domain/examPublishConfig";
 import { TextArea, TextInput } from "@/shared/ui/kit";
 import { changedSetting, formatTicketEndpoint, previewPageFor, type PreviewPage, type SettingFocus } from "./prepareModel";
 import { ScheduleEditor } from "./ScheduleEditor";
 import { SettingCell } from "./SettingCell";
-import { StudentPreview, type PreviewArea } from "./StudentPreview";
+import { StudentPreview } from "./StudentPreview";
 import type { PrepareSettings } from "./usePrepareSettings";
 import styles from "./ExamSettings.module.scss";
 
-const PREVIEW_AREA: Record<SettingFocus, PreviewArea> = {
-  schedule: "schedule", name: "title", description: "description", rules: "rules",
-  cheat: "checks", webcam: "checks", rejoin: "rejoin", attendance: "attend", numbering: "paper", scoreboard: "board",
-};
 
 type ExamSettingsViewProps = {
   contest: ContestDetail;
-  paper: ExamPaper | null;
   settings: PrepareSettings;
   focus: SettingFocus | null;
   onFocus(focus: SettingFocus | null): void;
 };
 
 /** The exam settings page: every setting as a cell that opens in place, beside what students will see. */
-export function ExamSettingsView({ contest, paper, settings, focus, onFocus }: ExamSettingsViewProps) {
+export function ExamSettingsView({ contest, settings, focus, onFocus }: ExamSettingsViewProps) {
   const { t, i18n } = useTranslation("contest");
   const draft = settings.draft;
   // The preview follows the last setting focused or changed; a tab the teacher picks holds until the next one.
   const [seen, setSeen] = useState({ draft, focus });
-  const [touched, setTouched] = useState<{ focus: SettingFocus | null; seq: number }>({ focus, seq: 0 });
+  const [touched, setTouched] = useState<SettingFocus | null>(focus);
   const [pickedPage, setPickedPage] = useState<PreviewPage | null>(null);
   if (draft !== seen.draft || focus !== seen.focus) {
     const next = focus !== seen.focus ? focus : seen.draft && draft ? changedSetting(seen.draft, draft) : null;
     setSeen({ draft, focus });
     if (next) {
-      setTouched((previous) => ({ focus: next, seq: previous.seq + 1 }));
+      setTouched(next);
       setPickedPage(null);
     }
   }
   if (!draft) return null;
-  const page = pickedPage ?? (touched.focus ? previewPageFor(touched.focus) : "home");
-  const flash = touched.focus && touched.seq > 0 ? { area: PREVIEW_AREA[touched.focus], seq: touched.seq } : null;
+  const page = pickedPage ?? (touched ? previewPageFor(touched, contest.contestType) : "home");
   const isPaper = contest.contestType === "paper_exam";
   const set = settings.updateField;
   const path = (key: string, fallback: string, options?: Record<string, unknown>) => t("examWorkspace.prepare.path." + key, fallback, options);
@@ -150,7 +144,7 @@ export function ExamSettingsView({ contest, paper, settings, focus, onFocus }: E
         </section>
       </div>
       <aside className={styles.preview} aria-label={path("studentSees", "學生看到")}>
-        <StudentPreview draft={draft} contest={contest} paper={paper} page={page} onPage={setPickedPage} flash={flash} />
+        <StudentPreview draft={draft} contestType={contest.contestType} page={page} onPage={setPickedPage} />
       </aside>
     </div>
   );

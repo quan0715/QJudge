@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { fireEvent, render, screen, within } from "@testing-library/react";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { expect, it, vi } from "vitest";
 import type { ContestDetail } from "@/core/entities/contest.entity";
 import { toLocalDateTimeInput } from "@/features/contest/domain/examPublishConfig";
@@ -33,8 +34,16 @@ const contest = { id: "e", contestType: "paper_exam", problems: [] } as unknown 
 
 function Harness({ settings, initial = null, onFocus }: { settings: PrepareSettings; initial?: SettingFocus | null; onFocus?: (focus: SettingFocus | null) => void }) {
   const [focus, setFocus] = useState<SettingFocus | null>(initial);
-  return <ExamSettingsView contest={contest} paper={null} settings={settings} focus={focus}
-    onFocus={(next) => { setFocus(next); onFocus?.(next); }} />;
+  return (
+    <MemoryRouter initialEntries={["/classrooms/c1/contest/e/admin/publish"]}>
+      <Routes>
+        <Route path="/classrooms/:classroomId/contest/:contestId/admin/publish" element={
+          <ExamSettingsView contest={contest} settings={settings} focus={focus}
+            onFocus={(next) => { setFocus(next); onFocus?.(next); }} />
+        } />
+      </Routes>
+    </MemoryRouter>
+  );
 }
 
 const cell = (name: string) => screen.getByRole("button", { name: new RegExp("^" + name) });
@@ -133,38 +142,29 @@ it("lets a started exam's cells open but guards the switches", () => {
   expect(onAttempt).toHaveBeenCalledTimes(1);
 });
 
-it("turns the preview to what a setting changes and marks the spot", () => {
+it("turns the preview to the page a setting shows on", () => {
   const settings = fakeSettings();
   const view = render(<Harness settings={settings} />);
   expect(screen.getByRole("tab", { name: "考試首頁" })).toHaveAttribute("aria-selected", "true");
   fireEvent.click(cell("QR 簽到簽退"));
-  expect(screen.getByRole("tab", { name: "簽到" })).toHaveAttribute("aria-selected", "true");
-  view.rerender(<Harness settings={{ ...settings, draft: { ...settings.draft!, allowMultipleJoins: true } } as PrepareSettings} />);
   expect(screen.getByRole("tab", { name: "開考前檢查" })).toHaveAttribute("aria-selected", "true");
-  expect(screen.getByTestId("student-frame").querySelector("[data-flash]")).toHaveTextContent(/斷線後可以直接重新進入/);
-});
-
-it("updates the preview as the teacher types the name", () => {
-  const settings = fakeSettings();
-  const view = render(<Harness settings={settings} initial="name" />);
-  view.rerender(<Harness settings={{ ...settings, draft: { ...settings.draft!, name: "期末考" } } as PrepareSettings} initial="name" />);
-  expect(within(screen.getByTestId("student-frame")).getByRole("heading", { name: "期末考" })).toBeInTheDocument();
+  view.rerender(<Harness settings={{ ...settings, draft: { ...settings.draft!, allowMultipleJoins: true } } as PrepareSettings} />);
+  expect(screen.getByRole("tab", { name: "進場" })).toHaveAttribute("aria-selected", "true");
 });
 
 it("keeps a tab the teacher picked until another setting is touched", () => {
   render(<Harness settings={fakeSettings()} initial="name" />);
-  fireEvent.click(screen.getByRole("tab", { name: "排行榜" }));
-  expect(screen.getByRole("tab", { name: "排行榜" })).toHaveAttribute("aria-selected", "true");
-  fireEvent.click(cell("題號"));
-  expect(screen.getByRole("tab", { name: "試卷" })).toHaveAttribute("aria-selected", "true");
+  fireEvent.click(screen.getByRole("tab", { name: "作答" }));
+  expect(screen.getByRole("tab", { name: "作答" })).toHaveAttribute("aria-selected", "true");
+  fireEvent.click(cell("防作弊監控"));
+  expect(screen.getByRole("tab", { name: "開考前檢查" })).toHaveAttribute("aria-selected", "true");
 });
 
-it("keeps the student's screen in place while the teacher types, so its scroll holds", () => {
+it("keeps the same frame while the teacher types, so the student page does not reload", () => {
   const settings = fakeSettings();
   const view = render(<Harness settings={settings} initial="rules" />);
-  const frame = screen.getByTestId("student-frame");
+  const frame = screen.getByTitle(/^學生看到/);
   view.rerender(<Harness settings={{ ...settings, draft: { ...settings.draft!, rules: "- 禁止交談" } } as PrepareSettings} initial="rules" />);
   view.rerender(<Harness settings={{ ...settings, draft: { ...settings.draft!, rules: "- 禁止交談\n- 關手機" } } as PrepareSettings} initial="rules" />);
-  expect(screen.getByTestId("student-frame")).toBe(frame);
-  expect(frame.querySelector("[data-flash]")).not.toBeNull();
+  expect(screen.getByTitle(/^學生看到/)).toBe(frame);
 });

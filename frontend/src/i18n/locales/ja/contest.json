@@ -366,24 +366,11 @@
       "preview": {
         "page": {
           "home": "試験ホーム",
+          "enter": "入場",
           "check": "試験前チェック",
-          "attend": "出席確認",
-          "paper": "試験問題",
+          "paper": "解答",
           "board": "順位表"
-        },
-        "attendTitle": "出席確認",
-        "attendScan": "投影された QR コードを読み取り、次の写真を撮影します",
-        "photoRoom": "背面カメラ：試験会場",
-        "photoSelfie": "前面カメラ：自撮り",
-        "attendOff": "この試験は出席確認がなく、学生にはこのページが表示されません",
-        "boardTitle": "順位表",
-        "boardOff": "試験中、学生は順位表を見られません",
-        "checkOff": "この試験は試験前チェックがありません",
-        "rejoinOn": "切断後すぐに再接続できます",
-        "rejoinOff": "切断後は教員のロック解除を待ちます",
-        "when": "試験日時",
-        "unscheduled": "未公開",
-        "noQuestions": "この試験にはまだ問題がありません"
+        }
       }
     },
     "topBar": {
