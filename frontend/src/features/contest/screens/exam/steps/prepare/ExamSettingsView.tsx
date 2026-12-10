@@ -93,7 +93,8 @@ export function ExamSettingsView({ contest, settings, focus, onFocus }: ExamSett
               <ScheduleEditor startInput={settings.startInput} endInput={settings.endInput} invalid={invalid}
                 duration={minutes !== null && minutes > 0 ? formatExamDuration(minutes, t) : undefined}
                 open={focus === "schedule"} onOpen={() => onFocus("schedule")}
-                onChange={settings.changeSchedule} onQuick={(value) => void settings.applyQuickDuration(value)} />
+                onChange={settings.changeSchedule} onWindow={(start, end) => void settings.changeWindow(start, end)}
+                onQuick={(value) => void settings.applyQuickDuration(value)} />
             </SettingCell>
           </div>
         </section>

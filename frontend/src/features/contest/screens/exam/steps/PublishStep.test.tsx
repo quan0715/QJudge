@@ -291,7 +291,8 @@ it("keeps a started exam published even after its draft start is moved later", (
   const past = Date.now() - 60_000;
   renderPublish({ ...exam, status: "published", startTime: new Date(past).toISOString(), endTime: new Date(past + 7_200_000).toISOString() }, "?view=settings&focus=schedule");
   const later = new Date(Date.now() + 3_600_000);
-  fireEvent.change(screen.getByLabelText("開始時間：時"), { target: { value: String(later.getHours()).padStart(2, "0") } });
+  void later;
+  fireEvent.keyDown(screen.getByRole("slider", { name: "開始時間" }), { key: "PageDown" });
   fireEvent.click(screen.getByRole("button", { name: "更多動作" }));
   expect(screen.queryByRole("menuitem", { name: "取消發布" })).toBeNull();
 });
@@ -320,11 +321,24 @@ it("shows the exam settings with the same header on the settings view", async ()
   expect(screen.getByRole("switch", { name: "防作弊監控" })).toBeVisible();
   expect(screen.getByRole("switch", { name: "允許斷線重入" })).toBeVisible();
   expect(screen.queryByRole("region", { name: /試卷/ })).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: /^開始時間/ }));
+  fireEvent.click(screen.getByRole("button", { expanded: false, name: /→/ }));
   await waitFor(() => expect(screen.getByTestId("search")).toHaveTextContent("view=settings&focus=schedule"));
 });
 
 it("ignores a focus it does not know", () => {
   renderPublish({ ...exam, ...future }, "?view=settings&focus=bogus");
   expect(screen.queryAllByRole("button", { expanded: true })).toHaveLength(0);
+});
+
+it("moves the whole window to another day in one save", async () => {
+  update.mockClear();
+  renderPublish({ ...exam, ...future }, "?view=settings&focus=schedule");
+  const day = 86_400_000;
+  const next = new Date(Date.parse(future.startTime) + day);
+  fireEvent.click(within(screen.getByRole("group", { name: "日期" })).getByRole("button", { name: new RegExp(`${next.getMonth() + 1}月${next.getDate()}日`) }));
+  await waitFor(() => expect(update).toHaveBeenCalledWith("e", {
+    startTime: next.toISOString(),
+    endTime: new Date(Date.parse(future.endTime) + day).toISOString(),
+  }));
+  expect(update).toHaveBeenCalledTimes(1);
 });

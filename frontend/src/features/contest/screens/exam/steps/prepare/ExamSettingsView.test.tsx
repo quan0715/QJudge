@@ -26,6 +26,7 @@ function fakeSettings(overrides: Partial<PublishDraft> = {}) {
     updateField: vi.fn(),
     changeSchedule: vi.fn(),
     applyQuickDuration: vi.fn().mockResolvedValue(undefined),
+    changeWindow: vi.fn().mockResolvedValue(undefined),
     toggleCheatDetection: vi.fn(),
   } as unknown as PrepareSettings;
 }
@@ -63,6 +64,19 @@ it("edits each setting in place, with its value shown only once", () => {
   expect(screen.getByRole("radiogroup", { name: "題號" })).toBeVisible();
 });
 
+it("opens the timeline from the window and closes it when another setting takes focus", () => {
+  const onFocus = vi.fn();
+  render(<Harness settings={fakeSettings({ startTime: "", endTime: "" })} onFocus={onFocus} />);
+  expect(within(group("時段")).getByText("未設定")).toBeVisible();
+  expect(screen.queryByRole("group", { name: "日期" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: /未設定/ }));
+  expect(onFocus).toHaveBeenLastCalledWith("schedule");
+  expect(screen.getByRole("group", { name: "日期" })).toBeVisible();
+  fireEvent.focus(screen.getByRole("textbox", { name: "考試說明" }));
+  expect(onFocus).toHaveBeenLastCalledWith("description");
+  expect(screen.queryByRole("group", { name: "日期" })).toBeNull();
+});
+
 it("keeps the long rules folded to their first line until the teacher opens them", () => {
   const onFocus = vi.fn();
   render(<Harness settings={fakeSettings({ rules: "- 禁止交談\n- 關手機" })} onFocus={onFocus} />);
@@ -77,52 +91,9 @@ it("keeps the long rules folded to their first line until the teacher opens them
   expect(screen.queryByRole("textbox", { name: "考試規則" })).toBeNull();
 });
 
-it("opens the calendar for the endpoint the teacher picks", () => {
-  const onFocus = vi.fn();
-  render(<Harness settings={fakeSettings({ startTime: "", endTime: "" })} onFocus={onFocus} />);
-  expect(within(group("時段")).getAllByText("未設定")).toHaveLength(2);
-  expect(screen.queryByRole("grid")).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: /^結束時間/ }));
-  expect(onFocus).toHaveBeenLastCalledWith("schedule");
-  expect(screen.getByRole("grid", { name: "結束時間" })).toBeVisible();
-  fireEvent.focus(screen.getByRole("textbox", { name: "考試說明" }));
-  expect(onFocus).toHaveBeenLastCalledWith("description");
-  expect(screen.queryByRole("grid")).toBeNull();
-});
 
-it("says an unset window is unset and picks its days and times in place", () => {
-  const settings = fakeSettings({ startTime: "", endTime: "" });
-  render(<Harness settings={settings} initial="schedule" />);
-  expect(screen.queryByText(/\?\?/)).toBeNull();
-  expect(screen.queryByLabelText("開始時間", { selector: "input" })).toBeNull();
-  const today = new Date();
-  const day = (n: number) => `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(n).padStart(2, "0")}`;
-  fireEvent.click(within(screen.getByRole("grid", { name: "開始時間" })).getByRole("button", { name: new RegExp(`${today.getMonth() + 1}月15日`) }));
-  expect(settings.changeSchedule).toHaveBeenLastCalledWith("startTime", day(15) + "T09:00");
-  fireEvent.click(screen.getByRole("button", { name: /^結束時間/ }));
-  expect(screen.getByRole("grid", { name: "結束時間" })).toBeVisible();
-  fireEvent.click(screen.getByRole("button", { name: "90 分鐘" }));
-  expect(settings.applyQuickDuration).toHaveBeenCalledWith(90);
-});
 
-it("changes the hour and minute of the endpoint being edited", () => {
-  const settings = fakeSettings();
-  render(<Harness settings={settings} initial="schedule" />);
-  expect(screen.getByRole("button", { name: /^開始時間/ })).toHaveAttribute("aria-pressed", "true");
-  fireEvent.change(screen.getByLabelText("開始時間：時"), { target: { value: "14" } });
-  expect(settings.changeSchedule).toHaveBeenLastCalledWith("startTime", "2026-10-27T14:20");
-  fireEvent.click(screen.getByRole("button", { name: /^結束時間/ }));
-  fireEvent.change(screen.getByLabelText("結束時間：分"), { target: { value: "45" } });
-  expect(settings.changeSchedule).toHaveBeenLastCalledWith("endTime", "2026-10-27T16:45");
-  fireEvent.click(within(screen.getByRole("grid", { name: "結束時間" })).getByRole("button", { name: /10月28日/ }));
-  expect(settings.changeSchedule).toHaveBeenLastCalledWith("endTime", "2026-10-28T16:20");
-});
 
-it("marks an end before the start on the end", () => {
-  render(<Harness settings={fakeSettings({ startTime: local(16, 20), endTime: local(13, 20) })} initial="schedule" />);
-  expect(screen.getByRole("button", { name: /^結束時間/ })).toHaveAttribute("aria-invalid", "true");
-  expect(screen.getByText("結束時間必須晚於開始時間")).toBeVisible();
-});
 
 it("toggles a setting from its cell and keeps Webcam under anti-cheat", () => {
   const settings = fakeSettings();
@@ -160,10 +131,10 @@ it("picks the numbering format from its cell", () => {
 it("lets a started exam's calendar open but guards the switches", () => {
   const onAttempt = vi.fn();
   render(<ExamEditGuard active onAttempt={onAttempt}><Harness settings={fakeSettings()} /></ExamEditGuard>);
-  fireEvent.pointerDown(screen.getByRole("button", { name: /^開始時間/ }));
-  fireEvent.click(screen.getByRole("button", { name: /^開始時間/ }));
+  fireEvent.pointerDown(screen.getByRole("button", { name: /→/ }));
+  fireEvent.click(screen.getByRole("button", { name: /→/ }));
   expect(onAttempt).not.toHaveBeenCalled();
-  expect(screen.getByRole("grid", { name: "開始時間" })).toBeVisible();
+  expect(screen.getByRole("group", { name: "日期" })).toBeVisible();
   fireEvent.pointerDown(screen.getByRole("switch", { name: "防作弊監控" }));
   expect(onAttempt).toHaveBeenCalledTimes(1);
 });

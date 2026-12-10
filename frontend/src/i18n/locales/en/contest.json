@@ -357,10 +357,9 @@
         "notRequired": "Not required",
         "studentSees": "Students see",
         "notSet": "Not set",
-        "previousMonth": "Previous month",
-        "nextMonth": "Next month",
-        "hour": "hour",
-        "minute": "minute"
+        "day": "Day",
+        "previousWeek": "Previous week",
+        "nextWeek": "Next week"
       },
       "preview": {
         "step": {

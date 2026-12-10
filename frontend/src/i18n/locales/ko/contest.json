@@ -357,10 +357,9 @@
         "notRequired": "필요 없음",
         "studentSees": "학생 화면",
         "notSet": "미설정",
-        "previousMonth": "이전 달",
-        "nextMonth": "다음 달",
-        "hour": "시",
-        "minute": "분"
+        "day": "날짜",
+        "previousWeek": "이전 주",
+        "nextWeek": "다음 주"
       },
       "preview": {
         "step": {

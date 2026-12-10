@@ -357,10 +357,9 @@
         "notRequired": "不要",
         "studentSees": "学生の画面",
         "notSet": "未設定",
-        "previousMonth": "前の月",
-        "nextMonth": "次の月",
-        "hour": "時",
-        "minute": "分"
+        "day": "日付",
+        "previousWeek": "前の週",
+        "nextWeek": "次の週"
       },
       "preview": {
         "step": {

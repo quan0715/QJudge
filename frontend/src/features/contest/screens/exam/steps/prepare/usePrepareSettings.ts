@@ -125,9 +125,9 @@ export function usePrepareSettings(contest: ContestDetail | null | undefined) {
     if (iso) updateField(field, iso);
   };
 
-  const applyQuickDuration = async (minutes: number) => {
-    if (!contest || !draft) return;
-    const next = addDurationToStart(draft.startTime, minutes);
+  /** Saves a new window as one change, so moving it never leaves the start after the old end. */
+  const saveWindow = async (next: { startTime: string; endTime: string }) => {
+    if (!contest) return;
     setError("");
     setBatchSaved(false);
     patchDraft(next);
@@ -141,6 +141,17 @@ export function usePrepareSettings(contest: ContestDetail | null | undefined) {
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : t("examWorkspace.saveFailed", "儲存失敗"));
     }
+  };
+
+  const applyQuickDuration = async (minutes: number) => {
+    if (!draft) return;
+    await saveWindow(addDurationToStart(draft.startTime, minutes));
+  };
+
+  const changeWindow = async (startRaw: string, endRaw: string) => {
+    const startTime = fromLocalDateTimeInput(startRaw);
+    const endTime = fromLocalDateTimeInput(endRaw);
+    if (startTime && endTime) await saveWindow({ startTime, endTime });
   };
 
   const toggleCheatDetection = (checked: boolean) => {
@@ -255,6 +266,7 @@ export function usePrepareSettings(contest: ContestDetail | null | undefined) {
     updateField,
     changeSchedule,
     applyQuickDuration,
+    changeWindow,
     toggleCheatDetection,
     toggleStatus,
     deleteExam,
