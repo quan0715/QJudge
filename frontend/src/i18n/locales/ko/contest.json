@@ -299,6 +299,27 @@
         "medium": "Medium",
         "hard": "Hard",
         "unset": "미지정"
+      },
+      "path": {
+        "edit": "수정",
+        "schedule": "시간",
+        "rules": "시험 규칙",
+        "countdown": "시작까지",
+        "countdownDays": "{{days}}일 {{hours}}시간",
+        "countdownHours": "{{hours}}시간 {{minutes}}분",
+        "scheduleUnset": "미설정",
+        "antiCheatOn": "부정행위 방지 켜짐",
+        "antiCheatWebcam": "웹캠 필수",
+        "antiCheatOff": "부정행위 방지 없음",
+        "attendanceOn": "QR 출석",
+        "attendanceOff": "출석 없음",
+        "rejoinOn": "재입장 허용",
+        "rejoinOff": "재입장 불가",
+        "scoreboardOn": "시험 중 순위 표시",
+        "scoreboardOff": "시험 중 순위 숨김",
+        "numbering": "문항 번호 {{format}}",
+        "noticeOn": "학생 안내 있음",
+        "noticeOff": "학생 안내 없음"
       }
     },
     "topBar": {

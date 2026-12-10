@@ -299,6 +299,27 @@
         "medium": "Medium",
         "hard": "Hard",
         "unset": "未設定"
+      },
+      "path": {
+        "edit": "変更",
+        "schedule": "日時",
+        "rules": "試験ルール",
+        "countdown": "開始まで",
+        "countdownDays": "{{days}} 日 {{hours}} 時間",
+        "countdownHours": "{{hours}} 時間 {{minutes}} 分",
+        "scheduleUnset": "未設定",
+        "antiCheatOn": "不正防止オン",
+        "antiCheatWebcam": "Webcam 必須",
+        "antiCheatOff": "不正防止なし",
+        "attendanceOn": "QR 出欠",
+        "attendanceOff": "出欠なし",
+        "rejoinOn": "再入室可",
+        "rejoinOff": "再入室不可",
+        "scoreboardOn": "試験中ランキング表示",
+        "scoreboardOff": "試験中ランキング非表示",
+        "numbering": "問題番号 {{format}}",
+        "noticeOn": "受験者向け案内あり",
+        "noticeOff": "受験者向け案内なし"
       }
     },
     "topBar": {

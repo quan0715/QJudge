@@ -299,6 +299,27 @@
         "medium": "Medium",
         "hard": "Hard",
         "unset": "Unset"
+      },
+      "path": {
+        "edit": "Edit",
+        "schedule": "Schedule",
+        "rules": "Exam rules",
+        "countdown": "Starts in",
+        "countdownDays": "{{days}} d {{hours}} h",
+        "countdownHours": "{{hours}} h {{minutes}} min",
+        "scheduleUnset": "Not set",
+        "antiCheatOn": "Anti-cheat on",
+        "antiCheatWebcam": "webcam required",
+        "antiCheatOff": "No anti-cheat",
+        "attendanceOn": "QR check-in",
+        "attendanceOff": "No check-in",
+        "rejoinOn": "Rejoin allowed",
+        "rejoinOff": "No rejoin",
+        "scoreboardOn": "Leaderboard shown",
+        "scoreboardOff": "Leaderboard hidden",
+        "numbering": "Numbering {{format}}",
+        "noticeOn": "Student notice set",
+        "noticeOff": "No student notice"
       }
     },
     "topBar": {

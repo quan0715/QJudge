@@ -299,6 +299,27 @@
         "medium": "Medium",
         "hard": "Hard",
         "unset": "未分級"
+      },
+      "path": {
+        "edit": "修改",
+        "schedule": "時段",
+        "rules": "考場規則",
+        "countdown": "距開考",
+        "countdownDays": "{{days}} 天 {{hours}} 時",
+        "countdownHours": "{{hours}} 時 {{minutes}} 分",
+        "scheduleUnset": "尚未設定",
+        "antiCheatOn": "防作弊開啟",
+        "antiCheatWebcam": "需要 Webcam",
+        "antiCheatOff": "不防作弊",
+        "attendanceOn": "QR 簽到",
+        "attendanceOff": "不簽到",
+        "rejoinOn": "可斷線重入",
+        "rejoinOff": "不可斷線重入",
+        "scoreboardOn": "考中顯示排行榜",
+        "scoreboardOff": "考中不顯示排行榜",
+        "numbering": "題號 {{format}}",
+        "noticeOn": "有學生須知",
+        "noticeOff": "沒有學生須知"
       }
     },
     "topBar": {
