@@ -364,11 +364,9 @@
         "minute": "분"
       },
       "preview": {
-        "page": {
-          "home": "시험 홈",
+        "step": {
           "enter": "입장",
-          "check": "시험 전 점검",
-          "paper": "답안 작성",
+          "answer": "답안 작성",
           "board": "순위표"
         }
       }

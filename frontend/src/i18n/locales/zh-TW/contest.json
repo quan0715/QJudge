@@ -364,11 +364,9 @@
         "minute": "分"
       },
       "preview": {
-        "page": {
-          "home": "考試首頁",
+        "step": {
           "enter": "進場",
-          "check": "開考前檢查",
-          "paper": "作答",
+          "answer": "作答",
           "board": "排行榜"
         }
       }

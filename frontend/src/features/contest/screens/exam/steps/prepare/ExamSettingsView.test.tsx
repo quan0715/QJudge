@@ -46,30 +46,40 @@ function Harness({ settings, initial = null, onFocus }: { settings: PrepareSetti
   );
 }
 
-const cell = (name: string) => screen.getByRole("button", { name: new RegExp("^" + name) });
+const group = (name: string) => screen.getByRole("region", { name });
 
-it("opens on the setting named in the link", () => {
-  render(<Harness settings={fakeSettings({ attendanceCheckEnabled: true })} initial="attendance" />);
-  expect(cell("QR 簽到簽退")).toHaveAttribute("aria-expanded", "true");
-  expect(screen.getByRole("radiogroup", { name: "簽到佐證照片" })).toBeVisible();
+it("puts what students read above the time, and the time above the room", () => {
+  render(<Harness settings={fakeSettings()} />);
+  expect(screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent)).toEqual(["學生須知", "時間", "作答環境"]);
 });
 
-it("focuses one cell at a time", () => {
+it("edits each setting in place, with its value shown only once", () => {
+  const settings = fakeSettings({ rules: "- 禁止交談", attendanceCheckEnabled: true });
+  render(<Harness settings={settings} />);
+  expect(screen.getByRole("textbox", { name: "考試名稱" })).toHaveValue("期中考");
+  expect(screen.queryByText("期中考")).toBeNull();
+  expect(screen.queryByText("1 行")).toBeNull();
+  expect(screen.getByRole("radiogroup", { name: "簽到佐證照片" })).toBeVisible();
+  expect(screen.getByRole("radiogroup", { name: "題號" })).toBeVisible();
+  expect(screen.queryByRole("button", { expanded: false })).toBeNull();
+});
+
+it("opens the calendar for the endpoint the teacher picks", () => {
   const onFocus = vi.fn();
-  render(<Harness settings={fakeSettings()} onFocus={onFocus} />);
-  fireEvent.click(cell("時段"));
-  expect(onFocus).toHaveBeenLastCalledWith("schedule");
-  expect(screen.getByRole("grid", { name: "開始時間" })).toBeVisible();
-  fireEvent.click(cell("題號"));
-  expect(onFocus).toHaveBeenLastCalledWith("numbering");
+  render(<Harness settings={fakeSettings({ startTime: "", endTime: "" })} onFocus={onFocus} />);
+  expect(within(group("時間")).getAllByText("未設定")).toHaveLength(2);
   expect(screen.queryByRole("grid")).toBeNull();
-  expect(screen.getAllByRole("button", { expanded: true })).toHaveLength(1);
+  fireEvent.click(screen.getByRole("button", { name: /^結束時間/ }));
+  expect(onFocus).toHaveBeenLastCalledWith("schedule");
+  expect(screen.getByRole("grid", { name: "結束時間" })).toBeVisible();
+  fireEvent.focus(screen.getByRole("textbox", { name: "考試規則" }));
+  expect(onFocus).toHaveBeenLastCalledWith("rules");
+  expect(screen.queryByRole("grid")).toBeNull();
 });
 
 it("says an unset window is unset and picks its days and times in place", () => {
   const settings = fakeSettings({ startTime: "", endTime: "" });
   render(<Harness settings={settings} initial="schedule" />);
-  expect(within(cell("時段")).getByText("未設定")).toBeVisible();
   expect(screen.queryByText(/\?\?/)).toBeNull();
   expect(screen.queryByLabelText("開始時間", { selector: "input" })).toBeNull();
   const today = new Date();
@@ -115,10 +125,9 @@ it("toggles a setting from its cell and keeps Webcam under anti-cheat", () => {
 
 it("edits the name, description and rules without placeholders", () => {
   const settings = fakeSettings();
-  render(<Harness settings={settings} initial="name" />);
+  render(<Harness settings={settings} />);
   fireEvent.change(screen.getByRole("textbox", { name: "考試名稱" }), { target: { value: "期末考" } });
   expect(settings.updateField).toHaveBeenCalledWith("name", "期末考");
-  fireEvent.click(cell("考試規則"));
   const rules = screen.getByRole("textbox", { name: "考試規則" });
   expect(rules).not.toHaveAttribute("placeholder");
   fireEvent.change(rules, { target: { value: "- 禁止交談" } });
@@ -127,27 +136,28 @@ it("edits the name, description and rules without placeholders", () => {
 
 it("picks the numbering format from its cell", () => {
   const settings = fakeSettings();
-  render(<Harness settings={settings} initial="numbering" />);
+  render(<Harness settings={settings} />);
   fireEvent.click(screen.getByRole("radio", { name: "1. 2. 3." }));
   expect(settings.updateField).toHaveBeenCalledWith("expandQuestionNumbers", true, true);
 });
 
-it("lets a started exam's cells open but guards the switches", () => {
+it("lets a started exam's calendar open but guards the switches", () => {
   const onAttempt = vi.fn();
   render(<ExamEditGuard active onAttempt={onAttempt}><Harness settings={fakeSettings()} /></ExamEditGuard>);
-  fireEvent.pointerDown(cell("時段"));
-  fireEvent.click(cell("時段"));
+  fireEvent.pointerDown(screen.getByRole("button", { name: /^開始時間/ }));
+  fireEvent.click(screen.getByRole("button", { name: /^開始時間/ }));
   expect(onAttempt).not.toHaveBeenCalled();
+  expect(screen.getByRole("grid", { name: "開始時間" })).toBeVisible();
   fireEvent.pointerDown(screen.getByRole("switch", { name: "防作弊監控" }));
   expect(onAttempt).toHaveBeenCalledTimes(1);
 });
 
-it("turns the preview to the page a setting shows on", () => {
+it("turns the preview to the step a setting shows on", () => {
   const settings = fakeSettings();
   const view = render(<Harness settings={settings} />);
-  expect(screen.getByRole("tab", { name: "考試首頁" })).toHaveAttribute("aria-selected", "true");
-  fireEvent.click(cell("QR 簽到簽退"));
-  expect(screen.getByRole("tab", { name: "開考前檢查" })).toHaveAttribute("aria-selected", "true");
+  expect(screen.getByRole("tab", { name: "進場" })).toHaveAttribute("aria-selected", "true");
+  fireEvent.click(within(group("作答環境")).getByText("QR 簽到簽退"));
+  expect(screen.getByRole("tab", { name: "作答" })).toHaveAttribute("aria-selected", "true");
   view.rerender(<Harness settings={{ ...settings, draft: { ...settings.draft!, allowMultipleJoins: true } } as PrepareSettings} />);
   expect(screen.getByRole("tab", { name: "進場" })).toHaveAttribute("aria-selected", "true");
 });
@@ -156,8 +166,8 @@ it("keeps a tab the teacher picked until another setting is touched", () => {
   render(<Harness settings={fakeSettings()} initial="name" />);
   fireEvent.click(screen.getByRole("tab", { name: "作答" }));
   expect(screen.getByRole("tab", { name: "作答" })).toHaveAttribute("aria-selected", "true");
-  fireEvent.click(cell("防作弊監控"));
-  expect(screen.getByRole("tab", { name: "開考前檢查" })).toHaveAttribute("aria-selected", "true");
+  fireEvent.focus(screen.getByRole("textbox", { name: "考試規則" }));
+  expect(screen.getByRole("tab", { name: "進場" })).toHaveAttribute("aria-selected", "true");
 });
 
 it("keeps the same frame while the teacher types, so the student page does not reload", () => {

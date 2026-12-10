@@ -36,6 +36,7 @@ import type { CodingProblemDetail } from "@/core/entities/problem.entity";
 import styles from "./StudentExamDemoScreen.module.scss";
 import workbenchStyles from "../paperExam/PaperExamAnswering.module.scss";
 import { CodingQuestionStepper } from "../../components/layout/CodingQuestionStepper";
+import { isInExamPreviewFrame } from "../../components/preview/previewFrame";
 
 // The preview keeps its own answered marks; judging states are not shown here.
 const PREVIEW_JUDGE_STATUSES = {};
@@ -189,6 +190,7 @@ const StudentExamDemoScreen: FC = () => {
     });
   }, []);
 
+  const framed = isInExamPreviewFrame();
   const handleBack = useCallback(() => {
     if (isFullscreen()) {
       void exitFullscreen().catch(() => {});
@@ -384,7 +386,7 @@ const StudentExamDemoScreen: FC = () => {
       return (
         <div className={styles.centered}>
           <span>此考試尚未設定任何程式題目</span>
-          <Button kind="ghost" onClick={handleBack}>返回</Button>
+          {!framed && <Button kind="ghost" onClick={handleBack}>返回</Button>}
         </div>
       );
     }
@@ -441,7 +443,7 @@ const StudentExamDemoScreen: FC = () => {
     return (
       <div className={styles.centered}>
         <span>此考試尚未設定任何題目</span>
-        <Button kind="ghost" onClick={handleBack}>返回</Button>
+        {!framed && <Button kind="ghost" onClick={handleBack}>返回</Button>}
       </div>
     );
   }
@@ -460,7 +462,7 @@ const StudentExamDemoScreen: FC = () => {
         externalNavigator
         showToolbar={false}
         overviewLabel="返回準備頁"
-        onSelectOverview={handleBack}
+        onSelectOverview={framed ? undefined : handleBack}
         toolbarLeft={<span className={workbenchStyles.title}>{contest.name}</span>}
         toolbarCenter={<span className={workbenchStyles.headerSaveStatus}>試作答 · 不儲存答案</span>}
       />

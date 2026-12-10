@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router-dom";
 import { EXAM_PREVIEW_DRAFT, EXAM_PREVIEW_LOCATION, EXAM_PREVIEW_NAVIGATE, EXAM_PREVIEW_READY } from "@/features/contest/components/preview/ExamPreviewDraftBridge";
+import { EXAM_PREVIEW_FRAME } from "@/features/contest/components/preview/previewFrame";
 import { getExamPreviewPath, getExamPreviewPrecheckPath, getExamPreviewSolvePath } from "@/features/contest/domain/contestRoutePolicy";
-import { previewPagesFor, type PreviewPage } from "./prepareModel";
+import { previewStepOf, previewStepStart, previewStepsFor, type PreviewPage, type PreviewStep } from "./prepareModel";
 import type { PublishDraft } from "./usePrepareSettings";
 import styles from "./StudentPreview.module.scss";
 
@@ -14,7 +15,7 @@ type StudentPreviewProps = {
   onPage(page: PreviewPage): void;
 };
 
-const PAGE_FALLBACK: Record<PreviewPage, string> = { home: "考試首頁", enter: "進場", check: "開考前檢查", paper: "作答", board: "排行榜" };
+const STEP_FALLBACK: Record<PreviewStep, string> = { enter: "進場", answer: "作答", board: "排行榜" };
 /** The preview's own path for each tab. */
 function previewPaths(classroomId: string, contestId: string): Record<PreviewPage, string> {
   const solve = getExamPreviewSolvePath(classroomId, contestId);
@@ -27,9 +28,20 @@ function previewPaths(classroomId: string, contestId: string): Record<PreviewPag
   };
 }
 
-/** Which tab a page inside the frame belongs to; pages without a tab, such as the receipt, select none. */
-function pageAt(path: string, paths: Record<PreviewPage, string>): PreviewPage | null {
-  return (Object.keys(paths) as PreviewPage[]).find((key) => paths[key] === path) ?? null;
+/** A preview path reduced to what tells its pages apart: the path and its workspace page; the app adds other parameters as it goes. */
+function pageKey(path: string): string {
+  const url = new URL(path, window.location.origin);
+  const page = url.searchParams.get("page");
+  return url.pathname + (page ? "?page=" + page : "");
+}
+
+/** Which step a page inside the frame belongs to; pages outside the steps, such as the receipt, select none. */
+function stepAt(path: string, paths: Record<PreviewPage, string>): PreviewStep | null {
+  const key = pageKey(path);
+  const page = (Object.keys(paths) as PreviewPage[]).find((name) => paths[name] === key);
+  if (page) return previewStepOf(page);
+  // The answering workspace's other pages, such as the review, are still answering.
+  return key.startsWith(paths.paper.split("?")[0]) ? "answer" : null;
 }
 
 function sendTo(frame: HTMLIFrameElement | null, path: string) {
@@ -47,14 +59,14 @@ export function StudentPreview({ draft, contestType, page, onPage }: StudentPrev
   const stage = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0.5);
   const latest = useRef(draft);
-  const label = (key: PreviewPage) => t("examWorkspace.prepare.preview.page." + key, PAGE_FALLBACK[key]);
+  const label = (key: PreviewStep) => t("examWorkspace.prepare.preview.step." + key, STEP_FALLBACK[key]);
   const studentSees = t("examWorkspace.prepare.path.studentSees", "學生看到");
 
   const paths = previewPaths(classroomId, contestId);
   // The frame loads once; after that it moves within itself, so the student's place and answers stay.
   const [src] = useState(() => paths[page]);
   const [at, setAt] = useState<string | null>(null);
-  const shown = at === null ? page : pageAt(at, paths);
+  const shown = at === null ? previewStepOf(page) : stepAt(at, paths);
   // A setting the teacher touches sends the frame to the page it shows on.
   const requested = useRef(page);
   useEffect(() => {
@@ -94,19 +106,22 @@ export function StudentPreview({ draft, contestType, page, onPage }: StudentPrev
       <div className={styles.tabs}>
         <span className={styles.tabsLabel}>{studentSees}</span>
         <div role="tablist" aria-label={studentSees} className={styles.tabList}>
-          {previewPagesFor(contestType).map((key) => (
-            <button key={key} type="button" role="tab" data-navigation="" aria-selected={shown === key} className={styles.tab}
-              onClick={() => { sendTo(frame.current, paths[key]); onPage(key); }}>
-              {label(key)}
-            </button>
-          ))}
+          {previewStepsFor(contestType).map((step) => {
+            const target = step === "enter" ? "enter" : previewStepStart(step, draft.cheatDetectionEnabled);
+            return (
+              <button key={step} type="button" role="tab" data-navigation="" aria-selected={shown === step} className={styles.tab}
+                onClick={() => { sendTo(frame.current, paths[target]); onPage(target); }}>
+                {label(step)}
+              </button>
+            );
+          })}
         </div>
       </div>
       <div ref={stage} className={styles.stage}>
         <div className={styles.device} style={{ height: SCREEN.height * scale + 28 }}>
           <div className={styles.chrome} aria-hidden="true"><i /><i /><i /><span>q-judge.com</span></div>
           <div className={styles.viewport} style={{ height: SCREEN.height * scale }}>
-            <iframe ref={frame} src={src} title={studentSees} className={styles.frame}
+            <iframe ref={frame} name={EXAM_PREVIEW_FRAME} src={src} title={studentSees} className={styles.frame}
               style={{ width: SCREEN.width, height: SCREEN.height, transform: `scale(${scale})` }} />
           </div>
         </div>

@@ -12,6 +12,11 @@ type ScheduleEditorProps = {
   invalid: boolean;
   onChange(field: Endpoint, value: string): void;
   onQuick(minutes: number): void;
+  /** The exam's length, shown under the two endpoints. */
+  duration?: string;
+  /** The calendar and clock show only while the schedule is being edited. */
+  open: boolean;
+  onOpen(): void;
 };
 
 const QUICK_DURATIONS = [50, 90, 120] as const;
@@ -31,7 +36,7 @@ const todayKey = () => {
 };
 
 /** Picks the exam's start and end: one endpoint at a time, a day on the month grid and its hour and minute. */
-export function ScheduleEditor({ startInput, endInput, invalid, onChange, onQuick }: ScheduleEditorProps) {
+export function ScheduleEditor({ startInput, endInput, invalid, onChange, onQuick, duration, open, onOpen }: ScheduleEditorProps) {
   const { t, i18n } = useTranslation("contest");
   const [editing, setEditing] = useState<Endpoint>("startTime");
   const start = split(startInput);
@@ -62,8 +67,8 @@ export function ScheduleEditor({ startInput, endInput, invalid, onChange, onQuic
         {(["startTime", "endTime"] as const).map((endpoint) => {
           const value = endpoint === "startTime" ? start : end;
           return (
-            <button key={endpoint} type="button" className={styles.endpoint} aria-pressed={editing === endpoint}
-              aria-invalid={endpoint === "endTime" && invalid ? true : undefined} onClick={() => setEditing(endpoint)}>
+            <button key={endpoint} type="button" data-navigation="" className={styles.endpoint} aria-pressed={open && editing === endpoint}
+              aria-invalid={endpoint === "endTime" && invalid ? true : undefined} onClick={() => { setEditing(endpoint); onOpen(); }}>
               <span className={styles.endpointLabel}>{labels[endpoint]}</span>
               <span className={styles.endpointValue} data-off={!value.date || undefined}>{shown(value)}</span>
             </button>
@@ -71,23 +76,28 @@ export function ScheduleEditor({ startInput, endInput, invalid, onChange, onQuic
         })}
       </div>
       {invalid && <p className={styles.error}>{t("examWorkspace.publish.scheduleInvalidOrder", "結束時間必須晚於開始時間")}</p>}
-      <Calendar key={editing} label={labels[editing]} locale={i18n.language} value={current.date}
-        previousLabel={t("examWorkspace.prepare.path.previousMonth", "上個月")} nextLabel={t("examWorkspace.prepare.path.nextMonth", "下個月")}
-        rangeStart={start.date} rangeEnd={end.date} onChange={(date) => commit({ date })} />
-      <div className={styles.time}>
-        <Select label={labels[editing] + "：" + t("examWorkspace.prepare.path.hour", "時")} options={HOURS}
-          value={current.hour ?? fallback.hour ?? "09"} onChange={(hour) => commit({ hour })} />
-        <span className={styles.timeColon} aria-hidden="true">:</span>
-        <Select label={labels[editing] + "：" + t("examWorkspace.prepare.path.minute", "分")} options={minuteOptions}
-          value={current.minute ?? fallback.minute ?? "00"} onChange={(minute) => commit({ minute })} />
-      </div>
-      <div className={styles.quick}>
-        {QUICK_DURATIONS.map((value) => (
-          <Button key={value} size="sm" onClick={() => onQuick(value)}>
-            {t("examWorkspace.publish.quickDuration", "{{minutes}} 分鐘", { minutes: value })}
-          </Button>
-        ))}
-      </div>
+      {duration && !invalid && <span className={styles.duration}>{duration}</span>}
+      {open && (
+        <>
+          <Calendar key={editing} label={labels[editing]} locale={i18n.language} value={current.date}
+            previousLabel={t("examWorkspace.prepare.path.previousMonth", "上個月")} nextLabel={t("examWorkspace.prepare.path.nextMonth", "下個月")}
+            rangeStart={start.date} rangeEnd={end.date} onChange={(date) => commit({ date })} />
+          <div className={styles.time}>
+            <Select label={labels[editing] + "：" + t("examWorkspace.prepare.path.hour", "時")} options={HOURS}
+              value={current.hour ?? fallback.hour ?? "09"} onChange={(hour) => commit({ hour })} />
+            <span className={styles.timeColon} aria-hidden="true">:</span>
+            <Select label={labels[editing] + "：" + t("examWorkspace.prepare.path.minute", "分")} options={minuteOptions}
+              value={current.minute ?? fallback.minute ?? "00"} onChange={(minute) => commit({ minute })} />
+          </div>
+          <div className={styles.quick}>
+            {QUICK_DURATIONS.map((value) => (
+              <Button key={value} size="sm" onClick={() => onQuick(value)}>
+                {t("examWorkspace.publish.quickDuration", "{{minutes}} 分鐘", { minutes: value })}
+              </Button>
+            ))}
+          </div>
+        </>
+      )}
     </div>
   );
 }

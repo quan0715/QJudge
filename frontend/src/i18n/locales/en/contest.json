@@ -364,11 +364,9 @@
         "minute": "minute"
       },
       "preview": {
-        "page": {
-          "home": "Exam home",
+        "step": {
           "enter": "Entry",
-          "check": "Pre-exam check",
-          "paper": "Answering",
+          "answer": "Answering",
           "board": "Scoreboard"
         }
       }
@@ -3234,7 +3232,7 @@
     "count": "Showing {{shown}} / {{total}}",
     "answers": "Answers",
     "student": "Student",
-    "answer": "Answer",
+    "answer": "Answering",
     "comment": "Feedback",
     "statusHeader": "Status",
     "status": {

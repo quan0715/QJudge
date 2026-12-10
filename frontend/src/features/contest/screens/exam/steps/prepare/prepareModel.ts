@@ -304,6 +304,26 @@ const PREVIEW_PAGE: Record<SettingFocus, PreviewPage> = {
   rejoin: "enter", numbering: "paper", scoreboard: "board",
 };
 
+/** A step of the student flow, as a tab above the preview: entering (the exam home, then the entry page), answering (the pre-exam check, then the paper), and the scoreboard on coding exams. */
+export type PreviewStep = "enter" | "answer" | "board";
+
+export function previewStepsFor(contestType: string | undefined): PreviewStep[] {
+  return ["enter", "answer", ...(contestType === "coding" ? (["board"] as const) : [])];
+}
+
+const PAGE_STEP: Record<PreviewPage, PreviewStep> = { home: "enter", enter: "enter", check: "answer", paper: "answer", board: "board" };
+
+/** The step a student page belongs to. */
+export function previewStepOf(page: PreviewPage): PreviewStep {
+  return PAGE_STEP[page];
+}
+
+/** The page a step starts on; answering starts at the pre-exam check only when the exam has one. */
+export function previewStepStart(step: PreviewStep, cheatDetectionEnabled: boolean): PreviewPage {
+  if (step === "answer") return cheatDetectionEnabled ? "check" : "paper";
+  return step;
+}
+
 /** The student page a setting shows up on. */
 export function previewPageFor(focus: SettingFocus, contestType: string | undefined): PreviewPage {
   const page = PREVIEW_PAGE[focus];

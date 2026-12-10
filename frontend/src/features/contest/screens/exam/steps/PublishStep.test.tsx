@@ -318,9 +318,9 @@ it("shows the exam settings with the same header on the settings view", async ()
   renderPublish({ ...exam, ...future }, "?view=settings&focus=rejoin");
   expect(screen.getByRole("button", { name: "發布考試" })).toBeEnabled();
   expect(screen.getByRole("switch", { name: "防作弊監控" })).toBeVisible();
-  expect(screen.getByRole("button", { name: /^允許斷線重入/ })).toHaveAttribute("aria-expanded", "true");
+  expect(screen.getByRole("switch", { name: "允許斷線重入" })).toBeVisible();
   expect(screen.queryByRole("region", { name: /試卷/ })).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: /^時段/ }));
+  fireEvent.click(screen.getByRole("button", { name: /^開始時間/ }));
   await waitFor(() => expect(screen.getByTestId("search")).toHaveTextContent("view=settings&focus=schedule"));
 });
 

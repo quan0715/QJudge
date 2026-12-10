@@ -11,6 +11,9 @@ import {
   issueQuestions,
   parseSettingFocus,
   previewPageFor,
+  previewStepOf,
+  previewStepStart,
+  previewStepsFor,
   changedSetting,
   plainPromptPreview,
   startCountdown,
@@ -261,5 +264,19 @@ describe("changedSetting", () => {
 
   it("names nothing when nothing changed", () => {
     expect(changedSetting(before, { ...before })).toBeNull();
+  });
+});
+
+describe("preview steps", () => {
+  it("groups the student pages into entering and answering", () => {
+    expect(["home", "enter", "check", "paper", "board"].map((page) => previewStepOf(page as never))).toEqual(["enter", "enter", "answer", "answer", "board"]);
+    expect(previewStepsFor("paper_exam")).toEqual(["enter", "answer"]);
+    expect(previewStepsFor("coding")).toEqual(["enter", "answer", "board"]);
+  });
+
+  it("starts answering at the pre-exam check only when the exam has one", () => {
+    expect(previewStepStart("answer", true)).toBe("check");
+    expect(previewStepStart("answer", false)).toBe("paper");
+    expect(previewStepStart("enter", true)).toBe("enter");
   });
 });

@@ -38,27 +38,49 @@ const root = "/classrooms/c1/contest/e/exam-preview";
 const fromFrame = (data: unknown) =>
   window.dispatchEvent(new MessageEvent("message", { data, origin: window.location.origin, source: frame().contentWindow }));
 
-it("moves the one frame from its tabs, with a scoreboard only for coding exams", () => {
+it("walks the frame in two steps, entering and answering, with a scoreboard only for coding exams", () => {
   const onPage = vi.fn();
   const view = renderPreview("home", { onPage });
   const post = vi.spyOn(frame().contentWindow!, "postMessage");
-  expect(screen.getByRole("tab", { name: "考試首頁" })).toHaveAttribute("aria-selected", "true");
-  fireEvent.click(screen.getByRole("tab", { name: "開考前檢查" }));
+  expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["進場", "作答"]);
+  expect(screen.getByRole("tab", { name: "進場" })).toHaveAttribute("aria-selected", "true");
+  fireEvent.click(screen.getByRole("tab", { name: "作答" }));
   expect(onPage).toHaveBeenCalledWith("check");
   expect(post).toHaveBeenCalledWith({ type: EXAM_PREVIEW_NAVIGATE, path: root + "/precheck" }, window.location.origin);
+  fireEvent.click(screen.getByRole("tab", { name: "進場" }));
+  expect(post).toHaveBeenLastCalledWith({ type: EXAM_PREVIEW_NAVIGATE, path: root }, window.location.origin);
   expect(frame().getAttribute("src")).toBe(root + "/solve?page=overview");
-  expect(screen.queryByRole("tab", { name: "排行榜" })).toBeNull();
   view.unmount();
   renderPreview("board", { contestType: "coding" });
+  expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["進場", "作答", "排行榜"]);
   expect(frame().getAttribute("src")).toBe(root + "/solve?page=standings");
+});
+
+it("answers straight away when the exam has no pre-exam check", () => {
+  const onPage = vi.fn();
+  renderPreview("home", { onPage, value: { ...draft, cheatDetectionEnabled: false } });
+  fireEvent.click(screen.getByRole("tab", { name: "作答" }));
+  expect(onPage).toHaveBeenCalledWith("paper");
 });
 
 it("follows the student through the frame", () => {
   renderPreview("home");
+  const selected = () => screen.queryByRole("tab", { selected: true })?.textContent ?? null;
+  act(() => fromFrame({ type: EXAM_PREVIEW_LOCATION, path: root }));
+  expect(selected()).toBe("進場");
   act(() => fromFrame({ type: EXAM_PREVIEW_LOCATION, path: root + "/precheck" }));
-  expect(screen.getByRole("tab", { name: "開考前檢查" })).toHaveAttribute("aria-selected", "true");
-  act(() => fromFrame({ type: EXAM_PREVIEW_LOCATION, path: root + "/solve?page=questions" }));
-  expect(screen.getByRole("tab", { name: "作答" })).toHaveAttribute("aria-selected", "true");
+  expect(selected()).toBe("作答");
+  act(() => fromFrame({ type: EXAM_PREVIEW_LOCATION, path: root + "/solve?page=review" }));
+  expect(selected()).toBe("作答");
+  act(() => fromFrame({ type: EXAM_PREVIEW_LOCATION, path: root + "/solve?page=overview&ai_session_id=s1" }));
+  expect(selected()).toBe("進場");
+  act(() => fromFrame({ type: EXAM_PREVIEW_LOCATION, path: root + "/submitted" }));
+  expect(selected()).toBeNull();
+});
+
+it("names its frame, so the student pages inside know to keep the teacher in", () => {
+  renderPreview("home");
+  expect(frame()).toHaveAttribute("name", "qjudge-exam-preview");
 });
 
 it("sends the frame to the page a setting asks for without reloading it", () => {

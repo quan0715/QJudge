@@ -364,11 +364,9 @@
         "minute": "分"
       },
       "preview": {
-        "page": {
-          "home": "試験ホーム",
+        "step": {
           "enter": "入場",
-          "check": "試験前チェック",
-          "paper": "解答",
+          "answer": "解答",
           "board": "順位表"
         }
       }
