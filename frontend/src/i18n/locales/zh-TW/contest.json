@@ -319,7 +319,19 @@
         "scoreboardOff": "考中不顯示排行榜",
         "numbering": "題號 {{format}}",
         "noticeOn": "有學生須知",
-        "noticeOff": "沒有學生須知"
+        "noticeOff": "沒有學生須知",
+        "editQuestions": "編輯題目",
+        "questionsUnit": "題",
+        "startComposing": "開始出題",
+        "chartTitle": "每題配分",
+        "nextIssue": "第 {{label}} 題 {{kinds}}",
+        "moreIssues": "還有 {{count}} 題",
+        "fixThis": "修正這題",
+        "more": "更多動作",
+        "publish": "發布",
+        "published": "已發布",
+        "notPublished": "尚未發布",
+        "needSchedule": "設定時段後才能發布"
       }
     },
     "topBar": {

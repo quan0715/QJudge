@@ -319,7 +319,19 @@
         "scoreboardOff": "Leaderboard hidden",
         "numbering": "Numbering {{format}}",
         "noticeOn": "Student notice set",
-        "noticeOff": "No student notice"
+        "noticeOff": "No student notice",
+        "editQuestions": "Edit questions",
+        "questionsUnit": "questions",
+        "startComposing": "Start writing questions",
+        "chartTitle": "Score per question",
+        "nextIssue": "Question {{label}}: {{kinds}}",
+        "moreIssues": "{{count}} more",
+        "fixThis": "Fix this",
+        "more": "More actions",
+        "publish": "Publish",
+        "published": "Published",
+        "notPublished": "Not published",
+        "needSchedule": "Set the schedule to publish"
       }
     },
     "topBar": {

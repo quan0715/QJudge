@@ -7,7 +7,6 @@ import type {
   ContestProblemSummary,
   ExamQuestion,
 } from "@/core/entities/contest.entity";
-import { ExamEditGuard } from "../ExamEditGuard";
 import { ExamWorkspaceSlots } from "../ExamWorkspaceSlots";
 import PublishStep from "./PublishStep";
 
@@ -130,42 +129,71 @@ beforeEach(() => {
   });
 });
 
-it("places read-only config sections on the left and the paper summary on the right, with question editing left to its own page", () => {
-  const { container } = renderPublish(exam);
+const future = { startTime: "2030-05-01T01:00:00.000Z", endTime: "2030-05-01T04:00:00.000Z" };
+const stepNames = () => screen.getAllByRole("region").map((region) => within(region).getByRole("heading").textContent);
+const step = (name: string) => screen.getByRole("region", { name: new RegExp(name) });
+const figure = (value: string) => (_: string, element: Element | null) => element?.tagName === "P" && element.textContent === value + "題";
+const paperWith = (questions: ExamQuestion[]) => ({ questions, groups: [], sections: [], blocks: [] });
 
-  expect(screen.queryByText(/考場情境/)).toBeNull();
-  expect(screen.queryByRole("region", { name: "準備進度" })).toBeNull();
-  expect(screen.queryByRole("region", { name: "學生進場流程" })).toBeNull();
-  expect(screen.queryByText("期中考")).toBeNull();
-  expect(screen.queryAllByRole("switch")).toHaveLength(0);
-  expect(screen.queryAllByRole("radio")).toHaveLength(0);
-  expect(screen.queryAllByRole("textbox")).toHaveLength(0);
-
-  const regions = container.querySelectorAll("section[aria-label]");
-  expect(regions).toHaveLength(5);
-  expect(regions[1]).toHaveAttribute("aria-label", "考試時段");
-  expect(regions[2]).toHaveAttribute("aria-label", "防作弊與簽到");
-  expect(regions[3]).toHaveAttribute("aria-label", "作答選項");
-  expect(regions[4]).toHaveAttribute("aria-label", "基本資訊");
-  expect(regions[0]).toHaveAttribute("aria-label", "試卷");
-  expect(screen.queryByRole("region", { name: "試題總覽" })).toBeNull();
-
-  const scheduleRegion = screen.getByRole("region", { name: "考試時段" });
-  expect(within(scheduleRegion).getByText("1 天")).toBeVisible();
-  expect(within(scheduleRegion).getByText("開始")).toBeVisible();
-  expect(within(scheduleRegion).getByText("結束")).toBeVisible();
-
-  const actionTile = screen.getByRole("region", { name: "試卷" });
-  const publishBtn = within(actionTile).getByRole("button", { name: /發布考試/ });
-  expect(publishBtn).toBeVisible();
-  expect(publishBtn).toHaveAttribute("data-emphasis", "primary");
-  expect(screen.queryByRole("button", { name: /前往考卷編輯/ })).toBeNull();
-  expect(within(actionTile).queryByRole("button", { name: /匯出檔案/ })).toBeNull();
+it("walks the four steps in order and marks the first unfinished one", async () => {
+  getPaper.mockResolvedValue(paperWith([{ ...paperQuestions[0], correctAnswer: null }, paperQuestions[1]]));
+  renderPublish({ ...exam, ...future });
+  await waitFor(() => expect(step("試卷")).toHaveAttribute("aria-current", "step"));
+  expect(stepNames()).toEqual(["試卷", "時段", "考場規則", "發布"]);
+  expect(step("時段")).not.toHaveAttribute("aria-current");
 });
 
-it("publishes a scheduled draft after checking its paper", async () => {
-  renderPublish();
-  fireEvent.click(screen.getByRole("button", { name: /發布考試/ }));
+it("leads the paper step with the count and one bar per question", async () => {
+  renderPublish({ ...exam, ...future });
+  const paper = step("試卷");
+  await waitFor(() => expect(within(paper).getAllByRole("button", { name: /分/ })).toHaveLength(2));
+  expect(within(paper).getByText(figure("2"))).toBeVisible();
+  expect(within(paper).getByText(/滿分 100/)).toBeVisible();
+});
+
+it("offers one fix at a time in paper order", async () => {
+  getPaper.mockResolvedValue(paperWith([
+    paperQuestions[0],
+    { ...paperQuestions[1], id: "q2", questionType: "single_choice", options: ["A", "B"], correctAnswer: null, prompt: "New question" },
+  ]));
+  renderPublish({ ...exam, ...future });
+  const paper = step("試卷");
+  expect(await within(paper).findByText(/第 2 題.*缺參考答案.*預設題幹待修改/)).toBeVisible();
+  expect(within(paper).queryByText(/還有/)).toBeNull();
+  fireEvent.click(within(paper).getByRole("button", { name: /修正這題/ }));
+  expect(screen.getByTestId("where")).toHaveTextContent("compose?edit_item=q2");
+});
+
+it("opens a flagged question from its bar", async () => {
+  getPaper.mockResolvedValue(paperWith([paperQuestions[0], { ...paperQuestions[1], questionType: "single_choice", options: ["A", "B"], correctAnswer: null }]));
+  renderPublish({ ...exam, ...future });
+  fireEvent.click(await within(step("試卷")).findByRole("button", { name: /缺參考答案/ }));
+  expect(screen.getByTestId("where")).toHaveTextContent("compose?edit_item=q2");
+});
+
+it("starts a new draft at the paper with its schedule open", async () => {
+  getPaper.mockResolvedValue(paperWith([]));
+  renderPublish({ ...exam, examQuestionsCount: 0, startTime: "", endTime: "" });
+  const paper = step("試卷");
+  await waitFor(() => expect(getPaper).toHaveBeenCalled());
+  expect(within(paper).getByText(figure("0"))).toBeVisible();
+  fireEvent.click(within(paper).getByRole("button", { name: "開始出題" }));
+  expect(requestStep).toHaveBeenCalledWith("compose");
+  expect(within(step("時段")).queryByLabelText("開始時間")).toBeNull();
+  expect(within(step("時段")).getByText("尚未設定")).toBeVisible();
+  expect(screen.getByRole("button", { name: "發布考試" })).toBeDisabled();
+  expect(within(step("發布")).getByText("設定時段後才能發布")).toBeVisible();
+});
+
+it("opens the missing window once the paper is ready", async () => {
+  renderPublish({ ...exam, startTime: "", endTime: "" });
+  await waitFor(() => expect(step("時段")).toHaveAttribute("aria-current", "step"));
+  expect(within(step("時段")).getByLabelText("開始時間")).toBeVisible();
+});
+
+it("publishes a scheduled draft from the header after checking its paper", async () => {
+  renderPublish({ ...exam, ...future });
+  fireEvent.click(screen.getByRole("button", { name: "發布考試" }));
   await waitFor(() => expect(update).toHaveBeenCalledWith("e", { status: "published" }));
   expect(warning).toHaveBeenCalledOnce();
   expect(refresh).toHaveBeenCalledOnce();
@@ -173,200 +201,68 @@ it("publishes a scheduled draft after checking its paper", async () => {
 
 it("keeps publication blocked while a paper warning awaits confirmation", async () => {
   warning.mockResolvedValue("Missing answer");
-  renderPublish();
-  fireEvent.click(screen.getByRole("button", { name: /發布考試/ }));
+  renderPublish({ ...exam, ...future });
+  fireEvent.click(screen.getByRole("button", { name: "發布考試" }));
   expect(await screen.findByText("Missing answer")).toBeVisible();
   expect(update).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "button.cancel" }));
   expect(update).not.toHaveBeenCalled();
 });
 
-it("returns a published exam to draft only after confirmation", async () => {
-  renderPublish({ ...exam, status: "published" });
-  const actionTile = screen.getByRole("region", { name: "試卷" });
-  const withdrawBtn = within(actionTile).getByRole("button", {
-    name: /examWorkspace\.publish\.retract/,
-  });
-  expect(withdrawBtn).not.toHaveAttribute("data-surface");
-  expect(withdrawBtn).not.toHaveAttribute("data-emphasis");
-
-  fireEvent.click(withdrawBtn);
+it("keeps fixing after an early publish", async () => {
+  getPaper.mockResolvedValue(paperWith([{ ...paperQuestions[0], correctAnswer: null }, paperQuestions[1]]));
+  renderPublish({ ...exam, ...future, status: "published" });
+  await waitFor(() => expect(step("試卷")).toHaveAttribute("aria-current", "step"));
+  expect(within(step("發布")).getByText("已發布")).toBeVisible();
+  expect(within(step("時段")).getByText("距開考")).toBeVisible();
+  expect(screen.queryByRole("button", { name: "發布考試" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "更多動作" }));
+  fireEvent.click(screen.getByRole("menuitem", { name: "取消發布" }));
   expect(await screen.findByRole("dialog")).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "examWorkspace.publish.retract" }));
   await waitFor(() => expect(update).toHaveBeenCalledWith("e", { status: "draft" }));
 });
 
-it("opens modals from read-only info and schedule cards to edit name and quick durations", async () => {
-  renderPublish();
-
-  fireEvent.click(screen.getByRole("button", { name: /基本資訊/ }));
-  const infoDialog = await screen.findByRole("dialog", { name: "編輯考試資訊與作答規則" });
-  const input = within(infoDialog).getByRole("textbox", { name: "考試名稱" });
-  fireEvent.change(input, { target: { value: "期末考試" } });
-  const descInput = within(infoDialog).getByRole("textbox", { name: "考試說明" });
-  fireEvent.change(descInput, { target: { value: "期中測試說明" } });
-  fireEvent.click(within(infoDialog).getByRole("button", { name: "完成" }));
-  await waitFor(() => expect(update).toHaveBeenCalledWith("e", { name: "期末考試" }));
-  expect(screen.getByText("期中測試說明")).toBeVisible();
-
-  fireEvent.click(screen.getByRole("button", { name: /考試時段/ }));
-  const scheduleDialog = await screen.findByRole("dialog", { name: "調整考試時段與時長" });
-  fireEvent.click(within(scheduleDialog).getByRole("button", { name: /50 分鐘/ }));
-  await waitFor(() =>
-    expect(update).toHaveBeenCalledWith(
-      "e",
-      expect.objectContaining({
-        startTime: "2026-05-01T01:00:00.000Z",
-        endTime: "2026-05-01T01:50:00.000Z",
-      }),
-    ),
-  );
+it("drops unpublish once the exam has started", () => {
+  const started = { ...exam, status: "published" as const };
+  const view = renderPublish(started);
+  fireEvent.click(screen.getByRole("button", { name: "更多動作" }));
+  expect(screen.queryByRole("menuitem", { name: "取消發布" })).toBeNull();
+  expect(screen.getByRole("menuitem", { name: "刪除考試" })).toBeVisible();
+  view.unmount();
+  renderPublish({ ...started, permissions: { canToggleStatus: true, canDeleteContest: false } } as ContestDetail);
+  expect(screen.queryByRole("button", { name: "更多動作" })).toBeNull();
 });
 
-it("opens security and answering options modals on click and reflects updated read-only summaries", async () => {
-  renderPublish();
-
-  const securityRegion = screen.getByRole("region", { name: "防作弊與簽到" });
-  expect(within(securityRegion).getAllByText("未啟用")).toHaveLength(2);
-  fireEvent.click(within(securityRegion).getByRole("button", { name: /防作弊監控/ }));
-  const securityDialog = await screen.findByRole("dialog", { name: "防作弊與簽到設定" });
-  expect(within(securityDialog).queryByLabelText("考試名稱")).toBeNull();
-  fireEvent.click(within(securityDialog).getByRole("switch", { name: "防作弊監控" }));
-  await waitFor(() =>
-    expect(update).toHaveBeenCalledWith("e", { cheatDetectionEnabled: true }),
-  );
-  fireEvent.click(within(securityDialog).getByRole("button", { name: "完成" }));
-  expect(within(securityRegion).getByText("已啟用")).toBeVisible();
-
-  const optionsRegion = screen.getByRole("region", { name: "作答選項" });
-  fireEvent.click(within(optionsRegion).getByRole("button", { name: /允許斷線重入/ }));
-  const optionsDialog = await screen.findByRole("dialog", { name: "考生與作答選項設定" });
-  fireEvent.click(within(optionsDialog).getByRole("switch", { name: "允許斷線重入" }));
-  await waitFor(() => expect(update).toHaveBeenCalledWith("e", { allowMultipleJoins: true }));
-  fireEvent.click(within(optionsDialog).getByRole("radio", { name: "1. 2. 3." }));
-  await waitFor(() => expect(update).toHaveBeenCalledWith("e", { expandQuestionNumbers: true }));
-  fireEvent.click(within(optionsDialog).getByRole("button", { name: "完成" }));
-  expect(within(optionsRegion).getByText("1. 2. 3.")).toBeVisible();
-});
-
-it("opens config modals as read-only under ExamEditGuard and guards controls inside the modal", async () => {
-  const onAttempt = vi.fn();
-  render(
-    <MemoryRouter initialEntries={["/classrooms/c1/contest/e/admin/publish"]}>
-      <ExamEditGuard active onAttempt={onAttempt}>
-        <ExamWorkspaceSlots.Provider
-          value={{ actionHost: null, registerBeforeLeave: () => () => {}, requestStep }}
-        >
-          <Routes>
-            <Route
-              path="/classrooms/:classroomId/contest/:contestId/admin/publish"
-              element={<PublishStep contest={exam} contestId={exam.id} />}
-            />
-          </Routes>
-        </ExamWorkspaceSlots.Provider>
-      </ExamEditGuard>
-    </MemoryRouter>,
-  );
-
-  const scheduleBtn = screen.getByRole("button", { name: /考試時段/ });
-  fireEvent.pointerDown(scheduleBtn);
-  fireEvent.click(scheduleBtn);
-  expect(onAttempt).not.toHaveBeenCalled();
-
-  const scheduleDialog = await screen.findByRole("dialog", { name: "調整考試時段與時長" });
-  expect(within(scheduleDialog).getByLabelText("開始時間")).toBeVisible();
-  expect(within(scheduleDialog).getByLabelText("結束時間")).toBeVisible();
-
-  const closeBtn = within(scheduleDialog).getByRole("button", { name: "關閉" });
-  fireEvent.pointerDown(closeBtn);
-  fireEvent.click(closeBtn);
-  expect(onAttempt).not.toHaveBeenCalled();
-  expect(screen.queryByRole("dialog")).toBeNull();
-
-  const securityBtn = screen.getByRole("button", { name: /防作弊監控/ });
-  fireEvent.pointerDown(securityBtn);
-  fireEvent.click(securityBtn);
-  expect(onAttempt).not.toHaveBeenCalled();
-
-  const securityDialog = await screen.findByRole("dialog", { name: "防作弊與簽到設定" });
-  const proctorSwitch = within(securityDialog).getByRole("switch", { name: "防作弊監控" });
-  fireEvent.pointerDown(proctorSwitch);
-  expect(onAttempt).toHaveBeenCalledTimes(1);
-
-  const doneBtn = within(securityDialog).getByRole("button", { name: "完成" });
-  fireEvent.pointerDown(doneBtn);
-  fireEvent.click(doneBtn);
-  expect(onAttempt).toHaveBeenCalledTimes(1);
-});
-
-it("opens the info & rules modal and supports markdown rules preview", async () => {
-  renderPublish();
-  fireEvent.click(screen.getByRole("button", { name: /基本資訊/ }));
-  const dialog = await screen.findByRole("dialog", { name: "編輯考試資訊與作答規則" });
-  fireEvent.change(within(dialog).getByLabelText("考試規則"), {
-    target: { value: "**禁止交談**" },
-  });
-  fireEvent.click(within(dialog).getByRole("button", { name: "預覽規則" }));
-  expect(within(dialog).getByText("禁止交談")).toBeVisible();
-});
-
-it("offers the paper's fixes only when questions need one, opening the first of them in the editor", async () => {
-  const clean = renderPublish();
-  await waitFor(() => expect(getPaper).toHaveBeenCalledWith("e"));
-  expect(screen.queryByRole("button", { name: /待修正/ })).toBeNull();
-  clean.unmount();
-
-  getPaper.mockResolvedValueOnce({
-    questions: [
-      {
-        id: "q-warn",
-        questionType: "single_choice",
-        prompt: "Question missing answer",
-        options: ["A", "B"],
-        correctAnswer: null,
-        score: 10,
-        order: 0,
-      },
-    ],
-    groups: [],
-    sections: [],
-    blocks: [],
-  });
-  renderPublish();
-  await waitFor(() => expect(getPaper).toHaveBeenCalledTimes(2));
-  const paper = screen.getByRole("region", { name: "試卷" });
-  fireEvent.click(await within(paper).findByRole("button", { name: /1 項待修正/ }));
-  expect(screen.getByTestId("where")).toHaveTextContent("compose?edit_item=q-warn");
-});
-
-it("summarizes a coding exam's problems by difficulty", () => {
-  const codingProblems: ContestProblemSummary[] = [
-    { id: "p1", problemId: "cp1", label: "A", title: "Sum", maxScore: 100, difficulty: "easy" },
-    { id: "p2", problemId: "cp2", label: "B", title: "Tree", maxScore: 200, difficulty: "hard" },
-  ];
-  renderPublish({
-    ...exam,
-    contestType: "coding",
-    examQuestionsCount: 0,
-    problems: codingProblems,
-  });
-
-  const composeTile = screen.getByRole("region", { name: "題目" });
-  expect(screen.queryByRole("button", { name: /前往題目編輯/ })).toBeNull();
-  expect(within(composeTile).getByText(/Easy 1/)).toBeVisible();
-  expect(within(composeTile).getByText(/Hard 1/)).toBeVisible();
-  expect(within(composeTile).getByText("滿分 300")).toBeVisible();
-});
-
-it("confirms and deletes the exam from inside the info edit drawer", async () => {
-  renderPublish();
-  expect(screen.queryByRole("button", { name: /刪除考試/ })).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: /基本資訊/ }));
-  const infoDialog = await screen.findByRole("dialog", { name: "編輯考試資訊與作答規則" });
-  fireEvent.click(within(infoDialog).getByRole("button", { name: /刪除考試/ }));
+it("deletes the exam from the more menu after confirmation", async () => {
+  renderPublish({ ...exam, ...future });
+  fireEvent.click(screen.getByRole("button", { name: "更多動作" }));
+  fireEvent.click(screen.getByRole("menuitem", { name: "刪除考試" }));
   const confirmDialog = await screen.findByRole("dialog");
   expect(confirmDialog).toHaveTextContent("settings.confirmDelete");
   fireEvent.click(within(confirmDialog).getByRole("button", { name: "button.delete" }));
   await waitFor(() => expect(remove).toHaveBeenCalledWith("e"));
   await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/classrooms/c1"));
+});
+
+it("opens one step for editing at a time", () => {
+  renderPublish({ ...exam, ...future });
+  fireEvent.click(within(step("時段")).getByRole("button", { name: "修改" }));
+  expect(within(step("時段")).getByLabelText("開始時間")).toBeVisible();
+  fireEvent.click(within(step("考場規則")).getByRole("button", { name: "修改" }));
+  expect(within(step("時段")).queryByLabelText("開始時間")).toBeNull();
+  expect(within(step("考場規則")).getByRole("switch", { name: "防作弊監控" })).toBeVisible();
+});
+
+it("opens the editor from a coding exam's bar", () => {
+  const codingProblems: ContestProblemSummary[] = [
+    { id: "p1", problemId: "cp1", label: "A", title: "Sum", maxScore: 100, difficulty: "easy" },
+    { id: "p2", problemId: "cp2", label: "B", title: "Tree", maxScore: 200, difficulty: "hard" },
+  ];
+  renderPublish({ ...exam, ...future, contestType: "coding", examQuestionsCount: 0, problems: codingProblems });
+  const paper = step("題目");
+  expect(within(paper).getByText(/滿分 300/)).toBeVisible();
+  expect(within(paper).getByText(/Hard B/)).toBeVisible();
+  fireEvent.click(within(paper).getByRole("button", { name: /Easy A/ }));
+  expect(requestStep).toHaveBeenCalledWith("compose");
 });

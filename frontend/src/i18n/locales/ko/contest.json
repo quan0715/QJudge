@@ -319,7 +319,19 @@
         "scoreboardOff": "시험 중 순위 숨김",
         "numbering": "문항 번호 {{format}}",
         "noticeOn": "학생 안내 있음",
-        "noticeOff": "학생 안내 없음"
+        "noticeOff": "학생 안내 없음",
+        "editQuestions": "문항 편집",
+        "questionsUnit": "문항",
+        "startComposing": "출제 시작",
+        "chartTitle": "문항별 배점",
+        "nextIssue": "{{label}}번 문항 {{kinds}}",
+        "moreIssues": "{{count}}문항 더",
+        "fixThis": "이 문항 수정",
+        "more": "더 보기",
+        "publish": "게시",
+        "published": "게시됨",
+        "notPublished": "게시 전",
+        "needSchedule": "시간을 설정해야 게시할 수 있습니다"
       }
     },
     "topBar": {

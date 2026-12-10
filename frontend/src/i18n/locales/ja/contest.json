@@ -319,7 +319,19 @@
         "scoreboardOff": "試験中ランキング非表示",
         "numbering": "問題番号 {{format}}",
         "noticeOn": "受験者向け案内あり",
-        "noticeOff": "受験者向け案内なし"
+        "noticeOff": "受験者向け案内なし",
+        "editQuestions": "問題を編集",
+        "questionsUnit": "問",
+        "startComposing": "作問を始める",
+        "chartTitle": "問題ごとの配点",
+        "nextIssue": "第 {{label}} 問 {{kinds}}",
+        "moreIssues": "残り {{count}} 問",
+        "fixThis": "この問題を修正",
+        "more": "その他の操作",
+        "publish": "公開",
+        "published": "公開済み",
+        "notPublished": "未公開",
+        "needSchedule": "日時を設定すると公開できます"
       }
     },
     "topBar": {
