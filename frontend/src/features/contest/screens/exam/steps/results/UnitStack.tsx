@@ -96,6 +96,11 @@ export function UnitStack({ items, step, ticks, average, highlight, selectedColu
               textAnchor={index === 0 ? "start" : index === ticks.length - 1 ? "end" : "middle"}>{tick.label}</text>
           </g>
         ))}
+        {average && (
+          // A wider strip to point at the thin line, laid under the blocks so a block on the average still picks its column.
+          <rect x={averageX - 8} y={TOP - 12} width={16} height={BASE - TOP + 12} className={styles.averageHit} data-average-hit
+            onMouseEnter={() => setOnAverage(true)} onMouseLeave={() => setOnAverage(false)} />
+        )}
         {items.map((item) => {
           const spot = placed.get(item.id)!;
           const left = LEFT + spot.column * columnWidth + (columnWidth - blockWidth) / 2;
@@ -122,7 +127,6 @@ export function UnitStack({ items, step, ticks, average, highlight, selectedColu
           <g className={styles.average} role="img" aria-label={average.label} tabIndex={0}
             onMouseEnter={() => setOnAverage(true)} onMouseLeave={() => setOnAverage(false)}
             onFocus={() => setOnAverage(true)} onBlur={() => setOnAverage(false)}>
-            <rect x={averageX - 8} y={TOP - 12} width={16} height={BASE - TOP + 12} className={styles.averageHit} />
             <line x1={averageX} x2={averageX} y1={TOP - 4} y2={BASE} />
             <rect x={averageX - 3.5} y={TOP - 11} width={7} height={7} transform={`rotate(45 ${averageX} ${TOP - 7.5})`} />
           </g>

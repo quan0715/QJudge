@@ -88,15 +88,12 @@
   cursor: default;
   outline: none;
 
+  /* The line never takes the pointer from the blocks it crosses; the strip under them does. */
   line {
     stroke: var(--qj-text);
     stroke-width: 1.25;
+    pointer-events: none;
     transition: stroke-width 0.15s;
-  }
-
-  &:hover line,
-  &:focus-visible line {
-    stroke-width: 2.5;
   }
 
   rect {
@@ -104,8 +101,12 @@
   }
 }
 
+.chart[data-split] .average line {
+  stroke-width: 2.5;
+}
+
 /* A wider invisible strip, so the thin line is easy to point at. */
-.average .averageHit {
+.averageHit {
   fill: transparent;
 }
 
