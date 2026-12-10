@@ -11,16 +11,20 @@ type SettingCellProps = {
   aside?: ReactNode;
   /** Controls under the label. */
   children?: ReactNode;
+  /** The setting read only, as the folded block shows it: its value, and whether it is on. */
+  value?: { text: string; on: boolean };
 };
 
 /** One setting as a cell: its name, its switch, and its controls in place, so its value shows only once. */
-export function SettingCell({ label, wide = false, toggle, aside, children }: SettingCellProps) {
+export function SettingCell({ label, wide = false, toggle, aside, children, value }: SettingCellProps) {
   return (
-    <div className={styles.cell} data-wide={wide || undefined} data-off={toggle?.disabled || undefined}>
+    <div className={styles.cell} data-cell="" data-wide={wide || undefined} data-off={toggle?.disabled || undefined}
+      data-state={value ? (value.on ? "on" : "off") : undefined}>
       <div className={styles.cellHead}>
         <span className={styles.cellLabel} aria-hidden={toggle || aside ? true : undefined}>{label}</span>
         {toggle && <Switch label={label} checked={toggle.checked} disabled={toggle.disabled} onChange={toggle.onChange} />}
         {aside}
+        {value && <span className={styles.cellValue}>{value.text}</span>}
       </div>
       {children && <div className={styles.cellEditor}>{children}</div>}
     </div>

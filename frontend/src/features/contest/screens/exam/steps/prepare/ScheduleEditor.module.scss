@@ -1,53 +1,17 @@
 .schedule {
   display: grid;
-  gap: var(--qj-space-3);
+  gap: var(--qj-space-4);
 }
 
-.summary {
+/* Each row reads as a label and its control, the label column shared down the block. */
+.row {
   display: grid;
-  gap: 2px;
-  justify-items: start;
-  width: 100%;
-  padding: 0;
-  font: inherit;
-  text-align: left;
-  color: var(--qj-text);
-  background: none;
-  border: 0;
-  cursor: pointer;
-
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: 2px;
-  }
-}
-
-.span {
-  display: inline-flex;
+  grid-template-columns: 48px minmax(0, 1fr);
+  gap: var(--qj-space-4);
   align-items: center;
-  gap: var(--qj-space-1);
-  font-family: var(--qj-font-numeral);
-  font-size: 30px;
-  font-weight: 300;
-  line-height: 1.15;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-
-  &[data-tone="unset"] {
-    font-size: 22px;
-    color: var(--qj-text-muted);
-  }
-
-  &[data-tone="danger"] {
-    color: var(--qj-danger);
-  }
 }
 
-.arrow {
-  color: var(--qj-text-muted);
-}
-
-.meta {
+.rowLabel {
   font-size: 13px;
   color: var(--qj-text-secondary);
 }
@@ -58,79 +22,33 @@
   color: var(--qj-danger);
 }
 
-.strip {
-  display: grid;
-  gap: var(--qj-space-2);
+.time {
+  display: inline-flex;
+  justify-self: start;
+  align-items: stretch;
+  height: 40px;
+  border: 1px solid var(--qj-border-strong);
+  border-radius: var(--qj-radius-sm);
 }
 
-.stripHead {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-}
-
-.month {
-  flex: 1;
-  font-size: 13px;
-  color: var(--qj-text-secondary);
-}
-
-.page {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
+.stepper {
+  width: 36px;
   padding: 0;
+  font: inherit;
+  font-size: 18px;
   color: var(--qj-text-secondary);
   background: none;
   border: 0;
-  border-radius: var(--qj-radius-sm);
   cursor: pointer;
 
-  &:hover {
+  &:hover:not(:disabled) {
     color: var(--qj-text);
     background: var(--qj-surface-hover);
   }
 
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: -2px;
-  }
-}
-
-.days {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-}
-
-// The picked day is cut from the strip like a ticket stub, the same shape as the block below.
-.day {
-  display: grid;
-  gap: 2px;
-  justify-items: center;
-  padding: var(--qj-space-2) 0;
-  font: inherit;
-  color: var(--qj-text-secondary);
-  background: none;
-  border: 0;
-  border-radius: var(--qj-radius-sm) var(--qj-radius-sm) 0 0;
-  cursor: pointer;
-
-  &:hover {
-    color: var(--qj-text);
-  }
-
-  &[data-today] .date {
-    color: var(--qj-brand);
-  }
-
-  &[aria-pressed="true"] {
-    color: var(--qj-surface);
-    background: var(--qj-text);
-
-    .date {
-      color: inherit;
-    }
+  &:disabled {
+    color: var(--qj-text-muted);
+    cursor: not-allowed;
   }
 
   &:focus-visible {
@@ -139,119 +57,88 @@
   }
 }
 
-.weekday {
-  font-size: 11px;
-}
-
-.date {
+.timeInput {
+  width: 72px;
+  padding: 0;
   font-family: var(--qj-font-numeral);
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 300;
   font-variant-numeric: tabular-nums;
-}
-
-.timeline {
-  height: 288px;
-  overflow-y: auto;
-  border-top: 1px solid var(--qj-border);
-  border-bottom: 1px solid var(--qj-border);
-  overscroll-behavior: contain;
-}
-
-.hours {
-  position: relative;
-  margin-left: 48px;
-  background-image: linear-gradient(to bottom, var(--qj-border) 1px, transparent 1px);
-  background-size: 100% 32px;
-}
-
-.hour {
-  position: absolute;
-  left: -48px;
-  width: 40px;
-  font-size: 11px;
-  line-height: 1;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-  color: var(--qj-text-muted);
-  transform: translateY(-50%);
-
-  &:first-child {
-    transform: none;
-  }
-}
-
-// The window as a solid block, its two ends notched like a ticket; either end stretches, the body moves it.
-.block {
-  position: absolute;
-  right: var(--qj-space-2);
-  left: var(--qj-space-2);
-  min-height: 12px;
-  color: var(--qj-surface);
-  background: var(--qj-text);
-  border-radius: var(--qj-radius-sm);
-  cursor: grab;
-  touch-action: none;
-  user-select: none;
-
-  &[data-dragging] {
-    cursor: grabbing;
-  }
-}
-
-.handle {
-  position: absolute;
-  left: 0;
-  right: 0;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  height: 14px;
-  padding: 0 var(--qj-space-3);
-  cursor: ns-resize;
-
-  &[data-end="startTime"] {
-    top: -7px;
-  }
-
-  &[data-end="endTime"] {
-    bottom: -7px;
-  }
-
-  // The notch: a bite out of the block's edge, centred.
-  &::after {
-    position: absolute;
-    left: 50%;
-    width: 24px;
-    height: 8px;
-    content: "";
-    background: var(--qj-surface);
-    border-radius: 999px;
-    transform: translateX(-50%);
-  }
+  text-align: center;
+  color: var(--qj-text);
+  background: none;
+  border: 0;
+  border-right: 1px solid var(--qj-border);
+  border-left: 1px solid var(--qj-border);
 
   &:focus-visible {
     outline: 2px solid var(--qj-focus);
-    outline-offset: 0;
+    outline-offset: -2px;
   }
 }
 
-.handleTime {
-  font-family: var(--qj-font-numeral);
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-
-  .handle[data-end="startTime"] & {
-    transform: translateY(14px);
-  }
-
-  .handle[data-end="endTime"] & {
-    transform: translateY(-14px);
-  }
-}
-
-.quick {
+.end {
   display: flex;
   flex-wrap: wrap;
   gap: var(--qj-space-2);
+  align-items: center;
+}
+
+.dateField {
+  position: relative;
+}
+
+.dateButton {
+  height: 40px;
+  padding: 0 var(--qj-space-3);
+  font: inherit;
+  font-size: 15px;
+  color: var(--qj-text);
+  background: none;
+  border: 1px solid var(--qj-border-strong);
+  border-radius: var(--qj-radius-sm);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--qj-surface-hover);
+  }
+
+  &[aria-expanded="true"] {
+    border-color: var(--qj-brand);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--qj-focus);
+    outline-offset: 1px;
+  }
+}
+
+.popover {
+  position: absolute;
+  top: calc(100% + var(--qj-space-1));
+  left: 0;
+  z-index: 10;
+  width: 300px;
+  padding: var(--qj-space-3);
+  background: var(--qj-surface);
+  border: 1px solid var(--qj-border-strong);
+  border-radius: var(--qj-radius-sm);
+  box-shadow: 0 12px 32px -8px rgb(16 24 40 / 18%), 0 2px 6px rgb(16 24 40 / 6%);
+}
+
+.crossing {
+  display: inline-flex;
+  gap: var(--qj-space-2);
+  align-items: center;
+  font-size: 13px;
+  color: var(--qj-text-secondary);
+  cursor: pointer;
+
+  input {
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    accent-color: var(--qj-brand);
+    cursor: pointer;
+  }
 }

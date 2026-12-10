@@ -302,7 +302,7 @@ it("opens the block the draft is missing from the stage line", async () => {
   await waitFor(() => expect(getPaper).toHaveBeenCalled());
   fireEvent.click(await screen.findByRole("button", { name: "還沒設定時段" }));
   expect(head("時段")).toHaveAttribute("aria-expanded", "true");
-  expect(within(block("時段")).getByRole("group", { name: "日期" })).toBeVisible();
+  expect(within(block("時段")).getByRole("button", { name: /^開始日期 未設定/ })).toBeVisible();
 });
 
 it("starts a new draft from an empty paper", async () => {
@@ -356,7 +356,8 @@ it("moves the whole window to another day in one save", async () => {
   renderPublish({ ...exam, ...future }, "?block=schedule");
   const day = 86_400_000;
   const next = new Date(Date.parse(future.startTime) + day);
-  fireEvent.click(within(screen.getByRole("group", { name: "日期" })).getByRole("button", { name: new RegExp(`${next.getMonth() + 1}月${next.getDate()}日`) }));
+  fireEvent.click(screen.getByRole("button", { name: /^開始日期/ }));
+  fireEvent.click(within(screen.getByRole("grid", { name: "開始日期" })).getByRole("button", { name: new RegExp(`${next.getMonth() + 1}月${next.getDate()}日`) }));
   await waitFor(() => expect(update).toHaveBeenCalledWith("e", {
     startTime: next.toISOString(),
     endTime: new Date(Date.parse(future.endTime) + day).toISOString(),
@@ -367,7 +368,7 @@ it("moves the whole window to another day in one save", async () => {
 it("keeps a started exam published after its draft start is moved later", () => {
   const past = Date.now() - 60_000;
   renderPublish({ ...exam, status: "published", startTime: new Date(past).toISOString(), endTime: new Date(past + 7_200_000).toISOString() }, "?block=schedule");
-  fireEvent.keyDown(screen.getByRole("slider", { name: "開始時間" }), { key: "PageDown" });
+  fireEvent.click(screen.getByRole("button", { name: "開始晚 5 分鐘" }));
   fireEvent.click(screen.getByRole("button", { name: "更多動作" }));
   expect(screen.queryByRole("menuitem", { name: "取消發布" })).toBeNull();
 });
@@ -377,4 +378,18 @@ it("opens the student preview in a new tab", () => {
   const link = screen.getByRole("link", { name: /學生預覽/ });
   expect(link).toHaveAttribute("href", "/classrooms/c1/contest/e/exam-preview");
   expect(link).toHaveAttribute("target", "_blank");
+});
+
+it("folds the room settings into the same cells as when open, each with its state", () => {
+  renderPublish({ ...exam, ...future, cheatDetectionEnabled: true, attendanceCheckEnabled: true, attendancePhotoPolicy: "room_and_selfie" });
+  const room = block("考場設定");
+  const cell = (name: string) => within(room).getByText(name).closest("[data-cell]");
+  expect(cell("防作弊監控")).toHaveTextContent("開啟");
+  expect(cell("允許斷線重入")).toHaveTextContent("關閉");
+  expect(cell("允許斷線重入")).toHaveAttribute("data-state", "off");
+  expect(cell("QR 簽到簽退")).toHaveTextContent("開啟・前＋後鏡頭");
+  expect(cell("題號")).toHaveTextContent("1(a). 1(b).");
+  expect(within(room).queryByRole("switch")).toBeNull();
+  fireEvent.click(head("考場設定"));
+  expect(within(block("考場設定")).getByRole("switch", { name: "允許斷線重入" })).toBeVisible();
 });

@@ -91,29 +91,24 @@ export function PaperEditor({ tiles, count, issueLabel, onCompose, opensQuestion
   );
 }
 
-/** The folded room settings as one line of values. */
-export function VenueSummary({ draft, isPaper }: { draft: PublishDraft; isPaper: boolean }) {
+type VenueCellsProps = {
+  draft: PublishDraft;
+  isPaper: boolean;
+  /** Open, each cell takes its switch or choice; folded, it reads its state in the same place. */
+  settings?: PrepareSettings;
+};
+
+/** The room settings as cells, the same cells folded and open, so the block keeps its shape: folded they read on or off, open they flip. */
+export function VenueCells({ draft, isPaper, settings }: VenueCellsProps) {
   const { t } = useTranslation("contest");
   const path = usePath();
-  const items = [
-    path("cellCheat", "防作弊") + " " + (draft.cheatDetectionEnabled
-      ? path("on", "開啟") + (draft.webcamRequired ? "・" + path("antiCheatWebcam", "需要 Webcam") : "")
-      : path("off", "關閉")),
-    draft.attendanceCheckEnabled
-      ? path("cellAttendance", "簽到") + " QR・" + (draft.attendancePhotoPolicy === "room_and_selfie"
-        ? t("settings.attendancePhotoPolicy.roomAndSelfie", "前＋後鏡頭") : t("settings.attendancePhotoPolicy.room", "後鏡頭現場"))
-      : path("attendanceOff", "不簽到"),
-    path("cellRejoin", "斷線重入") + " " + (draft.allowMultipleJoins ? path("allowed", "可") : path("denied", "不可")),
-    path("cellScoreboard", "考中排行榜") + " " + (draft.scoreboardVisibleDuringContest ? path("shown", "顯示") : path("hidden", "不顯示")),
-    ...(isPaper ? [path("cellNumbering", "題號") + " " + (draft.expandQuestionNumbers ? "1. 2. 3." : "1(a). 1(b).")] : []),
-  ];
-  return <p className={styles.meta}>{items.join(" · ")}</p>;
-}
-
-/** The room settings, each flipped or picked in its own cell. */
-export function VenueEditor({ draft, settings, isPaper }: { draft: PublishDraft; settings: PrepareSettings; isPaper: boolean }) {
-  const { t } = useTranslation("contest");
-  const set = settings.updateField;
+  const set = settings?.updateField;
+  const state = (on: boolean, text?: string) => settings ? undefined : { on, text: text ?? (on ? path("on", "開啟") : path("off", "關閉")) };
+  const flip = (checked: boolean, disabled: boolean | undefined, onChange: (checked: boolean) => void) =>
+    settings ? { checked, disabled, onChange } : undefined;
+  const photoLabel = draft.attendancePhotoPolicy === "room_and_selfie"
+    ? t("settings.attendancePhotoPolicy.roomAndSelfie", "前＋後鏡頭") : t("settings.attendancePhotoPolicy.room", "後鏡頭現場");
+  const numbering = draft.expandQuestionNumbers ? "1. 2. 3." : "1(a). 1(b).";
   const segment = <T,>(label: string, options: { value: T; label: string }[], current: T, onPick: (value: T) => void) => (
     <div className={styles.segments} role="radiogroup" aria-label={label}>
       {options.map((option) => (
@@ -125,27 +120,28 @@ export function VenueEditor({ draft, settings, isPaper }: { draft: PublishDraft;
   );
   return (
     <div className={styles.cells}>
-      <SettingCell label={t("examWorkspace.prepare.antiCheat", "防作弊監控")}
-        toggle={{ checked: draft.cheatDetectionEnabled, onChange: settings.toggleCheatDetection }} />
-      <SettingCell label={t("settings.anticheat.requireWebcam", "要求開啟 Webcam")}
-        toggle={{ checked: draft.webcamRequired, disabled: !draft.cheatDetectionEnabled, onChange: (checked) => set("webcamRequired", checked, true) }} />
+      <SettingCell label={t("examWorkspace.prepare.antiCheat", "防作弊監控")} value={state(draft.cheatDetectionEnabled)}
+        toggle={flip(draft.cheatDetectionEnabled, false, (checked) => settings?.toggleCheatDetection(checked))} />
+      <SettingCell label={t("settings.anticheat.requireWebcam", "要求開啟 Webcam")} value={state(draft.cheatDetectionEnabled && draft.webcamRequired)}
+        toggle={flip(draft.webcamRequired, !draft.cheatDetectionEnabled, (checked) => set?.("webcamRequired", checked, true))} />
       <SettingCell label={t("settings.attendanceCheck.label", "QR 簽到簽退")}
-        toggle={{ checked: draft.attendanceCheckEnabled, onChange: (checked) => set("attendanceCheckEnabled", checked, true) }}>
-        {draft.attendanceCheckEnabled && segment(t("settings.attendancePhotoPolicy.label", "簽到佐證照片"), [
+        value={state(draft.attendanceCheckEnabled, draft.attendanceCheckEnabled ? path("on", "開啟") + "・" + photoLabel : undefined)}
+        toggle={flip(draft.attendanceCheckEnabled, false, (checked) => set?.("attendanceCheckEnabled", checked, true))}>
+        {settings && draft.attendanceCheckEnabled && segment(t("settings.attendancePhotoPolicy.label", "簽到佐證照片"), [
           { value: "room" as const, label: t("settings.attendancePhotoPolicy.room", "後鏡頭現場") },
           { value: "room_and_selfie" as const, label: t("settings.attendancePhotoPolicy.roomAndSelfie", "前＋後鏡頭") },
-        ], draft.attendancePhotoPolicy, (value) => set("attendancePhotoPolicy", value, true))}
+        ], draft.attendancePhotoPolicy, (value) => set?.("attendancePhotoPolicy", value, true))}
       </SettingCell>
-      <SettingCell label={t("settings.allowMultipleJoins", "允許斷線重入")}
-        toggle={{ checked: draft.allowMultipleJoins, onChange: (checked) => set("allowMultipleJoins", checked, true) }} />
-      <SettingCell wide={!isPaper} label={t("examWorkspace.publish.scoreboard", "考中顯示排行榜")}
-        toggle={{ checked: draft.scoreboardVisibleDuringContest, onChange: (checked) => set("scoreboardVisibleDuringContest", checked, true) }} />
+      <SettingCell label={t("settings.allowMultipleJoins", "允許斷線重入")} value={state(draft.allowMultipleJoins)}
+        toggle={flip(draft.allowMultipleJoins, false, (checked) => set?.("allowMultipleJoins", checked, true))} />
+      <SettingCell wide={!isPaper} label={t("examWorkspace.publish.scoreboard", "考中顯示排行榜")} value={state(draft.scoreboardVisibleDuringContest)}
+        toggle={flip(draft.scoreboardVisibleDuringContest, false, (checked) => set?.("scoreboardVisibleDuringContest", checked, true))} />
       {isPaper && (
-        <SettingCell label={t("settings.questionNumbering", "題號")}
-          aside={segment(t("settings.questionNumbering", "題號"), [
+        <SettingCell label={t("settings.questionNumbering", "題號")} value={state(true, numbering)}
+          aside={settings && segment(t("settings.questionNumbering", "題號"), [
             { value: false, label: "1(a). 1(b)." },
             { value: true, label: "1. 2. 3." },
-          ], draft.expandQuestionNumbers, (value) => set("expandQuestionNumbers", value, true))} />
+          ], draft.expandQuestionNumbers, (value) => set?.("expandQuestionNumbers", value, true))} />
       )}
     </div>
   );

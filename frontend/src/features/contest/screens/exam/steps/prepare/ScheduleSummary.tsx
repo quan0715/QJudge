@@ -24,21 +24,29 @@ export function ScheduleSummary({ startTime, endTime, endsInPast }: ScheduleSumm
   const tone = unset ? "unset" : invalid ? "danger" : endsInPast ? "warning" : undefined;
   const notSet = t("examWorkspace.prepare.path.notSet", "未設定");
 
+  const crosses = Boolean(start && end && start.date !== end.date);
+  const length = minutes !== null && minutes > 0 ? formatExamDuration(minutes, t) : "";
+  const endpoint = (value: typeof start) => (
+    <span data-endpoint="" className={styles.endpoint}>
+      {crosses && value && <span className={styles.endpointDate}>{date(value)}</span>}
+      <span>{value?.time ?? notSet}</span>
+    </span>
+  );
+
   return (
     <div className={styles.window}>
       <p className={styles.windowFigures} data-tone={tone}>
         {!start && !end ? <span>{notSet}</span> : (
           <>
-            <span>{start?.time ?? notSet}</span>
+            {endpoint(start)}
             <span className={styles.arrow} aria-hidden="true">→</span>
-            <span>{end?.time ?? notSet}</span>
+            {endpoint(end)}
           </>
         )}
       </p>
       {(start || end) && (
         <span className={styles.meta}>
-          {start && end ? date(start) + (start.date !== end.date ? " – " + date(end) : "") : date((start ?? end)!)}
-          {minutes !== null && minutes > 0 ? " · " + formatExamDuration(minutes, t) : ""}
+          {crosses ? length : [start || end ? date((start ?? end)!) : "", length].filter(Boolean).join(" · ")}
         </span>
       )}
       {endsInPast && !invalid && !unset && (

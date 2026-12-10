@@ -5,7 +5,6 @@ import type { AttendancePhotoPolicy, ContestDetail } from "@/core/entities/conte
 import { useExamAutoSave } from "@/features/contest/components/admin/examEditor/hooks/useExamAutoSave";
 import { getContestSettingsBackPath } from "@/features/contest/domain/contestAdminPaths";
 import {
-  addDurationToStart,
   fromLocalDateTimeInput,
   toLocalDateTimeInput,
 } from "@/features/contest/domain/examPublishConfig";
@@ -118,12 +117,6 @@ export function usePrepareSettings(contest: ContestDetail | null | undefined) {
     }
   };
 
-  const changeSchedule = (field: "startTime" | "endTime", raw: string) => {
-    if (field === "startTime") setStartInput(raw);
-    else setEndInput(raw);
-    const iso = fromLocalDateTimeInput(raw);
-    if (iso) updateField(field, iso);
-  };
 
   /** Saves a new window as one change, so moving it never leaves the start after the old end. */
   const saveWindow = async (next: { startTime: string; endTime: string }) => {
@@ -143,10 +136,6 @@ export function usePrepareSettings(contest: ContestDetail | null | undefined) {
     }
   };
 
-  const applyQuickDuration = async (minutes: number) => {
-    if (!draft) return;
-    await saveWindow(addDurationToStart(draft.startTime, minutes));
-  };
 
   const changeWindow = async (startRaw: string, endRaw: string) => {
     const startTime = fromLocalDateTimeInput(startRaw);
@@ -264,8 +253,6 @@ export function usePrepareSettings(contest: ContestDetail | null | undefined) {
     error,
     busy,
     updateField,
-    changeSchedule,
-    applyQuickDuration,
     changeWindow,
     toggleCheatDetection,
     toggleStatus,

@@ -2,12 +2,12 @@ import { useContext } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import type { ContestDetail, ExamPaper } from "@/core/entities/contest.entity";
-import { computeExamDurationMinutes, formatExamDuration } from "@/features/contest/domain/examPublishConfig";
+import { computeExamDurationMinutes } from "@/features/contest/domain/examPublishConfig";
 import { getExamPublishIssueItems } from "@/features/contest/domain/examPublishIssues";
 import { examStepPath } from "../../../../domain/examLifecycle";
 import { ExamWorkspaceSlots } from "../../ExamWorkspaceSlots";
 import { PrepareBlock } from "./PrepareBlock";
-import { IntroEditor, IntroSummary, PaperEditor, PaperSummary, VenueEditor, VenueSummary } from "./PrepareBlocks";
+import { IntroEditor, IntroSummary, PaperEditor, PaperSummary, VenueCells } from "./PrepareBlocks";
 import {
   PREPARE_BLOCKS,
   blockForBlocker,
@@ -35,8 +35,6 @@ type PrepareOverviewProps = {
   now: number;
   settings: PrepareSettings;
 };
-
-const noop = () => {};
 
 /** The prepare page: where the exam stands in one line, then the exam, its paper, its window and its room as blocks, one open at a time to edit in place. */
 export function PrepareOverview({ contest, paper, now, settings }: PrepareOverviewProps) {
@@ -103,6 +101,7 @@ export function PrepareOverview({ contest, paper, now, settings }: PrepareOvervi
       ? t("examWorkspace.prepare.issueMissingAnswer", "缺參考答案")
       : t("examWorkspace.prepare.issueDefaultContent", "預設題幹待修改");
   const minutes = computeExamDurationMinutes(draft.startTime, draft.endTime);
+  const windowSummary = <ScheduleSummary startTime={draft.startTime} endTime={draft.endTime} endsInPast={readiness.endsInPast} />;
   const paperSummary = <PaperSummary count={count} totalScore={breakdown?.totalScore ?? 0} fixes={fixes} />;
 
   return (
@@ -119,16 +118,14 @@ export function PrepareOverview({ contest, paper, now, settings }: PrepareOvervi
       </PrepareBlock>
       <PrepareBlock index={3} title={t("examWorkspace.prepare.path.schedule", "時段")} active={active === "schedule"}
         onToggle={toggle("schedule")} next={nextAfter("schedule")}
-        summary={<ScheduleSummary startTime={draft.startTime} endTime={draft.endTime} endsInPast={readiness.endsInPast} />}>
+        summary={windowSummary}>
+        {windowSummary}
         <ScheduleEditor startInput={settings.startInput} endInput={settings.endInput} invalid={minutes !== null && minutes <= 0}
-          duration={minutes !== null && minutes > 0 ? formatExamDuration(minutes, t) : undefined}
-          open onOpen={noop} onChange={settings.changeSchedule}
-          onWindow={(start, end) => void settings.changeWindow(start, end)}
-          onQuick={(value) => void settings.applyQuickDuration(value)} />
+          onWindow={(start, end) => void settings.changeWindow(start, end)} />
       </PrepareBlock>
       <PrepareBlock index={4} title={t("examWorkspace.prepare.block.venue", "考場設定")} active={active === "venue"}
-        onToggle={toggle("venue")} next={nextAfter("venue")} summary={<VenueSummary draft={draft} isPaper={isPaper} />}>
-        <VenueEditor draft={draft} settings={settings} isPaper={isPaper} />
+        onToggle={toggle("venue")} next={nextAfter("venue")} summary={<VenueCells draft={draft} isPaper={isPaper} />}>
+        <VenueCells draft={draft} isPaper={isPaper} settings={settings} />
       </PrepareBlock>
     </div>
   );

@@ -3,68 +3,120 @@ import { expect, it, vi } from "vitest";
 import { ScheduleEditor } from "./ScheduleEditor";
 
 const setup = (overrides: Partial<Parameters<typeof ScheduleEditor>[0]> = {}) => {
-  const props = {
-    startInput: "2026-10-27T13:20", endInput: "2026-10-27T16:20", invalid: false,
-    open: true, onOpen: vi.fn(), onChange: vi.fn(), onWindow: vi.fn(), onQuick: vi.fn(), ...overrides,
-  };
+  const props = { startInput: "2026-10-27T13:20", endInput: "2026-10-27T16:20", invalid: false, onWindow: vi.fn(), ...overrides };
   return { props, ...render(<ScheduleEditor {...props} />) };
 };
 
-it("reads the window as one big span, and opens on it", () => {
-  const { props } = setup({ open: false, duration: "3 小時" });
-  const summary = screen.getByRole("button", { name: /13:20.*16:20/ });
-  expect(summary).toHaveAttribute("aria-expanded", "false");
-  expect(summary).toHaveTextContent("3 小時");
-  expect(screen.queryByRole("slider")).toBeNull();
-  fireEvent.click(summary);
-  expect(props.onOpen).toHaveBeenCalled();
-});
+const pick = (field: string, day: RegExp) => {
+  fireEvent.click(screen.getByRole("button", { name: new RegExp("^" + field) }));
+  const dialog = screen.getByRole("dialog", { name: field });
+  fireEvent.click(within(within(dialog).getByRole("grid")).getByRole("button", { name: day }));
+};
 
-it("moves the whole window to another day of the week, keeping its hours", () => {
+it("shows the start date, and picks another on a calendar that moves the whole window", () => {
   const { props } = setup();
-  const days = screen.getByRole("group", { name: "日期" });
-  expect(within(days).getByRole("button", { pressed: true })).toHaveAccessibleName(/10月27日/);
-  fireEvent.click(within(days).getByRole("button", { name: /10月29日/ }));
+  expect(screen.getByRole("button", { name: /^開始日期/ })).toHaveTextContent("10/27");
+  expect(screen.queryByRole("dialog")).toBeNull();
+  pick("開始日期", /10月29日/);
   expect(props.onWindow).toHaveBeenCalledWith("2026-10-29T13:20", "2026-10-29T16:20");
+  expect(screen.queryByRole("dialog")).toBeNull();
 });
 
-it("pages the strip a week at a time", () => {
-  setup();
-  fireEvent.click(screen.getByRole("button", { name: "下一週" }));
-  expect(within(screen.getByRole("group", { name: "日期" })).getByRole("button", { name: /11月3日/ })).toBeInTheDocument();
-});
-
-it("stretches either end of the block in five-minute steps, never past the other", () => {
-  const { props } = setup({ startInput: "2026-10-27T13:20", endInput: "2026-10-27T13:30" });
-  const start = screen.getByRole("slider", { name: "開始時間" });
-  const end = screen.getByRole("slider", { name: "結束時間" });
-  expect(start).toHaveAttribute("aria-valuetext", "13:20");
-  fireEvent.keyDown(start, { key: "ArrowUp" });
-  expect(props.onChange).toHaveBeenLastCalledWith("startTime", "2026-10-27T13:15");
-  fireEvent.keyDown(end, { key: "PageDown" });
-  expect(props.onChange).toHaveBeenLastCalledWith("endTime", "2026-10-27T14:30");
-  fireEvent.keyDown(start, { key: "ArrowDown" });
-  fireEvent.keyDown(start, { key: "ArrowDown" });
-  expect(props.onChange).toHaveBeenLastCalledWith("startTime", "2026-10-27T13:25");
+it("closes the calendar on Escape without picking", () => {
+  const { props } = setup();
+  fireEvent.click(screen.getByRole("button", { name: /^開始日期/ }));
+  fireEvent.keyDown(screen.getByRole("dialog", { name: "開始日期" }), { key: "Escape" });
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(props.onWindow).not.toHaveBeenCalled();
 });
 
 it("starts an unset window on the picked day at nine for ninety minutes", () => {
   const { props } = setup({ startInput: "", endInput: "" });
-  expect(screen.getByRole("button", { name: /未設定/ })).toBeInTheDocument();
-  expect(screen.queryByRole("slider")).toBeNull();
-  const today = new Date();
-  const day = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
-  fireEvent.click(within(screen.getByRole("group", { name: "日期" })).getByRole("button", { name: new RegExp(`${today.getMonth() + 1}月${today.getDate()}日`) }));
-  expect(props.onWindow).toHaveBeenCalledWith(day + "T09:00", day + "T10:30");
+  expect(screen.getByRole("button", { name: /^開始日期/ })).toHaveTextContent("未設定");
+  expect(screen.queryByRole("textbox", { name: "開始時間" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: /^開始日期/ }));
+  fireEvent.click(within(screen.getByRole("grid")).getAllByRole("button")[2]);
+  expect(props.onWindow).toHaveBeenCalledWith(expect.stringMatching(/T09:00$/), expect.stringMatching(/T10:30$/));
 });
 
-it("marks an end before the start", () => {
-  setup({ startInput: "2026-10-27T16:20", endInput: "2026-10-27T13:20", invalid: true });
-  expect(screen.getByText("結束時間必須晚於開始時間")).toBeVisible();
-});
-
-it("sets the length from the quick durations", () => {
+it("moves the start five minutes at a time, keeping the length", () => {
   const { props } = setup();
-  fireEvent.click(screen.getByRole("button", { name: "90 分鐘" }));
-  expect(props.onQuick).toHaveBeenCalledWith(90);
+  fireEvent.click(screen.getByRole("button", { name: "開始晚 5 分鐘" }));
+  expect(props.onWindow).toHaveBeenLastCalledWith("2026-10-27T13:25", "2026-10-27T16:25");
+  fireEvent.click(screen.getByRole("button", { name: "開始早 5 分鐘" }));
+  expect(props.onWindow).toHaveBeenLastCalledWith("2026-10-27T13:15", "2026-10-27T16:15");
+});
+
+it("takes a typed start once the teacher leaves the field, and drops one it cannot read", () => {
+  const { props } = setup();
+  const start = screen.getByRole("textbox", { name: "開始時間" });
+  expect(start).toHaveValue("13:20");
+  fireEvent.change(start, { target: { value: "8:5" } });
+  fireEvent.blur(start);
+  expect(props.onWindow).toHaveBeenLastCalledWith("2026-10-27T08:05", "2026-10-27T11:05");
+  props.onWindow.mockClear();
+  fireEvent.change(start, { target: { value: "25:99" } });
+  fireEvent.keyDown(start, { key: "Enter" });
+  expect(props.onWindow).not.toHaveBeenCalled();
+  expect(start).toHaveValue("13:20");
+});
+
+it("sets the end time on the same day, never at or before the start", () => {
+  const { props } = setup();
+  const end = screen.getByRole("textbox", { name: "結束時間" });
+  expect(end).toHaveValue("16:20");
+  fireEvent.change(end, { target: { value: "15:00" } });
+  fireEvent.blur(end);
+  expect(props.onWindow).toHaveBeenLastCalledWith("2026-10-27T13:20", "2026-10-27T15:00");
+  props.onWindow.mockClear();
+  fireEvent.change(end, { target: { value: "12:00" } });
+  fireEvent.blur(end);
+  expect(props.onWindow).not.toHaveBeenCalled();
+  expect(screen.queryByRole("button", { name: /^結束日期/ })).toBeNull();
+});
+
+it("disables moving the end earlier once it is five minutes after the start", () => {
+  setup({ endInput: "2026-10-27T13:25" });
+  expect(screen.getByRole("button", { name: "結束早 5 分鐘" })).toBeDisabled();
+});
+
+it("adds an end date once the window crosses days, a day later at first", () => {
+  const { props } = setup();
+  const crosses = screen.getByRole("checkbox", { name: "跨日" });
+  expect(crosses).not.toBeChecked();
+  fireEvent.click(crosses);
+  expect(props.onWindow).toHaveBeenLastCalledWith("2026-10-27T13:20", "2026-10-28T16:20");
+});
+
+it("picks the end date on the same calendar, from the day after the start", () => {
+  const { props } = setup({ endInput: "2026-10-29T18:00" });
+  expect(screen.getByRole("checkbox", { name: "跨日" })).toBeChecked();
+  expect(screen.getByRole("button", { name: /^結束日期/ })).toHaveTextContent("10/29");
+  fireEvent.click(screen.getByRole("button", { name: /^結束日期/ }));
+  const grid = within(screen.getByRole("dialog", { name: "結束日期" })).getByRole("grid");
+  expect(within(grid).getByRole("button", { name: /10月27日/ })).toBeDisabled();
+  expect(within(grid).getByRole("button", { name: /10月28日/ })).toHaveAttribute("data-in-range");
+  fireEvent.click(within(grid).getByRole("button", { name: /10月30日/ }));
+  expect(props.onWindow).toHaveBeenLastCalledWith("2026-10-27T13:20", "2026-10-30T18:00");
+});
+
+it("brings the end back to the start day when crossing days is turned off", () => {
+  const { props } = setup({ endInput: "2026-10-29T18:00" });
+  fireEvent.click(screen.getByRole("checkbox", { name: "跨日" }));
+  expect(props.onWindow).toHaveBeenLastCalledWith("2026-10-27T13:20", "2026-10-27T18:00");
+});
+
+it("keeps a same-day window valid when the end time would fall before the start", () => {
+  const { props } = setup({ startInput: "2026-10-27T20:00", endInput: "2026-10-28T09:00" });
+  fireEvent.click(screen.getByRole("checkbox", { name: "跨日" }));
+  expect(props.onWindow).toHaveBeenLastCalledWith("2026-10-27T20:00", "2026-10-27T21:00");
+});
+
+it("closes the calendar on Escape while focus is still on the date button", () => {
+  setup();
+  const button = screen.getByRole("button", { name: /^開始日期/ });
+  fireEvent.click(button);
+  fireEvent.keyDown(button, { key: "Escape" });
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(button).toHaveAttribute("aria-expanded", "false");
 });

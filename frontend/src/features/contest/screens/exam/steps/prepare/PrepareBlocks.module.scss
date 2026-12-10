@@ -229,10 +229,9 @@
 }
 
 .window {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--qj-space-2) var(--qj-space-4);
-  align-items: baseline;
+  display: grid;
+  gap: var(--qj-space-1);
+  justify-items: start;
 }
 
 .windowFigures {
@@ -334,5 +333,26 @@
       outline: 2px solid var(--qj-focus);
       outline-offset: 1px;
     }
+  }
+}
+
+.endpoint {
+  display: inline-flex;
+  gap: var(--qj-space-2);
+  align-items: baseline;
+}
+
+.endpointDate {
+  font-family: var(--qj-font);
+  font-size: 14px;
+  color: var(--qj-text-secondary);
+}
+
+.cellValue {
+  font-size: 14px;
+  color: var(--qj-text);
+
+  .cell[data-state="off"] & {
+    color: var(--qj-text-muted);
   }
 }

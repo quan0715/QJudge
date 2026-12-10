@@ -48,3 +48,11 @@ it("opens on the current month when nothing is picked, and lets arrows walk the 
   expect(document.activeElement).toHaveAccessibleName(new RegExp(`${today.getMonth() + 1}月2日`));
   expect(onChange).not.toHaveBeenCalled();
 });
+
+it("keeps the days before its earliest day out of reach", () => {
+  const onChange = renderCalendar({ min: "2026-10-28" });
+  expect(screen.getByRole("button", { name: /10月27日/ })).toBeDisabled();
+  expect(screen.getByRole("button", { name: /10月28日/ })).toBeEnabled();
+  fireEvent.click(screen.getByRole("button", { name: /10月28日/ }));
+  expect(onChange).toHaveBeenCalledWith("2026-10-28");
+});

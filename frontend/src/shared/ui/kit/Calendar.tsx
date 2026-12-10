@@ -14,6 +14,8 @@ type CalendarProps = {
   /** Days from rangeStart to rangeEnd (YYYY-MM-DD) are shaded, such as an exam that runs past midnight. */
   rangeStart?: string | null;
   rangeEnd?: string | null;
+  /** The earliest day that can be picked (YYYY-MM-DD); days before it are disabled. */
+  min?: string | null;
 };
 
 const pad = (value: number) => String(value).padStart(2, "0");
@@ -26,7 +28,7 @@ const addDays = (date: Date, days: number) => new Date(date.getFullYear(), date.
 const ARROWS: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
 
 /** A month of days to pick one from, in the kit's grid: arrows walk the days, the chevrons the months. */
-export function Calendar({ label, locale, previousLabel, nextLabel, value, onChange, rangeStart, rangeEnd }: CalendarProps) {
+export function Calendar({ label, locale, previousLabel, nextLabel, value, onChange, rangeStart, rangeEnd, min }: CalendarProps) {
   const initial = value ? fromKey(value) : new Date();
   const [month, setMonth] = useState(() => new Date(initial.getFullYear(), initial.getMonth(), 1));
   const [active, setActive] = useState(() => toKey(value ? initial : new Date()));
@@ -95,7 +97,7 @@ export function Calendar({ label, locale, previousLabel, nextLabel, value, onCha
               return (
                 <span key={key} role="gridcell">
                   <button type="button" data-date={key} className={styles.day} aria-label={fullDate.format(day)}
-                    aria-pressed={key === value} tabIndex={key === tabbable ? 0 : -1}
+                    aria-pressed={key === value} disabled={!!min && key < min} tabIndex={key === tabbable ? 0 : -1}
                     data-in-range={inRange || undefined} data-today={key === today || undefined}
                     onKeyDown={(event) => walk(event, day)}
                     onClick={() => { setActive(key); onChange(key); }}>
