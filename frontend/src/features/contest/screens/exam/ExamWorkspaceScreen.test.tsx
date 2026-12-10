@@ -131,6 +131,14 @@ it("titles the sidebar with the exam's name", async () => {
   expect(within(sidebar).getByText("紙本考試")).toBeVisible();
   expect(within(sidebar).queryByRole("button", { name: "切換學生" })).toBeNull();
 });
+
+it("links back to the classroom by a plain label, not the classroom's name", async () => {
+  start(root + "/proctor");
+  const sidebar = await screen.findByRole("navigation", { name: "考試入口" });
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  expect(within(sidebar).getByRole("link", { name: "返回教室" })).toHaveTextContent("返回教室");
+  expect(within(sidebar).queryByText("班級")).toBeNull();
+});
 it("opens a student over the current step from the address", async () => {
   start(root + "/proctor?student=42");
   expect(await screen.findByRole("dialog", { name: "Student 42" })).toBeVisible();
@@ -423,7 +431,7 @@ it("links back to the classroom from the dossier cover and drops settled noise",
   state.contest = { ...contest, contestType: "coding", endTime: "2020-01-02", resultsPublished: true };
   start(root + "/publish");
   const sidebar = await screen.findByRole("navigation", { name: "考試入口" });
-  const backLink = await within(sidebar).findByRole("link", { name: "班級" });
+  const backLink = await within(sidebar).findByRole("link", { name: "返回教室" });
   expect(backLink).toHaveAttribute("href", "/classrooms/c");
   expect(within(sidebar).getByText("程式考試")).toBeVisible();
   expect(within(sidebar).queryByText("自動評分")).toBeNull();
