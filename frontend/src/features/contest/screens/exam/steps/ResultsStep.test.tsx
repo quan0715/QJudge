@@ -130,12 +130,13 @@ it("opens on the students, named first, and switches to the questions from the n
   await waitFor(() => expect(probe.location?.search).toBe(""));
 });
 
-it("keeps the median, highest, lowest and the count below the line under the average", () => {
+it("keeps the median, highest and lowest under the average without the count below the line", () => {
   renderStep("paper_exam");
   const hero = region("examWorkspace.results.classAverage");
-  for (const label of ["examWorkspace.results.median", "examWorkspace.results.highest", "examWorkspace.results.lowest", "examWorkspace.results.belowLine"]) {
+  for (const label of ["examWorkspace.results.median", "examWorkspace.results.highest", "examWorkspace.results.lowest"]) {
     expect(within(hero).getByText(label)).toBeInTheDocument();
   }
+  expect(within(hero).queryByText(/examWorkspace.results.belowLine/)).not.toBeInTheDocument();
   expect(within(hero).getByText("64")).toBeInTheDocument();
 });
 
@@ -184,7 +185,7 @@ it.each(["?mode=table", "?tab=standings", "?view=heat", "?view=table", "?grading
 it("lists students with no layout choice, the old tile link included", () => {
   renderStep("paper_exam", {}, R + "?view=students&layout=tiles");
   expect(within(actionHost).queryByRole("group", { name: "examWorkspace.results.layouts" })).not.toBeInTheDocument();
-  expect(document.querySelector("[data-list-head]")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "學生 7" }).closest("li")).toBeInTheDocument();
   expect(screen.queryByRole("table")).not.toBeInTheDocument();
 });
 
@@ -255,4 +256,17 @@ it("counts the students in each grade band beside the legend", () => {
   const hero = region("examWorkspace.results.classAverage");
   expect(within(hero).getByText("examWorkspace.results.gradeLow").closest("li")).toHaveTextContent("1 examWorkspace.results.peopleUnit");
   expect(within(hero).getByText("examWorkspace.results.gradeHigh").closest("li")).toHaveTextContent("0 examWorkspace.results.peopleUnit");
+});
+
+it("narrows the student list to the score column picked in the chart and clears it again", () => {
+  renderStep("paper_exam");
+  const hero = region("examWorkspace.results.classAverage");
+  fireEvent.click(within(hero).getByRole("button", { name: /學生 7/ }));
+  const filter = screen.getByRole("status", { name: "examWorkspace.results.columnFilter" });
+  expect(filter).toHaveTextContent(/columnPeople/);
+  expect(filter.closest("[data-list-legend]")).not.toBeNull();
+  expect(openStudent).not.toHaveBeenCalled();
+  expect(screen.getByRole("button", { name: "學生 7" }).closest("li")).toBeInTheDocument();
+  fireEvent.click(within(filter).getByRole("button", { name: "button.clear" }));
+  expect(screen.queryByRole("status", { name: "examWorkspace.results.columnFilter" })).not.toBeInTheDocument();
 });

@@ -418,8 +418,7 @@
   justify-content: space-between;
 }
 
-.meterList,
-.bandList {
+.meterList {
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -428,13 +427,6 @@
 .meterRow {
   display: grid;
   grid-template-columns: 80px minmax(0, 1fr) 52px;
-  align-items: center;
-  gap: var(--qj-space-3);
-}
-
-.bandRow {
-  display: grid;
-  grid-template-columns: 52px minmax(0, 1fr) 40px;
   align-items: center;
   gap: var(--qj-space-3);
 }

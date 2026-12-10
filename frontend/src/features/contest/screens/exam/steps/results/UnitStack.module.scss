@@ -33,17 +33,6 @@
   fill: var(--qj-text-muted);
 }
 
-.threshold {
-  stroke: var(--qj-warning);
-  stroke-width: 1;
-  stroke-dasharray: 3 3;
-}
-
-.thresholdLabel {
-  fill: var(--qj-warning);
-  font-weight: 500;
-}
-
 .unit {
   cursor: pointer;
   outline: none;
@@ -89,22 +78,39 @@
   }
 }
 
-.chart[data-dim] .unit:not([data-hl]) rect {
+.chart .unit[data-out] rect,
+.chart[data-dim] .unit:not([data-hl]) rect,
+.chart[data-split] .unit[data-below] rect {
   opacity: 0.28;
 }
 
 .average {
+  cursor: default;
+  outline: none;
+
+  /* The line never takes the pointer from the blocks it crosses; the strip under them does. */
   line {
     stroke: var(--qj-text);
     stroke-width: 1.25;
+    pointer-events: none;
+    transition: stroke-width 0.15s;
   }
 
   rect {
     fill: var(--qj-text);
   }
+}
 
-  text {
-    fill: var(--qj-surface);
-    font-weight: 500;
-  }
+.chart[data-split] .average line {
+  stroke-width: 2.5;
+}
+
+/* A wider invisible strip, so the thin line is easy to point at. */
+.averageHit {
+  fill: transparent;
+}
+
+/* The picked score column sits on a faint band, so it reads as chosen while the list below shows its students. */
+.columnMark {
+  fill: color-mix(in srgb, var(--qj-text) 6%, transparent);
 }

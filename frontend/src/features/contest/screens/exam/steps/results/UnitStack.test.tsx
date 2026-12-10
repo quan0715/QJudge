@@ -12,9 +12,8 @@ const ticks = [0, 0.2, 0.4, 0.6, 0.8, 1].map((rate) => ({ rate, label: String(ra
 function renderStack(overrides: Partial<Parameters<typeof UnitStack>[0]> = {}) {
   const props = {
     items, step: 0.05, ticks, label: "總分分布",
-    threshold: { rate: 0.6, label: "及格 150" },
     average: { rate: 0.645, label: "平均 161.2" },
-    highlight: null, onHover: vi.fn(), onSelect: vi.fn(),
+    highlight: null, selectedColumn: null, onHover: vi.fn(), onSelectColumn: vi.fn(),
     ...overrides,
   };
   const view = render(<UnitStack {...props} />);
@@ -36,17 +35,36 @@ it("colours each block by its grade band", () => {
   expect(screen.getByRole("button", { name: "學生 b · 225" })).toHaveAttribute("data-grade", "high");
 });
 
-it("selects on click and Enter and reports hover", () => {
+it("picks a block's column on click and Enter and reports hover", () => {
   const { props } = renderStack();
+  fireEvent.click(screen.getByRole("button", { name: "學生 b · 225" }));
+  fireEvent.keyDown(screen.getByRole("button", { name: "學生 a · 125" }), { key: "Enter" });
+  expect(props.onSelectColumn).toHaveBeenNthCalledWith(1, 18);
+  expect(props.onSelectColumn).toHaveBeenNthCalledWith(2, 10);
   const block = screen.getByRole("button", { name: "學生 a · 125" });
-  fireEvent.click(block);
-  fireEvent.keyDown(block, { key: "Enter" });
-  expect(props.onSelect).toHaveBeenNthCalledWith(1, "a");
-  expect(props.onSelect).toHaveBeenNthCalledWith(2, "a");
   fireEvent.mouseEnter(block);
   fireEvent.mouseLeave(block);
   expect(props.onHover).toHaveBeenNthCalledWith(1, "a");
   expect(props.onHover).toHaveBeenNthCalledWith(2, null);
+});
+
+it("lets go of the column when one of its blocks is picked again", () => {
+  const { props } = renderStack({ selectedColumn: 18 });
+  fireEvent.click(screen.getByRole("button", { name: "學生 c · 230" }));
+  expect(props.onSelectColumn).toHaveBeenCalledWith(null);
+});
+
+it("lets go of the column when the blank plot is clicked", () => {
+  const { container, props } = renderStack({ selectedColumn: 18 });
+  fireEvent.click(container.querySelector("svg") as SVGElement);
+  expect(props.onSelectColumn).toHaveBeenCalledWith(null);
+});
+
+it("marks the picked column and fades the blocks outside it", () => {
+  renderStack({ selectedColumn: 18 });
+  expect(screen.getByRole("button", { name: "學生 a · 125" })).toHaveAttribute("data-out", "true");
+  expect(screen.getByRole("button", { name: "學生 b · 225" })).toHaveAttribute("aria-pressed", "true");
+  expect(screen.getByRole("button", { name: "學生 b · 225" })).not.toHaveAttribute("data-out");
 });
 
 it("dims the other blocks while one is highlighted", () => {
@@ -56,10 +74,11 @@ it("dims the other blocks while one is highlighted", () => {
   expect(screen.getByRole("button", { name: "學生 a · 125" })).not.toHaveAttribute("data-hl");
 });
 
-it("labels the threshold, the average and the ticks", () => {
+it("marks the average with a quiet line named only for assistive tech, and draws no pass line", () => {
   renderStack();
-  expect(screen.getByText("及格 150")).toBeInTheDocument();
-  expect(screen.getByText("平均 161.2")).toBeInTheDocument();
+  expect(screen.getByRole("img", { name: "平均 161.2" })).toBeInTheDocument();
+  expect(screen.queryByText("平均 161.2")).toBeNull();
+  expect(screen.queryByText(/及格/)).toBeNull();
   expect(screen.getByText("250")).toBeInTheDocument();
   expect(screen.getByRole("figure", { name: "總分分布" })).toBeInTheDocument();
 });
@@ -67,7 +86,7 @@ it("labels the threshold, the average and the ticks", () => {
 it("draws an empty plot without blocks or an average", () => {
   renderStack({ items: [], average: null });
   expect(screen.queryAllByRole("button")).toHaveLength(0);
-  expect(screen.queryByText("平均 161.2")).toBeNull();
+  expect(screen.queryByRole("img", { name: "平均 161.2" })).toBeNull();
 });
 
 it("names the highlighted block and how many share its column", () => {
@@ -80,4 +99,42 @@ it("names the highlighted block and how many share its column", () => {
 it("shows no count card without a highlight", () => {
   renderStack({ columnNote: () => "x" });
   expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+});
+
+it("keeps a tall column inside the plot", () => {
+  const tall = Array.from({ length: 40 }, (_, index) => ({ id: "t" + index, rate: 0.82, title: "t" + index }));
+  const { container } = renderStack({ items: tall, average: null });
+  const top = Math.min(...[...container.querySelectorAll("[role=button]")].map((block) =>
+    Number(/translate\([^,]+,\s*(-?[\d.]+)px\)/.exec(block.getAttribute("style") ?? "")![1])));
+  const gridTop = Math.min(...[...container.querySelectorAll("line")].map((line) => Number(line.getAttribute("y1"))));
+  expect(top).toBeGreaterThanOrEqual(gridTop);
+});
+
+it("lays the average's hover strip under the blocks, so a block on the average still picks its column", () => {
+  const { container, props } = renderStack({ average: { rate: 0.645, label: "平均 161.2", note: "" } });
+  const strip = container.querySelector("[data-average-hit]") as SVGElement;
+  for (const block of screen.getAllByRole("button")) {
+    expect(strip.compareDocumentPosition(block) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  }
+  fireEvent.mouseEnter(strip);
+  expect(screen.getByRole("tooltip")).toHaveTextContent("平均 161.2");
+  fireEvent.click(screen.getByRole("button", { name: "學生 b · 225" }));
+  expect(props.onSelectColumn).toHaveBeenCalledTimes(1);
+});
+
+it("names the average and splits the class around it on hover or focus", () => {
+  const { container } = renderStack({ average: { rate: 0.645, label: "平均 161.2", note: "高於平均 2 人 · 低於 1 人" } });
+  const line = screen.getByRole("img", { name: "平均 161.2" });
+  expect(line).toHaveAttribute("tabindex", "0");
+  fireEvent.mouseEnter(line);
+  const tip = screen.getByRole("tooltip");
+  expect(tip).toHaveTextContent("平均 161.2");
+  expect(tip).toHaveTextContent("高於平均 2 人 · 低於 1 人");
+  expect(container.querySelector("svg")).toHaveAttribute("data-split", "true");
+  expect(screen.getByRole("button", { name: "學生 a · 125" })).toHaveAttribute("data-below", "true");
+  expect(screen.getByRole("button", { name: "學生 b · 225" })).not.toHaveAttribute("data-below");
+  fireEvent.mouseLeave(line);
+  expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+  fireEvent.focus(line);
+  expect(screen.getByRole("tooltip")).toHaveTextContent("平均 161.2");
 });

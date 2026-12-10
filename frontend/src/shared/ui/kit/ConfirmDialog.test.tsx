@@ -38,3 +38,11 @@ it("cancels on Escape and restores focus to the invoking control", async () => {
   await waitFor(() => expect(opener).toHaveFocus());
   expect(screen.queryByRole("dialog")).toBeNull();
 });
+
+it("uses the shared dialog shell: a small dialog with its title in the bar and the action flush in the footer", () => {
+  render(<ConfirmDialog open {...labels} onConfirm={() => {}} onCancel={() => {}} />);
+  const dialog = screen.getByRole("dialog", { name: labels.title });
+  expect(dialog).toHaveAttribute("data-size", "sm");
+  expect(dialog.querySelector("header h2")).toHaveTextContent(labels.title);
+  expect(screen.getByRole("button", { name: labels.confirmLabel })).toHaveAttribute("data-kind", "primary");
+});

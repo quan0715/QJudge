@@ -25,7 +25,7 @@ function renderHeader(step: "compose" | "publish" | "proctor" | "grade" | "resul
 
 it("titles the card with the phase and its publish status beside the phase's actions", () => {
   renderHeader("results");
-  expect(screen.getByRole("heading", { level: 1, name: "成績" })).toBeVisible();
+  expect(screen.getByRole("heading", { level: 1, name: "測驗結果" })).toBeVisible();
   expect(screen.getByText("已發布")).toBeVisible();
   expect(screen.getByRole("button", { name: "匯出" })).toBeVisible();
   expect(screen.queryByRole("navigation")).toBeNull();

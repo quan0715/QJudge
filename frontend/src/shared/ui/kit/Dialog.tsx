@@ -16,6 +16,8 @@ type DialogProps = {
   size?: "sm" | "md" | "lg";
   testId?: string;
   className?: string;
+  /** The id of the element that describes the dialog, such as a confirmation's question. */
+  describedBy?: string;
   children: ReactNode;
 };
 
@@ -24,7 +26,7 @@ type DialogProps = {
  * `DialogBar`, `DialogBody` and `DialogFooter`, each optional. Exactly one `DialogTitle` names it — in the bar, or
  * as a `display` title in the body. For a yes / no question use `ConfirmDialog`.
  */
-export function Dialog({ open, onClose, size = "md", testId, className, children }: DialogProps) {
+export function Dialog({ open, onClose, size = "md", testId, className, describedBy, children }: DialogProps) {
   const opener = useRef<HTMLElement | null>(null);
   return (
     <RadixDialog.Root open={open} onOpenChange={(next) => { if (!next) onClose(); }}>
@@ -34,7 +36,7 @@ export function Dialog({ open, onClose, size = "md", testId, className, children
           className={cx(styles.dialog, className)}
           data-size={size}
           data-testid={testId}
-          aria-describedby={undefined}
+          aria-describedby={describedBy}
           onOpenAutoFocus={() => {
             opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
           }}

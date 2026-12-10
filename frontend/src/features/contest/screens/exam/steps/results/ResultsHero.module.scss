@@ -61,7 +61,7 @@
 
 .stats {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 20px 24px;
   margin: auto 0 0;
   padding-top: 20px;
@@ -212,6 +212,6 @@
   }
 }
 
-.enter {
-  @include motion.enter;
+.slide {
+  @include motion.slide;
 }

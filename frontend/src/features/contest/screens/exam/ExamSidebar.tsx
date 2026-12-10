@@ -1,12 +1,10 @@
 import type { CSSProperties } from "react";
-import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { ArrowLeft, ArrowUpRight, Download, Education } from "@carbon/icons-react";
 import type { ContestDetail } from "@/core/entities/contest.entity";
 import { AiAssistantNavButton } from "@/features/app/components/workspace/AiAssistantNavButton";
 import { SidebarAccount } from "@/features/app/components/workspace/SidebarAccount";
-import { getClassroom } from "@/infrastructure/api/repositories/classroom.repository";
 import { ExamTypeIllustration, useAppShellSidebar } from "@/shared/ui/kit";
 import { examStepPath, type ExamStep } from "../../domain/examLifecycle";
 import { useExamGradingProgressQuery } from "../../hooks/useExamGradingProgress";
@@ -44,12 +42,6 @@ export function ExamSidebar({ classroomId, contest, step, appeals, now, previewP
   const { t } = useTranslation("contest");
   const { collapsed } = useAppShellSidebar();
   const { participants } = useContestAdmin();
-  const { data: classroom } = useQuery({
-    queryKey: ["teacher-classroom", classroomId],
-    queryFn: async () => (await getClassroom(classroomId)) ?? null,
-    enabled: Boolean(classroomId),
-    staleTime: 30_000,
-  });
 
   const startMs = Date.parse(contest.startTime);
   const endMs = Date.parse(contest.endTime);
@@ -88,8 +80,8 @@ export function ExamSidebar({ classroomId, contest, step, appeals, now, previewP
   const viewsOf = buildPhaseViews({ classroomId, contest, selected, view, t });
 
   const classroomPath = classroomId ? `/classrooms/${classroomId}` : "/classrooms";
-  const backFallback = t("examWorkspace.sidebar.backToClassroom", "返回教室");
-  const backLabel = classroom?.name ?? backFallback;
+  // The exam's own name heads the sidebar, so the way back just says where it goes.
+  const backLabel = t("examWorkspace.sidebar.backToClassroom", "返回教室");
   const exportLabel = t("adminLayout.header.exportFiles", "匯出檔案");
   const mockLabel = t("examWorkspace.sidebar.mockExam");
   const QuickIcon = quickAction.icon;

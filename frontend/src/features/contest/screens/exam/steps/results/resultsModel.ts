@@ -156,6 +156,13 @@ export function stackColumns(items: { id: string; rate: number }[], step: number
   return placed;
 }
 
+/** The ids stacked in one score column, so the list below can show just them. */
+export function columnMembers(items: { id: string; rate: number }[], step: number, column: number): Set<string> {
+  const members = new Set<string>();
+  for (const [id, spot] of stackColumns(items, step)) if (spot.column === column) members.add(id);
+  return members;
+}
+
 /** A question worth at least twice the paper's median points takes two tiles' width. */
 export function tileSpan(maxScore: number, scores: number[]): 1 | 2 {
   const sorted = [...scores].sort((a, b) => a - b);

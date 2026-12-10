@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { QuestionTiles } from "./QuestionTiles";
 import type { ResultsData, ResultsQuestion } from "./resultsModel";
@@ -49,4 +49,10 @@ it("opens the detail and reports hover", () => {
   expect(props.onHover).toHaveBeenCalledWith("q2");
   expect(tile("02")).toHaveAttribute("aria-current", "true");
   expect(tile("01")).toHaveAttribute("data-hl", "true");
+});
+
+it("shows the question kind as an icon instead of words", () => {
+  renderTiles();
+  expect(within(tile("01")).getByRole("img", { name: "questionType.label.essay" })).toBeInTheDocument();
+  expect(within(tile("01")).queryByText("questionType.label.essay")).not.toBeInTheDocument();
 });

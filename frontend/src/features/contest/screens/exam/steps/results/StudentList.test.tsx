@@ -34,12 +34,11 @@ it("orders students low to high and opens one with that order", () => {
   expect(p.onOpen).toHaveBeenCalledWith("c", ["c", "d", "a", "b"]);
 });
 
-it("splits the list at 60% of a 250 maximum", () => {
+it("lists one row per student with no group headings", () => {
   render(<StudentList {...props()} />);
   const items = within(document.querySelector("[data-results-list]") as HTMLElement).getAllByRole("listitem");
-  expect(items[0]).toHaveTextContent(/groupAttention.*"count":1/);
-  expect(items[2]).toHaveTextContent(/groupFine.*"count":2/);
-  expect(within(items[3]).getByRole("button", { name: "Student d" })).toBeInTheDocument();
+  expect(items).toHaveLength(4);
+  expect(screen.queryByText(/groupAttention|groupFine/)).not.toBeInTheDocument();
 });
 
 it("marks the selected student", () => {
@@ -73,11 +72,10 @@ it("puts a student without a total last with a dash", () => {
 
 const rowOf = (name: string) => screen.getByRole("button", { name }).closest("li") as HTMLElement;
 
-it("heads the answer squares with the question numbers", () => {
+it("puts no row of question numbers above the answer squares", () => {
   render(<StudentList {...props()} />);
-  const head = document.querySelector("[data-list-head]") as HTMLElement;
-  expect(within(head).getByText("01")).toBeInTheDocument();
-  expect(within(head).getByText("02")).toBeInTheDocument();
+  expect(document.querySelector("[data-list-head]")).not.toBeInTheDocument();
+  expect(screen.queryByText("01")).not.toBeInTheDocument();
 });
 
 it("shows the username under the name only when they differ", () => {
@@ -90,4 +88,16 @@ it("adds nothing under the name but an open appeal", () => {
   render(<StudentList {...props({ appealing: new Set(["d"]) })} />);
   expect(within(rowOf("Student d")).getByText("examWorkspace.results.appealMark")).toBeInTheDocument();
   expect(within(rowOf("Student a")).queryByText(/appealMark|pendingMark|pendingCount|studentCounts/)).not.toBeInTheDocument();
+});
+
+it("shows each total with its share of the full score instead of repeating the full score", () => {
+  render(<StudentList {...props()} />);
+  expect(within(rowOf("Student c")).getByText("40%")).toBeInTheDocument();
+  expect(within(rowOf("Student c")).queryByText(/\/ 250/)).not.toBeInTheDocument();
+  expect(within(rowOf("Student b")).queryByText(/%/)).not.toBeInTheDocument();
+});
+
+it("drops the share when the full score is 100, where it would repeat the total", () => {
+  render(<StudentList {...props({ maxTotal: 100 })} />);
+  expect(within(rowOf("Student c")).queryByText(/%/)).not.toBeInTheDocument();
 });

@@ -1,9 +1,9 @@
-import { Fragment } from "react";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { formatScoreCompact } from "@/shared/utils/scoreFormat";
 import { AnswerStrip, OutcomeLegend } from "./OutcomeBar";
 import { DASH, totalText, useStudentOrder } from "./resultsView";
-import { cellKey, needsAttention, studentOutcomes, studentRate, type ResultsData, type ResultsStudent } from "./resultsModel";
+import { cellKey, studentOutcomes, studentRate, type ResultsData, type ResultsStudent } from "./resultsModel";
 import styles from "./ResultsLower.module.scss";
 
 export type StudentViewProps = {
@@ -19,6 +19,8 @@ export type StudentViewProps = {
   onOpen(studentId: string, order: string[]): void;
   /** Paper exams only: open one answer for grading. */
   onOpenCell?(questionId: string, studentId: string): void;
+  /** What narrows the list, shown at the start of the legend row. */
+  filter?: ReactNode;
 };
 
 function stripLabels(student: ResultsStudent, data: ResultsData) {
@@ -29,36 +31,21 @@ function stripLabels(student: ResultsStudent, data: ResultsData) {
   });
 }
 
-/** One row per student, lowest first: the name, one square per answer under its number, and the total. */
-export function StudentList({ data, maxTotal, coding, appealing, usernames, selected, highlight, onHover, onOpen, onOpenCell }: StudentViewProps) {
+/** One row per student, lowest first: the name, one square per answer, and the total. */
+export function StudentList({ data, maxTotal, coding, appealing, usernames, selected, highlight, onHover, onOpen, onOpenCell, filter }: StudentViewProps) {
   const { t } = useTranslation("contest");
   const { students, order } = useStudentOrder(data);
-  const rated = (student: ResultsStudent) => studentRate(student.total, maxTotal);
-  const flagged = students.filter((student) => needsAttention(rated(student))).length;
-  const fine = students.filter((student) => rated(student) !== null && !needsAttention(rated(student))).length;
-  const firstFlagged = students.findIndex((student) => needsAttention(rated(student)));
-  const firstFine = students.findIndex((student) => rated(student) !== null && !needsAttention(rated(student)));
   return (
     <div className={styles.listZone}>
-      <div className={styles.listLegend}><OutcomeLegend /></div>
-      <div className={[styles.row, styles.studentRow, styles.listHead].join(" ")} data-list-head aria-hidden="true">
-        <span />
-        <span />
-        <span className={styles.stripHead}>{data.questions.map((question) => <span key={question.id}>{question.label}</span>)}</span>
-        <span />
-      </div>
+      <div className={styles.listLegend} data-list-legend>{filter}<OutcomeLegend /></div>
       <ol className={styles.list} data-results-list>
         {students.map((student, index) => {
           const outcomes = studentOutcomes(student.id, data);
           const username = usernames.get(student.id);
           const appeal = appealing.has(student.id);
+          const rate = studentRate(student.total, maxTotal);
           return (
-            <Fragment key={student.id}>
-              {index === firstFlagged && (
-                <li className={styles.split} data-tone="attention">{t("examWorkspace.results.groupAttention", { count: flagged })}</li>
-              )}
-              {index === firstFine && <li className={styles.split}>{t("examWorkspace.results.groupFine", { count: fine })}</li>}
-              <li className={[styles.row, styles.studentRow].join(" ")} data-hl={highlight === student.id || undefined}
+              <li key={student.id} className={[styles.row, styles.studentRow].join(" ")} data-hl={highlight === student.id || undefined}
                 data-selected={selected === student.id || undefined}
                 onClick={() => onOpen(student.id, order)} onMouseEnter={() => onHover(student.id)} onMouseLeave={() => onHover(null)}>
                 <span className={styles.rowNumber}>{coding ? (student.rank ?? DASH) : index + 1}</span>
@@ -75,9 +62,12 @@ export function StudentList({ data, maxTotal, coding, appealing, usernames, sele
                 </span>
                 <AnswerStrip outcomes={outcomes} labels={stripLabels(student, data)}
                   onCell={onOpenCell ? (cell) => onOpenCell(data.questions[cell].id, student.id) : undefined} />
-                <span className={styles.rowScore}>{totalText(student.total)}<small>/ {formatScoreCompact(maxTotal)}</small></span>
+                {/* Every row shares the full score, so its share says more than repeating it; out of 100 the share is the total itself. */}
+                <span className={styles.rowScore}>
+                  {totalText(student.total)}
+                  {rate !== null && maxTotal !== 100 && <small>{Math.round(rate * 100)}%</small>}
+                </span>
               </li>
-            </Fragment>
           );
         })}
       </ol>

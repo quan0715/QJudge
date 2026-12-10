@@ -46,8 +46,8 @@
   color: var(--qj-danger);
 }
 
-.enter {
-  @include motion.enter;
+.slide {
+  @include motion.slide;
 }
 
 .lower {
@@ -55,9 +55,30 @@
   min-width: 0;
 }
 
-.loading {
+
+/* The score column picked in the chart, named at the start of the legend row, with a way back to the whole class. */
+.columnFilter {
   display: flex;
-  flex-direction: column;
-  gap: var(--qj-space-4);
-  min-height: 320px;
+  align-items: baseline;
+  gap: var(--qj-space-3);
+  font-size: 13px;
+  color: var(--qj-text);
+
+  button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--qj-text-secondary);
+    font: inherit;
+    cursor: pointer;
+
+    &:hover {
+      color: var(--qj-text);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--qj-focus);
+      outline-offset: 2px;
+    }
+  }
 }

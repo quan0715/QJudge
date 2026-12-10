@@ -2,13 +2,12 @@ import type { ContestType } from "@/core/entities/contest.entity";
 import { SkeletonBlock, SkeletonLine } from "@/shared/ui/kit";
 import styles from "./ExamSkeletons.module.scss";
 
-export type SplitSkeletonVariant = "prepare" | "proctor" | "grade" | "results";
+export type SplitSkeletonVariant = "prepare" | "proctor" | "grade";
 
 function toSplitVariant(step?: string | null): SplitSkeletonVariant | null {
   if (step === "publish" || step === "compose") return "prepare";
   if (step === "proctor") return "proctor";
   if (step === "grade") return "grade";
-  if (step === "results") return "results";
   return null;
 }
 
@@ -188,20 +187,6 @@ export function SplitDashboardSkeleton({ variant }: { variant: SplitSkeletonVari
             </div>
           )}
 
-          {variant === "results" && (
-            <div className={styles.summaryBody}>
-              <SkeletonLine size="xs" width={64} />
-              <div className={styles.bandList}>
-                {[42, 58, 78, 92, 68, 44, 28, 18].map((pct, index) => (
-                  <div key={index} className={styles.bandRow}>
-                    <SkeletonLine size="xs" width={44} />
-                    <SkeletonBlock width={`${pct}%`} height={8} shape="pill" />
-                    <SkeletonLine size="xs" width={32} />
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
         </div>
 
         <div className={styles.splitHero}>
@@ -219,11 +204,9 @@ export function SplitDashboardSkeleton({ variant }: { variant: SplitSkeletonVari
             <div className={styles.heroActionCell}>
               <SkeletonLine size="sm" width={96} />
             </div>
-            {variant !== "results" && (
-              <div className={styles.heroActionCell}>
-                <SkeletonLine size="sm" width={96} />
-              </div>
-            )}
+            <div className={styles.heroActionCell}>
+              <SkeletonLine size="sm" width={96} />
+            </div>
           </div>
         </div>
       </div>
@@ -269,6 +252,8 @@ export function ExamStepSkeleton({
   step?: string | null;
   contestType?: ContestType;
 }) {
+  // The results page draws its own frame at once and fills it as the scores arrive.
+  if (step === "results") return null;
   const splitVariant = toSplitVariant(step);
   if (splitVariant) {
     return <SplitDashboardSkeleton variant={splitVariant} />;
