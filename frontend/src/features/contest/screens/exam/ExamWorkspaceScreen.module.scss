@@ -66,6 +66,11 @@
   }
 }
 
+/* The results step opens on a frame that matches its loading skeleton and brings its own entrance, so lifting it would shake. */
+.stepView[data-step="results"] {
+  animation: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .stepView {
     animation: none;

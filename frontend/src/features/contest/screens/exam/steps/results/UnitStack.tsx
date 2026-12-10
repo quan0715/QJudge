@@ -1,4 +1,4 @@
-import { useMemo, useState, type KeyboardEvent } from "react";
+import { useMemo, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { needsAttention, gradeBand, stackColumns } from "./resultsModel";
 import { ChartTip } from "./ChartTip";
 import styles from "./UnitStack.module.scss";
@@ -49,13 +49,23 @@ export function UnitStack({ items, step, ticks, average, highlight, selectedColu
   const blockWidth = Math.max(2, Math.min(columnWidth - 4, columnWidth * 0.64));
   const radius = Math.min(6, blockWidth / 3, block / 3);
   const [onAverage, setOnAverage] = useState(false);
+  /** The score column under the pointer: the whole column lights up and a click picks it, not only a click on a block. */
+  const [hoverColumn, setHoverColumn] = useState<number | null>(null);
+  const counts = useMemo(() => {
+    const byColumn = new Map<number, number>();
+    for (const spot of placed.values()) byColumn.set(spot.column, (byColumn.get(spot.column) ?? 0) + 1);
+    return byColumn;
+  }, [placed]);
   const split = Boolean(average) && onAverage;
   const dim = !split && highlight !== null && placed.has(highlight);
 
+  function pickColumn(column: number) {
+    onSelectColumn(column === selectedColumn ? null : column);
+  }
+
   function pick(id: string) {
     const column = placed.get(id)?.column;
-    if (column === undefined) return;
-    onSelectColumn(column === selectedColumn ? null : column);
+    if (column !== undefined) pickColumn(column);
   }
 
   function keyDown(event: KeyboardEvent, id: string) {
@@ -69,12 +79,17 @@ export function UnitStack({ items, step, ticks, average, highlight, selectedColu
   const tipSpot = tipItem && placed.get(tipItem.id);
   const tip = split || !tipItem || !tipSpot ? null : {
     item: tipItem, column: tipSpot.column,
-    count: [...placed.values()].filter((spot) => spot.column === tipSpot.column).length,
+    count: counts.get(tipSpot.column) ?? 0,
     x: LEFT + (tipSpot.column + 0.5) * columnWidth,
     y: BASE - (tipSpot.level + 1) * pitch,
   };
+  const hovered = hoverColumn === null ? null : { column: hoverColumn, count: counts.get(hoverColumn) ?? 0 };
+  const columnTip = split || tip || !hovered || !columnNote ? null : {
+    ...hovered, x: LEFT + (hovered.column + 0.5) * columnWidth, y: BASE - hovered.count * pitch,
+  };
 
   const averageX = average ? x(average.rate) : 0;
+  const averageColumn = average ? Math.min(columns - 1, Math.floor(Math.max(0, average.rate) / step + 1e-9)) : null;
 
   return (
     <div role="figure" aria-label={label} className={styles.figure}>
@@ -88,6 +103,10 @@ export function UnitStack({ items, step, ticks, average, highlight, selectedColu
         {selectedColumn !== null && (
           <rect x={LEFT + selectedColumn * columnWidth} y={TOP - 4} width={columnWidth} height={BASE - TOP + 4} className={styles.columnMark} />
         )}
+        {hoverColumn !== null && (
+          <rect x={LEFT + hoverColumn * columnWidth} y={TOP - 4} width={columnWidth} height={BASE - TOP + 4} className={styles.columnHover}
+            data-column-hover />
+        )}
         <line x1={LEFT} x2={RIGHT} y1={BASE + 0.5} y2={BASE + 0.5} className={styles.base} />
         {ticks.map((tick, index) => (
           <g key={tick.rate}>
@@ -96,6 +115,23 @@ export function UnitStack({ items, step, ticks, average, highlight, selectedColu
               textAnchor={index === 0 ? "start" : index === ticks.length - 1 ? "end" : "middle"}>{tick.label}</text>
           </g>
         ))}
+        {/* One strip per filled column, under the blocks: pointing anywhere in it lights the column, a click picks it. */}
+        {[...counts.keys()].map((column) => (
+          <rect key={column} x={LEFT + column * columnWidth} y={TOP - 4} width={columnWidth} height={BASE - TOP + 4}
+            className={styles.columnHit} data-column-hit={column}
+            onMouseEnter={() => setHoverColumn(column)} onMouseLeave={() => setHoverColumn(null)}
+            onClick={(event) => { event.stopPropagation(); pickColumn(column); }} />
+        ))}
+        {average && (
+          // A wider strip to point at the thin line, laid under the blocks so a block on the average still picks its column.
+          <rect x={averageX - 8} y={TOP - 12} width={16} height={BASE - TOP + 12} className={styles.averageHit} data-average-hit
+            onMouseEnter={() => setOnAverage(true)} onMouseLeave={() => setOnAverage(false)}
+            onClick={(event) => {
+              if (averageColumn === null || !counts.has(averageColumn)) return;
+              event.stopPropagation();
+              pickColumn(averageColumn);
+            }} />
+        )}
         {items.map((item) => {
           const spot = placed.get(item.id)!;
           const left = LEFT + spot.column * columnWidth + (columnWidth - blockWidth) / 2;
@@ -103,17 +139,21 @@ export function UnitStack({ items, step, ticks, average, highlight, selectedColu
           const attention = needsAttention(item.rate);
           return (
             <g key={item.id} role="button" tabIndex={0} aria-label={item.title} className={styles.unit}
-              style={{ transform: `translate(${left}px, ${top}px)` }}
+              style={{ transform: `translate(${left}px, ${top}px)`, "--column": spot.column, "--level": spot.level } as CSSProperties}
               data-tone={attention ? "attention" : "ramp"} data-grade={gradeBand(item.rate)}
               aria-pressed={spot.column === selectedColumn}
               data-out={(selectedColumn !== null && spot.column !== selectedColumn) || undefined}
               data-hl={highlight === item.id || undefined} data-below={(average && item.rate < average.rate) || undefined}
               onClick={(event) => { event.stopPropagation(); pick(item.id); }} onKeyDown={(event) => keyDown(event, item.id)}
-              onMouseEnter={() => onHover(item.id)} onMouseLeave={() => onHover(null)}
+              onMouseEnter={() => { onHover(item.id); setHoverColumn(spot.column); }}
+              onMouseLeave={() => { onHover(null); setHoverColumn(null); }}
               onFocus={() => onHover(item.id)} onBlur={() => onHover(null)}>
               <title>{item.title}</title>
-              <rect width={blockWidth} height={block} rx={radius} />
-              {item.label && block >= 14 && <text x={blockWidth / 2} y={block / 2 + 3.8} textAnchor="middle">{item.label}</text>}
+              {/* Rises from the base when it first appears, column by column from the left. */}
+              <g className={styles.rise}>
+                <rect width={blockWidth} height={block} rx={radius} />
+                {item.label && block >= 14 && <text x={blockWidth / 2} y={block / 2 + 3.8} textAnchor="middle">{item.label}</text>}
+              </g>
             </g>
           );
         })}
@@ -122,7 +162,6 @@ export function UnitStack({ items, step, ticks, average, highlight, selectedColu
           <g className={styles.average} role="img" aria-label={average.label} tabIndex={0}
             onMouseEnter={() => setOnAverage(true)} onMouseLeave={() => setOnAverage(false)}
             onFocus={() => setOnAverage(true)} onBlur={() => setOnAverage(false)}>
-            <rect x={averageX - 8} y={TOP - 12} width={16} height={BASE - TOP + 12} className={styles.averageHit} />
             <line x1={averageX} x2={averageX} y1={TOP - 4} y2={BASE} />
             <rect x={averageX - 3.5} y={TOP - 11} width={7} height={7} transform={`rotate(45 ${averageX} ${TOP - 7.5})`} />
           </g>
@@ -132,6 +171,11 @@ export function UnitStack({ items, step, ticks, average, highlight, selectedColu
         <ChartTip x={x(average.rate) / WIDTH} y={(TOP - 12) / HEIGHT}>
           <strong>{average.label}</strong>
           {average.note && <p>{average.note}</p>}
+        </ChartTip>
+      )}
+      {columnTip && columnNote && (
+        <ChartTip x={columnTip.x / WIDTH} y={columnTip.y / HEIGHT}>
+          <p>{columnNote(columnTip.column, columnTip.count)}</p>
         </ChartTip>
       )}
       {tip && (

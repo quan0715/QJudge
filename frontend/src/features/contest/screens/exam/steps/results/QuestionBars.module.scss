@@ -46,3 +46,21 @@
     }
   }
 }
+
+@keyframes column-rise {
+  from {
+    opacity: 0;
+    transform: scaleY(0);
+  }
+}
+
+.rise {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: column-rise 0.48s cubic-bezier(0.2, 0, 0, 1) backwards;
+  animation-delay: calc(var(--index, 0) * 28ms);
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}

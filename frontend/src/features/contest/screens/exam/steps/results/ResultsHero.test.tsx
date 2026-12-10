@@ -23,11 +23,13 @@ function renderHero(overrides: Partial<Parameters<typeof ResultsHero>[0]> = {}) 
   );
 }
 
-it("splits the lead figure into its whole part and its fraction", () => {
-  renderHero();
-  expect(screen.getByText("71")).toBeInTheDocument();
-  expect(screen.getByText(".4")).toBeInTheDocument();
+it("reads the lead figure as one number while its digits roll into place", () => {
+  const { container } = renderHero();
+  expect(screen.getByText("71.4")).toBeInTheDocument();
   expect(screen.getByText("/ 100")).toBeInTheDocument();
+  const reels = container.querySelectorAll("[data-reel]");
+  expect([...reels].map((reel) => reel.getAttribute("data-reel"))).toEqual(["7", "1", "4"]);
+  expect(reels[0].closest("[aria-hidden='true']")).not.toBeNull();
 });
 
 it("shows a dash without a value", () => {
@@ -64,15 +66,34 @@ it("shows the chart and its legend", () => {
   expect(screen.getByRole("region", { name: "班平均" })).toBeInTheDocument();
 });
 
-it("marks itself busy while loading without placeholder shapes", () => {
+it("rolls its digits and draws placeholders for the figures and the chart while loading", () => {
   const { container } = renderHero({ loading: true });
   expect(screen.getByRole("region", { name: "班平均" })).toHaveAttribute("aria-busy", "true");
-  expect(screen.queryByText("71")).toBeNull();
-  expect(container.querySelector("span[aria-hidden='true']:empty")).toBeNull();
+  expect(screen.queryByText("71.4")).toBeNull();
+  expect(container.querySelector("[data-rolling]")).not.toBeNull();
+  expect(screen.queryByText("98")).toBeNull();
+  expect(screen.queryByTestId("chart")).toBeNull();
+  expect(container.querySelector("[data-chart-skeleton]")).not.toBeNull();
 });
 
 it("shows a count beside a legend entry when given", () => {
   renderHero({ legend: [{ grade: "low", label: "未滿 40%", count: "2 人" }, { grade: "high", label: "80% 以上" }] });
   expect(screen.getByText("未滿 40%").closest("li")).toHaveTextContent("未滿 40%2 人");
   expect(screen.getByText("80% 以上").closest("li")).toHaveTextContent(/^80% 以上$/);
+});
+
+it("plays the chosen dashboard's icon entrance only after a switch, not when the page appears", () => {
+  const { rerender } = renderHero();
+  expect(screen.getByRole("group", { name: "顯示方式" })).not.toHaveAttribute("data-switched");
+  rerender(<ResultsHero kicker="班平均" viewsLabel="顯示方式" value={71.4} suffix="/ 100" views={views} stats={stats} loading={false}
+    chart={<div />} chartTitle="總分分布" legend={[]} slide="forward" />);
+  expect(screen.getByRole("group", { name: "顯示方式" })).toHaveAttribute("data-switched", "true");
+});
+
+it("keeps the legend's names while loading and holds a place for each count until it arrives", () => {
+  const legend = [{ grade: "low" as const, label: "未滿 40%", count: "2 人" }, { grade: "high" as const, label: "80% 以上", count: "5 人" }];
+  const { container } = renderHero({ loading: true, legend });
+  expect(screen.getByText("未滿 40%")).toBeInTheDocument();
+  expect(screen.queryByText("2 人")).toBeNull();
+  expect(container.querySelectorAll("[data-count-hold]")).toHaveLength(2);
 });

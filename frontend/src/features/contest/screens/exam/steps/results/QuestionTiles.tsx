@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { QUESTION_KIND_ICON, QuestionType, useQuestionTypeLabel, type QuestionKind } from "@/shared/ui/questionType";
 import { formatScoreCompact } from "@/shared/utils/scoreFormat";
@@ -23,13 +23,13 @@ export function QuestionTiles({ questions, openId, highlight, onHover, onOpen }:
   const points = useMemo(() => questions.filter((q) => q.counted).map((q) => q.maxScore), [questions]);
   return (
     <ol className={styles.tiles} data-results-list>
-      {ordered.map((question) => {
+      {ordered.map((question, index) => {
         const preview = previewText(question.prompt);
         const kind = kindLabel(question.kind);
         const rate = isScored(question) ? question.rate : null;
         const wide = question.counted && tileSpan(question.maxScore, points) === 2;
         return (
-          <li key={question.id} style={wide ? { gridColumn: "span 2" } : undefined}>
+          <li key={question.id} style={{ gridColumn: wide ? "span 2" : undefined, "--tile": Math.min(index, 30) } as CSSProperties}>
             <button type="button" className={styles.tile} aria-haspopup="dialog"
               aria-label={question.label + " " + (preview || kind)} aria-current={openId === question.id || undefined}
               data-tone={questionTone(question)} data-grade={gradeBand(rate)} data-hl={highlight === question.id || undefined}

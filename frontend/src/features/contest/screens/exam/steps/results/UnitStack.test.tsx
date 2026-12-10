@@ -110,6 +110,18 @@ it("keeps a tall column inside the plot", () => {
   expect(top).toBeGreaterThanOrEqual(gridTop);
 });
 
+it("lays the average's hover strip under the blocks, so a block on the average still picks its column", () => {
+  const { container, props } = renderStack({ average: { rate: 0.645, label: "平均 161.2", note: "" } });
+  const strip = container.querySelector("[data-average-hit]") as SVGElement;
+  for (const block of screen.getAllByRole("button")) {
+    expect(strip.compareDocumentPosition(block) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  }
+  fireEvent.mouseEnter(strip);
+  expect(screen.getByRole("tooltip")).toHaveTextContent("平均 161.2");
+  fireEvent.click(screen.getByRole("button", { name: "學生 b · 225" }));
+  expect(props.onSelectColumn).toHaveBeenCalledTimes(1);
+});
+
 it("names the average and splits the class around it on hover or focus", () => {
   const { container } = renderStack({ average: { rate: 0.645, label: "平均 161.2", note: "高於平均 2 人 · 低於 1 人" } });
   const line = screen.getByRole("img", { name: "平均 161.2" });
@@ -125,4 +137,18 @@ it("names the average and splits the class around it on hover or focus", () => {
   expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
   fireEvent.focus(line);
   expect(screen.getByRole("tooltip")).toHaveTextContent("平均 161.2");
+});
+
+it("lights a whole score column under the pointer, names it, and picks it on click", () => {
+  const columnNote = (column: number, count: number) => `欄 ${column} · ${count} 人`;
+  const { container, props } = renderStack({ columnNote });
+  expect(container.querySelector("[data-column-hit='0']")).toBeNull();
+  const column = container.querySelector("[data-column-hit='18']") as SVGElement;
+  fireEvent.mouseEnter(column);
+  expect(container.querySelector("[data-column-hover]")).not.toBeNull();
+  expect(screen.getByRole("tooltip")).toHaveTextContent("欄 18 · 2 人");
+  fireEvent.click(column);
+  expect(props.onSelectColumn).toHaveBeenCalledWith(18);
+  fireEvent.mouseLeave(column);
+  expect(container.querySelector("[data-column-hover]")).toBeNull();
 });
