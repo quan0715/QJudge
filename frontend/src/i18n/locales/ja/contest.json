@@ -331,7 +331,9 @@
         "publish": "公開",
         "published": "公開済み",
         "notPublished": "未公開",
-        "needSchedule": "日時を設定すると公開できます"
+        "needSchedule": "日時を設定すると公開できます",
+        "endsInPast": "終了時刻を過ぎています",
+        "unpublishStarted": "試験が始まったため、公開を取り消せません"
       }
     },
     "topBar": {

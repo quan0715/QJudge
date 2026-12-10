@@ -17,11 +17,11 @@ function fakeSettings(startTime = local(13, 20), endTime = local(16, 20)) {
   } as unknown as PrepareSettings;
 }
 
-function Harness({ settings, initialOpen = false, countdown = null }: {
-  settings: PrepareSettings; initialOpen?: boolean; countdown?: { days: number; hours: number; minutes: number } | null;
+function Harness({ settings, initialOpen = false, countdown = null, endsInPast = false }: {
+  settings: PrepareSettings; initialOpen?: boolean; countdown?: { days: number; hours: number; minutes: number } | null; endsInPast?: boolean;
 }) {
   const [open, setOpen] = useState(initialOpen);
-  return <ScheduleStep settings={settings} current={false} done countdown={countdown} open={open} onOpenChange={setOpen} />;
+  return <ScheduleStep settings={settings} current={false} done countdown={countdown} endsInPast={endsInPast} open={open} onOpenChange={setOpen} />;
 }
 
 it("shows the window in big figures with the date and length", () => {
@@ -59,4 +59,13 @@ it("marks an end before the start as invalid without a duration sentence", () =>
 it("says the window is unset when there is none", () => {
   render(<Harness settings={fakeSettings("", "")} />);
   expect(screen.getByText("尚未設定")).toBeInTheDocument();
+});
+
+it("flags a draft window that has already ended", () => {
+  const view = render(<Harness settings={fakeSettings()} />);
+  expect(screen.queryByRole("img", { name: "結束時間已過" })).toBeNull();
+  view.unmount();
+  render(<Harness settings={fakeSettings()} endsInPast />);
+  expect(screen.getByRole("img", { name: "結束時間已過" })).toBeVisible();
+  expect(screen.getByText("13:20").closest("p")).toHaveAttribute("data-tone", "warning");
 });

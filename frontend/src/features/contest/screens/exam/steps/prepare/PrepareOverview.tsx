@@ -63,7 +63,11 @@ export function PrepareOverview({ contest, paper, now }: PrepareOverviewProps) {
     issues,
     nowMs: now,
   });
-  const steps = buildPrepareSteps({ questionCount: count, issueCount: issueQuestions(bars).length, readiness, status: contest.status });
+  const built = buildPrepareSteps({ questionCount: count, issueCount: issueQuestions(bars).length, readiness, status: contest.status });
+  // Until the paper loads its fixes are unknown, so the paper is not called done.
+  const steps = isPaper && !paper
+    ? { done: { ...built.done, paper: false }, current: "paper" as const }
+    : built;
   const isDraft = contest.status === "draft";
   // A missing window waits open on the step that needs it, until the teacher closes it.
   const openStep: OpenStep = chosenOpen !== undefined ? chosenOpen : steps.current === "schedule" && readiness.durationMinutes === null ? "schedule" : null;
@@ -121,7 +125,7 @@ export function PrepareOverview({ contest, paper, now }: PrepareOverviewProps) {
       <PaperStep contestType={contest.contestType} count={count} totalScore={breakdown?.totalScore ?? 0} bars={bars} groups={groups}
         done={steps.done.paper} current={steps.current === "paper"} onCompose={compose} />
       <ScheduleStep settings={settings} done={steps.done.schedule} current={steps.current === "schedule"}
-        countdown={isDraft ? null : startCountdown(draft.startTime, now)}
+        countdown={isDraft ? null : startCountdown(draft.startTime, now)} endsInPast={readiness.endsInPast}
         open={openStep === "schedule"} onOpenChange={toggle("schedule")} />
       <RulesStep settings={settings} isPaper={isPaper} done={steps.done.rules} open={openStep === "rules"} onOpenChange={toggle("rules")} />
       <StepRow index={4} title={t("examWorkspace.prepare.path.publish", "發布")} done={steps.done.publish} current={steps.current === "publish"}>

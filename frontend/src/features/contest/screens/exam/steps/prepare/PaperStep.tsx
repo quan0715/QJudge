@@ -63,7 +63,7 @@ export function PaperStep({ contestType, count, totalScore, bars, groups, done, 
         </div>
         {count === 0 ? (
           <div className={styles.empty}>
-            <Button kind="primary" onClick={() => onCompose()}>{path("startComposing", "開始出題")}</Button>
+            <Button kind="primary" data-navigation="" onClick={() => onCompose()}>{path("startComposing", "開始出題")}</Button>
           </div>
         ) : bars.length > 0 && (
           <ScoreBars bars={bars} groups={groups} label={path("chartTitle", "每題配分")}

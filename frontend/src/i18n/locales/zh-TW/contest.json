@@ -331,7 +331,9 @@
         "publish": "發布",
         "published": "已發布",
         "notPublished": "尚未發布",
-        "needSchedule": "設定時段後才能發布"
+        "needSchedule": "設定時段後才能發布",
+        "endsInPast": "結束時間已過",
+        "unpublishStarted": "考試已開始，不能取消發布"
       }
     },
     "topBar": {

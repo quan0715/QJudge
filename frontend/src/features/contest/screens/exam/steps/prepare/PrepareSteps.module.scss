@@ -94,6 +94,10 @@
   &[data-tone="danger"] {
     color: var(--qj-danger);
   }
+
+  &[data-tone="warning"] {
+    color: var(--qj-warning);
+  }
 }
 
 .arrow {

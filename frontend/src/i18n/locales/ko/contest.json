@@ -331,7 +331,9 @@
         "publish": "게시",
         "published": "게시됨",
         "notPublished": "게시 전",
-        "needSchedule": "시간을 설정해야 게시할 수 있습니다"
+        "needSchedule": "시간을 설정해야 게시할 수 있습니다",
+        "endsInPast": "종료 시간이 지났습니다",
+        "unpublishStarted": "시험이 시작되어 게시를 취소할 수 없습니다"
       }
     },
     "topBar": {

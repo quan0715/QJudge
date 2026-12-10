@@ -266,3 +266,23 @@ it("opens the editor from a coding exam's bar", () => {
   fireEvent.click(within(paper).getByRole("button", { name: /Easy A/ }));
   expect(requestStep).toHaveBeenCalledWith("compose");
 });
+
+it("does not call the paper done until it has loaded", async () => {
+  getPaper.mockRejectedValue(new Error("offline"));
+  renderPublish({ ...exam, ...future });
+  await waitFor(() => expect(getPaper).toHaveBeenCalled());
+  expect(step("試卷")).toHaveAttribute("aria-current", "step");
+  expect(within(step("試卷")).queryByRole("img", { name: "完成" })).toBeNull();
+});
+
+it("refuses to unpublish once the start passes while the page is open", async () => {
+  const start = Date.now() + 60_000;
+  renderPublish({ ...exam, status: "published", startTime: new Date(start).toISOString(), endTime: new Date(start + 3_600_000).toISOString() });
+  fireEvent.click(screen.getByRole("button", { name: "更多動作" }));
+  const later = vi.spyOn(Date, "now").mockReturnValue(start + 120_000);
+  fireEvent.click(screen.getByRole("menuitem", { name: "取消發布" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("考試已開始，不能取消發布");
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(update).not.toHaveBeenCalled();
+  later.mockRestore();
+});

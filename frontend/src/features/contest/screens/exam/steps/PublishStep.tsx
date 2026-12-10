@@ -6,8 +6,12 @@ import { PrepareOverview } from "./prepare/PrepareOverview";
 
 /** The prepare phase's overview: loads the paper, then lays out the path from questions to publishing. */
 export default function PublishStep({ contest }: AdminPanelProps) {
-  // Read once per visit: the countdown and the unpublish cutoff only need minute precision.
-  const [now] = useState(Date.now);
+  // Minute precision is enough for the countdown and the unpublish cutoff.
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
   const [paperState, setPaperState] = useState<{ contestId: string; paper: ExamPaper } | null>(null);
   const contestId = contest?.id ?? "";
   const isPaper = contest?.contestType === "paper_exam";

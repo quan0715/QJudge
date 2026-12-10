@@ -1,7 +1,8 @@
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { computeExamDurationMinutes, formatExamDuration } from "@/features/contest/domain/examPublishConfig";
-import { Button, TextInput } from "@/shared/ui/kit";
+import { Button, StatusIndicator, TextInput } from "@/shared/ui/kit";
+import { CHECK_STATUS } from "@/features/contest/constants/statusTones";
 import { formatTicketEndpoint, type startCountdown } from "./prepareModel";
 import { StepRow, StepToggle } from "./PrepareSteps";
 import type { PrepareSettings } from "./usePrepareSettings";
@@ -14,12 +15,14 @@ type ScheduleStepProps = {
   current: boolean;
   done: boolean;
   countdown: ReturnType<typeof startCountdown>;
+  /** A draft whose window has already closed: still publishable, but marked. */
+  endsInPast?: boolean;
   open: boolean;
   onOpenChange(open: boolean): void;
 };
 
 /** Step two: the exam's window in big figures, edited in place. */
-export function ScheduleStep({ settings, current, done, countdown, open, onOpenChange }: ScheduleStepProps) {
+export function ScheduleStep({ settings, current, done, countdown, endsInPast = false, open, onOpenChange }: ScheduleStepProps) {
   const { t, i18n } = useTranslation("contest");
   const formId = useId();
   const draft = settings.draft;
@@ -35,10 +38,13 @@ export function ScheduleStep({ settings, current, done, countdown, open, onOpenC
       aside={<StepToggle onClick={() => onOpenChange(!open)}>{open ? t("examWorkspace.prepare.done", "完成") : t("examWorkspace.prepare.path.edit", "修改")}</StepToggle>}>
       {start && end ? (
         <div className={styles.window}>
-          <p className={styles.windowFigures} data-tone={invalid ? "danger" : undefined}>
+          <p className={styles.windowFigures} data-tone={invalid ? "danger" : endsInPast ? "warning" : undefined}>
             <span>{start.time}</span>
             <span className={styles.arrow} aria-hidden="true">→</span>
             <span>{end.time}</span>
+            {endsInPast && !invalid && (
+              <StatusIndicator {...CHECK_STATUS.warning} iconOnly>{t("examWorkspace.prepare.path.endsInPast", "結束時間已過")}</StatusIndicator>
+            )}
           </p>
           <span className={styles.meta}>
             {date(start)}{start.date !== end.date ? " – " + date(end) : ""}

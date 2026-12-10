@@ -331,7 +331,9 @@
         "publish": "Publish",
         "published": "Published",
         "notPublished": "Not published",
-        "needSchedule": "Set the schedule to publish"
+        "needSchedule": "Set the schedule to publish",
+        "endsInPast": "The end time has passed",
+        "unpublishStarted": "The exam has started and can no longer be unpublished"
       }
     },
     "topBar": {

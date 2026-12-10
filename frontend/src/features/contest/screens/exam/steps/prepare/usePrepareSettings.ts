@@ -15,6 +15,7 @@ import { useContest, useContestAdmin } from "../../../../contexts";
 import { useExamPublishWarning } from "../../../../hooks/useExamPublishWarning";
 import { buildAdminPreparationOverview } from "../../../admin/panels/adminOverviewDashboard.model";
 import { useExamBeforeLeave } from "../../ExamWorkspaceSlots";
+import { canUnpublish } from "./prepareModel";
 
 export interface PublishDraft {
   name: string;
@@ -157,6 +158,11 @@ export function usePrepareSettings(contest: ContestDetail | null | undefined) {
   const toggleStatus = async () => {
     if (!contest || !draft || busy || !contest.permissions?.canToggleStatus) return;
     const isDraft = contest.status === "draft";
+    // The page may have sat open past the start; once students can sit the exam it stays published.
+    if (!isDraft && !canUnpublish(contest.status, draft.startTime, Date.now())) {
+      setError(t("examWorkspace.prepare.path.unpublishStarted", "考試已開始，不能取消發布"));
+      return;
+    }
     setBusy(true);
     setError("");
     try {
