@@ -3,11 +3,10 @@ import { useTranslation } from "react-i18next";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import type { ContestDetail, ExamPaper } from "@/core/entities/contest.entity";
 import { getExamPublishIssueItems } from "@/features/contest/domain/examPublishIssues";
-import { Button, ConfirmDialog, StatusIndicator, ToolbarDivider } from "@/shared/ui/kit";
+import { StatusIndicator } from "@/shared/ui/kit";
 import { CHECK_STATUS } from "@/features/contest/constants/statusTones";
 import { examStepPath } from "../../../../domain/examLifecycle";
-import { ExamHeaderActions, ExamWorkspaceSlots } from "../../ExamWorkspaceSlots";
-import { MoreMenu, type MoreAction } from "./MoreMenu";
+import { ExamWorkspaceSlots } from "../../ExamWorkspaceSlots";
 import { PaperStep } from "./PaperStep";
 import {
   buildCodingBreakdown,
@@ -16,7 +15,6 @@ import {
   buildPaperTiles,
   buildPrepareReadiness,
   buildPrepareSteps,
-  canUnpublish,
   issueQuestions,
   startCountdown,
   type SettingFocus,
@@ -24,7 +22,7 @@ import {
 import { StepRow } from "./PrepareSteps";
 import { RulesSummary } from "./RulesSummary";
 import { ScheduleSummary } from "./ScheduleSummary";
-import { usePrepareSettings } from "./usePrepareSettings";
+import type { PrepareSettings } from "./usePrepareSettings";
 import styles from "./PrepareOverview.module.scss";
 
 type PrepareOverviewProps = {
@@ -32,16 +30,15 @@ type PrepareOverviewProps = {
   /** The paper's questions once loaded; a coding exam has none. */
   paper: ExamPaper | null;
   now: number;
+  settings: PrepareSettings;
 };
 
-/** The prepare overview as one path from the paper to publishing: each step done or next, edited where it stands. */
-export function PrepareOverview({ contest, paper, now }: PrepareOverviewProps) {
+/** The prepare overview as one path from the paper to publishing: each step done or next, with the settings as a quick preview. */
+export function PrepareOverview({ contest, paper, now, settings }: PrepareOverviewProps) {
   const { t } = useTranslation("contest");
-  const { t: tc } = useTranslation("common");
   const navigate = useNavigate();
   const { classroomId = "" } = useParams();
   const requestStep = useContext(ExamWorkspaceSlots)?.requestStep;
-  const settings = usePrepareSettings(contest);
   const [, setSearchParams] = useSearchParams();
   const draft = settings.draft;
   if (!draft) return null;
@@ -66,7 +63,6 @@ export function PrepareOverview({ contest, paper, now }: PrepareOverviewProps) {
     ? { done: { ...built.done, paper: false }, current: "paper" as const }
     : built;
   const isDraft = contest.status === "draft";
-  // A missing window waits open on the step that needs it, until the teacher closes it.
   const openSettings = (focus?: SettingFocus) => setSearchParams((params) => {
     const next = new URLSearchParams(params);
     next.set("view", "settings");
@@ -85,45 +81,8 @@ export function PrepareOverview({ contest, paper, now }: PrepareOverviewProps) {
     }
   };
 
-  const more: MoreAction[] = [
-    ...(contest.permissions?.canToggleStatus && canUnpublish(contest.status, draft.startTime, now)
-      ? [{ key: "unpublish", label: t("examWorkspace.publish.retract", "取消發布"), disabled: settings.busy, onSelect: () => void settings.toggleStatus() }]
-      : []),
-    ...(contest.permissions?.canDeleteContest
-      ? [{ key: "delete", label: t("examWorkspace.prepare.deleteExam", "刪除考試"), onSelect: () => void settings.deleteExam() }]
-      : []),
-  ];
-  const saveText = settings.saveStatus === "saving" ? t("examWorkspace.publish.saving", "儲存中…")
-    : settings.saveStatus === "saved" ? t("examWorkspace.publish.saved", "已儲存") : null;
-
   return (
     <div className={styles.page}>
-      <ExamHeaderActions>
-        <div className={styles.headerTools} data-flush-edge>
-          {saveText && <span className={styles.headerStatus}>{saveText}</span>}
-          {more.length > 0 && <><ToolbarDivider /><MoreMenu label={t("examWorkspace.prepare.path.more", "更多動作")} actions={more} /></>}
-          {isDraft && (
-            <>
-              <ToolbarDivider />
-              <div className={styles.headerPrimary}>
-                <Button kind="primary" disabled={settings.busy || !readiness.canPublish || !contest.permissions?.canToggleStatus}
-                  onClick={() => void settings.toggleStatus()}>
-                  {t("examWorkspace.prepare.publishExam", "發布考試")}
-                </Button>
-              </div>
-            </>
-          )}
-        </div>
-      </ExamHeaderActions>
-
-      {settings.error && <p role="alert" className={styles.alert}>{settings.error}</p>}
-      {settings.erroredFields.length > 0 && (
-        <div role="alert" className={styles.alert}>
-          <span>{t("examWorkspace.saveFailed", "儲存失敗")}</span>
-          <button type="button" className={styles.retry} onClick={settings.retryErrored}>{t("examWorkspace.editConfirm.retry", "重試")}</button>
-        </div>
-      )}
-
       <PaperStep contestType={contest.contestType} count={count} totalScore={breakdown?.totalScore ?? 0} tiles={tiles}
         done={steps.done.paper} current={steps.current === "paper"} onCompose={compose} />
       <ScheduleSummary startTime={draft.startTime} endTime={draft.endTime} done={steps.done.schedule} current={steps.current === "schedule"}
@@ -142,11 +101,6 @@ export function PrepareOverview({ contest, paper, now }: PrepareOverviewProps) {
         </p>
       </StepRow>
 
-      <ConfirmDialog
-        {...settings.confirmModalProps}
-        confirmLabel={settings.confirmModalProps.confirmLabel ?? tc("button.confirm")}
-        cancelLabel={settings.confirmModalProps.cancelLabel ?? tc("button.cancel")}
-      />
     </div>
   );
 }

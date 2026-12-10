@@ -1,0 +1,114 @@
+import { useState } from "react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { expect, it, vi } from "vitest";
+import type { ContestDetail } from "@/core/entities/contest.entity";
+import { toLocalDateTimeInput } from "@/features/contest/domain/examPublishConfig";
+import { ExamEditGuard } from "../../ExamEditGuard";
+import { ExamSettingsView } from "./ExamSettingsView";
+import type { SettingFocus } from "./prepareModel";
+import type { PrepareSettings, PublishDraft } from "./usePrepareSettings";
+
+const local = (hour: number, minute: number) => new Date(2026, 9, 27, hour, minute).toISOString();
+
+const baseDraft: PublishDraft = {
+  name: "期中考", description: "", rules: "", startTime: local(13, 20), endTime: local(16, 20),
+  attendanceCheckEnabled: false, attendancePhotoPolicy: "room", cheatDetectionEnabled: true, webcamRequired: true,
+  allowMultipleJoins: false, scoreboardVisibleDuringContest: false, expandQuestionNumbers: false,
+} as PublishDraft;
+
+function fakeSettings(overrides: Partial<PublishDraft> = {}) {
+  const draft = { ...baseDraft, ...overrides };
+  return {
+    draft,
+    startInput: toLocalDateTimeInput(draft.startTime),
+    endInput: toLocalDateTimeInput(draft.endTime),
+    updateField: vi.fn(),
+    changeSchedule: vi.fn(),
+    applyQuickDuration: vi.fn().mockResolvedValue(undefined),
+    toggleCheatDetection: vi.fn(),
+  } as unknown as PrepareSettings;
+}
+
+const contest = { id: "e", contestType: "paper_exam", problems: [] } as unknown as ContestDetail;
+
+function Harness({ settings, initial = null, onFocus }: { settings: PrepareSettings; initial?: SettingFocus | null; onFocus?: (focus: SettingFocus | null) => void }) {
+  const [focus, setFocus] = useState<SettingFocus | null>(initial);
+  return <ExamSettingsView contest={contest} paper={null} settings={settings} focus={focus}
+    onFocus={(next) => { setFocus(next); onFocus?.(next); }} />;
+}
+
+const cell = (name: string) => screen.getByRole("button", { name: new RegExp("^" + name) });
+
+it("opens on the setting named in the link", () => {
+  render(<Harness settings={fakeSettings({ attendanceCheckEnabled: true })} initial="attendance" />);
+  expect(cell("QR 簽到簽退")).toHaveAttribute("aria-expanded", "true");
+  expect(screen.getByRole("radiogroup", { name: "簽到佐證照片" })).toBeVisible();
+});
+
+it("focuses one cell at a time", () => {
+  const onFocus = vi.fn();
+  render(<Harness settings={fakeSettings()} onFocus={onFocus} />);
+  fireEvent.click(cell("時段"));
+  expect(onFocus).toHaveBeenLastCalledWith("schedule");
+  expect(screen.getByLabelText("開始時間")).toBeVisible();
+  fireEvent.click(cell("題號"));
+  expect(onFocus).toHaveBeenLastCalledWith("numbering");
+  expect(screen.queryByLabelText("開始時間")).toBeNull();
+  expect(screen.getAllByRole("button", { expanded: true })).toHaveLength(1);
+});
+
+it("shows question marks for an unset window and edits it in place", () => {
+  const settings = fakeSettings({ startTime: "", endTime: "" });
+  render(<Harness settings={settings} initial="schedule" />);
+  expect(within(cell("時段")).getAllByText("??:??")).toHaveLength(2);
+  fireEvent.change(screen.getByLabelText("開始時間"), { target: { value: "2026-10-27T14:00" } });
+  expect(settings.changeSchedule).toHaveBeenCalledWith("startTime", "2026-10-27T14:00");
+  fireEvent.click(screen.getByRole("button", { name: "90 分鐘" }));
+  expect(settings.applyQuickDuration).toHaveBeenCalledWith(90);
+});
+
+it("marks an end before the start on the end field", () => {
+  render(<Harness settings={fakeSettings({ startTime: local(16, 20), endTime: local(13, 20) })} initial="schedule" />);
+  expect(screen.getByLabelText("結束時間")).toHaveAttribute("aria-invalid", "true");
+});
+
+it("toggles a setting from its cell and keeps Webcam under anti-cheat", () => {
+  const settings = fakeSettings();
+  const view = render(<Harness settings={settings} />);
+  fireEvent.click(screen.getByRole("switch", { name: "防作弊監控" }));
+  expect(settings.toggleCheatDetection).toHaveBeenCalledWith(false);
+  fireEvent.click(screen.getByRole("switch", { name: "允許斷線重入" }));
+  expect(settings.updateField).toHaveBeenCalledWith("allowMultipleJoins", true, true);
+  view.unmount();
+  render(<Harness settings={fakeSettings({ cheatDetectionEnabled: false, webcamRequired: false })} />);
+  expect(screen.getByRole("switch", { name: "要求開啟 Webcam" })).toBeDisabled();
+});
+
+it("edits the name, description and rules without placeholders", () => {
+  const settings = fakeSettings();
+  render(<Harness settings={settings} initial="name" />);
+  fireEvent.change(screen.getByRole("textbox", { name: "考試名稱" }), { target: { value: "期末考" } });
+  expect(settings.updateField).toHaveBeenCalledWith("name", "期末考");
+  fireEvent.click(cell("考試規則"));
+  const rules = screen.getByRole("textbox", { name: "考試規則" });
+  expect(rules).not.toHaveAttribute("placeholder");
+  fireEvent.change(rules, { target: { value: "- 禁止交談" } });
+  expect(settings.updateField).toHaveBeenCalledWith("rules", "- 禁止交談");
+});
+
+it("picks the numbering format from its cell", () => {
+  const settings = fakeSettings();
+  render(<Harness settings={settings} initial="numbering" />);
+  fireEvent.click(screen.getByRole("radio", { name: "1. 2. 3." }));
+  expect(settings.updateField).toHaveBeenCalledWith("expandQuestionNumbers", true, true);
+});
+
+it("lets a started exam's cells open but guards the switches", () => {
+  const onAttempt = vi.fn();
+  render(<ExamEditGuard active onAttempt={onAttempt}><Harness settings={fakeSettings()} /></ExamEditGuard>);
+  fireEvent.pointerDown(cell("時段"));
+  fireEvent.click(cell("時段"));
+  expect(onAttempt).not.toHaveBeenCalled();
+  fireEvent.pointerDown(screen.getByRole("switch", { name: "防作弊監控" }));
+  expect(onAttempt).toHaveBeenCalledTimes(1);
+});

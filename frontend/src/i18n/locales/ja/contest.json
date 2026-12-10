@@ -350,7 +350,13 @@
         "shown": "表示",
         "hidden": "非表示",
         "ruleLines": "{{count}} 行",
-        "none": "なし"
+        "none": "なし",
+        "groupTime": "日時",
+        "groupRoom": "受験環境",
+        "groupNotice": "受験者への案内",
+        "required": "必要",
+        "notRequired": "不要",
+        "studentSees": "学生の画面"
       }
     },
     "topBar": {

@@ -112,9 +112,9 @@ function PublishHarness({
   );
 }
 
-const renderPublish = (contest: ContestDetail = exam) =>
+const renderPublish = (contest: ContestDetail = exam, search = "") =>
   render(
-    <MemoryRouter initialEntries={["/classrooms/c1/contest/e/admin/publish"]}>
+    <MemoryRouter initialEntries={["/classrooms/c1/contest/e/admin/publish" + search]}>
       <PublishHarness contest={contest} />
     </MemoryRouter>,
   );
@@ -290,4 +290,19 @@ it("keeps every switch and field off the overview", () => {
   renderPublish({ ...exam, ...future });
   expect(screen.queryByRole("switch")).toBeNull();
   expect(screen.queryByRole("textbox")).toBeNull();
+});
+
+it("shows the exam settings with the same header on the settings view", async () => {
+  renderPublish({ ...exam, ...future }, "?view=settings&focus=rejoin");
+  expect(screen.getByRole("button", { name: "發布考試" })).toBeEnabled();
+  expect(screen.getByRole("switch", { name: "防作弊監控" })).toBeVisible();
+  expect(screen.getByRole("button", { name: /^允許斷線重入/ })).toHaveAttribute("aria-expanded", "true");
+  expect(screen.queryByRole("region", { name: /試卷/ })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: /^時段/ }));
+  await waitFor(() => expect(screen.getByTestId("search")).toHaveTextContent("view=settings&focus=schedule"));
+});
+
+it("ignores a focus it does not know", () => {
+  renderPublish({ ...exam, ...future }, "?view=settings&focus=bogus");
+  expect(screen.queryAllByRole("button", { expanded: true })).toHaveLength(0);
 });

@@ -350,7 +350,13 @@
         "shown": "Shown",
         "hidden": "Hidden",
         "ruleLines": "{{count}} lines",
-        "none": "None"
+        "none": "None",
+        "groupTime": "Time",
+        "groupRoom": "Exam room",
+        "groupNotice": "For students",
+        "required": "Required",
+        "notRequired": "Not required",
+        "studentSees": "Students see"
       }
     },
     "topBar": {
