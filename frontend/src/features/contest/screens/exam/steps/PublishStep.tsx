@@ -1,5 +1,5 @@
 import { useQuestionTypeLabel, type QuestionKind } from "@/shared/ui/questionType";
-import { useCallback, useContext, useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import {
   ArrowRight,
   ChartColumn,
@@ -12,31 +12,16 @@ import {
 } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router-dom";
-import type {
-  AttendancePhotoPolicy,
-  ContestDetail,
-  ExamPaper,
-} from "@/core/entities/contest.entity";
-import { useExamAutoSave } from "@/features/contest/components/admin/examEditor/hooks/useExamAutoSave";
-import { getContestSettingsBackPath } from "@/features/contest/domain/contestAdminPaths";
-import {
-  addDurationToStart,
-  formatExamDuration,
-  fromLocalDateTimeInput,
-  toLocalDateTimeInput,
-} from "@/features/contest/domain/examPublishConfig";
+import type { AttendancePhotoPolicy, ExamPaper } from "@/core/entities/contest.entity";
+import { formatExamDuration } from "@/features/contest/domain/examPublishConfig";
 import { getExamPublishIssueItems } from "@/features/contest/domain/examPublishIssues";
-import { deleteContest, getExamPaper, updateContest } from "@/infrastructure/api/repositories";
+import { getExamPaper } from "@/infrastructure/api/repositories";
 import { ConfirmDialog, ExamTypeIllustration, StatusIndicator } from "@/shared/ui/kit";
 import { CHECK_STATUS } from "@/features/contest/constants/statusTones";
-import { useConfirmModal } from "@/shared/ui/modal";
 import { formatScoreCompact } from "@/shared/utils/scoreFormat";
-import { useContest, useContestAdmin } from "../../../contexts";
 import { examStepPath } from "../../../domain/examLifecycle";
-import { useExamPublishWarning } from "../../../hooks/useExamPublishWarning";
 import type { AdminPanelProps } from "../../../modules/types";
-import { buildAdminPreparationOverview } from "../../admin/panels/adminOverviewDashboard.model";
-import { ExamWorkspaceSlots, useExamBeforeLeave } from "../ExamWorkspaceSlots";
+import { ExamWorkspaceSlots } from "../ExamWorkspaceSlots";
 import {
   buildCodingBreakdown,
   buildPaperBreakdown,
@@ -48,39 +33,8 @@ import {
   type PrepareDrawerMode,
   type PrepareModalOptionField,
 } from "./prepare/PrepareDrawer";
+import { usePrepareSettings, type PublishDraft } from "./prepare/usePrepareSettings";
 import styles from "./prepare/PrepareDashboard.module.scss";
-
-interface PublishDraft {
-  name: string;
-  description: string;
-  rules: string;
-  startTime: string;
-  endTime: string;
-  attendanceCheckEnabled: boolean;
-  attendancePhotoPolicy: AttendancePhotoPolicy;
-  cheatDetectionEnabled: boolean;
-  webcamRequired: boolean;
-  allowMultipleJoins: boolean;
-  scoreboardVisibleDuringContest: boolean;
-  expandQuestionNumbers: boolean;
-}
-
-function toDraft(contest: ContestDetail): PublishDraft {
-  return {
-    name: contest.name || "",
-    description: contest.description || "",
-    rules: contest.rules || "",
-    startTime: contest.startTime || "",
-    endTime: contest.endTime || "",
-    attendanceCheckEnabled: contest.attendanceCheckEnabled ?? false,
-    attendancePhotoPolicy: contest.attendancePhotoPolicy ?? "room",
-    cheatDetectionEnabled: contest.cheatDetectionEnabled ?? false,
-    webcamRequired: contest.webcamRequired ?? false,
-    allowMultipleJoins: contest.allowMultipleJoins ?? false,
-    scoreboardVisibleDuringContest: contest.scoreboardVisibleDuringContest ?? false,
-    expandQuestionNumbers: contest.expandQuestionNumbers ?? false,
-  };
-}
 
 const DIFFICULTY_FALLBACK: Record<string, string> = {
   easy: "Easy",
@@ -96,39 +50,14 @@ export default function PublishStep({ contest }: AdminPanelProps) {
   const navigate = useNavigate();
   const { classroomId = "" } = useParams();
   const requestStep = useContext(ExamWorkspaceSlots)?.requestStep;
-  const { refreshContest } = useContest();
-  const { participants } = useContestAdmin();
-  const { confirm, modalProps } = useConfirmModal();
-  const loadWarning = useExamPublishWarning(contest?.id, contest?.contestType);
-
-  const [draftState, setDraftState] = useState<{ contestId: string; draft: PublishDraft } | null>(
-    () => (contest ? { contestId: contest.id, draft: toDraft(contest) } : null),
-  );
-  if (contest && (!draftState || draftState.contestId !== contest.id)) {
-    setDraftState({ contestId: contest.id, draft: toDraft(contest) });
-  }
-  const draft = draftState?.draft ?? (contest ? toDraft(contest) : null);
+  const settings = usePrepareSettings(contest);
+  const { draft, startInput, endInput, error, busy, erroredFields } = settings;
 
   const [paperState, setPaperState] = useState<{
     contestId: string;
     paper: ExamPaper;
   } | null>(null);
   const [drawer, setDrawer] = useState<PrepareDrawerMode>(null);
-  const [batchSaved, setBatchSaved] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const [startInput, setStartInput] = useState(() =>
-    contest ? toLocalDateTimeInput(contest.startTime) : "",
-  );
-  const [endInput, setEndInput] = useState(() =>
-    contest ? toLocalDateTimeInput(contest.endTime) : "",
-  );
-  const [syncedInputId, setSyncedInputId] = useState(contest?.id ?? "");
-  if (contest && contest.id !== syncedInputId) {
-    setSyncedInputId(contest.id);
-    setStartInput(toLocalDateTimeInput(contest.startTime));
-    setEndInput(toLocalDateTimeInput(contest.endTime));
-  }
 
   const contestId = contest?.id ?? "";
   const isPaper = contest?.contestType === "paper_exam";
@@ -150,24 +79,6 @@ export default function PublishStep({ contest }: AdminPanelProps) {
     };
   }, [contestId, isPaper, contest?.examQuestionsCount]);
 
-  const autoSave = useExamAutoSave({
-    contestId,
-    debounceMs: 900,
-    onSaveSuccess: (field) => {
-      if (["name", "startTime", "endTime", "expandQuestionNumbers"].includes(field)) {
-        void refreshContest();
-      }
-    },
-  });
-
-  const flushSettings = useCallback(async () => {
-    if (!(await autoSave.flushPending())) {
-      throw new Error(t("examWorkspace.saveFailed"));
-    }
-  }, [autoSave, t]);
-
-  useExamBeforeLeave(flushSettings);
-
   if (!contest || !draft) return null;
   const exam = contest;
   const isDraft = exam.status === "draft";
@@ -187,131 +98,9 @@ export default function PublishStep({ contest }: AdminPanelProps) {
       ? buildCodingBreakdown(exam.problems ?? [])
       : { parts: [], count: questionCount, totalScore: 0 };
 
-  const patchDraft = (patch: Partial<PublishDraft>) => {
-    setDraftState((prev) =>
-      prev
-        ? { ...prev, draft: { ...prev.draft, ...patch } }
-        : { contestId: exam.id, draft: { ...toDraft(exam), ...patch } },
-    );
-  };
-
-  const updateField = <K extends keyof PublishDraft>(
-    field: K,
-    value: PublishDraft[K],
-    immediate = false,
-  ) => {
-    setError("");
-    setBatchSaved(false);
-    patchDraft({ [field]: value } as Partial<PublishDraft>);
-    if (immediate) {
-      void autoSave.saveField(field, value);
-    } else {
-      autoSave.debouncedSaveField(field, value);
-    }
-  };
-
-  const handleScheduleChange = (field: "startTime" | "endTime", rawValue: string) => {
-    if (field === "startTime") setStartInput(rawValue);
-    else setEndInput(rawValue);
-
-    const iso = fromLocalDateTimeInput(rawValue);
-    if (iso) {
-      updateField(field, iso);
-    }
-  };
-
-  const applyQuickDuration = async (minutes: number) => {
-    const next = addDurationToStart(draft.startTime, minutes);
-    setError("");
-    setBatchSaved(false);
-    patchDraft(next);
-    setStartInput(toLocalDateTimeInput(next.startTime));
-    setEndInput(toLocalDateTimeInput(next.endTime));
-    try {
-      await autoSave.flushPending();
-      await updateContest(exam.id, next);
-      setBatchSaved(true);
-      await refreshContest();
-    } catch (failure) {
-      setError(
-        failure instanceof Error ? failure.message : t("examWorkspace.saveFailed", "儲存失敗"),
-      );
-    }
-  };
-
-  const toggleStatus = async () => {
-    if (busy || !exam.permissions?.canToggleStatus) return;
-    setBusy(true);
-    setError("");
-    try {
-      await flushSettings();
-      if (isDraft) {
-        const readiness = buildAdminPreparationOverview({
-          contest: { ...exam, startTime: draft.startTime, endTime: draft.endTime },
-          participants,
-        });
-        if (!readiness.canPublish) {
-          setError(t("adminOverview.preparation.blockedBySchedule"));
-          return;
-        }
-        if (
-          !readiness.checklist.some((item) => item.key === "problems" && item.level === "done")
-        ) {
-          const proceed = await confirm({
-            title: t("examWorkspace.publish.emptyTitle"),
-            body: t("adminOverview.preparation.confirm.publishWithoutProblemsBody"),
-            confirmLabel: t("adminOverview.preparation.confirm.publishAnyway"),
-            cancelLabel: tc("button.cancel"),
-          });
-          if (!proceed) return;
-        }
-        const warning = await loadWarning();
-        if (
-          warning &&
-          !(await confirm({
-            title: t("settings.publishCheck.title"),
-            body: warning,
-            confirmLabel: t("adminOverview.preparation.confirm.publishAnyway"),
-            cancelLabel: tc("button.cancel"),
-          }))
-        ) {
-          return;
-        }
-      } else if (
-        !(await confirm({
-          title: t("examWorkspace.publish.retractTitle"),
-          body: t("examWorkspace.publish.retractBody"),
-          confirmLabel: toggleLabel,
-          cancelLabel: tc("button.cancel"),
-          danger: true,
-        }))
-      ) {
-        return;
-      }
-      await updateContest(exam.id, { status: isDraft ? "published" : "draft" });
-      await refreshContest();
-    } catch (failure) {
-      setError(
-        failure instanceof Error
-          ? failure.message
-          : t("adminOverview.actions.publishContestFailed"),
-      );
-    } finally {
-      setBusy(false);
-    }
-  };
-
   const handleDeleteExam = async () => {
     setDrawer(null);
-    const confirmed = await confirm({
-      title: t("settings.confirmDelete"),
-      confirmLabel: tc("button.delete"),
-      cancelLabel: tc("button.cancel"),
-      danger: true,
-    });
-    if (!confirmed) return;
-    await deleteContest(exam.id);
-    navigate(getContestSettingsBackPath(exam.id, exam.boundClassroomId));
+    await settings.deleteExam();
   };
 
   const goCompose = (issueQuestionId?: string) => {
@@ -347,32 +136,19 @@ export default function PublishStep({ contest }: AdminPanelProps) {
         ? "warning"
         : "neutral";
 
-  const erroredFields = Object.entries(autoSave.fieldStates)
-    .filter(([, state]) => state.status === "error")
-    .map(([field]) => field);
-
   let saveStatusNode = null;
-  if (autoSave.globalStatus === "saving") {
+  if (settings.saveStatus === "saving") {
     saveStatusNode = (
       <span className={styles.saveStatus}>{t("examWorkspace.publish.saving", "儲存中…")}</span>
     );
-  } else if (autoSave.globalStatus === "saved" || batchSaved) {
+  } else if (settings.saveStatus === "saved") {
     saveStatusNode = (
       <span className={styles.saveStatus}>{t("examWorkspace.publish.saved", "已儲存")}</span>
     );
   }
 
-  const handleToggleCheatDetection = (checked: boolean) => {
-    if (!checked && draft.webcamRequired) {
-      setError("");
-      setBatchSaved(false);
-      patchDraft({ cheatDetectionEnabled: false, webcamRequired: false });
-      void autoSave.saveField("cheatDetectionEnabled", false);
-      void autoSave.saveField("webcamRequired", false);
-    } else {
-      updateField("cheatDetectionEnabled", checked, true);
-    }
-  };
+  const updateField = settings.updateField;
+  const toggleStatus = settings.toggleStatus;
 
   const handleModalFieldUpdate = (
     field: PrepareModalOptionField,
@@ -382,7 +158,7 @@ export default function PublishStep({ contest }: AdminPanelProps) {
   };
 
   const handleCloseModal = () => {
-    void autoSave.flushPending();
+    void settings.flush().catch(() => {});
     setDrawer(null);
   };
 
@@ -401,7 +177,7 @@ export default function PublishStep({ contest }: AdminPanelProps) {
           <button
             type="button"
             className={`${styles.inlineAction} ${styles.saveRetry}`}
-            onClick={() => erroredFields.forEach((f) => autoSave.retrySave(f))}
+            onClick={settings.retryErrored}
           >
             {t("examWorkspace.editConfirm.retry", "重試")}
           </button>
@@ -809,18 +585,18 @@ export default function PublishStep({ contest }: AdminPanelProps) {
         scoreboardVisibleDuringContest={draft.scoreboardVisibleDuringContest}
         expandQuestionNumbers={draft.expandQuestionNumbers}
         saveStatusNode={saveStatusNode}
-        onScheduleChange={handleScheduleChange}
-        onApplyQuickDuration={applyQuickDuration}
+        onScheduleChange={settings.changeSchedule}
+        onApplyQuickDuration={settings.applyQuickDuration}
         onUpdateText={(field, value) => updateField(field, value)}
-        onToggleCheatDetection={handleToggleCheatDetection}
+        onToggleCheatDetection={settings.toggleCheatDetection}
         onUpdateField={handleModalFieldUpdate}
         onDeleteExam={() => void handleDeleteExam()}
       />
 
       <ConfirmDialog
-        {...modalProps}
-        confirmLabel={modalProps.confirmLabel ?? tc("button.confirm")}
-        cancelLabel={modalProps.cancelLabel ?? tc("button.cancel")}
+        {...settings.confirmModalProps}
+        confirmLabel={settings.confirmModalProps.confirmLabel ?? tc("button.confirm")}
+        cancelLabel={settings.confirmModalProps.cancelLabel ?? tc("button.cancel")}
       />
     </div>
   );
