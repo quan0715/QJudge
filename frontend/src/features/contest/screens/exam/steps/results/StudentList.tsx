@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { formatScoreCompact } from "@/shared/utils/scoreFormat";
 import { AnswerStrip, OutcomeLegend } from "./OutcomeBar";
@@ -18,6 +19,8 @@ export type StudentViewProps = {
   onOpen(studentId: string, order: string[]): void;
   /** Paper exams only: open one answer for grading. */
   onOpenCell?(questionId: string, studentId: string): void;
+  /** What narrows the list, shown at the start of the legend row. */
+  filter?: ReactNode;
 };
 
 function stripLabels(student: ResultsStudent, data: ResultsData) {
@@ -29,12 +32,12 @@ function stripLabels(student: ResultsStudent, data: ResultsData) {
 }
 
 /** One row per student, lowest first: the name, one square per answer, and the total. */
-export function StudentList({ data, maxTotal, coding, appealing, usernames, selected, highlight, onHover, onOpen, onOpenCell }: StudentViewProps) {
+export function StudentList({ data, maxTotal, coding, appealing, usernames, selected, highlight, onHover, onOpen, onOpenCell, filter }: StudentViewProps) {
   const { t } = useTranslation("contest");
   const { students, order } = useStudentOrder(data);
   return (
     <div className={styles.listZone}>
-      <div className={styles.listLegend}><OutcomeLegend /></div>
+      <div className={styles.listLegend} data-list-legend>{filter}<OutcomeLegend /></div>
       <ol className={styles.list} data-results-list>
         {students.map((student, index) => {
           const outcomes = studentOutcomes(student.id, data);

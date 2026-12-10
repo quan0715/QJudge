@@ -54,6 +54,12 @@ it("lets go of the column when one of its blocks is picked again", () => {
   expect(props.onSelectColumn).toHaveBeenCalledWith(null);
 });
 
+it("lets go of the column when the blank plot is clicked", () => {
+  const { container, props } = renderStack({ selectedColumn: 18 });
+  fireEvent.click(container.querySelector("svg") as SVGElement);
+  expect(props.onSelectColumn).toHaveBeenCalledWith(null);
+});
+
 it("marks the picked column and fades the blocks outside it", () => {
   renderStack({ selectedColumn: 18 });
   expect(screen.getByRole("button", { name: "學生 a · 125" })).toHaveAttribute("data-out", "true");

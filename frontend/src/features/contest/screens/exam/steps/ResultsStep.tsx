@@ -190,13 +190,12 @@ export default function ResultsStep({ contest, contestId }: AdminPanelProps) {
   // Keyed by the view, so the list below slides in with the chart when the dashboard switches.
   function lower() {
     return <div key={view} className={styles.slide} data-slide={view === "students" ? "back" : undefined}>
-      {view === "students" && column !== null && (
+      {view === "students" ? <StudentList {...studentProps} filter={column === null ? undefined : (
         <div role="status" aria-label={t("examWorkspace.results.columnFilter")} className={styles.columnFilter}>
           <span>{columnNote(column, listed.students.length)}</span>
           <button type="button" onClick={() => setColumn(null)}>{tc("button.clear")}</button>
         </div>
-      )}
-      {view === "students" ? <StudentList {...studentProps} /> : <QuestionTiles {...questionProps} />}
+      )} /> : <QuestionTiles {...questionProps} />}
     </div>;
   }
 

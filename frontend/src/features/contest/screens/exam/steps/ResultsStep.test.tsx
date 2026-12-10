@@ -264,6 +264,7 @@ it("narrows the student list to the score column picked in the chart and clears 
   fireEvent.click(within(hero).getByRole("button", { name: /學生 7/ }));
   const filter = screen.getByRole("status", { name: "examWorkspace.results.columnFilter" });
   expect(filter).toHaveTextContent(/columnPeople/);
+  expect(filter.closest("[data-list-legend]")).not.toBeNull();
   expect(openStudent).not.toHaveBeenCalled();
   expect(screen.getByRole("button", { name: "學生 7" }).closest("li")).toBeInTheDocument();
   fireEvent.click(within(filter).getByRole("button", { name: "button.clear" }));

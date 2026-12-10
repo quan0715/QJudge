@@ -78,7 +78,9 @@ export function UnitStack({ items, step, ticks, average, highlight, selectedColu
 
   return (
     <div role="figure" aria-label={label} className={styles.figure}>
-      <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className={styles.chart} data-dim={dim || undefined} data-split={split || undefined}>
+      {/* A click on the blank plot lets go of the picked column; blocks stop their own clicks. */}
+      <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className={styles.chart} data-dim={dim || undefined} data-split={split || undefined}
+        onClick={() => { if (selectedColumn !== null) onSelectColumn(null); }}>
         {[0.25, 0.5, 0.75, 1].map((share) => {
           const y = BASE - (BASE - TOP) * share;
           return <line key={share} x1={LEFT} x2={RIGHT} y1={y} y2={y} className={styles.grid} />;
@@ -106,7 +108,7 @@ export function UnitStack({ items, step, ticks, average, highlight, selectedColu
               aria-pressed={spot.column === selectedColumn}
               data-out={(selectedColumn !== null && spot.column !== selectedColumn) || undefined}
               data-hl={highlight === item.id || undefined} data-below={(average && item.rate < average.rate) || undefined}
-              onClick={() => pick(item.id)} onKeyDown={(event) => keyDown(event, item.id)}
+              onClick={(event) => { event.stopPropagation(); pick(item.id); }} onKeyDown={(event) => keyDown(event, item.id)}
               onMouseEnter={() => onHover(item.id)} onMouseLeave={() => onHover(null)}
               onFocus={() => onHover(item.id)} onBlur={() => onHover(null)}>
               <title>{item.title}</title>

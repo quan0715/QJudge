@@ -320,8 +320,14 @@ $ease-out: cubic-bezier(0.2, 0, 0, 1);
 
 .listLegend {
   display: flex;
-  justify-content: flex-end;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 24px;
   padding: 0 16px 12px;
+
+  > :last-child {
+    margin-inline-start: auto;
+  }
 }
 
 /* The name opens the student; the row around it does too, for the pointer. */
