@@ -224,14 +224,3 @@ it("keeps a preview's page in its link, both ways", () => {
   expect(screen.getByRole("heading", { name: "review" })).toBeInTheDocument();
 });
 
-it("offers no way out of a preview framed on the teacher's page", () => {
-  window.name = "qjudge-exam-preview";
-  render(
-    <MemoryRouter initialEntries={["/"]}>
-      <Routes><Route path="/" element={<ExamWorkspaceShell preview><input aria-label="答案" /></ExamWorkspaceShell>} /></Routes>
-    </MemoryRouter>,
-  );
-  expect(screen.queryByRole("button", { name: "返回課程" })).toBeNull();
-  expect(screen.queryByRole("button", { name: "帳號設定" })).toBeNull();
-  window.name = "";
-});

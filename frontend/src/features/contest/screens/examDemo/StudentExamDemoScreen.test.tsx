@@ -33,14 +33,11 @@ vi.mock("@/shared/ui/problem", () => ({
 }));
 
 vi.mock("../../components/exam/PaperExamCore", () => ({
-  PaperExamCore: ({ items, renderItem, overviewLabel, onSelectOverview }: {
+  PaperExamCore: ({ items, renderItem }: {
     items: Array<unknown>;
     renderItem: (item: unknown, index: number, mode: "single") => React.ReactNode;
-    overviewLabel?: string;
-    onSelectOverview?: () => void;
   }) => (
     <div data-testid="paper-exam-preview">
-      {onSelectOverview && <button type="button" onClick={onSelectOverview}>{overviewLabel}</button>}
       {items[0] ? renderItem(items[0], 0, "single") : null}
     </div>
   ),
@@ -156,17 +153,6 @@ describe("StudentExamDemoScreen", () => {
     renderScreen();
 
     expect(await screen.findByTestId("paper-exam-preview")).toBeInTheDocument();
-  });
-
-  it("offers no way back to the teacher's page from a preview framed on it", async () => {
-    mocks.getContest.mockResolvedValue(buildContest("paper_exam"));
-    mocks.getExamPaper.mockResolvedValue({ questions: [], groups: [], sections: [], blocks: [] });
-    mocks.getContestProblem.mockResolvedValue(codingProblem);
-    window.name = "qjudge-exam-preview";
-    renderScreen();
-    expect(await screen.findByTestId("paper-exam-preview")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /返回/ })).toBeNull();
-    window.name = "";
   });
 
   it("renders the shared stem and consecutive labels for an expanded question group", async () => {

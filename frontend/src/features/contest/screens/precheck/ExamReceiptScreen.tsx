@@ -15,7 +15,6 @@ import {
 import { getClassroomBackPath } from "../../domain/contestAdminPaths";
 import { ExamPreferences, ExamStepTitle } from "./ExamEntryPresentation";
 import styles from "./ExamPrecheck.module.scss";
-import { isInExamPreviewFrame } from "../../components/preview/previewFrame";
 
 export default function ExamReceiptScreen({ preview = false }: { preview?: boolean } = {}) {
   const { t } = useTranslation("contest");
@@ -55,11 +54,9 @@ export default function ExamReceiptScreen({ preview = false }: { preview?: boole
               <p>{contest?.name}</p>
               {preview ? (
                 <div style={{ display: "flex", flexWrap: "wrap", gap: "0.75rem" }}>
-                  {!isInExamPreviewFrame() && (
-                    <Button kind="tertiary" renderIcon={ArrowRight} onClick={() => navigate(preparePath, { replace: true })}>
-                      {t("examWorkspace.prepare.backToPrepare", "返回準備頁")}
-                    </Button>
-                  )}
+                  <Button kind="tertiary" renderIcon={ArrowRight} onClick={() => navigate(preparePath, { replace: true })}>
+                    {t("examWorkspace.prepare.backToPrepare", "返回準備頁")}
+                  </Button>
                   {classroomId && contestId && (
                     <Button
                       kind="ghost"

@@ -43,22 +43,4 @@ describe("submitted exam receipt", () => {
     expect(screen.getByRole("button", { name: "返回準備頁" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "重新體驗流程" })).toBeInTheDocument();
   });
-
-  it("keeps a preview framed on the teacher's page inside the preview", () => {
-    window.name = "qjudge-exam-preview";
-    vi.mocked(useContest).mockReturnValue({
-      contest: { name: "Draft midterm", examStatus: "not_started" },
-      loading: false,
-    } as ReturnType<typeof useContest>);
-    render(
-      <MemoryRouter initialEntries={["/classrooms/r/contest/e/exam-preview/submitted"]}>
-        <Routes>
-          <Route path="/classrooms/:classroomId/contest/:contestId/exam-preview/submitted" element={<ExamReceiptScreen preview />} />
-        </Routes>
-      </MemoryRouter>,
-    );
-    expect(screen.queryByRole("button", { name: "返回準備頁" })).toBeNull();
-    expect(screen.getByRole("button", { name: "重新體驗流程" })).toBeInTheDocument();
-    window.name = "";
-  });
 });

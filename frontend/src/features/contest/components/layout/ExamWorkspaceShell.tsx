@@ -18,7 +18,6 @@ import { ExamHelpButton } from "./ExamHelpButton";
 import { ExamWorkspaceIcon, type ExamWorkspaceIconName } from "./ExamWorkspaceIcon";
 import { ExamWorkspacePanels, type ExamWorkspacePage } from "./ExamWorkspacePanels";
 import styles from "./ExamWorkspaceShell.module.scss";
-import { isInExamPreviewFrame } from "../preview/previewFrame";
 
 interface ExamWorkspaceShellProps {
   children: ReactNode;
@@ -114,8 +113,7 @@ export function ExamWorkspaceShell({ children, preview = false, dashboard = fals
     : t("workspace.header.collapseList", "收合題目列表");
 
   // Only a proctored attempt in progress keeps the student inside the exam.
-  const framed = isInExamPreviewFrame();
-  const canLeave = (preview && !framed) || (!preview && !(contest?.cheatDetectionEnabled && shouldLockContestWorkspaceNavigation(contest)));
+  const canLeave = preview || !(contest?.cheatDetectionEnabled && shouldLockContestWorkspaceNavigation(contest));
   const handleLeave = () => {
     if (preview && isFullscreen()) {
       void exitFullscreen().catch(() => {});
@@ -160,7 +158,7 @@ export function ExamWorkspaceShell({ children, preview = false, dashboard = fals
 
   // Settings only, so language and theme change without leaving the exam; the full menu
   // panel is anchored to the top-right header and would open far from the rail.
-  const accountMenu = framed ? null : <UserMenu settingsOnly />;
+  const accountMenu = <UserMenu settingsOnly />;
 
   const rail = entries.map(({ id, label, icon }) => (
     <ExamIconButton
