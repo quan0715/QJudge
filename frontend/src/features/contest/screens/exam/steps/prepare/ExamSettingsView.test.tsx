@@ -61,7 +61,20 @@ it("edits each setting in place, with its value shown only once", () => {
   expect(screen.queryByText("1 行")).toBeNull();
   expect(screen.getByRole("radiogroup", { name: "簽到佐證照片" })).toBeVisible();
   expect(screen.getByRole("radiogroup", { name: "題號" })).toBeVisible();
-  expect(screen.queryByRole("button", { expanded: false })).toBeNull();
+});
+
+it("keeps the long rules folded to their first line until the teacher opens them", () => {
+  const onFocus = vi.fn();
+  render(<Harness settings={fakeSettings({ rules: "- 禁止交談\n- 關手機" })} onFocus={onFocus} />);
+  const fold = screen.getByRole("button", { name: /^考試規則/ });
+  expect(fold).toHaveAttribute("aria-expanded", "false");
+  expect(fold).toHaveTextContent("- 禁止交談");
+  expect(screen.queryByRole("textbox", { name: "考試規則" })).toBeNull();
+  fireEvent.click(fold);
+  expect(onFocus).toHaveBeenLastCalledWith("rules");
+  expect(screen.getByRole("textbox", { name: "考試規則" })).toHaveValue("- 禁止交談\n- 關手機");
+  fireEvent.click(screen.getByRole("button", { name: /^考試規則/ }));
+  expect(screen.queryByRole("textbox", { name: "考試規則" })).toBeNull();
 });
 
 it("opens the calendar for the endpoint the teacher picks", () => {
@@ -72,8 +85,8 @@ it("opens the calendar for the endpoint the teacher picks", () => {
   fireEvent.click(screen.getByRole("button", { name: /^結束時間/ }));
   expect(onFocus).toHaveBeenLastCalledWith("schedule");
   expect(screen.getByRole("grid", { name: "結束時間" })).toBeVisible();
-  fireEvent.focus(screen.getByRole("textbox", { name: "考試規則" }));
-  expect(onFocus).toHaveBeenLastCalledWith("rules");
+  fireEvent.focus(screen.getByRole("textbox", { name: "考試說明" }));
+  expect(onFocus).toHaveBeenLastCalledWith("description");
   expect(screen.queryByRole("grid")).toBeNull();
 });
 
@@ -128,6 +141,9 @@ it("edits the name, description and rules without placeholders", () => {
   render(<Harness settings={settings} />);
   fireEvent.change(screen.getByRole("textbox", { name: "考試名稱" }), { target: { value: "期末考" } });
   expect(settings.updateField).toHaveBeenCalledWith("name", "期末考");
+  fireEvent.change(screen.getByRole("textbox", { name: "考試說明" }), { target: { value: "帶計算機" } });
+  expect(settings.updateField).toHaveBeenCalledWith("description", "帶計算機");
+  fireEvent.click(screen.getByRole("button", { name: /^考試規則/ }));
   const rules = screen.getByRole("textbox", { name: "考試規則" });
   expect(rules).not.toHaveAttribute("placeholder");
   fireEvent.change(rules, { target: { value: "- 禁止交談" } });
@@ -166,7 +182,7 @@ it("keeps a tab the teacher picked until another setting is touched", () => {
   render(<Harness settings={fakeSettings()} initial="name" />);
   fireEvent.click(screen.getByRole("tab", { name: "作答" }));
   expect(screen.getByRole("tab", { name: "作答" })).toHaveAttribute("aria-selected", "true");
-  fireEvent.focus(screen.getByRole("textbox", { name: "考試規則" }));
+  fireEvent.focus(screen.getByRole("textbox", { name: "考試說明" }));
   expect(screen.getByRole("tab", { name: "進場" })).toHaveAttribute("aria-selected", "true");
 });
 

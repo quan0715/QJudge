@@ -1,7 +1,7 @@
 // The page fills the step; the settings scroll on their own while the preview stays in view.
 .page {
   display: grid;
-  grid-template-columns: minmax(320px, 440px) minmax(0, 1fr);
+  grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
   height: 100%;
   min-height: 0;
   border-top: 1px solid var(--qj-border);
@@ -226,4 +226,55 @@
   min-height: 0;
   overflow: hidden;
   background: var(--qj-surface-muted);
+}
+
+.fold {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px var(--qj-space-3);
+  align-items: center;
+  width: 100%;
+  padding: 0;
+  font: inherit;
+  text-align: left;
+  color: var(--qj-text);
+  background: none;
+  border: 0;
+  cursor: pointer;
+
+  .cellLabel {
+    grid-column: 1;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--qj-focus);
+    outline-offset: 2px;
+  }
+}
+
+.foldPreview {
+  grid-column: 1;
+  overflow: hidden;
+  font-size: 14px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+
+  &[data-off] {
+    color: var(--qj-text-muted);
+  }
+}
+
+.foldIcon {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  color: var(--qj-text-secondary);
+  transition: transform 120ms ease;
+
+  .fold[aria-expanded="true"] & {
+    transform: rotate(180deg);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
 }

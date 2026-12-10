@@ -19,6 +19,7 @@ export {
   DialogTitle,
 } from "./Dialog";
 export { TextArea, TextInput } from "./TextField";
+export { InlineText } from "./InlineText";
 export { Select } from "./Select";
 export { Calendar } from "./Calendar";
 export { AppShell, AppShellMenuButton, AppShellSecondary, AppShellSidePanel } from "./AppShell";

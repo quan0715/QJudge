@@ -2,7 +2,8 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ContestDetail } from "@/core/entities/contest.entity";
 import { computeExamDurationMinutes, formatExamDuration } from "@/features/contest/domain/examPublishConfig";
-import { TextArea, TextInput } from "@/shared/ui/kit";
+import { ChevronDown } from "@carbon/icons-react";
+import { InlineText, TextArea } from "@/shared/ui/kit";
 import { changedSetting, previewPageFor, type PreviewPage, type SettingFocus } from "./prepareModel";
 import { ScheduleEditor } from "./ScheduleEditor";
 import { SettingCell } from "./SettingCell";
@@ -10,6 +11,8 @@ import { StudentPreview } from "./StudentPreview";
 import type { PrepareSettings } from "./usePrepareSettings";
 import styles from "./ExamSettings.module.scss";
 
+
+const noop = () => {};
 
 type ExamSettingsViewProps = {
   contest: ContestDetail;
@@ -41,6 +44,9 @@ export function ExamSettingsView({ contest, settings, focus, onFocus }: ExamSett
   const path = (key: string, fallback: string, options?: Record<string, unknown>) => t("examWorkspace.prepare.path." + key, fallback, options);
   const focusProps = (key: SettingFocus) => ({ focused: focus === key, onFocus: () => { if (focus !== key) onFocus(key); } });
 
+  const rulesLabel = t("examWorkspace.publish.rules", "考試規則");
+  const rulesOpen = focus === "rules";
+  const firstRule = draft.rules.split("\n").find((line) => line.trim())?.trim();
   const minutes = computeExamDurationMinutes(draft.startTime, draft.endTime);
   const invalid = minutes !== null && minutes <= 0;
   const segment = <T,>(label: string, options: { value: T; label: string }[], current: T, onPick: (value: T) => void) => (
@@ -59,17 +65,23 @@ export function ExamSettingsView({ contest, settings, focus, onFocus }: ExamSett
         <section aria-labelledby="settings-notice">
           <h2 id="settings-notice" className={styles.group}>{path("groupNotice", "學生須知")}</h2>
           <div className={styles.cells}>
-            <SettingCell wide label={t("examWorkspace.publish.name", "考試名稱")} {...focusProps("name")}>
-              <TextInput hideLabel label={t("examWorkspace.publish.name", "考試名稱")} value={draft.name}
-                onChange={(event) => set("name", event.target.value)} />
+            <SettingCell wide hideLabel label={t("examWorkspace.publish.name", "考試名稱")} focused={focus === "name" || focus === "description"} onFocus={noop}>
+              <InlineText variant="title" label={t("examWorkspace.publish.name", "考試名稱")} value={draft.name}
+                onFocus={focusProps("name").onFocus} onChange={(value) => set("name", value)} />
+              <InlineText multiline label={t("examWorkspace.publish.description", "考試說明")} value={draft.description}
+                onFocus={focusProps("description").onFocus} onChange={(value) => set("description", value)} />
             </SettingCell>
-            <SettingCell wide label={t("examWorkspace.publish.description", "考試說明")} {...focusProps("description")}>
-              <TextArea hideLabel label={t("examWorkspace.publish.description", "考試說明")} rows={3} value={draft.description}
-                onChange={(event) => set("description", event.target.value)} />
-            </SettingCell>
-            <SettingCell wide label={t("examWorkspace.publish.rules", "考試規則")} {...focusProps("rules")}>
-              <TextArea hideLabel label={t("examWorkspace.publish.rules", "考試規則")} rows={8} value={draft.rules}
-                onChange={(event) => set("rules", event.target.value)} />
+            <SettingCell wide hideLabel label={rulesLabel} focused={rulesOpen} onFocus={noop}>
+              <button type="button" data-navigation="" className={styles.fold} aria-expanded={rulesOpen}
+                onClick={() => onFocus(rulesOpen ? null : "rules")}>
+                <span className={styles.cellLabel}>{rulesLabel}</span>
+                {!rulesOpen && <span className={styles.foldPreview} data-off={!firstRule || undefined}>{firstRule || path("none", "沒有")}</span>}
+                <ChevronDown size={16} aria-hidden="true" className={styles.foldIcon} />
+              </button>
+              {rulesOpen && (
+                <TextArea hideLabel label={rulesLabel} rows={10} value={draft.rules}
+                  onChange={(event) => set("rules", event.target.value)} />
+              )}
             </SettingCell>
           </div>
         </section>
