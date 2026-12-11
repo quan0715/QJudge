@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>交卷確認 · QJudge Edu</title>
+</head>
+<body style="margin:0;background:#f3f5f8;color:#18212f;font-family:Arial,'PingFang TC','Microsoft JhengHei',sans-serif">
+  <div style="display:none;max-height:0;overflow:hidden">「{{ exam }}」已交卷，作答副本已隨信附上。</div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f5f8">
+    <tr><td align="center" style="padding:32px 14px">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;text-align:left;background:#fff;border:1px solid #dee4ec;border-radius:14px">
+        <tr><td style="padding:26px 7%;border-bottom:1px solid #e8ecf1;font-size:21px;font-weight:bold;letter-spacing:-0.6px">
+          QJudge <span style="color:#1459cc">Edu</span>
+        </td></tr>
+        <tr><td style="padding:32px 7% 34px">
+          <span style="color:#116843;background:#e6f6ee;border-radius:16px;padding:6px 12px;font-size:14px;font-weight:bold">✓ &nbsp;已交卷</span>
+          <h1 style="margin:20px 0 6px;font-size:25px;line-height:1.45;overflow-wrap:anywhere">{{ exam }}</h1>
+          <p style="margin:0;color:#536173;font-size:14px;line-height:1.7">交卷時間 &nbsp; {{ submitted }}</p>
+          <p style="margin:24px 0 14px;font-size:16px;line-height:1.8">你的作答已儲存。請下載隨信附上的 PDF 留存，也可以回到考試頁面查看作答紀錄。</p>
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f5f7fa;border-radius:8px">
+            <tr><td style="padding:16px;font-size:15px;font-weight:bold"><span style="font-size:12px;color:#a62e2e;border:1px solid #efc7c7;padding:4px 6px;border-radius:4px">PDF</span> &nbsp; QJudge-作答副本.pdf</td></tr>
+          </table>
+          <p style="margin:28px 0 0"><a href="{{ url }}" style="display:inline-block;border-radius:7px;background:#1459cc;color:#fff;padding:14px 22px;text-decoration:none;font-size:15px;font-weight:bold">回到考試頁面 &nbsp; →</a></p>
+        </td></tr>
+        <tr><td style="padding:18px 7%;border-top:1px solid #e8ecf1;color:#667385;font-size:13px;line-height:1.7">這是 QJudge Edu 自動寄出的信件，請勿直接回覆。</td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>
