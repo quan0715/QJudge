@@ -279,6 +279,14 @@ it("splits the page into three tabs, opening on the exam settings", () => {
   expect(screen.getByTestId("search")).toHaveTextContent("tab=paper");
 });
 
+it("omits standings from flexible exam settings and the publication summary", () => {
+  renderPublish({ ...exam, ...future, contestType: "coding", individualDurationMinutes: 3 });
+  expect(part("彈性時段")).toBeVisible();
+  expect(screen.queryByRole("switch", { name: /排行榜/ })).toBeNull();
+  fireEvent.click(tab("發布確認"));
+  expect(within(panel()).queryByText(/排行榜/)).toBeNull();
+});
+
 it("edits the exam settings in place, with nothing to fold or number", () => {
   renderPublish({ ...exam, ...future });
   expect(within(panel()).getAllByRole("region").map((region) => within(region).getByRole("heading").textContent))

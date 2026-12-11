@@ -190,9 +190,11 @@ export function VenueCells({ draft, settings }: { draft: PublishDraft; settings:
       <SettingCell label={t("settings.allowMultipleJoins", "允許斷線重入")}
         description={hint("rejoinHint", "開啟後，學生重整或更換裝置仍可接續原本作答進度；關閉則為單次鎖定。")}
         toggle={{ checked: draft.allowMultipleJoins, onChange: (checked) => set("allowMultipleJoins", checked, true) }} />
-      <SettingCell wide label={t("examWorkspace.publish.scoreboard", "考中顯示排行榜")}
-        description={hint("scoreboardHint", "作答尚未結束前就公開即時排名；正式考建議關閉以免影響考生。")}
-        toggle={{ checked: draft.scoreboardVisibleDuringContest, onChange: (checked) => set("scoreboardVisibleDuringContest", checked, true) }} />
+      {!draft.individualDurationMinutes && (
+        <SettingCell wide label={t("examWorkspace.publish.scoreboard", "考中顯示排行榜")}
+          description={hint("scoreboardHint", "作答尚未結束前就公開即時排名；正式考建議關閉以免影響考生。")}
+          toggle={{ checked: draft.scoreboardVisibleDuringContest, onChange: (checked) => set("scoreboardVisibleDuringContest", checked, true) }} />
+      )}
     </div>
   );
 }
@@ -208,8 +210,10 @@ export function VenueSummary({ draft }: { draft: PublishDraft }) {
     { key: "webcam", label: t("settings.anticheat.requireWebcam", "要求開啟 Webcam"), on: draft.cheatDetectionEnabled && draft.webcamRequired },
     { key: "attendance", label: t("settings.attendanceCheck.label", "QR 簽到簽退"), on: draft.attendanceCheckEnabled, detail: photo },
     { key: "rejoin", label: t("settings.allowMultipleJoins", "允許斷線重入"), on: draft.allowMultipleJoins },
-    { key: "scoreboard", label: t("examWorkspace.publish.scoreboard", "考中顯示排行榜"), on: draft.scoreboardVisibleDuringContest },
   ];
+  if (!draft.individualDurationMinutes) {
+    settings.push({ key: "scoreboard", label: t("examWorkspace.publish.scoreboard", "考中顯示排行榜"), on: draft.scoreboardVisibleDuringContest });
+  }
   return (
     <ul className={styles.toggles}>
       {settings.map((item) => (

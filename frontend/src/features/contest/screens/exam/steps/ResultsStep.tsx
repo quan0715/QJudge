@@ -178,7 +178,8 @@ export default function ResultsStep({ contest, contestId }: AdminPanelProps) {
   const selectedStudent = searchParams.get("student");
   const detailIndex = data.questions.findIndex((question) => question.id === openQuestion);
   const questionProps = { questions: data.questions, data, openId: openQuestion, highlight, onHover: setHighlight, onOpen: setOpenQuestion };
-  const studentProps = { data: listed, maxTotal, coding: !isPaper, appealing, usernames, selected: selectedStudent, highlight, onHover: setHighlight,
+  const ranked = !isPaper && !contest.individualDurationMinutes;
+  const studentProps = { data: listed, maxTotal, coding: ranked, appealing, usernames, selected: selectedStudent, highlight, onHover: setHighlight,
     onOpen: openStudent, onOpenCell: openCell };
 
   const views: HeroView[] = PERSPECTIVES.map((item) => ({
@@ -227,7 +228,7 @@ export default function ResultsStep({ contest, contestId }: AdminPanelProps) {
     {page === "table" ? (
       <section className={styles.lower} aria-busy={loading || undefined}>
         {loading ? <StudentListSkeleton /> : (
-          <ResultsHeat data={data} ranked={!isPaper} appealing={appealing} selected={selectedStudent}
+          <ResultsHeat data={data} ranked={ranked} appealing={appealing} selected={selectedStudent}
             highlight={highlight} onHover={setHighlight} onOpenQuestion={setOpenQuestion}
             onOpenStudent={(studentId) => openStudent(studentId)} onOpenCell={openCell} />
         )}

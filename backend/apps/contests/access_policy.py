@@ -215,7 +215,8 @@ class ContestAccessPolicy(permissions.BasePermission):
 
     def _check_context_conditions(self, contest, user, role, action, request):
         """Check context-specific conditions (scoreboard settings, exam status, etc.)."""
-        if action == 'standings' and not can_view_scoreboard(contest, role):
+        # Teachers use the same endpoint for the unranked coding results grid.
+        if action == 'standings' and role == 'participant' and not can_view_scoreboard(contest, role):
             return self._get_error_response(
                 action, ErrorCodes.SCOREBOARD_HIDDEN, 'Scoreboard is not visible'
             )

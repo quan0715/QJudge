@@ -142,7 +142,7 @@ def test_standings_visibility_after_exam(role, minutes, visible):
     request = Mock()
     view = Mock(action="standings")
     with patch("apps.contests.access_policy.get_contest_scope_role", return_value=role):
-        assert ContestAccessPolicy().has_object_permission(request, view, contest) is visible
+        assert ContestAccessPolicy().has_object_permission(request, view, contest) is (visible or role == "owner")
     with patch("apps.contests.permissions.get_contest_scope_role", return_value=role):
         assert get_contest_permissions(request.user, contest)["can_view_full_scoreboard"] is visible
 

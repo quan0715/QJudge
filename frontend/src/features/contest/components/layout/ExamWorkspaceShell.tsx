@@ -71,7 +71,7 @@ export function ExamWorkspaceShell({ children, preview = false, dashboard = fals
   const reviewSlot = useMemo(() => ({ target: recordsTarget, actionsTarget: reviewActionsTarget, setHasRecords, openReview: () => setPage("review") }), [recordsTarget, reviewActionsTarget, setPage]);
 
   // Same rule as the formal overview: live scoreboard, or the full board after the exam when permitted.
-  const canSeeStandings = contest?.contestType === "coding" && (
+  const canSeeStandings = contest?.contestType === "coding" && !contest.individualDurationMinutes && (
     !!contest.scoreboardVisibleDuringContest ||
     (!preview && isContestParticipant(contest) && resolveStudentContestPhase(contest) === "after" && !!contest.permissions?.canViewFullScoreboard)
   );
