@@ -1,5 +1,5 @@
-import { useMemo, useState, type ReactNode } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { ExamShell } from "@/shared/layout/ExamShell";
 import { usePageHeaderActionsSlot } from "@/features/app/contexts/PageHeaderActionsContext";
@@ -36,6 +36,8 @@ interface RailEntry {
   icon: ExamWorkspaceIconName;
 }
 
+const PAGES: readonly ExamWorkspacePage[] = ["overview", "questions", "announcements", "review", "standings"];
+
 export function ExamWorkspaceShell({ children, preview = false, dashboard = false }: ExamWorkspaceShellProps) {
   const { t } = useTranslation("contest");
   const { contest } = useContest();
@@ -44,13 +46,28 @@ export function ExamWorkspaceShell({ children, preview = false, dashboard = fals
   const { classroomId, contestId } = useParams();
   const headerActions = usePageHeaderActionsSlot();
   const contestPath = `/classrooms/${classroomId}/contest/${contestId}`;
-  const [page, setPage] = useState<ExamWorkspacePage>(dashboard ? "overview" : "questions");
+  const [searchParams, setSearchParams] = useSearchParams();
+  // A preview keeps its page in the link, so the teacher's settings page can read and set it.
+  const named = preview ? searchParams.get("page") : null;
+  const linkedPage = named && PAGES.includes(named as ExamWorkspacePage) ? (named as ExamWorkspacePage) : null;
+  const [localPage, setLocalPage] = useState<ExamWorkspacePage>(dashboard ? "overview" : "questions");
+  const page = linkedPage ?? localPage;
+  const setPage = useCallback((next: ExamWorkspacePage) => {
+    setLocalPage(next);
+    if (preview) {
+      setSearchParams((current) => {
+        const updated = new URLSearchParams(current);
+        updated.set("page", next);
+        return updated;
+      }, { replace: true });
+    }
+  }, [preview, setSearchParams]);
   const [listCollapsed, setListCollapsed] = useState(isNarrowViewport);
 
   const [recordsTarget, setRecordsTarget] = useState<HTMLElement | null>(null);
   const [reviewActionsTarget, setReviewActionsTarget] = useState<HTMLElement | null>(null);
   const [hasRecords, setHasRecords] = useState(false);
-  const reviewSlot = useMemo(() => ({ target: recordsTarget, actionsTarget: reviewActionsTarget, setHasRecords, openReview: () => setPage("review") }), [recordsTarget, reviewActionsTarget]);
+  const reviewSlot = useMemo(() => ({ target: recordsTarget, actionsTarget: reviewActionsTarget, setHasRecords, openReview: () => setPage("review") }), [recordsTarget, reviewActionsTarget, setPage]);
 
   // Same rule as the formal overview: live scoreboard, or the full board after the exam when permitted.
   const canSeeStandings = contest?.contestType === "coding" && (

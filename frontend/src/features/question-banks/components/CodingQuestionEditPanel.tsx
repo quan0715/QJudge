@@ -6,7 +6,6 @@ import { updateQuestion } from "@/infrastructure/api/repositories/questionBank.r
 import { ProblemEditProvider, useProblemEdit } from "@/features/problems/contexts/ProblemEditContext";
 import CodingProblemEditor from "@/features/problems/components/codingEditor/CodingProblemEditor";
 import type { ProblemFormSchema } from "@/features/problems/forms/problemFormSchema";
-import { MarkdownEditorProvider } from "@/shared/ui/markdown/markdownEditor";
 import { GlobalSaveStatus } from "@/shared/ui/autoSave";
 import { bankQuestionToForm, bankQuestionFormPayload } from "../forms/codingQuestionForm";
 
@@ -31,7 +30,7 @@ export interface CodingQuestionEditPanelProps {
 
 export default function CodingQuestionEditPanel({ bankId, question, onSaved }: CodingQuestionEditPanelProps) {
   const methods = useForm<ProblemFormSchema>({ defaultValues: bankQuestionToForm(question) });
-  return <MarkdownEditorProvider>
+  return (
     <FormProvider {...methods}>
       <ProblemEditProvider
         target={`bank:${bankId}:${question.bankItemId}`}
@@ -42,5 +41,5 @@ export default function CodingQuestionEditPanel({ bankId, question, onSaved }: C
         <CodingProblemEditor showTags={false} />
       </ProblemEditProvider>
     </FormProvider>
-  </MarkdownEditorProvider>;
+  );
 }

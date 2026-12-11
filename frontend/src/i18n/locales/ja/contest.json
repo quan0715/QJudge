@@ -1,7 +1,6 @@
 {
   "examWorkspace": {
     "publish": {
-      "previewRules": "ルールをプレビュー",
       "retract": "公開を取り消す",
       "retractTitle": "試験の公開を取り消しますか？",
       "retractBody": "学生はこの試験を閲覧できなくなります。",
@@ -54,7 +53,6 @@
         "days": "{{days}} 日",
         "daysHours": "{{days}} 日 {{hours}} 時間"
       },
-      "quickDuration": "{{minutes}} 分",
       "attendanceHint": "受験前に教室の QR コードをスキャンして写真チェックインを行う必要があります。",
       "proctorHint": "全画面・マルチモニター・画面共有を確認し、画面離脱を記録します。",
       "webcamHint": "画面共有に加えて Web カメラ映像も確認・記録します。",
@@ -293,12 +291,111 @@
       "stateVisible": "表示",
       "stateHidden": "非表示",
       "webcamShort": "Webcam 必須",
-      "done": "完了",
       "difficulty": {
         "easy": "Easy",
         "medium": "Medium",
         "hard": "Hard",
         "unset": "未設定"
+      },
+      "path": {
+        "edit": "変更",
+        "schedule": "日時",
+        "rules": "試験ルール",
+        "countdownDays": "{{days}} 日 {{hours}} 時間",
+        "countdownHours": "{{hours}} 時間 {{minutes}} 分",
+        "scheduleUnset": "未設定",
+        "antiCheatOn": "不正防止オン",
+        "antiCheatOff": "不正防止なし",
+        "attendanceOn": "QR 出欠",
+        "rejoinOn": "再入室可",
+        "rejoinOff": "再入室不可",
+        "scoreboardOn": "試験中ランキング表示",
+        "scoreboardOff": "試験中ランキング非表示",
+        "numbering": "問題番号 {{format}}",
+        "noticeOn": "受験者向け案内あり",
+        "noticeOff": "受験者向け案内なし",
+        "questionsUnit": "問",
+        "startComposing": "作問を始める",
+        "nextIssue": "第 {{label}} 問 {{kinds}}",
+        "moreIssues": "残り {{count}} 問",
+        "fixThis": "この問題を修正",
+        "more": "その他の操作",
+        "endsInPast": "終了時刻を過ぎています",
+        "unpublishStarted": "試験が始まったため、公開を取り消せません",
+        "tilesTitle": "問題番号",
+        "setSchedule": "設定",
+        "openSettings": "試験設定",
+        "groupRoom": "受験環境",
+        "groupNotice": "受験者への案内",
+        "required": "必要",
+        "notRequired": "不要",
+        "studentSees": "学生の画面",
+        "notSet": "未設定",
+        "questionCount": "{{count}} 問",
+        "questionList": "問題",
+        "rowStart": "開始",
+        "rowEnd": "終了",
+        "endDay": "終了日",
+        "previousMonth": "前の月",
+        "nextMonth": "次の月",
+        "startDay": "開始日",
+        "rowLength": "長さ",
+        "length": "試験時間",
+        "custom": "カスタム",
+        "nextDay": "翌日",
+        "durationDays": "{{count}} 日",
+        "durationHours": "{{count}} 時間",
+        "durationMinutes": "{{count}} 分",
+        "numberingLabel": "大問内の番号",
+        "numberingNested": "大問番号を使う",
+        "numberingExpanded": "通し番号",
+        "on": "オン",
+        "off": "オフ"
+      },
+      "preview": {
+        "step": {
+          "enter": "入場",
+          "answer": "解答",
+          "board": "順位表"
+        }
+      },
+      "stage": {
+        "draft": "下書き",
+        "noQuestions": "問題がまだありません",
+        "issues": "要修正 {{count}} 問",
+        "noSchedule": "時間帯が未設定",
+        "ready": "公開できます",
+        "published": "公開済み",
+        "startsIn": "開始まで {{left}}",
+        "running": "試験中",
+        "endsIn": "残り {{left}}",
+        "ended": "終了しました"
+      },
+      "studentPreview": "受験者プレビュー",
+      "tab": {
+        "label": "準備",
+        "settings": "試験設定",
+        "paper": "問題設定",
+        "publish": "公開確認",
+        "status": "公開状況",
+        "change": "変更",
+        "openEditor": "問題編集を開く"
+      },
+      "part": {
+        "intro": "名前と説明",
+        "venue": "試験会場"
+      },
+      "retract": "公開を取り消す",
+      "publishConfirm": {
+        "title": "試験を公開しますか？",
+        "body": "学生は {{start}} から受験できます。",
+        "confirm": "公開"
+      },
+      "celebrate": {
+        "title": "試験を公開しました",
+        "again": "もう一度お祝い",
+        "startsAt": "学生は {{start}} から受験できます",
+        "done": "完了"
       }
     },
     "topBar": {
@@ -570,7 +667,8 @@
       "endedAt": "{{time}} 終了",
       "examProgress": "試験の進行",
       "events": "異常イベント",
-      "resultsTable": "成績表"
+      "resultsTable": "成績表",
+      "settings": "試験の設定"
     }
   },
   "access": {

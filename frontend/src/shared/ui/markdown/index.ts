@@ -1,3 +1,5 @@
 export { default as MarkdownRenderer } from './MarkdownRenderer';
 export { default as MarkdownContent } from './MarkdownContent';
-export * from "./markdownEditor";
+export { MarkdownImageUploadProvider, useMarkdownImageUpload } from "./MarkdownImageUploadContext";
+export type { MarkdownImageUploadHandler, MarkdownImageUploadResult } from "./MarkdownImageUploadContext";
+export * from "./markdownInput";

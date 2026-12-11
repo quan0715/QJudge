@@ -1,0 +1,55 @@
+/* The exam surfaces' palette, light and dark; the exam shell and the teacher's student preview both read it. */
+@mixin light-tokens {
+  --ex-canvas: #f2f3f5;
+  --ex-surface: #ffffff;
+  --ex-surface-muted: #f8f9fa;
+  --ex-surface-hover: #f0f1f3;
+  --ex-surface-selected: #e8eaed;
+  --ex-border: #e4e6ea;
+  --ex-border-strong: #cfd3d9;
+  --ex-text: #1d2127;
+  --ex-text-secondary: #555c66;
+  --ex-text-muted: #8a9099;
+  --ex-button: #1d2127;
+  --ex-button-hover: #3a4049;
+  --ex-on-button: #ffffff;
+  --ex-success: #2c7a57;
+  --ex-success-soft: #e6f3ec;
+  --ex-warning: #a5670d;
+  --ex-warning-soft: #fbf0dc;
+  --ex-danger: #c03a28;
+  --ex-danger-soft: #fbe9e6;
+  /* Teacher red pen: the published grade, never errors. */
+  --ex-ink: #d42b2b;
+  --ex-focus: #3b6fd6;
+  --ex-shadow: 0 1px 2px rgb(16 24 40 / 4%);
+  --ex-tooltip: #2a2e35;
+  --ex-on-tooltip: #ffffff;
+}
+
+@mixin dark-tokens {
+  --ex-canvas: #0f1012;
+  --ex-surface: #18191c;
+  --ex-surface-muted: #141518;
+  --ex-surface-hover: #212328;
+  --ex-surface-selected: #2a2d33;
+  --ex-border: #282a2f;
+  --ex-border-strong: #3a3d44;
+  --ex-text: #e7e9ec;
+  --ex-text-secondary: #a8aeb6;
+  --ex-text-muted: #767d86;
+  --ex-button: #41454d;
+  --ex-button-hover: #50555e;
+  --ex-on-button: #ffffff;
+  --ex-success: #5cc191;
+  --ex-success-soft: #17291f;
+  --ex-warning: #e0a54a;
+  --ex-warning-soft: #2c2213;
+  --ex-danger: #f17b68;
+  --ex-danger-soft: #2f1814;
+  --ex-ink: #ff7466;
+  --ex-focus: #7fa6ff;
+  --ex-shadow: none;
+  --ex-tooltip: #e7e9ec;
+  --ex-on-tooltip: #121316;
+}

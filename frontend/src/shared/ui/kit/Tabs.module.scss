@@ -1,0 +1,104 @@
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--qj-space-2) var(--qj-space-4);
+  align-items: baseline;
+  justify-content: space-between;
+
+  &[data-size="lg"] {
+    padding: var(--qj-space-6) 0 var(--qj-space-5);
+    border-bottom: 1px solid var(--qj-border);
+  }
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--qj-space-1) 10px;
+  align-items: baseline;
+}
+
+.tab {
+  display: inline-flex;
+  align-items: center;
+  padding: 0;
+  font: inherit;
+  font-weight: 400;
+  color: var(--qj-text-muted);
+  background: none;
+  border: 0;
+  cursor: pointer;
+  transition: color 0.2s;
+
+  .bar[data-size="lg"] & {
+    font-size: 20px;
+  }
+
+  .bar[data-size="sm"] & {
+    font-size: 13px;
+  }
+
+  &:hover {
+    color: var(--qj-text-secondary);
+  }
+
+  &[aria-selected="true"] {
+    color: var(--qj-text);
+    cursor: default;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--qj-focus);
+    outline-offset: 2px;
+  }
+}
+
+/* Closed while the tab waits; opening it makes room before the words, which slide aside as it grows. */
+.iconSlot {
+  display: inline-flex;
+  width: 0;
+  margin-right: 0;
+  overflow: hidden;
+  color: var(--qj-brand);
+  opacity: 0;
+  transition:
+    width 0.24s cubic-bezier(0.2, 0, 0, 1),
+    margin-right 0.24s cubic-bezier(0.2, 0, 0, 1),
+    opacity 0.2s;
+
+  .tab[aria-selected="true"] > & {
+    opacity: 1;
+
+    .bar[data-size="lg"] & {
+      width: 20px;
+      margin-right: var(--qj-space-2);
+    }
+
+    .bar[data-size="sm"] & {
+      width: 16px;
+      margin-right: var(--qj-space-1);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+.slash {
+  font-weight: 200;
+  color: var(--qj-border-strong);
+
+  .bar[data-size="lg"] & {
+    font-size: 20px;
+  }
+
+  .bar[data-size="sm"] & {
+    font-size: 13px;
+  }
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+}

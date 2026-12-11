@@ -31,7 +31,6 @@ import styles from "./BasicInfoSection.module.scss";
 import { HintField } from "./ContentSection";
 
 interface BasicInfoSectionProps {
-  directEdit?: boolean;
   showTags?: boolean;
   /** Title and hint are edited on the exam editor's content tab. */
   hideContentFields?: boolean;
@@ -67,7 +66,7 @@ const TAG_HEX_COLORS = [
  * BasicInfoSection - Form section for basic problem info
  * Uses AutoSaveField for field-level auto-save
  */
-const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({ directEdit = false, showTags = true, hideContentFields = false }) => {
+const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({ showTags = true, hideContentFields = false }) => {
   const { user } = useAuth();
   const isAdmin = user?.role === "admin" || (user as any)?.is_staff;
   const isTeacherOrAdmin =
@@ -219,7 +218,7 @@ const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({ directEdit = false,
         </div>
       </ActionRow>
 
-      <HintField directEdit={directEdit} />
+      <HintField />
         </>
       )}
 

@@ -1,17 +1,14 @@
-import { useState, type ChangeEvent } from "react";
+import type { ChangeEvent } from "react";
 import {
   Tag,
   TextInput,
-  TextArea,
   SelectItem,
   DatePicker,
   DatePickerInput,
   TimePicker,
   TimePickerSelect,
 } from "@carbon/react";
-import { Button } from "@/shared/ui/kit";
-import MarkdownRenderer from "@/shared/ui/markdown/MarkdownRenderer";
-import { MarkdownField } from "@/shared/ui/markdown/markdownEditor";
+import { MarkdownInput } from "@/shared/ui/markdown";
 import { SectionSaveIndicator } from "@/features/contest/components/admin/AdminSettingsPanelLayout";
 import { ActionRow, FieldRow, Section } from "@/shared/layout/SettingsPanel";
 import type { ContestSettingsPanelProps } from "./contestSettingsPanel.types";
@@ -55,7 +52,6 @@ export default function GeneralSettingsPanel({
   onStartMeridiemChange,
   onEndMeridiemChange,
 }: GeneralSettingsPanelProps) {
-  const [rulesPreview, setRulesPreview] = useState(false);
   return (
     <Section
       title={t("settings.basicInfo", "基本資訊")}
@@ -191,19 +187,14 @@ export default function GeneralSettingsPanel({
         label={t(inline ? "examWorkspace.publish.rules" : "settings.contestRules")}
         description={inline ? undefined : t("settings.rulesHelperText")}
       >
-        {inline ? <>
-          <Button size="sm" aria-expanded={rulesPreview} aria-controls="settings-rules-preview" onClick={() => setRulesPreview(!rulesPreview)}>
-            {t("examWorkspace.publish.previewRules")}
-          </Button>
-          <TextArea id="settings-rules" labelText={t("examWorkspace.publish.rules")} hideLabel rows={7}
-            value={String(form.rules ?? "")} onChange={(event) => onChange("rules", event.target.value)} />
-          {rulesPreview && <div id="settings-rules-preview"><MarkdownRenderer>{String(form.rules ?? "")}</MarkdownRenderer></div>}
-        </> : <MarkdownField
+        <MarkdownInput
           id="settings-rules"
-          value={(form.rules as string) || ""}
+          label={t(inline ? "examWorkspace.publish.rules" : "settings.contestRules")}
+          hideLabel
+          value={String(form.rules ?? "")}
           onChange={(value) => onChange("rules", value)}
-          minHeight="180px"
-        />}
+          rows={7}
+        />
       </FieldRow>
     </Section>
   );

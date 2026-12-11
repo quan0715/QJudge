@@ -24,7 +24,7 @@ type LifecycleInput = {
 };
 
 export function defaultExamStep(input: LifecycleInput, nowMs: number): ExamStep {
-  if (input.status === "draft") return "compose";
+  if (input.status === "draft") return "publish";
   if (nowMs < input.startMs) return "publish";
   if (nowMs < input.endMs) return "proctor";
   if (input.resultsPublished || input.contestType === "coding" || input.pendingGrading === 0) return "results";

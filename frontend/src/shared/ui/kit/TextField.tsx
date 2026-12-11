@@ -1,4 +1,4 @@
-import { useId, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from "react";
+import { useId, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes, type Ref } from "react";
 import styles from "./Field.module.scss";
 
 type FieldFrameProps = {
@@ -52,6 +52,8 @@ export function TextInput({ label, hideLabel, error, icon, id, className, ...pro
 }
 
 type TextAreaProps = TextareaHTMLAttributes<HTMLTextAreaElement> & {
+  /** Reaches the box itself, for callers that work with its selection. */
+  ref?: Ref<HTMLTextAreaElement>;
   label: string;
   hideLabel?: boolean;
   error?: string;

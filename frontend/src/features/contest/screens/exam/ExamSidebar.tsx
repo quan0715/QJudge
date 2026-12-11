@@ -5,7 +5,7 @@ import { ArrowLeft, ArrowUpRight, Download, Education } from "@carbon/icons-reac
 import type { ContestDetail } from "@/core/entities/contest.entity";
 import { AiAssistantNavButton } from "@/features/app/components/workspace/AiAssistantNavButton";
 import { SidebarAccount } from "@/features/app/components/workspace/SidebarAccount";
-import { ExamTypeIllustration, useAppShellSidebar } from "@/shared/ui/kit";
+import { useAppShellSidebar } from "@/shared/ui/kit";
 import { examStepPath, type ExamStep } from "../../domain/examLifecycle";
 import { useExamGradingProgressQuery } from "../../hooks/useExamGradingProgress";
 import { useContestAdmin } from "../../contexts";
@@ -103,10 +103,6 @@ export function ExamSidebar({ classroomId, contest, step, appeals, now, previewP
           </Link>
           <div className={styles.titleBlock}>
             <h2 className={styles.title}>{contest.name}</h2>
-            <span className={styles.typeBadge}>
-              <ExamTypeIllustration type={contest.contestType} size="xs" className={styles.typeBadgeIcon} />
-              <span>{t(`examWorkspace.types.${contest.contestType}`)}</span>
-            </span>
           </div>
           <ExamClock contest={contest} variant="line" />
           <button

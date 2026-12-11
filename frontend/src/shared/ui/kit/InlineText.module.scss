@@ -1,0 +1,40 @@
+.text {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 2px var(--qj-space-2);
+  margin-inline: calc(-1 * var(--qj-space-2));
+  box-sizing: content-box;
+  max-width: 100%;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--qj-text);
+  background: transparent;
+  border: 0;
+  border-radius: var(--qj-radius-sm);
+  outline: none;
+  resize: none;
+  overflow: hidden;
+
+  &[data-variant="title"] {
+    font-size: 26px;
+    font-weight: 300;
+    line-height: 32px;
+    letter-spacing: -0.02em;
+  }
+
+  &::placeholder {
+    color: var(--qj-text-muted);
+  }
+
+  &:hover {
+    background: var(--qj-surface-hover);
+  }
+
+  &:focus-visible,
+  &:focus {
+    background: var(--qj-surface-hover);
+    box-shadow: inset 0 0 0 1px var(--qj-focus);
+  }
+}

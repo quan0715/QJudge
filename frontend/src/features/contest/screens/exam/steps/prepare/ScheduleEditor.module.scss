@@ -1,0 +1,168 @@
+.schedule {
+  display: grid;
+  gap: var(--qj-space-4);
+}
+
+.error {
+  margin: 0;
+  font-size: 12px;
+  color: var(--qj-danger);
+}
+
+/* The window in the folded block's figures; each part is plain text that underlines on hover. */
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--qj-space-1) var(--qj-space-3);
+  align-items: baseline;
+  font-family: var(--qj-font-numeral);
+  font-size: 34px;
+  font-weight: 300;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--qj-text);
+}
+
+.arrow {
+  font-size: 20px;
+  color: var(--qj-text-muted);
+}
+
+.lineDay {
+  font-family: var(--qj-font);
+  font-size: 14px;
+  color: var(--qj-text-secondary);
+}
+
+/* Date and time read as text; an underline shows they can be changed. */
+.dateButton,
+.timeInput {
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  border-radius: 0;
+  cursor: pointer;
+
+  &:hover,
+  &[aria-expanded="true"] {
+    border-bottom-color: var(--qj-brand);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--qj-focus);
+    outline-offset: 2px;
+  }
+}
+
+.dateField {
+  position: relative;
+}
+
+.dateButton {
+  font-family: var(--qj-font);
+  font-size: 14px;
+  color: var(--qj-text-secondary);
+}
+
+.combo {
+  position: relative;
+}
+
+.timeInput {
+  box-sizing: content-box;
+  width: 5ch;
+  font-variant-numeric: tabular-nums;
+
+  &[aria-expanded="true"] {
+    cursor: text;
+  }
+}
+
+.popover,
+.options {
+  position: absolute;
+  top: calc(100% + var(--qj-space-1));
+  left: 0;
+  z-index: 10;
+  box-sizing: border-box;
+  font-family: var(--qj-font);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.4;
+  background: var(--qj-surface);
+  border: 1px solid var(--qj-border-strong);
+  border-radius: var(--qj-radius-sm);
+  box-shadow: 0 12px 32px -8px rgb(16 24 40 / 18%), 0 2px 6px rgb(16 24 40 / 6%);
+}
+
+.popover {
+  width: 300px;
+  padding: var(--qj-space-3);
+}
+
+.options {
+  min-width: 100%;
+  max-height: 264px;
+  margin: 0;
+  padding: var(--qj-space-1) 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.option {
+  display: flex;
+  gap: var(--qj-space-4);
+  justify-content: space-between;
+  padding: var(--qj-space-2) var(--qj-space-3);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--qj-text);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--qj-surface-hover);
+  }
+
+  &[aria-selected="true"] {
+    color: var(--qj-brand);
+  }
+}
+
+.optionHint {
+  color: var(--qj-text-muted);
+}
+
+/* Lengths read as a line of words; the picked one turns brand blue and underlined. */
+.lengths {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--qj-space-2) var(--qj-space-5);
+}
+
+.choice {
+  padding: var(--qj-space-1) 0;
+  font: inherit;
+  font-size: 14px;
+  color: var(--qj-text-secondary);
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--qj-text);
+  }
+
+  &[aria-pressed="true"] {
+    color: var(--qj-brand);
+    border-bottom-color: var(--qj-brand);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--qj-focus);
+    outline-offset: 2px;
+  }
+}

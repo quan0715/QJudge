@@ -14,11 +14,6 @@ vi.mock("react-i18next", () => ({
       fallback.replace(/\{\{(\w+)\}\}/g, (_, key) => values?.[key] ?? ""),
   }),
 }));
-vi.mock("@/shared/ui/markdown/markdownEditor", () => ({
-  MarkdownField: ({ labelText, value, onChange }: { labelText: string; value: string; onChange(v: string): void }) => (
-    <textarea aria-label={labelText} value={value} onChange={(e) => onChange(e.target.value)} />
-  ),
-}));
 vi.mock("@/shared/ui/markdown/MarkdownRenderer", () => ({
   default: ({ children }: { children: string }) => <div>{children}</div>,
 }));

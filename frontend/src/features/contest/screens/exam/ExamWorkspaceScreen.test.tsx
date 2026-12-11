@@ -21,7 +21,21 @@ const contest = {
 };
 const state = { contest: { ...contest }, initialLoading: false, rosterAvailable: true, rosterStale: false, started: 2 };
 const retryRoster = vi.fn();
-vi.mock("./steps/ComposeStep", () => ({ default: () => <><button data-navigation>Next question</button><input aria-label="Question editor" /></> }));
+const leave = vi.hoisted(() => ({ flush: undefined as undefined | (() => Promise<void>), showToast: vi.fn() }));
+vi.mock("@/shared/contexts", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/shared/contexts")>()),
+  useToast: () => ({ showToast: leave.showToast }),
+}));
+vi.mock("./steps/ComposeStep", async () => {
+  const { useContext, useEffect } = await import("react");
+  const { ExamWorkspaceSlots } = await import("./ExamWorkspaceSlots");
+  function ComposeStepStub() {
+    const register = useContext(ExamWorkspaceSlots)?.registerBeforeLeave;
+    useEffect(() => (leave.flush && register ? register(leave.flush) : undefined), [register]);
+    return <><button data-navigation>Next question</button><input aria-label="Question editor" /></>;
+  }
+  return { default: ComposeStepStub };
+});
 vi.mock("./steps/PublishStep", async () => {
   const { useRequestExamStep } = await import("./ExamWorkspaceSlots");
   function PublishStepStub() {
@@ -97,7 +111,7 @@ function start(path: string) {
   const result = render(tree());
   return () => result.rerender(tree());
 }
-beforeEach(() => { state.contest = { ...contest }; state.initialLoading = false; state.rosterAvailable = true; state.rosterStale = false; state.started = 2; retryRoster.mockClear(); summary.mockReset(); appealState.appeals = []; appealState.refreshKeys = []; vi.mocked(window.localStorage.getItem).mockReturnValue("false"); });
+beforeEach(() => { state.contest = { ...contest }; state.initialLoading = false; state.rosterAvailable = true; state.rosterStale = false; state.started = 2; retryRoster.mockClear(); summary.mockReset(); leave.flush = undefined; leave.showToast.mockClear(); appealState.appeals = []; appealState.refreshKeys = []; vi.mocked(window.localStorage.getItem).mockReturnValue("false"); });
 
 it("opens the bare exam address on the phase the exam is in", async () => {
   start(root);
@@ -124,11 +138,11 @@ it("keeps the exam's state and urgent-only phase signals in the sidebar", async 
   expect(within(sidebar).queryByText("0 題")).toBeNull();
 });
 
-it("titles the sidebar with the exam's name", async () => {
+it("titles the sidebar with the exam's name and no type badge", async () => {
   start(root + "/proctor");
   const sidebar = await screen.findByRole("navigation", { name: "考試入口" });
   expect(within(sidebar).getByRole("heading", { level: 2, name: contest.name })).toBeVisible();
-  expect(within(sidebar).getByText("紙本考試")).toBeVisible();
+  expect(within(sidebar).queryByText("紙本考試")).toBeNull();
   expect(within(sidebar).queryByRole("button", { name: "切換學生" })).toBeNull();
 });
 
@@ -433,7 +447,7 @@ it("links back to the classroom from the dossier cover and drops settled noise",
   const sidebar = await screen.findByRole("navigation", { name: "考試入口" });
   const backLink = await within(sidebar).findByRole("link", { name: "返回教室" });
   expect(backLink).toHaveAttribute("href", "/classrooms/c");
-  expect(within(sidebar).getByText("程式考試")).toBeVisible();
+  expect(within(sidebar).queryByText("程式考試")).toBeNull();
   expect(within(sidebar).queryByText("自動評分")).toBeNull();
   expect(within(sidebar).queryByText("已公布")).toBeNull();
 });
@@ -475,4 +489,21 @@ it("uses view results as the flush CTA once an exam is settled", async () => {
   expect(resultsCta).toHaveTextContent("查看成績報表");
   fireEvent.click(resultsCta);
   await waitFor(() => expect(screen.getByTestId("location").textContent).toBe(root + "/results"));
+});
+
+it("keeps the exam settings on the prepare page, with no page of their own in the sidebar", async () => {
+  state.contest = { ...contest, status: "draft" };
+  start(root + "/publish");
+  const sidebar = await screen.findByRole("navigation", { name: "考試入口" });
+  expect(within(sidebar).queryByRole("link", { name: "考試設定" })).toBeNull();
+});
+
+it("keeps the teacher on the step and says so in a toast when leaving fails to save", async () => {
+  leave.flush = () => Promise.reject(new Error("無法儲存變更"));
+  start(root + "/compose");
+  const sidebar = await screen.findByRole("navigation", { name: "考試入口" });
+  fireEvent.click(within(sidebar).getByRole("link", { name: /^監考/ }));
+  await waitFor(() => expect(leave.showToast).toHaveBeenCalledWith(expect.objectContaining({ kind: "error", title: "無法儲存變更" })));
+  expect(screen.getByTestId("location").textContent).toBe(root + "/compose");
+  expect(screen.queryByRole("alert")).toBeNull();
 });

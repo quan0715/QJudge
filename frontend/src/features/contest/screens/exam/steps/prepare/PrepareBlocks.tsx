@@ -1,0 +1,225 @@
+import { useId } from "react";
+import { useTranslation } from "react-i18next";
+import { CheckmarkFilled, MisuseOutline } from "@carbon/icons-react";
+import { Button, InlineText } from "@/shared/ui/kit";
+import { MarkdownInput } from "@/shared/ui/markdown";
+import { formatScoreCompact } from "@/shared/utils/scoreFormat";
+import type { IssueKind, PaperTile } from "./prepareModel";
+import { SettingCell } from "./SettingCell";
+import type { PrepareSettings, PublishDraft } from "./usePrepareSettings";
+import styles from "./PrepareBlocks.module.scss";
+
+function usePath() {
+  const { t } = useTranslation("contest");
+  return (key: string, fallback: string, options?: Record<string, unknown>) => t("examWorkspace.prepare.path." + key, fallback, options);
+}
+
+/** The folded exam: its name and what students read about it. */
+export function IntroSummary({ draft }: { draft: PublishDraft }) {
+  return (
+    <>
+      <p className={styles.name}>{draft.name.trim() || "—"}</p>
+      {draft.description.trim() && <p className={styles.description}>{draft.description}</p>}
+    </>
+  );
+}
+
+/** The exam's name and description edited as they read, and the rules students agree to. */
+export function IntroEditor({ draft, settings }: { draft: PublishDraft; settings: PrepareSettings }) {
+  const { t } = useTranslation("contest");
+  const set = settings.updateField;
+  return (
+    <div className={styles.intro}>
+      <InlineText variant="title" label={t("examWorkspace.publish.name", "考試名稱")} value={draft.name} onChange={(value) => set("name", value)} />
+      <InlineText multiline label={t("examWorkspace.publish.description", "考試說明")} value={draft.description}
+        onChange={(value) => set("description", value)} />
+      <MarkdownInput label={t("examWorkspace.publish.rules", "考試規則")} value={draft.rules} onChange={(value) => set("rules", value)} />
+    </div>
+  );
+}
+
+/** A translated phrase with its number set as a figure and the words around it small, so "15 題" reads like the window's times. */
+function Figure({ text, value }: { text: string; value: string }) {
+  const at = text.indexOf(value);
+  if (at < 0) return <span className={styles.figureUnit}>{text}</span>;
+  return (
+    <span>
+      {at > 0 && <span className={styles.figureUnit}>{text.slice(0, at)}</span>}
+      <span className={styles.figure}>{value}</span>
+      {at + value.length < text.length && <span className={styles.figureUnit}>{text.slice(at + value.length)}</span>}
+    </span>
+  );
+}
+
+/** The paper in figures: how many questions and points, and how many still need fixing. */
+export function PaperSummary({ count, totalScore, fixes, typeLabel }: {
+  count: number; totalScore: number; fixes: number;
+  /** Paper or coding, read under the figures. */
+  typeLabel: string;
+}) {
+  const { t } = useTranslation("contest");
+  const path = usePath();
+  if (count === 0) return <p className={styles.meta}>{typeLabel + " · " + t("examWorkspace.prepare.stage.noQuestions", "還沒有題目")}</p>;
+  const score = formatScoreCompact(totalScore);
+  return (
+    <div className={styles.window}>
+      <p className={styles.paperFigures}>
+        <Figure text={path("questionCount", "{{count}} 題", { count })} value={String(count)} />
+        {totalScore > 0 && <>
+          <span className={styles.figureUnit}> · </span>
+          <Figure text={t("examWorkspace.overview.fullMark", "滿分 {{score}}", { score })} value={score} />
+        </>}
+      </p>
+      <span className={styles.meta}>
+        {typeLabel}
+        {fixes > 0 && <>{" · "}<span className={styles.warning}>{t("examWorkspace.prepare.stage.issues", "{{count}} 題待修正", { count: fixes })}</span></>}
+      </span>
+    </div>
+  );
+}
+
+type PaperEditorProps = {
+  tiles: PaperTile[];
+  count: number;
+  issueLabel(kind: IssueKind): string;
+  /** Opens one question in the editor, or the editor itself. */
+  onCompose(questionId?: string): void;
+  /** A paper question opens on its own; the coding editor opens whole. */
+  opensQuestion: boolean;
+};
+
+/** A quiet text action, such as a way to the tab or workspace that changes something. */
+export function TextAction({ label, onClick }: { label: string; onClick(): void }) {
+  return <button type="button" data-navigation="" className={styles.link} onClick={onClick}>{label}</button>;
+}
+
+/** The paper as a list, as a table of contents reads: number, the prompt's first line, and its points or what needs fixing. */
+export function PaperEditor({ tiles, count, issueLabel, onCompose, opensQuestion }: PaperEditorProps) {
+  const path = usePath();
+  if (count === 0) {
+    return <Button kind="primary" data-navigation="" onClick={() => onCompose()}>{path("startComposing", "開始出題")}</Button>;
+  }
+  return (
+    <div className={styles.paper}>
+      <ol className={styles.questions} aria-label={path("questionList", "題目")}>
+        {tiles.map((tile) => {
+          const flagged = tile.issues.length > 0;
+          return (
+            <li key={tile.id}>
+              <button type="button" data-navigation="" className={styles.question} data-issue={flagged || undefined}
+                data-uncounted={!tile.counted || undefined} onClick={() => onCompose(opensQuestion ? tile.id : undefined)}>
+                <span className={styles.questionLabel}>{tile.label}</span>
+                <span className={styles.questionTitle}>{tile.title}</span>
+                {flagged && <span className={styles.warning}>{tile.issues.map(issueLabel).join("、")}</span>}
+                <span className={styles.questionScore}>{formatScoreCompact(tile.score)} 分</span>
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}
+
+/** Short choices as words, the picked one lit. */
+function Segments<T>({ label, describedBy, options, current, onPick }: {
+  label: string;
+  describedBy?: string;
+  /** A hint, such as the format a choice gives, reads muted after its name. */
+  options: { value: T; label: string; hint?: string }[];
+  current: T;
+  onPick(value: T): void;
+}) {
+  return (
+    <div className={styles.segments} role="radiogroup" aria-label={label} aria-describedby={describedBy}>
+      {options.map((option) => (
+        <button key={option.label} type="button" role="radio" aria-checked={current === option.value} onClick={() => onPick(option.value)}>
+          {option.label}
+          {option.hint && <span className={styles.segmentHint}>{option.hint}</span>}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Whether a group's questions keep the group's number or count on in order, a setting of the paper rather than the room. */
+export function NumberingChoice({ label, draft, settings }: { label: string; draft: PublishDraft; settings: PrepareSettings }) {
+  const { t } = useTranslation("contest");
+  const path = usePath();
+  const descriptionId = useId();
+  return (
+    <div className={styles.choice}>
+      <Segments label={label} describedBy={descriptionId} current={draft.expandQuestionNumbers}
+        options={[
+          { value: false, label: path("numberingNested", "沿用題組"), hint: "1(a). 1(b)." },
+          { value: true, label: path("numberingExpanded", "依序編號"), hint: "1. 2. 3." },
+        ]}
+        onPick={(value) => settings.updateField("expandQuestionNumbers", value, true)} />
+      <p id={descriptionId} className={styles.cellDescription}>
+        {t("examWorkspace.publish.numberingHint", "決定題組子題在考卷與作答導覽列顯示為巢狀或連續題號。")}
+      </p>
+    </div>
+  );
+}
+
+/** The room settings as cells, each with its switch, what it does, and any choice it opens. */
+export function VenueCells({ draft, settings }: { draft: PublishDraft; settings: PrepareSettings }) {
+  const { t } = useTranslation("contest");
+  const set = settings.updateField;
+  const hint = (key: string, fallback: string) => t("examWorkspace.publish." + key, fallback);
+  return (
+    <div className={styles.cells}>
+      <SettingCell label={t("examWorkspace.prepare.antiCheat", "防作弊監控")}
+        description={hint("proctorHint", "作答前檢查全螢幕、多螢幕與螢幕分享，切出視窗時會記錄違規提示。")}
+        toggle={{ checked: draft.cheatDetectionEnabled, onChange: (checked) => settings.toggleCheatDetection(checked) }} />
+      <SettingCell label={t("settings.anticheat.requireWebcam", "要求開啟 Webcam")}
+        description={hint("webcamHint", "除了螢幕分享外，同步確認並紀錄學生前鏡頭畫面。")}
+        toggle={{ checked: draft.webcamRequired, disabled: !draft.cheatDetectionEnabled, onChange: (checked) => set("webcamRequired", checked, true) }} />
+      <SettingCell label={t("settings.attendanceCheck.label", "QR 簽到簽退")}
+        description={hint("attendanceHint", "開啟後，學生須掃描教室投影 QR Code 並拍照簽到，才能開始作答。")}
+        toggle={{ checked: draft.attendanceCheckEnabled, onChange: (checked) => set("attendanceCheckEnabled", checked, true) }}>
+        {draft.attendanceCheckEnabled && (
+          <Segments label={t("settings.attendancePhotoPolicy.label", "簽到佐證照片")} current={draft.attendancePhotoPolicy}
+            options={[
+              { value: "room" as const, label: t("settings.attendancePhotoPolicy.room", "後鏡頭現場") },
+              { value: "room_and_selfie" as const, label: t("settings.attendancePhotoPolicy.roomAndSelfie", "前＋後鏡頭") },
+            ]}
+            onPick={(value) => set("attendancePhotoPolicy", value, true)} />
+        )}
+      </SettingCell>
+      <SettingCell label={t("settings.allowMultipleJoins", "允許斷線重入")}
+        description={hint("rejoinHint", "開啟後，學生重整或更換裝置仍可接續原本作答進度；關閉則為單次鎖定。")}
+        toggle={{ checked: draft.allowMultipleJoins, onChange: (checked) => set("allowMultipleJoins", checked, true) }} />
+      <SettingCell wide label={t("examWorkspace.publish.scoreboard", "考中顯示排行榜")}
+        description={hint("scoreboardHint", "作答尚未結束前就公開即時排名；正式考建議關閉以免影響考生。")}
+        toggle={{ checked: draft.scoreboardVisibleDuringContest, onChange: (checked) => set("scoreboardVisibleDuringContest", checked, true) }} />
+    </div>
+  );
+}
+
+/** The room as one line per setting: the ones on with a green check at the end, the ones off faded with a red mark. */
+export function VenueSummary({ draft }: { draft: PublishDraft }) {
+  const { t } = useTranslation("contest");
+  const path = usePath();
+  const photo = draft.attendancePhotoPolicy === "room_and_selfie"
+    ? t("settings.attendancePhotoPolicy.roomAndSelfie", "前＋後鏡頭") : t("settings.attendancePhotoPolicy.room", "後鏡頭現場");
+  const settings = [
+    { key: "antiCheat", label: t("examWorkspace.prepare.antiCheat", "防作弊監控"), on: draft.cheatDetectionEnabled },
+    { key: "webcam", label: t("settings.anticheat.requireWebcam", "要求開啟 Webcam"), on: draft.cheatDetectionEnabled && draft.webcamRequired },
+    { key: "attendance", label: t("settings.attendanceCheck.label", "QR 簽到簽退"), on: draft.attendanceCheckEnabled, detail: photo },
+    { key: "rejoin", label: t("settings.allowMultipleJoins", "允許斷線重入"), on: draft.allowMultipleJoins },
+    { key: "scoreboard", label: t("examWorkspace.publish.scoreboard", "考中顯示排行榜"), on: draft.scoreboardVisibleDuringContest },
+  ];
+  return (
+    <ul className={styles.toggles}>
+      {settings.map((item) => (
+        <li key={item.key} className={styles.toggleRow} data-off={!item.on || undefined}>
+          <span>{item.on && item.detail ? item.label + "（" + item.detail + "）" : item.label}</span>
+          {item.on
+            ? <CheckmarkFilled size={16} role="img" aria-label={path("on", "開啟")} className={styles.toggleOn} />
+            : <MisuseOutline size={16} role="img" aria-label={path("off", "關閉")} className={styles.toggleOff} />}
+        </li>
+      ))}
+    </ul>
+  );
+}

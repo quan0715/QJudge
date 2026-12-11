@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { Checkmark, Edit } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
-import { MarkdownField } from "@/shared/ui/markdown/markdownEditor";
+import { MarkdownInput } from "@/shared/ui/markdown";
 import MarkdownRenderer from "@/shared/ui/markdown/MarkdownRenderer";
 import styles from "./ClickToEditMarkdown.module.scss";
 
@@ -51,16 +51,16 @@ export default function ClickToEditMarkdown({
             <span>{t("workbench.edit.doneEditing", "完成排版")}</span>
           </button>
         </div>
-        <MarkdownField
+        {/* The laid-out text is this field's preview, so the box needs no switch of its own. */}
+        <MarkdownInput
           id={id}
-          labelText={labelText}
+          label={labelText}
+          hideLabel
+          preview={false}
           value={value}
           onChange={onChange}
-          variant="subtle"
-          minHeight={minHeight}
-          showPreview={false}
-          invalid={invalid}
-          invalidText={invalidText}
+          rows={Math.max(2, Math.round(parseInt(minHeight, 10) / 24) || 5)}
+          error={invalid ? invalidText : undefined}
         />
       </div>
     );

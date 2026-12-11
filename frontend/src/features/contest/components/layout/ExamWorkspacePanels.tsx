@@ -78,6 +78,8 @@ function OverviewPanel({ contest, onResume }: { contest: ContestDetail; onResume
   const total = navigator?.items.length || contest.problems?.length || 0;
   const answered = navigator?.answeredIds.size ?? 0;
   const durationMinutes = Math.max(0, Math.round((Date.parse(contest.endTime) - Date.parse(contest.startTime)) / 60000));
+  // A draft previewed before its window is set has no times to count down to.
+  const scheduled = Number.isFinite(Date.parse(contest.startTime)) && Number.isFinite(Date.parse(contest.endTime));
 
   // Mirrors the student overview, which shows no question count above the title.
   return (
@@ -85,7 +87,7 @@ function OverviewPanel({ contest, onResume }: { contest: ContestDetail; onResume
       title={contest.name}
       description={contest.description || t("workspace.overview.defaultDescription", "請閱讀考試資訊，準備好後即可進入作答。")}
       rules={contest.rules ? { title: t("workspace.overview.rules", "應試規則"), body: contest.rules } : null}
-      schedule={{ startTime: contest.startTime, endTime: contest.endTime, duration: formatDuration(durationMinutes, t) }}
+      schedule={scheduled ? { startTime: contest.startTime, endTime: contest.endTime, duration: formatDuration(durationMinutes, t) } : undefined}
       progress={total > 0 ? {
         done: answered,
         total,
