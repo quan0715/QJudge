@@ -605,5 +605,23 @@
   "ui": {
     "collapseSidebar": "사이드바 접기",
     "expandSidebar": "사이드바 펼치기"
+  },
+  "markdownInput": {
+    "edit": "편집",
+    "preview": "미리보기",
+    "formats": "서식",
+    "image": "이미지 삽입",
+    "pickImage": "이미지 선택",
+    "empty": "내용이 없습니다",
+    "format": {
+      "heading": "제목",
+      "bold": "굵게",
+      "italic": "기울임",
+      "link": "링크",
+      "bulletList": "글머리 기호 목록",
+      "numberedList": "번호 목록",
+      "quote": "인용",
+      "code": "코드 블록"
+    }
   }
 }

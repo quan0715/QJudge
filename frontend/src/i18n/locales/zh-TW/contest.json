@@ -351,10 +351,7 @@
         "numberingNested": "沿用題組",
         "numberingExpanded": "依序編號",
         "on": "開啟",
-        "off": "關閉",
-        "rulesEdit": "編輯",
-        "rulesPreview": "預覽",
-        "rulesEmpty": "還沒有考試規則"
+        "off": "關閉"
       },
       "preview": {
         "step": {

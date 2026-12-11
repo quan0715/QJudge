@@ -18,9 +18,10 @@
   overflow: hidden;
 
   &[data-variant="title"] {
-    font-size: 22px;
-    font-weight: 500;
-    line-height: 1.35;
+    font-size: 26px;
+    font-weight: 300;
+    line-height: 32px;
+    letter-spacing: -0.02em;
   }
 
   &::placeholder {

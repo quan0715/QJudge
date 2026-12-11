@@ -1,8 +1,8 @@
-import { useId, useState } from "react";
+import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { CheckmarkFilled, MisuseOutline } from "@carbon/icons-react";
-import { Button, InlineText, Tabs, TextArea, type TabItem } from "@/shared/ui/kit";
-import { MarkdownRenderer } from "@/shared/ui/markdown";
+import { Button, InlineText } from "@/shared/ui/kit";
+import { MarkdownInput } from "@/shared/ui/markdown";
 import { formatScoreCompact } from "@/shared/utils/scoreFormat";
 import type { IssueKind, PaperTile } from "./prepareModel";
 import { SettingCell } from "./SettingCell";
@@ -33,30 +33,7 @@ export function IntroEditor({ draft, settings }: { draft: PublishDraft; settings
       <InlineText variant="title" label={t("examWorkspace.publish.name", "考試名稱")} value={draft.name} onChange={(value) => set("name", value)} />
       <InlineText multiline label={t("examWorkspace.publish.description", "考試說明")} value={draft.description}
         onChange={(value) => set("description", value)} />
-      <RulesEditor value={draft.rules} onChange={(value) => set("rules", value)} />
-    </div>
-  );
-}
-
-/** The rules written in Markdown, with a preview that reads as students will see them. */
-function RulesEditor({ value, onChange }: { value: string; onChange(value: string): void }) {
-  const { t } = useTranslation("contest");
-  const path = usePath();
-  type Mode = "edit" | "preview";
-  const [mode, setMode] = useState<Mode>("edit");
-  const modes: TabItem<Mode>[] = [{ key: "edit", label: path("rulesEdit", "編輯") }, { key: "preview", label: path("rulesPreview", "預覽") }];
-  const label = t("examWorkspace.publish.rules", "考試規則");
-  return (
-    <div className={styles.rules}>
-      <Tabs<Mode> size="sm" label={label} current={mode} onSelect={setMode}
-        lead={<span className={styles.rulesLabel}>{label}</span>}
-        tabs={modes}>
-        {mode === "edit"
-          ? <TextArea label={label} hideLabel rows={8} value={value} onChange={(event) => onChange(event.target.value)} />
-          : value.trim()
-            ? <div className={styles.rulesPreview}><MarkdownRenderer>{value}</MarkdownRenderer></div>
-            : <p className={styles.meta}>{path("rulesEmpty", "還沒有考試規則")}</p>}
-      </Tabs>
+      <MarkdownInput label={t("examWorkspace.publish.rules", "考試規則")} value={draft.rules} onChange={(value) => set("rules", value)} />
     </div>
   );
 }

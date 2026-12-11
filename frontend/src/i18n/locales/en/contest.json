@@ -351,10 +351,7 @@
         "numberingNested": "Keep group numbers",
         "numberingExpanded": "Number in order",
         "on": "On",
-        "off": "Off",
-        "rulesEdit": "Edit",
-        "rulesPreview": "Preview",
-        "rulesEmpty": "No exam rules yet"
+        "off": "Off"
       },
       "preview": {
         "step": {

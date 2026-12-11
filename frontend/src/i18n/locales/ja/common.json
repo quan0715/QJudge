@@ -605,5 +605,23 @@
   "ui": {
     "collapseSidebar": "サイドバーを折りたたむ",
     "expandSidebar": "サイドバーを展開"
+  },
+  "markdownInput": {
+    "edit": "編集",
+    "preview": "プレビュー",
+    "formats": "書式",
+    "image": "画像を挿入",
+    "pickImage": "画像を選択",
+    "empty": "内容がありません",
+    "format": {
+      "heading": "見出し",
+      "bold": "太字",
+      "italic": "斜体",
+      "link": "リンク",
+      "bulletList": "箇条書き",
+      "numberedList": "番号付きリスト",
+      "quote": "引用",
+      "code": "コードブロック"
+    }
   }
 }

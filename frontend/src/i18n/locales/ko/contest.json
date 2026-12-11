@@ -351,10 +351,7 @@
         "numberingNested": "묶음 번호 사용",
         "numberingExpanded": "순서대로 번호",
         "on": "켜짐",
-        "off": "꺼짐",
-        "rulesEdit": "편집",
-        "rulesPreview": "미리보기",
-        "rulesEmpty": "아직 시험 규칙이 없습니다"
+        "off": "꺼짐"
       },
       "preview": {
         "step": {

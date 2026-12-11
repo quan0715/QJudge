@@ -351,10 +351,7 @@
         "numberingNested": "大問番号を使う",
         "numberingExpanded": "通し番号",
         "on": "オン",
-        "off": "オフ",
-        "rulesEdit": "編集",
-        "rulesPreview": "プレビュー",
-        "rulesEmpty": "試験規則はまだありません"
+        "off": "オフ"
       },
       "preview": {
         "step": {
