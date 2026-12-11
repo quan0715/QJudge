@@ -19,7 +19,7 @@ def attempt(settings):
         exam_status='in_progress', left_at=None, submit_reason='',
         user=SimpleNamespace(email='one@example.test', username='one', profile=None),
         contest=SimpleNamespace(pk=3, name='期中考 <test>', report_includes_grading=False,
-                                can_download_my_report=True, contest_type='paper_exam'),
+                                can_download_my_report=True, contest_type='paper_exam', expand_question_numbers=False),
     )
 
 
@@ -61,3 +61,20 @@ def test_message_contains_one_private_pdf_and_escaped_html(attempt):
     assert len(msg.attachments) == 1
     assert msg.attachments[0].mimetype == 'application/pdf'
     assert msg.attachments[0].content == b'%PDF-example'
+
+
+def test_pdf_and_receipt_report_times_in_the_same_local_zone(attempt):
+    from datetime import datetime, timezone as dt_timezone
+    from apps.contests.exporters.renderers.paper_exam_report import PaperExamReportRenderer
+    from apps.contests.services.submission_email import build_receipt
+
+    attempt.left_at = datetime(2026, 12, 10, 18, 30, tzinfo=dt_timezone.utc)
+    renderer = PaperExamReportRenderer(attempt.contest, attempt.user, include_grading=False)
+    with timezone.override('Asia/Taipei'), \
+         patch('django.utils.timezone.now', return_value=attempt.left_at), \
+         patch.object(renderer, '_get_questions', return_value=[]), \
+         patch.object(renderer, '_get_answers_map', return_value={}), \
+         patch.object(renderer, '_get_scoring_context', return_value={}), \
+         patch('apps.contests.services.submission_email.contest_url', return_value='https://edu.example.test'):
+        assert '2026/12/11 02:30' in build_receipt(attempt, b'%PDF').body
+        assert '2026/12/11 02:30' in renderer.render_html()
