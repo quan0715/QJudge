@@ -77,7 +77,11 @@ export const StudentExamsPanel: React.FC<StudentExamsPanelProps> = ({
     if (!contest.resultsPublished && !contest.individualDurationMinutes) {
       return <Tag>{t("exams.resultsUnpublished", "成績未公布")}</Tag>;
     }
+    if (result?.judging) {
+      return <Tag>{t("exams.judging", "評測中")}</Tag>;
+    }
     if (myResults === null) {
+      if (contest.individualDurationMinutes) return null;
       return <Tag tone="success">{t("exams.resultsPublished", "成績已公布")}</Tag>;
     }
     if (!result || result.score === null) {

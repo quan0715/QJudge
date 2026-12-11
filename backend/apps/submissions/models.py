@@ -13,6 +13,7 @@ class Submission(models.Model):
     """
     Code submission model.
     """
+    UNFINISHED_STATUSES = ("pending", "judging")
     STATUS_CHOICES = [
         ('pending', 'Pending'),
         ('judging', 'Judging'),

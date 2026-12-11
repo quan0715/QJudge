@@ -597,7 +597,7 @@ export default function StudentContestDashboard({
   };
 
   const renderReportAction = () => {
-    if (examStatus !== "submitted") return null;
+    if (examStatus !== "submitted" || judging) return null;
     return (
       <Button
         kind="ghost"
@@ -878,7 +878,7 @@ export default function StudentContestDashboard({
           : t("workspace.status.answered", "已作答"),
       } : undefined}
       grade={gradeMark}
-      report={reportMode ? (
+      report={reportMode && !judging ? (
         <ExamResultReport
           tiles={resultTiles}
           classStanding={classStanding}
@@ -891,7 +891,7 @@ export default function StudentContestDashboard({
         ...(gradeMark ? [] : [{
           key: "result",
           label: contest.resultsPublished ? t("studentDashboard.summary.examResult", "考試成績") : t("studentDashboard.summary.examStatus", "考試狀態"),
-          value: expired && examStatus === "not_started" ? t("individual.closed", "已截止開考")
+          value: expired && examStatus === "not_started" ? t("individual.closed", "已截止入場")
             : contest.resultsPublished ? afterPhaseValue : t("studentDashboard.results.waitingPublish", "等待成績發布"),
         }]),
       ] : []}
@@ -936,7 +936,7 @@ export default function StudentContestDashboard({
             : t("studentDashboard.report.download", "下載")
         }
         secondaryButtonText={tc("button.cancel")}
-        primaryButtonDisabled={reportDownloading}
+        primaryButtonDisabled={reportDownloading || judging}
         onRequestSubmit={handleDownloadReport}
         onRequestClose={() => {
           if (!reportDownloading) setShowReportModal(false);

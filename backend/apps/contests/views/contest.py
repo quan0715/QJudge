@@ -686,6 +686,14 @@ class ContestViewSet(AttendanceMixin, viewsets.ModelViewSet):
                 status=status.HTTP_403_FORBIDDEN
             )
 
+        if contest.individual_duration_minutes:
+            from apps.submissions.models import Submission
+
+            if Submission.objects.filter(
+                contest=contest, user=user, status__in=Submission.UNFINISHED_STATUSES
+            ).exists():
+                return Response({'error': 'Judging in progress'}, status=status.HTTP_409_CONFLICT)
+
         # Check contest-level export policy
         if not contest.can_download_my_report:
             return Response(

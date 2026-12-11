@@ -222,15 +222,28 @@ const ClassroomDetailView = ({ classroomId }: { classroomId?: string }) => {
       setMyResults(null);
       return;
     }
-    void getClassroomMyResults(classroom.id)
-      .then((rows) => {
-        if (active) setMyResults(rows);
-      })
-      .catch(() => {
-        if (active) setMyResults(null);
-      });
+    let timer: number | undefined;
+    const refreshResults = async (retry = false) => {
+      try {
+        const rows = await getClassroomMyResults(classroom.id);
+        if (!active) return;
+        setMyResults(rows);
+        if (rows.some((row) => row.judging)) {
+          timer = window.setTimeout(() => void refreshResults(true), 3000);
+        }
+      } catch {
+        if (!active) return;
+        if (retry) {
+          timer = window.setTimeout(() => void refreshResults(true), 10000);
+        } else {
+          setMyResults(null);
+        }
+      }
+    };
+    void refreshResults();
     return () => {
       active = false;
+      window.clearTimeout(timer);
     };
   }, [classroom?.id, classroom?.updatedAt, isPrivileged, isMember]);
 

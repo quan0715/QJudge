@@ -78,7 +78,7 @@ export function ClassroomContestPreviewModal({
               {getContestStateLabel(state)}
             </Tag>
             <Tag>{contest.individualDurationMinutes
-              ? t("exams.individualType", "非同步程式考 · {{minutes}} 分鐘", { minutes: contest.individualDurationMinutes })
+              ? t("exams.individualType", "程式考 · 彈性時段 · {{minutes}} 分鐘", { minutes: contest.individualDurationMinutes })
               : typeLabel}</Tag>
           </div>
 

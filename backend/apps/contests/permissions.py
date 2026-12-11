@@ -103,10 +103,31 @@ def can_manage_coding_problem(user, problem) -> bool:
     return any(can_manage_contest(user, binding.contest) for binding in bindings)
 
 
+def can_list_contest_problems(user, contest, participant):
+    role = get_contest_scope_role(user, contest)
+    if role in MANAGER_SCOPE_ROLES:
+        return True
+    if role != 'participant' or contest.status != 'published':
+        return False
+    if contest.start_time and timezone.now() < contest.start_time:
+        return False
+    return not contest.individual_duration_minutes or bool(participant and participant.started_at)
+
+
+def can_view_scoreboard(contest, role):
+    if contest.individual_duration_minutes:
+        return False
+    return (
+        'view_scoreboard_full' in BASE_ROLE_PERMISSIONS[role]
+        or contest.scoreboard_visible_during_contest
+        or bool(contest.end_time and timezone.now() > contest.end_time)
+    )
+
+
 def get_contest_permissions(user, contest):
     """Return the contest UI permission flags for *user*."""
-    granted = BASE_ROLE_PERMISSIONS[get_contest_scope_role(user, contest)]
-    has_ended = bool(contest.end_time and timezone.now() > contest.end_time)
+    role = get_contest_scope_role(user, contest)
+    granted = BASE_ROLE_PERMISSIONS[role]
     return {
         'can_switch_view': 'manage_problems' in granted,
         'can_edit_contest': 'manage_contest_settings' in granted,
@@ -114,11 +135,7 @@ def get_contest_permissions(user, contest):
         'can_delete_contest': 'manage_contest_lifecycle' in granted,
         'can_publish_problems': 'manage_problems' in granted,
         'can_view_all_submissions': 'view_all_submissions' in granted,
-        'can_view_full_scoreboard': (
-            'view_scoreboard_full' in granted
-            or contest.scoreboard_visible_during_contest
-            or has_ended
-        ),
+        'can_view_full_scoreboard': can_view_scoreboard(contest, role),
         'can_manage_clarifications': 'manage_clarifications' in granted,
     }
 

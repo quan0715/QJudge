@@ -54,7 +54,8 @@ export interface BoundContest {
 export interface ClassroomMyResult {
   contestId: string;
   submitted: boolean;
-  /** null when results are unpublished or the viewer did not take part. */
+  judging?: boolean;
+  /** null until grading finishes, when results are unpublished, or for an absent student. */
   score: number | null;
   maxScore: number | null;
 }

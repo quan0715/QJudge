@@ -224,26 +224,16 @@ class ContestDataService:
                     p_stat.score = submission_score
                     stats[uid].total_score += score_diff
 
-        # Sort standings: total_score (desc) > solved (desc) > penalty (asc)
         standings_list = list(stats.values())
-        standings_list.sort(key=lambda x: (-x.total_score, -x.solved, x.penalty))
+        if not self.contest.individual_duration_minutes:
+            standings_list.sort(key=lambda x: (-x.total_score, -x.solved, x.penalty))
+            for i, item in enumerate(standings_list):
+                item.rank = i + 1
 
-        for i, item in enumerate(standings_list):
-            item.rank = i + 1
-
-        # Find user's stats if requested
-        user_rank = None
-        user_stats = None
-
-        if user_id is not None:
-            for item in standings_list:
-                if item.user_id == user_id:
-                    user_rank = item.rank
-                    user_stats = item
-                    break
+        user_stats = stats.get(user_id)
 
         return StandingsDTO(
-            rank=user_rank,
+            rank=user_stats.rank if user_stats else None,
             total_participants=len(standings_list),
             user_stats=user_stats,
             standings=standings_list,
