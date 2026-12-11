@@ -33,6 +33,10 @@ export const codingContestModule: ContestTypeModule = {
         return "/classrooms";
       }
       const firstProblemId = getFirstProblemId(contest);
+      if (!firstProblemId && contest?.individualDurationMinutes) {
+        // The pre-start response intentionally omits the question list.
+        return getClassroomContestSolvePath(classroomId, contestId);
+      }
       return firstProblemId
         ? getClassroomContestSolvePath(classroomId, contestId, firstProblemId)
         : `/classrooms/${classroomId}/contest/${contestId}`;

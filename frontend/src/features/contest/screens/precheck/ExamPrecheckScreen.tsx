@@ -1,3 +1,4 @@
+import { candidateEnd } from "../../domain/individualTiming";
 import i18n from "i18next";
 import React, { useState, useEffect, useLayoutEffect, useCallback, useRef } from "react";
 import { flushSync } from "react-dom";
@@ -21,8 +22,9 @@ import {
   WarningAlt,
 } from "@carbon/icons-react";
 import {
-  isFullscreen,
-} from "@/infrastructure/browser/fullscreen";
+  isExamFullscreen,
+  observeExamDisplayMode,
+} from "../../anticheat/fullscreenAdapter";
 import { useExamSessionFlow } from "@/features/contest/hooks/useExamSessionFlow";
 import {
   markExamPrecheckPassed,
@@ -385,6 +387,24 @@ const ExamPrecheckScreen: React.FC<ExamPrecheckScreenProps> = ({ preview = false
 
   const envAllPass = envChecks.every((c) => c.status === "pass");
 
+  const fullscreenPassed = envChecks.some((item) => item.id === "fullscreen" && item.status === "pass");
+  useEffect(() => {
+    if (!fullscreenPassed || phase !== "ready") return;
+    const verify = () => {
+      if (isExamFullscreen()) return;
+      const detail = t("precheck.environment.errors.fullscreenFailed");
+      applyPreflightFailureToEnvChecks({ checkId: "fullscreen", detail }, setEnvChecks, setEnvTestRunning, t);
+      setCurrentStep(1);
+    };
+    document.addEventListener("fullscreenchange", verify);
+    const unsubscribe = observeExamDisplayMode(verify);
+    verify();
+    return () => {
+      document.removeEventListener("fullscreenchange", verify);
+      unsubscribe();
+    };
+  }, [fullscreenPassed, phase, t]);
+
   const attendanceStatus = contest?.attendanceStatus;
   const handleStart = useCallback(async () => {
     setStartGuardError(null);
@@ -482,7 +502,7 @@ const ExamPrecheckScreen: React.FC<ExamPrecheckScreenProps> = ({ preview = false
       if (!preview) {
         setStartedContestId(contestId);
       }
-      if (!isFullscreen()) {
+      if (!isExamFullscreen()) {
         const detail = t("precheck.environment.errors.fullscreenFailed");
         applyPreflightFailureToEnvChecks({ checkId: "fullscreen", detail }, setEnvChecks, setEnvTestRunning, t);
         setStartGuardError(detail);
@@ -556,7 +576,7 @@ const ExamPrecheckScreen: React.FC<ExamPrecheckScreenProps> = ({ preview = false
     ][currentStep],
   );
   const deadline = contest?.endTime
-    ? new Date(contest.endTime).toLocaleString(i18n.language || undefined, {
+    ? new Date(candidateEnd(contest)).toLocaleString(i18n.language || undefined, {
         dateStyle: "short",
         timeStyle: "short",
       })
@@ -573,7 +593,9 @@ const ExamPrecheckScreen: React.FC<ExamPrecheckScreenProps> = ({ preview = false
               {deadline && (
                 <span>
                   <Time size={16} />
-                  {t("precheck.deadline", { time: deadline })}
+                  {contest?.individualDurationMinutes && !contest.deadlineAt
+                    ? t("individual.precheck", "最晚開始 {{time}} · 限時 {{minutes}} 分鐘", { time: deadline, minutes: contest.individualDurationMinutes })
+                    : t("precheck.deadline", { time: deadline })}
                 </span>
               )}
             </div>

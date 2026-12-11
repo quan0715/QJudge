@@ -82,7 +82,7 @@ class ProblemViewSet(viewsets.GenericViewSet):
         contest_id = serializer.validated_data.get("contest_id")
         contest = get_object_or_404(Contest, id=contest_id) if contest_id else None
         try:
-            SubmissionAccessPolicy.enforce_problem_access(request.user, problem, contest)
+            SubmissionAccessPolicy.enforce_problem_access(request.user, problem, contest, test_run=True)
         except SubmissionAccessError as exc:
             raise PermissionDenied(exc.message) from exc
 

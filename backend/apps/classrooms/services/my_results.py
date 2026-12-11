@@ -42,7 +42,9 @@ def build_my_results(classroom: Classroom, user) -> list[MyContestResult]:
         contest = binding.contest
         score: float | None = None
         max_score: float | None = None
-        if contest.results_published:
+        if contest.results_published or (
+            contest.individual_duration_minutes and contest.id in submitted_ids
+        ):
             if contest.contest_type == "paper_exam":
                 max_score, totals = _paper_exam_scores(contest)
             else:

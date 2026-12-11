@@ -261,6 +261,8 @@ class ContestViewSet(AttendanceMixin, viewsets.ModelViewSet):
         contest = Contest.objects.select_for_update().get(pk=contest.pk)
         previous_status = contest.status
         previous_results = contest.results_published
+        from ..services.exam_validation import validate_individual_schedule
+        validate_individual_schedule({"status": "draft" if contest.status == "published" else "published"}, contest)
         if contest.status == 'published':
             contest.status = 'draft'
             contest.results_published = False

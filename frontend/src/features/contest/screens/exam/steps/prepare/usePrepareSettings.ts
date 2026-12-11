@@ -1,3 +1,4 @@
+import { shiftMinutes } from "../../../../domain/individualTiming";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
@@ -23,6 +24,7 @@ export interface PublishDraft {
   rules: string;
   startTime: string;
   endTime: string;
+  individualDurationMinutes?: number;
   attendanceCheckEnabled: boolean;
   attendancePhotoPolicy: AttendancePhotoPolicy;
   cheatDetectionEnabled: boolean;
@@ -38,7 +40,8 @@ function toDraft(contest: ContestDetail): PublishDraft {
     description: contest.description || "",
     rules: contest.rules || "",
     startTime: contest.startTime || "",
-    endTime: contest.endTime || "",
+    endTime: contest.individualDurationMinutes ? shiftMinutes(contest.endTime, -contest.individualDurationMinutes) : contest.endTime || "",
+    individualDurationMinutes: contest.individualDurationMinutes ?? undefined,
     attendanceCheckEnabled: contest.attendanceCheckEnabled ?? false,
     attendancePhotoPolicy: contest.attendancePhotoPolicy ?? "room",
     cheatDetectionEnabled: contest.cheatDetectionEnabled ?? false,
@@ -70,12 +73,12 @@ export function usePrepareSettings(contest: ContestDetail | null | undefined) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [startInput, setStartInput] = useState(() => (contest ? toLocalDateTimeInput(contest.startTime) : ""));
-  const [endInput, setEndInput] = useState(() => (contest ? toLocalDateTimeInput(contest.endTime) : ""));
+  const [endInput, setEndInput] = useState(() => (contest ? toLocalDateTimeInput(toDraft(contest).endTime) : ""));
   const [syncedInputId, setSyncedInputId] = useState(contest?.id ?? "");
   if (contest && contest.id !== syncedInputId) {
     setSyncedInputId(contest.id);
     setStartInput(toLocalDateTimeInput(contest.startTime));
-    setEndInput(toLocalDateTimeInput(contest.endTime));
+    setEndInput(toLocalDateTimeInput(toDraft(contest).endTime));
   }
 
   const contestId = contest?.id ?? "";
@@ -121,13 +124,16 @@ export function usePrepareSettings(contest: ContestDetail | null | undefined) {
 
 
   /** Saves a new window as one change, so moving it never leaves the start after the old end. */
-  const saveWindow = async (next: { startTime: string; endTime: string }) => {
+  const saveWindow = async (next: { startTime: string; endTime: string }, minutes = draft?.individualDurationMinutes) => {
     if (!contest) return;
     setError("");
-    patchDraft(next);
+    patchDraft({ ...next, individualDurationMinutes: minutes });
     setStartInput(toLocalDateTimeInput(next.startTime));
     setEndInput(toLocalDateTimeInput(next.endTime));
-    await autoSave.saveField("schedule", next);
+    await autoSave.saveField("schedule", minutes ? {
+      individualDurationMinutes: minutes,
+      ...(next.endTime && { startTime: next.startTime, endTime: shiftMinutes(next.endTime, minutes) }),
+    } : next);
   };
 
   const changeWindow = async (startRaw: string, endRaw: string) => {
@@ -257,6 +263,7 @@ export function usePrepareSettings(contest: ContestDetail | null | undefined) {
     busy,
     updateField,
     changeWindow,
+    changeMinutes: (minutes: number) => draft && saveWindow({ startTime: draft.startTime, endTime: draft.endTime }, minutes),
     toggleCheatDetection,
     toggleStatus,
     deleteExam,

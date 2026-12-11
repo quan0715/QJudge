@@ -130,6 +130,12 @@ describe("StudentExamsPanel", () => {
     expect(within(row).getByText("86").closest("[data-ink]")).toHaveAttribute("data-ink", "true");
   });
 
+  it("shows my submitted score in an open individual exam without class publication", () => {
+    renderPanel(classroomWith({ contests: [{ ...running, individualDurationMinutes: 90 }] }),
+      [{ contestId: "r1", submitted: true, score: 86, maxScore: 100 }]);
+    expect(rowOf(running.contestName)).toHaveTextContent("86 / 100");
+  });
+
   it("shows 0 / 100 for a zero score", () => {
     renderPanel(classroomWith(), [{ contestId: "e1", submitted: true, score: 0, maxScore: 100 }]);
     expect(rowOf("作業 5")).toHaveTextContent("0 / 100");

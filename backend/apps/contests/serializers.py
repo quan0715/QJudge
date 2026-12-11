@@ -54,6 +54,7 @@ class ContestListSerializer(serializers.ModelSerializer):
             'name',
             'start_time',
             'end_time',
+            'individual_duration_minutes',
             'status',
             'attendance_check_enabled',
             'attendance_photo_policy',
@@ -88,6 +89,9 @@ class ContestDetailSerializer(serializers.ModelSerializer):
     can_participate = serializers.SerializerMethodField()
     has_started = serializers.SerializerMethodField()
     started_at = serializers.SerializerMethodField()
+    server_now = serializers.SerializerMethodField()
+    deadline_at = serializers.SerializerMethodField()
+
     left_at = serializers.SerializerMethodField()
     locked_at = serializers.SerializerMethodField()
     lock_reason = serializers.SerializerMethodField()
@@ -117,6 +121,7 @@ class ContestDetailSerializer(serializers.ModelSerializer):
             'rule',
             'start_time',
             'end_time',
+            'individual_duration_minutes',
             'status',
             'attendance_check_enabled',
             'attendance_photo_policy',
@@ -134,6 +139,8 @@ class ContestDetailSerializer(serializers.ModelSerializer):
             'can_participate',
             'has_started',
             'started_at',
+            'deadline_at',
+            'server_now',
             'left_at',
             'locked_at',
             'lock_reason',
@@ -152,6 +159,15 @@ class ContestDetailSerializer(serializers.ModelSerializer):
             'requires_fullscreen',
             'can_submit_exam',
         ]
+
+    @extend_schema_field(serializers.DateTimeField())
+    def get_server_now(self, obj):
+        return timezone.now()
+
+    @extend_schema_field(serializers.DateTimeField(allow_null=True))
+    def get_deadline_at(self, obj):
+        started = self.get_started_at(obj)
+        return obj.candidate_deadline(started) if started and obj.individual_duration_minutes else None
 
     def _get_request_user(self):
         request = self.context.get('request')
@@ -315,6 +331,9 @@ class ContestDetailSerializer(serializers.ModelSerializer):
         if is_privileged:
             return ContestProblemSerializer(_get_coding_bindings(), many=True, context=self.context).data
 
+        if obj.individual_duration_minutes and not self.get_started_at(obj):
+            return []
+
         # Candidates see the problem list on the same schedule whether or not
         # their attempt record exists yet -- the record is created by their
         # first check-in or start, not by a registration step.
@@ -355,6 +374,7 @@ class ContestCreateUpdateSerializer(serializers.ModelSerializer):
             'rules',
             'start_time',
             'end_time',
+            'individual_duration_minutes',
             'attendance_check_enabled',
             'attendance_photo_policy',
             'contest_type',
@@ -388,6 +408,8 @@ class ContestCreateUpdateSerializer(serializers.ModelSerializer):
         start_time = data.get('start_time') if has_start_time else (self.instance.start_time if self.instance else None)
         end_time = data.get('end_time') if has_end_time else (self.instance.end_time if self.instance else None)
 
+        from .services.exam_validation import validate_individual_schedule
+        validate_individual_schedule(data, self.instance)
         if start_time and end_time and start_time >= end_time:
             raise serializers.ValidationError({
                 'end_time': 'End time must be after start time.'

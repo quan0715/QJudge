@@ -73,13 +73,13 @@ export const StudentExamsPanel: React.FC<StudentExamsPanelProps> = ({
   };
 
   const endedTrailing = (contest: BoundContest) => {
-    if (!contest.resultsPublished) {
+    const result = resultById.get(contest.contestId);
+    if (!contest.resultsPublished && !contest.individualDurationMinutes) {
       return <Tag>{t("exams.resultsUnpublished", "成績未公布")}</Tag>;
     }
     if (myResults === null) {
       return <Tag tone="success">{t("exams.resultsPublished", "成績已公布")}</Tag>;
     }
-    const result = resultById.get(contest.contestId);
     if (!result || result.score === null) {
       return <Tag>{t("exams.absent", "未參加")}</Tag>;
     }
@@ -107,9 +107,13 @@ export const StudentExamsPanel: React.FC<StudentExamsPanelProps> = ({
 
     if (group === "running") {
       const ends = formatShort(contest.contestEndTime);
-      schedule = ends ? t("exams.endsAt", "{{time}} 截止", { time: ends }) : null;
+      schedule = contest.individualDurationMinutes
+        ? t("exams.individual", "限時 {{minutes}} 分鐘 · {{time}} 截止", { minutes: contest.individualDurationMinutes, time: ends })
+        : ends ? t("exams.endsAt", "{{time}} 截止", { time: ends }) : null;
       if (resultById.get(contest.contestId)?.submitted) {
-        action = <Tag tone="success">{t("exams.submitted", "已交卷")}</Tag>;
+        action = contest.individualDurationMinutes
+          ? endedTrailing(contest)
+          : <Tag tone="success">{t("exams.submitted", "已交卷")}</Tag>;
         showChevron = true;
       } else {
         action = (

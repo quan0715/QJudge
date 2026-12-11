@@ -245,6 +245,8 @@ export interface Contest {
   description: string;
   startTime: string;
   endTime: string;
+  individualDurationMinutes?: number | null;
+  deadlineAt?: string | null;
   status: ContestStatus;
   attendanceCheckEnabled?: boolean;
   attendancePhotoPolicy?: AttendancePhotoPolicy;
@@ -358,6 +360,7 @@ export interface ExamRuntimeState {
   server_now: string;
   start_time: string | null;
   end_time: string | null;
+  deadline_at?: string | null;
   schedule_revision: number;
   exam_status: ExamStatusType;
   participant_id: number;
@@ -543,6 +546,7 @@ export interface ContestUpdateRequest {
   rules?: string;
   startTime?: string;
   endTime?: string;
+  individualDurationMinutes?: number;
   status?: ContestStatus;
   attendanceCheckEnabled?: boolean;
   attendancePhotoPolicy?: AttendancePhotoPolicy;

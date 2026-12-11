@@ -86,18 +86,26 @@ def finalize_due_exam(contest_id, *, now, expected_revision=None):
     contest = Contest.objects.select_for_update().get(pk=contest_id)
     if expected_revision is not None and expected_revision != contest.schedule_revision:
         return 0
-    if contest.status != "published" or contest.end_time is None or now < contest.end_time:
+    if contest.status != "published" or contest.end_time is None:
+        return 0
+    entire_exam_due = now >= contest.end_time
+    active = ContestParticipant.objects.filter(contest=contest, exam_status__in=ACTIVE_STATUSES)
+    if not entire_exam_due:
+        if not contest.individual_duration_minutes:
+            return 0
+        active = active.filter(started_at__lte=now - timedelta(minutes=contest.individual_duration_minutes))
+    if not entire_exam_due and not active.exists():
         return 0
     runs = lock_exam_runs(contest.pk)
     submitted = 0
-    for participant in ContestParticipant.objects.select_for_update(of=("self",)).select_related("user").filter(
-        contest=contest, exam_status__in=ACTIVE_STATUSES
-    ).order_by("id"):
+    for participant in active.select_for_update(of=("self",)).select_related("user").order_by("id"):
         participant.contest = contest
         finalize_submission(participant, submit_reason="Auto-submitted: scheduled exam end",
                             activity_user=participant.user, activity_action_type="auto_submit",
                             activity_details="Auto-submitted: scheduled exam end")
         submitted += 1
+    if not entire_exam_due:
+        return submitted
     for run in runs:
         if run.session_state != "draining":
             run.session_state = "draining"
@@ -241,6 +249,7 @@ def reconcile_integrity_once(now):
         ownership = Q(
             integrity_runs__session_state__in=("prepared", "active", "draining"),
         ) | Q(cheat_detection_enabled=True, contest_type__in=("coding", "paper_exam"))
+        ownership |= Q(individual_duration_minutes__isnull=False, registrations__exam_status__in=ACTIVE_STATUSES)
         ids = list(Contest.objects.filter(ownership, status="published").distinct().values_list("pk", flat=True))
         for contest_id in ids:
             # Deadline authority must work even if preparation fails or no

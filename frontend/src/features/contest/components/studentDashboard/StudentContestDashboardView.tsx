@@ -1,3 +1,4 @@
+import { candidateEnd } from "../../domain/individualTiming";
 import { useQuestionTypeLabel } from "@/shared/ui/questionType";
 import { buildPaperQuestionLabels } from "@/features/contest/domain/paperQuestionLabels";
 import GradeAppealDialog from "@/features/contest/components/GradeAppealDialog";
@@ -117,7 +118,7 @@ const CONTEST_STATE_REFRESH_INTERVAL_MS = 30_000;
 
 
 export default function StudentContestDashboard({
-  contest,
+  contest: sourceContest,
   onStartExam,
   onEndExam,
   onGoToAnswering,
@@ -125,6 +126,11 @@ export default function StudentContestDashboard({
   onRefreshContest,
   isAdmin = false,
 }: StudentContestDashboardProps) {
+  const contest = useMemo(() => sourceContest.individualDurationMinutes ? {
+    ...sourceContest,
+    endTime: candidateEnd(sourceContest),
+    resultsPublished: sourceContest.resultsPublished || sourceContest.examStatus === "submitted",
+  } : sourceContest, [sourceContest]);
   const { t } = useTranslation("contest");
   const { t: tc } = useTranslation("common");
   const questionKindLabel = useQuestionTypeLabel();
@@ -178,13 +184,17 @@ export default function StudentContestDashboard({
   const showMobileActionFooter = useMediaQuery("(max-width: 672px)");
   const setPageHeaderActions = usePageHeaderActions();
 
-  const phase = resolveStudentContestPhase(contest, nowMs);
+  const candidateNow = nowMs + (contest.serverTimeOffsetMs ?? 0);
+  const expired = !!contest.individualDurationMinutes && candidateNow >= Date.parse(contest.endTime);
+  const phase = resolveStudentContestPhase(contest, contest.individualDurationMinutes ? candidateNow : nowMs);
+  const judging = !!contest.individualDurationMinutes && contest.examStatus === "submitted" &&
+    contest.problems.some((problem) => ["pending", "judging"].includes(problem.userStatus ?? ""));
   const participant = isContestParticipant(contest);
   const contestState = getContestState({
     status: contest.status,
     startTime: contest.startTime,
     endTime: contest.endTime,
-  });
+  }, contest.individualDurationMinutes ? candidateNow : Date.now());
   const examStatus = contest.examStatus ?? "not_started";
   const hasAnswerRecord =
     contest.resultsPublished ||
@@ -198,7 +208,7 @@ export default function StudentContestDashboard({
     hasAnswerRecord &&
     phase !== "before";
 
-  useInterval(() => setNowMs(Date.now()), phase !== "after" ? 1000 : null);
+  useInterval(() => setNowMs(Date.now()), phase !== "after" || (contest.individualDurationMinutes && !expired) ? 1000 : null);
 
   const handleManualRefresh = useCallback(async () => {
     if (refreshing) return;
@@ -258,7 +268,7 @@ export default function StudentContestDashboard({
       void refreshContestState();
     },
     participant && phase !== "before" && onRefreshContest
-      ? CONTEST_STATE_REFRESH_INTERVAL_MS
+      ? judging ? 3000 : CONTEST_STATE_REFRESH_INTERVAL_MS
       : null,
   );
 
@@ -346,7 +356,7 @@ export default function StudentContestDashboard({
     if (
       // The class summary has the same shape for paper and coding exams.
       !participant ||
-      !contest.resultsPublished
+      !sourceContest.resultsPublished
     ) {
       setScoreSummary(null);
       return;
@@ -369,7 +379,7 @@ export default function StudentContestDashboard({
   }, [
     contest.contestType,
     contest.id,
-    contest.resultsPublished,
+    sourceContest.resultsPublished,
     participant,
     paperReloadKey,
   ]);
@@ -437,16 +447,16 @@ export default function StudentContestDashboard({
     });
   }, [resultItems, t]);
 
-  const canStartExam =
+  const canStartExam = !expired &&
     participant &&
     contest.status === "published" &&
     phase === "during" &&
     examStatus === "not_started" &&
     (contest.attendanceStatus?.canStartExam ?? true);
-  const canResumeExam = participant && examStatus === "paused";
-  const canGoToAnswering = participant && examStatus === "in_progress";
-  const canSubmitExam = participant && examStatus === "in_progress";
-  const canRestartSubmittedExam =
+  const canResumeExam = !expired && participant && examStatus === "paused";
+  const canGoToAnswering = !expired && participant && examStatus === "in_progress";
+  const canSubmitExam = !expired && participant && examStatus === "in_progress";
+  const canRestartSubmittedExam = !expired &&
     participant &&
     contest.status === "published" &&
     contestState !== "ended" &&
@@ -466,7 +476,7 @@ export default function StudentContestDashboard({
     participant && contest.attendanceCheckEnabled && user?.id
       ? buildStudentLocatorQrValue(contest.id, user.id)
       : "";
-  const scoreDisplay = contest.resultsPublished
+  const scoreDisplay = judging ? t("individual.judging", "評測中") : contest.resultsPublished
     ? progressSummary.totalScore === null
       ? t("studentDashboard.results.published", "成績已發布")
       : `${formatScore(progressSummary.totalScore)} / ${formatScore(progressSummary.maxScore)}`
@@ -475,7 +485,7 @@ export default function StudentContestDashboard({
     contest.contestType === "paper_exam" && paperData.loading
       ? t("studentDashboard.loading", "載入中...")
       : scoreDisplay;
-  const gradeMark =
+  const gradeMark = !judging &&
     phase === "after" &&
     contest.resultsPublished &&
     progressSummary.totalScore !== null &&
@@ -502,7 +512,7 @@ export default function StudentContestDashboard({
     : t("studentDashboard.actions.downloadProof", "下載作答證明");
   const startMs = Date.parse(contest.startTime);
   const endMs = Date.parse(contest.endTime);
-  const durationDisplay =
+  const durationDisplay = contest.individualDurationMinutes ? formatContestCompactDuration(contest.individualDurationMinutes * 60_000) :
     Number.isFinite(startMs) && Number.isFinite(endMs)
       ? formatContestCompactDuration(endMs - startMs)
       : "-";
@@ -851,8 +861,10 @@ export default function StudentContestDashboard({
       title={contest.name}
       description={contest.description || t("workspace.overview.defaultDescription", "請閱讀考試資訊，準備好後即可進入作答。")}
       rules={contest.rules?.trim() ? { title: t("workspace.overview.rules", "應試規則"), body: contest.rules } : null}
-      schedule={{
-        startTime: contest.startTime,
+      schedule={contest.individualDurationMinutes && examStatus === "submitted" ? undefined : {
+        startTime: contest.individualDurationMinutes && contest.startedAt ? contest.startedAt : contest.startTime,
+        individualMinutes: contest.individualDurationMinutes,
+        personal: !!contest.individualDurationMinutes && !!(contest.deadlineAt || contest.startedAt),
         endTime: contest.endTime,
         duration: durationDisplay,
         serverTimeOffsetMs: contest.serverTimeOffsetMs,
@@ -879,7 +891,8 @@ export default function StudentContestDashboard({
         ...(gradeMark ? [] : [{
           key: "result",
           label: contest.resultsPublished ? t("studentDashboard.summary.examResult", "考試成績") : t("studentDashboard.summary.examStatus", "考試狀態"),
-          value: contest.resultsPublished ? afterPhaseValue : t("studentDashboard.results.waitingPublish", "等待成績發布"),
+          value: expired && examStatus === "not_started" ? t("individual.closed", "已截止開考")
+            : contest.resultsPublished ? afterPhaseValue : t("studentDashboard.results.waitingPublish", "等待成績發布"),
         }]),
       ] : []}
       actions={!showMobileActionFooter ? (

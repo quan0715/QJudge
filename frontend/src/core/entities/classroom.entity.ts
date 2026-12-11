@@ -42,6 +42,7 @@ export interface BoundContest {
   contestType: "coding" | "paper_exam";
   contestStartTime: string;
   contestEndTime: string;
+  individualDurationMinutes?: number | null;
   contestOwnerUsername: string;
   resultsPublished?: boolean;
   participantCount: number;

@@ -67,8 +67,9 @@ test.describe("Exam full lifecycle E2E", () => {
     });
     await teacherPage.getByTestId("classroom-create-contest-btn").click();
     await expect(teacherPage.getByTestId("create-contest-modal")).toBeVisible({ timeout: 10000 });
-    await teacherPage.getByTestId("create-contest-type-exam").click();
+    await teacherPage.getByTestId("create-contest-sync").click();
     await clickCreateContestModalPrimary(teacherPage);
+    await teacherPage.getByTestId("create-contest-type-exam").click();
 
     await expect(teacherPage.getByTestId("create-contest-name")).toBeVisible({ timeout: 10000 });
     await teacherPage.getByTestId("create-contest-name").fill(`e2e-life-exam-${Date.now()}`);

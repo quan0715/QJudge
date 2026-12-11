@@ -168,6 +168,9 @@
   "title": "教室管理",
   "updatedAt": "最後更新",
   "exams": {
+    "individual": "限時 {{minutes}} 分鐘 · {{time}} 截止",
+    "individualType": "非同步程式考 · {{minutes}} 分鐘",
+    "cutoff": "截止時間",
     "running": "進行中",
     "upcoming": "即將開始",
     "drafts": "草稿",
