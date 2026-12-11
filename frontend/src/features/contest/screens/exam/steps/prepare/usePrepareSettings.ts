@@ -14,7 +14,7 @@ import { useContest, useContestAdmin } from "../../../../contexts";
 import { useExamPublishWarning } from "../../../../hooks/useExamPublishWarning";
 import { buildAdminPreparationOverview } from "../../../admin/panels/adminOverviewDashboard.model";
 import { useExamBeforeLeave } from "../../ExamWorkspaceSlots";
-import { canUnpublish } from "./prepareModel";
+import { canUnpublish, formatStartLine } from "./prepareModel";
 
 export interface PublishDraft {
   name: string;
@@ -50,7 +50,7 @@ function toDraft(contest: ContestDetail): PublishDraft {
 
 /** The exam's settings as the teacher edits them on the prepare page: a local draft, autosaved field by field, plus publishing and deleting. */
 export function usePrepareSettings(contest: ContestDetail | null | undefined) {
-  const { t } = useTranslation("contest");
+  const { t, i18n } = useTranslation("contest");
   const { t: tc } = useTranslation("common");
   const navigate = useNavigate();
   const { refreshContest } = useContest();
@@ -155,15 +155,16 @@ export function usePrepareSettings(contest: ContestDetail | null | undefined) {
     }
   };
 
-  const toggleStatus = async () => {
-    if (!contest || !draft || busy || !contest.permissions?.canToggleStatus) return;
+  /** Publishes a draft or retracts an early publish, after the teacher confirms; resolves to the new status, or null when nothing changed. */
+  const toggleStatus = async (): Promise<"published" | "draft" | null> => {
+    if (!contest || !draft || busy || !contest.permissions?.canToggleStatus) return null;
     const isDraft = contest.status === "draft";
     // The page may have sat open past the saved start; once students can sit the exam it stays published.
     const started = () => !isDraft && !canUnpublish(contest.status, contest.startTime, Date.now());
     const refuseStarted = () => setError(t("examWorkspace.prepare.path.unpublishStarted", "考試已開始，不能取消發布"));
     if (started()) {
       refuseStarted();
-      return;
+      return null;
     }
     setBusy(true);
     setError("");
@@ -176,8 +177,10 @@ export function usePrepareSettings(contest: ContestDetail | null | undefined) {
         });
         if (!readiness.canPublish) {
           setError(t("adminOverview.preparation.blockedBySchedule"));
-          return;
+          return null;
         }
+        // Each publish is confirmed once: by a warning when there is one, otherwise by a plain confirmation.
+        let asked = false;
         if (!readiness.checklist.some((item) => item.key === "problems" && item.level === "done")) {
           const proceed = await confirm({
             title: t("examWorkspace.publish.emptyTitle"),
@@ -185,20 +188,25 @@ export function usePrepareSettings(contest: ContestDetail | null | undefined) {
             confirmLabel: t("adminOverview.preparation.confirm.publishAnyway"),
             cancelLabel: tc("button.cancel"),
           });
-          if (!proceed) return;
+          if (!proceed) return null;
+          asked = true;
         }
         const warning = await loadWarning();
-        if (
-          warning &&
-          !(await confirm({
+        if (warning) {
+          if (!(await confirm({
             title: t("settings.publishCheck.title"),
             body: warning,
             confirmLabel: t("adminOverview.preparation.confirm.publishAnyway"),
             cancelLabel: tc("button.cancel"),
-          }))
-        ) {
-          return;
+          }))) return null;
+          asked = true;
         }
+        if (!asked && !(await confirm({
+          title: t("examWorkspace.prepare.publishConfirm.title", "發布考試？"),
+          body: t("examWorkspace.prepare.publishConfirm.body", "學生會在 {{start}} 開始作答。", { start: formatStartLine(draft.startTime, i18n.language) }),
+          confirmLabel: t("examWorkspace.prepare.publishConfirm.confirm", "發布"),
+          cancelLabel: tc("button.cancel"),
+        }))) return null;
       } else if (
         !(await confirm({
           title: t("examWorkspace.publish.retractTitle"),
@@ -208,16 +216,19 @@ export function usePrepareSettings(contest: ContestDetail | null | undefined) {
           danger: true,
         }))
       ) {
-        return;
+        return null;
       } else if (started()) {
         // The start may have passed while the dialog was open.
         refuseStarted();
-        return;
+        return null;
       }
-      await updateContest(contest.id, { status: isDraft ? "published" : "draft" });
+      const next = isDraft ? "published" as const : "draft" as const;
+      await updateContest(contest.id, { status: next });
       await refreshContest();
+      return next;
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : t("adminOverview.actions.publishContestFailed"));
+      return null;
     } finally {
       setBusy(false);
     }

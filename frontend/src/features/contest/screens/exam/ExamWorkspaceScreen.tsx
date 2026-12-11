@@ -10,6 +10,7 @@ import { getClassroomContestDashboardPath, getExamPreviewPath } from "../../doma
 import { useAdminParticipantsPolling } from "../../hooks/useAdminParticipantsPolling";
 import { useGradeAppeals } from "../../hooks/useGradeAppeals";
 import { isOpenAppeal } from "../../domain/gradeAppeals";
+import { useToast } from "@/shared/contexts";
 import { PageLoading } from "@/shared/ui/PageLoading";
 import { AppShell, Button, ConfirmDialog } from "@/shared/ui/kit";
 import { ExamEditGuard } from "./ExamEditGuard";
@@ -66,7 +67,7 @@ function Workspace({ contest, classroomId, section }: { contest: ContestDetail; 
   const pendingAppeals = appeals.filter(isOpenAppeal).length;
   const [exportOpen, setExportOpen] = useState(false);
   const [actionHost, setActionHost] = useState<HTMLDivElement | null>(null);
-  const [saveError, setSaveError] = useState("");
+  const { showToast } = useToast();
   const beforeLeave = useRef<(() => Promise<void>) | undefined>(undefined);
   const registerBeforeLeave = useCallback((flush: (() => Promise<void>) | undefined) => {
     beforeLeave.current = flush;
@@ -124,10 +125,10 @@ function Workspace({ contest, classroomId, section }: { contest: ContestDetail; 
     leaving.current = true;
     try {
       await beforeLeave.current?.();
-      setSaveError("");
       navigate(path);
     } catch (error) {
-      setSaveError(error instanceof Error ? error.message : t("examWorkspace.saveFailed"));
+      // A failed save on the way out is a moment, not a state of the page: it shows as a toast, and the teacher stays put.
+      showToast({ kind: "error", title: error instanceof Error && error.message ? error.message : t("examWorkspace.saveFailed") });
     } finally {
       leaving.current = false;
     }
@@ -205,7 +206,6 @@ function Workspace({ contest, classroomId, section }: { contest: ContestDetail; 
               title={settingsView ? t("examWorkspace.sidebar.settings", "考試設定") : proctorLive ? t("examWorkspace.sidebar.liveProctor") : proctorEvents ? t("examWorkspace.sidebar.events")
                 : resultsTable ? t("examWorkspace.sidebar.resultsTable") : undefined} />
           )}
-          {saveError && <div role="alert">{saveError}</div>}
           {rosterUnavailable && <div role="alert" className={styles.rosterError}>
             <span>{t("examWorkspace.editConfirm.rosterError")}</span>
             <Button disabled={retryingRoster} onClick={() => void retryRoster()}>{t("examWorkspace.editConfirm.retry")}</Button>

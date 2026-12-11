@@ -299,14 +299,22 @@ export function canUnpublish(status: ContestStatus, startTime: string, nowMs: nu
 }
 
 /** A block of the prepare page, opened one at a time to edit in place. */
-export const PREPARE_BLOCKS = ["intro", "paper", "schedule", "venue"] as const;
-export type PrepareBlockKey = (typeof PREPARE_BLOCKS)[number];
-
-export function parsePrepareBlock(value: string | null): PrepareBlockKey | null {
-  return PREPARE_BLOCKS.find((key) => key === value) ?? null;
+/** The start as one short line, "12/16（週三）15:58", for sentences that name when the exam opens; empty when unset. */
+export function formatStartLine(iso: string | undefined, locale = "zh-TW"): string {
+  const start = formatTicketEndpoint(iso, locale);
+  if (!start) return "";
+  return start.date.slice(5) + (start.weekday ? "（" + start.weekday + "）" : " ") + start.time;
 }
 
-/** The block that holds what a draft still lacks. */
-export function blockForBlocker(blocker: "questions" | "issues" | "schedule"): PrepareBlockKey {
-  return blocker === "schedule" ? "schedule" : "paper";
+export const PREPARE_TABS = ["settings", "paper", "publish"] as const;
+export type PrepareTabKey = (typeof PREPARE_TABS)[number];
+
+/** The tab named in the address; anything else opens the exam settings. */
+export function parsePrepareTab(value: string | null): PrepareTabKey {
+  return PREPARE_TABS.find((key) => key === value) ?? "settings";
+}
+
+/** The tab that holds what a draft still lacks. */
+export function tabForBlocker(blocker: "questions" | "issues" | "schedule"): PrepareTabKey {
+  return blocker === "schedule" ? "settings" : "paper";
 }

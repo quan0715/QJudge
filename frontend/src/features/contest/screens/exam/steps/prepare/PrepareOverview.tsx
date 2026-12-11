@@ -1,27 +1,31 @@
-import { useContext } from "react";
+import { useContext, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
+import { Catalog, SendAlt, Settings } from "@carbon/icons-react";
 import type { ContestDetail, ExamPaper } from "@/core/entities/contest.entity";
 import { computeExamDurationMinutes } from "@/features/contest/domain/examPublishConfig";
 import { getExamPublishIssueItems } from "@/features/contest/domain/examPublishIssues";
+import { getExamPreviewPath } from "@/features/contest/domain/contestRoutePolicy";
+import { Tabs, type TabItem } from "@/shared/ui/kit";
 import { examStepPath } from "../../../../domain/examLifecycle";
 import { ExamWorkspaceSlots } from "../../ExamWorkspaceSlots";
-import { PrepareBlock } from "./PrepareBlock";
-import { IntroEditor, IntroSummary, PaperEditor, PaperSummary, VenueCells } from "./PrepareBlocks";
+import { IntroEditor, IntroSummary, NumberingChoice, PaperEditor, PaperSummary, TextAction, VenueCells, VenueSummary } from "./PrepareBlocks";
+import { PartEditButton, PreparePart } from "./PreparePart";
 import {
-  PREPARE_BLOCKS,
-  blockForBlocker,
   buildCodingBreakdown,
   buildCodingTiles,
   buildPaperBreakdown,
   buildPaperTiles,
   buildPrepareReadiness,
   buildPrepareStage,
+  canUnpublish,
+  formatStartLine,
   issueQuestions,
-  parsePrepareBlock,
+  tabForBlocker,
   type IssueKind,
-  type PrepareBlockKey,
+  type PrepareTabKey,
 } from "./prepareModel";
+import { PublishCelebration } from "./PublishCelebration";
 import { ScheduleEditor } from "./ScheduleEditor";
 import { ScheduleSummary } from "./ScheduleSummary";
 import { StageLine } from "./StageLine";
@@ -34,15 +38,18 @@ type PrepareOverviewProps = {
   paper: ExamPaper | null;
   now: number;
   settings: PrepareSettings;
+  tab: PrepareTabKey;
+  onTab(tab: PrepareTabKey): void;
 };
 
-/** The prepare page: where the exam stands in one line, then the exam, its paper, its window and its room as blocks, one open at a time to edit in place. */
-export function PrepareOverview({ contest, paper, now, settings }: PrepareOverviewProps) {
-  const { t } = useTranslation("contest");
+/** The prepare page as three tabs: the exam's settings edited in place, an overview of its paper, and the check before publishing. */
+export function PrepareOverview({ contest, paper, now, settings, tab, onTab }: PrepareOverviewProps) {
+  const { t, i18n } = useTranslation("contest");
   const navigate = useNavigate();
+  // Set once a publish from this page lands; the teacher clears it.
+  const [celebrating, setCelebrating] = useState(false);
   const { classroomId = "" } = useParams();
   const requestStep = useContext(ExamWorkspaceSlots)?.requestStep;
-  const [params, setParams] = useSearchParams();
   const draft = settings.draft;
   if (!draft) return null;
 
@@ -72,20 +79,13 @@ export function PrepareOverview({ contest, paper, now, settings }: PrepareOvervi
     nowMs: now,
   });
 
-  const active = parsePrepareBlock(params.get("block"));
-  const open = (block: PrepareBlockKey | null) => setParams((current) => {
-    const next = new URLSearchParams(current);
-    if (block) next.set("block", block);
-    else next.delete("block");
-    return next;
-  }, { replace: true });
-  const toggle = (block: PrepareBlockKey) => () => open(active === block ? null : block);
-  const nextAfter = (block: PrepareBlockKey) => {
-    const following = PREPARE_BLOCKS[PREPARE_BLOCKS.indexOf(block) + 1];
-    return following
-      ? { label: t("examWorkspace.prepare.block.next", "下一步"), onClick: () => open(following) }
-      : { label: t("examWorkspace.prepare.block.finish", "完成"), onClick: () => open(null) };
-  };
+  const path = (key: string, fallback: string) => t("examWorkspace.prepare." + key, fallback);
+  const tabs: TabItem<PrepareTabKey>[] = [
+    { key: "settings", label: path("tab.settings", "考試設定"), icon: Settings },
+    { key: "paper", label: path("tab.paper", "題目設定"), icon: Catalog },
+    { key: "publish", label: contest.status === "draft" ? path("tab.publish", "發布確認") : path("tab.status", "發布狀態"), icon: SendAlt },
+  ];
+  const change = (target: PrepareTabKey) => <PartEditButton label={path("tab.change", "修改")} onClick={() => onTab(target)} />;
 
   const compose = (questionId?: string) => {
     if (questionId && classroomId) {
@@ -102,31 +102,60 @@ export function PrepareOverview({ contest, paper, now, settings }: PrepareOvervi
       : t("examWorkspace.prepare.issueDefaultContent", "預設題幹待修改");
   const minutes = computeExamDurationMinutes(draft.startTime, draft.endTime);
   const windowSummary = <ScheduleSummary startTime={draft.startTime} endTime={draft.endTime} endsInPast={readiness.endsInPast} />;
-  const paperSummary = <PaperSummary count={count} totalScore={breakdown?.totalScore ?? 0} fixes={fixes} />;
+  const typeLabel = t("examWorkspace.types." + contest.contestType, isPaper ? "紙本考試" : "程式考試");
+  const paperSummary = <PaperSummary count={count} totalScore={breakdown?.totalScore ?? 0} fixes={fixes} typeLabel={typeLabel} />;
+
+  const canToggle = Boolean(contest.permissions?.canToggleStatus);
+  const stageAction = !canToggle ? undefined
+    : contest.status === "draft"
+      ? {
+        kind: "publish" as const, label: path("publishExam", "發布考試"), disabled: settings.busy || !minutes || minutes <= 0,
+        onClick: () => void settings.toggleStatus().then((next) => setCelebrating(next === "published")),
+      }
+      : canUnpublish(contest.status, contest.startTime, now)
+        ? { kind: "retract" as const, label: path("retract", "撤回發布"), disabled: settings.busy, onClick: () => void settings.toggleStatus() }
+        : undefined;
+  const titles = {
+    intro: path("part.intro", "名稱與說明"),
+    paper: isPaper ? path("paperTitle", "試卷") : path("problemsTitle", "題目"),
+    schedule: path("path.schedule", "時段"),
+    venue: path("part.venue", "考場"),
+  };
 
   return (
     <div className={styles.page}>
-      <StageLine stage={stage} onJump={(blocker) => open(blockForBlocker(blocker))} />
-      <PrepareBlock index={1} title={t("examWorkspace.prepare.block.intro", "測驗")} active={active === "intro"}
-        onToggle={toggle("intro")} next={nextAfter("intro")} summary={<IntroSummary draft={draft} />}>
-        <IntroEditor draft={draft} settings={settings} />
-      </PrepareBlock>
-      <PrepareBlock index={2} title={isPaper ? t("examWorkspace.prepare.paperTitle", "試卷") : t("examWorkspace.prepare.problemsTitle", "題目")}
-        active={active === "paper"} onToggle={toggle("paper")} next={nextAfter("paper")} summary={paperSummary}>
-        {count > 0 && paperSummary}
-        <PaperEditor tiles={tiles} count={count} issueLabel={issueLabel} onCompose={compose} opensQuestion={isPaper} />
-      </PrepareBlock>
-      <PrepareBlock index={3} title={t("examWorkspace.prepare.path.schedule", "時段")} active={active === "schedule"}
-        onToggle={toggle("schedule")} next={nextAfter("schedule")}
-        summary={windowSummary}>
-        {windowSummary}
-        <ScheduleEditor startInput={settings.startInput} endInput={settings.endInput} invalid={minutes !== null && minutes <= 0}
-          onWindow={(start, end) => void settings.changeWindow(start, end)} />
-      </PrepareBlock>
-      <PrepareBlock index={4} title={t("examWorkspace.prepare.block.venue", "考場設定")} active={active === "venue"}
-        onToggle={toggle("venue")} next={nextAfter("venue")} summary={<VenueCells draft={draft} isPaper={isPaper} />}>
-        <VenueCells draft={draft} isPaper={isPaper} settings={settings} />
-      </PrepareBlock>
+      <Tabs label={path("tab.label", "準備")} tabs={tabs} current={tab} onSelect={onTab}>
+        {tab === "settings" && <>
+          <PreparePart title={titles.intro}><IntroEditor draft={draft} settings={settings} /></PreparePart>
+          <PreparePart title={titles.schedule}>
+            <ScheduleEditor startInput={settings.startInput} endInput={settings.endInput} invalid={minutes !== null && minutes <= 0}
+              onWindow={(start, end) => void settings.changeWindow(start, end)} />
+          </PreparePart>
+          <PreparePart title={titles.venue}><VenueCells draft={draft} settings={settings} /></PreparePart>
+        </>}
+        {tab === "paper" && <>
+          {isPaper && (
+            <PreparePart title={path("path.numberingLabel", "題組題號")}>
+              <NumberingChoice label={path("path.numberingLabel", "題組題號")} draft={draft} settings={settings} />
+            </PreparePart>
+          )}
+          <PreparePart title={titles.paper}
+            action={count > 0 && <TextAction label={path("tab.openEditor", "開啟題目編輯") + " →"} onClick={() => compose()} />}>
+            {count > 0 && paperSummary}
+            <PaperEditor tiles={tiles} count={count} issueLabel={issueLabel} onCompose={compose} opensQuestion={isPaper} />
+          </PreparePart>
+        </>}
+        {tab === "publish" && <>
+          {celebrating
+            ? <PublishCelebration start={formatStartLine(draft.startTime, i18n.language)}
+              previewHref={classroomId ? getExamPreviewPath(classroomId, contest.id) : undefined} onDone={() => setCelebrating(false)} />
+            : <StageLine stage={stage} onJump={(blocker) => onTab(tabForBlocker(blocker))} action={stageAction} />}
+          <PreparePart title={titles.intro} action={change("settings")}><div><IntroSummary draft={draft} /></div></PreparePart>
+          <PreparePart title={titles.paper} action={change("paper")}>{paperSummary}</PreparePart>
+          <PreparePart title={titles.schedule} action={change("settings")}>{windowSummary}</PreparePart>
+          <PreparePart title={titles.venue} action={change("settings")}><VenueSummary draft={draft} /></PreparePart>
+        </>}
+      </Tabs>
     </div>
   );
 }

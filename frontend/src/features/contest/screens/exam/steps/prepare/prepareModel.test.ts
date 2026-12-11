@@ -11,8 +11,9 @@ import {
   plainPromptPreview,
   startCountdown,
   buildPrepareStage,
-  blockForBlocker,
-  parsePrepareBlock,
+  formatStartLine,
+  parsePrepareTab,
+  tabForBlocker,
 } from "./prepareModel";
 
 describe("buildPrepareReadiness", () => {
@@ -226,16 +227,25 @@ describe("buildPrepareStage", () => {
   });
 });
 
-describe("prepare blocks", () => {
-  it("reads a block from the address and ignores one it does not know", () => {
-    expect(parsePrepareBlock("venue")).toBe("venue");
-    expect(parsePrepareBlock("bogus")).toBeNull();
-    expect(parsePrepareBlock(null)).toBeNull();
+describe("prepare tabs", () => {
+  it("reads a tab from the address and falls back to the exam settings", () => {
+    expect(parsePrepareTab("publish")).toBe("publish");
+    expect(parsePrepareTab("paper")).toBe("paper");
+    expect(parsePrepareTab("bogus")).toBe("settings");
+    expect(parsePrepareTab(null)).toBe("settings");
   });
 
-  it("opens the paper for questions to add or fix, and the window for a missing time", () => {
-    expect(blockForBlocker("questions")).toBe("paper");
-    expect(blockForBlocker("issues")).toBe("paper");
-    expect(blockForBlocker("schedule")).toBe("schedule");
+  it("sends questions to add or fix to the paper, and a missing time to the settings", () => {
+    expect(tabForBlocker("questions")).toBe("paper");
+    expect(tabForBlocker("issues")).toBe("paper");
+    expect(tabForBlocker("schedule")).toBe("settings");
+  });
+});
+
+describe("start line", () => {
+  it("reads the start as date, weekday and time, or empty when unset", () => {
+    const start = new Date(2026, 11, 16, 15, 58).toISOString();
+    expect(formatStartLine(start, "zh-TW")).toBe("12/16（週三）15:58");
+    expect(formatStartLine("", "zh-TW")).toBe("");
   });
 });

@@ -133,12 +133,14 @@ beforeEach(() => {
 });
 
 const future = { startTime: "2030-05-01T01:00:00.000Z", endTime: "2030-05-01T04:00:00.000Z" };
-const blockNames = () => screen.getAllByRole("region").map((region) => within(region).getByRole("heading").textContent);
-const block = (name: string) => screen.getByRole("region", { name: new RegExp("^" + name) });
-const head = (name: string) => within(block(name)).getByRole("button", { name: new RegExp("^" + name) });
+const tabNames = () => within(screen.getAllByRole("tablist")[0]).getAllByRole("tab").map((item) => item.textContent);
+const tab = (name: string) => screen.getByRole("tab", { name });
+const panel = () => screen.getAllByRole("tabpanel")[0];
+const part = (name: string) => within(panel()).getByRole("region", { name });
 const stage = (value: string | RegExp) => screen.getByText((_, element) =>
   element?.tagName === "P" && element.getAttribute("data-stage") !== null
   && (typeof value === "string" ? element.textContent === value : value.test(element.textContent ?? "")));
+const paperLine = (text: string) => (_: string, element: Element | null) => element?.tagName === "P" && element.textContent === text;
 const paperWith = (questions: ExamQuestion[]) => ({ questions, groups: [], sections: [], blocks: [] });
 
 
@@ -146,18 +148,54 @@ const paperWith = (questions: ExamQuestion[]) => ({ questions, groups: [], secti
 
 
 
-it("publishes a scheduled draft from the header after checking its paper", async () => {
-  renderPublish({ ...exam, ...future });
-  fireEvent.click(screen.getByRole("button", { name: "發布考試" }));
+it("publishes a scheduled draft from a big button on the publish check, not the header", async () => {
+  renderPublish({ ...exam, ...future }, "?tab=publish");
+  const publish = within(panel()).getByRole("button", { name: /^發布考試/ });
+  expect(publish.closest("[data-flush-edge]")).toBeNull();
+  expect(publish.closest("[data-stage-row]")).not.toBeNull();
+  fireEvent.click(publish);
+  const dialog = await screen.findByRole("dialog");
+  expect(dialog).toHaveTextContent("發布考試？");
+  expect(update).not.toHaveBeenCalled();
+  fireEvent.click(within(dialog).getByRole("button", { name: "發布" }));
   await waitFor(() => expect(update).toHaveBeenCalledWith("e", { status: "published" }));
   expect(warning).toHaveBeenCalledOnce();
   expect(refresh).toHaveBeenCalledOnce();
 });
 
+it("keeps a draft unpublished when the publish confirmation is cancelled", async () => {
+  renderPublish({ ...exam, ...future }, "?tab=publish");
+  fireEvent.click(within(panel()).getByRole("button", { name: /^發布考試/ }));
+  fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "button.cancel" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(update).not.toHaveBeenCalled();
+  expect(screen.queryByRole("status", { name: "考試已發布" })).toBeNull();
+});
+
+it("celebrates a publish until the teacher is done with it", async () => {
+  renderPublish({ ...exam, ...future }, "?tab=publish");
+  fireEvent.click(within(panel()).getByRole("button", { name: /^發布考試/ }));
+  fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "發布" }));
+  const done = await screen.findByRole("status", { name: "考試已發布" });
+  expect(within(done).getByRole("link", { name: /學生預覽/ })).toHaveAttribute("href", "/classrooms/c1/contest/e/exam-preview");
+  fireEvent.click(within(done).getByRole("button", { name: "完成" }));
+  expect(screen.queryByRole("status", { name: "考試已發布" })).toBeNull();
+});
+
+it("asks once when the paper warning already asked", async () => {
+  warning.mockResolvedValue("Missing answer");
+  renderPublish({ ...exam, ...future }, "?tab=publish");
+  fireEvent.click(within(panel()).getByRole("button", { name: /^發布考試/ }));
+  const dialog = await screen.findByRole("dialog");
+  expect(dialog).toHaveTextContent("Missing answer");
+  fireEvent.click(within(dialog).getAllByRole("button").at(-1)!);
+  await waitFor(() => expect(update).toHaveBeenCalledWith("e", { status: "published" }));
+});
+
 it("keeps publication blocked while a paper warning awaits confirmation", async () => {
   warning.mockResolvedValue("Missing answer");
-  renderPublish({ ...exam, ...future });
-  fireEvent.click(screen.getByRole("button", { name: "發布考試" }));
+  renderPublish({ ...exam, ...future }, "?tab=publish");
+  fireEvent.click(screen.getByRole("button", { name: /^發布考試/ }));
   expect(await screen.findByText("Missing answer")).toBeVisible();
   expect(update).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "button.cancel" }));
@@ -168,18 +206,19 @@ it("keeps publication blocked while a paper warning awaits confirmation", async 
 it("says a published exam is running and how long it has left", () => {
   const start = new Date(Date.now() - 30 * 60_000).toISOString();
   const end = new Date(Date.now() + 90 * 60_000 + 30_000).toISOString();
-  renderPublish({ ...exam, status: "published", startTime: start, endTime: end });
+  renderPublish({ ...exam, status: "published", startTime: start, endTime: end }, "?tab=publish");
   expect(stage("考試進行中還剩 1 時 30 分")).toBeVisible();
 });
 
 it("says a scheduled draft can be published", async () => {
-  renderPublish({ ...exam, ...future });
+  renderPublish({ ...exam, ...future }, "?tab=publish");
   expect(await screen.findByText((_, element) => element?.getAttribute("data-stage") !== null && element?.textContent === "草稿可以發布")).toBeVisible();
 });
 
 it("drops unpublish once the exam has started", () => {
   const started = { ...exam, status: "published" as const };
-  const view = renderPublish(started);
+  const view = renderPublish(started, "?tab=publish");
+  expect(screen.queryByRole("button", { name: "撤回發布" })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "更多動作" }));
   expect(screen.queryByRole("menuitem", { name: "取消發布" })).toBeNull();
   expect(screen.getByRole("menuitem", { name: "刪除考試" })).toBeVisible();
@@ -203,10 +242,9 @@ it("deletes the exam from the more menu after confirmation", async () => {
 
 it("refuses to unpublish once the start passes while the page is open", async () => {
   const start = Date.now() + 60_000;
-  renderPublish({ ...exam, status: "published", startTime: new Date(start).toISOString(), endTime: new Date(start + 3_600_000).toISOString() });
-  fireEvent.click(screen.getByRole("button", { name: "更多動作" }));
+  renderPublish({ ...exam, status: "published", startTime: new Date(start).toISOString(), endTime: new Date(start + 3_600_000).toISOString() }, "?tab=publish");
   const later = vi.spyOn(Date, "now").mockReturnValue(start + 120_000);
-  fireEvent.click(screen.getByRole("menuitem", { name: "取消發布" }));
+  fireEvent.click(screen.getByRole("button", { name: "撤回發布" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("考試已開始，不能取消發布");
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(update).not.toHaveBeenCalled();
@@ -215,9 +253,8 @@ it("refuses to unpublish once the start passes while the page is open", async ()
 
 it("refuses to unpublish when the start passes while the confirm dialog is open", async () => {
   const start = Date.now() + 60_000;
-  renderPublish({ ...exam, status: "published", startTime: new Date(start).toISOString(), endTime: new Date(start + 3_600_000).toISOString() });
-  fireEvent.click(screen.getByRole("button", { name: "更多動作" }));
-  fireEvent.click(screen.getByRole("menuitem", { name: "取消發布" }));
+  renderPublish({ ...exam, status: "published", startTime: new Date(start).toISOString(), endTime: new Date(start + 3_600_000).toISOString() }, "?tab=publish");
+  fireEvent.click(screen.getByRole("button", { name: "撤回發布" }));
   const dialog = await screen.findByRole("dialog");
   const later = vi.spyOn(Date, "now").mockReturnValue(start + 20_000);
   fireEvent.click(within(dialog).getByRole("button", { name: "examWorkspace.publish.retract" }));
@@ -233,54 +270,64 @@ it("refuses to unpublish when the start passes while the confirm dialog is open"
 
 
 
-it("lays the exam out as four blocks, all folded to a summary", async () => {
-  renderPublish({ ...exam, ...future, description: "第一到五章" });
-  expect(blockNames()).toEqual(["測驗", "試卷", "時段", "考場設定"]);
-  expect(screen.queryAllByRole("button", { expanded: true })).toHaveLength(0);
-  expect(within(block("測驗")).getByText("期中考")).toBeVisible();
-  expect(within(block("測驗")).getByText("第一到五章")).toBeVisible();
-  expect(await within(block("試卷")).findByText("2 題 · 滿分 100")).toBeVisible();
-  expect(screen.queryByRole("switch")).toBeNull();
-  expect(screen.queryByRole("textbox")).toBeNull();
+it("splits the page into three tabs, opening on the exam settings", () => {
+  renderPublish({ ...exam, ...future });
+  expect(tabNames()).toEqual(["考試設定", "題目設定", "發布確認"]);
+  expect(tab("考試設定")).toHaveAttribute("aria-selected", "true");
+  fireEvent.click(tab("題目設定"));
+  expect(tab("題目設定")).toHaveAttribute("aria-selected", "true");
+  expect(screen.getByTestId("search")).toHaveTextContent("tab=paper");
 });
 
-it("opens one block at a time in place", () => {
+it("edits the exam settings in place, with nothing to fold or number", () => {
   renderPublish({ ...exam, ...future });
-  fireEvent.click(head("測驗"));
-  expect(head("測驗")).toHaveAttribute("aria-expanded", "true");
-  expect(block("測驗")).toHaveAttribute("data-active");
-  expect(within(block("測驗")).getByRole("textbox", { name: "考試規則" })).toBeVisible();
-  fireEvent.click(head("考場設定"));
-  expect(head("測驗")).toHaveAttribute("aria-expanded", "false");
-  expect(within(block("考場設定")).getByRole("switch", { name: "防作弊監控" })).toBeVisible();
-  fireEvent.click(head("考場設定"));
-  expect(screen.queryAllByRole("button", { expanded: true })).toHaveLength(0);
+  expect(within(panel()).getAllByRole("region").map((region) => within(region).getByRole("heading").textContent))
+    .toEqual(["名稱與說明", "時段", "考場"]);
+  expect(within(part("名稱與說明")).getByRole("textbox", { name: "考試名稱" })).toBeVisible();
+  expect(within(part("考場")).getByRole("switch", { name: "防作弊監控" })).toBeVisible();
+  expect(within(panel()).queryAllByRole("button", { expanded: true })).toHaveLength(0);
+  expect(within(panel()).queryByRole("radio", { name: /依序編號/ })).toBeNull();
 });
 
-it("walks from one block to the next", () => {
+it("says what each room setting does", () => {
   renderPublish({ ...exam, ...future });
-  fireEvent.click(head("測驗"));
-  fireEvent.click(within(block("測驗")).getByRole("button", { name: "下一步" }));
-  expect(head("試卷")).toHaveAttribute("aria-expanded", "true");
-  fireEvent.click(head("考場設定"));
-  fireEvent.click(within(block("考場設定")).getByRole("button", { name: "完成" }));
-  expect(screen.queryAllByRole("button", { expanded: true })).toHaveLength(0);
+  expect(screen.getByRole("switch", { name: "防作弊監控" })).toHaveAccessibleDescription(/全螢幕/);
+  expect(screen.getByRole("switch", { name: "考中顯示排行榜" })).toHaveAccessibleDescription(/排名/);
 });
 
-it("saves the name and settings edited in a block", async () => {
+it("reads the room as the settings it turns on", () => {
+  renderPublish({ ...exam, ...future, attendanceCheckEnabled: true, attendancePhotoPolicy: "room_and_selfie" }, "?tab=publish");
+  const room = part("考場");
+  const qr = within(room).getByText("QR 簽到簽退（前＋後鏡頭）").closest("li")!;
+  expect(within(qr).getByRole("img", { name: "開啟" })).toBeVisible();
+});
+
+it("edits the rules as markdown and previews them as students read them", async () => {
   renderPublish({ ...exam, ...future });
-  fireEvent.click(head("測驗"));
-  fireEvent.change(within(block("測驗")).getByRole("textbox", { name: "考試名稱" }), { target: { value: "期末考" } });
-  fireEvent.click(head("考場設定"));
+  const intro = part("名稱與說明");
+  expect(within(intro).getByRole("tablist", { name: "考試規則" })).toHaveTextContent("編輯/預覽");
+  fireEvent.change(within(intro).getByRole("textbox", { name: "考試規則" }), { target: { value: "# 注意事項\n\n- 不可交談" } });
+  fireEvent.click(within(intro).getByRole("tab", { name: "預覽" }));
+  expect(within(intro).getByRole("heading", { name: "注意事項" })).toBeVisible();
+  expect(within(intro).getByText("不可交談")).toBeVisible();
+  expect(within(intro).queryByRole("textbox", { name: "考試規則" })).toBeNull();
+  fireEvent.click(within(intro).getByRole("tab", { name: "編輯" }));
+  expect(within(intro).getByRole("textbox", { name: "考試規則" })).toHaveValue("# 注意事項\n\n- 不可交談");
+});
+
+it("saves the name and settings edited in place", async () => {
+  renderPublish({ ...exam, ...future });
+  fireEvent.change(within(part("名稱與說明")).getByRole("textbox", { name: "考試名稱" }), { target: { value: "期末考" } });
   fireEvent.click(screen.getByRole("switch", { name: "允許斷線重入" }));
   await waitFor(() => expect(update).toHaveBeenCalledWith("e", expect.objectContaining({ allowMultipleJoins: true })));
   await waitFor(() => expect(update).toHaveBeenCalledWith("e", expect.objectContaining({ name: "期末考" })), { timeout: 3000 });
 });
 
-it("lists the questions with their prompts once the paper is open", async () => {
+it("shows the paper as an overview that opens questions in the editor", async () => {
   getPaper.mockResolvedValue(paperWith([paperQuestions[0], { ...paperQuestions[1], questionType: "single_choice", options: ["A", "B"], correctAnswer: null }]));
-  renderPublish({ ...exam, ...future }, "?block=paper");
-  const list = await within(block("試卷")).findByRole("list", { name: "題目" });
+  renderPublish({ ...exam, ...future }, "?tab=paper");
+  expect(await within(panel()).findByText(paperLine("2 題 · 滿分 100"))).toBeVisible();
+  const list = within(panel()).getByRole("list", { name: "題目" });
   const rows = within(list).getAllByRole("button");
   expect(rows[0]).toHaveTextContent(/^1Q140 分$/);
   expect(rows[1]).toHaveTextContent(/缺參考答案/);
@@ -289,40 +336,88 @@ it("lists the questions with their prompts once the paper is open", async () => 
   expect(screen.getByTestId("where")).toHaveTextContent("compose?edit_item=q2");
 });
 
-it("counts the questions still to fix in the folded paper", async () => {
+it("opens the question editor from the paper tab", () => {
+  renderPublish({ ...exam, ...future }, "?tab=paper");
+  fireEvent.click(within(panel()).getByRole("button", { name: /開啟題目編輯/ }));
+  expect(requestStep).toHaveBeenCalledWith("compose");
+});
+
+it("picks the paper's numbering on the paper tab", async () => {
+  renderPublish({ ...exam, ...future }, "?tab=paper");
+  const numbering = within(part("題組題號")).getByRole("radiogroup", { name: "題組題號" });
+  expect(numbering).toHaveAccessibleDescription(/題組/);
+  expect(within(numbering).getByRole("radio", { name: /沿用題組/ })).toHaveAttribute("aria-checked", "true");
+  fireEvent.click(within(numbering).getByRole("radio", { name: /依序編號/ }));
+  await waitFor(() => expect(update).toHaveBeenCalledWith("e", expect.objectContaining({ expandQuestionNumbers: true })));
+});
+
+it("counts the questions still to fix on the paper and on the publish check", async () => {
   getPaper.mockResolvedValue(paperWith([{ ...paperQuestions[0], correctAnswer: null }, paperQuestions[1]]));
-  renderPublish({ ...exam, ...future });
-  expect(await within(block("試卷")).findByText("1 題待修正")).toBeVisible();
+  renderPublish({ ...exam, ...future }, "?tab=paper");
+  expect(await within(panel()).findByText("1 題待修正")).toBeVisible();
+  fireEvent.click(tab("發布確認"));
   expect(stage("草稿1 題待修正")).toBeVisible();
 });
 
-it("opens the block the draft is missing from the stage line", async () => {
+it("jumps from what the draft lacks to the tab that holds it", async () => {
   getPaper.mockResolvedValue(paperWith(paperQuestions));
-  renderPublish({ ...exam, startTime: "", endTime: "" });
+  renderPublish({ ...exam, startTime: "", endTime: "" }, "?tab=publish");
   await waitFor(() => expect(getPaper).toHaveBeenCalled());
   fireEvent.click(await screen.findByRole("button", { name: "還沒設定時段" }));
-  expect(head("時段")).toHaveAttribute("aria-expanded", "true");
-  expect(within(block("時段")).getByRole("button", { name: /^開始日期 未設定/ })).toBeVisible();
+  expect(tab("考試設定")).toHaveAttribute("aria-selected", "true");
+  expect(within(part("時段")).getByRole("button", { name: /^開始日期 未設定/ })).toBeVisible();
 });
 
-it("starts a new draft from an empty paper", async () => {
+it("starts a new draft from an empty paper and holds publishing", async () => {
   getPaper.mockResolvedValue(paperWith([]));
-  renderPublish({ ...exam, examQuestionsCount: 0, startTime: "", endTime: "" });
+  renderPublish({ ...exam, examQuestionsCount: 0, startTime: "", endTime: "" }, "?tab=publish");
   await waitFor(() => expect(getPaper).toHaveBeenCalled());
   expect(stage("草稿還沒有題目")).toBeVisible();
-  fireEvent.click(head("試卷"));
-  fireEvent.click(within(block("試卷")).getByRole("button", { name: "開始出題" }));
+  expect(screen.getByRole("button", { name: /^發布考試/ })).toBeDisabled();
+  fireEvent.click(tab("題目設定"));
+  fireEvent.click(within(panel()).getByRole("button", { name: "開始出題" }));
   expect(requestStep).toHaveBeenCalledWith("compose");
-  expect(screen.getByRole("button", { name: "發布考試" })).toBeDisabled();
 });
 
-it("says an early-published exam is counting down and drops the done checks", async () => {
-  renderPublish({ ...exam, ...future, status: "published" });
+it("publishes only from the publish check tab", () => {
+  renderPublish({ ...exam, ...future });
+  expect(screen.queryByRole("button", { name: /^發布考試/ })).toBeNull();
+  fireEvent.click(tab("發布確認"));
+  expect(screen.getByRole("button", { name: /^發布考試/ })).toBeEnabled();
+});
+
+it("reads each part on the publish check, with a way back to change it", async () => {
+  renderPublish({ ...exam, ...future, description: "第一到五章", cheatDetectionEnabled: true }, "?tab=publish");
+  expect(within(part("名稱與說明")).getByText("期中考")).toBeVisible();
+  expect(within(part("名稱與說明")).getByText("第一到五章")).toBeVisible();
+  expect(await within(part("試卷")).findByText(paperLine("2 題 · 滿分 100"))).toBeVisible();
+  expect(within(part("試卷")).getByText("紙本考試")).toBeVisible();
+  const rows = within(within(part("考場")).getByRole("list")).getAllByRole("listitem");
+  expect(rows.map((row) => row.textContent)).toEqual(["防作弊監控", "要求開啟 Webcam", "QR 簽到簽退", "允許斷線重入", "考中顯示排行榜"]);
+  expect(within(rows[0]).getByRole("img", { name: "開啟" })).toBeVisible();
+  expect(within(rows[1]).getByRole("img", { name: "關閉" })).toBeVisible();
+  expect(rows[1]).toHaveAttribute("data-off");
+  expect(within(panel()).queryByRole("switch")).toBeNull();
+  expect(within(panel()).queryByRole("textbox")).toBeNull();
+  fireEvent.click(within(part("試卷")).getByRole("button", { name: "修改" }));
+  expect(tab("題目設定")).toHaveAttribute("aria-selected", "true");
+});
+
+it("calls the last tab the publish status once published, and counts down", () => {
+  renderPublish({ ...exam, ...future, status: "published" }, "?tab=publish");
+  expect(tabNames()).toEqual(["考試設定", "題目設定", "發布狀態"]);
   expect(stage(/^已發布距開考 \d+ 天/)).toBeVisible();
-  expect(screen.queryAllByRole("img", { name: "完成" })).toHaveLength(0);
-  expect(screen.queryByRole("button", { name: "發布考試" })).toBeNull();
+  expect(screen.queryByRole("button", { name: /^發布考試/ })).toBeNull();
+});
+
+it("retracts an early-published exam from a small button on the publish status, not the header", async () => {
+  renderPublish({ ...exam, ...future, status: "published" }, "?tab=publish");
   fireEvent.click(screen.getByRole("button", { name: "更多動作" }));
-  fireEvent.click(screen.getByRole("menuitem", { name: "取消發布" }));
+  expect(screen.queryByRole("menuitem", { name: "取消發布" })).toBeNull();
+  const retract = within(panel()).getByRole("button", { name: "撤回發布" });
+  expect(retract.closest("[data-flush-edge]")).toBeNull();
+  expect(retract.closest("[data-stage-row]")).not.toBeNull();
+  fireEvent.click(retract);
   fireEvent.click(await screen.findByRole("button", { name: "examWorkspace.publish.retract" }));
   await waitFor(() => expect(update).toHaveBeenCalledWith("e", { status: "draft" }));
 });
@@ -332,28 +427,27 @@ it("lists a coding exam's problems and opens the editor from one", () => {
     { id: "p1", problemId: "cp1", label: "A", title: "Sum", maxScore: 100, difficulty: "easy" },
     { id: "p2", problemId: "cp2", label: "B", title: "Tree", maxScore: 200, difficulty: "hard" },
   ];
-  renderPublish({ ...exam, ...future, contestType: "coding", examQuestionsCount: 0, problems: codingProblems }, "?block=paper");
-  expect(within(block("題目")).getByText("2 題 · 滿分 300")).toBeVisible();
-  fireEvent.click(within(block("題目")).getByRole("button", { name: /^BTree/ }));
+  renderPublish({ ...exam, ...future, contestType: "coding", examQuestionsCount: 0, problems: codingProblems }, "?tab=paper");
+  expect(within(panel()).getByText(paperLine("2 題 · 滿分 300"))).toBeVisible();
+  expect(within(panel()).getByText("程式考試")).toBeVisible();
+  expect(within(panel()).queryByRole("radio")).toBeNull();
+  fireEvent.click(within(panel()).getByRole("button", { name: /^BTree/ }));
   expect(requestStep).toHaveBeenCalledWith("compose");
 });
 
-it("keeps the switches off while anti-cheat is off, and picks the numbering", async () => {
-  renderPublish({ ...exam, ...future }, "?block=venue");
+it("keeps the webcam switch off while anti-cheat is off", () => {
+  renderPublish({ ...exam, ...future });
   expect(screen.getByRole("switch", { name: "要求開啟 Webcam" })).toBeDisabled();
-  fireEvent.click(screen.getByRole("radio", { name: "1. 2. 3." }));
-  await waitFor(() => expect(update).toHaveBeenCalledWith("e", expect.objectContaining({ expandQuestionNumbers: true })));
 });
 
-it("ignores a block it does not know, and the old settings view", () => {
-  renderPublish({ ...exam, ...future }, "?view=settings&block=bogus");
-  expect(screen.queryAllByRole("button", { expanded: true })).toHaveLength(0);
-  expect(blockNames()).toHaveLength(4);
+it("opens the exam settings for a tab it does not know", () => {
+  renderPublish({ ...exam, ...future }, "?tab=bogus&block=venue");
+  expect(tab("考試設定")).toHaveAttribute("aria-selected", "true");
 });
 
 it("moves the whole window to another day in one save", async () => {
   update.mockClear();
-  renderPublish({ ...exam, ...future }, "?block=schedule");
+  renderPublish({ ...exam, ...future });
   const day = 86_400_000;
   const next = new Date(Date.parse(future.startTime) + day);
   fireEvent.click(screen.getByRole("button", { name: /^開始日期/ }));
@@ -365,12 +459,35 @@ it("moves the whole window to another day in one save", async () => {
   expect(update).toHaveBeenCalledTimes(1);
 });
 
-it("keeps a started exam published after its draft start is moved later", () => {
+it("keeps a started exam published after its draft window changes", () => {
   const past = Date.now() - 60_000;
-  renderPublish({ ...exam, status: "published", startTime: new Date(past).toISOString(), endTime: new Date(past + 7_200_000).toISOString() }, "?block=schedule");
-  fireEvent.click(screen.getByRole("button", { name: "開始晚 5 分鐘" }));
-  fireEvent.click(screen.getByRole("button", { name: "更多動作" }));
-  expect(screen.queryByRole("menuitem", { name: "取消發布" })).toBeNull();
+  renderPublish({ ...exam, status: "published", startTime: new Date(past).toISOString(), endTime: new Date(past + 7_200_000).toISOString() });
+  fireEvent.click(within(screen.getByRole("group", { name: "考試長度" })).getByRole("button", { name: "1 小時" }));
+  fireEvent.click(tab("發布狀態"));
+  expect(screen.queryByRole("button", { name: "撤回發布" })).toBeNull();
+});
+
+it("shows a failed save once, in the header, with a retry", async () => {
+  update.mockRejectedValue(new Error("boom"));
+  renderPublish({ ...exam, ...future });
+  fireEvent.click(screen.getByRole("switch", { name: "允許斷線重入" }));
+  const retry = await screen.findByRole("button", { name: "重試" });
+  const alerts = screen.getAllByRole("alert");
+  expect(alerts).toHaveLength(1);
+  expect(alerts[0].closest("[data-flush-edge]")).not.toBeNull();
+  expect(retry.closest("[data-flush-edge]")).not.toBeNull();
+  update.mockResolvedValue({});
+  fireEvent.click(retry);
+  await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
+});
+
+it("shows a refused action in the header", async () => {
+  update.mockRejectedValue(new Error("時段衝突"));
+  renderPublish({ ...exam, ...future });
+  fireEvent.click(within(screen.getByRole("group", { name: "考試長度" })).getByRole("button", { name: "1 小時" }));
+  const alert = await screen.findByRole("alert");
+  expect(alert).toHaveTextContent("時段衝突");
+  expect(alert.closest("[data-flush-edge]")).not.toBeNull();
 });
 
 it("opens the student preview in a new tab", () => {
@@ -378,18 +495,4 @@ it("opens the student preview in a new tab", () => {
   const link = screen.getByRole("link", { name: /學生預覽/ });
   expect(link).toHaveAttribute("href", "/classrooms/c1/contest/e/exam-preview");
   expect(link).toHaveAttribute("target", "_blank");
-});
-
-it("folds the room settings into the same cells as when open, each with its state", () => {
-  renderPublish({ ...exam, ...future, cheatDetectionEnabled: true, attendanceCheckEnabled: true, attendancePhotoPolicy: "room_and_selfie" });
-  const room = block("考場設定");
-  const cell = (name: string) => within(room).getByText(name).closest("[data-cell]");
-  expect(cell("防作弊監控")).toHaveTextContent("開啟");
-  expect(cell("允許斷線重入")).toHaveTextContent("關閉");
-  expect(cell("允許斷線重入")).toHaveAttribute("data-state", "off");
-  expect(cell("QR 簽到簽退")).toHaveTextContent("開啟・前＋後鏡頭");
-  expect(cell("題號")).toHaveTextContent("1(a). 1(b).");
-  expect(within(room).queryByRole("switch")).toBeNull();
-  fireEvent.click(head("考場設定"));
-  expect(within(block("考場設定")).getByRole("switch", { name: "允許斷線重入" })).toBeVisible();
 });

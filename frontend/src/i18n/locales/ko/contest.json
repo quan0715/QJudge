@@ -315,7 +315,6 @@
         "numbering": "문항 번호 {{format}}",
         "noticeOn": "학생 안내 있음",
         "noticeOff": "학생 안내 없음",
-        "editQuestions": "문항 편집",
         "questionsUnit": "문항",
         "startComposing": "출제 시작",
         "nextIssue": "{{label}}번 문항 {{kinds}}",
@@ -327,8 +326,6 @@
         "tilesTitle": "문항 번호",
         "setSchedule": "설정",
         "openSettings": "시험 설정",
-        "on": "켬",
-        "off": "끔",
         "groupRoom": "응시 환경",
         "groupNotice": "학생 안내",
         "required": "필요",
@@ -339,15 +336,25 @@
         "questionList": "문제",
         "rowStart": "시작",
         "rowEnd": "종료",
-        "endEarlier": "종료 5분 앞당기기",
-        "endLater": "종료 5분 늦추기",
         "endDay": "종료 날짜",
         "previousMonth": "이전 달",
         "nextMonth": "다음 달",
         "startDay": "시작 날짜",
-        "startEarlier": "시작 5분 앞당기기",
-        "startLater": "시작 5분 늦추기",
-        "crossesDays": "다음 날까지"
+        "rowLength": "길이",
+        "length": "시험 시간",
+        "custom": "직접 설정",
+        "nextDay": "다음 날",
+        "durationDays": "{{count}}일",
+        "durationHours": "{{count}}시간",
+        "durationMinutes": "{{count}}분",
+        "numberingLabel": "문제 묶음 번호",
+        "numberingNested": "묶음 번호 사용",
+        "numberingExpanded": "순서대로 번호",
+        "on": "켜짐",
+        "off": "꺼짐",
+        "rulesEdit": "편집",
+        "rulesPreview": "미리보기",
+        "rulesEmpty": "아직 시험 규칙이 없습니다"
       },
       "preview": {
         "step": {
@@ -368,13 +375,32 @@
         "endsIn": "{{left}} 남음",
         "ended": "종료됨"
       },
-      "block": {
-        "intro": "시험",
-        "venue": "시험장 설정",
-        "next": "다음",
-        "finish": "완료"
+      "studentPreview": "학생 미리보기",
+      "tab": {
+        "label": "준비",
+        "settings": "시험 설정",
+        "paper": "문제 설정",
+        "publish": "게시 확인",
+        "status": "게시 상태",
+        "change": "수정",
+        "openEditor": "문제 편집 열기"
       },
-      "studentPreview": "학생 미리보기"
+      "part": {
+        "intro": "이름과 설명",
+        "venue": "시험장"
+      },
+      "retract": "게시 취소",
+      "publishConfirm": {
+        "title": "시험을 게시할까요?",
+        "body": "학생은 {{start}}부터 응시할 수 있습니다.",
+        "confirm": "게시"
+      },
+      "celebrate": {
+        "title": "시험이 게시되었습니다",
+        "again": "한 번 더 축하하기",
+        "startsAt": "학생은 {{start}}부터 응시할 수 있습니다",
+        "done": "완료"
+      }
     },
     "topBar": {
       "examPreview": "시험 미리보기"

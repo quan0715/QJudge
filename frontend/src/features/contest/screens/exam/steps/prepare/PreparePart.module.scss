@@ -1,0 +1,70 @@
+/* A spec sheet row: the name in a fixed column, the content beside it, a way to change it at the far end. */
+.part {
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr) auto;
+  gap: var(--qj-space-3) var(--qj-space-5);
+  align-items: start;
+  padding: var(--qj-space-5) 0;
+  border-bottom: 1px solid var(--qj-border);
+
+  @media (max-width: 672px) {
+    grid-template-columns: minmax(0, 1fr) auto;
+
+    .partBody {
+      grid-column: 1 / -1;
+      grid-row: 2;
+    }
+  }
+}
+
+.partTitle {
+  margin: 0;
+  padding-top: 2px;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--qj-text-secondary);
+}
+
+.partBody {
+  display: grid;
+  gap: var(--qj-space-4);
+  min-width: 0;
+}
+
+.partAction {
+  align-self: start;
+}
+
+/* Hidden until the part is hovered or holds focus; on touch screens, with no hover, it always shows. */
+.editButton {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  color: var(--qj-text-secondary);
+  background: none;
+  border: 0;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s;
+
+  .part:hover &,
+  .part:focus-within & {
+    opacity: 1;
+  }
+
+  @media (hover: none) {
+    opacity: 1;
+  }
+
+  &:hover {
+    color: var(--qj-text);
+    background: var(--qj-surface-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--qj-focus);
+    outline-offset: -2px;
+  }
+}

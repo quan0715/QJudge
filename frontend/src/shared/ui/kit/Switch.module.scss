@@ -14,7 +14,7 @@
   transition: background-color 140ms ease;
 
   &[aria-checked="true"] {
-    background: var(--qj-button);
+    background: var(--qj-brand);
   }
 
   &:focus-visible {
@@ -39,5 +39,5 @@
 
 .track[aria-checked="true"] .thumb {
   transform: translateX(16px);
-  background: var(--qj-on-button);
+  background: #fff;
 }

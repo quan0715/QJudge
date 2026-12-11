@@ -26,25 +26,33 @@
 .headerStatus {
   font-size: 13px;
   color: var(--qj-text-muted);
+
+  &[data-tone="danger"] {
+    color: var(--qj-danger);
+  }
 }
 
-.alert {
+/* A square toolbar action, flush with its neighbours. */
+.headerButton {
   display: flex;
   align-items: center;
-  gap: var(--qj-space-3);
-  margin: var(--qj-space-4) var(--qj-space-6) 0;
-  font-size: 13px;
-  color: var(--qj-danger);
-}
-
-.retry {
-  padding: 0;
+  padding: 0 var(--qj-space-4);
   font: inherit;
+  font-size: 13px;
   color: var(--qj-text);
-  text-decoration: underline;
+  white-space: nowrap;
   background: none;
   border: 0;
   cursor: pointer;
+
+  &:hover {
+    background: var(--qj-surface-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--qj-focus);
+    outline-offset: -2px;
+  }
 }
 
 .stage {
@@ -112,5 +120,61 @@
 
   .stage[data-blocked] & {
     color: var(--qj-warning);
+  }
+}
+
+/* The stage and what can be done from it share one line. */
+.stageRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--qj-space-1) var(--qj-space-6);
+  border-bottom: 1px solid var(--qj-border);
+
+  .stage {
+    border-bottom: 0;
+  }
+}
+
+/* Publishing reads as words: brand blue at the stage's size with an arrow; taking it back is small and quiet. */
+.stageAction {
+  display: inline-flex;
+  gap: var(--qj-space-2);
+  align-items: baseline;
+  padding: 0;
+  font: inherit;
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+
+  &[data-kind="publish"] {
+    font-size: 20px;
+    font-weight: 500;
+    color: var(--qj-brand);
+
+    &:hover:not(:disabled) {
+      border-bottom-color: currentcolor;
+    }
+  }
+
+  &[data-kind="retract"] {
+    font-size: 13px;
+    color: var(--qj-text-muted);
+
+    &:hover:not(:disabled) {
+      color: var(--qj-text);
+    }
+  }
+
+  &:disabled {
+    color: var(--qj-text-muted);
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--qj-focus);
+    outline-offset: 2px;
   }
 }

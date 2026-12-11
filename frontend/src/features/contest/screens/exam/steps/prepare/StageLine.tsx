@@ -7,9 +7,11 @@ type StageLineProps = {
   stage: PrepareStage;
   /** Opens the block that holds what a draft lacks. */
   onJump(blocker: "questions" | "issues" | "schedule"): void;
+  /** What the teacher can do from here, as words on the same line: publish a draft, or take an early publish back. */
+  action?: { label: string; kind: "publish" | "retract"; disabled?: boolean; onClick(): void };
 };
 
-export function StageLine({ stage, onJump }: StageLineProps) {
+export function StageLine({ stage, onJump, action }: StageLineProps) {
   const { t } = useTranslation("contest");
   const k = (key: string, fallback: string, options?: Record<string, unknown>) => t("examWorkspace.prepare.stage." + key, fallback, options);
   const left = (value: { days: number; hours: number; minutes: number }) => value.days > 0
@@ -29,6 +31,7 @@ export function StageLine({ stage, onJump }: StageLineProps) {
           : [k("ended", "考試已結束"), null];
 
   return (
+    <div className={styles.stageRow} data-stage-row="">
     <p className={styles.stage} data-stage={stage.kind} data-blocked={stage.kind === "draft" && stage.blocker !== null || undefined}>
       <span className={styles.stageName}>{name}</span>
       {detail && (
@@ -39,5 +42,13 @@ export function StageLine({ stage, onJump }: StageLineProps) {
         </span>
       )}
     </p>
+    {action && (
+      <button type="button" data-navigation="" className={styles.stageAction} data-kind={action.kind}
+        disabled={action.disabled} onClick={action.onClick}>
+        {action.label}
+        {action.kind === "publish" && <span aria-hidden="true">→</span>}
+      </button>
+    )}
+    </div>
   );
 }

@@ -315,7 +315,6 @@
         "numbering": "Numbering {{format}}",
         "noticeOn": "Student notice set",
         "noticeOff": "No student notice",
-        "editQuestions": "Edit questions",
         "questionsUnit": "questions",
         "startComposing": "Start writing questions",
         "nextIssue": "Question {{label}}: {{kinds}}",
@@ -327,8 +326,6 @@
         "tilesTitle": "Questions",
         "setSchedule": "Set",
         "openSettings": "Exam settings",
-        "on": "On",
-        "off": "Off",
         "groupRoom": "Exam room",
         "groupNotice": "For students",
         "required": "Required",
@@ -339,15 +336,25 @@
         "questionList": "Questions",
         "rowStart": "Start",
         "rowEnd": "End",
-        "endEarlier": "End 5 minutes earlier",
-        "endLater": "End 5 minutes later",
         "endDay": "End date",
         "previousMonth": "Previous month",
         "nextMonth": "Next month",
         "startDay": "Start date",
-        "startEarlier": "Start 5 minutes earlier",
-        "startLater": "Start 5 minutes later",
-        "crossesDays": "Ends on a later day"
+        "rowLength": "Length",
+        "length": "Exam length",
+        "custom": "Custom",
+        "nextDay": "Next day",
+        "durationDays": "{{count}} d",
+        "durationHours": "{{count}} h",
+        "durationMinutes": "{{count}} min",
+        "numberingLabel": "Group numbering",
+        "numberingNested": "Keep group numbers",
+        "numberingExpanded": "Number in order",
+        "on": "On",
+        "off": "Off",
+        "rulesEdit": "Edit",
+        "rulesPreview": "Preview",
+        "rulesEmpty": "No exam rules yet"
       },
       "preview": {
         "step": {
@@ -368,13 +375,32 @@
         "endsIn": "{{left}} left",
         "ended": "Ended"
       },
-      "block": {
-        "intro": "Exam",
-        "venue": "Room settings",
-        "next": "Next",
-        "finish": "Done"
+      "studentPreview": "Student preview",
+      "tab": {
+        "label": "Prepare",
+        "settings": "Exam settings",
+        "paper": "Questions",
+        "publish": "Publish check",
+        "status": "Publish status",
+        "change": "Change",
+        "openEditor": "Open question editor"
       },
-      "studentPreview": "Student preview"
+      "part": {
+        "intro": "Name and description",
+        "venue": "Room"
+      },
+      "retract": "Retract",
+      "publishConfirm": {
+        "title": "Publish the exam?",
+        "body": "Students can start at {{start}}.",
+        "confirm": "Publish"
+      },
+      "celebrate": {
+        "title": "Exam published",
+        "again": "Celebrate again",
+        "startsAt": "Students can start at {{start}}",
+        "done": "Done"
+      }
     },
     "topBar": {
       "examPreview": "Exam preview"

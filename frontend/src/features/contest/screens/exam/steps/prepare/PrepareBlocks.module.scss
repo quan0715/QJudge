@@ -1,101 +1,3 @@
-.block {
-  border-bottom: 1px solid var(--qj-border);
-
-  &[data-active] {
-    background: var(--qj-surface-muted);
-  }
-}
-
-.head {
-  position: relative;
-  display: grid;
-  grid-template-columns: 52px minmax(0, 1fr) auto;
-  gap: 0 var(--qj-space-4);
-  padding: var(--qj-space-5) var(--qj-space-4);
-
-  .block:not([data-active]) &:hover {
-    background: var(--qj-surface-hover);
-  }
-}
-
-.number {
-  font-family: var(--qj-font-numeral);
-  font-size: 34px;
-  font-weight: 200;
-  line-height: 1;
-  color: var(--qj-text-muted);
-  font-variant-numeric: tabular-nums;
-
-  .block[data-active] & {
-    font-weight: 300;
-    color: var(--qj-brand);
-  }
-}
-
-.headMain {
-  min-width: 0;
-}
-
-.title {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 500;
-}
-
-/* The title's button covers the whole head, so the summary opens the block too. */
-.toggle {
-  padding: 0;
-  font: inherit;
-  color: inherit;
-  text-align: left;
-  background: none;
-  border: 0;
-  cursor: pointer;
-
-  &::after {
-    position: absolute;
-    inset: 0;
-    content: "";
-  }
-
-  &:focus-visible {
-    outline: none;
-  }
-
-  &:focus-visible::after {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: -2px;
-  }
-}
-
-.chevron {
-  color: var(--qj-text-muted);
-  transition: transform 120ms ease;
-
-  .block[data-active] & {
-    transform: rotate(180deg);
-  }
-}
-
-.summary {
-  margin-top: var(--qj-space-2);
-}
-
-.body {
-  display: grid;
-  gap: var(--qj-space-4);
-  padding: 0 var(--qj-space-4) var(--qj-space-5) calc(var(--qj-space-4) * 2 + 52px);
-
-  @media (max-width: 672px) {
-    padding-left: var(--qj-space-4);
-  }
-}
-
-.foot {
-  display: flex;
-  justify-content: flex-end;
-}
-
 .meta {
   margin: 0;
   font-size: 13px;
@@ -124,17 +26,50 @@
   -webkit-box-orient: vertical;
 }
 
+.rules {
+  display: grid;
+  gap: var(--qj-space-2);
+}
+
+.rulesLabel {
+  font-size: 13px;
+  color: var(--qj-text-secondary);
+}
+
+/* The preview keeps the editor's height so switching does not jump the page. */
+.rulesPreview {
+  min-height: 176px;
+  padding: var(--qj-space-3) 0;
+  font-size: 14px;
+  border-top: 1px solid var(--qj-border);
+  border-bottom: 1px solid var(--qj-border);
+}
+
 .intro {
   display: grid;
   gap: var(--qj-space-3);
 }
 
-.paperLine {
+/* The paper's counts at the window's size, so the two read as one kind of figure. */
+.paperFigures {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--qj-space-1) var(--qj-space-4);
+  align-items: baseline;
   margin: 0;
-  font-size: 15px;
+  line-height: 1.1;
+}
+
+.figure {
+  font-family: var(--qj-font-numeral);
+  font-size: 34px;
+  font-weight: 300;
+  font-variant-numeric: tabular-nums;
+}
+
+.figureUnit {
+  font-size: 14px;
+  color: var(--qj-text-secondary);
+  white-space: pre;
 }
 
 .paper {
@@ -286,52 +221,94 @@
   }
 }
 
+/* The left column starts on the block title's edge; the right one sits past the divider. */
 .cellHead {
   display: flex;
   gap: var(--qj-space-3);
   align-items: center;
   justify-content: space-between;
-  min-height: 48px;
-  padding: var(--qj-space-2) var(--qj-space-4);
+  min-height: 44px;
+  padding: var(--qj-space-3) var(--qj-space-4) 0 0;
+
+  .cell:nth-child(even) > & {
+    padding-right: 0;
+    padding-left: var(--qj-space-4);
+  }
+
+  .cell[data-wide] > & {
+    padding-right: 0;
+    padding-left: 0;
+  }
 }
 
 .cellLabel {
   min-width: 0;
-  font-size: 13px;
-  color: var(--qj-text-secondary);
+  font-size: 14px;
+  color: var(--qj-text);
+}
+
+/* What the setting does, muted under its name, on the same edges as the head. */
+.cellDescription {
+  margin: 0;
+  padding: 0 var(--qj-space-4) var(--qj-space-3) 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--qj-text-muted);
+
+  .choice > & {
+    padding: var(--qj-space-2) 0 0;
+  }
 }
 
 .cellEditor {
-  padding: 0 var(--qj-space-4) var(--qj-space-3);
+  padding: 0 var(--qj-space-4) var(--qj-space-3) 0;
 }
 
+.cell:nth-child(even) > .cellDescription,
+.cell:nth-child(even) > .cellEditor {
+  padding-right: 0;
+  padding-left: var(--qj-space-4);
+}
+
+.cell[data-wide] > .cellDescription,
+.cell[data-wide] > .cellEditor {
+  padding-right: 0;
+}
+
+.choice {
+  display: grid;
+}
+
+/* Short choices read as words; the picked one turns brand blue and underlined. */
 .segments {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--qj-space-1);
+  gap: var(--qj-space-1) var(--qj-space-4);
 
   button {
     max-width: 100%;
-    min-height: 30px;
-    padding: var(--qj-space-1) var(--qj-space-3);
+    padding: var(--qj-space-1) 0;
     font: inherit;
     font-size: 13px;
     text-align: left;
     color: var(--qj-text-secondary);
-    background: transparent;
-    border: 1px solid var(--qj-border-strong);
-    border-radius: var(--qj-radius-sm);
+    background: none;
+    border: 0;
+    border-bottom: 2px solid transparent;
     cursor: pointer;
 
-    &[aria-checked="true"] {
+    &:hover {
       color: var(--qj-text);
-      background: var(--qj-surface);
-      border-color: var(--qj-brand);
+    }
+
+    &[aria-checked="true"] {
+      color: var(--qj-brand);
+      border-bottom-color: var(--qj-brand);
     }
 
     &:focus-visible {
       outline: 2px solid var(--qj-focus);
-      outline-offset: 1px;
+      outline-offset: 2px;
     }
   }
 }
@@ -348,11 +325,44 @@
   color: var(--qj-text-secondary);
 }
 
-.cellValue {
-  font-size: 14px;
-  color: var(--qj-text);
+.segmentHint {
+  margin-left: var(--qj-space-2);
+  font-family: var(--qj-font-numeral);
+  color: var(--qj-text-muted);
+}
 
-  .cell[data-state="off"] & {
+/* One setting per line; on ends with a green check, off fades and ends with a red mark. */
+.toggles {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.toggleRow {
+  display: flex;
+  gap: var(--qj-space-4);
+  align-items: center;
+  justify-content: space-between;
+  min-height: 36px;
+  font-size: 15px;
+  color: var(--qj-text);
+  border-bottom: 1px solid var(--qj-border);
+
+  &:first-child {
+    border-top: 1px solid var(--qj-border);
+  }
+
+  &[data-off] > span {
     color: var(--qj-text-muted);
   }
+}
+
+.toggleOn {
+  flex: none;
+  color: var(--qj-success);
+}
+
+.toggleOff {
+  flex: none;
+  color: var(--qj-danger);
 }

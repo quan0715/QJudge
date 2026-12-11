@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import type { ExamPaper } from "@/core/entities/contest.entity";
 import { getExamPaper } from "@/infrastructure/api/repositories";
 import type { AdminPanelProps } from "../../../modules/types";
 import { PrepareHeader } from "./prepare/PrepareHeader";
 import { PrepareOverview } from "./prepare/PrepareOverview";
+import { parsePrepareTab, type PrepareTabKey } from "./prepare/prepareModel";
 import { usePrepareSettings } from "./prepare/usePrepareSettings";
 
-/** The prepare phase: loads the paper, then shows the exam as blocks edited in place. */
+/** The prepare phase: loads the paper, then shows the exam as three tabs, the open one kept in the address. */
 export default function PublishStep({ contest }: AdminPanelProps) {
   // Minute precision is enough for the countdown and the unpublish cutoff.
   const [now, setNow] = useState(Date.now);
@@ -17,6 +19,13 @@ export default function PublishStep({ contest }: AdminPanelProps) {
   // One settings state for the header and the blocks.
   const settings = usePrepareSettings(contest);
   const [paperState, setPaperState] = useState<{ contestId: string; paper: ExamPaper } | null>(null);
+  const [params, setParams] = useSearchParams();
+  const tab = parsePrepareTab(params.get("tab"));
+  const showTab = (next: PrepareTabKey) => setParams((current) => {
+    const updated = new URLSearchParams(current);
+    updated.set("tab", next);
+    return updated;
+  }, { replace: true });
   const contestId = contest?.id ?? "";
   const isPaper = contest?.contestType === "paper_exam";
 
@@ -39,8 +48,8 @@ export default function PublishStep({ contest }: AdminPanelProps) {
   const paper = isPaper && paperState?.contestId === contest.id ? paperState.paper : null;
   return (
     <>
-      <PrepareHeader contest={contest} settings={settings} now={now} />
-      <PrepareOverview contest={contest} paper={paper} now={now} settings={settings} />
+      <PrepareHeader contest={contest} settings={settings} />
+      <PrepareOverview contest={contest} paper={paper} now={now} settings={settings} tab={tab} onTab={showTab} />
     </>
   );
 }
