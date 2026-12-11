@@ -11,6 +11,7 @@ from django.utils import timezone
 from apps.contests.models import ExamStatus
 
 from .activity_log import log_contest_activity
+from .submission_email import queue_submission_email
 from .anti_cheat_session import clear_active_session, clear_exam_allowed_jti
 
 if TYPE_CHECKING:
@@ -58,6 +59,9 @@ def finalize_submission(
         update_fields.append("submit_reason")
     if update_fields:
         participant.save(update_fields=update_fields)
+
+    if "exam_status" in update_fields:
+        queue_submission_email(participant)
 
     # Optional upload preparation cannot roll back an accepted answer. A nested
     # savepoint in the helper also prevents a database error poisoning our caller.
