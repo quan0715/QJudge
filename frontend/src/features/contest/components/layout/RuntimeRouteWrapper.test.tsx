@@ -128,3 +128,11 @@ describe("RuntimeRouteWrapper precheck gate", () => {
     );
   });
 });
+
+it("closes the editor at the individual cutoff even before whole-exam collection", () => {
+  mocks.contest = baseContest({ cheatDetectionEnabled: false, individualDurationMinutes: 60,
+    deadlineAt: "2000-01-01T00:00:00Z" });
+  renderAt(SOLVE_PATH);
+  expect(screen.queryByTestId("answering")).toBeNull();
+  expect(screen.getByRole("status")).toHaveTextContent("正在確認交卷");
+});

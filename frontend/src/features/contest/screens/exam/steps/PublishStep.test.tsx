@@ -507,3 +507,14 @@ it("keeps both schedule fields queued for retry after a failed save", async () =
   await waitFor(() => expect(update).toHaveBeenCalledTimes(2));
   expect(update.mock.calls[1]).toEqual(["e", { startTime: future.startTime, endTime: "2030-05-01T02:00:00.000Z" }]);
 });
+
+it("keeps the last start fixed when changing the personal duration", async () => {
+  renderPublish({ ...exam, ...future, contestType: "coding", individualDurationMinutes: 60 });
+  const duration = screen.getByRole("spinbutton");
+  expect(screen.queryByRole("group", { name: "考試長度" })).toBeNull();
+  fireEvent.change(duration, { target: { value: "120" } });
+  fireEvent.blur(duration);
+  await waitFor(() => expect(update).toHaveBeenCalledWith("e", {
+    startTime: future.startTime, endTime: "2030-05-01T05:00:00.000Z", individualDurationMinutes: 120,
+  }));
+});

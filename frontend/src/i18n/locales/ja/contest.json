@@ -1,4 +1,17 @@
 {
+  "individual": {
+    "duration": "1人あたり{{minutes}}分",
+    "horizon": " · 最終終了時刻 {{time}}",
+    "opens": "受験開始",
+    "lastStart": "開始期限",
+    "title": "非同期試験 · 開始可能期間",
+    "minutes": "1人あたりの時間（分）",
+    "collecting": "時間切れです。提出を確認しています",
+    "precheck": "開始期限 {{time}} · 制限時間 {{minutes}}分",
+    "judging": "採点中",
+    "closed": "受付終了",
+    "remaining": "開始期限まで {{time}}"
+  },
   "examWorkspace": {
     "publish": {
       "retract": "公開を取り消す",
@@ -1485,6 +1498,14 @@
     "yes": "はい"
   },
   "createModal": {
+    "chooseTiming": "試験方式を選択",
+    "sync": "一斉試験",
+    "syncDesc": "全員が同じ時間帯に受験し、一斉に終了します。",
+    "async": "非同期試験",
+    "asyncDesc": "各自が開始時刻を選び、個別に計時します。プログラミング試験のみ。",
+    "minutes": "非同期プログラミング試験 · 1人あたりの時間（分）",
+    "invalidMinutes": "1以上の整数を入力してください",
+    "monitoring": "試験監督を有効にする",
     "chooseTypeTitle": "コンテストを作成",
     "configureSchedule": "基本情報を設定",
     "contestName": "コンテスト名",

@@ -29,6 +29,8 @@ class ExamRuntimeStateView(APIView):
             "server_now": timezone.now().isoformat(),
             "start_time": contest.start_time.isoformat() if contest.start_time else None,
             "end_time": contest.end_time.isoformat() if contest.end_time else None,
+            "deadline_at": contest.candidate_deadline(participant.started_at)
+                if contest.individual_duration_minutes and participant.started_at else None,
             "schedule_revision": contest.schedule_revision,
             "exam_status": participant.exam_status,
             "participant_id": participant.pk,

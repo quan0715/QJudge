@@ -168,6 +168,9 @@
   "title": "Classroom Management",
   "updatedAt": "Last Updated",
   "exams": {
+    "individual": "{{minutes}} minutes · Deadline {{time}}",
+    "individualType": "Asynchronous coding exam · {{minutes}} minutes",
+    "cutoff": "Deadline",
     "running": "In progress",
     "upcoming": "Upcoming",
     "drafts": "Drafts",

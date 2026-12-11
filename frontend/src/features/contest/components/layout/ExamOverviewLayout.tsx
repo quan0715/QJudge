@@ -15,6 +15,7 @@ export interface ExamOverviewFact {
 export interface ExamOverviewSchedule {
   startTime: string;
   endTime: string;
+  lastStart?: boolean;
   duration: ReactNode;
   serverTimeOffsetMs?: number;
 }
@@ -106,7 +107,8 @@ function ScheduleBar({ schedule }: { schedule: ExamOverviewSchedule }) {
   const status = nowMs < startMs
     ? t("workspace.overview.startsIn", `距離開始 ${formatCountdown(startMs - nowMs)}`, { time: formatCountdown(startMs - nowMs) })
     : ended
-      ? t("workspace.overview.ended", "已結束")
+      ? schedule.lastStart ? t("individual.closed", "已截止開考") : t("workspace.overview.ended", "已結束")
+      : schedule.lastStart ? t("individual.remaining", "距截止開考 {{time}}", { time: formatCountdown(endMs - nowMs) })
       : t("workspace.overview.remaining", `剩餘 ${formatCountdown(endMs - nowMs)}`, { time: formatCountdown(endMs - nowMs) });
 
   return (
@@ -130,7 +132,7 @@ function ScheduleBar({ schedule }: { schedule: ExamOverviewSchedule }) {
       </div>
       <div className={styles.scheduleEnds}>
         <span>{t("workspace.overview.start", "開始時間")} {formatExamTime(schedule.startTime)}</span>
-        <span>{t("workspace.overview.end", "截止時間")} {formatExamTime(schedule.endTime)}</span>
+        <span>{schedule.lastStart ? t("individual.lastStart", "最晚開始") : t("workspace.overview.end", "截止時間")} {formatExamTime(schedule.endTime)}</span>
       </div>
     </div>
   );

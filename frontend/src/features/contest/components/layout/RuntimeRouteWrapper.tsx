@@ -1,7 +1,8 @@
+import { useIndividualDeadline } from "../../hooks/useIndividualDeadline";
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Modal } from '@carbon/react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 
 import { isContestEnded } from '@/core/entities/contest.entity';
@@ -11,6 +12,7 @@ import { useContest } from '@/features/contest/contexts/ContestContext';
 import { useContestExamActions } from '@/features/contest/hooks/useContestExamActions';
 import { hasExamPrecheckPassed } from '@/features/contest/anticheat/examPrecheckGate';
 import {
+  getClassroomContestDashboardPath,
   getClassroomContestPrecheckPath,
   shouldRouteToPrecheck,
 } from '@/features/contest/domain/contestRoutePolicy';
@@ -28,7 +30,8 @@ export const RuntimeRouteWrapper = ({ children }: Props) => {
   }>();
   const navigate = useNavigate();
   const { contest, loading, refreshContest } = useContest();
-  const hasEnded = !!contest && isContestEnded(contest);
+  const timeUp = useIndividualDeadline(contest);
+  const hasEnded = !!contest && (contest.individualDurationMinutes ? timeUp : isContestEnded(contest));
   const boundClassroomId = classroomId || contest?.boundClassroomId || undefined;
 
   const [errorOpen, setErrorOpen] = useState(false);
@@ -41,7 +44,7 @@ export const RuntimeRouteWrapper = ({ children }: Props) => {
   // covers both answering routes, so a new exam type inherits the gate without
   // reimplementing it in its own screen.
   useEffect(() => {
-    if (!contestId || !contest || !boundClassroomId) return;
+    if (!contestId || !contest || !boundClassroomId || timeUp || (contest.individualDurationMinutes && contest.examStatus === "not_started")) return;
     if (
       !shouldRouteToPrecheck({
         contest,
@@ -53,7 +56,7 @@ export const RuntimeRouteWrapper = ({ children }: Props) => {
     navigate(getClassroomContestPrecheckPath(boundClassroomId, contestId), {
       replace: true,
     });
-  }, [boundClassroomId, contest, contestId, navigate]);
+  }, [boundClassroomId, contest, contestId, navigate, timeUp]);
 
   const showError = (msg: string) => {
     setErrorMessage(msg);
@@ -79,6 +82,14 @@ export const RuntimeRouteWrapper = ({ children }: Props) => {
   // surface wrapper owns ExamModeWrapper so dashboard and solve share one
   // monitoring lifecycle.
   if (loading || !contest) return null;
+  if (contest.individualDurationMinutes && boundClassroomId && contestId) {
+    if (contest.examStatus === "submitted" || contest.examStatus === "not_started") {
+      return <Navigate to={getClassroomContestDashboardPath(boundClassroomId, contestId)} replace />;
+    }
+    if (timeUp || !contest.deadlineAt) {
+      return <p role="status">{t("individual.collecting", "作答時間已到，正在確認交卷")}</p>;
+    }
+  }
 
   return (
     <>

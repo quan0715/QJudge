@@ -598,6 +598,17 @@ describe("StudentContestDashboard", () => {
     expect(getExamDashboardSummary).toHaveBeenCalledWith("contest-1");
   });
 
+  it("shows only the submitted student's score without publishing the class", () => {
+    renderDashboard(createContest({
+      contestType: "coding", individualDurationMinutes: 90, examStatus: "submitted",
+      resultsPublished: false, deadlineAt: "2099-05-05T12:00:00.000Z",
+      problems: [{ ...createContest().problems[0], userStatus: "AC", maxScore: 50 }],
+    }));
+    expect(screen.getByRole("img", { name: "考試成績 50 / 50" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /下載成績單/ })).toBeInTheDocument();
+    expect(getExamDashboardSummary).not.toHaveBeenCalled();
+  });
+
   it("shows rejoin action after submission when multiple joins are allowed", () => {
     renderDashboard(
       createContest({

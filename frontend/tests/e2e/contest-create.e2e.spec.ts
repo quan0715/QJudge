@@ -48,8 +48,9 @@ test.describe("Contest create E2E", () => {
     await page.getByTestId("classroom-create-contest-btn").click();
     await expect(page.getByTestId("create-contest-modal")).toBeVisible({ timeout: 10000 });
 
-    await page.getByTestId("create-contest-type-exam").click();
+    await page.getByTestId("create-contest-sync").click();
     await clickCreateContestModalPrimary(page);
+    await page.getByTestId("create-contest-type-exam").click();
 
     await expect(page.getByTestId("create-contest-name")).toBeVisible({ timeout: 10000 });
     await page.getByTestId("create-contest-name").fill(`e2e-paper-${Date.now()}`);
@@ -73,8 +74,9 @@ test.describe("Contest create E2E", () => {
     await page.getByTestId("classroom-create-contest-btn").click();
     await expect(page.getByTestId("create-contest-modal")).toBeVisible({ timeout: 10000 });
 
-    await page.getByTestId("create-contest-type-coding").click();
+    await page.getByTestId("create-contest-sync").click();
     await clickCreateContestModalPrimary(page);
+    await page.getByTestId("create-contest-type-coding").click();
 
     await expect(page.getByTestId("create-contest-name")).toBeVisible({ timeout: 10000 });
     await page.getByTestId("create-contest-name").fill(`e2e-coding-${Date.now()}`);
@@ -91,4 +93,29 @@ test.describe("Contest create E2E", () => {
 
     await expect(page).toHaveURL(/\/contest\/[0-9a-f-]+\/admin/i, { timeout: 25000 });
   });
+});
+
+test("create an individual monitored coding exam and reopen its settings", async ({ page }) => {
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await clearAuth(page);
+  await loginViaAPI(page, "teacher");
+  await createClassroomAndOpen(page);
+  await page.getByTestId("classroom-create-contest-btn").click();
+  await page.getByTestId("create-contest-async").click();
+  await clickCreateContestModalPrimary(page);
+  const modal = page.getByTestId("create-contest-modal");
+  await expect(modal.getByTestId("create-contest-type-exam")).toHaveCount(0);
+  await modal.getByRole("spinbutton").fill("75");
+  await modal.getByTestId("create-contest-name").fill("上機複習考");
+  await modal.getByRole("switch").click();
+  const created = page.waitForResponse(r => r.request().method() === "POST" && /classrooms\/[^/]+\/contests\/$/.test(r.url()));
+  await clickCreateContestModalPrimary(page);
+  const response = await created;
+  expect(response.ok()).toBeTruthy();
+  expect(response.request().postDataJSON()).toMatchObject({
+    contest_type: "coding", individual_duration_minutes: 75, cheat_detection_enabled: true,
+  });
+  await expect(page).toHaveURL(/\/contest\/[0-9a-f-]+\/admin/i);
+  await page.goto(page.url().split("/admin")[0] + "/admin/publish?tab=settings");
+  await expect(page.getByRole("spinbutton", { name: /每人作答時間/ })).toHaveValue("75");
 });

@@ -96,6 +96,9 @@ export interface ContestDto {
   description?: string;
   start_time?: string;
   end_time?: string;
+  individual_duration_minutes?: number | null;
+  deadline_at?: string | null;
+  server_now?: string;
   status?: ContestStatus;
   attendance_check_enabled?: boolean;
   attendance_photo_policy?: "room" | "room_and_selfie";

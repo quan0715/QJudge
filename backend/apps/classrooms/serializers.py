@@ -63,6 +63,15 @@ class BoundContestSerializer(serializers.ModelSerializer):
     contest_type = serializers.CharField(source='contest.contest_type', read_only=True)
     contest_start_time = serializers.DateTimeField(source='contest.start_time', read_only=True)
     contest_end_time = serializers.DateTimeField(source='contest.end_time', read_only=True)
+    individual_duration_minutes = serializers.IntegerField(source="contest.individual_duration_minutes", read_only=True)
+    candidate_end = serializers.SerializerMethodField()
+
+    def get_candidate_end(self, obj):
+        starts = self.context.get("candidate_starts")
+        if starts is not None and obj.contest.individual_duration_minutes:
+            return obj.contest.candidate_deadline(starts.get(obj.contest_id))
+        return None
+
     contest_owner_username = serializers.CharField(source='contest.owner.username', read_only=True)
     results_published = serializers.BooleanField(source='contest.results_published', read_only=True)
     participant_count = serializers.SerializerMethodField()
@@ -79,6 +88,8 @@ class BoundContestSerializer(serializers.ModelSerializer):
             'contest_type',
             'contest_start_time',
             'contest_end_time',
+            'individual_duration_minutes',
+            'candidate_end',
             'contest_owner_username',
             'results_published',
             'participant_count',
@@ -177,6 +188,7 @@ class ClassroomDetailSerializer(serializers.ModelSerializer):
             bindings_qs = bindings_qs.filter(contest__status='published')
         bindings = list(bindings_qs)
         contest_ids = [binding.contest_id for binding in bindings]
+        candidate_starts = {}
         participant_counts = {}
         submitted_counts = {}
         if contest_ids:
@@ -198,11 +210,13 @@ class ClassroomDetailSerializer(serializers.ModelSerializer):
                 primary_classroom_by_contest.setdefault(contest_id, classroom_id)
 
             attempted_by_contest = {}
-            for contest_id, user_id in (
+            for contest_id, user_id, started_at in (
                 ContestParticipant.objects.filter(contest_id__in=contest_ids)
                 .filter(Q(started_at__isnull=False) | ~Q(exam_status=ExamStatus.NOT_STARTED))
-                .values_list('contest_id', 'user_id')
+                .values_list('contest_id', 'user_id', 'started_at')
             ):
+                if user and user.pk == user_id:
+                    candidate_starts[contest_id] = started_at
                 attempted_by_contest.setdefault(contest_id, set()).add(user_id)
 
             for binding in bindings:
@@ -229,6 +243,7 @@ class ClassroomDetailSerializer(serializers.ModelSerializer):
             bindings,
             many=True,
             context={
+                'candidate_starts': None if include_submitted else candidate_starts,
                 'include_submitted_count': include_submitted,
                 'participant_counts': participant_counts,
                 'submitted_counts': submitted_counts,
@@ -275,6 +290,7 @@ class CreateClassroomContestSerializer(serializers.Serializer):
     contest_type = serializers.ChoiceField(choices=['coding', 'paper_exam'])
     start_time = serializers.DateTimeField(required=False, allow_null=True)
     end_time = serializers.DateTimeField(required=False, allow_null=True)
+    individual_duration_minutes = serializers.IntegerField(required=False, allow_null=True, min_value=1)
     attendance_check_enabled = serializers.BooleanField(required=False, default=False)
     cheat_detection_enabled = serializers.BooleanField(required=False, default=False)
     allow_multiple_joins = serializers.BooleanField(required=False, default=False)
@@ -291,6 +307,8 @@ class CreateClassroomContestSerializer(serializers.Serializer):
         return super().to_internal_value(data)
 
     def validate(self, attrs):
+        from apps.contests.services.exam_validation import validate_individual_schedule
+        validate_individual_schedule(attrs)
         start_time = attrs.get('start_time')
         end_time = attrs.get('end_time')
         if start_time and end_time and end_time <= start_time:

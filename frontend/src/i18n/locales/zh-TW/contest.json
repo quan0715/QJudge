@@ -1,4 +1,17 @@
 {
+  "individual": {
+    "duration": "每人 {{minutes}} 分鐘",
+    "horizon": " · 最晚收卷 {{time}}",
+    "opens": "開放時間",
+    "lastStart": "最晚開始",
+    "title": "非同步考試 · 開放時間至最晚開始",
+    "minutes": "每人作答時間（分鐘）",
+    "collecting": "作答時間已到，正在確認交卷",
+    "precheck": "最晚開始 {{time}} · 限時 {{minutes}} 分鐘",
+    "judging": "評測中",
+    "closed": "已截止開考",
+    "remaining": "距截止開考 {{time}}"
+  },
   "examWorkspace": {
     "publish": {
       "retract": "取消發布",
@@ -1498,6 +1511,14 @@
     "yes": "是"
   },
   "createModal": {
+    "chooseTiming": "選擇考試方式",
+    "sync": "同步考試",
+    "syncDesc": "全班在同一時段考試，統一收卷。",
+    "async": "非同步考試",
+    "asyncDesc": "學生自行選擇開始時間，每人獨立計時。僅限程式考。",
+    "minutes": "非同步程式考 · 每人作答時間（分鐘）",
+    "invalidMinutes": "請輸入正整數分鐘",
+    "monitoring": "啟用監考",
     "chooseTypeTitle": "建立競賽",
     "configureSchedule": "設定基本資訊",
     "contestName": "競賽名稱",

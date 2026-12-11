@@ -6,7 +6,8 @@ import type { ContestDetail, ExamPaper } from "@/core/entities/contest.entity";
 import { computeExamDurationMinutes } from "@/features/contest/domain/examPublishConfig";
 import { getExamPublishIssueItems } from "@/features/contest/domain/examPublishIssues";
 import { getExamPreviewPath } from "@/features/contest/domain/contestRoutePolicy";
-import { Tabs, type TabItem } from "@/shared/ui/kit";
+import { shiftMinutes } from "../../../../domain/individualTiming";
+import { TextInput, Tabs, type TabItem } from "@/shared/ui/kit";
 import { examStepPath } from "../../../../domain/examLifecycle";
 import { ExamWorkspaceSlots } from "../../ExamWorkspaceSlots";
 import { IntroEditor, IntroSummary, NumberingChoice, PaperEditor, PaperSummary, TextAction, VenueCells, VenueSummary } from "./PrepareBlocks";
@@ -101,7 +102,19 @@ export function PrepareOverview({ contest, paper, now, settings, tab, onTab }: P
       ? t("examWorkspace.prepare.issueMissingAnswer", "缺參考答案")
       : t("examWorkspace.prepare.issueDefaultContent", "預設題幹待修改");
   const minutes = computeExamDurationMinutes(draft.startTime, draft.endTime);
-  const windowSummary = <ScheduleSummary startTime={draft.startTime} endTime={draft.endTime} endsInPast={readiness.endsInPast} />;
+  const duration = draft.individualDurationMinutes;
+  const timingSummary = duration && (
+    <p>{t("individual.duration", "每人 {{minutes}} 分鐘", { minutes: duration })}
+      {draft.endTime && t("individual.horizon", " · 最晚收卷 {{time}}", {
+        time: new Date(shiftMinutes(draft.endTime, duration)).toLocaleString(i18n.language, { dateStyle: "short", timeStyle: "short" }),
+      })}
+    </p>
+  );
+  const windowSummary = duration ? <div>
+    <p>{t("individual.opens", "開放時間")} {settings.startInput.replace("T", " ") || "—"}</p>
+    <p>{t("individual.lastStart", "最晚開始")} {settings.endInput.replace("T", " ") || "—"}</p>
+    {timingSummary}
+  </div> : <ScheduleSummary startTime={draft.startTime} endTime={draft.endTime} endsInPast={readiness.endsInPast} />;
   const typeLabel = t("examWorkspace.types." + contest.contestType, isPaper ? "紙本考試" : "程式考試");
   const paperSummary = <PaperSummary count={count} totalScore={breakdown?.totalScore ?? 0} fixes={fixes} typeLabel={typeLabel} />;
 
@@ -118,7 +131,7 @@ export function PrepareOverview({ contest, paper, now, settings, tab, onTab }: P
   const titles = {
     intro: path("part.intro", "名稱與說明"),
     paper: isPaper ? path("paperTitle", "試卷") : path("problemsTitle", "題目"),
-    schedule: path("path.schedule", "時段"),
+    schedule: duration ? t("individual.title", "非同步考試 · 開放時間至最晚開始") : path("path.schedule", "時段"),
     venue: path("part.venue", "考場"),
   };
 
@@ -128,8 +141,20 @@ export function PrepareOverview({ contest, paper, now, settings, tab, onTab }: P
         {tab === "settings" && <>
           <PreparePart title={titles.intro}><IntroEditor draft={draft} settings={settings} /></PreparePart>
           <PreparePart title={titles.schedule}>
-            <ScheduleEditor startInput={settings.startInput} endInput={settings.endInput} invalid={minutes !== null && minutes <= 0}
+            {duration && contest.status === "published" && now >= Date.parse(contest.startTime) ? windowSummary : <>
+            <ScheduleEditor individual={!!duration} startInput={settings.startInput} endInput={settings.endInput} invalid={minutes !== null && minutes <= 0}
               onWindow={(start, end) => void settings.changeWindow(start, end)} />
+            {duration && <>
+              <TextInput key={duration} type="number" min={1} step={1} defaultValue={duration}
+                label={t("individual.minutes", "每人作答時間（分鐘）")}
+                onBlur={(event) => {
+                  const value = event.target.valueAsNumber;
+                  if (!Number.isSafeInteger(value) || value < 1) event.target.value = String(duration);
+                  else if (duration !== value) void settings.changeMinutes(value);
+                }} />
+              {timingSummary}
+            </>}
+            </>}
           </PreparePart>
           <PreparePart title={titles.venue}><VenueCells draft={draft} settings={settings} /></PreparePart>
         </>}

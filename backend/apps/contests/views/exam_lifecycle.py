@@ -3,7 +3,7 @@ from django.utils import timezone
 from django.db import transaction
 from rest_framework import viewsets, permissions, status
 from rest_framework.decorators import action
-from rest_framework.exceptions import APIException
+from rest_framework.exceptions import APIException, ValidationError
 from rest_framework.response import Response
 from django.shortcuts import get_object_or_404
 
@@ -46,6 +46,13 @@ from .exam_validation_response import (
 from ..services.participation import NO_ATTEMPT_MESSAGE
 
 
+def _started_response(contest, participant, status_label):
+    payload = {"status": status_label, "exam_status": ExamStatus.IN_PROGRESS}
+    if contest.individual_duration_minutes:
+        payload["deadline_at"] = contest.candidate_deadline(participant.started_at)
+    return Response(payload)
+
+
 class ExamLifecycleMixin:
     """Mixin for exam start/end lifecycle."""
 
@@ -63,6 +70,10 @@ class ExamLifecycleMixin:
         # window first so a closed contest never gains attempt rows.
         try:
             assert_exam_window_open(contest)
+            if contest.individual_duration_minutes:
+                started = contest.registrations.filter(user=request.user).values_list("started_at", flat=True).first()
+                if timezone.now() >= contest.candidate_deadline(started):
+                    raise ValidationError("The time to start or resume this exam has expired.")
             participant = ensure_candidate_participant(contest, request.user)
         except APIException as exc:
             return exam_operation_error_response(exc)
@@ -94,6 +105,10 @@ class ExamLifecycleMixin:
             participant = ContestParticipant.objects.select_for_update().get(
                 pk=participant.pk,
             )
+
+            start_now = timezone.now() if contest.individual_duration_minutes else None
+            if contest.individual_duration_minutes and start_now >= contest.candidate_deadline(participant.started_at):
+                raise ValidationError("Exam window closed.")
 
             # Check if already submitted
             if participant.exam_status == ExamStatus.SUBMITTED:
@@ -134,11 +149,11 @@ class ExamLifecycleMixin:
                     'resume_exam',
                     "Resumed exam"
                 )
-                return Response({'status': 'resumed', 'exam_status': ExamStatus.IN_PROGRESS})
+                return _started_response(contest, participant, "resumed")
 
             # Start exam for user if not already started
             if not participant.started_at and participant.exam_status != ExamStatus.SUBMITTED:
-                participant.started_at = timezone.now()
+                participant.started_at = start_now or timezone.now()
                 participant.exam_status = ExamStatus.IN_PROGRESS
                 participant.save(update_fields=["started_at", "exam_status"])
 
@@ -170,7 +185,7 @@ class ExamLifecycleMixin:
                         f"Logged out {bl_count} other device session(s)",
                     )
 
-        return Response({'status': 'started', 'exam_status': ExamStatus.IN_PROGRESS})
+        return _started_response(contest, participant, "started")
 
     @action(detail=False, methods=['post'], url_path='end')
     @transaction.atomic

@@ -1,4 +1,17 @@
 {
+  "individual": {
+    "duration": "개인별 {{minutes}}분",
+    "horizon": " · 최종 종료 {{time}}",
+    "opens": "응시 시작",
+    "lastStart": "시작 마감",
+    "title": "비동기 시험 · 시작 가능 시간",
+    "minutes": "개인별 응시 시간(분)",
+    "collecting": "시간이 종료되었습니다. 제출을 확인하고 있습니다.",
+    "precheck": "시작 마감 {{time}} · 제한 시간 {{minutes}}분",
+    "judging": "채점 중",
+    "closed": "응시 시작 마감",
+    "remaining": "시작 마감까지 {{time}}"
+  },
   "examWorkspace": {
     "publish": {
       "retract": "공개 취소",
@@ -1485,6 +1498,14 @@
     "yes": "예"
   },
   "createModal": {
+    "chooseTiming": "시험 방식 선택",
+    "sync": "동시 시험",
+    "syncDesc": "모두 같은 시간에 시험을 보고 함께 종료합니다.",
+    "async": "비동기 시험",
+    "asyncDesc": "각자 시작 시간을 선택하고 개별적으로 시간을 측정합니다. 코딩 시험만 지원합니다.",
+    "minutes": "비동기 코딩 시험 · 개인별 응시 시간(분)",
+    "invalidMinutes": "양의 정수로 입력하세요",
+    "monitoring": "시험 감독 사용",
     "chooseTypeTitle": "경진대회 만들기",
     "configureSchedule": "기본 정보 설정",
     "contestName": "경진대회 이름",

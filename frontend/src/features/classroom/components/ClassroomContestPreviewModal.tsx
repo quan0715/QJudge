@@ -77,7 +77,9 @@ export function ClassroomContestPreviewModal({
             <Tag tone={state === "running" ? "success" : "neutral"}>
               {getContestStateLabel(state)}
             </Tag>
-            <Tag>{typeLabel}</Tag>
+            <Tag>{contest.individualDurationMinutes
+              ? t("exams.individualType", "非同步程式考 · {{minutes}} 分鐘", { minutes: contest.individualDurationMinutes })
+              : typeLabel}</Tag>
           </div>
 
           <dl className={styles.meta}>
@@ -91,7 +93,7 @@ export function ClassroomContestPreviewModal({
             <div className={styles.metaItem}>
               <dt>
                 <Time size={14} aria-hidden="true" />
-                {t("activitySchedule.previewEndTime", "結束時間")}
+                {contest.individualDurationMinutes ? t("exams.cutoff", "截止時間") : t("activitySchedule.previewEndTime", "結束時間")}
               </dt>
               <dd>{formatTimestamp(contest.contestEndTime || contest.boundAt)}</dd>
             </div>

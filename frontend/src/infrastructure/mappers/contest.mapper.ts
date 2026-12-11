@@ -67,6 +67,8 @@ export function mapContestDto(dto: ContestDto): Contest {
     description: dto.description || "",
     startTime: dto.start_time || "",
     endTime: dto.end_time || "",
+    individualDurationMinutes: dto.individual_duration_minutes,
+    deadlineAt: dto.deadline_at,
     status: dto.status || "draft",
     attendanceCheckEnabled: !!dto.attendance_check_enabled,
     attendancePhotoPolicy: dto.attendance_photo_policy || "room",
@@ -83,6 +85,9 @@ export function mapContestDetailDto(dto: ContestDetailDto): ContestDetail {
 
   return {
     ...contest,
+    ...(dto.individual_duration_minutes && dto.server_now && {
+      serverTimeOffsetMs: Date.parse(dto.server_now) - Date.now(),
+    }),
     rules: dto.rules || dto.rule, // Handle alias
     ownerUsername: dto.owner_username || "",
     boundClassroomId: dto.bound_classroom_id?.toString?.() ?? null,
@@ -435,6 +440,7 @@ export function mapContestUpdateRequestToDto(
     rules: request.rules,
     start_time: request.startTime,
     end_time: request.endTime,
+    individual_duration_minutes: request.individualDurationMinutes,
     status: request.status,
     attendance_check_enabled: request.attendanceCheckEnabled,
     attendance_photo_policy: request.attendancePhotoPolicy,

@@ -35,6 +35,7 @@ import { contestPageContext } from "@/features/app/components/workspace/contestP
 import { useContestRuntimeMode } from "@/features/contest/hooks";
 import { useContest } from "@/features/contest/contexts/ContestContext";
 import { useOptionalContest } from "@/features/contest/contexts";
+import { candidateEnd } from "@/features/contest/domain/individualTiming";
 import { useContestTimers } from "@/features/contest/hooks/useContestTimers";
 import { ExamModeMonitorModal } from "@/features/contest/components/modals/ExamModeMonitorModal";
 import { useExamMonitoringStatus } from "@/features/contest/contexts/ExamMonitoringStatusContext";
@@ -442,11 +443,11 @@ export function RuntimeNavExtras({ showRefresh = true }: { showRefresh?: boolean
           <MonitoringIcon size={20} />
         </button>
       ) : null}
-      <div className={styles.runtimeTimer} data-testid="exam-deadline" data-end-time={contest.endTime}>
+      <div className={styles.runtimeTimer} data-testid="exam-deadline" data-end-time={candidateEnd(contest)}>
         <TimeDisplay
           variant="header"
           value={
-            contest.examStatus === "submitted" || (Date.parse(contest.endTime) <= Date.now() + (contest.serverTimeOffsetMs ?? 0))
+            contest.examStatus === "submitted" || (Date.parse(candidateEnd(contest)) <= Date.now() + (contest.serverTimeOffsetMs ?? 0))
               ? t("workspace.schedule.ended", "已結束")
               : isCountdownToStart
               ? t("answering.runtimeNav.startsIn", "{{time}} 後開始", { time: timeLeft })

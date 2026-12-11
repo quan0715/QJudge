@@ -1,4 +1,17 @@
 {
+  "individual": {
+    "duration": "{{minutes}} minutes per student",
+    "horizon": " · Last possible finish {{time}}",
+    "opens": "Opens",
+    "lastStart": "Latest start",
+    "title": "Asynchronous exam · Start window",
+    "minutes": "Minutes per student",
+    "collecting": "Time is up. Confirming submission…",
+    "precheck": "Start by {{time}} · {{minutes}} minutes",
+    "judging": "Judging",
+    "closed": "Closed to new starts",
+    "remaining": "Time left to start {{time}}"
+  },
   "examWorkspace": {
     "publish": {
       "retract": "Unpublish",
@@ -1498,6 +1511,14 @@
     "yes": "Yes"
   },
   "createModal": {
+    "chooseTiming": "Choose exam timing",
+    "sync": "Synchronous exam",
+    "syncDesc": "Everyone takes the exam at the same time and finishes together.",
+    "async": "Asynchronous exam",
+    "asyncDesc": "Students choose when to start. Each has their own timer. Coding exams only.",
+    "minutes": "Asynchronous coding exam · Minutes per student",
+    "invalidMinutes": "Enter a positive whole number of minutes",
+    "monitoring": "Enable proctoring",
     "chooseTypeTitle": "Create Contest",
     "configureSchedule": "Configure Basic Information",
     "contestName": "Contest Name",

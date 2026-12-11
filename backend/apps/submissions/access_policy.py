@@ -29,11 +29,12 @@ class SubmissionAccessPolicy:
         return can_manage_contest(user, contest)
 
     @classmethod
-    def enforce_problem_access(cls, user: User, problem, contest: Contest | None = None):
+    def enforce_problem_access(cls, user: User, problem, contest: Contest | None = None, *, test_run=False):
         if contest is not None:
             from apps.question_bank.models import ContestQuestionBinding, QuestionAsset
 
-            cls.enforce_contest_submission(user, contest)
+            if not (test_run and contest.individual_duration_minutes and cls.is_privileged(user, contest)):
+                cls.enforce_contest_submission(user, contest)
             binding = ContestQuestionBinding.objects.filter(
                 contest=contest,
                 coding_problem=problem,
@@ -54,7 +55,7 @@ class SubmissionAccessPolicy:
         Returns True when privileged (bypass) and raises SubmissionAccessError otherwise.
         """
         is_privileged = cls.is_privileged(user, contest)
-        if is_privileged:
+        if is_privileged and not contest.individual_duration_minutes:
             return True
 
         if contest.status != "published":
@@ -71,7 +72,10 @@ class SubmissionAccessPolicy:
         except ContestParticipant.DoesNotExist as exc:
             raise SubmissionAccessError(NO_ATTEMPT_MESSAGE) from exc
 
-        if contest.cheat_detection_enabled:
+        if contest.individual_duration_minutes:
+            if not participant.started_at or timezone.now() >= contest.candidate_deadline(participant.started_at):
+                raise SubmissionAccessError("Outside your individual exam time")
+        if contest.cheat_detection_enabled or contest.individual_duration_minutes:
             if participant.has_finished_exam:
                 raise SubmissionAccessError(
                     "You have finished the exam and cannot submit anymore"

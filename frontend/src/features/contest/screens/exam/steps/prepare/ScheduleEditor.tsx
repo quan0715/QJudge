@@ -4,6 +4,7 @@ import { Calendar } from "@/shared/ui/kit";
 import styles from "./ScheduleEditor.module.scss";
 
 type ScheduleEditorProps = {
+  individual?: boolean;
   /** Local date-times as YYYY-MM-DDTHH:mm, or "" while unset. */
   startInput: string;
   endInput: string;
@@ -170,7 +171,7 @@ function DateField({ label, value, text, min, range, onPick }: DateFieldProps) {
 }
 
 /** Picks the exam window as a teacher plans it: the start date and time from lists, then a length in one click, or a custom end. */
-export function ScheduleEditor({ startInput, endInput, invalid, onWindow }: ScheduleEditorProps) {
+export function ScheduleEditor({ individual, startInput, endInput, invalid, onWindow }: ScheduleEditorProps) {
   const { t, i18n } = useTranslation("contest");
   const path = (key: string, fallback: string, options?: Record<string, unknown>) => t("examWorkspace.prepare.path." + key, fallback, options);
   const saved = readWindow(startInput, endInput);
@@ -232,7 +233,7 @@ export function ScheduleEditor({ startInput, endInput, invalid, onWindow }: Sche
               options={quarterHours.map((minutes) => ({ minutes, label: clock(minutes) }))}
               parse={parseClock} onPick={moveStart} />
             <span className={styles.arrow} aria-hidden="true">→</span>
-            {custom ? (
+            {custom || individual ? (
               <DateField label={path("endDay", "結束日期")} value={endDay} min={saved.day} range={range}
                 text={shortDate.format(dateOf(endDay))}
                 onPick={(key) => {
@@ -240,7 +241,7 @@ export function ScheduleEditor({ startInput, endInput, invalid, onWindow }: Sche
                   pickEnd(end > saved.start ? end : saved.start + 60);
                 }} />
             ) : endOffset > 0 && <span className={styles.lineDay}>{nextDay}</span>}
-            <TimeCombo label={t("examWorkspace.publish.endAt", "結束時間")} text={clock(endTime)} selected={saved.end}
+            <TimeCombo label={individual ? t("individual.lastStart", "最晚開始") : t("examWorkspace.publish.endAt", "結束時間")} text={clock(endTime)} selected={saved.end}
               options={endOptions} onPick={pickEnd}
               parse={(text) => {
                 const time = parseClock(text);
@@ -250,7 +251,7 @@ export function ScheduleEditor({ startInput, endInput, invalid, onWindow }: Sche
           </>
         )}
       </div>
-      {saved && (
+      {saved && !individual && (
         <div role="group" aria-label={path("length", "考試長度")} className={styles.lengths}>
           {PRESET_LENGTHS.map((preset) => (
             <button key={preset} type="button" className={styles.choice} aria-pressed={!custom && length === preset}

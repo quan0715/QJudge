@@ -6,6 +6,7 @@ export const mergeExamRuntimeState = (contest: ContestDetail | null, state: Exam
   if (!contest) return contest;
   if (!state) return confirmedStatus ? { ...contest, examStatus: confirmedStatus } : contest;
   return { ...contest, startTime: state.start_time ?? contest.startTime,
+    deadlineAt: state.deadline_at ?? contest.deadlineAt,
     endTime: state.end_time ?? contest.endTime, scheduleRevision: state.schedule_revision,
     examStatus: confirmedStatus ?? state.exam_status, serverTimeOffsetMs: state.serverOffsetMs };
 };

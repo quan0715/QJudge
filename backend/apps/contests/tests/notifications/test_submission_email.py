@@ -16,9 +16,9 @@ def attempt(settings):
     settings.FRONTEND_URL = 'https://edu.example.test'
     return SimpleNamespace(
         pk=7, contest_id=3, user_id=2, integrity_attempt_id=uuid4(), save=Mock(),
-        exam_status='in_progress', left_at=None, submit_reason='',
+        exam_status='in_progress', started_at=timezone.now(), left_at=None, submit_reason='',
         user=SimpleNamespace(email='one@example.test', username='one', profile=None),
-        contest=SimpleNamespace(pk=3, name='期中考 <test>', report_includes_grading=False,
+        contest=SimpleNamespace(pk=3, individual_duration_minutes=None, name='期中考 <test>', report_includes_grading=False,
                                 can_download_my_report=True, contest_type='paper_exam', expand_question_numbers=False),
     )
 

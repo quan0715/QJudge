@@ -101,6 +101,13 @@ class ContestProblemViewSet(viewsets.ModelViewSet):
             if contest.start_time and now < contest.start_time:
                 return Response({'detail': 'Contest has not started yet.'}, status=status.HTTP_403_FORBIDDEN)
 
+        if not is_privileged and contest.individual_duration_minutes:
+            from apps.submissions.access_policy import SubmissionAccessError, SubmissionAccessPolicy
+            try:
+                SubmissionAccessPolicy.enforce_contest_submission(request.user, contest)
+            except SubmissionAccessError as exc:
+                return Response({"detail": exc.message}, status=status.HTTP_403_FORBIDDEN)
+
         # Serialize CodingProblem detail
         from apps.problems.serializers import ProblemDetailSerializer
         problem = binding.coding_problem
