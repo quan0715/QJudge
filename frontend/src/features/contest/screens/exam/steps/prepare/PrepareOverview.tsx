@@ -103,6 +103,10 @@ export function PrepareOverview({ contest, paper, now, settings, tab, onTab }: P
       : t("examWorkspace.prepare.issueDefaultContent", "預設題幹待修改");
   const minutes = computeExamDurationMinutes(draft.startTime, draft.endTime);
   const duration = draft.individualDurationMinutes;
+  const locked = duration && contest.status === "published" && now >= Date.parse(contest.startTime);
+  const formatMoment = (time: string) => new Date(time).toLocaleString(i18n.language, {
+    month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+  });
   const timingSummary = duration && (
     <p>{t("individual.duration", "每人 {{minutes}} 分鐘", { minutes: duration })}
       {draft.endTime && t("individual.horizon", " · 最晚收卷 {{time}}", {
@@ -131,7 +135,7 @@ export function PrepareOverview({ contest, paper, now, settings, tab, onTab }: P
   const titles = {
     intro: path("part.intro", "名稱與說明"),
     paper: isPaper ? path("paperTitle", "試卷") : path("problemsTitle", "題目"),
-    schedule: duration ? t("individual.title", "非同步考試 · 開放時間至最晚開始") : path("path.schedule", "時段"),
+    schedule: duration ? t("individual.title", "非同步考試") : path("path.schedule", "時段"),
     venue: path("part.venue", "考場"),
   };
 
@@ -140,22 +144,34 @@ export function PrepareOverview({ contest, paper, now, settings, tab, onTab }: P
       <Tabs label={path("tab.label", "準備")} tabs={tabs} current={tab} onSelect={onTab}>
         {tab === "settings" && <>
           <PreparePart title={titles.intro}><IntroEditor draft={draft} settings={settings} /></PreparePart>
-          <PreparePart title={titles.schedule}>
-            {duration && contest.status === "published" && now >= Date.parse(contest.startTime) ? windowSummary : <>
-            <ScheduleEditor individual={!!duration} startInput={settings.startInput} endInput={settings.endInput} invalid={minutes !== null && minutes <= 0}
-              onWindow={(start, end) => void settings.changeWindow(start, end)} />
-            {duration && <>
-              <TextInput key={duration} type="number" min={1} step={1} defaultValue={duration}
-                label={t("individual.minutes", "每人作答時間（分鐘）")}
-                onBlur={(event) => {
-                  const value = event.target.valueAsNumber;
-                  if (!Number.isSafeInteger(value) || value < 1) event.target.value = String(duration);
-                  else if (duration !== value) void settings.changeMinutes(value);
-                }} />
-              {timingSummary}
-            </>}
+          <PreparePart title={duration && !locked ? t("individual.window", "開放時段") : titles.schedule}>
+            {locked ? windowSummary : <>
+              <ScheduleEditor individual={!!duration} startInput={settings.startInput} endInput={settings.endInput} invalid={minutes !== null && minutes <= 0}
+                onWindow={(start, end) => void settings.changeWindow(start, end)} />
+              {duration && <p className={styles.hint}>{t("individual.windowHint", "學生只要在這段時間內開始考試，就能用完整的作答時間。")}</p>}
             </>}
           </PreparePart>
+          {duration && !locked && (
+            <PreparePart title={t("individual.limit", "每人作答時間")}>
+              <div className={styles.duration}>
+                <TextInput key={duration} type="number" min={1} step={1} defaultValue={duration}
+                  hideLabel className={styles.minutes} label={t("individual.minutes", "每人作答時間（分鐘）")}
+                  onBlur={(event) => {
+                    const value = event.target.valueAsNumber;
+                    if (!Number.isSafeInteger(value) || value < 1) event.target.value = String(duration);
+                    else if (duration !== value) void settings.changeMinutes(value);
+                  }} />
+                {t("individual.unit", "分鐘")}
+              </div>
+              <p className={styles.hint}>
+                {t("individual.limitHint", "學生開始作答後才計時，時間到自動交卷。")}
+                {draft.endTime && " " + t("individual.example", "若在 {{start}} 開始，將於 {{finish}} 自動交卷。", {
+                  start: formatMoment(draft.endTime),
+                  finish: formatMoment(shiftMinutes(draft.endTime, duration)),
+                })}
+              </p>
+            </PreparePart>
+          )}
           <PreparePart title={titles.venue}><VenueCells draft={draft} settings={settings} /></PreparePart>
         </>}
         {tab === "paper" && <>

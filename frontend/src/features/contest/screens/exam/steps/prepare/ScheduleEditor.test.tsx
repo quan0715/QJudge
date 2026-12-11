@@ -124,3 +124,19 @@ it("turns a picked end into a custom length, or back into the preset it matches"
   rerender(<ScheduleEditor {...props} endInput="2026-10-27T15:00" />);
   expect(within(lengths()).getByRole("button", { name: "2 小時" })).toHaveAttribute("aria-pressed", "true");
 });
+
+it("shows both start-window controls before a teacher has picked a date", () => {
+  const { props } = setup({ individual: true, startInput: "", endInput: "" });
+  expect(screen.getByRole("button", { name: /開放時間 選擇日期/ })).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: /最晚開始時間 選擇日期/ }));
+  fireEvent.click(within(screen.getByRole("grid")).getAllByRole("button")[10]);
+  expect(props.onWindow).toHaveBeenCalledWith(expect.stringMatching(/T09:00$/), expect.stringMatching(/T10:30$/));
+});
+
+it("keeps a later start cutoff when changing the async opening time", () => {
+  const { props } = setup({ individual: true });
+  const field = screen.getByRole("combobox", { name: "開放時間" });
+  fireEvent.change(field, { target: { value: "14:00" } });
+  fireEvent.blur(field);
+  expect(props.onWindow).toHaveBeenCalledWith("2026-10-27T14:00", "2026-10-27T16:20");
+});
