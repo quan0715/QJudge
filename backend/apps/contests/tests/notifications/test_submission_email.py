@@ -78,3 +78,23 @@ def test_pdf_and_receipt_report_times_in_the_same_local_zone(attempt):
          patch('apps.contests.services.submission_email.contest_url', return_value='https://edu.example.test'):
         assert '2026/12/11 02:30' in build_receipt(attempt, b'%PDF').body
         assert '2026/12/11 02:30' in renderer.render_html()
+
+
+def test_logo_is_inline_in_html_and_pdf_is_the_only_download(attempt):
+    from apps.contests.services.submission_email import build_receipt
+
+    attempt.left_at = timezone.now()
+    with patch('apps.contests.services.submission_email.contest_url', return_value='https://edu.example.test'):
+        receipt = build_receipt(attempt, b'%PDF-example')
+    mime = receipt.message()
+    body, pdf = mime.get_payload()
+    plain, related = body.get_payload()
+    assert plain.get_content_type() == 'text/plain'
+    assert related.get_content_type() == 'multipart/related'
+    html, logo = related.get_payload()
+    assert logo.get_content_type() == 'image/png'
+    assert logo.get_content_disposition() == 'inline'
+    assert logo.get_payload(decode=True).startswith(b'\x89PNG')
+    assert f'cid:{logo["Content-ID"][1:-1]}' in html.get_payload(decode=True).decode()
+    assert pdf.get_content_disposition() == 'attachment'
+    assert pdf.get_payload(decode=True) == b'%PDF-example'
