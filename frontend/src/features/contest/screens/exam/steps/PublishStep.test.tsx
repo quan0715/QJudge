@@ -279,10 +279,18 @@ it("splits the page into three tabs, opening on the exam settings", () => {
   expect(screen.getByTestId("search")).toHaveTextContent("tab=paper");
 });
 
+it("omits standings from flexible exam settings and the publication summary", () => {
+  renderPublish({ ...exam, ...future, contestType: "coding", individualDurationMinutes: 3 });
+  expect(part("彈性時段")).toBeVisible();
+  expect(screen.queryByRole("switch", { name: /排行榜/ })).toBeNull();
+  fireEvent.click(tab("發布確認"));
+  expect(within(panel()).queryByText(/排行榜/)).toBeNull();
+});
+
 it("edits the exam settings in place, with nothing to fold or number", () => {
   renderPublish({ ...exam, ...future });
   expect(within(panel()).getAllByRole("region").map((region) => within(region).getByRole("heading").textContent))
-    .toEqual(["名稱與說明", "時段", "考場"]);
+    .toEqual(["名稱與說明", "固定時段", "考場"]);
   expect(within(part("名稱與說明")).getByRole("textbox", { name: "考試名稱" })).toBeVisible();
   expect(within(part("考場")).getByRole("switch", { name: "防作弊監控" })).toBeVisible();
   expect(within(panel()).queryAllByRole("button", { expanded: true })).toHaveLength(0);
@@ -365,7 +373,7 @@ it("jumps from what the draft lacks to the tab that holds it", async () => {
   await waitFor(() => expect(getPaper).toHaveBeenCalled());
   fireEvent.click(await screen.findByRole("button", { name: "還沒設定時段" }));
   expect(tab("考試設定")).toHaveAttribute("aria-selected", "true");
-  expect(within(part("時段")).getByRole("button", { name: /^開始日期 未設定/ })).toBeVisible();
+  expect(within(part("固定時段")).getByRole("button", { name: /^開始日期 未設定/ })).toBeVisible();
 });
 
 it("starts a new draft from an empty paper and holds publishing", async () => {
@@ -506,4 +514,15 @@ it("keeps both schedule fields queued for retry after a failed save", async () =
   fireEvent.click(retry);
   await waitFor(() => expect(update).toHaveBeenCalledTimes(2));
   expect(update.mock.calls[1]).toEqual(["e", { startTime: future.startTime, endTime: "2030-05-01T02:00:00.000Z" }]);
+});
+
+it("keeps the last start fixed when changing the personal duration", async () => {
+  renderPublish({ ...exam, ...future, contestType: "coding", individualDurationMinutes: 60 });
+  const duration = screen.getByRole("spinbutton");
+  expect(screen.queryByRole("group", { name: "考試長度" })).toBeNull();
+  fireEvent.change(duration, { target: { value: "120" } });
+  fireEvent.blur(duration);
+  await waitFor(() => expect(update).toHaveBeenCalledWith("e", {
+    startTime: future.startTime, endTime: "2030-05-01T05:00:00.000Z", individualDurationMinutes: 120,
+  }));
 });

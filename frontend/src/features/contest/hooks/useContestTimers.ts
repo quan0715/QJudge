@@ -1,3 +1,4 @@
+import { candidateEnd } from "../domain/individualTiming";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ContestDetail } from "@/core/entities/contest.entity";
 import { useInterval } from "@/shared/hooks/useInterval";
@@ -44,7 +45,7 @@ export const useContestTimers = ({
 
     const now = Date.now() + (contest.serverTimeOffsetMs ?? 0);
     const start = new Date(contest.startTime).getTime();
-    const end = new Date(contest.endTime).getTime();
+    const end = new Date(candidateEnd(contest)).getTime();
     const contestNotStartedYet = now < start;
     setIsCountdownToStart(contestNotStartedYet);
 
@@ -67,7 +68,7 @@ export const useContestTimers = ({
 
   useEffect(() => {
     hasRefreshedForTimerExpiration.current = false;
-  }, [contestId, contest?.scheduleRevision, contest?.endTime]);
+  }, [contestId, contest?.scheduleRevision, contest?.deadlineAt, contest?.endTime]);
 
   useEffect(() => {
     const timerId = setTimeout(updateContestCountdown, 0);

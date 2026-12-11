@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -157,6 +157,27 @@ describe("ClassroomDetailScreen", () => {
     expect(mocks.getClassroomMyResults).toHaveBeenCalledTimes(1);
     expect(mocks.getClassroomMyResults).toHaveBeenCalledWith("c1");
     expect(screen.queryByRole("button", { name: "建立考試" })).toBeNull();
+  });
+
+  it("refreshes pending individual results until the final score arrives", async () => {
+    const contest = { ...endedPublishedContest, individualDurationMinutes: 3, resultsPublished: false };
+    mocks.getClassroom.mockResolvedValue(detail({ currentUserRole: "member", contests: [contest] }));
+    mocks.getClassroomMyResults
+      .mockResolvedValueOnce([{ contestId: "ex1", submitted: true, judging: true, score: null, maxScore: null }])
+      .mockResolvedValue([{ contestId: "ex1", submitted: true, judging: false, score: 0, maxScore: 100 }]);
+    vi.useFakeTimers();
+    try {
+      await act(async () => { renderScreen(); });
+      expect(screen.getByText("評測中")).toBeVisible();
+      expect(screen.queryByText("未參加")).toBeNull();
+      await act(async () => { await vi.advanceTimersByTimeAsync(3000); });
+      expect(screen.getByText("0")).toBeVisible();
+      expect(screen.queryByText("評測中")).toBeNull();
+      await act(async () => { await vi.advanceTimersByTimeAsync(6000); });
+      expect(mocks.getClassroomMyResults).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("teacher lands on teacher exams panel and omits student/TA member counts in the header", async () => {

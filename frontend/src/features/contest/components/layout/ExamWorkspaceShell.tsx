@@ -1,3 +1,4 @@
+import { useIndividualDeadline } from "../../hooks/useIndividualDeadline";
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -70,12 +71,15 @@ export function ExamWorkspaceShell({ children, preview = false, dashboard = fals
   const reviewSlot = useMemo(() => ({ target: recordsTarget, actionsTarget: reviewActionsTarget, setHasRecords, openReview: () => setPage("review") }), [recordsTarget, reviewActionsTarget, setPage]);
 
   // Same rule as the formal overview: live scoreboard, or the full board after the exam when permitted.
-  const canSeeStandings = contest?.contestType === "coding" && (
+  const canSeeStandings = contest?.contestType === "coding" && !contest.individualDurationMinutes && (
     !!contest.scoreboardVisibleDuringContest ||
     (!preview && isContestParticipant(contest) && resolveStudentContestPhase(contest) === "after" && !!contest.permissions?.canViewFullScoreboard)
   );
   // Once the exam is over or submitted there is nothing left to answer, so the questions entry goes.
-  const canAnswer = preview || !contest || resolveStudentContestPhase(contest) !== "after";
+  const timeUp = useIndividualDeadline(contest);
+  const canAnswer = preview || !contest || (contest.individualDurationMinutes
+    ? contest.examStatus === "in_progress" && !!contest.deadlineAt && !timeUp
+    : resolveStudentContestPhase(contest) !== "after");
   const activePage: ExamWorkspacePage = page === "standings" && !canSeeStandings ? "overview" : page;
   const onQuestions = activePage === "questions";
 
@@ -203,6 +207,7 @@ export function ExamWorkspaceShell({ children, preview = false, dashboard = fals
         <section className={styles.page} aria-label={entries.find((entry) => entry.id === activePage)?.label}>
           <div className={styles.pageInner} data-page={activePage}>
             <ExamWorkspacePanels
+              preview={preview}
               page={activePage}
               onResume={() => selectPage("questions")}
               onQuestion={openQuestion}

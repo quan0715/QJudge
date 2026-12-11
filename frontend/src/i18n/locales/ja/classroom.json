@@ -168,6 +168,9 @@
   "title": "クラスルーム管理",
   "updatedAt": "最終更新",
   "exams": {
+    "individual": "制限時間 {{minutes}}分 · 期限 {{time}}",
+    "individualType": "非同期プログラミング試験 · {{minutes}}分",
+    "cutoff": "期限",
     "running": "実施中",
     "upcoming": "開始予定",
     "drafts": "下書き",

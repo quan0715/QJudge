@@ -14,7 +14,7 @@ from ..models import (
     ExamStatus,
 )
 from ..serializers import ContestProblemSerializer
-from ..permissions import can_manage_contest
+from ..permissions import can_list_contest_problems, can_manage_contest
 from ..services.question_edit_lock import lock_contest_for_question_edit
 from ..services.activity_log import log_contest_activity
 from apps.question_bank.models import ContestQuestionBinding, QuestionAsset
@@ -32,6 +32,11 @@ class ContestProblemViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         contest_id = self.kwargs.get('contest_pk')
+        if self.action == 'list':
+            contest = get_object_or_404(Contest, pk=contest_id)
+            participant = contest.registrations.filter(user=self.request.user).first()
+            if not can_list_contest_problems(self.request.user, contest, participant):
+                return ContestQuestionBinding.objects.none()
         from django.db.models import Exists, OuterRef
         from apps.question_bank.models import QuestionBankMembership
         return (
@@ -100,6 +105,13 @@ class ContestProblemViewSet(viewsets.ModelViewSet):
                 return Response({'detail': 'Contest is not published.'}, status=status.HTTP_403_FORBIDDEN)
             if contest.start_time and now < contest.start_time:
                 return Response({'detail': 'Contest has not started yet.'}, status=status.HTTP_403_FORBIDDEN)
+
+        if not is_privileged and contest.individual_duration_minutes:
+            from apps.submissions.access_policy import SubmissionAccessError, SubmissionAccessPolicy
+            try:
+                SubmissionAccessPolicy.enforce_contest_submission(request.user, contest)
+            except SubmissionAccessError as exc:
+                return Response({"detail": exc.message}, status=status.HTTP_403_FORBIDDEN)
 
         # Serialize CodingProblem detail
         from apps.problems.serializers import ProblemDetailSerializer

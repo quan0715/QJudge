@@ -17,8 +17,9 @@ const renderModal = () => {
 };
 
 const goToBasicStep = (type: "coding" | "exam", name: string) => {
-  fireEvent.click(screen.getByTestId(`create-contest-type-${type}`));
+  fireEvent.click(screen.getByTestId("create-contest-sync"));
   fireEvent.click(screen.getByRole("button", { name: "下一步" }));
+  fireEvent.click(screen.getByTestId(`create-contest-type-${type}`));
   fireEvent.change(screen.getByTestId("create-contest-name"), { target: { value: name } });
 };
 
@@ -26,6 +27,19 @@ describe("CreateContestModal", () => {
   beforeEach(() => {
     mocks.createClassroomContest.mockReset();
     mocks.createClassroomContest.mockResolvedValue({ contestId: "contest-9" });
+  });
+
+  it("creates only coding exams in individual mode and retains monitoring", async () => {
+    renderModal();
+    fireEvent.click(screen.getByTestId("create-contest-async"));
+    fireEvent.click(screen.getByRole("button", { name: "下一步" }));
+    expect(screen.queryByTestId("create-contest-type-exam")).toBeNull();
+    fireEvent.change(screen.getByTestId("create-contest-name"), { target: { value: "複習考" } });
+    fireEvent.change(screen.getByRole("spinbutton"), { target: { value: "90" } });
+    fireEvent.click(screen.getByRole("switch"));
+    fireEvent.click(screen.getByRole("button", { name: "button.create" }));
+    await waitFor(() => expect(mocks.createClassroomContest).toHaveBeenCalledWith("room-1",
+      expect.objectContaining({ contest_type: "coding", individual_duration_minutes: 90, cheat_detection_enabled: true })));
   });
 
   it("creates a contest in two steps with strict mode off by default", async () => {

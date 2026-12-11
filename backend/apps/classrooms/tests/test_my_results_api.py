@@ -118,6 +118,20 @@ class ClassroomMyResultsApiTests(APITestCase):
         self.assertNotIn(str(draft.id), results)
         self.assertIn(str(self.paper.id), results)
 
+    def test_individual_coding_shows_score_only_after_own_submission(self):
+        coding = self._contest("Review", "coding")
+        coding.individual_duration_minutes = 60
+        coding.save()
+        attempt = ContestParticipant.objects.create(
+            contest=coding, user=self.student, exam_status=ExamStatus.IN_PROGRESS, started_at=self.now
+        )
+        with patch("apps.classrooms.services.my_results._coding_scores", return_value=(100, {self.student.id: 55})):
+            self.assertIsNone(self._results(self.student)[str(coding.id)]["score"])
+            attempt.exam_status = ExamStatus.SUBMITTED
+            attempt.save()
+            self.assertEqual(self._results(self.student)[str(coding.id)]["score"], 55)
+            self.assertIsNone(self._results(self.other)[str(coding.id)]["score"])
+
     def test_matches_gradebook(self):
         self._sit(self.student, 7)
         coding = self._contest('Lab', 'coding', results_published=True)

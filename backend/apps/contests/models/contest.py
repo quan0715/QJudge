@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import uuid as uuid_lib
+from datetime import timedelta
 
 from django.contrib.auth import get_user_model
 from django.db import models
@@ -26,6 +27,8 @@ class Contest(models.Model):
     # Time settings - nullable for MVP creation flow (can be set later)
     start_time = models.DateTimeField(null=True, blank=True, verbose_name='開始時間')
     end_time = models.DateTimeField(null=True, blank=True, verbose_name='結束時間')
+    individual_duration_minutes = models.PositiveIntegerField(null=True, blank=True)
+
     schedule_revision = models.PositiveIntegerField(default=1)
 
     # Owner/creator
@@ -127,6 +130,15 @@ class Contest(models.Model):
         verbose_name = '考試'
         verbose_name_plural = '考試'
         ordering = ['-created_at']
+
+    def candidate_deadline(self, started_at):
+        """Before entry this is the last start, afterwards the personal cutoff."""
+        if not self.individual_duration_minutes:
+            return self.end_time
+        duration = timedelta(minutes=self.individual_duration_minutes)
+        if started_at:
+            return started_at + duration
+        return self.end_time - duration if self.end_time else None
 
     def __str__(self):
         return self.name

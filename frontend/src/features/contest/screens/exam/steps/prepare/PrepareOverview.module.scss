@@ -178,3 +178,21 @@
     outline-offset: 2px;
   }
 }
+
+.duration {
+  display: flex;
+  align-items: center;
+  gap: var(--qj-space-3);
+  font-size: 14px;
+}
+
+.minutes {
+  flex: 0 0 96px;
+}
+
+.hint {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--qj-text-secondary);
+}

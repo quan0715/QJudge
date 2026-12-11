@@ -261,6 +261,8 @@ class ContestViewSet(AttendanceMixin, viewsets.ModelViewSet):
         contest = Contest.objects.select_for_update().get(pk=contest.pk)
         previous_status = contest.status
         previous_results = contest.results_published
+        from ..services.exam_validation import validate_individual_schedule
+        validate_individual_schedule({"status": "draft" if contest.status == "published" else "published"}, contest)
         if contest.status == 'published':
             contest.status = 'draft'
             contest.results_published = False
@@ -683,6 +685,14 @@ class ContestViewSet(AttendanceMixin, viewsets.ModelViewSet):
                 {'error': 'You can only download your report after submitting the exam'},
                 status=status.HTTP_403_FORBIDDEN
             )
+
+        if contest.individual_duration_minutes:
+            from apps.submissions.models import Submission
+
+            if Submission.objects.filter(
+                contest=contest, user=user, status__in=Submission.UNFINISHED_STATUSES
+            ).exists():
+                return Response({'error': 'Judging in progress'}, status=status.HTTP_409_CONFLICT)
 
         # Check contest-level export policy
         if not contest.can_download_my_report:

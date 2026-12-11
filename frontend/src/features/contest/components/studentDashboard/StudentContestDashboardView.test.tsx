@@ -27,7 +27,8 @@ vi.mock("@tanstack/react-query", async (importOriginal) => ({
 
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({
-    t: (_key: string, fallback?: string) => fallback ?? _key,
+    t: (_key: string, fallback?: string, values?: Record<string, unknown>) =>
+      (fallback ?? _key).replace(/{{(\w+)}}/g, (match, key) => String(values?.[key] ?? match)),
   }),
   initReactI18next: {
     type: "3rdParty",
@@ -596,6 +597,50 @@ describe("StudentContestDashboard", () => {
     expect(screen.getByText("班平均")).toBeInTheDocument();
     expect(screen.getByRole("list", { name: "成績分布" })).toBeInTheDocument();
     expect(getExamDashboardSummary).toHaveBeenCalledWith("contest-1");
+  });
+
+  it("shows the time limit without a ticking start window", () => {
+    renderDashboard(createContest({
+      startTime: "2000-05-05T10:00:00.000Z", individualDurationMinutes: 3,
+    }));
+    expect(screen.getByText("限時 3 分鐘")).toBeVisible();
+    expect(screen.getByText(/開始作答後才計時/)).toBeVisible();
+    expect(screen.queryByRole("progressbar", { name: "考試時間進度" })).toBeNull();
+  });
+
+  it("counts only the student's three minutes after entry", () => {
+    const now = Date.now();
+    renderDashboard(createContest({
+      startTime: "2000-05-05T10:00:00.000Z", individualDurationMinutes: 3,
+      examStatus: "in_progress", startedAt: new Date(now - 60000).toISOString(),
+      deadlineAt: new Date(now + 120000).toISOString(),
+    }));
+    expect(screen.getByText(/剩餘作答時間 00:0[12]:/)).toBeVisible();
+    expect(screen.getByText(/自動交卷時間/)).toBeVisible();
+    expect(screen.queryByText(/最晚開始/)).toBeNull();
+  });
+
+  it("withholds the grade and report while an individual submission is being judged", () => {
+    renderDashboard(createContest({
+      contestType: "coding", individualDurationMinutes: 3, examStatus: "submitted",
+      resultsPublished: false, deadlineAt: "2099-05-05T12:00:00.000Z",
+      problems: [{ ...createContest().problems[0], userStatus: "judging", maxScore: 50 }],
+    }));
+    expect(screen.getAllByText("評測中")[0]).toBeVisible();
+    expect(screen.queryByRole("img", { name: /考試成績/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /下載成績單/ })).toBeNull();
+  });
+
+  it("shows only the submitted student's score without publishing the class", () => {
+    renderDashboard(createContest({
+      contestType: "coding", individualDurationMinutes: 90, examStatus: "submitted",
+      resultsPublished: false, deadlineAt: "2099-05-05T12:00:00.000Z",
+      problems: [{ ...createContest().problems[0], userStatus: "AC", maxScore: 50 }],
+    }));
+    expect(screen.queryByRole("progressbar", { name: "考試時間進度" })).toBeNull();
+    expect(screen.getByRole("img", { name: "考試成績 50 / 50" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /下載成績單/ })).toBeInTheDocument();
+    expect(getExamDashboardSummary).not.toHaveBeenCalled();
   });
 
   it("shows rejoin action after submission when multiple joins are allowed", () => {

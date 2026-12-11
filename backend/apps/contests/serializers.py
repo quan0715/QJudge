@@ -21,7 +21,7 @@ from .models import (
     ExamAnswer,
 )
 from django.db.models import Sum
-from .permissions import can_manage_contest, get_contest_permissions, get_contest_scope_role
+from .permissions import can_list_contest_problems, get_contest_permissions, get_contest_scope_role
 from .services.attendance import build_attendance_status
 from .services.objective_answer import objective_answer_error
 from .services.open_answer_document import validate_open_answer_document
@@ -54,6 +54,7 @@ class ContestListSerializer(serializers.ModelSerializer):
             'name',
             'start_time',
             'end_time',
+            'individual_duration_minutes',
             'status',
             'attendance_check_enabled',
             'attendance_photo_policy',
@@ -88,6 +89,9 @@ class ContestDetailSerializer(serializers.ModelSerializer):
     can_participate = serializers.SerializerMethodField()
     has_started = serializers.SerializerMethodField()
     started_at = serializers.SerializerMethodField()
+    server_now = serializers.SerializerMethodField()
+    deadline_at = serializers.SerializerMethodField()
+
     left_at = serializers.SerializerMethodField()
     locked_at = serializers.SerializerMethodField()
     lock_reason = serializers.SerializerMethodField()
@@ -98,6 +102,7 @@ class ContestDetailSerializer(serializers.ModelSerializer):
     bound_classroom_id = serializers.SerializerMethodField()
     exam_questions_count = serializers.SerializerMethodField()
     has_exam_attempts = serializers.SerializerMethodField()
+    scoreboard_visible_during_contest = serializers.SerializerMethodField()
 
     # SSoT computed flags — frontend should consume these instead of deriving from examStatus
     is_exam_monitored = serializers.SerializerMethodField()
@@ -117,6 +122,7 @@ class ContestDetailSerializer(serializers.ModelSerializer):
             'rule',
             'start_time',
             'end_time',
+            'individual_duration_minutes',
             'status',
             'attendance_check_enabled',
             'attendance_photo_policy',
@@ -134,6 +140,8 @@ class ContestDetailSerializer(serializers.ModelSerializer):
             'can_participate',
             'has_started',
             'started_at',
+            'deadline_at',
+            'server_now',
             'left_at',
             'locked_at',
             'lock_reason',
@@ -152,6 +160,15 @@ class ContestDetailSerializer(serializers.ModelSerializer):
             'requires_fullscreen',
             'can_submit_exam',
         ]
+
+    @extend_schema_field(serializers.DateTimeField())
+    def get_server_now(self, obj):
+        return timezone.now()
+
+    @extend_schema_field(serializers.DateTimeField(allow_null=True))
+    def get_deadline_at(self, obj):
+        started = self.get_started_at(obj)
+        return obj.candidate_deadline(started) if started and obj.individual_duration_minutes else None
 
     def _get_request_user(self):
         request = self.context.get('request')
@@ -207,6 +224,9 @@ class ContestDetailSerializer(serializers.ModelSerializer):
             return 'anonymous'
         return get_contest_scope_role(user, obj)
     
+    def get_scoreboard_visible_during_contest(self, obj) -> bool:
+        return not obj.individual_duration_minutes and obj.scoreboard_visible_during_contest
+
     def get_permissions(self, obj):
         """Get all permissions for current user."""
         user = self._get_request_user()
@@ -289,56 +309,18 @@ class ContestDetailSerializer(serializers.ModelSerializer):
         return build_attendance_status(obj, self._get_current_registration(obj))
 
     def get_problems(self, obj):
-        """
-        Get contest problems with labels.
-        Problems are ONLY visible to:
-        1. Owner/Admin/Contest-Admin: always visible
-        2. Registered participants: only during published contest period
-        
-        Non-registered users NEVER see problem structure.
-        """
-        user = self._get_request_user()
-
-        is_privileged = bool(user and can_manage_contest(user, obj))
-
         from apps.question_bank.models import QuestionAsset
 
-        def _get_coding_bindings():
-            return (
-                obj.question_bindings
-                .filter(binding_type=QuestionAsset.AssetType.CODING)
-                .select_related('coding_problem', 'question_asset')
-                .order_by('order')
-            )
-
-        # Privileged users can always see problems
-        if is_privileged:
-            return ContestProblemSerializer(_get_coding_bindings(), many=True, context=self.context).data
-
-        # Candidates see the problem list on the same schedule whether or not
-        # their attempt record exists yet -- the record is created by their
-        # first check-in or start, not by a registration step.
-        is_participant = (
-            self._get_current_registration(obj) is not None
-            or self.get_can_participate(obj)
+        if not can_list_contest_problems(self._get_request_user(), obj, self._get_current_registration(obj)):
+            return []
+        bindings = (
+            obj.question_bindings.filter(binding_type=QuestionAsset.AssetType.CODING)
+            .select_related('coding_problem', 'question_asset')
+            .order_by('order')
         )
-
-        # Outsiders cannot see problems at all
-        if not is_participant:
-            return []
-
-        # For participants, only show problems during published contest period
-        now = timezone.now()
-
-        # Hide problems for draft contests
-        if obj.status == 'draft':
-            return []
-
-        # Hide problems if contest hasn't started yet
-        if obj.start_time and now < obj.start_time:
-            return []
-
-        return ContestProblemSerializer(_get_coding_bindings(), many=True, context=self.context).data
+        return ContestProblemSerializer(
+            bindings, many=True, context={**self.context, 'contest': obj}
+        ).data
 
 
 class ContestCreateUpdateSerializer(serializers.ModelSerializer):
@@ -355,6 +337,7 @@ class ContestCreateUpdateSerializer(serializers.ModelSerializer):
             'rules',
             'start_time',
             'end_time',
+            'individual_duration_minutes',
             'attendance_check_enabled',
             'attendance_photo_policy',
             'contest_type',
@@ -388,6 +371,8 @@ class ContestCreateUpdateSerializer(serializers.ModelSerializer):
         start_time = data.get('start_time') if has_start_time else (self.instance.start_time if self.instance else None)
         end_time = data.get('end_time') if has_end_time else (self.instance.end_time if self.instance else None)
 
+        from .services.exam_validation import validate_individual_schedule
+        validate_individual_schedule(data, self.instance)
         if start_time and end_time and start_time >= end_time:
             raise serializers.ValidationError({
                 'end_time': 'End time must be after start time.'
@@ -508,6 +493,7 @@ class ContestProblemSerializer(serializers.ModelSerializer):
             from apps.submissions.models import Submission
             from django.db.models import Count, Max, Q, OuterRef, Subquery
 
+            contest = self.context.get('contest') or obj.contest
             rows = Submission.objects.filter(
                 contest_id=obj.contest_id,
                 user=request.user,
@@ -519,6 +505,10 @@ class ContestProblemSerializer(serializers.ModelSerializer):
                     problem_id=OuterRef('problem_id'),
                 ).order_by('-created_at', '-id').values('status')[:1]),
             )
+            if contest.individual_duration_minutes:
+                rows = rows.annotate(
+                    unfinished=Count('id', filter=Q(status__in=Submission.UNFINISHED_STATUSES))
+                )
             self._submission_summaries[key] = {row['problem_id']: row for row in rows}
         return self._submission_summaries[key].get(
             obj.coding_problem_id, {'count': 0, 'score': 0, 'accepted': 0}
@@ -527,13 +517,18 @@ class ContestProblemSerializer(serializers.ModelSerializer):
     @extend_schema_field(serializers.CharField(allow_null=True))
     def get_user_status(self, obj):
         summary = self._submission_summary(obj)
+        if summary.get('unfinished'):
+            return 'judging'
         if summary['accepted']:
             return 'AC'
         return summary.get('latest_status') if summary['count'] else None
 
     @extend_schema_field(serializers.FloatField(allow_null=True))
     def get_user_score(self, obj):
-        score = self._submission_summary(obj)['score']
+        summary = self._submission_summary(obj)
+        if summary.get('unfinished'):
+            return None
+        score = summary['score']
         return float(score) if score is not None else None
 
     @extend_schema_field(serializers.IntegerField())

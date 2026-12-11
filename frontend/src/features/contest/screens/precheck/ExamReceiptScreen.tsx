@@ -36,7 +36,7 @@ export default function ExamReceiptScreen({ preview = false }: { preview?: boole
 
   if (loading) return <PageLoading fullScreen />;
   if (preview && !contest) return <Navigate to={preparePath} replace />;
-  if (!preview && contest?.examStatus !== "submitted") return <Navigate to={overview} replace />;
+  if (!preview && (contest?.individualDurationMinutes || contest?.examStatus !== "submitted")) return <Navigate to={overview} replace />;
 
   return (
     <main className={styles.page}>

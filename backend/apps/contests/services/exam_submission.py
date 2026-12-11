@@ -52,6 +52,9 @@ def finalize_submission(
         participant.exam_status = ExamStatus.SUBMITTED
         update_fields.append("exam_status")
     if participant.left_at is None:
+        # The reconciler may run after the deadline. Never count its delay as exam time.
+        if participant.started_at and participant.contest.individual_duration_minutes:
+            now = min(now, participant.contest.candidate_deadline(participant.started_at))
         participant.left_at = now
         update_fields.append("left_at")
     if submit_reason and participant.submit_reason != submit_reason:

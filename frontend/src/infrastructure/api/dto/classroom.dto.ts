@@ -42,6 +42,8 @@ export interface BoundContestDto {
   contest_type: "coding" | "paper_exam";
   contest_start_time: string;
   contest_end_time: string;
+  individual_duration_minutes?: number | null;
+  candidate_end?: string | null;
   contest_owner_username: string;
   results_published?: boolean;
   participant_count: number;
@@ -52,6 +54,7 @@ export interface BoundContestDto {
 export interface ClassroomMyResultDto {
   contest_id: string;
   submitted: boolean;
+  judging?: boolean;
   score: number | null;
   max_score: number | null;
 }
