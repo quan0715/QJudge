@@ -12,13 +12,6 @@ vi.mock("@carbon/react", async (importOriginal) => ({
   DatePicker: ({ children }: { children: ReactNode }) => <div>{children}</div>,
 }));
 
-vi.mock("@/shared/ui/markdown/markdownEditor", () => ({
-  MarkdownField: ({ id, value }: {
-    id: string;
-    value: string;
-  }) => <div id={id}>{value}</div>,
-}));
-
 const t = ((key: string) => key) as ContestSettingsPanelProps["t"];
 const tc = ((key: string) => key) as ContestSettingsPanelProps["tc"];
 

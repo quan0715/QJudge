@@ -116,7 +116,7 @@ const CodingProblemTabbedEditor: React.FC<CodingProblemTabbedEditorProps> = ({
             id: "settings",
             content: (
               <>
-                <BasicInfoSection directEdit hideContentFields />
+                <BasicInfoSection hideContentFields />
                 <LanguageConfigSection />
               </>
             ),

@@ -10,7 +10,7 @@ import {
 } from "@carbon/react";
 import { Add, TrashCan } from "@carbon/icons-react";
 import { Section, FieldRow, ActionRow } from "@/shared/layout/SettingsPanel";
-import { MarkdownField } from "@/shared/ui/markdown/markdownEditor";
+import { MarkdownInput } from "@/shared/ui/markdown";
 import { Dropdown } from "@carbon/react";
 import type { ExamQuestionType } from "@/core/entities/contest.entity";
 import type { BankQuestion } from "@/core/entities/question-bank.entity";
@@ -210,11 +210,13 @@ const ExamQuestionEditPanel = ({ bankId, question, onSaved }: ExamQuestionEditPa
 
       <Section title={t("questionBank.prompt", "題目內容")}>
         <FieldRow label={t("questionBank.promptLabel", "題幹")} description={t("questionBank.promptDesc", "支援 Markdown 與 LaTeX 語法")}>
-          <MarkdownField
+          <MarkdownInput
             id="exam-prompt"
+            label={t("questionBank.promptLabel", "題幹")}
+            hideLabel
             value={form.prompt}
             onChange={(v) => update({ prompt: v })}
-            minHeight="160px"
+            rows={6}
             placeholder={t("questionBank.promptPlaceholder", "輸入題目內容…")}
           />
         </FieldRow>

@@ -1,7 +1,6 @@
 {
   "examWorkspace": {
     "publish": {
-      "previewRules": "預覽規則",
       "retract": "取消發布",
       "retractTitle": "取消發布考試？",
       "retractBody": "學生將無法再看到這場考試。",

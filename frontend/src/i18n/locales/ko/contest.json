@@ -1,7 +1,6 @@
 {
   "examWorkspace": {
     "publish": {
-      "previewRules": "규칙 미리보기",
       "retract": "공개 취소",
       "retractTitle": "시험 공개를 취소할까요?",
       "retractBody": "학생들이 더 이상 이 시험을 볼 수 없습니다.",

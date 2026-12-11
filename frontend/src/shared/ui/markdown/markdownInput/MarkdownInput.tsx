@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Code, Heading, Image, Link, ListBulleted, ListNumbered, Quotes, TextBold, TextItalic, type CarbonIconType } from "@carbon/icons-react";
 import { Tabs, TextArea, type TabItem } from "@/shared/ui/kit";
 import MarkdownRenderer from "../MarkdownRenderer";
-import { useMarkdownImageUpload } from "../markdownEditor/MarkdownImageUploadContext";
+import { useMarkdownImageUpload } from "../MarkdownImageUploadContext";
 import { applyMarkdownFormat, insertMarkdown, type MarkdownFormat, type MarkdownSelection } from "./markdownFormat";
 import styles from "./MarkdownInput.module.scss";
 
@@ -21,18 +21,25 @@ const FORMATS: { format: MarkdownFormat; icon: CarbonIconType; label: string }[]
 ];
 
 type MarkdownInputProps = {
+  /** Names the box; shown beside the toolbar unless `hideLabel`, when a label around the field already says it. */
   label: string;
+  hideLabel?: boolean;
+  id?: string;
   value: string;
   onChange(value: string): void;
+  onBlur?(): void;
   rows?: number;
   placeholder?: string;
+  error?: string;
+  /** Leave out the edit/preview switch where the text is already shown laid out elsewhere. */
+  preview?: boolean;
 };
 
 /**
  * Markdown written in a plain box, with formats a click away and a preview that reads as it will be shown.
  * Images can be picked, pasted or dropped wherever the app provides an upload.
  */
-export function MarkdownInput({ label, value, onChange, rows = 8, placeholder }: MarkdownInputProps) {
+export function MarkdownInput({ label, hideLabel, id, value, onChange, onBlur, rows = 8, placeholder, error, preview = true }: MarkdownInputProps) {
   const { t } = useTranslation("common");
   const k = (key: string, fallback: string) => t("markdownInput." + key, fallback);
   const uploadImage = useMarkdownImageUpload();
@@ -117,13 +124,25 @@ export function MarkdownInput({ label, value, onChange, rows = 8, placeholder }:
     </div>
   );
 
+  const lead = (
+    <div className={styles.lead}>
+      {!hideLabel && <span className={styles.label}>{label}</span>}
+      {toolbar}
+    </div>
+  );
+  const box = (
+    <TextArea ref={boxRef} id={id} label={label} hideLabel rows={rows} placeholder={placeholder} value={value} error={error}
+      onChange={(event) => onChange(event.target.value)} onBlur={onBlur} onPaste={onPaste} onDrop={onDrop} />
+  );
+
+  if (!preview) {
+    return <div className={styles.field}>{lead}{box}</div>;
+  }
   return (
     <div className={styles.field}>
-      <Tabs<Mode> size="sm" label={label} current={mode} onSelect={setMode} tabs={modes}
-        lead={<div className={styles.lead}><span className={styles.label}>{label}</span>{toolbar}</div>}>
+      <Tabs<Mode> size="sm" label={label} current={mode} onSelect={setMode} tabs={modes} lead={lead}>
         {mode === "edit"
-          ? <TextArea ref={boxRef} label={label} hideLabel rows={rows} placeholder={placeholder} value={value}
-            onChange={(event) => onChange(event.target.value)} onPaste={onPaste} onDrop={onDrop} />
+          ? box
           : value.trim()
             ? <div className={styles.preview} style={{ minHeight: `calc(${rows} * 1.5em + 2 * var(--qj-space-3))` }}>
               <MarkdownRenderer>{value}</MarkdownRenderer>

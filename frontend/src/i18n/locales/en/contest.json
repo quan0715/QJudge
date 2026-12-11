@@ -1,7 +1,6 @@
 {
   "examWorkspace": {
     "publish": {
-      "previewRules": "Preview rules",
       "retract": "Unpublish",
       "retractTitle": "Unpublish this exam?",
       "retractBody": "Students will no longer see this exam.",

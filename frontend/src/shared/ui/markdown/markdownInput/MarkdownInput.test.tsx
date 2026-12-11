@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { MarkdownImageUploadProvider } from "../markdownEditor/MarkdownImageUploadContext";
+import { MarkdownImageUploadProvider } from "../MarkdownImageUploadContext";
 import { MarkdownInput } from "./MarkdownInput";
 
 function Harness({ initial = "", wrap }: { initial?: string; wrap?: (node: ReactNode) => ReactNode }) {
@@ -64,5 +64,24 @@ describe("MarkdownInput", () => {
   it("offers no image button where images cannot be uploaded", () => {
     render(<Harness />);
     expect(screen.queryByRole("button", { name: "插入圖片" })).toBeNull();
+  });
+
+  it("can sit under a label of its own, show an error and report leaving the box", () => {
+    const onBlur = vi.fn();
+    render(<MarkdownInput id="desc" label="題目描述" hideLabel error="必填" value="" onChange={() => {}} onBlur={onBlur} />);
+    const field = screen.getByRole("textbox", { name: "題目描述" });
+    expect(field).toHaveAttribute("id", "desc");
+    expect(field).toHaveAccessibleDescription("必填");
+    expect(field).toBeInvalid();
+    expect(screen.queryByText("題目描述", { selector: "span" })).toBeNull();
+    fireEvent.blur(field);
+    expect(onBlur).toHaveBeenCalled();
+  });
+
+  it("can leave out the preview where the text is already shown laid out", () => {
+    render(<MarkdownInput label="題幹" preview={false} value="甲" onChange={() => {}} />);
+    expect(screen.queryByRole("tablist")).toBeNull();
+    expect(screen.getByRole("toolbar", { name: "格式" })).toBeVisible();
+    expect(screen.getByRole("textbox", { name: "題幹" })).toHaveValue("甲");
   });
 });
