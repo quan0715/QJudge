@@ -379,6 +379,13 @@
   font-variant-numeric: tabular-nums;
 }
 
+.limitRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  align-items: baseline;
+}
+
 .scheduleHead,
 .scheduleEnds {
   display: flex;

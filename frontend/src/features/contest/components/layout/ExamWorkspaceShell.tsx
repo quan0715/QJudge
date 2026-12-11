@@ -207,6 +207,7 @@ export function ExamWorkspaceShell({ children, preview = false, dashboard = fals
         <section className={styles.page} aria-label={entries.find((entry) => entry.id === activePage)?.label}>
           <div className={styles.pageInner} data-page={activePage}>
             <ExamWorkspacePanels
+              preview={preview}
               page={activePage}
               onResume={() => selectPage("questions")}
               onQuestion={openQuestion}

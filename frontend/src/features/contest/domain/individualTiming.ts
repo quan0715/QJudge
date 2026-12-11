@@ -6,7 +6,9 @@ export function shiftMinutes(time: string, minutes: number): string {
 }
 
 /** The stored end is the whole session's horizon, never a student's timer. */
-export function candidateEnd(contest: Pick<ContestDetail, "endTime" | "individualDurationMinutes" | "deadlineAt">) {
+export function candidateEnd(contest: Pick<ContestDetail, "endTime" | "individualDurationMinutes" | "deadlineAt" | "startedAt">) {
   if (!contest.individualDurationMinutes) return contest.endTime;
-  return contest.deadlineAt ?? shiftMinutes(contest.endTime, -contest.individualDurationMinutes);
+  if (contest.deadlineAt) return contest.deadlineAt;
+  if (contest.startedAt) return shiftMinutes(contest.startedAt, contest.individualDurationMinutes);
+  return shiftMinutes(contest.endTime, -contest.individualDurationMinutes);
 }

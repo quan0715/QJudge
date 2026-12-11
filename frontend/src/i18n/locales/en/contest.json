@@ -19,7 +19,13 @@
     "precheck": "Start by {{time}} · {{minutes}} minutes",
     "judging": "Judging",
     "closed": "Closed to new starts",
-    "remaining": "Time left to start {{time}}"
+    "beforeAnswer": "The timer starts when you begin. Your work is submitted when time runs out.",
+    "preStartDeadline": "Start by {{time}}",
+    "trialLimit": "Exam time limit: {{minutes}} min",
+    "trialHint": "This preview is untimed",
+    "timeLimit": "Time limit: {{minutes}} min",
+    "autoSubmit": "Auto-submit at",
+    "remaining": "Time left to answer {{time}}"
   },
   "examWorkspace": {
     "publish": {

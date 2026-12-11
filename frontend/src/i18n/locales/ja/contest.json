@@ -19,7 +19,13 @@
     "precheck": "開始期限 {{time}} · 制限時間 {{minutes}}分",
     "judging": "採点中",
     "closed": "受付終了",
-    "remaining": "開始期限まで {{time}}"
+    "beforeAnswer": "解答開始から計時し、時間切れで自動提出されます。",
+    "preStartDeadline": "{{time}}までに解答を開始してください",
+    "trialLimit": "本試験の制限時間 {{minutes}}分",
+    "trialHint": "プレビューでは計時しません",
+    "timeLimit": "制限時間 {{minutes}}分",
+    "autoSubmit": "自動提出時刻",
+    "remaining": "解答残り時間 {{time}}"
   },
   "examWorkspace": {
     "publish": {

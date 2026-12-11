@@ -19,7 +19,13 @@
     "precheck": "시작 마감 {{time}} · 제한 시간 {{minutes}}분",
     "judging": "채점 중",
     "closed": "응시 시작 마감",
-    "remaining": "시작 마감까지 {{time}}"
+    "beforeAnswer": "응시를 시작하면 시간이 흐르며, 시간이 끝나면 자동 제출됩니다.",
+    "preStartDeadline": "{{time}}까지 응시를 시작하세요",
+    "trialLimit": "실제 시험 제한 시간 {{minutes}}분",
+    "trialHint": "미리보기에서는 시간을 측정하지 않습니다",
+    "timeLimit": "제한 시간 {{minutes}}분",
+    "autoSubmit": "자동 제출 시간",
+    "remaining": "남은 응시 시간 {{time}}"
   },
   "examWorkspace": {
     "publish": {

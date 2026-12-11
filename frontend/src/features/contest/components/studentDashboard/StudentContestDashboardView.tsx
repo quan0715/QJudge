@@ -861,9 +861,10 @@ export default function StudentContestDashboard({
       title={contest.name}
       description={contest.description || t("workspace.overview.defaultDescription", "請閱讀考試資訊，準備好後即可進入作答。")}
       rules={contest.rules?.trim() ? { title: t("workspace.overview.rules", "應試規則"), body: contest.rules } : null}
-      schedule={{
+      schedule={contest.individualDurationMinutes && examStatus === "submitted" ? undefined : {
         startTime: contest.individualDurationMinutes && contest.startedAt ? contest.startedAt : contest.startTime,
-        lastStart: !!contest.individualDurationMinutes && !contest.deadlineAt,
+        individualMinutes: contest.individualDurationMinutes,
+        personal: !!contest.individualDurationMinutes && !!(contest.deadlineAt || contest.startedAt),
         endTime: contest.endTime,
         duration: durationDisplay,
         serverTimeOffsetMs: contest.serverTimeOffsetMs,

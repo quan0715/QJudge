@@ -388,6 +388,7 @@ export function RuntimeNavExtras({ showRefresh = true }: { showRefresh?: boolean
   const queryClient = useQueryClient();
   const { contest, runtime } = useContest();
   const monitoringReminder = useExamMonitoringStatus();
+  const awaitingStart = !!contest?.individualDurationMinutes && !contest.deadlineAt && !contest.startedAt;
   const { timeLeft, isCountdownToStart } = useContestTimers({
     contest,
     contestId: contest?.id,
@@ -443,7 +444,7 @@ export function RuntimeNavExtras({ showRefresh = true }: { showRefresh?: boolean
           <MonitoringIcon size={20} />
         </button>
       ) : null}
-      <div className={styles.runtimeTimer} data-testid="exam-deadline" data-end-time={candidateEnd(contest)}>
+      {!awaitingStart && <div className={styles.runtimeTimer} data-testid="exam-deadline" data-end-time={candidateEnd(contest)}>
         <TimeDisplay
           variant="header"
           value={
@@ -454,7 +455,7 @@ export function RuntimeNavExtras({ showRefresh = true }: { showRefresh?: boolean
               : timeLeft
           }
         />
-      </div>
+      </div>}
       {showRefresh && <IconButton
         kind="ghost"
         size="lg"

@@ -15,7 +15,9 @@ export interface ExamOverviewFact {
 export interface ExamOverviewSchedule {
   startTime: string;
   endTime: string;
-  lastStart?: boolean;
+  individualMinutes?: number | null;
+  personal?: boolean;
+  preview?: boolean;
   duration: ReactNode;
   serverTimeOffsetMs?: number;
 }
@@ -100,15 +102,49 @@ function ScheduleBar({ schedule }: { schedule: ExamOverviewSchedule }) {
   const startMs = Date.parse(schedule.startTime);
   const endMs = Date.parse(schedule.endTime);
   const ended = nowMs >= endMs;
-  useInterval(() => setNowMs(now()), ended ? null : 1000);
+  const trial = schedule.individualMinutes && schedule.preview;
+  useInterval(() => setNowMs(now()), ended || trial ? null : 1000);
+
+  if (trial) {
+    return (
+      <div className={styles.schedule}>
+        <div className={styles.limitRow}>
+          <span className={styles.scheduleStatus}>
+            {t("individual.trialLimit", "正式考試限時 {{minutes}} 分鐘", { minutes: schedule.individualMinutes })}
+          </span>
+          <span>{t("individual.trialHint", "試作答不計時")}</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (schedule.individualMinutes && !schedule.personal) {
+    const available = nowMs >= startMs && !ended;
+    return (
+      <div className={styles.schedule}>
+        <div className={styles.limitRow}>
+          <span className={styles.scheduleStatus}>
+            {ended ? t("individual.closed", "已截止開考") : t("individual.timeLimit", "限時 {{minutes}} 分鐘", { minutes: schedule.individualMinutes })}
+          </span>
+          {!ended && <span>{t("individual.beforeAnswer", "開始作答後才計時，時間到自動交卷。")}</span>}
+        </div>
+        {!ended && Number.isFinite(endMs) && (
+          <div className={styles.limitRow}>
+            {!available && <span>{t("individual.opens", "開放時間")} {formatExamTime(schedule.startTime)}</span>}
+            <span>{t("individual.preStartDeadline", "請在 {{time}} 前開始作答", { time: formatExamTime(schedule.endTime) })}</span>
+          </div>
+        )}
+      </div>
+    );
+  }
 
   const span = endMs - startMs;
   const percent = span > 0 ? Math.min(100, Math.max(0, ((nowMs - startMs) / span) * 100)) : 0;
   const status = nowMs < startMs
     ? t("workspace.overview.startsIn", `距離開始 ${formatCountdown(startMs - nowMs)}`, { time: formatCountdown(startMs - nowMs) })
     : ended
-      ? schedule.lastStart ? t("individual.closed", "已截止開考") : t("workspace.overview.ended", "已結束")
-      : schedule.lastStart ? t("individual.remaining", "距截止開考 {{time}}", { time: formatCountdown(endMs - nowMs) })
+      ? t("workspace.overview.ended", "已結束")
+      : schedule.personal ? t("individual.remaining", "剩餘作答時間 {{time}}", { time: formatCountdown(endMs - nowMs) })
       : t("workspace.overview.remaining", `剩餘 ${formatCountdown(endMs - nowMs)}`, { time: formatCountdown(endMs - nowMs) });
 
   return (
@@ -132,7 +168,7 @@ function ScheduleBar({ schedule }: { schedule: ExamOverviewSchedule }) {
       </div>
       <div className={styles.scheduleEnds}>
         <span>{t("workspace.overview.start", "開始時間")} {formatExamTime(schedule.startTime)}</span>
-        <span>{schedule.lastStart ? t("individual.lastStart", "最晚開始") : t("workspace.overview.end", "截止時間")} {formatExamTime(schedule.endTime)}</span>
+        <span>{schedule.personal ? t("individual.autoSubmit", "自動交卷時間") : t("workspace.overview.end", "截止時間")} {formatExamTime(schedule.endTime)}</span>
       </div>
     </div>
   );

@@ -23,6 +23,7 @@ import styles from "./ExamWorkspaceShell.module.scss";
 export type ExamWorkspacePage = "overview" | "questions" | "announcements" | "review" | "standings";
 
 interface ExamWorkspacePanelsProps {
+  preview?: boolean;
   page: ExamWorkspacePage;
   onResume?: () => void;
   onQuestion: (index: number) => void;
@@ -32,11 +33,11 @@ interface ExamWorkspacePanelsProps {
   reviewActionsRef?: (element: HTMLElement | null) => void;
 }
 
-export function ExamWorkspacePanels({ page, onQuestion, onResume, hasRecords = false, recordsRef, reviewActionsRef }: ExamWorkspacePanelsProps) {
+export function ExamWorkspacePanels({ preview, page, onQuestion, onResume, hasRecords = false, recordsRef, reviewActionsRef }: ExamWorkspacePanelsProps) {
   const { t } = useTranslation("contest");
   const { contest } = useContest();
   if (!contest) return <PageState kind="loading" title={t("workspace.loading", "載入考試")} />;
-  if (page === "overview") return <OverviewPanel contest={contest} onResume={onResume} />;
+  if (page === "overview") return <OverviewPanel preview={preview} contest={contest} onResume={onResume} />;
   if (page === "announcements") return <AnnouncementsPanel contest={contest} />;
   if (page === "review") return <ReviewPanel contest={contest} onQuestion={onQuestion} hasRecords={hasRecords} recordsRef={recordsRef} reviewActionsRef={reviewActionsRef} />;
   if (page === "standings") return <StandingsPanel contest={contest} />;
@@ -73,7 +74,7 @@ function StatusPill({ tone, children }: { tone: "neutral" | "success" | "warning
 
 /* ---------- overview ---------- */
 
-function OverviewPanel({ contest, onResume }: { contest: ContestDetail; onResume?: () => void }) {
+function OverviewPanel({ contest, preview, onResume }: { preview?: boolean; contest: ContestDetail; onResume?: () => void }) {
   const { t } = useTranslation("contest");
   const navigator = useContestRuntimeNavigator();
   const total = navigator?.items.length || contest.problems?.length || 0;
@@ -88,7 +89,15 @@ function OverviewPanel({ contest, onResume }: { contest: ContestDetail; onResume
       title={contest.name}
       description={contest.description || t("workspace.overview.defaultDescription", "請閱讀考試資訊，準備好後即可進入作答。")}
       rules={contest.rules ? { title: t("workspace.overview.rules", "應試規則"), body: contest.rules } : null}
-      schedule={scheduled ? { startTime: contest.individualDurationMinutes && contest.startedAt ? contest.startedAt : contest.startTime, endTime: candidateEnd(contest), lastStart: !!contest.individualDurationMinutes && !contest.deadlineAt, duration: formatDuration(durationMinutes, t) } : undefined}
+      schedule={scheduled || contest.individualDurationMinutes ? {
+        startTime: contest.individualDurationMinutes && contest.startedAt ? contest.startedAt : contest.startTime,
+        endTime: candidateEnd(contest),
+        preview,
+        individualMinutes: contest.individualDurationMinutes,
+        personal: !!contest.individualDurationMinutes && !!(contest.deadlineAt || contest.startedAt),
+        duration: formatDuration(durationMinutes, t),
+        serverTimeOffsetMs: contest.serverTimeOffsetMs,
+      } : undefined}
       progress={total > 0 ? {
         done: answered,
         total,

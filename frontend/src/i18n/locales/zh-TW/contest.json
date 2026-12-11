@@ -19,7 +19,13 @@
     "precheck": "最晚開始 {{time}} · 限時 {{minutes}} 分鐘",
     "judging": "評測中",
     "closed": "已截止開考",
-    "remaining": "距截止開考 {{time}}"
+    "beforeAnswer": "開始作答後才計時，時間到自動交卷。",
+    "preStartDeadline": "請在 {{time}} 前開始作答",
+    "trialLimit": "正式考試限時 {{minutes}} 分鐘",
+    "trialHint": "試作答不計時",
+    "timeLimit": "限時 {{minutes}} 分鐘",
+    "autoSubmit": "自動交卷時間",
+    "remaining": "剩餘作答時間 {{time}}"
   },
   "examWorkspace": {
     "publish": {
