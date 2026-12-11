@@ -128,7 +128,7 @@ it("turns a picked end into a custom length, or back into the preset it matches"
 it("shows both start-window controls before a teacher has picked a date", () => {
   const { props } = setup({ individual: true, startInput: "", endInput: "" });
   expect(screen.getByRole("button", { name: /開放時間 選擇日期/ })).toBeVisible();
-  fireEvent.click(screen.getByRole("button", { name: /最晚開始時間 選擇日期/ }));
+  fireEvent.click(screen.getByRole("button", { name: /截止時間 選擇日期/ }));
   fireEvent.click(within(screen.getByRole("grid")).getAllByRole("button")[10]);
   expect(props.onWindow).toHaveBeenCalledWith(expect.stringMatching(/T09:00$/), expect.stringMatching(/T10:30$/));
 });

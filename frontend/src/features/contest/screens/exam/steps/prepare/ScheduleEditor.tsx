@@ -227,7 +227,7 @@ export function ScheduleEditor({ individual, startInput, endInput, invalid, onWi
 
   if (individual) {
     const opens = t("individual.opens", "開放時間");
-    const latest = t("individual.latest", "最晚開始時間");
+    const latest = t("individual.latest", "截止時間");
     const empty = t("individual.pickDate", "選擇日期");
     const date = new Intl.DateTimeFormat(i18n.language, { year: "numeric", month: "2-digit", day: "2-digit" });
     return (
@@ -264,7 +264,7 @@ export function ScheduleEditor({ individual, startInput, endInput, invalid, onWi
               }} />}
           </div>
         </div>
-        {invalid && <p className={styles.error}>{t("individual.invalid", "最晚開始時間必須晚於開放時間。")}</p>}
+        {invalid && <p className={styles.error}>{t("individual.invalid", "截止時間必須晚於開放時間。")}</p>}
       </div>
     );
   }

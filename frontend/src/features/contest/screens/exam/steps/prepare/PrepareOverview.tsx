@@ -116,7 +116,7 @@ export function PrepareOverview({ contest, paper, now, settings, tab, onTab }: P
   );
   const windowSummary = duration ? <div>
     <p>{t("individual.opens", "開放時間")} {settings.startInput.replace("T", " ") || "—"}</p>
-    <p>{t("individual.lastStart", "最晚開始")} {settings.endInput.replace("T", " ") || "—"}</p>
+    <p>{t("individual.latest", "截止時間")} {settings.endInput.replace("T", " ") || "—"}</p>
     {timingSummary}
   </div> : <ScheduleSummary startTime={draft.startTime} endTime={draft.endTime} endsInPast={readiness.endsInPast} />;
   const typeLabel = t("examWorkspace.types." + contest.contestType, isPaper ? "紙本考試" : "程式考試");
@@ -148,7 +148,7 @@ export function PrepareOverview({ contest, paper, now, settings, tab, onTab }: P
             {locked ? windowSummary : <>
               <ScheduleEditor individual={!!duration} startInput={settings.startInput} endInput={settings.endInput} invalid={minutes !== null && minutes <= 0}
                 onWindow={(start, end) => void settings.changeWindow(start, end)} />
-              {duration && <p className={styles.hint}>{t("individual.windowHint", "學生只要在這段時間內開始考試，就能用完整的作答時間。")}</p>}
+              {duration && <p className={styles.hint}>{t("individual.windowHint", "學生可在開放期間內自行開始考試。只要在截止前開始，即可享有完整的作答時間。")}</p>}
             </>}
           </PreparePart>
           {duration && !locked && (
