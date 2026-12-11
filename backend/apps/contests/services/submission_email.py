@@ -16,7 +16,7 @@ from apps.classrooms.permissions import get_user_role_in_classroom
 from apps.core.services.mail import mail_enabled
 
 from ..models import ContestParticipant, ExamStatus
-from .email_notifications import contest_url
+from .email_notifications import contest_url, exam_subject
 from .participation import get_contest_classroom
 
 logger = logging.getLogger(__name__)
@@ -72,11 +72,12 @@ def build_receipt(participant, pdf):
     context = {
         'logo_cid': logo_id[1:-1],
         'exam': name,
+        'subject': exam_subject(name, '已交卷'),
         'submitted': timezone.localtime(participant.left_at).strftime('%Y/%m/%d %H:%M'),
         'url': contest_url(participant.contest),
     }
     message = SubmissionReceipt(
-        subject=f'[QJudge @Edu] {name}｜已交卷',
+        subject=context['subject'],
         body=render_to_string('emails/submission.txt', context),
         from_email=settings.DEFAULT_FROM_EMAIL,
         to=[participant.user.email],
