@@ -2,7 +2,8 @@ import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import type { AttendancePhotoPolicy, ContestDetail } from "@/core/entities/contest.entity";
-import { useExamAutoSave } from "@/features/contest/components/admin/examEditor/hooks/useExamAutoSave";
+import { useFieldAutoSave } from "@/shared/hooks/useFieldAutoSave";
+import type { ContestUpdatePayload } from "@/core/ports/contest.repository";
 import { getContestSettingsBackPath } from "@/features/contest/domain/contestAdminPaths";
 import {
   fromLocalDateTimeInput,
@@ -66,7 +67,6 @@ export function usePrepareSettings(contest: ContestDetail | null | undefined) {
   }
   const draft = draftState?.draft ?? (contest ? toDraft(contest) : null);
 
-  const [batchSaved, setBatchSaved] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [startInput, setStartInput] = useState(() => (contest ? toLocalDateTimeInput(contest.startTime) : ""));
@@ -79,11 +79,14 @@ export function usePrepareSettings(contest: ContestDetail | null | undefined) {
   }
 
   const contestId = contest?.id ?? "";
-  const autoSave = useExamAutoSave({
-    contestId,
+  const autoSave = useFieldAutoSave({
+    target: contestId,
+    write: (field, value) => updateContest(contestId,
+      (field === "schedule" ? value : { [field]: value }) as ContestUpdatePayload,
+    ),
     debounceMs: 900,
     onSaveSuccess: (field) => {
-      if (["name", "startTime", "endTime", "expandQuestionNumbers"].includes(field)) {
+      if (["name", "schedule", "startTime", "endTime", "expandQuestionNumbers"].includes(field)) {
         void refreshContest();
       }
     },
@@ -108,7 +111,6 @@ export function usePrepareSettings(contest: ContestDetail | null | undefined) {
 
   const updateField = <K extends keyof PublishDraft>(field: K, value: PublishDraft[K], immediate = false) => {
     setError("");
-    setBatchSaved(false);
     patchDraft({ [field]: value } as Partial<PublishDraft>);
     if (immediate) {
       void autoSave.saveField(field, value);
@@ -122,20 +124,11 @@ export function usePrepareSettings(contest: ContestDetail | null | undefined) {
   const saveWindow = async (next: { startTime: string; endTime: string }) => {
     if (!contest) return;
     setError("");
-    setBatchSaved(false);
     patchDraft(next);
     setStartInput(toLocalDateTimeInput(next.startTime));
     setEndInput(toLocalDateTimeInput(next.endTime));
-    try {
-      await autoSave.flushPending();
-      await updateContest(contest.id, next);
-      setBatchSaved(true);
-      await refreshContest();
-    } catch (failure) {
-      setError(failure instanceof Error ? failure.message : t("examWorkspace.saveFailed", "儲存失敗"));
-    }
+    await autoSave.saveField("schedule", next);
   };
-
 
   const changeWindow = async (startRaw: string, endRaw: string) => {
     const startTime = fromLocalDateTimeInput(startRaw);
@@ -146,7 +139,6 @@ export function usePrepareSettings(contest: ContestDetail | null | undefined) {
   const toggleCheatDetection = (checked: boolean) => {
     if (!checked && draft?.webcamRequired) {
       setError("");
-      setBatchSaved(false);
       patchDraft({ cheatDetectionEnabled: false, webcamRequired: false });
       void autoSave.saveField("cheatDetectionEnabled", false);
       void autoSave.saveField("webcamRequired", false);
@@ -252,7 +244,7 @@ export function usePrepareSettings(contest: ContestDetail | null | undefined) {
     .map(([field]) => field);
 
   const saveStatus: "saving" | "saved" | null =
-    autoSave.globalStatus === "saving" ? "saving" : autoSave.globalStatus === "saved" || batchSaved ? "saved" : null;
+    autoSave.globalStatus === "saving" ? "saving" : autoSave.globalStatus === "saved" ? "saved" : null;
 
   return {
     draft,
@@ -261,7 +253,7 @@ export function usePrepareSettings(contest: ContestDetail | null | undefined) {
     saveStatus,
     erroredFields,
     retryErrored: () => erroredFields.forEach((field) => autoSave.retrySave(field)),
-    error,
+    error: error || autoSave.fieldStates.schedule?.error,
     busy,
     updateField,
     changeWindow,

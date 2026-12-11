@@ -496,3 +496,14 @@ it("opens the student preview in a new tab", () => {
   expect(link).toHaveAttribute("href", "/classrooms/c1/contest/e/exam-preview");
   expect(link).toHaveAttribute("target", "_blank");
 });
+
+it("keeps both schedule fields queued for retry after a failed save", async () => {
+  update.mockClear().mockRejectedValue(new Error("offline"));
+  renderPublish({ ...exam, ...future });
+  fireEvent.click(within(screen.getByRole("group", { name: "考試長度" })).getByRole("button", { name: "1 小時" }));
+  const retry = await screen.findByRole("button", { name: "重試" });
+  update.mockResolvedValue({});
+  fireEvent.click(retry);
+  await waitFor(() => expect(update).toHaveBeenCalledTimes(2));
+  expect(update.mock.calls[1]).toEqual(["e", { startTime: future.startTime, endTime: "2030-05-01T02:00:00.000Z" }]);
+});
