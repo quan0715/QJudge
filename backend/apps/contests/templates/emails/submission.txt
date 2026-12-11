@@ -1,12 +1,11 @@
-{% autoescape off %}QJudge Edu · 交卷確認
+{% autoescape off %}QJudge @Edu
 
-你已完成「{{ exam }}」。
+{{ exam }}｜已交卷
 交卷時間　{{ submitted }}
 
-作答副本已附在這封信中，請下載 PDF 留存。
-你也可以登入 QJudge Edu，在考試頁面查看作答紀錄。
+作答副本已隨信附上，請下載 PDF 留存。
 
-回到考試頁面
+查看作答紀錄
 {{ url }}
 
-這是系統自動寄出的信件，請勿直接回覆。{% endautoescape %}
+系統自動寄送，請勿回覆{% endautoescape %}

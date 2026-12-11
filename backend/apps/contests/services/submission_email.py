@@ -1,5 +1,9 @@
 """One personal report per committed submission, never a roster broadcast."""
 import logging
+from email.mime.image import MIMEImage
+from email.mime.multipart import MIMEMultipart
+from email.utils import make_msgid
+from pathlib import Path
 
 from django.conf import settings
 from django.core.mail import EmailMultiAlternatives
@@ -42,19 +46,42 @@ def queue_submission_email(participant):
     transaction.on_commit(enqueue)
 
 
+# 4x PNG export of frontend/public/brand/qjudge-edu-logo-light.svg for mail clients.
+_LOGO = Path(__file__).resolve().parents[1] / 'static/emails/qjudge-edu.png'
+
+
+class SubmissionReceipt(EmailMultiAlternatives):
+    """Keep the inline wordmark with the HTML alternative, outside the PDF attachment."""
+
+    def _create_mime_attachment(self, content, mimetype):
+        part = super()._create_mime_attachment(content, mimetype)
+        if mimetype != 'text/html':
+            return part
+        related = MIMEMultipart('related')
+        related.attach(part)
+        logo = MIMEImage(_LOGO.read_bytes(), _subtype='png')
+        logo['Content-ID'] = self.logo_id
+        logo['Content-Disposition'] = 'inline'
+        related.attach(logo)
+        return related
+
+
 def build_receipt(participant, pdf):
     name = ' '.join(participant.contest.name.splitlines()).strip() or '未命名考試'
+    logo_id = make_msgid(domain='edu.q-judge.com')
     context = {
+        'logo_cid': logo_id[1:-1],
         'exam': name,
-        'submitted': timezone.localtime(participant.left_at).strftime('%Y/%m/%d %H:%M (UTC%z)'),
+        'submitted': timezone.localtime(participant.left_at).strftime('%Y/%m/%d %H:%M'),
         'url': contest_url(participant.contest),
     }
-    message = EmailMultiAlternatives(
-        subject=f'[QJudge Edu] 已交卷｜{name}',
+    message = SubmissionReceipt(
+        subject=f'[QJudge @Edu] {name}｜已交卷',
         body=render_to_string('emails/submission.txt', context),
         from_email=settings.DEFAULT_FROM_EMAIL,
         to=[participant.user.email],
     )
+    message.logo_id = logo_id
     message.attach_alternative(render_to_string('emails/submission.html', context), 'text/html')
     message.attach('QJudge-作答副本.pdf', pdf, 'application/pdf')
     return message
