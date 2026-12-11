@@ -72,7 +72,9 @@ def send_password_reset(identifier):
         return
     link = build_password_reset_link(user)
     minutes = settings.PASSWORD_RESET_TIMEOUT // 60
-    send_mail('[QJudge] 重設密碼 / Reset your password',
+    language = getattr(getattr(user, 'profile', None), 'preferred_language', 'zh-TW')
+    subject = '重設你的 QJudge 密碼' if language.startswith('zh') else 'Reset your QJudge password'
+    send_mail(subject,
               f'請在 {minutes} 分鐘內開啟以下連結重設密碼：\n{link}\n\n'
               '此連結只能使用一次。若你沒有提出申請，請忽略此郵件。\n'
               f'Use this link within {minutes} minutes. If you did not request it, ignore this email.',

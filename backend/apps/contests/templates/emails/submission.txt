@@ -1,6 +1,6 @@
 {% autoescape off %}QJudge @Edu
 
-{{ exam }}｜已交卷
+{{ subject }}
 交卷時間　{{ submitted }}
 
 作答副本已隨信附上，請下載 PDF 留存。

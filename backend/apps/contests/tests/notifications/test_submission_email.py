@@ -53,6 +53,7 @@ def test_message_contains_one_private_pdf_and_escaped_html(attempt):
         msg = build_receipt(attempt, b'%PDF-example')
     msg.send()
     assert len(mail.outbox) == 1
+    assert msg.subject == '期中考 <test>已交卷'
     assert msg.recipients() == ['one@example.test']
     assert '期中考 <test>' in msg.body
     assert '期中考 &lt;test&gt;' in msg.alternatives[0].content
