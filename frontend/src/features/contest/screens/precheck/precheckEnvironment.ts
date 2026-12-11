@@ -9,9 +9,9 @@ import {
 } from "@carbon/icons-react";
 
 import {
-  isFullscreen,
-  requestFullscreen,
-} from "@/infrastructure/browser/fullscreen";
+  isExamFullscreen,
+  requestExamFullscreen,
+} from "../../anticheat/fullscreenAdapter";
 import { DisplayCheckService } from "@/features/contest/detectors/displayCheckService";
 import { checkGraphicsEnvironment } from "@/features/contest/detectors/graphicsEnvironmentCheck";
 import {
@@ -323,7 +323,7 @@ export const runStartPreflightValidation = async (
     requireWebcam,
     enableWebcam,
   } = options;
-  const observation: PrecheckObservation = { fullscreen: isFullscreen() };
+  const observation: PrecheckObservation = { fullscreen: isExamFullscreen() };
   const fail = (failure: PreflightValidationFailure): PreflightValidationResult => ({
     failure,
     observation,
@@ -411,7 +411,7 @@ export const runStartPreflightValidation = async (
     }
   }
 
-  observation.fullscreen = isFullscreen();
+  observation.fullscreen = isExamFullscreen();
   if (!observation.fullscreen) {
     return fail({
       checkId: "fullscreen",
@@ -621,11 +621,11 @@ export const runEnvChecks = async ({
       markRunning("fullscreen", t("precheck.environment.status.checking"));
       try {
         const enteredFullscreen = await withTimeout(
-          requestFullscreen(),
+          requestExamFullscreen(),
           PRECHECK_FULLSCREEN_TIMEOUT_MS,
           "requestFullscreen timeout"
         );
-        if (enteredFullscreen && isFullscreen()) {
+        if (enteredFullscreen && isExamFullscreen()) {
           await finalizeCheck("fullscreen", "pass");
         } else {
           await finalizeCheck("fullscreen", "fail", t("precheck.environment.errors.fullscreenFailed"));

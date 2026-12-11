@@ -2759,7 +2759,7 @@
         "browserNotSupported": "Your browser does not support display management. Please use Chrome or Edge.",
         "dependencyPrefix": "Requires passing \"{{name}}\".",
         "focusFailed": "Please switch back to this page and try again.",
-        "fullscreenFailed": "Unable to enter fullscreen. Please grant permission and try again.",
+        "fullscreenFailed": "Make sure the exam fills the screen and try again. If the address bar is still visible, reopen the exam in a regular browser window.",
         "fullscreenTimeout": "Fullscreen check timed out. Please try again.",
         "interactionFailed": "No recent interaction detected. Click the page or press any key.",
         "multiMonitor": "Detected multiple displays ({{count}}). Please disconnect external monitors.",

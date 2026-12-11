@@ -22,8 +22,9 @@ import {
   WarningAlt,
 } from "@carbon/icons-react";
 import {
-  isFullscreen,
-} from "@/infrastructure/browser/fullscreen";
+  isExamFullscreen,
+  observeExamDisplayMode,
+} from "../../anticheat/fullscreenAdapter";
 import { useExamSessionFlow } from "@/features/contest/hooks/useExamSessionFlow";
 import {
   markExamPrecheckPassed,
@@ -386,6 +387,24 @@ const ExamPrecheckScreen: React.FC<ExamPrecheckScreenProps> = ({ preview = false
 
   const envAllPass = envChecks.every((c) => c.status === "pass");
 
+  const fullscreenPassed = envChecks.some((item) => item.id === "fullscreen" && item.status === "pass");
+  useEffect(() => {
+    if (!fullscreenPassed || phase !== "ready") return;
+    const verify = () => {
+      if (isExamFullscreen()) return;
+      const detail = t("precheck.environment.errors.fullscreenFailed");
+      applyPreflightFailureToEnvChecks({ checkId: "fullscreen", detail }, setEnvChecks, setEnvTestRunning, t);
+      setCurrentStep(1);
+    };
+    document.addEventListener("fullscreenchange", verify);
+    const unsubscribe = observeExamDisplayMode(verify);
+    verify();
+    return () => {
+      document.removeEventListener("fullscreenchange", verify);
+      unsubscribe();
+    };
+  }, [fullscreenPassed, phase, t]);
+
   const attendanceStatus = contest?.attendanceStatus;
   const handleStart = useCallback(async () => {
     setStartGuardError(null);
@@ -483,7 +502,7 @@ const ExamPrecheckScreen: React.FC<ExamPrecheckScreenProps> = ({ preview = false
       if (!preview) {
         setStartedContestId(contestId);
       }
-      if (!isFullscreen()) {
+      if (!isExamFullscreen()) {
         const detail = t("precheck.environment.errors.fullscreenFailed");
         applyPreflightFailureToEnvChecks({ checkId: "fullscreen", detail }, setEnvChecks, setEnvTestRunning, t);
         setStartGuardError(detail);

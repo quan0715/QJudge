@@ -2746,7 +2746,7 @@
         "browserNotSupported": "사용 중인 브라우저가 디스플레이 관리를 지원하지 않습니다. Chrome 또는 Edge를 사용해 주세요.",
         "dependencyPrefix": "'{{name}}'을(를) 먼저 통과해야 합니다.",
         "focusFailed": "이 페이지로 돌아온 후 다시 시도해 주세요.",
-        "fullscreenFailed": "전체 화면으로 전환할 수 없습니다. 권한을 허용하고 다시 시도해 주세요.",
+        "fullscreenFailed": "시험 화면을 전체 화면으로 전환한 후 다시 확인하세요. 주소 표시줄이 계속 보이면 일반 브라우저 창에서 시험을 다시 여세요.",
         "fullscreenTimeout": "전체 화면 체크가 제한 시간을 초과했습니다. 다시 시도해 주세요.",
         "interactionFailed": "최근 상호작용이 감지되지 않았습니다. 페이지를 클릭하거나 아무 키나 눌러주세요.",
         "multiMonitor": "여러 대의 모니터가 감지되었습니다({{count}}대). 외부 모니터를 분리해 주세요.",

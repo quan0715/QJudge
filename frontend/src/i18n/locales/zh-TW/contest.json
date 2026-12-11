@@ -2759,7 +2759,7 @@
         "browserNotSupported": "您的瀏覽器不支援螢幕管理檢測，請改用最新版 Chrome / Edge。",
         "dependencyPrefix": "需先通過「{{name}}」。",
         "focusFailed": "請先切回此頁面後重試。",
-        "fullscreenFailed": "無法啟用全螢幕，請允許瀏覽器全螢幕權限後重試。",
+        "fullscreenFailed": "請確認考試頁面已填滿螢幕，再重新檢測。若仍看到網址列，請用一般瀏覽器視窗重新開啟考試。",
         "fullscreenTimeout": "全螢幕檢查逾時，請重試。",
         "interactionFailed": "未偵測到近期輸入，請點擊頁面或按下任意鍵後重試。",
         "multiMonitor": "目前偵測到多個顯示器 ({{count}} 個)，請先關閉外接螢幕後重試。",
