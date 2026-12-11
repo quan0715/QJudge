@@ -605,5 +605,23 @@
     "design": "Design",
     "trophy": "Competitions",
     "idea": "Projects"
+  },
+  "markdownInput": {
+    "edit": "Edit",
+    "preview": "Preview",
+    "formats": "Formatting",
+    "image": "Insert image",
+    "pickImage": "Choose images",
+    "empty": "Nothing yet",
+    "format": {
+      "heading": "Heading",
+      "bold": "Bold",
+      "italic": "Italic",
+      "link": "Link",
+      "bulletList": "Bulleted list",
+      "numberedList": "Numbered list",
+      "quote": "Quote",
+      "code": "Code block"
+    }
   }
 }

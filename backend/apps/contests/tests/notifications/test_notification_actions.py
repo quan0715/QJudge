@@ -120,7 +120,7 @@ def test_student_reopens_same_appeal_and_notifies_owner_and_ta_once(case, django
         assert [m['content'] for m in data['messages']] == ['Original response', 'Still unclear']
         assert data['messages'][0]['id'] == old.pk
         assert {c.args[0] for c in send.call_args_list} == {users['teacher'].pk, users['ta'].pk}
-        assert all(c.args[1] == '[QJudge] 申訴已重新開啟' for c in send.call_args_list)
+        assert all(c.args[1] == 'Midterm 的申訴已重新開啟' for c in send.call_args_list)
         assert all('重開理由：\nStill unclear' in c.args[2] for c in send.call_args_list)
         send.reset_mock()
         with django_capture_on_commit_callbacks(execute=True):
@@ -158,3 +158,71 @@ def test_reopen_rejects_invalid_actor_reason_or_unpublished_results(case, actor,
     ticket.refresh_from_db()
     assert ticket.status == 'closed' and ticket.closed_at is not None
     assert ticket.messages.count() == 0
+
+
+def test_submission_delivers_own_ungraded_pdf_after_commit(case, django_capture_on_commit_callbacks):
+    from django.core import mail
+    from apps.contests.services.exam_submission import finalize_submission
+    from apps.contests.tasks import deliver_submission_email
+
+    users, contest, answer = case
+    participant = answer.participant
+    participant.exam_status = 'in_progress'
+    participant.save(update_fields=['exam_status'])
+    with patch.object(deliver_submission_email, 'delay') as send:
+        with django_capture_on_commit_callbacks(execute=True):
+            finalize_submission(participant, submit_reason='Submitted')
+            finalize_submission(participant, submit_reason='Repeated')
+            send.assert_not_called()
+        send.assert_called_once()
+    with patch('apps.contests.services.export_service.render_student_report_pdf', return_value=b'%PDF') as render:
+        deliver_submission_email(*send.call_args.args)
+        assert render.call_args.args[:2] == (contest, users['student'])
+        assert render.call_args.kwargs == {'include_grading': False, 'include_answer_key': False}
+    assert len(mail.outbox) == 1
+    assert mail.outbox[0].recipients() == [users['student'].email]
+    assert mail.outbox[0].attachments[0].content == b'%PDF'
+
+
+@pytest.mark.parametrize('change', ['reset', 'reopened', 'email', 'removed', 'staff', 'disabled', 'allowlist'])
+def test_submission_skips_stale_or_ineligible_recipient(case, change, settings):
+    from uuid import uuid4
+    from apps.contests.services.submission_email import _recipient_hash
+    from apps.contests.tasks import deliver_submission_email
+
+    users, contest, answer = case
+    user = users['student']
+    participant = answer.participant
+    participant.left_at = timezone.now()
+    participant.save(update_fields=['left_at'])
+    args = (participant.pk, str(participant.integrity_attempt_id), _recipient_hash(user.email))
+    if change == 'reset':
+        ContestParticipant.objects.filter(pk=participant.pk).update(integrity_attempt_id=uuid4())
+    elif change == 'reopened':
+        ContestParticipant.objects.filter(pk=participant.pk).update(exam_status='paused')
+    elif change == 'email':
+        User.objects.filter(pk=user.pk).update(email='new@example.com')
+    elif change == 'removed':
+        ClassroomMember.objects.filter(user=user).delete()
+    elif change == 'staff':
+        ClassroomMember.objects.filter(user=user).update(role='ta')
+    elif change == 'disabled':
+        settings.EMAIL_MODE = 'disabled'
+    else:
+        settings.STAGING_MAIL_ALLOWLIST = frozenset({'allowed@example.com'})
+    with patch('apps.contests.services.export_service.render_student_report_pdf') as render:
+        deliver_submission_email(*args)
+        render.assert_not_called()
+
+
+def test_rolled_back_submission_never_queues(case, django_capture_on_commit_callbacks):
+    from apps.contests.services.exam_submission import finalize_submission
+
+    participant = case[2].participant
+    participant.exam_status = 'in_progress'
+    with patch('apps.contests.tasks.deliver_submission_email.delay') as send:
+        with django_capture_on_commit_callbacks(execute=True):
+            with transaction.atomic():
+                finalize_submission(participant, submit_reason='Submitted')
+                transaction.set_rollback(True)
+        send.assert_not_called()

@@ -1,7 +1,6 @@
 {
   "examWorkspace": {
     "publish": {
-      "previewRules": "Preview rules",
       "retract": "Unpublish",
       "retractTitle": "Unpublish this exam?",
       "retractBody": "Students will no longer see this exam.",
@@ -54,7 +53,6 @@
         "days": "{{days}} days",
         "daysHours": "{{days}}d {{hours}}h"
       },
-      "quickDuration": "{{minutes}} min",
       "attendanceHint": "Students must scan the classroom QR code and take a check-in photo before starting.",
       "proctorHint": "Requires fullscreen, single-display check, and screen sharing; tab switches are logged.",
       "webcamHint": "Also requires webcam verification and periodic monitoring during the exam.",
@@ -293,12 +291,111 @@
       "stateVisible": "Visible",
       "stateHidden": "Hidden",
       "webcamShort": "Webcam required",
-      "done": "Done",
       "difficulty": {
         "easy": "Easy",
         "medium": "Medium",
         "hard": "Hard",
         "unset": "Unset"
+      },
+      "path": {
+        "edit": "Edit",
+        "schedule": "Schedule",
+        "rules": "Exam rules",
+        "countdownDays": "{{days}} d {{hours}} h",
+        "countdownHours": "{{hours}} h {{minutes}} min",
+        "scheduleUnset": "Not set",
+        "antiCheatOn": "Anti-cheat on",
+        "antiCheatOff": "No anti-cheat",
+        "attendanceOn": "QR check-in",
+        "rejoinOn": "Rejoin allowed",
+        "rejoinOff": "No rejoin",
+        "scoreboardOn": "Leaderboard shown",
+        "scoreboardOff": "Leaderboard hidden",
+        "numbering": "Numbering {{format}}",
+        "noticeOn": "Student notice set",
+        "noticeOff": "No student notice",
+        "questionsUnit": "questions",
+        "startComposing": "Start writing questions",
+        "nextIssue": "Question {{label}}: {{kinds}}",
+        "moreIssues": "{{count}} more",
+        "fixThis": "Fix this",
+        "more": "More actions",
+        "endsInPast": "The end time has passed",
+        "unpublishStarted": "The exam has started and can no longer be unpublished",
+        "tilesTitle": "Questions",
+        "setSchedule": "Set",
+        "openSettings": "Exam settings",
+        "groupRoom": "Exam room",
+        "groupNotice": "For students",
+        "required": "Required",
+        "notRequired": "Not required",
+        "studentSees": "Students see",
+        "notSet": "Not set",
+        "questionCount": "{{count}} questions",
+        "questionList": "Questions",
+        "rowStart": "Start",
+        "rowEnd": "End",
+        "endDay": "End date",
+        "previousMonth": "Previous month",
+        "nextMonth": "Next month",
+        "startDay": "Start date",
+        "rowLength": "Length",
+        "length": "Exam length",
+        "custom": "Custom",
+        "nextDay": "Next day",
+        "durationDays": "{{count}} d",
+        "durationHours": "{{count}} h",
+        "durationMinutes": "{{count}} min",
+        "numberingLabel": "Group numbering",
+        "numberingNested": "Keep group numbers",
+        "numberingExpanded": "Number in order",
+        "on": "On",
+        "off": "Off"
+      },
+      "preview": {
+        "step": {
+          "enter": "Entry",
+          "answer": "Answering",
+          "board": "Scoreboard"
+        }
+      },
+      "stage": {
+        "draft": "Draft",
+        "noQuestions": "No questions yet",
+        "issues": "{{count}} questions to fix",
+        "noSchedule": "No window set",
+        "ready": "Ready to publish",
+        "published": "Published",
+        "startsIn": "Starts in {{left}}",
+        "running": "In progress",
+        "endsIn": "{{left}} left",
+        "ended": "Ended"
+      },
+      "studentPreview": "Student preview",
+      "tab": {
+        "label": "Prepare",
+        "settings": "Exam settings",
+        "paper": "Questions",
+        "publish": "Publish check",
+        "status": "Publish status",
+        "change": "Change",
+        "openEditor": "Open question editor"
+      },
+      "part": {
+        "intro": "Name and description",
+        "venue": "Room"
+      },
+      "retract": "Retract",
+      "publishConfirm": {
+        "title": "Publish the exam?",
+        "body": "Students can start at {{start}}.",
+        "confirm": "Publish"
+      },
+      "celebrate": {
+        "title": "Exam published",
+        "again": "Celebrate again",
+        "startsAt": "Students can start at {{start}}",
+        "done": "Done"
       }
     },
     "topBar": {
@@ -583,7 +680,8 @@
         "publishResults": "Review & publish results",
         "viewResults": "View results",
         "exportScores": "Export files"
-      }
+      },
+      "settings": "Exam settings"
     }
   },
   "access": {
@@ -3161,7 +3259,7 @@
     "count": "Showing {{shown}} / {{total}}",
     "answers": "Answers",
     "student": "Student",
-    "answer": "Answer",
+    "answer": "Answering",
     "comment": "Feedback",
     "statusHeader": "Status",
     "status": {

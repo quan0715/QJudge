@@ -1,0 +1,180 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  padding: 0 var(--qj-space-6) var(--qj-space-6);
+
+  @media (max-width: 672px) {
+    padding: 0 var(--qj-space-4) var(--qj-space-5);
+  }
+}
+
+.headerTools {
+  display: flex;
+  align-items: stretch;
+  align-self: stretch;
+  height: var(--qj-bar);
+}
+
+.headerStatus,
+.headerPrimary {
+  display: flex;
+  align-items: center;
+  padding: 0 var(--qj-space-4);
+  white-space: nowrap;
+}
+
+.headerStatus {
+  font-size: 13px;
+  color: var(--qj-text-muted);
+
+  &[data-tone="danger"] {
+    color: var(--qj-danger);
+  }
+}
+
+/* A square toolbar action, flush with its neighbours. */
+.headerButton {
+  display: flex;
+  align-items: center;
+  padding: 0 var(--qj-space-4);
+  font: inherit;
+  font-size: 13px;
+  color: var(--qj-text);
+  white-space: nowrap;
+  background: none;
+  border: 0;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--qj-surface-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--qj-focus);
+    outline-offset: -2px;
+  }
+}
+
+.stage {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--qj-space-1) var(--qj-space-3);
+  margin: 0;
+  padding: var(--qj-space-5) 0 var(--qj-space-4);
+  border-bottom: 1px solid var(--qj-border);
+}
+
+.stageName {
+  font-size: 20px;
+  font-weight: 500;
+
+  .stage[data-stage="running"] & {
+    color: var(--qj-brand);
+  }
+}
+
+.stageJump {
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  background: none;
+  border: 0;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--qj-focus);
+    outline-offset: 2px;
+  }
+}
+
+.headerLink {
+  display: flex;
+  gap: var(--qj-space-2);
+  align-items: center;
+  padding: 0 var(--qj-space-4);
+  font-size: 13px;
+  color: var(--qj-text-secondary);
+  white-space: nowrap;
+  text-decoration: none;
+
+  &:hover {
+    color: var(--qj-text);
+    background: var(--qj-surface-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--qj-focus);
+    outline-offset: -2px;
+  }
+}
+
+.stageDetail {
+  font-family: var(--qj-font-numeral);
+  font-size: 20px;
+  font-weight: 300;
+  font-variant-numeric: tabular-nums;
+  color: var(--qj-text-secondary);
+
+  .stage[data-blocked] & {
+    color: var(--qj-warning);
+  }
+}
+
+/* The stage and what can be done from it share one line. */
+.stageRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--qj-space-1) var(--qj-space-6);
+  border-bottom: 1px solid var(--qj-border);
+
+  .stage {
+    border-bottom: 0;
+  }
+}
+
+/* Publishing reads as words: brand blue at the stage's size with an arrow; taking it back is small and quiet. */
+.stageAction {
+  display: inline-flex;
+  gap: var(--qj-space-2);
+  align-items: baseline;
+  padding: 0;
+  font: inherit;
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+
+  &[data-kind="publish"] {
+    font-size: 20px;
+    font-weight: 500;
+    color: var(--qj-brand);
+
+    &:hover:not(:disabled) {
+      border-bottom-color: currentcolor;
+    }
+  }
+
+  &[data-kind="retract"] {
+    font-size: 13px;
+    color: var(--qj-text-muted);
+
+    &:hover:not(:disabled) {
+      color: var(--qj-text);
+    }
+  }
+
+  &:disabled {
+    color: var(--qj-text-muted);
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--qj-focus);
+    outline-offset: 2px;
+  }
+}

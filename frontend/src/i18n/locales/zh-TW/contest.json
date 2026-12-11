@@ -1,7 +1,6 @@
 {
   "examWorkspace": {
     "publish": {
-      "previewRules": "預覽規則",
       "retract": "取消發布",
       "retractTitle": "取消發布考試？",
       "retractBody": "學生將無法再看到這場考試。",
@@ -54,7 +53,6 @@
         "days": "{{days}} 天",
         "daysHours": "{{days}} 天 {{hours}} 小時"
       },
-      "quickDuration": "{{minutes}} 分鐘",
       "attendanceHint": "開啟後，學生須掃描教室投影 QR Code 並拍照簽到，才能開始作答。",
       "proctorHint": "作答前檢查全螢幕、多螢幕與螢幕分享，切出視窗時會記錄違規提示。",
       "webcamHint": "除了螢幕分享外，同步確認並紀錄學生前鏡頭畫面。",
@@ -293,12 +291,111 @@
       "stateVisible": "顯示",
       "stateHidden": "隱藏",
       "webcamShort": "需開 Webcam",
-      "done": "完成",
       "difficulty": {
         "easy": "Easy",
         "medium": "Medium",
         "hard": "Hard",
         "unset": "未分級"
+      },
+      "path": {
+        "edit": "修改",
+        "schedule": "時段",
+        "rules": "考場規則",
+        "countdownDays": "{{days}} 天 {{hours}} 時",
+        "countdownHours": "{{hours}} 時 {{minutes}} 分",
+        "scheduleUnset": "尚未設定",
+        "antiCheatOn": "防作弊開啟",
+        "antiCheatOff": "不防作弊",
+        "attendanceOn": "QR 簽到",
+        "rejoinOn": "可斷線重入",
+        "rejoinOff": "不可斷線重入",
+        "scoreboardOn": "考中顯示排行榜",
+        "scoreboardOff": "考中不顯示排行榜",
+        "numbering": "題號 {{format}}",
+        "noticeOn": "有學生須知",
+        "noticeOff": "沒有學生須知",
+        "questionsUnit": "題",
+        "startComposing": "開始出題",
+        "nextIssue": "第 {{label}} 題 {{kinds}}",
+        "moreIssues": "還有 {{count}} 題",
+        "fixThis": "修正這題",
+        "more": "更多動作",
+        "endsInPast": "結束時間已過",
+        "unpublishStarted": "考試已開始，不能取消發布",
+        "tilesTitle": "題號",
+        "setSchedule": "設定",
+        "openSettings": "考試設定",
+        "groupRoom": "作答環境",
+        "groupNotice": "學生須知",
+        "required": "需要",
+        "notRequired": "不需要",
+        "studentSees": "學生看到",
+        "notSet": "未設定",
+        "questionCount": "{{count}} 題",
+        "questionList": "題目",
+        "rowStart": "開始",
+        "rowEnd": "結束",
+        "endDay": "結束日期",
+        "previousMonth": "上個月",
+        "nextMonth": "下個月",
+        "startDay": "開始日期",
+        "rowLength": "長度",
+        "length": "考試長度",
+        "custom": "自訂",
+        "nextDay": "隔天",
+        "durationDays": "{{count}} 天",
+        "durationHours": "{{count}} 小時",
+        "durationMinutes": "{{count}} 分",
+        "numberingLabel": "題組題號",
+        "numberingNested": "沿用題組",
+        "numberingExpanded": "依序編號",
+        "on": "開啟",
+        "off": "關閉"
+      },
+      "preview": {
+        "step": {
+          "enter": "進場",
+          "answer": "作答",
+          "board": "排行榜"
+        }
+      },
+      "stage": {
+        "draft": "草稿",
+        "noQuestions": "還沒有題目",
+        "issues": "{{count}} 題待修正",
+        "noSchedule": "還沒設定時段",
+        "ready": "可以發布",
+        "published": "已發布",
+        "startsIn": "距開考 {{left}}",
+        "running": "考試進行中",
+        "endsIn": "還剩 {{left}}",
+        "ended": "考試已結束"
+      },
+      "studentPreview": "學生預覽",
+      "tab": {
+        "label": "準備",
+        "settings": "考試設定",
+        "paper": "題目設定",
+        "publish": "發布確認",
+        "status": "發布狀態",
+        "change": "修改",
+        "openEditor": "開啟題目編輯"
+      },
+      "part": {
+        "intro": "名稱與說明",
+        "venue": "考場"
+      },
+      "retract": "撤回發布",
+      "publishConfirm": {
+        "title": "發布考試？",
+        "body": "學生會在 {{start}} 開始作答。",
+        "confirm": "發布"
+      },
+      "celebrate": {
+        "title": "考試已發布",
+        "again": "再慶祝一次",
+        "startsAt": "學生會在 {{start}} 開始作答",
+        "done": "完成"
       }
     },
     "topBar": {
@@ -583,7 +680,8 @@
         "publishResults": "檢視並公布成績",
         "viewResults": "查看成績報表",
         "exportScores": "匯出檔案"
-      }
+      },
+      "settings": "考試設定"
     }
   },
   "access": {

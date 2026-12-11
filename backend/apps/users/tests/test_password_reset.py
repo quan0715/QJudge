@@ -63,6 +63,7 @@ def test_request_queues_identical_work_for_known_unknown_and_oauth_users(user):
 def test_mail_only_for_active_password_accounts(user):
     _uid, token = emailed_link(user)
     assert default_token_generator.check_token(user, token)
+    assert mail.outbox[0].subject == '重設你的 QJudge 密碼'
     assert mail.outbox[0].to == [user.email]
     for provider, active in [('google', True), ('email', False)]:
         other = User.objects.create_user(username=f'{provider}-{active}', email=f'{provider}-{active}@example.test', auth_provider=provider, is_active=active,

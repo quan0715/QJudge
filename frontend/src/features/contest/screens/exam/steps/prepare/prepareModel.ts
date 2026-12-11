@@ -6,7 +6,8 @@ import type {
   ExamQuestionType,
 } from "@/core/entities/contest.entity";
 import { computeExamDurationMinutes } from "@/features/contest/domain/examPublishConfig";
-import type { ExamPublishIssueItem } from "@/features/contest/domain/examPublishIssues";
+import type { ExamPublishIssueItem, ExamPublishIssueKind } from "@/features/contest/domain/examPublishIssues";
+import { buildPaperQuestionLabels } from "@/features/contest/domain/paperQuestionLabels";
 import { roundScore } from "@/shared/utils/scoreFormat";
 
 export type PrepareCheckKey = "schedule" | "questions" | "issues";
@@ -172,4 +173,148 @@ export function plainPromptPreview(prompt: string, maxLength = 72): string {
   if (!cleaned) return "";
   if (cleaned.length <= maxLength) return cleaned;
   return `${cleaned.slice(0, maxLength - 1).trimEnd()}…`;
+}
+
+export type IssueKind = ExamPublishIssueKind;
+
+/** One tile of the paper: a question or problem, its type or difficulty, its score, and what still needs fixing. */
+export interface PaperTile {
+  id: string;
+  label: string;
+  /** The question's prompt, first line, or the problem's title. */
+  title: string;
+  group: string;
+  score: number;
+  counted: boolean;
+  issues: IssueKind[];
+}
+
+export interface IssueQuestion {
+  id: string;
+  label: string;
+  kinds: IssueKind[];
+}
+
+export function buildPaperTiles(questions: ExamQuestion[], issues: ExamPublishIssueItem[]): PaperTile[] {
+  const sorted = [...questions].sort((a, b) => a.order - b.order);
+  const labels = buildPaperQuestionLabels(sorted);
+  const kinds = new Map<string, IssueKind[]>();
+  for (const issue of issues) {
+    const list = kinds.get(issue.questionId) ?? [];
+    if (!list.includes(issue.kind)) list.push(issue.kind);
+    kinds.set(issue.questionId, list);
+  }
+  return sorted.map((question) => {
+    const score = question.score ?? 0;
+    return {
+      id: question.id,
+      label: labels.get(question.id)?.label ?? String(question.order + 1),
+      title: plainPromptPreview(question.prompt ?? ""),
+      group: question.questionType,
+      score,
+      counted: question.scorePolicy !== "excluded" && score > 0,
+      issues: kinds.get(question.id) ?? [],
+    };
+  });
+}
+
+export function buildCodingTiles(problems: ContestProblemSummary[]): PaperTile[] {
+  const sorted = problems
+    .map((problem, index) => ({ problem, index }))
+    .sort((a, b) => (a.problem.order ?? a.index) - (b.problem.order ?? b.index))
+    .map(({ problem }) => problem);
+  return sorted.map((problem) => {
+    const raw = problem.difficulty?.toLowerCase();
+    const score = problem.maxScore ?? 0;
+    return {
+      id: problem.id,
+      label: problem.label,
+      title: problem.title ?? "",
+      group: raw === "easy" || raw === "medium" || raw === "hard" ? raw : "unset",
+      score,
+      counted: score > 0,
+      issues: [],
+    };
+  });
+}
+
+export function issueQuestions(tiles: PaperTile[]): IssueQuestion[] {
+  return tiles.filter((tile) => tile.issues.length > 0).map((tile) => ({ id: tile.id, label: tile.label, kinds: tile.issues }));
+}
+
+export function startCountdown(
+  startTime: string,
+  nowMs: number,
+): { days: number; hours: number; minutes: number } | null {
+  const startMs = Date.parse(startTime);
+  if (!Number.isFinite(startMs) || startMs <= nowMs) return null;
+  const minutesLeft = Math.floor((startMs - nowMs) / 60_000);
+  return {
+    days: Math.floor(minutesLeft / 1440),
+    hours: Math.floor((minutesLeft % 1440) / 60),
+    minutes: minutesLeft % 60,
+  };
+}
+
+type TimeLeft = { days: number; hours: number; minutes: number };
+
+function timeLeft(fromMs: number, toMs: number): TimeLeft {
+  const minutesLeft = Math.floor((toMs - fromMs) / 60_000);
+  return { days: Math.floor(minutesLeft / 1440), hours: Math.floor((minutesLeft % 1440) / 60), minutes: minutesLeft % 60 };
+}
+
+/** Where the exam stands as a whole: a draft and what it still lacks, or a published exam before, during or after its window. */
+export type PrepareStage =
+  | { kind: "draft"; blocker: "questions" | "issues" | "schedule" | null; count: number }
+  | { kind: "scheduled"; left: TimeLeft }
+  | { kind: "running"; left: TimeLeft }
+  | { kind: "ended" };
+
+export function buildPrepareStage(input: {
+  status: ContestStatus;
+  startTime: string;
+  endTime: string;
+  questionCount: number;
+  issueCount: number;
+  canPublish: boolean;
+  nowMs: number;
+}): PrepareStage {
+  if (input.status === "draft") {
+    if (input.questionCount === 0) return { kind: "draft", blocker: "questions", count: 0 };
+    if (input.issueCount > 0) return { kind: "draft", blocker: "issues", count: input.issueCount };
+    return { kind: "draft", blocker: input.canPublish ? null : "schedule", count: 0 };
+  }
+  const startMs = Date.parse(input.startTime);
+  const endMs = Date.parse(input.endTime);
+  if (Number.isFinite(startMs) && input.nowMs < startMs) return { kind: "scheduled", left: timeLeft(input.nowMs, startMs) };
+  if (Number.isFinite(endMs) && input.nowMs < endMs) return { kind: "running", left: timeLeft(input.nowMs, endMs) };
+  return { kind: "ended" };
+}
+
+
+/** A published exam can go back to draft only until it starts. */
+export function canUnpublish(status: ContestStatus, startTime: string, nowMs: number): boolean {
+  const startMs = Date.parse(startTime);
+  return status === "published" && Number.isFinite(startMs) && nowMs < startMs;
+}
+
+/** A block of the prepare page, opened one at a time to edit in place. */
+/** The start as one short line, "12/16（週三）15:58", for sentences that name when the exam opens; empty when unset. */
+export function formatStartLine(iso: string | undefined, locale = "zh-TW"): string {
+  const start = formatTicketEndpoint(iso, locale);
+  if (!start) return "";
+  return start.date.slice(5) + (start.weekday ? "（" + start.weekday + "）" : " ") + start.time;
+}
+
+export const PREPARE_TABS = ["settings", "paper", "publish"] as const;
+export type PrepareTabKey = (typeof PREPARE_TABS)[number];
+
+/** The tab named in the address; anything else opens the exam settings. */
+export function parsePrepareTab(value: string | null): PrepareTabKey {
+  return PREPARE_TABS.find((key) => key === value) ?? "settings";
+}
+
+/** The tab that holds what a draft still lacks. */
+export function tabForBlocker(blocker: "questions" | "issues" | "schedule"): PrepareTabKey {
+  return blocker === "schedule" ? "settings" : "paper";
 }

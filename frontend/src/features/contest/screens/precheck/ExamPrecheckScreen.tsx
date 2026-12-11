@@ -88,9 +88,11 @@ const ExamPrecheckScreen: React.FC<ExamPrecheckScreenProps> = ({ preview = false
   const { config: anticheatConfig, refresh: refreshAnticheatConfig } = useContestAnticheatConfig(contestId);
 
   const capability = detectAnticheatCapability();
+  // A teacher's preview follows the exam's own settings, which carry unsaved edits; the stored config lags them.
   const monitoringPlan = resolveDeviceMonitoringPlan(
     capability,
-    anticheatConfig?.integrityRun?.webcamRequired ??
+    (preview ? contest?.webcamRequired : undefined) ??
+      anticheatConfig?.integrityRun?.webcamRequired ??
       anticheatConfig?.webcamRequired ??
       contest?.webcamRequired ??
       false,

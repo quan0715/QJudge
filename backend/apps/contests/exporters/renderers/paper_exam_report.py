@@ -46,7 +46,7 @@ class PaperExamReportRenderer(BaseRenderer):
             'language': self.language,
             'contest_name': inline_markdown(self.contest.name),
             'student_name': self.user.username,
-            'download_time': timezone.now().strftime('%Y/%m/%d %H:%M'),
+            'download_time': timezone.localtime().strftime('%Y/%m/%d %H:%M'),
             'report_title': self.get_label('personal_report'),
             'labels': {
                 'student': self.get_label('student'),

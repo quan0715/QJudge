@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup } from "@testing-library/react";
 import { ExamWorkspaceShell } from "./ExamWorkspaceShell";
@@ -193,3 +193,34 @@ describe("ExamWorkspaceShell", () => {
     state.contest.contestType = "paper_exam";
   });
 });
+
+it("opens a preview on the page its link names", () => {
+  render(<MemoryRouter initialEntries={["/?page=overview"]}><ExamWorkspaceShell preview><input aria-label="答案" /></ExamWorkspaceShell></MemoryRouter>);
+  expect(screen.getByRole("heading", { name: "overview" })).toBeInTheDocument();
+});
+
+function Where() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  return (
+    <>
+      <output data-testid="where">{location.search}</output>
+      <button type="button" onClick={() => navigate("/?page=questions")}>到題目</button>
+    </>
+  );
+}
+
+it("keeps a preview's page in its link, both ways", () => {
+  render(
+    <MemoryRouter initialEntries={["/?page=overview"]}>
+      <Routes><Route path="/" element={<><ExamWorkspaceShell preview><input aria-label="答案" /></ExamWorkspaceShell><Where /></>} /></Routes>
+    </MemoryRouter>,
+  );
+  expect(screen.getByRole("heading", { name: "overview" })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "到題目" }));
+  expect(screen.queryByRole("heading", { name: "overview" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "作答內容" }));
+  expect(screen.getByTestId("where")).toHaveTextContent("page=review");
+  expect(screen.getByRole("heading", { name: "review" })).toBeInTheDocument();
+});
+

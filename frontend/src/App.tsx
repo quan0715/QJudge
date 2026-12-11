@@ -56,7 +56,7 @@ import { QJudgeCopilotProvider } from "@/features/chatbot/contexts/QJudgeCopilot
 import { WorkspaceProvider } from "@/features/app/contexts/WorkspaceContext";
 import { ThemeProvider } from "@/shared/ui/theme/ThemeContext";
 import { RouteLoadingBoundary } from "@/shared/ui/RouteLoadingBoundary";
-import { MarkdownImageUploadProvider } from "@/shared/ui/markdown/markdownEditor/MarkdownImageUploadContext";
+import { MarkdownImageUploadProvider } from "@/shared/ui/markdown/MarkdownImageUploadContext";
 import { uploadMarkdownImage } from "@/infrastructure/api/repositories/markdown.repository";
 
 

@@ -1,7 +1,6 @@
 {
   "examWorkspace": {
     "publish": {
-      "previewRules": "규칙 미리보기",
       "retract": "공개 취소",
       "retractTitle": "시험 공개를 취소할까요?",
       "retractBody": "학생들이 더 이상 이 시험을 볼 수 없습니다.",
@@ -54,7 +53,6 @@
         "days": "{{days}}일",
         "daysHours": "{{days}}일 {{hours}}시간"
       },
-      "quickDuration": "{{minutes}}분",
       "attendanceHint": "응시 전 강의실 QR 코드를 스캔하고 사진을 찍어 체크인해야 시작할 수 있습니다.",
       "proctorHint": "전체 화면·다중 모니터·화면 공유를 검사하며 창 이탈 시 경고가 기록됩니다.",
       "webcamHint": "화면 공유와 함께 전면 웹캠 화면도 확인 및 기록합니다.",
@@ -293,12 +291,111 @@
       "stateVisible": "표시",
       "stateHidden": "숨김",
       "webcamShort": "웹캠 필수",
-      "done": "완료",
       "difficulty": {
         "easy": "Easy",
         "medium": "Medium",
         "hard": "Hard",
         "unset": "미지정"
+      },
+      "path": {
+        "edit": "수정",
+        "schedule": "시간",
+        "rules": "시험 규칙",
+        "countdownDays": "{{days}}일 {{hours}}시간",
+        "countdownHours": "{{hours}}시간 {{minutes}}분",
+        "scheduleUnset": "미설정",
+        "antiCheatOn": "부정행위 방지 켜짐",
+        "antiCheatOff": "부정행위 방지 없음",
+        "attendanceOn": "QR 출석",
+        "rejoinOn": "재입장 허용",
+        "rejoinOff": "재입장 불가",
+        "scoreboardOn": "시험 중 순위 표시",
+        "scoreboardOff": "시험 중 순위 숨김",
+        "numbering": "문항 번호 {{format}}",
+        "noticeOn": "학생 안내 있음",
+        "noticeOff": "학생 안내 없음",
+        "questionsUnit": "문항",
+        "startComposing": "출제 시작",
+        "nextIssue": "{{label}}번 문항 {{kinds}}",
+        "moreIssues": "{{count}}문항 더",
+        "fixThis": "이 문항 수정",
+        "more": "더 보기",
+        "endsInPast": "종료 시간이 지났습니다",
+        "unpublishStarted": "시험이 시작되어 게시를 취소할 수 없습니다",
+        "tilesTitle": "문항 번호",
+        "setSchedule": "설정",
+        "openSettings": "시험 설정",
+        "groupRoom": "응시 환경",
+        "groupNotice": "학생 안내",
+        "required": "필요",
+        "notRequired": "필요 없음",
+        "studentSees": "학생 화면",
+        "notSet": "미설정",
+        "questionCount": "{{count}}문제",
+        "questionList": "문제",
+        "rowStart": "시작",
+        "rowEnd": "종료",
+        "endDay": "종료 날짜",
+        "previousMonth": "이전 달",
+        "nextMonth": "다음 달",
+        "startDay": "시작 날짜",
+        "rowLength": "길이",
+        "length": "시험 시간",
+        "custom": "직접 설정",
+        "nextDay": "다음 날",
+        "durationDays": "{{count}}일",
+        "durationHours": "{{count}}시간",
+        "durationMinutes": "{{count}}분",
+        "numberingLabel": "문제 묶음 번호",
+        "numberingNested": "묶음 번호 사용",
+        "numberingExpanded": "순서대로 번호",
+        "on": "켜짐",
+        "off": "꺼짐"
+      },
+      "preview": {
+        "step": {
+          "enter": "입장",
+          "answer": "답안 작성",
+          "board": "순위표"
+        }
+      },
+      "stage": {
+        "draft": "초안",
+        "noQuestions": "아직 문제가 없습니다",
+        "issues": "수정할 문제 {{count}}개",
+        "noSchedule": "시간대 미설정",
+        "ready": "게시할 수 있습니다",
+        "published": "게시됨",
+        "startsIn": "시작까지 {{left}}",
+        "running": "시험 진행 중",
+        "endsIn": "{{left}} 남음",
+        "ended": "종료됨"
+      },
+      "studentPreview": "학생 미리보기",
+      "tab": {
+        "label": "준비",
+        "settings": "시험 설정",
+        "paper": "문제 설정",
+        "publish": "게시 확인",
+        "status": "게시 상태",
+        "change": "수정",
+        "openEditor": "문제 편집 열기"
+      },
+      "part": {
+        "intro": "이름과 설명",
+        "venue": "시험장"
+      },
+      "retract": "게시 취소",
+      "publishConfirm": {
+        "title": "시험을 게시할까요?",
+        "body": "학생은 {{start}}부터 응시할 수 있습니다.",
+        "confirm": "게시"
+      },
+      "celebrate": {
+        "title": "시험이 게시되었습니다",
+        "again": "한 번 더 축하하기",
+        "startsAt": "학생은 {{start}}부터 응시할 수 있습니다",
+        "done": "완료"
       }
     },
     "topBar": {
@@ -570,7 +667,8 @@
       "endedAt": "{{time}} 종료",
       "examProgress": "시험 진행",
       "events": "이상 이벤트",
-      "resultsTable": "성적표"
+      "resultsTable": "성적표",
+      "settings": "시험 설정"
     }
   },
   "access": {

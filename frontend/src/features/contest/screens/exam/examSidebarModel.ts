@@ -207,7 +207,9 @@ export function buildPhaseViews({
   const isPaper = contest.contestType === "paper_exam";
   type SubView = { key: string; label: string; query?: string; step?: ExamStep; icon: CarbonIconType };
   const phaseViews: Partial<Record<EntryKey, SubView[]>> = {
-    prepare: [{ key: "compose", label: t("examWorkspace.sidebar.compose"), step: "compose", icon: Edit }],
+    prepare: [
+      { key: "compose", label: t("examWorkspace.sidebar.compose"), step: "compose", icon: Edit },
+    ],
     proctor: [
       { key: "live", label: t("examWorkspace.sidebar.liveProctor"), query: "?mode=live", icon: Screen },
       { key: "events", label: t("examWorkspace.sidebar.events"), query: "?view=events", icon: WarningAlt },

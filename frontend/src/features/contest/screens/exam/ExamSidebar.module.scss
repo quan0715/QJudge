@@ -64,28 +64,6 @@ $fold-ease: cubic-bezier(0.2, 0, 0.38, 0.9);
   min-width: 0;
 }
 
-.typeBadge {
-  display: inline-flex;
-  align-items: center;
-  align-self: flex-start;
-  gap: 5px;
-  padding: 2px 7px;
-  border: 1px solid var(--qj-border);
-  border-radius: 2px;
-  background: var(--qj-surface);
-  color: var(--qj-text-secondary);
-  font-size: 11px;
-  font-weight: 500;
-  line-height: 16px;
-  letter-spacing: 0.01em;
-}
-
-.typeBadgeIcon {
-  width: 15px;
-  height: 11px;
-  opacity: 0.8;
-}
-
 .title {
   margin: 2px 0;
   font-family: "IBM Plex Sans", var(--qj-font);

@@ -1,0 +1,59 @@
+.field {
+  display: grid;
+  gap: var(--qj-space-2);
+}
+
+.lead {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--qj-space-1) var(--qj-space-4);
+  align-items: center;
+  min-width: 0;
+}
+
+.label {
+  font-size: 13px;
+  color: var(--qj-text-secondary);
+}
+
+/* Square buttons side by side with no gaps, quiet until pointed at. */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.tool {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  color: var(--qj-text-secondary);
+  background: none;
+  border: 0;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--qj-text);
+    background: var(--qj-surface-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--qj-focus);
+    outline-offset: -2px;
+  }
+}
+
+.preview {
+  padding: var(--qj-space-3) 0;
+  font-size: 14px;
+  border-top: 1px solid var(--qj-border);
+  border-bottom: 1px solid var(--qj-border);
+}
+
+.empty {
+  margin: 0;
+  padding: var(--qj-space-3) 0;
+  font-size: 13px;
+  color: var(--qj-text-muted);
+}

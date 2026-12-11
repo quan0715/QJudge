@@ -12,7 +12,6 @@ import {
 } from "@/features/problems/forms/problemFormSchema";
 import { problemFormSchema } from "@/features/problems/forms/problemFormValidation";
 import { getContestProblem } from "@/infrastructure/api/repositories/contestProblems.repository";
-import { MarkdownEditorProvider } from "@/shared/ui/markdown/markdownEditor";
 import styles from "./CodingCompose.module.scss";
 import type { ToolbarSaveStatus } from "./hooks/useToolbarSaveStatus";
 import CodingProblemTabbedEditor from "./CodingProblemTabbedEditor";
@@ -97,28 +96,26 @@ const EmbeddedProblemEditor: React.FC<EmbeddedProblemEditorProps> = ({
   }
 
   return (
-    <MarkdownEditorProvider>
-      <FormProvider {...methods}>
-        <ProblemEditProvider contestId={contestId} contestProblemId={contestProblemId}>
-          <CodingProblemTabbedEditor
-            contestProblemId={contestProblemId}
-            orderLabel={orderLabel}
-            score={score}
-            difficulty={problem.difficulty}
-            prevLabel={prevLabel}
-            nextLabel={nextLabel}
-            onNavigate={onNavigate}
-            onScoreChange={onScoreChange}
-            contestBinding={contestBinding}
-            problemId={problem.id}
-            onSaveToBankSuccess={() => void onSaveToBankSuccess?.()}
-            onDelete={onDelete}
-            onDuplicate={onDuplicate}
-            listSaveStatus={listSaveStatus}
-          />
-        </ProblemEditProvider>
-      </FormProvider>
-    </MarkdownEditorProvider>
+    <FormProvider {...methods}>
+      <ProblemEditProvider contestId={contestId} contestProblemId={contestProblemId}>
+        <CodingProblemTabbedEditor
+          contestProblemId={contestProblemId}
+          orderLabel={orderLabel}
+          score={score}
+          difficulty={problem.difficulty}
+          prevLabel={prevLabel}
+          nextLabel={nextLabel}
+          onNavigate={onNavigate}
+          onScoreChange={onScoreChange}
+          contestBinding={contestBinding}
+          problemId={problem.id}
+          onSaveToBankSuccess={() => void onSaveToBankSuccess?.()}
+          onDelete={onDelete}
+          onDuplicate={onDuplicate}
+          listSaveStatus={listSaveStatus}
+        />
+      </ProblemEditProvider>
+    </FormProvider>
   );
 };
 

@@ -69,6 +69,11 @@ def test_appeal_only_notifies_other_party(actor_id, event, expected):
          patch.object(notifications, 'queue_emails') as queue:
         notifications.notify_appeal(ticket, actor_id, event)
     ids, subject, body = queue.call_args.args
+    assert subject == {
+        'message': 'Midterm 有新的申訴訊息',
+        'closed': 'Midterm 的申訴已結案',
+        'reopened': 'Midterm 的申訴已重新開啟',
+    }[event]
     assert sorted(ids) == expected
     assert '9' in body
     assert 'https://qjudge.test/contest' in body
@@ -122,6 +127,7 @@ def test_publication_also_notifies_tas_and_publisher(event):
          patch.object(notifications, 'queue_emails') as queue:
         notifications.queue_publication_email(contest(), event, actor_id=9)
     assert sorted(queue.call_args.args[0]) == [2, 3, 5, 9]
+    assert queue.call_args.args[1] == ('Midterm 已發布' if event == 'contest_published' else 'Midterm 成績已公布')
 
 
 def test_publication_change_passes_the_publisher():
@@ -173,3 +179,13 @@ def test_disabled_mail_skips_existing_worker_job(settings):
         deliver_contest_email.run(2, 'Notice', 'Body')
     model.assert_not_called()
     send.assert_not_called()
+
+
+@pytest.mark.parametrize('name,expected', [
+    ('計算機概論期末考', '計算機概論期末考已交卷'),
+    ('期中考 2', '期中考 2 已交卷'),
+    ('Data\r\nStructures', 'Data Structures 已交卷'),
+    ('  ', '考試已交卷'),
+])
+def test_exam_subject_is_a_single_line(name, expected):
+    assert notifications.exam_subject(name, '已交卷') == expected

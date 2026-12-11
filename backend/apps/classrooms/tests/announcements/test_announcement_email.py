@@ -50,7 +50,7 @@ def test_create_delivers_content_and_link_only_after_commit(settings, title, pub
         ['publisher@example.com'], ['student@example.com'], ['ta@example.com'],
     ]
     for message in mail.outbox:
-        assert 'Schedule update' in message.subject
+        assert message.subject == 'Schedule update'
         assert 'Algorithms' in message.body
         assert 'Class starts at 10:00.' in message.body
         assert 'https://qjudge.test/classrooms/classroom-public-id' in message.body

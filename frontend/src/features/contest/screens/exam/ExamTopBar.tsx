@@ -11,7 +11,6 @@ import {
 import { getClassroom } from "@/infrastructure/api/repositories/classroom.repository";
 import { usePublishPageContext } from "@/shared/contexts/PageContextProvider";
 import {
-  ExamTypeIllustration,
   FlushToolbar,
   ToolbarDivider,
   ToolbarSegment,
@@ -122,10 +121,6 @@ export function ExamMobileNav({
         </Link>
         <div className={mobileStyles.titleBlock}>
           <div className={mobileStyles.examTitle}>{contest.name}</div>
-          <span className={mobileStyles.typeBadge}>
-            <ExamTypeIllustration type={contest.contestType} size="xs" className={mobileStyles.typeBadgeIcon} />
-            <span>{t(`examWorkspace.types.${contest.contestType}`)}</span>
-          </span>
         </div>
         <ExamClock contest={contest} variant="line" />
         <button type="button" className={mobileStyles.quickAction} onClick={quickAction.onClick}>

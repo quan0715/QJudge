@@ -1,7 +1,7 @@
 import { ArrowRight } from "@carbon/icons-react";
 import React, { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { MarkdownField } from "@/shared/ui/markdown/markdownEditor";
+import { MarkdownInput } from "@/shared/ui/markdown";
 import { useToast } from "@/shared/contexts/ToastContext";
 import {
   createAnnouncement,
@@ -124,13 +124,13 @@ export const AnnouncementModal: React.FC<AnnouncementModalProps> = ({
           />
         </div>
 
-        <MarkdownField
+        <MarkdownInput
           id="announcement-content"
-          labelText={t("announcement.modal.form.content")}
+          label={t("announcement.modal.form.content")}
           value={content}
           onChange={setContent}
           placeholder={t("announcement.modal.form.contentPlaceholder")}
-          minHeight="250px"
+          rows={10}
         />
       </div>
       </DialogBody>

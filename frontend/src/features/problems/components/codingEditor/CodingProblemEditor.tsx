@@ -34,10 +34,10 @@ export default function CodingProblemEditor({ scoring, showTags = true }: Coding
       </TabList>
       <TabPanels>
         <TabPanel className={styles.tabPanel}>
-          <BasicInfoSection directEdit showTags={showTags} />
+          <BasicInfoSection showTags={showTags} />
         </TabPanel>
         <TabPanel className={styles.tabPanel}>
-          <ContentSection directEdit />
+          <ContentSection />
         </TabPanel>
         <TabPanel className={styles.tabPanel}>
           {scoring}
