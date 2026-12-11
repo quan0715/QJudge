@@ -124,7 +124,7 @@ function ScheduleBar({ schedule }: { schedule: ExamOverviewSchedule }) {
       <div className={styles.schedule}>
         <div className={styles.limitRow}>
           <span className={styles.scheduleStatus}>
-            {ended ? t("individual.closed", "已截止開考") : t("individual.timeLimit", "限時 {{minutes}} 分鐘", { minutes: schedule.individualMinutes })}
+            {ended ? t("individual.closed", "已截止入場") : t("individual.timeLimit", "限時 {{minutes}} 分鐘", { minutes: schedule.individualMinutes })}
           </span>
           {!ended && <span>{t("individual.beforeAnswer", "開始作答後才計時，時間到自動交卷。")}</span>}
         </div>

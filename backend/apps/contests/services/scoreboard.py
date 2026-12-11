@@ -141,6 +141,8 @@ class ScoreboardService:
                 problem_stats["pending"] = False
                 problem_stats["status"] = "AC"
                 start_time = contest.start_time or contest.created_at
+                if contest.individual_duration_minutes:
+                    start_time = stats[user_id]["started_at"] or start_time
                 time_diff = submission.created_at - start_time
                 minutes = int(time_diff.total_seconds() / 60)
                 problem_stats["time"] = minutes
@@ -162,10 +164,12 @@ class ScoreboardService:
                     stats[user_id]["total_score"] += score_diff
 
         standings_list = list(stats.values())
-        standings_list.sort(key=lambda x: (-x["total_score"], -x["solved"], x["time"]))
-
-        for index, item in enumerate(standings_list):
-            item["rank"] = index + 1
+        if contest.individual_duration_minutes:
+            standings_list.sort(key=lambda item: item["user"]["username"])
+        else:
+            standings_list.sort(key=lambda x: (-x["total_score"], -x["solved"], x["time"]))
+            for index, item in enumerate(standings_list):
+                item["rank"] = index + 1
 
         return ScoreboardResult(problems=problems_data, standings=standings_list)
 

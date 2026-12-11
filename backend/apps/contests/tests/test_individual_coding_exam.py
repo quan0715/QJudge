@@ -1,12 +1,20 @@
 from datetime import timedelta
+from unittest.mock import Mock, patch
 
 import pytest
 from django.utils import timezone
 from rest_framework.test import APIClient
 
-from apps.contests.models import ContestParticipant
+from apps.contests.access_policy import ContestAccessPolicy
+from apps.contests.exporters.dto import ParticipantDTO
+from apps.contests.exporters.renderers.student_report import StudentReportRenderer
+from apps.contests.models import Contest, ContestParticipant
+from apps.contests.permissions import get_contest_permissions
 from apps.contests.services.exam_schedule import reconcile_integrity_once
+from apps.contests.tests import bind_problem_to_contest
 from apps.contests.tests.classroom_candidates import create_contest_in_classroom, enrol_candidates
+from apps.problems.models import CodingProblem
+from apps.submissions.models import Submission
 from apps.submissions.access_policy import SubmissionAccessError, SubmissionAccessPolicy
 from apps.users.models import User
 
@@ -121,3 +129,93 @@ def test_timeout_does_not_drain_shared_monitoring(exam):
     assert finalize_due_exam(exam.pk, now=exam.end_time) == 1
     run.refresh_from_db()
     assert run.session_state == "draining"
+
+
+@pytest.mark.parametrize("role", ["participant", "owner"])
+@pytest.mark.parametrize("minutes, visible", [(3, False), (None, True)])
+def test_standings_visibility_after_exam(role, minutes, visible):
+    contest = Contest(
+        status="published", individual_duration_minutes=minutes,
+        end_time=timezone.now() - timedelta(hours=1),
+        scoreboard_visible_during_contest=True,
+    )
+    request = Mock()
+    view = Mock(action="standings")
+    with patch("apps.contests.access_policy.get_contest_scope_role", return_value=role):
+        assert ContestAccessPolicy().has_object_permission(request, view, contest) is (visible or role == "owner")
+    with patch("apps.contests.permissions.get_contest_scope_role", return_value=role):
+        assert get_contest_permissions(request.user, contest)["can_view_full_scoreboard"] is visible
+
+
+@pytest.mark.parametrize("minutes, show_rank", [(3, False), (None, True)])
+def test_student_report_keeps_scores_without_ranking_individual_attempts(minutes, show_rank):
+    renderer = StudentReportRenderer(Contest(individual_duration_minutes=minutes), User(id=1))
+    service = renderer.data_service
+    service.get_participants = Mock(return_value=[ParticipantDTO(user_id=1, username="student")])
+    service.get_contest_problems = Mock(return_value=[])
+    service.get_submissions = Mock(return_value=[])
+    standings = service.calculate_standings(1)
+    assert standings.rank == (1 if show_rank else None)
+    assert standings.user_stats.total_score == 0
+    cards = renderer._render_score_cards()
+    assert ('#1' in cards) is show_rank
+    assert cards.count('class="score-card"') == (4 if show_rank else 3)
+
+
+def test_individual_problem_list_requires_actual_start(exam):
+    problem = CodingProblem.objects.create(slug="review-task", created_by=exam.owner)
+    bind_problem_to_contest(exam, problem)
+    user = student(exam, "candidate")
+    client = APIClient()
+    path = f"/api/v1/contests/{exam.pk}/"
+
+    def check_lists(viewer, count):
+        client.force_authenticate(viewer)
+        detail = client.get(path)
+        listing = client.get(path + "problems/")
+        assert detail.status_code == listing.status_code == 200
+        assert len(detail.data["problems"]) == count
+        rows = listing.data
+        assert len(rows["results"] if isinstance(rows, dict) else rows) == count
+
+    check_lists(exam.owner, 1)
+    check_lists(user, 0)
+    participant = ContestParticipant.objects.create(contest=exam, user=user)
+    check_lists(user, 0)
+    participant.started_at = timezone.now()
+    participant.exam_status = "in_progress"
+    participant.save()
+    check_lists(user, 1)
+
+
+def test_earlier_unfinished_submission_delays_individual_score(exam):
+    problem = CodingProblem.objects.create(slug="review-task", created_by=exam.owner)
+    bind_problem_to_contest(exam, problem)
+    user = student(exam, "candidate")
+    ContestParticipant.objects.create(
+        contest=exam, user=user, started_at=timezone.now(), exam_status="submitted",
+    )
+    args = dict(contest=exam, problem=problem, user=user, language="python", code="print(1)")
+    earlier = Submission.objects.create(**args, status="pending")
+    Submission.objects.create(**args, status="WA")
+    client = APIClient()
+    client.force_authenticate(user)
+    path = f"/api/v1/contests/{exam.pk}/"
+    classroom = exam.classroom_bindings.get().classroom
+    results_path = f"/api/v1/classrooms/{classroom.uuid}/my-results/"
+    for verdict in ("pending", "judging"):
+        earlier.status = verdict
+        earlier.save()
+        result = client.get(results_path).json()["data"][0]
+        assert result["judging"] and result["score"] is None
+        item = client.get(path).data["problems"][0]
+        assert item["user_status"] == "judging" and item["user_score"] is None
+        assert client.get(path + "my_report/").status_code == 409
+
+    earlier.status = "AC"
+    earlier.score = 100
+    earlier.save()
+    result = client.get(results_path).json()["data"][0]
+    assert not result["judging"] and result["score"] == 100
+    item = client.get(path).data["problems"][0]
+    assert item["user_status"] == "AC" and item["user_score"] == 100

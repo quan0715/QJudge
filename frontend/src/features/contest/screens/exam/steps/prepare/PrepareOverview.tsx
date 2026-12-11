@@ -135,7 +135,7 @@ export function PrepareOverview({ contest, paper, now, settings, tab, onTab }: P
   const titles = {
     intro: path("part.intro", "名稱與說明"),
     paper: isPaper ? path("paperTitle", "試卷") : path("problemsTitle", "題目"),
-    schedule: duration ? t("individual.title", "非同步考試") : path("path.schedule", "時段"),
+    schedule: duration ? t("createModal.async", "彈性時段") : t("createModal.sync", "固定時段"),
     venue: path("part.venue", "考場"),
   };
 
@@ -144,7 +144,7 @@ export function PrepareOverview({ contest, paper, now, settings, tab, onTab }: P
       <Tabs label={path("tab.label", "準備")} tabs={tabs} current={tab} onSelect={onTab}>
         {tab === "settings" && <>
           <PreparePart title={titles.intro}><IntroEditor draft={draft} settings={settings} /></PreparePart>
-          <PreparePart title={duration && !locked ? t("individual.window", "開放時段") : titles.schedule}>
+          <PreparePart title={titles.schedule}>
             {locked ? windowSummary : <>
               <ScheduleEditor individual={!!duration} startInput={settings.startInput} endInput={settings.endInput} invalid={minutes !== null && minutes <= 0}
                 onWindow={(start, end) => void settings.changeWindow(start, end)} />

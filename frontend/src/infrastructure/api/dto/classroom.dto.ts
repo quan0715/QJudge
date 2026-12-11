@@ -54,6 +54,7 @@ export interface BoundContestDto {
 export interface ClassroomMyResultDto {
   contest_id: string;
   submitted: boolean;
+  judging?: boolean;
   score: number | null;
   max_score: number | null;
 }

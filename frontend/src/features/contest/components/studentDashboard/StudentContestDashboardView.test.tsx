@@ -620,6 +620,17 @@ describe("StudentContestDashboard", () => {
     expect(screen.queryByText(/最晚開始/)).toBeNull();
   });
 
+  it("withholds the grade and report while an individual submission is being judged", () => {
+    renderDashboard(createContest({
+      contestType: "coding", individualDurationMinutes: 3, examStatus: "submitted",
+      resultsPublished: false, deadlineAt: "2099-05-05T12:00:00.000Z",
+      problems: [{ ...createContest().problems[0], userStatus: "judging", maxScore: 50 }],
+    }));
+    expect(screen.getAllByText("評測中")[0]).toBeVisible();
+    expect(screen.queryByRole("img", { name: /考試成績/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /下載成績單/ })).toBeNull();
+  });
+
   it("shows only the submitted student's score without publishing the class", () => {
     renderDashboard(createContest({
       contestType: "coding", individualDurationMinutes: 90, examStatus: "submitted",

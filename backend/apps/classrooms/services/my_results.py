@@ -14,6 +14,7 @@ from dataclasses import dataclass
 
 from apps.classrooms.models import Classroom
 from apps.contests.models import ContestParticipant, ExamStatus
+from apps.submissions.models import Submission
 
 from .gradebook import _coding_scores, _paper_exam_scores
 
@@ -22,6 +23,7 @@ from .gradebook import _coding_scores, _paper_exam_scores
 class MyContestResult:
     contest_id: uuid.UUID
     submitted: bool
+    judging: bool
     score: float | None
     max_score: float | None
 
@@ -37,14 +39,24 @@ def build_my_results(classroom: Classroom, user) -> list[MyContestResult]:
             exam_status=ExamStatus.SUBMITTED,
         ).values_list("contest_id", flat=True)
     )
+    individual_ids = [
+        binding.contest_id for binding in bindings
+        if binding.contest.individual_duration_minutes and binding.contest_id in submitted_ids
+    ]
+    judging_ids = set(
+        Submission.objects.filter(
+            user=user, contest_id__in=individual_ids, status__in=Submission.UNFINISHED_STATUSES
+        ).order_by().values_list("contest_id", flat=True).distinct()
+    )
     results: list[MyContestResult] = []
     for binding in bindings:
         contest = binding.contest
         score: float | None = None
         max_score: float | None = None
-        if contest.results_published or (
-            contest.individual_duration_minutes and contest.id in submitted_ids
-        ):
+        judging = contest.id in judging_ids
+        submitted = contest.id in submitted_ids
+        show_score = submitted if contest.individual_duration_minutes else contest.results_published
+        if show_score and not judging:
             if contest.contest_type == "paper_exam":
                 max_score, totals = _paper_exam_scores(contest)
             else:
@@ -53,7 +65,8 @@ def build_my_results(classroom: Classroom, user) -> list[MyContestResult]:
         results.append(
             MyContestResult(
                 contest_id=contest.id,
-                submitted=contest.id in submitted_ids,
+                submitted=submitted,
+                judging=judging,
                 score=score,
                 max_score=max_score,
             )
@@ -66,6 +79,7 @@ def my_results_to_payload(results: list[MyContestResult]) -> list[dict]:
         {
             "contest_id": str(result.contest_id),
             "submitted": result.submitted,
+            "judging": result.judging,
             "score": result.score,
             "max_score": result.max_score,
         }

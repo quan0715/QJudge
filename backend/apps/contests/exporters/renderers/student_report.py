@@ -76,14 +76,12 @@ class StudentReportRenderer(BaseRenderer):
         return self._standings_cache
 
     def _render_score_cards(self) -> str:
-        """Render the 4-column score cards section."""
+        """Render the student score cards."""
         standings = self._get_standings()
         user_stats = standings.user_stats
 
         total_score = user_stats.total_score if user_stats else 0
         solved = user_stats.solved if user_stats else 0
-        rank = standings.rank or '-'
-        total_participants = standings.total_participants
 
         # Count total problems
         contest_problems = self.data_service.get_contest_problems()
@@ -107,20 +105,24 @@ class StudentReportRenderer(BaseRenderer):
         ac_rate = (effective_ac_count / effective_submissions * 100) if effective_submissions > 0 else 0
         max_score = sum(cp.max_score for cp in contest_problems)
 
-        # Determine rank label
-        is_finished = self.contest.end_time and timezone.now() > self.contest.end_time
-        rank_label = self.get_label('final_rank') if is_finished else self.get_label('current_rank')
-
-        context = {
-            'cards': [
-                {'label': ('得分' if self.is_chinese else 'Score'), 'value': total_score, 'max_value': max_score},
-                {'label': self.get_label('solved'), 'value': solved, 'max_value': total_problems},
-                {'label': rank_label, 'value': f'#{rank}', 'max_value': total_participants},
-                {'label': self.get_label('submissions'), 'value': effective_ac_count, 'max_value': effective_submissions, 'sub_text': ('首次通過前的有效提交 · ' if self.is_chinese else 'Attempts through first AC · ') + f'AC {ac_rate:.0f}%'},
-            ]
-        }
-
-        return render_to_string('exports/partials/student_report/score_cards.html', context)
+        cards = [
+            {'label': ('得分' if self.is_chinese else 'Score'), 'value': total_score, 'max_value': max_score},
+            {'label': self.get_label('solved'), 'value': solved, 'max_value': total_problems},
+        ]
+        if not self.contest.individual_duration_minutes:
+            is_finished = self.contest.end_time and timezone.now() > self.contest.end_time
+            cards.append({
+                'label': self.get_label('final_rank' if is_finished else 'current_rank'),
+                'value': f"#{standings.rank or '-'}",
+                'max_value': standings.total_participants,
+            })
+        cards.append({
+            'label': self.get_label('submissions'),
+            'value': effective_ac_count,
+            'max_value': effective_submissions,
+            'sub_text': ('首次通過前的有效提交 · ' if self.is_chinese else 'Attempts through first AC · ') + f'AC {ac_rate:.0f}%',
+        })
+        return render_to_string('exports/partials/student_report/score_cards.html', {'cards': cards})
 
     def _render_difficulty_stats(self) -> str:
         """Render difficulty statistics with 3 donut charts."""

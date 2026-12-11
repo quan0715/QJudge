@@ -135,14 +135,14 @@ const CreateContestModal: React.FC<CreateContestModalProps> = ({
       <DialogBody>
       <DialogTitle display>
         {step === "select_type"
-          ? t("createModal.chooseTiming", "選擇考試方式")
+          ? t("createModal.chooseTiming", "考試時間安排")
           : t("createModal.configureBasic", "設定基本資訊")}
       </DialogTitle>
       {step === "select_type" && (
         <div className={styles.typeSelector}>
           {([
-            ["sync", Calendar, t("createModal.sync", "同步考試"), t("createModal.syncDesc", "全班在同一時段考試，統一收卷。")],
-            ["async", Timer, t("createModal.async", "非同步考試"), t("createModal.asyncDesc", "學生自行選擇開始時間，每人獨立計時。僅限程式考。")],
+            ["sync", Calendar, t("createModal.sync", "固定時段"), t("createModal.syncDesc", "所有學生使用相同的考試開始與結束時間。")],
+            ["async", Timer, t("createModal.async", "彈性時段"), t("createModal.asyncDesc", "學生可在開放期間自行開始考試，並於規定時間內完成作答。僅限程式考。")],
           ] as const).map(([key, Icon, title, description]) => (
             <Button key={key} data-testid={`create-contest-${key}`} className={styles.typeOption}
               aria-pressed={mode === key} onClick={() => setMode(key)}>
@@ -163,7 +163,7 @@ const CreateContestModal: React.FC<CreateContestModalProps> = ({
         }}>
           {individual ? (
             <TextInput type="number" min={1} step={1} required
-              label={t("createModal.minutes", "非同步程式考 · 每人作答時間（分鐘）")}
+              label={t("createModal.minutes", "每人作答時間（分鐘）")}
               value={minutes} onChange={(e) => setMinutes(e.target.value)}
               error={validDuration ? undefined : t("createModal.invalidMinutes", "請輸入正整數分鐘")} />
           ) : <div className={styles.typeSelector}>

@@ -78,6 +78,7 @@ export function mapClassroomMyResultDto(dto: ClassroomMyResultDto): ClassroomMyR
   return {
     contestId: dto.contest_id,
     submitted: !!dto.submitted,
+    judging: dto.judging,
     score: typeof dto.score === "number" ? dto.score : null,
     maxScore: typeof dto.max_score === "number" ? dto.max_score : null,
   };
