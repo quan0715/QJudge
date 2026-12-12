@@ -7,6 +7,20 @@
     "openProjection": "座席表を投影",
     "undo": "元に戻す",
     "room": "教室配置図",
+    "frontDoor": "前の扉",
+    "rearDoor": "後ろの扉",
+    "doorSide": {
+      "none": "非表示",
+      "left": "左側",
+      "right": "右側"
+    },
+    "motionLabel": "解答中のアニメーション",
+    "motion": {
+      "breathe": "ゆらぎ",
+      "glide": "スタンドの光",
+      "trace": "輪郭の光",
+      "off": "オフ"
+    },
     "frontWall": "前方 · 黒板",
     "rear": "教室後方",
     "path": "通路",

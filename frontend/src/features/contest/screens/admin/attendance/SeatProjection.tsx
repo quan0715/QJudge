@@ -21,7 +21,7 @@ export default function SeatProjection({ contestId }: { contestId: string }) {
 
   const { grid } = room.data;
   return <section className={styles.projection} aria-label={t("seating.projection")}>
-    <SeatMap grid={grid} projection>
+    <SeatMap grid={grid} doors={room.data.doors} projection>
       {grid.flatMap((row, r) => row.map((seat, c) => {
         const position = `${r + 1}-${c + 1}`;
         const type = seat === null ? "aisle" : seat === false ? "blocked" : "desks";

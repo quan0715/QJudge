@@ -33,7 +33,14 @@ class SeatCellField(serializers.CharField):
         return False if value is False else super().to_representation(value)
 
 
+class SeatDoorsSerializer(serializers.Serializer):
+    # Sides are relative to a student facing the board.
+    front = serializers.ChoiceField(choices=("left", "right", "none"))
+    rear = serializers.ChoiceField(choices=("left", "right", "none"))
+
+
 class SeatPlanSerializer(serializers.Serializer):
+    doors = SeatDoorsSerializer(required=False)
     version = serializers.IntegerField(min_value=0)
     # null = aisle, false = disabled desk, "" = free desk, other strings = roster IDs.
     grid = serializers.ListField(
@@ -68,18 +75,20 @@ class SeatingMixin:
                 return Response(status=404)
             plan = ExamSeatPlan.objects.filter(contest=contest).first()
             version = plan.version if plan else 0
+            doors = plan.doors if plan else {}
             if request.method == "GET":
                 grid = _seat_grid(plan)
-                return Response({"version": version, "grid": grid})
+                return Response({"version": version, "grid": grid, **({"doors": doors} if doors else {})})
             payload = SeatPlanSerializer(data=request.data, context={"contest": contest})
             payload.is_valid(raise_exception=True)
             if payload.validated_data["version"] != version:
                 return Response({"detail": "The seat plan has changed."}, status=409)
             grid = payload.validated_data["grid"]
+            doors = payload.validated_data.get("doors", doors)
             ExamSeatPlan.objects.update_or_create(
-                contest=contest, defaults={"grid": grid, "version": version + 1},
+                contest=contest, defaults={"grid": grid, "doors": doors, "version": version + 1},
             )
-            return Response({"grid": grid, "version": version + 1})
+            return Response({"grid": grid, "version": version + 1, **({"doors": doors} if doors else {})})
 
 
     @extend_schema(responses=SeatPlanSerializer)
@@ -101,4 +110,5 @@ class SeatingMixin:
         return Response({
             "grid": [[labels.get(seat, "") if seat else seat for seat in row] for row in grid],
             "version": plan.version if plan else 0,
+            **({"doors": plan.doors} if plan and plan.doors else {}),
         })

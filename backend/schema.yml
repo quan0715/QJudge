@@ -10366,6 +10366,16 @@ components:
           maximum: 2147483647
           minimum: -2147483648
           title: 排序
+    FrontEnum:
+      enum:
+      - left
+      - right
+      - none
+      type: string
+      description: |-
+        * `left` - left
+        * `right` - right
+        * `none` - none
     Language357Enum:
       enum:
       - python
@@ -11193,6 +11203,16 @@ components:
           $ref: '#/components/schemas/CategoryEnum'
       required:
       - name
+    RearEnum:
+      enum:
+      - left
+      - right
+      - none
+      type: string
+      description: |-
+        * `left` - left
+        * `right` - right
+        * `none` - none
     RegisterRequest:
       type: object
       description: Serializer for password credential registration.
@@ -11246,9 +11266,31 @@ components:
       required:
       - event_type
       - timestamp
+    SeatDoors:
+      type: object
+      properties:
+        front:
+          $ref: '#/components/schemas/FrontEnum'
+        rear:
+          $ref: '#/components/schemas/RearEnum'
+      required:
+      - front
+      - rear
+    SeatDoorsRequest:
+      type: object
+      properties:
+        front:
+          $ref: '#/components/schemas/FrontEnum'
+        rear:
+          $ref: '#/components/schemas/RearEnum'
+      required:
+      - front
+      - rear
     SeatPlan:
       type: object
       properties:
+        doors:
+          $ref: '#/components/schemas/SeatDoors'
         version:
           type: integer
           minimum: 0
@@ -11257,9 +11299,14 @@ components:
           items:
             type: array
             items:
-              type: string
+              oneOf:
+              - type: string
+                maxLength: 64
+                nullable: true
+              - type: boolean
+                enum:
+                - false
               nullable: true
-              maxLength: 64
             maxItems: 40
             minItems: 1
           maxItems: 40
@@ -11270,6 +11317,8 @@ components:
     SeatPlanRequest:
       type: object
       properties:
+        doors:
+          $ref: '#/components/schemas/SeatDoorsRequest'
         version:
           type: integer
           minimum: 0
@@ -11278,9 +11327,14 @@ components:
           items:
             type: array
             items:
-              type: string
+              oneOf:
+              - type: string
+                maxLength: 64
+                nullable: true
+              - type: boolean
+                enum:
+                - false
               nullable: true
-              maxLength: 64
             maxItems: 40
             minItems: 1
           maxItems: 40

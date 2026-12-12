@@ -59,7 +59,7 @@ export default function ClassroomScene({ grid, roster, editing, fit, reverse, ma
         data-selected={editing && r === selected[0] && c === selected[1] || undefined}
         aria-pressed={editing ? r === selected[0] && c === selected[1] : undefined}
         disabled={busy || typeof seat !== "string" || (!editing && !person)} onClick={() => onPick(r, c)}>
-        {seat !== null && <DeskSymbol blocked={seat === false} active={state === "in_progress"} />}
+        {seat !== null && <DeskSymbol blocked={seat === false} active={state === "in_progress"} phase={((r * 17 + c * 31) % 47) / 10} />}
         {seat && <DeskName name={name} />}
         {state && <span className={styles.progress}>
           <StatusIndicator {...roomTones[state]} iconOnly>{t(`seating.states.${state}`)}</StatusIndicator>

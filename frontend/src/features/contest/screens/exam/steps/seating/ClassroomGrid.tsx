@@ -1,12 +1,15 @@
 import { useEffect, useState, type PointerEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import type { SeatGrid } from "@/core/entities/seatPlan.entity";
-import SeatMap, { DeskSymbol } from "../../../../components/SeatMap";
+import { seatTracks } from "../../../../domain/seatTracks";
+import type { SeatDoors, SeatGrid } from "@/core/entities/seatPlan.entity";
+import SeatMap, { DeskSymbol, type SeatMotion } from "../../../../components/SeatMap";
 import { seatArea, type Brush, type Cell, type LaneAxis } from "./seatGrid";
 import styles from "./ClassroomGrid.module.scss";
 
 type Props = {
   grid: SeatGrid;
+  doors?: SeatDoors;
+  motion?: SeatMotion;
   fit: boolean;
   reverse: boolean;
   busy: boolean;
@@ -16,7 +19,7 @@ type Props = {
   onLane: (axis: LaneAxis, index: number, remove: boolean) => void;
 };
 
-export default function ClassroomGrid({ grid, fit, reverse, busy, tool, onPaint, onLane, children }: Props) {
+export default function ClassroomGrid({ grid, doors, motion, fit, reverse, busy, tool, onPaint, onLane, children }: Props) {
   const { t } = useTranslation("contest");
   const [stroke, setStroke] = useState<{ pointer: number; start: Cell; end: Cell }>();
   const area = tool && stroke && seatArea(stroke.start, stroke.end);
@@ -28,16 +31,13 @@ export default function ClassroomGrid({ grid, fit, reverse, busy, tool, onPaint,
     window.addEventListener("keydown", cancel);
     return () => window.removeEventListener("keydown", cancel);
   }, [tool]);
+  const tracks = seatTracks(grid);
   // Snap out-of-bounds moves to the nearest cell.
   const locate = (event: PointerEvent<HTMLDivElement>) => {
     const rect = event.currentTarget.getBoundingClientRect();
-    const index = (position: number, size: number, count: number) => {
-      const n = Math.floor(position * count / size);
-      return Math.max(0, Math.min(count - 1, reverse ? count - 1 - n : n));
-    };
     return {
-      row: index(event.clientY - rect.top, rect.height, grid.length),
-      col: index(event.clientX - rect.left, rect.width, grid[0].length),
+      row: tracks.rows.indexAt((event.clientY - rect.top) / rect.height, reverse),
+      col: tracks.columns.indexAt((event.clientX - rect.left) / rect.width, reverse),
     };
   };
   let displaced = 0;
@@ -51,7 +51,7 @@ export default function ClassroomGrid({ grid, fit, reverse, busy, tool, onPaint,
   const proportion = reverse ? 1 - center : center;
   const anchor = proportion < 0.25 ? 0 : proportion > 0.75 ? 100 : 50;
 
-  return <SeatMap grid={grid} reverse={reverse} zoom={!fit} onLane={tool ? onLane : undefined} busy={busy}
+  return <SeatMap grid={grid} tracks={tracks} doors={doors} motion={motion} reverse={reverse} zoom={!fit} onLane={tool ? onLane : undefined} busy={busy}
     matrixProps={tool ? {
       onPointerDown: event => {
         if (busy || event.button !== 0 || !event.isPrimary) return;

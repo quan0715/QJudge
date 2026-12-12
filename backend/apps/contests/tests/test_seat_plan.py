@@ -67,12 +67,21 @@ def test_projected_room_only_exposes_display_names_and_seat_layout():
     api = APIClient()
     api.force_authenticate(owner)
     root = f"/api/v1/contests/{contest.id}/"
+    doors = {"front": "left", "rear": "right"}
     assert api.put(f"{root}seat-plan/", {
+        "doors": {**doors, "front": "unknown"}, "grid": [[""]], "version": 0,
+    }, format="json").status_code == 400
+    assert api.put(f"{root}seat-plan/", {
+        "doors": doors,
         "version": 0, "grid": [[str(named.id), None, str(unnamed.id), False]],
     }, format="json").status_code == 200
+    plan = api.get(f"{root}seat-plan/").data
+    assert plan.pop("doors") == doors
+    # Older editors that only update the grid must preserve both doors.
+    assert api.put(f"{root}seat-plan/", plan, format="json").data["doors"] == doors
     response = api.get(f"{root}seat-projection/")
     assert response.status_code == 200
-    assert response.data == {"grid": [["示範學生", None, "", False]], "version": 1}
+    assert response.data == {"grid": [["示範學生", None, "", False]], "version": 2, "doors": doors}
     api.force_authenticate(named)
     assert api.get(f"{root}seat-projection/").status_code in (403, 404)
     api.force_authenticate(owner)

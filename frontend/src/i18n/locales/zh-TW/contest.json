@@ -7,6 +7,20 @@
     "openProjection": "開啟座位投影",
     "undo": "復原上一步",
     "room": "教室配置圖",
+    "frontDoor": "前門",
+    "rearDoor": "後門",
+    "doorSide": {
+      "none": "不標示",
+      "left": "左側",
+      "right": "右側"
+    },
+    "motionLabel": "作答中動畫",
+    "motion": {
+      "breathe": "呼吸光",
+      "glide": "底座微光",
+      "trace": "環繞流光",
+      "off": "關閉"
+    },
     "frontWall": "前方 · 黑板",
     "rear": "教室後方",
     "path": "走道",

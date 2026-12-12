@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Save, Screen, FitToScreen, Rotate, Shuffle, Undo, ZoomIn } from "@carbon/icons-react";
-import type { SeatGrid, SeatPlan } from "@/core/entities/seatPlan.entity";
+import type { DoorSide, SeatGrid, SeatPlan } from "@/core/entities/seatPlan.entity";
+import { doorInView } from "@/features/contest/domain/seatTracks";
 import { useContestAdmin } from "@/features/contest/contexts";
 import { getParticipantDisplayName, needsAttention } from "@/features/contest/domain/participantRoster";
 import { getSeatPlan, saveSeatPlan } from "@/infrastructure/api/repositories";
 import { Button, Select, Tabs, StatusIndicator, PanelBar, PanelBarTitle, PanelBarMeta, ToolbarDivider, ToolbarSearch, ToolbarSegment } from "@/shared/ui/kit";
 import { ExamHeaderActions, useExamBeforeLeave, useOpenStudent } from "../../ExamWorkspaceSlots";
 import { applyLayout, assignSeat, changeLane, fillVacancies, layouts, moveStudent, paintArea, type LaneAxis, type Brush } from "./seatGrid";
-import { DeskSymbol } from "../../../../components/SeatMap";
+import { DeskSymbol, seatMotions, type SeatMotion } from "../../../../components/SeatMap";
 import ClassroomGrid from "./ClassroomGrid";
 import ClassroomScene from "./ClassroomScene";
 import { roomState, roomTones } from "./roomState";
@@ -22,8 +23,10 @@ export default function SeatingWorkbench({ contestId, editing, projectionPath }:
   const { participants, participantsLoaded, participantsStale } = useContestAdmin();
   const openStudent = useOpenStudent();
   const [saved, setSaved] = useState<SeatPlan>();
-  const [grid, setGrid] = useState<SeatGrid>();
-  const history = useRef<SeatGrid[]>([]);
+  const [draft, setDraft] = useState<SeatPlan>();
+  const grid = draft?.grid;
+  const history = useRef<SeatPlan[]>([]);
+  const [motion, setMotion] = useState<SeatMotion>("glide");
   const [revision, reload] = useState(0);
   const [error, setError] = useState<"loadError" | "saveError" | "conflict" | "">("");
   const [mode, setMode] = useState<Mode>("layout");
@@ -53,12 +56,12 @@ export default function SeatingWorkbench({ contestId, editing, projectionPath }:
         if (!active) return;
         history.current = [];
         setSaved(plan);
-        setGrid(plan.grid);
+        setDraft(plan);
         setError("");
       } catch (failure) {
         if (!active) return;
         if ((failure as { status?: number }).status === 404) {
-          setGrid(undefined);
+          setDraft(undefined);
           setSaved(undefined);
         }
         setError("loadError");
@@ -73,17 +76,17 @@ export default function SeatingWorkbench({ contestId, editing, projectionPath }:
 
   const save = useCallback(async () => {
     if (pending.current) return pending.current;
-    if (!saved || !grid || grid === saved.grid) return;
+    if (!saved || !draft || draft === saved) return;
     setBusy(true);
-    pending.current = saveSeatPlan(contestId, { version: saved.version, grid })
-      .then(plan => { setSaved(plan); setGrid(plan.grid); setError(""); })
+    pending.current = saveSeatPlan(contestId, { ...draft, version: saved.version })
+      .then(plan => { setSaved(plan); setDraft(plan); setError(""); })
       .catch((failure: { status?: number }) => {
         const key = failure.status === 409 ? "conflict" : "saveError";
         setError(key);
         throw new Error(t(`seating.${key}`));
       }).finally(() => { pending.current = undefined; setBusy(false); });
     return pending.current;
-  }, [contestId, grid, saved, t]);
+  }, [contestId, draft, saved, t]);
   useExamBeforeLeave(editing ? save : undefined);
 
   const byId = new Map(participants.map(p => [String(p.userId), p]));
@@ -92,19 +95,25 @@ export default function SeatingWorkbench({ contestId, editing, projectionPath }:
   const ready = participantsLoaded && !participantsStale;
   const seatLabel = (r: number, c: number) => `${r + 1}-${c + 1}`;
   const dims = Array.from({ length: 40 }, (_, i) => ({ label: String(i + 1), value: String(i + 1) }));
-  const remember = () => {
-    if (grid) history.current = [...history.current.slice(-19), grid];
+  const changePlan = (next: SeatPlan) => {
+    if (!draft) return;
+    history.current = [...history.current.slice(-19), draft];
+    setDraft(next);
   };
   const changeGrid = (next: SeatGrid) => {
-    if (grid === next) return;
-    remember();
-    setGrid(next);
+    if (draft && grid !== next) changePlan({ ...draft, grid: next });
+  };
+  const doorOptions = (["none", "left", "right"] as const).map(side => ({
+    value: side, label: t(`seating.doorSide.${side}`),
+  }));
+  const changeDoor = (end: "front" | "rear", side: DoorSide) => {
+    if (draft) changePlan({ ...draft, doors: { front: "none", rear: "none", ...draft.doors, [end]: side } });
   };
   const undo = () => {
     const previous = history.current.pop();
     if (previous) {
-      setGrid(previous);
-      select([Math.min(row, previous.length - 1), Math.min(col, previous[0].length - 1)]);
+      setDraft(previous);
+      select([Math.min(row, previous.grid.length - 1), Math.min(col, previous.grid[0].length - 1)]);
     }
   };
   const resize = (rows: number, cols: number) => {
@@ -187,14 +196,14 @@ export default function SeatingWorkbench({ contestId, editing, projectionPath }:
               onClick={() => changeGrid(fillVacancies(grid, [...byId.keys()]))}><Shuffle /><span>{t("seating.auto")}</span></ToolbarSegment>}
             <ToolbarDivider />
             <ToolbarSegment className={styles.save} title={t("seating.save")} aria-label={t("seating.save")}
-              disabled={busy || saved?.grid === grid} onClick={() => void save().catch(() => {})}>
+              disabled={busy || saved === draft} onClick={() => void save().catch(() => {})}>
               <Save /><span>{t("seating.save")}</span>
             </ToolbarSegment>
           </>}
         </div>
       </ExamHeaderActions>
       <div className={styles.workspace}>
-        <ClassroomGrid grid={grid} fit={fit} reverse={reverse} busy={busy} tool={planning ? tool : undefined}
+        <ClassroomGrid grid={grid} doors={draft.doors} motion={motion} fit={fit} reverse={reverse} busy={busy} tool={planning ? tool : undefined}
           onLane={setLane} onPaint={area => changeGrid(paintArea(grid, area, tool))}>
           {!planning && <ClassroomScene grid={grid} roster={byId} selected={[row, col]} editing={editing} fit={fit}
             busy={busy} onPick={pick} reverse={reverse} matches={matches} onMove={move} />}
@@ -219,6 +228,13 @@ export default function SeatingWorkbench({ contestId, editing, projectionPath }:
                       onChange={v => resize(Number(v), grid[0].length)} />
                     <Select label={t("seating.columns")} value={String(grid[0].length)} options={dims} disabled={busy}
                       onChange={v => resize(grid.length, Number(v))} />
+                  </div>
+                  <div className={styles.dimensions}>
+                    {(["front", "rear"] as const).map(end =>
+                      <Select key={end} label={t(end === "front" ? "seating.frontDoor" : "seating.rearDoor")}
+                        value={doorInView(draft.doors?.[end] ?? "none", reverse)} options={doorOptions} disabled={busy}
+                        onChange={side => changeDoor(end, doorInView(side, reverse))} />
+                    )}
                   </div>
                   <div className={styles.presets}>
                     {layouts.map(layout => {
@@ -258,6 +274,10 @@ export default function SeatingWorkbench({ contestId, editing, projectionPath }:
                   <StatusIndicator {...roomTones[key]}>{t(`seating.states.${key}`)}</StatusIndicator><b>{counts.get(key)}</b>
                 </Button>
               )}
+            </div>
+            <div className={styles.fields}>
+              <Select label={t("seating.motionLabel")} value={motion} onChange={setMotion}
+                options={seatMotions.map(value => ({ value, label: t(`seating.motion.${value}`) }))} />
             </div>
           </>}
           {matches?.size === 0 && <p role="status">{t("seating.noMatch")}</p>}

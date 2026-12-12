@@ -160,14 +160,15 @@ test("every view preserves classroom geometry and only active proctor seats anim
     [null, null, null, null],
     ["", null, "3", "4"],
   ];
+  const doors = { front: "left", rear: "right" };
   const roster = ["林子晴", "周承翰", "張品妍", "Alexandra Montgomery"].map((display_name, i) => ({
     user_id: String(i + 1), display_name, exam_status: i === 2 ? "submitted" : "in_progress", violation_count: i === 1 ? 1 : 0,
   }));
   await page.route("**/api/v1/**", async route => {
     const url = route.request().url();
     const projection = grid.map(row => row.map(id => id ? roster[Number(id) - 1].display_name : id));
-    await route.fulfill({ json: url.includes("seat-plan") ? { grid, version: 1 }
-      : url.includes("seat-projection") ? { grid: projection, version: 1 }
+    await route.fulfill({ json: url.includes("seat-plan") ? { grid, doors, version: 1 }
+      : url.includes("seat-projection") ? { grid: projection, doors, version: 1 }
       : url.includes("participants") ? roster : [] });
   });
   const chart = page.getByLabel("教室配置圖", { exact: true });
@@ -211,8 +212,12 @@ test("every view preserves classroom geometry and only active proctor seats anim
       await page.getByRole("button", { name: "顯示全場" }).click();
       await page.getByRole("button", { name: "切換前後視角" }).click();
     }
+    await expect(chart.getByText("前門")).toHaveAttribute("data-side", "left");
+    await expect(chart.getByText("後門")).toHaveAttribute("data-side", "right");
     const layout = await geometry();
     const floor = await proportions();
+    expect(floor[1][1]).toEqual([100, 0, 50, 100]);
+    expect(floor[4][1]).toEqual([0, 100, 100, 50]);
     await page.getByRole("tab", { name: "安排考生" }).click();
     await expect(chart.locator("strong")).toHaveCount(4);
     expect(await geometry()).toEqual(layout);
@@ -228,13 +233,56 @@ test("every view preserves classroom geometry and only active proctor seats anim
     const animations = (node: Element) => node.getAnimations({ subtree: true }).length;
     await expect.poll(() => active.evaluate(animations)).toBe(1);
     expect(await submitted.evaluate(animations)).toBe(0);
+    const motion = page.getByRole("combobox", { name: "作答中動畫" });
+    for (const style of ["off", "breathe", "trace", "glide"]) {
+      await motion.selectOption(style);
+      await expect.poll(() => active.evaluate(animations)).toBe(style === "off" ? 0 : 1);
+      expect(await submitted.evaluate(animations)).toBe(0);
+    }
     await page.emulateMedia({ reducedMotion: "reduce" });
     await expect.poll(() => active.evaluate(animations)).toBe(0);
     await expect(active.getByRole("img", { name: "作答中" })).toBeVisible();
     await page.goto("/tests/browser/fixtures/exam-seating.html?demo=projection&view=seating");
     await expect(chart.locator("strong")).toHaveCount(4);
     expect(await proportions()).toEqual(floor);
+    await expect(chart.getByText("前門")).toHaveAttribute("data-side", "left");
+    await expect(chart.getByText("後門")).toHaveAttribute("data-side", "right");
     await expect(chart.locator("[data-status-tone]")).toHaveCount(0);
     await expect(chart.getByText("林子晴")).toBeVisible();
   }
+});
+
+test("a 60-seat classroom keeps both doors and targets the right desk next to a narrow aisle", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  const grid = Array.from({ length: 6 }, () => ["", "", "", null, "", "", "", "", null, "", "", ""]);
+  let plan = { version: 1, grid };
+  await page.route("**/api/v1/**", async route => {
+    if (route.request().method() === "PUT") plan = { ...route.request().postDataJSON(), version: 2 };
+    await route.fulfill({ json: route.request().url().includes("seat-plan") ? plan : [] });
+  });
+  await page.goto("/tests/browser/fixtures/exam-seating.html");
+  const chart = page.getByLabel("教室配置圖", { exact: true });
+  const front = page.getByRole("combobox", { name: "前門" });
+  const rear = page.getByRole("combobox", { name: "後門" });
+  await front.selectOption("left");
+  await rear.selectOption("right");
+  await page.getByRole("button", { name: "復原上一步" }).click();
+  await expect(chart.getByText("後門")).toHaveCount(0);
+  await rear.selectOption("right");
+  await expect(chart.locator('[data-type="desks"]')).toHaveCount(60);
+  await page.getByRole("button", { name: "停用", exact: true }).click();
+  const desk = chart.locator("#room-cell-1-5");
+  await desk.click({ position: { x: 3, y: 20 } });
+  await expect(desk).toHaveAttribute("data-type", "blocked");
+  await expect(chart.locator("#room-cell-1-4")).toHaveAttribute("data-type", "aisle");
+  await page.getByRole("button", { name: "切換前後視角" }).click();
+  await expect(front).toHaveValue("right");
+  await expect(chart.getByText("前門")).toHaveAttribute("data-side", "right");
+  await expect(chart.getByText("後門")).toHaveAttribute("data-side", "left");
+  await page.getByRole("button", { name: "儲存座位表" }).click();
+  await expect(page.getByRole("button", { name: "儲存座位表" })).toBeDisabled();
+  await page.reload();
+  await expect(front).toHaveValue("left");
+  await expect(rear).toHaveValue("right");
+  await expect(desk).toHaveAttribute("data-type", "blocked");
 });
