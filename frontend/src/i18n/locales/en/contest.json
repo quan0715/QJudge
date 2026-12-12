@@ -1,4 +1,146 @@
 {
+  "studentWorkspace": {
+    "answered": "{{count}} / {{total}} answered",
+    "passed": "{{count}} / {{total}} passed",
+    "questions": "Questions",
+    "handIn": {
+      "title": "Hand in",
+      "unanswered": "Unanswered",
+      "marked": "Flagged",
+      "cancel": "Back to exam",
+      "confirm": "Confirm hand-in",
+      "failed": "Hand-in failed",
+      "submitting": "Handing in…"
+    },
+    "preview": "Preview",
+    "back": "Back to classroom",
+    "backSettings": "Back to exam settings",
+    "qr": "My QR code",
+    "settings": "Settings",
+    "info": "Exam information",
+    "replay": "Replay walkthrough",
+    "question": "Question {{label}}",
+    "points": "{{points}} points",
+    "retry": "Retry",
+    "saveFailed": "Save failed",
+    "language": "Language",
+    "editorSettings": "Editor settings",
+    "fontSize": "Font size",
+    "tabSize": "Tab size",
+    "examSettings": "Exam settings",
+    "programmingLanguage": "Programming language",
+    "lightMode": "Switch to light mode",
+    "darkMode": "Switch to dark mode",
+    "help": "Interface guide",
+    "resizeStatement": "Resize the question pane",
+    "resizeOutput": "Resize the test pane",
+    "coding": {
+      "test": "Test",
+      "submit": "Submit",
+      "cases": "Cases",
+      "results": "Results",
+      "records": "Submissions",
+      "pending": "A submission is still being judged",
+      "again": "Submit again?",
+      "confirm": "Confirm submission",
+      "input": "Input",
+      "expected": "Expected output",
+      "actual": "Your output",
+      "add": "Add case",
+      "remove": "Delete case",
+      "judging": "Judging",
+      "output": "Output",
+      "status": "Result",
+      "case": "Case {{index}}"
+    },
+    "tour": {
+      "clock": "Check the time remaining and deadline",
+      "hand-in": "Review unanswered and flagged questions before handing in",
+      "questions": "Choose a question to open it",
+      "paper": "Read the question and enter your answer",
+      "coding": "Test your code, submit it and review the verdict",
+      "rail": "Open exam information, standings, and the language and editor settings",
+      "tools": "Switch dark mode and language, or replay this tour"
+    },
+    "deadline": "Due {{time}}",
+    "answer": "Answer",
+    "overview": {
+      "downloadReport": "Download report",
+      "downloadProof": "Download hand-in proof",
+      "sections": {
+        "submissions": "Submissions",
+        "receipt": "Hand-in record",
+        "announcements": "Announcements"
+      },
+      "info": {
+        "title": "Exam details",
+        "date": "Date",
+        "time": "Time",
+        "duration": "Duration",
+        "hours": "h",
+        "minutes": "min",
+        "format": "Format",
+        "coding": "Coding",
+        "paper": "Written",
+        "monitoring": "Proctored",
+        "fullscreen": "Full screen",
+        "rejoin": "Re-entry",
+        "yes": "Yes",
+        "no": "No",
+        "checkIn": "Check-in",
+        "checkedIn": "Checked in",
+        "notCheckedIn": "Not checked in",
+        "admission": "Admission card",
+        "admissionQr": "Admission QR"
+      },
+      "results": {
+        "average": "Class average",
+        "gap": "Against average",
+        "solved": "Solved",
+        "full": "Full marks",
+        "distribution": "Class score distribution",
+        "perQuestion": "Per question",
+        "you": "You",
+        "median": "Median",
+        "total": "Total"
+      },
+      "questions": {
+        "full": "Full marks",
+        "accepted": "Accepted",
+        "partial": "Partial",
+        "zero": "No score",
+        "attempted": "Not accepted",
+        "unanswered": "Unanswered",
+        "answered": "Answered"
+      },
+      "receipt": {
+        "checkIn": "Check-in",
+        "start": "Started",
+        "handIn": "Handed in",
+        "checkOut": "Check-out",
+        "done": "Done",
+        "answers": "Answers",
+        "answered": "Answered",
+        "spent": "Time spent"
+      }
+    },
+    "startsAt": "Starts at {{time}}",
+    "page": {
+      "bar": "Exam page",
+      "openReport": "View report",
+      "startsIn": "Starts in",
+      "timeLeft": "Time left",
+      "examNotes": "Exam notes",
+      "sections": "Sections",
+      "score": "Score",
+      "yourScore": "Your score",
+      "classAverage": "Class average",
+      "yourTotal": "Your total",
+      "questionShares": "Score by question",
+      "questionCompare": "Each question vs the class",
+      "tipYou": "Your score"
+    }
+  },
   "examWorkspace": {
     "publish": {
       "retract": "Unpublish",
@@ -3108,6 +3250,15 @@
       "clarifications": "Announcements & appeals",
       "records": "Answer records",
       "rules": "Rules"
+    },
+    "appeal": {
+      "create": "Appeal",
+      "view": "View appeal"
+    },
+    "scorePolicy": {
+      "excluded": "Not scored",
+      "fullMarks": "Full marks given",
+      "redistribute": "Points redistributed"
     }
   },
   "studentStatus": {
@@ -3452,7 +3603,9 @@
     "refreshList": "Refresh appeals",
     "empty": "No grade appeals yet.",
     "lastMessage": "Last message",
-    "view": "View appeal"
+    "view": "View appeal",
+    "markOpen": "Appeal open",
+    "markClosed": "Appeal closed"
   },
   "countdown": {
     "label": "Countdown",
@@ -3551,21 +3704,6 @@
   "workspace": {
     "loading": "Loading exam",
     "retry": "Retry",
-    "header": {
-      "back": "Back to course",
-      "expandList": "Expand question list",
-      "collapseList": "Collapse question list",
-      "fallbackTitle": "Exam",
-      "previewMode": "Trial run",
-      "previewNotSaved": "Answers are not saved"
-    },
-    "rail": {
-      "overview": "Overview",
-      "questions": "Questions",
-      "announcements": "Announcements",
-      "review": "Answer content",
-      "standings": "Standings"
-    },
     "questionList": {
       "title": "Questions",
       "count_one": "{{count}} question",
@@ -3611,39 +3749,10 @@
       "timeProgress": "Exam time progress",
       "itemProgress": "{{done}} / {{total}} questions"
     },
-    "announcements": {
-      "title": "Announcements",
-      "description": "Notices posted during the exam appear here.",
-      "loading": "Loading announcements",
-      "failed": "Could not load announcements",
-      "empty": "No announcements yet"
-    },
-    "review": {
-      "title": "Answer content",
-      "codingSummary": "{{answered}} of {{total}} accepted. Expand a problem to see its submissions and results.",
-      "paperSummary": "{{answered}} of {{total}} answered. Answered does not mean saved on the server.",
-      "emptyTitle": "Not answering yet",
-      "emptyDescription": "Each question's status appears once you start answering.",
-      "questionTitle": "Question {{label}}",
-      "points": "pts",
-      "submissionCount_one": "{{count}} submission",
-      "submissionCount_other": "{{count}} submissions",
-      "resume": "Continue",
-      "resumeLabel": "Continue: {{title}}",
-      "noSubmissions": "No submissions yet. Results appear here after you test or submit.",
-      "recordsDescription": "Your answer records, scores and feedback appear here.",
-      "published": "Results published",
-      "unpublished": "Results unpublished"
-    },
     "standings": {
       "title": "Standings",
-      "description": "Ranked by score, solved problems, then penalty time.",
-      "refresh": "Refresh",
-      "refreshing": "Refreshing",
-      "loading": "Loading standings",
       "failed": "Could not load standings",
       "empty": "No rankings yet",
-      "emptyDescription": "Students appear here once a submission is accepted.",
       "rank": "Rank",
       "student": "Student",
       "solved": "Solved",
@@ -3680,20 +3789,10 @@
       "noteSelect": "Select a question number to go back to it. You can't change your answers after handing in."
     },
     "tour": {
-      "helpLabel": "Help: guided tour",
       "next": "Next",
       "previous": "Previous",
       "done": "Done",
-      "close": "Close tour",
-      "overview": "View exam information and rules here. Actions to start, resume, or submit the exam appear in the overview as appropriate for its current status.",
-      "questions": "Open the answering workspace and question list here. After the tour, choose the question you want to answer.",
-      "listTitle": "Question list",
-      "list": "Expand or collapse the question list with this button. Use the list to switch questions and check their status; collapse it for more answering space.",
-      "answerTitle": "Answering workspace",
-      "codingAnswer": "Read the problem, then write your code in the editor. After testing, submit your code and check the judging result. Running a test does not submit your solution.",
-      "paperAnswer": "Read the question and select or enter your answer. Check the save status before switching questions, and use Answer review to check your work before submitting the exam.",
-      "review": "Check each question’s answer status and available answer records here. Look for anything you missed before submitting the exam.",
-      "standings": "When the scoreboard is available, view rankings and scores here. The information shown depends on the contest settings."
+      "close": "Close tour"
     }
   }
 }

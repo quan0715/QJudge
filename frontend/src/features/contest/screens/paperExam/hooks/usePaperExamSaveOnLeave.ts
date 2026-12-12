@@ -93,20 +93,15 @@ export function usePaperExamSaveOnLeave({
   const flushAll = useCallback(async () => {
     const dirtyIds = Array.from(dirtySetRef.current);
     if (dirtyIds.length === 0) return;
-    dirtySetRef.current.clear();
-
     setSaveStatus("saving");
     try {
-      await Promise.all(dirtyIds.map((id) => saveQuestion(id)));
-      for (const id of dirtyIds) {
-        dirtySetRef.current.delete(id);
-      }
+      await Promise.all(dirtyIds.map(saveIfDirty));
       setSaveStatus("saved");
     } catch (error) {
       setSaveStatus("error");
       throw error;
     }
-  }, [saveQuestion]);
+  }, [saveIfDirty]);
 
   // Register beforeunload and visibilitychange
   useEffect(() => {

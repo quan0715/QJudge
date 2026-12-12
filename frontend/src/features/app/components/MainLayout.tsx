@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Outlet, useLocation, useOutletContext } from "react-router-dom";
 import { Content } from "@carbon/react";
 import { WorkspaceShell } from "@/features/chatbot/components/workspace/WorkspaceShell";
-import { ExamWorkspaceShell } from "@/features/contest/components/layout/ExamWorkspaceShell";
+import { StudentExamWorkspace } from "@/features/contest/components/workspace/StudentExamWorkspace";
 import styles from "./MainLayout.module.scss";
 
 const MainLayout = ({ children }: { children?: ReactNode }) => {
@@ -11,8 +11,8 @@ const MainLayout = ({ children }: { children?: ReactNode }) => {
   const content = children ?? <Outlet context={outletContext} />;
   const isChatPage = location.pathname.startsWith("/chat");
 
-  const examRoute = /^\/classrooms\/[^/]+\/contest\/[^/]+(\/solve(?:\/[^/]+)?)?\/?$/.exec(location.pathname);
-  if (examRoute) return <ExamWorkspaceShell key={examRoute[1] ? "solve" : "overview"} dashboard={!examRoute[1]}>{content}</ExamWorkspaceShell>;
+  const examRoute = /^\/classrooms\/[^/]+\/contest\/[^/]+(\/solve(?:\/[^/]+)?|\/report)?\/?$/.exec(location.pathname);
+  if (examRoute) return <StudentExamWorkspace>{content}</StudentExamWorkspace>;
   const isClassroomDetail = /^\/classrooms\/[^/]+\/?$/.test(location.pathname);
 
   return (

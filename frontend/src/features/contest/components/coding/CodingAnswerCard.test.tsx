@@ -1,0 +1,109 @@
+import { fireEvent, render, screen } from "@testing-library/react";
+import { beforeEach, expect, it, vi } from "vitest";
+import type { CodingProblemDetail } from "@/core/entities/problem.entity";
+import { CodingAnswerCard } from "./CodingAnswerCard";
+import { ExamSettingsProvider } from "../workspace/ExamSettings";
+import { ExamSettingsPanel } from "../workspace/ExamSettingsPanel";
+const state = vi.hoisted(() => ({ user:"alice", execute:vi.fn(), hasPendingSubmission:false, result:null as unknown }));
+vi.mock("@/features/auth/contexts/AuthContext", () => ({ useAuth: () => ({user:{id:state.user}}) }));
+vi.mock("@/features/auth/hooks/useUserPreferences", () => ({ useUserPreferences: () => ({editorFontSize:14, editorTabSize:4, updateEditorSettings:vi.fn()}) }));
+vi.mock("@/features/problems/hooks/useSubmission", () => ({useSubmission: () => ({
+  executionState: {type:"submit",status:state.result ? "complete":"idle",result:state.result}, execute:state.execute,
+  hasPendingSubmission:state.hasPendingSubmission, showing:0,
+})}));
+vi.mock("@/features/problems/contexts/useJudgeQueue", () => ({useWatchProblem:vi.fn()}));
+vi.mock("@/shared/contexts/ToastContext", () => ({useToast:() => ({showToast:vi.fn()})}));
+vi.mock("@/shared/ui/editor/QJudgeEditor", () => ({QJudgeEditor: ({value,onChange}:{value:string;onChange:(value:string)=>void}) =>
+  <textarea aria-label="Code" value={value} onChange={e => onChange(e.target.value)} />}));
+const problem: CodingProblemDetail = {id:"p1",title:"Lab",description:"Sort numbers",difficulty:"easy",tags:[],isSolved:false,
+  languageConfigs:["cpp","python"].map(language => ({language,templateCode:"template",isEnabled:true})),testCases:[]};
+const props = {problem, problemLabel:"A",contestId:"c",renderSubmissions:() => <div>Records</div>};
+beforeEach(() => {
+  const storage = new Map<string,string>();
+  vi.mocked(localStorage.getItem).mockImplementation(key => storage.get(key) ?? null);
+  vi.mocked(localStorage.setItem).mockImplementation((key,v) => {storage.set(key,v);});
+  state.user="alice"; state.result=null; state.hasPendingSubmission=false; state.execute.mockReset();
+});
+it("renders the statement and the editor", () => {
+  render(<CodingAnswerCard {...props} />); expect(screen.getByText("Sort numbers")).toBeVisible();
+  expect(screen.getByRole("textbox",{name:"Code"})).toBeVisible();
+});
+it("leaves the language and editor settings to the exam settings panel", () => {
+  render(<CodingAnswerCard {...props} />);
+  expect(screen.queryByRole("combobox",{name:"程式語言"})).toBeNull();
+  expect(screen.queryByRole("button",{name:"編輯器設定"})).toBeNull();
+});
+it("changes language from the exam settings panel", () => {
+  render(<ExamSettingsProvider><CodingAnswerCard {...props} /><ExamSettingsPanel /></ExamSettingsProvider>);
+  const select=screen.getByRole("combobox",{name:"程式語言"}); expect(select).toHaveValue("cpp");
+  fireEvent.change(select,{target:{value:"python"}}); expect(select).toHaveValue("python");
+});
+it("puts an icon on test and submit", () => {
+  render(<CodingAnswerCard {...props} />);
+  for (const name of ["測試","提交"]) expect(screen.getByRole("button",{name}).querySelector("svg")).not.toBeNull();
+});
+it("keeps a draft per problem when switching", () => {
+  const view=render(<CodingAnswerCard {...props} />); fireEvent.change(screen.getByLabelText("Code"),{target:{value:"draft"}});
+  view.rerender(<CodingAnswerCard {...props} problem={{...problem,id:"p2"}} />); expect(screen.getByLabelText("Code")).toHaveValue("template");
+  view.rerender(<CodingAnswerCard {...props} />); expect(screen.getByLabelText("Code")).toHaveValue("draft");
+});
+it("does not show the previous account's draft", () => {
+  const view=render(<CodingAnswerCard {...props} />); fireEvent.change(screen.getByLabelText("Code"),{target:{value:"secret"}});
+  state.user="bob"; view.rerender(<CodingAnswerCard {...props} />); expect(screen.getByLabelText("Code")).toHaveValue("template");
+});
+it("disables copying when proctored", () => {
+  render(<CodingAnswerCard {...props} disableCopy />); expect(fireEvent.copy(screen.getByText("Sort numbers"))).toBe(false);
+});
+it("runs samples and shows the result tab", () => {
+  render(<CodingAnswerCard {...props} />); fireEvent.click(screen.getByRole("button", {name:"測試"}));
+  expect(state.execute).toHaveBeenCalledWith("test"); expect(screen.getByRole("tab", {name:"結果",selected:true})).toBeVisible();
+});
+it("submits and reports accepted", () => {
+  const onAccepted=vi.fn(); const view=render(<CodingAnswerCard {...props} onAccepted={onAccepted} />);
+  fireEvent.click(screen.getByRole("button",{name:"提交"})); expect(state.execute).toHaveBeenCalledWith("submit");
+  state.result={type:"submit",status:"AC",passed:1,total:1}; view.rerender(<CodingAnswerCard {...props} onAccepted={onAccepted} />);
+  expect(onAccepted).toHaveBeenCalledWith("p1");
+});
+it("asks before resubmitting while judging", () => {
+  state.hasPendingSubmission=true; render(<CodingAnswerCard {...props} />);
+  fireEvent.click(screen.getByRole("button",{name:"提交"})); expect(screen.getByRole("dialog")).toBeVisible();
+  expect(state.execute).not.toHaveBeenCalled(); fireEvent.click(screen.getByRole("button",{name:"確定提交"}));
+  expect(state.execute).toHaveBeenCalledWith("submit");
+});
+it("hides submit in test-only mode", () => {
+  render(<CodingAnswerCard {...props} testOnly />); expect(screen.queryByRole("button",{name:"提交"})).toBeNull();
+  expect(screen.getByRole("button",{name:"測試"})).toBeEnabled();
+});
+it("disables test and submit when submission is closed", () => {
+  render(<CodingAnswerCard {...props} submissionDisabled />);
+  for(const name of ["測試","提交"]) expect(screen.getByRole("button",{name})).toBeDisabled();
+});
+it("shows the submission records tab", () => {
+  render(<CodingAnswerCard {...props} />); fireEvent.click(screen.getByRole("tab",{name:"提交紀錄"}));
+  expect(screen.getByRole("tabpanel")).toHaveTextContent("Records");
+});
+
+it("shows the configured memory limit in megabytes", () => {
+  render(<CodingAnswerCard {...props} problem={{ ...problem, memoryLimit: 128 }} />);
+  expect(screen.getByText(/128 MB/)).toBeVisible();
+});
+
+it("resizes the statement and the test area with the same separator the paper answer uses",()=>{
+  render(<CodingAnswerCard {...props} />);
+  const wide=screen.getByRole("separator",{name:"調整題目區寬度"});
+  expect(wide).toHaveAttribute("aria-orientation","vertical");
+  fireEvent.keyDown(wide,{key:"ArrowRight"});
+  expect(Number(wide.getAttribute("aria-valuenow"))).toBe(52);
+  const tall=screen.getByRole("separator",{name:"調整測試區高度"});
+  expect(tall).toHaveAttribute("aria-orientation","horizontal");
+  const before=Number(tall.getAttribute("aria-valuenow"));
+  fireEvent.keyDown(tall,{key:"ArrowUp"});
+  expect(Number(tall.getAttribute("aria-valuenow"))).toBeLessThan(before);
+  expect(screen.getByLabelText("Code")).toBeVisible();
+});
+
+it("keeps test and submit with the output they produce, on the output's tab line", () => {
+  render(<CodingAnswerCard {...props} />);
+  const line = screen.getByRole("tablist", { name: "執行輸出" }).parentElement as HTMLElement;
+  for (const name of ["測試","提交"]) expect(line.contains(screen.getByRole("button",{name}))).toBe(true);
+});

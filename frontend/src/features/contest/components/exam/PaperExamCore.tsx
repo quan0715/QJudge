@@ -41,6 +41,7 @@ function useScrollDirection(ref: React.RefObject<HTMLElement | null>) {
 
 interface PaperExamCoreProps {
   workbench?: boolean;
+  renderHeader?: (item: ExamItem, index: number, select: (index: number) => void) => React.ReactNode;
   items: ExamItem[];
   answeredIds: Set<string>;
   markedIds?: Set<string>;
@@ -68,6 +69,7 @@ export const PaperExamCore: React.FC<PaperExamCoreProps> = ({
   overviewLabel,
   onSelectOverview,
   renderItem,
+  renderHeader,
   styles,
   syncIndex,
   onActiveIndexChange,
@@ -265,7 +267,7 @@ export const PaperExamCore: React.FC<PaperExamCoreProps> = ({
     );
     if (workbench) {
       return <div className={styles.singleContent}>
-        {renderItem(item, effectiveActiveIndex, "single", navigation)}
+        {renderItem(item, effectiveActiveIndex, "single", renderHeader ? undefined : navigation)}
       </div>;
     }
     return (
@@ -301,6 +303,7 @@ export const PaperExamCore: React.FC<PaperExamCoreProps> = ({
 
   return (
     <div className={styles.container} data-external-navigator={externalNavigator}>
+      {renderHeader && items[effectiveActiveIndex] && renderHeader(items[effectiveActiveIndex], effectiveActiveIndex, handleSetActiveIndex)}
       {showToolbar && (
         <div className={`${styles.toolbar} ${toolbarVisible ? "" : styles.toolbarHidden}`}>
           <div className={styles.toolbarLeft}>{toolbarLeft}</div>

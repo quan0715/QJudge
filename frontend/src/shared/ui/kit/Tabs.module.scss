@@ -11,6 +11,14 @@
   }
 }
 
+/* Held at the far end and as tall as the line, whatever else is on it. */
+.trail {
+  display: flex;
+  align-items: stretch;
+  align-self: stretch;
+  margin-inline-start: auto;
+}
+
 .tabs {
   display: flex;
   flex-wrap: wrap;

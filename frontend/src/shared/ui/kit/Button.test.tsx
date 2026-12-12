@@ -15,3 +15,10 @@ it("does not fire clicks while disabled", () => {
   fireEvent.click(screen.getByRole("button", { name: "發布" }));
   expect(onClick).not.toHaveBeenCalled();
 });
+
+it("offers a large text button for a row's one action", () => {
+  render(<Button kind="text" size="lg">進入考試</Button>);
+  const button = screen.getByRole("button", { name: "進入考試" });
+  expect(button).toHaveAttribute("data-kind", "text");
+  expect(button).toHaveAttribute("data-size", "lg");
+});

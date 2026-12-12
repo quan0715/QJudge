@@ -1,0 +1,75 @@
+.root {
+  /* The visually hidden label is absolute: it must stay inside its own row or it stretches the page. */
+  position: relative;
+  border-bottom: 1px solid var(--qj-border);
+}
+
+/* The summary is a grid its caller lays out; the chevron takes the first track. */
+.summary {
+  display: flex;
+  align-items: center;
+  gap: var(--qj-space-3);
+  width: 100%;
+  min-height: 56px;
+  box-sizing: border-box;
+  padding: var(--qj-space-3) var(--qj-space-4) var(--qj-space-3) var(--qj-space-3);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--qj-text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: background-color 110ms ease;
+
+  &:not([data-static]):hover {
+    background: var(--qj-surface-hover);
+  }
+
+  &:not([data-static]):hover .chevron {
+    color: var(--qj-text);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--qj-focus);
+    outline-offset: -2px;
+  }
+
+  &[data-static] {
+    cursor: default;
+  }
+
+  > :last-child {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+.chevron,
+.chevronSpace {
+  flex: none;
+  width: 16px;
+}
+
+.chevron {
+  color: var(--qj-text-secondary);
+  transition: transform 150ms ease;
+
+  .root[data-open] & {
+    transform: rotate(180deg);
+  }
+}
+
+.panel {
+  padding: var(--qj-space-4) var(--qj-space-4) var(--qj-space-5) calc(var(--qj-space-3) * 2 + 16px);
+  border-top: 1px solid var(--qj-border);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

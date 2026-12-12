@@ -96,16 +96,19 @@ describe("StudentExamsPanel", () => {
   it("running row has 進入考試 that calls onEnterExam", () => {
     const props = renderPanel(classroomWith());
     const card = rowOf("期中考 程式題");
-    expect(card).toHaveAttribute("data-exam-focus", "");
-    expect(card).toHaveAttribute("data-tone", "running");
-    fireEvent.click(within(card).getByRole("button", { name: "進入考試" }));
+    expect(card).toHaveAttribute("data-highlight", "true");
+    expect(card).toHaveTextContent("截止");
+    const enter = within(card).getByRole("button", { name: "進入考試" });
+    expect(enter).toHaveAttribute("data-kind", "text");
+    expect(enter.querySelector("svg")).not.toBeNull();
+    fireEvent.click(enter);
     expect(props.onEnterExam).toHaveBeenCalledWith("r1");
     expect(props.onPreviewExam).not.toHaveBeenCalled();
   });
 
-  it("opens preview modal when clicking running focus card", () => {
+  it("opens the preview when clicking a running exam's title", () => {
     const props = renderPanel(classroomWith());
-    fireEvent.click(rowOf("期中考 程式題"));
+    fireEvent.click(screen.getByRole("button", { name: "期中考 程式題" }));
     expect(props.onPreviewExam).toHaveBeenCalledWith(running);
   });
 
@@ -121,6 +124,15 @@ describe("StudentExamsPanel", () => {
     const row = rowOf("小考 4");
     expect(within(row).getByText("未開始")).toBeInTheDocument();
     expect(row).toHaveTextContent("紙本");
+    expect(row).toHaveTextContent("開始");
+    expect(row).not.toHaveAttribute("data-highlight");
+  });
+
+  it("lays running and upcoming exams out as the same list rows as ended ones", () => {
+    renderPanel(classroomWith({ contests: [running, upcomingPaper, ended] }));
+    for (const name of ["期中考 程式題", "小考 4", "作業 5"]) {
+      expect(rowOf(name)).not.toHaveAttribute("data-exam-focus");
+    }
   });
 
   it("ended row shows red-pen score / max when results are published", () => {

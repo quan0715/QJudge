@@ -6,6 +6,7 @@ import RuntimeRouteWrapper from "./components/layout/RuntimeRouteWrapper";
 import { ContestProvider } from "./contexts/ContestContext";
 
 const ContestDashboardScreen = lazy(() => import("./screens/ContestDashboardScreen"));
+const ContestReportScreen = lazy(() => import("./screens/ContestReportScreen"));
 const ContestSolveScreen = lazy(() => import("./screens/ContestSolveScreen"));
 const ExamWorkspaceScreen = lazy(() => import("./screens/exam/ExamWorkspaceScreen"));
 const AttendanceProjectionScreen = lazy(() => import("./screens/admin/attendance/AttendanceProjectionScreen"));
@@ -29,6 +30,14 @@ export const classroomContestRouteChildren = (
       element={
         <RouteLoadingBoundary>
           <ContestDashboardScreen />
+        </RouteLoadingBoundary>
+      }
+    />
+    <Route
+      path="report"
+      element={
+        <RouteLoadingBoundary>
+          <ContestReportScreen />
         </RouteLoadingBoundary>
       }
     />

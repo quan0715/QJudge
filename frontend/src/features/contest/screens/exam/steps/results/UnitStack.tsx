@@ -23,6 +23,8 @@ type UnitStackProps = {
   label: string;
   /** What the highlighted block's column holds, given its index and how many share it. */
   columnNote?(column: number, count: number): string;
+  /** For a student: other blocks are plain grey shapes with no name or focus; only the highlighted one is named. */
+  anonymous?: boolean;
 };
 
 const WIDTH = 820;
@@ -37,7 +39,7 @@ const MAX_BLOCK = 40;
 const x = (rate: number) => LEFT + Math.max(0, Math.min(1, rate)) * (RIGHT - LEFT);
 
 /** One rounded block per student, stacked in score columns; the colours already split the class, so no pass line is drawn. */
-export function UnitStack({ items, step, ticks, average, highlight, selectedColumn, onHover, onSelectColumn, label, columnNote }: UnitStackProps) {
+export function UnitStack({ items, step, ticks, average, highlight, selectedColumn, onHover, onSelectColumn, label, columnNote, anonymous = false }: UnitStackProps) {
   const placed = useMemo(() => stackColumns(items, step), [items, step]);
   const columns = Math.round(1 / step);
   const columnWidth = (RIGHT - LEFT) / columns;
@@ -57,7 +59,7 @@ export function UnitStack({ items, step, ticks, average, highlight, selectedColu
     return byColumn;
   }, [placed]);
   const split = Boolean(average) && onAverage;
-  const dim = !split && highlight !== null && placed.has(highlight);
+  const dim = !anonymous && !split && highlight !== null && placed.has(highlight);
 
   function pickColumn(column: number) {
     onSelectColumn(column === selectedColumn ? null : column);
@@ -77,7 +79,7 @@ export function UnitStack({ items, step, ticks, average, highlight, selectedColu
 
   const tipItem = highlight === null ? undefined : items.find((item) => item.id === highlight);
   const tipSpot = tipItem && placed.get(tipItem.id);
-  const tip = split || !tipItem || !tipSpot ? null : {
+  const tip = anonymous || split || !tipItem || !tipSpot ? null : {
     item: tipItem, column: tipSpot.column,
     count: counts.get(tipSpot.column) ?? 0,
     x: LEFT + (tipSpot.column + 0.5) * columnWidth,
@@ -94,7 +96,7 @@ export function UnitStack({ items, step, ticks, average, highlight, selectedColu
   return (
     <div role="figure" aria-label={label} className={styles.figure}>
       {/* A click on the blank plot lets go of the picked column; blocks stop their own clicks. */}
-      <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className={styles.chart} data-dim={dim || undefined} data-split={split || undefined}
+      <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className={styles.chart} data-dim={dim || undefined} data-split={split || undefined} data-anonymous={anonymous || undefined}
         onClick={() => { if (selectedColumn !== null) onSelectColumn(null); }}>
         {[0.25, 0.5, 0.75, 1].map((share) => {
           const y = BASE - (BASE - TOP) * share;
@@ -137,6 +139,16 @@ export function UnitStack({ items, step, ticks, average, highlight, selectedColu
           const left = LEFT + spot.column * columnWidth + (columnWidth - blockWidth) / 2;
           const top = BASE - (spot.level + 1) * pitch + gap - 1;
           const attention = needsAttention(item.rate);
+          if (anonymous) {
+            const own = item.id === highlight;
+            return (
+              <g key={item.id} className={styles.unit} data-hl={own || undefined} data-grade={gradeBand(item.rate)} role={own ? "img" : undefined}
+                aria-label={own ? item.title : undefined} aria-hidden={own ? undefined : true}
+                style={{ transform: `translate(${left}px, ${top}px)`, "--column": spot.column, "--level": spot.level } as CSSProperties}>
+                <g className={styles.rise}><rect width={blockWidth} height={block} rx={radius} /></g>
+              </g>
+            );
+          }
           return (
             <g key={item.id} role="button" tabIndex={0} aria-label={item.title} className={styles.unit}
               style={{ transform: `translate(${left}px, ${top}px)`, "--column": spot.column, "--level": spot.level } as CSSProperties}

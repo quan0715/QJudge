@@ -2,40 +2,31 @@ import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import type { FC, ReactNode } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import {
-  Button,
-  Tag,
-  Loading,
-  Modal,
-} from "@carbon/react";
-import { SendFilled } from "@carbon/icons-react";
+import { Button, SkeletonBlock } from "@/shared/ui/kit";
+import { PaperCardHeader } from "../../components/workspace/ExamCardHeader";
+import { useRegisterExamHandIn } from "../../components/workspace/ExamHandIn";
+import { CodingAnswerCard } from "../../components/coding/CodingAnswerCard";
+import { CodingStatement } from "../../components/coding/CodingStatement";
 import { getContest } from "@/infrastructure/api/repositories";
 import { getExamPaper } from "@/infrastructure/api/repositories/examPaper.repository";
 import { getContestProblem } from "@/infrastructure/api/repositories/contestProblems.repository";
 import { exitFullscreen, isFullscreen } from "@/infrastructure/browser/fullscreen";
-import { usePageHeaderActions } from "@/features/app/contexts/PageHeaderActionsContext";
 import {
   getClassroomContestAdminPath,
   getExamPreviewReceiptPath,
 } from "@/features/contest/domain/contestRoutePolicy";
-import { ProblemPreview, ProblemHeaderCard } from "@/shared/ui/problem";
 import { useCodingRuntimeNavigator } from "@/features/contest/hooks/useCodingRuntimeNavigator";
-import { formatScore } from "@/shared/utils/scoreFormat";
 import { buildPaperQuestionLabels } from "@/features/contest/domain/paperQuestionLabels";
 import { buildQuestionPresentationById } from "../../components/exam/questionPresentation";
-import { ProblemFullPageSolve } from "@/features/problems/components/solve/editorview/ProblemFullPageSolve";
 import ContestProblemSubmissions from "../../components/solver/submissions/ContestProblemSubmissions";
 import { ExamQuestionCard } from "../../components/exam/ExamQuestionCard";
 import { PaperExamCore } from "../../components/exam/PaperExamCore";
-import { HandInCheck } from "../../components/exam/HandInCheck";
-import type { ExamResultTile } from "../../components/exam/ExamAnswerTiles";
 import type { ExamItem } from "../../types/exam.types";
 import type { ExamPaperSection, ExamQuestion } from "@/core/entities/contest.entity";
 import type { ContestDetail } from "@/core/entities/contest.entity";
 import type { CodingProblemDetail } from "@/core/entities/problem.entity";
 import styles from "./StudentExamDemoScreen.module.scss";
 import workbenchStyles from "../paperExam/PaperExamAnswering.module.scss";
-import { CodingQuestionStepper } from "../../components/layout/CodingQuestionStepper";
 
 // The preview keeps its own answered marks; judging states are not shown here.
 const PREVIEW_JUDGE_STATUSES = {};
@@ -44,7 +35,6 @@ const StudentExamDemoScreen: FC = () => {
   const { t } = useTranslation("contest");
   const navigate = useNavigate();
   const { contestId, classroomId } = useParams<{ contestId: string; classroomId: string }>();
-  const setPageHeaderActions = usePageHeaderActions();
 
   const [contestState, setContestState] = useState<{
     id: string;
@@ -71,7 +61,6 @@ const StudentExamDemoScreen: FC = () => {
   const [answers, setAnswers] = useState<Record<string, unknown>>({});
   const [markedIds, setMarkedIds] = useState<Set<string>>(() => new Set());
   const [syncQuestionId, setSyncQuestionId] = useState<string | null>(null);
-  const [showSubmitReview, setShowSubmitReview] = useState(false);
   const [problemDetails, setProblemDetails] = useState<Record<string, CodingProblemDetail>>({});
   const [selectedCodingProblemId, setSelectedCodingProblemId] = useState<string | null>(null);
   const loadingProblemIdsRef = useRef<Set<string>>(new Set());
@@ -200,16 +189,6 @@ const StudentExamDemoScreen: FC = () => {
     navigate("/classrooms");
   }, [navigate, classroomId, contestId]);
 
-  const handleConfirmSubmit = useCallback(async () => {
-    setShowSubmitReview(false);
-    if (isFullscreen()) {
-      await exitFullscreen().catch(() => {});
-    }
-    if (classroomId && contestId) {
-      navigate(getExamPreviewReceiptPath(classroomId, contestId), { replace: true });
-    }
-  }, [classroomId, contestId, navigate]);
-
   const codingProblems = useMemo(
     () => [...(contest?.problems ?? [])].sort((a, b) => (a.order ?? 0) - (b.order ?? 0)),
     [contest?.problems],
@@ -222,7 +201,7 @@ const StudentExamDemoScreen: FC = () => {
     : undefined;
 
   const solvedIds = useMemo(() => new Set(codingProblems.filter((p) => problemDetails[p.problemId]?.isSolved).map((p) => p.id)), [codingProblems, problemDetails]);
-  const statementNavigation = useCodingRuntimeNavigator(contest?.contestType === "coding" ? codingProblems : [], activeCodingProblem?.id, solvedIds, setSelectedCodingProblemId, PREVIEW_JUDGE_STATUSES);
+  useCodingRuntimeNavigator(contest?.contestType === "coding" ? codingProblems : [], activeCodingProblem?.id, solvedIds, setSelectedCodingProblemId, PREVIEW_JUDGE_STATUSES);
 
   const canPreviewSubmit = Boolean(
     contest &&
@@ -233,30 +212,18 @@ const StudentExamDemoScreen: FC = () => {
         : items.length > 0),
   );
 
-  useEffect(() => {
-    if (!canPreviewSubmit) {
-      setPageHeaderActions(null);
-      return;
-    }
-
-    setPageHeaderActions(
-      <div className={workbenchStyles.headerActions}>
-        <button
-          type="button"
-          className={workbenchStyles.headerSubmitButton}
-          data-testid="preview-exam-open-submit-btn"
-          onClick={() => setShowSubmitReview(true)}
-        >
-          {t("answering.submit.button")}
-          <SendFilled size={14} aria-hidden="true" />
-        </button>
-      </div>,
-    );
-
-    return () => {
-      setPageHeaderActions(null);
-    };
-  }, [canPreviewSubmit, setPageHeaderActions, t]);
+  useRegisterExamHandIn(canPreviewSubmit && classroomId && contestId ? {
+    receiptPath: getExamPreviewReceiptPath(classroomId, contestId),
+    submit: async () => {
+      if (isFullscreen()) await exitFullscreen().catch(() => {});
+      return true;
+    },
+    jumpTo: id => contest?.contestType === "coding" ? setSelectedCodingProblemId(id) : setSyncQuestionId(id),
+    items: () => items.map(item => ({
+      id:item.data.id, label:item.kind === "coding" ? item.data.label : questionLabels.get(item.data.id)?.label ?? "",
+      state:markedIds.has(item.data.id) ? "marked" : answeredIds.has(item.data.id) || solvedIds.has(item.data.id) ? "answered" : "unanswered",
+    })),
+  } : null);
 
   const syncIndex = useMemo(() => {
     if (!syncQuestionId || items.length === 0) return null;
@@ -265,23 +232,6 @@ const StudentExamDemoScreen: FC = () => {
     );
     return index >= 0 ? index : null;
   }, [items, syncQuestionId]);
-
-  const handInTiles = useMemo<ExamResultTile[]>(() => items.flatMap((item) => {
-    if (item.kind !== "question") return [];
-    const answered = answeredIds.has(item.data.id);
-    return [{
-      key: item.data.id,
-      label: questionLabels.get(item.data.id)?.label ?? String(item.data.order + 1),
-      state: answered ? "answered" as const : "unanswered" as const,
-      detail: answered ? t("workspace.report.answered", "已作答") : t("workspace.report.unanswered", "未作答"),
-      marked: markedIds.has(item.data.id),
-    }];
-  }), [items, answeredIds, markedIds, questionLabels, t]);
-
-  const openQuestionFromHandIn = useCallback((id: string) => {
-    setShowSubmitReview(false);
-    setSyncQuestionId(id);
-  }, []);
 
   const handleActiveIndexChange = useCallback((_prevIndex: number, nextIndex: number) => {
     const nextItem = items[nextIndex];
@@ -300,7 +250,7 @@ const StudentExamDemoScreen: FC = () => {
         const label = questionLabels.get(item.data.id);
         return (
           <ExamQuestionCard
-            layout="workspace"
+            layout="answer"
             footer={footer}
             question={item.data}
             group={presentation?.group}
@@ -317,38 +267,7 @@ const StudentExamDemoScreen: FC = () => {
       }
 
       const detail = problemDetails[item.data.problemId];
-      const heading =
-        mode === "all"
-          ? `${index + 1}. — ${item.data.label}. ${item.data.title}`
-          : `${item.data.label}. ${item.data.title}`;
-
-      return (
-        <div className={styles.codingCard}>
-          <div className={styles.codingHeader}>
-            <span className={styles.codingLabel}>
-              {heading}
-              <Tag size="sm" type="green">程式題</Tag>
-            </span>
-            {item.data.maxScore != null && (
-              <span className={styles.codingScore}>{formatScore(item.data.maxScore)} 分</span>
-            )}
-          </div>
-
-          {detail ? (
-            <>
-              {mode === "single" && (
-                <ProblemHeaderCard
-                  problem={detail}
-                  showTags={false}
-                />
-              )}
-              <ProblemPreview problem={detail} compact />
-            </>
-          ) : (
-            <Loading withOverlay={false} small description="載入題目中..." />
-          )}
-        </div>
-      );
+      return detail ? <CodingStatement problem={detail} /> : <SkeletonBlock />;
     },
     [
       allModePresentationById,
@@ -365,8 +284,7 @@ const StudentExamDemoScreen: FC = () => {
   if (contestLoading || loadingQuestions) {
     return (
       <div className={styles.centered}>
-        <Loading withOverlay={false} small description="載入考試資料中" />
-        <span>載入考試資料中...</span>
+        <SkeletonBlock />
       </div>
     );
   }
@@ -374,7 +292,7 @@ const StudentExamDemoScreen: FC = () => {
   if (!contest) {
     return (
       <div className={styles.centered}>
-        <span>找不到考試資料</span>
+        <span>{t("error.contestNotFound")}</span>
       </div>
     );
   }
@@ -383,8 +301,8 @@ const StudentExamDemoScreen: FC = () => {
     if (codingProblems.length === 0) {
       return (
         <div className={styles.centered}>
-          <span>此考試尚未設定任何程式題目</span>
-          <Button kind="ghost" onClick={handleBack}>返回</Button>
+          <span>{t("answering.noQuestions")}</span>
+          <Button kind="ghost" onClick={handleBack}>{t("studentWorkspace.backSettings")}</Button>
         </div>
       );
     }
@@ -392,25 +310,20 @@ const StudentExamDemoScreen: FC = () => {
     if (!activeCodingProblem || !activeCodingProblemDetail) {
       return (
         <div className={styles.centered}>
-          <Loading withOverlay={false} small description="載入程式題目中..." />
-          <span>載入程式題目中...</span>
+          <SkeletonBlock />
         </div>
       );
     }
 
     return (
-      <>
-        <div className={styles.codingPreview}>
-          <main className={styles.codingWorkspace}>
-            <ProblemFullPageSolve
-              statementNavigation={statementNavigation}
+            <CodingAnswerCard
+              points={activeCodingProblem.maxScore}
               key={activeCodingProblem.id}
               testOnly
               problem={activeCodingProblemDetail}
               problemLabel={activeCodingProblem.label}
               contestId={contest.id}
               disableCopy={contest.cheatDetectionEnabled}
-              statementFooter={<CodingQuestionStepper />}
               renderSubmissions={() => (
                 <ContestProblemSubmissions
                   contestId={contest.id}
@@ -418,30 +331,14 @@ const StudentExamDemoScreen: FC = () => {
                 />
               )}
             />
-          </main>
-        </div>
-        <Modal
-          data-testid="preview-exam-submit-modal"
-          open={showSubmitReview}
-          modalHeading={t("answering.submit.confirmTitle")}
-          primaryButtonText={t("answering.submit.confirmButton")}
-          secondaryButtonText={t("answering.submit.backToExam")}
-          onRequestSubmit={() => void handleConfirmSubmit()}
-          onRequestClose={() => setShowSubmitReview(false)}
-          onSecondarySubmit={() => setShowSubmitReview(false)}
-          danger
-        >
-          <p>{t("workspace.header.previewNotSaved", "不儲存答案")}</p>
-        </Modal>
-      </>
     );
   }
 
   if (items.length === 0) {
     return (
       <div className={styles.centered}>
-        <span>此考試尚未設定任何題目</span>
-        <Button kind="ghost" onClick={handleBack}>返回</Button>
+        <span>{t("answering.noQuestions")}</span>
+        <Button kind="ghost" onClick={handleBack}>{t("studentWorkspace.backSettings")}</Button>
       </div>
     );
   }
@@ -461,22 +358,10 @@ const StudentExamDemoScreen: FC = () => {
         showToolbar={false}
         overviewLabel="返回準備頁"
         onSelectOverview={handleBack}
-        toolbarLeft={<span className={workbenchStyles.title}>{contest.name}</span>}
-        toolbarCenter={<span className={workbenchStyles.headerSaveStatus}>試作答 · 不儲存答案</span>}
+        renderHeader={(item,index,select) => item.kind === "question" && <PaperCardHeader preview question={item.data}
+          label={questionLabels.get(item.data.id)?.label ?? String(index+1)} index={index} total={items.length}
+          select={select} marked={markedIds.has(item.data.id)} toggle={() => toggleMark(item.data.id)} />}
       />
-      <Modal
-        data-testid="paper-exam-submit-review-modal"
-        open={showSubmitReview}
-        modalHeading={t("answering.submit.confirmTitle")}
-        primaryButtonText={t("answering.submit.confirmButton")}
-        secondaryButtonText={t("answering.submit.backToExam")}
-        onRequestSubmit={() => void handleConfirmSubmit()}
-        onRequestClose={() => setShowSubmitReview(false)}
-        onSecondarySubmit={() => setShowSubmitReview(false)}
-        danger
-      >
-        <HandInCheck tiles={handInTiles} onSelect={openQuestionFromHandIn} />
-      </Modal>
     </>
   );
 };

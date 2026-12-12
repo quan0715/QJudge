@@ -34,5 +34,8 @@ describe("usePaperExamSaveOnLeave", () => {
       await expect(result.current.flushAll()).rejects.toThrow("network down");
     });
     expect(result.current.saveStatus).toBe("error");
+    await act(async () => { await result.current.flushAll(); });
+    expect(mockedSubmitExamAnswer).toHaveBeenCalledTimes(2);
+    expect(result.current.saveStatus).toBe("saved");
   });
 });

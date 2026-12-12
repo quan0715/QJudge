@@ -22,3 +22,14 @@ export function useJudgeProblemStatuses() {
   const { runs } = useJudgeQueue();
   return useMemo(() => summarizeProblemStatuses(runs), [runs]);
 }
+
+export function useLatestSubmissionVerdicts() {
+  const { runs } = useJudgeQueue();
+  return useMemo(() => {
+    const verdicts: Record<string, string> = {};
+    for (const run of runs) {
+      if (run.status === "complete" && run.result?.type === "submit") verdicts[run.problemId] = run.result.status;
+    }
+    return verdicts;
+  }, [runs]);
+}

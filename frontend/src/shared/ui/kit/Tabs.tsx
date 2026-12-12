@@ -13,6 +13,8 @@ type TabsProps<K extends string> = {
   size?: "lg" | "sm";
   /** Content before the tabs on their line, such as the name of what they switch; the tabs then sit at the far end. */
   lead?: ReactNode;
+  /** Content after the tabs on their line, held at the far end, such as the actions the tabs' content answers to. */
+  trail?: ReactNode;
   /** The current tab's content. */
   children: ReactNode;
 };
@@ -21,7 +23,7 @@ type TabsProps<K extends string> = {
  * Tabs read as one line of words, "甲 / 乙 / 丙": the current one lit, the others muted.
  * A tab's icon shows only while it is current and opens a space before the words, so the words slide aside with it.
  */
-export function Tabs<K extends string>({ label, tabs, current, onSelect, size = "lg", lead, children }: TabsProps<K>) {
+export function Tabs<K extends string>({ label, tabs, current, onSelect, size = "lg", lead, trail, children }: TabsProps<K>) {
   const id = useId();
   const tabId = (key: K) => id + "tab-" + key;
   return (
@@ -55,6 +57,7 @@ export function Tabs<K extends string>({ label, tabs, current, onSelect, size = 
             );
           })}
         </div>
+        {trail && <div className={styles.trail}>{trail}</div>}
       </div>
       <div role="tabpanel" id={id + "panel"} aria-labelledby={tabId(current)} className={styles.panel}>
         {children}

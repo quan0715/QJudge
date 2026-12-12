@@ -20,36 +20,43 @@
   margin-top: 12px;
 }
 
+.type {
+  color: var(--qj-text-secondary);
+  font-size: 13px;
+  line-height: 18px;
+
+  &::before {
+    content: "·";
+    margin-inline-end: 8px;
+    color: var(--qj-text-muted);
+  }
+}
+
+/* Plain rows on hairlines: the facts sit on the dialog's own surface, not in a box of their own. */
 .meta {
-  display: grid;
-  gap: 10px;
-  margin: 18px 0 0;
-  padding: 14px 16px;
-  border: 1px solid var(--qj-border);
-  border-radius: var(--qj-radius-md);
-  background: var(--qj-surface-muted);
+  margin: 20px 0 0;
+  border-bottom: 1px solid var(--qj-border);
 }
 
 .metaItem {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
   gap: 16px;
+  padding: 10px 0;
+  border-top: 1px solid var(--qj-border);
 
   dt {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
     color: var(--qj-text-secondary);
     font-size: 13px;
-    line-height: 18px;
+    line-height: 20px;
   }
 
   dd {
     margin: 0;
     color: var(--qj-text);
-    font-size: 13px;
-    line-height: 18px;
+    font-size: 14px;
+    line-height: 20px;
     font-variant-numeric: tabular-nums;
     text-align: end;
   }

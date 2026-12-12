@@ -1,0 +1,185 @@
+$mono: "IBM Plex Mono", ui-monospace, monospace;
+
+.output {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+  border-top: 1px solid var(--qj-border);
+
+  /* The tab line: a flush bar the height of the page bar. */
+  > :first-child {
+    flex: none;
+    align-items: center;
+    height: 44px;
+    padding: 0 0 0 24px;
+    border-bottom: 1px solid var(--qj-border);
+
+    /* The actions sit flush against the pane's edge and the line's top and bottom. */
+    > :last-child:not([role="tablist"]) > button {
+      height: 100%;
+    }
+  }
+
+  > :last-child {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.cases {
+  display: flex;
+  align-items: stretch;
+  height: 40px;
+  padding-inline-start: 12px;
+  border-bottom: 1px solid var(--qj-border);
+}
+
+.case {
+  min-width: 40px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: var(--qj-text-muted);
+  font-family: $mono;
+  font-size: 13px;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--qj-text);
+  }
+
+  &[aria-pressed="true"] {
+    background: var(--qj-surface-selected);
+    color: var(--qj-text);
+    font-weight: 500;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--qj-focus);
+    outline-offset: -2px;
+  }
+}
+
+.io {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 12px 24px 16px;
+
+  + .field {
+    border-inline-start: 1px solid var(--qj-border);
+  }
+
+  > span {
+    color: var(--qj-text-muted);
+    font-size: 12px;
+  }
+
+  textarea {
+    min-height: 72px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--qj-text);
+    font-family: $mono;
+    font-size: 13px;
+    line-height: 1.6;
+    resize: none;
+
+    &:focus-visible {
+      outline: none;
+    }
+  }
+
+  &:focus-within > span {
+    color: var(--qj-text);
+  }
+}
+
+.results {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: 8px 0;
+  margin: 0;
+  padding: 16px 24px;
+  font-size: 13px;
+
+  dt {
+    color: var(--qj-text-muted);
+  }
+
+  dd {
+    min-width: 0;
+    margin: 0;
+    color: var(--qj-text);
+    font-family: $mono;
+  }
+
+  [data-tone="success"] {
+    color: var(--qj-success);
+  }
+
+  [data-tone="danger"] {
+    color: var(--qj-danger);
+  }
+
+  pre {
+    margin: 0;
+    font-family: $mono;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+}
+
+.caseTitle {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--qj-border);
+}
+
+.muted {
+  margin: 0;
+  padding: 16px 24px;
+  color: var(--qj-text-muted);
+  font-size: 13px;
+}
+
+@media (max-width: 672px) {
+  .output > :first-child {
+    padding: 0 20px;
+  }
+
+  .io {
+    grid-template-columns: 1fr;
+  }
+
+  .field + .field {
+    border-inline-start: 0;
+    border-top: 1px solid var(--qj-border);
+  }
+}
+
+/* Narrow, the separators are gone and the editor's column is stacked: the output takes the height it needs. */
+@container exam-card (max-width: 760px) {
+  .output {
+    height: auto;
+    min-height: 180px;
+    max-height: 45vh;
+  }
+}

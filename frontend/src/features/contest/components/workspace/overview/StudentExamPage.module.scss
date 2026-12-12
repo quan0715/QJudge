@@ -1,0 +1,464 @@
+/* A page outside answering time: the top bar, the title, then full-width sections in one scrolling column. */
+.page {
+  height: 100dvh;
+  overflow-y: auto;
+  background: var(--qj-surface);
+  color: var(--qj-text);
+  scroll-padding-top: calc(var(--qj-bar) + var(--qj-space-4));
+}
+
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  border-bottom: 1px solid var(--qj-border);
+  background: var(--qj-surface);
+}
+
+/* The ghost button's own padding sits outside the title's left edge, so the text still lines up. */
+.metaAction {
+  margin-inline-start: calc(var(--qj-space-2) * -1);
+  color: var(--qj-text-secondary);
+}
+
+/* The download as a square block: icon over two lines of large light type. */
+.downloadSlot {
+  display: inline-flex;
+}
+
+.download {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--qj-space-4);
+  box-sizing: border-box;
+  min-width: 208px;
+  min-height: 96px;
+  padding: var(--qj-space-4);
+  border: 1px solid var(--qj-border-strong);
+  border-radius: 0;
+  background: var(--qj-surface);
+  color: var(--qj-text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: background-color 110ms ease;
+
+  &:hover {
+    background: var(--qj-surface-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--qj-focus);
+    outline-offset: 2px;
+  }
+
+  @media (max-width: 672px) {
+    min-height: 0;
+    min-width: 0;
+    flex-direction: row;
+    align-items: center;
+    box-shadow: 0 6px 20px rgb(0 0 0 / 26%);
+  }
+}
+
+.downloadText {
+  white-space: nowrap;
+  font-family: "IBM Plex Sans", var(--qj-font);
+  font-size: 20px;
+  font-weight: 300;
+  line-height: 26px;
+  letter-spacing: -0.01em;
+
+  @media (max-width: 672px) {
+    font-size: 16px;
+  }
+}
+
+.meta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--qj-space-3);
+}
+
+/* The same column as the page header above it. */
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--qj-space-7);
+  width: min(1000px, calc(100% - 64px));
+  margin: var(--qj-space-6) auto 0;
+  padding-bottom: calc(var(--qj-space-7) * 2);
+  container: exam-page / inline-size;
+
+  @media (max-width: 672px) {
+    width: calc(100% - 32px);
+  }
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--qj-space-4);
+  min-width: 0;
+}
+
+.sectionTitle {
+  margin: 0;
+  color: var(--qj-text);
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 26px;
+}
+
+/* The dashboard card outside answering time: a bar with the open row's name, then that row's content. */
+
+/* Every card stacks full-width bands, so the width carries content rather than gutters. */
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--qj-space-6);
+  min-width: 0;
+}
+
+/* A row of large figures that leads the card, split by hairlines. */
+.lead,
+.schedule {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  margin: 0;
+  border-top: 1px solid var(--qj-border);
+  border-bottom: 1px solid var(--qj-border);
+
+  > div {
+    display: flex;
+    flex-direction: column;
+    gap: var(--qj-space-2);
+    min-width: 0;
+    padding: var(--qj-space-4) var(--qj-space-5) var(--qj-space-5) 0;
+  }
+
+  > div + div {
+    padding-inline-start: var(--qj-space-5);
+    border-inline-start: 1px solid var(--qj-border);
+  }
+
+  dt {
+    color: var(--qj-text-muted);
+    font-size: 13px;
+  }
+
+  dd {
+    margin: 0;
+  }
+}
+
+.schedule dd {
+  color: var(--qj-text);
+  font-size: 26px;
+  font-weight: 300;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+}
+
+.heading {
+  margin: 0 0 var(--qj-space-3);
+  color: var(--qj-text-muted);
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+}
+
+.empty,
+.error {
+  margin: 0;
+  font-size: 13px;
+}
+
+.empty {
+  color: var(--qj-text-muted);
+}
+
+.error {
+  color: var(--qj-danger);
+}
+
+.prose {
+  color: var(--qj-text);
+  font-size: 15px;
+  line-height: 1.75;
+
+  > * + .heading {
+    margin-top: var(--qj-space-5);
+  }
+
+  pre {
+    white-space: pre;
+    overflow-x: auto;
+  }
+}
+
+.infoGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--qj-space-6);
+  align-items: start;
+
+  &[data-notes] {
+    grid-template-columns: minmax(0, 1fr) minmax(260px, 340px);
+  }
+
+  @container exam-page (max-width: 760px) {
+    &[data-notes] {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}
+
+.infoAside {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--qj-space-6);
+
+  > section {
+    flex: 1 1 260px;
+    min-width: 0;
+  }
+
+  > .admission {
+    flex: none;
+  }
+}
+
+.facts {
+  display: grid;
+  margin: 0;
+  border-top: 1px solid var(--qj-border);
+
+  > div {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr);
+    gap: var(--qj-space-3);
+    padding: 10px 0;
+    border-bottom: 1px solid var(--qj-border);
+  }
+
+  dt {
+    color: var(--qj-text-muted);
+    font-size: 13px;
+  }
+
+  dd {
+    margin: 0;
+    color: var(--qj-text);
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.admission {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--qj-space-1);
+}
+
+.qr {
+  display: inline-flex;
+  margin-bottom: var(--qj-space-2);
+  padding: var(--qj-space-3);
+  border: 1px solid var(--qj-border);
+  background: #fff;
+}
+
+.admissionName {
+  color: var(--qj-text);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.admissionId {
+  color: var(--qj-text-muted);
+  font-family: var(--qj-font-numeral);
+  font-size: 13px;
+}
+
+.steps,
+.questionRows,
+.announcements {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.scoreBar {
+  display: block;
+  height: 2px;
+  background: var(--qj-border);
+
+  > span {
+    display: block;
+    height: 100%;
+    background: var(--qj-brand);
+  }
+}
+
+/* One row per question (a kit Disclosure): what it is, how it went, and the points over a hairline. */
+.questionRows {
+  border-top: 1px solid var(--qj-border);
+}
+
+.rowLine {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 120px minmax(120px, 200px);
+  align-items: center;
+  gap: var(--qj-space-4);
+
+  @container exam-page (max-width: 640px) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: var(--qj-space-2);
+  }
+}
+
+.rowHead {
+  display: flex;
+  align-items: baseline;
+  gap: var(--qj-space-3);
+  min-width: 0;
+}
+
+.rowLabel {
+  flex: none;
+  min-width: 2.5em;
+  font-family: var(--qj-font-numeral);
+  font-size: 18px;
+  font-weight: 300;
+}
+
+/* The title takes the room and ellipsises; the type and the appeal word keep theirs. */
+.rowTitle {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The question type leads the row as an icon, in the secondary ink; its name is its tooltip and accessible name. */
+.rowType {
+  display: inline-flex;
+  flex: none;
+  align-self: center;
+  color: var(--qj-text-secondary);
+}
+
+.rowScore {
+  display: flex;
+  flex-direction: column;
+  gap: var(--qj-space-2);
+}
+
+.rowScoreText {
+  color: var(--qj-text-muted);
+  font-family: var(--qj-font-numeral);
+  font-size: 18px;
+}
+
+.appealThread {
+  margin-top: var(--qj-space-6);
+  padding-top: var(--qj-space-5);
+  border-top: 1px solid var(--qj-border);
+}
+
+.subTitle {
+  margin: 0 0 var(--qj-space-4);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+/* Each step of the attempt as a large time with its day under it. */
+.steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  border-top: 1px solid var(--qj-border);
+  border-bottom: 1px solid var(--qj-border);
+
+  li {
+    display: flex;
+    flex-direction: column;
+    gap: var(--qj-space-2);
+    padding: var(--qj-space-4) var(--qj-space-5) var(--qj-space-5) 0;
+    font-size: 13px;
+  }
+
+  li + li {
+    padding-inline-start: var(--qj-space-5);
+    border-inline-start: 1px solid var(--qj-border);
+  }
+
+  /* One step per line: the hairline runs between lines instead of down the side. */
+  @container exam-page (max-width: 420px) {
+    li + li {
+      padding-inline-start: 0;
+      border-inline-start: 0;
+      border-top: 1px solid var(--qj-border);
+    }
+  }
+}
+
+.stepLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--qj-space-2);
+  color: var(--qj-text-secondary);
+  line-height: 20px;
+}
+
+/* The time and its day side by side at one size; the day wraps under the time in a narrow column. */
+.stepFigure {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--qj-space-4);
+}
+
+.announcements {
+  max-width: 72ch;
+  border-top: 1px solid var(--qj-border);
+
+  li {
+    padding: var(--qj-space-4) 0;
+    border-bottom: 1px solid var(--qj-border);
+    color: var(--qj-text);
+    font-size: 14px;
+    line-height: 1.7;
+  }
+}
+
+.announcementHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--qj-space-4);
+  margin-bottom: var(--qj-space-2);
+
+  h3 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 500;
+  }
+
+  time {
+    flex: none;
+    color: var(--qj-text-muted);
+    font-family: var(--qj-font-numeral);
+    font-size: 12px;
+  }
+}
+
+/* The report's lead: the results dashboard's large figure and chart, at the top of the page. */
+.hero {
+  scroll-margin-top: 64px;
+}

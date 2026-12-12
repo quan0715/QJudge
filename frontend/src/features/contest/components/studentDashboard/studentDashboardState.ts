@@ -5,7 +5,7 @@ import type {
 } from "@/core/entities/contest.entity";
 import type { ContestProblemSummary } from "@/core/entities/contest.entity";
 import { getContestState } from "@/core/entities/contest.entity";
-import type { ExamResultTileState } from "./ExamResultReport";
+import type { ExamResultTileState } from "../exam/ExamAnswerTiles";
 
 export type StudentContestPhase = "before" | "during" | "after";
 
@@ -146,3 +146,46 @@ export const buildPaperProgressSummary = (
     maxScore,
   };
 };
+
+export type StudentPrimaryAction =
+  | { kind: "start" | "resume" | "answer" | "handIn" | "restart" | "none" }
+  | { kind: "attendance"; purpose: "check_in" | "check_out" };
+
+const attendanceComplete = new Set(["photo_confirmed", "teacher_assisted"]);
+
+export function studentAttendancePurpose(contest: ContestDetail) {
+  const attendance = contest.attendanceStatus;
+  if (attendance?.canCheckOut && !attendanceComplete.has(attendance.checkOutStatus ?? "")) return "check_out";
+  if (attendance?.canCheckIn && !attendanceComplete.has(attendance.checkInStatus ?? "")) return "check_in";
+  return null;
+}
+
+export function resolveStudentPrimaryAction(
+  contest: ContestDetail,
+  { participant, nowMs, onSolveRoute }: { participant: boolean; nowMs: number; onSolveRoute: boolean },
+): StudentPrimaryAction {
+  const entry = resolveStudentEntryAction(contest, { participant, nowMs, onSolveRoute });
+  if (!participant || ["answer", "handIn", "resume"].includes(entry.kind)) return entry;
+  const purpose = studentAttendancePurpose(contest);
+  if (purpose && (purpose === "check_out" || contest.examStatus !== "submitted" || entry.kind === "none")) {
+    return { kind: "attendance", purpose };
+  }
+  return entry;
+}
+
+export function resolveStudentEntryAction(
+  contest: ContestDetail,
+  { participant, nowMs, onSolveRoute }: { participant: boolean; nowMs: number; onSolveRoute: boolean },
+): StudentPrimaryAction {
+  if (!participant) return { kind: "none" };
+  if (contest.examStatus === "in_progress") return { kind: onSolveRoute ? "handIn" : "answer" };
+  if (contest.examStatus === "paused") return { kind: "resume" };
+  if (contest.status === "published") {
+    if (contest.examStatus === "submitted" && contest.allowMultipleJoins && getContestState(contest, nowMs) !== "ended") {
+      return { kind: "restart" };
+    }
+    if ((contest.examStatus ?? "not_started") === "not_started" && resolveStudentContestPhase(contest, nowMs) === "during"
+      && (contest.attendanceStatus?.canStartExam ?? true)) return { kind: "start" };
+  }
+  return { kind: "none" };
+}

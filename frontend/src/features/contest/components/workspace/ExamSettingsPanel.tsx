@@ -1,0 +1,38 @@
+import { useTranslation } from "react-i18next";
+import { Select } from "@/shared/ui/kit";
+import { useUserPreferences } from "@/features/auth/hooks/useUserPreferences";
+import { useLanguageSetting } from "./ExamSettings";
+import styles from "./ExamSettingsPanel.module.scss";
+
+const sizes = (values: number[]) => values.map((value) => ({ value: String(value), label: String(value) }));
+
+/** What a student sets while answering a coding exam: the problem's language, and how the editor looks. */
+export function ExamSettingsPanel() {
+  const { t } = useTranslation("contest");
+  const { editorFontSize, editorTabSize, updateEditorSettings } = useUserPreferences();
+  const language = useLanguageSetting();
+  return (
+    <div className={styles.settings}>
+      {language && (
+        <Select
+          label={t("studentWorkspace.programmingLanguage", "程式語言")}
+          options={language.options.map(({ id, label }) => ({ value: id, label }))}
+          value={language.value}
+          onChange={language.onChange}
+        />
+      )}
+      <Select
+        label={t("studentWorkspace.fontSize", "字級")}
+        options={sizes([12, 14, 16, 18, 20, 24])}
+        value={String(editorFontSize)}
+        onChange={(value) => updateEditorSettings({ fontSize: Number(value) })}
+      />
+      <Select
+        label={t("studentWorkspace.tabSize", "縮排")}
+        options={sizes([2, 4])}
+        value={String(editorTabSize)}
+        onChange={(value) => updateEditorSettings({ tabSize: value === "2" ? 2 : 4 })}
+      />
+    </div>
+  );
+}

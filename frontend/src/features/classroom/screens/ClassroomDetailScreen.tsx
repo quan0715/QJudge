@@ -11,6 +11,7 @@ import type {
 import {
   getClassroomContestAdminPath,
   getClassroomContestDashboardPath,
+  getClassroomContestReportPath,
 } from "@/features/contest/domain/contestRoutePolicy";
 import { useToast } from "@/shared/contexts/ToastContext";
 import {
@@ -391,6 +392,16 @@ const ClassroomDetailView = ({ classroomId }: { classroomId?: string }) => {
           setPreviewContest(null);
           handleNavigateContest(contestId);
         }}
+        result={previewContest ? myResults?.find((item) => item.contestId === previewContest.contestId) : undefined}
+        nowMs={nowMs}
+        onOpenReport={
+          isPrivileged || !classroom
+            ? undefined
+            : (contestId) => {
+                setPreviewContest(null);
+                navigate(getClassroomContestReportPath(classroom.id, contestId));
+              }
+        }
       />
 
       <AnnouncementViewModal

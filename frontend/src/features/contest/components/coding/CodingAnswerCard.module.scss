@@ -1,0 +1,161 @@
+$mono: "IBM Plex Mono", ui-monospace, monospace;
+
+.label {
+  margin-inline-end: 12px;
+  color: var(--qj-text);
+  font-family: $mono;
+  font-weight: 500;
+}
+
+.submit:not(:disabled) {
+  background: var(--qj-brand);
+  color: var(--qj-on-button);
+  font-weight: 500;
+
+  &:hover {
+    background: color-mix(in srgb, var(--qj-brand) 88%, black);
+  }
+}
+
+.split {
+  flex: 1;
+  min-height: 0;
+}
+
+/* Statement: quiet section labels and body text at one size, like the paper card. */
+.statement {
+  min-width: 0;
+  padding: 24px 28px 40px;
+  overflow: auto;
+  font-size: 14px;
+  line-height: 1.75;
+
+  &[data-protected] {
+    user-select: none;
+  }
+}
+
+.limits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin: 0 0 20px;
+  color: var(--qj-text-muted);
+  font-size: 13px;
+}
+
+.section + .section {
+  margin-top: 24px;
+}
+
+.sectionLabel {
+  margin: 0 0 6px;
+  color: var(--qj-text-muted);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 18px;
+}
+
+/* Authors write headings inside the statement too; keep them at body weight so the labels stay the hierarchy. */
+.markdown {
+  font-size: 14px;
+  line-height: 1.75;
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    margin: 20px 0 6px;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.6;
+  }
+
+  p {
+    margin: 0 0 10px;
+  }
+
+  pre {
+    margin: 10px 0 14px;
+    padding: 12px 14px;
+    background: var(--qj-canvas);
+    font-size: 13px;
+  }
+}
+
+.sample {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--qj-border);
+
+  pre {
+    margin: 0;
+    padding: 12px 14px;
+    background: var(--qj-canvas);
+    font-family: $mono;
+    font-size: 13px;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+}
+
+.keywords {
+  font-family: $mono;
+  font-size: 13px;
+}
+
+.right {
+  min-width: 0;
+  min-height: 0;
+  border-inline-start: 1px solid var(--qj-border);
+}
+
+.editorPane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.editor {
+  flex: 1;
+  min-height: 0;
+  padding-top: 8px;
+}
+
+/* Narrow: the statement stacks over the editor and the separators go; each part keeps its natural height. */
+@container exam-card (max-width: 760px) {
+  .split {
+    display: block;
+    overflow: auto;
+
+    [role="separator"] {
+      display: none;
+    }
+  }
+
+  .right {
+    display: flex;
+    flex-direction: column;
+    min-height: 70vh;
+    border-inline-start: 0;
+    border-top: 1px solid var(--qj-border);
+  }
+
+  .editorPane {
+    flex: 1;
+  }
+
+  .editor {
+    min-height: 40vh;
+  }
+}
+
+@media (max-width: 672px) {
+  .statement {
+    padding: 20px;
+  }
+}

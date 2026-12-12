@@ -1,4 +1,146 @@
 {
+  "studentWorkspace": {
+    "answered": "{{count}} / {{total}} 已答",
+    "passed": "{{count}} / {{total}} 已通過",
+    "questions": "題目",
+    "handIn": {
+      "title": "交卷",
+      "unanswered": "未答",
+      "marked": "標記",
+      "cancel": "回到作答",
+      "confirm": "確定交卷",
+      "failed": "交卷失敗",
+      "submitting": "交卷中…"
+    },
+    "preview": "預覽",
+    "back": "返回課程",
+    "backSettings": "返回考試設定",
+    "qr": "我的 QR",
+    "settings": "設定",
+    "info": "說明",
+    "replay": "重看操作導覽",
+    "question": "第 {{label}} 題",
+    "points": "{{points}} 分",
+    "retry": "重試",
+    "saveFailed": "儲存失敗",
+    "language": "語言",
+    "editorSettings": "編輯器設定",
+    "fontSize": "字級",
+    "tabSize": "縮排",
+    "examSettings": "考試設定",
+    "programmingLanguage": "程式語言",
+    "lightMode": "切換淺色模式",
+    "darkMode": "切換深色模式",
+    "help": "介面說明",
+    "resizeStatement": "調整題目區寬度",
+    "resizeOutput": "調整測試區高度",
+    "coding": {
+      "test": "測試",
+      "submit": "提交",
+      "cases": "測資",
+      "results": "結果",
+      "records": "提交紀錄",
+      "pending": "上一筆提交仍在評測中",
+      "again": "要再提交一次嗎？",
+      "confirm": "確定提交",
+      "input": "輸入",
+      "expected": "預期輸出",
+      "actual": "你的輸出",
+      "add": "新增測資",
+      "remove": "刪除測資",
+      "judging": "評測中",
+      "output": "執行輸出",
+      "status": "結果",
+      "case": "第 {{index}} 筆"
+    },
+    "tour": {
+      "clock": "查看剩餘時間與截止時刻",
+      "hand-in": "交卷前可檢查未答與標記的題目",
+      "questions": "選擇題號切換題目",
+      "paper": "在這裡閱讀題目與作答",
+      "coding": "測試程式、提交並查看評測結果",
+      "rail": "查看考試說明、排行榜，並設定程式語言與編輯器",
+      "tools": "切換深色模式與語言，或重看這份導覽"
+    },
+    "deadline": "{{time}} 截止",
+    "answer": "作答",
+    "overview": {
+      "downloadReport": "下載成績報告",
+      "downloadProof": "下載交卷證明",
+      "sections": {
+        "submissions": "繳交紀錄",
+        "receipt": "交卷紀錄",
+        "announcements": "公告"
+      },
+      "info": {
+        "title": "考試資訊",
+        "date": "日期",
+        "time": "時間",
+        "duration": "時長",
+        "hours": "小時",
+        "minutes": "分鐘",
+        "format": "形式",
+        "coding": "程式題",
+        "paper": "紙本題",
+        "monitoring": "監考",
+        "fullscreen": "全螢幕作答",
+        "rejoin": "可重新進入",
+        "yes": "是",
+        "no": "否",
+        "checkIn": "簽到",
+        "checkedIn": "已簽到",
+        "notCheckedIn": "尚未簽到",
+        "admission": "考生證",
+        "admissionQr": "考生證 QR"
+      },
+      "results": {
+        "average": "班平均",
+        "gap": "與平均差距",
+        "solved": "通過題數",
+        "full": "滿分題數",
+        "distribution": "全班分數分布",
+        "perQuestion": "各題得分",
+        "you": "你",
+        "median": "中位數",
+        "total": "總分"
+      },
+      "questions": {
+        "full": "滿分",
+        "accepted": "通過",
+        "partial": "部分得分",
+        "zero": "未得分",
+        "attempted": "未通過",
+        "unanswered": "未作答",
+        "answered": "已作答"
+      },
+      "receipt": {
+        "checkIn": "簽到",
+        "start": "開始作答",
+        "handIn": "交卷",
+        "checkOut": "簽退",
+        "done": "已完成",
+        "answers": "作答情形",
+        "answered": "已作答",
+        "spent": "作答時長"
+      }
+    },
+    "startsAt": "{{time}} 開考",
+    "page": {
+      "bar": "考試頁面",
+      "openReport": "查看成績報告",
+      "startsIn": "距離開考",
+      "timeLeft": "剩餘時間",
+      "examNotes": "考試說明",
+      "sections": "段落",
+      "score": "成績",
+      "yourScore": "你的成績",
+      "classAverage": "班級平均",
+      "yourTotal": "你的總分",
+      "questionShares": "各題得分分布",
+      "questionCompare": "各題與班級平均",
+      "tipYou": "你的得分"
+    }
+  },
   "examWorkspace": {
     "publish": {
       "retract": "取消發布",
@@ -3108,6 +3250,15 @@
       "clarifications": "公告與申訴",
       "records": "作答紀錄",
       "rules": "規則說明"
+    },
+    "appeal": {
+      "create": "提出申訴",
+      "view": "查看申訴"
+    },
+    "scorePolicy": {
+      "excluded": "不計分",
+      "fullMarks": "送分",
+      "redistribute": "配分重分配"
     }
   },
   "studentStatus": {
@@ -3452,7 +3603,9 @@
     "refreshList": "重新整理申訴",
     "empty": "目前沒有成績申訴。",
     "lastMessage": "最後留言",
-    "view": "查看申訴"
+    "view": "查看申訴",
+    "markOpen": "申訴中",
+    "markClosed": "申訴已結案"
   },
   "countdown": {
     "label": "倒數計時",
@@ -3551,21 +3704,6 @@
   "workspace": {
     "loading": "載入考試",
     "retry": "重試",
-    "header": {
-      "back": "返回課程",
-      "expandList": "展開題目列表",
-      "collapseList": "收合題目列表",
-      "fallbackTitle": "考試",
-      "previewMode": "試作答",
-      "previewNotSaved": "不儲存答案"
-    },
-    "rail": {
-      "overview": "考試概覽",
-      "questions": "題目",
-      "announcements": "公告",
-      "review": "作答內容",
-      "standings": "排行榜"
-    },
     "questionList": {
       "title": "題目",
       "count": "{{count}} 題",
@@ -3608,38 +3746,10 @@
       "timeProgress": "考試時間進度",
       "itemProgress": "{{done}} / {{total}} 題"
     },
-    "announcements": {
-      "title": "公告",
-      "description": "考試期間的通知會即時顯示在這裡。",
-      "loading": "載入公告",
-      "failed": "公告載入失敗",
-      "empty": "目前沒有公告"
-    },
-    "review": {
-      "title": "作答內容",
-      "codingSummary": "已通過 {{answered}} / {{total}} 題。展開題目可查看歷次提交與評測結果。",
-      "paperSummary": "已作答 {{answered}} / {{total}} 題。作答狀態不代表伺服器已儲存。",
-      "emptyTitle": "尚未進入作答",
-      "emptyDescription": "進入作答後即可逐題檢查狀態。",
-      "questionTitle": "第 {{label}} 題",
-      "points": "分",
-      "submissionCount": "提交 {{count}} 次",
-      "resume": "繼續作答",
-      "resumeLabel": "繼續作答：{{title}}",
-      "noSubmissions": "尚無提交紀錄。測試或繳交後，評測結果會顯示在這裡。",
-      "recordsDescription": "作答紀錄、成績與批改回饋會顯示在這裡。",
-      "published": "成績已公布",
-      "unpublished": "成績未公布"
-    },
     "standings": {
       "title": "排行榜",
-      "description": "依總分、通過題數與罰時排序，評測完成後更新。",
-      "refresh": "更新",
-      "refreshing": "更新中",
-      "loading": "載入排行榜",
       "failed": "排行榜載入失敗",
       "empty": "目前沒有排名資料",
-      "emptyDescription": "有人通過評測後就會出現在這裡。",
       "rank": "名次",
       "student": "學生",
       "solved": "通過",
@@ -3676,20 +3786,10 @@
       "noteSelect": "點題號可回到該題。交卷後就不能再修改答案。"
     },
     "tour": {
-      "helpLabel": "Help：操作導覽",
       "next": "下一步",
       "previous": "上一步",
       "done": "完成",
-      "close": "關閉導覽",
-      "overview": "在這裡查看考試資訊與規則。開始、繼續作答與交卷等操作，也會依考試狀態顯示在概覽中。",
-      "questions": "從這裡進入作答畫面，並開啟題目列表。導覽結束後，再點選想作答的題目。",
-      "listTitle": "題目列表",
-      "list": "用這個按鈕展開或收合題目列表。列表可切換題目、查看各題狀態；收合後能留出更多作答空間。",
-      "answerTitle": "作答區域",
-      "codingAnswer": "先閱讀題目，再於編輯器撰寫程式。測試執行後，記得提交程式並查看評測結果；只執行測試不代表已提交。",
-      "paperAnswer": "在這裡閱讀題目，依題型選擇或輸入答案。切換題目前留意儲存狀態，交卷前可到「作答內容」檢查。",
-      "review": "在這裡檢查各題的作答狀態與可查看的作答紀錄，交卷前確認是否還有遺漏。",
-      "standings": "競賽開放排行榜時，可在這裡查看排名與成績。顯示的資訊依競賽設定而定。"
+      "close": "關閉導覽"
     }
   }
 }

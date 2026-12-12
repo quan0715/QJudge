@@ -1,22 +1,21 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import {
-  PageHeaderActionsProvider,
-  usePageHeaderActionsSlot,
-} from "@/features/app/contexts/PageHeaderActionsContext";
+import { ExamHandInProvider, useExamHandIn } from "../../components/workspace/ExamHandIn";
+vi.mock("@/shared/contexts/ToastContext", () => ({ useToast: () => ({showToast:vi.fn()}) }));
 import type { ContestDetail, ExamQuestion } from "@/core/entities/contest.entity";
 import type { CodingProblemDetail } from "@/core/entities/problem.entity";
 import StudentExamDemoScreen from "./StudentExamDemoScreen";
 
 const mocks = vi.hoisted(() => ({
+  submitExam:vi.fn(),endExam:vi.fn(),submitExamAnswer:vi.fn(),
   getContest: vi.fn(),
   getExamPaper: vi.fn(),
   getContestProblem: vi.fn(),
 }));
 
 vi.mock("@/infrastructure/api/repositories", () => ({
-  getContest: mocks.getContest,
+  ...mocks,
 }));
 
 vi.mock("@/infrastructure/api/repositories/examPaper.repository", () => ({
@@ -33,18 +32,19 @@ vi.mock("@/shared/ui/problem", () => ({
 }));
 
 vi.mock("../../components/exam/PaperExamCore", () => ({
-  PaperExamCore: ({ items, renderItem }: {
-    items: Array<unknown>;
+  PaperExamCore: ({ items, renderItem, renderHeader }: {
+    items: Array<unknown>; renderHeader?: (item:unknown,index:number,select:()=>void)=>React.ReactNode;
     renderItem: (item: unknown, index: number, mode: "single") => React.ReactNode;
   }) => (
     <div data-testid="paper-exam-preview">
+      {items[0] && renderHeader?.(items[0],0,()=>{})}
       {items[0] ? renderItem(items[0], 0, "single") : null}
     </div>
   ),
 }));
 
-vi.mock("@/features/problems/components/solve/editorview/ProblemFullPageSolve", () => ({
-  ProblemFullPageSolve: ({
+vi.mock("../../components/coding/CodingAnswerCard", () => ({
+  CodingAnswerCard: ({
     testOnly,
     renderSubmissions,
   }: {
@@ -56,10 +56,6 @@ vi.mock("@/features/problems/components/solve/editorview/ProblemFullPageSolve", 
       {renderSubmissions()}
     </div>
   ),
-}));
-
-vi.mock("@/shared/ui/solver/menu/ProblemMenu", () => ({
-  ProblemMenu: () => <div>題目選單</div>,
 }));
 
 vi.mock("../../components/solver/submissions/ContestProblemSubmissions", () => ({
@@ -102,28 +98,27 @@ const buildContest = (contestType: ContestDetail["contestType"]): ContestDetail 
 } as ContestDetail);
 
 const HeaderSlotHost = () => {
-  const actions = usePageHeaderActionsSlot();
-  return <header>{actions}</header>;
+  const handIn = useExamHandIn();
+  return handIn.available && <button onClick={handIn.open}>Hand in</button>;
 };
 
 const Where = () => <div data-testid="where">{useLocation().pathname}</div>;
 
 const renderScreen = () => render(
-  <PageHeaderActionsProvider>
+
     <MemoryRouter initialEntries={["/classrooms/classroom-1/contest/contest-1/exam-preview/solve"]}>
-      <HeaderSlotHost />
+
       <Routes>
         <Route
           path="/classrooms/:classroomId/contest/:contestId/exam-preview/solve"
-          element={<StudentExamDemoScreen />}
+          element={<ExamHandInProvider fallback={null}><HeaderSlotHost /><StudentExamDemoScreen /></ExamHandInProvider>}
         />
         <Route
           path="/classrooms/:classroomId/contest/:contestId/exam-preview/submitted"
           element={<Where />}
         />
       </Routes>
-    </MemoryRouter>
-  </PageHeaderActionsProvider>,
+    </MemoryRouter>,
 );
 
 describe("StudentExamDemoScreen", () => {
@@ -131,7 +126,7 @@ describe("StudentExamDemoScreen", () => {
     vi.clearAllMocks();
   });
 
-  it("shows the working coding editor and submissions for coding contests", async () => {
+  it("preview coding hides submit", async () => {
     mocks.getContest.mockResolvedValue(buildContest("coding"));
     mocks.getExamPaper.mockResolvedValue({ questions: [], groups: [], sections: [], blocks: [] });
     mocks.getContestProblem.mockResolvedValue(codingProblem);
@@ -169,7 +164,7 @@ describe("StudentExamDemoScreen", () => {
     expect(screen.getByTestId("exam-question-card-a")).toBeInTheDocument();
   });
 
-  it("opens HandInCheck on submit and navigates to preview receipt when confirmed", async () => {
+  it("preview hand-in never calls exam write APIs", async () => {
     mocks.getContest.mockResolvedValue({ ...buildContest("paper_exam"), problems: [] });
     const questions = [
       {
@@ -185,16 +180,22 @@ describe("StudentExamDemoScreen", () => {
 
     renderScreen();
 
-    const submitTrigger = await screen.findByTestId("preview-exam-open-submit-btn");
+    const submitTrigger = await screen.findByRole("button",{name:"Hand in"});
     fireEvent.click(submitTrigger);
 
-    expect(screen.getByTestId("paper-exam-submit-review-modal")).toBeVisible();
+    expect(screen.getByRole("dialog",{name:"交卷"})).toBeVisible();
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: /answering\.submit\.confirmButton/ }));
+      fireEvent.click(screen.getByRole("button", { name:"確定交卷" }));
     });
 
+    for (const write of [mocks.submitExam,mocks.endExam,mocks.submitExamAnswer]) expect(write).not.toHaveBeenCalled();
     expect(screen.getByTestId("where")).toHaveTextContent(
       "/classrooms/classroom-1/contest/contest-1/exam-preview/submitted",
     );
+  });
+  it("preview paper header shows the preview marker", async () => {
+    mocks.getContest.mockResolvedValue({...buildContest("paper_exam"),problems:[]});
+    mocks.getExamPaper.mockResolvedValue({questions:[{id:"q",order:0,prompt:"Question",questionType:"true_false",options:[],score:1}],sections:[]});
+    renderScreen(); expect(await screen.findByText("預覽")).toBeVisible();
   });
 });

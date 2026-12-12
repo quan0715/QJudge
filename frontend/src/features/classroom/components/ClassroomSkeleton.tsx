@@ -59,6 +59,22 @@ function ClassroomTopBarSkeleton() {
   );
 }
 
+/** One exam row, shaped like the class list's rows; a running one sits on the same light fill. */
+const SkeletonRow = ({ highlight = false, wide = false }: { highlight?: boolean; wide?: boolean }) => (
+  <div className={styles.listRow} data-highlight={highlight || undefined}>
+    <div className={styles.rowDate}>
+      <SkeletonLine size="xs" width={28} />
+      <SkeletonLine size="md" width={24} />
+    </div>
+    <SkeletonBlock width={28} height={22} />
+    <div className={styles.rowBody}>
+      <SkeletonLine size="sm" width={wide ? "52%" : "38%"} />
+      <SkeletonLine size="xs" width={96} />
+    </div>
+    <SkeletonLine size="sm" width={76} />
+  </div>
+);
+
 export const ClassroomSkeleton = () => (
   <TeacherWorkspaceFrame>
     <AppShell
@@ -82,19 +98,8 @@ export const ClassroomSkeleton = () => (
         <div className={styles.groups}>
           <section className={styles.group}>
             <SkeletonLine size="sm" width={88} />
-            <div className={styles.focusCardSkeleton}>
-              <div className={styles.focusSkeletonMain}>
-                <div className={styles.focusSkeletonEyebrow}>
-                  <SkeletonBlock width={22} height={18} />
-                  <SkeletonLine size="xs" width={64} />
-                </div>
-                <SkeletonLine size="lg" width="44%" />
-                <SkeletonLine size="xs" width={148} />
-              </div>
-              <div className={styles.focusSkeletonAside}>
-                <SkeletonLine size="md" width={88} />
-                <SkeletonBlock width={120} height={4} />
-              </div>
+            <div className={styles.list}>
+              <SkeletonRow highlight />
             </div>
           </section>
 
@@ -102,18 +107,7 @@ export const ClassroomSkeleton = () => (
             <SkeletonLine size="sm" width={88} />
             <div className={styles.list}>
               {[0, 1, 2, 3, 4].map((index) => (
-                <div key={index} className={styles.listRow}>
-                  <div className={styles.rowDate}>
-                    <SkeletonLine size="xs" width={28} />
-                    <SkeletonLine size="md" width={24} />
-                  </div>
-                  <SkeletonBlock width={28} height={22} />
-                  <div className={styles.rowBody}>
-                    <SkeletonLine size="sm" width={index % 2 === 0 ? "38%" : "52%"} />
-                    <SkeletonLine size="xs" width={96} />
-                  </div>
-                  <SkeletonBlock width={76} height={24} shape="pill" />
-                </div>
+                <SkeletonRow key={index} wide={index % 2 === 1} />
               ))}
             </div>
           </section>

@@ -13,6 +13,7 @@ export interface ContestRuntimeNavigatorState {
   answeredIds: Set<string>;
   /** This session's judging state per CodingProblem.id */
   judgeStatuses?: Record<string, JudgeProblemStatus>;
+  judgeVerdicts?: Record<string, string>;
   markedIds?: Set<string>;
   overviewLabel?: string;
   onSelect: (index: number) => void;

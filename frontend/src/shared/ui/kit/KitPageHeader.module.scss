@@ -33,6 +33,15 @@
       grid-column: 2;
       align-self: end;
     }
+
+    /* The same light face as the sidebar titles and the large figures, on every width. */
+    .title {
+      font-family: "IBM Plex Sans", var(--qj-font);
+      font-size: 26px;
+      font-weight: 300;
+      line-height: 33px;
+      letter-spacing: -0.02em;
+    }
   }
 }
 
@@ -74,14 +83,6 @@
       grid-template-columns: minmax(0, 1fr);
       width: calc(100% - 32px);
       margin-top: 20px;
-
-      .title {
-        font-family: "IBM Plex Sans", var(--qj-font);
-        font-size: 26px;
-        font-weight: 300;
-        line-height: 33px;
-        letter-spacing: -0.02em;
-      }
 
       .actions {
         position: fixed;

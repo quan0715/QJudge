@@ -1,0 +1,50 @@
+$mono: "IBM Plex Mono", ui-monospace, monospace;
+
+.group + .group {
+  margin-top: var(--qj-space-5);
+}
+
+.groupLabel {
+  display: flex;
+  gap: var(--qj-space-2);
+  margin: 0 0 var(--qj-space-2);
+  color: var(--qj-text-muted);
+  font-size: 12px;
+  font-weight: 400;
+
+  > span {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Question numbers as a flush grid of square cells, no boxes or pills. */
+.numbers {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.number {
+  min-width: 44px;
+  height: 36px;
+  padding: 0 10px;
+  border: 0;
+  background: none;
+  color: var(--qj-text);
+  font-family: $mono;
+  font-size: 13px;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: var(--qj-surface-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--qj-focus);
+    outline-offset: -2px;
+  }
+
+  &:disabled {
+    color: var(--qj-text-muted);
+    cursor: not-allowed;
+  }
+}

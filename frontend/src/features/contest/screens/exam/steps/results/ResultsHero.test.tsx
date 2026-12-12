@@ -97,3 +97,13 @@ it("keeps the legend's names while loading and holds a place for each count unti
   expect(screen.queryByText("2 人")).toBeNull();
   expect(container.querySelectorAll("[data-count-hold]")).toHaveLength(2);
 });
+
+it("rolls the lead figure again when another dashboard is chosen", () => {
+  const other = views.map((view) => ({ ...view, pressed: !view.pressed }));
+  const { container, rerender } = renderHero();
+  const before = container.querySelector("p[class*='figure']");
+  rerender(<ResultsHero kicker="班平均" viewsLabel="顯示方式" value={64} suffix="/ 100" views={other} stats={stats} loading={false}
+    chart={<div />} chartTitle="總分分布" legend={[]} slide="forward" />);
+  const after = container.querySelector("p[class*='figure']");
+  expect(after).not.toBe(before);
+});

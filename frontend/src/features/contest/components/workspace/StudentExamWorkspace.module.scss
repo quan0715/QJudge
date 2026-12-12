@@ -1,0 +1,70 @@
+.rail {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--qj-space-1);
+  width: 100%;
+  min-height: 0;
+}
+
+.card {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: auto;
+  container: exam-card / inline-size;
+}
+
+.panel {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+
+  /* Standings' empty and retry states sit at the panel's inset. */
+  > p,
+  > button {
+    margin: 20px 24px;
+    color: var(--qj-text-muted);
+    font-size: 13px;
+  }
+}
+
+/* Phone top bar: clock on the left, the flush action at the right edge. */
+.mobileBar {
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  min-width: 0;
+}
+
+.sheet[data-size] {
+  width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  border-radius: 0;
+}
+
+.tour.tour {
+  border-radius: var(--qj-radius-sm);
+  background: var(--qj-surface);
+  color: var(--qj-text);
+}
+
+/* The foot of the right rail: the tools a student reaches for, pushed to the bottom under the panel buttons. */
+.railTools {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--qj-space-1);
+  margin-top: auto;
+  padding-bottom: var(--qj-space-2);
+}
+
+button.railSwitcher {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: var(--qj-radius-sm);
+}

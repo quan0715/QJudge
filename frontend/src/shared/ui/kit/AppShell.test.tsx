@@ -77,6 +77,17 @@ describe("AppShell mobile push-aside drawer", () => {
     expect(shell).not.toHaveAttribute("data-drawer");
   });
 
+  it("preserves the answer when switching between docked and mobile layouts", () => {
+    mockNarrowViewport(false);
+    const shell = () => <AppShell sidebar={<span>Menu</span>}><textarea aria-label="Answer" /></AppShell>;
+    const view = render(shell());
+    fireEvent.change(screen.getByRole("textbox", { name: "Answer" }), { target: { value: "draft" } });
+    mockNarrowViewport(true);
+    view.rerender(shell());
+    expect(screen.getByRole("button", { name: "開啟選單" })).toBeVisible();
+    expect(screen.getByRole("textbox", { name: "Answer" })).toHaveValue("draft");
+  });
+
   it("supports left-edge touch swipe to open and swipe left to close", () => {
     mockNarrowViewport(true);
     const { container } = render(
@@ -319,5 +330,24 @@ describe("AppShell second-level sidebar", () => {
 
     render(<Workbench />);
     expect(screen.getByRole("navigation", { name: "題目清單" })).toBeVisible();
+  });
+});
+
+describe("AppShell rail", () => {
+  const originalMatchMedia = window.matchMedia;
+  afterEach(() => { window.matchMedia = originalMatchMedia; });
+
+  it("renders the rail beside the card", () => {
+    mockNarrowViewport(false);
+    render(<AppShell sidebar="導覽" rail={<button>說明</button>}>作答</AppShell>);
+    const rail = screen.getByRole("navigation", { name: "工具" });
+    expect(screen.getByRole("main").compareDocumentPosition(rail) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("narrow viewport moves rail into drawer", () => {
+    mockNarrowViewport(true);
+    render(<AppShell sidebar="導覽" rail={<button>說明</button>}>作答</AppShell>);
+    fireEvent.click(screen.getByRole("button", { name: "開啟選單" }));
+    expect(screen.getByRole("complementary")).toContainElement(screen.getByRole("button", { name: "說明" }));
   });
 });

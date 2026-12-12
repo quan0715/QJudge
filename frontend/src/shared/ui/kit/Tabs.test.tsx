@@ -32,3 +32,17 @@ it("moves to a tab by click and by arrow keys, wrapping around", () => {
   expect(screen.getByRole("tab", { name: "甲" })).toHaveAttribute("tabindex", "0");
   expect(screen.getByRole("tab", { name: "乙" })).toHaveAttribute("tabindex", "-1");
 });
+
+it("holds a trailing slot at the far end of the tabs' line, outside the tablist", () => {
+  render(
+    <Tabs label="分頁" current="a" onSelect={() => {}} tabs={[{ key: "a", label: "甲" }, { key: "b", label: "乙" }]}
+      trail={<button type="button">動作</button>}>
+      <p>內容</p>
+    </Tabs>,
+  );
+  const tablist = screen.getByRole("tablist", { name: "分頁" });
+  const action = screen.getByRole("button", { name: "動作" });
+  expect(tablist.contains(action)).toBe(false);
+  expect(tablist.parentElement).toBe(action.parentElement?.parentElement);
+  expect(tablist.compareDocumentPosition(action) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+});

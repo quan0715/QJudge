@@ -6,12 +6,9 @@ import {
   ChevronDown,
   Education,
   Home,
-  Locked,
   OpenPanelLeft,
   Settings,
   Renew,
-  View,
-  WarningAltFilled,
 } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import type { BoundContest, Classroom, ClassroomDetail } from "@/core/entities/classroom.entity";
@@ -36,8 +33,7 @@ import { useContestRuntimeMode } from "@/features/contest/hooks";
 import { useContest } from "@/features/contest/contexts/ContestContext";
 import { useOptionalContest } from "@/features/contest/contexts";
 import { useContestTimers } from "@/features/contest/hooks/useContestTimers";
-import { ExamModeMonitorModal } from "@/features/contest/components/modals/ExamModeMonitorModal";
-import { useExamMonitoringStatus } from "@/features/contest/contexts/ExamMonitoringStatusContext";
+import { ExamMonitoringIndicator } from "@/features/contest/components/workspace/ExamMonitoringIndicator";
 import { BrandLockup } from "@/shared/brand/BrandLockup";
 import { TimeDisplay } from "@/shared/ui/dashboard";
 import { usePublishPageContext } from "@/shared/contexts/PageContextProvider";
@@ -382,11 +378,9 @@ export function WorkspaceTopNav({ showSidebarControl, previewMode = false }: Wor
 /** `showRefresh` is off when the page supplies its own, more complete refresh action. */
 export function RuntimeNavExtras({ showRefresh = true }: { showRefresh?: boolean } = {}) {
   const { t } = useTranslation("contest");
-  const [monitoringOpen, setMonitoringOpen] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const queryClient = useQueryClient();
   const { contest, runtime } = useContest();
-  const monitoringReminder = useExamMonitoringStatus();
   const { timeLeft, isCountdownToStart } = useContestTimers({
     contest,
     contestId: contest?.id,
@@ -408,40 +402,9 @@ export function RuntimeNavExtras({ showRefresh = true }: { showRefresh?: boolean
 
   if (!contest) return null;
 
-  const monitoringLabel = monitoringReminder
-    ? t(`exam.monitoringReminder.${monitoringReminder.source}`, {
-        defaultValue: t("exam.monitoringIssueHint", "監控需處理"),
-      })
-    : contest.examStatus === "locked"
-      ? t("exam.locked", "已鎖定")
-      : contest.examStatus === "paused"
-        ? t("exam.paused", "已暫停")
-        : t("exam.monitoring", "監控中");
-  const MonitoringIcon = monitoringReminder || contest.examStatus === "paused"
-    ? WarningAltFilled
-    : contest.examStatus === "locked"
-      ? Locked
-      : View;
-  const monitoringToneClass =
-    monitoringReminder?.tone === "critical" || contest.examStatus === "locked"
-      ? styles.runtimeMonitoringCritical
-      : monitoringReminder || contest.examStatus === "paused"
-        ? styles.runtimeMonitoringWarning
-        : styles.runtimeMonitoringNormal;
-
   return (
     <>
-      {contest.cheatDetectionEnabled ? (
-        <button
-          type="button"
-          className={`${styles.runtimeMonitoringMini} ${monitoringToneClass}`}
-          onClick={() => setMonitoringOpen(true)}
-          aria-label={monitoringLabel}
-          title={monitoringLabel}
-        >
-          <MonitoringIcon size={20} />
-        </button>
-      ) : null}
+      <ExamMonitoringIndicator contest={contest} />
       <div className={styles.runtimeTimer} data-testid="exam-deadline" data-end-time={contest.endTime}>
         <TimeDisplay
           variant="header"
@@ -466,10 +429,6 @@ export function RuntimeNavExtras({ showRefresh = true }: { showRefresh?: boolean
       >
         <Renew size={20} />
       </IconButton>}
-      <ExamModeMonitorModal
-        open={monitoringOpen}
-        onRequestClose={() => setMonitoringOpen(false)}
-      />
     </>
   );
 }

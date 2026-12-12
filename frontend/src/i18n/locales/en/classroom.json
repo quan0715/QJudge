@@ -188,7 +188,8 @@
     "published": "Published",
     "draft": "Draft",
     "unpublished": "Not published",
-    "submittedProgress": "{{submitted}} / {{total}} submitted"
+    "submittedProgress": "{{submitted}} / {{total}} submitted",
+    "openReport": "View report"
   },
   "classroomPage": {
     "tabs": {

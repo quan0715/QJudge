@@ -1,0 +1,93 @@
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { beforeEach, expect, it, vi } from "vitest";
+import { MemoryRouter, Routes, Route, Outlet, useLocation } from "react-router-dom";
+import { StudentExamWorkspace } from "./StudentExamWorkspace";
+import { useExamHandIn } from "./ExamHandIn";
+const state = vi.hoisted(() => ({ examStatus: "in_progress", narrow:false, wide:false, end:vi.fn(async () => true) }));
+vi.mock("../../contexts/ContestContext", () => ({ useContest: () => ({ contest:{ id:"c", examStatus:state.examStatus, contestType:"coding", hasJoined:true } }) }));
+vi.mock("./StudentExamSidebar", () => ({
+  StudentExamSidebar: ({ tools, canLeave }: { tools?: React.ReactNode; canLeave: boolean }) => <nav aria-label="sidebar"><button onClick={useExamHandIn().open}>Hand in</button>{canLeave && <span>way back</span>}{tools}</nav>,
+  StudentExamTool: ({ label, onClick }: { label: string; onClick: () => void }) => <button onClick={onClick}>{label}</button>,
+  ExamClock: ({ variant }: { variant?: string }) => <time>clock {variant}</time>, StudentExamAction: () => null,
+}));
+vi.mock("./ExamStandingsPanel", () => ({ ExamStandingsPanel: () => null }));
+vi.mock("./ExamSettingsPanel", () => ({ ExamSettingsPanel: () => <p>settings body</p> }));
+vi.mock("./StudentRailTools", () => ({ StudentRailTools: () => <div role="group" aria-label="rail tools" /> }));
+vi.mock("@/shared/contexts/ToastContext", () => ({ useToast: () => ({showToast:vi.fn()}) }));
+const base = "/classrooms/r/contest/c";
+function Location() { return <output>{useLocation().pathname}</output>; }
+function setup(path = base + "/solve") {
+  render(<MemoryRouter initialEntries={[path]}><Routes>
+    <Route element={<Outlet context={{onEndExam:state.end}} />}>
+      <Route path="/classrooms/:classroomId/contest/:contestId/*" element={<StudentExamWorkspace><Location /></StudentExamWorkspace>} />
+    </Route></Routes></MemoryRouter>);
+}
+beforeEach(() => {
+  state.examStatus = "in_progress"; state.narrow = false; state.wide = false;
+  vi.mocked(window.matchMedia).mockImplementation(query => ({matches:(query.includes("672px") && state.narrow) || (query.includes("1280px") && state.wide), addEventListener:vi.fn(), removeEventListener:vi.fn()} as unknown as MediaQueryList));
+});
+it("opens and closes a rail panel", () => {
+  setup(); const info = screen.getByRole("button", {name:"說明"}); fireEvent.click(info);
+  expect(screen.getByRole("complementary",{name:"說明"})).toBeVisible();
+  fireEvent.click(info); expect(screen.queryByRole("complementary",{name:"說明"})).toBeNull();
+});
+it("in-progress attempt at contest root redirects to solve", async () => { setup(base); expect(await screen.findByText(base+"/solve")).toBeVisible(); });
+it("locked attempt stays on overview", () => { state.examStatus = "locked"; setup(base); expect(screen.getByText(base)).toBeVisible(); });
+it("rail item opens full-screen sheet on phones", () => {
+  state.narrow=true; setup(); fireEvent.click(screen.getByRole("button", {name:"開啟選單"}));
+  fireEvent.click(screen.getByRole("button", {name:"說明"})); expect(screen.getByRole("dialog", {name:"說明"})).toBeVisible();
+});
+it("coding hand-in falls back to ending the exam", async () => {
+  setup(); fireEvent.click(screen.getByRole("button",{name:"Hand in"})); fireEvent.click(screen.getByRole("button",{name:"確定交卷"}));
+  await waitFor(() => expect(state.end).toHaveBeenCalledOnce());
+});
+it("opening a rail panel folds the sidebar so the card keeps its width", () => {
+  state.wide = true; setup();
+  expect(screen.getByRole("button", {name:"收合側欄"})).toHaveAttribute("aria-expanded", "true");
+  fireEvent.click(screen.getByRole("button", {name:"說明"}));
+  expect(screen.getByRole("button", {name:"展開側欄"})).toHaveAttribute("aria-expanded", "false");
+});
+it("off the solve route the page stands alone, without the sidebar or the rail", () => {
+  state.examStatus = "submitted"; setup(base);
+  expect(screen.getByText(base)).toBeVisible();
+  expect(screen.queryByRole("navigation", {name:"sidebar"})).toBeNull();
+  expect(screen.queryByRole("button", {name:"說明"})).toBeNull();
+});
+it("the report page stands alone too", () => {
+  state.examStatus = "submitted"; setup(base + "/report");
+  expect(screen.getByText(base + "/report")).toBeVisible();
+  expect(screen.queryByRole("navigation", {name:"sidebar"})).toBeNull();
+});
+it("the solve route keeps the sidebar and the rail", () => {
+  setup();
+  expect(screen.getByRole("navigation", {name:"sidebar"})).toBeInTheDocument();
+  expect(screen.getByRole("button", {name:"說明"})).toBeVisible();
+});
+it("puts the countdown at the top of the rail as a small widget", () => {
+  setup();
+  const rail = document.querySelector('[data-exam-tour="rail"]') as HTMLElement;
+  expect(rail.firstElementChild).toHaveTextContent("clock widget");
+});
+it("gives the attempt no way back to the classroom, proctored or not", () => {
+  setup();
+  expect(screen.queryByText("way back")).toBeNull();
+});
+it("keeps the language, theme and help tools in the right rail under the panel buttons", () => {
+  setup();
+  const rail = document.querySelector('[data-exam-tour="rail"]') as HTMLElement;
+  const tools = screen.getByRole("group", { name: "rail tools" });
+  expect(rail).toContainElement(tools);
+  expect(rail.lastElementChild).toBe(tools);
+});
+it("lets the student resize an opened rail panel", () => {
+  setup(); fireEvent.click(screen.getByRole("button", {name:"說明"}));
+  const handle = screen.getByRole("separator", { name: "調整面板寬度" });
+  const before = Number(handle.getAttribute("aria-valuenow"));
+  fireEvent.keyDown(handle, { key: "ArrowLeft" });
+  expect(Number(handle.getAttribute("aria-valuenow"))).toBeGreaterThan(before);
+});
+it("opens the exam settings from the right rail, beside the other panels", () => {
+  setup(); fireEvent.click(screen.getByRole("button", {name:"考試設定"}));
+  expect(screen.getByRole("complementary",{name:"考試設定"})).toBeVisible();
+  expect(screen.getByText("settings body")).toBeVisible();
+});
