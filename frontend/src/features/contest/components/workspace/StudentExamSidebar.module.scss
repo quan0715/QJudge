@@ -1,0 +1,401 @@
+$edge: 12px;
+$mono: "IBM Plex Mono", ui-monospace, monospace;
+
+.sidebar {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--qj-space-4);
+  min-width: 0;
+  min-height: 0;
+  color: var(--qj-text);
+  font-size: 14px;
+}
+
+.cover {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 2px 2px 0;
+}
+
+.backLink {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 6px;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--qj-text-secondary);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+  cursor: pointer;
+  transition: color 150ms;
+
+  &:hover {
+    color: var(--qj-text);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--qj-focus);
+    outline-offset: 2px;
+  }
+
+  > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.title,
+.dockedTitle {
+  margin: 2px 0;
+  font: var(--qj-bar-title-weight) var(--qj-bar-title-size)/20px var(--qj-font);
+  overflow-wrap: anywhere;
+}
+
+h2.dockedTitle {
+  flex: 1;
+  min-width: 0;
+  margin-inline: 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.clock {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  min-width: 0;
+
+  > button {
+    align-self: center;
+    margin-inline-start: auto;
+  }
+
+  &[data-variant="widget"] {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: var(--qj-space-1);
+    width: 36px;
+    flex: none;
+
+    .timerTarget {
+      display: grid;
+      place-items: center;
+      width: 36px;
+      height: 36px;
+      border-radius: var(--qj-radius-sm);
+
+      &:focus-visible {
+        outline: 2px solid var(--qj-focus);
+      }
+    }
+
+    > button {
+      margin: 0;
+    }
+  }
+
+  /* Under the exam's title: the figure and the deadline on one line, the bar under them. */
+  &[data-variant="sidebar"] {
+    align-items: baseline;
+    gap: 6px 12px;
+    margin: 7px 0 4px;
+    line-height: 20px;
+  }
+
+  &[data-variant="bar"] {
+    flex-wrap: nowrap;
+    align-items: center;
+    padding-inline: var(--qj-space-2);
+
+    > button {
+      margin: 0;
+    }
+  }
+}
+
+.clockValue {
+  font-family: $mono;
+  font-size: 18px;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+
+  &[data-state="before"],
+  &[data-state="ended"] {
+    font-family: var(--qj-font);
+    font-size: 14px;
+    letter-spacing: 0;
+    color: var(--qj-text-secondary);
+  }
+
+  .clock[data-variant="bar"] & {
+    font-size: 15px;
+  }
+}
+
+.clockDeadline {
+  color: var(--qj-text-secondary);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+/* What is left of the exam: a hairline track with the remaining share filled, shrinking toward the deadline. */
+.clockBar {
+  flex: 0 0 100%;
+  height: 2px;
+  background: var(--qj-border);
+
+  > span {
+    display: block;
+    height: 100%;
+    background: var(--qj-brand);
+    transition: width 1s linear;
+  }
+
+  &[data-urgent] > span {
+    background: var(--qj-danger);
+  }
+}
+
+.timerRing {
+  color: var(--qj-brand);
+
+  .hourglass {
+    color: var(--qj-text);
+    transform-origin: center;
+  }
+
+  &[data-urgent],
+  &[data-urgent] .hourglass {
+    color: var(--qj-danger);
+  }
+
+  .lowerSand {
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    &[data-running] {
+      .hourglass {
+        animation: flip 10s ease-in-out infinite;
+      }
+
+      .upperSand {
+        animation: drain 10s linear infinite;
+      }
+
+      .lowerSand {
+        animation: drain 10s linear infinite reverse;
+      }
+    }
+  }
+}
+
+@keyframes flip {
+  0%, 93% { transform: rotate(0deg); }
+  100% { transform: rotate(180deg); }
+}
+
+@keyframes drain {
+  0%, 10% { opacity: 1; }
+  90%, 100% { opacity: 0; }
+}
+
+.action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  box-sizing: border-box;
+  width: 100%;
+  height: 44px;
+  margin-top: 4px;
+  padding: 0 14px;
+  border: 1px solid var(--qj-border-strong);
+  border-radius: 0;
+  background: var(--qj-surface);
+  color: var(--qj-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  transition: background-color 150ms, color 150ms, border-color 150ms;
+
+  &:hover:not(:disabled) {
+    background: var(--qj-text);
+    border-color: var(--qj-text);
+    color: var(--qj-surface);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--qj-focus);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    color: var(--qj-text-secondary);
+    border-color: var(--qj-border);
+    cursor: not-allowed;
+  }
+
+  > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+/* Phone top bar: a flush square-edged action at the bar's right edge. */
+.barAction {
+  align-self: stretch;
+  padding: 0 20px;
+  border: 0;
+  border-inline-start: 1px solid var(--qj-border);
+  border-radius: 0;
+  background: transparent;
+  color: var(--qj-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+
+  &:disabled {
+    color: var(--qj-text-secondary);
+    cursor: not-allowed;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--qj-focus);
+    outline-offset: -2px;
+  }
+}
+
+.collapsedHead {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.backIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--qj-radius-sm);
+  background: none;
+  color: var(--qj-text-secondary);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--qj-surface-hover);
+    color: var(--qj-text);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--qj-focus);
+    outline-offset: -2px;
+  }
+}
+
+/* Phone drawer: the rail's panels as hairline rows, then the account. */
+.tools {
+  display: flex;
+  flex-direction: column;
+  margin: auto (-$edge) 0;
+  border-top: 1px solid var(--qj-border);
+
+  + button.account {
+    margin-top: 0;
+  }
+}
+
+.toolRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 44px;
+  padding: 0 ($edge + 2px);
+  border: 0;
+  border-bottom: 1px solid var(--qj-border);
+  background: none;
+  color: var(--qj-text-secondary);
+  font: inherit;
+  font-size: 14px;
+  text-align: start;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--qj-text);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--qj-focus);
+    outline-offset: -2px;
+  }
+}
+
+.drawer {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 100%;
+  padding: 16px 12px 12px;
+  box-sizing: border-box;
+}
+
+/* Account at the foot, same trigger shape as the teacher sidebar. */
+.sidebar button.account {
+  justify-content: flex-start;
+  width: 100%;
+  max-width: none;
+  height: 48px;
+  margin-top: auto;
+  padding: 0 4px;
+  border-radius: var(--qj-radius-sm);
+  white-space: nowrap;
+}
+
+.sidebar button.accountIcon {
+  width: 36px;
+  height: 36px;
+  margin-top: auto;
+  border-radius: var(--qj-radius-sm);
+}
+
+.sidebar[data-collapsed] {
+  align-items: center;
+}
+
+.qr {
+  display: flex;
+  justify-content: center;
+  padding: var(--qj-space-4) 0;
+}
+
+.status {
+  font-size: 13px;
+  color: var(--qj-text-secondary);
+}
+
+.figure {
+  margin-top: 2px;
+}

@@ -1,3 +1,5 @@
+@use "../../../../styles/arrange";
+
 // Matches the open state of other top-nav controls: a selected layer plus an
 // interactive-color underline so "panel is open" reads at a glance.
 .active {
@@ -19,9 +21,7 @@
   width: 26px;
   height: 26px;
   flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  @include arrange.inline-row($justify: center);
   background: transparent;
   pointer-events: none;
   overflow: hidden;

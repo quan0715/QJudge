@@ -1,16 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
-  cellKey, composition, isResultsTableMode, fitColumnWidths, formatBandLabel, needsAttention, outcomeOf, parseResultsState, gradeBand, rateTone,
+  cellKey, composition, isResultsTableMode, fitColumnWidths, needsAttention, outcomeOf, parseResultsState, gradeBand, rateTone,
   columnMembers, sortStudents, stackColumns, studentOutcomes, studentRate, tileSpan, type ResultsData, type ResultsQuestion,
 } from "./resultsModel";
-
-describe("formatBandLabel", () => {
-  it("formats backend band labels", () => {
-    expect(formatBandLabel("0-9%")).toBe("0–9");
-    expect(formatBandLabel("90-100%")).toBe("90–100");
-    expect(formatBandLabel("90%-100%")).toBe("90–100");
-  });
-});
 
 describe("cellKey", () => {
   it("joins question and student", () => {

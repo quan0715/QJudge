@@ -76,6 +76,7 @@
         "classroom-setup",
         "classroom-roster",
         "exam-preparation",
+        "exam-seating",
         "exam-review"
       ]
     },
@@ -197,6 +198,7 @@
       "tagType": "magenta",
       "items": [
         "exam-preparation",
+        "exam-seating",
         "exam-review"
       ],
       "title": {

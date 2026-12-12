@@ -114,13 +114,6 @@
   }
 }
 
-.promptEmpty {
-  @include type.type-style("body-01");
-  color: var(--cds-text-placeholder);
-  margin-bottom: layout.$spacing-06;
-  font-style: italic;
-}
-
 .answerArea {
   padding-top: layout.$spacing-05;
 }
@@ -131,12 +124,6 @@
   margin-bottom: layout.$spacing-04;
   text-transform: uppercase;
   letter-spacing: 0.32px;
-}
-
-.optionList {
-  display: flex;
-  flex-direction: column;
-  gap: layout.$spacing-03;
 }
 
 .optionMarkdownLabel {
@@ -218,28 +205,9 @@
 .workspace .label { @include type.type-style("heading-03"); font-weight: 600; flex-wrap: wrap; }
 
 .responseHint { @include type.type-style("label-01"); color: var(--cds-text-secondary); margin: 0 0 layout.$spacing-05; }
-.choiceGroup, .optionList { width: 100%; max-width: 44rem; }
-.choiceOption {
-  cursor: pointer;
-  box-sizing: border-box;
-  width: 100%;
-  min-height: 3.5rem;
-  padding: layout.$spacing-05;
-  margin: 0;
-  border: 1px solid var(--cds-border-subtle-01);
-  background: var(--cds-background);
-  &:hover { background: var(--cds-layer-hover-01); }
-  &:has(input:checked) { border-color: var(--cds-focus); background: color-mix(in srgb, var(--cds-focus) 4%, var(--cds-background)); }
-
-}
 .workspace .score { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .workspace .headerRight { gap: 0; }
 .workspace .score { margin-left: layout.$spacing-03; }
-
-.choiceGroup fieldset { width: 100%; gap: layout.$spacing-03; }
-
-.workspace .choiceOption { margin: 0; }
-.workspace .optionList { gap: layout.$spacing-03; }
 
 :global([data-exam-shell]) .workspace {
   .groupStem { padding: 18px 20px; border: 1px solid var(--ex-border); border-radius: var(--ex-radius); background: var(--ex-surface-muted); }
@@ -247,9 +215,6 @@
   .groupStemScore { color: var(--ex-text-muted); font-size: 11.5px; white-space: nowrap; }
   .groupStemTitle { font-size: 12px; line-height: 1.65; }
   .score { color: var(--ex-text-muted); font-size: 12px; }
-  .choiceOption { border-color: var(--ex-border); border-radius: 8px; }
-  .choiceOption:hover { background: var(--ex-surface-hover); }
-  .choiceOption:has(input:checked) { border-color: var(--ex-text); background: var(--ex-surface-muted); }
 }
 
 .typeChip {
@@ -263,4 +228,77 @@
   font-size: 11px;
   font-weight: 400;
   letter-spacing: 0;
+}
+
+/* Exam workspace: statement and answer side by side, stacked once the card is narrow. */
+.workArea {
+  height: 100%;
+  min-height: 0;
+}
+
+.pane {
+  min-width: 0;
+  /* 1.5rem on every side: the answer sheet's sticky toolbar bleeds back by exactly this much. */
+  padding: 1.5rem;
+  overflow: auto;
+  font-size: 15px;
+  line-height: 1.7;
+
+  .workArea > &:first-child {
+    border-inline-end: 1px solid var(--qj-border);
+  }
+
+  pre {
+    margin: 14px 0 18px;
+    padding: 14px 16px;
+    border-radius: 0;
+    background: var(--qj-canvas);
+    font-size: 13px;
+    line-height: 1.6;
+  }
+}
+
+.reading {
+  min-height: 0;
+  overflow-y: auto;
+  padding: clamp(20px, 5cqi, 52px) clamp(16px, 5cqi, 48px);
+  color: var(--qj-text);
+
+  > section {
+    max-width: 44rem;
+    margin-inline: auto;
+  }
+
+  .pane { padding: 0; }
+}
+
+.choices {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--qj-space-2);
+  margin-top: var(--qj-space-5);
+  font: 400 15px/1.6 var(--qj-font);
+
+  .optionMarkdownLabel { display: flex; gap: 10px; }
+  .optionLetter { font-weight: 500; }
+  .optionMarkdownContent, .optionMarkdownContent p { font: inherit; color: inherit; }
+}
+
+.paper {
+  min-width: 0;
+}
+
+@container exam-card (max-width: 760px) {
+  .workArea {
+    display: block;
+    height: auto;
+    overflow-y: auto;
+
+    --qj-split-handle: none;
+  }
+
+  .workArea > .pane:first-child {
+    border-inline-end: none;
+    border-bottom: 1px solid var(--qj-border);
+  }
 }

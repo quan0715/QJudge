@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Calendar as CalendarIcon } from "@carbon/icons-react";
+import { LengthChoices, PRESET_LENGTHS } from "@/shared/ui/ExamLengthChoices";
 import { Calendar } from "@/shared/ui/kit";
 import styles from "./ScheduleEditor.module.scss";
 
@@ -16,7 +16,6 @@ type ScheduleEditorProps = {
 
 const DAY = 24 * 60;
 const STEP = 15;
-const PRESET_LENGTHS = [30, 60, 90, 120, 180] as const;
 const DEFAULT_START = 9 * 60;
 const DEFAULT_LENGTH = 90;
 const pad = (value: number) => String(value).padStart(2, "0");
@@ -124,7 +123,6 @@ function TimeCombo({ label, text, selected, options, onPick, parse }: TimeComboP
 }
 
 type DateFieldProps = {
-  showIcon?: boolean;
   label: string;
   /** The picked day as YYYY-MM-DD, or "" while unset. */
   value: string;
@@ -135,7 +133,7 @@ type DateFieldProps = {
 };
 
 /** A date shown as a button that opens a month calendar under it; picking a day, Escape or a click elsewhere closes it. */
-function DateField({ showIcon, label, value, text, min, range, onPick }: DateFieldProps) {
+function DateField({ label, value, text, min, range, onPick }: DateFieldProps) {
   const { t, i18n } = useTranslation("contest");
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
@@ -158,7 +156,7 @@ function DateField({ showIcon, label, value, text, min, range, onPick }: DateFie
     <div ref={root} className={styles.dateField}>
       <button type="button" className={styles.dateButton} aria-haspopup="dialog" aria-expanded={open}
         aria-label={label + " " + text} onClick={() => setOpen(!open)}>
-        {showIcon && <CalendarIcon size={16} aria-hidden="true" />}{text}
+        {text}
       </button>
       {open && (
         <div role="dialog" aria-label={label} className={styles.popover}>
@@ -229,15 +227,13 @@ export function ScheduleEditor({ individual, startInput, endInput, invalid, onWi
     const opens = t("individual.opens", "開放時間");
     const latest = t("individual.latest", "截止時間");
     const empty = t("individual.pickDate", "選擇日期");
-    const date = new Intl.DateTimeFormat(i18n.language, { year: "numeric", month: "2-digit", day: "2-digit" });
     return (
       <div className={styles.window}>
         <div>
           <div className={styles.caption}>{opens}</div>
-          <div className={styles.fields}>
-            <DateField showIcon label={opens} value={saved?.day ?? ""} range={range} onPick={pickDay}
-              text={saved ? date.format(dateOf(saved.day)) : empty} />
-            {!saved && <span className={styles.emptyTime} aria-hidden="true">--:--</span>}
+          <div className={styles.line}>
+            <DateField label={opens} value={saved?.day ?? ""} range={range} onPick={pickDay}
+              text={saved ? shortDate.format(dateOf(saved.day)) : empty} />
             {saved && <TimeCombo label={opens} text={clock(saved.start)} selected={saved.start}
               options={quarterHours.map((minutes) => ({ minutes, label: clock(minutes) }))}
               parse={parseClock} onPick={moveStart} />}
@@ -245,15 +241,14 @@ export function ScheduleEditor({ individual, startInput, endInput, invalid, onWi
         </div>
         <div>
           <div className={styles.caption}>{latest}</div>
-          <div className={styles.fields}>
-            <DateField showIcon label={latest} value={endDay} min={saved?.day} range={range}
-              text={saved ? date.format(dateOf(endDay)) : empty}
+          <div className={styles.line}>
+            <DateField label={latest} value={endDay} min={saved?.day} range={range}
+              text={saved ? shortDate.format(dateOf(endDay)) : empty}
               onPick={(key) => {
                 if (!saved) return pickDay(key);
                 const end = daysBetween(saved.day, key) * DAY + endTime;
                 pickEnd(end > saved.start ? end : saved.start + 60);
               }} />
-            {!saved && <span className={styles.emptyTime} aria-hidden="true">--:--</span>}
             {saved && <TimeCombo label={latest} text={clock(endTime)} selected={endTime}
               options={quarterHours.filter((time) => endOffset > 0 || time > saved.start)
                 .map((minutes) => ({ minutes, label: clock(minutes) }))}
@@ -301,15 +296,9 @@ export function ScheduleEditor({ individual, startInput, endInput, invalid, onWi
         )}
       </div>
       {saved && (
-        <div role="group" aria-label={path("length", "考試長度")} className={styles.lengths}>
-          {PRESET_LENGTHS.map((preset) => (
-            <button key={preset} type="button" className={styles.choice} aria-pressed={!custom && length === preset}
-              onClick={() => { setCustom(false); save(saved.day, saved.start, saved.start + preset); }}>
-              {duration(preset)}
-            </button>
-          ))}
-          <button type="button" className={styles.choice} aria-pressed={custom} onClick={() => setCustom(true)}>{path("custom", "自訂")}</button>
-        </div>
+        <LengthChoices label={path("length", "考試長度")} value={length} custom={custom} format={duration}
+          onPick={(preset) => { setCustom(false); save(saved.day, saved.start, saved.start + preset); }}
+          onCustom={() => setCustom(true)} />
       )}
     </div>
   );

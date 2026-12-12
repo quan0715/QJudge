@@ -35,7 +35,7 @@ describe("CreateContestModal", () => {
     fireEvent.click(screen.getByRole("button", { name: "下一步" }));
     expect(screen.queryByTestId("create-contest-type-exam")).toBeNull();
     fireEvent.change(screen.getByTestId("create-contest-name"), { target: { value: "複習考" } });
-    fireEvent.change(screen.getByRole("spinbutton"), { target: { value: "90" } });
+    fireEvent.click(screen.getByRole("button", { name: "90 分" }));
     fireEvent.click(screen.getByRole("switch"));
     fireEvent.click(screen.getByRole("button", { name: "button.create" }));
     await waitFor(() => expect(mocks.createClassroomContest).toHaveBeenCalledWith("room-1",

@@ -1,3 +1,4 @@
+@use "../../../../../../styles/arrange";
 @use "../../../../../../shared/ui/kit/tokens" as tokens;
 
 $ease-out: cubic-bezier(0.2, 0, 0, 1);
@@ -114,9 +115,7 @@ $ease-out: cubic-bezier(0.2, 0, 0, 1);
 }
 
 .distribution {
-  display: flex;
-  flex-direction: column;
-  gap: var(--qj-space-2);
+  @include arrange.stack(var(--qj-space-2));
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,31 +1,5 @@
 // ===== Base Types =====
 export type ChatRole = "user" | "assistant";
-
-
-// ===== v2 SSE Event Types =====
-export type StreamEventType =
-  | "run_started"
-  | "agent_message_delta"
-  | "thinking_delta"
-  | "summarization_started"
-  | "summarization_ended"
-  | "todo_update"
-  | "verification_report"
-  | "tool_call_started"
-  | "tool_call_finished"
-  | "usage_report"
-  | "run_completed"
-  | "run_failed"
-  | "run_cancelled"
-  | "awaiting_approval"
-  | "awaiting_user_answer";
-
-export interface BaseStreamEvent {
-  type: StreamEventType;
-  timestamp?: string;
-  eventId?: string;
-}
-
 // ===== Information Structures =====
 export interface ThinkingInfo {
   thinking: string;
@@ -157,17 +131,6 @@ export interface ChatSession {
     active_run_id?: string;
     active_run_status?: ChatRunStatus;
   };
-}
-
-export interface StreamEvent extends BaseStreamEvent {
-  content?: string;
-  thinkingInfo?: ThinkingInfo;
-  toolInfo?: ToolInfo;
-  metadata?: Record<string, unknown>;
-  todoItems?: RunTodoItem[];
-  runId?: string;
-  verificationReport?: VerificationReport;
-  toolName?: string;
 }
 
 // ===== Page Context =====

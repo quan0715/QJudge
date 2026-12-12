@@ -1,9 +1,10 @@
 from datetime import timedelta
 from decimal import Decimal
-from unittest.mock import patch
 from uuid import uuid4
 
 from django.contrib.auth import get_user_model
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APITestCase
@@ -19,6 +20,10 @@ from apps.contests.models import (
     ExamQuestionType,
     ExamStatus,
 )
+
+from apps.contests.tests import bind_problem_to_contest
+from apps.problems.models import CodingProblem
+from apps.submissions.models import Submission
 
 
 User = get_user_model()
@@ -341,48 +346,17 @@ class ParticipantDashboardApiTests(APITestCase):
         )
         self.assertEqual(clipboard_items[0]["metadata"]["content"], "print('visible')")
 
-    @patch(
-        "apps.contests.services.participant_dashboard._build_coding_report",
-        return_value=(
-            {
-                "total_score": 25,
-                "max_score": 40,
-                "solved": 2,
-                "total_problems": 3,
-                "rank": 1,
-                "total_participants": 10,
-                "effective_submissions": 4,
-                "accepted_submissions": 2,
-                "accepted_rate": 50.0,
-            },
-            {
-                "problem_grid": [
-                    {
-                        "problem_id": "00000000-0000-4000-8000-000000000001",
-                        "label": "A",
-                        "title": "Two Sum",
-                        "difficulty": "easy",
-                        "status": "AC",
-                        "score": 20,
-                        "max_score": 20,
-                        "tries": 2,
-                        "time": 15,
-                    }
-                ],
-                "problem_details": [],
-                "trend": {
-                    "submission_timeline": [],
-                    "cumulative_progress": [],
-                    "status_counts": {"AC": 2, "WA": 1},
-                },
-            },
-        ),
-    )
-    def test_coding_dashboard_uses_coding_branch_payload(
-        self, _mock_build_coding_report
-    ):
+    def test_coding_dashboard_uses_coding_branch_payload(self):
         contest = self._create_contest(contest_type="coding")
         participant = self._create_participant(contest)
+        problem = CodingProblem.objects.create(slug="dashboard-problem", created_by=self.owner)
+        bind_problem_to_contest(contest, problem, score=25)
+        for index, verdict in enumerate(("WA", "AC", "WA", "AC")):
+            attempt = Submission.objects.create(
+                contest=contest, user=self.student, problem=problem, status=verdict,
+                score=25 if verdict == "AC" else 0, language="python", code="print(1)",
+            )
+            Submission.objects.filter(pk=attempt.pk).update(created_at=contest.start_time + timedelta(minutes=index))
         ContestActivity.objects.create(
             contest=contest,
             user=self.student,
@@ -391,13 +365,21 @@ class ParticipantDashboardApiTests(APITestCase):
         )
 
         self.client.force_authenticate(user=self.teacher)
-        response = self.client.get(
-            f"/api/v1/contests/{contest.id}/participants/{participant.user_id}/dashboard/"
-        )
+        with CaptureQueriesContext(connection) as queries:
+            response = self.client.get(
+                f"/api/v1/contests/{contest.id}/participants/{participant.user_id}/dashboard/"
+            )
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data["contest_type"], "coding")
         self.assertNotIn("evidence", response.data)
+        submission_queries = [q["sql"] for q in queries if f'FROM "{Submission._meta.db_table}"' in q["sql"]]
+        self.assertTrue(submission_queries)
+        self.assertTrue(all('"code"' not in query for query in submission_queries))
         self.assertEqual(response.data["overview"]["total_score"], 25)
+        self.assertEqual(response.data["overview"]["effective_submissions"], 2)
+        self.assertEqual(response.data["overview"]["accepted_submissions"], 1)
+        self.assertEqual(response.data["report"]["problem_details"][0]["best_submission"]["id"], attempt.pk)
+        self.assertEqual(response.data["report"]["trend"]["status_counts"], {"AC": 2, "WA": 2})
         self.assertEqual(response.data["report"]["problem_grid"][0]["label"], "A")
         self.assertEqual(response.data["timeline"][0]["event_type"], "submit_code")

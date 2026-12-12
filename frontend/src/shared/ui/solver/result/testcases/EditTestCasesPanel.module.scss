@@ -1,6 +1,8 @@
 .panel {
   display: flex;
   height: 100%;
+  background: var(--qj-surface);
+  color: var(--qj-text);
   flex-direction: column;
 }
 
@@ -12,9 +14,9 @@
 }
 
 .sidebar {
-  width: 10rem;
-  min-width: 10rem;
-  border-right: 1px solid var(--cds-border-subtle);
+  width: clamp(112px, 24%, 144px);
+  flex: none;
+  border-right: 1px solid var(--qj-border);
   overflow-y: auto;
 }
 

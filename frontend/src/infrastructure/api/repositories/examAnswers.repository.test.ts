@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { getAllExamAnswersForGrading, getExamResults, getExamAnswerDraft, saveExamAnswerDraft, submitExamAnswer } from "./examAnswers.repository";
+import { getAllExamAnswersForGrading, getExamResults, clearExamAnswerDraft, getExamAnswerDraft, saveExamAnswerDraft, submitExamAnswer } from "./examAnswers.repository";
 
 describe("exam result reads", () => {
   const fetchMock = vi.fn();
@@ -84,6 +84,19 @@ describe("exam answer draft lifetime", () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
+  it("does not retry validation errors", async () => {
+    fetchMock.mockResolvedValue(new Response(JSON.stringify({ detail: "Invalid" }), {status: 422}));
+    await expect(submitExamAnswer("contest-1", "q1", {text: "one"})).rejects.toMatchObject({status: 422});
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
+  it("isolates attempts and discards drafts older than the server", () => {
+    saveExamAnswerDraft("student:a:attempt:1", "q1", {text:"private"});
+    expect(getExamAnswerDraft("student:b:attempt:1", "q1")).toBeNull();
+    expect(getExamAnswerDraft("student:a:attempt:2", "q1")).toBeNull();
+    expect(getExamAnswerDraft("student:a:attempt:1", "q1", new Date(Date.now()+10000).toISOString())).toBeNull();
+  });
+
   it("preserves a newer unsent draft when an earlier save completes", async () => {
     let resolveSave!: (response: Response) => void;
     fetchMock.mockReturnValueOnce(new Promise<Response>((resolve) => { resolveSave = resolve; }));
@@ -94,10 +107,12 @@ describe("exam answer draft lifetime", () => {
     resolveSave(new Response(JSON.stringify({ id: 1, question_id: "q1", answer: oldAnswer,
       created_at: "2026-10-05T00:00:00Z", updated_at: "2026-10-05T00:00:00Z" }), { status: 200 }));
     await save;
+    clearExamAnswerDraft("contest-1", "q1", oldAnswer);
     expect(getExamAnswerDraft("contest-1", "q1")).toEqual(newAnswer);
     fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ id: 1, question_id: "q1", answer: newAnswer,
       created_at: "2026-10-05T00:00:00Z", updated_at: "2026-10-05T00:00:00Z" }), { status: 200 }));
     await submitExamAnswer("contest-1", "q1", newAnswer);
+    clearExamAnswerDraft("contest-1", "q1", newAnswer);
     expect(getExamAnswerDraft("contest-1", "q1")).toBeNull();
   });
 });

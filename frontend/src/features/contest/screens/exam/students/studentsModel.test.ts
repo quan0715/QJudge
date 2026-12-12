@@ -14,7 +14,6 @@ describe("caseItems", () => {
   const paper = {
     contestType: "paper_exam",
     report: {
-      overviewRows: [],
       questionDetails: [
         { questionId: "a", questionLabel: "1", index: 1, score: 2, maxScore: 2, status: status("correct") },
         { questionId: "b", index: 2, score: 1, maxScore: 4, status: status("partial") },
@@ -39,7 +38,7 @@ describe("caseItems", () => {
   it("reads a coding problem's tone from its score and tries", () => {
     const coding = {
       contestType: "coding",
-      report: { problemGrid: [], trend: { submissionTimeline: [], cumulativeProgress: [], statusCounts: {} }, problemDetails: [
+      report: { problemDetails: [
         { problemId: "p", label: "A", title: "A + B", score: 100, maxScore: 100, tries: 1, bestSubmission: null },
         { problemId: "q", label: "B", title: "Sort", score: 0, maxScore: 100, tries: 3, bestSubmission: null },
         { problemId: "r", label: "C", title: "Graph", score: 0, maxScore: 100, tries: 0, bestSubmission: null },

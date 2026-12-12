@@ -1,6 +1,3 @@
-@use "@carbon/layout";
-@use "@carbon/type";
-
 // Main container
 .container {
   width: 100%;
@@ -8,13 +5,14 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  container-type: inline-size;
 }
 
 // Header area
 .header {
   width: 100%;
   flex-shrink: 0;
-  background-color: var(--cds-layer-02);
+  background-color: var(--qj-surface-muted);
 }
 
 // Content area (sidebar + detail)
@@ -23,7 +21,7 @@
   display: flex;
   flex-direction: row;
   overflow: hidden;
-  background-color: var(--cds-layer-01);
+  background-color: var(--qj-surface);
   min-height: 0;
 }
 
@@ -34,36 +32,34 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: layout.$spacing-05;
-  color: var(--cds-text-secondary);
+  padding: 16px;
+  color: var(--qj-text-secondary);
   height: 100%;
 }
 
 .emptyStateIcon {
-  margin-bottom: layout.$spacing-04;
-  fill: var(--cds-icon-secondary);
+  margin-bottom: 12px;
+  fill: var(--qj-text-muted);
 }
 
 .emptyStateTitle {
   margin: 0;
-  @include type.type-style("heading-compact-01");
-  color: var(--cds-text-primary);
+  font: var(--qj-bar-title-weight) var(--qj-bar-title-size)/20px var(--qj-font);
+  color: var(--qj-text);
 }
 
 .emptyStateSubtitle {
   margin: 0;
-  @include type.type-style("body-compact-01");
+  font-size: 13px;
 }
 
 // Sidebar
 .sidebar {
-  width: layout.rem(160px);
-  min-width: layout.rem(160px);
-  max-width: layout.rem(160px);
+  width: clamp(92px, 24%, 144px);
   flex-shrink: 0;
   flex-grow: 0;
   overflow: auto;
-  border-right: 1px solid var(--cds-border-subtle);
+  border-right: 1px solid var(--qj-border);
 }
 
 .sidebarList {
@@ -72,27 +68,33 @@
 }
 
 .resultItem {
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  min-height: 40px;
+  &:focus-visible { outline: 2px solid var(--qj-focus); outline-offset: -2px; }
   display: flex;
   align-items: center;
-  gap: layout.$spacing-03;
-  padding: layout.$spacing-03 layout.$spacing-05;
+  gap: 8px;
+  padding: 8px 16px;
   width: 100%;
   max-width: none;
-  min-height: auto;
   justify-content: flex-start;
-  color: inherit;
+  color: var(--qj-text);
   text-align: left;
   transition: background-color 70ms cubic-bezier(0.2, 0, 0.38, 0.9);
 
   &:hover {
-    background-color: var(--cds-layer-hover);
+    background-color: var(--qj-surface-hover);
   }
 
   &--active {
-    background-color: var(--cds-layer-selected);
+    background-color: var(--qj-surface-selected);
 
     &:hover {
-      background-color: var(--cds-layer-selected-hover);
+      background-color: var(--qj-surface-hover);
     }
   }
 }
@@ -106,8 +108,8 @@
 }
 
 .resultMeta {
-  @include type.type-style("helper-text-01");
-  color: var(--cds-text-secondary);
+  font-size: 12px;
+  color: var(--qj-text-secondary);
   margin-left: auto;
 }
 
@@ -122,7 +124,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--cds-text-secondary);
+  color: var(--qj-text-secondary);
 }
 
 // Waiting message while a run is queued or judging
@@ -133,31 +135,37 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: layout.$spacing-02;
-  padding: layout.$spacing-05;
+  gap: 4px;
+  padding: 16px;
   text-align: center;
-  background-color: var(--cds-layer-01);
+  background-color: var(--qj-surface);
 }
 
 .waitingTitle {
   margin: 0;
-  @include type.type-style("heading-compact-01");
-  color: var(--cds-text-primary);
+  font: var(--qj-bar-title-weight) var(--qj-bar-title-size)/20px var(--qj-font);
+  color: var(--qj-text);
 }
 
 .waitingHint {
   margin: 0;
-  @include type.type-style("body-compact-01");
-  color: var(--cds-text-secondary);
+  font-size: 13px;
+  color: var(--qj-text-secondary);
 }
 
 // Accepted submission with its case list folded away
 .collapsed {
   display: flex;
   align-items: center;
-  gap: layout.$spacing-03;
-  padding: layout.$spacing-03 layout.$spacing-05;
-  @include type.type-style("body-compact-01");
-  color: var(--cds-text-secondary);
-  background-color: var(--cds-layer-01);
+  gap: 8px;
+  padding: 8px 16px;
+  font-size: 13px;
+  color: var(--qj-text-secondary);
+  background-color: var(--qj-surface);
+}
+
+@container (max-width: 440px) {
+  .resultMeta { display: none; }
+  .sidebar { width: 72px; }
+  .resultItem { padding-inline: 10px; }
 }

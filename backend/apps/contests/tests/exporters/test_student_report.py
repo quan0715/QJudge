@@ -211,7 +211,16 @@ class TestStudentReportEndpoints:
         from django.utils.html import strip_tags
         from apps.contests.exporters import StudentReportRenderer
 
-        html = StudentReportRenderer(active_contest, student).render_html()
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+
+        with CaptureQueriesContext(connection) as queries:
+            html = StudentReportRenderer(active_contest, student).render_html()
+        submissions_table = connection.ops.quote_name(Submission._meta.db_table)
+        submission_reads = [q for q in queries if f'FROM {submissions_table}' in q['sql']]
+        assert len(submission_reads) <= 2
+        source_column = f'{submissions_table}."code"'
+        assert sum(source_column in q['sql'].split(' FROM ', 1)[0] for q in submission_reads) == 1
         text = unescape(strip_tags(html))
         assert student.username in text
         assert problem.question_asset.title in text
@@ -625,7 +634,7 @@ class TestStudentReportScoreCalculation:
     )
     def test_standings_and_report_agree(
         self, api_client, teacher, contest, student, problem, participant,
-        attempts, expected_score, expected_solved, expected_penalty,
+        attempts, expected_score, expected_solved, expected_penalty, django_assert_num_queries,
     ):
         from apps.contests.exporters.data_service import ContestDataService
 
@@ -646,7 +655,11 @@ class TestStudentReportScoreCalculation:
         response = api_client.get(f"/api/v1/contests/{contest.id}/standings/")
         assert response.status_code == status.HTTP_200_OK
         standings = response.data["standings"]
-        report = ContestDataService(contest).calculate_standings(student.id)
+        service = ContestDataService(contest)
+        with django_assert_num_queries(1):
+            participants = service.get_participants()
+        assert student.id in {row.user_id for row in participants}
+        report = service.calculate_standings(student.id)
         assert [str(row["user"]["id"]) for row in standings] == [
             str(row.user_id) for row in report.standings
         ]

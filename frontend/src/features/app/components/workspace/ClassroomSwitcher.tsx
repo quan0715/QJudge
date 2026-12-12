@@ -1,27 +1,18 @@
 import { useId, useRef, useState, type KeyboardEvent } from "react";
 import { Link as RouterLink, useLocation } from "react-router-dom";
 import { Popover, PopoverContent, Tag } from "@carbon/react";
-import { Add, Catalog, Checkmark, ChevronDown } from "@carbon/icons-react";
+import { Add, Catalog, ChevronDown } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import type { Classroom, ClassroomScopeRole } from "@/core/entities/classroom.entity";
 import { EntityMark } from "@/shared/ui/avatar";
 import styles from "./ClassroomSwitcher.module.scss";
 
 export interface ClassroomSwitcherProps {
-  /**
-   * The current classroom's name, or the user's name outside a classroom;
-   * null while the current classroom's name is still loading.
-   */
-  label: string | null;
-  activeId: string | null;
-  /** The current classroom's saved icon key. */
-  activeIcon?: string | null;
+  label: string;
   /** Already sorted. */
   classrooms: Classroom[];
   /** Teachers and admins create classrooms and own question banks. */
   canCreate: boolean;
-  /** Exam navigation lock: the trigger stays a plain label. */
-  readOnly: boolean;
   onSwitch: (id: string) => void;
   onCreate: () => void;
 }
@@ -39,11 +30,8 @@ const ROLE_COPY: Record<ClassroomScopeRole, [key: string, fallback: string]> = {
  */
 export function ClassroomSwitcher({
   label,
-  activeId,
-  activeIcon,
   classrooms,
   canCreate,
-  readOnly,
   onSwitch,
   onCreate,
 }: ClassroomSwitcherProps) {
@@ -58,7 +46,7 @@ export function ClassroomSwitcher({
   }
   const trigger = useRef<HTMLButtonElement>(null);
   const panelId = useId();
-  const expandable = !readOnly && (classrooms.length > 0 || canCreate);
+  const expandable = classrooms.length > 0 || canCreate;
   const expanded = expandable && open;
 
   function close(refocus = false) {
@@ -108,23 +96,11 @@ export function ClassroomSwitcher({
         aria-haspopup={expandable ? "true" : undefined}
         aria-expanded={expandable ? expanded : undefined}
         aria-controls={expanded ? panelId : undefined}
-        aria-disabled={readOnly ? "true" : undefined}
-        aria-busy={label === null ? "true" : undefined}
-        aria-label={label === null ? t("switcher.allClassrooms", "所有教室") : undefined}
         onClick={() => {
           if (expandable) setOpen((v) => !v);
         }}
       >
-        {activeId ? (
-          <span className={styles.mark} aria-hidden="true">
-            <EntityMark name={label ?? ""} identity={activeId} icon={activeIcon} size="sm" />
-          </span>
-        ) : null}
-        {label === null ? (
-          <span className={styles.namePlaceholder} aria-hidden="true" />
-        ) : (
-          <span className={styles.name}>{label}</span>
-        )}
+        <span className={styles.name}>{label}</span>
         {expandable ? (
           <ChevronDown size={16} className={styles.chevron} aria-hidden="true" />
         ) : null}
@@ -139,7 +115,6 @@ export function ClassroomSwitcher({
               </div>
               <ul className={styles.list}>
                 {classrooms.map((classroom) => {
-                  const current = classroom.id === activeId;
                   const role = classroom.currentUserRole
                     ? ROLE_COPY[classroom.currentUserRole]
                     : null;
@@ -149,10 +124,9 @@ export function ClassroomSwitcher({
                         type="button"
                         data-entry
                         className={styles.entry}
-                        aria-current={current ? "true" : undefined}
                         onClick={() => {
                           close(true);
-                          if (!current) onSwitch(classroom.id);
+                          onSwitch(classroom.id);
                         }}
                       >
                         <span className={styles.mark} aria-hidden="true">
@@ -163,9 +137,6 @@ export function ClassroomSwitcher({
                           <Tag size="sm" type="gray" className={styles.role}>
                             {t(role[0], role[1])}
                           </Tag>
-                        ) : null}
-                        {current ? (
-                          <Checkmark size={16} className={styles.check} aria-hidden="true" />
                         ) : null}
                       </button>
                     </li>

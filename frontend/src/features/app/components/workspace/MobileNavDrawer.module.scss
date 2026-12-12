@@ -1,3 +1,7 @@
+@use "../../../../styles/focus";
+@use "../../../../styles/arrange";
+@use "../../../../styles/workspace-nav" as nav;
+
 .nav {
   display: flex;
   flex-direction: column;
@@ -15,9 +19,7 @@
 
 .headerLink,
 .headerStatic {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  @include arrange.row(8px);
   flex: 1;
   min-width: 0;
   padding-inline: 16px 8px;
@@ -51,37 +53,12 @@
 
 .headerTitle {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  @include arrange.truncate;
   font-size: 14px;
   font-weight: 500;
 }
 
-.closeBtn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-  width: var(--qj-bar);
-  height: var(--qj-bar);
-  padding: 0;
-  border: 0;
-  border-left: 1px solid var(--qj-border);
-  background: transparent;
-  color: var(--qj-text-secondary);
-  cursor: pointer;
-
-  &:hover {
-    background: var(--qj-surface-hover);
-    color: var(--qj-text);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: -2px;
-  }
-}
+@include nav.drawer-close;
 
 .section {
   display: flex;
@@ -101,9 +78,7 @@
   font-weight: 400;
   line-height: 20px;
   color: var(--qj-text-muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  @include arrange.truncate;
 }
 
 .list {
@@ -113,9 +88,7 @@
 
 .item {
   box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  gap: 10px;
+  @include arrange.row(10px);
   width: 100%;
   min-height: 44px;
   padding: 10px 16px;
@@ -141,23 +114,16 @@
     font-weight: 500;
   }
 
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: -2px;
-  }
+  @include focus.ring(-2px);
 }
 
 .itemLeading {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  @include arrange.inline-row($justify: center);
   flex: none;
   width: 20px;
 }
 
 .itemLabel {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  @include arrange.truncate;
 }

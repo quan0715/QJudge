@@ -21,6 +21,7 @@ type ToolbarSegmentProps = ContentProps & {
   square?: boolean;
   disabled?: boolean;
   to?: string;
+  ref?: Ref<HTMLButtonElement>;
   buttonRef?: Ref<HTMLButtonElement>;
   onClick?: MouseEventHandler<HTMLElement>;
   "aria-label"?: string;
@@ -32,7 +33,7 @@ type ToolbarSegmentProps = ContentProps & {
   title?: string;
 } & { [data: `data-${string}`]: string | undefined };
 
-export function ToolbarSegment({ children, className, selected, square, disabled, to, buttonRef, onClick, ...props }: ToolbarSegmentProps) {
+export function ToolbarSegment({ children, className, selected, square, disabled, to, ref, buttonRef, onClick, ...props }: ToolbarSegmentProps) {
   const attributes = {
     ...props,
     className: [styles.segment, className].filter(Boolean).join(" "),
@@ -50,7 +51,7 @@ export function ToolbarSegment({ children, className, selected, square, disabled
       </Link>
     );
   }
-  return <button ref={buttonRef} {...attributes} type="button" disabled={disabled} onClick={onClick}>{children}</button>;
+  return <button ref={buttonRef ?? ref} {...attributes} type="button" disabled={disabled} onClick={onClick}>{children}</button>;
 }
 
 export function ToolbarDivider() {

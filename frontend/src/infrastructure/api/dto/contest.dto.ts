@@ -96,10 +96,12 @@ export interface ContestDto {
   description?: string;
   start_time?: string;
   end_time?: string;
+  schedule_revision?: number;
   individual_duration_minutes?: number | null;
   deadline_at?: string | null;
   server_now?: string;
   status?: ContestStatus;
+  seating_enabled?: boolean;
   attendance_check_enabled?: boolean;
   attendance_photo_policy?: "room" | "room_and_selfie";
   has_joined?: boolean;
@@ -110,7 +112,6 @@ export interface ContestDto {
 
 export interface ContestDetailDto extends ContestDto {
   rules?: string;
-  rule?: string; // Legacy alias
   owner_username?: string;
   bound_classroom_id?: number | string | null;
   contest_type?: ContestType;
@@ -145,6 +146,7 @@ export interface ContestDetailDto extends ContestDto {
   permissions?: {
     can_switch_view?: boolean;
     can_edit_contest?: boolean;
+    can_change_timing?: boolean;
     can_toggle_status?: boolean;
     can_delete_contest?: boolean;
     can_publish_problems?: boolean;
@@ -155,24 +157,8 @@ export interface ContestDetailDto extends ContestDto {
   problems?: ContestProblemSummaryDto[];
 }
 
-export interface ContestOverviewMetricsDto {
-  online_now?: number;
-  online_active_sessions?: number;
-  exam?: {
-    status?: string;
-    contest_type?: string;
-  };
-  time_progress?: {
-    total_seconds?: number;
-    elapsed_seconds?: number;
-    remaining_seconds?: number;
-    progress_percent?: number;
-    is_started?: boolean;
-    is_ended?: boolean;
-  };
-}
-
 export interface ContestParticipantDto {
+  check_in_state?: "missing" | "pending" | "confirmed" | "not_required";
   user_id?: number | string;
   username?: string;
   user?: {
@@ -240,6 +226,16 @@ export interface ParticipantCodingProblemRowDto {
   time?: number | null;
 }
 
+export interface ParticipantCodingProblemDetailDto extends ParticipantCodingProblemRowDto {
+  best_submission?: {
+    id: number | string;
+    status: SubmissionStatus;
+    score: number;
+    language: string;
+    created_at: string;
+  } | null;
+}
+
 export interface EventFeedItemDto {
   incident_key?: string;
   event_id?: string | number;
@@ -279,7 +275,7 @@ export interface ParticipantDashboardDto {
     overview_rows?: ParticipantPaperReportRowDto[];
     question_details?: any[];
     problem_grid?: ParticipantCodingProblemRowDto[];
-    problem_details?: any[];
+    problem_details?: ParticipantCodingProblemDetailDto[];
     trend?: {
       submission_timeline?: any[];
       cumulative_progress?: any[];

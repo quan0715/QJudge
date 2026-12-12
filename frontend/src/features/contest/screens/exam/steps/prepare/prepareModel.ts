@@ -1,4 +1,6 @@
+import { plainPromptPreview } from "@/features/contest/domain/plainPromptPreview";
 import type {
+  ContestDetail,
   ContestProblemSummary,
   ContestStatus,
   ContestType,
@@ -48,6 +50,15 @@ const PAPER_TYPE_ORDER: readonly ExamQuestionType[] = [
 ];
 
 const CODING_DIFFICULTY_ORDER = ["easy", "medium", "hard", "unset"] as const;
+
+export function getPublishChecks(
+  contest: Pick<ContestDetail, "contestType" | "examQuestionsCount" | "problems">,
+  startTime: string,
+  endTime: string,
+) {
+  const count = contest.contestType === "paper_exam" ? contest.examQuestionsCount : contest.problems.length;
+  return { validSchedule: Date.parse(endTime) > Date.parse(startTime), hasQuestions: count > 0 };
+}
 
 export function buildPrepareReadiness(input: {
   contestType: ContestType;
@@ -161,19 +172,7 @@ export function buildCodingBreakdown(problems: ContestProblemSummary[]): Prepare
   };
 }
 
-export function plainPromptPreview(prompt: string, maxLength = 72): string {
-  const cleaned = prompt
-    .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1")
-    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/[`*_#>~]+/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-
-  if (!cleaned) return "";
-  if (cleaned.length <= maxLength) return cleaned;
-  return `${cleaned.slice(0, maxLength - 1).trimEnd()}…`;
-}
+export { plainPromptPreview };
 
 export type IssueKind = ExamPublishIssueKind;
 
@@ -242,20 +241,6 @@ export function issueQuestions(tiles: PaperTile[]): IssueQuestion[] {
   return tiles.filter((tile) => tile.issues.length > 0).map((tile) => ({ id: tile.id, label: tile.label, kinds: tile.issues }));
 }
 
-export function startCountdown(
-  startTime: string,
-  nowMs: number,
-): { days: number; hours: number; minutes: number } | null {
-  const startMs = Date.parse(startTime);
-  if (!Number.isFinite(startMs) || startMs <= nowMs) return null;
-  const minutesLeft = Math.floor((startMs - nowMs) / 60_000);
-  return {
-    days: Math.floor(minutesLeft / 1440),
-    hours: Math.floor((minutesLeft % 1440) / 60),
-    minutes: minutesLeft % 60,
-  };
-}
-
 type TimeLeft = { days: number; hours: number; minutes: number };
 
 function timeLeft(fromMs: number, toMs: number): TimeLeft {
@@ -268,9 +253,12 @@ export type PrepareStage =
   | { kind: "draft"; blocker: "questions" | "issues" | "schedule" | null; count: number }
   | { kind: "scheduled"; left: TimeLeft }
   | { kind: "running"; left: TimeLeft }
+  | { kind: "open"; left: TimeLeft }
+  | { kind: "entryClosed"; finish: number }
   | { kind: "ended" };
 
 export function buildPrepareStage(input: {
+  individualMinutes?: number;
   status: ContestStatus;
   startTime: string;
   endTime: string;
@@ -287,6 +275,11 @@ export function buildPrepareStage(input: {
   const startMs = Date.parse(input.startTime);
   const endMs = Date.parse(input.endTime);
   if (Number.isFinite(startMs) && input.nowMs < startMs) return { kind: "scheduled", left: timeLeft(input.nowMs, startMs) };
+  if (input.individualMinutes && Number.isFinite(endMs)) {
+    if (input.nowMs < endMs) return { kind: "open", left: timeLeft(input.nowMs, endMs) };
+    const finish = endMs + input.individualMinutes * 60_000;
+    if (input.nowMs < finish) return { kind: "entryClosed", finish };
+  }
   if (Number.isFinite(endMs) && input.nowMs < endMs) return { kind: "running", left: timeLeft(input.nowMs, endMs) };
   return { kind: "ended" };
 }

@@ -1,3 +1,5 @@
+@use "../../../styles/workspace-skeleton" as skeleton;
+
 .sidebar {
   display: flex;
   flex: 1;
@@ -25,20 +27,7 @@
   gap: 8px;
 }
 
-.navSkeleton {
-  display: flex;
-  flex-direction: column;
-  border-top: 1px solid var(--qj-border);
-}
-
-.navRow {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  height: 48px;
-  padding: 0 2px;
-  border-bottom: 1px solid var(--qj-border);
-}
+@include skeleton.navigation;
 
 .toolsSkeleton {
   display: flex;
@@ -49,31 +38,7 @@
   border-top: 1px solid var(--qj-border);
 }
 
-.toolRow {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  height: 40px;
-  padding: 0 2px;
-  border-bottom: 1px solid var(--qj-border);
-}
-
-.accountSkeleton {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  height: 48px;
-  padding: 0 4px;
-  margin-top: calc(var(--qj-space-2) * -1);
-}
-
-.accountText {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  flex: 1;
-  min-width: 0;
-}
+@include skeleton.account(".toolRow", var(--qj-space-2));
 
 .topBar {
   display: flex;
@@ -134,39 +99,6 @@
   gap: 12px;
 }
 
-.focusCardSkeleton {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 24px;
-  padding: 20px 24px;
-  border: 1px solid var(--qj-border);
-  border-radius: var(--qj-radius-md);
-  background: var(--qj-surface-muted);
-}
-
-.focusSkeletonMain {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  flex: 1;
-  min-width: 0;
-}
-
-.focusSkeletonEyebrow {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.focusSkeletonAside {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 8px;
-  flex: none;
-}
-
 .list {
   display: flex;
   flex-direction: column;
@@ -180,6 +112,10 @@
 
   & + & {
     border-top: 1px solid var(--qj-border);
+  }
+
+  &[data-highlight] {
+    background: var(--qj-surface-muted);
   }
 }
 
@@ -213,15 +149,5 @@
   .root {
     width: calc(100% - 32px);
     margin: 20px auto 32px;
-  }
-
-  .focusCardSkeleton {
-    flex-direction: column;
-    align-items: flex-start;
-    padding: 18px 16px;
-  }
-
-  .focusSkeletonAside {
-    align-items: flex-start;
   }
 }

@@ -244,14 +244,18 @@ $sidebar-duration: 240ms;
 /* Sidebar layout: the sidebar runs the full height on the canvas and the card sits beside it, 12px from every edge. */
 .shell[data-sidebar] {
   --qj-sidebar-width: 320px;
+  --qj-sidebar-inset: 12px;
 }
 
+/* Folded to icons the sidebar is as narrow as the right rail: 36px buttons with 6px on each side. */
 .shell[data-sidebar="collapsed"] {
-  --qj-sidebar-width: 64px;
+  --qj-sidebar-width: 48px;
+  --qj-sidebar-inset: 6px;
 }
 
 .body {
   display: flex;
+  flex-direction: row;
   flex: 1;
   min-width: 0;
   min-height: 0;
@@ -296,7 +300,7 @@ $sidebar-duration: 240ms;
   box-sizing: border-box;
   min-width: 0;
   min-height: 0;
-  padding: 0 12px 12px;
+  padding: 0 var(--qj-sidebar-inset, 12px) 12px;
   overflow: hidden auto;
   scrollbar-width: thin;
   transition: flex-basis $sidebar-duration $drawer-ease;
@@ -306,7 +310,7 @@ $sidebar-duration: 240ms;
    * so text never rewraps mid-animation and the rail icons stay put while the edge closes in.
    */
   > :not(.sidebarHead) {
-    width: calc(var(--qj-sidebar-width) - 24px);
+    width: calc(var(--qj-sidebar-width) - 2 * var(--qj-sidebar-inset, 12px));
   }
 }
 
@@ -351,7 +355,7 @@ $sidebar-duration: 240ms;
   align-items: center;
   justify-content: space-between;
   height: calc(var(--qj-bar) + 12px);
-  margin: 0 -12px var(--qj-space-2);
+  margin: 0 calc(var(--qj-sidebar-inset, 12px) * -1) var(--qj-space-2);
   padding: 12px 8px 0 6px;
   box-sizing: border-box;
 
@@ -363,10 +367,10 @@ $sidebar-duration: 240ms;
     flex: none;
   }
 
-  /* Pinned to the left, centred in the rail's 64px, so it does not slide while the edge closes in. */
+  /* Pinned to the left, centred in the rail's 48px, so it does not slide while the edge closes in. */
   .shell[data-sidebar="collapsed"] & {
     justify-content: flex-start;
-    padding-inline: 14px 0;
+    padding-inline: 6px 0;
   }
 }
 
@@ -422,3 +426,26 @@ $sidebar-duration: 240ms;
     transition: none;
   }
 }
+
+.shell[data-rail] {
+  display: flex;
+  .panel { margin-inline-end: 0; }
+  .side { padding-inline-end: 0; flex-basis: var(--qj-side-panel-width, 420px); }
+}
+
+.rail, .drawerRail {
+  display: flex;
+  gap: var(--qj-space-1);
+  padding: 12px;
+}
+
+.rail {
+  box-sizing: border-box;
+  align-items: center;
+  padding-inline: 0;
+  /* Narrow enough that the buttons sit 6px from the card and the window edge, not 10. */
+  flex: 0 0 48px;
+  flex-direction: column;
+}
+
+.drawerRail { margin-top: auto; }

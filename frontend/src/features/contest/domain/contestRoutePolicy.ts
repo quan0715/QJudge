@@ -26,6 +26,13 @@ export const getClassroomContestAdminPath = (
   contestId: string,
 ): string => `/classrooms/${classroomId}/contest/${contestId}/admin`;
 
+/** The student's own graded report, open once results are published. */
+export const getClassroomContestReportPath = (classroomId: string, contestId: string): string =>
+  `${getClassroomContestDashboardPath(classroomId, contestId)}/report`;
+
+export const getAttendanceProjectionPath = (classroomId: string, contestId: string): string =>
+  `${getClassroomContestAdminPath(classroomId, contestId)}/attendance/projection`;
+
 export const getExamWelcomePath = (classroomId: string, contestId: string): string =>
   `${getClassroomContestDashboardPath(classroomId, contestId)}/exam-welcome`;
 

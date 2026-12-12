@@ -10,6 +10,7 @@ import type {
   ExamQuestionType,
   OpenAnswerDocument,
 } from "@/core/entities/contest.entity";
+import { unwrapExamAnswerValue } from "../../../domain/studentAnswerState";
 import { isOpenAnswerDocument } from "@/shared/ui/editor/openAnswerDocument";
 
 const AUTO_SAVE_DELAY = 2000;
@@ -25,13 +26,6 @@ const OBJECTIVE_TYPES: ExamQuestionType[] = [
   "single_choice",
   "multiple_choice",
 ];
-
-function unwrapDraftValue(answer: Record<string, unknown>): unknown {
-  if ("selected" in answer) return answer.selected;
-  if ("document" in answer && isOpenAnswerDocument(answer.document)) return answer.document;
-  if ("text" in answer) return answer.text;
-  return answer;
-}
 
 export function buildExamAnswerPayload(
   value: unknown,
@@ -56,11 +50,15 @@ export function buildExamAnswerPayload(
 export function usePaperExamAutoSave({
   contestId,
   questionIds,
+  draftScope,
+  savedVersions,
   setAnswers,
 }: {
   contestId: string | undefined;
   /** IDs of all questions – used to restore drafts on mount. */
   questionIds?: string[];
+  draftScope?: string;
+  savedVersions?: Record<string, string> | null;
   setAnswers: React.Dispatch<React.SetStateAction<Record<string, unknown>>>;
 }) {
   const pendingSaves = useRef(new Map<string, PendingSave>());
@@ -68,6 +66,13 @@ export function usePaperExamAutoSave({
   const inFlightSaves = useRef(new Set<Promise<void>>());
   const savesByQuestion = useRef(new Map<string, Promise<void>>());
   const flushing = useRef(false);
+  const [failures, setFailures] = useState<Map<string, "invalid" | "offline">>(new Map());
+  const failed = useRef(new Map<string, "invalid" | "offline">());
+  const updateFailure = useCallback((id: string, reason?: "invalid" | "offline") => {
+    if (reason) failed.current.set(id, reason);
+    else if (!failed.current.delete(id)) return;
+    setFailures(new Map(failed.current));
+  }, []);
   const [saveStatus, setSaveStatus] = useState<SaveStatus>("idle");
 
   const hasPendingWork = useCallback(
@@ -84,28 +89,12 @@ export function usePaperExamAutoSave({
       clearTimeout(pendingSaves.current.get(id)?.timeout);
       pendingSaves.current.delete(id);
       latestEdits.current.delete(id);
-      clearExamAnswerDraft(contestId, id);
+      if (draftScope) clearExamAnswerDraft(draftScope, id);
+      updateFailure(id);
       removed = true;
     }
     if (removed) setSaveStatus(hasPendingWork() ? "saving" : "saved");
-  }, [contestId, questionIds, hasPendingWork]);
-
-  // Restore any locally-cached drafts so answers survive a page reload caused
-  // by a server error.  Only applies when the server hasn't returned saved
-  // answers yet (caller passes empty initial answers).
-  useEffect(() => {
-    if (!contestId || !questionIds?.length) return;
-    setAnswers((prev) => {
-      const restored: Record<string, unknown> = {};
-      for (const qId of questionIds) {
-        if (prev[qId] === undefined || prev[qId] === null || prev[qId] === "") {
-          const draft = getExamAnswerDraft(contestId, qId);
-          if (draft !== null) restored[qId] = unwrapDraftValue(draft);
-        }
-      }
-      return Object.keys(restored).length ? { ...prev, ...restored } : prev;
-    });
-  }, [contestId, questionIds, setAnswers]);
+  }, [contestId, questionIds, hasPendingWork, draftScope, updateFailure]);
 
   const savePendingAnswer = useCallback((questionId: string, entry: PendingSave) => {
     const pending = pendingSaves.current;
@@ -116,7 +105,6 @@ export function usePaperExamAutoSave({
     entry.timeout = undefined;
     if (pending.get(questionId) === entry) pending.delete(questionId);
     // Writes for the same answer must reach the server in edit order.
-    saveExamAnswerDraft(contestId!, questionId, entry.payload);
     const previous = byQuestion.get(questionId);
     const send = async () => {
       if (pendingSaves.current !== pending) throw new Error("Exam changed while saving answers");
@@ -129,6 +117,10 @@ export function usePaperExamAutoSave({
         running.delete(request);
         if (byQuestion.get(questionId) === request) byQuestion.delete(questionId);
         if (pendingSaves.current === pending) {
+          if (latest.get(questionId) === entry) {
+            if (draftScope) clearExamAnswerDraft(draftScope, questionId, entry.payload);
+            updateFailure(questionId);
+          }
           setSaveStatus(hasPendingWork() ? "saving" : "saved");
         }
       },
@@ -140,7 +132,11 @@ export function usePaperExamAutoSave({
           return;
         }
         // A failed save remains retryable without replacing a newer edit.
-        if (latest.get(questionId) === entry) pending.set(questionId, entry);
+        if (latest.get(questionId) === entry) {
+          pending.set(questionId, entry);
+          const status = (error as {status?: number} | null)?.status;
+          updateFailure(questionId, status === 400 || status === 422 ? "invalid" : "offline");
+        }
         if (pendingSaves.current === pending) setSaveStatus("error");
         throw error;
       },
@@ -148,23 +144,52 @@ export function usePaperExamAutoSave({
     running.add(request);
     byQuestion.set(questionId, request);
     return request;
-  }, [contestId, hasPendingWork]);
+  }, [contestId, draftScope, hasPendingWork, updateFailure]);
+
+  // Blur, navigation and backgrounding only accelerate the same debounced edit.
+  const saveIfDirty = useCallback((id: string) => {
+    const entry = pendingSaves.current.get(id);
+    if (entry && !flushing.current && !failed.current.has(id)) {
+      void savePendingAnswer(id, entry).catch(() => {});
+    }
+  }, [savePendingAnswer]);
+
+  useEffect(() => {
+    const saveOnHide = () => {
+      if (document.hidden) pendingSaves.current.forEach((_, id) => saveIfDirty(id));
+    };
+    const warnIfPending = (event: BeforeUnloadEvent) => {
+      if (hasPendingWork()) event.preventDefault();
+    };
+    document.addEventListener("visibilitychange", saveOnHide);
+    window.addEventListener("beforeunload", warnIfPending);
+    return () => {
+      document.removeEventListener("visibilitychange", saveOnHide);
+      window.removeEventListener("beforeunload", warnIfPending);
+    };
+  }, [hasPendingWork, saveIfDirty]);
 
   const flushAll = useCallback(async () => {
     const pending = pendingSaves.current;
     const running = inFlightSaves.current;
     flushing.current = true;
     try {
-      // Freeze debounce timers while old writes drain, then save the latest edits.
-      while (pending.size > 0 || running.size > 0) {
-        for (const entry of pending.values()) {
+      // Drain every valid edit even when a different question blocks hand-in.
+      const tried = new Set<PendingSave>();
+      let error: unknown;
+      while (pending.size || running.size) {
+        const batch = [...running];
+        for (const [id, entry] of pending) {
           if (entry.timeout) clearTimeout(entry.timeout);
           entry.timeout = undefined;
+          if (savesByQuestion.current.has(id) || failed.current.get(id) === "invalid" || tried.has(entry)) continue;
+          tried.add(entry);
+          batch.push(savePendingAnswer(id, entry));
         }
-        await Promise.all(running);
+        if (!batch.length) throw error ?? new Error("Invalid answer");
+        const results = await Promise.allSettled(batch);
         if (pendingSaves.current !== pending) throw new Error("Exam changed while saving answers");
-        await Promise.all(Array.from(pending, ([id, entry]) => savePendingAnswer(id, entry)));
-        if (pendingSaves.current !== pending) throw new Error("Exam changed while saving answers");
+        error ??= results.find((result) => result.status === "rejected")?.reason;
       }
     } finally {
       if (pendingSaves.current === pending) flushing.current = false;
@@ -172,33 +197,29 @@ export function usePaperExamAutoSave({
   }, [savePendingAnswer]);
 
   useEffect(() => () => {
-    // Preserve unsent edits before dropping timers on navigation or a new contest.
-    for (const [id, entry] of pendingSaves.current) {
+    // Drafts were persisted when edited. Never write an older queued payload here.
+    for (const entry of pendingSaves.current.values()) {
       if (entry.timeout) clearTimeout(entry.timeout);
-      if (contestId) saveExamAnswerDraft(contestId, id, entry.payload);
     }
     pendingSaves.current = new Map();
     latestEdits.current = new Map();
     inFlightSaves.current = new Set();
     savesByQuestion.current = new Map();
+    failed.current = new Map();
     flushing.current = false;
   }, [contestId]);
 
-  const handleAnswerChange = useCallback(
-    (
-      questionId: string,
-      value: unknown,
-      questionType?: ExamQuestionType,
-      answerFormat?: ExamQuestionAnswerFormat,
-    ) => {
+  const queue = useCallback(
+    (questionId: string, value: unknown, payload: ExamAnswerPayload) => {
       setAnswers((prev) => ({ ...prev, [questionId]: value }));
-
       if (!contestId) return;
+      updateFailure(questionId);
+      if (draftScope) saveExamAnswerDraft(draftScope, questionId, payload);
       const existing = pendingSaves.current.get(questionId);
       if (existing?.timeout) clearTimeout(existing.timeout);
 
       setSaveStatus("saving");
-      const entry: PendingSave = { payload: buildExamAnswerPayload(value, questionType, answerFormat) };
+      const entry: PendingSave = { payload };
       if (!flushing.current) {
         entry.timeout = setTimeout(() => {
           void savePendingAnswer(questionId, entry).catch(() => {});
@@ -207,8 +228,24 @@ export function usePaperExamAutoSave({
       latestEdits.current.set(questionId, entry);
       pendingSaves.current.set(questionId, entry);
     },
-    [contestId, savePendingAnswer, setAnswers],
+    [contestId, draftScope, savePendingAnswer, setAnswers, updateFailure],
   );
 
-  return { handleAnswerChange, saveStatus, flushAll };
+  const handleAnswerChange = useCallback((
+    id: string, value: unknown, type?: ExamQuestionType, format?: ExamQuestionAnswerFormat,
+  ) => queue(id, value, buildExamAnswerPayload(value, type, format)), [queue]);
+
+  // A restored draft is unsaved work, even if the student goes straight to hand-in.
+  useEffect(() => {
+    if (!draftScope || !savedVersions || !questionIds) return;
+    for (const id of questionIds) {
+      if (latestEdits.current.has(id)) continue;
+      const draft = getExamAnswerDraft(draftScope, id, savedVersions[id]);
+      if (draft && ("selected" in draft || "document" in draft || "text" in draft)) {
+        queue(id, unwrapExamAnswerValue(draft), draft as ExamAnswerPayload);
+      }
+    }
+  }, [draftScope, questionIds, queue, savedVersions]);
+
+  return { handleAnswerChange, saveIfDirty, failures, saveStatus: failures.size ? "error" : saveStatus, flushAll };
 }

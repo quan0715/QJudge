@@ -14,7 +14,6 @@ vi.mock("@/infrastructure/api/repositories/user.repository", () => ({
   getPreferences: vi.fn(),
   updatePreferences: vi.fn(),
   uploadAvatar: vi.fn(),
-  updateAccountProfile: vi.fn(),
 }));
 
 // Mock the auth context
@@ -44,7 +43,6 @@ vi.mock("@/shared/contexts/ContentLanguageContext", () => ({
 import {
   getPreferences,
   updatePreferences,
-  updateAccountProfile as updateCurrentUserProfile,
 } from "@/infrastructure/api/repositories/user.repository";
 import { useAuth } from "@/features/auth/contexts/AuthContext";
 import { useTheme } from "@/shared/ui/theme/ThemeContext";
@@ -98,13 +96,6 @@ describe("useUserPreferences", () => {
     vi.mocked(useContentLanguage).mockReturnValue({
       contentLanguage: "zh-TW",
       setContentLanguage: vi.fn(),
-      toggleLanguage: vi.fn(),
-      supportedLanguages: [
-        { id: "zh-TW", label: "繁體中文", shortLabel: "中" },
-        { id: "en", label: "English", shortLabel: "EN" },
-      ] as any,
-      getCurrentLanguageLabel: vi.fn(() => "繁體中文"),
-      getCurrentLanguageShortLabel: vi.fn(() => "中"),
     });
 
     vi.mocked(getPreferences).mockResolvedValue({
@@ -224,15 +215,37 @@ describe("useUserPreferences", () => {
     } });
   });
 
+  it("keeps the selected theme when another consumer changes language after a failed save", async () => {
+    vi.mocked(useAuth).mockReturnValue({
+      ...useAuth(),
+      user: { id: 1, username: "test", email: "test@test.com", role: "student" },
+    });
+    const { setPreference } = useTheme();
+    const theme = renderHook(() => useUserPreferences());
+    const language = renderHook(() => useUserPreferences());
+    await waitFor(() => expect(language.result.current.preferences?.preferred_theme).toBe("dark"));
+
+    vi.mocked(updatePreferences).mockRejectedValueOnce(new Error("offline"));
+    await act(async () => {
+      await expect(theme.result.current.updateTheme("light")).rejects.toThrow("offline");
+    });
+    await act(async () => {
+      await language.result.current.updateLanguage("en");
+    });
+
+    const remounted = renderHook(() => useUserPreferences());
+    expect(remounted.result.current.preferences).toMatchObject({
+      preferred_theme: "light",
+      preferred_language: "en",
+    });
+    expect(setPreference).toHaveBeenLastCalledWith("light");
+  });
+
   it("should update language preference", async () => {
     const setContentLanguage = vi.fn();
     vi.mocked(useContentLanguage).mockReturnValue({
       contentLanguage: "zh-TW",
       setContentLanguage,
-      toggleLanguage: vi.fn(),
-      supportedLanguages: [] as any,
-      getCurrentLanguageLabel: vi.fn(),
-      getCurrentLanguageShortLabel: vi.fn(),
     });
 
     const { result } = renderHook(() => useUserPreferences());
@@ -249,10 +262,6 @@ describe("useUserPreferences", () => {
     vi.mocked(useContentLanguage).mockReturnValue({
       contentLanguage: "zh-TW",
       setContentLanguage,
-      toggleLanguage: vi.fn(),
-      supportedLanguages: [] as any,
-      getCurrentLanguageLabel: vi.fn(),
-      getCurrentLanguageShortLabel: vi.fn(),
     });
 
     vi.mocked(useAuth).mockReturnValue({
@@ -328,9 +337,12 @@ describe("useUserPreferences", () => {
       expect(result.current.loading).toBe(false);
     });
 
+    const editor = renderHook(() => useUserPreferences());
     await act(async () => {
       await result.current.updateEditorSettings({ fontSize: 16, tabSize: 2 });
     });
+    expect(editor.result.current.editorFontSize).toBe(16);
+    expect(editor.result.current.editorTabSize).toBe(2);
 
     expect(updatePreferences).toHaveBeenCalledWith({ preferences: {
       editor_font_size: 16,
@@ -338,7 +350,7 @@ describe("useUserPreferences", () => {
     } });
   });
 
-  it("should update account profile and sync local user cache", async () => {
+  it("syncs display name and avatar changes with preferences and the local user", async () => {
     const setUser = vi.fn();
     vi.mocked(useAuth).mockReturnValue({
       user: {
@@ -353,35 +365,23 @@ describe("useUserPreferences", () => {
       logout: vi.fn(),
     });
 
-    vi.mocked(updateCurrentUserProfile).mockResolvedValue({
+    vi.mocked(getPreferences).mockResolvedValue({
       meta: {},
-      data: {
-        id: 1,
-        username: "next-user",
-        email: "next@test.com",
-        role: "student",
-      },
+      data: asSettings(mockPreferences),
     } as any);
-
     const { result } = renderHook(() => useUserPreferences());
-
-    await act(async () => {
-      await result.current.updateAccountProfile({
-        username: "next-user",
-        email: "next@test.com",
-      });
-    });
-
-    expect(updateCurrentUserProfile).toHaveBeenCalledWith({
-      username: "next-user",
-      email: "next@test.com",
-    });
-    expect(setUser).toHaveBeenCalledWith(
-      expect.objectContaining({
-        username: "next-user",
-        email: "next@test.com",
-      })
-    );
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    await act(() => result.current.updateDisplayName("Teacher"));
+    expect(updatePreferences).toHaveBeenCalledWith({ profile: { display_name: "Teacher" } });
+    expect(setUser).toHaveBeenCalledWith(expect.objectContaining({
+      profile: expect.objectContaining({ display_name: "Teacher" }),
+    }));
+    await act(() => result.current.updateAvatar("/avatar.png"));
+    expect(result.current.displayName).toBe("Teacher");
+    expect(result.current.avatarUrl).toBe("/avatar.png");
+    await act(() => result.current.removeAvatar());
+    expect(updatePreferences).toHaveBeenLastCalledWith({ profile: { avatar_url: null } });
+    expect(result.current.avatarUrl).toBe("");
   });
 
   it("should handle error when loading preferences fails", async () => {
@@ -482,15 +482,6 @@ describe("useUserPreferences", () => {
     vi.mocked(useContentLanguage).mockReturnValue({
       contentLanguage: "zh-TW",
       setContentLanguage: mockSetContentLanguage,
-      toggleLanguage: vi.fn(),
-      supportedLanguages: [
-        { id: "zh-TW", label: "繁體中文", shortLabel: "中" },
-        { id: "en", label: "English", shortLabel: "EN" },
-        { id: "ja", label: "日本語", shortLabel: "日" },
-        { id: "ko", label: "한국어", shortLabel: "한" },
-      ] as any,
-      getCurrentLanguageLabel: vi.fn(),
-      getCurrentLanguageShortLabel: vi.fn(),
     });
     vi.mocked(useAuth).mockReturnValue({
       user: {

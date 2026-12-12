@@ -4,7 +4,7 @@
   flex: none;
   align-items: stretch;
   box-sizing: content-box;
-  height: var(--qj-bar);
+  min-height: var(--qj-bar);
   min-width: 0;
   border-bottom: 1px solid var(--qj-border);
   color: var(--qj-text);
@@ -17,7 +17,7 @@
   align-self: center;
   min-width: 0;
   margin: 0;
-  padding-inline: var(--qj-space-4);
+  padding-inline: var(--qj-panel-inset, var(--qj-space-4)) var(--qj-space-4);
   overflow: hidden;
   color: var(--qj-text);
   font-size: var(--qj-bar-title-size);
@@ -46,5 +46,13 @@
   /* With no title before it, the meta opens the bar and takes the title's inset. */
   &:first-child {
     padding-inline-start: var(--qj-space-4);
+  }
+}
+
+.bar[data-inset="content"] {
+  --qj-panel-inset: 24px;
+
+  @media (max-width: 672px) {
+    --qj-panel-inset: 20px;
   }
 }

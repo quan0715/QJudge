@@ -1,14 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Layer } from "@carbon/react";
+import { useTranslation } from "react-i18next";
 import type { TestCaseData, TestCaseItem } from "@/core/entities/testcase.entity";
 import { TestCaseDetail } from "@/shared/ui/testcase/TestCaseDetail";
 import {
   TestCaseSidebarList,
   type TestCaseGroup,
-} from "../execution";
+} from "@/shared/ui/testcase";
 import styles from "./EditTestCasesPanel.module.scss";
-
-const TEST_CASE_SIDEBAR_LABELS = { addAction: "新增測資" };
 
 interface EditTestCasesPanelProps {
   testCases: TestCaseItem[];
@@ -21,11 +19,10 @@ interface EditTestCasesPanelProps {
 
 const toSidebarItem = (
   testCase: TestCaseItem,
-  index: number,
-  type: "sample" | "custom",
+  label: string,
 ) => ({
   id: testCase.id,
-  label: type === "sample" ? `Sample ${index + 1}` : `Custom ${index + 1}`,
+  label,
   isHidden: testCase.isHidden,
 });
 
@@ -49,6 +46,7 @@ export const EditTestCasesPanel = ({
   onDeleteTestCase,
   onUpdateTestCase,
 }: EditTestCasesPanelProps) => {
+  const { t } = useTranslation("contest", { keyPrefix: "studentWorkspace.coding" });
   const previousCount = useRef(testCases.length);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   // Case ids that existed when 新增測資 was clicked; cleared once the new case has focus.
@@ -74,13 +72,13 @@ export const EditTestCasesPanel = ({
   const groupedCases: TestCaseGroup = useMemo(
     () => ({
       sample: sampleCases.map((testCase, index) =>
-        toSidebarItem(testCase, index, "sample"),
+        toSidebarItem(testCase, t("sampleCase", "範例 {{index}}", { index: index + 1 })),
       ),
       custom: customCases.map((testCase, index) =>
-        toSidebarItem(testCase, index, "custom"),
+        toSidebarItem(testCase, t("customCase", "自訂 {{index}}", { index: index + 1 })),
       ),
     }),
-    [sampleCases, customCases],
+    [sampleCases, customCases, t],
   );
 
   useEffect(() => {
@@ -169,7 +167,7 @@ export const EditTestCasesPanel = ({
   );
 
   return (
-    <Layer level={0} className={styles.panel}>
+    <div className={styles.panel}>
       <div className={styles.content}>
         <div className={styles.sidebar}>
           <TestCaseSidebarList
@@ -177,12 +175,13 @@ export const EditTestCasesPanel = ({
             onSelect={handleSelectCase}
             groupedCases={groupedCases}
             onAdd={handleAddNew}
-            labels={TEST_CASE_SIDEBAR_LABELS}
+            labels={{ addAction: t("add", "新增測資") }}
           />
         </div>
 
         <div className={styles.detail}>
           <TestCaseDetail
+            index={selectedIndex + 1}
             testCase={selectedCase ? toTestCaseData(selectedCase) : null}
             mode={
               selectedCase?.isHidden
@@ -199,7 +198,7 @@ export const EditTestCasesPanel = ({
           />
         </div>
       </div>
-    </Layer>
+    </div>
   );
 };
 

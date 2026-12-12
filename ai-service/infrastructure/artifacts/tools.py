@@ -211,23 +211,7 @@ def build_artifact_tools(
             return {"is_error": True, "detail": str(exc)}
         return {"artifacts": [artifact_to_payload(item) for item in artifacts]}
 
-    async def _artifact_read(
-        step: str | None = None,
-        filename: str = "",
-        offset: int = 0,
-        limit: int | None = None,
-    ) -> dict[str, Any]:
-        """Read content by filename (or step + filename). Lists then fetches.
-
-        When ``step`` is omitted the tool resolves by filename alone:
-        exactly one match → success; zero → not found; multiple → ambiguity
-        error listing the steps that contain the filename.
-
-        ``offset`` / ``limit`` mirror DeepAgent's ``read_file`` semantics —
-        line-based pagination so the agent can treat artifact content the
-        same way it treats virtual-FS files. When both are omitted the
-        whole content is returned (with the 200k-char safety truncation).
-        """
+    async def _find_artifact(step: str | None, filename: str) -> dict[str, Any]:
         listing = await _artifact_list(step=step, filename=filename)
         if listing.get("is_error"):
             return listing
@@ -248,7 +232,28 @@ def build_artifact_tools(
                     f"Provide step= to disambiguate."
                 ),
             }
-        artifact = artifacts[0]
+        return artifacts[0]
+
+    async def _artifact_read(
+        step: str | None = None,
+        filename: str = "",
+        offset: int = 0,
+        limit: int | None = None,
+    ) -> dict[str, Any]:
+        """Read content by filename (or step + filename). Lists then fetches.
+
+        When ``step`` is omitted the tool resolves by filename alone:
+        exactly one match → success; zero → not found; multiple → ambiguity
+        error listing the steps that contain the filename.
+
+        ``offset`` / ``limit`` mirror DeepAgent's ``read_file`` semantics —
+        line-based pagination so the agent can treat artifact content the
+        same way it treats virtual-FS files. When both are omitted the
+        whole content is returned (with the 200k-char safety truncation).
+        """
+        artifact = await _find_artifact(step, filename)
+        if artifact.get("is_error"):
+            return artifact
         try:
             content_bytes = await artifact_service.get_content_for_run(
                 session_id, artifact["id"]
@@ -847,27 +852,9 @@ def build_artifact_tools(
         if err:
             return {"is_error": True, "detail": err}
 
-        listing = await _artifact_list(step=step, filename=filename)
-        if listing.get("is_error"):
-            return listing
-        artifacts = listing.get("artifacts") or []
-        if not artifacts:
-            detail = (
-                f"artifact not found: filename={filename}"
-                if not step
-                else f"artifact not found: step={step} filename={filename}"
-            )
-            return {"is_error": True, "detail": detail}
-        if len(artifacts) > 1:
-            steps = sorted(set(a["step"] for a in artifacts))
-            return {
-                "is_error": True,
-                "detail": (
-                    f"ambiguous filename '{filename}': found in steps {steps}. "
-                    f"Provide step= to disambiguate."
-                ),
-            }
-        artifact = artifacts[0]
+        artifact = await _find_artifact(step, filename)
+        if artifact.get("is_error"):
+            return artifact
         try:
             pdf_bytes = await artifact_service.get_content_for_run(
                 session_id, artifact["id"]

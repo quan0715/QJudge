@@ -1,0 +1,70 @@
+.list {
+  container-type: inline-size;
+  color: var(--qj-text);
+  background: var(--qj-surface);
+}
+
+.head,
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) 48px 80px 158px 14px;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 24px;
+  border-bottom: 1px solid var(--qj-border);
+  text-align: start;
+}
+
+.head {
+  min-height: 36px;
+  font-size: 12px;
+  color: var(--qj-text-muted);
+}
+
+.row {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 48px;
+  border: 0;
+  border-bottom: 1px solid var(--qj-border);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+
+  &:hover { background: var(--qj-surface-hover); }
+  &:focus-visible { outline: 2px solid var(--qj-focus); outline-offset: -2px; }
+
+  > span { min-width: 0; overflow-wrap: anywhere; }
+  > span:first-child { display: flex; }
+  > time, > svg { color: var(--qj-text-secondary); }
+}
+
+.score > span {
+  position: absolute;
+  clip-path: inset(50%);
+}
+
+@container (max-width: 559px) {
+  .head { display: none; }
+  .row {
+    grid-template-columns: minmax(0, 1fr) auto auto 14px;
+    grid-template-areas: "status status score arrow" "date lang runtime arrow";
+    gap: 4px 12px;
+    padding: 10px 16px;
+    font-size: 12px;
+    color: var(--qj-text-secondary);
+
+    > span:first-child { grid-area: status; }
+    > span:nth-child(2) { grid-area: lang; }
+    > .score { grid-area: score; color: var(--qj-text); }
+    > span:nth-child(4) { grid-area: runtime; }
+    > time { grid-area: date; }
+    > svg { grid-area: arrow; }
+  }
+
+  .score > span { position: static; clip-path: none; }
+}

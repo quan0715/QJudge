@@ -30,7 +30,7 @@ import {
   clearPrecheckWebcamHandoff,
   clearRuntimeWebcamHandoff,
 } from "@/features/contest/anticheat/webcamHandoffStore";
-import { shouldForceEndExamOnExit } from "@/features/contest/domain/contestRuntimePolicy";
+import { shouldWarnOnExit } from "@/features/contest/domain/contestRuntimePolicy";
 import { getContestTypeModule } from "@/features/contest/modules/registry";
 import {
   beginAnticheatTermination,
@@ -161,8 +161,8 @@ export const useContestExamActions = ({
     await refreshContest();
   }, [contest, contestId, routeClassroomId, messages.startError, messages.popupBlocked, onError, refreshContest]);
 
-  const handleEndExam = useCallback(async () => {
-    if (!contest) return;
+  const handleEndExam = useCallback(async (workspace = false) => {
+    if (!contest) return false;
     const uploadSessionId = getExamCaptureSessionId(contest.id);
     const sourceModule = "screen_share" as const;
 
@@ -204,12 +204,14 @@ export const useContestExamActions = ({
 
     if (!success) {
       syncAnticheatPhaseWithExamStatus(contest.id, contest.examStatus);
-      onError(messages.endError);
-      return;
+      if (workspace) submissionProgress.close();
+      else onError(messages.endError);
+      return false;
     }
     cleanupExamArtifacts(contest.id, "submitted");
     const classroomId = routeClassroomId || contest.boundClassroomId;
-    if (classroomId) navigate(getExamReceiptPath(classroomId, contest.id), { replace: true });
+    if (!workspace && classroomId) navigate(getExamReceiptPath(classroomId, contest.id), { replace: true });
+    return true;
   }, [
     cleanupExamArtifacts,
     contest,
@@ -227,7 +229,7 @@ export const useContestExamActions = ({
     if (!contestId || !contest) return;
 
     try {
-      const shouldEndExam = shouldForceEndExamOnExit(contest, hasEnded);
+      const shouldEndExam = shouldWarnOnExit(contest, hasEnded);
       const uploadSessionId = getExamCaptureSessionId(contest.id);
       const sourceModule = "screen_share" as const;
       let navigateTo = contest.boundClassroomId

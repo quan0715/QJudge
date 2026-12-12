@@ -1,6 +1,8 @@
 import { httpClient, requestJson, ensureOk } from "@/infrastructure/api/http.client";
 import type { Tag } from "@/core/entities/problem.entity";
 import type {
+  TerminalCommand,
+  TerminalSnapshot,
   TestRunPayload,
   TestRunResult,
 } from "@/core/ports/problem.repository";
@@ -67,3 +69,11 @@ export const testRun = async (
 
 export const getTestRunProgress = (problemId: string, runId: string): Promise<TestRunResult> =>
   requestJson<TestRunResult>(httpClient.get(`${MANAGEMENT_PROBLEMS_BASE}/${problemId}/test_run_status/?run_id=${encodeURIComponent(runId)}`), "Test run progress failed");
+
+export const terminalCommand = (problemId: string, contestId: string, command: TerminalCommand) =>
+  requestJson<TerminalSnapshot>(
+    httpClient.post(`${MANAGEMENT_PROBLEMS_BASE}/${problemId}/terminal/`,
+      { contest_id: contestId, ...command },
+      { suppressGlobalError: true, keepalive: command.action === "stop", signal: AbortSignal.timeout(10000) }),
+    "Terminal request failed",
+  );

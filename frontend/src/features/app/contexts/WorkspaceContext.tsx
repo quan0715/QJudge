@@ -31,20 +31,10 @@ export interface PanelControl {
   enable: (id: string) => void;
 }
 
-export type LeftPanelVisualMode = "full" | "mini";
-
-interface LeftPanelModeOverride {
-  id: string;
-  mode: LeftPanelVisualMode;
-}
-
 export interface WorkspaceContextValue {
   isMobile: boolean;
   left: PanelControl;
   right: PanelControl;
-  leftVisualMode: LeftPanelVisualMode;
-  setLeftVisualMode: (id: string, mode: LeftPanelVisualMode) => void;
-  clearLeftVisualMode: (id: string) => void;
 }
 
 const WorkspaceContext = createContext<WorkspaceContextValue | null>(null);
@@ -79,119 +69,49 @@ function useIsMobile(): boolean {
   return mobile;
 }
 
+function usePanel(storageKey: string, defaultOpen: boolean, isAllowed: boolean): PanelControl {
+  const [preference, setPreference] = useState(() => readStored(storageKey, defaultOpen));
+  const [disablers, setDisablers] = useState<ReadonlySet<string>>(() => new Set());
+  const isDisabled = disablers.size > 0;
+
+  const persist = useCallback((value: boolean) => {
+    setPreference(value);
+    writeStored(storageKey, value);
+  }, [storageKey]);
+
+  const disable = useCallback((id: string) => {
+    setDisablers(prev => prev.has(id) ? prev : new Set(prev).add(id));
+  }, []);
+  const enable = useCallback((id: string) => {
+    setDisablers(prev => {
+      if (!prev.has(id)) return prev;
+      const next = new Set(prev);
+      next.delete(id);
+      return next;
+    });
+  }, []);
+
+  return useMemo(() => ({
+    isOpen: preference && !isDisabled && isAllowed,
+    isOpenPreference: preference,
+    isDisabled,
+    isAllowed,
+    open: () => { if (isAllowed) persist(true); },
+    close: () => persist(false),
+    toggle: () => { if (isAllowed) persist(!preference); },
+    disable,
+    enable,
+  }), [preference, isDisabled, isAllowed, persist, disable, enable]);
+}
+
 export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
-  const rightAllowed = user?.role === "teacher" || user?.role === "admin";
-
-  // Default: open on desktop, closed on mobile (mobile drawer is overlay,
-  // so auto-open would cover the user's first impression of the page).
-  const [leftPref, setLeftPref] = useState(
-    () => readStored(LEFT_STORAGE_KEY, !detectInitialIsMobile()),
-  );
-  const [rightPref, setRightPref] = useState(
-    () => readStored(RIGHT_STORAGE_KEY, false),
-  );
-  const [leftDisablers, setLeftDisablers] = useState<ReadonlySet<string>>(() => new Set());
-  const [rightDisablers, setRightDisablers] = useState<ReadonlySet<string>>(() => new Set());
-  const [leftModeOverrides, setLeftModeOverrides] = useState<LeftPanelModeOverride[]>([]);
   const isMobile = useIsMobile();
-
-  const persistLeft = useCallback((v: boolean) => {
-    setLeftPref(v);
-    writeStored(LEFT_STORAGE_KEY, v);
-  }, []);
-  const persistRight = useCallback((v: boolean) => {
-    setRightPref(v);
-    writeStored(RIGHT_STORAGE_KEY, v);
-  }, []);
-
-  const addLeftDisabler = useCallback((id: string) => {
-    setLeftDisablers(prev => {
-      if (prev.has(id)) return prev;
-      const next = new Set(prev);
-      next.add(id);
-      return next;
-    });
-  }, []);
-  const removeLeftDisabler = useCallback((id: string) => {
-    setLeftDisablers(prev => {
-      if (!prev.has(id)) return prev;
-      const next = new Set(prev);
-      next.delete(id);
-      return next;
-    });
-  }, []);
-  const addRightDisabler = useCallback((id: string) => {
-    setRightDisablers(prev => {
-      if (prev.has(id)) return prev;
-      const next = new Set(prev);
-      next.add(id);
-      return next;
-    });
-  }, []);
-  const removeRightDisabler = useCallback((id: string) => {
-    setRightDisablers(prev => {
-      if (!prev.has(id)) return prev;
-      const next = new Set(prev);
-      next.delete(id);
-      return next;
-    });
-  }, []);
-  const setLeftVisualMode = useCallback((id: string, mode: LeftPanelVisualMode) => {
-    setLeftModeOverrides((prev) => {
-      const next = prev.filter(item => item.id !== id);
-      next.push({ id, mode });
-      return next;
-    });
-  }, []);
-  const clearLeftVisualMode = useCallback((id: string) => {
-    setLeftModeOverrides((prev) => prev.filter(item => item.id !== id));
-  }, []);
-
-  const leftDisabled = leftDisablers.size > 0;
-  const rightDisabled = rightDisablers.size > 0;
-
-  const left: PanelControl = useMemo(() => ({
-    isOpen: leftPref && !leftDisabled,
-    isOpenPreference: leftPref,
-    isDisabled: leftDisabled,
-    isAllowed: true,
-    open: () => persistLeft(true),
-    close: () => persistLeft(false),
-    toggle: () => persistLeft(!leftPref),
-    disable: addLeftDisabler,
-    enable: removeLeftDisabler,
-  }), [leftPref, leftDisabled, persistLeft, addLeftDisabler, removeLeftDisabler]);
-
-  const right: PanelControl = useMemo(() => ({
-    isOpen: rightPref && !rightDisabled && rightAllowed,
-    isOpenPreference: rightPref,
-    // isDisabled reflects *temporary* disable stack only; role-based
-    // access is carried separately on isAllowed.
-    isDisabled: rightDisabled,
-    isAllowed: rightAllowed,
-    open: () => { if (rightAllowed) persistRight(true); },
-    close: () => persistRight(false),
-    toggle: () => { if (rightAllowed) persistRight(!rightPref); },
-    disable: addRightDisabler,
-    enable: removeRightDisabler,
-  }), [rightPref, rightDisabled, rightAllowed, persistRight, addRightDisabler, removeRightDisabler]);
-
-  const leftVisualMode = useMemo<LeftPanelVisualMode>(() => {
-    const latest = leftModeOverrides.at(-1);
-    return latest?.mode ?? "full";
-  }, [leftModeOverrides]);
-
+  const left = usePanel(LEFT_STORAGE_KEY, !isMobile, true);
+  const right = usePanel(RIGHT_STORAGE_KEY, false, user?.role === "teacher" || user?.role === "admin");
   const value = useMemo<WorkspaceContextValue>(
-    () => ({
-      isMobile,
-      left,
-      right,
-      leftVisualMode,
-      setLeftVisualMode,
-      clearLeftVisualMode,
-    }),
-    [isMobile, left, right, leftVisualMode, setLeftVisualMode, clearLeftVisualMode],
+    () => ({ isMobile, left, right }),
+    [isMobile, left, right],
   );
 
   return (
@@ -217,9 +137,6 @@ const NULL_VALUE: WorkspaceContextValue = {
   isMobile: false,
   left: NULL_PANEL,
   right: NULL_PANEL,
-  leftVisualMode: "full",
-  setLeftVisualMode: () => {},
-  clearLeftVisualMode: () => {},
 };
 
 export function useWorkspace(): WorkspaceContextValue {

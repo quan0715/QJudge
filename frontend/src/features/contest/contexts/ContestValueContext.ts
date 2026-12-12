@@ -8,11 +8,8 @@ export interface ContestContextType {
   loading: boolean;
   error: string | null;
   scoreboardData: ScoreboardData | null;
-  standingsLoading: boolean;
-  isRefreshing: boolean;
   refreshContest: () => Promise<void>;
   refreshStandings: () => Promise<void>;
-  refreshAll: () => Promise<void>;
 }
 
 const ContestContext = createContext<ContestContextType | undefined>(undefined);

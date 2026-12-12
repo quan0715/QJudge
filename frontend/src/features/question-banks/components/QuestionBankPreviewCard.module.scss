@@ -1,5 +1,5 @@
+@use "../../../styles/arrange";
 @use "@carbon/layout";
-@use "../../../styles/card-tile" as card;
 
 .card {
   border: 1px solid var(--cds-border-subtle);
@@ -29,30 +29,21 @@
 
 .cardBody {
   width: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: layout.$spacing-03;
+  @include arrange.stack(layout.$spacing-03);
   min-height: 0;
 }
 
 .topRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: layout.$spacing-02;
+  @include arrange.row(layout.$spacing-02, $justify: space-between);
 }
 
 .typeInfo {
-  display: inline-flex;
-  align-items: center;
-  gap: layout.$spacing-02;
+  @include arrange.inline-row(layout.$spacing-02);
   min-width: 0;
 }
 
 .icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  @include arrange.inline-row($justify: center);
   color: var(--cds-icon-secondary);
   line-height: 1;
   flex-shrink: 0;
@@ -80,34 +71,25 @@
 }
 
 .bottomRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: layout.$spacing-03;
+  @include arrange.row(layout.$spacing-03, $justify: space-between);
   min-width: 0;
   flex-wrap: wrap;
 }
 
 .badges {
-  display: flex;
-  align-items: center;
-  gap: layout.$spacing-02;
+  @include arrange.row(layout.$spacing-02);
   flex-wrap: wrap;
   min-width: 0;
 }
 
 .meta {
-  display: inline-flex;
-  align-items: center;
-  gap: layout.$spacing-02;
+  @include arrange.inline-row(layout.$spacing-02);
   margin-left: auto;
   min-width: 0;
 }
 
 .contestUsage {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.14rem;
+  @include arrange.inline-row(0.14rem);
   color: var(--cds-link-primary);
   font-size: 0.75rem;
   white-space: nowrap;
@@ -115,9 +97,7 @@
 }
 
 .download {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.14rem;
+  @include arrange.inline-row(0.14rem);
   color: var(--cds-text-secondary);
   font-size: 0.75rem;
   white-space: nowrap;
@@ -128,9 +108,7 @@
   color: var(--cds-text-secondary);
   font-size: 0.75rem;
   line-height: 1.3;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  @include arrange.truncate;
 }
 
 .iconToneCoding {

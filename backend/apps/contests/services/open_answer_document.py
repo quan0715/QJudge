@@ -1,7 +1,6 @@
 """Validation and serialization for structured open-answer documents."""
 from __future__ import annotations
 
-from dataclasses import dataclass
 from typing import Any
 
 from rest_framework.exceptions import ValidationError
@@ -9,22 +8,6 @@ from rest_framework.exceptions import ValidationError
 
 ALLOWED_NODE_TYPES = {"paragraph"}
 ALLOWED_INLINE_TYPES = {"text", "math"}
-
-EMPTY_OPEN_ANSWER_DOCUMENT = {
-    "version": 1,
-    "nodes": [
-        {
-            "type": "paragraph",
-            "children": [],
-        },
-    ],
-}
-
-
-@dataclass(frozen=True)
-class OpenAnswerSerialized:
-    plain_text: str
-    grading_text: str
 
 
 def validate_open_answer_document(value: Any) -> dict:
@@ -41,14 +24,13 @@ def validate_open_answer_document(value: Any) -> dict:
     return value
 
 
-def serialize_open_answer_document(value: dict) -> OpenAnswerSerialized:
-    """Serialize an OpenAnswerDocument into fallback and grading text views."""
+def serialize_open_answer_document(value: dict) -> str:
+    """Serialize an OpenAnswerDocument into plain text."""
     document = validate_open_answer_document(value)
     lines: list[str] = []
     for node in document["nodes"]:
         lines.append(_serialize_inline_nodes(node.get("children", [])))
-    text = "\n".join(lines).strip()
-    return OpenAnswerSerialized(plain_text=text, grading_text=text)
+    return "\n".join(lines).strip()
 
 
 def _validate_node(node: Any, path: str) -> None:
@@ -61,6 +43,8 @@ def _validate_node(node: Any, path: str) -> None:
         raise ValidationError(f"{path}.children must be an array")
     for index, child in enumerate(children):
         _validate_inline_node(child, f"{path}.children[{index}]")
+        if node.get("format") == "code" and child["type"] != "text":
+            raise ValidationError(f"{path}.children[{index}] must be text in a code block")
 
 
 def _validate_inline_node(node: Any, path: str) -> None:

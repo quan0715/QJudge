@@ -1,7 +1,8 @@
-import { ArrowRight, Calendar, Time, UserMultiple } from "@carbon/icons-react";
+import { ArrowRight } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
-import { getBoundContestTimeRange, type BoundContest } from "@/core/entities/classroom.entity";
-import { getContestState, getContestStateLabel } from "@/core/entities/contest.entity";
+import { getBoundContestTimeRange, type BoundContest, type ClassroomMyResult } from "@/core/entities/classroom.entity";
+import { resolveStudentExamStatus } from "@/features/contest/domain/studentExamStatus";
+import { StudentExamStatusLabel } from "@/features/contest/components/StudentExamStatusLabel";
 import {
   Dialog,
   DialogAction,
@@ -12,7 +13,6 @@ import {
   DialogFooter,
   DialogTitle,
   ExamTypeIllustration,
-  Tag,
 } from "@/shared/ui/kit";
 import styles from "./ClassroomContestPreviewModal.module.scss";
 
@@ -21,6 +21,11 @@ interface ClassroomContestPreviewModalProps {
   open: boolean;
   onClose: () => void;
   onEnterContest: (contestId: string) => void;
+  /** The student's own result, when known; it decides the status and whether the report opens. */
+  result?: ClassroomMyResult;
+  nowMs: number;
+  /** Given for students: a taken exam with published results opens its report instead of the exam. */
+  onOpenReport?: (contestId: string) => void;
 }
 
 export function ClassroomContestPreviewModal({
@@ -28,6 +33,9 @@ export function ClassroomContestPreviewModal({
   open,
   onClose,
   onEnterContest,
+  result,
+  nowMs,
+  onOpenReport,
 }: ClassroomContestPreviewModalProps) {
   const { t, i18n } = useTranslation("classroom");
   const { t: tc } = useTranslation("common");
@@ -35,11 +43,20 @@ export function ClassroomContestPreviewModal({
   if (!contest) return null;
 
   const { startMs, endMs } = getBoundContestTimeRange(contest);
-  const state = getContestState({
-    status: contest.contestStatus,
-    startTime: Number.isNaN(startMs) ? undefined : new Date(startMs).toISOString(),
-    endTime: Number.isNaN(endMs) ? undefined : new Date(endMs).toISOString(),
+  const status = resolveStudentExamStatus({
+    startMs,
+    endMs,
+    nowMs,
+    submitted: result?.submitted ?? false,
+    resultsPublished: !!contest.resultsPublished,
+    participated: !result || !contest.resultsPublished || result.score !== null,
   });
+  const studentStatus = contest.individualDurationMinutes && result?.submitted
+    ? result.judging ? "judging" : "submitted"
+    : status;
+  const report = (contest.individualDurationMinutes
+    ? result?.submitted && !result.judging && result.score != null
+    : status === "published") && onOpenReport;
 
   const dateTimeFormat = new Intl.DateTimeFormat(i18n.language || "zh-TW", {
     year: "numeric",
@@ -59,7 +76,7 @@ export function ClassroomContestPreviewModal({
   const typeLabel =
     contest.contestType === "paper_exam"
       ? t("exams.paper", "紙本")
-      : t("activitySchedule.previewTypeExam", "考試");
+      : t("exams.coding", "程式");
   const description = contest.contestDescription?.trim();
 
   return (
@@ -74,32 +91,27 @@ export function ClassroomContestPreviewModal({
           </div>
 
           <div className={styles.tags}>
-            <Tag tone={state === "running" ? "success" : "neutral"}>
-              {getContestStateLabel(state)}
-            </Tag>
-            <Tag>{contest.individualDurationMinutes
+            <StudentExamStatusLabel status={studentStatus} />
+            <span className={styles.type}>{contest.individualDurationMinutes
               ? t("exams.individualType", "程式考 · 彈性時段 · {{minutes}} 分鐘", { minutes: contest.individualDurationMinutes })
-              : typeLabel}</Tag>
+              : typeLabel}</span>
           </div>
 
           <dl className={styles.meta}>
             <div className={styles.metaItem}>
               <dt>
-                <Calendar size={14} aria-hidden="true" />
                 {t("activitySchedule.previewStartTime", "開始時間")}
               </dt>
               <dd>{formatTimestamp(contest.contestStartTime || contest.boundAt)}</dd>
             </div>
             <div className={styles.metaItem}>
               <dt>
-                <Time size={14} aria-hidden="true" />
                 {contest.individualDurationMinutes ? t("exams.cutoff", "截止時間") : t("activitySchedule.previewEndTime", "結束時間")}
               </dt>
               <dd>{formatTimestamp(contest.contestEndTime || contest.boundAt)}</dd>
             </div>
             <div className={styles.metaItem}>
               <dt>
-                <UserMultiple size={14} aria-hidden="true" />
                 {t("activitySchedule.previewParticipants", "參與人數")}
               </dt>
               <dd>{contest.participantCount}</dd>
@@ -122,9 +134,15 @@ export function ClassroomContestPreviewModal({
       </DialogBody>
       <DialogFooter>
         <DialogCancel onClick={onClose}>{tc("button.cancel", "取消")}</DialogCancel>
-        <DialogAction trailingIcon={<ArrowRight />} onClick={() => onEnterContest(contest.contestId)}>
-          {t("activitySchedule.previewEnter", "前往考試")}
-        </DialogAction>
+        {report ? (
+          <DialogAction trailingIcon={<ArrowRight />} onClick={() => report(contest.contestId)}>
+            {t("exams.openReport", "查看成績報告")}
+          </DialogAction>
+        ) : (
+          <DialogAction trailingIcon={<ArrowRight />} onClick={() => onEnterContest(contest.contestId)}>
+            {t("activitySchedule.previewEnter", "前往考試")}
+          </DialogAction>
+        )}
       </DialogFooter>
     </Dialog>
   );

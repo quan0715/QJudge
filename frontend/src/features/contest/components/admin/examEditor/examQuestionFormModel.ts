@@ -31,12 +31,6 @@ export interface QuestionFormState extends LockedQuestionComparableState {
   answerFormat: ExamQuestionAnswerFormat;
 }
 
-export const getDefaultOptions = (type: ExamQuestionType): string[] => {
-  if (type === "true_false") return [...TRUE_FALSE_OPTIONS];
-  if (type === "essay" || type === "short_answer") return [];
-  return ["", ""];
-};
-
 export const isChoiceType = (type: ExamQuestionType) =>
   type === "true_false" ||
   type === "single_choice" ||
@@ -228,19 +222,6 @@ export const isFormDirty = (
     return true;
   return false;
 };
-
-// --- Preview helpers ---
-
-/** Get the correct answer index for true_false / single_choice */
-export const getCorrectSingleIndex = (question: ExamQuestion): number | null =>
-  toAnswerIndex(
-    question.correctAnswer,
-    question.options,
-    question.questionType,
-  );
-
-export const getCorrectMultiIndexes = (question: ExamQuestion): Set<number> =>
-  new Set(toAnswerIndexes(question.correctAnswer, question.options));
 
 export function getQuestionValidationError(
   form: QuestionFormState,

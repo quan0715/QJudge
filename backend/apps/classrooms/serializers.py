@@ -135,10 +135,7 @@ class ClassroomAnnouncementWriteSerializer(serializers.ModelSerializer):
         fields = ['title', 'content', 'is_pinned']
 
 
-class ClassroomDetailSerializer(serializers.ModelSerializer):
-    owner_username = serializers.CharField(source='owner.username', read_only=True)
-    member_count = serializers.SerializerMethodField()
-    current_user_role = serializers.SerializerMethodField()
+class ClassroomDetailSerializer(ClassroomListSerializer):
     members = serializers.SerializerMethodField()
     contests = serializers.SerializerMethodField()
     invite_code = serializers.SerializerMethodField()
@@ -153,24 +150,9 @@ class ClassroomDetailSerializer(serializers.ModelSerializer):
             'announcements', 'created_at', 'updated_at',
         ]
 
-    def get_member_count(self, obj):
-        return obj.memberships.exclude(user_id=obj.owner_id).count()
-
-    def get_current_user_role(self, obj):
-        request = self.context.get('request')
-        if not request or not request.user.is_authenticated:
-            return None
-        return get_user_role_in_classroom(request.user, obj)
-
     def get_invite_code(self, obj):
         """Only visible to classroom managers (or platform admin)."""
-        request = self.context.get('request')
-        if not request or not request.user.is_authenticated:
-            return None
-        role = get_user_role_in_classroom(request.user, obj)
-        if role in CLASSROOM_MANAGER_ROLES:
-            return obj.invite_code
-        return None
+        return obj.invite_code if self.get_current_user_role(obj) in CLASSROOM_MANAGER_ROLES else None
 
     def get_members(self, obj):
         return ClassroomMemberSerializer(

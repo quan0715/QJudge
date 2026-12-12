@@ -11,34 +11,23 @@ import type { ReactNode } from "react";
 import { useParams } from "react-router-dom";
 import {
   getContestParticipants,
-  getExamEvents,
-  getContestActivities,
-  getContestOverviewMetrics,
+  getExamEventFeed,
 } from "@/infrastructure/api/repositories";
 import type {
   ContestParticipant,
-  ContestOverviewMetrics,
   EventFeedItem,
-  ExamEvent,
 } from "@/core/entities/contest.entity";
 
 interface ContestAdminContextType {
   participants: ContestParticipant[];
   participantsLoaded: boolean;
   participantsStale: boolean;
-  examEvents: ExamEvent[];
   eventFeed: EventFeedItem[];
-  overviewMetrics: ContestOverviewMetrics | null;
   /** True only during the first automatic load; false once data has arrived at least once. */
   initialLoading: boolean;
-  examEventsLoading: boolean;
   isRefreshing: boolean;
-  isOverviewRefreshing: boolean;
   refreshParticipants: () => Promise<void>;
-  refreshExamEvents: () => Promise<void>;
   refreshAdminData: () => Promise<void>;
-  refreshOverviewMetrics: () => Promise<void>;
-  refreshAllAdminData: () => Promise<void>;
 }
 
 const ContestAdminContext = createContext<ContestAdminContextType | undefined>(
@@ -75,6 +64,8 @@ const sameParticipantSnapshot = (
     if (
       a.userId !== b.userId ||
       a.examStatus !== b.examStatus ||
+      a.checkInState !== b.checkInState ||
+      a.displayName !== b.displayName ||
       a.connectionStatus !== b.connectionStatus ||
       a.liveMonitoringOnline !== b.liveMonitoringOnline ||
       a.liveMonitoringStatus !== b.liveMonitoringStatus ||
@@ -96,8 +87,6 @@ interface ContestAdminProviderProps {
   autoLoad?: boolean;
   /** Only panels that consume the whole-contest journal opt in. */
   loadEvents?: boolean;
-  /** Opt out in redesigned views that read online counts directly from participants. */
-  loadOverviewMetrics?: boolean;
 }
 
 export const ContestAdminProvider = (props: ContestAdminProviderProps) => {
@@ -111,20 +100,14 @@ const AdminDataProvider = ({
   contestId,
   autoLoad = true,
   loadEvents = false,
-  loadOverviewMetrics = true,
 }: ContestAdminProviderProps) => {
   const rosterRequests = useRef({ issued: 0, settled: 0 });
   const [participantsStale, setParticipantsStale] = useState(false);
   const [participantsLoaded, setParticipantsLoaded] = useState(false);
   const [participants, setParticipants] = useState<ContestParticipant[]>([]);
-  const [examEvents, setExamEvents] = useState<ExamEvent[]>([]);
   const [eventFeed, setEventFeed] = useState<EventFeedItem[]>([]);
-  const [overviewMetrics, setOverviewMetrics] =
-    useState<ContestOverviewMetrics | null>(null);
   const [initialLoading, setInitialLoading] = useState(true);
-  const [examEventsLoading, setExamEventsLoading] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [isOverviewRefreshing, setIsOverviewRefreshing] = useState(false);
 
   const refreshParticipants = useCallback(async () => {
     if (!contestId) return;
@@ -150,22 +133,10 @@ const AdminDataProvider = ({
   const refreshExamEvents = useCallback(async () => {
     if (!contestId) return;
 
-    setExamEventsLoading(true);
     try {
-      const [examEventResponse, activitiesData] = await Promise.all([
-        getExamEvents(contestId),
-        getContestActivities(contestId),
-      ]);
-      const allEvents = [...examEventResponse.events, ...activitiesData].sort(
-        (a, b) =>
-          new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime(),
-      );
-      setExamEvents(allEvents);
-      setEventFeed(examEventResponse.eventFeed);
+      setEventFeed(await getExamEventFeed(contestId));
     } catch (err) {
       console.error("Failed to fetch contest exam events:", err);
-    } finally {
-      setExamEventsLoading(false);
     }
   }, [contestId]);
 
@@ -181,43 +152,10 @@ const AdminDataProvider = ({
     }
   }, [contestId, loadEvents, refreshExamEvents, refreshParticipants]);
 
-  const refreshOverviewMetrics = useCallback(async () => {
-    if (!contestId) return;
-
-    setIsOverviewRefreshing(true);
-    try {
-      const overviewData = await getContestOverviewMetrics(contestId);
-      setOverviewMetrics(overviewData);
-    } catch (err) {
-      console.error("Failed to fetch contest overview metrics:", err);
-    } finally {
-      setIsOverviewRefreshing(false);
-    }
-  }, [contestId]);
-
-  const refreshAllAdminData = useCallback(async () => {
-    await Promise.all([
-      refreshAdminData(),
-      ...(loadOverviewMetrics ? [refreshOverviewMetrics()] : []),
-    ]);
-  }, [loadOverviewMetrics, refreshAdminData, refreshOverviewMetrics]);
-
   useEffect(() => {
     if (!autoLoad || !contestId) return;
-    // Participant and overview data do not depend on the event journal.
-    void Promise.all([
-      refreshParticipants(),
-      ...(loadOverviewMetrics ? [refreshOverviewMetrics()] : []),
-    ]).finally(
-      () => setInitialLoading(false),
-    );
-  }, [
-    autoLoad,
-    contestId,
-    loadOverviewMetrics,
-    refreshOverviewMetrics,
-    refreshParticipants,
-  ]);
+    void refreshParticipants().finally(() => setInitialLoading(false));
+  }, [autoLoad, contestId, refreshParticipants]);
 
   useEffect(() => {
     if (autoLoad && loadEvents && contestId) void refreshExamEvents();
@@ -228,35 +166,21 @@ const AdminDataProvider = ({
       participants,
       participantsLoaded,
       participantsStale,
-      examEvents,
       eventFeed,
-      overviewMetrics,
       initialLoading,
-      examEventsLoading,
       isRefreshing,
-      isOverviewRefreshing,
       refreshParticipants,
-      refreshExamEvents,
       refreshAdminData,
-      refreshOverviewMetrics,
-      refreshAllAdminData,
     }),
     [
       participants,
       participantsLoaded,
       participantsStale,
-      examEvents,
       eventFeed,
-      overviewMetrics,
       initialLoading,
-      examEventsLoading,
       isRefreshing,
-      isOverviewRefreshing,
       refreshParticipants,
-      refreshExamEvents,
       refreshAdminData,
-      refreshOverviewMetrics,
-      refreshAllAdminData,
     ]
   );
 

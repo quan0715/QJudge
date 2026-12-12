@@ -1,3 +1,4 @@
+@use "../../../../styles/arrange";
 @use "@carbon/layout";
 @use "@carbon/type";
 // The card sits between the message list and the composer in a height-bound
@@ -78,9 +79,7 @@
 }
 
 .actionHeader {
-  display: flex;
-  align-items: center;
-  gap: layout.$spacing-03;
+  @include arrange.row(layout.$spacing-03);
   min-width: 0;
 }
 

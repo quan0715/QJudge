@@ -90,17 +90,9 @@ const ALLOWLIST = {
     // Judge verdicts (AC/WA/TLE…) have their own source of truth in core/config/status.config.
     "shared/ui/tag/SubmissionStatusBadge.tsx",
   ],
-  "question-type-visual": [
-    // Question editor, owned by the exam compose work in progress.
-    "features/contest/screens/settings/workbench/edit/WorkbenchEditScreen.tsx",
-    "features/contest/screens/settings/workbench/edit/WorkbenchEditRailEntry.tsx",
-    "features/contest/screens/settings/workbench/edit/WorkbenchQuestionTypeMenu.tsx",
-  ],
   "question-type-label": [
     // Non-React accessor with static fallbacks.
     "features/contest/constants/examLabels.ts",
-    // No importers; slated for deletion.
-    "features/contest/components/participants/ParticipantAnswerReport.tsx",
     // Question editor, owned by the exam compose work in progress.
     "features/contest/screens/settings/workbench/edit/editRailModel.ts",
     "features/contest/screens/settings/workbench/edit/WorkbenchEditScreen.tsx",

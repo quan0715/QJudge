@@ -1,9 +1,7 @@
+@use "../../../styles/arrange";
+
 .empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--qj-space-4);
+  @include arrange.stack(var(--qj-space-4), $align: center, $justify: center);
   min-height: 100vh;
   background: var(--qj-canvas);
   color: var(--qj-text-secondary);

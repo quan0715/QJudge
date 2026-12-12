@@ -1,0 +1,28 @@
+.content {
+  display: grid;
+  gap: var(--qj-space-3);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+
+  h3, p { margin: 0; }
+
+  h3 {
+    display: flex;
+    align-items: center;
+    gap: var(--qj-space-2);
+    font: 500 16px/1.5 var(--qj-font);
+  }
+
+  svg { flex: none; }
+}
+
+.success svg { color: var(--qj-success); }
+.danger svg, .warning { color: var(--qj-danger); }
+
+.hint, .warning {
+  border-top: 1px solid var(--qj-border);
+  padding-top: var(--qj-space-3);
+  font-size: 13px;
+}
+
+.hint { color: var(--qj-text-secondary); }

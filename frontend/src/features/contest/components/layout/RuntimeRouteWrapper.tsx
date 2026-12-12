@@ -1,7 +1,7 @@
+import { Dialog, DialogBar, DialogBody, DialogClose, DialogTitle } from "@/shared/ui/kit";
 import { useIndividualDeadline } from "../../hooks/useIndividualDeadline";
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Modal } from '@carbon/react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 
@@ -100,14 +100,13 @@ export const RuntimeRouteWrapper = ({ children }: Props) => {
         onRequestClose={examActions.submissionProgress.close}
       />
 
-      <Modal
-        open={errorOpen}
-        modalHeading={tc('message.error')}
-        passiveModal
-        onRequestClose={() => setErrorOpen(false)}
-      >
-        <p>{errorMessage}</p>
-      </Modal>
+      <Dialog open={errorOpen} onClose={() => setErrorOpen(false)} size="sm">
+        <DialogBar>
+          <DialogTitle>{tc("message.error")}</DialogTitle>
+          <DialogClose label={tc("button.close")} />
+        </DialogBar>
+        <DialogBody role="alert">{errorMessage}</DialogBody>
+      </Dialog>
     </>
   );
 };

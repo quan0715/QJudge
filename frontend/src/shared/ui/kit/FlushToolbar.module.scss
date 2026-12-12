@@ -1,3 +1,6 @@
+@use "../../../styles/focus";
+@use "../../../styles/arrange";
+
 .toolbar {
   display: flex;
   align-items: stretch;
@@ -14,9 +17,7 @@
 
 .brand,
 .segment {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  @include arrange.inline-row($justify: center);
   flex: 0 0 auto;
   box-sizing: border-box;
   height: var(--qj-bar);
@@ -34,10 +35,7 @@
     background: var(--qj-surface-hover);
   }
 
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: -2px;
-  }
+  @include focus.ring(-2px);
 }
 
 .segment {
@@ -97,10 +95,7 @@
     height: 16px;
   }
 
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: -2px;
-  }
+  @include focus.ring(-2px);
 }
 
 .divider {
@@ -158,4 +153,11 @@
   .segment::after {
     transition: none;
   }
+}
+
+.segment[data-accent="true"]:enabled {
+  background: var(--qj-brand);
+  color: var(--qj-on-button);
+  font-weight: 500;
+  &:hover { background: color-mix(in srgb, var(--qj-brand) 88%, black); }
 }

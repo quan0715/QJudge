@@ -33,6 +33,13 @@ describe("useAdminParticipantsPolling", () => {
     expect(mocks.refreshParticipants).toHaveBeenCalledTimes(2);
   });
 
+  it("refreshes the seating monitor before the exam starts for check-in", async () => {
+    vi.setSystemTime(Date.parse("2026-11-03T08:55:00Z"));
+    renderHook(() => useAdminParticipantsPolling(contest(), 10000, true));
+    await act(async () => { await vi.advanceTimersByTimeAsync(10000); });
+    expect(mocks.refreshParticipants).toHaveBeenCalledTimes(1);
+  });
+
   it("skips ticks while the page is hidden", async () => {
     renderHook(() => useAdminParticipantsPolling(contest()));
     setVisibility("hidden");

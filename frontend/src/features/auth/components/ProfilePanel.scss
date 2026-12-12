@@ -1,3 +1,4 @@
+@use "../../../styles/arrange";
 @use "@carbon/react/scss/spacing" as *;
 @use "@carbon/react/scss/type" as *;
 @use "@carbon/react/scss/colors" as *;
@@ -74,9 +75,7 @@
     @include type-style("body-compact-01");
 
     &--name {
-      display: flex;
-      align-items: center;
-      gap: $spacing-03;
+      @include arrange.row($spacing-03);
     }
 
     &--time {

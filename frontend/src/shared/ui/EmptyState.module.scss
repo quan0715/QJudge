@@ -1,12 +1,9 @@
+@use "../../styles/arrange";
 @use "@carbon/layout";
 @use "@carbon/type";
 
 .root {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: layout.$spacing-02;
+  @include arrange.stack(layout.$spacing-02, $align: center, $justify: center);
   text-align: center;
   padding: layout.$spacing-07 layout.$spacing-05;
   min-height: layout.rem(200px);

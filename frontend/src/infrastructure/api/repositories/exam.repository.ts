@@ -1,7 +1,6 @@
 import { httpClient, requestJson } from "@/infrastructure/api/http.client";
 import type {
   EventFeedItem,
-  ExamEvent,
   ExamRuntimeState,
 } from "@/core/entities/contest.entity";
 import type {
@@ -10,7 +9,6 @@ import type {
   IExamSessionRepository,
 } from "@/core/ports/examSession.repository";
 import type { EventFeedItemDto } from "@/infrastructure/api/dto/contest.dto";
-import { mapExamEventDto } from "@/infrastructure/mappers/contest.mapper";
 import { mapEventFeedItemDto } from "@/infrastructure/mappers/contestParticipant.mapper";
 
 export const getRuntimeState = (contestId: string, signal?: AbortSignal): Promise<ExamRuntimeState> =>
@@ -71,55 +69,6 @@ export interface ExamDashboardSummaryDto {
   questions: ExamDashboardQuestionSummaryDto[];
 }
 
-export interface ExamDashboardQuestionDetailDto {
-  question_id: string;
-  kind: string;
-  score_bands: Array<{ label: string; count: number }>;
-  responses: Array<{
-    participant_id: number;
-    username: string;
-    display_name: string;
-    score: number | null;
-    graded_at: string | null;
-    feedback: string;
-    answer: unknown;
-  }>;
-  option_distribution?: Array<{
-    label: string;
-    count: number;
-    percent: number;
-    is_correct: boolean;
-    participants: Array<{
-      participant_id: number;
-      username: string;
-      display_name: string;
-    }>;
-  }>;
-  omitted_count?: number;
-  omitted_participants?: Array<{
-    participant_id: number;
-    username: string;
-    display_name: string;
-  }>;
-  grading_progress?: {
-    graded: number;
-    total: number;
-  };
-}
-
-interface ContestActivityDto {
-  id?: string | number;
-  user?: string | number;
-  username?: string;
-  action_type?: string;
-  created_at?: string;
-  details?: string;
-}
-
-interface PaginatedActivitiesDto {
-  results?: ContestActivityDto[];
-}
-
 export interface StartExamPrecheckPayload {
   /** What the browser observed while running the environment test. The server
    *  stores it as a client assertion; it is a record, not an attestation. */
@@ -163,22 +112,16 @@ export const examSessionRepository: IExamSessionRepository = {
   endExam,
 };
 
-export const getExamEvents = async (
+export const getExamEventFeed = async (
   contestId: string
-): Promise<{ events: ExamEvent[]; eventFeed: EventFeedItem[] }> => {
+): Promise<EventFeedItem[]> => {
   const data = await requestJson<{
-    events?: unknown[];
     event_feed?: EventFeedItemDto[];
   }>(
     httpClient.get(`/api/v1/contests/${contestId}/exam/events/`),
     "Failed to fetch exam events"
   );
-  return {
-    events: Array.isArray(data.events) ? data.events.map(mapExamEventDto) : [],
-    eventFeed: Array.isArray(data.event_feed)
-      ? data.event_feed.map(mapEventFeedItemDto)
-      : [],
-  };
+  return Array.isArray(data.event_feed) ? data.event_feed.map(mapEventFeedItemDto) : [];
 };
 
 export interface IntegrityEvidenceReviewItem {
@@ -218,45 +161,6 @@ export const getIntegrityEvidenceReview = async (
   };
 };
 
-/**
- * Map activity item to ExamEvent format
- */
-const mapActivityToExamEvent = (item: ContestActivityDto): ExamEvent => ({
-  id: item.id?.toString() || "",
-  userId: item.user?.toString() || "",
-  userName: item.username || "Unknown",
-  eventType: (item.action_type as ExamEvent["eventType"]) || "other",
-  priority: 3,
-  category: "system",
-  penalized: false,
-  timestamp: item.created_at || "",
-  reason: item.details || "",
-  metadata: {
-    source: "activity",
-  },
-});
-
-/**
- * Get contest activities (all events including admin actions, registrations, etc.)
- * Returns all activities without pagination (admin-only API)
- */
-export const getContestActivities = async (
-  contestId: string
-): Promise<ExamEvent[]> => {
-  const res = await httpClient.get(`/api/v1/contests/${contestId}/activities/`);
-  if (!res.ok) {
-    // Return empty array if not authorized (only admin/teacher can access)
-    if (res.status === 403) return [];
-    const errorData = await res.json().catch(() => null);
-    throw new Error(errorData?.detail || "Failed to fetch contest activities");
-  }
-  const data = (await res.json()) as ContestActivityDto[] | PaginatedActivitiesDto;
-
-  // Handle both array and paginated response format for backward compatibility
-  const results = Array.isArray(data) ? data : data.results || [];
-  return results.map(mapActivityToExamEvent);
-};
-
 export const getExamDashboardSummary = async (
   contestId: string,
   opts: { kind?: string } = {},
@@ -268,17 +172,6 @@ export const getExamDashboardSummary = async (
   return requestJson<ExamDashboardSummaryDto>(
     httpClient.get(url),
     "Failed to fetch exam dashboard summary",
-  );
-};
-
-export const getExamDashboardQuestionDetail = async (
-  contestId: string,
-  questionId: string,
-): Promise<ExamDashboardQuestionDetailDto> => {
-  const search = new URLSearchParams({ question_id: questionId });
-  return requestJson<ExamDashboardQuestionDetailDto>(
-    httpClient.get(`/api/v1/contests/${contestId}/exam-answers/question-detail/?${search.toString()}`),
-    "Failed to fetch exam dashboard question detail",
   );
 };
 

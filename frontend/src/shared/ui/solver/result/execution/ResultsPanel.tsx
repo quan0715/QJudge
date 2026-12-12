@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { Button, Layer } from "@carbon/react";
+import { Button } from "@/shared/ui/kit";
 import { Information } from "@carbon/icons-react";
 import type { TestCaseItem } from "@/core/entities/testcase.entity";
 import type { ExecutionState } from "@/core/types/solver.types";
@@ -11,7 +11,7 @@ import {
   type CaseResultDisplay,
 } from "./utils";
 import { TestResultDetail } from "@/shared/ui/submission";
-import { SubmissionStatusIcon } from "@/shared/ui/tag/SubmissionStatusBadge";
+import { SubmissionStatus } from "@/shared/ui/submission/SubmissionStatus";
 import { TestResultHeader } from "./TestResultHeader";
 import styles from "./ResultsPanel.module.scss";
 
@@ -28,9 +28,9 @@ const toTestResult = (c: CaseResultDisplay, _idx: number): TestResult => ({
   memoryUsage: c.memoryUsage || 0,
   isHidden: c.isHidden || false,
   input: c.input,
-  output: c.actualOutput,
+  output: c.isHidden ? undefined : c.actualOutput,
   expectedOutput: c.expectedOutput,
-  errorMessage: c.error,
+  errorMessage: c.isHidden ? undefined : c.error,
 });
 
 const formatTime = (ms: number) => ms < 1000 ? `${ms}ms` : `${(ms / 1000).toFixed(2)}s`;
@@ -111,7 +111,7 @@ export const ResultsPanel: React.FC<ResultsPanelProps> = ({
       return (
         <div className={styles.collapsed}>
           <span>{`${result.total || testResults.length} 筆測資全部通過。`}</span>
-          <Button kind="ghost" size="sm" onClick={() => setExpanded(true)}>展開清單</Button>
+          {testResults.length > 0 && <Button kind="ghost" size="sm" onClick={() => setExpanded(true)}>展開清單</Button>}
         </div>
       );
     }
@@ -124,10 +124,8 @@ export const ResultsPanel: React.FC<ResultsPanelProps> = ({
               const isActive = selectedResult?.id === item.id;
               const time = item.status !== "pending" && item.execTime > 0 ? formatTime(item.execTime) : "";
               return (
-                <Button
+                <button
                   type="button"
-                  kind="ghost"
-                  size="sm"
                   key={item.id ?? idx}
                   ref={(element: HTMLButtonElement | null) => {
                     if (element) itemRefs.current.set(item.id, element);
@@ -138,17 +136,17 @@ export const ResultsPanel: React.FC<ResultsPanelProps> = ({
                   aria-label={[`#${idx + 1}`, item.status, time].filter(Boolean).join(" ")}
                   className={`${styles.resultItem} ${isActive ? styles["resultItem--active"] : ""}`}
                 >
-                  <SubmissionStatusIcon status={item.status} size={16} />
+                  <SubmissionStatus status={item.status} iconOnly />
                   <span className={styles.resultLabel}>#{idx + 1}</span>
                   <span className={styles.resultMeta}>{time}</span>
-                </Button>
+                </button>
               );
             })}
           </div>
         </div>
 
         {/* Test Result Detail (Right) - Fixed flex */}
-        <div className={styles.detail}>
+        <div key={selectedResult?.id} className={styles.detail}>
           {selectedResult ? (
             <TestResultDetail
               result={selectedResult}
@@ -169,7 +167,7 @@ export const ResultsPanel: React.FC<ResultsPanelProps> = ({
   };
 
   return (
-    <Layer level={0} className={styles.container}>
+    <div className={styles.container}>
       {/* Header */}
       <div className={styles.header}>
         <TestResultHeader
@@ -186,7 +184,7 @@ export const ResultsPanel: React.FC<ResultsPanelProps> = ({
       </div>
 
       {renderContent()}
-    </Layer>
+    </div>
   );
 };
 

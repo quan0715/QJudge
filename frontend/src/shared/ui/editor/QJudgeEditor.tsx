@@ -1,9 +1,10 @@
+import { EditorReady } from "./EditorReady";
 import React, { useRef, useCallback, useEffect } from "react";
 import Editor, { type EditorProps, type OnMount } from "@monaco-editor/react";
 import type * as Monaco from "monaco-editor";
-import { useTheme } from "@/shared/ui/theme/ThemeContext";
+import { editorFontFamily, useEditorTheme } from "./useEditorTheme";
 
-export interface QJudgeEditorProps extends Omit<EditorProps, "onChange"> {
+export interface QJudgeEditorProps extends Omit<EditorProps, "onChange" | "theme"> {
   onChange?: (value: string) => void;
   className?: string;
   wrapperProps?: React.HTMLAttributes<HTMLDivElement>;
@@ -20,8 +21,8 @@ export const QJudgeEditor: React.FC<QJudgeEditorProps> = ({
   wrapperProps,
   ...restProps
 }) => {
-  const { theme } = useTheme();
-  const editorRef = useRef<Monaco.editor.IStandaloneCodeEditor | null>(null);
+  const { editorTheme } = useEditorTheme();
+  const cleanupRef = useRef<(() => void) | null>(null);
   const onChangeRef = useRef(onChange);
   const disposedRef = useRef(false);
   const layoutTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -32,9 +33,8 @@ export const QJudgeEditor: React.FC<QJudgeEditorProps> = ({
 
   const handleMount: OnMount = useCallback(
     (editor, monaco) => {
-      editorRef.current = editor;
+      cleanupRef.current?.();
       disposedRef.current = false;
-      monaco.editor.setTheme(theme === "white" ? "vs" : "my-dark");
 
       layoutTimerRef.current = setTimeout(() => {
         if (!disposedRef.current) editor.layout();
@@ -46,24 +46,23 @@ export const QJudgeEditor: React.FC<QJudgeEditorProps> = ({
         editor.layout();
       });
 
-      if (typeof document.fonts?.addEventListener === "function") {
-        const handleFontLoad = () => {
-          if (disposedRef.current) return;
-          monaco.editor.remeasureFonts();
-          editor.layout();
-        };
-        document.fonts.addEventListener("loadingdone", handleFontLoad);
-        (editor as any).__fontLoadHandler = handleFontLoad;
-      }
-
+      const handleFontLoad = () => {
+        if (disposedRef.current) return;
+        monaco.editor.remeasureFonts();
+        editor.layout();
+      };
+      document.fonts?.addEventListener?.("loadingdone", handleFontLoad);
       const disposable = editor.onDidChangeModelContent(() => {
         onChangeRef.current?.(editor.getValue());
       });
-      (editor as any).__contentChangeDisposable = disposable;
+      cleanupRef.current = () => {
+        disposable.dispose();
+        document.fonts?.removeEventListener?.("loadingdone", handleFontLoad);
+      };
 
       onMountProp?.(editor, monaco);
     },
-    [theme, onMountProp]
+    [onMountProp]
   );
 
   useEffect(() => {
@@ -73,31 +72,21 @@ export const QJudgeEditor: React.FC<QJudgeEditorProps> = ({
         clearTimeout(layoutTimerRef.current);
         layoutTimerRef.current = null;
       }
-      const editor = editorRef.current as any;
-      if (editor) {
-        try {
-          editor.__contentChangeDisposable?.dispose?.();
-        } catch {
-          // Ignore disposal errors
-        }
-        if (editor.__fontLoadHandler && typeof document.fonts?.removeEventListener === "function") {
-          document.fonts.removeEventListener("loadingdone", editor.__fontLoadHandler);
-        }
-        // Do NOT call editor.dispose() or setModel(null) — @monaco-editor/react handles disposal
-        editorRef.current = null;
-      }
+      cleanupRef.current?.();
+      cleanupRef.current = null;
     };
   }, []);
 
   const defaultOptions: Monaco.editor.IStandaloneEditorConstructionOptions = {
     minimap: { enabled: false },
     fontSize: 12,
-    lineHeight: 20,
+    lineHeight: Math.max(20, Math.round((options?.fontSize ?? 12) * 1.4)),
+    detectIndentation: false,
     letterSpacing: 0.3,
     scrollBeyondLastLine: false,
     automaticLayout: true,
     fontLigatures: false,
-    fontFamily: "'JetBrains Mono NL', 'SF Mono', 'Menlo', 'Consolas', monospace",
+    fontFamily: editorFontFamily,
     fontWeight: "400",
     cursorBlinking: "smooth",
     cursorSmoothCaretAnimation: "on",
@@ -133,42 +122,44 @@ export const QJudgeEditor: React.FC<QJudgeEditorProps> = ({
       }}
       {...wrapperProps}
     >
-      <Editor
-        height="100%"
-        theme={theme === "white" ? "vs" : "my-dark"}
-        value={value}
-        language={language}
-        beforeMount={(monaco) => {
-          monaco.editor.defineTheme("my-dark", {
-            base: "vs-dark",
-            inherit: true,
-            rules: [
-              { token: "comment", foreground: "8FC876", fontStyle: "italic" },
-              { token: "keyword", foreground: "E685DC", fontStyle: "bold" },
-              { token: "string", foreground: "FFB86C" },
-              { token: "number", foreground: "D1F1A9" },
-              { token: "type", foreground: "5FE7C3" },
-              { token: "function", foreground: "F9E2AF" },
-              { token: "variable", foreground: "B4E7FF" },
-              { token: "operator", foreground: "F5F5F5" },
-            ],
-            colors: {
-              "editor.background": "#0D1117",
-              "editor.foreground": "#E6EDF3",
-              "editorLineNumber.foreground": "#6E7681",
-              "editorLineNumber.activeForeground": "#FFFFFF",
-              "editor.selectionBackground": "#3B5270",
-              "editor.inactiveSelectionBackground": "#2D3748",
-              "editorCursor.foreground": "#58A6FF",
-              "editor.lineHighlightBackground": "#161B22",
-            },
-          });
-          beforeMountProp?.(monaco);
-        }}
-        onMount={handleMount}
-        options={{ ...defaultOptions, ...options }}
-        {...restProps}
-      />
+      <EditorReady>
+        <Editor
+          height="100%"
+          theme={editorTheme === "dark" ? "my-dark" : "vs"}
+          value={value}
+          language={language}
+          beforeMount={(monaco) => {
+            monaco.editor.defineTheme("my-dark", {
+              base: "vs-dark",
+              inherit: true,
+              rules: [
+                { token: "comment", foreground: "8FC876", fontStyle: "italic" },
+                { token: "keyword", foreground: "E685DC", fontStyle: "bold" },
+                { token: "string", foreground: "FFB86C" },
+                { token: "number", foreground: "D1F1A9" },
+                { token: "type", foreground: "5FE7C3" },
+                { token: "function", foreground: "F9E2AF" },
+                { token: "variable", foreground: "B4E7FF" },
+                { token: "operator", foreground: "F5F5F5" },
+              ],
+              colors: {
+                "editor.background": "#0D1117",
+                "editor.foreground": "#E6EDF3",
+                "editorLineNumber.foreground": "#6E7681",
+                "editorLineNumber.activeForeground": "#FFFFFF",
+                "editor.selectionBackground": "#3B5270",
+                "editor.inactiveSelectionBackground": "#2D3748",
+                "editorCursor.foreground": "#58A6FF",
+                "editor.lineHighlightBackground": "#161B22",
+              },
+            });
+            beforeMountProp?.(monaco);
+          }}
+          onMount={handleMount}
+          options={{ ...defaultOptions, ...options }}
+          {...restProps}
+        />
+      </EditorReady>
     </div>
   );
 };

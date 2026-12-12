@@ -1,0 +1,115 @@
+@use "../../../screens/exam/steps/results/grades";
+
+.track {
+  fill: var(--qj-surface-muted);
+}
+
+.bar {
+  @each $outcome, $fill in grades.$outcome-fills {
+    &[data-outcome="#{$outcome}"] {
+      fill: $fill;
+    }
+  }
+}
+
+/* Compare mode: a dot for the student, a tick for the class, a hairline between them. The tick shows first; the
+   line then unrolls from it and the dot rides its end, up or down to the student's own share. */
+$ease: cubic-bezier(0.2, 0, 0, 1);
+
+@keyframes tick-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes link-out {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes dot-out {
+  from {
+    opacity: 0;
+    transform: translateY(var(--lift));
+  }
+}
+
+.tick {
+  fill: var(--qj-text);
+  animation: tick-in 0.24s $ease backwards;
+  animation-delay: calc(var(--index) * 18ms);
+}
+
+.link {
+  stroke: var(--qj-border-strong);
+  stroke-width: 2;
+  transform-box: fill-box;
+  animation: link-out 0.5s $ease backwards;
+  animation-delay: calc(var(--index) * 18ms + 180ms);
+
+  /* The average end stays put: the bottom of a line that reaches up, the top of one that reaches down. */
+  &[data-reach="up"] {
+    transform-origin: 50% 100%;
+  }
+
+  &[data-reach="down"] {
+    transform-origin: 50% 0%;
+  }
+}
+
+.dot {
+  animation: dot-out 0.5s $ease backwards;
+  animation-delay: calc(var(--index) * 18ms + 180ms);
+
+  @each $outcome, $fill in grades.$outcome-fills {
+    &[data-outcome="#{$outcome}"] {
+      fill: $fill;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tick,
+  .link,
+  .dot {
+    animation: none;
+  }
+}
+
+@keyframes column-rise {
+  from {
+    opacity: 0;
+    transform: scaleY(0);
+  }
+}
+
+.rise {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: column-rise 0.48s cubic-bezier(0.2, 0, 0, 1) backwards;
+  animation-delay: calc(var(--index) * 18ms);
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+/* The card's swatches: a dot in the outcome colour for the student, a tick for the class. */
+.tipDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+
+  @each $outcome, $fill in grades.$outcome-fills {
+    &[data-outcome="#{$outcome}"] {
+      background: $fill;
+    }
+  }
+}
+
+.tipTick {
+  width: 8px;
+  height: 2px;
+  background: var(--qj-text);
+}

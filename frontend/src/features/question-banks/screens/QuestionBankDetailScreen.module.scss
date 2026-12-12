@@ -1,3 +1,4 @@
+@use "../../../styles/arrange";
 @use "@carbon/layout";
 
 /* ── Shell ── */
@@ -11,9 +12,7 @@
 }
 
 .titleBlock {
-  display: inline-flex;
-  align-items: center;
-  gap: layout.$spacing-04;
+  @include arrange.inline-row(layout.$spacing-04);
   min-width: 0;
 }
 
@@ -36,9 +35,7 @@
 .loadingWrap,
 .emptyWrap {
   height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  @include arrange.row($justify: center);
   padding: layout.$spacing-07;
   background: var(--cds-layer-01);
 }
@@ -46,10 +43,7 @@
 /* ── Local Toolbar (below header, above hero) ── */
 
 .localToolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0;
+  @include arrange.row(0, $justify: space-between);
   min-height: 2.5rem;
   padding: 0;
   border-bottom: 1px solid var(--cds-border-subtle);
@@ -60,9 +54,7 @@
 }
 
 .localToolbarLeft {
-  display: inline-flex;
-  align-items: center;
-  gap: 0;
+  @include arrange.inline-row(0);
   min-width: 0;
   padding-left: 0;
 }
@@ -82,9 +74,7 @@
 }
 
 .localToolbarRight {
-  display: inline-flex;
-  align-items: center;
-  gap: 0;
+  @include arrange.inline-row(0);
   min-width: 0;
   height: 100%;
 }

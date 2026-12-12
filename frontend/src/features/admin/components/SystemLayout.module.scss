@@ -1,10 +1,9 @@
+@use "../../../styles/arrange";
 @use "@carbon/layout";
 @use "@carbon/type";
 
 .headerLeft {
-  display: inline-flex;
-  align-items: center;
-  gap: layout.$spacing-05;
+  @include arrange.inline-row(layout.$spacing-05);
   min-width: 0;
   padding-inline: layout.$spacing-05;
 }

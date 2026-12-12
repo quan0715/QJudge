@@ -21,7 +21,7 @@ function readDrafts(key: string): Drafts {
   }
 }
 
-/** Keep this teacher's unsaved edits while visiting the matrix or legacy grading. */
+/** Keep this teacher's unsaved edits across visits to the grading workspace. */
 export function useWorkbenchDrafts(contestId: string, userId: string) {
   const key = `grading-workbench:${userId}:${contestId}`;
   const [state, setState] = useState(() => ({ key, drafts: readDrafts(key) }));

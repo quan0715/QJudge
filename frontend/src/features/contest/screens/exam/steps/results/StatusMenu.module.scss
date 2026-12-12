@@ -1,3 +1,5 @@
+@use "../../../../../../styles/arrange";
+
 .root {
   position: relative;
   display: flex;
@@ -5,9 +7,7 @@
 }
 
 .trigger {
-  display: flex;
-  align-items: center;
-  gap: 6px;
+  @include arrange.row(6px);
   padding: 0 16px;
   border: 0;
   background: none;

@@ -101,13 +101,3 @@ export function parseCsvContent(text: string): string[][] {
   }
   return rows.filter((r) => !(r.length === 1 && r[0] === ""));
 }
-
-/** Parse a CSV with a header row into records keyed by lower-cased header. */
-export function parseCsvRecords(text: string): Record<string, string>[] {
-  const [header, ...rows] = parseCsvContent(text);
-  if (!header) return [];
-  const keys = header.map((cell) => cell.trim().toLowerCase());
-  return rows.map((cells) =>
-    Object.fromEntries(keys.map((key, index) => [key, cells[index] ?? ""])),
-  );
-}

@@ -1,97 +1,44 @@
-import { useSearchParams, useOutletContext } from "react-router-dom";
-import { SkeletonText, Grid, Column, Tile } from "@carbon/react";
-
+import { useOutletContext, useSearchParams } from "react-router-dom";
 import { SubmissionDetailModal } from "@/features/submissions/components";
 import { useContest } from "@/features/contest/contexts/ContestContext";
+import { SkeletonLine } from "@/shared/ui/kit";
+import { StudentExamHome } from "@/features/contest/components/workspace/overview/StudentExamHome";
+import type { OutletActions } from "@/features/contest/components/workspace/StudentExamWorkspace";
 
-import StudentContestDashboard from "@/features/contest/components/studentDashboard/StudentContestDashboardView";
-
-interface ContestDashboardOutletContext {
-  refreshContest?: () => Promise<void>;
-  onStartExam?: () => void;
-  onEndExam?: () => void;
-  onGoToAnswering?: () => void;
-  onOpenAdminPanel?: () => void;
-  isAdmin?: boolean;
-}
-
+/** The exam page outside answering time: when it is, what it covers and the way in. */
 const ContestDashboard = () => {
   const [searchParams, setSearchParams] = useSearchParams();
-  const outletContext = useOutletContext<ContestDashboardOutletContext | null>();
-
-  // Use contest from context; student dashboard intentionally avoids standings.
-  const { contest, loading } = useContest();
-
-  const handleSubmissionClose = () => {
-    setSearchParams((prev) => {
-      const newParams = new URLSearchParams(prev);
-      newParams.delete("submissionId");
-      return newParams;
-    });
-  };
-
+  const { contest } = useContest();
+  const actions = useOutletContext<OutletActions>();
   const selectedSubmissionId = searchParams.get("submissionId");
 
-  // Skeleton loading component
-  const renderSkeleton = () => (
-    <div style={{ padding: "2rem", maxWidth: "1056px", margin: "0 auto" }}>
-      <Grid>
-        <Column lg={16} md={8} sm={4}>
-          <Tile style={{ marginBottom: "1rem" }}>
-            <div style={{ marginBottom: "1rem" }}>
-              <SkeletonText heading width="40%" />
-            </div>
-            <SkeletonText paragraph lineCount={3} />
-          </Tile>
-        </Column>
-        <Column lg={8} md={4} sm={4}>
-          <Tile style={{ marginBottom: "1rem" }}>
-            <div style={{ marginBottom: "0.5rem" }}>
-              <SkeletonText heading width="30%" />
-            </div>
-            <SkeletonText paragraph lineCount={4} />
-          </Tile>
-        </Column>
-        <Column lg={8} md={4} sm={4}>
-          <Tile style={{ marginBottom: "1rem" }}>
-            <div style={{ marginBottom: "0.5rem" }}>
-              <SkeletonText heading width="30%" />
-            </div>
-            <SkeletonText paragraph lineCount={4} />
-          </Tile>
-        </Column>
-      </Grid>
-    </div>
-  );
+  const closeSubmission = () =>
+    setSearchParams((previous) => {
+      const next = new URLSearchParams(previous);
+      next.delete("submissionId");
+      return next;
+    });
 
-  // Show skeleton on initial load
-  if (loading && !contest) return renderSkeleton();
-
-  // Guard against null contest
-  if (!contest) return renderSkeleton();
+  if (!contest) return <ContestPageSkeleton />;
 
   return (
     <>
-      <StudentContestDashboard
-        contest={contest}
-        onStartExam={outletContext?.onStartExam}
-        onEndExam={outletContext?.onEndExam}
-        onGoToAnswering={outletContext?.onGoToAnswering}
-        onOpenAdminPanel={outletContext?.onOpenAdminPanel}
-        onRefreshContest={outletContext?.refreshContest}
-        isAdmin={outletContext?.isAdmin}
-      />
-
-      {/* Submission Detail Modal */}
+      <StudentExamHome contest={contest} onStartExam={actions?.onStartExam} onRefreshContest={actions?.refreshContest} />
       {selectedSubmissionId && (
-        <SubmissionDetailModal
-          isOpen={!!selectedSubmissionId}
-          submissionId={selectedSubmissionId}
-          onClose={handleSubmissionClose}
-        />
+        <SubmissionDetailModal isOpen submissionId={selectedSubmissionId} onClose={closeSubmission} />
       )}
     </>
   );
 };
+
+export function ContestPageSkeleton() {
+  return (
+    <div aria-busy="true">
+      <SkeletonLine width="40%" size="lg" />
+      <SkeletonLine width="80%" />
+      <SkeletonLine width="60%" />
+    </div>
+  );
+}
 
 export default ContestDashboard;

@@ -10,7 +10,6 @@ export interface ExamQuestionPresentation {
 
 export function buildQuestionPresentationById(
   sections: ExamPaperSection[],
-  mode: "single" | "all",
 ): Map<string, ExamQuestionPresentation> {
   const presentationById = new Map<string, ExamQuestionPresentation>();
 
@@ -23,10 +22,10 @@ export function buildQuestionPresentationById(
       continue;
     }
 
-    section.items.forEach((question, index) => {
+    section.items.forEach((question) => {
       presentationById.set(question.id, {
         group: section.group,
-        showGroupStem: mode === "single" || index === 0,
+        showGroupStem: true,
       });
     });
   }

@@ -1,32 +1,14 @@
+@use "../../../../../../styles/focus";
+@use "../../../../../../styles/arrange";
 @use "@carbon/layout";
 @use "@carbon/type";
 
 /* Page layout */
 .root {
   display: grid;
-  grid-template-columns: 16rem minmax(0, 1fr);
-  height: 100%;
-  min-height: 0;
-  overflow: hidden;
-  background: var(--cds-background);
-}
-.main {
-  display: flex;
-  flex-direction: column;
-  gap: layout.$spacing-05;
-  min-width: 0;
-  padding: layout.$spacing-06 layout.$spacing-06 layout.$spacing-09;
-  overflow-y: auto;
-}
-// The column scrolls; its children keep their natural height instead of shrinking.
-.main > * {
-  flex-shrink: 0;
 }
 .empty {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: layout.$spacing-05;
+  @include arrange.stack(layout.$spacing-05, $align: flex-start);
   padding: layout.$spacing-07;
 }
 .muted {
@@ -34,38 +16,11 @@
   margin: 0;
   color: var(--cds-text-secondary);
 }
-.header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: layout.$spacing-04;
-}
-.header h1 {
-  @include type.type-style("heading-04");
-  display: flex;
-  flex: 1 1 20rem;
-  gap: layout.$spacing-05;
-  min-width: 0;
-  margin: 0;
-  white-space: nowrap;
-}
-// Long prompts stay on one line; the full question opens from the Document button.
-.headerTitle {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
 .headerActions {
-  display: flex;
-  align-items: center;
-  gap: layout.$spacing-02;
+  @include arrange.row(layout.$spacing-02);
 }
 .suggestionBar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: layout.$spacing-03;
+  @include arrange.wrap(layout.$spacing-03, $align: center);
   padding: layout.$spacing-03 layout.$spacing-05;
   border: 1px solid var(--cds-border-subtle);
   background: var(--cds-layer-01);
@@ -76,38 +31,10 @@
 }
 
 /* Statistics */
-.stats {
-  display: flex;
-  flex-wrap: wrap;
-  gap: layout.$spacing-09;
-  padding: layout.$spacing-05 0;
-  border-top: 1px solid var(--cds-border-subtle);
-  border-bottom: 1px solid var(--cds-border-subtle);
-}
-.stat {
-  display: flex;
-  flex-direction: column;
-  gap: layout.$spacing-01;
-}
-.statLabel {
-  @include type.type-style("label-01");
-  color: var(--cds-text-secondary);
-}
-.statValue {
-  @include type.type-style("heading-03");
-  font-variant-numeric: tabular-nums;
-}
-.statMax {
-  @include type.type-style("body-compact-01");
-  color: var(--cds-text-secondary);
-}
 
 /* Filters and list */
 .filters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: layout.$spacing-04;
+  @include arrange.wrap(layout.$spacing-04, $align: flex-end);
 }
 .filters > :first-child {
   flex: 1 1 14rem;
@@ -138,23 +65,10 @@
   color: var(--cds-text-secondary);
   font-weight: 400;
 }
-.questionContext {
-  display: flex;
-  flex-direction: column;
-  gap: layout.$spacing-06;
-}
-.questionContext h3 {
-  @include type.type-style("heading-compact-02");
-  margin: 0 0 layout.$spacing-03;
-}
 
 @media (max-width: 47.99rem) {
   .root {
-    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr);
-  }
-  .main {
-    padding: layout.$spacing-05;
   }
   .listHead {
     display: none;
@@ -316,32 +230,20 @@
     animation: none;
   }
 }
-.suggestionTag {
-  color: var(--cds-tag-color-purple);
-  border-color: var(--cds-tag-color-purple);
-}
 .rowDetail {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
+  @include arrange.stack(16px);
   padding: 18px 24px 20px;
   border-top: 1px solid var(--qj-border);
   background: var(--qj-surface-muted);
 }
 .answerBlock {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+  @include arrange.stack(12px);
 }
 .answerBody {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
+  @include arrange.stack(16px);
 }
 .rowAnswer {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+  @include arrange.stack(12px);
   min-width: 0;
 }
 .answerSurface {
@@ -352,9 +254,7 @@
   overflow-x: auto;
 }
 .rowForm {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+  @include arrange.stack(12px);
   min-width: 0;
 }
 .subLabel {
@@ -406,10 +306,7 @@
   }
 }
 .rowActions {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  @include arrange.row(12px, $justify: space-between);
   padding-top: 4px;
 }
 .rowActionHint {
@@ -419,9 +316,7 @@
   white-space: nowrap;
 }
 .rowActionBtns {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
+  @include arrange.inline-row(8px);
   margin-left: auto;
 
   button {
@@ -429,10 +324,7 @@
   }
 }
 .scoreField {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
+  @include arrange.wrap(10px, $align: center);
 }
 .scoreStepper {
   display: inline-flex;
@@ -449,9 +341,7 @@
   }
 }
 .stepperBtn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  @include arrange.inline-row($justify: center);
   width: 32px;
   padding: 0;
   border: 0;
@@ -496,9 +386,7 @@
 .optionList {
   display: flex;
   flex-direction: column;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  @include arrange.unstyled-list;
   border: 1px solid var(--qj-border);
   border-radius: var(--qj-radius-sm);
   background: var(--qj-surface);
@@ -524,87 +412,9 @@
   background: var(--qj-danger-soft);
 }
 
-/* Question rail */
-.rail {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  background: var(--cds-layer-01);
-  border-right: 1px solid var(--cds-border-subtle);
-}
-.railHeader {
-  display: flex;
-  flex-direction: column;
-  gap: layout.$spacing-04;
-  padding: layout.$spacing-05;
-  border-bottom: 1px solid var(--cds-border-subtle);
-}
-.railHeader h2 {
-  @include type.type-style("heading-compact-02");
-  margin: 0;
-}
-.railHeader > button {
-  max-width: none;
-}
-.railRunning {
-  display: flex;
-  flex-direction: column;
-  gap: layout.$spacing-02;
-}
-.railTodos {
-  max-height: 12rem;
-  overflow-y: auto;
-}
-.railRunningLine {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  @include type.type-style("body-compact-01");
-  color: var(--cds-support-info);
-}
-.railList {
-  flex: 1;
-  overflow-y: auto;
-}
-.railProgress {
-  color: var(--cds-text-secondary);
-  font-variant-numeric: tabular-nums;
-  font-weight: 400;
-}
-.railStatus_running {
-  color: var(--cds-support-info);
-  font-weight: 400;
-}
-.railStatus_queued {
-  color: var(--cds-text-secondary);
-  font-weight: 400;
-}
-.railStatus_failed {
-  color: var(--cds-support-error);
-  font-weight: 400;
-}
-.railDropdown {
-  display: none;
-  padding: 0 layout.$spacing-05 layout.$spacing-05;
-}
-@media (max-width: 47.99rem) {
-  .rail {
-    border-right: 0;
-    border-bottom: 1px solid var(--cds-border-subtle);
-  }
-  .railList {
-    display: none;
-  }
-  .railDropdown {
-    display: block;
-  }
-}
-
 /* AI modal */
 .aiModalBody {
-  display: flex;
-  flex-direction: column;
-  gap: layout.$spacing-06;
+  @include arrange.stack(layout.$spacing-06);
 }
 .aiModalBody p {
   @include type.type-style("body-01");
@@ -622,43 +432,8 @@
   }
 }
 
-.railAppeals {
-  display: flex;
-  flex: 0 1 44%;
-  flex-direction: column;
-  min-height: 0;
-  border-top: 1px solid var(--qj-border);
-}
-
-.railSectionHead {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 10px 16px;
-  border-bottom: 1px solid var(--qj-border);
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--qj-text-secondary);
-}
-
-.railSectionCount {
-  font-family: var(--qj-font-numeral);
-  font-variant-numeric: tabular-nums;
-  color: var(--qj-text-muted);
-}
-
-.railAppealsBody {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-}
-
 .noticeBar {
-  display: flex;
-  align-items: center;
-  gap: 10px;
+  @include arrange.row(10px);
   padding: 10px 16px;
   border: 1px solid var(--qj-border);
   background: var(--qj-surface-muted);
@@ -688,38 +463,6 @@
   display: flex;
   min-width: 0;
   overflow: hidden;
-}
-
-.railFooter {
-  padding: layout.$spacing-05;
-  border-top: 1px solid var(--cds-border-subtle);
-}
-
-.railLabel {
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-.railRing {
-  display: inline-flex;
-  width: 1.5rem;
-  height: 1.5rem;
-  flex-shrink: 0;
-}
-.railRingTrack,
-.railRingValue {
-  fill: none;
-  stroke-width: 3;
-}
-.railRingTrack { stroke: var(--cds-border-subtle); }
-.railRingValue {
-  stroke: var(--cds-interactive);
-  stroke-linecap: round;
-  transform: rotate(-90deg);
-  transform-origin: 50% 50%;
-  transition: stroke-dashoffset 1.2s ease;
-}
-@media (prefers-reduced-motion: reduce) {
-  .railRingValue { transition: none; }
 }
 
 .root[data-workspace] {
@@ -792,9 +535,7 @@
   }
 
   .aiMutedNotice {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
+    @include arrange.inline-row(6px);
     margin: 0;
     font-size: 12px;
     line-height: 18px;
@@ -836,9 +577,7 @@
   }
 
   .contextQuestion {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
+    @include arrange.stack(8px);
     min-width: 0;
   }
 
@@ -849,9 +588,7 @@
   }
 
   .contextKey {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
+    @include arrange.stack(8px);
     padding-top: 12px;
     margin-top: 4px;
     border-top: 1px solid var(--qj-border);
@@ -900,9 +637,7 @@
   }
 
   .paneTab {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
+    @include arrange.inline-row(8px);
     margin-bottom: -1px;
     padding: 0 8px;
     border: 0;
@@ -948,15 +683,11 @@
 
   /* Filters for the answers, quiet text beside the filter icon so the tabs keep the left. */
   .quickFilters {
-    display: inline-flex;
-    align-items: center;
-    gap: 2px;
+    @include arrange.inline-row(2px);
   }
 
   .quickFilterBtn {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
+    @include arrange.inline-row(4px);
     height: 28px;
     padding: 0 8px;
     border: 0;
@@ -986,10 +717,7 @@
       cursor: default;
     }
 
-    &:focus-visible {
-      outline: 2px solid var(--qj-focus);
-      outline-offset: -2px;
-    }
+    @include focus.ring(-2px);
   }
 
   .quickFilterCount {
@@ -999,16 +727,12 @@
   }
 
   .headerActions {
-    display: flex;
-    align-items: center;
-    gap: 8px;
+    @include arrange.row(8px);
   }
 
   .filterIconBtn {
     position: relative;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
+    @include arrange.inline-row($justify: center);
     width: 32px;
     height: 32px;
     padding: 0;
@@ -1039,10 +763,7 @@
       }
     }
 
-    &:focus-visible {
-      outline: 2px solid var(--qj-focus);
-      outline-offset: -2px;
-    }
+    @include focus.ring(-2px);
   }
 
   .suggestionBar {
@@ -1079,10 +800,7 @@
   }
 
   .rowName {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
+    @include arrange.wrap(6px, $align: center);
     font-size: 14px;
     font-weight: 400;
     color: var(--qj-text);

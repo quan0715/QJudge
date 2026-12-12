@@ -1,3 +1,5 @@
+@use "../../../styles/arrange";
+
 .field {
   display: grid;
   gap: var(--qj-space-1);
@@ -21,9 +23,7 @@
 
 .box {
   position: relative;
-  display: flex;
-  align-items: center;
-  gap: var(--qj-space-2);
+  @include arrange.row(var(--qj-space-2));
   box-sizing: border-box;
   width: 100%;
   min-width: 0;

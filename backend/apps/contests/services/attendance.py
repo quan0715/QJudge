@@ -182,9 +182,7 @@ def _is_active_credential_fresh(value: Any, *, now=None) -> bool:
 def _is_credential_within_validation_window(value: dict[str, Any], *, now=None) -> bool:
     expires_at = _parse_cached_datetime(value.get("expires_at"))
     if expires_at is None:
-        # Legacy cache entries only live for the token TTL, so accepting them avoids
-        # breaking in-flight projection screens during a deploy.
-        return True
+        return False
     return (now or timezone.now()) <= (
         expires_at + timezone.timedelta(seconds=ATTENDANCE_TOKEN_GRACE_SECONDS)
     )
@@ -292,10 +290,6 @@ def create_attendance_credential(contest: Contest, purpose: str) -> dict[str, st
     return _generate_new_attendance_credential(contest, purpose, previous)
 
 
-def create_attendance_token(contest: Contest, purpose: str) -> str:
-    return create_attendance_credential(contest, purpose)["token"]
-
-
 def validate_attendance_cache_payload(contest: Contest, purpose: str, value: Any) -> dict[str, Any]:
     if not isinstance(value, dict):
         raise AttendanceValidationError("invalid_attendance_token")
@@ -332,6 +326,29 @@ def build_attendance_qr_value(purpose: str, token: str) -> str:
 
 def get_attendance_required_photo_kinds(contest: Contest) -> list[str]:
     return ATTENDANCE_PHOTO_KIND_BY_POLICY.get(contest.attendance_photo_policy or "room", ["room"])
+
+
+def roster_check_in_states(contest: Contest, user_ids) -> dict:
+    """Resolve entry from check-in evidence in one query for the teacher's room."""
+    if not contest.attendance_check_enabled:
+        return {}
+    required = len(get_attendance_required_photo_kinds(contest))
+    events = ExamEvent.objects.filter(
+        contest=contest, event_type=ATTENDANCE_EVENT_TYPES["check_in"], user_id__in=user_ids,
+    ).order_by().values("pk", "user_id").annotate(
+        uploaded=Count("evidence_frames", filter=Q(
+            evidence_frames__source_module=ExamEvidenceFrame.SourceModule.ATTENDANCE,
+            evidence_frames__status=ExamEvidenceFrame.Status.UPLOADED,
+        )),
+    )
+    states = {}
+    for event in events:
+        uid = event["user_id"]
+        if event["uploaded"] >= required:
+            states[uid] = "confirmed"
+        else:
+            states.setdefault(uid, "pending")
+    return states
 
 
 def _uploaded_evidence_count(event: ExamEvent | None) -> int:

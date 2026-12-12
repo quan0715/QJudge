@@ -1,7 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ExecutionState, TestCaseResult } from "@/core/types/solver.types";
-import { ResultPanel } from "../ResultPanel";
 import { ResultsPanel } from "./ResultsPanel";
 
 const START = Date.parse("2026-10-18T10:00:00Z");
@@ -83,18 +82,5 @@ describe("ResultsPanel", () => {
       testCases={[]}
     />);
     expect(caseButton("#1")).toBeInTheDocument();
-  });
-});
-
-describe("ResultPanel", () => {
-  it("selects the first failure again when another run is shown", () => {
-    const props = {
-      mode: "results" as const, onModeChange: vi.fn(), testCases: [], selectedCaseId: null,
-      onSelectCase: vi.fn(), onAddTestCase: vi.fn(), onDeleteTestCase: vi.fn(),
-    };
-    const { rerender } = render(<ResultPanel {...props} executionState={submission("WA", 1, 2, 50, cases(2, 1, "a"))} />);
-    expect(caseButton("#2")).toHaveAttribute("aria-pressed", "true");
-    rerender(<ResultPanel {...props} executionState={{ ...submission("WA", 1, 2, 50, cases(2, 0, "b")), startedAt: START + 1 }} />);
-    expect(caseButton("#1")).toHaveAttribute("aria-pressed", "true");
   });
 });

@@ -133,9 +133,13 @@ class ExamAnswerSubmitTests(ExamAnswerTestBase):
 
     def test_legacy_subjective_question_accepts_document_answer(self):
         self.client.force_authenticate(user=self.student)
-        document = {'version': 1, 'nodes': [{'type': 'paragraph', 'children': [
-            {'type': 'text', 'text': '理由 '}, {'type': 'math', 'latex': 'x+1'},
-        ]}]}
+        document = {'version': 1, 'nodes': [
+            {'type': 'paragraph', 'children': [{'type': 'text', 'text': '第一段'}]},
+            {'type': 'paragraph', 'children': []},
+            {'type': 'paragraph', 'children': [
+                {'type': 'text', 'text': '理由 '}, {'type': 'math', 'latex': r'\frac{1}{2}'},
+            ]},
+        ]}
         resp = self.client.post(self._url(), {
             'question_id': self.q_essay.id, 'answer': {'document': document},
         }, format='json')
@@ -143,7 +147,7 @@ class ExamAnswerSubmitTests(ExamAnswerTestBase):
         ans = ExamAnswer.objects.get(participant=self.participant, question=self.q_essay)
         self.assertEqual(ans.answer['document'], document)
         # Text consumers (PDF report, participant dashboard, grading tools) read this projection.
-        self.assertEqual(ans.answer['text'], '理由 $x+1$')
+        self.assertEqual(ans.answer['text'], '第一段\n\n理由 ' + r'$\frac{1}{2}$')
 
     def test_document_validation_applies_to_legacy_subjective_questions(self):
         self.client.force_authenticate(user=self.student)
@@ -721,8 +725,13 @@ class ExamAnswerGradeTests(ExamAnswerTestBase):
         self.assertEqual(resp.status_code, status.HTTP_200_OK)
         self.assertEqual(resp.data['contest']['participant_count'], 1)
         self.assertEqual(resp.data['score_distribution'][-1]['range_label'], '90-100%')
-        # Students get the class standing; per-question statistics stay with staff.
-        self.assertEqual(resp.data['questions'], [])
+        # Students get the class standing and each question's class average, nothing finer.
+        single = next(item for item in resp.data['questions'] if item['question_id'] == str(self.q_single.id))
+        self.assertEqual(single['score_rate'], 100)
+        self.assertEqual(
+            set(single),
+            {'question_id', 'question_label', 'order', 'max_score', 'average_score', 'score_rate'},
+        )
 
     def test_participant_cannot_view_dashboard_summary_before_results_published(self):
         self.client.force_authenticate(user=self.student)

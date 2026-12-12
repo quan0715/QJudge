@@ -1,15 +1,14 @@
-@use "@carbon/layout";
-@use "@carbon/type";
 
 .root {
   display: grid;
-  gap: layout.$spacing-05;
+  gap: var(--qj-space-4);
   min-width: 0;
 }
 
 .meta {
-  @include type.type-style("body-compact-01");
-  color: var(--cds-text-secondary);
+  font-size: 14px;
+  line-height: 18px;
+  color: var(--qj-text-secondary);
   margin: 0;
 }
 
@@ -17,43 +16,45 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: layout.$spacing-03;
+  gap: var(--qj-space-2);
 }
 
 .toolbarActions {
   display: flex;
   flex-wrap: wrap;
-  gap: layout.$spacing-03;
+  gap: var(--qj-space-2);
   margin-inline-start: auto;
 }
 
 .sectionTitle {
-  @include type.type-style("heading-compact-01");
-  color: var(--cds-text-primary);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 18px;
+  color: var(--qj-text);
   margin: 0;
 }
 
 // 原始題目與作答：只用分隔線切段，不再包框
 .context {
   display: grid;
-  gap: layout.$spacing-04;
+  gap: var(--qj-space-3);
   min-width: 0;
   overflow-wrap: anywhere;
-  padding-block-start: layout.$spacing-05;
-  border-block-start: 1px solid var(--cds-border-subtle);
+  padding-block-start: var(--qj-space-4);
+  border-block-start: 1px solid var(--qj-border);
 }
 
 .feedback {
   display: grid;
-  gap: layout.$spacing-03;
+  gap: var(--qj-space-2);
 }
 
 .conversation {
   display: grid;
-  gap: layout.$spacing-05;
+  gap: var(--qj-space-4);
   min-width: 0;
-  padding-block-start: layout.$spacing-05;
-  border-block-start: 1px solid var(--cds-border-subtle);
+  padding-block-start: var(--qj-space-4);
+  border-block-start: 1px solid var(--qj-border);
 }
 
 // Threads 式對話列：左側 avatar 以一條直線串起，最後一列（輸入或結案）不延伸
@@ -68,7 +69,7 @@
 .post {
   display: grid;
   grid-template-columns: 1.75rem minmax(0, 1fr);
-  column-gap: layout.$spacing-04;
+  column-gap: var(--qj-space-3);
   min-width: 0;
 }
 
@@ -81,9 +82,9 @@
     content: "";
     flex: 1;
     width: 2px;
-    min-height: layout.$spacing-05;
-    margin-block: layout.$spacing-02;
-    background: var(--cds-border-subtle);
+    min-height: var(--qj-space-4);
+    margin-block: var(--qj-space-1);
+    background: var(--qj-border);
   }
 
   .post:last-child > &::after {
@@ -97,14 +98,14 @@
   justify-content: center;
   width: 1.75rem;
   height: 1.75rem;
-  color: var(--cds-icon-secondary);
+  color: var(--qj-text-secondary);
 }
 
 .body {
   display: grid;
-  gap: layout.$spacing-02;
+  gap: var(--qj-space-1);
   min-width: 0;
-  padding-block-end: layout.$spacing-06;
+  padding-block-end: var(--qj-space-5);
 
   &.meta {
     align-self: center;
@@ -116,23 +117,27 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: layout.$spacing-02 layout.$spacing-03;
+  gap: var(--qj-space-1) var(--qj-space-2);
   min-height: 1.75rem;
 }
 
 .author {
-  @include type.type-style("heading-compact-01");
-  color: var(--cds-text-primary);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 18px;
+  color: var(--qj-text);
 }
 
 .time {
-  @include type.type-style("label-01");
-  color: var(--cds-text-secondary);
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--qj-text-secondary);
 }
 
 .content {
-  @include type.type-style("body-01");
-  color: var(--cds-text-primary);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--qj-text);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   margin: 0;
@@ -140,7 +145,7 @@
 
 .composer {
   display: grid;
-  gap: layout.$spacing-03;
+  gap: var(--qj-space-2);
   min-width: 0;
 }
 
@@ -148,37 +153,15 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: layout.$spacing-03;
-}
-
-// 管理端申訴列表
-.list {
-  display: grid;
-  min-width: 0;
-}
-
-.ticket {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  column-gap: layout.$spacing-04;
-  padding-block: layout.$spacing-03;
-  min-width: 0;
-  text-align: start;
-}
-
-.ticketMain {
-  display: grid;
-  gap: layout.$spacing-01;
-  min-width: 0;
+  gap: var(--qj-space-2);
 }
 
 .dialogContent {
-  padding-block-end: layout.$spacing-07;
+  padding-block-end: var(--qj-space-6);
 }
 
 .inlineContent {
-  padding-block: layout.$spacing-05;
+  padding-block: var(--qj-space-4);
   min-width: 0;
 }
 
@@ -189,4 +172,14 @@
 .error {
   margin: 0;
   color: var(--qj-danger);
+}
+
+.gradingLink {
+  color: var(--qj-brand);
+  font-size: 14px;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
 }

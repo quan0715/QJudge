@@ -1,3 +1,4 @@
+import { PersonalLength } from "@/shared/ui/ExamLengthChoices";
 import { ArrowRight, Calendar, Timer } from "@carbon/icons-react";
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -39,7 +40,7 @@ const CreateContestModal: React.FC<CreateContestModalProps> = ({
   const { t: tc } = useTranslation("common");
 
   const [mode, setMode] = useState<"sync" | "async" | null>(null);
-  const [minutes, setMinutes] = useState("120");
+  const [minutes, setMinutes] = useState<number | null>(120);
   const individual = mode === "async";
   const validDuration = Number.isSafeInteger(Number(minutes)) && Number(minutes) > 0;
   const [name, setName] = useState("");
@@ -51,7 +52,7 @@ const CreateContestModal: React.FC<CreateContestModalProps> = ({
 
   const resetForm = () => {
     setMode(null);
-    setMinutes("120");
+    setMinutes(120);
     setName("");
     setExamModeEnabled(false);
     setCreationType(null);
@@ -162,10 +163,8 @@ const CreateContestModal: React.FC<CreateContestModalProps> = ({
           if (!loading) void handleSubmit();
         }}>
           {individual ? (
-            <TextInput type="number" min={1} step={1} required
-              label={t("createModal.minutes", "每人作答時間（分鐘）")}
-              value={minutes} onChange={(e) => setMinutes(e.target.value)}
-              error={validDuration ? undefined : t("createModal.invalidMinutes", "請輸入正整數分鐘")} />
+            <div><p>{t("individual.limit", "每人作答時間")}</p>
+              <PersonalLength value={minutes} onPick={setMinutes} onDraft={setMinutes} /></div>
           ) : <div className={styles.typeSelector}>
           {typeOptions.map((option) => (
             <Button

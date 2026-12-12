@@ -6,7 +6,7 @@ from django.urls import reverse
 from rest_framework import status
 from rest_framework.test import APITestCase
 
-from apps.contests.models import Contest
+from apps.contests.models import Contest, ContestParticipant
 from apps.contests.services.scoreboard import ScoreboardResult
 
 User = get_user_model()
@@ -34,11 +34,17 @@ class CodingDashboardSummaryTests(APITestCase):
             kwargs={'contest_pk': self.contest.id},
         )
         self.scoreboard_result = ScoreboardResult(
-            problems=[{'score': 100}, {'score': 200}],
+            problems=[
+                {'id': 'p1', 'label': 'A', 'order': 1, 'score': 100},
+                {'id': 'p2', 'label': 'B', 'order': 2, 'score': 200},
+            ],
             standings=[
-                {'user': {'id': 1}, 'total_score': 300, 'has_finished_exam': True},
-                {'user': {'id': 2}, 'total_score': 150, 'has_finished_exam': False},
-                {'user': {'id': 3}, 'total_score': 0, 'has_finished_exam': True},
+                {'user': {'id': 1}, 'total_score': 300, 'has_finished_exam': True,
+                 'problems': {'p1': {'score': 100}, 'p2': {'score': 200}}},
+                {'user': {'id': 2}, 'total_score': 150, 'has_finished_exam': False,
+                 'problems': {'p1': {'score': 50}, 'p2': {'score': 100}}},
+                {'user': {'id': 3}, 'total_score': 0, 'has_finished_exam': True,
+                 'problems': {'p1': {'score': 0}, 'p2': {'score': 0}}},
             ],
         )
 
@@ -68,7 +74,22 @@ class CodingDashboardSummaryTests(APITestCase):
         self.assertEqual(counts['90-100%'], 1)
         self.assertEqual(counts['50-59%'], 1)
         self.assertEqual(counts['0-9%'], 1)
-        self.assertEqual(data['questions'], [])
+        self.assertEqual(
+            [(q['question_id'], q['average_score'], q['score_rate']) for q in data['questions']],
+            [('p1', 50.0, 50), ('p2', 100.0, 50)],
+        )
+
+    def test_published_student_summary_has_the_same_class_averages(self):
+        self.contest.results_published = True
+        self.contest.save(update_fields=['results_published'])
+        ContestParticipant.objects.create(contest=self.contest, user=self.student)
+        self.client.force_authenticate(user=self.student)
+
+        with self._patch_scoreboard():
+            response = self.client.get(self.url)
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(response.json()['questions']), 2)
 
     def test_student_cannot_view_coding_summary_before_publish(self):
         self.client.force_authenticate(user=self.student)

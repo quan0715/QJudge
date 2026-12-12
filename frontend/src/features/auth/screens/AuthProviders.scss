@@ -1,12 +1,11 @@
+@use "../../../styles/arrange";
 @use "@carbon/react/scss/theme" as *;
 @use "@carbon/react/scss/spacing" as *;
 @use "@carbon/react/scss/type";
 @use "@carbon/react/scss/colors" as *;
 
 .auth-school-list {
-  display: flex;
-  flex-direction: column;
-  gap: $spacing-03;
+  @include arrange.stack($spacing-03);
   margin-top: $spacing-02;
 }
 
@@ -28,9 +27,7 @@
   &__logo-container {
     width: 3.5rem;
     height: 2.5rem;
-    display: flex;
-    align-items: center;
-    justify-content: flex-start;
+    @include arrange.row($justify: flex-start);
     flex-shrink: 0;
     margin-right: $spacing-05;
     overflow: hidden;
@@ -44,9 +41,7 @@
 
   &__content {
     flex: 1;
-    display: flex;
-    flex-direction: column;
-    gap: $spacing-02;
+    @include arrange.stack($spacing-02);
     padding-right: $spacing-05;
     min-width: 0;
   }
@@ -112,9 +107,7 @@
 }
 
 .auth-oauth-group {
-  display: flex;
-  flex-direction: column;
-  gap: $spacing-04;
+  @include arrange.stack($spacing-04);
 }
 
 .auth-oauth-group--primary {
@@ -143,9 +136,7 @@
     flex-shrink: 0;
     width: 20px;
     height: 20px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    @include arrange.row($justify: center);
     object-fit: contain;
   }
 
@@ -168,9 +159,7 @@
     flex: 1;
     min-width: 0;
     text-align: center;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    @include arrange.truncate;
     @include type.type-style("label-01");
   }
 

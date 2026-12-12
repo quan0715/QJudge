@@ -1,9 +1,8 @@
 import React, { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { TestCaseData } from "@/core/entities/testcase.entity";
-import { Stack } from "@carbon/react";
 import { TestCaseDetail, type TestCaseDetailMode } from "./TestCaseDetail";
-import { TestCaseList } from "./TestCaseList";
+import { TestCaseSidebarList } from "./TestCaseSidebarList";
 
 const mockSampleCase: TestCaseData = {
   id: "sample-1",
@@ -134,17 +133,16 @@ const InteractiveDemo: React.FC = () => {
     : undefined;
 
   return (
-    <Stack orientation="horizontal" gap={5} style={{ width: "100%", minHeight: 350 }}>
+    <div style={{ display: "flex", gap: 16, width: "100%", minHeight: 350 }}>
       <div style={{ width: 200, flexShrink: 0 }}>
-        <TestCaseList
-          testCases={testCases}
-          selectedId={selected?.id}
-          onSelect={setSelected}
+        <TestCaseSidebarList
+          groupedCases={{
+            sample: testCases.filter(tc => tc.source === "sample").map(tc => ({ id: tc.id, label: tc.id, isHidden: false })),
+            custom: testCases.filter(tc => tc.source === "custom").map(tc => ({ id: tc.id, label: tc.id })),
+          }}
+          selectedIndex={(selectedIndex ?? 0) - 1}
+          onSelect={index => setSelected(testCases[index])}
           onAdd={handleAdd}
-          grouped
-          editable
-          copyable
-          size="sm"
         />
       </div>
       <div style={{ flex: 1 }}>
@@ -158,7 +156,7 @@ const InteractiveDemo: React.FC = () => {
           onDuplicate={!isCustom ? handleDuplicate : undefined}
         />
       </div>
-    </Stack>
+    </div>
   );
 };
 
@@ -181,7 +179,7 @@ export const InteractiveListDetail: Story = {
 
 export const AllModes: Story = {
   render: () => (
-    <Stack gap={5} style={{ width: "100%" }}>
+    <div style={{ display: "grid", gap: 16, width: "100%" }}>
       <div>
         <h5 style={{ marginBottom: "0.5rem" }}>Readonly (Sample)</h5>
         <TestCaseDetail testCase={mockSampleCase} index={1} mode="readonly" />
@@ -194,6 +192,6 @@ export const AllModes: Story = {
         <h5 style={{ marginBottom: "0.5rem" }}>Hidden</h5>
         <TestCaseDetail testCase={mockHiddenCase} index={3} mode="hidden" />
       </div>
-    </Stack>
+    </div>
   ),
 };

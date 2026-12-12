@@ -1,3 +1,4 @@
+@use "../../styles/arrange";
 @use "@carbon/layout";
 @use "@carbon/styles/scss/breakpoint";
 // ContainerCard responsive styles
@@ -37,10 +38,7 @@
 }
 
 .titleGroup {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: layout.$spacing-01;
+  @include arrange.stack(layout.$spacing-01, $justify: center);
   min-width: 0;
   flex: 1;
   padding: 0 layout.$spacing-05;
@@ -61,9 +59,7 @@
 }
 
 .action {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
+  @include arrange.row($justify: flex-end);
   flex-shrink: 0;
 
   > * {

@@ -1,3 +1,4 @@
+@use "../../../../../../styles/focus";
 @use "motion";
 /* Results as one dashboard on the work area: the lead figure and its chart, then the questions or students below. */
 .page {
@@ -26,11 +27,6 @@
   align-items: center;
   padding: 0 var(--qj-space-4);
   white-space: nowrap;
-}
-
-.headerGroup {
-  display: flex;
-  align-items: stretch;
 }
 
 @media (max-width: 1056px) {
@@ -76,9 +72,6 @@
       color: var(--qj-text);
     }
 
-    &:focus-visible {
-      outline: 2px solid var(--qj-focus);
-      outline-offset: 2px;
-    }
+    @include focus.ring(2px);
   }
 }

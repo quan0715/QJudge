@@ -160,7 +160,7 @@ export function useProblemSolver({
     setLanguage(targetLang);
 
     const savedCode = userId ? loadCode(problem.id, targetLang, contestId, userId) : null;
-    if (savedCode) {
+    if (savedCode !== null) {
       setCode(savedCode);
     } else {
       const tmpl = configs.find((c) => c.language === targetLang)?.templateCode;
@@ -185,12 +185,14 @@ export function useProblemSolver({
     setTestCases([...publicCases, ...customCases]);
   }, [problem?.id, contestId, userId]);
 
-  // Save code
-  useEffect(() => {
-    if (userId && problem?.id && code && language) {
-      saveCode(problem.id, language, code, contestId, userId);
+  // Persist edits only. Hydration must never write the previous problem's
+  // content under the new key, and an intentional empty string is a draft.
+  const changeCode = useCallback((value: string) => {
+    setCode(value);
+    if (userId && problem?.id && language) {
+      saveCode(problem.id, language, value, contestId, userId);
     }
-  }, [code, language, problem?.id, contestId, userId]);
+  }, [language, problem?.id, contestId, userId]);
 
   // Save custom cases
   const saveCustomCases = useCallback(
@@ -220,7 +222,7 @@ export function useProblemSolver({
 
       setLanguage(newLang);
       const savedCode = userId ? loadCode(problem.id, newLang, contestId, userId) : null;
-      if (savedCode) {
+      if (savedCode !== null) {
         setCode(savedCode);
       } else {
         setCode(selected.templateCode || DEFAULT_TEMPLATES[newLang] || "");
@@ -290,7 +292,7 @@ export function useProblemSolver({
     selectedCaseId,
     selectCase,
     code,
-    setCode,
+    setCode: changeCode,
     language,
     setLanguage: handleLanguageChange,
     languageOptions,

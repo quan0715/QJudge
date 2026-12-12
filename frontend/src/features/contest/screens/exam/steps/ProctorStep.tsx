@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Renew, Scan } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import { useParams, useSearchParams } from "react-router-dom";
 import type { ContestParticipant } from "@/core/entities/contest.entity";
 import ParticipantQrScanButton from "@/features/contest/components/participants/ParticipantQrScanButton";
-import { useAdminPanelRefresh, useContestAdmin } from "@/features/contest/contexts";
+import { useContestAdmin } from "@/features/contest/contexts";
 import { isContestInExamWindow } from "@/features/contest/domain/examWindow";
 import {
   getParticipantDisplayName,
@@ -12,7 +12,7 @@ import {
 } from "@/features/contest/domain/participantRoster";
 import type { AdminPanelProps } from "@/features/contest/modules/types";
 import { EventTimeline } from "../events/EventTimeline";
-import { Button as KitButton, StatusIndicator, ToolbarDivider, ToolbarSearch, ToolbarSegment, type StatusSpec } from "@/shared/ui/kit";
+import { Button as KitButton, StatusIndicator, ToolbarDivider, ToolbarSearch, ToolbarSegment } from "@/shared/ui/kit";
 import { SplitDashboardSkeleton } from "../ExamSkeletons";
 import { CONNECTION_STATUS, EXAM_STATUS, FLAGGED_STATUS } from "@/features/contest/constants/statusTones";
 import { formatScoreCompact } from "@/features/contest/utils/scoreFormat";
@@ -26,18 +26,12 @@ import {
 } from "./proctor/proctorModel";
 import { LiveWorkbench } from "./proctor/live/LiveWorkbench";
 import { withFocus } from "./proctor/live/liveWorkbenchModel";
+import { ProctorFilters, type StatusBucket } from "./proctor/ProctorFilters";
 import { ProctorProgressDonut } from "./proctor/ProctorCharts";
 import { ExamClock } from "../clock/ExamClock";
 import styles from "./proctor/ProctorDashboard.module.scss";
 
 const NOW_TICK_MS = 30_000;
-
-type StatusBucket = {
-  filter: ProctorRosterFilter;
-  label: string;
-  count: number;
-  status?: StatusSpec;
-};
 
 // Still in the exam: the live dashboard shows them, so a click opens it on them.
 const IN_ROOM = new Set(["in_progress", "paused", "locked"]);
@@ -57,7 +51,6 @@ export default function ProctorStep({ contestId, contest }: AdminPanelProps) {
     isRefreshing,
     refreshAdminData,
   } = useContestAdmin();
-  const { registerPanelRefresh } = useAdminPanelRefresh();
   const requestStep = useRequestExamStep();
   const showStudent = useOpenStudent();
   const openStudent = (id: string, order: readonly string[]) => showStudent?.(id, order);
@@ -71,15 +64,6 @@ export default function ProctorStep({ contestId, contest }: AdminPanelProps) {
     const intervalId = window.setInterval(() => setNowMs(Date.now()), NOW_TICK_MS);
     return () => window.clearInterval(intervalId);
   }, []);
-
-  const refreshPanel = useCallback(async () => {
-    await refreshAdminData();
-  }, [refreshAdminData]);
-
-  useEffect(
-    () => registerPanelRefresh("participants", refreshPanel),
-    [refreshPanel, registerPanelRefresh],
-  );
 
   // Migrate legacy ?user=<id> deep links into global StudentDrawer ?student=<id>.
   const legacyUserId = searchParams.get("user");
@@ -142,7 +126,7 @@ export default function ProctorStep({ contestId, contest }: AdminPanelProps) {
         overview={overview}
         inExamWindow={inExamWindow}
         isRefreshing={isRefreshing}
-        onRefresh={refreshPanel}
+        onRefresh={refreshAdminData}
         onOpenAnswers={openStudent}
       />
     );
@@ -162,7 +146,7 @@ export default function ProctorStep({ contestId, contest }: AdminPanelProps) {
     );
   }
 
-  const buckets: StatusBucket[] = [
+  const buckets: StatusBucket<ProctorRosterFilter>[] = [
     {
       filter: "all",
       label: t("examWorkspace.proctor.filters.all"),
@@ -217,6 +201,10 @@ export default function ProctorStep({ contestId, contest }: AdminPanelProps) {
         <div className={styles.headerTools} data-flush-edge>
           <ToolbarDivider />
           <ToolbarSearch label={t("examWorkspace.proctor.searchPlaceholder")} value={query} onChange={setQuery} />
+          {contest.seatingEnabled && <>
+            <ToolbarDivider />
+            <ToolbarSegment onClick={() => requestStep("proctor", "seating")}>{t("seating.title")}</ToolbarSegment>
+          </>}
           {contest.attendanceCheckEnabled && (
             <>
               <ToolbarDivider />
@@ -234,7 +222,7 @@ export default function ProctorStep({ contestId, contest }: AdminPanelProps) {
           )}
           <ToolbarDivider />
           <ToolbarSegment square aria-label={t("adminLayout.header.refresh", "重新整理")} title={t("adminLayout.header.refresh", "重新整理")}
-            disabled={isRefreshing} onClick={() => void refreshPanel()}>
+            disabled={isRefreshing} onClick={() => void refreshAdminData()}>
             <Renew size={16} aria-hidden="true" />
           </ToolbarSegment>
           {primaryAction && (
@@ -259,19 +247,8 @@ export default function ProctorStep({ contestId, contest }: AdminPanelProps) {
       <section className={styles.panel}>
 
         <>
-            <div className={styles.filterTabs} role="group" aria-label={t("examWorkspace.proctor.rosterFilter")}>
-              {buckets.map((bucket) => (
-                <button
-                  key={bucket.filter}
-                  type="button"
-                  aria-pressed={rosterFilter === bucket.filter}
-                  onClick={() => setRosterFilter(bucket.filter)}
-                >
-                  {bucket.status ? <StatusIndicator {...bucket.status}>{bucket.label}</StatusIndicator> : bucket.label}
-                  <span className={styles.filterCount}>{bucket.count}</span>
-                </button>
-              ))}
-            </div>
+            <ProctorFilters label={t("examWorkspace.proctor.rosterFilter")} buckets={buckets}
+              selected={rosterFilter} onSelect={setRosterFilter} />
             {filteredRoster.length === 0 ? (
               <p className={styles.emptyState}>{t("examWorkspace.proctor.emptyRoster")}</p>
             ) : (

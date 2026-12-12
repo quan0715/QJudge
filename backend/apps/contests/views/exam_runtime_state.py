@@ -32,6 +32,7 @@ class ExamRuntimeStateView(APIView):
             "deadline_at": contest.candidate_deadline(participant.started_at)
                 if contest.individual_duration_minutes and participant.started_at else None,
             "schedule_revision": contest.schedule_revision,
+            "individual_duration_minutes": contest.individual_duration_minutes,
             "exam_status": participant.exam_status,
             "participant_id": participant.pk,
             "integrity_run": None if run is None else {

@@ -565,6 +565,7 @@ const ExamPrecheckScreen: React.FC<ExamPrecheckScreenProps> = ({ preview = false
 
   if (phase !== "ready") {
     return <ExamStartSequence title={contest?.name ?? ""} coding={contest?.contestType === "coding"}
+      minutes={!contest?.startedAt && !contest?.deadlineAt ? contest?.individualDurationMinutes : undefined}
       starting={phase === "starting"} onStart={() => setPhase("starting")} />;
   }
 
@@ -582,6 +583,12 @@ const ExamPrecheckScreen: React.FC<ExamPrecheckScreenProps> = ({ preview = false
       })
     : null;
 
+  const submitRule = contest?.individualDurationMinutes && !contest.startedAt && !contest.deadlineAt
+    ? t("individual.submitRule", "開始作答後計時 {{minutes}} 分鐘，時間到自動交卷。", { minutes: contest.individualDurationMinutes })
+    : deadline
+      ? t("precheck.instruction.autoSubmitAt", { time: deadline })
+      : t("precheck.instruction.autoSubmit");
+
   return (
     <main className={styles.page}>
       <div className={styles.container}>
@@ -593,7 +600,7 @@ const ExamPrecheckScreen: React.FC<ExamPrecheckScreenProps> = ({ preview = false
               {deadline && (
                 <span>
                   <Time size={16} />
-                  {contest?.individualDurationMinutes && !contest.deadlineAt
+                  {contest?.individualDurationMinutes && !contest.deadlineAt && !contest.startedAt
                     ? t("individual.precheck", "最晚開始 {{time}} · 限時 {{minutes}} 分鐘", { time: deadline, minutes: contest.individualDurationMinutes })
                     : t("precheck.deadline", { time: deadline })}
                 </span>
@@ -649,11 +656,7 @@ const ExamPrecheckScreen: React.FC<ExamPrecheckScreenProps> = ({ preview = false
                     {
                       icon: Save,
                       title: t("precheck.ruleSubmit"),
-                      text: deadline
-                        ? t("precheck.instruction.autoSubmitAt", {
-                            time: deadline,
-                          })
-                        : t("precheck.instruction.autoSubmit"),
+                      text: submitRule,
                     },
                   ].map(({ icon: Icon, title, text }) => (
                     <li key={title}>

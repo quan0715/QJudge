@@ -1,0 +1,38 @@
+@use "./arrange";
+
+@mixin navigation {
+  .navSkeleton {
+    display: flex;
+    flex-direction: column;
+    border-top: 1px solid var(--qj-border);
+  }
+
+  .navRow {
+    @include arrange.row(12px);
+    height: 48px;
+    padding: 0 2px;
+    border-bottom: 1px solid var(--qj-border);
+  }
+}
+
+@mixin account($tool-row, $spacing) {
+  #{$tool-row} {
+    @include arrange.row(12px);
+    height: 40px;
+    padding: 0 2px;
+    border-bottom: 1px solid var(--qj-border);
+  }
+
+  .accountSkeleton {
+    @include arrange.row(10px);
+    height: 48px;
+    padding: 0 4px;
+    margin-top: calc($spacing * -1);
+  }
+
+  .accountText {
+    @include arrange.stack(4px);
+    flex: 1;
+    min-width: 0;
+  }
+}

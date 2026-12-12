@@ -1,0 +1,693 @@
+/* The exam and report each scroll as a single page. */
+.page {
+  height: 100dvh;
+  overflow-y: auto;
+  background: var(--qj-surface);
+  color: var(--qj-text);
+  scroll-padding-top: calc(var(--qj-bar) + var(--qj-space-4));
+}
+
+/* Keep the wordmark after longer content and at the bottom of short pages. */
+.page[data-home] {
+  display: flex;
+  flex-direction: column;
+  scroll-padding-top: var(--qj-space-4);
+
+  .main {
+    flex: none;
+    padding-bottom: var(--qj-space-6);
+  }
+}
+
+.course {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--qj-space-2);
+  font-size: 15px;
+  line-height: 22px;
+  overflow-wrap: anywhere;
+  color: var(--qj-text-secondary);
+  text-decoration: none;
+
+  svg { flex: none; }
+
+  &:hover, &:focus-visible {
+    color: var(--qj-brand);
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+  }
+
+  &:focus-visible { outline: 2px solid var(--qj-focus); outline-offset: 2px; }
+}
+
+.examName {
+  font-weight: 500;
+}
+
+.poweredBy {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--qj-space-2);
+  margin-top: auto;
+  padding: var(--qj-space-4) 0 var(--qj-space-5);
+  color: var(--qj-text-secondary);
+  font-size: 12px;
+}
+
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  border-bottom: 1px solid var(--qj-border);
+  background: var(--qj-surface);
+}
+
+/* The ghost button's own padding sits outside the title's left edge, so the text still lines up. */
+.metaAction {
+  margin-inline-start: calc(var(--qj-space-2) * -1);
+  color: var(--qj-text-secondary);
+}
+
+/* The download as a square block: icon over two lines of large light type. */
+.downloadSlot {
+  display: inline-flex;
+}
+
+.download {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--qj-space-4);
+  box-sizing: border-box;
+  min-width: 208px;
+  min-height: 96px;
+  padding: var(--qj-space-4);
+  border: 1px solid var(--qj-border-strong);
+  border-radius: 0;
+  background: var(--qj-surface);
+  color: var(--qj-text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: background-color 110ms ease;
+
+  &:hover {
+    background: var(--qj-surface-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--qj-focus);
+    outline-offset: 2px;
+  }
+
+  @media (max-width: 672px) {
+    min-height: 0;
+    min-width: 0;
+    flex-direction: row;
+    align-items: center;
+    box-shadow: 0 6px 20px rgb(0 0 0 / 26%);
+  }
+}
+
+.downloadText {
+  white-space: nowrap;
+  font-family: "IBM Plex Sans", var(--qj-font);
+  font-size: 20px;
+  font-weight: 300;
+  line-height: 26px;
+  letter-spacing: -0.01em;
+
+  @media (max-width: 672px) {
+    font-size: 16px;
+  }
+}
+
+.description {
+  margin-top: var(--qj-space-3);
+  padding-bottom: var(--qj-space-4);
+  overflow-wrap: anywhere;
+  min-width: 0;
+
+  .copy p {
+    color: var(--qj-text-secondary);
+    font-size: 15px;
+    line-height: 1.6;
+    margin-block: 0 var(--qj-space-2);
+  }
+
+  .copy > :last-child { margin-bottom: 0; }
+}
+
+/* The same column as the page header above it. */
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--qj-space-7);
+  width: min(1000px, calc(100% - 64px));
+  margin: var(--qj-space-6) auto 0;
+  padding-bottom: calc(var(--qj-space-7) * 2);
+  container: exam-page / inline-size;
+
+  @media (max-width: 672px) {
+    width: calc(100% - 32px);
+  }
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--qj-space-4);
+  min-width: 0;
+}
+
+.sectionTitle {
+  margin: 0;
+  color: var(--qj-text);
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 26px;
+}
+
+.stack {
+  --aside-width: min(384px, 40cqw);
+  --column-gap: clamp(20px, 3cqw, 32px);
+  display: flex;
+  flex-direction: column;
+  gap: var(--qj-space-6);
+  min-width: 0;
+}
+
+.scheduleBar {
+  display: flex;
+  align-items: center;
+  gap: var(--qj-space-3) 0;
+  padding-block: var(--qj-space-4);
+  border-block: 1px solid var(--qj-border);
+  font-size: 15px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+
+.schedule, .countdown {
+  display: flex;
+  align-items: center;
+  margin: 0;
+
+  dt {
+    display: flex;
+    align-items: center;
+    gap: var(--qj-space-2);
+    color: var(--qj-text-secondary);
+    font-size: 14px;
+  }
+
+  dd { margin: 0; }
+}
+
+.schedule {
+  flex: 1;
+  min-width: 0;
+  min-height: 32px;
+
+  @container exam-page (width > 820px) {
+    .scheduleBar:has(.countdown) & {
+      display: grid;
+      grid-template-columns: minmax(15.5rem, 44fr) 32fr 24fr;
+      &[data-multiday] { grid-template-columns: 37fr 41fr 22fr; }
+    }
+  }
+
+  > div {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: var(--qj-space-2);
+  }
+
+  > div + div {
+    padding-inline-start: var(--column-gap);
+    border-inline-start: 1px solid var(--qj-border-strong);
+  }
+
+  dt { white-space: nowrap; }
+  dd { text-wrap: balance; }
+}
+
+.entry {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--qj-space-3);
+  white-space: nowrap;
+  padding-inline-start: var(--column-gap);
+  border-inline-start: 1px solid var(--qj-border-strong);
+
+  &:has(.countdown) {
+    box-sizing: border-box;
+    flex: 0 0 calc(var(--aside-width) + var(--column-gap));
+  }
+}
+
+.countdown {
+  gap: var(--qj-space-2);
+
+  &:not(:last-child) {
+    padding-inline-end: var(--qj-space-5);
+    border-inline-end: 1px solid var(--qj-border-strong);
+  }
+
+  dd { font: 400 22px/1.25 var(--qj-font-numeral); }
+
+  time span { font-size: 15px; }
+}
+
+@container exam-page (820px < width <= 940px) {
+  .entry:has(.countdown) { flex-basis: 36cqw; }
+}
+
+@container exam-page (width <= 940px) {
+  .scheduleBar {
+    --column-gap: var(--qj-space-4);
+    .entry { gap: var(--qj-space-1); }
+    .countdown:not(:last-child) { padding-inline-end: var(--qj-space-4); }
+  }
+}
+
+@container exam-page (width <= 820px) {
+  .scheduleBar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .schedule {
+    flex-wrap: wrap;
+    gap: var(--qj-space-2) var(--qj-space-4);
+    > div + div { padding: 0; border: 0; }
+  }
+
+  .entry {
+    padding: 0;
+    border: 0;
+    flex-wrap: wrap;
+    &:has(.countdown) { flex-basis: auto; }
+    .countdown { margin-inline-end: auto; }
+  }
+}
+
+.lockNotice {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: var(--qj-space-2) var(--qj-space-5);
+  padding-bottom: var(--qj-space-5);
+  border-bottom: 1px solid var(--qj-border);
+  font-size: 15px;
+  line-height: 24px;
+
+  > [data-status-tone] {
+    font: inherit;
+    font-weight: 500;
+    color: var(--qj-text);
+  }
+
+  > div { flex: 1 1 360px; min-width: 0; }
+  p { margin: 0; overflow-wrap: anywhere; }
+  p + p { margin-top: var(--qj-space-1); color: var(--qj-text-secondary); }
+}
+
+.lockReason {
+  white-space: pre-wrap;
+  > span { margin-inline-end: var(--qj-space-3); color: var(--qj-text-secondary); }
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.heading {
+  margin: 0 0 var(--qj-space-3);
+  color: var(--qj-text);
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 24px;
+}
+
+.empty,
+.error {
+  margin: 0;
+  font-size: 13px;
+}
+
+.empty {
+  color: var(--qj-text-muted);
+}
+
+.error {
+  color: var(--qj-danger);
+}
+
+.prose {
+  min-width: 0;
+  overflow-wrap: anywhere;
+
+  .heading { margin-bottom: var(--qj-space-4); }
+
+  .copy {
+    p, li {
+      font-size: 15px;
+      line-height: 1.75;
+    }
+    > :last-child { margin-bottom: 0; }
+    > ol, > ul { padding-inline-start: 1.5em; }
+    li + li { margin-block-start: var(--qj-space-2); }
+    li::marker { color: var(--qj-text-secondary); }
+  }
+
+  pre {
+    white-space: pre;
+    overflow-x: auto;
+  }
+}
+
+.infoGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--qj-space-6);
+  align-items: start;
+
+  @container exam-page (width > 760px) {
+    &:has(> .infoAside:not(:empty)) {
+      grid-template-columns: minmax(0, 1fr) calc(var(--aside-width) + var(--column-gap));
+      gap: var(--column-gap);
+
+      .infoAside {
+        align-self: stretch;
+        align-content: flex-start;
+        padding-inline-start: var(--column-gap);
+        border-inline-start: 1px solid var(--qj-border);
+      }
+    }
+  }
+
+  @container exam-page (width <= 760px) {
+    .infoAside:not(:empty) {
+      padding-top: var(--qj-space-5);
+      border-top: 1px solid var(--qj-border);
+    }
+  }
+}
+
+.instructions {
+  min-width: 0;
+  container: instructions / inline-size;
+
+  section + .prose {
+    margin-top: var(--qj-space-5);
+    padding-top: var(--qj-space-5);
+    border-top: 1px solid var(--qj-border);
+  }
+}
+
+.infoAside {
+  &:empty { display: none; }
+
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: var(--qj-space-5);
+
+  > section {
+    flex: 1 1 260px;
+    min-width: 0;
+  }
+
+  > .admission { flex: none; }
+}
+
+.factsHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--qj-space-3);
+  margin-bottom: var(--qj-space-4);
+
+  .heading { margin: 0; }
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: var(--qj-space-4) 0;
+  margin: 0;
+
+  > div + div {
+    border-inline-start: 1px solid var(--qj-border);
+    padding-inline-start: var(--qj-space-4);
+  }
+
+  dt { font-size: 13px; color: var(--qj-text-secondary); }
+  dd {
+    display: flex;
+    align-items: center;
+    margin: var(--qj-space-2) 0 0;
+
+    > span {
+      color: var(--qj-text);
+      font-size: 14px;
+      line-height: 18px;
+      white-space: normal;
+    }
+  }
+
+  @container instructions (width < 480px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    > div:nth-child(odd) {
+      border: 0;
+      padding: 0;
+    }
+  }
+}
+
+@media (max-height: 820px) {
+  .main:has(.infoGrid) {
+    margin-top: var(--qj-space-4);
+    padding-bottom: var(--qj-space-4);
+    > .stack { gap: var(--qj-space-5); }
+    .infoAside { gap: var(--qj-space-4); }
+    .factsHeader { margin-bottom: var(--qj-space-3); }
+    .facts { row-gap: var(--qj-space-2); }
+    .scheduleBar { padding-block: var(--qj-space-3); }
+  }
+}
+
+.admission {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--qj-space-1);
+}
+
+.qr {
+  display: inline-flex;
+  margin-bottom: var(--qj-space-2);
+  padding: var(--qj-space-3);
+  border: 1px solid var(--qj-border);
+  background: #fff;
+}
+
+.admissionName {
+  color: var(--qj-text);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.admissionId {
+  color: var(--qj-text-muted);
+  font-family: var(--qj-font-numeral);
+  font-size: 13px;
+}
+
+.steps,
+.questionRows,
+.announcements {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.scoreBar {
+  display: block;
+  height: 2px;
+  background: var(--qj-border);
+
+  > span {
+    display: block;
+    height: 100%;
+    background: var(--qj-brand);
+  }
+}
+
+/* One row per question (a kit Disclosure): what it is, how it went, and the points over a hairline. */
+.questionRows {
+  border-top: 1px solid var(--qj-border);
+}
+
+.rowLine {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 120px minmax(120px, 200px);
+  align-items: center;
+  gap: var(--qj-space-4);
+
+  @container exam-page (max-width: 640px) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: var(--qj-space-2);
+  }
+}
+
+.rowHead {
+  display: flex;
+  align-items: baseline;
+  gap: var(--qj-space-3);
+  min-width: 0;
+}
+
+.rowLabel {
+  flex: none;
+  min-width: 2.5em;
+  font-family: var(--qj-font-numeral);
+  font-size: 18px;
+  font-weight: 300;
+}
+
+/* The title takes the room and ellipsises; the type and the appeal word keep theirs. */
+.rowTitle {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The question type leads the row as an icon, in the secondary ink; its name is its tooltip and accessible name. */
+.rowType {
+  display: inline-flex;
+  flex: none;
+  align-self: center;
+  color: var(--qj-text-secondary);
+}
+
+.rowScore {
+  display: flex;
+  flex-direction: column;
+  gap: var(--qj-space-2);
+}
+
+.rowScoreText {
+  color: var(--qj-text-muted);
+  font-family: var(--qj-font-numeral);
+  font-size: 18px;
+}
+
+.appealThread {
+  margin-top: var(--qj-space-6);
+  padding-top: var(--qj-space-5);
+  border-top: 1px solid var(--qj-border);
+}
+
+.subTitle {
+  margin: 0 0 var(--qj-space-4);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+/* Each step of the attempt as a large time with its day under it. */
+.steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  border-top: 1px solid var(--qj-border);
+  border-bottom: 1px solid var(--qj-border);
+
+  li {
+    display: flex;
+    flex-direction: column;
+    gap: var(--qj-space-2);
+    padding: var(--qj-space-4) var(--qj-space-5) var(--qj-space-5) 0;
+    font-size: 13px;
+  }
+
+  li + li {
+    padding-inline-start: var(--qj-space-5);
+    border-inline-start: 1px solid var(--qj-border);
+  }
+
+  /* One step per line: the hairline runs between lines instead of down the side. */
+  @container exam-page (max-width: 420px) {
+    li + li {
+      padding-inline-start: 0;
+      border-inline-start: 0;
+      border-top: 1px solid var(--qj-border);
+    }
+  }
+}
+
+.stepLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--qj-space-2);
+  color: var(--qj-text-secondary);
+  line-height: 20px;
+}
+
+/* The time and its day side by side at one size; the day wraps under the time in a narrow column. */
+.stepFigure {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--qj-space-4);
+}
+
+.announcements {
+  max-width: 72ch;
+  border-top: 1px solid var(--qj-border);
+
+  li {
+    padding: var(--qj-space-4) 0;
+    border-bottom: 1px solid var(--qj-border);
+    color: var(--qj-text);
+    font-size: 14px;
+    line-height: 1.7;
+  }
+}
+
+.announcementHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--qj-space-4);
+  margin-bottom: var(--qj-space-2);
+
+  h3 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 500;
+  }
+
+  time {
+    flex: none;
+    color: var(--qj-text-muted);
+    font-family: var(--qj-font-numeral);
+    font-size: 12px;
+  }
+}
+
+/* The report's lead: the results dashboard's large figure and chart, at the top of the page. */
+.hero {
+  scroll-margin-top: 64px;
+}

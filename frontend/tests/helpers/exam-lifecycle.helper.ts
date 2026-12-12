@@ -178,18 +178,13 @@ export async function answerFirstPaperQuestion(studentPage: Page): Promise<void>
 }
 
 export async function submitPaperExamFromAnswering(studentPage: Page, contestId: string): Promise<void> {
-  const openSubmit = studentPage.getByTestId("paper-exam-open-submit-review-btn");
-  await expect(openSubmit).toBeVisible({ timeout: 15000 });
+  const openSubmit = studentPage.getByRole("button", { name: "交卷", exact: true });
+  await expect(openSubmit).toBeEnabled({ timeout: 15000 });
   await openSubmit.click();
 
-  const submitReviewModal = studentPage.getByTestId("paper-exam-submit-review-modal");
-  await expect(submitReviewModal).toBeVisible({ timeout: 15000 });
-
-  const submitConfirmBtn = studentPage
-    .getByTestId("paper-exam-submit-confirm-btn")
-    .locator("xpath=ancestor::button[1]");
-  await expect(submitConfirmBtn).toBeVisible({ timeout: 10000 });
-  await submitConfirmBtn.click();
+  const review = studentPage.getByRole("dialog", { name: "交卷", exact: true });
+  await expect(review).toBeVisible({ timeout: 15000 });
+  await review.getByRole("button", { name: "確定交卷", exact: true }).click();
 
   await studentPage.waitForURL(new RegExp(`/classrooms/[^/]+/contest/${contestId}/submitted(/)?(\\?.*)?$`), {
     timeout: 25000,

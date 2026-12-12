@@ -6,6 +6,7 @@ from the scoreboard, the same source the standings and exports use.
 """
 from apps.contests.models import Contest
 
+from .class_question_averages import coding_question_averages
 from .exam_scoring import build_score_distribution
 from .scoreboard import ScoreboardScope, ScoreboardService
 
@@ -36,5 +37,6 @@ def build_coding_dashboard_summary(contest: Contest, viewer) -> dict:
             "max_total_score": distribution.max_total_score,
         },
         "score_distribution": distribution.buckets,
-        "questions": [],
+        # Students and staff alike see each problem's class average; nothing finer exists for coding.
+        "questions": coding_question_averages(result.problems, result.standings),
     }

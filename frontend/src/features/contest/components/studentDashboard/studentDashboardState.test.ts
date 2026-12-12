@@ -9,6 +9,7 @@ import {
   buildPaperProgressSummary,
   resolveResultTileState,
   resolveStudentContestPhase,
+  resolveStudentPrimaryAction,
 } from "./studentDashboardState";
 
 const createContest = (
@@ -136,5 +137,24 @@ describe("studentDashboardState", () => {
       expect(resolveResultTileState({ ...paper, score: 4 })).toBe("partial");
       expect(resolveResultTileState({ ...paper, score: 0 })).toBe("zero");
     });
+  });
+});
+
+describe("resolveStudentPrimaryAction", () => {
+  const during = Date.parse("2026-05-05T11:00:00Z");
+  const cases = [
+    ["not started", {}, true, false, during, { kind: "start" }],
+    ["paused", { examStatus: "paused" }, true, false, during, { kind: "resume" }],
+    ["solving", { examStatus: "in_progress" }, true, true, during, { kind: "handIn" }],
+    ["overview", { examStatus: "in_progress" }, true, false, during, { kind: "answer" }],
+    ["multiple joins", { examStatus: "submitted", allowMultipleJoins: true }, true, false, during, { kind: "restart" }],
+    ["check out", { examStatus: "submitted", attendanceStatus: { canCheckOut: true } }, true, false, during, { kind: "attendance", purpose: "check_out" }],
+    ["non-participant", {}, false, false, during, { kind: "none" }],
+    ["before", {}, true, false, during - 7200000, { kind: "none" }],
+  ] as const;
+  it.each(cases)("%s", (_, overrides, participant, onSolveRoute, nowMs, expected) => {
+    expect(resolveStudentPrimaryAction(createContest(overrides as Partial<ContestDetail>), {
+      participant, onSolveRoute, nowMs,
+    })).toEqual(expected);
   });
 });

@@ -12,6 +12,13 @@
   color: var(--qj-text);
   cursor: pointer;
 
+  &[data-size="lg"] {
+    height: 40px;
+    padding-inline: 14px;
+    gap: 8px;
+    font-size: 15px;
+  }
+
   &[data-size="sm"] {
     height: 28px;
     padding-inline: 8px;
@@ -35,7 +42,22 @@
     background: transparent;
   }
 
+  &[data-kind="text"] {
+    background: transparent;
+    color: var(--qj-brand);
+    font-weight: 600;
+
+    svg {
+      transition: transform 150ms;
+    }
+
+    &:hover:enabled svg {
+      transform: translateX(2px);
+    }
+  }
+
   &[data-kind="ghost"]:hover:enabled,
+  &[data-kind="text"]:hover:enabled,
   &[data-kind="secondary"]:hover:enabled {
     background: var(--qj-surface-hover);
   }
@@ -54,4 +76,9 @@
     opacity: 0.5;
     cursor: default;
   }
+}
+
+.button[data-accent="true"] {
+  --qj-button: var(--qj-brand);
+  --qj-button-hover: color-mix(in srgb, var(--qj-brand) 88%, black);
 }

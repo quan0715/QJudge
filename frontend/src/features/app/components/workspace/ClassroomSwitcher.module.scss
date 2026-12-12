@@ -1,3 +1,5 @@
+@use "../../../../styles/focus";
+@use "../../../../styles/arrange";
 @use "@carbon/layout";
 @use "@carbon/type";
 
@@ -32,44 +34,14 @@
     background: var(--cds-layer-hover);
   }
 
-  &:focus-visible {
-    outline: 2px solid var(--cds-focus);
-    outline-offset: -2px;
-  }
-
-  &[aria-disabled="true"],
-  &[aria-disabled="true"]:hover {
-    background: transparent;
-    cursor: default;
-  }
-}
-
-.mark {
-  display: inline-flex;
-  flex-shrink: 0;
-}
-
-// The tab tip fills every svg in its button with the icon colour
-// (`.cds--popover--tab-tip__button svg`); the mark keeps its own colour.
-.root .trigger .mark svg {
-  fill: currentColor;
+  @include focus.ring(-2px, $color: var(--cds-focus));
 }
 
 .name {
   @include type.type-style("body-compact-01");
   font-weight: 600;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-// Holds the name's place while it loads, so the header does not shift.
-.namePlaceholder {
-  inline-size: 6rem;
-  block-size: 0.875rem;
-  flex-shrink: 0;
-  background: var(--cds-skeleton-background);
+  @include arrange.truncate;
 }
 
 .chevron {
@@ -97,9 +69,7 @@
 }
 
 .list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  @include arrange.unstyled-list;
 }
 
 .section {
@@ -110,9 +80,7 @@
 
 .entry {
   @include type.type-style("body-compact-01");
-  display: flex;
-  align-items: center;
-  gap: layout.$spacing-03;
+  @include arrange.row(layout.$spacing-03);
   width: 100%;
   min-height: 2.5rem;
   padding: layout.$spacing-03 layout.$spacing-05;
@@ -128,22 +96,13 @@
     background: var(--cds-layer-hover-01);
   }
 
-  &[aria-current="true"] {
-    background: var(--cds-layer-selected-01);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--cds-focus);
-    outline-offset: -2px;
-  }
+  @include focus.ring(-2px, $color: var(--cds-focus));
 }
 
 .entryName {
   flex: 1;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  @include arrange.truncate;
 }
 
 .role {
@@ -151,15 +110,8 @@
   margin: 0;
 }
 
-.check {
-  flex-shrink: 0;
-  fill: var(--cds-icon-primary);
-}
-
 .icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  @include arrange.inline-row($justify: center);
   flex-shrink: 0;
   width: 1.25rem;
   height: 1.25rem;

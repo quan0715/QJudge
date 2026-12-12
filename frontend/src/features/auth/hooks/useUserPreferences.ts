@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useSyncExternalStore } from "react";
 import { useTheme } from "@/shared/ui/theme/ThemeContext";
 import {
   useContentLanguage,
@@ -8,7 +8,6 @@ import { useAuth } from "@/features/auth/contexts/AuthContext";
 import {
   getPreferences as getUserPreferences,
   updatePreferences as updateUserPreferences,
-  updateAccountProfile as updateCurrentUserProfile,
   uploadAvatar as uploadUserAvatarApi,
 } from "@/infrastructure/api/repositories/user.repository";
 import type {
@@ -16,7 +15,6 @@ import type {
   UserPreferences,
   UserSettings,
   UserProfile,
-  UpdateAccountProfileRequest,
 } from "@/core/entities/auth.entity";
 import { notifyAuthSessionChanged } from "@/infrastructure/api/http.client";
 
@@ -31,6 +29,14 @@ let globalLoadedForUserId: number | null = null;
 let globalPreferencesCache: PreferencesFormState | null = null;
 let globalLoadPromise: Promise<PreferencesFormState | null> | null = null;
 let globalPreferencesMutationEpoch = 0;
+const listeners = new Set<() => void>();
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => { listeners.delete(listener); };
+}
+function notifyPreferences() {
+  listeners.forEach(listener => listener());
+}
 
 export const __resetUserPreferencesCacheForTests = () => {
   globalLoadedForUserId = null;
@@ -70,9 +76,6 @@ export interface UseUserPreferencesReturn {
   uploadAvatar: (file: File) => Promise<string>;
   removeAvatar: () => Promise<void>;
 
-  // Account profile
-  updateAccountProfile: (data: UpdateAccountProfileRequest) => Promise<void>;
-
   // Refresh
   refresh: () => Promise<void>;
 }
@@ -82,7 +85,9 @@ export const useUserPreferences = (): UseUserPreferencesReturn => {
   const { preference, setPreference, theme } = useTheme();
   const { setContentLanguage, contentLanguage } = useContentLanguage();
 
-  const [preferences, setPreferences] = useState<PreferencesFormState | null>(null);
+  const preferences = useSyncExternalStore(subscribe, () =>
+    globalLoadedForUserId === (user?.id ?? null) ? globalPreferencesCache : null,
+  );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<Error | null>(null);
 
@@ -99,7 +104,7 @@ export const useUserPreferences = (): UseUserPreferencesReturn => {
 
   const applyPreferencesToState = useCallback(
     (nextPreferences: PreferencesFormState) => {
-      setPreferences(nextPreferences);
+      notifyPreferences();
       // Sync backend preference into ThemeContext (single source of truth)
       setPreference(nextPreferences.preferred_theme);
       setContentLanguage(nextPreferences.preferred_language as ContentLanguage);
@@ -107,21 +112,34 @@ export const useUserPreferences = (): UseUserPreferencesReturn => {
     [setContentLanguage, setPreference]
   );
 
+  const updateCache = useCallback((patch: Partial<PreferencesFormState>, initialize = false) => {
+    // Consumers mount independently. Merge into the latest shared state before
+    // notifying React so a stale component cannot restore unrelated preferences.
+    if (!globalPreferencesCache && !initialize) return;
+    globalPreferencesCache = {
+      ...(globalPreferencesCache ?? {
+        preferred_language: contentLanguage,
+        preferred_theme: preference,
+        editor_font_size: 12,
+        editor_tab_size: 4,
+      }),
+      ...patch,
+    };
+    if (user) {
+      globalLoadedForUserId = user.id;
+    }
+    notifyPreferences();
+  }, [contentLanguage, preference, user]);
+
   const syncAuthUserProfile = useCallback(
-    (nextProfile: Partial<UserProfile>) => {
+    (patch: Partial<UserProfile>) => {
       if (!user) return;
-      const currentProfile: UserProfile = user.profile ?? { display_name: "", avatar_url: null };
-      const nextUser = {
-        ...user,
-        profile: {
-          ...currentProfile,
-          ...nextProfile,
-        },
-      };
-      setUser(nextUser);
+      updateCache(patch, true);
+      const profile = user.profile ?? { display_name: "", avatar_url: null };
+      setUser({ ...user, profile: { ...profile, ...patch } });
       notifyAuthSessionChanged();
     },
-    [contentLanguage, preference, preferences, user, setUser]
+    [updateCache, user, setUser]
   );
 
   // Load preferences from backend when user is logged in
@@ -130,7 +148,7 @@ export const useUserPreferences = (): UseUserPreferencesReturn => {
       globalLoadedForUserId = null;
       globalPreferencesCache = null;
       globalLoadPromise = null;
-      setPreferences(null);
+      notifyPreferences();
       return;
     }
 
@@ -143,7 +161,6 @@ export const useUserPreferences = (): UseUserPreferencesReturn => {
 
     // Fast path: reuse cached preferences for this user.
     if (globalLoadedForUserId === user.id && globalPreferencesCache) {
-      applyPreferencesToState(globalPreferencesCache);
       setLoading(false);
       setError(null);
       return;
@@ -200,25 +217,20 @@ export const useUserPreferences = (): UseUserPreferencesReturn => {
   const updateTheme = useCallback(
     async (newPref: ThemePreference) => {
       // Update ThemeContext (which also persists to localStorage)
+      globalPreferencesMutationEpoch += 1;
+      updateCache({ preferred_theme: newPref }, true);
       setPreference(newPref);
 
       if (user) {
         try {
           await updateUserPreferences({ preferences: { preferred_theme: newPref } });
-          setPreferences((prev) => {
-            const base = prev ?? globalPreferencesCache;
-            if (!base) return prev;
-            const next = { ...base, preferred_theme: newPref };
-            globalPreferencesCache = next;
-            return next;
-          });
         } catch (err) {
           console.error("Failed to update theme preference:", err);
           throw err;
         }
       }
     },
-    [user, setPreference]
+    [user, setPreference, updateCache]
   );
 
   // Update language preference
@@ -226,41 +238,19 @@ export const useUserPreferences = (): UseUserPreferencesReturn => {
     async (lang: string) => {
       globalPreferencesMutationEpoch += 1;
 
-      setPreferences((prev) => {
-        const base =
-          prev ??
-          globalPreferencesCache ?? {
-            preferred_language: contentLanguage,
-            preferred_theme: preference,
-            editor_font_size: 12,
-            editor_tab_size: 4 as 2 | 4,
-          };
-        const next = { ...base, preferred_language: lang };
-        globalPreferencesCache = next;
-        if (user) {
-          globalLoadedForUserId = user.id;
-        }
-        return next;
-      });
+      updateCache({ preferred_language: lang }, true);
       setContentLanguage(lang as ContentLanguage);
 
       if (user) {
         try {
           await updateUserPreferences({ preferences: { preferred_language: lang } });
-          setPreferences((prev) => {
-            const base = prev ?? globalPreferencesCache;
-            if (!base) return prev;
-            const next = { ...base, preferred_language: lang };
-            globalPreferencesCache = next;
-            return next;
-          });
         } catch (err) {
           console.error("Failed to update language preference:", err);
           throw err;
         }
       }
     },
-    [contentLanguage, preference, user, setContentLanguage]
+    [updateCache, user, setContentLanguage]
   );
 
   // Update editor settings
@@ -283,22 +273,8 @@ export const useUserPreferences = (): UseUserPreferencesReturn => {
         localStorage.setItem("editorTabSize", String(settings.tabSize));
       }
 
-      // Update local state
-      setPreferences((prev) => {
-        const base = prev ?? globalPreferencesCache;
-        if (!base) return prev;
-        const next = {
-          ...base,
-          ...(settings.fontSize !== undefined && {
-            editor_font_size: settings.fontSize,
-          }),
-          ...(settings.tabSize !== undefined && {
-            editor_tab_size: settings.tabSize,
-          }),
-        };
-        globalPreferencesCache = next;
-        return next;
-      });
+      globalPreferencesMutationEpoch += 1;
+      updateCache(updates, true);
 
       if (user) {
         try {
@@ -309,7 +285,7 @@ export const useUserPreferences = (): UseUserPreferencesReturn => {
         }
       }
     },
-    [user]
+    [user, updateCache]
   );
 
   // Update display name
@@ -318,19 +294,6 @@ export const useUserPreferences = (): UseUserPreferencesReturn => {
       if (user) {
         try {
           await updateUserPreferences({ profile: { display_name: name } });
-          setPreferences((prev) => {
-            const base =
-              prev ??
-              globalPreferencesCache ?? {
-                preferred_language: contentLanguage,
-                preferred_theme: preference,
-                editor_font_size: 12,
-                editor_tab_size: 4 as 2 | 4,
-              };
-            const next = { ...base, display_name: name };
-            globalPreferencesCache = next;
-            return next;
-          });
           syncAuthUserProfile({ display_name: name });
         } catch (err) {
           console.error("Failed to update display name:", err);
@@ -338,7 +301,7 @@ export const useUserPreferences = (): UseUserPreferencesReturn => {
         }
       }
     },
-    [user, contentLanguage, preference, syncAuthUserProfile]
+    [user, syncAuthUserProfile]
   );
 
   const updateAvatar = useCallback(
@@ -347,22 +310,9 @@ export const useUserPreferences = (): UseUserPreferencesReturn => {
         throw new Error("Must be logged in to update avatar");
       }
       await updateUserPreferences({ profile: { avatar_url: url || null } });
-      setPreferences((prev) => {
-        const base =
-          prev ??
-          globalPreferencesCache ?? {
-            preferred_language: contentLanguage,
-            preferred_theme: preference,
-            editor_font_size: 12,
-            editor_tab_size: 4 as 2 | 4,
-          };
-        const next = { ...base, avatar_url: url };
-        globalPreferencesCache = next;
-        return next;
-      });
       syncAuthUserProfile({ avatar_url: url });
     },
-    [user, contentLanguage, preference, syncAuthUserProfile]
+    [user, syncAuthUserProfile]
   );
 
   const uploadAvatar = useCallback(
@@ -372,42 +322,15 @@ export const useUserPreferences = (): UseUserPreferencesReturn => {
       }
       const response = await uploadUserAvatarApi(file);
       const url = response.data.avatar_url;
-      setPreferences((prev) => {
-        const base =
-          prev ??
-          globalPreferencesCache ?? {
-            preferred_language: contentLanguage,
-            preferred_theme: preference,
-            editor_font_size: 12,
-            editor_tab_size: 4 as 2 | 4,
-          };
-        const next = { ...base, avatar_url: url };
-        globalPreferencesCache = next;
-        return next;
-      });
       syncAuthUserProfile({ avatar_url: url });
       return url;
     },
-    [user, contentLanguage, preference, syncAuthUserProfile]
+    [user, syncAuthUserProfile]
   );
 
   const removeAvatar = useCallback(async () => {
     await updateAvatar("");
   }, [updateAvatar]);
-
-  const updateAccountProfile = useCallback(
-    async (data: UpdateAccountProfileRequest) => {
-      if (!user) {
-        throw new Error("Must be logged in to update profile");
-      }
-
-      const response = await updateCurrentUserProfile(data);
-      const nextUser = response.data;
-      setUser(nextUser);
-      notifyAuthSessionChanged();
-    },
-    [user, setUser]
-  );
 
   return {
     preferences,
@@ -427,7 +350,6 @@ export const useUserPreferences = (): UseUserPreferencesReturn => {
     updateAvatar,
     uploadAvatar,
     removeAvatar,
-    updateAccountProfile,
     refresh: loadPreferences,
   };
 };

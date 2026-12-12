@@ -8,6 +8,8 @@ import path from 'path';
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
+  const apiTarget = env.VITE_API_TARGET || 'http://localhost:8000'
+  const localApi = ['localhost', '127.0.0.1', '[::1]'].includes(new URL(apiTarget).hostname)
   const storybookTarget = env.VITE_STORYBOOK_TARGET || process.env.VITE_STORYBOOK_TARGET || 'http://localhost:6006'
   const storageBucket = env.OBJECT_STORAGE_BUCKET || ''
   const storagePath = storageBucket.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -117,8 +119,9 @@ export default defineConfig(({ mode }) => {
         ...livekitProxy,
         ...storageProxy,
         '/api': {
-          target: env.VITE_API_TARGET || 'http://localhost:8000',
-          changeOrigin: true,
+          target: apiTarget,
+          // Keep the browser Host for local Django's same-origin CSRF check on any Vite port.
+          changeOrigin: !localApi,
         },
         // MCP endpoint and its OAuth protected-resource metadata (RFC 9728).
         '/.well-known/oauth-protected-resource': {

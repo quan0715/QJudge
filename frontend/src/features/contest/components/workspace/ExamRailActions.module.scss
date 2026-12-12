@@ -1,0 +1,11 @@
+.label {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 36px;
+  color: var(--qj-text);
+  overflow: hidden;
+  font: 500 14px/1 "IBM Plex Mono", ui-monospace, monospace;
+}
+
+.label[data-long] { font-size: 11px; }

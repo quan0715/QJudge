@@ -1,4 +1,9 @@
 {
+  "codeEditor": {
+    "loading": "Loading the code editor…",
+    "failed": "The code editor could not load. Retry here. Refreshing may lose unsaved changes.",
+    "retry": "Retry"
+  },
   "action": {
     "adding": "Adding...",
     "deleting": "Deleting...",

@@ -23,22 +23,25 @@ interface SessionBadgesProps {
 
 type OpenPanel = "todos" | "artifacts" | null;
 
-function selectBadgeTodoItems(
-  messages: readonly CopilotMessage[],
-): readonly TodoListItem[] {
-  return selectLatestTodoItems(messages);
+export function SessionBadges({ messages, inline = false }: SessionBadgesProps) {
+  const artifactCtx = useOptionalArtifactPanel();
+  const todos = useMemo(() => selectLatestTodoItems(messages), [messages]);
+  if (!todos.length && !artifactCtx?.artifacts.length) return null;
+  return <BadgeControls todos={todos} inline={inline} artifactCtx={artifactCtx} />;
 }
 
-export function SessionBadges({ messages, inline = false }: SessionBadgesProps) {
+function BadgeControls({ todos, inline, artifactCtx }: {
+  todos: readonly TodoListItem[];
+  inline: boolean;
+  artifactCtx: ReturnType<typeof useOptionalArtifactPanel>;
+}) {
   const { t } = useTranslation("chatbot");
   const [openPanel, setOpenPanel] = useState<OpenPanel>(null);
   const panelId = useId();
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
 
-  const artifactCtx = useOptionalArtifactPanel();
   const artifacts = artifactCtx?.artifacts ?? [];
-  const todos = useMemo(() => selectBadgeTodoItems(messages), [messages]);
   const summary = useMemo(() => summarizeTodos(todos), [todos]);
 
   // Close the floating popover when clicking outside (e.g. into the textarea
@@ -67,7 +70,6 @@ export function SessionBadges({ messages, inline = false }: SessionBadgesProps) 
 
   const hasTodos = todos.length > 0;
   const hasArtifacts = artifacts.length > 0;
-  if (!hasTodos && !hasArtifacts) return null;
 
   const toggle = (panel: Exclude<OpenPanel, null>) =>
     setOpenPanel((prev) => (prev === panel ? null : panel));

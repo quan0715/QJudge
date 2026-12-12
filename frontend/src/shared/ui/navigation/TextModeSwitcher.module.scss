@@ -1,8 +1,8 @@
+@use "../../../styles/focus";
+@use "../../../styles/arrange";
 @use "@carbon/layout";
 .root {
-  display: inline-flex;
-  align-items: center;
-  gap: layout.$spacing-01;
+  @include arrange.inline-row(layout.$spacing-01);
   border: 1px solid var(--cds-border-subtle);
   border-radius: 999px;
   padding: layout.$spacing-01;
@@ -13,9 +13,7 @@
   all: unset;
   box-sizing: border-box;
   position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  @include arrange.inline-row($justify: center);
   min-width: 2rem;
   height: 1.75rem;
   padding: 0 layout.$spacing-03;
@@ -27,10 +25,7 @@
     color: var(--cds-text-primary);
   }
 
-  &:focus-visible {
-    outline: 2px solid var(--cds-focus);
-    outline-offset: 2px;
-  }
+  @include focus.ring(2px, $color: var(--cds-focus));
 }
 
 .textBtnActive {

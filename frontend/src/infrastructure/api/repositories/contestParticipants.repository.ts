@@ -1,3 +1,4 @@
+import { saveReport } from "../utils/download.client";
 import { httpClient, requestJson, ensureOk } from "@/infrastructure/api/http.client";
 import type { ContestParticipant, ParticipantDashboard } from "@/core/entities/contest.entity";
 import { mapContestParticipantDto, mapParticipantDashboardDto } from "@/infrastructure/mappers";
@@ -74,61 +75,11 @@ export const downloadParticipantReport = async (
   language: string = "zh-TW",
   scale: number = 1.0
 ): Promise<void> => {
-  const params = new URLSearchParams({
-    language: language,
-  });
-
-  if (scale !== 1.0) {
-    if (scale < 0.5 || scale > 2.0) {
-      throw new Error("Scale must be between 0.5 and 2.0");
-    }
-    params.append("scale", scale.toString());
-  }
-
-  const res = await httpClient.get(
-    `/api/v1/contests/${contestId}/participants/${userId}/report/?${params.toString()}`,
-    {
-      headers: {
-        Accept: "*/*",
-      },
-    }
+  await saveReport(
+    `/api/v1/contests/${contestId}/participants/${userId}/report/`,
+    new URLSearchParams({ language }),
+    scale,
+    `report_${contestId}_${userId}.pdf`,
+    "participant",
   );
-
-  if (!res.ok) {
-    let message = `Download failed: ${res.status} ${res.statusText}`;
-    try {
-      const errorData = await res.json();
-      message =
-        errorData.error?.message ||
-        errorData.error ||
-        errorData.message ||
-        errorData.detail ||
-        message;
-    } catch {
-      // response body not JSON — use default message
-    }
-    throw new Error(message);
-  }
-
-  // Download the file
-  const blob = await res.blob();
-  const url = window.URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-
-  // Extract filename from Content-Disposition header or use default
-  const contentDisposition = res.headers.get("Content-Disposition");
-  let filename = `report_${contestId}_${userId}.pdf`;
-  if (contentDisposition) {
-    const match = contentDisposition.match(/filename="?(.+)"?/);
-    if (match) {
-      filename = match[1].replace(/"/g, "");
-    }
-  }
-
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  window.URL.revokeObjectURL(url);
-  document.body.removeChild(a);
 };

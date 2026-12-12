@@ -1,16 +1,9 @@
-import React from "react";
-import {
-  Tile,
-  Stack,
-  CodeSnippet,
-  InlineNotification,
-  Tag,
-  IconButton,
-} from "@carbon/react";
-import { Close, Time, DataBase } from "@carbon/icons-react";
-import {
-  SubmissionStatusBadge,
-} from "@/shared/ui/tag/SubmissionStatusBadge";
+import type React from "react";
+import { useTranslation } from "react-i18next";
+import { Close } from "@carbon/icons-react";
+import { CaseValue, HiddenCaseNotice } from "../testcase/CaseValue";
+import { Button } from "@/shared/ui/kit";
+import { SubmissionStatus } from "./SubmissionStatus";
 import { TestResultDiff } from "./TestResultDiff";
 import type { TestResult } from "@/core/entities/submission.entity";
 import styles from "./TestResultDetail.module.scss";
@@ -42,164 +35,40 @@ export const TestResultDetail: React.FC<TestResultDetailProps> = ({
   onClose,
   className,
 }) => {
-  const {
-    status,
-    execTime,
-    memoryUsage,
-    isHidden,
-    input,
-    output,
-    expectedOutput,
-    errorMessage,
-  } = result;
-
-  const hasError = errorMessage && ["RE", "CE", "SE", "KR", "failed"].includes(status);
-  // 只有 WA 或 failed 才顯示 Diff，TLE/RE/CE/MLE/SE 等狀態不需要比對
-  // 需要同時滿足：有輸出、有預期輸出、兩者不同
-  const hasDiff =
-    showDiff &&
-    (status === "WA" || status === "failed") &&
-    output !== undefined &&
-    expectedOutput !== undefined &&
-    output !== expectedOutput;
-
-  const formatTime = (ms: number) => {
-    if (ms < 1000) return `${ms} ms`;
-    return `${(ms / 1000).toFixed(2)} s`;
-  };
-
-  const formatMemory = (kb: number) => {
-    if (kb < 1024) return `${kb} KB`;
-    return `${(kb / 1024).toFixed(1)} MB`;
-  };
-
-  const containerClass = [
-    styles.container,
-    styles[variant],
-    className,
-  ]
-    .filter(Boolean)
-    .join(" ");
+  const { t } = useTranslation("contest", { keyPrefix: "studentWorkspace.coding" });
+  const { status, execTime, memoryUsage, isHidden, input, output, expectedOutput, errorMessage } = result;
+  const diff = !isHidden && showDiff && (status === "WA" || status === "failed") &&
+    output != null && expectedOutput != null && output !== expectedOutput
+    ? <TestResultDiff expected={expectedOutput} actual={output} /> : null;
 
   return (
-    <div className={containerClass}>
-      {/* Header */}
+    <div data-hidden={isHidden || undefined} className={[styles.container, styles[variant], className].filter(Boolean).join(" ")}>
       <div className={styles.header}>
-        <Stack orientation="horizontal" gap={4} className={styles.titleRow}>
-          <h3 className={styles.title}>Test Case #{index}</h3>
-          <SubmissionStatusBadge status={status} size="md" />
-          {isHidden && (
-            <Tag type="gray" size="sm">
-              Hidden
-            </Tag>
-          )}
-        </Stack>
-        {onClose && (variant === "panel" || variant === "modal") && (
-          <IconButton
-            kind="ghost"
-            size="sm"
-            label="Close"
-            onClick={onClose}
-            className={styles.closeButton}
-          >
-            <Close size={20} />
-          </IconButton>
+        <h3>{t("case", "第 {{index}} 筆", { index })}</h3>
+        <SubmissionStatus status={status} />
+        <div className={styles.stats}>
+          {execTime != null && <span>{execTime < 1000 ? execTime + " ms" : (execTime / 1000).toFixed(2) + " s"}</span>}
+          {memoryUsage != null && <span>{memoryUsage < 1024 ? memoryUsage + " KB" : (memoryUsage / 1024).toFixed(1) + " MB"}</span>}
+        </div>
+        {onClose && variant !== "inline" && (
+          <Button kind="ghost" size="sm" aria-label={t("history.close", "關閉")} onClick={onClose}><Close size={16} /></Button>
         )}
       </div>
-
-      {/* Stats */}
-      <div className={styles.stats}>
-        {execTime !== undefined && (
-          <div className={styles.stat}>
-            <Time size={16} />
-            <span>{formatTime(execTime)}</span>
-          </div>
-        )}
-        {memoryUsage !== undefined && (
-          <div className={styles.stat}>
-            <DataBase size={16} />
-            <span>{formatMemory(memoryUsage)}</span>
-          </div>
-        )}
-      </div>
-
-      {/* Error Message */}
-      {hasError && (
-        <InlineNotification
-          kind="error"
-          title="Error"
-          subtitle={errorMessage}
-          lowContrast
-          hideCloseButton
-          className={styles.errorNotification}
-        />
-      )}
-
-      {/* Content Sections */}
-      <div className={styles.sections}>
-        {/* Input */}
-        {input !== undefined && !isHidden && (
-          <Tile className={styles.section}>
-            <h4 className={styles.sectionTitle}>Input</h4>
-            <CodeSnippet
-              type="multi"
-              feedback="Copied!"
-              className={styles.codeSnippet}
-            >
-              {input || "(empty)"}
-            </CodeSnippet>
-          </Tile>
-        )}
-
-        {/* Expected Output */}
-        {expectedOutput !== undefined && !isHidden && (
-          <Tile className={styles.section}>
-            <h4 className={styles.sectionTitle}>Expected Output</h4>
-            <CodeSnippet
-              type="multi"
-              feedback="Copied!"
-              className={styles.codeSnippet}
-            >
-              {expectedOutput || "(empty)"}
-            </CodeSnippet>
-          </Tile>
-        )}
-
-        {/* Actual Output */}
-        {output !== undefined && (
-          <Tile className={styles.section}>
-            <h4 className={styles.sectionTitle}>Your Output</h4>
-            <CodeSnippet
-              type="multi"
-              feedback="Copied!"
-              className={styles.codeSnippet}
-            >
-              {output || "(empty)"}
-            </CodeSnippet>
-          </Tile>
-        )}
-
-        {/* Hidden Test Case Notice */}
-        {isHidden && (
-          <Tile className={styles.section}>
-            <div className={styles.hiddenNotice}>
-              <span>🔒</span>
-              <span>This is a hidden test case. Input and expected output are not visible.</span>
+      {isHidden ? (
+        <HiddenCaseNotice />
+      ) : (
+        <>
+          {errorMessage && <pre className={styles.error}>{errorMessage}</pre>}
+          {input != null && <CaseValue label={t("input", "輸入")} value={input} />}
+          {(expectedOutput != null || output != null) && (
+            <div className={styles.outputs}>
+              {expectedOutput != null && <CaseValue label={t("expected", "預期輸出")} value={expectedOutput} />}
+              {output != null && <CaseValue label={t("actual", "你的輸出")} value={output} />}
             </div>
-          </Tile>
-        )}
-
-        {/* Diff */}
-        {hasDiff && !isHidden && (
-          <Tile className={styles.section}>
-            <h4 className={styles.sectionTitle}>Diff Comparison</h4>
-            <TestResultDiff
-              actual={output || ""}
-              expected={expectedOutput || ""}
-            />
-          </Tile>
-        )}
-      </div>
+          )}
+          {diff}
+        </>
+      )}
     </div>
   );
 };

@@ -1,3 +1,7 @@
+@use "../../../../../../styles/focus";
+@use "../dashboard-table";
+@use "../../../../../../styles/arrange";
+
 .page {
   box-sizing: border-box;
   min-height: 100%;
@@ -27,9 +31,7 @@
 
 .chartCell {
   box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  gap: var(--qj-space-3);
+  @include arrange.stack(var(--qj-space-3));
   min-width: 0;
   padding: var(--qj-space-4);
   border: 0;
@@ -40,9 +42,7 @@
 }
 
 .donutBody {
-  display: flex;
-  align-items: center;
-  gap: var(--qj-space-5);
+  @include arrange.row(var(--qj-space-5));
 }
 
 /* The ring with the hand-in share written in its middle. */
@@ -73,12 +73,8 @@
 }
 
 .legend {
-  display: flex;
-  flex-direction: column;
-  gap: var(--qj-space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  @include arrange.stack(var(--qj-space-2));
+  @include arrange.unstyled-list;
 }
 
 .legendItem {
@@ -108,11 +104,7 @@
 .donutFigure {
   position: absolute;
   inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
+  @include arrange.stack(2px, $align: center, $justify: center);
 }
 
 .donutValue {
@@ -135,9 +127,26 @@
 /* ── Roster categories: flush tabs, each with its count ───────────────────── */
 .filterTabs {
   display: flex;
+  flex: none;
+  min-width: 0;
   height: var(--qj-bar);
   overflow-x: auto;
   border-bottom: 1px solid var(--qj-border);
+
+  &[data-wrap] {
+    flex-wrap: wrap;
+    height: auto;
+    button { height: var(--qj-bar); }
+    @container (max-width: 960px) {
+      button {
+        flex: 1 0 auto;
+        padding-inline: var(--qj-space-2);
+        gap: var(--qj-space-1);
+        font-size: 13px;
+        box-shadow: inset 0 1px var(--qj-border);
+      }
+    }
+  }
 
   button {
     display: inline-flex;
@@ -164,10 +173,7 @@
       font-weight: 600;
     }
 
-    &:focus-visible {
-      outline: 2px solid var(--qj-focus);
-      outline-offset: -2px;
-    }
+    @include focus.ring(-2px);
   }
 }
 
@@ -197,42 +203,7 @@
 }
 
 .table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 13px;
-
-  th {
-    padding: 12px var(--qj-space-4);
-    border-bottom: 1px solid var(--qj-border-strong);
-    text-align: left;
-    font-weight: 500;
-    color: var(--qj-text-secondary);
-    white-space: nowrap;
-
-    &:first-child {
-      padding-inline-start: var(--qj-space-6);
-    }
-
-    &:last-child {
-      padding-inline-end: var(--qj-space-6);
-    }
-  }
-
-  td {
-    padding: 12px var(--qj-space-4);
-    border-bottom: 1px solid var(--qj-border);
-    color: var(--qj-text);
-    font-variant-numeric: tabular-nums;
-    vertical-align: middle;
-
-    &:first-child {
-      padding-inline-start: var(--qj-space-6);
-    }
-
-    &:last-child {
-      padding-inline-end: var(--qj-space-6);
-    }
-  }
+  @include dashboard-table.table(tabular-nums);
 
   tbody tr {
     cursor: pointer;
@@ -253,10 +224,7 @@
   text-align: left;
   cursor: pointer;
 
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: 2px;
-  }
+  @include focus.ring(2px);
 }
 
 .studentPrimary {
@@ -294,47 +262,3 @@
 }
 
 /* ── Live Stage Drill-In Workbench (L2) ────────────────────────────────────── */
-.liveWorkbench {
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  min-height: 100%;
-  background: var(--qj-surface);
-}
-
-.liveBar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--qj-space-3);
-  padding: var(--qj-space-3) var(--qj-space-6);
-  border-bottom: 1px solid var(--qj-border);
-}
-
-.liveMeta {
-  margin: 0;
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-  color: var(--qj-text-secondary);
-}
-
-.liveControls {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--qj-space-2);
-}
-
-.liveNotice {
-  margin: var(--qj-space-4) var(--qj-space-6) 0;
-  padding: var(--qj-space-3) var(--qj-space-4);
-  border: 1px solid var(--qj-border);
-  font-size: 13px;
-  color: var(--qj-text-secondary);
-}
-
-.liveBody {
-  flex: 1;
-  min-height: 0;
-  padding: var(--qj-space-5) var(--qj-space-6);
-}

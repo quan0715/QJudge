@@ -1,7 +1,7 @@
+@use "../../styles/arrange";
+
 .stepper {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+  @include arrange.row($justify: space-between);
   flex: 0 0 48px;
   gap: 8px;
   padding-inline: 8px;
@@ -9,9 +9,7 @@
 }
 
 .step {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
+  @include arrange.inline-row(4px);
   height: 32px;
   padding: 0 10px;
   border: 0;

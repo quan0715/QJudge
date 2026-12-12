@@ -307,6 +307,14 @@
       background: $fill;
     }
   }
+
+  /* The class average is a tick across the plot, not a block of colour. */
+  li[data-mark="average"]::before {
+    width: 12px;
+    height: 2px;
+    border-radius: 0;
+    background: var(--qj-text);
+  }
 }
 
 .slide {

@@ -1,11 +1,11 @@
 """
 Serializers for contests app.
 """
-from datetime import datetime, timezone as datetime_timezone
-
 from drf_spectacular.utils import extend_schema_field, inline_serializer
 from rest_framework import serializers
+from rest_framework.exceptions import APIException
 from django.utils import timezone
+from .services import integrity_event_projection as projection
 from .models import (
     Contest,
     ExamQuestion,
@@ -56,6 +56,7 @@ class ContestListSerializer(serializers.ModelSerializer):
             'end_time',
             'individual_duration_minutes',
             'status',
+            'seating_enabled',
             'attendance_check_enabled',
             'attendance_photo_policy',
             'owner_username',
@@ -111,7 +112,7 @@ class ContestDetailSerializer(serializers.ModelSerializer):
     attendance_status = serializers.SerializerMethodField()
 
     rule = serializers.CharField(source='rules', read_only=True)
-    
+
     class Meta:
         model = Contest
         fields = [
@@ -120,10 +121,12 @@ class ContestDetailSerializer(serializers.ModelSerializer):
             'description',
             'rules',
             'rule',
+            'schedule_revision',
             'start_time',
             'end_time',
             'individual_duration_minutes',
             'status',
+            'seating_enabled',
             'attendance_check_enabled',
             'attendance_photo_policy',
             'contest_type',
@@ -323,11 +326,24 @@ class ContestDetailSerializer(serializers.ModelSerializer):
         ).data
 
 
+class ScheduleConflict(APIException):
+    status_code = 409
+    default_detail = "The exam schedule has changed. Reload before saving."
+    default_code = "schedule_conflict"
+
+
 class ContestCreateUpdateSerializer(serializers.ModelSerializer):
     """
     Serializer for creating and updating contests.
     Minimal fields for creation, can be updated later.
     """
+    expected_schedule_revision = serializers.IntegerField(min_value=1, required=False, write_only=True)
+
+    def validate_expected_schedule_revision(self, value):
+        if self.instance is None:
+            raise serializers.ValidationError("A schedule revision is only valid for updates.")
+        return value
+
     class Meta:
         model = Contest
         fields = [
@@ -338,6 +354,7 @@ class ContestCreateUpdateSerializer(serializers.ModelSerializer):
             'start_time',
             'end_time',
             'individual_duration_minutes',
+            'seating_enabled',
             'attendance_check_enabled',
             'attendance_photo_policy',
             'contest_type',
@@ -348,8 +365,10 @@ class ContestCreateUpdateSerializer(serializers.ModelSerializer):
             'expand_question_numbers',
             'status',
             'results_published',
+            'schedule_revision',
+            'expected_schedule_revision',
         ]
-        read_only_fields = ['id']
+        read_only_fields = ['id', 'schedule_revision']
 
     def to_internal_value(self, data):
         legacy_errors = {
@@ -363,16 +382,21 @@ class ContestCreateUpdateSerializer(serializers.ModelSerializer):
     
     def validate(self, data):
         """Validate contest data."""
+        # Checked both on receipt and against the locked row in perform_update.
+        expected = data.get("expected_schedule_revision")
+        if expected is not None and expected != self.instance.schedule_revision:
+            raise ScheduleConflict()
         status_in_data = 'status' in data
         target_status = data.get('status') if status_in_data else (self.instance.status if self.instance else None)
+
+        from .services.exam_validation import validate_individual_schedule
+        validate_individual_schedule(data, self.instance)
 
         has_start_time = 'start_time' in data
         has_end_time = 'end_time' in data
         start_time = data.get('start_time') if has_start_time else (self.instance.start_time if self.instance else None)
         end_time = data.get('end_time') if has_end_time else (self.instance.end_time if self.instance else None)
 
-        from .services.exam_validation import validate_individual_schedule
-        validate_individual_schedule(data, self.instance)
         if start_time and end_time and start_time >= end_time:
             raise serializers.ValidationError({
                 'end_time': 'End time must be after start time.'
@@ -830,31 +854,17 @@ class ExamEventSerializer(serializers.ModelSerializer):
         return self._evidence_summary(obj)["evidence_sources"]
 
     def get_occurred_at(self, obj):
-        if obj.client_occurred_at_ms is None:
-            return obj.created_at
-        return datetime.fromtimestamp(
-            obj.client_occurred_at_ms / 1000,
-            tz=datetime_timezone.utc,
-        )
+        return projection.event_occurred_at(obj)
 
     def get_priority(self, obj):
-        from apps.contests.services.integrity_event_projection import event_priority
-
-        return event_priority(obj)
+        return projection.event_priority(obj)
 
     def get_category(self, obj):
-        from apps.contests.services.integrity_event_projection import (
-            event_priority,
-            priority_category,
-        )
-
-        return priority_category(event_priority(obj))
+        return projection.priority_category(projection.event_priority(obj))
 
     def get_penalized(self, obj):
-        from apps.contests.services.integrity_event_projection import event_penalized
+        return projection.event_penalized(obj)
 
-        return event_penalized(obj)
-    
     class Meta:
         model = ExamEvent
         fields = [
@@ -952,6 +962,7 @@ class ContestParticipantSerializer(serializers.ModelSerializer):
     connection_status = serializers.SerializerMethodField()
     last_checkpoint_at = serializers.SerializerMethodField()
     live_monitoring_online = serializers.SerializerMethodField()
+    check_in_state = serializers.CharField(read_only=True)
     live_monitoring_sources = serializers.SerializerMethodField()
     live_monitoring_status = serializers.SerializerMethodField()
     
@@ -959,7 +970,7 @@ class ContestParticipantSerializer(serializers.ModelSerializer):
         model = ContestParticipant
         fields = [
             'user_id', 'username', 'user', 'total_score',
-            'joined_at', 'exam_status',
+            'joined_at', 'exam_status', 'check_in_state',
             'lock_reason', 'violation_count', 'submit_reason',
             'display_name', 'account_role', 'auth_provider',
             'connection_status', 'last_checkpoint_at', 'live_monitoring_online', 'live_monitoring_sources',

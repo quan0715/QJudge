@@ -1,0 +1,79 @@
+@use "../../../../../styles/focus";
+@use "../../../../../styles/arrange";
+
+@mixin sheet($card-width, $grid-gap, $card-padding) {
+  .emptySheet {
+    @include arrange.stack(20px);
+    padding-top: 12px;
+  }
+
+  .emptyHeader {
+    @include arrange.stack(6px);
+
+    h2 {
+      margin: 0;
+      font-size: 1.0625rem;
+      font-weight: 500;
+      color: var(--qj-text);
+    }
+
+    p {
+      margin: 0;
+      font-size: 0.8125rem;
+      font-weight: 400;
+      color: var(--qj-text-secondary);
+    }
+  }
+
+  .starterGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax($card-width, 1fr));
+    gap: $grid-gap;
+  }
+
+  .starterCard {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: $card-padding;
+    border-radius: var(--qj-radius-sm);
+    border: 1px solid var(--qj-border);
+    background: var(--qj-surface);
+    color: var(--qj-text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 120ms ease, border-color 120ms ease;
+
+    &:hover {
+      background: var(--qj-surface-hover);
+      border-color: var(--qj-border-strong);
+    }
+
+    @include focus.ring(1px);
+  }
+
+  .starterIcon {
+    color: var(--qj-text-secondary);
+    margin-top: 2px;
+    flex-shrink: 0;
+  }
+
+  .starterCopy {
+    @include arrange.stack(3px);
+    min-width: 0;
+  }
+
+  .starterTitle {
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--qj-text);
+  }
+
+  .starterDesc {
+    font-size: 0.75rem;
+    font-weight: 400;
+    line-height: 1.4;
+    color: var(--qj-text-muted);
+  }
+}

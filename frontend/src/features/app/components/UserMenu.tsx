@@ -17,34 +17,22 @@ import { useAuth } from "@/features/auth/contexts/AuthContext";
 import { useSettingsDialog } from "@/features/auth/contexts/SettingsDialogContext";
 import { useTranslation } from "react-i18next";
 import { useUserPreferences } from "@/features/auth/hooks/useUserPreferences";
-import type { ContestDetail } from "@/core/entities/contest.entity";
-import { getClassroomContestDashboardPath } from "@/features/contest/domain/contestRoutePolicy";
 import { useContestRuntimeMode } from "@/features/contest/hooks";
 import { Avatar } from "@/shared/ui/avatar";
 import "./UserMenu.scss";
 
 interface UserMenuProps {
-  otherPanelExpanded?: boolean;
-  onExpandedChange?: (expanded: boolean) => void;
-  contestMode?: boolean;
-  contest?: ContestDetail | null;
-  onContestRefresh?: () => void;
   settingsOnly?: boolean;
   square?: boolean;
 }
 
 export const UserMenu: React.FC<UserMenuProps> = ({
-  otherPanelExpanded = false,
-  onExpandedChange,
-  contestMode = false,
-  contest,
   settingsOnly,
   square,
 }) => {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
   const { t } = useTranslation("common");
-  const { t: tContest } = useTranslation("contest");
   const { avatarUrl, displayName } =
     useUserPreferences();
   const { open: openSettings } = useSettingsDialog();
@@ -52,12 +40,11 @@ export const UserMenu: React.FC<UserMenuProps> = ({
   const { isRuntime } = useContestRuntimeMode();
   const effectiveSettingsOnly = settingsOnly ?? isRuntime;
 
-  const [isExpandedInternal, setIsExpandedInternal] = useState(false);
+  const [isExpanded, setIsExpanded] = useState(false);
   const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
 
-  const isExpanded = isExpandedInternal && !otherPanelExpanded;
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -66,14 +53,13 @@ export const UserMenu: React.FC<UserMenuProps> = ({
       if (panelRef.current?.contains(target)) return;
 
       if (isExpanded) {
-        setIsExpandedInternal(false);
-        onExpandedChange?.(false);
+        setIsExpanded(false);
       }
     };
 
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [isExpanded, onExpandedChange, t]);
+  }, [isExpanded]);
 
   useEffect(() => {
     if (!isExpanded) return;
@@ -81,46 +67,39 @@ export const UserMenu: React.FC<UserMenuProps> = ({
     const handleEscape = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
       event.preventDefault();
-      setIsExpandedInternal(false);
-      onExpandedChange?.(false);
+      setIsExpanded(false);
       triggerRef.current?.focus();
     };
 
     document.addEventListener("keydown", handleEscape);
     return () => document.removeEventListener("keydown", handleEscape);
-  }, [isExpanded, onExpandedChange]);
+  }, [isExpanded]);
 
   const handleToggle = () => {
     if (effectiveSettingsOnly) {
       openSettings();
       return;
     }
-    const newState = !isExpandedInternal;
-    setIsExpandedInternal(newState);
-    onExpandedChange?.(newState);
+    setIsExpanded(!isExpanded);
   };
 
   const handlePanelBlur = () => {
-    setIsExpandedInternal(false);
-    onExpandedChange?.(false);
+    setIsExpanded(false);
   };
 
   const handleLogout = async () => {
     await logout();
     navigate("/login");
-    setIsExpandedInternal(false);
-    onExpandedChange?.(false);
+    setIsExpanded(false);
   };
 
   const handleLogoutRequest = () => {
     setIsLogoutModalOpen(true);
-    setIsExpandedInternal(false);
-    onExpandedChange?.(false);
+    setIsExpanded(false);
   };
 
   const handleOpenStorybook = () => {
-    setIsExpandedInternal(false);
-    onExpandedChange?.(false);
+    setIsExpanded(false);
     window.location.assign("/dev/storybook/");
   };
 
@@ -188,20 +167,6 @@ export const UserMenu: React.FC<UserMenuProps> = ({
             <span className="user-menu-role">{getRoleLabel(user.role)}</span>
           </div>
 
-          {contestMode && contest?.boundClassroomId && (
-            <button
-              type="button"
-              className="user-menu-link"
-              onClick={() => {
-                navigate(getClassroomContestDashboardPath(contest.boundClassroomId!, contest.id));
-                setIsExpandedInternal(false);                onExpandedChange?.(false);
-              }}
-            >
-              <Book size={16} />
-              {tContest("adminLayout.header.backToHome", "前往競賽主頁")}
-            </button>
-          )}
-
           {/* Settings Link */}
           <button
             data-testid="user-menu-docs-btn"
@@ -209,8 +174,7 @@ export const UserMenu: React.FC<UserMenuProps> = ({
             className="user-menu-link"
             onClick={() => {
               navigate("/docs");
-              setIsExpandedInternal(false);
-              onExpandedChange?.(false);
+              setIsExpanded(false);
             }}
           >
             <Book size={16} />
@@ -222,8 +186,7 @@ export const UserMenu: React.FC<UserMenuProps> = ({
             className="user-menu-link"
             onClick={() => {
               openSettings();
-              setIsExpandedInternal(false);
-              onExpandedChange?.(false);
+              setIsExpanded(false);
             }}
           >
             <Settings size={16} />
@@ -240,8 +203,7 @@ export const UserMenu: React.FC<UserMenuProps> = ({
                 className="user-menu-link"
                 onClick={() => {
                   navigate("/system");
-                  setIsExpandedInternal(false);
-                  onExpandedChange?.(false);
+                  setIsExpanded(false);
                 }}
               >
                 <BareMetalServer size={16} />

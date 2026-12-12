@@ -1,3 +1,4 @@
+export { Tooltip } from "./Tooltip";
 export { Button } from "./Button";
 export { Tag } from "./Tag";
 export { StatusIndicator, type StatusIcon, type StatusSpec, type StatusTone } from "./StatusIndicator";
@@ -28,9 +29,13 @@ export { useAppShellSecondaryDocked } from "./AppShellSecondaryContext";
 export { useAppShellDrawer } from "./AppShellDrawerContext";
 export { useAppShellSidebar } from "./AppShellSidebarContext";
 export { ListRow } from "./ListRow";
+export { Disclosure } from "./Disclosure";
+export { SplitView } from "./SplitView";
 export { PageHeader } from "./KitPageHeader";
 export { PanelBar, PanelBarMeta, PanelBarTitle } from "./PanelBar";
 export { SectionHeader } from "./SectionHeader";
 export { Switch } from "./Switch";
 export { ExamTypeIllustration } from "./ExamTypeIllustration";
 export { SkeletonBlock, SkeletonLine } from "./Skeleton";
+export { AppShellRailButton, AppShellRailGroup } from "./AppShellRail";
+export { Choice } from "./Choice";

@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { formatScoreCompact } from "@/shared/utils/scoreFormat";
-import { isScored, needsAttention, sortStudents, studentRate, type ResultsData, type ResultsQuestion, type ResultsStudent } from "./resultsModel";
+import { isScored, needsAttention, sortStudents, type ResultsData, type ResultsQuestion } from "./resultsModel";
 
 export const DASH = "—";
 
@@ -22,12 +22,6 @@ export function useStudentOrder(data: ResultsData) {
     const students = sortStudents(data.students);
     return { students, order: students.map((student) => student.id) };
   }, [data.students]);
-}
-
-export function studentTone(student: ResultsStudent, maxTotal: number) {
-  const rate = studentRate(student.total, maxTotal);
-  if (rate === null) return "none";
-  return needsAttention(rate) ? "attention" : "ramp";
 }
 
 export const totalText = (total: number | null) => total === null ? DASH : formatScoreCompact(total);

@@ -1,3 +1,5 @@
+@use "../../../styles/focus";
+@use "../../../styles/arrange";
 @use "@carbon/layout";
 // ── Persistent navigation panel ──
 
@@ -17,18 +19,8 @@
   padding: 0.375rem 0;
 }
 
-.side-menu__divider {
-  height: 1px;
-  background: var(--cds-border-subtle);
-  margin: 0.375rem layout.$spacing-05;
-}
-
-// ── Link item ──
-
 .side-menu__link {
-  display: flex;
-  align-items: center;
-  gap: 0.625rem;
+  @include arrange.row(0.625rem);
   width: calc(100% - 1rem);
   min-width: 0;
   min-height: 2.5rem;
@@ -47,10 +39,7 @@
     background: var(--cds-layer-hover);
   }
 
-  &:focus-visible {
-    outline: 2px solid var(--cds-focus);
-    outline-offset: -2px;
-  }
+  @include focus.ring(-2px, $color: var(--cds-focus));
 }
 
 .side-menu__link > svg {
@@ -59,9 +48,7 @@
 
 .side-menu__link > span {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  @include arrange.truncate;
 }
 
 .side-menu__link svg {
@@ -78,13 +65,6 @@
   min-height: 0;
   overflow: hidden;
   border-top: 1px solid var(--cds-border-subtle);
-}
-
-.side-menu__bottom {
-  margin-top: auto;
-  padding: 0.375rem 0;
-  border-top: 1px solid var(--cds-border-subtle);
-  flex-shrink: 0;
 }
 
 .side-menu--mini {

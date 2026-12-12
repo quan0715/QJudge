@@ -11,6 +11,7 @@ vi.mock("@/infrastructure/api/repositories/examAnswers.repository", () => ({
   submitExamAnswer: vi.fn().mockResolvedValue({}),
   saveExamAnswerDraft: vi.fn(),
   clearExamAnswerDraft: vi.fn(),
+  getExamAnswerDraft: vi.fn(),
 }));
 
 const mockedSubmitExamAnswer = vi.mocked(submitExamAnswer);
@@ -206,7 +207,7 @@ describe("usePaperExamAutoSave", () => {
 
   it("flushes a debounced answer before final submission and leaves no later write", async () => {
     const { result } = renderHook(() => usePaperExamAutoSave({
-      contestId: "contest-reset", setAnswers: vi.fn() as never,
+      contestId: "contest-reset", draftScope: "contest-reset", setAnswers: vi.fn() as never,
     }));
     act(() => result.current.handleAnswerChange("q1", "final answer", "essay"));
     await act(async () => { await result.current.flushAll(); });
@@ -224,7 +225,7 @@ describe("usePaperExamAutoSave", () => {
       resolveSave = () => resolve({} as never);
     }));
     const { result } = renderHook(() => usePaperExamAutoSave({
-      contestId: "contest-reset", setAnswers: vi.fn() as never,
+      contestId: "contest-reset", draftScope: "contest-reset", setAnswers: vi.fn() as never,
     }));
     act(() => result.current.handleAnswerChange("q1", "final answer", "essay"));
     await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
@@ -240,7 +241,7 @@ describe("usePaperExamAutoSave", () => {
   it("rejects final submission when a pending answer cannot be saved", async () => {
     mockedSubmitExamAnswer.mockRejectedValueOnce(new Error("network down"));
     const { result } = renderHook(() => usePaperExamAutoSave({
-      contestId: "contest-reset", setAnswers: vi.fn() as never,
+      contestId: "contest-reset", draftScope: "contest-reset", setAnswers: vi.fn() as never,
     }));
     act(() => result.current.handleAnswerChange("q1", "keep my answer", "essay"));
     await act(async () => { await expect(result.current.flushAll()).rejects.toThrow("network down"); });
@@ -255,7 +256,7 @@ describe("usePaperExamAutoSave", () => {
 
   it("cancels timers on unmount without losing the unsaved answer", async () => {
     const { result, unmount } = renderHook(() => usePaperExamAutoSave({
-      contestId: "contest-reset", setAnswers: vi.fn() as never,
+      contestId: "contest-reset", draftScope: "contest-reset", setAnswers: vi.fn() as never,
     }));
     act(() => result.current.handleAnswerChange("q1", "unsaved answer", "essay"));
     unmount();
@@ -270,7 +271,7 @@ describe("usePaperExamAutoSave", () => {
       resolveSave = () => resolve({} as never);
     }));
     const { result } = renderHook(() => usePaperExamAutoSave({
-      contestId: "contest-reset", setAnswers: vi.fn() as never,
+      contestId: "contest-reset", draftScope: "contest-reset", setAnswers: vi.fn() as never,
     }));
     act(() => result.current.handleAnswerChange("q1", "older answer", "essay"));
     await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
@@ -291,7 +292,7 @@ describe("usePaperExamAutoSave", () => {
     let rejectOld!: (error: Error) => void;
     mockedSubmitExamAnswer.mockImplementationOnce(() => new Promise((_resolve, reject) => { rejectOld = reject; }));
     const { result } = renderHook(() => usePaperExamAutoSave({
-      contestId: "contest-reset", setAnswers: vi.fn() as never,
+      contestId: "contest-reset", draftScope: "contest-reset", setAnswers: vi.fn() as never,
     }));
     act(() => result.current.handleAnswerChange("q1", "older answer", "essay"));
     await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
@@ -338,7 +339,7 @@ describe("usePaperExamAutoSave", () => {
       return Promise.resolve({} as never);
     });
     const { result } = renderHook(() => usePaperExamAutoSave({
-      contestId: "contest-reset", setAnswers: vi.fn() as never,
+      contestId: "contest-reset", draftScope: "contest-reset", setAnswers: vi.fn() as never,
     }));
     act(() => result.current.handleAnswerChange("q1", "older answer", "essay"));
     await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
@@ -355,7 +356,7 @@ describe("usePaperExamAutoSave", () => {
     let resolveOld!: () => void;
     mockedSubmitExamAnswer.mockImplementationOnce(() => new Promise((resolve) => { resolveOld = () => resolve({} as never); }));
     const { result, unmount } = renderHook(() => usePaperExamAutoSave({
-      contestId: "contest-reset", setAnswers: vi.fn() as never,
+      contestId: "contest-reset", draftScope: "contest-reset", setAnswers: vi.fn() as never,
     }));
     act(() => result.current.handleAnswerChange("q1", "running answer", "essay"));
     await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
@@ -369,4 +370,45 @@ describe("usePaperExamAutoSave", () => {
     expect(saveExamAnswerDraft).toHaveBeenLastCalledWith("contest-reset", "q1", { text: "newest unsent draft" });
   });
 
+});
+
+it("deduplicates blur and switch and retains failures across other successful questions", async () => {
+  mockedSubmitExamAnswer.mockReset().mockRejectedValueOnce(Object.assign(new Error("invalid"), {status: 422}))
+    .mockResolvedValue({} as never);
+  const { result } = renderHook(() => usePaperExamAutoSave({contestId: "exam", setAnswers: vi.fn()}));
+  await act(async () => {
+    result.current.handleAnswerChange("q1", "one", "essay");
+    result.current.saveIfDirty("q1");
+    result.current.saveIfDirty("q1");
+  });
+  expect(mockedSubmitExamAnswer).toHaveBeenCalledTimes(1);
+  await act(async () => {
+    result.current.saveIfDirty("q1");
+    result.current.handleAnswerChange("q2", "two", "essay");
+    result.current.saveIfDirty("q2");
+  });
+  expect(mockedSubmitExamAnswer).toHaveBeenCalledTimes(2);
+  expect(result.current.failures.get("q1")).toBe("invalid");
+  await act(async () => {
+    result.current.handleAnswerChange("q3", "three", "essay");
+    await expect(result.current.flushAll()).rejects.toThrow("Invalid answer");
+  });
+  expect(mockedSubmitExamAnswer).toHaveBeenLastCalledWith("exam", "q3", { text: "three" });
+  await act(async () => {
+    result.current.handleAnswerChange("q1", "fixed", "essay");
+    await result.current.flushAll();
+  });
+  expect(result.current.failures.size).toBe(0);
+  expect(mockedSubmitExamAnswer).toHaveBeenCalledTimes(4);
+});
+
+it("sends a restored draft on immediate hand-in", async () => {
+  const {getExamAnswerDraft} = await import("@/infrastructure/api/repositories/examAnswers.repository");
+  vi.mocked(getExamAnswerDraft).mockReturnValueOnce({text:"restored"});
+  mockedSubmitExamAnswer.mockReset().mockResolvedValue({} as never);
+  const {result} = renderHook(() => usePaperExamAutoSave({
+    contestId:"exam", questionIds:["q1"], savedVersions:{}, draftScope:"a", setAnswers:vi.fn(),
+  }));
+  await act(async () => result.current.flushAll());
+  expect(mockedSubmitExamAnswer).toHaveBeenCalledWith("exam", "q1", {text:"restored"});
 });

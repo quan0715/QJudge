@@ -126,8 +126,9 @@ describe("ExamQuestionCard", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /插入內容/ }));
 
-    expect(screen.getByRole("menuitem", { name: /獨立公式/ })).toBeInTheDocument();
-    expect(screen.getByRole("menuitem", { name: /行內公式/ })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: /editorTools\.block/ })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: /editorTools\.inline/ })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: /editorTools\.code/ })).toBeInTheDocument();
     expect(screen.queryByText(/LaTeX/i)).not.toBeInTheDocument();
   });
 });
@@ -155,4 +156,32 @@ describe("workspace answering", () => {
     expect(screen.getByRole("textbox")).toHaveTextContent("second answer");
     expect(screen.getByRole("textbox")).not.toHaveTextContent("first answer");
   });
+});
+
+it("selects multiple options in the exam answer pane", () => {
+  const changed = vi.fn();
+  render(<ExamQuestionCard layout="answer" question={createQuestion("plain_text", {questionType:"multiple_choice",options:["Alpha","Beta"]})}
+    index={0} answer={[0]} onAnswerChange={changed} />);
+  const answer = screen.getByRole("region", { name: "作答" });
+  expect(answer).toContainElement(screen.getByRole("checkbox",{name:/Beta/}));
+  fireEvent.click(screen.getByRole("checkbox",{name:/Beta/}));
+  expect(changed).toHaveBeenCalledWith("q1",[0,1],"multiple_choice","plain_text");
+});
+
+it.each(["single_choice", "multiple_choice", "true_false"] as const)("keeps %s options below the statement", (questionType) => {
+  render(<ExamQuestionCard layout="answer" question={createQuestion("plain_text", { questionType, options: ["A", "B"] })}
+    index={0} answer={null} />);
+  expect(screen.queryByRole("separator")).toBeNull();
+  expect(screen.getByRole("region", { name: "作答" })).toBeVisible();
+});
+
+it("lets the student resize the statement against a written answer", () => {
+  render(<ExamQuestionCard layout="answer" question={createQuestion("plain_text")}
+    index={0} answer="" onAnswerChange={vi.fn()} />);
+  const handle = screen.getByRole("separator", { name: "調整題目區寬度" });
+  expect(handle).toHaveAttribute("aria-valuenow", "42");
+  fireEvent.keyDown(handle, { key: "ArrowRight" });
+  expect(handle).toHaveAttribute("aria-valuenow", "44");
+  expect(screen.getByRole("region", { name: "題目內容" })).toBeVisible();
+  expect(screen.getByRole("region", { name: "作答" })).toBeVisible();
 });

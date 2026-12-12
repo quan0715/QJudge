@@ -1,7 +1,8 @@
 import { useId, useState, type CSSProperties } from "react"
 import { Asleep, SettingsAdjust, Sun } from "@carbon/icons-react"
-import { Button, ContentSwitcher, Dropdown, Modal, Stack, Switch } from "@carbon/react"
+import { Button, ContentSwitcher, Dropdown, Stack, Switch } from "@carbon/react"
 import { useTranslation } from "react-i18next"
+import { Dialog, DialogBar, DialogBody, DialogClose, DialogTitle } from "@/shared/ui/kit"
 import { useTheme } from "@/shared/ui/theme/ThemeContext"
 import { useContentLanguage } from "@/shared/contexts/ContentLanguageContext"
 import { SUPPORTED_LANGUAGES } from "@/i18n/languages"
@@ -84,8 +85,13 @@ export function ExamPreferences({ inline = false }: { inline?: boolean }) {
   return <>
     <Button kind="ghost" size="lg" hasIconOnly renderIcon={SettingsAdjust} iconDescription={title}
       aria-label={title} onClick={() => setOpen(true)} />
-    {open && <Modal open passiveModal size="xs" modalHeading={title} closeButtonLabel={t("common:button.close")}
-      onRequestClose={() => setOpen(false)}><Stack gap={5}>{language}<ThemePicker /></Stack></Modal>}
+    <Dialog open={open} size="sm" onClose={() => setOpen(false)}>
+      <DialogBar>
+        <DialogTitle>{title}</DialogTitle>
+        <DialogClose label={t("common:button.close")} />
+      </DialogBar>
+      <DialogBody><Stack gap={5}>{language}<ThemePicker /></Stack></DialogBody>
+    </Dialog>
   </>
 }
 

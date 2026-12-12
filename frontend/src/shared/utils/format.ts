@@ -1,4 +1,3 @@
-import type { LanguageKey } from "@/core/config/language.config";
 import { formatDistanceToNow } from "date-fns";
 import { zhTW } from "date-fns/locale";
 import i18n from "i18next";
@@ -83,22 +82,16 @@ const formatSmartTime = (dateString: string): string => {
 /**
  * Get display label for programming language
  */
-const getLanguageLabel = (lang: LanguageKey | string): string => {
-  const langMap: Record<string, string> = {
-    cpp: "C++",
-    "c++": "C++",
-    python: "Python",
-    java: "Java",
-    javascript: "JavaScript",
-    js: "JavaScript",
-    c: "C",
-    go: "Go",
-    rust: "Rust",
-    typescript: "TypeScript",
-    ts: "TypeScript",
-  };
-  return langMap[lang.toLowerCase()] || lang;
+const submissionLanguageLabels: Record<string, string> = {
+  cpp: "C++",
+  python: "Python",
+  java: "Java",
+  javascript: "JavaScript",
+  c: "C",
 };
+
+const getLanguageLabel = (language: string): string =>
+  submissionLanguageLabels[language] || language;
 
 export {
   formatDate,

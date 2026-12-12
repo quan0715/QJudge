@@ -1,15 +1,12 @@
+@use "../../../../styles/arrange";
+
 // Hand-in confirmation body; sits inside the exam shell, so it uses the --ex-* tokens.
 .check {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
+  @include arrange.stack(16px);
 }
 
 .summary {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 14px;
+  @include arrange.wrap(4px 14px, $align: baseline);
   margin: 0;
   color: var(--ex-text);
   font-size: 15px;

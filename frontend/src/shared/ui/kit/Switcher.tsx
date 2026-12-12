@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { Checkmark, ChevronDown } from "@carbon/icons-react";
 import { ToolbarSegment } from "./FlushToolbar";
+import { Tooltip } from "./Tooltip";
 import styles from "./Switcher.module.scss";
 
 type SwitcherItem = {
@@ -30,11 +31,12 @@ type SwitcherProps = {
   disabled?: boolean;
   /** Extra class on the trigger, for switchers that sit outside a toolbar. */
   className?: string;
+  rail?: boolean;
   items: SwitcherItem[];
   onSelect: (id: string) => void;
 };
 
-export function Switcher({ label, description, leading, icon, align = "start", side = "bottom", disabled, className, items, onSelect, triggerTestId }: SwitcherProps) {
+export function Switcher({ label, description, leading, icon, align = "start", side = "bottom", disabled, rail, className, items, onSelect, triggerTestId }: SwitcherProps) {
   const choices = items.filter((item) => !item.action);
   const actions = items.filter((item) => item.action);
   const row = (item: SwitcherItem) => (
@@ -53,12 +55,16 @@ export function Switcher({ label, description, leading, icon, align = "start", s
   );
   return (
     <DropdownMenu.Root modal={false}>
-      <DropdownMenu.Trigger asChild>
-        {icon ? (
-          <ToolbarSegment square disabled={disabled} className={[styles.iconTrigger, className].filter(Boolean).join(" ")} aria-label={label} title={label} data-testid={triggerTestId}>
-            {icon}
-          </ToolbarSegment>
-        ) : (
+      {icon ? (
+        <Tooltip label={label} side={side}>
+          <DropdownMenu.Trigger asChild>
+            <ToolbarSegment square disabled={disabled} className={[styles.iconTrigger, rail && styles.rail, className].filter(Boolean).join(" ")} aria-label={label} data-testid={triggerTestId}>
+              {icon}
+            </ToolbarSegment>
+          </DropdownMenu.Trigger>
+        </Tooltip>
+      ) : (
+        <DropdownMenu.Trigger asChild>
           <ToolbarSegment disabled={disabled} className={[styles.trigger, className].filter(Boolean).join(" ")} aria-label={label} data-testid={triggerTestId}>
             {leading}
             {description ? (
@@ -71,8 +77,8 @@ export function Switcher({ label, description, leading, icon, align = "start", s
             )}
             <ChevronDown aria-hidden="true" size={16} className={styles.chevron} />
           </ToolbarSegment>
-        )}
-      </DropdownMenu.Trigger>
+        </DropdownMenu.Trigger>
+      )}
       <DropdownMenu.Portal>
         <DropdownMenu.Content align={align} side={side} sideOffset={side === "bottom" ? 0 : 4} collisionPadding={8} className={styles.menu}>
           {choices.map(row)}

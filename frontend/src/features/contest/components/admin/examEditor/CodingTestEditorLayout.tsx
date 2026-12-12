@@ -33,10 +33,7 @@ import useToolbarSaveStatus from "./hooks/useToolbarSaveStatus";
 interface CodingTestEditorLayoutProps {
   contestId: string;
   contest: ContestDetail;
-  header: React.ReactNode;
   registerBeforeLeave?: (flush: (() => Promise<void>) | null) => void;
-  /** In the exam workspace the problem list is the sidebar's second level. */
-  workspace?: boolean;
 }
 
 const PLACEHOLDER_PROBLEM_TITLE = /^test\s*-\s*q\d+$/i;
@@ -96,9 +93,7 @@ const resolveInsertedContestProblemId = (
 const CodingTestEditorLayout: React.FC<CodingTestEditorLayoutProps> = ({
   contestId,
   contest,
-  header,
   registerBeforeLeave,
-  workspace = false,
 }) => {
   const { t } = useTranslation("contest");
   const { showToast } = useToast();
@@ -121,7 +116,7 @@ const CodingTestEditorLayout: React.FC<CodingTestEditorLayoutProps> = ({
   const mainRef = useRef<HTMLElement>(null);
   const reorderTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const railDocked = useAppShellSecondaryDocked() && workspace;
+  const railDocked = useAppShellSecondaryDocked();
 
   const effectiveSelectedId =
     selectedId && orderedProblems.some((p) => p.id === selectedId)
@@ -389,8 +384,7 @@ const CodingTestEditorLayout: React.FC<CodingTestEditorLayoutProps> = ({
     <div className={styles.root} data-rail-docked={railDocked || undefined}>
       <QuestionListRail
         label={t("workbench.edit.questions", "題目")}
-        title={workspace ? t("examWorkspace.sidebar.compose", "題目編輯") : undefined}
-        header={header ? <div className={styles.legacyWorkbenchHeader}>{header}</div> : undefined}
+        title={t("examWorkspace.sidebar.compose", "題目編輯")}
         total={orderedProblems.reduce((sum, problem) => sum + problemScore(problem), 0)}
         rows={orderedProblems.map((problem, index) => ({
           key: problem.id,

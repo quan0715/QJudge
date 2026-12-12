@@ -3,7 +3,6 @@ import {
   type ContestDetail,
   type ContestProblemSummary,
   type ScoreboardData,
-  type ExamEvent,
   type ExamPaper,
   type ExamPaperBlock,
   type ExamPaperSection,
@@ -11,15 +10,12 @@ import {
   type ExamQuestionAnswerFormat,
   type ExamQuestionGroup,
   type ExamQuestionType,
-  type ContestAnnouncement,
-  type ContestOverviewMetrics,
   type ContestUpdateRequest,
 } from "@/core/entities/contest.entity";
 import type {
   ContestProblemSummaryDto,
   ContestDto,
   ContestDetailDto,
-  ContestOverviewMetricsDto,
   ExamPaperBlockDto,
   ExamPaperDto,
   ExamQuestionGroupDto,
@@ -67,9 +63,11 @@ export function mapContestDto(dto: ContestDto): Contest {
     description: dto.description || "",
     startTime: dto.start_time || "",
     endTime: dto.end_time || "",
+    scheduleRevision: dto.schedule_revision,
     individualDurationMinutes: dto.individual_duration_minutes,
     deadlineAt: dto.deadline_at,
     status: dto.status || "draft",
+    seatingEnabled: !!dto.seating_enabled,
     attendanceCheckEnabled: !!dto.attendance_check_enabled,
     attendancePhotoPolicy: dto.attendance_photo_policy || "room",
 
@@ -88,7 +86,7 @@ export function mapContestDetailDto(dto: ContestDetailDto): ContestDetail {
     ...(dto.individual_duration_minutes && dto.server_now && {
       serverTimeOffsetMs: Date.parse(dto.server_now) - Date.now(),
     }),
-    rules: dto.rules || dto.rule, // Handle alias
+    rules: dto.rules,
     ownerUsername: dto.owner_username || "",
     boundClassroomId: dto.bound_classroom_id?.toString?.() ?? null,
 
@@ -135,6 +133,7 @@ export function mapContestDetailDto(dto: ContestDetailDto): ContestDetail {
     permissions: {
       canSwitchView: !!dto.permissions?.can_switch_view,
       canEditContest: !!dto.permissions?.can_edit_contest,
+      canChangeTiming: !!dto.permissions?.can_change_timing,
       canToggleStatus: !!dto.permissions?.can_toggle_status,
       canDeleteContest: !!dto.permissions?.can_delete_contest,
       canPublishProblems: !!dto.permissions?.can_publish_problems,
@@ -146,37 +145,6 @@ export function mapContestDetailDto(dto: ContestDetailDto): ContestDetail {
     problems: Array.isArray(dto.problems)
       ? dto.problems.map(mapContestProblemSummaryDto)
       : [],
-  };
-}
-
-export function mapContestOverviewMetricsDto(
-  dto: ContestOverviewMetricsDto,
-): ContestOverviewMetrics {
-  const examStatus =
-    dto?.exam?.status === "upcoming" ||
-    dto?.exam?.status === "running" ||
-    dto?.exam?.status === "ended"
-      ? (dto.exam.status as any)
-      : "upcoming";
-
-  const contestType =
-    dto?.exam?.contest_type === "paper_exam" ? "paper_exam" : "coding";
-
-  return {
-    onlineNow: Number(dto?.online_now ?? 0),
-    onlineActiveSessions: Number(dto?.online_active_sessions ?? 0),
-    exam: {
-      status: examStatus,
-      contestType,
-    },
-    timeProgress: {
-      totalSeconds: Number(dto?.time_progress?.total_seconds ?? 0),
-      elapsedSeconds: Number(dto?.time_progress?.elapsed_seconds ?? 0),
-      remainingSeconds: Number(dto?.time_progress?.remaining_seconds ?? 0),
-      progressPercent: Number(dto?.time_progress?.progress_percent ?? 0),
-      isStarted: !!dto?.time_progress?.is_started,
-      isEnded: !!dto?.time_progress?.is_ended,
-    },
   };
 }
 
@@ -208,59 +176,6 @@ export function mapScoreboardDto(dto: ScoreboardDto): ScoreboardData {
           problems: s.problems || {},
         }))
       : [],
-  };
-}
-
-export function mapExamEventDto(dto: any): ExamEvent {
-  const meta: Record<string, unknown> | undefined = dto.metadata
-    ? typeof dto.metadata === "string"
-      ? (() => {
-          try {
-            return JSON.parse(dto.metadata);
-          } catch {
-            return { raw: dto.metadata };
-          }
-        })()
-      : dto.metadata
-    : undefined;
-  const evidenceStatus = typeof dto.evidence_status === "string" ? dto.evidence_status : undefined;
-  const evidenceSources = dto.evidence_sources && typeof dto.evidence_sources === "object"
-    ? dto.evidence_sources : undefined;
-
-  return {
-    id: dto.id?.toString() || "",
-    userId: (dto.user_id || dto.user)?.toString() || "",
-    userName: dto.user_username || dto.user?.username || "Unknown",
-    eventType: dto.event_type,
-    priority: Number.isInteger(dto.priority) ? dto.priority : 3,
-    category: typeof dto.category === "string" ? dto.category : "system",
-    penalized: dto.penalized === true,
-    timestamp: dto.occurred_at || dto.created_at || "",
-    incidentId: dto.incident_id ? String(dto.incident_id) : undefined,
-    reason: typeof meta?.reason === "string" ? meta.reason : undefined,
-    metadata: {
-      ...(meta ?? {}),
-      ...(evidenceStatus ? { integrity_evidence_status: evidenceStatus } : {}),
-      ...(evidenceSources ? { integrity_evidence_sources: evidenceSources } : {}),
-    },
-  };
-}
-
-export function mapContestAnnouncementDto(dto: {
-  id?: number | string;
-  title?: string;
-  content?: string;
-  created_by?: { username?: string };
-  created_at?: string;
-  updated_at?: string;
-}): ContestAnnouncement {
-  return {
-    id: dto.id?.toString() || "",
-    title: dto.title || "",
-    content: dto.content || "",
-    createdBy: dto.created_by?.username || "Admin",
-    createdAt: dto.created_at || "",
-    updatedAt: dto.updated_at || "",
   };
 }
 
@@ -440,8 +355,10 @@ export function mapContestUpdateRequestToDto(
     rules: request.rules,
     start_time: request.startTime,
     end_time: request.endTime,
+    expected_schedule_revision: request.expectedScheduleRevision,
     individual_duration_minutes: request.individualDurationMinutes,
     status: request.status,
+    seating_enabled: request.seatingEnabled,
     attendance_check_enabled: request.attendanceCheckEnabled,
     attendance_photo_policy: request.attendancePhotoPolicy,
     cheat_detection_enabled: request.cheatDetectionEnabled,

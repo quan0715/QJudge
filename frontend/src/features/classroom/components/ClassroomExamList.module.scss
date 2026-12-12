@@ -1,0 +1,12 @@
+.groups {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.empty {
+  margin: 40px 0;
+  color: var(--qj-text-muted);
+  font-size: 14px;
+  line-height: 20px;
+}

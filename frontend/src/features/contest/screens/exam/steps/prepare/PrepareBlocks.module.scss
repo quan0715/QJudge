@@ -1,3 +1,6 @@
+@use "../../../../../../styles/focus";
+@use "../../../../../../styles/arrange";
+
 .meta {
   margin: 0;
   font-size: 13px;
@@ -34,9 +37,7 @@
 
 /* The paper's counts at the window's size, so the two read as one kind of figure. */
 .paperFigures {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
+  @include arrange.wrap($align: baseline);
   margin: 0;
   line-height: 1.1;
 }
@@ -62,9 +63,7 @@
 
 .questions {
   justify-self: stretch;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  @include arrange.unstyled-list;
   border-top: 1px solid var(--qj-border);
 }
 
@@ -88,10 +87,7 @@
     background: var(--qj-surface-hover);
   }
 
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: -2px;
-  }
+  @include focus.ring(-2px);
 
   &[data-uncounted] .questionScore {
     color: var(--qj-text-muted);
@@ -135,14 +131,16 @@
   border: 0;
   cursor: pointer;
 
-  &:hover {
+  &:disabled {
+    cursor: default;
+    color: var(--qj-text-muted);
+  }
+
+  &:enabled:hover {
     color: var(--qj-text);
   }
 
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: 2px;
-  }
+  @include focus.ring(2px);
 }
 
 .window {
@@ -263,9 +261,7 @@
 
 /* Short choices read as words; the picked one turns brand blue and underlined. */
 .segments {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--qj-space-1) var(--qj-space-4);
+  @include arrange.wrap(var(--qj-space-1) var(--qj-space-4));
 
   button {
     max-width: 100%;
@@ -288,10 +284,7 @@
       border-bottom-color: var(--qj-brand);
     }
 
-    &:focus-visible {
-      outline: 2px solid var(--qj-focus);
-      outline-offset: 2px;
-    }
+    @include focus.ring(2px);
   }
 }
 
@@ -315,9 +308,7 @@
 
 /* One setting per line; on ends with a green check, off fades and ends with a red mark. */
 .toggles {
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  @include arrange.unstyled-list;
 }
 
 .toggleRow {

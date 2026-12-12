@@ -1,13 +1,12 @@
+@use "../../../styles/arrange";
+
 .form {
   display: grid;
   gap: var(--qj-space-3);
 }
 
 .importRow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--qj-space-2);
+  @include arrange.wrap(var(--qj-space-2), $align: center);
 }
 
 .hiddenInput {

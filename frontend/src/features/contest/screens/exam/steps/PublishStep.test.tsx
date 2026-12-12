@@ -279,6 +279,35 @@ it("splits the page into three tabs, opening on the exam settings", () => {
   expect(screen.getByTestId("search")).toHaveTextContent("tab=paper");
 });
 
+it("switches a published coding exam in both directions without altering the visible cutoff", async () => {
+  const permissions = { ...exam.permissions!, canChangeTiming: true };
+  renderPublish({ ...exam, ...future, status: "published", contestType: "coding", permissions });
+  update.mockResolvedValueOnce({ ...future, endTime: "2030-05-01T04:03:00.000Z" });
+  fireEvent.click(screen.getByRole("button", { name: "改為彈性時段" }));
+  const dialog = screen.getByRole("dialog");
+  const apply = within(dialog).getByText("確認變更");
+  expect(apply).toBeDisabled();
+  fireEvent.click(within(dialog).getByRole("button", { name: "自訂" }));
+  fireEvent.change(within(dialog).getByRole("spinbutton"), { target: { value: "3" } });
+  fireEvent.click(apply);
+  await waitFor(() => expect(update).toHaveBeenCalledWith("e", { individualDurationMinutes: 3 }));
+  expect(await screen.findByRole("region", { name: "彈性時段" })).toBeVisible();
+  expect(screen.getByRole("spinbutton")).toHaveValue(3);
+  expect(screen.queryByRole("switch", { name: /排行榜/ })).toBeNull();
+  update.mockResolvedValueOnce(future);
+  fireEvent.click(screen.getByRole("button", { name: "改為固定時段" }));
+  fireEvent.click(within(screen.getByRole("dialog")).getByText("確認變更"));
+  await waitFor(() => expect(update).toHaveBeenCalledWith("e", { individualDurationMinutes: null }));
+  expect(await screen.findByRole("region", { name: "固定時段" })).toBeVisible();
+});
+
+it("shows the timing lock after a student starts", () => {
+  renderPublish({ ...exam, contestType: "coding",
+    permissions: { ...exam.permissions!, canEditContest: true, canChangeTiming: false } });
+  expect(screen.getByText(/已有學生開始作答/)).toBeVisible();
+  expect(screen.queryByRole("button", { name: "改為彈性時段" })).toBeNull();
+});
+
 it("omits standings from flexible exam settings and the publication summary", () => {
   renderPublish({ ...exam, ...future, contestType: "coding", individualDurationMinutes: 3 });
   expect(part("彈性時段")).toBeVisible();
@@ -350,8 +379,8 @@ it("opens the question editor from the paper tab", () => {
   expect(requestStep).toHaveBeenCalledWith("compose");
 });
 
-it("picks the paper's numbering on the paper tab", async () => {
-  renderPublish({ ...exam, ...future }, "?tab=paper");
+it("saves the paper numbering after attempts have started", async () => {
+  renderPublish({ ...exam, ...future, hasExamAttempts: true }, "?tab=paper");
   const numbering = within(part("題組題號")).getByRole("radiogroup", { name: "題組題號" });
   expect(numbering).toHaveAccessibleDescription(/題組/);
   expect(within(numbering).getByRole("radio", { name: /沿用題組/ })).toHaveAttribute("aria-checked", "true");
@@ -401,7 +430,7 @@ it("reads each part on the publish check, with a way back to change it", async (
   expect(await within(part("試卷")).findByText(paperLine("2 題 · 滿分 100"))).toBeVisible();
   expect(within(part("試卷")).getByText("紙本考試")).toBeVisible();
   const rows = within(within(part("考場")).getByRole("list")).getAllByRole("listitem");
-  expect(rows.map((row) => row.textContent)).toEqual(["防作弊監控", "要求開啟 Webcam", "QR 簽到簽退", "允許斷線重入", "考中顯示排行榜"]);
+  expect(rows.map((row) => row.textContent)).toEqual(["防作弊監控", "要求開啟 Webcam", "要求考生按指定座位入座", "QR 簽到簽退", "允許斷線重入", "考中顯示排行榜"]);
   expect(within(rows[0]).getByRole("img", { name: "開啟" })).toBeVisible();
   expect(within(rows[1]).getByRole("img", { name: "關閉" })).toBeVisible();
   expect(rows[1]).toHaveAttribute("data-off");
@@ -441,6 +470,12 @@ it("lists a coding exam's problems and opens the editor from one", () => {
   expect(within(panel()).queryByRole("radio")).toBeNull();
   fireEvent.click(within(panel()).getByRole("button", { name: /^BTree/ }));
   expect(requestStep).toHaveBeenCalledWith("compose");
+});
+
+it("saves the webcam requirement from the exam settings", async () => {
+  renderPublish({ ...exam, ...future, cheatDetectionEnabled: true });
+  fireEvent.click(screen.getByRole("switch", { name: "要求開啟 Webcam" }));
+  await waitFor(() => expect(update).toHaveBeenCalledWith("e", { webcamRequired: true }));
 });
 
 it("keeps the webcam switch off while anti-cheat is off", () => {
@@ -518,11 +553,38 @@ it("keeps both schedule fields queued for retry after a failed save", async () =
 
 it("keeps the last start fixed when changing the personal duration", async () => {
   renderPublish({ ...exam, ...future, contestType: "coding", individualDurationMinutes: 60 });
-  const duration = screen.getByRole("spinbutton");
+  const choices = screen.getByRole("group", { name: "每人作答時間（分鐘）" });
   expect(screen.queryByRole("group", { name: "考試長度" })).toBeNull();
-  fireEvent.change(duration, { target: { value: "120" } });
-  fireEvent.blur(duration);
+  fireEvent.click(within(choices).getByRole("button", { name: "2 小時" }));
   await waitFor(() => expect(update).toHaveBeenCalledWith("e", {
     startTime: future.startTime, endTime: "2030-05-01T05:00:00.000Z", individualDurationMinutes: 120,
   }));
+});
+
+it("enables seating and opens its workbench from the room settings", async () => {
+  renderPublish({ ...exam, ...future });
+  const toggle = screen.getByRole("switch", { name: "要求考生按指定座位入座" });
+  expect(toggle).not.toBeChecked();
+  fireEvent.click(toggle);
+  await waitFor(() => expect(update).toHaveBeenCalledWith("e", { seatingEnabled: true }));
+  const edit = screen.getByRole("button", { name: "編輯座位表" });
+  await waitFor(() => expect(edit).toBeEnabled());
+  fireEvent.click(edit);
+  expect(requestStep).toHaveBeenCalledWith("publish", "seating");
+});
+
+it("retains the requested duration and revision for a retry after a network failure", async () => {
+  const permissions = { ...exam.permissions!, canChangeTiming: true };
+  renderPublish({ ...exam, ...future, contestType: "coding", permissions, scheduleRevision: 7 });
+  update.mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce({ ...future, scheduleRevision: 8 });
+  fireEvent.click(screen.getByRole("button", { name: "改為彈性時段" }));
+  const dialog = within(screen.getByRole("dialog"));
+  fireEvent.click(dialog.getByRole("button", { name: "自訂" }));
+  fireEvent.change(dialog.getByRole("spinbutton"), { target: { value: "3" } });
+  fireEvent.click(dialog.getByText("確認變更"));
+  expect(await dialog.findByRole("alert")).toBeVisible();
+  expect(dialog.getByRole("spinbutton")).toHaveValue(3);
+  fireEvent.click(dialog.getByText("確認變更"));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(update).toHaveBeenLastCalledWith("e", { individualDurationMinutes: 3, expectedScheduleRevision: 7 });
 });

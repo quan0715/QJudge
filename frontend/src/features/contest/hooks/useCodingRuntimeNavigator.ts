@@ -9,6 +9,7 @@ export function useCodingRuntimeNavigator(
   answeredIds: Set<string>,
   selectProblem: (id: string) => void,
   judgeStatuses: Record<string, JudgeProblemStatus>,
+  judgeVerdicts?: Record<string, string>,
 ) {
   const [activeTabIndex, setActiveTabIndex] = useState(0);
   const [collapsed, setCollapsed] = useState(false);
@@ -25,8 +26,9 @@ export function useCodingRuntimeNavigator(
     activeIndex: Math.max(0, problems.findIndex((p) => p.id === selectedId)),
     answeredIds,
     judgeStatuses,
+    judgeVerdicts,
     onSelect: (index: number) => { if (problems[index]) { selectProblem(problems[index].id); selectTab(0); } },
-  } : null, [problems, selectedId, answeredIds, judgeStatuses, selectProblem, activeTabIndex, selectTab, collapsed]);
+  } : null, [problems, selectedId, answeredIds, judgeStatuses, judgeVerdicts, selectProblem, activeTabIndex, selectTab, collapsed]);
   useRegisterContestRuntimeNavigator(state, problems.length > 0);
   return { activeTabIndex, selectTab, collapsed, setCollapsed };
 }

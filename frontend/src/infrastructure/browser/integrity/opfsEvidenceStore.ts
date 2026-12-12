@@ -4,11 +4,10 @@ import type {
 } from "@/core/entities/examIntegrity.entity";
 
 import { integrityDatabaseName } from "./integrityDatabaseName";
-const DATABASE_VERSION = 3;
-const RECORDS_STORE = "records";
-const META_STORE = "meta";
-const EVIDENCE_DESCRIPTORS_STORE = "evidenceDescriptors";
-const EVIDENCE_BLOBS_STORE = "evidenceBlobs";
+import {
+  EVIDENCE_BLOBS_STORE, EVIDENCE_DESCRIPTORS_STORE,
+  openDatabase, requestResult, transactionDone,
+} from "./integrityDatabase";
 
 export type EvidenceLocalAvailability = "available" | "missing" | "evicted" | "unavailable";
 export type EvidenceUploadStatus = "local" | "requested" | "verified" | "unavailable";
@@ -88,57 +87,6 @@ export interface OpfsEvidenceStoreOptions {
   createId?: () => string;
 }
 
-const requestResult = <T>(request: IDBRequest<T>): Promise<T> =>
-  new Promise((resolve, reject) => {
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error ?? new Error("IndexedDB request failed"));
-  });
-
-const transactionDone = (transaction: IDBTransaction): Promise<void> =>
-  new Promise((resolve, reject) => {
-    transaction.oncomplete = () => resolve();
-    transaction.onerror = () => reject(transaction.error ?? new Error("IndexedDB transaction failed"));
-    transaction.onabort = () => reject(transaction.error ?? new Error("IndexedDB transaction aborted"));
-  });
-
-const ensureStores = (database: IDBDatabase): void => {
-  if (!database.objectStoreNames.contains(RECORDS_STORE)) {
-    const records = database.createObjectStore(RECORDS_STORE, {
-      keyPath: ["runId", "deviceId", "seq"],
-    });
-    records.createIndex("batchId", "batchId", { unique: false });
-    records.createIndex("acked", "acked", { unique: false });
-  }
-  if (!database.objectStoreNames.contains(META_STORE)) {
-    database.createObjectStore(META_STORE, { keyPath: ["runId", "deviceId"] });
-  }
-  if (!database.objectStoreNames.contains(EVIDENCE_DESCRIPTORS_STORE)) {
-    database.createObjectStore(EVIDENCE_DESCRIPTORS_STORE, {
-      keyPath: ["runId", "deviceId", "localDescriptorId"],
-    });
-  }
-  if (!database.objectStoreNames.contains(EVIDENCE_BLOBS_STORE)) {
-    database.createObjectStore(EVIDENCE_BLOBS_STORE, {
-      keyPath: ["runId", "deviceId", "localDescriptorId"],
-    });
-  }
-};
-
-const openDatabase = (name: string): Promise<IDBDatabase> =>
-  new Promise((resolve, reject) => {
-    const request = indexedDB.open(name, DATABASE_VERSION);
-    request.onupgradeneeded = (event) => {
-      ensureStores(request.result);
-      if (event.oldVersion > 0 && event.oldVersion < DATABASE_VERSION) {
-        for (const storeName of request.result.objectStoreNames) {
-          request.transaction?.objectStore(storeName).clear();
-        }
-      }
-    };
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error ?? new Error("Unable to open integrity evidence storage"));
-  });
-
 const sha256 = async (bytes: Blob): Promise<string> => {
   const digest = await crypto.subtle.digest("SHA-256", await bytes.arrayBuffer());
   return Array.from(new Uint8Array(digest), (value) => value.toString(16).padStart(2, "0")).join("");
@@ -206,7 +154,7 @@ export class OpfsEvidenceStore {
 
   static async open(options: OpfsEvidenceStoreOptions): Promise<OpfsEvidenceStore> {
     if (typeof indexedDB === "undefined") throw new Error("IndexedDB is required for integrity evidence");
-    const database = await openDatabase(integrityDatabaseName(options));
+    const database = await openDatabase(integrityDatabaseName(options), "Unable to open integrity evidence storage");
     let opfs: OpfsDirectory | null = options.opfs ?? null;
     if (options.opfs === undefined) {
       try {

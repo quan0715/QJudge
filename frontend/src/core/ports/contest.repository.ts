@@ -4,14 +4,16 @@ import type {
 } from "@/core/entities/contest.entity";
 
 export interface ContestUpdatePayload {
+  expectedScheduleRevision?: number;
   name?: string;
   description?: string;
   rules?: string;
   startTime?: string;
   endTime?: string;
-  individualDurationMinutes?: number;
+  individualDurationMinutes?: number | null;
   status?: ContestStatus;
   resultsPublished?: boolean;
+  seatingEnabled?: boolean;
   attendanceCheckEnabled?: boolean;
   attendancePhotoPolicy?: AttendancePhotoPolicy;
   cheatDetectionEnabled?: boolean;

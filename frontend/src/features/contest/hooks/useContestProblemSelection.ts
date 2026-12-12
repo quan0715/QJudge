@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useMemo } from "react";
 import type { CodingProblemDetail } from "@/core/entities/problem.entity";
 import type { ContestProblemSummary, ContestDetail, ScoreboardRow } from "@/core/entities/contest.entity";
 import { getContestProblem } from "@/infrastructure/api/repositories";
-import type { ProblemMenuItem } from "@/shared/ui/solver";
+type ProblemMenuItem = Pick<ContestProblemSummary, "id" | "label" | "title"> & { isSolved: boolean };
 
 interface UseContestProblemSelectionProps {
   contest: ContestDetail | null;
@@ -60,7 +60,7 @@ export function useContestProblemSelection({
       id: p.id,
       label: p.label,
       title: p.title,
-      isSolved: myRank?.problems?.[p.id]?.status === "AC",
+      isSolved: p.userStatus === "AC" || myRank?.problems?.[p.problemId]?.status === "AC" || myRank?.problems?.[p.id]?.status === "AC",
     }));
   }, [contest?.problems, myRank]);
 

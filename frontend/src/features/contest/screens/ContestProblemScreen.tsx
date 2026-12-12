@@ -2,7 +2,7 @@ import { useEffect, useMemo } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useContestNavigationGuard } from "@/features/contest/hooks/useContestNavigationGuard";
-import { Loading, Button } from "@carbon/react";
+import { SkeletonBlock, Button } from "@/shared/ui/kit";
 import { useAuth } from "@/features/auth/contexts/AuthContext";
 import { useContest } from "@/features/contest/contexts/ContestContext";
 import { isContestEnded } from "@/core/entities/contest.entity";
@@ -10,8 +10,8 @@ import { useContestProblemSelection } from "@/features/contest/hooks/useContestP
 
 // Components
 import { useCodingRuntimeNavigator } from "@/features/contest/hooks/useCodingRuntimeNavigator";
-import { useJudgeProblemStatuses } from "@/features/problems/contexts/useJudgeQueue";
-import { ProblemFullPageSolve } from "@/features/problems/components/solve/editorview/ProblemFullPageSolve";
+import { useJudgeProblemStatuses, useLatestSubmissionVerdicts } from "@/features/problems/contexts/useJudgeQueue";
+import { CodingAnswerCard } from "../components/coding/CodingAnswerCard";
 import ContestProblemSubmissions from "@/features/contest/components/solver/submissions/ContestProblemSubmissions";
 import {
   getClassroomContestDashboardPath,
@@ -19,7 +19,6 @@ import {
 } from "@/features/contest/domain/contestRoutePolicy";
 import { getClassroomBackPath } from "@/features/contest/domain/contestAdminPaths";
 import "./ContestProblemScreen.scss";
-import { CodingQuestionStepper } from "@/features/contest/components/layout/CodingQuestionStepper";
 
 const ContestProblemScreen = () => {
   const { t } = useTranslation("contest");
@@ -114,8 +113,9 @@ const ContestProblemScreen = () => {
   ]);
 
   const solvedIds = useMemo(() => new Set(problemSelection.problems.filter((p) => p.isSolved).map((p) => p.id)), [problemSelection.problems]);
+  const verdicts = useLatestSubmissionVerdicts();
   const judgeStatuses = useJudgeProblemStatuses();
-  const statementNavigation = useCodingRuntimeNavigator(contest?.problems ?? [], problemSelection.selectedProblemId, solvedIds, problemSelection.selectProblem, judgeStatuses);
+  useCodingRuntimeNavigator(contest?.problems ?? [], problemSelection.selectedProblemId, solvedIds, problemSelection.selectProblem, judgeStatuses, verdicts);
 
   // Check view permissions
   const canView =
@@ -130,7 +130,7 @@ const ContestProblemScreen = () => {
   if (contestLoading) {
     return (
       <div className="contest-problem-page contest-problem-page--loading">
-        <Loading description={t("common:message.loading", "載入競賽題目")} />
+        <SkeletonBlock />
       </div>
     );
   }
@@ -140,7 +140,6 @@ const ContestProblemScreen = () => {
     return (
       <div className="contest-problem-page contest-problem-page--error">
         <h3>{t("error.cannotViewProblem")}</h3>
-        <p>{t("error.problemAccessDenied")}</p>
         <Button
           kind="secondary"
           onClick={() => navigate(fallbackLobbyPath)}
@@ -152,20 +151,19 @@ const ContestProblemScreen = () => {
   }
 
   // Problem loading state
-  if (problemSelection.isProblemLoading || !problemSelection.selectedProblem) {
+  if (problemSelection.isProblemLoading || (!problemSelection.selectedProblem && !problemSelection.error)) {
     return (
       <div className="contest-problem-page contest-problem-page--loading">
-        <Loading description={t("common:message.loading", "載入競賽題目")} />
+        <SkeletonBlock />
       </div>
     );
   }
 
   // Error state
-  if (problemSelection.error) {
+  if (problemSelection.error || !problemSelection.selectedProblem) {
     return (
       <div className="contest-problem-page contest-problem-page--error">
         <h3>{t("error.loadProblemFailed")}</h3>
-        <p>{problemSelection.error}</p>
         <Button
           kind="secondary"
           onClick={() => navigate(fallbackLobbyPath)}
@@ -178,15 +176,14 @@ const ContestProblemScreen = () => {
 
   return (
     <div className="contest-problem-page">
-      <ProblemFullPageSolve
-        statementNavigation={statementNavigation}
+      <CodingAnswerCard
+        points={contest?.problems.find(item => item.id === problemSelection.selectedProblemId)?.maxScore}
         key={problemSelection.selectedProblemId} // Reset state when problem changes
         problem={problemSelection.selectedProblem}
         problemLabel={problemSelection.selectedProblemLabel}
         contestId={contestId!}
         disableCopy={contest?.cheatDetectionEnabled}
         submissionDisabled={isSubmissionDisabled}
-        statementFooter={<CodingQuestionStepper />}
         renderSubmissions={() => (
           <ContestProblemSubmissions
             contestId={contestId!}

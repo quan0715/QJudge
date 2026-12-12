@@ -1,14 +1,11 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import {
-  SkeletonText,
-  Pagination,
-  InlineNotification,
-} from "@carbon/react";
+import { ChevronLeft, ChevronRight } from "@carbon/icons-react";
+import { Button, Select, SkeletonLine } from "@/shared/ui/kit";
 import { useContestSubmissions } from "@/features/contest/hooks/useContestSubmissions";
 import { useAuth } from "@/features/auth/contexts/AuthContext";
-import { SubmissionDetailModal, SubmissionTable, type SubmissionRow } from "@/features/submissions/components";
-// Styles loaded via globals.scss (Sass Partials)
+import { SubmissionDetailModal, SubmissionTable } from "@/features/submissions/components";
+import styles from "./ContestProblemSubmissions.module.scss";
 
 interface ContestProblemSubmissionsProps {
   contestId: string;
@@ -31,13 +28,7 @@ const ContestProblemSubmissions: React.FC<ContestProblemSubmissionsProps> = ({
   emptyState,
 }) => {
   const { t } = useTranslation("contest");
-  const skeletonWidths = [
-    "3.75rem",
-    "2.5rem",
-    "3.125rem",
-    "3.75rem",
-    "5rem",
-  ];
+  const { t: history } = useTranslation("contest", { keyPrefix: "studentWorkspace.coding.history" });
   const [page, setPage] = React.useState(1);
   const [pageSize, setPageSize] = React.useState(20);
   const [selectedSubmissionId, setSelectedSubmissionId] = React.useState<string | null>(null);
@@ -56,87 +47,46 @@ const ContestProblemSubmissions: React.FC<ContestProblemSubmissionsProps> = ({
 
   const submissions = data?.results || [];
 
-  // Modal state
-  const handleViewSubmission = (id: string) => {
-    setSelectedSubmissionId(id);
-  };
+  const pageCount = Math.ceil((data?.count ?? 0) / pageSize);
 
-  const handleCloseModal = () => {
-    setSelectedSubmissionId(null);
-  };
-
-  // Map submissions to SubmissionRow format for SubmissionTable
-  const submissionRows: SubmissionRow[] = submissions.map((sub) => {
-    const submission = sub as {
-      id: string | number;
-      status: string;
-      language?: string | null;
-      score?: number | null;
-      execTime?: number | null;
-      createdAt?: string | null;
-    };
-    return {
-      id: submission.id.toString(),
-      status: submission.status,
-      language: submission.language || "",
-      score: submission.score ?? 0,
-      exec_time: submission.execTime ?? 0,
-      created_at: submission.createdAt || "",
-      canView: true,
-    };
-  });
-
-  // Loading skeleton
   if (isLoading && submissions.length === 0) {
     return (
-      <div className="contest-problem-submissions">
-        <div className="contest-problem-submissions__skeleton">
-          {Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className="contest-problem-submissions__skeleton-row">
-              <SkeletonText width={skeletonWidths[0]} />
-              <SkeletonText width={skeletonWidths[1]} />
-              <SkeletonText width={skeletonWidths[2]} />
-              <SkeletonText width={skeletonWidths[3]} />
-              <SkeletonText width={skeletonWidths[4]} />
-            </div>
-          ))}
-        </div>
+      <div className={styles.loading} aria-busy="true">
+        <SkeletonLine />
+        <SkeletonLine width="90%" />
+        <SkeletonLine width="96%" />
       </div>
     );
   }
 
   return (
-    <div className="contest-problem-submissions">
+    <div className={styles.history}>
       {isError ? (
-        <InlineNotification kind="error" title={t("dashboard.submissionsLoadFailed", "無法載入提交紀錄")} subtitle={error.message} hideCloseButton />
+        <p className={styles.message} role="alert">{t("dashboard.submissionsLoadFailed", "無法載入提交紀錄")} {error.message}</p>
       ) : submissions.length === 0 ? (
-        emptyState ?? <InlineNotification
-          kind="info"
-          title="尚無繳交記錄"
-          subtitle="提交答案後，記錄將顯示在此處"
-          lowContrast
-          hideCloseButton
-        />
+        emptyState ?? <p className={styles.message}>{history("empty")}</p>
       ) : (
-        <SubmissionTable
-          submissions={submissionRows}
-          onViewDetails={handleViewSubmission}
-          showProblem={false}
-          showUser={false}
-          showScore={true}
-          showId={false}
-          showActions={false}
-        />
+        <SubmissionTable submissions={submissions} onViewDetails={setSelectedSubmissionId} />
       )}
 
-      {(data?.count ?? 0) > 20 && <Pagination
-        page={page} pageSize={pageSize} pageSizes={[20, 50, 100]} totalItems={data?.count ?? 0}
-        onChange={({ page: nextPage, pageSize: nextSize }) => { setPage(nextPage); setPageSize(nextSize); }}
-      />}
+      {(data?.count ?? 0) > 20 && (
+        <div className={styles.pages}>
+          <Select label={history("pageSize")} hideLabel value={String(pageSize)}
+            options={[20, 50, 100].map(size => ({ value: String(size), label: String(size) }))}
+            onChange={value => { setPageSize(Number(value)); setPage(1); }} />
+          <Button kind="ghost" size="sm" aria-label={history("previous")} disabled={page <= 1} onClick={() => setPage(page - 1)}>
+            <ChevronLeft size={16} />
+          </Button>
+          <span>{page} / {pageCount}</span>
+          <Button kind="ghost" size="sm" aria-label={history("next")} disabled={page >= pageCount} onClick={() => setPage(page + 1)}>
+            <ChevronRight size={16} />
+          </Button>
+        </div>
+      )}
       <SubmissionDetailModal
         submissionId={selectedSubmissionId}
         isOpen={!!selectedSubmissionId}
-        onClose={handleCloseModal}
+        onClose={() => setSelectedSubmissionId(null)}
       />
     </div>
   );

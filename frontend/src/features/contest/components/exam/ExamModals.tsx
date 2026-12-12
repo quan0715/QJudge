@@ -1,13 +1,12 @@
 import React from "react";
-import { Modal } from "@carbon/react";
+import { Dialog, DialogAction, DialogBar, DialogBody, DialogFooter, DialogTitle } from "@/shared/ui/kit";
 import { CheckmarkFilled, ScreenOff, VideoOff } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
-import { ModalAlertContent } from "./ModalAlertContent";
 import {
   isSensorRecoverableByModal,
   type ExamSensorSource,
 } from "@/features/contest/domain/examSensorStatus";
-import styles from "./ModalAlertContent.module.scss";
+import styles from "./ExamModals.module.scss";
 
 interface ExamModalsProps {
   showUnlockNotification: boolean;
@@ -35,10 +34,6 @@ export const ExamModals: React.FC<ExamModalsProps> = ({
   onWebcamReacquire,
 }) => {
   const { t } = useTranslation("contest");
-  const withButtonTestId = (testId: string, label: React.ReactNode) => (
-    <span data-testid={testId}>{label}</span>
-  );
-
   const activeSource = isSensorRecoverableByModal(recoverySource)
     ? recoverySource
     : null;
@@ -51,128 +46,102 @@ export const ExamModals: React.FC<ExamModalsProps> = ({
 
   return (
     <>
-      {/* Local sensor warning; the Worker is the only policy authority. */}
-      <Modal
-        data-testid="exam-recovery-modal"
-        open={showSensorWarning}
-        modalHeading={
-          recoverySource === "multiple_displays"
+      {showSensorWarning && (
+        <Notice
+          testId="exam-recovery-modal"
+          title={recoverySource === "multiple_displays"
             ? t("exam.multiDisplayRecoveryTitle", "偵測到多螢幕")
+            : recoverySource === "mouse_leave" ? t("exam.mouseLeaveRecoveryTitle") : t("exam.fullscreenRecoveryTitle")}
+          description={recoverySource === "multiple_displays"
+            ? t("exam.multiDisplaySensorWarning", "偵測到多螢幕，請回到單一顯示器。")
             : recoverySource === "mouse_leave"
-            ? t("exam.mouseLeaveRecoveryTitle")
-            : t("exam.fullscreenRecoveryTitle")
-        }
-        primaryButtonText={withButtonTestId(
-          "exam-recovery-confirm-btn",
-          recoverySource === "fullscreen"
-            ? t("exam.returnToFullscreen")
-            : t("exam.iUnderstand")
-        )}
-        primaryButtonDisabled={recoverySource !== "fullscreen"}
-        onRequestSubmit={recoverySource === "fullscreen" ? onRecoverFullscreen : undefined}
-        onRequestClose={recoverySource === "fullscreen" ? onRecoverFullscreen : undefined}
-        preventCloseOnClickOutside
-        danger
-        size="sm"
-      >
-        <div className={styles.recoveryWrapper}>
-          <p className={styles.recoveryText}>
-            {recoverySource === "multiple_displays"
-              ? t("exam.multiDisplaySensorWarning", "偵測到多螢幕，請回到單一顯示器。")
-              : recoverySource === "mouse_leave"
-                ? t("exam.mouseLeaveSensorWarning", "偵測到游標離開考試視窗，請回到考試頁面。")
-                : t("exam.fullscreenSensorWarning", "請回到全螢幕模式繼續作答。")}
-          </p>
-          <p className={styles.recoveryHint}>{t("exam.stayInExamPage")}</p>
-        </div>
-      </Modal>
-
-      {/* Unlock Notification Modal */}
-      <Modal
-        data-testid="exam-unlock-modal"
-        open={showUnlockNotification}
-        modalHeading={t("exam.unlocked")}
-        primaryButtonText={withButtonTestId("exam-unlock-continue-btn", t("exam.continueExam"))}
-        onRequestSubmit={onUnlockContinue}
-        onRequestClose={onUnlockContinue}
-        preventCloseOnClickOutside
-        size="sm"
-      >
-        <ModalAlertContent
-          icon={<CheckmarkFilled size={40} style={{ color: "var(--cds-support-success)" }} />}
-          variant="success"
-          title={t("exam.examUnlockedTitle")}
+              ? t("exam.mouseLeaveSensorWarning", "偵測到游標離開考試視窗，請回到考試頁面。")
+              : t("exam.fullscreenSensorWarning", "請回到全螢幕模式繼續作答。")}
+          hint={t("exam.stayInExamPage")}
+          buttonId="exam-recovery-confirm-btn"
+          action={recoverySource === "fullscreen" ? t("exam.returnToFullscreen") : t("exam.iUnderstand")}
+          disabled={recoverySource !== "fullscreen"}
+          onAction={recoverySource === "fullscreen" ? onRecoverFullscreen : undefined}
+          allowEscape
+        />
+      )}
+      {showUnlockNotification && (
+        <Notice
+          testId="exam-unlock-modal"
+          title={t("exam.unlocked")}
+          icon={<CheckmarkFilled size={20} />}
+          heading={t("exam.examUnlockedTitle")}
           description={t("exam.examUnlockedDesc")}
-          descriptionPrimary
-        >
-          <div className={styles.infoBox} style={{ textAlign: "left" }}>
-            <p className={styles.infoBoxText}>{t("exam.followRulesReminder")}</p>
-          </div>
-        </ModalAlertContent>
-      </Modal>
-
-      {/* Screen Share Recovery Modal */}
-      <Modal
-        data-testid="exam-screen-share-modal"
-        open={showScreenShareRecovery}
-        modalHeading={t("exam.screenShareLostTitle")}
-        primaryButtonText={withButtonTestId(
-          "exam-screen-share-reshare-btn",
-          isRequestingScreenShare
-            ? t("exam.requestingScreenShare")
-            : t("exam.reshareScreen")
-        )}
-        primaryButtonDisabled={isRequestingScreenShare}
-        onRequestSubmit={onScreenShareReacquire}
-        preventCloseOnClickOutside
-        danger
-        size="sm"
-      >
-        <ModalAlertContent
-          icon={<ScreenOff size={40} style={{ color: "var(--cds-support-error)" }} />}
-          variant="error"
-          title={t("exam.screenShareLostHeading")}
+          hint={t("exam.followRulesReminder")}
+          buttonId="exam-unlock-continue-btn"
+          action={t("exam.continueExam")}
+          onAction={onUnlockContinue}
+          allowEscape
+          success
+        />
+      )}
+      {showScreenShareRecovery && (
+        <Notice
+          testId="exam-screen-share-modal"
+          title={t("exam.screenShareLostTitle")}
+          icon={<ScreenOff size={20} />}
+          heading={t("exam.screenShareLostHeading")}
           description={t("exam.screenShareLostDesc")}
-        >
-          <div className={styles.warningBox}>
-            <p className={styles.warningBoxText}>
-              {t("exam.screenShareSensorWarning", "請重新分享螢幕以恢復監考來源。")}
-            </p>
-          </div>
-        </ModalAlertContent>
-      </Modal>
-
-      {/* Webcam Recovery Modal */}
-      <Modal
-        data-testid="exam-webcam-recovery-modal"
-        open={showWebcamRecovery}
-        modalHeading={t("exam.webcamLostTitle", "Webcam 連線中斷")}
-        primaryButtonText={withButtonTestId(
-          "exam-webcam-recovery-btn",
-          isRequestingWebcam
-            ? t("exam.requestingWebcam", "正在請求 Webcam…")
-            : t("exam.reauthorizeWebcam", "重新授權 Webcam")
-        )}
-        primaryButtonDisabled={isRequestingWebcam}
-        onRequestSubmit={onWebcamReacquire}
-        preventCloseOnClickOutside
-        danger
-        size="sm"
-      >
-        <ModalAlertContent
-          icon={<VideoOff size={40} style={{ color: "var(--cds-support-error)" }} />}
-          variant="error"
-          title={t("exam.webcamLostHeading", "Webcam 已停止運作")}
+          hint={t("exam.screenShareSensorWarning", "請重新分享螢幕以恢復監考來源。")}
+          buttonId="exam-screen-share-reshare-btn"
+          action={isRequestingScreenShare ? t("exam.requestingScreenShare") : t("exam.reshareScreen")}
+          disabled={isRequestingScreenShare}
+          onAction={onScreenShareReacquire}
+        />
+      )}
+      {showWebcamRecovery && (
+        <Notice
+          testId="exam-webcam-recovery-modal"
+          title={t("exam.webcamLostTitle", "Webcam 連線中斷")}
+          icon={<VideoOff size={20} />}
+          heading={t("exam.webcamLostHeading", "Webcam 已停止運作")}
           description={t("exam.webcamLostDesc", "系統偵測到 Webcam 連線中斷，請確認攝影機未被其他程式佔用。")}
-        >
-          <div className={styles.warningBox}>
-            <p className={styles.warningBoxText}>
-              {t("exam.webcamSensorWarning", "請重新授權 Webcam 以恢復監考來源。")}
-            </p>
-          </div>
-        </ModalAlertContent>
-      </Modal>
-
+          hint={t("exam.webcamSensorWarning", "請重新授權 Webcam 以恢復監考來源。")}
+          buttonId="exam-webcam-recovery-btn"
+          action={isRequestingWebcam ? t("exam.requestingWebcam", "正在請求 Webcam…") : t("exam.reauthorizeWebcam", "重新授權 Webcam")}
+          disabled={isRequestingWebcam}
+          onAction={onWebcamReacquire}
+        />
+      )}
     </>
   );
 };
+
+interface NoticeProps {
+  testId: string;
+  title: string;
+  heading?: string;
+  icon?: React.ReactNode;
+  description: string;
+  hint: string;
+  buttonId: string;
+  action: string;
+  onAction?: () => void;
+  disabled?: boolean;
+  allowEscape?: boolean;
+  success?: boolean;
+}
+
+function Notice({ testId, title, heading, icon, description, hint, buttonId, action, onAction, disabled, allowEscape, success }: NoticeProps) {
+  return (
+    <Dialog open testId={testId} size="sm" preventCloseOnClickOutside
+      onClose={() => { if (allowEscape && !disabled) onAction?.(); }}>
+      <DialogBar><DialogTitle>{title}</DialogTitle></DialogBar>
+      <DialogBody className={styles.content}>
+        {heading && <h3 className={success ? styles.success : styles.danger}>{icon}{heading}</h3>}
+        <p>{description}</p>
+        <p className={styles.hint}>{hint}</p>
+      </DialogBody>
+      <DialogFooter>
+        <DialogAction data-testid={buttonId} kind={success ? "primary" : "danger"} disabled={disabled} onClick={onAction}>
+          {action}
+        </DialogAction>
+      </DialogFooter>
+    </Dialog>
+  );
+}

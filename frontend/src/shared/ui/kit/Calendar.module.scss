@@ -1,3 +1,6 @@
+@use "../../../styles/focus";
+@use "../../../styles/arrange";
+
 .calendar {
   display: grid;
   gap: var(--qj-space-2);
@@ -6,9 +9,7 @@
 }
 
 .head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+  @include arrange.row($justify: space-between);
 }
 
 .title {
@@ -17,9 +18,7 @@
 }
 
 .nav {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  @include arrange.inline-row($justify: center);
   width: 32px;
   height: 32px;
   color: var(--qj-text-secondary);
@@ -33,10 +32,7 @@
     background: var(--qj-surface-hover);
   }
 
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: -2px;
-  }
+  @include focus.ring(-2px);
 }
 
 .grid {
@@ -97,8 +93,5 @@
     background: var(--qj-brand-soft);
   }
 
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: -2px;
-  }
+  @include focus.ring(-2px);
 }

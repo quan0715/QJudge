@@ -9,7 +9,7 @@ import { ExamStartSequence } from "@/features/contest/screens/precheck/ExamStart
 function Fixture() {
   const [starts, setStarts] = useState(0);
   return <ThemeProvider><ContentLanguageProvider>
-    <ExamStartSequence title="Demo" coding={false} starting={starts > 0} onStart={() => setStarts(n => n + 1)} />
+    <ExamStartSequence title="Demo" coding={new URLSearchParams(location.search).has("coding")} starting={starts > 0} onStart={() => setStarts(n => n + 1)} />
     <output data-testid="starts">{starts}</output>
   </ContentLanguageProvider></ThemeProvider>;
 }

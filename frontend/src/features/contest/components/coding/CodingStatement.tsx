@@ -1,0 +1,61 @@
+import { PanelBar } from "@/shared/ui/kit";
+import { useTranslation } from "react-i18next";
+import type { CodingProblemDetail } from "@/core/entities/problem.entity";
+import MarkdownRenderer from "@/shared/ui/markdown/MarkdownRenderer";
+import { SampleIO } from "./SampleIO";
+import styles from "./CodingAnswerCard.module.scss";
+
+const SECTIONS = ["description", "inputDescription", "outputDescription", "hint"] as const;
+
+interface StatementProps {
+  problem: CodingProblemDetail;
+  problemLabel: string;
+  disableCopy?: boolean;
+  points?: number;
+  preview?: boolean;
+}
+
+export function CodingStatement({ problem, problemLabel, disableCopy, points, preview }: StatementProps) {
+  const { t } = useTranslation("problem");
+  const { t: contest } = useTranslation("contest");
+  const blockCopy = (event: React.SyntheticEvent) => {
+    if (disableCopy) event.preventDefault();
+  };
+  const limits = [
+    t("difficulty." + problem.difficulty),
+    problem.timeLimit && problem.timeLimit + " ms",
+    problem.memoryLimit && problem.memoryLimit + " MB",
+  ].filter(Boolean);
+  const samples = problem.testCases?.filter((tc) => tc.isSample && !tc.isHidden) ?? [];
+  return (
+    <>
+      <PanelBar inset="content" className={styles.limits}>
+        {limits.map(item => <span key={String(item)}>{item}</span>)}
+        {preview && <span className={styles.preview}>{contest("studentWorkspace.preview", "預覽")}</span>}
+        {points != null && <span className={styles.points}>{contest("studentWorkspace.points", "{{points}} 分", { points })}</span>}
+      </PanelBar>
+      <article className={styles.statement} data-protected={disableCopy || undefined} onCopy={blockCopy} onContextMenu={blockCopy}>
+        <h2 className={styles.heading}><span className={styles.label}>{problemLabel}</span>{problem.title}</h2>
+        {SECTIONS.map((key) => problem[key] && (
+          <section key={key} className={styles.section}>
+            {key !== "description" && <h3 className={styles.sectionLabel}>{t("section." + key)}</h3>}
+            <MarkdownRenderer enableMath enableHighlight className={styles.markdown}>{problem[key]!}</MarkdownRenderer>
+          </section>
+        ))}
+        {samples.map((tc, i) => (
+          <section key={i} className={styles.section}>
+            <h3 className={styles.sectionLabel}>{t("section.sampleTestCases")} {i + 1}</h3>
+            <SampleIO input={tc.input} output={tc.output} />
+            {tc.explanation && <MarkdownRenderer enableMath className={styles.markdown}>{tc.explanation}</MarkdownRenderer>}
+          </section>
+        ))}
+        {(["requiredKeywords", "forbiddenKeywords"] as const).map((key) => !!problem[key]?.length && (
+          <section key={key} className={styles.section}>
+            <h3 className={styles.sectionLabel}>{t("section." + key)}</h3>
+            <code className={styles.keywords}>{problem[key]!.join(", ")}</code>
+          </section>
+        ))}
+      </article>
+    </>
+  );
+}
