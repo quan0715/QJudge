@@ -240,9 +240,7 @@ $ease-out: cubic-bezier(0.2, 0, 0, 1);
 }
 
 .rowMeta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 12px;
+  @include arrange.wrap(4px 12px);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
   color: var(--qj-text-muted);
@@ -271,10 +269,7 @@ $ease-out: cubic-bezier(0.2, 0, 0, 1);
 }
 
 .listLegend {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 24px;
+  @include arrange.wrap(8px 24px, $align: center);
   padding: 0 16px 12px;
 
   > :last-child {

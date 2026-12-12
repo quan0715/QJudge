@@ -1,3 +1,4 @@
+@use "../../../../styles/arrange";
 @use "@carbon/react/scss/spacing";
 @use "@carbon/react/scss/type";
 
@@ -12,9 +13,7 @@
     animation: none;
   }
   header > span {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
+    @include arrange.inline-row(0.35rem);
   }
   .edu-entry-demo__mobile {
     display: none;

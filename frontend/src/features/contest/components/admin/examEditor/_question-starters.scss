@@ -1,3 +1,4 @@
+@use "../../../../../styles/focus";
 @use "../../../../../styles/arrange";
 
 @mixin sheet($card-width, $grid-gap, $card-padding) {
@@ -49,10 +50,7 @@
       border-color: var(--qj-border-strong);
     }
 
-    &:focus-visible {
-      outline: 2px solid var(--qj-focus);
-      outline-offset: 1px;
-    }
+    @include focus.ring(1px);
   }
 
   .starterIcon {

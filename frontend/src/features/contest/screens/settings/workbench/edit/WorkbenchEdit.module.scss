@@ -1,3 +1,4 @@
+@use "../../../../../../styles/focus";
 @use "../../../../../../styles/arrange";
 @use "../../../../components/admin/examEditor/question-starters";
 @use "../../../../components/admin/examEditor/editor-canvas";
@@ -69,10 +70,7 @@
     cursor: default;
   }
 
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: 1px;
-  }
+  @include focus.ring(1px);
 }
 
 /* Sections & quiet inline editorial headers */
@@ -87,10 +85,7 @@
 }
 
 .sectionHead {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 10px;
+  @include arrange.wrap(4px 10px, $align: baseline);
 }
 
 .field h2 {
@@ -189,10 +184,7 @@
     background: var(--qj-surface-muted);
   }
 
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: 1px;
-  }
+  @include focus.ring(1px);
 }
 
 .lockedSave {
@@ -283,10 +275,7 @@
     background: var(--qj-surface-hover);
   }
 
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: -2px;
-  }
+  @include focus.ring(-2px);
 }
 
 .childNum {
@@ -391,10 +380,7 @@
     background: var(--qj-surface-hover);
   }
 
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: -2px;
-  }
+  @include focus.ring(-2px);
 }
 
 .checkItemLabel {

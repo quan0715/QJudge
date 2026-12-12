@@ -1,3 +1,4 @@
+@use "../../../../../../styles/focus";
 @use "../../../../../../styles/arrange";
 @use "grades";
 
@@ -80,10 +81,7 @@ $rank-width-narrow: 56px;
       color: var(--qj-surface);
     }
 
-    &:focus-visible {
-      outline: 2px solid var(--qj-focus);
-      outline-offset: -2px;
-    }
+    @include focus.ring(-2px);
   }
 }
 

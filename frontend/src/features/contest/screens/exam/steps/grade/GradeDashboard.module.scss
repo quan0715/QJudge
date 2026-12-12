@@ -1,3 +1,4 @@
+@use "../../../../../../styles/focus";
 @use "../dashboard-table";
 @use "../../../../../../styles/arrange";
 @use "../overview/entryColors" as entry;
@@ -45,10 +46,7 @@
 }
 
 .summaryStats {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--qj-space-3) var(--qj-space-5);
+  @include arrange.wrap(var(--qj-space-3) var(--qj-space-5), $align: baseline);
   padding-bottom: var(--qj-space-3);
   border-bottom: 1px solid var(--qj-border);
 }
@@ -85,10 +83,7 @@
     background: var(--qj-surface-hover);
   }
 
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: -1px;
-  }
+  @include focus.ring(-1px);
 
   @media (max-width: 640px) {
     grid-template-columns: minmax(0, 1fr) 84px 64px;
@@ -244,10 +239,7 @@
     cursor: default;
   }
 
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: -1px;
-  }
+  @include focus.ring(-1px);
 }
 
 .legendMain {
@@ -479,10 +471,7 @@
     cursor: not-allowed;
   }
 
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: -2px;
-  }
+  @include focus.ring(-2px);
 }
 
 .actionMain {
@@ -557,10 +546,7 @@
       font-weight: 500;
     }
 
-    &:focus-visible {
-      outline: 2px solid var(--qj-focus);
-      outline-offset: -2px;
-    }
+    @include focus.ring(-2px);
   }
 }
 
@@ -584,10 +570,7 @@
     background: var(--qj-surface-hover);
   }
 
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: 1px;
-  }
+  @include focus.ring(1px);
 }
 
 .panelBody {
@@ -644,10 +627,7 @@
     background: var(--qj-surface-hover);
   }
 
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: -2px;
-  }
+  @include focus.ring(-2px);
 }
 
 .cardHead {
@@ -723,10 +703,7 @@
 }
 
 .appealToolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--qj-space-2);
+  @include arrange.wrap(var(--qj-space-2), $align: center);
   padding: var(--qj-space-3) var(--qj-space-6);
   border-bottom: 1px solid var(--qj-border);
 }
@@ -754,10 +731,7 @@
     color: var(--qj-surface);
   }
 
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: 1px;
-  }
+  @include focus.ring(1px);
 }
 
 .appealTableWrap {
@@ -792,10 +766,7 @@
     text-decoration: underline;
   }
 
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: 2px;
-  }
+  @include focus.ring(2px);
 }
 
 .appealQuestionCell {
@@ -843,10 +814,7 @@
     text-decoration: underline;
   }
 
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: 2px;
-  }
+  @include focus.ring(2px);
 }
 
 .appealEmpty {

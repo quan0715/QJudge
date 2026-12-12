@@ -1,3 +1,4 @@
+@use "./arrange";
 @use "sass:list";
 @use "@carbon/colors";
 @use "@carbon/layout";
@@ -484,9 +485,7 @@
 }
 
 .markdown-body .keyword-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: layout.$spacing-03;
+  @include arrange.wrap(layout.$spacing-03);
 }
 
 .markdown-body .keyword-tag {

@@ -7,10 +7,7 @@
 }
 
 .lineText {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 6px;
+  @include arrange.wrap(6px, $align: baseline);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
   color: var(--qj-text-secondary);

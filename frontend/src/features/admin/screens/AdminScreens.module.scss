@@ -156,9 +156,7 @@
 }
 
 .versionActions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: layout.$spacing-03;
+  @include arrange.wrap(layout.$spacing-03);
 }
 
 // Keep short values intact; TableContainer owns horizontal scrolling on narrow screens.

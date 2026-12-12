@@ -1,3 +1,4 @@
+@use "../../../styles/focus";
 @use "../../../styles/arrange";
 
 .calendar {
@@ -31,10 +32,7 @@
     background: var(--qj-surface-hover);
   }
 
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: -2px;
-  }
+  @include focus.ring(-2px);
 }
 
 .grid {
@@ -95,8 +93,5 @@
     background: var(--qj-brand-soft);
   }
 
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: -2px;
-  }
+  @include focus.ring(-2px);
 }

@@ -1,3 +1,4 @@
+@use "../../../../styles/focus";
 @use "../../../../styles/arrange";
 @use "@carbon/layout";
 @use "@carbon/type";
@@ -28,9 +29,7 @@
 .line { flex: 1; height: 1px; background: var(--cds-border-subtle); }
 .noticeText { @include type.type-style("helper-text-01"); }
 .pendingFileList {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
+  @include arrange.wrap(0.4rem);
   min-width: 0;
 }
 
@@ -193,10 +192,7 @@
   text-underline-offset: 3px;
   cursor: pointer;
 
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: 2px;
-  }
+  @include focus.ring(2px);
 }
 
 .flushInput {

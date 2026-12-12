@@ -1,3 +1,4 @@
+@use "../../../../styles/focus";
 @use "../../../../styles/arrange";
 @use "./exam-nav";
 @use "../../../../styles/workspace-nav" as nav;
@@ -59,10 +60,7 @@ $fold-ease: cubic-bezier(0.2, 0, 0.38, 0.9);
     color: var(--qj-text);
   }
 
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: -2px;
-  }
+  @include focus.ring(-2px);
 }
 
 @include nav.sidebar-arrow;
@@ -140,10 +138,7 @@ $fold-ease: cubic-bezier(0.2, 0, 0.38, 0.9);
     transform: translate(0, 0);
   }
 
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: -2px;
-  }
+  @include focus.ring(-2px);
 
   &[aria-current="page"] {
     background: transparent;

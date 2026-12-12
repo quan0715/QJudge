@@ -1,12 +1,13 @@
+@use "../../../../styles/arrange";
+@use "../../../../styles/focus";
+
 .field {
   display: grid;
   gap: var(--qj-space-2);
 }
 
 .lead {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--qj-space-1) var(--qj-space-4);
+  @include arrange.wrap(var(--qj-space-1) var(--qj-space-4));
   align-items: center;
   min-width: 0;
 }
@@ -38,10 +39,7 @@
     background: var(--qj-surface-hover);
   }
 
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: -2px;
-  }
+  @include focus.ring(-2px);
 }
 
 .preview {

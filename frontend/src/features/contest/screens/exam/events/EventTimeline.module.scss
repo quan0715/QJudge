@@ -1,3 +1,4 @@
+@use "../../../../../styles/focus";
 @use "../../../../../styles/arrange";
 
 // Exam events: one row style wherever they are listed, one dialog for their detail.
@@ -63,10 +64,7 @@
     background: var(--qj-surface-hover);
   }
 
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: -2px;
-  }
+  @include focus.ring(-2px);
 
   &[data-penalized="true"] .name {
     font-weight: 500;
@@ -207,9 +205,7 @@
 }
 
 .sectionHead {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--qj-space-1) var(--qj-space-3);
+  @include arrange.wrap(var(--qj-space-1) var(--qj-space-3));
   align-items: baseline;
   justify-content: space-between;
 }
@@ -251,10 +247,7 @@
     background: var(--qj-brand-soft);
   }
 
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: -2px;
-  }
+  @include focus.ring(-2px);
 }
 
 .slice {
@@ -263,9 +256,7 @@
 }
 
 .sliceHead {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--qj-space-3);
+  @include arrange.wrap(var(--qj-space-3));
   align-items: baseline;
   margin: 0;
   font-size: 13px;

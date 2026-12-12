@@ -1,3 +1,5 @@
+@use "../../../styles/focus";
+@use "../../../styles/arrange";
 @use "./tokens" as tokens;
 
 $ease: cubic-bezier(0.2, 0.7, 0.2, 1);
@@ -90,10 +92,7 @@ $ease: cubic-bezier(0.2, 0.7, 0.2, 1);
     background-size: 100% 1px;
   }
 
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: 2px;
-  }
+  @include focus.ring(2px);
 
   &:disabled {
     opacity: 0.5;
@@ -121,9 +120,7 @@ $ease: cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
 .action {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--qj-space-4);
+  @include arrange.inline-row(var(--qj-space-4));
   margin-inline-start: auto;
   padding: 0 18px 0 var(--qj-space-5);
   border: 0;
@@ -148,10 +145,7 @@ $ease: cubic-bezier(0.2, 0.7, 0.2, 1);
     filter: brightness(1.08);
   }
 
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: -4px;
-  }
+  @include focus.ring(-4px);
 
   &:disabled {
     opacity: 0.4;

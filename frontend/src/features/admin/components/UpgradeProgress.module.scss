@@ -7,9 +7,7 @@
 }
 
 .header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
+  @include arrange.wrap($align: baseline);
   justify-content: space-between;
   gap: layout.$spacing-03;
 }
@@ -38,9 +36,7 @@
 }
 
 .logActions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: layout.$spacing-03;
+  @include arrange.wrap(layout.$spacing-03);
 }
 
 // Long log lines wrap so the page itself never scrolls sideways.

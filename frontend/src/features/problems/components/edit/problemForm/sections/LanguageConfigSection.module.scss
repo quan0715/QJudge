@@ -42,9 +42,7 @@
 }
 
 .keywordTags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: layout.$spacing-03;
+  @include arrange.wrap(layout.$spacing-03);
   min-height: layout.$spacing-07;
 }
 

@@ -29,10 +29,7 @@
   // ============================================================================
 
   &__badges {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: $spacing-03;
+    @include arrange.wrap($spacing-03, $align: center);
   }
 
   // ============================================================================
@@ -40,9 +37,7 @@
   // ============================================================================
 
   &__limits {
-    display: flex;
-    flex-wrap: wrap;
-    gap: $spacing-05;
+    @include arrange.wrap($spacing-05);
     padding-top: $spacing-03;
     border-top: 1px solid var(--cds-border-subtle);
   }

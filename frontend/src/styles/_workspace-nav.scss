@@ -1,3 +1,4 @@
+@use "./focus";
 @use "./arrange";
 
 @mixin drawer-close {
@@ -18,10 +19,7 @@
       color: var(--qj-text);
     }
 
-    &:focus-visible {
-      outline: 2px solid var(--qj-focus);
-      outline-offset: -2px;
-    }
+    @include focus.ring(-2px);
   }
 }
 
@@ -90,10 +88,7 @@
 
   @include current-row($exam-step);
 
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: -2px;
-  }
+  @include focus.ring(-2px);
 
   svg {
     flex: none;
@@ -136,10 +131,7 @@
     }
   }
 
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: -2px;
-  }
+  @include focus.ring(-2px);
 
   svg {
     flex: none;
@@ -158,10 +150,7 @@
     transform: translate(0, 0);
   }
 
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: -2px;
-  }
+  @include focus.ring(-2px);
 }
 
 @mixin sidebar-tool($inline-padding) {

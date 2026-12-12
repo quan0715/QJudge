@@ -1,7 +1,7 @@
+@use "../../../styles/arrange";
+
 .toolbar {
-  display: flex;
-  align-items: center;
-  gap: var(--qj-space-3);
+  @include arrange.row(var(--qj-space-3));
   margin-bottom: var(--qj-space-3);
 }
 
@@ -76,10 +76,7 @@
 }
 
 .editIdentity {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--qj-space-2);
+  @include arrange.wrap(var(--qj-space-2), $align: baseline);
   min-width: 0;
   overflow-wrap: anywhere;
 }

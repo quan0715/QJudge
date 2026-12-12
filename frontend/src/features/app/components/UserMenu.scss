@@ -1,3 +1,4 @@
+@use "../../../styles/focus";
 @use "../../../styles/arrange";
 @use "@carbon/layout";
 @use "@carbon/type";
@@ -25,10 +26,7 @@
     background-color: var(--cds-layer-hover);
   }
 
-  &:focus-visible {
-    outline: 2px solid var(--cds-focus);
-    outline-offset: -2px;
-  }
+  @include focus.ring(-2px, $color: var(--cds-focus));
 
   &--active {
     background-color: var(--cds-layer-selected-01);
@@ -103,10 +101,7 @@
     }
   }
 
-  &:focus-visible {
-    outline: 2px solid var(--cds-focus);
-    outline-offset: -2px;
-  }
+  @include focus.ring(-2px, $color: var(--cds-focus));
 
   &--danger {
     color: var(--cds-text-error);

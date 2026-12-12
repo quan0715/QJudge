@@ -34,10 +34,7 @@
 }
 
 .auth-consent-user {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: $spacing-02 $spacing-03;
+  @include arrange.wrap($spacing-02 $spacing-03, $align: baseline);
   margin: 0;
   word-break: break-word;
 }

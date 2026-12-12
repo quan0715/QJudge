@@ -1,3 +1,4 @@
+@use "../../../../styles/focus";
 @use "../../../../styles/arrange";
 
 .section {
@@ -60,10 +61,7 @@
     color: var(--qj-text);
   }
 
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: 1px;
-  }
+  @include focus.ring(1px);
 }
 
 .groups {

@@ -1,3 +1,4 @@
+@use "../../../../../../../styles/focus";
 @use "../../../students/student-summary";
 @use "../../../../../../../styles/arrange";
 
@@ -27,10 +28,7 @@ $gap: var(--qj-space-3);
 button.window {
   cursor: pointer;
 
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: 2px;
-  }
+  @include focus.ring(2px);
 }
 
 .window[aria-pressed="true"] {
@@ -201,10 +199,7 @@ button.window {
     cursor: default;
   }
 
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: -2px;
-  }
+  @include focus.ring(-2px);
 
   svg {
     fill: currentColor;
@@ -435,9 +430,7 @@ button.window {
 }
 
 .bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  @include arrange.wrap($align: center);
   justify-content: space-between;
   gap: var(--qj-space-3);
   box-sizing: content-box;

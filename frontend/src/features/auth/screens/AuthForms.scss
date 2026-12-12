@@ -182,7 +182,5 @@
 }
 
 .auth-recovery-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: $spacing-04 $spacing-05;
+  @include arrange.wrap($spacing-04 $spacing-05);
 }

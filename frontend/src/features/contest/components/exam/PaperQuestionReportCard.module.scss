@@ -88,9 +88,7 @@
 }
 
 .answerColumns {
-  display: flex;
-  flex-wrap: wrap;
-  gap: layout.$spacing-06;
+  @include arrange.wrap(layout.$spacing-06);
 }
 
 .answerColumn {

@@ -13,6 +13,13 @@
   gap: $gap;
 }
 
+@mixin wrap($gap: null, $align: null) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: $align;
+  gap: $gap;
+}
+
 @mixin stack($gap: null, $align: null, $justify: null) {
   display: flex;
   flex-direction: column;

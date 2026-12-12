@@ -45,9 +45,7 @@ $outcome-fills: grades.$outcome-fills;
 }
 
 .legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 16px;
+  @include arrange.wrap(6px 16px);
   @include arrange.unstyled-list;
   font-size: 12px;
   color: var(--qj-text-muted);

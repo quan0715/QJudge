@@ -1,9 +1,8 @@
+@use "../../../styles/arrange";
 @use "@carbon/layout";
 
 .embedded {
-  display: flex;
-  flex-direction: column;
-  gap: layout.$spacing-05;
+  @include arrange.stack(layout.$spacing-05);
   min-width: 0;
 }
 

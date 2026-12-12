@@ -93,9 +93,7 @@
 }
 
 .badgeRow {
-  display: flex;
-  flex-wrap: wrap;
-  gap: layout.$spacing-03;
+  @include arrange.wrap(layout.$spacing-03);
   margin-bottom: layout.$spacing-04;
 }
 
@@ -134,9 +132,7 @@
 }
 
 .metadataRow {
-  display: flex;
-  flex-wrap: wrap;
-  gap: layout.$spacing-06;
+  @include arrange.wrap(layout.$spacing-06);
   @include type.type-style("label-01");
 
   .heroDark & { color: rgba(255, 255, 255, 0.75); }
@@ -149,9 +145,7 @@
 }
 
 .actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: layout.$spacing-03;
+  @include arrange.wrap(layout.$spacing-03);
   margin-top: layout.$spacing-05;
 }
 

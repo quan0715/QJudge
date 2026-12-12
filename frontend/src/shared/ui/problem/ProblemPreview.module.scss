@@ -144,9 +144,7 @@
 }
 
 .keywordTags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: layout.$spacing-03;
+  @include arrange.wrap(layout.$spacing-03);
   
   code {
     @include type.type-style("code-01");

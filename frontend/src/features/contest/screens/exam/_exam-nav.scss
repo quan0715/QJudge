@@ -1,3 +1,4 @@
+@use "../../../../styles/focus";
 @use "../../../../styles/arrange";
 
 @mixin cover-links($mobile: false) {
@@ -28,10 +29,7 @@
       }
     }
 
-    &:focus-visible {
-      outline: 2px solid var(--qj-focus);
-      outline-offset: 2px;
-    }
+    @include focus.ring(2px);
 
     > svg {
       flex: none;
@@ -84,10 +82,7 @@
       }
     }
 
-    &:focus-visible {
-      outline: 2px solid var(--qj-focus);
-      outline-offset: 2px;
-    }
+    @include focus.ring(2px);
 
     > span {
       @include arrange.truncate;

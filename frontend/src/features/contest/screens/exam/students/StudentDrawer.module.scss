@@ -1,3 +1,4 @@
+@use "../../../../../styles/focus";
 @use "./student-summary";
 @use "../../../../../styles/arrange";
 
@@ -334,10 +335,7 @@ $rail: clamp(300px, 26vw, 380px);
       font-weight: 600;
     }
 
-    &:focus-visible {
-      outline: 2px solid var(--qj-focus);
-      outline-offset: -2px;
-    }
+    @include focus.ring(-2px);
   }
 }
 
@@ -354,10 +352,7 @@ $rail: clamp(300px, 26vw, 380px);
 }
 
 .questionHead {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--qj-space-2) var(--qj-space-4);
+  @include arrange.wrap(var(--qj-space-2) var(--qj-space-4), $align: baseline);
   color: var(--qj-text-secondary);
   font-size: 12px;
 }
@@ -452,7 +447,5 @@ $rail: clamp(300px, 26vw, 380px);
 }
 
 .actionButtons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--qj-space-2);
+  @include arrange.wrap(var(--qj-space-2));
 }

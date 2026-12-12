@@ -1,3 +1,4 @@
+@use "../../../../../../styles/focus";
 @use "../../../../../../styles/arrange";
 
 .meta {
@@ -36,9 +37,7 @@
 
 /* The paper's counts at the window's size, so the two read as one kind of figure. */
 .paperFigures {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
+  @include arrange.wrap($align: baseline);
   margin: 0;
   line-height: 1.1;
 }
@@ -88,10 +87,7 @@
     background: var(--qj-surface-hover);
   }
 
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: -2px;
-  }
+  @include focus.ring(-2px);
 
   &[data-uncounted] .questionScore {
     color: var(--qj-text-muted);
@@ -144,10 +140,7 @@
     color: var(--qj-text);
   }
 
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: 2px;
-  }
+  @include focus.ring(2px);
 }
 
 .window {
@@ -268,9 +261,7 @@
 
 /* Short choices read as words; the picked one turns brand blue and underlined. */
 .segments {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--qj-space-1) var(--qj-space-4);
+  @include arrange.wrap(var(--qj-space-1) var(--qj-space-4));
 
   button {
     max-width: 100%;
@@ -293,10 +284,7 @@
       border-bottom-color: var(--qj-brand);
     }
 
-    &:focus-visible {
-      outline: 2px solid var(--qj-focus);
-      outline-offset: 2px;
-    }
+    @include focus.ring(2px);
   }
 }
 

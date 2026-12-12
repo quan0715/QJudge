@@ -1,3 +1,6 @@
+@use "../../../../../../styles/arrange";
+@use "../../../../../../styles/focus";
+
 .schedule {
   display: grid;
   gap: var(--qj-space-4);
@@ -11,9 +14,7 @@
 
 /* The window in the folded block's figures; each part is plain text that underlines on hover. */
 .line {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--qj-space-1) var(--qj-space-3);
+  @include arrange.wrap(var(--qj-space-1) var(--qj-space-3));
   align-items: baseline;
   font-family: var(--qj-font-numeral);
   font-size: 34px;
@@ -51,10 +52,7 @@
     border-bottom-color: var(--qj-brand);
   }
 
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: 2px;
-  }
+  @include focus.ring(2px);
 }
 
 .dateField {

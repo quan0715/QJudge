@@ -1,3 +1,6 @@
+@use "../../../../../../styles/arrange";
+@use "../../../../../../styles/focus";
+
 .page {
   display: flex;
   flex-direction: column;
@@ -49,17 +52,11 @@
     background: var(--qj-surface-hover);
   }
 
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: -2px;
-  }
+  @include focus.ring(-2px);
 }
 
 .stage {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--qj-space-1) var(--qj-space-3);
+  @include arrange.wrap(var(--qj-space-1) var(--qj-space-3), $align: baseline);
   margin: 0;
   padding: var(--qj-space-5) 0 var(--qj-space-4);
   border-bottom: 1px solid var(--qj-border);
@@ -84,10 +81,7 @@
   border: 0;
   cursor: pointer;
 
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: 2px;
-  }
+  @include focus.ring(2px);
 }
 
 .headerLink {
@@ -105,10 +99,7 @@
     background: var(--qj-surface-hover);
   }
 
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: -2px;
-  }
+  @include focus.ring(-2px);
 }
 
 .stageDetail {
@@ -125,10 +116,7 @@
 
 /* The stage and what can be done from it share one line. */
 .stageRow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--qj-space-1) var(--qj-space-6);
+  @include arrange.wrap(var(--qj-space-1) var(--qj-space-6), $align: baseline);
   border-bottom: 1px solid var(--qj-border);
 
   .stage {
@@ -173,10 +161,7 @@
     opacity: 0.6;
   }
 
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: 2px;
-  }
+  @include focus.ring(2px);
 }
 
 .timingChange {

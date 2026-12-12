@@ -1,3 +1,4 @@
+@use "../../../../styles/focus";
 @use "../../../../styles/arrange";
 
 /* Flat click-to-edit Markdown surface (no rest box around content) */
@@ -62,10 +63,7 @@
     color: var(--qj-text);
   }
 
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: 1px;
-  }
+  @include focus.ring(1px);
 }
 
 @media (hover: hover) and (pointer: fine) {

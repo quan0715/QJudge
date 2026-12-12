@@ -1,3 +1,4 @@
+@use "../../../styles/arrange";
 @use "@carbon/layout";
 @use "@carbon/type";
 .diffContainer {
@@ -68,9 +69,7 @@
 }
 
 .lineNumber {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
+  @include arrange.row($justify: flex-end);
   padding-right: layout.$spacing-04;
   color: var(--cds-text-helper);
   background-color: var(--cds-layer-02);
