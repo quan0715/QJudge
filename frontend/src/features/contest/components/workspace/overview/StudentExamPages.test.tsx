@@ -134,14 +134,15 @@ beforeEach(() => {
 describe("StudentExamHome", () => {
   it("gives the notes and the time before the exam, as one page without a sidebar", () => {
     data();
-    showHome(contest());
+    const examQuestionsCount = 137; // Distinct from any localized clock or date field.
+    showHome(contest({ examQuestionsCount }));
     expect(screen.getByRole("heading", { level: 1, name: "期中考" })).toBeVisible();
     expect(screen.getByText("未開始")).toBeVisible();
     expect(screen.getByRole("link", { name: "返回課程" })).toHaveAttribute("href", "/classrooms/c1");
     expect(screen.getByText("不可交談", { exact: false })).toBeVisible();
     expect(screen.getByText("2 小時")).toBeVisible();
     expect(screen.getByText("1d 02:00:00")).toBeVisible();
-    expect(screen.queryByText(/12/)).toBeNull();
+    expect(screen.queryByText(String(examQuestionsCount), { exact: false })).toBeNull();
     expect(screen.queryByRole("navigation", { name: "考試導覽" })).toBeNull();
   });
 
