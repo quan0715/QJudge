@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { useEditorTheme } from "@/shared/ui/editor/useEditorTheme";
 import { Select } from "@/shared/ui/kit";
 import { useUserPreferences } from "@/features/auth/hooks/useUserPreferences";
 import { useLanguageSetting } from "./ExamSettings";
@@ -10,6 +11,7 @@ const sizes = (values: number[]) => values.map((value) => ({ value: String(value
 export function ExamSettingsPanel() {
   const { t } = useTranslation("contest");
   const { editorFontSize, editorTabSize, updateEditorSettings } = useUserPreferences();
+  const { editorTheme, setEditorTheme } = useEditorTheme();
   const language = useLanguageSetting();
   return (
     <div className={styles.settings}>
@@ -21,6 +23,15 @@ export function ExamSettingsPanel() {
           onChange={language.onChange}
         />
       )}
+      <Select<"light" | "dark">
+        label={t("studentWorkspace.coding.editorTheme", "編輯器主題")}
+        options={[
+          { value: "light", label: t("common:theme.light", "淺色") },
+          { value: "dark", label: t("common:theme.dark", "深色") },
+        ]}
+        value={editorTheme}
+        onChange={setEditorTheme}
+      />
       <Select
         label={t("studentWorkspace.fontSize", "字級")}
         options={sizes([12, 14, 16, 18, 20, 24])}

@@ -2,7 +2,21 @@
   "studentWorkspace": {
     "coding": {
       "code": "コードエディター",
+      "editorTheme": "エディターのテーマ",
       "history": {
+        "detail": "提出の詳細",
+        "close": "閉じる",
+        "denied": "この提出を表示する権限がありません。",
+        "failed": "提出を読み込めません",
+        "copied": "コピーしました",
+        "copy": "コードをコピー",
+        "memory": "メモリ使用量",
+        "code": "コード",
+        "results": "テスト結果",
+        "judging": "採点中",
+        "noResults": "テスト結果はありません",
+        "all": "すべて表示",
+        "failedOnly": "不合格のみ",
         "status": "状態",
         "language": "言語",
         "score": "得点",
