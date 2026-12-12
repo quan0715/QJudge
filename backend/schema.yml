@@ -6287,6 +6287,89 @@ paths:
               schema:
                 $ref: '#/components/schemas/ContestDetail'
           description: ''
+  /api/v1/contests/{id}/seat-plan/:
+    get:
+      operationId: v1_contests_seat_plan_retrieve
+      description: ViewSet for contests.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this 考試.
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieJwtAuth: []
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SeatPlan'
+          description: ''
+    put:
+      operationId: v1_contests_seat_plan_update
+      description: ViewSet for contests.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this 考試.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SeatPlanRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SeatPlanRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SeatPlanRequest'
+        required: true
+      security:
+      - cookieJwtAuth: []
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SeatPlan'
+          description: ''
+  /api/v1/contests/{id}/seat-projection/:
+    get:
+      operationId: v1_contests_seat_projection_retrieve
+      description: ViewSet for contests.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this 考試.
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieJwtAuth: []
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SeatPlan'
+          description: ''
   /api/v1/contests/{id}/standings/:
     get:
       operationId: v1_contests_standings_retrieve
@@ -9363,6 +9446,8 @@ components:
           format: date-time
           nullable: true
           title: 結束時間
+        seating_enabled:
+          type: boolean
         attendance_check_enabled:
           type: boolean
           title: 啟用 QR 簽到簽退
@@ -9441,6 +9526,8 @@ components:
           format: date-time
           nullable: true
           title: 結束時間
+        seating_enabled:
+          type: boolean
         attendance_check_enabled:
           type: boolean
           title: 啟用 QR 簽到簽退
@@ -9533,6 +9620,8 @@ components:
 
             * `draft` - Draft
             * `published` - Published
+        seating_enabled:
+          type: boolean
         attendance_check_enabled:
           type: boolean
           title: 啟用 QR 簽到簽退
@@ -9708,6 +9797,8 @@ components:
 
             * `draft` - Draft
             * `published` - Published
+        seating_enabled:
+          type: boolean
         attendance_check_enabled:
           type: boolean
           title: 啟用 QR 簽到簽退
@@ -9782,6 +9873,8 @@ components:
 
             * `draft` - Draft
             * `published` - Published
+        seating_enabled:
+          type: boolean
         attendance_check_enabled:
           type: boolean
           title: 啟用 QR 簽到簽退
@@ -10273,6 +10366,16 @@ components:
           maximum: 2147483647
           minimum: -2147483648
           title: 排序
+    FrontEnum:
+      enum:
+      - left
+      - right
+      - none
+      type: string
+      description: |-
+        * `left` - left
+        * `right` - right
+        * `none` - none
     Language357Enum:
       enum:
       - python
@@ -10700,6 +10803,8 @@ components:
           format: date-time
           nullable: true
           title: 結束時間
+        seating_enabled:
+          type: boolean
         attendance_check_enabled:
           type: boolean
           title: 啟用 QR 簽到簽退
@@ -10785,6 +10890,8 @@ components:
 
             * `draft` - Draft
             * `published` - Published
+        seating_enabled:
+          type: boolean
         attendance_check_enabled:
           type: boolean
           title: 啟用 QR 簽到簽退
@@ -11096,6 +11203,16 @@ components:
           $ref: '#/components/schemas/CategoryEnum'
       required:
       - name
+    RearEnum:
+      enum:
+      - left
+      - right
+      - none
+      type: string
+      description: |-
+        * `left` - left
+        * `right` - right
+        * `none` - none
     RegisterRequest:
       type: object
       description: Serializer for password credential registration.
@@ -11149,6 +11266,82 @@ components:
       required:
       - event_type
       - timestamp
+    SeatDoors:
+      type: object
+      properties:
+        front:
+          $ref: '#/components/schemas/FrontEnum'
+        rear:
+          $ref: '#/components/schemas/RearEnum'
+      required:
+      - front
+      - rear
+    SeatDoorsRequest:
+      type: object
+      properties:
+        front:
+          $ref: '#/components/schemas/FrontEnum'
+        rear:
+          $ref: '#/components/schemas/RearEnum'
+      required:
+      - front
+      - rear
+    SeatPlan:
+      type: object
+      properties:
+        doors:
+          $ref: '#/components/schemas/SeatDoors'
+        version:
+          type: integer
+          minimum: 0
+        grid:
+          type: array
+          items:
+            type: array
+            items:
+              oneOf:
+              - type: string
+                maxLength: 64
+                nullable: true
+              - type: boolean
+                enum:
+                - false
+              nullable: true
+            maxItems: 40
+            minItems: 1
+          maxItems: 40
+          minItems: 1
+      required:
+      - grid
+      - version
+    SeatPlanRequest:
+      type: object
+      properties:
+        doors:
+          $ref: '#/components/schemas/SeatDoorsRequest'
+        version:
+          type: integer
+          minimum: 0
+        grid:
+          type: array
+          items:
+            type: array
+            items:
+              oneOf:
+              - type: string
+                maxLength: 64
+                nullable: true
+              - type: boolean
+                enum:
+                - false
+              nullable: true
+            maxItems: 40
+            minItems: 1
+          maxItems: 40
+          minItems: 1
+      required:
+      - grid
+      - version
     SourceBankInfo:
       type: object
       properties:

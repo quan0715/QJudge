@@ -67,6 +67,7 @@ export function mapContestDto(dto: ContestDto): Contest {
     individualDurationMinutes: dto.individual_duration_minutes,
     deadlineAt: dto.deadline_at,
     status: dto.status || "draft",
+    seatingEnabled: !!dto.seating_enabled,
     attendanceCheckEnabled: !!dto.attendance_check_enabled,
     attendancePhotoPolicy: dto.attendance_photo_policy || "room",
 
@@ -357,6 +358,7 @@ export function mapContestUpdateRequestToDto(
     expected_schedule_revision: request.expectedScheduleRevision,
     individual_duration_minutes: request.individualDurationMinutes,
     status: request.status,
+    seating_enabled: request.seatingEnabled,
     attendance_check_enabled: request.attendanceCheckEnabled,
     attendance_photo_policy: request.attendancePhotoPolicy,
     cheat_detection_enabled: request.cheatDetectionEnabled,

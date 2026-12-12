@@ -70,6 +70,7 @@ export interface ContestParticipant {
   liveMonitoringStatus?: "available" | "unavailable" | "unknown";
   score: number;
   joinedAt: string;
+  checkInState?: "missing" | "pending" | "confirmed" | "not_required";
   // Primary state field
   examStatus: ExamStatusType;
   // Legacy fields removed
@@ -201,6 +202,7 @@ export interface Contest {
   individualDurationMinutes?: number | null;
   deadlineAt?: string | null;
   status: ContestStatus;
+  seatingEnabled?: boolean;
   attendanceCheckEnabled?: boolean;
   attendancePhotoPolicy?: AttendancePhotoPolicy;
   organizer?: string;
@@ -460,6 +462,7 @@ export interface ContestUpdateRequest {
   endTime?: string;
   individualDurationMinutes?: number | null;
   status?: ContestStatus;
+  seatingEnabled?: boolean;
   attendanceCheckEnabled?: boolean;
   attendancePhotoPolicy?: AttendancePhotoPolicy;
   cheatDetectionEnabled?: boolean;

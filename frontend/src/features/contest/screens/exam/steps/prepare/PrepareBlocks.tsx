@@ -5,6 +5,7 @@ import { Button, InlineText } from "@/shared/ui/kit";
 import { MarkdownInput } from "@/shared/ui/markdown";
 import { formatScoreCompact } from "@/shared/utils/scoreFormat";
 import type { IssueKind, PaperTile } from "./prepareModel";
+import { useRequestExamStep } from "../../ExamWorkspaceSlots";
 import { SettingCell } from "./SettingCell";
 import type { PrepareSettings, PublishDraft } from "./usePrepareSettings";
 import styles from "./PrepareBlocks.module.scss";
@@ -89,8 +90,8 @@ type PaperEditorProps = {
 };
 
 /** A quiet text action, such as a way to the tab or workspace that changes something. */
-export function TextAction({ label, onClick }: { label: string; onClick(): void }) {
-  return <button type="button" data-navigation="" className={styles.link} onClick={onClick}>{label}</button>;
+export function TextAction({ label, onClick, disabled }: { label: string; onClick(): void; disabled?: boolean }) {
+  return <button type="button" data-navigation="" disabled={disabled} className={styles.link} onClick={onClick}>{label}</button>;
 }
 
 /** The paper as a list, as a table of contents reads: number, the prompt's first line, and its points or what needs fixing. */
@@ -166,6 +167,7 @@ export function NumberingChoice({ label, draft, settings }: { label: string; dra
 export function VenueCells({ draft, settings }: { draft: PublishDraft; settings: PrepareSettings }) {
   const { t } = useTranslation("contest");
   const set = settings.updateField;
+  const requestStep = useRequestExamStep();
   const hint = (key: string, fallback: string) => t("examWorkspace.publish." + key, fallback);
   return (
     <div className={styles.cells}>
@@ -175,6 +177,12 @@ export function VenueCells({ draft, settings }: { draft: PublishDraft; settings:
       <SettingCell label={t("settings.anticheat.requireWebcam", "要求開啟 Webcam")}
         description={hint("webcamHint", "除了螢幕分享外，同步確認並紀錄學生前鏡頭畫面。")}
         toggle={{ checked: draft.webcamRequired, disabled: !draft.cheatDetectionEnabled, onChange: (checked) => set("webcamRequired", checked, true) }} />
+      <SettingCell label={t("seating.title", "座位表")} description={t("seating.description")}
+        toggle={{ checked: draft.seatingEnabled, onChange: (checked) => set("seatingEnabled", checked, true) }}>
+        {draft.seatingEnabled && <TextAction label={t("seating.edit", "編輯座位表")}
+          disabled={settings.saveStatus === "saving" || settings.erroredFields.includes("seatingEnabled")}
+          onClick={() => requestStep("publish", "seating")} />}
+      </SettingCell>
       <SettingCell label={t("settings.attendanceCheck.label", "QR 簽到簽退")}
         description={hint("attendanceHint", "開啟後，學生須掃描教室投影 QR Code 並拍照簽到，才能開始作答。")}
         toggle={{ checked: draft.attendanceCheckEnabled, onChange: (checked) => set("attendanceCheckEnabled", checked, true) }}>
@@ -208,6 +216,7 @@ export function VenueSummary({ draft }: { draft: PublishDraft }) {
   const settings = [
     { key: "antiCheat", label: t("examWorkspace.prepare.antiCheat", "防作弊監控"), on: draft.cheatDetectionEnabled },
     { key: "webcam", label: t("settings.anticheat.requireWebcam", "要求開啟 Webcam"), on: draft.cheatDetectionEnabled && draft.webcamRequired },
+    { key: "seating", label: t("seating.title", "座位表"), on: draft.seatingEnabled },
     { key: "attendance", label: t("settings.attendanceCheck.label", "QR 簽到簽退"), on: draft.attendanceCheckEnabled, detail: photo },
     { key: "rejoin", label: t("settings.allowMultipleJoins", "允許斷線重入"), on: draft.allowMultipleJoins },
   ];

@@ -1,0 +1,22 @@
+.paint { cursor: crosshair; }
+
+.selection {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--qj-focus);
+  background: color-mix(in srgb, var(--qj-brand) 12%, transparent);
+
+  span {
+    position: absolute;
+    top: 4px;
+    padding: var(--qj-space-1) var(--qj-space-2);
+    border-radius: var(--qj-radius-sm);
+    background: var(--qj-tooltip);
+    color: var(--qj-on-tooltip);
+    font: 12px/1.3 var(--qj-font);
+    width: max-content;
+    max-width: min(88cqw, 16rem);
+    text-align: center;
+  }
+}
