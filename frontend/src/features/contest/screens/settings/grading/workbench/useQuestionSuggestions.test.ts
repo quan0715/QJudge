@@ -12,12 +12,13 @@ const mocks = vi.hoisted(() => ({
     restore: vi.fn(),
     refreshSuggestions: vi.fn(),
     markAnswersSynced: vi.fn(),
-    clear: vi.fn(),
   },
   gradeExamAnswer: vi.fn(),
   refreshSessions: vi.fn(),
   select: vi.fn(),
   runActive: false,
+  listStatus: "ready",
+  sessions: [] as { id: string; metadata: Record<string, unknown> }[],
 }));
 
 vi.mock("../useAiQuestionGrading", () => ({
@@ -26,16 +27,13 @@ vi.mock("../useAiQuestionGrading", () => ({
 }));
 vi.mock("@copilot", () => ({
   useCopilotSessions: () => ({
-    sessions: [],
-    listStatus: "ready",
+    sessions: mocks.sessions,
+    listStatus: mocks.listStatus,
     activeSession: { id: null, status: "idle" },
     refresh: mocks.refreshSessions,
     select: mocks.select,
   }),
   useCopilotRun: () => ({ state: { status: "ready" } }),
-}));
-vi.mock("@/features/ai-tasks/hooks/useTaskSession", () => ({
-  useTaskSession: () => ({ pendingBindSessionId: "", setPendingBindSessionId: vi.fn(), resolving: false }),
 }));
 vi.mock("../../copilotGradingSelectors", () => ({
   selectEffectiveGradingRun: () => (mocks.runActive ? { id: "r", status: "running" } : null),
@@ -59,9 +57,37 @@ beforeEach(() => {
   mocks.ai.refreshSuggestions.mockResolvedValue(undefined);
   mocks.gradeExamAnswer.mockResolvedValue({});
   mocks.runActive = false;
+  mocks.sessions = [];
+  mocks.listStatus = "ready";
 });
 
 describe("useQuestionSuggestions", () => {
+  it("restores the matching task once when the session list is ready", () => {
+    mocks.ai.sessionId = undefined;
+    mocks.listStatus = "loading";
+    const manifest = {
+      schema_version: 1,
+      task_type: "grading.question",
+      context: { contest_id: "c1", question_id: "q1" },
+      created_at: "2026-07-19T00:00:00Z",
+    };
+    mocks.sessions = [{ id: "match", metadata: { task_manifest: manifest } }];
+    const { rerender } = renderHook(() => useQuestionSuggestions("c1", "q1", ROWS));
+    expect(mocks.ai.restore).not.toHaveBeenCalled();
+    mocks.listStatus = "ready";
+    rerender();
+    mocks.sessions = [...mocks.sessions];
+    rerender();
+    expect(mocks.ai.restore).toHaveBeenCalledExactlyOnceWith("match", "c1", "q1", ROWS);
+  });
+
+  it("leaves unmatched questions unbound without starting a task", () => {
+    const { rerender } = renderHook(() => useQuestionSuggestions("c1", "q2", ROWS));
+    rerender();
+    expect(mocks.ai.restore).not.toHaveBeenCalled();
+    expect(mocks.ai.start).not.toHaveBeenCalled();
+  });
+
   it("exposes suggestions of the bound question", () => {
     const { result } = renderHook(() => useQuestionSuggestions("c1", "q1", ROWS));
     expect(result.current.suggestions).toEqual(mocks.ai.resultsByAnswerId);

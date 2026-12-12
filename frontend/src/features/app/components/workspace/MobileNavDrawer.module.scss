@@ -1,3 +1,5 @@
+@use "../../../../styles/workspace-nav" as nav;
+
 .nav {
   display: flex;
   flex-direction: column;
@@ -58,30 +60,7 @@
   font-weight: 500;
 }
 
-.closeBtn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-  width: var(--qj-bar);
-  height: var(--qj-bar);
-  padding: 0;
-  border: 0;
-  border-left: 1px solid var(--qj-border);
-  background: transparent;
-  color: var(--qj-text-secondary);
-  cursor: pointer;
-
-  &:hover {
-    background: var(--qj-surface-hover);
-    color: var(--qj-text);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: -2px;
-  }
-}
+@include nav.drawer-close;
 
 .section {
   display: flex;

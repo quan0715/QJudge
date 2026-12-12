@@ -11,4 +11,16 @@ it("shows partial points, judging and attempts without recalculating rank", () =
   expect(within(row).getByText("30 / 100")).toBeVisible();
   expect(within(row).getByLabelText(/評測中/)).toBeVisible();
   expect(screen.getByText("#4")).toBeVisible();
+  expect(within(row).queryByRole("button")).toBeNull();
+  expect(within(row).queryByRole("link")).toBeNull();
+});
+
+it("shows the supplied problem labels past Z", () => {
+  const problems = ["Z", "AA", "AB"].map((label, index) => ({
+    id: label, problemId: label, label, order: 25 + index, score: 100,
+  }));
+  render(<StudentStandingsTable data={{ contestId: "exam", contestName: "Exam", problems, rows: [] }} />);
+  for (const { label } of problems) {
+    expect(screen.getByRole("columnheader", { name: label })).toBeVisible();
+  }
 });

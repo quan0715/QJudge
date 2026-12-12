@@ -7,7 +7,7 @@ import {
 } from "@carbon/react";
 import { useContestSubmissions } from "@/features/contest/hooks/useContestSubmissions";
 import { useAuth } from "@/features/auth/contexts/AuthContext";
-import { SubmissionDetailModal, SubmissionTable, type SubmissionRow } from "@/features/submissions/components";
+import { SubmissionDetailModal, SubmissionTable } from "@/features/submissions/components";
 // Styles loaded via globals.scss (Sass Partials)
 
 interface ContestProblemSubmissionsProps {
@@ -65,27 +65,6 @@ const ContestProblemSubmissions: React.FC<ContestProblemSubmissionsProps> = ({
     setSelectedSubmissionId(null);
   };
 
-  // Map submissions to SubmissionRow format for SubmissionTable
-  const submissionRows: SubmissionRow[] = submissions.map((sub) => {
-    const submission = sub as {
-      id: string | number;
-      status: string;
-      language?: string | null;
-      score?: number | null;
-      execTime?: number | null;
-      createdAt?: string | null;
-    };
-    return {
-      id: submission.id.toString(),
-      status: submission.status,
-      language: submission.language || "",
-      score: submission.score ?? 0,
-      exec_time: submission.execTime ?? 0,
-      created_at: submission.createdAt || "",
-      canView: true,
-    };
-  });
-
   // Loading skeleton
   if (isLoading && submissions.length === 0) {
     return (
@@ -118,15 +97,7 @@ const ContestProblemSubmissions: React.FC<ContestProblemSubmissionsProps> = ({
           hideCloseButton
         />
       ) : (
-        <SubmissionTable
-          submissions={submissionRows}
-          onViewDetails={handleViewSubmission}
-          showProblem={false}
-          showUser={false}
-          showScore={true}
-          showId={false}
-          showActions={false}
-        />
+        <SubmissionTable submissions={submissions} onViewDetails={handleViewSubmission} />
       )}
 
       {(data?.count ?? 0) > 20 && <Pagination

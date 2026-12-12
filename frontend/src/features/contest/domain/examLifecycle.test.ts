@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { defaultExamStep, examStepPath, examStepStates, isExamStep, legacyAdminStep } from "./examLifecycle";
+import { defaultExamStep, examStepPath, isExamStep, legacyAdminStep } from "./examLifecycle";
 
 const base = {
   status: "published" as const, startMs: 1000, endMs: 2000, resultsPublished: false,
@@ -18,12 +18,6 @@ it.each([
   [{ ...base, contestType: "coding" as const }, 3000, "results"],
 ] as const)("default step %#", (input, now, expected) => {
   expect(defaultExamStep(input, now)).toBe(expected);
-});
-
-it("shows the visited step as current while preserving progress", () => {
-  expect(examStepStates("compose", "grade")).toEqual({
-    compose: "current", publish: "done", proctor: "done", grade: "upcoming", results: "upcoming",
-  });
 });
 
 it.each([

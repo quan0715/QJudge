@@ -4,13 +4,13 @@ import type {
   EvidenceManifestResponse,
   ExamIntegrityBatch,
   ExamIntegrityBatchAck,
-  ExamIntegrityEvidenceDescriptor,
-  ExamIntegrityRecord,
   EvidenceRetainCommand,
   ExamIntegrityRun,
   IntegrityUploadScope,
 } from "@/core/entities/examIntegrity.entity";
 import { httpClient, requestJson } from "@/infrastructure/api/http.client";
+
+import { toWireBatch, toWireDescriptor } from "@/infrastructure/mappers/examIntegrity.mapper";
 
 export interface ExamIntegrityRepository {
   listRuns(contestId: string): Promise<ExamIntegrityRun[]>;
@@ -30,47 +30,6 @@ export interface ExamIntegrityRepository {
     signal?: AbortSignal,
   ): Promise<EvidenceCheckpointResponse>;
 }
-
-const mapDescriptor = (descriptor: ExamIntegrityEvidenceDescriptor) => ({
-  source: descriptor.source,
-  recording_session_id: descriptor.recordingSessionId,
-  chunk_seq: descriptor.chunkSeq,
-  is_init_chunk: descriptor.isInitChunk,
-  start_at_ms: descriptor.startAtMs,
-  end_at_ms: descriptor.endAtMs,
-  byte_size: descriptor.byteSize,
-  codec: descriptor.codec,
-  content_type: descriptor.contentType,
-  sha256: descriptor.sha256,
-  previous_sha256: descriptor.previousSha256,
-  local_descriptor_id: descriptor.localDescriptorId,
-});
-
-const mapRecord = (record: ExamIntegrityRecord) => ({
-  event_id: record.eventId,
-  seq: record.seq,
-  kind: record.kind,
-  event_type: record.eventType,
-  event_schema_version: record.eventSchemaVersion,
-  client_occurred_at_ms: record.clientOccurredAtMs,
-  client_recorded_at_ms: record.clientRecordedAtMs,
-  monotonic_ms: record.monotonicMs,
-  payload: record.payload,
-  evidence_descriptors: record.evidenceDescriptors.map(mapDescriptor),
-});
-
-const mapBatch = (batch: ExamIntegrityBatch) => ({
-  schema_version: batch.schemaVersion,
-  batch_id: batch.batchId,
-  run_id: batch.runId,
-  participant_id: batch.participantId,
-  device_id: batch.deviceId,
-  registry_version: batch.registryVersion,
-  first_seq: batch.firstSeq,
-  last_seq: batch.lastSeq,
-  records: batch.records.map(mapRecord),
-  client_build: batch.clientBuild,
-});
 
 const mapCommand = (command: {
   command_id: string;
@@ -248,7 +207,7 @@ export const examIntegrityRepository: ExamIntegrityRepository = {
         method: "POST",
         body: JSON.stringify({
           ...(uploadScope ? { upload_scope: uploadScope } : {}),
-          observations: mapBatch(batch),
+          observations: toWireBatch(batch),
           evidence: {
             manifests: [],
             completions: [],
@@ -301,7 +260,7 @@ export const examIntegrityRepository: ExamIntegrityRepository = {
           manifests: request.manifests.map((manifest) => ({
             run_id: manifest.runId,
             incident_id: manifest.incidentId,
-            chunks: manifest.chunks.map(mapDescriptor),
+            chunks: manifest.chunks.map(toWireDescriptor),
           })),
           completions: request.completions.map((chunkId) => ({
             chunk_id: chunkId,

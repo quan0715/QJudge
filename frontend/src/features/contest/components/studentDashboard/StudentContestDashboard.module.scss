@@ -2,57 +2,14 @@
 // 此 module 只保留 student dashboard 內部 list / chart / tab content 的局部樣式。
 // 頁面層級 layout、title、metric、time 已改用 @/shared/ui/dashboard 元件。
 
-.headerDescription {
-  margin-top: layout.$spacing-02;
-  color: var(--cds-text-secondary);
-
-  > :first-child {
-    margin-block-start: 0;
-  }
-
-  > :last-child {
-    margin-block-end: 0;
-  }
-}
-
-.tabContent {
-  display: grid;
-  gap: layout.$spacing-05;
-  padding: layout.$spacing-06;
-}
-
 .actionStack,
 .modalStack {
   display: grid;
   gap: layout.$spacing-04;
 }
 
-.actionStackItem {
-  min-width: 0;
-}
-
-.progressTrack {
-  position: relative;
-  block-size: 0.5rem;
-  margin-top: layout.$spacing-04;
-  overflow: hidden;
-  background: var(--cds-layer-accent-01);
-}
-
-.progressFill {
-  block-size: 100%;
-  min-inline-size: 0;
-  background: var(--cds-support-success);
-}
-
 .emptyText {
   color: var(--cds-text-secondary);
-}
-
-.questionList {
-  display: flex;
-  flex-direction: column;
-  gap: layout.$spacing-04;
 }
 
 .errorText {
@@ -83,9 +40,6 @@
 }
 
 @media (max-width: 672px) {
-  .tabContent {
-    padding: layout.$spacing-05;
-  }
 
 }
 

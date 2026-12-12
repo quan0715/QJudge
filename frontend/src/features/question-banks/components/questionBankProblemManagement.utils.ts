@@ -23,11 +23,6 @@ export interface QuestionPreviewMeta {
   passRate: number | null;
 }
 
-export interface ProblemManagementViewState {
-  mode: "gallery" | "split";
-  selectedId: string | null;
-}
-
 export const resolveExamQuestionType = (question: BankQuestion): ExamQuestionType => {
   return resolveExamQuestionTypeFromBankQuestion(question);
 };
@@ -47,12 +42,6 @@ export const extractQuestionTags = (question: BankQuestion): string[] => {
 export const getQuestionTypeToken = (question: BankQuestion): string => {
   if (question.questionType === "coding") return "coding";
   return `exam:${resolveExamQuestionType(question)}`;
-};
-
-export const getQuestionTypeLabel = (token: string): string => {
-  if (token === "coding") return "coding";
-  if (!token.startsWith("exam:")) return token;
-  return token.replace("exam:", "exam/");
 };
 
 const GENERATED_TITLE_PATTERN = /^(test|exam|question)\s*[-_ ]\s*q?\d+$/i;

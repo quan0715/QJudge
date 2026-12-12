@@ -124,7 +124,10 @@ class ExamScoringService:
     def get_questions(self) -> list[QuestionScoreInfo]:
         """All exam questions with score policy info, ordered by display order."""
         if self._questions_cache is None:
-            qs = ExamQuestion.objects.filter(contest=self.contest).order_by('order', 'created_at')
+            qs = ExamQuestion.objects.filter(contest=self.contest).order_by('order', 'created_at').values_list(
+                'id', 'order', 'score', 'score_policy', 'question_type', 'prompt', 'score_policy_config', 'group_id',
+                named=True,
+            )
             self._questions_cache = [
                 QuestionScoreInfo(
                     id=q.id,
@@ -248,7 +251,7 @@ class ExamScoringService:
                          If None, will query DB.
         """
         if answers_map is None:
-            answers = ExamAnswer.objects.filter(participant=participant).select_related('question')
+            answers = ExamAnswer.objects.filter(participant=participant).only('question_id', 'score')
             answers_map = {a.question_id: a for a in answers}
 
         effective_max = self._compute_effective_max()
@@ -333,7 +336,7 @@ class ExamScoringService:
         Compute per-question statistics from a pre-fetched answer list.
 
         Args:
-            answers: list of answer dicts with keys: question_id, score, is_correct, graded_at
+            answers: list of answer dicts with keys: question_id, score, is_correct
 
         Returns:
             {str(question_id): QuestionStats}

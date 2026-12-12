@@ -5,7 +5,6 @@ import type { GradingAnswerRow } from "../gradingTypes";
 import {
   currentWrites,
   deriveBatchState,
-  isUnfinished,
   selectBatchQuestions,
   selectRevertableAnswers,
   type BatchQuestion,
@@ -160,14 +159,6 @@ describe("deriveBatchState", () => {
   it("counts the AI's current writes per question", () => {
     const written = [{ examAnswerId: "a1", questionId: "q1", score: 3, feedback: "" }];
     expect(derive({ written })[0].writtenCount).toBe(1);
-  });
-});
-
-describe("isUnfinished", () => {
-  it("counts finished questions that still have ungraded answers", () => {
-    const state = { status: "completed", ungradedCount: 2 } as BatchQuestionState;
-    expect(isUnfinished(state)).toBe(true);
-    expect(isUnfinished({ ...state, status: "running" })).toBe(false);
   });
 });
 

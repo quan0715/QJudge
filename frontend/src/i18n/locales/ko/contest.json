@@ -711,22 +711,6 @@
       "refresh": "새로고침"
     },
     "mobileTitle": "대회 관리",
-    "nav": {
-      "aiGrading": "AI 채점",
-      "clarifications": "Q&A",
-      "examAiGrading": "AI 채점",
-      "examGrading": "시험 채점",
-      "examManagement": "시험 관리",
-      "examStatistics": "시험 통계",
-      "grading": "채점",
-      "overview": "개요",
-      "problemManagement": "문제 관리",
-      "participants": "참가자",
-      "settings": "설정",
-      "standings": "순위표",
-      "statistics": "통계",
-      "gradingWorkbench": "워크벤치 (Beta)"
-    },
     "title": "관리 대시보드"
   },
   "adminOverview": {
@@ -786,8 +770,7 @@
         "participants": "참가자",
         "questionStats": "답안 분포",
         "standings": "순위표",
-        "submissions": "제출 목록",
-        "scoreMatrix": "성적 개요"
+        "submissions": "제출 목록"
       },
       "eventLog": "이벤트 기록",
       "examStatusSummary": "시험 상태 요약",
@@ -889,128 +872,6 @@
       "personUnit": "명",
       "problemUnit": "문제",
       "time": "시간 진행"
-    },
-    "model": {
-      "attention": {
-        "anomalyCount": "이상 {{count}}회",
-        "connectionInterrupted": "연결이 끊어졌습니다",
-        "examLocked": "시험이 잠겼습니다",
-        "notEntered": "아직 시험에 입장하지 않았습니다"
-      },
-      "common": {
-        "disabled": "비활성화됨",
-        "enabled": "활성화됨",
-        "noData": "아직 데이터 없음",
-        "unset": "미설정"
-      },
-      "contestStatus": {
-        "draft": "초안",
-        "published": "공개됨"
-      },
-      "grading": {
-        "saveFailed": "채점을 저장하지 못했습니다. 다시 시도해 주세요.",
-        "ungradeFailed": "채점을 취소하지 못했습니다. 다시 시도해 주세요.",
-        "noAnswers": "아직 답안 데이터 없음",
-        "noData": "아직 채점 데이터 없음"
-      },
-      "insights": {
-        "examProgress": "시험 진행률",
-        "gradingProgress": "채점 진행률",
-        "priorityEvents": "이상 이벤트"
-      },
-      "kpi": {
-        "onlineStudents": "온라인 학생",
-        "pendingEvents": "처리 대기 이벤트",
-        "started": "시작됨"
-      },
-      "nextActions": {
-        "attention": {
-          "empty": "처리 대기 이상 없음",
-          "hasItems": "학생 {{count}}명 확인 필요",
-          "title": "이상 확인"
-        },
-        "grading": {
-          "afterExam": "시험 후 채점을 시작할 수 있습니다",
-          "progress": "{{percent}}% 채점됨",
-          "title": "채점으로 이동"
-        },
-        "results": {
-          "readyToPublish": "채점 확인 후 공개",
-          "title": "성적 공개"
-        }
-      },
-      "preparation": {
-        "antiCheat": "부정행위 방지 설정",
-        "antiCheatEnabled": "부정행위 방지 모니터링이 활성화되었습니다",
-        "antiCheatOptional": "시험 요구에 따라 활성화할 수 있습니다",
-        "currentStatus": "현재 상태: {{status}}",
-        "participantCount": "참가자 {{count}}명",
-        "participantList": "참가자 명단",
-        "participantsMissing": "아직 참가자 데이터가 없습니다",
-        "publish": "대회 공개",
-        "publishedDescription": "참가자는 권한에 따라 대회에 들어갈 수 있습니다",
-        "rules": "답안 규칙",
-        "rulesMissing": "시험 규칙과 유의사항을 추가할 수 있습니다",
-        "rulesReady": "규칙 안내가 입력되었습니다",
-        "schedule": "시험 시간대",
-        "scheduleMissing": "시작 및 종료 시간이 완전하지 않습니다",
-        "workItemsMissing": "아직 답안 작성 가능한 문항이 없습니다",
-        "workItemsReady": "{{count}}개 문항 설정됨"
-      },
-      "progress": {
-        "current": "현재",
-        "label": "진행률",
-        "start": "시작"
-      },
-      "readiness": {
-        "done": "완료",
-        "missing": "누락",
-        "warning": "확인 필요"
-      },
-      "results": {
-        "published": "공개됨",
-        "unpublished": "미공개"
-      },
-      "status": {
-        "anomaly": "이상",
-        "inProgress": "답안 작성 중",
-        "locked": "잠김",
-        "lockedOffline": "잠김 / 오프라인",
-        "notStarted": "미시작",
-        "offline": "오프라인",
-        "online": "온라인",
-        "submitted": "제출됨"
-      },
-      "summary": {
-        "antiCheat": "부정행위 방지",
-        "gradingAfterExam": "시험 후 채점 데이터가 생성됩니다",
-        "gradingCount": "{{graded}} / {{total}}건",
-        "participants": "참가자",
-        "participantsMissing": "아직 참가자 데이터가 없습니다",
-        "participantsReady": "명단 관리 가능",
-        "results": "성적",
-        "resultsVisible": "참가자가 볼 수 있습니다",
-        "scheduleMissing": "시간 설정 보완 필요",
-        "scheduleReady": "시간 설정 완료",
-        "status": "대회 상태",
-        "statusClosed": "아직 공식 공개되지 않음",
-        "statusOpen": "참가자에게 공개됨",
-        "workItemsMissing": "아직 내용이 생성되지 않음",
-        "workItemsReady": "내용이 생성됨"
-      },
-      "timeline": {
-        "ended": "종료됨",
-        "examEnded": "시험이 종료되었습니다",
-        "notStarted": "시작 전",
-        "remaining": "{{time}} 남음",
-        "running": "진행 중",
-        "startsIn": "{{time}} 후 시작",
-        "timeUnset": "시간 미설정"
-      },
-      "workItems": {
-        "coding": "코딩 문제",
-        "paperExam": "시험 문항"
-      }
     },
     "preparation": {
       "ariaLabel": "대회 준비 개요",
@@ -1256,10 +1117,6 @@
         "subscript": "아래 첨자",
         "theta": "세타"
       }
-    },
-    "modes": {
-      "all": "전체 보기",
-      "single": "한 문항씩 보기"
     },
     "navigation": {
       "answeredProgress": "총 {{total}}문항 중 {{answered}}문항 응답함",
@@ -2001,7 +1858,6 @@
       "progress": "{{done}}/{{total}} 문제 · {{written}}개 기록",
       "stop": "중지",
       "resume": "계속",
-      "fill": "남은 {{count}}개 채점",
       "allWritten": "모두 기록됨",
       "status": {
         "queued": "AI 대기 중",
@@ -2015,9 +1871,7 @@
       "noticeRunning": "AI가 이 문제를 채점하고 있습니다. 완료되면 점수가 한 번에 기록됩니다. 지금 직접 채점한 답안은 AI가 건너뜁니다.",
       "noticeFailed": "이 문제에서 일괄 채점이 중단되었습니다",
       "unitNotSubmitted": "AI가 종료되었지만 이 문제의 점수가 모두 기록되지 않았습니다(교사가 수정한 점수와 충돌했을 수 있습니다). AI 대화를 확인하세요",
-      "noticeIncomplete": "AI가 완료했지만 {{count}}개 답안이 기록되지 않았습니다",
       "finalizeTimeout": "AI가 끝났지만 성적 기록 결과가 돌아오지 않았습니다",
-      "noticeStopped": "AI가 중지되었습니다. 이 문제에 미채점 답안 {{count}}개가 남아 있습니다",
       "noticeAwaitingApproval": "AI가 허용되지 않은 기록을 시도했습니다. AI 사이드바에서 거부한 뒤 계속하세요.",
       "menu": "AI 일괄 채점",
       "revert": "이 문제의 AI 점수 취소",
@@ -2075,19 +1929,6 @@
     "leaderboardOverview": "순위표",
     "loading": "채점 데이터 로드 중...",
     "loadingSubmission": "제출을 불러오는 중...",
-    "matrixCellEmpty": "미응답",
-    "matrixCellGraded": "채점됨: {{score}} / {{max}}",
-    "matrixCellPending": "응답함, 채점 대기 중",
-    "matrixEmpty": "현재 매트릭스 개요를 표시할 데이터가 부족합니다.",
-    "matrixEmptyCount": "미응답 {{count}}",
-    "matrixGradedCount": "채점됨 {{count}}",
-    "matrixLegendEmpty": "미응답",
-    "matrixLegendGraded": "채점됨",
-    "matrixLegendPending": "채점 대기",
-    "matrixOverview": "매트릭스 개요",
-    "matrixPendingCount": "채점 대기 {{count}}",
-    "matrixSummary": "학생 {{students}}명 · 문항 {{questions}}개",
-    "matrixSummaryRow": "합계 (평균)",
     "maxScore": "만점",
     "moreActions": "추가 작업",
     "nextQuestion": "다음 문제",
@@ -2103,9 +1944,6 @@
     "noStudents": "학생 데이터 없음",
     "noSubmissionCode": "코드 내용을 찾을 수 없습니다",
     "noSubmissions": "이 학생은 아직 답안을 제출하지 않았습니다",
-    "objectiveReadonlyHint": "객관식 문항은 자동 채점됩니다. 점수가 이상할 경우 상단의 '객관식 자동 채점' 버튼을 사용하세요.",
-    "objectiveRegradeComplete": "객관식 재채점 완료",
-    "objectiveRegradePartialFail": "객관식 재채점 완료 (일부 실패)",
     "previewQuestionNoAnswers": "{{index}}. · 답안 데이터 없음",
     "previewQuestionSummary": "{{index}}. · {{graded}}/{{total}} 채점됨 · 평균 {{avg}}",
     "previewStudentSummary": "{{name}} · {{graded}}/{{total}} 완료 · {{score}} 점",
@@ -2120,8 +1958,6 @@
     "questionList": "문제 목록",
     "questionPrompt": "문제",
     "referenceAnswer": "참고 답안",
-    "regradeDetail": "업데이트 {{updated}}건, 건너뜀 {{skipped}}건",
-    "regradePartialDetail": "업데이트 {{updated}}건, 실패 {{failed}}건, 건너뜀 {{skipped}}건",
     "save": "저장",
     "saveAndNextStudent": "저장 및 다음 학생",
     "saved": "저장됨",
@@ -2835,24 +2671,11 @@
   },
   "scoreboard": {
     "status": {
-      "partial": "부분 점수",
-      "pending": "채점 중",
-      "pts": "점",
-      "tries": "회 시도",
-      "try": "회 시도"
-    },
-    "table": {
-      "penalty": "페널티",
-      "rank": "순위",
-      "solved": "해결 수",
-      "totalScore": "총점",
-      "user": "참가자"
+      "pts": "점"
     }
   },
   "settings": {
-    "accessControl": "접근 제어",
     "allowMultipleJoins": "여러 번 참가 허용",
-    "allowMultipleJoinsDesc": "학생이 나간 뒤에도 시험에 다시 입장해 기존 답안 진행 상황을 이어갈 수 있게 합니다.",
     "anonymousMode": "익명 모드",
     "anonymousModeHelp": "활성화하면 참가자가 닉네임을 설정할 수 있습니다. 점수판과 제출 목록에 닉네임이 표시됩니다",
     "anticheat": {
@@ -2871,7 +2694,6 @@
       "forceEnable": "강제 활성화",
       "monitoringSources": "모니터링 소스 설정",
       "requireWebcam": "웹캠 필수",
-      "requireWebcamDesc": "응시자는 화면 공유와 함께 웹캠도 켜야 합니다.",
       "screenShare": "화면 모니터링 (Screen)",
       "screenShareDesc": "모니터링 증거로 학생 화면을 캡처합니다",
       "securityDetectors": "부정행위 감지 메커니즘",
@@ -2889,22 +2711,15 @@
     },
     "basicInfo": "기본 정보",
     "confirmDelete": "이 대회를 삭제하시겠습니까? 이 작업은 취소할 수 없습니다!",
-    "confirmDisableExamMode": "이 시험의 부정행위 방지 감독을 비활성화합니다. 계속하시겠습니까?",
-    "confirmEnableExamMode": "응시자는 화면 공유가 가능한 컴퓨터가 필요합니다. 켜시겠습니까?",
     "contestDescription": "대회 설명",
     "contestName": "대회 이름",
     "contestOptions": "대회 설정",
     "contestRules": "대회 규칙",
     "contestStatus": "대회 상태",
     "contestType": "시험 유형",
-    "contestTypeDesc": "시험 유형은 대회를 만들 때 정해지며 이후에는 변경할 수 없습니다.",
     "dangerZone": "위험 영역",
     "deleteContest": "대회 삭제",
-    "deleteDesc": "이 작업은 취소할 수 없습니다. 모든 관련 데이터(제출 기록 및 순위 포함)가 영구적으로 삭제됩니다.",
     "deleteFailed": "삭제 실패",
-    "enableExamMode": "부정행위 방지 감독 활성화",
-    "enableExamModeDesc": "응시자는 화면 공유가 가능한 컴퓨터로 응시해야 하며, 전체 화면·다중 모니터·포인터 이탈을 항상 감지합니다.",
-    "examModeSettings": "부정행위 감지 설정",
     "exportCSV": "CSV 내보내기",
     "exportData": "데이터 내보내기",
     "exportFailed": "내보내기 실패",
@@ -2917,12 +2732,10 @@
     "requiresPassword": "비밀번호 필요",
     "requiresPasswordHelp": "켜면 학생이 참가할 때 비밀번호를 입력해야 합니다",
     "requiresPasswordShort": "비밀번호",
-    "rulesHelperText": "Markdown 구문 지원",
     "saveSettings": "설정 저장",
     "saving": "저장 중...",
     "scoreboardSettings": "점수판 설정",
     "showDuringContest": "대회 중 점수판 표시",
-    "showDuringContestHelp": "참가자가 대회 중 실시간 점수판을 볼 수 있도록 허용",
     "publishCheck": {
       "title": "공개 전 점검",
       "missingAnswer": "{{questions}}번 문제에 정답이 설정되지 않았습니다",
@@ -2933,23 +2746,8 @@
     "title": "대회 설정",
     "updateFailed": "업데이트 실패, 필드를 확인하세요",
     "updated": "설정이 업데이트되었습니다",
-    "paperOptions": "시험지 설정",
-    "questionNumbering": "문항 번호",
-    "questionNumberingHelp": "시험지 전체에 적용됩니다. 펼치면 각 하위 문항에 연속 번호를 부여하고, 펼치지 않으면 대문항과 하위 번호를 사용합니다.",
     "numberingNested": "펼치지 않음: 1(a)., 1(b).",
     "numberingExpanded": "펼침: 1., 2., 3."
-  },
-  "standings": {
-    "icpcRules": "ICPC 규칙: 해결한 문제 수를 우선으로 하고, 다음으로 총 페널티 시간(해결 시간 + 오답당 20분)으로 순위를 결정합니다.",
-    "participant": "참가자",
-    "penalty": "페널티",
-    "rank": "순위",
-    "refresh": "새로고침",
-    "refreshing": "새로고침 중...",
-    "solved": "해결 수",
-    "title": "실시간 순위표",
-    "loadFailed": "순위를 불러오지 못했습니다",
-    "empty": "아직 제출이 없습니다"
   },
   "startTime": "시작 시간",
   "statistics": {
@@ -3141,7 +2939,6 @@
   },
   "submissions": {
     "ac": "정답 (AC)",
-    "all": "전체",
     "allProblems": "모든 문제",
     "allStatus": "모든 상태",
     "ce": "컴파일 오류 (CE)",
@@ -3151,15 +2948,12 @@
     "dateRange6months": "최근 6개월",
     "dateRangeAll": "전체 기록",
     "filterStatus": "상태 필터",
-    "filters": "필터",
     "judging": "채점 중",
     "language": "언어",
-    "mine": "내 것",
     "mle": "메모리 초과 (MLE)",
     "noPermission": "권한 없음",
     "pending": "대기 중",
     "problem": "문제",
-    "problemLabel": "문제",
     "re": "런타임 오류 (RE)",
     "refresh": "새로고침",
     "refreshing": "새로고침 중...",
@@ -3168,9 +2962,7 @@
     "selectProblem": "문제 선택",
     "selectStatus": "상태 선택",
     "status": "상태",
-    "statusLabel": "상태",
     "submittedAt": "제출 시간",
-    "submitter": "제출자",
     "subtitle": "모든 공개 코드 제출 상태와 결과를 확인하세요.",
     "time": "시간",
     "title": "제출 기록",
@@ -3688,31 +3480,5 @@
     "noOptions": "아직 선택지 데이터가 없습니다",
     "scoreDistribution": "점수 분포",
     "noGradedScores": "아직 채점된 점수가 없습니다"
-  },
-  "announcements": {
-    "postFailed": "공지를 게시하지 못했습니다",
-    "deleteConfirm": "이 공지를 삭제할까요?",
-    "delete": "삭제",
-    "cancel": "취소",
-    "deleteFailed": "공지를 삭제하지 못했습니다",
-    "title": "공지",
-    "descriptionStaff": "시험 공지를 게시하고 관리합니다.",
-    "descriptionStudent": "교사가 게시한 시험 소식을 확인하세요.",
-    "loadFailed": "공지를 불러오지 못했습니다",
-    "refreshRetry": "새로 고친 뒤 다시 시도하세요.",
-    "endedNotice": "시험이 종료되었습니다. 공지는 계속 볼 수 있습니다.",
-    "unpublishedNotice": "시험이 아직 공개되지 않아 공지를 추가할 수 없습니다.",
-    "countUnit": "건",
-    "deleteLabel": "공지사항 삭제",
-    "teacher": "교사",
-    "empty": "아직 공지가 없습니다. 새 시험 소식이 여기에 표시됩니다.",
-    "rules": "규칙 안내",
-    "post": "공지 작성",
-    "publish": "게시",
-    "titleLabel": "제목",
-    "titlePlaceholder": "제목 입력…",
-    "contentLabel": "내용",
-    "contentPlaceholder": "내용 입력…",
-    "error": "오류"
   }
 }

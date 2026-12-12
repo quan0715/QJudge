@@ -711,22 +711,6 @@
       "refresh": "再読み込み"
     },
     "mobileTitle": "コンテスト管理",
-    "nav": {
-      "aiGrading": "AI採点",
-      "clarifications": "Q&A",
-      "examAiGrading": "AI採点",
-      "examGrading": "試験採点",
-      "examManagement": "試験管理",
-      "examStatistics": "試験統計",
-      "grading": "採点",
-      "overview": "概要",
-      "problemManagement": "問題管理",
-      "participants": "参加者",
-      "settings": "設定",
-      "standings": "ランキング",
-      "statistics": "統計",
-      "gradingWorkbench": "ワークベンチ (Beta)"
-    },
     "title": "管理ダッシュボード"
   },
   "adminOverview": {
@@ -786,8 +770,7 @@
         "participants": "参加者",
         "questionStats": "回答分布",
         "standings": "ランキング",
-        "submissions": "提出一覧",
-        "scoreMatrix": "成績一覧"
+        "submissions": "提出一覧"
       },
       "eventLog": "イベント記録",
       "examStatusSummary": "試験状態サマリー",
@@ -889,128 +872,6 @@
       "personUnit": "人",
       "problemUnit": "問",
       "time": "時間進捗"
-    },
-    "model": {
-      "attention": {
-        "anomalyCount": "{{count}} 件の異常",
-        "connectionInterrupted": "接続が中断されました",
-        "examLocked": "試験がロックされています",
-        "notEntered": "まだ試験に入っていません"
-      },
-      "common": {
-        "disabled": "無効",
-        "enabled": "有効",
-        "noData": "データなし",
-        "unset": "未設定"
-      },
-      "contestStatus": {
-        "draft": "下書き",
-        "published": "公開済み"
-      },
-      "grading": {
-        "saveFailed": "採点を保存できませんでした。もう一度お試しください。",
-        "ungradeFailed": "採点を取り消せませんでした。もう一度お試しください。",
-        "noAnswers": "回答データはまだありません",
-        "noData": "採点データはまだありません"
-      },
-      "insights": {
-        "examProgress": "試験進捗",
-        "gradingProgress": "採点進捗",
-        "priorityEvents": "異常イベント"
-      },
-      "kpi": {
-        "onlineStudents": "オンライン学生",
-        "pendingEvents": "未対応イベント",
-        "started": "開始済み"
-      },
-      "nextActions": {
-        "attention": {
-          "empty": "未対応の異常はありません",
-          "hasItems": "{{count}} 名の学生を確認してください",
-          "title": "異常を確認"
-        },
-        "grading": {
-          "afterExam": "試験後に採点できます",
-          "progress": "{{percent}}% 採点済み",
-          "title": "採点へ"
-        },
-        "results": {
-          "readyToPublish": "採点確認後に公開",
-          "title": "成績を公開"
-        }
-      },
-      "preparation": {
-        "antiCheat": "不正対策設定",
-        "antiCheatEnabled": "不正対策監視は有効です",
-        "antiCheatOptional": "試験要件に応じて有効化できます",
-        "currentStatus": "現在の状態：{{status}}",
-        "participantCount": "{{count}} 名の参加者",
-        "participantList": "参加者名簿",
-        "participantsMissing": "参加者データがまだありません",
-        "publish": "コンテスト公開",
-        "publishedDescription": "参加者は権限に応じて入れます",
-        "rules": "回答ルール",
-        "rulesMissing": "試験ルールと注意事項を追加できます",
-        "rulesReady": "ルール説明は入力済みです",
-        "schedule": "試験時間帯",
-        "scheduleMissing": "開始・終了時間が未設定です",
-        "workItemsMissing": "回答可能な問題がまだありません",
-        "workItemsReady": "{{count}} 問設定済み"
-      },
-      "progress": {
-        "current": "現在",
-        "label": "進捗",
-        "start": "開始"
-      },
-      "readiness": {
-        "done": "完了",
-        "missing": "不足",
-        "warning": "確認待ち"
-      },
-      "results": {
-        "published": "公開済み",
-        "unpublished": "未公開"
-      },
-      "status": {
-        "anomaly": "異常",
-        "inProgress": "回答中",
-        "locked": "ロック",
-        "lockedOffline": "ロック / オフライン",
-        "notStarted": "未開始",
-        "offline": "オフライン",
-        "online": "オンライン",
-        "submitted": "提出済み"
-      },
-      "summary": {
-        "antiCheat": "不正対策",
-        "gradingAfterExam": "採点データは試験後に生成されます",
-        "gradingCount": "{{graded}} / {{total}} 件",
-        "participants": "参加者",
-        "participantsMissing": "参加者データがまだありません",
-        "participantsReady": "名簿を管理できます",
-        "results": "成績",
-        "resultsVisible": "参加者が閲覧できます",
-        "scheduleMissing": "時間設定の補完が必要です",
-        "scheduleReady": "時間設定は完了しています",
-        "status": "コンテスト状態",
-        "statusClosed": "まだ正式公開されていません",
-        "statusOpen": "参加者に公開済み",
-        "workItemsMissing": "内容はまだ作成されていません",
-        "workItemsReady": "内容は作成済みです"
-      },
-      "timeline": {
-        "ended": "終了",
-        "examEnded": "試験は終了しました",
-        "notStarted": "開始前",
-        "remaining": "残り {{time}}",
-        "running": "進行中",
-        "startsIn": "開始まで {{time}}",
-        "timeUnset": "時間未設定"
-      },
-      "workItems": {
-        "coding": "プログラミング問題",
-        "paperExam": "試験問題"
-      }
     },
     "preparation": {
       "ariaLabel": "コンテスト準備の概要",
@@ -1256,10 +1117,6 @@
         "subscript": "下付き",
         "theta": "シータ"
       }
-    },
-    "modes": {
-      "all": "全問表示",
-      "single": "1問ずつ表示"
     },
     "navigation": {
       "answeredProgress": "{{total}} 問中 {{answered}} 問 解答済み",
@@ -2001,7 +1858,6 @@
       "progress": "{{done}}/{{total}} 問 · {{written}} 件書き込み済み",
       "stop": "停止",
       "resume": "再開",
-      "fill": "残り {{count}} 件を採点",
       "allWritten": "すべて書き込み済み",
       "status": {
         "queued": "AI 待機中",
@@ -2015,9 +1871,7 @@
       "noticeRunning": "AI がこの設問を採点中です。完了時に点数がまとめて書き込まれます。今手動で採点した解答は AI がスキップします。",
       "noticeFailed": "一括採点がこの設問で中断しました",
       "unitNotSubmitted": "AI は終了しましたが、この設問の採点はすべて書き込まれていません（教員の採点と競合している可能性があります）。AI の会話を確認してください",
-      "noticeIncomplete": "AI は完了しましたが、{{count}} 件が書き込まれていません",
       "finalizeTimeout": "AI は終了しましたが、成績の書き込み結果が返ってきませんでした",
-      "noticeStopped": "AI は停止しました。この設問には未採点の解答が {{count}} 件あります",
       "noticeAwaitingApproval": "AI が許可されていない書き込みを試みました。AI サイドバーで拒否してから続行してください。",
       "menu": "AI 一括採点",
       "revert": "この設問の AI 点数を取り消す",
@@ -2075,19 +1929,6 @@
     "leaderboardOverview": "ランキング",
     "loading": "採点データを読み込み中...",
     "loadingSubmission": "提出を読み込み中...",
-    "matrixCellEmpty": "未解答",
-    "matrixCellGraded": "採点済み：{{score}} / {{max}}",
-    "matrixCellPending": "解答済み、採点待ち",
-    "matrixEmpty": "現在、マトリックス概要を表示するためのデータが不足しています。",
-    "matrixEmptyCount": "未解答 {{count}}",
-    "matrixGradedCount": "採点済み {{count}}",
-    "matrixLegendEmpty": "未解答",
-    "matrixLegendGraded": "採点済み",
-    "matrixLegendPending": "採点待ち",
-    "matrixOverview": "マトリックス概要",
-    "matrixPendingCount": "採点待ち {{count}}",
-    "matrixSummary": "学生 {{students}} 名 · 問題 {{questions}} 問",
-    "matrixSummaryRow": "合計（平均）",
     "maxScore": "満点",
     "moreActions": "その他の操作",
     "nextQuestion": "次の問題",
@@ -2103,9 +1944,6 @@
     "noStudents": "学生データがありません",
     "noSubmissionCode": "コード内容が見つかりません",
     "noSubmissions": "この学生はまだ解答を提出していません",
-    "objectiveReadonlyHint": "客観式問題は自動採点されます。スコアに異常がある場合は、上の「客観問題を自動採点」を使用してください。",
-    "objectiveRegradeComplete": "客観問題の再採点が完了しました",
-    "objectiveRegradePartialFail": "客観問題の再採点が完了しました（一部失敗）",
     "previewQuestionNoAnswers": "{{index}}. · 解答データなし",
     "previewQuestionSummary": "{{index}}. · {{graded}}/{{total}} 採点済み · 平均 {{avg}}",
     "previewStudentSummary": "{{name}} · {{graded}}/{{total}} 完了 · {{score}} 点",
@@ -2120,8 +1958,6 @@
     "questionList": "問題リスト",
     "questionPrompt": "問題",
     "referenceAnswer": "参考解答",
-    "regradeDetail": "更新 {{updated}} 件、スキップ {{skipped}} 件",
-    "regradePartialDetail": "更新 {{updated}} 件、失敗 {{failed}} 件、スキップ {{skipped}} 件",
     "save": "保存",
     "saveAndNextStudent": "保存して次の学生へ",
     "saved": "保存済み",
@@ -2835,24 +2671,11 @@
   },
   "scoreboard": {
     "status": {
-      "partial": "部分点",
-      "pending": "判定中",
-      "pts": "點",
-      "tries": "回の試行",
-      "try": "回の試行"
-    },
-    "table": {
-      "penalty": "ペナルティ",
-      "rank": "順位",
-      "solved": "正解数",
-      "totalScore": "合計点",
-      "user": "参加者"
+      "pts": "點"
     }
   },
   "settings": {
-    "accessControl": "アクセス制御",
     "allowMultipleJoins": "複数回の参加を許可",
-    "allowMultipleJoinsDesc": "学生が退出後に試験へ再入場し、既存の解答進捗を引き継げるようにします。",
     "anonymousMode": "匿名モード",
     "anonymousModeHelp": "有効にすると、参加者はニックネームを設定できます。スコアボードと提出リストにニックネームが表示されます",
     "anticheat": {
@@ -2871,7 +2694,6 @@
       "forceEnable": "強制有効",
       "monitoringSources": "監視ソース設定",
       "requireWebcam": "Webカメラを必須にする",
-      "requireWebcamDesc": "受験者は画面共有に加えて Webカメラもオンにする必要があります。",
       "screenShare": "画面共有 (Screen)",
       "screenShareDesc": "監視証拠として学生の画面をキャプチャする",
       "securityDetectors": "不正検知メカニズム",
@@ -2889,22 +2711,15 @@
     },
     "basicInfo": "基本情報",
     "confirmDelete": "このコンテストを削除してもよろしいですか？この操作は元に戻せません！",
-    "confirmDisableExamMode": "この試験の不正対策監視を無効にします。よろしいですか？",
-    "confirmEnableExamMode": "受験者は画面共有ができるパソコンが必要になります。有効にしますか？",
     "contestDescription": "コンテストの説明",
     "contestName": "コンテスト名",
     "contestOptions": "コンテスト設定",
     "contestRules": "コンテストルール",
     "contestStatus": "コンテストステータス",
     "contestType": "試験形式",
-    "contestTypeDesc": "試験形式はコンテスト作成時に決まり、作成後は変更できません。",
     "dangerZone": "危険ゾーン",
     "deleteContest": "コンテストを削除",
-    "deleteDesc": "この操作は元に戻せません。すべての関連データ（提出記録とランキングを含む）が完全に削除されます。",
     "deleteFailed": "削除に失敗しました",
-    "enableExamMode": "不正対策監視を有効化",
-    "enableExamModeDesc": "受験者は画面共有ができるパソコンで受験し、全画面・複数ディスプレイ・ポインターの離脱を常に検出します。",
-    "examModeSettings": "不正検出設定",
     "exportCSV": "CSVをエクスポート",
     "exportData": "データをエクスポート",
     "exportFailed": "エクスポートに失敗しました",
@@ -2917,12 +2732,10 @@
     "requiresPassword": "パスワード必須",
     "requiresPasswordHelp": "有効にすると、学生は参加時にパスワード入力が必要です",
     "requiresPasswordShort": "パスワード",
-    "rulesHelperText": "Markdown構文をサポート",
     "saveSettings": "設定を保存",
     "saving": "保存中...",
     "scoreboardSettings": "スコアボード設定",
     "showDuringContest": "コンテスト中にスコアボードを表示",
-    "showDuringContestHelp": "参加者がコンテスト中にリアルタイムスコアボードを表示できるようにする",
     "publishCheck": {
       "title": "公開前チェック",
       "missingAnswer": "第 {{questions}} 問に正解が設定されていません",
@@ -2933,23 +2746,8 @@
     "title": "コンテスト設定",
     "updateFailed": "更新に失敗しました。フィールドを確認してください",
     "updated": "設定が更新されました",
-    "paperOptions": "試験用紙の設定",
-    "questionNumbering": "問題番号",
-    "questionNumberingHelp": "試験全体に適用します。展開すると各小問に連番を付け、展開しない場合は大問と小問の番号を使います。",
     "numberingNested": "展開しない：1(a).、1(b).",
     "numberingExpanded": "展開する：1.、2.、3."
-  },
-  "standings": {
-    "icpcRules": "ICPCルール：解決した問題数を優先し、次に総ペナルティ時間（解決時間 + 誤答につき20分）で順位を決定します。",
-    "participant": "参加者",
-    "penalty": "ペナルティ",
-    "rank": "順位",
-    "refresh": "更新",
-    "refreshing": "更新中...",
-    "solved": "解決数",
-    "title": "リアルタイム順位表",
-    "loadFailed": "順位表を読み込めませんでした",
-    "empty": "まだ提出がありません"
   },
   "startTime": "開始時刻",
   "statistics": {
@@ -3141,7 +2939,6 @@
   },
   "submissions": {
     "ac": "正解 (AC)",
-    "all": "すべて",
     "allProblems": "すべての問題",
     "allStatus": "すべての状態",
     "ce": "コンパイルエラー (CE)",
@@ -3151,15 +2948,12 @@
     "dateRange6months": "過去6ヶ月",
     "dateRangeAll": "全履歴",
     "filterStatus": "状態でフィルター",
-    "filters": "フィルター",
     "judging": "評価中",
     "language": "言語",
-    "mine": "自分の",
     "mle": "メモリ超過 (MLE)",
     "noPermission": "権限がありません",
     "pending": "待機中",
     "problem": "問題",
-    "problemLabel": "問題",
     "re": "実行時エラー (RE)",
     "refresh": "更新",
     "refreshing": "更新中...",
@@ -3168,9 +2962,7 @@
     "selectProblem": "問題を選択",
     "selectStatus": "状態を選択",
     "status": "状態",
-    "statusLabel": "状態",
     "submittedAt": "提出時間",
-    "submitter": "提出者",
     "subtitle": "すべての公開コード提出状態と結果を確認できます。",
     "time": "時間",
     "title": "提出履歴",
@@ -3688,31 +3480,5 @@
     "noOptions": "選択肢のデータはまだありません",
     "scoreDistribution": "得点分布",
     "noGradedScores": "採点済みスコアはまだありません"
-  },
-  "announcements": {
-    "postFailed": "お知らせを投稿できませんでした",
-    "deleteConfirm": "このお知らせを削除しますか？",
-    "delete": "削除",
-    "cancel": "キャンセル",
-    "deleteFailed": "お知らせを削除できませんでした",
-    "title": "お知らせ",
-    "descriptionStaff": "試験のお知らせを投稿・管理します。",
-    "descriptionStudent": "教員からの試験のお知らせを確認できます。",
-    "loadFailed": "お知らせを読み込めませんでした",
-    "refreshRetry": "画面を更新してもう一度お試しください。",
-    "endedNotice": "試験は終了しました。お知らせは引き続き閲覧できます。",
-    "unpublishedNotice": "試験が未公開のため、お知らせはまだ追加できません。",
-    "countUnit": "件",
-    "deleteLabel": "お知らせを削除",
-    "teacher": "教員",
-    "empty": "お知らせはまだありません。試験の最新情報はここに表示されます。",
-    "rules": "ルール",
-    "post": "お知らせを投稿",
-    "publish": "投稿",
-    "titleLabel": "タイトル",
-    "titlePlaceholder": "タイトルを入力…",
-    "contentLabel": "本文",
-    "contentPlaceholder": "本文を入力…",
-    "error": "エラー"
   }
 }

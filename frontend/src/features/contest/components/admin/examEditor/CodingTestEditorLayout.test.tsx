@@ -136,7 +136,6 @@ describe("CodingTestEditorLayout", () => {
       <CodingTestEditorLayout
         contestId="c1"
         contest={makeContest([])}
-        header={null}
       />,
     );
 
@@ -147,7 +146,7 @@ describe("CodingTestEditorLayout", () => {
   });
 
   it("mounts only the active problem editor and opens the add menu", () => {
-    render(<CodingTestEditorLayout contestId="c1" contest={makeContest(problems)} header={null} />);
+    render(<CodingTestEditorLayout contestId="c1" contest={makeContest(problems)} />);
     const editors = screen.getAllByTestId("embedded-editor");
     expect(editors).toHaveLength(1);
     expect(editors[0]).toHaveAttribute("data-problem", "p1");
@@ -161,14 +160,14 @@ describe("CodingTestEditorLayout", () => {
   });
 
   it("adds a coding problem from the add menu", async () => {
-    render(<CodingTestEditorLayout contestId="c1" contest={makeContest(problems)} header={null} />);
+    render(<CodingTestEditorLayout contestId="c1" contest={makeContest(problems)} />);
     fireEvent.click(screen.getByRole("button", { name: "新增題目" }));
     fireEvent.click(screen.getByRole("menuitem", { name: "程式題" }));
     await waitFor(() => expect(mocks.createContestProblem).toHaveBeenCalledWith("c1", { title: "Hello World" }));
   });
 
   it("opens bank import from the add menu", () => {
-    render(<CodingTestEditorLayout contestId="c1" contest={makeContest(problems)} header={null} />);
+    render(<CodingTestEditorLayout contestId="c1" contest={makeContest(problems)} />);
     fireEvent.click(screen.getByRole("button", { name: "新增題目" }));
     fireEvent.click(screen.getByRole("menuitem", { name: "從題庫匯入…" }));
     expect(screen.getByRole("dialog", { name: "bank import" })).toHaveAttribute("data-category", "coding");
@@ -182,7 +181,7 @@ describe("CodingTestEditorLayout", () => {
       { id: "p5", problemId: "prob5", label: "E", title: "Two", order: 4, maxScore: 100 },
     ];
     mocks.getContest.mockResolvedValue(makeContest(imported));
-    render(<CodingTestEditorLayout contestId="c1" contest={makeContest(problems)} header={null} />);
+    render(<CodingTestEditorLayout contestId="c1" contest={makeContest(problems)} />);
     fireEvent.click(screen.getByRole("button", { name: "新增題目" }));
     fireEvent.click(screen.getByRole("menuitem", { name: "從題庫匯入…" }));
     fireEvent.click(screen.getByRole("button", { name: "mock import" }));
@@ -197,7 +196,7 @@ describe("CodingTestEditorLayout", () => {
   it("asks with the submission count before deleting", async () => {
     const submitted = [{ ...problems[0], submissionCount: 3 }, problems[1]];
     mocks.removeContestProblem.mockResolvedValue(undefined);
-    render(<CodingTestEditorLayout contestId="c1" contest={makeContest(submitted)} header={null} />);
+    render(<CodingTestEditorLayout contestId="c1" contest={makeContest(submitted)} />);
     fireEvent.click(screen.getByRole("button", { name: "mock delete" }));
     const dialog = await screen.findByRole("dialog", { name: "刪除這題" });
     expect(dialog).toHaveTextContent("已有 3 份提交，刪除後會一併移除。");
@@ -208,7 +207,7 @@ describe("CodingTestEditorLayout", () => {
   it("drops unsent edits and selects the next problem after a delete", async () => {
     mocks.removeContestProblem.mockResolvedValue(undefined);
     mocks.getContest.mockResolvedValue(makeContest([problems[0], problems[2]]));
-    render(<CodingTestEditorLayout contestId="c1" contest={makeContest(problems)} header={null} />);
+    render(<CodingTestEditorLayout contestId="c1" contest={makeContest(problems)} />);
     fireEvent.click(screen.getByRole("button", { name: "下一題 B" }));
     fireEvent.click(screen.getByRole("button", { name: "mock delete" }));
     const dialog = await screen.findByRole("dialog", { name: "刪除這題" });
@@ -221,7 +220,7 @@ describe("CodingTestEditorLayout", () => {
   it("selects the previous problem after deleting the last one", async () => {
     mocks.removeContestProblem.mockResolvedValue(undefined);
     mocks.getContest.mockResolvedValue(makeContest([problems[0], problems[1]]));
-    render(<CodingTestEditorLayout contestId="c1" contest={makeContest(problems)} header={null} />);
+    render(<CodingTestEditorLayout contestId="c1" contest={makeContest(problems)} />);
     fireEvent.click(screen.getByRole("button", { name: "下一題 B" }));
     fireEvent.click(screen.getByRole("button", { name: "下一題 C" }));
     fireEvent.click(screen.getByRole("button", { name: "mock delete" }));
@@ -233,7 +232,7 @@ describe("CodingTestEditorLayout", () => {
 
   it("tells the teacher when a delete fails", async () => {
     mocks.removeContestProblem.mockRejectedValue(new Error("boom"));
-    render(<CodingTestEditorLayout contestId="c1" contest={makeContest(problems)} header={null} />);
+    render(<CodingTestEditorLayout contestId="c1" contest={makeContest(problems)} />);
     fireEvent.click(screen.getByRole("button", { name: "mock delete" }));
     const dialog = await screen.findByRole("dialog", { name: "刪除這題" });
     fireEvent.click(within(dialog).getByRole("button", { name: /刪除$/ }));
@@ -245,7 +244,7 @@ describe("CodingTestEditorLayout", () => {
   it("shows list saves in the editor header, not in the list", async () => {
     let finish: () => void = () => {};
     mocks.reorderContestProblems.mockImplementation(() => new Promise<void>((resolve) => { finish = resolve; }));
-    render(<CodingTestEditorLayout contestId="c1" contest={makeContest(problems)} header={null} />);
+    render(<CodingTestEditorLayout contestId="c1" contest={makeContest(problems)} />);
     fireEvent.keyDown(screen.getAllByRole("button", { name: /拖曳排序/ })[0], { key: "ArrowDown" });
     await waitFor(() => expect(screen.getByTestId("embedded-editor")).toHaveAttribute("data-list-status", "saving"), { timeout: 2000 });
     expect(within(screen.getByRole("navigation", { name: "題目" })).queryByRole("status")).toBeNull();
@@ -253,14 +252,14 @@ describe("CodingTestEditorLayout", () => {
   });
 
   it("shows a coding icon on each row", () => {
-    render(<CodingTestEditorLayout contestId="c1" contest={makeContest(problems)} header={null} />);
+    render(<CodingTestEditorLayout contestId="c1" contest={makeContest(problems)} />);
     const row = document.querySelector<HTMLElement>('[data-row-key="p1"]')!;
     expect(row).toHaveTextContent("程式題");
     expect(row.querySelector("svg")).not.toBeNull();
   });
 
   it("lists the problems in the shared question list and saves a move", async () => {
-    render(<CodingTestEditorLayout contestId="c1" contest={makeContest(problems)} header={null} />);
+    render(<CodingTestEditorLayout contestId="c1" contest={makeContest(problems)} />);
 
     const list = screen.getByRole("navigation", { name: "題目" });
     expect(screen.getByText("滿分 300")).toBeVisible();
@@ -280,7 +279,7 @@ describe("CodingTestEditorLayout", () => {
 
   it("shows each problem's score on its row", () => {
     const scored = [problems[0], { ...problems[1], maxScore: 40 }, { ...problems[2], maxScore: undefined }];
-    render(<CodingTestEditorLayout contestId="c1" contest={makeContest(scored)} header={null} />);
+    render(<CodingTestEditorLayout contestId="c1" contest={makeContest(scored)} />);
     const row = (key: string) => document.querySelector<HTMLElement>(`[data-row-key="${key}"]`)!;
     expect(within(row("p2")).getByText("40")).toBeVisible();
     expect(within(row("p3")).getByText("100")).toBeVisible();
@@ -291,7 +290,7 @@ describe("CodingTestEditorLayout", () => {
     const onAttempt = vi.fn();
     render(
       <ExamEditGuard active onAttempt={onAttempt}>
-        <CodingTestEditorLayout contestId="c1" contest={makeContest(problems)} header={null} />
+        <CodingTestEditorLayout contestId="c1" contest={makeContest(problems)} />
       </ExamEditGuard>,
     );
     const add = screen.getByRole("button", { name: "新增題目" });
@@ -304,7 +303,7 @@ describe("CodingTestEditorLayout", () => {
   it("shows the problem list as the sidebar's second level in the exam workspace", () => {
     render(
       <AppShell sidebar={<a href="/prepare">準備</a>}>
-        <CodingTestEditorLayout contestId="c1" contest={makeContest(problems)} header={null} workspace />
+        <CodingTestEditorLayout contestId="c1" contest={makeContest(problems)} />
       </AppShell>,
     );
     const list = screen.getByRole("complementary", { name: "題目" });

@@ -379,8 +379,8 @@ it("opens the question editor from the paper tab", () => {
   expect(requestStep).toHaveBeenCalledWith("compose");
 });
 
-it("picks the paper's numbering on the paper tab", async () => {
-  renderPublish({ ...exam, ...future }, "?tab=paper");
+it("saves the paper numbering after attempts have started", async () => {
+  renderPublish({ ...exam, ...future, hasExamAttempts: true }, "?tab=paper");
   const numbering = within(part("題組題號")).getByRole("radiogroup", { name: "題組題號" });
   expect(numbering).toHaveAccessibleDescription(/題組/);
   expect(within(numbering).getByRole("radio", { name: /沿用題組/ })).toHaveAttribute("aria-checked", "true");
@@ -470,6 +470,12 @@ it("lists a coding exam's problems and opens the editor from one", () => {
   expect(within(panel()).queryByRole("radio")).toBeNull();
   fireEvent.click(within(panel()).getByRole("button", { name: /^BTree/ }));
   expect(requestStep).toHaveBeenCalledWith("compose");
+});
+
+it("saves the webcam requirement from the exam settings", async () => {
+  renderPublish({ ...exam, ...future, cheatDetectionEnabled: true });
+  fireEvent.click(screen.getByRole("switch", { name: "要求開啟 Webcam" }));
+  await waitFor(() => expect(update).toHaveBeenCalledWith("e", { webcamRequired: true }));
 });
 
 it("keeps the webcam switch off while anti-cheat is off", () => {

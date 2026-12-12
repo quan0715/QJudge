@@ -1,3 +1,6 @@
+import { ContestRuntimeNavigatorProvider, useContestRuntimeNavigator } from "../../contexts";
+import { ExamShell } from "@/shared/layout/ExamShell";
+import { ExamQuestionList } from "../layout/ExamQuestionList";
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react";
 import { Theme, Button } from "@carbon/react";
@@ -27,20 +30,54 @@ const sample: OpenAnswerDocument = { version: 1, nodes: [
   { type: "paragraph", children: [{ type: "math", latex: "(x-4)^2+(y+4)^2=32" }] },
   { type: "paragraph", children: [{ type: "text", text: "點選公式即可編輯，按 Enter 完成後繼續書寫。" }] },
 ] };
+function RegisteredQuestions() {
+  const navigator = useContestRuntimeNavigator();
+  return navigator && <ExamQuestionList {...navigator} collapsed={false} />;
+}
+
 function Workbench() {
   const [dashboard, setDashboard] = useState(false);
   const [answers, setAnswers] = useState<Record<string, unknown>>({ "workspace-5": sample });
   const [marked, setMarked] = useState(new Set<string>());
   if (dashboard) return <Theme theme="white"><div style={{padding:32}}><h2>競賽儀表板 · 預覽</h2><Button onClick={() => setDashboard(false)}>返回作答</Button></div></Theme>;
-  return <I18nextProvider i18n={i18n}><Theme theme="white"><div style={{ height: "100dvh" }}>
-    <PaperExamCore overviewLabel="返回競賽儀表板" onSelectOverview={() => setDashboard(true)} workbench items={items} answeredIds={new Set(Object.keys(answers).filter(id => answers[id] !== ""))} markedIds={marked} styles={styles}
-      toolbarLeft={<span className={styles.title}>學科綜合測驗 · 作答預覽</span>}
-      renderItem={(item, index, _mode, footer) => item.kind === "question" && <ExamQuestionCard onBackToDashboard={() => setDashboard(true)} layout="workspace" question={item.data} index={index} answer={answers[item.data.id]} footer={footer}
-        onAnswerChange={(id, value) => setAnswers(prev => ({ ...prev, [id]: value }))}
-        isMarked={marked.has(item.data.id)} onToggleMark={id => setMarked(prev => { const next = new Set(prev); if (next.has(id)) next.delete(id); else next.add(id); return next; })}
-      />}
-    />
-  </div></Theme></I18nextProvider>;
+  return (
+    <I18nextProvider i18n={i18n}>
+      <Theme theme="white">
+        <ContestRuntimeNavigatorProvider>
+          <ExamShell
+            header="學科綜合測驗 · 作答預覽"
+            navigation={<RegisteredQuestions />}
+            navigationCollapsed={false}
+          >
+            <PaperExamCore
+              items={items}
+              answeredIds={new Set(Object.keys(answers).filter(id => answers[id] !== ""))}
+              markedIds={marked}
+              styles={styles}
+              renderItem={(item, index, footer) => item.kind === "question" && (
+                <ExamQuestionCard
+                  onBackToDashboard={() => setDashboard(true)}
+                  layout="workspace"
+                  question={item.data}
+                  index={index}
+                  answer={answers[item.data.id]}
+                  footer={footer}
+                  onAnswerChange={(id, value) => setAnswers(prev => ({ ...prev, [id]: value }))}
+                  isMarked={marked.has(item.data.id)}
+                  onToggleMark={id => setMarked(prev => {
+                    const next = new Set(prev);
+                    if (next.has(id)) next.delete(id);
+                    else next.add(id);
+                    return next;
+                  })}
+                />
+              )}
+            />
+          </ExamShell>
+        </ContestRuntimeNavigatorProvider>
+      </Theme>
+    </I18nextProvider>
+  );
 }
 const meta = { title: "Contest/PaperExamWorkbench", component: Workbench, parameters: { layout: "fullscreen" } } satisfies Meta<typeof Workbench>;
 export default meta;

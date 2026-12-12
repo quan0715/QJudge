@@ -98,30 +98,10 @@ describe("ArtifactPanelProvider", () => {
     expect(listArtifacts).toHaveBeenLastCalledWith({ sessionId: session.id });
   });
 
-  it("does not refresh for reads or grading submissions from completion hints", async () => {
+  it.each(["artifact_read", "submit_grading_unit"])("does not refresh after %s", async (toolName) => {
     const transport = new MemoryCopilotTransport();
     const session = await transport.createSession();
-    withCompletedArtifact(transport, session.id, "artifact_read");
-    const { result } = renderHook(() => useArtifactPanel(), {
-      wrapper: createWrapper(transport, new MemoryCopilotSessionLocation(session.id)),
-    });
-    await waitFor(() => expect(listArtifacts).toHaveBeenCalledTimes(1));
-    act(() => {
-      for (const name of ["artifact_read", "artifact_list", "artifact_csv_search", "artifact_csv_to_json", "artifact_read_pdf", "submit_grading_unit"]) {
-        result.current.markToolFinished(name);
-      }
-    });
-    await act(async () => { await new Promise((resolve) => window.setTimeout(resolve, 350)); });
-    expect(listArtifacts).toHaveBeenCalledTimes(1);
-
-    act(() => result.current.markToolFinished("artifact_write_csv"));
-    await waitFor(() => expect(listArtifacts).toHaveBeenCalledTimes(2));
-  });
-
-  it("does not refresh artifacts after grading submission", async () => {
-    const transport = new MemoryCopilotTransport();
-    const session = await transport.createSession();
-    withCompletedArtifact(transport, session.id, "submit_grading_unit");
+    withCompletedArtifact(transport, session.id, toolName);
     renderHook(() => useArtifactPanel(), {
       wrapper: createWrapper(transport, new MemoryCopilotSessionLocation(session.id)),
     });

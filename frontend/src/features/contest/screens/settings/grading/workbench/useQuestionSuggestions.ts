@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useCopilotRun, useCopilotSessions } from "@copilot";
-import { useTaskSession } from "@/features/ai-tasks/hooks/useTaskSession";
+import { findLatestTaskSession } from "@/features/ai-tasks/lib/aiTaskRuntime";
 import { gradeExamAnswer } from "@/infrastructure/api/repositories/examAnswers.repository";
 import { selectEffectiveGradingRun } from "../../copilotGradingSelectors";
 import type { GradingAnswerRow } from "../gradingTypes";
@@ -39,24 +39,21 @@ export function useQuestionSuggestions(
   const bound = Boolean(questionId && ai.sessionId && ai.trackedQuestionId === questionId);
   const sessionId = bound ? (ai.sessionId ?? null) : null;
 
-  useTaskSession({
-    taskType: AI_GRADING_TASK_TYPE,
-    taskContext: useMemo(
-      () => (enabled && questionId ? { contest_id: contestId, question_id: questionId } : null),
-      [contestId, enabled, questionId],
-    ),
-    sessions: useMemo(
-      () => sessions.map((session) => ({ id: session.id, context: session.metadata })),
-      [sessions],
-    ),
-    isLoadingSessions: listStatus === "loading",
-    boundSessionId: sessionId,
-    isBoundForCurrentContext: bound,
-    enabled,
-    resolveKey: enabled ? `${contestId}:${questionId}:${rows.length}` : null,
-    onMatch: async (matchedId) =>
-      questionId ? ai.restore(matchedId, contestId, questionId, [...rows]) : null,
-  });
+  const attemptRef = useRef<string | null>(null);
+  const { restore } = ai;
+  useEffect(() => {
+    if (!enabled || !questionId || bound || listStatus === "loading") return;
+    const ids = sessions.map((session) => session.id).join("|");
+    const key = `${contestId}:${questionId}:${rows.length}::${ids}`;
+    if (attemptRef.current === key) return;
+    attemptRef.current = key;
+    const match = findLatestTaskSession({
+      sessions: sessions.map((session) => ({ id: session.id, context: session.metadata })),
+      taskType: AI_GRADING_TASK_TYPE,
+      context: { contest_id: contestId, question_id: questionId },
+    });
+    if (match) void restore(match, contestId, questionId, [...rows]);
+  }, [bound, contestId, enabled, listStatus, questionId, restore, rows, sessions]);
 
   const running = useMemo(() => {
     if (!sessionId) return false;

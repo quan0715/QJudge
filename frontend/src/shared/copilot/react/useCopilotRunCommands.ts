@@ -324,15 +324,17 @@ export function useCopilotRunCommands(
     transport,
   ]);
 
-  const submitApproval = useCallback(
-    (decision: "approve" | "reject"): Promise<void> => {
+  const submitInteraction = useCallback(
+    (input: { kind: "approval"; decision: "approve" | "reject" } | { kind: "answer"; answer: string }): Promise<void> => {
       if (!enabledRef.current) return Promise.resolve();
       const ownershipEpoch = ownershipEpochRef.current;
       const sessionId = activeIdRef.current;
       if (!sessionId) return Promise.resolve();
       const awaiting = runtimeRef.current.runs[sessionId];
-      if (awaiting?.status !== "awaiting-approval") return Promise.resolve();
-      const key = `approval:${awaiting.run.id}`;
+      const status = input.kind === "approval" ? "awaiting-approval" : "awaiting-answer";
+      if (awaiting?.status !== status) return Promise.resolve();
+      const operation = input.kind === "approval" ? "submit-approval" : "submit-answer";
+      const key = `${input.kind}:${awaiting.run.id}`;
       if (interactionSubmissionRef.current?.key === key) {
         return interactionSubmissionRef.current.promise;
       }
@@ -342,43 +344,40 @@ export function useCopilotRunCommands(
         interactionError: undefined,
         interactionPending: true,
       });
+      const isCurrent = () =>
+        enabledRef.current &&
+        ownershipEpoch === ownershipEpochRef.current &&
+        revision === revisionRef.current &&
+        activeIdRef.current === sessionId;
       const promise = Promise.resolve()
         .then(async () => {
           try {
-            if (!transport.capabilities.approvals || !transport.submitApproval) {
-              throw Object.assign(new Error("Approval is not supported"), {
-                code: "unsupported-capability",
-                operation: "submit-approval",
-                recoverable: false,
-              } satisfies CopilotError);
+            let run;
+            if (input.kind === "approval") {
+              if (!transport.capabilities.approvals || !transport.submitApproval) {
+                throw Object.assign(new Error("Approval is not supported"), {
+                  code: "unsupported-capability", operation, recoverable: false,
+                } satisfies CopilotError);
+              }
+              run = await transport.submitApproval(awaiting.run.id, input.decision);
+            } else {
+              if (!transport.capabilities.questions || !transport.submitAnswer) {
+                throw Object.assign(new Error("Questions are not supported"), {
+                  code: "unsupported-capability", operation, recoverable: false,
+                } satisfies CopilotError);
+              }
+              run = await transport.submitAnswer(awaiting.run.id, input.answer);
             }
-            const resumedRun = retainLatestResumeSequence(
-              await transport.submitApproval(awaiting.run.id, decision),
-              awaiting.run,
-            );
-            if (
-              !enabledRef.current ||
-              ownershipEpoch !== ownershipEpochRef.current ||
-              revision !== revisionRef.current ||
-              activeIdRef.current !== sessionId
-            ) {
-              return;
-            }
+            const resumedRun = retainLatestResumeSequence(run, awaiting.run);
+            if (!isCurrent()) return;
             syncSessionSummaryRun(sessionId, resumedRun);
             setRunState(sessionId, { status: "streaming", run: resumedRun });
             subscribeToRun(resumedRun);
           } catch (cause) {
-            if (
-              !enabledRef.current ||
-              ownershipEpoch !== ownershipEpochRef.current ||
-              revision !== revisionRef.current ||
-              activeIdRef.current !== sessionId
-            ) {
-              return;
-            }
+            if (!isCurrent()) return;
             setRunState(sessionId, {
               ...awaiting,
-              interactionError: toCopilotError("submit-approval", cause),
+              interactionError: toCopilotError(operation, cause),
               interactionPending: false,
             });
           }
@@ -405,85 +404,13 @@ export function useCopilotRunCommands(
     ],
   );
 
+  const submitApproval = useCallback(
+    (decision: "approve" | "reject") => submitInteraction({ kind: "approval", decision }),
+    [submitInteraction],
+  );
   const submitAnswer = useCallback(
-    (answer: string): Promise<void> => {
-      if (!enabledRef.current) return Promise.resolve();
-      const ownershipEpoch = ownershipEpochRef.current;
-      const sessionId = activeIdRef.current;
-      if (!sessionId) return Promise.resolve();
-      const awaiting = runtimeRef.current.runs[sessionId];
-      if (awaiting?.status !== "awaiting-answer") return Promise.resolve();
-      const key = `answer:${awaiting.run.id}`;
-      if (interactionSubmissionRef.current?.key === key) {
-        return interactionSubmissionRef.current.promise;
-      }
-      const revision = revisionRef.current;
-      setRunState(sessionId, {
-        ...awaiting,
-        interactionError: undefined,
-        interactionPending: true,
-      });
-      const promise = Promise.resolve()
-        .then(async () => {
-          try {
-            if (!transport.capabilities.questions || !transport.submitAnswer) {
-              throw Object.assign(new Error("Questions are not supported"), {
-                code: "unsupported-capability",
-                operation: "submit-answer",
-                recoverable: false,
-              } satisfies CopilotError);
-            }
-            const resumedRun = retainLatestResumeSequence(
-              await transport.submitAnswer(awaiting.run.id, answer),
-              awaiting.run,
-            );
-            if (
-              !enabledRef.current ||
-              ownershipEpoch !== ownershipEpochRef.current ||
-              revision !== revisionRef.current ||
-              activeIdRef.current !== sessionId
-            ) {
-              return;
-            }
-            syncSessionSummaryRun(sessionId, resumedRun);
-            setRunState(sessionId, { status: "streaming", run: resumedRun });
-            subscribeToRun(resumedRun);
-          } catch (cause) {
-            if (
-              !enabledRef.current ||
-              ownershipEpoch !== ownershipEpochRef.current ||
-              revision !== revisionRef.current ||
-              activeIdRef.current !== sessionId
-            ) {
-              return;
-            }
-            setRunState(sessionId, {
-              ...awaiting,
-              interactionError: toCopilotError("submit-answer", cause),
-              interactionPending: false,
-            });
-          }
-        })
-        .finally(() => {
-          if (interactionSubmissionRef.current?.promise === promise) {
-            interactionSubmissionRef.current = null;
-          }
-        });
-      interactionSubmissionRef.current = { key, promise };
-      return promise;
-    },
-    [
-      activeIdRef,
-      enabledRef,
-      interactionSubmissionRef,
-      ownershipEpochRef,
-      revisionRef,
-      runtimeRef,
-      setRunState,
-      subscribeToRun,
-      syncSessionSummaryRun,
-      transport,
-    ],
+    (answer: string) => submitInteraction({ kind: "answer", answer }),
+    [submitInteraction],
   );
 
   const retry = useCallback(async () => {

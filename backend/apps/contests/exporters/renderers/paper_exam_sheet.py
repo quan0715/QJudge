@@ -71,7 +71,7 @@ class PaperExamSheetRenderer(BaseRenderer):
                     "score": self._fmt_score(sum(child.score for child in questions[idx - 1:last])),
                     "stem_html": render_markdown(q.group.shared_stem_markdown, soft_breaks=False),
                 }
-            answer_text_raw = (serialize_open_answer_document(q.reference_answer_document).plain_text
+            answer_text_raw = (serialize_open_answer_document(q.reference_answer_document)
                                if q.reference_answer_document else self._format_answer(q))
             answer_text = self._clean_answer_markdown(answer_text_raw)
             answer_html = (render_open_answer_document(q.reference_answer_document)

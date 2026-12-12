@@ -33,10 +33,8 @@ const renderSwitcher = (props: Props = {}, initialPath = "/classrooms/a") => {
     <MemoryRouter initialEntries={[initialPath]}>
       <ClassroomSwitcher
         label="資料結構"
-        activeId="a"
         classrooms={classrooms}
         canCreate={false}
-        readOnly={false}
         onSwitch={onSwitch}
         onCreate={onCreate}
         {...props}
@@ -66,9 +64,6 @@ describe("ClassroomSwitcher", () => {
       const row = screen.getAllByRole("button", { name: new RegExp(name) }).find((el) => el !== trigger)!;
       expect(within(row).getByText(role)).toBeInTheDocument();
     }
-    const current = screen.getAllByRole("button", { name: /資料結構/ }).find((el) => el !== trigger)!;
-    expect(current).toHaveAttribute("aria-current", "true");
-    expect(screen.getByRole("button", { name: /演算法/ })).not.toHaveAttribute("aria-current");
   });
 
   it("hides creating a classroom and the question banks from students", () => {
@@ -87,16 +82,12 @@ describe("ClassroomSwitcher", () => {
     expect(screen.queryByRole("button", { name: /演算法/ })).not.toBeInTheDocument();
   });
 
-  it("switches only to another classroom", () => {
+  it("switches to a classroom and closes the menu", () => {
     const { trigger, onSwitch } = renderSwitcher();
     fireEvent.click(trigger);
     fireEvent.click(screen.getByRole("button", { name: /演算法/ }));
     expect(onSwitch).toHaveBeenCalledWith("b");
 
-    fireEvent.click(trigger);
-    const current = screen.getAllByRole("button", { name: /資料結構/ }).find((el) => el !== trigger)!;
-    fireEvent.click(current);
-    expect(onSwitch).toHaveBeenCalledTimes(1);
     expect(trigger).toHaveAttribute("aria-expanded", "false");
   });
 
@@ -120,38 +111,9 @@ describe("ClassroomSwitcher", () => {
     expect(trigger).toHaveFocus();
   });
 
-  it("stays closed while navigation is locked", () => {
-    const { trigger } = renderSwitcher({ readOnly: true });
-    expect(trigger).not.toHaveAttribute("aria-haspopup");
-    fireEvent.click(trigger);
-    expect(trigger).not.toHaveAttribute("aria-expanded", "true");
-    expect(screen.queryByRole("button", { name: /演算法/ })).not.toBeInTheDocument();
-  });
-
   it("shows the user's name outside a classroom", () => {
-    renderSwitcher({ label: "王小明", activeId: null }, "/question-banks");
+    renderSwitcher({ label: "王小明" }, "/question-banks");
     expect(screen.getByRole("button", { name: "王小明" })).toBeInTheDocument();
-  });
-
-  it("draws the mark at once and holds the name's place until it arrives", () => {
-    render(
-      <MemoryRouter initialEntries={["/classrooms/a"]}>
-        <ClassroomSwitcher
-          label={null}
-          activeId="a"
-          classrooms={[]}
-          canCreate={false}
-          readOnly={false}
-          onSwitch={vi.fn()}
-          onCreate={vi.fn()}
-        />
-      </MemoryRouter>,
-    );
-    const trigger = screen.getByTestId("classroom-switcher-trigger");
-    expect(trigger.querySelector("svg[role='img']")).not.toBeNull();
-    expect(trigger).toHaveTextContent(/^$/);
-    expect(trigger).toHaveAttribute("aria-busy", "true");
-    expect(screen.getByRole("button", { name: "所有教室" })).toBe(trigger);
   });
 
   it("closes when the page changes", () => {
@@ -163,10 +125,8 @@ describe("ClassroomSwitcher", () => {
       <MemoryRouter initialEntries={["/classrooms/a"]}>
         <ClassroomSwitcher
           label="資料結構"
-          activeId="a"
           classrooms={classrooms}
           canCreate={false}
-          readOnly={false}
           onSwitch={vi.fn()}
           onCreate={vi.fn()}
         />

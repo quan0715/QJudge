@@ -9,7 +9,7 @@ import {
 } from "@/infrastructure/api/repositories/submission.repository";
 import { JudgeQueueProvider } from "./JudgeQueueProvider";
 import { useWatchProblem } from "./useJudgeQueue";
-import { summarizeProblemStatuses, type JudgedEvent, type JudgeRun } from "./judgeQueueStore";
+import type { JudgedEvent } from "./judgeQueueStore";
 
 vi.mock("@/infrastructure/api/repositories/problem.repository", () => ({ testRun: vi.fn(), getTestRunProgress: vi.fn() }));
 vi.mock("@/infrastructure/api/repositories/submission.repository", () => ({
@@ -202,38 +202,5 @@ describe("JudgeQueueProvider", () => {
     unmount();
     await act(async () => { await vi.advanceTimersByTimeAsync(10000); });
     expect(getSubmissions).not.toHaveBeenCalled();
-  });
-});
-
-describe("summarizeProblemStatuses", () => {
-  const run = (problemId: string, overrides: Partial<JudgeRun>): JudgeRun => ({
-    key: `${problemId}-${Math.random()}`, problemId, contestId: "c1", startedAt: 0,
-    type: "submit", status: "complete", result: null, ...overrides,
-  });
-  const verdict = (status: string) => ({ type: "submit" as const, status, passed: 0, total: 0 });
-
-  it("reports judging while any submission of the problem is still running", () => {
-    expect(summarizeProblemStatuses([
-      run("p1", { result: verdict("WA") }),
-      run("p1", { status: "polling" }),
-    ])).toEqual({ p1: "judging" });
-  });
-
-  it("reports accepted when any finished submission was accepted", () => {
-    expect(summarizeProblemStatuses([
-      run("p1", { result: verdict("AC") }),
-      run("p1", { result: verdict("WA") }),
-    ])).toEqual({ p1: "accepted" });
-  });
-
-  it("reports rejected when every finished submission failed", () => {
-    expect(summarizeProblemStatuses([run("p1", { result: verdict("WA") })])).toEqual({ p1: "rejected" });
-  });
-
-  it("ignores failed starts and test runs", () => {
-    expect(summarizeProblemStatuses([
-      run("p1", { status: "error" }),
-      run("p2", { type: "test", status: "polling" }),
-    ])).toEqual({});
   });
 });

@@ -19,7 +19,7 @@ from apps.contests.models import (
 from apps.contests.services.attendance import (
     build_attendance_status,
     build_participant_attendance_summary,
-    create_attendance_token,
+    create_attendance_credential,
 )
 from apps.problems.models import CodingProblem
 from apps.submissions.models import Submission
@@ -113,7 +113,7 @@ def test_student_self_scan_check_in_creates_event() -> None:
     enrol_candidates(contest, student)
     enrol_candidates(contest, student)
     ContestParticipant.objects.create(contest=contest, user=student, exam_status=ExamStatus.NOT_STARTED)
-    token = create_attendance_token(contest, "check_in")
+    token = create_attendance_credential(contest, "check_in")["token"]
     api_client.force_authenticate(user=student)
 
     response = api_client.post(
@@ -229,7 +229,7 @@ def test_validate_endpoint_accepts_valid_token() -> None:
     enrol_candidates(contest, student)
     enrol_candidates(contest, student)
     ContestParticipant.objects.create(contest=contest, user=student, exam_status=ExamStatus.NOT_STARTED)
-    token = create_attendance_token(contest, "check_in")
+    token = create_attendance_credential(contest, "check_in")["token"]
 
     api_client.force_authenticate(user=student)
     response = api_client.post(
@@ -313,7 +313,7 @@ def test_student_self_scan_rejected_during_exam_runtime(exam_status: str) -> Non
     enrol_candidates(contest, student)
     enrol_candidates(contest, student)
     ContestParticipant.objects.create(contest=contest, user=student, exam_status=exam_status)
-    token = create_attendance_token(contest, "check_in")
+    token = create_attendance_credential(contest, "check_in")["token"]
     api_client.force_authenticate(user=student)
 
     response = api_client.post(
@@ -334,7 +334,7 @@ def test_check_out_requires_submitted_status() -> None:
     enrol_candidates(contest, student)
     enrol_candidates(contest, student)
     ContestParticipant.objects.create(contest=contest, user=student, exam_status=ExamStatus.NOT_STARTED)
-    token = create_attendance_token(contest, "check_out")
+    token = create_attendance_credential(contest, "check_out")["token"]
     api_client.force_authenticate(user=student)
 
     response = api_client.post(
@@ -500,7 +500,7 @@ def test_student_self_scan_rejects_completed_check_in_before_start() -> None:
         object_key="attendance-repeat-checkin.webp",
         client_captured_at_ms=1,
     )
-    token = create_attendance_token(contest, "check_in")
+    token = create_attendance_credential(contest, "check_in")["token"]
     api_client.force_authenticate(user=student)
 
     response = api_client.post(
@@ -554,7 +554,7 @@ def test_student_self_scan_check_in_after_submission_still_rejected() -> None:
         object_key="attendance-repeat-checkin-after-submit.webp",
         client_captured_at_ms=1,
     )
-    token = create_attendance_token(contest, "check_in")
+    token = create_attendance_credential(contest, "check_in")["token"]
     api_client.force_authenticate(user=student)
 
     response = api_client.post(
@@ -600,7 +600,7 @@ def test_student_self_scan_rejects_completed_check_out() -> None:
         object_key="attendance-repeat-checkout.webp",
         client_captured_at_ms=1,
     )
-    token = create_attendance_token(contest, "check_out")
+    token = create_attendance_credential(contest, "check_out")["token"]
     api_client.force_authenticate(user=student)
 
     response = api_client.post(

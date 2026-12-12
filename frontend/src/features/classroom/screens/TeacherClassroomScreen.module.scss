@@ -1,3 +1,5 @@
+@use "./exam-card";
+
 .toolbar {
   flex: none;
   overflow-x: auto;
@@ -63,33 +65,7 @@
   color: var(--qj-text);
   font-family: inherit;
   text-align: left;
-  cursor: pointer;
-  transition: background-color 150ms, border-color 150ms;
-
-  &[data-tone="running"] {
-    background: color-mix(in srgb, var(--qj-focus) 7%, var(--qj-surface));
-    border-color: color-mix(in srgb, var(--qj-focus) 22%, var(--qj-border));
-
-    &:hover {
-      background: color-mix(in srgb, var(--qj-focus) 11%, var(--qj-surface));
-      border-color: color-mix(in srgb, var(--qj-focus) 34%, var(--qj-border));
-    }
-
-    :global([data-carbon-theme="g100"]) & {
-      background: color-mix(in srgb, var(--qj-focus) 12%, var(--qj-surface));
-      border-color: color-mix(in srgb, var(--qj-focus) 28%, var(--qj-border));
-
-      &:hover {
-        background: color-mix(in srgb, var(--qj-focus) 17%, var(--qj-surface));
-        border-color: color-mix(in srgb, var(--qj-focus) 40%, var(--qj-border));
-      }
-    }
-  }
-
-  &[data-tone="upcoming"]:hover {
-    background: var(--qj-surface-hover);
-    border-color: var(--qj-border-strong);
-  }
+  @include exam-card.states;
 
   &:focus-visible {
     outline: 2px solid var(--qj-focus);
@@ -116,36 +92,7 @@
   }
 }
 
-.focusMain {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  flex: 1;
-  min-width: 0;
-}
-
-.focusEyebrow {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--qj-text-secondary);
-  font-size: 12px;
-  line-height: 16px;
-}
-
-.focusTypeLabel {
-  font-weight: 500;
-}
-
-.focusDate {
-  color: var(--qj-text-muted);
-  font-variant-numeric: tabular-nums;
-
-  &::before {
-    content: "·";
-    margin-inline-end: 8px;
-  }
-}
+@include exam-card.details;
 
 .focusTitle {
   font-size: 20px;
@@ -156,12 +103,7 @@
   overflow-wrap: anywhere;
 }
 
-.focusSchedule {
-  font-size: 13px;
-  line-height: 18px;
-  color: var(--qj-text-secondary);
-  font-variant-numeric: tabular-nums;
-}
+@include exam-card.schedule;
 
 .focusAside {
   display: flex;
@@ -195,16 +137,7 @@
   background: var(--qj-focus);
 }
 
-.focusChevron {
-  flex: none;
-  color: var(--qj-text-muted);
-  transition: transform 150ms, color 150ms;
-
-  .focusCard:hover & {
-    color: var(--qj-text);
-    transform: translateX(2px);
-  }
-}
+@include exam-card.chevron;
 
 @media (max-width: 672px) {
   .content {

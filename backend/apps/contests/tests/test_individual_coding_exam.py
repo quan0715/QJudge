@@ -157,7 +157,7 @@ def test_student_report_keeps_scores_without_ranking_individual_attempts(minutes
     service = renderer.data_service
     service.get_participants = Mock(return_value=[ParticipantDTO(user_id=1, username="student")])
     service.get_contest_problems = Mock(return_value=[])
-    service.get_submissions = Mock(return_value=[])
+    service._ordered_submissions = Mock(return_value=Submission.objects.none())
     standings = service.calculate_standings(1)
     assert standings.rank == (1 if show_rank else None)
     assert standings.user_stats.total_score == 0

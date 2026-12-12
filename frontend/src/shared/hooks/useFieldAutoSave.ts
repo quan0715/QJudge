@@ -25,7 +25,6 @@ export interface FieldAutoSaveReturn {
   discardPending: () => void;
   discardField: (field: string) => void;
   retrySave: (field: string) => void;
-  hasPendingChanges: boolean;
 }
 type PendingSave = { value: unknown; write: FieldAutoSaveOptions["write"] };
 
@@ -151,6 +150,5 @@ export function useFieldAutoSave(options: FieldAutoSaveOptions): FieldAutoSaveRe
   ) ?? "idle";
   return {
     fieldStates, globalStatus, flushPending, saveField, debouncedSaveField, cancelPendingSave, discardPending, discardField, retrySave,
-    hasPendingChanges: states.some(state => state.status === "saving" || state.status === "error"),
   };
 }

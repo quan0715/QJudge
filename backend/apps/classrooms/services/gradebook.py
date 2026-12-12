@@ -57,11 +57,12 @@ def _coding_scores(contest: Contest, viewer) -> tuple[float, dict[int, float]]:
     return max_score, totals
 
 
-def _paper_exam_scores(contest: Contest) -> tuple[float, dict[int, float]]:
+def _paper_exam_scores(contest: Contest, *, user_id: int | None = None) -> tuple[float, dict[int, float]]:
     scoring = ExamScoringService(contest)
-    user_by_participant = dict(
-        attempted_participants(contest).values_list("id", "user_id")
-    )
+    participants = attempted_participants(contest)
+    if user_id is not None:
+        participants = participants.filter(user_id=user_id)
+    user_by_participant = dict(participants.values_list("id", "user_id"))
     by_participant = scoring.get_participant_totals(list(user_by_participant))
     totals = {
         user_by_participant[participant_id]: total

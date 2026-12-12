@@ -1,5 +1,3 @@
-export { useCountdownTo } from "./useCountdownTo";
-export { useScrollDirection } from "./useScrollDirection";
 export { useAnticheatScreenCapture } from "./useAnticheatScreenCapture";
 export { useAnticheatWebcamCapture } from "./useAnticheatWebcamCapture";
 export { usePaperExamQuestions } from "./usePaperExamQuestions";

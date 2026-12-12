@@ -72,9 +72,7 @@ export function QuestionListAddButton({
 export interface QuestionListRailProps {
   /** Names the list and its bar. */
   label: string;
-  /** Set when the list is the sidebar's second level: it names the view above the list. */
-  title?: string;
-  header?: ReactNode;
+  title: string;
   /** The exam's full score. */
   total: number;
   rows: QuestionListRow[];
@@ -95,7 +93,6 @@ const siblingsOf = (row: QuestionListRow, list: QuestionListRow[]) =>
 export function QuestionListRail({
   label,
   title,
-  header,
   total,
   rows,
   activeKey,
@@ -251,9 +248,8 @@ export function QuestionListRail({
   );
 
   const rail = (
-    <aside className={styles.rail} data-level={title ? "secondary" : undefined} aria-label={label}>
-      {title && <h2 className={styles.title}>{title}</h2>}
-      {header && <div className={styles.header}>{header}</div>}
+    <aside className={styles.rail} data-level="secondary" aria-label={label}>
+      <h2 className={styles.title}>{title}</h2>
       {addAction && <div className={styles.addRow}>{addAction}</div>}
       {list}
       <div className={styles.footer}>
@@ -263,7 +259,7 @@ export function QuestionListRail({
     </aside>
   );
 
-  return title ? <AppShellSecondary>{rail}</AppShellSecondary> : rail;
+  return <AppShellSecondary>{rail}</AppShellSecondary>;
 }
 
 function QuestionListEntry({

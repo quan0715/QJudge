@@ -83,25 +83,6 @@ async def test_load_terminal_run_returns_user_message_and_context(session_factor
 
 
 @pytest.mark.asyncio
-async def test_cancel_queued_in_session_cancels_only_queued_runs(session_factory) -> None:
-    session = await add_session(session_factory)
-    running = await add_run(session_factory, session.id, RunStatus.RUNNING, ordinal=1)
-    queued = await add_run(session_factory, session.id, RunStatus.QUEUED, ordinal=3)
-    store = SqlAlchemyWorkerRunStore(session_factory, Dispatcher())
-
-    cancelled = await store.cancel_queued_in_session(session.id)
-
-    async with session_factory() as db:
-        running_row = await db.get(RunRow, running)
-        queued_row = await db.get(RunRow, queued)
-        assistant = await db.get(MessageRow, (session.id, 4))
-    assert cancelled == 1
-    assert running_row.status == RunStatus.RUNNING.value
-    assert queued_row.status == RunStatus.CANCELLED.value
-    assert assistant.metadata_["run_status"] == RunStatus.CANCELLED.value
-
-
-@pytest.mark.asyncio
 async def test_followup_inherits_latest_prior_teacher_scope_only(session_factory):
     session = await add_session(session_factory)
     first = 'batch_units: [{"id":"q1","question_ids":["q1"]}]'

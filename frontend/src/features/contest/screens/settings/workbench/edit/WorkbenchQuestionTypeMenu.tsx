@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ChevronDown, DocumentImport, GroupObjects } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import type { ExamQuestionType } from "@/core/entities/contest.entity";
-import { EXAM_QUESTION_TYPE_ICON } from "@/shared/ui/examQuestionTypeVisual";
+import { QUESTION_KIND_ICON } from "@/shared/ui/questionType";
 import { QuestionListAddButton } from "@/features/contest/components/questionList/QuestionListRail";
 import styles from "@/features/contest/components/questionWorkbench/QuestionAddMenu.module.scss";
 
@@ -81,7 +81,7 @@ export function WorkbenchQuestionTypeMenu({
     };
   }, [open]);
 
-  const ValueIcon = value ? EXAM_QUESTION_TYPE_ICON[value] : null;
+  const ValueIcon = value ? QUESTION_KIND_ICON[value] : null;
   const triggerLabel = value
     ? t(`common:questionType.label.${value}`, DEFAULT_NAMES[value])
     : (label ?? t("workbench.edit.addQuestion", "新增題目"));
@@ -120,7 +120,7 @@ export function WorkbenchQuestionTypeMenu({
           onClick={() => setOpen((prev) => !prev)}
         >
           <span className={styles.menuTriggerLabel}>
-            {ValueIcon && <ValueIcon size={15} aria-hidden="true" />}
+            {ValueIcon && <ValueIcon size={15} aria-hidden={true} />}
             <span>{triggerLabel}</span>
           </span>
           <ChevronDown size={14} aria-hidden="true" />
@@ -130,7 +130,7 @@ export function WorkbenchQuestionTypeMenu({
       {open && !disabled && (
         <div role="menu" aria-label={triggerLabel} className={styles.menuPopover}>
           {types.map((type) => {
-            const TypeIcon = EXAM_QUESTION_TYPE_ICON[type];
+            const TypeIcon = QUESTION_KIND_ICON[type];
             const name = t(`common:questionType.label.${type}`, DEFAULT_NAMES[type]);
             const hint = t(`workbench.edit.typeHints.${type}`, DEFAULT_HINTS[type]);
             return (

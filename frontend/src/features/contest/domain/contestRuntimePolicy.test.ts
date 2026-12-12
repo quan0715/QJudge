@@ -1,13 +1,12 @@
 import { describe, expect, it } from "vitest";
+import { shouldRouteToPrecheck, shouldRedirectToOverviewOnStrictSubmitted } from "./contestRoutePolicy";
 import type { ContestDetail } from "@/core/entities/contest.entity";
 import {
-  canAccessExamContent,
   hasStartedExam,
   isContestParticipant,
   isExamMonitoringActive,
   isStrictSubmittedBeforeEnd,
   shouldLockContestWorkspaceNavigation,
-  shouldForceEndExamOnExit,
   shouldWarnOnExit,
 } from "./contestRuntimePolicy";
 
@@ -95,27 +94,9 @@ describe("contestRuntimePolicy", () => {
     expect(hasStartedExam(createContest({ hasStarted: false, examStatus: "not_started" }))).toBe(false);
   });
 
-  it("allows exam content only for participants after exam starts", () => {
-    expect(
-      canAccessExamContent(
-        createContest({ hasJoined: false, canParticipate: false, examStatus: "submitted" }),
-      ),
-    ).toBe(false);
-    expect(
-      canAccessExamContent(
-        createContest({ hasJoined: true, canParticipate: true, examStatus: "in_progress" }),
-      ),
-    ).toBe(true);
-    expect(
-      canAccessExamContent(
-        createContest({ hasJoined: true, canParticipate: true, examStatus: "paused" }),
-      ),
-    ).toBe(false);
-    expect(
-      canAccessExamContent(
-        createContest({ hasJoined: true, canParticipate: true, examStatus: "locked" }),
-      ),
-    ).toBe(false);
+  it("sends a paused monitored attempt through precheck before solving", () => {
+    const contest = createContest({ cheatDetectionEnabled: true, examStatus: "paused" });
+    expect(shouldRouteToPrecheck({ contest, precheckPassed: true })).toBe(true);
   });
 
   it("locks workspace navigation only while a joined exam is actively running", () => {
@@ -165,11 +146,8 @@ describe("contestRuntimePolicy", () => {
     });
 
     expect(isStrictSubmittedBeforeEnd(strictSubmitted, nowMs)).toBe(true);
-    expect(canAccessExamContent(strictSubmitted, nowMs)).toBe(false);
     expect(isStrictSubmittedBeforeEnd(strictSubmittedEnded, nowMs)).toBe(false);
-    expect(canAccessExamContent(strictSubmittedEnded, nowMs)).toBe(true);
     expect(isStrictSubmittedBeforeEnd(nonStrictSubmitted, nowMs)).toBe(false);
-    expect(canAccessExamContent(nonStrictSubmitted, nowMs)).toBe(true);
   });
 
   it("fails closed for strict submitted contests with invalid endTime", () => {
@@ -180,8 +158,11 @@ describe("contestRuntimePolicy", () => {
       endTime: "not-a-date",
     });
 
+    expect(shouldRedirectToOverviewOnStrictSubmitted({
+      contestId: strictSubmittedInvalidEnd.id, contest: strictSubmittedInvalidEnd,
+      pathname: "/classrooms/c1/contest/contest-1", search: "?tab=problems", nowMs,
+    })).toBe(true);
     expect(isStrictSubmittedBeforeEnd(strictSubmittedInvalidEnd, nowMs)).toBe(true);
-    expect(canAccessExamContent(strictSubmittedInvalidEnd, nowMs)).toBe(false);
   });
 
   it("computes monitoring and exit warning flags", () => {
@@ -190,7 +171,6 @@ describe("contestRuntimePolicy", () => {
     expect(isExamMonitoringActive(createMonitoredInProgressExam({ examStatus: "paused" }))).toBe(true);
     expect(isExamMonitoringActive(createMonitoredLockedExam())).toBe(true);
     expect(shouldWarnOnExit(inProgress, false)).toBe(true);
-    expect(shouldForceEndExamOnExit(inProgress, false)).toBe(true);
 
     expect(shouldWarnOnExit(createSubmittedExam(), false)).toBe(false);
     expect(shouldWarnOnExit(createUnmonitoredExam(), false)).toBe(false);

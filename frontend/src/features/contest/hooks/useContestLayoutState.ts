@@ -4,7 +4,6 @@ import { getContest, getContestStandings } from "@/infrastructure/api/repositori
 import type { ContestDetail, ScoreboardData } from "@/core/entities/contest.entity";
 import {
   isContestEnded,
-  getContestState,
   isContestManagerScopeRole,
 } from "@/core/entities/contest.entity";
 import {
@@ -17,7 +16,6 @@ import {
 } from "@/features/contest/domain/contestRoutePolicy";
 import { getClassroomBackPath } from "@/features/contest/domain/contestAdminPaths";
 import { syncExamPrecheckGateByStatus } from "@/features/contest/anticheat/examPrecheckGate";
-import { isFullscreen as isFullscreenMode } from "@/infrastructure/browser/fullscreen";
 import { useExamRuntimeState, mergeExamRuntimeState } from "./useExamRuntimeState";
 
 export function useContestLayoutState() {
@@ -34,19 +32,15 @@ export function useContestLayoutState() {
   const [contestNotFound, setContestNotFound] = useState(false);
   const [contestError, setContestError] = useState<Error | null>(null);
   const requestVersion = useRef(0);
-  const [isFullscreen, setIsFullscreen] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [scoreboardData, setScoreboardData] = useState<ScoreboardData | null>(null);
 
   const isSolvePage = /\/solve(?:\/|$)/.test(location.pathname);
-  const isPaperExamPage = isSolvePage && contest?.contestType === "paper_exam";
   const isExamActive = isExamMonitoringActive(contest);
   const hasEnded = !!contest && (runtime.state
     ? !["in_progress", "paused", "locked"].includes(runtime.state.exam_status) &&
       Date.now() + (runtime.state.serverOffsetMs ?? 0) > Date.parse(contest.endTime)
     : isContestEnded(contest));
-  const contestState = contest ? getContestState(contest) : null;
-  const isUpcoming = contestState === "upcoming";
   const hasManagementRole = isContestManagerScopeRole(contest?.currentUserRole);
   const isAdmin = !!contest?.permissions?.canEditContest || hasManagementRole;
 
@@ -56,12 +50,6 @@ export function useContestLayoutState() {
     effectiveClassroomId && contestId
       ? getClassroomContestDashboardPath(effectiveClassroomId, contestId)
       : getClassroomBackPath(effectiveClassroomId);
-
-  const userScore = scoreboardData?.rows?.[0]?.totalScore ?? 0;
-  const totalMaxScore = contest?.problems?.reduce(
-    (sum, problem) => sum + (problem.maxScore || 0),
-    0,
-  ) ?? 0;
 
   const refreshContest = useCallback(async () => {
     if (!contestId) return;
@@ -89,16 +77,6 @@ export function useContestLayoutState() {
       }
     }
   }, [contestId, currentContest, refreshRuntime]);
-
-  const fetchStandings = useCallback(async () => {
-    if (!contestId) return;
-    try {
-      const data = await getContestStandings(contestId);
-      setScoreboardData(data);
-    } catch (err) {
-      console.error("Failed to fetch standings:", err);
-    }
-  }, [contestId]);
 
   // Keep loaded monitoring state during same-contest refreshes; discard replies
   // belonging to an earlier route or request.
@@ -142,12 +120,17 @@ export function useContestLayoutState() {
     }
   }, [contestLoading, contestNotFound, navigate]);
 
-  // Fetch standings on solve page
+  // Only the coding solver reads standings to mark solved problems.
+  const standingsContestId = isSolvePage && contest?.contestType === "coding" ? contest.id : undefined;
   useEffect(() => {
-    if (isSolvePage && contest?.id) {
-      fetchStandings();
-    }
-  }, [isSolvePage, contest?.id, fetchStandings]);
+    if (!standingsContestId) return;
+    let active = true;
+    void getContestStandings(standingsContestId).then(
+      data => { if (active) setScoreboardData(data); },
+      err => { if (active) console.error("Failed to fetch standings:", err); },
+    );
+    return () => { active = false; };
+  }, [standingsContestId]);
 
   // Gate-lifecycle only — routing to precheck is owned by RuntimeRouteWrapper.
   // ExamPrecheckScreen keeps its own call because that route sits outside this
@@ -202,21 +185,6 @@ export function useContestLayoutState() {
     return () => window.removeEventListener("beforeunload", handleBeforeUnload);
   }, [isExamActive]);
 
-  // Fullscreen change listener
-  useEffect(() => {
-    const handleFullscreenChange = () => {
-      setIsFullscreen(isFullscreenMode());
-    };
-    document.addEventListener("fullscreenchange", handleFullscreenChange);
-    document.addEventListener("webkitfullscreenchange", handleFullscreenChange);
-    document.addEventListener("MSFullscreenChange", handleFullscreenChange);
-    return () => {
-      document.removeEventListener("fullscreenchange", handleFullscreenChange);
-      document.removeEventListener("webkitfullscreenchange", handleFullscreenChange);
-      document.removeEventListener("MSFullscreenChange", handleFullscreenChange);
-    };
-  }, []);
-
   return {
     runtime,
     contestId,
@@ -224,17 +192,10 @@ export function useContestLayoutState() {
     contestLoading,
     contestNotFound,
     contestError,
-    isFullscreen,
     isRefreshing,
     isSolvePage,
-    isPaperExamPage,
-    isExamActive,
     hasEnded,
-    isUpcoming,
     isAdmin,
-    shouldWarnOnExit,
-    userScore,
-    totalMaxScore,
     scoreboardData,
     refreshContest,
     navigate,

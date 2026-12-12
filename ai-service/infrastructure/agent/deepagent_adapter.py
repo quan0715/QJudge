@@ -33,7 +33,6 @@ from langchain_core.tracers.context import register_configure_hook
 from langgraph.types import Command
 
 from application.artifacts import ArtifactService
-from domain.model_catalog import ModelConfigInvalid, ModelNotAvailable
 from infrastructure.agent.approval_policy import WRITE_ACTIONS
 from infrastructure.agent.ask_user_tool import build_ask_user_tool
 from infrastructure.agent.checkpoint_recovery_manager import CheckpointRecoveryManager
@@ -442,24 +441,6 @@ class _DeepAgentRuntime:
             raise RuntimeError("Checkpointer not initialized")
         await self._checkpointer.adelete_thread(thread_id)
         logger.info("Deleted LangGraph checkpoint for thread %s", thread_id)
-
-    async def repair_thread(self, thread_id: str) -> bool:
-        """Proactively repair dangling tool_calls after a run is cancelled.
-
-        Builds a minimal agent (no MCP tools) solely for checkpoint state
-        read/write — the model is never invoked. Returns True if any repair
-        messages were injected.
-        """
-        if self._checkpointer is None:
-            raise RuntimeError("Checkpointer not initialized")
-        try:
-            model = await asyncio.to_thread(ModelFactory.create_model)
-        except (ModelConfigInvalid, ModelNotAvailable):
-            logger.warning("Skipping checkpoint repair for %s: no AI model is available", thread_id)
-            return False
-        agent = self._build_agent(model=model, system_prompt=None, tools=[])
-        config = {"configurable": {"thread_id": thread_id}}
-        return await self._repair_dangling_tool_calls(agent, config)
 
     def _build_agent(
         self,

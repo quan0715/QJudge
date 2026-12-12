@@ -70,10 +70,6 @@
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--cds-focus) 35%, transparent);
 }
 
-.mathTokenSelected {
-  box-shadow: 0 0 0 2px var(--cds-focus);
-}
-
 .mathRender {
   display: inline-flex;
   align-items: baseline;

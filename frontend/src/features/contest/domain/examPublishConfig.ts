@@ -1,68 +1,3 @@
-import type { AttendancePhotoPolicy } from "@/core/entities/contest.entity";
-
-export type ExamPresetId = "practice" | "in_class" | "proctored";
-export type ExamPresetMatch = ExamPresetId | "custom";
-
-export interface ExamPublishToggleConfig {
-  attendanceCheckEnabled: boolean;
-  attendancePhotoPolicy: AttendancePhotoPolicy;
-  cheatDetectionEnabled: boolean;
-  webcamRequired: boolean;
-  allowMultipleJoins: boolean;
-  scoreboardVisibleDuringContest: boolean;
-}
-
-export const EXAM_PRESETS: Record<ExamPresetId, ExamPublishToggleConfig> = {
-  practice: {
-    attendanceCheckEnabled: false,
-    attendancePhotoPolicy: "room",
-    cheatDetectionEnabled: false,
-    webcamRequired: false,
-    allowMultipleJoins: true,
-    scoreboardVisibleDuringContest: true,
-  },
-  in_class: {
-    attendanceCheckEnabled: true,
-    attendancePhotoPolicy: "room",
-    cheatDetectionEnabled: false,
-    webcamRequired: false,
-    allowMultipleJoins: false,
-    scoreboardVisibleDuringContest: false,
-  },
-  proctored: {
-    attendanceCheckEnabled: false,
-    attendancePhotoPolicy: "room",
-    cheatDetectionEnabled: true,
-    webcamRequired: true,
-    allowMultipleJoins: false,
-    scoreboardVisibleDuringContest: false,
-  },
-};
-
-export const EXAM_PRESET_ORDER: ExamPresetId[] = ["practice", "in_class", "proctored"];
-
-export function detectExamPreset(config: ExamPublishToggleConfig): ExamPresetMatch {
-  for (const id of EXAM_PRESET_ORDER) {
-    const preset = EXAM_PRESETS[id];
-    const attendanceMatches =
-      config.attendanceCheckEnabled === preset.attendanceCheckEnabled &&
-      (!preset.attendanceCheckEnabled ||
-        config.attendancePhotoPolicy === preset.attendancePhotoPolicy);
-    const proctorMatches =
-      config.cheatDetectionEnabled === preset.cheatDetectionEnabled &&
-      (!preset.cheatDetectionEnabled || config.webcamRequired === preset.webcamRequired);
-    if (
-      attendanceMatches &&
-      proctorMatches &&
-      config.allowMultipleJoins === preset.allowMultipleJoins &&
-      config.scoreboardVisibleDuringContest === preset.scoreboardVisibleDuringContest
-    ) {
-      return id;
-    }
-  }
-  return "custom";
-}
-
 function pad2(n: number): string {
   return String(n).padStart(2, "0");
 }
@@ -103,22 +38,6 @@ export function computeExamDurationMinutes(
   const endMs = Date.parse(endIso);
   if (!Number.isFinite(startMs) || !Number.isFinite(endMs)) return null;
   return Math.round((endMs - startMs) / 60_000);
-}
-
-const HOUR_MS = 3_600_000;
-
-export function addDurationToStart(
-  startIso: string | undefined | null,
-  minutes: number,
-  nowMs: number = Date.now(),
-): { startTime: string; endTime: string } {
-  const parsed = startIso ? Date.parse(startIso) : Number.NaN;
-  const startMs = Number.isFinite(parsed) ? parsed : Math.ceil(nowMs / HOUR_MS) * HOUR_MS;
-  const endMs = startMs + minutes * 60_000;
-  return {
-    startTime: new Date(startMs).toISOString(),
-    endTime: new Date(endMs).toISOString(),
-  };
 }
 
 const DAY_MINUTES = 1440;
@@ -185,40 +104,4 @@ export function formatExamDuration(
         hours: b.hours,
       });
   }
-}
-
-export type StudentJourneyStep =
-  | { key: "open"; hasSchedule: boolean }
-  | { key: "attendance"; photoPolicy: AttendancePhotoPolicy }
-  | { key: "proctorCheck"; webcamRequired: boolean }
-  | {
-      key: "take";
-      durationMinutes: number | null;
-      allowMultipleJoins: boolean;
-      scoreboardVisibleDuringContest: boolean;
-    };
-
-export interface StudentJourneyInput extends ExamPublishToggleConfig {
-  startTime?: string | null;
-  endTime?: string | null;
-}
-
-export function buildStudentJourneySteps(config: StudentJourneyInput): StudentJourneyStep[] {
-  const durationMinutes = computeExamDurationMinutes(config.startTime, config.endTime);
-  const hasSchedule = durationMinutes !== null && durationMinutes > 0;
-  const steps: StudentJourneyStep[] = [{ key: "open", hasSchedule }];
-
-  if (config.attendanceCheckEnabled) {
-    steps.push({ key: "attendance", photoPolicy: config.attendancePhotoPolicy });
-  }
-  if (config.cheatDetectionEnabled) {
-    steps.push({ key: "proctorCheck", webcamRequired: config.webcamRequired });
-  }
-  steps.push({
-    key: "take",
-    durationMinutes: hasSchedule ? durationMinutes : null,
-    allowMultipleJoins: config.allowMultipleJoins,
-    scoreboardVisibleDuringContest: config.scoreboardVisibleDuringContest,
-  });
-  return steps;
 }

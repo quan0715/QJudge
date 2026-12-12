@@ -24,6 +24,7 @@ function setup(props: Partial<Parameters<typeof QuestionListRail>[0]> = {}) {
   render(
     <QuestionListRail
       label="題目"
+      title="題目編輯"
       total={20}
       rows={rows}
       activeKey="a"
@@ -95,7 +96,7 @@ describe("QuestionListRail", () => {
   });
 
   it("names the view above the list when it is the sidebar's second level", () => {
-    setup({ title: "題目編輯" });
+    setup();
     expect(screen.getByRole("heading", { name: "題目編輯" })).toBeVisible();
   });
 });

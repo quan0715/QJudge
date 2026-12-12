@@ -12,11 +12,10 @@ import {
 } from "@/features/contest/domain/examPublishConfig";
 import { deleteContest, getContest, updateContest } from "@/infrastructure/api/repositories";
 import { useConfirmModal } from "@/shared/ui/modal";
-import { useContest, useContestAdmin } from "../../../../contexts";
+import { useContest } from "../../../../contexts";
 import { useExamPublishWarning } from "../../../../hooks/useExamPublishWarning";
-import { buildAdminPreparationOverview } from "../../../admin/panels/adminOverviewDashboard.model";
 import { useExamBeforeLeave } from "../../ExamWorkspaceSlots";
-import { canUnpublish, formatStartLine } from "./prepareModel";
+import { canUnpublish, formatStartLine, getPublishChecks } from "./prepareModel";
 
 export interface PublishDraft {
   name: string;
@@ -58,7 +57,6 @@ export function usePrepareSettings(contest: ContestDetail | null | undefined) {
   const { t: tc } = useTranslation("common");
   const navigate = useNavigate();
   const { refreshContest } = useContest();
-  const { participants } = useContestAdmin();
   const { confirm, modalProps } = useConfirmModal();
   const loadWarning = useExamPublishWarning(contest?.id, contest?.contestType);
 
@@ -240,17 +238,14 @@ export function usePrepareSettings(contest: ContestDetail | null | undefined) {
     try {
       await flush();
       if (isDraft) {
-        const readiness = buildAdminPreparationOverview({
-          contest: { ...contest, startTime: draft.startTime, endTime: draft.endTime },
-          participants,
-        });
-        if (!readiness.canPublish) {
+        const { validSchedule, hasQuestions } = getPublishChecks(contest, draft.startTime, draft.endTime);
+        if (!validSchedule) {
           setError(t("adminOverview.preparation.blockedBySchedule"));
           return null;
         }
         // Each publish is confirmed once: by a warning when there is one, otherwise by a plain confirmation.
         let asked = false;
-        if (!readiness.checklist.some((item) => item.key === "problems" && item.level === "done")) {
+        if (!hasQuestions) {
           const proceed = await confirm({
             title: t("examWorkspace.publish.emptyTitle"),
             body: t("adminOverview.preparation.confirm.publishWithoutProblemsBody"),

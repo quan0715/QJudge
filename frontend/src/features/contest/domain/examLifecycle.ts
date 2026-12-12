@@ -3,7 +3,6 @@ import { getClassroomContestAdminPath } from "./contestRoutePolicy";
 
 export const EXAM_STEPS = ["compose", "publish", "proctor", "grade", "results"] as const;
 export type ExamStep = (typeof EXAM_STEPS)[number];
-type StepState = "done" | "current" | "upcoming";
 
 export function isExamStep(value: string | undefined): value is ExamStep {
   return EXAM_STEPS.some((step) => step === value);
@@ -29,13 +28,6 @@ export function defaultExamStep(input: LifecycleInput, nowMs: number): ExamStep 
   if (nowMs < input.endMs) return "proctor";
   if (input.resultsPublished || input.contestType === "coding" || input.pendingGrading === 0) return "results";
   return "grade";
-}
-
-export function examStepStates(current: ExamStep, natural: ExamStep): Record<ExamStep, StepState> {
-  const boundary = EXAM_STEPS.indexOf(natural);
-  return Object.fromEntries(EXAM_STEPS.map((step, index) => [
-    step, step === current ? "current" : index < boundary ? "done" : "upcoming",
-  ])) as Record<ExamStep, StepState>;
 }
 
 export function legacyAdminStep(params: URLSearchParams, contestType: ContestType): ExamStep | null {

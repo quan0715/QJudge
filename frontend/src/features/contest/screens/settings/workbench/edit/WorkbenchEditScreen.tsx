@@ -6,7 +6,6 @@ import {
   useMemo,
   useRef,
   useState,
-  type ReactNode,
 } from "react";
 import { DocumentImport, GroupObjects } from "@carbon/icons-react";
 import { useSearchParams } from "react-router-dom";
@@ -46,7 +45,7 @@ import {
 import { SaveToBankModal } from "@/features/question-banks/components/SaveToBankModal";
 import { useToast } from "@/shared/contexts/ToastContext";
 import { EmptyState } from "@/shared/ui/EmptyState";
-import { EXAM_QUESTION_TYPE_ICON } from "@/shared/ui/examQuestionTypeVisual";
+import { QUESTION_KIND_ICON } from "@/shared/ui/questionType";
 import { Button, useAppShellSecondaryDocked } from "@/shared/ui/kit";
 import { QuestionListRail } from "@/features/contest/components/questionList/QuestionListRail";
 import { buildQuestionDeleteConfirm } from "@/features/contest/components/questionWorkbench/questionDeleteConfirm";
@@ -89,20 +88,15 @@ const STARTER_TYPES: Array<{ type: ExamQuestionType; name: string; hint: string 
 ];
 
 export default function WorkbenchEditScreen({
-  header,
-  workspace = false,
   registerBeforeLeave,
 }: {
-  header: ReactNode;
-  workspace?: boolean;
-  onPreview?: () => void;
   registerBeforeLeave?: (flush: (() => Promise<void>) | null) => void;
 }) {
   const { contest } = useContest();
   const contestId = contest?.id ?? "";
   const answered = contest?.hasExamAttempts ?? false;
   const { t } = useTranslation("contest");
-  const railDocked = useAppShellSecondaryDocked() && workspace;
+  const railDocked = useAppShellSecondaryDocked();
   const railTitle = t("examWorkspace.sidebar.compose", "題目編輯");
   const { showToast } = useToast();
   const [params, setParams] = useSearchParams();
@@ -170,21 +164,7 @@ export default function WorkbenchEditScreen({
     };
   }, [contestId, contest?.expandQuestionNumbers, applyPaper]);
 
-  const impactData = useEditorImpactData(
-    answered ? contestId : undefined,
-    answered ? (paper?.questions ?? []) : [],
-  );
-  const refreshImpact = impactData.refresh;
-
-  const answerCountsByQuestion = useMemo(() => {
-    if (!answered || impactData.status !== "loaded") return undefined;
-    return new Map<string, { total: number; graded: number }>(
-      impactData.impactContext.questions.map((item) => [
-        item.questionId,
-        { total: item.totalAnswers, graded: item.gradedCount },
-      ]),
-    );
-  }, [answered, impactData.status, impactData.impactContext]);
+  const { getCounts, refresh: refreshImpact } = useEditorImpactData(answered ? contestId : undefined);
 
   const issues = useMemo(
     () => getExamPublishIssueItems(paper?.questions ?? []),
@@ -404,7 +384,7 @@ export default function WorkbenchEditScreen({
           block?.kind === "group" ? block.children.map((child) => child.id) : [id];
         const answerCount = questionIds.reduce(
           (sum, questionId) =>
-            sum + (answerCountsByQuestion?.get(questionId)?.total ?? 0),
+            sum + (getCounts(questionId)?.total ?? 0),
           0,
         );
         const accepted = await confirm(
@@ -449,7 +429,7 @@ export default function WorkbenchEditScreen({
       confirm,
       t,
       applyPaper,
-      answerCountsByQuestion,
+      getCounts,
     ],
   );
 
@@ -500,8 +480,7 @@ export default function WorkbenchEditScreen({
       <div className={styles.root} data-rail-docked={railDocked || undefined}>
         <QuestionListRail
           label={t("workbench.edit.questions", "題目")}
-          title={workspace ? railTitle : undefined}
-          header={header}
+          title={railTitle}
           total={0}
           rows={[]}
           activeKey={null}
@@ -561,8 +540,7 @@ export default function WorkbenchEditScreen({
   return (
     <div className={styles.root} data-rail-docked={railDocked || undefined}>
       <WorkbenchEditRail
-        header={header}
-        title={workspace ? railTitle : undefined}
+        title={railTitle}
         rows={rows}
         activeKey={selectedRow?.key ?? selectedBlockId ?? null}
         issueCount={issues.length}
@@ -610,7 +588,7 @@ export default function WorkbenchEditScreen({
                   rows.find((r) => r.key === currentQuestion.id)?.label ?? ""
                 }
                 locked={answered}
-                answerCounts={answerCountsByQuestion?.get(currentQuestion.id)}
+                answerCounts={getCounts(currentQuestion.id)}
                 actions={actions}
                 saveStatus={saveStatus}
                 registerFlush={registerFlush}
@@ -656,7 +634,7 @@ export default function WorkbenchEditScreen({
                   </div>
                   <div className={styles.starterGrid}>
                     {STARTER_TYPES.map((item) => {
-                      const TypeIcon = EXAM_QUESTION_TYPE_ICON[item.type];
+                      const TypeIcon = QUESTION_KIND_ICON[item.type];
                       return (
                         <button
                           key={item.type}
@@ -664,7 +642,7 @@ export default function WorkbenchEditScreen({
                           className={styles.starterCard}
                           onClick={() => void add({ kind: "question", type: item.type })}
                         >
-                          <TypeIcon size={18} className={styles.starterIcon} aria-hidden="true" />
+                          <TypeIcon size={18} className={styles.starterIcon} aria-hidden={true} />
                           <span className={styles.starterCopy}>
                             <span className={styles.starterTitle}>
                               {t(`common:questionType.label.${item.type}`, item.name)}

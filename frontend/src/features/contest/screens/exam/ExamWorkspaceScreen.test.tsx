@@ -66,7 +66,7 @@ vi.mock("@/infrastructure/api/repositories/exam.repository", () => ({ getExamDas
 vi.mock("@/features/contest/contexts", () => {
   const Provider = ({ children }: { children: ReactNode }) => children;
   return {
-    ContestProvider: Provider, ContestAdminProvider: Provider, AdminPanelRefreshProvider: Provider,
+    ContestProvider: Provider, ContestAdminProvider: Provider,
     useContest: () => ({ contest: state.contest }),
     useContestAdmin: () => ({ participants: Array.from({ length: state.started }, () => ({ examStatus: "in_progress" })), participantsStale: state.rosterStale, initialLoading: state.initialLoading, participantsLoaded: state.rosterAvailable, refreshParticipants: retryRoster }),
   };

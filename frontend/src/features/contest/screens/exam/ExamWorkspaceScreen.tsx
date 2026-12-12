@@ -3,7 +3,7 @@ import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from "
 import { useTranslation } from "react-i18next";
 import { hasStartedExam, isContestManagerScopeRole, type ContestDetail } from "@/core/entities/contest.entity";
 import { TeacherBrand, TeacherWorkspaceFrame } from "@/features/app/components/workspace/TeacherWorkspaceChrome";
-import { AdminPanelRefreshProvider, ContestAdminProvider, ContestProvider, useContest, useContestAdmin } from "../../contexts";
+import { ContestAdminProvider, ContestProvider, useContest, useContestAdmin } from "../../contexts";
 import { defaultExamStep, examStepPath, isExamStep, legacyAdminStep, type ExamStep } from "../../domain/examLifecycle";
 import { resolveRetiredAdminQuery } from "../../domain/retiredAdminQuery";
 import { getClassroomContestDashboardPath, getExamPreviewPath } from "../../domain/contestRoutePolicy";
@@ -246,7 +246,7 @@ function AuthorizedExam({ classroomId, contestId, section }: { classroomId: stri
   if (!contest.permissions?.canEditContest && !isContestManagerScopeRole(contest.currentUserRole)) {
     return <Navigate replace to={getClassroomContestDashboardPath(classroomId, contestId)} />;
   }
-  return <ContestAdminProvider contestId={contestId} loadEvents={step === "proctor"} loadOverviewMetrics={false}>
+  return <ContestAdminProvider contestId={contestId} loadEvents={step === "proctor"}>
     <Workspace contest={contest} classroomId={classroomId} section={section} />
   </ContestAdminProvider>;
 }
@@ -255,6 +255,6 @@ export default function ExamWorkspaceScreen({ section }: { section?: Section } =
   const { contestId, classroomId } = useParams();
   if (!contestId || !classroomId) return <Navigate replace to="/classrooms" />;
   return <ContestProvider key={contestId} contestId={contestId} enableRuntimePolling={false} enableLiveMonitoring={false}>
-    <AdminPanelRefreshProvider><AuthorizedExam classroomId={classroomId} contestId={contestId} section={section} /></AdminPanelRefreshProvider>
+    <AuthorizedExam classroomId={classroomId} contestId={contestId} section={section} />
   </ContestProvider>;
 }

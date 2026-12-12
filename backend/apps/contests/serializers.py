@@ -1,12 +1,11 @@
 """
 Serializers for contests app.
 """
-from datetime import datetime, timezone as datetime_timezone
-
 from drf_spectacular.utils import extend_schema_field, inline_serializer
 from rest_framework import serializers
 from rest_framework.exceptions import APIException
 from django.utils import timezone
+from .services import integrity_event_projection as projection
 from .models import (
     Contest,
     ExamQuestion,
@@ -112,7 +111,7 @@ class ContestDetailSerializer(serializers.ModelSerializer):
     attendance_status = serializers.SerializerMethodField()
 
     rule = serializers.CharField(source='rules', read_only=True)
-    
+
     class Meta:
         model = Contest
         fields = [
@@ -852,31 +851,17 @@ class ExamEventSerializer(serializers.ModelSerializer):
         return self._evidence_summary(obj)["evidence_sources"]
 
     def get_occurred_at(self, obj):
-        if obj.client_occurred_at_ms is None:
-            return obj.created_at
-        return datetime.fromtimestamp(
-            obj.client_occurred_at_ms / 1000,
-            tz=datetime_timezone.utc,
-        )
+        return projection.event_occurred_at(obj)
 
     def get_priority(self, obj):
-        from apps.contests.services.integrity_event_projection import event_priority
-
-        return event_priority(obj)
+        return projection.event_priority(obj)
 
     def get_category(self, obj):
-        from apps.contests.services.integrity_event_projection import (
-            event_priority,
-            priority_category,
-        )
-
-        return priority_category(event_priority(obj))
+        return projection.priority_category(projection.event_priority(obj))
 
     def get_penalized(self, obj):
-        from apps.contests.services.integrity_event_projection import event_penalized
+        return projection.event_penalized(obj)
 
-        return event_penalized(obj)
-    
     class Meta:
         model = ExamEvent
         fields = [

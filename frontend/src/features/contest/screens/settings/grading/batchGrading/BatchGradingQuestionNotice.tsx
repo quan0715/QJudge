@@ -1,85 +1,24 @@
-import { ActionableNotification, InlineNotification } from "@carbon/react";
+import { InlineNotification } from "@carbon/react";
 import { useTranslation } from "react-i18next";
-import { isUnfinished, type BatchQuestionState } from "./batchGradingModel";
+import type { BatchQuestionState } from "./batchGradingModel";
 import styles from "./BatchGrading.module.scss";
 
-interface BatchGradingQuestionNoticeProps {
-  state: BatchQuestionState;
-  /** Offer to grade what is left. Without it, failures show only their reason and stopped runs no reminder. */
-  onResume?(): void;
-}
-
-export function BatchGradingQuestionNotice({ state, onResume }: BatchGradingQuestionNoticeProps) {
+export function BatchGradingQuestionNotice({ state }: { state: BatchQuestionState }) {
   const { t } = useTranslation("contest");
+  const failed = state.status === "failed";
+  const awaiting = state.status === "awaiting-approval";
+  if (!failed && !awaiting && state.status !== "queued" && state.status !== "running") return null;
 
-  if (state.status === "queued" || state.status === "running") {
-    return (
-      <InlineNotification
-        className={styles.notice}
-        kind="info"
-        lowContrast
-        hideCloseButton
-        title={t("grading.batch.noticeRunning")}
-      />
-    );
-  }
-  if (state.status === "awaiting-approval") {
-    return (
-      <InlineNotification
-        className={styles.notice}
-        kind="warning"
-        lowContrast
-        hideCloseButton
-        title={t("grading.batch.noticeAwaitingApproval")}
-      />
-    );
-  }
-  const errorText = state.error;
-  if (state.status === "failed" && !onResume) {
-    return (
-      <InlineNotification
-        className={styles.notice}
-        kind="error"
-        lowContrast
-        hideCloseButton
-        title={t("grading.batch.noticeFailed")}
-        subtitle={errorText}
-      />
-    );
-  }
-  if (state.status === "failed") {
-    return (
-      <ActionableNotification
-        className={styles.notice}
-        kind="error"
-        lowContrast
-        inline
-        hideCloseButton
-        title={t("grading.batch.noticeFailed")}
-        subtitle={errorText}
-        actionButtonLabel={t("grading.batch.fill", { count: state.ungradedCount })}
-        onActionButtonClick={onResume}
-      />
-    );
-  }
-  if (isUnfinished(state) && onResume) {
-    return (
-      <ActionableNotification
-        className={styles.notice}
-        kind="warning"
-        lowContrast
-        inline
-        hideCloseButton
-        title={
-          state.status === "completed"
-            ? t("grading.batch.noticeIncomplete", { count: state.ungradedCount })
-            : t("grading.batch.noticeStopped", { count: state.ungradedCount })
-        }
-        subtitle={errorText}
-        actionButtonLabel={t("grading.batch.fill", { count: state.ungradedCount })}
-        onActionButtonClick={onResume}
-      />
-    );
-  }
-  return null;
+  return (
+    <InlineNotification
+      className={styles.notice}
+      kind={failed ? "error" : awaiting ? "warning" : "info"}
+      lowContrast
+      hideCloseButton
+      title={failed
+        ? t("grading.batch.noticeFailed")
+        : awaiting ? t("grading.batch.noticeAwaitingApproval") : t("grading.batch.noticeRunning")}
+      subtitle={failed ? state.error : undefined}
+    />
+  );
 }

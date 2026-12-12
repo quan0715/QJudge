@@ -86,10 +86,9 @@ vi.mock(
     useEditorImpactData: () => ({
       status: "loaded",
       refresh: vi.fn(),
-      impactContext: {
-        questions: mocks.impactQuestions,
-        studentIds: [],
-        answersByStudent: new Map(),
+      getCounts: (id: string) => {
+        const question = mocks.impactQuestions.find((item) => item.questionId === id);
+        return { total: question?.totalAnswers ?? 0, graded: question?.gradedCount ?? 0 };
       },
     }),
   }),
@@ -112,7 +111,7 @@ function CurrentLocation() {
 async function setup(query = "") {
   const view = render(
     <MemoryRouter initialEntries={["/?" + query]}>
-      <ThemeProvider><WorkbenchEditScreen header={<h2>工作台</h2>} /></ThemeProvider>
+      <ThemeProvider><WorkbenchEditScreen /></ThemeProvider>
       <CurrentLocation />
     </MemoryRouter>,
   );
@@ -587,7 +586,7 @@ it("shows the paper's full score in the rail header rather than the question cou
   expect(screen.queryByText("4 題", { exact: true })).toBeNull();
 });
 
-it("keeps the mode header without a legacy link while loading and after a load error", async () => {
+it("keeps the question list mounted while loading and after a load error", async () => {
   let reject: (err: Error) => void = () => {};
   mocks.getExamPaper.mockReturnValue(
     new Promise((_, fail) => {
@@ -596,14 +595,14 @@ it("keeps the mode header without a legacy link while loading and after a load e
   );
   render(
     <MemoryRouter initialEntries={["/?panel=grading-workbench"]}>
-      <WorkbenchEditScreen header={<h2>工作台</h2>} />
+      <WorkbenchEditScreen />
       <CurrentLocation />
     </MemoryRouter>,
   );
-  expect(screen.getByRole("heading", { name: "工作台" })).toBeTruthy();
+  expect(screen.getByText("題目編輯")).toBeTruthy();
   await act(async () => reject(new Error("offline")));
   expect(await screen.findByRole("button", { name: "重新載入" })).toBeTruthy();
-  expect(screen.getByRole("heading", { name: "工作台" })).toBeTruthy();
+  expect(screen.getByText("題目編輯")).toBeTruthy();
   expect(screen.queryByRole("link", { name: "改用舊版考卷管理" })).toBeNull();
 });
 
@@ -681,7 +680,7 @@ it("shows the question list as the sidebar's second level in the exam workspace"
     <MemoryRouter initialEntries={["/"]}>
       <ThemeProvider>
         <AppShell sidebar={<a href="/prepare">準備</a>}>
-          <WorkbenchEditScreen header={null} workspace />
+          <WorkbenchEditScreen />
         </AppShell>
       </ThemeProvider>
     </MemoryRouter>,

@@ -94,7 +94,7 @@ async def test_session_list_and_mutations_are_scoped_to_owner(
     assert await session_service.list_sessions(principal_a) == [owned]
 
     with pytest.raises(SessionNotFound):
-        await session_service.rename_session(principal_a, hidden.id, "stolen")
+        await session_service.update_session(principal_a, hidden.id, title="stolen")
     with pytest.raises(SessionNotFound):
         await session_service.update_session(
             principal_a,
@@ -112,7 +112,7 @@ async def test_session_list_and_mutations_are_scoped_to_owner(
         subject=principal_b.subject,
     )
     with pytest.raises(SessionNotFound):
-        await session_service.rename_session(another_issuer, hidden.id, "stolen")
+        await session_service.update_session(another_issuer, hidden.id, title="stolen")
     with pytest.raises(SessionNotFound):
         await session_service.update_session(
             another_issuer,

@@ -389,29 +389,37 @@ class SqlAlchemyWorkerRunStore:
             )
         return active is not None
 
+    @staticmethod
+    async def _lock_execution(
+        session: AsyncSession, run_id: UUID, execution_epoch: int
+    ) -> RunRow | None:
+        """Lock the session first, then check the run still belongs to this worker."""
+        session_id = await session.scalar(
+            select(RunRow.session_id).where(RunRow.run_id == run_id)
+        )
+        if session_id is None:
+            return None
+        await session.scalar(
+            select(SessionRow.session_id)
+            .where(SessionRow.session_id == session_id)
+            .with_for_update(key_share=True)
+        )
+        row = await session.scalar(
+            select(RunRow)
+            .where(RunRow.run_id == run_id)
+            .with_for_update(key_share=True)
+        )
+        if row is None or row.status != RunStatus.RUNNING.value or row.execution_epoch != execution_epoch:
+            return None
+        return row
+
     async def begin_cancel_repair(
         self, run_id: UUID, execution_epoch: int
     ) -> bool:
         async with self._session_factory.begin() as session:
-            session_id = await session.scalar(
-                select(RunRow.session_id).where(RunRow.run_id == run_id)
-            )
-            if session_id is None:
-                return False
-            await session.scalar(
-                select(SessionRow.session_id)
-                .where(SessionRow.session_id == session_id)
-                .with_for_update(key_share=True)
-            )
-            row = await session.scalar(
-                select(RunRow)
-                .where(RunRow.run_id == run_id)
-                .with_for_update(key_share=True)
-            )
+            row = await self._lock_execution(session, run_id, execution_epoch)
             if (
                 row is None
-                or row.status != RunStatus.RUNNING.value
-                or row.execution_epoch != execution_epoch
                 or row.repair_pending
                 or not row.cancel_requested
             ):
@@ -427,27 +435,8 @@ class SqlAlchemyWorkerRunStore:
         event: dict[str, Any],
     ) -> bool:
         async with self._session_factory.begin() as session:
-            session_id = await session.scalar(
-                select(RunRow.session_id).where(RunRow.run_id == run_id)
-            )
-            if session_id is None:
-                return False
-            await session.scalar(
-                select(SessionRow.session_id)
-                .where(SessionRow.session_id == session_id)
-                .with_for_update(key_share=True)
-            )
-            row = await session.scalar(
-                select(RunRow)
-                .where(RunRow.run_id == run_id)
-                .with_for_update(key_share=True)
-            )
-            if (
-                row is None
-                or row.status != RunStatus.RUNNING.value
-                or row.execution_epoch != execution_epoch
-                or row.repair_pending
-            ):
+            row = await self._lock_execution(session, run_id, execution_epoch)
+            if row is None or row.repair_pending:
                 return False
             await SqlAlchemyRunRepository(session).append_event(run_id, event)
             if event.get("type") in _TERMINAL_EVENTS:
@@ -458,25 +447,9 @@ class SqlAlchemyWorkerRunStore:
         self, run_id: UUID, execution_epoch: int
     ) -> bool:
         async with self._session_factory.begin() as session:
-            session_id = await session.scalar(
-                select(RunRow.session_id).where(RunRow.run_id == run_id)
-            )
-            if session_id is None:
-                return False
-            await session.scalar(
-                select(SessionRow.session_id)
-                .where(SessionRow.session_id == session_id)
-                .with_for_update(key_share=True)
-            )
-            row = await session.scalar(
-                select(RunRow)
-                .where(RunRow.run_id == run_id)
-                .with_for_update(key_share=True)
-            )
+            row = await self._lock_execution(session, run_id, execution_epoch)
             if (
                 row is None
-                or row.status != RunStatus.RUNNING.value
-                or row.execution_epoch != execution_epoch
                 or not row.repair_pending
                 or not row.cancel_requested
             ):
@@ -541,23 +514,6 @@ class SqlAlchemyWorkerRunStore:
                 batch_request=batch_request,
                 task_manifest=manifest,
             )
-
-    async def cancel_queued_in_session(self, session_id: UUID) -> int:
-        async with self._session_factory.begin() as session:
-            queued_ids = (
-                await session.scalars(
-                    select(RunRow.run_id)
-                    .where(
-                        RunRow.session_id == session_id,
-                        RunRow.status == RunStatus.QUEUED.value,
-                    )
-                    .with_for_update(key_share=True)
-                )
-            ).all()
-            repository = SqlAlchemyRunRepository(session)
-            for run_id in queued_ids:
-                await repository.append_event(run_id, {"type": "run_cancelled"})
-        return len(queued_ids)
 
     async def fail_stale_runs(self, cutoff: datetime) -> list[RecoveryRun]:
         recovered: list[RecoveryRun] = []

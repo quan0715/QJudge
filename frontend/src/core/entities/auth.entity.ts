@@ -89,27 +89,6 @@ export interface AuthOptions {
   providers: AuthProviderOption[];
 }
 
-export interface AuthSuccessData {
-  access_token: string;
-  user: User;
-  refresh_token?: string;
-  resume_required?: boolean;
-  active_exam?: {
-    contest_id: string;
-    contest_name: string;
-    participant_id?: number;
-    exam_status?: string;
-    started_at?: string | null;
-    bound_classroom_id?: string | null;
-    resume_path?: string | null;
-  };
-}
-
-export interface AuthResponse {
-  meta: Record<string, unknown>;
-  data: AuthSuccessData;
-}
-
 export interface LoginCredentials {
   identifier?: string;
   username?: string;
@@ -123,58 +102,10 @@ export interface RegisterCredentials {
   password_confirm?: string;
 }
 
-export interface UpdateAccountProfileRequest {
-  username?: string;
-  email?: string;
-}
-
 export interface UpdatePreferencesRequest {
   profile?: Partial<UserProfile>;
   preferences?: Partial<UserPreferences>;
   onboarding_completed_at?: string | null;
-}
-
-export interface PreferencesResponse {
-  meta: Record<string, unknown>;
-  data: UserSettings;
-}
-
-export interface CurrentUserResponse {
-  meta: Record<string, unknown>;
-  data: User;
-}
-
-export interface UserSearchResponse {
-  meta: Record<string, unknown>;
-  data: ManagedUser[];
-}
-
-export interface ActionLinkIssueResponse {
-  meta: Record<string, unknown>;
-  data: ActionLinkIssueData;
-}
-
-export interface ActionLinkInspectResponse {
-  meta: Record<string, unknown>;
-  data: ActionLinkPreview;
-}
-
-export interface ActionLinkRedeemResponse {
-  meta: Record<string, unknown>;
-  data: AuthSuccessData & {
-    invite?: ActionLinkIssueData;
-    action_link?: ActionLinkPreview;
-  };
-}
-
-export interface UploadAvatarResponse {
-  meta: Record<string, unknown>;
-  data: {
-    avatar_url: string;
-    content_type: string;
-    size: number;
-    alt?: string;
-  };
 }
 
 // Login Records

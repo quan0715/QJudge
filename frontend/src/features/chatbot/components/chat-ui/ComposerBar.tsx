@@ -19,7 +19,6 @@ import type {
 } from "@copilot";
 import { SessionBadges } from "./SessionBadges";
 import { ThinkingIndicator } from "./ThinkingIndicator";
-import { useSessionBadgeSummary } from "./useSessionBadgeSummary";
 import { ModelSelect } from "@/shared/ai/ModelSelect";
 import { Switcher, Tag, ToolbarDivider, ToolbarSegment, ToolbarSpacer } from "@/shared/ui/kit";
 import styles from "./ComposerBar.module.scss";
@@ -82,7 +81,6 @@ export function ComposerBar({
   const displayPlaceholder = placeholder || t("ui.inputPlaceholder");
 
   const inputId = useId();
-  const badgeSummary = useSessionBadgeSummary(messages ?? []);
   const composingRef = useRef(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const uploadInputRef = useRef<HTMLInputElement>(null);
@@ -273,7 +271,7 @@ export function ComposerBar({
             ))}
           </div>
         )}
-        {badgeSummary.hasAny && messages && <SessionBadges messages={messages} inline />}
+        {messages && <SessionBadges messages={messages} inline />}
         {flush ? (
           <textarea
             ref={textareaRef}

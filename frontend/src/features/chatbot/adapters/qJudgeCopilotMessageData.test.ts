@@ -4,7 +4,6 @@ import type { CopilotMessage } from "@copilot";
 import {
   batchKickoffDisplayText,
   selectFinishedArtifactToolIds,
-  selectLatestNextTurnOptions,
   selectLatestTodoItems,
 } from "./qJudgeCopilotMessageData";
 
@@ -45,27 +44,6 @@ describe("QJudge Copilot message data", () => {
 
     expect(selectLatestTodoItems(messages)).toEqual([
       { id: "todo-1", label: "Grade", status: "in_progress" },
-    ]);
-  });
-
-  it("requires both next-turn strings and falls back past malformed newer data", () => {
-    const messages: CopilotMessage[] = [
-      assistantMessage("older", [
-        {
-          type: "data-next-turn-options",
-          data: [
-            { label: "Continue", message: "continue" },
-            { label: "Missing message" },
-          ],
-        },
-      ]),
-      assistantMessage("newer-malformed", [
-        { type: "data-next-turn-options", data: [{ label: "No message" }] },
-      ]),
-    ];
-
-    expect(selectLatestNextTurnOptions(messages)).toEqual([
-      { label: "Continue", message: "continue" },
     ]);
   });
 
@@ -139,7 +117,6 @@ describe("QJudge Copilot message data", () => {
     const messages: CopilotMessage[] = [
       assistantMessage("malformed", [
         { type: "data-todo-items", data: [{ id: 1, label: "No", status: "pending" }] },
-        { type: "data-next-turn-options", data: null },
         {
           type: "tool",
           toolCallId: 1,
@@ -156,7 +133,6 @@ describe("QJudge Copilot message data", () => {
     ];
 
     expect(selectLatestTodoItems(messages)).toEqual([]);
-    expect(selectLatestNextTurnOptions(messages)).toEqual([]);
     expect(selectFinishedArtifactToolIds(messages)).toEqual([]);
   });
 });

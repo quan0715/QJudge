@@ -10,6 +10,13 @@ test.beforeEach(async ({ page }) => {
   await page.route("**/api/v1/**", async (route) => {
     const path = new URL(route.request().url()).pathname;
     if (path === "/api/v1/users/me") return route.fulfill({ json: { data: { id: 1, username: "fixture-teacher", role: "teacher" }, meta: {} } });
+    if (path === "/api/v1/users/me/preferences") return route.fulfill({ json: {
+      data: {
+        profile: { display_name: "Teacher", avatar_url: null },
+        preferences: { preferred_language: "zh-TW", preferred_theme: "light", editor_font_size: 14, editor_tab_size: 4 },
+        onboarding_completed_at: null,
+      }, meta: {},
+    } });
     if (path === "/api/v1/classrooms/class/") return route.fulfill({ json: { data: classroom, meta: {} } });
     if (path === "/api/v1/classrooms/") return route.fulfill({ json: {
       data: [classroom], meta: { pagination: { count: 1, previous: null, next: null } },

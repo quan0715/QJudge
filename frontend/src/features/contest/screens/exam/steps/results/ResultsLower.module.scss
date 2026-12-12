@@ -60,18 +60,6 @@ $ease-out: cubic-bezier(0.2, 0, 0, 1);
   }
 }
 
-.studentTiles {
-  --tile-columns: 6;
-
-  > li > .tile {
-    min-height: 120px;
-  }
-
-  @media (max-width: 1056px) {
-    --tile-columns: 3;
-  }
-}
-
 .tile {
   display: flex;
   flex: 1;
@@ -171,54 +159,11 @@ $ease-out: cubic-bezier(0.2, 0, 0, 1);
   }
 }
 
-.studentName {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  font-size: 14px;
-  font-weight: 500;
-
-  > span:first-child {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-}
-
-.score {
-  margin-top: auto;
-  font-family: var(--qj-font-numeral);
-  font-size: min(40px, 34cqi);
-  font-weight: 200;
-  line-height: 1;
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
-  color: var(--qj-text);
-
-  small {
-    margin-left: 4px;
-    font-size: 13px;
-    letter-spacing: 0;
-    color: var(--qj-text-muted);
-  }
-}
-
 /* List: full-width rows on hairlines, the same columns for every row. */
 .listZone {
   display: flex;
   flex-direction: column;
   min-width: 0;
-}
-
-.legendSlot {
-  display: flex;
-  align-items: center;
-  padding-inline: 16px;
-
-  @media (max-width: 1056px) {
-    display: none;
-  }
 }
 
 .list {
@@ -303,13 +248,6 @@ $ease-out: cubic-bezier(0.2, 0, 0, 1);
   min-width: 0;
 }
 
-.rowTitle {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 14px;
-}
-
 .rowMeta {
   display: flex;
   flex-wrap: wrap;
@@ -321,13 +259,6 @@ $ease-out: cubic-bezier(0.2, 0, 0, 1);
   [data-tone="warning"] {
     color: var(--qj-warning);
   }
-}
-
-.rowAverage {
-  font-family: var(--qj-font-numeral);
-  font-size: 14px;
-  font-variant-numeric: tabular-nums;
-  text-align: right;
 }
 
 .rowScore {

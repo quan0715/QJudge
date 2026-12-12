@@ -1,11 +1,6 @@
 import type { CopilotMessage } from "@copilot";
 import type { TodoListItem } from "@/shared/ai/TodoList";
 
-export interface QJudgeNextTurnOption {
-  label: string;
-  message: string;
-}
-
 const todoStatuses: ReadonlySet<string> = new Set([
   "pending",
   "in_progress",
@@ -33,53 +28,21 @@ function parseTodoItems(value: unknown): readonly TodoListItem[] | null {
   return value.length === 0 || items.length > 0 ? items : null;
 }
 
-function isNextTurnOption(value: unknown): value is QJudgeNextTurnOption {
-  return (
-    isRecord(value) &&
-    typeof value.label === "string" &&
-    typeof value.message === "string"
-  );
-}
-
-function parseNextTurnOptions(value: unknown): readonly QJudgeNextTurnOption[] | null {
-  if (!Array.isArray(value)) return null;
-  const options = value.filter(isNextTurnOption);
-  return value.length === 0 || options.length > 0 ? options : null;
-}
-
-function selectLatestData<T>(
+export function selectLatestTodoItems(
   messages: readonly CopilotMessage[],
-  type: `data-${string}`,
-  parse: (value: unknown) => readonly T[] | null,
-): readonly T[] {
+): readonly TodoListItem[] {
   for (let messageIndex = messages.length - 1; messageIndex >= 0; messageIndex -= 1) {
     const message = messages[messageIndex];
     if (message?.role !== "assistant") continue;
 
     for (let partIndex = message.parts.length - 1; partIndex >= 0; partIndex -= 1) {
       const part = message.parts[partIndex];
-      if (part?.type !== type || !("data" in part)) continue;
-      const parsed = parse(part.data);
+      if (part?.type !== "data-todo-items" || !("data" in part)) continue;
+      const parsed = parseTodoItems(part.data);
       if (parsed !== null) return parsed;
     }
   }
   return [];
-}
-
-export function selectLatestTodoItems(
-  messages: readonly CopilotMessage[],
-): readonly TodoListItem[] {
-  return selectLatestData(messages, "data-todo-items", parseTodoItems);
-}
-
-export function selectLatestNextTurnOptions(
-  messages: readonly CopilotMessage[],
-): readonly QJudgeNextTurnOption[] {
-  return selectLatestData(
-    messages,
-    "data-next-turn-options",
-    parseNextTurnOptions,
-  );
 }
 
 // Keep read-only tools and grading submission out of artifact-list invalidation.
@@ -90,7 +53,7 @@ const ARTIFACT_MUTATION_TOOLS = new Set([
   "artifact_csv_patch",
 ]);
 
-export function isArtifactMutationTool(toolName: string): boolean {
+function isArtifactMutationTool(toolName: string): boolean {
   return ARTIFACT_MUTATION_TOOLS.has(toolName);
 }
 

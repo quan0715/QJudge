@@ -1,4 +1,5 @@
 import type {
+  ContestDetail,
   ContestProblemSummary,
   ContestStatus,
   ContestType,
@@ -48,6 +49,15 @@ const PAPER_TYPE_ORDER: readonly ExamQuestionType[] = [
 ];
 
 const CODING_DIFFICULTY_ORDER = ["easy", "medium", "hard", "unset"] as const;
+
+export function getPublishChecks(
+  contest: Pick<ContestDetail, "contestType" | "examQuestionsCount" | "problems">,
+  startTime: string,
+  endTime: string,
+) {
+  const count = contest.contestType === "paper_exam" ? contest.examQuestionsCount : contest.problems.length;
+  return { validSchedule: Date.parse(endTime) > Date.parse(startTime), hasQuestions: count > 0 };
+}
 
 export function buildPrepareReadiness(input: {
   contestType: ContestType;
@@ -240,20 +250,6 @@ export function buildCodingTiles(problems: ContestProblemSummary[]): PaperTile[]
 
 export function issueQuestions(tiles: PaperTile[]): IssueQuestion[] {
   return tiles.filter((tile) => tile.issues.length > 0).map((tile) => ({ id: tile.id, label: tile.label, kinds: tile.issues }));
-}
-
-export function startCountdown(
-  startTime: string,
-  nowMs: number,
-): { days: number; hours: number; minutes: number } | null {
-  const startMs = Date.parse(startTime);
-  if (!Number.isFinite(startMs) || startMs <= nowMs) return null;
-  const minutesLeft = Math.floor((startMs - nowMs) / 60_000);
-  return {
-    days: Math.floor(minutesLeft / 1440),
-    hours: Math.floor((minutesLeft % 1440) / 60),
-    minutes: minutesLeft % 60,
-  };
 }
 
 type TimeLeft = { days: number; hours: number; minutes: number };
