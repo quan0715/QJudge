@@ -1,5 +1,11 @@
 {
   "seating": {
+    "projection": "座位圖",
+    "projectionSwitch": "切換投影內容",
+    "projectionQr": "簽到／簽退",
+    "projectionGuide": "請在座位圖上找到自己的名字，依座號入座。",
+    "projectionError": "無法載入座位圖。",
+    "openProjection": "開啟座位投影",
     "undo": "復原上一步",
     "room": "教室配置圖",
     "frontWall": "前方 · 黑板",

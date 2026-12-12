@@ -6346,6 +6346,30 @@ paths:
               schema:
                 $ref: '#/components/schemas/SeatPlan'
           description: ''
+  /api/v1/contests/{id}/seat-projection/:
+    get:
+      operationId: v1_contests_seat_projection_retrieve
+      description: ViewSet for contests.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this 考試.
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieJwtAuth: []
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SeatPlan'
+          description: ''
   /api/v1/contests/{id}/standings/:
     get:
       operationId: v1_contests_standings_retrieve

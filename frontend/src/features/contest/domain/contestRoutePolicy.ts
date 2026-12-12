@@ -26,6 +26,9 @@ export const getClassroomContestAdminPath = (
   contestId: string,
 ): string => `/classrooms/${classroomId}/contest/${contestId}/admin`;
 
+export const getAttendanceProjectionPath = (classroomId: string, contestId: string): string =>
+  `${getClassroomContestAdminPath(classroomId, contestId)}/attendance/projection`;
+
 export const getExamWelcomePath = (classroomId: string, contestId: string): string =>
   `${getClassroomContestDashboardPath(classroomId, contestId)}/exam-welcome`;
 

@@ -1,12 +1,12 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { hasStartedExam, isContestManagerScopeRole, type ContestDetail } from "@/core/entities/contest.entity";
 import { TeacherBrand, TeacherWorkspaceFrame } from "@/features/app/components/workspace/TeacherWorkspaceChrome";
 import { AdminPanelRefreshProvider, ContestAdminProvider, ContestProvider, useContest, useContestAdmin } from "../../contexts";
 import { defaultExamStep, examStepPath, isExamStep, legacyAdminStep, type ExamStep } from "../../domain/examLifecycle";
 import { resolveRetiredAdminQuery } from "../../domain/retiredAdminQuery";
-import { getClassroomContestDashboardPath, getExamPreviewPath } from "../../domain/contestRoutePolicy";
+import { getAttendanceProjectionPath, getClassroomContestDashboardPath, getExamPreviewPath } from "../../domain/contestRoutePolicy";
 import { useAdminParticipantsPolling } from "../../hooks/useAdminParticipantsPolling";
 import { useGradeAppeals } from "../../hooks/useGradeAppeals";
 import { isOpenAppeal } from "../../domain/gradeAppeals";
@@ -204,7 +204,12 @@ function Workspace({ contest, classroomId, section }: { contest: ContestDetail; 
             <h1 className={styles.hiddenTitle}>{t(composing ? "examWorkspace.sidebar.compose" : "examWorkspace.sidebar.gradeList")}</h1>
           ) : (
             <ExamStepHeader contest={contest} step={current}
-              actions={<div ref={setActionHost} className={styles.actions} />}
+              actions={<div ref={setActionHost} className={styles.actions}>
+                {seating && <Link
+                  to={getAttendanceProjectionPath(classroomId, contest.id) + "?view=seating"}
+                  target="_blank" rel="noopener noreferrer"
+                >{t("seating.openProjection")}</Link>}
+              </div>}
               title={seating ? t("seating.title") : settingsView ? t("examWorkspace.sidebar.settings", "考試設定") : proctorLive ? t("examWorkspace.sidebar.liveProctor") : proctorEvents ? t("examWorkspace.sidebar.events")
                 : resultsTable ? t("examWorkspace.sidebar.resultsTable") : undefined} />
           )}

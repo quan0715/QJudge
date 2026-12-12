@@ -1,5 +1,11 @@
 {
   "seating": {
+    "projection": "좌석표",
+    "projectionSwitch": "투영 화면 전환",
+    "projectionQr": "입퇴실",
+    "projectionGuide": "좌석표에서 이름을 찾아 지정된 자리에 앉아 주세요.",
+    "projectionError": "좌석표를 불러오지 못했습니다.",
+    "openProjection": "좌석표 투영 열기",
     "undo": "실행 취소",
     "room": "교실 배치도",
     "frontWall": "앞쪽 · 칠판",

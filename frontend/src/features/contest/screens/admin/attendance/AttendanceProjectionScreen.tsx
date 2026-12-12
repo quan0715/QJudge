@@ -5,13 +5,14 @@ import {
   FitToScreen,
   Login,
   Logout,
+  Floorplan,
   QrCode,
   SendAlt,
   ShrinkScreen,
 } from "@carbon/icons-react";
 import { QRCodeSVG } from "@rc-component/qrcode";
 import { Button, InlineNotification } from "@carbon/react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
 import type { AttendancePurpose, ContestDetail } from "@/core/entities/contest.entity";
@@ -32,6 +33,7 @@ import {
   getProjectionTokenRefreshDelayMs,
   type ProjectionTokenState,
 } from "./lib/projectionTokenRefresh";
+import SeatProjection from "./SeatProjection";
 import styles from "./AttendanceProjectionScreen.module.scss";
 
 type TokenState = ProjectionTokenState;
@@ -269,8 +271,19 @@ export default function AttendanceProjectionScreen() {
   const { t } = useTranslation("contest");
   const { classroomId, contestId } = useParams();
   const { contest } = useContest();
+  const [params, setParams] = useSearchParams();
+  const seating = Boolean(contest?.seatingEnabled);
+  const attendance = Boolean(contest?.attendanceCheckEnabled);
+  const showSeats = seating && (params.get("view") === "seating" || !attendance);
+  const showAttendance = attendance && !showSeats;
+  const switchProjection = (view: "seating" | "qr") => setParams(previous => {
+    const next = new URLSearchParams(previous);
+    if (view === "seating") next.set("view", view);
+    else next.delete("view");
+    return next;
+  }, { replace: true });
   const { tokens, errors } = useProjectionTokens(
-    contestId,
+    attendance ? contestId : undefined,
     t("attendance.projection.refreshFailed", "QR Code 重新載入失敗"),
   );
   const [displayMode, setDisplayMode] = useState<ProjectionDisplayMode>("check_in");
@@ -368,11 +381,17 @@ export default function AttendanceProjectionScreen() {
           />
           <div className={styles.navTitle}>
             <span>{contest?.name || t("attendance.projection.examFallback", "Exam")}</span>
-            <span>/</span>
-            <strong>{t("attendance.projection.title", "考試簽到簽退")}</strong>
+            {!showSeats && <><span aria-hidden="true">/</span>
+              <strong>{t("attendance.projection.title", "考試簽到簽退")}</strong></>}
           </div>
         </div>
         <div className={styles.headerRight}>
+          {seating && attendance && <div className={styles.projectionSwitch} role="group" aria-label={t("seating.projectionSwitch")}>
+            <Button size="sm" kind={showSeats ? "ghost" : "secondary"} aria-pressed={!showSeats}
+              renderIcon={QrCode} onClick={() => switchProjection("qr")}>{t("seating.projectionQr")}</Button>
+            <Button size="sm" kind={showSeats ? "secondary" : "ghost"} aria-pressed={showSeats}
+              renderIcon={Floorplan} onClick={() => switchProjection("seating")}>{t("seating.projection")}</Button>
+          </div>}
           <Button
             kind="ghost"
             hasIconOnly
@@ -387,7 +406,7 @@ export default function AttendanceProjectionScreen() {
           />
         </div>
       </header>
-      {errorMessages.length > 0 ? (
+      {showAttendance && errorMessages.length > 0 ? (
         <InlineNotification
           kind="error"
           title={t("attendance.projection.unstableTitle", "QR 載入不穩定")}
@@ -398,14 +417,14 @@ export default function AttendanceProjectionScreen() {
           lowContrast
         />
       ) : null}
-      <div className={styles.body}>
+      {showSeats && contestId ? <SeatProjection key={contestId} contestId={contestId} /> : <div className={styles.body}>
         <div className={styles.leftPanel}>
           <ExamStatusBlock contest={contest} />
         </div>
         <div className={styles.qrGrid} data-mode={displayMode}>
-          {renderQr(displayMode)}
+          {showAttendance && renderQr(displayMode)}
         </div>
-      </div>
+      </div>}
     </main>
   );
 }

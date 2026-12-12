@@ -1,5 +1,11 @@
 {
   "seating": {
+    "projection": "座席表",
+    "projectionSwitch": "投影画面の切り替え",
+    "projectionQr": "入退室",
+    "projectionGuide": "座席表で自分の名前を探し、指定の席に座ってください。",
+    "projectionError": "座席表を読み込めませんでした。",
+    "openProjection": "座席表を投影",
     "undo": "元に戻す",
     "room": "教室配置図",
     "frontWall": "前方 · 黒板",

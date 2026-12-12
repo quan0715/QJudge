@@ -69,6 +69,8 @@
   min-width: 0;
 }
 
+.projectionSwitch { display: flex; align-items: center; }
+
 .body {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
@@ -434,7 +436,8 @@
   }
 
   .headerRight {
-    display: grid;
+    display: flex;
+    flex-wrap: wrap;
     gap: layout.$spacing-04;
   }
 

@@ -1,4 +1,4 @@
-export { getSeatPlan, saveSeatPlan } from "./seatPlan.repository";
+export { getSeatPlan, getSeatProjection, saveSeatPlan } from "./seatPlan.repository";
 export { resetParticipantExamRecord } from "./attendance.repository";
 export {
   deleteContest,

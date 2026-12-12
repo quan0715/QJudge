@@ -54,3 +54,27 @@ def test_room_roster_distinguishes_pending_check_in_from_confirmed_entry():
         assert check_in_state() == ("pending" if n == 0 else "confirmed")
     ExamEvent.objects.create(contest=contest, user=student, event_type="attendance_check_in")
     assert check_in_state() == "confirmed"
+
+
+@pytest.mark.django_db
+def test_projected_room_only_exposes_display_names_and_seat_layout():
+    owner = User.objects.create_user(username="projector", email="teacher@example.org", role="teacher")
+    named = User.objects.create_user(username="private-handle", email="named@example.org")
+    unnamed = User.objects.create_user(username="private-student-id", email="unnamed@example.org")
+    named.profile.display_name = "示範學生"
+    named.profile.save(update_fields=["display_name"])
+    contest = create_contest_in_classroom(owner=owner, students=[named, unnamed], seating_enabled=True)
+    api = APIClient()
+    api.force_authenticate(owner)
+    root = f"/api/v1/contests/{contest.id}/"
+    assert api.put(f"{root}seat-plan/", {
+        "version": 0, "grid": [[str(named.id), None, str(unnamed.id)]],
+    }, format="json").status_code == 200
+    response = api.get(f"{root}seat-projection/")
+    assert response.status_code == 200
+    assert response.data == {"grid": [["示範學生", None, ""]], "version": 1}
+    api.force_authenticate(named)
+    assert api.get(f"{root}seat-projection/").status_code in (403, 404)
+    api.force_authenticate(owner)
+    assert api.patch(root, {"seating_enabled": False}, format="json").status_code == 200
+    assert api.get(f"{root}seat-projection/").status_code == 404

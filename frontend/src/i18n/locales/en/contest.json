@@ -1,5 +1,11 @@
 {
   "seating": {
+    "projection": "Seating chart",
+    "projectionSwitch": "Switch projection view",
+    "projectionQr": "Check-in / check-out",
+    "projectionGuide": "Find your name and take the indicated seat.",
+    "projectionError": "Could not load the seating chart.",
+    "openProjection": "Open seating projection",
     "undo": "Undo last edit",
     "room": "Classroom map",
     "frontWall": "Front · Board",
