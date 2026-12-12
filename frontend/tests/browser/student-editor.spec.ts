@@ -69,3 +69,79 @@ test("custom cases can be added, tested, duplicated from samples and deleted", a
   await expect(input).toHaveValue("8 9");
   await expect(expected).toHaveValue("17");
 });
+
+test("run opens a terminal that accepts successive lines without submitting", async ({ page }) => {
+  const lines: string[] = [];
+  const requests: string[] = [];
+  await page.route("**/terminal/", async route => {
+    const command = route.request().postDataJSON();
+    requests.push(command.action);
+    if (command.action === "start") {
+      expect(command.code).toContain("cin >> a >> b");
+      expect(command.language).toBe("cpp");
+    } else {
+      expect(command.session).toBe("same-process");
+    }
+    if (command.action === "input") lines.push(command.line);
+    await route.fulfill({ json: {
+      session: "same-process", status: lines.length === 2 ? "finished" : "running",
+      output: ["a = ", "a = 8\nb = ", "a = 8\nb = 9\n17\n"][lines.length],
+    } });
+  });
+  await page.goto("/tests/browser/fixtures/student-rail.html");
+  const rail = page.locator('[data-exam-tour="rail"]');
+  const run = rail.getByRole("button", { name: "執行", exact: true });
+  await run.click();
+  await expect(rail.getByRole("button", { name: "停止", exact: true })).toBeVisible();
+  const log = page.getByRole("log");
+  const input = log.getByRole("textbox", { name: "程式輸入" });
+  await expect(input).toBeFocused();
+  const prompt = log.getByText("a =", { exact: true });
+  const label = await prompt.boundingBox();
+  const field = await input.boundingBox();
+  expect(field!.x).toBeCloseTo(label!.x + label!.width, 0);
+  expect(field!.y).toBeCloseTo(label!.y, 0);
+  await page.keyboard.type("8");
+  await input.press("Enter");
+  await expect(log).toContainText("b =");
+  await input.blur();
+  await log.click();
+  await expect(input).toBeFocused();
+  await page.keyboard.type("9");
+  await input.press("Enter");
+  await expect(page.getByRole("log")).toContainText("17");
+  await expect(page.getByText("執行完成", { exact: true })).toBeVisible();
+  await expect(input).toHaveCount(0);
+  await expect(run).toBeVisible();
+  expect(lines).toEqual(["8", "9"]);
+  expect(requests.filter(action => action === "start")).toHaveLength(1);
+});
+
+test("terminal follows the app theme while the editor keeps its own theme", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.addInitScript(() => localStorage.setItem("qjudge.editor.theme", "dark"));
+  await page.route("**/terminal/", route => route.fulfill({
+    json: { session: "theme", status: "running", output: "a = " },
+  }));
+  await page.goto("/tests/browser/fixtures/student-rail.html");
+  const editor = page.locator(".monaco-editor .monaco-editor-background").first();
+  const background = (node: Element) => getComputedStyle(node).backgroundColor;
+  const editorColor = await editor.evaluate(background);
+  await page.getByRole("button", { name: "執行", exact: true }).click();
+  const log = page.getByRole("log");
+  const input = log.getByRole("textbox");
+  await input.fill("42");
+  const surface = page.getByRole("group", { name: "A 兩數之和" });
+  const light = await surface.evaluate(background);
+  await expect(log).toHaveCSS("background-color", light);
+  expect(light).not.toBe(editorColor);
+
+  const toggle = page.getByRole("button", { name: /切換(淺|深)色模式/ });
+  await toggle.click();
+  await expect(surface).not.toHaveCSS("background-color", light);
+  await expect(log).toHaveCSS("background-color", await surface.evaluate(background));
+  await expect(editor).toHaveCSS("background-color", editorColor);
+  await toggle.click();
+  await expect(log).toHaveCSS("background-color", light);
+  await expect(input).toHaveValue("42");
+});

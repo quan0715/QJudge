@@ -6544,6 +6544,43 @@ paths:
       responses:
         '200':
           description: No response body
+  /api/v1/management/problems/{id}/terminal/:
+    post:
+      operationId: v1_management_problems_terminal_create
+      description: Run a program interactively without creating a submission or loading
+        test cases.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this 題目.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TerminalRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TerminalRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TerminalRequest'
+        required: true
+      security:
+      - cookieJwtAuth: []
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TerminalSnapshot'
+          description: ''
   /api/v1/management/problems/{id}/test_run/:
     post:
       operationId: v1_management_problems_test_run_create
@@ -8778,6 +8815,18 @@ components:
           type: string
       required:
       - access_token
+    ActionEnum:
+      enum:
+      - start
+      - poll
+      - input
+      - stop
+      type: string
+      description: |-
+        * `start` - start
+        * `poll` - poll
+        * `input` - input
+        * `stop` - stop
     ActionLinkAuthSessionObject:
       type: object
       properties:
@@ -11653,6 +11702,69 @@ components:
           maxLength: 7
       required:
       - name
+    TerminalRequest:
+      type: object
+      properties:
+        contest_id:
+          type: string
+          format: uuid
+        action:
+          $ref: '#/components/schemas/ActionEnum'
+        session:
+          type: string
+          format: uuid
+        language:
+          $ref: '#/components/schemas/LanguageConfigLanguageEnum'
+        code:
+          type: string
+          minLength: 1
+          maxLength: 131072
+        line:
+          type: string
+          maxLength: 1024
+      required:
+      - action
+      - contest_id
+    TerminalSnapshot:
+      type: object
+      properties:
+        session:
+          type: string
+          format: uuid
+        status:
+          $ref: '#/components/schemas/TerminalSnapshotStatusEnum'
+        output:
+          type: string
+      required:
+      - output
+      - session
+      - status
+    TerminalSnapshotStatusEnum:
+      enum:
+      - queued
+      - compiling
+      - running
+      - finished
+      - stopped
+      - expired
+      - CE
+      - RE
+      - TLE
+      - OLE
+      - SE
+      type: string
+      description: |-
+        * `queued` - queued
+        * `compiling` - compiling
+        * `running` - running
+        * `finished` - finished
+        * `stopped` - stopped
+        * `expired` - expired
+        * `CE` - CE
+        * `RE` - RE
+        * `TLE` - TLE
+        * `OLE` - OLE
+        * `SE` - SE
     TestRun:
       type: object
       description: 'Test run request: the public sample cases plus the solver''s own

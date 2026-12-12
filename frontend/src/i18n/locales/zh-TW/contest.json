@@ -51,6 +51,22 @@
     "resizeStatement": "調整題目區寬度",
     "resizeOutput": "調整測試區高度",
     "coding": {
+      "terminal": {
+        "title": "終端機",
+        "run": "執行",
+        "stop": "停止",
+        "input": "程式輸入",
+        "queued": "排隊中…",
+        "compiling": "編譯中…",
+        "finished": "執行完成",
+        "stopped": "已停止",
+        "expired": "連線已逾時，請重新執行",
+        "CE": "編譯錯誤",
+        "RE": "執行錯誤",
+        "TLE": "執行逾時",
+        "OLE": "輸出超過上限",
+        "SE": "執行中斷，請重新執行"
+      },
       "comparison": "輸出比較",
       "sampleCase": "範例 {{index}}",
       "customCase": "自訂 {{index}}",

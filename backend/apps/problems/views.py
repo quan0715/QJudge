@@ -4,6 +4,7 @@ Views for problems app.
 import logging
 from uuid import UUID
 
+from drf_spectacular.utils import extend_schema
 from rest_framework import viewsets, permissions, status, serializers
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -16,6 +17,7 @@ from .serializers import (
     TagSerializer,
     TestRunSerializer,
 )
+from .terminal import TerminalSerializer, TerminalSnapshotSerializer, TerminalThrottle, handle_terminal
 from .test_run_service import ProblemTestRunService, TestRunSetupError
 
 logger = logging.getLogger(__name__)
@@ -50,6 +52,30 @@ class ProblemViewSet(viewsets.GenericViewSet):
     serializer_class = TestRunSerializer
     permission_classes = [permissions.IsAuthenticated]
     lookup_field = 'id'
+
+    @extend_schema(responses=TerminalSnapshotSerializer)
+    @action(detail=True, methods=["post"], serializer_class=TerminalSerializer, throttle_classes=[TerminalThrottle])
+    def terminal(self, request, id=None):
+        """Run a program interactively without creating a submission or loading test cases."""
+        from django.shortcuts import get_object_or_404
+        from rest_framework.exceptions import PermissionDenied
+        from apps.contests.models import Contest
+        from apps.submissions.access_policy import SubmissionAccessError, SubmissionAccessPolicy
+
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        try:
+            problem_id = UUID(str(id))
+        except ValueError:
+            raise serializers.ValidationError({"id": "Must be a valid UUID."})
+        problem = get_object_or_404(CodingProblem, pk=problem_id)
+        contest = get_object_or_404(Contest, pk=data["contest_id"])
+        try:
+            SubmissionAccessPolicy.enforce_problem_access(request.user, problem, contest, test_run=True)
+        except SubmissionAccessError as exc:
+            raise PermissionDenied(exc.message) from exc
+        return Response(handle_terminal(request.user, contest, problem, data))
 
     @action(detail=True, methods=['post'], permission_classes=[permissions.IsAuthenticated])
     def test_run(self, request, id=None):

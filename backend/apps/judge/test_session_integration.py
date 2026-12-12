@@ -1,10 +1,12 @@
 """Real Docker tests for the per-submission container and isolation between its cases."""
+import time
 from unittest import TestCase
 from unittest.mock import patch
 
 import docker
 
 from .io_judge import IOJudge
+from .terminal import TerminalJudge
 
 
 class JudgeSessionIntegrationTests(TestCase):
@@ -34,6 +36,36 @@ class JudgeSessionIntegrationTests(TestCase):
         for container in self.created:
             with self.assertRaises(docker.errors.NotFound):
                 container.reload()
+
+    def test_interactive_input_waits_for_each_prompt_in_one_container(self):
+        class Channel:
+            output = b""
+            sent = 0
+
+            def write(self, chunk):
+                self.output += chunk
+
+            def running(self):
+                self.deadline = time.monotonic() + 10
+
+            def active(self):
+                return not hasattr(self, "deadline") or time.monotonic() < self.deadline
+
+            def read(self):
+                if self.sent == 0 and self.output.endswith(b"a? "):
+                    self.sent += 1
+                    return b"8\n"
+                if self.sent == 1 and self.output.endswith(b"b? "):
+                    self.sent += 1
+                    return b"9\n"
+
+        with TerminalJudge("python") as judge:
+            judge._client = self.client
+            channel = Channel()
+            result = judge.interact('a=int(input("a? "))\nb=int(input("b? "))\nprint(a+b)', 3000, 256, channel)
+        self.assertEqual(result, "finished")
+        self.assertEqual(channel.output.replace(b"\r\n", b"\n"), b"a? 8\nb? 9\n17\n")
+        self.assert_containers(1)
 
     def test_cases_share_one_container_but_not_state(self):
         # Every case tries to leave state for the next one: files, a background

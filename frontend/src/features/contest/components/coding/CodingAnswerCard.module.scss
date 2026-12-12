@@ -21,6 +21,9 @@ $mono: "IBM Plex Mono", ui-monospace, monospace;
   font-weight: 400;
 }
 
+.run:enabled svg { color: var(--qj-success); }
+.stop:enabled svg { color: var(--qj-danger); }
+
 .submit:not(:disabled) {
   background: var(--qj-brand);
   color: var(--qj-on-button);

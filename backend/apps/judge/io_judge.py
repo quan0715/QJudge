@@ -268,7 +268,7 @@ class IOJudge:
         except docker.errors.DockerException as exc:
             raise RuntimeError(f"Cannot connect to Docker: {exc}") from exc
 
-    def _start_container(self, memory_limit: int):
+    def _start_container(self, memory_limit: int, *, lifetime: int = _SESSION_SECONDS):
         security_opts = ["no-new-privileges"]
         if settings.DOCKER_SECCOMP_PROFILE:
             import os
@@ -284,7 +284,7 @@ class IOJudge:
             # PID 1 only keeps the container up; the runner reaps the cases'
             # processes. It exits on its own (and auto_remove deletes the
             # container) if the worker dies before close().
-            "command": ["sleep", str(_SESSION_SECONDS)],
+            "command": ["sleep", str(lifetime)],
             "working_dir": "/tmp",
             "network_disabled": True,
             "read_only": True,

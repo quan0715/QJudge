@@ -166,7 +166,7 @@ services:
       retries: 3
       start_period: 30s
 
-  celery:
+  celery: &judge_worker
     image: qjudge/backend:${QJUDGE_VERSION}
     restart: always
     command: ["celery", "-A", "config", "worker", "-l", "info", "-Q", "high_priority,default"]
@@ -188,6 +188,10 @@ services:
         limits:
           cpus: "4"
           memory: 4G
+
+  terminal-worker:
+    <<: *judge_worker
+    command: ["celery", "-A", "config", "worker", "-l", "info", "-Q", "terminal", "--pool=threads", "--concurrency=8", "--prefetch-multiplier=1"]
 
   integrity-resident:
     image: qjudge/integrity-resident:${QJUDGE_VERSION}
