@@ -1,4 +1,25 @@
 {
+  "seating": {
+    "markAisles": "通路を指定",
+    "edit": "座席表を編集",
+    "title": "座席表",
+    "description": "使用可能な席を指定し、受験者の配置と監督時の警告を確認します。",
+    "loadError": "座席表を読み込めません。",
+    "saveError": "保存できません。受験者一覧を確認してください。",
+    "conflict": "別の教員が更新しました。最新版を読み込んでください。",
+    "reload": "最新版を読み込む",
+    "loading": "読み込み中…",
+    "rows": "行数",
+    "columns": "列数",
+    "auto": "空席に自動配置",
+    "save": "座席表を保存",
+    "front": "教卓",
+    "aisle": "通路・使用不可",
+    "empty": "空席",
+    "alert": "警告",
+    "position": "座席 {{seat}}",
+    "waiting": "未配置 {{count}} 人"
+  },
   "individual": {
     "duration": "1人あたり{{minutes}}分",
     "horizon": " · 最終終了時刻 {{time}}",

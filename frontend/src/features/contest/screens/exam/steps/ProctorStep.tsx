@@ -217,6 +217,10 @@ export default function ProctorStep({ contestId, contest }: AdminPanelProps) {
         <div className={styles.headerTools} data-flush-edge>
           <ToolbarDivider />
           <ToolbarSearch label={t("examWorkspace.proctor.searchPlaceholder")} value={query} onChange={setQuery} />
+          {contest.seatingEnabled && <>
+            <ToolbarDivider />
+            <ToolbarSegment onClick={() => setSearchParams({ view: "seating" })}>{t("seating.title")}</ToolbarSegment>
+          </>}
           {contest.attendanceCheckEnabled && (
             <>
               <ToolbarDivider />

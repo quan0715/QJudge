@@ -100,6 +100,7 @@ export interface ContestDto {
   deadline_at?: string | null;
   server_now?: string;
   status?: ContestStatus;
+  seating_enabled?: boolean;
   attendance_check_enabled?: boolean;
   attendance_photo_policy?: "room" | "room_and_selfie";
   has_joined?: boolean;

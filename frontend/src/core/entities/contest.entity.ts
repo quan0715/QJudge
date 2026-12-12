@@ -249,6 +249,7 @@ export interface Contest {
   individualDurationMinutes?: number | null;
   deadlineAt?: string | null;
   status: ContestStatus;
+  seatingEnabled?: boolean;
   attendanceCheckEnabled?: boolean;
   attendancePhotoPolicy?: AttendancePhotoPolicy;
   organizer?: string;
@@ -549,6 +550,7 @@ export interface ContestUpdateRequest {
   endTime?: string;
   individualDurationMinutes?: number | null;
   status?: ContestStatus;
+  seatingEnabled?: boolean;
   attendanceCheckEnabled?: boolean;
   attendancePhotoPolicy?: AttendancePhotoPolicy;
   cheatDetectionEnabled?: boolean;

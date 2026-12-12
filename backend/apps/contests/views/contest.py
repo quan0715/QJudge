@@ -62,10 +62,11 @@ from ..services.scoreboard import ScoreboardScope, ScoreboardService
 from ..services.activity_log import log_contest_activity
 from ..services.participation import roster_user_ids
 from .attendance import AttendanceMixin
+from .seating import SeatingMixin
 
 logger = logging.getLogger(__name__)
 ANTICHEAT_CONFIG_CACHE_TTL_SECONDS = 30
-class ContestViewSet(AttendanceMixin, viewsets.ModelViewSet):
+class ContestViewSet(SeatingMixin, AttendanceMixin, viewsets.ModelViewSet):
     """
     ViewSet for contests.
     """

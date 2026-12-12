@@ -1,4 +1,25 @@
 {
+  "seating": {
+    "markAisles": "Mark aisles",
+    "edit": "Edit seating chart",
+    "title": "Seating chart",
+    "description": "Mark available seats, assign candidates and locate proctor alerts.",
+    "loadError": "Could not load the seating chart.",
+    "saveError": "Could not save. Check the roster and try again.",
+    "conflict": "Another teacher updated this chart. Reload the latest version before editing.",
+    "reload": "Reload latest chart",
+    "loading": "Loading seating chart…",
+    "rows": "Rows",
+    "columns": "Columns",
+    "auto": "Auto-assign vacancies",
+    "save": "Save seating chart",
+    "front": "Front of room",
+    "aisle": "Aisle / unavailable",
+    "empty": "Vacant",
+    "alert": "Alert",
+    "position": "Seat {{seat}}",
+    "waiting": "Unassigned · {{count}}"
+  },
   "individual": {
     "toFixed": "Switch to fixed schedule",
     "toFlexible": "Switch to flexible schedule",

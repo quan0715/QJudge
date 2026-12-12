@@ -12,6 +12,7 @@ export interface ContestUpdatePayload {
   individualDurationMinutes?: number | null;
   status?: ContestStatus;
   resultsPublished?: boolean;
+  seatingEnabled?: boolean;
   attendanceCheckEnabled?: boolean;
   attendancePhotoPolicy?: AttendancePhotoPolicy;
   cheatDetectionEnabled?: boolean;
