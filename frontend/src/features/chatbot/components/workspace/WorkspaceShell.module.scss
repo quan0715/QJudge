@@ -1,3 +1,5 @@
+@use "../../../../styles/focus";
+@use "../../../../styles/arrange";
 @use "../chat-ui/variables" as *;
 
 .shell {
@@ -85,10 +87,7 @@
   transition: border-color 150ms ease;
   touch-action: none;
 
-  &:focus-visible {
-    outline: 2px solid var(--cds-focus);
-    outline-offset: -2px;
-  }
+  @include focus.ring(-2px, $color: var(--cds-focus));
 
   &:hover,
   &:active {
@@ -151,9 +150,7 @@
   // 時等同 visual viewport 大小。
   height: 100dvh;
   z-index: 8500;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
+  @include arrange.stack($justify: flex-end);
   overscroll-behavior: contain;
 }
 

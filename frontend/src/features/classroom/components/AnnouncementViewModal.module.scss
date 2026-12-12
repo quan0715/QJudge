@@ -1,16 +1,13 @@
+@use "../../../styles/arrange";
+
 .meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--qj-space-3);
+  @include arrange.wrap(var(--qj-space-3), $align: center);
   color: var(--qj-text-secondary);
   font-size: 13px;
 }
 
 .date {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--qj-space-1);
+  @include arrange.inline-row(var(--qj-space-1));
   font-variant-numeric: tabular-nums;
 }
 

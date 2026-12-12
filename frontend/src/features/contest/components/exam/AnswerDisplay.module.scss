@@ -1,10 +1,9 @@
+@use "../../../../styles/arrange";
 @use "@carbon/layout";
 /* AnswerDisplay — flows naturally in parent layout */
 
 .root {
-  display: flex;
-  flex-direction: column;
-  gap: layout.$spacing-06;
+  @include arrange.stack(layout.$spacing-06);
   font-size: 0.875rem;
   line-height: 1.5;
   color: var(--cds-text-primary);
@@ -28,15 +27,11 @@
 /* ── Options (objective questions) ── */
 
 .optionsList {
-  display: flex;
-  flex-direction: column;
-  gap: layout.$spacing-02;
+  @include arrange.stack(layout.$spacing-02);
 }
 
 .optionItem {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+  @include arrange.row($justify: space-between);
   padding: 0.4375rem layout.$spacing-04;
   border-radius: 4px;
   border: 1px solid var(--cds-border-subtle-01);
@@ -46,10 +41,7 @@
 }
 
 .optionLabel {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: layout.$spacing-04;
+  @include arrange.row(layout.$spacing-04, $justify: space-between);
   width: 100%;
   min-width: 0;
 }

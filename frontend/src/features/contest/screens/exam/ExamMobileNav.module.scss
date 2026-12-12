@@ -1,12 +1,12 @@
+@use "../../../../styles/focus";
+@use "../../../../styles/arrange";
 @use "./exam-nav";
 @use "../../../../styles/workspace-nav" as nav;
 
 @include nav.drawer-header;
 
 .cover {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+  @include arrange.stack(10px);
   padding: 18px 16px 16px;
 }
 
@@ -24,18 +24,7 @@
 
 @include exam-nav.quick-action($mobile: true);
 
-.nav {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-  padding: 0 16px;
-  border-top: 1px solid var(--qj-border);
-  list-style: none;
-}
-
-.navItem {
-  border-bottom: 1px solid var(--qj-border);
-}
+@include nav.drawer-list;
 
 .row {
   @include nav.drawer-row($exam-step: true);
@@ -52,9 +41,7 @@
 }
 
 .view {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  @include arrange.row(8px);
   box-sizing: border-box;
   height: 36px;
   padding: 0 2px 0 30px;
@@ -75,10 +62,7 @@
     font-weight: 500;
   }
 
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: -2px;
-  }
+  @include focus.ring(-2px);
 }
 
 .goArrow {
@@ -96,13 +80,7 @@
   }
 }
 
-.tools {
-  display: flex;
-  flex-direction: column;
-  margin-top: auto;
-  padding: 0 16px 16px;
-  border-top: 1px solid var(--qj-border);
-}
+@include nav.drawer-tools;
 
 .toolRow {
   @include nav.drawer-tool;

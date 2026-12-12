@@ -1,3 +1,5 @@
+@use "../../../../styles/arrange";
+
 // Question tiles shared by the overview report and the hand-in check; colours come from the exam shell's --ex-* tokens.
 
 // Every tile has the same footprint, whatever the label, so the grid stays even.
@@ -5,9 +7,7 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, 52px);
   gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  @include arrange.unstyled-list;
 }
 
 .tile,
@@ -41,9 +41,7 @@
 }
 
 .legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 18px;
+  @include arrange.wrap(6px 18px);
   margin: 14px 0 0;
   padding: 0;
   list-style: none;

@@ -1,16 +1,13 @@
+@use "../../../styles/arrange";
 @use "@carbon/layout";
 @use "@carbon/type";
 
 .progress {
-  display: flex;
-  flex-direction: column;
-  gap: layout.$spacing-05;
+  @include arrange.stack(layout.$spacing-05);
 }
 
 .header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
+  @include arrange.wrap($align: baseline);
   justify-content: space-between;
   gap: layout.$spacing-03;
 }
@@ -35,15 +32,11 @@
 }
 
 .log {
-  display: flex;
-  flex-direction: column;
-  gap: layout.$spacing-03;
+  @include arrange.stack(layout.$spacing-03);
 }
 
 .logActions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: layout.$spacing-03;
+  @include arrange.wrap(layout.$spacing-03);
 }
 
 // Long log lines wrap so the page itself never scrolls sideways.

@@ -1,3 +1,4 @@
+import { requestDownload, saveBlob } from "../utils/download.client";
 import { fetchEnvelope, EnvelopeError } from "@/infrastructure/api/envelope";
 import { httpClient } from "@/infrastructure/api/http.client";
 import type {
@@ -202,30 +203,10 @@ const parseContentDispositionFilename = (header: string | null): string | undefi
 };
 
 export const exportClassroomGradebook = async (classroomId: string): Promise<void> => {
-  const res = await httpClient.get(`/api/v1/classrooms/${classroomId}/gradebook/export/`, {
-    headers: {
-      Accept: "*/*",
-    },
-  });
-
-  if (!res.ok) {
-    if (res.status === 403) {
-      throw new Error("權限不足");
-    }
-    throw new Error("匯出失敗");
-  }
-
+  const res = await requestDownload(`/api/v1/classrooms/${classroomId}/gradebook/export/`, "csv");
   const filename =
     parseContentDispositionFilename(res.headers.get("Content-Disposition")) ??
     `classroom_${classroomId}_gradebook.csv`;
 
-  const blob = await res.blob();
-  const url = window.URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  window.URL.revokeObjectURL(url);
-  document.body.removeChild(a);
+  saveBlob(await res.blob(), filename);
 };

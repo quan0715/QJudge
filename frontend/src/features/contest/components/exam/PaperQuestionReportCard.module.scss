@@ -1,3 +1,4 @@
+@use "../../../../styles/arrange";
 @use "@carbon/layout";
 @use "@carbon/type";
 .root {
@@ -34,9 +35,7 @@
 
 .body {
   margin-top: layout.$spacing-04;
-  display: flex;
-  flex-direction: column;
-  gap: layout.$spacing-04;
+  @include arrange.stack(layout.$spacing-04);
 }
 
 .feedbackLabel {
@@ -70,9 +69,7 @@
 }
 
 .appealFooter {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+  @include arrange.row($justify: space-between);
   flex-wrap: wrap;
   gap: layout.$spacing-04;
   margin-top: layout.$spacing-04;
@@ -81,9 +78,7 @@
 }
 
 .expandedBody {
-  display: flex;
-  flex-direction: column;
-  gap: layout.$spacing-05;
+  @include arrange.stack(layout.$spacing-05);
 }
 
 .sectionLabel {
@@ -93,9 +88,7 @@
 }
 
 .answerColumns {
-  display: flex;
-  flex-wrap: wrap;
-  gap: layout.$spacing-06;
+  @include arrange.wrap(layout.$spacing-06);
 }
 
 .answerColumn {

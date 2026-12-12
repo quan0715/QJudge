@@ -1,3 +1,6 @@
+@use "../../../../../../styles/focus";
+@use "../../../../../../styles/arrange";
+
 /* The questions to grade, as the sidebar's second level: on the canvas like the first level's
    items, rounded rows with no rules, and the open one white like the card beside it. */
 .rail {
@@ -53,10 +56,7 @@
     background: var(--qj-surface-hover);
   }
 
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: -2px;
-  }
+  @include focus.ring(-2px);
 
   &:disabled {
     cursor: not-allowed;
@@ -80,9 +80,7 @@
 .rowTitle {
   flex: 1;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  @include arrange.truncate;
 }
 
 .mark {

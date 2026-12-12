@@ -1,3 +1,7 @@
+@use "../../../../../../../styles/focus";
+@use "../../../students/student-summary";
+@use "../../../../../../../styles/arrange";
+
 // Video windows are the one place with rounded corners: small radius, equal gaps,
 // laid on a muted ground so each student reads as a separate window.
 $radius: 6px;
@@ -24,10 +28,7 @@ $gap: var(--qj-space-3);
 button.window {
   cursor: pointer;
 
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: 2px;
-  }
+  @include focus.ring(2px);
 }
 
 .window[aria-pressed="true"] {
@@ -136,9 +137,7 @@ button.window {
 .connected,
 .windowName {
   position: absolute;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--qj-space-1);
+  @include arrange.inline-row(var(--qj-space-1));
   padding: 2px var(--qj-space-2);
   border-radius: 4px;
   background: rgb(0 0 0 / 72%);
@@ -181,10 +180,7 @@ button.window {
 
 .squareButton,
 .textButton {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--qj-space-2);
+  @include arrange.inline-row(var(--qj-space-2), $justify: center);
   height: 32px;
   min-width: 32px;
   padding: 0;
@@ -203,10 +199,7 @@ button.window {
     cursor: default;
   }
 
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: -2px;
-  }
+  @include focus.ring(-2px);
 
   svg {
     fill: currentColor;
@@ -247,10 +240,7 @@ button.window {
 }
 
 .pager {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--qj-space-1);
+  @include arrange.row(var(--qj-space-1), $justify: flex-end);
   padding: 0 $gap $gap;
   color: var(--qj-text-secondary);
   font-size: 12px;
@@ -315,22 +305,7 @@ button.window {
   overflow: auto;
 }
 
-.identity {
-  display: flex;
-  align-items: center;
-  gap: var(--qj-space-4);
-}
-
-.identityText {
-  display: grid;
-  gap: var(--qj-space-1);
-  min-width: 0;
-}
-
-.status {
-  display: flex;
-  margin: 0;
-}
+@include student-summary.identity;
 
 .name {
   margin: 0;
@@ -354,25 +329,12 @@ button.window {
   font-size: 14px;
 
   div {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--qj-space-3);
+    @include arrange.row(var(--qj-space-3), $justify: space-between);
     padding: var(--qj-space-2) 0;
     border-bottom: 1px solid var(--qj-border);
   }
 
-  dt {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--qj-space-2);
-    color: var(--qj-text-secondary);
-
-    svg {
-      flex: none;
-      fill: var(--qj-text-muted);
-    }
-  }
+  @include student-summary.fact-label;
 
   dd {
     margin: 0;
@@ -468,9 +430,7 @@ button.window {
 }
 
 .bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  @include arrange.wrap($align: center);
   justify-content: space-between;
   gap: var(--qj-space-3);
   box-sizing: content-box;

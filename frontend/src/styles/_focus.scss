@@ -1,0 +1,7 @@
+// Keep the outline inside clipped controls by passing a negative offset.
+@mixin ring($offset, $color: var(--qj-focus)) {
+  &:focus-visible {
+    outline: 2px solid $color;
+    outline-offset: $offset;
+  }
+}

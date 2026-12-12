@@ -1,3 +1,5 @@
+@use "../../../../styles/arrange";
+
 /* The top of the card for every phase; the phases themselves live in the sidebar. */
 .header {
   position: sticky;
@@ -23,9 +25,7 @@
 
 /* A fixed-height row, so the card's header and the AI panel's header read as one line. */
 .heading {
-  display: flex;
-  align-items: center;
-  gap: var(--qj-space-3);
+  @include arrange.row(var(--qj-space-3));
   min-width: 0;
 }
 

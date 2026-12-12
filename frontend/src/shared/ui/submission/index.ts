@@ -1,20 +1,5 @@
 // Submission UI Components
 
-export {
-  SubmissionDataTable,
-  type SubmissionDataTableProps,
-  STATUS_OPTIONS,
-  DATE_RANGE_OPTIONS,
-  type StatusFilterType,
-  type DateRangeFilterType,
-  type FilterState,
-} from "./SubmissionDataTable";
-
-export {
-  default as SubmissionFilterPopover,
-  type SubmissionFilterPopoverProps,
-} from "./SubmissionFilterPopover";
-
 export { TestResultEntry, type TestResultEntryProps } from "./TestResultEntry";
 
 export {

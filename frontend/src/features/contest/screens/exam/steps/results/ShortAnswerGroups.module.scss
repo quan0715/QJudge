@@ -1,3 +1,5 @@
+@use "../../../../../../styles/arrange";
+
 .groups {
   display: grid;
   /* Columns follow the room it has, so the groups stack in the side panel. */
@@ -35,9 +37,7 @@
 }
 
 .list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  @include arrange.unstyled-list;
 
   li {
     display: flex;

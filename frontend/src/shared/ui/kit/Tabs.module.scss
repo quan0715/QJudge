@@ -1,7 +1,8 @@
+@use "../../../styles/arrange";
+@use "../../../styles/focus";
+
 .bar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--qj-space-2) var(--qj-space-4);
+  @include arrange.wrap(var(--qj-space-2) var(--qj-space-4));
   align-items: baseline;
   justify-content: space-between;
 
@@ -12,9 +13,7 @@
 }
 
 .tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--qj-space-1) 10px;
+  @include arrange.wrap(var(--qj-space-1) 10px);
   align-items: baseline;
 }
 
@@ -47,10 +46,7 @@
     cursor: default;
   }
 
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: 2px;
-  }
+  @include focus.ring(2px);
 }
 
 /* Closed while the tab waits; opening it makes room before the words, which slide aside as it grows. */

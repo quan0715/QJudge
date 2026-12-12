@@ -1,3 +1,4 @@
+@use "../../../styles/arrange";
 @use "@carbon/layout";
 .entry {
   display: inline-flex;
@@ -41,9 +42,7 @@
 .label {
   font-weight: 500;
   color: var(--cds-text-primary);
-  display: inline-flex;
-  align-items: center;
-  gap: layout.$spacing-02;
+  @include arrange.inline-row(layout.$spacing-02);
 }
 
 .hiddenIcon {

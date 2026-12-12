@@ -1,7 +1,6 @@
+@use "../../../styles/arrange";
 @use "@carbon/layout";
 
 .dropdownItem {
-  display: inline-flex;
-  align-items: center;
-  gap: layout.$spacing-03;
+  @include arrange.inline-row(layout.$spacing-03);
 }

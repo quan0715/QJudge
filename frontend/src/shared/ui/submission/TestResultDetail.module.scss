@@ -1,8 +1,7 @@
+@use "../../../styles/arrange";
 @use "@carbon/layout";
 .container {
-  display: flex;
-  flex-direction: column;
-  gap: layout.$spacing-05;
+  @include arrange.stack(layout.$spacing-05);
   background-color: var(--cds-layer-01);
 
   &.panel {
@@ -52,9 +51,7 @@
 }
 
 .stat {
-  display: flex;
-  align-items: center;
-  gap: layout.$spacing-03;
+  @include arrange.row(layout.$spacing-03);
   color: var(--cds-text-secondary);
   font-size: 0.875rem;
 
@@ -69,9 +66,7 @@
 }
 
 .sections {
-  display: flex;
-  flex-direction: column;
-  gap: layout.$spacing-05;
+  @include arrange.stack(layout.$spacing-05);
 }
 
 .section {
@@ -98,9 +93,7 @@
 }
 
 .hiddenNotice {
-  display: flex;
-  align-items: center;
-  gap: layout.$spacing-04;
+  @include arrange.row(layout.$spacing-04);
   padding: layout.$spacing-05;
   color: var(--cds-text-secondary);
   font-size: 0.875rem;

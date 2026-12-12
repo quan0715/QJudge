@@ -1,3 +1,5 @@
+@use "../../../styles/arrange";
+
 .stepStack {
   display: grid;
   gap: var(--qj-space-4);
@@ -43,9 +45,6 @@
 }
 
 .switchRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--qj-space-3);
+  @include arrange.row(var(--qj-space-3), $justify: space-between);
   font-size: 14px;
 }

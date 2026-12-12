@@ -1,10 +1,9 @@
+@use "../../../styles/arrange";
 @use "@carbon/layout";
 @use "@carbon/styles/scss/breakpoint";
 
 .picker {
-  display: flex;
-  flex-wrap: wrap;
-  gap: layout.$spacing-02;
+  @include arrange.wrap(layout.$spacing-02);
 
   // Two even rows of eleven where they fit.
   @include breakpoint.breakpoint(md) {

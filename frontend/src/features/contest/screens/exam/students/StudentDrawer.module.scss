@@ -1,3 +1,7 @@
+@use "../../../../../styles/focus";
+@use "./student-summary";
+@use "../../../../../styles/arrange";
+
 /* One student, slid in from the right over whatever list opened them; the list stays visible beside it. */
 $rail: clamp(300px, 26vw, 380px);
 
@@ -50,9 +54,7 @@ $rail: clamp(300px, 26vw, 380px);
 
 /* The student: identity, the score as the one large figure, then the answer grid and the events. */
 .rail {
-  display: flex;
-  flex-direction: column;
-  gap: var(--qj-space-6);
+  @include arrange.stack(var(--qj-space-6));
   min-height: 0;
   overflow-y: auto;
   padding: var(--qj-space-5) var(--qj-space-6) var(--qj-space-7);
@@ -68,22 +70,7 @@ $rail: clamp(300px, 26vw, 380px);
   }
 }
 
-.identity {
-  display: flex;
-  align-items: center;
-  gap: var(--qj-space-4);
-}
-
-.identityText {
-  display: grid;
-  gap: var(--qj-space-1);
-  min-width: 0;
-}
-
-.status {
-  display: flex;
-  margin: 0;
-}
+@include student-summary.identity;
 
 .name {
   margin: 0;
@@ -95,9 +82,7 @@ $rail: clamp(300px, 26vw, 380px);
 }
 
 .meta {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--qj-space-2);
+  @include arrange.inline-row(var(--qj-space-2));
   margin: 0;
   color: var(--qj-text-secondary);
   font-size: 14px;
@@ -154,17 +139,7 @@ $rail: clamp(300px, 26vw, 380px);
     border-top: 1px solid var(--qj-border);
   }
 
-  dt {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--qj-space-2);
-    color: var(--qj-text-secondary);
-
-    svg {
-      flex: none;
-      fill: var(--qj-text-muted);
-    }
-  }
+  @include student-summary.fact-label;
 
   div:has(dd[data-alert]) dt svg {
     fill: var(--qj-warning);
@@ -206,9 +181,7 @@ $rail: clamp(300px, 26vw, 380px);
 }
 
 .signal {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--qj-space-2);
+  @include arrange.inline-row(var(--qj-space-2));
 
   &::before {
     content: "";
@@ -239,9 +212,7 @@ $rail: clamp(300px, 26vw, 380px);
   --tint: transparent;
 
   position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  @include arrange.inline-row($justify: center);
   aspect-ratio: 1;
   margin: -1px 0 0 -1px;
   padding: 0;
@@ -364,10 +335,7 @@ $rail: clamp(300px, 26vw, 380px);
       font-weight: 600;
     }
 
-    &:focus-visible {
-      outline: 2px solid var(--qj-focus);
-      outline-offset: -2px;
-    }
+    @include focus.ring(-2px);
   }
 }
 
@@ -384,10 +352,7 @@ $rail: clamp(300px, 26vw, 380px);
 }
 
 .questionHead {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--qj-space-2) var(--qj-space-4);
+  @include arrange.wrap(var(--qj-space-2) var(--qj-space-4), $align: baseline);
   color: var(--qj-text-secondary);
   font-size: 12px;
 }
@@ -436,9 +401,7 @@ $rail: clamp(300px, 26vw, 380px);
 }
 
 .feedbackHead {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--qj-space-2);
+  @include arrange.inline-row(var(--qj-space-2));
   color: var(--qj-brand);
   font-size: 12px;
   font-weight: 600;
@@ -484,7 +447,5 @@ $rail: clamp(300px, 26vw, 380px);
 }
 
 .actionButtons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--qj-space-2);
+  @include arrange.wrap(var(--qj-space-2));
 }

@@ -1,11 +1,10 @@
+@use "../../../../styles/arrange";
 @use "@carbon/layout";
 .lockBackdrop {
   position: fixed;
   inset: 0;
   z-index: 9999;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  @include arrange.row($justify: center);
   padding: layout.$spacing-07 layout.$spacing-05;
   background:
     radial-gradient(circle at 20% 20%, rgb(15 98 254 / 8%) 0%, transparent 38%),
@@ -29,9 +28,7 @@
 }
 
 .lockIconWrap {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  @include arrange.inline-row($justify: center);
   width: 3rem;
   height: 3rem;
   border-radius: 50%;

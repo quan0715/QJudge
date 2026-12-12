@@ -1,14 +1,11 @@
+@use "../../../../styles/arrange";
 @use "@carbon/layout";
 .modalBody {
-  display: flex;
-  flex-direction: column;
-  gap: layout.$spacing-07;
+  @include arrange.stack(layout.$spacing-07);
 }
 
 .fieldGroup {
-  display: flex;
-  flex-direction: column;
-  gap: layout.$spacing-04;
+  @include arrange.stack(layout.$spacing-04);
 }
 
 .section {
@@ -25,9 +22,7 @@
 }
 
 .settingsStack {
-  display: flex;
-  flex-direction: column;
-  gap: layout.$spacing-07;
+  @include arrange.stack(layout.$spacing-07);
 }
 
 .checkboxBlock {

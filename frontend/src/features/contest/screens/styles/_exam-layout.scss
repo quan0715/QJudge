@@ -1,3 +1,5 @@
+@use "../../../../styles/arrange";
+
 // Shared exam layout mixins — consumed by StudentExamDemoScreen & PaperExamAnswering
 @use "@carbon/layout";
 @use "@carbon/type";
@@ -31,9 +33,7 @@
 
 // ─── Loading / empty states ─────────────────────────────────
 @mixin exam-centered {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  @include arrange.row($justify: center);
   height: 100vh;
   width: 100%;
   color: var(--cds-text-secondary);
