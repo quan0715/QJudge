@@ -11,10 +11,18 @@ export function fillVacancies(grid: SeatGrid, roster: string[]) {
 }
 
 export function assignSeat(grid: SeatGrid, row: number, column: number, value: string | null) {
-  return grid.map((line, r) => line.map((seat, c) => {
-    if (r === row && c === column) return value;
-    return value && seat === value ? "" : seat;
-  }));
+  if (grid[row][column] === value) return grid;
+  const next = grid.slice();
+  next[row] = grid[row].slice();
+  if (value) {
+    const previous = grid.findIndex(line => line.includes(value));
+    if (previous !== -1) {
+      if (previous !== row) next[previous] = grid[previous].slice();
+      next[previous][grid[previous].indexOf(value)] = "";
+    }
+  }
+  next[row][column] = value;
+  return next;
 }
 
 export type LaneAxis = "row" | "column";
