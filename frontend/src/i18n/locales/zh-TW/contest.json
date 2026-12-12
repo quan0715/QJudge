@@ -1,5 +1,12 @@
 {
   "individual": {
+    "toFixed": "改為固定時段",
+    "toFlexible": "改為彈性時段",
+    "fixedEnd": "所有學生將於 {{time}} 統一交卷。",
+    "flexibleEnd": "學生須在 {{time}} 前開始考試，開始後享有完整作答時間。",
+    "applyTiming": "確認變更",
+    "timingLocked": "已有學生開始作答，無法切換時段類型。",
+    "changeFailed": "時間安排變更失敗，請重新確認考試狀態。",
     "duration": "每人 {{minutes}} 分鐘",
     "horizon": " · 最晚收卷 {{time}}",
     "opens": "開放時間",

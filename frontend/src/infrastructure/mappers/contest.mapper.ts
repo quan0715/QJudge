@@ -135,6 +135,7 @@ export function mapContestDetailDto(dto: ContestDetailDto): ContestDetail {
     permissions: {
       canSwitchView: !!dto.permissions?.can_switch_view,
       canEditContest: !!dto.permissions?.can_edit_contest,
+      canChangeTiming: !!dto.permissions?.can_change_timing,
       canToggleStatus: !!dto.permissions?.can_toggle_status,
       canDeleteContest: !!dto.permissions?.can_delete_contest,
       canPublishProblems: !!dto.permissions?.can_publish_problems,

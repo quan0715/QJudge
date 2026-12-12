@@ -145,6 +145,7 @@ export interface ContestDetailDto extends ContestDto {
   permissions?: {
     can_switch_view?: boolean;
     can_edit_contest?: boolean;
+    can_change_timing?: boolean;
     can_toggle_status?: boolean;
     can_delete_contest?: boolean;
     can_publish_problems?: boolean;

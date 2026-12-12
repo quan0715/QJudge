@@ -279,6 +279,35 @@ it("splits the page into three tabs, opening on the exam settings", () => {
   expect(screen.getByTestId("search")).toHaveTextContent("tab=paper");
 });
 
+it("switches a published coding exam in both directions without altering the visible cutoff", async () => {
+  const permissions = { ...exam.permissions!, canChangeTiming: true };
+  renderPublish({ ...exam, ...future, status: "published", contestType: "coding", permissions });
+  update.mockResolvedValueOnce({ ...future, endTime: "2030-05-01T04:03:00.000Z" });
+  fireEvent.click(screen.getByRole("button", { name: "改為彈性時段" }));
+  const dialog = screen.getByRole("dialog");
+  const apply = within(dialog).getByText("確認變更");
+  expect(apply).toBeDisabled();
+  fireEvent.click(within(dialog).getByRole("button", { name: "自訂" }));
+  fireEvent.change(within(dialog).getByRole("spinbutton"), { target: { value: "3" } });
+  fireEvent.click(apply);
+  await waitFor(() => expect(update).toHaveBeenCalledWith("e", { individualDurationMinutes: 3 }));
+  expect(await screen.findByRole("region", { name: "彈性時段" })).toBeVisible();
+  expect(screen.getByRole("spinbutton")).toHaveValue(3);
+  expect(screen.queryByRole("switch", { name: /排行榜/ })).toBeNull();
+  update.mockResolvedValueOnce(future);
+  fireEvent.click(screen.getByRole("button", { name: "改為固定時段" }));
+  fireEvent.click(within(screen.getByRole("dialog")).getByText("確認變更"));
+  await waitFor(() => expect(update).toHaveBeenCalledWith("e", { individualDurationMinutes: null }));
+  expect(await screen.findByRole("region", { name: "固定時段" })).toBeVisible();
+});
+
+it("shows the timing lock after a student starts", () => {
+  renderPublish({ ...exam, contestType: "coding",
+    permissions: { ...exam.permissions!, canEditContest: true, canChangeTiming: false } });
+  expect(screen.getByText(/已有學生開始作答/)).toBeVisible();
+  expect(screen.queryByRole("button", { name: "改為彈性時段" })).toBeNull();
+});
+
 it("omits standings from flexible exam settings and the publication summary", () => {
   renderPublish({ ...exam, ...future, contestType: "coding", individualDurationMinutes: 3 });
   expect(part("彈性時段")).toBeVisible();
@@ -518,10 +547,9 @@ it("keeps both schedule fields queued for retry after a failed save", async () =
 
 it("keeps the last start fixed when changing the personal duration", async () => {
   renderPublish({ ...exam, ...future, contestType: "coding", individualDurationMinutes: 60 });
-  const duration = screen.getByRole("spinbutton");
+  const choices = screen.getByRole("group", { name: "每人作答時間（分鐘）" });
   expect(screen.queryByRole("group", { name: "考試長度" })).toBeNull();
-  fireEvent.change(duration, { target: { value: "120" } });
-  fireEvent.blur(duration);
+  fireEvent.click(within(choices).getByRole("button", { name: "2 小時" }));
   await waitFor(() => expect(update).toHaveBeenCalledWith("e", {
     startTime: future.startTime, endTime: "2030-05-01T05:00:00.000Z", individualDurationMinutes: 120,
   }));

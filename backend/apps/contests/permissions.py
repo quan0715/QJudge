@@ -126,11 +126,14 @@ def can_view_scoreboard(contest, role):
 
 def get_contest_permissions(user, contest):
     """Return the contest UI permission flags for *user*."""
+    from .services.participation import can_change_exam_timing
+
     role = get_contest_scope_role(user, contest)
     granted = BASE_ROLE_PERMISSIONS[role]
     return {
         'can_switch_view': 'manage_problems' in granted,
         'can_edit_contest': 'manage_contest_settings' in granted,
+        'can_change_timing': 'manage_contest_settings' in granted and can_change_exam_timing(contest),
         'can_toggle_status': 'manage_contest_lifecycle' in granted,
         'can_delete_contest': 'manage_contest_lifecycle' in granted,
         'can_publish_problems': 'manage_problems' in granted,
