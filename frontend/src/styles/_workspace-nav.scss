@@ -66,14 +66,7 @@
   cursor: pointer;
 }
 
-@mixin drawer-row($exam-step: false) {
-  @include primary-row(2px);
-
-  &:hover,
-  &:active {
-    color: var(--qj-text);
-  }
-
+@mixin current-row($exam-step) {
   &[aria-current="page"] {
     color: var(--qj-text);
     font-weight: 500;
@@ -85,6 +78,17 @@
       font-weight: 400;
     }
   }
+}
+
+@mixin drawer-row($exam-step: false) {
+  @include primary-row(2px);
+
+  &:hover,
+  &:active {
+    color: var(--qj-text);
+  }
+
+  @include current-row($exam-step);
 
   &:focus-visible {
     outline: 2px solid var(--qj-focus);
@@ -96,15 +100,16 @@
   }
 }
 
-@mixin drawer-tool($classroom-current: false) {
+@mixin tool-row($height, $inline-padding, $radius: null) {
   @include arrange.row(12px);
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
-  height: 42px;
-  padding: 0 2px;
+  height: $height;
+  padding: 0 $inline-padding;
   border: 0;
   border-bottom: 1px solid var(--qj-border);
+  border-radius: $radius;
   background: transparent;
   color: var(--qj-text-muted);
   font-family: "IBM Plex Sans", var(--qj-font);
@@ -114,6 +119,10 @@
   text-align: left;
   text-decoration: none;
   cursor: pointer;
+}
+
+@mixin drawer-tool($classroom-current: false) {
+  @include tool-row(42px, 2px);
 
   &:hover,
   &:active {
@@ -137,27 +146,7 @@
   }
 }
 
-@mixin sidebar-tool($inline-padding) {
-  @include arrange.row(12px);
-  box-sizing: border-box;
-  width: 100%;
-  min-width: 0;
-  height: 40px;
-  padding: 0 $inline-padding;
-  border: 0;
-  border-bottom: 1px solid var(--qj-border);
-  border-radius: 0;
-  background: transparent;
-  color: var(--qj-text-muted);
-  font-family: "IBM Plex Sans", var(--qj-font);
-  font-size: 14px;
-  font-weight: 300;
-  letter-spacing: -0.01em;
-  text-align: left;
-  text-decoration: none;
-  cursor: pointer;
-  transition: background-color 150ms, color 150ms;
-
+@mixin sidebar-interaction {
   &:hover {
     background: color-mix(in srgb, var(--qj-text) 3%, transparent);
     color: var(--qj-text);
@@ -173,6 +162,13 @@
     outline: 2px solid var(--qj-focus);
     outline-offset: -2px;
   }
+}
+
+@mixin sidebar-tool($inline-padding) {
+  @include tool-row(40px, $inline-padding, $radius: 0);
+  transition: background-color 150ms, color 150ms;
+
+  @include sidebar-interaction;
 
   &[aria-current="page"],
   &[aria-pressed="true"] {
@@ -212,33 +208,9 @@
   @include primary-row($inline-padding, $radius);
   transition: color 150ms, background-color 150ms;
 
-  &:hover {
-    background: color-mix(in srgb, var(--qj-text) 3%, transparent);
-    color: var(--qj-text);
-  }
+  @include sidebar-interaction;
 
-  &:hover .hoverArrow,
-  &:focus-visible .hoverArrow {
-    opacity: 1;
-    transform: translate(0, 0);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: -2px;
-  }
-
-  &[aria-current="page"] {
-    color: var(--qj-text);
-    font-weight: 500;
-  }
-
-  @if $exam-step {
-    &[aria-current="step"] {
-      color: var(--qj-text);
-      font-weight: 400;
-    }
-  }
+  @include current-row($exam-step);
 
   svg {
     flex: none;

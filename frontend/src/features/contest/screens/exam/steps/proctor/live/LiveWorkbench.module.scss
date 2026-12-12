@@ -1,3 +1,4 @@
+@use "../../../students/student-summary";
 @use "../../../../../../../styles/arrange";
 
 // Video windows are the one place with rounded corners: small radius, equal gaps,
@@ -309,20 +310,7 @@ button.window {
   overflow: auto;
 }
 
-.identity {
-  @include arrange.row(var(--qj-space-4));
-}
-
-.identityText {
-  display: grid;
-  gap: var(--qj-space-1);
-  min-width: 0;
-}
-
-.status {
-  display: flex;
-  margin: 0;
-}
+@include student-summary.identity;
 
 .name {
   margin: 0;
@@ -351,15 +339,7 @@ button.window {
     border-bottom: 1px solid var(--qj-border);
   }
 
-  dt {
-    @include arrange.inline-row(var(--qj-space-2));
-    color: var(--qj-text-secondary);
-
-    svg {
-      flex: none;
-      fill: var(--qj-text-muted);
-    }
-  }
+  @include student-summary.fact-label;
 
   dd {
     margin: 0;

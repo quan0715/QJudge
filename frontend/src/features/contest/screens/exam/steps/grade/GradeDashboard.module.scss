@@ -1,3 +1,4 @@
+@use "../dashboard-table";
 @use "../../../../../../styles/arrange";
 @use "../overview/entryColors" as entry;
 
@@ -764,41 +765,7 @@
 }
 
 .appealTable {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 13px;
-
-  th {
-    padding: 12px var(--qj-space-4);
-    border-bottom: 1px solid var(--qj-border-strong);
-    text-align: left;
-    font-weight: 500;
-    color: var(--qj-text-secondary);
-    white-space: nowrap;
-
-    &:first-child {
-      padding-inline-start: var(--qj-space-6);
-    }
-
-    &:last-child {
-      padding-inline-end: var(--qj-space-6);
-    }
-  }
-
-  td {
-    padding: 12px var(--qj-space-4);
-    border-bottom: 1px solid var(--qj-border);
-    color: var(--qj-text);
-    vertical-align: middle;
-
-    &:first-child {
-      padding-inline-start: var(--qj-space-6);
-    }
-
-    &:last-child {
-      padding-inline-end: var(--qj-space-6);
-    }
-  }
+  @include dashboard-table.table;
 
   tbody tr:hover {
     background: var(--qj-surface-hover);

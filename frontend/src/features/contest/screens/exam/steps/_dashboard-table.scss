@@ -1,0 +1,36 @@
+@mixin cell-edges {
+  &:first-child {
+    padding-inline-start: var(--qj-space-6);
+  }
+
+  &:last-child {
+    padding-inline-end: var(--qj-space-6);
+  }
+}
+
+@mixin table($numbers: null) {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+
+  th {
+    padding: 12px var(--qj-space-4);
+    border-bottom: 1px solid var(--qj-border-strong);
+    text-align: left;
+    font-weight: 500;
+    color: var(--qj-text-secondary);
+    white-space: nowrap;
+
+    @include cell-edges;
+  }
+
+  td {
+    padding: 12px var(--qj-space-4);
+    border-bottom: 1px solid var(--qj-border);
+    color: var(--qj-text);
+    font-variant-numeric: $numbers;
+    vertical-align: middle;
+
+    @include cell-edges;
+  }
+}
