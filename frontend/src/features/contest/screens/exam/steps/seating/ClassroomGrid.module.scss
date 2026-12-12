@@ -1,36 +1,3 @@
-.ruler {
-  display: grid;
-  place-items: center;
-  appearance: none;
-  padding: 0;
-  border: 0;
-  min-width: 0;
-  font: 12px/1 var(--qj-font-numeral);
-  position: absolute;
-  color: var(--qj-text-muted);
-  background: transparent;
-  &:focus-visible { outline: 2px solid var(--qj-focus); outline-offset: -2px; }
-  &:enabled:hover { background: var(--qj-surface-hover); color: var(--qj-text); }
-  &:enabled { cursor: pointer; }
-  &[data-axis="column"] {
-    width: 100%;
-    height: 28px;
-    bottom: 100%;
-    &[data-reverse="true"] { bottom: auto; top: 100%; }
-  }
-  &[data-axis="row"] {
-    height: 100%;
-    width: 28px;
-    right: 100%;
-    &[data-reverse="true"] { right: auto; left: 100%; }
-  }
-  svg { display: none; }
-  &:enabled:is(:hover, :focus-visible) {
-    span { display: none; }
-    svg { display: block; }
-  }
-}
-
 .paint { cursor: crosshair; }
 
 .selection {

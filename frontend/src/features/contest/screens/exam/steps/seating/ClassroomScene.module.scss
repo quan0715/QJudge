@@ -7,35 +7,13 @@
   &:enabled:hover { outline: 1px solid var(--qj-focus); outline-offset: -1px; }
 }
 
-.name {
-  position: absolute;
-  top: calc(var(--symbol-center) - var(--symbol-width) * 3 / 44);
-  transform: translateY(-50%);
-  max-width: calc(var(--symbol-width) * .88);
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  color: var(--qj-text);
-  font-size: clamp(11px, calc(var(--symbol-width) * .276), 18px);
-  line-height: 1.22;
-  font-weight: 500;
-  pointer-events: none;
-}
-[data-reverse="true"] .name { top: calc(var(--symbol-center) + var(--symbol-width) * 3 / 44); }
-
 .progress, .alert {
+  --size: clamp(11px, var(--cell-size) * .17, 19px);
   display: grid;
   position: absolute;
+  place-items: center;
   pointer-events: none;
-  [data-status-tone] {
-    font-size: clamp(10px, calc(var(--cell-size) * .13), 12px);
-    gap: 2px;
-    line-height: 1.15;
-  }
-  [data-status-tone] svg { width: 11px; height: 11px; }
+  [data-status-tone] svg { width: var(--size); height: var(--size); }
 }
-.progress {
-  max-width: calc(100% - 2px);
-  bottom: max(0px, calc((var(--cell-size) - 58px) / 6));
-}
-.alert { right: 1px; top: 1px; background: var(--qj-warning-soft); }
+.progress { right: 6%; bottom: 5%; }
+.alert { right: 4%; top: 4%; background: var(--qj-warning-soft); }

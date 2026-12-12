@@ -11,25 +11,9 @@
   margin: var(--qj-space-4) 0;
 }
 
-.desk {
-  gap: clamp(1px, calc(var(--desk-height) - 60px), 4px);
-  padding: 2px;
-
-  strong {
-    overflow-wrap: anywhere;
-    font-size: clamp(20px, min(2.2cqw, var(--desk-width) * .24, var(--desk-height) * .36), 36px);
-    font-weight: 600;
-    line-height: 1.15;
-  }
-}
-
 .position {
-  font-size: clamp(14px, 1.25cqw, 21px);
+  position: absolute;
+  bottom: 3%;
+  font: 400 clamp(9px, var(--cell-size) * .135, 21px)/1 var(--qj-font-numeral);
   color: var(--qj-text-secondary);
-  line-height: 1.1;
 }
-@container (max-width: 560px) {
-  .desk strong { font-size: 14px; }
-  .position { font-size: 12px; }
-}
-.blocked { display: grid; place-items: center; color: var(--qj-text-muted); }

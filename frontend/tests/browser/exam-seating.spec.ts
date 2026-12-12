@@ -44,7 +44,9 @@ test("a 50-seat room fits the editor, monitor and projection at 1280×720", asyn
   await expect(page.getByText("789123")).toHaveCount(0);
   await expectAllSeatsOnScreen(22);
   const longName = chart.getByText(names[49], { exact: true });
-  await expect.poll(() => longName.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+  await expect.poll(() => longName.evaluate(el =>
+    el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1
+  )).toBe(true);
   await page.getByRole("button", { name: "簽到／簽退", exact: true }).click();
   await expect(page.getByText("789123")).toBeVisible();
 });
@@ -152,7 +154,7 @@ test("drawing previews a rectangle, supports cancellation and saves one undoable
   expect(saved).toEqual([["1", "2", "", null], [false, false, "", null], ["6", "7", "", null]]);
 });
 
-test("layout, assignment and monitoring keep the same cells, desk outlines and rulers", async ({ page }) => {
+test("every view preserves classroom geometry and only active proctor seats animate", async ({ page }) => {
   const grid = [
     ["1", null, false, "2"],
     [null, null, null, null],
@@ -163,7 +165,9 @@ test("layout, assignment and monitoring keep the same cells, desk outlines and r
   }));
   await page.route("**/api/v1/**", async route => {
     const url = route.request().url();
+    const projection = grid.map(row => row.map(id => id ? roster[Number(id) - 1].display_name : id));
     await route.fulfill({ json: url.includes("seat-plan") ? { grid, version: 1 }
+      : url.includes("seat-projection") ? { grid: projection, version: 1 }
       : url.includes("participants") ? roster : [] });
   });
   const chart = page.getByLabel("教室配置圖", { exact: true });
@@ -177,7 +181,21 @@ test("layout, assignment and monitoring keep the same cells, desk outlines and r
       return [element.id || element.textContent, rect(element), desk && rect(desk)];
     });
   });
+  // Compare in cell units: the projector has more space because it has no side panel.
+  const proportions = () => chart.evaluate(room => {
+    const cells = [...room.querySelectorAll("[data-type]")];
+    const origin = cells[0].getBoundingClientRect();
+    const relative = (el: Element) => {
+      const { x, y, width, height } = el.getBoundingClientRect();
+      return [x - origin.x, y - origin.y, width, height].map(v => Math.round(v / origin.width * 100));
+    };
+    return cells.map(cell => {
+      const screen = cell.querySelector("svg rect");
+      return [cell.getAttribute("data-type"), relative(cell), screen && relative(screen)];
+    });
+  });
   for (const width of [1280, 390]) {
+    await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.setViewportSize({ width, height: width === 390 ? 844 : 720 });
     await page.goto("/tests/browser/fixtures/exam-seating.html");
     await expect(chart.locator('[id^="room-cell-"]')).toHaveCount(12);
@@ -194,11 +212,29 @@ test("layout, assignment and monitoring keep the same cells, desk outlines and r
       await page.getByRole("button", { name: "切換前後視角" }).click();
     }
     const layout = await geometry();
+    const floor = await proportions();
     await page.getByRole("tab", { name: "安排考生" }).click();
     await expect(chart.locator("strong")).toHaveCount(4);
     expect(await geometry()).toEqual(layout);
     await page.getByRole("link", { name: "監考座位圖" }).click();
-    await expect(chart.getByText("已交卷")).toBeVisible();
+    await expect(chart.getByRole("img", { name: "已交卷" })).toBeVisible();
+    await expect(chart.getByText("已交卷")).toHaveCount(0);
+    await expect(chart.getByText("作答中")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /^作答中/ })).toBeVisible();
+    await expect(chart.getByRole("img", { name: "警示" })).toHaveCount(1);
     expect(await geometry()).toEqual(layout);
+    const active = chart.locator("#room-cell-1-1");
+    const submitted = chart.locator("#room-cell-3-3");
+    const animations = (node: Element) => node.getAnimations({ subtree: true }).length;
+    await expect.poll(() => active.evaluate(animations)).toBe(1);
+    expect(await submitted.evaluate(animations)).toBe(0);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect.poll(() => active.evaluate(animations)).toBe(0);
+    await expect(active.getByRole("img", { name: "作答中" })).toBeVisible();
+    await page.goto("/tests/browser/fixtures/exam-seating.html?demo=projection&view=seating");
+    await expect(chart.locator("strong")).toHaveCount(4);
+    expect(await proportions()).toEqual(floor);
+    await expect(chart.locator("[data-status-tone]")).toHaveCount(0);
+    await expect(chart.getByText("林子晴")).toBeVisible();
   }
 });

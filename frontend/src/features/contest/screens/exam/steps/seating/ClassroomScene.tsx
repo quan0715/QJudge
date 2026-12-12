@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { DeskSymbol } from "../../../../components/SeatMap";
+import { DeskName, DeskSymbol } from "../../../../components/SeatMap";
 import { StatusIndicator } from "@/shared/ui/kit";
 import type { ContestParticipant } from "@/core/entities/contest.entity";
 import type { SeatGrid } from "@/core/entities/seatPlan.entity";
@@ -53,15 +53,16 @@ export default function ClassroomScene({ grid, roster, editing, fit, reverse, ma
           setDragged("");
         }}
         data-type={seat === null ? "aisle" : seat === false ? "blocked" : "desks"}
+        data-status-tone={state && roomTones[state].tone}
         data-alert={alert || undefined}
         data-muted={matches && (!seat || !matches.has(seat)) || undefined}
         data-selected={editing && r === selected[0] && c === selected[1] || undefined}
         aria-pressed={editing ? r === selected[0] && c === selected[1] : undefined}
         disabled={busy || typeof seat !== "string" || (!editing && !person)} onClick={() => onPick(r, c)}>
-        {seat !== null && <DeskSymbol blocked={seat === false} />}
-        {seat && <strong className={styles.name}>{name}</strong>}
+        {seat !== null && <DeskSymbol blocked={seat === false} active={state === "in_progress"} />}
+        {seat && <DeskName name={name} />}
         {state && <span className={styles.progress}>
-          <StatusIndicator {...roomTones[state]}>{t(`seating.states.${state}`)}</StatusIndicator>
+          <StatusIndicator {...roomTones[state]} iconOnly>{t(`seating.states.${state}`)}</StatusIndicator>
         </span>}
         {alert && <span className={styles.alert}><StatusIndicator tone="warning" iconOnly>{t("seating.alert")}</StatusIndicator></span>}
       </button>;

@@ -1,4 +1,4 @@
-import SeatMap, { DeskSymbol, SchoolDesk } from "../../../components/SeatMap";
+import SeatMap, { DeskName, DeskSymbol } from "../../../components/SeatMap";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/shared/ui/kit";
 import { useTranslation } from "react-i18next";
@@ -24,15 +24,13 @@ export default function SeatProjection({ contestId }: { contestId: string }) {
     <SeatMap grid={grid} projection>
       {grid.flatMap((row, r) => row.map((seat, c) => {
         const position = `${r + 1}-${c + 1}`;
-        return seat === null ? <span key={position} aria-hidden="true" /> :
-          seat === false ? <div className={styles.blocked} key={position} role="img" aria-label={t("seating.blocked")}>
-            <DeskSymbol blocked />
-          </div> : <div key={position} data-vacant={!seat || undefined}>
-            <SchoolDesk className={styles.desk}>
-              <span className={styles.position}>{position}</span>
-              {seat && <strong>{seat}</strong>}
-            </SchoolDesk>
-          </div>;
+        const type = seat === null ? "aisle" : seat === false ? "blocked" : "desks";
+        return <div key={position} id={`room-cell-${position}`} data-type={type} aria-hidden={seat === null || undefined}
+          role={seat === false ? "img" : undefined} aria-label={seat === false ? t("seating.blocked") : undefined}>
+          {seat !== null && <DeskSymbol blocked={seat === false} />}
+          {typeof seat === "string" && <span className={styles.position}>{position}</span>}
+          {seat && <DeskName name={seat} />}
+        </div>;
       }))}
     </SeatMap>
   </section>;

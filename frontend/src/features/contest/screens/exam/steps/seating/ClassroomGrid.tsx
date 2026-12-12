@@ -1,5 +1,4 @@
 import { useEffect, useState, type PointerEvent, type ReactNode } from "react";
-import { Add, Subtract } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import type { SeatGrid } from "@/core/entities/seatPlan.entity";
 import SeatMap, { DeskSymbol } from "../../../../components/SeatMap";
@@ -52,27 +51,7 @@ export default function ClassroomGrid({ grid, fit, reverse, busy, tool, onPaint,
   const proportion = reverse ? 1 - center : center;
   const anchor = proportion < 0.25 ? 0 : proportion > 0.75 ? 100 : 50;
 
-  const ruler = (axis: LaneAxis, index: number, remove: boolean) => {
-    const vertical = axis === "column";
-    const props = {
-      className: styles.ruler,
-      "data-axis": axis,
-      "data-reverse": reverse,
-      style: vertical ? { gridColumn: `${index + 1} / span 1` } : { gridRow: `${index + 1} / span 1` },
-    };
-    if (!tool) return <span key={axis + index} {...props} aria-hidden="true">{index + 1}</span>;
-    const length = vertical ? grid[0].length : grid.length;
-    const action = vertical
-      ? remove ? "closeColumn" : reverse ? "addLeft" : "addColumn"
-      : remove ? "closeRow" : reverse ? "addAbove" : "addRow";
-    const label = `${index + 1} · ${t(`seating.${action}`)}`;
-    return <button key={axis + index} type="button" {...props}
-      aria-label={label} title={label} disabled={busy || (remove ? length === 1 : length === 40)}
-      onPointerDown={event => event.stopPropagation()} onClick={() => onLane(axis, index, remove)}>
-      <span>{index + 1}</span>{remove ? <Subtract /> : <Add />}
-    </button>;
-  };
-  return <SeatMap grid={grid} reverse={reverse} zoom={!fit} painting={Boolean(tool)}
+  return <SeatMap grid={grid} reverse={reverse} zoom={!fit} onLane={tool ? onLane : undefined} busy={busy}
     matrixProps={tool ? {
       onPointerDown: event => {
         if (busy || event.button !== 0 || !event.isPrimary) return;
@@ -97,8 +76,6 @@ export default function ClassroomGrid({ grid, fit, reverse, busy, tool, onPaint,
         if (stroke?.pointer === event.pointerId) setStroke(undefined);
       },
     } : undefined}>
-      {grid[0].map((_, c) => ruler("column", c, grid.every(line => line[c] === null)))}
-      {grid.map((line, r) => ruler("row", r, line.every(cell => cell === null)))}
       {tool ? grid.map((line, r) => line.map((seat, c) => {
         const inside = area && r >= area.top && r <= area.bottom && c >= area.left && c <= area.right;
         const type = seat === null ? "aisle" : seat === false ? "blocked" : "desks";
