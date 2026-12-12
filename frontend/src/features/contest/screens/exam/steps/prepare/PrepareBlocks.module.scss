@@ -1,3 +1,5 @@
+@use "../../../../../../styles/arrange";
+
 .meta {
   margin: 0;
   font-size: 13px;
@@ -62,9 +64,7 @@
 
 .questions {
   justify-self: stretch;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  @include arrange.unstyled-list;
   border-top: 1px solid var(--qj-border);
 }
 
@@ -320,9 +320,7 @@
 
 /* One setting per line; on ends with a green check, off fades and ends with a red mark. */
 .toggles {
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  @include arrange.unstyled-list;
 }
 
 .toggleRow {

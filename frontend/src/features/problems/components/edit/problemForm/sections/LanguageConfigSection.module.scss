@@ -1,3 +1,4 @@
+@use "../../../../../../styles/arrange";
 @use "@carbon/layout";
 @use "@carbon/type";
 
@@ -6,23 +7,17 @@
 }
 
 .accordionTitle {
-  display: flex;
-  align-items: center;
-  gap: layout.$spacing-03;
+  @include arrange.row(layout.$spacing-03);
   width: 100%;
 }
 
 .languageContent {
   padding: layout.$spacing-05;
-  display: flex;
-  flex-direction: column;
-  gap: layout.$spacing-05;
+  @include arrange.stack(layout.$spacing-05);
 }
 
 .templateEditor {
-  display: flex;
-  flex-direction: column;
-  gap: layout.$spacing-03;
+  @include arrange.stack(layout.$spacing-03);
 }
 
 .editorLabel {
@@ -37,9 +32,7 @@
 }
 
 .keywordField {
-  display: flex;
-  flex-direction: column;
-  gap: layout.$spacing-04;
+  @include arrange.stack(layout.$spacing-04);
 }
 
 .keywordInput {

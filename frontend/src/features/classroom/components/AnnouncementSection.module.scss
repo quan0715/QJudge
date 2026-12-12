@@ -1,7 +1,7 @@
+@use "../../../styles/arrange";
+
 .section {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
+  @include arrange.stack(20px);
 }
 
 .header {
@@ -33,9 +33,7 @@
 }
 
 .groups {
-  display: flex;
-  flex-direction: column;
-  gap: 28px;
+  @include arrange.stack(28px);
 }
 
 .list {
@@ -90,9 +88,7 @@
 }
 
 .rowTitle {
-  display: flex;
-  align-items: center;
-  gap: 6px;
+  @include arrange.row(6px);
   min-width: 0;
   color: var(--qj-text);
   font-size: 15px;
@@ -101,9 +97,7 @@
 }
 
 .rowTitleText {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  @include arrange.truncate;
 }
 
 .pinIcon {
@@ -132,9 +126,7 @@
 
 .author {
   max-width: 120px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  @include arrange.truncate;
 }
 
 .chevron {
@@ -143,10 +135,7 @@
 }
 
 .empty {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
+  @include arrange.row(10px, $justify: center);
   padding: 40px 16px;
   color: var(--qj-text-muted);
   font-size: 14px;

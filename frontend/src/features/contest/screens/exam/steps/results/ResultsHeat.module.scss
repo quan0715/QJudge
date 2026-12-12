@@ -1,3 +1,4 @@
+@use "../../../../../../styles/arrange";
 @use "grades";
 
 $rank-width: 72px;
@@ -27,9 +28,7 @@ $rank-width-narrow: 56px;
 }
 
 .toolbar {
-  display: flex;
-  align-items: center;
-  gap: var(--qj-space-4);
+  @include arrange.row(var(--qj-space-4));
   padding: var(--qj-space-3) var(--qj-space-6);
   border-bottom: 1px solid var(--qj-border);
 }
@@ -39,9 +38,7 @@ $rank-width-narrow: 56px;
   flex: 1;
   flex-wrap: wrap;
   gap: var(--qj-space-5);
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  @include arrange.unstyled-list;
   font-size: 13px;
   color: var(--qj-text-secondary);
 
@@ -211,9 +208,7 @@ $rank-width-narrow: 56px;
   text-align: center;
 
   button {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
+    @include arrange.stack($align: center);
     width: 100%;
   }
 

@@ -1,3 +1,5 @@
+@use "../../../styles/arrange";
+
 $ease-out: cubic-bezier(0.2, 0, 0, 1);
 
 button.trigger {
@@ -98,9 +100,7 @@ button.iconTrigger[data-state="open"] {
 
 .item {
   position: relative;
-  display: flex;
-  align-items: center;
-  gap: var(--qj-space-3);
+  @include arrange.row(var(--qj-space-3));
   min-height: 40px;
   padding: 0 var(--qj-space-4);
   color: var(--qj-text-secondary);
@@ -150,9 +150,7 @@ button.iconTrigger[data-state="open"] {
 .itemLabel {
   flex: 1;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  @include arrange.truncate;
 }
 
 .check {

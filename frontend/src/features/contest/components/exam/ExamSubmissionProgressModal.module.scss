@@ -1,17 +1,14 @@
+@use "../../../../styles/arrange";
 @use "@carbon/layout";
 .stepList {
   list-style: none;
   padding: 0;
   margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: layout.$spacing-04;
+  @include arrange.stack(layout.$spacing-04);
 }
 
 .stepItem {
-  display: flex;
-  align-items: center;
-  gap: 0.625rem;
+  @include arrange.row(0.625rem);
   color: var(--cds-text-secondary);
 }
 

@@ -1,3 +1,5 @@
+@use "../../../../../../styles/arrange";
+
 .page {
   box-sizing: border-box;
   min-height: 100%;
@@ -27,9 +29,7 @@
 
 .chartCell {
   box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  gap: var(--qj-space-3);
+  @include arrange.stack(var(--qj-space-3));
   min-width: 0;
   padding: var(--qj-space-4);
   border: 0;
@@ -40,9 +40,7 @@
 }
 
 .donutBody {
-  display: flex;
-  align-items: center;
-  gap: var(--qj-space-5);
+  @include arrange.row(var(--qj-space-5));
 }
 
 /* The ring with the hand-in share written in its middle. */
@@ -73,12 +71,8 @@
 }
 
 .legend {
-  display: flex;
-  flex-direction: column;
-  gap: var(--qj-space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  @include arrange.stack(var(--qj-space-2));
+  @include arrange.unstyled-list;
 }
 
 .legendItem {
@@ -108,11 +102,7 @@
 .donutFigure {
   position: absolute;
   inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
+  @include arrange.stack(2px, $align: center, $justify: center);
 }
 
 .donutValue {

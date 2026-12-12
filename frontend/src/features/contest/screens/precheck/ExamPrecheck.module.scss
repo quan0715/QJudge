@@ -1,3 +1,4 @@
+@use "../../../../styles/arrange";
 @use "@carbon/layout";
 @use "@carbon/type";
 
@@ -67,9 +68,7 @@
 
 .checkList { gap: layout.$spacing-04; }
 .checkItem {
-  display: flex;
-  align-items: center;
-  gap: layout.$spacing-04;
+  @include arrange.row(layout.$spacing-04);
   padding: layout.$spacing-05;
   border: 1px solid var(--cds-border-subtle);
   &[data-status="pass"] { border-color: var(--cds-support-success); }
@@ -183,10 +182,7 @@ html.transitioning::view-transition-old(root) { display: none; }
   overflow: auto;
 }
 .welcomeContent {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: clamp(1.5rem, 4vh, 2.5rem);
+  @include arrange.stack($gap: clamp(1.5rem, 4vh, 2.5rem), $align: flex-start);
   padding-inline: clamp(0rem, 5vw, 5rem);
   max-width: 100%;
   min-inline-size: min(42rem, 100%);
@@ -210,10 +206,7 @@ html.transitioning::view-transition-old(root) { display: none; }
 .attribution { border-top: 1px solid var(--cds-border-subtle); padding-top: layout.$spacing-05; width: 100%; }
 .receipt {
   margin: auto;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: layout.$spacing-06;
+  @include arrange.stack(layout.$spacing-06, $align: flex-start);
   width: min(100%, 25rem);
   overflow-wrap: anywhere;
   > svg { color: var(--cds-support-success); }

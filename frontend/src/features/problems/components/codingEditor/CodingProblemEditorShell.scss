@@ -1,3 +1,5 @@
+@use "../../../../styles/arrange";
+
 // Shared shell styles for contest and question-bank coding editors.
 @use "@carbon/layout";
 @use "@carbon/styles/scss/utilities/z-index" as z;
@@ -32,15 +34,11 @@
     padding-left: layout.$spacing-05;
     font-size: 0.875rem;
     font-weight: 600;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    @include arrange.truncate;
   }
 
   &__header-actions {
-    display: flex;
-    align-items: center;
-    gap: layout.$spacing-03;
+    @include arrange.row(layout.$spacing-03);
     margin-right: layout.$spacing-05;
 
   }

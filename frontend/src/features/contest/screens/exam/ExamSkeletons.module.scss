@@ -1,3 +1,4 @@
+@use "../../../../styles/arrange";
 @use "../../../../styles/workspace-skeleton" as skeleton;
 
 .page {
@@ -8,9 +9,7 @@
 }
 
 .shellTopBar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+  @include arrange.row($justify: space-between);
   flex: none;
   height: var(--qj-bar);
   padding-inline: 16px;
@@ -22,9 +21,7 @@
 }
 
 .barCluster {
-  display: flex;
-  align-items: center;
-  gap: 12px;
+  @include arrange.row(12px);
 }
 
 .barDivider {
@@ -43,9 +40,7 @@
 }
 
 .coverSkeleton {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+  @include arrange.stack(10px);
   padding: 2px 2px 4px;
 }
 
@@ -87,9 +82,7 @@
 }
 
 .stepLead {
-  display: flex;
-  align-items: center;
-  gap: 12px;
+  @include arrange.row(12px);
   flex: 1;
   padding: 12px var(--qj-space-6);
 
@@ -114,10 +107,7 @@
 }
 
 .stepTab {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
+  @include arrange.row(8px, $justify: center);
   height: 56px;
   padding-inline: 12px;
 
@@ -147,10 +137,7 @@
 }
 
 .overviewSettings {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: var(--qj-space-5);
+  @include arrange.stack(var(--qj-space-5), $justify: space-between);
   grid-column: span 2;
   padding: var(--qj-space-5) var(--qj-space-6);
   border-right: 1px solid var(--qj-border);
@@ -182,9 +169,7 @@
 
 .factCell,
 .factCellWide {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  @include arrange.stack(8px);
   padding-top: var(--qj-space-3);
   border-top: 1px solid var(--qj-border);
 }
@@ -208,10 +193,7 @@
 }
 
 .overviewEntryTile {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: var(--qj-space-4);
+  @include arrange.stack(var(--qj-space-4), $justify: space-between);
   min-height: 136px;
   padding: var(--qj-space-4);
   border-right: 1px solid var(--qj-border);
@@ -223,15 +205,11 @@
 }
 
 .entryTileFoot {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+  @include arrange.stack(6px);
 }
 
 .overviewCell {
-  display: flex;
-  flex-direction: column;
-  gap: var(--qj-space-3);
+  @include arrange.stack(var(--qj-space-3));
   padding: var(--qj-space-5) var(--qj-space-6);
   border-right: 1px solid var(--qj-border);
   border-bottom: 1px solid var(--qj-border);
@@ -250,15 +228,11 @@
 }
 
 .ringRow {
-  display: flex;
-  align-items: center;
-  gap: var(--qj-space-5);
+  @include arrange.row(var(--qj-space-5));
 }
 
 .ringLegend {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+  @include arrange.stack(10px);
 }
 
 .histogramRow {
@@ -278,9 +252,7 @@
 }
 
 .stacksList {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+  @include arrange.stack(12px);
   padding-top: var(--qj-space-2);
 }
 
@@ -312,9 +284,7 @@
 }
 
 .prepareCard {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+  @include arrange.stack(10px);
   padding: var(--qj-space-5) var(--qj-space-6);
   border-bottom: 1px solid var(--qj-border);
 
@@ -328,17 +298,12 @@
 }
 
 .prepareTicketRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--qj-space-4);
+  @include arrange.row(var(--qj-space-4), $justify: space-between);
   padding-top: 4px;
 }
 
 .prepareTicketSide {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+  @include arrange.stack(6px);
 }
 
 .prepareTileGrid {
@@ -348,10 +313,7 @@
 }
 
 .prepareTile {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 14px;
+  @include arrange.stack(14px, $justify: space-between);
   min-height: 88px;
   padding: var(--qj-space-4) var(--qj-space-6);
   border-right: 1px solid var(--qj-border);
@@ -367,9 +329,7 @@
 }
 
 .summaryBody {
-  display: flex;
-  flex-direction: column;
-  gap: var(--qj-space-4);
+  @include arrange.stack(var(--qj-space-4));
   padding: var(--qj-space-5) var(--qj-space-6);
 
   @media (max-width: 640px) {
@@ -378,15 +338,11 @@
 }
 
 .summaryTop {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+  @include arrange.row($justify: space-between);
 }
 
 .meterList {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+  @include arrange.stack(12px);
 }
 
 .meterRow {
@@ -409,23 +365,16 @@
 }
 
 .donutLegend {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+  @include arrange.stack(12px);
   width: 100%;
 }
 
 .donutLegendRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--qj-space-3);
+  @include arrange.row(var(--qj-space-3), $justify: space-between);
 }
 
 .splitHero {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
+  @include arrange.stack($justify: space-between);
   min-height: 240px;
   border-left: 1px solid var(--qj-border);
   background: var(--qj-surface-muted);
@@ -438,9 +387,7 @@
 }
 
 .heroBody {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
+  @include arrange.stack($justify: space-between);
   flex: 1;
   gap: var(--qj-space-5);
   padding: var(--qj-space-5) var(--qj-space-6);
@@ -457,9 +404,7 @@
 }
 
 .heroMetric {
-  display: flex;
-  flex-direction: column;
-  gap: var(--qj-space-3);
+  @include arrange.stack(var(--qj-space-3));
 }
 
 .heroActions {
@@ -488,9 +433,7 @@
 }
 
 .bottomPanelHead {
-  display: flex;
-  align-items: center;
-  gap: var(--qj-space-5);
+  @include arrange.row(var(--qj-space-5));
   height: 56px;
   padding-inline: var(--qj-space-6);
   border-bottom: 1px solid var(--qj-border);
@@ -515,10 +458,7 @@
 }
 
 .cardCell {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: var(--qj-space-3);
+  @include arrange.stack(var(--qj-space-3), $justify: space-between);
   min-height: 128px;
   padding: var(--qj-space-5) var(--qj-space-6);
   border-right: 1px solid var(--qj-border);
@@ -530,9 +470,7 @@
 }
 
 .cardTop {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+  @include arrange.row($justify: space-between);
 }
 
 .tableList {
@@ -541,10 +479,7 @@
 }
 
 .tableRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--qj-space-4);
+  @include arrange.row(var(--qj-space-4), $justify: space-between);
   padding: 14px var(--qj-space-6);
   border-bottom: 1px solid var(--qj-border);
 

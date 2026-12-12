@@ -1,3 +1,4 @@
+@use "../../../styles/arrange";
 @use "@carbon/layout";
 @use "@carbon/type";
 // ProblemPreview - Carbon Design System styled problem content
@@ -42,9 +43,7 @@
 
 // Sample Cases Container
 .sampleCases {
-  display: flex;
-  flex-direction: column;
-  gap: layout.$spacing-05;
+  @include arrange.stack(layout.$spacing-05);
 }
 
 // Individual Sample Case Card (using Carbon Tile)
@@ -56,9 +55,7 @@
 }
 
 .sampleCaseHeader {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+  @include arrange.row($justify: space-between);
   padding: layout.$spacing-04 layout.$spacing-05;
   background-color: var(--cds-layer-accent-01);
   border-bottom: 1px solid var(--cds-border-subtle-01);
@@ -93,9 +90,7 @@
 }
 
 .sampleCaseLabelRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+  @include arrange.row($justify: space-between);
   margin-bottom: layout.$spacing-03;
 }
 

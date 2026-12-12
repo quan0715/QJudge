@@ -1,3 +1,4 @@
+@use "../../../styles/arrange";
 @use "@carbon/layout";
 /* ── Icon tone classes ── */
 
@@ -11,9 +12,7 @@
 /* ── Inbox list ── */
 
 .inboxList {
-  display: flex;
-  flex-direction: column;
-  gap: 0;
+  @include arrange.stack(0);
   max-height: 24rem;
   overflow-y: auto;
 }
@@ -53,22 +52,16 @@
 
 .inboxCardBody {
   min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
+  @include arrange.stack(0.2rem);
   flex: 1;
 }
 
 .inboxCardTypeInfo {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
+  @include arrange.inline-row(0.3rem);
 }
 
 .inboxCardIcon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  @include arrange.inline-row($justify: center);
   flex-shrink: 0;
   line-height: 1;
 }
@@ -85,22 +78,16 @@
   line-height: 1.35;
   font-weight: 500;
   color: var(--cds-text-primary);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  @include arrange.truncate;
 }
 
 .inboxCardMeta {
-  display: flex;
-  align-items: center;
-  gap: layout.$spacing-02;
+  @include arrange.row(layout.$spacing-02);
   flex-wrap: wrap;
 }
 
 .toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+  @include arrange.row($justify: space-between);
   margin-bottom: layout.$spacing-03;
 }
 

@@ -1,3 +1,4 @@
+@use "../../../../styles/arrange";
 @use "@carbon/layout";
 @use "@carbon/type";
 .cot {
@@ -14,9 +15,7 @@
 }
 
 .stepTitle {
-  display: flex;
-  align-items: center;
-  gap: layout.$spacing-03;
+  @include arrange.row(layout.$spacing-03);
   min-width: 0;
   font-size: 0.875rem;
 }
@@ -31,9 +30,7 @@
   flex: 1 1 0;
   width: 0;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  @include arrange.truncate;
 }
 
 .success { color: var(--cds-support-success); }
@@ -149,9 +146,7 @@
 }
 
 .rowSummary {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  @include arrange.row(8px);
   box-sizing: border-box;
   width: 100%;
   min-width: 0;

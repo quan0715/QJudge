@@ -1,3 +1,4 @@
+@use "../../../styles/arrange";
 @use "@carbon/react/scss/theme" as *;
 @use "@carbon/react/scss/spacing" as *;
 @use "@carbon/react/scss/type";
@@ -34,9 +35,7 @@
 }
 
 .auth-back-link {
-  display: inline-flex;
-  align-items: center;
-  gap: $spacing-02;
+  @include arrange.inline-row($spacing-02);
   color: $link-primary;
   text-decoration: none;
   @include type.type-style("body-short-01");
@@ -64,9 +63,7 @@
 }
 
 .auth-form {
-  display: flex;
-  flex-direction: column;
-  gap: $spacing-04;
+  @include arrange.stack($spacing-04);
   width: 100%;
 
   > * {
@@ -75,9 +72,7 @@
 }
 
 .auth-credential-form {
-  display: flex;
-  flex-direction: column;
-  gap: $spacing-05;
+  @include arrange.stack($spacing-05);
   width: 100%;
 }
 

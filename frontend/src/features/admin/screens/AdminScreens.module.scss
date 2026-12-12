@@ -1,3 +1,4 @@
+@use "../../../styles/arrange";
 @use "@carbon/layout";
 @use "@carbon/type";
 
@@ -31,9 +32,7 @@
 }
 
 .statusSummary {
-  display: flex;
-  align-items: center;
-  gap: layout.$spacing-04;
+  @include arrange.row(layout.$spacing-04);
   margin-bottom: layout.$spacing-05;
   flex-wrap: wrap;
 }
@@ -76,9 +75,7 @@
 }
 
 .overviewTile {
-  display: flex;
-  flex-direction: column;
-  gap: layout.$spacing-03;
+  @include arrange.stack(layout.$spacing-03);
   min-height: layout.rem(144px);
 }
 
@@ -109,9 +106,7 @@
 }
 
 .versionNotices {
-  display: flex;
-  flex-direction: column;
-  gap: layout.$spacing-03;
+  @include arrange.stack(layout.$spacing-03);
   margin-bottom: layout.$spacing-05;
 
   &:empty {
@@ -125,9 +120,7 @@
 }
 
 .versionStack {
-  display: flex;
-  flex-direction: column;
-  gap: layout.$spacing-06;
+  @include arrange.stack(layout.$spacing-06);
 }
 
 // Side by side where there is room, stacked on a phone.
@@ -138,9 +131,7 @@
 }
 
 .versionPanel {
-  display: flex;
-  flex-direction: column;
-  gap: layout.$spacing-02;
+  @include arrange.stack(layout.$spacing-02);
 }
 
 .versionSha {
@@ -187,9 +178,7 @@
 }
 
 .userActions {
-  display: flex;
-  align-items: center;
-  gap: layout.$spacing-03;
+  @include arrange.row(layout.$spacing-03);
 
   > * {
     flex-shrink: 0;

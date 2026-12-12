@@ -1,12 +1,11 @@
+@use "../../../styles/arrange";
 @use "@carbon/react/scss/theme" as *;
 @use "@carbon/react/scss/spacing" as *;
 @use "@carbon/react/scss/type";
 @use "@carbon/react/scss/colors" as *;
 
 .auth-callback {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
+  @include arrange.stack($justify: center);
   min-height: clamp(18rem, 40vh, 24rem);
   gap: $spacing-05;
   text-align: left;
@@ -71,9 +70,7 @@
 }
 
 .auth-loading-step {
-  display: flex;
-  align-items: center;
-  gap: $spacing-04;
+  @include arrange.row($spacing-04);
   width: 100%;
   color: $text-primary;
 }
@@ -82,9 +79,7 @@
   width: 2rem;
   height: 2rem;
   flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  @include arrange.row($justify: center);
   color: $icon-primary;
 }
 

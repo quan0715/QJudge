@@ -1,3 +1,4 @@
+@use "../../../styles/arrange";
 @use "@carbon/layout";
 
 .list {
@@ -6,9 +7,7 @@
 }
 
 .item {
-  display: flex;
-  align-items: center;
-  gap: layout.$spacing-03;
+  @include arrange.row(layout.$spacing-03);
   padding: layout.$spacing-03 layout.$spacing-05;
   width: 100%;
   max-width: none;
@@ -49,9 +48,7 @@
 }
 
 .addItem {
-  display: flex;
-  align-items: center;
-  gap: layout.$spacing-03;
+  @include arrange.row(layout.$spacing-03);
   padding: layout.$spacing-03 layout.$spacing-05;
   width: 100%;
   max-width: none;

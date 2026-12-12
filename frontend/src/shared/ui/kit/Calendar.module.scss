@@ -1,3 +1,5 @@
+@use "../../../styles/arrange";
+
 .calendar {
   display: grid;
   gap: var(--qj-space-2);
@@ -6,9 +8,7 @@
 }
 
 .head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+  @include arrange.row($justify: space-between);
 }
 
 .title {
@@ -17,9 +17,7 @@
 }
 
 .nav {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  @include arrange.inline-row($justify: center);
   width: 32px;
   height: 32px;
   color: var(--qj-text-secondary);

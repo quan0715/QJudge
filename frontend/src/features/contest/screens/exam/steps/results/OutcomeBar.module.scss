@@ -1,3 +1,4 @@
+@use "../../../../../../styles/arrange";
 @use "grades";
 @use "columns";
 
@@ -47,16 +48,12 @@ $outcome-fills: grades.$outcome-fills;
   display: flex;
   flex-wrap: wrap;
   gap: 6px 16px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  @include arrange.unstyled-list;
   font-size: 12px;
   color: var(--qj-text-muted);
 
   li {
-    display: flex;
-    align-items: center;
-    gap: 6px;
+    @include arrange.row(6px);
   }
 
   li::before {

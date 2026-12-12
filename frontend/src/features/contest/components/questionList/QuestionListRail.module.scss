@@ -1,3 +1,5 @@
+@use "../../../../styles/arrange";
+
 /* Second level of the exam sidebar. */
 .rail {
   display: flex;
@@ -41,9 +43,7 @@
 
 .row {
   position: relative;
-  display: flex;
-  align-items: center;
-  gap: 2px;
+  @include arrange.row(2px);
   min-height: 52px;
   padding-inline: 6px;
   border-radius: var(--qj-radius-sm);
@@ -242,9 +242,7 @@
 
 /* The one primary action in the list, in brand blue. */
 .add {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  @include arrange.row(8px);
   width: 100%;
   min-height: 36px;
   padding: 0 12px;

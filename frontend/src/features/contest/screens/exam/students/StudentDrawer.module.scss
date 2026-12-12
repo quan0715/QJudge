@@ -1,3 +1,5 @@
+@use "../../../../../styles/arrange";
+
 /* One student, slid in from the right over whatever list opened them; the list stays visible beside it. */
 $rail: clamp(300px, 26vw, 380px);
 
@@ -50,9 +52,7 @@ $rail: clamp(300px, 26vw, 380px);
 
 /* The student: identity, the score as the one large figure, then the answer grid and the events. */
 .rail {
-  display: flex;
-  flex-direction: column;
-  gap: var(--qj-space-6);
+  @include arrange.stack(var(--qj-space-6));
   min-height: 0;
   overflow-y: auto;
   padding: var(--qj-space-5) var(--qj-space-6) var(--qj-space-7);
@@ -69,9 +69,7 @@ $rail: clamp(300px, 26vw, 380px);
 }
 
 .identity {
-  display: flex;
-  align-items: center;
-  gap: var(--qj-space-4);
+  @include arrange.row(var(--qj-space-4));
 }
 
 .identityText {
@@ -95,9 +93,7 @@ $rail: clamp(300px, 26vw, 380px);
 }
 
 .meta {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--qj-space-2);
+  @include arrange.inline-row(var(--qj-space-2));
   margin: 0;
   color: var(--qj-text-secondary);
   font-size: 14px;
@@ -155,9 +151,7 @@ $rail: clamp(300px, 26vw, 380px);
   }
 
   dt {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--qj-space-2);
+    @include arrange.inline-row(var(--qj-space-2));
     color: var(--qj-text-secondary);
 
     svg {
@@ -206,9 +200,7 @@ $rail: clamp(300px, 26vw, 380px);
 }
 
 .signal {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--qj-space-2);
+  @include arrange.inline-row(var(--qj-space-2));
 
   &::before {
     content: "";
@@ -239,9 +231,7 @@ $rail: clamp(300px, 26vw, 380px);
   --tint: transparent;
 
   position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  @include arrange.inline-row($justify: center);
   aspect-ratio: 1;
   margin: -1px 0 0 -1px;
   padding: 0;
@@ -436,9 +426,7 @@ $rail: clamp(300px, 26vw, 380px);
 }
 
 .feedbackHead {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--qj-space-2);
+  @include arrange.inline-row(var(--qj-space-2));
   color: var(--qj-brand);
   font-size: 12px;
   font-weight: 600;

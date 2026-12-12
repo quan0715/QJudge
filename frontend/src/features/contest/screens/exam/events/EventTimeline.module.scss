@@ -1,3 +1,5 @@
+@use "../../../../../styles/arrange";
+
 // Exam events: one row style wherever they are listed, one dialog for their detail.
 // Square, hairline-divided, weight for hierarchy; colour only on the icon of what needs attention.
 
@@ -22,9 +24,7 @@
 /* ---------- List ---------- */
 
 .list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  @include arrange.unstyled-list;
   border-top: 1px solid var(--qj-border);
 }
 
@@ -96,9 +96,7 @@
 }
 
 .name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  @include arrange.truncate;
 }
 
 .reason {

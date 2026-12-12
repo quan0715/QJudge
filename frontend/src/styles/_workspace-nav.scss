@@ -1,8 +1,8 @@
+@use "./arrange";
+
 @mixin drawer-close {
   .closeBtn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
+    @include arrange.inline-row($justify: center);
     flex: none;
     width: var(--qj-bar);
     height: var(--qj-bar);
@@ -47,9 +47,7 @@
 }
 
 @mixin primary-row($inline-padding, $radius: null) {
-  display: flex;
-  align-items: center;
-  gap: 12px;
+  @include arrange.row(12px);
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
@@ -99,9 +97,7 @@
 }
 
 @mixin drawer-tool($classroom-current: false) {
-  display: flex;
-  align-items: center;
-  gap: 12px;
+  @include arrange.row(12px);
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
@@ -142,9 +138,7 @@
 }
 
 @mixin sidebar-tool($inline-padding) {
-  display: flex;
-  align-items: center;
-  gap: 12px;
+  @include arrange.row(12px);
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
@@ -195,9 +189,7 @@
   > span {
     flex: 1;
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    @include arrange.truncate;
   }
 
   svg {
@@ -257,9 +249,7 @@
   .toolLabel {
     flex: 1;
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    @include arrange.truncate;
   }
 
   .sidebar button.account {

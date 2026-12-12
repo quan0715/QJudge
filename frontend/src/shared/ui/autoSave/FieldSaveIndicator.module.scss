@@ -1,9 +1,8 @@
+@use "../../../styles/arrange";
 @use "@carbon/layout";
 
 .indicator {
-  display: inline-flex;
-  align-items: center;
-  gap: layout.$spacing-02;
+  @include arrange.inline-row(layout.$spacing-02);
   white-space: nowrap;
 }
 
@@ -21,9 +20,7 @@
 }
 
 .saved {
-  display: inline-flex;
-  align-items: center;
-  gap: layout.$spacing-02;
+  @include arrange.inline-row(layout.$spacing-02);
   color: var(--cds-support-success);
   animation: fadeIn 0.2s ease-in-out;
 
@@ -37,9 +34,7 @@
 }
 
 .error {
-  display: inline-flex;
-  align-items: center;
-  gap: layout.$spacing-02;
+  @include arrange.inline-row(layout.$spacing-02);
   color: var(--cds-support-error);
 
   .icon {

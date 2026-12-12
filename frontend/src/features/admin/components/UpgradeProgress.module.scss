@@ -1,10 +1,9 @@
+@use "../../../styles/arrange";
 @use "@carbon/layout";
 @use "@carbon/type";
 
 .progress {
-  display: flex;
-  flex-direction: column;
-  gap: layout.$spacing-05;
+  @include arrange.stack(layout.$spacing-05);
 }
 
 .header {
@@ -35,9 +34,7 @@
 }
 
 .log {
-  display: flex;
-  flex-direction: column;
-  gap: layout.$spacing-03;
+  @include arrange.stack(layout.$spacing-03);
 }
 
 .logActions {

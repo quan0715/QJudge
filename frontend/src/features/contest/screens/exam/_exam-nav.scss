@@ -1,3 +1,5 @@
+@use "../../../../styles/arrange";
+
 @mixin cover-links($mobile: false) {
   .backLink {
     display: inline-flex;
@@ -36,26 +38,19 @@
     }
 
     > span {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+      @include arrange.truncate;
     }
   }
 
   .titleBlock {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
+    @include arrange.stack(6px);
     min-width: 0;
   }
 }
 
 @mixin quick-action($mobile: false) {
   .quickAction {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
+    @include arrange.row(8px, $justify: space-between);
     box-sizing: border-box;
     width: 100%;
     height: 44px;
@@ -95,9 +90,7 @@
     }
 
     > span {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+      @include arrange.truncate;
     }
 
     > svg {
@@ -110,9 +103,7 @@
   .label {
     flex: 1;
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    @include arrange.truncate;
   }
 
   /* Urgent-only quiet tabular status readout; no outer badge box. */

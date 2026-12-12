@@ -1,12 +1,11 @@
+@use "../../../styles/arrange";
 @use "./classroom-cover";
 @use "../../../styles/workspace-nav" as nav;
 
 @include nav.drawer-header;
 
 .cover {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+  @include arrange.stack(12px);
   padding: 18px 16px 16px;
 }
 
@@ -42,9 +41,7 @@
 .label {
   flex: 1;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  @include arrange.truncate;
 }
 
 .goArrow {

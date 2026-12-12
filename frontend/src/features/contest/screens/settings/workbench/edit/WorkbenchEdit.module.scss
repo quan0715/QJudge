@@ -1,3 +1,4 @@
+@use "../../../../../../styles/arrange";
 @use "../../../../components/admin/examEditor/question-starters";
 @use "../../../../components/admin/examEditor/editor-canvas";
 
@@ -9,10 +10,7 @@
 }
 
 .publishNotice {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  @include arrange.row(8px, $justify: space-between);
   padding: 8px 10px;
   border-radius: var(--qj-radius-sm);
   border: 1px solid color-mix(in srgb, var(--qj-warning) 35%, var(--qj-border));
@@ -21,9 +19,7 @@
 }
 
 .publishNoticeBody {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  @include arrange.row(8px);
   min-width: 0;
   font-size: 0.8125rem;
   font-weight: 500;
@@ -37,9 +33,7 @@
   max-width: 740px;
   padding-top: 24px;
   margin-inline: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
+  @include arrange.stack(14px);
 }
 
 .main .canvasShell:has(> article:first-child) {
@@ -47,18 +41,14 @@
 }
 
 .loadingWrap {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  @include arrange.row($justify: center);
   min-height: 240px;
   color: var(--qj-text-secondary);
   font-size: 0.875rem;
 }
 
 .sheetIconBtn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  @include arrange.inline-row($justify: center);
   width: 30px;
   height: 30px;
   padding: 0;
@@ -87,9 +77,7 @@
 
 /* Sections & quiet inline editorial headers */
 .field {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+  @include arrange.stack(10px);
   min-width: 0;
 }
 
@@ -114,9 +102,7 @@
 
 /* Single-level QJudge @Work–style option rows */
 .optionList {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  @include arrange.stack(8px);
 }
 
 .optionCard {
@@ -137,9 +123,7 @@
 
 .optionChoiceControl {
   position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  @include arrange.inline-row($justify: center);
   width: 28px;
   height: 28px;
   margin-top: 2px;
@@ -188,9 +172,7 @@
 
 .addOptionButton {
   align-self: flex-start;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+  @include arrange.inline-row(6px);
   padding: 7px 12px;
   border-radius: var(--qj-radius-sm);
   border: 1px dashed var(--qj-border-strong);
@@ -214,9 +196,7 @@
 }
 
 .lockedSave {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+  @include arrange.stack(12px);
   padding: 16px;
   border-radius: var(--qj-radius-sm);
   border: 1px solid color-mix(in srgb, var(--qj-warning) 35%, var(--qj-border));
@@ -231,9 +211,7 @@
 }
 
 .radioGroup {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  @include arrange.stack(8px);
   border: 0;
   margin: 0;
   padding: 0;
@@ -247,9 +225,7 @@
 }
 
 .radioCard {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  @include arrange.row(8px);
   padding: 8px 12px;
   border-radius: var(--qj-radius-sm);
   border: 1px solid var(--qj-border);
@@ -280,9 +256,7 @@
 .childListStack {
   display: flex;
   flex-direction: column;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  @include arrange.unstyled-list;
 
   > li {
     border-bottom: 1px solid var(--qj-border);
@@ -328,9 +302,7 @@
 }
 
 .childPrompt {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  @include arrange.truncate;
 }
 
 .childScore {
@@ -386,9 +358,7 @@
   margin-bottom: 20px;
 
   h3 {
-    display: flex;
-    align-items: center;
-    gap: 8px;
+    @include arrange.row(8px);
     margin: 0 0 6px;
     font-size: 0.8125rem;
     font-weight: 500;

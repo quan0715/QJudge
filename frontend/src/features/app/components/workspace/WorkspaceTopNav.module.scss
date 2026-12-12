@@ -1,8 +1,7 @@
+@use "../../../../styles/arrange";
 @use "@carbon/layout";
 .root {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+  @include arrange.row($justify: space-between);
   min-height: 3rem;
   padding: 0 0 0 layout.$spacing-04;
   border-bottom: 1px solid var(--cds-border-subtle-01);
@@ -41,9 +40,7 @@
 }
 
 .actions {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
+  @include arrange.row($justify: flex-end);
   flex-shrink: 0;
   height: 3rem;
   padding-right: 0;
@@ -69,9 +66,7 @@
 }
 
 .runtimeTimer {
-  display: inline-flex;
-  align-items: center;
-  gap: layout.$spacing-02;
+  @include arrange.inline-row(layout.$spacing-02);
   font-variant-numeric: tabular-nums;
   min-height: 3rem;
   padding: 0 layout.$spacing-04;
@@ -81,9 +76,7 @@
 
 .runtimeMonitoringMini {
   position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  @include arrange.inline-row($justify: center);
   inline-size: 3rem;
   block-size: 3rem;
   padding: 0;

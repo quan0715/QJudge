@@ -1,3 +1,4 @@
+@use "../../../../styles/arrange";
 @use "@carbon/layout";
 @use "@carbon/type";
 .bubble {
@@ -22,9 +23,7 @@
 }
 
 .content {
-  display: flex;
-  flex-direction: column;
-  gap: layout.$spacing-02;
+  @include arrange.stack(layout.$spacing-02);
   min-width: 0;
   max-width: min(95%, 860px);
 }
@@ -39,9 +38,7 @@
 }
 
 .messageActions {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
+  @include arrange.row($justify: flex-start);
   margin-top: layout.$spacing-02;
   opacity: 0;
   pointer-events: none;
@@ -205,9 +202,7 @@
     color: var(--chat-thinking-text);
     user-select: none;
     list-style: none;
-    display: flex;
-    align-items: center;
-    gap: layout.$spacing-03;
+    @include arrange.row(layout.$spacing-03);
 
     &::before {
       content: "▸";

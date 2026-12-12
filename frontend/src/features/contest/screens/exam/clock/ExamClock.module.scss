@@ -1,8 +1,8 @@
+@use "../../../../../styles/arrange";
+
 /* The exam's clock in three sizes; while the exam runs a thin bar moves along with the time. */
 .line {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  @include arrange.stack(8px);
   min-width: 0;
 }
 
@@ -83,9 +83,7 @@
 }
 
 .board {
-  display: flex;
-  flex-direction: column;
-  gap: var(--qj-space-2);
+  @include arrange.stack(var(--qj-space-2));
   min-width: 0;
 }
 
@@ -104,9 +102,7 @@
 
 /* The exam window under the figure: its track, then start, day and end beneath it. */
 .boardWindow {
-  display: flex;
-  flex-direction: column;
-  gap: var(--qj-space-2);
+  @include arrange.stack(var(--qj-space-2));
   margin-top: var(--qj-space-2);
 }
 
