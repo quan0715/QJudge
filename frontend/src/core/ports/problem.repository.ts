@@ -34,3 +34,14 @@ export interface TestRunResult {
   status: string;
   results: TestRunResultItem[];
 }
+
+export type TerminalCommand =
+  | { action: "start"; language: string; code: string }
+  | { action: "poll" | "stop"; session: string }
+  | { action: "input"; session: string; line: string };
+
+export interface TerminalSnapshot {
+  session: string;
+  status: "queued" | "compiling" | "running" | "finished" | "stopped" | "expired" | "CE" | "RE" | "TLE" | "OLE" | "SE";
+  output: string;
+}

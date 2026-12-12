@@ -1,5 +1,5 @@
 import { ExamRailActions } from "../workspace/ExamRailActions";
-import { Play, SendAlt } from "@carbon/icons-react";
+import { Play, SendAlt, StopFilled, Terminal } from "@carbon/icons-react";
 import { Button, ConfirmDialog, PanelBar, PanelBarMeta, PanelBarTitle, SplitView, Tooltip, ToolbarSegment, ToolbarSpacer } from "@/shared/ui/kit";
 import { useToast } from "@/shared/contexts/ToastContext";
 import { CodingOutputPane } from "./CodingOutputPane";
@@ -8,6 +8,7 @@ import { ExamRailTarget } from "../workspace/examRailTarget";
 import { useContext, useEffect, useState, type ReactNode } from "react";
 import type { CodingProblemDetail } from "@/core/entities/problem.entity";
 import { useAuth } from "@/features/auth/contexts/AuthContext";
+import { useProgramTerminal } from "@/features/problems/hooks/useProgramTerminal";
 import { useProblemSolver } from "@/features/problems/hooks/useProblemSolver";
 import { useTranslation } from "react-i18next";
 import { CodingStatement } from "./CodingStatement";
@@ -37,6 +38,13 @@ function Session(props: Props & { userId: string | null }) {
   const { t } = useTranslation("contest");
   const { problem, problemLabel, points, disableCopy, testOnly, onAccepted, submissionDisabled } = props;
   const solver = useProblemSolver(props);
+  const terminal = useProgramTerminal(problem.id, props.contestId, submissionDisabled);
+  const runLabel = t(terminal.active ? "studentWorkspace.coding.terminal.stop" : "studentWorkspace.coding.terminal.run");
+  const run = () => {
+    solver.setResultMode("terminal");
+    if (terminal.active) terminal.stop();
+    else terminal.start(solver.language, solver.code);
+  };
   const [confirm, setConfirm] = useState(false);
   const { showToast } = useToast();
   const result = solver.executionState.result;
@@ -114,6 +122,10 @@ function Session(props: Props & { userId: string | null }) {
               <PanelBarTitle className={styles.codeTitle}>{t("studentWorkspace.coding.code", "程式碼編輯器")}</PanelBarTitle>
               {language && <PanelBarMeta>{language}</PanelBarMeta>}
               <ToolbarSpacer />
+              <ToolbarSegment onClick={run} disabled={!terminal.active && (submissionDisabled || !solver.code.trim())}>
+                {terminal.active ? <StopFilled size={16} aria-hidden="true" /> : <Terminal size={16} aria-hidden="true" />}
+                {runLabel}
+              </ToolbarSegment>
               {actions}
             </PanelBar>
             <SplitView
@@ -129,7 +141,7 @@ function Session(props: Props & { userId: string | null }) {
                   <CodingEditorPane solver={solver} />
                 </section>
               }
-              end={<CodingOutputPane solver={solver} renderSubmissions={props.renderSubmissions} />}
+              end={<CodingOutputPane solver={solver} terminal={terminal} renderSubmissions={props.renderSubmissions} />}
             />
           </section>
         }

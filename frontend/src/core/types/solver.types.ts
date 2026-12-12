@@ -14,7 +14,7 @@
  * - testcases: Edit and manage test cases
  * - results: View execution results
  */
-export type ResultMode = "testcases" | "results" | "submissions";
+export type ResultMode = "terminal" | "testcases" | "results" | "submissions";
 
 // ============================================================================
 // Execution Types

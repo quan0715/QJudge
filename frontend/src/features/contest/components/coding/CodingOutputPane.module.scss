@@ -10,8 +10,9 @@
   > :first-child {
     flex: none;
     align-items: center;
-    height: 44px;
-    padding: 0 24px;
+    min-height: 44px;
+    padding: var(--qj-space-2) var(--qj-space-4);
+    box-sizing: border-box;
     border-bottom: 1px solid var(--qj-border);
   }
 

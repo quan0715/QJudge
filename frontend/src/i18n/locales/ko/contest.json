@@ -21,6 +21,24 @@
       "paperRail": "검토할 문제를 표시하거나 이전 및 다음 문제로 이동하고 시험 안내를 확인할 수 있습니다."
     },
     "coding": {
+      "terminal": {
+        "title": "터미널",
+        "run": "실행",
+        "stop": "중지",
+        "input": "프로그램 입력",
+        "hint": "입력 후 Enter 키를 누르세요",
+        "send": "전송",
+        "queued": "대기 중…",
+        "compiling": "컴파일 중…",
+        "finished": "실행 완료",
+        "stopped": "중지됨",
+        "expired": "세션이 만료되었습니다. 다시 실행하세요.",
+        "CE": "컴파일 오류",
+        "RE": "실행 오류",
+        "TLE": "시간 초과",
+        "OLE": "출력 제한 초과",
+        "SE": "실행이 중단되었습니다. 다시 실행하세요."
+      },
       "comparison": "출력 비교",
       "sampleCase": "예제 {{index}}",
       "customCase": "사용자 {{index}}",

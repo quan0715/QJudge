@@ -69,3 +69,37 @@ test("custom cases can be added, tested, duplicated from samples and deleted", a
   await expect(input).toHaveValue("8 9");
   await expect(expected).toHaveValue("17");
 });
+
+test("run opens a terminal that accepts successive lines without submitting", async ({ page }) => {
+  const lines: string[] = [];
+  const requests: string[] = [];
+  await page.route("**/terminal/", async route => {
+    const command = route.request().postDataJSON();
+    requests.push(command.action);
+    if (command.action === "start") {
+      expect(command.code).toContain("cin >> a >> b");
+      expect(command.language).toBe("cpp");
+    } else {
+      expect(command.session).toBe("same-process");
+    }
+    if (command.action === "input") lines.push(command.line);
+    await route.fulfill({ json: {
+      session: "same-process", status: lines.length === 2 ? "finished" : "running",
+      output: lines.length === 2 ? "8\n9\n17\n" : lines.join("\n"),
+    } });
+  });
+  await page.goto("/tests/browser/fixtures/student-rail.html");
+  await page.getByRole("button", { name: "執行", exact: true }).click();
+  const input = page.getByRole("textbox", { name: "程式輸入" });
+  await expect(input).toBeFocused();
+  await input.fill("8");
+  await input.press("Enter");
+  await expect(page.getByRole("log")).toContainText("8");
+  await input.fill("9");
+  await input.press("Enter");
+  await expect(page.getByRole("log")).toContainText("17");
+  await expect(page.getByText("執行完成", { exact: true })).toBeVisible();
+  await expect(input).toHaveCount(0);
+  expect(lines).toEqual(["8", "9"]);
+  expect(requests.filter(action => action === "start")).toHaveLength(1);
+});

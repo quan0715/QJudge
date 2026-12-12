@@ -17,6 +17,8 @@ services:
     build: *backend_build
   celery:
     build: *backend_build
+  terminal-worker:
+    build: *backend_build
   integrity-reconciler:
     build: *backend_build
   ai-service:

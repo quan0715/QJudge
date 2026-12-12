@@ -49,6 +49,9 @@ services:
   celery:
     <<: *dev_backend
     depends_on: *after_backend
+  terminal-worker:
+    <<: *dev_backend
+    depends_on: *after_backend
 
   ai-service:
     command: ["sh", "-c", "python -m alembic upgrade head && python -m infrastructure.checkpoints.langgraph_store setup && exec uvicorn main:app --host 0.0.0.0 --port 8001"]
