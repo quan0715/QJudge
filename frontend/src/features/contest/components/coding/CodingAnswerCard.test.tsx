@@ -78,11 +78,12 @@ it("opens the first failure with its diff and keeps hidden data out of the detai
   render(<CodingAnswerCard {...props} />);
   fireEvent.click(screen.getByRole("tab", { name: "結果" }));
   expect(screen.getByRole("button", { name: /#2 WA/ })).toHaveAttribute("aria-pressed", "true");
-  expect(screen.getByText("Expected")).toBeVisible();
-  expect(screen.getByText("Actual")).toBeVisible();
+  const diff = within(screen.getByRole("group", { name: "輸出比較" }));
+  expect(diff.getByText("2")).toBeVisible();
+  expect(diff.getByText("8")).toBeVisible();
   expect(screen.getByText("5 3")).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: /#3 WA/ }));
-  expect(screen.queryByText("Expected")).toBeNull();
+  expect(screen.queryByRole("group", { name: "輸出比較" })).toBeNull();
   expect(screen.queryByText("secret")).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "查看提交紀錄" }));
   expect(screen.getByText("Records")).toBeVisible();
@@ -143,10 +144,12 @@ it("gives the editor its own panel bar that is always there, holding test and su
   expect(within(bar).getByText("C++")).toBeVisible();
 });
 it("leaves the statement's own bar to the problem, with no actions in it", () => {
-  render(<CodingAnswerCard {...props} />);
-  const title = screen.getByRole("heading",{name:/Lab/}).closest("header") as HTMLElement;
-  expect(within(title).queryByRole("button",{name:"測試"})).toBeNull();
-  expect(within(title).queryByRole("button",{name:"繳交"})).toBeNull();
+  render(<CodingAnswerCard {...props} points={25} problem={{ ...problem, timeLimit: 1000, memoryLimit: 256 }} />);
+  const bar = screen.getByText("1000 ms").closest("header") as HTMLElement;
+  expect(within(bar).getByText("256 MB")).toBeVisible();
+  expect(bar).toHaveTextContent("25");
+  expect(within(bar).queryByRole("button")).toBeNull();
+  expect(within(screen.getByRole("article")).getByRole("heading", { name: /Lab/ })).toBeVisible();
 });
 
 it("moves the active problem and actions to the rail and restores the toolbar on phones", () => {

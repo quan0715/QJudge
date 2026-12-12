@@ -1,4 +1,5 @@
 import React from "react";
+import { useTranslation } from "react-i18next";
 import styles from "./TestResultDiff.module.scss";
 
 export interface TestResultDiffProps {
@@ -29,6 +30,7 @@ export const TestResultDiff: React.FC<TestResultDiffProps> = ({
   maxLines = 100,
   showLineNumbers = true,
 }) => {
+  const { t } = useTranslation("contest", { keyPrefix: "studentWorkspace.coding" });
   const actualLines = actual.split("\n");
   const expectedLines = expected.split("\n");
   const maxLength = Math.max(actualLines.length, expectedLines.length);
@@ -75,10 +77,10 @@ export const TestResultDiff: React.FC<TestResultDiffProps> = ({
   const isTruncated = maxLength > maxLines;
 
   return (
-    <div className={styles.diffContainer}>
+    <div className={styles.diffContainer} role="group" aria-label={t("comparison", "輸出比較")}>
       <div className={styles.diffHeader}>
-        <span className={styles.columnHeader}>Expected</span>
-        <span className={styles.columnHeader}>Actual</span>
+        <span className={styles.columnHeader}>{t("expected", "預期輸出")}</span>
+        <span className={styles.columnHeader}>{t("actual", "你的輸出")}</span>
       </div>
       <div className={styles.diffContent}>
         {diffLines.map((line) => (

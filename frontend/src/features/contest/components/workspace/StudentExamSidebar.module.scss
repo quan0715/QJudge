@@ -1,4 +1,3 @@
-/* Mirrors the teacher ExamSidebar: back link, 26px light title, clock line, flush 44px action, hairline list. */
 $edge: 12px;
 $mono: "IBM Plex Mono", ui-monospace, monospace;
 
@@ -57,11 +56,7 @@ $mono: "IBM Plex Mono", ui-monospace, monospace;
 .title,
 .dockedTitle {
   margin: 2px 0;
-  font-family: "IBM Plex Sans", var(--qj-font);
-  font-size: 26px;
-  font-weight: 300;
-  line-height: 32px;
-  letter-spacing: -0.02em;
+  font: var(--qj-bar-title-weight) var(--qj-bar-title-size)/20px var(--qj-font);
   overflow-wrap: anywhere;
 }
 

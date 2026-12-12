@@ -10,9 +10,9 @@ function tone(status: Submission["status"]): StatusTone {
   return "danger";
 }
 
-export function SubmissionStatus({ status }: { status: Submission["status"] }) {
+export function SubmissionStatus({ status, iconOnly }: { status: Submission["status"]; iconOnly?: boolean }) {
   const { t } = useTranslation();
   const label = status === "pending" ? t("solver.queued", "排隊中")
     : status === "judging" ? t("solver.judging", "判題中") : translateVerdict(t, status);
-  return <span title={status}><StatusIndicator tone={tone(status)}>{label}</StatusIndicator></span>;
+  return <span title={status}><StatusIndicator iconOnly={iconOnly} tone={tone(status)}>{label}</StatusIndicator></span>;
 }

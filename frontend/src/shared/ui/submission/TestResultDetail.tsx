@@ -1,16 +1,9 @@
-import React from "react";
-import {
-  Tile,
-  Stack,
-  CodeSnippet,
-  InlineNotification,
-  Tag,
-  IconButton,
-} from "@carbon/react";
-import { Close, Time, DataBase } from "@carbon/icons-react";
-import {
-  SubmissionStatusBadge,
-} from "@/shared/ui/tag/SubmissionStatusBadge";
+import type React from "react";
+import { useTranslation } from "react-i18next";
+import { Checkmark, Close, Copy } from "@carbon/icons-react";
+import { useCopyText } from "@/shared/hooks/useCopyText";
+import { Button, Tooltip } from "@/shared/ui/kit";
+import { SubmissionStatus } from "./SubmissionStatus";
 import { TestResultDiff } from "./TestResultDiff";
 import type { TestResult } from "@/core/entities/submission.entity";
 import styles from "./TestResultDetail.module.scss";
@@ -45,170 +38,60 @@ export const TestResultDetail: React.FC<TestResultDetailProps> = ({
   onClose,
   className,
 }) => {
-  const {
-    status,
-    execTime,
-    memoryUsage,
-    isHidden,
-    input,
-    output,
-    expectedOutput,
-    errorMessage,
-  } = result;
-
-  const hasError = errorMessage && ["RE", "CE", "SE", "KR", "failed"].includes(status);
-  // 只有 WA 或 failed 才顯示 Diff，TLE/RE/CE/MLE/SE 等狀態不需要比對
-  // 需要同時滿足：有輸出、有預期輸出、兩者不同
-  const hasDiff =
-    showDiff &&
-    (status === "WA" || status === "failed") &&
-    output !== undefined &&
-    expectedOutput !== undefined &&
-    output !== expectedOutput;
-
-  const formatTime = (ms: number) => {
-    if (ms < 1000) return `${ms} ms`;
-    return `${(ms / 1000).toFixed(2)} s`;
-  };
-
-  const formatMemory = (kb: number) => {
-    if (kb < 1024) return `${kb} KB`;
-    return `${(kb / 1024).toFixed(1)} MB`;
-  };
-
-  const containerClass = [
-    styles.container,
-    styles[variant],
-    className,
-  ]
-    .filter(Boolean)
-    .join(" ");
+  const { t } = useTranslation("contest", { keyPrefix: "studentWorkspace.coding" });
+  const { status, execTime, memoryUsage, isHidden, input, output, expectedOutput, errorMessage } = result;
+  const diff = !isHidden && showDiff && (status === "WA" || status === "failed") &&
+    output != null && expectedOutput != null && output !== expectedOutput
+    ? <TestResultDiff expected={expectedOutput} actual={output} /> : null;
 
   return (
-    <div className={containerClass}>
-      {/* Header */}
+    <div className={[styles.container, styles[variant], className].filter(Boolean).join(" ")}>
       <div className={styles.header}>
-        <Stack orientation="horizontal" gap={4} className={styles.titleRow}>
-          <h3 className={styles.title}>Test Case #{index}</h3>
-          <SubmissionStatusBadge status={status} size="md" />
-          {isHidden && (
-            <Tag type="gray" size="sm">
-              Hidden
-            </Tag>
-          )}
-        </Stack>
-        {onClose && (variant === "panel" || variant === "modal") && (
-          <IconButton
-            kind="ghost"
-            size="sm"
-            label="Close"
-            onClick={onClose}
-            className={styles.closeButton}
-          >
-            <Close size={20} />
-          </IconButton>
+        <h3>{t("case", "第 {{index}} 筆", { index })}</h3>
+        <SubmissionStatus status={status} />
+        <div className={styles.stats}>
+          {execTime != null && <span>{execTime < 1000 ? execTime + " ms" : (execTime / 1000).toFixed(2) + " s"}</span>}
+          {memoryUsage != null && <span>{memoryUsage < 1024 ? memoryUsage + " KB" : (memoryUsage / 1024).toFixed(1) + " MB"}</span>}
+        </div>
+        {onClose && variant !== "inline" && (
+          <Button kind="ghost" size="sm" aria-label={t("history.close", "關閉")} onClick={onClose}><Close size={16} /></Button>
         )}
       </div>
-
-      {diffFirst && hasDiff && !isHidden && (
-        <TestResultDiff actual={output} expected={expectedOutput} />
-      )}
-
-      {/* Stats */}
-      <div className={styles.stats}>
-        {execTime !== undefined && (
-          <div className={styles.stat}>
-            <Time size={16} />
-            <span>{formatTime(execTime)}</span>
-          </div>
-        )}
-        {memoryUsage !== undefined && (
-          <div className={styles.stat}>
-            <DataBase size={16} />
-            <span>{formatMemory(memoryUsage)}</span>
-          </div>
-        )}
-      </div>
-
-      {/* Error Message */}
-      {hasError && (
-        <InlineNotification
-          kind="error"
-          title="Error"
-          subtitle={errorMessage}
-          lowContrast
-          hideCloseButton
-          className={styles.errorNotification}
-        />
-      )}
-
-      {/* Content Sections */}
-      <div className={styles.sections}>
-        {/* Input */}
-        {input !== undefined && !isHidden && (
-          <Tile className={styles.section}>
-            <h4 className={styles.sectionTitle}>Input</h4>
-            <CodeSnippet
-              type="multi"
-              feedback="Copied!"
-              className={styles.codeSnippet}
-            >
-              {input || "(empty)"}
-            </CodeSnippet>
-          </Tile>
-        )}
-
-        {/* Expected Output */}
-        {expectedOutput !== undefined && !isHidden && (
-          <Tile className={styles.section}>
-            <h4 className={styles.sectionTitle}>Expected Output</h4>
-            <CodeSnippet
-              type="multi"
-              feedback="Copied!"
-              className={styles.codeSnippet}
-            >
-              {expectedOutput || "(empty)"}
-            </CodeSnippet>
-          </Tile>
-        )}
-
-        {/* Actual Output */}
-        {output !== undefined && (
-          <Tile className={styles.section}>
-            <h4 className={styles.sectionTitle}>Your Output</h4>
-            <CodeSnippet
-              type="multi"
-              feedback="Copied!"
-              className={styles.codeSnippet}
-            >
-              {output || "(empty)"}
-            </CodeSnippet>
-          </Tile>
-        )}
-
-        {/* Hidden Test Case Notice */}
-        {isHidden && (
-          <Tile className={styles.section}>
-            <div className={styles.hiddenNotice}>
-              <span>🔒</span>
-              <span>This is a hidden test case. Input and expected output are not visible.</span>
+      {isHidden ? <p className={styles.notice}>{t("hiddenCase", "隱藏測資不顯示輸入與輸出。")}</p> : (
+        <>
+          {errorMessage && <pre className={styles.error}>{errorMessage}</pre>}
+          {diffFirst && diff}
+          {input != null && <Value label={t("input", "輸入")} value={input} />}
+          {(expectedOutput != null || output != null) && (
+            <div className={styles.outputs}>
+              {expectedOutput != null && <Value label={t("expected", "預期輸出")} value={expectedOutput} />}
+              {output != null && <Value label={t("actual", "你的輸出")} value={output} />}
             </div>
-          </Tile>
-        )}
-
-        {/* Diff */}
-        {!diffFirst && hasDiff && !isHidden && (
-          <Tile className={styles.section}>
-            <h4 className={styles.sectionTitle}>Diff Comparison</h4>
-            <TestResultDiff
-              actual={output || ""}
-              expected={expectedOutput || ""}
-            />
-          </Tile>
-        )}
-      </div>
+          )}
+          {!diffFirst && diff}
+        </>
+      )}
     </div>
   );
 };
+
+function Value({ label, value }: { label: string; value: string }) {
+  const { t } = useTranslation("contest", { keyPrefix: "studentWorkspace.coding" });
+  const { copy, isCopied } = useCopyText();
+  const action = isCopied ? t("history.copied", "已複製") : t("copyValue", "複製{{label}}", { label });
+  return (
+    <div className={styles.value}>
+      <div>
+        <span>{label}</span>
+        {value && <Tooltip label={action}>
+          <Button kind="ghost" size="sm" aria-label={action} onClick={() => copy(value)}>
+            {isCopied ? <Checkmark size={14} /> : <Copy size={14} />}
+          </Button>
+        </Tooltip>}
+      </div>
+      <pre>{value || t("emptyValue", "（空白）")}</pre>
+    </div>
+  );
+}
 
 export default TestResultDetail;

@@ -35,6 +35,10 @@
     "resizeStatement": "Resize the question pane",
     "resizeOutput": "Resize the test pane",
     "coding": {
+      "comparison": "Output comparison",
+      "copyValue": "Copy {{label}}",
+      "emptyValue": "(empty)",
+      "hiddenCase": "Input and output are hidden for this case.",
       "code": "Code editor",
       "editorTheme": "Editor theme",
       "history": {

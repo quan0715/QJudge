@@ -1,7 +1,7 @@
 import { ChevronRight } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import type { Submission } from "@/core/entities/submission.entity";
-import { SubmissionStatus } from "./SubmissionStatus";
+import { SubmissionStatus } from "@/shared/ui/submission/SubmissionStatus";
 import { getLanguageLabel } from "@/shared/utils/format";
 import styles from "./SubmissionTable.module.scss";
 

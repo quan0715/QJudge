@@ -13,7 +13,7 @@ import {
 } from "@/shared/ui/kit";
 import { TestResultDetail } from "@/shared/ui/submission";
 import { formatDate, getLanguageLabel } from "@/shared/utils/format";
-import { SubmissionStatus } from "./SubmissionStatus";
+import { SubmissionStatus } from "@/shared/ui/submission/SubmissionStatus";
 import styles from "./SubmissionDetailModal.module.scss";
 
 interface SubmissionDetailModalProps {
@@ -28,9 +28,9 @@ const useLabels = () => useTranslation("contest", { keyPrefix: "studentWorkspace
 export function SubmissionDetailModal({ submissionId, isOpen, onClose }: SubmissionDetailModalProps) {
   const { t } = useLabels();
   return (
-    <Dialog open={isOpen} onClose={onClose} size="lg">
+    <Dialog open={isOpen} onClose={onClose} size="lg" className={styles.dialog}>
       <DialogBar>
-        <DialogTitle>{t("detail", "繳交詳情")}</DialogTitle>
+        <DialogTitle className={styles.dialogTitle}>{t("detail", "繳交詳情")}</DialogTitle>
         <DialogMeta>#{submissionId}</DialogMeta>
         <DialogClose label={t("close", "關閉")} />
       </DialogBar>

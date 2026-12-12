@@ -1,7 +1,13 @@
+.dialog {
+  --detail-inset: var(--qj-space-5);
+}
+
+.dialog .dialogTitle { padding-inline-start: var(--detail-inset); }
+
 .body.body { padding: 0; }
 
 .summary, .loading, .message {
-  padding: 20px 24px;
+  padding: 20px var(--detail-inset);
   margin: 0;
 }
 
@@ -36,8 +42,15 @@
 .metrics {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-  margin: 20px 0 0;
+  gap: 1px;
+  margin: 16px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--qj-border);
+
+  > div + div {
+    border-inline-start: 1px solid var(--qj-border);
+    padding-inline-start: var(--detail-inset);
+  }
 
   dd {
     margin: 4px 0 0;
@@ -56,7 +69,7 @@
 }
 
 .tabs > :first-child {
-  padding-inline: 24px;
+  padding-inline: var(--detail-inset);
   min-height: 44px;
   align-items: center;
   border-block: 1px solid var(--qj-border);
@@ -109,7 +122,7 @@
 }
 
 @media (max-width: 600px) {
-  .summary { padding: 16px; }
+  .dialog { --detail-inset: var(--qj-space-4); }
   .metrics dd { font-size: 15px; }
   .meta time { margin-inline-start: 0; }
   .results { grid-template-columns: 100%; grid-template-rows: auto minmax(0, 1fr); }

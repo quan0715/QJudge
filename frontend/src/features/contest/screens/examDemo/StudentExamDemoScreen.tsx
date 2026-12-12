@@ -261,7 +261,7 @@ const StudentExamDemoScreen: FC = () => {
       }
 
       const detail = problemDetails[item.data.problemId];
-      return detail ? <CodingStatement problem={detail} /> : <SkeletonBlock />;
+      return detail ? <CodingStatement problem={detail} problemLabel={item.data.label} /> : <SkeletonBlock />;
     },
     [
       answers,

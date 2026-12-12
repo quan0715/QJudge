@@ -35,6 +35,10 @@
     "resizeStatement": "調整題目區寬度",
     "resizeOutput": "調整測試區高度",
     "coding": {
+      "comparison": "輸出比較",
+      "copyValue": "複製{{label}}",
+      "emptyValue": "（空白）",
+      "hiddenCase": "隱藏測資不顯示輸入與輸出。",
       "code": "程式碼編輯器",
       "editorTheme": "編輯器主題",
       "history": {

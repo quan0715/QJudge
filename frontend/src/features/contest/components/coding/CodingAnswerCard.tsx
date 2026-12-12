@@ -105,13 +105,8 @@ function Session(props: Props & { userId: string | null }) {
         storageKey="edu_exam_statement_split"
         start={
           <section className={styles.statementPane}>
-            <CodingStatement problem={problem} disableCopy={disableCopy}>
-              <header className={styles.heading}>
-                <h2><span className={styles.label}>{problemLabel}</span>{problem.title}</h2>
-                {points != null && <span>{t("studentWorkspace.points", "{{points}} 分", { points })}</span>}
-                {testOnly && <span className={styles.preview}>{t("studentWorkspace.preview", "預覽")}</span>}
-              </header>
-            </CodingStatement>
+            <CodingStatement problem={problem} problemLabel={problemLabel} disableCopy={disableCopy}
+              points={points} preview={testOnly} />
           </section>
         }
         end={

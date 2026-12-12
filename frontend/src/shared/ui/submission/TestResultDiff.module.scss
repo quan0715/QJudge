@@ -1,25 +1,23 @@
-@use "@carbon/layout";
-@use "@carbon/type";
 .diffContainer {
-  @include type.type-style("code-01");
-  border: 1px solid var(--cds-border-subtle-01);
+  font: 400 13px/1.6 "IBM Plex Mono", ui-monospace, monospace;
+  border: 1px solid var(--qj-border);
   overflow: hidden;
-  background-color: var(--cds-layer-01);
+  background-color: var(--qj-surface);
 }
 
 .diffHeader {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  padding: layout.$spacing-03 layout.$spacing-05;
-  background-color: var(--cds-layer-02);
-  border-bottom: 1px solid var(--cds-border-subtle-01);
-  gap: layout.$spacing-03;
-  padding-left: layout.$spacing-09; // Account for line numbers
+  padding: 8px 16px;
+  background-color: var(--qj-surface-muted);
+  border-bottom: 1px solid var(--qj-border);
+  gap: 8px;
+  padding-left: 48px; // Account for line numbers
 }
 
 .columnHeader {
   font-weight: 600;
-  color: var(--cds-text-secondary);
+  color: var(--qj-text-secondary);
   font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -33,7 +31,7 @@
 .diffRow {
   display: grid;
   grid-template-columns: 2.5rem 1fr 1fr;
-  border-bottom: 1px solid var(--cds-border-subtle-00);
+  border-bottom: 1px solid var(--qj-border);
   min-height: 1.5rem;
   align-items: stretch;
 
@@ -42,7 +40,7 @@
   }
 
   &.same {
-    background-color: var(--cds-layer-01);
+    background-color: var(--qj-surface);
   }
 
   &.added {
@@ -71,10 +69,10 @@
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  padding-right: layout.$spacing-04;
-  color: var(--cds-text-helper);
-  background-color: var(--cds-layer-02);
-  border-right: 1px solid var(--cds-border-subtle-01);
+  padding-right: 12px;
+  color: var(--qj-text-muted);
+  background-color: var(--qj-surface-muted);
+  border-right: 1px solid var(--qj-border);
   font-size: 0.6875rem;
   user-select: none;
 }
@@ -83,14 +81,14 @@
 .actualCell {
   display: flex;
   align-items: center;
-  padding: layout.$spacing-02 layout.$spacing-04;
+  padding: 4px 12px;
   white-space: pre;
   overflow-x: auto;
   min-height: 1.5rem;
 }
 
 .expectedCell {
-  border-right: 1px solid var(--cds-border-subtle-01);
+  border-right: 1px solid var(--qj-border);
 }
 
 .empty {
@@ -98,15 +96,15 @@
 }
 
 .emptyLine {
-  color: var(--cds-text-helper);
+  color: var(--qj-text-muted);
   font-style: italic;
 }
 
 .truncated {
-  padding: layout.$spacing-04 layout.$spacing-05;
+  padding: 12px 16px;
   text-align: center;
-  color: var(--cds-text-helper);
-  background-color: var(--cds-layer-02);
-  border-top: 1px solid var(--cds-border-subtle-01);
+  color: var(--qj-text-muted);
+  background-color: var(--qj-surface-muted);
+  border-top: 1px solid var(--qj-border);
   font-size: 0.75rem;
 }

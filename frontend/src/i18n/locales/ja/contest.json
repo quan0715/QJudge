@@ -1,6 +1,14 @@
 {
   "studentWorkspace": {
     "coding": {
+      "comparison": "出力の比較",
+      "copyValue": "{{label}}をコピー",
+      "emptyValue": "（空）",
+      "hiddenCase": "このケースの入出力は非公開です。",
+      "case": "ケース {{index}}",
+      "input": "入力",
+      "expected": "期待する出力",
+      "actual": "実際の出力",
       "code": "コードエディター",
       "editorTheme": "エディターのテーマ",
       "history": {

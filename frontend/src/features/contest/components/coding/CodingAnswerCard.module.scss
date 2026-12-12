@@ -1,29 +1,15 @@
 $mono: "IBM Plex Mono", ui-monospace, monospace;
 
 .heading {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 4px 16px;
-  box-sizing: content-box;
-  min-height: var(--qj-bar);
-  margin: 0 -24px 16px;
-  padding-inline: 24px;
-  border-bottom: 1px solid var(--qj-border);
-  color: var(--qj-text-muted);
-  font-size: 14px;
-
-  h2 {
-    flex: 1 1 auto;
-    min-width: 0;
-    margin: 0;
-    color: var(--qj-text);
-    font-size: 24px;
-    font-weight: 400;
-    line-height: 1.35;
-    overflow-wrap: anywhere;
-  }
+  margin: 0 0 16px;
+  color: var(--qj-text);
+  font-size: 24px;
+  font-weight: 400;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
 }
+
+.points { margin-inline-start: auto; }
 
 .preview {
   color: var(--qj-brand);
@@ -55,7 +41,7 @@ $mono: "IBM Plex Mono", ui-monospace, monospace;
   flex: 1;
   min-width: 0;
   min-height: 0;
-  padding: 0 24px 40px;
+  padding: 16px 24px 40px;
   overflow: auto;
   font-size: 14px;
   line-height: 1.75;
@@ -68,8 +54,13 @@ $mono: "IBM Plex Mono", ui-monospace, monospace;
 .limits {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 20px;
-  margin: 0 0 20px;
+  flex: none;
+  align-items: center;
+  box-sizing: content-box;
+  min-height: var(--qj-bar);
+  padding-inline: 24px;
+  border-bottom: 1px solid var(--qj-border);
+  gap: 4px 16px;
   line-height: 20px;
   color: var(--qj-text-muted);
   font-size: 13px;
@@ -136,8 +127,6 @@ $mono: "IBM Plex Mono", ui-monospace, monospace;
 
 .codeTitle {
   padding-inline-start: 24px;
-  font-size: 15px;
-  font-weight: 500;
 }
 
 .work {
@@ -185,17 +174,16 @@ $mono: "IBM Plex Mono", ui-monospace, monospace;
 }
 
 @media (max-width: 672px) {
-  .heading {
-    margin-inline: -20px;
+  .limits {
     padding-inline: 20px;
   }
 
-  .heading h2 {
+  .heading {
     font-size: 20px;
   }
 
   .statement {
-    padding: 0 20px 20px;
+    padding: 16px 20px 20px;
   }
 }
 

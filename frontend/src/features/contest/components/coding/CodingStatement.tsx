@@ -6,8 +6,17 @@ import styles from "./CodingAnswerCard.module.scss";
 
 const SECTIONS = ["description", "inputDescription", "outputDescription", "hint"] as const;
 
-export function CodingStatement({ problem, disableCopy, children }: React.PropsWithChildren<{ problem: CodingProblemDetail; disableCopy?: boolean }>) {
+interface StatementProps {
+  problem: CodingProblemDetail;
+  problemLabel: string;
+  disableCopy?: boolean;
+  points?: number;
+  preview?: boolean;
+}
+
+export function CodingStatement({ problem, problemLabel, disableCopy, points, preview }: StatementProps) {
   const { t } = useTranslation("problem");
+  const { t: contest } = useTranslation("contest");
   const blockCopy = (event: React.SyntheticEvent) => {
     if (disableCopy) event.preventDefault();
   };
@@ -18,30 +27,34 @@ export function CodingStatement({ problem, disableCopy, children }: React.PropsW
   ].filter(Boolean);
   const samples = problem.testCases?.filter((tc) => tc.isSample && !tc.isHidden) ?? [];
   return (
-    <article className={styles.statement} data-protected={disableCopy || undefined} onCopy={blockCopy} onContextMenu={blockCopy}>
-      {children}
-      <p className={styles.limits}>
-        {limits.map((item) => <span key={String(item)}>{item}</span>)}
-      </p>
-      {SECTIONS.map((key) => problem[key] && (
-        <section key={key} className={styles.section}>
-          {key !== "description" && <h3 className={styles.sectionLabel}>{t("section." + key)}</h3>}
-          <MarkdownRenderer enableMath enableHighlight className={styles.markdown}>{problem[key]!}</MarkdownRenderer>
-        </section>
-      ))}
-      {samples.map((tc, i) => (
-        <section key={i} className={styles.section}>
-          <h3 className={styles.sectionLabel}>{t("section.sampleTestCases")} {i + 1}</h3>
-          <SampleIO input={tc.input} output={tc.output} />
-          {tc.explanation && <MarkdownRenderer enableMath className={styles.markdown}>{tc.explanation}</MarkdownRenderer>}
-        </section>
-      ))}
-      {(["requiredKeywords", "forbiddenKeywords"] as const).map((key) => !!problem[key]?.length && (
-        <section key={key} className={styles.section}>
-          <h3 className={styles.sectionLabel}>{t("section." + key)}</h3>
-          <code className={styles.keywords}>{problem[key]!.join(", ")}</code>
-        </section>
-      ))}
-    </article>
+    <>
+      <header className={styles.limits}>
+        {limits.map(item => <span key={String(item)}>{item}</span>)}
+        {preview && <span className={styles.preview}>{contest("studentWorkspace.preview", "預覽")}</span>}
+        {points != null && <span className={styles.points}>{contest("studentWorkspace.points", "{{points}} 分", { points })}</span>}
+      </header>
+      <article className={styles.statement} data-protected={disableCopy || undefined} onCopy={blockCopy} onContextMenu={blockCopy}>
+        <h2 className={styles.heading}><span className={styles.label}>{problemLabel}</span>{problem.title}</h2>
+        {SECTIONS.map((key) => problem[key] && (
+          <section key={key} className={styles.section}>
+            {key !== "description" && <h3 className={styles.sectionLabel}>{t("section." + key)}</h3>}
+            <MarkdownRenderer enableMath enableHighlight className={styles.markdown}>{problem[key]!}</MarkdownRenderer>
+          </section>
+        ))}
+        {samples.map((tc, i) => (
+          <section key={i} className={styles.section}>
+            <h3 className={styles.sectionLabel}>{t("section.sampleTestCases")} {i + 1}</h3>
+            <SampleIO input={tc.input} output={tc.output} />
+            {tc.explanation && <MarkdownRenderer enableMath className={styles.markdown}>{tc.explanation}</MarkdownRenderer>}
+          </section>
+        ))}
+        {(["requiredKeywords", "forbiddenKeywords"] as const).map((key) => !!problem[key]?.length && (
+          <section key={key} className={styles.section}>
+            <h3 className={styles.sectionLabel}>{t("section." + key)}</h3>
+            <code className={styles.keywords}>{problem[key]!.join(", ")}</code>
+          </section>
+        ))}
+      </article>
+    </>
   );
 }

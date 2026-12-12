@@ -1,6 +1,14 @@
 {
   "studentWorkspace": {
     "coding": {
+      "comparison": "출력 비교",
+      "copyValue": "{{label}} 복사",
+      "emptyValue": "（비어 있음）",
+      "hiddenCase": "이 테스트의 입력과 출력은 숨겨져 있습니다.",
+      "case": "테스트 {{index}}",
+      "input": "입력",
+      "expected": "예상 출력",
+      "actual": "실제 출력",
       "code": "코드 편집기",
       "editorTheme": "편집기 테마",
       "history": {
