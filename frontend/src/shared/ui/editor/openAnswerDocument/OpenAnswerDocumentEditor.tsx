@@ -93,7 +93,8 @@ export function OpenAnswerDocumentEditor({ variant = 'default', toolbarTarget, t
     const frame = requestAnimationFrame(() => menuRef.current?.querySelector<HTMLButtonElement>('button')?.focus());
     return () => cancelAnimationFrame(frame);
   }, [menu]);
-  const restoreFocus = () => { setMenu(null); editor?.commands.focus(); };
+  // TipTap's focus command may wait a frame, dropping keys typed as the menu closes.
+  const restoreFocus = () => { setMenu(null); editor?.view.focus(); };
   const insert = (kind: InsertKind) => {
     if (!editor || readOnly || !menu) return;
     const { from, to } = menu;
@@ -104,19 +105,21 @@ export function OpenAnswerDocumentEditor({ variant = 'default', toolbarTarget, t
     const at = afterCode ? cursor.after() : selectedMath ? from + selected.nodeSize : from;
     const range = { from: at, to: selectedMath || afterCode ? at : to };
     const inParagraph = editor.state.doc.resolve(at).parent.type.name === 'paragraph';
-    setMenu(null);
     if (kind === 'code') {
       const text = editor.state.doc.textBetween(range.from, range.to, '\n');
-      editor.chain().focus().insertContentAt(range, {
+      editor.chain().insertContentAt(range, {
         type: 'codeBlock', content: text ? [{ type: 'text', text }] : [],
-      }).run();
+      }).scrollIntoView().run();
+      restoreFocus();
       return;
     }
     if (kind === 'text') {
-      if (inParagraph) editor.chain().focus().setTextSelection(at).splitBlock().run();
-      else editor.chain().focus().insertContentAt(at, { type: 'paragraph' }).setTextSelection(at + 1).run();
+      if (inParagraph) editor.chain().setTextSelection(at).splitBlock().scrollIntoView().run();
+      else editor.chain().insertContentAt(at, { type: 'paragraph' }).setTextSelection(at + 1).scrollIntoView().run();
+      restoreFocus();
       return;
     }
+    setMenu(null);
     const id = crypto.randomUUID();
     const math = { type: kind === 'block' ? MATH_BLOCK_NAME : MATH_INLINE_NAME, attrs: { id, latex: '' } };
     const content = kind === 'inline' && !inParagraph ? { type: 'paragraph', content: [math] } : math;

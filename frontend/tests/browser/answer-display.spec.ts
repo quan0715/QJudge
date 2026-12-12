@@ -59,3 +59,24 @@ test("code blocks preserve indentation, slashes and literal markup in the answer
   await page.keyboard.type("Next");
   await expect(editor.locator("p").last()).toHaveText("Next");
 });
+
+test("the insert menu returns focus before the next keystroke", async ({ page }) => {
+  await page.goto("/tests/browser/fixtures/answer-display.html");
+  const editor = page.getByRole("textbox");
+  await editor.click();
+  for (const name of [/程式碼區塊/, /文字段落/]) {
+    await page.getByRole("button", { name: "插入內容" }).click();
+    // A key may arrive before the next animation frame. Check in the click task itself.
+    const focused = await page.getByRole("menuitem", { name }).evaluate((item) => {
+      if (!(item instanceof HTMLButtonElement)) throw new Error("Expected an insert button");
+      item.focus();
+      item.click();
+      return document.activeElement?.getAttribute("role");
+    });
+    expect(focused).toBe("textbox");
+  }
+  await page.getByRole("button", { name: "插入內容" }).click();
+  await page.getByRole("menuitem").first().press("Escape");
+  await expect(editor).toBeFocused();
+  await expect(page.getByRole("menu")).toHaveCount(0);
+});
