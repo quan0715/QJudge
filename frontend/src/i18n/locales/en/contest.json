@@ -1258,34 +1258,6 @@
       "ariaLabel": "Markdown answer editor",
       "placeholder": "Write your answer. Markdown formatting is supported."
     },
-    "mathEditor": {
-      "ariaLabel": "Math answer editor",
-      "editFormula": "Edit formula",
-      "emptyPreview": "No input yet",
-      "fields": {
-        "base": "Base",
-        "denominator": "Denominator",
-        "exponent": "Exponent",
-        "lines": "Equation lines",
-        "numerator": "Numerator",
-        "radicand": "Inside root",
-        "subscript": "Subscript"
-      },
-      "placeholder": "Write your calculation steps. Use the toolbar to insert common formulas.",
-      "previewLabel": "Preview",
-      "removeFormula": "Remove formula",
-      "textSegmentLabel": "Text segment",
-      "toolbar": {
-        "aligned": "Aligned equations",
-        "fraction": "Fraction",
-        "label": "Math toolbar",
-        "pi": "Pi",
-        "power": "Power",
-        "sqrt": "Square root",
-        "subscript": "Subscript",
-        "theta": "Theta"
-      }
-    },
     "navigation": {
       "answeredProgress": "{{answered}} / {{total}} answered",
       "hideList": "Hide question list",

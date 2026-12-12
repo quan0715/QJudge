@@ -1,3 +1,4 @@
+@use "../../../styles/arrange";
 @use "@carbon/layout";
 
 // ─── Trigger button ─────────────────────────────────────────
@@ -29,9 +30,7 @@
 }
 
 .fields {
-  display: flex;
-  flex-direction: column;
-  gap: layout.$spacing-05;
+  @include arrange.stack(layout.$spacing-05);
   padding: layout.$spacing-05;
 }
 

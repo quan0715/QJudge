@@ -1,3 +1,5 @@
+@use "../../../../styles/arrange";
+
 .list {
   display: flex;
   flex-direction: column;
@@ -11,9 +13,7 @@
 
 // Same height and rule as the panes' headers, so one line runs across the whole frame.
 .header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+  @include arrange.row($justify: space-between);
   flex: 0 0 40px;
   box-sizing: border-box;
   padding: 0 14px;
@@ -191,9 +191,7 @@
 }
 
 .text {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+  @include arrange.stack(2px);
   min-width: 0;
   padding-top: 2px;
 }
@@ -218,9 +216,7 @@
 }
 
 .footer {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  @include arrange.stack(8px);
   padding: 12px 14px 14px;
   border-top: 1px solid var(--ex-border);
 }

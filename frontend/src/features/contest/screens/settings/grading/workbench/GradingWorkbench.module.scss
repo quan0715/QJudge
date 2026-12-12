@@ -1,3 +1,5 @@
+@use "../../../../../../styles/focus";
+@use "../../../../../../styles/arrange";
 @use "@carbon/layout";
 @use "@carbon/type";
 
@@ -6,10 +8,7 @@
   display: grid;
 }
 .empty {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: layout.$spacing-05;
+  @include arrange.stack(layout.$spacing-05, $align: flex-start);
   padding: layout.$spacing-07;
 }
 .muted {
@@ -18,15 +17,10 @@
   color: var(--cds-text-secondary);
 }
 .headerActions {
-  display: flex;
-  align-items: center;
-  gap: layout.$spacing-02;
+  @include arrange.row(layout.$spacing-02);
 }
 .suggestionBar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: layout.$spacing-03;
+  @include arrange.wrap(layout.$spacing-03, $align: center);
   padding: layout.$spacing-03 layout.$spacing-05;
   border: 1px solid var(--cds-border-subtle);
   background: var(--cds-layer-01);
@@ -40,10 +34,7 @@
 
 /* Filters and list */
 .filters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: layout.$spacing-04;
+  @include arrange.wrap(layout.$spacing-04, $align: flex-end);
 }
 .filters > :first-child {
   flex: 1 1 14rem;
@@ -240,27 +231,19 @@
   }
 }
 .rowDetail {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
+  @include arrange.stack(16px);
   padding: 18px 24px 20px;
   border-top: 1px solid var(--qj-border);
   background: var(--qj-surface-muted);
 }
 .answerBlock {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+  @include arrange.stack(12px);
 }
 .answerBody {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
+  @include arrange.stack(16px);
 }
 .rowAnswer {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+  @include arrange.stack(12px);
   min-width: 0;
 }
 .answerSurface {
@@ -271,9 +254,7 @@
   overflow-x: auto;
 }
 .rowForm {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+  @include arrange.stack(12px);
   min-width: 0;
 }
 .subLabel {
@@ -325,10 +306,7 @@
   }
 }
 .rowActions {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  @include arrange.row(12px, $justify: space-between);
   padding-top: 4px;
 }
 .rowActionHint {
@@ -338,9 +316,7 @@
   white-space: nowrap;
 }
 .rowActionBtns {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
+  @include arrange.inline-row(8px);
   margin-left: auto;
 
   button {
@@ -348,10 +324,7 @@
   }
 }
 .scoreField {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
+  @include arrange.wrap(10px, $align: center);
 }
 .scoreStepper {
   display: inline-flex;
@@ -368,9 +341,7 @@
   }
 }
 .stepperBtn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  @include arrange.inline-row($justify: center);
   width: 32px;
   padding: 0;
   border: 0;
@@ -415,9 +386,7 @@
 .optionList {
   display: flex;
   flex-direction: column;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  @include arrange.unstyled-list;
   border: 1px solid var(--qj-border);
   border-radius: var(--qj-radius-sm);
   background: var(--qj-surface);
@@ -445,9 +414,7 @@
 
 /* AI modal */
 .aiModalBody {
-  display: flex;
-  flex-direction: column;
-  gap: layout.$spacing-06;
+  @include arrange.stack(layout.$spacing-06);
 }
 .aiModalBody p {
   @include type.type-style("body-01");
@@ -466,9 +433,7 @@
 }
 
 .noticeBar {
-  display: flex;
-  align-items: center;
-  gap: 10px;
+  @include arrange.row(10px);
   padding: 10px 16px;
   border: 1px solid var(--qj-border);
   background: var(--qj-surface-muted);
@@ -570,9 +535,7 @@
   }
 
   .aiMutedNotice {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
+    @include arrange.inline-row(6px);
     margin: 0;
     font-size: 12px;
     line-height: 18px;
@@ -614,9 +577,7 @@
   }
 
   .contextQuestion {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
+    @include arrange.stack(8px);
     min-width: 0;
   }
 
@@ -627,9 +588,7 @@
   }
 
   .contextKey {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
+    @include arrange.stack(8px);
     padding-top: 12px;
     margin-top: 4px;
     border-top: 1px solid var(--qj-border);
@@ -678,9 +637,7 @@
   }
 
   .paneTab {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
+    @include arrange.inline-row(8px);
     margin-bottom: -1px;
     padding: 0 8px;
     border: 0;
@@ -726,15 +683,11 @@
 
   /* Filters for the answers, quiet text beside the filter icon so the tabs keep the left. */
   .quickFilters {
-    display: inline-flex;
-    align-items: center;
-    gap: 2px;
+    @include arrange.inline-row(2px);
   }
 
   .quickFilterBtn {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
+    @include arrange.inline-row(4px);
     height: 28px;
     padding: 0 8px;
     border: 0;
@@ -764,10 +717,7 @@
       cursor: default;
     }
 
-    &:focus-visible {
-      outline: 2px solid var(--qj-focus);
-      outline-offset: -2px;
-    }
+    @include focus.ring(-2px);
   }
 
   .quickFilterCount {
@@ -777,16 +727,12 @@
   }
 
   .headerActions {
-    display: flex;
-    align-items: center;
-    gap: 8px;
+    @include arrange.row(8px);
   }
 
   .filterIconBtn {
     position: relative;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
+    @include arrange.inline-row($justify: center);
     width: 32px;
     height: 32px;
     padding: 0;
@@ -817,10 +763,7 @@
       }
     }
 
-    &:focus-visible {
-      outline: 2px solid var(--qj-focus);
-      outline-offset: -2px;
-    }
+    @include focus.ring(-2px);
   }
 
   .suggestionBar {
@@ -857,10 +800,7 @@
   }
 
   .rowName {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
+    @include arrange.wrap(6px, $align: center);
     font-size: 14px;
     font-weight: 400;
     color: var(--qj-text);

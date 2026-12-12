@@ -1,3 +1,5 @@
+@use "../../../../styles/focus";
+@use "../../../../styles/arrange";
 @use "@carbon/layout";
 .panel {
   display: flex;
@@ -13,9 +15,7 @@
 }
 
 .newTaskAction {
-  display: flex;
-  align-items: center;
-  gap: 0.625rem;
+  @include arrange.row(0.625rem);
   width: calc(100% - 1rem);
   min-height: 3rem;
   margin: 0 layout.$spacing-03;
@@ -34,10 +34,7 @@
     background: var(--cds-layer-selected-hover-01);
   }
 
-  &:focus-visible {
-    outline: 2px solid var(--cds-focus);
-    outline-offset: -2px;
-  }
+  @include focus.ring(-2px, $color: var(--cds-focus));
 
   svg {
     flex-shrink: 0;
@@ -81,10 +78,7 @@
     background: var(--cds-layer-hover-01);
   }
 
-  &:focus-visible {
-    outline: 2px solid var(--cds-focus);
-    outline-offset: -2px;
-  }
+  @include focus.ring(-2px, $color: var(--cds-focus));
 }
 
 .active {

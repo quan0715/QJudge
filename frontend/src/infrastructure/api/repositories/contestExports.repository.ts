@@ -1,41 +1,12 @@
-import { httpClient } from "@/infrastructure/api/http.client";
+import { requestDownload, saveBlob, saveReport, setPdfScale } from "../utils/download.client";
 
-/**
- * Export contest results as CSV file download
- */
 export const exportContestResults = async (
   contestId: string
 ): Promise<void> => {
-  const res = await httpClient.get(`/api/v1/contests/${contestId}/export_results/`, {
-    headers: {
-      Accept: "*/*",
-    },
-  });
-
-  if (!res.ok) {
-    if (res.status === 403) {
-      throw new Error("權限不足");
-    }
-    throw new Error("匯出失敗");
-  }
-
-  // Create download
-  const blob = await res.blob();
-  const url = window.URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `contest_${contestId}_results.csv`;
-  document.body.appendChild(a);
-  a.click();
-  window.URL.revokeObjectURL(url);
-  document.body.removeChild(a);
+  const response = await requestDownload(`/api/v1/contests/${contestId}/export_results/`, "csv");
+  saveBlob(await response.blob(), `contest_${contestId}_results.csv`);
 };
 
-/**
- * Download contest file in specified format (PDF or Markdown)
- * @param scale - PDF scale factor (0.5 to 2.0), only applies to PDF format
- * @param layout - PDF layout mode ('normal' or 'compact'), only applies to PDF format
- */
 export const downloadContestFile = async (
   contestId: string,
   format: "pdf" | "markdown" = "markdown",
@@ -43,129 +14,30 @@ export const downloadContestFile = async (
   scale: number = 1.0,
   layout: "normal" | "compact" = "normal"
 ): Promise<Blob> => {
-  // Build query params
-  const params = new URLSearchParams({
-    file_format: format,
-    language: language,
-  });
-
-  // Only add scale and layout params for PDF format
+  const params = new URLSearchParams({ file_format: format, language });
   if (format === "pdf") {
-    if (scale !== 1.0) {
-      if (scale < 0.5 || scale > 2.0) {
-        throw new Error("Scale must be between 0.5 and 2.0");
-      }
-      params.append("scale", scale.toString());
-    }
-    if (layout !== "normal") {
-      params.append("layout", layout);
-    }
+    setPdfScale(params, scale);
+    if (layout !== "normal") params.append("layout", layout);
   }
 
-  const res = await httpClient.get(
-    `/api/v1/contests/${contestId}/download/?${params.toString()}`,
-    {
-      headers: {
-        // Use */* to bypass DRF content negotiation (DRF doesn't have renderers for text/markdown or application/pdf)
-        Accept: "*/*",
-      },
-    }
-  );
-
-  if (!res.ok) {
-    // Try to parse error response
-    try {
-      const errorData = await res.json();
-      // Handle nested error format: { success: false, error: { code, message } }
-      const message =
-        errorData.error?.message ||
-        errorData.message ||
-        errorData.detail ||
-        "Failed to download contest file";
-      throw new Error(message);
-    } catch {
-      // If can't parse JSON, throw generic error with status
-      throw new Error(`Download failed: ${res.status} ${res.statusText}`);
-    }
-  }
-
-  return res.blob();
+  const response = await requestDownload(`/api/v1/contests/${contestId}/download/?${params}`, "document");
+  return response.blob();
 };
 
-/**
- * Download current user's own exam report as PDF (Student only, after submission)
- * @param contestId - Contest ID
- * @param language - Report language (default: zh-TW)
- * @param scale - PDF scale factor (0.5 to 2.0, default 1.0)
- */
 export const downloadMyReport = async (
   contestId: string,
   language: string = "zh-TW",
   scale: number = 1.0
 ): Promise<void> => {
-  const params = new URLSearchParams({
-    language: language,
-  });
-
-  if (scale !== 1.0) {
-    if (scale < 0.5 || scale > 2.0) {
-      throw new Error("Scale must be between 0.5 and 2.0");
-    }
-    params.append("scale", scale.toString());
-  }
-
-  const res = await httpClient.get(
-    `/api/v1/contests/${contestId}/my_report/?${params.toString()}`,
-    {
-      headers: {
-        Accept: "*/*",
-      },
-    }
+  await saveReport(
+    `/api/v1/contests/${contestId}/my_report/`,
+    new URLSearchParams({ language }),
+    scale,
+    `my_report_${contestId}.pdf`,
+    "document",
   );
-
-  if (!res.ok) {
-    try {
-      const errorData = await res.json();
-      const message =
-        errorData.error?.message ||
-        errorData.error ||
-        errorData.message ||
-        errorData.detail ||
-        "Failed to download report";
-      throw new Error(message);
-    } catch {
-      throw new Error(`Download failed: ${res.status} ${res.statusText}`);
-    }
-  }
-
-  // Download the file
-  const blob = await res.blob();
-  const url = window.URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-
-  // Extract filename from Content-Disposition header or use default
-  const contentDisposition = res.headers.get("Content-Disposition");
-  let filename = `my_report_${contestId}.pdf`;
-  if (contentDisposition) {
-    const match = contentDisposition.match(/filename="?(.+)"?/);
-    if (match) {
-      filename = match[1].replace(/"/g, "");
-    }
-  }
-
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  window.URL.revokeObjectURL(url);
-  document.body.removeChild(a);
 };
 
-/**
- * Download paper exam PDF generated by backend.
- * mode=question -> question paper
- * mode=answer -> answer sheet (with answer key)
- */
 export const downloadExamPaperFile = async (
   contestId: string,
   mode: "question" | "answer",
@@ -173,56 +45,11 @@ export const downloadExamPaperFile = async (
   scale: number = 1.0,
   includeAnswerArea: boolean = false
 ): Promise<void> => {
-  const params = new URLSearchParams({
-    mode,
-    language,
-    include_answer_area: includeAnswerArea.toString(),
-  });
-
-  if (scale !== 1.0) {
-    if (scale < 0.5 || scale > 2.0) {
-      throw new Error("Scale must be between 0.5 and 2.0");
-    }
-    params.append("scale", scale.toString());
-  }
-
-  const res = await httpClient.get(
-    `/api/v1/contests/${contestId}/exam-questions/export-paper/?${params.toString()}`,
-    { headers: { Accept: "*/*" } }
+  await saveReport(
+    `/api/v1/contests/${contestId}/exam-questions/export-paper/`,
+    new URLSearchParams({ mode, language, include_answer_area: includeAnswerArea.toString() }),
+    scale,
+    `exam_${contestId}_${mode}.pdf`,
+    "document",
   );
-
-  if (!res.ok) {
-    try {
-      const errorData = await res.json();
-      const message =
-        errorData.error?.message ||
-        errorData.error ||
-        errorData.message ||
-        errorData.detail ||
-        "Failed to download exam paper";
-      throw new Error(message);
-    } catch {
-      throw new Error(`Download failed: ${res.status} ${res.statusText}`);
-    }
-  }
-
-  const blob = await res.blob();
-  const url = window.URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-
-  const contentDisposition = res.headers.get("Content-Disposition");
-  let filename = `exam_${contestId}_${mode}.pdf`;
-  if (contentDisposition) {
-    const match = contentDisposition.match(/filename="?(.+)"?/);
-    if (match) {
-      filename = match[1].replace(/"/g, "");
-    }
-  }
-
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  window.URL.revokeObjectURL(url);
-  document.body.removeChild(a);
 };

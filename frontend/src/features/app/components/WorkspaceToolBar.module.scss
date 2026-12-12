@@ -1,13 +1,11 @@
+@use "../../../styles/arrange";
 @use "@carbon/layout";
 /**
  * 工作區頂列：leading（可選 before + 內建展開 app 側欄 + title slot） + actions。
  */
 
 .root {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: layout.$spacing-02;
+  @include arrange.row(layout.$spacing-02, $justify: space-between);
   padding: 0 layout.$spacing-03;
   width: 100%;
   min-height: 2.5rem;
@@ -19,9 +17,7 @@
 }
 
 .leading {
-  display: flex;
-  align-items: center;
-  gap: layout.$spacing-01;
+  @include arrange.row(layout.$spacing-01);
   min-width: 0;
   flex: 1;
 }
@@ -35,8 +31,6 @@
 }
 
 .actions {
-  display: flex;
-  align-items: center;
-  gap: layout.$spacing-02;
+  @include arrange.row(layout.$spacing-02);
   flex-shrink: 0;
 }

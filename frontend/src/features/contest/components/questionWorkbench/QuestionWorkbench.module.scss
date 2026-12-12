@@ -1,14 +1,13 @@
+@use "../../../../styles/focus";
+@use "../../../../styles/arrange";
+
 /* Shared question editor frame */
 .editor {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
+  @include arrange.stack(20px);
 }
 
 .editorHeader {
-  display: flex;
-  align-items: center;
-  gap: 12px;
+  @include arrange.row(12px);
   border-bottom: 1px solid var(--qj-border);
 }
 
@@ -100,16 +99,11 @@
 }
 
 .scoreCluster {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 4px;
+  @include arrange.stack(4px, $align: flex-end);
 }
 
 .scoreControl {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
+  @include arrange.inline-row(8px);
 }
 
 .scoreLabel {
@@ -164,9 +158,7 @@
 }
 
 .tabBar {
-  display: flex;
-  align-items: center;
-  gap: 4px;
+  @include arrange.row(4px);
   margin-bottom: -1px;
   overflow-x: auto;
   min-width: 0;
@@ -214,9 +206,7 @@
 
 /* Each tab's sections (prompt, options, answer…) stand apart like the editor's own parts. */
 .tabPanel {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
+  @include arrange.stack(24px);
   min-width: 0;
   padding-top: 2px;
 }
@@ -229,9 +219,7 @@
 }
 
 .backLink {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
+  @include arrange.inline-row(4px);
   padding: 4px 0;
   border: 0;
   background: transparent;
@@ -244,10 +232,7 @@
     color: var(--qj-text);
   }
 
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: 2px;
-  }
+  @include focus.ring(2px);
 }
 
 .saveStatus {

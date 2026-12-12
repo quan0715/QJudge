@@ -1,15 +1,14 @@
+@use "../../../../../styles/focus";
+@use "../../../../../styles/arrange";
+
 @mixin sheet($card-width, $grid-gap, $card-padding) {
   .emptySheet {
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
+    @include arrange.stack(20px);
     padding-top: 12px;
   }
 
   .emptyHeader {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
+    @include arrange.stack(6px);
 
     h2 {
       margin: 0;
@@ -51,10 +50,7 @@
       border-color: var(--qj-border-strong);
     }
 
-    &:focus-visible {
-      outline: 2px solid var(--qj-focus);
-      outline-offset: 1px;
-    }
+    @include focus.ring(1px);
   }
 
   .starterIcon {
@@ -64,9 +60,7 @@
   }
 
   .starterCopy {
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
+    @include arrange.stack(3px);
     min-width: 0;
   }
 

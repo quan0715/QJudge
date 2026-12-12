@@ -1,7 +1,8 @@
+@use "../../../../styles/focus";
+@use "../../../../styles/arrange";
+
 .section {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
+  @include arrange.stack(20px);
 }
 
 .heading {
@@ -11,9 +12,7 @@
 }
 
 .searchWrap {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  @include arrange.row(8px);
   box-sizing: border-box;
   height: 36px;
   max-width: 360px;
@@ -47,9 +46,7 @@
 }
 
 .clearBtn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  @include arrange.inline-row($justify: center);
   width: 22px;
   height: 22px;
   padding: 0;
@@ -64,23 +61,15 @@
     color: var(--qj-text);
   }
 
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: 1px;
-  }
+  @include focus.ring(1px);
 }
 
 .groups {
-  display: flex;
-  flex-direction: column;
-  gap: 28px;
+  @include arrange.stack(28px);
 }
 
 .empty {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
+  @include arrange.row(10px, $justify: center);
   padding: 32px 16px;
   color: var(--qj-text-muted);
   font-size: 14px;

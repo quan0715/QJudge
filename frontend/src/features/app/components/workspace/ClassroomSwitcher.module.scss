@@ -1,3 +1,5 @@
+@use "../../../../styles/focus";
+@use "../../../../styles/arrange";
 @use "@carbon/layout";
 @use "@carbon/type";
 
@@ -32,19 +34,14 @@
     background: var(--cds-layer-hover);
   }
 
-  &:focus-visible {
-    outline: 2px solid var(--cds-focus);
-    outline-offset: -2px;
-  }
+  @include focus.ring(-2px, $color: var(--cds-focus));
 }
 
 .name {
   @include type.type-style("body-compact-01");
   font-weight: 600;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  @include arrange.truncate;
 }
 
 .chevron {
@@ -72,9 +69,7 @@
 }
 
 .list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  @include arrange.unstyled-list;
 }
 
 .section {
@@ -85,9 +80,7 @@
 
 .entry {
   @include type.type-style("body-compact-01");
-  display: flex;
-  align-items: center;
-  gap: layout.$spacing-03;
+  @include arrange.row(layout.$spacing-03);
   width: 100%;
   min-height: 2.5rem;
   padding: layout.$spacing-03 layout.$spacing-05;
@@ -103,18 +96,13 @@
     background: var(--cds-layer-hover-01);
   }
 
-  &:focus-visible {
-    outline: 2px solid var(--cds-focus);
-    outline-offset: -2px;
-  }
+  @include focus.ring(-2px, $color: var(--cds-focus));
 }
 
 .entryName {
   flex: 1;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  @include arrange.truncate;
 }
 
 .role {
@@ -123,9 +111,7 @@
 }
 
 .icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  @include arrange.inline-row($justify: center);
   flex-shrink: 0;
   width: 1.25rem;
   height: 1.25rem;

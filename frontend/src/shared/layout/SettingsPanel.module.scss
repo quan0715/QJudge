@@ -1,3 +1,4 @@
+@use "../../styles/arrange";
 @use "@carbon/react/scss/spacing" as *;
 @use "@carbon/react/scss/type" as *;
 @use "@carbon/react/scss/theme" as *;
@@ -53,9 +54,7 @@
 }
 
 .actionRowContent {
-  display: flex;
-  flex-direction: column;
-  gap: $spacing-01;
+  @include arrange.stack($spacing-01);
   flex: 1;
   min-width: 0;
 }
@@ -70,9 +69,7 @@
 }
 
 .fieldRowHeader {
-  display: flex;
-  align-items: center;
-  gap: $spacing-03;
+  @include arrange.row($spacing-03);
 }
 
 .rowTitle { @include type-style("body-compact-01"); color: $text-primary; }

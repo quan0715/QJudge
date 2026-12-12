@@ -1,3 +1,5 @@
+@use "../../../../../../styles/arrange";
+
 .tip {
   position: absolute;
   z-index: 2;
@@ -27,9 +29,7 @@
     grid-template-columns: 8px auto auto auto;
     align-items: center;
     gap: 4px 8px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
+    @include arrange.unstyled-list;
   }
 
   li {

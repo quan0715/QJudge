@@ -1,3 +1,5 @@
+@use "../../../../styles/arrange";
+
 .toolbar {
   flex: none;
   overflow-x: auto;
@@ -30,9 +32,7 @@
 }
 
 .actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  @include arrange.row(8px);
 }
 
 .content {

@@ -1,3 +1,5 @@
+@use "../../../styles/focus";
+@use "../../../styles/arrange";
 @use "@carbon/layout";
 // ── Persistent navigation panel ──
 
@@ -18,9 +20,7 @@
 }
 
 .side-menu__link {
-  display: flex;
-  align-items: center;
-  gap: 0.625rem;
+  @include arrange.row(0.625rem);
   width: calc(100% - 1rem);
   min-width: 0;
   min-height: 2.5rem;
@@ -39,10 +39,7 @@
     background: var(--cds-layer-hover);
   }
 
-  &:focus-visible {
-    outline: 2px solid var(--cds-focus);
-    outline-offset: -2px;
-  }
+  @include focus.ring(-2px, $color: var(--cds-focus));
 }
 
 .side-menu__link > svg {
@@ -51,9 +48,7 @@
 
 .side-menu__link > span {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  @include arrange.truncate;
 }
 
 .side-menu__link svg {

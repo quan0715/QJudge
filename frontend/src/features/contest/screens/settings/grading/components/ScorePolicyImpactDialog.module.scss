@@ -1,3 +1,4 @@
+@use "../../../../../../styles/arrange";
 @use "@carbon/layout";
 .grid {
   display: grid;
@@ -7,9 +8,7 @@
 }
 
 .column {
-  display: flex;
-  flex-direction: column;
-  gap: 0.375rem;
+  @include arrange.stack(0.375rem);
 }
 
 .columnLabel {
@@ -38,9 +37,7 @@
 
 .noData {
   height: 220px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  @include arrange.row($justify: center);
   color: var(--cds-text-placeholder);
   font-size: 0.875rem;
   border: 1px dashed var(--cds-border-subtle-01);

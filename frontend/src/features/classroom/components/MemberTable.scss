@@ -1,3 +1,5 @@
+@use "../../../styles/arrange";
+
 .classroom-member-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
@@ -5,9 +7,7 @@
 }
 
 .classroom-member-card {
-  display: flex;
-  align-items: center;
-  gap: 14px;
+  @include arrange.row(14px);
   padding: 12px 16px;
   background: var(--qj-surface);
   border: 1px solid var(--qj-border);
@@ -22,9 +22,7 @@
   flex-shrink: 0;
   background: var(--qj-surface-muted);
   border: 1px solid var(--qj-border);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  @include arrange.inline-row($justify: center);
   overflow: hidden;
 
   img {
@@ -43,9 +41,7 @@
 }
 
 .classroom-member-card__info {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+  @include arrange.stack(2px);
   min-width: 0;
 }
 

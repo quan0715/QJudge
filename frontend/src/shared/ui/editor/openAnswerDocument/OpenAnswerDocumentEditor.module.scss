@@ -1,17 +1,14 @@
+@use "../../../../styles/arrange";
 @use "@carbon/layout";
 @use "@carbon/type";
 
 .root {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: layout.$spacing-03;
+  @include arrange.stack(layout.$spacing-03);
 }
 
 .toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: layout.$spacing-02;
+  @include arrange.wrap(layout.$spacing-02);
   align-items: center;
 }
 

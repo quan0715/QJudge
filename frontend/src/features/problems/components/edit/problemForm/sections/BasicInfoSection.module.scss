@@ -1,3 +1,4 @@
+@use "../../../../../../styles/arrange";
 @use "@carbon/layout";
 
 // Row layout for side-by-side controls (e.g. tags multi-select + add button)
@@ -9,14 +10,10 @@
 
 // Tags section
 .tagsContainer {
-  display: flex;
-  flex-direction: column;
-  gap: layout.$spacing-03;
+  @include arrange.stack(layout.$spacing-03);
 }
 
 .selectedTags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: layout.$spacing-02;
+  @include arrange.wrap(layout.$spacing-02);
   margin-top: layout.$spacing-03;
 }

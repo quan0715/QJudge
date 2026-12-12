@@ -1,9 +1,8 @@
+@use "../../../styles/arrange";
 @use "@carbon/layout";
 .card {
   height: 100%;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
+  @include arrange.stack($justify: space-between);
   padding: layout.$spacing-05;
   background: transparent;
 }

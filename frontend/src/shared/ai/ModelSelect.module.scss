@@ -1,8 +1,7 @@
+@use "../../styles/arrange";
 @use "@carbon/layout";
 .modelSelectWrap {
-  display: flex;
-  align-items: center;
-  gap: layout.$spacing-03;
+  @include arrange.row(layout.$spacing-03);
   min-width: 0;
   max-width: 100%;
 }

@@ -1,3 +1,4 @@
+@use "../../styles/arrange";
 @use "@carbon/layout";
 @use "@carbon/type";
 
@@ -92,9 +93,7 @@
 }
 
 .badgeRow {
-  display: flex;
-  flex-wrap: wrap;
-  gap: layout.$spacing-03;
+  @include arrange.wrap(layout.$spacing-03);
   margin-bottom: layout.$spacing-04;
 }
 
@@ -102,9 +101,7 @@
 .title {
   font-weight: 400;
   margin: 0 0 layout.$spacing-03;
-  display: flex;
-  align-items: center;
-  gap: layout.$spacing-04;
+  @include arrange.row(layout.$spacing-04);
 }
 
 .heroDark .title {
@@ -135,9 +132,7 @@
 }
 
 .metadataRow {
-  display: flex;
-  flex-wrap: wrap;
-  gap: layout.$spacing-06;
+  @include arrange.wrap(layout.$spacing-06);
   @include type.type-style("label-01");
 
   .heroDark & { color: rgba(255, 255, 255, 0.75); }
@@ -146,17 +141,11 @@
 
 .sideCol {
   flex-shrink: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  justify-content: flex-start;
-  gap: layout.$spacing-06;
+  @include arrange.stack(layout.$spacing-06, $align: flex-end, $justify: flex-start);
 }
 
 .actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: layout.$spacing-03;
+  @include arrange.wrap(layout.$spacing-03);
   margin-top: layout.$spacing-05;
 }
 

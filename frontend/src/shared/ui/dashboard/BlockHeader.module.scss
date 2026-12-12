@@ -1,3 +1,4 @@
+@use "../../../styles/arrange";
 @use "@carbon/layout";
 @use "@carbon/type";
 .root {
@@ -21,8 +22,6 @@
 }
 
 .actions {
-  display: inline-flex;
-  align-items: center;
-  gap: layout.$spacing-03;
+  @include arrange.inline-row(layout.$spacing-03);
   flex: 0 0 auto;
 }

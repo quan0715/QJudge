@@ -1220,34 +1220,6 @@
       "ariaLabel": "Markdown 解答エディター",
       "placeholder": "解答を入力してください。Markdown 形式を使用できます。"
     },
-    "mathEditor": {
-      "ariaLabel": "数学解答エディター",
-      "editFormula": "数式を編集",
-      "emptyPreview": "まだ入力されていません",
-      "fields": {
-        "base": "底",
-        "denominator": "分母",
-        "exponent": "指数",
-        "lines": "等式行",
-        "numerator": "分子",
-        "radicand": "根号内",
-        "subscript": "下付き"
-      },
-      "placeholder": "計算過程を入力してください。上のボタンでよく使う数式を挿入できます。",
-      "previewLabel": "プレビュー",
-      "removeFormula": "数式を削除",
-      "textSegmentLabel": "テキスト段落",
-      "toolbar": {
-        "aligned": "複数行の等式",
-        "fraction": "分数",
-        "label": "数学ツールバー",
-        "pi": "円周率",
-        "power": "累乗",
-        "sqrt": "平方根",
-        "subscript": "下付き",
-        "theta": "シータ"
-      }
-    },
     "navigation": {
       "answeredProgress": "{{total}} 問中 {{answered}} 問 解答済み",
       "hideList": "問題リストを非表示",

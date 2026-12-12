@@ -1,7 +1,7 @@
+@use "../../../styles/arrange";
+
 .marker {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  @include arrange.inline-row($justify: center);
   box-sizing: border-box;
   width: 20px;
   height: 20px;

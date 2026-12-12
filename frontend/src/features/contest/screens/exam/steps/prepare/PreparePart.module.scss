@@ -1,3 +1,5 @@
+@use "../../../../../../styles/focus";
+
 /* A spec sheet row: the name in a fixed column, the content beside it, a way to change it at the far end. */
 .part {
   display: grid;
@@ -63,8 +65,5 @@
     background: var(--qj-surface-hover);
   }
 
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: -2px;
-  }
+  @include focus.ring(-2px);
 }

@@ -1,3 +1,4 @@
+@use "../../../../../styles/arrange";
 @use "@carbon/layout";
 @use "@carbon/type";
 
@@ -178,9 +179,7 @@
 .contestChip {
   width: fit-content;
   padding: layout.$spacing-02 layout.$spacing-04;
-  display: inline-flex;
-  align-items: center;
-  gap: layout.$spacing-02;
+  @include arrange.inline-row(layout.$spacing-02);
   border-radius: 999px;
   background: color-mix(in srgb, var(--cds-support-success) 14%, transparent);
   color: var(--cds-support-success);

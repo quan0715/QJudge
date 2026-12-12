@@ -1258,34 +1258,6 @@
       "ariaLabel": "Markdown 解答編輯器",
       "placeholder": "輸入解答，可使用 Markdown 排版"
     },
-    "mathEditor": {
-      "ariaLabel": "數學解答編輯器",
-      "editFormula": "編輯公式",
-      "emptyPreview": "尚未輸入",
-      "fields": {
-        "base": "底數",
-        "denominator": "分母",
-        "exponent": "指數",
-        "lines": "等式列",
-        "numerator": "分子",
-        "radicand": "根號內",
-        "subscript": "下標"
-      },
-      "placeholder": "輸入計算過程，可用上方按鈕插入常用公式",
-      "previewLabel": "預覽",
-      "removeFormula": "移除公式",
-      "textSegmentLabel": "文字段落",
-      "toolbar": {
-        "aligned": "多行等式",
-        "fraction": "分式",
-        "label": "數學工具列",
-        "pi": "圓周率",
-        "power": "次方",
-        "sqrt": "根號",
-        "subscript": "下標",
-        "theta": "角度 theta"
-      }
-    },
     "navigation": {
       "answeredProgress": "已作答 {{answered}} / {{total}}",
       "hideList": "隱藏題目列表",

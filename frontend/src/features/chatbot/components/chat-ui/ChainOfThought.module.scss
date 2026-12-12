@@ -1,3 +1,5 @@
+@use "../../../../styles/focus";
+@use "../../../../styles/arrange";
 @use "@carbon/layout";
 @use "@carbon/type";
 .cot {
@@ -14,9 +16,7 @@
 }
 
 .stepTitle {
-  display: flex;
-  align-items: center;
-  gap: layout.$spacing-03;
+  @include arrange.row(layout.$spacing-03);
   min-width: 0;
   font-size: 0.875rem;
 }
@@ -31,9 +31,7 @@
   flex: 1 1 0;
   width: 0;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  @include arrange.truncate;
 }
 
 .success { color: var(--cds-support-success); }
@@ -149,9 +147,7 @@
 }
 
 .rowSummary {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  @include arrange.row(8px);
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
@@ -170,10 +166,7 @@
     background: var(--qj-surface-hover);
   }
 
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: -2px;
-  }
+  @include focus.ring(-2px);
 }
 
 .rowMeta {
@@ -216,8 +209,5 @@
     color: var(--qj-text);
   }
 
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: -2px;
-  }
+  @include focus.ring(-2px);
 }
