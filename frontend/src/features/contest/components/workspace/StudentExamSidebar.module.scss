@@ -120,7 +120,8 @@ h2.dockedTitle {
   &[data-variant="sidebar"] {
     align-items: baseline;
     gap: 6px 12px;
-    margin: 2px 0 4px;
+    margin: 7px 0 4px;
+    line-height: 20px;
   }
 
   &[data-variant="bar"] {
