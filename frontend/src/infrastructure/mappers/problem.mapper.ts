@@ -49,6 +49,8 @@ export function mapProblemDetailDto(dto: ProblemDetailDto): CodingProblemDetail 
     id: detailProblemId?.toString() || problem.id,
     description: dto.description || "",
     inputDescription: dto.input_description,
+    sourceLanguage: dto.source_language,
+    translations: dto.translations,
     outputDescription: dto.output_description,
     hint: dto.hint,
     timeLimit: dto.time_limit,

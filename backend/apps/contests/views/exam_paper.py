@@ -78,7 +78,8 @@ class ContestExamPaperViewSet(viewsets.ViewSet):
     def _paper_queryset(self, contest):
         questions = (
             ExamQuestion.objects.filter(contest=contest)
-            .select_related('group', 'contest', 'question_asset')
+            .select_related('group', 'contest', 'question_asset', 'question_binding')
+            .prefetch_related('question_binding__translations')
             .order_by('order', 'id')
         )
         groups = (
@@ -93,7 +94,8 @@ class ContestExamPaperViewSet(viewsets.ViewSet):
         seen_group_ids = set()
         questions = list(
             ExamQuestion.objects.filter(contest=contest)
-            .select_related('group', 'contest')
+            .select_related('group', 'contest', 'question_binding')
+            .prefetch_related('question_binding__translations')
             .order_by('order', 'id')
         )
         groups_by_id = {
@@ -119,7 +121,8 @@ class ContestExamPaperViewSet(viewsets.ViewSet):
             group = groups_by_id.get(question.group_id) or question.group
             children = list(
                 ExamQuestion.objects.filter(contest=contest, group_id=question.group_id)
-                .select_related('group', 'contest', 'question_asset')
+                .select_related('group', 'contest', 'question_asset', 'question_binding')
+                .prefetch_related('question_binding__translations')
                 .order_by('order_in_group', 'order', 'id')
             )
             sections.append({

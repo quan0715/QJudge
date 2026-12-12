@@ -11,6 +11,7 @@ import "../styles/_solver-statement.scss";
 
 interface StatementPanelProps {
   problem: CodingProblemDetail | null;
+  headerAction?: React.ReactNode;
   /** Active tab index from SolverLayout */
   activeTabIndex: number;
   /** Disable text selection/copy for contest mode */
@@ -35,6 +36,7 @@ interface StatementPanelProps {
  */
 export const StatementPanel: React.FC<StatementPanelProps> = ({
   problem,
+  headerAction,
   activeTabIndex,
   disableCopy = false,
   loading = false,
@@ -94,7 +96,7 @@ export const StatementPanel: React.FC<StatementPanelProps> = ({
           <div className="statement-panel__content">
             {problem ? (
               <>
-                <ProblemHeaderCard problem={problem} />
+                <ProblemHeaderCard problem={problem} action={headerAction} />
                 <ProblemPreview
                   problem={problem}
                   showLanguageToggle={false}

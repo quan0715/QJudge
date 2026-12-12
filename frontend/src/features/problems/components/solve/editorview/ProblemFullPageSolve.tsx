@@ -1,3 +1,5 @@
+import { QuestionLanguageSelect } from "@/shared/ui/questionLanguage/QuestionLanguageSelect";
+import { useCodingStatement } from "@/shared/ui/questionLanguage/useCodingStatement";
 import React, { useCallback, useState, useEffect } from "react";
 import { InlineNotification } from "@carbon/react";
 import { useTranslation } from "react-i18next";
@@ -69,6 +71,7 @@ const ProblemSolveSession: React.FC<ProblemFullPageSolveProps & { userId: string
   statementFooter,
 }) => {
   const { t } = useTranslation("contest");
+  const { selection, statementProblem } = useCodingStatement(contestId, problem);
   // Use the problem solver hook
   const solver = useProblemSolver({
     problem,
@@ -117,16 +120,14 @@ const ProblemSolveSession: React.FC<ProblemFullPageSolveProps & { userId: string
   );
 
   // Render statement content based on activeTabIndex
-  const renderStatementContent = useCallback(
-    () => (
+  const renderStatementContent = () => (
       <StatementPanel
-        problem={problem}
+        problem={statementProblem}
+        headerAction={<QuestionLanguageSelect {...selection} />}
         activeTabIndex={0}
         disableCopy={disableCopy}
         renderSubmissions={renderSubmissions}
       />
-    ),
-    [problem, disableCopy, renderSubmissions]
   );
 
   return (

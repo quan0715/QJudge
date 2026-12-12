@@ -2,6 +2,7 @@ import React from "react";
 import { useFormContext, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import type { ContestProblemSummary } from "@/core/entities/contest.entity";
+import { TranslationTools } from "@/features/contest/components/translations/TranslationTools";
 import { QuestionEditorFrame } from "@/features/contest/components/questionWorkbench/QuestionEditorFrame";
 import { QuestionScoreInput } from "@/features/contest/components/questionWorkbench/QuestionScoreInput";
 import BasicInfoSection from "@/features/problems/components/edit/problemForm/sections/BasicInfoSection";
@@ -19,6 +20,7 @@ import { isContestProblemLinkedToBank } from "./codingContestProblemBank";
 import { CODING_PROBLEM_DIFFICULTY_TAG } from "./codingProblemDifficultyDisplay";
 
 interface CodingProblemTabbedEditorProps {
+  contestId?: string;
   contestProblemId: string;
   orderLabel: string;
   score?: number;
@@ -49,6 +51,7 @@ const mergeSaveStatus = (...statuses: Array<ToolbarSaveStatus | undefined>): Too
   SAVE_STATUS_PRIORITY.find((status) => statuses.includes(status)) ?? "idle";
 
 const CodingProblemTabbedEditor: React.FC<CodingProblemTabbedEditorProps> = ({
+  contestId,
   contestProblemId,
   orderLabel,
   score,
@@ -88,6 +91,11 @@ const CodingProblemTabbedEditor: React.FC<CodingProblemTabbedEditorProps> = ({
             {contestBinding.sourceBank && <Tag tone="neutral">{contestBinding.sourceBank.name}</Tag>}
           </>
         }
+        translationTools={contestId && <TranslationTools contestId={contestId} currentId={contestProblemId}
+          sourceRevision={autoSave.globalStatus === "saved"}
+          flushSource={async () => {
+            if (!(await autoSave.flushPending())) throw new Error("Could not save the question");
+          }} />}
         status={
           <EditSaveStatus
             status={mergeSaveStatus(autoSave.globalStatus, listSaveStatus)}

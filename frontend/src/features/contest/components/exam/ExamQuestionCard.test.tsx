@@ -133,6 +133,32 @@ describe("ExamQuestionCard", () => {
 });
 
 describe("workspace answering", () => {
+  it("reads saved translations per question and preserves the selected answer", () => {
+    const changed = vi.fn();
+    const original = createQuestion("plain_text", {
+      contestId: "translated-paper",
+      questionType: "single_choice",
+      prompt: "Pick a color",
+      options: ["Red", "Blue"],
+      sourceLanguage: "en",
+      translations: { "zh-TW": { prompt: "選擇顏色", option_0: "紅", option_1: "藍", group_stem: "共同說明" } },
+    });
+    const group = { id: "g", sharedStemMarkdown: "Shared instructions", totalScore: 2 } as ExamQuestionGroup;
+    const view = (q: ExamQuestion) => <ExamQuestionCard layout="workspace" index={0} question={q}
+      answer={1} onAnswerChange={changed} group={group} showGroupStem />;
+    const { rerender } = render(view(original));
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "zh-TW" } });
+    expect(screen.getByText("選擇顏色")).toBeVisible();
+    expect(screen.getByText("共同說明")).toBeVisible();
+    expect(screen.getByRole("radio", { name: /藍/ })).toBeChecked();
+    expect(changed).not.toHaveBeenCalled();
+    rerender(view({ ...original, id: "q2", translations: {} }));
+    expect(screen.queryByRole("combobox")).toBeNull();
+    expect(screen.getByText("Pick a color")).toBeVisible();
+    rerender(view(original));
+    expect(screen.getByRole("radio", { name: /藍/ })).toBeChecked();
+  });
+
   it("separates the prompt from the live answer and keeps navigation beside the answer", () => {
     const changed = vi.fn();
     render(<ExamQuestionCard layout="workspace" question={createQuestion("plain_text")} index={0} answer="draft" onAnswerChange={changed} footer={<button>Next question</button>} />);

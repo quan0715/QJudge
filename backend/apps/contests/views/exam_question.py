@@ -156,7 +156,7 @@ class ContestExamQuestionViewSet(viewsets.ModelViewSet):
 
         qs = (
             ExamQuestion.objects.filter(contest=contest)
-            .select_related("group", "contest", "question_binding")
+            .select_related("group", "contest", "question_binding").prefetch_related("question_binding__translations")
             .order_by('order', 'id')
         )
 

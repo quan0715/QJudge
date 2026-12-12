@@ -12,6 +12,7 @@ import "./ProblemHeaderCard.scss";
 interface ProblemHeaderCardProps {
   /** Problem data */
   problem: CodingProblemDetail;
+  action?: React.ReactNode;
   /** Optional problem label (e.g., "A" for contest) */
   problemLabel?: string;
   /** Show time/memory limits */
@@ -37,6 +38,7 @@ interface ProblemHeaderCardProps {
  */
 export const ProblemHeaderCard: React.FC<ProblemHeaderCardProps> = ({
   problem,
+  action,
   problemLabel,
   showLimits = true,
   showTags = true,
@@ -55,6 +57,7 @@ export const ProblemHeaderCard: React.FC<ProblemHeaderCardProps> = ({
       {/* Title Row */}
       <div className="problem-header-card__title-row">
         <h2 className="problem-header-card__title">{displayTitle}</h2>
+        {action}
       </div>
 
       {/* Badges Row */}

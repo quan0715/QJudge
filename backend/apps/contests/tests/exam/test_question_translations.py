@@ -1,0 +1,161 @@
+from datetime import timedelta
+from unittest.mock import patch
+
+import pytest
+from django.utils import timezone
+from rest_framework.test import APIClient
+
+from apps.contests.models import ContestParticipant, ExamQuestion, ExamQuestionGroup
+from apps.contests.serializers import ExamQuestionStudentSerializer
+from apps.contests.services import question_translations
+from apps.contests.tests import bind_problem_to_contest
+from apps.contests.tests.classroom_candidates import create_contest_in_classroom
+from apps.problems.models import CodingProblem
+from apps.question_bank.models import ContestQuestionTranslation, QuestionAsset
+from apps.users.models import User
+
+pytestmark = pytest.mark.django_db(transaction=True)
+UPSTREAM = "apps.contests.services.translation_jobs.request_translation"
+
+
+@pytest.fixture
+def setup():
+    teacher = User.objects.create_user("translator", email="translate@example.com", role="teacher")
+    student = User.objects.create_user("candidate", email="candidate@example.com")
+    contest = create_contest_in_classroom(
+        owner=teacher, students=[student], name="Midterm", contest_type="paper_exam",
+        status="published", start_time=timezone.now() + timedelta(days=1),
+    )
+    group = ExamQuestionGroup.objects.create(contest=contest, shared_stem_markdown="A diagram")
+    question = ExamQuestion.objects.create(
+        contest=contest, order=1, question_type="single_choice", prompt="Pick one",
+        options=["One", "Two"], correct_answer=1, explanation="Teacher-only explanation", group=group,
+    )
+    client = APIClient()
+    client.force_authenticate(teacher)
+    return client, contest, question, teacher, student
+
+
+def url(contest):
+    return f"/api/v1/contests/{contest.pk}/translations/"
+
+
+def batch(client, contest, **kwargs):
+    return client.post(url(contest), {"target_languages": ["zh-TW"], **kwargs}, format="json")
+
+
+def translations(question):
+    return ExamQuestionStudentSerializer(ExamQuestion.objects.get(pk=question.pk)).data["translations"]
+
+
+def translated_mock(user, src, target, fields, context):
+    return {key: f"譯 {value}" for key, value in fields.items()}
+
+
+def edit(client, contest, question, version, fields):
+    return client.patch(url(contest), {
+        "question_id": str(question.pk), "revision": version["revision"],
+        "language": version["language"], "fields": fields,
+    }, format="json")
+
+
+def test_batch_saves_once_protects_manual_updates_and_rejects_conflicts(setup):
+    client, contest, question, teacher, student = setup
+    with patch(UPSTREAM, side_effect=translated_mock) as ai:
+        response = batch(client, contest)
+        assert response.status_code == 202, response.data
+        sent_fields, context = ai.call_args.args[-2:]
+        assert set(sent_fields) == {"prompt", "group_stem", "option_0", "option_1"}
+        assert context == {}
+        assert translations(question)["zh-TW"]["option_1"] == "譯 Two"
+        batch(client, contest)
+        assert ai.call_count == 1
+
+        initial = response.data["questions"][0]["versions"][0]
+        response = edit(client, contest, question, initial, {"option_1": "二"})
+        assert response.status_code == 200
+        assert edit(client, contest, question, initial, {"option_1": "舊內容"}).status_code == 409
+
+        question.options = ["One", "Second"]
+        question.save()
+        assert translations(question) == {}
+        state = client.get(url(contest)).data["questions"][0]["versions"][0]
+        assert state["stale_fields"] == ["option_1"]
+        assert ai.call_count == 1
+        update = batch(client, contest).data["questions"][0]["versions"][0]
+        assert ai.call_args.args[-2] == {"option_1": "Second"}
+        assert update["fields"]["option_1"] == "二"
+        assert update["suggestions"] == {"option_1": "譯 Second"}
+        batch(client, contest)
+        assert ai.call_count == 2
+        assert edit(client, contest, question, update, update["suggestions"]).status_code == 200
+        assert translations(question)["zh-TW"]["option_1"] == "譯 Second"
+
+    client.force_authenticate(student)
+    assert client.get(url(contest)).status_code == 403
+    assert batch(client, contest).status_code == 403
+    prefix = f"/api/v1/contests/{contest.pk}/"
+    blocked = client.get(prefix + "exam-paper/")
+    assert blocked.status_code == 400 and "questions" not in blocked.data
+    assert client.get(prefix + "exam-questions/").status_code == 403
+    contest.start_time = timezone.now() - timedelta(hours=1)
+    contest.save()
+    ContestParticipant.objects.create(contest=contest, user=student, started_at=timezone.now(), exam_status="in_progress")
+    result = client.get(prefix + "exam-questions/")
+    assert result.status_code == 200
+    data = result.data[0]
+    assert data["translations"]["zh-TW"]["option_1"] == "譯 Second"
+    assert "explanation" not in data and "correct_answer" not in data
+    client.force_authenticate(teacher)
+    assert batch(client, contest).status_code == 409
+
+
+def test_old_request_does_not_apply_to_updated_source(setup):
+    client, contest, question, _, _ = setup
+
+    def edit_during_translation(*args):
+        ExamQuestion.objects.filter(pk=question.pk).update(prompt="A different problem")
+        return translated_mock(*args)
+
+    with patch(UPSTREAM, side_effect=edit_during_translation):
+        assert batch(client, contest).data["questions"][0]["versions"][0]["status"] == "failed"
+    assert not translations(question)
+    with patch(UPSTREAM, side_effect=translated_mock):
+        assert batch(client, contest).status_code == 202
+    assert translations(question)["zh-TW"]["prompt"] == "譯 A different problem"
+
+
+def test_batch_bound_coding_problem_does_not_copy_judge_fields(setup):
+    client, _, _, teacher, student = setup
+    contest = create_contest_in_classroom(owner=teacher, students=[student], contest_type="coding", name="Lab")
+    asset = QuestionAsset.objects.create(owner=teacher, title="Hello", asset_type="coding", payload={
+        "description": "Read A", "input_description": "Input A", "output_description": "Print A",
+        "difficulty": "easy",
+    })
+    problem = CodingProblem.objects.create(question_asset=asset, slug="hello", created_by=teacher)
+    binding = bind_problem_to_contest(contest, problem)
+    with patch(UPSTREAM, side_effect=translated_mock):
+        assert batch(client, contest).status_code == 202
+    path = f"/api/v1/contests/{contest.pk}/problems/{binding.pk}/"
+    read = client.get(path)
+    assert read.status_code == 200
+    assert read.data["translations"]["zh-TW"] == {
+        "title": "譯 Hello", "description": "譯 Read A", "input_description": "譯 Input A", "output_description": "譯 Print A",
+    }
+    client.force_authenticate(student)
+    assert client.get(path).status_code == 403
+
+
+def test_resubmitting_active_batch_does_not_dispatch_duplicate_jobs(setup):
+    client, contest, *_ = setup
+    with patch("apps.contests.tasks.translate_question.delay") as delay:
+        batch(client, contest)
+        batch(client, contest)
+        assert delay.call_count == 1
+    assert ContestQuestionTranslation.objects.get().status == "queued"
+
+
+def test_cosmetic_changes_and_code():
+    norm = question_translations.normalized
+    assert norm("**One**\r\nTwo") == norm("One\nTwo")
+    assert norm("`**a**`") != norm("`a`")

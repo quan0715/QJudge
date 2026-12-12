@@ -18,6 +18,8 @@ import {
   getClassroomContestAdminPath,
   getExamPreviewReceiptPath,
 } from "@/features/contest/domain/contestRoutePolicy";
+import { useCodingStatement } from "@/shared/ui/questionLanguage/useCodingStatement";
+import { QuestionLanguageSelect } from "@/shared/ui/questionLanguage/QuestionLanguageSelect";
 import { ProblemPreview, ProblemHeaderCard } from "@/shared/ui/problem";
 import { useCodingRuntimeNavigator } from "@/features/contest/hooks/useCodingRuntimeNavigator";
 import { formatScore } from "@/shared/utils/scoreFormat";
@@ -31,7 +33,7 @@ import { HandInCheck } from "../../components/exam/HandInCheck";
 import type { ExamResultTile } from "../../components/exam/ExamAnswerTiles";
 import type { ExamItem } from "../../types/exam.types";
 import type { ExamPaperSection, ExamQuestion } from "@/core/entities/contest.entity";
-import type { ContestDetail } from "@/core/entities/contest.entity";
+import type { ContestDetail, ContestProblemSummary } from "@/core/entities/contest.entity";
 import type { CodingProblemDetail } from "@/core/entities/problem.entity";
 import styles from "./StudentExamDemoScreen.module.scss";
 import workbenchStyles from "../paperExam/PaperExamAnswering.module.scss";
@@ -317,41 +319,14 @@ const StudentExamDemoScreen: FC = () => {
       }
 
       const detail = problemDetails[item.data.problemId];
-      const heading =
-        mode === "all"
-          ? `${index + 1}. — ${item.data.label}. ${item.data.title}`
-          : `${item.data.label}. ${item.data.title}`;
+      return detail && contestId ? (
+        <CodingPreviewCard contestId={contestId} detail={detail} item={item.data} index={index} mode={mode} />
+      ) : <Loading withOverlay={false} small description="載入題目中..." />;
 
-      return (
-        <div className={styles.codingCard}>
-          <div className={styles.codingHeader}>
-            <span className={styles.codingLabel}>
-              {heading}
-              <Tag size="sm" type="green">程式題</Tag>
-            </span>
-            {item.data.maxScore != null && (
-              <span className={styles.codingScore}>{formatScore(item.data.maxScore)} 分</span>
-            )}
-          </div>
-
-          {detail ? (
-            <>
-              {mode === "single" && (
-                <ProblemHeaderCard
-                  problem={detail}
-                  showTags={false}
-                />
-              )}
-              <ProblemPreview problem={detail} compact />
-            </>
-          ) : (
-            <Loading withOverlay={false} small description="載入題目中..." />
-          )}
-        </div>
-      );
     },
     [
       allModePresentationById,
+      contestId,
       answers,
       handleAnswerChange,
       markedIds,
@@ -480,5 +455,31 @@ const StudentExamDemoScreen: FC = () => {
     </>
   );
 };
+
+function CodingPreviewCard({ contestId, detail, item, index, mode }: {
+  contestId: string;
+  detail: CodingProblemDetail;
+  item: ContestProblemSummary;
+  index: number;
+  mode: "all" | "single";
+}) {
+  const { selection, statementProblem } = useCodingStatement(contestId, detail);
+  return (
+    <div className={styles.codingCard}>
+      <div className={styles.codingHeader}>
+        <span className={styles.codingLabel}>
+          {mode === "all" && `${index + 1}. — `}{item.label}. {statementProblem.title}
+          <Tag size="sm" type="green">程式題</Tag>
+        </span>
+        <QuestionLanguageSelect {...selection} />
+        {item.maxScore != null && (
+          <span className={styles.codingScore}>{formatScore(item.maxScore)} 分</span>
+        )}
+      </div>
+      {mode === "single" && <ProblemHeaderCard problem={statementProblem} showTags={false} />}
+      <ProblemPreview problem={statementProblem} compact />
+    </div>
+  );
+}
 
 export default StudentExamDemoScreen;

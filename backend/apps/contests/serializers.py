@@ -581,7 +581,19 @@ class ContestProblemSerializer(serializers.ModelSerializer):
 # Exam Question Serializers
 # ============================================================================
 
-class ExamQuestionStudentSerializer(serializers.ModelSerializer):
+class ExamQuestionTranslationMixin:
+    def to_representation(self, instance):
+        from .services.question_translations import paper_fields, translation_data
+
+        data = super().to_representation(instance)
+        if "binding_id" not in data:
+            return data
+        binding = getattr(instance, "question_binding", None)
+        data.update(translation_data(binding, paper_fields(instance)))
+        return data
+
+
+class ExamQuestionStudentSerializer(ExamQuestionTranslationMixin, serializers.ModelSerializer):
     """
     Read-only serializer for students — hides correct_answer.
     """
@@ -617,7 +629,7 @@ class ExamQuestionStudentSerializer(serializers.ModelSerializer):
         return str(binding.id) if binding else None
 
 
-class ExamQuestionSerializer(serializers.ModelSerializer):
+class ExamQuestionSerializer(ExamQuestionTranslationMixin, serializers.ModelSerializer):
     """
     Serializer for paper-style exam questions (admin/teacher).
     """

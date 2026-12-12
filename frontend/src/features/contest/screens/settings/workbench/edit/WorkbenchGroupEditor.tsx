@@ -5,6 +5,7 @@ import type { ToolbarSaveStatus } from "@/features/contest/components/admin/exam
 import { EditSaveStatus } from "@/features/contest/components/questionWorkbench/EditSaveStatus";
 import type { WorkbenchEditActions } from "./WorkbenchEditScreen";
 import ClickToEditMarkdown from "@/features/contest/components/questionWorkbench/ClickToEditMarkdown";
+import { TranslationTools } from "@/features/contest/components/translations/TranslationTools";
 import { QuestionEditorFrame } from "@/features/contest/components/questionWorkbench/QuestionEditorFrame";
 import { formatScoreCompact } from "@/shared/utils/scoreFormat";
 import { WorkbenchQuestionTypeMenu } from "./WorkbenchQuestionTypeMenu";
@@ -13,6 +14,7 @@ import { QuestionTitleInput } from "@/features/contest/components/questionWorkbe
 import { promptSummary } from "./editRailModel";
 
 export interface WorkbenchGroupEditorProps {
+  contestId?: string;
   block: Extract<ExamPaperBlock, { kind: "group" }>;
   label: string;
   childLabels: Map<string, string>;
@@ -27,6 +29,7 @@ export interface WorkbenchGroupEditorProps {
 }
 
 export function WorkbenchGroupEditor({
+  contestId,
   block,
   label,
   childLabels,
@@ -179,6 +182,8 @@ export function WorkbenchGroupEditor({
           onChange={(title) => setForm((p) => ({ ...p, title }))}
         />
       }
+      translationTools={contestId && <TranslationTools contestId={contestId} currentId={block.children[0]?.id}
+        sourceRevision={block} flushSource={flush} />}
       status={<EditSaveStatus status={saveStatus} />}
       onDelete={() => void actions.remove(block.id)}
       deleteLabel={t("workbench.edit.deleteGroup", "刪除題組")}

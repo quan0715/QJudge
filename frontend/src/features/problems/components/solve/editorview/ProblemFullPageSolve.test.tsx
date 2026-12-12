@@ -20,11 +20,15 @@ vi.mock("@/features/auth/hooks/useUserPreferences", () => ({
   useUserPreferences: () => ({ editorFontSize: 14, editorTabSize: 4, updateEditorSettings: vi.fn() }),
 }));
 vi.mock("@/shared/layout/SolverLayout", () => ({
-  SolverLayout: ({ resultPanel }: { resultPanel: ReactNode }) => <div>{resultPanel}</div>,
+  SolverLayout: ({ resultPanel, editorPanel, renderStatementContent }: {
+    resultPanel: ReactNode; editorPanel: ReactNode; renderStatementContent: () => ReactNode;
+  }) => <div>{renderStatementContent()}{editorPanel}{resultPanel}</div>,
 }));
 vi.mock("@/shared/ui/solver", async () => ({
-  EditorContent: () => null,
-  StatementPanel: () => null,
+  EditorContent: ({ code, onCodeChange }: { code: string; onCodeChange: (code: string) => void }) =>
+    <textarea aria-label="code" value={code} onChange={(e) => onCodeChange(e.target.value)} />,
+  StatementPanel: ({ problem, headerAction }: { problem: { description: string }; headerAction: ReactNode }) =>
+    <section>{headerAction}{problem.description}</section>,
   ResultPanel: (await vi.importActual<typeof import("@/shared/ui/solver/result/ResultPanel")>("@/shared/ui/solver/result/ResultPanel")).ResultPanel,
 }));
 
@@ -58,6 +62,20 @@ beforeEach(() => {
 });
 
 describe("ProblemFullPageSolve", () => {
+  it("switches only the statement when code is already being edited", () => {
+    render(<JudgeQueueProvider userId="u1"><ProblemFullPageSolve contestId="translated-coding"
+      problem={{ id: "coding1", title: "Add", description: "Add two numbers", tags: [], difficulty: "easy", isSolved: false,
+        sourceLanguage: "en", translations: { "zh-TW": { title: "加法", description: "兩數相加" } },
+        languageConfigs: [{ language: "cpp", templateCode: "", isEnabled: true }] }}
+      renderSubmissions={() => null} /></JudgeQueueProvider>);
+    const editor = screen.getByRole("textbox", { name: "code" });
+    fireEvent.change(editor, { target: { value: "int main() {}" } });
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "zh-TW" } });
+    expect(screen.getByText("兩數相加")).toBeVisible();
+    expect(editor).toHaveValue("int main() {}");
+    expect(submitSolution).not.toHaveBeenCalled();
+  });
+
   it("runs preview cases without offering or creating a formal submission", async () => {
     vi.mocked(testRun).mockResolvedValue({ run_id: "r1", execution_status: "complete", results: [] } as never);
     renderSolve("p1", undefined, true);

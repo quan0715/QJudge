@@ -1,3 +1,5 @@
+import { QuestionLanguageSelect } from "@/shared/ui/questionLanguage/QuestionLanguageSelect";
+import { useQuestionLanguage } from "@/shared/ui/questionLanguage/useQuestionLanguage";
 import { QuestionType, useQuestionTypeLabel } from "@/shared/ui/questionType";
 import { type FC, memo, useRef, useLayoutEffect, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -64,11 +66,11 @@ interface ExamQuestionCardProps {
 }
 
 export const ExamQuestionCard: FC<ExamQuestionCardProps> = memo(({
-  question,
+  question: originalQuestion,
   layout = "card",
   footer,
   onBackToDashboard,
-  group,
+  group: originalGroup,
   showGroupStem = false,
   index,
   displayLabel,
@@ -81,6 +83,19 @@ export const ExamQuestionCard: FC<ExamQuestionCardProps> = memo(({
   onToggleMark,
 }) => {
   const { t } = useTranslation(["contest", "common"]);
+  const selection = useQuestionLanguage(originalQuestion.contestId, originalQuestion);
+  const { fields } = selection;
+  const question = fields ? {
+    ...originalQuestion,
+    prompt: fields.prompt ?? originalQuestion.prompt,
+    options: originalQuestion.options.map((option, i) => fields[`option_${i}`] ?? option),
+  } : originalQuestion;
+  const group = fields && originalGroup ? {
+    ...originalGroup,
+    title: fields.group_title ?? originalGroup.title,
+    sharedStemMarkdown: fields.group_stem ?? originalGroup.sharedStemMarkdown,
+  } : originalGroup;
+  const languageSelect = <QuestionLanguageSelect {...selection} />;
   const questionKindLabel = useQuestionTypeLabel();
   const isObjective = question.questionType === "single_choice"
     || question.questionType === "multiple_choice"
@@ -141,14 +156,14 @@ export const ExamQuestionCard: FC<ExamQuestionCardProps> = memo(({
             >
               <RadioButton
                 className={styles.choiceOption}
-                labelText={t("answering.question.trueOption")}
+                labelText={selection.language === "vi" ? "Đúng" : t("answering.question.trueOption", { lng: selection.language })}
                 value="0"
                 id={`${question.id}-true`}
                 data-testid={`exam-answer-option-${question.id}-true`}
               />
               <RadioButton
                 className={styles.choiceOption}
-                labelText={t("answering.question.falseOption")}
+                labelText={selection.language === "vi" ? "Sai" : t("answering.question.falseOption", { lng: selection.language })}
                 value="1"
                 id={`${question.id}-false`}
                 data-testid={`exam-answer-option-${question.id}-false`}
@@ -250,6 +265,7 @@ export const ExamQuestionCard: FC<ExamQuestionCardProps> = memo(({
             <span className={styles.typeChip}><QuestionType type={question.questionType} display="label" /></span>
           </span>
           <div className={styles.headerRight}>
+            {languageSelect}
             {onBackToDashboard && <IconButton kind="ghost" size="sm" label={t("contestShell.backToContestHome", "返回競賽主頁")} onClick={onBackToDashboard}><Home size={16} /></IconButton>}
             {!readOnly && onToggleMark && (
               <IconButton
@@ -307,6 +323,7 @@ export const ExamQuestionCard: FC<ExamQuestionCardProps> = memo(({
     <div className={styles.card} data-testid={`exam-question-card-${question.id}`}>
       {group && showGroupStem && <ExamQuestionGroupStem group={group} label={groupLabel} />}
 
+      {languageSelect}
       {isObjective ? (
         <div className={styles.objectiveQuestion}>
           <span className={styles.objectiveNumber}>{displayLabel ?? index + 1}.</span>

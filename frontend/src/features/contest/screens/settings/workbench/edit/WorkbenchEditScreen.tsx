@@ -599,6 +599,7 @@ export default function WorkbenchEditScreen({
               <WorkbenchQuestionEditor
                 key={currentQuestion.id}
                 question={currentQuestion}
+                contestId={contestId}
                 highlightField={
                   review &&
                   !review.resolved &&
@@ -624,6 +625,7 @@ export default function WorkbenchEditScreen({
               <WorkbenchGroupEditor
                 key={currentBlock.id}
                 block={currentBlock}
+                contestId={contestId}
                 label={rows.find((r) => r.key === currentBlock.id)?.label ?? ""}
                 prevLabel={previousQuestion?.label}
                 nextLabel={nextQuestion?.label}

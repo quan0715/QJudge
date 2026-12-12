@@ -16,6 +16,7 @@
 
   &__title-row {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: $spacing-03;
   }

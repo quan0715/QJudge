@@ -179,6 +179,12 @@ services:
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - judge_tmp:/judge_tmp
+      - type: bind
+        source: ./secrets/ai-oauth-ed25519-private.pem
+        target: /run-secrets/ai-oauth-ed25519-private.pem
+        read_only: true
+        bind:
+          create_host_path: false
     environment: *django_environment
     depends_on:
       redis:

@@ -27,6 +27,7 @@ import {
   createEmptyOpenAnswerDocument,
 } from "@/shared/ui/editor";
 import { Button, Tag } from "@/shared/ui/kit";
+import { TranslationTools } from "@/features/contest/components/translations/TranslationTools";
 import { QuestionEditorFrame } from "@/features/contest/components/questionWorkbench/QuestionEditorFrame";
 import { QuestionScoreInput } from "@/features/contest/components/questionWorkbench/QuestionScoreInput";
 import { EditSaveStatus } from "@/features/contest/components/questionWorkbench/EditSaveStatus";
@@ -48,6 +49,7 @@ export interface WorkbenchQuestionEditorProps {
   saveStatus: ToolbarSaveStatus;
   answerCounts?: { total: number; graded: number } | null;
   highlightField?: "answer" | "prompt" | "options";
+  contestId?: string;
   registerFlush?: (flush: (() => Promise<void>) | null) => void;
   /** Child questions: the group to go back to. */
   backLabel?: string;
@@ -63,6 +65,7 @@ export function WorkbenchQuestionEditor({
   onNavigate,
   actions,
   saveStatus,
+  contestId,
   registerFlush,
   answerCounts,
   highlightField,
@@ -447,6 +450,8 @@ export function WorkbenchQuestionEditor({
       label={label}
       typeControl={typeControl}
       status={status}
+      translationTools={contestId && <TranslationTools contestId={contestId} currentId={question.id}
+        sourceRevision={question} flushSource={locked ? undefined : draft.flush} />}
       onSaveToBank={() => actions.saveToBank(question)}
       onDuplicate={() => void actions.duplicate(question.id)}
       onDelete={() => void actions.remove(question.id)}

@@ -1,0 +1,17 @@
+.tools, .actions, .choices, .progress { display: flex; align-items: center; flex-wrap: wrap; gap: var(--qj-space-3); }
+.tools { margin-block: var(--qj-space-2); }
+.panel, .fields, .field { display: grid; gap: var(--qj-space-3); min-width: 0; }
+.panel { gap: var(--qj-space-4); }
+.choices { border: 0; margin: 0; padding: 0; }
+.choices legend { margin-bottom: var(--qj-space-2); }
+.choices label { display: inline-flex; align-items: center; gap: var(--qj-space-1); cursor: pointer; }
+.field { border-top: 1px solid var(--qj-border); padding-top: var(--qj-space-3); }
+.field summary { cursor: pointer; color: var(--qj-text-secondary); }
+.field p { white-space: pre-wrap; overflow-wrap: anywhere; margin-block: var(--qj-space-2); }
+.review { padding: var(--qj-space-3); border-inline-start: 2px solid var(--qj-warning); }
+.review button + button { margin-inline-start: var(--qj-space-2); }
+.progress { color: var(--qj-text-secondary); font-size: .8125rem; font-variant-numeric: tabular-nums; }
+.progress progress { width: 6rem; accent-color: var(--qj-brand); }
+.spinner { height: 1em; width: 1em; border-radius: 50%; border: 2px solid var(--qj-border); border-top-color: var(--qj-brand); animation: translate-spin 800ms linear infinite; }
+@keyframes translate-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }

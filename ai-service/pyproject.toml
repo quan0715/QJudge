@@ -25,6 +25,7 @@ dependencies = [
     "langgraph-checkpoint-postgres==3.2.0",
     "langchain-deepseek==1.1.1",
     "langchain-openai==1.7.4",
+    "openai>=3.62,<4",
     "mcp>=2.3.0,<3.0",
     "sqlalchemy[asyncio]>=2.0,<3.0",
     "alembic>=1.18,<2.0",

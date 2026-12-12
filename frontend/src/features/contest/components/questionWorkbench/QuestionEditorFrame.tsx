@@ -14,6 +14,7 @@ export interface QuestionEditorFrameProps {
   typeControl?: ReactNode;
   badges?: ReactNode;
   status?: ReactNode;
+  translationTools?: ReactNode;
   onDuplicate?: () => void;
   onSaveToBank?: () => void;
   saveToBankDisabledReason?: string;
@@ -39,6 +40,7 @@ export function QuestionEditorFrame({
   typeControl,
   badges,
   status,
+  translationTools,
   onDuplicate,
   onSaveToBank,
   saveToBankDisabledReason,
@@ -156,6 +158,7 @@ export function QuestionEditorFrame({
         </div>
       )}
 
+      {active === "content" && translationTools}
       <motion.div
         key={active}
         role={ordered.length > 1 ? "tabpanel" : undefined}
