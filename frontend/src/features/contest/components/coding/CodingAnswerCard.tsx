@@ -73,7 +73,7 @@ function Session(props: Props & { userId: string | null }) {
     <div className={styles.problemActions} role="group" aria-label={problemLabel + " " + problem.title}>
       <span className={styles.problemLetter} title={problem.title}>{problemLabel}</span>
       {!testOnly && (
-        <Button kind="primary" {...submitProps} aria-label={submitLabel} title={submitLabel}>
+        <Button kind="ghost" className={styles.railSubmit} {...submitProps} aria-label={submitLabel} title={submitLabel}>
           <Upload size={18} aria-hidden="true" />
         </Button>
       )}

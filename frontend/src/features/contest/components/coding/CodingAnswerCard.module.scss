@@ -185,35 +185,28 @@ $mono: "IBM Plex Mono", ui-monospace, monospace;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
-  box-sizing: border-box;
-  width: 42px;
-  padding: 3px;
+  gap: var(--qj-space-1);
+  width: 36px;
   background: var(--qj-surface);
-  border: 1px solid var(--qj-border);
-  border-radius: 21px;
+  border-radius: 18px;
 
   button[data-kind] {
-    width: 34px;
-    height: 34px;
+    width: 36px;
+    height: 36px;
     padding: 0;
     border-radius: 50%;
   }
 
-  button[data-kind="primary"]:enabled {
-    background: var(--qj-brand);
-    color: var(--qj-on-button);
-
-    &:hover {
-      background: color-mix(in srgb, var(--qj-brand) 88%, black);
-    }
+  .railSubmit:enabled {
+    color: var(--qj-brand);
   }
 }
 
 .problemLetter {
   display: grid;
   place-items: center;
-  min-height: 32px;
+  width: 100%;
+  height: 36px;
   color: var(--qj-text);
-  font: 600 16px/1 $mono;
+  font: 500 14px/1 $mono;
 }

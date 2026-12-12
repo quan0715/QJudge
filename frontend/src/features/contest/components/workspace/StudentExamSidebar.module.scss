@@ -85,11 +85,13 @@ $mono: "IBM Plex Mono", ui-monospace, monospace;
     flex-direction: column;
     flex-wrap: nowrap;
     align-items: center;
-    gap: 4px;
-    box-sizing: border-box;
-    width: 100%;
-    padding: var(--qj-space-1) 0 var(--qj-space-2);
-    margin-bottom: var(--qj-space-1);
+    gap: var(--qj-space-1);
+    width: 36px;
+    flex: none;
+
+    .timerRing {
+      margin-block: 6px;
+    }
 
     > button {
       margin: 0;
