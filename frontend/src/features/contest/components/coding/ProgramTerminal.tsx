@@ -6,7 +6,8 @@ import { TextInput } from "@/shared/ui/kit";
 import type { TerminalSnapshot } from "@/core/ports/problem.repository";
 import styles from "./ProgramTerminal.module.scss";
 
-export function ProgramTerminal({ snapshot, send }: {
+export function ProgramTerminal({ snapshot, send, active }: {
+  active: boolean;
   snapshot: TerminalSnapshot;
   send: (line: string) => boolean;
 }) {
@@ -21,14 +22,15 @@ export function ProgramTerminal({ snapshot, send }: {
   const split = running ? output.lastIndexOf("\n") + 1 : output.length;
 
   useEffect(() => {
-    if (running) input.current?.focus();
-  }, [running]);
+    if (active && running) input.current?.focus();
+  }, [active, running]);
   useEffect(() => {
-    if (log.current) log.current.scrollTop = log.current.scrollHeight;
-  }, [output, status]);
+    if (active && log.current) log.current.scrollTop = log.current.scrollHeight;
+  }, [active, output, status]);
 
   return (
     <div
+      hidden={!active}
       ref={log}
       role="log"
       aria-label={t("title")}

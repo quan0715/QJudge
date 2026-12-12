@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 test("submission previews share the editor preference independently of the site and system theme", async ({ page }) => {
+  await page.route("https://cdn.jsdelivr.net/**", route => route.abort());
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/tests/browser/fixtures/student-rail.html");
   const background = ".monaco-editor .monaco-editor-background";
@@ -13,7 +14,7 @@ test("submission previews share the editor preference independently of the site 
     await expect(dialog.locator(background).first()).toBeVisible();
   };
 
-  await expect(editor).toBeVisible();
+  await expect(editor).toBeVisible({ timeout: 15000 });
   const light = await color();
   await open();
   await expect(editor).toHaveCSS("background-color", light);
@@ -33,6 +34,7 @@ test("submission previews share the editor preference independently of the site 
   await expect(editor).not.toHaveCSS("background-color", light);
   const dark = await color();
   await page.getByRole("button", { name: "考試設定" }).click();
+  await page.route("https://cdn.jsdelivr.net/**", route => route.abort());
   await page.emulateMedia({ colorScheme: "light" });
   await page.getByRole("button", { name: /切換(淺|深)色模式/ }).click();
   await expect(editor).toHaveCSS("background-color", dark);
@@ -96,6 +98,12 @@ test("run opens a terminal that accepts successive lines without submitting", as
   const log = page.getByRole("log");
   const input = log.getByRole("textbox", { name: "程式輸入" });
   await expect(input).toBeFocused();
+  await input.fill("42");
+  await page.getByRole("tab", { name: "測資" }).click();
+  await expect(log).toBeHidden();
+  await page.getByRole("tab", { name: "終端機" }).click();
+  await expect(input).toHaveValue("42");
+  await input.clear();
   const prompt = log.getByText("a =", { exact: true });
   const label = await prompt.boundingBox();
   const field = await input.boundingBox();
@@ -118,6 +126,7 @@ test("run opens a terminal that accepts successive lines without submitting", as
 });
 
 test("terminal follows the app theme while the editor keeps its own theme", async ({ page }) => {
+  await page.route("https://cdn.jsdelivr.net/**", route => route.abort());
   await page.emulateMedia({ colorScheme: "light" });
   await page.addInitScript(() => localStorage.setItem("qjudge.editor.theme", "dark"));
   await page.route("**/terminal/", route => route.fulfill({
@@ -144,4 +153,17 @@ test("terminal follows the app theme while the editor keeps its own theme", asyn
   await toggle.click();
   await expect(log).toHaveCSS("background-color", light);
   await expect(input).toHaveValue("42");
+});
+
+test("stacked panes bring results and history into view without hiding hand-in", async ({ page }) => {
+  await page.setViewportSize({ width: 820, height: 1024 });
+  await page.goto("/tests/browser/fixtures/student-rail.html");
+  await expect(page.locator(".monaco-editor").first()).toBeVisible({ timeout: 15000 });
+  await expect(page.getByRole("button", { name: "交卷", exact: true })).toBeInViewport();
+  await page.locator('[data-exam-tour="rail"]').getByRole("button", { name: "測試", exact: true }).click();
+  await expect(page.getByRole("tab", { name: "結果" })).toBeInViewport();
+  await expect(page.getByRole("tabpanel")).toBeInViewport({ ratio: 0.8 });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("tab", { name: "提交紀錄" }).click();
+  await expect(page.getByRole("button", { name: /答案錯誤.*C\+\+/ })).toBeInViewport();
 });

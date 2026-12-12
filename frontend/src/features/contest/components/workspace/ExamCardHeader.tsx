@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { createPortal } from "react-dom";
 import { ExamRailTarget } from "./examRailTarget";
 import { ExamRailActions } from "./ExamRailActions";
-import { Button, Tooltip, FlushToolbar, PanelBar, PanelBarMeta, PanelBarTitle, ToolbarSpacer, ToolbarSegment } from "@/shared/ui/kit";
+import { AppShellRailButton, FlushToolbar, PanelBar, PanelBarMeta, PanelBarTitle, ToolbarSpacer, ToolbarSegment } from "@/shared/ui/kit";
 import { ChevronLeft, ChevronRight, Flag, FlagFilled } from "@carbon/icons-react";
 import { useQuestionTypeLabel } from "@/shared/ui/questionType";
 import type { ExamQuestion } from "@/core/entities/contest.entity";
@@ -20,7 +20,7 @@ type HeaderProps = {
 export function ExamCardHeader({ title, meta, status, preview, actions }: HeaderProps) {
   const { t } = useTranslation("contest");
   return (
-    <PanelBar className={styles.bar}>
+    <PanelBar inset="content" className={styles.bar}>
       <PanelBarTitle className={styles.title}>{title}</PanelBarTitle>
       {meta && <PanelBarMeta>{meta}</PanelBarMeta>}
       {preview && <span className={styles.preview}>{t("studentWorkspace.preview", "預覽")}</span>}
@@ -56,9 +56,8 @@ export function PaperCardHeader({ question, label, index, total, select, marked,
   ].map(({ name, icon: Icon, onClick, pressed, disabled }) => {
     const props = { "aria-label": name, "aria-pressed": pressed, onClick, disabled, className: pressed ? styles.marked : undefined };
     return rail ? (
-      <Tooltip key={name} label={name} side="left">
-        <Button kind="ghost" {...props}><Icon size={18} aria-hidden="true" /></Button>
-      </Tooltip>
+      <AppShellRailButton key={name} label={name} selected={pressed} onClick={onClick} disabled={disabled}
+        className={props.className} icon={<Icon size={18} aria-hidden="true" />} />
     ) : (
       <ToolbarSegment key={name} square {...props}><Icon /></ToolbarSegment>
     );

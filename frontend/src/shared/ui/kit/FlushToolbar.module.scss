@@ -154,3 +154,10 @@
     transition: none;
   }
 }
+
+.segment[data-accent="true"]:enabled {
+  background: var(--qj-brand);
+  color: var(--qj-on-button);
+  font-weight: 500;
+  &:hover { background: color-mix(in srgb, var(--qj-brand) 88%, black); }
+}

@@ -37,5 +37,5 @@ export { SectionHeader } from "./SectionHeader";
 export { Switch } from "./Switch";
 export { ExamTypeIllustration } from "./ExamTypeIllustration";
 export { SkeletonBlock, SkeletonLine } from "./Skeleton";
-export { AppShellRailButton } from "./AppShellRail";
+export { AppShellRailButton, AppShellRailGroup } from "./AppShellRail";
 export { Choice } from "./Choice";

@@ -11,7 +11,7 @@ function Trigger({ handler }: { handler?: ExamHandInHandler }) {
 }
 function setup(result = true, registered?: ExamHandInHandler) {
   const fallback: ExamHandInHandler = {
-    items: () => [{ id: "a", label: "1", state: "unanswered" }, { id: "b", label: "2", state: "marked" }],
+    items: () => [{ id: "a", label: "1", state: "unanswered" }, { id: "b", label: "2", state: "answered", marked: true }],
     jumpTo: vi.fn(), submit: vi.fn(async () => result), receiptPath: "/receipt",
   };
   render(<MemoryRouter><Routes><Route path="/" element={<ExamHandInProvider fallback={fallback}>
@@ -53,4 +53,10 @@ it("keeps the dialog open and shows progress while handing in", async () => {
   expect(screen.getByRole("button", { name: "回到作答" })).toBeDisabled();
   finish(true);
   expect(await screen.findByRole("heading", { name: "Receipt" })).toBeVisible();
+});
+
+it("keeps a marked blank question in both groups", () => {
+  setup(true, { items: () => [{id:"a",label:"A",state:"unanswered",marked:true}],
+    jumpTo:vi.fn(), submit:vi.fn(), receiptPath:"/receipt" });
+  expect(screen.getAllByRole("button", { name: "A" })).toHaveLength(2);
 });

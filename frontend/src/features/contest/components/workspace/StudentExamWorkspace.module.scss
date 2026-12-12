@@ -76,15 +76,3 @@
   margin-top: auto;
   padding-bottom: var(--qj-space-2);
 }
-
-button.railSwitcher[data-square] {
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  border-radius: var(--qj-radius-sm);
-
-  > svg {
-    width: 18px;
-    height: 18px;
-  }
-}

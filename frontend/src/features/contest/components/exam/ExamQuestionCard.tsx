@@ -4,9 +4,6 @@ import { AnswerRailTarget } from "../workspace/examRailTarget";
 import { type FC, memo, useContext, useRef, useLayoutEffect, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
-  RadioButton,
-  RadioButtonGroup,
-  Checkbox,
   IconButton,
 } from "@carbon/react";
 import { Flag, FlagFilled, DocumentBlank, Home } from "@carbon/icons-react";
@@ -119,118 +116,39 @@ export const ExamQuestionCard: FC<ExamQuestionCardProps> = memo(({
     />
   );
 
-  const handleChoiceSurfaceClick = (event: React.MouseEvent<HTMLDivElement>) => {
-    const target = event.target as HTMLElement;
-    if (target.closest("label, input")) return;
-    const option = target.closest(`.${styles.choiceOption}`);
-    const input = option?.querySelector<HTMLInputElement>("input");
-    if (input && !input.disabled) input.click();
-  };
-
+  const answerLabel = t("studentWorkspace.answer", "作答");
   const renderAnswerInput = () => {
-    switch (question.questionType) {
-      case "true_false":
-        return (
-          <div className={styles.choiceGroup} onClick={handleChoiceSurfaceClick} onBlur={handleBlur}>
-            <RadioButtonGroup
-              name={`q-${question.id}`}
-              legendText=""
-              orientation="vertical"
-              valueSelected={
-                answer === undefined || answer === null ? undefined : String(answer)
-              }
-              onChange={(val: string | number | undefined) =>
-                handleChange(Number(val))
-              }
-              disabled={readOnly}
-            >
-              <RadioButton
-                className={styles.choiceOption}
-                labelText={t("answering.question.trueOption")}
-                value="0"
-                id={`${question.id}-true`}
-                data-testid={`exam-answer-option-${question.id}-true`}
-              />
-              <RadioButton
-                className={styles.choiceOption}
-                labelText={t("answering.question.falseOption")}
-                value="1"
-                id={`${question.id}-false`}
-                data-testid={`exam-answer-option-${question.id}-false`}
-              />
-            </RadioButtonGroup>
-          </div>
-        );
-
-      case "single_choice":
-        return (
-          <div className={styles.choiceGroup} onClick={handleChoiceSurfaceClick} onBlur={handleBlur}>
-            <RadioButtonGroup
-              name={`q-${question.id}`}
-              legendText=""
-              orientation="vertical"
-              valueSelected={
-                answer === undefined || answer === null ? undefined : String(answer)
-              }
-              onChange={(val: string | number | undefined) =>
-                handleChange(Number(val))
-              }
-              disabled={readOnly}
-            >
-              {question.options.map((opt, i) => (
-                <RadioButton
-                className={styles.choiceOption}
-                  key={i}
-                  labelText={
-                    <OptionMarkdownLabel letter={String.fromCharCode(65 + i)}>
-                      {opt}
-                    </OptionMarkdownLabel>
-                  }
-                  value={String(i)}
-                  id={`${question.id}-opt-${i}`}
-                  data-testid={`exam-answer-option-${question.id}-${i}`}
-                />
-              ))}
-            </RadioButtonGroup>
-          </div>
-        );
-
-      case "multiple_choice": {
-        const selected = (answer as number[]) || [];
-        return (
-          <div className={styles.optionList} onClick={handleChoiceSurfaceClick} onBlur={handleBlur}>
-            {question.options.map((opt, i) => (
-              <Checkbox
-                className={styles.choiceOption}
-                key={i}
-                id={`${question.id}-opt-${i}`}
-                data-testid={`exam-answer-option-${question.id}-${i}`}
-                labelText={
-                  <OptionMarkdownLabel letter={String.fromCharCode(65 + i)}>
-                    {opt}
-                  </OptionMarkdownLabel>
-                }
-                checked={selected.includes(i)}
-                disabled={readOnly}
-                onChange={(_: unknown, { checked }: { checked: boolean }) => {
-                  const next = checked
-                    ? [...selected, i]
-                    : selected.filter((v) => v !== i);
-                  handleChange(next.sort());
-                }}
-              />
-            ))}
-          </div>
-        );
-      }
-
-      case "short_answer":
-      case "essay":
-        return renderSubjectiveInput();
-
-      default:
-        return null;
-    }
+    if (!isObjective) return renderSubjectiveInput();
+    const multi = question.questionType === "multiple_choice";
+    const values = Array.isArray(answer) ? (answer as number[]) : [];
+    const options = question.questionType === "true_false"
+      ? [t("answering.question.trueOption"), t("answering.question.falseOption")]
+      : question.options;
+    const choose = (i: number, checked: boolean) => {
+      if (!multi) return handleChange(i);
+      handleChange(checked ? [...values, i].sort((a, b) => a - b) : values.filter((v) => v !== i));
+    };
+    return (
+      <section className={styles.choices} aria-label={answerLabel}>
+        {options.map((option, i) => (
+          <Choice
+            variant="outlined"
+            key={i}
+            type={multi ? "checkbox" : "radio"}
+            name={question.id}
+            data-testid={`exam-answer-option-${question.id}-${i}`}
+            disabled={readOnly}
+            onBlur={handleBlur}
+            checked={multi ? values.includes(i) : answer != null && Number(answer) === i}
+            onChange={(event) => choose(i, event.target.checked)}
+          >
+            {question.questionType === "true_false"
+              ? option
+              : <OptionMarkdownLabel letter={String.fromCharCode(65 + i)}>{option}</OptionMarkdownLabel>}
+          </Choice>
+        ))}
+      </section>
+    );
   };
 
   const markButton = !readOnly && onToggleMark ? (
@@ -246,16 +164,6 @@ export const ExamQuestionCard: FC<ExamQuestionCardProps> = memo(({
   ) : null;
 
   if (layout === "answer") {
-    const answerLabel = t("studentWorkspace.answer", "作答");
-    const multi = question.questionType === "multiple_choice";
-    const values = Array.isArray(answer) ? (answer as number[]) : [];
-    const options = question.questionType === "true_false"
-      ? [t("answering.question.trueOption"), t("answering.question.falseOption")]
-      : question.options;
-    const choose = (i: number, checked: boolean) => {
-      if (!multi) return handleChange(i);
-      handleChange(checked ? [...values, i].sort((a, b) => a - b) : values.filter((v) => v !== i));
-    };
     const statement = (
       <section className={styles.pane} aria-label={t("answering.workspace.statement", "題目內容")} data-testid={`exam-question-card-${question.id}`}>
         {group && showGroupStem && <ExamQuestionGroupStem group={group} label={groupLabel} compactScore />}
@@ -268,24 +176,7 @@ export const ExamQuestionCard: FC<ExamQuestionCardProps> = memo(({
       return (
         <div key={question.id} className={styles.reading}>
           {statement}
-          <section className={styles.choices} aria-label={answerLabel}>
-            {options.map((option, i) => (
-              <Choice
-                key={i}
-                type={multi ? "checkbox" : "radio"}
-                name={question.id}
-                data-testid={`exam-answer-option-${question.id}-${i}`}
-                disabled={readOnly}
-                onBlur={handleBlur}
-                checked={multi ? values.includes(i) : answer != null && Number(answer) === i}
-                onChange={(event) => choose(i, event.target.checked)}
-              >
-                {question.questionType === "true_false"
-                  ? option
-                  : <OptionMarkdownLabel letter={String.fromCharCode(65 + i)}>{option}</OptionMarkdownLabel>}
-              </Choice>
-            ))}
-          </section>
+          {renderAnswerInput()}
         </div>
       );
     }

@@ -1,3 +1,4 @@
+import { EditorReady } from "./EditorReady";
 import React, { useRef, useCallback, useEffect } from "react";
 import Editor, { type EditorProps, type OnMount } from "@monaco-editor/react";
 import type * as Monaco from "monaco-editor";
@@ -79,7 +80,8 @@ export const QJudgeEditor: React.FC<QJudgeEditorProps> = ({
   const defaultOptions: Monaco.editor.IStandaloneEditorConstructionOptions = {
     minimap: { enabled: false },
     fontSize: 12,
-    lineHeight: 20,
+    lineHeight: Math.max(20, Math.round((options?.fontSize ?? 12) * 1.4)),
+    detectIndentation: false,
     letterSpacing: 0.3,
     scrollBeyondLastLine: false,
     automaticLayout: true,
@@ -120,42 +122,44 @@ export const QJudgeEditor: React.FC<QJudgeEditorProps> = ({
       }}
       {...wrapperProps}
     >
-      <Editor
-        height="100%"
-        theme={editorTheme === "dark" ? "my-dark" : "vs"}
-        value={value}
-        language={language}
-        beforeMount={(monaco) => {
-          monaco.editor.defineTheme("my-dark", {
-            base: "vs-dark",
-            inherit: true,
-            rules: [
-              { token: "comment", foreground: "8FC876", fontStyle: "italic" },
-              { token: "keyword", foreground: "E685DC", fontStyle: "bold" },
-              { token: "string", foreground: "FFB86C" },
-              { token: "number", foreground: "D1F1A9" },
-              { token: "type", foreground: "5FE7C3" },
-              { token: "function", foreground: "F9E2AF" },
-              { token: "variable", foreground: "B4E7FF" },
-              { token: "operator", foreground: "F5F5F5" },
-            ],
-            colors: {
-              "editor.background": "#0D1117",
-              "editor.foreground": "#E6EDF3",
-              "editorLineNumber.foreground": "#6E7681",
-              "editorLineNumber.activeForeground": "#FFFFFF",
-              "editor.selectionBackground": "#3B5270",
-              "editor.inactiveSelectionBackground": "#2D3748",
-              "editorCursor.foreground": "#58A6FF",
-              "editor.lineHighlightBackground": "#161B22",
-            },
-          });
-          beforeMountProp?.(monaco);
-        }}
-        onMount={handleMount}
-        options={{ ...defaultOptions, ...options }}
-        {...restProps}
-      />
+      <EditorReady>
+        <Editor
+          height="100%"
+          theme={editorTheme === "dark" ? "my-dark" : "vs"}
+          value={value}
+          language={language}
+          beforeMount={(monaco) => {
+            monaco.editor.defineTheme("my-dark", {
+              base: "vs-dark",
+              inherit: true,
+              rules: [
+                { token: "comment", foreground: "8FC876", fontStyle: "italic" },
+                { token: "keyword", foreground: "E685DC", fontStyle: "bold" },
+                { token: "string", foreground: "FFB86C" },
+                { token: "number", foreground: "D1F1A9" },
+                { token: "type", foreground: "5FE7C3" },
+                { token: "function", foreground: "F9E2AF" },
+                { token: "variable", foreground: "B4E7FF" },
+                { token: "operator", foreground: "F5F5F5" },
+              ],
+              colors: {
+                "editor.background": "#0D1117",
+                "editor.foreground": "#E6EDF3",
+                "editorLineNumber.foreground": "#6E7681",
+                "editorLineNumber.activeForeground": "#FFFFFF",
+                "editor.selectionBackground": "#3B5270",
+                "editor.inactiveSelectionBackground": "#2D3748",
+                "editorCursor.foreground": "#58A6FF",
+                "editor.lineHighlightBackground": "#161B22",
+              },
+            });
+            beforeMountProp?.(monaco);
+          }}
+          onMount={handleMount}
+          options={{ ...defaultOptions, ...options }}
+          {...restProps}
+        />
+      </EditorReady>
     </div>
   );
 };

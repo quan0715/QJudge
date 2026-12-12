@@ -1,3 +1,4 @@
+import { PanelBar } from "@/shared/ui/kit";
 import { useTranslation } from "react-i18next";
 import type { CodingProblemDetail } from "@/core/entities/problem.entity";
 import MarkdownRenderer from "@/shared/ui/markdown/MarkdownRenderer";
@@ -28,11 +29,11 @@ export function CodingStatement({ problem, problemLabel, disableCopy, points, pr
   const samples = problem.testCases?.filter((tc) => tc.isSample && !tc.isHidden) ?? [];
   return (
     <>
-      <header className={styles.limits}>
+      <PanelBar inset="content" className={styles.limits}>
         {limits.map(item => <span key={String(item)}>{item}</span>)}
         {preview && <span className={styles.preview}>{contest("studentWorkspace.preview", "預覽")}</span>}
         {points != null && <span className={styles.points}>{contest("studentWorkspace.points", "{{points}} 分", { points })}</span>}
-      </header>
+      </PanelBar>
       <article className={styles.statement} data-protected={disableCopy || undefined} onCopy={blockCopy} onContextMenu={blockCopy}>
         <h2 className={styles.heading}><span className={styles.label}>{problemLabel}</span>{problem.title}</h2>
         {SECTIONS.map((key) => problem[key] && (

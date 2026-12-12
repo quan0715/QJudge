@@ -19,3 +19,13 @@
   border-radius: 50%;
   background: var(--qj-brand);
 }
+
+.group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--qj-space-1);
+  width: 36px;
+  background: var(--qj-surface);
+  border-radius: var(--qj-radius-sm);
+}

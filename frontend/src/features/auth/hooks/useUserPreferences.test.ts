@@ -337,9 +337,12 @@ describe("useUserPreferences", () => {
       expect(result.current.loading).toBe(false);
     });
 
+    const editor = renderHook(() => useUserPreferences());
     await act(async () => {
       await result.current.updateEditorSettings({ fontSize: 16, tabSize: 2 });
     });
+    expect(editor.result.current.editorFontSize).toBe(16);
+    expect(editor.result.current.editorTabSize).toBe(2);
 
     expect(updatePreferences).toHaveBeenCalledWith({ preferences: {
       editor_font_size: 16,

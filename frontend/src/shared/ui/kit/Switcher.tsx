@@ -31,11 +31,12 @@ type SwitcherProps = {
   disabled?: boolean;
   /** Extra class on the trigger, for switchers that sit outside a toolbar. */
   className?: string;
+  rail?: boolean;
   items: SwitcherItem[];
   onSelect: (id: string) => void;
 };
 
-export function Switcher({ label, description, leading, icon, align = "start", side = "bottom", disabled, className, items, onSelect, triggerTestId }: SwitcherProps) {
+export function Switcher({ label, description, leading, icon, align = "start", side = "bottom", disabled, rail, className, items, onSelect, triggerTestId }: SwitcherProps) {
   const choices = items.filter((item) => !item.action);
   const actions = items.filter((item) => item.action);
   const row = (item: SwitcherItem) => (
@@ -57,7 +58,7 @@ export function Switcher({ label, description, leading, icon, align = "start", s
       {icon ? (
         <Tooltip label={label} side={side}>
           <DropdownMenu.Trigger asChild>
-            <ToolbarSegment square disabled={disabled} className={[styles.iconTrigger, className].filter(Boolean).join(" ")} aria-label={label} data-testid={triggerTestId}>
+            <ToolbarSegment square disabled={disabled} className={[styles.iconTrigger, rail && styles.rail, className].filter(Boolean).join(" ")} aria-label={label} data-testid={triggerTestId}>
               {icon}
             </ToolbarSegment>
           </DropdownMenu.Trigger>

@@ -1,9 +1,10 @@
+import { ExamTimeRing, ExamAction } from "./ExamControls";
 import { candidateEnd } from "../../domain/individualTiming";
 import { useState, type ReactNode } from "react";
 import { useInterval } from "@/shared/hooks/useInterval";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft, ArrowRight } from "@carbon/icons-react";
-import { Tooltip, useAppShellSidebar, useAppShellDrawer } from "@/shared/ui/kit";
+import { ArrowLeft } from "@carbon/icons-react";
+import { useAppShellSidebar, useAppShellDrawer } from "@/shared/ui/kit";
 import type { ContestDetail } from "@/core/entities/contest.entity";
 import { isContestParticipant } from "../../domain/contestRuntimePolicy";
 import { useContestTimers } from "../../hooks/useContestTimers";
@@ -84,28 +85,13 @@ export function ExamClock({ contest, preview, variant = "widget" }: ClockProps) 
     const hover = [label + " " + value, deadline && t("studentWorkspace.deadline", "{{time}} 截止", { time: deadline })].filter(Boolean).join(" · ");
     return (
       <div className={styles.clock} data-exam-tour="clock" data-variant="widget">
-        <Tooltip side="left" label={hover}>
-          <div className={styles.timerTarget} role="timer" tabIndex={0} aria-label={label + " " + value}>
-            <svg className={styles.timerRing} width="24" height="24" viewBox="0 0 40 40"
-              aria-hidden="true" data-running={!ended && !isCountdownToStart || undefined} data-urgent={urgent || undefined}>
-              <circle cx="20" cy="20" r="18" fill="none" stroke="var(--qj-border-strong)" strokeWidth="2.5" />
-              <circle cx="20" cy="20" r="18" fill="none" stroke="currentColor" strokeWidth="2.5"
-                transform="rotate(-90 20 20)" pathLength="100" strokeDasharray="100" strokeDashoffset={100 * (1 - left)} />
-              <g className={styles.hourglass}>
-                <path d="M13 10h14M13 30h14M15 10v4q0 3 5 6-5 3-5 6v4M25 10v4q0 3-5 6 5 3 5 6v4"
-                  fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-                <path className={styles.upperSand} d="M16.8 14h6.4Q23 16 20 18Q17 16 16.8 14" fill="currentColor" />
-                <path className={styles.lowerSand} d="M16.8 26h6.4Q23 24 20 22Q17 24 16.8 26" fill="currentColor" />
-              </g>
-            </svg>
-          </div>
-        </Tooltip>
+        <ExamTimeRing hover={hover} label={label + " " + value} running={!ended && !isCountdownToStart} urgent={urgent} left={left} />
         {monitoring && <ExamMonitoringIndicator contest={contest} />}
       </div>
     );
   }
   return (
-    <div className={styles.clock} data-exam-tour={variant === "bar" ? undefined : variant === "sidebar" ? undefined : "clock"} data-variant={variant}>
+    <div className={styles.clock} data-exam-tour={variant === "sidebar" ? undefined : "clock"} data-variant={variant}>
       <time className={styles.clockValue} data-state={ended ? "ended" : isCountdownToStart ? "before" : "running"}>
         {value}
       </time>
@@ -123,7 +109,7 @@ export function ExamClock({ contest, preview, variant = "widget" }: ClockProps) 
   );
 }
 
-type ActionProps = Pick<Props, "contest" | "preview" | "onSolveRoute" | "onPrimary"> & { variant?: "sidebar" | "bar" };
+type ActionProps = Pick<Props, "contest" | "preview" | "onSolveRoute" | "onPrimary"> & { variant?: "sidebar" | "bar" | "compact" };
 
 const ENTRY = { start: "start", resume: "resume", answer: "backToAnswering", restart: "rejoin" } as const;
 
@@ -145,22 +131,14 @@ export function StudentExamAction({ contest, preview, onSolveRoute, onPrimary, v
     : action.kind === "attendance"
       ? t("studentDashboard.attendance." + (action.purpose === "check_in" ? "checkIn" : "checkOut"))
       : t("studentDashboard.actions." + ENTRY[action.kind]);
-  return (
-    <button
-      type="button"
-      className={variant === "bar" ? styles.barAction : styles.action}
-      data-exam-tour={action.kind === "handIn" && variant === "sidebar" ? "hand-in" : undefined}
-      disabled={action.kind === "handIn" && (!handIn.available || handIn.submitting)}
-      onClick={() => {
-        if (drawer.open) drawer.close();
-        if (action.kind === "handIn") handIn.open();
-        else onPrimary(action);
-      }}
-    >
-      <span>{label}</span>
-      {variant === "sidebar" && <ArrowRight size={16} aria-hidden="true" />}
-    </button>
-  );
+  if (variant === "compact" && action.kind !== "handIn") return null;
+  return <ExamAction variant={variant} title={contest.name} label={label} handIn={action.kind === "handIn"}
+    disabled={action.kind === "handIn" && (!handIn.available || handIn.submitting)}
+    onClick={() => {
+      if (drawer.open) drawer.close();
+      if (action.kind === "handIn") handIn.open();
+      else onPrimary(action);
+    }} />;
 }
 
 export function StudentExamTool({ icon, label, onClick }: { icon: ReactNode; label: string; onClick: () => void }) {
@@ -182,13 +160,14 @@ export function StudentExamSidebar(props: Props) {
   return (
     <div className={styles.sidebar} data-collapsed={collapsed || undefined}>
       {collapsed ? (
-        canLeave && (
-          <div className={styles.collapsedHead}>
+        <div className={styles.collapsedHead}>
+          {canLeave && (
             <button type="button" className={styles.backIcon} aria-label={backLabel} title={backLabel} onClick={onLeave}>
               <ArrowLeft size={16} aria-hidden="true" />
             </button>
-          </div>
-        )
+          )}
+          {onSolveRoute && <StudentExamAction {...props} variant="compact" />}
+        </div>
       ) : (
         <div className={styles.cover}>
           {canLeave && (

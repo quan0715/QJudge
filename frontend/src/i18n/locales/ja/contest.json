@@ -1,6 +1,40 @@
 {
   "studentWorkspace": {
+    "saveFailed": "保存できませんでした",
+    "retry": "再試行",
+    "questions": "問題",
+    "answered": "解答済み {{count}} / {{total}}",
+    "passed": "合格 {{count}} / {{total}}",
+    "question": "第 {{label}} 問",
+    "points": "{{points}} 点",
+    "answer": "解答",
+    "deadline": "{{time}} 終了",
+    "handIn": {
+      "notSubmitted": "未提出",
+      "judging": "採点中",
+      "rejected": "提出済み・未合格",
+      "title": "試験を提出",
+      "unanswered": "未解答",
+      "marked": "見直し",
+      "cancel": "解答に戻る",
+      "confirm": "提出する",
+      "failed": "提出できませんでした",
+      "submitting": "提出中…"
+    },
+    "invalidAnswer": "解答を確認してください",
     "editorTools": {
+      "formulaEdit": "数式を編集",
+      "formulaContent": "数式",
+      "formulaNew": "数式を追加",
+      "formulaHelp": "数式テンプレート",
+      "fraction": "分数",
+      "root": "平方根",
+      "power": "累乗",
+      "subscript": "下付き文字",
+      "done": "完了",
+      "remove": "数式を削除",
+      "cancel": "キャンセル",
+      "toolbar": "解答ツール",
       "text": "段落",
       "textHint": "新しい段落で説明を続ける",
       "code": "コードブロック",
@@ -184,6 +218,7 @@
     "noMatch": "該当する受験者はいません"
   },
   "individual": {
+    "submitRule": "開始後の制限時間は {{minutes}} 分です。時間切れになると自動提出されます。",
     "duration": "1人あたり{{minutes}}分",
     "horizon": " · 最終終了時刻 {{time}}",
     "opens": "受験開始",
@@ -2658,7 +2693,7 @@
       "navHint": "問題を切り替え、解答状況を確認できます。",
       "answer": "解答欄",
       "answerHint": "問題を読み、解答を選択または入力します。",
-      "codingHint": "「テスト」はサンプルと自作のテストケースで実行するだけで、採点されません。「提出」でこの問題のコードを採点に送ります。試験は続きます。",
+      "codingHint": "「実行」は端末で入力でき、「テスト」はサンプルと自作ケースを確認します。どちらも採点されません。「提出」でこの問題だけを採点し、試験は続きます。",
       "tools": "提出",
       "toolsHint": "解答が終わったら、提出して確認します。"
     },

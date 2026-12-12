@@ -77,3 +77,8 @@
     cursor: default;
   }
 }
+
+.button[data-accent="true"] {
+  --qj-button: var(--qj-brand);
+  --qj-button-hover: color-mix(in srgb, var(--qj-brand) 88%, black);
+}

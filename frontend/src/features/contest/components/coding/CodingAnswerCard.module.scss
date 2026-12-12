@@ -24,16 +24,6 @@ $mono: "IBM Plex Mono", ui-monospace, monospace;
 .run:enabled svg { color: var(--qj-success); }
 .stop:enabled svg { color: var(--qj-danger); }
 
-.submit:not(:disabled) {
-  background: var(--qj-brand);
-  color: var(--qj-on-button);
-  font-weight: 500;
-
-  &:hover {
-    background: color-mix(in srgb, var(--qj-brand) 88%, black);
-  }
-}
-
 .split {
   flex: 1;
   min-height: 0;
@@ -54,18 +44,13 @@ $mono: "IBM Plex Mono", ui-monospace, monospace;
   }
 }
 
-.limits {
-  display: flex;
+.limits[data-inset] {
   flex-wrap: wrap;
-  flex: none;
   align-items: center;
-  box-sizing: content-box;
-  min-height: var(--qj-bar);
-  padding-inline: 24px;
-  border-bottom: 1px solid var(--qj-border);
+  padding-inline: var(--qj-panel-inset);
   gap: 4px 16px;
   line-height: 20px;
-  color: var(--qj-text-muted);
+  color: var(--qj-text-secondary);
   font-size: 13px;
 }
 
@@ -75,7 +60,7 @@ $mono: "IBM Plex Mono", ui-monospace, monospace;
 
 .sectionLabel {
   margin: 0 0 6px;
-  color: var(--qj-text-muted);
+  color: var(--qj-text-secondary);
   font-size: 12px;
   font-weight: 400;
   line-height: 18px;
@@ -128,10 +113,6 @@ $mono: "IBM Plex Mono", ui-monospace, monospace;
   border-inline-start: 1px solid var(--qj-border);
 }
 
-.codeTitle {
-  padding-inline-start: 24px;
-}
-
 .work {
   flex: 1;
   min-height: 0;
@@ -153,22 +134,21 @@ $mono: "IBM Plex Mono", ui-monospace, monospace;
 /* Narrow: the statement stacks over the editor and the separators go; each part keeps its natural height. */
 @container exam-card (max-width: 760px) {
   .split {
+    --stacked: 1;
     display: block;
     overflow: auto;
 
-    [role="separator"] {
-      display: none;
-    }
+    --qj-split-handle: none;
   }
 
   .right {
-    min-height: 70vh;
+    min-height: 80dvh;
     border-inline-start: 0;
     border-top: 1px solid var(--qj-border);
   }
 
-  .editorPane {
-    flex: 1;
+  .work[data-orientation="vertical"] {
+    grid-template-rows: minmax(40dvh, 1fr) max(16rem, 35dvh);
   }
 
   .editor {
@@ -177,10 +157,6 @@ $mono: "IBM Plex Mono", ui-monospace, monospace;
 }
 
 @media (max-width: 672px) {
-  .limits {
-    padding-inline: 20px;
-  }
-
   .heading {
     font-size: 20px;
   }
@@ -188,9 +164,4 @@ $mono: "IBM Plex Mono", ui-monospace, monospace;
   .statement {
     padding: 16px 20px 20px;
   }
-}
-
-.railSubmit:enabled {
-  --qj-button: var(--qj-brand);
-  --qj-button-hover: color-mix(in srgb, var(--qj-brand) 88%, black);
 }

@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useSyncExternalStore } from "react";
 import { useTheme } from "@/shared/ui/theme/ThemeContext";
 import {
   useContentLanguage,
@@ -29,6 +29,14 @@ let globalLoadedForUserId: number | null = null;
 let globalPreferencesCache: PreferencesFormState | null = null;
 let globalLoadPromise: Promise<PreferencesFormState | null> | null = null;
 let globalPreferencesMutationEpoch = 0;
+const listeners = new Set<() => void>();
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => { listeners.delete(listener); };
+}
+function notifyPreferences() {
+  listeners.forEach(listener => listener());
+}
 
 export const __resetUserPreferencesCacheForTests = () => {
   globalLoadedForUserId = null;
@@ -77,7 +85,9 @@ export const useUserPreferences = (): UseUserPreferencesReturn => {
   const { preference, setPreference, theme } = useTheme();
   const { setContentLanguage, contentLanguage } = useContentLanguage();
 
-  const [preferences, setPreferences] = useState<PreferencesFormState | null>(null);
+  const preferences = useSyncExternalStore(subscribe, () =>
+    globalLoadedForUserId === (user?.id ?? null) ? globalPreferencesCache : null,
+  );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<Error | null>(null);
 
@@ -94,7 +104,7 @@ export const useUserPreferences = (): UseUserPreferencesReturn => {
 
   const applyPreferencesToState = useCallback(
     (nextPreferences: PreferencesFormState) => {
-      setPreferences(nextPreferences);
+      notifyPreferences();
       // Sync backend preference into ThemeContext (single source of truth)
       setPreference(nextPreferences.preferred_theme);
       setContentLanguage(nextPreferences.preferred_language as ContentLanguage);
@@ -115,10 +125,10 @@ export const useUserPreferences = (): UseUserPreferencesReturn => {
       }),
       ...patch,
     };
-    if (user && (patch.preferred_language !== undefined || patch.preferred_theme !== undefined)) {
+    if (user) {
       globalLoadedForUserId = user.id;
     }
-    setPreferences(globalPreferencesCache);
+    notifyPreferences();
   }, [contentLanguage, preference, user]);
 
   const syncAuthUserProfile = useCallback(
@@ -138,7 +148,7 @@ export const useUserPreferences = (): UseUserPreferencesReturn => {
       globalLoadedForUserId = null;
       globalPreferencesCache = null;
       globalLoadPromise = null;
-      setPreferences(null);
+      notifyPreferences();
       return;
     }
 
@@ -151,7 +161,6 @@ export const useUserPreferences = (): UseUserPreferencesReturn => {
 
     // Fast path: reuse cached preferences for this user.
     if (globalLoadedForUserId === user.id && globalPreferencesCache) {
-      setPreferences(globalPreferencesCache);
       setLoading(false);
       setError(null);
       return;
@@ -264,7 +273,8 @@ export const useUserPreferences = (): UseUserPreferencesReturn => {
         localStorage.setItem("editorTabSize", String(settings.tabSize));
       }
 
-      updateCache(updates);
+      globalPreferencesMutationEpoch += 1;
+      updateCache(updates, true);
 
       if (user) {
         try {

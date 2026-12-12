@@ -1,9 +1,7 @@
-import { ExamRailActions } from "../workspace/ExamRailActions";
-import { Chemistry, PlayFilled, SendAlt, StopFilled } from "@carbon/icons-react";
-import { Button, ConfirmDialog, PanelBar, PanelBarMeta, PanelBarTitle, SplitView, Tooltip, ToolbarSegment, ToolbarSpacer } from "@/shared/ui/kit";
+import { CodingActions } from "./CodingActions";
+import { ConfirmDialog, PanelBar, PanelBarMeta, PanelBarTitle, SplitView, ToolbarSpacer } from "@/shared/ui/kit";
 import { useToast } from "@/shared/contexts/ToastContext";
 import { CodingOutputPane } from "./CodingOutputPane";
-import { createPortal } from "react-dom";
 import { ExamRailTarget } from "../workspace/examRailTarget";
 import { useContext, useEffect, useState, type ReactNode } from "react";
 import type { CodingProblemDetail } from "@/core/entities/problem.entity";
@@ -39,17 +37,10 @@ function Session(props: Props & { userId: string | null }) {
   const { problem, problemLabel, points, disableCopy, testOnly, onAccepted, submissionDisabled } = props;
   const solver = useProblemSolver(props);
   const terminal = useProgramTerminal(problem.id, props.contestId, submissionDisabled);
-  const runLabel = t(terminal.active ? "studentWorkspace.coding.terminal.stop" : "studentWorkspace.coding.terminal.run");
   const run = () => {
     solver.setResultMode("terminal");
     if (terminal.active) terminal.stop();
     else terminal.start(solver.language, solver.code);
-  };
-  const RunIcon = terminal.active ? StopFilled : PlayFilled;
-  const runProps = {
-    disabled: !terminal.active && (submissionDisabled || !solver.code.trim()),
-    onClick: run,
-    className: terminal.active ? styles.stop : styles.run,
   };
   const [confirm, setConfirm] = useState(false);
   const { showToast } = useToast();
@@ -67,55 +58,11 @@ function Session(props: Props & { userId: string | null }) {
     if (!submissionDisabled && !testOnly) void solver.submit();
   };
   const rail = useContext(ExamRailTarget);
-  const submitLabel = t("studentWorkspace.coding.submit", "繳交");
-  const testLabel = t("studentWorkspace.coding.test", "測試");
-  const submitProps = {
-    disabled: submissionDisabled || solver.submitting,
-    onClick: () => (solver.hasPendingSubmission ? setConfirm(true) : submit()),
-  };
-  const testProps = {
-    disabled: submissionDisabled || solver.testRunning,
-    onClick: () => void solver.runTest(),
-  };
-  const actions = rail ? createPortal(
-    <ExamRailActions label={problemLabel} title={problem.title}>
-      {!testOnly && (
-        <Tooltip side="left" label={t("studentWorkspace.coding.submitProblem", "繳交 {{label}} 題", { label: problemLabel })}>
-          <Button kind="primary" className={styles.railSubmit} {...submitProps} aria-label={submitLabel}>
-            <SendAlt size={18} aria-hidden="true" />
-          </Button>
-        </Tooltip>
-      )}
-      <Tooltip side="left" label={runLabel}>
-        <Button kind="ghost" {...runProps} aria-label={runLabel}>
-          <RunIcon size={18} aria-hidden="true" />
-        </Button>
-      </Tooltip>
-      <Tooltip side="left" label={t("studentWorkspace.coding.testProblem", "測試 {{label}} 題", { label: problemLabel })}>
-        <Button kind="ghost" {...testProps} aria-label={testLabel}>
-          <Chemistry size={18} aria-hidden="true" />
-        </Button>
-      </Tooltip>
-    </ExamRailActions>,
-    rail,
-  ) : (
-    <>
-      <ToolbarSegment {...runProps}>
-        <RunIcon size={16} aria-hidden="true" />
-        {runLabel}
-      </ToolbarSegment>
-      <ToolbarSegment {...testProps}>
-        <Chemistry size={16} aria-hidden="true" />
-        {testLabel}
-      </ToolbarSegment>
-      {!testOnly && (
-        <ToolbarSegment className={styles.submit} {...submitProps}>
-          <SendAlt size={16} aria-hidden="true" />
-          {submitLabel}
-        </ToolbarSegment>
-      )}
-    </>
-  );
+  const actions = <CodingActions rail={rail} problemLabel={problemLabel} title={problem.title} testOnly={testOnly}
+    active={terminal.active} run={run} runDisabled={!terminal.active && (submissionDisabled || !solver.code.trim())}
+    submitDisabled={submissionDisabled || solver.submitting}
+    submit={() => (solver.hasPendingSubmission ? setConfirm(true) : submit())}
+    testDisabled={submissionDisabled || solver.testRunning} test={() => void solver.runTest()} />;
   const language = solver.languageOptions.find((option) => option.id === solver.language)?.label;
   return (
     <>
@@ -123,6 +70,7 @@ function Session(props: Props & { userId: string | null }) {
       <SplitView
         className={styles.split}
         label={t("studentWorkspace.resizeStatement", "調整題目區寬度")}
+        defaultRatio={0.42}
         storageKey="edu_exam_statement_split"
         start={
           <section className={styles.statementPane}>
@@ -133,8 +81,8 @@ function Session(props: Props & { userId: string | null }) {
         end={
           /* On phones the editor bar also holds the actions. */
           <section className={styles.right}>
-            <PanelBar>
-              <PanelBarTitle className={styles.codeTitle}>{t("studentWorkspace.coding.code", "程式碼編輯器")}</PanelBarTitle>
+            <PanelBar inset="content">
+              <PanelBarTitle>{t("studentWorkspace.coding.code", "程式碼編輯器")}</PanelBarTitle>
               {language && <PanelBarMeta>{language}</PanelBarMeta>}
               <ToolbarSpacer />
               {actions}

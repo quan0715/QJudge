@@ -1,8 +1,9 @@
+import { codingAnswerState } from "../../domain/studentAnswerState";
 import { useLayoutEffect, useRef } from "react";
 import { StatusIndicator, Tooltip } from "@/shared/ui/kit";
 import { plainPromptPreview } from "../../domain/plainPromptPreview";
 import { useTranslation } from "react-i18next";
-import { FlagFilled } from "@carbon/icons-react";
+import { FlagFilled, WarningFilled } from "@carbon/icons-react";
 import { useQuestionTypeLabel } from "@/shared/ui/questionType";
 import type { ContestRuntimeNavigatorState } from "../../contexts/contestRuntimeNavigatorStore";
 import { buildPaperQuestionLabels } from "../../domain/paperQuestionLabels";
@@ -24,7 +25,7 @@ type Row = {
 export function StudentQuestionList({ navigator, collapsed }: { navigator: ContestRuntimeNavigatorState; collapsed: boolean }) {
   const { t } = useTranslation("contest");
   const typeLabel = useQuestionTypeLabel();
-  const { items, activeIndex, answeredIds, markedIds, judgeStatuses } = navigator;
+  const { items, activeIndex, answeredIds, markedIds } = navigator;
   const current = useRef<HTMLButtonElement>(null);
   const activeId = items[activeIndex]?.data.id;
   useLayoutEffect(() => {
@@ -35,18 +36,15 @@ export function StudentQuestionList({ navigator, collapsed }: { navigator: Conte
   const rows: Row[] = items.map((item, index) => {
     const { id } = item.data;
     const coding = item.kind === "coding";
-    const judge = coding ? judgeStatuses?.[item.data.problemId] : undefined;
-    const answered = answeredIds.has(id) || (coding && (judge === "accepted" || item.data.userStatus === "AC"));
-    const verdict = coding ? navigator.judgeVerdicts?.[item.data.problemId] ?? item.data.userStatus : undefined;
-    const judging = judge === "judging" || (!judge && (verdict === "pending" || verdict === "judging"));
+    const progress = coding ? codingAnswerState(item.data, navigator) : undefined;
     return {
       id,
       coding,
-      answered,
-      judging,
+      answered: progress?.accepted ?? answeredIds.has(id),
+      judging: progress?.judging ?? false,
       marked: Boolean(markedIds?.has(id)),
-      rejected: judge === "rejected",
-      verdict: verdict && verdict !== "NS" && verdict !== "AC" && !judging ? verdict : undefined,
+      rejected: progress?.rejected ?? false,
+      verdict: progress?.verdict,
       label: (coding ? item.data.label : labels.get(id)?.label) || String(index + 1),
       preview: coding ? undefined : plainPromptPreview(item.data.prompt ?? ""),
       title: coding ? item.data.title : typeLabel(item.data.questionType),
@@ -67,11 +65,12 @@ export function StudentQuestionList({ navigator, collapsed }: { navigator: Conte
       )}
       <div className={styles.rows}>
         {rows.map((row, index) => {
+          const unsaved = navigator.unsavedIds?.has(row.id);
           const state = row.judging ? t("studentWorkspace.coding.judging", "評測中")
             : row.answered ? (row.coding ? "AC" : t("workspace.status.answered"))
             : row.verdict ?? (row.rejected ? t("workspace.status.attempted")
               : row.coding ? t("workspace.status.notSubmitted") : t("workspace.status.unanswered"));
-          const description = [row.title, row.preview, state, row.marked && t("workspace.status.marked")].filter(Boolean).join(" · ");
+          const description = [row.title, row.preview, state, unsaved && t("studentWorkspace.saveFailed"), row.marked && t("workspace.status.marked")].filter(Boolean).join(" · ");
           const button = (
             <button
               type="button"
@@ -89,7 +88,8 @@ export function StudentQuestionList({ navigator, collapsed }: { navigator: Conte
               {collapsed ? (
                 <span className={styles.corner} aria-hidden="true">
                   {row.marked && <StatusIndicator iconOnly tone="warning" icon={FlagFilled} />}
-                  {row.judging ? <StatusIndicator iconOnly tone="accent" />
+                  {unsaved ? <StatusIndicator iconOnly tone="danger" icon={WarningFilled} />
+                    : row.judging ? <StatusIndicator iconOnly tone="accent" />
                     : row.answered ? <StatusIndicator iconOnly tone="success" />
                     : row.verdict || row.rejected ? <StatusIndicator iconOnly tone="danger" />
                     : null}
@@ -104,7 +104,11 @@ export function StudentQuestionList({ navigator, collapsed }: { navigator: Conte
                       </>
                     ) : row.title}
                   </span>
-                  <RowStatus row={row} markedLabel={t("workspace.status.marked")} answeredLabel={t("workspace.status.answered")} />
+                  <span className={styles.status}>
+                    {row.marked && <StatusIndicator iconOnly tone="warning" icon={FlagFilled}>{t("workspace.status.marked")}</StatusIndicator>}
+                    {unsaved && <StatusIndicator iconOnly tone="danger" icon={WarningFilled}>{t("studentWorkspace.saveFailed")}</StatusIndicator>}
+                    <RowStatus row={row} answeredLabel={t("workspace.status.answered")} />
+                  </span>
                 </>
               )}
             </button>
@@ -116,9 +120,8 @@ export function StudentQuestionList({ navigator, collapsed }: { navigator: Conte
   );
 }
 
-function RowStatus({ row, markedLabel, answeredLabel }: { row: Row; markedLabel: string; answeredLabel: string }) {
+function RowStatus({ row, answeredLabel }: { row: Row; answeredLabel: string }) {
   const { t } = useTranslation("contest");
-  if (row.marked) return <StatusIndicator iconOnly tone="warning" icon={FlagFilled}>{markedLabel}</StatusIndicator>;
   if (!row.coding) {
     return (
       <StatusIndicator iconOnly tone={row.answered ? "success" : "neutral"}>

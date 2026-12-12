@@ -29,7 +29,7 @@ $mono: "IBM Plex Mono", ui-monospace, monospace;
   padding: 0;
   border: 0;
   background: none;
-  color: var(--qj-text-muted);
+  color: var(--qj-text-secondary);
   font: inherit;
   font-size: 12px;
   font-weight: 500;
@@ -138,7 +138,7 @@ h2.dockedTitle {
     font-family: var(--qj-font);
     font-size: 14px;
     letter-spacing: 0;
-    color: var(--qj-text-muted);
+    color: var(--qj-text-secondary);
   }
 
   .clock[data-variant="bar"] & {
@@ -147,7 +147,7 @@ h2.dockedTitle {
 }
 
 .clockDeadline {
-  color: var(--qj-text-muted);
+  color: var(--qj-text-secondary);
   font-size: 13px;
   white-space: nowrap;
 }
@@ -247,7 +247,7 @@ h2.dockedTitle {
   }
 
   &:disabled {
-    color: var(--qj-text-muted);
+    color: var(--qj-text-secondary);
     border-color: var(--qj-border);
     cursor: not-allowed;
   }
@@ -274,7 +274,7 @@ h2.dockedTitle {
   cursor: pointer;
 
   &:disabled {
-    color: var(--qj-text-muted);
+    color: var(--qj-text-secondary);
     cursor: not-allowed;
   }
 
@@ -302,7 +302,7 @@ h2.dockedTitle {
   border: 0;
   border-radius: var(--qj-radius-sm);
   background: none;
-  color: var(--qj-text-muted);
+  color: var(--qj-text-secondary);
   cursor: pointer;
 
   &:hover {

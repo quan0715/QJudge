@@ -24,3 +24,13 @@ it('moves the writing tools between the rail and editor and clears them in read-
   expect(within(view.container).queryByRole('button')).toBeNull();
   expect(onChange).not.toHaveBeenCalled();
 });
+
+it("updates translated editor labels without recreating the document or saving", () => {
+  const onChange = vi.fn();
+  const view = render(<OpenAnswerDocumentEditor onChange={onChange} placeholder="輸入" ariaLabel="作答" />);
+  const field = view.getByRole("textbox", { name: "作答" });
+  view.rerender(<OpenAnswerDocumentEditor onChange={onChange} placeholder="Write" ariaLabel="Answer" />);
+  expect(view.getByRole("textbox", { name: "Answer" })).toBe(field);
+  expect(field.querySelector("p")).toHaveAttribute("data-placeholder", "Write");
+  expect(onChange).not.toHaveBeenCalled();
+});

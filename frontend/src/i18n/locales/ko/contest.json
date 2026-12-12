@@ -1,6 +1,40 @@
 {
   "studentWorkspace": {
+    "saveFailed": "저장 실패",
+    "retry": "다시 시도",
+    "questions": "문제",
+    "answered": "답변 완료 {{count}} / {{total}}",
+    "passed": "통과 {{count}} / {{total}}",
+    "question": "{{label}}번 문제",
+    "points": "{{points}}점",
+    "answer": "답안",
+    "deadline": "{{time}} 마감",
+    "handIn": {
+      "notSubmitted": "미제출",
+      "judging": "채점 중",
+      "rejected": "제출됨 · 미통과",
+      "title": "시험 제출",
+      "unanswered": "미응답",
+      "marked": "검토 표시",
+      "cancel": "답안으로 돌아가기",
+      "confirm": "제출 확인",
+      "failed": "제출 실패",
+      "submitting": "제출 중…"
+    },
+    "invalidAnswer": "답안을 확인해 주세요",
     "editorTools": {
+      "formulaEdit": "수식 편집",
+      "formulaContent": "수식",
+      "formulaNew": "수식 추가",
+      "formulaHelp": "수식 서식",
+      "fraction": "분수",
+      "root": "제곱근",
+      "power": "거듭제곱",
+      "subscript": "아래 첨자",
+      "done": "완료",
+      "remove": "수식 삭제",
+      "cancel": "취소",
+      "toolbar": "답안 도구",
       "text": "문단",
       "textHint": "새 문단에서 설명 이어 쓰기",
       "code": "코드 블록",
@@ -184,6 +218,7 @@
     "noMatch": "일치하는 응시자가 없습니다"
   },
   "individual": {
+    "submitRule": "시작하면 {{minutes}}분 동안 응시할 수 있습니다. 시간이 끝나면 답안이 자동 제출됩니다.",
     "duration": "개인별 {{minutes}}분",
     "horizon": " · 최종 종료 {{time}}",
     "opens": "응시 시작",
@@ -2658,7 +2693,7 @@
       "navHint": "문항을 이동하고 답안 진행 상황을 확인하세요.",
       "answer": "답안 영역",
       "answerHint": "문제를 읽고 답을 선택하거나 입력하세요.",
-      "codingHint": "테스트는 예제와 직접 작성한 테스트 케이스만 실행하며 점수에 반영되지 않습니다. 제출을 누르면 이 문제만 채점하며 시험은 계속됩니다.",
+      "codingHint": "실행은 터미널에서 입력을 받으며 테스트는 예제와 직접 만든 케이스를 확인합니다. 둘 다 채점하지 않습니다. 제출은 이 문제만 채점하며 시험은 계속됩니다.",
       "tools": "시험 제출",
       "toolsHint": "답안을 작성한 뒤 제출하고 확인하세요."
     },

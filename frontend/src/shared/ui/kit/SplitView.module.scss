@@ -11,6 +11,7 @@
 
 /* The grip straddles the rule between the sides; a 2px line shows where it will drag from. */
 .handle {
+  display: var(--qj-split-handle, block);
   position: absolute;
   z-index: 2;
   touch-action: none;

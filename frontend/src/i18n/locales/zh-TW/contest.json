@@ -1,6 +1,19 @@
 {
   "studentWorkspace": {
+    "invalidAnswer": "答案無法儲存，請檢查內容",
     "editorTools": {
+      "formulaEdit": "編輯公式",
+      "formulaContent": "公式內容",
+      "formulaNew": "新增公式",
+      "formulaHelp": "公式輔助",
+      "fraction": "分式",
+      "root": "根號",
+      "power": "次方",
+      "subscript": "下標",
+      "done": "完成",
+      "remove": "移除公式",
+      "cancel": "取消",
+      "toolbar": "作答工具列",
       "text": "文字段落",
       "textHint": "另起一段，接續說明",
       "code": "程式碼區塊",
@@ -20,6 +33,9 @@
     "passed": "{{count}} / {{total}} 已通過",
     "questions": "題目",
     "handIn": {
+      "notSubmitted": "未提交",
+      "judging": "評測中",
+      "rejected": "已提交，未通過",
       "title": "交卷",
       "unanswered": "未答",
       "marked": "標記",
@@ -2674,7 +2690,7 @@
       "navHint": "從題目列表切換題目，也能查看作答進度。",
       "answer": "作答區",
       "answerHint": "閱讀題目並選擇或填寫答案。",
-      "codingHint": "「測試」只執行範例和自訂測資，不計分。按「繳交」才會把這一題送去正式評測計分，考試仍會繼續。",
+      "codingHint": "「執行」可在終端機互動輸入。「測試」只跑範例和自訂測資，兩者都不計分。「繳交」只評分本題，整份考試會繼續。",
       "tools": "交卷",
       "toolsHint": "完成作答後，按交卷並確認送出。"
     },
