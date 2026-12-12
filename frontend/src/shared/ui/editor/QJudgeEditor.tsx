@@ -1,7 +1,7 @@
 import React, { useRef, useCallback, useEffect } from "react";
 import Editor, { type EditorProps, type OnMount } from "@monaco-editor/react";
 import type * as Monaco from "monaco-editor";
-import { useEditorTheme } from "./useEditorTheme";
+import { editorFontFamily, useEditorTheme } from "./useEditorTheme";
 
 export interface QJudgeEditorProps extends Omit<EditorProps, "onChange" | "theme"> {
   onChange?: (value: string) => void;
@@ -84,7 +84,7 @@ export const QJudgeEditor: React.FC<QJudgeEditorProps> = ({
     scrollBeyondLastLine: false,
     automaticLayout: true,
     fontLigatures: false,
-    fontFamily: "'JetBrains Mono NL', 'SF Mono', 'Menlo', 'Consolas', monospace",
+    fontFamily: editorFontFamily,
     fontWeight: "400",
     cursorBlinking: "smooth",
     cursorSmoothCaretAnimation: "on",

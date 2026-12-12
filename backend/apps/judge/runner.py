@@ -40,6 +40,15 @@ def main():
     signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGCHLD})
     os.umask(0o022)
     devnull = os.open(os.devnull, os.O_RDWR)
+    if config.get("interactive"):
+        # This second exec owns a PTY, after a build-only exec has finished.
+        # Waiting for input costs wall time, not the program's CPU allowance.
+        reset(devnull)
+        pid = spawn(config["run"], (0, 1, 2), RUN_DIR, uid=SANDBOX_UID,
+                    limits={resource.RLIMIT_FSIZE: OUTPUT_LIMIT})
+        status, _, exceeded = supervise(pid, config["seconds"], config["time_limit"])
+        clean_up()
+        sys.exit(124 if exceeded else int(exit_code(status) != 0))
     if build(config, stdin, devnull):
         for _ in range(config["cases"]):
             run_case(config, stdin, devnull)

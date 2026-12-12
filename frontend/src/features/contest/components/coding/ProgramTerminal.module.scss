@@ -1,0 +1,52 @@
+.terminal {
+  box-sizing: border-box;
+  height: 100%;
+  overflow: auto;
+  padding: var(--qj-space-4);
+  background: var(--qj-surface);
+  color: var(--qj-text);
+  caret-color: var(--qj-focus);
+  line-height: max(20px, 1.4em);
+  letter-spacing: 0.3px;
+  font-variant-ligatures: none;
+
+  &[data-running] { cursor: text; }
+
+  pre, .prompt > span {
+    margin: 0;
+    font: inherit;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+}
+
+.prompt {
+  display: flex;
+  align-items: flex-end;
+
+  > span { min-width: 0; }
+
+  &:focus-within { background: var(--qj-surface-hover); }
+}
+
+.line {
+  flex: 1 0 4ch;
+
+  > span {
+    height: 1lh;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+
+    &:focus-within { outline: none; }
+  }
+
+  input { letter-spacing: inherit; }
+}
+
+.status {
+  margin-top: var(--qj-space-2);
+  color: var(--qj-text-secondary);
+}

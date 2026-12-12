@@ -51,6 +51,22 @@
     "resizeStatement": "Resize the question pane",
     "resizeOutput": "Resize the test pane",
     "coding": {
+      "terminal": {
+        "title": "Terminal",
+        "run": "Run",
+        "stop": "Stop",
+        "input": "Program input",
+        "queued": "Queued…",
+        "compiling": "Compiling…",
+        "finished": "Program finished",
+        "stopped": "Stopped",
+        "expired": "Session expired. Run again.",
+        "CE": "Compilation error",
+        "RE": "Runtime error",
+        "TLE": "Time limit exceeded",
+        "OLE": "Output limit exceeded",
+        "SE": "Session interrupted. Run again."
+      },
       "comparison": "Output comparison",
       "sampleCase": "Sample {{index}}",
       "customCase": "Custom {{index}}",

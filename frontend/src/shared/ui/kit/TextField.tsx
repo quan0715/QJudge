@@ -24,6 +24,7 @@ export function FieldFrame({ id, label, hideLabel, error, errorId, className, ch
 }
 
 type TextInputProps = Omit<InputHTMLAttributes<HTMLInputElement>, "size"> & {
+  ref?: Ref<HTMLInputElement>;
   label: string;
   hideLabel?: boolean;
   error?: string;
