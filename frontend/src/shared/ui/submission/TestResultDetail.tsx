@@ -24,6 +24,8 @@ export interface TestResultDetailProps {
   variant?: "panel" | "modal" | "inline";
   /** 是否顯示 Diff 比對 */
   showDiff?: boolean;
+  /** Keep mismatches visible in short solver panes. */
+  diffFirst?: boolean;
   /** 關閉事件（panel/modal 模式） */
   onClose?: () => void;
   /** 額外的 className */
@@ -39,6 +41,7 @@ export const TestResultDetail: React.FC<TestResultDetailProps> = ({
   index,
   variant = "panel",
   showDiff = true,
+  diffFirst = false,
   onClose,
   className,
 }) => {
@@ -106,6 +109,10 @@ export const TestResultDetail: React.FC<TestResultDetailProps> = ({
           </IconButton>
         )}
       </div>
+
+      {diffFirst && hasDiff && !isHidden && (
+        <TestResultDiff actual={output} expected={expectedOutput} />
+      )}
 
       {/* Stats */}
       <div className={styles.stats}>
@@ -190,7 +197,7 @@ export const TestResultDetail: React.FC<TestResultDetailProps> = ({
         )}
 
         {/* Diff */}
-        {hasDiff && !isHidden && (
+        {!diffFirst && hasDiff && !isHidden && (
           <Tile className={styles.section}>
             <h4 className={styles.sectionTitle}>Diff Comparison</h4>
             <TestResultDiff

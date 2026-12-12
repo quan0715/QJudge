@@ -62,7 +62,7 @@ function replay(problemId: string, op: Operator, startedAt: number, custom?: Jud
   const results = cases.map(({input, expectedOutput, actualOutput}, i) => {
     const isHidden = !custom && i >= publicCount;
     const passed = actualOutput === expectedOutput.trim();
-    return { id: String(i + 1), passed, isHidden, status: passed ? "AC" : "WA",
+    return { id: String(i + 1), passed, isHidden, executionTime: actual.ms[i], memoryUsage: op === "+" ? 1344 : 1360, status: passed ? "AC" : "WA",
       ...(!isHidden && { input, expectedOutput, actualOutput }) };
   });
   const passed = results.filter(row => row.passed).length;
@@ -79,11 +79,11 @@ function replay(problemId: string, op: Operator, startedAt: number, custom?: Jud
     language: "cpp", code, status, score: status === "AC" ? 25 : 0,
     exec_time: Math.max(...actual.ms), total_test_cases: total,
     results: results.map((row, i) => ({
-      id: row.id, status: row.status, is_hidden: row.isHidden, exec_time: actual.ms[i],
+      id: row.id, status: row.status, is_hidden: row.isHidden, exec_time: actual.ms[i], memory_usage: row.memoryUsage,
       input: row.input, output: row.actualOutput, expected_output: row.expectedOutput,
     })),
   });
-  return { ...base, type: "submit", result: { type: "submit", status, cases: results, passed, total, submissionId: key } };
+  return { ...base, type: "submit", result: { type: "submit", status, score: status === "AC" ? 25 : 0, cases: results, passed, total, submissionId: key } };
 }
 
 const now = Date.now();

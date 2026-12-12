@@ -66,6 +66,27 @@ it("does not show the previous account's draft", () => {
 it("disables copying when proctored", () => {
   render(<CodingAnswerCard {...props} disableCopy />); expect(fireEvent.copy(screen.getByText("Sort numbers"))).toBe(false);
 });
+it("opens the first failure with its diff and keeps hidden data out of the details", () => {
+  state.result = {
+    type: "submit", status: "WA", passed: 1, total: 3,
+    cases: [
+      { id: "a", passed: true, status: "AC" },
+      { id: "b", passed: false, status: "WA", input: "5 3", expectedOutput: "2", actualOutput: "8" },
+      { id: "c", passed: false, status: "WA", isHidden: true, input: "secret", actualOutput: "secret", expectedOutput: "secret" },
+    ],
+  };
+  render(<CodingAnswerCard {...props} />);
+  fireEvent.click(screen.getByRole("tab", { name: "結果" }));
+  expect(screen.getByRole("button", { name: /#2 WA/ })).toHaveAttribute("aria-pressed", "true");
+  expect(screen.getByText("Expected")).toBeVisible();
+  expect(screen.getByText("Actual")).toBeVisible();
+  expect(screen.getByText("5 3")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: /#3 WA/ }));
+  expect(screen.queryByText("Expected")).toBeNull();
+  expect(screen.queryByText("secret")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "查看提交紀錄" }));
+  expect(screen.getByText("Records")).toBeVisible();
+});
 it("runs samples and shows the result tab", () => {
   render(<CodingAnswerCard {...props} />); fireEvent.click(screen.getByRole("button", {name:"測試"}));
   expect(state.execute).toHaveBeenCalledWith("test"); expect(screen.getByRole("tab", {name:"結果",selected:true})).toBeVisible();
