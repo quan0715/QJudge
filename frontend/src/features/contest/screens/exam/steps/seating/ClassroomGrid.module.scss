@@ -1,4 +1,4 @@
-.cell, .ruler {
+.ruler {
   display: grid;
   place-items: center;
   appearance: none;
@@ -6,21 +6,12 @@
   border: 0;
   min-width: 0;
   font: 12px/1 var(--qj-font-numeral);
-  color: var(--qj-text-secondary);
+  position: absolute;
+  color: var(--qj-text-muted);
   background: transparent;
   &:focus-visible { outline: 2px solid var(--qj-focus); outline-offset: -2px; }
   &:enabled:hover { background: var(--qj-surface-hover); color: var(--qj-text); }
-}
-
-.cell {
-  cursor: crosshair;
-  box-shadow: 0 0 0 .5px var(--qj-border);
-  &[data-type="blocked"] { color: var(--qj-text-muted); background: var(--qj-surface-muted); }
-}
-.ruler {
-  position: absolute;
-  color: var(--qj-text-muted);
-  cursor: pointer;
+  &:enabled { cursor: pointer; }
   &[data-axis="column"] {
     width: 100%;
     height: 28px;
@@ -39,6 +30,8 @@
     svg { display: block; }
   }
 }
+
+.paint { cursor: crosshair; }
 
 .selection {
   pointer-events: none;

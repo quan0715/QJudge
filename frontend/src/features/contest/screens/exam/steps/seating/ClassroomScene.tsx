@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import SeatMap, { DeskSymbol, SchoolDesk } from "../../../../components/SeatMap";
+import { DeskSymbol } from "../../../../components/SeatMap";
 import { StatusIndicator } from "@/shared/ui/kit";
 import type { ContestParticipant } from "@/core/entities/contest.entity";
 import type { SeatGrid } from "@/core/entities/seatPlan.entity";
@@ -29,7 +29,7 @@ export default function ClassroomScene({ grid, roster, editing, fit, reverse, ma
   useEffect(() => {
     if (singleMatch) target.current?.scrollIntoView?.({ block: "nearest", inline: "center" });
   }, [singleMatch, fit, reverse]);
-  return <SeatMap grid={grid} reverse={reverse} zoom={!fit}>
+  return <>
     {grid.map((line, r) => line.map((seat, c) => {
       const id = `${r + 1}-${c + 1}`;
       const person = seat ? roster.get(seat) : undefined;
@@ -52,21 +52,19 @@ export default function ClassroomScene({ grid, roster, editing, fit, reverse, ma
           onMove(dragged, r, c);
           setDragged("");
         }}
-        data-blocked={seat === false || undefined}
-        data-vacant={!seat || undefined}
+        data-type={seat === null ? "aisle" : seat === false ? "blocked" : "desks"}
         data-alert={alert || undefined}
         data-muted={matches && (!seat || !matches.has(seat)) || undefined}
         data-selected={editing && r === selected[0] && c === selected[1] || undefined}
         aria-pressed={editing ? r === selected[0] && c === selected[1] : undefined}
         disabled={busy || typeof seat !== "string" || (!editing && !person)} onClick={() => onPick(r, c)}>
-        {seat === false && <DeskSymbol blocked />}
-        {typeof seat === "string" && <SchoolDesk className={styles.desk}>
-          <small>{id}</small>
-          {seat ? <strong>{name}</strong> : <span className={styles.empty}>{t("seating.empty")}</span>}
-          {state && <StatusIndicator {...roomTones[state]}>{t(`seating.states.${state}`)}</StatusIndicator>}
-          {alert && <span className={styles.alert}><StatusIndicator tone="warning" iconOnly>{t("seating.alert")}</StatusIndicator></span>}
-        </SchoolDesk>}
+        {seat !== null && <DeskSymbol blocked={seat === false} />}
+        {seat && <strong className={styles.name}>{name}</strong>}
+        {state && <span className={styles.progress}>
+          <StatusIndicator {...roomTones[state]}>{t(`seating.states.${state}`)}</StatusIndicator>
+        </span>}
+        {alert && <span className={styles.alert}><StatusIndicator tone="warning" iconOnly>{t("seating.alert")}</StatusIndicator></span>}
       </button>;
     }))}
-  </SeatMap>;
+  </>;
 }

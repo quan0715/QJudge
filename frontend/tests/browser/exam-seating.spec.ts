@@ -151,3 +151,54 @@ test("drawing previews a rectangle, supports cancellation and saves one undoable
   await expect(button("1-4 · 走道")).toBeVisible();
   expect(saved).toEqual([["1", "2", "", null], [false, false, "", null], ["6", "7", "", null]]);
 });
+
+test("layout, assignment and monitoring keep the same cells, desk outlines and rulers", async ({ page }) => {
+  const grid = [
+    ["1", null, false, "2"],
+    [null, null, null, null],
+    ["", null, "3", "4"],
+  ];
+  const roster = ["林子晴", "周承翰", "張品妍", "Alexandra Montgomery"].map((display_name, i) => ({
+    user_id: String(i + 1), display_name, exam_status: i === 2 ? "submitted" : "in_progress", violation_count: i === 1 ? 1 : 0,
+  }));
+  await page.route("**/api/v1/**", async route => {
+    const url = route.request().url();
+    await route.fulfill({ json: url.includes("seat-plan") ? { grid, version: 1 }
+      : url.includes("participants") ? roster : [] });
+  });
+  const chart = page.getByLabel("教室配置圖", { exact: true });
+  const geometry = () => chart.evaluate(room => {
+    const rect = (element: Element) => {
+      const { x, y, width, height } = element.getBoundingClientRect();
+      return [x, y, width, height];
+    };
+    return [...room.querySelectorAll('[id^="room-cell-"], [data-axis]')].map(element => {
+      const desk = element.querySelector("svg rect");
+      return [element.id || element.textContent, rect(element), desk && rect(desk)];
+    });
+  });
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 720 });
+    await page.goto("/tests/browser/fixtures/exam-seating.html");
+    await expect(chart.locator('[id^="room-cell-"]')).toHaveCount(12);
+    await page.evaluate(() => document.fonts.ready);
+    if (width === 390) {
+      await page.getByRole("button", { name: "切換前後視角" }).click();
+      await page.getByRole("button", { name: "放大檢視" }).click();
+      await chart.evaluate(room => room.scrollTo(90, 80));
+      const zoomed = await geometry();
+      await page.getByRole("tab", { name: "安排考生" }).click();
+      expect(await geometry()).toEqual(zoomed);
+      await page.getByRole("tab", { name: "配置教室" }).click();
+      await page.getByRole("button", { name: "顯示全場" }).click();
+      await page.getByRole("button", { name: "切換前後視角" }).click();
+    }
+    const layout = await geometry();
+    await page.getByRole("tab", { name: "安排考生" }).click();
+    await expect(chart.locator("strong")).toHaveCount(4);
+    expect(await geometry()).toEqual(layout);
+    await page.getByRole("link", { name: "監考座位圖" }).click();
+    await expect(chart.getByText("已交卷")).toBeVisible();
+    expect(await geometry()).toEqual(layout);
+  }
+});

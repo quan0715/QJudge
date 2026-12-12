@@ -94,7 +94,3 @@
   .tools[data-flush-edge] > button { width: 36px; padding-inline: 0; }
   .tools > label { min-width: 0; padding-inline: var(--qj-space-2); }
 }
-@container (max-width: 790px) {
-  .workspace[data-monitor] { grid-template-rows: minmax(260px, 1fr) minmax(0, auto); }
-  .workspace[data-monitor] .panel { max-height: 34vh; padding-block-end: 0; }
-}

@@ -1,46 +1,41 @@
 .cell {
-  appearance: none;
-  display: grid;
-  position: relative;
-  padding: 0;
-  min-width: 0;
-  font: inherit;
-  color: var(--qj-text);
-  border: 0;
-  background: transparent;
   cursor: pointer;
-
   &:disabled { cursor: default; }
   &[draggable="true"] { cursor: grab; }
   &[data-muted] { opacity: .3; }
-  &[data-blocked] { place-items: center; color: var(--qj-text-muted); }
-  &:focus-visible, &:enabled:hover {
-    outline: 1px solid var(--qj-focus);
-    outline-offset: 1px;
-    opacity: 1;
-  }
+  &:enabled:hover, &:focus-visible { opacity: 1; }
+  &:enabled:hover { outline: 1px solid var(--qj-focus); outline-offset: -1px; }
 }
 
-.desk {
-  gap: clamp(1px, calc(var(--desk-height) - 63px), 3px);
-  padding: 1px 2px;
-  small { font: 400 12px/1 var(--qj-font-numeral); color: var(--qj-text-secondary); }
-  strong {
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-    font-size: clamp(14px, calc(var(--desk-width) * .15), 18px);
-    line-height: 1.25;
-    font-weight: 500;
-  }
-  [data-status-tone] { justify-self: center; font-size: 11px; gap: 3px; line-height: 1.2; }
-  [data-status-tone] svg { width: 12px; height: 12px; }
+.name {
+  position: absolute;
+  top: calc(var(--symbol-center) - var(--symbol-width) * 3 / 44);
+  transform: translateY(-50%);
+  max-width: calc(var(--symbol-width) * .88);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--qj-text);
+  font-size: clamp(11px, calc(var(--symbol-width) * .276), 18px);
+  line-height: 1.22;
+  font-weight: 500;
+  pointer-events: none;
 }
-.empty { color: var(--qj-text-secondary); font-size: 12px; }
-.alert { position: absolute; inset: 2px 3px auto auto; }
+[data-reverse="true"] .name { top: calc(var(--symbol-center) + var(--symbol-width) * 3 / 44); }
 
-@container (max-width: 560px) {
-  .desk { gap: 1px; padding-inline: 1px; }
-  .desk strong { font-size: 13px; }
-  .desk [data-status-tone] { font-size: 10px; gap: 1px; }
+.progress, .alert {
+  display: grid;
+  position: absolute;
+  pointer-events: none;
+  [data-status-tone] {
+    font-size: clamp(10px, calc(var(--cell-size) * .13), 12px);
+    gap: 2px;
+    line-height: 1.15;
+  }
+  [data-status-tone] svg { width: 11px; height: 11px; }
 }
+.progress {
+  max-width: calc(100% - 2px);
+  bottom: max(0px, calc((var(--cell-size) - 58px) / 6));
+}
+.alert { right: 1px; top: 1px; background: var(--qj-warning-soft); }

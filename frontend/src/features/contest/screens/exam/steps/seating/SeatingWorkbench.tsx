@@ -193,11 +193,12 @@ export default function SeatingWorkbench({ contestId, editing, projectionPath }:
           </>}
         </div>
       </ExamHeaderActions>
-      <div className={styles.workspace} data-monitor={!editing || undefined}>
-        {planning ? <ClassroomGrid grid={grid} fit={fit} reverse={reverse} busy={busy} tool={tool}
-          onLane={setLane} onPaint={area => changeGrid(paintArea(grid, area, tool))} /> :
-          <ClassroomScene grid={grid} roster={byId} selected={[row, col]} editing={editing} fit={fit}
+      <div className={styles.workspace}>
+        <ClassroomGrid grid={grid} fit={fit} reverse={reverse} busy={busy} tool={planning ? tool : undefined}
+          onLane={setLane} onPaint={area => changeGrid(paintArea(grid, area, tool))}>
+          {!planning && <ClassroomScene grid={grid} roster={byId} selected={[row, col]} editing={editing} fit={fit}
             busy={busy} onPick={pick} reverse={reverse} matches={matches} onMove={move} />}
+        </ClassroomGrid>
         <aside className={styles.panel}>
           {editing ? <div className={styles.editor}>
             <Tabs<Mode> size="sm" label={t("seating.title")} current={mode} onSelect={setMode}

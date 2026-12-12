@@ -29,8 +29,8 @@ export function DeskSymbol({ blocked = false }: { blocked?: boolean }) {
 /** Only the geometry is shared. The public projection receives display names only. */
 export default function SeatMap({ grid, projection, reverse, zoom, painting, matrixProps, children }: Props) {
   const { t } = useTranslation("contest");
-  const columns = grid[0].map((_, c) => !painting && grid.every(line => line[c] === null));
-  const rows = grid.map(line => !painting && line.every(seat => seat === null));
+  const columns = grid[0].map((_, c) => projection && grid.every(line => line[c] === null));
+  const rows = grid.map(line => projection && line.every(seat => seat === null));
   const lanes = columns.filter(Boolean).length;
   const paths = rows.filter(Boolean).length;
   const dimensions = {
@@ -45,7 +45,7 @@ export default function SeatMap({ grid, projection, reverse, zoom, painting, mat
   const rear = <div className={styles.rear}>{t("seating.rear")}</div>;
   return (
     <div className={styles.viewport} tabIndex={0} aria-label={t("seating.room")}
-      data-compact={!painting && (grid.length >= 8 || columns.length - lanes >= 12)} data-projection={projection} data-zoom={zoom} data-reverse={reverse} data-painting={painting}>
+      data-compact={projection && (grid.length >= 8 || columns.length - lanes >= 12)} data-projection={projection} data-zoom={zoom} data-reverse={reverse} data-painting={painting}>
       <div className={styles.floor} style={dimensions}>
         {reverse ? rear : board}
         <div {...matrixProps} className={styles.matrix} style={{
