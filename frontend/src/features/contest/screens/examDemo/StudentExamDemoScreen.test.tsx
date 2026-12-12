@@ -35,10 +35,10 @@ vi.mock("@/shared/ui/problem", () => ({
 vi.mock("../../components/exam/PaperExamCore", () => ({
   PaperExamCore: ({ items, renderItem }: {
     items: Array<unknown>;
-    renderItem: (item: unknown, index: number, mode: "single") => React.ReactNode;
+    renderItem: (item: unknown, index: number) => React.ReactNode;
   }) => (
     <div data-testid="paper-exam-preview">
-      {items[0] ? renderItem(items[0], 0, "single") : null}
+      {items[0] ? renderItem(items[0], 0) : null}
     </div>
   ),
 }));

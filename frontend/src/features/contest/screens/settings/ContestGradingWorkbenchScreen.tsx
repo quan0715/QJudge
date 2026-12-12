@@ -1,9 +1,8 @@
-import { type ReactNode, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 import {
   Button,
-  IconButton,
   InlineLoading,
   InlineNotification,
   Modal,
@@ -12,12 +11,10 @@ import {
   Search,
   Select,
   SelectItem,
-  Tag,
 } from "@carbon/react";
-import { Document, ErrorFilled, Filter, Information, MachineLearningModel, WarningAlt } from "@carbon/icons-react";
+import { ErrorFilled, Filter, Information, MachineLearningModel, WarningAlt } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
-import { useCopilotModels, useCopilotSessions } from "@copilot";
-import { selectLatestTodoItems } from "@/features/chatbot/adapters/qJudgeCopilotMessageData";
+import { useCopilotModels } from "@copilot";
 import type { ExamPaper } from "@/core/entities/contest.entity";
 import { getExamPaper } from "@/infrastructure/api/repositories/examPaper.repository";
 import { useAuth } from "@/features/auth/contexts/AuthContext";
@@ -53,9 +50,8 @@ import {
   type SourceFilter,
   type WorkbenchStudentRow as StudentRow,
 } from "./grading/workbench/workbenchRowModel";
-import { compactScore, computeQuestionStats, countOptions } from "./grading/workbench/workbenchStatsModel";
+import { computeQuestionStats } from "./grading/workbench/workbenchStatsModel";
 import { WorkbenchStudentRow } from "./grading/workbench/WorkbenchStudentRow";
-import { WorkbenchQuestionRail, type RailUnit } from "./grading/workbench/WorkbenchQuestionRail";
 import { GradingQuestionRail, type GradingRailUnit } from "./grading/workbench/GradingQuestionRail";
 import { WorkbenchAiModal, type AiMode, type AiRange } from "./grading/workbench/WorkbenchAiModal";
 import styles from "./grading/workbench/GradingWorkbench.module.scss";
@@ -64,23 +60,14 @@ import { Button as KitButton } from "@/shared/ui/kit";
 import { useGradeAppeals } from "@/features/contest/hooks/useGradeAppeals";
 import { isAwaitingStaff, isOpenAppeal } from "@/features/contest/domain/gradeAppeals";
 import GradeAppealDialog from "@/features/contest/components/GradeAppealDialog";
-import { GradeAppealList } from "@/features/contest/components/GradeAppealList";
 
 type AiScope = "exam" | "question";
 
 type GradingScreenProps = {
-  header?: ReactNode;
-  workspace?: boolean;
-  gradeAction?: ReactNode;
-  onExport?: () => void;
-  onPreview?: () => void;
   registerBeforeLeave?: (flush: (() => Promise<void>) | null) => void;
 };
 
 export default function ContestGradingWorkbenchScreen({
-  header,
-  workspace: workspaceProp,
-  gradeAction,
   registerBeforeLeave,
 }: GradingScreenProps = {}) {
   const { t } = useTranslation("contest");
@@ -94,7 +81,6 @@ export default function ContestGradingWorkbenchScreen({
   const contestId = contest?.id ?? "";
   const resultsPublished = contest?.resultsPublished ?? false;
   const { appeals, updateAppeal } = useGradeAppeals(contestId, resultsPublished);
-  const [pickedAppealId, setPickedAppealId] = useState<number | null>(null);
   const [paper, setPaper] = useState<ExamPaper | null>(null);
   const [error, setError] = useState<string>();
   const [retry, setRetry] = useState(0);
@@ -116,11 +102,9 @@ export default function ContestGradingWorkbenchScreen({
     return () => registerBeforeLeave?.(null);
   }, [registerBeforeLeave]);
   const [aiScope, setAiScope] = useState<AiScope | null>(null);
-  const [questionOpen, setQuestionOpen] = useState(false);
   const [filesState, setFilesState] = useState<{ open: boolean; files?: BatchQuestionFiles; error?: string }>({ open: false });
   const [revertOpen, setRevertOpen] = useState(false);
   const { models, status: modelStatus, error: modelError } = useCopilotModels();
-  const { activeSession } = useCopilotSessions();
   const modelNotice = modelAvailabilityNotice({ status: modelStatus, models, error: modelError });
   const queryClient = useQueryClient();
   const invalidateProgress = useCallback(
@@ -181,13 +165,12 @@ export default function ContestGradingWorkbenchScreen({
     filterStudentRows(allRows, { score: scoreFilter, source: sourceFilter, search }, maxScore),
     sort,
   );
-  const stats = computeQuestionStats(allRows, maxScore);
+  const stats = computeQuestionStats(allRows);
   /** A student can appeal several questions of one group: the one picked in the rail wins, then one awaiting staff, then any open dispute. */
   const appealFor = (studentId: string | null) => {
     const own = appeals.filter((item) => String(item.student_id) === studentId && unitIds.has(item.question_id));
-    return own.find((item) => item.id === pickedAppealId) ?? own.find(isAwaitingStaff) ?? own.find(isOpenAppeal) ?? own[0];
+    return own.find(isAwaitingStaff) ?? own.find(isOpenAppeal) ?? own[0];
   };
-  const openAppealsCount = useMemo(() => appeals.filter(isOpenAppeal).length, [appeals]);
   const unitAppeals = useMemo(
     () => appeals.filter((item) => unitIds.has(item.question_id)),
     [appeals, unitIds],
@@ -200,7 +183,6 @@ export default function ContestGradingWorkbenchScreen({
     () => new Set(unitAppeals.map((item) => String(item.student_id))),
     [unitAppeals],
   );
-  const workspace = Boolean(workspaceProp || gradeAction);
   const displayedRows = useMemo(
     () => (appealedOnly ? visible.filter((row) => appealedStudentIds.has(row.studentId)) : visible),
     [appealedOnly, appealedStudentIds, visible],
@@ -373,8 +355,15 @@ export default function ContestGradingWorkbenchScreen({
     return batch.regradeQuestion(questionIds[0], undefined, modelId);
   };
 
-  const railUnits: Array<RailUnit & { graded: number; total: number }> = units.map((item) => {
-    const students = buildStudentRows(item, data.answers, ctx, data.students);
+  // Progress depends on saved grades, not local edits, filters or pending suggestions.
+  const progressByUnit = useMemo(() => units.map((item) => {
+    const answers = item.questions.flatMap((q) => data.answersByQuestion.get(q.id) ?? []);
+    const students = buildStudentRows(item, answers, { suggestions: {} }, data.students);
+    return computeQuestionStats(students);
+  }), [units, data.answersByQuestion, data.students]);
+
+  const gradingUnits: GradingRailUnit[] = units.map((item, index) => {
+    const { graded, total } = progressByUnit[index];
     const states = batch.questions.filter((state) => item.questions.some((q) => q.id === state.questionId));
     const aiStatus = states.some((state) => state.status === "running" || state.status === "awaiting-approval")
       ? "running"
@@ -383,57 +372,30 @@ export default function ContestGradingWorkbenchScreen({
         : states.some((state) => state.status === "failed")
           ? "failed"
           : undefined;
-    const draft = batch.units?.find((entry) => item.questions.some((q) => entry.question_ids.includes(q.id))
-      && states.every((state) => !state.runId || state.runId === entry.run_id));
-    const graded = students.filter((row) => row.total !== null).length;
-    const progress = `${graded}/${students.length}`;
     return {
       id: item.id,
-      graded,
-      total: students.length,
-      label: t("workbench.questionNumber", "{{number}}.", { number: item.label }),
-      aiProgress: progress,
+      number: item.label,
       title: item.title,
-      questionType: item.questions[0]?.groupId ? undefined : item.questions[0]?.questionType,
-      activity: { progress: draft?.total_count ? draft.draft_count / draft.total_count * 100 : 0, label: draft ? `草稿已完成 ${draft.draft_count}/${draft.total_count}` : "等待批改草稿" },
-      progress,
+      graded,
+      total,
       aiStatus,
+      appealsAwaiting: appeals.filter((appeal) =>
+        isAwaitingStaff(appeal) && item.questions.some((q) => q.id === appeal.question_id),
+      ).length,
     };
   });
-  const gradingUnits: GradingRailUnit[] = railUnits.map((rail, index) => ({
-    id: rail.id,
-    number: units[index].label,
-    title: rail.title,
-    graded: rail.graded,
-    total: rail.total,
-    aiStatus: rail.aiStatus,
-    appealsAwaiting: appeals.filter((item) => isAwaitingStaff(item) && units[index].questions.some((q) => q.id === item.question_id)).length,
-  }));
-  const startedUnits = units.map((item) =>
-    batch.questions.filter((state) => item.questions.some((q) => q.id === state.questionId)),
-  ).filter((states) => states.some((state) => state.status !== "idle" && state.status !== "skipped"));
-  const completedUnits = startedUnits.filter((states) =>
-    states.every((state) => state.status === "completed" || state.status === "skipped"),
-  ).length;
 
   const showExamAiAction = !aiBlocked && (examSummary.answers > 0 || examRunning);
-  // The workspace has no page header of its own; its actions sit at the end of the answers header.
-  const headerActions = workspace && (showExamAiAction || gradeAction) ? (
-    <>
-      {showExamAiAction && (
-        <KitButton disabled={!unit || !!error || examRunning || examSummary.answers === 0} onClick={() => setAiScope("exam")}>
-          {t("examWorkspace.grade.aiRemaining", { count: examSummary.answers })}
-        </KitButton>
-      )}
-      {gradeAction}
-    </>
+  const headerActions = showExamAiAction ? (
+    <KitButton disabled={!unit || !!error || examRunning || examSummary.answers === 0} onClick={() => setAiScope("exam")}>
+      {t("examWorkspace.grade.aiRemaining", { count: examSummary.answers })}
+    </KitButton>
   ) : null;
 
   if (error)
     return (
       <div className={styles.empty}>
         {headerActions}
-        {header}
         <InlineNotification kind="error" title={error} hideCloseButton />
         <Button onClick={() => setRetry((n) => n + 1)}>{t("workbench.retry", "重新載入")}</Button>
       </div>
@@ -442,7 +404,6 @@ export default function ContestGradingWorkbenchScreen({
     return (
       <div className={styles.empty}>
         {headerActions}
-        {header}
         <InlineLoading description={t("grading.loading", "載入批改資料...")} />
       </div>
     );
@@ -450,7 +411,6 @@ export default function ContestGradingWorkbenchScreen({
     return (
       <div className={styles.empty}>
         {headerActions}
-        {header}
         <EmptyState title={t("grading.noAnswers", "尚無作答資料")} />
       </div>
     );
@@ -458,7 +418,6 @@ export default function ContestGradingWorkbenchScreen({
   const ungradedCount = unitAnswers.filter((row) => row.score === null).length;
   const regradeCount = unitAnswers.filter((row) => !["manual", "auto"].includes(resolveAnswerSource(row, ctx))).length;
   const expandedRow = visible.find((row) => row.studentId === expanded);
-  const optionCounts = objective ? countOptions(unitAnswers) : [];
   const sourceOptions: SourceFilter[] = objective
     ? ["all", "auto", "manual"]
     : ["all", "none", "ai", "manual", ...(pendingAnswers.length ? (["suggestion"] as const) : [])];
@@ -541,7 +500,7 @@ export default function ContestGradingWorkbenchScreen({
         <span>{objective ? t("workbench.answer", "作答") : t("workbench.comment", "評語")}</span>
         <span>{t("workbench.statusHeader", "狀態")}</span>
       </div>
-      {(workspace ? displayedRows : visible).map((row) => {
+      {displayedRows.map((row) => {
         const appeal = appealFor(row.studentId);
         return (
           <WorkbenchStudentRow
@@ -583,7 +542,7 @@ export default function ContestGradingWorkbenchScreen({
           />
         );
       })}
-      {!(workspace ? displayedRows : visible).length && (
+      {!displayedRows.length && (
         <EmptyState title={t("grading.noMatchingStudents", "沒有符合搜尋條件的學生")} compact />
       )}
     </section>
@@ -631,7 +590,7 @@ export default function ContestGradingWorkbenchScreen({
       </Select>
       <span className={styles.count}>
         {t("workbench.count", "顯示 {{shown}} / {{total}} 份", {
-          shown: (workspace ? displayedRows : visible).length,
+          shown: displayedRows.length,
           total: allRows.length,
         })}
       </span>
@@ -711,334 +670,109 @@ export default function ContestGradingWorkbenchScreen({
   return (
     <div
       className={styles.root}
-      data-workspace={workspace || undefined}
+      data-workspace
     >
-      {workspace ? (
-        <>
-          <GradingQuestionRail
-            title={t("examWorkspace.sidebar.gradeList", "批改列表")}
-            units={gradingUnits}
-            activeId={unit.id}
-            disabled={saving}
-            onSelect={(id) => {
-              const target = units.find((item) => item.id === id);
-              if (target) selectUnit(target);
-            }}
-          />
-          <main className={styles.answersPane} onKeyDown={onWorkbenchKeyDown}>
-            <header className={styles.answersHead}>
-              <div className={styles.answersHeadLeft}>
-                <div className={styles.paneTabs} role="tablist" aria-label={t("examWorkspace.grade.paneTabs", "批改檢視")}>
+      <GradingQuestionRail
+        title={t("examWorkspace.sidebar.gradeList", "批改列表")}
+        units={gradingUnits}
+        activeId={unit.id}
+        disabled={saving}
+        onSelect={(id) => {
+          const target = units.find((item) => item.id === id);
+          if (target) selectUnit(target);
+        }}
+      />
+      <main className={styles.answersPane} onKeyDown={onWorkbenchKeyDown}>
+        <header className={styles.answersHead}>
+          <div className={styles.answersHeadLeft}>
+            <div className={styles.paneTabs} role="tablist" aria-label={t("examWorkspace.grade.paneTabs", "批改檢視")}>
+              <button
+                type="button"
+                role="tab"
+                id={answersTabId}
+                aria-controls={`${answersTabId}-panel`}
+                aria-selected={paneTab === "answers"}
+                className={styles.paneTab}
+                onClick={() => setPaneTab("answers")}
+              >
+                {t("examWorkspace.grade.studentAnswersTitle", "學生作答")}
+              </button>
+              <button
+                type="button"
+                role="tab"
+                id={questionTabId}
+                aria-controls={`${questionTabId}-panel`}
+                aria-selected={paneTab === "question"}
+                className={styles.paneTab}
+                onClick={() => setPaneTab("question")}
+              >
+                {t("examWorkspace.grade.questionPaneTitle", "題目與詳解")}
+              </button>
+            </div>
+          </div>
+          <div className={styles.headerActions}>
+            {unitPolicyActions}
+            {headerActions}
+            {paneTab === "answers" && (!objective || unitAppeals.length > 0) && (
+              <div className={styles.quickFilters} role="group" aria-label={t("examWorkspace.grade.filters", "篩選")}>
+                <button
+                  type="button"
+                  className={styles.quickFilterBtn}
+                  aria-pressed={!appealedOnly && sourceFilter === "all"}
+                  onClick={() => {
+                    setAppealedOnly(false);
+                    setSourceFilter("all");
+                  }}
+                >
+                  {t("examWorkspace.grade.quickAll", "全部")}
+                </button>
+                {!objective && (
                   <button
                     type="button"
-                    role="tab"
-                    id={answersTabId}
-                    aria-controls={`${answersTabId}-panel`}
-                    aria-selected={paneTab === "answers"}
-                    className={styles.paneTab}
-                    onClick={() => setPaneTab("answers")}
+                    className={styles.quickFilterBtn}
+                    aria-pressed={!appealedOnly && sourceFilter === "none"}
+                    disabled={ungradedCount === 0 && sourceFilter !== "none"}
+                    onClick={() => {
+                      setAppealedOnly(false);
+                      setSourceFilter((current) => (current === "none" ? "all" : "none"));
+                    }}
                   >
-                    {t("examWorkspace.grade.studentAnswersTitle", "學生作答")}
+                    {t("examWorkspace.grade.quickUngraded", "未批改")}{" "}
+                    <span className={styles.quickFilterCount}>{ungradedCount}</span>
                   </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    id={questionTabId}
-                    aria-controls={`${questionTabId}-panel`}
-                    aria-selected={paneTab === "question"}
-                    className={styles.paneTab}
-                    onClick={() => setPaneTab("question")}
-                  >
-                    {t("examWorkspace.grade.questionPaneTitle", "題目與詳解")}
-                  </button>
-                </div>
-              </div>
-              <div className={styles.headerActions}>
-                {unitPolicyActions}
-                {headerActions}
-                {paneTab === "answers" && (!objective || unitAppeals.length > 0) && (
-                  <div className={styles.quickFilters} role="group" aria-label={t("examWorkspace.grade.filters", "篩選")}>
-                    <button
-                      type="button"
-                      className={styles.quickFilterBtn}
-                      aria-pressed={!appealedOnly && sourceFilter === "all"}
-                      onClick={() => {
-                        setAppealedOnly(false);
-                        setSourceFilter("all");
-                      }}
-                    >
-                      {t("examWorkspace.grade.quickAll", "全部")}
-                    </button>
-                    {!objective && (
-                      <button
-                        type="button"
-                        className={styles.quickFilterBtn}
-                        aria-pressed={!appealedOnly && sourceFilter === "none"}
-                        disabled={ungradedCount === 0 && sourceFilter !== "none"}
-                        onClick={() => {
-                          setAppealedOnly(false);
-                          setSourceFilter((current) => (current === "none" ? "all" : "none"));
-                        }}
-                      >
-                        {t("examWorkspace.grade.quickUngraded", "未批改")}{" "}
-                        <span className={styles.quickFilterCount}>{ungradedCount}</span>
-                      </button>
-                    )}
-                    {unitAppeals.length > 0 && (
-                      <button
-                        type="button"
-                        className={styles.quickFilterBtn}
-                        aria-pressed={appealedOnly}
-                        onClick={() => setAppealedOnly((current) => !current)}
-                      >
-                        {t("examWorkspace.grade.quickAppealed", "有申訴")}{" "}
-                        <span className={styles.quickFilterCount}>{unitAppeals.length}</span>
-                      </button>
-                    )}
-                  </div>
                 )}
-                {paneTab === "answers" && (
+                {unitAppeals.length > 0 && (
                   <button
                     type="button"
-                    className={styles.filterIconBtn}
-                    aria-label={t("examWorkspace.grade.filters", "篩選")}
-                    aria-expanded={filtersOpen}
-                    data-active={Boolean(search || scoreFilter !== "all" || sourceFilter !== "all" || sort !== "seat" || appealedOnly) || undefined}
-                    onClick={() => setFiltersOpen((open) => !open)}
+                    className={styles.quickFilterBtn}
+                    aria-pressed={appealedOnly}
+                    onClick={() => setAppealedOnly((current) => !current)}
                   >
-                    <Filter size={16} aria-hidden="true" />
+                    {t("examWorkspace.grade.quickAppealed", "有申訴")}{" "}
+                    <span className={styles.quickFilterCount}>{unitAppeals.length}</span>
                   </button>
                 )}
               </div>
-            </header>
-
-            {/* Both panels stay mounted so a look at the key keeps whatever the teacher was typing. */}
-            <div role="tabpanel" id={`${answersTabId}-panel`} aria-labelledby={answersTabId} className={styles.paneBody} hidden={paneTab !== "answers"}>
-                {aiNotices}
-                {filtersOpen && filterBar}
-                {pendingAnswers.length > 0 && (
-                  <div className={styles.suggestionBar} role="status">
-                    <span>{t("workbench.pending", "AI 建議 {{count}} 份待審查", { count: pendingAnswers.length })}</span>
-                    <Button
-                      kind="ghost"
-                      size="sm"
-                      onClick={() => setSourceFilter(sourceFilter === "suggestion" ? "all" : "suggestion")}
-                    >
-                      {sourceFilter === "suggestion" ? t("workbench.showAll", "顯示全部") : t("workbench.onlyPending", "只看待審")}
-                    </Button>
-                    <Button kind="ghost" size="sm" disabled={saving} onClick={() => void adoptAll()}>
-                      {t("workbench.adoptAll", "全部採用")}
-                    </Button>
-                  </div>
-                )}
-                {unitAnswersSection}
-              </div>
-              <div role="tabpanel" id={`${questionTabId}-panel`} aria-labelledby={questionTabId} className={styles.paneBody} hidden={paneTab !== "question"}>
-                <div className={styles.gradingStatus}>
-                  <div className={styles.statusMeta}>
-                    <span className={styles.statusType}>
-                      {objective
-                        ? t("workbench.autoGraded", "自動批改")
-                        : primaryType
-                          ? questionKindLabel(primaryType)
-                          : unit.label}
-                      {" · "}
-                      {t("workbench.points", "{{count}} 分", { count: maxScore })}
-                    </span>
-                    <span className={styles.statusProgress}>
-                      {stats.graded} / {stats.total}
-                    </span>
-                  </div>
-                  <span
-                    className={styles.statusTrack}
-                    role="progressbar"
-                    aria-label={statusProgressLabel}
-                    aria-valuemin={0}
-                    aria-valuemax={stats.total}
-                    aria-valuenow={stats.graded}
-                    title={statusProgressLabel}
-                  >
-                    <span
-                      className={styles.statusFill}
-                      data-complete={(stats.total > 0 && stats.graded >= stats.total && disputedCount === 0) || undefined}
-                      style={{ width: `${cleanPercent}%` }}
-                    />
-                    {disputedCount > 0 && (
-                      <span
-                        className={styles.statusAppealFill}
-                        style={{ width: `${disputedPercent}%` }}
-                      />
-                    )}
-                  </span>
-
-                  {!objective && (!aiBlocked || modelNotice) && (
-                    <div className={styles.aiQuietRow}>
-                      {!aiBlocked ? (
-                        <KitButton
-                          kind="secondary"
-                          size="sm"
-                          disabled={unitRunning || examRunning}
-                          onClick={() => setAiScope("question")}
-                        >
-                          <MachineLearningModel size={14} aria-hidden="true" />
-                          <span>
-                            {unitRunning ? t("workbench.aiRunningShort", "AI 批改中…") : t("workbench.questionAi", "AI 批改這題")}
-                          </span>
-                        </KitButton>
-                      ) : modelNotice ? (
-                        <p className={styles.aiMutedNotice} role="status">
-                          <WarningAlt size={14} aria-hidden="true" />
-                          <span>{tChatbot(MODEL_NOTICE_I18N_KEY[modelNotice.kind])}</span>
-                        </p>
-                      ) : null}
-                    </div>
-                  )}
-                  {aiNotices}
-                </div>
-
-                <div className={styles.contextBody}>
-                  {unit.sharedStem && (
-                    <section className={styles.contextQuestion}>
-                      <span className={styles.contextSectionLabel}>
-                        {t("examWorkspace.grade.sharedStemHeading", "題組說明")}
-                      </span>
-                      <ExamQuestionPrompt content={unit.sharedStem} emptyText="—" compact />
-                    </section>
-                  )}
-                  {unit.questions.map((question) => (
-                    <section key={question.id} className={styles.contextQuestion}>
-                      {isGroup && (
-                        <span className={styles.contextSectionLabel}>
-                          {`${labels.get(question.id)?.label ?? ""} · ${t("workbench.points", "{{count}} 分", { count: question.score })}`}
-                        </span>
-                      )}
-                      <ExamQuestionPrompt content={question.prompt} emptyText="—" compact />
-                      <div className={styles.contextKey}>
-                        <AnswerDisplay
-                          questionType={question.questionType}
-                          answerFormat={question.answerFormat}
-                          showAnswerContent={false}
-                          answerContent={{}}
-                          options={question.options}
-                          correctAnswer={question.correctAnswer}
-                          explanation={question.explanation}
-                          referenceAnswerDocument={question.referenceAnswerDocument}
-                          explanationDocument={question.explanationDocument}
-                        />
-                      </div>
-                    </section>
-                  ))}
-                </div>
-              </div>
-          </main>
-        </>
-      ) : (
-        <>
-          <WorkbenchQuestionRail
-            header={header}
-            units={railUnits}
-            activeId={unit.id}
-            disabled={saving}
-            examAi={{
-              state: examRunning ? "running" : "idle",
-              completedUnits,
-              totalUnits: startedUnits.length,
-              progressText: startedUnits.length
-                ? t("workbench.examProgress", "{{done}}/{{total}} 題", {
-                    done: completedUnits,
-                    total: startedUnits.length,
-                  })
-                : "",
-              canStart: !aiBlocked && examSummary.answers > 0,
-              todos:
-                examRunning && activeSession.status === "ready" && activeSession.data.id === batch.sessionId
-                  ? selectLatestTodoItems(activeSession.data.messages)
-                  : undefined,
-              disabledReason: resultsPublished ? t("grading.batch.publishedDisabled") : undefined,
-            }}
-            onSelect={(id) => {
-              const target = units.find((item) => item.id === id);
-              if (target) selectUnit(target);
-            }}
-            onStartExam={() => setAiScope("exam")}
-            onStopExam={() => void batch.stop()}
-            footer={
-              appeals.length > 0 && (
-                <section className={styles.railAppeals}>
-                  <div className={styles.railSectionHead}>
-                    <span>{t("gradeAppeal.title", "成績申訴")}</span>
-                    {openAppealsCount > 0 && (
-                      <span className={styles.railSectionCount}>
-                        {t("examWorkspace.grade.openAppealsCount", "{{count}} 未結案", {
-                          count: openAppealsCount,
-                        })}
-                      </span>
-                    )}
-                  </div>
-                  <div className={styles.railAppealsBody}>
-                    <GradeAppealList
-                      appeals={appeals}
-                      activeId={appealFor(expanded)?.id ?? null}
-                      onSelect={(appeal) => {
-                        update({ grading_question: appeal.question_id, grading_student: String(appeal.student_id) });
-                        setPickedAppealId(appeal.id);
-                        setExpanded(String(appeal.student_id));
-                        setSearch("");
-                        setScoreFilter("all");
-                        setSourceFilter("all");
-                      }}
-                    />
-                  </div>
-                </section>
-              )
-            }
-          />
-          <main className={styles.main} onKeyDown={onWorkbenchKeyDown}>
-            <header className={styles.header}>
-              <h1 title={unit.title}>
-                {t("workbench.questionNumber", "{{number}}.", { number: unit.label })}
-                <span className={styles.headerTitle}>{unit.title}</span>
-              </h1>
-              <div className={styles.headerActions}>
-                {objective ? (
-                  <Tag type="teal">{t("workbench.autoGraded", "自動批改")}</Tag>
-                ) : (
-                  <Button
-                    kind="tertiary"
-                    size="md"
-                    renderIcon={MachineLearningModel}
-                    disabled={aiBlocked || unitRunning || examRunning}
-                    onClick={() => setAiScope("question")}
-                  >
-                    {unitRunning ? t("workbench.aiRunningShort", "AI 批改中…") : t("workbench.questionAi", "AI 批改這題")}
-                  </Button>
-                )}
-                <IconButton kind="ghost" label={t("workbench.questionContext", "題目與參考答案")} onClick={() => setQuestionOpen(true)}>
-                  <Document />
-                </IconButton>
-                {unitPolicyActions}
-              </div>
-            </header>
-
-            {modelNotice && !objective && (
-              <div className={styles.noticeBar} data-tone="warning" role="status">
-                <WarningAlt size={16} aria-hidden="true" />
-                <span>{tChatbot(MODEL_NOTICE_I18N_KEY[modelNotice.kind])}</span>
-              </div>
             )}
-            {(batch.error || suggestions.error || aiDrafts.error) && (
-              <div className={styles.noticeBar} data-tone="error" role="alert">
-                <ErrorFilled size={16} aria-hidden="true" />
-                <span>{batch.error ?? suggestions.error ?? aiDrafts.error ?? ""}</span>
-              </div>
+            {paneTab === "answers" && (
+              <button
+                type="button"
+                className={styles.filterIconBtn}
+                aria-label={t("examWorkspace.grade.filters", "篩選")}
+                aria-expanded={filtersOpen}
+                data-active={Boolean(search || scoreFilter !== "all" || sourceFilter !== "all" || sort !== "seat" || appealedOnly) || undefined}
+                onClick={() => setFiltersOpen((open) => !open)}
+              >
+                <Filter size={16} aria-hidden="true" />
+              </button>
             )}
-            {noticeState && <BatchGradingQuestionNotice state={noticeState} />}
-            {suggestions.running && (
-              <div className={styles.noticeBar} data-tone="info" role="status">
-                <Information size={16} aria-hidden="true" />
-                <span>{t("workbench.suggesting", "AI 正在產生建議")}</span>
-              </div>
-            )}
+          </div>
+        </header>
+
+        {/* Both panels stay mounted so a look at the key keeps whatever the teacher was typing. */}
+        <div role="tabpanel" id={`${answersTabId}-panel`} aria-labelledby={answersTabId} className={styles.paneBody} hidden={paneTab !== "answers"}>
+            {aiNotices}
+            {filtersOpen && filterBar}
             {pendingAnswers.length > 0 && (
               <div className={styles.suggestionBar} role="status">
                 <span>{t("workbench.pending", "AI 建議 {{count}} 份待審查", { count: pendingAnswers.length })}</span>
@@ -1054,39 +788,106 @@ export default function ContestGradingWorkbenchScreen({
                 </Button>
               </div>
             )}
-
-            <section className={styles.stats} aria-label={t("workbench.stats", "作答統計")}>
-              <div className={styles.stat}>
-                <span className={styles.statLabel}>{t("workbench.average", "平均分數")}</span>
-                <span className={styles.statValue}>
-                  <span>{stats.average === null ? "—" : String(Math.round(stats.average * 10) / 10)}</span>
-                  <span className={styles.statMax}> / {compactScore(maxScore)}</span>
+            {unitAnswersSection}
+          </div>
+          <div role="tabpanel" id={`${questionTabId}-panel`} aria-labelledby={questionTabId} className={styles.paneBody} hidden={paneTab !== "question"}>
+            <div className={styles.gradingStatus}>
+              <div className={styles.statusMeta}>
+                <span className={styles.statusType}>
+                  {objective
+                    ? t("workbench.autoGraded", "自動批改")
+                    : primaryType
+                      ? questionKindLabel(primaryType)
+                      : unit.label}
+                  {" · "}
+                  {t("workbench.points", "{{count}} 分", { count: maxScore })}
+                </span>
+                <span className={styles.statusProgress}>
+                  {stats.graded} / {stats.total}
                 </span>
               </div>
-              <div className={styles.stat}>
-                <span className={styles.statLabel}>{t("workbench.rate", "得分率")}</span>
-                <span className={styles.statValue}>{stats.rate === null ? "—" : `${Math.round(stats.rate * 100)}%`}</span>
-              </div>
-              <div className={styles.stat}>
-                <span className={styles.statLabel}>{t("workbench.graded", "已批改")}</span>
-                <span className={styles.statValue}>{`${stats.graded} / ${stats.total}`}</span>
-              </div>
-              {objective && (
-                <div className={styles.stat}>
-                  <span className={styles.statLabel}>{t("workbench.options", "選項分布")}</span>
-                  <span className={styles.statValue}>
-                    {optionCounts.map((item) => `${item.label}${item.correct ? "✓" : ""} ${item.count}`).join(" · ")}
-                  </span>
+              <span
+                className={styles.statusTrack}
+                role="progressbar"
+                aria-label={statusProgressLabel}
+                aria-valuemin={0}
+                aria-valuemax={stats.total}
+                aria-valuenow={stats.graded}
+                title={statusProgressLabel}
+              >
+                <span
+                  className={styles.statusFill}
+                  data-complete={(stats.total > 0 && stats.graded >= stats.total && disputedCount === 0) || undefined}
+                  style={{ width: `${cleanPercent}%` }}
+                />
+                {disputedCount > 0 && (
+                  <span
+                    className={styles.statusAppealFill}
+                    style={{ width: `${disputedPercent}%` }}
+                  />
+                )}
+              </span>
+
+              {!objective && (!aiBlocked || modelNotice) && (
+                <div className={styles.aiQuietRow}>
+                  {!aiBlocked ? (
+                    <KitButton
+                      kind="secondary"
+                      size="sm"
+                      disabled={unitRunning || examRunning}
+                      onClick={() => setAiScope("question")}
+                    >
+                      <MachineLearningModel size={14} aria-hidden="true" />
+                      <span>
+                        {unitRunning ? t("workbench.aiRunningShort", "AI 批改中…") : t("workbench.questionAi", "AI 批改這題")}
+                      </span>
+                    </KitButton>
+                  ) : modelNotice ? (
+                    <p className={styles.aiMutedNotice} role="status">
+                      <WarningAlt size={14} aria-hidden="true" />
+                      <span>{tChatbot(MODEL_NOTICE_I18N_KEY[modelNotice.kind])}</span>
+                    </p>
+                  ) : null}
                 </div>
               )}
-            </section>
+              {aiNotices}
+            </div>
 
-            {filterBar}
-            {unitAnswersSection}
-          </main>
-        </>
-      )}
-
+            <div className={styles.contextBody}>
+              {unit.sharedStem && (
+                <section className={styles.contextQuestion}>
+                  <span className={styles.contextSectionLabel}>
+                    {t("examWorkspace.grade.sharedStemHeading", "題組說明")}
+                  </span>
+                  <ExamQuestionPrompt content={unit.sharedStem} emptyText="—" compact />
+                </section>
+              )}
+              {unit.questions.map((question) => (
+                <section key={question.id} className={styles.contextQuestion}>
+                  {isGroup && (
+                    <span className={styles.contextSectionLabel}>
+                      {`${labels.get(question.id)?.label ?? ""} · ${t("workbench.points", "{{count}} 分", { count: question.score })}`}
+                    </span>
+                  )}
+                  <ExamQuestionPrompt content={question.prompt} emptyText="—" compact />
+                  <div className={styles.contextKey}>
+                    <AnswerDisplay
+                      questionType={question.questionType}
+                      answerFormat={question.answerFormat}
+                      showAnswerContent={false}
+                      answerContent={{}}
+                      options={question.options}
+                      correctAnswer={question.correctAnswer}
+                      explanation={question.explanation}
+                      referenceAnswerDocument={question.referenceAnswerDocument}
+                      explanationDocument={question.explanationDocument}
+                    />
+                  </div>
+                </section>
+              ))}
+            </div>
+          </div>
+      </main>
       <WorkbenchAiModal
         open={aiScope !== null}
         scope={aiScope ?? "question"}
@@ -1103,38 +904,6 @@ export default function ContestGradingWorkbenchScreen({
         onClose={() => setAiScope(null)}
         onConfirm={startAi}
       />
-      {!workspace && (
-        <Modal
-          open={questionOpen}
-          passiveModal
-          size="lg"
-          modalHeading={t("workbench.questionContext", "題目與參考答案")}
-          onRequestClose={() => setQuestionOpen(false)}
-        >
-          <div className={styles.questionContext}>
-            {unit.sharedStem && <ExamQuestionPrompt content={unit.sharedStem} emptyText="—" compact />}
-            {unit.questions.map((question) => (
-              <section key={question.id}>
-                <h3>
-                  {labels.get(question.id)?.label} · {t("workbench.points", "{{count}} 分", { count: question.score })}
-                </h3>
-                <ExamQuestionPrompt content={question.prompt} emptyText="—" compact />
-                <AnswerDisplay
-                  questionType={question.questionType}
-                  answerFormat={question.answerFormat}
-                  showAnswerContent={false}
-                  answerContent={{}}
-                  options={question.options}
-                  correctAnswer={question.correctAnswer}
-                  explanation={question.explanation}
-                  referenceAnswerDocument={question.referenceAnswerDocument}
-                  explanationDocument={question.explanationDocument}
-                />
-              </section>
-            ))}
-          </div>
-        </Modal>
-      )}
       {firstState && (
         <BatchGradingFilesModal
           open={filesState.open}

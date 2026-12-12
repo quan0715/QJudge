@@ -77,6 +77,15 @@
     }
   },
   "individual": {
+    "submitRule": "Your {{minutes}}-minute timer starts when you begin. Work is submitted automatically when time runs out.",
+    "startBefore": "Start before {{time}}.",
+    "conflict": "The schedule has changed. Load the latest settings and review your changes.",
+    "reload": "Load latest schedule",
+    "open": "Open for entry",
+    "entryEnds": "Entry closes in {{left}}",
+    "entryClosed": "Entry closed",
+    "lastFinish": "Last possible finish {{time}}",
+    "retryChange": "Could not save the change. Try again.",
     "toFixed": "Switch to fixed schedule",
     "toFlexible": "Switch to flexible schedule",
     "fixedEnd": "All students will finish at {{time}}.",
@@ -95,7 +104,6 @@
     "limit": "Time per student",
     "unit": "minutes",
     "limitHint": "The timer starts when the student begins. Work is submitted automatically when time runs out.",
-    "example": "A student who starts at {{start}} will finish at {{finish}}.",
     "minutes": "Minutes per student",
     "collecting": "Time is up. Confirming submission…",
     "precheck": "Start by {{time}} · {{minutes}} minutes",
@@ -806,22 +814,6 @@
       "refresh": "Refresh"
     },
     "mobileTitle": "Contest Admin",
-    "nav": {
-      "aiGrading": "AI Grading",
-      "clarifications": "Q&A",
-      "examAiGrading": "AI Grading",
-      "examGrading": "Answer Results",
-      "examManagement": "Exam Management",
-      "examStatistics": "Exam Statistics",
-      "grading": "Answer Results",
-      "overview": "Overview",
-      "problemManagement": "Problem Management",
-      "participants": "Participants",
-      "settings": "Settings",
-      "standings": "Leaderboard",
-      "statistics": "Statistics",
-      "gradingWorkbench": "Workbench (Beta)"
-    },
     "title": "Admin Dashboard"
   },
   "adminOverview": {
@@ -881,8 +873,7 @@
         "participants": "Participants",
         "questionStats": "Answer distribution",
         "standings": "Leaderboard",
-        "submissions": "Submissions",
-        "scoreMatrix": "Score overview"
+        "submissions": "Submissions"
       },
       "eventLog": "Event log",
       "examStatusSummary": "Exam status summary",
@@ -984,128 +975,6 @@
       "personUnit": "people",
       "problemUnit": "problems",
       "time": "Time Progress"
-    },
-    "model": {
-      "attention": {
-        "anomalyCount": "{{count}} anomalies",
-        "connectionInterrupted": "Connection interrupted",
-        "examLocked": "Exam locked",
-        "notEntered": "Has not entered the exam"
-      },
-      "common": {
-        "disabled": "Disabled",
-        "enabled": "Enabled",
-        "noData": "No data yet",
-        "unset": "Not set"
-      },
-      "contestStatus": {
-        "draft": "Draft",
-        "published": "Published"
-      },
-      "grading": {
-        "saveFailed": "Could not save the grade. Please try again.",
-        "ungradeFailed": "Could not remove the grade. Please try again.",
-        "noAnswers": "No answer data yet",
-        "noData": "No grading data yet"
-      },
-      "insights": {
-        "examProgress": "Exam progress",
-        "gradingProgress": "Grading progress",
-        "priorityEvents": "Anomaly events"
-      },
-      "kpi": {
-        "onlineStudents": "Online students",
-        "pendingEvents": "Pending events",
-        "started": "Started"
-      },
-      "nextActions": {
-        "attention": {
-          "empty": "No pending anomalies",
-          "hasItems": "{{count}} students need review",
-          "title": "Review anomalies"
-        },
-        "grading": {
-          "afterExam": "Grading can start after the exam",
-          "progress": "{{percent}}% graded",
-          "title": "Open grading"
-        },
-        "results": {
-          "readyToPublish": "Publish after reviewing grading",
-          "title": "Publish results"
-        }
-      },
-      "preparation": {
-        "antiCheat": "Anti-cheat settings",
-        "antiCheatEnabled": "Anti-cheat monitoring enabled",
-        "antiCheatOptional": "Enable if required for this exam",
-        "currentStatus": "Current status: {{status}}",
-        "participantCount": "{{count}} participants",
-        "participantList": "Participant roster",
-        "participantsMissing": "No participant data yet",
-        "publish": "Contest publish",
-        "publishedDescription": "Participants can enter according to permissions",
-        "rules": "Answer rules",
-        "rulesMissing": "Add exam rules and notes",
-        "rulesReady": "Rules are filled in",
-        "schedule": "Exam window",
-        "scheduleMissing": "Start and end times are incomplete",
-        "workItemsMissing": "No answerable questions yet",
-        "workItemsReady": "{{count}} questions set"
-      },
-      "progress": {
-        "current": "Now",
-        "label": "Progress",
-        "start": "Start"
-      },
-      "readiness": {
-        "done": "Done",
-        "missing": "Missing",
-        "warning": "Review"
-      },
-      "results": {
-        "published": "Published",
-        "unpublished": "Unpublished"
-      },
-      "status": {
-        "anomaly": "Anomaly",
-        "inProgress": "Answering",
-        "locked": "Locked",
-        "lockedOffline": "Locked / Offline",
-        "notStarted": "Not started",
-        "offline": "Offline",
-        "online": "Online",
-        "submitted": "Submitted"
-      },
-      "summary": {
-        "antiCheat": "Anti-cheat",
-        "gradingAfterExam": "Grading data appears after the exam",
-        "gradingCount": "{{graded}} / {{total}} answers",
-        "participants": "Participants",
-        "participantsMissing": "No participant data yet",
-        "participantsReady": "Roster ready to manage",
-        "results": "Results",
-        "resultsVisible": "Visible to participants",
-        "scheduleMissing": "Schedule needs completion",
-        "scheduleReady": "Schedule is complete",
-        "status": "Contest status",
-        "statusClosed": "Not officially open yet",
-        "statusOpen": "Open to participants",
-        "workItemsMissing": "Content not created yet",
-        "workItemsReady": "Content created"
-      },
-      "timeline": {
-        "ended": "Ended",
-        "examEnded": "Exam ended",
-        "notStarted": "Not started",
-        "remaining": "{{time}} remaining",
-        "running": "In progress",
-        "startsIn": "Starts in {{time}}",
-        "timeUnset": "Time not set"
-      },
-      "workItems": {
-        "coding": "Coding problems",
-        "paperExam": "Paper exam questions"
-      }
     },
     "preparation": {
       "ariaLabel": "Contest preparation overview",
@@ -1351,10 +1220,6 @@
         "subscript": "Subscript",
         "theta": "Theta"
       }
-    },
-    "modes": {
-      "all": "All Questions",
-      "single": "Single Question"
     },
     "navigation": {
       "answeredProgress": "{{answered}} / {{total}} answered",
@@ -2096,7 +1961,6 @@
       "progress": "Question {{done}}/{{total}} · {{written}} written",
       "stop": "Stop",
       "resume": "Resume",
-      "fill": "Finish remaining {{count}}",
       "allWritten": "All written",
       "status": {
         "queued": "AI queued",
@@ -2110,9 +1974,7 @@
       "noticeRunning": "AI is grading this question; scores are written when it finishes. Answers you grade by hand now are skipped by AI.",
       "noticeFailed": "Batch grading stopped on this question",
       "unitNotSubmitted": "AI finished without writing every grade for this question (it may conflict with a teacher's grade); check the AI conversation",
-      "noticeIncomplete": "AI finished, but {{count}} answers were not written",
       "finalizeTimeout": "AI finished, but writing the grades never reported back",
-      "noticeStopped": "AI stopped; {{count}} answers in this question are still ungraded",
       "noticeAwaitingApproval": "AI tried a write that is not allowed. Reject it in the AI sidebar to continue.",
       "menu": "AI batch grading",
       "revert": "Revert AI scores for this question",
@@ -2170,19 +2032,6 @@
     "leaderboardOverview": "Leaderboard",
     "loading": "Loading grading data...",
     "loadingSubmission": "Loading submission...",
-    "matrixCellEmpty": "No answer",
-    "matrixCellGraded": "Graded: {{score}} / {{max}}",
-    "matrixCellPending": "Answered, waiting for grading",
-    "matrixEmpty": "Not enough data to show the matrix overview.",
-    "matrixEmptyCount": "No Answer {{count}}",
-    "matrixGradedCount": "Graded {{count}}",
-    "matrixLegendEmpty": "No Answer",
-    "matrixLegendGraded": "Graded",
-    "matrixLegendPending": "Pending",
-    "matrixOverview": "Matrix Overview",
-    "matrixPendingCount": "Pending {{count}}",
-    "matrixSummary": "{{students}} students · {{questions}} questions",
-    "matrixSummaryRow": "Total (Avg)",
     "maxScore": "Full Score",
     "moreActions": "More actions",
     "nextQuestion": "Next Question",
@@ -2198,9 +2047,6 @@
     "noStudents": "No student data",
     "noSubmissionCode": "No code content found",
     "noSubmissions": "This student has not submitted any answers",
-    "objectiveReadonlyHint": "Objective questions are auto-graded. If scores are incorrect, please use the \"Auto-grade objective questions\" button above.",
-    "objectiveRegradeComplete": "Objective re-grading complete",
-    "objectiveRegradePartialFail": "Objective re-grading complete (some failed)",
     "previewQuestionNoAnswers": "{{index}}. · no answers yet",
     "previewQuestionSummary": "{{index}}. · {{graded}}/{{total}} graded · avg {{avg}}",
     "previewStudentSummary": "{{name}} · {{graded}}/{{total}} complete · {{score}} pts",
@@ -2215,8 +2061,6 @@
     "questionList": "Questions",
     "questionPrompt": "Question Prompt",
     "referenceAnswer": "Reference Answer",
-    "regradeDetail": "Updated {{updated}}, skipped {{skipped}}",
-    "regradePartialDetail": "Updated {{updated}}, failed {{failed}}, skipped {{skipped}}",
     "save": "Save",
     "saveAndNextStudent": "Save & Next Student",
     "saved": "Saved",
@@ -2930,24 +2774,11 @@
   },
   "scoreboard": {
     "status": {
-      "partial": "partial",
-      "pending": "Pending",
-      "pts": "pts",
-      "tries": "tries",
-      "try": "try"
-    },
-    "table": {
-      "penalty": "Penalty",
-      "rank": "Rank",
-      "solved": "Solved",
-      "totalScore": "Score",
-      "user": "Participant"
+      "pts": "pts"
     }
   },
   "settings": {
-    "accessControl": "Access Control",
     "allowMultipleJoins": "Allow Multiple Joins",
-    "allowMultipleJoinsDesc": "Allow students to re-enter the exam after leaving and resume their existing progress.",
     "anonymousMode": "Anonymous Mode",
     "anonymousModeHelp": "When enabled, participants can set nicknames. Scoreboard and submission list will display nicknames",
     "anticheat": {
@@ -2966,7 +2797,6 @@
       "forceEnable": "Force Enable",
       "monitoringSources": "Monitoring Source Settings",
       "requireWebcam": "Require webcam",
-      "requireWebcamDesc": "Students must turn on their webcam in addition to sharing their screen.",
       "screenShare": "Screen Monitoring (Screen)",
       "screenShareDesc": "Capture student screen as monitoring evidence",
       "securityDetectors": "Violation Detection Mechanism",
@@ -2984,22 +2814,15 @@
     },
     "basicInfo": "Basic Information",
     "confirmDelete": "Are you sure you want to delete this contest? This action cannot be undone!",
-    "confirmDisableExamMode": "This will disable anti-cheat monitoring for this exam. Disable it?",
-    "confirmEnableExamMode": "Students will need a computer that can share its screen. Turn this on?",
     "contestDescription": "Contest Description",
     "contestName": "Contest Name",
     "contestOptions": "Contest Settings",
     "contestRules": "Contest Rules",
     "contestStatus": "Contest Status",
     "contestType": "Exam Type",
-    "contestTypeDesc": "The exam type is chosen when the contest is created and cannot be changed afterwards.",
     "dangerZone": "Danger Zone",
     "deleteContest": "Delete Contest",
-    "deleteDesc": "This action cannot be undone. All related data (including submissions and rankings) will be permanently deleted.",
     "deleteFailed": "Delete failed",
-    "enableExamMode": "Enable Anti-cheat Monitoring",
-    "enableExamModeDesc": "Students must use a computer that can share its screen; fullscreen, multiple displays and the pointer leaving the page are always monitored.",
-    "examModeSettings": "Cheat Detection Settings",
     "exportCSV": "Export CSV",
     "exportData": "Export Data",
     "exportFailed": "Export failed",
@@ -3012,12 +2835,10 @@
     "requiresPassword": "Requires Password",
     "requiresPasswordHelp": "When enabled, students must enter a password to join.",
     "requiresPasswordShort": "Password",
-    "rulesHelperText": "Supports Markdown syntax",
     "saveSettings": "Save Settings",
     "saving": "Saving...",
     "scoreboardSettings": "Scoreboard Settings",
     "showDuringContest": "Show scoreboard during contest",
-    "showDuringContestHelp": "Allow participants to view live scoreboard during contest",
     "publishCheck": {
       "title": "Pre-publish check",
       "missingAnswer": "Question {{questions}}: no correct answer set",
@@ -3028,23 +2849,8 @@
     "title": "Contest Settings",
     "updateFailed": "Update failed, please check fields",
     "updated": "Settings updated",
-    "paperOptions": "Paper settings",
-    "questionNumbering": "Question numbering",
-    "questionNumberingHelp": "Applies to the whole paper. Expand to number every child separately, or keep main numbers with subparts.",
     "numberingNested": "Not expanded: 1(a)., 1(b).",
     "numberingExpanded": "Expanded: 1., 2., 3."
-  },
-  "standings": {
-    "icpcRules": "Ranking Rules: Rankings are based on total score first, then number of problems solved, finally penalty time (solve time + 20 min per wrong attempt).",
-    "participant": "Participant",
-    "penalty": "Penalty",
-    "rank": "Rank",
-    "refresh": "Refresh",
-    "refreshing": "Refreshing...",
-    "solved": "Solved",
-    "title": "Live Standings",
-    "loadFailed": "Could not load standings",
-    "empty": "No submissions yet"
   },
   "startTime": "Start Time",
   "statistics": {
@@ -3236,7 +3042,6 @@
   },
   "submissions": {
     "ac": "Accepted (AC)",
-    "all": "All",
     "allProblems": "All Problems",
     "allStatus": "All Status",
     "ce": "Compile Error (CE)",
@@ -3246,15 +3051,12 @@
     "dateRange6months": "Last 6 months",
     "dateRangeAll": "All history",
     "filterStatus": "Filter Status",
-    "filters": "Filters",
     "judging": "Judging",
     "language": "Language",
-    "mine": "Mine",
     "mle": "Memory Limit Exceeded (MLE)",
     "noPermission": "No Permission",
     "pending": "Pending",
     "problem": "Problem",
-    "problemLabel": "Problem",
     "re": "Runtime Error (RE)",
     "refresh": "Refresh",
     "refreshing": "Refreshing...",
@@ -3263,9 +3065,7 @@
     "selectProblem": "Select Problem",
     "selectStatus": "Select Status",
     "status": "Status",
-    "statusLabel": "Status",
     "submittedAt": "Submitted At",
-    "submitter": "Submitter",
     "subtitle": "View all public code submissions and results.",
     "time": "Time",
     "title": "Submissions",
@@ -3619,32 +3419,6 @@
     "noOptions": "No option data yet",
     "scoreDistribution": "Score distribution",
     "noGradedScores": "No graded scores yet"
-  },
-  "announcements": {
-    "postFailed": "Could not post the announcement",
-    "deleteConfirm": "Delete this announcement?",
-    "delete": "Delete",
-    "cancel": "Cancel",
-    "deleteFailed": "Could not delete the announcement",
-    "title": "Announcements",
-    "descriptionStaff": "Post and manage exam announcements.",
-    "descriptionStudent": "Exam updates from your teachers.",
-    "loadFailed": "Could not load announcements",
-    "refreshRetry": "Refresh and try again.",
-    "endedNotice": "The exam has ended. Announcements remain available to read.",
-    "unpublishedNotice": "The exam isn't published yet, so announcements can't be added.",
-    "countUnit": "total",
-    "deleteLabel": "Delete announcement",
-    "teacher": "Teacher",
-    "empty": "No announcements yet. The latest exam updates will appear here.",
-    "rules": "Rules",
-    "post": "Post announcement",
-    "publish": "Post",
-    "titleLabel": "Title",
-    "titlePlaceholder": "Enter a title...",
-    "contentLabel": "Content",
-    "contentPlaceholder": "Enter the content...",
-    "error": "Error"
   },
   "participantsPanel": {
     "title": "Participants",

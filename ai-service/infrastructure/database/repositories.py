@@ -137,14 +137,6 @@ def _apply_run_projection(
         assistant_row.stream_tail = None
 
 
-def _owned_session_ids(principal: Principal, session_id: UUID):
-    return select(SessionRow.session_id).where(
-        SessionRow.session_id == session_id,
-        SessionRow.owner_issuer == principal.issuer,
-        SessionRow.owner_subject == principal.subject,
-    )
-
-
 class SqlAlchemySessionRepository:
     def __init__(self, db_session: AsyncSession) -> None:
         self._db_session = db_session

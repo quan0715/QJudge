@@ -3,7 +3,7 @@ import { ArrowRight } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
 import type { ContestDetail } from "@/core/entities/contest.entity";
-import GradeAppealStatusTag from "@/features/contest/components/GradeAppealStatusTag";
+import { GradeAppealTable } from "./grade/GradeAppealTable";
 import { Button as KitButton, StatusIndicator } from "@/shared/ui/kit";
 import { QuestionType, useQuestionTypeLabel } from "@/shared/ui/questionType";
 import {
@@ -23,7 +23,6 @@ import {
   useRequestExamStep,
 } from "../ExamWorkspaceSlots";
 import { SplitDashboardSkeleton } from "../ExamSkeletons";
-import { plainPromptPreview } from "./prepare/prepareModel";
 import { useResultsData } from "./results/useResultsData";
 import {
   buildCodingGradeOverview,
@@ -42,19 +41,6 @@ const DONUT_RADIUS = 60;
 const DONUT_CIRCUMFERENCE = 2 * Math.PI * DONUT_RADIUS;
 
 type AppealFilter = "all" | "open" | "staff" | "student" | "closed";
-
-const APPEAL_TIME_FORMAT = new Intl.DateTimeFormat(undefined, {
-  month: "numeric",
-  day: "numeric",
-  hour: "2-digit",
-  minute: "2-digit",
-  hour12: false,
-});
-
-function formatAppealUpdated(iso: string): string {
-  const ms = Date.parse(iso);
-  return Number.isFinite(ms) ? APPEAL_TIME_FORMAT.format(new Date(ms)) : DASH;
-}
 
 const BUCKET_ORDER: QuestionGradeBucket[] = [
   "autoGraded",
@@ -450,68 +436,11 @@ function PaperGradeDashboard({
               </div>
 
               {filteredAppeals.length > 0 ? (
-                <div className={styles.appealTableWrap}>
-                  <table className={styles.appealTable}>
-                    <thead>
-                      <tr>
-                        <th>{t("examWorkspace.grade.appealColumns.student", "考生")}</th>
-                        <th>{t("examWorkspace.grade.appealColumns.question", "題目")}</th>
-                        <th>{t("examWorkspace.grade.appealColumns.status", "爭議狀態")}</th>
-                        <th>{t("examWorkspace.grade.appealColumns.updated", "最後更新")}</th>
-                        <th className={styles.appealColAction}>
-                          {t("examWorkspace.grade.appealColumns.action", "操作")}
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {filteredAppeals.map((appeal) => {
-                        const label = appeal.question_label || String(appeal.question_order + 1);
-                        return (
-                          <tr key={appeal.id}>
-                            <td>
-                              <button
-                                type="button"
-                                className={styles.studentLink}
-                                onClick={() =>
-                                  openStudent?.(String(appeal.student_id), appealStudentOrder)
-                                }
-                              >
-                                {appeal.student_username}
-                              </button>
-                            </td>
-                            <td>
-                              <span className={styles.appealQuestionCell}>
-                                <span className={styles.appealQuestionLabel}>{label}.</span>
-                                <span className={styles.appealQuestionPrompt}>
-                                  {plainPromptPreview(appeal.question_prompt)}
-                                </span>
-                              </span>
-                            </td>
-                            <td>
-                              <GradeAppealStatusTag appeal={appeal} />
-                            </td>
-                            <td>
-                              <span className={styles.appealUpdated}>
-                                {formatAppealUpdated(appeal.last_message_at)}
-                              </span>
-                            </td>
-                            <td className={styles.appealColAction}>
-                              <button
-                                type="button"
-                                className={styles.appealInlineAction}
-                                onClick={() =>
-                                  openWorkbench(appeal.question_id, String(appeal.student_id))
-                                }
-                              >
-                                {t("examWorkspace.grade.reviewAppeal", "前往改分")}
-                              </button>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
+                <GradeAppealTable
+                  appeals={filteredAppeals}
+                  onStudent={(appeal) => openStudent?.(String(appeal.student_id), appealStudentOrder)}
+                  onReview={(appeal) => openWorkbench(appeal.question_id, String(appeal.student_id))}
+                />
               ) : (
                 <p className={styles.appealEmpty}>
                   {t("examWorkspace.grade.emptyFilteredAppeals", "此篩選條件目前沒有申訴案件")}
@@ -639,7 +568,7 @@ function CodingGradeDashboard({ contest }: { contest: ContestDetail }) {
 
       <section className={styles.panel}>
         <div className={styles.submissionsWrap}>
-          <ContestSubmissionListScreen embedded />
+          <ContestSubmissionListScreen />
         </div>
       </section>
     </div>

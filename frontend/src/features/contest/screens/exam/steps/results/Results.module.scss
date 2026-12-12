@@ -28,11 +28,6 @@
   white-space: nowrap;
 }
 
-.headerGroup {
-  display: flex;
-  align-items: stretch;
-}
-
 @media (max-width: 1056px) {
   .headerStatus {
     display: none;

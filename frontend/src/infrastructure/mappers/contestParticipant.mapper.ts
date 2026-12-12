@@ -4,22 +4,18 @@ import type {
   EventFeedItem,
   ExamQuestionType,
   ParticipantCodingProblemDetail,
-  ParticipantCodingProblemRow,
-  ParticipantCodingTrendPoint,
   ParticipantDashboard,
   ParticipantDashboardStatus,
   ParticipantDashboardTimelineItem,
   ParticipantOverviewSummary,
   ParticipantPaperQuestionDetail,
-  ParticipantPaperReportOverviewRow,
 } from "@/core/entities/contest.entity";
 import type {
   ContestParticipantDto,
   EventFeedItemDto,
-  ParticipantCodingProblemRowDto,
+  ParticipantCodingProblemDetailDto,
   ParticipantDashboardDto,
   ParticipantDashboardStatusDto,
-  ParticipantPaperReportRowDto,
   ParticipantTimelineItemDto,
 } from "@/infrastructure/api/dto/contest.dto";
 
@@ -106,19 +102,6 @@ const mapParticipantOverviewDto = (dto: any): ParticipantOverviewSummary => ({
     dto?.total_questions != null ? Number(dto.total_questions) : undefined,
 });
 
-const mapPaperOverviewRowDto = (
-  dto: ParticipantPaperReportRowDto,
-): ParticipantPaperReportOverviewRow => ({
-  questionId: dto?.question_id?.toString() || "",
-  index: Number(dto?.index ?? 0),
-  questionLabel: dto?.question_label,
-  questionType: (dto?.question_type || "essay") as ExamQuestionType,
-  status: mapParticipantDashboardStatusDto(dto?.status || {}),
-  score: dto?.score != null ? Number(dto.score) : null,
-  maxScore: Number(dto?.max_score ?? 0),
-  scorePolicy: dto?.score_policy || undefined,
-});
-
 const mapPaperQuestionDetailDto = (
   dto: any,
 ): ParticipantPaperQuestionDetail => ({
@@ -143,9 +126,7 @@ const mapPaperQuestionDetailDto = (
   scorePolicy: dto?.score_policy || undefined,
 });
 
-const mapCodingProblemRowDto = (
-  dto: ParticipantCodingProblemRowDto,
-): ParticipantCodingProblemRow => ({
+const mapCodingProblemDetailDto = (dto: ParticipantCodingProblemDetailDto): ParticipantCodingProblemDetail => ({
   problemId: dto?.problem_id?.toString() || "",
   label: dto?.label || "",
   title: dto?.title || "",
@@ -155,12 +136,6 @@ const mapCodingProblemRowDto = (
   maxScore: Number(dto?.max_score ?? 0),
   tries: Number(dto?.tries ?? 0),
   time: dto?.time != null ? Number(dto.time) : null,
-});
-
-const mapCodingProblemDetailDto = (
-  dto: any,
-): ParticipantCodingProblemDetail => ({
-  ...mapCodingProblemRowDto(dto),
   bestSubmission: dto?.best_submission
     ? {
         id: dto.best_submission.id?.toString() || "",
@@ -170,20 +145,6 @@ const mapCodingProblemDetailDto = (
         createdAt: dto.best_submission.created_at || "",
       }
     : null,
-});
-
-const mapCodingTrendPointDto = (dto: any): ParticipantCodingTrendPoint => ({
-  submissionId:
-    dto?.submission_id != null ? dto.submission_id.toString() : undefined,
-  createdAt: dto?.created_at || "",
-  minutesFromStart: Number(dto?.minutes_from_start ?? 0),
-  score: Number(dto?.score ?? 0),
-  solved: dto?.solved != null ? Number(dto.solved) : undefined,
-  status: dto?.status,
-  language: dto?.language,
-  problemId: dto?.problem_id != null ? dto.problem_id.toString() : undefined,
-  problemLabel: dto?.problem_label,
-  problemTitle: dto?.problem_title,
 });
 
 export const mapEventFeedItemDto = (dto: EventFeedItemDto): EventFeedItem => ({
@@ -221,33 +182,14 @@ export function mapParticipantDashboardDto(
   const report =
     contestType === "paper_exam"
       ? {
-          overviewRows: Array.isArray(dto?.report?.overview_rows)
-            ? dto.report.overview_rows.map(mapPaperOverviewRowDto)
-            : [],
           questionDetails: Array.isArray(dto?.report?.question_details)
             ? dto.report.question_details.map(mapPaperQuestionDetailDto)
             : [],
         }
       : {
-          problemGrid: Array.isArray(dto?.report?.problem_grid)
-            ? dto.report.problem_grid.map(mapCodingProblemRowDto)
-            : [],
           problemDetails: Array.isArray(dto?.report?.problem_details)
             ? dto.report.problem_details.map(mapCodingProblemDetailDto)
             : [],
-          trend: {
-            submissionTimeline: Array.isArray(
-              dto?.report?.trend?.submission_timeline,
-            )
-              ? dto.report.trend.submission_timeline.map(mapCodingTrendPointDto)
-              : [],
-            cumulativeProgress: Array.isArray(
-              dto?.report?.trend?.cumulative_progress,
-            )
-              ? dto.report.trend.cumulative_progress.map(mapCodingTrendPointDto)
-              : [],
-            statusCounts: dto?.report?.trend?.status_counts || {},
-          },
         };
 
   return {

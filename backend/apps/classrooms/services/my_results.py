@@ -1,11 +1,4 @@
-"""A member's own submission state and published scores per classroom contest.
-
-Scores come from the same single-contest helpers as the gradebook, with the
-classroom owner as scoreboard viewer, so each number matches the gradebook.
-Each contest with published results is scored in full and then narrowed to
-this user: simple and always consistent, at the cost of one scoreboard pass
-per contest per request.
-"""
+"""A member's own submission state and published scores per classroom contest."""
 
 from __future__ import annotations
 
@@ -14,9 +7,10 @@ from dataclasses import dataclass
 
 from apps.classrooms.models import Classroom
 from apps.contests.models import ContestParticipant, ExamStatus
+from apps.contests.services.scoreboard import ScoreboardService
 from apps.submissions.models import Submission
 
-from .gradebook import _coding_scores, _paper_exam_scores
+from .gradebook import _paper_exam_scores
 
 
 @dataclass(frozen=True)
@@ -58,10 +52,10 @@ def build_my_results(classroom: Classroom, user) -> list[MyContestResult]:
         show_score = submitted if contest.individual_duration_minutes else contest.results_published
         if show_score and not judging:
             if contest.contest_type == "paper_exam":
-                max_score, totals = _paper_exam_scores(contest)
+                max_score, totals = _paper_exam_scores(contest, user_id=user.id)
+                score = totals.get(user.id)
             else:
-                max_score, totals = _coding_scores(contest, classroom.owner)
-            score = totals.get(user.id)
+                max_score, score = ScoreboardService.participant_score(contest, user.id)
         results.append(
             MyContestResult(
                 contest_id=contest.id,

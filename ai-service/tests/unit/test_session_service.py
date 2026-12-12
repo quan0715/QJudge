@@ -83,7 +83,7 @@ async def test_create_and_rename_session_preserve_owner_and_context() -> None:
     )
 
     created = await service.create_session(principal, {"course_id": "course-1"})
-    renamed = await service.rename_session(principal, created.id, "Reviewed chat")
+    renamed = await service.update_session(principal, created.id, title="Reviewed chat")
 
     assert created.title == "New chat"
     assert renamed == Session(
@@ -157,7 +157,7 @@ async def test_rename_reports_not_found_when_owned_update_changes_no_row() -> No
     )
 
     with pytest.raises(SessionNotFound):
-        await service.rename_session(principal, existing.id, "Never persisted")
+        await service.update_session(principal, existing.id, title="Never persisted")
 
     assert repository.sessions[existing.id] == existing
 

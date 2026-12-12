@@ -3,12 +3,12 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from datetime import datetime, timedelta, timezone as datetime_timezone
+from datetime import timedelta
 from typing import Any
 
 from django.utils import timezone
 
-from apps.contests.exporters.data_service import ContestDataService
+from apps.contests.exporters.data_service import ContestDataService, best_submission
 from apps.contests.integrity.registry import DEFINITIONS
 from apps.contests.models import (
     Contest,
@@ -24,6 +24,7 @@ from apps.contests.services.attendance import build_participant_attendance_summa
 from apps.contests.services.integrity_evidence import evidence_statuses_for_events
 from apps.contests.services.paper_question_labels import build_paper_question_labels
 from apps.contests.services.integrity_event_projection import (
+    event_occurred_at,
     event_penalized,
     event_phase,
     event_priority,
@@ -293,35 +294,17 @@ def _build_coding_report(
     data_service = ContestDataService(contest)
     contest_problems = data_service.get_contest_problems()
     standings = data_service.calculate_standings(participant.user_id)
-    submissions = data_service.get_submissions(participant.user_id)
+    submissions = data_service.get_submissions(participant.user_id, include_code=False)
     user_stats = standings.user_stats
     problem_stats = user_stats.problems if user_stats else {}
     start_time = contest.start_time or contest.created_at or timezone.now()
 
-    accepted_problem_ids: set[str] = set()
+    problems_by_id = {}
+    for problem in contest_problems:
+        problems_by_id.setdefault(str(problem.problem_id), problem)
+
+    submissions_by_problem = defaultdict(list)
     effective_submissions = 0
-    effective_ac_count = 0
-    for sub in submissions:
-        sub_problem_id = str(sub.problem_id)
-        if sub_problem_id in accepted_problem_ids:
-            continue
-        if sub.status not in ACTIVE_SUBMISSION_STATUSES:
-            continue
-        effective_submissions += 1
-        if sub.status == "AC":
-            effective_ac_count += 1
-            accepted_problem_ids.add(sub_problem_id)
-
-    max_score = sum(cp.max_score for cp in contest_problems)
-    total_problems = len(contest_problems)
-    total_score = user_stats.total_score if user_stats else 0
-    solved = user_stats.solved if user_stats else 0
-    ac_rate = (
-        round((effective_ac_count / effective_submissions) * 100, 1)
-        if effective_submissions
-        else 0.0
-    )
-
     status_counts: dict[str, int] = defaultdict(int)
     timeline_rows: list[dict[str, Any]] = []
     cumulative_rows: list[dict[str, Any]] = [
@@ -335,7 +318,6 @@ def _build_coding_report(
 
     solved_problem_ids: set[str] = set()
     cumulative_score = 0
-    cumulative_solved = 0
 
     for sub in submissions:
         status_counts[sub.status] += 1
@@ -343,10 +325,10 @@ def _build_coding_report(
             int((sub.created_at - start_time).total_seconds() / 60), 0
         )
         sub_problem_id = str(sub.problem_id)
-        problem = next(
-            (cp for cp in contest_problems if str(cp.problem_id) == sub_problem_id),
-            None,
-        )
+        problem = problems_by_id.get(sub_problem_id)
+        submissions_by_problem[sub_problem_id].append(sub)
+        if sub_problem_id not in solved_problem_ids and sub.status in ACTIVE_SUBMISSION_STATUSES:
+            effective_submissions += 1
         timeline_rows.append(
             {
                 "submission_id": sub.id,
@@ -363,57 +345,33 @@ def _build_coding_report(
 
         if sub.status == "AC" and sub_problem_id not in solved_problem_ids:
             solved_problem_ids.add(sub_problem_id)
-            cumulative_solved += 1
             cumulative_score += problem.max_score if problem else sub.score
             cumulative_rows.append(
                 {
                     "created_at": sub.created_at.isoformat(),
                     "minutes_from_start": minutes_from_start,
                     "score": cumulative_score,
-                    "solved": cumulative_solved,
+                    "solved": len(solved_problem_ids),
                 }
             )
 
-    if not cumulative_rows or cumulative_rows[-1]["created_at"] != (
-        submissions[-1].created_at.isoformat()
-        if submissions
-        else start_time.isoformat()
-    ):
-        end_at = submissions[-1].created_at if submissions else start_time
+    if submissions and cumulative_rows[-1]["created_at"] != timeline_rows[-1]["created_at"]:
+        last_submission = timeline_rows[-1]
         cumulative_rows.append(
             {
-                "created_at": end_at.isoformat(),
-                "minutes_from_start": max(
-                    int((end_at - start_time).total_seconds() / 60), 0
-                ),
+                "created_at": last_submission["created_at"],
+                "minutes_from_start": last_submission["minutes_from_start"],
                 "score": cumulative_score,
-                "solved": cumulative_solved,
+                "solved": len(solved_problem_ids),
             }
         )
-
-    # Pre-compute best submission per problem from already-fetched submissions (avoids N+1)
-    best_by_problem: dict[str, Any] = {}
-    for sub in submissions:
-        pid = str(sub.problem_id)
-        prev = best_by_problem.get(pid)
-        if prev is None:
-            best_by_problem[pid] = sub
-        elif sub.status == "AC" and prev.status != "AC":
-            best_by_problem[pid] = sub
-        elif sub.status == "AC" and prev.status == "AC":
-            best_by_problem[pid] = sub  # last AC
-        elif prev.status != "AC" and (sub.score, sub.created_at) > (
-            prev.score,
-            prev.created_at,
-        ):
-            best_by_problem[pid] = sub
 
     grid_rows: list[dict[str, Any]] = []
     detail_rows: list[dict[str, Any]] = []
     for cp in contest_problems:
         problem_key = str(cp.problem_id)
-        stat = problem_stats.get(problem_key) if user_stats else None
-        best_submission = best_by_problem.get(problem_key)
+        stat = problem_stats.get(problem_key)
+        best = best_submission(submissions_by_problem.get(problem_key, []))
         row = {
             "problem_id": problem_key,
             "label": cp.label,
@@ -430,27 +388,28 @@ def _build_coding_report(
             {
                 **row,
                 "best_submission": {
-                    "id": best_submission.id,
-                    "status": best_submission.status,
-                    "score": best_submission.score,
-                    "language": best_submission.language,
-                    "created_at": best_submission.created_at.isoformat(),
+                    "id": best.id,
+                    "status": best.status,
+                    "score": best.score,
+                    "language": best.language,
+                    "created_at": best.created_at.isoformat(),
                 }
-                if best_submission
+                if best
                 else None,
             }
         )
 
+    accepted_count = len(solved_problem_ids)
     overview = {
-        "total_score": total_score,
-        "max_score": max_score,
-        "solved": solved,
-        "total_problems": total_problems,
+        "total_score": user_stats.total_score if user_stats else 0,
+        "max_score": sum(cp.max_score for cp in contest_problems),
+        "solved": user_stats.solved if user_stats else 0,
+        "total_problems": len(contest_problems),
         "rank": standings.rank,
         "total_participants": standings.total_participants,
         "effective_submissions": effective_submissions,
-        "accepted_submissions": effective_ac_count,
-        "accepted_rate": ac_rate,
+        "accepted_submissions": accepted_count,
+        "accepted_rate": round(accepted_count / effective_submissions * 100, 1) if effective_submissions else 0.0,
     }
     report = {
         "problem_grid": grid_rows,
@@ -462,15 +421,6 @@ def _build_coding_report(
         },
     }
     return overview, report
-
-
-def _event_occurred_at(event: ExamEvent) -> datetime:
-    if event.client_occurred_at_ms is not None:
-        return datetime.fromtimestamp(
-            event.client_occurred_at_ms / 1000,
-            tz=datetime_timezone.utc,
-        )
-    return event.created_at
 
 
 def _has_evidence(summary: dict[str, object]) -> bool:
@@ -523,13 +473,13 @@ def build_event_feed(
 
     occurrences: list[dict[str, Any]] = []
     for incident_id, group in incident_events.items():
-        ordered = sorted(group, key=lambda event: (_event_occurred_at(event), event.id))
+        ordered = sorted(group, key=lambda event: (event_occurred_at(event), event.id))
         escalated = [event for event in ordered if event_phase(event) == "escalated"]
         if not escalated:
             continue
         representative = escalated[-1]
-        first_at = _event_occurred_at(ordered[0])
-        last_at = _event_occurred_at(ordered[-1])
+        first_at = event_occurred_at(ordered[0])
+        last_at = event_occurred_at(ordered[-1])
         phases = [event_phase(event) for event in ordered]
         status_value = (
             "restored"
@@ -550,9 +500,9 @@ def build_event_feed(
                         "event_id": str(event.id),
                         "event_type": event.event_type,
                         "phase": event_phase(event),
-                        "occurred_at": _event_occurred_at(event).isoformat(),
+                        "occurred_at": event_occurred_at(event).isoformat(),
                         "occurred_at_ms": int(
-                            _event_occurred_at(event).timestamp() * 1000
+                            event_occurred_at(event).timestamp() * 1000
                         ),
                     }
                     for event in ordered
@@ -647,7 +597,7 @@ def build_event_feed(
     for event in standalone_events:
         if not _manager_visible_standalone(event):
             continue
-        occurred_at = _event_occurred_at(event)
+        occurred_at = event_occurred_at(event)
         priority = event_priority(event)
         evidence = evidence_by_event.get(event.id, {})
         incidents.append(

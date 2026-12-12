@@ -3,15 +3,10 @@ export { resetParticipantExamRecord } from "./attendance.repository";
 export {
   deleteContest,
   getContest,
-  getContestOverviewMetrics,
   getContestStandings,
   updateContest,
 } from "./contest.repository";
-export {
-  createContestAnnouncement,
-  deleteContestAnnouncement,
-  getContestAnnouncements,
-} from "./contestAnnouncements.repository";
+export { getContestAnnouncements } from "./contestAnnouncements.repository";
 export {
   downloadContestFile,
   downloadExamPaperFile,
@@ -36,8 +31,7 @@ export {
 } from "./contestProblems.repository";
 export {
   endExam,
-  getContestActivities,
-  getExamEvents,
+  getExamEventFeed,
   isSubmittedExamSessionResponse,
   startExam,
 } from "./exam.repository";

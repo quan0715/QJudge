@@ -217,7 +217,6 @@ export default function StudentContestDashboard({
       await Promise.allSettled([
         onRefreshContest?.(),
         queryClient.invalidateQueries({ queryKey: ["contestStandings", contest.id] }),
-        queryClient.invalidateQueries({ queryKey: ["contestClarifications", contest.id] }),
         queryClient.invalidateQueries({ queryKey: ["contestSubmissions", contest.id] }),
       ]);
       setPaperReloadKey((value) => value + 1);

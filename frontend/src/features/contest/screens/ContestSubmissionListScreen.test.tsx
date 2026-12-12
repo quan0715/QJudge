@@ -15,7 +15,7 @@ function renderList(url: string) {
   render(
     <MemoryRouter initialEntries={[url]}>
       <Routes>
-        <Route path="/contest/:contestId/grade" element={<ContestSubmissionListScreen embedded />} />
+        <Route path="/contest/:contestId/grade" element={<ContestSubmissionListScreen />} />
       </Routes>
     </MemoryRouter>,
   );

@@ -4,7 +4,9 @@ import { Button, Theme } from "@carbon/react";
 import { MemoryRouter } from "react-router-dom";
 import { AuthProvider } from "@/features/auth/contexts/AuthContext";
 import { ToastProvider } from "@/shared/contexts/ToastContext";
-import GradeAppealsPanel from "@/features/contest/components/GradeAppealsPanel";
+import { GradeAppealTable } from "@/features/contest/screens/exam/steps/grade/GradeAppealTable";
+import GradeAppealDialog from "@/features/contest/components/GradeAppealDialog";
+import { useGradeAppeals } from "@/features/contest/hooks/useGradeAppeals";
 import "@/i18n";
 import "@/styles/globals.scss";
 
@@ -13,10 +15,22 @@ const theme = new URLSearchParams(location.search).get("theme") === "g100" ? "g1
 document.documentElement.dataset.carbonTheme = theme;
 export default function Fixture() {
   const [refreshKey, setRefreshKey] = useState(0);
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const { appeals, loading, updateAppeal } = useGradeAppeals("exam", true, refreshKey);
+  const selected = appeals.find(ticket => ticket.id === selectedId);
   return <Theme theme={theme}>
     <main style={{ margin: "1rem", maxWidth: "60rem" }}>
       <Button kind="ghost" onClick={() => setRefreshKey(key => key + 1)}>Reset</Button>
-      <GradeAppealsPanel contestId="exam" refreshKey={refreshKey} />
+      <section aria-label="成績申訴管理" aria-busy={loading}>
+        <GradeAppealTable
+          appeals={appeals}
+          onStudent={ticket => setSelectedId(ticket.id)}
+          onReview={ticket => setSelectedId(ticket.id)}
+        />
+        {selected && <GradeAppealDialog key={selected.id} contestId="exam" appealId={selected.id}
+          managing inline showContext={false} refreshKey={refreshKey} onChanged={updateAppeal}
+          onClose={() => setSelectedId(null)} />}
+      </section>
     </main>
   </Theme>;
 }

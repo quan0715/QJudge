@@ -19,7 +19,6 @@ const adminMock = vi.hoisted(() => ({
 
 vi.mock("@/features/contest/contexts", () => ({
   useContestAdmin: () => adminMock,
-  useAdminPanelRefresh: () => ({ registerPanelRefresh: () => () => undefined }),
 }));
 
 vi.mock("../events/EventTimeline", () => ({

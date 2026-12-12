@@ -1,5 +1,5 @@
 import { shiftMinutes } from "../../../../domain/individualTiming";
-import { useCallback, useState } from "react";
+import { useCallback, useState, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import type { AttendancePhotoPolicy, ContestDetail } from "@/core/entities/contest.entity";
@@ -10,13 +10,12 @@ import {
   fromLocalDateTimeInput,
   toLocalDateTimeInput,
 } from "@/features/contest/domain/examPublishConfig";
-import { deleteContest, updateContest } from "@/infrastructure/api/repositories";
+import { deleteContest, getContest, updateContest } from "@/infrastructure/api/repositories";
 import { useConfirmModal } from "@/shared/ui/modal";
-import { useContest, useContestAdmin } from "../../../../contexts";
+import { useContest } from "../../../../contexts";
 import { useExamPublishWarning } from "../../../../hooks/useExamPublishWarning";
-import { buildAdminPreparationOverview } from "../../../admin/panels/adminOverviewDashboard.model";
 import { useExamBeforeLeave } from "../../ExamWorkspaceSlots";
-import { canUnpublish, formatStartLine } from "./prepareModel";
+import { canUnpublish, formatStartLine, getPublishChecks } from "./prepareModel";
 
 export interface PublishDraft {
   name: string;
@@ -60,7 +59,6 @@ export function usePrepareSettings(contest: ContestDetail | null | undefined) {
   const { t: tc } = useTranslation("common");
   const navigate = useNavigate();
   const { refreshContest } = useContest();
-  const { participants } = useContestAdmin();
   const { confirm, modalProps } = useConfirmModal();
   const loadWarning = useExamPublishWarning(contest?.id, contest?.contestType);
 
@@ -84,11 +82,36 @@ export function usePrepareSettings(contest: ContestDetail | null | undefined) {
   }
 
   const contestId = contest?.id ?? "";
+  // Pin the revision to this editor's draft. Background refreshes must not
+  // acknowledge a schedule that the teacher has never seen.
+  const revision = useRef({ contestId, value: contest?.scheduleRevision });
+  if (revision.current.contestId !== contestId) {
+    revision.current = { contestId, value: contest?.scheduleRevision };
+  }
+  const [conflict, setConflict] = useState(false);
+  const conflictText = t("individual.conflict", "時段已由其他人修改。請載入最新設定後重新確認。");
+  const writeSchedule = async (payload: ContestUpdatePayload) => {
+    const snapshot = revision.current;
+    try {
+      const result = await updateContest(contestId, {
+        ...payload,
+        ...(snapshot.value !== undefined && { expectedScheduleRevision: snapshot.value }),
+      });
+      snapshot.value = result.scheduleRevision ?? snapshot.value;
+      return result;
+    } catch (cause) {
+      if (cause instanceof Error && "status" in cause && cause.status === 409) {
+        setConflict(true);
+        throw new Error(conflictText);
+      }
+      throw cause;
+    }
+  };
   const autoSave = useFieldAutoSave({
     target: contestId,
-    write: (field, value) => updateContest(contestId,
-      (field === "schedule" ? value : { [field]: value }) as ContestUpdatePayload,
-    ),
+    write: (field, value) => field === "schedule"
+      ? writeSchedule(value as ContestUpdatePayload)
+      : updateContest(contestId, { [field]: value }),
     debounceMs: 900,
     onSaveSuccess: (field) => {
       if (["name", "schedule", "startTime", "endTime", "expandQuestionNumbers", "seatingEnabled"].includes(field)) {
@@ -138,23 +161,49 @@ export function usePrepareSettings(contest: ContestDetail | null | undefined) {
     } : next);
   };
 
-  const changeTiming = async (minutes: number | null) => {
-    if (!contest?.permissions?.canChangeTiming || busy) return;
+  const reloadSchedule = async () => {
+    setBusy(true);
+    try {
+      const latest = await getContest(contestId);
+      if (!latest || latest.id !== revision.current.contestId) return;
+      const { startTime, endTime, individualDurationMinutes } = toDraft(latest);
+      autoSave.discardField("schedule");
+      revision.current.value = latest.scheduleRevision;
+      patchDraft({ startTime, endTime, individualDurationMinutes });
+      setStartInput(toLocalDateTimeInput(startTime));
+      setEndInput(toLocalDateTimeInput(endTime));
+      setConflict(false);
+      setError("");
+      void refreshContest();
+    } catch {
+      setError(t("individual.retryChange", "變更失敗，請重試。"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const changeTiming = async (minutes: number | null): Promise<string | null> => {
+    if (!contest?.permissions?.canChangeTiming || busy) return t("individual.timingLocked");
     setBusy(true);
     setError("");
     try {
       await flush();
-      // The server keeps the visible cutoff and recalculates the last possible finish.
-      const saved = await updateContest(contest.id, { individualDurationMinutes: minutes });
+      const saved = await writeSchedule({ individualDurationMinutes: minutes });
       const endTime = minutes ? shiftMinutes(saved.endTime, -minutes) : saved.endTime;
       patchDraft({ startTime: saved.startTime, endTime, individualDurationMinutes: minutes ?? undefined });
       setStartInput(toLocalDateTimeInput(saved.startTime));
       setEndInput(toLocalDateTimeInput(endTime));
-    } catch {
-      setError(t("individual.changeFailed", "時間安排變更失敗，請重新確認考試狀態。"));
+      void refreshContest();
+      return null;
+    } catch (cause) {
+      if (cause instanceof Error && cause.message === conflictText) return conflictText;
+      if (cause instanceof Error && "status" in cause && cause.status === 400) {
+        void refreshContest();
+        return t("individual.changeFailed", "時間安排變更失敗，請重新確認考試狀態。");
+      }
+      return t("individual.retryChange", "變更失敗，請重試。");
     } finally {
       setBusy(false);
-      void refreshContest();
     }
   };
 
@@ -191,17 +240,14 @@ export function usePrepareSettings(contest: ContestDetail | null | undefined) {
     try {
       await flush();
       if (isDraft) {
-        const readiness = buildAdminPreparationOverview({
-          contest: { ...contest, startTime: draft.startTime, endTime: draft.endTime },
-          participants,
-        });
-        if (!readiness.canPublish) {
+        const { validSchedule, hasQuestions } = getPublishChecks(contest, draft.startTime, draft.endTime);
+        if (!validSchedule) {
           setError(t("adminOverview.preparation.blockedBySchedule"));
           return null;
         }
         // Each publish is confirmed once: by a warning when there is one, otherwise by a plain confirmation.
         let asked = false;
-        if (!readiness.checklist.some((item) => item.key === "problems" && item.level === "done")) {
+        if (!hasQuestions) {
           const proceed = await confirm({
             title: t("examWorkspace.publish.emptyTitle"),
             body: t("adminOverview.preparation.confirm.publishWithoutProblemsBody"),
@@ -286,6 +332,8 @@ export function usePrepareSettings(contest: ContestDetail | null | undefined) {
     updateField,
     changeWindow,
     changeTiming,
+    conflict,
+    reloadSchedule,
     changeMinutes: (minutes: number) => draft && saveWindow({ startTime: draft.startTime, endTime: draft.endTime }, minutes),
     toggleCheatDetection,
     toggleStatus,

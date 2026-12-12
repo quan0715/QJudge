@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import { WarningAlt } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import { QuestionListRail, type QuestionListMove, type QuestionListRow } from "@/features/contest/components/questionList/QuestionListRail";
@@ -10,9 +9,7 @@ import { WorkbenchQuestionTypeMenu, type AddMenuChoice } from "./WorkbenchQuesti
 import styles from "./WorkbenchEdit.module.scss";
 
 export interface WorkbenchEditRailProps {
-  header: ReactNode;
-  /** Set when the rail is the sidebar's second level: it names the view above the list. */
-  title?: string;
+  title: string;
   rows: EditRailRow[];
   activeKey: string | null;
   issueCount: number;
@@ -38,7 +35,6 @@ const toListRow = (row: EditRailRow): QuestionListRow => ({
 
 /** A paper's question list: the shared list, fed with the paper's rows and moving blocks or group children. */
 export function WorkbenchEditRail({
-  header,
   title,
   rows,
   activeKey,
@@ -67,7 +63,6 @@ export function WorkbenchEditRail({
     <QuestionListRail
       label={t("workbench.edit.questions", "題目")}
       title={title}
-      header={header}
       total={totalScore}
       rows={rows.map(toListRow)}
       activeKey={activeKey}

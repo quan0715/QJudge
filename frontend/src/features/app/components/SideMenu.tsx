@@ -1,61 +1,12 @@
-import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
+import { useCallback, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import {
-  Dashboard,
-  DocumentTasks,
-  Chat as ChatIcon,
-  QuestionAnswering,
-  AiLabel,
-  Bullhorn,
-  ChartColumn,
-  TaskComplete,
-  Trophy,
-  UserMultiple,
-  Settings,
-  ArrowLeft,
-} from "@carbon/icons-react";
-import type { ComponentType } from "react";
+import { Chat as ChatIcon } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "@/features/auth/contexts/AuthContext";
-import { getClassrooms } from "@/infrastructure/api/repositories/classroom.repository";
-import { getContest } from "@/infrastructure/api/repositories/contest.repository";
-import type { Classroom } from "@/core/entities/classroom.entity";
-import type { ContestDetail } from "@/core/entities/contest.entity";
 import { useCopilotSessions } from "@copilot";
 import { useToast } from "@/shared/contexts/ToastContext";
 import { ChatHistoryPanel } from "@/features/chatbot/components/chat-ui/ChatHistoryPanel";
-import { useOptionalContest } from "@/features/contest/contexts";
-import { getClassroomContestDashboardPath } from "@/features/contest/domain/contestRoutePolicy";
-import { shouldLockContestWorkspaceNavigation } from "@/features/contest/domain/contestRuntimePolicy";
-import { useContestRuntimeMode } from "@/features/contest/hooks";
-import { getContestTypeModule } from "@/features/contest/modules/registry";
-import type { AdminPanelId } from "@/features/contest/modules/types";
-import type { ClassroomAdminPanelId } from "@/features/classroom/domain/classroomPanels";
-import SideMenuContestIdleSection from "./SideMenuContestIdleSection";
-import SideMenuContestRuntimeSection from "./SideMenuContestRuntimeSection";
 import "./SideMenu.scss";
-
-type ContestPanelNavItem = {
-  panel: AdminPanelId;
-  label: string;
-  Icon: ComponentType<{ size?: number }>;
-};
-
-const CONTEST_PANEL_META: Record<
-  AdminPanelId,
-  { labelKey: string; examLabelKey?: string; Icon: ComponentType<{ size?: number }> }
-> = {
-  overview: { labelKey: "overview", Icon: Dashboard },
-  standings: { labelKey: "standings", Icon: ChartColumn },
-  clarifications: { labelKey: "clarifications", Icon: QuestionAnswering },
-  participants: { labelKey: "participants", Icon: UserMultiple },
-  problem_editor: { labelKey: "problemManagement", examLabelKey: "examManagement", Icon: DocumentTasks },
-  grading: { labelKey: "grading", examLabelKey: "examGrading", Icon: TaskComplete },
-  "grading-workbench": { labelKey: "gradingWorkbench", Icon: TaskComplete },
-  "ai-grading": { labelKey: "aiGrading", examLabelKey: "examAiGrading", Icon: AiLabel },
-  statistics: { labelKey: "statistics", examLabelKey: "examStatistics", Icon: ChartColumn },
-  settings: { labelKey: "settings", Icon: Settings },
-};
 
 interface SideMenuProps {
   compact?: boolean;
@@ -65,20 +16,13 @@ export const SideMenu: React.FC<SideMenuProps> = ({
   compact = false,
 }) => {
   const { t } = useTranslation("common");
-  const { t: tClassroom } = useTranslation("classroom");
-  const { t: tContest } = useTranslation("contest");
   const navigate = useNavigate();
   const location = useLocation();
   const { user } = useAuth();
   const { showToast } = useToast();
-  const [, startTransition] = useTransition();
 
   const isTeacherOrAdmin = user?.role === "teacher" || user?.role === "admin";
 
-  const [classrooms, setClassrooms] = useState<Classroom[]>([]);
-  const [fetched, setFetched] = useState(false);
-  const [contestForNav, setContestForNav] = useState<ContestDetail | null>(null);
-  const [contestFetched, setContestFetched] = useState(false);
   const {
     sessions,
     activeSession,
@@ -89,100 +33,14 @@ export const SideMenu: React.FC<SideMenuProps> = ({
     refresh: refreshSessions,
   } = useCopilotSessions();
 
-  const classroomId = useMemo(() => {
-    const match = location.pathname.match(/^\/classrooms\/([^/]+)/);
-    return match?.[1];
-  }, [location.pathname]);
-  const contestAdminContext = useMemo(() => {
-    const match = location.pathname.match(
-      /^\/classrooms\/([^/]+)\/contest\/([^/]+)\/admin(?:\/.*)?$/,
-    );
-    if (!match) return null;
-    return { classroomId: match[1], contestId: match[2] };
-  }, [location.pathname]);
-
-  const contestMatch = useMemo(() => {
-    const m = location.pathname.match(/^\/classrooms\/([^/]+)\/contest\/([^/]+)/);
-    return m ? { classroomId: m[1], contestId: m[2] } : null;
-  }, [location.pathname]);
-
-  const contestIdToFetch = contestAdminContext?.contestId ?? contestMatch?.contestId ?? null;
-  const contestContext = useOptionalContest();
-  const contextContestForNav =
-    contestContext?.contest?.id === contestIdToFetch ? contestContext.contest : null;
-  const effectiveContestForNav = contextContestForNav ?? contestForNav;
-
-  const { isRuntime } = useContestRuntimeMode();
-  const hideClassroomBack =
-    isRuntime || shouldLockContestWorkspaceNavigation(effectiveContestForNav);
-
-  const inContestIdle = !!contestMatch && !contestAdminContext && !isRuntime;
-  const inContestRuntime = !!contestMatch && isRuntime;
-
-  const activeProblemId = useMemo(() => {
-    const m = location.pathname.match(/\/solve\/([^/]+)/);
-    return m?.[1];
-  }, [location.pathname]);
-
-  // Route-aware: show classroom workspace panel when on a classroom route
-  const isOnClassroomRoute = Boolean(classroomId);
   const isChatRoute = location.pathname === "/chat" || location.pathname.startsWith("/chat/");
   const currentSessionId = activeSession.id;
-
-  const fetchData = useCallback(async () => {
-    if (!user) return;
-    try {
-      const classroomRows = await getClassrooms();
-      startTransition(() => {
-        setClassrooms(classroomRows);
-        setFetched(true);
-      });
-    } catch {
-      startTransition(() => { setFetched(true); });
-    }
-  }, [user]);
-
-  // The classroom panel needs the caller's role in the current classroom.
-  useEffect(() => {
-    if (isOnClassroomRoute && !fetched) void fetchData();
-  }, [isOnClassroomRoute, fetched, fetchData]);
 
   useEffect(() => {
     if (isChatRoute && isTeacherOrAdmin) {
       void refreshSessions();
     }
   }, [isChatRoute, isTeacherOrAdmin, refreshSessions]);
-
-  useEffect(() => {
-    setContestForNav(null);
-    setContestFetched(false);
-  }, [contestIdToFetch]);
-
-  useEffect(() => {
-    if (!contestIdToFetch || contestFetched || contextContestForNav) return;
-    let active = true;
-    const loadContest = async () => {
-      try {
-        const contest = await getContest(contestIdToFetch);
-        if (!active) return;
-        setContestForNav(contest ?? null);
-      } catch (error) {
-        console.error("Failed to load contest navigation", error);
-      } finally {
-        if (active) {
-          setContestFetched(true);
-        }
-      }
-    };
-    void loadContest();
-    return () => {
-      active = false;
-    };
-  }, [contestIdToFetch, contestFetched, contextContestForNav]);
-
-  const go = useCallback((path: string) => navigate(path), [navigate]);
-
-  const isActive = (prefix: string) => location.pathname.startsWith(prefix);
 
   const goToChatSession = useCallback(
     (id: string, options?: { replace?: boolean }) => {
@@ -234,66 +92,6 @@ export const SideMenu: React.FC<SideMenuProps> = ({
     }
   }, [renameSession]);
 
-  // Classroom panel computed values
-  const currentClassroom = useMemo(
-    () => classrooms.find(c => c.id === classroomId),
-    [classrooms, classroomId]
-  );
-
-  const canOpenClassroomSettings = useMemo(() => {
-    const role = currentClassroom?.currentUserRole;
-    return (
-      role === "platform_admin" || role === "owner" || role === "manager"
-    );
-  }, [currentClassroom?.currentUserRole]);
-
-  const classroomActivePanel = useMemo(() => {
-    const p = new URLSearchParams(location.search).get("panel") || "exams";
-    return p as ClassroomAdminPanelId;
-  }, [location.search]);
-  const contestActivePanel = useMemo(() => {
-    const p = new URLSearchParams(location.search).get("panel") || "overview";
-    return p as AdminPanelId;
-  }, [location.search]);
-
-  const contestPanelNavItems = useMemo<ContestPanelNavItem[]>(() => {
-    if (!contestAdminContext) return [];
-    const module = getContestTypeModule(effectiveContestForNav?.contestType);
-    const isExamMode = module.admin.editorKind === "paper_exam";
-    const panels = Array.from(new Set<AdminPanelId>([
-      ...module.admin.getAvailablePanels(effectiveContestForNav),
-      "settings",
-    ]));
-    return panels.flatMap((panel) => {
-      const meta = CONTEST_PANEL_META[panel];
-      if (!meta) return [];
-      const labelKey = isExamMode && meta.examLabelKey ? meta.examLabelKey : meta.labelKey;
-      return [{
-        panel,
-        label: tContest(`adminLayout.nav.${labelKey}`),
-        Icon: meta.Icon,
-      }];
-    });
-  }, [contestAdminContext, effectiveContestForNav, tContest]);
-
-  const goToPanel = useCallback((panel: string) => {
-    navigate(`/classrooms/${classroomId}?panel=${panel}`);
-  }, [navigate, classroomId]);
-  const goToContestPanel = useCallback((panel: AdminPanelId) => {
-    if (!contestAdminContext) return;
-    navigate(`/classrooms/${contestAdminContext.classroomId}/contest/${contestAdminContext.contestId}/admin?panel=${panel}`);
-  }, [navigate, contestAdminContext]);
-  const goToContestHome = useCallback(() => {
-    if (!contestAdminContext) return;
-    go(getClassroomContestDashboardPath(contestAdminContext.classroomId, contestAdminContext.contestId));
-  }, [contestAdminContext, go]);
-  const goToContestDashboard = useCallback(() => {
-    if (!contestMatch) return;
-    go(getClassroomContestDashboardPath(contestMatch.classroomId, contestMatch.contestId));
-  }, [contestMatch, go]);
-  const contestDashboardLabel = t("workspaceTopNav.backToContest", "返回競賽儀表板");
-  const contestHomeLabel = tContest("adminLayout.header.backToHome", "前往競賽主頁");
-
   return (
     <nav
       className={[
@@ -302,174 +100,31 @@ export const SideMenu: React.FC<SideMenuProps> = ({
       ].filter(Boolean).join(" ")}
       aria-label={t("header.sideNav", "Side navigation")}
     >
-      {inContestRuntime && contestMatch ? (
-        <>
-          <div className="side-menu__section">
-            <button
-              type="button"
-              title={contestDashboardLabel}
-              aria-label={contestDashboardLabel}
-              className="side-menu__link"
-              onClick={goToContestDashboard}
-            >
-              <Dashboard size={16} />
-              <span>{contestDashboardLabel}</span>
-            </button>
-          </div>
-          <SideMenuContestRuntimeSection
-            classroomId={contestMatch.classroomId}
-            contestId={contestMatch.contestId}
-            activeProblemId={activeProblemId}
-            compact={compact}
-            problems={effectiveContestForNav?.problems ?? []}
+      {isTeacherOrAdmin && (
+        <div className="side-menu__section">
+          <button
+            type="button"
+            title={t("nav.chat", "Chat")}
+            aria-label={t("nav.chat", "Chat")}
+            className={`side-menu__link${isChatRoute ? " side-menu__link--active" : ""}`}
+            onClick={() => navigate("/chat")}
+          >
+            <ChatIcon size={16} />
+            <span>{t("nav.chat", "Chat")}</span>
+          </button>
+        </div>
+      )}
+      {isChatRoute && isTeacherOrAdmin && (
+        <div className="side-menu__chat-panel">
+          <ChatHistoryPanel
+            sessions={sessions}
+            currentSessionId={currentSessionId}
+            onSelectSession={handleSelectSession}
+            onDeleteSession={handleDeleteSession}
+            onRenameSession={handleRenameSession}
+            onNewTask={handleNewTask}
           />
-        </>
-      ) : inContestIdle && contestMatch ? (
-        <SideMenuContestIdleSection
-          classroomId={contestMatch.classroomId}
-          contestId={contestMatch.contestId}
-          compact={compact}
-          hideClassroomBack={hideClassroomBack}
-        />
-      ) : (
-        <>
-          {
-            isChatRoute && isTeacherOrAdmin ? (
-              <>
-                <div className="side-menu__section">
-                  <button
-                    type="button"
-                    title={t("nav.chat", "Chat")}
-                    aria-label={t("nav.chat", "Chat")}
-                    className="side-menu__link side-menu__link--active"
-                    onClick={() => go("/chat")}
-                  >
-                    <ChatIcon size={16} />
-                    <span>{t("nav.chat", "Chat")}</span>
-                  </button>
-                </div>
-                <div className="side-menu__chat-panel">
-                  <ChatHistoryPanel
-                    sessions={sessions}
-                    currentSessionId={currentSessionId}
-                    onSelectSession={handleSelectSession}
-                    onDeleteSession={handleDeleteSession}
-                    onRenameSession={handleRenameSession}
-                    onNewTask={handleNewTask}
-                  />
-                </div>
-              </>
-            ) : isOnClassroomRoute ? (
-              /* Inside a classroom: global links + panel sub-nav */
-              <>
-                {isTeacherOrAdmin && (
-                  <>
-                    <div className="side-menu__section">
-                      <button
-                        type="button"
-                        title={t("nav.chat", "Chat")}
-                        aria-label={t("nav.chat", "Chat")}
-                        className={`side-menu__link${isActive("/chat") ? " side-menu__link--active" : ""}`}
-                        onClick={() => go("/chat")}
-                      >
-                        <ChatIcon size={16} />
-                        <span>{t("nav.chat", "Chat")}</span>
-                      </button>
-                    </div>
-                    <div className="side-menu__divider" />
-                  </>
-                )}
-                <div className="side-menu__section">
-                  {contestAdminContext ? (
-                    contestPanelNavItems.map(({ panel, label, Icon }) => (
-                      <button
-                        key={panel}
-                        type="button"
-                        title={label}
-                        aria-label={label}
-                        className={`side-menu__link${contestActivePanel === panel ? " side-menu__link--active" : ""}`}
-                        onClick={() => goToContestPanel(panel)}
-                      >
-                        <Icon size={16} />
-                        <span>{label}</span>
-                      </button>
-                    ))
-                  ) : (
-                    ([
-                      { panel: "exams", label: tClassroom("tab.exams", "考試"), Icon: Trophy },
-                      { panel: "announcements", label: tClassroom("sideMenu.announcements", "教室公告"), Icon: Bullhorn },
-                      { panel: "members", label: tClassroom("sideMenu.members", "教室成員"), Icon: UserMultiple },
-                      ...(canOpenClassroomSettings
-                        ? ([
-                            {
-                              panel: "gradebook" as const,
-                              label: tClassroom("sideMenu.gradebook", "成績總表"),
-                              Icon: ChartColumn,
-                            },
-                            {
-                              panel: "settings" as const,
-                              label: tClassroom("sideMenu.settings", "教室設定"),
-                              Icon: Settings,
-                            },
-                          ] as const)
-                        : []),
-                    ] as { panel: ClassroomAdminPanelId; label: string; Icon: ComponentType<{ size?: number }> }[]).map(({ panel, label, Icon }) => (
-                      <button
-                        key={panel}
-                        type="button"
-                        title={label}
-                        aria-label={label}
-                        className={`side-menu__link${classroomActivePanel === panel ? " side-menu__link--active" : ""}`}
-                        onClick={() => goToPanel(panel)}
-                      >
-                        <Icon size={16} />
-                        <span>{label}</span>
-                      </button>
-                    ))
-                  )}
-                </div>
-              </>
-            ) : isTeacherOrAdmin ? (
-              /* Outside classrooms: only the teacher's Chat link */
-              <div className="side-menu__section">
-                <button
-                  type="button"
-                  title={t("nav.chat", "Chat")}
-                  aria-label={t("nav.chat", "Chat")}
-                  className={`side-menu__link${isActive("/chat") ? " side-menu__link--active" : ""}`}
-                  onClick={() => go("/chat")}
-                >
-                  <ChatIcon size={16} />
-                  <span>{t("nav.chat", "Chat")}</span>
-                </button>
-              </div>
-            ) : null
-          }
-          {contestAdminContext && (
-            <div className="side-menu__bottom">
-              <button
-                type="button"
-                title={t("nav.backToClassroom", "返回教室")}
-                aria-label={t("nav.backToClassroom", "返回教室")}
-                className="side-menu__link"
-                onClick={() => go(`/classrooms/${contestAdminContext.classroomId}`)}
-              >
-                <ArrowLeft size={16} />
-                <span>{t("nav.backToClassroom", "返回教室")}</span>
-              </button>
-              <button
-                type="button"
-                title={contestHomeLabel}
-                aria-label={contestHomeLabel}
-                className="side-menu__link"
-                onClick={goToContestHome}
-              >
-                <Trophy size={16} />
-                <span>{contestHomeLabel}</span>
-              </button>
-            </div>
-          )}
-        </>
+        </div>
       )}
     </nav>
   );

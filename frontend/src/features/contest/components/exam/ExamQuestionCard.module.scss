@@ -114,13 +114,6 @@
   }
 }
 
-.promptEmpty {
-  @include type.type-style("body-01");
-  color: var(--cds-text-placeholder);
-  margin-bottom: layout.$spacing-06;
-  font-style: italic;
-}
-
 .answerArea {
   padding-top: layout.$spacing-05;
 }

@@ -36,23 +36,6 @@
     outline: 2px solid var(--cds-focus);
     outline-offset: -2px;
   }
-
-  &[aria-disabled="true"],
-  &[aria-disabled="true"]:hover {
-    background: transparent;
-    cursor: default;
-  }
-}
-
-.mark {
-  display: inline-flex;
-  flex-shrink: 0;
-}
-
-// The tab tip fills every svg in its button with the icon colour
-// (`.cds--popover--tab-tip__button svg`); the mark keeps its own colour.
-.root .trigger .mark svg {
-  fill: currentColor;
 }
 
 .name {
@@ -62,14 +45,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-// Holds the name's place while it loads, so the header does not shift.
-.namePlaceholder {
-  inline-size: 6rem;
-  block-size: 0.875rem;
-  flex-shrink: 0;
-  background: var(--cds-skeleton-background);
 }
 
 .chevron {
@@ -128,10 +103,6 @@
     background: var(--cds-layer-hover-01);
   }
 
-  &[aria-current="true"] {
-    background: var(--cds-layer-selected-01);
-  }
-
   &:focus-visible {
     outline: 2px solid var(--cds-focus);
     outline-offset: -2px;
@@ -149,11 +120,6 @@
 .role {
   flex-shrink: 0;
   margin: 0;
-}
-
-.check {
-  flex-shrink: 0;
-  fill: var(--cds-icon-primary);
 }
 
 .icon {

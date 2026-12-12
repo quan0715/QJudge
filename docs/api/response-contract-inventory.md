@@ -149,7 +149,7 @@
 | GET | `/api/v1/contests/{pk}/download/` | `apps.contests.views.contest.ContestViewSet.download` | audit / C/D/E | contestExports.repository.ts:downloadContestFile |
 | GET | `/api/v1/contests/{pk}/export_results/` | `apps.contests.views.contest.ContestViewSet.export_results` | audit / C/D/E | contestExports.repository.ts:exportContestResults |
 | GET | `/api/v1/contests/{pk}/my_report/` | `apps.contests.views.contest.ContestViewSet.my_report` | audit / C/D/E | contestExports.repository.ts:downloadMyReport |
-| GET | `/api/v1/contests/{pk}/overview-metrics/` | `apps.contests.views.contest.ContestViewSet.overview_metrics` | audit / C/D/E | contest.repository.ts:getContestOverviewMetrics |
+| GET | `/api/v1/contests/{pk}/overview-metrics/` | `apps.contests.views.contest.ContestViewSet.overview_metrics` | audit / C/D/E | — |
 | GET | `/api/v1/contests/{pk}/participants/{user_id}/dashboard/` | `apps.contests.views.contest.ContestViewSet.participant_dashboard` | audit / C/D/E | contestParticipants.repository.ts:getParticipantDashboard |
 | GET | `/api/v1/contests/{pk}/participants/{user_id}/report/` | `apps.contests.views.contest.ContestViewSet.participant_report` | audit / C/D/E | contestParticipants.repository.ts:downloadParticipantReport |
 | GET | `/api/v1/contests/{pk}/participants/` | `apps.contests.views.contest.ContestViewSet.participants` | audit / C/D/E | contestParticipants.repository.ts:getContestParticipants |
@@ -181,7 +181,7 @@
 | POST | `/api/v1/contests/{contest_pk}/exam/attendance/evidence/confirm/` | `apps.contests.views.exam_lifecycle.ExamViewSet.attendance_evidence_confirm` | audit / C/D/E | exam.repository.ts:confirmAttendanceEvidence |
 | POST | `/api/v1/contests/{contest_pk}/exam/attendance/evidence/intents/` | `apps.contests.views.exam_lifecycle.ExamViewSet.attendance_evidence_intents` | audit / C/D/E | exam.repository.ts:createAttendanceEvidenceIntent |
 | POST | `/api/v1/contests/{contest_pk}/exam/end/` | `apps.contests.views.exam_lifecycle.ExamViewSet.end_exam` | audit / C/D/E | exam.repository.ts:endExam |
-| GET | `/api/v1/contests/{contest_pk}/exam/events/` | `apps.contests.views.exam_lifecycle.ExamViewSet.events` | audit / C/D/E | exam.repository.ts:getExamEvents |
+| GET | `/api/v1/contests/{contest_pk}/exam/events/` | `apps.contests.views.exam_lifecycle.ExamViewSet.events` | audit / C/D/E | exam.repository.ts:getExamEventFeed |
 | POST | `/api/v1/contests/{contest_pk}/exam/integrity/checkpoints/` | `apps.contests.views.exam_lifecycle.ExamViewSet.integrity_checkpoints` | audit / C/D/E | unknown |
 | GET | `/api/v1/contests/{contest_pk}/exam/integrity/evidence/review/` | `apps.contests.views.exam_lifecycle.ExamViewSet.integrity_evidence_review` | audit / C/D/E | exam.repository.ts:getIntegrityEvidenceReview |
 | GET | `/api/v1/contests/{contest_pk}/exam/live/config/` | `apps.contests.views.exam_lifecycle.ExamViewSet.live_config` | audit / C/D/E | unknown |
@@ -213,7 +213,7 @@
 | PUT | `/api/v1/contests/{contest_pk}/submissions/{pk}/` | `apps.submissions.views.SubmissionViewSet.update` | audit / B | unknown |
 | PATCH | `/api/v1/contests/{contest_pk}/submissions/{pk}/` | `apps.submissions.views.SubmissionViewSet.partial_update` | audit / B | unknown |
 | DELETE | `/api/v1/contests/{contest_pk}/submissions/{pk}/` | `apps.submissions.views.SubmissionViewSet.destroy` | audit / B | unknown |
-| GET | `/api/v1/contests/{contest_pk}/activities/` | `apps.contests.views.activity.ContestActivityViewSet.list` | audit / C/D/E | exam.repository.ts:getContestActivities |
+| GET | `/api/v1/contests/{contest_pk}/activities/` | `apps.contests.views.activity.ContestActivityViewSet.list` | audit / C/D/E | 無已知前端呼叫端 |
 | GET | `/api/v1/contests/{contest_pk}/activities/{pk}/` | `apps.contests.views.activity.ContestActivityViewSet.retrieve` | audit / C/D/E | unknown |
 | GET | `/api/v1/contests/{contest_pk}/exam-answers/all-answers/` | `apps.contests.views.exam_answer.ExamAnswerViewSet.all_answers` | action-errors / C/D/E | examAnswers.repository.ts:getAllExamAnswersForGrading |
 | POST | `/api/v1/contests/{contest_pk}/exam-answers/batch-grade/` | `apps.contests.views.exam_answer.ExamAnswerViewSet.batch_grade` | audit / C/D/E | unknown |
@@ -227,7 +227,7 @@
 | POST | `/api/v1/contests/{contest_pk}/exam-answers/grading-unit/` | `apps.contests.views.exam_answer.ExamAnswerViewSet.grading_unit` | audit / C/D/E | examAnswers.repository.ts:getGradingUnit |
 | POST | `/api/v1/contests/{contest_pk}/exam-answers/grading-verify/` | `apps.contests.views.exam_answer.ExamAnswerViewSet.grading_verify` | audit / C/D/E | unknown |
 | GET | `/api/v1/contests/{contest_pk}/exam-answers/my-answers/` | `apps.contests.views.exam_answer.ExamAnswerViewSet.my_answers` | audit / C/D/E | examAnswers.repository.ts:getMyExamAnswers |
-| GET | `/api/v1/contests/{contest_pk}/exam-answers/question-detail/` | `apps.contests.views.exam_answer.ExamAnswerViewSet.question_detail` | audit / C/D/E | exam.repository.ts:getExamDashboardQuestionDetail |
+| GET | `/api/v1/contests/{contest_pk}/exam-answers/question-detail/` | `apps.contests.views.exam_answer.ExamAnswerViewSet.question_detail` | audit / C/D/E | 無已知前端呼叫端 |
 | GET | `/api/v1/contests/{contest_pk}/exam-answers/results/` | `apps.contests.views.exam_answer.ExamAnswerViewSet.results` | action-errors / C/D/E | examAnswers.repository.ts:getExamResults |
 | POST | `/api/v1/contests/{contest_pk}/exam-answers/submit/` | `apps.contests.views.exam_answer.ExamAnswerViewSet.submit_answer` | audit / C/D/E | examAnswers.repository.ts:submitExamAnswer |
 | POST | `/api/v1/contests/{contest_pk}/exam-answers/{pk}/grade/` | `apps.contests.views.exam_answer.ExamAnswerViewSet.grade_answer` | audit / C/D/E | examAnswers.repository.ts:gradeExamAnswer |

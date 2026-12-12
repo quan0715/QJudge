@@ -14,12 +14,6 @@
   gap: layout.$spacing-05;
 }
 
-.sidebarFilters {
-  display: flex;
-  flex-direction: column;
-  gap: layout.$spacing-06;
-}
-
 .tableScroll,
 .paginationScroll {
   min-width: 0;

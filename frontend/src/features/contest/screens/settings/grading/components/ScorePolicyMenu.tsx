@@ -5,7 +5,7 @@
  * A before/after score distribution preview is shown before committing any policy change.
  */
 import { useState, useCallback, type ReactElement } from "react";
-import { OverflowMenu, OverflowMenuItem, Tag } from "@carbon/react";
+import { OverflowMenu, OverflowMenuItem } from "@carbon/react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router-dom";
 import type { ExamQuestionScorePolicy } from "@/core/entities/contest.entity";
@@ -241,30 +241,5 @@ export default function ScorePolicyMenu({
         }
       />
     </>
-  );
-}
-
-/** Small inline tag showing current score policy status. */
-export function ScorePolicyTag({
-  policy,
-}: {
-  policy: ExamQuestionScorePolicy;
-}) {
-  const { t } = useTranslation("contest");
-
-  if (policy === "normal") return null;
-
-  const config: Record<string, { type: "red" | "green" | "blue"; label: string }> = {
-    excluded: { type: "red", label: t("grading.scorePolicy.excluded", "不計分") },
-    full_marks: { type: "green", label: t("grading.scorePolicy.fullMarks", "送分") },
-    redistribute: { type: "blue", label: t("grading.scorePolicy.redistribute", "配分重分配") },
-  };
-
-  const entry = config[policy];
-  if (!entry) return null;
-  return (
-    <Tag type={entry.type} size="sm" className={styles.tag}>
-      {entry.label}
-    </Tag>
   );
 }

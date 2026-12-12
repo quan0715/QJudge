@@ -104,7 +104,7 @@ export default function ResultsStep({ contest, contestId }: AdminPanelProps) {
   const { t } = useTranslation("contest");
   const { t: tc } = useTranslation("common");
   const { refreshContest } = useContest();
-  const { participants, refreshAllAdminData } = useContestAdmin();
+  const { participants, refreshAdminData } = useContestAdmin();
   const usernames = useMemo(() => new Map(participants.map((participant) => [participant.userId, participant.username])), [participants]);
   const { classroomId } = useParams();
   const navigate = useNavigate();
@@ -112,7 +112,7 @@ export default function ResultsStep({ contest, contestId }: AdminPanelProps) {
   const [searchParams, setSearchParams] = useSearchParams();
   const { page, view } = parseResultsState(searchParams);
   const [version, setVersion] = useState(0);
-  const dashboard = useContestResultDashboard(contest, version);
+  const dashboard = useContestResultDashboard(contest?.id, version);
   const { data, isPaper, loading, error: dataError } = useResultsData(contest);
   const { appeals } = useGradeAppeals(contestId, isPaper, version);
   const [confirming, setConfirming] = useState(false);
@@ -126,7 +126,7 @@ export default function ResultsStep({ contest, contestId }: AdminPanelProps) {
   const [switched, setSwitched] = useState(false);
   const slide = switched ? (view === "students" ? "back" : "forward") : undefined;
 
-  const summary = dashboard.data?.summary;
+  const { summary } = dashboard;
   const countedMax = data.questions.filter((question) => question.counted).reduce((sum, question) => sum + question.maxScore, 0);
   const maxTotal = summary?.maxTotalScore || countedMax;
   const hero = useHero(view, data, maxTotal, summary);
@@ -147,7 +147,7 @@ export default function ResultsStep({ contest, contestId }: AdminPanelProps) {
     setError("");
     try {
       await updateContest(contestId, { resultsPublished: !published });
-      await Promise.all([refreshContest(), refreshAllAdminData()]);
+      await Promise.all([refreshContest(), refreshAdminData()]);
       setVersion((previous) => previous + 1);
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : t("examWorkspace.saveFailed"));

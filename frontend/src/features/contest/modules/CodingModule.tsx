@@ -1,8 +1,6 @@
 import type { ContestDetail } from "@/core/entities/contest.entity";
-import type {
-  AdminPanelId,
-  ContestTypeModule,
-} from "@/features/contest/modules/types";
+import type { ContestTypeModule } from "./types";
+import { getAvailablePanels } from "./adminPanels";
 import ContestProblemScreen from "@/features/contest/screens/ContestProblemScreen";
 import { getClassroomContestSolvePath } from "@/features/contest/domain/contestRoutePolicy";
 
@@ -15,13 +13,6 @@ const getFirstProblemId = (
   )[0];
   return firstProblem?.problemId || firstProblem?.id;
 };
-
-const CODING_ADMIN_PANELS: AdminPanelId[] = [
-  "overview",
-  "participants",
-  "grading-workbench",
-];
-const DRAFT_ADMIN_PANELS: AdminPanelId[] = ["overview", "grading-workbench"];
 
 export const codingContestModule: ContestTypeModule = {
   type: "coding",
@@ -44,8 +35,7 @@ export const codingContestModule: ContestTypeModule = {
   },
   admin: {
     editorKind: "coding",
-    getAvailablePanels: (contest) =>
-      contest?.status === "draft" ? DRAFT_ADMIN_PANELS : CODING_ADMIN_PANELS,
+    getAvailablePanels,
     getExportTargets: () => ["coding-pdf", "coding-markdown", "results-csv"],
   },
 };

@@ -2,8 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { useState, type ReactNode } from "react";
-import { WorkbenchRailHeader } from "./workbench/WorkbenchRailHeader";
+import type { ReactNode } from "react";
 import type { ExamPaper, ExamQuestion } from "@/core/entities/contest.entity";
 import type { GradingAnswerRow } from "./grading/gradingTypes";
 import type { GradeAppeal } from "@/core/entities/gradeAppeal.entity";
@@ -35,14 +34,25 @@ const mocks = vi.hoisted(() => ({
   suggest: { start: vi.fn(), adopt: vi.fn(), skip: vi.fn() },
   published: false,
   appeals: [] as GradeAppeal[],
+  updateAppeal: vi.fn(),
 }));
 vi.mock("@/features/contest/hooks/useGradeAppeals", () => ({
   useGradeAppeals: (_contestId: string, enabled: boolean) => ({
-    appeals: enabled ? mocks.appeals : [], loading: false, error: "", refresh: vi.fn(), updateAppeal: vi.fn(),
+    appeals: enabled ? mocks.appeals : [], loading: false, error: "", refresh: vi.fn(), updateAppeal: mocks.updateAppeal,
   }),
 }));
-vi.mock("@/features/contest/components/GradeAppealDialog", () => ({
-  default: ({ appealId }: { appealId: number }) => <div data-testid="appeal-dialog">appeal {appealId}</div>,
+vi.mock("@/infrastructure/api/repositories/gradeAppeals.repository", () => ({
+  getGradeAppeal: async (_contestId: string, id: number) => {
+    const appeal = mocks.appeals.find(ticket => ticket.id === id);
+    if (!appeal) throw new Error("Unknown fixture appeal");
+    return {
+      ...appeal,
+      current_score: 5,
+      current_max_score: 10,
+      messages: [{ id: 1, content: `Review request ${id}`, author_id: appeal.student_id,
+        author_username: appeal.student_username, created_at: appeal.created_at }],
+    };
+  },
 }));
 
 vi.mock("@/features/contest/contexts", () => ({
@@ -136,17 +146,19 @@ const answer = (studentId: string, question: ExamQuestion, over: Partial<Grading
     correctAnswer: question.correctAnswer ?? null,
     ...over,
   }) as GradingAnswerRow;
-const rows = [
+const initialRows = [
   ...["s1", "s2"].flatMap((id) => groupQuestions.map((question) => answer(id, question))),
   answer("s1", single, { score: 10, feedback: "ok" }),
   answer("s2", single, { score: 15, feedback: "great", isAiGraded: true }),
   answer("s1", choice, { answerContent: { selected: 2 }, score: 4, isAutoGraded: true }),
   answer("s2", choice, { answerContent: { selected: 0 }, score: 0, isAutoGraded: true }),
 ];
+let rows = initialRows;
 vi.mock("./grading/useGradingData", () => ({
   useGradingData: () => ({
     loading: false,
     answers: rows,
+    answersByQuestion: new Map(rows.map(({ questionId }) => [questionId, rows.filter((row) => row.questionId === questionId)])),
     students: ["s1", "s2"].map((id) => ({ studentId: id, username: id, displayName: id })),
     answersByStudent: new Map(["s1", "s2"].map((id) => [id, rows.filter((r) => r.studentId === id)])),
     questionProgress: [],
@@ -162,7 +174,7 @@ async function setup(query = "grading_question=a&grading_student=s1") {
       <ContestGradingWorkbenchScreen />
     </MemoryRouter></QueryClientProvider>,
   );
-  await screen.findByRole("heading", { level: 1 });
+  await screen.findByRole("tab", { name: /^學生作答/ });
   return result;
 }
 const rowButton = (name: string) => screen.getByRole("button", { name: new RegExp(`^${name}`) });
@@ -174,6 +186,7 @@ function edit(label: string, score: number, feedback: string, index: number) {
 }
 
 beforeEach(() => {
+  rows = initialRows;
   sessionStorage.clear();
   vi.clearAllMocks();
   mocks.published = false;
@@ -197,17 +210,11 @@ beforeEach(() => {
 });
 
 describe("grading workbench", () => {
-  it.each(["empty", "error"])("keeps editing reachable from the %s grading state", async (state) => {
+  it.each(["empty", "error"])("shows the %s grading state", async (state) => {
     if (state === "empty") mocks.getExamPaper.mockResolvedValue({ ...paper, questions: [], blocks: [] });
     else mocks.getExamPaper.mockRejectedValue(new Error("Paper unavailable"));
-    function View() {
-      const [mode, setMode] = useState<"edit" | "grade">("grade");
-      return mode === "edit" ? <p>Editing resumed</p> : <ContestGradingWorkbenchScreen header={<WorkbenchRailHeader mode="grade" gradeDisabled={false} onModeChange={setMode} />} />;
-    }
-    render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><View /></MemoryRouter></QueryClientProvider>);
+    render(<QueryClientProvider client={new QueryClient()}><MemoryRouter><ContestGradingWorkbenchScreen /></MemoryRouter></QueryClientProvider>);
     await screen.findByText(state === "empty" ? "尚無作答資料" : "Paper unavailable");
-    fireEvent.click(screen.getByRole("tab", { name: "編輯" }));
-    expect(screen.getByText("Editing resumed")).toBeInTheDocument();
   });
 
   it("saves a sub-question and advances", async () => {
@@ -231,7 +238,7 @@ describe("grading workbench", () => {
     mocks.gradeAnswer.mockReturnValueOnce(pending.promise);
     let flush: (() => Promise<void>) | null = null;
     render(<QueryClientProvider client={client}><MemoryRouter initialEntries={["/?grading_question=a&grading_student=s1"]}>
-      <ContestGradingWorkbenchScreen gradeAction={<button>Finish</button>} registerBeforeLeave={(fn) => { flush = fn; }} />
+      <ContestGradingWorkbenchScreen registerBeforeLeave={(fn) => { flush = fn; }} />
     </MemoryRouter></QueryClientProvider>);
     await screen.findByRole("textbox", { name: "1(a)" });
     edit("1(a)", 2, "Review", 0);
@@ -243,6 +250,28 @@ describe("grading workbench", () => {
     pending.resolve();
     await leaving;
     await waitFor(() => expect(client.getQueryState(key)?.isInvalidated).toBe(true));
+  });
+
+  it("preserves local feedback when refreshed grades arrive and updates untouched answers", async () => {
+    const client = new QueryClient();
+    const view = () => (
+      <QueryClientProvider client={client}>
+        <MemoryRouter initialEntries={["/?grading_question=a&grading_student=s1"]}>
+          <ContestGradingWorkbenchScreen />
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+    const { rerender } = render(view());
+    const feedbackFields = () => screen.getAllByRole("textbox", { name: "評語（選填）" });
+    await screen.findAllByRole("textbox", { name: "評語（選填）" });
+    fireEvent.change(feedbackFields()[0], { target: { value: "Local draft" } });
+    rows = initialRows.map(row => row.studentId === "s1"
+      ? { ...row, score: 2, feedback: "Updated by another teacher" }
+      : row);
+    rerender(view());
+    expect(feedbackFields()[0]).toHaveValue("Local draft");
+    expect(feedbackFields()[1]).toHaveValue("Updated by another teacher");
+    expect(mocks.gradeAnswer).not.toHaveBeenCalled();
   });
 
   it("keeps the failed draft on partial failure", async () => {
@@ -273,6 +302,7 @@ describe("grading workbench", () => {
 
   it("filters by source and sorts by score", async () => {
     await setup("grading_question=c");
+    fireEvent.click(screen.getByRole("button", { name: "篩選" }));
     fireEvent.change(screen.getByRole("combobox", { name: "來源" }), { target: { value: "ai" } });
     expect(screen.queryByRole("button", { name: /^s1/ })).toBeNull();
     expect(rowButton("s2")).toBeInTheDocument();
@@ -280,14 +310,6 @@ describe("grading workbench", () => {
     fireEvent.change(screen.getByRole("combobox", { name: "排序" }), { target: { value: "desc" } });
     const names = screen.getAllByRole("button", { name: /^s\d/ }).map((button) => button.textContent?.slice(0, 2));
     expect(names).toEqual(["s2", "s1"]);
-  });
-
-  it("stats show average, rate and graded", async () => {
-    await setup("grading_question=c");
-    const stats = within(screen.getByRole("region", { name: "作答統計" }));
-    expect(stats.getByText("12.5")).toBeInTheDocument();
-    expect(stats.getByText("74%")).toBeInTheDocument();
-    expect(stats.getByText("2 / 2")).toBeInTheDocument();
   });
 
   it("adopt all writes every pending suggestion", async () => {
@@ -312,15 +334,16 @@ describe("grading workbench", () => {
     await waitFor(() => expect(expandedRow("s2")).toBeInTheDocument());
   });
 
-  it("objective unit hides AI button and shows option counts", async () => {
+  it("objective unit shows automatic grading and hides the question AI action", async () => {
     await setup("grading_question=d");
+    expect(rowButton("s1")).toHaveTextContent("自動");
+    fireEvent.click(screen.getByRole("tab", { name: "題目與詳解" }));
     expect(screen.queryByRole("button", { name: "AI 批改這題" })).toBeNull();
-    expect(screen.getByText("自動批改", { ignore: "option" })).toBeInTheDocument();
-    expect(screen.getByText("A 1 · B 0 · C✓ 1 · D 0")).toBeInTheDocument();
   });
 
   it("question modal routes to batch.startQuestion", async () => {
     await setup("grading_question=a");
+    fireEvent.click(screen.getByRole("tab", { name: "題目與詳解" }));
     fireEvent.click(screen.getByRole("button", { name: "AI 批改這題" }));
     fireEvent.click(await screen.findByRole("button", { name: "開始" }));
     await waitFor(() => expect(mocks.batch.startQuestion).toHaveBeenCalledWith(["a", "b"], "m1"));
@@ -339,6 +362,7 @@ describe("grading workbench", () => {
     // Another grader's AI result is visible, but this session cannot revoke it.
     mocks.suggestions = { "s1-c": { score: 10, reason: "ok", synced: true } };
     await setup("grading_question=c");
+    fireEvent.click(screen.getByRole("tab", { name: "題目與詳解" }));
     fireEvent.click(screen.getByRole("button", { name: "AI 批改這題" }));
     fireEvent.click(await screen.findByRole("button", { name: "開始" }));
     expect(await screen.findByText("這題沒有 AI 寫入的分數可以重改")).toBeInTheDocument();
@@ -348,6 +372,7 @@ describe("grading workbench", () => {
   it("regrade reverts and requeues when the batch session has AI writes", async () => {
     mocks.batch.sessionId = "s1";
     await setup("grading_question=c");
+    fireEvent.click(screen.getByRole("tab", { name: "題目與詳解" }));
     fireEvent.click(screen.getByRole("button", { name: "AI 批改這題" }));
     fireEvent.click(await screen.findByRole("button", { name: "開始" }));
     await waitFor(() => expect(mocks.batch.regradeQuestion).toHaveBeenCalledWith("c", undefined, "m1"));
@@ -356,7 +381,7 @@ describe("grading workbench", () => {
   it("whole-exam AI reuses an existing batch session", async () => {
     mocks.batch.sessionId = "s1";
     await setup("grading_question=c");
-    fireEvent.click(screen.getByRole("button", { name: "AI 批改整份考卷" }));
+    fireEvent.click(screen.getByRole("button", { name: "examWorkspace.grade.aiRemaining" }));
     fireEvent.click(await screen.findByRole("button", { name: "開始" }));
     await waitFor(() => expect(mocks.batch.startQuestion).toHaveBeenCalledWith(["a", "b"], "m1"));
     expect(mocks.batch.start).not.toHaveBeenCalled();
@@ -372,20 +397,6 @@ describe("grading workbench", () => {
     expect(mocks.gradeAnswer.mock.calls).toEqual([["s1-a", 3, "Complete"]]);
   });
 
-  it("uses the redistributed max score for stats", async () => {
-    const targets = rows.filter((row) => row.questionId === "c");
-    targets.forEach((row) => (row.effectiveMaxScore = 20));
-    try {
-      await setup("grading_question=c");
-      const stats = within(screen.getByRole("region", { name: "作答統計" }));
-      // Raw 10 and 15 of 17 scale to the redistributed 20 like the backend: (11.76 + 17.65) / 2 / 20.
-      expect(stats.getByText("74%")).toBeInTheDocument();
-      expect(stats.getByText("/ 20", { exact: false })).toBeInTheDocument();
-    } finally {
-      targets.forEach((row) => delete row.effectiveMaxScore);
-    }
-  });
-
   it("a question group shows its AI notice once", async () => {
     mocks.batch.questions = ["a", "b"].map((questionId, index) => ({
       questionId,
@@ -396,7 +407,9 @@ describe("grading workbench", () => {
       index,
     }));
     await setup("grading_question=a");
-    expect(screen.getAllByText("grading.batch.noticeRunning")).toHaveLength(1);
+    expect(within(screen.getByRole("tabpanel")).getAllByText("grading.batch.noticeRunning")).toHaveLength(1);
+    fireEvent.click(screen.getByRole("tab", { name: "題目與詳解" }));
+    expect(within(screen.getByRole("tabpanel")).getAllByText("grading.batch.noticeRunning")).toHaveLength(1);
   });
 
   it("ungraded rows of a running unit show that AI is grading them", async () => {
@@ -413,24 +426,6 @@ describe("grading workbench", () => {
     expect(screen.getByRole("button", { name: /^s2/ })).toHaveTextContent("AI 批改中");
   });
 
-  it("rail reads durable draft counts independently of submitted grades", async () => {
-    mocks.batch.sessionId = "sess";
-    mocks.batch.units = [{unit_id: "group_g", question_ids: ["a", "b"], run_id: "r1", total_count: 4, draft_count: 3, written_count: 0, skipped_count: 0, status: "draft"}];
-    mocks.batch.questions = ["a", "b"].map((questionId, index) => ({
-      questionId,
-      status: "running",
-      ungradedCount: 2,
-      writtenCount: 0,
-      label: `Q${index + 1}`,
-      index,
-    }));
-    await setup("grading_question=c");
-    const rail = within(screen.getByRole("navigation", { name: "題目" }));
-    expect(rail.getByRole("progressbar", { name: "1.草稿完成進度" })).toHaveAttribute("title", "草稿已完成 3/4 · 已寫入 0/2");
-    expect(rail.getByRole("progressbar", { name: "1.草稿完成進度" })).toHaveAttribute("aria-valuenow", "75");
-    expect(screen.getByText("Read the SOP")).toBeInTheDocument();
-  });
-
   it("rail counts only fully saved students while a group is running", async () => {
     mocks.batch.questions = ["a", "b"].map((questionId, index) => ({questionId, status: "running", ungradedCount: 2, writtenCount: 0, label: `Q${index+1}`, index}));
     const saved = rows.filter(row => row.studentId === "s1" && ["a", "b"].includes(row.questionId));
@@ -438,7 +433,7 @@ describe("grading workbench", () => {
     try {
       await setup("grading_question=c");
       const rail = within(screen.getByRole("navigation", {name: "題目"}));
-      expect(rail.getByRole("progressbar", { name: "1.草稿完成進度" })).toHaveAttribute("title", "等待批改草稿 · 已寫入 1/2");
+      expect(rail.getByRole("button", { name: /1\. Shared task/ })).toHaveTextContent("1/2");
     } finally {
       saved.forEach(row => { row.score = null; });
     }
@@ -454,14 +449,15 @@ describe("grading workbench", () => {
   });
 
   it("shows batch grading errors instead of failing silently", async () => {
-    mocks.batch.error = "停止失敗：連線逾時";
+    mocks.batch.error = "連線逾時";
     await setup("grading_question=c");
-    expect(screen.getByText("停止失敗：連線逾時")).toBeInTheDocument();
+    expect(within(screen.getByRole("tabpanel")).getByText("連線逾時")).toBeVisible();
   });
 
   it("starting AI on a question can open a new batch session", async () => {
     mocks.batch.sessionId = "sess";
     await setup("grading_question=a");
+    fireEvent.click(screen.getByRole("tab", { name: "題目與詳解" }));
     fireEvent.click(screen.getByRole("button", { name: "AI 批改這題" }));
     fireEvent.click(await screen.findByText("開新的 session"));
     fireEvent.click(screen.getByRole("button", { name: "開始" }));
@@ -473,13 +469,11 @@ describe("grading workbench", () => {
   it("rail progress counts fully graded students", async () => {
     await setup("grading_question=c");
     const rail = within(screen.getByRole("navigation", { name: "題目" }));
-    expect(rail.getByRole("button", { name: /1./ })).toHaveTextContent("0/2");
+    expect(rail.getByRole("button", { name: /1\. Shared task/ })).toHaveTextContent("0/2");
     expect(rail.getByRole("button", { name: /1\. Shared task/ })).toBeInTheDocument();
     expect(rail.getByRole("button", { name: /2\. Write a bill/ })).toHaveAttribute("aria-current", "page");
   });
 });
-
-vi.mock("./grading/workbench/useGradeCsvProgress", () => ({ useGradeCsvProgress: () => ({progress: {}}) }));
 
 describe("grade appeals in the workbench", () => {
   const appeal = {
@@ -488,26 +482,20 @@ describe("grade appeals in the workbench", () => {
     created_at: "2026-11-01T00:00:00Z", closed_at: null, closed_by: null, last_message_at: "2026-11-02T00:00:00Z",
   } as GradeAppeal;
 
-  it("lists appeals under the questions once results are published", async () => {
+  it("opens the appealed answer through the question list and the appeals filter", async () => {
     mocks.published = true;
     mocks.appeals = [appeal];
     await setup();
-    expect(screen.getByRole("list", { name: "成績申訴" })).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: /2\. Write a bill/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^有申訴/ }));
+    expect(screen.queryByRole("button", { name: /^s1/ })).toBeNull();
+    fireEvent.click(rowButton("s2"));
+    expect(await screen.findByText("Review request 31")).toBeVisible();
   });
 
-  it("hides the appeals section before results are published", async () => {
-    mocks.appeals = [appeal];
+  it("hides the appeals filter before results are published", async () => {
     await setup();
-    expect(screen.queryByRole("list", { name: "成績申訴" })).toBeNull();
-  });
-
-  it("opens the appealed answer from the rail", async () => {
-    mocks.published = true;
-    mocks.appeals = [appeal];
-    await setup();
-    fireEvent.click(within(screen.getByRole("list", { name: "成績申訴" })).getByRole("button", { name: /s2/ }));
-    expect(await screen.findByTestId("appeal-dialog")).toHaveTextContent("appeal 31");
-    expect(expandedRow("s2")).toBeVisible();
+    expect(screen.queryByRole("button", { name: /^有申訴/ })).toBeNull();
   });
 
   it("marks a student row that has an appeal", async () => {
@@ -519,39 +507,13 @@ describe("grade appeals in the workbench", () => {
     expect(studentRow("s1")).not.toHaveTextContent("待回覆申訴");
   });
 
-  it("opens the appeal picked in the rail when a student has two in one group", async () => {
-    mocks.published = true;
-    mocks.appeals = [
-      { ...appeal, id: 40, question_id: "a", question_label: "1(a)", status: "closed", waiting_for: "student" } as GradeAppeal,
-      { ...appeal, id: 41, question_id: "b", question_label: "1(b)" } as GradeAppeal,
-      { ...appeal, id: 42, question_id: "a", question_label: "1(a)", student_id: "s1" as unknown as number, student_username: "s1", status: "closed", waiting_for: "student" } as GradeAppeal,
-    ];
-    await setup("grading_question=a");
-    const rail = within(screen.getByRole("list", { name: "成績申訴" }));
-    fireEvent.click(rail.getByRole("button", { name: /s2.*1\(a\)/ }));
-    expect(await screen.findByTestId("appeal-dialog")).toHaveTextContent("appeal 40");
-    fireEvent.click(rail.getByRole("button", { name: /s2.*1\(b\)/ }));
-    expect(await screen.findByTestId("appeal-dialog")).toHaveTextContent("appeal 41");
-    expect(rail.getByRole("button", { name: /s2.*1\(b\)/ })).toHaveAttribute("aria-current", "true");
-  });
-
-  it("clears the row filters when an appeal is picked", async () => {
-    mocks.published = true;
-    mocks.appeals = [appeal];
-    await setup();
-    fireEvent.change(screen.getByRole("searchbox", { name: "搜尋學生" }), { target: { value: "nobody" } });
-    fireEvent.click(within(screen.getByRole("list", { name: "成績申訴" })).getByRole("button", { name: /s2/ }));
-    expect(await screen.findByTestId("appeal-dialog")).toHaveTextContent("appeal 31");
-    expect(screen.getByRole("searchbox", { name: "搜尋學生" })).toHaveValue("");
-  });
-
-  it("renders the focused workspace with the grading list as the sidebar's second level and one tabbed panel instead of the rail or analytics when workspace is set (without gradeAction)", async () => {
+  it("renders the grading list and a single tabbed workspace", async () => {
     mocks.published = true;
     mocks.appeals = [appeal];
     render(
       <QueryClientProvider client={new QueryClient()}>
         <MemoryRouter initialEntries={["/?grading_question=a"]}>
-          <ContestGradingWorkbenchScreen workspace />
+          <ContestGradingWorkbenchScreen />
         </MemoryRouter>
       </QueryClientProvider>,
     );

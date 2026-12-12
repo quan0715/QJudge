@@ -13,12 +13,11 @@ const MainLayout = ({ children }: { children?: ReactNode }) => {
 
   const examRoute = /^\/classrooms\/[^/]+\/contest\/[^/]+(\/solve(?:\/[^/]+)?)?\/?$/.exec(location.pathname);
   if (examRoute) return <ExamWorkspaceShell key={examRoute[1] ? "solve" : "overview"} dashboard={!examRoute[1]}>{content}</ExamWorkspaceShell>;
-  const isClassroomDetail = /^\/classrooms\/[^/]+\/?$/.test(location.pathname);
 
   return (
     <div className={styles.root}>
       <div className={styles.body}>
-        <WorkspaceShell omitAppSidebar={isClassroomDetail}>
+        <WorkspaceShell>
           {isChatPage ? (
             <div style={{ flex: 1, height: "100%", overflow: "hidden", display: "flex", flexDirection: "column" }}>
               {content}

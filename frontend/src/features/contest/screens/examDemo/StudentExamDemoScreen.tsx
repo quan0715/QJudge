@@ -37,9 +37,6 @@ import styles from "./StudentExamDemoScreen.module.scss";
 import workbenchStyles from "../paperExam/PaperExamAnswering.module.scss";
 import { CodingQuestionStepper } from "../../components/layout/CodingQuestionStepper";
 
-// The preview keeps its own answered marks; judging states are not shown here.
-const PREVIEW_JUDGE_STATUSES = {};
-
 const StudentExamDemoScreen: FC = () => {
   const { t } = useTranslation("contest");
   const navigate = useNavigate();
@@ -98,12 +95,8 @@ const StudentExamDemoScreen: FC = () => {
     () => buildPaperQuestionLabels(examQuestions),
     [examQuestions],
   );
-  const singleModePresentationById = useMemo(
-    () => buildQuestionPresentationById(sections, "single"),
-    [sections],
-  );
-  const allModePresentationById = useMemo(
-    () => buildQuestionPresentationById(sections, "all"),
+  const presentationById = useMemo(
+    () => buildQuestionPresentationById(sections),
     [sections],
   );
 
@@ -222,7 +215,7 @@ const StudentExamDemoScreen: FC = () => {
     : undefined;
 
   const solvedIds = useMemo(() => new Set(codingProblems.filter((p) => problemDetails[p.problemId]?.isSolved).map((p) => p.id)), [codingProblems, problemDetails]);
-  const statementNavigation = useCodingRuntimeNavigator(contest?.contestType === "coding" ? codingProblems : [], activeCodingProblem?.id, solvedIds, setSelectedCodingProblemId, PREVIEW_JUDGE_STATUSES);
+  const statementNavigation = useCodingRuntimeNavigator(contest?.contestType === "coding" ? codingProblems : [], activeCodingProblem?.id, solvedIds, setSelectedCodingProblemId);
 
   const canPreviewSubmit = Boolean(
     contest &&
@@ -291,12 +284,9 @@ const StudentExamDemoScreen: FC = () => {
   }, [items]);
 
   const renderItem = useCallback(
-    (item: ExamItem, index: number, mode: "single" | "all", footer?: ReactNode) => {
+    (item: ExamItem, index: number, footer?: ReactNode) => {
       if (item.kind === "question") {
-        const presentation =
-          mode === "single"
-            ? singleModePresentationById.get(item.data.id)
-            : allModePresentationById.get(item.data.id);
+        const presentation = presentationById.get(item.data.id);
         const label = questionLabels.get(item.data.id);
         return (
           <ExamQuestionCard
@@ -317,10 +307,7 @@ const StudentExamDemoScreen: FC = () => {
       }
 
       const detail = problemDetails[item.data.problemId];
-      const heading =
-        mode === "all"
-          ? `${index + 1}. — ${item.data.label}. ${item.data.title}`
-          : `${item.data.label}. ${item.data.title}`;
+      const heading = `${item.data.label}. ${item.data.title}`;
 
       return (
         <div className={styles.codingCard}>
@@ -336,12 +323,7 @@ const StudentExamDemoScreen: FC = () => {
 
           {detail ? (
             <>
-              {mode === "single" && (
-                <ProblemHeaderCard
-                  problem={detail}
-                  showTags={false}
-                />
-              )}
+              <ProblemHeaderCard problem={detail} showTags={false} />
               <ProblemPreview problem={detail} compact />
             </>
           ) : (
@@ -351,13 +333,12 @@ const StudentExamDemoScreen: FC = () => {
       );
     },
     [
-      allModePresentationById,
       answers,
       handleAnswerChange,
       markedIds,
       problemDetails,
       questionLabels,
-      singleModePresentationById,
+      presentationById,
       toggleMark,
     ]
   );
@@ -456,13 +437,6 @@ const StudentExamDemoScreen: FC = () => {
         syncIndex={syncIndex}
         renderItem={renderItem}
         onActiveIndexChange={handleActiveIndexChange}
-        workbench
-        externalNavigator
-        showToolbar={false}
-        overviewLabel="返回準備頁"
-        onSelectOverview={handleBack}
-        toolbarLeft={<span className={workbenchStyles.title}>{contest.name}</span>}
-        toolbarCenter={<span className={workbenchStyles.headerSaveStatus}>試作答 · 不儲存答案</span>}
       />
       <Modal
         data-testid="paper-exam-submit-review-modal"

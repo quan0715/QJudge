@@ -1,3 +1,6 @@
+@use "./exam-nav";
+@use "../../../../styles/workspace-nav" as nav;
+
 $fold-duration: 240ms;
 /* The shell's sidebar padding: lists bleed through it so hover fills and hairlines meet the sidebar's edges. */
 $edge: 12px;
@@ -23,46 +26,7 @@ $fold-ease: cubic-bezier(0.2, 0, 0.38, 0.9);
   padding: 2px 2px 4px;
 }
 
-.backLink {
-  display: inline-flex;
-  align-items: center;
-  align-self: flex-start;
-  gap: 6px;
-  max-width: 100%;
-  min-width: 0;
-  color: var(--qj-text-muted);
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 18px;
-  text-decoration: none;
-  transition: color 150ms;
-
-  &:hover {
-    color: var(--qj-text);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: 2px;
-  }
-
-  > svg {
-    flex: none;
-  }
-
-  > span {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-}
-
-.titleBlock {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-}
+@include exam-nav.cover-links;
 
 .title {
   margin: 2px 0;
@@ -75,48 +39,7 @@ $fold-ease: cubic-bezier(0.2, 0, 0.38, 0.9);
   overflow-wrap: anywhere;
 }
 
-.quickAction {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  box-sizing: border-box;
-  width: 100%;
-  height: 44px;
-  margin-top: 4px;
-  padding: 0 14px;
-  border: 1px solid var(--qj-border-strong);
-  border-radius: 0;
-  background: var(--qj-surface);
-  color: var(--qj-text);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 500;
-  letter-spacing: 0.01em;
-  cursor: pointer;
-  transition: background-color 150ms, color 150ms, border-color 150ms;
-
-  &:hover {
-    background: var(--qj-text);
-    color: var(--qj-surface);
-    border-color: var(--qj-text);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: 2px;
-  }
-
-  > span {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  > svg {
-    flex: none;
-  }
-}
+@include exam-nav.quick-action;
 
 .collapsedHead {
   display: flex;
@@ -226,32 +149,7 @@ $fold-ease: cubic-bezier(0.2, 0, 0.38, 0.9);
   }
 }
 
-.label {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* Urgent-only quiet tabular status readout; no outer badge box. */
-.signal {
-  flex: none;
-  margin-inline-start: auto;
-  font-size: 12px;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0;
-  white-space: nowrap;
-
-  &[data-tone="focus"] {
-    color: var(--qj-focus);
-  }
-
-  &[data-tone="warning"] {
-    color: var(--qj-warning);
-  }
-}
+@include exam-nav.label-and-signal;
 
 /* A phase's own views fold under its name and slide open when it is the open phase, pushing the rest down. */
 .viewsFold {
@@ -351,67 +249,7 @@ $fold-ease: cubic-bezier(0.2, 0, 0.38, 0.9);
 }
 
 .toolRow {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  box-sizing: border-box;
-  width: 100%;
-  min-width: 0;
-  height: 40px;
-  padding: 0 ($edge + 2px);
-  border: 0;
-  border-bottom: 1px solid var(--qj-border);
-  border-radius: 0;
-  background: transparent;
-  color: var(--qj-text-muted);
-  font-family: "IBM Plex Sans", var(--qj-font);
-  font-size: 14px;
-  font-weight: 300;
-  letter-spacing: -0.01em;
-  text-align: left;
-  text-decoration: none;
-  cursor: pointer;
-  transition: background-color 150ms, color 150ms;
-
-  &:hover {
-    background: color-mix(in srgb, var(--qj-text) 3%, transparent);
-    color: var(--qj-text);
-  }
-
-  &:hover .hoverArrow,
-  &:focus-visible .hoverArrow {
-    opacity: 1;
-    transform: translate(0, 0);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: -2px;
-  }
-
-  &[aria-current="page"],
-  &[aria-pressed="true"] {
-    background: transparent;
-    color: var(--qj-text);
-    font-weight: 500;
-  }
-
-  &[aria-current="page"] .hoverArrow,
-  &[aria-pressed="true"] .hoverArrow {
-    opacity: 0;
-  }
-
-  > span {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  svg {
-    flex: none;
-  }
+  @include nav.sidebar-tool($edge + 2px);
 }
 
 .toolLabel {

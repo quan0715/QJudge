@@ -9,7 +9,6 @@ import type {
   Contest,
   ContestAnticheatConfig,
   ContestDetail,
-  ContestOverviewMetrics,
   ScoreboardData,
 } from "@/core/entities/contest.entity";
 import type { ContestUpdatePayload } from "@/core/ports/contest.repository";
@@ -19,13 +18,11 @@ import {
   mapScoreboardDto,
   mapContestUpdateRequestToDto,
   mapContestAnticheatConfigDto,
-  mapContestOverviewMetricsDto,
 } from "@/infrastructure/mappers/contest.mapper";
 import type {
   ContestDto,
   ContestDetailDto,
   ScoreboardDto,
-  ContestOverviewMetricsDto,
 } from "@/infrastructure/api/dto/contest.dto";
 
 // ============================================================================
@@ -93,14 +90,4 @@ export const getContestAnticheatConfig = async (
     "Failed to fetch anti-cheat config"
   );
   return mapContestAnticheatConfigDto(data);
-};
-
-export const getContestOverviewMetrics = async (
-  id: string
-): Promise<ContestOverviewMetrics> => {
-  const data = await requestJson<ContestOverviewMetricsDto>(
-    httpClient.get(`/api/v1/contests/${id}/overview-metrics/`),
-    "Failed to fetch contest overview metrics"
-  );
-  return mapContestOverviewMetricsDto(data);
 };

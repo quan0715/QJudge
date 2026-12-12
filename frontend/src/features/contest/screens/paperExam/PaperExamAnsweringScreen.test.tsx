@@ -1,3 +1,4 @@
+import { PageHeaderActionsProvider, usePageHeaderActionsSlot } from "@/features/app/contexts/PageHeaderActionsContext";
 import "fake-indexeddb/auto";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useLayoutEffect } from "react";
@@ -12,7 +13,6 @@ import type { ExamRuntimeState } from "@/core/entities/contest.entity";
 
 const mocks = vi.hoisted(() => ({
   refreshContest: vi.fn().mockResolvedValue(undefined),
-  setPageHeaderActions: vi.fn(),
   submitExam: vi.fn().mockResolvedValue(true),
   flushAll: vi.fn().mockResolvedValue(undefined),
   flushAutoSaves: vi.fn().mockResolvedValue(undefined),
@@ -85,13 +85,18 @@ vi.mock("@/features/contest/contexts/ExamCaptureContext", () => ({
   }),
 }));
 
-vi.mock("@/features/app/contexts/PageHeaderActionsContext", () => ({
-  usePageHeaderActions: () => mocks.setPageHeaderActions,
-}));
+function HeaderActions() {
+  return <>{usePageHeaderActionsSlot()}</>;
+}
 
-vi.mock("@/features/contest/hooks", () => ({
-  useContestRuntimeMode: () => ({ isRuntime: false }),
-}));
+function AnsweringPage() {
+  return (
+    <PageHeaderActionsProvider>
+      <HeaderActions />
+      <PaperExamAnsweringScreen />
+    </PageHeaderActionsProvider>
+  );
+}
 
 describe("PaperExamAnsweringScreen contest refresh ownership", () => {
   beforeEach(() => {
@@ -99,7 +104,6 @@ describe("PaperExamAnsweringScreen contest refresh ownership", () => {
     Element.prototype.scrollTo = vi.fn();
     vi.useFakeTimers();
     mocks.refreshContest.mockClear();
-    mocks.setPageHeaderActions.mockClear();
     mocks.submitExam.mockClear();
     mocks.flushAll.mockClear();
     mocks.flushAutoSaves.mockReset().mockResolvedValue(undefined);
@@ -141,7 +145,7 @@ describe("PaperExamAnsweringScreen contest refresh ownership", () => {
     const tree = () => <MemoryRouter initialEntries={["/classrooms/classroom-1/contest/contest-1/solve"]}>
       <IntegrityUploadProvider contestId="contest-1" runtimeState={state}>
         <CaptureRegistration />
-        <Routes><Route path="/classrooms/:classroomId/contest/:contestId/solve" element={<PaperExamAnsweringScreen />} /></Routes>
+        <Routes><Route path="/classrooms/:classroomId/contest/:contestId/solve" element={<AnsweringPage />} /></Routes>
       </IntegrityUploadProvider>
     </MemoryRouter>;
     const { rerender, unmount } = render(tree());
@@ -161,7 +165,7 @@ describe("PaperExamAnsweringScreen contest refresh ownership", () => {
 
   it("returns to the selected hand-in question after navigating to another question", async () => {
     render(<MemoryRouter initialEntries={["/classrooms/classroom-1/contest/contest-1/solve"]}>
-      <Routes><Route path="/classrooms/:classroomId/contest/:contestId/solve" element={<PaperExamAnsweringScreen />} /></Routes>
+      <Routes><Route path="/classrooms/:classroomId/contest/:contestId/solve" element={<AnsweringPage />} /></Routes>
     </MemoryRouter>);
 
     await act(async () => {
@@ -192,7 +196,7 @@ describe("PaperExamAnsweringScreen contest refresh ownership", () => {
         <Routes>
           <Route
             path="/classrooms/:classroomId/contest/:contestId/solve"
-            element={<PaperExamAnsweringScreen />}
+            element={<AnsweringPage />}
           />
         </Routes>
       </MemoryRouter>,
@@ -210,7 +214,7 @@ describe("PaperExamAnsweringScreen contest refresh ownership", () => {
     const monitoringRequest = new Promise<void>((resolve) => { resolveMonitoring = resolve; });
     mocks.flushPendingUploads.mockReturnValue(monitoringRequest);
     render(<MemoryRouter initialEntries={["/classrooms/classroom-1/contest/contest-1/solve"]}>
-      <Routes><Route path="/classrooms/:classroomId/contest/:contestId/solve" element={<PaperExamAnsweringScreen />} />
+      <Routes><Route path="/classrooms/:classroomId/contest/:contestId/solve" element={<AnsweringPage />} />
         <Route path="/classrooms/:classroomId/contest/:contestId/submitted" element={<p>Submitted</p>} /></Routes>
     </MemoryRouter>);
     fireEvent.click(screen.getByTestId("paper-exam-open-submit-review-btn"));
@@ -235,7 +239,7 @@ describe("PaperExamAnsweringScreen contest refresh ownership", () => {
     let resolveSave!: () => void;
     mocks.flushAutoSaves.mockReturnValue(new Promise<void>((resolve) => { resolveSave = resolve; }));
     render(<MemoryRouter initialEntries={["/classrooms/classroom-1/contest/contest-1/solve"]}>
-      <Routes><Route path="/classrooms/:classroomId/contest/:contestId/solve" element={<PaperExamAnsweringScreen />} />
+      <Routes><Route path="/classrooms/:classroomId/contest/:contestId/solve" element={<AnsweringPage />} />
         <Route path="/classrooms/:classroomId/contest/:contestId/submitted" element={<p>Submitted</p>} /></Routes>
     </MemoryRouter>);
     fireEvent.click(screen.getByTestId("paper-exam-open-submit-review-btn"));

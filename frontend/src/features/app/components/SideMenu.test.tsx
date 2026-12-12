@@ -7,9 +7,6 @@ vi.mock("@/shared/contexts/ToastContext", () => ({
   useToast: () => ({ showToast: vi.fn() }),
 }));
 
-const mockGetClassrooms = vi.fn();
-const mockGetQuestionBanks = vi.fn();
-const mockGetContest = vi.fn();
 const mockCopilotSessions = vi.hoisted(() => ({
   sessions: [] as Array<{
     id: string;
@@ -43,18 +40,6 @@ const mockAuth = vi.hoisted(() => ({ user: { role: "teacher" } }));
 
 vi.mock("@/features/auth/contexts/AuthContext", () => ({
   useAuth: () => mockAuth,
-}));
-
-vi.mock("@/infrastructure/api/repositories/classroom.repository", () => ({
-  getClassrooms: (...args: unknown[]) => mockGetClassrooms(...args),
-}));
-
-vi.mock("@/infrastructure/api/repositories/questionBank.repository", () => ({
-  getQuestionBanks: (...args: unknown[]) => mockGetQuestionBanks(...args),
-}));
-
-vi.mock("@/infrastructure/api/repositories/contest.repository", () => ({
-  getContest: (...args: unknown[]) => mockGetContest(...args),
 }));
 
 vi.mock("@copilot", () => ({
@@ -107,7 +92,7 @@ function ChatRouteProbe() {
   );
 }
 
-describe("SideMenu contest admin workspace panels", () => {
+describe("SideMenu", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockAuth.user = { role: "teacher" };
@@ -127,108 +112,6 @@ describe("SideMenu contest admin workspace panels", () => {
       activeSessionId: null,
     });
     mockCopilotSessions.refresh.mockResolvedValue(undefined);
-    mockGetClassrooms.mockResolvedValue([
-      {
-        id: "classroom-1",
-        name: "Classroom 1",
-        icon: "education",
-        currentUserRole: "owner",
-      },
-    ]);
-    mockGetQuestionBanks.mockResolvedValue([]);
-  });
-
-  it("shows draft panel set and highlights active panel from query", async () => {
-    mockGetContest.mockResolvedValue({
-      id: "contest-1",
-      contestType: "coding",
-      status: "draft",
-    });
-
-    render(
-      <MemoryRouter initialEntries={["/classrooms/classroom-1/contest/contest-1/admin?panel=grading-workbench"]}>
-        <SideMenu />
-      </MemoryRouter>,
-    );
-
-    expect(await screen.findByText("adminLayout.nav.overview")).toBeInTheDocument();
-    expect(screen.getByText("adminLayout.nav.gradingWorkbench")).toBeInTheDocument();
-    expect(screen.getByText("adminLayout.nav.settings")).toBeInTheDocument();
-    expect(screen.queryByText("adminLayout.nav.grading")).not.toBeInTheDocument();
-
-    const editorButton = screen.getByText("adminLayout.nav.gradingWorkbench").closest("button");
-    expect(editorButton).toHaveClass("side-menu__link--active");
-  });
-
-  it("navigates contest settings entry through the panel query", async () => {
-    mockGetContest.mockResolvedValue({
-      id: "contest-1",
-      contestType: "coding",
-      status: "draft",
-    });
-
-    render(
-      <MemoryRouter initialEntries={["/classrooms/classroom-1/contest/contest-1/admin?panel=overview"]}>
-        <SideMenu />
-        <LocationProbe />
-      </MemoryRouter>,
-    );
-
-    fireEvent.click(await screen.findByText("adminLayout.nav.settings"));
-
-    expect(screen.getByTestId("location-search")).toHaveTextContent("panel=settings");
-  });
-
-  it("shows published panel set with the grading workbench only", async () => {
-    mockGetContest.mockResolvedValue({
-      id: "contest-2",
-      contestType: "paper_exam",
-      status: "published",
-    });
-
-    render(
-      <MemoryRouter initialEntries={["/classrooms/classroom-1/contest/contest-2/admin?panel=overview"]}>
-        <SideMenu />
-      </MemoryRouter>,
-    );
-
-    expect(await screen.findByText("adminLayout.nav.gradingWorkbench")).toBeInTheDocument();
-    expect(screen.queryByText("adminLayout.nav.examManagement")).not.toBeInTheDocument();
-    expect(screen.getByText("adminLayout.nav.participants")).toBeInTheDocument();
-    expect(screen.getByText("adminLayout.nav.gradingWorkbench")).toBeInTheDocument();
-    expect(screen.queryByText("adminLayout.nav.examGrading")).not.toBeInTheDocument();
-    expect(screen.queryByText("adminLayout.nav.examAiGrading")).not.toBeInTheDocument();
-    expect(
-      screen.queryByText("adminLayout.nav.examStatistics"),
-    ).not.toBeInTheDocument();
-    expect(screen.getByText("adminLayout.nav.settings")).toBeInTheDocument();
-
-    await waitFor(() => {
-      expect(mockGetContest).toHaveBeenCalledWith("contest-2");
-    });
-  });
-
-  it("keeps global, panel, and return actions in compact contest admin nav", async () => {
-    mockGetContest.mockResolvedValue({
-      id: "contest-1",
-      contestType: "coding",
-      status: "draft",
-    });
-
-    render(
-      <MemoryRouter initialEntries={["/classrooms/classroom-1/contest/contest-1/admin?panel=overview"]}>
-        <SideMenu compact />
-      </MemoryRouter>,
-    );
-
-    expect(await screen.findByText("adminLayout.nav.overview")).toBeInTheDocument();
-    expect(screen.getByText("adminLayout.nav.gradingWorkbench")).toBeInTheDocument();
-    expect(screen.getByText("adminLayout.nav.settings")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Home" })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Chat" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "返回教室" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "前往競賽主頁" })).toBeInTheDocument();
-    expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
   });
 
   it("starts a local new task and removes the session query", async () => {
@@ -395,19 +278,6 @@ describe("SideMenu contest admin workspace panels", () => {
     expect(screen.queryByRole("button", { name: "Home" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Chat" })).not.toBeInTheDocument();
     expect(screen.queryByText("Classroom 1")).not.toBeInTheDocument();
-  });
-
-  it("drops the home link inside a classroom and keeps the panels", async () => {
-    render(
-      <MemoryRouter initialEntries={["/classrooms/classroom-1"]}>
-        <SideMenu />
-      </MemoryRouter>,
-    );
-
-    expect(await screen.findByRole("button", { name: "教室設定" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "考試" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Chat" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Home" })).not.toBeInTheDocument();
   });
 
   it("drops the home link on the chat route", async () => {

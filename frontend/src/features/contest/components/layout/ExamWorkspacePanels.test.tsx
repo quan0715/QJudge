@@ -1,7 +1,14 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { ExamWorkspacePanels } from "./ExamWorkspacePanels";
-vi.mock("@tanstack/react-query", () => ({ useQuery: () => ({}) }));
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { getContestAnnouncements, getContestStandings } from "@/infrastructure/api/repositories";
+
+vi.mock("@/infrastructure/api/repositories", () => ({
+  getContestAnnouncements: vi.fn(),
+  getContestStandings: vi.fn(),
+}));
+vi.mock("@/features/auth/contexts/AuthContext", () => ({ useAuth: () => ({ user: { id: "student" } }) }));
 vi.mock("../../contexts/ContestContext", () => ({ useContest: () => ({ contest: { id: "exam", contestType: "coding" } }) }));
 vi.mock("../../contexts/useContestRuntimeNavigator", () => ({ useContestRuntimeNavigator: () => ({ items: [{ kind: "problem", data: { id: "binding", problemId: "coding-id", title: "A+B" } }], answeredIds: new Set() }) }));
 vi.mock("../solver/submissions/ContestProblemSubmissions", () => ({ default: ({ contestId, codingProblemId }: { contestId: string; codingProblemId: string }) => <div>紀錄 {contestId}/{codingProblemId}</div> }));
@@ -40,4 +47,26 @@ it("places the review download action inside the same header as its title", () =
 it("leaves the schedule off an overview whose window is not set", () => {
   render(<ExamWorkspacePanels page="overview" onQuestion={vi.fn()} />);
   expect(screen.queryByText(/NaN/)).toBeNull();
+});
+
+it("shows the empty student standings when the contest has no ranked submissions", async () => {
+  vi.mocked(getContestStandings).mockResolvedValueOnce({ contestId: "exam", contestName: "", problems: [], rows: [] });
+  render(<QueryClientProvider client={new QueryClient()}>
+    <ExamWorkspacePanels page="standings" onQuestion={vi.fn()} />
+  </QueryClientProvider>);
+  expect(await screen.findByText("目前沒有排名資料")).toBeVisible();
+  expect(screen.queryByRole("table")).not.toBeInTheDocument();
+  expect(getContestStandings).toHaveBeenCalledWith("exam");
+});
+
+it("loads the contest announcement feed in the exam preview", async () => {
+  vi.mocked(getContestAnnouncements).mockResolvedValueOnce([{
+    id: 1, title: "時間提醒", content: "請檢查第二題", created_at: "2026-12-12T01:00:00Z", updated_at: "2026-12-12T01:00:00Z",
+  }]);
+  render(<QueryClientProvider client={new QueryClient()}>
+    <ExamWorkspacePanels preview page="announcements" onQuestion={vi.fn()} />
+  </QueryClientProvider>);
+  expect(await screen.findByRole("heading", { name: "時間提醒" })).toBeVisible();
+  expect(screen.getByText("請檢查第二題")).toBeVisible();
+  expect(getContestAnnouncements).toHaveBeenCalledWith("exam");
 });

@@ -2,12 +2,10 @@ import React, { useEffect, useMemo, useCallback, useRef, useState } from "react"
 import { Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
-  Button,
   Loading,
   Modal,
 } from "@carbon/react";
 import {
-  ChevronLeft,
   SendFilled,
 } from "@carbon/icons-react";
 import { useExamSessionFlow } from "@/features/contest/hooks/useExamSessionFlow";
@@ -39,7 +37,6 @@ import { clearExamCaptureSessionId } from "@/shared/state/examCaptureSessionStor
 import { stopCaptureForContest } from "@/features/contest/anticheat/captureLifecycle";
 import { flushUploadsForSubmit } from "@/features/contest/anticheat/integrity/flushUploadsForSubmit";
 import { usePageHeaderActions } from "@/features/app/contexts/PageHeaderActionsContext";
-import { useContestRuntimeMode } from "@/features/contest/hooks";
 import { useIntegrityUploadOwner } from "@/features/contest/contexts/IntegrityUploadProvider";
 import type {
   ExamQuestionAnswerFormat,
@@ -73,7 +70,6 @@ const PaperExamAnsweringScreen: React.FC = () => {
   const integrityOwner = useIntegrityUploadOwner();
   const submitProgress = useExamSubmissionProgress();
   const setPageHeaderActions = usePageHeaderActions();
-  const { isRuntime } = useContestRuntimeMode();
 
   const { items, sections, answers, setAnswers, answeredIds, loadingQuestions } =
     usePaperExamQuestions(contestId);
@@ -85,12 +81,8 @@ const PaperExamAnsweringScreen: React.FC = () => {
     () => items.filter((item) => item.kind === "question").map((item) => item.data.id),
     [items]
   );
-  const singleModePresentationById = useMemo(
-    () => buildQuestionPresentationById(sections, "single"),
-    [sections],
-  );
-  const allModePresentationById = useMemo(
-    () => buildQuestionPresentationById(sections, "all"),
+  const presentationById = useMemo(
+    () => buildQuestionPresentationById(sections),
     [sections],
   );
   const autoSave = usePaperExamAutoSave({
@@ -317,12 +309,9 @@ const PaperExamAnsweringScreen: React.FC = () => {
   }, [setSearchParams]);
 
   const renderItem = useCallback(
-    (item: ExamItem, _index: number, mode: "single" | "all", footer?: React.ReactNode) => {
+    (item: ExamItem, _index: number, footer?: React.ReactNode) => {
       if (item.kind !== "question") return null;
-      const presentation =
-        mode === "single"
-          ? singleModePresentationById.get(item.data.id)
-          : allModePresentationById.get(item.data.id);
+      const presentation = presentationById.get(item.data.id);
       return (
         <ExamQuestionCard
           layout="workspace"
@@ -345,11 +334,10 @@ const PaperExamAnsweringScreen: React.FC = () => {
       answers,
       dashboardPath,
       navigate,
-      allModePresentationById,
       handleAnswerChange,
       handleBlur,
       markedIds,
-      singleModePresentationById,
+      presentationById,
       questionLabels,
       toggleMark,
     ],
@@ -362,7 +350,7 @@ const PaperExamAnsweringScreen: React.FC = () => {
   }, [flushAll]);
 
   const shouldUseHeaderActions =
-    isRuntime && !isSubmitted && !loadingQuestions && items.length > 0;
+    !isSubmitted && !loadingQuestions && items.length > 0;
 
   useEffect(() => {
     if (!shouldUseHeaderActions) {
@@ -450,7 +438,6 @@ const PaperExamAnsweringScreen: React.FC = () => {
   return (
     <>
       <PaperExamCore
-        workbench
         items={items}
         answeredIds={answeredIds}
         markedIds={markedIds}
@@ -458,40 +445,6 @@ const PaperExamAnsweringScreen: React.FC = () => {
         syncIndex={syncIndex}
         renderItem={renderItem}
         onActiveIndexChange={handleActiveIndexChange}
-        showToolbar={!isRuntime}
-        externalNavigator={isRuntime}
-        overviewLabel={t("contestShell.backToContestHome", "返回競賽主頁")}
-        onSelectOverview={() => dashboardPath && navigate(dashboardPath)}
-        toolbarLeft={(
-          <>
-            <Button
-              kind="ghost"
-              data-testid="paper-exam-back-dashboard-btn"
-              hasIconOnly
-              renderIcon={ChevronLeft}
-              iconDescription={t("answering.finish.backToDashboard")}
-              onClick={() => dashboardPath && navigate(dashboardPath)}
-            />
-            <span className={styles.title}>{contest?.name ?? t("common:page.contests")}</span>
-          </>
-        )}
-        toolbarCenter={(
-          <>
-            {saveStatus !== "idle" && (
-              <span className={`${styles.saveStatus} ${saveStatus === "error" ? styles.saveStatusError : ""}`}>
-                {saveStatusLabel}
-              </span>
-            )}
-            <Button
-              kind="primary"
-              data-testid="paper-exam-open-submit-review-btn"
-              renderIcon={SendFilled}
-              onClick={openSubmitReview}
-            >
-              {t("answering.submit.button")}
-            </Button>
-          </>
-        )}
       />
       <Modal
         data-testid="paper-exam-submit-review-modal"

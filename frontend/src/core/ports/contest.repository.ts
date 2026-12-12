@@ -4,6 +4,7 @@ import type {
 } from "@/core/entities/contest.entity";
 
 export interface ContestUpdatePayload {
+  expectedScheduleRevision?: number;
   name?: string;
   description?: string;
   rules?: string;
