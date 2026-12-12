@@ -17,6 +17,8 @@
     "brushHint": "좌석에서 드래그하면 통로가 되고 통로에서 시작하면 좌석으로 돌아갑니다.",
     "occupant": "좌석 배정",
     "closeRow": "가로 통로 제거",
+    "addAbove": "위에 가로 통로 추가",
+    "addLeft": "왼쪽에 세로 통로 추가",
     "addRow": "뒤에 가로 통로 추가",
     "closeColumn": "세로 통로 제거",
     "addColumn": "오른쪽에 세로 통로 추가",
@@ -34,8 +36,7 @@
       "paused": "일시 정지",
       "locked": "잠김",
       "submitted": "제출 완료"
-    }
-,
+    },
     "markAisles": "통로 지정",
     "edit": "좌석표 편집",
     "title": "좌석표",
@@ -54,7 +55,16 @@
     "empty": "빈 좌석",
     "alert": "경고",
     "position": "좌석 {{seat}}",
-    "waiting": "미배정 {{count}}명"
+    "waiting": "미배정 {{count}}명",
+    "search": "이름 또는 계정 검색",
+    "flip": "시점 전환",
+    "noMatch": "일치하는 응시자가 없습니다",
+    "templates": {
+      "rows": "일렬",
+      "center": "중앙 통로",
+      "blocks": "두 통로",
+      "groups": "4인 모둠"
+    }
   },
   "individual": {
     "duration": "개인별 {{minutes}}분",

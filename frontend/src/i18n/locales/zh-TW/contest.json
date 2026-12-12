@@ -17,6 +17,8 @@
     "brushHint": "點選或拖曳格子可畫出走道；從走道開始拖曳可恢復座位。",
     "occupant": "座位安排",
     "closeRow": "移除此橫向走道",
+    "addAbove": "在上方插入橫向走道",
+    "addLeft": "在左側插入縱向走道",
     "addRow": "在後方插入橫向走道",
     "closeColumn": "移除此縱向走道",
     "addColumn": "在右側插入縱向走道",
@@ -34,8 +36,7 @@
       "paused": "已暫停",
       "locked": "已鎖定",
       "submitted": "已交卷"
-    }
-,
+    },
     "markAisles": "標記走道",
     "edit": "編輯座位表",
     "title": "座位表",
@@ -54,7 +55,16 @@
     "empty": "空位",
     "alert": "警示",
     "position": "座位 {{seat}}",
-    "waiting": "尚有 {{count}} 人未排座"
+    "waiting": "尚有 {{count}} 人未排座",
+    "search": "搜尋姓名或帳號",
+    "flip": "切換前後視角",
+    "noMatch": "找不到符合的考生",
+    "templates": {
+      "rows": "直排",
+      "center": "中央走道",
+      "blocks": "雙走道",
+      "groups": "四人分組"
+    }
   },
   "individual": {
     "toFixed": "改為固定時段",

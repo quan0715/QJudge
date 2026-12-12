@@ -1,3 +1,6 @@
+import { useState } from "react";
+import { ExamWorkspaceSlots } from "@/features/contest/screens/exam/ExamWorkspaceSlots";
+import { ExamStepHeader } from "@/features/contest/screens/exam/ExamStepHeader";
 import {createRoot} from "react-dom/client";
 import {QueryClient, QueryClientProvider} from "@tanstack/react-query";
 import {MemoryRouter, Route, Routes, Link, useSearchParams} from "react-router-dom";
@@ -13,18 +16,32 @@ import i18n from "@/i18n";
 const contest = { id:"exam", name:"計算機概論期末考", seatingEnabled:true, attendanceCheckEnabled:true, status:"published" } as ContestDetail;
 const qc = new QueryClient();
 function Demo() {
+  const [actionHost,setHost] = useState<HTMLElement | null>(null);
   const [p] = useSearchParams();
   const view = p.get("demo") || "editor";
   const dark = p.get("theme")==="dark";
   const link = (name:string) => "?demo="+name+(dark?"&theme=dark":"");
   return <Theme theme={dark?"g100":"white"} data-carbon-theme={dark?"g100":"white"} style={{minHeight:"100dvh",background:"var(--qj-surface)"}}>
     <ContestProvider initialContest={contest} initialScoreboardData={{ contestId: contest.id, contestName: contest.name, problems: [], rows: [] }} contestId="exam" enableRuntimePolling={false} enableLiveMonitoring={false}>
-    {view==="projection" ? <AttendanceProjectionScreen/> : <>
-      <header style={{display:"flex",gap:20,alignItems:"center",height:44,paddingInline:16,borderBottom:"1px solid var(--qj-border)",fontFamily:"var(--qj-font)"}}>
-        <b>QJudge</b><span>計算機概論期末考</span><Link to={link("editor")}>編輯座位表</Link><Link to={link("monitor")}>監考座位圖</Link><Link to={link("projection")}>考場投影</Link>
-      </header>
-      <ContestAdminProvider contestId="exam" loadOverviewMetrics={false}><SeatingWorkbench key={view} contestId="exam" editing={view==="editor"}/></ContestAdminProvider>
-    </>}
+    {view==="projection" ? <AttendanceProjectionScreen/> :
+      <div style={{height:"100dvh", display:"flex", flexDirection:"column", color:"var(--qj-text)", fontFamily:"var(--qj-font)"}}>
+        <nav style={{display:"flex", gap:16, padding:"10px 16px", alignItems:"center", fontSize:13, background:"var(--qj-canvas)"}}>
+          <b>QJudge</b>
+          {["editor","monitor","projection"].map((name, i) =>
+            <Link key={name} style={{color:"var(--qj-text)",textDecoration:view === name ? "underline" : "none",textUnderlineOffset:5}} to={link(name)}>
+              {["編輯座位表","監考座位圖","考場投影"][i]}
+            </Link>)}
+        </nav>
+        <ExamStepHeader contest={contest} step={view==="editor"?"publish":"proctor"} title={contest.name}
+          actions={<div style={{display:"flex", minWidth:0}} ref={setHost}/>} />
+        <ExamWorkspaceSlots.Provider value={{actionHost,registerBeforeLeave:()=>()=>{},requestStep:()=>{}}}>
+          <div style={{flex:1,minHeight:0}}>
+            <ContestAdminProvider contestId="exam" loadOverviewMetrics={false}>
+              <SeatingWorkbench key={view} contestId="exam" editing={view==="editor"} projectionPath="?demo=projection&view=seating"/>
+            </ContestAdminProvider>
+          </div>
+        </ExamWorkspaceSlots.Provider>
+      </div>}
     </ContestProvider>
   </Theme>;
 }

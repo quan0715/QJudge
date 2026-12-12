@@ -46,3 +46,40 @@ test("a 50-seat room fits the editor, monitor and projection at 1280×720", asyn
   await page.getByRole("button", { name: "簽到／簽退", exact: true }).click();
   await expect(page.getByText("789123")).toBeVisible();
 });
+
+test("teachers reflow desk groups, exchange seats and locate a flagged candidate", async ({ page }) => {
+  const roster = Array.from({ length: 24 }, (_, i) => ({
+    user_id: String(i + 1), display_name: "考生" + (i + 1), username: "id" + (100 + i),
+    exam_status: i === 7 ? "locked" : "in_progress", violation_count: i === 7 ? 1 : 0,
+  }));
+  let grid = Array.from({ length: 4 }, (_, r) => roster.slice(r * 6, r * 6 + 6).map(p => p.user_id));
+  await page.route("**/api/v1/**", async route => {
+    const request = route.request();
+    if (request.method() === "PUT") grid = request.postDataJSON().grid;
+    const json = request.url().includes("seat-plan") ? { grid, version: 1 }
+      : request.url().includes("participants") ? roster : [];
+    await route.fulfill({ json });
+  });
+  await page.goto("/tests/browser/fixtures/exam-seating.html");
+  const seat = (name: string) => page.getByRole("button", { name, exact: true });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(seat("儲存座位表")).toBeInViewport({ ratio: 1 });
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await seat("四人分組").click();
+  await expect(seat("4-1 · 考生13")).toBeVisible();
+  await seat("1-1 · 考生1").dragTo(seat("1-2 · 考生2"));
+  await expect(seat("1-1 · 考生2")).toBeVisible();
+  await expect(seat("1-2 · 考生1")).toBeVisible();
+  await seat("儲存座位表").click();
+  await expect(seat("儲存座位表")).toBeDisabled();
+  await page.getByRole("link", { name: "監考座位圖" }).click();
+  await page.getByRole("button", { name: /^警示/ }).click();
+  const locked = seat("2-2 · 考生8 · 已鎖定 · 警示");
+  await expect(locked).toHaveCSS("opacity", "1");
+  await expect(seat("1-1 · 考生2 · 作答中")).toHaveAttribute("data-muted", "true");
+  await page.getByRole("button", { name: /^警示/ }).click();
+  await page.getByRole("searchbox").fill("id107");
+  await expect(locked).toHaveCSS("opacity", "1");
+  await expect(seat("1-1 · 考生2 · 作答中")).toHaveAttribute("data-muted", "true");
+});

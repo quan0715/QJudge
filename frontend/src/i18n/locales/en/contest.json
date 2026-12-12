@@ -17,6 +17,8 @@
     "brushHint": "Click or drag from a desk to paint an aisle. Start on an aisle to restore desks.",
     "occupant": "Assignment",
     "closeRow": "Remove cross aisle",
+    "addAbove": "Insert aisle above",
+    "addLeft": "Insert aisle to the left",
     "addRow": "Insert aisle behind",
     "closeColumn": "Remove lengthwise aisle",
     "addColumn": "Insert aisle to the right",
@@ -34,8 +36,7 @@
       "paused": "Paused",
       "locked": "Locked",
       "submitted": "Submitted"
-    }
-,
+    },
     "markAisles": "Mark aisles",
     "edit": "Edit seating chart",
     "title": "Seating chart",
@@ -54,7 +55,16 @@
     "empty": "Vacant",
     "alert": "Alert",
     "position": "Seat {{seat}}",
-    "waiting": "Unassigned · {{count}}"
+    "waiting": "Unassigned · {{count}}",
+    "search": "Find name or username",
+    "flip": "Reverse viewpoint",
+    "noMatch": "No matching students",
+    "templates": {
+      "rows": "Rows",
+      "center": "Center aisle",
+      "blocks": "Two aisles",
+      "groups": "Groups of four"
+    }
   },
   "individual": {
     "toFixed": "Switch to fixed schedule",

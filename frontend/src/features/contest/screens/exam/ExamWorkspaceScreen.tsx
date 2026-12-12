@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { hasStartedExam, isContestManagerScopeRole, type ContestDetail } from "@/core/entities/contest.entity";
 import { TeacherBrand, TeacherWorkspaceFrame } from "@/features/app/components/workspace/TeacherWorkspaceChrome";
@@ -183,7 +183,7 @@ function Workspace({ contest, classroomId, section }: { contest: ContestDetail; 
         sidebarLabel={t("examWorkspace.overview.entries")}
         sidebarBrand={<TeacherBrand />}
         // Grading folds before its list loads into the second level, so the sidebar does not jump.
-        compactSidebar={gradeWorkbench || proctorLive}
+        compactSidebar={gradeWorkbench || proctorLive || seating}
         mobileDrawer={
           <ExamMobileNav
             classroomId={classroomId}
@@ -204,12 +204,7 @@ function Workspace({ contest, classroomId, section }: { contest: ContestDetail; 
             <h1 className={styles.hiddenTitle}>{t(composing ? "examWorkspace.sidebar.compose" : "examWorkspace.sidebar.gradeList")}</h1>
           ) : (
             <ExamStepHeader contest={contest} step={current}
-              actions={<div ref={setActionHost} className={styles.actions}>
-                {seating && <Link
-                  to={getAttendanceProjectionPath(classroomId, contest.id) + "?view=seating"}
-                  target="_blank" rel="noopener noreferrer"
-                >{t("seating.openProjection")}</Link>}
-              </div>}
+              actions={<div ref={setActionHost} className={styles.actions} />}
               title={seating ? t("seating.title") : settingsView ? t("examWorkspace.sidebar.settings", "考試設定") : proctorLive ? t("examWorkspace.sidebar.liveProctor") : proctorEvents ? t("examWorkspace.sidebar.events")
                 : resultsTable ? t("examWorkspace.sidebar.resultsTable") : undefined} />
           )}
@@ -222,7 +217,8 @@ function Workspace({ contest, classroomId, section }: { contest: ContestDetail; 
             <Suspense fallback={<ExamStepSkeleton step={step} contestType={contest.contestType} />}>
               {/* Keyed by step so each step fades in when the teacher moves between them. */}
               <div key={current} className={styles.stepView} data-step={step}>
-                {seating ? <SeatingWorkbench key={contest.id} contestId={contest.id} editing={step === "publish"} /> : <Step contestId={contest.id} contest={contest} onExport={() => setExportOpen(true)}
+                {seating ? <SeatingWorkbench key={contest.id} contestId={contest.id} editing={step === "publish"}
+                  projectionPath={getAttendanceProjectionPath(classroomId, contest.id) + "?view=seating"} /> : <Step contestId={contest.id} contest={contest} onExport={() => setExportOpen(true)}
                   onPreview={() => window.open(previewPath, "_blank", "noopener")}
                   onOpenSettings={() => requestStep("publish")} />}
               </div>

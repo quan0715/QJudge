@@ -42,3 +42,42 @@ export function changeLane(grid: SeatGrid, axis: LaneAxis, index: number, remove
   }
   return axis === "row" ? next : next[0].map((_, r) => next.map(line => line[r]));
 }
+
+export const layouts = ["rows", "center", "blocks", "groups"] as const;
+export type Layout = typeof layouts[number];
+
+/** Reflow desk blocks in reading order, retaining empty places between students. */
+export function applyLayout(grid: SeatGrid, layout: Layout): SeatGrid | null {
+  const rows = grid.filter(line => line.some(seat => seat !== null));
+  const deskColumns = grid[0].flatMap((_, c) => grid.some(line => line[c] !== null) ? [c] : []);
+  const width = deskColumns.length;
+  const height = rows.length;
+  if (!rows.length) return null;
+  const breaks = new Set<number>();
+  if (layout === "center") breaks.add(Math.ceil(width / 2));
+  if (layout === "blocks") {
+    breaks.add(Math.round(width / 3));
+    breaks.add(Math.round(2 * width / 3));
+  }
+  const next: SeatGrid = [];
+  for (let r = 0; r < height; r++) {
+    const line: SeatGrid[number] = [];
+    for (let c = 0; c < width; c++) {
+      if (c > 0 && (breaks.has(c) || (layout === "groups" && c % 2 === 0))) line.push(null);
+      line.push(rows[r][deskColumns[c]]);
+    }
+    if (layout === "groups" && r > 0 && r % 2 === 0) next.push(Array(line.length).fill(null));
+    next.push(line);
+  }
+  return next.length <= 40 && next[0].length <= 40 ? next : null;
+}
+
+/** Moving a seated person onto another desk exchanges the two occupants. */
+export function moveStudent(grid: SeatGrid, row: number, col: number, student: string) {
+  const occupant = grid[row][col];
+  const previous = grid.findIndex(line => line.includes(student));
+  const moved = assignSeat(grid, row, col, student);
+  if (previous < 0 || !occupant || moved === grid) return moved;
+  moved[previous][grid[previous].indexOf(student)] = occupant;
+  return moved;
+}

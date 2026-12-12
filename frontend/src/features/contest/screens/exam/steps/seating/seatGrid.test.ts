@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { assignSeat, changeLane, fillVacancies } from "./seatGrid";
+import { applyLayout, assignSeat, changeLane, fillVacancies, moveStudent } from "./seatGrid";
 
 it("preserves aisles and manual assignments when capacity is insufficient", () => {
   const grid = [["", null, "a"]];
@@ -28,4 +28,19 @@ it("keeps untouched rows during aisle painting and skips no-op strokes", () => {
   expect(painted).toEqual([["a", null], ["", "b"]]);
   expect(painted[1]).toBe(grid[1]);
   expect(assignSeat(painted, 0, 1, null)).toBe(painted);
+});
+
+it("reflows entire aisles without filling individual gaps or losing occupants", () => {
+  const original = [["a", null, "b", null], ["", null, "c", "d"]];
+  const grouped = applyLayout(original, "groups")!;
+  expect(grouped).toEqual([["a", "b", null, null], ["", "c", null, "d"]]);
+  expect(applyLayout(grouped, "rows")).toEqual([["a", "b", null], ["", "c", "d"]]);
+  expect(applyLayout([Array(40).fill("")], "center")).toBeNull();
+});
+
+it("exchanges occupied seats, including within the same row, without changing undo snapshots", () => {
+  const grid = [["a", "b"], ["", "c"]];
+  expect(moveStudent(grid, 0, 1, "a")).toEqual([["b", "a"], ["", "c"]]);
+  expect(moveStudent(grid, 1, 1, "a")).toEqual([["c", "b"], ["", "a"]]);
+  expect(grid).toEqual([["a", "b"], ["", "c"]]);
 });
