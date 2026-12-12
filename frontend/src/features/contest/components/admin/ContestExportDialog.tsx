@@ -1,3 +1,4 @@
+import { saveBlob } from "@/infrastructure/api/utils/download.client";
 import { useState, useEffect, useCallback } from "react";
 import {
   ComposedModal,
@@ -170,14 +171,7 @@ export default function ContestExportDialog({
         const blob = await downloadContestFile(contestId, format, language, scale, layout);
         const ext = format === "pdf" ? "pdf" : "md";
         const safeName = sanitizeFilename(contest.name);
-        const url = window.URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = `${safeName}_題目.${ext}`;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        window.URL.revokeObjectURL(url);
+        saveBlob(blob, `${safeName}_題目.${ext}`);
       }
       onClose();
     } finally {
