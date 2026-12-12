@@ -1,5 +1,5 @@
-import { Play, Upload } from "@carbon/icons-react";
-import { Button, ConfirmDialog, PanelBar, PanelBarMeta, PanelBarTitle, SplitView, ToolbarSegment, ToolbarSpacer } from "@/shared/ui/kit";
+import { Play, SendAlt } from "@carbon/icons-react";
+import { Button, ConfirmDialog, PanelBar, PanelBarMeta, PanelBarTitle, SplitView, Tooltip, ToolbarSegment, ToolbarSpacer } from "@/shared/ui/kit";
 import { useToast } from "@/shared/contexts/ToastContext";
 import { CodingOutputPane } from "./CodingOutputPane";
 import { createPortal } from "react-dom";
@@ -71,15 +71,21 @@ function Session(props: Props & { userId: string | null }) {
   };
   const actions = rail ? createPortal(
     <div className={styles.problemActions} role="group" aria-label={problemLabel + " " + problem.title}>
-      <span className={styles.problemLetter} title={problem.title}>{problemLabel}</span>
+      <Tooltip label={problem.title} side="left">
+        <span className={styles.problemLetter}>{problemLabel}</span>
+      </Tooltip>
       {!testOnly && (
-        <Button kind="ghost" className={styles.railSubmit} {...submitProps} aria-label={submitLabel} title={submitLabel}>
-          <Upload size={18} aria-hidden="true" />
-        </Button>
+        <Tooltip side="left" label={t("studentWorkspace.coding.submitProblem", "繳交 {{label}} 題", { label: problemLabel })}>
+          <Button kind="ghost" className={styles.railSubmit} {...submitProps} aria-label={submitLabel}>
+            <SendAlt size={18} aria-hidden="true" />
+          </Button>
+        </Tooltip>
       )}
-      <Button kind="ghost" {...testProps} aria-label={testLabel} title={testLabel}>
-        <Play size={18} aria-hidden="true" />
-      </Button>
+      <Tooltip side="left" label={t("studentWorkspace.coding.testProblem", "測試 {{label}} 題", { label: problemLabel })}>
+        <Button kind="ghost" {...testProps} aria-label={testLabel}>
+          <Play size={18} aria-hidden="true" />
+        </Button>
+      </Tooltip>
     </div>,
     rail,
   ) : (
@@ -90,7 +96,7 @@ function Session(props: Props & { userId: string | null }) {
       </ToolbarSegment>
       {!testOnly && (
         <ToolbarSegment className={styles.submit} {...submitProps}>
-          <Upload size={16} aria-hidden="true" />
+          <SendAlt size={16} aria-hidden="true" />
           {submitLabel}
         </ToolbarSegment>
       )}

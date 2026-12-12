@@ -32,9 +32,10 @@ it("stops the hourglass and empties the ring at the deadline", () => {
   expect(timer.querySelector("svg")).not.toHaveAttribute("data-running");
   expect(timer.querySelector("circle[pathLength]")).toHaveAttribute("stroke-dashoffset", "100");
 });
-it("rail widget: still says the time on hover", () => {
+it("rail widget: reveals the precise countdown on keyboard focus", () => {
   show(exam(12 * 60_000 + 30_000), "widget");
-  expect(screen.getByRole("timer")).toHaveAttribute("title", expect.stringContaining("00:12:30"));
+  act(() => screen.getByRole("timer").focus());
+  expect(screen.getByRole("tooltip")).toHaveTextContent("00:12:30");
 });
 it("rail widget: once over it stops at zero", () => {
   show(exam(-1000), "widget");

@@ -3,7 +3,7 @@ import { useState, type ReactNode } from "react";
 import { useInterval } from "@/shared/hooks/useInterval";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft, ArrowRight } from "@carbon/icons-react";
-import { useAppShellSidebar, useAppShellDrawer } from "@/shared/ui/kit";
+import { Tooltip, useAppShellSidebar, useAppShellDrawer } from "@/shared/ui/kit";
 import type { ContestDetail } from "@/core/entities/contest.entity";
 import { isContestParticipant } from "../../domain/contestRuntimePolicy";
 import { useContestTimers } from "../../hooks/useContestTimers";
@@ -85,19 +85,23 @@ export function ExamClock({ contest, preview, variant = "widget" }: ClockProps) 
   if (variant === "widget") {
     const hover = [label + " " + value, deadline && t("studentWorkspace.deadline", "{{time}} 截止", { time: deadline })].filter(Boolean).join(" · ");
     return (
-      <div className={styles.clock} data-exam-tour="clock" data-variant="widget" role="timer" aria-label={label + " " + value} title={hover}>
-        <svg className={styles.timerRing} width="24" height="24" viewBox="0 0 40 40"
-          aria-hidden="true" data-running={!ended && !isCountdownToStart || undefined} data-urgent={urgent || undefined}>
-          <circle cx="20" cy="20" r="18" fill="none" stroke="var(--qj-border-strong)" strokeWidth="2.5" />
-          <circle cx="20" cy="20" r="18" fill="none" stroke="currentColor" strokeWidth="2.5"
-            transform="rotate(-90 20 20)" pathLength="100" strokeDasharray="100" strokeDashoffset={100 * (1 - left)} />
-          <g className={styles.hourglass}>
-            <path d="M13 10h14M13 30h14M15 10v4q0 3 5 6-5 3-5 6v4M25 10v4q0 3-5 6 5 3 5 6v4"
-              fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-            <path className={styles.upperSand} d="M16.8 14h6.4Q23 16 20 18Q17 16 16.8 14" fill="currentColor" />
-            <path className={styles.lowerSand} d="M16.8 26h6.4Q23 24 20 22Q17 24 16.8 26" fill="currentColor" />
-          </g>
-        </svg>
+      <div className={styles.clock} data-exam-tour="clock" data-variant="widget">
+        <Tooltip side="left" label={hover}>
+          <div className={styles.timerTarget} role="timer" tabIndex={0} aria-label={label + " " + value}>
+            <svg className={styles.timerRing} width="24" height="24" viewBox="0 0 40 40"
+              aria-hidden="true" data-running={!ended && !isCountdownToStart || undefined} data-urgent={urgent || undefined}>
+              <circle cx="20" cy="20" r="18" fill="none" stroke="var(--qj-border-strong)" strokeWidth="2.5" />
+              <circle cx="20" cy="20" r="18" fill="none" stroke="currentColor" strokeWidth="2.5"
+                transform="rotate(-90 20 20)" pathLength="100" strokeDasharray="100" strokeDashoffset={100 * (1 - left)} />
+              <g className={styles.hourglass}>
+                <path d="M13 10h14M13 30h14M15 10v4q0 3 5 6-5 3-5 6v4M25 10v4q0 3-5 6 5 3 5 6v4"
+                  fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                <path className={styles.upperSand} d="M16.8 14h6.4Q23 16 20 18Q17 16 16.8 14" fill="currentColor" />
+                <path className={styles.lowerSand} d="M16.8 26h6.4Q23 24 20 22Q17 24 16.8 26" fill="currentColor" />
+              </g>
+            </svg>
+          </div>
+        </Tooltip>
         {monitoring && <ExamMonitoringIndicator contest={contest} />}
       </div>
     );

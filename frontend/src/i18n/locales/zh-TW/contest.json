@@ -37,6 +37,8 @@
     "coding": {
       "code": "程式碼",
       "test": "測試",
+      "submitProblem": "繳交 {{label}} 題",
+      "testProblem": "測試 {{label}} 題",
       "submit": "繳交",
       "cases": "測資",
       "results": "結果",

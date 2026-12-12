@@ -1,3 +1,4 @@
+export { Tooltip } from "./Tooltip";
 export { Button } from "./Button";
 export { Tag } from "./Tag";
 export { StatusIndicator, type StatusIcon, type StatusSpec, type StatusTone } from "./StatusIndicator";

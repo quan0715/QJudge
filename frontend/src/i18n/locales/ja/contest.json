@@ -1,4 +1,10 @@
 {
+  "studentWorkspace": {
+    "coding": {
+      "submitProblem": "問題 {{label}} を提出",
+      "testProblem": "問題 {{label}} をテスト"
+    }
+  },
   "seating": {
     "projection": "座席表",
     "projectionSwitch": "投影画面の切り替え",

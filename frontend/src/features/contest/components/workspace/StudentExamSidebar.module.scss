@@ -89,8 +89,16 @@ $mono: "IBM Plex Mono", ui-monospace, monospace;
     width: 36px;
     flex: none;
 
-    .timerRing {
-      margin-block: 6px;
+    .timerTarget {
+      display: grid;
+      place-items: center;
+      width: 36px;
+      height: 36px;
+      border-radius: var(--qj-radius-sm);
+
+      &:focus-visible {
+        outline: 2px solid var(--qj-focus);
+      }
     }
 
     > button {

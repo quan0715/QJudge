@@ -71,7 +71,13 @@ export default function Fixture() {
   );
 }
 
-void i18n.changeLanguage("zh-TW").then(() => createRoot(document.getElementById("root")!).render(
+const root = createRoot(document.getElementById("root")!);
+import.meta.hot?.dispose(() => {
+  root.unmount();
+  window.fetch = browserFetch;
+});
+
+void i18n.changeLanguage("zh-TW").then(() => root.render(
   <QueryClientProvider client={new QueryClient()}>
     <MemoryRouter initialEntries={["/classrooms/1/contest/demo/solve"]}>
       <ThemeProvider><ContentLanguageProvider><AuthProvider><ToastProvider><SettingsDialogProvider>

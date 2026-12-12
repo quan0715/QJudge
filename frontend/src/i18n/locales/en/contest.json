@@ -37,6 +37,8 @@
     "coding": {
       "code": "Code",
       "test": "Test",
+      "submitProblem": "Submit problem {{label}}",
+      "testProblem": "Test problem {{label}}",
       "submit": "Submit",
       "cases": "Cases",
       "results": "Results",

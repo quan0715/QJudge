@@ -1,4 +1,10 @@
 {
+  "studentWorkspace": {
+    "coding": {
+      "submitProblem": "{{label}}번 문제 제출",
+      "testProblem": "{{label}}번 문제 테스트"
+    }
+  },
   "seating": {
     "projection": "좌석표",
     "projectionSwitch": "투영 화면 전환",

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Locked, View, WarningAltFilled } from "@carbon/icons-react";
-import { Button, StatusIndicator } from "@/shared/ui/kit";
+import { Button, StatusIndicator, Tooltip } from "@/shared/ui/kit";
 import { useExamMonitoringStatus } from "../../contexts/ExamMonitoringStatusContext";
 import { ExamModeMonitorModal } from "../modals/ExamModeMonitorModal";
 import type { ContestDetail } from "@/core/entities/contest.entity";
@@ -27,7 +27,14 @@ export function ExamMonitoringIndicator({ contest }: { contest: ContestDetail })
       : View;
   const tone = monitoringReminder?.tone === "critical" || contest.examStatus === "locked" ? "danger"
     : monitoringReminder || contest.examStatus === "paused" ? "warning" : "success";
-  return <><Button kind="ghost" aria-label={monitoringLabel} title={monitoringLabel} onClick={() => setMonitoringOpen(true)}>
-    <StatusIndicator tone={tone} icon={MonitoringIcon} iconOnly />
-  </Button><ExamModeMonitorModal open={monitoringOpen} onRequestClose={() => setMonitoringOpen(false)} /></>;
+  return (
+    <>
+      <Tooltip label={monitoringLabel} side="left">
+        <Button kind="ghost" aria-label={monitoringLabel} onClick={() => setMonitoringOpen(true)}>
+          <StatusIndicator tone={tone} icon={MonitoringIcon} iconOnly />
+        </Button>
+      </Tooltip>
+      <ExamModeMonitorModal open={monitoringOpen} onRequestClose={() => setMonitoringOpen(false)} />
+    </>
+  );
 }
