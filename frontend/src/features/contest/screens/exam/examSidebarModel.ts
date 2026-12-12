@@ -76,11 +76,13 @@ export function buildUrgentSignals({
   const ended = now >= endMs;
   const isPaper = contest.contestType === "paper_exam";
   const attempts = countAttempts(participants);
+  // The overall active count also includes locked and paused attempts.
+  const interrupted = participants.some(p => p.examStatus === "locked" || p.examStatus === "paused");
 
   return {
     proctor:
       started && !ended && attempts.active > 0
-        ? { text: t("examWorkspace.overview.answering", { count: attempts.active }), tone: "focus" }
+        ? { text: t(interrupted ? "examWorkspace.overview.inExam" : "examWorkspace.overview.answering", { count: attempts.active }), tone: "focus" }
         : undefined,
     grade:
       appeals > 0

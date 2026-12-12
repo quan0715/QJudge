@@ -648,6 +648,7 @@
       },
       "draft": "草稿",
       "published": "已發布",
+      "inExam": "{{count}} 人考試中",
       "answering": "{{count}} 人作答中",
       "notOpened": "尚未開考",
       "ended": "已結束",

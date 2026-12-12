@@ -78,7 +78,8 @@ export default function SeatingWorkbench({ contestId, editing, projectionPath }:
     if (pending.current) return pending.current;
     if (!saved || !draft || draft === saved) return;
     setBusy(true);
-    pending.current = saveSeatPlan(contestId, { ...draft, version: saved.version })
+    // Omitting doors preserves the server value, even when undo restored the default layout.
+    pending.current = saveSeatPlan(contestId, { grid: draft.grid, doors, version: saved.version })
       .then(plan => { setSaved(plan); setDraft(plan); setError(""); })
       .catch((failure: { status?: number }) => {
         const key = failure.status === 409 ? "conflict" : "saveError";
@@ -86,7 +87,7 @@ export default function SeatingWorkbench({ contestId, editing, projectionPath }:
         throw new Error(t(`seating.${key}`));
       }).finally(() => { pending.current = undefined; setBusy(false); });
     return pending.current;
-  }, [contestId, draft, saved, t]);
+  }, [contestId, doors, draft, saved, t]);
   useExamBeforeLeave(editing ? save : undefined);
 
   const byId = new Map(participants.map(p => [String(p.userId), p]));
@@ -203,7 +204,7 @@ export default function SeatingWorkbench({ contestId, editing, projectionPath }:
         </div>
       </ExamHeaderActions>
       <div className={styles.workspace}>
-        <ClassroomGrid grid={grid} doors={draft.doors} fit={fit} reverse={reverse} busy={busy} tool={planning ? tool : undefined}
+        <ClassroomGrid grid={grid} doors={doors} fit={fit} reverse={reverse} busy={busy} tool={planning ? tool : undefined}
           onLane={setLane} onPaint={area => changeGrid(paintArea(grid, area, tool))}>
           {!planning && <ClassroomScene grid={grid} roster={byId} selected={[row, col]} editing={editing} fit={fit}
             busy={busy} onPick={pick} reverse={reverse} matches={matches} onMove={move} />}

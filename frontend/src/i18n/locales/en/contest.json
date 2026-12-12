@@ -648,6 +648,7 @@
       },
       "draft": "Draft",
       "published": "Published",
+      "inExam": "{{count}} in exam",
       "answering": "{{count}} answering",
       "notOpened": "Not started",
       "ended": "Ended",

@@ -15,11 +15,11 @@ vi.mock("react-i18next", async () => {
 
 const root = "/classrooms/c/contest/e/admin";
 const contest = {
-  id: "e", name: "期末考", contestType: "paper_exam", status: "published",
+  id: "e", name: "期末考", seatingEnabled: false, contestType: "paper_exam", status: "published",
   startTime: "2020-01-01", endTime: "2090-01-01", resultsPublished: false,
   currentUserRole: "owner", permissions: { canEditContest: false },
 };
-const state = { contest: { ...contest }, initialLoading: false, rosterAvailable: true, rosterStale: false, started: 2 };
+const state = { contest: { ...contest }, locked: false, initialLoading: false, rosterAvailable: true, rosterStale: false, started: 2 };
 const retryRoster = vi.fn();
 const leave = vi.hoisted(() => ({ flush: undefined as undefined | (() => Promise<void>), showToast: vi.fn() }));
 vi.mock("@/shared/contexts", async (importOriginal) => ({
@@ -68,7 +68,7 @@ vi.mock("@/features/contest/contexts", () => {
   return {
     ContestProvider: Provider, ContestAdminProvider: Provider,
     useContest: () => ({ contest: state.contest }),
-    useContestAdmin: () => ({ participants: Array.from({ length: state.started }, () => ({ examStatus: "in_progress" })), participantsStale: state.rosterStale, initialLoading: state.initialLoading, participantsLoaded: state.rosterAvailable, refreshParticipants: retryRoster }),
+    useContestAdmin: () => ({ participants: Array.from({ length: state.started }, (_, i) => ({ examStatus: state.locked && !i ? "locked" : "in_progress" })), participantsStale: state.rosterStale, initialLoading: state.initialLoading, participantsLoaded: state.rosterAvailable, refreshParticipants: retryRoster }),
   };
 });
 vi.mock("@/features/contest/hooks/useAdminParticipantsPolling", () => ({ useAdminParticipantsPolling: () => {} }));
@@ -111,7 +111,7 @@ function start(path: string) {
   const result = render(tree());
   return () => result.rerender(tree());
 }
-beforeEach(() => { state.contest = { ...contest }; state.initialLoading = false; state.rosterAvailable = true; state.rosterStale = false; state.started = 2; retryRoster.mockClear(); summary.mockReset(); leave.flush = undefined; leave.showToast.mockClear(); appealState.appeals = []; appealState.refreshKeys = []; vi.mocked(window.localStorage.getItem).mockReturnValue("false"); });
+beforeEach(() => { state.contest = { ...contest }; state.locked = false; state.initialLoading = false; state.rosterAvailable = true; state.rosterStale = false; state.started = 2; retryRoster.mockClear(); summary.mockReset(); leave.flush = undefined; leave.showToast.mockClear(); appealState.appeals = []; appealState.refreshKeys = []; vi.mocked(window.localStorage.getItem).mockReturnValue("false"); });
 
 it("opens the bare exam address on the phase the exam is in", async () => {
   start(root);
@@ -506,4 +506,17 @@ it("keeps the teacher on the step and says so in a toast when leaving fails to s
   await waitFor(() => expect(leave.showToast).toHaveBeenCalledWith(expect.objectContaining({ kind: "error", title: "無法儲存變更" })));
   expect(screen.getByTestId("location").textContent).toBe(root + "/compose");
   expect(screen.queryByRole("alert")).toBeNull();
+});
+
+it("keeps the seating entries under preparation and proctoring only when enabled", async () => {
+  const rerender = start(root + "/publish");
+  const sidebar = within(await screen.findByRole("navigation", { name: "考試入口" }));
+  expect(sidebar.queryByRole("link", { name: "座位表" })).toBeNull();
+  state.contest.seatingEnabled = true;
+  state.locked = true;
+  rerender();
+  expect(sidebar.getByRole("link", { name: "座位表" })).toHaveAttribute("href", root + "/publish?view=seating");
+  fireEvent.click(sidebar.getByRole("link", { name: "監考，2 人考試中" }));
+  await screen.findByText("Monitoring");
+  expect(sidebar.getByRole("link", { name: "座位表" })).toHaveAttribute("href", root + "/proctor?view=seating");
 });

@@ -635,6 +635,7 @@
       },
       "draft": "下書き",
       "published": "公開済み",
+      "inExam": "{{count}} 人が受験中",
       "answering": "{{count}} 人が解答中",
       "notOpened": "未開始",
       "ended": "終了",

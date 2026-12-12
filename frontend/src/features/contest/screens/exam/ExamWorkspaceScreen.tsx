@@ -135,8 +135,10 @@ function Workspace({ contest, classroomId, section }: { contest: ContestDetail; 
       leaving.current = false;
     }
   }
-  function requestStep(next: ExamStep) {
-    if (next !== step) void goTo(examStepPath(classroomId, contest.id, next));
+  function requestStep(next: ExamStep, view?: "seating") {
+    if (next === step && !view) return;
+    const path = examStepPath(classroomId, contest.id, next);
+    void goTo(view ? path + "?view=" + view : path);
   }
   function showStudent(id: string | null, order?: readonly string[]) {
     if (order) setStudentOrder(order);

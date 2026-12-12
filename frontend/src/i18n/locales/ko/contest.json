@@ -635,6 +635,7 @@
       },
       "draft": "초안",
       "published": "게시됨",
+      "inExam": "{{count}}명 시험 진행 중",
       "answering": "{{count}}명 응시 중",
       "notOpened": "시작 전",
       "ended": "종료",

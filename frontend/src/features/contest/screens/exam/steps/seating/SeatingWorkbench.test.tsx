@@ -34,7 +34,7 @@ it("saves a new aisle without changing either existing assignment", async () => 
   fireEvent.click(await screen.findByRole("button", { name: "1 · seating.addColumn" }));
   fireEvent.click(screen.getByRole("button", { name: "seating.save" }));
   await waitFor(() => expect(screen.getByRole("button", { name: "seating.save" })).toBeDisabled());
-  expect(saveSeatPlan).toHaveBeenCalledWith("exam", { grid, version: 7 });
+  expect(saveSeatPlan).toHaveBeenCalledWith("exam", { grid, doors: { front: "right", rear: "right" }, version: 7 });
   fireEvent.click(screen.getByRole("tab", { name: "seating.assign" }));
   expect(screen.getByRole("button", { name: "1-3 · 陳同學" })).toBeVisible();
 });
@@ -63,4 +63,20 @@ it("keeps the layout anonymous, skips blocked seats and restores displaced stude
   expect(screen.getByRole("button", { name: "seating.auto" })).toBeDisabled();
   fireEvent.click(screen.getByRole("button", { name: "seating.undo" }));
   expect(screen.getByRole("button", { name: "1-1 · 林同學" })).toBeVisible();
+});
+
+it("sends both right-hand doors after undoing a saved change to a legacy plan", async () => {
+  saveSeatPlan.mockImplementation(async (_, plan) => ({ ...plan, version: plan.version + 1 }));
+  render(<SeatingWorkbench contestId="exam" editing />);
+  const front = await screen.findByRole("combobox", { name: "seating.frontDoor" });
+  fireEvent.change(front, { target: { value: "none" } });
+  const save = screen.getByRole("button", { name: "seating.save" });
+  fireEvent.click(save);
+  await waitFor(() => expect(front).toBeEnabled());
+  fireEvent.click(screen.getByRole("button", { name: "seating.undo" }));
+  fireEvent.click(save);
+  await waitFor(() => expect(front).toBeEnabled());
+  expect(saveSeatPlan).toHaveBeenLastCalledWith("exam", {
+    grid: [["a", "b"]], doors: { front: "right", rear: "right" }, version: 8,
+  });
 });

@@ -570,7 +570,7 @@ it("enables seating and opens its workbench from the room settings", async () =>
   const edit = screen.getByRole("button", { name: "編輯座位表" });
   await waitFor(() => expect(edit).toBeEnabled());
   fireEvent.click(edit);
-  expect(screen.getByTestId("search")).toHaveTextContent("view=seating");
+  expect(requestStep).toHaveBeenCalledWith("publish", "seating");
 });
 
 it("retains the requested duration and revision for a retry after a network failure", async () => {
