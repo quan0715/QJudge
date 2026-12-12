@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useUserPreferences } from "@/features/auth/hooks/useUserPreferences";
-import { editorColors, editorFontFamily, useEditorTheme } from "@/shared/ui/editor/useEditorTheme";
+import { editorFontFamily } from "@/shared/ui/editor/useEditorTheme";
 import { TextInput } from "@/shared/ui/kit";
 import type { TerminalSnapshot } from "@/core/ports/problem.repository";
 import styles from "./ProgramTerminal.module.scss";
@@ -11,7 +11,6 @@ export function ProgramTerminal({ snapshot, send }: {
   send: (line: string) => boolean;
 }) {
   const { t } = useTranslation("contest", { keyPrefix: "studentWorkspace.coding.terminal" });
-  const { editorTheme } = useEditorTheme();
   const { editorFontSize } = useUserPreferences();
   const [line, setLine] = useState("");
   const input = useRef<HTMLInputElement>(null);
@@ -34,7 +33,7 @@ export function ProgramTerminal({ snapshot, send }: {
       role="log"
       aria-label={t("title")}
       className={styles.terminal}
-      style={{ ...editorColors[editorTheme], fontFamily: editorFontFamily, fontSize: editorFontSize }}
+      style={{ fontFamily: editorFontFamily, fontSize: editorFontSize }}
       data-running={running || undefined}
       onClick={() => {
         if (window.getSelection()?.isCollapsed) input.current?.focus();

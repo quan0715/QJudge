@@ -3,6 +3,9 @@
   height: 100%;
   overflow: auto;
   padding: var(--qj-space-4);
+  background: var(--qj-surface);
+  color: var(--qj-text);
+  caret-color: var(--qj-focus);
   line-height: max(20px, 1.4em);
   letter-spacing: 0.3px;
   font-variant-ligatures: none;
@@ -23,7 +26,7 @@
 
   > span { min-width: 0; }
 
-  &:focus-within { background: color-mix(in srgb, currentColor 5%, transparent); }
+  &:focus-within { background: var(--qj-surface-hover); }
 }
 
 .line {
@@ -45,5 +48,5 @@
 
 .status {
   margin-top: var(--qj-space-2);
-  color: color-mix(in srgb, currentColor 68%, transparent);
+  color: var(--qj-text-secondary);
 }
