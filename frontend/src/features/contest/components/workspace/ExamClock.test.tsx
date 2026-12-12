@@ -18,19 +18,24 @@ function show(contest: ContestDetail, variant: "widget" | "sidebar") {
   act(() => void vi.advanceTimersByTime(10));
 }
 
-it("rail widget: a ring around the hours and minutes left", () => {
+it("rail widget: an hourglass the size of the rail's buttons, with no figures on it", () => {
   show(exam(3 * HOUR), "widget");
   const timer = screen.getByRole("timer", { name: "剩餘時間 03:00:00" });
   expect(timer.querySelector("svg")).not.toBeNull();
-  expect(timer).toHaveTextContent("3:00");
+  expect(timer).toHaveTextContent("");
 });
-it("rail widget: under an hour the ring reads minutes and seconds", () => {
+it("rail widget: the sand left follows the share of the exam left", () => {
+  show(exam(3 * HOUR), "widget");
+  expect(screen.getByRole("timer").querySelector("svg")).toHaveAttribute("data-left", "75");
+});
+it("rail widget: still says the time on hover", () => {
   show(exam(12 * 60_000 + 30_000), "widget");
-  expect(screen.getByRole("timer")).toHaveTextContent("12:30");
+  expect(screen.getByRole("timer")).toHaveAttribute("title", expect.stringContaining("00:12:30"));
 });
-it("rail widget: once over it says so instead of counting", () => {
+it("rail widget: once over it is empty and says so", () => {
   show(exam(-1000), "widget");
-  expect(screen.getByRole("timer")).toHaveTextContent("已結束");
+  const timer = screen.getByRole("timer", { name: "剩餘時間 已結束" });
+  expect(timer.querySelector("svg")).toHaveAttribute("data-left", "0");
 });
 it("expanded sidebar: the countdown as text with a progress bar of what is left", () => {
   show(exam(3 * HOUR), "sidebar");

@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { useInterval } from "@/shared/hooks/useInterval";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft, ArrowRight } from "@carbon/icons-react";
@@ -41,20 +41,31 @@ interface Props {
  */
 type ClockProps = Pick<Props, "contest" | "preview"> & { variant?: "widget" | "sidebar" | "bar" | "overview" };
 
-const RING = { size: 40, stroke: 3 };
-const RADIUS = (RING.size - RING.stroke) / 2;
-const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 /** The last stretch is where a student needs the nudge. */
 const URGENT_MS = 5 * 60_000;
 
-const pad = (value: number) => String(value).padStart(2, "0");
+/** The bulbs' inner height in the hourglass's 24-unit box: the top one runs y 4–11, the bottom one y 13–20. */
+const BULB = 7;
 
-/** The ring's figure: hours and minutes while there are hours left, then minutes and seconds. */
-function ringText(ms: number) {
-  const total = Math.max(0, Math.floor(ms / 1000));
-  const hours = Math.floor(total / 3600);
-  const minutes = Math.floor((total % 3600) / 60);
-  return hours > 0 ? hours + ":" + pad(minutes) : pad(minutes) + ":" + pad(total % 60);
+/**
+ * An hourglass for the rail: the sand left sits in the top bulb and the sand gone in the bottom one, so it
+ * empties as the exam runs out. A thin stream falls through the neck, slowly, while time is running.
+ */
+function Hourglass({ left, running, urgent }: { left: number; running: boolean; urgent: boolean }) {
+  const id = useId();
+  return (
+    <svg className={styles.hourglass} width={20} height={20} viewBox="0 0 24 24" aria-hidden="true"
+      data-left={Math.round(left * 100)} data-running={running || undefined} data-urgent={urgent || undefined}>
+      <defs>
+        <clipPath id={id + "top"}><rect x="0" width="24" y={11 - BULB * left} height={BULB * left} /></clipPath>
+        <clipPath id={id + "bottom"}><rect x="0" width="24" y={20 - BULB * (1 - left)} height={BULB * (1 - left)} /></clipPath>
+      </defs>
+      <path className={styles.sand} clipPath={"url(#" + id + "top)"} d="M8 4h8v2c0 2.2-2.2 4-4 5-1.8-1-4-2.8-4-5z" />
+      <path className={styles.sand} clipPath={"url(#" + id + "bottom)"} d="M8 20h8v-2c0-2.2-2.2-4-4-5-1.8 1-4 2.8-4 5z" />
+      {running && left > 0 && <line className={styles.stream} x1="12" x2="12" y1="11.5" y2="19" />}
+      <path className={styles.glass} d="M6 3h12M6 21h12M7 3v3c0 3 3 5 5 6-2 1-5 3-5 6v3M17 3v3c0 3-3 5-5 6 2 1 5 3 5 6v3" />
+    </svg>
+  );
 }
 
 /** Time left, in the form the variant has room for. */
@@ -89,18 +100,12 @@ export function ExamClock({ contest, preview, variant = "widget" }: ClockProps) 
   const label = t("studentWorkspace.page.timeLeft", "剩餘時間");
   const monitoring = !preview && contest.examStatus === "in_progress" && variant !== "sidebar";
   if (variant === "widget") {
+    const running = !ended && !isCountdownToStart;
+    const hover = [label + " " + value, deadline && t("studentWorkspace.deadline", "{{time}} 截止", { time: deadline })].filter(Boolean).join(" · ");
     return (
-      <div className={styles.clock} data-exam-tour="clock" data-variant="widget" role="timer" aria-label={label + " " + value}
-        title={deadline ? t("studentWorkspace.deadline", "{{time}} 截止", { time: deadline }) : undefined}>
-        <div className={styles.ring} data-urgent={urgent || undefined}>
-          <svg width={RING.size} height={RING.size} viewBox={"0 0 " + RING.size + " " + RING.size} aria-hidden="true">
-            <circle className={styles.ringTrack} cx={RING.size / 2} cy={RING.size / 2} r={RADIUS} strokeWidth={RING.stroke} />
-            <circle className={styles.ringLeft} cx={RING.size / 2} cy={RING.size / 2} r={RADIUS} strokeWidth={RING.stroke}
-              strokeDasharray={CIRCUMFERENCE} strokeDashoffset={CIRCUMFERENCE * (1 - left)} />
-          </svg>
-          <time className={styles.ringValue} data-state={ended ? "ended" : isCountdownToStart ? "before" : "running"}>
-            {ended ? value : ringText(isCountdownToStart ? startMs - now : remaining)}
-          </time>
+      <div className={styles.clock} data-exam-tour="clock" data-variant="widget" role="timer" aria-label={label + " " + value} title={hover}>
+        <div className={styles.hourglassCell}>
+          <Hourglass left={left} running={running} urgent={urgent} />
         </div>
         {monitoring && <ExamMonitoringIndicator contest={contest} />}
       </div>

@@ -13,13 +13,8 @@ $mono: "IBM Plex Mono", ui-monospace, monospace;
     flex: none;
     align-items: center;
     height: 44px;
-    padding: 0 0 0 24px;
+    padding: 0 24px;
     border-bottom: 1px solid var(--qj-border);
-
-    /* The actions sit flush against the pane's edge and the line's top and bottom. */
-    > :last-child:not([role="tablist"]) > button {
-      height: 100%;
-    }
   }
 
   > :last-child {

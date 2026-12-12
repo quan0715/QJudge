@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 import type { CodingProblemDetail } from "@/core/entities/problem.entity";
 import { CodingAnswerCard } from "./CodingAnswerCard";
@@ -102,8 +102,16 @@ it("resizes the statement and the test area with the same separator the paper an
   expect(screen.getByLabelText("Code")).toBeVisible();
 });
 
-it("keeps test and submit with the output they produce, on the output's tab line", () => {
+it("gives the editor its own panel bar that is always there, holding test and submit and no way to close it", () => {
   render(<CodingAnswerCard {...props} />);
-  const line = screen.getByRole("tablist", { name: "執行輸出" }).parentElement as HTMLElement;
-  for (const name of ["測試","提交"]) expect(line.contains(screen.getByRole("button",{name}))).toBe(true);
+  const bar = screen.getByRole("heading",{name:"程式碼"}).closest("header") as HTMLElement;
+  for (const name of ["測試","提交"]) expect(within(bar).getByRole("button",{name})).toBeVisible();
+  expect(within(bar).queryByRole("button",{name:/關閉|close/i})).toBeNull();
+  expect(within(bar).getByText("C++")).toBeVisible();
+});
+it("leaves the statement's own bar to the problem, with no actions in it", () => {
+  render(<CodingAnswerCard {...props} />);
+  const title = screen.getByRole("heading",{name:/Lab/}).closest("header") as HTMLElement;
+  expect(within(title).queryByRole("button",{name:"測試"})).toBeNull();
+  expect(within(title).queryByRole("button",{name:"提交"})).toBeNull();
 });

@@ -1,5 +1,5 @@
 import { Play, Upload } from "@carbon/icons-react";
-import { ConfirmDialog, SplitView, ToolbarSegment } from "@/shared/ui/kit";
+import { ConfirmDialog, PanelBar, PanelBarMeta, PanelBarTitle, SplitView, ToolbarSegment, ToolbarSpacer } from "@/shared/ui/kit";
 import { useToast } from "@/shared/contexts/ToastContext";
 import { CodingOutputPane } from "./CodingOutputPane";
 import { useEffect, useState, type ReactNode } from "react";
@@ -74,35 +74,49 @@ function Session(props: Props & { userId: string | null }) {
       )}
     </>
   );
+  const language = solver.languageOptions.find((option) => option.id === solver.language)?.label;
   return (
     <>
-      <ExamCardHeader
-        title={title}
-        meta={points != null && t("studentWorkspace.points", "{{points}} 分", { points })}
-        preview={testOnly}
-      />
       {/* The same SplitView as the paper answer, with the same saved share, so both exams resize alike. */}
       <SplitView
         className={styles.split}
         label={t("studentWorkspace.resizeStatement", "調整題目區寬度")}
         storageKey="edu_exam_statement_split"
-        start={<CodingStatement problem={problem} disableCopy={disableCopy} />}
+        start={
+          <section className={styles.statementPane}>
+            <ExamCardHeader
+              title={title}
+              meta={points != null && t("studentWorkspace.points", "{{points}} 分", { points })}
+              preview={testOnly}
+            />
+            <CodingStatement problem={problem} disableCopy={disableCopy} />
+          </section>
+        }
         end={
-          <SplitView
-            className={styles.right}
-            orientation="vertical"
-            label={t("studentWorkspace.resizeOutput", "調整測試區高度")}
-            storageKey="edu_exam_output_split"
-            defaultRatio={0.62}
-            minRatio={0.25}
-            maxRatio={0.85}
-            start={
-              <section className={styles.editorPane}>
-                <CodingEditorPane solver={solver} />
-              </section>
-            }
-            end={<CodingOutputPane solver={solver} renderSubmissions={props.renderSubmissions} actions={actions} />}
-          />
+          /* A panel that is always open: its bar names it and holds what acts on the code, and it has no close. */
+          <section className={styles.right}>
+            <PanelBar>
+              <PanelBarTitle className={styles.codeTitle}>{t("studentWorkspace.coding.code", "程式碼")}</PanelBarTitle>
+              {language && <PanelBarMeta>{language}</PanelBarMeta>}
+              <ToolbarSpacer />
+              {actions}
+            </PanelBar>
+            <SplitView
+              className={styles.work}
+              orientation="vertical"
+              label={t("studentWorkspace.resizeOutput", "調整測試區高度")}
+              storageKey="edu_exam_output_split"
+              defaultRatio={0.62}
+              minRatio={0.25}
+              maxRatio={0.85}
+              start={
+                <section className={styles.editorPane}>
+                  <CodingEditorPane solver={solver} />
+                </section>
+              }
+              end={<CodingOutputPane solver={solver} renderSubmissions={props.renderSubmissions} />}
+            />
+          </section>
         }
       />
       <ConfirmDialog

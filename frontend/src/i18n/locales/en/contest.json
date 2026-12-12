@@ -35,6 +35,7 @@
     "resizeStatement": "Resize the question pane",
     "resizeOutput": "Resize the test pane",
     "coding": {
+      "code": "Code",
       "test": "Test",
       "submit": "Submit",
       "cases": "Cases",

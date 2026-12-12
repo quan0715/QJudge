@@ -24,7 +24,9 @@ $mono: "IBM Plex Mono", ui-monospace, monospace;
 
 /* Statement: quiet section labels and body text at one size, like the paper card. */
 .statement {
+  flex: 1;
   min-width: 0;
+  min-height: 0;
   padding: 24px 28px 40px;
   overflow: auto;
   font-size: 14px;
@@ -106,10 +108,31 @@ $mono: "IBM Plex Mono", ui-monospace, monospace;
   font-size: 13px;
 }
 
+/* The statement's column: its own bar over the problem; the editor's column has its own bar too. */
+.statementPane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
 .right {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
   min-height: 0;
   border-inline-start: 1px solid var(--qj-border);
+}
+
+.codeTitle {
+  padding-inline-start: 24px;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.work {
+  flex: 1;
+  min-height: 0;
 }
 
 .editorPane {
@@ -138,8 +161,6 @@ $mono: "IBM Plex Mono", ui-monospace, monospace;
   }
 
   .right {
-    display: flex;
-    flex-direction: column;
     min-height: 70vh;
     border-inline-start: 0;
     border-top: 1px solid var(--qj-border);

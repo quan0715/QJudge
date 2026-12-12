@@ -8,8 +8,7 @@ import styles from "./CodingOutputPane.module.scss";
 
 type Solver = ReturnType<typeof useProblemSolver>;
 
-/** The tabs' line carries `actions` at its far end: test and submit sit beside the output they produce. */
-export function CodingOutputPane({ solver, renderSubmissions, actions }: { solver: Solver; renderSubmissions: () => ReactNode; actions?: ReactNode }) {
+export function CodingOutputPane({ solver, renderSubmissions }: { solver: Solver; renderSubmissions: () => ReactNode }) {
   const { t } = useTranslation("contest");
   const label = (key: string, fallback?: string) => t("studentWorkspace.coding." + key, fallback ?? key);
   const tabs = [
@@ -19,7 +18,7 @@ export function CodingOutputPane({ solver, renderSubmissions, actions }: { solve
   ];
   return (
     <div className={styles.output}>
-      <Tabs<ResultMode> size="sm" label={label("output", "執行輸出")} tabs={tabs} current={solver.resultMode} onSelect={solver.setResultMode} trail={actions}>
+      <Tabs<ResultMode> size="sm" label={label("output", "執行輸出")} tabs={tabs} current={solver.resultMode} onSelect={solver.setResultMode}>
         <div className={styles.body}>
           {solver.resultMode === "submissions" ? renderSubmissions()
             : solver.resultMode === "testcases" ? <TestCases solver={solver} label={label} />

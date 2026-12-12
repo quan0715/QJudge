@@ -35,6 +35,7 @@
     "resizeStatement": "調整題目區寬度",
     "resizeOutput": "調整測試區高度",
     "coding": {
+      "code": "程式碼",
       "test": "測試",
       "submit": "提交",
       "cases": "測資",
