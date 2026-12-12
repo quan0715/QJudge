@@ -21,6 +21,21 @@ const wrapper = ({ children }: { children: ReactNode }) =>
   createElement(ToastProvider, null, children);
 
 describe("usePaperExamQuestions", () => {
+  it("keeps edits and cleared answers when a slow response arrives", async () => {
+    let release!: (answers: Awaited<ReturnType<typeof getMyExamAnswers>>) => void;
+    vi.mocked(getExamPaper).mockResolvedValue({questions: [], groups: [], sections: []});
+    vi.mocked(getMyExamAnswers).mockReturnValue(new Promise(resolve => { release = resolve; }));
+    const { result } = renderHook(() => usePaperExamQuestions("exam"), { wrapper });
+    await waitFor(() => expect(result.current.loadingQuestions).toBe(false));
+    expect(result.current.loadingAnswers).toBe(true);
+    act(() => result.current.setAnswers({q1: "new", q2: ""}));
+    await act(async () => release(["q1","q2","q3"].map(id => ({
+      questionId: id, id, answer: {text: "old"}, createdAt: "", updatedAt: ""
+    }))));
+    expect(result.current.answers).toEqual({q1:"new",q2:"",q3:"old"});
+    expect(result.current.loadingAnswers).toBe(false);
+  });
+
   it("loads the composite paper while keeping navigation items flat", async () => {
     const paper: ExamPaper = {
       groups: [

@@ -11,6 +11,8 @@ import type { ExamItem } from "../../../types/exam.types";
 import { useToast } from "@/shared/contexts/ToastContext";
 import { isOpenAnswerDocument } from "@/shared/ui/editor";
 
+import { hasAnswerContent } from "../../../domain/studentAnswerState";
+
 function unwrapExamAnswerValue(answer: Record<string, unknown>): unknown {
   if ("selected" in answer) return answer.selected;
   if ("document" in answer && isOpenAnswerDocument(answer.document)) return answer.document;
@@ -25,6 +27,9 @@ export function usePaperExamQuestions(contestId: string | undefined) {
   const [groups, setGroups] = useState<ExamQuestionGroup[]>([]);
   const [sections, setSections] = useState<ExamPaperSection[]>([]);
   const [loadingQuestions, setLoadingQuestions] = useState(() => Boolean(contestId));
+  const [savedVersions, setSavedVersions] = useState<Record<string, string> | null>(null);
+  const [answerLoadFailed, setAnswerLoadFailed] = useState(false);
+  const [request, setRequest] = useState(0);
   const [answers, setAnswers] = useState<Record<string, unknown>>({});
   const { showToast } = useToast();
 
@@ -41,10 +46,7 @@ export function usePaperExamQuestions(contestId: string | undefined) {
     const ids = new Set<string>();
     for (const { id } of examQuestions) {
       const value = answers[id];
-      if (value !== undefined && value !== null && value !== "") {
-        if (Array.isArray(value) && value.length === 0) continue;
-        ids.add(id);
-      }
+      if (hasAnswerContent(value)) ids.add(id);
     }
     return ids;
   }, [answers, examQuestions]);
@@ -118,14 +120,21 @@ export function usePaperExamQuestions(contestId: string | undefined) {
         for (const a of savedAnswers) {
           map[a.questionId] = unwrapExamAnswerValue(a.answer);
         }
-        setAnswers(map);
+        // Retain edits made while this fetch was pending, including deliberate empty values.
+        setAnswers(current => ({ ...map, ...current }));
+        setSavedVersions(Object.fromEntries(savedAnswers.map(a => [a.questionId, a.updatedAt])));
+        setAnswerLoadFailed(false);
       })
       .catch((error: unknown) => {
         if (!isCurrent) return;
         const status = typeof error === "object" && error !== null
           ? (error as { response?: { status?: number } }).response?.status
           : undefined;
-        if (status !== 404) {
+        if (status === 404) {
+          setSavedVersions({});
+          setAnswerLoadFailed(false);
+        } else {
+          setAnswerLoadFailed(true);
           showToast({
             kind: "error",
             title: tRef.current("answering.error.loadAnswersFailed"),
@@ -137,9 +146,13 @@ export function usePaperExamQuestions(contestId: string | undefined) {
     return () => {
       isCurrent = false;
     };
-  }, [contestId, showToast]);
+  }, [contestId, request, showToast]);
 
   return {
+    savedVersions,
+    loadingAnswers: savedVersions === null,
+    answerLoadFailed,
+    retryLoad: () => setRequest(previous => previous + 1),
     examQuestions,
     groups,
     sections,

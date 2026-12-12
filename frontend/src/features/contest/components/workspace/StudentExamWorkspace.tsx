@@ -1,3 +1,4 @@
+import { codingAnswerState } from "../../domain/studentAnswerState";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Navigate, useLocation, useNavigate, useParams, useOutletContext } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -129,11 +130,8 @@ export function StudentExamWorkspace({ children, preview = false }: { children: 
           items: () =>
             (navigator?.items ?? []).flatMap((item) => {
               if (item.kind !== "coding") return [];
-              const accepted =
-                navigator?.answeredIds.has(item.data.id) ||
-                item.data.userStatus === "AC" ||
-                navigator?.judgeStatuses?.[item.data.problemId] === "accepted";
-              return [{ id: item.data.id, label: item.data.label, state: accepted ? "answered" : "unanswered" } as const];
+              if (!navigator) return [];
+              return [{ id: item.data.id, label: item.data.label, state: codingAnswerState(item.data, navigator).state }];
             }),
           jumpTo: (id) => {
             const index = navigator?.items.findIndex((item) => item.data.id === id);

@@ -1,5 +1,6 @@
 {
   "studentWorkspace": {
+    "invalidAnswer": "Check this answer before saving",
     "editorTools": {
       "text": "Paragraph",
       "textHint": "Continue on a new line",
@@ -20,6 +21,9 @@
     "passed": "{{count}} / {{total}} passed",
     "questions": "Questions",
     "handIn": {
+      "notSubmitted": "Not submitted",
+      "judging": "Judging",
+      "rejected": "Submitted, not passed",
       "title": "Hand in",
       "unanswered": "Unanswered",
       "marked": "Flagged",

@@ -1,3 +1,4 @@
+import { hasAnswerContent, codingAnswerState } from "../../domain/studentAnswerState";
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import type { FC, ReactNode } from "react";
 import { useNavigate, useParams } from "react-router-dom";
@@ -95,10 +96,7 @@ const StudentExamDemoScreen: FC = () => {
   const answeredIds = useMemo(() => {
     const ids = new Set<string>();
     for (const [id, value] of Object.entries(answers)) {
-      if (value !== undefined && value !== null && value !== "") {
-        if (Array.isArray(value) && value.length === 0) continue;
-        ids.add(id);
-      }
+      if (hasAnswerContent(value)) ids.add(id);
     }
     return ids;
   }, [answers]);
@@ -217,7 +215,10 @@ const StudentExamDemoScreen: FC = () => {
     jumpTo: id => contest?.contestType === "coding" ? setSelectedCodingProblemId(id) : setSyncQuestionId(id),
     items: () => items.map(item => ({
       id:item.data.id, label:item.kind === "coding" ? item.data.label : questionLabels.get(item.data.id)?.label ?? "",
-      state:markedIds.has(item.data.id) ? "marked" : answeredIds.has(item.data.id) || solvedIds.has(item.data.id) ? "answered" : "unanswered",
+      marked: markedIds.has(item.data.id),
+      state: item.kind === "coding"
+        ? codingAnswerState(item.data, { answeredIds: solvedIds, judgeStatuses: PREVIEW_JUDGE_STATUSES }).state
+        : answeredIds.has(item.data.id) ? "answered" : "unanswered",
     })),
   } : null);
 

@@ -140,11 +140,8 @@ const mapAnswerDetailDto = (dto: ExamAnswerDetailDto): ExamAnswerDetail => ({
 // ── Student API ──
 
 // ── Exam Answer Draft (localStorage backup) ──────────────────────────────────
-// Persists each answer locally before the network call.  If the server is
-// temporarily unavailable, the draft survives a page reload and auto-save will
-// retry on the next keystroke.
-
-const DRAFT_PREFIX = "qjudge.exam.draft";
+// Only read drafts scoped to the current student and attempt. Earlier keys have no owner.
+const DRAFT_PREFIX = "qjudge.exam.draft.v2";
 
 export const saveExamAnswerDraft = (
   contestId: string,
@@ -162,15 +159,21 @@ export const saveExamAnswerDraft = (
 };
 
 export const getExamAnswerDraft = (
-  contestId: string,
-  questionId: string
+  scope: string,
+  questionId: string,
+  serverUpdatedAt?: string,
 ): Record<string, unknown> | null => {
   try {
-    const raw = localStorage.getItem(
-      `${DRAFT_PREFIX}.${contestId}.${questionId}`
-    );
+    const key = `${DRAFT_PREFIX}.${scope}.${questionId}`;
+    const raw = localStorage.getItem(key);
     if (!raw) return null;
-    return (JSON.parse(raw) as { answer: Record<string, unknown> }).answer;
+    const draft = JSON.parse(raw);
+    if (!Number.isFinite(draft.ts) || !draft.answer || typeof draft.answer !== "object") return null;
+    if (draft.ts < Date.now() - 7 * 86400000 || (serverUpdatedAt && draft.ts <= Date.parse(serverUpdatedAt))) {
+      localStorage.removeItem(key);
+      return null;
+    }
+    return draft.answer;
   } catch {
     return null;
   }
@@ -198,51 +201,27 @@ export const submitExamAnswer = async (
   questionId: string,
   answer: Record<string, unknown>
 ): Promise<ExamAnswer> => {
-  // Persist locally before hitting the network so no answer is lost on 5xx.
-  saveExamAnswerDraft(contestId, questionId, answer);
-
-  const MAX_ATTEMPTS = 3;
-  let lastError: Error = new Error("Failed to save answer");
-
-  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+  for (let attempt = 1; ; attempt++) {
+    let response: Response;
     try {
-      const response = await httpClient.post(
+      response = await httpClient.post(
         `/api/v1/contests/${contestId}/exam-answers/submit/`,
         { question_id: questionId, answer }
       );
-
-      if (response.ok) {
-        const dto = (await response.json()) as ExamAnswerDto;
-        // Answer is safely stored on the server – remove the local draft.
-        clearExamAnswerDraft(contestId, questionId, answer);
-        return mapAnswerDto(dto);
-      }
-
-      // Only retry on transient server errors (5xx).
-      if (response.status < 500 || attempt === MAX_ATTEMPTS) {
-        const text = await response.text().catch(() => "");
-        let msg = "Failed to save answer";
-        try {
-          const data = JSON.parse(text);
-          msg =
-            data?.detail || data?.message || data?.error || msg;
-        } catch {
-          // Keep default error message when response body is not JSON.
-        }
-        throw new Error(msg);
-      }
-    } catch (err) {
-      if (attempt === MAX_ATTEMPTS) {
-        lastError = err instanceof Error ? err : new Error(String(err));
-        break;
-      }
+    } catch (error) {
+      if (attempt >= 3) throw error;
+      await sleep(300 * attempt);
+      continue;
     }
-
-    // Exponential back-off: 300 ms, 600 ms between retries.
+    if (response.ok) return mapAnswerDto(await response.json() as ExamAnswerDto);
+    if (response.status < 500 || attempt >= 3) {
+      const data = await response.json().catch(() => null);
+      throw Object.assign(new Error(data?.detail ?? data?.message ?? data?.error ?? "Failed to save answer"), {
+        status: response.status,
+      });
+    }
     await sleep(300 * attempt);
   }
-
-  throw lastError;
 };
 
 /** Get all answers for the current student. */

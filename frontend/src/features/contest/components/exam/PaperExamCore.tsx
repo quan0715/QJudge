@@ -8,6 +8,7 @@ interface PaperExamCoreProps {
   items: ExamItem[];
   answeredIds: Set<string>;
   markedIds?: Set<string>;
+  unsavedIds?: ReadonlySet<string>;
   renderHeader?: (item: ExamItem, index: number, select: (index: number) => void) => React.ReactNode;
   renderItem: (item: ExamItem, index: number, footer?: React.ReactNode) => React.ReactNode;
   styles: Record<string, string>;
@@ -19,6 +20,7 @@ export const PaperExamCore: React.FC<PaperExamCoreProps> = ({
   items,
   answeredIds,
   markedIds,
+  unsavedIds,
   renderHeader,
   renderItem,
   styles,
@@ -48,8 +50,8 @@ export const PaperExamCore: React.FC<PaperExamCoreProps> = ({
   }, [activeIndex, onActiveIndexChange]);
 
   const navigatorState = useMemo(
-    () => ({ items, activeIndex, answeredIds, markedIds, onSelect: selectQuestion }),
-    [activeIndex, answeredIds, items, markedIds, selectQuestion],
+    () => ({ items, activeIndex, answeredIds, markedIds, unsavedIds, onSelect: selectQuestion }),
+    [activeIndex, answeredIds, items, markedIds, unsavedIds, selectQuestion],
   );
   useRegisterContestRuntimeNavigator(navigatorState);
 

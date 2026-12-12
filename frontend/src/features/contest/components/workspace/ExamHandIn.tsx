@@ -5,7 +5,7 @@ import { Dialog, DialogAction, DialogBar, DialogBody, DialogCancel, DialogFooter
 import { useToast } from "@/shared/contexts/ToastContext";
 import styles from "./ExamHandIn.module.scss";
 
-export interface ExamHandInItem { id: string; label: string; state: "answered" | "unanswered" | "marked" }
+export interface ExamHandInItem { id: string; label: string; marked?: boolean; state: "answered" | "unanswered" | "notSubmitted" | "judging" | "rejected" }
 export interface ExamHandInHandler {
   items: () => ExamHandInItem[];
   jumpTo: (id: string) => void;
@@ -66,8 +66,8 @@ export function ExamHandInProvider({ fallback, children }: { fallback: ExamHandI
     }
   }
 
-  const groups = (["unanswered", "marked"] as const)
-    .map((state) => ({ state, items: items.filter((item) => item.state === state) }))
+  const groups = (["unanswered", "notSubmitted", "judging", "rejected", "marked"] as const)
+    .map((state) => ({ state, items: items.filter((item) => state === "marked" ? item.marked : item.state === state) }))
     .filter((group) => group.items.length > 0);
 
   return (

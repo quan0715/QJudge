@@ -1,3 +1,15 @@
 .container, .singleContent { display: flex; flex: 1; flex-direction: column; min-height: 0; min-width: 0; overflow: hidden; }
 .body { display: flex; flex: 1; min-height: 0; }
 .centered { display: grid; place-items: center; flex: 1; padding: var(--qj-space-5); }
+
+.failure {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  padding-inline: var(--qj-space-4);
+  max-height: 25vh;
+  overflow: auto;
+  border-bottom: 1px solid var(--qj-border);
+  color: var(--qj-danger);
+  font-size: 14px;
+}

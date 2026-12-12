@@ -15,6 +15,7 @@ export interface ContestRuntimeNavigatorState {
   judgeStatuses?: Record<string, JudgeProblemStatus>;
   judgeVerdicts?: Record<string, string>;
   markedIds?: Set<string>;
+  unsavedIds?: ReadonlySet<string>;
   overviewLabel?: string;
   onSelect: (index: number) => void;
   onSelectOverview?: () => void;

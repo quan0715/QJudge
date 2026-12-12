@@ -65,7 +65,7 @@ $mono: "IBM Plex Mono", ui-monospace, monospace;
   border-bottom: 1px solid var(--qj-border);
   gap: 4px 16px;
   line-height: 20px;
-  color: var(--qj-text-muted);
+  color: var(--qj-text-secondary);
   font-size: 13px;
 }
 
@@ -75,7 +75,7 @@ $mono: "IBM Plex Mono", ui-monospace, monospace;
 
 .sectionLabel {
   margin: 0 0 6px;
-  color: var(--qj-text-muted);
+  color: var(--qj-text-secondary);
   font-size: 12px;
   font-weight: 400;
   line-height: 18px;

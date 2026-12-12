@@ -21,7 +21,7 @@ $mono: "IBM Plex Mono", ui-monospace, monospace;
   gap: var(--qj-space-2);
   padding: 4px 0 10px;
   border-bottom: 1px solid var(--qj-border);
-  color: var(--qj-text-muted);
+  color: var(--qj-text-secondary);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
@@ -96,7 +96,7 @@ $mono: "IBM Plex Mono", ui-monospace, monospace;
 .number {
   flex: none;
   min-width: 20px;
-  color: var(--qj-text-muted);
+  color: var(--qj-text-secondary);
   font-family: $mono;
   font-size: 14px;
   font-weight: 500;
@@ -153,7 +153,7 @@ $mono: "IBM Plex Mono", ui-monospace, monospace;
 
 .judging {
   flex: none;
-  color: var(--qj-text-muted);
+  color: var(--qj-text-secondary);
   font-size: 13px;
   font-weight: 400;
 }
@@ -170,6 +170,12 @@ $mono: "IBM Plex Mono", ui-monospace, monospace;
   /* A flag must not hide whether the question has been answered. */
   > span:first-child:not(:only-child) {
     position: absolute;
-    inset-inline-end: 25px;
+    inset-inline-end: calc(var(--qj-rail-action-size, 36px) - 11px);
   }
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--qj-space-1);
 }

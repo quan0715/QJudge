@@ -1,5 +1,6 @@
 {
   "studentWorkspace": {
+    "invalidAnswer": "答案無法儲存，請檢查內容",
     "editorTools": {
       "text": "文字段落",
       "textHint": "另起一段，接續說明",
@@ -20,6 +21,9 @@
     "passed": "{{count}} / {{total}} 已通過",
     "questions": "題目",
     "handIn": {
+      "notSubmitted": "未提交",
+      "judging": "評測中",
+      "rejected": "已提交，未通過",
       "title": "交卷",
       "unanswered": "未答",
       "marked": "標記",

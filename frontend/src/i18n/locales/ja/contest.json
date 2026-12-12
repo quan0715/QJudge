@@ -1,5 +1,18 @@
 {
   "studentWorkspace": {
+    "handIn": {
+      "notSubmitted": "未提出",
+      "judging": "採点中",
+      "rejected": "提出済み・未合格",
+      "title": "試験を提出",
+      "unanswered": "未解答",
+      "marked": "見直し",
+      "cancel": "解答に戻る",
+      "confirm": "提出する",
+      "failed": "提出できませんでした",
+      "submitting": "提出中…"
+    },
+    "invalidAnswer": "解答を確認してください",
     "editorTools": {
       "text": "段落",
       "textHint": "新しい段落で説明を続ける",

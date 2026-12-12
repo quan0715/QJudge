@@ -1,5 +1,18 @@
 {
   "studentWorkspace": {
+    "handIn": {
+      "notSubmitted": "미제출",
+      "judging": "채점 중",
+      "rejected": "제출됨 · 미통과",
+      "title": "시험 제출",
+      "unanswered": "미응답",
+      "marked": "검토 표시",
+      "cancel": "답안으로 돌아가기",
+      "confirm": "제출 확인",
+      "failed": "제출 실패",
+      "submitting": "제출 중…"
+    },
+    "invalidAnswer": "답안을 확인해 주세요",
     "editorTools": {
       "text": "문단",
       "textHint": "새 문단에서 설명 이어 쓰기",

@@ -10,7 +10,6 @@ import { PaperExamCore } from "../../components/exam/PaperExamCore";
 import {
   usePaperExamAutoSave,
   usePaperExamQuestions,
-  usePaperExamSaveOnLeave,
   getMarkedQuestionIds,
   saveMarkedQuestionIds,
 } from "./hooks";
@@ -31,12 +30,21 @@ import { clearExamCaptureSessionId } from "@/shared/state/examCaptureSessionStor
 import { stopCaptureForContest } from "@/features/contest/anticheat/captureLifecycle";
 import { flushUploadsForSubmit } from "@/features/contest/anticheat/integrity/flushUploadsForSubmit";
 import { useIntegrityUploadOwner } from "@/features/contest/contexts/IntegrityUploadProvider";
-import type {
-  ExamQuestionAnswerFormat,
-  ExamQuestionType,
-} from "@/core/entities/contest.entity";
+import { useAuth } from "@/features/auth/contexts/AuthContext";
 
-const PaperExamAnsweringScreen: React.FC = () => {
+const PaperExamAnsweringScreen = () => {
+  const session = useExamSessionFlow();
+  const { user } = useAuth();
+  const { contestId, contest } = session;
+  const scope = user && contestId && contest?.startedAt
+    ? JSON.stringify([user.id, contestId, contest.startedAt]) : undefined;
+  return <AnsweringSession key={scope ?? contestId} session={session} draftScope={scope} />;
+};
+
+function AnsweringSession({ session, draftScope }: {
+  session: ReturnType<typeof useExamSessionFlow>;
+  draftScope?: string;
+}) {
   const { t } = useTranslation(["contest", "common"]);
   const navigate = useNavigate();
   const { classroomId, contestId: routeContestId } = useParams<{
@@ -44,7 +52,7 @@ const PaperExamAnsweringScreen: React.FC = () => {
     contestId?: string;
   }>();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { contestId, contest, submitExam, loading } = useExamSessionFlow();
+  const { contestId, contest, submitExam, loading } = session;
   const effectiveClassroomId = classroomId || contest?.boundClassroomId || undefined;
   const classroomContestContext =
     classroomId && routeContestId
@@ -63,7 +71,7 @@ const PaperExamAnsweringScreen: React.FC = () => {
   const integrityOwner = useIntegrityUploadOwner();
   const submitProgress = useExamSubmissionProgress();
 
-  const { items, sections, answers, setAnswers, answeredIds, loadingQuestions } =
+  const { items, sections, answers, setAnswers, answeredIds, loadingQuestions, savedVersions, loadingAnswers, answerLoadFailed, retryLoad } =
     usePaperExamQuestions(contestId);
   const questionLabels = useMemo(
     () => buildPaperQuestionLabels(items.flatMap((item) => item.kind === "question" ? [item.data] : [])),
@@ -80,15 +88,17 @@ const PaperExamAnsweringScreen: React.FC = () => {
   const autoSave = usePaperExamAutoSave({
     contestId,
     questionIds,
+    draftScope,
+    savedVersions,
     setAnswers,
   });
 
   const [markedIds, setMarkedIds] = useState<Set<string>>(() =>
-    getMarkedQuestionIds(contestId),
+    getMarkedQuestionIds(draftScope),
   );
   useEffect(() => {
-    setMarkedIds(getMarkedQuestionIds(contestId));
-  }, [contestId]);
+    setMarkedIds(getMarkedQuestionIds(draftScope));
+  }, [draftScope]);
   const toggleMark = useCallback((id: string) => {
     setMarkedIds((prev) => {
       const next = new Set(prev);
@@ -97,10 +107,10 @@ const PaperExamAnsweringScreen: React.FC = () => {
       } else {
         next.add(id);
       }
-      saveMarkedQuestionIds(contestId, next);
+      saveMarkedQuestionIds(draftScope, next);
       return next;
     });
-  }, [contestId]);
+  }, [draftScope]);
 
   const isInProgress = contest?.examStatus === "in_progress";
   const isSubmitted = contest?.examStatus === "submitted";
@@ -111,38 +121,14 @@ const PaperExamAnsweringScreen: React.FC = () => {
     forceStopCapture,
   } = useExamCapture();
 
-  const { markDirty, saveIfDirty, flushAll, saveStatus: saveOnLeaveStatus } = usePaperExamSaveOnLeave({
-    contestId,
-    answers,
-    items,
-  });
-  const saveStatus = autoSave.saveStatus === "error" || saveOnLeaveStatus === "error" ? "error" : "idle";
-
-  const handleAnswerChange = useCallback(
-    (
-      questionId: string,
-      value: unknown,
-      questionType?: ExamQuestionType,
-      answerFormat?: ExamQuestionAnswerFormat,
-    ) => {
-      autoSave.handleAnswerChange(questionId, value, questionType, answerFormat);
-      markDirty(questionId);
-    },
-    [autoSave, markDirty],
-  );
-
-  const handleBlur = useCallback(
-    (questionId: string) => {
-      void saveIfDirty(questionId).catch(() => {});
-    },
-    [saveIfDirty],
-  );
+  const { handleAnswerChange, saveIfDirty, failures, flushAll } = autoSave;
+  const unsavedIds = useMemo(() => new Set(failures.keys()), [failures]);
 
   const handleActiveIndexChange = useCallback(
     (prevIndex: number, nextIndex: number) => {
       const prevItem = items[prevIndex];
       if (prevItem?.kind === "question") {
-        void saveIfDirty(prevItem.data.id).catch(() => {});
+        saveIfDirty(prevItem.data.id);
       }
       const nextItem = items[nextIndex];
       if (nextItem?.kind === "question" && searchParams.get("q") !== nextItem.data.id) {
@@ -163,7 +149,6 @@ const PaperExamAnsweringScreen: React.FC = () => {
     const success = await submitProgress.run({
       handlers: {
         checking: async () => {
-          await autoSave.flushAll();
           await flushAll();
         },
         uploading: () => flushUploadsForSubmit(flushPendingUploads),
@@ -191,7 +176,6 @@ const PaperExamAnsweringScreen: React.FC = () => {
     return success;
   }, [
     anticheatUploadSessionId,
-    autoSave.flushAll,
     contestId,
     flushAll,
     flushPendingUploads,
@@ -295,7 +279,7 @@ const PaperExamAnsweringScreen: React.FC = () => {
           groupLabel={questionLabels.get(item.data.id)?.groupLabel}
           answer={answers[item.data.id]}
           onAnswerChange={handleAnswerChange}
-          onBlur={handleBlur}
+          onBlur={saveIfDirty}
           isMarked={markedIds.has(item.data.id)}
 
         />
@@ -306,7 +290,7 @@ const PaperExamAnsweringScreen: React.FC = () => {
       dashboardPath,
       navigate,
       handleAnswerChange,
-      handleBlur,
+      saveIfDirty,
       markedIds,
       presentationById,
       questionLabels,
@@ -316,10 +300,11 @@ const PaperExamAnsweringScreen: React.FC = () => {
 
 
   const handIn = useExamHandIn();
-  useRegisterExamHandIn(isInProgress && !loading && !loadingQuestions && items.length ? {
+  useRegisterExamHandIn(isInProgress && !loading && !loadingQuestions && !loadingAnswers && items.length ? {
     items: () => items.map(item => ({
       id: item.data.id, label: questionLabels.get(item.data.id)?.label ?? String(item.data.order),
-      state: markedIds.has(item.data.id) ? "marked" : answeredIds.has(item.data.id) ? "answered" : "unanswered",
+      marked: markedIds.has(item.data.id),
+      state: answeredIds.has(item.data.id) ? "answered" : "unanswered",
     })),
     jumpTo: openQuestionFromHandIn, receiptPath, submit: runSubmitWithProgress,
   } : null);
@@ -352,16 +337,36 @@ const PaperExamAnsweringScreen: React.FC = () => {
         items={items}
         answeredIds={answeredIds}
         markedIds={markedIds}
+        unsavedIds={unsavedIds}
         styles={styles}
         syncIndex={syncIndex}
         renderItem={renderItem}
         onActiveIndexChange={handleActiveIndexChange}
-        renderHeader={(item, index, select) => item.kind === "question" && <PaperCardHeader question={item.data}
+        renderHeader={(item, index, select) => item.kind === "question" && <>
+          <PaperCardHeader question={item.data}
           label={questionLabels.get(item.data.id)?.label ?? String(index+1)} index={index} total={items.length} select={select}
           marked={markedIds.has(item.data.id)} toggle={() => toggleMark(item.data.id)}
-          status={saveStatus === "error" && <>{t("studentWorkspace.saveFailed")} <Button kind="ghost" onClick={() => {
-            void autoSave.flushAll().then(flushAll).catch(() => {});
-          }}>{t("studentWorkspace.retry", "重試")}</Button></>} />}
+          />
+          {(failures.size > 0 || answerLoadFailed) && (
+            <div className={styles.failure} role="alert">
+              {answerLoadFailed && <>
+                {t("answering.error.loadAnswersFailed")}
+                <Button kind="ghost" onClick={retryLoad}>{t("studentWorkspace.retry", "重試")}</Button>
+              </>}
+              {Array.from(failures, ([id, reason]) => (
+                <Button key={id} kind="ghost" onClick={() => openQuestionFromHandIn(id)}>
+                  {questionLabels.get(id)?.label} · {reason === "invalid"
+                    ? t("studentWorkspace.invalidAnswer") : t("studentWorkspace.saveFailed", "儲存失敗")}
+                </Button>
+              ))}
+              {[...failures.values()].includes("offline") && (
+                <Button kind="ghost" onClick={() => void flushAll().catch(() => {})}>
+                  {t("studentWorkspace.retry", "重試")}
+                </Button>
+              )}
+            </div>
+          )}
+        </>}
       />
       <ExamSubmissionProgressModal
         state={submitProgress.state}

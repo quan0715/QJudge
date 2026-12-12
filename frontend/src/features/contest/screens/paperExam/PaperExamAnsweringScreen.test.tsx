@@ -28,12 +28,13 @@ const mocks = vi.hoisted(() => ({
   refreshContest: vi.fn().mockResolvedValue(undefined),
   setPageHeaderActions: vi.fn(),
   submitExam: vi.fn().mockResolvedValue(true),
-  flushAll: vi.fn().mockResolvedValue(undefined),
   flushAutoSaves: vi.fn().mockResolvedValue(undefined),
   flushPendingUploads: vi.fn().mockResolvedValue(undefined),
   saveStatus: "idle",
   cheatDetectionEnabled: false,
 }));
+
+vi.mock("@/features/auth/contexts/AuthContext", () => ({ useAuth: () => ({user: {id: "student"}}) }));
 
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({
@@ -68,7 +69,8 @@ vi.mock("./hooks", () => ({
   getMarkedQuestionIds: () => new Set<string>(),
   saveMarkedQuestionIds: vi.fn(),
   usePaperExamAutoSave: () => ({
-    saveStatus: mocks.saveStatus,
+    failures: mocks.saveStatus === "error" ? new Map([["q1","offline"]]) : new Map(),
+    saveIfDirty: vi.fn(),
     handleAnswerChange: vi.fn(),
     flushAll: mocks.flushAutoSaves,
   }),
@@ -83,12 +85,6 @@ vi.mock("./hooks", () => ({
     setAnswers: vi.fn(),
     answeredIds: new Set<string>(),
     loadingQuestions: false,
-  }),
-  usePaperExamSaveOnLeave: () => ({
-    markDirty: vi.fn(),
-    saveIfDirty: vi.fn().mockResolvedValue(undefined),
-    flushAll: mocks.flushAll,
-    saveStatus: "idle",
   }),
 }));
 
@@ -116,7 +112,6 @@ describe("PaperExamAnsweringScreen contest refresh ownership", () => {
     mocks.refreshContest.mockClear();
     mocks.setPageHeaderActions.mockClear();
     mocks.submitExam.mockClear();
-    mocks.flushAll.mockClear();
     mocks.flushAutoSaves.mockReset().mockResolvedValue(undefined);
     mocks.flushPendingUploads.mockReset().mockResolvedValue(undefined);
     mocks.cheatDetectionEnabled = false;
@@ -232,7 +227,7 @@ describe("PaperExamAnsweringScreen contest refresh ownership", () => {
     fireEvent.click(screen.getByRole("button", {name:"Hand in"}));
     fireEvent.click(screen.getByRole("button", {name:"確定交卷"}));
     await act(async () => { await vi.advanceTimersByTimeAsync(4000); });
-    expect(mocks.flushAll).toHaveBeenCalledOnce();
+    expect(mocks.flushAutoSaves).toHaveBeenCalledOnce();
     expect(mocks.flushPendingUploads).toHaveBeenCalledOnce();
     expect(mocks.submitExam).not.toHaveBeenCalled();
     await act(async () => {
@@ -243,7 +238,7 @@ describe("PaperExamAnsweringScreen contest refresh ownership", () => {
     // Monitoring never holds a submission hostage: it goes through either way.
     expect(mocks.submitExam).toHaveBeenCalledOnce();
     expect(screen.getByText("Submitted")).toBeInTheDocument();
-    expect(mocks.flushAll.mock.invocationCallOrder[0]).toBeLessThan(mocks.submitExam.mock.invocationCallOrder[0]);
+    expect(mocks.flushAutoSaves.mock.invocationCallOrder[0]).toBeLessThan(mocks.submitExam.mock.invocationCallOrder[0]);
     expect(mocks.flushPendingUploads.mock.invocationCallOrder[0]).toBeLessThan(mocks.submitExam.mock.invocationCallOrder[0]);
   });
 
