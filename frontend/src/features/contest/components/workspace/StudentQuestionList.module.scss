@@ -74,9 +74,9 @@ $mono: "IBM Plex Mono", ui-monospace, monospace;
     border-bottom: 1px solid var(--qj-border);
   }
 
+  /* Use fill and weight for selection. Keep the leading edge free of accent bars. */
   &[aria-current="true"] {
     background: var(--qj-surface);
-    box-shadow: inset 3px 0 var(--qj-brand);
     color: var(--qj-text);
     font-weight: 500;
   }
@@ -85,7 +85,6 @@ $mono: "IBM Plex Mono", ui-monospace, monospace;
     justify-content: center;
     width: 36px;
     min-height: 36px;
-    box-shadow: none;
     padding: 0;
     border-radius: var(--qj-radius-sm);
   }
@@ -104,7 +103,7 @@ $mono: "IBM Plex Mono", ui-monospace, monospace;
   }
 
   .row[aria-current="true"] & {
-    color: var(--qj-brand);
+    color: var(--qj-text);
   }
 }
 
@@ -128,36 +127,23 @@ $mono: "IBM Plex Mono", ui-monospace, monospace;
   color: var(--qj-warning);
 }
 
-.accepted {
+.accepted,
+.verdict {
   flex: none;
+  font: 500 13px/20px $mono;
+}
+
+.accepted {
   color: var(--qj-success);
 }
 
 .verdict {
-  flex: none;
   color: var(--qj-danger);
-  font-family: $mono;
-  font-size: 12px;
-  font-weight: 400;
 }
 
 .judging {
   flex: none;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--qj-text-muted);
-  animation: pulse 1.2s ease-in-out infinite;
-}
-
-@keyframes pulse {
-  50% {
-    opacity: 0.3;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .judging {
-    animation: none;
-  }
+  color: var(--qj-text-muted);
+  font-size: 13px;
+  font-weight: 400;
 }

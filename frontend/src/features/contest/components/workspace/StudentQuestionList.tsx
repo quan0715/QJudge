@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { Checkmark, FlagFilled } from "@carbon/icons-react";
+import { FlagFilled } from "@carbon/icons-react";
 import { useQuestionTypeLabel } from "@/shared/ui/questionType";
 import type { ContestRuntimeNavigatorState } from "../../contexts/contestRuntimeNavigatorStore";
 import { buildPaperQuestionLabels } from "../../domain/paperQuestionLabels";
@@ -82,11 +82,12 @@ export function StudentQuestionList({ navigator, collapsed }: { navigator: Conte
 }
 
 function RowStatus({ row, markedLabel, answeredLabel }: { row: Row; markedLabel: string; answeredLabel: string }) {
+  const { t } = useTranslation("contest");
   if (row.marked) return <FlagFilled size={12} className={styles.flag} aria-label={markedLabel} />;
-  if (row.judging) return <span className={styles.judging} aria-hidden="true" />;
+  if (row.judging) return <span className={styles.judging}>{t("studentWorkspace.coding.judging", "評測中")}</span>;
   if (row.answered) {
     return row.coding
-      ? <Checkmark size={14} className={styles.accepted} aria-label="AC" />
+      ? <span className={styles.accepted}>AC</span>
       : <span className={styles.answered} role="img" aria-label={answeredLabel} />;
   }
   if (row.verdict || row.rejected) return <span className={styles.verdict}>{row.verdict}</span>;

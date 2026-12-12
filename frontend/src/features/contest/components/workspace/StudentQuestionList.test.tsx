@@ -6,7 +6,7 @@ import { StudentQuestionList } from "./StudentQuestionList";
 function setup(coding = false, collapsed = false) {
   const navigator = {
     coding, activeIndex: 1, answeredIds: new Set(["1"]), onSelect: vi.fn(),
-    judgeStatuses: { p1: "accepted" },
+    judgeStatuses: { p1: "accepted", p3: "judging" },
     items: ["1", "2", "3"].map((id) => coding
       ? { kind: "coding", data: { id, problemId: "p" + id, title: "Lab " + id, label: id, userStatus: id === "2" ? "WA" : null } }
       : { kind: "question", data: { id, questionType: "single_choice", order: Number(id) } }),
@@ -23,6 +23,8 @@ it("selects a question on click", () => {
 });
 it("shows judge result codes for coding", () => {
   setup(true);
+  expect(screen.getByText("AC")).toBeVisible();
+  expect(screen.getByText("評測中")).toBeVisible();
   expect(screen.getByText("WA")).toBeVisible();
   expect(screen.getByText(/1 \/ 3/)).toBeVisible();
 });

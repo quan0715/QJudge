@@ -27,8 +27,14 @@ window.fetch = (input, init) => {
   return browserFetch(input, init);
 };
 
-const problems = ["兩數之和", "兩數之差"].map((title, i) => ({
-  id: String(i), title, problemId: String(i), label: "AB"[i], maxScore: 50, order: i,
+const exercises = [
+  { title: "兩數之和", operation: "總和", operator: "+", output: "8" },
+  { title: "兩數之差", operation: "差", operator: "-", output: "2" },
+  { title: "兩數之積", operation: "乘積", operator: "*", output: "15" },
+  { title: "整數取餘", operation: "餘數（a 除以 b，b 不為零）", operator: "%", output: "2" },
+];
+const problems = exercises.map(({ title }, i) => ({
+  id: String(i), title, problemId: String(i), label: "ABCD"[i], maxScore: 25, order: i,
 }));
 const minutes = location.search.includes("urgent") ? 4 : 42;
 const time = (offset: number) => new Date(Date.now() + offset * 60000).toISOString();
@@ -45,18 +51,24 @@ export default function Fixture() {
   const [index, select] = useState(0);
   const { showToast } = useToast();
   const item = problems[index];
+  const exercise = exercises[index];
   const problem = {
-    ...item, difficulty: "easy" as const, tags: [], isSolved: false, timeLimit: 1000, memoryLimit: 256,
-    description: "給定兩個整數 **a** 與 **b**，請計算並輸出兩數的" + (index ? "差。" : "總和。"),
+    ...item, difficulty: "easy" as const, tags: [], isSolved: index === 0, timeLimit: 1000, memoryLimit: 256,
+    description: "給定兩個整數 **a** 與 **b**，請計算並輸出兩數的" + exercise.operation + "。",
     inputDescription: "輸入一行，包含兩個以空格分隔的整數。",
     outputDescription: "輸出一個整數。",
     languageConfigs: [{ language: "cpp", isEnabled: true, templateCode:
-      `#include <iostream>\nusing namespace std;\n\nint main() {\n    int a, b;\n    cin >> a >> b;\n    cout << a ${index ? "-" : "+"} b << endl;\n    return 0;\n}` }],
-    testCases: [{ id: "1", isSample: true, input: "5 3", output: index ? "2" : "8", isHidden: false }],
+      `#include <iostream>\nusing namespace std;\n\nint main() {\n    int a, b;\n    cin >> a >> b;\n    cout << a ${exercise.operator} b << endl;\n    return 0;\n}` }],
+    testCases: [{ id: "1", isSample: true, input: "5 3", output: exercise.output, isHidden: false }],
   };
   return (
     <ContestRuntimeNavigatorContext.Provider value={{
-      navigator: { items: problems.map(data => ({ kind: "coding", data })), coding: true, activeIndex: index, onSelect: select, answeredIds: new Set() },
+      navigator: {
+        items: problems.map(data => ({ kind: "coding", data })),
+        coding: true, activeIndex: index, onSelect: select, answeredIds: new Set(),
+        judgeStatuses: { "0": "accepted", "1": "rejected", "2": "judging" },
+        judgeVerdicts: { "1": "WA" },
+      },
       setNavigator: () => {},
     }}>
       <JudgeQueueContext.Provider value={{
@@ -64,7 +76,7 @@ export default function Fixture() {
         start: async type => { showToast({ kind: "info", title: item.label + (type === "test" ? " · 模擬測試" : " · 模擬繳交") }); },
       }}>
         <StudentExamWorkspace>
-          <CodingAnswerCard problem={problem} problemLabel={item.label} points={50} contestId="demo" renderSubmissions={() => null} />
+          <CodingAnswerCard problem={problem} problemLabel={item.label} points={item.maxScore} contestId="demo" renderSubmissions={() => null} />
         </StudentExamWorkspace>
       </JudgeQueueContext.Provider>
     </ContestRuntimeNavigatorContext.Provider>
