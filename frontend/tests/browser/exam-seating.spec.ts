@@ -82,6 +82,8 @@ test("teachers reflow desk groups, exchange seats and locate a flagged candidate
   await page.getByRole("button", { name: /^警示/ }).click();
   const locked = seat("2-2 · 考生8 · 已鎖定 · 警示");
   await expect(locked).toHaveCSS("opacity", "1");
+  const lockColor = await locked.getByRole("img", { name: "已鎖定" }).locator("svg").evaluate(icon => getComputedStyle(icon).fill);
+  await expect(locked.locator("svg rect")).toHaveCSS("stroke", lockColor);
   await expect(seat("1-1 · 考生2 · 作答中")).toHaveAttribute("data-muted", "true");
   await page.getByRole("button", { name: /^警示/ }).click();
   await page.getByRole("searchbox").fill("id107");
@@ -239,8 +241,15 @@ test("every view preserves classroom geometry and only active proctor seats anim
     await expect(chart.locator("#room-cell-3-3")).not.toHaveAttribute("data-muted", "true");
     const active = chart.locator("#room-cell-1-1");
     const submitted = chart.locator("#room-cell-3-3");
+    const flagged = chart.locator("#room-cell-1-4");
+    const stroke = (node: Element) => getComputedStyle(node.querySelector("svg rect")!).stroke;
+    const iconColor = (node: Element) => getComputedStyle(node.querySelector("svg")!).fill;
+    expect(await active.evaluate(stroke)).toBe(await submitted.evaluate(stroke));
+    expect(await active.getByRole("img").evaluate(iconColor)).not.toBe(await submitted.getByRole("img").evaluate(iconColor));
+    expect(await flagged.evaluate(stroke)).toBe(await flagged.getByRole("img", { name: "警示" }).evaluate(iconColor));
     const animations = (node: Element) => node.getAnimations({ subtree: true }).length;
     await expect.poll(() => active.evaluate(animations)).toBe(1);
+    expect(await active.locator(":scope > svg").evaluate(animations)).toBe(0);
     expect(await submitted.evaluate(animations)).toBe(0);
     await expect(page.getByRole("combobox", { name: "作答中動畫" })).toHaveCount(0);
     const opacity = await active.evaluate(node => {

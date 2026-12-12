@@ -149,8 +149,10 @@
     &:enabled:hover:not([data-alert]) { background: var(--qj-surface-hover); }
     &[data-type="blocked"] { color: var(--qj-text-muted); background: var(--qj-surface-muted); }
     &[data-selected] { color: var(--qj-focus); background: color-mix(in srgb, var(--qj-brand-soft) 30%, transparent); }
-    &[data-status-tone] { color: var(--qj-status); }
-    &[data-alert] { background: var(--qj-warning-soft); }
+    &[data-status-tone] { color: var(--qj-text-muted); }
+    &[data-alert] { color: var(--qj-warning); background: var(--qj-warning-soft); }
+    // Keep a locked screen red even when it also has an alert.
+    &[data-status-tone="danger"] { color: var(--qj-status); }
     .symbol { position: absolute; width: var(--symbol-width); }
   }
 }
@@ -185,21 +187,4 @@
   max-height: calc(var(--symbol-width) * .51);
   &[data-length="medium"] { font-size: clamp(10px, calc(var(--symbol-width) * .16), 22px); }
   &[data-length="long"] { font-size: clamp(9px, calc(var(--symbol-width) * .13), 18px); }
-}
-
-.glow { display: none; }
-@media (prefers-reduced-motion: no-preference) {
-  .glow {
-    display: block;
-    fill: currentColor;
-    fill-opacity: .09;
-    vector-effect: non-scaling-stroke;
-    stroke-width: 1.6;
-    animation: breathe 4.8s ease-in-out var(--phase, 0s) infinite;
-  }
-  [data-muted] .glow { display: none; }
-}
-@keyframes breathe {
-  0%, 100% { opacity: 0; }
-  50% { opacity: .86; }
 }

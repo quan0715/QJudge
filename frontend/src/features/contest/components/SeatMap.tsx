@@ -26,12 +26,10 @@ export function DeskName({ name }: { name: string }) {
     data-length={name.length > 10 ? "long" : name.length > 4 ? "medium" : undefined}>{name}</strong>;
 }
 
-export function DeskSymbol({ blocked = false, active = false, phase = 0 }: { blocked?: boolean; active?: boolean; phase?: number }) {
+export function DeskSymbol({ blocked = false }: { blocked?: boolean }) {
   return <svg className={styles.symbol} viewBox="0 0 44 36" width="44" height="36" fill="none"
-    style={active ? { "--phase": `-${phase}s` } as CSSProperties : undefined}
     stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <rect x="2" y="3" width="40" height="24" rx="2" vectorEffect="non-scaling-stroke" />
-    {active && <rect className={styles.glow} x="2" y="3" width="40" height="24" rx="2" />}
     <path d="M14 31v1a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-1" vectorEffect="non-scaling-stroke" />
     {blocked && <path d="m17 10 10 10m0-10L17 20" vectorEffect="non-scaling-stroke" />}
   </svg>;

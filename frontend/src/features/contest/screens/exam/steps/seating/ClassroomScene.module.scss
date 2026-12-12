@@ -17,3 +17,17 @@
 }
 .progress { right: 6%; bottom: 5%; }
 .alert { right: 4%; top: 4%; background: var(--qj-warning-soft); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .cell:not([data-muted]) .progress[data-active]::before {
+    content: "";
+    position: absolute;
+    inset: -32%;
+    background: radial-gradient(circle, var(--qj-status) 0%, transparent 72%);
+    animation: breathe 4.8s ease-in-out var(--phase, 0s) infinite;
+  }
+}
+@keyframes breathe {
+  0%, 100% { opacity: 0; }
+  50% { opacity: .32; }
+}
