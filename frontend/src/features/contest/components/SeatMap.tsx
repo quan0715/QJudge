@@ -5,8 +5,7 @@ import { doorInView, seatTracks } from "../domain/seatTracks";
 import type { SeatDoors, SeatGrid } from "@/core/entities/seatPlan.entity";
 import styles from "./SeatMap.module.scss";
 
-export const seatMotions = ["breathe", "glide", "trace", "off"] as const;
-export type SeatMotion = typeof seatMotions[number];
+export type SeatMotion = "breathe" | "glide" | "trace" | "off";
 
 type Props = {
   tracks?: ReturnType<typeof seatTracks>;

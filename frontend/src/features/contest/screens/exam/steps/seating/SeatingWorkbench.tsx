@@ -9,12 +9,13 @@ import { getSeatPlan, saveSeatPlan } from "@/infrastructure/api/repositories";
 import { Button, Select, Tabs, StatusIndicator, PanelBar, PanelBarTitle, PanelBarMeta, ToolbarDivider, ToolbarSearch, ToolbarSegment } from "@/shared/ui/kit";
 import { ExamHeaderActions, useExamBeforeLeave, useOpenStudent } from "../../ExamWorkspaceSlots";
 import { applyLayout, assignSeat, changeLane, fillVacancies, layouts, moveStudent, paintArea, type LaneAxis, type Brush } from "./seatGrid";
-import { DeskSymbol, seatMotions, type SeatMotion } from "../../../../components/SeatMap";
+import { DeskSymbol, type SeatMotion } from "../../../../components/SeatMap";
 import ClassroomGrid from "./ClassroomGrid";
 import ClassroomScene from "./ClassroomScene";
 import { roomState, roomTones } from "./roomState";
 import styles from "./SeatingWorkbench.module.scss";
 
+const seatMotions: SeatMotion[] = ["glide", "breathe", "trace", "off"];
 const brushes = ["desks", "aisle", "blocked"] as const;
 type Mode = "layout" | "assign";
 
