@@ -41,7 +41,16 @@ it("switches from check-in to a name-and-number chart without displaying a QR or
   openProjection();
   expect(await screen.findByText("789123")).toBeVisible();
   expect(fixture.seatProjection).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole("button", { name: "seating.projection" }));
+  const toolbar = screen.getByRole("navigation", { name: "考試簽到簽退" });
+  const qr = screen.getByRole("button", { name: "seating.projectionQr" });
+  const seats = screen.getByRole("button", { name: "seating.projection" });
+  expect(toolbar).toContainElement(qr);
+  expect(qr).toHaveAttribute("aria-pressed", "true");
+  expect(toolbar).toContainElement(screen.getByRole("link", { name: "回管理介面" }));
+  expect(toolbar).toContainElement(screen.getByRole("button", { name: "進入全螢幕" }));
+  fireEvent.click(seats);
+  expect(seats).toHaveAttribute("aria-pressed", "true");
+  expect(qr).toHaveAttribute("aria-pressed", "false");
   expect(await screen.findByText("林同學")).toBeVisible();
   expect(screen.getByText("1-3")).toBeVisible();
   expect(screen.queryByText("1-2")).not.toBeInTheDocument();

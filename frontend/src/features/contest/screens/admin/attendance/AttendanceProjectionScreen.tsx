@@ -11,9 +11,10 @@ import {
   ShrinkScreen,
 } from "@carbon/icons-react";
 import { QRCodeSVG } from "@rc-component/qrcode";
-import { Button, InlineNotification } from "@carbon/react";
-import { Link, useParams, useSearchParams } from "react-router-dom";
+import { InlineNotification } from "@carbon/react";
+import { useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { FlushToolbar, ToolbarDivider, ToolbarSegment, ToolbarSpacer } from "@/shared/ui/kit";
 
 import type { AttendancePurpose, ContestDetail } from "@/core/entities/contest.entity";
 import {
@@ -369,54 +370,46 @@ export default function AttendanceProjectionScreen() {
   return (
     <main className={styles.page}>
       <header className={styles.header}>
-        <div className={styles.headerLeft}>
-          <Button
-            as={Link}
-            to={adminPath}
-            kind="ghost"
-            hasIconOnly
-            className={styles.backButton}
-            iconDescription={t("attendance.projection.backToAdmin", "回管理介面")}
-            renderIcon={ChevronLeft}
-          />
+        <FlushToolbar label={t("attendance.projection.title", "考試簽到簽退")}>
+          <ToolbarSegment square to={adminPath} aria-label={t("attendance.projection.backToAdmin", "回管理介面")}>
+            <ChevronLeft aria-hidden="true" />
+          </ToolbarSegment>
+          <ToolbarDivider />
           <div className={styles.navTitle}>
             <span>{contest?.name || t("attendance.projection.examFallback", "Exam")}</span>
-            {(!showSeats || !attendance) && <><span aria-hidden="true">/</span>
+            {!(seating && attendance) && <><span aria-hidden="true">/</span>
               <strong>{showSeats ? t("seating.projection") : t("attendance.projection.title", "考試簽到簽退")}</strong></>}
           </div>
-        </div>
-        <div className={styles.headerRight}>
+          <ToolbarSpacer />
           {seating && attendance && <div className={styles.projectionSwitch} role="group" aria-label={t("seating.projectionSwitch")}>
-            <Button size="sm" kind={showSeats ? "ghost" : "secondary"} aria-pressed={!showSeats}
-              renderIcon={QrCode} onClick={() => switchProjection("qr")}>{t("seating.projectionQr")}</Button>
-            <Button size="sm" kind={showSeats ? "secondary" : "ghost"} aria-pressed={showSeats}
-              renderIcon={Floorplan} onClick={() => switchProjection("seating")}>{t("seating.projection")}</Button>
+            <ToolbarSegment selected={!showSeats} aria-pressed={!showSeats} onClick={() => switchProjection("qr")}>
+              <QrCode aria-hidden="true" />{t("seating.projectionQr")}
+            </ToolbarSegment>
+            <ToolbarSegment selected={showSeats} aria-pressed={showSeats} onClick={() => switchProjection("seating")}>
+              <Floorplan aria-hidden="true" />{t("seating.projection")}
+            </ToolbarSegment>
           </div>}
-          <Button
-            kind="ghost"
-            hasIconOnly
-            className={styles.backButton}
-            iconDescription={
-              fullscreenActive
-                ? t("attendance.projection.exitFullscreen", "退出全螢幕")
-                : t("attendance.projection.enterFullscreen", "進入全螢幕")
-            }
-            renderIcon={fullscreenActive ? ShrinkScreen : FitToScreen}
-            onClick={handleFullscreenToggle}
+          <ToolbarDivider />
+          <ToolbarSegment square aria-label={
+            fullscreenActive
+              ? t("attendance.projection.exitFullscreen", "退出全螢幕")
+              : t("attendance.projection.enterFullscreen", "進入全螢幕")
+          } onClick={handleFullscreenToggle}>
+            {fullscreenActive ? <ShrinkScreen aria-hidden="true" /> : <FitToScreen aria-hidden="true" />}
+          </ToolbarSegment>
+        </FlushToolbar>
+        {showAttendance && errorMessages.length > 0 ? (
+          <InlineNotification
+            kind="error"
+            title={t("attendance.projection.unstableTitle", "QR 載入不穩定")}
+            subtitle={t(
+              "attendance.projection.unstableSubtitle",
+              "系統已暫停顯示失效 QR code，並會持續重新載入。",
+            )}
+            lowContrast
           />
-        </div>
+        ) : null}
       </header>
-      {showAttendance && errorMessages.length > 0 ? (
-        <InlineNotification
-          kind="error"
-          title={t("attendance.projection.unstableTitle", "QR 載入不穩定")}
-          subtitle={t(
-            "attendance.projection.unstableSubtitle",
-            "系統已暫停顯示失效 QR code，並會持續重新載入。",
-          )}
-          lowContrast
-        />
-      ) : null}
       {showSeats && contestId ? <SeatProjection key={contestId} contestId={contestId} /> : <div className={styles.body}>
         <div className={styles.leftPanel}>
           <ExamStatusBlock contest={contest} />

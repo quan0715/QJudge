@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Button } from "@carbon/react";
+import { Button } from "@/shared/ui/kit";
 import { useTranslation } from "react-i18next";
 import { getSeatProjection } from "@/infrastructure/api/repositories";
 import styles from "./SeatProjection.module.scss";
