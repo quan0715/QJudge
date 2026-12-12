@@ -94,11 +94,6 @@ class FakeSessionService:
             updated_at=self.timestamp,
         )
 
-    async def rename_session(self, principal, session_id, title):
-        await self.get_session(principal, session_id)
-        self.session = replace(self.session, title=title)
-        return self.session
-
     async def update_session(
         self,
         principal,

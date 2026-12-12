@@ -66,15 +66,6 @@ class SessionService:
                 raise SessionNotFound(session_id)
             return detail
 
-    async def rename_session(
-        self, principal: Principal, session_id: UUID, title: str
-    ) -> Session:
-        return await self.update_session(
-            principal,
-            session_id,
-            title=title,
-        )
-
     async def update_session(
         self,
         principal: Principal,
