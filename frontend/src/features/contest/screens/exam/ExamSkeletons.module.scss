@@ -1,3 +1,5 @@
+@use "../../../../styles/workspace-skeleton" as skeleton;
+
 .page {
   box-sizing: border-box;
   min-height: 100%;
@@ -52,20 +54,7 @@
   border-radius: 0;
 }
 
-.navSkeleton {
-  display: flex;
-  flex-direction: column;
-  border-top: 1px solid var(--qj-border);
-}
-
-.navRow {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  height: 48px;
-  padding: 0 2px;
-  border-bottom: 1px solid var(--qj-border);
-}
+@include skeleton.navigation;
 
 .toolsSkeleton {
   display: flex;
@@ -74,31 +63,7 @@
   border-top: 1px solid var(--qj-border);
 }
 
-.toolRowSkeleton {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  height: 40px;
-  padding: 0 2px;
-  border-bottom: 1px solid var(--qj-border);
-}
-
-.accountSkeleton {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  height: 48px;
-  padding: 0 4px;
-  margin-top: calc(var(--qj-space-3) * -1);
-}
-
-.accountText {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  flex: 1;
-  min-width: 0;
-}
+@include skeleton.account(".toolRowSkeleton", var(--qj-space-3));
 
 .shellContent {
   display: flex;

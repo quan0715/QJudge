@@ -1,3 +1,4 @@
+@use "./classroom-cover";
 @use "../../../styles/workspace-nav" as nav;
 
 @include nav.drawer-header;
@@ -9,28 +10,7 @@
   padding: 18px 16px 16px;
 }
 
-.coverTop {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.drawerNav button.switchTrigger {
-  height: 28px;
-  max-width: none;
-  padding: 0 8px;
-  border-radius: var(--qj-radius-sm);
-  color: var(--qj-text-secondary);
-  font-size: 12px;
-  font-weight: 500;
-  white-space: nowrap;
-
-  &:hover {
-    background: var(--qj-surface-hover);
-    color: var(--qj-text);
-  }
-}
+@include classroom-cover.heading(".drawerNav");
 
 .courseTitle {
   font-family: "IBM Plex Sans", var(--qj-font);
@@ -43,53 +23,17 @@
 }
 
 .quickCreate {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  box-sizing: border-box;
-  width: 100%;
-  height: 44px;
-  margin-top: 4px;
-  padding: 0 14px;
-  border: 1px solid var(--qj-border-strong);
-  border-radius: 0;
-  background: var(--qj-surface);
-  color: var(--qj-text);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 500;
-  letter-spacing: 0.01em;
-  cursor: pointer;
-
-  &:active,
-  &:hover {
-    background: var(--qj-text);
-    color: var(--qj-surface);
-    border-color: var(--qj-text);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: 2px;
-  }
-
-  svg {
-    flex: none;
+  @include classroom-cover.quick-create(4px) {
+    &:active,
+    &:hover {
+      background: var(--qj-text);
+      color: var(--qj-surface);
+      border-color: var(--qj-text);
+    }
   }
 }
 
-.nav {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-  padding: 0 16px;
-  border-top: 1px solid var(--qj-border);
-  list-style: none;
-}
-
-.navItem {
-  border-bottom: 1px solid var(--qj-border);
-}
+@include nav.drawer-list;
 
 .row {
   @include nav.drawer-row;
@@ -116,13 +60,7 @@
   }
 }
 
-.tools {
-  display: flex;
-  flex-direction: column;
-  margin-top: auto;
-  padding: 0 16px 16px;
-  border-top: 1px solid var(--qj-border);
-}
+@include nav.drawer-tools;
 
 .toolRow {
   @include nav.drawer-tool($classroom-current: true);

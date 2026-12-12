@@ -24,18 +24,7 @@
 
 @include exam-nav.quick-action($mobile: true);
 
-.nav {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-  padding: 0 16px;
-  border-top: 1px solid var(--qj-border);
-  list-style: none;
-}
-
-.navItem {
-  border-bottom: 1px solid var(--qj-border);
-}
+@include nav.drawer-list;
 
 .row {
   @include nav.drawer-row($exam-step: true);
@@ -96,13 +85,7 @@
   }
 }
 
-.tools {
-  display: flex;
-  flex-direction: column;
-  margin-top: auto;
-  padding: 0 16px 16px;
-  border-top: 1px solid var(--qj-border);
-}
+@include nav.drawer-tools;
 
 .toolRow {
   @include nav.drawer-tool;

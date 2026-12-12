@@ -1,0 +1,54 @@
+@mixin heading($container) {
+  .coverTop {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  #{$container} button.switchTrigger {
+    height: 28px;
+    max-width: none;
+    padding: 0 8px;
+    border-radius: var(--qj-radius-sm);
+    color: var(--qj-text-secondary);
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+
+    &:hover {
+      background: var(--qj-surface-hover);
+      color: var(--qj-text);
+    }
+  }
+}
+
+@mixin quick-create($margin) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-sizing: border-box;
+  width: 100%;
+  height: 44px;
+  margin-top: $margin;
+  padding: 0 14px;
+  border: 1px solid var(--qj-border-strong);
+  border-radius: 0;
+  background: var(--qj-surface);
+  color: var(--qj-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  @content;
+
+  &:focus-visible {
+    outline: 2px solid var(--qj-focus);
+    outline-offset: 2px;
+  }
+
+  svg {
+    flex: none;
+  }
+}

@@ -1,39 +1,10 @@
 @use "./question-starters";
-.root {
-  display: grid;
-  grid-template-columns: 280px minmax(0, 1fr);
-  height: 100%;
-  min-height: 0;
-  overflow: hidden;
-  background: var(--qj-surface);
-  color: var(--qj-text);
-}
+@use "./editor-canvas";
 
-.root[data-rail-docked] {
-  grid-template-columns: minmax(0, 1fr);
-}
+@include editor-canvas.shell;
 
 /* ── Main calm surface workspace ───────────────────────────────────────────── */
-.mainArea {
-  position: relative;
-  min-width: 0;
-  min-height: 0;
-  overflow: hidden;
-  background: var(--qj-surface);
-}
-
-.main {
-  height: 100%;
-  box-sizing: border-box;
-  min-width: 0;
-  min-height: 0;
-  overflow-x: hidden;
-  overflow-y: auto;
-  position: relative;
-  padding: 0 36px 56px;
-  background: var(--qj-surface);
-  container-type: inline-size;
-}
+@include editor-canvas.main;
 
 .canvasShell {
   max-width: 820px;
