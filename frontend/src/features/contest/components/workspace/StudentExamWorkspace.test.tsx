@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { act, render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 import { MemoryRouter, Routes, Route, Outlet, useLocation } from "react-router-dom";
 import { StudentExamWorkspace } from "./StudentExamWorkspace";
@@ -26,6 +26,18 @@ beforeEach(() => {
   state.timing = {};
   state.examStatus = "in_progress"; state.narrow = false; state.wide = false;
   vi.mocked(window.matchMedia).mockImplementation(query => ({matches:(query.includes("672px") && state.narrow) || (query.includes("1280px") && state.wide), addEventListener:vi.fn(), removeEventListener:vi.fn()} as unknown as MediaQueryList));
+});
+it("updates the sidebar at the wide breakpoint before any workspace action", () => {
+  const wide = Object.assign(new EventTarget(), { matches: false });
+  const matchMedia = vi.mocked(window.matchMedia).getMockImplementation()!;
+  vi.mocked(window.matchMedia).mockImplementation(query =>
+    query.includes("1280px") ? wide as MediaQueryList : matchMedia(query)
+  );
+  setup();
+  expect(screen.getByRole("button", { name: "展開側欄" })).toBeVisible();
+  wide.matches = true;
+  act(() => { wide.dispatchEvent(new Event("change")); });
+  expect(screen.getByRole("button", { name: "收合側欄" })).toBeVisible();
 });
 it("opens and closes a rail panel", () => {
   setup(); const info = screen.getByRole("button", {name:"說明"}); fireEvent.click(info);

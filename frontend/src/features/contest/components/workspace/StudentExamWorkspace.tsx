@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Navigate, useLocation, useNavigate, useParams, useOutletContext } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Close, Information, Settings, Trophy } from "@carbon/icons-react";
@@ -35,15 +35,9 @@ import { ExamSettingsPanel } from "./ExamSettingsPanel";
 import { CodingRailTarget } from "./codingRailTarget";
 import { ExamSettingsProvider } from "./ExamSettings";
 import { buildStudentRailItems, type StudentRailId } from "./studentRail";
+import { useMediaQuery } from "@/shared/hooks/useMediaQuery";
 import { startExamTour } from "./examTour";
 import styles from "./StudentExamWorkspace.module.scss";
-
-const narrowQuery = () => window.matchMedia("(max-width: 672px)");
-const subscribe = (callback: () => void) => {
-  const query = narrowQuery();
-  query.addEventListener("change", callback);
-  return () => query.removeEventListener("change", callback);
-};
 
 const railIcon = (id: StudentRailId) =>
   id === "info" ? <Information size={18} /> : id === "settings" ? <Settings size={18} /> : <Trophy size={18} />;
@@ -91,7 +85,8 @@ export function StudentExamWorkspace({ children, preview = false }: { children: 
   const [codingRail, setCodingRail] = useState<HTMLDivElement | null>(null);
   const [selected, select] = useState<StudentRailId | null>(null);
   const [panelWidth, setPanelWidth] = useDockedPanelWidth("edu_exam_panel_width");
-  const narrow = useSyncExternalStore(subscribe, () => narrowQuery().matches, () => false);
+  const narrow = useMediaQuery("(max-width: 672px)");
+  const wide = useMediaQuery("(min-width: 1280px)");
   const tour = useRef<ReturnType<typeof startExamTour>>(undefined);
   const frame = useRef(0);
   useEffect(
@@ -182,7 +177,6 @@ export function StudentExamWorkspace({ children, preview = false }: { children: 
       <div className={styles.panel}>{content}</div>
     </>
   );
-  const wide = window.matchMedia("(min-width: 1280px)").matches;
   // An open panel takes the sidebar's room, so the answer card keeps its width.
   const sidebarFolded = !wide || Boolean(active && !narrow);
 
