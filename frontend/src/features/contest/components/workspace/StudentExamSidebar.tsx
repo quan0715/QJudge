@@ -38,7 +38,7 @@ interface Props {
 
 /**
  * widget: a progress ring at the top of the right rail; sidebar: text and a progress bar under the exam's title;
- * bar: one line in the phone top bar; overview: the exam page's large figure.
+ * bar: one line in the phone top bar; overview: the time beside the exam schedule.
  */
 type ClockProps = Pick<Props, "contest" | "preview"> & { variant?: "widget" | "sidebar" | "bar" | "overview" };
 
@@ -67,15 +67,13 @@ export function ExamClock({ contest, preview, variant = "widget" }: ClockProps) 
   const deadline = end
     ? new Date(end).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false })
     : null;
-  // The overview's status line already says the exam has not started, so its large figure is the time alone.
   const value = ended
     ? t("workspace.schedule.ended", "已結束")
     : isCountdownToStart && variant !== "overview"
       ? t("answering.runtimeNav.startsIn", "{{time}} 後開始", { time: timeLeft })
       : timeLeft;
-  const start = contest.startTime
-    ? new Date(contest.startTime).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false })
-    : null;
+  // The overview schedule already gives the exact start and end times.
+  if (variant === "overview") return <time>{value}</time>;
   const remaining = ended ? 0 : Math.max(0, endMs - now);
   // What is left of the exam's whole length, 1 at the start and 0 at the deadline; before the start it is full.
   const left = ended ? 0 : isCountdownToStart || !(endMs > startMs) ? 1 : Math.min(1, remaining / (endMs - startMs));
@@ -111,10 +109,7 @@ export function ExamClock({ contest, preview, variant = "widget" }: ClockProps) 
       <time className={styles.clockValue} data-state={ended ? "ended" : isCountdownToStart ? "before" : "running"}>
         {value}
       </time>
-      {variant === "overview" && !ended && isCountdownToStart && start && (
-        <span className={styles.clockDeadline}>{t("studentWorkspace.startsAt", "{{time}} 開考", { time: start })}</span>
-      )}
-      {(variant === "overview" || variant === "sidebar") && !isCountdownToStart && !ended && deadline && (
+      {variant === "sidebar" && !isCountdownToStart && !ended && deadline && (
         <span className={styles.clockDeadline}>{t("studentWorkspace.deadline", "{{time}} 截止", { time: deadline })}</span>
       )}
       {variant === "sidebar" && (

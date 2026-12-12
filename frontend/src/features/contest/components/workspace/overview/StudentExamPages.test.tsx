@@ -6,9 +6,15 @@ import type { StudentOverviewData } from "./useStudentOverviewData";
 import { StudentExamHome } from "./StudentExamHome";
 import { StudentExamReport } from "./StudentExamReport";
 
+const seatQuery = vi.hoisted(() => vi.fn());
 const state = vi.hoisted(() => ({ data: null as unknown, announcements: [] as unknown[], appeals: [] as unknown[] }));
 vi.mock("./useStudentOverviewData", () => ({ useStudentOverviewData: () => state.data }));
-vi.mock("@tanstack/react-query", () => ({ useQuery: () => ({ data: state.announcements }) }));
+vi.mock("@tanstack/react-query", () => ({
+  useQuery: ({ queryKey }: { queryKey: unknown[] }) =>
+    queryKey[0] === "examCourse"
+      ? { data: "資料結構 01 班" }
+      : queryKey[0] === "my-seat" ? seatQuery(queryKey) : { data: state.announcements },
+}));
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({
     // A default string, or options carrying a defaultValue with {{name}} slots filled from the same options.
@@ -34,6 +40,7 @@ vi.mock("@/features/contest/components/GradeAppealDialog", () => ({
 vi.mock("../../solver/submissions/ContestProblemSubmissions", () => ({
   default: ({ codingProblemId }: { codingProblemId: string }) => <p>submissions of {codingProblemId}</p>,
 }));
+vi.mock("@/shared/ui/theme/ThemeContext", () => ({ useTheme: () => ({ theme: "white" }) }));
 vi.mock("@/features/app/components/workspace/TeacherWorkspaceChrome", () => ({ TeacherBrand: () => <span>QJudge</span> }));
 vi.mock("../StudentExamSidebar", () => ({ ExamClock: () => <time>1d 02:00:00</time> }));
 
@@ -127,18 +134,101 @@ function showReport(c: ContestDetail) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  seatQuery.mockReturnValue({ data: { seat: null } });
   state.announcements = [];
   state.appeals = [];
 });
 
 describe("StudentExamHome", () => {
+  it("locates the candidate beside the schedule without changing doors, aisles or unavailable desks", () => {
+    data();
+    seatQuery.mockReturnValue({ data: { seat: {
+      row: 2, column: 3, doors: { front: "left", rear: "none" },
+      grid: [["", null, false], [0, null, ""]],
+    } } });
+    showHome(contest({ seatingEnabled: true, attendanceCheckEnabled: true }));
+    expect(seatQuery).toHaveBeenCalledWith(["my-seat", "contest-1", 7]);
+    const room = screen.getByRole("region", { name: "我的座位" });
+    expect(within(room).getByText("2-3")).toBeVisible();
+    expect(within(room).getByText("第 2 排 · 第 3 欄")).toBeVisible();
+    expect(room.querySelectorAll("[data-mine]")).toHaveLength(1);
+    expect(room.querySelectorAll("[data-type]")[5]).toHaveAttribute("data-mine");
+    expect(room.querySelectorAll('[data-type="aisle"]')).toHaveLength(2);
+    expect(room.querySelectorAll('[data-type="blocked"]')).toHaveLength(1);
+    expect(room.querySelectorAll('[data-type="floor"]')).toHaveLength(1);
+    expect(room.querySelector("[data-side]")).toHaveAttribute("data-side", "left");
+    expect(room.querySelectorAll("[data-side]")).toHaveLength(1);
+    expect(screen.getByText("距離開考")).toBeVisible();
+    expect(screen.getByText("考生證")).toBeVisible();
+  });
+
+  it("keeps instructions ahead of the seat preview and enlarges the same room without attendance", () => {
+    data();
+    seatQuery.mockReturnValue({ data: { seat: { row: 1, column: 2, grid: [["", ""]] } } });
+    showHome(contest({ seatingEnabled: true }));
+    const headings = screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent);
+    expect(headings).toEqual(["考試資訊", "應試規則", "我的座位"]);
+    const header = screen.getByRole("heading", { level: 1 }).closest("header")!;
+    expect(within(header).getByText("第一次期中考")).toBeVisible();
+    const details = within(screen.getByRole("heading", { name: "考試資訊" }).closest("section")!);
+    expect(details.getByText("未開始")).toBeVisible();
+    const schedule = screen.getByText("時間").closest("dl")!;
+    expect(within(schedule).getByText("紙本題")).toBeVisible();
+    expect(details.queryByText("紙本題")).toBeNull();
+    expect(details.getByText("不允許").closest("[data-status-tone]")).toHaveAttribute("data-status-tone", "danger");
+    expect(screen.queryByText("考生證")).toBeNull();
+    expect(screen.getByText("已啟用")).toBeVisible();
+    expect(screen.getByText("必須使用")).toBeVisible();
+    expect(screen.getByText("不允許")).toBeVisible();
+    expect(screen.getAllByText("紙本題")).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "放大檢視" }));
+    const room = screen.getByRole("dialog", { name: /我的座位 1-2/ });
+    expect(room.querySelectorAll("[data-type]")[1]).toHaveAttribute("data-mine");
+    fireEvent.click(within(room).getByRole("button", { name: "關閉" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("keeps entry available for a student waiting for an assignment", () => {
+    data({ phase: "during" });
+    showHome(contest({ seatingEnabled: true, startTime: ended.startTime }));
+    expect(screen.getByText("尚未排座，請向監考老師確認。")).toBeVisible();
+    expect(screen.getByRole("button", { name: "開始作答" })).toBeEnabled();
+  });
+
+  it("hides a withdrawn seat without showing an empty classroom", () => {
+    data();
+    seatQuery.mockReturnValue({ data: { seat: { row: 1, column: 1, grid: [[""]] } }, error: { status: 404 } });
+    showHome(contest({ seatingEnabled: true, description: "", rules: "" }));
+    expect(screen.queryByText("我的座位")).toBeNull();
+    expect(screen.getByText("考試資訊")).toBeVisible();
+  });
+
+  it.each([
+    { enabled: false },
+    { participant: false },
+    { started: true },
+    { closed: true },
+  ])("skips the seat query outside preparation %o", ({ enabled = true, participant = true, started, closed }) => {
+    data({ participant, hasAnswerRecord: !!started });
+    showHome(contest({ seatingEnabled: enabled, ...(closed ? ended : {}) }));
+    expect(seatQuery).not.toHaveBeenCalled();
+  });
+
   it("gives the notes and the time before the exam, as one page without a sidebar", () => {
     data();
     const examQuestionsCount = 137; // Distinct from any localized clock or date field.
     showHome(contest({ examQuestionsCount }));
-    expect(screen.getByRole("heading", { level: 1, name: "期中考" })).toBeVisible();
+    const header = within(screen.getByRole("banner"));
+    const title = header.getByRole("heading", { level: 1, name: "期中考" });
+    const course = header.getByRole("link", { name: "資料結構 01 班" });
+    expect(course).toAppearBefore(title);
+    expect(course).toHaveAttribute("href", "/classrooms/c1");
+    expect(screen.queryByText("返回課程")).toBeNull();
     expect(screen.getByText("未開始")).toBeVisible();
-    expect(screen.getByRole("link", { name: "返回課程" })).toHaveAttribute("href", "/classrooms/c1");
+    const footer = screen.getByRole("contentinfo");
+    expect(footer).toHaveTextContent("Powered by");
+    expect(within(footer).getByRole("img", { name: "QJudge @Edu" })).toBeVisible();
+    expect(screen.queryByRole("toolbar")).toBeNull();
     expect(screen.getByText("不可交談", { exact: false })).toBeVisible();
     expect(screen.getByText("2 小時")).toBeVisible();
     expect(screen.getByText("1d 02:00:00")).toBeVisible();
@@ -156,15 +246,50 @@ describe("StudentExamHome", () => {
     data({ phase: "during" });
     const onStartExam = showHome(contest({ startTime: "2020-05-05T10:00:00.000Z", endTime: "2099-05-05T12:00:00.000Z" }));
     expect(screen.getByText("進行中")).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: "開始作答" }));
+    const entry = screen.getByText("剩餘時間").closest("dl")!.parentElement!;
+    fireEvent.click(within(entry).getByRole("button", { name: "開始作答" }));
     expect(onStartExam).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ["paused", "恢復作答"],
+    ["submitted", "重新加入"],
+  ] as const)("keeps the %s action in the schedule", (examStatus, name) => {
+    data({ phase: "during", hasAnswerRecord: true });
+    const onStart = showHome(contest({
+      startTime: "2020-05-05T10:00:00.000Z", examStatus, allowMultipleJoins: true,
+    }));
+    const schedule = screen.getByText("時間").closest("dl")!.parentElement!;
+    const action = within(schedule).getByRole("button", { name });
+    expect(action).toHaveAttribute("data-kind", "text");
+    fireEvent.click(action);
+    expect(onStart).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ["  需要核對學生證  ", "需要核對學生證"],
+    ["  ", "未提供原因"],
+    ["System lock: exit_fullscreen", "exit fullscreen"],
+  ])("explains the lock and the next step for %s", (lockReason, reason) => {
+    data({ phase: "during", hasAnswerRecord: true });
+    showHome(contest({ startTime: "2020-05-05T10:00:00.000Z", examStatus: "locked", lockReason }));
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent("作答已鎖定");
+    expect(alert).toHaveTextContent(reason);
+    expect(alert).toHaveTextContent("監考老師");
+    expect(alert).toHaveTextContent("恢復作答");
+    expect(screen.getByText("剩餘時間")).toBeVisible();
+    expect(screen.queryByText("進行中")).toBeNull();
+    expect(screen.queryByRole("button", { name: /開始作答|恢復作答/ })).toBeNull();
   });
 
   it("offers only the hand-in proof while results wait, without the hand-in record", () => {
     data({ phase: "after", hasAnswerRecord: true });
     showHome(contest({ ...ended, examStatus: "submitted", startedAt: "2020-05-05T10:02:00.000Z" }));
     expect(screen.getByText("成績未公布")).toBeVisible();
-    expect(screen.getByRole("button", { name: "下載交卷證明" })).toBeVisible();
+    const schedule = screen.getByText("時間").closest("dl")!.parentElement!;
+    const proof = within(schedule).getByRole("button", { name: "下載交卷證明" });
+    expect(proof).toHaveAttribute("data-kind", "text");
     expect(screen.queryByText("開始作答")).toBeNull();
     expect(screen.queryByRole("button", { name: "查看成績報告" })).toBeNull();
   });
@@ -173,7 +298,10 @@ describe("StudentExamHome", () => {
     graded();
     showHome(contest({ ...ended, examStatus: "submitted", resultsPublished: true }));
     expect(screen.getByText("成績已公布")).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: "查看成績報告" }));
+    const schedule = screen.getByText("時間").closest("dl")!.parentElement!;
+    const report = within(schedule).getByRole("button", { name: "查看成績報告" });
+    expect(report).toHaveAttribute("data-kind", "text");
+    fireEvent.click(report);
     expect(screen.getByText("report page")).toBeInTheDocument();
   });
 
@@ -516,19 +644,42 @@ describe("promptTitle", () => {
 describe("individual coding exam", () => {
   const exam = contest({ contestType: "coding", individualDurationMinutes: 45, startTime: ended.startTime });
 
-  it("shows the entry cutoff and duration without a countdown before starting", () => {
+  it.each([45, 90])("pairs the %i minute limit with the start action before entry", (minutes) => {
     data();
-    showHome(exam);
-    expect(screen.getByText("最晚開始")).toBeVisible();
-    expect(screen.getByText("45 分鐘")).toBeVisible();
+    showHome({ ...exam, individualDurationMinutes: minutes });
+    const schedule = screen.getByText("開放時間").closest("dl")!;
+    expect(within(schedule).getByText("程式題")).toBeVisible();
+    const cutoff = within(schedule).getByText("最晚開始").nextElementSibling!;
+    expect(cutoff.querySelector("time")).toHaveAttribute("datetime", minutes === 45 ? "2099-05-05T11:15:00.000Z" : "2099-05-05T10:30:00.000Z");
+    const limit = screen.getByText("作答時間").closest("dl")!;
+    expect(limit.querySelector("time")).toHaveTextContent(`${minutes} 分鐘`);
+    expect(limit.parentElement).toContainElement(screen.getByRole("button", { name: "開始作答" }));
+    const facts = screen.getByRole("heading", { name: "考試資訊" }).closest("section")!;
+    expect(within(facts).getByText("計時方式")).toBeVisible();
     expect(screen.queryByText("1d 02:00:00")).toBeNull();
     expect(screen.getByRole("button", { name: "開始作答" })).toBeEnabled();
+  });
+
+  it("shows the personal deadline and remaining time after entry", () => {
+    const startedAt = "2026-12-13T09:15:00.000Z";
+    const deadlineAt = "2026-12-13T10:00:00.000Z";
+    data({ nowMs: Date.parse(startedAt) + 60000, phase: "during", hasAnswerRecord: true });
+    showHome({ ...exam, startedAt, deadlineAt, examStatus: "paused" });
+    expect(screen.queryByText("最晚開始")).toBeNull();
+    expect(screen.queryByText("計時方式")).toBeNull();
+    expect(screen.getByText("自動交卷時間").parentElement).toHaveTextContent(
+      new Date(deadlineAt).toLocaleTimeString("zh-TW", { hour: "2-digit", minute: "2-digit", hour12: false }),
+    );
+    const entry = screen.getByText("剩餘時間").closest("dl")!.parentElement!;
+    expect(within(entry).getByText("1d 02:00:00")).toBeVisible();
+    expect(within(entry).getByRole("button", { name: "恢復作答" })).toBeEnabled();
   });
 
   it("closes entry before the last possible hand-in", () => {
     data({ nowMs: Date.parse(exam.endTime) - 45 * 60000 });
     showHome(exam);
     expect(screen.getByText("已截止入場")).toBeVisible();
+    expect(screen.queryByText("計時方式")).toBeNull();
     expect(screen.queryByRole("button", { name: "開始作答" })).toBeNull();
   });
 

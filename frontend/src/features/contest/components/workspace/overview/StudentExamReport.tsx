@@ -4,7 +4,7 @@ import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { Download, Information } from "@carbon/icons-react";
 import type { ContestDetail } from "@/core/entities/contest.entity";
 import { Button } from "@/shared/ui/kit";
-import { canOpenStudentReport, resolveContestStudentStatus } from "../../../domain/studentExamStatus";
+import { canOpenStudentReport } from "../../../domain/studentExamStatus";
 import { StudentExamFrame, StudentExamSection } from "./StudentExamFrame";
 import { ReportHero } from "./OverviewResults";
 import { ReportQuestions } from "./ReportQuestions";
@@ -43,8 +43,8 @@ export function StudentExamReport({
 
   return (
     <StudentExamFrame
+      report
       contest={contest}
-      status={resolveContestStudentStatus(contest, data.nowMs)}
       meta={
         <Button kind="ghost" size="sm" className={styles.metaAction} onClick={() => navigate(base)}>
           <Information size={16} aria-hidden="true" />

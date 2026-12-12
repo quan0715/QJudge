@@ -2,6 +2,7 @@ import React from "react";
 import { Button } from "@carbon/react";
 import { Locked } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
+import { getExamLockReason } from "../../constants/eventTaxonomy";
 import styles from "./ExamOverlays.module.scss";
 
 interface ExamOverlaysProps {
@@ -29,7 +30,7 @@ export const ExamOverlays: React.FC<ExamOverlaysProps> = ({
               <div>
                 <h1 className={styles.lockTitle}>{t("exam.answerLocked")}</h1>
                 <p className={styles.lockReason}>
-                  {lockReason || t("exam.lockedReason")}
+                  {getExamLockReason(t, lockReason)}
                 </p>
               </div>
             </div>
@@ -37,8 +38,6 @@ export const ExamOverlays: React.FC<ExamOverlaysProps> = ({
             <section className={styles.noticeSection}>
               <p className={styles.noticeText}>{t("exam.contactProctorToUnlock")}</p>
             </section>
-
-            <p className={styles.violationText}>{t("exam.violationRecorded")}</p>
 
             <div className={styles.actionSection}>
               <Button kind="primary" onClick={onBackToContest}>

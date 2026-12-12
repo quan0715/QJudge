@@ -81,11 +81,6 @@ h2.dockedTitle {
     margin-inline-start: auto;
   }
 
-  &[data-variant="overview"] {
-    flex-direction: column;
-    gap: 2px;
-  }
-
   &[data-variant="widget"] {
     flex-direction: column;
     flex-wrap: nowrap;
@@ -148,15 +143,6 @@ h2.dockedTitle {
 
   .clock[data-variant="bar"] & {
     font-size: 15px;
-  }
-
-  /* Outside answering time the countdown is the sidebar's large figure. */
-  .clock[data-variant="overview"] & {
-    color: var(--qj-text);
-    font-family: var(--qj-font-numeral);
-    font-size: 30px;
-    font-weight: 300;
-    letter-spacing: -0.01em;
   }
 }
 
