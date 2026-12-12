@@ -61,7 +61,6 @@
       "hand-in": "Review unanswered and flagged questions before handing in",
       "questions": "Choose a question to open it",
       "paper": "Read the question and enter your answer",
-      "coding": "Test your code, submit it and review the verdict",
       "rail": "Open exam information, standings, and the language and editor settings",
       "tools": "Switch dark mode and language, or replay this tour"
     },
@@ -2629,7 +2628,7 @@
       "navHint": "Switch questions and check your progress here.",
       "answer": "Answer area",
       "answerHint": "Read the question and select or enter your answer.",
-      "codingHint": "Read the problem, then write and test your code in the editor.",
+      "codingHint": "Test runs your code on sample and custom cases without affecting your score. Submit sends this problem for grading and leaves the exam open.",
       "tools": "Submit exam",
       "toolsHint": "When finished, submit and confirm your exam."
     },
