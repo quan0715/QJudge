@@ -177,7 +177,7 @@ export function VenueCells({ draft, settings }: { draft: PublishDraft; settings:
       <SettingCell label={t("settings.anticheat.requireWebcam", "要求開啟 Webcam")}
         description={hint("webcamHint", "除了螢幕分享外，同步確認並紀錄學生前鏡頭畫面。")}
         toggle={{ checked: draft.webcamRequired, disabled: !draft.cheatDetectionEnabled, onChange: (checked) => set("webcamRequired", checked, true) }} />
-      <SettingCell label={t("seating.title", "座位表")} description={t("seating.description")}
+      <SettingCell label={t("seating.requireAssigned", "要求考生按指定座位入座")} description={t("seating.description")}
         toggle={{ checked: draft.seatingEnabled, onChange: (checked) => set("seatingEnabled", checked, true) }}>
         {draft.seatingEnabled && <TextAction label={t("seating.edit", "編輯座位表")}
           disabled={settings.saveStatus === "saving" || settings.erroredFields.includes("seatingEnabled")}
@@ -216,7 +216,7 @@ export function VenueSummary({ draft }: { draft: PublishDraft }) {
   const settings = [
     { key: "antiCheat", label: t("examWorkspace.prepare.antiCheat", "防作弊監控"), on: draft.cheatDetectionEnabled },
     { key: "webcam", label: t("settings.anticheat.requireWebcam", "要求開啟 Webcam"), on: draft.cheatDetectionEnabled && draft.webcamRequired },
-    { key: "seating", label: t("seating.title", "座位表"), on: draft.seatingEnabled },
+    { key: "seating", label: t("seating.requireAssigned", "要求考生按指定座位入座"), on: draft.seatingEnabled },
     { key: "attendance", label: t("settings.attendanceCheck.label", "QR 簽到簽退"), on: draft.attendanceCheckEnabled, detail: photo },
     { key: "rejoin", label: t("settings.allowMultipleJoins", "允許斷線重入"), on: draft.allowMultipleJoins },
   ];

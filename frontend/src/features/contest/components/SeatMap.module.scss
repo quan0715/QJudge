@@ -31,7 +31,7 @@
 
 @container (max-height: 430px) {
   .floor {
-    --available-height: calc((100cqh - 116px) / var(--rows));
+    --available-height: calc((100cqh - 128px) / var(--rows));
     gap: var(--qj-space-2);
     padding-block: var(--qj-space-2);
   }
@@ -102,9 +102,7 @@
   position: absolute;
   color: var(--qj-text-muted);
   background: transparent;
-  &:focus-visible { outline: 2px solid var(--qj-focus); outline-offset: -2px; }
-  &:enabled:hover { background: var(--qj-surface-hover); color: var(--qj-text); }
-  &:enabled { cursor: pointer; }
+  &:is(:hover, :focus-within) { z-index: 2; }
   &[data-axis="column"] {
     width: 100%;
     height: 28px;
@@ -117,17 +115,14 @@
     right: 100%;
     &[data-reverse="true"] { right: auto; left: 100%; }
   }
-  svg { display: none; }
-  &:enabled:is(:hover, :focus-visible) {
-    span { display: none; }
-    svg { display: block; }
-  }
 }
 
 .matrix {
   position: relative;
   display: grid;
   margin-block-start: 28px;
+  margin-block-end: var(--qj-space-2);
+  @container (max-height: 430px) { margin-block-end: 16px; }
   outline: 1px solid var(--qj-border-strong);
 
   > [data-type] {

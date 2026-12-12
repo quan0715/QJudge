@@ -1,4 +1,4 @@
-.paint { cursor: crosshair; }
+.paint { cursor: crosshair; svg { pointer-events: none; } }
 
 .selection {
   pointer-events: none;
@@ -18,5 +18,113 @@
     width: max-content;
     max-width: min(88cqw, 16rem);
     text-align: center;
+  }
+}
+
+// The other two sides carry the numbered aisle controls.
+.edge[data-kind] {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  color: var(--qj-text-muted);
+  cursor: pointer;
+  svg { pointer-events: none; }
+  &[data-edge="column"] {
+    left: 100%;
+    top: 0;
+    width: 28px;
+    height: 100%;
+    &[data-reverse="true"] { left: auto; right: 100%; }
+  }
+  &[data-edge="row"] {
+    top: 100%;
+    left: 0;
+    height: 24px;
+    width: 100%;
+    &[data-reverse="true"] { top: auto; bottom: 100%; }
+  }
+  &:is(:hover, :focus-visible) {
+    background: var(--qj-surface-hover);
+    color: var(--qj-focus);
+    outline-offset: -2px;
+  }
+  &[aria-disabled="true"] { color: var(--qj-border-strong); cursor: default; }
+}
+
+.ruler {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  cursor: default;
+
+  .number {
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+  }
+  .actions {
+    display: flex;
+    position: absolute;
+    background: var(--qj-surface);
+    opacity: 0;
+    pointer-events: none;
+  }
+  &[data-direction="row"] .actions { flex-direction: column; }
+  // Touch browsers synthesize hover before click. The first tap must only reveal the controls.
+  &:focus-within {
+    .number { opacity: 0; }
+    .actions { opacity: 1; pointer-events: auto; }
+  }
+  @media (hover: hover) {
+    &:hover {
+      .number { opacity: 0; }
+      .actions { opacity: 1; pointer-events: auto; }
+    }
+  }
+}
+.action[data-kind] {
+  min-width: 0;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  justify-content: center;
+  background: var(--qj-surface-muted);
+  color: var(--qj-text-secondary);
+  border-radius: 0;
+  svg { pointer-events: none; }
+  &:is(:hover, :focus-visible) { color: var(--qj-focus); background: var(--qj-surface-selected); }
+  &[data-action="remove"]:is(:hover, :focus-visible) { color: var(--qj-danger); }
+  &[aria-disabled="true"] { color: var(--qj-border-strong); cursor: default; }
+}
+.selection[data-remove="true"] {
+  border-color: var(--qj-danger);
+  background: color-mix(in srgb, var(--qj-danger) 9%, transparent);
+}
+.insert {
+  position: absolute;
+  pointer-events: none;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: var(--qj-focus);
+  &[data-axis="row"] { height: 4px; margin-top: -2px; }
+  &[data-axis="column"] { width: 4px; margin-left: -2px; }
+  &[data-full="true"] { background: var(--qj-danger); }
+  span {
+    position: absolute;
+    width: max-content;
+    font-size: 12px;
+    padding: var(--qj-space-1) var(--qj-space-2);
+    background: var(--qj-tooltip);
+    color: var(--qj-on-tooltip);
+    border-radius: var(--qj-radius-sm);
   }
 }

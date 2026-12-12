@@ -2,7 +2,22 @@ import pytest
 from rest_framework.test import APIClient
 
 from apps.contests.tests.classroom_candidates import create_contest_in_classroom
+from apps.contests.views.seating import _initial_grid
 from apps.users.models import User
+
+
+@pytest.mark.parametrize("size", [0, 1, 2, 17, 24, 30, 31, 60, 999, 1599, 1600, 1601])
+def test_initial_grid_fits_roster_within_room_limits(size):
+    grid = _initial_grid(size)
+    assert 1 <= len(grid) <= 40
+    assert 1 <= len(grid[0]) <= 40
+    assert all(len(line) == len(grid[0]) for line in grid)
+    cells = [cell for line in grid for cell in line]
+    seats = min(max(1, size), 1600)
+    assert cells[:seats] == [""] * seats
+    assert all(type(gap) is int and gap == 0 for gap in cells[seats:])
+    if size == 60:
+        assert (len(grid), len(grid[0])) == (6, 10)
 
 
 @pytest.mark.django_db
@@ -16,7 +31,8 @@ def test_seating_setting_and_manager_chart_lifecycle():
     chart = f"{detail}seat-plan/"
     assert api.get(chart).status_code == 404
     assert api.patch(detail, {"seating_enabled": True}, format="json").status_code == 200
-    assert api.get(chart).data["version"] == 0
+    assert api.get(chart).data == {"version": 0, "grid": [[""]]}
+    assert api.get(f"{detail}seat-projection/").data["grid"] == [[""]]
     payload = {"version": 0, "grid": [[str(student.id), None, "", False, False]]}
     assert api.put(chart, payload, format="json").status_code == 200
     assert api.put(chart, payload, format="json").status_code == 409
@@ -67,21 +83,26 @@ def test_projected_room_only_exposes_display_names_and_seat_layout():
     api = APIClient()
     api.force_authenticate(owner)
     root = f"/api/v1/contests/{contest.id}/"
+    assert api.get(f"{root}seat-plan/").data["grid"] == [["", ""]]
     doors = {"front": "left", "rear": "right"}
     assert api.put(f"{root}seat-plan/", {
         "doors": {**doors, "front": "unknown"}, "grid": [[""]], "version": 0,
     }, format="json").status_code == 400
     assert api.put(f"{root}seat-plan/", {
         "doors": doors,
-        "version": 0, "grid": [[str(named.id), None, str(unnamed.id), False]],
+        "version": 0, "grid": [[str(named.id), None, str(unnamed.id), False, 0]],
     }, format="json").status_code == 200
     plan = api.get(f"{root}seat-plan/").data
     assert plan.pop("doors") == doors
+    assert plan["grid"][0][3] is False
+    assert type(plan["grid"][0][4]) is int and plan["grid"][0][4] == 0
     # Older editors that only update the grid must preserve both doors.
     assert api.put(f"{root}seat-plan/", plan, format="json").data["doors"] == doors
     response = api.get(f"{root}seat-projection/")
     assert response.status_code == 200
-    assert response.data == {"grid": [["示範學生", None, "", False]], "version": 2, "doors": doors}
+    assert response.data == {"grid": [["示範學生", None, "", False, 0]], "version": 2, "doors": doors}
+    assert response.data["grid"][0][3] is False
+    assert type(response.data["grid"][0][4]) is int
     api.force_authenticate(named)
     assert api.get(f"{root}seat-projection/").status_code in (403, 404)
     api.force_authenticate(owner)

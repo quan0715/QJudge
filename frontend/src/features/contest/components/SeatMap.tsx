@@ -1,5 +1,4 @@
 import type { ComponentProps, CSSProperties, ReactNode } from "react";
-import { Add, Subtract } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import { defaultDoors, doorInView, seatTracks } from "../domain/seatTracks";
 import type { SeatDoors, SeatGrid } from "@/core/entities/seatPlan.entity";
@@ -12,8 +11,7 @@ type Props = {
   projection?: boolean;
   reverse?: boolean;
   zoom?: boolean;
-  busy?: boolean;
-  onLane?: (axis: "row" | "column", index: number, remove: boolean) => void;
+  renderRuler?: (axis: "row" | "column", index: number, aisle: boolean) => ReactNode;
   matrixProps?: ComponentProps<"div">;
   children: ReactNode;
 };
@@ -36,10 +34,10 @@ export function DeskSymbol({ blocked = false }: { blocked?: boolean }) {
 }
 
 /** Only the geometry is shared. The public projection receives display names only. */
-export default function SeatMap({ grid, tracks = seatTracks(grid), doors = defaultDoors, projection, reverse, zoom, busy, onLane, matrixProps, children }: Props) {
+export default function SeatMap({ grid, tracks = seatTracks(grid), doors = defaultDoors, projection, reverse, zoom, renderRuler, matrixProps, children }: Props) {
   const { t } = useTranslation("contest");
   const dimensions = { "--columns": tracks.columns.total, "--rows": tracks.rows.total } as CSSProperties;
-  const ruler = (axis: "row" | "column", index: number, remove: boolean) => {
+  const ruler = (axis: "row" | "column", index: number, aisle: boolean) => {
     const vertical = axis === "column";
     const props = {
       className: styles.ruler,
@@ -47,17 +45,9 @@ export default function SeatMap({ grid, tracks = seatTracks(grid), doors = defau
       "data-reverse": reverse,
       style: vertical ? { gridColumn: `${index + 1} / span 1` } : { gridRow: `${index + 1} / span 1` },
     };
-    if (!onLane) return <span key={axis + index} {...props} aria-hidden="true">{index + 1}</span>;
-    const length = vertical ? grid[0].length : grid.length;
-    const action = vertical
-      ? remove ? "closeColumn" : reverse ? "addLeft" : "addColumn"
-      : remove ? "closeRow" : reverse ? "addAbove" : "addRow";
-    const label = `${index + 1} · ${t(`seating.${action}`)}`;
-    return <button key={axis + index} type="button" {...props}
-      aria-label={label} title={label} disabled={busy || (remove ? length === 1 : length === 40)}
-      onPointerDown={event => event.stopPropagation()} onClick={() => onLane(axis, index, remove)}>
-      <span>{index + 1}</span>{remove ? <Subtract /> : <Add />}
-    </button>;
+    return <span key={axis + index} {...props} aria-hidden={!renderRuler || undefined}>
+      {renderRuler ? renderRuler(axis, index, aisle) : index + 1}
+    </span>;
   };
   const wall = (end: "front" | "rear") => {
     const side = doors[end];
@@ -75,7 +65,7 @@ export default function SeatMap({ grid, tracks = seatTracks(grid), doors = defau
   };
   return (
     <div className={styles.viewport} tabIndex={0} aria-label={t("seating.room")}
-      data-projection={projection} data-zoom={zoom} data-reverse={reverse} data-painting={Boolean(onLane)}>
+      data-projection={projection} data-zoom={zoom} data-reverse={reverse} data-painting={Boolean(renderRuler)}>
       <div className={styles.floor} style={dimensions}>
         {wall(reverse ? "rear" : "front")}
         <div {...matrixProps} className={styles.matrix}

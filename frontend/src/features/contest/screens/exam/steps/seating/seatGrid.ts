@@ -1,4 +1,5 @@
-import type { SeatGrid } from "@/core/entities/seatPlan.entity";
+import { seatTracks } from "../../../../domain/seatTracks";
+import { FLOOR, type SeatGrid } from "@/core/entities/seatPlan.entity";
 
 export function fillVacancies(grid: SeatGrid, roster: string[]) {
   const seated = new Set(grid.flat());
@@ -27,49 +28,24 @@ export function assignSeat(grid: SeatGrid, row: number, column: number, value: s
 
 export type LaneAxis = "row" | "column";
 
-// A complete line of empty floor forms a passage between two desk blocks.
-// Insertion shifts existing desks and their occupants together.
-export function changeLane(grid: SeatGrid, axis: LaneAxis, index: number, remove = false): SeatGrid {
+export type LaneEdit = { axis: LaneAxis; index: number; action: "insert" | "aisle" | "remove" };
+
+// Insert after the specified track (-1 means before the first). Keep crossing aisles clear.
+export function changeLane(grid: SeatGrid, { axis, index, action }: LaneEdit): SeatGrid {
   const lines = axis === "row" ? grid : grid[0].map((_, c) => grid.map(row => row[c]));
-  if (index < 0 || index >= lines.length) return grid;
+  if (index < -1 || index >= lines.length) return grid;
   const next = lines.slice();
-  if (remove) {
-    if (lines.length === 1 || lines[index].some(cell => cell !== null)) return grid;
+  if (action === "remove") {
+    if (index < 0 || lines.length === 1) return grid;
     next.splice(index, 1);
   } else {
     if (lines.length >= 40) return grid;
-    next.splice(index + 1, 0, Array(lines[0].length).fill(null));
+    const allAisles = lines.every(line => line.every(cell => cell === null));
+    const added = lines[0].map((_, i) =>
+      action === "aisle" || (!allAisles && lines.every(line => line[i] === null)) ? null : "");
+    next.splice(index + 1, 0, added);
   }
   return axis === "row" ? next : next[0].map((_, r) => next.map(line => line[r]));
-}
-
-export const layouts = ["rows", "center", "blocks", "groups"] as const;
-export type Layout = typeof layouts[number];
-
-/** Reflow desk blocks in reading order, retaining empty places between students. */
-export function applyLayout(grid: SeatGrid, layout: Layout): SeatGrid | null {
-  const rows = grid.filter(line => line.some(seat => seat !== null));
-  const deskColumns = grid[0].flatMap((_, c) => grid.some(line => line[c] !== null) ? [c] : []);
-  const width = deskColumns.length;
-  const height = rows.length;
-  if (!rows.length) return null;
-  const breaks = new Set<number>();
-  if (layout === "center") breaks.add(Math.ceil(width / 2));
-  if (layout === "blocks") {
-    breaks.add(Math.round(width / 3));
-    breaks.add(Math.round(2 * width / 3));
-  }
-  const next: SeatGrid = [];
-  for (let r = 0; r < height; r++) {
-    const line: SeatGrid[number] = [];
-    for (let c = 0; c < width; c++) {
-      if (c > 0 && (breaks.has(c) || (layout === "groups" && c % 2 === 0))) line.push(null);
-      line.push(rows[r][deskColumns[c]]);
-    }
-    if (layout === "groups" && r > 0 && r % 2 === 0) next.push(Array(line.length).fill(null));
-    next.push(line);
-  }
-  return next.length <= 40 && next[0].length <= 40 ? next : null;
 }
 
 /** Moving a seated person onto another desk exchanges the two occupants. */
@@ -83,7 +59,10 @@ export function moveStudent(grid: SeatGrid, row: number, col: number, student: s
   return moved;
 }
 
-export type Brush = "desks" | "aisle" | "blocked";
+export const brushHints = {
+  desks: "paintDesks", blocked: "paintBlocked", floor: "paintFloor", aisle: "paintAisle",
+} as const;
+export type Brush = keyof typeof brushHints;
 export type Cell = { row: number; col: number };
 
 export function seatArea(start: Cell, end: Cell) {
@@ -94,13 +73,15 @@ export function seatArea(start: Cell, end: Cell) {
 }
 
 /** A whole drag is one undo step. Drawing a desk over an occupied one keeps its occupant. */
-export function paintArea(grid: SeatGrid, area: ReturnType<typeof seatArea>, tool: Brush) {
+export function paintArea(grid: SeatGrid, area: ReturnType<typeof seatArea>, tool: Exclude<Brush, "aisle">) {
+  const tracks = seatTracks(grid);
   const next = grid.slice();
   let changed = false;
   for (let r = area.top; r <= area.bottom; r++) {
     for (let c = area.left; c <= area.right; c++) {
+      if (tracks.rows.aisles[r] || tracks.columns.aisles[c]) continue;
       const seat = grid[r][c];
-      const value = tool === "aisle" ? null : tool === "blocked" ? false : seat || "";
+      const value = tool === "floor" ? FLOOR : tool === "blocked" ? false : seat || "";
       if (seat === value) continue;
       if (next[r] === grid[r]) next[r] = grid[r].slice();
       next[r][c] = value;
