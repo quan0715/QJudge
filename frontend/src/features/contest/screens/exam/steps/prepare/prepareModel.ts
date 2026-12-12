@@ -264,9 +264,12 @@ export type PrepareStage =
   | { kind: "draft"; blocker: "questions" | "issues" | "schedule" | null; count: number }
   | { kind: "scheduled"; left: TimeLeft }
   | { kind: "running"; left: TimeLeft }
+  | { kind: "open"; left: TimeLeft }
+  | { kind: "entryClosed"; finish: number }
   | { kind: "ended" };
 
 export function buildPrepareStage(input: {
+  individualMinutes?: number;
   status: ContestStatus;
   startTime: string;
   endTime: string;
@@ -283,6 +286,11 @@ export function buildPrepareStage(input: {
   const startMs = Date.parse(input.startTime);
   const endMs = Date.parse(input.endTime);
   if (Number.isFinite(startMs) && input.nowMs < startMs) return { kind: "scheduled", left: timeLeft(input.nowMs, startMs) };
+  if (input.individualMinutes && Number.isFinite(endMs)) {
+    if (input.nowMs < endMs) return { kind: "open", left: timeLeft(input.nowMs, endMs) };
+    const finish = endMs + input.individualMinutes * 60_000;
+    if (input.nowMs < finish) return { kind: "entryClosed", finish };
+  }
   if (Number.isFinite(endMs) && input.nowMs < endMs) return { kind: "running", left: timeLeft(input.nowMs, endMs) };
   return { kind: "ended" };
 }

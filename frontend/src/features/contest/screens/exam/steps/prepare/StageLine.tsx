@@ -12,13 +12,22 @@ type StageLineProps = {
 };
 
 export function StageLine({ stage, onJump, action }: StageLineProps) {
-  const { t } = useTranslation("contest");
+  const { t, i18n } = useTranslation("contest");
   const k = (key: string, fallback: string, options?: Record<string, unknown>) => t("examWorkspace.prepare.stage." + key, fallback, options);
   const left = (value: { days: number; hours: number; minutes: number }) => value.days > 0
     ? t("examWorkspace.prepare.path.countdownDays", "{{days}} 天 {{hours}} 時", value)
     : t("examWorkspace.prepare.path.countdownHours", "{{hours}} 時 {{minutes}} 分", value);
 
   const [name, detail] =
+    stage.kind === "open" ? [
+      t("individual.open", "開放中"),
+      t("individual.entryEnds", "距截止入場 {{left}}", { left: left(stage.left) }),
+    ] : stage.kind === "entryClosed" ? [
+      t("individual.entryClosed", "已截止入場"),
+      t("individual.lastFinish", "最晚收卷 {{time}}", {
+        time: new Date(stage.finish).toLocaleString(i18n.language, { dateStyle: "short", timeStyle: "short" }),
+      }),
+    ] :
     stage.kind === "draft" ? [
       k("draft", "草稿"),
       stage.blocker === "questions" ? k("noQuestions", "還沒有題目")

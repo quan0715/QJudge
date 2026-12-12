@@ -70,4 +70,6 @@ class ContestRulesTests(APITestCase):
         self.assertIn('rules', data)
         self.assertEqual(data['rules'], 'These are the rules')
         
-        self.assertNotIn('rule', data)
+        # Verify rule (alias)
+        self.assertIn('rule', data)
+        self.assertEqual(data['rule'], 'These are the rules')

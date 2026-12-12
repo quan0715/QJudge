@@ -27,7 +27,8 @@ from ..services.precheck_record import record_precheck_passed
 from ..services.exam_submission import finalize_submission
 from ..services.exam_schedule import lock_exam_runs
 from ..services.exam_validation import assert_exam_window_open
-from ..services.participation import ensure_candidate_participant
+from ..services.participation import ensure_candidate_participant, get_contest_classroom
+from apps.classrooms.permissions import get_user_role_in_classroom
 from ..services.attendance import (
     AttendanceValidationError,
     assert_attendance_allows_start,
@@ -155,7 +156,10 @@ class ExamLifecycleMixin:
             if not participant.started_at and participant.exam_status != ExamStatus.SUBMITTED:
                 participant.started_at = start_now or timezone.now()
                 participant.exam_status = ExamStatus.IN_PROGRESS
-                participant.save(update_fields=["started_at", "exam_status"])
+                classroom = get_contest_classroom(contest)
+                if classroom and participant.started_as_student is not True:
+                    participant.started_as_student = get_user_role_in_classroom(request.user, classroom) == "member"
+                participant.save(update_fields=["started_at", "exam_status", "started_as_student"])
 
                 # Log activity
                 log_contest_activity(
