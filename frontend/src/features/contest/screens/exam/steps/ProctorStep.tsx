@@ -12,7 +12,7 @@ import {
 } from "@/features/contest/domain/participantRoster";
 import type { AdminPanelProps } from "@/features/contest/modules/types";
 import { EventTimeline } from "../events/EventTimeline";
-import { Button as KitButton, StatusIndicator, ToolbarDivider, ToolbarSearch, ToolbarSegment, type StatusSpec } from "@/shared/ui/kit";
+import { Button as KitButton, StatusIndicator, ToolbarDivider, ToolbarSearch, ToolbarSegment } from "@/shared/ui/kit";
 import { SplitDashboardSkeleton } from "../ExamSkeletons";
 import { CONNECTION_STATUS, EXAM_STATUS, FLAGGED_STATUS } from "@/features/contest/constants/statusTones";
 import { formatScoreCompact } from "@/features/contest/utils/scoreFormat";
@@ -26,18 +26,12 @@ import {
 } from "./proctor/proctorModel";
 import { LiveWorkbench } from "./proctor/live/LiveWorkbench";
 import { withFocus } from "./proctor/live/liveWorkbenchModel";
+import { ProctorFilters, type StatusBucket } from "./proctor/ProctorFilters";
 import { ProctorProgressDonut } from "./proctor/ProctorCharts";
 import { ExamClock } from "../clock/ExamClock";
 import styles from "./proctor/ProctorDashboard.module.scss";
 
 const NOW_TICK_MS = 30_000;
-
-type StatusBucket = {
-  filter: ProctorRosterFilter;
-  label: string;
-  count: number;
-  status?: StatusSpec;
-};
 
 // Still in the exam: the live dashboard shows them, so a click opens it on them.
 const IN_ROOM = new Set(["in_progress", "paused", "locked"]);
@@ -152,7 +146,7 @@ export default function ProctorStep({ contestId, contest }: AdminPanelProps) {
     );
   }
 
-  const buckets: StatusBucket[] = [
+  const buckets: StatusBucket<ProctorRosterFilter>[] = [
     {
       filter: "all",
       label: t("examWorkspace.proctor.filters.all"),
@@ -253,19 +247,8 @@ export default function ProctorStep({ contestId, contest }: AdminPanelProps) {
       <section className={styles.panel}>
 
         <>
-            <div className={styles.filterTabs} role="group" aria-label={t("examWorkspace.proctor.rosterFilter")}>
-              {buckets.map((bucket) => (
-                <button
-                  key={bucket.filter}
-                  type="button"
-                  aria-pressed={rosterFilter === bucket.filter}
-                  onClick={() => setRosterFilter(bucket.filter)}
-                >
-                  {bucket.status ? <StatusIndicator {...bucket.status}>{bucket.label}</StatusIndicator> : bucket.label}
-                  <span className={styles.filterCount}>{bucket.count}</span>
-                </button>
-              ))}
-            </div>
+            <ProctorFilters label={t("examWorkspace.proctor.rosterFilter")} buckets={buckets}
+              selected={rosterFilter} onSelect={setRosterFilter} />
             {filteredRoster.length === 0 ? (
               <p className={styles.emptyState}>{t("examWorkspace.proctor.emptyRoster")}</p>
             ) : (

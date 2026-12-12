@@ -6,16 +6,19 @@ import { defaultDoors, doorInView } from "@/features/contest/domain/seatTracks";
 import { useContestAdmin } from "@/features/contest/contexts";
 import { getParticipantDisplayName, needsAttention } from "@/features/contest/domain/participantRoster";
 import { getSeatPlan, saveSeatPlan } from "@/infrastructure/api/repositories";
-import { Button, Select, Tabs, StatusIndicator, PanelBar, PanelBarTitle, PanelBarMeta, ToolbarDivider, ToolbarSearch, ToolbarSegment } from "@/shared/ui/kit";
+import { Button, Select, Tabs, StatusIndicator, PanelBar, PanelBarTitle, ToolbarDivider, ToolbarSearch, ToolbarSegment } from "@/shared/ui/kit";
 import { ExamHeaderActions, useExamBeforeLeave, useOpenStudent } from "../../ExamWorkspaceSlots";
 import { applyLayout, assignSeat, changeLane, fillVacancies, layouts, moveStudent, paintArea, type LaneAxis, type Brush } from "./seatGrid";
 import { DeskSymbol } from "../../../../components/SeatMap";
+import { FLAGGED_STATUS } from "@/features/contest/constants/statusTones";
+import { ProctorFilters, type StatusBucket } from "../proctor/ProctorFilters";
 import ClassroomGrid from "./ClassroomGrid";
 import ClassroomScene from "./ClassroomScene";
 import { roomState, roomTones } from "./roomState";
 import styles from "./SeatingWorkbench.module.scss";
 
 const brushes = ["desks", "aisle", "blocked"] as const;
+type SeatFilter = ReturnType<typeof roomState> | "alert" | "all";
 type Mode = "layout" | "assign";
 
 export default function SeatingWorkbench({ contestId, editing, projectionPath }: { contestId: string; editing: boolean; projectionPath?: string }) {
@@ -34,7 +37,7 @@ export default function SeatingWorkbench({ contestId, editing, projectionPath }:
   const planning = editing && mode === "layout";
   const [reverse, setReverse] = useState(false);
   const [search, setSearch] = useState("");
-  const [filter, setFilter] = useState<ReturnType<typeof roomState> | "alert" | "all">("all");
+  const [filter, setFilter] = useState<SeatFilter>("all");
   const [fit, setFit] = useState(true);
   const [busy, setBusy] = useState(false);
   const pending = useRef<Promise<void> | undefined>(undefined);
@@ -152,6 +155,14 @@ export default function SeatingWorkbench({ contestId, editing, projectionPath }:
   };
 
   const alerts = participants.filter(needsAttention).length;
+  const progress: StatusBucket<SeatFilter>[] = [
+    { filter: "all", label: t("seating.progress"), count: participants.length },
+  ];
+  if (alerts) progress.push({ filter: "alert", label: t("seating.alert"), count: alerts, status: FLAGGED_STATUS });
+  for (const key of progressOrder) {
+    const count = counts.get(key);
+    if (count) progress.push({ filter: key, label: t(`seating.states.${key}`), count, status: roomTones[key] });
+  }
   const active = filter === "alert" ? alerts > 0 : filter !== "all" && counts.has(filter);
   const query = planning ? "" : search.trim().toLowerCase();
   const results = participants.filter(p => {
@@ -203,14 +214,18 @@ export default function SeatingWorkbench({ contestId, editing, projectionPath }:
           </>}
         </div>
       </ExamHeaderActions>
-      <div className={styles.workspace}>
+      {!editing && (participantsLoaded ? (
+        <ProctorFilters wrap label={t("seating.progress")} buckets={progress} selected={active ? filter : "all"}
+          onSelect={key => setFilter(key === filter ? "all" : key)} />
+      ) : <p role="status">{t("seating.loading")}</p>)}
+      <div className={styles.workspace} data-monitor={!editing || undefined}>
         <ClassroomGrid grid={grid} doors={doors} fit={fit} reverse={reverse} busy={busy} tool={planning ? tool : undefined}
           onLane={setLane} onPaint={area => changeGrid(paintArea(grid, area, tool))}>
           {!planning && <ClassroomScene grid={grid} roster={byId} selected={[row, col]} editing={editing} fit={fit}
             busy={busy} onPick={pick} reverse={reverse} matches={matches} onMove={move} />}
         </ClassroomGrid>
-        <aside className={styles.panel}>
-          {editing ? <div className={styles.editor}>
+        {(editing || matches?.size === 0 || (participantsLoaded && waitingList.length > 0)) && <aside className={styles.panel}>
+          {editing && <div className={styles.editor}>
             <Tabs<Mode> size="sm" label={t("seating.title")} current={mode} onSelect={setMode}
               tabs={[{ key: "layout", label: t("seating.layout") }, { key: "assign", label: t("seating.assign") }]}>
               {planning ? <>
@@ -263,20 +278,7 @@ export default function SeatingWorkbench({ contestId, editing, projectionPath }:
                   }} />
               </div> : <p>{t("seating.noSeats")}</p>}
             </Tabs>
-          </div> : <>
-            <PanelBar><PanelBarTitle>{t("seating.progress")}</PanelBarTitle><PanelBarMeta>{participants.length}</PanelBarMeta></PanelBar>
-            <div className={styles.counts}>
-              {!participantsLoaded && <p>{t("seating.loading")}</p>}
-              {alerts > 0 && <Button kind="ghost" aria-pressed={filter === "alert"} onClick={() => setFilter(filter === "alert" ? "all" : "alert")}>
-                <StatusIndicator tone="warning">{t("seating.alert")}</StatusIndicator><b>{alerts}</b>
-              </Button>}
-              {progressOrder.filter(key => counts.has(key)).map(key =>
-                <Button key={key} kind="ghost" aria-pressed={filter === key} onClick={() => setFilter(filter === key ? "all" : key)}>
-                  <StatusIndicator {...roomTones[key]}>{t(`seating.states.${key}`)}</StatusIndicator><b>{counts.get(key)}</b>
-                </Button>
-              )}
-            </div>
-          </>}
+          </div>}
           {matches?.size === 0 && <p role="status">{t("seating.noMatch")}</p>}
           {!planning && participantsLoaded && waitingList.length > 0 && <>
             <PanelBar><PanelBarTitle>{t("seating.waiting", { count: waitingList.length })}</PanelBarTitle></PanelBar>
@@ -291,7 +293,7 @@ export default function SeatingWorkbench({ contestId, editing, projectionPath }:
               })}
             </div>
           </>}
-        </aside>
+        </aside>}
       </div>
     </>}
   </section>;

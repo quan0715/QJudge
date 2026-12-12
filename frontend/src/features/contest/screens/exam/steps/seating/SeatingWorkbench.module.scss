@@ -72,7 +72,6 @@
   gap: var(--qj-space-1);
   button[data-kind] { justify-content: space-between; height: 38px; padding-inline: var(--qj-space-2); }
   [data-status-tone] { font-size: 14px; }
-  b { font: 500 16px/1 var(--qj-font-numeral); }
 }
 @media (max-width: 960px) {
   .tools > button > span { display: none; }
@@ -93,4 +92,25 @@
   .tools { contain: inline-size; }
   .tools[data-flush-edge] > button { width: 36px; padding-inline: 0; }
   .tools > label { min-width: 0; padding-inline: var(--qj-space-2); }
+}
+
+// The monitor uses the same progress filters as the roster, above the full-width room.
+.workspace[data-monitor] {
+  --max-cell: 144px;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+
+  .panel {
+    display: flex;
+    align-items: center;
+    border-inline-start: 0;
+    border-top: 1px solid var(--qj-border);
+    header { flex: none; border-bottom: 0; }
+  }
+  .counts {
+    display: flex;
+    overflow-x: auto;
+    padding: 0;
+    button { flex: none; gap: var(--qj-space-3); }
+  }
 }

@@ -226,7 +226,17 @@ test("every view preserves classroom geometry and only active proctor seats anim
     await expect(chart.getByText("作答中")).toHaveCount(0);
     await expect(page.getByRole("button", { name: /^作答中/ })).toBeVisible();
     await expect(chart.getByRole("img", { name: "警示" })).toHaveCount(1);
-    expect(await geometry()).toEqual(layout);
+    // The monitor gets the full workspace width below the progress bar.
+    expect(await proportions()).toEqual(floor);
+    const bar = page.getByRole("group", { name: "全班進度" });
+    const bounds = await bar.boundingBox();
+    const room = await chart.boundingBox();
+    expect(bounds && room && bounds.y + bounds.height <= room.y + 1).toBe(true);
+    expect(room?.width).toBe(width);
+    await bar.getByRole("button", { name: /^作答中/ }).click();
+    await expect(chart.locator("#room-cell-3-3")).toHaveAttribute("data-muted", "true");
+    await bar.getByRole("button", { name: /^全班進度/ }).click();
+    await expect(chart.locator("#room-cell-3-3")).not.toHaveAttribute("data-muted", "true");
     const active = chart.locator("#room-cell-1-1");
     const submitted = chart.locator("#room-cell-3-3");
     const animations = (node: Element) => node.getAnimations({ subtree: true }).length;
