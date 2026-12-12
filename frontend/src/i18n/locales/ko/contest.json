@@ -1,5 +1,8 @@
 {
   "studentWorkspace": {
+    "tour": {
+      "paperRail": "검토할 문제를 표시하거나 이전 및 다음 문제로 이동하고 시험 안내를 확인할 수 있습니다."
+    },
     "coding": {
       "comparison": "출력 비교",
       "sampleCase": "예제 {{index}}",

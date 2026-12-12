@@ -1,9 +1,10 @@
+import { ExamRailActions } from "../workspace/ExamRailActions";
 import { Play, SendAlt } from "@carbon/icons-react";
 import { Button, ConfirmDialog, PanelBar, PanelBarMeta, PanelBarTitle, SplitView, Tooltip, ToolbarSegment, ToolbarSpacer } from "@/shared/ui/kit";
 import { useToast } from "@/shared/contexts/ToastContext";
 import { CodingOutputPane } from "./CodingOutputPane";
 import { createPortal } from "react-dom";
-import { CodingRailTarget } from "../workspace/codingRailTarget";
+import { ExamRailTarget } from "../workspace/examRailTarget";
 import { useContext, useEffect, useState, type ReactNode } from "react";
 import type { CodingProblemDetail } from "@/core/entities/problem.entity";
 import { useAuth } from "@/features/auth/contexts/AuthContext";
@@ -51,7 +52,7 @@ function Session(props: Props & { userId: string | null }) {
     setConfirm(false);
     if (!submissionDisabled && !testOnly) void solver.submit();
   };
-  const rail = useContext(CodingRailTarget);
+  const rail = useContext(ExamRailTarget);
   const submitLabel = t("studentWorkspace.coding.submit", "繳交");
   const testLabel = t("studentWorkspace.coding.test", "測試");
   const submitProps = {
@@ -63,10 +64,7 @@ function Session(props: Props & { userId: string | null }) {
     onClick: () => void solver.runTest(),
   };
   const actions = rail ? createPortal(
-    <div className={styles.problemActions} role="group" aria-label={problemLabel + " " + problem.title}>
-      <Tooltip label={problem.title} side="left">
-        <span className={styles.problemLetter}>{problemLabel}</span>
-      </Tooltip>
+    <ExamRailActions label={problemLabel} title={problem.title}>
       {!testOnly && (
         <Tooltip side="left" label={t("studentWorkspace.coding.submitProblem", "繳交 {{label}} 題", { label: problemLabel })}>
           <Button kind="primary" className={styles.railSubmit} {...submitProps} aria-label={submitLabel}>
@@ -79,7 +77,7 @@ function Session(props: Props & { userId: string | null }) {
           <Play size={18} aria-hidden="true" />
         </Button>
       </Tooltip>
-    </div>,
+    </ExamRailActions>,
     rail,
   ) : (
     <>

@@ -95,6 +95,7 @@
       "case": "Case {{index}}"
     },
     "tour": {
+      "paperRail": "Flag a question for review, move between questions or view exam instructions.",
       "clock": "Check the time remaining and deadline",
       "hand-in": "Review unanswered and flagged questions before handing in",
       "questions": "Choose a question to open it",

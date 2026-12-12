@@ -1,5 +1,8 @@
 {
   "studentWorkspace": {
+    "tour": {
+      "paperRail": "問題にフラグを付けたり、前後の問題に移動したり、試験の説明を確認できます。"
+    },
     "coding": {
       "comparison": "出力の比較",
       "sampleCase": "サンプル {{index}}",

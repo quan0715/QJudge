@@ -8,7 +8,9 @@ export function buildExamTourSteps(root: HTMLElement, t: TFunction, coding: bool
     const element = Array.from(root.querySelectorAll<HTMLElement>('[data-exam-tour="'+id+'"]')).find(el =>
       !el.closest('[hidden],[inert],[aria-hidden="true"]') && el.getClientRects().length);
     if (!element) return [];
-    const description = id === "answer" && coding
+    const description = id === "rail" && !coding
+      ? t("studentWorkspace.tour.paperRail", "標記待複查、切換上一題或下一題，也可以查看考試說明。")
+      : id === "answer" && coding
       ? t("precheck.tour.codingHint")
       : t("studentWorkspace.tour." + (id === "answer" ? "paper" : id));
     return [{ element, popover: { description } }];

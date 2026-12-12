@@ -31,6 +31,6 @@
   }
 }
 
-.marked {
+.marked[aria-pressed="true"] {
   color: var(--qj-warning);
 }
