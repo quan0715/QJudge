@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import ClickToEditMarkdown from "@/features/contest/components/questionWorkbench/ClickToEditMarkdown";
 import { AutoSaveField } from "@/features/problems/components/edit/common";
 import type { ProblemFormSchema } from "@/features/problems/forms/problemFormSchema";
+import { SampleIO } from "../../coding/SampleIO";
 import styles from "./CodingCompose.module.scss";
 
 type MarkdownPath = Extract<
@@ -42,6 +43,7 @@ function MarkdownSection({ name, label, placeholder }: { name: MarkdownPath; lab
 /** The coding problem as students read it; each part opens for editing on click. */
 const CodingContentTab: React.FC = () => {
   const { t } = useTranslation("contest");
+  const { t: problemText } = useTranslation("problem");
   const { control } = useFormContext<ProblemFormSchema>();
   const testCases = useWatch({ control, name: "testCases" }) ?? [];
   const samples = testCases.filter((testCase) => testCase.isSample);
@@ -63,27 +65,12 @@ const CodingContentTab: React.FC = () => {
         label={t("examEditor.outputDescription", "輸出說明")}
         placeholder={t("examEditor.outputDescriptionPlaceholder", "點此撰寫輸出說明…")}
       />
-      {samples.length > 0 && (
-        <section className={styles.contentSection} aria-label={t("examEditor.samples", "範例")}>
-          <h2 className={styles.contentHeading}>{t("examEditor.samples", "範例")}</h2>
-          {samples.map((sample, index) => (
-            <div key={index} className={styles.sample}>
-              <div>
-                <span className={styles.sampleLabel}>
-                  {t("examEditor.sampleInput", "範例輸入 {{n}}", { n: String(index + 1) })}
-                </span>
-                <pre className={styles.samplePre}>{sample.input}</pre>
-              </div>
-              <div>
-                <span className={styles.sampleLabel}>
-                  {t("examEditor.sampleOutput", "範例輸出 {{n}}", { n: String(index + 1) })}
-                </span>
-                <pre className={styles.samplePre}>{sample.output}</pre>
-              </div>
-            </div>
-          ))}
+      {samples.map((sample, index) => (
+        <section key={index} className={styles.contentSection}>
+          <h2 className={styles.contentHeading}>{problemText("section.sampleTestCases", "範例測試")} {index + 1}</h2>
+          <SampleIO input={sample.input} output={sample.output} />
         </section>
-      )}
+      ))}
       <MarkdownSection
         name="translationZh.hint"
         label={t("examEditor.hint", "提示")}

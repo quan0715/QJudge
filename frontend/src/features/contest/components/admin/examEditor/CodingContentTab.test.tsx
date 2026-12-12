@@ -78,7 +78,9 @@ describe("CodingContentTab", () => {
 
   it("shows samples read-only and hides hidden cases", () => {
     render(<Harness write={vi.fn().mockResolvedValue(undefined)} />);
-    expect(screen.getByText("6")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "範例測試 1" })).toBeVisible();
+    expect(screen.getByText("輸入").nextElementSibling).toHaveTextContent("3 1 2 3");
+    expect(screen.getByText("輸出").nextElementSibling).toHaveTextContent("6");
     expect(screen.queryByText("hidden")).toBeNull();
     expect(screen.queryByRole("textbox", { name: /範例/ })).toBeNull();
   });

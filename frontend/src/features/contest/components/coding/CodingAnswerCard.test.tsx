@@ -29,6 +29,17 @@ it("renders the statement and the editor", () => {
   render(<CodingAnswerCard {...props} />); expect(screen.getByText("Sort numbers")).toBeVisible();
   expect(screen.getByRole("textbox",{name:"Code"})).toBeVisible();
 });
+it("labels each sample column and keeps hidden cases out of the statement", () => {
+  const testCases = [
+    { input: "5 3", output: "8", isSample: true },
+    { input: "secret", output: "hidden", isSample: true, isHidden: true },
+  ];
+  render(<CodingAnswerCard {...props} problem={{ ...problem, testCases }} />);
+  const statement = within(screen.getByRole("article"));
+  expect(statement.getByText("輸入").nextElementSibling).toHaveTextContent("5 3");
+  expect(statement.getByText("輸出").nextElementSibling).toHaveTextContent("8");
+  expect(statement.queryByText("secret")).toBeNull();
+});
 it("leaves the language and editor settings to the exam settings panel", () => {
   render(<CodingAnswerCard {...props} />);
   expect(screen.queryByRole("combobox",{name:"程式語言"})).toBeNull();

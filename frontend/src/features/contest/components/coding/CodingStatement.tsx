@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import type { CodingProblemDetail } from "@/core/entities/problem.entity";
 import MarkdownRenderer from "@/shared/ui/markdown/MarkdownRenderer";
+import { SampleIO } from "./SampleIO";
 import styles from "./CodingAnswerCard.module.scss";
 
 const SECTIONS = ["description", "inputDescription", "outputDescription", "hint"] as const;
@@ -31,10 +32,7 @@ export function CodingStatement({ problem, disableCopy, children }: React.PropsW
       {samples.map((tc, i) => (
         <section key={i} className={styles.section}>
           <h3 className={styles.sectionLabel}>{t("section.sampleTestCases")} {i + 1}</h3>
-          <div className={styles.sample}>
-            <pre>{tc.input}</pre>
-            <pre>{tc.output}</pre>
-          </div>
+          <SampleIO input={tc.input} output={tc.output} />
           {tc.explanation && <MarkdownRenderer enableMath className={styles.markdown}>{tc.explanation}</MarkdownRenderer>}
         </section>
       ))}
