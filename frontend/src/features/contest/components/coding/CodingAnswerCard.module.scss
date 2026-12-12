@@ -188,17 +188,17 @@ $mono: "IBM Plex Mono", ui-monospace, monospace;
   gap: var(--qj-space-1);
   width: 36px;
   background: var(--qj-surface);
-  border-radius: 18px;
+  border-radius: var(--qj-radius-sm);
 
   button[data-kind] {
     width: 36px;
     height: 36px;
     padding: 0;
-    border-radius: 50%;
   }
 
   .railSubmit:enabled {
-    color: var(--qj-brand);
+    --qj-button: var(--qj-brand);
+    --qj-button-hover: color-mix(in srgb, var(--qj-brand) 88%, black);
   }
 }
 

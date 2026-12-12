@@ -76,7 +76,7 @@ function Session(props: Props & { userId: string | null }) {
       </Tooltip>
       {!testOnly && (
         <Tooltip side="left" label={t("studentWorkspace.coding.submitProblem", "繳交 {{label}} 題", { label: problemLabel })}>
-          <Button kind="ghost" className={styles.railSubmit} {...submitProps} aria-label={submitLabel}>
+          <Button kind="primary" className={styles.railSubmit} {...submitProps} aria-label={submitLabel}>
             <SendAlt size={18} aria-hidden="true" />
           </Button>
         </Tooltip>
