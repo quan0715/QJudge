@@ -9511,9 +9511,6 @@ components:
         rules:
           type: string
           title: 競賽規定
-        rule:
-          type: string
-          readOnly: true
         start_time:
           type: string
           format: date-time
@@ -9669,7 +9666,6 @@ components:
       - problems
       - question_edit_locked
       - requires_fullscreen
-      - rule
       - started_at
       - submit_reason
       - updated_at

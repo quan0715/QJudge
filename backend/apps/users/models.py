@@ -96,14 +96,6 @@ class User(AbstractUser):
     @property
     def is_student(self):
         return self.role == 'student'
-    
-    @property
-    def is_teacher(self):
-        return self.role == 'teacher'
-    
-    @property
-    def is_admin_role(self):
-        return self.role == 'admin'
 
 
 class UserProfile(models.Model):

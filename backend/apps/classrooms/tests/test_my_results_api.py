@@ -1,7 +1,8 @@
 from datetime import timedelta
-from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 from rest_framework.test import APITestCase
@@ -16,7 +17,9 @@ from apps.contests.models import (
     ExamQuestionType,
     ExamStatus,
 )
-from apps.contests.services.scoreboard import ScoreboardResult
+from apps.contests.tests import bind_problem_to_contest
+from apps.problems.models import CodingProblem
+from apps.submissions.models import Submission
 
 User = get_user_model()
 
@@ -118,35 +121,48 @@ class ClassroomMyResultsApiTests(APITestCase):
         self.assertNotIn(str(draft.id), results)
         self.assertIn(str(self.paper.id), results)
 
+    def _coding_submission(self, contest):
+        problem = CodingProblem.objects.create(slug="my-score", created_by=self.owner)
+        bind_problem_to_contest(contest, problem, score=100)
+        for user, points in ((self.other, 88), (self.student, 55)):
+            ContestParticipant.objects.create(
+                contest=contest, user=user, exam_status=ExamStatus.IN_PROGRESS, started_at=self.now,
+            )
+            Submission.objects.create(contest=contest, user=user, problem=problem, score=points,
+                                      status="WA", language="python", code="print(1)")
+        return problem
+
     def test_individual_coding_shows_score_only_after_own_submission(self):
         coding = self._contest("Review", "coding")
         coding.individual_duration_minutes = 60
         coding.save()
-        attempt = ContestParticipant.objects.create(
-            contest=coding, user=self.student, exam_status=ExamStatus.IN_PROGRESS, started_at=self.now
-        )
-        with patch("apps.classrooms.services.my_results._coding_scores", return_value=(100, {self.student.id: 55})):
-            self.assertIsNone(self._results(self.student)[str(coding.id)]["score"])
-            attempt.exam_status = ExamStatus.SUBMITTED
-            attempt.save()
-            self.assertEqual(self._results(self.student)[str(coding.id)]["score"], 55)
-            self.assertIsNone(self._results(self.other)[str(coding.id)]["score"])
+        problem = self._coding_submission(coding)
+        self.assertIsNone(self._results(self.student)[str(coding.id)]["score"])
+        ContestParticipant.objects.filter(contest=coding, user=self.student).update(exam_status=ExamStatus.SUBMITTED)
+        pending = Submission.objects.create(contest=coding, user=self.student, problem=problem,
+                                            status="judging", language="python", code="print(2)")
+        self.assertTrue(self._results(self.student)[str(coding.id)]["judging"])
+        self.assertIsNone(self._results(self.student)[str(coding.id)]["score"])
+        Submission.objects.filter(pk=pending.pk).update(status="WA", score=0)
+        self.assertEqual(self._results(self.student)[str(coding.id)]["score"], 55)
+        self.assertIsNone(self._results(self.other)[str(coding.id)]["score"])
 
     def test_matches_gradebook(self):
         self._sit(self.student, 7)
         coding = self._contest('Lab', 'coding', results_published=True)
-        with patch(
-            'apps.classrooms.services.gradebook.ScoreboardService.calculate',
-            return_value=ScoreboardResult(
-                problems=[{'score': 100}],
-                standings=[{'user': {'id': self.student.id}, 'total_score': 55}],
-            ),
-        ):
+        self._coding_submission(coding)
+        with CaptureQueriesContext(connection) as queries:
             mine = self._results(self.student)
-            self.client.force_authenticate(self.owner)
-            gradebook = self.client.get(
-                reverse('classrooms:classroom-gradebook', kwargs={'id': self.classroom.uuid})
-            ).json()['data']
+        submission_reads = [
+            query["sql"] for query in queries
+            if f'FROM "{Submission._meta.db_table}"' in query["sql"]
+        ]
+        self.assertEqual(len(submission_reads), 1)
+        self.assertIn('"user_id"', submission_reads[0].partition(" WHERE ")[2])
+        self.client.force_authenticate(self.owner)
+        gradebook = self.client.get(
+            reverse('classrooms:classroom-gradebook', kwargs={'id': self.classroom.uuid})
+        ).json()['data']
         row = next(s for s in gradebook['students'] if s['user_id'] == self.student.id)
         max_by_id = {c['id']: c['max_score'] for c in gradebook['contests']}
         for contest in (self.paper, coding):

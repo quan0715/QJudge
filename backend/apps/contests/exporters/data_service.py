@@ -4,9 +4,10 @@ Provides a clean interface for querying contest data and calculating statistics.
 """
 from typing import List, Optional, Dict
 
+from django.db.models import Prefetch
 
 from ..models import Contest
-from apps.problems.models import CodingProblem
+from apps.problems.models import CodingProblem, TestCase
 from apps.question_bank.models import ContestQuestionBinding, QuestionAsset
 from apps.question_bank.problem_labels import label_for_contest_problem_order
 from apps.submissions.models import Submission
@@ -23,6 +24,14 @@ from .dto import (
     ProblemStatsDTO,
     DifficultyStatsDTO,
 )
+
+
+def best_submission(submissions: List[SubmissionDTO]) -> Optional[SubmissionDTO]:
+    """Prefer the last accepted submission, then the highest score and latest time."""
+    for submission in reversed(submissions):
+        if submission.status == 'AC':
+            return submission
+    return max(submissions, key=lambda sub: (sub.score, sub.created_at), default=None)
 
 
 class ContestDataService:
@@ -68,7 +77,11 @@ class ContestDataService:
             )
             .select_related('coding_problem', 'coding_problem__question_asset')
             .prefetch_related(
-                'coding_problem__test_cases',
+                Prefetch(
+                    'coding_problem__test_cases',
+                    queryset=TestCase.objects.filter(is_sample=True).order_by('id'),
+                    to_attr='export_sample_cases',
+                ),
                 'coding_problem__tags',
             )
             .order_by('order')
@@ -78,7 +91,7 @@ class ContestDataService:
         for b in bindings:
             if not b.coding_problem:
                 continue
-            label = b.label or label_for_contest_problem_order(b.order)
+            label = self._get_label(b)
             problem_dto = self._format_problem(b.coding_problem, label)
             problem_dto.max_score = b.score or 0
 
@@ -102,52 +115,51 @@ class ContestDataService:
         # The contest services package imports exporters, so import lazily to avoid a cycle.
         from ..services.participation import attempted_participants
 
-        participants = attempted_participants(self.contest).select_related('user')
+        rows = attempted_participants(self.contest).values_list(
+            'user_id', 'user__username', 'user__email', 'user__profile__display_name',
+            'exam_status', 'started_at', 'left_at', named=True,
+        )
+        self._participants_cache = [
+            ParticipantDTO(
+                user_id=row.user_id, username=row.user__username, email=row.user__email,
+                display_name=row.user__profile__display_name or '', exam_status=row.exam_status,
+                started_at=row.started_at, left_at=row.left_at,
+            )
+            for row in rows
+        ]
+        return self._participants_cache
 
-        result = []
-        for p in participants:
-            profile = getattr(p.user, 'profile', None)
-            result.append(ParticipantDTO(
-                user_id=p.user.id,
-                username=p.user.username,
-                email=getattr(p.user, 'email', ''),
-                display_name=getattr(profile, 'display_name', '') or '',
-                exam_status=getattr(p, 'exam_status', ''),
-                started_at=getattr(p, 'started_at', None),
-                left_at=getattr(p, 'left_at', None),
-            ))
+    def _ordered_submissions(self):
+        return Submission.objects.filter(contest=self.contest).order_by('created_at')
 
-        self._participants_cache = result
-        return result
-
-    def get_submissions(self, user_id: Optional[int] = None) -> List[SubmissionDTO]:
+    def get_submissions(self, user_id: Optional[int] = None, *, include_code: bool = True) -> List[SubmissionDTO]:
         """
         Get submissions for the contest.
 
         Args:
             user_id: If provided, filter to this user's submissions only
+            include_code: Fetch source text for reports that display it.
         """
-        queryset = Submission.objects.filter(
-            contest=self.contest,
-        ).select_related('problem', 'user').order_by('created_at')
-
+        queryset = self._ordered_submissions()
         if user_id is not None:
             queryset = queryset.filter(user_id=user_id)
-
-        result = []
-        for sub in queryset:
-            result.append(SubmissionDTO(
-                id=sub.id,
-                user_id=sub.user.id,
-                problem_id=str(sub.problem.id),
-                status=sub.status,
-                score=sub.score or 0,
-                language=sub.language or '',
-                code=sub.code or '',
-                created_at=sub.created_at,
-            ))
-
-        return result
+        fields = ['id', 'user_id', 'problem_id', 'status', 'score', 'language', 'created_at']
+        if include_code:
+            fields.append('code')
+        rows = queryset.values_list(*fields, named=True)
+        return [
+            SubmissionDTO(
+                id=row.id,
+                user_id=row.user_id,
+                problem_id=str(row.problem_id),
+                status=row.status,
+                score=row.score or 0,
+                language=row.language or '',
+                code=(row.code or '') if include_code else '',
+                created_at=row.created_at,
+            )
+            for row in rows
+        ]
 
     def calculate_standings(self, user_id: Optional[int] = None) -> StandingsDTO:
         """
@@ -161,7 +173,9 @@ class ContestDataService:
         """
         contest_problems = self.get_contest_problems()
         participants = self.get_participants()
-        all_submissions = self.get_submissions()
+        score_rows = self._ordered_submissions().values_list(
+            'user_id', 'problem_id', 'status', 'score', 'created_at', named=True,
+        )
 
         # Build stats for each participant
         stats: Dict[int, UserStandingDTO] = {}
@@ -184,9 +198,9 @@ class ContestDataService:
         # Process submissions
         start_time = self.contest.start_time or self.contest.created_at
 
-        for sub in all_submissions:
+        for sub in score_rows:
             uid = sub.user_id
-            pid = sub.problem_id
+            pid = str(sub.problem_id)
 
             if uid not in stats or pid not in stats[uid].problems:
                 continue
@@ -218,7 +232,7 @@ class ContestDataService:
                 stats[uid].total_score += score_diff
             else:
                 p_stat.status = sub.status
-                submission_score = sub.score
+                submission_score = sub.score or 0
                 if submission_score > p_stat.score:
                     score_diff = submission_score - p_stat.score
                     p_stat.score = submission_score
@@ -239,18 +253,20 @@ class ContestDataService:
             standings=standings_list,
         )
 
-    def get_difficulty_stats(self, user_id: int) -> DifficultyStatsDTO:
+    def get_difficulty_stats(self, user_id: int, *, standings: Optional[StandingsDTO] = None) -> DifficultyStatsDTO:
         """
         Calculate difficulty statistics for a user.
 
         Args:
             user_id: User ID to calculate stats for
+            standings: Existing standings for this user in this contest, if available
 
         Returns:
             DifficultyStatsDTO with breakdown by difficulty level
         """
         contest_problems = self.get_contest_problems()
-        standings = self.calculate_standings(user_id)
+        if standings is None:
+            standings = self.calculate_standings(user_id)
         user_stats = standings.user_stats
         user_problems = user_stats.problems if user_stats else {}
 
@@ -292,41 +308,7 @@ class ContestDataService:
             Best SubmissionDTO or None if no submissions
         """
         submissions = self.get_submissions(user_id)
-        problem_submissions = [s for s in submissions if s.problem_id == problem_id]
-
-        if not problem_submissions:
-            return None
-
-        # First, try to find AC submission
-        ac_submissions = [s for s in problem_submissions if s.status == 'AC']
-        if ac_submissions:
-            return ac_submissions[-1]  # Last AC
-
-        # Otherwise, return the submission with highest score
-        return max(problem_submissions, key=lambda s: (s.score, s.created_at))
-
-    def get_user_last_ac_submission(
-        self,
-        user_id: int,
-        problem_id: str
-    ) -> Optional[SubmissionDTO]:
-        """
-        Get the last AC submission for a user on a problem.
-
-        Args:
-            user_id: User ID
-            problem_id: CodingProblem ID
-
-        Returns:
-            Last AC SubmissionDTO or None
-        """
-        submissions = self.get_submissions(user_id)
-        pid = str(problem_id)
-        ac_submissions = [
-            s for s in submissions
-            if s.problem_id == pid and s.status == 'AC'
-        ]
-        return ac_submissions[-1] if ac_submissions else None
+        return best_submission([sub for sub in submissions if sub.problem_id == problem_id])
 
     def _get_label(self, binding) -> str:
         """Return the display label for a contest problem binding (A, B, ...)."""
@@ -361,9 +343,6 @@ class ContestDataService:
             except Exception:
                 pass
 
-        # Get sample test cases
-        sample_cases = problem.test_cases.filter(is_sample=True).order_by('id')
-
         return ProblemDTO(
             id=str(problem.id),
             label=label,
@@ -378,7 +357,7 @@ class ContestDataService:
             difficulty_display=difficulty_display,
             sample_cases=[
                 SampleCaseDTO(input=tc.input_data, output=tc.output_data)
-                for tc in sample_cases
+                for tc in problem.export_sample_cases
             ],
             tags=[tag.name for tag in problem.tags.all()],
             required_keywords=getattr(problem, 'required_keywords', []) or [],

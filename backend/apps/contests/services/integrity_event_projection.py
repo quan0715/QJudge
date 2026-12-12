@@ -1,7 +1,18 @@
 """Project normalized events using their run-scoped frozen registry."""
 
+from datetime import datetime, timezone as datetime_timezone
+
 from apps.contests.integrity.registry import registry_action_is_penalty
 from apps.contests.models import ExamEvent
+
+
+def event_occurred_at(event: ExamEvent) -> datetime:
+    if event.client_occurred_at_ms is not None:
+        return datetime.fromtimestamp(
+            event.client_occurred_at_ms / 1000,
+            tz=datetime_timezone.utc,
+        )
+    return event.created_at
 
 
 def event_phase(event: ExamEvent) -> str:

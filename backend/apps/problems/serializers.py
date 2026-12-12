@@ -131,7 +131,27 @@ class TestRunSerializer(serializers.Serializer):
         return value
 
 
-class ProblemListSerializer(serializers.ModelSerializer):
+class ProblemAssetFieldsMixin:
+    def get_title(self, obj):
+        """Get title from QuestionAsset (source of truth)."""
+        if obj.question_asset_id:
+            try:
+                return obj.question_asset.title or f"Problem {obj.id}"
+            except Exception:
+                pass
+        return getattr(obj, 'title', None) or f"Problem {obj.id}"
+
+    def get_difficulty(self, obj):
+        """Get difficulty from QuestionAsset (source of truth)."""
+        if obj.question_asset_id:
+            try:
+                return (obj.question_asset.payload or {}).get("difficulty", "medium")
+            except Exception:
+                pass
+        return getattr(obj, 'difficulty', 'medium')
+
+
+class ProblemListSerializer(ProblemAssetFieldsMixin, serializers.ModelSerializer):
     """Serializer for problem list (minimal info)."""
     title = serializers.SerializerMethodField()
     difficulty = serializers.SerializerMethodField()
@@ -159,26 +179,8 @@ class ProblemListSerializer(serializers.ModelSerializer):
 
     created_by = serializers.ReadOnlyField(source='created_by.username')
 
-    def get_title(self, obj):
-        """Get title from QuestionAsset (source of truth)."""
-        if obj.question_asset_id:
-            try:
-                return obj.question_asset.title or f"Problem {obj.id}"
-            except Exception:
-                pass
-        return getattr(obj, 'title', None) or f"Problem {obj.id}"
 
-    def get_difficulty(self, obj):
-        """Get difficulty from QuestionAsset (source of truth)."""
-        if obj.question_asset_id:
-            try:
-                return (obj.question_asset.payload or {}).get("difficulty", "medium")
-            except Exception:
-                pass
-        return getattr(obj, 'difficulty', 'medium')
-
-
-class ProblemDetailSerializer(serializers.ModelSerializer):
+class ProblemDetailSerializer(ProblemAssetFieldsMixin, serializers.ModelSerializer):
     """Serializer for problem detail (full info)."""
     title = serializers.SerializerMethodField()
     difficulty = serializers.SerializerMethodField()
@@ -215,24 +217,6 @@ class ProblemDetailSerializer(serializers.ModelSerializer):
             'forbidden_keywords',
             'required_keywords',
         ]
-
-    def get_title(self, obj):
-        """Get title from QuestionAsset (source of truth)."""
-        if obj.question_asset_id:
-            try:
-                return obj.question_asset.title or f"Problem {obj.id}"
-            except Exception:
-                pass
-        return getattr(obj, 'title', None) or f"Problem {obj.id}"
-
-    def get_difficulty(self, obj):
-        """Get difficulty from QuestionAsset (source of truth)."""
-        if obj.question_asset_id:
-            try:
-                return (obj.question_asset.payload or {}).get("difficulty", "medium")
-            except Exception:
-                pass
-        return getattr(obj, 'difficulty', 'medium')
 
     def _get_content_field(self, obj, field_name):
         if not obj.question_asset_id:

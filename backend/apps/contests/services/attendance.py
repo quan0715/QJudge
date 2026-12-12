@@ -182,9 +182,7 @@ def _is_active_credential_fresh(value: Any, *, now=None) -> bool:
 def _is_credential_within_validation_window(value: dict[str, Any], *, now=None) -> bool:
     expires_at = _parse_cached_datetime(value.get("expires_at"))
     if expires_at is None:
-        # Legacy cache entries only live for the token TTL, so accepting them avoids
-        # breaking in-flight projection screens during a deploy.
-        return True
+        return False
     return (now or timezone.now()) <= (
         expires_at + timezone.timedelta(seconds=ATTENDANCE_TOKEN_GRACE_SECONDS)
     )
@@ -290,10 +288,6 @@ def create_attendance_credential(contest: Contest, purpose: str) -> dict[str, st
         return _public_attendance_credential(active)
     previous = active if isinstance(active, dict) else None
     return _generate_new_attendance_credential(contest, purpose, previous)
-
-
-def create_attendance_token(contest: Contest, purpose: str) -> str:
-    return create_attendance_credential(contest, purpose)["token"]
 
 
 def validate_attendance_cache_payload(contest: Contest, purpose: str, value: Any) -> dict[str, Any]:

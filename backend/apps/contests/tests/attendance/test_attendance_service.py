@@ -19,6 +19,14 @@ from apps.contests.services import attendance as svc
 from apps.users.models import User
 
 
+@pytest.mark.parametrize("expiry", [{}, {"expires_at": "invalid"}])
+def test_attendance_credential_requires_valid_expiry(expiry):
+    contest = Contest()
+    payload = {"contest_id": str(contest.id), "purpose": "check_in", **expiry}
+    with pytest.raises(svc.AttendanceValidationError, match="invalid_attendance_token"):
+        svc.validate_attendance_cache_payload(contest, "check_in", payload)
+
+
 def _make_user(username: str, role: str = "student") -> User:
     return User.objects.create_user(
         username=username,

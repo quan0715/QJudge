@@ -111,7 +111,9 @@ class PaperExamReportRenderer(BaseRenderer):
         if self._answers_cache is None:
             from apps.contests.models import ExamAnswer
             participant = self._get_participant()
-            answers = ExamAnswer.objects.filter(participant=participant).select_related('question')
+            answers = ExamAnswer.objects.filter(participant=participant).only(
+                'question_id', 'answer', 'score', 'is_correct', 'feedback',
+            )
             self._answers_cache = {a.question_id: a for a in answers}
         return self._answers_cache
 
@@ -138,6 +140,16 @@ class PaperExamReportRenderer(BaseRenderer):
             f'</div>'
         )
 
+    def _normal_score_display(self, question, answer, effective_max, scoring_ctx):
+        maximum = self._fmt_score(effective_max)
+        item = scoring_ctx.get('items_by_qid', {}).get(question.id)
+        if not item or item['score'] is None:
+            return f'- / {maximum}'
+        scaled = self._fmt_score(item['score'])
+        if scoring_ctx.get('has_redistribute') and effective_max != question.score and answer and answer.score is not None:
+            return f'{self._fmt_score(float(answer.score))}→{scaled} / {maximum}'
+        return f'{scaled} / {maximum}'
+
     def _render_overview_table(self, questions, answers_map, scoring_ctx) -> str:
         """Render a compact per-question overview table."""
         from apps.contests.models import ExamQuestionScorePolicy
@@ -153,8 +165,6 @@ class PaperExamReportRenderer(BaseRenderer):
         redistribute_label = '重配分' if self.is_chinese else 'Redistributed'
 
         effective_max = scoring_ctx.get('effective_max', {})
-        has_redistribute = scoring_ctx.get('has_redistribute', False)
-        items_by_qid = scoring_ctx.get('items_by_qid', {})
 
         rows = []
         from apps.contests.services.paper_question_labels import build_paper_question_labels
@@ -194,20 +204,7 @@ class PaperExamReportRenderer(BaseRenderer):
                     status = {"icon": "★", "status_class": "status-full-marks", "color": "#198038"}
                 else:
                     status = self._get_question_status(q, ans, has_answer, is_graded)
-                    item = items_by_qid.get(q.id)
-                    if item and item['score'] is not None:
-                        scaled = item['score']
-                        eff_str = self._fmt_score(eff_max)
-                        raw_val = float(ans.score) if (ans and ans.score is not None) else None
-                        if has_redistribute and raw_val is not None and eff_max != q.score:
-                            raw_str = self._fmt_score(raw_val)
-                            scaled_str = self._fmt_score(scaled)
-                            score_display = f'{raw_str}→{scaled_str} / {eff_str}'
-                        else:
-                            score_str = self._fmt_score(scaled)
-                            score_display = f'{score_str} / {eff_str}'
-                    else:
-                        score_display = f'- / {self._fmt_score(eff_max)}'
+                    score_display = self._normal_score_display(q, ans, eff_max, scoring_ctx)
                 status_cell = (
                     f'<td class="overview-cell overview-cell-status">'
                     f'<span class="status-text {status["status_class"]}">{status["icon"]}</span></td>'
@@ -276,7 +273,6 @@ class PaperExamReportRenderer(BaseRenderer):
 
         effective_max = scoring_ctx.get('effective_max', {})
         has_redistribute = scoring_ctx.get('has_redistribute', False)
-        items_by_qid = scoring_ctx.get('items_by_qid', {})
         eff_max = effective_max.get(question.id, question.score)
 
         lines = ['<div class="question-block">']
@@ -341,19 +337,7 @@ class PaperExamReportRenderer(BaseRenderer):
                 status = {"icon": "★", "status_class": "status-full-marks", "label": full_marks_label}
             else:
                 status = self._get_question_status(question, answer, has_answer, is_graded)
-                item = items_by_qid.get(question.id)
-                if item and item['score'] is not None:
-                    scaled = item['score']
-                    eff_str = self._fmt_score(eff_max)
-                    raw_val = float(answer.score) if (answer and answer.score is not None) else None
-                    if has_redistribute and raw_val is not None and eff_max != question.score:
-                        raw_str = self._fmt_score(raw_val)
-                        scaled_str = self._fmt_score(scaled)
-                        score_display = f'{raw_str}→{scaled_str} / {eff_str}'
-                    else:
-                        score_display = f'{self._fmt_score(scaled)} / {eff_str}'
-                else:
-                    score_display = f'- / {self._fmt_score(eff_max)}'
+                score_display = self._normal_score_display(question, answer, eff_max, scoring_ctx)
 
             lines.append(
                 f'<span class="question-heading-right">'

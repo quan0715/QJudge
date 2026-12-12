@@ -51,8 +51,6 @@ class PermissionError:
 class ErrorCodes:
     """Constants for permission error codes."""
     CONTEST_DRAFT = 'contest_draft'
-    CONTEST_NOT_STARTED = 'contest_not_started'
-    CONTEST_ENDED = 'contest_ended'
     SCOREBOARD_HIDDEN = 'scoreboard_hidden'
     NOT_PARTICIPANT = 'not_participant'
     EXAM_NOT_SUBMITTED = 'exam_not_submitted'
