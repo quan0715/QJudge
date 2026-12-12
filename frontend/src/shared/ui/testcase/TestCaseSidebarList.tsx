@@ -1,5 +1,5 @@
-import React from "react";
-import { Button } from "@carbon/react";
+import React, { useEffect, useRef } from "react";
+import { Button } from "@/shared/ui/kit";
 import { Add, Locked } from "@carbon/icons-react";
 import type { TestCaseStatus } from "@/core/entities/submission.entity";
 import styles from "./TestCaseSidebarList.module.scss";
@@ -43,39 +43,45 @@ export const TestCaseSidebarList: React.FC<TestCaseSidebarListProps> = ({
   const { sample, custom } = groupedCases;
   const allCases = [...sample, ...custom];
 
-  const renderCaseItem = (c: TestCaseListItem, idx: number, isActive: boolean) => {
-    const isPublic = c.label.toLowerCase().includes("sample") || c.isHidden === false;
+  const items = useRef<HTMLDivElement>(null);
 
-    return (
-      <Button
-        type="button"
-        kind="ghost"
-        size="sm"
-        key={c.id}
-        onClick={() => onSelect(idx)}
-        className={`${styles.item} ${isActive ? styles["item--active"] : ""}`}
-      >
-        {isPublic && <Locked size={16} className={styles.itemIcon} />}
-        <span title={c.label} className={styles.itemLabel}>
-          {c.label}
-        </span>
-      </Button>
-    );
-  };
+  useEffect(() => {
+    const list = items.current;
+    if (!list) return;
+    const reveal = () => {
+      const active = list.children[selectedIndex];
+      if (!active) return;
+      const bounds = list.getBoundingClientRect();
+      const row = active.getBoundingClientRect();
+      if (row.top < bounds.top) list.scrollTop += row.top - bounds.top;
+      else if (row.bottom > bounds.bottom) list.scrollTop += row.bottom - bounds.bottom;
+    };
+    reveal();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(reveal);
+    observer.observe(list);
+    return () => observer.disconnect();
+  }, [selectedIndex]);
 
   return (
     <div className={styles.list}>
-      {allCases.map((c, idx) => renderCaseItem(c, idx, selectedIndex === idx))}
-      
+      <div ref={items} className={styles.items}>
+        {allCases.map((item, index) => (
+          <Button
+            key={item.id}
+            kind="ghost"
+            aria-pressed={selectedIndex === index}
+            onClick={() => onSelect(index)}
+            className={styles.item}
+          >
+            {item.isHidden && <Locked size={14} aria-hidden="true" />}
+            {item.label}
+          </Button>
+        ))}
+      </div>
       {onAdd && (
-        <Button
-          type="button"
-          kind="ghost"
-          size="sm"
-          renderIcon={Add}
-          onClick={onAdd}
-          className={styles.addItem}
-        >
+        <Button kind="ghost" onClick={onAdd} className={styles.addItem}>
+          <Add size={16} aria-hidden="true" />
           {resolvedLabels.addAction}
         </Button>
       )}

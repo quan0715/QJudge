@@ -2,6 +2,14 @@
   "studentWorkspace": {
     "coding": {
       "comparison": "出力の比較",
+      "sampleCase": "サンプル {{index}}",
+      "customCase": "カスタム {{index}}",
+      "duplicateCase": "カスタムケースに複製",
+      "noCases": "テストケースがありません",
+      "inputHint": "テストデータを入力…",
+      "add": "ケースを追加",
+      "remove": "ケースを削除",
+      "cases": "テストケース",
       "copyValue": "{{label}}をコピー",
       "emptyValue": "（空）",
       "hiddenTitle": "非公開テストケース",

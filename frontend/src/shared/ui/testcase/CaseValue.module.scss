@@ -1,0 +1,44 @@
+.notice {
+  margin: 0;
+  font-size: 12px;
+  line-height: 20px;
+  color: var(--qj-text-secondary);
+
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--qj-space-1);
+  padding: 20px 12px;
+  text-align: center;
+  border-top: 1px solid var(--qj-border);
+
+  svg { margin-bottom: 8px; color: var(--qj-text-muted); }
+  h4 { margin: 0; color: var(--qj-text); font: 500 14px/20px var(--qj-font); }
+  p { margin: 0; font: 400 13px/20px var(--qj-font); }
+}
+
+.value {
+  padding: 8px 14px 12px;
+  border-radius: var(--qj-radius-sm);
+  background: var(--qj-canvas);
+
+  > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 28px;
+    color: var(--qj-text-secondary);
+    font-size: 12px;
+    line-height: 18px;
+    margin-bottom: 4px;
+  }
+
+  button[data-size="sm"] { padding: 0; width: 28px; margin-inline-end: -6px; }
+}
+
+.value pre {
+  margin: 0;
+  font: 400 13px/1.6 "IBM Plex Mono", ui-monospace, monospace;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}

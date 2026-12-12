@@ -43,3 +43,29 @@ test("submission previews share the editor preference independently of the site 
   await dialog.getByRole("button", { name: "關閉" }).click();
   await expect(editor).toHaveCSS("background-color", dark);
 });
+
+test("custom cases can be added, tested, duplicated from samples and deleted", async ({ page }) => {
+  await page.goto("/tests/browser/fixtures/student-rail.html");
+  const cases = page.getByRole("tab", { name: "測資" });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const input = page.getByRole("textbox", { name: "輸入", exact: true });
+  const expected = page.getByRole("textbox", { name: "預期輸出" });
+
+  await cases.click();
+  await button("新增測資").click();
+  await expect(input).toBeFocused();
+  await input.fill("8 9");
+  await expected.fill("17");
+  await button("測試").click();
+  await expect(page.getByText("通過 4 / 4", { exact: true })).toBeVisible();
+
+  await cases.click();
+  await button("範例 1").click();
+  await button("複製為自訂測資").click();
+  await expect(input).toHaveValue("5 3");
+  await expect(expected).toHaveValue("8");
+  await button("刪除測資").click();
+  await expect(button("自訂 2")).toHaveCount(0);
+  await expect(input).toHaveValue("8 9");
+  await expect(expected).toHaveValue("17");
+});

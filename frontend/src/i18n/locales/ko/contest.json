@@ -2,6 +2,14 @@
   "studentWorkspace": {
     "coding": {
       "comparison": "출력 비교",
+      "sampleCase": "예제 {{index}}",
+      "customCase": "사용자 {{index}}",
+      "duplicateCase": "사용자 테스트로 복제",
+      "noCases": "테스트 케이스 없음",
+      "inputHint": "테스트 데이터 입력…",
+      "add": "케이스 추가",
+      "remove": "케이스 삭제",
+      "cases": "테스트 케이스",
       "copyValue": "{{label}} 복사",
       "emptyValue": "（비어 있음）",
       "hiddenTitle": "비공개 테스트 케이스",

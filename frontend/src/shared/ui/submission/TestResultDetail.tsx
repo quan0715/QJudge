@@ -1,8 +1,8 @@
 import type React from "react";
 import { useTranslation } from "react-i18next";
-import { Checkmark, Close, Copy, Locked } from "@carbon/icons-react";
-import { useCopyText } from "@/shared/hooks/useCopyText";
-import { Button, Tooltip } from "@/shared/ui/kit";
+import { Close } from "@carbon/icons-react";
+import { CaseValue, HiddenCaseNotice } from "../testcase/CaseValue";
+import { Button } from "@/shared/ui/kit";
 import { SubmissionStatus } from "./SubmissionStatus";
 import { TestResultDiff } from "./TestResultDiff";
 import type { TestResult } from "@/core/entities/submission.entity";
@@ -55,19 +55,15 @@ export const TestResultDetail: React.FC<TestResultDetailProps> = ({
         )}
       </div>
       {isHidden ? (
-        <div className={styles.notice}>
-          <Locked size={24} aria-hidden="true" />
-          <h4>{t("hiddenTitle", "隱藏測資")}</h4>
-          <p>{t("hiddenCase", "此筆測資的輸入與輸出不公開。")}</p>
-        </div>
+        <HiddenCaseNotice />
       ) : (
         <>
           {errorMessage && <pre className={styles.error}>{errorMessage}</pre>}
-          {input != null && <Value label={t("input", "輸入")} value={input} />}
+          {input != null && <CaseValue label={t("input", "輸入")} value={input} />}
           {(expectedOutput != null || output != null) && (
             <div className={styles.outputs}>
-              {expectedOutput != null && <Value label={t("expected", "預期輸出")} value={expectedOutput} />}
-              {output != null && <Value label={t("actual", "你的輸出")} value={output} />}
+              {expectedOutput != null && <CaseValue label={t("expected", "預期輸出")} value={expectedOutput} />}
+              {output != null && <CaseValue label={t("actual", "你的輸出")} value={output} />}
             </div>
           )}
           {diff}
@@ -76,24 +72,5 @@ export const TestResultDetail: React.FC<TestResultDetailProps> = ({
     </div>
   );
 };
-
-function Value({ label, value }: { label: string; value: string }) {
-  const { t } = useTranslation("contest", { keyPrefix: "studentWorkspace.coding" });
-  const { copy, isCopied } = useCopyText();
-  const action = isCopied ? t("history.copied", "已複製") : t("copyValue", "複製{{label}}", { label });
-  return (
-    <div className={styles.value}>
-      <div>
-        <span>{label}</span>
-        {value && <Tooltip label={action}>
-          <Button kind="ghost" size="sm" aria-label={action} onClick={() => copy(value)}>
-            {isCopied ? <Checkmark size={14} /> : <Copy size={14} />}
-          </Button>
-        </Tooltip>}
-      </div>
-      <pre>{value || t("emptyValue", "（空白）")}</pre>
-    </div>
-  );
-}
 
 export default TestResultDetail;

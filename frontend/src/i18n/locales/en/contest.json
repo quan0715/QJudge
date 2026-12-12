@@ -36,6 +36,11 @@
     "resizeOutput": "Resize the test pane",
     "coding": {
       "comparison": "Output comparison",
+      "sampleCase": "Sample {{index}}",
+      "customCase": "Custom {{index}}",
+      "duplicateCase": "Duplicate as custom case",
+      "noCases": "No test cases",
+      "inputHint": "Enter test data…",
       "copyValue": "Copy {{label}}",
       "emptyValue": "(empty)",
       "hiddenTitle": "Hidden test case",

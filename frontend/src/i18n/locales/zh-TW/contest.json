@@ -36,6 +36,11 @@
     "resizeOutput": "調整測試區高度",
     "coding": {
       "comparison": "輸出比較",
+      "sampleCase": "範例 {{index}}",
+      "customCase": "自訂 {{index}}",
+      "duplicateCase": "複製為自訂測資",
+      "noCases": "尚無測資",
+      "inputHint": "輸入測試資料...",
       "copyValue": "複製{{label}}",
       "emptyValue": "（空白）",
       "hiddenTitle": "隱藏測資",
