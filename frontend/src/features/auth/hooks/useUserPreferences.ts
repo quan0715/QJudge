@@ -103,22 +103,22 @@ export const useUserPreferences = (): UseUserPreferencesReturn => {
   );
 
   const updateCache = useCallback((patch: Partial<PreferencesFormState>, initialize = false) => {
-    setPreferences((prev) => {
-      const base = prev ?? globalPreferencesCache;
-      if (!base && !initialize) return prev;
-      const next: PreferencesFormState = {
-        ...(base ?? {
-          preferred_language: contentLanguage,
-          preferred_theme: preference,
-          editor_font_size: 12,
-          editor_tab_size: 4,
-        }),
-        ...patch,
-      };
-      globalPreferencesCache = next;
-      if (initialize && patch.preferred_language !== undefined && user) globalLoadedForUserId = user.id;
-      return next;
-    });
+    // Consumers mount independently. Merge into the latest shared state before
+    // notifying React so a stale component cannot restore unrelated preferences.
+    if (!globalPreferencesCache && !initialize) return;
+    globalPreferencesCache = {
+      ...(globalPreferencesCache ?? {
+        preferred_language: contentLanguage,
+        preferred_theme: preference,
+        editor_font_size: 12,
+        editor_tab_size: 4,
+      }),
+      ...patch,
+    };
+    if (user && (patch.preferred_language !== undefined || patch.preferred_theme !== undefined)) {
+      globalLoadedForUserId = user.id;
+    }
+    setPreferences(globalPreferencesCache);
   }, [contentLanguage, preference, user]);
 
   const syncAuthUserProfile = useCallback(
@@ -151,7 +151,7 @@ export const useUserPreferences = (): UseUserPreferencesReturn => {
 
     // Fast path: reuse cached preferences for this user.
     if (globalLoadedForUserId === user.id && globalPreferencesCache) {
-      applyPreferencesToState(globalPreferencesCache);
+      setPreferences(globalPreferencesCache);
       setLoading(false);
       setError(null);
       return;
@@ -208,12 +208,13 @@ export const useUserPreferences = (): UseUserPreferencesReturn => {
   const updateTheme = useCallback(
     async (newPref: ThemePreference) => {
       // Update ThemeContext (which also persists to localStorage)
+      globalPreferencesMutationEpoch += 1;
+      updateCache({ preferred_theme: newPref }, true);
       setPreference(newPref);
 
       if (user) {
         try {
           await updateUserPreferences({ preferences: { preferred_theme: newPref } });
-          updateCache({ preferred_theme: newPref });
         } catch (err) {
           console.error("Failed to update theme preference:", err);
           throw err;
@@ -234,7 +235,6 @@ export const useUserPreferences = (): UseUserPreferencesReturn => {
       if (user) {
         try {
           await updateUserPreferences({ preferences: { preferred_language: lang } });
-          updateCache({ preferred_language: lang });
         } catch (err) {
           console.error("Failed to update language preference:", err);
           throw err;

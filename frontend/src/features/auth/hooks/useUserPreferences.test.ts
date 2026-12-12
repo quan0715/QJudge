@@ -215,6 +215,32 @@ describe("useUserPreferences", () => {
     } });
   });
 
+  it("keeps the selected theme when another consumer changes language after a failed save", async () => {
+    vi.mocked(useAuth).mockReturnValue({
+      ...useAuth(),
+      user: { id: 1, username: "test", email: "test@test.com", role: "student" },
+    });
+    const { setPreference } = useTheme();
+    const theme = renderHook(() => useUserPreferences());
+    const language = renderHook(() => useUserPreferences());
+    await waitFor(() => expect(language.result.current.preferences?.preferred_theme).toBe("dark"));
+
+    vi.mocked(updatePreferences).mockRejectedValueOnce(new Error("offline"));
+    await act(async () => {
+      await expect(theme.result.current.updateTheme("light")).rejects.toThrow("offline");
+    });
+    await act(async () => {
+      await language.result.current.updateLanguage("en");
+    });
+
+    const remounted = renderHook(() => useUserPreferences());
+    expect(remounted.result.current.preferences).toMatchObject({
+      preferred_theme: "light",
+      preferred_language: "en",
+    });
+    expect(setPreference).toHaveBeenLastCalledWith("light");
+  });
+
   it("should update language preference", async () => {
     const setContentLanguage = vi.fn();
     vi.mocked(useContentLanguage).mockReturnValue({
