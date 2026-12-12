@@ -334,6 +334,29 @@ def get_attendance_required_photo_kinds(contest: Contest) -> list[str]:
     return ATTENDANCE_PHOTO_KIND_BY_POLICY.get(contest.attendance_photo_policy or "room", ["room"])
 
 
+def roster_check_in_states(contest: Contest, user_ids) -> dict:
+    """Resolve entry from check-in evidence in one query for the teacher's room."""
+    if not contest.attendance_check_enabled:
+        return {}
+    required = len(get_attendance_required_photo_kinds(contest))
+    events = ExamEvent.objects.filter(
+        contest=contest, event_type=ATTENDANCE_EVENT_TYPES["check_in"], user_id__in=user_ids,
+    ).order_by().values("pk", "user_id").annotate(
+        uploaded=Count("evidence_frames", filter=Q(
+            evidence_frames__source_module=ExamEvidenceFrame.SourceModule.ATTENDANCE,
+            evidence_frames__status=ExamEvidenceFrame.Status.UPLOADED,
+        )),
+    )
+    states = {}
+    for event in events:
+        uid = event["user_id"]
+        if event["uploaded"] >= required:
+            states[uid] = "confirmed"
+        else:
+            states.setdefault(uid, "pending")
+    return states
+
+
 def _uploaded_evidence_count(event: ExamEvent | None) -> int:
     if event is None:
         return 0

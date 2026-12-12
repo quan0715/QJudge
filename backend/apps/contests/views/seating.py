@@ -45,7 +45,7 @@ class SeatingMixin:
             plan = ExamSeatPlan.objects.filter(contest=contest).first()
             version = plan.version if plan else 0
             if request.method == "GET":
-                grid = plan.grid if plan else [[""] * 6 for _ in range(5)]
+                grid = plan.grid if plan else [["", "", "", None, "", "", ""] for _ in range(5)]
                 return Response({"version": version, "grid": grid})
             payload = SeatPlanSerializer(data=request.data, context={"contest": contest})
             payload.is_valid(raise_exception=True)

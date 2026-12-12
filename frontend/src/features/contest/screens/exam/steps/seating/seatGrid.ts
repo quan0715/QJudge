@@ -16,3 +16,21 @@ export function assignSeat(grid: SeatGrid, row: number, column: number, value: s
     return value && seat === value ? "" : seat;
   }));
 }
+
+export type LaneAxis = "row" | "column";
+
+// A complete line of empty floor forms a passage between two desk blocks.
+// Insertion shifts existing desks and their occupants together.
+export function changeLane(grid: SeatGrid, axis: LaneAxis, index: number, remove = false): SeatGrid {
+  const lines = axis === "row" ? grid : grid[0].map((_, c) => grid.map(row => row[c]));
+  if (index < 0 || index >= lines.length) return grid;
+  const next = lines.slice();
+  if (remove) {
+    if (lines.length === 1 || lines[index].some(cell => cell !== null)) return grid;
+    next.splice(index, 1);
+  } else {
+    if (lines.length >= 40) return grid;
+    next.splice(index + 1, 0, Array(lines[0].length).fill(null));
+  }
+  return axis === "row" ? next : next[0].map((_, r) => next.map(line => line[r]));
+}

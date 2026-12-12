@@ -29,3 +29,28 @@ def test_seating_setting_and_manager_chart_lifecycle():
     api.force_authenticate(student)
     assert api.get(chart).status_code in (403, 404)
     assert api.put(chart, payload, format="json").status_code in (403, 404)
+
+
+@pytest.mark.django_db
+def test_room_roster_distinguishes_pending_check_in_from_confirmed_entry():
+    from apps.contests.models import ExamEvent, ExamEvidenceFrame
+
+    owner = User.objects.create_user(username="proctor", email="proctor@example.org", role="teacher")
+    student = User.objects.create_user(username="candidate", email="candidate@example.org")
+    contest = create_contest_in_classroom(owner=owner, students=[student], seating_enabled=True,
+                                          attendance_check_enabled=True, attendance_photo_policy="room_and_selfie")
+    api = APIClient()
+    api.force_authenticate(owner)
+    def check_in_state():
+        return api.get(f"/api/v1/contests/{contest.id}/participants/").data[0]["check_in_state"]
+
+    assert check_in_state() == "missing"
+    event = ExamEvent.objects.create(contest=contest, user=student, event_type="attendance_check_in")
+    assert check_in_state() == "pending"
+    for n in range(2):
+        ExamEvidenceFrame.objects.create(contest=contest, user=student, exam_event=event,
+            source_module=ExamEvidenceFrame.SourceModule.ATTENDANCE, status=ExamEvidenceFrame.Status.UPLOADED,
+            object_key=f"room-{n}.webp", client_captured_at_ms=n + 1)
+        assert check_in_state() == ("pending" if n == 0 else "confirmed")
+    ExamEvent.objects.create(contest=contest, user=student, event_type="attendance_check_in")
+    assert check_in_state() == "confirmed"

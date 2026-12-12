@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { assignSeat, fillVacancies } from "./seatGrid";
+import { assignSeat, changeLane, fillVacancies } from "./seatGrid";
 
 it("preserves aisles and manual assignments when capacity is insufficient", () => {
   const grid = [["", null, "a"]];
@@ -11,4 +11,13 @@ it("preserves aisles and manual assignments when capacity is insufficient", () =
 
 it("moves a student without leaving a duplicate assignment", () => {
   expect(assignSeat([["a", "b"]], 0, 1, "a")).toEqual([["", "a"]]);
+});
+
+it("inserts crossing aisles and closes them without moving students out of their desks", () => {
+  const seats = [["a", "b"], ["c", ""]];
+  const withColumn = changeLane(seats, "column", 0);
+  const crossed = changeLane(withColumn, "row", 0);
+  expect(crossed).toEqual([["a", null, "b"], [null, null, null], ["c", null, ""]]);
+  expect(changeLane(crossed, "row", 0, true)).toBe(crossed);
+  expect(changeLane(changeLane(crossed, "row", 1, true), "column", 1, true)).toEqual(seats);
 });

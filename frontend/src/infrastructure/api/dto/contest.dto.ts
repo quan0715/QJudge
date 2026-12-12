@@ -175,6 +175,7 @@ export interface ContestOverviewMetricsDto {
 }
 
 export interface ContestParticipantDto {
+  check_in_state?: "missing" | "pending" | "confirmed" | "not_required";
   user_id?: number | string;
   username?: string;
   user?: {

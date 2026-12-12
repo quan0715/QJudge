@@ -75,6 +75,8 @@ const sameParticipantSnapshot = (
     if (
       a.userId !== b.userId ||
       a.examStatus !== b.examStatus ||
+      a.checkInState !== b.checkInState ||
+      a.displayName !== b.displayName ||
       a.connectionStatus !== b.connectionStatus ||
       a.liveMonitoringOnline !== b.liveMonitoringOnline ||
       a.liveMonitoringStatus !== b.liveMonitoringStatus ||

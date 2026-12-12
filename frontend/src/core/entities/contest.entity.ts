@@ -73,6 +73,7 @@ export interface ContestParticipant {
   liveMonitoringStatus?: "available" | "unavailable" | "unknown";
   score: number;
   joinedAt: string;
+  checkInState?: "missing" | "pending" | "confirmed" | "not_required";
   // Primary state field
   examStatus: ExamStatusType;
   // Legacy fields removed

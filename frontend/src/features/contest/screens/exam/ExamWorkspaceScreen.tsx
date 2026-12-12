@@ -47,7 +47,7 @@ function Workspace({ contest, classroomId, section }: { contest: ContestDetail; 
   const navigate = useNavigate();
   const { t } = useTranslation("contest");
   const { participants, participantsLoaded, participantsStale, refreshParticipants, initialLoading } = useContestAdmin();
-  useAdminParticipantsPolling(contest);
+  useAdminParticipantsPolling(contest, 10000, !!contest.seatingEnabled && step === "proctor" && params.get("view") === "seating");
   const [now, setNow] = useState(Date.now);
   const start = Date.parse(contest.startTime);
   const end = Date.parse(contest.endTime);

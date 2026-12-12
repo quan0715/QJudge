@@ -956,6 +956,7 @@ class ContestParticipantSerializer(serializers.ModelSerializer):
     connection_status = serializers.SerializerMethodField()
     last_checkpoint_at = serializers.SerializerMethodField()
     live_monitoring_online = serializers.SerializerMethodField()
+    check_in_state = serializers.CharField(read_only=True)
     live_monitoring_sources = serializers.SerializerMethodField()
     live_monitoring_status = serializers.SerializerMethodField()
     
@@ -963,7 +964,7 @@ class ContestParticipantSerializer(serializers.ModelSerializer):
         model = ContestParticipant
         fields = [
             'user_id', 'username', 'user', 'total_score',
-            'joined_at', 'exam_status',
+            'joined_at', 'exam_status', 'check_in_state',
             'lock_reason', 'violation_count', 'submit_reason',
             'display_name', 'account_role', 'auth_provider',
             'connection_status', 'last_checkpoint_at', 'live_monitoring_online', 'live_monitoring_sources',
