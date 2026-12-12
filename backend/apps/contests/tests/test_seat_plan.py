@@ -108,3 +108,70 @@ def test_projected_room_only_exposes_display_names_and_seat_layout():
     api.force_authenticate(owner)
     assert api.patch(root, {"seating_enabled": False}, format="json").status_code == 200
     assert api.get(f"{root}seat-projection/").status_code == 404
+
+
+@pytest.mark.django_db
+def test_candidate_can_locate_only_their_own_seat_before_starting():
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from apps.contests.models import ExamSeatPlan, ExamStatus
+
+    owner = User.objects.create_user(username="teacher", email="owner@example.org", role="teacher")
+    me, other, waiting, outsider = [
+        User.objects.create_user(username=name, email=f"{name}@example.org")
+        for name in ("me", "other", "waiting", "outsider")
+    ]
+    contest = create_contest_in_classroom(
+        owner=owner, students=[me, other, waiting], seating_enabled=True, status="published",
+        start_time=timezone.now() + timedelta(hours=1), end_time=timezone.now() + timedelta(hours=2),
+    )
+    root = f"/api/v1/contests/{contest.pk}/"
+    url = root + "my-seat/"
+    api = APIClient()
+    assert api.get(url).status_code in (401, 403, 404)
+    api.force_authenticate(outsider)
+    assert api.get(url).status_code in (403, 404)
+    api.force_authenticate(me)
+    assert api.get(url).data == {"seat": None}
+    doors = {"front": "left", "rear": "none"}
+    plan = ExamSeatPlan.objects.create(
+        contest=contest, version=1, doors=doors,
+        grid=[[str(other.pk), None, False], [0, None, str(me.pk)]],
+    )
+    result = api.get(url, {"user_id": other.pk})
+    assert result.status_code == 200
+    assert "no-store" in result["Cache-Control"]
+    assert result.json() == {"seat": {
+        "row": 2, "column": 3, "doors": doors, "grid": [["", None, False], [0, None, ""]],
+    }}
+    assert result.json()["seat"]["grid"][0][2] is False
+    assert type(result.json()["seat"]["grid"][1][0]) is int
+    assert not contest.registrations.exists()
+    contest.registrations.create(user=me, exam_status=ExamStatus.NOT_STARTED)
+    assert api.get(url).json() == result.json()
+    api.force_authenticate(waiting)
+    assert api.get(url).data == {"seat": None}
+    api.force_authenticate(other)
+    assert api.get(url).data["seat"]["column"] == 1
+    plan.grid = [["", str(other.pk)]]
+    plan.save()
+    assert api.get(url).data["seat"]["column"] == 2
+    assert api.put(url, {}, format="json").status_code == 405
+    contest.registrations.create(user=other, exam_status=ExamStatus.IN_PROGRESS)
+    assert api.get(url).status_code == 404
+    api.force_authenticate(me)
+    assert api.get(url).data == {"seat": None}
+    contest.seating_enabled = False
+    contest.save()
+    assert api.get(url).status_code == 404
+    contest.seating_enabled = True
+    contest.results_published = True
+    contest.save()
+    assert api.get(url).status_code == 404
+    contest.results_published = False
+    contest.start_time = timezone.now() - timedelta(hours=2)
+    contest.end_time = timezone.now() - timedelta(hours=1)
+    contest.save()
+    assert api.get(url).status_code == 404

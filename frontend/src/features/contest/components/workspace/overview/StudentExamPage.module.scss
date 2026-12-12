@@ -1,10 +1,58 @@
-/* A page outside answering time: the top bar, the title, then full-width sections in one scrolling column. */
+/* The exam and report each scroll as a single page. */
 .page {
   height: 100dvh;
   overflow-y: auto;
   background: var(--qj-surface);
   color: var(--qj-text);
   scroll-padding-top: calc(var(--qj-bar) + var(--qj-space-4));
+}
+
+/* Keep the wordmark after longer content and at the bottom of short pages. */
+.page[data-home] {
+  display: flex;
+  flex-direction: column;
+  scroll-padding-top: var(--qj-space-4);
+
+  .main {
+    flex: none;
+    padding-bottom: var(--qj-space-6);
+  }
+}
+
+.course {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--qj-space-2);
+  font-size: 15px;
+  line-height: 22px;
+  overflow-wrap: anywhere;
+  color: var(--qj-text-secondary);
+  text-decoration: none;
+
+  svg { flex: none; }
+
+  &:hover, &:focus-visible {
+    color: var(--qj-brand);
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+  }
+
+  &:focus-visible { outline: 2px solid var(--qj-focus); outline-offset: 2px; }
+}
+
+.examName {
+  font-weight: 500;
+}
+
+.poweredBy {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--qj-space-2);
+  margin-top: auto;
+  padding: var(--qj-space-4) 0 var(--qj-space-5);
+  color: var(--qj-text-secondary);
+  font-size: 12px;
 }
 
 .bar {
@@ -75,10 +123,20 @@
   }
 }
 
-.meta {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--qj-space-3);
+.description {
+  margin-top: var(--qj-space-3);
+  padding-bottom: var(--qj-space-4);
+  overflow-wrap: anywhere;
+  min-width: 0;
+
+  .copy p {
+    color: var(--qj-text-secondary);
+    font-size: 15px;
+    line-height: 1.6;
+    margin-block: 0 var(--qj-space-2);
+  }
+
+  .copy > :last-child { margin-bottom: 0; }
 }
 
 /* The same column as the page header above it. */
@@ -111,82 +169,172 @@
   line-height: 26px;
 }
 
-/* The dashboard card outside answering time: a bar with the open row's name, then that row's content. */
-
-/* Every card stacks full-width bands, so the width carries content rather than gutters. */
 .stack {
+  --aside-width: min(384px, 40cqw);
+  --column-gap: clamp(20px, 3cqw, 32px);
   display: flex;
   flex-direction: column;
   gap: var(--qj-space-6);
   min-width: 0;
 }
 
-/* A row of large figures that leads the card, split by hairlines. */
-.lead,
-.schedule {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+.scheduleBar {
+  display: flex;
+  align-items: center;
+  gap: var(--qj-space-3) 0;
+  padding-block: var(--qj-space-4);
+  border-block: 1px solid var(--qj-border);
+  font-size: 15px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+
+.schedule, .countdown {
+  display: flex;
+  align-items: center;
   margin: 0;
-  border-top: 1px solid var(--qj-border);
-  border-bottom: 1px solid var(--qj-border);
+
+  dt {
+    display: flex;
+    align-items: center;
+    gap: var(--qj-space-2);
+    color: var(--qj-text-secondary);
+    font-size: 14px;
+  }
+
+  dd { margin: 0; }
+}
+
+.schedule {
+  flex: 1;
+  min-width: 0;
+  min-height: 32px;
+
+  @container exam-page (width > 820px) {
+    .scheduleBar:has(.countdown) & {
+      display: grid;
+      grid-template-columns: minmax(15.5rem, 44fr) 32fr 24fr;
+      &[data-multiday] { grid-template-columns: 37fr 41fr 22fr; }
+    }
+  }
 
   > div {
     display: flex;
-    flex-direction: column;
+    flex: 1 1 auto;
+    align-items: center;
     gap: var(--qj-space-2);
-    min-width: 0;
-    padding: var(--qj-space-4) var(--qj-space-5) var(--qj-space-5) 0;
   }
 
   > div + div {
-    padding-inline-start: var(--qj-space-5);
-    border-inline-start: 1px solid var(--qj-border);
+    padding-inline-start: var(--column-gap);
+    border-inline-start: 1px solid var(--qj-border-strong);
   }
 
-  dt {
-    color: var(--qj-text-muted);
-    font-size: 13px;
-  }
+  dt { white-space: nowrap; }
+  dd { text-wrap: balance; }
+}
 
-  dd {
-    margin: 0;
+.entry {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--qj-space-3);
+  white-space: nowrap;
+  padding-inline-start: var(--column-gap);
+  border-inline-start: 1px solid var(--qj-border-strong);
+
+  &:has(.countdown) {
+    box-sizing: border-box;
+    flex: 0 0 calc(var(--aside-width) + var(--column-gap));
   }
 }
 
-@container exam-page (max-width: 760px) {
-  .schedule[data-individual] {
-    grid-template-columns: 1fr;
+.countdown {
+  gap: var(--qj-space-2);
 
-    > div {
-      flex-direction: row;
-      align-items: baseline;
-      justify-content: space-between;
-      padding: var(--qj-space-3) 0;
-      border-inline-start: 0;
-    }
+  &:not(:last-child) {
+    padding-inline-end: var(--qj-space-5);
+    border-inline-end: 1px solid var(--qj-border-strong);
+  }
 
-    dd {
-      font-size: 18px;
-      text-align: end;
-    }
+  dd { font: 400 22px/1.25 var(--qj-font-numeral); }
+
+  time span { font-size: 15px; }
+}
+
+@container exam-page (820px < width <= 940px) {
+  .entry:has(.countdown) { flex-basis: 36cqw; }
+}
+
+@container exam-page (width <= 940px) {
+  .scheduleBar {
+    --column-gap: var(--qj-space-4);
+    .entry { gap: var(--qj-space-1); }
+    .countdown:not(:last-child) { padding-inline-end: var(--qj-space-4); }
   }
 }
 
-.schedule dd {
-  color: var(--qj-text);
-  font-size: 26px;
-  font-weight: 300;
-  letter-spacing: -0.01em;
-  line-height: 1.25;
-  font-variant-numeric: tabular-nums;
+@container exam-page (width <= 820px) {
+  .scheduleBar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .schedule {
+    flex-wrap: wrap;
+    gap: var(--qj-space-2) var(--qj-space-4);
+    > div + div { padding: 0; border: 0; }
+  }
+
+  .entry {
+    padding: 0;
+    border: 0;
+    flex-wrap: wrap;
+    &:has(.countdown) { flex-basis: auto; }
+    .countdown { margin-inline-end: auto; }
+  }
+}
+
+.lockNotice {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: var(--qj-space-2) var(--qj-space-5);
+  padding-bottom: var(--qj-space-5);
+  border-bottom: 1px solid var(--qj-border);
+  font-size: 15px;
+  line-height: 24px;
+
+  > [data-status-tone] {
+    font: inherit;
+    font-weight: 500;
+    color: var(--qj-text);
+  }
+
+  > div { flex: 1 1 360px; min-width: 0; }
+  p { margin: 0; overflow-wrap: anywhere; }
+  p + p { margin-top: var(--qj-space-1); color: var(--qj-text-secondary); }
+}
+
+.lockReason {
+  white-space: pre-wrap;
+  > span { margin-inline-end: var(--qj-space-3); color: var(--qj-text-secondary); }
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
 .heading {
   margin: 0 0 var(--qj-space-3);
-  color: var(--qj-text-muted);
-  font-size: 12px;
-  font-weight: 400;
-  letter-spacing: 0.02em;
+  color: var(--qj-text);
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 24px;
 }
 
 .empty,
@@ -204,12 +352,20 @@
 }
 
 .prose {
-  color: var(--qj-text);
-  font-size: 15px;
-  line-height: 1.75;
+  min-width: 0;
+  overflow-wrap: anywhere;
 
-  > * + .heading {
-    margin-top: var(--qj-space-5);
+  .heading { margin-bottom: var(--qj-space-4); }
+
+  .copy {
+    p, li {
+      font-size: 15px;
+      line-height: 1.75;
+    }
+    > :last-child { margin-bottom: 0; }
+    > ol, > ul { padding-inline-start: 1.5em; }
+    li + li { margin-block-start: var(--qj-space-2); }
+    li::marker { color: var(--qj-text-secondary); }
   }
 
   pre {
@@ -224,55 +380,109 @@
   gap: var(--qj-space-6);
   align-items: start;
 
-  &[data-notes] {
-    grid-template-columns: minmax(0, 1fr) minmax(260px, 340px);
+  @container exam-page (width > 760px) {
+    &:has(> .infoAside:not(:empty)) {
+      grid-template-columns: minmax(0, 1fr) calc(var(--aside-width) + var(--column-gap));
+      gap: var(--column-gap);
+
+      .infoAside {
+        align-self: stretch;
+        align-content: flex-start;
+        padding-inline-start: var(--column-gap);
+        border-inline-start: 1px solid var(--qj-border);
+      }
+    }
   }
 
-  @container exam-page (max-width: 760px) {
-    &[data-notes] {
-      grid-template-columns: minmax(0, 1fr);
+  @container exam-page (width <= 760px) {
+    .infoAside:not(:empty) {
+      padding-top: var(--qj-space-5);
+      border-top: 1px solid var(--qj-border);
     }
   }
 }
 
+.instructions {
+  min-width: 0;
+  container: instructions / inline-size;
+
+  section + .prose {
+    margin-top: var(--qj-space-5);
+    padding-top: var(--qj-space-5);
+    border-top: 1px solid var(--qj-border);
+  }
+}
+
 .infoAside {
+  &:empty { display: none; }
+
   display: flex;
+  align-items: flex-start;
   flex-wrap: wrap;
-  gap: var(--qj-space-6);
+  gap: var(--qj-space-5);
 
   > section {
     flex: 1 1 260px;
     min-width: 0;
   }
 
-  > .admission {
-    flex: none;
-  }
+  > .admission { flex: none; }
+}
+
+.factsHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--qj-space-3);
+  margin-bottom: var(--qj-space-4);
+
+  .heading { margin: 0; }
 }
 
 .facts {
   display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: var(--qj-space-4) 0;
   margin: 0;
-  border-top: 1px solid var(--qj-border);
 
-  > div {
-    display: grid;
-    grid-template-columns: 96px minmax(0, 1fr);
-    gap: var(--qj-space-3);
-    padding: 10px 0;
-    border-bottom: 1px solid var(--qj-border);
+  > div + div {
+    border-inline-start: 1px solid var(--qj-border);
+    padding-inline-start: var(--qj-space-4);
   }
 
-  dt {
-    color: var(--qj-text-muted);
-    font-size: 13px;
-  }
-
+  dt { font-size: 13px; color: var(--qj-text-secondary); }
   dd {
-    margin: 0;
-    color: var(--qj-text);
-    font-size: 14px;
-    font-variant-numeric: tabular-nums;
+    display: flex;
+    align-items: center;
+    margin: var(--qj-space-2) 0 0;
+
+    > span {
+      color: var(--qj-text);
+      font-size: 14px;
+      line-height: 18px;
+      white-space: normal;
+    }
+  }
+
+  @container instructions (width < 480px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    > div:nth-child(odd) {
+      border: 0;
+      padding: 0;
+    }
+  }
+}
+
+@media (max-height: 820px) {
+  .main:has(.infoGrid) {
+    margin-top: var(--qj-space-4);
+    padding-bottom: var(--qj-space-4);
+    > .stack { gap: var(--qj-space-5); }
+    .infoAside { gap: var(--qj-space-4); }
+    .factsHeader { margin-bottom: var(--qj-space-3); }
+    .facts { row-gap: var(--qj-space-2); }
+    .scheduleBar { padding-block: var(--qj-space-3); }
   }
 }
 

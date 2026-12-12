@@ -1,6 +1,7 @@
 from math import ceil, sqrt
 
 from django.db import transaction
+from django.utils import timezone
 from drf_spectacular.utils import extend_schema, extend_schema_field
 from rest_framework import serializers
 from rest_framework.decorators import action
@@ -8,7 +9,7 @@ from rest_framework.response import Response
 
 from apps.users.models import UserProfile
 
-from ..models import Contest, ExamSeatPlan
+from ..models import Contest, ExamSeatPlan, ExamStatus
 from ..permissions import IsContestOwnerOrAdmin
 from ..services.participation import roster_user_ids
 
@@ -58,6 +59,19 @@ class SeatDoorsSerializer(serializers.Serializer):
     # Sides are relative to a student facing the board.
     front = serializers.ChoiceField(choices=("left", "right", "none"))
     rear = serializers.ChoiceField(choices=("left", "right", "none"))
+
+
+class MySeatSerializer(serializers.Serializer):
+    row = serializers.IntegerField(min_value=1)
+    column = serializers.IntegerField(min_value=1)
+    doors = SeatDoorsSerializer(required=False)
+    grid = serializers.ListField(child=serializers.ListField(
+        child=SeatCellField(allow_null=True, allow_blank=True, max_length=0),
+    ))
+
+
+class MySeatResponseSerializer(serializers.Serializer):
+    seat = MySeatSerializer(allow_null=True)
 
 
 class SeatPlanSerializer(serializers.Serializer):
@@ -111,6 +125,36 @@ class SeatingMixin:
             )
             return Response({"grid": grid, "version": version + 1, **({"doors": doors} if doors else {})})
 
+    @extend_schema(responses=MySeatResponseSerializer)
+    @action(detail=True, methods=["get"], url_path="my-seat")
+    def my_seat(self, request, pk=None):
+        """ContestAccessPolicy checks classroom membership even before check-in."""
+        contest = self.get_object()
+        if (
+            not contest.seating_enabled
+            or contest.status != "published"
+            or contest.results_published
+            or (contest.end_time and timezone.now() >= contest.end_time)
+            or contest.registrations.filter(user=request.user).exclude(
+                exam_status=ExamStatus.NOT_STARTED, started_at__isnull=True,
+            ).exists()
+        ):
+            return Response(status=404)
+
+        plan = ExamSeatPlan.objects.filter(contest=contest).first()
+        seat = None
+        uid = str(request.user.pk)
+        if plan:
+            for row, line in enumerate(plan.grid, start=1):
+                if uid in line:
+                    # Occupied and vacant desks must be indistinguishable on the wire.
+                    seat = {
+                        "row": row, "column": line.index(uid) + 1,
+                        "grid": [["" if isinstance(cell, str) else cell for cell in cells] for cells in plan.grid],
+                        **({"doors": plan.doors} if plan.doors else {}),
+                    }
+                    break
+        return Response({"seat": seat}, headers={"Cache-Control": "private, no-store"})
 
     @extend_schema(responses=SeatPlanSerializer)
     @action(detail=True, methods=["get"], url_path="seat-projection",

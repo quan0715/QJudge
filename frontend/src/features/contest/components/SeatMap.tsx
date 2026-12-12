@@ -9,6 +9,7 @@ type Props = {
   doors?: SeatDoors;
   grid: SeatGrid;
   projection?: boolean;
+  compact?: boolean;
   reverse?: boolean;
   zoom?: boolean;
   renderRuler?: (axis: "row" | "column", index: number, aisle: boolean) => ReactNode;
@@ -34,7 +35,7 @@ export function DeskSymbol({ blocked = false }: { blocked?: boolean }) {
 }
 
 /** Only the geometry is shared. The public projection receives display names only. */
-export default function SeatMap({ grid, tracks = seatTracks(grid), doors = defaultDoors, projection, reverse, zoom, renderRuler, matrixProps, children }: Props) {
+export default function SeatMap({ grid, tracks = seatTracks(grid), doors = defaultDoors, projection, compact, reverse, zoom, renderRuler, matrixProps, children }: Props) {
   const { t } = useTranslation("contest");
   const dimensions = { "--columns": tracks.columns.total, "--rows": tracks.rows.total } as CSSProperties;
   const ruler = (axis: "row" | "column", index: number, aisle: boolean) => {
@@ -65,7 +66,7 @@ export default function SeatMap({ grid, tracks = seatTracks(grid), doors = defau
   };
   return (
     <div className={styles.viewport} tabIndex={0} aria-label={t("seating.room")}
-      data-projection={projection} data-zoom={zoom} data-reverse={reverse} data-painting={Boolean(renderRuler)}>
+      data-compact={compact} data-projection={projection} data-zoom={zoom} data-reverse={reverse} data-painting={Boolean(renderRuler)}>
       <div className={styles.floor} style={dimensions}>
         {wall(reverse ? "rear" : "front")}
         <div {...matrixProps} className={styles.matrix}

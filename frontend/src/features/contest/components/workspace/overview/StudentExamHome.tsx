@@ -2,15 +2,17 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowRight } from "@carbon/icons-react";
+import { ArrowRight, Download } from "@carbon/icons-react";
 import type { ContestDetail } from "@/core/entities/contest.entity";
 import { useAuth } from "@/features/auth/contexts/AuthContext";
 import { Button } from "@/shared/ui/kit";
+import MarkdownRenderer from "@/shared/ui/markdown/MarkdownRenderer";
+import styles from "./StudentExamPage.module.scss";
+import { getClassroom } from "@/infrastructure/api/repositories/classroom.repository";
 import { getContestAnnouncements } from "@/infrastructure/api/repositories";
 import { getClassroomContestReportPath } from "../../../domain/contestRoutePolicy";
 import { canOpenStudentReport, resolveContestStudentStatus } from "../../../domain/studentExamStatus";
 import { resolveStudentPrimaryAction, type StudentPrimaryAction } from "../../studentDashboard/studentDashboardState";
-import { ExamClock } from "../StudentExamSidebar";
 import { StudentExamFrame, StudentExamSection } from "./StudentExamFrame";
 import { OverviewInfo } from "./OverviewInfo";
 import { OverviewAnnouncements } from "./OverviewAnnouncements";
@@ -42,6 +44,16 @@ export function StudentExamHome({
   const { classroomId } = useParams();
   const data = useStudentOverviewData(contest, onRefreshContest);
   const { user } = useAuth();
+  const { data: courseName } = useQuery({
+    queryKey: ["examCourse", classroomId, user?.id],
+    enabled: Boolean(classroomId && user?.id),
+    queryFn: async () => {
+      const course = classroomId && await getClassroom(classroomId);
+      return course ? course.name : "";
+    },
+    staleTime: 60_000,
+    retry: false,
+  });
   const { data: announcements = [] } = useQuery({
     queryKey: ["examWorkspaceAnnouncements", contest.id, user?.id],
     queryFn: () => getContestAnnouncements(contest.id),
@@ -57,14 +69,13 @@ export function StudentExamHome({
     else onStartExam?.();
   };
 
-  let actions = null;
+  let scheduleAction = null;
   if (canOpenStudentReport(contest) && classroomId) {
-    actions = (
-      <Button kind="primary" onClick={() => navigate(getClassroomContestReportPath(classroomId, contest.id))}>
-        {t("studentWorkspace.page.openReport", "查看成績報告")}
-        <ArrowRight size={16} aria-hidden="true" />
-      </Button>
-    );
+    scheduleAction = {
+      label: t("studentWorkspace.page.openReport", "查看成績報告"),
+      onClick: () => navigate(getClassroomContestReportPath(classroomId, contest.id)),
+      Icon: ArrowRight,
+    };
   } else if (action.kind !== "none" && action.kind !== "handIn") {
     const [key, fallback] =
       action.kind === "attendance"
@@ -72,27 +83,37 @@ export function StudentExamHome({
           ? (["studentDashboard.attendance.checkIn", "前往簽到"] as const)
           : (["studentDashboard.attendance.checkOut", "前往簽退"] as const)
         : ENTRY[action.kind];
-    actions = (
-      <Button kind="primary" onClick={() => run(action)}>
-        {t(key, fallback)}
-        <ArrowRight size={16} aria-hidden="true" />
-      </Button>
-    );
+    scheduleAction = { label: t(key, fallback), onClick: () => run(action), Icon: ArrowRight };
   } else if (!contest.individualDurationMinutes && data.participant && contest.examStatus === "submitted") {
-    actions = <Button onClick={() => setProofOpen(true)}>{t("studentWorkspace.overview.downloadProof", "下載交卷證明")}</Button>;
+    scheduleAction = {
+      label: t("studentWorkspace.overview.downloadProof", "下載交卷證明"),
+      onClick: () => setProofOpen(true),
+      Icon: Download,
+    };
   }
 
-  const waiting = contest.individualDurationMinutes && !contest.startedAt && !contest.deadlineAt;
-  const clock =
-    !waiting && status === "upcoming"
-      ? { label: t("studentWorkspace.page.startsIn", "距離開考"), node: <ExamClock contest={contest} preview={false} variant="overview" /> }
-      : !waiting && status === "running"
-        ? { label: t("studentWorkspace.page.timeLeft", "剩餘時間"), node: <ExamClock contest={contest} preview={false} variant="overview" /> }
-        : undefined;
-
   return (
-    <StudentExamFrame contest={contest} status={status} actions={actions}>
-      <OverviewInfo contest={contest} participant={data.participant} clock={clock} />
+    <StudentExamFrame
+      contest={contest}
+      courseName={courseName}
+      meta={contest.description?.trim() ? (
+        <div className={styles.description}>
+          <MarkdownRenderer enableMath className={styles.copy}>{contest.description}</MarkdownRenderer>
+        </div>
+      ) : undefined}
+    >
+      <OverviewInfo
+        contest={contest}
+        status={status}
+        participant={data.participant}
+        action={scheduleAction && (
+          <Button kind="text" onClick={scheduleAction.onClick}>
+            {scheduleAction.label}
+            <scheduleAction.Icon size={16} aria-hidden="true" />
+          </Button>
+        )}
+        preparing={(status === "upcoming" || status === "running") && !data.hasAnswerRecord}
+      />
       {announcements.length > 0 && (
         <StudentExamSection id="announcements" title={t("studentWorkspace.overview.sections.announcements", "公告")}>
           <OverviewAnnouncements announcements={announcements} />

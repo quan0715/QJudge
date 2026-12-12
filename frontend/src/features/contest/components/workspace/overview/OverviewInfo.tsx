@@ -1,11 +1,18 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { Calendar, Code, Document, Locked, Maximize, Screen, Time, Timer, Unlocked, Video, VideoOff } from "@carbon/icons-react";
+import { StatusIndicator } from "@/shared/ui/kit";
+import { getExamLockReason } from "../../../constants/eventTaxonomy";
+import type { StudentExamStatus } from "../../../domain/studentExamStatus";
+import { StudentExamStatusLabel } from "../../StudentExamStatusLabel";
 import { QRCodeSVG } from "@rc-component/qrcode";
 import type { ContestDetail } from "@/core/entities/contest.entity";
 import MarkdownRenderer from "@/shared/ui/markdown/MarkdownRenderer";
 import { useAuth } from "@/features/auth/contexts/AuthContext";
 import { buildStudentLocatorQrValue } from "../../../attendance/attendanceQr";
 import { candidateEnd } from "../../../domain/individualTiming";
+import { ExamClock } from "../StudentExamSidebar";
+import StudentSeat from "./StudentSeat";
 import styles from "./StudentExamPage.module.scss";
 
 const DATE: Intl.DateTimeFormatOptions = { month: "long", day: "numeric", weekday: "short" };
@@ -14,54 +21,74 @@ const TIME: Intl.DateTimeFormatOptions = { hour: "2-digit", minute: "2-digit", h
 /** Before the exam: what it covers, the rules and the facts a student plans around; never what is on the paper. */
 export function OverviewInfo({
   contest,
+  status,
   participant,
-  clock,
+  preparing,
+  action,
 }: {
   contest: ContestDetail;
+  status: StudentExamStatus;
   participant: boolean;
-  /** The countdown that leads the schedule while the exam is still ahead or running. */
-  clock?: { label: string; node: ReactNode };
+  preparing: boolean;
+  action?: ReactNode;
 }) {
   const { t, i18n } = useTranslation("contest");
   const { user } = useAuth();
   const minutes = contest.individualDurationMinutes;
-  const personal = minutes && (contest.startedAt || contest.deadlineAt);
+  const waiting = !!minutes && !contest.startedAt && !contest.deadlineAt;
   const start = new Date((minutes && contest.startedAt) || contest.startTime);
   const end = new Date(candidateEnd(contest));
   const valid = !Number.isNaN(start.getTime()) && !Number.isNaN(end.getTime());
-  const yes = t("studentWorkspace.overview.info.yes", "是");
-  const no = t("studentWorkspace.overview.info.no", "否");
-  // When it happens leads in large type; the rules a student plans around follow in the list.
-  const stamp = (date: Date) => date.toLocaleString(i18n.language, { ...DATE, ...TIME });
-  const schedule: [string, string][] = [];
-  if (valid && minutes) {
-    schedule.push(
-      [personal ? t("startTime", "開始時間") : t("individual.opens", "開放時間"), stamp(start)],
-      [personal ? t("individual.autoSubmit", "自動交卷時間") : t("individual.lastStart", "最晚開始"), stamp(end)],
-      [t("individual.limit", "每人作答時間"), formatDuration(minutes * 60000, t)],
-    );
-  } else if (valid) {
-    schedule.push(
-      [t("studentWorkspace.overview.info.date", "日期"), start.toLocaleDateString(i18n.language, DATE)],
-      [
-        t("studentWorkspace.overview.info.time", "時間"),
-        start.toLocaleTimeString(i18n.language, TIME) + " – " + end.toLocaleTimeString(i18n.language, TIME),
-      ],
-      [t("studentWorkspace.overview.info.duration", "時長"), formatDuration(end.getTime() - start.getTime(), t)],
-    );
+  const sameDay = start.toDateString() === end.toDateString();
+  const dateFormat: Intl.DateTimeFormatOptions = waiting && !sameDay ? { month: "numeric", day: "numeric" } : DATE;
+  const stamp = (date: Date) => date.toLocaleString(i18n.language, { ...dateFormat, ...TIME });
+  const finish = sameDay ? end.toLocaleTimeString(i18n.language, TIME) : stamp(end);
+  const duration = minutes ? minutes * 60000 : end.getTime() - start.getTime();
+  const coding = contest.contestType === "coding";
+  const FormatIcon = coding ? Code : Document;
+
+  // Before a personal attempt, the cutoff is a wall-clock time, not time left to answer.
+  let clock = null;
+  if (waiting && valid) {
+    clock = {
+      label: t("dashboard.answerTime", "作答時間"),
+      node: <time dateTime={`PT${minutes}M`}>{minutes} <span>{t("studentWorkspace.overview.info.minutes", "分鐘")}</span></time>,
+    };
+  } else if (!waiting && (status === "upcoming" || status === "running" || status === "locked")) {
+    clock = {
+      label: status === "upcoming"
+        ? t("studentWorkspace.page.startsIn", "距離開考")
+        : t("studentWorkspace.page.timeLeft", "剩餘時間"),
+      node: <ExamClock contest={contest} preview={false} variant="overview" />,
+    };
   }
-  const facts: [string, string][] = [];
-  facts.push(
+
+  const facts: [string, ReactNode][] = [
     [
-      t("studentWorkspace.overview.info.format", "形式"),
-      contest.contestType === "coding"
-        ? t("studentWorkspace.overview.info.coding", "程式題")
-        : t("studentWorkspace.overview.info.paper", "紙本題"),
+      t("workspace.overview.conditions.monitoring", "線上監考"),
+      contest.isExamMonitored
+        ? <StatusIndicator icon={Video} tone="accent">{t("workspace.overview.conditions.enabled", "已啟用")}</StatusIndicator>
+        : <StatusIndicator icon={VideoOff}>{t("workspace.overview.conditions.disabled", "未啟用")}</StatusIndicator>,
     ],
-    [t("studentWorkspace.overview.info.monitoring", "監考"), contest.isExamMonitored ? yes : no],
-    [t("studentWorkspace.overview.info.fullscreen", "全螢幕作答"), contest.requiresFullscreen ? yes : no],
-    [t("studentWorkspace.overview.info.rejoin", "可重新進入"), contest.allowMultipleJoins ? yes : no],
-  );
+    [
+      t("workspace.overview.conditions.fullscreen", "全螢幕作答"),
+      contest.requiresFullscreen
+        ? <StatusIndicator icon={Maximize} tone="warning">{t("workspace.overview.conditions.required", "必須使用")}</StatusIndicator>
+        : <StatusIndicator icon={Screen} tone="success">{t("workspace.overview.conditions.optional", "不強制")}</StatusIndicator>,
+    ],
+    [
+      t("workspace.overview.conditions.rejoin", "重新進入"),
+      contest.allowMultipleJoins
+        ? <StatusIndicator icon={Unlocked} tone="success">{t("workspace.overview.conditions.allowed", "允許")}</StatusIndicator>
+        : <StatusIndicator icon={Locked} tone="danger">{t("workspace.overview.conditions.denied", "不允許")}</StatusIndicator>,
+    ],
+  ];
+  if (waiting && (status === "upcoming" || status === "running")) {
+    facts.push([
+      t("individual.timing", "計時方式"),
+      <StatusIndicator icon={Timer}>{t("individual.beforeAnswer", "開始後計時，自動交卷")}</StatusIndicator>,
+    ]);
+  }
   if (contest.attendanceCheckEnabled) {
     const checkedIn = ["photo_confirmed", "teacher_assisted", "event_created"].includes(
       contest.attendanceStatus?.checkInStatus ?? "",
@@ -69,52 +96,91 @@ export function OverviewInfo({
     facts.push([
       t("studentWorkspace.overview.info.checkIn", "簽到"),
       checkedIn
-        ? t("studentWorkspace.overview.info.checkedIn", "已簽到")
-        : t("studentWorkspace.overview.info.notCheckedIn", "尚未簽到"),
+        ? <StatusIndicator tone="success">{t("studentWorkspace.overview.info.checkedIn", "已簽到")}</StatusIndicator>
+        : <StatusIndicator tone="warning">{t("studentWorkspace.overview.info.notCheckedIn", "尚未簽到")}</StatusIndicator>,
     ]);
   }
   const name = user ? user.profile?.display_name || user.username : "";
   const admission = participant && contest.attendanceCheckEnabled && user?.id;
 
-  const notes = Boolean(contest.description?.trim() || contest.rules?.trim());
+  const showSeat = preparing && participant && contest.status === "published" && contest.seatingEnabled;
 
   return (
     <div className={styles.stack}>
-      {(schedule.length > 0 || clock) && (
-        <dl className={styles.schedule} data-individual={!!minutes || undefined}>
-          {clock && (
-            <div data-clock="">
-              <dt>{clock.label}</dt>
-              <dd>{clock.node}</dd>
-            </div>
+      <div className={styles.scheduleBar}>
+        <dl className={styles.schedule} data-multiday={(waiting && !sameDay) || undefined}>
+          {valid && (
+            <>
+              <div>
+                <dt>
+                  <Calendar size={18} aria-hidden="true" />
+                  {waiting ? t("individual.opens", "開放時間") : (
+                    <span className={styles.srOnly}>{t("studentWorkspace.overview.info.time", "時間")}</span>
+                  )}
+                </dt>
+                <dd>
+                  {stamp(start)}
+                  {!waiting && (
+                    <>
+                      {" – "}
+                      {!!minutes && <span className={styles.srOnly}>{t("individual.autoSubmit", "自動交卷時間")}</span>}
+                      {finish}
+                    </>
+                  )}
+                </dd>
+              </div>
+              <div>
+                <dt>
+                  <Time size={18} aria-hidden="true" />
+                  {waiting ? t("individual.lastStart", "最晚開始") : (
+                    <span className={styles.srOnly}>
+                      {minutes ? t("individual.limit", "每人作答時間") : t("studentWorkspace.overview.info.duration", "時長")}
+                    </span>
+                  )}
+                </dt>
+                <dd>{waiting ? <time dateTime={end.toISOString()}>{finish}</time> : formatDuration(duration, t)}</dd>
+              </div>
+            </>
           )}
-          {schedule.map(([term, detail]) => (
-            <div key={term}>
-              <dt>{term}</dt>
-              <dd>{detail}</dd>
-            </div>
-          ))}
+          <div>
+            <dt>
+              <FormatIcon size={18} aria-hidden="true" />
+              <span className={styles.srOnly}>{t("studentWorkspace.overview.info.format", "形式")}</span>
+            </dt>
+            <dd>{coding ? t("studentWorkspace.overview.info.coding", "程式題") : t("studentWorkspace.overview.info.paper", "紙本題")}</dd>
+          </div>
         </dl>
-      )}
-      {minutes && !personal && contest.examStatus !== "submitted" && (
-        <p>{t("individual.beforeAnswer", "開始作答後才計時，時間到自動交卷。")}</p>
-      )}
-      {/* Without notes the facts lead instead of leaving an empty column. */}
-      <div className={styles.infoGrid} data-notes={notes || undefined}>
-        {notes && (
-          <section className={styles.prose}>
-            {contest.description?.trim() && <MarkdownRenderer enableMath>{contest.description}</MarkdownRenderer>}
-            {contest.rules?.trim() && (
-              <>
-                <h3 className={styles.heading}>{t("workspace.overview.rules", "應試規則")}</h3>
-                <MarkdownRenderer enableMath>{contest.rules}</MarkdownRenderer>
-              </>
+        {(clock || action) && (
+          <div className={styles.entry}>
+            {clock && (
+              <dl className={styles.countdown}>
+                <dt>{clock.label}</dt>
+                <dd>{clock.node}</dd>
+              </dl>
             )}
-          </section>
+            {action}
+          </div>
         )}
-        <aside className={styles.infoAside}>
+      </div>
+      {status === "locked" && (
+        <div role="alert" className={styles.lockNotice}>
+          <StudentExamStatusLabel status={status} />
+          <div>
+            <p className={styles.lockReason}>
+              <span>{t("examWorkspace.students.lockReason", "鎖定原因")}</span>
+              {getExamLockReason(t, contest.lockReason)}
+            </p>
+            <p>{t("exam.lockNextStep", "請聯絡監考老師協助解鎖。解鎖後，點選時間列右側的「恢復作答」繼續考試。")}</p>
+          </div>
+        </div>
+      )}
+      <div className={styles.infoGrid}>
+        <div className={styles.instructions}>
           <section>
-            <h3 className={styles.heading}>{t("studentWorkspace.overview.info.title", "考試資訊")}</h3>
+            <div className={styles.factsHeader}>
+              <h2 className={styles.heading}>{t("studentWorkspace.overview.info.title", "考試資訊")}</h2>
+              {status !== "locked" && <StudentExamStatusLabel status={status} />}
+            </div>
             <dl className={styles.facts}>
               {facts.map(([term, detail]) => (
                 <div key={term}>
@@ -124,9 +190,18 @@ export function OverviewInfo({
               ))}
             </dl>
           </section>
+          {contest.rules?.trim() && (
+            <section className={styles.prose}>
+              <h2 className={styles.heading}>{t("workspace.overview.rules", "應試規則")}</h2>
+              <MarkdownRenderer enableMath className={styles.copy}>{contest.rules}</MarkdownRenderer>
+            </section>
+          )}
+        </div>
+        <aside className={styles.infoAside}>
+          {showSeat && user?.id && <StudentSeat contestId={contest.id} userId={user.id} />}
           {admission && (
             <section className={styles.admission}>
-              <h3 className={styles.heading}>{t("studentWorkspace.overview.info.admission", "考生證")}</h3>
+              <h2 className={styles.heading}>{t("studentWorkspace.overview.info.admission", "考生證")}</h2>
               <div className={styles.qr} role="img" aria-label={t("studentWorkspace.overview.info.admissionQr", "考生證 QR")}>
                 <QRCodeSVG value={buildStudentLocatorQrValue(contest.id, user.id)} size={152} />
               </div>
