@@ -17,10 +17,10 @@ def test_seating_setting_and_manager_chart_lifecycle():
     assert api.get(chart).status_code == 404
     assert api.patch(detail, {"seating_enabled": True}, format="json").status_code == 200
     assert api.get(chart).data["version"] == 0
-    payload = {"version": 0, "grid": [[str(student.id), None, ""]]}
+    payload = {"version": 0, "grid": [[str(student.id), None, "", False, False]]}
     assert api.put(chart, payload, format="json").status_code == 200
     assert api.put(chart, payload, format="json").status_code == 409
-    for invalid in [[[str(student.id)] * 2], [["unknown"]], [[""], ["", None]]]:
+    for invalid in [[[str(student.id)] * 2], [["unknown"]], [[True]], [["false"]], [[""], ["", None]]]:
         assert api.put(chart, {"grid": invalid, "version": 1}, format="json").status_code == 400
     assert api.patch(detail, {"seating_enabled": False}, format="json").status_code == 200
     assert api.get(chart).status_code == 404
@@ -68,11 +68,11 @@ def test_projected_room_only_exposes_display_names_and_seat_layout():
     api.force_authenticate(owner)
     root = f"/api/v1/contests/{contest.id}/"
     assert api.put(f"{root}seat-plan/", {
-        "version": 0, "grid": [[str(named.id), None, str(unnamed.id)]],
+        "version": 0, "grid": [[str(named.id), None, str(unnamed.id), False]],
     }, format="json").status_code == 200
     response = api.get(f"{root}seat-projection/")
     assert response.status_code == 200
-    assert response.data == {"grid": [["示範學生", None, ""]], "version": 1}
+    assert response.data == {"grid": [["示範學生", None, "", False]], "version": 1}
     api.force_authenticate(named)
     assert api.get(f"{root}seat-projection/").status_code in (403, 404)
     api.force_authenticate(owner)

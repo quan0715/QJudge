@@ -33,6 +33,8 @@ test("a 50-seat room fits the editor, monitor and projection at 1280×720", asyn
     }, minimumLineHeight)).toBe(true);
   }
 
+  await expect(chart.locator("strong")).toHaveCount(0);
+  await page.getByRole("tab", { name: "安排考生" }).click();
   await expectAllSeatsOnScreen(17);
   await page.getByRole("link", { name: "監考座位圖" }).click();
   await expectAllSeatsOnScreen(17);
@@ -67,6 +69,7 @@ test("teachers reflow desk groups, exchange seats and locate a flagged candidate
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   await page.setViewportSize({ width: 1280, height: 720 });
   await seat("四人分組").click();
+  await page.getByRole("tab", { name: "安排考生" }).click();
   await expect(seat("4-1 · 考生13")).toBeVisible();
   await seat("1-1 · 考生1").dragTo(seat("1-2 · 考生2"));
   await expect(seat("1-1 · 考生2")).toBeVisible();
@@ -85,7 +88,7 @@ test("teachers reflow desk groups, exchange seats and locate a flagged candidate
 });
 
 test("drawing previews a rectangle, supports cancellation and saves one undoable edit", async ({ page }) => {
-  const grid = [["1", "2", null, "3"], ["4", "", null, "5"], ["6", "7", null, "8"]];
+  const grid: (string | null | false)[][] = [["1", "2", null, "3"], ["4", "", null, "5"], ["6", "7", null, "8"]];
   const roster = Array.from({ length: 8 }, (_, i) => ({
     user_id: String(i + 1), display_name: "考生" + (i + 1), exam_status: "in_progress",
   }));
@@ -109,30 +112,42 @@ test("drawing previews a rectangle, supports cancellation and saves one undoable
     await page.mouse.down();
     await point(to);
   };
-  await button("畫走道").click();
-  await draw("3-2 · 考生7", "2-1 · 考生4");
+  await button("走道").click();
+  await draw("3-2 · 座位", "2-1 · 座位");
   await expect(page.getByText("2 × 2 · 3 人將回到待排座名單")).toBeVisible();
   await expect(button("儲存座位表")).toBeDisabled();
   await page.keyboard.press("Escape");
   await page.mouse.up();
   await expect(button("儲存座位表")).toBeDisabled();
-  await draw("3-2 · 考生7", "2-1 · 考生4");
+  await draw("3-2 · 座位", "2-1 · 座位");
   await page.mouse.up();
   await expect(page.getByText("尚有 3 人未排座")).toBeVisible();
   await expect(button("2-2 · 走道")).toBeVisible();
   await button("復原上一步").click();
-  await expect(button("3-2 · 考生7")).toBeVisible();
+  await expect(button("3-2 · 座位")).toBeVisible();
   await expect(button("儲存座位表")).toBeDisabled();
   await button("切換前後視角").click();
-  await button("畫座位").click();
-  await draw("1-2 · 考生2", "3-3 · 走道");
+  await button("座位").click();
+  await draw("1-2 · 座位", "3-3 · 走道");
   await page.mouse.up();
+  await expect(button("1-2 · 座位")).toBeVisible();
+  await expect(button("3-3 · 座位")).toBeVisible();
+  await button("走道").click();
+  await draw("1-4 · 座位", "3-4 · 座位");
+  await page.mouse.up();
+  await button("停用").click();
+  await draw("2-1 · 座位", "2-2 · 座位");
+  await page.mouse.up();
+  await expect(button("2-1 · 停用")).toBeVisible();
+  await expect(page.getByText("考生4")).toHaveCount(0);
+  await page.getByRole("tab", { name: "安排考生" }).click();
+  await expect(button("2-1 · 停用")).toBeDisabled();
+  await expect(button("考生4")).toBeVisible();
   await expect(button("1-2 · 考生2")).toBeVisible();
-  await expect(button("3-3 · 空位")).toBeVisible();
-  await button("畫走道").click();
-  await draw("1-4 · 考生3", "3-4 · 考生8");
-  await page.mouse.up();
   await button("儲存座位表").click();
   await expect(button("儲存座位表")).toBeDisabled();
-  expect(saved).toEqual([["1", "2", "", null], ["4", "", "", null], ["6", "7", "", null]]);
+  await page.reload();
+  await expect(button("2-1 · 停用")).toBeVisible();
+  await expect(button("1-4 · 走道")).toBeVisible();
+  expect(saved).toEqual([["1", "2", "", null], [false, false, "", null], ["6", "7", "", null]]);
 });

@@ -10,8 +10,8 @@ export function fillVacancies(grid: SeatGrid, roster: string[]) {
   return grid.map(row => row.map(seat => seat === "" ? waiting.pop() ?? "" : seat));
 }
 
-export function assignSeat(grid: SeatGrid, row: number, column: number, value: string | null) {
-  if (grid[row][column] === value) return grid;
+export function assignSeat(grid: SeatGrid, row: number, column: number, value: string) {
+  if (typeof grid[row][column] !== "string" || grid[row][column] === value) return grid;
   const next = grid.slice();
   next[row] = grid[row].slice();
   if (value) {
@@ -75,6 +75,7 @@ export function applyLayout(grid: SeatGrid, layout: Layout): SeatGrid | null {
 /** Moving a seated person onto another desk exchanges the two occupants. */
 export function moveStudent(grid: SeatGrid, row: number, col: number, student: string) {
   const occupant = grid[row][col];
+  if (typeof occupant !== "string") return grid;
   const previous = grid.findIndex(line => line.includes(student));
   const moved = assignSeat(grid, row, col, student);
   if (previous < 0 || !occupant || moved === grid) return moved;
@@ -82,7 +83,7 @@ export function moveStudent(grid: SeatGrid, row: number, col: number, student: s
   return moved;
 }
 
-export type RoomTool = "pick" | "desks" | "aisle";
+export type Brush = "desks" | "aisle" | "blocked";
 export type Cell = { row: number; col: number };
 
 export function seatArea(start: Cell, end: Cell) {
@@ -93,13 +94,13 @@ export function seatArea(start: Cell, end: Cell) {
 }
 
 /** A whole drag is one undo step. Drawing a desk over an occupied one keeps its occupant. */
-export function paintArea(grid: SeatGrid, area: ReturnType<typeof seatArea>, tool: Exclude<RoomTool, "pick">) {
+export function paintArea(grid: SeatGrid, area: ReturnType<typeof seatArea>, tool: Brush) {
   const next = grid.slice();
   let changed = false;
   for (let r = area.top; r <= area.bottom; r++) {
     for (let c = area.left; c <= area.right; c++) {
       const seat = grid[r][c];
-      const value = tool === "aisle" ? null : seat ?? "";
+      const value = tool === "aisle" ? null : tool === "blocked" ? false : seat || "";
       if (seat === value) continue;
       if (next[r] === grid[r]) next[r] = grid[r].slice();
       next[r][c] = value;

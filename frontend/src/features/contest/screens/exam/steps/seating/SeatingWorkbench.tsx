@@ -1,24 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ColumnInsert, Save, Screen, FitToScreen, Cursor_1, Grid, Road, Rotate, RowInsert, Shuffle, Undo, ZoomIn } from "@carbon/icons-react";
+import { Save, Screen, FitToScreen, Rotate, Shuffle, Undo, ZoomIn } from "@carbon/icons-react";
 import type { SeatGrid, SeatPlan } from "@/core/entities/seatPlan.entity";
 import { useContestAdmin } from "@/features/contest/contexts";
 import { getParticipantDisplayName, needsAttention } from "@/features/contest/domain/participantRoster";
 import { getSeatPlan, saveSeatPlan } from "@/infrastructure/api/repositories";
-import { Button, Select, StatusIndicator, PanelBar, PanelBarTitle, PanelBarMeta, ToolbarDivider, ToolbarSearch, ToolbarSegment } from "@/shared/ui/kit";
+import { Button, Select, Tabs, StatusIndicator, PanelBar, PanelBarTitle, PanelBarMeta, ToolbarDivider, ToolbarSearch, ToolbarSegment } from "@/shared/ui/kit";
 import { ExamHeaderActions, useExamBeforeLeave, useOpenStudent } from "../../ExamWorkspaceSlots";
-import { applyLayout, assignSeat, changeLane, fillVacancies, layouts, moveStudent, paintArea, seatArea, type LaneAxis, type RoomTool } from "./seatGrid";
+import { applyLayout, assignSeat, changeLane, fillVacancies, layouts, moveStudent, paintArea, type LaneAxis, type Brush } from "./seatGrid";
+import { DeskSymbol } from "../../../../components/SeatMap";
+import ClassroomGrid from "./ClassroomGrid";
 import ClassroomScene from "./ClassroomScene";
 import { roomState, roomTones } from "./roomState";
 import styles from "./SeatingWorkbench.module.scss";
 
-const tools = [
-  { tool: "pick", label: "pick", Icon: Cursor_1 },
-  { tool: "desks", label: "drawSeats", Icon: Grid },
-  { tool: "aisle", label: "markAisles", Icon: Road },
-] as const;
-const sampleGrid = Array.from({ length: 4 }, () => Array(6).fill(""));
-const presets = layouts.map(layout => ({ layout, sample: applyLayout(sampleGrid, layout)! }));
+const brushes = ["desks", "aisle", "blocked"] as const;
+type Mode = "layout" | "assign";
 
 export default function SeatingWorkbench({ contestId, editing, projectionPath }: { contestId: string; editing: boolean; projectionPath?: string }) {
   const { t } = useTranslation("contest");
@@ -29,14 +26,21 @@ export default function SeatingWorkbench({ contestId, editing, projectionPath }:
   const history = useRef<SeatGrid[]>([]);
   const [revision, reload] = useState(0);
   const [error, setError] = useState<"loadError" | "saveError" | "conflict" | "">("");
-  const [tool, setTool] = useState<RoomTool>("pick");
+  const [mode, setMode] = useState<Mode>("layout");
+  const [tool, setTool] = useState<Brush>("desks");
+  const planning = editing && mode === "layout";
   const [reverse, setReverse] = useState(false);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<ReturnType<typeof roomState> | "alert" | "all">("all");
   const [fit, setFit] = useState(true);
   const [busy, setBusy] = useState(false);
   const pending = useRef<Promise<void> | undefined>(undefined);
-  const [[row, col], select] = useState([0, 0]);
+  const [selected, select] = useState([0, 0]);
+  // Undo, resizing or a layout edit can invalidate the previously selected desk.
+  const fallback = grid && typeof grid[selected[0]]?.[selected[1]] !== "string"
+    ? grid.flat().findIndex(cell => typeof cell === "string") : -1;
+  const [row, col] = grid && fallback >= 0
+    ? [Math.floor(fallback / grid[0].length), fallback % grid[0].length] : selected;
 
   useEffect(() => {
     let active = true;
@@ -115,9 +119,8 @@ export default function SeatingWorkbench({ contestId, editing, projectionPath }:
     select([Math.min(row, rows - 1), Math.min(col, cols - 1)]);
   };
 
-  const setLane = (axis: LaneAxis, remove: boolean) => {
+  const setLane = (axis: LaneAxis, index: number, remove: boolean) => {
     if (!grid) return;
-    const index = axis === "row" ? row : col;
     const next = changeLane(grid, axis, index, remove);
     changeGrid(next);
     select([Math.min(row, next.length - 1), Math.min(col, next[0].length - 1)]);
@@ -135,18 +138,12 @@ export default function SeatingWorkbench({ contestId, editing, projectionPath }:
       if (seat) openStudent?.(seat);
       return;
     }
-    select([r, c]);
-    if (tool !== "pick") {
-      const cell = { row: r, col: c };
-      changeGrid(paintArea(grid, seatArea(cell, cell), tool));
-    }
+    if (typeof seat === "string") select([r, c]);
   };
-  const rowLane = grid?.[row]?.every(cell => cell === null) ?? false;
-  const colLane = grid?.every(line => line[col] === null) ?? false;
 
   const alerts = participants.filter(needsAttention).length;
   const active = filter === "alert" ? alerts > 0 : filter !== "all" && counts.has(filter);
-  const query = search.trim().toLowerCase();
+  const query = planning ? "" : search.trim().toLowerCase();
   const results = participants.filter(p => {
     if (query && ![getParticipantDisplayName(p), p.username].some(name => name?.toLowerCase().includes(query))) return false;
     if (!active) return true;
@@ -154,13 +151,14 @@ export default function SeatingWorkbench({ contestId, editing, projectionPath }:
   });
   const matches = query || active ? new Set(results.map(p => String(p.userId))) : null;
   const move = (id: string, r: number, c: number) => {
-    if (!grid || busy) return;
+    if (!grid || busy || typeof grid[r][c] !== "string") return;
     changeGrid(moveStudent(grid, r, c, id));
     select([r, c]);
   };
   const zoomLabel = t(fit ? "seating.zoom" : "seating.fit");
   const current = grid?.[row]?.[col];
-  const seatCount = grid?.flat().filter(cell => cell !== null).length;
+  const totals = { desks: 0, aisle: 0, blocked: 0 };
+  for (const cell of grid?.flat() ?? []) totals[cell === null ? "aisle" : cell === false ? "blocked" : "desks"]++;
   const waitingList = waiting.filter(id => !matches || matches.has(id));
 
   return <section className={styles.page}>
@@ -170,21 +168,23 @@ export default function SeatingWorkbench({ contestId, editing, projectionPath }:
       <ExamHeaderActions>
         <div className={styles.tools} data-flush-edge="">
           <ToolbarDivider />
-          <ToolbarSearch label={t("seating.search")} value={search} onChange={setSearch} />
-          <ToolbarDivider />
+          {!planning && <>
+            <ToolbarSearch label={t("seating.search")} value={search} onChange={setSearch} />
+            <ToolbarDivider />
+          </>}
           <ToolbarSegment square aria-label={zoomLabel} title={zoomLabel} onClick={() => setFit(!fit)}>
             {fit ? <ZoomIn /> : <FitToScreen />}
           </ToolbarSegment>
           <ToolbarSegment square aria-pressed={reverse} aria-label={t("seating.flip")} title={t("seating.flip")} onClick={() => setReverse(!reverse)}>
             <Rotate />
           </ToolbarSegment>
-          {projectionPath && <ToolbarSegment square title={t("seating.openProjection")} aria-label={t("seating.openProjection")}
+          {!planning && projectionPath && <ToolbarSegment square title={t("seating.openProjection")} aria-label={t("seating.openProjection")}
             onClick={() => window.open(projectionPath, "_blank", "noopener,noreferrer")}><Screen /></ToolbarSegment>}
           {editing && <>
             <ToolbarDivider />
             <ToolbarSegment square aria-label={t("seating.undo")} title={t("seating.undo")} disabled={busy || !history.current.length} onClick={undo}><Undo /></ToolbarSegment>
-            <ToolbarSegment aria-label={t("seating.auto")} title={t("seating.auto")} disabled={busy || !ready || !waiting.length || !grid.flat().includes("")}
-              onClick={() => changeGrid(fillVacancies(grid, [...byId.keys()]))}><Shuffle /><span>{t("seating.auto")}</span></ToolbarSegment>
+            {!planning && <ToolbarSegment aria-label={t("seating.auto")} title={t("seating.auto")} disabled={busy || !ready || !waiting.length || !grid.flat().includes("")}
+              onClick={() => changeGrid(fillVacancies(grid, [...byId.keys()]))}><Shuffle /><span>{t("seating.auto")}</span></ToolbarSegment>}
             <ToolbarDivider />
             <ToolbarSegment className={styles.save} title={t("seating.save")} aria-label={t("seating.save")}
               disabled={busy || saved?.grid === grid} onClick={() => void save().catch(() => {})}>
@@ -194,75 +194,58 @@ export default function SeatingWorkbench({ contestId, editing, projectionPath }:
         </div>
       </ExamHeaderActions>
       <div className={styles.workspace} data-monitor={!editing || undefined}>
-        <ClassroomScene grid={grid} roster={byId} selected={[row, col]} editing={editing} fit={fit} busy={busy} onPick={pick}
-          reverse={reverse} matches={matches} onMove={move}
-          tool={editing ? tool : "pick"} onPaint={(area, brush) => {
-            changeGrid(paintArea(grid, area, brush));
-            select([area.top, area.left]);
-          }} />
+        {planning ? <ClassroomGrid grid={grid} fit={fit} reverse={reverse} busy={busy} tool={tool}
+          onLane={setLane} onPaint={area => changeGrid(paintArea(grid, area, tool))} /> :
+          <ClassroomScene grid={grid} roster={byId} selected={[row, col]} editing={editing} fit={fit}
+            busy={busy} onPick={pick} reverse={reverse} matches={matches} onMove={move} />}
         <aside className={styles.panel}>
-          {editing ? <>
-            <PanelBar>
-              <PanelBarTitle>{t("seating.layout")}</PanelBarTitle>
-              <PanelBarMeta>{seatCount} {t("seating.seatUnit")}</PanelBarMeta>
-            </PanelBar>
-            <div className={styles.fields}>
-              <div className={styles.brushes} role="group" aria-label={t("seating.layout")}>
-                {tools.map(({ tool: mode, label, Icon }) =>
-                  <Button kind="ghost" key={mode} aria-pressed={tool === mode} disabled={busy}
-                    title={t(mode === "pick" ? "seating.pick" : "seating.brushHint")} onClick={() => setTool(mode)}>
-                    <Icon />{t(`seating.${label}`)}
+          {editing ? <div className={styles.editor}>
+            <Tabs<Mode> size="sm" label={t("seating.title")} current={mode} onSelect={setMode}
+              tabs={[{ key: "layout", label: t("seating.layout") }, { key: "assign", label: t("seating.assign") }]}>
+              {planning ? <>
+                <div className={styles.brushes} role="group" aria-label={t("seating.layout")}>
+                  {brushes.map(brush => <Button key={brush} kind="ghost" aria-pressed={tool === brush}
+                    aria-label={t(`seating.${brush}`)} title={t("seating.brushHint")} disabled={busy} onClick={() => setTool(brush)}>
+                    {brush === "aisle" ? <svg width="22" height="20" viewBox="0 0 22 20" aria-hidden="true">
+                      <path d="M5 2v16M17 2v16" stroke="currentColor" strokeDasharray="3 2" />
+                    </svg> : <DeskSymbol blocked={brush === "blocked"} />}
+                    {t(`seating.${brush}`)}<span>{totals[brush]}</span>
                   </Button>)}
-              </div>
-              <div className={styles.layouts}>
-                {presets.map(({ layout, sample }) => {
-                  const next = applyLayout(grid, layout);
-                  const selected = next?.length === grid.length && next[0].length === grid[0].length &&
-                    next.every((line, r) => line.every((seat, c) => grid[r][c] === seat));
-                  return <Button key={layout} kind="ghost" aria-pressed={selected} disabled={!next || busy}
-                    onClick={() => {
-                      if (!next || selected) return;
-                      changeGrid(next);
-                      select([0, 0]);
-                      setTool("pick");
-                    }}>
-                    <span aria-hidden="true" className={styles.sample} style={{gridTemplateColumns: `repeat(${sample[0].length}, 1fr)`}}>
-                      {sample.flat().map((cell, i) => <i key={i} data-path={cell === null || undefined} />)}
-                    </span>
-                    {t(`seating.templates.${layout}`)}
-                  </Button>;
-                })}
-              </div>
-              <div className={styles.dimensions}>
-                <Select label={t("seating.rows")} value={String(grid.length)} options={dims} disabled={busy}
-                  onChange={v => resize(Number(v), grid[0].length)} />
-                <Select label={t("seating.columns")} value={String(grid[0].length)} options={dims} disabled={busy}
-                  onChange={v => resize(grid.length, Number(v))} />
-              </div>
-            </div>
-            {tool !== "pick" ? <p className={styles.hint}>{t("seating.brushHint")}</p> : <>
-              <PanelBar>
-                <PanelBarTitle>{t("seating.position", { seat: seatLabel(row, col) })}</PanelBarTitle>
-                <PanelBarMeta>{current === null ? t("seating.path") : ""}</PanelBarMeta>
-              </PanelBar>
-              <div className={styles.fields}>
-                <Select hideLabel label={t("seating.occupant")} disabled={busy} value={current ?? "aisle"}
-                  options={[{ value: "aisle", label: t("seating.path") }, { value: "", label: t("seating.empty") },
+                </div>
+                <div className={styles.fields}>
+                  <div className={styles.dimensions}>
+                    <Select label={t("seating.rows")} value={String(grid.length)} options={dims} disabled={busy}
+                      onChange={v => resize(Number(v), grid[0].length)} />
+                    <Select label={t("seating.columns")} value={String(grid[0].length)} options={dims} disabled={busy}
+                      onChange={v => resize(grid.length, Number(v))} />
+                  </div>
+                  <div className={styles.presets}>
+                    {layouts.map(layout => {
+                      const next = applyLayout(grid, layout);
+                      const selected = next?.length === grid.length && next[0].length === grid[0].length &&
+                        next.every((line, r) => line.every((seat, c) => grid[r][c] === seat));
+                      return <Button key={layout} kind="ghost" aria-pressed={selected} disabled={!next || busy}
+                        onClick={() => {
+                          if (!next || selected) return;
+                          changeGrid(next);
+                          select([0, 0]);
+                        }}>{t(`seating.templates.${layout}`)}</Button>;
+                    })}
+                  </div>
+                </div>
+                {waiting.length > 0 && ready && <p className={styles.summary}>{t("seating.waiting", { count: waiting.length })}</p>}
+              </> : typeof current === "string" ? <div className={styles.fields}>
+                <Select label={t("seating.position", { seat: seatLabel(row, col) })} disabled={busy} value={current}
+                  options={[{ value: "", label: t("seating.empty") },
                     ...participants.filter(p => !matches || matches.has(String(p.userId)) || String(p.userId) === current)
                       .map(p => ({ value: String(p.userId), label: getParticipantDisplayName(p) }))]}
                   onChange={value => {
-                    if (value && value !== "aisle") move(value, row, col);
-                    else changeGrid(assignSeat(grid, row, col, value === "aisle" ? null : ""));
+                    if (value) move(value, row, col);
+                    else changeGrid(assignSeat(grid, row, col, ""));
                   }} />
-                <div className={styles.lanes}>
-                  <Button kind="ghost" disabled={busy || (rowLane ? grid.length === 1 : grid.length >= 40)} onClick={() => setLane("row", rowLane)}>
-                    <RowInsert />{t(rowLane ? "seating.closeRow" : reverse ? "seating.addAbove" : "seating.addRow")}</Button>
-                  <Button kind="ghost" disabled={busy || (colLane ? grid[0].length === 1 : grid[0].length >= 40)} onClick={() => setLane("column", colLane)}>
-                    <ColumnInsert />{t(colLane ? "seating.closeColumn" : reverse ? "seating.addLeft" : "seating.addColumn")}</Button>
-                </div>
-              </div>
-            </>}
-          </> : <>
+              </div> : <p>{t("seating.noSeats")}</p>}
+            </Tabs>
+          </div> : <>
             <PanelBar><PanelBarTitle>{t("seating.progress")}</PanelBarTitle><PanelBarMeta>{participants.length}</PanelBarMeta></PanelBar>
             <div className={styles.counts}>
               {!participantsLoaded && <p>{t("seating.loading")}</p>}
@@ -277,13 +260,13 @@ export default function SeatingWorkbench({ contestId, editing, projectionPath }:
             </div>
           </>}
           {matches?.size === 0 && <p role="status">{t("seating.noMatch")}</p>}
-          {participantsLoaded && waitingList.length > 0 && <>
+          {!planning && participantsLoaded && waitingList.length > 0 && <>
             <PanelBar><PanelBarTitle>{t("seating.waiting", { count: waitingList.length })}</PanelBarTitle></PanelBar>
             <div className={styles.counts}>
               {waitingList.map(id => {
                 const person = byId.get(id)!;
                 const state = roomState(person);
-                return <Button key={id} kind="ghost" disabled={busy || (editing && tool !== "pick")} onClick={() => editing ? move(id, row, col) : openStudent?.(id)}>
+                return <Button key={id} kind="ghost" disabled={busy || (editing && typeof current !== "string")} onClick={() => editing ? move(id, row, col) : openStudent?.(id)}>
                   {getParticipantDisplayName(person)}
                   {!editing && <StatusIndicator {...roomTones[state]}>{t(`seating.states.${state}`)}</StatusIndicator>}
                 </Button>;

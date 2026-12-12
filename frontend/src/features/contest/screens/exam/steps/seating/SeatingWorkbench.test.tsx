@@ -31,11 +31,11 @@ it("saves a new aisle without changing either existing assignment", async () => 
   const grid = [["a", null, "b"]];
   saveSeatPlan.mockResolvedValueOnce({ grid, version: 8 });
   render(<SeatingWorkbench contestId="exam" editing />);
-  fireEvent.click(await screen.findByRole("button", { name: "1-1 · 林同學" }));
-  fireEvent.click(screen.getByRole("button", { name: "seating.addColumn" }));
+  fireEvent.click(await screen.findByRole("button", { name: "1 · seating.addColumn" }));
   fireEvent.click(screen.getByRole("button", { name: "seating.save" }));
   await waitFor(() => expect(screen.getByRole("button", { name: "seating.save" })).toBeDisabled());
   expect(saveSeatPlan).toHaveBeenCalledWith("exam", { grid, version: 7 });
+  fireEvent.click(screen.getByRole("tab", { name: "seating.assign" }));
   expect(screen.getByRole("button", { name: "1-3 · 陳同學" })).toBeVisible();
 });
 
@@ -47,4 +47,20 @@ it("shows check-in, submission and warning separately and opens the occupied stu
   expect(await screen.findByRole("button", { name: "1-1 · 林同學 · seating.states.pending" })).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "1-2 · 陳同學 · seating.states.submitted · seating.alert" }));
   expect(openStudent).toHaveBeenCalledWith("b");
+});
+
+it("keeps the layout anonymous, skips blocked seats and restores displaced students with undo", async () => {
+  render(<SeatingWorkbench contestId="exam" editing />);
+  await screen.findByRole("tab", { name: "seating.layout" });
+  expect(screen.queryByText("林同學")).toBeNull();
+  expect(screen.queryByRole("searchbox")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "seating.blocked" }));
+  fireEvent.click(screen.getByRole("button", { name: "1-1 · seating.desks" }));
+  expect(screen.queryByText("林同學")).toBeNull();
+  fireEvent.click(screen.getByRole("tab", { name: "seating.assign" }));
+  expect(screen.getByRole("button", { name: "1-1 · seating.blocked" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "林同學" })).toBeVisible();
+  expect(screen.getByRole("button", { name: "seating.auto" })).toBeDisabled();
+  fireEvent.click(screen.getByRole("button", { name: "seating.undo" }));
+  expect(screen.getByRole("button", { name: "1-1 · 林同學" })).toBeVisible();
 });

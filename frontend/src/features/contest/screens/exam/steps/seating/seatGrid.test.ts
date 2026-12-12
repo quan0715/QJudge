@@ -24,10 +24,10 @@ it("inserts crossing aisles and closes them without moving students out of their
 
 it("keeps untouched rows during aisle painting and skips no-op strokes", () => {
   const grid = [["a", ""], ["", "b"]];
-  const painted = assignSeat(grid, 0, 1, null);
+  const painted = paintArea(grid, seatArea({ row: 0, col: 1 }, { row: 0, col: 1 }), "aisle");
   expect(painted).toEqual([["a", null], ["", "b"]]);
   expect(painted[1]).toBe(grid[1]);
-  expect(assignSeat(painted, 0, 1, null)).toBe(painted);
+  expect(paintArea(painted, seatArea({ row: 0, col: 1 }, { row: 0, col: 1 }), "aisle")).toBe(painted);
 });
 
 it("reflows entire aisles without filling individual gaps or losing occupants", () => {
@@ -56,4 +56,15 @@ it("paints rectangles in either direction without clearing existing desk assignm
   expect(cleared).toEqual([["a", null, null], ["b", null, null], [null, null, null]]);
   expect(paintArea(cleared, area, "aisle")).toBe(cleared);
   expect(grid[1][1]).toBe("c");
+});
+
+it("keeps disabled desks out of assignment, respects layout changes and reopens them empty", () => {
+  const area = seatArea({ row: 0, col: 0 }, { row: 1, col: 0 });
+  const grid = paintArea([["a", null, ""], ["b", null, "c"]], area, "blocked");
+  expect(grid).toEqual([[false, null, ""], [false, null, "c"]]);
+  expect(applyLayout(grid, "rows")).toEqual([[false, ""], [false, "c"]]);
+  expect(fillVacancies(grid, ["a", "c"])).toEqual([[false, null, "a"], [false, null, "c"]]);
+  expect(moveStudent(grid, 0, 0, "c")).toBe(grid);
+  expect(moveStudent(grid, 0, 1, "c")).toBe(grid);
+  expect(paintArea(grid, area, "desks")).toEqual([["", null, ""], ["", null, "c"]]);
 });

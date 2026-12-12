@@ -1,5 +1,5 @@
 from django.db import transaction
-from drf_spectacular.utils import extend_schema
+from drf_spectacular.utils import extend_schema, extend_schema_field
 from rest_framework import serializers
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -15,12 +15,30 @@ def _seat_grid(plan):
     return plan.grid if plan else [["", "", "", None, "", "", ""] for _ in range(5)]
 
 
+@extend_schema_field({
+    "oneOf": [
+        {"type": "string", "maxLength": 64, "nullable": True},
+        {"type": "boolean", "enum": [False]},
+    ],
+})
+class SeatCellField(serializers.CharField):
+    """Keep disabled desks distinct from aisles, empty desks and student IDs."""
+
+    def run_validation(self, data=serializers.empty):
+        if data is False:
+            return False
+        return super().run_validation(data)
+
+    def to_representation(self, value):
+        return False if value is False else super().to_representation(value)
+
+
 class SeatPlanSerializer(serializers.Serializer):
     version = serializers.IntegerField(min_value=0)
-    # null is an aisle, an empty string an available seat, otherwise a roster user id.
+    # null = aisle, false = disabled desk, "" = free desk, other strings = roster IDs.
     grid = serializers.ListField(
         min_length=1, max_length=40,
-        child=serializers.ListField(min_length=1, max_length=40, child=serializers.CharField(
+        child=serializers.ListField(min_length=1, max_length=40, child=SeatCellField(
             allow_null=True, allow_blank=True, max_length=64,
         )),
     )
@@ -81,6 +99,6 @@ class SeatingMixin:
             for uid, name in UserProfile.objects.filter(user_id__in=eligible).values_list("user_id", "display_name")
         }
         return Response({
-            "grid": [[labels.get(seat, "") if seat is not None else None for seat in row] for row in grid],
+            "grid": [[labels.get(seat, "") if seat else seat for seat in row] for row in grid],
             "version": plan.version if plan else 0,
         })
