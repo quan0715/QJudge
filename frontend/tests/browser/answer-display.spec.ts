@@ -40,3 +40,22 @@ test("plain-text answers retain symbols, indentation, blank lines, and safe wrap
   await expect(page.getByRole("region", { name: "參考答案" }).locator("strong")).toHaveText("Reference stays bold");
   await page.screenshot({ path: testInfo.outputPath("plain-text-answer.png"), fullPage: true });
 });
+
+test("code blocks preserve indentation, slashes and literal markup in the answer preview", async ({ page }) => {
+  await page.goto("/tests/browser/fixtures/answer-display.html");
+  const editor = page.getByRole("textbox");
+  await editor.click();
+  await page.getByRole("button", { name: "插入內容" }).click();
+  await page.getByRole("menuitem", { name: /程式碼區塊/ }).click();
+  await page.keyboard.type("if (a < b) {");
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Tab");
+  await page.keyboard.type("// <b>literal</b>");
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  const code = page.getByRole("region", { name: "Preview" }).locator("pre code");
+  await expect(code).toHaveText(/if \(a < b\) \{\n[ \t]+\/\/ <b>literal<\/b>/);
+  await expect(code.locator("b")).toHaveCount(0);
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.type("Next");
+  await expect(editor.locator("p").last()).toHaveText("Next");
+});

@@ -126,8 +126,9 @@ describe("ExamQuestionCard", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /插入內容/ }));
 
-    expect(screen.getByRole("menuitem", { name: /獨立公式/ })).toBeInTheDocument();
-    expect(screen.getByRole("menuitem", { name: /行內公式/ })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: /editorTools\.block/ })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: /editorTools\.inline/ })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: /editorTools\.code/ })).toBeInTheDocument();
     expect(screen.queryByText(/LaTeX/i)).not.toBeInTheDocument();
   });
 });

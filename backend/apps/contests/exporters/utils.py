@@ -232,6 +232,10 @@ def render_open_answer_document(document: dict) -> str:
     validated = validate_open_answer_document(document)
     paragraphs = []
     for node in validated['nodes']:
+        if node.get('format') == 'code':
+            code = ''.join(child.get('text', '') for child in node['children'])
+            paragraphs.append('<pre style="white-space: pre-wrap; overflow-wrap: anywhere"><code>' + escape(code) + '</code></pre>')
+            continue
         parts = []
         for child in node['children']:
             if child['type'] == 'math':

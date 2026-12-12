@@ -4,7 +4,7 @@ import "driver.js/dist/driver.css";
 import styles from "./StudentExamWorkspace.module.scss";
 
 export function buildExamTourSteps(root: HTMLElement, t: TFunction, coding: boolean): DriveStep[] {
-  return ["clock","hand-in","questions","answer","rail","tools"].flatMap(id => {
+  return ["clock","hand-in","questions","answer","rail","writing","tools"].flatMap(id => {
     const element = Array.from(root.querySelectorAll<HTMLElement>('[data-exam-tour="'+id+'"]')).find(el =>
       !el.closest('[hidden],[inert],[aria-hidden="true"]') && el.getClientRects().length);
     if (!element) return [];

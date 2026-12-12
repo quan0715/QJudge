@@ -115,7 +115,7 @@ export const ExamQuestionCard: FC<ExamQuestionCardProps> = memo(({
       onBlur={handleBlur}
       readOnly={readOnly}
       ariaLabel={t("answering.openAnswer.ariaLabel", "開放題作答紙")}
-      placeholder="直接開始寫，或輸入 / 插入文字與公式"
+      placeholder={t("studentWorkspace.editorTools.placeholder")}
     />
   );
 
