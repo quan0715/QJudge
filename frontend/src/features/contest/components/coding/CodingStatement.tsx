@@ -5,7 +5,7 @@ import styles from "./CodingAnswerCard.module.scss";
 
 const SECTIONS = ["description", "inputDescription", "outputDescription", "hint"] as const;
 
-export function CodingStatement({ problem, disableCopy }: { problem: CodingProblemDetail; disableCopy?: boolean }) {
+export function CodingStatement({ problem, disableCopy, children }: React.PropsWithChildren<{ problem: CodingProblemDetail; disableCopy?: boolean }>) {
   const { t } = useTranslation("problem");
   const blockCopy = (event: React.SyntheticEvent) => {
     if (disableCopy) event.preventDefault();
@@ -18,6 +18,7 @@ export function CodingStatement({ problem, disableCopy }: { problem: CodingProbl
   const samples = problem.testCases?.filter((tc) => tc.isSample && !tc.isHidden) ?? [];
   return (
     <article className={styles.statement} data-protected={disableCopy || undefined} onCopy={blockCopy} onContextMenu={blockCopy}>
+      {children}
       <p className={styles.limits}>
         {limits.map((item) => <span key={String(item)}>{item}</span>)}
       </p>

@@ -9,7 +9,6 @@ import type { CodingProblemDetail } from "@/core/entities/problem.entity";
 import { useAuth } from "@/features/auth/contexts/AuthContext";
 import { useProblemSolver } from "@/features/problems/hooks/useProblemSolver";
 import { useTranslation } from "react-i18next";
-import { ExamCardHeader } from "../workspace/ExamCardHeader";
 import { CodingStatement } from "./CodingStatement";
 import { CodingEditorPane } from "./CodingEditorPane";
 import styles from "./CodingAnswerCard.module.scss";
@@ -52,12 +51,6 @@ function Session(props: Props & { userId: string | null }) {
     setConfirm(false);
     if (!submissionDisabled && !testOnly) void solver.submit();
   };
-  const title = (
-    <>
-      <span className={styles.label}>{problemLabel}</span>
-      {problem.title}
-    </>
-  );
   const rail = useContext(CodingRailTarget);
   const submitLabel = t("studentWorkspace.coding.submit", "繳交");
   const testLabel = t("studentWorkspace.coding.test", "測試");
@@ -112,12 +105,13 @@ function Session(props: Props & { userId: string | null }) {
         storageKey="edu_exam_statement_split"
         start={
           <section className={styles.statementPane}>
-            <ExamCardHeader
-              title={title}
-              meta={points != null && t("studentWorkspace.points", "{{points}} 分", { points })}
-              preview={testOnly}
-            />
-            <CodingStatement problem={problem} disableCopy={disableCopy} />
+            <CodingStatement problem={problem} disableCopy={disableCopy}>
+              <header className={styles.heading}>
+                <h2><span className={styles.label}>{problemLabel}</span>{problem.title}</h2>
+                {points != null && <span>{t("studentWorkspace.points", "{{points}} 分", { points })}</span>}
+                {testOnly && <span className={styles.preview}>{t("studentWorkspace.preview", "預覽")}</span>}
+              </header>
+            </CodingStatement>
           </section>
         }
         end={

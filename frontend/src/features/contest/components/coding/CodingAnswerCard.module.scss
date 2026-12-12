@@ -1,8 +1,33 @@
 $mono: "IBM Plex Mono", ui-monospace, monospace;
 
+.heading {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-bottom: 8px;
+  color: var(--qj-text-muted);
+  font-size: 14px;
+
+  h2 {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+    color: var(--qj-text);
+    font-size: 24px;
+    font-weight: 500;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+}
+
+.preview {
+  color: var(--qj-brand);
+}
+
 .label {
   margin-inline-end: 12px;
-  color: var(--qj-text);
+  color: var(--qj-brand);
   font-family: $mono;
   font-weight: 500;
 }
@@ -108,7 +133,6 @@ $mono: "IBM Plex Mono", ui-monospace, monospace;
   font-size: 13px;
 }
 
-/* The statement's column: its own bar over the problem; the editor's column has its own bar too. */
 .statementPane {
   display: flex;
   flex-direction: column;
@@ -176,6 +200,10 @@ $mono: "IBM Plex Mono", ui-monospace, monospace;
 }
 
 @media (max-width: 672px) {
+  .heading h2 {
+    font-size: 20px;
+  }
+
   .statement {
     padding: 20px;
   }

@@ -1,5 +1,4 @@
-/* Hairline index: rows bleed through the sidebar padding so fills meet its edges. */
-$edge: 12px;
+/* Align the question list with the hand-in action above it. */
 $mono: "IBM Plex Mono", ui-monospace, monospace;
 
 .list {
@@ -7,7 +6,7 @@ $mono: "IBM Plex Mono", ui-monospace, monospace;
   flex: 1;
   flex-direction: column;
   min-height: 0;
-  margin: 0 (-$edge);
+  margin: 0 2px;
 
   &[data-collapsed] {
     align-items: center;
@@ -20,7 +19,7 @@ $mono: "IBM Plex Mono", ui-monospace, monospace;
   display: flex;
   justify-content: space-between;
   gap: var(--qj-space-2);
-  padding: 0 ($edge + 2px) 6px;
+  padding: 4px 0 10px;
   border-bottom: 1px solid var(--qj-border);
   color: var(--qj-text-muted);
   font-size: 12px;
@@ -45,23 +44,24 @@ $mono: "IBM Plex Mono", ui-monospace, monospace;
   display: flex;
   flex: none;
   align-items: center;
-  gap: 10px;
+  gap: 16px;
   box-sizing: border-box;
   width: 100%;
-  height: 32px;
-  padding: 0 ($edge + 2px);
+  min-height: 48px;
+  padding: 12px 16px;
   border: 0;
   border-radius: 0;
   background: transparent;
-  color: var(--qj-text-muted);
+  color: var(--qj-text);
   font: inherit;
-  font-size: 13px;
+  font-size: 15px;
+  line-height: 22px;
   text-align: start;
   cursor: pointer;
   transition: background-color 150ms, color 150ms;
 
   &:hover {
-    background: color-mix(in srgb, var(--qj-text) 3%, transparent);
+    background: var(--qj-surface-hover);
     color: var(--qj-text);
   }
 
@@ -70,12 +70,13 @@ $mono: "IBM Plex Mono", ui-monospace, monospace;
     outline-offset: -2px;
   }
 
-  &[data-state="answered"] {
-    color: var(--qj-text);
+  .list:not([data-collapsed]) & {
+    border-bottom: 1px solid var(--qj-border);
   }
 
   &[aria-current="true"] {
-    background: var(--qj-surface-selected);
+    background: var(--qj-surface);
+    box-shadow: inset 3px 0 var(--qj-brand);
     color: var(--qj-text);
     font-weight: 500;
   }
@@ -83,7 +84,8 @@ $mono: "IBM Plex Mono", ui-monospace, monospace;
   .list[data-collapsed] & {
     justify-content: center;
     width: 36px;
-    height: 32px;
+    min-height: 36px;
+    box-shadow: none;
     padding: 0;
     border-radius: var(--qj-radius-sm);
   }
@@ -91,18 +93,18 @@ $mono: "IBM Plex Mono", ui-monospace, monospace;
 
 .number {
   flex: none;
-  min-width: 40px;
+  min-width: 20px;
   color: var(--qj-text-muted);
   font-family: $mono;
-  font-size: 12px;
-  font-weight: 400;
+  font-size: 14px;
+  font-weight: 500;
 
   .list[data-collapsed] & {
     min-width: 0;
   }
 
   .row[aria-current="true"] & {
-    color: var(--qj-text);
+    color: var(--qj-brand);
   }
 }
 
