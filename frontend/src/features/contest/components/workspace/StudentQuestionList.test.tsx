@@ -9,7 +9,7 @@ function setup(coding = false, collapsed = false) {
     judgeStatuses: { p1: "accepted", p3: "judging" },
     items: ["1", "2", "3"].map((id) => coding
       ? { kind: "coding", data: { id, problemId: "p" + id, title: "Lab " + id, label: id, userStatus: id === "2" ? "WA" : null } }
-      : { kind: "question", data: { id, questionType: "single_choice", order: Number(id) } }),
+      : { kind: "question", data: { id, questionType: "single_choice", prompt: "**Prompt** " + id, order: Number(id) } }),
   } as ContestRuntimeNavigatorState;
   render(<StudentQuestionList navigator={navigator} collapsed={collapsed} />);
   return navigator;
@@ -37,4 +37,19 @@ it("shows the live verdict before the problem summary refreshes", () => {
     judgeStatuses:{p:"rejected"}, judgeVerdicts:{p:"TLE"}, items:[{kind:"coding",data:{id:"binding",problemId:"p",label:"A",title:"Lab",userStatus:"WA"}}]};
   render(<StudentQuestionList navigator={navigator} collapsed={false} />);
   expect(screen.getByRole("button")).toHaveTextContent("TLE");
+});
+
+it("shows plain prompt previews and reveals the active row without changing answers", () => {
+  const reveal = vi.fn();
+  const original = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "scrollIntoView");
+  Object.defineProperty(HTMLElement.prototype, "scrollIntoView", { configurable: true, value: reveal });
+  try {
+    const nav = setup();
+    expect(screen.getByText("Prompt 2")).toBeVisible();
+    expect(reveal.mock.contexts[0]).toBe(screen.getAllByRole("button")[1]);
+    expect(nav.onSelect).not.toHaveBeenCalled();
+  } finally {
+    if (original) Object.defineProperty(HTMLElement.prototype, "scrollIntoView", original);
+    else Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView");
+  }
 });

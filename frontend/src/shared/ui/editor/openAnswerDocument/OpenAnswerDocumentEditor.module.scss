@@ -127,3 +127,14 @@
 .formulaSelected { background: color-mix(in srgb, var(--cds-focus) 12%, transparent); }
 
 .formulaPreview :global(.katex-display) { margin: 0; text-align: left; }
+
+.paper .toolbar:has(.toolbarTitle) {
+  background: var(--qj-surface-muted);
+  color: var(--qj-text);
+  border-color: var(--qj-border);
+}
+
+.toolbarTitle {
+  padding-inline: 8px 4px;
+  font: var(--qj-bar-title-weight) var(--qj-bar-title-size)/20px var(--qj-font);
+}

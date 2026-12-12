@@ -36,3 +36,14 @@
 .promptEmptyNoMargin {
   margin-bottom: 0;
 }
+
+.prominent {
+  color: var(--qj-text);
+  font-size: 18px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+@container exam-card (max-width: 520px) {
+  .prominent { font-size: 16px; }
+}

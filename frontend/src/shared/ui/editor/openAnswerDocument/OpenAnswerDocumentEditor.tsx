@@ -20,6 +20,7 @@ interface OpenAnswerDocumentEditorProps {
   readOnly?: boolean;
   ariaLabel?: string;
   placeholder?: string;
+  toolbarTitle?: string;
   'data-testid'?: string;
 }
 type InsertKind = 'text' | 'block' | 'inline';
@@ -42,7 +43,7 @@ function floatingPosition(editor: Editor, pos: number, height: number, preferred
   const width = Math.min(preferredWidth, window.innerWidth - 32, bounds.width);
   return { position: 'fixed' as const, width, left: Math.max(16, bounds.left, Math.min(coords.left, bounds.right - width, window.innerWidth - width - 16)), top: Math.max(16, Math.min(coords.bottom + 8, window.innerHeight - height - 16)) };
 }
-export function OpenAnswerDocumentEditor({ variant = 'default', value, onChange, onBlur, readOnly = false, ariaLabel = '開放題作答區', placeholder = '直接開始寫，或輸入 / 插入內容', 'data-testid': dataTestId }: OpenAnswerDocumentEditorProps) {
+export function OpenAnswerDocumentEditor({ variant = 'default', toolbarTitle, value, onChange, onBlur, readOnly = false, ariaLabel = '開放題作答區', placeholder = '直接開始寫，或輸入 / 插入內容', 'data-testid': dataTestId }: OpenAnswerDocumentEditorProps) {
   const normalized = useMemo(() => normalizeOpenAnswerDocument(value), [value]);
   const [menu, setMenu] = useState<{ from: number; to: number } | null>(null);
   const [panel, setPanel] = useState<{ id: string; latex: string } | null>(null);
@@ -122,6 +123,7 @@ export function OpenAnswerDocumentEditor({ variant = 'default', value, onChange,
     if (!event.currentTarget.contains(event.relatedTarget as globalThis.Node | null)) onBlur?.();
   }}>
     {!readOnly && <div className={styles.toolbar} aria-label="作答工具列">
+      {toolbarTitle && <span className={styles.toolbarTitle}>{toolbarTitle}</span>}
       <IconButton kind="ghost" size="sm" label="插入內容" align="bottom-left" aria-expanded={!!menu} onMouseDown={event => event.preventDefault()} onClick={() => { if (editor) setMenu({ from: editor.state.selection.from, to: editor.state.selection.to }); }}><Add/></IconButton>
       <div className={styles.historyTools}><IconButton kind="ghost" size="sm" label="復原" onMouseDown={event => event.preventDefault()} onClick={() => editor?.chain().focus().undo().run()}><Undo/></IconButton><IconButton kind="ghost" size="sm" label="重做" onMouseDown={event => event.preventDefault()} onClick={() => editor?.chain().focus().redo().run()}><Redo/></IconButton></div>
     </div>}

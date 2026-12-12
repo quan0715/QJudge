@@ -272,9 +272,8 @@
   font-size: 15px;
   line-height: 1.7;
 
-  /* The separator sits between the panes, so the rule is the second pane's own edge. */
-  &:last-child {
-    border-inline-start: 1px solid var(--qj-border);
+  .workArea > &:first-child {
+    border-inline-end: 1px solid var(--qj-border);
   }
 
   pre {
@@ -287,17 +286,46 @@
   }
 }
 
-.paneLabel {
-  margin-bottom: var(--qj-space-2);
-  color: var(--qj-text-muted);
-  font-size: 12px;
-  line-height: 18px;
+.reading {
+  min-height: 0;
+  overflow-y: auto;
+  padding: clamp(20px, 5cqi, 52px) clamp(16px, 5cqi, 48px);
+  color: var(--qj-text);
+
+  > section {
+    max-width: 44rem;
+    margin-inline: auto;
+  }
+
+  .pane { padding: 0; }
 }
 
 .choices {
-  display: flex;
-  flex-direction: column;
-  gap: var(--qj-space-1);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--qj-space-2);
+  margin-top: var(--qj-space-5);
+  font: 400 15px/1.6 var(--qj-font);
+
+  > label {
+    align-items: flex-start;
+    padding: 14px 16px;
+    border: 1px solid var(--qj-border);
+    border-radius: var(--qj-radius-sm);
+
+    &:hover { background: var(--qj-surface-hover); }
+    &:has(:checked) {
+      background: var(--qj-surface-selected);
+      border-color: var(--qj-border-strong);
+      font-weight: 400;
+    }
+    > span { min-width: 0; overflow-wrap: anywhere; }
+    input { flex: none; margin: 4px 0 0; width: 16px; height: 16px; }
+  }
+
+  .optionMarkdownLabel { display: flex; gap: 10px; }
+  .optionLetter { font-weight: 500; }
+  .optionMarkdownContent, .optionMarkdownContent p { font: inherit; color: inherit; }
 }
 
 .paper {
@@ -315,8 +343,8 @@
     }
   }
 
-  .pane:last-child {
-    border-inline-start: none;
-    border-top: 1px solid var(--qj-border);
+  .workArea > .pane:first-child {
+    border-inline-end: none;
+    border-bottom: 1px solid var(--qj-border);
   }
 }

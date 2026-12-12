@@ -115,16 +115,21 @@ $mono: "IBM Plex Mono", ui-monospace, monospace;
   white-space: nowrap;
 }
 
-.answered {
-  flex: none;
-  width: 6px;
-  height: 6px;
-  background: var(--qj-brand);
+.kind, .preview {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.flag {
-  flex: none;
-  color: var(--qj-warning);
+.kind {
+  color: var(--qj-text-secondary);
+  font: 400 12px/18px var(--qj-font);
+  margin-bottom: 2px;
+}
+
+.preview {
+  font-size: 14px;
+  line-height: 20px;
 }
 
 .accepted,

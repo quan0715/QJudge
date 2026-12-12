@@ -17,7 +17,7 @@ type HeaderProps = {
 export function ExamCardHeader({ title, meta, status, preview, actions }: HeaderProps) {
   const { t } = useTranslation("contest");
   return (
-    <PanelBar>
+    <PanelBar className={styles.bar}>
       <PanelBarTitle className={styles.title}>{title}</PanelBarTitle>
       {meta && <PanelBarMeta>{meta}</PanelBarMeta>}
       {preview && <span className={styles.preview}>{t("studentWorkspace.preview", "預覽")}</span>}

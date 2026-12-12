@@ -104,6 +104,7 @@ export const ExamQuestionCard: FC<ExamQuestionCardProps> = memo(({
 
   const renderSubjectiveInput = () => (
     <OpenAnswerDocumentEditor
+      toolbarTitle={layout === "answer" ? t("studentWorkspace.answer", "作答") : undefined}
       variant={layout !== "card" ? "paper" : "default"}
       data-testid={`exam-answer-input-${question.id}`}
       value={normalizeOpenAnswerDocument(answer)}
@@ -252,50 +253,58 @@ export const ExamQuestionCard: FC<ExamQuestionCardProps> = memo(({
       if (!multi) return handleChange(i);
       handleChange(checked ? [...values, i].sort((a, b) => a - b) : values.filter((v) => v !== i));
     };
+    const statement = (
+      <section className={styles.pane} aria-label={t("answering.workspace.statement", "題目內容")} data-testid={`exam-question-card-${question.id}`}>
+        {group && showGroupStem && <ExamQuestionGroupStem group={group} label={groupLabel} compactScore />}
+        <ExamQuestionPrompt content={question.prompt} compact prominent emptyText={t("answering.question.promptEmpty")} />
+        {footer}
+      </section>
+    );
+
+    if (isObjective) {
+      return (
+        <div key={question.id} className={styles.reading}>
+          {statement}
+          <section className={styles.choices} aria-label={answerLabel}>
+            {options.map((option, i) => (
+              <Choice
+                key={i}
+                type={multi ? "checkbox" : "radio"}
+                name={question.id}
+                data-testid={`exam-answer-option-${question.id}-${i}`}
+                disabled={readOnly}
+                onBlur={handleBlur}
+                checked={multi ? values.includes(i) : answer != null && Number(answer) === i}
+                onChange={(event) => choose(i, event.target.checked)}
+              >
+                {question.questionType === "true_false"
+                  ? option
+                  : <OptionMarkdownLabel letter={String.fromCharCode(65 + i)}>{option}</OptionMarkdownLabel>}
+              </Choice>
+            ))}
+          </section>
+        </div>
+      );
+    }
+
     return (
       <SplitView
         className={styles.workArea}
         label={t("studentWorkspace.resizeStatement", "調整題目區寬度")}
         storageKey="edu_exam_statement_split"
+        defaultRatio={0.42}
         minRatio={0.25}
         maxRatio={0.75}
-        start={
-        <section className={styles.pane} aria-label={t("answering.workspace.statement", "題目內容")} data-testid={`exam-question-card-${question.id}`}>
-          {group && showGroupStem && <ExamQuestionGroupStem group={group} label={groupLabel} compactScore />}
-          <ExamQuestionPrompt content={question.prompt} emptyText={t("answering.question.promptEmpty")} />
-          {footer}
-        </section>
-        }
+        start={statement}
         end={
-        <section
-          className={styles.pane}
-          aria-label={answerLabel}
-          ref={answerScrollRef}
-          onScroll={(event) => answerScrollPositions.current.set(question.id, event.currentTarget.scrollTop)}
-        >
-          {/* The answer sheet's own toolbar heads the pane for written answers. */}
-          {isObjective && <div className={styles.paneLabel}>{answerLabel}</div>}
-          <div key={question.id} className={isObjective ? styles.choices : styles.paper}>
-            {isObjective
-              ? options.map((option, i) => (
-                  <Choice
-                    key={i}
-                    type={multi ? "checkbox" : "radio"}
-                    name={question.id}
-                    data-testid={`exam-answer-option-${question.id}-${i}`}
-                    disabled={readOnly}
-                    onBlur={handleBlur}
-                    checked={multi ? values.includes(i) : answer != null && Number(answer) === i}
-                    onChange={(event) => choose(i, event.target.checked)}
-                  >
-                    {question.questionType === "true_false"
-                      ? option
-                      : <OptionMarkdownLabel letter={String.fromCharCode(65 + i)}>{option}</OptionMarkdownLabel>}
-                  </Choice>
-                ))
-              : renderSubjectiveInput()}
-          </div>
-        </section>
+          <section
+            className={styles.pane}
+            aria-label={answerLabel}
+            ref={answerScrollRef}
+            onScroll={(event) => answerScrollPositions.current.set(question.id, event.currentTarget.scrollTop)}
+          >
+            <div key={question.id} className={styles.paper}>{renderSubjectiveInput()}</div>
+          </section>
         }
       />
     );
