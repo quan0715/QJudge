@@ -32,6 +32,7 @@ import { ExamStandingsPanel } from "./ExamStandingsPanel";
 import { useIndividualDeadline } from "../../hooks/useIndividualDeadline";
 import { ExamInfoPanel } from "./ExamInfoPanel";
 import { ExamSettingsPanel } from "./ExamSettingsPanel";
+import { CodingRailTarget } from "./codingRailTarget";
 import { ExamSettingsProvider } from "./ExamSettings";
 import { buildStudentRailItems, type StudentRailId } from "./studentRail";
 import { startExamTour } from "./examTour";
@@ -87,6 +88,7 @@ export function StudentExamWorkspace({ children, preview = false }: { children: 
   const navigate = useNavigate();
   const location = useLocation();
   const actions = useOutletContext<OutletActions>();
+  const [codingRail, setCodingRail] = useState<HTMLDivElement | null>(null);
   const [selected, select] = useState<StudentRailId | null>(null);
   const [panelWidth, setPanelWidth] = useDockedPanelWidth("edu_exam_panel_width");
   const narrow = useSyncExternalStore(subscribe, () => narrowQuery().matches, () => false);
@@ -220,6 +222,7 @@ export function StudentExamWorkspace({ children, preview = false }: { children: 
           rail={!narrow && (
             <div className={styles.rail} data-exam-tour="rail">
               <ExamClock contest={contest} preview={preview} variant="widget" />
+              {contest.contestType === "coding" && <div className={styles.codingRail} ref={setCodingRail} />}
               {ids.map((id) => (
                 <RailButton
                   key={id}
@@ -234,7 +237,7 @@ export function StudentExamWorkspace({ children, preview = false }: { children: 
           )}
         >
           <div className={styles.card} data-exam-tour="answer">
-            {children}
+            <CodingRailTarget.Provider value={narrow ? null : codingRail}>{children}</CodingRailTarget.Provider>
           </div>
         </AppShell>
         {narrow && active && (

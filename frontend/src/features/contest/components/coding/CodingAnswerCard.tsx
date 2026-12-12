@@ -1,8 +1,10 @@
 import { Play, Upload } from "@carbon/icons-react";
-import { ConfirmDialog, PanelBar, PanelBarMeta, PanelBarTitle, SplitView, ToolbarSegment, ToolbarSpacer } from "@/shared/ui/kit";
+import { Button, ConfirmDialog, PanelBar, PanelBarMeta, PanelBarTitle, SplitView, ToolbarSegment, ToolbarSpacer } from "@/shared/ui/kit";
 import { useToast } from "@/shared/contexts/ToastContext";
 import { CodingOutputPane } from "./CodingOutputPane";
-import { useEffect, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { CodingRailTarget } from "../workspace/codingRailTarget";
+import { useContext, useEffect, useState, type ReactNode } from "react";
 import type { CodingProblemDetail } from "@/core/entities/problem.entity";
 import { useAuth } from "@/features/auth/contexts/AuthContext";
 import { useProblemSolver } from "@/features/problems/hooks/useProblemSolver";
@@ -56,20 +58,40 @@ function Session(props: Props & { userId: string | null }) {
       {problem.title}
     </>
   );
-  const actions = (
+  const rail = useContext(CodingRailTarget);
+  const submitLabel = t("studentWorkspace.coding.submit", "繳交");
+  const testLabel = t("studentWorkspace.coding.test", "測試");
+  const submitProps = {
+    disabled: submissionDisabled || solver.submitting,
+    onClick: () => (solver.hasPendingSubmission ? setConfirm(true) : submit()),
+  };
+  const testProps = {
+    disabled: submissionDisabled || solver.testRunning,
+    onClick: () => void solver.runTest(),
+  };
+  const actions = rail ? createPortal(
+    <div className={styles.problemActions} role="group" aria-label={problemLabel + " " + problem.title}>
+      <span className={styles.problemLetter} title={problem.title}>{problemLabel}</span>
+      {!testOnly && (
+        <Button kind="primary" {...submitProps} aria-label={submitLabel} title={submitLabel}>
+          <Upload size={18} aria-hidden="true" />
+        </Button>
+      )}
+      <Button kind="ghost" {...testProps} aria-label={testLabel} title={testLabel}>
+        <Play size={18} aria-hidden="true" />
+      </Button>
+    </div>,
+    rail,
+  ) : (
     <>
-      <ToolbarSegment disabled={submissionDisabled || solver.testRunning} onClick={() => void solver.runTest()}>
+      <ToolbarSegment {...testProps}>
         <Play size={16} aria-hidden="true" />
-        {t("studentWorkspace.coding.test", "測試")}
+        {testLabel}
       </ToolbarSegment>
       {!testOnly && (
-        <ToolbarSegment
-          className={styles.submit}
-          disabled={submissionDisabled || solver.submitting}
-          onClick={() => (solver.hasPendingSubmission ? setConfirm(true) : submit())}
-        >
+        <ToolbarSegment className={styles.submit} {...submitProps}>
           <Upload size={16} aria-hidden="true" />
-          {t("studentWorkspace.coding.submit", "提交")}
+          {submitLabel}
         </ToolbarSegment>
       )}
     </>
@@ -93,7 +115,7 @@ function Session(props: Props & { userId: string | null }) {
           </section>
         }
         end={
-          /* A panel that is always open: its bar names it and holds what acts on the code, and it has no close. */
+          /* On phones the editor bar also holds the actions. */
           <section className={styles.right}>
             <PanelBar>
               <PanelBarTitle className={styles.codeTitle}>{t("studentWorkspace.coding.code", "程式碼")}</PanelBarTitle>
@@ -123,7 +145,7 @@ function Session(props: Props & { userId: string | null }) {
         open={confirm}
         title={t("studentWorkspace.coding.pending")}
         body={t("studentWorkspace.coding.again")}
-        confirmLabel={t("studentWorkspace.coding.confirm", "確定提交")}
+        confirmLabel={t("studentWorkspace.coding.confirm", "確定繳交")}
         cancelLabel={t("common:button.cancel")}
         onConfirm={submit}
         onCancel={() => setConfirm(false)}

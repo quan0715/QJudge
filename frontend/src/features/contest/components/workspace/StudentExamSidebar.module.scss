@@ -81,7 +81,6 @@ $mono: "IBM Plex Mono", ui-monospace, monospace;
     gap: 2px;
   }
 
-  /* A ring heading the right rail, set off from the rail buttons by a hairline. */
   &[data-variant="widget"] {
     flex-direction: column;
     flex-wrap: nowrap;
@@ -91,7 +90,10 @@ $mono: "IBM Plex Mono", ui-monospace, monospace;
     width: 100%;
     padding: var(--qj-space-1) 0 var(--qj-space-2);
     margin-bottom: var(--qj-space-1);
-    border-bottom: 1px solid var(--qj-border);
+    .clockBar {
+      flex: none;
+      width: 38px;
+    }
 
     > button {
       margin: 0;
@@ -170,59 +172,20 @@ $mono: "IBM Plex Mono", ui-monospace, monospace;
   }
 }
 
-/* The rail's hourglass takes the same 36px cell as the rail's buttons. */
-.hourglassCell {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  color: var(--qj-text-secondary);
-}
+.railTime {
+  color: var(--qj-text);
+  font: 600 14px/18px var(--qj-font);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
 
-.hourglass {
-  display: block;
-
-  .glass {
-    fill: none;
-    stroke: currentcolor;
-    stroke-width: 1.5;
-    stroke-linecap: round;
-    stroke-linejoin: round;
+  > span {
+    display: block;
+    font-size: 12px;
+    font-weight: 500;
   }
 
-  .sand {
-    fill: var(--qj-brand);
-  }
-
-  &[data-urgent] .sand,
-  &[data-urgent] .stream {
-    fill: var(--qj-danger);
-    stroke: var(--qj-danger);
-  }
-
-  .stream {
-    stroke: var(--qj-brand);
-    stroke-width: 1;
-    stroke-dasharray: 1 3;
-    opacity: 0.7;
-  }
-
-  /* Slow enough to be felt only if looked at: a dash drifting down the neck every few seconds. */
-  &[data-running] .stream {
-    animation: sandFall 4s linear infinite;
-  }
-}
-
-@keyframes sandFall {
-  to {
-    stroke-dashoffset: -16;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .hourglass[data-running] .stream {
-    animation: none;
+  &[data-urgent] {
+    color: var(--qj-danger);
   }
 }
 

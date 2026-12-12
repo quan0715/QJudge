@@ -6,6 +6,16 @@
   gap: var(--qj-space-1);
   width: 100%;
   min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.codingRail {
+  padding-bottom: var(--qj-space-2);
+
+  &:empty {
+    display: none;
+  }
 }
 
 .card {

@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 import type { CodingProblemDetail } from "@/core/entities/problem.entity";
+import { CodingRailTarget } from "../workspace/codingRailTarget";
 import { CodingAnswerCard } from "./CodingAnswerCard";
 import { ExamSettingsProvider } from "../workspace/ExamSettings";
 import { ExamSettingsPanel } from "../workspace/ExamSettingsPanel";
@@ -40,7 +41,7 @@ it("changes language from the exam settings panel", () => {
 });
 it("puts an icon on test and submit", () => {
   render(<CodingAnswerCard {...props} />);
-  for (const name of ["測試","提交"]) expect(screen.getByRole("button",{name}).querySelector("svg")).not.toBeNull();
+  for (const name of ["測試","繳交"]) expect(screen.getByRole("button",{name}).querySelector("svg")).not.toBeNull();
 });
 it("keeps a draft per problem when switching", () => {
   const view=render(<CodingAnswerCard {...props} />); fireEvent.change(screen.getByLabelText("Code"),{target:{value:"draft"}});
@@ -60,23 +61,23 @@ it("runs samples and shows the result tab", () => {
 });
 it("submits and reports accepted", () => {
   const onAccepted=vi.fn(); const view=render(<CodingAnswerCard {...props} onAccepted={onAccepted} />);
-  fireEvent.click(screen.getByRole("button",{name:"提交"})); expect(state.execute).toHaveBeenCalledWith("submit");
+  fireEvent.click(screen.getByRole("button",{name:"繳交"})); expect(state.execute).toHaveBeenCalledWith("submit");
   state.result={type:"submit",status:"AC",passed:1,total:1}; view.rerender(<CodingAnswerCard {...props} onAccepted={onAccepted} />);
   expect(onAccepted).toHaveBeenCalledWith("p1");
 });
 it("asks before resubmitting while judging", () => {
   state.hasPendingSubmission=true; render(<CodingAnswerCard {...props} />);
-  fireEvent.click(screen.getByRole("button",{name:"提交"})); expect(screen.getByRole("dialog")).toBeVisible();
-  expect(state.execute).not.toHaveBeenCalled(); fireEvent.click(screen.getByRole("button",{name:"確定提交"}));
+  fireEvent.click(screen.getByRole("button",{name:"繳交"})); expect(screen.getByRole("dialog")).toBeVisible();
+  expect(state.execute).not.toHaveBeenCalled(); fireEvent.click(screen.getByRole("button",{name:"確定繳交"}));
   expect(state.execute).toHaveBeenCalledWith("submit");
 });
 it("hides submit in test-only mode", () => {
-  render(<CodingAnswerCard {...props} testOnly />); expect(screen.queryByRole("button",{name:"提交"})).toBeNull();
+  render(<CodingAnswerCard {...props} testOnly />); expect(screen.queryByRole("button",{name:"繳交"})).toBeNull();
   expect(screen.getByRole("button",{name:"測試"})).toBeEnabled();
 });
 it("disables test and submit when submission is closed", () => {
   render(<CodingAnswerCard {...props} submissionDisabled />);
-  for(const name of ["測試","提交"]) expect(screen.getByRole("button",{name})).toBeDisabled();
+  for(const name of ["測試","繳交"]) expect(screen.getByRole("button",{name})).toBeDisabled();
 });
 it("shows the submission records tab", () => {
   render(<CodingAnswerCard {...props} />); fireEvent.click(screen.getByRole("tab",{name:"提交紀錄"}));
@@ -105,7 +106,7 @@ it("resizes the statement and the test area with the same separator the paper an
 it("gives the editor its own panel bar that is always there, holding test and submit and no way to close it", () => {
   render(<CodingAnswerCard {...props} />);
   const bar = screen.getByRole("heading",{name:"程式碼"}).closest("header") as HTMLElement;
-  for (const name of ["測試","提交"]) expect(within(bar).getByRole("button",{name})).toBeVisible();
+  for (const name of ["測試","繳交"]) expect(within(bar).getByRole("button",{name})).toBeVisible();
   expect(within(bar).queryByRole("button",{name:/關閉|close/i})).toBeNull();
   expect(within(bar).getByText("C++")).toBeVisible();
 });
@@ -113,5 +114,29 @@ it("leaves the statement's own bar to the problem, with no actions in it", () =>
   render(<CodingAnswerCard {...props} />);
   const title = screen.getByRole("heading",{name:/Lab/}).closest("header") as HTMLElement;
   expect(within(title).queryByRole("button",{name:"測試"})).toBeNull();
-  expect(within(title).queryByRole("button",{name:"提交"})).toBeNull();
+  expect(within(title).queryByRole("button",{name:"繳交"})).toBeNull();
+});
+
+it("moves the active problem and actions to the rail and restores the toolbar on phones", () => {
+  const rail = document.createElement("div");
+  document.body.appendChild(rail);
+  const card = (target: HTMLDivElement | null, label: string) => (
+    <CodingRailTarget.Provider value={target}>
+      <CodingAnswerCard {...props} problem={{ ...problem, id: label }} problemLabel={label} />
+    </CodingRailTarget.Provider>
+  );
+  const view = render(card(rail, "A"));
+  expect(within(rail).getByText("A")).toBeVisible();
+  expect(screen.getAllByRole("button", { name: "繳交" })).toHaveLength(1);
+  fireEvent.click(within(rail).getByRole("button", { name: "測試" }));
+  expect(state.execute).toHaveBeenCalledWith("test");
+  view.rerender(card(rail, "B"));
+  expect(within(rail).queryByText("A")).toBeNull();
+  expect(within(rail).getByText("B")).toBeVisible();
+  fireEvent.click(within(rail).getByRole("button", { name: "繳交" }));
+  expect(state.execute).toHaveBeenCalledWith("submit");
+  view.rerender(card(null, "B"));
+  expect(rail).toBeEmptyDOMElement();
+  expect(screen.getByRole("button", { name: "繳交" })).toBeVisible();
+  rail.remove();
 });
