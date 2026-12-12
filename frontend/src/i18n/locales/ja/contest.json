@@ -26,8 +26,6 @@
         "run": "実行",
         "stop": "停止",
         "input": "プログラム入力",
-        "hint": "入力して Enter を押す",
-        "send": "送信",
         "queued": "待機中…",
         "compiling": "コンパイル中…",
         "finished": "実行完了",

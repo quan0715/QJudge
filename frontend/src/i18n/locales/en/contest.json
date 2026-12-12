@@ -56,8 +56,6 @@
         "run": "Run",
         "stop": "Stop",
         "input": "Program input",
-        "hint": "Type and press Enter",
-        "send": "Send",
         "queued": "Queued…",
         "compiling": "Compiling…",
         "finished": "Program finished",

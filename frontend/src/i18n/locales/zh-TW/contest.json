@@ -56,8 +56,6 @@
         "run": "執行",
         "stop": "停止",
         "input": "程式輸入",
-        "hint": "輸入後按 Enter",
-        "send": "送出",
         "queued": "排隊中…",
         "compiling": "編譯中…",
         "finished": "執行完成",

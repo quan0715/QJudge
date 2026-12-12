@@ -85,21 +85,37 @@ test("run opens a terminal that accepts successive lines without submitting", as
     if (command.action === "input") lines.push(command.line);
     await route.fulfill({ json: {
       session: "same-process", status: lines.length === 2 ? "finished" : "running",
-      output: lines.length === 2 ? "8\n9\n17\n" : lines.join("\n"),
+      output: ["a = ", "a = 8\nb = ", "a = 8\nb = 9\n17\n"][lines.length],
     } });
   });
   await page.goto("/tests/browser/fixtures/student-rail.html");
-  await page.getByRole("button", { name: "執行", exact: true }).click();
-  const input = page.getByRole("textbox", { name: "程式輸入" });
+  const rail = page.locator('[data-exam-tour="rail"]');
+  const run = rail.getByRole("button", { name: "執行", exact: true });
+  await run.click();
+  await expect(rail.getByRole("button", { name: "停止", exact: true })).toBeVisible();
+  const log = page.getByRole("log");
+  const input = log.getByRole("textbox", { name: "程式輸入" });
   await expect(input).toBeFocused();
-  await input.fill("8");
+  const background = page.locator(".monaco-editor .monaco-editor-background").first();
+  await expect(background).toBeVisible();
+  await expect(log).toHaveCSS("background-color", await background.evaluate(node => getComputedStyle(node).backgroundColor));
+  const prompt = log.getByText("a =", { exact: true });
+  const label = await prompt.boundingBox();
+  const field = await input.boundingBox();
+  expect(field!.x).toBeCloseTo(label!.x + label!.width, 0);
+  expect(field!.y).toBeCloseTo(label!.y, 0);
+  await page.keyboard.type("8");
   await input.press("Enter");
-  await expect(page.getByRole("log")).toContainText("8");
-  await input.fill("9");
+  await expect(log).toContainText("b =");
+  await input.blur();
+  await log.click();
+  await expect(input).toBeFocused();
+  await page.keyboard.type("9");
   await input.press("Enter");
   await expect(page.getByRole("log")).toContainText("17");
   await expect(page.getByText("執行完成", { exact: true })).toBeVisible();
   await expect(input).toHaveCount(0);
+  await expect(run).toBeVisible();
   expect(lines).toEqual(["8", "9"]);
   expect(requests.filter(action => action === "start")).toHaveLength(1);
 });

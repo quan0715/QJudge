@@ -26,8 +26,6 @@
         "run": "실행",
         "stop": "중지",
         "input": "프로그램 입력",
-        "hint": "입력 후 Enter 키를 누르세요",
-        "send": "전송",
         "queued": "대기 중…",
         "compiling": "컴파일 중…",
         "finished": "실행 완료",

@@ -3,6 +3,13 @@ import { useSyncExternalStore } from "react";
 // Monaco shares one theme across all editors in this document, including read-only previews.
 const key = "qjudge.editor.theme";
 type EditorTheme = "light" | "dark";
+export const editorFontFamily = "'JetBrains Mono NL', 'SF Mono', 'Menlo', 'Consolas', monospace";
+export const editorColors = {
+  // Monaco uses an off-white background for the built-in vs theme.
+  light: { background: "#FFFFFE", color: "#000000", caretColor: "#000000" },
+  dark: { background: "#0D1117", color: "#E6EDF3", caretColor: "#58A6FF" },
+};
+
 const listeners = new Set<() => void>();
 
 function readTheme(): EditorTheme {

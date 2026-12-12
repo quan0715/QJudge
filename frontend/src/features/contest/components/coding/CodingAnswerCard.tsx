@@ -1,5 +1,5 @@
 import { ExamRailActions } from "../workspace/ExamRailActions";
-import { Play, SendAlt, StopFilled, Terminal } from "@carbon/icons-react";
+import { Chemistry, PlayFilled, SendAlt, StopFilled } from "@carbon/icons-react";
 import { Button, ConfirmDialog, PanelBar, PanelBarMeta, PanelBarTitle, SplitView, Tooltip, ToolbarSegment, ToolbarSpacer } from "@/shared/ui/kit";
 import { useToast } from "@/shared/contexts/ToastContext";
 import { CodingOutputPane } from "./CodingOutputPane";
@@ -45,6 +45,12 @@ function Session(props: Props & { userId: string | null }) {
     if (terminal.active) terminal.stop();
     else terminal.start(solver.language, solver.code);
   };
+  const RunIcon = terminal.active ? StopFilled : PlayFilled;
+  const runProps = {
+    disabled: !terminal.active && (submissionDisabled || !solver.code.trim()),
+    onClick: run,
+    className: terminal.active ? styles.stop : styles.run,
+  };
   const [confirm, setConfirm] = useState(false);
   const { showToast } = useToast();
   const result = solver.executionState.result;
@@ -80,17 +86,26 @@ function Session(props: Props & { userId: string | null }) {
           </Button>
         </Tooltip>
       )}
+      <Tooltip side="left" label={runLabel}>
+        <Button kind="ghost" {...runProps} aria-label={runLabel}>
+          <RunIcon size={18} aria-hidden="true" />
+        </Button>
+      </Tooltip>
       <Tooltip side="left" label={t("studentWorkspace.coding.testProblem", "測試 {{label}} 題", { label: problemLabel })}>
         <Button kind="ghost" {...testProps} aria-label={testLabel}>
-          <Play size={18} aria-hidden="true" />
+          <Chemistry size={18} aria-hidden="true" />
         </Button>
       </Tooltip>
     </ExamRailActions>,
     rail,
   ) : (
     <>
+      <ToolbarSegment {...runProps}>
+        <RunIcon size={16} aria-hidden="true" />
+        {runLabel}
+      </ToolbarSegment>
       <ToolbarSegment {...testProps}>
-        <Play size={16} aria-hidden="true" />
+        <Chemistry size={16} aria-hidden="true" />
         {testLabel}
       </ToolbarSegment>
       {!testOnly && (
@@ -122,10 +137,6 @@ function Session(props: Props & { userId: string | null }) {
               <PanelBarTitle className={styles.codeTitle}>{t("studentWorkspace.coding.code", "程式碼編輯器")}</PanelBarTitle>
               {language && <PanelBarMeta>{language}</PanelBarMeta>}
               <ToolbarSpacer />
-              <ToolbarSegment onClick={run} disabled={!terminal.active && (submissionDisabled || !solver.code.trim())}>
-                {terminal.active ? <StopFilled size={16} aria-hidden="true" /> : <Terminal size={16} aria-hidden="true" />}
-                {runLabel}
-              </ToolbarSegment>
               {actions}
             </PanelBar>
             <SplitView
