@@ -35,7 +35,9 @@ $mono: "IBM Plex Mono", ui-monospace, monospace;
 
   .list[data-collapsed] & {
     align-items: center;
-    gap: 2px;
+    /* The 48px rail has exactly 36px between its insets. */
+    scrollbar-width: none;
+    gap: 4px;
     width: 100%;
   }
 }
@@ -82,6 +84,7 @@ $mono: "IBM Plex Mono", ui-monospace, monospace;
   }
 
   .list[data-collapsed] & {
+    position: relative;
     justify-content: center;
     width: 36px;
     min-height: 36px;
@@ -100,6 +103,8 @@ $mono: "IBM Plex Mono", ui-monospace, monospace;
 
   .list[data-collapsed] & {
     min-width: 0;
+    text-align: center;
+    &[data-long] { font-size: 11px; }
   }
 
   .row[aria-current="true"] & {
@@ -115,16 +120,21 @@ $mono: "IBM Plex Mono", ui-monospace, monospace;
   white-space: nowrap;
 }
 
-.answered {
-  flex: none;
-  width: 6px;
-  height: 6px;
-  background: var(--qj-brand);
+.kind, .preview {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.flag {
-  flex: none;
-  color: var(--qj-warning);
+.kind {
+  color: var(--qj-text-secondary);
+  font: 400 12px/18px var(--qj-font);
+  margin-bottom: 2px;
+}
+
+.preview {
+  font-size: 14px;
+  line-height: 20px;
 }
 
 .accepted,
@@ -146,4 +156,20 @@ $mono: "IBM Plex Mono", ui-monospace, monospace;
   color: var(--qj-text-muted);
   font-size: 13px;
   font-weight: 400;
+}
+
+.corner {
+  position: absolute;
+  top: 0;
+  inset-inline-end: 0;
+  display: flex;
+  pointer-events: none;
+
+  svg { width: 11px; height: 11px; }
+
+  /* A flag must not hide whether the question has been answered. */
+  > span:first-child:not(:only-child) {
+    position: absolute;
+    inset-inline-end: 25px;
+  }
 }

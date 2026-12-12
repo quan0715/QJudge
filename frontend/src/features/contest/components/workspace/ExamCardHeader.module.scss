@@ -1,3 +1,7 @@
+.bar > nav {
+  background: transparent;
+}
+
 .title {
   padding-inline-start: 24px;
   font-size: 15px;
@@ -27,6 +31,6 @@
   }
 }
 
-.marked {
+.marked[aria-pressed="true"] {
   color: var(--qj-warning);
 }

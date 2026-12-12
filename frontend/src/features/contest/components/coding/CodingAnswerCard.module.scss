@@ -187,32 +187,7 @@ $mono: "IBM Plex Mono", ui-monospace, monospace;
   }
 }
 
-.problemActions {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--qj-space-1);
-  width: 36px;
-  background: var(--qj-surface);
-  border-radius: var(--qj-radius-sm);
-
-  button[data-kind] {
-    width: 36px;
-    height: 36px;
-    padding: 0;
-  }
-
-  .railSubmit:enabled {
-    --qj-button: var(--qj-brand);
-    --qj-button-hover: color-mix(in srgb, var(--qj-brand) 88%, black);
-  }
-}
-
-.problemLetter {
-  display: grid;
-  place-items: center;
-  width: 100%;
-  height: 36px;
-  color: var(--qj-text);
-  font: 500 14px/1 $mono;
+.railSubmit:enabled {
+  --qj-button: var(--qj-brand);
+  --qj-button-hover: color-mix(in srgb, var(--qj-brand) 88%, black);
 }

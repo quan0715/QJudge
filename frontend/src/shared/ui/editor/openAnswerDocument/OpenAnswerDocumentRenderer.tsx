@@ -54,7 +54,9 @@ export function OpenAnswerDocumentRenderer({
     <div className={styles.sheet}>
       <div className={styles.editorSurface}>
         {normalized.nodes.map((node, index) => (
-          node.children.length === 1 && node.children[0].type === "math"
+          node.format === "code"
+            ? <pre key={index}><code>{node.children.map(child => child.text).join("")}</code></pre>
+            : node.children.length === 1 && node.children[0].type === "math"
             ? <div className={styles.renderedBlock} key={index}><MathView latex={node.children[0].latex} display /></div>
             : <p key={index}>{node.children.map((child, childIndex) => <InlineView key={childIndex} node={child} />)}</p>
         ))}

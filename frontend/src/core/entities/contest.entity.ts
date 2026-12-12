@@ -375,7 +375,9 @@ export type OpenInlineNode =
   | { type: "text"; text: string }
   | { type: "math"; latex: string };
 
-export type OpenAnswerNode = { type: "paragraph"; children: OpenInlineNode[] };
+export type OpenAnswerNode =
+  | { type: "paragraph"; format?: undefined; children: OpenInlineNode[] }
+  | { type: "paragraph"; format: "code"; children: { type: "text"; text: string }[] };
 
 export interface OpenAnswerDocument {
   version: 1;

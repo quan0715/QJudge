@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 import type { CodingProblemDetail } from "@/core/entities/problem.entity";
-import { CodingRailTarget } from "../workspace/codingRailTarget";
+import { ExamRailTarget } from "../workspace/examRailTarget";
 import { CodingAnswerCard } from "./CodingAnswerCard";
 import { ExamSettingsProvider } from "../workspace/ExamSettings";
 import { ExamSettingsPanel } from "../workspace/ExamSettingsPanel";
@@ -156,9 +156,9 @@ it("moves the active problem and actions to the rail and restores the toolbar on
   const rail = document.createElement("div");
   document.body.appendChild(rail);
   const card = (target: HTMLDivElement | null, label: string) => (
-    <CodingRailTarget.Provider value={target}>
+    <ExamRailTarget.Provider value={target}>
       <CodingAnswerCard {...props} problem={{ ...problem, id: label }} problemLabel={label} />
-    </CodingRailTarget.Provider>
+    </ExamRailTarget.Provider>
   );
   const view = render(card(rail, "A"));
   expect(within(rail).getByText("A")).toBeVisible();

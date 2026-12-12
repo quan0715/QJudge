@@ -43,6 +43,8 @@ def _validate_node(node: Any, path: str) -> None:
         raise ValidationError(f"{path}.children must be an array")
     for index, child in enumerate(children):
         _validate_inline_node(child, f"{path}.children[{index}]")
+        if node.get("format") == "code" and child["type"] != "text":
+            raise ValidationError(f"{path}.children[{index}] must be text in a code block")
 
 
 def _validate_inline_node(node: Any, path: str) -> None:

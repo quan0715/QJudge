@@ -26,7 +26,7 @@ export function isOpenAnswerDocument(value: unknown): value is OpenAnswerDocumen
       node.children.every(
         (child) =>
           (child?.type === "text" && typeof child.text === "string") ||
-          (child?.type === "math" && typeof child.latex === "string"),
+          (node.format !== "code" && child?.type === "math" && typeof child.latex === "string"),
       ),
   );
 }

@@ -1,6 +1,9 @@
-import type { ReactNode } from "react";
+import { useContext, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { FlushToolbar, PanelBar, PanelBarMeta, PanelBarTitle, ToolbarSpacer, ToolbarSegment } from "@/shared/ui/kit";
+import { createPortal } from "react-dom";
+import { ExamRailTarget } from "./examRailTarget";
+import { ExamRailActions } from "./ExamRailActions";
+import { Button, Tooltip, FlushToolbar, PanelBar, PanelBarMeta, PanelBarTitle, ToolbarSpacer, ToolbarSegment } from "@/shared/ui/kit";
 import { ChevronLeft, ChevronRight, Flag, FlagFilled } from "@carbon/icons-react";
 import { useQuestionTypeLabel } from "@/shared/ui/questionType";
 import type { ExamQuestion } from "@/core/entities/contest.entity";
@@ -17,7 +20,7 @@ type HeaderProps = {
 export function ExamCardHeader({ title, meta, status, preview, actions }: HeaderProps) {
   const { t } = useTranslation("contest");
   return (
-    <PanelBar>
+    <PanelBar className={styles.bar}>
       <PanelBarTitle className={styles.title}>{title}</PanelBarTitle>
       {meta && <PanelBarMeta>{meta}</PanelBarMeta>}
       {preview && <span className={styles.preview}>{t("studentWorkspace.preview", "預覽")}</span>}
@@ -44,28 +47,30 @@ export function PaperCardHeader({ question, label, index, total, select, marked,
   const { t } = useTranslation("contest");
   const type = useQuestionTypeLabel();
   const meta = type(question.questionType) + " · " + t("studentWorkspace.points", question.score + " 分", { points: question.score });
+  const rail = useContext(ExamRailTarget);
+  const title = t("studentWorkspace.question", "第 " + label + " 題", { label });
+  const controls = [
+    { name: t("answering.mark.toggle"), icon: marked ? FlagFilled : Flag, onClick: toggle, pressed: marked },
+    { name: t("answering.navigation.prevQuestion"), icon: ChevronLeft, onClick: () => select(index - 1), disabled: index === 0 },
+    { name: t("answering.navigation.nextQuestion"), icon: ChevronRight, onClick: () => select(index + 1), disabled: index + 1 >= total },
+  ].map(({ name, icon: Icon, onClick, pressed, disabled }) => {
+    const props = { "aria-label": name, "aria-pressed": pressed, onClick, disabled, className: pressed ? styles.marked : undefined };
+    return rail ? (
+      <Tooltip key={name} label={name} side="left">
+        <Button kind="ghost" {...props}><Icon size={18} aria-hidden="true" /></Button>
+      </Tooltip>
+    ) : (
+      <ToolbarSegment key={name} square {...props}><Icon /></ToolbarSegment>
+    );
+  });
+
   return (
-    <ExamCardHeader
-      title={t("studentWorkspace.question", "第 " + label + " 題", { label })}
-      meta={meta}
-      preview={preview}
-      status={status}
-      actions={
-        <>
-          <ToolbarSegment square aria-label={t("answering.mark.toggle")} aria-pressed={marked} onClick={toggle}
-            className={marked ? styles.marked : undefined}>
-            {marked ? <FlagFilled /> : <Flag />}
-          </ToolbarSegment>
-          <ToolbarSegment square aria-label={t("answering.navigation.prevQuestion")} disabled={index === 0}
-            onClick={() => select(index - 1)}>
-            <ChevronLeft />
-          </ToolbarSegment>
-          <ToolbarSegment square aria-label={t("answering.navigation.nextQuestion")} disabled={index + 1 >= total}
-            onClick={() => select(index + 1)}>
-            <ChevronRight />
-          </ToolbarSegment>
-        </>
-      }
-    />
+    <>
+      <ExamCardHeader title={title} meta={meta} preview={preview} status={status} actions={rail ? null : controls} />
+      {rail && createPortal(
+        <ExamRailActions label={label} title={meta}>{controls}</ExamRailActions>,
+        rail,
+      )}
+    </>
   );
 }

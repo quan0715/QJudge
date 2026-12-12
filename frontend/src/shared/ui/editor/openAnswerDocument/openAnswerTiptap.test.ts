@@ -19,3 +19,16 @@ describe('block answer compatibility', () => {
     expect(tiptapToDocument({type:'doc',content:[{type:'mathBlock',attrs:{id:'editor-only',latex:'a+b'}}]})).toEqual({version:1,nodes:[{type:'paragraph',children:[{type:'math',latex:'a+b'}]}]});
   });
 });
+
+it("reopens code paragraphs with whitespace intact and rejects math in code", () => {
+  const doc: OpenAnswerDocument = { version: 1, nodes: [
+    { type: "paragraph", format: "code", children: [{ type: "text", text: "  x = 1\n\n    // y\n" }] },
+    { type: "paragraph", children: [] },
+  ] };
+  expect(isOpenAnswerDocument(doc)).toBe(true);
+  expect(documentToTiptap(doc).content?.[0].type).toBe("codeBlock");
+  expect(tiptapToDocument(documentToTiptap(doc))).toEqual(doc);
+  expect(isOpenAnswerDocument({ version: 1, nodes: [
+    { type: "paragraph", format: "code", children: [{ type: "math", latex: "x" }] },
+  ] })).toBe(false);
+});

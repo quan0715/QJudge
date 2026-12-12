@@ -1,3 +1,6 @@
+import { useLayoutEffect, useRef } from "react";
+import { StatusIndicator, Tooltip } from "@/shared/ui/kit";
+import { plainPromptPreview } from "../../domain/plainPromptPreview";
 import { useTranslation } from "react-i18next";
 import { FlagFilled } from "@carbon/icons-react";
 import { useQuestionTypeLabel } from "@/shared/ui/questionType";
@@ -9,6 +12,7 @@ type Row = {
   id: string;
   label: string;
   title: string;
+  preview?: string;
   answered: boolean;
   marked: boolean;
   judging: boolean;
@@ -21,6 +25,12 @@ export function StudentQuestionList({ navigator, collapsed }: { navigator: Conte
   const { t } = useTranslation("contest");
   const typeLabel = useQuestionTypeLabel();
   const { items, activeIndex, answeredIds, markedIds, judgeStatuses } = navigator;
+  const current = useRef<HTMLButtonElement>(null);
+  const activeId = items[activeIndex]?.data.id;
+  useLayoutEffect(() => {
+    current.current?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+  }, [activeId, activeIndex, collapsed]);
+
   const labels = buildPaperQuestionLabels(items.flatMap((item) => (item.kind === "question" ? [item.data] : [])));
   const rows: Row[] = items.map((item, index) => {
     const { id } = item.data;
@@ -38,6 +48,7 @@ export function StudentQuestionList({ navigator, collapsed }: { navigator: Conte
       rejected: judge === "rejected",
       verdict: verdict && verdict !== "NS" && verdict !== "AC" && !judging ? verdict : undefined,
       label: (coding ? item.data.label : labels.get(id)?.label) || String(index + 1),
+      preview: coding ? undefined : plainPromptPreview(item.data.prompt ?? ""),
       title: coding ? item.data.title : typeLabel(item.data.questionType),
     };
   });
@@ -55,27 +66,51 @@ export function StudentQuestionList({ navigator, collapsed }: { navigator: Conte
         </header>
       )}
       <div className={styles.rows}>
-        {rows.map((row, index) => (
-          <button
-            type="button"
-            key={row.id}
-            className={styles.row}
-            aria-current={activeIndex === index || undefined}
-            aria-busy={row.judging || undefined}
-            aria-label={collapsed ? row.label + " " + row.title : undefined}
-            title={collapsed ? row.title : undefined}
-            data-state={row.marked ? "marked" : row.answered ? "answered" : "empty"}
-            onClick={() => navigator.onSelect(index)}
-          >
-            <span className={styles.number}>{row.label}</span>
-            {!collapsed && (
-              <>
-                <span className={styles.title}>{row.title}</span>
-                <RowStatus row={row} markedLabel={t("workspace.status.marked")} answeredLabel={t("workspace.status.answered")} />
-              </>
-            )}
-          </button>
-        ))}
+        {rows.map((row, index) => {
+          const state = row.judging ? t("studentWorkspace.coding.judging", "評測中")
+            : row.answered ? (row.coding ? "AC" : t("workspace.status.answered"))
+            : row.verdict ?? (row.rejected ? t("workspace.status.attempted")
+              : row.coding ? t("workspace.status.notSubmitted") : t("workspace.status.unanswered"));
+          const description = [row.title, row.preview, state, row.marked && t("workspace.status.marked")].filter(Boolean).join(" · ");
+          const button = (
+            <button
+              type="button"
+              key={row.id}
+              ref={activeIndex === index ? current : undefined}
+              className={styles.row}
+              aria-current={activeIndex === index || undefined}
+              aria-busy={row.judging || undefined}
+              aria-label={collapsed ? row.label + " " + description : undefined}
+              title={collapsed ? undefined : row.preview}
+              data-state={row.marked ? "marked" : row.answered ? "answered" : "empty"}
+              onClick={() => navigator.onSelect(index)}
+            >
+              <span className={styles.number} data-long={row.label.length > 3 || undefined}>{row.label}</span>
+              {collapsed ? (
+                <span className={styles.corner} aria-hidden="true">
+                  {row.marked && <StatusIndicator iconOnly tone="warning" icon={FlagFilled} />}
+                  {row.judging ? <StatusIndicator iconOnly tone="accent" />
+                    : row.answered ? <StatusIndicator iconOnly tone="success" />
+                    : row.verdict || row.rejected ? <StatusIndicator iconOnly tone="danger" />
+                    : null}
+                </span>
+              ) : (
+                <>
+                  <span className={styles.title}>
+                    {row.preview ? (
+                      <>
+                        <span className={styles.kind}>{row.title}</span>
+                        <span className={styles.preview}>{row.preview}</span>
+                      </>
+                    ) : row.title}
+                  </span>
+                  <RowStatus row={row} markedLabel={t("workspace.status.marked")} answeredLabel={t("workspace.status.answered")} />
+                </>
+              )}
+            </button>
+          );
+          return collapsed ? <Tooltip key={row.id} label={description} side="right">{button}</Tooltip> : button;
+        })}
       </div>
     </section>
   );
@@ -83,13 +118,16 @@ export function StudentQuestionList({ navigator, collapsed }: { navigator: Conte
 
 function RowStatus({ row, markedLabel, answeredLabel }: { row: Row; markedLabel: string; answeredLabel: string }) {
   const { t } = useTranslation("contest");
-  if (row.marked) return <FlagFilled size={12} className={styles.flag} aria-label={markedLabel} />;
-  if (row.judging) return <span className={styles.judging}>{t("studentWorkspace.coding.judging", "評測中")}</span>;
-  if (row.answered) {
-    return row.coding
-      ? <span className={styles.accepted}>AC</span>
-      : <span className={styles.answered} role="img" aria-label={answeredLabel} />;
+  if (row.marked) return <StatusIndicator iconOnly tone="warning" icon={FlagFilled}>{markedLabel}</StatusIndicator>;
+  if (!row.coding) {
+    return (
+      <StatusIndicator iconOnly tone={row.answered ? "success" : "neutral"}>
+        {row.answered ? answeredLabel : t("workspace.status.unanswered", "未作答")}
+      </StatusIndicator>
+    );
   }
-  if (row.verdict || row.rejected) return <span className={styles.verdict}>{row.verdict}</span>;
+  if (row.judging) return <span className={styles.judging}>{t("studentWorkspace.coding.judging", "評測中")}</span>;
+  if (row.answered) return <span className={styles.accepted}>AC</span>;
+  if (row.verdict || row.rejected) return <span className={styles.verdict}>{row.verdict ?? t("workspace.status.attempted")}</span>;
   return null;
 }

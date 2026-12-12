@@ -1,5 +1,21 @@
 {
   "studentWorkspace": {
+    "editorTools": {
+      "text": "Paragraph",
+      "textHint": "Continue on a new line",
+      "code": "Code block",
+      "codeHint": "Keep indentation and line breaks. Code does not run.",
+      "block": "Display equation",
+      "blockHint": "Write an equation on its own line",
+      "inline": "Inline equation",
+      "inlineHint": "Add math within a sentence",
+      "choose": "Select",
+      "close": "Close",
+      "placeholder": "Write your answer or type / for text, code or math",
+      "insert": "Insert content",
+      "undo": "Undo",
+      "redo": "Redo"
+    },
     "answered": "{{count}} / {{total}} answered",
     "passed": "{{count}} / {{total}} passed",
     "questions": "Questions",
@@ -95,6 +111,8 @@
       "case": "Case {{index}}"
     },
     "tour": {
+      "writing": "Use + or type / at the start of a paragraph to insert text, code or math. Use the arrows to undo or redo. In code, press Tab to indent and ↓ on the last line to return to text.",
+      "paperRail": "Flag a question for review, move between questions or view exam instructions.",
       "clock": "Check the time remaining and deadline",
       "hand-in": "Review unanswered and flagged questions before handing in",
       "questions": "Choose a question to open it",

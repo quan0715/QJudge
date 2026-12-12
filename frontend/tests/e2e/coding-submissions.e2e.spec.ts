@@ -11,11 +11,11 @@ async function json(response: APIResponse) {
 // Monaco follows the configured browser user agent, which can differ from the host OS.
 async function enterCode(page: Page, code: string) {
   await expect(page.getByRole("textbox", { name: /Editor content/ })).toBeAttached();
-  await page.locator(".editor-content__editor").click({ position: { x: 150, y: 20 } });
+  await page.locator(".monaco-editor").click({ position: { x: 150, y: 20 } });
   const modifier = await page.evaluate(() => /Macintosh/.test(navigator.userAgent) ? "Meta" : "Control");
   await page.keyboard.press(`${modifier}+a`);
   await page.keyboard.press("Backspace");
-  await expect(page.locator(".editor-content__editor")).not.toContainText("#include");
+  await expect(page.locator(".monaco-editor")).not.toContainText("#include");
   await page.keyboard.insertText(code);
 }
 
@@ -77,7 +77,7 @@ test("coding exam: sample run, custom input run, and formal submission use the r
       await examPage.getByRole("button", { name: "開始作答", exact: true }).click();
       await examPage.getByRole("button", { name: "直接開始", exact: true }).click();
       await expect(examPage).toHaveURL(/\/solve/);
-      await expect(examPage.getByRole("heading", { name: "Sum two integers", exact: true })).toBeVisible();
+      await expect(examPage.getByRole("heading", { name: /^A\s*Sum two integers$/ })).toBeVisible();
       await enterCode(examPage, SOLUTION);
       return examPage;
     });
@@ -106,10 +106,10 @@ test("coding exam: sample run, custom input run, and formal submission use the r
     });
 
     await test.step("Add custom input and verify its actual output", async () => {
-      await page.getByRole("button", { name: "測資", exact: true }).click();
+      await page.getByRole("tab", { name: "測資", exact: true }).click();
       await page.getByRole("button", { name: "新增測資", exact: true }).click();
       await page.getByRole("textbox", { name: "輸入", exact: true }).fill("12345 6789\n");
-      await page.getByRole("textbox", { name: "預期輸出", exact: true }).fill("19134\n");
+      await page.getByRole("textbox", { name: /^預期輸出/ }).fill("19134\n");
       const request = page.waitForResponse(r => r.request().method() === "POST" && r.url().includes("/test_run/"), { timeout: 15_000 });
       await page.getByRole("button", { name: "測試", exact: true }).click();
       const response = await request;
@@ -144,14 +144,14 @@ test("coding exam: sample run, custom input run, and formal submission use the r
       const records = await submissions();
       expect(records.count).toBe(1);
       expect(records.results[0]).toMatchObject({ id: submitted.id, status: "AC", score: 100 });
-      await page.getByRole("button", { name: "提交紀錄", exact: true }).click();
-      await expect(page.getByRole("cell", { name: "通過", exact: true })).toHaveCount(1);
-      await page.getByRole("cell", { name: "通過", exact: true }).click();
+      await page.getByRole("tab", { name: "提交紀錄", exact: true }).click();
+      await expect(page.getByRole("tabpanel").getByRole("button", { name: /通過.*C\+\+/ })).toHaveCount(1);
+      await page.getByRole("tabpanel").getByRole("button", { name: /通過.*C\+\+/ }).click();
       await expect(page.getByRole("dialog", { name: "繳交詳情" })).toBeVisible();
       await page.keyboard.press("Escape");
       await page.reload();
-      await page.getByRole("button", { name: "提交紀錄", exact: true }).click();
-      await expect(page.getByRole("cell", { name: "通過", exact: true })).toHaveCount(1);
+      await page.getByRole("tab", { name: "提交紀錄", exact: true }).click();
+      await expect(page.getByRole("tabpanel").getByRole("button", { name: /通過.*C\+\+/ })).toHaveCount(1);
       await testInfo.attach("persisted-submission", { body: await page.screenshot(), contentType: "image/png" });
     });
 
@@ -168,8 +168,8 @@ test("coding exam: sample run, custom input run, and formal submission use the r
       expect(detail.results.map((result: { status: string }) => result.status).sort()).toEqual(["AC", "WA"]);
       expect((await submissions()).count).toBe(2);
       await page.reload();
-      await page.getByRole("button", { name: "提交紀錄", exact: true }).click();
-      await expect(page.getByRole("cell", { name: "答案錯誤", exact: true })).toHaveCount(1);
+      await page.getByRole("tab", { name: "提交紀錄", exact: true }).click();
+      await expect(page.getByRole("tabpanel").getByRole("button", { name: /答案錯誤.*C\+\+/ })).toHaveCount(1);
       await testInfo.attach("partial-score-history", { body: await page.screenshot(), contentType: "image/png" });
     });
 
@@ -201,8 +201,8 @@ test("coding exam: sample run, custom input run, and formal submission use the r
       expect(detail.error_message).toBeTruthy();
       expect((await submissions()).count).toBe(3);
       await page.reload();
-      await page.getByRole("button", { name: "提交紀錄", exact: true }).click();
-      await expect(page.getByRole("cell", { name: "編譯錯誤", exact: true })).toHaveCount(1);
+      await page.getByRole("tab", { name: "提交紀錄", exact: true }).click();
+      await expect(page.getByRole("tabpanel").getByRole("button", { name: /編譯錯誤.*C\+\+/ })).toHaveCount(1);
       await testInfo.attach("compile-error-history", { body: await page.screenshot(), contentType: "image/png" });
     });
   } finally {

@@ -97,33 +97,103 @@
   }
   .toolbar { position: sticky; top: -1.5rem; z-index: 2; min-height: 2.5rem; margin: -1.5rem -1.5rem layout.$spacing-04; padding: 0 layout.$spacing-05; background: var(--cds-background); border-bottom: 1px solid var(--cds-border-subtle-01); }
   .editorSurface { padding-inline: 0; }
+  .sheet:first-child .editorSurface {
+    padding-top: 0;
+    > p:first-child { padding-top: 0; }
+  }
   .editorSurface:focus-visible { outline: none; }
 }
 
-.historyTools { display: flex; margin-left: auto; }
+.toolbar {
+  button[data-kind] { width: 32px; padding: 0; }
+  button:nth-last-child(2) { margin-inline-start: auto; }
+}
+
+.rail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--qj-space-1);
+  border-radius: var(--qj-radius-sm);
+  background: var(--qj-surface);
+
+  button[data-kind] {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+  }
+}
+
 .insertMenu {
   z-index: 20;
-  padding: layout.$spacing-02;
-  border: 1px solid var(--cds-border-subtle-01);
-  background: var(--cds-background);
-  box-shadow: 0 4px 20px color-mix(in srgb, var(--cds-text-primary) 12%, transparent);
+  box-sizing: border-box;
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  padding: 4px;
+  border: 1px solid var(--qj-border);
+  border-radius: var(--qj-radius-sm);
+  background: var(--qj-surface);
+  box-shadow: 0 6px 24px color-mix(in srgb, var(--qj-text) 12%, transparent);
+  font: 14px/20px var(--qj-font);
 }
-.insertChoice {
-  display: flex; align-items: center; width: 100%; max-width: none;
-  gap: layout.$spacing-04; padding: layout.$spacing-04; justify-content: flex-start; text-align: left;
-  min-height: 3.75rem; color: var(--cds-text-primary);
-  small { display: block; margin-top: layout.$spacing-02; color: var(--cds-text-secondary); @include type.type-style("helper-text-01"); }
+.insertChoice[data-kind] {
+  width: 100%;
+  height: auto;
+  gap: 12px;
+  padding: 8px;
+  justify-content: flex-start;
+  text-align: start;
+  white-space: normal;
+  &:focus { background: var(--qj-surface-hover); outline-offset: -2px; }
+  small { display: block; font-size: 12px; line-height: 18px; color: var(--qj-text-muted); }
+}
+.choiceIcon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 32px;
+  height: 32px;
+  background: var(--qj-surface-muted);
+  border-radius: var(--qj-radius-sm);
+}
+.menuHeading, .menuFooter {
+  padding: 6px 10px;
+  color: var(--qj-text-muted);
+  font-size: 12px;
+}
+.menuFooter {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px;
+  border-top: 1px solid var(--qj-border);
+  margin-top: 4px;
+}
+.editorSurface pre {
+  margin: 12px 0;
+  padding: 12px 16px;
+  border-radius: var(--qj-radius-sm);
+  background: var(--qj-surface-muted);
+  color: var(--qj-text);
+  white-space: pre-wrap;
+  tab-size: 4;
+  code { font: 14px/1.6 "IBM Plex Mono", monospace; white-space: inherit; }
 }
 .mathInline, .mathBlock { position: relative; }
 .mathInline { display: inline-block; vertical-align: baseline; max-width: 100%; margin-inline: layout.$spacing-02; }
 .mathBlock { display: block; margin: layout.$spacing-05 0; padding-right: layout.$spacing-07; }
 .renderedBlock { margin: layout.$spacing-05 0; }
 
-.menuHeading { @include type.type-style("label-01"); color: var(--cds-text-secondary); padding: layout.$spacing-03 layout.$spacing-04; }
-.choiceIcon { display: flex; flex: 0 0 auto; color: var(--cds-icon-secondary); }
-.menuFooter { display: flex; justify-content: space-between; gap: layout.$spacing-03; border-top: 1px solid var(--cds-border-subtle-01); margin-top: layout.$spacing-02; padding: layout.$spacing-03 layout.$spacing-04; color: var(--cds-text-secondary); @include type.type-style("helper-text-01"); }
-
 .formulaPreview { display: inline-block; padding: layout.$spacing-02; cursor: pointer; border-radius: 2px; &:hover { background: var(--cds-layer-hover-01); } &:focus-visible { outline: 2px solid var(--cds-focus); outline-offset: 2px; } }
 .formulaSelected { background: color-mix(in srgb, var(--cds-focus) 12%, transparent); }
 
 .formulaPreview :global(.katex-display) { margin: 0; text-align: left; }
+
+.paper .toolbar:has(.toolbarTitle) {
+  background: var(--qj-surface-muted);
+  color: var(--qj-text);
+  border-color: var(--qj-border);
+}
+
+.toolbarTitle {
+  padding-inline: 8px 4px;
+  font: var(--qj-bar-title-weight) var(--qj-bar-title-size)/20px var(--qj-font);
+}
