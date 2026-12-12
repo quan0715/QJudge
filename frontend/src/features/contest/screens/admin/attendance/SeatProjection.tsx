@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@carbon/react";
 import { useTranslation } from "react-i18next";
@@ -20,25 +21,22 @@ export default function SeatProjection({ contestId }: { contestId: string }) {
 
   const { grid } = room.data;
   const columns = grid[0].map((_, c) =>
-    grid.every(row => row[c] === null) ? "clamp(0.7rem, 2.6vw, 2.5rem)" : "minmax(4rem, 1fr)",
-  ).join(" ");
+    grid.every(row => row[c] === null) ? "var(--aisle-column)" : "minmax(var(--desk-width), 1fr)",
+  );
+  const aisles = columns.filter(column => column === "var(--aisle-column)").length;
   return <section className={styles.projection} aria-label={t("seating.projection")}>
-    <header className={styles.intro}>
-      <h1>{t("seating.projection")}</h1>
-      <p>{t("seating.projectionGuide")}</p>
-    </header>
     <div className={styles.viewport} tabIndex={0} aria-label={t("seating.room")}>
-      <div className={styles.room}>
+      <div className={styles.room} style={{ "--seats": columns.length - aisles, "--aisles": aisles } as CSSProperties}>
         <div className={styles.board}>{t("seating.frontWall")}</div>
-        <div className={styles.matrix} style={{ gridTemplateColumns: columns, gridTemplateRows: grid.map(row =>
-          row.every(seat => seat === null) ? "clamp(0.7rem, 2vh, 1.5rem)" : "auto",
+        <div className={styles.matrix} style={{ gridTemplateColumns: columns.join(" "), gridTemplateRows: grid.map(row =>
+          row.every(seat => seat === null) ? "var(--aisle-row)" : "auto",
         ).join(" ") }}>
           {grid.flatMap((row, r) => row.map((seat, c) => {
             const position = `${r + 1}-${c + 1}`;
             return seat === null ? <span key={position} aria-hidden="true" /> :
               <div className={styles.desk} data-occupied={Boolean(seat)} key={position}>
                 <span className={styles.position}>{position}</span>
-                {seat && <strong title={seat}>{seat}</strong>}
+                {seat && <strong>{seat}</strong>}
               </div>;
           }))}
         </div>

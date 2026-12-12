@@ -1,11 +1,11 @@
 .page { min-width: 0; color: var(--qj-text); background: var(--qj-surface); font-family: var(--qj-font); }
-.toolbar, .actions, .views, .modes { display: flex; align-items: center; gap: var(--qj-space-2); }
+.toolbar, .actions, .modes { display: flex; align-items: center; gap: var(--qj-space-2); }
 .toolbar { padding: var(--qj-space-3) var(--qj-space-4); flex-wrap: wrap; border-bottom: 1px solid var(--qj-border); }
 .actions { margin-inline-start: auto; }
-.views, .modes {
-  gap: 0; padding: 3px; background: var(--qj-surface-hover); border-radius: var(--qj-radius-sm);
+.modes {
+  gap: 0; border: 1px solid var(--qj-border);
   button[data-kind] { flex: 1; white-space: nowrap; border: 0; background: transparent; color: var(--qj-text-secondary); }
-  button[aria-pressed="true"] { background: var(--qj-surface); color: var(--qj-text); box-shadow: var(--qj-shadow); }
+  button[aria-pressed="true"] { background: var(--qj-surface-selected); color: var(--qj-text); }
 }
 .page button svg { flex-shrink: 0; }
 .workspace { display: grid; grid-template-columns: minmax(0, 1fr) minmax(190px, 226px); align-items: stretch; }

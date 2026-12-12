@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ColumnInsert, Cube, Floorplan, Grid, Road, RowInsert, Save, Shuffle, Undo } from "@carbon/icons-react";
+import { ColumnInsert, Floorplan, Road, RowInsert, Save, Shuffle, Undo } from "@carbon/icons-react";
 import type { SeatGrid, SeatPlan } from "@/core/entities/seatPlan.entity";
 import { useContestAdmin } from "@/features/contest/contexts";
 import { getParticipantDisplayName } from "@/features/contest/domain/participantRoster";
@@ -22,7 +22,6 @@ export default function SeatingWorkbench({ contestId, editing }: { contestId: st
   const [revision, reload] = useState(0);
   const [error, setError] = useState<"loadError" | "saveError" | "conflict" | "">("");
   const [markAisles, setMarkAisles] = useState(false);
-  const [tilted, setTilted] = useState(editing);
   const [fit, setFit] = useState(true);
   const [busy, setBusy] = useState(false);
   const pending = useRef<Promise<void> | undefined>(undefined);
@@ -131,10 +130,6 @@ export default function SeatingWorkbench({ contestId, editing }: { contestId: st
     {participantsStale && <p role="status">{t("seating.stale")}</p>}
     {!grid ? !error && <p role="status">{t("seating.loading")}</p> : <>
       <div className={styles.toolbar}>
-        <div className={styles.views} role="group" aria-label={t("seating.view")}>
-          <Button aria-pressed={!tilted} onClick={() => setTilted(false)}><Grid />{t("seating.plan")}</Button>
-          <Button aria-pressed={tilted} onClick={() => setTilted(true)}><Cube />{t("seating.model")}</Button>
-        </div>
         <Button kind="ghost" aria-pressed={fit} onClick={() => setFit(!fit)}>{fit ? t("seating.zoom") : t("seating.fit")}</Button>
         {editing && <div className={styles.actions}>
           <Button kind="ghost" aria-label={t("seating.undo")} title={t("seating.undo")} disabled={busy || !history.current.length} onClick={undo}><Undo /></Button>
@@ -144,7 +139,7 @@ export default function SeatingWorkbench({ contestId, editing }: { contestId: st
         </div>}
       </div>
       <div className={styles.workspace}>
-        <ClassroomScene grid={grid} roster={byId} selected={[row, col]} editing={editing} tilted={tilted} fit={fit} busy={busy} onPick={pick}
+        <ClassroomScene grid={grid} roster={byId} selected={[row, col]} editing={editing} fit={fit} busy={busy} onPick={pick}
           painting={editing && markAisles && !busy} onStrokeStart={remember} onPaint={(r, c, value) => {
             select([r, c]);
             setGrid(current => current && assignSeat(current, r, c, value));

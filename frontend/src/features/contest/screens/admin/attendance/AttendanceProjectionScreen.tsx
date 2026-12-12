@@ -381,8 +381,8 @@ export default function AttendanceProjectionScreen() {
           />
           <div className={styles.navTitle}>
             <span>{contest?.name || t("attendance.projection.examFallback", "Exam")}</span>
-            {!showSeats && <><span aria-hidden="true">/</span>
-              <strong>{t("attendance.projection.title", "考試簽到簽退")}</strong></>}
+            {(!showSeats || !attendance) && <><span aria-hidden="true">/</span>
+              <strong>{showSeats ? t("seating.projection") : t("attendance.projection.title", "考試簽到簽退")}</strong></>}
           </div>
         </div>
         <div className={styles.headerRight}>
