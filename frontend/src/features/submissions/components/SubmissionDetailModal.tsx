@@ -135,7 +135,7 @@ function Results({ results }: { results: TestResult[] }) {
         ))}
       </div>
       <div className={styles.detail} key={selected.id}>
-        <TestResultDetail variant="inline" diffFirst index={results.indexOf(selected) + 1} result={selected} />
+        <TestResultDetail variant="inline" index={results.indexOf(selected) + 1} result={selected} />
       </div>
     </div>
   );

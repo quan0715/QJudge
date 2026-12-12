@@ -1,6 +1,6 @@
 import type React from "react";
 import { useTranslation } from "react-i18next";
-import { Checkmark, Close, Copy } from "@carbon/icons-react";
+import { Checkmark, Close, Copy, Locked } from "@carbon/icons-react";
 import { useCopyText } from "@/shared/hooks/useCopyText";
 import { Button, Tooltip } from "@/shared/ui/kit";
 import { SubmissionStatus } from "./SubmissionStatus";
@@ -17,8 +17,6 @@ export interface TestResultDetailProps {
   variant?: "panel" | "modal" | "inline";
   /** 是否顯示 Diff 比對 */
   showDiff?: boolean;
-  /** Keep mismatches visible in short solver panes. */
-  diffFirst?: boolean;
   /** 關閉事件（panel/modal 模式） */
   onClose?: () => void;
   /** 額外的 className */
@@ -34,7 +32,6 @@ export const TestResultDetail: React.FC<TestResultDetailProps> = ({
   index,
   variant = "panel",
   showDiff = true,
-  diffFirst = false,
   onClose,
   className,
 }) => {
@@ -45,7 +42,7 @@ export const TestResultDetail: React.FC<TestResultDetailProps> = ({
     ? <TestResultDiff expected={expectedOutput} actual={output} /> : null;
 
   return (
-    <div className={[styles.container, styles[variant], className].filter(Boolean).join(" ")}>
+    <div data-hidden={isHidden || undefined} className={[styles.container, styles[variant], className].filter(Boolean).join(" ")}>
       <div className={styles.header}>
         <h3>{t("case", "第 {{index}} 筆", { index })}</h3>
         <SubmissionStatus status={status} />
@@ -57,10 +54,15 @@ export const TestResultDetail: React.FC<TestResultDetailProps> = ({
           <Button kind="ghost" size="sm" aria-label={t("history.close", "關閉")} onClick={onClose}><Close size={16} /></Button>
         )}
       </div>
-      {isHidden ? <p className={styles.notice}>{t("hiddenCase", "隱藏測資不顯示輸入與輸出。")}</p> : (
+      {isHidden ? (
+        <div className={styles.notice}>
+          <Locked size={24} aria-hidden="true" />
+          <h4>{t("hiddenTitle", "隱藏測資")}</h4>
+          <p>{t("hiddenCase", "此筆測資的輸入與輸出不公開。")}</p>
+        </div>
+      ) : (
         <>
           {errorMessage && <pre className={styles.error}>{errorMessage}</pre>}
-          {diffFirst && diff}
           {input != null && <Value label={t("input", "輸入")} value={input} />}
           {(expectedOutput != null || output != null) && (
             <div className={styles.outputs}>
@@ -68,7 +70,7 @@ export const TestResultDetail: React.FC<TestResultDetailProps> = ({
               {output != null && <Value label={t("actual", "你的輸出")} value={output} />}
             </div>
           )}
-          {!diffFirst && diff}
+          {diff}
         </>
       )}
     </div>

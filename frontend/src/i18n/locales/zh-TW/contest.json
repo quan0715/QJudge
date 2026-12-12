@@ -38,7 +38,11 @@
       "comparison": "輸出比較",
       "copyValue": "複製{{label}}",
       "emptyValue": "（空白）",
-      "hiddenCase": "隱藏測資不顯示輸入與輸出。",
+      "hiddenTitle": "隱藏測資",
+      "hiddenCase": "此筆測資的輸入與輸出不公開。",
+      "line": "行號",
+      "missingLine": "未提供此行",
+      "moreDifferences": "另有 {{count}} 行不同",
       "code": "程式碼編輯器",
       "editorTheme": "編輯器主題",
       "history": {

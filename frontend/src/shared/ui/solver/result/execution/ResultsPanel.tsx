@@ -152,7 +152,6 @@ export const ResultsPanel: React.FC<ResultsPanelProps> = ({
               result={selectedResult}
               index={selectedIndex}
               variant="inline"
-              diffFirst
               showDiff
             />
           ) : isPending ? (

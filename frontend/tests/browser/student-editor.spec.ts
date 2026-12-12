@@ -20,6 +20,9 @@ test("submission previews share the editor preference independently of the site 
   await expect(dialog.locator(background).first()).toHaveCSS("background-color", light);
   await dialog.getByRole("tab", { name: "測試結果" }).click();
   await expect(dialog.getByRole("group", { name: "輸出比較" })).toBeVisible();
+  await dialog.getByRole("button", { name: /^#5 / }).click();
+  await expect(dialog.getByText("隱藏測資", { exact: true })).toBeVisible();
+  await expect(dialog.getByRole("group", { name: "輸出比較" })).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
   await page.emulateMedia({ colorScheme: "dark" });

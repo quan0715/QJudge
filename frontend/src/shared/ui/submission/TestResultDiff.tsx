@@ -1,134 +1,71 @@
-import React from "react";
 import { useTranslation } from "react-i18next";
 import styles from "./TestResultDiff.module.scss";
 
 export interface TestResultDiffProps {
-  /** 實際輸出 */
   actual: string;
-  /** 預期輸出 */
   expected: string;
-  /** 最大顯示行數 */
   maxLines?: number;
-  /** 顯示行號 */
   showLineNumbers?: boolean;
 }
 
-interface DiffLine {
-  type: "same" | "added" | "removed" | "changed";
-  lineNumber: number;
-  actualContent?: string;
-  expectedContent?: string;
+const visible = (text: string) => text.replace(/ /g, "·").replace(/\t/g, "→   ").replace(/\r/g, "↵");
+
+// Keep common prefixes and suffixes unmarked. Compare code points so an emoji stays intact.
+function difference(value: string | undefined, other: string | undefined, empty: string, missing: string) {
+  if (value == null) return <span className={styles.missing}>{missing}</span>;
+  if (!value) return <mark>{empty}</mark>;
+  const chars = Array.from(value);
+  const peer = Array.from(other ?? "");
+  const limit = Math.min(chars.length, peer.length);
+  let start = 0;
+  let end = 0;
+  while (start < limit && chars[start] === peer[start]) start++;
+  while (end < limit - start && chars[chars.length - 1 - end] === peer[peer.length - 1 - end]) end++;
+  const changed = chars.slice(start, chars.length - end).join("");
+  return (
+    <>
+      {visible(chars.slice(0, start).join(""))}
+      {changed && <mark>{visible(changed)}</mark>}
+      {visible(chars.slice(chars.length - end).join(""))}
+    </>
+  );
 }
 
-/**
- * 簡單的 Diff 比對元件
- * 逐行比對 actual 與 expected
- */
-export const TestResultDiff: React.FC<TestResultDiffProps> = ({
-  actual,
-  expected,
-  maxLines = 100,
-  showLineNumbers = true,
-}) => {
+export function TestResultDiff({ actual, expected, maxLines = 100, showLineNumbers = true }: TestResultDiffProps) {
   const { t } = useTranslation("contest", { keyPrefix: "studentWorkspace.coding" });
-  const actualLines = actual.split("\n");
-  const expectedLines = expected.split("\n");
-  const maxLength = Math.max(actualLines.length, expectedLines.length);
-
-  const diffLines: DiffLine[] = [];
-  const limit = Math.min(maxLength, maxLines);
-
-  for (let i = 0; i < limit; i++) {
-    const actualLine = actualLines[i];
-    const expectedLine = expectedLines[i];
-
-    if (actualLine === expectedLine) {
-      diffLines.push({
-        type: "same",
-        lineNumber: i + 1,
-        actualContent: actualLine,
-        expectedContent: expectedLine,
-      });
-    } else if (actualLine === undefined) {
-      // Missing in actual
-      diffLines.push({
-        type: "removed",
-        lineNumber: i + 1,
-        expectedContent: expectedLine,
-      });
-    } else if (expectedLine === undefined) {
-      // Extra in actual
-      diffLines.push({
-        type: "added",
-        lineNumber: i + 1,
-        actualContent: actualLine,
-      });
-    } else {
-      // Content differs
-      diffLines.push({
-        type: "changed",
-        lineNumber: i + 1,
-        actualContent: actualLine,
-        expectedContent: expectedLine,
-      });
-    }
+  const left = expected.split("\n");
+  const right = actual.split("\n");
+  const lines: number[] = [];
+  let omitted = 0;
+  for (let i = 0; i < Math.max(left.length, right.length); i++) {
+    if (left[i] === right[i]) continue;
+    if (lines.length < maxLines) lines.push(i);
+    else omitted++;
   }
-
-  const isTruncated = maxLength > maxLines;
-
+  if (!lines.length && !omitted) return null;
+  const title = t("comparison", "輸出比較");
+  const empty = t("emptyValue", "（空白）");
+  const missing = t("missingLine", "未提供此行");
   return (
-    <div className={styles.diffContainer} role="group" aria-label={t("comparison", "輸出比較")}>
-      <div className={styles.diffHeader}>
-        <span className={styles.columnHeader}>{t("expected", "預期輸出")}</span>
-        <span className={styles.columnHeader}>{t("actual", "你的輸出")}</span>
-      </div>
-      <div className={styles.diffContent}>
-        {diffLines.map((line) => (
-          <div
-            key={line.lineNumber}
-            className={`${styles.diffRow} ${styles[line.type]}`}
-          >
-            {showLineNumbers && (
-              <span className={styles.lineNumber}>{line.lineNumber}</span>
-            )}
-            <span className={styles.expectedCell}>
-              {line.type === "added" ? (
-                <span className={styles.empty}>&nbsp;</span>
-              ) : (
-                renderContent(line.expectedContent)
-              )}
-            </span>
-            <span className={styles.actualCell}>
-              {line.type === "removed" ? (
-                <span className={styles.empty}>&nbsp;</span>
-              ) : (
-                renderContent(line.actualContent)
-              )}
-            </span>
+    <section role="group" aria-label={title} className={styles.comparison}>
+      <h4>{title}</h4>
+      <div className={styles.grid} data-numbered={showLineNumbers || undefined}>
+        <div className={styles.labels}>
+          {showLineNumbers && <span>{t("line", "行號")}</span>}
+          <span>{t("expected", "預期輸出")}</span>
+          <span>{t("actual", "你的輸出")}</span>
+        </div>
+        {lines.map(i => (
+          <div className={styles.row} key={i}>
+            {showLineNumbers && <span>{i + 1}</span>}
+            <code>{difference(left[i], right[i], empty, missing)}</code>
+            <code>{difference(right[i], left[i], empty, missing)}</code>
           </div>
         ))}
-        {isTruncated && (
-          <div className={styles.truncated}>
-            ... {maxLength - maxLines} more lines truncated
-          </div>
-        )}
       </div>
-    </div>
+      {omitted > 0 && <p>{t("moreDifferences", "另有 {{count}} 行不同", { count: omitted })}</p>}
+    </section>
   );
-};
-
-/**
- * 渲染內容，處理空白字元
- */
-function renderContent(content?: string): React.ReactNode {
-  if (content === undefined || content === "") {
-    return <span className={styles.emptyLine}>(empty)</span>;
-  }
-  // 顯示空白字元
-  const rendered = content
-    .replace(/ /g, "·") // 空格
-    .replace(/\t/g, "→   "); // Tab
-  return <span>{rendered}</span>;
 }
 
 export default TestResultDiff;

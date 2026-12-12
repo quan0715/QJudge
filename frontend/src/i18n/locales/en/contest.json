@@ -38,7 +38,11 @@
       "comparison": "Output comparison",
       "copyValue": "Copy {{label}}",
       "emptyValue": "(empty)",
-      "hiddenCase": "Input and output are hidden for this case.",
+      "hiddenTitle": "Hidden test case",
+      "hiddenCase": "Input and output are private for this case.",
+      "line": "Line",
+      "missingLine": "Missing line",
+      "moreDifferences": "{{count}} more differing lines",
       "code": "Code editor",
       "editorTheme": "Editor theme",
       "history": {
