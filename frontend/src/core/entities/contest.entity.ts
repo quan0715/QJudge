@@ -362,6 +362,7 @@ export interface ExamRuntimeState {
   start_time: string | null;
   end_time: string | null;
   deadline_at?: string | null;
+  individual_duration_minutes?: number | null;
   schedule_revision: number;
   exam_status: ExamStatusType;
   participant_id: number;
@@ -542,6 +543,7 @@ export interface ExamModeState {
 }
 
 export interface ContestUpdateRequest {
+  expectedScheduleRevision?: number;
   name?: string;
   description?: string;
   rules?: string;

@@ -33,7 +33,7 @@ export function PrepareHeader({ contest, settings }: { contest: ContestDetail; s
       <ExamHeaderActions>
         <div className={styles.headerTools} data-flush-edge>
           {errorText && <span role="alert" className={styles.headerStatus} data-tone="danger">{errorText}</span>}
-          {failed && (
+          {failed && !settings.conflict && (
             <>
               <ToolbarDivider />
               <button type="button" data-navigation="" className={styles.headerButton} onClick={settings.retryErrored}>

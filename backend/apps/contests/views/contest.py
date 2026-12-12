@@ -65,6 +65,8 @@ from .attendance import AttendanceMixin
 
 logger = logging.getLogger(__name__)
 ANTICHEAT_CONFIG_CACHE_TTL_SECONDS = 30
+
+
 class ContestViewSet(AttendanceMixin, viewsets.ModelViewSet):
     """
     ViewSet for contests.
@@ -187,6 +189,7 @@ class ContestViewSet(AttendanceMixin, viewsets.ModelViewSet):
                 serializer.validated_data.pop("end_time", None)
             # Partial updates must validate against the latest locked counterpart.
             serializer.validate(serializer.validated_data)
+            serializer.validated_data.pop("expected_schedule_revision", None)
             if serializer.validated_data.get("webcam_required") is True:
                 ensure_webcam_can_be_required(locked)
             serializer.instance = update_exam_schedule(

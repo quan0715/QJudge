@@ -8,7 +8,7 @@ import { computeExamDurationMinutes } from "@/features/contest/domain/examPublis
 import { getExamPublishIssueItems } from "@/features/contest/domain/examPublishIssues";
 import { getExamPreviewPath } from "@/features/contest/domain/contestRoutePolicy";
 import { shiftMinutes } from "../../../../domain/individualTiming";
-import { Tabs, type TabItem } from "@/shared/ui/kit";
+import { Button, Tabs, type TabItem } from "@/shared/ui/kit";
 import { examStepPath } from "../../../../domain/examLifecycle";
 import { ExamWorkspaceSlots } from "../../ExamWorkspaceSlots";
 import { IntroEditor, IntroSummary, NumberingChoice, PaperEditor, PaperSummary, TextAction, VenueCells, VenueSummary } from "./PrepareBlocks";
@@ -77,6 +77,7 @@ export function PrepareOverview({ contest, paper, now, settings, tab, onTab }: P
     endTime: draft.endTime,
     questionCount: count,
     // Until the paper loads its fixes are unknown.
+    individualMinutes: draft.individualDurationMinutes,
     issueCount: isPaper && !paper ? 0 : fixes,
     canPublish: readiness.canPublish,
     nowMs: now,
@@ -146,9 +147,17 @@ export function PrepareOverview({ contest, paper, now, settings, tab, onTab }: P
       <Tabs label={path("tab.label", "準備")} tabs={tabs} current={tab} onSelect={onTab}>
         {tab === "settings" && <>
           <PreparePart title={titles.intro}><IntroEditor draft={draft} settings={settings} /></PreparePart>
-          <PreparePart title={titles.schedule} action={!isPaper && contest.permissions?.canChangeTiming && (
+          <PreparePart title={titles.schedule} action={!isPaper && contest.permissions?.canChangeTiming && !settings.conflict && (
             <TimingChange flexible={!!duration} endInput={settings.endInput} busy={settings.busy} onChange={settings.changeTiming} />
           )}>
+            {settings.conflict && (
+              <div role="alert">
+                <p>{t("individual.conflict", "時段已由其他人修改。請載入最新設定後重新確認。")}</p>
+                <Button size="sm" disabled={settings.busy} onClick={settings.reloadSchedule}>
+                  {t("individual.reload", "載入最新時段")}
+                </Button>
+              </div>
+            )}
             {!isPaper && contest.permissions?.canEditContest && contest.permissions.canChangeTiming === false && (
               <p className={styles.hint}>{t("individual.timingLocked", "已有學生開始作答，無法切換時段類型。")}</p>
             )}
@@ -165,9 +174,8 @@ export function PrepareOverview({ contest, paper, now, settings, tab, onTab }: P
               }} />
               <p className={styles.hint}>
                 {t("individual.limitHint", "學生開始作答後才計時，時間到自動交卷。")}
-                {draft.endTime && " " + t("individual.example", "若在 {{start}} 開始，將於 {{finish}} 自動交卷。", {
-                  start: formatMoment(draft.endTime),
-                  finish: formatMoment(shiftMinutes(draft.endTime, duration)),
+                {draft.endTime && " " + t("individual.startBefore", "須在 {{time}} 前開始作答。", {
+                  time: formatMoment(draft.endTime),
                 })}
               </p>
             </PreparePart>

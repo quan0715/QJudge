@@ -5,6 +5,7 @@ from datetime import datetime, timezone as datetime_timezone
 
 from drf_spectacular.utils import extend_schema_field, inline_serializer
 from rest_framework import serializers
+from rest_framework.exceptions import APIException
 from django.utils import timezone
 from .models import (
     Contest,
@@ -120,6 +121,7 @@ class ContestDetailSerializer(serializers.ModelSerializer):
             'description',
             'rules',
             'rule',
+            'schedule_revision',
             'start_time',
             'end_time',
             'individual_duration_minutes',
@@ -323,11 +325,24 @@ class ContestDetailSerializer(serializers.ModelSerializer):
         ).data
 
 
+class ScheduleConflict(APIException):
+    status_code = 409
+    default_detail = "The exam schedule has changed. Reload before saving."
+    default_code = "schedule_conflict"
+
+
 class ContestCreateUpdateSerializer(serializers.ModelSerializer):
     """
     Serializer for creating and updating contests.
     Minimal fields for creation, can be updated later.
     """
+    expected_schedule_revision = serializers.IntegerField(min_value=1, required=False, write_only=True)
+
+    def validate_expected_schedule_revision(self, value):
+        if self.instance is None:
+            raise serializers.ValidationError("A schedule revision is only valid for updates.")
+        return value
+
     class Meta:
         model = Contest
         fields = [
@@ -348,8 +363,10 @@ class ContestCreateUpdateSerializer(serializers.ModelSerializer):
             'expand_question_numbers',
             'status',
             'results_published',
+            'schedule_revision',
+            'expected_schedule_revision',
         ]
-        read_only_fields = ['id']
+        read_only_fields = ['id', 'schedule_revision']
 
     def to_internal_value(self, data):
         legacy_errors = {
@@ -363,6 +380,10 @@ class ContestCreateUpdateSerializer(serializers.ModelSerializer):
     
     def validate(self, data):
         """Validate contest data."""
+        # Checked both on receipt and against the locked row in perform_update.
+        expected = data.get("expected_schedule_revision")
+        if expected is not None and expected != self.instance.schedule_revision:
+            raise ScheduleConflict()
         status_in_data = 'status' in data
         target_status = data.get('status') if status_in_data else (self.instance.status if self.instance else None)
 

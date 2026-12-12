@@ -11,12 +11,13 @@ interface TimingChangeProps {
   flexible: boolean;
   endInput: string;
   busy: boolean;
-  onChange: (minutes: number | null) => Promise<void>;
+  onChange: (minutes: number | null) => Promise<string | null>;
 }
 
 export function TimingChange({ flexible, endInput, busy, onChange }: TimingChangeProps) {
   const { t } = useTranslation("contest");
   const { t: common } = useTranslation("common");
+  const [failure, setFailure] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [minutes, setMinutes] = useState<number | null>(null);
   const valid = Number.isSafeInteger(Number(minutes)) && Number(minutes) > 0;
@@ -30,7 +31,7 @@ export function TimingChange({ flexible, endInput, busy, onChange }: TimingChang
 
   return (
     <>
-      <Button size="sm" disabled={busy} onClick={() => { setMinutes(null); setOpen(true); }}>{title}</Button>
+      <Button size="sm" disabled={busy} onClick={() => { setFailure(null); setMinutes(null); setOpen(true); }}>{title}</Button>
       <Dialog open={open} onClose={close} size="sm">
         <DialogBar>
           <DialogTitle>{title}</DialogTitle>
@@ -47,12 +48,14 @@ export function TimingChange({ flexible, endInput, busy, onChange }: TimingChang
             <div><p>{t("individual.limit", "每人作答時間")}</p>
               <PersonalLength value={minutes} onPick={setMinutes} onDraft={setMinutes} /></div>
           )}
+          {failure && <p role="alert">{failure}</p>}
         </DialogBody>
         <DialogFooter>
           <DialogCancel disabled={busy} onClick={close}>{common("button.cancel")}</DialogCancel>
           <DialogAction disabled={busy || (!flexible && !valid)} onClick={async () => {
-            await onChange(flexible ? null : Number(minutes));
-            setOpen(false);
+            const error = await onChange(flexible ? null : Number(minutes));
+            setFailure(error);
+            if (!error) setOpen(false);
           }}>
             {t("individual.applyTiming", "確認變更")}
           </DialogAction>
