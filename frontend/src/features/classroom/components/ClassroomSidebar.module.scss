@@ -194,7 +194,7 @@
 
 @include nav.sidebar-account(var(--qj-space-2));
 
-/* Collapsed 64px Icon Rail */
+/* Collapsed 48px Icon Rail */
 .railTop {
   display: flex;
   flex-direction: column;
@@ -207,8 +207,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  width: 36px;
+  height: 36px;
   padding: 0;
   border: 0;
   border-radius: var(--qj-radius-sm);
@@ -255,8 +255,8 @@
   .row,
   .toolRow {
     justify-content: center;
-    width: 40px;
-    height: 40px;
+    width: 36px;
+    height: 36px;
     padding: 0;
     border-bottom: 0;
     border-radius: var(--qj-radius-sm);
@@ -271,8 +271,8 @@
 }
 
 .sidebar button.iconSwitch {
-  width: 40px;
-  height: 40px;
+  width: 36px;
+  height: 36px;
   border-radius: var(--qj-radius-sm);
 }
 

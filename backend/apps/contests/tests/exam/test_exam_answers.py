@@ -725,8 +725,13 @@ class ExamAnswerGradeTests(ExamAnswerTestBase):
         self.assertEqual(resp.status_code, status.HTTP_200_OK)
         self.assertEqual(resp.data['contest']['participant_count'], 1)
         self.assertEqual(resp.data['score_distribution'][-1]['range_label'], '90-100%')
-        # Students get the class standing; per-question statistics stay with staff.
-        self.assertEqual(resp.data['questions'], [])
+        # Students get the class standing and each question's class average, nothing finer.
+        single = next(item for item in resp.data['questions'] if item['question_id'] == str(self.q_single.id))
+        self.assertEqual(single['score_rate'], 100)
+        self.assertEqual(
+            set(single),
+            {'question_id', 'question_label', 'order', 'max_score', 'average_score', 'score_rate'},
+        )
 
     def test_participant_cannot_view_dashboard_summary_before_results_published(self):
         self.client.force_authenticate(user=self.student)

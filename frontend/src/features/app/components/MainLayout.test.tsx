@@ -17,8 +17,8 @@ vi.mock("@/features/chatbot/components/workspace/WorkspaceShell", () => ({
   ),
 }));
 
-vi.mock("@/features/contest/components/layout/ExamWorkspaceShell", () => ({
-  ExamWorkspaceShell: ({ children }: { children: React.ReactNode }) => (
+vi.mock("@/features/contest/components/workspace/StudentExamWorkspace", () => ({
+  StudentExamWorkspace: ({ children }: { children: React.ReactNode }) => (
     <div data-testid="exam-shell">{children}</div>
   ),
 }));
@@ -33,14 +33,26 @@ const renderPath = (path: string) =>
   );
 
 describe("MainLayout", () => {
-  it.each(["/chat", "/question-banks/b1"])("keeps the app sidebar on %s", path => {
-    renderPath(path);
-    expect(screen.getByTestId("workspace-shell")).toHaveAttribute("data-omit-sidebar", "false");
+  it.each(["", "/solve", "/solve/a", "/report"])("uses the exam shell for the exam page, solve and the report (%s)", suffix => {
+    renderPath("/classrooms/c1/contest/x" + suffix);
+    expect(screen.getByTestId("exam-shell")).toBeVisible();
   });
 
-  it.each(["", "/", "/solve", "/solve/", "/solve/q1"])("uses the exam workspace on contest route %s", suffix => {
-    renderPath("/classrooms/c1/contest/x" + suffix);
-    expect(screen.getByTestId("exam-shell")).toBeInTheDocument();
-    expect(screen.queryByTestId("workspace-shell")).not.toBeInTheDocument();
+  it("omits the app sidebar on /classrooms/:id and /classrooms/:id/", () => {
+    const first = renderPath("/classrooms/c1");
+    expect(screen.getByTestId("workspace-shell")).toHaveAttribute("data-omit-sidebar", "true");
+    first.unmount();
+
+    renderPath("/classrooms/c1/");
+    expect(screen.getByTestId("workspace-shell")).toHaveAttribute("data-omit-sidebar", "true");
+  });
+
+  it("keeps the app sidebar on contest admin and question banks", () => {
+    const first = renderPath("/classrooms/c1/contest/x/admin");
+    expect(screen.getByTestId("workspace-shell")).toHaveAttribute("data-omit-sidebar", "false");
+    first.unmount();
+
+    renderPath("/question-banks");
+    expect(screen.getByTestId("workspace-shell")).toHaveAttribute("data-omit-sidebar", "false");
   });
 });

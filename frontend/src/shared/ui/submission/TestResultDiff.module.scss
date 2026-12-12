@@ -1,111 +1,46 @@
-@use "../../../styles/arrange";
-@use "@carbon/layout";
-@use "@carbon/type";
-.diffContainer {
-  @include type.type-style("code-01");
-  border: 1px solid var(--cds-border-subtle-01);
-  overflow: hidden;
-  background-color: var(--cds-layer-01);
+.comparison {
+  color: var(--qj-text);
+  h4 { margin: 4px 0 8px; font: 500 13px/20px var(--qj-font); }
+  p { margin: 8px 0 0; color: var(--qj-text-secondary); font-size: 12px; }
 }
 
-.diffHeader {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  padding: layout.$spacing-03 layout.$spacing-05;
-  background-color: var(--cds-layer-02);
-  border-bottom: 1px solid var(--cds-border-subtle-01);
-  gap: layout.$spacing-03;
-  padding-left: layout.$spacing-09; // Account for line numbers
-}
-
-.columnHeader {
-  font-weight: 600;
-  color: var(--cds-text-secondary);
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-}
-
-.diffContent {
+.grid {
   max-height: 400px;
-  overflow-y: auto;
+  overflow: auto;
+  border: 1px solid var(--qj-border);
+  border-radius: var(--qj-radius-sm);
+  background: var(--qj-border);
 }
 
-.diffRow {
+.labels, .row {
   display: grid;
-  grid-template-columns: 2.5rem 1fr 1fr;
-  border-bottom: 1px solid var(--cds-border-subtle-00);
-  min-height: 1.5rem;
-  align-items: stretch;
+  gap: 1px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  color: var(--qj-text-secondary);
+  font: 400 12px/18px var(--qj-font);
 
-  &:last-child {
-    border-bottom: none;
+  [data-numbered] & {
+    grid-template-columns: 48px repeat(2, minmax(0, 1fr));
+    > span:first-child { text-align: center; padding-inline: 0; }
   }
 
-  &.same {
-    background-color: var(--cds-layer-01);
+  > span { padding: 8px 12px; background: var(--qj-surface-muted); }
+}
+
+.labels { position: sticky; top: 0; }
+.row {
+  margin-top: 1px;
+  > span { font-variant-numeric: tabular-nums; }
+  code {
+    padding: 8px 12px;
+    background: var(--qj-surface);
+    color: var(--qj-text);
+    font: 400 13px/18px "IBM Plex Mono", ui-monospace, monospace;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
   }
-
-  &.added {
-    .actualCell {
-      background-color: rgba(36, 161, 72, 0.15);
-    }
-  }
-
-  &.removed {
-    .expectedCell {
-      background-color: rgba(218, 30, 40, 0.15);
-    }
-  }
-
-  &.changed {
-    .expectedCell {
-      background-color: rgba(218, 30, 40, 0.1);
-    }
-    .actualCell {
-      background-color: rgba(36, 161, 72, 0.1);
-    }
-  }
+  mark { background: var(--qj-success-soft); color: var(--qj-success); }
+  code:last-child mark { background: var(--qj-danger-soft); color: var(--qj-danger); }
 }
 
-.lineNumber {
-  @include arrange.row($justify: flex-end);
-  padding-right: layout.$spacing-04;
-  color: var(--cds-text-helper);
-  background-color: var(--cds-layer-02);
-  border-right: 1px solid var(--cds-border-subtle-01);
-  font-size: 0.6875rem;
-  user-select: none;
-}
-
-.expectedCell,
-.actualCell {
-  display: flex;
-  align-items: center;
-  padding: layout.$spacing-02 layout.$spacing-04;
-  white-space: pre;
-  overflow-x: auto;
-  min-height: 1.5rem;
-}
-
-.expectedCell {
-  border-right: 1px solid var(--cds-border-subtle-01);
-}
-
-.empty {
-  opacity: 0;
-}
-
-.emptyLine {
-  color: var(--cds-text-helper);
-  font-style: italic;
-}
-
-.truncated {
-  padding: layout.$spacing-04 layout.$spacing-05;
-  text-align: center;
-  color: var(--cds-text-helper);
-  background-color: var(--cds-layer-02);
-  border-top: 1px solid var(--cds-border-subtle-01);
-  font-size: 0.75rem;
-}
+.missing { font: 400 12px/18px var(--qj-font); color: var(--qj-text-muted); }

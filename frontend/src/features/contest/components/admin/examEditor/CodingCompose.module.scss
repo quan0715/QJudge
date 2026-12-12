@@ -51,26 +51,3 @@
   font-weight: 500;
   color: var(--qj-text);
 }
-
-.sample {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.sampleLabel {
-  font-size: 0.75rem;
-  color: var(--qj-text-secondary);
-}
-
-.samplePre {
-  margin: 4px 0 0;
-  padding: 8px 12px;
-  border-radius: var(--qj-radius-sm);
-  background: var(--qj-surface-muted);
-  font-family: "IBM Plex Mono", ui-monospace, monospace;
-  font-size: 0.8125rem;
-  line-height: 1.6;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}

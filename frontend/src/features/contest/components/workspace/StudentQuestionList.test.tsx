@@ -1,0 +1,40 @@
+import { render, screen, fireEvent } from "@testing-library/react";
+import { expect, it, vi } from "vitest";
+import type { ContestRuntimeNavigatorState } from "../../contexts/contestRuntimeNavigatorStore";
+import { StudentQuestionList } from "./StudentQuestionList";
+
+function setup(coding = false, collapsed = false) {
+  const navigator = {
+    coding, activeIndex: 1, answeredIds: new Set(["1"]), onSelect: vi.fn(),
+    judgeStatuses: { p1: "accepted", p3: "judging" },
+    items: ["1", "2", "3"].map((id) => coding
+      ? { kind: "coding", data: { id, problemId: "p" + id, title: "Lab " + id, label: id, userStatus: id === "2" ? "WA" : null } }
+      : { kind: "question", data: { id, questionType: "single_choice", order: Number(id) } }),
+  } as ContestRuntimeNavigatorState;
+  render(<StudentQuestionList navigator={navigator} collapsed={collapsed} />);
+  return navigator;
+}
+it("shows answered count for paper", () => { setup(); expect(screen.getByText(/1 \/ 3/)).toBeVisible(); });
+it("marks the current question", () => { setup(); expect(screen.getAllByRole("button")[1]).toHaveAttribute("aria-current", "true"); });
+it("selects a question on click", () => {
+  const nav = setup();
+  fireEvent.click(screen.getAllByRole("button")[2]);
+  expect(nav.onSelect).toHaveBeenCalledWith(2);
+});
+it("shows judge result codes for coding", () => {
+  setup(true);
+  expect(screen.getByText("AC")).toBeVisible();
+  expect(screen.getByText("評測中")).toBeVisible();
+  expect(screen.getByText("WA")).toBeVisible();
+  expect(screen.getByText(/1 \/ 3/)).toBeVisible();
+});
+it("collapsed list shows numbers only", () => {
+  setup(false, true);
+  expect(screen.getAllByRole("button").map(button => button.textContent)).toEqual(["1", "2", "3"]);
+});
+it("shows the live verdict before the problem summary refreshes", () => {
+  const navigator: ContestRuntimeNavigatorState = {coding:true, activeIndex:0, onSelect:vi.fn(), answeredIds:new Set(),
+    judgeStatuses:{p:"rejected"}, judgeVerdicts:{p:"TLE"}, items:[{kind:"coding",data:{id:"binding",problemId:"p",label:"A",title:"Lab",userStatus:"WA"}}]};
+  render(<StudentQuestionList navigator={navigator} collapsed={false} />);
+  expect(screen.getByRole("button")).toHaveTextContent("TLE");
+});

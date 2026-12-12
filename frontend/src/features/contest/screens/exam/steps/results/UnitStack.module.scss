@@ -78,6 +78,29 @@
   }
 }
 
+/* A student's view: every block keeps its band colour from the teacher's dashboard but sits back, and the student's
+   own block alone is at full strength in brand blue. Blocks let the pointer through to the column strip under them,
+   so pointing anywhere in a column lights it and names how many share it. */
+.chart[data-anonymous] .unit {
+  cursor: default;
+  pointer-events: none;
+
+  rect {
+    opacity: 0.4;
+  }
+
+  @each $band in grades.$bands {
+    &[data-grade="#{$band}"]:not([data-hl]) rect {
+      fill: grades.mark($band);
+    }
+  }
+
+  &[data-hl] rect {
+    opacity: 1;
+    fill: var(--qj-brand);
+  }
+}
+
 .chart .unit[data-out] rect,
 .chart[data-dim] .unit:not([data-hl]) rect,
 .chart[data-split] .unit[data-below] rect {

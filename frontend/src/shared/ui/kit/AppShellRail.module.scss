@@ -1,0 +1,21 @@
+.button[data-kind] {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: var(--qj-radius-sm);
+
+  &[aria-pressed="true"] {
+    background: var(--qj-surface-selected);
+    font-weight: 500;
+  }
+}
+
+.badge {
+  position: absolute;
+  inset: 6px 6px auto auto;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--qj-brand);
+}

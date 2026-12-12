@@ -7,21 +7,21 @@ export const getHeaderStatusIcon = (type: HeaderInfo["type"]) => {
       return (
         <CheckmarkFilled
           size={24}
-          fill="var(--cds-support-success)"
+          fill="var(--qj-success)"
         />
       );
     case "red":
       return (
         <CloseFilled
           size={24}
-          fill="var(--cds-support-error)"
+          fill="var(--qj-danger)"
         />
       );
     case "blue":
       return (
         <InProgress
           size={24}
-          fill="var(--cds-support-info)"
+          fill="var(--qj-brand)"
         />
       );
     default:

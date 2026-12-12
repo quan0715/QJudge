@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { TestCaseData } from "@/core/entities/testcase.entity";
-import { Stack } from "@carbon/react";
 import { TestCaseDetail, type TestCaseDetailMode } from "./TestCaseDetail";
 import { TestCaseSidebarList } from "./TestCaseSidebarList";
 
@@ -134,7 +133,7 @@ const InteractiveDemo: React.FC = () => {
     : undefined;
 
   return (
-    <Stack orientation="horizontal" gap={5} style={{ width: "100%", minHeight: 350 }}>
+    <div style={{ display: "flex", gap: 16, width: "100%", minHeight: 350 }}>
       <div style={{ width: 200, flexShrink: 0 }}>
         <TestCaseSidebarList
           groupedCases={{
@@ -157,7 +156,7 @@ const InteractiveDemo: React.FC = () => {
           onDuplicate={!isCustom ? handleDuplicate : undefined}
         />
       </div>
-    </Stack>
+    </div>
   );
 };
 
@@ -180,7 +179,7 @@ export const InteractiveListDetail: Story = {
 
 export const AllModes: Story = {
   render: () => (
-    <Stack gap={5} style={{ width: "100%" }}>
+    <div style={{ display: "grid", gap: 16, width: "100%" }}>
       <div>
         <h5 style={{ marginBottom: "0.5rem" }}>Readonly (Sample)</h5>
         <TestCaseDetail testCase={mockSampleCase} index={1} mode="readonly" />
@@ -193,6 +192,6 @@ export const AllModes: Story = {
         <h5 style={{ marginBottom: "0.5rem" }}>Hidden</h5>
         <TestCaseDetail testCase={mockHiddenCase} index={3} mode="hidden" />
       </div>
-    </Stack>
+    </div>
   ),
 };

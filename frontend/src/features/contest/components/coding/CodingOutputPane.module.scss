@@ -1,0 +1,30 @@
+.output {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+  border-top: 1px solid var(--qj-border);
+
+  /* The tab line: a flush bar the height of the page bar. */
+  > :first-child {
+    flex: none;
+    align-items: center;
+    height: 44px;
+    padding: 0 24px;
+    border-bottom: 1px solid var(--qj-border);
+  }
+
+  > :last-child {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}

@@ -257,3 +257,66 @@
   font-weight: 400;
   letter-spacing: 0;
 }
+
+/* Exam workspace: statement and answer side by side, stacked once the card is narrow. */
+.workArea {
+  height: 100%;
+  min-height: 0;
+}
+
+.pane {
+  min-width: 0;
+  /* 1.5rem on every side: the answer sheet's sticky toolbar bleeds back by exactly this much. */
+  padding: 1.5rem;
+  overflow: auto;
+  font-size: 15px;
+  line-height: 1.7;
+
+  /* The separator sits between the panes, so the rule is the second pane's own edge. */
+  &:last-child {
+    border-inline-start: 1px solid var(--qj-border);
+  }
+
+  pre {
+    margin: 14px 0 18px;
+    padding: 14px 16px;
+    border-radius: 0;
+    background: var(--qj-canvas);
+    font-size: 13px;
+    line-height: 1.6;
+  }
+}
+
+.paneLabel {
+  margin-bottom: var(--qj-space-2);
+  color: var(--qj-text-muted);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.choices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--qj-space-1);
+}
+
+.paper {
+  min-width: 0;
+}
+
+@container exam-card (max-width: 760px) {
+  .workArea {
+    display: block;
+    height: auto;
+    overflow-y: auto;
+
+    [role="separator"] {
+      display: none;
+    }
+  }
+
+  .pane:last-child {
+    border-inline-start: none;
+    border-top: 1px solid var(--qj-border);
+  }
+}

@@ -1,0 +1,36 @@
+.sample {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  margin: 0;
+  overflow: hidden;
+  border-radius: var(--qj-radius-sm);
+  background: var(--qj-border);
+
+  > div {
+    display: flex;
+    flex-direction: column;
+    gap: var(--qj-space-2);
+    padding: 12px 14px;
+    background: var(--qj-canvas);
+  }
+
+  dt {
+    color: var(--qj-text-secondary);
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 18px;
+  }
+
+  dd,
+  pre {
+    margin: 0;
+  }
+
+  pre {
+    color: var(--qj-text);
+    font: 400 13px/1.6 "IBM Plex Mono", ui-monospace, monospace;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+}

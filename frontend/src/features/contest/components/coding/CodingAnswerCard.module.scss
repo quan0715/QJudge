@@ -1,0 +1,218 @@
+$mono: "IBM Plex Mono", ui-monospace, monospace;
+
+.heading {
+  margin: 0 0 16px;
+  color: var(--qj-text);
+  font-size: 24px;
+  font-weight: 400;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.points { margin-inline-start: auto; }
+
+.preview {
+  color: var(--qj-brand);
+}
+
+.label {
+  margin-inline-end: 12px;
+  font-family: $mono;
+  font-weight: 400;
+}
+
+.submit:not(:disabled) {
+  background: var(--qj-brand);
+  color: var(--qj-on-button);
+  font-weight: 500;
+
+  &:hover {
+    background: color-mix(in srgb, var(--qj-brand) 88%, black);
+  }
+}
+
+.split {
+  flex: 1;
+  min-height: 0;
+}
+
+/* Statement: quiet section labels and body text at one size, like the paper card. */
+.statement {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  padding: 16px 24px 40px;
+  overflow: auto;
+  font-size: 14px;
+  line-height: 1.75;
+
+  &[data-protected] {
+    user-select: none;
+  }
+}
+
+.limits {
+  display: flex;
+  flex-wrap: wrap;
+  flex: none;
+  align-items: center;
+  box-sizing: content-box;
+  min-height: var(--qj-bar);
+  padding-inline: 24px;
+  border-bottom: 1px solid var(--qj-border);
+  gap: 4px 16px;
+  line-height: 20px;
+  color: var(--qj-text-muted);
+  font-size: 13px;
+}
+
+.section + .section {
+  margin-top: 24px;
+}
+
+.sectionLabel {
+  margin: 0 0 6px;
+  color: var(--qj-text-muted);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 18px;
+}
+
+/* Authors write headings inside the statement too; keep them at body weight so the labels stay the hierarchy. */
+.markdown {
+  font-size: 14px;
+  line-height: 1.75;
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    margin: 20px 0 6px;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.6;
+  }
+
+  p {
+    margin: 0 0 10px;
+  }
+
+  pre {
+    margin: 10px 0 14px;
+    padding: 12px 14px;
+    background: var(--qj-canvas);
+    font-size: 13px;
+  }
+}
+
+.keywords {
+  font-family: $mono;
+  font-size: 13px;
+}
+
+.statementPane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.right {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border-inline-start: 1px solid var(--qj-border);
+}
+
+.codeTitle {
+  padding-inline-start: 24px;
+}
+
+.work {
+  flex: 1;
+  min-height: 0;
+}
+
+.editorPane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.editor {
+  flex: 1;
+  min-height: 0;
+}
+
+/* Narrow: the statement stacks over the editor and the separators go; each part keeps its natural height. */
+@container exam-card (max-width: 760px) {
+  .split {
+    display: block;
+    overflow: auto;
+
+    [role="separator"] {
+      display: none;
+    }
+  }
+
+  .right {
+    min-height: 70vh;
+    border-inline-start: 0;
+    border-top: 1px solid var(--qj-border);
+  }
+
+  .editorPane {
+    flex: 1;
+  }
+
+  .editor {
+    min-height: 40vh;
+  }
+}
+
+@media (max-width: 672px) {
+  .limits {
+    padding-inline: 20px;
+  }
+
+  .heading {
+    font-size: 20px;
+  }
+
+  .statement {
+    padding: 16px 20px 20px;
+  }
+}
+
+.problemActions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--qj-space-1);
+  width: 36px;
+  background: var(--qj-surface);
+  border-radius: var(--qj-radius-sm);
+
+  button[data-kind] {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+  }
+
+  .railSubmit:enabled {
+    --qj-button: var(--qj-brand);
+    --qj-button-hover: color-mix(in srgb, var(--qj-brand) 88%, black);
+  }
+}
+
+.problemLetter {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 36px;
+  color: var(--qj-text);
+  font: 500 14px/1 $mono;
+}

@@ -65,3 +65,12 @@ it("loads standings only for the coding solver", async () => {
   await waitFor(() => expect(result.current.scoreboardData).toEqual(standings));
   expect(getContestStandings).toHaveBeenCalledWith("b");
 });
+
+it("does not fetch standings in the individual coding solver", async () => {
+  route.pathname += "/solve";
+  vi.mocked(getContest).mockResolvedValueOnce({ ...contest, contestType: "coding", individualDurationMinutes: 45 });
+  const { result } = renderHook(useContestLayoutState);
+  await waitFor(() => expect(result.current.contest?.individualDurationMinutes).toBe(45));
+  expect(getContestStandings).not.toHaveBeenCalled();
+  expect(result.current.scoreboardData).toBeNull();
+});

@@ -38,7 +38,7 @@ describe("EditTestCasesPanel", () => {
   it("keeps the canonical sample/custom display order mapped to the correct case id", () => {
     const { onSelectCase } = renderPanel();
 
-    fireEvent.click(screen.getByText("Sample 1"));
+    fireEvent.click(screen.getByText("範例 1"));
 
     expect(onSelectCase).toHaveBeenCalledWith("sample-1");
   });
@@ -46,7 +46,7 @@ describe("EditTestCasesPanel", () => {
   it("updates the selected custom case instead of the original array index", () => {
     const { onUpdateTestCase } = renderPanel();
 
-    fireEvent.click(screen.getByText("Custom 1"));
+    fireEvent.click(screen.getByText("自訂 1"));
     fireEvent.change(screen.getByPlaceholderText("輸入測試資料..."), {
       target: { value: "updated input" },
     });
@@ -76,7 +76,7 @@ describe("EditTestCasesPanel", () => {
     };
     render(<Harness />);
 
-    fireEvent.click(screen.getByText("Custom 1"));
+    fireEvent.click(screen.getByText("自訂 1"));
     screen.getByPlaceholderText("輸入測試資料...").focus();
     const add = screen.getByRole("button", { name: "新增測資" });
     add.focus();

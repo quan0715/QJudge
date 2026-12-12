@@ -8,6 +8,7 @@ interface PaperExamCoreProps {
   items: ExamItem[];
   answeredIds: Set<string>;
   markedIds?: Set<string>;
+  renderHeader?: (item: ExamItem, index: number, select: (index: number) => void) => React.ReactNode;
   renderItem: (item: ExamItem, index: number, footer?: React.ReactNode) => React.ReactNode;
   styles: Record<string, string>;
   syncIndex?: number | null;
@@ -18,6 +19,7 @@ export const PaperExamCore: React.FC<PaperExamCoreProps> = ({
   items,
   answeredIds,
   markedIds,
+  renderHeader,
   renderItem,
   styles,
   syncIndex,
@@ -55,10 +57,11 @@ export const PaperExamCore: React.FC<PaperExamCoreProps> = ({
 
   return (
     <div className={styles.container}>
+      {item && renderHeader?.(item, activeIndex, selectQuestion)}
       <div className={styles.body}>
         {item && (
           <div className={styles.singleContent}>
-            {renderItem(item, activeIndex, (
+            {renderItem(item, activeIndex, renderHeader ? undefined : (
               <QuestionStepper index={activeIndex} total={items.length} onChange={selectQuestion}
                 previousLabel={t("answering.navigation.prevQuestion")} nextLabel={t("answering.navigation.nextQuestion")} />
             ))}

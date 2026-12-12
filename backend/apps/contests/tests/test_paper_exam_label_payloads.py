@@ -106,7 +106,7 @@ def test_dashboard_labels_are_computed_before_subjective_filter(paper, monkeypat
     assert [row["question_id"] for row in response.data["questions"]] == ["q2", "q3"]
 
 
-def test_published_student_summary_skips_staff_question_statistics(paper, monkeypatch):
+def test_published_student_summary_limits_questions_to_class_averages(paper, monkeypatch):
     contest, _questions = paper
     contest.results_published = True
     view = exam_answer.ExamAnswerViewSet()
@@ -119,10 +119,20 @@ def test_published_student_summary_skips_staff_question_statistics(paper, monkey
     participants.values.return_value = []
     monkeypatch.setattr(view, "_attempted_participants_qs", lambda contest: participants)
     scoring = exam_answer.ExamScoringService(contest)
+    scoring.get_question_stats.return_value["q1"].average_score = 7.5
 
     response = view.dashboard_summary(SimpleNamespace(user=object(), query_params={}), contest_pk=contest.id)
 
-    assert response.data["questions"] == []
+    assert response.data["questions"] == [
+        {
+            "question_id": f"q{index}",
+            "question_label": label,
+            "order": index,
+            "max_score": 10,
+            "average_score": 7.5 if index == 1 else 0,
+            "score_rate": 75 if index == 1 else 0,
+        }
+        for index, label in enumerate(["1", "2(a)", "2(b)", "3"])
+    ]
     assert response.data["summary"]["max_total_score"] == 40
-    scoring.get_question_stats.assert_not_called()
     ExamAnswer.objects.filter().values.assert_called_once_with("participant_id", "question_id", "score")

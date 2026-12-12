@@ -118,6 +118,9 @@ export function AppShell({
   sidebar,
   sidebarLabel = "導覽",
   sidebarBrand,
+  rail,
+  railLabel = "工具",
+  defaultCollapsed,
   compactSidebar = false,
   mobileDrawer: drawerContent,
   mobileDrawerLabel,
@@ -130,6 +133,9 @@ export function AppShell({
   sidebarLabel?: string;
   /** Shown at the top of the open sidebar, before the toggle. */
   sidebarBrand?: ReactNode;
+  rail?: ReactNode;
+  railLabel?: string;
+  defaultCollapsed?: boolean;
   /** Workbench screens start with the sidebar collapsed and do not save a toggle. */
   compactSidebar?: boolean;
   mobileDrawer?: ReactNode;
@@ -147,14 +153,14 @@ export function AppShell({
   const mobileDrawer = drawerContent ?? sidebar;
   const drawerLabel = mobileDrawerLabel ?? (drawerContent ? "導覽選單" : sidebarLabel);
   const hasDrawer = Boolean(mobileDrawer);
-  const [savedCollapsed, setSavedCollapsed] = useState(initialCollapsed);
+  const [savedCollapsed, setSavedCollapsed] = useState(() => compactSidebar ? true : initialCollapsed());
   // A toggle on a workbench lasts until the teacher leaves it.
   const secondary = Boolean(sidebar) && !narrow && secondaryCount > 0;
   const folded = compactSidebar || secondary;
   const [compact, setCompact] = useState({ active: folded, override: null as boolean | null });
   if (compact.active !== folded) setCompact({ active: folded, override: null });
   const compactOverride = compact.active === folded ? compact.override : null;
-  const collapsed = folded ? compactOverride ?? true : savedCollapsed;
+  const collapsed = folded ? compactOverride ?? defaultCollapsed ?? true : savedCollapsed;
   // The content cascades in only after a toggle, not on every page load.
   const [toggled, setToggled] = useState(false);
   const toggleSidebar = useCallback(() => {
@@ -240,6 +246,7 @@ export function AppShell({
       <AppShellSidebarContext.Provider value={sidebarValue}>
       <div
         className={styles.shell}
+        data-rail={docked && rail ? true : undefined}
         data-sidebar={sidebar ? (docked && collapsed ? "collapsed" : "expanded") : undefined}
         data-drawer={drawerOpen ? "true" : undefined}
         data-side-panel={side ? "true" : undefined}
@@ -265,48 +272,40 @@ export function AppShell({
             aria-hidden={!drawerOpen}
           >
             {mobileDrawer}
+            {rail && <nav aria-label={railLabel} className={styles.drawerRail}>{rail}</nav>}
           </aside>
         )}
-        <div className={styles.viewport} inert={drawerOpen}>
-          {sidebar && docked ? (
-            <div className={styles.body}>
-              <nav className={styles.sidebar} aria-label={sidebarLabel} data-motion={toggled || undefined}>
-                <div className={styles.sidebarHead}>
-                  {!collapsed && sidebarBrand}
-                  <button
-                    type="button"
-                    className={styles.sidebarToggle}
-                    aria-label={collapsed ? "展開側欄" : "收合側欄"}
-                    aria-expanded={!collapsed}
-                    title={collapsed ? "展開側欄" : "收合側欄"}
-                    onClick={toggleSidebar}
-                  >
-                    {collapsed
-                      ? <SidePanelOpen size={16} aria-hidden="true" />
-                      : <SidePanelClose size={16} aria-hidden="true" />}
-                  </button>
-                </div>
-                {sidebar}
-              </nav>
-              {secondary && <div ref={setSecondaryHost} className={styles.secondary} />}
-              <main className={styles.panel}>{children}</main>
-            </div>
-          ) : sidebar ? (
-            <>
-              <div className={styles.strip}>
-                <AppShellMenuButton />
-                <div className={styles.stripBar}>{topBar}</div>
+        <div className={docked ? styles.viewport + " " + styles.body : styles.viewport} inert={drawerOpen}>
+          {docked ? (
+            <nav className={styles.sidebar} aria-label={sidebarLabel} data-motion={toggled || undefined}>
+              <div className={styles.sidebarHead}>
+                {!collapsed && sidebarBrand}
+                <button
+                  type="button"
+                  className={styles.sidebarToggle}
+                  aria-label={collapsed ? "展開側欄" : "收合側欄"}
+                  aria-expanded={!collapsed}
+                  title={collapsed ? "展開側欄" : "收合側欄"}
+                  onClick={toggleSidebar}
+                >
+                  {collapsed
+                    ? <SidePanelOpen size={16} aria-hidden="true" />
+                    : <SidePanelClose size={16} aria-hidden="true" />}
+                </button>
               </div>
-              <main className={styles.panel}>{children}</main>
-            </>
-          ) : (
-            <>
-              {topBar}
-              <main className={styles.panel}>{children}</main>
-            </>
-          )}
+              {sidebar}
+            </nav>
+          ) : sidebar ? (
+            <div className={styles.strip}>
+              <AppShellMenuButton />
+              <div className={styles.stripBar}>{topBar}</div>
+            </div>
+          ) : topBar}
+          {secondary && <div ref={setSecondaryHost} className={styles.secondary} />}
+          <main className={styles.panel}>{children}</main>
         </div>
         {side && <SidePanel side={side} />}
+        {docked && rail && <nav aria-label={railLabel} className={styles.rail}>{rail}</nav>}
       </div>
       </AppShellSidebarContext.Provider>
     </AppShellDrawerContext.Provider>

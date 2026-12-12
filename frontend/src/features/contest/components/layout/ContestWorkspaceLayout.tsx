@@ -1,6 +1,7 @@
+import { Dialog, DialogBar, DialogBody, DialogClose, DialogTitle } from "@/shared/ui/kit";
 import { useEffect, useState } from "react";
 import { Outlet, useParams } from "react-router-dom";
-import { Button, InlineLoading, Modal } from "@carbon/react";
+import { Button, InlineLoading } from "@carbon/react";
 import { useTranslation } from "react-i18next";
 
 import { EmptyState } from "@/shared/ui/EmptyState";
@@ -164,14 +165,13 @@ const ContestWorkspaceLayout = () => {
         onRequestClose={submissionProgress.close}
       />
 
-      <Modal
-        open={errorModalOpen}
-        modalHeading={tc("message.error")}
-        passiveModal
-        onRequestClose={() => setErrorModalOpen(false)}
-      >
-        <p>{errorMessage}</p>
-      </Modal>
+      <Dialog open={errorModalOpen} onClose={() => setErrorModalOpen(false)} size="sm">
+        <DialogBar>
+          <DialogTitle>{tc("message.error")}</DialogTitle>
+          <DialogClose label={tc("button.close")} />
+        </DialogBar>
+        <DialogBody role="alert">{errorMessage}</DialogBody>
+      </Dialog>
     </ContestProvider>
   );
 };

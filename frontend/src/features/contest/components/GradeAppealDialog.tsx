@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { Button, Modal, TextArea } from "@carbon/react";
 import { Locked } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import type { GradeAppealDetail } from "@/core/entities/gradeAppeal.entity";
@@ -10,7 +9,7 @@ import { formatDate } from "@/shared/utils/format";
 import { Avatar } from "@/shared/ui/avatar";
 import { useAuth } from "@/features/auth/contexts/AuthContext";
 import MarkdownRenderer from "@/shared/ui/markdown/MarkdownRenderer";
-import { Tag } from "@/shared/ui/kit";
+import { Button, Dialog, DialogBar, DialogBody, DialogClose, DialogTitle, Tag, TextArea } from "@/shared/ui/kit";
 import AnswerDisplay from "./exam/AnswerDisplay";
 import { formatScore } from "../utils/scoreFormat";
 import GradeAppealStatusTag from "./GradeAppealStatusTag";
@@ -152,7 +151,7 @@ export default function GradeAppealDialog({ contestId, appealId, answerId, quest
           {ticket && <GradeAppealStatusTag appeal={ticket} />}
           {ticket && <span className={styles.meta}>{ticket.student_username} · {t("gradeAppeal.currentScore", "目前成績")} {formatScore(ticket.current_score)} / {formatScore(ticket.current_max_score)}</span>}
           <span className={styles.toolbarActions}>
-            {managing && gradingHref && <Button kind="tertiary" size="sm" href={gradingHref}>{t("gradeAppeal.openGrading", "前往批改")}</Button>}
+            {managing && gradingHref && <a className={styles.gradingLink} href={gradingHref}>{t("gradeAppeal.openGrading", "前往批改")}</a>}
           </span>
         </div>
         <p className={styles.meta}>{managing
@@ -197,10 +196,10 @@ export default function GradeAppealDialog({ contestId, appealId, answerId, quest
               {(!closed || reopening) && <li className={styles.post}>
                 <div className={styles.rail}><Avatar identity={user?.id} name={user?.username} url={user?.profile?.avatar_url ?? undefined} size="sm" /></div>
                 <div className={styles.composer}>
-                  <TextArea id={messageInputId} labelText={reopening ? t("gradeAppeal.reopenReason", "重開理由") : managing ? t("gradeAppeal.staffReply", "複核回覆") : t("gradeAppeal.studentExplain", "說明原答案（不得補作答）")} helperText={reopening ? t("gradeAppeal.reopenHelp", "限 5000 字；請說明仍有疑問的地方。重開後將通知教師／助教，請勿補作答。") : managing ? t("gradeAppeal.staffHelp", "限 5000 字；請指出原答案的複核依據及處理結果。") : t("gradeAppeal.studentHelp", "限 5000 字；可解釋原答案，不得新增程式、推導或解法來補足作答。")} value={draft} onChange={e => setDraft(e.target.value)} invalid={tooLong} invalidText={t("gradeAppeal.tooLong", "請將訊息縮短至 5000 字內。")} rows={3} disabled={saving} />
+                  <TextArea id={messageInputId} label={reopening ? t("gradeAppeal.reopenReason", "重開理由") : managing ? t("gradeAppeal.staffReply", "複核回覆") : t("gradeAppeal.studentExplain", "說明原答案（不得補作答）")} value={draft} onChange={e => setDraft(e.target.value)} error={tooLong ? t("gradeAppeal.tooLong", "請將訊息縮短至 5000 字內。") : undefined} rows={3} disabled={saving} />
                   <div className={styles.composerActions}>
                     {managing && currentId && <Button kind="ghost" size="sm" disabled={saving} onClick={() => void close()}>{t("gradeAppeal.close", "結案")}</Button>}
-                    <Button size="sm" disabled={saving || !draft.trim() || tooLong} onClick={() => void send()}>{saving ? t("gradeAppeal.processing", "處理中…") : reopening ? t("gradeAppeal.reopen", "重新開啟申訴") : currentId ? managing ? t("gradeAppeal.sendReply", "送出回覆") : t("gradeAppeal.sendExplanation", "送出說明") : t("gradeAppeal.submit", "送出申訴")}</Button>
+                    <Button kind="primary" size="sm" disabled={saving || !draft.trim() || tooLong} onClick={() => void send()}>{saving ? t("gradeAppeal.processing", "處理中…") : reopening ? t("gradeAppeal.reopen", "重新開啟申訴") : currentId ? managing ? t("gradeAppeal.sendReply", "送出回覆") : t("gradeAppeal.sendExplanation", "送出說明") : t("gradeAppeal.submit", "送出申訴")}</Button>
                   </div>
                 </div>
               </li>}
@@ -210,5 +209,13 @@ export default function GradeAppealDialog({ contestId, appealId, answerId, quest
       </div>
   );
   if (inline) return content;
-  return <Modal open passiveModal modalHeading={displayLabel ? `${t("gradeAppeal.title", "成績申訴")} · ${displayLabel}.` : t("gradeAppeal.title", "成績申訴")} size="lg" onRequestClose={onClose} preventCloseOnClickOutside>{content}</Modal>;
+  return (
+    <Dialog open size="lg" onClose={onClose}>
+      <DialogBar>
+        <DialogTitle>{displayLabel ? `${t("gradeAppeal.title", "成績申訴")} · ${displayLabel}.` : t("gradeAppeal.title", "成績申訴")}</DialogTitle>
+        <DialogClose label={t("common:button.close", "關閉")} />
+      </DialogBar>
+      <DialogBody>{content}</DialogBody>
+    </Dialog>
+  );
 }

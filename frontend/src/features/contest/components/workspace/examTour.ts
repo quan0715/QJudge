@@ -1,0 +1,27 @@
+import { driver, type DriveStep } from "driver.js";
+import type { TFunction } from "i18next";
+import "driver.js/dist/driver.css";
+import styles from "./StudentExamWorkspace.module.scss";
+
+export function buildExamTourSteps(root: HTMLElement, t: TFunction, coding: boolean): DriveStep[] {
+  return ["clock","hand-in","questions","answer","rail","tools"].flatMap(id => {
+    const element = Array.from(root.querySelectorAll<HTMLElement>('[data-exam-tour="'+id+'"]')).find(el =>
+      !el.closest('[hidden],[inert],[aria-hidden="true"]') && el.getClientRects().length);
+    if (!element) return [];
+    const description = id === "answer" && coding
+      ? t("precheck.tour.codingHint")
+      : t("studentWorkspace.tour." + (id === "answer" ? "paper" : id));
+    return [{ element, popover: { description } }];
+  });
+}
+
+export function startExamTour(root: HTMLElement, t: TFunction, coding: boolean) {
+  const steps = buildExamTourSteps(root,t,coding);
+  if (!steps.length) return;
+  const tour = driver({steps, animate:false, smoothScroll:false, disableActiveInteraction:true, overlayClickBehavior:"none",
+    allowClose:true, showProgress:true, showButtons:["previous","next","close"], progressText:"{{current}} / {{total}}",
+    popoverClass:styles.tour, nextBtnText:t("workspace.tour.next"), prevBtnText:t("workspace.tour.previous"),
+    doneBtnText:t("workspace.tour.done"), closeBtnLabel:t("workspace.tour.close")});
+  tour.drive();
+  return tour;
+}

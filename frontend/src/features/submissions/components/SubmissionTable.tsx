@@ -1,15 +1,9 @@
-import { DataTable, Table, TableBody, TableCell, TableContainer, TableHead, TableHeader, TableRow } from "@carbon/react";
+import { ChevronRight } from "@carbon/icons-react";
+import { useTranslation } from "react-i18next";
 import type { Submission } from "@/core/entities/submission.entity";
-import { SubmissionVerdictTag } from "@/shared/ui/submission/SubmissionVerdictTag";
+import { SubmissionStatus } from "@/shared/ui/submission/SubmissionStatus";
 import { getLanguageLabel } from "@/shared/utils/format";
-
-const headers = [
-  { key: "status", header: "狀態" },
-  { key: "language", header: "語言" },
-  { key: "score", header: "得分" },
-  { key: "time", header: "時間" },
-  { key: "created_at", header: "提交時間" },
-];
+import styles from "./SubmissionTable.module.scss";
 
 interface SubmissionTableProps {
   submissions: Submission[];
@@ -17,71 +11,34 @@ interface SubmissionTableProps {
 }
 
 export function SubmissionTable({ submissions, onViewDetails }: SubmissionTableProps) {
-  const rows = submissions.map((submission, index) => ({
-    id: submission.id.toString() || index.toString(),
-    status: <SubmissionVerdictTag status={submission.status} />,
-    language: getLanguageLabel(submission.language || ""),
-    score: submission.score ?? 0,
-    time: `${submission.execTime ?? 0} ms`,
-    created_at: new Date(submission.createdAt || "").toLocaleString("zh-TW", {
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit",
-    }),
-  }));
+  const { t: history, i18n } = useTranslation("contest", { keyPrefix: "studentWorkspace.coding.history" });
+  const date = new Intl.DateTimeFormat(i18n?.language, {
+    year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false,
+  });
 
   return (
-    <DataTable
-      rows={rows}
-      headers={headers}
-    >
-      {({ rows, headers, getTableProps, getHeaderProps, getRowProps }: any) => (
-        <TableContainer
-          title=""
-          description=""
-          style={{
-            backgroundColor: "transparent",
-            padding: "0",
-            boxShadow: "none",
-          }}
-        >
-          <Table {...getTableProps()}>
-            <TableHead>
-              <TableRow>
-                {headers.map((header: any) => {
-                  const { key, ...headerProps } = getHeaderProps({ header });
-                  return (
-                    <TableHeader key={key} {...headerProps}>
-                      {header.header}
-                    </TableHeader>
-                  );
-                })}
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {rows.map((row: any) => {
-                const { key, ...rowProps } = getRowProps({ row });
-                return (
-                  <TableRow
-                    key={key}
-                    {...rowProps}
-                    onClick={() => onViewDetails(row.id)}
-                    style={{ cursor: "pointer" }}
-                    className="submission-row submission-row--clickable"
-                  >
-                    {row.cells.map((cell: any) => (
-                      <TableCell key={cell.id}>{cell.value}</TableCell>
-                    ))}
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-        </TableContainer>
-      )}
-    </DataTable>
+    <div className={styles.list}>
+      <div className={styles.head} aria-hidden="true">
+        <span>{history("status")}</span>
+        <span>{history("language")}</span>
+        <span>{history("score")}</span>
+        <span>{history("runtime")}</span>
+        <span>{history("submitted")}</span>
+      </div>
+      {submissions.map(row => {
+        const waiting = row.status === "pending" || row.status === "judging";
+        const timestamp = Date.parse(row.createdAt);
+        return (
+          <button key={row.id} type="button" className={styles.row} onClick={() => onViewDetails(row.id)}>
+            <SubmissionStatus status={row.status} />
+            <span>{getLanguageLabel(row.language)}</span>
+            <span className={styles.score}><span>{history("score")} </span>{row.score ?? "—"}</span>
+            <span>{waiting || row.execTime == null ? "—" : row.execTime + " ms"}</span>
+            <time dateTime={row.createdAt}>{Number.isFinite(timestamp) ? date.format(timestamp) : "—"}</time>
+            <ChevronRight size={14} aria-hidden="true" />
+          </button>
+        );
+      })}
+    </div>
   );
 }

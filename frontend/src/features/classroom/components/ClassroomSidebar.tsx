@@ -44,7 +44,7 @@ const STUDENT_ANNOUNCEMENT_LIMIT = 3;
  * Wide Course Dossier sidebar on desktop: classroom cover + flush create action at the top,
  * editorial hairline index navigation in the middle (hover arrow-up-right, clean active contrast),
  * student latest announcements when applicable, and hairline workspace tools + account at the foot.
- * Folds cleanly to a 64px icon rail when collapsed.
+ * Folds cleanly to a 48px icon rail when collapsed.
  */
 export function ClassroomSidebar({
   classroom,

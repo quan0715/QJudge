@@ -1,14 +1,11 @@
-@use "@carbon/layout";
-@use "@carbon/type";
-
 .header {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: layout.$spacing-02 layout.$spacing-03;
-  min-height: layout.rem(44px);
-  padding: layout.$spacing-03 layout.$spacing-05;
-  border-bottom: 1px solid var(--cds-border-subtle-01);
+  gap: 4px 8px;
+  min-height: 44px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--qj-border);
 }
 
 .icon {
@@ -19,20 +16,20 @@
 
 .title {
   margin: 0;
-  @include type.type-style("heading-compact-02");
-  color: var(--cds-text-primary);
+  font: var(--qj-bar-title-weight) var(--qj-bar-title-size)/20px var(--qj-font);
+  color: var(--qj-text);
 }
 
 .kind {
   margin-left: auto;
-  @include type.type-style("label-01");
-  color: var(--cds-text-secondary);
+  font-size: 12px;
+  color: var(--qj-text-secondary);
   white-space: nowrap;
 }
 
 .subtitle {
-  @include type.type-style("body-compact-01");
-  color: var(--cds-text-secondary);
+  font-size: 13px;
+  color: var(--qj-text-secondary);
   font-variant-numeric: tabular-nums;
 }
 

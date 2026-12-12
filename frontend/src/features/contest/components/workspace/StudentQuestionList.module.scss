@@ -1,0 +1,149 @@
+/* Align the question list with the hand-in action above it. */
+$mono: "IBM Plex Mono", ui-monospace, monospace;
+
+.list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  margin: 0 2px;
+
+  &[data-collapsed] {
+    align-items: center;
+    margin: 0;
+    width: 100%;
+  }
+}
+
+.head {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--qj-space-2);
+  padding: 4px 0 10px;
+  border-bottom: 1px solid var(--qj-border);
+  color: var(--qj-text-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden auto;
+  scrollbar-width: thin;
+
+  .list[data-collapsed] & {
+    align-items: center;
+    gap: 2px;
+    width: 100%;
+  }
+}
+
+.row {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 16px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 16px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--qj-text);
+  font: inherit;
+  font-size: 15px;
+  line-height: 22px;
+  text-align: start;
+  cursor: pointer;
+  transition: background-color 150ms, color 150ms;
+
+  &:hover {
+    background: var(--qj-surface-hover);
+    color: var(--qj-text);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--qj-focus);
+    outline-offset: -2px;
+  }
+
+  .list:not([data-collapsed]) & {
+    border-bottom: 1px solid var(--qj-border);
+  }
+
+  /* Use fill and weight for selection. Keep the leading edge free of accent bars. */
+  &[aria-current="true"] {
+    background: var(--qj-surface);
+    color: var(--qj-text);
+    font-weight: 500;
+  }
+
+  .list[data-collapsed] & {
+    justify-content: center;
+    width: 36px;
+    min-height: 36px;
+    padding: 0;
+    border-radius: var(--qj-radius-sm);
+  }
+}
+
+.number {
+  flex: none;
+  min-width: 20px;
+  color: var(--qj-text-muted);
+  font-family: $mono;
+  font-size: 14px;
+  font-weight: 500;
+
+  .list[data-collapsed] & {
+    min-width: 0;
+  }
+
+  .row[aria-current="true"] & {
+    color: var(--qj-text);
+  }
+}
+
+.title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.answered {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  background: var(--qj-brand);
+}
+
+.flag {
+  flex: none;
+  color: var(--qj-warning);
+}
+
+.accepted,
+.verdict {
+  flex: none;
+  font: 500 13px/20px $mono;
+}
+
+.accepted {
+  color: var(--qj-success);
+}
+
+.verdict {
+  color: var(--qj-danger);
+}
+
+.judging {
+  flex: none;
+  color: var(--qj-text-muted);
+  font-size: 13px;
+  font-weight: 400;
+}

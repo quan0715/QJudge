@@ -1,101 +1,66 @@
-@use "../../../styles/arrange";
-@use "@carbon/layout";
 .container {
-  @include arrange.stack(layout.$spacing-05);
-  background-color: var(--cds-layer-01);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 12px;
+  padding: 16px;
+  color: var(--qj-text);
+  background: var(--qj-surface);
+  container-type: inline-size;
 
-  &.panel {
-    padding: layout.$spacing-06;
-    height: 100%;
-    overflow-y: auto;
+  &[data-hidden] {
+    box-sizing: border-box;
+    min-height: 100%;
+    grid-template-rows: auto 1fr;
   }
 
-  &.modal {
-    padding: layout.$spacing-06;
-  }
-
-  &.inline {
-    padding: 1.25rem;
-  }
+  &.panel { height: 100%; overflow: auto; }
+  &.modal { padding: 24px; }
 }
 
-.header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: layout.$spacing-05;
-}
-
-.titleRow {
+.header, .stats {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
+  gap: 4px 12px;
 }
 
-.title {
-  font-size: 1.25rem;
-  font-weight: 600;
-  color: var(--cds-text-primary);
+.header h3 {
   margin: 0;
-}
-
-.closeButton {
-  flex-shrink: 0;
+  font: var(--qj-bar-title-weight) var(--qj-bar-title-size)/20px var(--qj-font);
 }
 
 .stats {
-  display: flex;
-  gap: layout.$spacing-06;
-  padding: layout.$spacing-04 layout.$spacing-05;
-  background-color: var(--cds-layer-02);
-}
-
-.stat {
-  @include arrange.row(layout.$spacing-03);
-  color: var(--cds-text-secondary);
-  font-size: 0.875rem;
-
-  svg {
-    fill: var(--cds-icon-secondary);
-  }
-}
-
-.errorNotification {
   margin: 0;
-  max-width: 100%;
+  font-size: 12px;
+  line-height: 20px;
+  color: var(--qj-text-secondary);
+  font-variant-numeric: tabular-nums;
 }
 
-.sections {
-  @include arrange.stack(layout.$spacing-05);
+.stats { margin-inline-start: auto; }
+
+.outputs {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 1px;
+  background: var(--qj-border);
+  border-radius: var(--qj-radius-sm);
+  overflow: hidden;
+
+  > div { border-radius: 0; }
 }
 
-.section {
-  padding: layout.$spacing-05;
-  background-color: var(--cds-layer-02);
+.error {
+  margin: 0;
+  font: 400 13px/1.6 "IBM Plex Mono", ui-monospace, monospace;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  color: var(--qj-danger);
 }
 
-.sectionTitle {
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--cds-text-secondary);
-  margin: 0 0 layout.$spacing-04 0;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-}
-
-.codeSnippet {
-  max-width: 100%;
-  max-height: 200px;
-
-  :global(code) {
-    white-space: pre;
-  }
-}
-
-.hiddenNotice {
-  @include arrange.row(layout.$spacing-04);
-  padding: layout.$spacing-05;
-  color: var(--cds-text-secondary);
-  font-size: 0.875rem;
-  background-color: var(--cds-layer-accent-01);
+@container (max-width: 260px) {
+  .outputs { grid-auto-flow: row; }
+  .stats { margin-inline-start: 0; }
 }

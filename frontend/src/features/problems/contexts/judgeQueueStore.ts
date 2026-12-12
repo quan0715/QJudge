@@ -18,6 +18,8 @@ export interface JudgeRun extends ExecutionState {
   createdAt?: string;
 }
 
+export type JudgeProblemStatus = "judging" | "accepted" | "rejected";
+
 export interface JudgeStartPayload {
   problemId: string;
   contestId: string;
@@ -53,3 +55,16 @@ export interface JudgeQueueValue {
 export const JudgeQueueContext = createContext<JudgeQueueValue | null>(null);
 
 export const isRunActive = (run: JudgeRun) => run.status === "running" || run.status === "polling";
+
+export function summarizeProblemStatuses(runs: JudgeRun[]): Record<string, JudgeProblemStatus> {
+  const statuses: Record<string, JudgeProblemStatus> = {};
+  for (const run of runs) {
+    if (run.type !== "submit" || run.status === "error" || run.status === "idle") continue;
+    const current = statuses[run.problemId];
+    if (isRunActive(run)) statuses[run.problemId] = "judging";
+    else if (current === "judging") continue;
+    else if (run.result?.type === "submit" && run.result.status === "AC") statuses[run.problemId] = "accepted";
+    else if (!current) statuses[run.problemId] = "rejected";
+  }
+  return statuses;
+}

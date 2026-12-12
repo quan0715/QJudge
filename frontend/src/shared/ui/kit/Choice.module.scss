@@ -1,0 +1,11 @@
+.choice {
+  display: flex;
+  align-items: baseline;
+  gap: var(--qj-space-3);
+  padding: var(--qj-space-3);
+  border-bottom: 1px solid var(--qj-border);
+  cursor: pointer;
+  input { accent-color: var(--qj-brand); }
+  &:has(:checked) { background: var(--qj-surface-selected); font-weight: 500; }
+  &:focus-within { outline: 2px solid var(--qj-focus); outline-offset: -2px; }
+}

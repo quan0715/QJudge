@@ -1,3 +1,4 @@
+import { Choice, SplitView } from "@/shared/ui/kit";
 import { QuestionType, useQuestionTypeLabel } from "@/shared/ui/questionType";
 import { type FC, memo, useRef, useLayoutEffect, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -40,7 +41,7 @@ const OptionMarkdownLabel: FC<{ letter: string; children: string }> = ({
 
 interface ExamQuestionCardProps {
   /** "workspace" splits statement and answer into the exam shell's panels. */
-  layout?: "card" | "workspace";
+  layout?: "card" | "workspace" | "answer";
   /** Workspace only: footer under the statement, e.g. previous / next. */
   footer?: ReactNode;
   onBackToDashboard?: () => void;
@@ -103,7 +104,7 @@ export const ExamQuestionCard: FC<ExamQuestionCardProps> = memo(({
 
   const renderSubjectiveInput = () => (
     <OpenAnswerDocumentEditor
-      variant={layout === "workspace" ? "paper" : "default"}
+      variant={layout !== "card" ? "paper" : "default"}
       data-testid={`exam-answer-input-${question.id}`}
       value={normalizeOpenAnswerDocument(answer)}
       onChange={handleChange}
@@ -239,6 +240,66 @@ export const ExamQuestionCard: FC<ExamQuestionCardProps> = memo(({
       <span>{t("answering.mark.toggle")}</span>
     </button>
   ) : null;
+
+  if (layout === "answer") {
+    const answerLabel = t("studentWorkspace.answer", "作答");
+    const multi = question.questionType === "multiple_choice";
+    const values = Array.isArray(answer) ? (answer as number[]) : [];
+    const options = question.questionType === "true_false"
+      ? [t("answering.question.trueOption"), t("answering.question.falseOption")]
+      : question.options;
+    const choose = (i: number, checked: boolean) => {
+      if (!multi) return handleChange(i);
+      handleChange(checked ? [...values, i].sort((a, b) => a - b) : values.filter((v) => v !== i));
+    };
+    return (
+      <SplitView
+        className={styles.workArea}
+        label={t("studentWorkspace.resizeStatement", "調整題目區寬度")}
+        storageKey="edu_exam_statement_split"
+        minRatio={0.25}
+        maxRatio={0.75}
+        start={
+        <section className={styles.pane} aria-label={t("answering.workspace.statement", "題目內容")} data-testid={`exam-question-card-${question.id}`}>
+          {group && showGroupStem && <ExamQuestionGroupStem group={group} label={groupLabel} compactScore />}
+          <ExamQuestionPrompt content={question.prompt} emptyText={t("answering.question.promptEmpty")} />
+          {footer}
+        </section>
+        }
+        end={
+        <section
+          className={styles.pane}
+          aria-label={answerLabel}
+          ref={answerScrollRef}
+          onScroll={(event) => answerScrollPositions.current.set(question.id, event.currentTarget.scrollTop)}
+        >
+          {/* The answer sheet's own toolbar heads the pane for written answers. */}
+          {isObjective && <div className={styles.paneLabel}>{answerLabel}</div>}
+          <div key={question.id} className={isObjective ? styles.choices : styles.paper}>
+            {isObjective
+              ? options.map((option, i) => (
+                  <Choice
+                    key={i}
+                    type={multi ? "checkbox" : "radio"}
+                    name={question.id}
+                    data-testid={`exam-answer-option-${question.id}-${i}`}
+                    disabled={readOnly}
+                    onBlur={handleBlur}
+                    checked={multi ? values.includes(i) : answer != null && Number(answer) === i}
+                    onChange={(event) => choose(i, event.target.checked)}
+                  >
+                    {question.questionType === "true_false"
+                      ? option
+                      : <OptionMarkdownLabel letter={String.fromCharCode(65 + i)}>{option}</OptionMarkdownLabel>}
+                  </Choice>
+                ))
+              : renderSubjectiveInput()}
+          </div>
+        </section>
+        }
+      />
+    );
+  }
 
   if (layout === "workspace") {
     const statement = (

@@ -156,3 +156,24 @@ describe("workspace answering", () => {
     expect(screen.getByRole("textbox")).not.toHaveTextContent("first answer");
   });
 });
+
+it("selects multiple options in the exam answer pane", () => {
+  const changed = vi.fn();
+  render(<ExamQuestionCard layout="answer" question={createQuestion("plain_text", {questionType:"multiple_choice",options:["Alpha","Beta"]})}
+    index={0} answer={[0]} onAnswerChange={changed} />);
+  const answer = screen.getByRole("region", { name: "作答" });
+  expect(answer).toContainElement(screen.getByRole("checkbox",{name:/Beta/}));
+  fireEvent.click(screen.getByRole("checkbox",{name:/Beta/}));
+  expect(changed).toHaveBeenCalledWith("q1",[0,1],"multiple_choice","plain_text");
+});
+
+it("lets the student resize the statement against the answer", () => {
+  render(<ExamQuestionCard layout="answer" question={createQuestion("plain_text", {questionType:"multiple_choice",options:["Alpha","Beta"]})}
+    index={0} answer={[0]} onAnswerChange={vi.fn()} />);
+  const handle = screen.getByRole("separator", { name: "調整題目區寬度" });
+  expect(handle).toHaveAttribute("aria-valuenow", "50");
+  fireEvent.keyDown(handle, { key: "ArrowRight" });
+  expect(handle).toHaveAttribute("aria-valuenow", "52");
+  expect(screen.getByRole("region", { name: "題目內容" })).toBeVisible();
+  expect(screen.getByRole("region", { name: "作答" })).toBeVisible();
+});

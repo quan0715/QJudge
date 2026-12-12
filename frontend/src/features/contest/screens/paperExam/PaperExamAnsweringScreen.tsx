@@ -1,18 +1,12 @@
 import React, { useEffect, useMemo, useCallback, useRef, useState } from "react";
 import { Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import {
-  Loading,
-  Modal,
-} from "@carbon/react";
-import {
-  SendFilled,
-} from "@carbon/icons-react";
+import { Button, SkeletonBlock } from "@/shared/ui/kit";
+import { useExamHandIn, useRegisterExamHandIn } from "../../components/workspace/ExamHandIn";
+import { PaperCardHeader } from "../../components/workspace/ExamCardHeader";
 import { useExamSessionFlow } from "@/features/contest/hooks/useExamSessionFlow";
 import { ExamQuestionCard } from "../../components/exam/ExamQuestionCard";
 import { PaperExamCore } from "../../components/exam/PaperExamCore";
-import { HandInCheck } from "../../components/exam/HandInCheck";
-import type { ExamResultTile } from "../../components/exam/ExamAnswerTiles";
 import {
   usePaperExamAutoSave,
   usePaperExamQuestions,
@@ -36,7 +30,6 @@ import {
 import { clearExamCaptureSessionId } from "@/shared/state/examCaptureSessionStore";
 import { stopCaptureForContest } from "@/features/contest/anticheat/captureLifecycle";
 import { flushUploadsForSubmit } from "@/features/contest/anticheat/integrity/flushUploadsForSubmit";
-import { usePageHeaderActions } from "@/features/app/contexts/PageHeaderActionsContext";
 import { useIntegrityUploadOwner } from "@/features/contest/contexts/IntegrityUploadProvider";
 import type {
   ExamQuestionAnswerFormat,
@@ -69,7 +62,6 @@ const PaperExamAnsweringScreen: React.FC = () => {
   const receiptPath = effectiveClassroomId && contestId ? getExamReceiptPath(effectiveClassroomId, contestId) : dashboardPath;
   const integrityOwner = useIntegrityUploadOwner();
   const submitProgress = useExamSubmissionProgress();
-  const setPageHeaderActions = usePageHeaderActions();
 
   const { items, sections, answers, setAnswers, answeredIds, loadingQuestions } =
     usePaperExamQuestions(contestId);
@@ -124,15 +116,7 @@ const PaperExamAnsweringScreen: React.FC = () => {
     answers,
     items,
   });
-  const saveStatus = autoSave.saveStatus !== "idle" ? autoSave.saveStatus : saveOnLeaveStatus;
-
-  const saveStatusLabel = useMemo(() => {
-    if (saveStatus === "idle") return "";
-    return t(`answering.status.${saveStatus}`);
-  }, [saveStatus, t]);
-  const withButtonTestId = (testId: string, label: React.ReactNode) => (
-    <span data-testid={testId}>{label}</span>
-  );
+  const saveStatus = autoSave.saveStatus === "error" || saveOnLeaveStatus === "error" ? "error" : "idle";
 
   const handleAnswerChange = useCallback(
     (
@@ -149,7 +133,7 @@ const PaperExamAnsweringScreen: React.FC = () => {
 
   const handleBlur = useCallback(
     (questionId: string) => {
-      void saveIfDirty(questionId);
+      void saveIfDirty(questionId).catch(() => {});
     },
     [saveIfDirty],
   );
@@ -158,7 +142,7 @@ const PaperExamAnsweringScreen: React.FC = () => {
     (prevIndex: number, nextIndex: number) => {
       const prevItem = items[prevIndex];
       if (prevItem?.kind === "question") {
-        void saveIfDirty(prevItem.data.id);
+        void saveIfDirty(prevItem.data.id).catch(() => {});
       }
       const nextItem = items[nextIndex];
       if (nextItem?.kind === "question" && searchParams.get("q") !== nextItem.data.id) {
@@ -203,6 +187,7 @@ const PaperExamAnsweringScreen: React.FC = () => {
         },
       },
     });
+    if (!success) submitProgress.close();
     return success;
   }, [
     anticheatUploadSessionId,
@@ -276,8 +261,6 @@ const PaperExamAnsweringScreen: React.FC = () => {
 
   const requestedQuestionId = searchParams.get("q");
   const reviewRequested = searchParams.get("review") === "1";
-  const [showSubmitReview, setShowSubmitReview] = useState(reviewRequested);
-  const [isSubmittingExam, setIsSubmittingExam] = useState(false);
   const syncIndex = useMemo(() => {
     if (!requestedQuestionId || items.length === 0) return null;
     const index = items.findIndex(
@@ -286,20 +269,7 @@ const PaperExamAnsweringScreen: React.FC = () => {
     return index >= 0 ? index : null;
   }, [requestedQuestionId, items]);
 
-  // The hand-in check uses the overview's tiles; marked questions carry the folded corner.
-  const handInTiles = useMemo<ExamResultTile[]>(() => items.flatMap((item) => {
-    if (item.kind !== "question") return [];
-    const answered = answeredIds.has(item.data.id);
-    return [{
-      key: item.data.id,
-      label: questionLabels.get(item.data.id)?.label ?? String(item.data.order + 1),
-      state: answered ? "answered" as const : "unanswered" as const,
-      detail: answered ? t("workspace.report.answered", "已作答") : t("workspace.report.unanswered", "未作答"),
-      marked: markedIds.has(item.data.id),
-    }];
-  }), [items, answeredIds, markedIds, questionLabels, t]);
   const openQuestionFromHandIn = useCallback((id: string) => {
-    setShowSubmitReview(false);
     setSearchParams((params) => {
       const next = new URLSearchParams(params);
       next.set("q", id);
@@ -311,10 +281,11 @@ const PaperExamAnsweringScreen: React.FC = () => {
   const renderItem = useCallback(
     (item: ExamItem, _index: number, footer?: React.ReactNode) => {
       if (item.kind !== "question") return null;
-      const presentation = presentationById.get(item.data.id);
+      const presentation =
+        presentationById.get(item.data.id);
       return (
         <ExamQuestionCard
-          layout="workspace"
+          layout="answer"
           footer={footer}
           question={item.data}
           group={presentation?.group}
@@ -326,7 +297,7 @@ const PaperExamAnsweringScreen: React.FC = () => {
           onAnswerChange={handleAnswerChange}
           onBlur={handleBlur}
           isMarked={markedIds.has(item.data.id)}
-          onToggleMark={toggleMark}
+
         />
       );
     },
@@ -344,85 +315,25 @@ const PaperExamAnsweringScreen: React.FC = () => {
   );
 
 
-  const openSubmitReview = useCallback(async () => {
-    await flushAll();
-    setShowSubmitReview(true);
-  }, [flushAll]);
-
-  const shouldUseHeaderActions =
-    !isSubmitted && !loadingQuestions && items.length > 0;
-
+  const handIn = useExamHandIn();
+  useRegisterExamHandIn(isInProgress && !loading && !loadingQuestions && items.length ? {
+    items: () => items.map(item => ({
+      id: item.data.id, label: questionLabels.get(item.data.id)?.label ?? String(item.data.order),
+      state: markedIds.has(item.data.id) ? "marked" : answeredIds.has(item.data.id) ? "answered" : "unanswered",
+    })),
+    jumpTo: openQuestionFromHandIn, receiptPath, submit: runSubmitWithProgress,
+  } : null);
   useEffect(() => {
-    if (!shouldUseHeaderActions) {
-      setPageHeaderActions(null);
-      return;
-    }
-
-    setPageHeaderActions(
-      <div className={styles.headerActions}>
-        {saveStatus !== "idle" ? (
-          <span
-            className={`${styles.headerSaveStatus} ${
-              saveStatus === "error" ? styles.saveStatusError : ""
-            }`}
-          >
-            {saveStatusLabel}
-          </span>
-        ) : null}
-        {/* Same chip shape as the countdown beside it, filled so it still reads as the main action. */}
-        <button
-          type="button"
-          className={styles.headerSubmitButton}
-          data-testid="paper-exam-open-submit-review-btn"
-          onClick={openSubmitReview}
-          disabled={!isInProgress}
-        >
-          {t("answering.submit.button")}
-          <SendFilled size={14} aria-hidden="true" />
-        </button>
-      </div>,
-    );
-
-    return () => {
-      setPageHeaderActions(null);
-    };
-  }, [
-    saveStatus,
-    saveStatusLabel,
-    isInProgress,
-    openSubmitReview,
-    setPageHeaderActions,
-    shouldUseHeaderActions,
-    t,
-  ]);
-
-  const handleSubmitExam = useCallback(async () => {
-    if (!contestId || isSubmittingExam) return;
-    setIsSubmittingExam(true);
-    const success = await runSubmitWithProgress();
-    setIsSubmittingExam(false);
-    if (!success) return;
-    setShowSubmitReview(false);
-    navigate(receiptPath, { replace: true });
-  }, [
-    contestId,
-    receiptPath,
-    isSubmittingExam,
-    navigate,
-    runSubmitWithProgress,
-  ]);
-
-  if (isSubmitted && !isSubmittingExam) return <Navigate to={receiptPath} replace />;
+    if (!reviewRequested || !handIn.available) return;
+    handIn.open();
+    setSearchParams(params => { const next = new URLSearchParams(params); next.delete("review"); return next; }, {replace:true});
+  }, [reviewRequested, handIn.available, handIn.open, setSearchParams]);
+  if (isSubmitted && !handIn.submitting) return <Navigate to={receiptPath} replace />;
 
   if (loadingQuestions) {
     return (
       <div className={styles.centered}>
-        <Loading
-          withOverlay={false}
-          small
-          description={t("answering.loading")}
-        />
-        <span>{t("answering.loading")}</span>
+        <SkeletonBlock />
       </div>
     );
   }
@@ -445,29 +356,13 @@ const PaperExamAnsweringScreen: React.FC = () => {
         syncIndex={syncIndex}
         renderItem={renderItem}
         onActiveIndexChange={handleActiveIndexChange}
+        renderHeader={(item, index, select) => item.kind === "question" && <PaperCardHeader question={item.data}
+          label={questionLabels.get(item.data.id)?.label ?? String(index+1)} index={index} total={items.length} select={select}
+          marked={markedIds.has(item.data.id)} toggle={() => toggleMark(item.data.id)}
+          status={saveStatus === "error" && <>{t("studentWorkspace.saveFailed")} <Button kind="ghost" onClick={() => {
+            void autoSave.flushAll().then(flushAll).catch(() => {});
+          }}>{t("studentWorkspace.retry", "重試")}</Button></>} />}
       />
-      <Modal
-        data-testid="paper-exam-submit-review-modal"
-        open={showSubmitReview}
-        modalHeading={t("answering.submit.confirmTitle")}
-        primaryButtonText={withButtonTestId(
-          "paper-exam-submit-confirm-btn",
-          isSubmittingExam ? t("answering.submit.submitting") : t("answering.submit.confirmButton")
-        )}
-        secondaryButtonText={withButtonTestId(
-          "paper-exam-submit-cancel-btn",
-          t("answering.submit.backToExam")
-        )}
-        primaryButtonDisabled={isSubmittingExam || loading || !isInProgress}
-        onRequestSubmit={() => {
-          void handleSubmitExam();
-        }}
-        onRequestClose={() => setShowSubmitReview(false)}
-        onSecondarySubmit={() => setShowSubmitReview(false)}
-        danger
-      >
-        <HandInCheck tiles={handInTiles} onSelect={openQuestionFromHandIn} />
-      </Modal>
       <ExamSubmissionProgressModal
         state={submitProgress.state}
         onRequestClose={submitProgress.close}

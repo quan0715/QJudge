@@ -1,5 +1,5 @@
 import type { TestCaseItem } from "@/core/entities/testcase.entity";
-import type { ExecutionState } from "@/core/types/solver.types";
+import type { ExecutionState, TestCaseResult } from "@/core/types/solver.types";
 import type { SubmissionStatus } from "@/core/entities/submission.entity";
 import { translateVerdict } from "@/core/config/status.config";
 
@@ -28,7 +28,7 @@ export interface HeaderInfo {
 /**
  * Map API status to original status for detail display
  */
-const mapOriginalStatus = (c: any): SubmissionStatus => {
+const mapOriginalStatus = (c: TestCaseResult): SubmissionStatus => {
   // If status is explicitly provided, use it
   if (c.status) {
     return c.status as SubmissionStatus;
@@ -40,7 +40,7 @@ const mapOriginalStatus = (c: any): SubmissionStatus => {
 /**
  * Map API status to UI display status
  */
-const mapDisplayStatus = (c: any): "pending" | "passed" | "failed" => {
+const mapDisplayStatus = (c: TestCaseResult): "pending" | "passed" | "failed" => {
   if (c.status === "pending" || c.status === "judging") return "pending";
   if (c.status === "AC" || c.passed) return "passed";
   // 'info' status (custom test case with no expected output) is treated as passed for UI
@@ -54,7 +54,7 @@ export const buildCaseResults = (
   result: ExecutionState["result"],
   testCases: TestCaseItem[]
 ): CaseResultDisplay[] => {
-  const buildCaseItem = (c: any, idx: number): CaseResultDisplay => ({
+  const buildCaseItem = (c: TestCaseResult, idx: number): CaseResultDisplay => ({
     id: c.id,
     status: mapDisplayStatus(c),
     originalStatus: mapOriginalStatus(c),
@@ -129,46 +129,9 @@ export const buildCaseResults = (
     }));
   }
 
-  // 2. Complete State - Test Run
-  if (type === 'test' && result && result.type === 'run') {
-     return (result.cases || []).map((c, idx) => ({
-        id: c.id,
-        status: mapDisplayStatus(c),
-        originalStatus: mapOriginalStatus(c),
-        label: `Test Case ${idx}`,
-        isHidden: c.isHidden, 
-        input: c.input,
-        expectedOutput: c.expectedOutput,
-        actualOutput: c.actualOutput,
-        error: c.error,
-        executionTime: c.executionTime,
-        memoryUsage: c.memoryUsage
-     }));
-  }
+  // A summary alone cannot identify which individual cases failed.
+  return (result?.cases ?? []).map(buildCaseItem);
 
-  // 3. Complete State - Submission
-  if (type === 'submit' && result && result.type === 'submit') {
-     if (result.cases && result.cases.length > 0) {
-        return result.cases.map((c, idx) => buildCaseItem(c, idx));
-     }
-     const total = result.total || 0;
-     const passed = result.passed || 0;
-     
-     return Array.from({ length: total }).map((_, idx) => {
-         const isPassed = idx < passed;
-         return {
-             id: `submit_case_${idx}`,
-             status: isPassed ? ("passed" as const) : ("failed" as const),
-             originalStatus: (isPassed ? "AC" : "WA") as SubmissionStatus,
-             label: `Test Case ${idx}`,
-             input: undefined,
-             expectedOutput: undefined,
-             actualOutput: undefined
-         };
-     });
-  }
-
-  return [];
 };
 
 type Translate = (key: string, defaultValue: string, options?: Record<string, unknown>) => string;

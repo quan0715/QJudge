@@ -121,7 +121,8 @@ export function useContestLayoutState() {
   }, [contestLoading, contestNotFound, navigate]);
 
   // Only the coding solver reads standings to mark solved problems.
-  const standingsContestId = isSolvePage && contest?.contestType === "coding" ? contest.id : undefined;
+  const standingsContestId = isSolvePage && contest?.contestType === "coding" && !contest.individualDurationMinutes
+    ? contest.id : undefined;
   useEffect(() => {
     if (!standingsContestId) return;
     let active = true;
@@ -196,7 +197,7 @@ export function useContestLayoutState() {
     isSolvePage,
     hasEnded,
     isAdmin,
-    scoreboardData,
+    scoreboardData: standingsContestId && scoreboardData?.contestId === standingsContestId ? scoreboardData : null,
     refreshContest,
     navigate,
   };

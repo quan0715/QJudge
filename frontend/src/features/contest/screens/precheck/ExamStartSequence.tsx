@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Button, Modal } from "@carbon/react";
+import { Dialog, DialogAction, DialogBar, DialogCancel, DialogClose, DialogFooter, DialogTitle } from "@/shared/ui/kit";
+import { Button } from "@carbon/react";
 import { List, Time } from "@carbon/icons-react";
 import { driver, type DriveStep } from "driver.js";
 import "driver.js/dist/driver.css";
@@ -194,18 +195,16 @@ export function ExamStartSequence({ title, coding, starting, onStart }: Props) {
         </div>
       </ExamShell>
       {phase === "ask" && (
-        <Modal
-          open
-          size="xs"
-          preventCloseOnClickOutside
-          modalHeading={t("precheck.tour.ask")}
-          primaryButtonText={t("precheck.tour.watch")}
-          secondaryButtonText={t("precheck.tour.skip")}
-          closeButtonLabel={t("common:button.close")}
-          onRequestSubmit={() => setPhase("tour")}
-          onSecondarySubmit={onStart}
-          onRequestClose={onStart}
-        />
+        <Dialog open size="sm" preventCloseOnClickOutside onClose={onStart}>
+          <DialogBar>
+            <DialogTitle>{t("precheck.tour.ask")}</DialogTitle>
+            <DialogClose label={t("common:button.close")} />
+          </DialogBar>
+          <DialogFooter>
+            <DialogCancel onClick={onStart}>{t("precheck.tour.skip")}</DialogCancel>
+            <DialogAction onClick={() => setPhase("tour")}>{t("precheck.tour.watch")}</DialogAction>
+          </DialogFooter>
+        </Dialog>
       )}
     </div>
   );

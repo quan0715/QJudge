@@ -20,7 +20,7 @@ type ResultsHeroProps = {
   loading: boolean;
   chart: ReactNode;
   chartTitle: string;
-  legend: { grade?: GradeBand; outcome?: Outcome; label: string; count?: string }[];
+  legend: { grade?: GradeBand; outcome?: Outcome; mark?: "average"; label: string; count?: string }[];
   /** Set only once the teacher switches dashboards: the side the new one slides in from. */
   slide?: "forward" | "back";
 };
@@ -99,7 +99,8 @@ export function ResultsHero({ kicker, viewsLabel, views, value, suffix, stats, l
           ))}
         </div>
         <p className={styles.kicker}>{kicker}</p>
-        <Figure value={value} suffix={suffix} loading={loading} />
+        {/* Keyed by the dashboard so every switch rolls the digits into place again. */}
+        <Figure key={views.find((view) => view.pressed)?.key} value={value} suffix={suffix} loading={loading} />
         <dl className={styles.stats}>
           {stats.map((stat) => (
             <div key={stat.label}>
@@ -118,7 +119,7 @@ export function ResultsHero({ kicker, viewsLabel, views, value, suffix, stats, l
           <ul className={styles.legend}>
             {/* Each count keeps its place while loading and fades in after, one band after another. */}
             {legend.map((item, index) => (
-              <li key={item.label} data-grade={item.grade} data-outcome={item.outcome}>
+              <li key={item.label} data-grade={item.grade} data-outcome={item.outcome} data-mark={item.mark}>
                 {item.label}
                 {loading && item.count !== undefined
                   ? <span className={styles.countHold} data-count-hold><SkeletonLine size="xs" width={28} /></span>

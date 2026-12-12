@@ -192,7 +192,8 @@
     "published": "已發布",
     "draft": "草稿",
     "unpublished": "未發布",
-    "submittedProgress": "{{submitted}} / {{total}} 交卷"
+    "submittedProgress": "{{submitted}} / {{total}} 交卷",
+    "openReport": "查看成績報告"
   },
   "classroomPage": {
     "tabs": {
