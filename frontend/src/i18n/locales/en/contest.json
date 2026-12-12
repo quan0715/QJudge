@@ -1,5 +1,10 @@
 {
   "studentWorkspace": {
+    "editorTools": {
+      "insert": "Insert content",
+      "undo": "Undo",
+      "redo": "Redo"
+    },
     "answered": "{{count}} / {{total}} answered",
     "passed": "{{count}} / {{total}} passed",
     "questions": "Questions",

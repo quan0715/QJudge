@@ -1,5 +1,8 @@
 import { Add, Undo, Redo, TextAlignLeft, FunctionMath, TextFont } from '@carbon/icons-react';
-import { Button, IconButton } from '@carbon/react';
+import { Button } from '@carbon/react';
+import { createPortal } from 'react-dom';
+import { useTranslation } from 'react-i18next';
+import { Button as KitButton, Tooltip } from '@/shared/ui/kit';
 import Placeholder from '@tiptap/extension-placeholder';
 import { EditorContent, useEditor } from '@tiptap/react';
 import type { Editor } from '@tiptap/core';
@@ -21,6 +24,7 @@ interface OpenAnswerDocumentEditorProps {
   ariaLabel?: string;
   placeholder?: string;
   toolbarTitle?: string;
+  toolbarTarget?: HTMLElement | null;
   'data-testid'?: string;
 }
 type InsertKind = 'text' | 'block' | 'inline';
@@ -43,7 +47,9 @@ function floatingPosition(editor: Editor, pos: number, height: number, preferred
   const width = Math.min(preferredWidth, window.innerWidth - 32, bounds.width);
   return { position: 'fixed' as const, width, left: Math.max(16, bounds.left, Math.min(coords.left, bounds.right - width, window.innerWidth - width - 16)), top: Math.max(16, Math.min(coords.bottom + 8, window.innerHeight - height - 16)) };
 }
-export function OpenAnswerDocumentEditor({ variant = 'default', toolbarTitle, value, onChange, onBlur, readOnly = false, ariaLabel = '開放題作答區', placeholder = '直接開始寫，或輸入 / 插入內容', 'data-testid': dataTestId }: OpenAnswerDocumentEditorProps) {
+export function OpenAnswerDocumentEditor({ variant = 'default', toolbarTarget, toolbarTitle, value, onChange, onBlur, readOnly = false, ariaLabel = '開放題作答區', placeholder = '直接開始寫，或輸入 / 插入內容', 'data-testid': dataTestId }: OpenAnswerDocumentEditorProps) {
+  const { t } = useTranslation("contest");
+  const insertLabel = t("studentWorkspace.editorTools.insert", "插入內容");
   const normalized = useMemo(() => normalizeOpenAnswerDocument(value), [value]);
   const [menu, setMenu] = useState<{ from: number; to: number } | null>(null);
   const [panel, setPanel] = useState<{ id: string; latex: string } | null>(null);
@@ -119,22 +125,44 @@ export function OpenAnswerDocumentEditor({ variant = 'default', toolbarTitle, va
     if (editor.state.doc.nodeAt(pos)?.type.name === MATH_BLOCK_NAME) editor.commands.insertContentAt({ from: pos, to: pos + size }, { type: 'paragraph' });
     else editor.commands.deleteRange({ from: pos, to: pos + size });
   };
+  const tools = [
+    { label: insertLabel, icon: Add, expanded: !!menu, run: () => {
+      if (editor) setMenu({ from: editor.state.selection.from, to: editor.state.selection.to });
+    } },
+    { label: t("studentWorkspace.editorTools.undo", "復原"), icon: Undo, run: () => editor?.chain().focus().undo().run() },
+    { label: t("studentWorkspace.editorTools.redo", "重做"), icon: Redo, run: () => editor?.chain().focus().redo().run() },
+  ];
+  const toolbar = (
+    <div className={toolbarTarget ? styles.rail : styles.toolbar} role="group" aria-label={toolbarTitle ?? "作答工具列"}>
+      {!toolbarTarget && toolbarTitle && <span className={styles.toolbarTitle}>{toolbarTitle}</span>}
+      {tools.map(({ label, icon: Icon, run, expanded }) => (
+        <Tooltip key={label} label={label} side={toolbarTarget ? "left" : "bottom"}>
+          <KitButton
+            kind="ghost"
+            aria-label={label}
+            aria-expanded={expanded}
+            aria-haspopup={expanded == null ? undefined : "menu"}
+            onMouseDown={event => event.preventDefault()}
+            onClick={run}
+          >
+            <Icon size={toolbarTarget ? 18 : 16} aria-hidden="true" />
+          </KitButton>
+        </Tooltip>
+      ))}
+    </div>
+  );
   return <div className={`${styles.root} ${variant === 'paper' ? styles.paper : ''}`} data-testid={dataTestId} onBlur={event => {
     if (!event.currentTarget.contains(event.relatedTarget as globalThis.Node | null)) onBlur?.();
   }}>
-    {!readOnly && <div className={styles.toolbar} aria-label="作答工具列">
-      {toolbarTitle && <span className={styles.toolbarTitle}>{toolbarTitle}</span>}
-      <IconButton kind="ghost" size="sm" label="插入內容" align="bottom-left" aria-expanded={!!menu} onMouseDown={event => event.preventDefault()} onClick={() => { if (editor) setMenu({ from: editor.state.selection.from, to: editor.state.selection.to }); }}><Add/></IconButton>
-      <div className={styles.historyTools}><IconButton kind="ghost" size="sm" label="復原" onMouseDown={event => event.preventDefault()} onClick={() => editor?.chain().focus().undo().run()}><Undo/></IconButton><IconButton kind="ghost" size="sm" label="重做" onMouseDown={event => event.preventDefault()} onClick={() => editor?.chain().focus().redo().run()}><Redo/></IconButton></div>
-    </div>}
+    {!readOnly && (toolbarTarget ? createPortal(toolbar, toolbarTarget) : toolbar)}
     <div className={styles.sheet}><EditorContent editor={editor}/></div>
-    {menu && editor && !readOnly && <div ref={menuRef} className={styles.insertMenu} style={floatingPosition(editor, menu.from, 280, 320)} role="menu" aria-label="插入內容" onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget as globalThis.Node | null)) setMenu(null); }} onKeyDown={event => {
+    {menu && editor && !readOnly && <div ref={menuRef} className={styles.insertMenu} style={floatingPosition(editor, menu.from, 280, 320)} role="menu" aria-label={insertLabel} onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget as globalThis.Node | null)) setMenu(null); }} onKeyDown={event => {
       const buttons = Array.from(menuRef.current?.querySelectorAll<HTMLButtonElement>('button') ?? []);
       const index = buttons.indexOf(document.activeElement as HTMLButtonElement);
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { event.preventDefault(); buttons[(index + (event.key === 'ArrowDown' ? 1 : -1) + buttons.length) % buttons.length]?.focus(); }
       if (event.key === 'Escape') { event.preventDefault(); restoreFocus(); }
     }}>
-      <div className={styles.menuHeading}>插入內容</div>
+      <div className={styles.menuHeading}>{insertLabel}</div>
       {choices.map(choice => <Button kind="ghost" role="menuitem" key={choice.kind} className={styles.insertChoice} onClick={() => insert(choice.kind)}><span className={styles.choiceIcon} aria-hidden="true">{choice.kind === 'text' ? <TextAlignLeft size={20}/> : choice.kind === 'block' ? <FunctionMath size={20}/> : <TextFont size={20}/>}</span><span>{choice.title}<small>{choice.description}</small></span></Button>)}
       <div className={styles.menuFooter}><span>↑ ↓ 選擇 ↵ 插入</span><span>Esc 關閉</span></div>
     </div>}

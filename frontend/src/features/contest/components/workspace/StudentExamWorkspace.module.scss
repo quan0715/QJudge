@@ -10,8 +10,17 @@
   scrollbar-width: none;
 }
 
-.examRail:empty {
+.examRail:empty, .answerRail:empty {
   display: none;
+}
+
+.answerRail::before {
+  content: "";
+  display: block;
+  width: 24px;
+  height: 1px;
+  margin: 4px auto 8px;
+  background: var(--qj-border-strong);
 }
 
 .card {

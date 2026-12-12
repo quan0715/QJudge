@@ -1,5 +1,10 @@
 {
   "studentWorkspace": {
+    "editorTools": {
+      "insert": "插入內容",
+      "undo": "復原",
+      "redo": "重做"
+    },
     "answered": "{{count}} / {{total}} 已答",
     "passed": "{{count}} / {{total}} 已通過",
     "questions": "題目",

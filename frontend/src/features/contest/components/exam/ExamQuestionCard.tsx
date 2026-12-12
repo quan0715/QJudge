@@ -1,6 +1,7 @@
 import { Choice, SplitView } from "@/shared/ui/kit";
 import { QuestionType, useQuestionTypeLabel } from "@/shared/ui/questionType";
-import { type FC, memo, useRef, useLayoutEffect, type ReactNode } from "react";
+import { AnswerRailTarget } from "../workspace/examRailTarget";
+import { type FC, memo, useContext, useRef, useLayoutEffect, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
   RadioButton,
@@ -82,6 +83,7 @@ export const ExamQuestionCard: FC<ExamQuestionCardProps> = memo(({
   onToggleMark,
 }) => {
   const { t } = useTranslation(["contest", "common"]);
+  const answerRail = useContext(AnswerRailTarget);
   const questionKindLabel = useQuestionTypeLabel();
   const isObjective = question.questionType === "single_choice"
     || question.questionType === "multiple_choice"
@@ -104,6 +106,7 @@ export const ExamQuestionCard: FC<ExamQuestionCardProps> = memo(({
 
   const renderSubjectiveInput = () => (
     <OpenAnswerDocumentEditor
+      toolbarTarget={layout === "answer" ? answerRail : null}
       toolbarTitle={layout === "answer" ? t("studentWorkspace.answer", "作答") : undefined}
       variant={layout !== "card" ? "paper" : "default"}
       data-testid={`exam-answer-input-${question.id}`}

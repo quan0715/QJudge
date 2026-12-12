@@ -1,5 +1,10 @@
 {
   "studentWorkspace": {
+    "editorTools": {
+      "insert": "コンテンツを挿入",
+      "undo": "元に戻す",
+      "redo": "やり直す"
+    },
     "tour": {
       "paperRail": "問題にフラグを付けたり、前後の問題に移動したり、試験の説明を確認できます。"
     },

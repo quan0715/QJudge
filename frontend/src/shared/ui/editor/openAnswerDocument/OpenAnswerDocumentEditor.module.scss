@@ -97,10 +97,32 @@
   }
   .toolbar { position: sticky; top: -1.5rem; z-index: 2; min-height: 2.5rem; margin: -1.5rem -1.5rem layout.$spacing-04; padding: 0 layout.$spacing-05; background: var(--cds-background); border-bottom: 1px solid var(--cds-border-subtle-01); }
   .editorSurface { padding-inline: 0; }
+  .sheet:first-child .editorSurface {
+    padding-top: 0;
+    > p:first-child { padding-top: 0; }
+  }
   .editorSurface:focus-visible { outline: none; }
 }
 
-.historyTools { display: flex; margin-left: auto; }
+.toolbar {
+  button[data-kind] { width: 32px; padding: 0; }
+  button:nth-last-child(2) { margin-inline-start: auto; }
+}
+
+.rail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--qj-space-1);
+  border-radius: var(--qj-radius-sm);
+  background: var(--qj-surface);
+
+  button[data-kind] {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+  }
+}
+
 .insertMenu {
   z-index: 20;
   padding: layout.$spacing-02;

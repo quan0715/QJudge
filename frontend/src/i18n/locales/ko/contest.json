@@ -1,5 +1,10 @@
 {
   "studentWorkspace": {
+    "editorTools": {
+      "insert": "내용 삽입",
+      "undo": "실행 취소",
+      "redo": "다시 실행"
+    },
     "tour": {
       "paperRail": "검토할 문제를 표시하거나 이전 및 다음 문제로 이동하고 시험 안내를 확인할 수 있습니다."
     },
