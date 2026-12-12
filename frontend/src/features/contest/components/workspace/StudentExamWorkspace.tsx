@@ -194,6 +194,9 @@ export function StudentExamWorkspace({ children, preview = false }: { children: 
         <AppShell
           compactSidebar
           defaultCollapsed={sidebarFolded}
+          sidebarBrand={
+            <h2 className={sidebarStyles.dockedTitle} title={contest.name}>{contest.name}</h2>
+          }
           sidebar={<StudentExamSidebar {...sidebarProps} />}
           topBar={
             <div className={styles.mobileBar}>

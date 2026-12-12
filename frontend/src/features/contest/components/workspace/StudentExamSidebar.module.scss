@@ -54,7 +54,8 @@ $mono: "IBM Plex Mono", ui-monospace, monospace;
   }
 }
 
-.title {
+.title,
+.dockedTitle {
   margin: 2px 0;
   font-family: "IBM Plex Sans", var(--qj-font);
   font-size: 26px;
@@ -62,6 +63,15 @@ $mono: "IBM Plex Mono", ui-monospace, monospace;
   line-height: 32px;
   letter-spacing: -0.02em;
   overflow-wrap: anywhere;
+}
+
+h2.dockedTitle {
+  flex: 1;
+  min-width: 0;
+  margin-inline: 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .clock {

@@ -4,7 +4,7 @@ import { MemoryRouter, Routes, Route, Outlet, useLocation } from "react-router-d
 import { StudentExamWorkspace } from "./StudentExamWorkspace";
 import { useExamHandIn } from "./ExamHandIn";
 const state = vi.hoisted(() => ({ timing: {} as Record<string, unknown>, examStatus: "in_progress", narrow:false, wide:false, end:vi.fn(async () => true) }));
-vi.mock("../../contexts/ContestContext", () => ({ useContest: () => ({ contest:{ ...state.timing, id:"c", examStatus:state.examStatus, contestType:"coding", hasJoined:true } }) }));
+vi.mock("../../contexts/ContestContext", () => ({ useContest: () => ({ contest:{ ...state.timing, id:"c", name:"程式設計練習", examStatus:state.examStatus, contestType:"coding", hasJoined:true } }) }));
 vi.mock("./StudentExamSidebar", () => ({
   StudentExamSidebar: ({ tools, canLeave }: { tools?: React.ReactNode; canLeave: boolean }) => <nav aria-label="sidebar"><button onClick={useExamHandIn().open}>Hand in</button>{canLeave && <span>way back</span>}{tools}</nav>,
   StudentExamTool: ({ label, onClick }: { label: string; onClick: () => void }) => <button onClick={onClick}>{label}</button>,
@@ -38,6 +38,16 @@ it("updates the sidebar at the wide breakpoint before any workspace action", () 
   wide.matches = true;
   act(() => { wide.dispatchEvent(new Event("change")); });
   expect(screen.getByRole("button", { name: "收合側欄" })).toBeVisible();
+});
+it("shares the desktop header between the exam name and sidebar toggle", () => {
+  state.wide = true;
+  setup();
+  const toggle = screen.getByRole("button", { name: "收合側欄" });
+  const title = screen.getByRole("heading", { name: "程式設計練習" });
+  expect(toggle.parentElement).toContainElement(title);
+  fireEvent.click(toggle);
+  expect(title).not.toBeInTheDocument();
+  expect(toggle).toHaveAccessibleName("展開側欄");
 });
 it("opens and closes a rail panel", () => {
   setup(); const info = screen.getByRole("button", {name:"說明"}); fireEvent.click(info);

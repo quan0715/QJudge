@@ -202,7 +202,7 @@ export function StudentExamSidebar(props: Props) {
               <span>{backLabel}</span>
             </button>
           )}
-          <h2 className={styles.title}>{contest.name}</h2>
+          {props.inDrawer && <h2 className={styles.title}>{contest.name}</h2>}
           <ExamClock contest={contest} preview={preview} variant="sidebar" />
           <StudentExamAction {...props} />
         </div>
