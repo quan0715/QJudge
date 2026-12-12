@@ -30,6 +30,7 @@ from ..serializers import (
     ExamAnswerSubmitSerializer,
     ExamAnswerGradeSerializer,
 )
+from ..services.class_question_averages import build_class_question_rows
 from ..services.coding_result_summary import build_coding_dashboard_summary
 from ..services.exam_scoring import ExamScoringService
 from ..services.question_kinds import OBJECTIVE_QUESTION_TYPES, SUBJECTIVE_QUESTION_TYPES, parse_kind_filter
@@ -390,8 +391,19 @@ class ExamAnswerViewSet(ExamGradingUnitMixin, viewsets.GenericViewSet):
         # Distribution
         distribution = scoring.get_score_distribution(total_scores)
 
-        # Students get the class standing only; per-question statistics are for staff.
+        # Students get the class standing and each question's class average; fuller statistics are for staff.
         question_summaries = []
+        if not is_staff:
+            question_summaries = build_class_question_rows([
+                {
+                    'id': str(q.id),
+                    'label': question_labels[q.id],
+                    'order': q.order,
+                    'max_score': q.score,
+                    'average_score': question_stats[str(q.id)].average_score,
+                }
+                for q in questions
+            ])
         for q in questions if is_staff else []:
             if kind_filter is not None and q.question_type not in kind_filter:
                 continue
