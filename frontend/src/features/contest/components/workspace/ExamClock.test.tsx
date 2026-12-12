@@ -18,17 +18,19 @@ function show(contest: ContestDetail, variant: "widget" | "sidebar") {
   act(() => void vi.advanceTimersByTime(10));
 }
 
-it("shows hours above minutes and seconds without requiring hover", () => {
-  show(exam(3 * HOUR + 125000), "widget");
-  const timer = screen.getByRole("timer", { name: "剩餘時間 03:02:05" });
-  expect(timer).toHaveTextContent("3h02:05");
+it("shows the remaining fraction in a ring without visible digits", () => {
+  show(exam(3 * HOUR), "widget");
+  const timer = screen.getByRole("timer", { name: "剩餘時間 03:00:00" });
+  expect(timer.textContent).toBe("");
+  expect(timer.querySelector("circle[pathLength]")).toHaveAttribute("stroke-dashoffset", "25");
 });
-it("drops the hours at the rollover and keeps ticking", () => {
-  show(exam(HOUR), "widget");
+it("stops the hourglass and empties the ring at the deadline", () => {
+  show(exam(1000), "widget");
   const timer = screen.getByRole("timer");
-  expect(timer).toHaveTextContent("1h00:00");
+  expect(timer.querySelector("svg")).toHaveAttribute("data-running");
   act(() => void vi.advanceTimersByTime(1000));
-  expect(timer).toHaveTextContent(/^59:59$/);
+  expect(timer.querySelector("svg")).not.toHaveAttribute("data-running");
+  expect(timer.querySelector("circle[pathLength]")).toHaveAttribute("stroke-dashoffset", "100");
 });
 it("rail widget: still says the time on hover", () => {
   show(exam(12 * 60_000 + 30_000), "widget");
@@ -37,7 +39,7 @@ it("rail widget: still says the time on hover", () => {
 it("rail widget: once over it stops at zero", () => {
   show(exam(-1000), "widget");
   const timer = screen.getByRole("timer", { name: "剩餘時間 已結束" });
-  expect(timer).toHaveTextContent("00:00");
+  expect(timer.textContent).toBe("");
 });
 it("expanded sidebar: the countdown as text with a progress bar of what is left", () => {
   show(exam(3 * HOUR), "sidebar");

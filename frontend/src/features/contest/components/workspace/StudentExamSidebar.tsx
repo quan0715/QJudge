@@ -37,7 +37,7 @@ interface Props {
 }
 
 /**
- * widget: compact digits at the top of the right rail; sidebar: text and a progress bar under the exam's title;
+ * widget: a progress ring at the top of the right rail; sidebar: text and a progress bar under the exam's title;
  * bar: one line in the phone top bar; overview: the exam page's large figure.
  */
 type ClockProps = Pick<Props, "contest" | "preview"> & { variant?: "widget" | "sidebar" | "bar" | "overview" };
@@ -83,19 +83,21 @@ export function ExamClock({ contest, preview, variant = "widget" }: ClockProps) 
   const label = t("studentWorkspace.page.timeLeft", "剩餘時間");
   const monitoring = !preview && contest.examStatus === "in_progress" && variant !== "sidebar";
   if (variant === "widget") {
-    // Read both lines from the same tick, including the hour rollover and multi-day exams.
-    const [days, clock] = timeLeft.includes("d ") ? timeLeft.split("d ") : ["0", timeLeft];
-    const hours = Number(days) * 24 + Number(clock.slice(0, 2));
     const hover = [label + " " + value, deadline && t("studentWorkspace.deadline", "{{time}} 截止", { time: deadline })].filter(Boolean).join(" · ");
     return (
       <div className={styles.clock} data-exam-tour="clock" data-variant="widget" role="timer" aria-label={label + " " + value} title={hover}>
-        <div className={styles.railTime} data-urgent={urgent || undefined}>
-          {!ended && hours > 0 && <span>{hours}h</span>}
-          {ended ? "00:00" : clock.slice(-5)}
-        </div>
-        <div className={styles.clockBar} data-urgent={urgent || undefined} aria-hidden="true">
-          <span style={{ width: left * 100 + "%" }} />
-        </div>
+        <svg className={styles.timerRing} width="40" height="40" viewBox="0 0 40 40"
+          aria-hidden="true" data-running={!ended && !isCountdownToStart || undefined} data-urgent={urgent || undefined}>
+          <circle cx="20" cy="20" r="18" fill="none" stroke="var(--qj-border-strong)" strokeWidth="2.5" />
+          <circle cx="20" cy="20" r="18" fill="none" stroke="currentColor" strokeWidth="2.5"
+            transform="rotate(-90 20 20)" pathLength="100" strokeDasharray="100" strokeDashoffset={100 * (1 - left)} />
+          <g className={styles.hourglass}>
+            <path d="M13 10h14M13 30h14M15 10v4q0 3 5 6-5 3-5 6v4M25 10v4q0 3-5 6 5 3 5 6v4"
+              fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+            <path className={styles.upperSand} d="M16.8 14h6.4Q23 16 20 18Q17 16 16.8 14" fill="currentColor" />
+            <path className={styles.lowerSand} d="M16.8 26h6.4Q23 24 20 22Q17 24 16.8 26" fill="currentColor" />
+          </g>
+        </svg>
         {monitoring && <ExamMonitoringIndicator contest={contest} />}
       </div>
     );

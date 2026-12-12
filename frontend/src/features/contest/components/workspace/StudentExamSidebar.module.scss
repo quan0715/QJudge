@@ -90,10 +90,6 @@ $mono: "IBM Plex Mono", ui-monospace, monospace;
     width: 100%;
     padding: var(--qj-space-1) 0 var(--qj-space-2);
     margin-bottom: var(--qj-space-1);
-    .clockBar {
-      flex: none;
-      width: 38px;
-    }
 
     > button {
       margin: 0;
@@ -172,21 +168,48 @@ $mono: "IBM Plex Mono", ui-monospace, monospace;
   }
 }
 
-.railTime {
-  color: var(--qj-text);
-  font: 600 14px/18px var(--qj-font);
-  font-variant-numeric: tabular-nums;
-  text-align: center;
+.timerRing {
+  color: var(--qj-brand);
 
-  > span {
-    display: block;
-    font-size: 12px;
-    font-weight: 500;
+  .hourglass {
+    color: var(--qj-text);
+    transform-origin: center;
   }
 
-  &[data-urgent] {
+  &[data-urgent],
+  &[data-urgent] .hourglass {
     color: var(--qj-danger);
   }
+
+  .lowerSand {
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    &[data-running] {
+      .hourglass {
+        animation: flip 10s ease-in-out infinite;
+      }
+
+      .upperSand {
+        animation: drain 10s linear infinite;
+      }
+
+      .lowerSand {
+        animation: drain 10s linear infinite reverse;
+      }
+    }
+  }
+}
+
+@keyframes flip {
+  0%, 93% { transform: rotate(0deg); }
+  100% { transform: rotate(180deg); }
+}
+
+@keyframes drain {
+  0%, 10% { opacity: 1; }
+  90%, 100% { opacity: 0; }
 }
 
 .action {
