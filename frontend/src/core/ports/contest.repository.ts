@@ -9,7 +9,7 @@ export interface ContestUpdatePayload {
   rules?: string;
   startTime?: string;
   endTime?: string;
-  individualDurationMinutes?: number;
+  individualDurationMinutes?: number | null;
   status?: ContestStatus;
   resultsPublished?: boolean;
   attendanceCheckEnabled?: boolean;

@@ -105,6 +105,7 @@ test("create an individual monitored coding exam and reopen its settings", async
   await clickCreateContestModalPrimary(page);
   const modal = page.getByTestId("create-contest-modal");
   await expect(modal.getByTestId("create-contest-type-exam")).toHaveCount(0);
+  await modal.getByRole("button", { name: "自訂" }).click();
   await modal.getByRole("spinbutton").fill("75");
   await modal.getByTestId("create-contest-name").fill("上機複習考");
   await modal.getByRole("switch").click();

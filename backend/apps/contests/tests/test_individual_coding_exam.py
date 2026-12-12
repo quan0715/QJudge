@@ -1,8 +1,10 @@
 from datetime import timedelta
+from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 import pytest
 from django.utils import timezone
+from rest_framework.exceptions import ValidationError
 from rest_framework.test import APIClient
 
 from apps.contests.access_policy import ContestAccessPolicy
@@ -10,6 +12,8 @@ from apps.contests.exporters.dto import ParticipantDTO
 from apps.contests.exporters.renderers.student_report import StudentReportRenderer
 from apps.contests.models import Contest, ContestParticipant
 from apps.contests.permissions import get_contest_permissions
+from apps.contests.serializers import ContestCreateUpdateSerializer
+from apps.contests.views.contest import ContestViewSet
 from apps.contests.services.exam_schedule import reconcile_integrity_once
 from apps.contests.tests import bind_problem_to_contest
 from apps.contests.tests.classroom_candidates import create_contest_in_classroom, enrol_candidates
@@ -102,7 +106,7 @@ def test_create_and_validate_individual_schedule(exam):
     now = timezone.now()
     window = {"start_time": now.isoformat(), "end_time": (now + timedelta(minutes=90)).isoformat()}
     assert client.patch(path, window, format="json").status_code == 400
-    assert client.patch(path, {"individual_duration_minutes": None}, format="json").status_code == 400
+    assert client.patch(path, {"individual_duration_minutes": None}, format="json").status_code == 200
     assert client.patch(f"/api/v1/contests/{exam.pk}/", {"individual_duration_minutes": 9}, format="json").status_code == 400
     result = client.patch(path, {**window, "individual_duration_minutes": 60, "status": "published"}, format="json")
     assert result.status_code == 200, result.data
@@ -219,3 +223,66 @@ def test_earlier_unfinished_submission_delays_individual_score(exam):
     assert not result["judging"] and result["score"] == 100
     item = client.get(path).data["problems"][0]
     assert item["user_status"] == "AC" and item["user_score"] == 100
+
+
+def test_timing_switch_preserves_visible_cutoff_until_first_student_attempt(exam):
+    client = APIClient()
+    client.force_authenticate(exam.owner)
+    path = f"/api/v1/contests/{exam.pk}/"
+    cutoff = exam.candidate_deadline(None)
+    ContestParticipant.objects.create(
+        contest=exam, user=exam.owner, started_at=timezone.now(), exam_status="submitted",
+    )
+    candidate = ContestParticipant.objects.create(contest=exam, user=student(exam, "checked-in"))
+    assert client.get(path).data["permissions"]["can_change_timing"]
+    for minutes in (None, 3):
+        response = client.patch(path, {"individual_duration_minutes": minutes}, format="json")
+        assert response.status_code == 200, response.data
+        exam.refresh_from_db()
+        assert exam.candidate_deadline(None) == cutoff
+        assert exam.individual_duration_minutes == minutes
+        assert exam.status == "published"
+    candidate.started_at = timezone.now()
+    candidate.exam_status = "submitted"
+    candidate.save()
+    assert not client.get(path).data["permissions"]["can_change_timing"]
+    assert client.patch(path, {"individual_duration_minutes": None}, format="json").status_code == 400
+    exam.refresh_from_db()
+    assert exam.individual_duration_minutes == 3
+
+
+def test_fixed_exam_with_an_active_student_cannot_switch(exam):
+    exam.individual_duration_minutes = None
+    exam.save()
+    ContestParticipant.objects.create(
+        contest=exam, user=student(exam, "active"), started_at=timezone.now(), exam_status="in_progress",
+    )
+    client = APIClient()
+    client.force_authenticate(exam.owner)
+    path = f"/api/v1/contests/{exam.pk}/"
+    assert client.patch(path, {"individual_duration_minutes": 3}, format="json").status_code == 400
+    exam.refresh_from_db()
+    assert exam.individual_duration_minutes is None
+
+
+def test_switch_rechecks_the_schedule_and_attempts_under_lock(exam):
+    view = ContestViewSet()
+    view.request = SimpleNamespace(user=exam.owner)
+    switch = ContestCreateUpdateSerializer(exam, data={"individual_duration_minutes": None}, partial=True)
+    switch.is_valid(raise_exception=True)
+    cutoff = timezone.now() + timedelta(hours=1)
+    type(exam).objects.filter(pk=exam.pk).update(end_time=cutoff + timedelta(minutes=5))
+    view.perform_update(switch)
+    exam.refresh_from_db()
+    assert exam.end_time == cutoff
+
+    switch = ContestCreateUpdateSerializer(exam, data={"individual_duration_minutes": 3}, partial=True)
+    switch.is_valid(raise_exception=True)
+    ContestParticipant.objects.create(
+        contest=exam, user=student(exam, "started"), started_at=timezone.now(), exam_status="in_progress",
+    )
+    with pytest.raises(ValidationError):
+        view.perform_update(switch)
+    exam.refresh_from_db()
+    assert exam.individual_duration_minutes is None
+    assert exam.end_time == cutoff

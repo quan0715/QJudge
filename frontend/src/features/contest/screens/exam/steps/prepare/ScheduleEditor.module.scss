@@ -135,38 +135,6 @@
   color: var(--qj-text-muted);
 }
 
-/* Lengths read as a line of words; the picked one turns brand blue and underlined. */
-.lengths {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--qj-space-2) var(--qj-space-5);
-}
-
-.choice {
-  padding: var(--qj-space-1) 0;
-  font: inherit;
-  font-size: 14px;
-  color: var(--qj-text-secondary);
-  background: none;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  cursor: pointer;
-
-  &:hover {
-    color: var(--qj-text);
-  }
-
-  &[aria-pressed="true"] {
-    color: var(--qj-brand);
-    border-bottom-color: var(--qj-brand);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: 2px;
-  }
-}
-
 .window {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 225px), 1fr));
@@ -185,68 +153,13 @@
   color: var(--qj-text-secondary);
 }
 
-.fields {
-  display: flex;
-  align-items: center;
-  gap: var(--qj-space-2);
-  font-size: 14px;
-
-  .dateField {
-    flex: 1;
-  }
-
-  .dateButton,
-  .timeInput,
-  .emptyTime {
-    box-sizing: border-box;
-    height: 32px;
-    padding: 0 var(--qj-space-3);
-    color: var(--qj-text);
-    border: 1px solid var(--qj-border-strong);
-    border-radius: var(--qj-radius-sm);
-    background: var(--qj-surface);
-
-    &:hover,
-    &[aria-expanded="true"] {
-      border-color: var(--qj-brand);
-    }
-  }
-
-  .dateButton {
-    display: flex;
-    width: 100%;
-    align-items: center;
-    gap: var(--qj-space-2);
-    white-space: nowrap;
-  }
-
-  .emptyTime {
-    line-height: 30px;
-    color: var(--qj-text-muted);
-    pointer-events: none;
-  }
-
-  .timeInput,
-  .emptyTime {
-    width: 74px;
-    text-align: center;
-  }
-
-  .options {
-    right: 0;
-    left: auto;
-    min-width: 100%;
-    width: max-content;
-  }
-
-  .popover {
-    width: min(300px, 100cqi);
-  }
-}
-
 @container (min-width: 466px) {
   .window > :nth-child(2) .popover {
     right: 0;
     left: auto;
   }
+}
+
+.window .popover {
+  width: min(300px, 100cqi);
 }

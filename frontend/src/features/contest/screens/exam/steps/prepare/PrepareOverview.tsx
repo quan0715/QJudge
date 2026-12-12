@@ -1,3 +1,4 @@
+import { PersonalLength } from "@/shared/ui/ExamLengthChoices";
 import { useContext, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router-dom";
@@ -7,7 +8,7 @@ import { computeExamDurationMinutes } from "@/features/contest/domain/examPublis
 import { getExamPublishIssueItems } from "@/features/contest/domain/examPublishIssues";
 import { getExamPreviewPath } from "@/features/contest/domain/contestRoutePolicy";
 import { shiftMinutes } from "../../../../domain/individualTiming";
-import { TextInput, Tabs, type TabItem } from "@/shared/ui/kit";
+import { Tabs, type TabItem } from "@/shared/ui/kit";
 import { examStepPath } from "../../../../domain/examLifecycle";
 import { ExamWorkspaceSlots } from "../../ExamWorkspaceSlots";
 import { IntroEditor, IntroSummary, NumberingChoice, PaperEditor, PaperSummary, TextAction, VenueCells, VenueSummary } from "./PrepareBlocks";
@@ -27,6 +28,7 @@ import {
   type PrepareTabKey,
 } from "./prepareModel";
 import { PublishCelebration } from "./PublishCelebration";
+import { TimingChange } from "./TimingChange";
 import { ScheduleEditor } from "./ScheduleEditor";
 import { ScheduleSummary } from "./ScheduleSummary";
 import { StageLine } from "./StageLine";
@@ -144,7 +146,12 @@ export function PrepareOverview({ contest, paper, now, settings, tab, onTab }: P
       <Tabs label={path("tab.label", "準備")} tabs={tabs} current={tab} onSelect={onTab}>
         {tab === "settings" && <>
           <PreparePart title={titles.intro}><IntroEditor draft={draft} settings={settings} /></PreparePart>
-          <PreparePart title={titles.schedule}>
+          <PreparePart title={titles.schedule} action={!isPaper && contest.permissions?.canChangeTiming && (
+            <TimingChange flexible={!!duration} endInput={settings.endInput} busy={settings.busy} onChange={settings.changeTiming} />
+          )}>
+            {!isPaper && contest.permissions?.canEditContest && contest.permissions.canChangeTiming === false && (
+              <p className={styles.hint}>{t("individual.timingLocked", "已有學生開始作答，無法切換時段類型。")}</p>
+            )}
             {locked ? windowSummary : <>
               <ScheduleEditor individual={!!duration} startInput={settings.startInput} endInput={settings.endInput} invalid={minutes !== null && minutes <= 0}
                 onWindow={(start, end) => void settings.changeWindow(start, end)} />
@@ -153,16 +160,9 @@ export function PrepareOverview({ contest, paper, now, settings, tab, onTab }: P
           </PreparePart>
           {duration && !locked && (
             <PreparePart title={t("individual.limit", "每人作答時間")}>
-              <div className={styles.duration}>
-                <TextInput key={duration} type="number" min={1} step={1} defaultValue={duration}
-                  hideLabel className={styles.minutes} label={t("individual.minutes", "每人作答時間（分鐘）")}
-                  onBlur={(event) => {
-                    const value = event.target.valueAsNumber;
-                    if (!Number.isSafeInteger(value) || value < 1) event.target.value = String(duration);
-                    else if (duration !== value) void settings.changeMinutes(value);
-                  }} />
-                {t("individual.unit", "分鐘")}
-              </div>
+              <PersonalLength key={contest.id} value={duration} onPick={(value) => {
+                if (value !== duration) void settings.changeMinutes(value);
+              }} />
               <p className={styles.hint}>
                 {t("individual.limitHint", "學生開始作答後才計時，時間到自動交卷。")}
                 {draft.endTime && " " + t("individual.example", "若在 {{start}} 開始，將於 {{finish}} 自動交卷。", {

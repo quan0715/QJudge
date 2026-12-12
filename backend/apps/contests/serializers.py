@@ -366,13 +366,14 @@ class ContestCreateUpdateSerializer(serializers.ModelSerializer):
         status_in_data = 'status' in data
         target_status = data.get('status') if status_in_data else (self.instance.status if self.instance else None)
 
+        from .services.exam_validation import validate_individual_schedule
+        validate_individual_schedule(data, self.instance)
+
         has_start_time = 'start_time' in data
         has_end_time = 'end_time' in data
         start_time = data.get('start_time') if has_start_time else (self.instance.start_time if self.instance else None)
         end_time = data.get('end_time') if has_end_time else (self.instance.end_time if self.instance else None)
 
-        from .services.exam_validation import validate_individual_schedule
-        validate_individual_schedule(data, self.instance)
         if start_time and end_time and start_time >= end_time:
             raise serializers.ValidationError({
                 'end_time': 'End time must be after start time.'

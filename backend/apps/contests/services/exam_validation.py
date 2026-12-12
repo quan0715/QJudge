@@ -7,7 +7,7 @@ from rest_framework.exceptions import PermissionDenied, ValidationError
 
 from ..models import ContestParticipant, ExamStatus
 from ..permissions import can_manage_contest
-from .participation import NO_ATTEMPT_MESSAGE
+from .participation import NO_ATTEMPT_MESSAGE, can_change_exam_timing
 
 
 def validate_individual_schedule(data, instance=None):
@@ -16,8 +16,17 @@ def validate_individual_schedule(data, instance=None):
     key = "individual_duration_minutes"
     previous = getattr(instance, key, None)
     minutes = data.get(key, previous)
-    if instance and (minutes is None) != (previous is None):
-        raise ValidationError({key: "The exam mode cannot be changed."})
+    switching = instance is not None and (minutes is None) != (previous is None)
+    if switching:
+        if data.get("contest_type", instance.contest_type) != "coding" or not can_change_exam_timing(instance):
+            raise ValidationError({key: "Only coding exams without student attempts can change timing."})
+        # The stored end includes the full time allowed for the last starter.
+        # Preserve the teacher's visible cutoff on a mode-only PATCH.
+        if instance.end_time and "end_time" not in data:
+            try:
+                data["end_time"] = instance.end_time + timedelta(minutes=(minutes or 0) - (previous or 0))
+            except OverflowError:
+                raise ValidationError({key: "The resulting end time is out of range."})
     if minutes is None:
         return
     if data.get("contest_type", getattr(instance, "contest_type", None)) != "coding" or minutes < 1:
@@ -26,7 +35,9 @@ def validate_individual_schedule(data, instance=None):
     end = data.get("end_time", getattr(instance, "end_time", None))
     if minutes > 2147483647 or (start and end and end - start <= timedelta(minutes=minutes)):
         raise ValidationError({"end_time": "The last start must be after the opening time."})
-    if instance and instance.status == "published" and instance.start_time and timezone.now() >= instance.start_time:
+    if switching or not instance or instance.status != "published":
+        return
+    if instance.start_time and timezone.now() >= instance.start_time:
         if (start, end, minutes) != (instance.start_time, instance.end_time, previous) or data.get("status") == "draft":
             raise ValidationError({key: "An open individual exam cannot be rescheduled."})
 
