@@ -14,13 +14,6 @@
       "left": "왼쪽",
       "right": "오른쪽"
     },
-    "motionLabel": "응시 중 애니메이션",
-    "motion": {
-      "breathe": "숨쉬기",
-      "glide": "받침대 불빛",
-      "trace": "테두리 불빛",
-      "off": "끄기"
-    },
     "frontWall": "앞쪽 · 칠판",
     "rear": "교실 뒤쪽",
     "path": "통로",

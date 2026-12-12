@@ -1,16 +1,13 @@
 import type { ComponentProps, CSSProperties, ReactNode } from "react";
 import { Add, Subtract } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
-import { doorInView, seatTracks } from "../domain/seatTracks";
+import { defaultDoors, doorInView, seatTracks } from "../domain/seatTracks";
 import type { SeatDoors, SeatGrid } from "@/core/entities/seatPlan.entity";
 import styles from "./SeatMap.module.scss";
-
-export type SeatMotion = "breathe" | "glide" | "trace" | "off";
 
 type Props = {
   tracks?: ReturnType<typeof seatTracks>;
   doors?: SeatDoors;
-  motion?: SeatMotion;
   grid: SeatGrid;
   projection?: boolean;
   reverse?: boolean;
@@ -34,15 +31,14 @@ export function DeskSymbol({ blocked = false, active = false, phase = 0 }: { blo
     style={active ? { "--phase": `-${phase}s` } as CSSProperties : undefined}
     stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <rect x="2" y="3" width="40" height="24" rx="2" vectorEffect="non-scaling-stroke" />
-    {active && <rect className={styles.trace} x="2" y="3" width="40" height="24" rx="2" pathLength="100" />}
-    {active && <path className={styles.glide} d="M15 33h14" pathLength="100" />}
+    {active && <rect className={styles.glow} x="2" y="3" width="40" height="24" rx="2" />}
     <path d="M14 31v1a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-1" vectorEffect="non-scaling-stroke" />
     {blocked && <path d="m17 10 10 10m0-10L17 20" vectorEffect="non-scaling-stroke" />}
   </svg>;
 }
 
 /** Only the geometry is shared. The public projection receives display names only. */
-export default function SeatMap({ grid, tracks = seatTracks(grid), doors, motion, projection, reverse, zoom, busy, onLane, matrixProps, children }: Props) {
+export default function SeatMap({ grid, tracks = seatTracks(grid), doors = defaultDoors, projection, reverse, zoom, busy, onLane, matrixProps, children }: Props) {
   const { t } = useTranslation("contest");
   const dimensions = { "--columns": tracks.columns.total, "--rows": tracks.rows.total } as CSSProperties;
   const ruler = (axis: "row" | "column", index: number, remove: boolean) => {
@@ -66,11 +62,11 @@ export default function SeatMap({ grid, tracks = seatTracks(grid), doors, motion
     </button>;
   };
   const wall = (end: "front" | "rear") => {
-    const side = doors?.[end];
+    const side = doors[end];
     const front = end === "front";
     return <div className={styles.wall}>
       <span className={front ? styles.board : styles.rear}>{t(front ? "seating.frontWall" : "seating.rear")}</span>
-      {side && side !== "none" && <span className={styles.door} data-side={doorInView(side, reverse)}>
+      {side !== "none" && <span className={styles.door} data-side={doorInView(side, reverse)}>
         <svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5">
           <path d="M0 17h3V3m14 14h3" />
           <path d="M3 3A14 14 0 0 1 17 17" strokeWidth="1" />
@@ -81,7 +77,7 @@ export default function SeatMap({ grid, tracks = seatTracks(grid), doors, motion
   };
   return (
     <div className={styles.viewport} tabIndex={0} aria-label={t("seating.room")}
-      data-motion={motion} data-projection={projection} data-zoom={zoom} data-reverse={reverse} data-painting={Boolean(onLane)}>
+      data-projection={projection} data-zoom={zoom} data-reverse={reverse} data-painting={Boolean(onLane)}>
       <div className={styles.floor} style={dimensions}>
         {wall(reverse ? "rear" : "front")}
         <div {...matrixProps} className={styles.matrix}

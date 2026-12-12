@@ -187,9 +187,9 @@
   &[data-length="long"] { font-size: clamp(9px, calc(var(--symbol-width) * .13), 18px); }
 }
 
-.trace, .glide { display: none; }
+.glow { display: none; }
 @media (prefers-reduced-motion: no-preference) {
-  [data-motion="breathe"] .trace {
+  .glow {
     display: block;
     fill: currentColor;
     fill-opacity: .09;
@@ -197,28 +197,9 @@
     stroke-width: 1.6;
     animation: breathe 4.8s ease-in-out var(--phase, 0s) infinite;
   }
-  [data-motion="glide"] .glide {
-    display: block;
-    stroke-width: 2.5;
-    stroke-dasharray: 22 100;
-    animation: glide 2s ease-in-out var(--phase, 0s) infinite alternate;
-  }
-  [data-motion="trace"] .trace {
-    display: block;
-    stroke: var(--qj-brand);
-    stroke-width: 1.4;
-    stroke-dasharray: 16 84;
-    animation: followOutline 5s linear var(--phase, 0s) infinite;
-  }
-  .matrix [data-muted] :is(.trace, .glide) { display: none; }
+  [data-muted] .glow { display: none; }
 }
 @keyframes breathe {
   0%, 100% { opacity: 0; }
   50% { opacity: .86; }
-}
-@keyframes glide {
-  to { stroke-dashoffset: -78; }
-}
-@keyframes followOutline {
-  to { stroke-dashoffset: -100; }
 }

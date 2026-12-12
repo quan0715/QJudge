@@ -14,13 +14,6 @@
       "left": "左側",
       "right": "右側"
     },
-    "motionLabel": "作答中動畫",
-    "motion": {
-      "breathe": "呼吸光",
-      "glide": "底座微光",
-      "trace": "環繞流光",
-      "off": "關閉"
-    },
     "frontWall": "前方 · 黑板",
     "rear": "教室後方",
     "path": "走道",

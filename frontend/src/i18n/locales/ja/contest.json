@@ -14,13 +14,6 @@
       "left": "左側",
       "right": "右側"
     },
-    "motionLabel": "解答中のアニメーション",
-    "motion": {
-      "breathe": "ゆらぎ",
-      "glide": "スタンドの光",
-      "trace": "輪郭の光",
-      "off": "オフ"
-    },
     "frontWall": "前方 · 黒板",
     "rear": "教室後方",
     "path": "通路",

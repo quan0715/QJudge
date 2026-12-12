@@ -14,13 +14,6 @@
       "left": "Left",
       "right": "Right"
     },
-    "motionLabel": "In-progress animation",
-    "motion": {
-      "breathe": "Breathe",
-      "glide": "Glide",
-      "trace": "Trace",
-      "off": "Off"
-    },
     "frontWall": "Front · Board",
     "rear": "Back of room",
     "path": "Aisle",

@@ -1,4 +1,4 @@
-import type { DoorSide, SeatGrid } from "@/core/entities/seatPlan.entity";
+import type { DoorSide, SeatDoors, SeatGrid } from "@/core/entities/seatPlan.entity";
 
 // Only complete aisles can shrink without misaligning desks in adjacent rows.
 function axis(aisles: boolean[]) {
@@ -21,6 +21,8 @@ export function seatTracks(grid: SeatGrid) {
     columns: axis(grid[0].map((_, c) => grid.every(line => line[c] === null))),
   };
 }
+
+export const defaultDoors: SeatDoors = { front: "right", rear: "right" };
 
 // Applying the same transform again converts a displayed side back to the saved side.
 export function doorInView(side: DoorSide, reverse = false): DoorSide {
