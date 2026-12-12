@@ -96,6 +96,7 @@ export interface ContestDto {
   description?: string;
   start_time?: string;
   end_time?: string;
+  schedule_revision?: number;
   individual_duration_minutes?: number | null;
   deadline_at?: string | null;
   server_now?: string;

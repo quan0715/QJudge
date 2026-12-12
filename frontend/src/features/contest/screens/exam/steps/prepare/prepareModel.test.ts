@@ -249,3 +249,12 @@ describe("start line", () => {
     expect(formatStartLine("", "zh-TW")).toBe("");
   });
 });
+
+it("keeps a flexible exam open for existing students after entry closes", () => {
+  const stage = (time: string) => buildPrepareStage({
+    status: "published", startTime: "2030-05-01T09:00Z", endTime: "2030-05-01T17:00Z",
+    individualMinutes: 3, questionCount: 1, issueCount: 0, canPublish: true,
+    nowMs: Date.parse("2030-05-01T" + time + "Z"),
+  }).kind;
+  expect(["16:59", "17:00", "17:02", "17:03"].map(stage)).toEqual(["open", "entryClosed", "entryClosed", "ended"]);
+});

@@ -286,3 +286,43 @@ def test_switch_rechecks_the_schedule_and_attempts_under_lock(exam):
     exam.refresh_from_db()
     assert exam.individual_duration_minutes is None
     assert exam.end_time == cutoff
+
+
+def test_student_start_locks_schedule_after_promotion_and_reset(exam):
+    from apps.classrooms.models import ClassroomMember
+    from apps.contests.services.participant_state import reset_participant_exam_record
+
+    exam.end_time += timedelta(minutes=10)
+    exam.save()
+    candidate = student(exam, "new-assistant")
+    client = APIClient()
+    client.force_authenticate(candidate)
+    path = f"/api/v1/contests/{exam.pk}/"
+    assert client.post(path + "exam/start/", {}, format="json", HTTP_X_DEVICE_ID="one").status_code == 200
+    attempt = exam.registrations.get(user=candidate)
+    assert attempt.started_as_student is True
+    ClassroomMember.objects.filter(user=candidate).update(role="ta")
+    client.force_authenticate(exam.owner)
+    assert not client.get(path).data["permissions"]["can_change_timing"]
+    reset_participant_exam_record(attempt, activity_user=exam.owner, activity_details="reset")
+    assert client.patch(path, {"individual_duration_minutes": None}, format="json").status_code == 400
+
+
+def test_stale_edit_cannot_reverse_schedule_switch(exam):
+    client = APIClient()
+    client.force_authenticate(exam.owner)
+    path = f"/api/v1/contests/{exam.pk}/"
+    original = client.get(path).data["schedule_revision"]
+    for minutes in (None, 3):
+        changed = client.patch(path, {
+            "expected_schedule_revision": original, "individual_duration_minutes": minutes,
+        }, format="json")
+        assert changed.status_code == 200
+        stale = {"expected_schedule_revision": original, "end_time": exam.end_time.isoformat()}
+        if minutes is None:
+            stale["individual_duration_minutes"] = 5
+        assert client.patch(path, stale, format="json").status_code == 409
+        exam.refresh_from_db()
+        assert exam.individual_duration_minutes == minutes
+        assert exam.schedule_revision == changed.data["schedule_revision"] == original + 1
+        original = exam.schedule_revision

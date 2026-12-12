@@ -50,7 +50,8 @@ def share_exam_lock(contest_id):
 @transaction.atomic
 def update_exam_schedule(contest_id, *, start_time, end_time, actor, pending_updates=None):
     contest = Contest.objects.select_for_update().get(pk=contest_id)
-    if (contest.start_time, contest.end_time) == (start_time, end_time):
+    minutes = (pending_updates or {}).get("individual_duration_minutes", contest.individual_duration_minutes)
+    if (contest.start_time, contest.end_time, contest.individual_duration_minutes) == (start_time, end_time, minutes):
         return contest
     # Reuse the ordinary editor's validation and authorization at the caller.
     from apps.contests.serializers import ContestCreateUpdateSerializer

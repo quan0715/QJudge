@@ -111,7 +111,12 @@ def can_change_exam_timing(contest: Contest) -> bool:
         return False
     if contest._state.adding:
         return True
-    attempts = attempted_participants(contest).exclude(user__is_staff=True).exclude(user__is_superuser=True)
+    if contest.registrations.filter(started_as_student=True).exists():
+        return False
+    # Compatibility for records written by older servers during a rolling upgrade.
+    attempts = attempted_participants(contest).filter(started_as_student=None).exclude(
+        user__is_staff=True
+    ).exclude(user__is_superuser=True)
     classroom = get_contest_classroom(contest)
     if classroom:
         attempts = attempts.exclude(user_id__in=_classroom_staff_ids(classroom))

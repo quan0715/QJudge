@@ -554,3 +554,19 @@ it("keeps the last start fixed when changing the personal duration", async () =>
     startTime: future.startTime, endTime: "2030-05-01T05:00:00.000Z", individualDurationMinutes: 120,
   }));
 });
+
+it("retains the requested duration and revision for a retry after a network failure", async () => {
+  const permissions = { ...exam.permissions!, canChangeTiming: true };
+  renderPublish({ ...exam, ...future, contestType: "coding", permissions, scheduleRevision: 7 });
+  update.mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce({ ...future, scheduleRevision: 8 });
+  fireEvent.click(screen.getByRole("button", { name: "改為彈性時段" }));
+  const dialog = within(screen.getByRole("dialog"));
+  fireEvent.click(dialog.getByRole("button", { name: "自訂" }));
+  fireEvent.change(dialog.getByRole("spinbutton"), { target: { value: "3" } });
+  fireEvent.click(dialog.getByText("確認變更"));
+  expect(await dialog.findByRole("alert")).toBeVisible();
+  expect(dialog.getByRole("spinbutton")).toHaveValue(3);
+  fireEvent.click(dialog.getByText("確認變更"));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(update).toHaveBeenLastCalledWith("e", { individualDurationMinutes: 3, expectedScheduleRevision: 7 });
+});

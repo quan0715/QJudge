@@ -1,5 +1,14 @@
 {
   "individual": {
+    "submitRule": "開始作答後計時 {{minutes}} 分鐘，時間到自動交卷。",
+    "startBefore": "須在 {{time}} 前開始作答。",
+    "conflict": "時段已由其他人修改。請載入最新設定後重新確認。",
+    "reload": "載入最新時段",
+    "open": "開放中",
+    "entryEnds": "距截止入場 {{left}}",
+    "entryClosed": "已截止入場",
+    "lastFinish": "最晚收卷 {{time}}",
+    "retryChange": "變更失敗，請重試。",
     "toFixed": "改為固定時段",
     "toFlexible": "改為彈性時段",
     "fixedEnd": "所有學生將於 {{time}} 統一交卷。",
@@ -18,7 +27,6 @@
     "limit": "每人作答時間",
     "unit": "分鐘",
     "limitHint": "學生開始作答後才計時，時間到自動交卷。",
-    "example": "若在 {{start}} 開始，將於 {{finish}} 自動交卷。",
     "minutes": "每人作答時間（分鐘）",
     "collecting": "作答時間已到，正在確認交卷",
     "precheck": "最晚開始 {{time}} · 限時 {{minutes}} 分鐘",
