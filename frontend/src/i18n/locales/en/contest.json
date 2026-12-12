@@ -35,7 +35,18 @@
     "resizeStatement": "Resize the question pane",
     "resizeOutput": "Resize the test pane",
     "coding": {
-      "code": "Code",
+      "code": "Code editor",
+      "history": {
+        "status": "Status",
+        "language": "Language",
+        "score": "Score",
+        "runtime": "Runtime",
+        "submitted": "Submitted",
+        "empty": "No submissions yet",
+        "pageSize": "Rows per page",
+        "previous": "Previous page",
+        "next": "Next page"
+      },
       "test": "Test",
       "submitProblem": "Submit problem {{label}}",
       "testProblem": "Test problem {{label}}",

@@ -35,7 +35,18 @@
     "resizeStatement": "調整題目區寬度",
     "resizeOutput": "調整測試區高度",
     "coding": {
-      "code": "程式碼",
+      "code": "程式碼編輯器",
+      "history": {
+        "status": "狀態",
+        "language": "語言",
+        "score": "得分",
+        "runtime": "執行時間",
+        "submitted": "提交時間",
+        "empty": "尚無提交紀錄",
+        "pageSize": "每頁筆數",
+        "previous": "上一頁",
+        "next": "下一頁"
+      },
       "test": "測試",
       "submitProblem": "繳交 {{label}} 題",
       "testProblem": "測試 {{label}} 題",

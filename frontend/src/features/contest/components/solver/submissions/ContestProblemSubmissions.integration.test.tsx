@@ -11,7 +11,7 @@
  * that reverted the prop wiring (e.g. passing selectedProblemId again).
  */
 import React from "react";
-import { render, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
@@ -89,6 +89,18 @@ function renderWithProviders(node: React.ReactElement) {
 describe("ContestProblemSubmissions integration — coding-problem id wiring", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  it("resets to page one when the student changes the page size", async () => {
+    const page = { results: [], count: 45 };
+    vi.mocked(getSubmissions).mockResolvedValueOnce(page).mockResolvedValueOnce(page).mockResolvedValueOnce(page);
+    renderWithProviders(<ContestProblemSubmissions contestId={CONTEST_ID} codingProblemId={CODING_PROBLEM_ID} />);
+    await screen.findByText("1 / 3");
+    fireEvent.click(screen.getByRole("button", { name: /next|下一頁/i }));
+    await screen.findByText("2 / 3");
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "50" } });
+    await screen.findByText("1 / 1");
+    expect(getSubmissions).toHaveBeenLastCalledWith(expect.objectContaining({ page: 1, page_size: 50 }));
   });
 
   it("forwards CodingProblem.id (not ContestQuestionBinding.id) to the submissions repository", async () => {

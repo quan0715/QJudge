@@ -118,7 +118,7 @@ function Session(props: Props & { userId: string | null }) {
           /* On phones the editor bar also holds the actions. */
           <section className={styles.right}>
             <PanelBar>
-              <PanelBarTitle className={styles.codeTitle}>{t("studentWorkspace.coding.code", "程式碼")}</PanelBarTitle>
+              <PanelBarTitle className={styles.codeTitle}>{t("studentWorkspace.coding.code", "程式碼編輯器")}</PanelBarTitle>
               {language && <PanelBarMeta>{language}</PanelBarMeta>}
               <ToolbarSpacer />
               {actions}

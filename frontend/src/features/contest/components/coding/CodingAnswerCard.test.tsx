@@ -137,7 +137,7 @@ it("resizes the statement and the test area with the same separator the paper an
 
 it("gives the editor its own panel bar that is always there, holding test and submit and no way to close it", () => {
   render(<CodingAnswerCard {...props} />);
-  const bar = screen.getByRole("heading",{name:"程式碼"}).closest("header") as HTMLElement;
+  const bar = screen.getByRole("heading",{name:"程式碼編輯器"}).closest("header") as HTMLElement;
   for (const name of ["測試","繳交"]) expect(within(bar).getByRole("button",{name})).toBeVisible();
   expect(within(bar).queryByRole("button",{name:/關閉|close/i})).toBeNull();
   expect(within(bar).getByText("C++")).toBeVisible();

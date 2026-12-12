@@ -19,7 +19,7 @@ $mono: "IBM Plex Mono", ui-monospace, monospace;
     margin: 0;
     color: var(--qj-text);
     font-size: 24px;
-    font-weight: 500;
+    font-weight: 400;
     line-height: 1.35;
     overflow-wrap: anywhere;
   }
@@ -32,7 +32,7 @@ $mono: "IBM Plex Mono", ui-monospace, monospace;
 .label {
   margin-inline-end: 12px;
   font-family: $mono;
-  font-weight: 500;
+  font-weight: 400;
 }
 
 .submit:not(:disabled) {

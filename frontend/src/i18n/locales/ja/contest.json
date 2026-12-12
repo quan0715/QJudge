@@ -1,6 +1,18 @@
 {
   "studentWorkspace": {
     "coding": {
+      "code": "コードエディター",
+      "history": {
+        "status": "状態",
+        "language": "言語",
+        "score": "得点",
+        "runtime": "実行時間",
+        "submitted": "提出日時",
+        "empty": "提出履歴はありません",
+        "pageSize": "表示件数",
+        "previous": "前のページ",
+        "next": "次のページ"
+      },
       "submitProblem": "問題 {{label}} を提出",
       "testProblem": "問題 {{label}} をテスト"
     }

@@ -1,6 +1,18 @@
 {
   "studentWorkspace": {
     "coding": {
+      "code": "코드 편집기",
+      "history": {
+        "status": "상태",
+        "language": "언어",
+        "score": "점수",
+        "runtime": "실행 시간",
+        "submitted": "제출 시간",
+        "empty": "제출 기록이 없습니다",
+        "pageSize": "페이지당 항목 수",
+        "previous": "이전 페이지",
+        "next": "다음 페이지"
+      },
       "submitProblem": "{{label}}번 문제 제출",
       "testProblem": "{{label}}번 문제 테스트"
     }
