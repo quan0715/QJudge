@@ -22,9 +22,6 @@ export function isContestManagerScopeRole(
   return role === "platform_admin" || role === "owner" || role === "co_owner";
 }
 
-// Event ids are defined by each run's frozen registry, not a frontend union.
-export type ExamEventType = string;
-
 export interface ContestPermissions {
   canSwitchView: boolean;
   canEditContest: boolean;
@@ -81,13 +78,6 @@ export interface ContestParticipant {
   submitReason?: string;
 }
 
-export type ParticipantDashboardDetail =
-  | "overview"
-  | "report"
-  | "events"
-  | "evidence"
-  | "submissions";
-
 export interface ParticipantDashboardStatus {
   code: string;
   label: string;
@@ -127,17 +117,6 @@ export interface ParticipantOverviewSummary {
   totalQuestions?: number;
 }
 
-export interface ParticipantPaperReportOverviewRow {
-  questionLabel?: string;
-  questionId: string;
-  index: number;
-  questionType: ExamQuestionType;
-  status: ParticipantDashboardStatus;
-  score: number | null;
-  maxScore: number;
-  scorePolicy?: string;
-}
-
 export interface ParticipantPaperQuestionDetail {
   questionLabel?: string;
   questionId: string;
@@ -158,7 +137,7 @@ export interface ParticipantPaperQuestionDetail {
   scorePolicy?: string;
 }
 
-export interface ParticipantCodingProblemRow {
+export interface ParticipantCodingProblemDetail {
   problemId: string;
   label: string;
   title: string;
@@ -168,9 +147,6 @@ export interface ParticipantCodingProblemRow {
   maxScore: number;
   tries: number;
   time?: number | null;
-}
-
-export interface ParticipantCodingProblemDetail extends ParticipantCodingProblemRow {
   bestSubmission: {
     id: string;
     status: SubmissionStatus;
@@ -178,19 +154,6 @@ export interface ParticipantCodingProblemDetail extends ParticipantCodingProblem
     language: string;
     createdAt: string;
   } | null;
-}
-
-export interface ParticipantCodingTrendPoint {
-  submissionId?: string;
-  createdAt: string;
-  minutesFromStart: number;
-  score: number;
-  solved?: number;
-  status?: SubmissionStatus;
-  language?: string;
-  problemId?: string;
-  problemLabel?: string;
-  problemTitle?: string;
 }
 
 export interface EventFeedItem {
@@ -220,19 +183,8 @@ export interface ParticipantDashboard {
   };
   overview: ParticipantOverviewSummary;
   report:
-    | {
-        overviewRows: ParticipantPaperReportOverviewRow[];
-        questionDetails: ParticipantPaperQuestionDetail[];
-      }
-    | {
-        problemGrid: ParticipantCodingProblemRow[];
-        problemDetails: ParticipantCodingProblemDetail[];
-        trend: {
-          submissionTimeline: ParticipantCodingTrendPoint[];
-          cumulativeProgress: ParticipantCodingTrendPoint[];
-          statusCounts: Record<string, number>;
-        };
-      };
+    | { questionDetails: ParticipantPaperQuestionDetail[] }
+    | { problemDetails: ParticipantCodingProblemDetail[] };
   timeline: ParticipantDashboardTimelineItem[];
   eventFeed: EventFeedItem[];
   actions: ParticipantDashboardActions;
@@ -322,25 +274,6 @@ export interface ContestDetail extends Contest {
 
 }
 
-export type ContestOverviewExamStatus = "upcoming" | "running" | "ended";
-
-export interface ContestOverviewMetrics {
-  onlineNow: number;
-  onlineActiveSessions: number;
-  exam: {
-    status: ContestOverviewExamStatus;
-    contestType: ContestType;
-  };
-  timeProgress: {
-    totalSeconds: number;
-    elapsedSeconds: number;
-    remainingSeconds: number;
-    progressPercent: number;
-    isStarted: boolean;
-    isEnded: boolean;
-  };
-}
-
 export interface IntegrityRegistrySnapshot {
   version: string;
   definitions: Record<string, unknown>;
@@ -418,21 +351,6 @@ export interface ScoreboardData {
     score: number;
   }>;
   rows: ScoreboardRow[];
-}
-
-// Exam Event Types
-export interface ExamEvent {
-  id: string;
-  userId: string;
-  userName: string;
-  eventType: ExamEventType;
-  priority: number;
-  category: string;
-  penalized: boolean;
-  timestamp: string;
-  incidentId?: string;
-  reason?: string;
-  metadata?: Record<string, unknown>;
 }
 
 export type ExamQuestionType =
@@ -522,15 +440,6 @@ export interface ExamPaper {
   groups: ExamQuestionGroup[];
   sections: ExamPaperSection[];
   blocks: ExamPaperBlock[];
-}
-
-export interface ContestAnnouncement {
-  id: string;
-  title: string;
-  content: string;
-  createdBy: string;
-  createdAt: string;
-  updatedAt: string;
 }
 
 export interface ExamModeState {
@@ -636,35 +545,6 @@ export const getContestStateLabel = (state: ContestDisplayState): string => {
       return "已結束";
     default:
       return "未知";
-  }
-};
-
-export const getContestStateColor = (
-  state: ContestDisplayState,
-):
-  | "red"
-  | "magenta"
-  | "purple"
-  | "blue"
-  | "cyan"
-  | "teal"
-  | "green"
-  | "gray"
-  | "cool-gray"
-  | "warm-gray"
-  | "high-contrast"
-  | "outline" => {
-  switch (state) {
-    case "draft":
-      return "gray";
-    case "upcoming":
-      return "blue";
-    case "running":
-      return "green";
-    case "ended":
-      return "gray";
-    default:
-      return "gray";
   }
 };
 

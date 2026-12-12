@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderHook, waitFor } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { getExamDashboardSummary, type ExamDashboardSummaryDto } from "@/infrastructure/api/repositories/exam.repository";
-import { summarizeGrading, useExamGradingProgress } from "./useExamGradingProgress";
+import { summarizeGrading, useExamGradingProgressQuery } from "./useExamGradingProgress";
 
 vi.mock("@/infrastructure/api/repositories/exam.repository", () => ({ getExamDashboardSummary: vi.fn() }));
 
@@ -31,22 +31,23 @@ it("sums only subjective grading counts across questions", () => {
   expect(summarizeGrading({ ...summary, questions: [] })).toEqual({ graded: 0, pending: 0 });
 });
 
-it("only exposes progress for the enabled exam, even if a disabled exam is cached", async () => {
+it("fetches progress only when enabled and keeps different exams separate", async () => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   vi.mocked(getExamDashboardSummary).mockResolvedValue(summary);
-  const { result, rerender } = renderHook(({ id, enabled }) => useExamGradingProgress(id, enabled), {
+  const { result, rerender } = renderHook(({ id, enabled }) => useExamGradingProgressQuery(id, enabled), {
     wrapper: ({ children }: { children: ReactNode }) => createElement(QueryClientProvider, { client }, children),
     initialProps: { id: "exam", enabled: false },
   });
-  expect(result.current).toBeNull();
+  expect(result.current.data).toBeUndefined();
   expect(getExamDashboardSummary).not.toHaveBeenCalled();
   rerender({ id: "exam", enabled: true });
-  expect(result.current).toBeNull();
-  await waitFor(() => expect(result.current).toEqual({ graded: 38, pending: 12 }));
+  expect(result.current.data).toBeUndefined();
+  await waitFor(() => expect(result.current.data).toEqual({ graded: 38, pending: 12 }));
   rerender({ id: "exam", enabled: false });
-  expect(result.current).toBeNull();
+  expect(result.current.fetchStatus).toBe("idle");
+  expect(getExamDashboardSummary).toHaveBeenCalledTimes(1);
   vi.mocked(getExamDashboardSummary).mockResolvedValue({ ...summary, questions: [] });
   rerender({ id: "other-exam", enabled: true });
-  expect(result.current).toBeNull();
-  await waitFor(() => expect(result.current).toEqual({ graded: 0, pending: 0 }));
+  expect(result.current.data).toBeUndefined();
+  await waitFor(() => expect(result.current.data).toEqual({ graded: 0, pending: 0 }));
 });

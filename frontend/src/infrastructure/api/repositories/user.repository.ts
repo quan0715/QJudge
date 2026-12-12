@@ -18,15 +18,6 @@ export const getCurrentUser = async (): Promise<CurrentUserResponseDto> => {
   );
 };
 
-export const updateAccountProfile = async (
-  data: { username?: string; email?: string },
-): Promise<CurrentUserResponseDto> => {
-  return fetchEnvelope<CurrentUserResponseDto["data"]>(
-    httpClient.patch("/api/v1/users/me", data),
-    "Failed to update profile",
-  );
-};
-
 export const getPreferences = async (): Promise<PreferencesResponseDto> => {
   return fetchEnvelope<PreferencesResponseDto["data"]>(
     httpClient.get("/api/v1/users/me/preferences"),

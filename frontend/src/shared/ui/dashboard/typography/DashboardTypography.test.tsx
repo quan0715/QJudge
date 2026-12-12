@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
 import {
-  MetricBlock,
   PageTitle,
   SectionTitle,
   TimeDisplay,
@@ -28,25 +27,6 @@ describe("SectionTitle", () => {
   it("respects as prop", () => {
     render(<SectionTitle as="h3">S</SectionTitle>);
     expect(screen.getByRole("heading", { level: 3 })).toBeInTheDocument();
-  });
-});
-
-describe("MetricBlock", () => {
-  it("renders label and value", () => {
-    render(<MetricBlock label="參賽人數" value={42} />);
-    expect(screen.getByText("參賽人數")).toBeInTheDocument();
-    expect(screen.getByText("42")).toBeInTheDocument();
-  });
-
-  it("renders trailing slot", () => {
-    render(
-      <MetricBlock
-        label="x"
-        value="y"
-        trailing={<span data-testid="trail">T</span>}
-      />,
-    );
-    expect(screen.getByTestId("trail")).toBeInTheDocument();
   });
 });
 

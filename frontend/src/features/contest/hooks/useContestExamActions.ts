@@ -30,7 +30,7 @@ import {
   clearPrecheckWebcamHandoff,
   clearRuntimeWebcamHandoff,
 } from "@/features/contest/anticheat/webcamHandoffStore";
-import { shouldForceEndExamOnExit } from "@/features/contest/domain/contestRuntimePolicy";
+import { shouldWarnOnExit } from "@/features/contest/domain/contestRuntimePolicy";
 import { getContestTypeModule } from "@/features/contest/modules/registry";
 import {
   beginAnticheatTermination,
@@ -227,7 +227,7 @@ export const useContestExamActions = ({
     if (!contestId || !contest) return;
 
     try {
-      const shouldEndExam = shouldForceEndExamOnExit(contest, hasEnded);
+      const shouldEndExam = shouldWarnOnExit(contest, hasEnded);
       const uploadSessionId = getExamCaptureSessionId(contest.id);
       const sourceModule = "screen_share" as const;
       let navigateTo = contest.boundClassroomId

@@ -64,32 +64,3 @@ export const problemFormSchema = z.object({
   forbiddenKeywords: z.array(z.string()),
   requiredKeywords: z.array(z.string()),
 });
-
-export type ProblemFormSchemaType = z.infer<typeof problemFormSchema>;
-
-/**
- * Get validation errors for a specific section
- */
-export type SectionId = "basic-info" | "content" | "test-cases" | "language-config" | "danger-zone";
-
-/**
- * Map of section IDs to their field paths
- */
-export const SECTION_FIELDS: Record<SectionId, string[]> = {
-  "basic-info": ["title", "difficulty", "timeLimit", "memoryLimit", "existingTagIds"],
-  "content": [
-    "translationZh.title",
-    "translationZh.description",
-    "translationZh.inputDescription",
-    "translationZh.outputDescription",
-    "translationZh.hint",
-    "translationEn.title",
-    "translationEn.description",
-    "translationEn.inputDescription",
-    "translationEn.outputDescription",
-    "translationEn.hint",
-  ],
-  "test-cases": ["testCases"],
-  "language-config": ["languageConfigs", "forbiddenKeywords", "requiredKeywords"],
-  "danger-zone": [],
-};

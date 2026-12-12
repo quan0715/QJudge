@@ -180,5 +180,3 @@ export const useParticipantActions = ({ contestId, userId, classroomId, onChange
     confirmModalProps,
   };
 };
-
-export type ParticipantActions = ReturnType<typeof useParticipantActions>;

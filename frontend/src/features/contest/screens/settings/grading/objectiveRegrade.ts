@@ -1,5 +1,4 @@
 import type { ExamQuestionType } from "@/core/entities/contest.entity";
-import { isSubjectiveType } from "./gradingTypes";
 import type { GradingAnswerRow } from "./gradingTypes";
 
 function normalizeString(value: unknown): string | null {
@@ -80,31 +79,4 @@ export function selectedOptionIndexes(row: GradingAnswerRow): number[] {
 
 export function correctOptionIndexes(row: GradingAnswerRow): number[] {
   return optionIndexes(row.correctAnswer, row);
-}
-
-function sameNumberArray(a: number[], b: number[]): boolean {
-  if (a.length !== b.length) return false;
-  return a.every((value, index) => value === b[index]);
-}
-
-export function calculateObjectiveExpectedScore(
-  row: GradingAnswerRow,
-): number | null {
-  if (isSubjectiveType(row.questionType)) return null;
-
-  const selectedRaw = (row.answerContent as Record<string, unknown>).selected;
-  const options = row.questionOptions ?? [];
-
-  if (row.questionType === "multiple_choice") {
-    const selected = normalizeMultipleIndexes(selectedRaw, options);
-    const correct = normalizeMultipleIndexes(row.correctAnswer, options);
-    if (!selected || !correct) return 0;
-    return sameNumberArray(selected, correct) ? row.maxScore : 0;
-  }
-
-  const selected = normalizeChoiceIndex(selectedRaw, options, row.questionType);
-  const correct = normalizeChoiceIndex(row.correctAnswer, options, row.questionType);
-  if (selected === null || correct === null) return 0;
-
-  return selected === correct ? row.maxScore : 0;
 }

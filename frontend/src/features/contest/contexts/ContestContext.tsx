@@ -67,10 +67,7 @@ export const ContestProvider: React.FC<ContestProviderProps> = ({
   const [scoreboardData, setScoreboardData] = useState<ScoreboardData | null>(
     initialScoreboardData || null
   );
-  const [standingsLoading, setStandingsLoading] = useState(!initialScoreboardData);
 
-  // Refresh state
-  const [isRefreshing, setIsRefreshing] = useState(false);
   const ownRuntime = useExamRuntimeState(
     !externalRuntime && enableRuntimePolling && contest?.hasJoined
       ? contestId
@@ -98,24 +95,14 @@ export const ContestProvider: React.FC<ContestProviderProps> = ({
     }
   }, [contestId]);
 
-  const fetchStandings = useCallback(
-    async (showLoading = true) => {
-      if (!contestId) return;
-
-      if (showLoading) {
-        setStandingsLoading(true);
-      }
-      try {
-        const data = await getContestStandings(contestId);
-        setScoreboardData(data);
-      } catch (err) {
-        console.error("Failed to fetch standings:", err);
-      } finally {
-        setStandingsLoading(false);
-      }
-    },
-    [contestId]
-  );
+  const refreshStandings = useCallback(async () => {
+    if (!contestId) return;
+    try {
+      setScoreboardData(await getContestStandings(contestId));
+    } catch (err) {
+      console.error("Failed to fetch standings:", err);
+    }
+  }, [contestId]);
 
   const refreshContest = useCallback(async () => {
     if (onRefresh) {
@@ -125,25 +112,6 @@ export const ContestProvider: React.FC<ContestProviderProps> = ({
     await fetchContest();
     void refreshRuntime();
   }, [onRefresh, fetchContest, refreshRuntime]);
-
-  const refreshStandings = useCallback(async () => {
-    setIsRefreshing(true);
-    try {
-      await fetchStandings(false);
-    } finally {
-      setIsRefreshing(false);
-    }
-  }, [fetchStandings]);
-
-  const refreshAll = useCallback(async () => {
-    setIsRefreshing(true);
-    try {
-      await refreshContest();
-      await fetchStandings(false);
-    } finally {
-      setIsRefreshing(false);
-    }
-  }, [refreshContest, fetchStandings]);
 
   // Sync with initialContest from parent
   useEffect(() => {
@@ -157,7 +125,6 @@ export const ContestProvider: React.FC<ContestProviderProps> = ({
   useEffect(() => {
     if (initialScoreboardData !== undefined) {
       setScoreboardData(initialScoreboardData);
-      setStandingsLoading(false);
     }
   }, [initialScoreboardData]);
 
@@ -173,8 +140,6 @@ export const ContestProvider: React.FC<ContestProviderProps> = ({
     }
   }, [contestId, initialContest, fetchContest]);
 
-  // Standings are lazy-loaded — only fetched when entering the standings tab.
-
   const value = useMemo(
     () => ({
       contest: currentContest,
@@ -182,11 +147,8 @@ export const ContestProvider: React.FC<ContestProviderProps> = ({
       loading,
       error,
       scoreboardData,
-      standingsLoading,
-      isRefreshing,
       refreshContest,
       refreshStandings,
-      refreshAll,
     }),
     [
       currentContest,
@@ -194,11 +156,8 @@ export const ContestProvider: React.FC<ContestProviderProps> = ({
       loading,
       error,
       scoreboardData,
-      standingsLoading,
-      isRefreshing,
       refreshContest,
       refreshStandings,
-      refreshAll,
     ]
   );
 

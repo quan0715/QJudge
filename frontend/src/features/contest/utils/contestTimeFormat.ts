@@ -46,16 +46,6 @@ export const formatContestMonthDay = (
   }).format(date);
 };
 
-export const formatContestDateTime = (
-  value: ContestDateInput,
-  locale?: string,
-  fallback = "",
-): string => {
-  const date = parseContestDate(value);
-  if (!date) return fallback;
-  return date.toLocaleString(resolveLocale(locale));
-};
-
 export const formatContestCountdownDuration = (milliseconds: number): string => {
   const totalSeconds = Math.max(0, Math.floor(milliseconds / 1000));
   const hours = Math.floor(totalSeconds / 3600);

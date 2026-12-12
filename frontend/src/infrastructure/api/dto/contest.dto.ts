@@ -110,7 +110,6 @@ export interface ContestDto {
 
 export interface ContestDetailDto extends ContestDto {
   rules?: string;
-  rule?: string; // Legacy alias
   owner_username?: string;
   bound_classroom_id?: number | string | null;
   contest_type?: ContestType;
@@ -154,23 +153,6 @@ export interface ContestDetailDto extends ContestDto {
     can_manage_clarifications?: boolean;
   };
   problems?: ContestProblemSummaryDto[];
-}
-
-export interface ContestOverviewMetricsDto {
-  online_now?: number;
-  online_active_sessions?: number;
-  exam?: {
-    status?: string;
-    contest_type?: string;
-  };
-  time_progress?: {
-    total_seconds?: number;
-    elapsed_seconds?: number;
-    remaining_seconds?: number;
-    progress_percent?: number;
-    is_started?: boolean;
-    is_ended?: boolean;
-  };
 }
 
 export interface ContestParticipantDto {
@@ -241,6 +223,16 @@ export interface ParticipantCodingProblemRowDto {
   time?: number | null;
 }
 
+export interface ParticipantCodingProblemDetailDto extends ParticipantCodingProblemRowDto {
+  best_submission?: {
+    id: number | string;
+    status: SubmissionStatus;
+    score: number;
+    language: string;
+    created_at: string;
+  } | null;
+}
+
 export interface EventFeedItemDto {
   incident_key?: string;
   event_id?: string | number;
@@ -280,7 +272,7 @@ export interface ParticipantDashboardDto {
     overview_rows?: ParticipantPaperReportRowDto[];
     question_details?: any[];
     problem_grid?: ParticipantCodingProblemRowDto[];
-    problem_details?: any[];
+    problem_details?: ParticipantCodingProblemDetailDto[];
     trend?: {
       submission_timeline?: any[];
       cumulative_progress?: any[];

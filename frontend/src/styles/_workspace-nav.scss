@@ -1,0 +1,201 @@
+@mixin drawer-close {
+  .closeBtn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: var(--qj-bar);
+    height: var(--qj-bar);
+    padding: 0;
+    border: 0;
+    border-left: 1px solid var(--qj-border);
+    background: transparent;
+    color: var(--qj-text-secondary);
+    cursor: pointer;
+
+    &:hover {
+      background: var(--qj-surface-hover);
+      color: var(--qj-text);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--qj-focus);
+      outline-offset: -2px;
+    }
+  }
+}
+
+@mixin drawer-header {
+  .drawerNav {
+    display: flex;
+    flex-direction: column;
+    min-height: 100%;
+    background: var(--qj-canvas);
+    color: var(--qj-text);
+  }
+
+  .drawerHead {
+    display: flex;
+    align-items: stretch;
+    justify-content: space-between;
+    flex: none;
+    height: var(--qj-bar);
+    border-bottom: 1px solid var(--qj-border);
+  }
+
+  @include drawer-close;
+}
+
+@mixin drawer-row($exam-step: false) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 48px;
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  color: var(--qj-text-muted);
+  font-family: "IBM Plex Sans", var(--qj-font);
+  font-size: 18px;
+  font-weight: 300;
+  letter-spacing: -0.015em;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+
+  &:hover,
+  &:active {
+    color: var(--qj-text);
+  }
+
+  &[aria-current="page"] {
+    color: var(--qj-text);
+    font-weight: 500;
+  }
+
+  @if $exam-step {
+    &[aria-current="step"] {
+      color: var(--qj-text);
+      font-weight: 400;
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--qj-focus);
+    outline-offset: -2px;
+  }
+
+  svg {
+    flex: none;
+  }
+}
+
+@mixin drawer-tool($classroom-current: false) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 42px;
+  padding: 0 2px;
+  border: 0;
+  border-bottom: 1px solid var(--qj-border);
+  background: transparent;
+  color: var(--qj-text-muted);
+  font-family: "IBM Plex Sans", var(--qj-font);
+  font-size: 14px;
+  font-weight: 300;
+  letter-spacing: -0.01em;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+
+  &:hover,
+  &:active {
+    color: var(--qj-text);
+  }
+
+  @if $classroom-current {
+    &[aria-current="page"] {
+      color: var(--qj-text);
+      font-weight: 500;
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--qj-focus);
+    outline-offset: -2px;
+  }
+
+  svg {
+    flex: none;
+  }
+}
+
+@mixin sidebar-tool($inline-padding) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 40px;
+  padding: 0 $inline-padding;
+  border: 0;
+  border-bottom: 1px solid var(--qj-border);
+  border-radius: 0;
+  background: transparent;
+  color: var(--qj-text-muted);
+  font-family: "IBM Plex Sans", var(--qj-font);
+  font-size: 14px;
+  font-weight: 300;
+  letter-spacing: -0.01em;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 150ms, color 150ms;
+
+  &:hover {
+    background: color-mix(in srgb, var(--qj-text) 3%, transparent);
+    color: var(--qj-text);
+  }
+
+  &:hover .hoverArrow,
+  &:focus-visible .hoverArrow {
+    opacity: 1;
+    transform: translate(0, 0);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--qj-focus);
+    outline-offset: -2px;
+  }
+
+  &[aria-current="page"],
+  &[aria-pressed="true"] {
+    background: transparent;
+    color: var(--qj-text);
+    font-weight: 500;
+  }
+
+  &[aria-current="page"] .hoverArrow,
+  &[aria-pressed="true"] .hoverArrow {
+    opacity: 0;
+  }
+
+  > span {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  svg {
+    flex: none;
+  }
+}

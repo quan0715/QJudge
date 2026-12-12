@@ -7,9 +7,7 @@ import { ungradeExamAnswer } from "@/infrastructure/api/repositories/examAnswers
 import type { GradingAnswerRow } from "../gradingTypes";
 import {
   batchModelId,
-  cancelBatchRun,
   fetchBatchRemoteState,
-  listSessionActiveRuns,
   readBatchQuestions,
   readGradingUnit,
   readWrites,
@@ -21,7 +19,6 @@ import {
   BATCH_ACTIVE_STATUSES,
   BATCH_GRADING_TASK_TYPE,
   deriveBatchState,
-  isUnfinished,
   selectBatchQuestions,
   selectRevertableAnswers,
   type BatchQuestion,
@@ -39,31 +36,15 @@ interface BatchSnapshot extends BatchRemoteState {
 
 const EMPTY_SNAPSHOT: BatchSnapshot = { sessionId: null, messages: [], activeRuns: [], units: [], written: [] };
 
-export interface BatchGradingOverall {
-  total: number;
-  done: number;
-  writtenCount: number;
-  ungradedTotal: number;
-  running: boolean;
-}
-
 export interface UseBatchGradingResult {
   sessionId: string | null;
   questions: BatchQuestionState[];
   units: BatchRemoteState["units"];
-  overall: BatchGradingOverall;
-  canStart: boolean;
-  /** An action (start, stop, resume, revert, regrade) is in flight. */
-  busy: boolean;
   start(modelId?: string): Promise<void>;
   /** Grade only these questions (a whole group for a group), reusing the batch session unless `newSession`. */
   startQuestion(questionIds: readonly string[], modelId?: string, options?: { newSession?: boolean }): Promise<void>;
   /** Answers whose current grade is still this session's unchanged AI write. */
   aiWrittenAnswerIds: ReadonlySet<string>;
-  /** Never throws; failures surface through `error`. */
-  stop(): Promise<void>;
-  /** Never throws; failures surface through `error`. */
-  resume(): Promise<void>;
   revertQuestion(questionId: string): Promise<string[]>;
   regradeQuestion(questionId: string, note?: string, modelId?: string): Promise<void>;
   /** The AI's rubric and draft grades for the unit holding this question. */
@@ -96,7 +77,6 @@ export function useBatchGrading(
   const [snapshot, setSnapshot] = useState<BatchSnapshot>(EMPTY_SNAPSHOT);
   const [actionError, setActionError] = useState<string>();
   const [pollError, setPollError] = useState<string>();
-  const [busy, setBusy] = useState(false);
   const snapshotRef = useRef(snapshot);
   const questions = useMemo(() => selectBatchQuestions(rows), [rows]);
 
@@ -173,18 +153,6 @@ export function useBatchGrading(
     [questions, currentSnapshot, t],
   );
 
-  const overall = useMemo<BatchGradingOverall>(() => {
-    const tracked = questionStates.filter((q) => q.status !== "skipped");
-    return {
-      total: tracked.length,
-      done: tracked.filter((q) => q.status === "completed").length,
-      writtenCount: tracked.reduce((sum, q) => sum + q.writtenCount, 0),
-      ungradedTotal: tracked.reduce((sum, q) => sum + q.ungradedCount, 0),
-      running: currentSnapshot.activeRuns.length > 0,
-    };
-  }, [questionStates, currentSnapshot.activeRuns]);
-
-  /** Ask one run to grade these questions; the agent decides how. */
   const enqueue = useCallback(
     async (id: string, toGrade: readonly BatchQuestion[], modelId?: string, note?: string) => {
       const allRows = await reloadAnswers();
@@ -201,18 +169,14 @@ export function useBatchGrading(
     [contestId, reloadAnswers, selectOnce],
   );
 
-  /** Run one action at a time; record its error and optionally rethrow. */
-  const guard = useCallback(async <T,>(action: () => Promise<T>, rethrow: boolean): Promise<T | undefined> => {
+  /** Record the action error and rethrow. */
+  const guard = useCallback(async <T,>(action: () => Promise<T>): Promise<T> => {
     setActionError(undefined);
-    setBusy(true);
     try {
       return await action();
     } catch (err) {
       setActionError(messageOf(err));
-      if (rethrow) throw err;
-      return undefined;
-    } finally {
-      setBusy(false);
+      throw err;
     }
   }, []);
 
@@ -238,7 +202,7 @@ export function useBatchGrading(
           setCreated({ contestId, sessionId: id });
           await refreshSessions();
         }
-      }, true);
+      });
     },
     [contestId, enqueue, guard, newSession, questions, refresh, refreshSessions, resultsPublished, sessionId],
   );
@@ -252,23 +216,6 @@ export function useBatchGrading(
     () => new Set(selectRevertableAnswers(currentSnapshot.written, rows)),
     [currentSnapshot.written, rows],
   );
-
-  const stop = useCallback(async () => {
-    await guard(async () => {
-      if (!sessionId) return;
-      for (const run of await listSessionActiveRuns(sessionId)) await cancelBatchRun(run.id);
-      await refresh(sessionId);
-    }, false);
-  }, [guard, refresh, sessionId]);
-
-  const resume = useCallback(async () => {
-    await guard(async () => {
-      if (!sessionId) return;
-      const unfinished = new Set(questionStates.filter(isUnfinished).map((q) => q.questionId));
-      await enqueue(sessionId, questions.filter((q) => unfinished.has(q.questionId)));
-      await refresh(sessionId);
-    }, false);
-  }, [enqueue, guard, questionStates, questions, refresh, sessionId]);
 
   /** Clear the AI's grades on these questions that nobody changed since. */
   const revertAnswers = useCallback(
@@ -299,12 +246,12 @@ export function useBatchGrading(
 
   const revertQuestion = useCallback(
     async (questionId: string): Promise<string[]> =>
-      (await guard(async () => {
+      guard(async () => {
         if (!sessionId) return [];
         const reverted = await revertAnswers(sessionId, new Set([questionId]));
         await reloadAnswers();
         return reverted;
-      }, true)) ?? [],
+      }),
     [guard, reloadAnswers, revertAnswers, sessionId],
   );
 
@@ -321,7 +268,7 @@ export function useBatchGrading(
         const reloaded = selectBatchQuestions(await reloadAnswers());
         await enqueue(sessionId, reloaded.filter((q) => ids.has(q.questionId)), modelId, note);
         await refresh(sessionId);
-      }, true);
+      });
     },
     [enqueue, guard, questions, refresh, reloadAnswers, revertAnswers, sessionId],
   );
@@ -338,14 +285,9 @@ export function useBatchGrading(
     sessionId,
     questions: questionStates,
     units: currentSnapshot.units,
-    overall,
-    canStart: !sessionId && !resultsPublished && overall.ungradedTotal > 0,
-    busy,
     start,
     startQuestion,
     aiWrittenAnswerIds,
-    stop,
-    resume,
     revertQuestion,
     regradeQuestion,
     loadQuestionFiles,

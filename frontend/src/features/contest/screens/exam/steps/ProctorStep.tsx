@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Renew, Scan } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import { useParams, useSearchParams } from "react-router-dom";
 import type { ContestParticipant } from "@/core/entities/contest.entity";
 import ParticipantQrScanButton from "@/features/contest/components/participants/ParticipantQrScanButton";
-import { useAdminPanelRefresh, useContestAdmin } from "@/features/contest/contexts";
+import { useContestAdmin } from "@/features/contest/contexts";
 import { isContestInExamWindow } from "@/features/contest/domain/examWindow";
 import {
   getParticipantDisplayName,
@@ -57,7 +57,6 @@ export default function ProctorStep({ contestId, contest }: AdminPanelProps) {
     isRefreshing,
     refreshAdminData,
   } = useContestAdmin();
-  const { registerPanelRefresh } = useAdminPanelRefresh();
   const requestStep = useRequestExamStep();
   const showStudent = useOpenStudent();
   const openStudent = (id: string, order: readonly string[]) => showStudent?.(id, order);
@@ -71,15 +70,6 @@ export default function ProctorStep({ contestId, contest }: AdminPanelProps) {
     const intervalId = window.setInterval(() => setNowMs(Date.now()), NOW_TICK_MS);
     return () => window.clearInterval(intervalId);
   }, []);
-
-  const refreshPanel = useCallback(async () => {
-    await refreshAdminData();
-  }, [refreshAdminData]);
-
-  useEffect(
-    () => registerPanelRefresh("participants", refreshPanel),
-    [refreshPanel, registerPanelRefresh],
-  );
 
   // Migrate legacy ?user=<id> deep links into global StudentDrawer ?student=<id>.
   const legacyUserId = searchParams.get("user");
@@ -142,7 +132,7 @@ export default function ProctorStep({ contestId, contest }: AdminPanelProps) {
         overview={overview}
         inExamWindow={inExamWindow}
         isRefreshing={isRefreshing}
-        onRefresh={refreshPanel}
+        onRefresh={refreshAdminData}
         onOpenAnswers={openStudent}
       />
     );
@@ -234,7 +224,7 @@ export default function ProctorStep({ contestId, contest }: AdminPanelProps) {
           )}
           <ToolbarDivider />
           <ToolbarSegment square aria-label={t("adminLayout.header.refresh", "重新整理")} title={t("adminLayout.header.refresh", "重新整理")}
-            disabled={isRefreshing} onClick={() => void refreshPanel()}>
+            disabled={isRefreshing} onClick={() => void refreshAdminData()}>
             <Renew size={16} aria-hidden="true" />
           </ToolbarSegment>
           {primaryAction && (

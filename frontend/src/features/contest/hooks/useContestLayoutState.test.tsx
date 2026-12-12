@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { useContestLayoutState } from "./useContestLayoutState";
-import { getContest } from "@/infrastructure/api/repositories";
+import { getContest, getContestStandings } from "@/infrastructure/api/repositories";
 import type { ContestDetail } from "@/core/entities/contest.entity";
 
 const route = vi.hoisted(() => ({ contestId: "a", pathname: "/classrooms/c/contest/a", navigate: vi.fn() }));
@@ -47,4 +47,21 @@ it("ignores the previous route's late failure", async () => {
   await act(async () => reject(new Error("old request")));
   expect(result.current.contestError).toBeNull();
   expect(route.navigate).not.toHaveBeenCalled();
+});
+
+it("loads standings only for the coding solver", async () => {
+  route.pathname += "/solve";
+  vi.mocked(getContest).mockResolvedValueOnce({ ...contest, contestType: "paper_exam" });
+  const { result, rerender } = renderHook(useContestLayoutState);
+  await waitFor(() => expect(result.current.contest?.contestType).toBe("paper_exam"));
+  expect(getContestStandings).not.toHaveBeenCalled();
+
+  const standings = { contestId: "b", contestName: "Coding", problems: [], rows: [] };
+  vi.mocked(getContestStandings).mockResolvedValueOnce(standings);
+  vi.mocked(getContest).mockResolvedValueOnce({ ...contest, id: "b", contestType: "coding" });
+  route.contestId = "b";
+  route.pathname = "/classrooms/c/contest/b/solve";
+  rerender();
+  await waitFor(() => expect(result.current.scoreboardData).toEqual(standings));
+  expect(getContestStandings).toHaveBeenCalledWith("b");
 });

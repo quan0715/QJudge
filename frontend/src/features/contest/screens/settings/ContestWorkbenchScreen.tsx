@@ -1,12 +1,6 @@
-import { lazy, Suspense, useCallback, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useCallback, useRef } from "react";
 import { Navigate, useLocation, useSearchParams } from "react-router-dom";
 import type { AdminPanelProps } from "@/features/contest/modules/types";
-import { WorkbenchRailHeader } from "./workbench/WorkbenchRailHeader";
-import {
-  canGrade,
-  resolveWorkbenchMode,
-  type WorkbenchMode,
-} from "./workbench/workbenchMode";
 import { useExamBeforeLeave } from "../exam/ExamWorkspaceSlots";
 
 const WorkbenchEditScreen = lazy(
@@ -18,79 +12,37 @@ const CodingTestEditorLayout = lazy(
 const ContestGradingWorkbenchScreen = lazy(
   () => import("./ContestGradingWorkbenchScreen"),
 );
-export default function ContestWorkbenchScreen(props: AdminPanelProps & { workspaceMode?: WorkbenchMode; gradeAction?: ReactNode }) {
+export default function ContestWorkbenchScreen(props: AdminPanelProps & { workspaceMode: "edit" | "grade" }) {
   const location = useLocation();
-  const [params, setParams] = useSearchParams();
+  const [params] = useSearchParams();
   const beforeLeave = useRef<(() => Promise<void>) | null>(null);
-  const [modeAttempt, setModeAttempt] = useState(0);
   const registerBeforeLeave = useCallback((flush: (() => Promise<void>) | null) => {
     beforeLeave.current = flush;
   }, []);
   const flush = useCallback(async () => { await beforeLeave.current?.(); }, []);
-  useExamBeforeLeave(props.workspaceMode ? flush : undefined);
+  useExamBeforeLeave(flush);
   if (!props.contest) return null;
   const coding = props.contest.contestType === "coding";
-  const mode = props.workspaceMode ?? (coding ? "edit" : resolveWorkbenchMode(params, props.contest));
-  if (props.workspaceMode && params.get("workbench_mode") !== mode) {
+  const mode = props.workspaceMode;
+  if (params.get("workbench_mode") !== mode) {
     const query = new URLSearchParams(params);
     query.set("workbench_mode", mode);
     return <Navigate replace to={{ pathname: location.pathname, search: query.toString(), hash: location.hash }} />;
   }
-  const changeMode = async (next: WorkbenchMode) => {
-    if (next === mode) return;
-    try {
-      if (mode === "edit") await beforeLeave.current?.();
-    } catch {
-      // Keep the editor and its failed or invalid draft mounted.
-      setModeAttempt((attempt) => attempt + 1);
-      return;
-    }
-    setParams((prev) => {
-      const query = new URLSearchParams(prev);
-      query.set("workbench_mode", next);
-      if (next === "edit") {
-        query.delete("grading_question");
-        query.delete("grading_student");
-      }
-      return query;
-    });
-  };
-  const header = props.workspaceMode ? null : (
-    <WorkbenchRailHeader
-      key={modeAttempt}
-      mode={mode}
-      editOnly={coding}
-      gradeDisabled={!canGrade(props.contest)}
-      onModeChange={changeMode}
-      onPreview={props.onPreview}
-      onExport={props.onExport}
-    />
-  );
-  if (coding) return (
-    <Suspense fallback={header}>
-      <CodingTestEditorLayout key={props.contestId} contestId={props.contestId} contest={props.contest} header={header} workspace={Boolean(props.workspaceMode)} registerBeforeLeave={registerBeforeLeave} />
-    </Suspense>
-  );
-  return mode === "grade" ? (
-    <Suspense fallback={header}>
-      <ContestGradingWorkbenchScreen
-        header={header}
-        workspace={Boolean(props.workspaceMode)}
-        gradeAction={props.gradeAction}
-        onPreview={props.onPreview}
-        onExport={props.onExport}
-        registerBeforeLeave={registerBeforeLeave}
-      />
-    </Suspense>
-  ) : (
-    <Suspense fallback={header}>
-      <WorkbenchEditScreen
-        key={props.contestId}
-        header={header}
-        workspace={Boolean(props.workspaceMode)}
-        onPreview={props.onPreview}
-        registerBeforeLeave={registerBeforeLeave}
-      />
+  return (
+    <Suspense fallback={null}>
+      {coding ? (
+        <CodingTestEditorLayout
+          key={props.contestId}
+          contestId={props.contestId}
+          contest={props.contest}
+          registerBeforeLeave={registerBeforeLeave}
+        />
+      ) : mode === "grade" ? (
+        <ContestGradingWorkbenchScreen registerBeforeLeave={registerBeforeLeave} />
+      ) : (
+        <WorkbenchEditScreen key={props.contestId} registerBeforeLeave={registerBeforeLeave} />
+      )}
     </Suspense>
   );
 }

@@ -8,6 +8,7 @@ import {
   IndexedDbIntegrityOutbox,
   type IndexedDbIntegrityOutboxOptions,
 } from "./indexedDbIntegrityOutbox";
+import { toWireBatch } from "@/infrastructure/mappers/examIntegrity.mapper";
 import { OpfsEvidenceStore } from "./opfsEvidenceStore";
 import { integrityDatabaseName } from "./integrityDatabaseName";
 
@@ -265,6 +266,29 @@ afterEach(async () => {
 });
 
 describe("IndexedDbIntegrityOutbox", () => {
+  it("fits the exact UTF-8 wire size across a sequence digit boundary", async () => {
+    const seed = async () => {
+      const box = await openTestOutbox({ attemptId: "byte-limit", nextSequence: 9 });
+      for (let index = 0; index < 2; index += 1) {
+        await box.append({
+          ...baseSignal("health_snapshot", 1000), payload: { text: '考試🧪"' },
+          evidenceDescriptors: [evidenceDescriptor()],
+        });
+      }
+      return box;
+    };
+    const reference = await seed();
+    const batch = await reference.claimBatch({ maxRecords: 2, maxBytes: 1048576 });
+    const bytes = new TextEncoder().encode(JSON.stringify(toWireBatch(batch!))).length;
+    for (const [maxBytes, expected] of [[bytes, 10], [bytes - 1, 9]]) {
+      const box = await seed();
+      const selected = await box.claimBatch({ maxRecords: 2, maxBytes });
+      expect(selected?.lastSeq).toBe(expected);
+      await box.close();
+    }
+    await reference.close();
+  });
+
   it("allocates sequence and persists before returning", async () => {
     const outbox = await openTestOutbox();
     const first = await outbox.append(baseSignal("exam_entered", 1_000));

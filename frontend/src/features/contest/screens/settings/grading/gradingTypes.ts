@@ -6,14 +6,10 @@ import type {
   ExamQuestionType,
   OpenAnswerDocument,
 } from "@/core/entities/contest.entity";
-import type { SubmissionStatus } from "@/core/entities/submission.entity";
-import i18n from "i18next";
 
 /** Whether a question type requires manual grading. */
 export const isSubjectiveType = (t: ExamQuestionType): boolean =>
   t === "short_answer" || t === "essay";
-
-export { QUESTION_TYPE_LABELS as questionTypeLabel } from "@/features/contest/constants/examLabels";
 
 /** A single student answer row used across all tabs. */
 export interface GradingAnswerRow {
@@ -50,13 +46,6 @@ export interface GradingAnswerRow {
   referenceAnswerDocument?: OpenAnswerDocument | null;
   /** True if this is a placeholder row for a student who didn't submit. */
   isAbsent?: boolean;
-  /** Coding contest: latest submission summary for this student/problem. */
-  latestSubmissionId?: string | null;
-  latestSubmissionStatus?: SubmissionStatus | null;
-  latestSubmissionLanguage?: string | null;
-  latestSubmissionCreatedAt?: string | null;
-  latestSubmissionExecTime?: number | null;
-  latestSubmissionMemoryUsage?: number | null;
 }
 
 /** Per-question progress stats. */
@@ -83,25 +72,3 @@ export interface QuestionProgress {
   /** Score policy: normal | excluded | full_marks | redistribute */
   scorePolicy?: ExamQuestionScorePolicy;
 }
-
-/** Global stats for the overview. */
-export interface GlobalStats {
-  totalStudents: number;
-  totalParticipants: number;
-  totalQuestions: number;
-  totalAnswers: number;
-  gradedAnswers: number;
-  ungradedAnswers: number;
-  /** Only counting subjective questions */
-  subjectiveTotal: number;
-  subjectiveGraded: number;
-}
-
-/** Filter state for answer tables. */
-export type GradingFilter = "all" | "ungraded" | "graded";
-
-export const gradingFilterOptions: { id: GradingFilter; label: string }[] = [
-  { id: "all", get label() { return i18n.t("contest:grading.all", "全部"); } },
-  { id: "ungraded", get label() { return i18n.t("contest:grading.ungraded", "未批改"); } },
-  { id: "graded", get label() { return i18n.t("contest:grading.published", "已發布"); } },
-];

@@ -4,23 +4,6 @@
 /* Page layout */
 .root {
   display: grid;
-  grid-template-columns: 16rem minmax(0, 1fr);
-  height: 100%;
-  min-height: 0;
-  overflow: hidden;
-  background: var(--cds-background);
-}
-.main {
-  display: flex;
-  flex-direction: column;
-  gap: layout.$spacing-05;
-  min-width: 0;
-  padding: layout.$spacing-06 layout.$spacing-06 layout.$spacing-09;
-  overflow-y: auto;
-}
-// The column scrolls; its children keep their natural height instead of shrinking.
-.main > * {
-  flex-shrink: 0;
 }
 .empty {
   display: flex;
@@ -33,28 +16,6 @@
   @include type.type-style("label-01");
   margin: 0;
   color: var(--cds-text-secondary);
-}
-.header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: layout.$spacing-04;
-}
-.header h1 {
-  @include type.type-style("heading-04");
-  display: flex;
-  flex: 1 1 20rem;
-  gap: layout.$spacing-05;
-  min-width: 0;
-  margin: 0;
-  white-space: nowrap;
-}
-// Long prompts stay on one line; the full question opens from the Document button.
-.headerTitle {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 .headerActions {
   display: flex;
@@ -76,31 +37,6 @@
 }
 
 /* Statistics */
-.stats {
-  display: flex;
-  flex-wrap: wrap;
-  gap: layout.$spacing-09;
-  padding: layout.$spacing-05 0;
-  border-top: 1px solid var(--cds-border-subtle);
-  border-bottom: 1px solid var(--cds-border-subtle);
-}
-.stat {
-  display: flex;
-  flex-direction: column;
-  gap: layout.$spacing-01;
-}
-.statLabel {
-  @include type.type-style("label-01");
-  color: var(--cds-text-secondary);
-}
-.statValue {
-  @include type.type-style("heading-03");
-  font-variant-numeric: tabular-nums;
-}
-.statMax {
-  @include type.type-style("body-compact-01");
-  color: var(--cds-text-secondary);
-}
 
 /* Filters and list */
 .filters {
@@ -138,23 +74,10 @@
   color: var(--cds-text-secondary);
   font-weight: 400;
 }
-.questionContext {
-  display: flex;
-  flex-direction: column;
-  gap: layout.$spacing-06;
-}
-.questionContext h3 {
-  @include type.type-style("heading-compact-02");
-  margin: 0 0 layout.$spacing-03;
-}
 
 @media (max-width: 47.99rem) {
   .root {
-    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr);
-  }
-  .main {
-    padding: layout.$spacing-05;
   }
   .listHead {
     display: none;
@@ -315,10 +238,6 @@
   .aiShimmer {
     animation: none;
   }
-}
-.suggestionTag {
-  color: var(--cds-tag-color-purple);
-  border-color: var(--cds-tag-color-purple);
 }
 .rowDetail {
   display: flex;
@@ -524,82 +443,6 @@
   background: var(--qj-danger-soft);
 }
 
-/* Question rail */
-.rail {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  background: var(--cds-layer-01);
-  border-right: 1px solid var(--cds-border-subtle);
-}
-.railHeader {
-  display: flex;
-  flex-direction: column;
-  gap: layout.$spacing-04;
-  padding: layout.$spacing-05;
-  border-bottom: 1px solid var(--cds-border-subtle);
-}
-.railHeader h2 {
-  @include type.type-style("heading-compact-02");
-  margin: 0;
-}
-.railHeader > button {
-  max-width: none;
-}
-.railRunning {
-  display: flex;
-  flex-direction: column;
-  gap: layout.$spacing-02;
-}
-.railTodos {
-  max-height: 12rem;
-  overflow-y: auto;
-}
-.railRunningLine {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  @include type.type-style("body-compact-01");
-  color: var(--cds-support-info);
-}
-.railList {
-  flex: 1;
-  overflow-y: auto;
-}
-.railProgress {
-  color: var(--cds-text-secondary);
-  font-variant-numeric: tabular-nums;
-  font-weight: 400;
-}
-.railStatus_running {
-  color: var(--cds-support-info);
-  font-weight: 400;
-}
-.railStatus_queued {
-  color: var(--cds-text-secondary);
-  font-weight: 400;
-}
-.railStatus_failed {
-  color: var(--cds-support-error);
-  font-weight: 400;
-}
-.railDropdown {
-  display: none;
-  padding: 0 layout.$spacing-05 layout.$spacing-05;
-}
-@media (max-width: 47.99rem) {
-  .rail {
-    border-right: 0;
-    border-bottom: 1px solid var(--cds-border-subtle);
-  }
-  .railList {
-    display: none;
-  }
-  .railDropdown {
-    display: block;
-  }
-}
-
 /* AI modal */
 .aiModalBody {
   display: flex;
@@ -620,39 +463,6 @@
     grid-column: 1 / -1;
     grid-row: 2;
   }
-}
-
-.railAppeals {
-  display: flex;
-  flex: 0 1 44%;
-  flex-direction: column;
-  min-height: 0;
-  border-top: 1px solid var(--qj-border);
-}
-
-.railSectionHead {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 10px 16px;
-  border-bottom: 1px solid var(--qj-border);
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--qj-text-secondary);
-}
-
-.railSectionCount {
-  font-family: var(--qj-font-numeral);
-  font-variant-numeric: tabular-nums;
-  color: var(--qj-text-muted);
-}
-
-.railAppealsBody {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
 }
 
 .noticeBar {
@@ -688,38 +498,6 @@
   display: flex;
   min-width: 0;
   overflow: hidden;
-}
-
-.railFooter {
-  padding: layout.$spacing-05;
-  border-top: 1px solid var(--cds-border-subtle);
-}
-
-.railLabel {
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-.railRing {
-  display: inline-flex;
-  width: 1.5rem;
-  height: 1.5rem;
-  flex-shrink: 0;
-}
-.railRingTrack,
-.railRingValue {
-  fill: none;
-  stroke-width: 3;
-}
-.railRingTrack { stroke: var(--cds-border-subtle); }
-.railRingValue {
-  stroke: var(--cds-interactive);
-  stroke-linecap: round;
-  transform: rotate(-90deg);
-  transform-origin: 50% 50%;
-  transition: stroke-dashoffset 1.2s ease;
-}
-@media (prefers-reduced-motion: reduce) {
-  .railRingValue { transition: none; }
 }
 
 .root[data-workspace] {

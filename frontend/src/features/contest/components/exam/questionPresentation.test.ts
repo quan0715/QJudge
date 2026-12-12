@@ -45,13 +45,10 @@ describe("buildQuestionPresentationById", () => {
       { kind: "flat", item: flat },
     ];
 
-    const single = buildQuestionPresentationById(sections, "single");
-    const all = buildQuestionPresentationById(sections, "all");
+    const presentation = buildQuestionPresentationById(sections);
 
-    expect(single.get(first.id)).toEqual({ group, showGroupStem: true });
-    expect(single.get(second.id)).toEqual({ group, showGroupStem: true });
-    expect(all.get(first.id)).toEqual({ group, showGroupStem: true });
-    expect(all.get(second.id)).toEqual({ group, showGroupStem: false });
-    expect(all.get(flat.id)).toEqual({ group: undefined, showGroupStem: false });
+    expect(presentation.get(flat.id)).toEqual({ group: undefined, showGroupStem: false });
+    expect(presentation.get(first.id)).toEqual({ group, showGroupStem: true });
+    expect(presentation.get(second.id)).toEqual({ group, showGroupStem: true });
   });
 });

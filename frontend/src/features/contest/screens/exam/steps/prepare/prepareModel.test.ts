@@ -7,9 +7,9 @@ import {
   buildPaperTiles,
   buildPrepareReadiness,
   canUnpublish,
+  getPublishChecks,
   issueQuestions,
   plainPromptPreview,
-  startCountdown,
   buildPrepareStage,
   formatStartLine,
   parsePrepareTab,
@@ -184,13 +184,6 @@ describe("prepare path model", () => {
     ]);
   });
 
-  it("startCountdown splits the time left into days, hours and minutes", () => {
-    const now = Date.parse("2026-05-01T00:00:00.000Z");
-    expect(startCountdown("2026-05-03T03:05:00.000Z", now)).toEqual({ days: 2, hours: 3, minutes: 5 });
-    expect(startCountdown("2026-04-30T00:00:00.000Z", now)).toBeNull();
-    expect(startCountdown("not a date", now)).toBeNull();
-  });
-
   it("canUnpublish only before a published exam starts", () => {
     const now = Date.parse("2026-05-01T00:00:00.000Z");
     expect(canUnpublish("published", "2026-05-02T00:00:00.000Z", now)).toBe(true);
@@ -247,5 +240,21 @@ describe("start line", () => {
     const start = new Date(2026, 11, 16, 15, 58).toISOString();
     expect(formatStartLine(start, "zh-TW")).toBe("12/16（週三）15:58");
     expect(formatStartLine("", "zh-TW")).toBe("");
+  });
+});
+
+describe("publish confirmation checks", () => {
+  const start = "2026-12-12T00:00:00.000Z";
+  const end = "2026-12-12T00:00:00.001Z";
+  const paper = { contestType: "paper_exam" as const, examQuestionsCount: 2, problems: [] };
+  it("accepts a positive window and rejects a missing, equal or reversed endpoint", () => {
+    expect(getPublishChecks(paper, start, end)).toEqual({ validSchedule: true, hasQuestions: true });
+    for (const [from, to] of [["", end], [start, ""], [start, start], [end, start]]) {
+      expect(getPublishChecks(paper, from, to).validSchedule).toBe(false);
+    }
+  });
+  it("uses the coding problem list for a coding exam and the paper count for a paper exam", () => {
+    expect(getPublishChecks({ ...paper, contestType: "coding" }, start, end).hasQuestions).toBe(false);
+    expect(getPublishChecks({ ...paper, examQuestionsCount: 0 }, start, end).hasQuestions).toBe(false);
   });
 });

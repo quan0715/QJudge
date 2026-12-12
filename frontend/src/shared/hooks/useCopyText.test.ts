@@ -49,6 +49,15 @@ describe("useCopyText", () => {
     expect(result.current.isCopied).toBe(false);
   });
 
+  it("clears the feedback timer when its owner unmounts", async () => {
+    vi.mocked(navigator.clipboard.writeText).mockResolvedValue(undefined);
+    const { result, unmount } = renderHook(() => useCopyText());
+    await act(async () => { await result.current.copy("text"); });
+    expect(vi.getTimerCount()).toBe(1);
+    unmount();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
   it("should use custom timeout", async () => {
     vi.mocked(navigator.clipboard.writeText).mockResolvedValue(undefined);
 

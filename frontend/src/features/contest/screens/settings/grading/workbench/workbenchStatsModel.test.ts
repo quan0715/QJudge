@@ -24,19 +24,9 @@ const choice = (selected: unknown, over: Partial<GradingAnswerRow> = {}): Gradin
   }) as GradingAnswerRow;
 
 describe("workbenchStatsModel", () => {
-  it("averages only graded rows", () => {
-    expect(computeQuestionStats([row(10), row(14), row(null)], 17)).toEqual({
-      average: 12,
-      rate: 12 / 17,
-      graded: 2,
-      total: 3,
-    });
-  });
-
-  it("empty stats are null", () => {
-    const stats = computeQuestionStats([row(null)], 17);
-    expect(stats.average).toBeNull();
-    expect(stats.rate).toBeNull();
+  it("counts zero as graded and leaves pending grades out", () => {
+    expect(computeQuestionStats([row(0), row(14), row(null)])).toEqual({ graded: 2, total: 3 });
+    expect(computeQuestionStats([])).toEqual({ graded: 0, total: 0 });
   });
 
   it("counts single choice with correct flag", () => {

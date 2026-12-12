@@ -27,7 +27,7 @@ export function Fixture() {
     <Theme theme={theme}>
       <div style={{ display: "grid", gridTemplateColumns: "18rem 1fr", height: "100dvh" }}>
         <WorkbenchEditRail
-          header={<h2>合成考卷</h2>}
+          title="合成考卷"
           rows={buildEditRailRows(paper, [], i18n.getFixedT("zh-TW", "contest"))}
           activeKey={activeKey}
           locked={params.has("locked")}

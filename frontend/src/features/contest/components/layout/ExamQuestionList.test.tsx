@@ -27,3 +27,24 @@ it("labels grouped questions and selects by index in both widths", () => {
   fireEvent.click(screen.getByRole("button", { name: "Q2(b)，未作答，已標記" }));
   expect(onSelect).toHaveBeenLastCalledWith(2);
 });
+
+it("keeps the summary without showing a fenced code block", () => {
+  const item = question("a", 1);
+  if (item.kind === "question") item.data.prompt = "Consider **this code**:\n\n```cpp\nint secret = 1;\n```";
+  const { container } = render(<ExamQuestionList items={[item]} activeIndex={0} collapsed={false} answeredIds={new Set()} onSelect={vi.fn()} />);
+  expect(container).toHaveTextContent("Consider this code:");
+  expect(container).not.toHaveTextContent("int secret");
+  expect(container.querySelector("pre")).toBeNull();
+});
+
+it("selects expanded group children by their original index", () => {
+  const onSelect = vi.fn();
+  const group = ["a", "b", "c"].map((id, index) => {
+    const item = question(id, index, "g");
+    if (item.kind === "question") item.data.expandQuestionNumbers = true;
+    return item;
+  });
+  render(<ExamQuestionList items={group} activeIndex={0} collapsed={false} answeredIds={new Set()} onSelect={onSelect} />);
+  fireEvent.click(screen.getByText("3"));
+  expect(onSelect).toHaveBeenCalledWith(2);
+});

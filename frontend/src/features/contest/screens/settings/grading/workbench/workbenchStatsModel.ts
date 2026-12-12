@@ -6,23 +6,8 @@ export const compactScore = (value: number) => String(roundScore(value));
 import { correctOptionIndexes, selectedOptionIndexes } from "../objectiveRegrade";
 import type { WorkbenchStudentRow } from "./workbenchRowModel";
 
-export interface QuestionStats {
-  average: number | null;
-  /** average / maxScore, as a 0–1 ratio. */
-  rate: number | null;
-  graded: number;
-  total: number;
-}
-
-export function computeQuestionStats(rows: readonly WorkbenchStudentRow[], maxScore: number): QuestionStats {
-  const totals = rows.flatMap((row) => (row.total === null ? [] : [row.total]));
-  const average = totals.length ? totals.reduce((sum, value) => sum + value, 0) / totals.length : null;
-  return {
-    average,
-    rate: average === null || maxScore === 0 ? null : average / maxScore,
-    graded: totals.length,
-    total: rows.length,
-  };
+export function computeQuestionStats(rows: readonly WorkbenchStudentRow[]) {
+  return { graded: rows.filter((row) => row.total !== null).length, total: rows.length };
 }
 
 export interface OptionCount {

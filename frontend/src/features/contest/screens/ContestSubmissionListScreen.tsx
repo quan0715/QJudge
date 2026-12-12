@@ -1,3 +1,4 @@
+import { getLanguageLabel } from "@/shared/utils/format";
 import { useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import {
@@ -12,65 +13,37 @@ import {
   Pagination,
   Button,
   Dropdown,
-  Toggle,
   InlineLoading,
   SkeletonText,
-  Column,
-  Grid,
 } from "@carbon/react";
 import { View, Renew } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "@/features/auth/contexts/AuthContext";
 import { SubmissionDetailModal } from "@/features/submissions/components";
 import { SubmissionStatusBadge } from "@/shared/ui/tag";
-import SurfaceSection from "@/shared/layout/SurfaceSection";
-import ContainerCard from "@/shared/layout/ContainerCard";
 import { BlockHeader } from "@/shared/ui/dashboard";
 import { Button as KitButton } from "@/shared/ui/kit";
 import styles from "./ContestSubmissionListScreen.module.scss";
 import { useContest } from "@/features/contest/contexts/ContestContext";
 import { useContestSubmissions } from "@/features/contest/hooks/useContestSubmissions";
 
-export interface ContestSubmissionListScreenProps {
-  maxWidth?: string;
-  embedded?: boolean;
-  statusFilter?: string;
-  problemFilter?: string;
-  onStatusFilterChange?: (value: string) => void;
-  onProblemFilterChange?: (value: string) => void;
-  hideEmbeddedToolbar?: boolean;
-}
-
-const ContestSubmissionListScreen: React.FC<ContestSubmissionListScreenProps> = ({
-  maxWidth,
-  embedded = false,
-  statusFilter: controlledStatusFilter,
-  problemFilter: controlledProblemFilter,
-  onStatusFilterChange,
-  onProblemFilterChange,
-  hideEmbeddedToolbar = false,
-}) => {
+const ContestSubmissionListScreen = () => {
   const { t, i18n } = useTranslation("contest");
   const { t: tc } = useTranslation("common");
   const { contestId } = useParams<{ contestId: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
   // The results step links a student here; the filter lives in the URL so the link can set it.
-  const studentFilter = embedded ? searchParams.get("grading_student") : null;
+  const studentFilter = searchParams.get("grading_student");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
-  const [localStatusFilter, setLocalStatusFilter] = useState<string>("all");
-  const [localProblemFilter, setLocalProblemFilter] = useState<string>("all");
-  const statusFilter = controlledStatusFilter ?? localStatusFilter;
-  const problemFilter = controlledProblemFilter ?? localProblemFilter;
-  // Any filter change -- local or from a parent that controls the filters --
-  // starts from page 1; the old page may not exist under a narrower filter.
+  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [problemFilter, setProblemFilter] = useState<string>("all");
   const [pagedFilters, setPagedFilters] = useState({ statusFilter, problemFilter, studentFilter });
   if (pagedFilters.statusFilter !== statusFilter || pagedFilters.problemFilter !== problemFilter
     || pagedFilters.studentFilter !== studentFilter) {
     setPagedFilters({ statusFilter, problemFilter, studentFilter });
     setPage(1);
   }
-  const [onlyMine, setOnlyMine] = useState(false);
   const { user: currentUser } = useAuth();
   const clearStudentFilter = () => setSearchParams((previous) => {
     const next = new URLSearchParams(previous);
@@ -89,7 +62,7 @@ const ContestSubmissionListScreen: React.FC<ContestSubmissionListScreenProps> = 
     pageSize,
     statusFilter,
     problemFilter,
-    userId: studentFilter ?? (!embedded && onlyMine && currentUser?.id ? currentUser.id : undefined),
+    userId: studentFilter ?? undefined,
   });
 
   const submissions = data?.results || [];
@@ -111,29 +84,8 @@ const ContestSubmissionListScreen: React.FC<ContestSubmissionListScreenProps> = 
     refetch();
   };
 
-  const handleStatusFilterChange = (value: string) => {
-    if (controlledStatusFilter === undefined) setLocalStatusFilter(value);
-    onStatusFilterChange?.(value);
-  };
-
-  const handleProblemFilterChange = (value: string) => {
-    if (controlledProblemFilter === undefined) setLocalProblemFilter(value);
-    onProblemFilterChange?.(value);
-  };
-
   const getStatusBadge = (status: string) => {
     return <SubmissionStatusBadge status={status} size="sm" />;
-  };
-
-  const getLanguageLabel = (lang: string) => {
-    const langMap: Record<string, string> = {
-      cpp: "C++",
-      python: "Python",
-      java: "Java",
-      javascript: "JavaScript",
-      c: "C",
-    };
-    return langMap[lang] || lang;
   };
 
   const formatDate = (dateString: string) => {
@@ -241,7 +193,7 @@ const ContestSubmissionListScreen: React.FC<ContestSubmissionListScreenProps> = 
   const title = showSkeleton
     ? t("submissions.title")
     : t("submissions.titleWithCount", { count: totalItems });
-  const refreshAction = embedded ? (
+  const refreshAction = (
     <Button
       kind="ghost"
       size="md"
@@ -252,24 +204,12 @@ const ContestSubmissionListScreen: React.FC<ContestSubmissionListScreenProps> = 
       onClick={handleRefresh}
       disabled={isFetching}
     />
-  ) : (
-    <Button
-      kind="tertiary"
-      renderIcon={isFetching ? InlineLoading : Renew}
-      onClick={handleRefresh}
-      disabled={isFetching}
-      size="md"
-    >
-      {isFetching
-        ? t("submissions.refreshing")
-        : t("submissions.refresh")}
-    </Button>
   );
   const filters = (
-    <div className={embedded ? styles.filters : styles.sidebarFilters}>
+    <div className={styles.filters}>
       <Dropdown
         id="problem-filter"
-        titleText={embedded ? "" : t("submissions.problemLabel")}
+        titleText=""
         label={t("submissions.selectProblem")}
         items={[
           { id: "all", label: t("submissions.allProblems") },
@@ -295,14 +235,14 @@ const ContestSubmissionListScreen: React.FC<ContestSubmissionListScreenProps> = 
         }
         onChange={({ selectedItem }: { selectedItem?: { id: string; label: string } | null }) => {
           if (selectedItem) {
-            handleProblemFilterChange(selectedItem.id);
+            setProblemFilter(selectedItem.id);
           }
         }}
       />
 
       <Dropdown
         id="status-filter"
-        titleText={embedded ? "" : t("submissions.statusLabel")}
+        titleText=""
         label={t("submissions.selectStatus")}
         items={statusOptions}
         itemToString={(item) => (item ? item.label : "")}
@@ -311,44 +251,16 @@ const ContestSubmissionListScreen: React.FC<ContestSubmissionListScreenProps> = 
         }
         onChange={({ selectedItem }: { selectedItem?: { id: string; label: string } | null }) => {
           if (selectedItem) {
-            handleStatusFilterChange(selectedItem.id);
+            setStatusFilter(selectedItem.id);
           }
         }}
       />
-
-      {!embedded && currentUser && (
-        <div>
-          <div
-            style={{
-              fontSize: "0.75rem",
-              color: "var(--cds-text-secondary)",
-              marginBottom: "0.5rem",
-            }}
-          >
-            {t("submissions.submitter")}
-          </div>
-          <Toggle
-            id="only-mine-toggle"
-            size="sm"
-            labelText=""
-            labelA={t("submissions.all")}
-            labelB={t("submissions.mine")}
-            toggled={onlyMine}
-            onToggle={(checked: boolean) => {
-              setOnlyMine(checked);
-              setPage(1);
-            }}
-          />
-        </div>
-      )}
 
       {studentFilter && (
         <KitButton kind="ghost" size="sm" onClick={clearStudentFilter}>
           {t("submissions.clearStudentFilter")}
         </KitButton>
       )}
-
-      {embedded ? null : refreshAction}
     </div>
   );
   const table = (
@@ -466,29 +378,11 @@ const ContestSubmissionListScreen: React.FC<ContestSubmissionListScreenProps> = 
 
   return (
     <>
-      {embedded ? (
-        <section className={styles.embedded}>
-          <BlockHeader
-            title={title}
-            actions={hideEmbeddedToolbar ? undefined : refreshAction}
-          />
-          {hideEmbeddedToolbar ? null : filters}
-          {table}
-        </section>
-      ) : (
-        <SurfaceSection maxWidth={maxWidth} style={{ minHeight: "100%", flex: 1 }}>
-          <Grid fullWidth style={{ padding: 0 }}>
-            <Column lg={4} md={8} sm={4}>
-              <ContainerCard title={t("submissions.filters")} style={{ marginBottom: "1rem" }}>
-                {filters}
-              </ContainerCard>
-            </Column>
-            <Column lg={12} md={8} sm={4}>
-              <ContainerCard title={title} padding="none">{table}</ContainerCard>
-            </Column>
-          </Grid>
-        </SurfaceSection>
-      )}
+      <section className={styles.embedded}>
+        <BlockHeader title={title} actions={refreshAction} />
+        {filters}
+        {table}
+      </section>
       <SubmissionDetailModal
         submissionId={searchParams.get("submission_id")}
         isOpen={!!searchParams.get("submission_id")}

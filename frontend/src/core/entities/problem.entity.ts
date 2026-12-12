@@ -73,15 +73,6 @@ export interface CodingProblemDetail extends CodingProblem {
 }
 
 // API payload shape for create/update/import (snake_case).
-export interface ProblemUpsertTranslation {
-  language: string;
-  title: string;
-  description: string;
-  input_description: string;
-  output_description: string;
-  hint?: string;
-}
-
 export interface ProblemUpsertTestCase {
   input_data: string;
   output_data: string;

@@ -2,7 +2,7 @@ import type { ComponentType } from "react";
 import { Code } from "@carbon/icons-react";
 import type { ExamQuestionType } from "@/core/entities/contest.entity";
 import type { BankQuestion, QuestionInboxItem } from "@/core/entities/question-bank.entity";
-import { EXAM_QUESTION_TYPE_ICON } from "./examQuestionTypeVisual";
+import { QUESTION_KIND_ICON } from "./questionType";
 
 const EXAM_QUESTION_TYPE_SET = new Set<ExamQuestionType>([
   "single_choice",
@@ -55,7 +55,7 @@ export const getQuestionVisualFromBankQuestion = (
   }
   const questionType = resolveExamQuestionTypeFromBankQuestion(question);
   return {
-    Icon: EXAM_QUESTION_TYPE_ICON[questionType],
+    Icon: QUESTION_KIND_ICON[questionType],
     tone: toneMode === "colored" ? questionType : undefined,
   };
 };
@@ -72,7 +72,7 @@ export const getQuestionVisualFromInboxItem = (
   }
   const questionType = resolveExamQuestionTypeFromRaw(item.questionType) || "essay";
   return {
-    Icon: EXAM_QUESTION_TYPE_ICON[questionType],
+    Icon: QUESTION_KIND_ICON[questionType],
     tone: toneMode === "colored" ? questionType : undefined,
   };
 };

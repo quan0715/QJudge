@@ -70,7 +70,7 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 const base = () => ({
-  header: <h2>工作台</h2>,
+  title: "題目編輯",
   rows: buildEditRailRows(paperFixture(), [], t as TFunction),
   activeKey: "q1",
   issueCount: 2,

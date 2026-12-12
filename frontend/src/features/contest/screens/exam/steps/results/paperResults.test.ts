@@ -108,6 +108,7 @@ describe("buildPaperResults", () => {
     const rows = [row(essay, "1", { text: "later" }, null)];
     const result = buildPaperResults({ questionProgress: [essay], students, answersByQuestion: new Map([["q3", rows]]) }, labels);
     expect(result.questions[0].distribution.map((item) => item.label)).toContain("ungraded");
+    expect(result.questions[0].average).toBeNull();
   });
 
   it("leaves excluded questions without an average", () => {

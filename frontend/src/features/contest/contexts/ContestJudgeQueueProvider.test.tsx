@@ -57,7 +57,6 @@ beforeEach(() => {
   mocks.navigate = navigate;
   mocks.params = { classroomId: "cls1", contestId: "c1" };
   mocks.navigator = {
-    coding: true,
     items: [
       { kind: "coding", data: { id: "cp0", problemId: "p0", label: "A" } },
       { kind: "coding", data: { id: "cp1", problemId: "p1", label: "B" } },
@@ -158,7 +157,7 @@ describe("ContestJudgeQueueProvider", () => {
     await tick();
     const otherExamSelect = vi.fn();
     mocks.params = { classroomId: "cls1", contestId: "c2" };
-    mocks.navigator = { coding: true, items: [{ kind: "coding", data: { id: "cq9", problemId: "p1", label: "A" } }], onSelect: otherExamSelect };
+    mocks.navigator = { items: [{ kind: "coding", data: { id: "cq9", problemId: "p1", label: "A" } }], onSelect: otherExamSelect };
     rerender({ problemId: "p0" });
     fireEvent.click(screen.getByRole("button", { name: "查看" }));
     expect(otherExamSelect).not.toHaveBeenCalled();

@@ -1,0 +1,136 @@
+@mixin cover-links($mobile: false) {
+  .backLink {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    gap: 6px;
+    max-width: 100%;
+    min-width: 0;
+    color: var(--qj-text-muted);
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 18px;
+    text-decoration: none;
+    @if not $mobile {
+      transition: color 150ms;
+    }
+
+    @if $mobile {
+      &:hover,
+      &:active {
+        color: var(--qj-text);
+      }
+    } @else {
+      &:hover {
+        color: var(--qj-text);
+      }
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--qj-focus);
+      outline-offset: 2px;
+    }
+
+    > svg {
+      flex: none;
+    }
+
+    > span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  .titleBlock {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+  }
+}
+
+@mixin quick-action($mobile: false) {
+  .quickAction {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    box-sizing: border-box;
+    width: 100%;
+    height: 44px;
+    margin-top: 4px;
+    padding: 0 14px;
+    border: 1px solid var(--qj-border-strong);
+    border-radius: 0;
+    background: var(--qj-surface);
+    color: var(--qj-text);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+    cursor: pointer;
+    @if not $mobile {
+      transition: background-color 150ms, color 150ms, border-color 150ms;
+    }
+
+    @if $mobile {
+      &:active,
+      &:hover {
+        background: var(--qj-text);
+        color: var(--qj-surface);
+        border-color: var(--qj-text);
+      }
+    } @else {
+      &:hover {
+        background: var(--qj-text);
+        color: var(--qj-surface);
+        border-color: var(--qj-text);
+      }
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--qj-focus);
+      outline-offset: 2px;
+    }
+
+    > span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    > svg {
+      flex: none;
+    }
+  }
+}
+
+@mixin label-and-signal {
+  .label {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Urgent-only quiet tabular status readout; no outer badge box. */
+  .signal {
+    flex: none;
+    margin-inline-start: auto;
+    font-size: 12px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0;
+    white-space: nowrap;
+
+    &[data-tone="focus"] {
+      color: var(--qj-focus);
+    }
+
+    &[data-tone="warning"] {
+      color: var(--qj-warning);
+    }
+  }
+}
