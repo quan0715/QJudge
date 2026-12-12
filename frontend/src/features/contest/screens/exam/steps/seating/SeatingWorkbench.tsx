@@ -1,17 +1,22 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ColumnInsert, Save, Screen, FitToScreen, Floorplan, Road, Rotate, RowInsert, Shuffle, Undo, ZoomIn } from "@carbon/icons-react";
+import { ColumnInsert, Save, Screen, FitToScreen, Cursor_1, Grid, Road, Rotate, RowInsert, Shuffle, Undo, ZoomIn } from "@carbon/icons-react";
 import type { SeatGrid, SeatPlan } from "@/core/entities/seatPlan.entity";
 import { useContestAdmin } from "@/features/contest/contexts";
 import { getParticipantDisplayName, needsAttention } from "@/features/contest/domain/participantRoster";
 import { getSeatPlan, saveSeatPlan } from "@/infrastructure/api/repositories";
-import { Button, Select, StatusIndicator, PanelBar, PanelBarTitle, PanelBarMeta, ToolbarDivider, ToolbarSearch, ToolbarSegment, ToolbarSpacer } from "@/shared/ui/kit";
+import { Button, Select, StatusIndicator, PanelBar, PanelBarTitle, PanelBarMeta, ToolbarDivider, ToolbarSearch, ToolbarSegment } from "@/shared/ui/kit";
 import { ExamHeaderActions, useExamBeforeLeave, useOpenStudent } from "../../ExamWorkspaceSlots";
-import { applyLayout, assignSeat, changeLane, fillVacancies, layouts, moveStudent, type LaneAxis } from "./seatGrid";
+import { applyLayout, assignSeat, changeLane, fillVacancies, layouts, moveStudent, paintArea, seatArea, type LaneAxis, type RoomTool } from "./seatGrid";
 import ClassroomScene from "./ClassroomScene";
 import { roomState, roomTones } from "./roomState";
 import styles from "./SeatingWorkbench.module.scss";
 
+const tools = [
+  { tool: "pick", label: "pick", Icon: Cursor_1 },
+  { tool: "desks", label: "drawSeats", Icon: Grid },
+  { tool: "aisle", label: "markAisles", Icon: Road },
+] as const;
 const sampleGrid = Array.from({ length: 4 }, () => Array(6).fill(""));
 const presets = layouts.map(layout => ({ layout, sample: applyLayout(sampleGrid, layout)! }));
 
@@ -24,7 +29,7 @@ export default function SeatingWorkbench({ contestId, editing, projectionPath }:
   const history = useRef<SeatGrid[]>([]);
   const [revision, reload] = useState(0);
   const [error, setError] = useState<"loadError" | "saveError" | "conflict" | "">("");
-  const [markAisles, setMarkAisles] = useState(false);
+  const [tool, setTool] = useState<RoomTool>("pick");
   const [reverse, setReverse] = useState(false);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<ReturnType<typeof roomState> | "alert" | "all">("all");
@@ -131,7 +136,10 @@ export default function SeatingWorkbench({ contestId, editing, projectionPath }:
       return;
     }
     select([r, c]);
-    if (markAisles) changeGrid(assignSeat(grid, r, c, seat === null ? "" : null));
+    if (tool !== "pick") {
+      const cell = { row: r, col: c };
+      changeGrid(paintArea(grid, seatArea(cell, cell), tool));
+    }
   };
   const rowLane = grid?.[row]?.every(cell => cell === null) ?? false;
   const colLane = grid?.every(line => line[col] === null) ?? false;
@@ -188,20 +196,24 @@ export default function SeatingWorkbench({ contestId, editing, projectionPath }:
       <div className={styles.workspace} data-monitor={!editing || undefined}>
         <ClassroomScene grid={grid} roster={byId} selected={[row, col]} editing={editing} fit={fit} busy={busy} onPick={pick}
           reverse={reverse} matches={matches} onMove={move}
-          painting={editing && markAisles && !busy} onStrokeStart={remember} onPaint={(r, c, value) => {
-            select([r, c]);
-            setGrid(current => current && assignSeat(current, r, c, value));
+          tool={editing ? tool : "pick"} onPaint={(area, brush) => {
+            changeGrid(paintArea(grid, area, brush));
+            select([area.top, area.left]);
           }} />
         <aside className={styles.panel}>
           {editing ? <>
             <PanelBar>
               <PanelBarTitle>{t("seating.layout")}</PanelBarTitle>
               <PanelBarMeta>{seatCount} {t("seating.seatUnit")}</PanelBarMeta>
-              <ToolbarSpacer />
-              <ToolbarSegment square aria-label={t("seating.pick")} title={t("seating.pick")} aria-pressed={!markAisles} onClick={() => setMarkAisles(false)}><Floorplan /></ToolbarSegment>
-              <ToolbarSegment square aria-label={t("seating.markAisles")} title={t("seating.markAisles")} aria-pressed={markAisles} onClick={() => setMarkAisles(true)}><Road /></ToolbarSegment>
             </PanelBar>
             <div className={styles.fields}>
+              <div className={styles.brushes} role="group" aria-label={t("seating.layout")}>
+                {tools.map(({ tool: mode, label, Icon }) =>
+                  <Button kind="ghost" key={mode} aria-pressed={tool === mode} disabled={busy}
+                    title={t(mode === "pick" ? "seating.pick" : "seating.brushHint")} onClick={() => setTool(mode)}>
+                    <Icon />{t(`seating.${label}`)}
+                  </Button>)}
+              </div>
               <div className={styles.layouts}>
                 {presets.map(({ layout, sample }) => {
                   const next = applyLayout(grid, layout);
@@ -212,7 +224,7 @@ export default function SeatingWorkbench({ contestId, editing, projectionPath }:
                       if (!next || selected) return;
                       changeGrid(next);
                       select([0, 0]);
-                      setMarkAisles(false);
+                      setTool("pick");
                     }}>
                     <span aria-hidden="true" className={styles.sample} style={{gridTemplateColumns: `repeat(${sample[0].length}, 1fr)`}}>
                       {sample.flat().map((cell, i) => <i key={i} data-path={cell === null || undefined} />)}
@@ -228,26 +240,28 @@ export default function SeatingWorkbench({ contestId, editing, projectionPath }:
                   onChange={v => resize(grid.length, Number(v))} />
               </div>
             </div>
-            <PanelBar>
-              <PanelBarTitle>{t("seating.position", { seat: seatLabel(row, col) })}</PanelBarTitle>
-              <PanelBarMeta>{current === null ? t("seating.path") : ""}</PanelBarMeta>
-            </PanelBar>
-            <div className={styles.fields}>
-              <Select hideLabel label={t("seating.occupant")} disabled={busy} value={current ?? "aisle"}
-                options={[{ value: "aisle", label: t("seating.path") }, { value: "", label: t("seating.empty") },
-                  ...participants.filter(p => !matches || matches.has(String(p.userId)) || String(p.userId) === current)
-                    .map(p => ({ value: String(p.userId), label: getParticipantDisplayName(p) }))]}
-                onChange={value => {
-                  if (value && value !== "aisle") move(value, row, col);
-                  else changeGrid(assignSeat(grid, row, col, value === "aisle" ? null : ""));
-                }} />
-              <div className={styles.lanes}>
-                <Button kind="ghost" disabled={busy || (rowLane ? grid.length === 1 : grid.length >= 40)} onClick={() => setLane("row", rowLane)}>
-                  <RowInsert />{t(rowLane ? "seating.closeRow" : reverse ? "seating.addAbove" : "seating.addRow")}</Button>
-                <Button kind="ghost" disabled={busy || (colLane ? grid[0].length === 1 : grid[0].length >= 40)} onClick={() => setLane("column", colLane)}>
-                  <ColumnInsert />{t(colLane ? "seating.closeColumn" : reverse ? "seating.addLeft" : "seating.addColumn")}</Button>
+            {tool !== "pick" ? <p className={styles.hint}>{t("seating.brushHint")}</p> : <>
+              <PanelBar>
+                <PanelBarTitle>{t("seating.position", { seat: seatLabel(row, col) })}</PanelBarTitle>
+                <PanelBarMeta>{current === null ? t("seating.path") : ""}</PanelBarMeta>
+              </PanelBar>
+              <div className={styles.fields}>
+                <Select hideLabel label={t("seating.occupant")} disabled={busy} value={current ?? "aisle"}
+                  options={[{ value: "aisle", label: t("seating.path") }, { value: "", label: t("seating.empty") },
+                    ...participants.filter(p => !matches || matches.has(String(p.userId)) || String(p.userId) === current)
+                      .map(p => ({ value: String(p.userId), label: getParticipantDisplayName(p) }))]}
+                  onChange={value => {
+                    if (value && value !== "aisle") move(value, row, col);
+                    else changeGrid(assignSeat(grid, row, col, value === "aisle" ? null : ""));
+                  }} />
+                <div className={styles.lanes}>
+                  <Button kind="ghost" disabled={busy || (rowLane ? grid.length === 1 : grid.length >= 40)} onClick={() => setLane("row", rowLane)}>
+                    <RowInsert />{t(rowLane ? "seating.closeRow" : reverse ? "seating.addAbove" : "seating.addRow")}</Button>
+                  <Button kind="ghost" disabled={busy || (colLane ? grid[0].length === 1 : grid[0].length >= 40)} onClick={() => setLane("column", colLane)}>
+                    <ColumnInsert />{t(colLane ? "seating.closeColumn" : reverse ? "seating.addLeft" : "seating.addColumn")}</Button>
+                </div>
               </div>
-            </div>
+            </>}
           </> : <>
             <PanelBar><PanelBarTitle>{t("seating.progress")}</PanelBarTitle><PanelBarMeta>{participants.length}</PanelBarMeta></PanelBar>
             <div className={styles.counts}>
@@ -269,7 +283,7 @@ export default function SeatingWorkbench({ contestId, editing, projectionPath }:
               {waitingList.map(id => {
                 const person = byId.get(id)!;
                 const state = roomState(person);
-                return <Button key={id} kind="ghost" disabled={busy} onClick={() => editing ? move(id, row, col) : openStudent?.(id)}>
+                return <Button key={id} kind="ghost" disabled={busy || (editing && tool !== "pick")} onClick={() => editing ? move(id, row, col) : openStudent?.(id)}>
                   {getParticipantDisplayName(person)}
                   {!editing && <StatusIndicator {...roomTones[state]}>{t(`seating.states.${state}`)}</StatusIndicator>}
                 </Button>;

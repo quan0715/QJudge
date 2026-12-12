@@ -81,3 +81,30 @@ export function moveStudent(grid: SeatGrid, row: number, col: number, student: s
   moved[previous][grid[previous].indexOf(student)] = occupant;
   return moved;
 }
+
+export type RoomTool = "pick" | "desks" | "aisle";
+export type Cell = { row: number; col: number };
+
+export function seatArea(start: Cell, end: Cell) {
+  return {
+    top: Math.min(start.row, end.row), bottom: Math.max(start.row, end.row),
+    left: Math.min(start.col, end.col), right: Math.max(start.col, end.col),
+  };
+}
+
+/** A whole drag is one undo step. Drawing a desk over an occupied one keeps its occupant. */
+export function paintArea(grid: SeatGrid, area: ReturnType<typeof seatArea>, tool: Exclude<RoomTool, "pick">) {
+  const next = grid.slice();
+  let changed = false;
+  for (let r = area.top; r <= area.bottom; r++) {
+    for (let c = area.left; c <= area.right; c++) {
+      const seat = grid[r][c];
+      const value = tool === "aisle" ? null : seat ?? "";
+      if (seat === value) continue;
+      if (next[r] === grid[r]) next[r] = grid[r].slice();
+      next[r][c] = value;
+      changed = true;
+    }
+  }
+  return changed ? next : grid;
+}

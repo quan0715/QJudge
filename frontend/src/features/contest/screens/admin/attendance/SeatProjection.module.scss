@@ -12,23 +12,8 @@
 }
 
 .desk {
-  min-width: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-content: center;
   gap: clamp(1px, calc(var(--desk-height) - 60px), 4px);
-  text-align: center;
-  border: 1px dashed var(--qj-border-strong);
-  border-radius: var(--qj-radius-sm);
-  color: var(--qj-text-secondary);
   padding: 2px;
-
-  &[data-occupied="true"] {
-    background: var(--qj-surface);
-    border: 1px solid var(--qj-border-strong);
-    border-bottom-width: 3px;
-    color: var(--qj-text);
-  }
 
   strong {
     overflow-wrap: anywhere;

@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { applyLayout, assignSeat, changeLane, fillVacancies, moveStudent } from "./seatGrid";
+import { applyLayout, assignSeat, changeLane, fillVacancies, moveStudent, paintArea, seatArea } from "./seatGrid";
 
 it("preserves aisles and manual assignments when capacity is insufficient", () => {
   const grid = [["", null, "a"]];
@@ -43,4 +43,17 @@ it("exchanges occupied seats, including within the same row, without changing un
   expect(moveStudent(grid, 0, 1, "a")).toEqual([["b", "a"], ["", "c"]]);
   expect(moveStudent(grid, 1, 1, "a")).toEqual([["c", "b"], ["", "a"]]);
   expect(grid).toEqual([["a", "b"], ["", "c"]]);
+});
+
+it("paints rectangles in either direction without clearing existing desk assignments", () => {
+  const grid = [["a", null, null], ["b", "c", ""], [null, null, null]];
+  const area = seatArea({ row: 1, col: 2 }, { row: 0, col: 1 });
+  const filled = paintArea(grid, area, "desks");
+  expect(filled).toEqual([["a", "", ""], ["b", "c", ""], [null, null, null]]);
+  expect(filled[1]).toBe(grid[1]);
+  expect(paintArea(filled, area, "desks")).toBe(filled);
+  const cleared = paintArea(filled, area, "aisle");
+  expect(cleared).toEqual([["a", null, null], ["b", null, null], [null, null, null]]);
+  expect(paintArea(cleared, area, "aisle")).toBe(cleared);
+  expect(grid[1][1]).toBe("c");
 });

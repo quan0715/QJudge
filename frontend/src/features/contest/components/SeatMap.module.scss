@@ -5,21 +5,27 @@
   min-width: 0;
   min-height: 0;
   color: var(--qj-text);
-  background: var(--qj-surface-muted);
+  background: var(--qj-surface-selected);
   font-family: var(--qj-font);
   &:focus-visible { outline: 2px solid var(--qj-focus); outline-offset: -2px; }
 }
 
 .floor {
-  --gap: clamp(6px, 1cqw, 14px);
+  --gap: clamp(8px, 1.6cqw, 22px);
   --lane: clamp(18px, 3cqw, 44px);
   --path: clamp(16px, 3cqh, 36px);
-  --padding: clamp(10px, 2.4cqw, 36px);
+  --padding: clamp(12px, 3.2cqw, 40px);
   --available-width: calc((100cqw - 2 * var(--padding) - var(--x-gaps) * var(--gap) - var(--lanes) * var(--lane)) / var(--columns));
   --available-height: calc((100cqh - var(--orientation) - var(--y-gaps) * var(--gap) - var(--paths) * var(--path)) / var(--rows));
   --orientation: 108px;
-  --desk-width: clamp(70px, var(--available-width), 134px);
-  --desk-height: clamp(62px, var(--available-height), 86px);
+  --desk-width: clamp(64px, var(--available-width), 134px);
+  --desk-height: clamp(62px, var(--available-height), 94px);
+  --edge: color-mix(in srgb, var(--qj-warning) 20%, var(--qj-border-strong));
+  --depth: color-mix(in srgb, var(--qj-backdrop) 28%, transparent);
+  position: relative;
+  background: var(--qj-surface-muted);
+  box-shadow: inset 0 0 0 3px var(--qj-border-strong), inset 0 0 0 4px var(--qj-surface), inset 0 3px 12px var(--depth);
+  border-radius: var(--qj-radius-sm);
   flex: none;
   margin: auto;
   padding: var(--qj-space-3) var(--padding);
@@ -29,9 +35,23 @@
   font-variant-numeric: tabular-nums;
 }
 
+// The side walls are interrupted by rows of high windows.
+.floor::before, .floor::after {
+  content: "";
+  position: absolute;
+  top: 12%;
+  bottom: 12%;
+  left: 0;
+  width: 5px;
+  background: repeating-linear-gradient(to bottom, var(--qj-brand-soft) 0 13%, var(--qj-border-strong) 13% 14%, var(--qj-brand-soft) 14% 27%, transparent 27% 36.5%);
+  border-inline: 1px solid var(--qj-text-muted);
+  pointer-events: none;
+}
+.floor::after { left: auto; right: 0; }
+
 .viewport[data-zoom="true"] .floor { --desk-width: 156px; --desk-height: 94px; }
 .viewport[data-projection="true"] .floor {
-  --orientation: 130px;
+  --orientation: 132px;
   --desk-width: clamp(84px, var(--available-width), 210px);
   --desk-height: clamp(62px, var(--available-height), 130px);
   --gap: clamp(8px, 1cqw, 18px);
@@ -48,49 +68,116 @@
   letter-spacing: .06em;
 }
 .board {
-  min-width: 9rem;
-  width: 38%;
-  max-width: 26rem;
-  font-weight: 500;
-  background: var(--qj-surface-selected);
-  border-radius: 2px 2px var(--qj-radius-md) var(--qj-radius-md);
-  border-top: 2px solid var(--qj-text-secondary);
-  color: var(--qj-text);
+  width: clamp(9rem, 44%, 28rem);
+  position: relative;
+  color: var(--qj-on-button);
+  background: color-mix(in srgb, var(--qj-button) 54%, var(--qj-teal));
+  border: 2px solid var(--qj-text-secondary);
+  border-radius: 2px;
+  box-shadow: 0 2px var(--qj-text-muted), 0 4px 6px var(--depth);
+  &::after {
+    content: "";
+    position: absolute;
+    right: 8%;
+    bottom: 0;
+    width: 16px;
+    height: 2px;
+    background: var(--qj-on-button);
+    box-shadow: -20px 0 var(--qj-warning-soft);
+  }
 }
 .rear {
   gap: var(--qj-space-3);
   &::before, &::after { content: ""; width: 36px; height: 1px; background: var(--qj-border-strong); }
 }
 .viewport[data-projection="true"] :is(.board, .rear) { height: 36px; font-size: inherit; }
-.matrix { display: grid; gap: var(--gap); }
+.matrix { position: relative; display: grid; gap: var(--gap); }
 .viewport[data-reverse="true"] {
   .matrix, .matrix > * { transform: rotate(180deg); }
-  .board { border-top: none; border-bottom: 2px solid var(--qj-text-secondary); }
+  .furniture, .tabletop { transform: rotate(180deg); }
+  .board::after { bottom: auto; top: 0; }
 }
-.viewport[data-painting="true"] .matrix { touch-action: none; user-select: none; }
+.viewport[data-painting="true"] .matrix {
+  touch-action: none;
+  user-select: none;
+  cursor: crosshair;
+  -webkit-touch-callout: none;
+}
 
 .viewport[data-compact="true"]:not([data-zoom="true"]) .floor {
-  --gap: 5px;
+  --gap: 6px;
   --padding: 10px;
   --lane: 16px;
   --path: 12px;
-  --orientation: 68px;
+  --orientation: 70px;
   --desk-width: clamp(64px, var(--available-width), 134px);
   --desk-height: clamp(54px, var(--available-height), 86px);
   padding-block: var(--qj-space-2);
   gap: var(--qj-space-1);
 
+  .tabletop { gap: 1px; }
   .board, .rear { height: 22px; font-size: 13px; }
 }
 
 @container (max-width: 560px) {
+  .floor::before, .floor::after { display: none; }
   .floor { padding-block: var(--qj-space-2); gap: var(--qj-space-2); }
   .board, .rear { height: 20px; font-size: 11px; }
   .viewport:not([data-zoom="true"]) .floor {
     --gap: 4px;
     --padding: 6px;
     --lane: 12px;
-    --desk-width: clamp(54px, var(--available-width), 112px);
+    --desk-width: clamp(50px, var(--available-width), 112px);
     --desk-height: 60px;
   }
+}
+
+// The chair tucks under the writing surface. Keep the full footprint clickable.
+.furniture {
+  --chair-height: clamp(10px, calc(var(--desk-height) * .48 - 17px), 30px);
+  --chair: color-mix(in srgb, var(--qj-text-secondary) 84%, var(--qj-border-strong));
+  --top: color-mix(in srgb, var(--qj-warning-soft) 62%, var(--qj-surface));
+  --rim: var(--edge);
+  display: grid;
+  position: relative;
+  min-width: 0;
+  height: 100%;
+  padding-block-end: var(--chair-height);
+  pointer-events: none;
+}
+.chair {
+  position: absolute;
+  bottom: 0;
+  width: min(54%, 70px);
+  height: calc(var(--chair-height) + 4px);
+  justify-self: center;
+  color: var(--chair);
+  filter: drop-shadow(0 2px 1px var(--depth));
+}
+.cushion { fill: color-mix(in srgb, var(--chair) 49%, var(--qj-surface)); }
+.tabletop {
+  display: grid;
+  position: relative;
+  align-content: center;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  text-align: center;
+  background: linear-gradient(170deg, color-mix(in srgb, var(--top), var(--qj-surface) 48%), var(--top));
+  border-radius: 3px 3px var(--qj-radius-sm) var(--qj-radius-sm);
+  box-shadow: inset 0 0 0 1px var(--rim), 0 3px var(--rim), 0 5px 4px var(--depth);
+}
+[data-vacant] .furniture {
+  --chair: var(--qj-text-muted);
+  --top: var(--qj-surface);
+  --rim: var(--qj-border-strong);
+}
+[data-selected] .furniture {
+  --top: var(--qj-brand-soft);
+  --rim: var(--qj-focus);
+  --chair: var(--qj-focus);
+}
+[data-alert] .furniture {
+  --top: color-mix(in srgb, var(--qj-warning) 15%, var(--qj-warning-soft));
+  --rim: var(--qj-warning);
+  --chair: var(--qj-warning);
 }

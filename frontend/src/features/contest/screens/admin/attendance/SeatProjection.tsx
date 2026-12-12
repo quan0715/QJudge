@@ -1,4 +1,4 @@
-import SeatMap from "../../../components/SeatMap";
+import SeatMap, { SchoolDesk } from "../../../components/SeatMap";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/shared/ui/kit";
 import { useTranslation } from "react-i18next";
@@ -25,9 +25,11 @@ export default function SeatProjection({ contestId }: { contestId: string }) {
       {grid.flatMap((row, r) => row.map((seat, c) => {
         const position = `${r + 1}-${c + 1}`;
         return seat === null ? <span key={position} aria-hidden="true" /> :
-          <div className={styles.desk} data-occupied={Boolean(seat)} key={position}>
-            <span className={styles.position}>{position}</span>
-            {seat && <strong>{seat}</strong>}
+          <div key={position} data-vacant={!seat || undefined}>
+            <SchoolDesk className={styles.desk}>
+              <span className={styles.position}>{position}</span>
+              {seat && <strong>{seat}</strong>}
+            </SchoolDesk>
           </div>;
       }))}
     </SeatMap>

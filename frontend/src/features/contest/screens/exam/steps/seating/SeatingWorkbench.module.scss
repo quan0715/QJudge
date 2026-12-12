@@ -92,3 +92,30 @@
   .workspace[data-monitor] { grid-template-rows: minmax(260px, 1fr) minmax(0, auto); }
   .workspace[data-monitor] .panel { max-height: 34vh; padding-block-end: 0; }
 }
+
+.brushes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border: 1px solid var(--qj-border-strong);
+  border-radius: var(--qj-radius-sm);
+  button[data-kind] {
+    height: auto;
+    min-height: 52px;
+    flex-direction: column;
+    gap: var(--qj-space-1);
+    padding: var(--qj-space-1) 0;
+    color: var(--qj-text-secondary);
+    font-size: 12px;
+    border-radius: 0;
+    white-space: normal;
+    text-align: center;
+    &:first-child { border-radius: var(--qj-radius-sm) 0 0 var(--qj-radius-sm); }
+    &:last-child { border-radius: 0 var(--qj-radius-sm) var(--qj-radius-sm) 0; }
+    + button { border-inline-start: 1px solid var(--qj-border); }
+    &[aria-pressed="true"] { background: var(--qj-button); color: var(--qj-on-button); }
+  }
+}
+.hint { color: var(--qj-text-secondary); font-size: 13px; border-top: 1px solid var(--qj-border); }
+@container (max-width: 790px) {
+  .brushes button[data-kind] { flex-direction: row; min-height: 40px; }
+}
