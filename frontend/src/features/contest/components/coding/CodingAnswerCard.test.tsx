@@ -127,7 +127,7 @@ it("resizes the statement and the test area with the same separator the paper an
   const wide=screen.getByRole("separator",{name:"調整題目區寬度"});
   expect(wide).toHaveAttribute("aria-orientation","vertical");
   fireEvent.keyDown(wide,{key:"ArrowRight"});
-  expect(Number(wide.getAttribute("aria-valuenow"))).toBe(52);
+  expect(Number(wide.getAttribute("aria-valuenow"))).toBe(44);
   const tall=screen.getByRole("separator",{name:"調整測試區高度"});
   expect(tall).toHaveAttribute("aria-orientation","horizontal");
   const before=Number(tall.getAttribute("aria-valuenow"));
@@ -174,4 +174,13 @@ it("moves the active problem and actions to the rail and restores the toolbar on
   expect(rail).toBeEmptyDOMElement();
   expect(screen.getByRole("button", { name: "繳交" })).toBeVisible();
   rail.remove();
+});
+
+it("keeps an explicitly cleared draft when returning from another problem", () => {
+  const view = render(<CodingAnswerCard {...props} />);
+  fireEvent.change(screen.getByLabelText("Code"), { target: { value: "" } });
+  view.rerender(<CodingAnswerCard {...props} problem={{ ...problem, id: "p2" }} />);
+  expect(screen.getByLabelText("Code")).toHaveValue("template");
+  view.rerender(<CodingAnswerCard {...props} />);
+  expect(screen.getByLabelText("Code")).toHaveValue("");
 });

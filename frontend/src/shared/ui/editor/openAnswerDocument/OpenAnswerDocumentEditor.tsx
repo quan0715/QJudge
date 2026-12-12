@@ -1,12 +1,12 @@
 import { Add, Undo, Redo, TextAlignLeft, FunctionMath, TextFont, Code } from '@carbon/icons-react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { Button as KitButton, Tooltip } from '@/shared/ui/kit';
+import { AppShellRailGroup, AppShellRailButton, Button as KitButton, Tooltip } from '@/shared/ui/kit';
 import Placeholder from '@tiptap/extension-placeholder';
 import { EditorContent, useEditor } from '@tiptap/react';
 import type { Editor } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { OpenAnswerDocument } from '@/core/entities/contest.entity';
 import { normalizeOpenAnswerDocument } from './openAnswerDocument';
 import { documentToTiptap, tiptapToDocument, MATH_BLOCK_NAME, MATH_INLINE_NAME } from './openAnswerTiptap';
@@ -59,13 +59,18 @@ export function OpenAnswerDocumentEditor({ variant = 'default', toolbarTarget, t
     editable: !readOnly,
     extensions: [
       StarterKit.configure({ heading: false, bulletList: false, orderedList: false, blockquote: false, codeBlock: { enableTabIndentation: true }, horizontalRule: false, bold: false, italic: false, strike: false, code: false, link: false, underline: false }),
-      Placeholder.configure({ placeholder }),
+      Placeholder.configure({
+        placeholder: ({ editor: current }) => {
+          const attrs = current.options.editorProps.attributes;
+          return typeof attrs === "object" ? attrs["data-hint"] ?? "" : "";
+        },
+      }),
       MathInlineExtension.configure({ onEdit: openHelper }),
       MathBlockExtension.configure({ onEdit: openHelper }),
     ],
     content: documentToTiptap(normalized),
     editorProps: {
-      attributes: { class: styles.editorSurface, 'aria-label': ariaLabel, role: 'textbox', 'aria-multiline': 'true' },
+      attributes: { class: styles.editorSurface, 'data-hint': placeholder, 'aria-label': ariaLabel, role: 'textbox', 'aria-multiline': 'true' },
       handleTextInput: (view, from, to, text) => {
         if (text !== '/' || !view.editable || view.composing || view.state.doc.resolve(from).parent.type.spec.code) return false;
         const before = view.state.doc.resolve(from).parent.textBetween(0, view.state.doc.resolve(from).parentOffset);
@@ -87,6 +92,14 @@ export function OpenAnswerDocumentEditor({ variant = 'default', toolbarTarget, t
       editor.commands.setContent(documentToTiptap(normalized), { emitUpdate: false });
     }
   }, [editor, normalized]);
+  useLayoutEffect(() => {
+    if (!editor || editor.isDestroyed) return;
+    const { editorProps } = editor.options;
+    editor.setOptions({ editorProps: { ...editorProps, attributes: {
+      ...editorProps.attributes, "aria-label": ariaLabel, "data-hint": placeholder,
+    } } });
+    editor.view.dispatch(editor.state.tr.setMeta("addToHistory", false));
+  }, [editor, placeholder, ariaLabel]);
   useEffect(() => { editor?.setEditable(!readOnly, false); }, [editor, readOnly]);
   useEffect(() => {
     if (!menu) return;
@@ -145,11 +158,16 @@ export function OpenAnswerDocumentEditor({ variant = 'default', toolbarTarget, t
     { label: t("studentWorkspace.editorTools.undo", "復原"), icon: Undo, run: () => editor?.chain().focus().undo().run() },
     { label: t("studentWorkspace.editorTools.redo", "重做"), icon: Redo, run: () => editor?.chain().focus().redo().run() },
   ];
+  const Toolbar = toolbarTarget ? AppShellRailGroup : "div";
   const toolbar = (
-    <div className={toolbarTarget ? styles.rail : styles.toolbar} data-exam-tour="writing" role="group" aria-label={toolbarTitle ?? "作答工具列"}>
+    <Toolbar className={toolbarTarget ? undefined : styles.toolbar} data-exam-tour="writing" role="group" aria-label={toolbarTitle ?? t("studentWorkspace.editorTools.toolbar", "作答工具列")}>
       {!toolbarTarget && toolbarTitle && <span className={styles.toolbarTitle}>{toolbarTitle}</span>}
-      {tools.map(({ label, icon: Icon, run, expanded }) => (
-        <Tooltip key={label} label={label} side={toolbarTarget ? "left" : "bottom"}>
+      {tools.map(({ label, icon: Icon, run, expanded }) => toolbarTarget ? (
+        <AppShellRailButton key={label} label={label} icon={<Icon size={18} aria-hidden="true" />}
+          aria-expanded={expanded} aria-haspopup={expanded == null ? undefined : "menu"}
+          onMouseDown={event => event.preventDefault()} onClick={run} />
+      ) : (
+        <Tooltip key={label} label={label} side="bottom">
           <KitButton
             kind="ghost"
             aria-label={label}
@@ -158,11 +176,11 @@ export function OpenAnswerDocumentEditor({ variant = 'default', toolbarTarget, t
             onMouseDown={event => event.preventDefault()}
             onClick={run}
           >
-            <Icon size={toolbarTarget ? 18 : 16} aria-hidden="true" />
+            <Icon size={16} aria-hidden="true" />
           </KitButton>
         </Tooltip>
       ))}
-    </div>
+    </Toolbar>
   );
   return <div className={`${styles.root} ${variant === 'paper' ? styles.paper : ''}`} data-testid={dataTestId} onBlur={event => {
     if (!event.currentTarget.contains(event.relatedTarget as globalThis.Node | null)) onBlur?.();

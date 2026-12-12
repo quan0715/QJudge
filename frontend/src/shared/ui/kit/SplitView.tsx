@@ -34,7 +34,7 @@ function readStored(key: string | undefined, fallback: number) {
  * Two sides with a draggable separator between them: a 1px rule that thickens on hover, moved by pointer or by
  * the arrow keys. The one split every answering screen shares, paper and coding alike. The sides keep a share
  * of the box, not pixels, so a resized window keeps the balance. Layout below the caller's own breakpoint is the
- * caller's: it can stack the sides and hide `[role=separator]`.
+ * caller's: it can stack the sides and set `--qj-split-handle: none`.
  */
 export function SplitView({
   start,

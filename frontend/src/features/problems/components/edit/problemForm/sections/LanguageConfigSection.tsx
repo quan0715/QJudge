@@ -11,6 +11,7 @@ import {
 } from "@carbon/react";
 import { Add } from "@carbon/icons-react";
 import Editor from "@monaco-editor/react";
+import { EditorReady } from "@/shared/ui/editor/EditorReady";
 import {
   DEFAULT_TEMPLATES,
   LANGUAGE_OPTIONS,
@@ -173,31 +174,33 @@ const LanguageConfigSection: React.FC = () => {
                         control={control}
                         render={({ field }) => (
                           <div className={styles.editorWrapper}>
-                            <Editor
-                              height="180px"
-                              language={lang.id === "cpp" ? "cpp" : lang.id}
-                              value={field.value ?? DEFAULT_TEMPLATES[lang.id] ?? ""}
-                              theme="vs-dark"
-                              onChange={(value) => {
-                                field.onChange(value || "");
-                              }}
-                              onMount={(editor) => {
-                                editor.onDidBlurEditorWidget(() => {
-                                  triggerLanguageConfigSave();
-                                });
-                              }}
-                              options={{
-                                minimap: { enabled: false },
-                                fontSize: 13,
-                                scrollBeyondLastLine: false,
-                                automaticLayout: true,
-                                fontLigatures: false,
-                                lineNumbers: "on",
-                                padding: { top: 8, bottom: 8 },
-                                fontFamily:
-                                  "'JetBrains Mono NL', 'SF Mono', 'Menlo', 'Consolas', monospace",
-                              }}
-                            />
+                            <EditorReady>
+                              <Editor
+                                height="180px"
+                                language={lang.id === "cpp" ? "cpp" : lang.id}
+                                value={field.value ?? DEFAULT_TEMPLATES[lang.id] ?? ""}
+                                theme="vs-dark"
+                                onChange={(value) => {
+                                  field.onChange(value || "");
+                                }}
+                                onMount={(editor) => {
+                                  editor.onDidBlurEditorWidget(() => {
+                                    triggerLanguageConfigSave();
+                                  });
+                                }}
+                                options={{
+                                  minimap: { enabled: false },
+                                  fontSize: 13,
+                                  scrollBeyondLastLine: false,
+                                  automaticLayout: true,
+                                  fontLigatures: false,
+                                  lineNumbers: "on",
+                                  padding: { top: 8, bottom: 8 },
+                                  fontFamily:
+                                    "'JetBrains Mono NL', 'SF Mono', 'Menlo', 'Consolas', monospace",
+                                }}
+                              />
+                            </EditorReady>
                           </div>
                         )}
                       />

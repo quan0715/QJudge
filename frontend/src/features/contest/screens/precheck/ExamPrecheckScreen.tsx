@@ -565,6 +565,7 @@ const ExamPrecheckScreen: React.FC<ExamPrecheckScreenProps> = ({ preview = false
 
   if (phase !== "ready") {
     return <ExamStartSequence title={contest?.name ?? ""} coding={contest?.contestType === "coding"}
+      minutes={!contest?.startedAt && !contest?.deadlineAt ? contest?.individualDurationMinutes : undefined}
       starting={phase === "starting"} onStart={() => setPhase("starting")} />;
   }
 

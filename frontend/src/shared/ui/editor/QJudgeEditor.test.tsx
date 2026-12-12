@@ -7,6 +7,8 @@ const mocks = vi.hoisted(() => ({
   editorProps: vi.fn(),
 }));
 
+vi.mock("./EditorReady", () => ({ EditorReady: ({ children }: { children: React.ReactNode }) => children }));
+
 vi.mock("@monaco-editor/react", () => ({
   default: (props: { value?: string; defaultValue?: string }) => {
     mocks.editorProps(props);

@@ -10,6 +10,7 @@ import type {
   ExamQuestionType,
   OpenAnswerDocument,
 } from "@/core/entities/contest.entity";
+import { unwrapExamAnswerValue } from "../../../domain/studentAnswerState";
 import { isOpenAnswerDocument } from "@/shared/ui/editor/openAnswerDocument";
 
 const AUTO_SAVE_DELAY = 2000;
@@ -25,13 +26,6 @@ const OBJECTIVE_TYPES: ExamQuestionType[] = [
   "single_choice",
   "multiple_choice",
 ];
-
-function unwrapDraftValue(answer: Record<string, unknown>): unknown {
-  if ("selected" in answer) return answer.selected;
-  if ("document" in answer && isOpenAnswerDocument(answer.document)) return answer.document;
-  if ("text" in answer) return answer.text;
-  return answer;
-}
 
 export function buildExamAnswerPayload(
   value: unknown,
@@ -248,7 +242,7 @@ export function usePaperExamAutoSave({
       if (latestEdits.current.has(id)) continue;
       const draft = getExamAnswerDraft(draftScope, id, savedVersions[id]);
       if (draft && ("selected" in draft || "document" in draft || "text" in draft)) {
-        queue(id, unwrapDraftValue(draft), draft as ExamAnswerPayload);
+        queue(id, unwrapExamAnswerValue(draft), draft as ExamAnswerPayload);
       }
     }
   }, [draftScope, questionIds, queue, savedVersions]);

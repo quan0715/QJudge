@@ -109,20 +109,6 @@
   button:nth-last-child(2) { margin-inline-start: auto; }
 }
 
-.rail {
-  display: flex;
-  flex-direction: column;
-  gap: var(--qj-space-1);
-  border-radius: var(--qj-radius-sm);
-  background: var(--qj-surface);
-
-  button[data-kind] {
-    width: 36px;
-    height: 36px;
-    padding: 0;
-  }
-}
-
 .insertMenu {
   z-index: 20;
   box-sizing: border-box;

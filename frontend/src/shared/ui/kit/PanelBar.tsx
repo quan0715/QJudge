@@ -6,8 +6,8 @@ import styles from "./PanelBar.module.scss";
  * so a panel opened beside the page lines up with it. Fill it with `PanelBarTitle`, `PanelBarMeta` and square
  * `ToolbarSegment`s; a `ToolbarSpacer` pushes what follows to the far edge.
  */
-export function PanelBar({ className, ...props }: ComponentPropsWithRef<"header">) {
-  return <header {...props} className={[styles.bar, className].filter(Boolean).join(" ")} />;
+export function PanelBar({ className, inset, ...props }: ComponentPropsWithRef<"header"> & { inset?: "content" }) {
+  return <header {...props} data-inset={inset} className={[styles.bar, className].filter(Boolean).join(" ")} />;
 }
 
 /** The panel's name, at the bar's title size; it trims with an ellipsis when the bar runs out of room. */

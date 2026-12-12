@@ -24,3 +24,10 @@ export function codingAnswerState(
   const state = judging ? "judging" : accepted ? "answered" : rejected ? "rejected" : "notSubmitted";
   return { state, accepted, judging, rejected, verdict: rejected && verdict !== "NS" ? verdict : undefined } as const;
 }
+
+export function unwrapExamAnswerValue(answer: Record<string, unknown>): unknown {
+  if ("selected" in answer) return answer.selected;
+  if ("document" in answer && isOpenAnswerDocument(answer.document)) return answer.document;
+  if ("text" in answer) return answer.text;
+  return answer;
+}

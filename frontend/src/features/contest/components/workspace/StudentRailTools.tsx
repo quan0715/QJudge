@@ -30,7 +30,7 @@ export function StudentRailTools({ contest, onHelp }: { contest: ContestDetail; 
       <Switcher
         icon={<Translate size={18} />}
         label={t("studentWorkspace.language", "語言")}
-        className={styles.railSwitcher}
+        rail
         side="left"
         align="end"
         items={SUPPORTED_LANGUAGES.map((option) => ({ id: option.id, label: option.label, current: option.id === language }))}

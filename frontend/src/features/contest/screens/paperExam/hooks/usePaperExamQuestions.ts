@@ -9,16 +9,7 @@ import type {
 } from "@/core/entities/contest.entity";
 import type { ExamItem } from "../../../types/exam.types";
 import { useToast } from "@/shared/contexts/ToastContext";
-import { isOpenAnswerDocument } from "@/shared/ui/editor";
-
-import { hasAnswerContent } from "../../../domain/studentAnswerState";
-
-function unwrapExamAnswerValue(answer: Record<string, unknown>): unknown {
-  if ("selected" in answer) return answer.selected;
-  if ("document" in answer && isOpenAnswerDocument(answer.document)) return answer.document;
-  if ("text" in answer) return answer.text;
-  return answer;
-}
+import { hasAnswerContent, unwrapExamAnswerValue } from "../../../domain/studentAnswerState";
 
 export function usePaperExamQuestions(contestId: string | undefined) {
   const { t } = useTranslation("contest");

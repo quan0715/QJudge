@@ -2,6 +2,18 @@
   "studentWorkspace": {
     "invalidAnswer": "Check this answer before saving",
     "editorTools": {
+      "formulaEdit": "Edit formula",
+      "formulaContent": "Formula",
+      "formulaNew": "Add formula",
+      "formulaHelp": "Formula templates",
+      "fraction": "Fraction",
+      "root": "Square root",
+      "power": "Power",
+      "subscript": "Subscript",
+      "done": "Done",
+      "remove": "Remove formula",
+      "cancel": "Cancel",
+      "toolbar": "Answer tools",
       "text": "Paragraph",
       "textHint": "Continue on a new line",
       "code": "Code block",
@@ -2678,7 +2690,7 @@
       "navHint": "Switch questions and check your progress here.",
       "answer": "Answer area",
       "answerHint": "Read the question and select or enter your answer.",
-      "codingHint": "Test runs your code on sample and custom cases without affecting your score. Submit sends this problem for grading and leaves the exam open.",
+      "codingHint": "Run accepts interactive input in the terminal. Test checks samples and custom cases. Neither is graded. Submit grades only this problem and keeps the exam open.",
       "tools": "Submit exam",
       "toolsHint": "When finished, submit and confirm your exam."
     },
