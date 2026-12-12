@@ -1,30 +1,29 @@
-@use "@carbon/layout";
 .stepList {
   list-style: none;
   padding: 0;
   margin: 0;
   display: flex;
   flex-direction: column;
-  gap: layout.$spacing-04;
+  gap: var(--qj-space-3);
 }
 
 .stepItem {
   display: flex;
   align-items: center;
   gap: 0.625rem;
-  color: var(--cds-text-secondary);
+  color: var(--qj-text-secondary);
 }
 
 .stepActive {
-  color: var(--cds-text-primary);
+  color: var(--qj-text);
 }
 
 .stepDone {
-  color: var(--cds-support-success);
+  color: var(--qj-success);
 }
 
 .stepError {
-  color: var(--cds-support-error);
+  color: var(--qj-danger);
 }
 
 .stepLabel {
@@ -32,15 +31,15 @@
 }
 
 .hintText {
-  margin-top: layout.$spacing-05;
+  margin-top: var(--qj-space-4);
   font-size: 0.75rem;
-  color: var(--cds-text-secondary);
+  color: var(--qj-text-secondary);
 }
 
 .errorText {
-  margin-top: layout.$spacing-05;
+  margin-top: var(--qj-space-4);
   font-size: 0.75rem;
-  color: var(--cds-support-error);
+  color: var(--qj-danger);
 }
 
 .spinning {
