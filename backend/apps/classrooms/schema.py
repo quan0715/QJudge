@@ -51,6 +51,7 @@ class ClassroomSchema(ResponseContractSchema):
                 'properties': {
                     'contest_id': {'type': 'string', 'format': 'uuid'},
                     'submitted': {'type': 'boolean'},
+                    'judging': {'type': 'boolean'},
                     'score': {'type': 'number', 'nullable': True},
                     'max_score': {'type': 'number', 'nullable': True},
                 },

@@ -1,3 +1,4 @@
+import { candidateEnd } from "../../domain/individualTiming";
 import { useId, useState, type ReactNode } from "react";
 import { useInterval } from "@/shared/hooks/useInterval";
 import { useTranslation } from "react-i18next";
@@ -75,14 +76,20 @@ export function ExamClock({ contest, preview, variant = "widget" }: ClockProps) 
   const { timeLeft, isCountdownToStart } = useContestTimers({
     contest,
     contestId: contest.id,
+    enableMainCountdown: !(preview && contest.individualDurationMinutes),
     refreshContest: preview ? undefined : runtime.refresh,
   });
   const now = useNowMs() + (contest.serverTimeOffsetMs ?? 0);
-  const startMs = Date.parse(contest.startTime);
-  const endMs = Date.parse(contest.endTime);
+  const minutes = contest.individualDurationMinutes;
+  if (preview && minutes) {
+    return variant === "widget" ? null : <span>{t("individual.trialLimit", "正式考試限時 {{minutes}} 分鐘", { minutes })}</span>;
+  }
+  const end = candidateEnd(contest);
+  const endMs = Date.parse(end);
+  const startMs = minutes ? endMs - minutes * 60000 : Date.parse(contest.startTime);
   const ended = contest.examStatus === "submitted" || endMs <= now;
-  const deadline = contest.endTime
-    ? new Date(contest.endTime).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false })
+  const deadline = end
+    ? new Date(end).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false })
     : null;
   // The overview's status line already says the exam has not started, so its large figure is the time alone.
   const value = ended
@@ -141,7 +148,7 @@ export function StudentExamAction({ contest, preview, onSolveRoute, onPrimary, v
   const { t } = useTranslation("contest");
   const handIn = useExamHandIn();
   const drawer = useAppShellDrawer();
-  const nowMs = useNowMs();
+  const nowMs = useNowMs() + (contest.serverTimeOffsetMs ?? 0);
   const action = preview && onSolveRoute
     ? ({ kind: "handIn" } as const)
     : resolveStudentPrimaryAction(contest, {

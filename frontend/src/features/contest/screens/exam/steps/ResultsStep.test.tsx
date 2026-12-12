@@ -13,7 +13,7 @@ const mocks = vi.hoisted(() => ({
   exportContestResults: vi.fn(),
   getContestStandings: vi.fn(),
   refreshContest: vi.fn(),
-  refreshAllAdminData: vi.fn(),
+  refreshAdminData: vi.fn(),
   gradingLoading: false,
   appeals: [] as Array<{ id: number; student_id: number; status: string; waiting_for: string; created_at: string }>,
 }));
@@ -24,19 +24,13 @@ vi.mock("@/infrastructure/api/repositories/contestExports.repository", () => ({ 
 vi.mock("@/infrastructure/api/repositories/contest.repository", () => ({ getContestStandings: mocks.getContestStandings }));
 vi.mock("../../../contexts", () => ({
   useContest: () => ({ refreshContest: mocks.refreshContest }),
-  useContestAdmin: () => ({ participants: [{ userId: "7", username: "s7", displayName: "學生 7", score: 3, joinedAt: "", examStatus: "submitted", violationCount: 0 }], refreshAllAdminData: mocks.refreshAllAdminData }),
+  useContestAdmin: () => ({ participants: [{ userId: "7", username: "s7", displayName: "學生 7", score: 3, joinedAt: "", examStatus: "submitted", violationCount: 0 }], refreshAdminData: mocks.refreshAdminData }),
 }));
 vi.mock("../../../components/admin/statistics/useContestResultDashboard", () => ({
   useContestResultDashboard: () => ({
     loading: false,
     error: null,
-    data: {
-      contest: { participantCount: 62 },
-      summary: { averageScore: 62.06, medianScore: 64, maxTotalScore: 100 },
-      scoreDistribution: [{ rangeLabel: "0-9%", count: 1 }, { rangeLabel: "90-100%", count: 1 }],
-      questions: [],
-      details: {},
-    },
+    summary: { averageScore: 62.06, medianScore: 64, maxTotalScore: 100 },
   }),
 }));
 

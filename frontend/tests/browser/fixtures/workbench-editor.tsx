@@ -30,7 +30,7 @@ const workbench = (
     <ExamTopBar classroomId="class" contest={contest} step={grading ? "grade" : "compose"}
       requestStep={() => {}} goTo={() => {}}
       onExport={() => { document.getElementById("fixture-action")!.textContent = "匯出"; }} />
-    <ContestAdminProvider autoLoad={grading} loadOverviewMetrics={false}>
+    <ContestAdminProvider autoLoad={grading}>
       <ContestWorkbenchScreen contestId={contest.id} contest={contest} workspaceMode={grading ? "grade" : "edit"} />
     </ContestAdminProvider>
     <output id="fixture-action" aria-label="合成操作" style={{ position: "fixed", bottom: 0, right: 0 }} />

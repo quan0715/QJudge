@@ -13,3 +13,6 @@ it("offers exam settings only to a coding exam, where there is a language and an
   expect(buildStudentRailItems(contest,false)).toContain("settings");
   expect(buildStudentRailItems({...contest,contestType:"paper_exam"} as ContestDetail,false)).toEqual(["info"]);
 });
+it("hides standings for individually timed exams even if the scoreboard flag is set", () => {
+  expect(buildStudentRailItems({ ...contest, individualDurationMinutes: 45, scoreboardVisibleDuringContest: true }, false)).not.toContain("standings");
+});

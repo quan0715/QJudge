@@ -17,6 +17,13 @@ from .question_context import question_prompt_with_context
 logger = logging.getLogger(__name__)
 
 
+def exam_subject(name, update):
+    # Keep user-entered names on one header line, with a space after Latin text or digits.
+    name = ' '.join(name.splitlines()).strip() or '考試'
+    space = ' ' if name[-1].isascii() and name[-1].isalnum() else ''
+    return f'{name}{space}{update}'
+
+
 def queue_emails(user_ids, subject, body):
     if not mail_enabled():
         return
@@ -70,7 +77,7 @@ def notify_appeal(ticket, actor_id, event='message'):
     recipients = manager_ids(contest) if to_managers else {participant.user_id}
     recipients = set(recipients) - {actor_id}
     label = {'closed': '申訴已結案', 'reopened': '申訴已重新開啟'}.get(event, '申訴有新訊息')
-    subject = f'[QJudge] {label}'
+    subject = exam_subject(contest.name, '有新的申訴訊息' if event == 'message' else f'的{label}')
     answer = ticket.exam_answer
     labels = build_paper_question_labels(
         contest.exam_questions.only('id', 'group_id', 'order').order_by('order', 'id'),
@@ -106,7 +113,8 @@ def queue_publication_email(contest, event, actor_id=None):
     # Like a classroom announcement, the TAs and the publisher get the same
     # notice the students do. queue_emails drops a missing actor.
     recipients = set(roster_user_ids(contest)) | ta_ids(contest) | {actor_id}
-    queue_emails(recipients, f'[QJudge] {label}', body)
+    subject = exam_subject(contest.name, '已發布' if event == 'contest_published' else '成績已公布')
+    queue_emails(recipients, subject, body)
 
 
 def notify_publication_changes(contest, previous_status, previous_results, actor_id=None):

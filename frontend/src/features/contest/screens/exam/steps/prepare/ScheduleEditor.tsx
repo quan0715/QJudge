@@ -1,9 +1,11 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { LengthChoices, PRESET_LENGTHS } from "@/shared/ui/ExamLengthChoices";
 import { Calendar } from "@/shared/ui/kit";
 import styles from "./ScheduleEditor.module.scss";
 
 type ScheduleEditorProps = {
+  individual?: boolean;
   /** Local date-times as YYYY-MM-DDTHH:mm, or "" while unset. */
   startInput: string;
   endInput: string;
@@ -14,7 +16,6 @@ type ScheduleEditorProps = {
 
 const DAY = 24 * 60;
 const STEP = 15;
-const PRESET_LENGTHS = [30, 60, 90, 120, 180] as const;
 const DEFAULT_START = 9 * 60;
 const DEFAULT_LENGTH = 90;
 const pad = (value: number) => String(value).padStart(2, "0");
@@ -170,7 +171,7 @@ function DateField({ label, value, text, min, range, onPick }: DateFieldProps) {
 }
 
 /** Picks the exam window as a teacher plans it: the start date and time from lists, then a length in one click, or a custom end. */
-export function ScheduleEditor({ startInput, endInput, invalid, onWindow }: ScheduleEditorProps) {
+export function ScheduleEditor({ individual, startInput, endInput, invalid, onWindow }: ScheduleEditorProps) {
   const { t, i18n } = useTranslation("contest");
   const path = (key: string, fallback: string, options?: Record<string, unknown>) => t("examWorkspace.prepare.path." + key, fallback, options);
   const saved = readWindow(startInput, endInput);
@@ -191,11 +192,14 @@ export function ScheduleEditor({ startInput, endInput, invalid, onWindow }: Sche
 
   const save = (day: string, start: number, end: number) => onWindow(inputAt(day, start), inputAt(day, end));
   const pickDay = (key: string) => {
-    if (saved) save(key, saved.start, saved.end);
+    if (saved) {
+      const cutoff = daysBetween(key, saved.day) * DAY + saved.end;
+      save(key, saved.start, individual && cutoff > saved.start ? cutoff : saved.end);
+    }
     else save(key, DEFAULT_START, DEFAULT_START + DEFAULT_LENGTH);
   };
   const moveStart = (start: number) => {
-    if (saved && start >= 0 && start < DAY) save(saved.day, start, start + saved.end - saved.start);
+    if (saved && start >= 0 && start < DAY) save(saved.day, start, individual && start < saved.end ? saved.end : start + saved.end - saved.start);
   };
 
   const shortDate = new Intl.DateTimeFormat(i18n.language, { month: "numeric", day: "numeric", weekday: "short" });
@@ -218,6 +222,47 @@ export function ScheduleEditor({ startInput, endInput, invalid, onWindow }: Sche
     setCustom(!PRESET_LENGTHS.some((preset) => preset === end - saved.start));
     save(saved.day, saved.start, end);
   };
+
+  if (individual) {
+    const opens = t("individual.opens", "開放時間");
+    const latest = t("individual.latest", "截止時間");
+    const empty = t("individual.pickDate", "選擇日期");
+    return (
+      <div className={styles.window}>
+        <div>
+          <div className={styles.caption}>{opens}</div>
+          <div className={styles.line}>
+            <DateField label={opens} value={saved?.day ?? ""} range={range} onPick={pickDay}
+              text={saved ? shortDate.format(dateOf(saved.day)) : empty} />
+            {saved && <TimeCombo label={opens} text={clock(saved.start)} selected={saved.start}
+              options={quarterHours.map((minutes) => ({ minutes, label: clock(minutes) }))}
+              parse={parseClock} onPick={moveStart} />}
+          </div>
+        </div>
+        <div>
+          <div className={styles.caption}>{latest}</div>
+          <div className={styles.line}>
+            <DateField label={latest} value={endDay} min={saved?.day} range={range}
+              text={saved ? shortDate.format(dateOf(endDay)) : empty}
+              onPick={(key) => {
+                if (!saved) return pickDay(key);
+                const end = daysBetween(saved.day, key) * DAY + endTime;
+                pickEnd(end > saved.start ? end : saved.start + 60);
+              }} />
+            {saved && <TimeCombo label={latest} text={clock(endTime)} selected={endTime}
+              options={quarterHours.filter((time) => endOffset > 0 || time > saved.start)
+                .map((minutes) => ({ minutes, label: clock(minutes) }))}
+              onPick={(time) => pickEnd(endOffset * DAY + time)}
+              parse={(value) => {
+                const time = parseClock(value);
+                return time !== null && endOffset * DAY + time > saved.start ? time : null;
+              }} />}
+          </div>
+        </div>
+        {invalid && <p className={styles.error}>{t("individual.invalid", "截止時間必須晚於開放時間。")}</p>}
+      </div>
+    );
+  }
 
   return (
     <div className={styles.schedule}>
@@ -251,15 +296,9 @@ export function ScheduleEditor({ startInput, endInput, invalid, onWindow }: Sche
         )}
       </div>
       {saved && (
-        <div role="group" aria-label={path("length", "考試長度")} className={styles.lengths}>
-          {PRESET_LENGTHS.map((preset) => (
-            <button key={preset} type="button" className={styles.choice} aria-pressed={!custom && length === preset}
-              onClick={() => { setCustom(false); save(saved.day, saved.start, saved.start + preset); }}>
-              {duration(preset)}
-            </button>
-          ))}
-          <button type="button" className={styles.choice} aria-pressed={custom} onClick={() => setCustom(true)}>{path("custom", "自訂")}</button>
-        </div>
+        <LengthChoices label={path("length", "考試長度")} value={length} custom={custom} format={duration}
+          onPick={(preset) => { setCustom(false); save(saved.day, saved.start, saved.start + preset); }}
+          onCustom={() => setCustom(true)} />
       )}
     </div>
   );

@@ -2,6 +2,8 @@
 Student report renderer for individual exam reports.
 Generates PDF reports with scores, charts, and code submissions.
 """
+from collections import defaultdict
+from functools import cached_property
 from io import BytesIO
 from typing import List
 
@@ -9,6 +11,7 @@ from django.template.loader import render_to_string
 from django.utils import timezone
 
 from .base import BaseRenderer
+from ..data_service import best_submission
 from ..dto import SubmissionDTO, ContestProblemDTO
 from ..utils import read_export_css, render_pdf, inline_markdown, highlight_code as _highlight_code
 
@@ -44,7 +47,7 @@ class StudentReportRenderer(BaseRenderer):
             'language': self.language,
             'contest_name': inline_markdown(self.contest.name),
             'student_name': self.user.username,
-            'download_time': timezone.now().strftime('%Y/%m/%d %H:%M'),
+            'download_time': timezone.localtime().strftime('%Y/%m/%d %H:%M'),
             'report_title': self.get_label('personal_report'),
             'labels': {
                 'student': self.get_label('student'),
@@ -69,6 +72,13 @@ class StudentReportRenderer(BaseRenderer):
             self._submissions_cache = self.data_service.get_submissions(self.user.id)
         return self._submissions_cache
 
+    @cached_property
+    def _submissions_by_problem(self) -> dict[str, list[SubmissionDTO]]:
+        groups = defaultdict(list)
+        for submission in self._get_user_submissions():
+            groups[submission.problem_id].append(submission)
+        return groups
+
     def _get_standings(self):
         """Get standings with user stats."""
         if self._standings_cache is None:
@@ -76,14 +86,12 @@ class StudentReportRenderer(BaseRenderer):
         return self._standings_cache
 
     def _render_score_cards(self) -> str:
-        """Render the 4-column score cards section."""
+        """Render the student score cards."""
         standings = self._get_standings()
         user_stats = standings.user_stats
 
         total_score = user_stats.total_score if user_stats else 0
         solved = user_stats.solved if user_stats else 0
-        rank = standings.rank or '-'
-        total_participants = standings.total_participants
 
         # Count total problems
         contest_problems = self.data_service.get_contest_problems()
@@ -107,25 +115,29 @@ class StudentReportRenderer(BaseRenderer):
         ac_rate = (effective_ac_count / effective_submissions * 100) if effective_submissions > 0 else 0
         max_score = sum(cp.max_score for cp in contest_problems)
 
-        # Determine rank label
-        is_finished = self.contest.end_time and timezone.now() > self.contest.end_time
-        rank_label = self.get_label('final_rank') if is_finished else self.get_label('current_rank')
-
-        context = {
-            'cards': [
-                {'label': ('得分' if self.is_chinese else 'Score'), 'value': total_score, 'max_value': max_score},
-                {'label': self.get_label('solved'), 'value': solved, 'max_value': total_problems},
-                {'label': rank_label, 'value': f'#{rank}', 'max_value': total_participants},
-                {'label': self.get_label('submissions'), 'value': effective_ac_count, 'max_value': effective_submissions, 'sub_text': ('首次通過前的有效提交 · ' if self.is_chinese else 'Attempts through first AC · ') + f'AC {ac_rate:.0f}%'},
-            ]
-        }
-
-        return render_to_string('exports/partials/student_report/score_cards.html', context)
+        cards = [
+            {'label': ('得分' if self.is_chinese else 'Score'), 'value': total_score, 'max_value': max_score},
+            {'label': self.get_label('solved'), 'value': solved, 'max_value': total_problems},
+        ]
+        if not self.contest.individual_duration_minutes:
+            is_finished = self.contest.end_time and timezone.now() > self.contest.end_time
+            cards.append({
+                'label': self.get_label('final_rank' if is_finished else 'current_rank'),
+                'value': f"#{standings.rank or '-'}",
+                'max_value': standings.total_participants,
+            })
+        cards.append({
+            'label': self.get_label('submissions'),
+            'value': effective_ac_count,
+            'max_value': effective_submissions,
+            'sub_text': ('首次通過前的有效提交 · ' if self.is_chinese else 'Attempts through first AC · ') + f'AC {ac_rate:.0f}%',
+        })
+        return render_to_string('exports/partials/student_report/score_cards.html', {'cards': cards})
 
     def _render_difficulty_stats(self) -> str:
         """Render difficulty statistics with 3 donut charts."""
         scale = self.scale
-        stats = self.data_service.get_difficulty_stats(self.user.id)
+        stats = self.data_service.get_difficulty_stats(self.user.id, standings=self._get_standings())
 
         difficulty_config = {
             'easy': (self.get_label('easy'), '#24a148', '#a7f0ba'),
@@ -193,8 +205,6 @@ class StudentReportRenderer(BaseRenderer):
         standings = self._get_standings()
         user_stats = standings.user_stats
         user_problems = user_stats.problems if user_stats else {}
-        submissions = self._get_user_submissions()
-
         grid_items = []
         for cp in contest_problems:
             problem = cp.problem
@@ -205,9 +215,9 @@ class StudentReportRenderer(BaseRenderer):
             max_score = problem_stat.max_score if problem_stat else cp.max_score
 
             # Get submission counts
-            problem_submissions = [s for s in submissions if s.problem_id == cp.problem_id]
+            problem_submissions = self._submissions_by_problem.get(cp.problem_id, [])
             ac_count = sum(1 for s in problem_submissions if s.status == 'AC')
-            wa_count = sum(1 for s in problem_submissions if s.status != 'AC')
+            wa_count = len(problem_submissions) - ac_count
 
             # Status-based colors
             if status == 'AC':
@@ -257,7 +267,7 @@ class StudentReportRenderer(BaseRenderer):
         context = {
             'scatter_title': self.get_label('submission_timeline'),
             'cumulative_title': self.get_label('cumulative_score'),
-            'scatter_svg': self._generate_scatter_chart_svg(submissions, contest_problems),
+            'scatter_svg': self._generate_scatter_chart_svg(contest_problems),
             'cumulative_svg': self._generate_cumulative_chart_svg(submissions),
         }
 
@@ -303,10 +313,8 @@ class StudentReportRenderer(BaseRenderer):
             code_label = ''
             language = ''
             if tries > 0:
-                best_submission = self.data_service.get_user_best_submission(
-                    self.user.id, cp.problem_id
-                )
-                if best_submission and best_submission.code:
+                best = best_submission(self._submissions_by_problem.get(cp.problem_id, []))
+                if best and best.code:
                     if status == 'AC':
                         code_label = self.get_label('accepted_code')
                     elif score > 0 and score < max_score:
@@ -314,8 +322,8 @@ class StudentReportRenderer(BaseRenderer):
                     else:
                         code_label = self.get_label('last_submission')
 
-                    code_html = _highlight_code(best_submission.code, best_submission.language)
-                    language = best_submission.language
+                    code_html = _highlight_code(best.code, best.language)
+                    language = best.language
 
             problems.append({
                 'label': problem.label,
@@ -344,10 +352,10 @@ class StudentReportRenderer(BaseRenderer):
 
     def _generate_scatter_chart_svg(
         self,
-        submissions: List[SubmissionDTO],
         contest_problems: List[ContestProblemDTO]
     ) -> str:
         """Generate SVG scatter chart showing submission timeline by problem."""
+        submissions = self._get_user_submissions()
         if not submissions:
             return self._empty_chart_svg(self.get_label('no_submissions'))
 
@@ -371,12 +379,12 @@ class StudentReportRenderer(BaseRenderer):
 
         # Build problem data
         problems = []
-        problem_status_colors = {}
+        problem_indexes = {}
         for i, cp in enumerate(contest_problems):
-            problem_subs = [s for s in submissions if s.problem_id == cp.problem_id]
+            problem_indexes.setdefault(cp.problem_id, i)
+            problem_subs = self._submissions_by_problem.get(cp.problem_id, [])
             has_ac = any(s.status == 'AC' for s in problem_subs)
             color = '#24a148' if has_ac else ('#da1e28' if problem_subs else '#8d8d8d')
-            problem_status_colors[cp.problem_id] = color
 
             y = padding_top + ((i + 0.5) / num_problems) * chart_height
             problems.append({
@@ -405,7 +413,7 @@ class StudentReportRenderer(BaseRenderer):
         for sub in submissions:
             time_offset = (sub.created_at - start_time).total_seconds()
             x = padding_left + (time_offset / time_range) * chart_width
-            problem_idx = next((i for i, cp in enumerate(contest_problems) if cp.problem_id == sub.problem_id), 0)
+            problem_idx = problem_indexes.get(sub.problem_id, 0)
             y = padding_top + ((problem_idx + 0.5) / num_problems) * chart_height
 
             points.append({

@@ -8,6 +8,9 @@ const KEY: Record<StudentExamStatus, [string, string]> = {
   submitted: ["exams.submitted", "已交卷"],
   unpublished: ["exams.resultsUnpublished", "成績未公布"],
   published: ["exams.resultsPublished", "成績已公布"],
+  judging: ["exams.judging", "評測中"],
+  closed: ["contest:individual.closed", "已截止入場"],
+  collecting: ["contest:individual.collecting", "作答時間已到，正在確認交卷"],
   absent: ["exams.absent", "未參加"],
 };
 

@@ -156,28 +156,6 @@
   gap: var(--qj-space-2);
 }
 
-// 管理端申訴列表
-.list {
-  display: grid;
-  min-width: 0;
-}
-
-.ticket {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  column-gap: var(--qj-space-3);
-  padding-block: var(--qj-space-2);
-  min-width: 0;
-  text-align: start;
-}
-
-.ticketMain {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
-
 .dialogContent {
   padding-block-end: var(--qj-space-6);
 }

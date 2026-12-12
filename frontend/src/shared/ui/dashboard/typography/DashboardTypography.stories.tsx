@@ -1,7 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react";
-import { ArrowUp } from "@carbon/icons-react";
 import {
-  MetricBlock,
   PageTitle,
   SectionTitle,
   TimeDisplay,
@@ -20,21 +18,6 @@ export const Headings: Story = {
     <div style={{ display: "grid", gap: "1rem" }}>
       <PageTitle>2026 春季程式競賽</PageTitle>
       <SectionTitle>參賽進度</SectionTitle>
-    </div>
-  ),
-};
-
-export const Metrics: Story = {
-  render: () => (
-    <div style={{ display: "flex", gap: "2rem" }}>
-      <MetricBlock label="題目數量" value={12} />
-      <MetricBlock label="參賽人數" value={42} />
-      <MetricBlock
-        label="完成率"
-        value="78%"
-        trailing={<ArrowUp size={16} />}
-      />
-      <MetricBlock label="剩餘" value="04:12" align="end" />
     </div>
   ),
 };

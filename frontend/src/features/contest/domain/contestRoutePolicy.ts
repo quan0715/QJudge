@@ -30,6 +30,9 @@ export const getClassroomContestAdminPath = (
 export const getClassroomContestReportPath = (classroomId: string, contestId: string): string =>
   `${getClassroomContestDashboardPath(classroomId, contestId)}/report`;
 
+export const getAttendanceProjectionPath = (classroomId: string, contestId: string): string =>
+  `${getClassroomContestAdminPath(classroomId, contestId)}/attendance/projection`;
+
 export const getExamWelcomePath = (classroomId: string, contestId: string): string =>
   `${getClassroomContestDashboardPath(classroomId, contestId)}/exam-welcome`;
 

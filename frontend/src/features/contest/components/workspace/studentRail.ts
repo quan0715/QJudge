@@ -9,7 +9,7 @@ export function canSeeStandings(
   contest: ContestDetail | null,
   { preview, participant, phase }: { preview: boolean; participant: boolean; phase: StudentContestPhase },
 ) {
-  if (contest?.contestType !== "coding") return false;
+  if (contest?.contestType !== "coding" || contest.individualDurationMinutes) return false;
   if (contest.scoreboardVisibleDuringContest) return true;
   return !preview && participant && phase === "after" && Boolean(contest.permissions?.canViewFullScoreboard);
 }

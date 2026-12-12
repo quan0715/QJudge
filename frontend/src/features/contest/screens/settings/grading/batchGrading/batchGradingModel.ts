@@ -22,15 +22,6 @@ export const BATCH_ACTIVE_STATUSES: readonly BatchQuestionStatus[] = [
   "awaiting-approval",
 ];
 
-/** A question still needs AI work when it has ungraded answers and nothing is running for it. */
-export function isUnfinished(state: BatchQuestionState): boolean {
-  return (
-    state.ungradedCount > 0 &&
-    state.status !== "skipped" &&
-    !BATCH_ACTIVE_STATUSES.includes(state.status)
-  );
-}
-
 export interface BatchQuestion {
   questionId: string;
   groupId?: string | null;

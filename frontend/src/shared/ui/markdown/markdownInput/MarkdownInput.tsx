@@ -44,19 +44,21 @@ export function MarkdownInput({ label, hideLabel, id, value, onChange, onBlur, r
   const k = (key: string, fallback: string) => t("markdownInput." + key, fallback);
   const uploadImage = useMarkdownImageUpload();
   const boxRef = useRef<HTMLTextAreaElement>(null);
+  const latest = useRef({ value, onChange });
   const pickerRef = useRef<HTMLInputElement>(null);
   // The selection to restore once the parent hands back the changed text.
   const pending = useRef<MarkdownSelection | null>(null);
   const [mode, setMode] = useState<Mode>("edit");
 
   useLayoutEffect(() => {
+    latest.current = { value, onChange };
     const box = boxRef.current;
     const next = pending.current;
     if (!box || !next || next.value !== value) return;
     pending.current = null;
     box.focus();
     box.setSelectionRange(next.start, next.end);
-  }, [value]);
+  }, [value, onChange]);
 
   const current = (): MarkdownSelection => {
     const box = boxRef.current;
@@ -64,7 +66,8 @@ export function MarkdownInput({ label, hideLabel, id, value, onChange, onBlur, r
   };
   const commit = (next: MarkdownSelection) => {
     pending.current = next;
-    onChange(next.value);
+    latest.current.value = next.value;
+    latest.current.onChange(next.value);
   };
 
   const upload = async (files: File[]) => {
@@ -73,6 +76,13 @@ export function MarkdownInput({ label, hideLabel, id, value, onChange, onBlur, r
     let at = current();
     for (const file of images) {
       const result = await uploadImage(file);
+      // Another upload may have committed before React rendered the new value.
+      const text = latest.current.value;
+      if (text !== at.value) {
+        const box = boxRef.current;
+        const start = box?.value === text ? box.selectionEnd : pending.current?.end ?? text.length;
+        at = { value: text, start, end: start };
+      }
       at = insertMarkdown(at, result.markdown);
       commit(at);
     }

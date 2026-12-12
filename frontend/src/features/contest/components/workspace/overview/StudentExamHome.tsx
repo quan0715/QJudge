@@ -1,10 +1,12 @@
+import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router-dom";
 import { ArrowRight } from "@carbon/icons-react";
 import type { ContestDetail } from "@/core/entities/contest.entity";
+import { useAuth } from "@/features/auth/contexts/AuthContext";
 import { Button } from "@/shared/ui/kit";
-import { useClarifications } from "../../../hooks/useClarifications";
+import { getContestAnnouncements } from "@/infrastructure/api/repositories";
 import { getClassroomContestReportPath } from "../../../domain/contestRoutePolicy";
 import { canOpenStudentReport, resolveContestStudentStatus } from "../../../domain/studentExamStatus";
 import { resolveStudentPrimaryAction, type StudentPrimaryAction } from "../../studentDashboard/studentDashboardState";
@@ -39,7 +41,11 @@ export function StudentExamHome({
   const navigate = useNavigate();
   const { classroomId } = useParams();
   const data = useStudentOverviewData(contest, onRefreshContest);
-  const { announcements } = useClarifications(contest.id);
+  const { user } = useAuth();
+  const { data: announcements = [] } = useQuery({
+    queryKey: ["examWorkspaceAnnouncements", contest.id, user?.id],
+    queryFn: () => getContestAnnouncements(contest.id),
+  });
   const [proofOpen, setProofOpen] = useState(false);
   const status = resolveContestStudentStatus(contest, data.nowMs);
   const base = "/classrooms/" + classroomId + "/contest/" + contest.id;
@@ -72,14 +78,15 @@ export function StudentExamHome({
         <ArrowRight size={16} aria-hidden="true" />
       </Button>
     );
-  } else if (data.participant && contest.examStatus === "submitted") {
+  } else if (!contest.individualDurationMinutes && data.participant && contest.examStatus === "submitted") {
     actions = <Button onClick={() => setProofOpen(true)}>{t("studentWorkspace.overview.downloadProof", "下載交卷證明")}</Button>;
   }
 
+  const waiting = contest.individualDurationMinutes && !contest.startedAt && !contest.deadlineAt;
   const clock =
-    status === "upcoming"
+    !waiting && status === "upcoming"
       ? { label: t("studentWorkspace.page.startsIn", "距離開考"), node: <ExamClock contest={contest} preview={false} variant="overview" /> }
-      : status === "running"
+      : !waiting && status === "running"
         ? { label: t("studentWorkspace.page.timeLeft", "剩餘時間"), node: <ExamClock contest={contest} preview={false} variant="overview" /> }
         : undefined;
 

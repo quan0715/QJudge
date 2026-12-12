@@ -52,3 +52,23 @@ def test_malformed_historical_definition_id_is_safe():
     )
     assert event_priority(event) == 3
     assert not event_penalized(event)
+
+
+@pytest.mark.parametrize("client_ms", [None, 0, 1760000000123])
+def test_feed_and_serializer_use_the_same_event_time(client_ms):
+    from datetime import datetime, timezone
+
+    from apps.contests.serializers import ExamEventSerializer
+    from apps.contests.services.participant_dashboard import build_event_feed
+
+    created = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    event = SimpleNamespace(
+        id=1, event_type="clipboard_action", incident_id=None,
+        client_occurred_at_ms=client_ms, created_at=created, metadata={},
+    )
+    expected = created if client_ms is None else datetime.fromtimestamp(client_ms / 1000, timezone.utc)
+    assert ExamEventSerializer().get_occurred_at(event) == expected
+    feed = build_event_feed(
+        user_id=1, user_name="student", exam_events=[event], activities=[], evidence_by_event={},
+    )
+    assert feed[0]["first_at"] == feed[0]["last_at"] == expected.isoformat()

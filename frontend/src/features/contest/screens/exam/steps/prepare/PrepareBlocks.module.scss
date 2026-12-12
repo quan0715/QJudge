@@ -135,7 +135,12 @@
   border: 0;
   cursor: pointer;
 
-  &:hover {
+  &:disabled {
+    cursor: default;
+    color: var(--qj-text-muted);
+  }
+
+  &:enabled:hover {
     color: var(--qj-text);
   }
 

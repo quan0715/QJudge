@@ -135,9 +135,26 @@
 /* ── Roster categories: flush tabs, each with its count ───────────────────── */
 .filterTabs {
   display: flex;
+  flex: none;
+  min-width: 0;
   height: var(--qj-bar);
   overflow-x: auto;
   border-bottom: 1px solid var(--qj-border);
+
+  &[data-wrap] {
+    flex-wrap: wrap;
+    height: auto;
+    button { height: var(--qj-bar); }
+    @container (max-width: 960px) {
+      button {
+        flex: 1 0 auto;
+        padding-inline: var(--qj-space-2);
+        gap: var(--qj-space-1);
+        font-size: 13px;
+        box-shadow: inset 0 1px var(--qj-border);
+      }
+    }
+  }
 
   button {
     display: inline-flex;
@@ -294,47 +311,3 @@
 }
 
 /* ── Live Stage Drill-In Workbench (L2) ────────────────────────────────────── */
-.liveWorkbench {
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  min-height: 100%;
-  background: var(--qj-surface);
-}
-
-.liveBar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--qj-space-3);
-  padding: var(--qj-space-3) var(--qj-space-6);
-  border-bottom: 1px solid var(--qj-border);
-}
-
-.liveMeta {
-  margin: 0;
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-  color: var(--qj-text-secondary);
-}
-
-.liveControls {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--qj-space-2);
-}
-
-.liveNotice {
-  margin: var(--qj-space-4) var(--qj-space-6) 0;
-  padding: var(--qj-space-3) var(--qj-space-4);
-  border: 1px solid var(--qj-border);
-  font-size: 13px;
-  color: var(--qj-text-secondary);
-}
-
-.liveBody {
-  flex: 1;
-  min-height: 0;
-  padding: var(--qj-space-5) var(--qj-space-6);
-}

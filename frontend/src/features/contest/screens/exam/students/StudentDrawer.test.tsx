@@ -18,7 +18,6 @@ const dashboard = (userId: string, extra = {}) => ({
   participant: { ...person(userId, "王小明"), startedAt: "2026-11-01T01:00:00Z", leftAt: "2026-11-01T02:00:00Z", ...extra },
   overview: { totalScore: 5, maxScore: 10, rank: 1, totalParticipants: 3 },
   report: {
-    overviewRows: [],
     questionDetails: [
       { questionId: "a", questionLabel: "1", index: 1, questionType: "essay", prompt: "Explain A", options: [], answer: {}, score: 4, maxScore: 4, status: status("correct"), feedback: "", gradedByUsername: null, gradedAt: null, isCorrect: true, correctAnswer: null, explanation: "" },
       { questionId: "b", questionLabel: "2", index: 2, questionType: "essay", prompt: "Explain B", options: [], answer: {}, score: 1, maxScore: 6, status: status("partial"), feedback: "Missing the second case", gradedByUsername: "teacher", gradedAt: null, isCorrect: false, correctAnswer: null, explanation: "" },

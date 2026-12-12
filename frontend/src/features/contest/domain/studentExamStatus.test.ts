@@ -46,6 +46,9 @@ describe("resolveStudentExamStatus", () => {
       unpublished: "neutral",
       published: "success",
       absent: "neutral",
+      judging: "neutral",
+      closed: "neutral",
+      collecting: "neutral",
     });
   });
 });

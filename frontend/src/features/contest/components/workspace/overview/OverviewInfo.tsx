@@ -5,6 +5,7 @@ import type { ContestDetail } from "@/core/entities/contest.entity";
 import MarkdownRenderer from "@/shared/ui/markdown/MarkdownRenderer";
 import { useAuth } from "@/features/auth/contexts/AuthContext";
 import { buildStudentLocatorQrValue } from "../../../attendance/attendanceQr";
+import { candidateEnd } from "../../../domain/individualTiming";
 import styles from "./StudentExamPage.module.scss";
 
 const DATE: Intl.DateTimeFormatOptions = { month: "long", day: "numeric", weekday: "short" };
@@ -23,22 +24,32 @@ export function OverviewInfo({
 }) {
   const { t, i18n } = useTranslation("contest");
   const { user } = useAuth();
-  const start = new Date(contest.startTime);
-  const end = new Date(contest.endTime);
+  const minutes = contest.individualDurationMinutes;
+  const personal = minutes && (contest.startedAt || contest.deadlineAt);
+  const start = new Date((minutes && contest.startedAt) || contest.startTime);
+  const end = new Date(candidateEnd(contest));
   const valid = !Number.isNaN(start.getTime()) && !Number.isNaN(end.getTime());
   const yes = t("studentWorkspace.overview.info.yes", "是");
   const no = t("studentWorkspace.overview.info.no", "否");
   // When it happens leads in large type; the rules a student plans around follow in the list.
-  const schedule: [string, string][] = valid
-    ? [
-        [t("studentWorkspace.overview.info.date", "日期"), start.toLocaleDateString(i18n.language, DATE)],
-        [
-          t("studentWorkspace.overview.info.time", "時間"),
-          start.toLocaleTimeString(i18n.language, TIME) + " – " + end.toLocaleTimeString(i18n.language, TIME),
-        ],
-        [t("studentWorkspace.overview.info.duration", "時長"), formatDuration(end.getTime() - start.getTime(), t)],
-      ]
-    : [];
+  const stamp = (date: Date) => date.toLocaleString(i18n.language, { ...DATE, ...TIME });
+  const schedule: [string, string][] = [];
+  if (valid && minutes) {
+    schedule.push(
+      [personal ? t("startTime", "開始時間") : t("individual.opens", "開放時間"), stamp(start)],
+      [personal ? t("individual.autoSubmit", "自動交卷時間") : t("individual.lastStart", "最晚開始"), stamp(end)],
+      [t("individual.limit", "每人作答時間"), formatDuration(minutes * 60000, t)],
+    );
+  } else if (valid) {
+    schedule.push(
+      [t("studentWorkspace.overview.info.date", "日期"), start.toLocaleDateString(i18n.language, DATE)],
+      [
+        t("studentWorkspace.overview.info.time", "時間"),
+        start.toLocaleTimeString(i18n.language, TIME) + " – " + end.toLocaleTimeString(i18n.language, TIME),
+      ],
+      [t("studentWorkspace.overview.info.duration", "時長"), formatDuration(end.getTime() - start.getTime(), t)],
+    );
+  }
   const facts: [string, string][] = [];
   facts.push(
     [
@@ -70,7 +81,7 @@ export function OverviewInfo({
   return (
     <div className={styles.stack}>
       {(schedule.length > 0 || clock) && (
-        <dl className={styles.schedule}>
+        <dl className={styles.schedule} data-individual={!!minutes || undefined}>
           {clock && (
             <div data-clock="">
               <dt>{clock.label}</dt>
@@ -84,6 +95,9 @@ export function OverviewInfo({
             </div>
           ))}
         </dl>
+      )}
+      {minutes && !personal && contest.examStatus !== "submitted" && (
+        <p>{t("individual.beforeAnswer", "開始作答後才計時，時間到自動交卷。")}</p>
       )}
       {/* Without notes the facts lead instead of leaving an empty column. */}
       <div className={styles.infoGrid} data-notes={notes || undefined}>

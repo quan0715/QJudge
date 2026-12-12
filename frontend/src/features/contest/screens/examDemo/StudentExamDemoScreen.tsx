@@ -87,12 +87,8 @@ const StudentExamDemoScreen: FC = () => {
     () => buildPaperQuestionLabels(examQuestions),
     [examQuestions],
   );
-  const singleModePresentationById = useMemo(
-    () => buildQuestionPresentationById(sections, "single"),
-    [sections],
-  );
-  const allModePresentationById = useMemo(
-    () => buildQuestionPresentationById(sections, "all"),
+  const presentationById = useMemo(
+    () => buildQuestionPresentationById(sections),
     [sections],
   );
 
@@ -241,12 +237,10 @@ const StudentExamDemoScreen: FC = () => {
   }, [items]);
 
   const renderItem = useCallback(
-    (item: ExamItem, index: number, mode: "single" | "all", footer?: ReactNode) => {
+    (item: ExamItem, index: number, footer?: ReactNode) => {
       if (item.kind === "question") {
         const presentation =
-          mode === "single"
-            ? singleModePresentationById.get(item.data.id)
-            : allModePresentationById.get(item.data.id);
+          presentationById.get(item.data.id);
         const label = questionLabels.get(item.data.id);
         return (
           <ExamQuestionCard
@@ -270,13 +264,12 @@ const StudentExamDemoScreen: FC = () => {
       return detail ? <CodingStatement problem={detail} /> : <SkeletonBlock />;
     },
     [
-      allModePresentationById,
       answers,
       handleAnswerChange,
       markedIds,
       problemDetails,
       questionLabels,
-      singleModePresentationById,
+      presentationById,
       toggleMark,
     ]
   );
@@ -353,11 +346,6 @@ const StudentExamDemoScreen: FC = () => {
         syncIndex={syncIndex}
         renderItem={renderItem}
         onActiveIndexChange={handleActiveIndexChange}
-        workbench
-        externalNavigator
-        showToolbar={false}
-        overviewLabel="返回準備頁"
-        onSelectOverview={handleBack}
         renderHeader={(item,index,select) => item.kind === "question" && <PaperCardHeader preview question={item.data}
           label={questionLabels.get(item.data.id)?.label ?? String(index+1)} index={index} total={items.length}
           select={select} marked={markedIds.has(item.data.id)} toggle={() => toggleMark(item.data.id)} />}

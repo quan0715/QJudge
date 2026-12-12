@@ -185,7 +185,7 @@ class ExamAnswerViewSet(ExamGradingUnitMixin, viewsets.GenericViewSet):
                 # Reports, dashboards and grading tools read the text projection.
                 answer = {
                     'document': document,
-                    'text': serialize_open_answer_document(document).plain_text,
+                    'text': serialize_open_answer_document(document),
                 }
 
             answer_obj, created = ExamAnswer.objects.update_or_create(
@@ -371,30 +371,45 @@ class ExamAnswerViewSet(ExamGradingUnitMixin, viewsets.GenericViewSet):
             1 for item in participants if item['exam_status'] == ExamStatus.SUBMITTED
         )
 
-        questions = scoring.get_questions()
-        question_labels = build_paper_question_labels(
-            questions, expand_question_numbers=contest.expand_question_numbers
-        )
-
+        answer_fields = ['participant_id', 'question_id', 'score']
+        if is_staff:
+            answer_fields.append('is_correct')
         answers = list(
-            ExamAnswer.objects.filter(participant_id__in=participant_ids)
-            .values('participant_id', 'question_id', 'score', 'is_correct', 'graded_at')
+            ExamAnswer.objects.filter(participant_id__in=participant_ids).values(*answer_fields)
         )
 
         # Compute per-participant totals via service
         participant_scores_map = scoring.compute_participant_scores(participant_ids, answers)
         total_scores = list(participant_scores_map.values())
 
-        # Compute per-question stats via service
+        distribution = scoring.get_score_distribution(total_scores)
+        payload = {
+            'contest': {
+                'id': str(contest.id),
+                'name': contest.name,
+                'course': '',
+                'contest_type': 'paper_exam',
+                'participant_count': participant_count,
+                'completed_count': completed_count,
+                'results_published': contest.results_published,
+            },
+            'summary': {
+                'average_score': distribution.average_score,
+                'median_score': distribution.median_score,
+                'max_total_score': distribution.max_total_score,
+            },
+            'score_distribution': distribution.buckets,
+            'questions': [],
+        }
+        questions = scoring.get_questions()
+        question_labels = build_paper_question_labels(
+            questions, expand_question_numbers=contest.expand_question_numbers
+        )
         question_stats = scoring.get_question_stats(answers)
 
-        # Distribution
-        distribution = scoring.get_score_distribution(total_scores)
-
         # Students get the class standing and each question's class average; fuller statistics are for staff.
-        question_summaries = []
         if not is_staff:
-            question_summaries = build_class_question_rows([
+            payload['questions'] = build_class_question_rows([
                 {
                     'id': str(q.id),
                     'label': question_labels[q.id],
@@ -404,7 +419,9 @@ class ExamAnswerViewSet(ExamGradingUnitMixin, viewsets.GenericViewSet):
                 }
                 for q in questions
             ])
-        for q in questions if is_staff else []:
+            return Response(payload)
+
+        for q in questions:
             if kind_filter is not None and q.question_type not in kind_filter:
                 continue
             qid_str = str(q.id)
@@ -448,26 +465,8 @@ class ExamAnswerViewSet(ExamGradingUnitMixin, viewsets.GenericViewSet):
                     'grading_rate': grading_rate,
                 }
 
-            question_summaries.append(summary)
+            payload['questions'].append(summary)
 
-        payload = {
-            'contest': {
-                'id': str(contest.id),
-                'name': contest.name,
-                'course': '',
-                'contest_type': 'paper_exam',
-                'participant_count': participant_count,
-                'completed_count': completed_count,
-                'results_published': contest.results_published,
-            },
-            'summary': {
-                'average_score': distribution.average_score,
-                'median_score': distribution.median_score,
-                'max_total_score': distribution.max_total_score,
-            },
-            'score_distribution': distribution.buckets,
-            'questions': question_summaries,
-        }
         return Response(payload)
 
     @action(detail=False, methods=['get'], url_path='question-detail')

@@ -103,3 +103,15 @@ describe("useStudentOverviewData", () => {
     expect(refresh).toHaveBeenCalledTimes(1);
   });
 });
+
+it("scores a handed-in individual exam without retrieving class statistics", () => {
+  vi.clearAllMocks();
+  const exam = contest({
+    contestType: "coding", examStatus: "submitted", individualDurationMinutes: 45,
+    problems: [{ id: "1", userStatus: "AC", maxScore: 75 }] as ContestDetail["problems"],
+  });
+  const { result } = renderHook(() => useStudentOverviewData(exam));
+  expect(result.current.progressSummary.totalScore).toBe(75);
+  expect(result.current.resultItems[0].score).toBe(75);
+  expect(getExamDashboardSummary).not.toHaveBeenCalled();
+});

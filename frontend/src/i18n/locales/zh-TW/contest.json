@@ -715,7 +715,8 @@
       "ungradedLabel": "待批改",
       "startsAt": "開始",
       "endsAt": "結束",
-      "length": "時長"
+      "length": "時長",
+      "inExam": "{{count}} 人考試中"
     },
     "students": {
       "summary": "學生資料",
@@ -839,22 +840,6 @@
       "refresh": "重新整理"
     },
     "mobileTitle": "競賽後台",
-    "nav": {
-      "aiGrading": "AI 批改",
-      "clarifications": "問答",
-      "examAiGrading": "AI 批改",
-      "examGrading": "作答結果",
-      "examManagement": "Exam 管理",
-      "examStatistics": "Exam 統計",
-      "grading": "作答結果",
-      "overview": "總覽",
-      "problemManagement": "題目管理",
-      "participants": "參賽者",
-      "settings": "設定",
-      "standings": "排行榜",
-      "statistics": "統計",
-      "gradingWorkbench": "工作台 (Beta)"
-    },
     "title": "管理後台"
   },
   "adminOverview": {
@@ -914,8 +899,7 @@
         "participants": "參與者",
         "questionStats": "作答分佈",
         "standings": "排行榜",
-        "submissions": "提交列表",
-        "scoreMatrix": "成績總覽"
+        "submissions": "提交列表"
       },
       "eventLog": "事件紀錄",
       "examStatusSummary": "考試狀態摘要",
@@ -1017,128 +1001,6 @@
       "personUnit": "人",
       "problemUnit": "題",
       "time": "時間進度"
-    },
-    "model": {
-      "attention": {
-        "anomalyCount": "{{count}} 次異常",
-        "connectionInterrupted": "連線中斷",
-        "examLocked": "考試已鎖定",
-        "notEntered": "尚未進入考試"
-      },
-      "common": {
-        "disabled": "未啟用",
-        "enabled": "已啟用",
-        "noData": "尚無資料",
-        "unset": "未設定"
-      },
-      "contestStatus": {
-        "draft": "草稿",
-        "published": "已發布"
-      },
-      "grading": {
-        "saveFailed": "儲存評分失敗，請重試",
-        "ungradeFailed": "撤回批改失敗，請重試",
-        "noAnswers": "尚無作答資料",
-        "noData": "尚無批改資料"
-      },
-      "insights": {
-        "examProgress": "考試進度",
-        "gradingProgress": "批改進度",
-        "priorityEvents": "異常事件"
-      },
-      "kpi": {
-        "onlineStudents": "在線考生",
-        "pendingEvents": "待處理事件",
-        "started": "已開始"
-      },
-      "nextActions": {
-        "attention": {
-          "empty": "目前沒有待處理異常",
-          "hasItems": "{{count}} 位考生需要確認",
-          "title": "處理異常"
-        },
-        "grading": {
-          "afterExam": "考後可開始批改",
-          "progress": "已批改 {{percent}}%",
-          "title": "前往批改"
-        },
-        "results": {
-          "readyToPublish": "確認批改後發布",
-          "title": "發布成績"
-        }
-      },
-      "preparation": {
-        "antiCheat": "防作弊設定",
-        "antiCheatEnabled": "防作弊監控已啟用",
-        "antiCheatOptional": "可依考試需求啟用",
-        "currentStatus": "目前狀態：{{status}}",
-        "participantCount": "{{count}} 位參賽者",
-        "participantList": "參賽者名單",
-        "participantsMissing": "尚未看到參賽者資料",
-        "publish": "競賽發布",
-        "publishedDescription": "參賽者可依權限進入競賽",
-        "rules": "作答規則",
-        "rulesMissing": "可補上考試規則與注意事項",
-        "rulesReady": "已填寫規則說明",
-        "schedule": "考試時段",
-        "scheduleMissing": "開始與結束時間未完整設定",
-        "workItemsMissing": "尚未建立可作答的題目",
-        "workItemsReady": "已設定 {{count}} 題"
-      },
-      "progress": {
-        "current": "目前",
-        "label": "進度",
-        "start": "開始"
-      },
-      "readiness": {
-        "done": "完成",
-        "missing": "缺少",
-        "warning": "待確認"
-      },
-      "results": {
-        "published": "已發布",
-        "unpublished": "未發布"
-      },
-      "status": {
-        "anomaly": "異常",
-        "inProgress": "作答中",
-        "locked": "鎖定",
-        "lockedOffline": "鎖定 / 離線",
-        "notStarted": "未開始",
-        "offline": "離線",
-        "online": "在線",
-        "submitted": "已交卷"
-      },
-      "summary": {
-        "antiCheat": "防作弊",
-        "gradingAfterExam": "考後才會產生批改資料",
-        "gradingCount": "{{graded}} / {{total}} 份",
-        "participants": "參賽者",
-        "participantsMissing": "尚無參賽者資料",
-        "participantsReady": "名單可供管理",
-        "results": "成績",
-        "resultsVisible": "參賽者可查看",
-        "scheduleMissing": "需要補齊時間",
-        "scheduleReady": "時間設定完整",
-        "status": "競賽狀態",
-        "statusClosed": "尚未正式開放",
-        "statusOpen": "已開放給參賽者",
-        "workItemsMissing": "尚未建立內容",
-        "workItemsReady": "內容已建立"
-      },
-      "timeline": {
-        "ended": "已結束",
-        "examEnded": "考試已結束",
-        "notStarted": "尚未開始",
-        "remaining": "剩餘 {{time}}",
-        "running": "進行中",
-        "startsIn": "距離開始 {{time}}",
-        "timeUnset": "時間未設定"
-      },
-      "workItems": {
-        "coding": "程式題目",
-        "paperExam": "考卷題目"
-      }
     },
     "preparation": {
       "ariaLabel": "競賽準備總覽",
@@ -1384,10 +1246,6 @@
         "subscript": "下標",
         "theta": "角度 theta"
       }
-    },
-    "modes": {
-      "all": "全題模式",
-      "single": "逐題模式"
     },
     "navigation": {
       "answeredProgress": "已作答 {{answered}} / {{total}}",
@@ -1687,7 +1545,15 @@
       "cannotComputeEndTime": "無法計算結束時間，請檢查開始時間與比賽長度",
       "durationPositive": "比賽長度必須是大於 0 的分鐘數",
       "passwordRequired": "需要密碼時必須設定加入密碼"
-    }
+    },
+    "chooseTiming": "考試時間安排",
+    "sync": "固定時段",
+    "syncDesc": "所有學生使用相同的考試開始與結束時間。",
+    "async": "彈性時段",
+    "asyncDesc": "學生可在開放期間自行開始考試，並於規定時間內完成作答。僅限程式考。",
+    "minutes": "每人作答時間（分鐘）",
+    "invalidMinutes": "請輸入正整數分鐘",
+    "monitoring": "啟用監考"
   },
   "dashboard": {
     "acceptedRate": "通過率",
@@ -2121,7 +1987,6 @@
       "progress": "第 {{done}}/{{total}} 題 · 已寫入 {{written}} 份",
       "stop": "停止",
       "resume": "繼續",
-      "fill": "補完未完成的 {{count}} 份",
       "allWritten": "已全部寫入",
       "status": {
         "queued": "AI 排隊中",
@@ -2135,9 +2000,7 @@
       "noticeRunning": "AI 正在批改這題，完成後分數會一次寫入；你現在手動給分的作答，AI 會跳過。",
       "noticeFailed": "AI 整批在這題中斷",
       "unitNotSubmitted": "AI 已結束，但這題的成績沒有全部寫入（可能與老師已改的成績衝突），請查看 AI 對話",
-      "noticeIncomplete": "AI 已完成，但還有 {{count}} 份沒有寫入成績",
       "finalizeTimeout": "AI 已結束，但寫入成績的步驟沒有回報結果",
-      "noticeStopped": "AI 已停止，這題還有 {{count}} 份未批改",
       "noticeAwaitingApproval": "AI 嘗試執行未允許的寫入，請在 AI 側欄拒絕後繼續。",
       "menu": "AI 整批批改",
       "revert": "撤回此題 AI 分數",
@@ -2195,19 +2058,6 @@
     "leaderboardOverview": "排行榜",
     "loading": "載入批改資料...",
     "loadingSubmission": "載入 submission...",
-    "matrixCellEmpty": "未作答",
-    "matrixCellGraded": "已批改：{{score}} / {{max}}",
-    "matrixCellPending": "已作答，待批改",
-    "matrixEmpty": "目前資料不足，無法顯示矩陣總覽。",
-    "matrixEmptyCount": "未作答 {{count}}",
-    "matrixGradedCount": "已批改 {{count}}",
-    "matrixLegendEmpty": "未作答",
-    "matrixLegendGraded": "已批改",
-    "matrixLegendPending": "待批改",
-    "matrixOverview": "矩陣總覽",
-    "matrixPendingCount": "待批改 {{count}}",
-    "matrixSummary": "學生 {{students}} 人 · 題目 {{questions}} 題",
-    "matrixSummaryRow": "總和（平均）",
     "maxScore": "滿分",
     "moreActions": "更多操作",
     "nextQuestion": "下一題",
@@ -2223,9 +2073,6 @@
     "noStudents": "尚無學生資料",
     "noSubmissionCode": "找不到程式碼內容",
     "noSubmissions": "此學生尚未提交任何作答",
-    "objectiveReadonlyHint": "客觀題為自動批改，若分數異常請使用上方「自動批改客觀題」。",
-    "objectiveRegradeComplete": "客觀題重新批改完成",
-    "objectiveRegradePartialFail": "客觀題重新批改完成（部分失敗）",
     "previewQuestionNoAnswers": "{{index}}. · 尚無作答資料",
     "previewQuestionSummary": "{{index}}. · {{graded}}/{{total}} 已批改 · 平均 {{avg}}",
     "previewStudentSummary": "{{name}} · {{graded}}/{{total}} 完成 · {{score}} 分",
@@ -2240,8 +2087,6 @@
     "questionList": "題目列表",
     "questionPrompt": "題目",
     "referenceAnswer": "參考答案",
-    "regradeDetail": "更新 {{updated}} 筆，略過 {{skipped}} 筆",
-    "regradePartialDetail": "更新 {{updated}} 筆，失敗 {{failed}} 筆，略過 {{skipped}} 筆",
     "save": "儲存",
     "saveAndNextStudent": "儲存並下一位學生",
     "saved": "已儲存",
@@ -2866,7 +2711,7 @@
         "browserNotSupported": "您的瀏覽器不支援螢幕管理檢測，請改用最新版 Chrome / Edge。",
         "dependencyPrefix": "需先通過「{{name}}」。",
         "focusFailed": "請先切回此頁面後重試。",
-        "fullscreenFailed": "無法啟用全螢幕，請允許瀏覽器全螢幕權限後重試。",
+        "fullscreenFailed": "請確認考試頁面已填滿螢幕，再重新檢測。若仍看到網址列，請用一般瀏覽器視窗重新開啟考試。",
         "fullscreenTimeout": "全螢幕檢查逾時，請重試。",
         "interactionFailed": "未偵測到近期輸入，請點擊頁面或按下任意鍵後重試。",
         "multiMonitor": "目前偵測到多個顯示器 ({{count}} 個)，請先關閉外接螢幕後重試。",
@@ -2955,24 +2800,11 @@
   },
   "scoreboard": {
     "status": {
-      "partial": "部分得分",
-      "pending": "評測中",
-      "pts": "分",
-      "tries": "次嘗試",
-      "try": "次嘗試"
-    },
-    "table": {
-      "penalty": "罰時",
-      "rank": "排名",
-      "solved": "解題數",
-      "totalScore": "總分",
-      "user": "參與者"
+      "pts": "分"
     }
   },
   "settings": {
-    "accessControl": "存取控制與權限",
     "allowMultipleJoins": "允許重新登入與接管",
-    "allowMultipleJoinsDesc": "允許學生在離開後重新進入考試，並接管原有的作答進度。",
     "anonymousMode": "參賽者匿名化模式",
     "anonymousModeHelp": "啟用後，參賽者將以自定義暱稱顯示於排行榜，保護個人隱私",
     "anticheat": {
@@ -2991,7 +2823,6 @@
       "forceEnable": "強制開啟",
       "monitoringSources": "監控來源設定",
       "requireWebcam": "要求 Webcam",
-      "requireWebcamDesc": "考生除了分享螢幕，也需開啟 Webcam。",
       "screenShare": "螢幕監控 (Screen)",
       "screenShareDesc": "擷取學生螢幕畫面作為監控證據",
       "securityDetectors": "異常事件偵測",
@@ -3009,22 +2840,15 @@
     },
     "basicInfo": "基本資訊",
     "confirmDelete": "確定要刪除此競賽嗎？此動作無法復原！",
-    "confirmDisableExamMode": "關閉後將停用本場考試的防作弊監控，確定關閉？",
-    "confirmEnableExamMode": "啟用後考生須使用可分享螢幕的電腦作答，確定啟用？",
     "contestDescription": "競賽描述",
     "contestName": "競賽名稱",
     "contestOptions": "競賽設定",
     "contestRules": "競賽規則",
     "contestStatus": "競賽發布狀態",
     "contestType": "考試型態",
-    "contestTypeDesc": "考試型態在建立競賽時決定，建立後無法變更。",
     "dangerZone": "危險區域 (Danger Zone)",
     "deleteContest": "刪除競賽 (Delete Contest)",
-    "deleteDesc": "此動作無法復原。所有相關資料（包含提交紀錄、排名）將被永久刪除。",
     "deleteFailed": "刪除失敗",
-    "enableExamMode": "啟用防作弊監控",
-    "enableExamModeDesc": "考生須使用可分享螢幕的電腦作答，並固定偵測全螢幕、多螢幕與滑鼠離開。",
-    "examModeSettings": "防作弊監控設定",
     "exportCSV": "匯出 CSV",
     "exportData": "匯出資料",
     "exportFailed": "匯出失敗",
@@ -3037,12 +2861,10 @@
     "requiresPassword": "需要密碼",
     "requiresPasswordHelp": "開啟後，學生加入時需要輸入密碼",
     "requiresPasswordShort": "密碼",
-    "rulesHelperText": "支援 Markdown 語法格式",
     "saveSettings": "儲存變更",
     "saving": "正在同步設定...",
     "scoreboardSettings": "排行榜與數據顯示",
     "showDuringContest": "競賽期間顯示排行榜",
-    "showDuringContestHelp": "允許參賽者在考試進行中查看即時排名與進度",
     "publishCheck": {
       "title": "發布前檢查",
       "missingAnswer": "{{questions}}.尚未設定正確答案",
@@ -3053,23 +2875,8 @@
     "title": "競賽設定",
     "updateFailed": "更新失敗，請檢查欄位",
     "updated": "設定已更新",
-    "paperOptions": "考卷設定",
-    "questionNumbering": "題號",
-    "questionNumberingHelp": "套用整份考卷；展開時子題各自連號，不展開時使用大題與子題編號。",
     "numberingNested": "不展開：1(a).、1(b).",
     "numberingExpanded": "展開：1.、2.、3."
-  },
-  "standings": {
-    "icpcRules": "排名規則：優先依據總分，其次為解題數，最後為總罰時（解題時間 + 20分鐘/錯誤嘗試）。",
-    "participant": "參賽者",
-    "penalty": "罰時",
-    "rank": "排名",
-    "refresh": "重新整理",
-    "refreshing": "更新中...",
-    "solved": "解題數",
-    "title": "即時排行榜",
-    "loadFailed": "無法載入排行榜",
-    "empty": "還沒有人提交"
   },
   "startTime": "開始時間",
   "statistics": {
@@ -3270,7 +3077,6 @@
   },
   "submissions": {
     "ac": "通過 (AC)",
-    "all": "全部",
     "allProblems": "全部題目",
     "allStatus": "全部狀態",
     "ce": "編譯錯誤 (CE)",
@@ -3280,15 +3086,12 @@
     "dateRange6months": "最近 6 個月",
     "dateRangeAll": "所有歷史記錄",
     "filterStatus": "篩選狀態",
-    "filters": "篩選條件",
     "judging": "評測中",
     "language": "語言",
-    "mine": "我的",
     "mle": "記憶體超限 (MLE)",
     "noPermission": "無權限查看",
     "pending": "等待中",
     "problem": "題目",
-    "problemLabel": "題目",
     "re": "執行錯誤 (RE)",
     "refresh": "重新整理",
     "refreshing": "更新中...",
@@ -3297,9 +3100,7 @@
     "selectProblem": "選擇題目",
     "selectStatus": "選擇狀態",
     "status": "狀態",
-    "statusLabel": "狀態",
     "submittedAt": "提交時間",
-    "submitter": "提交者",
     "subtitle": "查看所有公開的程式碼提交狀態與結果。",
     "time": "耗時",
     "title": "提交記錄",
@@ -3656,32 +3457,6 @@
     "scoreDistribution": "分數分布",
     "noGradedScores": "目前沒有已批改分數"
   },
-  "announcements": {
-    "postFailed": "發布公告失敗",
-    "deleteConfirm": "確定要刪除此公告？",
-    "delete": "刪除",
-    "cancel": "取消",
-    "deleteFailed": "刪除公告失敗",
-    "title": "公告",
-    "descriptionStaff": "發布與管理考試公告。",
-    "descriptionStudent": "查看教師發布的考試消息。",
-    "loadFailed": "公告載入失敗",
-    "refreshRetry": "請重新整理後再試。",
-    "endedNotice": "考試已結束，公告可供查閱，可繼續查看。",
-    "unpublishedNotice": "考試尚未發布，目前不開放新增公告。",
-    "countUnit": "則",
-    "deleteLabel": "刪除公告",
-    "teacher": "教師",
-    "empty": "目前沒有公告，最新考試消息會顯示在這裡。",
-    "rules": "規則說明",
-    "post": "發布公告",
-    "publish": "發布",
-    "titleLabel": "公告標題",
-    "titlePlaceholder": "輸入標題...",
-    "contentLabel": "公告內容",
-    "contentPlaceholder": "輸入內容...",
-    "error": "錯誤"
-  },
   "participantsPanel": {
     "title": "參賽者",
     "searchPlaceholder": "搜尋姓名或帳號...",
@@ -3792,5 +3567,123 @@
       "done": "完成",
       "close": "關閉導覽"
     }
+  },
+  "seating": {
+    "projection": "座位圖",
+    "projectionSwitch": "切換投影內容",
+    "projectionQr": "簽到／簽退",
+    "projectionError": "無法載入座位圖。",
+    "openProjection": "開啟座位投影",
+    "undo": "復原上一步",
+    "room": "教室配置圖",
+    "frontDoor": "前門",
+    "rearDoor": "後門",
+    "doorSide": {
+      "none": "不標示",
+      "left": "左側",
+      "right": "右側"
+    },
+    "frontWall": "前方 · 黑板",
+    "rear": "教室後方",
+    "path": "走道",
+    "zoom": "放大檢視",
+    "fit": "顯示全場",
+    "layout": "配置教室",
+    "assign": "安排考生",
+    "desks": "座位",
+    "aisle": "走道",
+    "blocked": "停用",
+    "noSeats": "請先在「配置教室」新增可用座位。",
+    "brushHint": "拖曳框選範圍，放開套用。按 Esc 取消。",
+    "displaced": "{{count}} 人將回到待排座名單",
+    "occupant": "座位安排",
+    "closeRow": "移除此橫向走道",
+    "addAbove": "在上方插入橫向走道",
+    "addLeft": "在左側插入縱向走道",
+    "addRow": "在後方插入橫向走道",
+    "closeColumn": "移除此縱向走道",
+    "addColumn": "在右側插入縱向走道",
+    "progress": "全班進度",
+    "capacity": "可用座位",
+    "seatUnit": "席",
+    "unassigned": "查看未排座考生",
+    "stale": "考生資料更新失敗，畫面顯示上次取得的狀態。",
+    "states": {
+      "missing": "待報到",
+      "pending": "報到確認中",
+      "confirmed": "已報到",
+      "not_started": "未開始",
+      "in_progress": "作答中",
+      "paused": "已暫停",
+      "locked": "已鎖定",
+      "submitted": "已交卷"
+    },
+    "edit": "編輯座位表",
+    "title": "座位表",
+    "description": "標示可用座位、安排考生，並在監考時查看座位警示。",
+    "loadError": "無法載入座位表。",
+    "saveError": "儲存失敗，請確認考生仍在名單中並重試。",
+    "conflict": "其他老師已更新座位表，請載入最新版本後重新編輯。",
+    "reload": "載入最新版本",
+    "loading": "正在載入座位表…",
+    "rows": "排數",
+    "columns": "每排格數",
+    "auto": "自動分配空位",
+    "save": "儲存座位表",
+    "front": "講台",
+    "empty": "空位",
+    "alert": "警示",
+    "position": "座位 {{seat}}",
+    "waiting": "尚有 {{count}} 人未排座",
+    "search": "搜尋姓名或帳號",
+    "flip": "切換前後視角",
+    "noMatch": "找不到符合的考生",
+    "templates": {
+      "rows": "直排",
+      "center": "中央走道",
+      "blocks": "雙走道",
+      "groups": "四人分組"
+    }
+  },
+  "individual": {
+    "submitRule": "開始作答後計時 {{minutes}} 分鐘，時間到自動交卷。",
+    "startBefore": "須在 {{time}} 前開始作答。",
+    "conflict": "時段已由其他人修改。請載入最新設定後重新確認。",
+    "reload": "載入最新時段",
+    "open": "開放中",
+    "entryEnds": "距截止入場 {{left}}",
+    "entryClosed": "已截止入場",
+    "lastFinish": "最晚收卷 {{time}}",
+    "retryChange": "變更失敗，請重試。",
+    "toFixed": "改為固定時段",
+    "toFlexible": "改為彈性時段",
+    "fixedEnd": "所有學生將於 {{time}} 統一交卷。",
+    "flexibleEnd": "學生須在 {{time}} 前開始考試，開始後享有完整作答時間。",
+    "applyTiming": "確認變更",
+    "timingLocked": "已有學生開始作答，無法切換時段類型。",
+    "changeFailed": "時間安排變更失敗，請重新確認考試狀態。",
+    "duration": "每人 {{minutes}} 分鐘",
+    "horizon": " · 最晚收卷 {{time}}",
+    "opens": "開放時間",
+    "lastStart": "最晚開始",
+    "latest": "截止時間",
+    "pickDate": "選擇日期",
+    "invalid": "截止時間必須晚於開放時間。",
+    "windowHint": "學生可在開放期間內自行開始考試。只要在截止前開始，即可享有完整的作答時間。",
+    "limit": "每人作答時間",
+    "unit": "分鐘",
+    "limitHint": "學生開始作答後才計時，時間到自動交卷。",
+    "minutes": "每人作答時間（分鐘）",
+    "collecting": "作答時間已到，正在確認交卷",
+    "precheck": "最晚開始 {{time}} · 限時 {{minutes}} 分鐘",
+    "judging": "評測中",
+    "closed": "已截止入場",
+    "beforeAnswer": "開始作答後才計時，時間到自動交卷。",
+    "preStartDeadline": "請在 {{time}} 前開始作答",
+    "trialLimit": "正式考試限時 {{minutes}} 分鐘",
+    "trialHint": "試作答不計時",
+    "timeLimit": "限時 {{minutes}} 分鐘",
+    "autoSubmit": "自動交卷時間",
+    "remaining": "剩餘作答時間 {{time}}"
   }
 }

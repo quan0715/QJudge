@@ -8,7 +8,7 @@ import { StudentExamReport } from "./StudentExamReport";
 
 const state = vi.hoisted(() => ({ data: null as unknown, announcements: [] as unknown[], appeals: [] as unknown[] }));
 vi.mock("./useStudentOverviewData", () => ({ useStudentOverviewData: () => state.data }));
-vi.mock("../../../hooks/useClarifications", () => ({ useClarifications: () => ({ announcements: state.announcements }) }));
+vi.mock("@tanstack/react-query", () => ({ useQuery: () => ({ data: state.announcements }) }));
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({
     // A default string, or options carrying a defaultValue with {{name}} slots filled from the same options.
@@ -185,7 +185,7 @@ describe("StudentExamHome", () => {
 
   it("lists the announcements", () => {
     data();
-    state.announcements = [{ id: 1, title: "第二題更正", content: "範例輸出有誤", createdAt: "2099-05-05T10:10:00.000Z" }];
+    state.announcements = [{ id: 1, title: "第二題更正", content: "範例輸出有誤", created_at: "2099-05-05T10:10:00.000Z" }];
     showHome(contest());
     expect(screen.getByText("第二題更正")).toBeVisible();
   });
@@ -509,5 +509,39 @@ describe("promptTitle", () => {
     expect(promptTitle("x".repeat(100))).toBe("x".repeat(80) + "…");
     expect(promptTitle("")).toBeUndefined();
     expect(promptTitle(undefined)).toBeUndefined();
+  });
+});
+
+describe("individual coding exam", () => {
+  const exam = contest({ contestType: "coding", individualDurationMinutes: 45, startTime: ended.startTime });
+
+  it("shows the entry cutoff and duration without a countdown before starting", () => {
+    data();
+    showHome(exam);
+    expect(screen.getByText("最晚開始")).toBeVisible();
+    expect(screen.getByText("45 分鐘")).toBeVisible();
+    expect(screen.queryByText("1d 02:00:00")).toBeNull();
+    expect(screen.getByRole("button", { name: "開始作答" })).toBeEnabled();
+  });
+
+  it("closes entry before the last possible hand-in", () => {
+    data({ nowMs: Date.parse(exam.endTime) - 45 * 60000 });
+    showHome(exam);
+    expect(screen.getByText("已截止入場")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "開始作答" })).toBeNull();
+  });
+
+  it("withholds the report while judging", () => {
+    data();
+    showHome({ ...exam, examStatus: "submitted", problems: [{ userStatus: "judging" }] as ContestDetail["problems"] });
+    expect(screen.getByText("評測中")).toBeVisible();
+    expect(screen.queryByRole("button", { name: /報告|證明/ })).toBeNull();
+  });
+
+  it("opens the personal report without class publication", () => {
+    data();
+    showHome({ ...exam, examStatus: "submitted" });
+    fireEvent.click(screen.getByRole("button", { name: "查看成績報告" }));
+    expect(screen.getByText("report page")).toBeVisible();
   });
 });

@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { TestCaseData } from "@/core/entities/testcase.entity";
 import { Stack } from "@carbon/react";
 import { TestCaseDetail, type TestCaseDetailMode } from "./TestCaseDetail";
-import { TestCaseList } from "./TestCaseList";
+import { TestCaseSidebarList } from "./TestCaseSidebarList";
 
 const mockSampleCase: TestCaseData = {
   id: "sample-1",
@@ -136,15 +136,14 @@ const InteractiveDemo: React.FC = () => {
   return (
     <Stack orientation="horizontal" gap={5} style={{ width: "100%", minHeight: 350 }}>
       <div style={{ width: 200, flexShrink: 0 }}>
-        <TestCaseList
-          testCases={testCases}
-          selectedId={selected?.id}
-          onSelect={setSelected}
+        <TestCaseSidebarList
+          groupedCases={{
+            sample: testCases.filter(tc => tc.source === "sample").map(tc => ({ id: tc.id, label: tc.id, isHidden: false })),
+            custom: testCases.filter(tc => tc.source === "custom").map(tc => ({ id: tc.id, label: tc.id })),
+          }}
+          selectedIndex={(selectedIndex ?? 0) - 1}
+          onSelect={index => setSelected(testCases[index])}
           onAdd={handleAdd}
-          grouped
-          editable
-          copyable
-          size="sm"
         />
       </div>
       <div style={{ flex: 1 }}>

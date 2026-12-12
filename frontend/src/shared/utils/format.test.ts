@@ -35,34 +35,11 @@ describe("Format Utilities", () => {
     });
   });
 
-  describe("getLanguageLabel", () => {
-    it("should return C++ for cpp", () => {
-      expect(getLanguageLabel("cpp")).toBe("C++");
-    });
-
-    it("should return Python for python", () => {
-      expect(getLanguageLabel("python")).toBe("Python");
-    });
-
-    it("should return Java for java", () => {
-      expect(getLanguageLabel("java")).toBe("Java");
-    });
-
-    it("should return JavaScript for javascript", () => {
-      expect(getLanguageLabel("javascript")).toBe("JavaScript");
-    });
-
-    it("should return C for c", () => {
-      expect(getLanguageLabel("c")).toBe("C");
-    });
-
-    it("should return Rust for rust", () => {
-      expect(getLanguageLabel("rust")).toBe("Rust");
-    });
-
-    it("should return original value for unknown language", () => {
-      // @ts-expect-error - testing unknown language
-      expect(getLanguageLabel("elixir")).toBe("elixir");
-    });
+  it.each([
+    ["cpp", "C++"], ["python", "Python"], ["java", "Java"],
+    ["javascript", "JavaScript"], ["c", "C"], ["rust", "rust"],
+    ["CPP", "CPP"], ["elixir", "elixir"],
+  ])("shows the submission language %s as %s", (language, expected) => {
+    expect(getLanguageLabel(language)).toBe(expected);
   });
 });

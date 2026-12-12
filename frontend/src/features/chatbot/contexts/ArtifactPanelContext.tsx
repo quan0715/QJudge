@@ -22,23 +22,18 @@ import {
   type ArtifactRecord,
 } from "@/infrastructure/api/repositories/artifact.repository";
 import { useCopilotRun, useCopilotSessions } from "@copilot";
-import { isArtifactMutationTool, selectFinishedArtifactToolIds } from "../adapters/qJudgeCopilotMessageData";
+import { selectFinishedArtifactToolIds } from "../adapters/qJudgeCopilotMessageData";
 
 interface ArtifactPanelContextValue {
   isOpen: boolean;
   open: (artifactId?: string) => void;
   close: () => void;
-  toggle: () => void;
   activeArtifactId: string | null;
-  setActiveArtifactId: (id: string | null) => void;
 
   artifacts: ArtifactRecord[];
   isLoading: boolean;
   error: string | null;
   refresh: () => Promise<void>;
-
-  /** Hint from ChainOfThought: an artifact mutation finished. */
-  markToolFinished: (toolName: string) => void;
 }
 
 const ArtifactPanelContext = createContext<ArtifactPanelContextValue | null>(null);
@@ -130,14 +125,6 @@ export function ArtifactPanelProvider({
     };
   }, []);
 
-  const markToolFinished = useCallback(
-    (toolName: string) => {
-      if (!isArtifactMutationTool(toolName)) return;
-      scheduleRefresh();
-    },
-    [scheduleRefresh],
-  );
-
   // Keep artifact previews current after writes, even while the panel is closed.
   useEffect(() => {
     const messages = activeSession.status === "ready" ? activeSession.data.messages : [];
@@ -171,35 +158,26 @@ export function ArtifactPanelProvider({
     setIsOpen(false);
   }, []);
 
-  const toggle = useCallback(() => {
-    setIsOpen((v) => !v);
-  }, []);
-
   const value = useMemo<ArtifactPanelContextValue>(
     () => ({
       isOpen,
       open,
       close,
-      toggle,
       activeArtifactId,
-      setActiveArtifactId,
       artifacts,
       isLoading,
       error,
       refresh,
-      markToolFinished,
     }),
     [
       isOpen,
       open,
       close,
-      toggle,
       activeArtifactId,
       artifacts,
       isLoading,
       error,
       refresh,
-      markToolFinished,
     ],
   );
 

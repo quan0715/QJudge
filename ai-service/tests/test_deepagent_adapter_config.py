@@ -2,13 +2,11 @@
 
 from __future__ import annotations
 
-import asyncio
 import logging
 from unittest.mock import MagicMock
 
 from deepagents.backends.composite import CompositeBackend
 
-from domain.model_catalog import ModelNotAvailable
 from infrastructure.agent import deepagent_adapter as runner_mod
 
 
@@ -174,14 +172,3 @@ def test_build_agent_warns_when_skill_or_memory_path_missing(monkeypatch, caplog
     warning_text = "\n".join(caplog.messages)
     assert f"DeepAgents path not found: {missing_skill}" in warning_text
     assert f"DeepAgents path not found: {missing_memory}" in warning_text
-
-
-def test_repair_thread_skips_without_an_available_model(monkeypatch):
-    def no_model(model_id=None):
-        raise ModelNotAvailable(model_id)
-
-    monkeypatch.setattr(runner_mod.ModelFactory, "create_model", staticmethod(no_model))
-    runner = _build_adapter()
-    runner._runner._checkpointer = object()
-
-    assert asyncio.run(runner._runner.repair_thread("thread-1")) is False

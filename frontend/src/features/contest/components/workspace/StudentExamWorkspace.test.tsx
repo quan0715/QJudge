@@ -3,8 +3,8 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { MemoryRouter, Routes, Route, Outlet, useLocation } from "react-router-dom";
 import { StudentExamWorkspace } from "./StudentExamWorkspace";
 import { useExamHandIn } from "./ExamHandIn";
-const state = vi.hoisted(() => ({ examStatus: "in_progress", narrow:false, wide:false, end:vi.fn(async () => true) }));
-vi.mock("../../contexts/ContestContext", () => ({ useContest: () => ({ contest:{ id:"c", examStatus:state.examStatus, contestType:"coding", hasJoined:true } }) }));
+const state = vi.hoisted(() => ({ timing: {} as Record<string, unknown>, examStatus: "in_progress", narrow:false, wide:false, end:vi.fn(async () => true) }));
+vi.mock("../../contexts/ContestContext", () => ({ useContest: () => ({ contest:{ ...state.timing, id:"c", examStatus:state.examStatus, contestType:"coding", hasJoined:true } }) }));
 vi.mock("./StudentExamSidebar", () => ({
   StudentExamSidebar: ({ tools, canLeave }: { tools?: React.ReactNode; canLeave: boolean }) => <nav aria-label="sidebar"><button onClick={useExamHandIn().open}>Hand in</button>{canLeave && <span>way back</span>}{tools}</nav>,
   StudentExamTool: ({ label, onClick }: { label: string; onClick: () => void }) => <button onClick={onClick}>{label}</button>,
@@ -23,6 +23,7 @@ function setup(path = base + "/solve") {
     </Route></Routes></MemoryRouter>);
 }
 beforeEach(() => {
+  state.timing = {};
   state.examStatus = "in_progress"; state.narrow = false; state.wide = false;
   vi.mocked(window.matchMedia).mockImplementation(query => ({matches:(query.includes("672px") && state.narrow) || (query.includes("1280px") && state.wide), addEventListener:vi.fn(), removeEventListener:vi.fn()} as unknown as MediaQueryList));
 });
@@ -90,4 +91,18 @@ it("opens the exam settings from the right rail, beside the other panels", () =>
   setup(); fireEvent.click(screen.getByRole("button", {name:"考試設定"}));
   expect(screen.getByRole("complementary",{name:"考試設定"})).toBeVisible();
   expect(screen.getByText("settings body")).toBeVisible();
+});
+
+it("leaves the editor at the server-adjusted personal deadline without waiting for a poll", async () => {
+  state.timing = { individualDurationMinutes: 45, deadlineAt: new Date(Date.now() + 60180).toISOString(), serverTimeOffsetMs: 60000 };
+  setup();
+  expect(screen.getByText(base + "/solve")).toBeVisible();
+  expect(await screen.findByText(base)).toBeVisible();
+  expect(screen.queryByRole("navigation", { name: "sidebar" })).toBeNull();
+});
+
+it("keeps an attempt without a confirmed deadline out of the editor", async () => {
+  state.timing = { individualDurationMinutes: 45 };
+  setup();
+  expect(await screen.findByText(base)).toBeVisible();
 });

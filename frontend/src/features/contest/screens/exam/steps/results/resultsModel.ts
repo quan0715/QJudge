@@ -205,10 +205,6 @@ export function sortStudents<T extends Pick<ResultsStudent, "total">>(students: 
     .map(({ student }) => student);
 }
 
-export function formatBandLabel(rangeLabel: string): string {
-  return rangeLabel.replaceAll("%", "").replace("-", "–");
-}
-
 /** One-line preview text: code fences dropped, whitespace collapsed, code itself kept. */
 export const previewText = (markdown: string) => markdown.replace(/```[\w-]*|~~~[\w-]*/g, " ").replace(/\s+/g, " ").trim();
 

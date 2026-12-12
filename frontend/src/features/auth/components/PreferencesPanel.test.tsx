@@ -26,7 +26,6 @@ vi.mock("@/infrastructure/api/repositories/user.repository", () => ({
   getPreferences: vi.fn(),
   updatePreferences: vi.fn(),
   uploadAvatar: vi.fn(),
-  updateAccountProfile: vi.fn(),
 }));
 
 const ContentLanguageProbe = () => {

@@ -19,4 +19,4 @@ def notify_classroom_announcement(announcement):
         f'請登入 QJudge 查看公告與最新內容：\n{url}\n\n'
         '此信為系統通知，請勿直接回覆。'
     )
-    queue_emails(recipients, f'[QJudge] 班級公告：{title}', body)
+    queue_emails(recipients, title.strip() or '班級有新公告', body)

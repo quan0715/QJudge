@@ -1,0 +1,19 @@
+.projection {
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.message {
+  color: var(--qj-text-secondary);
+  text-align: center;
+  margin: var(--qj-space-4) 0;
+}
+
+.position {
+  position: absolute;
+  bottom: 3%;
+  font: 400 clamp(9px, var(--cell-size) * .135, 21px)/1 var(--qj-font-numeral);
+  color: var(--qj-text-secondary);
+}

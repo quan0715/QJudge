@@ -29,6 +29,7 @@ import { DOCKED_PANEL_WIDTH, useDockedPanelWidth } from "@/features/app/componen
 import sidebarStyles from "./StudentExamSidebar.module.scss";
 import { ExamHandInProvider, type ExamHandInHandler } from "./ExamHandIn";
 import { ExamStandingsPanel } from "./ExamStandingsPanel";
+import { useIndividualDeadline } from "../../hooks/useIndividualDeadline";
 import { ExamInfoPanel } from "./ExamInfoPanel";
 import { ExamSettingsPanel } from "./ExamSettingsPanel";
 import { ExamSettingsProvider } from "./ExamSettings";
@@ -98,11 +99,15 @@ export function StudentExamWorkspace({ children, preview = false }: { children: 
     },
     [location.pathname],
   );
+  const timeUp = useIndividualDeadline(contest);
   if (!contest || !classroomId || !contestId) return <>{children}</>;
 
   const base = "/classrooms/" + classroomId + "/contest/" + contestId;
   const onSolveRoute = preview || location.pathname.startsWith(base + "/solve");
-  if (!onSolveRoute && isContestParticipant(contest) && contest.examStatus === "in_progress") {
+  const blocked = !preview && !!contest.individualDurationMinutes &&
+    (contest.examStatus !== "in_progress" || !contest.deadlineAt || !Number.isFinite(Date.parse(contest.deadlineAt)) || timeUp);
+  if (blocked && onSolveRoute) return <Navigate to={base} replace />;
+  if (!blocked && !onSolveRoute && isContestParticipant(contest) && contest.examStatus === "in_progress") {
     return <Navigate to={base + "/solve"} replace />;
   }
   // Outside answering time the exam page and the report are single pages with their own top bar.

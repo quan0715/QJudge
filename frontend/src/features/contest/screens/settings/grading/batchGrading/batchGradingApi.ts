@@ -26,7 +26,7 @@ export interface BatchRemoteState {
   written: WrittenRecord[];
 }
 
-export async function listSessionActiveRuns(sessionId: string): Promise<BatchActiveRun[]> {
+async function listSessionActiveRuns(sessionId: string): Promise<BatchActiveRun[]> {
   return (await chatbotRepository.getActiveRuns())
     .filter((run) => run.sessionId === sessionId)
     .map((run) => ({ id: run.id, status: run.status }));
@@ -34,10 +34,6 @@ export async function listSessionActiveRuns(sessionId: string): Promise<BatchAct
 
 export async function startBatchRun(sessionId: string, prompt: string, modelId: string | undefined): Promise<void> {
   await chatbotRepository.startRun(sessionId, prompt, { modelOverride: modelId });
-}
-
-export async function cancelBatchRun(runId: string): Promise<void> {
-  await chatbotRepository.cancelRun(runId);
 }
 
 async function defaultBatchModelId(): Promise<string> {

@@ -59,22 +59,6 @@
   white-space: nowrap;
 }
 
-.summaryStatValue {
-  margin-inline-start: 6px;
-  font-family: var(--qj-font-numeral);
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  color: var(--qj-text);
-
-  &[data-tone="warning"] {
-    color: var(--qj-warning);
-  }
-
-  &[data-tone="success"] {
-    color: var(--qj-success);
-  }
-}
-
 .miniBarList {
   display: flex;
   flex-direction: column;
@@ -417,13 +401,6 @@
   }
 }
 
-.heroSuffix {
-  font-family: var(--qj-font-sans, inherit);
-  font-size: 16px;
-  line-height: 24px;
-  color: var(--entry-line);
-}
-
 .heroCaption {
   margin: 0;
   font-size: 13px;
@@ -532,12 +509,6 @@
   font-size: 14px;
   font-weight: 500;
   line-height: 18px;
-}
-
-.actionHint {
-  font-size: 12px;
-  line-height: 16px;
-  color: var(--entry-line);
 }
 
 .actionArrow {

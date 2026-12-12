@@ -1,4 +1,5 @@
-import { ArrowRight } from "@carbon/icons-react";
+import { PersonalLength } from "@/shared/ui/ExamLengthChoices";
+import { ArrowRight, Calendar, Timer } from "@carbon/icons-react";
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { createClassroomContest } from "@/infrastructure/api/repositories/classroom.repository";
@@ -38,6 +39,10 @@ const CreateContestModal: React.FC<CreateContestModalProps> = ({
   const { t } = useTranslation("contest");
   const { t: tc } = useTranslation("common");
 
+  const [mode, setMode] = useState<"sync" | "async" | null>(null);
+  const [minutes, setMinutes] = useState<number | null>(120);
+  const individual = mode === "async";
+  const validDuration = Number.isSafeInteger(Number(minutes)) && Number(minutes) > 0;
   const [name, setName] = useState("");
   const [examModeEnabled, setExamModeEnabled] = useState(false);
   const [creationType, setCreationType] = useState<ContestCreationType | null>(null);
@@ -46,6 +51,8 @@ const CreateContestModal: React.FC<CreateContestModalProps> = ({
   const [error, setError] = useState("");
 
   const resetForm = () => {
+    setMode(null);
+    setMinutes(120);
     setName("");
     setExamModeEnabled(false);
     setCreationType(null);
@@ -59,7 +66,7 @@ const CreateContestModal: React.FC<CreateContestModalProps> = ({
   };
 
   const handleSubmit = async () => {
-    if (!creationType) return;
+    if (!creationType || (individual && !validDuration)) return;
     if (!name.trim()) {
       setError(t("createModal.validation.nameRequired", "請輸入競賽名稱"));
       return;
@@ -74,6 +81,7 @@ const CreateContestModal: React.FC<CreateContestModalProps> = ({
         name,
         description: "",
         contest_type: creationType === "exam" ? "paper_exam" : "coding",
+        ...(individual && { individual_duration_minutes: Number(minutes) }),
         cheat_detection_enabled: examModeEnabled,
         results_published: false,
       });
@@ -91,7 +99,8 @@ const CreateContestModal: React.FC<CreateContestModalProps> = ({
   };
 
   const goNext = () => {
-    if (!creationType) return;
+    if (!mode) return;
+    setCreationType(individual ? "coding_test" : null);
     setStep("basic");
     setError("");
   };
@@ -127,13 +136,39 @@ const CreateContestModal: React.FC<CreateContestModalProps> = ({
       <DialogBody>
       <DialogTitle display>
         {step === "select_type"
-          ? t("createModal.chooseTypeTitle", "建立競賽")
+          ? t("createModal.chooseTiming", "考試時間安排")
           : t("createModal.configureBasic", "設定基本資訊")}
       </DialogTitle>
       {step === "select_type" && (
         <div className={styles.typeSelector}>
+          {([
+            ["sync", Calendar, t("createModal.sync", "固定時段"), t("createModal.syncDesc", "所有學生使用相同的考試開始與結束時間。")],
+            ["async", Timer, t("createModal.async", "彈性時段"), t("createModal.asyncDesc", "學生可在開放期間自行開始考試，並於規定時間內完成作答。僅限程式考。")],
+          ] as const).map(([key, Icon, title, description]) => (
+            <Button key={key} data-testid={`create-contest-${key}`} className={styles.typeOption}
+              aria-pressed={mode === key} onClick={() => setMode(key)}>
+              <Icon size={24} />
+              <span className={styles.typeText}>
+                <span className={styles.typeTitle}>{title}</span>
+                <span className={styles.typeSubtitle}>{description}</span>
+              </span>
+            </Button>
+          ))}
+        </div>
+      )}
+
+      {step === "basic" && mode && (
+        <form className={styles.stepStack} onSubmit={(event) => {
+          event.preventDefault();
+          if (!loading) void handleSubmit();
+        }}>
+          {individual ? (
+            <div><p>{t("individual.limit", "每人作答時間")}</p>
+              <PersonalLength value={minutes} onPick={setMinutes} onDraft={setMinutes} /></div>
+          ) : <div className={styles.typeSelector}>
           {typeOptions.map((option) => (
             <Button
+              type="button"
               key={option.type}
               data-testid={option.testId}
               className={styles.typeOption}
@@ -148,17 +183,7 @@ const CreateContestModal: React.FC<CreateContestModalProps> = ({
               </span>
             </Button>
           ))}
-        </div>
-      )}
-
-      {step === "basic" && creationType && (
-        <form
-          className={styles.stepStack}
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (!loading) void handleSubmit();
-          }}
-        >
+          </div>}
           <TextInput
             id="contest-name"
             data-testid="create-contest-name"
@@ -173,7 +198,7 @@ const CreateContestModal: React.FC<CreateContestModalProps> = ({
 
           <div className={styles.switchRow}>
             <span id="contest-exam-mode-label">
-              {t("createModal.examModeTitle", "啟用考試模式")}
+              {t("createModal.monitoring", "啟用監考")}
             </span>
             <Switch
               id="contest-exam-mode"
@@ -188,14 +213,14 @@ const CreateContestModal: React.FC<CreateContestModalProps> = ({
       {step === "select_type" ? (
         <DialogFooter>
           <DialogCancel onClick={handleClose}>{tc("button.cancel")}</DialogCancel>
-          <DialogAction disabled={!creationType} trailingIcon={<ArrowRight />} onClick={goNext}>
+          <DialogAction disabled={!mode} trailingIcon={<ArrowRight />} onClick={goNext}>
             {tc("button.next", "下一步")}
           </DialogAction>
         </DialogFooter>
       ) : (
         <DialogFooter>
           <DialogCancel onClick={goBack}>{tc("button.back", "返回")}</DialogCancel>
-          <DialogAction disabled={loading} trailingIcon={<ArrowRight />} onClick={() => void handleSubmit()}>
+          <DialogAction disabled={loading || !creationType || (individual && !validDuration)} trailingIcon={<ArrowRight />} onClick={() => void handleSubmit()}>
             {tc("button.create")}
           </DialogAction>
         </DialogFooter>

@@ -142,15 +142,6 @@ class WorkerBatchAck:
             ),
         )
 
-    def as_dict(self) -> dict:
-        return {
-            "acked_through_seq": self.acked_through_seq,
-            "pending_commands": [
-                dict(command) for command in self.pending_commands
-            ],
-            "release_evidence_before_ms": self.release_evidence_before_ms,
-        }
-
 
 def load_integrity_worker_private_key(path: str) -> Ed25519PrivateKey:
     try:

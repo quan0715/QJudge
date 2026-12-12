@@ -16,26 +16,31 @@ import { QueryClientContext } from "@tanstack/react-query";
 import {
   getAllExamAnswersForGrading,
   gradeExamAnswer,
-  ungradeExamAnswer,
 } from "@/infrastructure/api/repositories/examAnswers.repository";
 import { getExamQuestions } from "@/infrastructure/api/repositories/examQuestions.repository";
 import type {
   ContestParticipant,
   ExamQuestion,
-  ExamQuestionScorePolicy,
-  ExamQuestionType,
 } from "@/core/entities/contest.entity";
 import { hasStartedExam } from "@/core/entities/contest.entity";
 import ContestAdminContext from "@/features/contest/contexts/ContestAdminContext";
 import { useContest } from "@/features/contest/contexts/ContestContext";
 import { isSubjectiveType } from "./gradingTypes";
-import { calculateObjectiveExpectedScore } from "./objectiveRegrade";
 import { buildGradingRows } from "./buildGradingRows";
 import type {
   GradingAnswerRow,
   QuestionProgress,
-  GlobalStats,
 } from "./gradingTypes";
+
+function groupAnswers(answers: GradingAnswerRow[], key: "studentId" | "questionId") {
+  const groups = new Map<string, GradingAnswerRow[]>();
+  for (const answer of answers) {
+    const group = groups.get(answer[key]);
+    if (group) group.push(answer);
+    else groups.set(answer[key], [answer]);
+  }
+  return groups;
+}
 
 interface UseGradingDataOptions {
   participantsOverride?: ContestParticipant[];
@@ -57,7 +62,6 @@ export function useGradingData(options: UseGradingDataOptions = {}) {
   const [answers, setAnswers] = useState<GradingAnswerRow[]>([]);
   const [questions, setQuestions] = useState<ExamQuestion[]>([]);
   const [loading, setLoading] = useState(true);
-  const [regradingObjective, setRegradingObjective] = useState(false);
 
   // Build participant map
   const participantMap = useMemo(() => {
@@ -200,38 +204,25 @@ export function useGradingData(options: UseGradingDataOptions = {}) {
   // ── Derived: unique question info (source of truth = question list; fallback = answers) ──
   const questionInfoMap = useMemo(() => {
     const labels = buildPaperQuestionLabels(questions);
-    const map = new Map<
-      string,
-      {
-        questionId: string;
-        questionIndex: number;
-        questionLabel?: string;
-        questionType: ExamQuestionType;
-        prompt: string;
-        gradingPrompt?: string;
-        maxScore: number;
-        effectiveMaxScore?: number;
-        scorePolicy?: ExamQuestionScorePolicy;
-        scorePolicyConfig?: { redistributeTo?: string[] } | null;
-      }
-    >();
+    type QuestionInfo = Omit<QuestionProgress, "gradedCount" | "totalAnswers" | "progressPercent" | "isObjective">;
+    const map = new Map<string, QuestionInfo>();
 
-      // Always include all questions, even if no answer exists.
-      for (let idx = 0; idx < questions.length; idx += 1) {
-        const q = questions[idx];
-        map.set(q.id, {
-          questionId: q.id,
-          questionIndex: (q.order ?? idx) + 1,
-          questionLabel: labels.get(q.id)?.label,
-          questionType: q.questionType,
-          prompt: q.prompt ?? "",
-          gradingPrompt: q.gradingPrompt,
-          maxScore: q.score ?? 0,
-          effectiveMaxScore: q.effectiveMaxScore,
-          scorePolicy: q.scorePolicy ?? "normal",
-          scorePolicyConfig: q.scorePolicyConfig,
-        });
-      }
+    // Always include all questions, even if no answer exists.
+    for (let idx = 0; idx < questions.length; idx += 1) {
+      const q = questions[idx];
+      map.set(q.id, {
+        questionId: q.id,
+        questionIndex: (q.order ?? idx) + 1,
+        questionLabel: labels.get(q.id)?.label,
+        questionType: q.questionType,
+        prompt: q.prompt ?? "",
+        gradingPrompt: q.gradingPrompt,
+        maxScore: q.score ?? 0,
+        effectiveMaxScore: q.effectiveMaxScore,
+        scorePolicy: q.scorePolicy ?? "normal",
+        scorePolicyConfig: q.scorePolicyConfig,
+      });
+    }
 
     // Backfill orphan answer rows defensively if a question was deleted outside the editor contract.
     for (const a of answers) {
@@ -248,27 +239,8 @@ export function useGradingData(options: UseGradingDataOptions = {}) {
     return map;
   }, [questions, answers]);
 
-  // ── Derived: answers grouped by question ──
-  const answersByQuestion = useMemo(() => {
-    const map = new Map<string, GradingAnswerRow[]>();
-    for (const a of answers) {
-      const list = map.get(a.questionId) ?? [];
-      list.push(a);
-      map.set(a.questionId, list);
-    }
-    return map;
-  }, [answers]);
-
-  // ── Derived: answers grouped by student ──
-  const answersByStudent = useMemo(() => {
-    const map = new Map<string, GradingAnswerRow[]>();
-    for (const a of answers) {
-      const list = map.get(a.studentId) ?? [];
-      list.push(a);
-      map.set(a.studentId, list);
-    }
-    return map;
-  }, [answers]);
+  const answersByQuestion = useMemo(() => groupAnswers(answers, "questionId"), [answers]);
+  const answersByStudent = useMemo(() => groupAnswers(answers, "studentId"), [answers]);
 
   // ── Derived: per-question progress ──
   const questionProgress = useMemo<QuestionProgress[]>(() => {
@@ -280,14 +252,7 @@ export function useGradingData(options: UseGradingDataOptions = {}) {
         const totalAnswers = qAnswers.length;
         const objective = !isSubjectiveType(q.questionType);
         return {
-          questionId: q.questionId,
-          questionIndex: q.questionIndex,
-          questionLabel: q.questionLabel,
-          questionType: q.questionType,
-          prompt: q.prompt,
-          gradingPrompt: q.gradingPrompt,
-          maxScore: q.maxScore,
-          effectiveMaxScore: q.effectiveMaxScore,
+          ...q,
           totalAnswers,
           gradedCount,
           progressPercent:
@@ -295,30 +260,9 @@ export function useGradingData(options: UseGradingDataOptions = {}) {
               ? Math.round((gradedCount / totalAnswers) * 100)
               : 0,
           isObjective: objective,
-          scorePolicy: q.scorePolicy,
-          scorePolicyConfig: q.scorePolicyConfig,
         };
       });
   }, [questionInfoMap, answersByQuestion]);
-
-  // ── Derived: global stats ──
-  // Global stats — everyone on the roster, staff test runs included; a test
-  // run stops counting once it is reset.
-  const globalStats = useMemo<GlobalStats>(() => {
-    const answeredIds = new Set(answers.map((a) => a.studentId));
-    const gradedAnswers = answers.filter((a) => a.score !== null).length;
-    const subjective = answers.filter((a) => isSubjectiveType(a.questionType));
-    return {
-      totalStudents: answeredIds.size,
-      totalParticipants: participants.length,
-      totalQuestions: questionInfoMap.size,
-      totalAnswers: answers.length,
-      gradedAnswers,
-      ungradedAnswers: answers.length - gradedAnswers,
-      subjectiveTotal: subjective.length,
-      subjectiveGraded: subjective.filter((a) => a.score !== null).length,
-    };
-  }, [answers, questionInfoMap, participants]);
 
   // ── Students who started the exam (unstarted registrations such as TAs or absentees are left out) ──
   const students = useMemo(() => {
@@ -374,99 +318,17 @@ export function useGradingData(options: UseGradingDataOptions = {}) {
     [contestId, queryClient]
   );
 
-  const ungradeAnswer = useCallback(
-    async (answerId: string) => {
-      if (!contestId) throw new Error("Contest not found");
-      await ungradeExamAnswer(contestId, answerId);
-      setAnswers((prev) =>
-        prev.map((a) =>
-          a.id === answerId
-            ? {
-                ...a,
-                score: null,
-                feedback: "",
-                gradedBy: null,
-                gradedAt: null,
-                isAutoGraded: false,
-                isAiGraded: false,
-              }
-            : a
-        )
-      );
-      void queryClient?.invalidateQueries({ queryKey: ["exam-answers-grading", contestId] });
-      void queryClient?.invalidateQueries({ queryKey: ["exam-dashboard-summary", contestId] });
-    },
-    [contestId, queryClient]
-  );
-
   const refreshData = useCallback(() => {
     void fetchData(true);
   }, [fetchData]);
-
-  const regradeObjectiveAnswers = useCallback(async () => {
-    if (!contestId) {
-      return { total: 0, updated: 0, failed: 0, skipped: 0 };
-    }
-
-    const objectiveRows = answers.filter((row) => !isSubjectiveType(row.questionType));
-    if (objectiveRows.length === 0) {
-      return { total: 0, updated: 0, failed: 0, skipped: 0 };
-    }
-
-    setRegradingObjective(true);
-    let updated = 0;
-    let failed = 0;
-    let skipped = 0;
-
-    try {
-      for (const row of objectiveRows) {
-        const expected = calculateObjectiveExpectedScore(row);
-        if (expected === null) {
-          skipped += 1;
-          continue;
-        }
-
-        if (row.score !== null && Number(row.score) === expected) {
-          skipped += 1;
-          continue;
-        }
-
-        try {
-          await gradeExamAnswer(contestId, row.id, {
-            score: expected,
-            feedback: row.feedback || "Objective regrade",
-          });
-          updated += 1;
-        } catch (error) {
-          console.error("Failed to regrade objective answer:", error);
-          failed += 1;
-        }
-      }
-    } finally {
-      await fetchData(true);
-      void queryClient?.invalidateQueries({ queryKey: ["exam-dashboard-summary", contestId] });
-      setRegradingObjective(false);
-    }
-
-    return {
-      total: objectiveRows.length,
-      updated,
-      failed,
-      skipped,
-    };
-  }, [answers, contestId, fetchData, queryClient]);
 
   return {
     answers,
     answersByQuestion,
     answersByStudent,
     questionProgress,
-    globalStats,
     students,
     gradeAnswer,
-    ungradeAnswer,
-    regradeObjectiveAnswers,
-    regradingObjective,
     refreshData,
     /** Background refresh: returns the latest rows and never shows the loading screen. */
     reloadAnswers,

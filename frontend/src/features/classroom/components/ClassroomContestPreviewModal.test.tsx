@@ -100,3 +100,20 @@ describe("ClassroomContestPreviewModal", () => {
     expect(screen.getByText("成績未公布")).toBeInTheDocument();
   });
 });
+
+it("opens an individual zero-score report only after judging finishes", () => {
+  const props = {
+    contest: { ...contest, individualDurationMinutes: 45 },
+    nowMs: Date.parse("2026-12-10T10:00:00Z"),
+    open: true, onClose: vi.fn(), onEnterContest: vi.fn(), onOpenReport: vi.fn(),
+  };
+  const result = { contestId: "ex-1", submitted: true, maxScore: 100 };
+  const { rerender } = render(
+    <ClassroomContestPreviewModal {...props} result={{ ...result, score: null, judging: true }} />,
+  );
+  expect(screen.getByText("評測中")).toBeVisible();
+  expect(screen.queryByRole("button", { name: "查看成績報告" })).toBeNull();
+  rerender(<ClassroomContestPreviewModal {...props} result={{ ...result, score: 0 }} />);
+  fireEvent.click(screen.getByRole("button", { name: "查看成績報告" }));
+  expect(props.onOpenReport).toHaveBeenCalledWith("ex-1");
+});

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calculateObjectiveExpectedScore } from "./objectiveRegrade";
+import { correctOptionIndexes, selectedOptionIndexes } from "./objectiveRegrade";
 import type { GradingAnswerRow } from "./gradingTypes";
 
 const buildRow = (partial: Partial<GradingAnswerRow>): GradingAnswerRow => ({
@@ -22,15 +22,16 @@ const buildRow = (partial: Partial<GradingAnswerRow>): GradingAnswerRow => ({
   correctAnswer: partial.correctAnswer ?? 1,
 });
 
-describe("calculateObjectiveExpectedScore", () => {
-  it("returns full score for single choice index match", () => {
+describe("grading workbench option indexes", () => {
+  it("reads matching single choice indexes", () => {
     const row = buildRow({
       questionType: "single_choice",
       answerContent: { selected: 1 },
       correctAnswer: 1,
       maxScore: 8,
     });
-    expect(calculateObjectiveExpectedScore(row)).toBe(8);
+    expect(selectedOptionIndexes(row)).toEqual([1]);
+    expect(correctOptionIndexes(row)).toEqual([1]);
   });
 
   it("supports true_false bool/string/index normalization", () => {
@@ -40,10 +41,11 @@ describe("calculateObjectiveExpectedScore", () => {
       correctAnswer: "true",
       maxScore: 3,
     });
-    expect(calculateObjectiveExpectedScore(row)).toBe(3);
+    expect(selectedOptionIndexes(row)).toEqual([0]);
+    expect(correctOptionIndexes(row)).toEqual([0]);
   });
 
-  it("compares multiple choice as set equality", () => {
+  it("normalizes the ordering of multiple choice indexes", () => {
     const row = buildRow({
       questionType: "multiple_choice",
       questionOptions: ["X", "Y", "Z"],
@@ -51,16 +53,7 @@ describe("calculateObjectiveExpectedScore", () => {
       correctAnswer: [0, 2],
       maxScore: 10,
     });
-    expect(calculateObjectiveExpectedScore(row)).toBe(10);
-  });
-
-  it("returns null for subjective question types", () => {
-    const row = buildRow({
-      questionType: "essay",
-      answerContent: { text: "answer" },
-      correctAnswer: "reference",
-    });
-    expect(calculateObjectiveExpectedScore(row)).toBeNull();
+    expect(selectedOptionIndexes(row)).toEqual([0, 2]);
+    expect(correctOptionIndexes(row)).toEqual([0, 2]);
   });
 });
-

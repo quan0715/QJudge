@@ -62,10 +62,13 @@ from ..services.scoreboard import ScoreboardScope, ScoreboardService
 from ..services.activity_log import log_contest_activity
 from ..services.participation import roster_user_ids
 from .attendance import AttendanceMixin
+from .seating import SeatingMixin
 
 logger = logging.getLogger(__name__)
 ANTICHEAT_CONFIG_CACHE_TTL_SECONDS = 30
-class ContestViewSet(AttendanceMixin, viewsets.ModelViewSet):
+
+
+class ContestViewSet(SeatingMixin, AttendanceMixin, viewsets.ModelViewSet):
     """
     ViewSet for contests.
     """
@@ -181,8 +184,13 @@ class ContestViewSet(AttendanceMixin, viewsets.ModelViewSet):
             previous_status = locked.status
             previous_results = locked.results_published
             serializer.instance = locked
+            # Recalculate an inferred cutoff from the locked schedule if another
+            # teacher saved new dates between request validation and this lock.
+            if "individual_duration_minutes" in serializer.validated_data and "end_time" not in serializer.initial_data:
+                serializer.validated_data.pop("end_time", None)
             # Partial updates must validate against the latest locked counterpart.
             serializer.validate(serializer.validated_data)
+            serializer.validated_data.pop("expected_schedule_revision", None)
             if serializer.validated_data.get("webcam_required") is True:
                 ensure_webcam_can_be_required(locked)
             serializer.instance = update_exam_schedule(
@@ -261,6 +269,8 @@ class ContestViewSet(AttendanceMixin, viewsets.ModelViewSet):
         contest = Contest.objects.select_for_update().get(pk=contest.pk)
         previous_status = contest.status
         previous_results = contest.results_published
+        from ..services.exam_validation import validate_individual_schedule
+        validate_individual_schedule({"status": "draft" if contest.status == "published" else "published"}, contest)
         if contest.status == 'published':
             contest.status = 'draft'
             contest.results_published = False
@@ -375,6 +385,13 @@ class ContestViewSet(AttendanceMixin, viewsets.ModelViewSet):
             if live_run is not None
             else empty_live_snapshot(status="unavailable")
         )
+        if contest.seating_enabled:
+            from ..services.attendance import roster_check_in_states
+            check_ins = roster_check_in_states(contest, user_ids)
+            for participant in participants:
+                participant.check_in_state = check_ins.get(
+                    participant.user_id, "missing" if contest.attendance_check_enabled else "not_required",
+                )
         serializer = ContestParticipantSerializer(
             participants,
             many=True,
@@ -683,6 +700,14 @@ class ContestViewSet(AttendanceMixin, viewsets.ModelViewSet):
                 {'error': 'You can only download your report after submitting the exam'},
                 status=status.HTTP_403_FORBIDDEN
             )
+
+        if contest.individual_duration_minutes:
+            from apps.submissions.models import Submission
+
+            if Submission.objects.filter(
+                contest=contest, user=user, status__in=Submission.UNFINISHED_STATUSES
+            ).exists():
+                return Response({'error': 'Judging in progress'}, status=status.HTTP_409_CONFLICT)
 
         # Check contest-level export policy
         if not contest.can_download_my_report:

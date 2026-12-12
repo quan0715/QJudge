@@ -2,13 +2,18 @@ import { useTranslation } from "react-i18next";
 import { ArrowRight } from "@carbon/icons-react";
 import MarkdownRenderer from "@/shared/ui/markdown/MarkdownRenderer";
 import type { ContestDetail } from "@/core/entities/contest.entity";
+import { candidateEnd } from "../../domain/individualTiming";
 import styles from "./ExamInfoPanel.module.scss";
 
 export function ExamInfoPanel({ contest, onStartTour }: { contest: ContestDetail; onStartTour?: () => void }) {
   const { t } = useTranslation("contest");
+  const personal = contest.startedAt || contest.deadlineAt;
+  const endLabel = contest.individualDurationMinutes
+    ? personal ? "individual.autoSubmit" : "individual.lastStart"
+    : "endTime";
   const times = [
-    ["startTime", contest.startTime],
-    ["endTime", contest.endTime],
+    ["startTime", (contest.individualDurationMinutes && contest.startedAt) || contest.startTime],
+    [endLabel, candidateEnd(contest)],
   ].filter(([, value]) => value);
   return (
     <div className={styles.info}>

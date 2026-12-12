@@ -1,0 +1,53 @@
+.group {
+  display: grid;
+  gap: var(--qj-space-4);
+}
+
+/* Lengths read as a line of words; the picked one turns brand blue and underlined. */
+.lengths {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--qj-space-2) var(--qj-space-5);
+}
+
+.choice {
+  padding: var(--qj-space-1) 0;
+  font: inherit;
+  font-size: 14px;
+  color: var(--qj-text-secondary);
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--qj-text);
+  }
+
+  &[aria-pressed="true"] {
+    color: var(--qj-brand);
+    border-bottom-color: var(--qj-brand);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--qj-focus);
+    outline-offset: 2px;
+  }
+}
+
+.customLength {
+  display: flex;
+  align-items: baseline;
+  gap: var(--qj-space-2);
+  color: var(--qj-text-secondary);
+
+  input {
+    width: 5ch;
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid;
+    font: 300 34px/1.1 var(--qj-font-numeral);
+    color: var(--qj-text);
+    border-bottom-color: var(--qj-border-strong);
+  }
+}

@@ -4,7 +4,10 @@ import { applyMarkdownFormat, insertMarkdown } from "./markdownFormat";
 const at = (text: string) => {
   // "[" and "]" mark the selection; "|" marks a caret.
   const caret = text.indexOf("|");
-  if (caret >= 0) return { value: text.replace("|", ""), start: caret, end: caret };
+  if (caret >= 0) {
+    const value = text.slice(0, caret) + text.slice(caret + 1);
+    return { value, start: caret, end: caret };
+  }
   const start = text.indexOf("[");
   const end = text.indexOf("]") - 1;
   return { value: text.replace("[", "").replace("]", ""), start, end };

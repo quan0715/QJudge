@@ -4,8 +4,11 @@ import { getRuntimeState, EXAM_STARTED_EVENT, EXAM_SUBMITTED_EVENT } from "@/inf
 
 export const mergeExamRuntimeState = (contest: ContestDetail | null, state: ExamRuntimeState | null, confirmedStatus?: ExamStatusType | null): ContestDetail | null => {
   if (!contest) return contest;
-  if (!state) return confirmedStatus ? { ...contest, examStatus: confirmedStatus } : contest;
+  if (!state || state.schedule_revision < (contest.scheduleRevision ?? 0)) return confirmedStatus ? { ...contest, examStatus: confirmedStatus } : contest;
   return { ...contest, startTime: state.start_time ?? contest.startTime,
+    individualDurationMinutes: state.individual_duration_minutes === undefined
+      ? contest.individualDurationMinutes : state.individual_duration_minutes,
+    deadlineAt: state.deadline_at === undefined ? contest.deadlineAt : state.deadline_at,
     endTime: state.end_time ?? contest.endTime, scheduleRevision: state.schedule_revision,
     examStatus: confirmedStatus ?? state.exam_status, serverTimeOffsetMs: state.serverOffsetMs };
 };

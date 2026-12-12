@@ -68,10 +68,10 @@ def build_contest_download_response(contest, file_format: str, language: str, sc
     return response
 
 
-def build_student_report_response(
+def render_student_report_pdf(
     contest, user, language: str, scale: float, include_grading: bool = True, include_answer_key: bool = True,
 ):
-    """Generate downloadable participant report response.
+    """Generate the same PDF for downloads and email attachments.
 
     ``include_answer_key`` adds correct options, reference answers and explanations to a
     paper exam report; the copy a student downloads for themself never carries them.
@@ -83,14 +83,21 @@ def build_student_report_response(
         )
     else:
         exporter = StudentReportRenderer(contest, user, language, scale, include_grading=include_grading)
-    
-    pdf_file = exporter.export()
 
+    return exporter.export().read()
+
+
+def build_student_report_response(
+    contest, user, language: str, scale: float, include_grading: bool = True, include_answer_key: bool = True,
+):
+    pdf = render_student_report_pdf(
+        contest, user, language, scale, include_grading=include_grading, include_answer_key=include_answer_key,
+    )
     safe_contest_name = sanitize_filename(contest.name)
     safe_username = sanitize_filename(user.username)
     filename = f"report_{contest.id}_{safe_contest_name}_{safe_username}.pdf"
 
-    response = HttpResponse(pdf_file.read(), content_type="application/pdf")
+    response = HttpResponse(pdf, content_type="application/pdf")
     response["Content-Disposition"] = f'attachment; filename="{filename}"'
     return response
 

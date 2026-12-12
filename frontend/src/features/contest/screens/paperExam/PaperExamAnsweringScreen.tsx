@@ -73,12 +73,8 @@ const PaperExamAnsweringScreen: React.FC = () => {
     () => items.filter((item) => item.kind === "question").map((item) => item.data.id),
     [items]
   );
-  const singleModePresentationById = useMemo(
-    () => buildQuestionPresentationById(sections, "single"),
-    [sections],
-  );
-  const allModePresentationById = useMemo(
-    () => buildQuestionPresentationById(sections, "all"),
+  const presentationById = useMemo(
+    () => buildQuestionPresentationById(sections),
     [sections],
   );
   const autoSave = usePaperExamAutoSave({
@@ -283,12 +279,10 @@ const PaperExamAnsweringScreen: React.FC = () => {
   }, [setSearchParams]);
 
   const renderItem = useCallback(
-    (item: ExamItem, _index: number, mode: "single" | "all", footer?: React.ReactNode) => {
+    (item: ExamItem, _index: number, footer?: React.ReactNode) => {
       if (item.kind !== "question") return null;
       const presentation =
-        mode === "single"
-          ? singleModePresentationById.get(item.data.id)
-          : allModePresentationById.get(item.data.id);
+        presentationById.get(item.data.id);
       return (
         <ExamQuestionCard
           layout="answer"
@@ -311,11 +305,10 @@ const PaperExamAnsweringScreen: React.FC = () => {
       answers,
       dashboardPath,
       navigate,
-      allModePresentationById,
       handleAnswerChange,
       handleBlur,
       markedIds,
-      singleModePresentationById,
+      presentationById,
       questionLabels,
       toggleMark,
     ],
@@ -356,7 +349,6 @@ const PaperExamAnsweringScreen: React.FC = () => {
   return (
     <>
       <PaperExamCore
-        workbench
         items={items}
         answeredIds={answeredIds}
         markedIds={markedIds}
@@ -364,7 +356,6 @@ const PaperExamAnsweringScreen: React.FC = () => {
         syncIndex={syncIndex}
         renderItem={renderItem}
         onActiveIndexChange={handleActiveIndexChange}
-        externalNavigator showToolbar={false}
         renderHeader={(item, index, select) => item.kind === "question" && <PaperCardHeader question={item.data}
           label={questionLabels.get(item.data.id)?.label ?? String(index+1)} index={index} total={items.length} select={select}
           marked={markedIds.has(item.data.id)} toggle={() => toggleMark(item.data.id)}

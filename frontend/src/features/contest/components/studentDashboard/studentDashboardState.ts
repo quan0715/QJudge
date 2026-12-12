@@ -7,6 +7,9 @@ import type { ContestProblemSummary } from "@/core/entities/contest.entity";
 import { getContestState } from "@/core/entities/contest.entity";
 import type { ExamResultTileState } from "../exam/ExamAnswerTiles";
 
+import { candidateEnd } from "../../domain/individualTiming";
+import { studentScoreReady } from "../../domain/studentExamStatus";
+
 export type StudentContestPhase = "before" | "during" | "after";
 
 const ACTIVE_EXAM_STATUSES = new Set<ExamStatusType>([
@@ -20,6 +23,7 @@ export const resolveStudentContestPhase = (
   nowMs: number = Date.now(),
 ): StudentContestPhase => {
   if (contest.examStatus === "submitted") return "after";
+  if (contest.individualDurationMinutes && nowMs >= Date.parse(candidateEnd(contest))) return "after";
   if (ACTIVE_EXAM_STATUSES.has(contest.examStatus ?? "not_started")) {
     return "during";
   }
@@ -66,7 +70,7 @@ export const buildCodingProgressSummary = (
     completedItems,
     attemptedItems,
     // Like paper exams, the total appears once results are published.
-    totalScore: contest.resultsPublished
+    totalScore: studentScoreReady(contest)
       ? contest.problems.reduce((sum, problem) => sum + codingProblemScore(problem), 0)
       : null,
     maxScore,
@@ -89,17 +93,19 @@ export interface StudentResultItem {
   accepted?: boolean;
 }
 
-export const buildCodingResultItems = (contest: ContestDetail): StudentResultItem[] =>
-  [...contest.problems]
+export const buildCodingResultItems = (contest: ContestDetail): StudentResultItem[] => {
+  const ready = studentScoreReady(contest);
+  return [...contest.problems]
     .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
     .map((problem) => ({
       key: problem.id,
       label: problem.label,
       answered: !!problem.userStatus,
-      score: contest.resultsPublished && problem.userStatus ? codingProblemScore(problem) : null,
+      score: ready && problem.userStatus ? codingProblemScore(problem) : null,
       maxScore: problem.maxScore ?? 0,
       accepted: problem.userStatus === "AC",
     }));
+};
 
 export const resolveResultTileState = (item: StudentResultItem): ExamResultTileState => {
   if (!item.answered) return "unanswered";
@@ -178,6 +184,10 @@ export function resolveStudentEntryAction(
   { participant, nowMs, onSolveRoute }: { participant: boolean; nowMs: number; onSolveRoute: boolean },
 ): StudentPrimaryAction {
   if (!participant) return { kind: "none" };
+  if (contest.individualDurationMinutes && (
+    contest.examStatus === "submitted" || !(nowMs < Date.parse(candidateEnd(contest))) ||
+    (contest.examStatus === "in_progress" && !contest.deadlineAt)
+  )) return { kind: "none" };
   if (contest.examStatus === "in_progress") return { kind: onSolveRoute ? "handIn" : "answer" };
   if (contest.examStatus === "paused") return { kind: "resume" };
   if (contest.status === "published") {

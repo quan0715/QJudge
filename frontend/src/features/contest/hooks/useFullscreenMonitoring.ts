@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { IntegrityJsonValue } from "@/core/entities/examIntegrity.entity";
-import { isFullscreen } from "@/infrastructure/browser/fullscreen";
+import { isExamFullscreen, observeExamDisplayMode } from "../anticheat/fullscreenAdapter";
 import type { IntegritySignalEmitter } from "@/features/contest/anticheat/integrity/IntegrityRuntimeContext";
 
 const FULLSCREEN_SETTLEMENT_MS = 100;
@@ -42,21 +42,22 @@ export function useFullscreenMonitoring({
         payload,
       });
     };
+    let settlement: number | undefined;
+    const checkAfterTransition = () => {
+      window.clearTimeout(settlement);
+      settlement = window.setTimeout(() => {
+        const fullscreen = isExamFullscreen();
+        setInterrupted(!fullscreen);
+        emit(fullscreen ? "fullscreen_restored" : "exit_fullscreen_triggered", { fullscreen });
+      }, FULLSCREEN_SETTLEMENT_MS);
+    };
     const handleFullscreenChange = (event: Event) => {
       const verifyToken = (event as Event & { __examVerify?: string }).__examVerify;
       if (verifyToken) {
         lastVerifyResponseRef.current = verifyToken;
         return;
       }
-      window.setTimeout(() => {
-        const fullscreen = isFullscreen();
-        setInterrupted(!fullscreen);
-        if (fullscreen) {
-          emit("fullscreen_restored", { fullscreen });
-        } else {
-          emit("exit_fullscreen_triggered", { fullscreen });
-        }
-      }, FULLSCREEN_SETTLEMENT_MS);
+      checkAfterTransition();
     };
     const lastVerifyResponseRef = { current: null as string | null };
     const verifyTimer = window.setInterval(() => {
@@ -70,9 +71,12 @@ export function useFullscreenMonitoring({
       }
     }, VERIFY_INTERVAL_MS);
 
+    const unsubscribe = observeExamDisplayMode(checkAfterTransition);
     document.addEventListener("fullscreenchange", handleFullscreenChange);
     return () => {
       document.removeEventListener("fullscreenchange", handleFullscreenChange);
+      unsubscribe();
+      window.clearTimeout(settlement);
       window.clearInterval(verifyTimer);
     };
   }, [enabled, examSubmitted]);

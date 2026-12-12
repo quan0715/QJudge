@@ -37,10 +37,11 @@ runs:
         files: compose.yml,compose.build.yml
         # One target per image; the other services share these builds.
         targets: backend,ai-service,integrity-resident,qjudge-mcp,frontend
-        load: true
         # One cache scope per image: a cache export replaces its scope's index,
         # so images sharing a scope would overwrite each other's layers.
+        # The upgrade loads the release-tagged images from this same builder.
         set: |
+          *.output=type=cacheonly
           backend.cache-from=type=gha,scope=qjudge-backend
           backend.cache-to=type=gha,scope=qjudge-backend,mode=max,ignore-error=true
           ai-service.cache-from=type=gha,scope=qjudge-ai-service

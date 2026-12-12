@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { isIndividualJudging } from "../../../domain/studentExamStatus";
 import type { ContestDetail, ExamQuestion } from "@/core/entities/contest.entity";
 import { getExamDashboardSummary, type ExamDashboardSummaryDto } from "@/infrastructure/api/repositories/exam.repository";
 import { getExamQuestions } from "@/infrastructure/api/repositories/examQuestions.repository";
@@ -36,13 +37,14 @@ const CONTEST_STATE_REFRESH_INTERVAL_MS = 30_000;
 /** What the dashboard outside answering time reads: answers, results, the class summary and the clock. */
 export function useStudentOverviewData(contest: ContestDetail, onRefreshContest?: () => Promise<void>) {
   const { t } = useTranslation("contest");
-  const [nowMs, setNowMs] = useState(() => Date.now());
+  const [localNow, setNowMs] = useState(() => Date.now());
   const [paperData, setPaperData] = useState<PaperExamDashboardData>(EMPTY_PAPER_DATA);
   const [scoreSummary, setScoreSummary] = useState<ExamDashboardSummaryDto | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [markedQuestionIds, setMarkedQuestionIds] = useState<Set<string>>(() => getMarkedQuestionIds(contest.id));
   const refreshing = useRef(false);
 
+  const nowMs = localNow + (contest.individualDurationMinutes ? contest.serverTimeOffsetMs ?? 0 : 0);
   const phase = resolveStudentContestPhase(contest, nowMs);
   const participant = isContestParticipant(contest);
   const examStatus = contest.examStatus ?? "not_started";
@@ -68,9 +70,11 @@ export function useStudentOverviewData(contest: ContestDetail, onRefreshContest?
     }
   }, [onRefreshContest]);
 
+  const awaitingSubmission = contest.individualDurationMinutes && phase === "after" && examStatus === "in_progress";
+  const refreshInterval = awaitingSubmission || isIndividualJudging(contest) ? 3000 : CONTEST_STATE_REFRESH_INTERVAL_MS;
   useInterval(
     () => void refreshContestState(),
-    participant && phase !== "before" && onRefreshContest ? CONTEST_STATE_REFRESH_INTERVAL_MS : null,
+    participant && phase !== "before" && onRefreshContest ? refreshInterval : null,
   );
 
   useEffect(() => {
@@ -123,7 +127,7 @@ export function useStudentOverviewData(contest: ContestDetail, onRefreshContest?
 
   useEffect(() => {
     // The class summary has the same shape for paper and coding exams.
-    if (!participant || !contest.resultsPublished) {
+    if (!participant || contest.individualDurationMinutes || !contest.resultsPublished) {
       setScoreSummary(null);
       return;
     }
@@ -140,7 +144,7 @@ export function useStudentOverviewData(contest: ContestDetail, onRefreshContest?
     return () => {
       cancelled = true;
     };
-  }, [contest.id, contest.resultsPublished, participant, reloadKey]);
+  }, [contest.id, contest.individualDurationMinutes, contest.resultsPublished, participant, reloadKey]);
 
   const progressSummary = useMemo(
     () =>

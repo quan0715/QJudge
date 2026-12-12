@@ -122,7 +122,7 @@ class UserStandingDTO:
     solved: int = 0
     total_score: int = 0
     penalty: int = 0
-    rank: int = 0
+    rank: Optional[int] = None
     problems: Dict[str, ProblemStatsDTO] = field(default_factory=dict)
 
 

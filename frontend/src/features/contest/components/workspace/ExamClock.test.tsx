@@ -43,3 +43,15 @@ it("expanded sidebar: the countdown as text with a progress bar of what is left"
   const bar = screen.getByRole("progressbar", { name: "剩餘時間" });
   expect(bar).toHaveAttribute("aria-valuenow", "75");
 });
+
+it("uses the personal time limit and server offset for the countdown and progress", () => {
+  show({ ...exam(8 * HOUR), individualDurationMinutes: 60, deadlineAt: new Date(NOW + 16 * 60000).toISOString(), serverTimeOffsetMs: 60000 }, "sidebar");
+  expect(screen.getByText("00:15:00")).toBeVisible();
+  expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "25");
+});
+
+it("does not count down the entry window in a teacher preview", () => {
+  render(<ExamClock contest={{ ...exam(8 * HOUR), individualDurationMinutes: 45 }} preview variant="sidebar" />);
+  expect(screen.queryByRole("progressbar")).toBeNull();
+  expect(screen.getByText(/正式考試限時/)).toBeVisible();
+});

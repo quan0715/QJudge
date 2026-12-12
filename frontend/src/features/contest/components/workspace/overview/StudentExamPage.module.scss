@@ -153,6 +153,25 @@
   }
 }
 
+@container exam-page (max-width: 760px) {
+  .schedule[data-individual] {
+    grid-template-columns: 1fr;
+
+    > div {
+      flex-direction: row;
+      align-items: baseline;
+      justify-content: space-between;
+      padding: var(--qj-space-3) 0;
+      border-inline-start: 0;
+    }
+
+    dd {
+      font-size: 18px;
+      text-align: end;
+    }
+  }
+}
+
 .schedule dd {
   color: var(--qj-text);
   font-size: 26px;

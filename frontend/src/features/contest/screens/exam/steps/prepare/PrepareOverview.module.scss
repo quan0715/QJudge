@@ -178,3 +178,15 @@
     outline-offset: 2px;
   }
 }
+
+.timingChange {
+  display: grid;
+  gap: var(--qj-space-4);
+}
+
+.hint {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--qj-text-secondary);
+}

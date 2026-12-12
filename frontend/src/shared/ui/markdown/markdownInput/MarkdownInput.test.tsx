@@ -85,3 +85,13 @@ describe("MarkdownInput", () => {
     expect(screen.getByRole("textbox", { name: "題幹" })).toHaveValue("甲");
   });
 });
+
+it("preserves typing and overlapping image uploads", async () => {
+  const uploadImage = async (file: File) => ({ url: "u", markdown: file.name, contentType: file.type, size: file.size });
+  render(<Harness initial="甲" wrap={(node) => <MarkdownImageUploadProvider uploadImage={uploadImage}>{node}</MarkdownImageUploadProvider>} />);
+  for (const name of ["one.png", "two.png"]) {
+    fireEvent.drop(box(), { dataTransfer: { files: [new File(["x"], name, { type: "image/png" })] } });
+  }
+  fireEvent.change(box(), { target: { value: "甲乙" } });
+  await waitFor(() => expect(box()).toHaveValue("甲乙\none.png\ntwo.png\n"));
+});

@@ -22,8 +22,3 @@ export function useExamGradingProgressQuery(contestId: string, enabled: boolean)
     enabled,
   });
 }
-
-export function useExamGradingProgress(contestId: string, enabled: boolean) {
-  const { data } = useExamGradingProgressQuery(contestId, enabled);
-  return enabled ? data ?? null : null;
-}

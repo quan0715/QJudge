@@ -5,11 +5,10 @@ This module provides a centralized permission system for contest operations,
 replacing scattered permission checks throughout views.py.
 """
 from rest_framework import permissions, status
-from django.utils import timezone
 from rest_framework.response import Response
 
 from .models import Contest, ContestParticipant, ExamStatus
-from .permissions import BASE_ROLE_PERMISSIONS, get_contest_scope_role
+from .permissions import BASE_ROLE_PERMISSIONS, can_view_scoreboard, get_contest_scope_role
 
 
 # ============================================================================
@@ -52,8 +51,6 @@ class PermissionError:
 class ErrorCodes:
     """Constants for permission error codes."""
     CONTEST_DRAFT = 'contest_draft'
-    CONTEST_NOT_STARTED = 'contest_not_started'
-    CONTEST_ENDED = 'contest_ended'
     SCOREBOARD_HIDDEN = 'scoreboard_hidden'
     NOT_PARTICIPANT = 'not_participant'
     EXAM_NOT_SUBMITTED = 'exam_not_submitted'
@@ -216,18 +213,11 @@ class ContestAccessPolicy(permissions.BasePermission):
 
     def _check_context_conditions(self, contest, user, role, action, request):
         """Check context-specific conditions (scoreboard settings, exam status, etc.)."""
-        is_ended = bool(contest.end_time and timezone.now() > contest.end_time)
-
-        # Scoreboard visibility for participants (not managers)
-        if action == 'standings' and role == 'participant':
-            if not contest.scoreboard_visible_during_contest:
-                # Allow viewing after contest ends
-                if not is_ended:
-                    return self._get_error_response(
-                        action,
-                        ErrorCodes.SCOREBOARD_HIDDEN,
-                        'Scoreboard is not visible during the contest'
-                    )
+        # Teachers use the same endpoint for the unranked coding results grid.
+        if action == 'standings' and role == 'participant' and not can_view_scoreboard(contest, role):
+            return self._get_error_response(
+                action, ErrorCodes.SCOREBOARD_HIDDEN, 'Scoreboard is not visible'
+            )
 
         # Student's own report: must have submitted exam
         if action == 'my_report':

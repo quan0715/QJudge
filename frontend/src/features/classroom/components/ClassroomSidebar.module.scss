@@ -1,3 +1,5 @@
+@use "../../../styles/workspace-nav" as nav;
+
 .sidebar {
   display: flex;
   flex: 1;
@@ -281,67 +283,7 @@
 }
 
 .toolRow {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  box-sizing: border-box;
-  width: 100%;
-  min-width: 0;
-  height: 40px;
-  padding: 0 2px;
-  border: 0;
-  border-bottom: 1px solid var(--qj-border);
-  border-radius: 0;
-  background: transparent;
-  color: var(--qj-text-muted);
-  font-family: "IBM Plex Sans", var(--qj-font);
-  font-size: 14px;
-  font-weight: 300;
-  letter-spacing: -0.01em;
-  text-align: left;
-  text-decoration: none;
-  cursor: pointer;
-  transition: background-color 150ms, color 150ms;
-
-  &:hover {
-    background: color-mix(in srgb, var(--qj-text) 3%, transparent);
-    color: var(--qj-text);
-  }
-
-  &:hover .hoverArrow,
-  &:focus-visible .hoverArrow {
-    opacity: 1;
-    transform: translate(0, 0);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: -2px;
-  }
-
-  &[aria-current="page"],
-  &[aria-pressed="true"] {
-    background: transparent;
-    color: var(--qj-text);
-    font-weight: 500;
-  }
-
-  &[aria-current="page"] .hoverArrow,
-  &[aria-pressed="true"] .hoverArrow {
-    opacity: 0;
-  }
-
-  > span {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  svg {
-    flex: none;
-  }
+  @include nav.sidebar-tool(2px);
 }
 
 .toolLabel {

@@ -306,7 +306,7 @@ CACHE_KEYS = {
 
 # Email defaults (provider-agnostic; EMAIL_BACKEND set per environment)
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", "noreply@example.com")
-EMAIL_SUBJECT_PREFIX = "[QJudge] "
+EMAIL_SUBJECT_PREFIX = ""
 EMAIL_MODE = env("EMAIL_MODE", "disabled")
 # Django's signed reset tokens expire after this many seconds.
 PASSWORD_RESET_TIMEOUT = 15 * 60

@@ -24,3 +24,18 @@ def deliver_contest_email(user_id, subject, body):
     if user is None or not user.email:
         return
     send_mail(subject, body, settings.DEFAULT_FROM_EMAIL, [user.email], fail_silently=False)
+
+
+@shared_task(
+    ignore_result=True,
+    autoretry_for=(OSError, SMTPException),
+    retry_backoff=30,
+    retry_backoff_max=600,
+    retry_jitter=True,
+    max_retries=5,
+)
+def deliver_submission_email(participant_id, attempt_id, recipient_hash):
+    from .services.submission_email import send_submission_email
+
+    if mail_enabled():
+        send_submission_email(participant_id, attempt_id, recipient_hash)

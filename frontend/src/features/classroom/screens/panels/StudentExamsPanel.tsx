@@ -7,7 +7,7 @@ import type {
   ClassroomDetail,
   ClassroomMyResult,
 } from "@/core/entities/classroom.entity";
-import { Button, Numeral, SectionHeader } from "@/shared/ui/kit";
+import { Button, Numeral, SectionHeader, StatusIndicator } from "@/shared/ui/kit";
 import { StudentExamStatusLabel } from "@/features/contest/components/StudentExamStatusLabel";
 import { formatScoreCompact } from "@/shared/utils/scoreFormat";
 import type { ClassroomExamGroup } from "../../domain/classroomExamGroups";
@@ -66,13 +66,17 @@ export const StudentExamsPanel: React.FC<StudentExamsPanelProps> = ({
   };
 
   const endedTrailing = (contest: BoundContest) => {
-    if (!contest.resultsPublished) {
+    const result = resultById.get(contest.contestId);
+    // An individually timed exam scores each student as they hand in, without a class-wide publication.
+    if (!contest.resultsPublished && !contest.individualDurationMinutes) {
       return <StudentExamStatusLabel status="unpublished" />;
     }
-    if (myResults === null) {
-      return <StudentExamStatusLabel status="published" />;
+    if (result?.judging) {
+      return <StatusIndicator tone="accent">{t("exams.judging", "評測中")}</StatusIndicator>;
     }
-    const result = resultById.get(contest.contestId);
+    if (myResults === null) {
+      return contest.individualDurationMinutes ? null : <StudentExamStatusLabel status="published" />;
+    }
     if (!result || result.score === null) {
       return <StudentExamStatusLabel status="absent" />;
     }
@@ -96,13 +100,18 @@ export const StudentExamsPanel: React.FC<StudentExamsPanelProps> = ({
     const time = formatShort(group === "running" ? contest.contestEndTime : contest.contestStartTime);
     const schedule = !time
       ? null
-      : group === "running"
-        ? t("exams.endsAt", "{{time}} 截止", { time })
-        : t("exams.startsAt", "{{time}} 開始", { time });
+      : group === "upcoming"
+        ? t("exams.startsAt", "{{time}} 開始", { time })
+        : contest.individualDurationMinutes
+          ? t("exams.individual", "限時 {{minutes}} 分鐘 · {{time}} 截止", { minutes: contest.individualDurationMinutes, time })
+          : t("exams.endsAt", "{{time}} 截止", { time });
     const meta = schedule ? `${typeLabel} · ${schedule}` : typeLabel;
     if (group === "upcoming") return { meta, trailing: <StudentExamStatusLabel status="upcoming" /> };
     if (resultById.get(contest.contestId)?.submitted) {
-      return { meta, trailing: <StudentExamStatusLabel status="submitted" /> };
+      return {
+        meta,
+        trailing: contest.individualDurationMinutes ? endedTrailing(contest) : <StudentExamStatusLabel status="submitted" />,
+      };
     }
     return {
       meta,

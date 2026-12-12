@@ -104,3 +104,25 @@ def test_dashboard_labels_are_computed_before_subjective_filter(paper, monkeypat
 
     assert [row["question_label"] for row in response.data["questions"]] == labels
     assert [row["question_id"] for row in response.data["questions"]] == ["q2", "q3"]
+
+
+def test_published_student_summary_skips_staff_question_statistics(paper, monkeypatch):
+    contest, _questions = paper
+    contest.results_published = True
+    view = exam_answer.ExamAnswerViewSet()
+    monkeypatch.setattr(view, "_get_contest", lambda contest_pk: contest)
+    monkeypatch.setattr(exam_answer, "can_manage_contest", lambda user, contest: False)
+    membership = MagicMock()
+    membership.exists.return_value = True
+    monkeypatch.setattr(exam_answer.ContestParticipant.objects, "filter", lambda **kwargs: membership)
+    participants = MagicMock()
+    participants.values.return_value = []
+    monkeypatch.setattr(view, "_attempted_participants_qs", lambda contest: participants)
+    scoring = exam_answer.ExamScoringService(contest)
+
+    response = view.dashboard_summary(SimpleNamespace(user=object(), query_params={}), contest_pk=contest.id)
+
+    assert response.data["questions"] == []
+    assert response.data["summary"]["max_total_score"] == 40
+    scoring.get_question_stats.assert_not_called()
+    ExamAnswer.objects.filter().values.assert_called_once_with("participant_id", "question_id", "score")

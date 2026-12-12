@@ -119,8 +119,22 @@ class TestContestExporters:
 
         bind_problem_to_contest(contest, second_problem, order=1)
 
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+
+        for order, sample, value in [(9, True, "first-sample"), (2, False, "judge-only"), (1, True, "last-sample")]:
+            ProblemTestCase.objects.create(
+                problem=second_problem, order=order, is_sample=sample, is_hidden=not sample,
+                input_data=value, output_data=value, weight_percent=0,
+            )
         exporter = MarkdownRenderer(contest, 'zh-TW')
-        content = exporter.export()
+        with CaptureQueriesContext(connection) as queries:
+            content = exporter.export()
+        case_table = connection.ops.quote_name(ProblemTestCase._meta.db_table)
+        case_reads = [q['sql'] for q in queries if f'FROM {case_table}' in q['sql']]
+        assert len(case_reads) == 1
+        assert content.index('first-sample') < content.index('last-sample')
+        assert 'judge-only' not in content
 
         assert '## Problems' in content
         assert 'Problem A' in content

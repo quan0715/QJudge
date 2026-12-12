@@ -15,7 +15,7 @@ vi.mock("@/infrastructure/api/repositories/submission.repository", () => ({
   getSubmissions: vi.fn().mockResolvedValue({ results: [], count: 0 }),
 }));
 vi.mock("@/infrastructure/api/repositories/examAnswers.repository", () => ({
-  getAllExamAnswersForGrading: vi.fn(), gradeExamAnswer: vi.fn(), ungradeExamAnswer: vi.fn(),
+  getAllExamAnswersForGrading: vi.fn(), gradeExamAnswer: vi.fn(),
 }));
 vi.mock("@/infrastructure/api/repositories/examQuestions.repository", () => ({
   getExamQuestions: vi.fn().mockResolvedValue([]),
@@ -160,7 +160,7 @@ it("releases failed score requests so the next refresh can retry", async () => {
 });
 
 
-it("clears shared AI provenance immediately after human confirmation or ungrading", async () => {
+it("clears shared AI provenance immediately after human confirmation", async () => {
   context.contest.contestType = "paper_exam";
   const aiAnswer = {
     id: "answer-1", questionId: "q1", participantUserId: "student-1",
@@ -175,9 +175,6 @@ it("clears shared AI provenance immediately after human confirmation or ungradin
   expect(result.current.answers[0].score).toBe(8);
   await act(async () => { await result.current.reloadAnswers(); });
   expect(result.current.answers[0].isAiGraded).toBe(true);
-  await act(async () => { await result.current.ungradeAnswer("answer-1"); });
-  expect(result.current.answers[0].isAiGraded).toBe(false);
-  expect(result.current.answers[0].score).toBeNull();
 });
 
 it("lists only participants who started the exam as students", async () => {

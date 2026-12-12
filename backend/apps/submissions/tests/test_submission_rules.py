@@ -567,3 +567,20 @@ def test_teacher_taking_a_contest_cannot_see_hidden_case_data(
     assert result["is_hidden"] is True
     assert result["input"] is None
     assert result["expected_output"] is None
+
+
+@pytest.mark.django_db
+def test_individual_exam_teacher_can_preview_but_not_submit_a_draft():
+    from apps.submissions.access_policy import SubmissionAccessError, SubmissionAccessPolicy
+
+    contest = ContestFactory(status="draft", individual_duration_minutes=30)
+    classroom = Classroom.objects.create(name="Preview", owner=contest.owner, invite_code="PREVIEW1")
+    ClassroomContest.objects.create(classroom=classroom, contest=contest)
+    problem = ProblemFactory(created_by=contest.owner)
+    binding = ContestQuestionBinding.objects.create(
+        contest=contest, coding_problem=problem, binding_type="coding",
+        question_asset=QuestionAsset.objects.create(owner=contest.owner, asset_type="coding", title="Preview"),
+    )
+    assert SubmissionAccessPolicy.enforce_problem_access(contest.owner, problem, contest, test_run=True) == binding
+    with pytest.raises(SubmissionAccessError):
+        SubmissionAccessPolicy.enforce_problem_access(contest.owner, problem, contest)

@@ -168,6 +168,9 @@
   "title": "교실 관리",
   "updatedAt": "최근 수정",
   "exams": {
+    "individual": "제한 시간 {{minutes}}분 · 마감 {{time}}",
+    "individualType": "비동기 코딩 시험 · {{minutes}}분",
+    "cutoff": "마감 시간",
     "running": "진행 중",
     "upcoming": "예정",
     "drafts": "초안",

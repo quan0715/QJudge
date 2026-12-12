@@ -180,6 +180,19 @@ describe("ExamPrecheckScreen starting the exam", () => {
     mocks.fullscreen = true;
   });
 
+  it("withdraws a passed check when the student leaves fullscreen before starting", async () => {
+    render(<ExamPrecheckScreen />);
+    openEnvironmentStep();
+    for (const id of ["graphics", "singleMonitor", "shareScreen", "fullscreen", "interaction"]) {
+      await checkDevice(id);
+    }
+    expect(screen.getByTestId("precheck-step2-next-btn")).toBeEnabled();
+    mocks.fullscreen = false;
+    act(() => document.dispatchEvent(new Event("fullscreenchange")));
+    expect(screen.getByTestId("precheck-step2-primary-btn")).toHaveTextContent("precheck.actions.fullscreen");
+    expect(mocks.startSession).not.toHaveBeenCalled();
+  });
+
   it("retries camera alone and recovers fullscreen after a successful start without starting twice", async () => {
     mocks.config.webcamRequired = true;
     mocks.failCameraOnce = true;

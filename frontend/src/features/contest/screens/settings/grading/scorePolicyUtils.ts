@@ -27,30 +27,6 @@ export function isCountedQuestion(
 }
 
 /**
- * Compute effective max possible score from a list of questions,
- * respecting score policies.
- *
- * - excluded: 0
- * - redistribute: 0 (points moved to targets)
- * - full_marks: uses maxScore (original question score; unaffected by redistribution)
- * - normal: uses effectiveMaxScore (includes redistribution bonus)
- */
-export function computeEffectiveMaxTotal(
-  questions: QuestionScoreInfo[],
-): number {
-  let total = 0;
-  for (const q of questions) {
-    if (!isCountedQuestion(q.scorePolicy)) continue;
-    if (q.scorePolicy === "full_marks") {
-      total += q.maxScore;
-    } else {
-      total += q.effectiveMaxScore ?? q.maxScore;
-    }
-  }
-  return roundScore(total);
-}
-
-/**
  * Compute a student's displayed total score from their answers,
  * respecting score policies and redistribution scaling.
  *

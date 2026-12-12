@@ -31,6 +31,7 @@ def _create_bound_contest(
             contest_type=data["contest_type"],
             start_time=data.get("start_time"),
             end_time=data.get("end_time"),
+            individual_duration_minutes=data.get("individual_duration_minutes"),
             attendance_check_enabled=data.get("attendance_check_enabled", False),
             cheat_detection_enabled=cheat_detection_enabled,
             allow_multiple_joins=data.get("allow_multiple_joins", False),

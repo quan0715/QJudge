@@ -12,7 +12,6 @@ const mocks = vi.hoisted(() => ({
   getSession: vi.fn(),
   getActiveRuns: vi.fn(),
   startRun: vi.fn(),
-  cancelRun: vi.fn(),
   getModels: vi.fn(),
   getChatRun: vi.fn(),
   getExamQuestions: vi.fn(),
@@ -36,7 +35,6 @@ vi.mock("@/infrastructure/api/repositories/chatbot.repository", () => ({
     getSession: mocks.getSession,
     getActiveRuns: mocks.getActiveRuns,
     startRun: mocks.startRun,
-    cancelRun: mocks.cancelRun,
     getModels: mocks.getModels,
     getChatRun: mocks.getChatRun,
   },
@@ -129,7 +127,7 @@ describe("starting AI grading", () => {
     await waitFor(() => expect(result.current.sessionId).toBe("s2"));
   });
 
-  it("resume and regrade keep the model the batch was started with", async () => {
+  it("regrading keeps the model the batch was started with", async () => {
     mocks.sessions = [{ id: "s1", metadata: BATCH }];
     mocks.getSession.mockResolvedValue({
       messages: [request("r0", ["q1"]), { id: "u-chat", role: "user", timestamp: new Date(0), runId: "r9", content: "這題為什麼扣分？" }],
@@ -138,26 +136,12 @@ describe("starting AI grading", () => {
     const { result } = render();
     await waitFor(() => expect(result.current.questions[0].status).toBe("failed"));
 
-    await act(() => result.current.resume());
     await act(() => result.current.regradeQuestion("q1"));
 
     expect(mocks.getChatRun).toHaveBeenCalledWith("r0");
-    expect(mocks.startRun.mock.calls.map(([, , options]) => options.modelOverride)).toEqual(["model-x", "model-x"]);
+    expect(mocks.startRun.mock.calls.map(([, , options]) => options.modelOverride)).toEqual(["model-x"]);
   });
 
-  it("stop cancels the session's active runs", async () => {
-    mocks.sessions = [{ id: "s1", metadata: BATCH }];
-    mocks.getActiveRuns.mockResolvedValue([{ id: "r1", sessionId: "s1", status: "running" }]);
-    const { result } = render();
-    await waitFor(() => expect(result.current.sessionId).toBe("s1"));
-
-    await act(() => result.current.stop());
-
-    expect(mocks.cancelRun).toHaveBeenCalledWith("r1");
-  });
-});
-
-describe("batch state", () => {
   it("shows a question as running while its run is active and completed once its unit is submitted", async () => {
     mocks.sessions = [{ id: "s1", metadata: BATCH }];
     mocks.getSession.mockResolvedValue({ messages: [request("r1", ["q1"])] });

@@ -26,6 +26,8 @@ class ContestParticipant(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE)
 
     joined_at = models.DateTimeField(auto_now_add=True, verbose_name='加入時間')
+    # Sticky across resets. Null denotes check-in only or a legacy record.
+    started_as_student = models.BooleanField(null=True, editable=False)
     started_at = models.DateTimeField(null=True, blank=True, verbose_name='開始時間')
     left_at = models.DateTimeField(null=True, blank=True, verbose_name='離開時間')
     integrity_attempt_id = models.UUIDField(default=uuid.uuid4, editable=False)

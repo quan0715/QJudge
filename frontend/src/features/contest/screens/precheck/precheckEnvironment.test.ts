@@ -112,6 +112,24 @@ describe("runStartPreflightValidation observation", () => {
     expect(observation.fullscreen).toBe(true);
   });
 
+  it("rejects a DOM fullscreen element when the browser still reports windowed mode", async () => {
+    enterFullscreen();
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: query === "(display-mode: browser)" }));
+    const { failure, observation } = await runStartPreflightValidation(t as never, baseOptions);
+    expect(failure?.checkId).toBe("fullscreen");
+    expect(observation.fullscreen).toBe(false);
+  });
+
+  it("accepts native fullscreen with space reserved for the macOS menu bar", async () => {
+    enterFullscreen();
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: query === "(display-mode: fullscreen)" }));
+    vi.stubGlobal("screen", { width: 1352, height: 878 });
+    vi.stubGlobal("outerHeight", 848);
+    const { failure, observation } = await runStartPreflightValidation(t as never, baseOptions);
+    expect(failure).toBeNull();
+    expect(observation.fullscreen).toBe(true);
+  });
+
   it("refuses to start outside fullscreen", async () => {
     const { failure, observation } = await runStartPreflightValidation(t as never, baseOptions);
 

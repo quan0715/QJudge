@@ -49,10 +49,14 @@ export function ClassroomContestPreviewModal({
     nowMs,
     submitted: result?.submitted ?? false,
     resultsPublished: !!contest.resultsPublished,
-    // Same rule as the class list: a published exam with no score was not taken.
     participated: !result || !contest.resultsPublished || result.score !== null,
   });
-  const report = status === "published" && onOpenReport;
+  const studentStatus = contest.individualDurationMinutes && result?.submitted
+    ? result.judging ? "judging" : "submitted"
+    : status;
+  const report = (contest.individualDurationMinutes
+    ? result?.submitted && !result.judging && result.score != null
+    : status === "published") && onOpenReport;
 
   const dateTimeFormat = new Intl.DateTimeFormat(i18n.language || "zh-TW", {
     year: "numeric",
@@ -87,8 +91,10 @@ export function ClassroomContestPreviewModal({
           </div>
 
           <div className={styles.tags}>
-            <StudentExamStatusLabel status={status} />
-            <span className={styles.type}>{typeLabel}</span>
+            <StudentExamStatusLabel status={studentStatus} />
+            <span className={styles.type}>{contest.individualDurationMinutes
+              ? t("exams.individualType", "程式考 · 彈性時段 · {{minutes}} 分鐘", { minutes: contest.individualDurationMinutes })
+              : typeLabel}</span>
           </div>
 
           <dl className={styles.meta}>
@@ -100,7 +106,7 @@ export function ClassroomContestPreviewModal({
             </div>
             <div className={styles.metaItem}>
               <dt>
-                {t("activitySchedule.previewEndTime", "結束時間")}
+                {contest.individualDurationMinutes ? t("exams.cutoff", "截止時間") : t("activitySchedule.previewEndTime", "結束時間")}
               </dt>
               <dd>{formatTimestamp(contest.contestEndTime || contest.boundAt)}</dd>
             </div>
