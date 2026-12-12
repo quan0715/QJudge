@@ -181,6 +181,10 @@ class ContestViewSet(AttendanceMixin, viewsets.ModelViewSet):
             previous_status = locked.status
             previous_results = locked.results_published
             serializer.instance = locked
+            # Recalculate an inferred cutoff from the locked schedule if another
+            # teacher saved new dates between request validation and this lock.
+            if "individual_duration_minutes" in serializer.validated_data and "end_time" not in serializer.initial_data:
+                serializer.validated_data.pop("end_time", None)
             # Partial updates must validate against the latest locked counterpart.
             serializer.validate(serializer.validated_data)
             if serializer.validated_data.get("webcam_required") is True:

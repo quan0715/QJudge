@@ -1,5 +1,12 @@
 {
   "individual": {
+    "toFixed": "Switch to fixed schedule",
+    "toFlexible": "Switch to flexible schedule",
+    "fixedEnd": "All students will finish at {{time}}.",
+    "flexibleEnd": "Students must start before {{time}}. Each student gets the full time limit.",
+    "applyTiming": "Confirm change",
+    "timingLocked": "A student has started the exam. The schedule type is locked.",
+    "changeFailed": "Could not change the schedule. Check the exam status and try again.",
     "duration": "{{minutes}} minutes per student",
     "horizon": " · Last possible finish {{time}}",
     "opens": "Opens",

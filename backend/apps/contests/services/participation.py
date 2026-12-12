@@ -105,6 +105,19 @@ def attempted_participants(contest: Contest) -> QuerySet[ContestParticipant]:
     )
 
 
+def can_change_exam_timing(contest: Contest) -> bool:
+    """Staff trials and attendance-only rows do not lock a coding exam."""
+    if contest.contest_type != "coding":
+        return False
+    if contest._state.adding:
+        return True
+    attempts = attempted_participants(contest).exclude(user__is_staff=True).exclude(user__is_superuser=True)
+    classroom = get_contest_classroom(contest)
+    if classroom:
+        attempts = attempts.exclude(user_id__in=_classroom_staff_ids(classroom))
+    return not attempts.exists()
+
+
 def roster_user_ids(contest: Contest) -> list[int]:
     """Everyone a teacher should see on this contest's roster.
 

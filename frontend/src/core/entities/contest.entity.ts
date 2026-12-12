@@ -28,6 +28,7 @@ export type ExamEventType = string;
 export interface ContestPermissions {
   canSwitchView: boolean;
   canEditContest: boolean;
+  canChangeTiming?: boolean;
   canToggleStatus: boolean;
   canDeleteContest: boolean;
   canPublishProblems: boolean;
@@ -546,7 +547,7 @@ export interface ContestUpdateRequest {
   rules?: string;
   startTime?: string;
   endTime?: string;
-  individualDurationMinutes?: number;
+  individualDurationMinutes?: number | null;
   status?: ContestStatus;
   attendanceCheckEnabled?: boolean;
   attendancePhotoPolicy?: AttendancePhotoPolicy;

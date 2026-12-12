@@ -136,6 +136,26 @@ export function usePrepareSettings(contest: ContestDetail | null | undefined) {
     } : next);
   };
 
+  const changeTiming = async (minutes: number | null) => {
+    if (!contest?.permissions?.canChangeTiming || busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      await flush();
+      // The server keeps the visible cutoff and recalculates the last possible finish.
+      const saved = await updateContest(contest.id, { individualDurationMinutes: minutes });
+      const endTime = minutes ? shiftMinutes(saved.endTime, -minutes) : saved.endTime;
+      patchDraft({ startTime: saved.startTime, endTime, individualDurationMinutes: minutes ?? undefined });
+      setStartInput(toLocalDateTimeInput(saved.startTime));
+      setEndInput(toLocalDateTimeInput(endTime));
+    } catch {
+      setError(t("individual.changeFailed", "時間安排變更失敗，請重新確認考試狀態。"));
+    } finally {
+      setBusy(false);
+      void refreshContest();
+    }
+  };
+
   const changeWindow = async (startRaw: string, endRaw: string) => {
     const startTime = fromLocalDateTimeInput(startRaw);
     const endTime = fromLocalDateTimeInput(endRaw);
@@ -263,6 +283,7 @@ export function usePrepareSettings(contest: ContestDetail | null | undefined) {
     busy,
     updateField,
     changeWindow,
+    changeTiming,
     changeMinutes: (minutes: number) => draft && saveWindow({ startTime: draft.startTime, endTime: draft.endTime }, minutes),
     toggleCheatDetection,
     toggleStatus,

@@ -179,15 +179,9 @@
   }
 }
 
-.duration {
-  display: flex;
-  align-items: center;
-  gap: var(--qj-space-3);
-  font-size: 14px;
-}
-
-.minutes {
-  flex: 0 0 96px;
+.timingChange {
+  display: grid;
+  gap: var(--qj-space-4);
 }
 
 .hint {
