@@ -25,6 +25,14 @@ export const getEventTypeLabel = (
   return translated !== eventType ? translated : humanizeEventType(eventType);
 };
 
+/** Keep the proctor's note verbatim. Only system locks encode an event type. */
+export const getExamLockReason = (t: TranslateFn, reason?: string | null): string => {
+  const note = reason?.trim();
+  if (!note) return String(t("exam.noLockReason", "未提供原因"));
+  const event = /^System lock: ([a-z0-9_]+)$/.exec(note);
+  return event ? getEventTypeLabel(t, event[1]) : note;
+};
+
 export const getPriorityIcon = (priority: number) => {
   if (priority === 0) return WarningFilled;
   if (priority === 1) return Policy;

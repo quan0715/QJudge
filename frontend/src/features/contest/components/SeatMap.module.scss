@@ -26,12 +26,38 @@
   font-variant-numeric: tabular-nums;
 }
 
+// The candidate needs the whole room in view, including the doors, without desk labels.
+.viewport[data-compact="true"] {
+  .floor {
+    --cell-size: clamp(7px, min(var(--available-width), var(--available-height)), 54px);
+  }
+  .ruler { font-size: clamp(9px, var(--cell-size) * .4, 12px); }
+  .matrix > [data-type] {
+    color: var(--qj-text-muted);
+    &[data-mine] {
+      color: var(--qj-brand);
+      background: color-mix(in srgb, var(--qj-brand) 10%, transparent);
+      rect {
+        fill: currentColor;
+        @media (prefers-reduced-motion: no-preference) {
+          animation: seatPulse 2.4s ease-in-out infinite;
+        }
+      }
+    }
+  }
+}
+
+@keyframes seatPulse {
+  0%, 100% { fill-opacity: 1; }
+  50% { fill-opacity: .42; }
+}
+
 .viewport[data-zoom="true"] .floor { --cell-size: 144px; }
 .viewport[data-projection="true"] .floor { --max-cell: 168px; }
 
 @container (max-height: 430px) {
   .floor {
-    --available-height: calc((100cqh - 116px) / var(--rows));
+    --available-height: calc((100cqh - 128px) / var(--rows));
     gap: var(--qj-space-2);
     padding-block: var(--qj-space-2);
   }
@@ -102,9 +128,7 @@
   position: absolute;
   color: var(--qj-text-muted);
   background: transparent;
-  &:focus-visible { outline: 2px solid var(--qj-focus); outline-offset: -2px; }
-  &:enabled:hover { background: var(--qj-surface-hover); color: var(--qj-text); }
-  &:enabled { cursor: pointer; }
+  &:is(:hover, :focus-within) { z-index: 2; }
   &[data-axis="column"] {
     width: 100%;
     height: 28px;
@@ -117,17 +141,14 @@
     right: 100%;
     &[data-reverse="true"] { right: auto; left: 100%; }
   }
-  svg { display: none; }
-  &:enabled:is(:hover, :focus-visible) {
-    span { display: none; }
-    svg { display: block; }
-  }
 }
 
 .matrix {
   position: relative;
   display: grid;
   margin-block-start: 28px;
+  margin-block-end: var(--qj-space-2);
+  @container (max-height: 430px) { margin-block-end: 16px; }
   outline: 1px solid var(--qj-border-strong);
 
   > [data-type] {
@@ -185,4 +206,23 @@
   max-height: calc(var(--symbol-width) * .51);
   &[data-length="medium"] { font-size: clamp(10px, calc(var(--symbol-width) * .16), 22px); }
   &[data-length="long"] { font-size: clamp(9px, calc(var(--symbol-width) * .13), 18px); }
+}
+
+@container (max-width: 500px) and (max-height: 300px) {
+  .viewport[data-compact="true"] {
+    .floor {
+      // Two 26px walls, 28px of ruler space and 16px of padding, plus rounding room.
+      --available-height: calc((100cqh - 98px) / var(--rows));
+      --available-width: calc((100cqw - 42px) / var(--columns));
+      --cell-size: min(var(--available-height), var(--available-width), 54px);
+      padding-inline: 20px;
+      gap: 0;
+    }
+    .matrix { margin-block: 20px 8px; }
+    .ruler[data-axis="column"] { height: 20px; }
+    .ruler[data-axis="row"] { width: 20px; }
+    .wall { min-width: min(300px, 100cqw - 42px); }
+    .board, .rear, .door { font-size: 11px; }
+    .door svg { width: 14px; }
+  }
 }

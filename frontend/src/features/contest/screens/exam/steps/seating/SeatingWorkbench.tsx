@@ -1,25 +1,50 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Save, Screen, FitToScreen, Rotate, Shuffle, Undo, ZoomIn } from "@carbon/icons-react";
+import { Erase, Save, Screen, FitToScreen, Rotate, Shuffle, Undo, ZoomIn } from "@carbon/icons-react";
 import type { DoorSide, SeatGrid, SeatPlan } from "@/core/entities/seatPlan.entity";
-import { defaultDoors, doorInView } from "@/features/contest/domain/seatTracks";
+import { defaultDoors, doorInView, seatTracks } from "@/features/contest/domain/seatTracks";
 import { useContestAdmin } from "@/features/contest/contexts";
 import { getParticipantDisplayName, needsAttention } from "@/features/contest/domain/participantRoster";
 import { getSeatPlan, saveSeatPlan } from "@/infrastructure/api/repositories";
-import { Button, Select, Tabs, StatusIndicator, PanelBar, PanelBarTitle, ToolbarDivider, ToolbarSearch, ToolbarSegment } from "@/shared/ui/kit";
+import { Button, Select, TextInput, Tabs, StatusIndicator, PanelBar, PanelBarTitle, ToolbarDivider, ToolbarSearch, ToolbarSegment } from "@/shared/ui/kit";
 import { ExamHeaderActions, useExamBeforeLeave, useOpenStudent } from "../../ExamWorkspaceSlots";
-import { applyLayout, assignSeat, changeLane, fillVacancies, layouts, moveStudent, paintArea, type LaneAxis, type Brush } from "./seatGrid";
+import { assignSeat, brushHints, changeLane, fillVacancies, moveStudent, paintArea, type LaneEdit, type Brush } from "./seatGrid";
 import { DeskSymbol } from "../../../../components/SeatMap";
 import { FLAGGED_STATUS } from "@/features/contest/constants/statusTones";
 import { ProctorFilters, type StatusBucket } from "../proctor/ProctorFilters";
+import SeatWorkspace from "./SeatWorkspace";
 import ClassroomGrid from "./ClassroomGrid";
 import ClassroomScene from "./ClassroomScene";
 import { roomState, roomTones } from "./roomState";
 import styles from "./SeatingWorkbench.module.scss";
 
-const brushes = ["desks", "aisle", "blocked"] as const;
+const brushes = ["desks", "blocked", "floor", "aisle"] as const;
 type SeatFilter = ReturnType<typeof roomState> | "alert" | "all";
 type Mode = "layout" | "assign";
+
+// Keep incomplete edits local. Typing "10" must not first shrink the room to one track.
+function DimensionInput({ label, value, disabled, onCommit }: {
+  label: string; value: number; disabled: boolean; onCommit: (value: number) => void;
+}) {
+  const [draft, setDraft] = useState<string>();
+  return <TextInput label={label} type="number" inputMode="numeric" min={1} max={40} step={1}
+    value={draft ?? String(value)} disabled={disabled}
+    onChange={event => setDraft(event.currentTarget.value)}
+    onBlur={event => {
+      const input = event.currentTarget;
+      if (input.validity.valid && input.value && input.valueAsNumber !== value) onCommit(input.valueAsNumber);
+      setDraft(undefined);
+    }}
+    onKeyDown={event => {
+      if (event.key === "Escape") {
+        event.currentTarget.value = String(value);
+        event.currentTarget.blur();
+      } else if (event.key === "Enter") {
+        event.preventDefault();
+        if (event.currentTarget.reportValidity()) event.currentTarget.blur();
+      }
+    }} />;
+}
 
 export default function SeatingWorkbench({ contestId, editing, projectionPath }: { contestId: string; editing: boolean; projectionPath?: string }) {
   const { t } = useTranslation("contest");
@@ -98,7 +123,6 @@ export default function SeatingWorkbench({ contestId, editing, projectionPath }:
   const waiting = [...byId.keys()].filter(id => !occupied.has(id));
   const ready = participantsLoaded && !participantsStale;
   const seatLabel = (r: number, c: number) => `${r + 1}-${c + 1}`;
-  const dims = Array.from({ length: 40 }, (_, i) => ({ label: String(i + 1), value: String(i + 1) }));
   const changePlan = (next: SeatPlan) => {
     if (!draft) return;
     history.current = [...history.current.slice(-19), draft];
@@ -107,7 +131,7 @@ export default function SeatingWorkbench({ contestId, editing, projectionPath }:
   const changeGrid = (next: SeatGrid) => {
     if (draft && grid !== next) changePlan({ ...draft, grid: next });
   };
-  const doorOptions = (["none", "left", "right"] as const).map(side => ({
+  const doorOptions = (["left", "right", "none"] as const).map(side => ({
     value: side, label: t(`seating.doorSide.${side}`),
   }));
   const changeDoor = (end: "front" | "rear", side: DoorSide) => {
@@ -125,18 +149,20 @@ export default function SeatingWorkbench({ contestId, editing, projectionPath }:
     changeGrid(Array.from({ length: rows }, (_, r) =>
       Array.from({ length: cols }, (_, c) => {
         if (r < grid.length && c < grid[0].length) return grid[r][c];
-        const inAisle = grid[r]?.every(cell => cell === null) ||
-          (c < grid[0].length && grid.every(line => line[c] === null));
+        const inAisle = grid[r]?.every(cell => cell === null) || grid.every(item => item[c] === null);
         return inAisle ? null : "";
       })));
     select([Math.min(row, rows - 1), Math.min(col, cols - 1)]);
   };
 
-  const setLane = (axis: LaneAxis, index: number, remove: boolean) => {
+  const setLane = (edit: LaneEdit) => {
     if (!grid) return;
-    const next = changeLane(grid, axis, index, remove);
+    const next = changeLane(grid, edit);
+    if (grid === next) return;
     changeGrid(next);
-    select([Math.min(row, next.length - 1), Math.min(col, next[0].length - 1)]);
+    const shift = (i: number) => i <= edit.index ? i : i + (edit.action === "remove" ? -1 : 1);
+    select([Math.min(edit.axis === "row" ? shift(row) : row, next.length - 1),
+      Math.min(edit.axis === "column" ? shift(col) : col, next[0].length - 1)]);
   };
   const counts = new Map<ReturnType<typeof roomState>, number>();
   for (const person of participants) {
@@ -177,9 +203,18 @@ export default function SeatingWorkbench({ contestId, editing, projectionPath }:
     select([r, c]);
   };
   const zoomLabel = t(fit ? "seating.zoom" : "seating.fit");
+  const projection = !planning && projectionPath && <ToolbarSegment square title={t("seating.openProjection")} aria-label={t("seating.openProjection")}
+    onClick={() => window.open(projectionPath, "_blank", "noopener,noreferrer")}><Screen /></ToolbarSegment>;
   const current = grid?.[row]?.[col];
-  const totals = { desks: 0, aisle: 0, blocked: 0 };
-  for (const cell of grid?.flat() ?? []) totals[cell === null ? "aisle" : cell === false ? "blocked" : "desks"]++;
+  const totals = { desks: 0, floor: 0, aisle: 0, blocked: 0 };
+  if (grid) {
+    const { rows, columns, typeAt } = seatTracks(grid);
+    totals.aisle = rows.aisles.filter(Boolean).length + columns.aisles.filter(Boolean).length;
+    grid.forEach((line, r) => line.forEach((_, c) => {
+      const type = typeAt(r, c);
+      if (type !== "aisle") totals[type]++;
+    }));
+  }
   const waitingList = waiting.filter(id => !matches || matches.has(id));
 
   return <section className={styles.page}>
@@ -188,39 +223,45 @@ export default function SeatingWorkbench({ contestId, editing, projectionPath }:
     {!grid ? !error && <p role="status">{t("seating.loading")}</p> : <>
       <ExamHeaderActions>
         <div className={styles.tools} data-flush-edge="">
-          <ToolbarDivider />
           {!planning && <>
+            <ToolbarDivider />
             <ToolbarSearch label={t("seating.search")} value={search} onChange={setSearch} />
-            <ToolbarDivider />
+            {editing && <>
+              <ToolbarDivider />
+              {projection}
+              <ToolbarSegment aria-label={t("seating.auto")} title={t("seating.auto")} disabled={busy || !ready || !waiting.length || !grid.flat().includes("")}
+                onClick={() => changeGrid(fillVacancies(grid, [...byId.keys()]))}><Shuffle /><span>{t("seating.auto")}</span></ToolbarSegment>
+            </>}
           </>}
-          <ToolbarSegment square aria-label={zoomLabel} title={zoomLabel} onClick={() => setFit(!fit)}>
-            {fit ? <ZoomIn /> : <FitToScreen />}
-          </ToolbarSegment>
-          <ToolbarSegment square aria-pressed={reverse} aria-label={t("seating.flip")} title={t("seating.flip")} onClick={() => setReverse(!reverse)}>
-            <Rotate />
-          </ToolbarSegment>
-          {!planning && projectionPath && <ToolbarSegment square title={t("seating.openProjection")} aria-label={t("seating.openProjection")}
-            onClick={() => window.open(projectionPath, "_blank", "noopener,noreferrer")}><Screen /></ToolbarSegment>}
-          {editing && <>
+          <div className={editing ? styles.editorActions : styles.monitorActions}>
             <ToolbarDivider />
-            <ToolbarSegment square aria-label={t("seating.undo")} title={t("seating.undo")} disabled={busy || !history.current.length} onClick={undo}><Undo /></ToolbarSegment>
-            {!planning && <ToolbarSegment aria-label={t("seating.auto")} title={t("seating.auto")} disabled={busy || !ready || !waiting.length || !grid.flat().includes("")}
-              onClick={() => changeGrid(fillVacancies(grid, [...byId.keys()]))}><Shuffle /><span>{t("seating.auto")}</span></ToolbarSegment>}
-            <ToolbarDivider />
-            <ToolbarSegment className={styles.save} title={t("seating.save")} aria-label={t("seating.save")}
-              disabled={busy || saved === draft} onClick={() => void save().catch(() => {})}>
-              <Save /><span>{t("seating.save")}</span>
+            <ToolbarSegment square aria-label={zoomLabel} title={zoomLabel} onClick={() => setFit(!fit)}>
+              {fit ? <ZoomIn /> : <FitToScreen />}
             </ToolbarSegment>
-          </>}
+            <ToolbarSegment square aria-pressed={reverse} aria-label={t("seating.flip")} title={t("seating.flip")} onClick={() => setReverse(!reverse)}>
+              <Rotate />
+            </ToolbarSegment>
+            {!editing && projection}
+            {editing && <>
+              <ToolbarDivider />
+              <ToolbarSegment square aria-label={t("seating.undo")} title={t("seating.undo")} disabled={busy || !history.current.length} onClick={undo}><Undo /></ToolbarSegment>
+              <ToolbarDivider />
+              <ToolbarSegment className={styles.save} title={t("seating.save")} aria-label={t("seating.save")}
+                disabled={busy || saved === draft} onClick={() => void save().catch(() => {})}>
+                <Save /><span>{t("seating.save")}</span>
+              </ToolbarSegment>
+            </>}
+          </div>
         </div>
       </ExamHeaderActions>
       {!editing && (participantsLoaded ? (
         <ProctorFilters wrap label={t("seating.progress")} buckets={progress} selected={active ? filter : "all"}
           onSelect={key => setFilter(key === filter ? "all" : key)} />
       ) : <p role="status">{t("seating.loading")}</p>)}
-      <div className={styles.workspace} data-monitor={!editing || undefined}>
+      <SeatWorkspace editing={editing}>
         <ClassroomGrid grid={grid} doors={doors} fit={fit} reverse={reverse} busy={busy} tool={planning ? tool : undefined}
-          onLane={setLane} onPaint={area => changeGrid(paintArea(grid, area, tool))}>
+          onLane={setLane}
+          onPaint={(area, brush) => changeGrid(paintArea(grid, area, brush))}>
           {!planning && <ClassroomScene grid={grid} roster={byId} selected={[row, col]} editing={editing} fit={fit}
             busy={busy} onPick={pick} reverse={reverse} matches={matches} onMove={move} />}
         </ClassroomGrid>
@@ -231,40 +272,35 @@ export default function SeatingWorkbench({ contestId, editing, projectionPath }:
               {planning ? <>
                 <div className={styles.brushes} role="group" aria-label={t("seating.layout")}>
                   {brushes.map(brush => <Button key={brush} kind="ghost" aria-pressed={tool === brush}
-                    aria-label={t(`seating.${brush}`)} title={t("seating.brushHint")} disabled={busy} onClick={() => setTool(brush)}>
-                    {brush === "aisle" ? <svg width="22" height="20" viewBox="0 0 22 20" aria-hidden="true">
+                    aria-label={t(`seating.${brush === "floor" ? "eraser" : brush}`)} title={t(`seating.${brushHints[brush]}`)} disabled={busy} onClick={() => setTool(brush)}>
+                    {brush === "floor" ? <Erase /> : brush === "aisle" ? <svg width="22" height="20" viewBox="0 0 22 20" aria-hidden="true">
                       <path d="M5 2v16M17 2v16" stroke="currentColor" strokeDasharray="3 2" />
                     </svg> : <DeskSymbol blocked={brush === "blocked"} />}
-                    {t(`seating.${brush}`)}<span>{totals[brush]}</span>
+                    {t(`seating.${brush === "floor" ? "eraser" : brush}`)}
+                    <span>{brush === "floor" && `${t("seating.floor")} `}{totals[brush]}</span>
                   </Button>)}
                 </div>
+                <p className={styles.summary}>{t(tool === "aisle" ? "seating.aisleHint" : "seating.brushHint")}</p>
                 <div className={styles.fields}>
                   <div className={styles.dimensions}>
-                    <Select label={t("seating.rows")} value={String(grid.length)} options={dims} disabled={busy}
-                      onChange={v => resize(Number(v), grid[0].length)} />
-                    <Select label={t("seating.columns")} value={String(grid[0].length)} options={dims} disabled={busy}
-                      onChange={v => resize(grid.length, Number(v))} />
+                    <DimensionInput label={t("seating.rows")} value={grid.length} disabled={busy}
+                      onCommit={rows => resize(rows, grid[0].length)} />
+                    <DimensionInput label={t("seating.columns")} value={grid[0].length} disabled={busy}
+                      onCommit={columns => resize(grid.length, columns)} />
                   </div>
-                  <div className={styles.dimensions}>
-                    {(["front", "rear"] as const).map(end =>
-                      <Select key={end} label={t(end === "front" ? "seating.frontDoor" : "seating.rearDoor")}
-                        value={doorInView(doors[end], reverse)} options={doorOptions} disabled={busy}
-                        onChange={side => changeDoor(end, doorInView(side, reverse))} />
-                    )}
-                  </div>
-                  <div className={styles.presets}>
-                    {layouts.map(layout => {
-                      const next = applyLayout(grid, layout);
-                      const selected = next?.length === grid.length && next[0].length === grid[0].length &&
-                        next.every((line, r) => line.every((seat, c) => grid[r][c] === seat));
-                      return <Button key={layout} kind="ghost" aria-pressed={selected} disabled={!next || busy}
-                        onClick={() => {
-                          if (!next || selected) return;
-                          changeGrid(next);
-                          select([0, 0]);
-                        }}>{t(`seating.templates.${layout}`)}</Button>;
-                    })}
-                  </div>
+                  {(["front", "rear"] as const).map(end => {
+                    const label = t(end === "front" ? "seating.frontDoor" : "seating.rearDoor");
+                    const currentSide = doorInView(doors[end], reverse);
+                    return <div key={end} className={styles.door} role="group" aria-label={label}>
+                      <span>{label}</span>
+                      {doorOptions.map(({ value, label: sideLabel }) =>
+                        <Button key={value} kind="ghost" size="sm" disabled={busy} aria-pressed={value === currentSide}
+                          onClick={() => { if (currentSide !== value) changeDoor(end, doorInView(value, reverse)); }}>
+                          {sideLabel}
+                        </Button>
+                      )}
+                    </div>;
+                  })}
                 </div>
                 {waiting.length > 0 && ready && <p className={styles.summary}>{t("seating.waiting", { count: waiting.length })}</p>}
               </> : typeof current === "string" ? <div className={styles.fields}>
@@ -294,7 +330,7 @@ export default function SeatingWorkbench({ contestId, editing, projectionPath }:
             </div>
           </>}
         </aside>}
-      </div>
+      </SeatWorkspace>
     </>}
   </section>;
 }

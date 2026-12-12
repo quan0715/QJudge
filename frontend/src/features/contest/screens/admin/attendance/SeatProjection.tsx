@@ -1,3 +1,4 @@
+import { seatTracks } from "@/features/contest/domain/seatTracks";
 import SeatMap, { DeskName, DeskSymbol } from "../../../components/SeatMap";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/shared/ui/kit";
@@ -20,16 +21,17 @@ export default function SeatProjection({ contestId }: { contestId: string }) {
   if (!room.data) return <p className={styles.message} role="status">{t("seating.loading")}</p>;
 
   const { grid } = room.data;
+  const tracks = seatTracks(grid);
   return <section className={styles.projection} aria-label={t("seating.projection")}>
-    <SeatMap grid={grid} doors={room.data.doors} projection>
+    <SeatMap grid={grid} tracks={tracks} doors={room.data.doors} projection>
       {grid.flatMap((row, r) => row.map((seat, c) => {
         const position = `${r + 1}-${c + 1}`;
-        const type = seat === null ? "aisle" : seat === false ? "blocked" : "desks";
-        return <div key={position} id={`room-cell-${position}`} data-type={type} aria-hidden={seat === null || undefined}
+        const type = tracks.typeAt(r, c);
+        return <div key={position} id={`room-cell-${position}`} data-type={type} aria-hidden={type === "floor" || type === "aisle" || undefined}
           role={seat === false ? "img" : undefined} aria-label={seat === false ? t("seating.blocked") : undefined}>
-          {seat !== null && <DeskSymbol blocked={seat === false} />}
+          {(typeof seat === "string" || seat === false) && <DeskSymbol blocked={seat === false} />}
           {typeof seat === "string" && <span className={styles.position}>{position}</span>}
-          {seat && <DeskName name={seat} />}
+          {!!seat && <DeskName name={seat} />}
         </div>;
       }))}
     </SeatMap>

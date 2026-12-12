@@ -38,10 +38,11 @@ describe("resolveStudentExamStatus", () => {
     expect(resolveStudentExamStatus({ ...base, startMs: Number.NaN, endMs: Number.NaN, nowMs: start })).toBe("upcoming");
   });
 
-  it("marks running, handed in and published as success, the rest neutral", () => {
+  it("distinguishes a lock from running and neutral states", () => {
     expect(STUDENT_EXAM_STATUS_TONE).toEqual({
       upcoming: "neutral",
       running: "success",
+      locked: "danger",
       submitted: "success",
       unpublished: "neutral",
       published: "success",
@@ -69,6 +70,16 @@ describe("contest adapters", () => {
     expect(canOpenStudentReport({ ...contest, hasJoined: false })).toBe(false);
     expect(canOpenStudentReport({ ...contest, examStatus: "not_started" })).toBe(false);
     expect(canOpenStudentReport({ ...contest, examStatus: "not_started", startedAt: "2026-12-10T09:05:00Z" })).toBe(true);
+  });
+
+  it("shows a lock only while the student's exam is open", () => {
+    const locked = { ...contest, examStatus: "locked" as const, resultsPublished: false };
+    expect(resolveContestStudentStatus(locked, start + 1)).toBe("locked");
+    expect(resolveContestStudentStatus(locked, end)).toBe("unpublished");
+    expect(resolveContestStudentStatus({ ...locked, resultsPublished: true }, after)).toBe("published");
+    const personal = { ...locked, individualDurationMinutes: 60, startedAt: contest.startTime };
+    expect(resolveContestStudentStatus(personal, start + 1)).toBe("locked");
+    expect(resolveContestStudentStatus(personal, start + 3600000)).toBe("collecting");
   });
 
   it("reads the status from the contest", () => {

@@ -4,7 +4,7 @@ import { candidateEnd } from "./individualTiming";
  * Where an exam stands for one student. The class list, its preview dialog, the exam page and the
  * report page all name it from this one value, so the words and colours never drift apart.
  */
-export type StudentExamStatus = "upcoming" | "running" | "submitted" | "unpublished" | "published" | "absent" | "judging" | "closed" | "collecting";
+export type StudentExamStatus = "upcoming" | "running" | "locked" | "submitted" | "unpublished" | "published" | "absent" | "judging" | "closed" | "collecting";
 
 export interface StudentExamStatusInput {
   startMs: number;
@@ -20,6 +20,7 @@ export interface StudentExamStatusInput {
 export const STUDENT_EXAM_STATUS_TONE = {
   upcoming: "neutral",
   running: "success",
+  locked: "danger",
   submitted: "success",
   unpublished: "neutral",
   published: "success",
@@ -27,7 +28,7 @@ export const STUDENT_EXAM_STATUS_TONE = {
   judging: "neutral",
   closed: "neutral",
   collecting: "neutral",
-} as const satisfies Record<StudentExamStatus, "neutral" | "success">;
+} as const satisfies Record<StudentExamStatus, "neutral" | "success" | "danger">;
 
 export function resolveStudentExamStatus({
   startMs,
@@ -83,7 +84,7 @@ export function resolveContestStudentStatus(contest: StudentContestTarget, nowMs
       return contest.startedAt || contest.deadlineAt ? "collecting" : "closed";
     }
   }
-  return resolveStudentExamStatus({
+  const status = resolveStudentExamStatus({
     startMs: contest.startTime ? Date.parse(contest.startTime) : Number.NaN,
     endMs: contest.endTime ? Date.parse(contest.endTime) : Number.NaN,
     nowMs,
@@ -91,4 +92,5 @@ export function resolveContestStudentStatus(contest: StudentContestTarget, nowMs
     resultsPublished: !!contest.resultsPublished,
     participated: tookPart(contest),
   });
+  return status === "running" && contest.examStatus === "locked" ? "locked" : status;
 }
