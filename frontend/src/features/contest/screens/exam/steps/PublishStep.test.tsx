@@ -430,7 +430,7 @@ it("reads each part on the publish check, with a way back to change it", async (
   expect(await within(part("試卷")).findByText(paperLine("2 題 · 滿分 100"))).toBeVisible();
   expect(within(part("試卷")).getByText("紙本考試")).toBeVisible();
   const rows = within(within(part("考場")).getByRole("list")).getAllByRole("listitem");
-  expect(rows.map((row) => row.textContent)).toEqual(["防作弊監控", "要求開啟 Webcam", "QR 簽到簽退", "允許斷線重入", "考中顯示排行榜"]);
+  expect(rows.map((row) => row.textContent)).toEqual(["防作弊監控", "要求開啟 Webcam", "座位表", "QR 簽到簽退", "允許斷線重入", "考中顯示排行榜"]);
   expect(within(rows[0]).getByRole("img", { name: "開啟" })).toBeVisible();
   expect(within(rows[1]).getByRole("img", { name: "關閉" })).toBeVisible();
   expect(rows[1]).toHaveAttribute("data-off");
@@ -553,4 +553,16 @@ it("keeps the last start fixed when changing the personal duration", async () =>
   await waitFor(() => expect(update).toHaveBeenCalledWith("e", {
     startTime: future.startTime, endTime: "2030-05-01T05:00:00.000Z", individualDurationMinutes: 120,
   }));
+});
+
+it("enables seating and opens its workbench from the room settings", async () => {
+  renderPublish({ ...exam, ...future });
+  const toggle = screen.getByRole("switch", { name: "座位表" });
+  expect(toggle).not.toBeChecked();
+  fireEvent.click(toggle);
+  await waitFor(() => expect(update).toHaveBeenCalledWith("e", { seatingEnabled: true }));
+  const edit = screen.getByRole("button", { name: "編輯座位表" });
+  await waitFor(() => expect(edit).toBeEnabled());
+  fireEvent.click(edit);
+  expect(screen.getByTestId("search")).toHaveTextContent("view=seating");
 });

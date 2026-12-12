@@ -62,10 +62,11 @@ from ..services.scoreboard import ScoreboardScope, ScoreboardService
 from ..services.activity_log import log_contest_activity
 from ..services.participation import roster_user_ids
 from .attendance import AttendanceMixin
+from .seating import SeatingMixin
 
 logger = logging.getLogger(__name__)
 ANTICHEAT_CONFIG_CACHE_TTL_SECONDS = 30
-class ContestViewSet(AttendanceMixin, viewsets.ModelViewSet):
+class ContestViewSet(SeatingMixin, AttendanceMixin, viewsets.ModelViewSet):
     """
     ViewSet for contests.
     """
@@ -381,6 +382,13 @@ class ContestViewSet(AttendanceMixin, viewsets.ModelViewSet):
             if live_run is not None
             else empty_live_snapshot(status="unavailable")
         )
+        if contest.seating_enabled:
+            from ..services.attendance import roster_check_in_states
+            check_ins = roster_check_in_states(contest, user_ids)
+            for participant in participants:
+                participant.check_in_state = check_ins.get(
+                    participant.user_id, "missing" if contest.attendance_check_enabled else "not_required",
+                )
         serializer = ContestParticipantSerializer(
             participants,
             many=True,

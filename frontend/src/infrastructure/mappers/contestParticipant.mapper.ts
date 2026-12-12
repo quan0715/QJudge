@@ -51,6 +51,7 @@ export function mapContestParticipantDto(
         ? dto.live_monitoring_status
         : "unknown",
     score: dto.total_score ?? 0,
+    checkInState: dto.check_in_state,
     joinedAt: dto.joined_at || "",
     examStatus: dto.exam_status || "not_started",
     lockReason: dto.lock_reason,

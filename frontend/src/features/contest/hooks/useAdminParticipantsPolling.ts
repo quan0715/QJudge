@@ -8,6 +8,7 @@ import { isContestInExamWindow } from "@/features/contest/domain/examWindow";
 export const useAdminParticipantsPolling = (
   contest: Pick<ContestDetail, "startTime" | "endTime"> | null | undefined,
   intervalMs = 10000,
+  includeArrivalWindow = false,
 ) => {
   const { refreshParticipants } = useContestAdmin();
   const inFlightRef = useRef(false);
@@ -18,7 +19,9 @@ export const useAdminParticipantsPolling = (
     const examWindow = { startTime: startTime ?? "", endTime: endTime ?? "" };
     const tick = async () => {
       if (document.visibilityState !== "visible" || inFlightRef.current) return;
-      if (!isContestInExamWindow(examWindow, Date.now())) return;
+      const now = Date.now();
+      const beforeStart = includeArrivalWindow && now < Date.parse(examWindow.startTime);
+      if (!beforeStart && !isContestInExamWindow(examWindow, now)) return;
       inFlightRef.current = true;
       try {
         await refreshParticipants();
@@ -35,5 +38,5 @@ export const useAdminParticipantsPolling = (
       window.clearInterval(intervalId);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
-  }, [endTime, intervalMs, refreshParticipants, startTime]);
+  }, [endTime, includeArrivalWindow, intervalMs, refreshParticipants, startTime]);
 };

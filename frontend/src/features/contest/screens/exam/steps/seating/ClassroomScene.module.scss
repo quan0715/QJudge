@@ -1,0 +1,89 @@
+.viewport {
+  min-width: 0;
+  max-height: 76vh;
+  overflow: auto;
+  padding: var(--qj-space-4);
+  background: var(--qj-surface-muted);
+  &:focus-visible { outline: 2px solid var(--qj-focus); outline-offset: -2px; }
+}
+
+.floor {
+  --desk-width: 4.75rem;
+  --aisle-column: 1.25rem;
+  --aisle-row: 1rem;
+  width: max(100%, calc(var(--seats) * var(--desk-width) + var(--aisles) * var(--aisle-column) + (var(--seats) + var(--aisles) - 1) * var(--qj-space-1)));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--qj-space-2);
+  &[data-zoom] { --desk-width: 7rem; }
+}
+
+.board, .rear {
+  text-align: center;
+  padding-block: var(--qj-space-2);
+  font-size: 12px;
+  color: var(--qj-text-secondary);
+}
+.board {
+  border-block-start: 2px solid var(--qj-border-strong);
+  color: var(--qj-text);
+  font-weight: 500;
+}
+.rear { border-block-start: 1px solid var(--qj-border); }
+
+.matrix {
+  display: grid;
+  gap: var(--qj-space-1);
+}
+
+.cell {
+  appearance: none;
+  position: relative;
+  display: grid;
+  padding: 0;
+  border: 1px solid var(--qj-border);
+  background: var(--qj-surface);
+  color: var(--qj-text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  &:disabled { cursor: default; }
+  &:focus-visible, &[data-selected], &:enabled:hover {
+    outline: 2px solid var(--qj-focus);
+    outline-offset: -1px;
+    z-index: 1;
+  }
+  &[data-floor] {
+    border-color: transparent;
+    background: transparent;
+  }
+}
+.desk {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--qj-space-1);
+  min-height: 3.5rem;
+  padding: var(--qj-space-2);
+  small { font: 500 11px/1 var(--qj-font-numeral); color: var(--qj-text-secondary); }
+  strong {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: 14px;
+    line-height: 1.3;
+    font-weight: 500;
+  }
+  [data-status-tone] { font-size: 11px; gap: 3px; line-height: 1.3; }
+  [data-status-tone] svg { width: 12px; height: 12px; }
+}
+
+.alert {
+  position: absolute;
+  inset-block-start: var(--qj-space-1);
+  inset-inline-end: var(--qj-space-1);
+}
+.matrix[data-painting] { touch-action: none; user-select: none; }
+.matrix[data-painting] .cell { cursor: crosshair; }
+.matrix[data-painting] .cell[data-floor] { border: 1px dashed var(--qj-border-strong); }

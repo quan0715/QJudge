@@ -1,12 +1,12 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { hasStartedExam, isContestManagerScopeRole, type ContestDetail } from "@/core/entities/contest.entity";
 import { TeacherBrand, TeacherWorkspaceFrame } from "@/features/app/components/workspace/TeacherWorkspaceChrome";
 import { AdminPanelRefreshProvider, ContestAdminProvider, ContestProvider, useContest, useContestAdmin } from "../../contexts";
 import { defaultExamStep, examStepPath, isExamStep, legacyAdminStep, type ExamStep } from "../../domain/examLifecycle";
 import { resolveRetiredAdminQuery } from "../../domain/retiredAdminQuery";
-import { getClassroomContestDashboardPath, getExamPreviewPath } from "../../domain/contestRoutePolicy";
+import { getAttendanceProjectionPath, getClassroomContestDashboardPath, getExamPreviewPath } from "../../domain/contestRoutePolicy";
 import { useAdminParticipantsPolling } from "../../hooks/useAdminParticipantsPolling";
 import { useGradeAppeals } from "../../hooks/useGradeAppeals";
 import { isOpenAppeal } from "../../domain/gradeAppeals";
@@ -25,6 +25,7 @@ import { isProctorLiveMode, resolveProctorView } from "./steps/proctor/proctorMo
 import { isResultsTableMode } from "./steps/results/resultsModel";
 import styles from "./ExamWorkspaceScreen.module.scss";
 
+const SeatingWorkbench = lazy(() => import("./steps/seating/SeatingWorkbench"));
 const ExportDialog = lazy(() => import("../../components/admin/ContestExportDialog"));
 const steps = {
   compose: lazy(() => import("./steps/ComposeStep")), publish: lazy(() => import("./steps/PublishStep")),
@@ -46,7 +47,7 @@ function Workspace({ contest, classroomId, section }: { contest: ContestDetail; 
   const navigate = useNavigate();
   const { t } = useTranslation("contest");
   const { participants, participantsLoaded, participantsStale, refreshParticipants, initialLoading } = useContestAdmin();
-  useAdminParticipantsPolling(contest);
+  useAdminParticipantsPolling(contest, 10000, !!contest.seatingEnabled && step === "proctor" && params.get("view") === "seating");
   const [now, setNow] = useState(Date.now);
   const start = Date.parse(contest.startTime);
   const end = Date.parse(contest.endTime);
@@ -78,7 +79,8 @@ function Workspace({ contest, classroomId, section }: { contest: ContestDetail; 
   const rosterFresh = participantsLoaded && !participantsStale;
   // Only a published exam past its start can have answers that an edit would affect.
   const attemptsPossible = contest.status !== "draft" && now >= start;
-  const edit = step === "compose" || step === "publish";
+  const seating = !!contest.seatingEnabled && params.get("view") === "seating" && (step === "publish" || step === "proctor");
+  const edit = !seating && (step === "compose" || step === "publish");
 
   // Teachers may read an edit step freely; the first change on each visit to it asks once.
   const [approval, setApproval] = useState({ pathname, approved: false, pending: false });
@@ -169,7 +171,7 @@ function Workspace({ contest, classroomId, section }: { contest: ContestDetail; 
   const resultsTable = step === "results" && isResultsTableMode(params);
   const composing = step === "compose";
   const settingsView = step === "publish" && params.get("view") === "settings";
-  const subView = composing ? "compose" : settingsView ? "settings" : gradeWorkbench ? "work" : proctorLive ? "live" : proctorEvents ? "events" : resultsTable ? "table" : "overview";
+  const subView = seating ? "seating" : composing ? "compose" : settingsView ? "settings" : gradeWorkbench ? "work" : proctorLive ? "live" : proctorEvents ? "events" : resultsTable ? "table" : "overview";
 
   return <ExamWorkspaceSlots.Provider value={{ actionHost, registerBeforeLeave, requestStep, openStudent: showStudent }}>
     <TeacherWorkspaceFrame>
@@ -202,8 +204,13 @@ function Workspace({ contest, classroomId, section }: { contest: ContestDetail; 
             <h1 className={styles.hiddenTitle}>{t(composing ? "examWorkspace.sidebar.compose" : "examWorkspace.sidebar.gradeList")}</h1>
           ) : (
             <ExamStepHeader contest={contest} step={current}
-              actions={<div ref={setActionHost} className={styles.actions} />}
-              title={settingsView ? t("examWorkspace.sidebar.settings", "考試設定") : proctorLive ? t("examWorkspace.sidebar.liveProctor") : proctorEvents ? t("examWorkspace.sidebar.events")
+              actions={<div ref={setActionHost} className={styles.actions}>
+                {seating && <Link
+                  to={getAttendanceProjectionPath(classroomId, contest.id) + "?view=seating"}
+                  target="_blank" rel="noopener noreferrer"
+                >{t("seating.openProjection")}</Link>}
+              </div>}
+              title={seating ? t("seating.title") : settingsView ? t("examWorkspace.sidebar.settings", "考試設定") : proctorLive ? t("examWorkspace.sidebar.liveProctor") : proctorEvents ? t("examWorkspace.sidebar.events")
                 : resultsTable ? t("examWorkspace.sidebar.resultsTable") : undefined} />
           )}
           {rosterUnavailable && <div role="alert" className={styles.rosterError}>
@@ -215,9 +222,9 @@ function Workspace({ contest, classroomId, section }: { contest: ContestDetail; 
             <Suspense fallback={<ExamStepSkeleton step={step} contestType={contest.contestType} />}>
               {/* Keyed by step so each step fades in when the teacher moves between them. */}
               <div key={current} className={styles.stepView} data-step={step}>
-                <Step contestId={contest.id} contest={contest} onExport={() => setExportOpen(true)}
+                {seating ? <SeatingWorkbench key={contest.id} contestId={contest.id} editing={step === "publish"} /> : <Step contestId={contest.id} contest={contest} onExport={() => setExportOpen(true)}
                   onPreview={() => window.open(previewPath, "_blank", "noopener")}
-                  onOpenSettings={() => requestStep("publish")} />
+                  onOpenSettings={() => requestStep("publish")} />}
               </div>
             </Suspense>
           </ExamEditGuard>

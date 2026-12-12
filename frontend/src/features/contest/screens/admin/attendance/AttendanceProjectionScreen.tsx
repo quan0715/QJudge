@@ -5,14 +5,16 @@ import {
   FitToScreen,
   Login,
   Logout,
+  Floorplan,
   QrCode,
   SendAlt,
   ShrinkScreen,
 } from "@carbon/icons-react";
 import { QRCodeSVG } from "@rc-component/qrcode";
-import { Button, InlineNotification } from "@carbon/react";
-import { Link, useParams } from "react-router-dom";
+import { InlineNotification } from "@carbon/react";
+import { useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { FlushToolbar, ToolbarDivider, ToolbarSegment, ToolbarSpacer } from "@/shared/ui/kit";
 
 import type { AttendancePurpose, ContestDetail } from "@/core/entities/contest.entity";
 import {
@@ -32,6 +34,7 @@ import {
   getProjectionTokenRefreshDelayMs,
   type ProjectionTokenState,
 } from "./lib/projectionTokenRefresh";
+import SeatProjection from "./SeatProjection";
 import styles from "./AttendanceProjectionScreen.module.scss";
 
 type TokenState = ProjectionTokenState;
@@ -269,8 +272,19 @@ export default function AttendanceProjectionScreen() {
   const { t } = useTranslation("contest");
   const { classroomId, contestId } = useParams();
   const { contest } = useContest();
+  const [params, setParams] = useSearchParams();
+  const seating = Boolean(contest?.seatingEnabled);
+  const attendance = Boolean(contest?.attendanceCheckEnabled);
+  const showSeats = seating && (params.get("view") === "seating" || !attendance);
+  const showAttendance = attendance && !showSeats;
+  const switchProjection = (view: "seating" | "qr") => setParams(previous => {
+    const next = new URLSearchParams(previous);
+    if (view === "seating") next.set("view", view);
+    else next.delete("view");
+    return next;
+  }, { replace: true });
   const { tokens, errors } = useProjectionTokens(
-    contestId,
+    attendance ? contestId : undefined,
     t("attendance.projection.refreshFailed", "QR Code 重新載入失敗"),
   );
   const [displayMode, setDisplayMode] = useState<ProjectionDisplayMode>("check_in");
@@ -356,56 +370,54 @@ export default function AttendanceProjectionScreen() {
   return (
     <main className={styles.page}>
       <header className={styles.header}>
-        <div className={styles.headerLeft}>
-          <Button
-            as={Link}
-            to={adminPath}
-            kind="ghost"
-            hasIconOnly
-            className={styles.backButton}
-            iconDescription={t("attendance.projection.backToAdmin", "回管理介面")}
-            renderIcon={ChevronLeft}
-          />
+        <FlushToolbar label={t("attendance.projection.title", "考試簽到簽退")}>
+          <ToolbarSegment square to={adminPath} aria-label={t("attendance.projection.backToAdmin", "回管理介面")}>
+            <ChevronLeft aria-hidden="true" />
+          </ToolbarSegment>
+          <ToolbarDivider />
           <div className={styles.navTitle}>
             <span>{contest?.name || t("attendance.projection.examFallback", "Exam")}</span>
-            <span>/</span>
-            <strong>{t("attendance.projection.title", "考試簽到簽退")}</strong>
+            {!(seating && attendance) && <><span aria-hidden="true">/</span>
+              <strong>{showSeats ? t("seating.projection") : t("attendance.projection.title", "考試簽到簽退")}</strong></>}
           </div>
-        </div>
-        <div className={styles.headerRight}>
-          <Button
-            kind="ghost"
-            hasIconOnly
-            className={styles.backButton}
-            iconDescription={
-              fullscreenActive
-                ? t("attendance.projection.exitFullscreen", "退出全螢幕")
-                : t("attendance.projection.enterFullscreen", "進入全螢幕")
-            }
-            renderIcon={fullscreenActive ? ShrinkScreen : FitToScreen}
-            onClick={handleFullscreenToggle}
+          <ToolbarSpacer />
+          {seating && attendance && <div className={styles.projectionSwitch} role="group" aria-label={t("seating.projectionSwitch")}>
+            <ToolbarSegment selected={!showSeats} aria-pressed={!showSeats} onClick={() => switchProjection("qr")}>
+              <QrCode aria-hidden="true" />{t("seating.projectionQr")}
+            </ToolbarSegment>
+            <ToolbarSegment selected={showSeats} aria-pressed={showSeats} onClick={() => switchProjection("seating")}>
+              <Floorplan aria-hidden="true" />{t("seating.projection")}
+            </ToolbarSegment>
+          </div>}
+          <ToolbarDivider />
+          <ToolbarSegment square aria-label={
+            fullscreenActive
+              ? t("attendance.projection.exitFullscreen", "退出全螢幕")
+              : t("attendance.projection.enterFullscreen", "進入全螢幕")
+          } onClick={handleFullscreenToggle}>
+            {fullscreenActive ? <ShrinkScreen aria-hidden="true" /> : <FitToScreen aria-hidden="true" />}
+          </ToolbarSegment>
+        </FlushToolbar>
+        {showAttendance && errorMessages.length > 0 ? (
+          <InlineNotification
+            kind="error"
+            title={t("attendance.projection.unstableTitle", "QR 載入不穩定")}
+            subtitle={t(
+              "attendance.projection.unstableSubtitle",
+              "系統已暫停顯示失效 QR code，並會持續重新載入。",
+            )}
+            lowContrast
           />
-        </div>
+        ) : null}
       </header>
-      {errorMessages.length > 0 ? (
-        <InlineNotification
-          kind="error"
-          title={t("attendance.projection.unstableTitle", "QR 載入不穩定")}
-          subtitle={t(
-            "attendance.projection.unstableSubtitle",
-            "系統已暫停顯示失效 QR code，並會持續重新載入。",
-          )}
-          lowContrast
-        />
-      ) : null}
-      <div className={styles.body}>
+      {showSeats && contestId ? <SeatProjection key={contestId} contestId={contestId} /> : <div className={styles.body}>
         <div className={styles.leftPanel}>
           <ExamStatusBlock contest={contest} />
         </div>
         <div className={styles.qrGrid} data-mode={displayMode}>
-          {renderQr(displayMode)}
+          {showAttendance && renderQr(displayMode)}
         </div>
-      </div>
+      </div>}
     </main>
   );
 }

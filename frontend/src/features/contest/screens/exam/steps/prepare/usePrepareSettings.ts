@@ -25,6 +25,7 @@ export interface PublishDraft {
   startTime: string;
   endTime: string;
   individualDurationMinutes?: number;
+  seatingEnabled: boolean;
   attendanceCheckEnabled: boolean;
   attendancePhotoPolicy: AttendancePhotoPolicy;
   cheatDetectionEnabled: boolean;
@@ -42,6 +43,7 @@ function toDraft(contest: ContestDetail): PublishDraft {
     startTime: contest.startTime || "",
     endTime: contest.individualDurationMinutes ? shiftMinutes(contest.endTime, -contest.individualDurationMinutes) : contest.endTime || "",
     individualDurationMinutes: contest.individualDurationMinutes ?? undefined,
+    seatingEnabled: contest.seatingEnabled ?? false,
     attendanceCheckEnabled: contest.attendanceCheckEnabled ?? false,
     attendancePhotoPolicy: contest.attendancePhotoPolicy ?? "room",
     cheatDetectionEnabled: contest.cheatDetectionEnabled ?? false,
@@ -89,7 +91,7 @@ export function usePrepareSettings(contest: ContestDetail | null | undefined) {
     ),
     debounceMs: 900,
     onSaveSuccess: (field) => {
-      if (["name", "schedule", "startTime", "endTime", "expandQuestionNumbers"].includes(field)) {
+      if (["name", "schedule", "startTime", "endTime", "expandQuestionNumbers", "seatingEnabled"].includes(field)) {
         void refreshContest();
       }
     },

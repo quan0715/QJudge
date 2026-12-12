@@ -41,6 +41,7 @@ class Contest(models.Model):
         blank=True
     )
 
+    seating_enabled = models.BooleanField(default=False)
     attendance_check_enabled = models.BooleanField(
         default=False,
         verbose_name='啟用 QR 簽到簽退',
@@ -159,3 +160,9 @@ class Contest(models.Model):
         if self.contest_type == 'paper_exam':
             return self.results_published
         return True
+
+
+class ExamSeatPlan(models.Model):
+    contest = models.OneToOneField(Contest, on_delete=models.CASCADE, primary_key=True)
+    grid = models.JSONField()
+    version = models.PositiveIntegerField()
