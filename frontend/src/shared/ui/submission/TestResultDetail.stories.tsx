@@ -1,7 +1,8 @@
 import React from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { TestResultDetail } from "./TestResultDetail";
-import { TestResultList } from "./TestResultList";
+import { Button } from "@/shared/ui/kit";
+import { SubmissionStatus } from "./SubmissionStatus";
 import type { TestResult } from "@/core/entities/submission.entity";
 
 // Mock data
@@ -130,14 +131,17 @@ const InteractiveDemo: React.FC = () => {
 
   return (
     <div style={{ display: "flex", gap: "1rem", height: 500 }}>
-      <div style={{ width: 300, flexShrink: 0 }}>
-        <TestResultList
-          results={results}
-          layout="vertical"
-          size="md"
-          selectedId={selected?.id}
-          onSelect={(r) => setSelected(r)}
-        />
+      <div style={{ display: "grid", alignContent: "start", gap: 4 }}>
+        {results.map((result, index) => (
+          <Button
+            key={result.id}
+            kind={selected?.id === result.id ? "secondary" : "ghost"}
+            aria-pressed={selected?.id === result.id}
+            onClick={() => setSelected(result)}
+          >
+            #{index + 1} <SubmissionStatus status={result.status} />
+          </Button>
+        ))}
       </div>
       <div style={{ flex: 1, overflow: "auto" }}>
         {selected ? (
@@ -154,10 +158,10 @@ const InteractiveDemo: React.FC = () => {
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              color: "var(--cds-text-helper)",
+              color: "var(--qj-text-secondary)",
             }}
           >
-            Select a test case to view details
+            選擇測資以查看詳情
           </div>
         )}
       </div>
