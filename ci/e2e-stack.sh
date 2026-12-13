@@ -23,11 +23,16 @@ base="http://localhost:${port:-8080}"
 dc=(env QJUDGE_VERSION="$version" docker compose --project-name "${project:-qjudge}"
     --project-directory "$ROOT/deploy" --env-file "$ROOT/deploy/.env"
     -f "$ROOT/deploy/compose.yml" -f "$ROOT/deploy/compose.build.yml")
+
+export_compose_command() {
+  if [ -n "${GITHUB_ENV:-}" ]; then
+    echo "QJ_DC=${dc[*]}" >> "$GITHUB_ENV"
+  fi
+}
+
 # The real installation can fail before E2E overrides are applied. Export its
 # command first so failure diagnostics inspect the services that actually ran.
-if [ -n "${GITHUB_ENV:-}" ]; then
-  echo "QJ_DC=${dc[*]}" >> "$GITHUB_ENV"
-fi
+export_compose_command
 
 if grep -q '^STORAGE_MODE=bundled$' deploy/.env; then
   deploy/qjudge addon storage up
@@ -37,9 +42,7 @@ fi
 deploy/qjudge upgrade "$target"
 
 dc+=(-f "$ROOT/ci/compose.e2e.yml")
-if [ -n "${GITHUB_ENV:-}" ]; then
-  echo "QJ_DC=${dc[*]}" >> "$GITHUB_ENV"
-fi
+export_compose_command
 
 "${dc[@]}" up -d --remove-orphans
 for attempt in $(seq 90); do

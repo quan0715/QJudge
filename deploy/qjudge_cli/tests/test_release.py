@@ -448,6 +448,21 @@ class ReleaseTests(unittest.TestCase):
                 listing = next(args for args, _ in host.calls if "--quiet" in args)
                 self.assertFalse(omitted.intersection(listing))
 
+    def test_failed_switch_restores_without_reporting_verify(self):
+        (self.deploy / ".version").write_text(f"current={OLD}\n")
+
+        class FailNewStart(FakeHost):
+            def __call__(self, args, **kwargs):
+                self.fail_on = ("up -d --remove-orphans",) if self.head == NEW else ()
+                return super().__call__(args, **kwargs)
+
+        host = FailNewStart()
+        self.assertEqual(self._steps(host), list(STEPS[:-1]))
+        self.assertEqual(host.head, OLD)
+        self.assertEqual(read_version(self.deploy)["current"], OLD)
+        self.assertEqual(sum("up -d --remove-orphans" in cmd for cmd in host.commands()), 2)
+        self.assertTrue(any("container inspect" in cmd for cmd in host.commands()))
+
     def test_failed_upgrade_restores_release_without_runner(self):
         (self.deploy / ".version").write_text(f"current={OLD}\n")
         without_runner = [c for c in app_containers() if c["Id"] != "container-terminal-runner"]

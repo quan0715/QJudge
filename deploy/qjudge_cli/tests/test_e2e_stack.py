@@ -68,3 +68,41 @@ esac
         calls = self.calls.read_text().splitlines()
         self.assertIn("compose.e2e.yml", calls[-1])
         self.assertIn("exec -T backend python manage.py seed_e2e_data", calls[-1])
+
+
+class PlaywrightGroupTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.bin = Path(temp.name)
+        npm = self.bin / "npm"
+        npm.write_text('#!/bin/sh\nprintf "%s\\0" "$@"\nexit 23\n')
+        npm.chmod(0o755)
+
+    def run_group(self, group, grep=""):
+        return subprocess.run(["bash", ROOT / "ci/run-e2e.sh", group], capture_output=True, text=True,
+                              cwd=self.bin, env={**os.environ, "PATH": f"{self.bin}:{os.environ['PATH']}",
+                                                 "E2E_GREP": grep})
+
+    def test_groups_select_existing_specs_and_propagate_failure(self):
+        for group, count in {"auth": 4, "exam": 3, "contest": 3, "coding": 1}.items():
+            with self.subTest(group=group):
+                result = self.run_group(group)
+                self.assertEqual(result.returncode, 23, result.stderr)
+                args = result.stdout.rstrip("\0").split("\0")
+                self.assertEqual(args[:3], ["run", "test:e2e", "--"])
+                self.assertEqual(args.count("--no-deps"), 1)
+                self.assertNotIn("--grep", args)
+                specs = [a for a in args if a.endswith(".spec.ts")]
+                self.assertEqual(len(set(specs)), count)
+                self.assertTrue(all((ROOT / "frontend" / spec).is_file() for spec in specs))
+
+    def test_grep_is_one_argument(self):
+        pattern = "exam (part 1|part 2) .* $HOME"
+        result = self.run_group("exam", pattern)
+        self.assertEqual(result.stdout.rstrip("\0").split("\0")[-2:], ["--grep", pattern])
+
+    def test_unknown_group_does_not_run_the_whole_suite(self):
+        result = self.run_group("unknown")
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(result.stdout, "")
