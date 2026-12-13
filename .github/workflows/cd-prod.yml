@@ -25,15 +25,10 @@ jobs:
       contents: read
 
     steps:
-      - name: Determine SHA
-        id: sha
-        run: |
-          echo "sha=${{ github.sha }}" >> "$GITHUB_OUTPUT"
-
       - name: Checkout
         uses: actions/checkout@v7
         with:
-          ref: ${{ steps.sha.outputs.sha }}
+          ref: ${{ github.sha }}
 
       - name: Validate required secrets
         run: |
@@ -73,7 +68,7 @@ jobs:
           PROD_SSH_HOST: ${{ secrets.PROD_SSH_HOST }}
           PROD_SSH_USER: ${{ secrets.PROD_SSH_USER }}
           PROD_DEPLOY_PATH: ${{ secrets.PROD_DEPLOY_PATH }}
-          DEPLOY_SHA: ${{ steps.sha.outputs.sha }}
+          DEPLOY_SHA: ${{ github.sha }}
         run: |
           # Check out first so the server runs this release's deploy CLI. Checkout and upgrade
           # both run inside the release lock; QJUDGE_RELEASE_LOCK_HELD tells the CLI not to take

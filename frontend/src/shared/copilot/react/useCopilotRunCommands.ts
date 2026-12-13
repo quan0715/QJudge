@@ -251,6 +251,7 @@ export function useCopilotRunCommands(
   const stop = useCallback(async () => {
     if (!enabledRef.current) return;
     const ownershipEpoch = ownershipEpochRef.current;
+    const isCurrentOwner = () => enabledRef.current && ownershipEpoch === ownershipEpochRef.current;
     const sessionId = activeIdRef.current;
     if (!sessionId) return;
     const state = runtimeRef.current.runs[sessionId];
@@ -280,31 +281,16 @@ export function useCopilotRunCommands(
     }
     try {
       await transport.cancelRun(activeRun.id);
-      if (
-        !enabledRef.current ||
-        ownershipEpoch !== ownershipEpochRef.current
-      ) {
-        return;
-      }
+      if (!isCurrentOwner()) return;
       syncSessionSummaryRun(sessionId, null, activeRun.id);
       const session = await transport.getSession(sessionId);
-      if (
-        !enabledRef.current ||
-        ownershipEpoch !== ownershipEpochRef.current
-      ) {
-        return;
-      }
+      if (!isCurrentOwner()) return;
       setRuntime((previous) => ({
         ...previous,
         sessions: { ...previous.sessions, [sessionId]: session },
       }));
     } catch (cause) {
-      if (
-        !enabledRef.current ||
-        ownershipEpoch !== ownershipEpochRef.current
-      ) {
-        return;
-      }
+      if (!isCurrentOwner()) return;
       syncSessionSummaryRun(sessionId, activeRun);
       setRunState(sessionId, {
         status: "error",

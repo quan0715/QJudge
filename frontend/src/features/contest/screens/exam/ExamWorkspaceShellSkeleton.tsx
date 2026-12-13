@@ -1,53 +1,8 @@
 import { TeacherWorkspaceFrame } from "@/features/app/components/workspace/TeacherWorkspaceChrome";
+import { WorkspaceSidebarSkeleton } from "@/features/app/components/workspace/WorkspaceSidebarSkeleton";
 import { AppShell, SkeletonBlock, SkeletonLine } from "@/shared/ui/kit";
 import { ExamStepSkeleton } from "./ExamSkeletons";
 import styles from "./ExamSkeletons.module.scss";
-
-function ExamSidebarSkeleton() {
-  return (
-    <div className={styles.sidebarSkeleton} aria-hidden="true">
-      <div className={styles.coverSkeleton}>
-        <SkeletonLine size="xs" width={112} />
-        <SkeletonLine size="lg" width="80%" />
-        <SkeletonBlock width={68} height={20} />
-        <SkeletonLine size="xs" width={64} />
-        <SkeletonBlock width="100%" height={44} className={styles.flushCtaSkeleton} />
-      </div>
-
-      <div className={styles.navSkeleton}>
-        {[0, 1, 2, 3].map((index) => (
-          <div key={index} className={styles.navRow}>
-            <SkeletonBlock width={16} height={16} />
-            <SkeletonLine size="sm" width={index === 1 ? "42%" : "34%"} />
-          </div>
-        ))}
-      </div>
-
-      <div className={styles.toolsSkeleton}>
-        <div className={styles.toolRowSkeleton}>
-          <SkeletonBlock width={16} height={16} />
-          <SkeletonLine size="xs" width="38%" />
-        </div>
-        <div className={styles.toolRowSkeleton}>
-          <SkeletonBlock width={16} height={16} />
-          <SkeletonLine size="xs" width="38%" />
-        </div>
-        <div className={styles.toolRowSkeleton}>
-          <SkeletonBlock width={16} height={16} />
-          <SkeletonLine size="xs" width="34%" />
-        </div>
-      </div>
-
-      <div className={styles.accountSkeleton}>
-        <SkeletonBlock width={28} height={28} shape="circle" />
-        <div className={styles.accountText}>
-          <SkeletonLine size="xs" width="52%" />
-          <SkeletonLine size="xs" width="32%" />
-        </div>
-      </div>
-    </div>
-  );
-}
 
 export function ExamWorkspaceShellSkeleton({ step }: { step?: string | null }) {
   const topBar = (
@@ -66,7 +21,7 @@ export function ExamWorkspaceShellSkeleton({ step }: { step?: string | null }) {
   return (
     <TeacherWorkspaceFrame>
       <AppShell
-        sidebar={<ExamSidebarSkeleton />}
+        sidebar={<WorkspaceSidebarSkeleton variant="exam" />}
         sidebarBrand={<SkeletonLine size="sm" width={92} />}
         topBar={topBar}
       >

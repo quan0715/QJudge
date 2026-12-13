@@ -1,49 +1,7 @@
 import { TeacherWorkspaceFrame } from "@/features/app/components/workspace/TeacherWorkspaceChrome";
+import { WorkspaceSidebarSkeleton } from "@/features/app/components/workspace/WorkspaceSidebarSkeleton";
 import { AppShell, SkeletonBlock, SkeletonLine } from "@/shared/ui/kit";
 import styles from "./ClassroomSkeleton.module.scss";
-
-function ClassroomSidebarSkeleton() {
-  return (
-    <div className={styles.sidebar} aria-hidden="true">
-      <div className={styles.coverSkeleton}>
-        <div className={styles.coverTopSkeleton}>
-          <SkeletonBlock width={32} height={32} className={styles.mark} />
-          <SkeletonLine size="xs" width={68} />
-        </div>
-        <SkeletonLine size="lg" width="84%" />
-        <SkeletonBlock width="100%" height={44} className={styles.flushCtaSkeleton} />
-      </div>
-
-      <div className={styles.navSkeleton}>
-        {[0, 1, 2, 3].map((index) => (
-          <div key={index} className={styles.navRow}>
-            <SkeletonBlock width={16} height={16} />
-            <SkeletonLine size="sm" width={index === 3 ? "48%" : "36%"} />
-          </div>
-        ))}
-      </div>
-
-      <div className={styles.toolsSkeleton}>
-        <div className={styles.toolRow}>
-          <SkeletonBlock width={16} height={16} />
-          <SkeletonLine size="xs" width="34%" />
-        </div>
-        <div className={styles.toolRow}>
-          <SkeletonBlock width={16} height={16} />
-          <SkeletonLine size="xs" width="42%" />
-        </div>
-      </div>
-
-      <div className={styles.accountSkeleton}>
-        <SkeletonBlock width={28} height={28} shape="circle" />
-        <div className={styles.accountText}>
-          <SkeletonLine size="xs" width="52%" />
-          <SkeletonLine size="xs" width="32%" />
-        </div>
-      </div>
-    </div>
-  );
-}
 
 function ClassroomTopBarSkeleton() {
   return (
@@ -78,7 +36,7 @@ const SkeletonRow = ({ highlight = false, wide = false }: { highlight?: boolean;
 export const ClassroomSkeleton = () => (
   <TeacherWorkspaceFrame>
     <AppShell
-      sidebar={<ClassroomSidebarSkeleton />}
+      sidebar={<WorkspaceSidebarSkeleton variant="classroom" />}
       sidebarBrand={<SkeletonLine size="sm" width={92} />}
       topBar={<ClassroomTopBarSkeleton />}
     >

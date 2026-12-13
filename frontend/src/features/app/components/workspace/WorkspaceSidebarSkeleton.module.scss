@@ -1,0 +1,77 @@
+@use "../../../../styles/arrange";
+
+.sidebar {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--qj-space-4);
+  min-width: 0;
+  min-height: 0;
+
+  &[data-variant="exam"] {
+    .cover {
+      gap: 10px;
+    }
+
+    .cta {
+      margin-top: 4px;
+    }
+
+    .account {
+      margin-top: calc(var(--qj-space-3) * -1);
+    }
+  }
+}
+
+.cover {
+  @include arrange.stack(14px);
+  padding: 2px 2px 4px;
+}
+
+.coverTop {
+  @include arrange.row(8px, $justify: space-between);
+}
+
+.mark {
+  border-radius: var(--qj-radius-md);
+}
+
+.cta {
+  border-radius: 0;
+}
+
+.navigation,
+.tools {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--qj-border);
+}
+
+.tools {
+  margin-top: auto;
+}
+
+.navRow,
+.toolRow {
+  @include arrange.row(12px);
+  height: 48px;
+  padding: 0 2px;
+  border-bottom: 1px solid var(--qj-border);
+}
+
+.toolRow {
+  height: 40px;
+}
+
+.account {
+  @include arrange.row(10px);
+  height: 48px;
+  padding: 0 4px;
+  margin-top: calc(var(--qj-space-2) * -1);
+}
+
+.accountText {
+  @include arrange.stack(4px);
+  flex: 1;
+  min-width: 0;
+}

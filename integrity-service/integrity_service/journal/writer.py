@@ -8,8 +8,10 @@ from uuid import UUID
 
 from integrity_service.core.schemas import EventBatch
 from integrity_service.journal.durability import (
+    append_and_sync,
     ensure_durable_directory,
     open_durable_file,
+    sync_file,
 )
 from integrity_service.journal.encoding import encode_record
 from integrity_service.journal.recovery import (
@@ -49,12 +51,7 @@ class JournalWriter:
             )
             # A previous process may have written complete bytes but failed fsync.
             # Re-establish durability before recovered identities can return an ACK.
-            while True:
-                try:
-                    os.fsync(journal_fd)
-                    break
-                except InterruptedError:
-                    continue
+            sync_file(journal_fd)
         except BaseException:
             if journal_fd is not None:
                 os.close(journal_fd)
@@ -77,8 +74,8 @@ class JournalWriter:
                 return False
 
             try:
-                self._write_all(encoded)
-                self._fsync()
+                assert self._fd is not None
+                append_and_sync(self._fd, encoded, log_name="journal")
             except BaseException:
                 # The tail may now be partial or fully written but not known durable. Never let
                 # this writer ACK a later append; close and reopen to reconcile under recovery.
@@ -118,27 +115,6 @@ class JournalWriter:
             raise JournalWriterUnavailable(
                 "journal writer requires close and recovery after an append failure"
             )
-
-    def _write_all(self, encoded: bytes) -> None:
-        assert self._fd is not None
-        remaining = memoryview(encoded)
-        while remaining:
-            try:
-                written = os.write(self._fd, remaining)
-            except InterruptedError:
-                continue
-            if written <= 0:
-                raise OSError("journal write made no progress")
-            remaining = remaining[written:]
-
-    def _fsync(self) -> None:
-        assert self._fd is not None
-        while True:
-            try:
-                os.fsync(self._fd)
-                return
-            except InterruptedError:
-                continue
 
 
 def _rebuild_batch_index(records: tuple[RecoveredRecord, ...]) -> dict[UUID, bytes]:

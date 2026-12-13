@@ -4,59 +4,29 @@ Generates PDF reports with scores, charts, and code submissions.
 """
 from collections import defaultdict
 from functools import cached_property
-from io import BytesIO
 from typing import List
 
 from django.template.loader import render_to_string
 from django.utils import timezone
 
-from .base import BaseRenderer
+from .base import BaseReportRenderer
 from ..data_service import best_submission
 from ..dto import SubmissionDTO, ContestProblemDTO
-from ..utils import read_export_css, render_pdf, inline_markdown, highlight_code as _highlight_code
+from ..utils import highlight_code as _highlight_code
 
 
-class StudentReportRenderer(BaseRenderer):
+class StudentReportRenderer(BaseReportRenderer):
     """
     Export individual student exam report to PDF.
     Includes score summary, difficulty stats, problem details with AC code,
     ranking, and submission trend charts.
     """
 
-    def __init__(
-        self,
-        contest,
-        user,
-        language: str = 'zh-TW',
-        scale: float = 1.0,
-        include_grading: bool = True,
-    ):
-        super().__init__(contest, language)
-        self.user = user
-        self.scale = max(0.5, min(2.0, scale))
-        self._submissions_cache = None
-        self._standings_cache = None
-
-    def export(self) -> BytesIO:
-        return render_pdf(self.render_html())
+    report_css = 'exports/student-report.css'
 
     def render_html(self) -> str:
-        """Render the full HTML document for PDF conversion using Django template."""
-        # Prepare context
         context = {
-            'language': self.language,
-            'contest_name': inline_markdown(self.contest.name),
-            'student_name': self.user.username,
-            'download_time': timezone.localtime().strftime('%Y/%m/%d %H:%M'),
-            'report_title': self.get_label('personal_report'),
-            'labels': {
-                'student': self.get_label('student'),
-                'generated': self.get_label('generated'),
-            },
-            # CSS
-            'base_css': read_export_css('exports/report-base.css', self.scale),
-            'report_css': read_export_css('exports/student-report.css', self.scale),
-            # Report sections (rendered as HTML strings)
+            **self._report_context(),
             'score_cards': self._render_score_cards(),
             'difficulty_stats': self._render_difficulty_stats(),
             'problem_grid': self._render_problem_grid(),
@@ -66,28 +36,24 @@ class StudentReportRenderer(BaseRenderer):
 
         return render_to_string('exports/student_report.html', context)
 
-    def _get_user_submissions(self) -> List[SubmissionDTO]:
-        """Get all submissions for this user in this contest."""
-        if self._submissions_cache is None:
-            self._submissions_cache = self.data_service.get_submissions(self.user.id)
-        return self._submissions_cache
+    @cached_property
+    def _user_submissions(self) -> List[SubmissionDTO]:
+        return self.data_service.get_submissions(self.user.id)
 
     @cached_property
     def _submissions_by_problem(self) -> dict[str, list[SubmissionDTO]]:
         groups = defaultdict(list)
-        for submission in self._get_user_submissions():
+        for submission in self._user_submissions:
             groups[submission.problem_id].append(submission)
         return groups
 
-    def _get_standings(self):
-        """Get standings with user stats."""
-        if self._standings_cache is None:
-            self._standings_cache = self.data_service.calculate_standings(self.user.id)
-        return self._standings_cache
+    @cached_property
+    def _standings(self):
+        return self.data_service.calculate_standings(self.user.id)
 
     def _render_score_cards(self) -> str:
         """Render the student score cards."""
-        standings = self._get_standings()
+        standings = self._standings
         user_stats = standings.user_stats
 
         total_score = user_stats.total_score if user_stats else 0
@@ -98,7 +64,7 @@ class StudentReportRenderer(BaseRenderer):
         total_problems = len(contest_problems)
 
         # Calculate effective submissions and AC count
-        submissions = self._get_user_submissions()
+        submissions = self._user_submissions
         ac_problems = set()
         effective_submissions = 0
         effective_ac_count = 0
@@ -137,7 +103,7 @@ class StudentReportRenderer(BaseRenderer):
     def _render_difficulty_stats(self) -> str:
         """Render difficulty statistics with 3 donut charts."""
         scale = self.scale
-        stats = self.data_service.get_difficulty_stats(self.user.id, standings=self._get_standings())
+        stats = self.data_service.get_difficulty_stats(self.user.id, standings=self._standings)
 
         difficulty_config = {
             'easy': (self.get_label('easy'), '#24a148', '#a7f0ba'),
@@ -202,7 +168,7 @@ class StudentReportRenderer(BaseRenderer):
     def _render_problem_grid(self) -> str:
         """Render a grid showing submission status for each problem."""
         contest_problems = self.data_service.get_contest_problems()
-        standings = self._get_standings()
+        standings = self._standings
         user_stats = standings.user_stats
         user_problems = user_stats.problems if user_stats else {}
         grid_items = []
@@ -261,7 +227,7 @@ class StudentReportRenderer(BaseRenderer):
 
     def _render_trend_charts(self) -> str:
         """Render submission trend charts section."""
-        submissions = self._get_user_submissions()
+        submissions = self._user_submissions
         contest_problems = self.data_service.get_contest_problems()
 
         context = {
@@ -276,7 +242,7 @@ class StudentReportRenderer(BaseRenderer):
     def _render_problem_details(self) -> str:
         """Render detailed results for each problem including AC code."""
         contest_problems = self.data_service.get_contest_problems()
-        standings = self._get_standings()
+        standings = self._standings
         user_stats = standings.user_stats
         user_problems = user_stats.problems if user_stats else {}
 
@@ -355,7 +321,7 @@ class StudentReportRenderer(BaseRenderer):
         contest_problems: List[ContestProblemDTO]
     ) -> str:
         """Generate SVG scatter chart showing submission timeline by problem."""
-        submissions = self._get_user_submissions()
+        submissions = self._user_submissions
         if not submissions:
             return self._empty_chart_svg(self.get_label('no_submissions'))
 

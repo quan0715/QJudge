@@ -3025,12 +3025,6 @@
       "checkIn": "Go to check-in",
       "checkOut": "Go to check-out"
     },
-    "codingRecords": {
-      "count": "Submissions",
-      "problem": "Problem",
-      "score": "Score / maximum",
-      "status": "Status"
-    },
     "contestState": {
       "draft": "Draft",
       "ended": "Ended",
@@ -3040,7 +3034,6 @@
     },
     "empty": {
       "noAnswerRecords": "No answer records yet.",
-      "noQuestions": "No question data yet.",
       "noScoreDistribution": "No score distribution data yet."
     },
     "errors": {
@@ -3608,36 +3601,6 @@
       "student": "Student",
       "solved": "Solved",
       "score": "Score"
-    },
-    "report": {
-      "title": "Your answers",
-      "details": "View details",
-      "question": "Question {{label}}",
-      "points": "{{score}} / {{max}} pts",
-      "full": "Full marks",
-      "partial": "Partial credit",
-      "zero": "No credit",
-      "answered": "Answered",
-      "unanswered": "Unanswered",
-      "accepted": "Accepted",
-      "attempted": "Not accepted",
-      "classTitle": "Class results",
-      "average": "Class average",
-      "you": "Your score",
-      "aboveAverage": "{{diff}} above average",
-      "belowAverage": "{{diff}} below average",
-      "atAverage": "Same as average",
-      "distribution": "Score distribution",
-      "people": "{{count}} students",
-      "yourRange": "You are here"
-    },
-    "handIn": {
-      "open_one": "{{count}} question unanswered",
-      "open_other": "{{count}} questions unanswered",
-      "complete": "All {{count}} questions answered",
-      "marked": "{{count}} marked",
-      "note": "You can't change your answers after handing in.",
-      "noteSelect": "Select a question number to go back to it. You can't change your answers after handing in."
     },
     "tour": {
       "next": "Next",

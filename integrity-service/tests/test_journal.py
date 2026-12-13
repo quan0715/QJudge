@@ -8,6 +8,7 @@ from uuid import uuid4
 import pytest
 
 from integrity_service.core.schemas import EventBatch, EventRecord
+from integrity_service.journal.command_outbox import DurableJsonLog
 from integrity_service.journal.recovery import (
     JournalCorruption,
     JournalLockUnavailable,
@@ -430,3 +431,51 @@ else:
     )
     assert acquired.returncode == 0
     assert acquired.stdout.strip() == "acquired"
+
+
+def test_durable_log_retries_interrupted_and_partial_writes_before_sync(tmp_path, monkeypatch):
+    path = tmp_path / "commands.log"
+    log = DurableJsonLog(path)
+    write, sync = os.write, os.fsync
+    calls = []
+
+    def short_write(fd, data):
+        calls.append("write")
+        if len(calls) == 1:
+            raise InterruptedError
+        return write(fd, data[:11])
+
+    def interrupted_sync(fd):
+        calls.append("sync")
+        if calls.count("sync") == 1:
+            raise InterruptedError
+        sync(fd)
+
+    try:
+        with monkeypatch.context() as patch:
+            patch.setattr(os, "write", short_write)
+            patch.setattr(os, "fsync", interrupted_sync)
+            log.append({"seq": 1})
+        assert calls.count("write") > 2
+        assert calls[-2:] == ["sync", "sync"]
+    finally:
+        log.close()
+    reopened = DurableJsonLog(path)
+    try:
+        assert reopened.records == ({"seq": 1},)
+    finally:
+        reopened.close()
+
+
+def test_durable_log_failed_append_requires_recovery(tmp_path, monkeypatch):
+    log = DurableJsonLog(tmp_path / "commands.log")
+    try:
+        with monkeypatch.context() as patch:
+            patch.setattr(os, "write", lambda fd, data: 0)
+            with pytest.raises(OSError, match="durable log write made no progress"):
+                log.append({"seq": 1})
+        with pytest.raises(OSError, match="requires recovery"):
+            log.append({"seq": 2})
+        assert log.records == ()
+    finally:
+        log.close()

@@ -8,9 +8,3 @@ export interface User {
   avatar_url?: string;
   display_name?: string;
 }
-
-export interface AuthToken {
-  accessToken: string;
-  refreshToken: string;
-  expiresIn?: number;
-}

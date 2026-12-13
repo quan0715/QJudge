@@ -75,7 +75,7 @@ class ExamAnswerViewSet(ExamGradingUnitMixin, viewsets.GenericViewSet):
             cache.delete(self._question_detail_cache_key(contest_id, question_id))
 
     def _attempted_participants_qs(self, contest):
-        return attempted_participants(contest).select_related('user')
+        return attempted_participants(contest).select_related('user__profile')
 
     @staticmethod
     def _participant_display_name(participant):
@@ -298,9 +298,7 @@ class ExamAnswerViewSet(ExamGradingUnitMixin, viewsets.GenericViewSet):
         if not can_manage_contest(request.user, contest):
             raise PermissionDenied('Only contest staff can view all answers.')
 
-        answers = ExamAnswer.objects.filter(
-            participant__contest=contest
-        ).select_related('participant__user', 'question__group', 'graded_by')
+        answers = ExamAnswer.objects.filter(participant__contest=contest)
 
         # Optional filters
         participant_id = request.query_params.get('participant_id')
@@ -316,7 +314,10 @@ class ExamAnswerViewSet(ExamGradingUnitMixin, viewsets.GenericViewSet):
         projection = request.query_params.get('projection')
         if projection == 'grading':
             # Shared provenance belongs to the current grade, not the viewer's session.
-            answers = answers.annotate(is_ai_graded=Exists(
+            answers = answers.select_related('participant', 'graded_by').only(
+                'participant__user_id', 'graded_by__username', 'question_id', 'answer',
+                'is_correct', 'score', 'feedback', 'graded_at', 'created_at', 'updated_at',
+            ).annotate(is_ai_graded=Exists(
                 ExamBatchGradeWrite.objects.filter(
                     answer_id=OuterRef('pk'),
                     score=OuterRef('score'),
@@ -334,6 +335,7 @@ class ExamAnswerViewSet(ExamGradingUnitMixin, viewsets.GenericViewSet):
                 meta['question_id'] = question_id
             return envelope(data, meta=meta)
 
+        answers = answers.select_related('participant__user__profile', 'question__group', 'graded_by')
         return Response(ExamAnswerDetailSerializer(answers, many=True).data)
 
     @action(detail=False, methods=['get'], url_path='dashboard-summary')

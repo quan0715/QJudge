@@ -1,4 +1,4 @@
-import { useState, useId, useCallback } from "react";
+import { useId } from "react";
 import {
   Dropdown,
   TextInput,
@@ -10,25 +10,17 @@ import {
 import { Add, Close, RecentlyViewed } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import { WorkspaceToolBar } from "@/features/app/components/WorkspaceToolBar";
-import type { CopilotSessionSummary } from "@copilot";
+import type { ChatDockHeaderProps } from "./ChatDockHeader";
+import { useSessionRename } from "./useSessionRename";
 import styles from "./ChatTopBar.module.scss";
 
-interface ChatTopBarFullProps {
+interface ChatTopBarFullProps extends ChatDockHeaderProps {
   mode: "full";
   /**
    * 當 chat 是嵌入式面板（右側 dock 或 bottom sheet）時傳 true，
    * 隱藏 WorkspaceToolBar 內建的展開/關閉 app sidebar 按鈕。
    */
   hideSidebarControl?: boolean;
-  loading?: boolean;
-  title?: string;
-  sessions: readonly CopilotSessionSummary[];
-  currentSessionId: string | null;
-  onSelectSession: (id: string) => void;
-  onNewChat: () => void;
-  onRenameSession: (id: string, title: string) => void;
-  onDeleteSession: (id: string) => void;
-  onClose?: () => void;
 }
 
 interface ChatTopBarSidebarProps {
@@ -46,18 +38,30 @@ type ChatTopBarProps = ChatTopBarFullProps | ChatTopBarSidebarProps;
 export function ChatTopBar(props: ChatTopBarProps) {
   const { t } = useTranslation("chatbot");
   const id = useId();
-  const [renamingId, setRenamingId] = useState<string | null>(null);
-  const [renameValue, setRenameValue] = useState("");
-
-  const triggerNewChat = useCallback((onNewChat: () => void) => {
-    setRenamingId(null);
-    setRenameValue("");
-    onNewChat();
-  }, []);
+  const rename = useSessionRename(props.mode === "full" ? props.onRenameSession : undefined);
+  const newChat = (
+    <IconButton
+      kind="ghost"
+      size="md"
+      align="bottom"
+      label={t("ui.addComment")}
+      onClick={() => {
+        rename.cancel();
+        props.onNewChat();
+      }}
+    >
+      <Add size={20} />
+    </IconButton>
+  );
+  const close = props.onClose && (
+    <IconButton kind="ghost" size="md" align="bottom" label={t("ui.close")} onClick={props.onClose}>
+      <Close size={20} />
+    </IconButton>
+  );
 
   // ── Sidebar mode ──
-  if (!props.mode || props.mode === "sidebar") {
-    const { title, historyOpen = false, onToggleHistory, onNewChat, onClose } = props as ChatTopBarSidebarProps;
+  if (props.mode !== "full") {
+    const { title, historyOpen = false, onToggleHistory } = props;
     const displayTitle = title || t("ui.chatbotTitle");
     return (
       <WorkspaceToolBar
@@ -77,22 +81,7 @@ export function ChatTopBar(props: ChatTopBarProps) {
         }
         title={<span className={styles.sidebarTitle}>{displayTitle}</span>}
         actions={
-          <>
-            <IconButton
-              kind="ghost"
-              size="md"
-              align="bottom"
-              label={t("ui.addComment")}
-              onClick={() => triggerNewChat(onNewChat)}
-            >
-              <Add size={20} />
-            </IconButton>
-            {onClose && (
-              <IconButton kind="ghost" size="md" align="bottom" label={t("ui.close")} onClick={onClose}>
-                <Close size={20} />
-              </IconButton>
-            )}
-          </>
+          <>{newChat}{close}</>
         }
       />
     );
@@ -106,25 +95,9 @@ export function ChatTopBar(props: ChatTopBarProps) {
     sessions,
     currentSessionId,
     onSelectSession,
-    onNewChat,
-    onRenameSession,
     onDeleteSession,
-    onClose,
-  } = props as ChatTopBarFullProps;
+  } = props;
   const displayTitle = title || t("ui.newTask");
-
-  const startRename = (session: CopilotSessionSummary) => {
-    setRenamingId(session.id);
-    setRenameValue(session.title || "");
-  };
-
-  const commitRename = () => {
-    if (renamingId && renameValue.trim()) {
-      onRenameSession(renamingId, renameValue.trim());
-    }
-    setRenamingId(null);
-    setRenameValue("");
-  };
 
   const titleSlot = loading ? (
     <div className={styles.titleArea} data-testid="chat-title-skeleton">
@@ -132,23 +105,13 @@ export function ChatTopBar(props: ChatTopBarProps) {
     </div>
   ) : (
     <div className={styles.titleArea}>
-        {renamingId !== null && renamingId === currentSessionId ? (
+        {rename.id !== null && rename.id === currentSessionId ? (
           <TextInput
             id={`rename-session-${id}`}
             size="sm"
             labelText={t("ui.renameTask", "重新命名工作")}
             hideLabel
-            value={renameValue}
-            onChange={(e) => setRenameValue(e.target.value)}
-            onBlur={commitRename}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") commitRename();
-              if (e.key === "Escape") {
-                setRenamingId(null);
-                setRenameValue("");
-              }
-            }}
-            autoFocus
+            {...rename.inputProps}
           />
         ) : (
           <Dropdown
@@ -174,22 +137,14 @@ export function ChatTopBar(props: ChatTopBarProps) {
       title={titleSlot}
       actions={
         <>
-          <IconButton
-            kind="ghost"
-            size="md"
-            align="bottom"
-            label={t("ui.addComment")}
-            onClick={() => triggerNewChat(onNewChat)}
-          >
-            <Add size={20} />
-          </IconButton>
+          {newChat}
           {!loading && currentSessionId && (
             <OverflowMenu flipped size="md" align="bottom" iconDescription={t("ui.moreOptions")}>
               <OverflowMenuItem
                 itemText={t("ui.rename")}
                 onClick={() => {
                   const session = sessions.find((s) => s.id === currentSessionId);
-                  if (session) startRename(session);
+                  if (session) rename.start(session);
                 }}
               />
               <OverflowMenuItem
@@ -200,11 +155,7 @@ export function ChatTopBar(props: ChatTopBarProps) {
               />
             </OverflowMenu>
           )}
-          {onClose && (
-            <IconButton kind="ghost" size="md" align="bottom" label={t("ui.close")} onClick={onClose}>
-              <Close size={20} />
-            </IconButton>
-          )}
+          {close}
         </>
       }
     />

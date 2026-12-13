@@ -184,20 +184,13 @@ def _build_paper_exam_report(
     )
     answers = {
         answer.question_id: answer
-        for answer in ExamAnswer.objects.filter(participant=participant).select_related(
-            "question", "graded_by"
-        )
+        for answer in ExamAnswer.objects.filter(participant=participant).select_related("graded_by")
     }
 
-    scoring = ExamScoringService(contest)
+    scoring = ExamScoringService(contest, questions=questions)
     breakdown = scoring.get_participant_breakdown(participant, answers)
     effective_max = scoring.get_effective_max_scores()
     items_by_question_id = {item["question_id"]: item for item in breakdown.items}
-    max_score = breakdown.max_total_score
-    total_score = breakdown.total_score
-    graded_count = breakdown.graded_count
-    correct_count = breakdown.correct_count
-
     overview_rows: list[dict[str, Any]] = []
     details: list[dict[str, Any]] = []
 
@@ -230,25 +223,20 @@ def _build_paper_exam_report(
                 else None
             )
 
-        overview_rows.append(
-            {
-                "question_id": str(question.id),
-                "index": index,
-                "question_label": question_labels[question.id],
-                "question_type": question.question_type,
-                "status": status,
-                "score": earned_score,
-                "max_score": question_score,
-                "score_policy": policy,
-            }
-        )
-
+        row = {
+            "question_id": str(question.id),
+            "index": index,
+            "question_label": question_labels[question.id],
+            "question_type": question.question_type,
+            "status": status,
+            "score": earned_score,
+            "max_score": question_score,
+            "score_policy": policy,
+        }
+        overview_rows.append(row)
         details.append(
             {
-                "question_id": str(question.id),
-                "index": index,
-                "question_label": question_labels[question.id],
-                "question_type": question.question_type,
+                **row,
                 "prompt": question.prompt,
                 "options": question.options or [],
                 "correct_answer": question.correct_answer,
@@ -256,8 +244,6 @@ def _build_paper_exam_report(
                 "answer": _normalize_answer_value(
                     question.question_type, answer.answer if answer else {}
                 ),
-                "score": earned_score,
-                "max_score": question_score,
                 "feedback": answer.feedback if answer else "",
                 "graded_by_username": answer.graded_by.username
                 if answer and answer.graded_by
@@ -266,19 +252,15 @@ def _build_paper_exam_report(
                 if answer and answer.graded_at
                 else None,
                 "is_correct": answer.is_correct if answer else None,
-                "status": status,
-                "score_policy": policy,
             }
         )
 
-    correct_rate = (
-        round((correct_count / graded_count) * 100, 1) if graded_count else 0.0
-    )
     overview = {
-        "total_score": float(scoring.round_score(total_score)),
-        "max_score": float(scoring.round_score(max_score)),
-        "correct_rate": correct_rate,
-        "graded_count": graded_count,
+        "total_score": breakdown.total_score,
+        "max_score": breakdown.max_total_score,
+        "correct_rate": round((breakdown.correct_count / breakdown.graded_count) * 100, 1)
+        if breakdown.graded_count else 0.0,
+        "graded_count": breakdown.graded_count,
         "total_questions": len(questions),
     }
     report = {

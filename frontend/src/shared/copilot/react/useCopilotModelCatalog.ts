@@ -96,53 +96,36 @@ export function useCopilotModelCatalog(
 
     const controller = new AbortController();
     modelRequestAbortRef.current = controller;
+    const isCurrent = () =>
+      enabledRef.current &&
+      ownershipEpoch === ownershipEpochRef.current &&
+      !controller.signal.aborted &&
+      requestRevision === modelRequestRevisionRef.current;
+    const applyModels = (models: readonly CopilotModel[]) => {
+      const explicitSelection = selectedModelIdRef.current;
+      const selectedId =
+        selectionRevision !== modelSelectionRevisionRef.current &&
+        explicitSelection !== null &&
+        models.some((model) => model.id === explicitSelection)
+          ? explicitSelection
+          : chooseModelId(
+              models,
+              storage?.get(LAST_MODEL_KEY) ?? null,
+            );
+      setModels(models);
+      commitModelSelection(selectedId);
+    };
     setModelStatus("loading");
     setModelError(null);
     try {
       const loadedModels = await modelCatalog.list({ signal: controller.signal });
-      if (
-        !enabledRef.current ||
-        ownershipEpoch !== ownershipEpochRef.current ||
-        controller.signal.aborted ||
-        requestRevision !== modelRequestRevisionRef.current
-      ) {
-        return;
-      }
-      const explicitSelection = selectedModelIdRef.current;
-      const selectedId =
-        selectionRevision !== modelSelectionRevisionRef.current &&
-        explicitSelection !== null &&
-        loadedModels.some((model) => model.id === explicitSelection)
-          ? explicitSelection
-          : chooseModelId(
-              loadedModels,
-              storage?.get(LAST_MODEL_KEY) ?? null,
-            );
-      setModels(loadedModels);
-      commitModelSelection(selectedId);
+      if (!isCurrent()) return;
+      applyModels(loadedModels);
       setModelStatus("ready");
     } catch (cause) {
-      if (
-        !enabledRef.current ||
-        ownershipEpoch !== ownershipEpochRef.current ||
-        controller.signal.aborted ||
-        requestRevision !== modelRequestRevisionRef.current
-      ) {
-        return;
-      }
+      if (!isCurrent()) return;
       const error = toCopilotError("load-models", cause);
-      const explicitSelection = selectedModelIdRef.current;
-      const selectedId =
-        selectionRevision !== modelSelectionRevisionRef.current &&
-        explicitSelection !== null &&
-        fallbackModels.some((model) => model.id === explicitSelection)
-          ? explicitSelection
-          : chooseModelId(
-              fallbackModels,
-              storage?.get(LAST_MODEL_KEY) ?? null,
-            );
-      setModels(fallbackModels);
-      commitModelSelection(selectedId);
+      applyModels(fallbackModels);
       setModelError({ ...error, operation: "load-models" });
       setModelStatus("error");
     } finally {

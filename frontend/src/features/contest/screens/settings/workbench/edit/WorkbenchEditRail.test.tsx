@@ -223,6 +223,25 @@ describe("edit rail", () => {
     fireEvent.click(add);
     expect(screen.getByRole("menu", { name: "新增題目" })).toBeVisible();
   });
+  it("restores focus on Escape and never adds an item when dismissed", () => {
+    const props = base();
+    render(<WorkbenchEditRail {...props} />);
+    const trigger = screen.getByRole("button", { name: "新增題目" });
+    fireEvent.click(trigger);
+    const first = screen.getAllByRole("menuitem")[0];
+    first.focus();
+    fireEvent.keyDown(first, { key: "Escape" });
+    expect(trigger).toHaveFocus();
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(trigger);
+    fireEvent.mouseDown(document.body);
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(props.onAdd).not.toHaveBeenCalled();
+    fireEvent.click(trigger);
+    fireEvent.click(screen.getByRole("menuitem", { name: "題組" }));
+    expect(props.onAdd).toHaveBeenCalledExactlyOnceWith({ kind: "group" });
+    expect(screen.queryByRole("menu")).toBeNull();
+  });
   it("labels the add button so a teacher can spot it", () => {
     render(<WorkbenchEditRail {...base()} />);
     expect(screen.getByRole("button", { name: "新增題目" })).toHaveTextContent("新增");

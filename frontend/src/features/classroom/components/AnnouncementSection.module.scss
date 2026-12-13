@@ -1,4 +1,4 @@
-@use "../../../styles/focus";
+@use "../../../styles/list-row";
 @use "../../../styles/arrange";
 
 .section {
@@ -43,30 +43,7 @@
 }
 
 .row {
-  display: flex;
-  align-items: center;
-  width: 100%;
-  gap: 16px;
-  box-sizing: border-box;
-  min-height: 60px;
-  padding: 12px 16px;
-  border: 0;
-  border-radius: 0;
-  background: var(--qj-surface);
-  color: var(--qj-text);
-  text-align: start;
-  font-family: inherit;
-  cursor: pointer;
-
-  & + & {
-    border-top: 1px solid var(--qj-border);
-  }
-
-  &:hover {
-    background: var(--qj-surface-hover);
-  }
-
-  @include focus.ring(-2px);
+  @include list-row.button;
 }
 
 .date {
@@ -88,10 +65,7 @@
 .rowTitle {
   @include arrange.row(6px);
   min-width: 0;
-  color: var(--qj-text);
-  font-size: 15px;
-  line-height: 22px;
-  font-weight: 600;
+  @include list-row.title;
 }
 
 .rowTitleText {
@@ -113,10 +87,7 @@
 }
 
 .trailing {
-  display: inline-flex;
-  align-items: center;
-  flex: none;
-  gap: 8px;
+  @include list-row.trailing;
   color: var(--qj-text-muted);
   font-size: 12px;
   line-height: 16px;

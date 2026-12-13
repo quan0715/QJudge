@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   getClassroom: vi.fn(),
   getClassroomMyResults: vi.fn(),
   deleteClassroom: vi.fn(),
+  updateClassroom: vi.fn(),
   rememberLastClassroom: vi.fn(),
   forgetLastClassroom: vi.fn(),
   showToast: vi.fn(),
@@ -26,6 +27,7 @@ vi.mock("@/infrastructure/api/repositories/classroom.repository", () => ({
   getClassroom: mocks.getClassroom,
   getClassroomMyResults: mocks.getClassroomMyResults,
   deleteClassroom: mocks.deleteClassroom,
+  updateClassroom: mocks.updateClassroom,
   deleteAnnouncement: vi.fn(),
 }));
 vi.mock("@/infrastructure/browser/lastClassroom", () => ({
@@ -236,6 +238,7 @@ describe("ClassroomDetailScreen", () => {
     mocks.getClassroom.mockResolvedValue(detail());
     renderScreen("/classrooms/c1" + url);
     expect(await screen.findByRole("heading", { name: "教室設定", level: 1 })).toBeInTheDocument();
+    expect(mocks.updateClassroom).not.toHaveBeenCalled();
     expect(screen.queryByTestId("student-layout")).toBeNull();
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.getByRole("link", { name: "考試" })).toHaveAttribute("href", "/classrooms/c1");

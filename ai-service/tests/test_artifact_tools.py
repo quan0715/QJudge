@@ -956,7 +956,7 @@ def test_read_filename_only_ambiguous(monkeypatch):
 def test_write_filename_only_existing(monkeypatch):
     """Write with omitted step reuses step from existing artifact."""
     stub = _StubClient([
-        # _resolve_step → list by filename → 1 match → step="grade"
+        # _write_step → list by filename → 1 match → step="grade"
         {
             "method": "GET",
             "url_contains": "/_internal/artifacts/",
@@ -983,7 +983,7 @@ def test_write_filename_only_existing(monkeypatch):
 def test_write_filename_only_new(monkeypatch):
     """Write with omitted step and no existing artifact uses 'default' step."""
     stub = _StubClient([
-        # _resolve_step → list by filename → 0 matches → default
+        # _write_step → list by filename → 0 matches → default
         {
             "method": "GET",
             "url_contains": "/_internal/artifacts/",
@@ -1010,14 +1010,7 @@ def test_csv_patch_filename_only(monkeypatch):
     """csv_patch with omitted step resolves by filename."""
     csv_body = b'"exam_answer_id","score"\n"100",""\n"200","5"\n'
     stub = _StubClient([
-        # _resolve_step → list
-        {
-            "method": "GET",
-            "url_contains": "/_internal/artifacts/",
-            "status": 200,
-            "json": [{"id": "a-1", "step": "grade", "filename": "grade.csv"}],
-        },
-        # _artifact_read (inside csv_patch) → list
+        # Resolve the filename once, then fetch by the returned artifact ID.
         {
             "method": "GET",
             "url_contains": "/_internal/artifacts/",
@@ -1047,6 +1040,9 @@ def test_csv_patch_filename_only(monkeypatch):
         key_column="exam_answer_id",
         updates=[{"exam_answer_id": "100", "score": "8"}],
     ))
+    assert [call["params"] for call in stub.calls if call.get("params")] == [
+        {"session_id": "sess-1", "filename": "grade.csv"}
+    ]
     assert result["updated"] == 1
     assert result["total_rows"] == 2
 
@@ -1055,14 +1051,7 @@ def test_csv_search_filename_only(monkeypatch):
     """csv_search with omitted step resolves by filename."""
     csv_body = b'"id","score"\n"1",""\n"2","5"\n"3",""\n'
     stub = _StubClient([
-        # _resolve_step → list
-        {
-            "method": "GET",
-            "url_contains": "/_internal/artifacts/",
-            "status": 200,
-            "json": [{"id": "a-1", "step": "grade", "filename": "grade.csv"}],
-        },
-        # _artifact_read (inside _load_filtered_csv) → list
+        # Resolve the filename once, then fetch by the returned artifact ID.
         {
             "method": "GET",
             "url_contains": "/_internal/artifacts/",
@@ -1084,6 +1073,9 @@ def test_csv_search_filename_only(monkeypatch):
         filename="grade.csv",
         where={"score": ""},
     ))
+    assert [call["params"] for call in stub.calls if call.get("params")] == [
+        {"session_id": "sess-1", "filename": "grade.csv"}
+    ]
     assert result["matched"] == 2
     assert result["total_rows"] == 3
 

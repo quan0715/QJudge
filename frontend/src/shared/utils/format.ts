@@ -1,5 +1,3 @@
-import { formatDistanceToNow } from "date-fns";
-import { zhTW } from "date-fns/locale";
 import i18n from "i18next";
 
 // ============================================================================
@@ -44,37 +42,6 @@ const formatDate = (
   return date.toLocaleString(i18n.language || "zh-TW", formatOptions);
 };
 
-const TWENTY_FOUR_HOURS_MS = 24 * 60 * 60 * 1000;
-
-/**
- * Smart time formatting:
- * - Within 24 hours: show relative time (e.g., "30 分鐘前")
- * - Beyond 24 hours: show actual date/time
- * @param dateString The ISO date string to format
- * @returns Formatted time string
- */
-const formatSmartTime = (dateString: string): string => {
-  try {
-    const date = new Date(dateString);
-    const now = new Date();
-    const diff = now.getTime() - date.getTime();
-
-    if (diff < TWENTY_FOUR_HOURS_MS) {
-      // Within 24 hours - show relative time
-      return formatDistanceToNow(date, { addSuffix: true, locale: zhTW });
-    } else {
-      // Beyond 24 hours - show actual date/time (without year if same year)
-      const isSameYear = date.getFullYear() === now.getFullYear();
-      return formatDate(dateString, {
-        includeYear: !isSameYear,
-        includeSeconds: false,
-      });
-    }
-  } catch {
-    return dateString;
-  }
-};
-
 // ============================================================================
 // Label Mappings
 // ============================================================================
@@ -95,6 +62,5 @@ const getLanguageLabel = (language: string): string =>
 
 export {
   formatDate,
-  formatSmartTime,
   getLanguageLabel,
 };

@@ -182,18 +182,6 @@ def _credentials(
     )
 
 
-def _artifact_store() -> S3ArtifactStore:
-    settings = get_settings()
-    return S3ArtifactStore(
-        bucket=settings.artifact_s3_bucket,
-        endpoint_url=settings.artifact_storage_endpoint_url,
-        public_endpoint_url=settings.artifact_storage_public_endpoint_url,
-        access_key=settings.artifact_storage_access_key,
-        secret_key=settings.artifact_storage_secret_key,
-        presign_ttl_seconds=settings.artifact_presigned_url_ttl_seconds,
-    )
-
-
 async def _execute_run(
     run_id: UUID,
     credential_lease_key: str | None,
@@ -211,7 +199,7 @@ async def _execute_run(
     try:
         artifacts = ArtifactService(
             _WorkerArtifactRepository(session_factory),
-            _artifact_store(),
+            S3ArtifactStore.from_settings(settings),
             max_bytes=settings.artifact_max_bytes,
         )
         raw_runs = SqlAlchemyWorkerRunStore(session_factory, CeleryRunDispatcher(celery_app))

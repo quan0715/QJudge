@@ -3,6 +3,7 @@ import type {
   CopilotSession,
   CopilotSessionSummary,
 } from "@/core/copilot";
+import { summaryFromSession } from "./copilotRuntimeHelpers";
 
 export type CopilotInitialSessionStrategy =
   | "none"
@@ -30,11 +31,6 @@ function isConfirmedUnavailable(error: unknown): boolean {
   if (!error || typeof error !== "object" || !("code" in error)) return false;
   const code = error.code as CopilotErrorCode;
   return code === "not-found" || code === "forbidden";
-}
-
-function summaryFromSession(session: CopilotSession): CopilotSessionSummary {
-  const { messages: _messages, ...summary } = session;
-  return summary;
 }
 
 export async function resolveCopilotSessionBootstrap({
