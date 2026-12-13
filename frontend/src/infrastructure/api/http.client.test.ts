@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { httpClient, requestJson } from "./http.client";
+import { ensureOk, httpClient, requestJson } from "./http.client";
 
 describe("httpClient auth refresh", () => {
   const fetchMock = vi.fn();
@@ -16,6 +16,32 @@ describe("httpClient auth refresh", () => {
     vi.unstubAllGlobals();
     window.localStorage.clear();
     window.history.pushState({}, "", "/");
+  });
+
+  it.each(["post", "put", "patch"] as const)("keeps JSON and caller headers on %s", async (method) => {
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
+    await httpClient[method]("/items", { answer: 0 }, { headers: { "Idempotency-Key": "key" } });
+    const init = fetchMock.mock.calls[0][1];
+    expect(init.method).toBe(method.toUpperCase());
+    expect(init.body).toBe(JSON.stringify({ answer: 0 }));
+    expect(init.headers.get("Content-Type")).toBe("application/json");
+    expect(init.headers.get("Idempotency-Key")).toBe("key");
+    expect(init.headers.get("X-Device-Id")).toBeTruthy();
+  });
+
+  it("preserves structured errors and leaves successful ensureOk bodies unread", async () => {
+    const data = { error: { message: "invalid", code: "invalid_input" } };
+    for (const check of [requestJson, ensureOk]) {
+      const failure = Promise.resolve(Response.json(data, { status: 422 }));
+      await expect(check(failure)).rejects.toMatchObject({
+        message: "invalid", status: 422, response: { data, status: 422 },
+      });
+      await expect(check(Promise.resolve(new Response("bad", { status: 500 })), "fallback"))
+        .rejects.toMatchObject({ message: "fallback", response: { status: 500, data: null } });
+    }
+    const success = new Response("download");
+    await ensureOk(Promise.resolve(success));
+    expect(await success.text()).toBe("download");
   });
 
   it("refreshes the auth session and retries protected requests after 401", async () => {

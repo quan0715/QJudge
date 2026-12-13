@@ -1,23 +1,17 @@
-import { useEffect, useRef, useState } from "react";
-import { ChevronDown, DocumentImport, GroupObjects } from "@carbon/icons-react";
+import { DocumentImport } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import type { ExamQuestionType } from "@/core/entities/contest.entity";
 import { QUESTION_KIND_ICON } from "@/shared/ui/questionType";
-import { QuestionListAddButton } from "@/features/contest/components/questionList/QuestionListRail";
-import styles from "@/features/contest/components/questionWorkbench/QuestionAddMenu.module.scss";
+import { QUESTION_TYPE_LABELS } from "@/features/contest/constants/examLabels";
+import {
+  QuestionAddMenu,
+  type QuestionAddMenuItem,
+} from "@/features/contest/components/questionWorkbench/QuestionAddMenu";
 
 export type AddMenuChoice =
   | { kind: "question"; type: ExamQuestionType }
   | { kind: "group" }
   | { kind: "bank" };
-
-const DEFAULT_NAMES: Record<ExamQuestionType, string> = {
-  single_choice: "單選題",
-  multiple_choice: "多選題",
-  true_false: "是非題",
-  short_answer: "簡答題",
-  essay: "問答題",
-};
 
 const DEFAULT_HINTS: Record<ExamQuestionType, string> = {
   single_choice: "學生擇一作答・系統自動計分",
@@ -48,151 +42,42 @@ export function WorkbenchQuestionTypeMenu({
   toolbar?: boolean;
 }) {
   const { t } = useTranslation("contest");
-  const [open, setOpen] = useState(false);
-  const wrapRef = useRef<HTMLDivElement>(null);
-  const triggerRef = useRef<HTMLButtonElement>(null);
+  const name = (type: ExamQuestionType) =>
+    t(`common:questionType.label.${type}`, QUESTION_TYPE_LABELS[type]);
 
-  const types: readonly ExamQuestionType[] = allowedTypes ?? [
-    "single_choice",
-    "multiple_choice",
-    "true_false",
-    "short_answer",
-    "essay",
-  ];
+  function menuItems() {
+    const types: readonly ExamQuestionType[] = allowedTypes ?? [
+      "single_choice",
+      "multiple_choice",
+      "true_false",
+      "short_answer",
+      "essay",
+    ];
 
-  useEffect(() => {
-    if (!open) return;
-    const handleOutside = (event: MouseEvent) => {
-      if (wrapRef.current && !wrapRef.current.contains(event.target as Node)) {
-        setOpen(false);
-      }
-    };
-    const handleKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setOpen(false);
-        triggerRef.current?.focus();
-      }
-    };
-    document.addEventListener("mousedown", handleOutside);
-    document.addEventListener("keydown", handleKey);
-    return () => {
-      document.removeEventListener("mousedown", handleOutside);
-      document.removeEventListener("keydown", handleKey);
-    };
-  }, [open]);
-
-  const ValueIcon = value ? QUESTION_KIND_ICON[value] : null;
-  const triggerLabel = value
-    ? t(`common:questionType.label.${value}`, DEFAULT_NAMES[value])
-    : (label ?? t("workbench.edit.addQuestion", "新增題目"));
-
-  const pick = (choice: AddMenuChoice) => {
-    setOpen(false);
-    onAdd(choice);
-  };
+    const items: QuestionAddMenuItem<ExamQuestionType | "group" | "bank">[] = types.map((type) => ({
+      id: type,
+      label: name(type),
+      icon: QUESTION_KIND_ICON[type],
+      hint: questionsOnly ? undefined : t(`workbench.edit.typeHints.${type}`, DEFAULT_HINTS[type]),
+    }));
+    if (!questionsOnly) {
+      items.push(
+        { id: "group", label: t("workbench.edit.addGroup", "題組"), icon: QUESTION_KIND_ICON.group, divided: true },
+        { id: "bank", label: t("workbench.edit.importBank", "從題庫匯入…"), icon: DocumentImport, divided: true },
+      );
+    }
+    return items;
+  }
 
   return (
-    <div
-      ref={wrapRef}
-      className={[styles.menuWrap, fullWidth ? styles.menuWrapFull : "", toolbar ? styles.menuWrapBar : ""]
-        .filter(Boolean)
-        .join(" ")}
-    >
-      {toolbar ? (
-        <QuestionListAddButton
-          label={triggerLabel}
-          popup="menu"
-          open={open}
-          disabled={disabled}
-          buttonRef={triggerRef}
-          onClick={() => setOpen((prev) => !prev)}
-        />
-      ) : (
-        <button
-          ref={triggerRef}
-          type="button"
-          disabled={disabled}
-          aria-haspopup="menu"
-          aria-expanded={open}
-          className={[styles.menuTrigger, fullWidth ? styles.menuTriggerFull : ""]
-            .filter(Boolean)
-            .join(" ")}
-          onClick={() => setOpen((prev) => !prev)}
-        >
-          <span className={styles.menuTriggerLabel}>
-            {ValueIcon && <ValueIcon size={15} aria-hidden={true} />}
-            <span>{triggerLabel}</span>
-          </span>
-          <ChevronDown size={14} aria-hidden="true" />
-        </button>
-      )}
-
-      {open && !disabled && (
-        <div role="menu" aria-label={triggerLabel} className={styles.menuPopover}>
-          {types.map((type) => {
-            const TypeIcon = QUESTION_KIND_ICON[type];
-            const name = t(`common:questionType.label.${type}`, DEFAULT_NAMES[type]);
-            const hint = t(`workbench.edit.typeHints.${type}`, DEFAULT_HINTS[type]);
-            return (
-              <button
-                key={type}
-                type="button"
-                role="menuitem"
-                aria-label={name}
-                className={styles.menuItem}
-                onClick={() => pick({ kind: "question", type })}
-              >
-                <span className={styles.menuItemIcon} aria-hidden="true">
-                  <TypeIcon size={15} />
-                </span>
-                <span className={styles.menuItemCopy} aria-hidden="true">
-                  <span className={styles.menuItemTitle}>{name}</span>
-                  {!questionsOnly && <span className={styles.menuItemHint}>{hint}</span>}
-                </span>
-              </button>
-            );
-          })}
-
-          {!questionsOnly && (
-            <>
-              <div className={styles.menuDivider} role="separator" />
-              <button
-                type="button"
-                role="menuitem"
-                aria-label={t("workbench.edit.addGroup", "題組")}
-                className={styles.menuItem}
-                onClick={() => pick({ kind: "group" })}
-              >
-                <span className={styles.menuItemIcon} aria-hidden="true">
-                  <GroupObjects size={15} />
-                </span>
-                <span className={styles.menuItemCopy} aria-hidden="true">
-                  <span className={styles.menuItemTitle}>
-                    {t("workbench.edit.addGroup", "題組")}
-                  </span>
-                </span>
-              </button>
-              <div className={styles.menuDivider} role="separator" />
-              <button
-                type="button"
-                role="menuitem"
-                aria-label={t("workbench.edit.importBank", "從題庫匯入…")}
-                className={styles.menuItem}
-                onClick={() => pick({ kind: "bank" })}
-              >
-                <span className={styles.menuItemIcon} aria-hidden="true">
-                  <DocumentImport size={15} />
-                </span>
-                <span className={styles.menuItemCopy} aria-hidden="true">
-                  <span className={styles.menuItemTitle}>
-                    {t("workbench.edit.importBank", "從題庫匯入…")}
-                  </span>
-                </span>
-              </button>
-            </>
-          )}
-        </div>
-      )}
-    </div>
+    <QuestionAddMenu
+      label={value ? name(value) : label ?? t("workbench.edit.addQuestion", "新增題目")}
+      trigger={toolbar ? "toolbar" : "select"}
+      valueIcon={value ? QUESTION_KIND_ICON[value] : undefined}
+      fullWidth={fullWidth}
+      disabled={disabled}
+      items={menuItems}
+      onPick={(id) => onAdd(id === "group" || id === "bank" ? { kind: id } : { kind: "question", type: id })}
+    />
   );
 }

@@ -3,7 +3,9 @@ import { Maximize } from "@carbon/icons-react";
 import { Button, Dialog, DialogBar, DialogBody, DialogClose, DialogTitle } from "@/shared/ui/kit";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { getMySeat } from "@/infrastructure/api/repositories";
+import { useExamRehearsal } from "../../../contexts/ExamRehearsal";
+import { rehearsalSeat } from "../../../domain/rehearsal";
+import { getMySeat, getSeatPlan } from "@/infrastructure/api/repositories";
 import { seatTracks } from "../../../domain/seatTracks";
 import SeatMap, { DeskSymbol } from "../../SeatMap";
 import styles from "./StudentSeat.module.scss";
@@ -12,9 +14,10 @@ import styles from "./StudentSeat.module.scss";
 export default memo(function StudentSeat({ contestId, userId }: { contestId: string; userId: number }) {
   const { t } = useTranslation("contest");
   const [expanded, setExpanded] = useState(false);
+  const rehearsal = !!useExamRehearsal();
   const { data, error } = useQuery({
-    queryKey: ["my-seat", contestId, userId],
-    queryFn: () => getMySeat(contestId),
+    queryKey: [rehearsal ? "sample-seat" : "my-seat", contestId, userId],
+    queryFn: async () => rehearsal ? { seat: rehearsalSeat(await getSeatPlan(contestId)) } : getMySeat(contestId),
     refetchInterval: 15000,
     refetchOnWindowFocus: true,
     gcTime: 0,
@@ -23,7 +26,12 @@ export default memo(function StudentSeat({ contestId, userId }: { contestId: str
   // A teacher can turn off seating while a candidate is waiting.
   if (error && (error as { status?: number }).status === 404) return null;
   const seat = data?.seat;
-  const label = t("seating.mySeat", "我的座位");
+  const label = rehearsal ? t("rehearsal.seat") : t("seating.mySeat", "我的座位");
+  if (!error && data && "excluded" in data && data.excluded) {
+    return <p className={styles.notice} role="status">
+      <strong>{label}</strong>{t("seating.noSeatRequired")}
+    </p>;
+  }
   if (error || !seat) {
     return <p className={styles.notice} role="status">
       <strong>{label}</strong>

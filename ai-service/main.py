@@ -225,17 +225,6 @@ def _jwks_client(jwks_url: str) -> PyJWKClient:
     return PyJWKClient(jwks_url, headers=backend_auth_headers())
 
 
-def _artifact_store(settings: Settings) -> S3ArtifactStore:
-    return S3ArtifactStore(
-        bucket=settings.artifact_s3_bucket,
-        endpoint_url=settings.artifact_storage_endpoint_url,
-        public_endpoint_url=settings.artifact_storage_public_endpoint_url,
-        access_key=settings.artifact_storage_access_key,
-        secret_key=settings.artifact_storage_secret_key,
-        presign_ttl_seconds=settings.artifact_presigned_url_ttl_seconds,
-    )
-
-
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     settings = get_settings()
@@ -296,7 +285,7 @@ async def lifespan(app: FastAPI):
         app.state.usage_service = UsageService(uow_factory)
         app.state.artifact_service = _ArtifactApiService(
             session_factory,
-            lambda: _artifact_store(settings),
+            lambda: S3ArtifactStore.from_settings(settings),
             settings.artifact_max_bytes,
         )
 

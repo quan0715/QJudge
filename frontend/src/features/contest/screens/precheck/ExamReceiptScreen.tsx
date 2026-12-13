@@ -1,3 +1,4 @@
+import { useExamRehearsal } from "@/features/contest/contexts/ExamRehearsal";
 import { useEffect } from "react";
 import { Button } from "@carbon/react";
 import { ArrowRight, CheckmarkFilled, Reset } from "@carbon/icons-react";
@@ -21,6 +22,7 @@ export default function ExamReceiptScreen({ preview = false }: { preview?: boole
   const { classroomId, contestId } = useParams();
   const { contest, loading } = useContest();
   const navigate = useNavigate();
+  const rehearsal = useExamRehearsal();
   const overview = classroomId && contestId
     ? getClassroomContestDashboardPath(classroomId, contestId)
     : getClassroomBackPath(classroomId);
@@ -50,10 +52,15 @@ export default function ExamReceiptScreen({ preview = false }: { preview?: boole
           <div className={styles.receiptBody}>
             <div className={styles.receipt}>
               <CheckmarkFilled size={32} aria-hidden="true" />
-              <h2>{t("precheck.received")}</h2>
+              <h2>{preview ? t("rehearsal.done") : t("precheck.received")}</h2>
               <p>{contest?.name}</p>
               {preview ? (
                 <div style={{ display: "flex", flexWrap: "wrap", gap: "0.75rem" }}>
+                  {rehearsal && contest?.attendanceCheckEnabled && rehearsal.attendance !== "check_out" && (
+                    <Button renderIcon={ArrowRight} onClick={() => navigate(rehearsal.home + "/attendance/scan?purpose=check_out")}>
+                      {t("studentDashboard.attendance.checkOut", "前往簽退")}
+                    </Button>
+                  )}
                   <Button kind="tertiary" renderIcon={ArrowRight} onClick={() => navigate(preparePath, { replace: true })}>
                     {t("examWorkspace.prepare.backToPrepare", "返回準備頁")}
                   </Button>
@@ -61,7 +68,10 @@ export default function ExamReceiptScreen({ preview = false }: { preview?: boole
                     <Button
                       kind="ghost"
                       renderIcon={Reset}
-                      onClick={() => navigate(getExamPreviewPath(classroomId, contestId), { replace: true })}
+                      onClick={() => {
+                        rehearsal?.recordAttendance(null);
+                        navigate(getExamPreviewPath(classroomId, contestId), { replace: true });
+                      }}
                     >
                       {t("examWorkspace.prepare.replayPreview", "重新體驗流程")}
                     </Button>

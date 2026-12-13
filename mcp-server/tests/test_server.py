@@ -1430,6 +1430,29 @@ def test_qjudge_coding_problems_create_full(monkeypatch):
     ]
 
 
+@pytest.mark.parametrize("action,method", [("create", "POST"), ("update", "PATCH")])
+def test_coding_fields_preserve_zero_empty_and_omitted(monkeypatch, action, method):
+    contest_id = "22222222-2222-2222-2222-222222222222"
+    binding_id = "44444444-4444-4444-4444-444444444444"
+    calls = []
+
+    async def fake_django_api(verb, path, ctx, *, json_body=None):
+        if verb == "GET":
+            return {"contest_type": "coding"}
+        calls.append((verb, path, json_body))
+        return {"id": binding_id}
+
+    monkeypatch.setattr(server, "django_api", fake_django_api)
+    fields = {"title": "題目", "hint": "", "max_score": 0, "test_cases": [], "language_configs": []}
+    result = run(server.qjudge_coding_problems(
+        action, DummyContext(), contest_id=contest_id, binding_id=binding_id,
+        difficulty=None, **fields,
+    ))
+    suffix = "" if action == "create" else f"{binding_id}/"
+    assert calls == [(method, f"/api/v1/contests/{contest_id}/problems/{suffix}", fields)]
+    assert ("warnings" in result) == (action == "create")
+
+
 def test_qjudge_coding_problems_update(monkeypatch):
     captured = {}
 

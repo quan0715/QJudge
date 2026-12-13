@@ -63,7 +63,7 @@ export default function ExamWelcomeScreen({ preview = false }: { preview?: boole
     }
   };
 
-  if (showTour) return <ExamStartSequence title={contest.name} coding={contest.contestType === "coding"} starting={busy} onStart={begin} />;
+  if (showTour) return <ExamStartSequence title={contest.name} coding={contest.contestType === "coding"} minutes={contest.individualDurationMinutes} starting={busy} onStart={begin} />;
 
   return (
     <main className={styles.page}>

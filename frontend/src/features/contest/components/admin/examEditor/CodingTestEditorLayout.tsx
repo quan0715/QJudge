@@ -23,7 +23,7 @@ import { QuestionAddMenu } from "@/features/contest/components/questionWorkbench
 import { buildQuestionDeleteConfirm } from "@/features/contest/components/questionWorkbench/questionDeleteConfirm";
 import { QUESTION_KIND_ICON, useQuestionTypeLabel } from "@/shared/ui/questionType";
 import { ConfirmModal, useConfirmModal } from "@/shared/ui/modal";
-import { useAppShellSecondaryDocked } from "@/shared/ui/kit";
+import { useAppShellDrawer, useAppShellSecondaryDocked } from "@/shared/ui/kit";
 import styles from "./CodingCompose.module.scss";
 import EmbeddedProblemEditor from "./EmbeddedProblemEditor";
 import QuestionBankImportModal from "./QuestionBankImportModal";
@@ -117,6 +117,7 @@ const CodingTestEditorLayout: React.FC<CodingTestEditorLayoutProps> = ({
   const reorderTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const railDocked = useAppShellSecondaryDocked();
+  const drawer = useAppShellDrawer();
 
   const effectiveSelectedId =
     selectedId && orderedProblems.some((p) => p.id === selectedId)
@@ -408,7 +409,11 @@ const CodingTestEditorLayout: React.FC<CodingTestEditorLayoutProps> = ({
                 divided: true,
               },
             ]}
-            onPick={(id) => (id === "bank" ? setBankImportOpen(true) : handleAddTemplate())}
+            onPick={(id) => {
+              if (drawer.open) drawer.close();
+              if (id === "bank") setBankImportOpen(true);
+              else handleAddTemplate();
+            }}
           />
         }
         onSelect={setSelectedId}

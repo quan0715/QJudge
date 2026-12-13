@@ -122,14 +122,16 @@ function showHome(c: ContestDetail, onStartExam = vi.fn()) {
 }
 
 function showReport(c: ContestDetail) {
-  render(
+  const page = (contest: ContestDetail) => (
     <MemoryRouter initialEntries={[base + "/report"]}>
       <Routes>
         <Route path="/classrooms/:classroomId/contest/:contestId" element={<p>exam page</p>} />
-        <Route path="/classrooms/:classroomId/contest/:contestId/report" element={<StudentExamReport contest={c} />} />
+        <Route path="/classrooms/:classroomId/contest/:contestId/report" element={<StudentExamReport contest={contest} />} />
       </Routes>
-    </MemoryRouter>,
+    </MemoryRouter>
   );
+  const { rerender } = render(page(c));
+  return (next: ContestDetail) => rerender(page(next));
 }
 
 beforeEach(() => {
@@ -160,6 +162,14 @@ describe("StudentExamHome", () => {
     expect(room.querySelectorAll("[data-side]")).toHaveLength(1);
     expect(screen.getByText("距離開考")).toBeVisible();
     expect(screen.getByText("考生證")).toBeVisible();
+  });
+
+  it("does not send a student excluded from seating to the proctor for a seat", () => {
+    data();
+    seatQuery.mockReturnValue({ data: { seat: null, excluded: true } });
+    showHome(contest({ seatingEnabled: true }));
+    expect(screen.getByText("seating.noSeatRequired")).toBeVisible();
+    expect(screen.queryByText(/尚未排座/)).toBeNull();
   });
 
   it("keeps instructions ahead of the seat preview and enlarges the same room without attendance", () => {
@@ -327,6 +337,16 @@ describe("StudentExamReport", () => {
     data({ phase: "after" });
     showReport(contest({ ...ended, examStatus: "submitted" }));
     expect(screen.getByText("exam page")).toBeInTheDocument();
+  });
+
+  it("hides cached grades when publication is withdrawn from an open report", () => {
+    graded();
+    const updateContest = showReport(published);
+    expect(screen.getByText("55")).toBeVisible();
+    updateContest({ ...published, resultsPublished: false });
+    expect(screen.getByText("exam page")).toBeVisible();
+    expect(screen.queryByText("55")).toBeNull();
+    expect(screen.queryByRole("figure", { name: "各題得分分布" })).toBeNull();
   });
 
   it("leads with the student's own total beside their per-question chart", () => {
@@ -599,6 +619,7 @@ describe("StudentExamReport", () => {
     );
     expect(screen.queryByRole("heading", { level: 2, name: "繳交紀錄" })).toBeNull();
     expect(screen.queryByText("排行榜")).toBeNull();
+    expect(screen.queryByText("submissions of cp1")).toBeNull();
     const row = screen.getByRole("listitem", { name: "第 A 題" });
     fireEvent.click(within(row).getByRole("button", { name: /第 A 題/ }));
     expect(await screen.findByText("submissions of cp1")).toBeInTheDocument();

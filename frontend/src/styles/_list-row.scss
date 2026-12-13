@@ -1,0 +1,44 @@
+@use "./focus";
+
+@mixin button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 16px;
+  box-sizing: border-box;
+  min-height: 60px;
+  padding: 12px 16px;
+  border: 0;
+  border-radius: 0;
+  background: var(--qj-surface);
+  color: var(--qj-text);
+  text-align: start;
+  font-family: inherit;
+  cursor: pointer;
+
+  & + & {
+    border-top: 1px solid var(--qj-border);
+  }
+
+  @content;
+
+  &:hover {
+    background: var(--qj-surface-hover);
+  }
+
+  @include focus.ring(-2px);
+}
+
+@mixin trailing {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 8px;
+}
+
+@mixin title {
+  color: var(--qj-text);
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 600;
+}

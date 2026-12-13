@@ -4,7 +4,6 @@ export { Tag } from "./Tag";
 export { StatusIndicator, type StatusIcon, type StatusSpec, type StatusTone } from "./StatusIndicator";
 export { Numeral } from "./Numeral";
 export { FlushToolbar, ToolbarBrand, ToolbarDivider, ToolbarSearch, ToolbarSegment, ToolbarSpacer } from "./FlushToolbar";
-export { LifecycleStep } from "./LifecycleStep";
 export { Switcher } from "./Switcher";
 export { ConfirmDialog } from "./ConfirmDialog";
 export {
@@ -16,7 +15,6 @@ export {
   DialogClose,
   DialogFooter,
   DialogMeta,
-  DialogSummary,
   DialogTitle,
 } from "./Dialog";
 export { TextArea, TextInput } from "./TextField";

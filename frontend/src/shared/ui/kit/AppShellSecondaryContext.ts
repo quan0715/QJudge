@@ -4,7 +4,7 @@ export type AppShellSecondaryValue = { host: HTMLElement | null; register: () =>
 
 export const AppShellSecondaryContext = createContext<AppShellSecondaryValue | null>(null);
 
-/** Whether a second level is showing beside the sidebar, so a workbench can drop its own column. */
+/** Whether the shell owns the list, beside the sidebar or inside the mobile drawer. */
 export function useAppShellSecondaryDocked() {
   return Boolean(useContext(AppShellSecondaryContext)?.host);
 }

@@ -238,6 +238,38 @@ describe("usePaperExamAutoSave", () => {
     expect(mockedSubmitExamAnswer).toHaveBeenCalledOnce();
   });
 
+  it("saves once across background, blur and hand-in and warns only until the write finishes", async () => {
+    const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+    const warnOnExit = () => !window.dispatchEvent(new Event("beforeunload", { cancelable: true }));
+    let finish!: () => void;
+    mockedSubmitExamAnswer.mockImplementationOnce(() => new Promise((resolve) => {
+      finish = () => resolve({} as never);
+    }));
+    const { result } = renderHook(() => usePaperExamAutoSave({
+      contestId: "exam", draftScope: "attempt", setAnswers: vi.fn(),
+    }));
+    try {
+      expect(warnOnExit()).toBe(false);
+      act(() => result.current.handleAnswerChange("q1", 0, "single_choice"));
+      expect(warnOnExit()).toBe(true);
+      act(() => { document.dispatchEvent(new Event("visibilitychange")); });
+      expect(mockedSubmitExamAnswer).toHaveBeenCalledExactlyOnceWith("exam", "q1", { selected: 0 });
+      act(() => result.current.saveIfDirty("q1"));
+      let flush!: Promise<void>;
+      act(() => { flush = result.current.flushAll(); });
+      expect(warnOnExit()).toBe(true);
+      await act(async () => {
+        finish();
+        await flush;
+        await vi.advanceTimersByTimeAsync(3000);
+      });
+      expect(warnOnExit()).toBe(false);
+      expect(mockedSubmitExamAnswer).toHaveBeenCalledOnce();
+    } finally {
+      hidden.mockRestore();
+    }
+  });
+
   it("rejects final submission when a pending answer cannot be saved", async () => {
     mockedSubmitExamAnswer.mockRejectedValueOnce(new Error("network down"));
     const { result } = renderHook(() => usePaperExamAutoSave({

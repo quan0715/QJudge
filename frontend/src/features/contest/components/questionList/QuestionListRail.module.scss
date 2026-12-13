@@ -121,24 +121,29 @@
   background: var(--qj-surface-selected);
 }
 
-.row:hover .dragHandle:not(:disabled),
-.dragHandle:focus-visible {
-  opacity: 1;
-}
-
-.row:hover:has(.dragHandle:not(:disabled)) .icon,
-.row:has(.dragHandle:focus-visible) .icon {
-  visibility: hidden;
-}
-
-/* Without hover the handle stays in the icon's place. */
-@media (hover: none) {
-  .dragHandle:not(:disabled) {
+@media (hover: hover) {
+  .row:hover .dragHandle:not(:disabled),
+  .dragHandle:focus-visible {
     opacity: 1;
   }
 
-  .row:has(.dragHandle:not(:disabled)) .icon {
+  .row:hover:has(.dragHandle:not(:disabled)) .icon,
+  .row:has(.dragHandle:focus-visible) .icon {
     visibility: hidden;
+  }
+}
+
+/* Touch users need a dedicated drag target without losing the question type. */
+@media (hover: none) {
+  .row .dragHandle,
+  .row[data-active] .dragHandle {
+    position: static;
+    order: 1;
+    width: 36px;
+    height: 44px;
+    background: transparent;
+    opacity: 1;
+    transform: none;
   }
 }
 
@@ -268,6 +273,7 @@
 
 .footer {
   display: flex;
+  flex-wrap: wrap;
   flex: none;
   align-items: center;
   gap: 12px;

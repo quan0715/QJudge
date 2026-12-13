@@ -26,6 +26,7 @@ HttpStatus = Callable[[str, str, str], int]
 Sleep = Callable[[float], None]
 StartAgent = Callable[[Path, Path, Runner], bool]
 
+# Dokploy publishes dumps in reverse order so online_judge marks a complete backup.
 DATABASES = ("online_judge", "qjudge_ai")
 CORE_SERVICES = {"backend", "ai-service", "qjudge-mcp", "integrity-resident", "celery", "ai-worker", "integrity-reconciler"}
 MIGRATIONS = (
@@ -206,9 +207,11 @@ class _Stack:
             waited += POLL_SECONDS
         return True
 
-    def start(self, version: str) -> bool:
+    def start(self, version: str, *, report_progress: bool = False) -> bool:
         if self.compose(version, "up", "-d", "--remove-orphans").returncode != 0:
             return False
+        if report_progress:
+            _step("verify")
         return self.wait(lambda: self.app_ready(version), APP_TIMEOUT)
 
     def restore(self, sha: str) -> bool:
@@ -219,9 +222,11 @@ class _Stack:
         print(f"Restored {version}; services are healthy")
         return True
 
+    def run_once(self, version: str, service: str, command: tuple[str, ...]) -> bool:
+        return self.compose(version, "run", "--rm", "--no-deps", service, *command).returncode == 0
+
     def migrations_pending(self, version: str) -> bool:
-        return any(self.compose(version, "run", "--rm", "--no-deps", service, *command).returncode != 0
-                   for service, command in MIGRATION_CHECKS)
+        return any(not self.run_once(version, service, command) for service, command in MIGRATION_CHECKS)
 
     def backup(self, version: str, sha: str) -> Path | None:
         backups = self.deploy_dir / "backups"
@@ -333,8 +338,7 @@ def upgrade(
         return abort("judge image unavailable")
     if stack.compose(version, "build").returncode != 0:
         return abort("build failed")
-    service, command = MODEL_CONFIG_CHECK
-    if stack.compose(version, "run", "--rm", "--no-deps", service, *command).returncode != 0:
+    if not stack.run_once(version, *MODEL_CONFIG_CHECK):
         return abort("deploy/ai/models.yml is invalid; services still run the previous version")
     _step("backup")
     # --no-recreate: only start what is stopped. The agent image's compose and the host's can hash
@@ -356,15 +360,12 @@ def upgrade(
         return abort("secrets bootstrap failed; application services still run the previous version", hint=True)
     # postgres, pgbouncer and redis already run; --no-deps keeps the new app services stopped.
     for service, command in MIGRATIONS:
-        if stack.compose(version, "run", "--rm", "--no-deps", service, *command).returncode != 0:
+        if not stack.run_once(version, service, command):
             return abort(f"{service} migrations failed; application services still run the previous version",
                          hint=True)
 
     _step("switch")
-    started = stack.compose(version, "up", "-d", "--remove-orphans").returncode == 0
-    if started:
-        _step("verify")
-    if not (started and stack.wait(lambda: stack.app_ready(version), APP_TIMEOUT)):
+    if not stack.start(version, report_progress=True):
         print(f"{version} is not healthy")
         if current:
             stack.restore(current)

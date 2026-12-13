@@ -27,24 +27,3 @@ export function summarizeTodos(todos: readonly TodoListItem[]) {
   }
   return { total: todos.length, done, inProgress, failed };
 }
-
-interface TodoListProps {
-  items: readonly TodoListItem[];
-  className?: string;
-}
-
-export function TodoList({ items, className }: TodoListProps) {
-  return (
-    <ul className={`${styles.list} ${className ?? ""}`}>
-      {items.map((item) => (
-        <li
-          key={item.id}
-          className={`${styles.item} ${item.status === "in_progress" ? styles.itemInProgress : ""}`}
-        >
-          <TodoStatusIcon status={item.status} />
-          <span className={styles.label}>{item.label}</span>
-        </li>
-      ))}
-    </ul>
-  );
-}

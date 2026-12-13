@@ -2,7 +2,8 @@
 from unittest.mock import patch
 from uuid import uuid4
 
-from django.db import IntegrityError
+from django.db import IntegrityError, connection
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from apps.contests.models import ExamAnswer, ExamBatchGradeWrite
@@ -31,6 +32,22 @@ class BatchGradeReceiptTests(ExamAnswerTestBase):
 
     def writes(self, session_id=None):
         return self.client.get(self.base + 'batch-writes/', {'session_id': str(session_id or self.session_id)})
+
+    def test_grading_projection_reads_ids_and_provenance_without_per_answer_queries(self):
+        self.assertEqual(self.grade().status_code, 200)
+        for question in (self.q_single, self.q_multi):
+            ExamAnswer.objects.create(participant=self.participant, question=question, answer={})
+
+        with CaptureQueriesContext(connection) as queries:
+            response = self.client.get(self.base + 'all-answers/', {'projection': 'grading'})
+        self.assertEqual(response.status_code, 200)
+        self.assertLessEqual(len(queries), 4)
+        rows = response.json()['data']
+        self.assertEqual(len(rows), 3)
+        self.assertEqual(
+            {row['question_id']: row['is_ai_graded'] for row in rows},
+            {str(self.q_essay.pk): True, str(self.q_single.pk): False, str(self.q_multi.pk): False},
+        )
 
     def test_write_is_recoverable_without_any_artifact_and_retry_does_not_duplicate(self):
         self.assertEqual(self.grade().status_code, 200)

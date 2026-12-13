@@ -1,19 +1,15 @@
 import { useTranslation } from "react-i18next";
-import { useParams } from "react-router-dom";
-import { Launch } from "@carbon/icons-react";
 import type { ContestDetail } from "@/core/entities/contest.entity";
-import { getExamPreviewPath } from "@/features/contest/domain/contestRoutePolicy";
 import { ConfirmDialog, ToolbarDivider } from "@/shared/ui/kit";
 import { ExamHeaderActions } from "../../ExamWorkspaceSlots";
 import { MoreMenu, type MoreAction } from "./MoreMenu";
 import type { PrepareSettings } from "./usePrepareSettings";
 import styles from "./PrepareOverview.module.scss";
 
-/** The prepare phase's header tools: how saving went, the student preview, and rare actions. Publishing lives on the publish check tab. */
+/** The prepare phase's header tools: save status and rare actions. Publishing lives on the publish check tab. */
 export function PrepareHeader({ contest, settings }: { contest: ContestDetail; settings: PrepareSettings }) {
   const { t } = useTranslation("contest");
   const { t: tc } = useTranslation("common");
-  const { classroomId = "" } = useParams();
   const draft = settings.draft;
   if (!draft) return null;
   const more: MoreAction[] = [
@@ -42,15 +38,6 @@ export function PrepareHeader({ contest, settings }: { contest: ContestDetail; s
             </>
           )}
           {saveText && <span className={styles.headerStatus}>{saveText}</span>}
-          {classroomId && (
-            <>
-              {(saveText || errorText) && <ToolbarDivider />}
-              <a className={styles.headerLink} href={getExamPreviewPath(classroomId, contest.id)} target="_blank" rel="noopener">
-                {t("examWorkspace.prepare.studentPreview", "學生預覽")}
-                <Launch size={14} aria-hidden="true" />
-              </a>
-            </>
-          )}
           {more.length > 0 && <><ToolbarDivider /><MoreMenu label={t("examWorkspace.prepare.path.more", "更多動作")} actions={more} /></>}
         </div>
       </ExamHeaderActions>

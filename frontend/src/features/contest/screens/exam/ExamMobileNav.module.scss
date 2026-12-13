@@ -5,6 +5,35 @@
 
 @include nav.drawer-header;
 
+.drawerNav:has(.levels) {
+  height: 100%;
+}
+
+.levels,
+.levels > [role="tabpanel"],
+.questions:not([hidden]),
+.questions > aside {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.levels [role="tablist"] {
+  padding-inline: 16px;
+}
+
+.levels [role="tab"] {
+  min-height: 44px;
+}
+
+.steps {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  overflow-y: auto;
+}
+
 .cover {
   @include arrange.stack(10px);
   padding: 18px 16px 16px;

@@ -16,6 +16,7 @@ import type {
 } from "@/infrastructure/api/dto/chatbot.dto";
 import { httpClient } from "@/infrastructure/api/http.client";
 import {
+  convertBackendSession,
   convertBackendMessage,
   convertBackendRun,
 } from "@/infrastructure/mappers/chatbot.mapper";
@@ -114,14 +115,7 @@ const chatbotRepository: ChatbotRepository = {
     }
 
     return sessions
-      .map((session) => ({
-        id: session.session_id,
-        title: session.title,
-        messages: [],
-        context: session.context ?? undefined,
-        createdAt: new Date(session.created_at),
-        updatedAt: new Date(session.updated_at),
-      }))
+      .map((item) => ({ ...convertBackendSession(item), context: item.context ?? undefined }))
       .sort((left, right) => right.updatedAt.getTime() - left.updatedAt.getTime());
   },
 
@@ -133,16 +127,10 @@ const chatbotRepository: ChatbotRepository = {
       ),
       "無法載入對話"
     );
-    const messages: ChatMessage[] = (data.messages || []).map((message) =>
-      convertBackendMessage(message, data.session_id),
-    );
     return {
-      id: data.session_id,
-      title: data.title,
-      messages,
+      ...convertBackendSession(data),
       context: data.context ?? undefined,
-      createdAt: new Date(data.created_at),
-      updatedAt: new Date(data.updated_at),
+      messages: (data.messages || []).map((message) => convertBackendMessage(message, data.session_id)),
     };
   },
 
@@ -181,18 +169,8 @@ const chatbotRepository: ChatbotRepository = {
       httpClient.post(`${BASE_URL}/${sessionId.toString()}/rename/`, { title }),
       "無法重新命名對話"
     );
-    return {
-      id: data.session_id,
-      title: data.title,
-      messages: [],
-      createdAt: new Date(data.created_at),
-      updatedAt: new Date(data.updated_at),
-    };
+    return convertBackendSession(data);
   },
-
-  // ============================================================
-  // v2: New API methods
-  // ============================================================
 
   async getModels(): Promise<ModelInfo[]> {
     const data = await requestJson<{ models: ModelInfo[] }>(
@@ -280,51 +258,28 @@ const chatbotRepository: ChatbotRepository = {
       let buffer = "";
 
       const currentMessage: Partial<ChatMessage> = {
-      content: "",
-      isThinking: run.status === "running" || run.status === "queued",
-    };
+        content: "",
+        isThinking: run.status === "running" || run.status === "queued",
+      };
+      const processLine = (line: string) => {
+        if (!line.startsWith("data: ")) return;
+        try {
+          const event: V2StreamEvent = JSON.parse(line.slice(6));
+          handleChatStreamEvent.call(this, event, currentMessage, callbacks, run.sessionId);
+        } catch (error) {
+          console.debug("Failed to parse run event:", error);
+        }
+      };
 
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
-
         buffer += decoder.decode(value, { stream: true });
         const lines = buffer.split("\n");
         buffer = lines.pop() ?? "";
-
-        for (const rawLine of lines) {
-          const line = rawLine.trimEnd();
-          if (!line.startsWith("data: ")) continue;
-
-          try {
-            const event: V2StreamEvent = JSON.parse(line.slice(6));
-            this._handleStreamEvent(
-              event,
-              currentMessage,
-              callbacks,
-              run.sessionId,
-            );
-          } catch (e) {
-            console.debug("Failed to parse run event:", e);
-          }
-        }
+        for (const line of lines) processLine(line.trimEnd());
       }
-
-      // Handle final buffered line
-      const finalLine = buffer.trim();
-      if (finalLine.startsWith("data: ")) {
-        try {
-          const event: V2StreamEvent = JSON.parse(finalLine.slice(6));
-          this._handleStreamEvent(
-            event,
-            currentMessage,
-            callbacks,
-            run.sessionId,
-          );
-        } catch (e) {
-          console.debug("Failed to parse final run event:", e);
-        }
-      }
+      processLine(buffer.trim());
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") return;
       // Preserve HTTP status and Retry-After for the transport's reconnect path.
@@ -363,16 +318,6 @@ const chatbotRepository: ChatbotRepository = {
     );
     return convertBackendRun(data);
   },
-
-  /** Internal: handle a single SSE event */
-  _handleStreamEvent: handleChatStreamEvent,
-} as ChatbotRepository & {
-  _handleStreamEvent: (
-    event: V2StreamEvent,
-    currentMessage: Partial<ChatMessage>,
-    callbacks: StreamCallbacks,
-    resolvedSessionId: string,
-  ) => void;
 };
 
 export default chatbotRepository;

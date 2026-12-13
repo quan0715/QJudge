@@ -1,8 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { httpClient } from "@/infrastructure/api/http.client";
+import { handleChatStreamEvent } from "@/infrastructure/mappers/chatbotStream.mapper";
+import type { V2StreamEvent } from "@/infrastructure/api/dto/chatbot.dto";
 import chatbotRepository from "./chatbot.repository";
 
+const handleStreamEvent = handleChatStreamEvent.bind(chatbotRepository);
 const SESSION_ID = "11111111-1111-1111-1111-111111111111";
 const RUN_ID = "22222222-2222-2222-2222-222222222222";
 
@@ -42,12 +45,42 @@ describe("chatbotRepository active run request sharing", () => {
   });
 });
 
+describe("chatbotRepository stream framing", () => {
+  it.each(["completed", "cancelled", "failed"] as const)("syncs once after a split UTF-8 stream ends with %s", async (status) => {
+    const encoder = new TextEncoder();
+    const prefix = 'data: {"type":"agent_message_delta","seq":10,"content":"';
+    const delta = encoder.encode(prefix + '答案"}\r\n');
+    const split = encoder.encode(prefix).length + 1;
+    const body = new ReadableStream({
+      start(controller) {
+        controller.enqueue(delta.slice(0, split));
+        controller.enqueue(delta.slice(split));
+        controller.enqueue(encoder.encode('data: invalid\n: heartbeat\ndata: ' + JSON.stringify({
+          type: "run_" + status, seq: 11,
+        })));
+        controller.close();
+      },
+    });
+    vi.spyOn(httpClient, "request").mockResolvedValue(new Response(body));
+    const session = { id: SESSION_ID, title: "Chat", messages: [], createdAt: new Date(), updatedAt: new Date() };
+    const getSession = vi.spyOn(chatbotRepository, "getSession").mockResolvedValue(session);
+    const callbacks = { onComplete: vi.fn(), onMessageUpdate: vi.fn(), onRunStatus: vi.fn() };
+    await chatbotRepository.subscribeRunEvents({
+      id: RUN_ID, sessionId: SESSION_ID, status: "running", kind: "chat", modelId: "openai-nano", lastEventSeq: 0,
+    }, callbacks);
+    expect(callbacks.onMessageUpdate).toHaveBeenCalledWith(expect.objectContaining({ content: "答案" }), 10);
+    expect(callbacks.onRunStatus).toHaveBeenCalledWith(status, 11);
+    expect(getSession).toHaveBeenCalledExactlyOnceWith(SESSION_ID);
+    expect(callbacks.onComplete).toHaveBeenCalledExactlyOnceWith(session, 11);
+  });
+});
+
 describe("chatbotRepository subscription throttling", () => {
   it.each(["seconds", "date"])("preserves Retry-After %s on SSE rejection for the reconnect scheduler", async (format) => {
     vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-10-24T13:00:00Z"));
     const retryAfter = format === "seconds" ? "5" : "Sat, 24 Oct 2026 13:00:05 GMT";
     vi.spyOn(httpClient, "request").mockResolvedValue(new Response("throttled", { status: 429, headers: { "Retry-After": retryAfter } }));
-    await expect(chatbotRepository.subscribeRunEvents({ id: RUN_ID, sessionId: SESSION_ID, status: "running", kind: "chat" }, {}))
+    await expect(chatbotRepository.subscribeRunEvents({ id: RUN_ID, sessionId: SESSION_ID, status: "running", kind: "chat", modelId: "openai-nano", lastEventSeq: 0 }, {}))
       .rejects.toMatchObject({ status: 429, retryAfterMs: 5000 });
   });
 
@@ -240,15 +273,7 @@ describe("chatbotRepository stream events", () => {
       onAwaitingApproval: vi.fn(),
     };
 
-    (chatbotRepository as unknown as {
-      _handleStreamEvent: (
-        event: Record<string, unknown>,
-        currentMessage: Record<string, unknown>,
-        callbacks: typeof callbacks,
-        resolvedSessionId: string,
-        setResolvedId: (id: string) => void,
-      ) => void;
-    })._handleStreamEvent(
+    handleStreamEvent(
       {
         type: "awaiting_approval",
         seq: 31,
@@ -257,7 +282,6 @@ describe("chatbotRepository stream events", () => {
       {},
       callbacks,
       "session-1",
-      vi.fn(),
     );
 
     expect(callbacks.onSessionNotice).toHaveBeenCalledWith(null, 31);
@@ -287,19 +311,9 @@ describe("chatbotRepository stream events", () => {
       createdAt: new Date(),
       updatedAt: new Date(),
     });
-    const repository = chatbotRepository as unknown as {
-      _handleStreamEvent: (
-        event: Record<string, unknown>,
-        currentMessage: Record<string, unknown>,
-        callbacks: typeof callbacks,
-        resolvedSessionId: string,
-        setResolvedId: (id: string) => void,
-      ) => void;
-    };
-    const handle = repository._handleStreamEvent.bind(repository);
     const currentMessage = {};
 
-    handle(
+    handleStreamEvent(
       {
         type: "todo_update",
         seq: 32,
@@ -308,16 +322,14 @@ describe("chatbotRepository stream events", () => {
       currentMessage,
       callbacks,
       "session-1",
-      vi.fn(),
     );
-    handle(
+    handleStreamEvent(
       { type: "agent_message_delta", seq: 33, content: "Next" },
       currentMessage,
       callbacks,
       "session-1",
-      vi.fn(),
     );
-    handle(
+    handleStreamEvent(
       {
         type: "verification_report",
         seq: 34,
@@ -329,9 +341,8 @@ describe("chatbotRepository stream events", () => {
       currentMessage,
       callbacks,
       "session-1",
-      vi.fn(),
     );
-    handle(
+    handleStreamEvent(
       {
         type: "run_completed",
         seq: 35,
@@ -340,7 +351,6 @@ describe("chatbotRepository stream events", () => {
       currentMessage,
       callbacks,
       "session-1",
-      vi.fn(),
     );
 
     expect(callbacks.onTodoItemsUpdate).toHaveBeenCalledWith(
@@ -373,18 +383,7 @@ describe("chatbotRepository stream events", () => {
     const onTodoItemsUpdate = vi.fn();
     const debugSpy = vi.spyOn(console, "debug").mockImplementation(() => {});
 
-    (chatbotRepository as unknown as {
-      _handleStreamEvent: (
-        event: { type: string },
-        currentMessage: Record<string, unknown>,
-        callbacks: {
-          onSessionNotice?: (notice: string | null) => void;
-          onTodoItemsUpdate?: (items: unknown[] | null) => void;
-        },
-        resolvedSessionId: string,
-        setResolvedId: (id: string) => void,
-      ) => void;
-    })._handleStreamEvent(
+    handleStreamEvent(
       { type: "summarization_started" },
       {},
       {
@@ -392,7 +391,6 @@ describe("chatbotRepository stream events", () => {
         onTodoItemsUpdate,
       },
       "session-1",
-      vi.fn(),
     );
 
     expect(onSessionNotice).toHaveBeenCalledWith("對話過長，截取摘要中");
@@ -407,20 +405,11 @@ describe("chatbotRepository stream events", () => {
   it("clears session notice on summarization_ended", () => {
     const onSessionNotice = vi.fn();
 
-    (chatbotRepository as unknown as {
-      _handleStreamEvent: (
-        event: { type: string },
-        currentMessage: Record<string, unknown>,
-        callbacks: { onSessionNotice?: (notice: string | null) => void },
-        resolvedSessionId: string,
-        setResolvedId: (id: string) => void,
-      ) => void;
-    })._handleStreamEvent(
+    handleStreamEvent(
       { type: "summarization_ended" },
       {},
       { onSessionNotice },
       "session-1",
-      vi.fn(),
     );
 
     expect(onSessionNotice).toHaveBeenCalledWith(null);
@@ -430,18 +419,7 @@ describe("chatbotRepository stream events", () => {
     const onSessionNotice = vi.fn();
     const onAwaitingApproval = vi.fn();
 
-    (chatbotRepository as unknown as {
-      _handleStreamEvent: (
-        event: { type: string; action_requests?: Array<{ name: string; args: unknown }> },
-        currentMessage: Record<string, unknown>,
-        callbacks: {
-          onSessionNotice?: (notice: string | null) => void;
-          onAwaitingApproval?: (req: unknown) => void;
-        },
-        resolvedSessionId: string,
-        setResolvedId: (id: string) => void,
-      ) => void;
-    })._handleStreamEvent(
+    handleStreamEvent(
       {
         type: "awaiting_approval",
         action_requests: [{ name: "test_tool", args: {} }],
@@ -450,7 +428,6 @@ describe("chatbotRepository stream events", () => {
       {},
       { onSessionNotice, onAwaitingApproval },
       "session-1",
-      vi.fn(),
     );
 
     expect(onSessionNotice).toHaveBeenCalledWith(null);
@@ -461,15 +438,7 @@ describe("chatbotRepository stream events", () => {
     const onMessageUpdate = vi.fn();
     const currentMessage: Record<string, unknown> = { isThinking: true };
 
-    (chatbotRepository as unknown as {
-      _handleStreamEvent: (
-        event: { type: string; content?: string; run_status?: string },
-        currentMessage: Record<string, unknown>,
-        callbacks: { onMessageUpdate?: (message: Record<string, unknown>) => void },
-        resolvedSessionId: string,
-        setResolvedId: (id: string) => void,
-      ) => void;
-    })._handleStreamEvent(
+    handleStreamEvent(
       {
         type: "agent_message_delta",
         content: "這是一段尚未完成的回覆",
@@ -478,7 +447,6 @@ describe("chatbotRepository stream events", () => {
       currentMessage,
       { onMessageUpdate },
       "session-1",
-      vi.fn(),
     );
 
     expect(onMessageUpdate).toHaveBeenCalledWith(
@@ -493,15 +461,7 @@ describe("chatbotRepository stream events", () => {
   it("turns off thinking dots when run status is awaiting_approval", () => {
     const currentMessage: Record<string, unknown> = { isThinking: true };
 
-    (chatbotRepository as unknown as {
-      _handleStreamEvent: (
-        event: { type: string; run_status?: string; action_requests?: unknown[]; review_configs?: unknown[] },
-        currentMessage: Record<string, unknown>,
-        callbacks: Record<string, never>,
-        resolvedSessionId: string,
-        setResolvedId: (id: string) => void,
-      ) => void;
-    })._handleStreamEvent(
+    handleStreamEvent(
       {
         type: "awaiting_approval",
         run_status: "awaiting_approval",
@@ -511,7 +471,6 @@ describe("chatbotRepository stream events", () => {
       currentMessage,
       {},
       "session-1",
-      vi.fn(),
     );
 
     expect(currentMessage.isThinking).toBe(false);
@@ -521,17 +480,7 @@ describe("chatbotRepository stream events", () => {
   it("normalizes todo_update payloads into run todo items", () => {
     const onTodoItemsUpdate = vi.fn();
 
-    (chatbotRepository as unknown as {
-      _handleStreamEvent: (
-        event: { type: string; todos: Array<{ status: string; content: string }> },
-        currentMessage: Record<string, unknown>,
-        callbacks: {
-          onTodoItemsUpdate?: (items: unknown[] | null) => void;
-        },
-        resolvedSessionId: string,
-        setResolvedId: (id: string) => void,
-      ) => void;
-    })._handleStreamEvent(
+    handleStreamEvent(
       {
         type: "todo_update",
         todos: [
@@ -545,7 +494,6 @@ describe("chatbotRepository stream events", () => {
         onTodoItemsUpdate,
       },
       "session-1",
-      vi.fn(),
     );
 
     expect(onTodoItemsUpdate).toHaveBeenCalledWith([
@@ -558,17 +506,7 @@ describe("chatbotRepository stream events", () => {
   it("deduplicates todo labels without filtering by localized text", () => {
     const onTodoItemsUpdate = vi.fn();
 
-    (chatbotRepository as unknown as {
-      _handleStreamEvent: (
-        event: { type: string; todos: Array<{ status: string; content: string }> },
-        currentMessage: Record<string, unknown>,
-        callbacks: {
-          onTodoItemsUpdate?: (items: unknown[] | null) => void;
-        },
-        resolvedSessionId: string,
-        setResolvedId: (id: string) => void,
-      ) => void;
-    })._handleStreamEvent(
+    handleStreamEvent(
       {
         type: "todo_update",
         todos: [
@@ -583,7 +521,6 @@ describe("chatbotRepository stream events", () => {
         onTodoItemsUpdate,
       },
       "session-1",
-      vi.fn(),
     );
 
     expect(onTodoItemsUpdate).toHaveBeenCalledWith([
@@ -602,22 +539,7 @@ describe("chatbotRepository stream events", () => {
     const onMessageUpdate = vi.fn();
     const currentMessage: Record<string, unknown> = {};
 
-    (chatbotRepository as unknown as {
-      _handleStreamEvent: (
-        event: {
-          type: string;
-          tool_name: string;
-          input_data: { todos: Array<{ status: string; content: string }> };
-        },
-        currentMessage: Record<string, unknown>,
-        callbacks: {
-          onTodoItemsUpdate?: (items: unknown[] | null) => void;
-          onMessageUpdate?: (message: Record<string, unknown>) => void;
-        },
-        resolvedSessionId: string,
-        setResolvedId: (id: string) => void,
-      ) => void;
-    })._handleStreamEvent(
+    handleStreamEvent(
       {
         type: "tool_call_started",
         tool_name: "write_todos",
@@ -635,7 +557,6 @@ describe("chatbotRepository stream events", () => {
         onMessageUpdate,
       },
       "session-1",
-      vi.fn(),
     );
 
     expect(onTodoItemsUpdate).toHaveBeenCalledWith([
@@ -651,18 +572,6 @@ describe("chatbotRepository stream events", () => {
     const onTodoItemsUpdate = vi.fn();
     const onMessageUpdate = vi.fn();
     const currentMessage = {};
-    const handleStreamEvent = (chatbotRepository as unknown as {
-      _handleStreamEvent: (
-        event: { type: string; content: string },
-        currentMessage: Record<string, unknown>,
-        callbacks: {
-          onTodoItemsUpdate?: (items: unknown[] | null) => void;
-          onMessageUpdate?: (message: Record<string, unknown>) => void;
-        },
-        resolvedSessionId: string,
-        setResolvedId: (id: string) => void,
-      ) => void;
-    })._handleStreamEvent;
 
     handleStreamEvent(
       {
@@ -672,7 +581,6 @@ describe("chatbotRepository stream events", () => {
       currentMessage,
       { onTodoItemsUpdate, onMessageUpdate },
       "session-1",
-      vi.fn(),
     );
     handleStreamEvent(
       {
@@ -682,7 +590,6 @@ describe("chatbotRepository stream events", () => {
       currentMessage,
       { onTodoItemsUpdate, onMessageUpdate },
       "session-1",
-      vi.fn(),
     );
 
     expect(onTodoItemsUpdate).toHaveBeenCalledWith([
@@ -698,18 +605,6 @@ describe("chatbotRepository stream events", () => {
     const onTodoItemsUpdate = vi.fn();
     const onMessageUpdate = vi.fn();
     const currentMessage = {};
-    const handleStreamEvent = (chatbotRepository as unknown as {
-      _handleStreamEvent: (
-        event: { type: string; content: string },
-        currentMessage: Record<string, unknown>,
-        callbacks: {
-          onTodoItemsUpdate?: (items: unknown[] | null) => void;
-          onMessageUpdate?: (message: Record<string, unknown>) => void;
-        },
-        resolvedSessionId: string,
-        setResolvedId: (id: string) => void,
-      ) => void;
-    })._handleStreamEvent;
 
     handleStreamEvent(
       {
@@ -720,7 +615,6 @@ describe("chatbotRepository stream events", () => {
       currentMessage,
       { onTodoItemsUpdate, onMessageUpdate },
       "session-1",
-      vi.fn(),
     );
 
     expect(onTodoItemsUpdate).toHaveBeenCalledWith([
@@ -736,24 +630,6 @@ describe("chatbotRepository stream events", () => {
     const onTodoItemsUpdate = vi.fn();
     const onMessageUpdate = vi.fn();
     const currentMessage: Record<string, unknown> = {};
-    const handleStreamEvent = (chatbotRepository as unknown as {
-      _handleStreamEvent: (
-        event: {
-          type: string;
-          tool_name?: string;
-          input_data?: { todos: Array<{ status: string; content: string }> };
-          result?: string;
-          is_error?: boolean;
-        },
-        currentMessage: Record<string, unknown>,
-        callbacks: {
-          onTodoItemsUpdate?: (items: unknown[] | null) => void;
-          onMessageUpdate?: (message: Record<string, unknown>) => void;
-        },
-        resolvedSessionId: string,
-        setResolvedId: (id: string) => void,
-      ) => void;
-    })._handleStreamEvent;
 
     handleStreamEvent(
       {
@@ -771,7 +647,6 @@ describe("chatbotRepository stream events", () => {
         onMessageUpdate,
       },
       "session-1",
-      vi.fn(),
     );
 
     handleStreamEvent(
@@ -787,7 +662,6 @@ describe("chatbotRepository stream events", () => {
         onMessageUpdate,
       },
       "session-1",
-      vi.fn(),
     );
 
     expect(onTodoItemsUpdate).toHaveBeenCalledWith([
@@ -803,15 +677,6 @@ describe("chatbotRepository stream events", () => {
   it("formats read_file tool calls reading SKILL.md as use skill", () => {
     const onMessageUpdate = vi.fn();
     const currentMessage: Record<string, unknown> = {};
-    const handleStreamEvent = (chatbotRepository as unknown as {
-      _handleStreamEvent: (
-        event: any,
-        currentMessage: Record<string, unknown>,
-        callbacks: { onMessageUpdate?: (message: Record<string, unknown>) => void },
-        resolvedSessionId: string,
-        setResolvedId: (id: string) => void,
-      ) => void;
-    })._handleStreamEvent;
 
     handleStreamEvent(
       {
@@ -823,7 +688,6 @@ describe("chatbotRepository stream events", () => {
       currentMessage,
       { onMessageUpdate },
       "session-1",
-      vi.fn(),
     );
 
     expect(currentMessage.toolName).toBe("__skill__:qjudge-mcp-tool-operator");
@@ -838,7 +702,6 @@ describe("chatbotRepository stream events", () => {
       currentMessage,
       { onMessageUpdate },
       "session-1",
-      vi.fn(),
     );
 
     expect(currentMessage.toolExecutions).toEqual([
@@ -853,15 +716,7 @@ describe("chatbotRepository stream events", () => {
   it("forwards tool call identity and input when a tool starts", () => {
     const onToolStarted = vi.fn();
 
-    (chatbotRepository as unknown as {
-      _handleStreamEvent: (
-        event: Record<string, unknown>,
-        currentMessage: Record<string, unknown>,
-        callbacks: { onToolStarted?: (tool: Record<string, unknown>) => void },
-        resolvedSessionId: string,
-        setResolvedId: (id: string) => void,
-      ) => void;
-    })._handleStreamEvent(
+    handleStreamEvent(
       {
         type: "tool_call_started",
         seq: 44,
@@ -872,7 +727,6 @@ describe("chatbotRepository stream events", () => {
       {},
       { onToolStarted },
       "session-1",
-      vi.fn(),
     );
 
     expect(onToolStarted).toHaveBeenCalledWith(
@@ -915,20 +769,7 @@ describe("chatbotRepository stream events", () => {
       isThinking: true,
     };
 
-    (chatbotRepository as unknown as {
-      _handleStreamEvent: (
-        event: { type: string; error_code?: string; message?: string },
-        currentMessage: Record<string, unknown>,
-        callbacks: {
-          onRunStatus?: (status: string) => void;
-          onMessageUpdate?: (message: Record<string, unknown>) => void;
-          onComplete?: (session: Record<string, unknown>) => void;
-          onError?: (error: string) => void;
-        },
-        resolvedSessionId: string,
-        setResolvedId: (id: string) => void,
-      ) => void;
-    })._handleStreamEvent(
+    handleStreamEvent(
       {
         type: "run_failed",
         error_code: "RUN_TIMEOUT",
@@ -948,7 +789,6 @@ describe("chatbotRepository stream events", () => {
         onError,
       },
       "session-1",
-      vi.fn(),
     );
 
     expect(onMessageUpdate).toHaveBeenCalledWith(
@@ -992,19 +832,7 @@ describe("chatbotRepository stream events", () => {
         updatedAt: new Date(),
       });
 
-    (chatbotRepository as unknown as {
-      _handleStreamEvent: (
-        event: { type: string; error_code?: string; message?: string },
-        currentMessage: Record<string, unknown>,
-        callbacks: {
-          onMessageUpdate?: (message: Record<string, unknown>) => void;
-          onComplete?: (session: Record<string, unknown>) => void;
-          onError?: (error: string) => void;
-        },
-        resolvedSessionId: string,
-        setResolvedId: (id: string) => void,
-      ) => void;
-    })._handleStreamEvent(
+    handleStreamEvent(
       {
         type: "run_failed",
         error_code: "RUN_FAILED",
@@ -1013,7 +841,6 @@ describe("chatbotRepository stream events", () => {
       {},
       { onMessageUpdate, onComplete, onError },
       "session-1",
-      vi.fn(),
     );
 
     expect(onMessageUpdate).toHaveBeenCalledWith(
@@ -1032,18 +859,7 @@ describe("chatbotRepository stream events", () => {
       .spyOn(chatbotRepository, "getSession")
       .mockRejectedValue(new Error("session unavailable"));
 
-    (chatbotRepository as unknown as {
-      _handleStreamEvent: (
-        event: { type: string; error_code?: string; message?: string },
-        currentMessage: Record<string, unknown>,
-        callbacks: {
-          onComplete?: (session: Record<string, unknown>) => void;
-          onError?: (error: string) => void;
-        },
-        resolvedSessionId: string,
-        setResolvedId: (id: string) => void,
-      ) => void;
-    })._handleStreamEvent(
+    handleStreamEvent(
       {
         type: "run_failed",
         error_code: "RUN_FAILED",
@@ -1052,7 +868,6 @@ describe("chatbotRepository stream events", () => {
       {},
       { onComplete, onError },
       "session-1",
-      vi.fn(),
     );
 
     await vi.waitFor(() =>
@@ -1071,20 +886,12 @@ describe("chatbotRepository stream events", () => {
 });
 
 describe("chatbotRepository subagent events", () => {
-  type Handler = (
-    event: Record<string, unknown>,
-    currentMessage: Record<string, unknown>,
-    callbacks: Record<string, ReturnType<typeof vi.fn>>,
-    resolvedSessionId: string,
-  ) => void;
   const handle = (
-    events: Record<string, unknown>[],
+    events: V2StreamEvent[],
     callbacks: Record<string, ReturnType<typeof vi.fn>> = {},
   ) => {
     const message: Record<string, unknown> = {};
-    const handler = (chatbotRepository as unknown as { _handleStreamEvent: Handler })
-      ._handleStreamEvent.bind(chatbotRepository);
-    for (const event of events) handler(event, message, callbacks, SESSION_ID);
+    for (const event of events) handleStreamEvent(event, message, callbacks, SESSION_ID);
     return message;
   };
 

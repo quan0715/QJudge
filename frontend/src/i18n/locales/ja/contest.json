@@ -1,4 +1,29 @@
 {
+  "projection": {
+    "exam": "試験タイマー",
+    "toCheckIn": "入室に切り替え",
+    "toCheckOut": "退室に切り替え",
+    "open": "試験を投影",
+    "stop": "投影を終了",
+    "stopped": "投影が終了しました",
+    "prev": "前の区画",
+    "next": "次の区画",
+    "pause": "一時停止",
+    "play": "再開",
+    "range": "{{first}}–{{last}} 行 · {{left}}–{{right}} 列",
+    "empty": "使用可能な座席がありません",
+    "stale": "更新できないため前回の座席表を表示しています。",
+    "rotate": "座席表を180°回転"
+  },
+  "rehearsal": {
+    "popup": "ポップアップを許可して、もう一度お試しください。",
+    "title": "受験の流れを体験",
+    "notice": "教員の試行 · 正式な受験記録は残りません",
+    "exit": "試行を終了",
+    "seat": "座席例",
+    "done": "試行が完了しました",
+    "scan": "試行 · 任意の6桁を入力できます。写真は送信されません。"
+  },
   "studentWorkspace": {
     "saveFailed": "保存できませんでした",
     "retry": "再試行",
@@ -123,6 +148,18 @@
     }
   },
   "seating": {
+    "exclusions": "座席割り当ての対象外を管理",
+    "exclude": "今回は割り当てない",
+    "excludeHint": "今回の座席割り当てから外す受験者を選択します。適用すると座席が空き、自動割り当ての対象外になります。受験資格には影響しません。",
+    "excluded": "対象外",
+    "assigned": "割り当て済み",
+    "pending": "未割り当て",
+    "excludedCount": "対象外 {{count}} 人",
+    "seatCount": "対象 {{count}} 人 · 割り当て済み {{assigned}} 人",
+    "restore": "対象に戻す",
+    "restoreName": "{{name}} を対象に戻す",
+    "applyExclusions": "適用",
+    "noSeatRequired": "今回は座席指定がありません。",
     "mySeat": "自分の座席",
     "coordinates": "{{row}} 行目・{{column}} 列目",
     "noAssignment": "座席は未指定です。試験監督に確認してください。",
@@ -305,6 +342,7 @@
       "attendanceHint": "受験前に教室の QR コードをスキャンして写真チェックインを行う必要があります。",
       "proctorHint": "全画面・マルチモニター・画面共有を確認し、画面離脱を記録します。",
       "webcamHint": "画面共有に加えて Web カメラ映像も確認・記録します。",
+      "rulesAdd": "試験ルールを追加",
       "rejoinHint": "オフにすると 1 回のみ入室できます。オンにすると再読み込み後も続行できます。",
       "scoreboardHint": "試験終了前に順位を公開します。本試験ではオフを推奨します。",
       "numberingHint": "大問内の小問を階層番号または通し番号のどちらで表示するか選びます。",
@@ -3028,12 +3066,6 @@
       "checkIn": "入室する",
       "checkOut": "退室する"
     },
-    "codingRecords": {
-      "count": "提出回数",
-      "problem": "問題",
-      "score": "得点／満点",
-      "status": "状態"
-    },
     "contestState": {
       "draft": "下書き",
       "ended": "終了",
@@ -3043,7 +3075,6 @@
     },
     "empty": {
       "noAnswerRecords": "回答記録はまだありません。",
-      "noQuestions": "問題データはまだありません。",
       "noScoreDistribution": "得点分布データはまだありません。"
     },
     "errors": {
@@ -3532,36 +3563,6 @@
       "student": "受験者",
       "solved": "正解",
       "score": "得点"
-    },
-    "report": {
-      "title": "解答状況",
-      "details": "詳細を見る",
-      "question": "第 {{label}} 問",
-      "points": "{{score}} / {{max}} 点",
-      "full": "満点",
-      "partial": "部分点",
-      "zero": "得点なし",
-      "answered": "解答済み",
-      "unanswered": "未解答",
-      "accepted": "正解",
-      "attempted": "不正解",
-      "classTitle": "クラスの成績",
-      "average": "クラス平均",
-      "you": "あなたの得点",
-      "aboveAverage": "平均より {{diff}} 点高い",
-      "belowAverage": "平均より {{diff}} 点低い",
-      "atAverage": "平均と同じ",
-      "distribution": "成績分布",
-      "people": "{{count}} 人",
-      "yourRange": "あなたの位置"
-    },
-    "handIn": {
-      "open_one": "未解答が {{count}} 問あります",
-      "open_other": "未解答が {{count}} 問あります",
-      "complete": "全 {{count}} 問に解答済み",
-      "marked": "{{count}} 問にマーク",
-      "note": "提出後は解答を変更できません。",
-      "noteSelect": "問題番号を押すとその問題に戻れます。提出後は解答を変更できません。"
     },
     "tour": {
       "helpLabel": "Help：操作ガイド",

@@ -1,13 +1,5 @@
 import React from "react";
 import { Tag } from "@carbon/react";
-import {
-  CheckmarkFilled,
-  CloseFilled,
-  Time,
-  Warning,
-  InProgress,
-  InformationFilled,
-} from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import { getStatusConfig, translateVerdict } from "@/core/config/status.config";
 import type {
@@ -50,65 +42,5 @@ export const SubmissionStatusBadge: React.FC<SubmissionStatusBadgeProps> = ({
     >
       {label}
     </Tag>
-  );
-};
-
-// =====================================================
-// SubmissionStatusIcon - Icon component
-// =====================================================
-
-export interface SubmissionStatusIconProps {
-  /** Submission status or test case result status */
-  status: SubmissionStatus | TestCaseStatus | string;
-  /** Icon size in pixels */
-  size?: number;
-  /** Additional CSS class */
-  className?: string;
-}
-
-const STATUS_ICON_CONFIG: Record<
-  string,
-  {
-    icon: React.ComponentType<{
-      size: number;
-      className?: string;
-      fill?: string;
-      style?: React.CSSProperties;
-    }>;
-    color: string;
-  }
-> = {
-  // Test case result statuses
-  passed: { icon: CheckmarkFilled, color: "var(--cds-support-success)" },
-  failed: { icon: CloseFilled, color: "var(--cds-support-error)" },
-  pending: { icon: Time, color: "var(--cds-text-secondary)" },
-  info: { icon: InformationFilled, color: "var(--cds-support-info)" },
-  // Submission statuses
-  AC: { icon: CheckmarkFilled, color: "var(--cds-support-success)" },
-  WA: { icon: CloseFilled, color: "var(--cds-support-error)" },
-  TLE: { icon: Time, color: "var(--cds-support-warning)" },
-  MLE: { icon: Warning, color: "var(--cds-support-warning)" },
-  RE: { icon: CloseFilled, color: "var(--cds-support-error)" },
-  CE: { icon: CloseFilled, color: "var(--cds-support-error)" },
-  KR: { icon: CloseFilled, color: "var(--cds-support-error)" },
-  SE: { icon: Warning, color: "var(--cds-support-error)" },
-  NS: { icon: Time, color: "var(--cds-text-secondary)" },
-  judging: { icon: InProgress, color: "var(--cds-support-info)" },
-};
-
-/**
- * Icon component for displaying submission status or test case result status.
- * Provides visual feedback with appropriate icons and colors.
- */
-export const SubmissionStatusIcon: React.FC<SubmissionStatusIconProps> = ({
-  status,
-  size = 16,
-  className,
-}) => {
-  const config = STATUS_ICON_CONFIG[status] || STATUS_ICON_CONFIG.pending;
-  const IconComponent = config.icon;
-
-  return (
-    <IconComponent size={size} className={className} style={{ color: config.color, fill: config.color }} />
   );
 };

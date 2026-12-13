@@ -349,7 +349,7 @@ it("leaves the appeal count off before results are released", async () => {
 it("opens the mock exam from the sidebar in a new tab", async () => {
   start(root + "/publish");
   const sidebar = await screen.findByRole("navigation", { name: "考試入口" });
-  const previewLink = within(sidebar).getByRole("link", { name: "模擬考試" });
+  const previewLink = within(sidebar).getByRole("link", { name: "體驗考試流程" });
   expect(previewLink).toHaveAttribute("href", "/classrooms/c/contest/e/exam-preview");
   expect(previewLink).toHaveAttribute("target", "_blank");
 });

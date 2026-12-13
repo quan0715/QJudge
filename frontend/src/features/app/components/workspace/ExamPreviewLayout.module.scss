@@ -1,0 +1,20 @@
+.frame {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100dvh;
+  color: var(--qj-text);
+  background: var(--qj-surface);
+}
+.note {
+  align-self: center;
+  padding-inline: var(--qj-space-4);
+  font-size: 14px;
+  color: var(--qj-text-secondary);
+}
+.content {
+  // Keep fixed-position entry screens inside the teacher trial bar.
+  contain: layout;
+  overflow: auto;
+  min-height: 0;
+  > main, > div:first-child { height: 100%; min-height: 100%; }
+}

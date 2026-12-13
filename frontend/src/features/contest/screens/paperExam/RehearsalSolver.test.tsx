@@ -1,15 +1,29 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ExamHandInProvider, useExamHandIn } from "../../components/workspace/ExamHandIn";
-vi.mock("@/shared/contexts/ToastContext", () => ({ useToast: () => ({showToast:vi.fn()}) }));
+const toast = { showToast: vi.fn() };
+vi.mock("@/shared/contexts/ToastContext", () => ({ useToast: () => toast }));
+vi.mock("@/features/auth/contexts/AuthContext", () => ({ useAuth: () => ({ user: { id: 1 } }) }));
+vi.mock("../../contexts/ContestContext", () => ({ useContest: () => ({ contest: mocks.contest }) }));
+vi.mock("../../hooks/useContestNavigationGuard", () => ({ useContestNavigationGuard: vi.fn() }));
+vi.mock("../../hooks/useCodingRuntimeNavigator", () => ({ useCodingRuntimeNavigator: vi.fn() }));
+vi.mock("@/features/problems/contexts/useJudgeQueue", () => ({
+  useJudgeProblemStatuses: () => ({}), useLatestSubmissionVerdicts: () => ({}),
+}));
+vi.mock("@/infrastructure/api/repositories/examAnswers.repository", () => ({
+  getMyExamAnswers: mocks.getMyExamAnswers, submitExamAnswer: mocks.submitExamAnswer,
+}));
 import type { ContestDetail, ExamQuestion } from "@/core/entities/contest.entity";
 import type { CodingProblemDetail } from "@/core/entities/problem.entity";
-import StudentExamDemoScreen from "./StudentExamDemoScreen";
+import ContestSolveScreen from "../ContestSolveScreen";
+import { ExamRehearsal } from "../../contexts/ExamRehearsal";
+import { rehearsalContest } from "../../domain/rehearsal";
 
 const mocks = vi.hoisted(() => ({
   submitExam:vi.fn(),endExam:vi.fn(),submitExamAnswer:vi.fn(),
-  getContest: vi.fn(),
+  contest: null as ContestDetail | null,
+  getMyExamAnswers: vi.fn(),
   getExamPaper: vi.fn(),
   getContestProblem: vi.fn(),
 }));
@@ -111,7 +125,10 @@ const renderScreen = () => render(
       <Routes>
         <Route
           path="/classrooms/:classroomId/contest/:contestId/exam-preview/solve"
-          element={<ExamHandInProvider fallback={null}><HeaderSlotHost /><StudentExamDemoScreen /></ExamHandInProvider>}
+          element={<ExamHandInProvider fallback={null}><HeaderSlotHost />
+            <ExamRehearsal.Provider value={{ home: "/exam-preview", attendance: null, recordAttendance: vi.fn() }}>
+              <ContestSolveScreen />
+            </ExamRehearsal.Provider></ExamHandInProvider>}
         />
         <Route
           path="/classrooms/:classroomId/contest/:contestId/exam-preview/submitted"
@@ -121,37 +138,34 @@ const renderScreen = () => render(
     </MemoryRouter>,
 );
 
-describe("StudentExamDemoScreen", () => {
+describe("teacher rehearsal uses the student solver", () => {
   afterEach(() => {
     vi.clearAllMocks();
   });
 
   it("preview coding hides submit", async () => {
-    mocks.getContest.mockResolvedValue(buildContest("coding"));
+    mocks.contest = rehearsalContest(buildContest("coding"), Date.now(), null);
     mocks.getExamPaper.mockResolvedValue({ questions: [], groups: [], sections: [], blocks: [] });
     mocks.getContestProblem.mockResolvedValue(codingProblem);
 
     renderScreen();
 
     expect(await screen.findByTestId("coding-editor-preview")).toHaveTextContent("test-only");
-    expect(screen.getByTestId("contest-problem-submissions")).toHaveAttribute(
-      "data-coding-problem-id",
-      codingProblem.id,
-    );
+    expect(screen.queryByTestId("contest-problem-submissions")).toBeNull();
   });
 
-  it("keeps the paper-exam preview for paper exams", async () => {
-    mocks.getContest.mockResolvedValue(buildContest("paper_exam"));
+  it("uses the standard empty paper message", async () => {
+    mocks.contest = rehearsalContest(buildContest("paper_exam"), Date.now(), null);
     mocks.getExamPaper.mockResolvedValue({ questions: [], groups: [], sections: [], blocks: [] });
     mocks.getContestProblem.mockResolvedValue(codingProblem);
 
     renderScreen();
 
-    expect(await screen.findByTestId("paper-exam-preview")).toBeInTheDocument();
+    expect(await screen.findByText("answering.noQuestions")).toBeVisible();
   });
 
   it("renders the shared stem and consecutive labels for an expanded question group", async () => {
-    mocks.getContest.mockResolvedValue({ ...buildContest("paper_exam"), problems: [] });
+    mocks.contest = rehearsalContest({ ...buildContest("paper_exam"), problems: [] }, Date.now(), null);
     const group = { id: "g", title: "Reading", sharedStemMarkdown: "Shared reading passage", expandQuestionNumbers: true, totalScore: 2 };
     const questions = ["a", "b"].map((id, order) => ({
       id, groupId: "g", expandQuestionNumbers: true, prompt: "Read and choose", questionType: "single_choice",
@@ -165,7 +179,7 @@ describe("StudentExamDemoScreen", () => {
   });
 
   it("preview hand-in never calls exam write APIs", async () => {
-    mocks.getContest.mockResolvedValue({ ...buildContest("paper_exam"), problems: [] });
+    mocks.contest = rehearsalContest({ ...buildContest("paper_exam"), problems: [] }, Date.now(), null);
     const questions = [
       {
         id: "q1",
@@ -188,13 +202,14 @@ describe("StudentExamDemoScreen", () => {
       fireEvent.click(screen.getByRole("button", { name:"確定交卷" }));
     });
 
-    for (const write of [mocks.submitExam,mocks.endExam,mocks.submitExamAnswer]) expect(write).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.getByTestId("where")).toBeVisible(), { timeout: 5000 });
+    for (const write of [mocks.getMyExamAnswers,mocks.submitExam,mocks.endExam,mocks.submitExamAnswer]) expect(write).not.toHaveBeenCalled();
     expect(screen.getByTestId("where")).toHaveTextContent(
       "/classrooms/classroom-1/contest/contest-1/exam-preview/submitted",
     );
   });
   it("preview paper header shows the preview marker", async () => {
-    mocks.getContest.mockResolvedValue({...buildContest("paper_exam"),problems:[]});
+    mocks.contest = rehearsalContest({...buildContest("paper_exam"),problems:[]}, Date.now(), null);
     mocks.getExamPaper.mockResolvedValue({questions:[{id:"q",order:0,prompt:"Question",questionType:"true_false",options:[],score:1}],sections:[]});
     renderScreen(); expect(await screen.findByText("預覽")).toBeVisible();
   });

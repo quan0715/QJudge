@@ -6,6 +6,7 @@ export interface SeatPlan {
   grid: SeatGrid;
   doors?: SeatDoors;
   version: number;
+  excludedUserIds?: string[];
 }
 
 /** Left and right as seen from a desk facing the board. */

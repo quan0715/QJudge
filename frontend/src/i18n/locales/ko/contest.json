@@ -1,4 +1,29 @@
 {
+  "projection": {
+    "exam": "시험 타이머",
+    "toCheckIn": "입실로 전환",
+    "toCheckOut": "퇴실로 전환",
+    "open": "시험 화면 투사",
+    "stop": "투사 종료",
+    "stopped": "투사 종료됨",
+    "prev": "이전 구역",
+    "next": "다음 구역",
+    "pause": "일시 정지",
+    "play": "재생",
+    "range": "{{first}}–{{last}}행 · {{left}}–{{right}}열",
+    "empty": "사용 가능한 좌석이 없습니다",
+    "stale": "갱신 실패로 이전 좌석표를 표시합니다.",
+    "rotate": "좌석표 180° 회전"
+  },
+  "rehearsal": {
+    "popup": "팝업을 허용하고 다시 시도하세요.",
+    "title": "학생 응시 과정 체험",
+    "notice": "교사용 체험 · 실제 응시 기록이 남지 않습니다",
+    "exit": "체험 종료",
+    "seat": "예시 좌석",
+    "done": "체험 완료",
+    "scan": "체험 · 임의의 여섯 자리 숫자를 입력하세요. 사진은 업로드되지 않습니다."
+  },
   "studentWorkspace": {
     "saveFailed": "저장 실패",
     "retry": "다시 시도",
@@ -123,6 +148,18 @@
     }
   },
   "seating": {
+    "exclusions": "좌석 배정 제외 명단 관리",
+    "exclude": "이번 시험 배정 제외",
+    "excludeHint": "이번 시험에서 좌석을 배정하지 않을 응시자를 선택하세요. 적용하면 기존 좌석이 비워지고 자동 배정에서 제외됩니다. 응시 자격은 유지됩니다.",
+    "excluded": "배정 제외",
+    "assigned": "배정 완료",
+    "pending": "배정 대기",
+    "excludedCount": "배정 제외 {{count}}명",
+    "seatCount": "대상 {{count}}명 · 배정 완료 {{assigned}}명",
+    "restore": "배정 복원",
+    "restoreName": "{{name}} 배정 복원",
+    "applyExclusions": "적용",
+    "noSeatRequired": "이번 시험은 지정 좌석이 없습니다.",
     "mySeat": "내 좌석",
     "coordinates": "{{row}}행 · {{column}}열",
     "noAssignment": "아직 좌석이 배정되지 않았습니다. 감독관에게 확인하세요.",
@@ -305,6 +342,7 @@
       "attendanceHint": "응시 전 강의실 QR 코드를 스캔하고 사진을 찍어 체크인해야 시작할 수 있습니다.",
       "proctorHint": "전체 화면·다중 모니터·화면 공유를 검사하며 창 이탈 시 경고가 기록됩니다.",
       "webcamHint": "화면 공유와 함께 전면 웹캠 화면도 확인 및 기록합니다.",
+      "rulesAdd": "응시 규칙 추가",
       "rejoinHint": "켜면 새로고침이나 기기 변경 후 이어서 응시할 수 있으며, 끄면 1회만 입장됩니다.",
       "scoreboardHint": "시험 종료 전 실시간 순위를 공개합니다. 정규 시험에서는 끄는 것을 권장합니다.",
       "numberingHint": "문항 그룹의 하위 문항을 계층 번호 또는 연속 번호 중 어떤 형태로 표시할지 선택합니다.",
@@ -3028,12 +3066,6 @@
       "checkIn": "입실하기",
       "checkOut": "퇴실하기"
     },
-    "codingRecords": {
-      "count": "제출 횟수",
-      "problem": "문제",
-      "score": "점수 / 만점",
-      "status": "상태"
-    },
     "contestState": {
       "draft": "초안",
       "ended": "종료됨",
@@ -3043,7 +3075,6 @@
     },
     "empty": {
       "noAnswerRecords": "아직 답안 기록이 없습니다.",
-      "noQuestions": "아직 문항 데이터가 없습니다.",
       "noScoreDistribution": "아직 점수 분포 데이터가 없습니다."
     },
     "errors": {
@@ -3532,36 +3563,6 @@
       "student": "학생",
       "solved": "정답",
       "score": "점수"
-    },
-    "report": {
-      "title": "답안 현황",
-      "details": "자세히 보기",
-      "question": "{{label}}번 문항",
-      "points": "{{score}} / {{max}}점",
-      "full": "만점",
-      "partial": "부분 점수",
-      "zero": "0점",
-      "answered": "답안 제출",
-      "unanswered": "미응답",
-      "accepted": "통과",
-      "attempted": "미통과",
-      "classTitle": "반 성적",
-      "average": "반 평균",
-      "you": "내 점수",
-      "aboveAverage": "평균보다 {{diff}}점 높음",
-      "belowAverage": "평균보다 {{diff}}점 낮음",
-      "atAverage": "평균과 같음",
-      "distribution": "성적 분포",
-      "people": "{{count}}명",
-      "yourRange": "내 위치"
-    },
-    "handIn": {
-      "open_one": "미응답 {{count}}문항",
-      "open_other": "미응답 {{count}}문항",
-      "complete": "{{count}}문항 모두 응답",
-      "marked": "{{count}}문항 표시됨",
-      "note": "제출 후에는 답안을 수정할 수 없습니다.",
-      "noteSelect": "문항 번호를 누르면 해당 문항으로 돌아갑니다. 제출 후에는 답안을 수정할 수 없습니다."
     },
     "tour": {
       "helpLabel": "Help: 사용 안내",

@@ -1,3 +1,4 @@
+import { useExamRehearsal } from "../../../contexts/ExamRehearsal";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -60,8 +61,10 @@ export function StudentExamHome({
   });
   const [proofOpen, setProofOpen] = useState(false);
   const status = resolveContestStudentStatus(contest, data.nowMs);
-  const base = "/classrooms/" + classroomId + "/contest/" + contest.id;
-  const action = resolveStudentPrimaryAction(contest, { participant: data.participant, nowMs: data.nowMs, onSolveRoute: false });
+  const rehearsal = useExamRehearsal();
+  const base = rehearsal?.home ?? "/classrooms/" + classroomId + "/contest/" + contest.id;
+  const action: StudentPrimaryAction = rehearsal && !contest.attendanceStatus?.canCheckIn
+    ? { kind: "start" } : resolveStudentPrimaryAction(contest, { participant: data.participant, nowMs: data.nowMs, onSolveRoute: false });
 
   const run = (next: StudentPrimaryAction) => {
     if (next.kind === "attendance") navigate(base + "/attendance/scan?purpose=" + next.purpose);
@@ -112,7 +115,7 @@ export function StudentExamHome({
             <scheduleAction.Icon size={16} aria-hidden="true" />
           </Button>
         )}
-        preparing={(status === "upcoming" || status === "running") && !data.hasAnswerRecord}
+        preparing={!!rehearsal || (status === "upcoming" || status === "running") && !data.hasAnswerRecord}
       />
       {announcements.length > 0 && (
         <StudentExamSection id="announcements" title={t("studentWorkspace.overview.sections.announcements", "公告")}>

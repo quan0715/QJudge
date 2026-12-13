@@ -72,9 +72,10 @@ class MySeatSerializer(serializers.Serializer):
 
 class MySeatResponseSerializer(serializers.Serializer):
     seat = MySeatSerializer(allow_null=True)
+    excluded = serializers.BooleanField(required=False)
 
 
-class SeatPlanSerializer(serializers.Serializer):
+class RoomSerializer(serializers.Serializer):
     doors = SeatDoorsSerializer(required=False)
     version = serializers.IntegerField(min_value=0)
     # null = half-width aisle, 0 = full-width floor, false = disabled desk, "" = free desk, other strings = roster IDs.
@@ -85,7 +86,14 @@ class SeatPlanSerializer(serializers.Serializer):
         )),
     )
 
-    def validate_grid(self, grid):
+
+class SeatPlanSerializer(RoomSerializer):
+    excluded_user_ids = serializers.ListField(
+        child=serializers.CharField(max_length=64), required=False,
+    )
+
+    def validate(self, attrs):
+        grid = attrs["grid"]
         if any(len(row) != len(grid[0]) for row in grid):
             raise serializers.ValidationError("Rows must have equal width.")
         assigned = [seat for row in grid for seat in row if seat]
@@ -94,7 +102,25 @@ class SeatPlanSerializer(serializers.Serializer):
         roster = {str(uid) for uid in roster_user_ids(self.context["contest"])}
         if not set(assigned) <= roster:
             raise serializers.ValidationError("An assigned student is no longer on the roster.")
-        return grid
+        previous = self.context["excluded_user_ids"]
+        excluded = attrs.get("excluded_user_ids", previous)
+        ids = set(excluded)
+        if len(ids) != len(excluded) or not ids <= roster | set(previous):
+            raise serializers.ValidationError({"excluded_user_ids": "Expected unique roster members."})
+        if ids.intersection(assigned):
+            raise serializers.ValidationError({"grid": "An excluded student cannot occupy a seat."})
+        # Dropping a member must not prevent the teacher from saving the rest of the room.
+        attrs["excluded_user_ids"] = [uid for uid in excluded if uid in roster]
+        return attrs
+
+
+def _plan_data(version, grid, doors, excluded):
+    result = {"version": version, "grid": grid}
+    if doors:
+        result["doors"] = doors
+    if excluded:
+        result["excluded_user_ids"] = excluded
+    return result
 
 
 class SeatingMixin:
@@ -111,19 +137,24 @@ class SeatingMixin:
             plan = ExamSeatPlan.objects.filter(contest=contest).first()
             version = plan.version if plan else 0
             doors = plan.doors if plan else {}
+            excluded = plan.excluded_user_ids if plan else []
             if request.method == "GET":
-                grid = _seat_grid(contest, plan)
-                return Response({"version": version, "grid": grid, **({"doors": doors} if doors else {})})
-            payload = SeatPlanSerializer(data=request.data, context={"contest": contest})
+                return Response(_plan_data(version, _seat_grid(contest, plan), doors, excluded))
+            payload = SeatPlanSerializer(
+                data=request.data, context={"contest": contest, "excluded_user_ids": excluded},
+            )
             payload.is_valid(raise_exception=True)
             if payload.validated_data["version"] != version:
                 return Response({"detail": "The seat plan has changed."}, status=409)
             grid = payload.validated_data["grid"]
             doors = payload.validated_data.get("doors", doors)
+            excluded = payload.validated_data["excluded_user_ids"]
             ExamSeatPlan.objects.update_or_create(
-                contest=contest, defaults={"grid": grid, "doors": doors, "version": version + 1},
+                contest=contest, defaults={
+                    "grid": grid, "doors": doors, "version": version + 1, "excluded_user_ids": excluded,
+                },
             )
-            return Response({"grid": grid, "version": version + 1, **({"doors": doors} if doors else {})})
+            return Response(_plan_data(version + 1, grid, doors, excluded))
 
     @extend_schema(responses=MySeatResponseSerializer)
     @action(detail=True, methods=["get"], url_path="my-seat")
@@ -144,6 +175,8 @@ class SeatingMixin:
         plan = ExamSeatPlan.objects.filter(contest=contest).first()
         seat = None
         uid = str(request.user.pk)
+        if plan and uid in plan.excluded_user_ids:
+            return Response({"seat": None, "excluded": True}, headers={"Cache-Control": "private, no-store"})
         if plan:
             for row, line in enumerate(plan.grid, start=1):
                 if uid in line:
@@ -156,7 +189,7 @@ class SeatingMixin:
                     break
         return Response({"seat": seat}, headers={"Cache-Control": "private, no-store"})
 
-    @extend_schema(responses=SeatPlanSerializer)
+    @extend_schema(responses=RoomSerializer)
     @action(detail=True, methods=["get"], url_path="seat-projection",
             permission_classes=[IsContestOwnerOrAdmin])
     def seat_projection(self, request, pk=None):

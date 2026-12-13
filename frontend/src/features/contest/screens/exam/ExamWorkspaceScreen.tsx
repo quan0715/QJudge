@@ -166,7 +166,26 @@ function Workspace({ contest, classroomId, section }: { contest: ContestDetail; 
   };
   const current = step as ExamStep;
   const Step = steps[current];
-  const previewPath = getClassroomContestDashboardPath(classroomId, contest.id) + "/exam-preview";
+  const previewPath = getExamPreviewPath(classroomId, contest.id);
+  function openSaved(path: string) {
+    if (!beforeLeave.current) {
+      window.open(path, "_blank", "noopener,noreferrer");
+      return;
+    }
+    // Reserve the tab within the click gesture. Never display an older plan on a failed save.
+    const tab = window.open("about:blank", "_blank");
+    if (!tab) {
+      showToast({ kind: "error", title: t("rehearsal.popup") });
+      return;
+    }
+    tab.opener = null;
+    void beforeLeave.current().then(() => tab.location.replace(path)).catch((error) => {
+      tab.close();
+      showToast({ kind: "error", title: error instanceof Error ? error.message : t("examWorkspace.saveFailed") });
+    });
+  }
+  const project = () => openSaved(getAttendanceProjectionPath(classroomId, contest.id));
+  const rehearse = () => openSaved(previewPath);
   const gradeWorkbench = step === "grade" && isGradeWorkbenchMode(params, contest.contestType);
   const proctorLive = step === "proctor" && isProctorLiveMode(params);
   const proctorEvents = step === "proctor" && !proctorLive && resolveProctorView(params) === "events";
@@ -178,9 +197,9 @@ function Workspace({ contest, classroomId, section }: { contest: ContestDetail; 
   return <ExamWorkspaceSlots.Provider value={{ actionHost, registerBeforeLeave, requestStep, openStudent: showStudent }}>
     <TeacherWorkspaceFrame>
       <AppShell
-        topBar={<ExamTopBar classroomId={classroomId} contest={contest} onExport={() => setExportOpen(true)} />}
+        topBar={<ExamTopBar contest={contest} onExport={() => setExportOpen(true)} />}
         sidebar={<ExamSidebar classroomId={classroomId} contest={contest} step={current} appeals={pendingAppeals} now={now}
-          previewPath={getExamPreviewPath(classroomId, contest.id)} requestStep={requestStep}
+          previewPath={previewPath} project={seating ? undefined : project} onRehearse={rehearse} requestStep={requestStep}
           view={subView} goTo={(path) => void goTo(path)} onExport={() => setExportOpen(true)} />}
         sidebarLabel={t("examWorkspace.overview.entries")}
         sidebarBrand={<TeacherBrand />}
@@ -220,8 +239,8 @@ function Workspace({ contest, classroomId, section }: { contest: ContestDetail; 
               {/* Keyed by step so each step fades in when the teacher moves between them. */}
               <div key={current} className={styles.stepView} data-step={step}>
                 {seating ? <SeatingWorkbench key={contest.id} contestId={contest.id} editing={step === "publish"}
-                  projectionPath={getAttendanceProjectionPath(classroomId, contest.id) + "?view=seating"} /> : <Step contestId={contest.id} contest={contest} onExport={() => setExportOpen(true)}
-                  onPreview={() => window.open(previewPath, "_blank", "noopener")}
+                  onProject={project} /> : <Step contestId={contest.id} contest={contest} onExport={() => setExportOpen(true)}
+                  onPreview={rehearse}
                   onOpenSettings={() => requestStep("publish")} />}
               </div>
             </Suspense>

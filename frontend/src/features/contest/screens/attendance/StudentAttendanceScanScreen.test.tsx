@@ -1,3 +1,4 @@
+import { ExamRehearsal } from "../../contexts/ExamRehearsal";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useEffect, useRef } from "react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
@@ -144,13 +145,15 @@ beforeAll(() => {
 
 // ---- Helpers ------------------------------------------------------------
 
-function renderScreen(initialUrl = "/classrooms/c1/contest/cid?purpose=check_in") {
+function renderScreen(initialUrl = "/classrooms/c1/contest/cid?purpose=check_in", record?: () => void) {
   return render(
     <MemoryRouter initialEntries={[initialUrl]}>
       <Routes>
         <Route
           path="/classrooms/:classroomId/contest/:contestId"
-          element={<StudentAttendanceScanScreen />}
+          element={<ExamRehearsal.Provider value={record ? {
+            home: "/trial", attendance: null, recordAttendance: record,
+          } : null}><StudentAttendanceScanScreen /></ExamRehearsal.Provider>}
         />
       </Routes>
     </MemoryRouter>,
@@ -207,6 +210,21 @@ describe("StudentAttendanceScanScreen happy path", () => {
   afterEach(() => {
     vi.clearAllMocks();
     vi.unstubAllGlobals();
+  });
+
+  it.each(["check_in", "check_out"])("uses the same scan and photo steps locally in a %s trial", async purpose => {
+    const record = vi.fn();
+    renderScreen("/classrooms/c1/contest/cid?purpose=" + purpose, record);
+    await waitFor(() => expect(capturedOnDetected).not.toBeNull());
+    await act(async () => { capturedOnDetected!("qj-att:v1:" + purpose + ":sample"); });
+    fireEvent.click(await screen.findByRole("button", { name: /拍攝現場照片/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "確認資訊" }));
+    fireEvent.click(await screen.findByRole("button", { name: "確認並上傳" }));
+    await waitFor(() => expect(record).toHaveBeenCalledWith(purpose));
+    for (const request of [mockValidateAttendanceCredential, mockCreateAttendanceEvent,
+      mockCreateEvidenceUploadIntent, mockConfirmEvidenceUpload, globalThis.fetch]) {
+      expect(request).not.toHaveBeenCalled();
+    }
   });
 
   it("walks scan → photo → confirm → done and triggers the upload pipeline", async () => {

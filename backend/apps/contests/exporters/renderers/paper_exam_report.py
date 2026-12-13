@@ -2,39 +2,32 @@
 Paper exam report renderer for individual student reports.
 Generates PDF reports with scores, question details, and TA feedback.
 """
-from io import BytesIO
+from functools import cached_property
 
 from django.template.loader import render_to_string
-from django.utils import timezone
 from django.utils.html import escape
 
-from .base import BaseRenderer
-from ..utils import read_export_css, render_pdf, inline_markdown, render_markdown
+from .base import BaseReportRenderer
+from ..utils import inline_markdown, render_markdown
 
 
-class PaperExamReportRenderer(BaseRenderer):
+class PaperExamReportRenderer(BaseReportRenderer):
     """
     Export individual student paper exam report to PDF.
     Includes score summary, per-question details with status indicators,
     answer comparisons, correct answers, and TA feedback.
     """
 
+    report_css = 'exports/paper-exam-report.css'
     OPTION_LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
 
     def __init__(self, contest, user, language='zh-TW', scale=1.0, include_grading=True, include_answer_key=True):
-        super().__init__(contest, language)
-        self.user = user
-        self.scale = max(0.5, min(2.0, scale))
-        self.include_grading = include_grading
+        super().__init__(contest, user, language, scale, include_grading)
         # Correct options, reference answers and explanations; staff copies only.
         self.include_answer_key = include_grading and include_answer_key
         self._questions_cache = None
         self._answers_cache = None
-        self._participant_cache = None
         self._scoring_context_cache = None
-
-    def export(self) -> BytesIO:
-        return render_pdf(self.render_html())
 
     def render_html(self) -> str:
         """Render the full HTML document for PDF conversion."""
@@ -43,17 +36,7 @@ class PaperExamReportRenderer(BaseRenderer):
         scoring_ctx = self._get_scoring_context(answers_map)
 
         context = {
-            'language': self.language,
-            'contest_name': inline_markdown(self.contest.name),
-            'student_name': self.user.username,
-            'download_time': timezone.localtime().strftime('%Y/%m/%d %H:%M'),
-            'report_title': self.get_label('personal_report'),
-            'labels': {
-                'student': self.get_label('student'),
-                'generated': self.get_label('generated'),
-            },
-            'base_css': read_export_css('exports/report-base.css', self.scale),
-            'report_css': self._get_report_css(),
+            **self._report_context(),
             'score_line': self._render_score_line(scoring_ctx) if self.include_grading else '',
             'overview_table': self._render_overview_table(questions, answers_map, scoring_ctx),
             'question_details': self._render_questions(questions, answers_map, scoring_ctx),
@@ -61,31 +44,21 @@ class PaperExamReportRenderer(BaseRenderer):
         return render_to_string('exports/paper_exam_report.html', context)
 
     # ----------------------------------------------------------------
-    # CSS helpers
-    # ----------------------------------------------------------------
-
-    def _get_report_css(self) -> str:
-        return read_export_css('exports/paper-exam-report.css', self.scale)
-
-    # ----------------------------------------------------------------
     # Data helpers
     # ----------------------------------------------------------------
 
-    def _get_participant(self):
-        if self._participant_cache is None:
-            from apps.contests.models import ContestParticipant
-            self._participant_cache = ContestParticipant.objects.get(
-                contest=self.contest, user=self.user
-            )
-        return self._participant_cache
+    @cached_property
+    def _participant(self):
+        from apps.contests.models import ContestParticipant
+        return ContestParticipant.objects.get(contest=self.contest, user=self.user)
 
     def _get_scoring_context(self, answers_map):
         """Compute and cache scoring context: breakdown, effective_max, has_redistribute, items_by_qid."""
         if self._scoring_context_cache is not None:
             return self._scoring_context_cache
         from apps.contests.services.exam_scoring import ExamScoringService
-        scoring = ExamScoringService(self.contest)
-        participant = self._get_participant()
+        scoring = ExamScoringService(self.contest, questions=self._get_questions())
+        participant = self._participant
         breakdown = scoring.get_participant_breakdown(participant, answers_map)
         effective_max = scoring.get_effective_max_scores()
         has_redistribute = any(q.is_redistribute for q in scoring.get_questions())
@@ -110,7 +83,7 @@ class PaperExamReportRenderer(BaseRenderer):
         """Return dict mapping question_id -> ExamAnswer."""
         if self._answers_cache is None:
             from apps.contests.models import ExamAnswer
-            participant = self._get_participant()
+            participant = self._participant
             answers = ExamAnswer.objects.filter(participant=participant).only(
                 'question_id', 'answer', 'score', 'is_correct', 'feedback',
             )

@@ -3,7 +3,6 @@ import { render, screen } from "@testing-library/react";
 import {
   PageTitle,
   SectionTitle,
-  TimeDisplay,
 } from "./index";
 
 describe("PageTitle", () => {
@@ -27,17 +26,5 @@ describe("SectionTitle", () => {
   it("respects as prop", () => {
     render(<SectionTitle as="h3">S</SectionTitle>);
     expect(screen.getByRole("heading", { level: 3 })).toBeInTheDocument();
-  });
-});
-
-describe("TimeDisplay", () => {
-  it("renders value", () => {
-    render(<TimeDisplay value="01:23:45" />);
-    expect(screen.getByText("01:23:45")).toBeInTheDocument();
-  });
-
-  it("renders optional label", () => {
-    render(<TimeDisplay value="01:23:45" label="剩餘時間" />);
-    expect(screen.getByText("剩餘時間")).toBeInTheDocument();
   });
 });

@@ -5,6 +5,7 @@ import {createRoot} from "react-dom/client";
 import {QueryClient, QueryClientProvider} from "@tanstack/react-query";
 import {MemoryRouter, Route, Routes, Link, useSearchParams} from "react-router-dom";
 import {Theme} from "@carbon/react";
+import { ThemeProvider } from "@/shared/ui/theme/ThemeContext";
 import {ContestAdminProvider, ContestProvider} from "@/features/contest/contexts";
 import AttendanceProjectionScreen from "@/features/contest/screens/admin/attendance/AttendanceProjectionScreen";
 import SeatingWorkbench from "@/features/contest/screens/exam/steps/seating/SeatingWorkbench";
@@ -13,7 +14,7 @@ import "@/styles/globals.scss";
 import "@/shared/ui/kit/tokens.scss";
 import "@/i18n";
 import i18n from "@/i18n";
-const contest = { id:"exam", name:"計算機概論期末考", seatingEnabled:true, attendanceCheckEnabled:true, status:"published" } as ContestDetail;
+const contest = { id:"exam", name:"計算機概論期末考", seatingEnabled:true, attendanceCheckEnabled:true, status:"published", startTime:"2099-01-02T00:00:00Z", endTime:"2099-01-02T01:30:00Z" } as ContestDetail;
 const qc = new QueryClient();
 function Demo() {
   const [actionHost,setHost] = useState<HTMLElement | null>(null);
@@ -37,7 +38,7 @@ function Demo() {
         <ExamWorkspaceSlots.Provider value={{actionHost,registerBeforeLeave:()=>()=>{},requestStep:()=>{}}}>
           <div style={{flex:1,minHeight:0}}>
             <ContestAdminProvider contestId="exam" loadOverviewMetrics={false}>
-              <SeatingWorkbench key={view} contestId="exam" editing={view==="editor"} projectionPath="?demo=projection&view=seating"/>
+              <SeatingWorkbench key={view} contestId="exam" editing={view==="editor"}/>
             </ContestAdminProvider>
           </div>
         </ExamWorkspaceSlots.Provider>
@@ -46,5 +47,5 @@ function Demo() {
   </Theme>;
 }
 i18n.changeLanguage("zh-TW").then(()=>createRoot(document.getElementById("root")!).render(
-  <QueryClientProvider client={qc}><MemoryRouter initialEntries={["/demo/exam/fixture"+location.search]}><Routes><Route path="/:classroomId/:contestId/:file" element={<Demo/>}/></Routes></MemoryRouter></QueryClientProvider>
+  <ThemeProvider><QueryClientProvider client={qc}><MemoryRouter initialEntries={["/demo/exam/fixture"+location.search]}><Routes><Route path="/:classroomId/:contestId/:file" element={<Demo/>}/></Routes></MemoryRouter></QueryClientProvider></ThemeProvider>
 ));

@@ -1,6 +1,7 @@
 import type {
   ChatMessage,
   ChatRun,
+  ChatSession,
   RunTodoInputItem,
   RunTodoItem,
   RunTodoStatus,
@@ -9,7 +10,19 @@ import type {
 import type {
   BackendMessage,
   BackendRun,
+  BackendSession,
+  BackendSessionListItem,
 } from "@/infrastructure/api/dto/chatbot.dto";
+
+export function convertBackendSession(data: BackendSession | BackendSessionListItem): ChatSession {
+  return {
+    id: data.session_id,
+    title: data.title,
+    messages: [],
+    createdAt: new Date(data.created_at),
+    updatedAt: new Date(data.updated_at),
+  };
+}
 
 export function formatDisplayToolName(toolName: string, inputData?: Record<string, unknown>): string {
   if (toolName === "read_file" && inputData && typeof inputData.file_path === "string") {

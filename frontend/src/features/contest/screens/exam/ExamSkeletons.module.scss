@@ -1,5 +1,4 @@
 @use "../../../../styles/arrange";
-@use "../../../../styles/workspace-skeleton" as skeleton;
 
 .page {
   box-sizing: border-box;
@@ -29,36 +28,6 @@
   height: 24px;
   background: var(--qj-border);
 }
-
-.sidebarSkeleton {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: var(--qj-space-4);
-  min-width: 0;
-  min-height: 0;
-}
-
-.coverSkeleton {
-  @include arrange.stack(10px);
-  padding: 2px 2px 4px;
-}
-
-.flushCtaSkeleton {
-  margin-top: 4px;
-  border-radius: 0;
-}
-
-@include skeleton.navigation;
-
-.toolsSkeleton {
-  display: flex;
-  flex-direction: column;
-  margin-top: auto;
-  border-top: 1px solid var(--qj-border);
-}
-
-@include skeleton.account(".toolRowSkeleton", var(--qj-space-3));
 
 .shellContent {
   display: flex;

@@ -13,6 +13,7 @@ import { DeskSymbol } from "../../../../components/SeatMap";
 import { FLAGGED_STATUS } from "@/features/contest/constants/statusTones";
 import { ProctorFilters, type StatusBucket } from "../proctor/ProctorFilters";
 import SeatWorkspace from "./SeatWorkspace";
+import SeatExclusions from "./SeatExclusions";
 import ClassroomGrid from "./ClassroomGrid";
 import ClassroomScene from "./ClassroomScene";
 import { roomState, roomTones } from "./roomState";
@@ -46,7 +47,7 @@ function DimensionInput({ label, value, disabled, onCommit }: {
     }} />;
 }
 
-export default function SeatingWorkbench({ contestId, editing, projectionPath }: { contestId: string; editing: boolean; projectionPath?: string }) {
+export default function SeatingWorkbench({ contestId, editing, onProject }: { contestId: string; editing: boolean; onProject?: () => void }) {
   const { t } = useTranslation("contest");
   const { participants, participantsLoaded, participantsStale } = useContestAdmin();
   const openStudent = useOpenStudent();
@@ -64,6 +65,7 @@ export default function SeatingWorkbench({ contestId, editing, projectionPath }:
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<SeatFilter>("all");
   const [fit, setFit] = useState(true);
+  const [managing, setManaging] = useState(false);
   const [busy, setBusy] = useState(false);
   const pending = useRef<Promise<void> | undefined>(undefined);
   const [selected, select] = useState([0, 0]);
@@ -107,7 +109,7 @@ export default function SeatingWorkbench({ contestId, editing, projectionPath }:
     if (!saved || !draft || draft === saved) return;
     setBusy(true);
     // Omitting doors preserves the server value, even when undo restored the default layout.
-    pending.current = saveSeatPlan(contestId, { grid: draft.grid, doors, version: saved.version })
+    pending.current = saveSeatPlan(contestId, { ...draft, doors, version: saved.version })
       .then(plan => { setSaved(plan); setDraft(plan); setError(""); })
       .catch((failure: { status?: number }) => {
         const key = failure.status === 409 ? "conflict" : "saveError";
@@ -119,14 +121,23 @@ export default function SeatingWorkbench({ contestId, editing, projectionPath }:
   useExamBeforeLeave(editing ? save : undefined);
 
   const byId = new Map(participants.map(p => [String(p.userId), p]));
-  const occupied = new Set(grid?.flat());
-  const waiting = [...byId.keys()].filter(id => !occupied.has(id));
+  const occupied = new Set(grid?.flat().filter((cell): cell is string => typeof cell === "string" && cell !== ""));
+  const excluded = new Set(draft?.excludedUserIds?.filter(id => byId.has(id)));
+  const waiting = [...byId.keys()].filter(id => !excluded.has(id) && !occupied.has(id));
   const ready = participantsLoaded && !participantsStale;
   const seatLabel = (r: number, c: number) => `${r + 1}-${c + 1}`;
   const changePlan = (next: SeatPlan) => {
     if (!draft) return;
     history.current = [...history.current.slice(-19), draft];
     setDraft(next);
+  };
+  const changeExclusions = (ids: Set<string>) => {
+    if (!draft || busy || !ready) return;
+    changePlan({
+      ...draft, excludedUserIds: [...ids],
+      grid: draft.grid.map(line => line.map(seat => seat && ids.has(seat) ? "" : seat)),
+    });
+    setManaging(false);
   };
   const changeGrid = (next: SeatGrid) => {
     if (draft && grid !== next) changePlan({ ...draft, grid: next });
@@ -198,13 +209,13 @@ export default function SeatingWorkbench({ contestId, editing, projectionPath }:
   });
   const matches = query || active ? new Set(results.map(p => String(p.userId))) : null;
   const move = (id: string, r: number, c: number) => {
-    if (!grid || busy || typeof grid[r][c] !== "string") return;
+    if (!grid || busy || excluded.has(id) || typeof grid[r][c] !== "string") return;
     changeGrid(moveStudent(grid, r, c, id));
     select([r, c]);
   };
   const zoomLabel = t(fit ? "seating.zoom" : "seating.fit");
-  const projection = !planning && projectionPath && <ToolbarSegment square title={t("seating.openProjection")} aria-label={t("seating.openProjection")}
-    onClick={() => window.open(projectionPath, "_blank", "noopener,noreferrer")}><Screen /></ToolbarSegment>;
+  const projection = onProject && <ToolbarSegment square title={t("projection.open")} aria-label={t("projection.open")}
+    disabled={busy} onClick={onProject}><Screen /></ToolbarSegment>;
   const current = grid?.[row]?.[col];
   const totals = { desks: 0, floor: 0, aisle: 0, blocked: 0 };
   if (grid) {
@@ -215,6 +226,7 @@ export default function SeatingWorkbench({ contestId, editing, projectionPath }:
       if (type !== "aisle") totals[type]++;
     }));
   }
+  const excludedList = editing || matches ? [...excluded].filter(id => !matches || matches.has(id)) : [];
   const waitingList = waiting.filter(id => !matches || matches.has(id));
 
   return <section className={styles.page}>
@@ -223,6 +235,7 @@ export default function SeatingWorkbench({ contestId, editing, projectionPath }:
     {!grid ? !error && <p role="status">{t("seating.loading")}</p> : <>
       <ExamHeaderActions>
         <div className={styles.tools} data-flush-edge="">
+          {planning && projection}
           {!planning && <>
             <ToolbarDivider />
             <ToolbarSearch label={t("seating.search")} value={search} onChange={setSearch} />
@@ -230,7 +243,7 @@ export default function SeatingWorkbench({ contestId, editing, projectionPath }:
               <ToolbarDivider />
               {projection}
               <ToolbarSegment aria-label={t("seating.auto")} title={t("seating.auto")} disabled={busy || !ready || !waiting.length || !grid.flat().includes("")}
-                onClick={() => changeGrid(fillVacancies(grid, [...byId.keys()]))}><Shuffle /><span>{t("seating.auto")}</span></ToolbarSegment>
+                onClick={() => changeGrid(fillVacancies(grid, waiting))}><Shuffle /><span>{t("seating.auto")}</span></ToolbarSegment>
             </>}
           </>}
           <div className={editing ? styles.editorActions : styles.monitorActions}>
@@ -238,7 +251,7 @@ export default function SeatingWorkbench({ contestId, editing, projectionPath }:
             <ToolbarSegment square aria-label={zoomLabel} title={zoomLabel} onClick={() => setFit(!fit)}>
               {fit ? <ZoomIn /> : <FitToScreen />}
             </ToolbarSegment>
-            <ToolbarSegment square aria-pressed={reverse} aria-label={t("seating.flip")} title={t("seating.flip")} onClick={() => setReverse(!reverse)}>
+            <ToolbarSegment square aria-pressed={reverse} aria-label={t("projection.rotate")} title={t("projection.rotate")} onClick={() => setReverse(!reverse)}>
               <Rotate />
             </ToolbarSegment>
             {!editing && projection}
@@ -265,7 +278,7 @@ export default function SeatingWorkbench({ contestId, editing, projectionPath }:
           {!planning && <ClassroomScene grid={grid} roster={byId} selected={[row, col]} editing={editing} fit={fit}
             busy={busy} onPick={pick} reverse={reverse} matches={matches} onMove={move} />}
         </ClassroomGrid>
-        {(editing || matches?.size === 0 || (participantsLoaded && waitingList.length > 0)) && <aside className={styles.panel}>
+        {(editing || matches?.size === 0 || (participantsLoaded && (waitingList.length > 0 || excludedList.length > 0))) && <aside className={styles.panel}>
           {editing && <div className={styles.editor}>
             <Tabs<Mode> size="sm" label={t("seating.title")} current={mode} onSelect={setMode}
               tabs={[{ key: "layout", label: t("seating.layout") }, { key: "assign", label: t("seating.assign") }]}>
@@ -306,16 +319,44 @@ export default function SeatingWorkbench({ contestId, editing, projectionPath }:
               </> : typeof current === "string" ? <div className={styles.fields}>
                 <Select label={t("seating.position", { seat: seatLabel(row, col) })} disabled={busy} value={current}
                   options={[{ value: "", label: t("seating.empty") },
-                    ...participants.filter(p => !matches || matches.has(String(p.userId)) || String(p.userId) === current)
+                    ...participants.filter(p => !excluded.has(String(p.userId)) &&
+                      (!matches || matches.has(String(p.userId)) || String(p.userId) === current))
                       .map(p => ({ value: String(p.userId), label: getParticipantDisplayName(p) }))]}
                   onChange={value => {
                     if (value) move(value, row, col);
                     else changeGrid(assignSeat(grid, row, col, ""));
                   }} />
+                {current && byId.has(current) && <Button size="sm" kind="secondary" disabled={busy || !ready}
+                  onClick={() => changeExclusions(new Set(excluded).add(current))}>
+                  {t("seating.exclude")}
+                </Button>}
               </div> : <p>{t("seating.noSeats")}</p>}
             </Tabs>
           </div>}
+          {editing && !planning && participantsLoaded && <div className={styles.rosterTools}>
+            <div>{t("seating.seatCount", { count: byId.size - excluded.size, assigned: byId.size - excluded.size - waiting.length })}</div>
+            <Button size="sm" kind="text" aria-haspopup="dialog" disabled={busy || !ready}
+              onClick={() => setManaging(true)}>{t("seating.exclusions")}</Button>
+            {managing && <SeatExclusions participants={participants} excluded={excluded} occupied={occupied}
+              disabled={busy || !ready} onClose={() => setManaging(false)} onApply={changeExclusions} />}
+          </div>}
           {matches?.size === 0 && <p role="status">{t("seating.noMatch")}</p>}
+          {!planning && participantsLoaded && excludedList.length > 0 && <>
+            <PanelBar><PanelBarTitle>{t("seating.excludedCount", { count: excludedList.length })}</PanelBarTitle></PanelBar>
+            <div className={styles.counts}>
+              {excludedList.map(id => {
+                const name = getParticipantDisplayName(byId.get(id)!);
+                if (!editing) return <Button key={id} kind="ghost" onClick={() => openStudent?.(id)}>{name}</Button>;
+                return <div className={styles.restore} key={id}>
+                  <span>{name}</span>
+                  <Button kind="text" size="sm" disabled={busy || !ready} aria-label={t("seating.restoreName", { name })}
+                    onClick={() => changeExclusions(new Set([...excluded].filter(uid => uid !== id)))}>
+                    {t("seating.restore")}
+                  </Button>
+                </div>;
+              })}
+            </div>
+          </>}
           {!planning && participantsLoaded && waitingList.length > 0 && <>
             <PanelBar><PanelBarTitle>{t("seating.waiting", { count: waitingList.length })}</PanelBarTitle></PanelBar>
             <div className={styles.counts}>

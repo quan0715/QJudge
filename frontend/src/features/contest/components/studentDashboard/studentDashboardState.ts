@@ -5,10 +5,17 @@ import type {
 } from "@/core/entities/contest.entity";
 import type { ContestProblemSummary } from "@/core/entities/contest.entity";
 import { getContestState } from "@/core/entities/contest.entity";
-import type { ExamResultTileState } from "../exam/ExamAnswerTiles";
-
 import { candidateEnd } from "../../domain/individualTiming";
 import { studentScoreReady } from "../../domain/studentExamStatus";
+
+type ExamResultTileState =
+  | "full"
+  | "partial"
+  | "zero"
+  | "answered"
+  | "unanswered"
+  | "accepted"
+  | "attempted";
 
 export type StudentContestPhase = "before" | "during" | "after";
 

@@ -5,6 +5,9 @@ export type AppShellDrawerContextValue = {
   open: boolean;
   hasDrawer: boolean;
   drawerId: string;
+  hasSecondary: boolean;
+  /** Attach the workbench list here to offer a second level in a mobile drawer. */
+  setSecondaryHost: (element: HTMLDivElement | null) => void;
   menuRef: RefObject<HTMLButtonElement | null>;
   openDrawer: () => void;
   close: () => void;
@@ -15,6 +18,8 @@ export const AppShellDrawerContext = createContext<AppShellDrawerContextValue>({
   open: false,
   hasDrawer: false,
   drawerId: "",
+  hasSecondary: false,
+  setSecondaryHost: () => {},
   menuRef: { current: null },
   openDrawer: () => {},
   close: () => {},

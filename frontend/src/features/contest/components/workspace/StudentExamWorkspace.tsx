@@ -21,7 +21,7 @@ import {
 import { exitFullscreen, isFullscreen } from "@/infrastructure/browser/fullscreen";
 import { useContest } from "../../contexts/ContestContext";
 import { useContestRuntimeNavigator } from "../../contexts/useContestRuntimeNavigator";
-import { getExamReceiptPath, getClassroomContestAdminPath } from "../../domain/contestRoutePolicy";
+import { getExamPreviewReceiptPath, getExamReceiptPath, getClassroomContestAdminPath } from "../../domain/contestRoutePolicy";
 import { isContestParticipant } from "../../domain/contestRuntimePolicy";
 import type { StudentPrimaryAction } from "../studentDashboard/studentDashboardState";
 import { ExamClock, StudentExamAction, StudentExamSidebar, StudentExamTool } from "./StudentExamSidebar";
@@ -125,7 +125,7 @@ export function StudentExamWorkspace({ children, preview = false }: { children: 
   const sidebarProps = { contest, preview, onSolveRoute, canLeave, onLeave, onPrimary };
 
   const fallback: ExamHandInHandler | null =
-    !preview && contest.contestType === "coding" && contest.examStatus === "in_progress" && actions?.onEndExam
+    contest.contestType === "coding" && contest.examStatus === "in_progress" && (preview || actions?.onEndExam)
       ? {
           items: () =>
             (navigator?.items ?? []).flatMap((item) => {
@@ -137,8 +137,8 @@ export function StudentExamWorkspace({ children, preview = false }: { children: 
             const index = navigator?.items.findIndex((item) => item.data.id === id);
             if (index != null && index >= 0) navigator?.onSelect(index);
           },
-          submit: () => actions.onEndExam!(true),
-          receiptPath: getExamReceiptPath(classroomId, contestId),
+          submit: () => preview ? Promise.resolve(true) : actions!.onEndExam!(true),
+          receiptPath: (preview ? getExamPreviewReceiptPath : getExamReceiptPath)(classroomId, contestId),
         }
       : null;
 

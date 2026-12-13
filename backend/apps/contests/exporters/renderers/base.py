@@ -2,10 +2,14 @@
 Base renderer class for contest exporters.
 """
 from abc import ABC, abstractmethod
+from io import BytesIO
 from typing import Any
+
+from django.utils import timezone
 
 from ..data_service import ContestDataService
 from ..locales import get_labels, is_chinese
+from ..utils import inline_markdown, read_export_css, render_pdf
 
 
 class BaseRenderer(ABC):
@@ -68,3 +72,40 @@ class BaseRenderer(ABC):
             Exported data (format depends on renderer type)
         """
         pass
+
+
+class BaseReportRenderer(BaseRenderer):
+    """Shared page header and PDF conversion for individual reports."""
+
+    report_css: str
+
+    def __init__(self, contest, user, language='zh-TW', scale=1.0, include_grading=True):
+        super().__init__(contest, language)
+        self.user = user
+        self.scale = max(0.5, min(2.0, scale))
+        self.include_grading = include_grading
+
+    def _get_report_css(self) -> str:
+        return read_export_css(self.report_css, self.scale)
+
+    def _report_context(self) -> dict:
+        return {
+            'language': self.language,
+            'contest_name': inline_markdown(self.contest.name),
+            'student_name': self.user.username,
+            'download_time': timezone.localtime().strftime('%Y/%m/%d %H:%M'),
+            'report_title': self.get_label('personal_report'),
+            'labels': {
+                'student': self.get_label('student'),
+                'generated': self.get_label('generated'),
+            },
+            'base_css': read_export_css('exports/report-base.css', self.scale),
+            'report_css': self._get_report_css(),
+        }
+
+    @abstractmethod
+    def render_html(self) -> str:
+        """Add report-specific sections to the shared context."""
+
+    def export(self) -> BytesIO:
+        return render_pdf(self.render_html())

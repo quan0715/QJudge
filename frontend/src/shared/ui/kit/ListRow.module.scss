@@ -1,39 +1,15 @@
-@use "../../../styles/focus";
+@use "../../../styles/list-row";
 
 .row {
-  display: flex;
-  align-items: center;
-  width: 100%;
-  gap: 16px;
-  box-sizing: border-box;
-  min-height: 60px;
-  padding: 12px 16px;
-  border: 0;
-  border-radius: 0;
-  background: var(--qj-surface);
-  color: var(--qj-text);
-  text-align: start;
-  font-family: inherit;
-  cursor: pointer;
+  @include list-row.button {
+    &[data-highlight] {
+      background: var(--qj-surface-muted);
+    }
 
-  & + & {
-    border-top: 1px solid var(--qj-border);
+    &[data-interactive-trailing] {
+      cursor: default;
+    }
   }
-
-  /* A running row is a band of light fill, not a card: same edges and rhythm as the rows around it. */
-  &[data-highlight] {
-    background: var(--qj-surface-muted);
-  }
-
-  &[data-interactive-trailing] {
-    cursor: default;
-  }
-
-  &:hover {
-    background: var(--qj-surface-hover);
-  }
-
-  @include focus.ring(-2px);
 }
 
 .mainButton {
@@ -99,17 +75,11 @@
 }
 
 .title {
-  color: var(--qj-text);
-  font-size: 15px;
-  line-height: 22px;
-  font-weight: 600;
+  @include list-row.title;
 }
 
 .trailing {
-  display: inline-flex;
-  align-items: center;
-  flex: none;
-  gap: 8px;
+  @include list-row.trailing;
 }
 
 .chevron {
@@ -133,5 +103,16 @@
 
   .date {
     flex: 0 0 42px;
+  }
+
+  /* A row's state and action shrink to their icons, so the title keeps the width; the words stay for assistive tech. */
+  .trailing [data-status-label],
+  .trailing [data-action-label] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }

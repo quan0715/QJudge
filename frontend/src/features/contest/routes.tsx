@@ -11,7 +11,6 @@ const ContestSolveScreen = lazy(() => import("./screens/ContestSolveScreen"));
 const ExamWorkspaceScreen = lazy(() => import("./screens/exam/ExamWorkspaceScreen"));
 const AttendanceProjectionScreen = lazy(() => import("./screens/admin/attendance/AttendanceProjectionScreen"));
 const StudentAttendanceScanScreen = lazy(() => import("./screens/attendance/StudentAttendanceScanScreen"));
-const StudentExamDemoScreen = lazy(() => import("./screens/examDemo/StudentExamDemoScreen"));
 const ExamWelcomeScreen = lazy(() => import("./screens/precheck/ExamWelcomeScreen"));
 const ExamReceiptScreen = lazy(() => import("./screens/precheck/ExamReceiptScreen"));
 const ExamPrecheckScreen = lazy(() => import("./screens/precheck/ExamPrecheckScreen"));
@@ -92,7 +91,7 @@ export const classroomContestAttendanceProjectionRoute = (
   <Route
     path="/classrooms/:classroomId/contest/:contestId/admin/attendance/projection"
     element={
-      <ContestProvider>
+      <ContestProvider enableLiveMonitoring={false} enableRuntimePolling={false}>
         <RouteLoadingBoundary>
           <AttendanceProjectionScreen />
         </RouteLoadingBoundary>
@@ -116,48 +115,14 @@ export const classroomContestAttendanceScanRoute = (
  * Classroom Exam Preview — 完整學生應試流程預覽（不寫入作答與考試狀態）
  */
 export const classroomExamPreviewRoutes = (
-  <>
-    <Route
-      path="/classrooms/:classroomId/contest/:contestId/exam-preview"
-      element={
-        <ContestProvider enableLiveMonitoring={false} enableRuntimePolling={false}>
-          <RouteLoadingBoundary>
-            <ExamWelcomeScreen preview />
-          </RouteLoadingBoundary>
-        </ContestProvider>
-      }
-    />
-    <Route
-      path="/classrooms/:classroomId/contest/:contestId/exam-preview/precheck"
-      element={
-        <ContestProvider enableLiveMonitoring={false} enableRuntimePolling={false}>
-          <RouteLoadingBoundary>
-            <ExamPrecheckScreen preview />
-          </RouteLoadingBoundary>
-        </ContestProvider>
-      }
-    />
-    <Route element={<ExamPreviewLayout />}>
-      <Route
-        path="/classrooms/:classroomId/contest/:contestId/exam-preview/solve"
-        element={
-          <RouteLoadingBoundary>
-            <StudentExamDemoScreen />
-          </RouteLoadingBoundary>
-        }
-      />
-    </Route>
-    <Route
-      path="/classrooms/:classroomId/contest/:contestId/exam-preview/submitted"
-      element={
-        <ContestProvider enableLiveMonitoring={false} enableRuntimePolling={false}>
-          <RouteLoadingBoundary>
-            <ExamReceiptScreen preview />
-          </RouteLoadingBoundary>
-        </ContestProvider>
-      }
-    />
-  </>
+  <Route path="/classrooms/:classroomId/contest/:contestId/exam-preview" element={<ExamPreviewLayout />}>
+    <Route index element={<RouteLoadingBoundary><ContestDashboardScreen /></RouteLoadingBoundary>} />
+    <Route path="attendance/scan" element={<RouteLoadingBoundary><StudentAttendanceScanScreen /></RouteLoadingBoundary>} />
+    <Route path="welcome" element={<RouteLoadingBoundary><ExamWelcomeScreen preview /></RouteLoadingBoundary>} />
+    <Route path="precheck" element={<RouteLoadingBoundary><ExamPrecheckScreen preview /></RouteLoadingBoundary>} />
+    <Route path="solve" element={<RouteLoadingBoundary><ContestSolveScreen /></RouteLoadingBoundary>} />
+    <Route path="submitted" element={<RouteLoadingBoundary><ExamReceiptScreen preview /></RouteLoadingBoundary>} />
+  </Route>
 );
 
 /**

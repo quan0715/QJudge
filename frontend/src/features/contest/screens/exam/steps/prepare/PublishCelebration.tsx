@@ -38,7 +38,7 @@ export function PublishCelebration({ start, previewHref, onDone }: PublishCelebr
         <div className={styles.actions}>
           {previewHref && (
             <a className={styles.action} href={previewHref} target="_blank" rel="noopener">
-              {t("examWorkspace.prepare.studentPreview", "學生預覽")}
+              {t("rehearsal.title", "體驗考試流程")}
               <Launch size={14} aria-hidden="true" />
             </a>
           )}

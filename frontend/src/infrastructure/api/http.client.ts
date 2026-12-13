@@ -63,21 +63,6 @@ const ensureDeviceId = (): string => {
 /** Shared browser device identity for the HTTP and durable integrity protocols. */
 export const getDeviceId = (): string => ensureDeviceId();
 
-const redirectToLogin = () => {
-  if (typeof window === "undefined") return;
-  const path = window.location.pathname;
-  // Skip redirect for pages that handle their own auth flow
-  if (
-    path.startsWith("/login") ||
-    path.startsWith("/register") ||
-    path.startsWith("/auth/") ||
-    path.startsWith("/invite")
-  ) {
-    return;
-  }
-  window.location.href = "/login";
-};
-
 const isAuthFlowPath = (): boolean => {
   if (typeof window === "undefined") return false;
   const path = window.location.pathname;
@@ -101,10 +86,9 @@ const shouldAttemptTokenRefresh = (endpoint: string): boolean => {
 };
 
 const handleUnauthorized = (): void => {
-  if (!isAuthFlowPath()) {
-    clearAuthStorage();
-  }
-  redirectToLogin();
+  if (isAuthFlowPath()) return;
+  clearAuthStorage();
+  if (typeof window !== "undefined") window.location.href = "/login";
 };
 
 /**
@@ -117,23 +101,6 @@ const dispatchServerError = (statusCode: number, message?: string) => {
       detail: { statusCode, message },
     })
   );
-};
-
-const shouldDispatchServerError = (): boolean => {
-  return true;
-};
-
-/**
- * Handle server errors (5xx) - dispatch event for global handling
- */
-const handleServerError = (response: Response): boolean => {
-  if (response.status >= 500 && response.status < 600) {
-    if (shouldDispatchServerError()) {
-      dispatchServerError(response.status, `伺服器錯誤 (${response.status})`);
-    }
-    return true;
-  }
-  return false;
 };
 
 const readJson = async (response: Response): Promise<any> => {
@@ -217,51 +184,27 @@ const refreshAuthSession = async (): Promise<boolean> => {
   return refreshPromise;
 };
 
+async function checkedResponse(request: Promise<Response>, fallback: string) {
+  const response = await request;
+  if (response.ok) return response;
+  const data = await readJson(response);
+  const { status } = response;
+  throw Object.assign(new Error(getErrorMessage(data, fallback)), {
+    status,
+    response: { status, data },
+  });
+}
+
 export const requestJson = async <T>(
   request: Promise<Response>,
   fallbackError = "Request failed"
-): Promise<T> => {
-  const response = await request;
-  if (!response.ok) {
-    const errorData = await readJson(response);
-    const error = new Error(getErrorMessage(errorData, fallbackError)) as Error & {
-      status?: number;
-      response?: {
-        status: number;
-        data: any;
-      };
-    };
-    error.status = response.status;
-    error.response = {
-      status: response.status,
-      data: errorData,
-    };
-    throw error;
-  }
-  return (await readJson(response)) as T;
-};
+): Promise<T> => readJson(await checkedResponse(request, fallbackError));
 
 export const ensureOk = async (
   request: Promise<Response>,
   fallbackError = "Request failed"
 ): Promise<void> => {
-  const response = await request;
-  if (!response.ok) {
-    const errorData = await readJson(response);
-    const error = new Error(getErrorMessage(errorData, fallbackError)) as Error & {
-      status?: number;
-      response?: {
-        status: number;
-        data: any;
-      };
-    };
-    error.status = response.status;
-    error.response = {
-      status: response.status,
-      data: errorData,
-    };
-    throw error;
-  }
+  await checkedResponse(request, fallbackError);
 };
 
 /**
@@ -287,41 +230,30 @@ const customFetch = async (endpoint: string, init: HttpClientRequestInit = {}) =
     throw new Error("Unauthorized");
   }
 
-  // Handle server errors (5xx) - dispatch event but don't throw
-  // This allows components to still handle the error if needed
-  if (!init.suppressGlobalError && handleServerError(response)) {
-    // Don't throw - let calling code decide how to handle
+  if (!init.suppressGlobalError && response.status >= 500 && response.status < 600) {
+    dispatchServerError(response.status, `伺服器錯誤 (${response.status})`);
   }
 
   return response;
 };
+
+const jsonRequest = (method: "POST" | "PUT" | "PATCH") =>
+  (url: string, body?: unknown, init?: HttpClientRequestInit) =>
+    customFetch(url, {
+      ...init,
+      method,
+      body: JSON.stringify(body),
+      headers: { ...init?.headers, "Content-Type": "application/json" },
+    });
 
 export const httpClient = {
   request: customFetch,
   requestOnce: performSingleFetch,
   get: (url: string, init?: HttpClientRequestInit) =>
     customFetch(url, { ...init, method: "GET" }),
-  post: (url: string, body?: any, init?: HttpClientRequestInit) =>
-    customFetch(url, {
-      ...init,
-      method: "POST",
-      body: JSON.stringify(body),
-      headers: { ...init?.headers, "Content-Type": "application/json" },
-    }),
-  put: (url: string, body?: any, init?: HttpClientRequestInit) =>
-    customFetch(url, {
-      ...init,
-      method: "PUT",
-      body: JSON.stringify(body),
-      headers: { ...init?.headers, "Content-Type": "application/json" },
-    }),
-  patch: (url: string, body?: any, init?: HttpClientRequestInit) =>
-    customFetch(url, {
-      ...init,
-      method: "PATCH",
-      body: JSON.stringify(body),
-      headers: { ...init?.headers, "Content-Type": "application/json" },
-    }),
+  post: jsonRequest("POST"),
+  put: jsonRequest("PUT"),
+  patch: jsonRequest("PATCH"),
   delete: (url: string, init?: HttpClientRequestInit) =>
     customFetch(url, { ...init, method: "DELETE" }),
 };

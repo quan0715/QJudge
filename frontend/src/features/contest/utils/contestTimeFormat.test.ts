@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 
 import {
   formatContestClockTime,
-  formatContestCompactDuration,
   formatContestCountdownDuration,
   formatContestMonthDay,
   parseContestDate,
@@ -21,12 +20,6 @@ describe("contestTimeFormat", () => {
     expect(formatContestCountdownDuration(0)).toBe("00:00:00");
     expect(formatContestCountdownDuration(3_723_000)).toBe("01:02:03");
     expect(formatContestCountdownDuration(-1)).toBe("00:00:00");
-  });
-
-  it("formats compact duration labels", () => {
-    expect(formatContestCompactDuration(62_000)).toBe("1m 2s");
-    expect(formatContestCompactDuration(3_723_000)).toBe("1h 2m 3s");
-    expect(formatContestCompactDuration(90_061_000)).toBe("1d 1h 1m");
   });
 
   it("uses fallbacks for invalid clock and month-day values", () => {

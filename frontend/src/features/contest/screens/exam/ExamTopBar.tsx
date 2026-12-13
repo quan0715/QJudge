@@ -12,6 +12,7 @@ import { getClassroom } from "@/infrastructure/api/repositories/classroom.reposi
 import { usePublishPageContext } from "@/shared/contexts/PageContextProvider";
 import {
   FlushToolbar,
+  Tabs,
   ToolbarDivider,
   ToolbarSegment,
   ToolbarSpacer,
@@ -56,7 +57,8 @@ export function ExamMobileNav({
   onExport,
 }: Props) {
   const { t } = useTranslation("contest");
-  const { close } = useAppShellDrawer();
+  const { close, hasSecondary, setSecondaryHost } = useAppShellDrawer();
+  const [level, setLevel] = useState<"steps" | "questions">("questions");
   const { participants } = useContestAdmin();
   const [fallbackNow] = useState(() => Date.now());
   const now = nowProp ?? fallbackNow;
@@ -102,18 +104,12 @@ export function ExamMobileNav({
   const backLabel = classroom?.name ?? t("examWorkspace.sidebar.backToClassroom", "返回教室");
   const previewPath = getExamPreviewPath(classroomId, contest.id);
   const exportLabel = t("adminLayout.header.exportFiles", "匯出檔案");
-  const mockLabel = t("examWorkspace.sidebar.mockExam");
+  const mockLabel = t("rehearsal.title", "體驗考試流程");
   const QuickIcon = quickAction.icon;
 
-  return (
-    <nav className={mobileStyles.drawerNav} aria-label={t("examWorkspace.navigation")}>
-      <div className={mobileStyles.drawerHead}>
-        <TeacherBrand />
-        <button type="button" className={mobileStyles.closeBtn} aria-label="關閉選單" onClick={close}>
-          <Close size={16} aria-hidden="true" />
-        </button>
-      </div>
-
+  const showList = view === "compose" && hasSecondary;
+  const navigation = (
+    <>
       <div className={mobileStyles.cover}>
         <Link to={classroomPath} className={mobileStyles.backLink} onClick={close}>
           <ArrowLeft size={14} aria-hidden="true" />
@@ -172,6 +168,10 @@ export function ExamMobileNav({
                         aria-current={active ? "page" : undefined}
                         onClick={(event) => {
                           event.preventDefault();
+                          if (active && showList) {
+                            setLevel("questions");
+                            return;
+                          }
                           close();
                           if (!active) goTo(href);
                         }}
@@ -215,15 +215,42 @@ export function ExamMobileNav({
           <ArrowUpRight size={14} className={mobileStyles.goArrow} aria-hidden="true" />
         </a>
       </div>
+    </>
+  );
+
+  return (
+    <nav className={mobileStyles.drawerNav} aria-label={t("examWorkspace.navigation")}>
+      <div className={mobileStyles.drawerHead}>
+        <TeacherBrand />
+        <button type="button" className={mobileStyles.closeBtn} aria-label="關閉選單" onClick={close}>
+          <Close size={16} aria-hidden="true" />
+        </button>
+      </div>
+      {showList ? (
+        <div className={mobileStyles.levels}>
+          <Tabs<"steps" | "questions">
+            size="sm"
+            label={t("examWorkspace.sidebar.compose")}
+            tabs={[
+              { key: "steps", label: t("examWorkspace.navigation") },
+              { key: "questions", label: t("examEditor.questionList") },
+            ]}
+            current={level}
+            onSelect={setLevel}
+          >
+            {level === "steps" && <div className={mobileStyles.steps}>{navigation}</div>}
+            <div ref={setSecondaryHost} className={mobileStyles.questions} hidden={level !== "questions"} />
+          </Tabs>
+        </div>
+      ) : navigation}
     </nav>
   );
 }
 
 /** The strip above the card: small tools only. Where the teacher is lives at the top of the sidebar. */
-export function ExamTopBar({ classroomId, contest, onExport }: Pick<Props, "classroomId" | "contest" | "onExport">) {
+export function ExamTopBar({ contest, onExport }: Pick<Props, "contest" | "onExport">) {
   const { t } = useTranslation("contest");
   usePublishPageContext({ type: "contest", label: contest.name, ids: { contest_id: contest.id } });
-  const previewPath = getExamPreviewPath(classroomId, contest.id);
   return (
     <div className={styles.toolbar}>
       <FlushToolbar label={t("examWorkspace.topBar.tools", "工具")}>
@@ -242,19 +269,6 @@ export function ExamTopBar({ classroomId, contest, onExport }: Pick<Props, "clas
               </ToolbarSegment>
             </>
           )}
-          <ToolbarDivider />
-          <ToolbarSegment
-            to={previewPath}
-            aria-label={t("examWorkspace.topBar.examPreview", "考試預覽")}
-            title={t("examWorkspace.topBar.examPreview", "考試預覽")}
-            onClick={(event) => {
-              event.preventDefault();
-              window.open(previewPath, "_blank", "noopener");
-            }}
-          >
-            <Education size={15} aria-hidden="true" />
-            <span className={styles.actionLabel}>{t("examWorkspace.topBar.examPreview", "考試預覽")}</span>
-          </ToolbarSegment>
         </span>
         <TeacherWorkspaceActions />
       </FlushToolbar>

@@ -522,6 +522,27 @@ describe("CopilotProvider session lifecycle", () => {
     expect(snapshot.current?.state.run.status).toBe("ready");
   });
 
+  it.each(["ready", "error"])("keeps a model picked while the catalog was loading (%s)", async (status) => {
+    const transport = new MemoryCopilotTransport();
+    const fallbackModels = [
+      { id: "first", displayName: "First", isDefault: true },
+      { id: "second", displayName: "Second" },
+    ];
+    const modelCatalog = new MemoryCopilotModelCatalog(fallbackModels);
+    const pending = deferred<typeof fallbackModels>();
+    vi.spyOn(modelCatalog, "list").mockReturnValueOnce(pending.promise);
+    const { result } = renderHook(() => useCopilotModels(), {
+      wrapper: createWrapper({ transport, fallbackModels, modelCatalog }),
+    });
+    act(() => result.current.select("second"));
+    await act(async () => {
+      if (status === "ready") pending.resolve(fallbackModels);
+      else pending.reject(new Error("offline"));
+    });
+    expect(result.current.status).toBe(status);
+    expect(result.current.selectedModelId).toBe("second");
+  });
+
   it("clears an account model selection when disabled", async () => {
     const transport = new MemoryCopilotTransport();
     const storage = new MemoryCopilotStorage([

@@ -2,7 +2,6 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { expect, it, vi } from "vitest";
 import { FlushToolbar, ToolbarBrand, ToolbarSearch, ToolbarSegment } from "./FlushToolbar";
-import { LifecycleStep } from "./LifecycleStep";
 
 function Location() {
   return <output>{useLocation().pathname}</output>;
@@ -38,23 +37,22 @@ it("uses a non-submitting button for toolbar actions", () => {
 it("announces step names and progress and identifies the current step", () => {
   render(
     <MemoryRouter>
-      <LifecycleStep state="done" index={1} label="出題" to="/compose" />
-      <LifecycleStep state="current" index={4} label="批改" meta="38/50" to="/grade" />
-      <LifecycleStep state="upcoming" index={5} label="成績" to="/results" />
+      <ToolbarSegment to="/compose">出題</ToolbarSegment>
+      <ToolbarSegment to="/grade" selected>批改 <span>38/50</span></ToolbarSegment>
+      <ToolbarSegment to="/results">成績</ToolbarSegment>
     </MemoryRouter>,
   );
-  expect(screen.getByRole("link", { name: "出題" })).toHaveTextContent("✓");
+  expect(screen.getByRole("link", { name: "出題" })).not.toHaveAttribute("aria-current");
   const current = screen.getByRole("link", { name: "批改 38/50" });
   expect(current).toHaveAttribute("aria-current", "page");
-  expect(current).toHaveTextContent("4");
-  expect(screen.getByRole("link", { name: "成績" })).toHaveTextContent("5");
+  expect(screen.getByRole("link", { name: "成績" })).not.toHaveAttribute("aria-current");
 });
 
 it("allows guarding same-tab navigation and keeps modified clicks native", () => {
   const guard = vi.fn((event: { preventDefault(): void }) => event.preventDefault());
   render(
     <MemoryRouter initialEntries={["/proctor"]}>
-      <LifecycleStep state="done" index={1} label="出題" to="/compose" onClick={guard} />
+      <ToolbarSegment to="/compose" onClick={guard}>出題</ToolbarSegment>
       <Location />
     </MemoryRouter>,
   );

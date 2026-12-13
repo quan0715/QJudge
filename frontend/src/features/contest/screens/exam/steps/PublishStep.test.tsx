@@ -177,7 +177,7 @@ it("celebrates a publish until the teacher is done with it", async () => {
   fireEvent.click(within(panel()).getByRole("button", { name: /^發布考試/ }));
   fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "發布" }));
   const done = await screen.findByRole("status", { name: "考試已發布" });
-  expect(within(done).getByRole("link", { name: /學生預覽/ })).toHaveAttribute("href", "/classrooms/c1/contest/e/exam-preview");
+  expect(within(done).getByRole("link", { name: /體驗考試流程/ })).toHaveAttribute("href", "/classrooms/c1/contest/e/exam-preview");
   fireEvent.click(within(done).getByRole("button", { name: "完成" }));
   expect(screen.queryByRole("status", { name: "考試已發布" })).toBeNull();
 });
@@ -342,7 +342,10 @@ it("reads the room as the settings it turns on", () => {
 it("edits the rules as markdown and previews them as students read them", async () => {
   renderPublish({ ...exam, ...future });
   const intro = part("名稱與說明");
+  expect(within(intro).queryByRole("tablist", { name: "考試規則" })).toBeNull();
+  fireEvent.click(within(intro).getByRole("button", { name: "新增考試規則" }));
   expect(within(intro).getByRole("tablist", { name: "考試規則" })).toHaveTextContent("編輯/預覽");
+  expect(within(intro).getByRole("textbox", { name: "考試規則" })).toHaveFocus();
   fireEvent.change(within(intro).getByRole("textbox", { name: "考試規則" }), { target: { value: "# 注意事項\n\n- 不可交談" } });
   fireEvent.click(within(intro).getByRole("tab", { name: "預覽" }));
   expect(within(intro).getByRole("heading", { name: "注意事項" })).toBeVisible();
@@ -350,6 +353,15 @@ it("edits the rules as markdown and previews them as students read them", async 
   expect(within(intro).queryByRole("textbox", { name: "考試規則" })).toBeNull();
   fireEvent.click(within(intro).getByRole("tab", { name: "編輯" }));
   expect(within(intro).getByRole("textbox", { name: "考試規則" })).toHaveValue("# 注意事項\n\n- 不可交談");
+});
+
+it("keeps the rules editor open while existing rules are cleared to be retyped", () => {
+  renderPublish({ ...exam, ...future, rules: "舊規則" });
+  const intro = part("名稱與說明");
+  const box = within(intro).getByRole("textbox", { name: "考試規則" });
+  fireEvent.change(box, { target: { value: "" } });
+  expect(within(intro).getByRole("textbox", { name: "考試規則" })).toBe(box);
+  expect(within(intro).queryByRole("button", { name: "新增考試規則" })).toBeNull();
 });
 
 it("saves the name and settings edited in place", async () => {
@@ -402,7 +414,7 @@ it("jumps from what the draft lacks to the tab that holds it", async () => {
   await waitFor(() => expect(getPaper).toHaveBeenCalled());
   fireEvent.click(await screen.findByRole("button", { name: "還沒設定時段" }));
   expect(tab("考試設定")).toHaveAttribute("aria-selected", "true");
-  expect(within(part("固定時段")).getByRole("button", { name: /^開始日期 未設定/ })).toBeVisible();
+  expect(within(part("固定時段")).getByRole("button", { name: /^開始日期 選擇日期/ })).toBeVisible();
 });
 
 it("starts a new draft from an empty paper and holds publishing", async () => {
@@ -533,11 +545,9 @@ it("shows a refused action in the header", async () => {
   expect(alert.closest("[data-flush-edge]")).not.toBeNull();
 });
 
-it("opens the student preview in a new tab", () => {
+it("leaves the student flow entry in the workspace navigation", () => {
   renderPublish({ ...exam, ...future });
-  const link = screen.getByRole("link", { name: /學生預覽/ });
-  expect(link).toHaveAttribute("href", "/classrooms/c1/contest/e/exam-preview");
-  expect(link).toHaveAttribute("target", "_blank");
+  expect(screen.queryByRole("link", { name: /體驗考試流程/ })).toBeNull();
 });
 
 it("keeps both schedule fields queued for retry after a failed save", async () => {

@@ -540,21 +540,6 @@ export const getContestState = (contest: {
   }
 };
 
-export const getContestStateLabel = (state: ContestDisplayState): string => {
-  switch (state) {
-    case "draft":
-      return "草稿";
-    case "upcoming":
-      return "即將開始";
-    case "running":
-      return "進行中";
-    case "ended":
-      return "已結束";
-    default:
-      return "未知";
-  }
-};
-
 export const isContestEnded = (contest: {
   endTime?: string;
   end_time?: string;

@@ -2,7 +2,7 @@
 
 import csv
 from collections import defaultdict
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import Decimal
 
 from django.http import HttpResponse
 from django.utils.http import content_disposition_header
@@ -28,7 +28,7 @@ class ExportValidationError(Exception):
 
 def _format_score(value) -> str:
     """Format score values at canonical UI/export precision."""
-    return str(Decimal(str(value or 0)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
+    return str(ExamScoringService.round_score(value or 0))
 
 
 def parse_scale(value: str | None) -> float:
@@ -165,26 +165,30 @@ def build_paper_exam_results_csv_response(contest):
     response = csv_download_response(f'exam_{contest.id}_{safe_name}_results.csv')
 
     questions = list(
-        ExamQuestion.objects.filter(contest=contest).order_by('order', 'id')
+        ExamQuestion.objects.filter(contest=contest).only(
+            'id', 'order', 'group_id', 'score', 'score_policy', 'score_policy_config', 'question_type', 'prompt',
+        ).order_by('order', 'id')
     )
     question_labels = build_paper_question_labels(
         questions, expand_question_numbers=contest.expand_question_numbers
     )
-    scoring = ExamScoringService(contest)
+    scoring = ExamScoringService(contest, questions=questions)
     participants = list(
         attempted_participants(contest)
-        .select_related('user')
+        .select_related('user__profile')
         .order_by('joined_at')
     )
-    totals = scoring.get_participant_totals([p.id for p in participants])
-    # Highest total first; the stable sort keeps join order among ties.
+    # The CSV shows raw question grades but sorts by the policy-adjusted
+    # totals. Derive both from the same read without loading answer bodies.
+    participant_ids = [p.id for p in participants]
+    answers = list(ExamAnswer.objects.filter(participant_id__in=participant_ids).values(
+        'participant_id', 'question_id', 'score',
+    ))
+    totals = scoring.compute_participant_scores(participant_ids, answers)
     participants.sort(key=lambda p: -totals[p.id])
-    answers = ExamAnswer.objects.filter(participant__contest=contest)
-
-    # Build lookup: {participant_id: {question_id: ExamAnswer}}
     answer_lookup = defaultdict(dict)
-    for ans in answers:
-        answer_lookup[ans.participant_id][ans.question_id] = ans
+    for answer in answers:
+        answer_lookup[answer['participant_id']][answer['question_id']] = answer['score']
 
     total_questions = len(questions)
     full_score = scoring.get_max_total_score()
@@ -208,10 +212,8 @@ def build_paper_exam_results_csv_response(contest):
         display_name = getattr(profile, 'display_name', '') or ''
         status_label = p.get_exam_status_display()
         p_answers = answer_lookup.get(p.id, {})
-        graded_count = sum(
-            1 for q in questions
-            if q.id in p_answers and p_answers[q.id].score is not None
-        )
+        grades = [p_answers.get(q.id) for q in questions]
+        graded_count = sum(score is not None for score in grades)
 
         row = [
             p.user.username,
@@ -223,11 +225,10 @@ def build_paper_exam_results_csv_response(contest):
             _format_score(full_score),
         ]
         total_score_sum += Decimal(str(totals[p.id]))
-        for i, q in enumerate(questions):
-            ans = p_answers.get(q.id)
-            if ans is not None and ans.score is not None:
-                row.append(_format_score(ans.score))
-                score_sums[i] += float(ans.score)
+        for i, score in enumerate(grades):
+            if score is not None:
+                row.append(_format_score(score))
+                score_sums[i] += float(score)
                 score_counts[i] += 1
             else:
                 row.append('-')

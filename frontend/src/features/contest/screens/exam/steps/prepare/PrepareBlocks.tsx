@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CheckmarkFilled, MisuseOutline } from "@carbon/icons-react";
 import { Button, InlineText } from "@/shared/ui/kit";
@@ -29,12 +29,25 @@ export function IntroSummary({ draft }: { draft: PublishDraft }) {
 export function IntroEditor({ draft, settings }: { draft: PublishDraft; settings: PrepareSettings }) {
   const { t } = useTranslation("contest");
   const set = settings.updateField;
+  // Once the editor is open it stays, so clearing the text to retype it does not close the box under the cursor.
+  const [opened, setOpened] = useState(false);
+  const [adding, setAdding] = useState(false);
+  if (!opened && draft.rules.trim()) setOpened(true);
+  const rulesLabel = t("examWorkspace.publish.rules", "考試規則");
   return (
     <div className={styles.intro}>
       <InlineText variant="title" label={t("examWorkspace.publish.name", "考試名稱")} value={draft.name} onChange={(value) => set("name", value)} />
       <InlineText multiline label={t("examWorkspace.publish.description", "考試說明")} value={draft.description}
         onChange={(value) => set("description", value)} />
-      <MarkdownInput label={t("examWorkspace.publish.rules", "考試規則")} value={draft.rules} onChange={(value) => set("rules", value)} />
+      {opened || adding
+        // Until there are rules, one line with a way to start them; the editor takes its place once there is something to edit.
+        ? <MarkdownInput label={rulesLabel} value={draft.rules} autoFocus={adding} onChange={(value) => set("rules", value)} />
+        : (
+          <div className={styles.rulesEmpty}>
+            <span className={styles.rulesEmptyLabel}>{rulesLabel}</span>
+            <TextAction label={t("examWorkspace.publish.rulesAdd", "新增考試規則")} onClick={() => setAdding(true)} />
+          </div>
+        )}
     </div>
   );
 }

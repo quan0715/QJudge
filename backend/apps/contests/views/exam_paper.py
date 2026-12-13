@@ -1,7 +1,7 @@
 """Composite exam paper endpoint with block-level authoring facade."""
 
 from django.db import transaction
-from django.db.models import F, Sum
+from django.db.models import F
 from django.shortcuts import get_object_or_404
 from rest_framework import permissions, status, viewsets
 from rest_framework.exceptions import PermissionDenied, ValidationError as DRFValidationError
@@ -14,6 +14,8 @@ from ..serializers import (
     ExamQuestionSerializer,
     ExamQuestionStudentSerializer,
 )
+from ..services.exam_scoring import ExamScoringService
+from ..services.paper_sections import paper_groups, paper_questions, paper_sections, save_section_order
 from ..services.question_edit_lock import (
     has_exam_attempts,
     lock_contest_for_question_edit,
@@ -50,141 +52,57 @@ class ContestExamPaperViewSet(viewsets.ViewSet):
         if not self._is_admin(request.user, contest):
             raise PermissionDenied('Only contest owner/admin can manage exam paper blocks')
 
-    def _question_serializer_class(self, request, contest):
+    def _serialize_questions(self, request, contest, questions, *, complete=False):
+        context = {'contest': contest}
+        serializer = ExamQuestionStudentSerializer
         if self._is_admin(request.user, contest):
-            return ExamQuestionSerializer
-        return ExamQuestionStudentSerializer
+            serializer = ExamQuestionSerializer
+            # A single block may receive points from a question outside it.
+            scoring = ExamScoringService(contest, questions=questions if complete else None)
+            context['effective_max_scores'] = scoring.get_effective_max_scores()
+        return serializer(questions, many=True, context=context).data
 
-    def _admin_serializer_context(self, contest):
-        """Build serializer context for admin views, including effective_max_scores."""
-        from ..services.exam_scoring import ExamScoringService
-        scoring = ExamScoringService(contest)
-        return {'contest': contest, 'effective_max_scores': scoring.get_effective_max_scores()}
-
-    def _serialize_question(self, question, request, contest, q_ctx=None):
-        serializer_class = self._question_serializer_class(request, contest)
-        if q_ctx is None:
-            q_ctx = self._admin_serializer_context(contest) if self._is_admin(request.user, contest) else {'contest': contest}
-        return serializer_class(question, context=q_ctx).data
-
-    def _serialize_group(self, group):
-        annotated = (
-            ExamQuestionGroup.objects.filter(pk=group.pk)
-            .annotate(total_score_annotated=Sum('questions__score'))
-            .first()
-        )
-        return ExamQuestionGroupSerializer(annotated or group).data
-
-    def _paper_queryset(self, contest):
-        questions = (
-            ExamQuestion.objects.filter(contest=contest)
-            .select_related('group', 'contest', 'question_asset')
-            .order_by('order', 'id')
-        )
-        groups = (
-            ExamQuestionGroup.objects.filter(contest=contest)
-            .annotate(total_score_annotated=Sum('questions__score'))
-            .order_by('order', 'created_at')
-        )
-        return questions, groups
-
-    def _build_sections(self, contest):
-        sections = []
-        seen_group_ids = set()
-        questions = list(
-            ExamQuestion.objects.filter(contest=contest)
-            .select_related('group', 'contest')
-            .order_by('order', 'id')
-        )
-        groups_by_id = {
-            group.id: group
-            for group in ExamQuestionGroup.objects.filter(contest=contest).order_by('order', 'created_at')
-        }
-
-        for question in questions:
-            if question.group_id is None:
-                sections.append({
-                    'kind': 'question',
-                    'id': str(question.id),
-                    'question': question,
-                    'children': [],
-                    'first_order': question.order,
-                })
-                continue
-
-            if question.group_id in seen_group_ids:
-                continue
-
-            seen_group_ids.add(question.group_id)
-            group = groups_by_id.get(question.group_id) or question.group
-            children = list(
-                ExamQuestion.objects.filter(contest=contest, group_id=question.group_id)
-                .select_related('group', 'contest', 'question_asset')
-                .order_by('order_in_group', 'order', 'id')
-            )
-            sections.append({
-                'kind': 'group',
-                'id': str(question.group_id),
-                'group': group,
-                'children': children,
-                'first_order': question.order,
-            })
-
-        for group in groups_by_id.values():
-            if group.id in seen_group_ids:
-                continue
-            sections.append({
-                'kind': 'group',
-                'id': str(group.id),
-                'group': group,
-                'children': [],
-                'first_order': group.order,
-            })
-
-        return sorted(sections, key=lambda section: (section['first_order'], section['id']))
-
-    def _serialize_block(self, section, request, contest, q_ctx=None):
+    def _serialize_block(self, section, request, contest):
         if section['kind'] == 'question':
-            question_data = self._serialize_question(section['question'], request, contest, q_ctx)
-            return {
-                'kind': 'question',
-                'id': question_data['id'],
-                'question': question_data,
-            }
+            row, = self._serialize_questions(request, contest, [section['question']])
+            return {'kind': 'question', 'id': row['id'], 'question': row}
 
-        group_data = self._serialize_group(section['group'])
+        group = section['group']
+        if not hasattr(group, 'total_score_annotated'):
+            group = paper_groups(contest).get(pk=group.pk)
+        data = ExamQuestionGroupSerializer(group).data
         return {
             'kind': 'group',
-            'id': group_data['id'],
-            'group': group_data,
-            'children': [
-                self._serialize_question(question, request, contest, q_ctx)
-                for question in section['children']
-            ],
+            'id': data['id'],
+            'group': data,
+            'children': self._serialize_questions(request, contest, section['children']),
         }
 
     def _build_paper_response(self, request, contest, status_code=status.HTTP_200_OK):
-        questions, groups = self._paper_queryset(contest)
-        question_serializer_class = self._question_serializer_class(request, contest)
-        is_admin = self._is_admin(request.user, contest)
-        q_ctx = self._admin_serializer_context(contest) if is_admin else {'contest': contest}
-        sections = self._build_sections(contest)
-        return Response(
-            {
-                'questions': question_serializer_class(
-                    questions,
-                    many=True,
-                    context=q_ctx,
-                ).data,
-                'groups': ExamQuestionGroupSerializer(groups, many=True).data,
-                'expand_question_numbers': contest.expand_question_numbers,
-                'blocks': [
-                    self._serialize_block(section, request, contest, q_ctx)
-                    for section in sections
-                ],
-            },
-            status=status_code,
-        )
+        questions = list(paper_questions(contest))
+        groups = list(paper_groups(contest))
+        rows = self._serialize_questions(request, contest, questions, complete=True)
+        group_rows = ExamQuestionGroupSerializer(groups, many=True).data
+        # Both response shapes must use exactly the same role-filtered fields.
+        by_question = {row['id']: row for row in rows}
+        by_group = {row['id']: row for row in group_rows}
+        blocks = []
+        for section in paper_sections(questions, groups):
+            key = section['id']
+            if section['kind'] == 'question':
+                blocks.append({'kind': 'question', 'id': key, 'question': by_question[key]})
+            else:
+                blocks.append({
+                    'kind': 'group', 'id': key, 'group': by_group[key],
+                    'children': [by_question[str(child.id)] for child in section['children']],
+                })
+
+        return Response({
+            'questions': rows,
+            'groups': group_rows,
+            'expand_question_numbers': contest.expand_question_numbers,
+            'blocks': blocks,
+        }, status=status_code)
 
     @staticmethod
     def _next_order(contest):
@@ -285,7 +203,7 @@ class ContestExamPaperViewSet(viewsets.ViewSet):
             if conflict_response is not None:
                 return conflict_response
 
-        for section in self._build_sections(contest):
+        for section in paper_sections(paper_questions(contest), paper_groups(contest)):
             if section['id'] == str(pk):
                 return Response(self._serialize_block(section, request, contest))
         raise DRFValidationError('paper block not found')
@@ -379,7 +297,10 @@ class ContestExamPaperViewSet(viewsets.ViewSet):
         ExamQuestion.objects.select_for_update().filter(contest=contest).exists()
         ExamQuestionGroup.objects.select_for_update().filter(contest=contest).exists()
 
-        existing_sections = self._build_sections(contest)
+        existing_sections = paper_sections(
+            ExamQuestion.objects.filter(contest=contest).order_by('order', 'id'),
+            ExamQuestionGroup.objects.filter(contest=contest),
+        )
         section_by_key = {
             (section['kind'], section['id']): section
             for section in existing_sections
@@ -415,51 +336,7 @@ class ContestExamPaperViewSet(viewsets.ViewSet):
             if (section['kind'], section['id']) not in seen
         )
 
-        next_order = 0
-        dirty_questions = []
-        dirty_groups = []
-        for section in ordered_sections:
-            if section['kind'] == 'question':
-                question = section['question']
-                changed = False
-                if question.order != next_order:
-                    question.order = next_order
-                    changed = True
-                if question.group_id is not None:
-                    question.group = None
-                    question.order_in_group = None
-                    changed = True
-                if changed:
-                    dirty_questions.append(question)
-                next_order += 1
-                continue
-
-            group = section['group']
-            if group.order != next_order:
-                group.order = next_order
-                dirty_groups.append(group)
-            if not section['children']:
-                next_order += 1
-                continue
-            for child_index, question in enumerate(section['children'], start=1):
-                changed = False
-                if question.order != next_order:
-                    question.order = next_order
-                    changed = True
-                if question.group_id != group.id:
-                    question.group = group
-                    changed = True
-                if question.order_in_group != child_index:
-                    question.order_in_group = child_index
-                    changed = True
-                if changed:
-                    dirty_questions.append(question)
-                next_order += 1
-
-        if dirty_questions:
-            ExamQuestion.objects.bulk_update(dirty_questions, ['order', 'group', 'order_in_group'])
-        if dirty_groups:
-            ExamQuestionGroup.objects.bulk_update(dirty_groups, ['order'])
+        save_section_order(ordered_sections)
 
         log_contest_activity(
             contest,
