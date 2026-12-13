@@ -276,3 +276,47 @@ test("choice text stays level with its letter and actions, and edits independent
   await expect(options.getByRole("radio", { name: "B" })).toBeChecked();
   expect(await options.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
 });
+
+for (const conflict of [false, true]) {
+  test(`manual grade withdrawal preserves other answers and handles ${conflict ? "conflict" : "success"}`, async ({ page, isMobile }) => {
+    const students = [{ user_id: 12, username: "ben", display_name: "Ben" }, { user_id: 13, username: "ann", display_name: "Ann" }];
+    const answers = students.map(({ user_id }, index) => ({
+      id: 31 + index, participant_user_id: user_id, question_id: "q2", answer: { text: "推導過程" },
+      score: "7" as string | null, feedback: "部分正確", graded_by_username: "teacher", is_ai_graded: false,
+    }));
+    const writes: unknown[] = [];
+    await page.route("**/contests/fixtures/participants/", route => route.fulfill({ json: students }));
+    await page.route("**/exam-answers/all-answers/?**", route => route.fulfill({ json: {
+      data: answers, meta: { count: 2, projection: "grading" },
+    } }));
+    await page.route("**/exam-answers/*/ungrade/", route => {
+      writes.push([new URL(route.request().url()).pathname, route.request().postDataJSON()]);
+      Object.assign(answers[0], conflict ? { score: "9", feedback: "複評" } : { score: null, feedback: "" });
+      return route.fulfill({ status: conflict ? 409 : 200, json: conflict ? { error: "changed" } : answers[0] });
+    });
+    await page.goto("/tests/browser/fixtures/workbench-editor.html?grading_question=q2");
+    const press = (name: string | RegExp) => {
+      const button = page.getByRole("button", { name, exact: true });
+      return isMobile ? button.tap() : button.click();
+    };
+    await press(/^Ben/);
+    const score = page.getByRole("textbox", { name: "分數", exact: true });
+    const feedback = page.getByRole("textbox", { name: "評語（選填）" });
+    await press("撤回評分");
+    const dialog = page.getByRole("alertdialog", { name: /撤回 Ben 第 2 題的評分/ });
+    await expect(dialog).toContainText("學生作答會保留");
+    await dialog.getByRole("button", { name: "取消", exact: true }).click();
+    await expect(score).toHaveValue("7");
+    await expect(feedback).toHaveValue("部分正確");
+    expect(writes).toEqual([]);
+    await press("撤回評分");
+    await press(/確認撤回$/);
+    await expect(score).toHaveValue(conflict ? "9" : "");
+    await expect(feedback).toHaveValue(conflict ? "複評" : "");
+    expect(writes).toEqual([["/api/v1/contests/fixtures/exam-answers/31/ungrade/", { expected_score: 7, expected_feedback: "部分正確" }]]);
+    if (conflict) await expect(page.getByText("評分已變更，未撤回。")).toBeVisible();
+    else await expect(page.getByRole("button", { name: /^Ben/ })).toContainText("未批改");
+    await press(/^Ann/);
+    await expect(score).toHaveValue("7");
+  });
+}
