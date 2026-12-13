@@ -67,6 +67,27 @@ describe("ChatHistoryPanel", () => {
     expect(onNewTask).toHaveBeenCalledOnce();
   });
 
+  it("cancels on Escape and trims a rename on blur", () => {
+    const onRenameSession = vi.fn();
+    render(
+      <ChatHistoryPanel {...props}
+        sessions={[task("one", "Original", "2026-07-21T08:00:00.000Z")]}
+        onRenameSession={onRenameSession}
+      />,
+    );
+    const edit = () => {
+      fireEvent.click(screen.getByRole("button", { name: "Options" }));
+      fireEvent.click(screen.getByText("ui.rename"));
+      const input = screen.getByRole("textbox");
+      fireEvent.change(input, { target: { value: " New title " } });
+      return input;
+    };
+    fireEvent.keyDown(edit(), { key: "Escape" });
+    expect(onRenameSession).not.toHaveBeenCalled();
+    fireEvent.blur(edit());
+    expect(onRenameSession).toHaveBeenCalledExactlyOnceWith("one", "New title");
+  });
+
   it("does not prevent Space in the rename input or select the task", () => {
     const onSelectSession = vi.fn();
     render(

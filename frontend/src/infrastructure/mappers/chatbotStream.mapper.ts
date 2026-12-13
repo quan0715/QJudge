@@ -276,12 +276,31 @@ export function handleChatStreamEvent(
       });
       break;
 
-    case "run_completed": {
-      console.debug("SSE: run_completed", { runId: event.run_id });
-      notify(callbacks.onRunStatus, "completed");
+    case "run_completed":
+    case "run_cancelled":
+    case "run_failed": {
+      if (event.type === "run_failed") {
+        console.debug("SSE: run_failed", {
+          errorCode: event.error_code,
+          message: event.message,
+        });
+        const runFailureMessage = toRunFailureMessage(
+          event.error_code,
+          event.message,
+        );
+        currentMessage.runStatus = "failed";
+        notify(callbacks.onRunStatus, "failed");
+        currentMessage.isThinking = false;
+        currentMessage.runError = runFailureMessage;
+        if (event.error_code) currentMessage.runErrorCode = event.error_code;
+        notify(callbacks.onMessageUpdate, { ...currentMessage });
+      } else {
+        console.debug("SSE: " + event.type, { runId: event.run_id });
+        notify(callbacks.onRunStatus, event.type === "run_completed" ? "completed" : "cancelled");
+      }
       notify(callbacks.onSessionNotice, null);
       notify(callbacks.onTodoItemsUpdate, null);
-      if (event.next_turn_options?.length) {
+      if (event.type === "run_completed" && event.next_turn_options?.length) {
         notify(
           callbacks.onNextTurnOptions,
           event.next_turn_options.map((o) => ({
@@ -290,57 +309,10 @@ export function handleChatStreamEvent(
           })),
         );
       }
-      // Fetch fresh session
       this.getSession(resolvedSessionId)
-        .then((freshSession: ChatSession) =>
-          notify(callbacks.onComplete, freshSession),
-        )
+        .then((session) => notify(callbacks.onComplete, session))
         .catch((err: Error) => {
-          console.warn("Failed to fetch session after run_completed:", err);
-          notify(callbacks.onError, "對話同步失敗，請重新整理後再試");
-        });
-      break;
-    }
-
-    case "run_cancelled": {
-      console.debug("SSE: run_cancelled", { runId: event.run_id });
-      notify(callbacks.onRunStatus, "cancelled");
-      notify(callbacks.onSessionNotice, null);
-      notify(callbacks.onTodoItemsUpdate, null);
-      this.getSession(resolvedSessionId)
-        .then((freshSession: ChatSession) =>
-          notify(callbacks.onComplete, freshSession),
-        )
-        .catch((err: Error) => {
-          console.warn("Failed to fetch session after run_cancelled:", err);
-          notify(callbacks.onError, "對話同步失敗，請重新整理後再試");
-        });
-      break;
-    }
-
-    case "run_failed": {
-      console.debug("SSE: run_failed", {
-        errorCode: event.error_code,
-        message: event.message,
-      });
-      const runFailureMessage = toRunFailureMessage(
-        event.error_code,
-        event.message,
-      );
-      currentMessage.runStatus = "failed";
-      notify(callbacks.onRunStatus, "failed");
-      currentMessage.isThinking = false;
-      currentMessage.runError = runFailureMessage;
-      if (event.error_code) currentMessage.runErrorCode = event.error_code;
-      notify(callbacks.onMessageUpdate, { ...currentMessage });
-      notify(callbacks.onSessionNotice, null);
-      notify(callbacks.onTodoItemsUpdate, null);
-      this.getSession(resolvedSessionId)
-        .then((freshSession: ChatSession) =>
-          notify(callbacks.onComplete, freshSession),
-        )
-        .catch((err: Error) => {
-          console.warn("Failed to fetch session after run_failed:", err);
+          console.warn("Failed to fetch session after " + event.type + ":", err);
           notify(callbacks.onError, "對話同步失敗，請重新整理後再試");
         });
       break;

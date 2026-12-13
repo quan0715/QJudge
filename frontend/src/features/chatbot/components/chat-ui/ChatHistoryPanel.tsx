@@ -1,8 +1,9 @@
-import { useState, useMemo, useCallback } from "react";
+import { useMemo } from "react";
 import { OverflowMenu, OverflowMenuItem } from "@carbon/react";
 import { Add } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import type { CopilotSessionSummary } from "@copilot";
+import { useSessionRename } from "./useSessionRename";
 import styles from "./ChatHistoryPanel.module.scss";
 
 interface ChatHistoryPanelProps {
@@ -23,26 +24,11 @@ export function ChatHistoryPanel({
   onNewTask,
 }: ChatHistoryPanelProps) {
   const { t } = useTranslation("chatbot");
-  const [renamingId, setRenamingId] = useState<string | null>(null);
-  const [renameValue, setRenameValue] = useState("");
-
+  const rename = useSessionRename(onRenameSession);
   const orderedSessions = useMemo(
     () => [...sessions].sort((left, right) => right.updatedAt.getTime() - left.updatedAt.getTime()),
     [sessions],
   );
-
-  const startRename = useCallback((session: CopilotSessionSummary) => {
-    setRenamingId(session.id);
-    setRenameValue(session.title || "");
-  }, []);
-
-  const commitRename = useCallback(() => {
-    if (renamingId && renameValue.trim()) {
-      onRenameSession(renamingId, renameValue.trim());
-    }
-    setRenamingId(null);
-    setRenameValue("");
-  }, [renamingId, renameValue, onRenameSession]);
 
   return (
     <div className={styles.panel}>
@@ -76,21 +62,11 @@ export function ChatHistoryPanel({
               }
             }}
           >
-            {renamingId === session.id ? (
+            {rename.id === session.id ? (
               <input
                 className={styles.renameInput}
                 aria-label={t("ui.renameTask", "重新命名工作")}
-                value={renameValue}
-                onChange={(e) => setRenameValue(e.target.value)}
-                onBlur={commitRename}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") commitRename();
-                  if (e.key === "Escape") {
-                    setRenamingId(null);
-                    setRenameValue("");
-                  }
-                }}
-                autoFocus
+                {...rename.inputProps}
                 onClick={(e) => e.stopPropagation()}
               />
             ) : (
@@ -107,7 +83,7 @@ export function ChatHistoryPanel({
             >
               <OverflowMenuItem
                 itemText={t("ui.rename")}
-                onClick={() => startRename(session)}
+                onClick={() => rename.start(session)}
               />
               <OverflowMenuItem
                 itemText={t("ui.delete")}
