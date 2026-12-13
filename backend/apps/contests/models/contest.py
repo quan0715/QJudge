@@ -166,4 +166,5 @@ class ExamSeatPlan(models.Model):
     contest = models.OneToOneField(Contest, on_delete=models.CASCADE, primary_key=True)
     grid = models.JSONField()
     doors = models.JSONField(default=dict, blank=True)
+    excluded_user_ids = models.JSONField(default=list, blank=True)
     version = models.PositiveIntegerField()

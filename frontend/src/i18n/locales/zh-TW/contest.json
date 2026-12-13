@@ -3669,6 +3669,18 @@
     }
   },
   "seating": {
+    "exclusions": "管理不排座名單",
+    "exclude": "本次不排座",
+    "excludeHint": "勾選後將釋出原座位，並略過自動排座。考生仍可參加本次考試。",
+    "excluded": "不排座",
+    "assigned": "已安排",
+    "pending": "待安排",
+    "excludedCount": "不排座 {{count}} 人",
+    "seatCount": "應排座 {{count}} 人 · 已安排 {{assigned}} 人",
+    "restore": "恢復排座",
+    "restoreName": "恢復排座：{{name}}",
+    "applyExclusions": "套用",
+    "noSeatRequired": "本次不指定座位。",
     "mySeat": "我的座位",
     "coordinates": "第 {{row}} 排 · 第 {{column}} 欄",
     "noAssignment": "尚未排座，請向監考老師確認。",

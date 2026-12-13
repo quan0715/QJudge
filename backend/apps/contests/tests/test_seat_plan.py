@@ -175,3 +175,68 @@ def test_candidate_can_locate_only_their_own_seat_before_starting():
     contest.end_time = timezone.now() - timedelta(hours=1)
     contest.save()
     assert api.get(url).status_code == 404
+
+
+def test_validate_exclusions_without_changing_the_roster(monkeypatch):
+    from apps.contests.views import seating
+
+    monkeypatch.setattr(seating, "roster_user_ids", lambda contest: [1, 2])
+    context = {"contest": object(), "excluded_user_ids": ["1", "3"]}
+
+    def validate(grid, **options):
+        payload = seating.SeatPlanSerializer(
+            data={"version": 1, "grid": grid, **options}, context=context,
+        )
+        payload.is_valid()
+        return payload
+
+    grid = [["", None, "2", False, 0]]
+    assert validate(grid).validated_data["excluded_user_ids"] == ["1"]
+    assert validate(grid, excluded_user_ids=["1", "3"]).validated_data["excluded_user_ids"] == ["1"]
+    assert validate(grid, excluded_user_ids=[]).validated_data["excluded_user_ids"] == []
+    assert validate([["1"]]).errors
+    assert not validate([["1"]], excluded_user_ids=[]).errors
+    for ids in (["1", "1"], ["2"], ["99"], [None], "1"):
+        assert validate(grid, excluded_user_ids=ids).errors
+
+
+@pytest.mark.django_db
+def test_exclusions_are_per_plan_versioned_and_private():
+    from datetime import timedelta
+    from django.utils import timezone
+
+    teacher, first, second = [
+        User.objects.create_user(username=name, email=f"{name}@example.org", role=role)
+        for name, role in (("owner", "teacher"), ("first", "student"), ("second", "student"))
+    ]
+    contest = create_contest_in_classroom(
+        owner=teacher, students=[first, second], seating_enabled=True, status="published",
+        start_time=timezone.now() + timedelta(hours=1), end_time=timezone.now() + timedelta(hours=2),
+    )
+    root = f"/api/v1/contests/{contest.pk}/"
+    chart = root + "seat-plan/"
+    api = APIClient()
+    api.force_authenticate(teacher)
+    a, b = str(first.pk), str(second.pk)
+    plan = {"version": 0, "grid": [["", None, b]], "excluded_user_ids": [a]}
+    for ids in ([b], [a, a], ["unknown"]):
+        assert api.put(chart, {**plan, "excluded_user_ids": ids}, format="json").status_code == 400
+    assert api.put(chart, plan, format="json").status_code == 200
+    assert api.get(chart).data == {**plan, "version": 1}
+    assert api.put(chart, {**plan, "excluded_user_ids": []}, format="json").status_code == 409
+    assert "excluded_user_ids" not in api.get(root + "seat-projection/").data
+    # Older clients cannot reset exclusions or seat an excluded student.
+    assert api.put(chart, {"version": 1, "grid": [[a, b]]}, format="json").status_code == 400
+    updated = api.put(chart, {"version": 1, "grid": [["", b]]}, format="json")
+    assert updated.data["excluded_user_ids"] == [a]
+    api.force_authenticate(first)
+    assert api.get(root + "my-seat/").data == {"seat": None, "excluded": True}
+    assert api.get(chart).status_code in (403, 404)
+    api.force_authenticate(second)
+    assert api.get(root + "my-seat/").data == {"seat": {"row": 1, "column": 2, "grid": [["", ""]]}}
+    api.force_authenticate(teacher)
+    restored = api.put(chart, {"version": 2, "grid": [[a, b]], "excluded_user_ids": []}, format="json")
+    assert restored.status_code == 200
+    api.force_authenticate(first)
+    assert api.get(root + "my-seat/").data["seat"]["column"] == 1
+    assert not contest.registrations.exists()

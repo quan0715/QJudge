@@ -3672,6 +3672,18 @@
     }
   },
   "seating": {
+    "exclusions": "Manage seat exclusions",
+    "exclude": "Exclude from seating",
+    "excludeHint": "Select students to skip for this exam. Applying releases their seats and skips them in automatic seating. They can still take the exam.",
+    "excluded": "Excluded",
+    "assigned": "Assigned",
+    "pending": "Waiting",
+    "excludedCount": "Excluded · {{count}}",
+    "seatCount": "{{assigned}} of {{count}} seated",
+    "restore": "Restore",
+    "restoreName": "Restore {{name}} to seating",
+    "applyExclusions": "Apply",
+    "noSeatRequired": "No seat is required for this exam.",
     "mySeat": "My seat",
     "coordinates": "Row {{row}} · Column {{column}}",
     "noAssignment": "No seat assigned yet. Please check with the proctor.",

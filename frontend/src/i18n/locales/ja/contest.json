@@ -148,6 +148,18 @@
     }
   },
   "seating": {
+    "exclusions": "座席割り当ての対象外を管理",
+    "exclude": "今回は割り当てない",
+    "excludeHint": "今回の座席割り当てから外す受験者を選択します。適用すると座席が空き、自動割り当ての対象外になります。受験資格には影響しません。",
+    "excluded": "対象外",
+    "assigned": "割り当て済み",
+    "pending": "未割り当て",
+    "excludedCount": "対象外 {{count}} 人",
+    "seatCount": "対象 {{count}} 人 · 割り当て済み {{assigned}} 人",
+    "restore": "対象に戻す",
+    "restoreName": "{{name}} を対象に戻す",
+    "applyExclusions": "適用",
+    "noSeatRequired": "今回は座席指定がありません。",
     "mySeat": "自分の座席",
     "coordinates": "{{row}} 行目・{{column}} 列目",
     "noAssignment": "座席は未指定です。試験監督に確認してください。",

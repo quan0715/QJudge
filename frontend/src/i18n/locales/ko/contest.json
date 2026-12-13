@@ -148,6 +148,18 @@
     }
   },
   "seating": {
+    "exclusions": "좌석 배정 제외 명단 관리",
+    "exclude": "이번 시험 배정 제외",
+    "excludeHint": "이번 시험에서 좌석을 배정하지 않을 응시자를 선택하세요. 적용하면 기존 좌석이 비워지고 자동 배정에서 제외됩니다. 응시 자격은 유지됩니다.",
+    "excluded": "배정 제외",
+    "assigned": "배정 완료",
+    "pending": "배정 대기",
+    "excludedCount": "배정 제외 {{count}}명",
+    "seatCount": "대상 {{count}}명 · 배정 완료 {{assigned}}명",
+    "restore": "배정 복원",
+    "restoreName": "{{name}} 배정 복원",
+    "applyExclusions": "적용",
+    "noSeatRequired": "이번 시험은 지정 좌석이 없습니다.",
     "mySeat": "내 좌석",
     "coordinates": "{{row}}행 · {{column}}열",
     "noAssignment": "아직 좌석이 배정되지 않았습니다. 감독관에게 확인하세요.",

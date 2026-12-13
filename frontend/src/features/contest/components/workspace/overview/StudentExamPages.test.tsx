@@ -162,6 +162,14 @@ describe("StudentExamHome", () => {
     expect(screen.getByText("考生證")).toBeVisible();
   });
 
+  it("does not send a student excluded from seating to the proctor for a seat", () => {
+    data();
+    seatQuery.mockReturnValue({ data: { seat: null, excluded: true } });
+    showHome(contest({ seatingEnabled: true }));
+    expect(screen.getByText("seating.noSeatRequired")).toBeVisible();
+    expect(screen.queryByText(/尚未排座/)).toBeNull();
+  });
+
   it("keeps instructions ahead of the seat preview and enlarges the same room without attendance", () => {
     data();
     seatQuery.mockReturnValue({ data: { seat: { row: 1, column: 2, grid: [["", ""]] } } });
