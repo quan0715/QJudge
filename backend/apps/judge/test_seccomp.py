@@ -41,3 +41,16 @@ class JudgeSeccompTests(TestCase):
             judge._client.containers.create.call_args.kwargs["security_opt"],
             ["no-new-privileges"],
         )
+
+    @override_settings(REQUIRE_JUDGE_SECCOMP=True)
+    def test_fail_closed_before_creating_container(self):
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "bad.json"
+            path.write_text('{"defaultAction":"SCMP_ACT_ALLOW","syscalls":[]}')
+            for profile in (None, path, path.with_suffix(".missing")):
+                with self.subTest(profile=profile), override_settings(DOCKER_SECCOMP_PROFILE=profile):
+                    judge = IOJudge("python")
+                    judge._client = Mock()
+                    with self.assertRaises((RuntimeError, FileNotFoundError)):
+                        judge._start_container(128, interactive=True)
+                    judge._client.containers.create.assert_not_called()

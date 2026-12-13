@@ -166,7 +166,7 @@ services:
       retries: 3
       start_period: 30s
 
-  celery: &judge_worker
+  celery:
     image: qjudge/backend:${QJUDGE_VERSION}
     restart: always
     command: ["celery", "-A", "config", "worker", "-l", "info", "-Q", "high_priority,default"]
@@ -189,9 +189,62 @@ services:
           cpus: "4"
           memory: 4G
 
+  # Only this networkless runner can create interactive sandboxes. Its private
+  # socket carries the fixed terminal protocol, never the Docker API.
+  terminal-runner:
+    image: qjudge/backend:${QJUDGE_VERSION}
+    restart: always
+    command: ["python", "-m", "apps.judge.terminal_service"]
+    network_mode: none
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings.terminal
+      DOCKER_IMAGE_JUDGE: qjudge/judge:${QJUDGE_VERSION}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - terminal_socket:/run/terminal
+    healthcheck:
+      test: ["CMD", "test", "-S", "/run/terminal/judge.sock"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          cpus: "1"
+          memory: 512M
+
   terminal-worker:
-    <<: *judge_worker
-    command: ["celery", "-A", "config", "worker", "-l", "info", "-Q", "terminal", "--pool=threads", "--concurrency=8", "--prefetch-multiplier=1"]
+    image: qjudge/backend:${QJUDGE_VERSION}
+    restart: always
+    command: ["celery", "-A", "config", "worker", "-l", "info", "-Q", "terminal", "--pool=threads", "--concurrency=4", "--prefetch-multiplier=1"]
+    user: "10001:0"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: ["/tmp:size=16m,noexec,nosuid,nodev"]
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings.terminal
+      REDIS_URL: redis://redis:6379/0
+    volumes:
+      - terminal_socket:/run/terminal:ro
+    depends_on:
+      redis:
+        condition: service_healthy
+      terminal-runner:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A config inspect ping --destination celery@$${HOSTNAME} --timeout 5"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          cpus: "1"
+          memory: 512M
 
   integrity-resident:
     image: qjudge/integrity-resident:${QJUDGE_VERSION}
@@ -296,6 +349,7 @@ volumes:
   static_volume:
   media_volume:
   judge_tmp:
+  terminal_socket:
   integrity_resident_data:
 
 networks:

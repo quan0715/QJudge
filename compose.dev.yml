@@ -49,9 +49,15 @@ services:
   celery:
     <<: *dev_backend
     depends_on: *after_backend
+  terminal-runner:
+    volumes:
+      - ../backend:/app:ro
+    environment:
+      DOCKER_IMAGE_JUDGE: ghcr.io/quan0715/qjudge/judge:latest
+      DOCKER_JUDGE_PLATFORM: ${DOCKER_JUDGE_PLATFORM:-linux/amd64}
   terminal-worker:
-    <<: *dev_backend
-    depends_on: *after_backend
+    volumes:
+      - ../backend:/app:ro
 
   ai-service:
     command: ["sh", "-c", "python -m alembic upgrade head && python -m infrastructure.checkpoints.langgraph_store setup && exec uvicorn main:app --host 0.0.0.0 --port 8001"]

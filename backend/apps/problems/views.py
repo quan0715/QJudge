@@ -17,7 +17,7 @@ from .serializers import (
     TagSerializer,
     TestRunSerializer,
 )
-from .terminal import TerminalSerializer, TerminalSnapshotSerializer, TerminalThrottle, handle_terminal
+from .terminal import TerminalSerializer, TerminalSnapshotSerializer, TerminalThrottle, authorize_terminal, handle_terminal
 from .test_run_service import ProblemTestRunService, TestRunSetupError
 
 logger = logging.getLogger(__name__)
@@ -58,9 +58,7 @@ class ProblemViewSet(viewsets.GenericViewSet):
     def terminal(self, request, id=None):
         """Run a program interactively without creating a submission or loading test cases."""
         from django.shortcuts import get_object_or_404
-        from rest_framework.exceptions import PermissionDenied
         from apps.contests.models import Contest
-        from apps.submissions.access_policy import SubmissionAccessError, SubmissionAccessPolicy
 
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -71,11 +69,8 @@ class ProblemViewSet(viewsets.GenericViewSet):
             raise serializers.ValidationError({"id": "Must be a valid UUID."})
         problem = get_object_or_404(CodingProblem, pk=problem_id)
         contest = get_object_or_404(Contest, pk=data["contest_id"])
-        try:
-            SubmissionAccessPolicy.enforce_problem_access(request.user, problem, contest, test_run=True)
-        except SubmissionAccessError as exc:
-            raise PermissionDenied(exc.message) from exc
-        return Response(handle_terminal(request.user, contest, problem, data))
+        scope, deadline = authorize_terminal(request, contest, problem)
+        return Response(handle_terminal(request, contest, problem, data, scope, deadline))
 
     @action(detail=True, methods=['post'], permission_classes=[permissions.IsAuthenticated])
     def test_run(self, request, id=None):

@@ -346,15 +346,9 @@ DOCKER_JUDGE_TIMEOUT = 60  # seconds
 JUDGE_TEST_RUN_QUEUE = "default"
 JUDGE_TEST_RUN_TIMEOUT = 120  # seconds
 
-# Seccomp profile path (set to None to disable)
-# 優先使用 HOST_PROJECT_ROOT (解決 Docker Socket Binding 路徑問題)
+# The SDK reads the file inside the worker and sends its JSON to Docker.
 HOST_PROJECT_ROOT = env("HOST_PROJECT_ROOT")
-if HOST_PROJECT_ROOT:
-    DOCKER_SECCOMP_PROFILE = os.path.join(
-        HOST_PROJECT_ROOT, "backend/judge/seccomp_profiles/cpp.json"
-    )
-else:
-    DOCKER_SECCOMP_PROFILE = os.path.join(BASE_DIR, "judge/seccomp_profiles/cpp.json")
+DOCKER_SECCOMP_PROFILE = os.path.join(BASE_DIR, "judge/seccomp_profiles/cpp.json")
 
 # DOCKER_SECCOMP_DISABLED=true disables the seccomp profile.
 if _env_truthy("DOCKER_SECCOMP_DISABLED"):

@@ -51,3 +51,12 @@ it("stops on lock and cannot send input after unlocking until the next run", asy
   expect(result.current.active).toBe(false);
   expect(result.current.send("9")).toBe(false);
 });
+
+it("reports admission limits without retrying or submitting", async () => {
+  api.mockRejectedValueOnce({ status: 429 });
+  const { result } = renderHook(() => useProgramTerminal("p", "c"));
+  await act(async () => { result.current.start("cpp", "code"); });
+  expect(result.current.snapshot?.status).toBe("busy");
+  expect(result.current.active).toBe(false);
+  expect(api).toHaveBeenCalledTimes(1);
+});

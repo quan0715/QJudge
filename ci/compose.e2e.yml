@@ -51,5 +51,4 @@ services:
 
   backend: *django_test
   celery: *django_test
-  terminal-worker: *django_test
   integrity-reconciler: *django_test

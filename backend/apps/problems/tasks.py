@@ -45,22 +45,3 @@ def run_problem_test_run(self, problem_id, language, source_code, report_progres
         return {"ok": False, "code": "judge_unavailable"}
 
     return {"ok": True, "result": result}
-
-
-@shared_task(ignore_result=True)
-def run_terminal(user_id, contest_id, problem_id, session, language, code, time_limit, memory_limit):
-    """Serve a single PTY without occupying the submission queues."""
-    from apps.judge.terminal import TerminalJudge
-    from .terminal import TerminalChannel
-
-    channel = TerminalChannel(user_id, contest_id, problem_id, session)
-    if not channel.active() or not channel.store.set(channel.key, "compiling", xx=True, ex=50):
-        return
-    status = "SE"
-    try:
-        with TerminalJudge(language) as judge:
-            status = judge.interact(code, time_limit, memory_limit, channel)
-    except Exception:
-        logger.exception("Terminal worker failed for problem_id=%s", problem_id)
-    finally:
-        channel.finish(status)
