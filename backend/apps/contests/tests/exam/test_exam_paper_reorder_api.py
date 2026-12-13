@@ -38,6 +38,20 @@ def g(id, children):
 
 @pytest.mark.django_db
 class TestExamPaperReorder:
+    def test_paper_reuses_question_rows_and_sorts_missing_child_order_last(
+        self, paper, django_assert_max_num_queries,
+    ):
+        client, url, q1, group, (c1, c2), q2 = paper
+        ExamQuestion.objects.filter(pk=c1).update(order_in_group=None)
+        with django_assert_max_num_queries(8):
+            response = client.get(url)
+        assert response.status_code == 200
+        rows = response.data["questions"]
+        assert [row["id"] for row in rows] == [q1, c1, c2, q2]
+        block = response.data["blocks"][1]
+        assert block["id"] == group
+        assert block["children"] == [rows[2], rows[1]]
+
     def test_reorder_children_within_group(self, paper):
         client, url, q1, group, (c1, c2), q2 = paper
         res = client.patch(url, {"blocks": [q(q1), g(group, [c2, c1]), q(q2)]}, format="json")

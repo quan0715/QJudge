@@ -29,6 +29,7 @@ def paper(monkeypatch):
         for index in range(4)
     ]
     question_query = MagicMock()
+    question_query.only.return_value = question_query
     question_query.order_by.return_value = questions
     monkeypatch.setattr(ExamQuestion.objects, "filter", lambda **kwargs: question_query)
 
@@ -58,8 +59,9 @@ def paper(monkeypatch):
     scoring.get_score_distribution.return_value = SimpleNamespace(
         average_score=0, median_score=0, max_total_score=40, buckets=[],
     )
+    service = MagicMock(return_value=scoring, round_score=exam_scoring.ExamScoringService.round_score)
     for module in (exam_scoring, export_service, exam_answer):
-        monkeypatch.setattr(module, "ExamScoringService", lambda contest: scoring)
+        monkeypatch.setattr(module, "ExamScoringService", service)
     return contest, questions
 
 

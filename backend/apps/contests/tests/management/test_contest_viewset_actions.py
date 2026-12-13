@@ -985,6 +985,34 @@ def test_download_returns_500_on_unexpected_exception(
 
 
 @pytest.mark.django_db
+def test_paper_report_access_before_and_after_publication(api_client, owner, student, contest, mocker):
+    contest.contest_type = "paper_exam"
+    contest.results_published = False
+    contest.save(update_fields=["contest_type", "results_published"])
+    enrol_candidates(contest, student)
+    ContestParticipant.objects.create(contest=contest, user=student, exam_status=ExamStatus.SUBMITTED)
+    render = mocker.patch("apps.contests.services.export_service.render_student_report_pdf", return_value=b"pdf")
+    base = f"/api/v1/contests/{contest.id}/"
+    staff_url = f"{base}participants/{student.id}/report/"
+
+    api_client.force_authenticate(user=student)
+    assert api_client.get(staff_url).status_code == status.HTTP_403_FORBIDDEN
+    render.assert_not_called()
+    for published in (False, True):
+        contest.results_published = published
+        contest.save(update_fields=["results_published"])
+        assert api_client.get(base + "my_report/").status_code == status.HTTP_200_OK
+        render.assert_called_once_with(
+            contest, student, "zh-TW", 1.0, include_grading=published, include_answer_key=False,
+        )
+        render.reset_mock()
+
+    api_client.force_authenticate(user=owner)
+    assert api_client.get(staff_url, {"language": "en", "scale": "0.9"}).status_code == status.HTTP_200_OK
+    render.assert_called_once_with(contest, student, "en", 0.9, include_grading=True, include_answer_key=True)
+
+
+@pytest.mark.django_db
 def test_participant_report_error_paths(
     api_client: APIClient,
     owner: User,

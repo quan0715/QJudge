@@ -1,7 +1,6 @@
 """ContestExamQuestionGroupViewSet."""
 
 from django.db import transaction
-from django.db.models import Sum
 from django.shortcuts import get_object_or_404
 from rest_framework import permissions, status, viewsets
 from rest_framework.decorators import action
@@ -12,6 +11,7 @@ from ..models import Contest, ExamQuestion, ExamQuestionGroup
 from ..permissions import can_manage_contest
 from ..serializers import ExamQuestionGroupSerializer
 from ..services.question_edit_lock import lock_contest_for_question_edit
+from ..services.paper_sections import paper_groups, paper_sections, save_section_order
 from ..services.activity_log import log_contest_activity
 
 
@@ -32,11 +32,7 @@ class ContestExamQuestionGroupViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         contest = self._get_contest()
         self._ensure_admin_permission(contest)
-        return (
-            ExamQuestionGroup.objects.filter(contest=contest)
-            .annotate(total_score_annotated=Sum('questions__score'))
-            .order_by('order', 'created_at')
-        )
+        return paper_groups(contest)
 
     def get_serializer_context(self):
         context = super().get_serializer_context()
@@ -84,43 +80,6 @@ class ContestExamQuestionGroupViewSet(viewsets.ModelViewSet):
             'Deleted exam question group',
         )
 
-    @staticmethod
-    def _sections_for_contest(contest):
-        sections = []
-        seen_groups = set()
-        questions = (
-            ExamQuestion.objects.filter(contest=contest)
-            .select_related('group')
-            .order_by('order', 'id')
-        )
-
-        for question in questions:
-            if question.group_id is None:
-                sections.append({
-                    'kind': 'flat',
-                    'group': None,
-                    'questions': [question],
-                    'first_order': question.order,
-                })
-                continue
-
-            if question.group_id in seen_groups:
-                continue
-
-            seen_groups.add(question.group_id)
-            grouped_questions = list(
-                ExamQuestion.objects.filter(contest=contest, group_id=question.group_id)
-                .order_by('order_in_group', 'order', 'id')
-            )
-            sections.append({
-                'kind': 'group',
-                'group': question.group,
-                'questions': grouped_questions,
-                'first_order': question.order,
-            })
-
-        return sections
-
     @action(detail=False, methods=['post'], url_path='reorder')
     @transaction.atomic
     def reorder(self, request, contest_pk=None):
@@ -151,7 +110,8 @@ class ContestExamQuestionGroupViewSet(viewsets.ModelViewSet):
         if len(known_group_ids) != len(requested_orders):
             raise DRFValidationError('group not found in this contest')
 
-        sections = self._sections_for_contest(contest)
+        questions = ExamQuestion.objects.filter(contest=contest).select_related('group').order_by('order', 'id')
+        sections = paper_sections(questions)
         sections.sort(
             key=lambda section: (
                 requested_orders.get(str(section['group'].id), section['first_order'])
@@ -162,40 +122,7 @@ class ContestExamQuestionGroupViewSet(viewsets.ModelViewSet):
             )
         )
 
-        next_order = 0
-        dirty_questions = []
-        dirty_groups = []
-
-        for section in sections:
-            if section['kind'] == 'flat':
-                question = section['questions'][0]
-                if question.order != next_order:
-                    question.order = next_order
-                    dirty_questions.append(question)
-                next_order += 1
-                continue
-
-            group = section['group']
-            if group.order != next_order:
-                group.order = next_order
-                dirty_groups.append(group)
-
-            for group_index, question in enumerate(section['questions'], start=1):
-                changed = False
-                if question.order != next_order:
-                    question.order = next_order
-                    changed = True
-                if question.order_in_group != group_index:
-                    question.order_in_group = group_index
-                    changed = True
-                if changed:
-                    dirty_questions.append(question)
-                next_order += 1
-
-        if dirty_questions:
-            ExamQuestion.objects.bulk_update(dirty_questions, ['order', 'order_in_group'])
-        if dirty_groups:
-            ExamQuestionGroup.objects.bulk_update(dirty_groups, ['order'])
+        save_section_order(sections)
 
         log_contest_activity(
             contest,
