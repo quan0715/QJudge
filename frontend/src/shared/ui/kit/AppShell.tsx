@@ -103,8 +103,8 @@ export function AppShellSidePanel({
 
 /**
  * A workbench's own list, such as its questions, shown as the sidebar's second level on the
- * canvas beside it. The sidebar folds to icons while it is there. On phones and outside the
- * shell the list stays where the workbench put it.
+ * canvas beside it. The sidebar folds to icons while it is there. Mobile drawers can mount it via setSecondaryHost.
+ * Without a target the list stays where the workbench put it.
  */
 export function AppShellSecondary({ children }: { children: ReactNode }) {
   const slot = useContext(AppShellSecondaryContext);
@@ -230,14 +230,18 @@ export function AppShell({
     [collapsed, docked, sidebar, toggleSidebar],
   );
 
+  const hasDrawerList = narrow && secondaryCount > 0;
   const contextValue = useMemo<AppShellDrawerContextValue>(
-    () => ({ narrow, open: drawerOpen, hasDrawer, drawerId, menuRef, openDrawer, close }),
-    [close, drawerId, drawerOpen, hasDrawer, narrow, openDrawer],
+    () => ({
+      narrow, open: drawerOpen, hasDrawer, drawerId, menuRef, openDrawer, close,
+      hasSecondary: hasDrawerList, setSecondaryHost,
+    }),
+    [close, drawerId, drawerOpen, hasDrawer, narrow, openDrawer, hasDrawerList],
   );
 
   const secondaryValue = useMemo<AppShellSecondaryValue>(
-    () => ({ host: secondary ? secondaryHost : null, register: registerSecondary }),
-    [registerSecondary, secondary, secondaryHost],
+    () => ({ host: secondary || narrow ? secondaryHost : null, register: registerSecondary }),
+    [registerSecondary, secondary, narrow, secondaryHost],
   );
 
   return (

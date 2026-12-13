@@ -46,7 +46,7 @@ import { SaveToBankModal } from "@/features/question-banks/components/SaveToBank
 import { useToast } from "@/shared/contexts/ToastContext";
 import { EmptyState } from "@/shared/ui/EmptyState";
 import { QUESTION_KIND_ICON } from "@/shared/ui/questionType";
-import { Button, useAppShellSecondaryDocked } from "@/shared/ui/kit";
+import { Button, useAppShellDrawer, useAppShellSecondaryDocked } from "@/shared/ui/kit";
 import { QuestionListRail } from "@/features/contest/components/questionList/QuestionListRail";
 import { buildQuestionDeleteConfirm } from "@/features/contest/components/questionWorkbench/questionDeleteConfirm";
 import type { QuestionEditorTabId } from "@/features/contest/components/questionWorkbench/questionEditorTabs";
@@ -97,6 +97,7 @@ export default function WorkbenchEditScreen({
   const answered = contest?.hasExamAttempts ?? false;
   const { t } = useTranslation("contest");
   const railDocked = useAppShellSecondaryDocked();
+  const drawer = useAppShellDrawer();
   const railTitle = t("examWorkspace.sidebar.compose", "題目編輯");
   const { showToast } = useToast();
   const [params, setParams] = useSearchParams();
@@ -548,9 +549,13 @@ export default function WorkbenchEditScreen({
         onSelect={select}
         onMove={(id, target) => actions.move(id, target)}
         onAdd={(choice) => {
+          if (drawer.open) drawer.close();
           void add(choice);
         }}
-        onOpenPublishCheck={() => setChecksOpen(true)}
+        onOpenPublishCheck={() => {
+          if (drawer.open) drawer.close();
+          setChecksOpen(true);
+        }}
       />
       <div className={styles.mainArea}>
         <main
