@@ -355,6 +355,15 @@ it("edits the rules as markdown and previews them as students read them", async 
   expect(within(intro).getByRole("textbox", { name: "考試規則" })).toHaveValue("# 注意事項\n\n- 不可交談");
 });
 
+it("keeps the rules editor open while existing rules are cleared to be retyped", () => {
+  renderPublish({ ...exam, ...future, rules: "舊規則" });
+  const intro = part("名稱與說明");
+  const box = within(intro).getByRole("textbox", { name: "考試規則" });
+  fireEvent.change(box, { target: { value: "" } });
+  expect(within(intro).getByRole("textbox", { name: "考試規則" })).toBe(box);
+  expect(within(intro).queryByRole("button", { name: "新增考試規則" })).toBeNull();
+});
+
 it("saves the name and settings edited in place", async () => {
   renderPublish({ ...exam, ...future });
   fireEvent.change(within(part("名稱與說明")).getByRole("textbox", { name: "考試名稱" }), { target: { value: "期末考" } });
