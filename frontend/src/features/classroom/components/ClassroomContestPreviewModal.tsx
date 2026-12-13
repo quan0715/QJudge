@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { getBoundContestTimeRange, type BoundContest, type ClassroomMyResult } from "@/core/entities/classroom.entity";
 import { resolveStudentExamStatus } from "@/features/contest/domain/studentExamStatus";
 import { StudentExamStatusLabel } from "@/features/contest/components/StudentExamStatusLabel";
+import { ExamTypeIllustration } from "@/features/contest/components/ExamTypeIllustration";
 import {
   Dialog,
   DialogAction,
@@ -12,7 +13,6 @@ import {
   DialogClose,
   DialogFooter,
   DialogTitle,
-  ExamTypeIllustration,
 } from "@/shared/ui/kit";
 import styles from "./ClassroomContestPreviewModal.module.scss";
 

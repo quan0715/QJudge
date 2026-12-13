@@ -81,7 +81,10 @@ export const ThemeProvider = ({ children }: { children: ReactNode }) => {
   // anything portaled outside the <Theme> subtree.
   useEffect(() => {
     const root = document.documentElement;
+    const mode = theme === "g100" || theme === "g90" ? "dark" : "light";
     root.setAttribute("data-carbon-theme", theme);
+    root.setAttribute("data-theme", mode);
+    root.style.colorScheme = mode;
     root.classList.remove(...THEMES.map((zone) => `${prefix}--${zone}`));
     root.classList.add(`${prefix}--${theme}`);
     const bg = themeChromeColor(theme);

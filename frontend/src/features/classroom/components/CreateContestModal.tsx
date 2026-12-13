@@ -3,6 +3,7 @@ import { ArrowRight, Calendar, Timer } from "@carbon/icons-react";
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { createClassroomContest } from "@/infrastructure/api/repositories/classroom.repository";
+import { ExamTypeIllustration } from "@/features/contest/components/ExamTypeIllustration";
 import {
   Button,
   Dialog,
@@ -14,7 +15,6 @@ import {
   DialogFooter,
   DialogMeta,
   DialogTitle,
-  ExamTypeIllustration,
   Switch,
   TextInput,
 } from "@/shared/ui/kit";

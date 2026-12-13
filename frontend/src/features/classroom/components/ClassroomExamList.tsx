@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { BoundContest } from "@/core/entities/classroom.entity";
-import { ExamTypeIllustration, ListRow, SectionHeader } from "@/shared/ui/kit";
+import { ExamTypeIllustration } from "@/features/contest/components/ExamTypeIllustration";
+import { ListRow, SectionHeader } from "@/shared/ui/kit";
 import { examRowDateMs, groupClassroomExams, type ClassroomExamGroup } from "../domain/classroomExamGroups";
 import styles from "./ClassroomExamList.module.scss";
 

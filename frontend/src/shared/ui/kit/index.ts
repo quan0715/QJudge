@@ -1,39 +1,11 @@
-export { Tooltip } from "./Tooltip";
-export { Button } from "./Button";
-export { Tag } from "./Tag";
-export { StatusIndicator, type StatusIcon, type StatusSpec, type StatusTone } from "./StatusIndicator";
-export { Numeral } from "./Numeral";
-export { FlushToolbar, ToolbarBrand, ToolbarDivider, ToolbarSearch, ToolbarSegment, ToolbarSpacer } from "./FlushToolbar";
-export { Switcher } from "./Switcher";
-export { ConfirmDialog } from "./ConfirmDialog";
-export {
-  Dialog,
-  DialogAction,
-  DialogBar,
-  DialogBody,
-  DialogCancel,
-  DialogClose,
-  DialogFooter,
-  DialogMeta,
-  DialogTitle,
-} from "./Dialog";
-export { TextArea, TextInput } from "./TextField";
-export { InlineText } from "./InlineText";
-export { Select } from "./Select";
-export { Calendar } from "./Calendar";
-export { Tabs, type TabItem } from "./Tabs";
-export { AppShell, AppShellMenuButton, AppShellSecondary, AppShellSidePanel } from "./AppShell";
-export { useAppShellSecondaryDocked } from "./AppShellSecondaryContext";
-export { useAppShellDrawer } from "./AppShellDrawerContext";
-export { useAppShellSidebar } from "./AppShellSidebarContext";
-export { ListRow } from "./ListRow";
-export { Disclosure } from "./Disclosure";
-export { SplitView } from "./SplitView";
-export { PageHeader } from "./KitPageHeader";
-export { PanelBar, PanelBarMeta, PanelBarTitle } from "./PanelBar";
-export { SectionHeader } from "./SectionHeader";
-export { Switch } from "./Switch";
-export { ExamTypeIllustration } from "./ExamTypeIllustration";
-export { SkeletonBlock, SkeletonLine } from "./Skeleton";
-export { AppShellRailButton, AppShellRailGroup } from "./AppShellRail";
-export { Choice } from "./Choice";
+import { Link } from "react-router-dom";
+import { configureUiDefaults } from "@popcornt/ui";
+import { EDU_DEFAULT_APP_SHELL_LABELS } from "./EduUiProvider";
+
+configureUiDefaults({
+  linkComponent: Link,
+  appShellLabels: EDU_DEFAULT_APP_SHELL_LABELS,
+});
+
+export * from "@popcornt/ui";
+export { EDU_DEFAULT_APP_SHELL_LABELS, EduUiProvider } from "./EduUiProvider";

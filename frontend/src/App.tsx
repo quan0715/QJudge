@@ -55,6 +55,7 @@ import { PageHeaderActionsProvider } from "@/features/app/contexts/PageHeaderAct
 import { QJudgeCopilotProvider } from "@/features/chatbot/contexts/QJudgeCopilotProvider";
 import { WorkspaceProvider } from "@/features/app/contexts/WorkspaceContext";
 import { ThemeProvider } from "@/shared/ui/theme/ThemeContext";
+import { EduUiProvider } from "@/shared/ui/kit";
 import { RouteLoadingBoundary } from "@/shared/ui/RouteLoadingBoundary";
 import { MarkdownImageUploadProvider } from "@/shared/ui/markdown/MarkdownImageUploadContext";
 import { uploadMarkdownImage } from "@/infrastructure/api/repositories/markdown.repository";
@@ -96,6 +97,7 @@ function App() {
                     <UserPreferencesHydrator />
                     <SettingsDialogProvider>
                     <BrowserRouter>
+                      <EduUiProvider>
                       <WorkspaceProvider>
                       <QJudgeCopilotProvider>
                       <PageHeaderActionsProvider>
@@ -188,6 +190,7 @@ function App() {
                       </PageHeaderActionsProvider>
                       </QJudgeCopilotProvider>
                       </WorkspaceProvider>
+                      </EduUiProvider>
                     </BrowserRouter>
                     <SettingsDialogHost />
                     </SettingsDialogProvider>

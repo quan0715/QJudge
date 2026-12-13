@@ -2,6 +2,10 @@ import type { Preview } from "@storybook/react-vite";
 
 // Import the same global styles used by the app
 import "../src/styles/globals.scss";
+import "@popcornt/ui/tokens.css";
+import "@popcornt/ui/themes/edu.css";
+import "@popcornt/ui/compat-qj.css";
+import "@popcornt/ui/styles.css";
 
 const preview: Preview = {
   parameters: {
