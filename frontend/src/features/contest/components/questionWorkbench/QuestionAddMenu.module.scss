@@ -14,6 +14,8 @@
 
 /* The list's add row spans the rail, so its menu opens under it at the rail's width. */
 .menuWrapBar .menuPopover {
+  max-height: calc(100dvh - 150px);
+  overflow-y: auto;
   right: 0;
   left: 0;
   min-width: 0;

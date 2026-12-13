@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ComponentType, type ReactNode, type R
 import { Add, Close, Draggable, WarningAlt } from "@carbon/icons-react";
 import { Reorder, useDragControls } from "motion/react";
 import { useTranslation } from "react-i18next";
-import { AppShellSecondary } from "@/shared/ui/kit";
+import { AppShellSecondary, useAppShellDrawer, useAppShellSecondaryDocked } from "@/shared/ui/kit";
 import styles from "./QuestionListRail.module.scss";
 
 /** One line of an exam's question list. A group holds the rows whose `parentKey` is its key. */
@@ -104,6 +104,8 @@ export function QuestionListRail({
   onMove,
 }: QuestionListRailProps) {
   const { t } = useTranslation("contest");
+  const drawer = useAppShellDrawer();
+  const inDrawer = useAppShellSecondaryDocked() && drawer.narrow;
   const [preview, setPreview] = useState<QuestionListRow[] | null>(null);
   const [saving, setSaving] = useState(false);
   const previewRef = useRef<QuestionListRow[] | null>(null);
@@ -118,7 +120,7 @@ export function QuestionListRail({
     if (element && typeof element.scrollIntoView === "function") {
       element.scrollIntoView({ block: "nearest" });
     }
-  }, [activeKey]);
+  }, [activeKey, inDrawer, drawer.open]);
 
   const resetPreview = () => {
     drag.current = null;
@@ -203,7 +205,10 @@ export function QuestionListRail({
         row={row}
         active={activeKey === row.key}
         busy={saving}
-        onSelect={() => onSelect(row.key)}
+        onSelect={() => {
+          if (inDrawer) drawer.close();
+          onSelect(row.key);
+        }}
         onMoveUp={up ? () => void commit(up) : undefined}
         onMoveDown={down ? () => void commit(down) : undefined}
         onDragStart={() => start(row)}
@@ -249,7 +254,7 @@ export function QuestionListRail({
 
   const rail = (
     <aside className={styles.rail} data-level="secondary" aria-label={label}>
-      <h2 className={styles.title}>{title}</h2>
+      {!inDrawer && <h2 className={styles.title}>{title}</h2>}
       {addAction && <div className={styles.addRow}>{addAction}</div>}
       {list}
       <div className={styles.footer}>

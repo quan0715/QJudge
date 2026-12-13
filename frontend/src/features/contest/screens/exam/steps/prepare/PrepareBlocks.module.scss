@@ -35,6 +35,20 @@
   gap: var(--qj-space-3);
 }
 
+/* Rules not written yet: the label and a way to start, on one line. */
+.rulesEmpty {
+  display: flex;
+  gap: var(--qj-space-4);
+  align-items: baseline;
+  padding: var(--qj-space-2) 0;
+  border-top: 1px solid var(--qj-border);
+}
+
+.rulesEmptyLabel {
+  font-size: 13px;
+  color: var(--qj-text-secondary);
+}
+
 /* The paper's counts at the window's size, so the two read as one kind of figure. */
 .paperFigures {
   @include arrange.wrap($align: baseline);
@@ -253,10 +267,32 @@
 .cell[data-wide] > .cellDescription,
 .cell[data-wide] > .cellEditor {
   padding-right: 0;
+  padding-left: 0;
 }
 
 .choice {
   display: grid;
+}
+
+/* One column on a phone: every cell spans the width and sits on the block's edge. */
+@media (max-width: 672px) {
+  .cells {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cell:nth-child(odd):not([data-wide]) {
+    border-right: 0;
+  }
+
+  .cellHead,
+  .cell:nth-child(even) > .cellHead,
+  .cellDescription,
+  .cell:nth-child(even) > .cellDescription,
+  .cellEditor,
+  .cell:nth-child(even) > .cellEditor {
+    padding-right: 0;
+    padding-left: 0;
+  }
 }
 
 /* Short choices read as words; the picked one turns brand blue and underlined. */

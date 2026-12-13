@@ -9,18 +9,14 @@
 .editorHeader {
   @include arrange.row(12px);
   border-bottom: 1px solid var(--qj-border);
-}
-
-/* The header is the pane's bar: as tall as the rail's, edge to edge across the
-   editor pane (a 36px-padded inline-size container), and pinned while the question scrolls. */
-.editorHeader {
+  /* Match the scroll container's padding so actions stay inside the pane. */
   position: sticky;
   top: 0;
   z-index: 5;
   box-sizing: border-box;
   height: var(--qj-bar);
-  margin-inline: calc(50% - 50cqw - 36px);
-  padding-inline-start: calc(50cqw - 50% + 36px);
+  margin-inline: calc(50% - 50cqw - var(--editor-inset, 36px));
+  padding-inline-start: calc(50cqw - 50% + var(--editor-inset, 36px));
   background: var(--qj-surface);
 }
 

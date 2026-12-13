@@ -12,6 +12,13 @@
   .root[data-rail-docked] {
     grid-template-columns: minmax(0, 1fr);
   }
+
+  @media (max-width: 900px) {
+    .root:not([data-rail-docked]) {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto minmax(0, 1fr);
+    }
+  }
 }
 
 @mixin main {
@@ -31,8 +38,14 @@
     overflow-x: hidden;
     overflow-y: auto;
     position: relative;
-    padding: 0 36px 56px;
+    --editor-inset: 36px;
+
+    padding: 0 var(--editor-inset) 56px;
     background: var(--qj-surface);
     container-type: inline-size;
+
+    @media (max-width: 900px) {
+      --editor-inset: 16px;
+    }
   }
 }

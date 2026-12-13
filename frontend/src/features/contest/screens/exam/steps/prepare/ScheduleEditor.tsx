@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Calendar as CalendarIcon } from "@carbon/icons-react";
 import { LengthChoices, PRESET_LENGTHS } from "@/shared/ui/ExamLengthChoices";
 import { Calendar } from "@/shared/ui/kit";
 import styles from "./ScheduleEditor.module.scss";
@@ -129,11 +130,13 @@ type DateFieldProps = {
   text: string;
   min?: string;
   range: { start: string; end: string } | null;
+  /** No day picked yet: the button reads as the action it is, with a calendar mark, instead of as quiet text. */
+  empty?: boolean;
   onPick(day: string): void;
 };
 
 /** A date shown as a button that opens a month calendar under it; picking a day, Escape or a click elsewhere closes it. */
-function DateField({ label, value, text, min, range, onPick }: DateFieldProps) {
+function DateField({ label, value, text, min, range, empty, onPick }: DateFieldProps) {
   const { t, i18n } = useTranslation("contest");
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
@@ -154,8 +157,9 @@ function DateField({ label, value, text, min, range, onPick }: DateFieldProps) {
   }, [open]);
   return (
     <div ref={root} className={styles.dateField}>
-      <button type="button" className={styles.dateButton} aria-haspopup="dialog" aria-expanded={open}
+      <button type="button" className={styles.dateButton} data-empty={empty || undefined} aria-haspopup="dialog" aria-expanded={open}
         aria-label={label + " " + text} onClick={() => setOpen(!open)}>
+        {empty && <CalendarIcon size={16} aria-hidden="true" />}
         {text}
       </button>
       {open && (
@@ -232,7 +236,7 @@ export function ScheduleEditor({ individual, startInput, endInput, invalid, onWi
         <div>
           <div className={styles.caption}>{opens}</div>
           <div className={styles.line}>
-            <DateField label={opens} value={saved?.day ?? ""} range={range} onPick={pickDay}
+            <DateField label={opens} value={saved?.day ?? ""} range={range} empty={!saved} onPick={pickDay}
               text={saved ? shortDate.format(dateOf(saved.day)) : empty} />
             {saved && <TimeCombo label={opens} text={clock(saved.start)} selected={saved.start}
               options={quarterHours.map((minutes) => ({ minutes, label: clock(minutes) }))}
@@ -242,7 +246,7 @@ export function ScheduleEditor({ individual, startInput, endInput, invalid, onWi
         <div>
           <div className={styles.caption}>{latest}</div>
           <div className={styles.line}>
-            <DateField label={latest} value={endDay} min={saved?.day} range={range}
+            <DateField label={latest} value={endDay} min={saved?.day} range={range} empty={!saved}
               text={saved ? shortDate.format(dateOf(endDay)) : empty}
               onPick={(key) => {
                 if (!saved) return pickDay(key);
@@ -269,8 +273,8 @@ export function ScheduleEditor({ individual, startInput, endInput, invalid, onWi
       {invalid && <p className={styles.error}>{t("examWorkspace.publish.scheduleInvalidOrder", "結束時間必須晚於開始時間")}</p>}
       {/* The window as the folded block shows it, each part of it clickable to change. */}
       <div className={styles.line}>
-        <DateField label={path("startDay", "開始日期")} value={saved?.day ?? ""} range={range} onPick={pickDay}
-          text={saved ? shortDate.format(dateOf(saved.day)) : path("notSet", "未設定")} />
+        <DateField label={path("startDay", "開始日期")} value={saved?.day ?? ""} range={range} empty={!saved} onPick={pickDay}
+          text={saved ? shortDate.format(dateOf(saved.day)) : t("individual.pickDate", "選擇日期")} />
         {saved && (
           <>
             <TimeCombo label={t("examWorkspace.publish.startAt", "開始時間")} text={clock(saved.start)} selected={saved.start}

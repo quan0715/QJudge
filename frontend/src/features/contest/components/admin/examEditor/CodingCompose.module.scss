@@ -29,13 +29,6 @@
 /* Empty onboarding sheet */
 @include question-starters.sheet(240px, 12px, 14px 16px);
 
-@media (max-width: 900px) {
-  .root {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr);
-  }
-}
-
 /* Content tab: the problem as students read it */
 .contentTab {
   @include arrange.stack(20px);

@@ -32,7 +32,7 @@ it("closes the calendar on Escape without picking", () => {
 
 it("starts an unset window on the picked day at nine for ninety minutes", () => {
   const { props } = setup({ startInput: "", endInput: "" });
-  expect(screen.getByRole("button", { name: /^開始日期/ })).toHaveTextContent("未設定");
+  expect(screen.getByRole("button", { name: /^開始日期/ })).toHaveTextContent("選擇日期");
   expect(screen.queryByRole("combobox", { name: "開始時間" })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: /^開始日期/ }));
   fireEvent.click(within(screen.getByRole("grid")).getAllByRole("button")[2]);
