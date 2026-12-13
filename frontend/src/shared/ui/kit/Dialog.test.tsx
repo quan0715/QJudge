@@ -10,7 +10,6 @@ import {
   DialogClose,
   DialogFooter,
   DialogMeta,
-  DialogSummary,
   DialogTitle,
 } from "./Dialog";
 
@@ -26,7 +25,6 @@ it("names itself by the bar title and renders the parts the caller gives it", ()
       <DialogBody>內容</DialogBody>
       <DialogFooter>
         <DialogCancel>取消</DialogCancel>
-        <DialogSummary>將新增 2 位</DialogSummary>
         <DialogAction trailingIcon={<span data-testid="icon" />} onClick={onSubmit}>建立</DialogAction>
       </DialogFooter>
     </Dialog>,
@@ -34,7 +32,6 @@ it("names itself by the bar title and renders the parts the caller gives it", ()
   const dialog = screen.getByRole("dialog", { name: "建立教室" });
   expect(dialog).toHaveTextContent("1 / 2");
   expect(dialog).toHaveTextContent("內容");
-  expect(dialog).toHaveTextContent("將新增 2 位");
   expect(screen.getByTestId("icon")).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "建立" }));
   expect(onSubmit).toHaveBeenCalledOnce();

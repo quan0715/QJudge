@@ -100,25 +100,6 @@ $ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   }
 }
 
-.summary {
-  align-self: center;
-  margin-inline-start: auto;
-  padding-inline: var(--qj-space-4);
-  color: var(--qj-text-muted);
-  font-size: 12px;
-  text-align: end;
-
-  b {
-    margin-inline: 2px;
-    color: var(--qj-text);
-    font: 300 20px/1 var(--qj-font-numeral);
-  }
-
-  + .action {
-    margin-inline-start: 0;
-  }
-}
-
 .action {
   @include arrange.inline-row(var(--qj-space-4));
   margin-inline-start: auto;

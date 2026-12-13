@@ -93,7 +93,7 @@ export function DialogBody({ className, ...props }: ComponentPropsWithRef<"div">
   return <div {...props} className={cx(styles.body, className)} />;
 }
 
-/** The action row under the body: cancel at the start, then an optional summary, then actions flush to the end. */
+/** The action row under the body: cancel at the start, actions flush to the end. */
 export function DialogFooter({ className, ...props }: ComponentPropsWithRef<"div">) {
   return <div {...props} className={cx(styles.footer, className)} />;
 }
@@ -101,11 +101,6 @@ export function DialogFooter({ className, ...props }: ComponentPropsWithRef<"div
 /** A quiet text-link button, usually "cancel". */
 export function DialogCancel({ className, type = "button", ...props }: ButtonHTMLAttributes<HTMLButtonElement>) {
   return <button {...props} type={type} className={cx(styles.cancel, className)} />;
-}
-
-/** One live line about what the action will do; numbers inside can use `Numeral` or `<b>`. */
-export function DialogSummary({ className, ...props }: ComponentPropsWithRef<"span">) {
-  return <span {...props} className={cx(styles.summary, className)} />;
 }
 
 type DialogActionProps = ButtonHTMLAttributes<HTMLButtonElement> & {

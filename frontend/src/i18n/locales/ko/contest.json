@@ -3028,12 +3028,6 @@
       "checkIn": "입실하기",
       "checkOut": "퇴실하기"
     },
-    "codingRecords": {
-      "count": "제출 횟수",
-      "problem": "문제",
-      "score": "점수 / 만점",
-      "status": "상태"
-    },
     "contestState": {
       "draft": "초안",
       "ended": "종료됨",
@@ -3043,7 +3037,6 @@
     },
     "empty": {
       "noAnswerRecords": "아직 답안 기록이 없습니다.",
-      "noQuestions": "아직 문항 데이터가 없습니다.",
       "noScoreDistribution": "아직 점수 분포 데이터가 없습니다."
     },
     "errors": {
@@ -3532,36 +3525,6 @@
       "student": "학생",
       "solved": "정답",
       "score": "점수"
-    },
-    "report": {
-      "title": "답안 현황",
-      "details": "자세히 보기",
-      "question": "{{label}}번 문항",
-      "points": "{{score}} / {{max}}점",
-      "full": "만점",
-      "partial": "부분 점수",
-      "zero": "0점",
-      "answered": "답안 제출",
-      "unanswered": "미응답",
-      "accepted": "통과",
-      "attempted": "미통과",
-      "classTitle": "반 성적",
-      "average": "반 평균",
-      "you": "내 점수",
-      "aboveAverage": "평균보다 {{diff}}점 높음",
-      "belowAverage": "평균보다 {{diff}}점 낮음",
-      "atAverage": "평균과 같음",
-      "distribution": "성적 분포",
-      "people": "{{count}}명",
-      "yourRange": "내 위치"
-    },
-    "handIn": {
-      "open_one": "미응답 {{count}}문항",
-      "open_other": "미응답 {{count}}문항",
-      "complete": "{{count}}문항 모두 응답",
-      "marked": "{{count}}문항 표시됨",
-      "note": "제출 후에는 답안을 수정할 수 없습니다.",
-      "noteSelect": "문항 번호를 누르면 해당 문항으로 돌아갑니다. 제출 후에는 답안을 수정할 수 없습니다."
     },
     "tour": {
       "helpLabel": "Help: 사용 안내",
