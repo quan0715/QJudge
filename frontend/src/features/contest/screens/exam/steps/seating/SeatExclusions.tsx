@@ -4,7 +4,7 @@ import type { ContestParticipant } from "@/core/entities/contest.entity";
 import { getParticipantDisplayName } from "@/features/contest/domain/participantRoster";
 import {
   Choice, Dialog, DialogAction, DialogBar, DialogBody, DialogCancel, DialogClose, DialogFooter,
-  DialogSummary, DialogTitle, TextInput,
+  DialogMeta, DialogTitle, TextInput,
 } from "@/shared/ui/kit";
 import styles from "./SeatingWorkbench.module.scss";
 
@@ -34,6 +34,7 @@ export default function SeatExclusions({ participants, excluded, occupied, disab
   return <Dialog open onClose={onClose}>
     <DialogBar>
       <DialogTitle>{t("seating.exclusions")}</DialogTitle>
+      <DialogMeta aria-live="polite">{t("seating.excludedCount", { count: selected.size })}</DialogMeta>
       <DialogClose label={t("common:button.close", "關閉")} />
     </DialogBar>
     <div className={styles.rosterSearch}>
@@ -54,7 +55,6 @@ export default function SeatExclusions({ participants, excluded, occupied, disab
     </DialogBody>
     <DialogFooter>
       <DialogCancel onClick={onClose}>{t("common:button.cancel", "取消")}</DialogCancel>
-      <DialogSummary aria-live="polite">{t("seating.excludedCount", { count: selected.size })}</DialogSummary>
       <DialogAction disabled={disabled || !changed} onClick={() => onApply(selected)}>
         {t("seating.applyExclusions")}
       </DialogAction>
