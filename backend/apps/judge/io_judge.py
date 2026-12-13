@@ -79,6 +79,20 @@ def resolve_language(language: str) -> str:
     return _ALIASES.get(key, key)
 
 
+def load_seccomp(profile, *, required=False):
+    if not profile:
+        if required:
+            raise RuntimeError("Judge seccomp profile is required")
+        return None
+    path = Path(profile)
+    if not path.is_absolute():
+        path = Path(settings.BASE_DIR) / path
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    if doc.get("defaultAction") != "SCMP_ACT_ERRNO" or not doc.get("syscalls"):
+        raise RuntimeError("Invalid judge seccomp allowlist")
+    return json.dumps(doc)
+
+
 class IOJudge:
     """
     Docker-based judge for languages with standard IO comparison.
@@ -268,16 +282,12 @@ class IOJudge:
         except docker.errors.DockerException as exc:
             raise RuntimeError(f"Cannot connect to Docker: {exc}") from exc
 
-    def _start_container(self, memory_limit: int, *, lifetime: int = _SESSION_SECONDS):
+    def _start_container(self, memory_limit: int, *, lifetime: int = _SESSION_SECONDS, interactive=False):
         security_opts = ["no-new-privileges"]
-        if settings.DOCKER_SECCOMP_PROFILE:
-            import os
-            profile = settings.DOCKER_SECCOMP_PROFILE
-            if not os.path.isabs(profile):
-                profile = os.path.join(settings.BASE_DIR, profile)
-            if os.path.exists(profile):
-                with open(profile, encoding="utf-8") as profile_file:
-                    security_opts.append(f"seccomp={profile_file.read()}")
+        profile = load_seccomp(settings.DOCKER_SECCOMP_PROFILE,
+                               required=getattr(settings, "REQUIRE_JUDGE_SECCOMP", False))
+        if profile:
+            security_opts.append(f"seccomp={profile}")
 
         run_kwargs = {
             "image": self.image,
@@ -303,6 +313,11 @@ class IOJudge:
             "tmpfs": {"/tmp": f"size={self.tmpfs_size},mode=1777,exec"},
             "log_config": docker.types.LogConfig(type="none"),
         }
+        if interactive:
+            # 4 concurrent terminals cost at most 2 CPUs, with formal judges
+            # taking precedence under contention. Only the supervisor needs caps.
+            run_kwargs.update(cpu_quota=50_000, cpu_shares=128, cap_drop=["ALL"],
+                              cap_add=["CHOWN", "DAC_OVERRIDE", "FOWNER", "KILL", "SETGID", "SETUID"])
         if self.platform:
             run_kwargs["platform"] = self.platform
 

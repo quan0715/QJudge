@@ -61,10 +61,11 @@ export function useProgramTerminal(problemId: string, contestId: string, disable
       job.waiting = false;
       const delay = job.lines.length ? 0 : line !== undefined ? 150 : 650;
       job.timer = window.setTimeout(() => void exchange(job), delay);
-    } catch {
+    } catch (error) {
       if (pending.current !== job) return;
       cancel();
-      setSnapshot(previous => previous && { ...previous, status: "SE" });
+      const busy = start && (error as { status?: number } | null)?.status === 429;
+      setSnapshot(previous => previous && { ...previous, status: busy ? "busy" : "SE" });
     }
   }
 

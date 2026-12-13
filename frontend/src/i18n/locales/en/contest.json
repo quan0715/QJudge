@@ -72,6 +72,7 @@
         "run": "Run",
         "stop": "Stop",
         "input": "Program input",
+        "busy": "Terminal busy. Try again shortly.",
         "queued": "Queued…",
         "compiling": "Compiling…",
         "finished": "Program finished",

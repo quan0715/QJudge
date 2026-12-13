@@ -27,7 +27,7 @@ Sleep = Callable[[float], None]
 StartAgent = Callable[[Path, Path, Runner], bool]
 
 DATABASES = ("online_judge", "qjudge_ai")
-APP_SERVICES = ("backend", "ai-service", "qjudge-mcp", "integrity-resident", "celery", "terminal-worker", "ai-worker", "integrity-reconciler")
+APP_SERVICES = ("backend", "ai-service", "qjudge-mcp", "integrity-resident", "celery", "terminal-runner", "terminal-worker", "ai-worker", "integrity-reconciler")
 MIGRATIONS = (
     ("backend", ("python", "manage.py", "migrate", "--noinput")),
     ("ai-service", ("sh", "-c", "python -m alembic upgrade head && python -m infrastructure.checkpoints.langgraph_store setup")),

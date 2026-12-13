@@ -109,3 +109,11 @@ LOGGING = {
 # CORS and CSRF trust only the public origin.
 CORS_ALLOWED_ORIGINS = [FRONTEND_URL]
 CSRF_TRUSTED_ORIGINS = [FRONTEND_URL]
+
+# Always use the profile packaged in the worker image, even when a host checkout
+# path is configured. Refuse to boot if that image cannot enforce the allowlist.
+from apps.judge.io_judge import load_seccomp
+
+DOCKER_SECCOMP_PROFILE = BASE_DIR / "judge/seccomp_profiles/cpp.json"
+REQUIRE_JUDGE_SECCOMP = True
+load_seccomp(DOCKER_SECCOMP_PROFILE, required=True)

@@ -11744,6 +11744,7 @@ components:
       - queued
       - compiling
       - running
+      - busy
       - finished
       - stopped
       - expired
@@ -11757,6 +11758,7 @@ components:
         * `queued` - queued
         * `compiling` - compiling
         * `running` - running
+        * `busy` - busy
         * `finished` - finished
         * `stopped` - stopped
         * `expired` - expired
