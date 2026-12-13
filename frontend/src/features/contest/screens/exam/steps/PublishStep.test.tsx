@@ -177,7 +177,7 @@ it("celebrates a publish until the teacher is done with it", async () => {
   fireEvent.click(within(panel()).getByRole("button", { name: /^發布考試/ }));
   fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "發布" }));
   const done = await screen.findByRole("status", { name: "考試已發布" });
-  expect(within(done).getByRole("link", { name: /學生預覽/ })).toHaveAttribute("href", "/classrooms/c1/contest/e/exam-preview");
+  expect(within(done).getByRole("link", { name: /體驗考試流程/ })).toHaveAttribute("href", "/classrooms/c1/contest/e/exam-preview");
   fireEvent.click(within(done).getByRole("button", { name: "完成" }));
   expect(screen.queryByRole("status", { name: "考試已發布" })).toBeNull();
 });
@@ -533,11 +533,9 @@ it("shows a refused action in the header", async () => {
   expect(alert.closest("[data-flush-edge]")).not.toBeNull();
 });
 
-it("opens the student preview in a new tab", () => {
+it("leaves the student flow entry in the workspace navigation", () => {
   renderPublish({ ...exam, ...future });
-  const link = screen.getByRole("link", { name: /學生預覽/ });
-  expect(link).toHaveAttribute("href", "/classrooms/c1/contest/e/exam-preview");
-  expect(link).toHaveAttribute("target", "_blank");
+  expect(screen.queryByRole("link", { name: /體驗考試流程/ })).toBeNull();
 });
 
 it("keeps both schedule fields queued for retry after a failed save", async () => {

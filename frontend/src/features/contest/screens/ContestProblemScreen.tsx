@@ -1,4 +1,5 @@
-import { useEffect, useMemo } from "react";
+import { useExamRehearsal } from "@/features/contest/contexts/ExamRehearsal";
+import { useEffect, useMemo, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useContestNavigationGuard } from "@/features/contest/hooks/useContestNavigationGuard";
@@ -28,6 +29,16 @@ const ContestProblemScreen = () => {
     problemId: string;
   }>();
   const navigate = useNavigate();
+  const rehearsal = useExamRehearsal();
+  // Keep trial edits across question changes, then drop them when leaving the solver.
+  const [draftStorage] = useState(() => {
+    if (!rehearsal) return undefined;
+    const edits = new Map<string, string>();
+    return {
+      getItem: (key: string) => edits.get(key) ?? null,
+      setItem: (key: string, value: string) => { edits.set(key, value); },
+    };
+  });
   const { user } = useAuth();
   const { contest, scoreboardData, loading: contestLoading } = useContest();
   const effectiveClassroomId = classroomId || contest?.boundClassroomId || undefined;
@@ -35,7 +46,7 @@ const ContestProblemScreen = () => {
     () => (classroomId && contestId ? { classroomId, contestId } : null),
     [classroomId, contestId],
   );
-  const fallbackLobbyPath = classroomContestContext
+  const fallbackLobbyPath = rehearsal ? rehearsal.home : classroomContestContext
     ? getClassroomContestDashboardPath(
         classroomContestContext.classroomId!,
         classroomContestContext.contestId!,
@@ -47,7 +58,7 @@ const ContestProblemScreen = () => {
   const hasEnded = !!contest && isContestEnded(contest);
   useContestNavigationGuard(
     contestId,
-    contest?.status === "published" && !hasEnded,
+    !rehearsal && contest?.status === "published" && !hasEnded,
   );
 
   // Find current user's rank data for solved status
@@ -73,7 +84,7 @@ const ContestProblemScreen = () => {
 
   useEffect(() => {
     if (!contestId || contest?.contestType !== "coding") return;
-    if (problemId) return;
+    if (problemId || (rehearsal && contest.problems?.length)) return;
 
     if (problemSelection.selectedProblemId) {
       const nextPath = classroomContestContext
@@ -100,6 +111,7 @@ const ContestProblemScreen = () => {
       );
     }
   }, [
+    rehearsal,
     classroomId,
     classroomContestContext,
     contest?.contestType,
@@ -183,8 +195,10 @@ const ContestProblemScreen = () => {
         problemLabel={problemSelection.selectedProblemLabel}
         contestId={contestId!}
         disableCopy={contest?.cheatDetectionEnabled}
+        testOnly={!!rehearsal}
+        draftStorage={draftStorage}
         submissionDisabled={isSubmissionDisabled}
-        renderSubmissions={() => (
+        renderSubmissions={() => rehearsal ? null : (
           <ContestProblemSubmissions
             contestId={contestId!}
             codingProblemId={problemSelection.selectedCodingProblemId || ""}

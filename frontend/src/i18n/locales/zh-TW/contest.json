@@ -1,4 +1,26 @@
 {
+  "projection": {
+    "open": "開啟考試投影",
+    "stop": "結束投影",
+    "stopped": "投影已結束",
+    "prev": "上一段",
+    "next": "下一段",
+    "pause": "暫停輪播",
+    "play": "繼續輪播",
+    "range": "第 {{first}}–{{last}} 排 · 第 {{left}}–{{right}} 欄",
+    "empty": "尚未配置可用座位",
+    "stale": "座位圖更新失敗，顯示上次配置。",
+    "rotate": "旋轉座位圖 180°"
+  },
+  "rehearsal": {
+    "popup": "請允許瀏覽器開啟新分頁後再試一次。",
+    "title": "體驗考試流程",
+    "notice": "教師試作答 · 不會留下正式考試紀錄",
+    "exit": "退出試作答",
+    "seat": "示範座位",
+    "done": "試作答完成",
+    "scan": "試作答 · 可使用任意六位數代碼，照片不會上傳"
+  },
   "studentWorkspace": {
     "invalidAnswer": "答案無法儲存，請檢查內容",
     "editorTools": {

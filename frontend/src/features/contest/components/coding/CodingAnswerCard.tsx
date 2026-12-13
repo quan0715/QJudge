@@ -21,6 +21,7 @@ interface Props {
   disableCopy?: boolean;
   submissionDisabled?: boolean;
   testOnly?: boolean;
+  draftStorage?: Pick<Storage, "getItem" | "setItem">;
   onAccepted?: (problemId: string) => void;
   renderSubmissions: () => ReactNode;
 }

@@ -53,12 +53,12 @@ export function ExamClock({ contest, preview, variant = "widget" }: ClockProps) 
   const { timeLeft, isCountdownToStart } = useContestTimers({
     contest,
     contestId: contest.id,
-    enableMainCountdown: !(preview && contest.individualDurationMinutes),
+    enableMainCountdown: !(preview && contest.individualDurationMinutes && !contest.deadlineAt),
     refreshContest: preview ? undefined : runtime.refresh,
   });
   const now = useNowMs() + (contest.serverTimeOffsetMs ?? 0);
   const minutes = contest.individualDurationMinutes;
-  if (preview && minutes) {
+  if (preview && minutes && !contest.deadlineAt) {
     return variant === "widget" ? null : <span>{t("individual.trialLimit", "正式考試限時 {{minutes}} 分鐘", { minutes })}</span>;
   }
   const end = candidateEnd(contest);

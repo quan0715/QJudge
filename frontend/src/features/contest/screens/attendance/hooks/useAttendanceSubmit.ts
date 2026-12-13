@@ -34,6 +34,7 @@ export interface UseAttendanceSubmitOptions {
   tr: AttendanceTranslate;
   haptics: (pattern: HapticPattern) => void;
   onSuccess?: () => void;
+  rehearse?: (purpose: AttendancePurpose) => void;
 }
 
 export interface UseAttendanceSubmitResult {
@@ -50,6 +51,7 @@ export function useAttendanceSubmit({
   tr,
   haptics,
   onSuccess,
+  rehearse,
 }: UseAttendanceSubmitOptions): UseAttendanceSubmitResult {
   const [isSubmitting, setSubmitting] = useState(false);
   const [isDone, setDone] = useState(false);
@@ -73,6 +75,14 @@ export function useAttendanceSubmit({
               label: missing.requirement.label,
             }),
           );
+        }
+        if (rehearse) {
+          rehearse(scan.purpose);
+          haptics("submit-success");
+          setSubmitting(false);
+          setDone(true);
+          onSuccess?.();
+          return;
         }
         const event = await createAttendanceEvent(
           contestId,
@@ -154,7 +164,7 @@ export function useAttendanceSubmit({
         setSubmitError(getAttendanceErrorMessage(err, tr, scan.purpose));
       }
     },
-    [contestId, haptics, onSuccess, tr],
+    [contestId, haptics, onSuccess, rehearse, tr],
   );
 
   const clearSubmitError = useCallback(() => setSubmitError(null), []);

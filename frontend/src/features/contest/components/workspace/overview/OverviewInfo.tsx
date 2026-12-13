@@ -1,3 +1,4 @@
+import { useExamRehearsal } from "../../../contexts/ExamRehearsal";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Calendar, Code, Document, Locked, Maximize, Screen, Time, Timer, Unlocked, Video, VideoOff } from "@carbon/icons-react";
@@ -101,6 +102,7 @@ export function OverviewInfo({
     ]);
   }
   const name = user ? user.profile?.display_name || user.username : "";
+  const rehearsal = useExamRehearsal();
   const admission = participant && contest.attendanceCheckEnabled && user?.id;
 
   const showSeat = preparing && participant && contest.status === "published" && contest.seatingEnabled;
@@ -203,7 +205,7 @@ export function OverviewInfo({
             <section className={styles.admission}>
               <h2 className={styles.heading}>{t("studentWorkspace.overview.info.admission", "考生證")}</h2>
               <div className={styles.qr} role="img" aria-label={t("studentWorkspace.overview.info.admissionQr", "考生證 QR")}>
-                <QRCodeSVG value={buildStudentLocatorQrValue(contest.id, user.id)} size={152} />
+                <QRCodeSVG value={rehearsal ? "QJudge rehearsal" : buildStudentLocatorQrValue(contest.id, user.id)} size={152} />
               </div>
               <strong className={styles.admissionName}>{name}</strong>
               {name !== user.username && <span className={styles.admissionId}>{user.username}</span>}

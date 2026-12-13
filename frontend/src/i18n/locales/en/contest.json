@@ -1,4 +1,26 @@
 {
+  "projection": {
+    "open": "Project exam",
+    "stop": "End projection",
+    "stopped": "Projection ended",
+    "prev": "Previous section",
+    "next": "Next section",
+    "pause": "Pause rotation",
+    "play": "Resume rotation",
+    "range": "Rows {{first}}–{{last}} · Columns {{left}}–{{right}}",
+    "empty": "No usable seats configured",
+    "stale": "Refresh failed. Showing the last seating plan.",
+    "rotate": "Rotate seating chart 180°"
+  },
+  "rehearsal": {
+    "popup": "Allow pop-ups for this site and try again.",
+    "title": "Try the student flow",
+    "notice": "Teacher trial · No official attempt will be recorded",
+    "exit": "Exit trial",
+    "seat": "Sample seat",
+    "done": "Trial complete",
+    "scan": "Trial · Use any six digits. Photos stay on this device."
+  },
   "studentWorkspace": {
     "invalidAnswer": "Check this answer before saving",
     "editorTools": {

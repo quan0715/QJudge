@@ -46,7 +46,7 @@ function DimensionInput({ label, value, disabled, onCommit }: {
     }} />;
 }
 
-export default function SeatingWorkbench({ contestId, editing, projectionPath }: { contestId: string; editing: boolean; projectionPath?: string }) {
+export default function SeatingWorkbench({ contestId, editing, onProject }: { contestId: string; editing: boolean; onProject?: () => void }) {
   const { t } = useTranslation("contest");
   const { participants, participantsLoaded, participantsStale } = useContestAdmin();
   const openStudent = useOpenStudent();
@@ -203,8 +203,8 @@ export default function SeatingWorkbench({ contestId, editing, projectionPath }:
     select([r, c]);
   };
   const zoomLabel = t(fit ? "seating.zoom" : "seating.fit");
-  const projection = !planning && projectionPath && <ToolbarSegment square title={t("seating.openProjection")} aria-label={t("seating.openProjection")}
-    onClick={() => window.open(projectionPath, "_blank", "noopener,noreferrer")}><Screen /></ToolbarSegment>;
+  const projection = onProject && <ToolbarSegment square title={t("projection.open")} aria-label={t("projection.open")}
+    disabled={busy} onClick={onProject}><Screen /></ToolbarSegment>;
   const current = grid?.[row]?.[col];
   const totals = { desks: 0, floor: 0, aisle: 0, blocked: 0 };
   if (grid) {
@@ -223,6 +223,7 @@ export default function SeatingWorkbench({ contestId, editing, projectionPath }:
     {!grid ? !error && <p role="status">{t("seating.loading")}</p> : <>
       <ExamHeaderActions>
         <div className={styles.tools} data-flush-edge="">
+          {planning && projection}
           {!planning && <>
             <ToolbarDivider />
             <ToolbarSearch label={t("seating.search")} value={search} onChange={setSearch} />
@@ -238,7 +239,7 @@ export default function SeatingWorkbench({ contestId, editing, projectionPath }:
             <ToolbarSegment square aria-label={zoomLabel} title={zoomLabel} onClick={() => setFit(!fit)}>
               {fit ? <ZoomIn /> : <FitToScreen />}
             </ToolbarSegment>
-            <ToolbarSegment square aria-pressed={reverse} aria-label={t("seating.flip")} title={t("seating.flip")} onClick={() => setReverse(!reverse)}>
+            <ToolbarSegment square aria-pressed={reverse} aria-label={t("projection.rotate")} title={t("projection.rotate")} onClick={() => setReverse(!reverse)}>
               <Rotate />
             </ToolbarSegment>
             {!editing && projection}

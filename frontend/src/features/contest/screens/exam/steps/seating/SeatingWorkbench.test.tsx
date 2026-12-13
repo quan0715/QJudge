@@ -94,7 +94,7 @@ it("grows the visible edges in either orientation without moving students or fil
   expect(button("4-4 · seating.desks")).toBeVisible();
   fireEvent.click(button("seating.undo"));
   fireEvent.click(button("seating.undo"));
-  fireEvent.click(button("seating.flip"));
+  fireEvent.click(button("projection.rotate"));
   fireEvent.click(button("seating.growRow"));
   fireEvent.click(button("seating.growColumn"));
   expect(button("3-1 · seating.aisle")).toBeVisible();

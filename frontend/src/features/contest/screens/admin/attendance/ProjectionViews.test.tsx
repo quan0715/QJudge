@@ -1,11 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
 import AttendanceProjectionScreen from "./AttendanceProjectionScreen";
 
 const fixture = vi.hoisted(() => ({
-  contest: { name: "實體期末考", seatingEnabled: true, attendanceCheckEnabled: true },
+  contest: { startTime: "2099-01-02T00:00:00Z", endTime: "2099-01-02T02:00:00Z", name: "實體期末考", seatingEnabled: true, attendanceCheckEnabled: true },
   seatProjection: vi.fn(async () => ({
     grid: [["林同學", null, "許同學"], ["", null, ""]],
     version: 1,
@@ -23,6 +23,8 @@ vi.mock("@/infrastructure/api/repositories/attendance.repository", () => ({
 }));
 
 afterEach(() => {
+  vi.useRealTimers();
+  fixture.contest.startTime = "2099-01-02T00:00:00Z";
   fixture.contest.seatingEnabled = true;
   fixture.contest.attendanceCheckEnabled = true;
   fixture.seatProjection.mockClear();
@@ -37,41 +39,87 @@ function openProjection(query = "") {
   </QueryClientProvider>);
 }
 
-it("switches from check-in to a name-and-number chart without displaying a QR or an aisle as a seat", async () => {
-  openProjection();
-  expect(await screen.findByText("789123")).toBeVisible();
-  expect(fixture.seatProjection).not.toHaveBeenCalled();
-  const toolbar = screen.getByRole("navigation", { name: "考試簽到簽退" });
-  const qr = screen.getByRole("button", { name: "seating.projectionQr" });
-  const seats = screen.getByRole("button", { name: "seating.projection" });
-  expect(toolbar).toContainElement(qr);
-  expect(qr).toHaveAttribute("aria-pressed", "true");
-  expect(toolbar).toContainElement(screen.getByRole("link", { name: "回管理介面" }));
-  expect(toolbar).toContainElement(screen.getByRole("button", { name: "進入全螢幕" }));
-  fireEvent.click(seats);
-  expect(seats).toHaveAttribute("aria-pressed", "true");
-  expect(qr).toHaveAttribute("aria-pressed", "false");
+it("keeps codes separate from the seating chart and stops without opening management", async () => {
+  openProjection("?view=seating");
+  expect(screen.queryByText("789123")).toBeNull();
   expect(await screen.findByText("林同學")).toBeVisible();
   expect(screen.getByText("1-3")).toBeVisible();
   expect(screen.queryByText("1-2")).not.toBeInTheDocument();
-  expect(screen.queryByText("789123")).not.toBeInTheDocument();
-  expect(fixture.seatProjection).toHaveBeenCalledWith("exam");
-  fireEvent.click(screen.getByRole("button", { name: "seating.projectionQr" }));
+  expect(screen.getByRole("heading", { name: "實體期末考" })).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "QR Code" }));
   expect(await screen.findByText("789123")).toBeVisible();
-  expect(screen.queryByText("林同學")).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "簽退" }));
+  expect(screen.getByRole("heading", { name: "簽退" })).toBeVisible();
+  expect(screen.queryByText("林同學")).toBeNull();
+  expect(screen.queryByRole("link")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "projection.stop" }));
+  expect(screen.queryByText("林同學")).toBeNull();
+  expect(screen.queryByText("789123")).toBeNull();
+  expect(screen.getByText("projection.stopped")).toBeVisible();
+});
+
+it("can project just the title and clock", () => {
+  fixture.contest.seatingEnabled = false;
+  fixture.contest.attendanceCheckEnabled = false;
+  openProjection();
+  expect(screen.getByText("實體期末考")).toBeVisible();
+  expect(screen.getByText("距離開始")).toBeVisible();
+  expect(screen.queryByRole("button", { name: "簽到" })).toBeNull();
+  expect(fixture.seatProjection).not.toHaveBeenCalled();
 });
 
 it("shows the seating projection even if the exam does not require QR attendance", async () => {
   fixture.contest.attendanceCheckEnabled = false;
   openProjection();
   expect(await screen.findByText("林同學")).toBeVisible();
-  expect(screen.queryByRole("button", { name: "seating.projectionQr" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "簽到" })).not.toBeInTheDocument();
 });
 
 it("does not load the seating chart if it is turned off, even via the direct seating link", async () => {
   fixture.contest.seatingEnabled = false;
   openProjection("?view=seating");
+  fireEvent.click(screen.getByRole("button", { name: "QR Code" }));
   expect(await screen.findByText("789123")).toBeVisible();
   expect(fixture.seatProjection).not.toHaveBeenCalled();
   expect(screen.queryByRole("button", { name: "seating.projection" })).not.toBeInTheDocument();
+});
+
+it("opens directly to the clock during the exam, even with an old chart link", () => {
+  fixture.contest.startTime = "2020-01-01T00:00:00Z";
+  openProjection("?view=seating");
+  expect(screen.getByText("距離截止")).toBeVisible();
+  expect(screen.queryByRole("button", { name: "seating.projection" })).toBeNull();
+  expect(screen.queryByText("789123")).toBeNull();
+  expect(fixture.seatProjection).not.toHaveBeenCalled();
+});
+
+it.each([true, false])("clears pre-exam content on the opening tick (QR %s)", async (qr) => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date("2099-01-01T23:59:59Z"));
+  openProjection();
+  await act(async () => { await vi.advanceTimersByTimeAsync(20); });
+  expect(screen.getByText("林同學")).toBeVisible();
+  if (qr) {
+    fireEvent.click(screen.getByRole("button", { name: "QR Code" }));
+    await act(async () => { await vi.advanceTimersByTimeAsync(20); });
+    expect(screen.getByText("789123")).toBeVisible();
+  }
+  await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
+  expect(screen.queryByText("林同學")).toBeNull();
+  expect(screen.queryByText("789123")).toBeNull();
+  expect(screen.getByText("距離截止")).toBeVisible();
+});
+
+it("retains the last page during a transient error but clears names on revocation", async () => {
+  vi.useFakeTimers();
+  openProjection();
+  await act(async () => { await vi.advanceTimersByTimeAsync(20); });
+  fixture.seatProjection.mockRejectedValueOnce({ status: 503 });
+  await act(async () => { await vi.advanceTimersByTimeAsync(15020); });
+  expect(screen.getByText("林同學")).toBeVisible();
+  expect(screen.getByText("projection.stale")).toBeVisible();
+  fixture.seatProjection.mockRejectedValueOnce({ status: 403 });
+  await act(async () => { await vi.advanceTimersByTimeAsync(15020); });
+  expect(screen.queryByText("林同學")).toBeNull();
+  expect(screen.getByText("seating.projectionError")).toBeVisible();
 });

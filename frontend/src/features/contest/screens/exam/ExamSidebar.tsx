@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
-import { ArrowLeft, ArrowUpRight, Download, Education } from "@carbon/icons-react";
+import { ArrowLeft, ArrowUpRight, Download, Education, Screen } from "@carbon/icons-react";
 import type { ContestDetail } from "@/core/entities/contest.entity";
 import { AiAssistantNavButton } from "@/features/app/components/workspace/AiAssistantNavButton";
 import { SidebarAccount } from "@/features/app/components/workspace/SidebarAccount";
@@ -27,6 +27,8 @@ type Props = {
   appeals: number;
   now: number;
   previewPath: string;
+  onRehearse: () => void;
+  project?: () => void;
   requestStep: (step: ExamStep) => void;
   /** The phase's open sub-page: its overview, or one of its own views (live, events, work). */
   view: string;
@@ -38,7 +40,7 @@ type Props = {
  * Exam Dossier Cover + Editorial Hairline Index: back-to-classroom link, exam type glyph,
  * 26px light title, time remaining, context-aware flush CTA, four lifecycle phases, hairline tools, and account.
  */
-export function ExamSidebar({ classroomId, contest, step, appeals, now, previewPath, requestStep, view, goTo, onExport }: Props) {
+export function ExamSidebar({ classroomId, contest, step, appeals, now, previewPath, onRehearse, project, requestStep, view, goTo, onExport }: Props) {
   const { t } = useTranslation("contest");
   const { collapsed } = useAppShellSidebar();
   const { participants } = useContestAdmin();
@@ -83,7 +85,7 @@ export function ExamSidebar({ classroomId, contest, step, appeals, now, previewP
   // The exam's own name heads the sidebar, so the way back just says where it goes.
   const backLabel = t("examWorkspace.sidebar.backToClassroom", "返回教室");
   const exportLabel = t("adminLayout.header.exportFiles", "匯出檔案");
-  const mockLabel = t("examWorkspace.sidebar.mockExam");
+  const mockLabel = t("rehearsal.title", "體驗考試流程");
   const QuickIcon = quickAction.icon;
 
   return (
@@ -216,8 +218,19 @@ export function ExamSidebar({ classroomId, contest, step, appeals, now, previewP
             </>
           )}
         </button>
+        {project && (
+          <button type="button" className={styles.toolRow} onClick={project}
+            aria-label={t("projection.open")} title={collapsed ? t("projection.open") : undefined}>
+            <Screen size={16} aria-hidden="true" />
+            {!collapsed && <>
+              <span className={styles.toolLabel}>{t("projection.open")}</span>
+              <ArrowUpRight size={14} className={styles.hoverArrow} aria-hidden="true" />
+            </>}
+          </button>
+        )}
         <a
           href={previewPath}
+          onClick={(event) => { event.preventDefault(); onRehearse(); }}
           className={styles.toolRow}
           target="_blank"
           rel="noopener"

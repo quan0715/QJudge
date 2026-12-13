@@ -1,5 +1,6 @@
+import { useExamRehearsal } from "@/features/contest/contexts/ExamRehearsal";
 import React, { useEffect, useMemo, useCallback, useRef, useState } from "react";
-import { Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Navigate, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Button, SkeletonBlock } from "@/shared/ui/kit";
 import { useExamHandIn, useRegisterExamHandIn } from "../../components/workspace/ExamHandIn";
@@ -21,7 +22,7 @@ import { buildQuestionPresentationById } from "../../components/exam/questionPre
 import styles from "./PaperExamAnswering.module.scss";
 import useExamSubmissionProgress from "@/features/contest/hooks/useExamSubmissionProgress";
 import ExamSubmissionProgressModal from "@/features/contest/components/exam/ExamSubmissionProgressModal";
-import { getExamReceiptPath, getClassroomContestDashboardPath } from "@/features/contest/domain/contestRoutePolicy";
+import { getExamPreviewReceiptPath, getExamReceiptPath, getClassroomContestDashboardPath } from "@/features/contest/domain/contestRoutePolicy";
 import {
   exitFullscreen,
   isFullscreen,
@@ -36,7 +37,8 @@ const PaperExamAnsweringScreen = () => {
   const session = useExamSessionFlow();
   const { user } = useAuth();
   const { contestId, contest } = session;
-  const scope = user && contestId && contest?.startedAt
+  const rehearsal = useExamRehearsal();
+  const scope = !rehearsal && user && contestId && contest?.startedAt
     ? JSON.stringify([user.id, contestId, contest.startedAt]) : undefined;
   return <AnsweringSession key={scope ?? contestId} session={session} draftScope={scope} />;
 };
@@ -46,7 +48,6 @@ function AnsweringSession({ session, draftScope }: {
   draftScope?: string;
 }) {
   const { t } = useTranslation(["contest", "common"]);
-  const navigate = useNavigate();
   const { classroomId, contestId: routeContestId } = useParams<{
     classroomId?: string;
     contestId?: string;
@@ -67,12 +68,14 @@ function AnsweringSession({ session, draftScope }: {
       : effectiveClassroomId && contestId
         ? getClassroomContestDashboardPath(effectiveClassroomId, contestId)
         : "";
-  const receiptPath = effectiveClassroomId && contestId ? getExamReceiptPath(effectiveClassroomId, contestId) : dashboardPath;
+  const rehearsal = !!useExamRehearsal();
+  const receipt = rehearsal ? getExamPreviewReceiptPath : getExamReceiptPath;
+  const receiptPath = effectiveClassroomId && contestId ? receipt(effectiveClassroomId, contestId) : dashboardPath;
   const integrityOwner = useIntegrityUploadOwner();
   const submitProgress = useExamSubmissionProgress();
 
   const { items, sections, answers, setAnswers, answeredIds, loadingQuestions, savedVersions, loadingAnswers, answerLoadFailed, retryLoad } =
-    usePaperExamQuestions(contestId);
+    usePaperExamQuestions(contestId, rehearsal);
   const questionLabels = useMemo(
     () => buildPaperQuestionLabels(items.flatMap((item) => item.kind === "question" ? [item.data] : [])),
     [items],
@@ -86,7 +89,7 @@ function AnsweringSession({ session, draftScope }: {
     [sections],
   );
   const autoSave = usePaperExamAutoSave({
-    contestId,
+    contestId: rehearsal ? undefined : contestId,
     questionIds,
     draftScope,
     savedVersions,
@@ -151,8 +154,9 @@ function AnsweringSession({ session, draftScope }: {
         checking: async () => {
           await flushAll();
         },
-        uploading: () => flushUploadsForSubmit(flushPendingUploads),
+        uploading: () => rehearsal ? Promise.resolve() : flushUploadsForSubmit(flushPendingUploads),
         finalizing: async () => {
+          if (rehearsal) return;
           const ok = await submitExam(anticheatUploadSessionId || undefined);
           if (!ok) {
             throw new Error(t("answering.error.submitFailed", "交卷失敗"));
@@ -181,6 +185,7 @@ function AnsweringSession({ session, draftScope }: {
     flushPendingUploads,
     forceStopCapture,
     submitExam,
+    rehearsal,
     submitProgress,
     t,
   ]);
@@ -188,7 +193,7 @@ function AnsweringSession({ session, draftScope }: {
   // Precheck gating lives in RuntimeRouteWrapper — the single owner for every
   // contest type. This screen only cleans up after its own submission.
   useEffect(() => {
-    if (!contestId || !contest || contest.contestType !== "paper_exam") return;
+    if (rehearsal || !contestId || !contest || contest.contestType !== "paper_exam") return;
     if (contest.examStatus !== "submitted") return;
 
     clearExamCaptureSessionId(contestId);
@@ -197,13 +202,14 @@ function AnsweringSession({ session, draftScope }: {
       forceStopCapture("submitted");
     }
     if (isFullscreen()) exitFullscreen().catch(() => {});
-  }, [contest, contestId, forceStopCapture]);
+  }, [contest, contestId, forceStopCapture, rehearsal]);
 
   useEffect(() => {
     if (
       !contestId ||
       !contest ||
       contest.contestType !== "paper_exam" ||
+      rehearsal ||
       !contest.cheatDetectionEnabled ||
       contest.examStatus !== "in_progress" ||
       !precheckPassed ||
@@ -240,6 +246,7 @@ function AnsweringSession({ session, draftScope }: {
     contest,
     contestId,
     integrityOwner,
+    rehearsal,
     precheckPassed,
   ]);
 
@@ -287,14 +294,11 @@ function AnsweringSession({ session, draftScope }: {
     },
     [
       answers,
-      dashboardPath,
-      navigate,
       handleAnswerChange,
       saveIfDirty,
       markedIds,
       presentationById,
       questionLabels,
-      toggleMark,
     ],
   );
 
@@ -308,11 +312,12 @@ function AnsweringSession({ session, draftScope }: {
     })),
     jumpTo: openQuestionFromHandIn, receiptPath, submit: runSubmitWithProgress,
   } : null);
+  const { available, open } = handIn;
   useEffect(() => {
-    if (!reviewRequested || !handIn.available) return;
-    handIn.open();
+    if (!reviewRequested || !available) return;
+    open();
     setSearchParams(params => { const next = new URLSearchParams(params); next.delete("review"); return next; }, {replace:true});
-  }, [reviewRequested, handIn.available, handIn.open, setSearchParams]);
+  }, [reviewRequested, available, open, setSearchParams]);
   if (isSubmitted && !handIn.submitting) return <Navigate to={receiptPath} replace />;
 
   if (loadingQuestions) {
@@ -343,7 +348,7 @@ function AnsweringSession({ session, draftScope }: {
         renderItem={renderItem}
         onActiveIndexChange={handleActiveIndexChange}
         renderHeader={(item, index, select) => item.kind === "question" && <>
-          <PaperCardHeader question={item.data}
+          <PaperCardHeader preview={rehearsal} question={item.data}
           label={questionLabels.get(item.data.id)?.label ?? String(index+1)} index={index} total={items.length} select={select}
           marked={markedIds.has(item.data.id)} toggle={() => toggleMark(item.data.id)}
           />

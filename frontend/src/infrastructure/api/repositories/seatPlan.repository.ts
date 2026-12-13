@@ -13,7 +13,7 @@ export function saveSeatPlan(contestId: string, plan: SeatPlan) {
 
 /** Presentation-only labels: projected names, blank desks and null aisles. */
 export function getSeatProjection(contestId: string) {
-  return requestJson<SeatPlan>(httpClient.get(`/api/v1/contests/${contestId}/seat-projection/`));
+  return requestJson<SeatPlan>(httpClient.get(`/api/v1/contests/${contestId}/seat-projection/`, { suppressGlobalError: true }));
 }
 
 export function getMySeat(contestId: string) {

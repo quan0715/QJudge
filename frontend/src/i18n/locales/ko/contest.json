@@ -1,4 +1,26 @@
 {
+  "projection": {
+    "open": "시험 화면 투사",
+    "stop": "투사 종료",
+    "stopped": "투사 종료됨",
+    "prev": "이전 구역",
+    "next": "다음 구역",
+    "pause": "일시 정지",
+    "play": "재생",
+    "range": "{{first}}–{{last}}행 · {{left}}–{{right}}열",
+    "empty": "사용 가능한 좌석이 없습니다",
+    "stale": "갱신 실패로 이전 좌석표를 표시합니다.",
+    "rotate": "좌석표 180° 회전"
+  },
+  "rehearsal": {
+    "popup": "팝업을 허용하고 다시 시도하세요.",
+    "title": "학생 응시 과정 체험",
+    "notice": "교사용 체험 · 실제 응시 기록이 남지 않습니다",
+    "exit": "체험 종료",
+    "seat": "예시 좌석",
+    "done": "체험 완료",
+    "scan": "체험 · 임의의 여섯 자리 숫자를 입력하세요. 사진은 업로드되지 않습니다."
+  },
   "studentWorkspace": {
     "saveFailed": "저장 실패",
     "retry": "다시 시도",

@@ -1,7 +1,7 @@
 import { FLOOR, type DoorSide, type SeatDoors, type SeatGrid } from "@/core/entities/seatPlan.entity";
 
 // Only complete aisles can shrink without misaligning desks in adjacent rows.
-function axis(aisles: boolean[]) {
+export function axis(aisles: boolean[]) {
   const units = aisles.map(aisle => aisle ? 0.5 : 1);
   const total = units.reduce<number>((sum, width) => sum + width, 0);
   const indexAt = (fraction: number, reverse: boolean) => {

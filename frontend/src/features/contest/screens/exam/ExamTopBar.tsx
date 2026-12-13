@@ -102,7 +102,7 @@ export function ExamMobileNav({
   const backLabel = classroom?.name ?? t("examWorkspace.sidebar.backToClassroom", "返回教室");
   const previewPath = getExamPreviewPath(classroomId, contest.id);
   const exportLabel = t("adminLayout.header.exportFiles", "匯出檔案");
-  const mockLabel = t("examWorkspace.sidebar.mockExam");
+  const mockLabel = t("rehearsal.title", "體驗考試流程");
   const QuickIcon = quickAction.icon;
 
   return (
@@ -220,10 +220,9 @@ export function ExamMobileNav({
 }
 
 /** The strip above the card: small tools only. Where the teacher is lives at the top of the sidebar. */
-export function ExamTopBar({ classroomId, contest, onExport }: Pick<Props, "classroomId" | "contest" | "onExport">) {
+export function ExamTopBar({ contest, onExport }: Pick<Props, "contest" | "onExport">) {
   const { t } = useTranslation("contest");
   usePublishPageContext({ type: "contest", label: contest.name, ids: { contest_id: contest.id } });
-  const previewPath = getExamPreviewPath(classroomId, contest.id);
   return (
     <div className={styles.toolbar}>
       <FlushToolbar label={t("examWorkspace.topBar.tools", "工具")}>
@@ -242,19 +241,6 @@ export function ExamTopBar({ classroomId, contest, onExport }: Pick<Props, "clas
               </ToolbarSegment>
             </>
           )}
-          <ToolbarDivider />
-          <ToolbarSegment
-            to={previewPath}
-            aria-label={t("examWorkspace.topBar.examPreview", "考試預覽")}
-            title={t("examWorkspace.topBar.examPreview", "考試預覽")}
-            onClick={(event) => {
-              event.preventDefault();
-              window.open(previewPath, "_blank", "noopener");
-            }}
-          >
-            <Education size={15} aria-hidden="true" />
-            <span className={styles.actionLabel}>{t("examWorkspace.topBar.examPreview", "考試預覽")}</span>
-          </ToolbarSegment>
         </span>
         <TeacherWorkspaceActions />
       </FlushToolbar>
