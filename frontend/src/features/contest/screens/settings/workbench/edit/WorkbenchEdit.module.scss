@@ -102,9 +102,9 @@
 
 .optionCard {
   display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 10px 12px;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px;
   border-radius: var(--qj-radius-sm);
   border: 1px solid var(--qj-border);
   background: var(--qj-surface);
@@ -121,7 +121,6 @@
   @include arrange.inline-row($justify: center);
   width: 28px;
   height: 28px;
-  margin-top: 2px;
   border-radius: 6px;
   border: 1px solid var(--qj-border-strong);
   background: var(--qj-surface-muted);
@@ -158,6 +157,11 @@
   margin: 0;
   opacity: 0;
   cursor: pointer;
+}
+
+.correctMark {
+  flex: none;
+  color: var(--qj-success);
 }
 
 .optionBody {

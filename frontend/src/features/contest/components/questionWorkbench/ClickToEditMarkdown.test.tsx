@@ -18,12 +18,14 @@ describe("Markdown source switching", () => {
     render(<Field />);
     expect(screen.getByText("Original answer").tagName).toBe("STRONG");
     expect(screen.queryByRole("textbox")).toBeNull();
+    expect(screen.queryByText("點擊編輯")).toBeNull();
+    expect(screen.getByRole("button", { name: "編輯文字：詳解" })).toHaveAccessibleDescription("Original answer");
     fireEvent.click(screen.getByText("Original answer"));
     expect(screen.queryByRole("tablist")).toBeNull();
     fireEvent.change(screen.getByRole("textbox", { name: "詳解" }), { target: { value: "**Changed answer**" } });
     fireEvent.click(screen.getByRole("button", { name: "顯示排版：詳解" }));
     expect(screen.getByText("Changed answer").tagName).toBe("STRONG");
-    fireEvent.keyDown(screen.getAllByRole("button", { name: "編輯文字：詳解" })[1], { key: "Enter" });
+    fireEvent.keyDown(screen.getByRole("button", { name: "編輯文字：詳解" }), { key: "Enter" });
     expect(screen.getByRole("textbox", { name: "詳解" })).toHaveValue("**Changed answer**");
   });
   it("renders locked content without an editing action", () => {

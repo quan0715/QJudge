@@ -5,7 +5,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { Add, TrashCan } from "@carbon/icons-react";
+import { Add, Checkmark, TrashCan } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import type {
   ExamQuestion,
@@ -290,9 +290,11 @@ export function WorkbenchQuestionEditor({
                       minHeight="76px"
                       suffix={
                         correct ? (
-                          <Tag tone="success">
-                            {t("workbench.edit.correctAnswer", "正確答案")}
-                          </Tag>
+                          <Checkmark
+                            className={styles.correctMark}
+                            size={18}
+                            aria-label={t("workbench.edit.correctAnswer", "正確答案")}
+                          />
                         ) : undefined
                       }
                       labelText={t("workbench.edit.option", "選項 {{letter}}", {

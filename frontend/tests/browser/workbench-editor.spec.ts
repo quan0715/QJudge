@@ -238,3 +238,34 @@ test("a long paper follows the current question across the drawer breakpoint", a
   await expect(page.getByRole("button", { name: "開啟選單" })).toHaveAttribute("aria-expanded", "false");
   await expect(page).toHaveURL(/edit_item=q18/);
 });
+
+test("choice text stays level with its letter and actions, and edits independently of the answer", async ({ page, isMobile }) => {
+  if (isMobile) await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("/tests/browser/fixtures/workbench-editor.html?shell&edit_item=q1");
+  const options = page.getByRole("region", { name: "選項與正確答案" });
+  await expect(options).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  await expect(options.getByText("點擊編輯")).toHaveCount(0);
+  for (const [letter, value] of [["A", "4"], ["B", "5"]]) {
+    const edit = options.getByRole("button", { name: "編輯文字：選項 " + letter });
+    const centers = await Promise.all([
+      options.getByRole("radio", { name: letter }),
+      edit.getByText(value, { exact: true }),
+      edit.locator("svg").last(),
+      options.getByRole("button", { name: "刪除選項 " + letter }),
+    ].map(locator => locator.evaluate(element => {
+      const rect = element.getBoundingClientRect();
+      return rect.top + rect.height / 2;
+    })));
+    expect(Math.max(...centers) - Math.min(...centers)).toBeLessThanOrEqual(1);
+  }
+  const editA = options.getByRole("button", { name: "編輯文字：選項 A" });
+  await editA.getByText("4", { exact: true }).click();
+  const input = options.getByRole("textbox", { name: "選項 A" });
+  await expect(input).toBeFocused();
+  await input.fill("這個選項有一段比較長的文字，應該在窄螢幕自動換行且不影響正確答案。");
+  await options.getByRole("button", { name: "顯示排版：選項 A" }).click();
+  await expect(editA).toContainText("自動換行");
+  await expect(options.getByRole("radio", { name: "B" })).toBeChecked();
+  expect(await options.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+});
