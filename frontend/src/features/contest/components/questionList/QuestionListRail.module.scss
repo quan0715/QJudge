@@ -9,6 +9,14 @@
   background: transparent;
 }
 
+/* On a phone the list sits above the editor instead of beside it: capped, it scrolls in place and the editor keeps the rest of the screen. */
+@media (max-width: 672px) {
+  .rail {
+    max-height: 40vh;
+    max-height: 40dvh;
+  }
+}
+
 .title {
   display: flex;
   flex: none;
