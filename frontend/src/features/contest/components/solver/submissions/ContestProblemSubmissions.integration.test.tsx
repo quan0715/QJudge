@@ -120,6 +120,9 @@ describe("ContestProblemSubmissions integration — coding-problem id wiring", (
     expect(call.problem).toBe(CODING_PROBLEM_ID);
     expect(call.problem).not.toBe(BINDING_ID);
     expect(call.contest).toBe(CONTEST_ID);
+    expect(call.user).toBe(42);
+    expect(call.include_all).toBe("true");
+    expect(call).not.toHaveProperty("status");
   });
 
   it("still forwards the right CodingProblem.id when the URL carries the coding id directly", async () => {

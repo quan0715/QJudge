@@ -20,32 +20,6 @@ export const DATE_FORMATS = {
     hour: '2-digit',
     minute: '2-digit',
   } as const,
-  
-  /** Example: 2026-03-10 08:30:45 */
-  FULL: {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hour12: false,
-  } as const,
-
-  /** Example: 2026/03/10 */
-  DATE_ONLY: {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  } as const,
-
-  /** Example: 08:30:45 */
-  TIME_ONLY: {
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hour12: false,
-  } as const,
 };
 
 /**
@@ -71,14 +45,3 @@ export const formatDateTime = (
     return d.toLocaleString(currentLocale);
   }
 };
-
-/**
- * Format date only (YYYY/MM/DD)
- */
-export const formatDate = (
-  date: string | number | Date | null | undefined,
-  locale?: string
-): string => {
-  return formatDateTime(date, { ...DATE_FORMATS.DATE_ONLY, locale });
-};
-

@@ -1,13 +1,7 @@
-import type { ContestDetail, ContestType, ExamStatusType } from "@/core/entities/contest.entity";
+import type { ContestDetail, ExamStatusType } from "@/core/entities/contest.entity";
 
-type ContestTypeTarget = Pick<ContestDetail, "contestType"> | null | undefined;
 type ParticipantTarget =
   | Pick<ContestDetail, "hasJoined" | "canParticipate">
-  | null
-  | undefined;
-type ExamStatusTarget = Pick<ContestDetail, "examStatus"> | null | undefined;
-type WorkspaceNavigationTarget =
-  | Pick<ContestDetail, "examStatus" | "hasJoined">
   | null
   | undefined;
 type StrictSubmittedTarget =
@@ -22,13 +16,6 @@ type ExitTarget =
   | Pick<ContestDetail, "isExamMonitored" | "status" | "examStatus">
   | null
   | undefined;
-
-const EXAM_STARTED_STATUSES = new Set<ExamStatusType>([
-  "in_progress",
-  "paused",
-  "locked",
-  "submitted",
-]);
 
 const ACTIVE_ATTEMPT_STATUSES = new Set<ExamStatusType>([
   "in_progress",
@@ -49,15 +36,6 @@ const isExamStatusIn = (
  */
 export const isContestParticipant = (contest: ParticipantTarget): boolean =>
   !!contest?.hasJoined || !!contest?.canParticipate;
-
-export const hasStartedExam = (contest: ExamStatusTarget): boolean =>
-  !!contest && isExamStatusIn(contest.examStatus, EXAM_STARTED_STATUSES);
-
-export const shouldLockContestWorkspaceNavigation = (
-  contest: WorkspaceNavigationTarget,
-): boolean =>
-  !!contest?.hasJoined &&
-  isExamStatusIn(contest.examStatus, ACTIVE_ATTEMPT_STATUSES);
 
 const parseEndTimeMs = (endTime: string | undefined): number | null => {
   if (!endTime) return null;
@@ -88,7 +66,3 @@ export const shouldWarnOnExit = (
   return !!contest?.isExamMonitored && contest.status === "published" && !hasEnded &&
     isExamStatusIn(contest.examStatus, ACTIVE_ATTEMPT_STATUSES);
 };
-
-export const getContestType = (
-  contest: ContestTypeTarget,
-): ContestType | undefined => contest?.contestType;

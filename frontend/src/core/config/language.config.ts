@@ -33,21 +33,3 @@ export function getLanguageConfig(
     label: language,
   };
 }
-
-/**
- * Language options for editor dropdown
- */
-export interface LanguageOption {
-  id: string;
-  label: string;
-}
-
-/**
- * Available language options for the code editor
- */
-export const LANGUAGE_OPTIONS: LanguageOption[] = Object.entries(LANGUAGE_CONFIG).map(
-  ([id, config]) => ({
-    id,
-    label: config.label,
-  })
-);

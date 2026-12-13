@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { getContestState, getContestStateLabel, isContestEnded } from './contest.entity';
+import { getContestState, isContestEnded } from './contest.entity';
 
 describe('Contest Entity Utilities', () => {
   const now = new Date().getTime();
@@ -38,15 +38,6 @@ describe('Contest Entity Utilities', () => {
       expect(getContestState(contest)).toBe('ended');
     });
 
-  });
-
-  describe('getContestStateLabel', () => {
-    it('should return correct Chinese labels', () => {
-      expect(getContestStateLabel('draft')).toBe('草稿');
-      expect(getContestStateLabel('upcoming')).toBe('即將開始');
-      expect(getContestStateLabel('running')).toBe('進行中');
-      expect(getContestStateLabel('ended')).toBe('已結束');
-    });
   });
 
   describe('isContestEnded', () => {

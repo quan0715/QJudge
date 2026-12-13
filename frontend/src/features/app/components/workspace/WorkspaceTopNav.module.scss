@@ -1,4 +1,3 @@
-@use "../../../../styles/focus";
 @use "../../../../styles/arrange";
 @use "@carbon/layout";
 .root {
@@ -64,74 +63,4 @@
     gap: 0;
     font-size: 0.875rem;
   }
-}
-
-.runtimeTimer {
-  @include arrange.inline-row(layout.$spacing-02);
-  font-variant-numeric: tabular-nums;
-  min-height: 3rem;
-  padding: 0 layout.$spacing-04;
-  border-left: 1px solid var(--cds-border-subtle-01);
-  color: var(--cds-text-primary);
-}
-
-.runtimeMonitoringMini {
-  position: relative;
-  @include arrange.inline-row($justify: center);
-  inline-size: 3rem;
-  block-size: 3rem;
-  padding: 0;
-  border: 0;
-  border-left: 1px solid var(--cds-border-subtle-01);
-  background: transparent;
-  color: var(--cds-icon-secondary);
-  cursor: pointer;
-
-  &:hover {
-    background: var(--cds-layer-hover);
-  }
-
-  @include focus.ring(-2px, $color: var(--cds-focus));
-}
-
-.runtimeMonitoringNormal {
-  color: var(--cds-support-success);
-
-  svg {
-    animation: workspaceMonitoringPulse 2.8s ease-in-out infinite;
-    filter: drop-shadow(0 0 0 rgba(66, 190, 101, 0));
-  }
-}
-
-.runtimeMonitoringWarning {
-  color: var(--cds-support-warning);
-}
-
-.runtimeMonitoringCritical {
-  color: var(--cds-support-error);
-}
-
-@keyframes workspaceMonitoringPulse {
-  0%,
-  100% {
-    opacity: 0.76;
-    transform: scale(1);
-    filter: drop-shadow(0 0 0 rgba(66, 190, 101, 0));
-  }
-
-  50% {
-    opacity: 1;
-    transform: scale(1.08);
-    filter: drop-shadow(0 0 6px rgba(66, 190, 101, 0.52));
-  }
-}
-
-/* Inside the exam workspace the timer is a quiet chip, not a full-height cell. */
-:global([data-exam-shell]) .runtimeTimer {
-  min-height: 30px;
-  padding: 0 10px;
-  border: 1px solid var(--ex-border);
-  border-radius: 7px;
-  background: transparent;
-  color: var(--ex-text);
 }
