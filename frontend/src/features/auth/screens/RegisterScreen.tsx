@@ -49,8 +49,21 @@ const RegisterPage = () => {
   };
   const hasRegistrationProviders = socialRegistrationProviders.length > 0 || hasCampusRegistrationProviders;
 
-  const getFieldError = (field: string): string | undefined =>
-    fieldErrors[field]?.join("、");
+  function fieldProps(
+    field: "username" | "email" | "password" | "password_confirm",
+    value: string,
+    setValue: (value: string) => void,
+  ) {
+    const invalidText = fieldErrors[field]?.join("、");
+    return {
+      className: "auth-input-control",
+      value,
+      onChange: (event: React.ChangeEvent<HTMLInputElement>) => setValue(event.target.value),
+      invalid: !!invalidText,
+      invalidText,
+      required: true,
+    };
+  }
 
   const validateLocal = (): boolean => {
     const errors: FieldErrors = {};
@@ -160,56 +173,36 @@ const RegisterPage = () => {
           >
             <TextInput
               id="username"
-              className="auth-input-control"
+              {...fieldProps("username", username, setUsername)}
               data-testid="auth-register-username"
               labelText={t("auth.register.username")}
               placeholder={t("auth.register.usernamePlaceholder")}
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              invalid={!!getFieldError("username")}
-              invalidText={getFieldError("username")}
-              required
             />
 
             <TextInput
               id="email"
-              className="auth-input-control"
+              {...fieldProps("email", email, setEmail)}
               data-testid="auth-register-email"
               type="email"
               labelText={t("auth.register.email")}
               placeholder={t("auth.register.emailPlaceholder")}
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              invalid={!!getFieldError("email")}
-              invalidText={getFieldError("email")}
-              required
             />
 
             <PasswordInput
               id="password"
-              className="auth-input-control"
+              {...fieldProps("password", password, setPassword)}
               data-testid="auth-register-password"
               labelText={t("auth.register.password")}
               placeholder={t("auth.register.passwordPlaceholder")}
               helperText={t("auth.register.passwordHelper", "至少 8 個字元，不能是純數字或常見密碼")}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              invalid={!!getFieldError("password")}
-              invalidText={getFieldError("password")}
-              required
             />
 
             <PasswordInput
               id="confirm-password"
-              className="auth-input-control"
+              {...fieldProps("password_confirm", confirmPassword, setConfirmPassword)}
               data-testid="auth-register-password-confirm"
               labelText={t("auth.register.confirmPassword")}
               placeholder={t("auth.register.confirmPasswordPlaceholder")}
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              invalid={!!getFieldError("password_confirm")}
-              invalidText={getFieldError("password_confirm")}
-              required
             />
 
             <div className="auth-actions auth-actions--desktop-submit">

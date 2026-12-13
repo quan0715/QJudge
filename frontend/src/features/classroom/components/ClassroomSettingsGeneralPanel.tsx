@@ -2,7 +2,6 @@ import React from "react";
 import { useTranslation } from "react-i18next";
 import { isClassroomOwnerRole, type ClassroomDetail } from "@/core/entities/classroom.entity";
 import { useGeneralSettingsDraft } from "@/shared/hooks/useGeneralSettingsDraft";
-import { useEntityIconSetting } from "@/shared/hooks/useEntityIconSetting";
 import { useToast } from "@/shared/contexts/ToastContext";
 import { Section, FieldRow, ActionRow } from "@/shared/layout/SettingsPanel";
 import { EntityIconPicker } from "@/shared/ui/avatar";
@@ -28,24 +27,12 @@ export const ClassroomSettingsGeneralPanel: React.FC<ClassroomSettingsGeneralPan
   const { showToast } = useToast();
   const canDeleteClassroom = isClassroomOwnerRole(classroom.currentUserRole);
 
-  const { fields, changeField } = useGeneralSettingsDraft(
+  const { fields, changeField, icon, chooseIcon } = useGeneralSettingsDraft(
     classroom,
-    async (values) => {
-      await updateClassroom(classroom.id, values);
-      await onRefresh();
-    },
+    updateClassroom,
+    onRefresh,
     (error) => showToast({ kind: "error", title: t("settingsSaveFailed"), subtitle: error.message }),
   );
-  const { icon, choose: chooseIcon } = useEntityIconSetting(
-    classroom.id,
-    classroom.icon ?? "",
-    async (next) => {
-      await updateClassroom(classroom.id, { icon: next });
-      await onRefresh();
-    },
-    (error) => showToast({ kind: "error", title: t("settingsSaveFailed"), subtitle: error.message }),
-  );
-
   return (
     <>
       <Section title={t("basicInfo")}>

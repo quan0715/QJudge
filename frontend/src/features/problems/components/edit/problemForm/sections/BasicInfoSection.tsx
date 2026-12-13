@@ -30,6 +30,17 @@ import { Section, FieldRow, ActionRow } from "@/shared/layout/SettingsPanel";
 import styles from "./BasicInfoSection.module.scss";
 import { HintField } from "./ContentSection";
 
+const executionLimits = [
+  {
+    name: "timeLimit", id: "time-limit", step: 100,
+    label: "時間限制 (ms)", description: "每次提交的最長執行時間，超過將判定為 TLE",
+  },
+  {
+    name: "memoryLimit", id: "memory-limit", step: 16,
+    label: "記憶體限制 (MB)", description: "每次提交可使用的最大記憶體，超過將判定為 MLE",
+  },
+] as const;
+
 interface BasicInfoSectionProps {
   showTags?: boolean;
   /** Title and hint are edited on the exam editor's content tab. */
@@ -252,61 +263,32 @@ const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({ showTags = true, hi
         </div>
       </ActionRow>
 
-      <ActionRow label="時間限制 (ms)" description="每次提交的最長執行時間，超過將判定為 TLE">
-        <AutoSaveField name="timeLimit">
-          {({ field, error, invalid, onAutoSaveChange, onAutoSaveBlur }) => (
-            <NumberInput
-              id="time-limit"
-              label=""
-              value={field.value}
-              invalid={invalid}
-              invalidText={error}
-              onChange={(
-                _: React.SyntheticEvent,
-                { value }: { value: number | string }
-              ) => {
-                const numValue = Number(value);
-                field.onChange(numValue);
-                onAutoSaveChange(numValue);
-              }}
-              onBlur={() => {
-                field.onBlur();
-                onAutoSaveBlur();
-              }}
-              min={100}
-              step={100}
-            />
-          )}
-        </AutoSaveField>
-      </ActionRow>
-
-      <ActionRow label="記憶體限制 (MB)" description="每次提交可使用的最大記憶體，超過將判定為 MLE">
-        <AutoSaveField name="memoryLimit">
-          {({ field, error, invalid, onAutoSaveChange, onAutoSaveBlur }) => (
-            <NumberInput
-              id="memory-limit"
-              label=""
-              value={field.value}
-              invalid={invalid}
-              invalidText={error}
-              onChange={(
-                _: React.SyntheticEvent,
-                { value }: { value: number | string }
-              ) => {
-                const numValue = Number(value);
-                field.onChange(numValue);
-                onAutoSaveChange(numValue);
-              }}
-              onBlur={() => {
-                field.onBlur();
-                onAutoSaveBlur();
-              }}
-              min={16}
-              step={16}
-            />
-          )}
-        </AutoSaveField>
-      </ActionRow>
+      {executionLimits.map(({ name, id, label, description, step }) => (
+        <ActionRow key={name} label={label} description={description}>
+          <AutoSaveField name={name}>
+            {({ field, error, invalid, onAutoSaveChange, onAutoSaveBlur }) => (
+              <NumberInput
+                id={id}
+                label=""
+                value={field.value}
+                invalid={invalid}
+                invalidText={error}
+                onChange={(_, { value }) => {
+                  const next = Number(value);
+                  field.onChange(next);
+                  onAutoSaveChange(next);
+                }}
+                onBlur={() => {
+                  field.onBlur();
+                  onAutoSaveBlur();
+                }}
+                min={step}
+                step={step}
+              />
+            )}
+          </AutoSaveField>
+        </ActionRow>
+      ))}
 
       {showTags && <FieldRow label="標籤" description="用於分類題目，便於學生篩選與教師管理">
         <AutoSaveField name="existingTagIds">
