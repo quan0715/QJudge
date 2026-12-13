@@ -43,7 +43,7 @@ export function StatusIndicator({ tone = "neutral", icon, iconOnly = false, chil
   return (
     <span className={styles.status} data-status-tone={tone}>
       <Icon size={16} aria-hidden />
-      <span className={styles.label}>{children}</span>
+      <span className={styles.label} data-status-label="">{children}</span>
     </span>
   );
 }

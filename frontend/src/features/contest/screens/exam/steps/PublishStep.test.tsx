@@ -342,7 +342,10 @@ it("reads the room as the settings it turns on", () => {
 it("edits the rules as markdown and previews them as students read them", async () => {
   renderPublish({ ...exam, ...future });
   const intro = part("名稱與說明");
+  expect(within(intro).queryByRole("tablist", { name: "考試規則" })).toBeNull();
+  fireEvent.click(within(intro).getByRole("button", { name: "新增考試規則" }));
   expect(within(intro).getByRole("tablist", { name: "考試規則" })).toHaveTextContent("編輯/預覽");
+  expect(within(intro).getByRole("textbox", { name: "考試規則" })).toHaveFocus();
   fireEvent.change(within(intro).getByRole("textbox", { name: "考試規則" }), { target: { value: "# 注意事項\n\n- 不可交談" } });
   fireEvent.click(within(intro).getByRole("tab", { name: "預覽" }));
   expect(within(intro).getByRole("heading", { name: "注意事項" })).toBeVisible();

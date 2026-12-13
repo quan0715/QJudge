@@ -134,4 +134,15 @@
   .date {
     flex: 0 0 42px;
   }
+
+  /* A row's state and action shrink to their icons, so the title keeps the width; the words stay for assistive tech. */
+  .trailing [data-status-label],
+  .trailing [data-action-label] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
