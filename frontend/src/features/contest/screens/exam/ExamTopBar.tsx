@@ -98,7 +98,7 @@ export function ExamMobileNav({
     },
     t,
   });
-  const viewsOf = buildPhaseViews({ classroomId, contest, selected, view, t });
+  const viewsOf = buildPhaseViews({ classroomId, contest, now, selected, view, t });
 
   const classroomPath = classroomId ? `/classrooms/${classroomId}` : "/classrooms";
   const backLabel = classroom?.name ?? t("examWorkspace.sidebar.backToClassroom", "返回教室");

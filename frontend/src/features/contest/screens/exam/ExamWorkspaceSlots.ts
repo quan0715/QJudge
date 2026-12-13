@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import type { ExamStep } from "../../domain/examLifecycle";
 
@@ -7,6 +7,8 @@ export const ExamWorkspaceSlots = createContext<{
   actionHost: HTMLElement | null;
   registerBeforeLeave: (flush: Flush | undefined) => () => void;
   requestStep: (step: ExamStep, view?: "seating") => void;
+  /** The workspace clock, which ticks at the exam's start and end. */
+  now?: number;
   /** Opens one student in the drawer; the order is the list they were picked from, for moving to the next. */
   openStudent?: (studentId: string, order?: readonly string[]) => void;
 } | null>(null);
@@ -30,4 +32,11 @@ export function useRequestExamStep() {
 
 export function useOpenStudent() {
   return useContext(ExamWorkspaceSlots)?.openStudent;
+}
+
+/** The workspace clock; outside a workspace, the time the page first asked. */
+export function useExamNow(): number {
+  const now = useContext(ExamWorkspaceSlots)?.now;
+  const [fallback] = useState(Date.now);
+  return now ?? fallback;
 }

@@ -3,12 +3,11 @@ import { SkeletonBlock, SkeletonLine } from "@/shared/ui/kit";
 import { ResultsSkeleton } from "./steps/results/ResultsSkeleton";
 import styles from "./ExamSkeletons.module.scss";
 
-export type SplitSkeletonVariant = "prepare" | "proctor" | "grade";
+export type SplitSkeletonVariant = "prepare" | "proctor";
 
 function toSplitVariant(step?: string | null): SplitSkeletonVariant | null {
   if (step === "publish" || step === "compose") return "prepare";
   if (step === "proctor") return "proctor";
-  if (step === "grade") return "grade";
   return null;
 }
 
@@ -171,23 +170,6 @@ export function SplitDashboardSkeleton({ variant }: { variant: SplitSkeletonVari
             </div>
           )}
 
-          {variant === "grade" && (
-            <div className={styles.summaryBody}>
-              <SkeletonLine size="xs" width={88} />
-              <div className={styles.donutSkeleton}>
-                <SkeletonBlock width={156} height={156} shape="circle" />
-                <div className={styles.donutLegend}>
-                  {[0, 1, 2, 3].map((index) => (
-                    <div key={index} className={styles.donutLegendRow}>
-                      <SkeletonLine size="xs" width={80} />
-                      <SkeletonLine size="xs" width={40} />
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
-
         </div>
 
         <div className={styles.splitHero}>
@@ -217,7 +199,7 @@ export function SplitDashboardSkeleton({ variant }: { variant: SplitSkeletonVari
           <SkeletonLine size="sm" width={104} />
           <SkeletonLine size="sm" width={88} />
         </div>
-        {variant === "grade" || variant === "prepare" ? (
+        {variant === "prepare" ? (
           <div className={styles.cardGrid}>
             {[0, 1, 2, 3, 4, 5].map((index) => (
               <div key={index} className={styles.cardCell}>

@@ -38,31 +38,20 @@ type Props = {
 
 /**
  * Exam Dossier Cover + Editorial Hairline Index: back-to-classroom link, exam type glyph,
- * 26px light title, time remaining, context-aware flush CTA, four lifecycle phases, hairline tools, and account.
+ * 26px light title, time remaining, context-aware flush CTA, three lifecycle phases, hairline tools, and account.
  */
 export function ExamSidebar({ classroomId, contest, step, appeals, now, previewPath, onRehearse, project, requestStep, view, goTo, onExport }: Props) {
   const { t } = useTranslation("contest");
   const { collapsed } = useAppShellSidebar();
   const { participants } = useContestAdmin();
 
-  const startMs = Date.parse(contest.startTime);
   const endMs = Date.parse(contest.endTime);
   const ended = now >= endMs;
   const isPaper = contest.contestType === "paper_exam";
   const gradable = isPaper && contest.status === "published" && ended;
   const grading = useExamGradingProgressQuery(contest.id, gradable).data ?? null;
   const selected = stepEntry(step);
-  const natural = currentEntry(
-    {
-      status: contest.status,
-      startMs,
-      endMs,
-      resultsPublished: Boolean(contest.resultsPublished),
-      autoGraded: !isPaper,
-      grading,
-    },
-    now,
-  );
+  const natural = currentEntry({ status: contest.status, endMs }, now);
   const naturalIndex = ENTRIES.indexOf(natural);
 
   const signals = buildUrgentSignals({ contest, participants, grading, appeals, now, t });
@@ -79,7 +68,7 @@ export function ExamSidebar({ classroomId, contest, step, appeals, now, previewP
     onExport,
     t,
   });
-  const viewsOf = buildPhaseViews({ classroomId, contest, selected, view, t });
+  const viewsOf = buildPhaseViews({ classroomId, contest, now, selected, view, t });
 
   const classroomPath = classroomId ? `/classrooms/${classroomId}` : "/classrooms";
   // The exam's own name heads the sidebar, so the way back just says where it goes.

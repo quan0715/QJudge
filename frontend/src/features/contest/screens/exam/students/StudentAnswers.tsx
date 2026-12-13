@@ -32,7 +32,7 @@ export function StudentAnswers({ classroomId, contestId, studentId, dashboard, f
   const items = caseItems(dashboard);
   const byId = new Map(items.map((item) => [item.id, item]));
   const shown = new Set(itemsFor(items, filter).map((item) => item.id));
-  const gradePath = examStepPath(classroomId, contestId, "grade");
+  const gradePath = examStepPath(classroomId, contestId, "results");
   const report = dashboard.report;
   return <section className={styles.answers} aria-label={t("examWorkspace.students.answers")}>
     <header className={styles.sheetBar}>
