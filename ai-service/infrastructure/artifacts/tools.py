@@ -34,7 +34,7 @@ def build_artifact_tools(
     run_id: UUID | None,
     artifact_service: ArtifactService,
 ) -> list[BaseTool]:
-    """Build the three artifact tools scoped to the current run.
+    """Build the artifact tools scoped to the current run.
 
     If ``session_id`` is missing, the tools return an error payload on call
     rather than raising — the agent sees a clean "session unknown" message.
@@ -42,54 +42,22 @@ def build_artifact_tools(
 
     _DEFAULT_STEP = "default"
 
-    def _require_session() -> str | None:
-        if not session_id:
-            return "session_id unavailable in current context; cannot use artifact tool"
-        return None
-
-    async def _resolve_step(
-        step: str | None,
-        filename: str,
-        *,
-        for_write: bool = False,
-    ) -> str | dict[str, Any]:
-        """Resolve *step* when the caller omits it.
-
-        Returns the resolved step **string** on success, or an
-        ``{"is_error": True, ...}`` dict on failure.
-
-        * ``step`` given → returned as-is (fast path).
-        * ``step`` is ``None`` → list artifacts by filename:
-          - 1 match  → use its step.
-          - 0 matches and ``for_write`` → fall back to ``_DEFAULT_STEP``.
-          - 0 matches and read → not-found error.
-          - >1 matches → ambiguity error listing the steps.
-        """
-        if step:
-            return step
-
-        listing = await _artifact_list(filename=filename)
-        if listing.get("is_error"):
-            return listing
-
-        artifacts = listing.get("artifacts") or []
-        if len(artifacts) == 1:
-            return artifacts[0]["step"]
-        if len(artifacts) == 0:
-            if for_write:
-                return _DEFAULT_STEP
-            return {
-                "is_error": True,
-                "detail": f"artifact not found: filename={filename}",
-            }
-        steps = sorted(set(a["step"] for a in artifacts))
+    def _missing_session() -> dict[str, Any]:
         return {
             "is_error": True,
-            "detail": (
-                f"ambiguous filename '{filename}': found in steps {steps}. "
-                f"Provide step= to disambiguate."
-            ),
+            "detail": "session_id unavailable in current context; cannot use artifact tool",
         }
+
+    async def _write_step(step: str | None, filename: str) -> str | dict[str, Any]:
+        if not session_id:
+            return _missing_session()
+        if step:
+            return step
+        listing = await _artifact_list(filename=filename)
+        if not listing.get("is_error") and not listing.get("artifacts"):
+            return _DEFAULT_STEP
+        artifact = _single_artifact(listing, None, filename)
+        return artifact if artifact.get("is_error") else artifact["step"]
 
     async def _artifact_write(
         step: str | None = None,
@@ -98,20 +66,15 @@ def build_artifact_tools(
         content_type: str = "text/plain; charset=utf-8",
         metadata: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
-        err = _require_session()
-        if err:
-            return {"is_error": True, "detail": err}
-
-        resolved = await _resolve_step(step, filename, for_write=True)
+        resolved = await _write_step(step, filename)
         if isinstance(resolved, dict):
             return resolved
-        step = resolved
 
         try:
             artifact = await artifact_service.put_for_run(
                 session_id=session_id,
                 run_id=run_id,
-                step=step,
+                step=resolved,
                 filename=filename,
                 content=content.encode(),
                 content_type=content_type,
@@ -146,14 +109,9 @@ def build_artifact_tools(
         "column"). We detect and reject that shape with a clear error so
         the agent can retry — rather than auto-coercing and hiding the bug.
         """
-        err = _require_session()
-        if err:
-            return {"is_error": True, "detail": err}
-
-        resolved = await _resolve_step(step, filename, for_write=True)
+        resolved = await _write_step(step, filename)
         if isinstance(resolved, dict):
             return resolved
-        step = resolved
 
         columns = _coerce_json_list(columns, "columns")
         if isinstance(columns, dict) and columns.get("is_error"):
@@ -188,7 +146,7 @@ def build_artifact_tools(
             **(metadata or {}),
         }
         return await _artifact_write(
-            step=step,
+            step=resolved,
             filename=filename,
             content=buf.getvalue(),
             content_type="text/csv; charset=utf-8",
@@ -199,10 +157,8 @@ def build_artifact_tools(
         step: str | None = None,
         filename: str | None = None,
     ) -> dict[str, Any]:
-        err = _require_session()
-        if err:
-            return {"is_error": True, "detail": err}
-
+        if not session_id:
+            return _missing_session()
         try:
             artifacts = await artifact_service.list_for_run(
                 session_id, step=step, filename=filename
@@ -211,8 +167,7 @@ def build_artifact_tools(
             return {"is_error": True, "detail": str(exc)}
         return {"artifacts": [artifact_to_payload(item) for item in artifacts]}
 
-    async def _find_artifact(step: str | None, filename: str) -> dict[str, Any]:
-        listing = await _artifact_list(step=step, filename=filename)
+    def _single_artifact(listing: dict[str, Any], step: str | None, filename: str) -> dict[str, Any]:
         if listing.get("is_error"):
             return listing
         artifacts = listing.get("artifacts") or []
@@ -234,6 +189,18 @@ def build_artifact_tools(
             }
         return artifacts[0]
 
+    async def _find_artifact(step: str | None, filename: str) -> dict[str, Any]:
+        listing = await _artifact_list(step=step, filename=filename)
+        return _single_artifact(listing, step, filename)
+
+    async def _content(artifact: dict[str, Any]) -> bytes | dict[str, Any]:
+        if artifact.get("is_error"):
+            return artifact
+        try:
+            return await artifact_service.get_content_for_run(session_id, artifact["id"])
+        except Exception as exc:  # noqa: BLE001 - tool calls return stable payloads
+            return {"is_error": True, "detail": str(exc)}
+
     async def _artifact_read(
         step: str | None = None,
         filename: str = "",
@@ -252,14 +219,14 @@ def build_artifact_tools(
         whole content is returned (with the 200k-char safety truncation).
         """
         artifact = await _find_artifact(step, filename)
-        if artifact.get("is_error"):
-            return artifact
-        try:
-            content_bytes = await artifact_service.get_content_for_run(
-                session_id, artifact["id"]
-            )
-        except Exception as exc:  # noqa: BLE001 - tool calls return stable payloads
-            return {"is_error": True, "detail": str(exc)}
+        return await _read_text(artifact, offset, limit)
+
+    async def _read_text(
+        artifact: dict[str, Any], offset: int = 0, limit: int | None = None,
+    ) -> dict[str, Any]:
+        content_bytes = await _content(artifact)
+        if isinstance(content_bytes, dict):
+            return content_bytes
         try:
             text = content_bytes.decode("utf-8")
         except UnicodeDecodeError:
@@ -358,14 +325,9 @@ def build_artifact_tools(
         at ~20k tokens), the agent should `read_file` it first and pass the
         file content here — this tool auto-parses JSON strings.
         """
-        err = _require_session()
-        if err:
-            return {"is_error": True, "detail": err}
-
-        resolved = await _resolve_step(step, filename, for_write=True)
+        resolved = await _write_step(step, filename)
         if isinstance(resolved, dict):
             return resolved
-        step = resolved
 
         records = _coerce_json_list(records, "records")
         if isinstance(records, dict) and records.get("is_error"):
@@ -413,7 +375,7 @@ def build_artifact_tools(
             rows.append(row)
 
         return await _artifact_write_csv(
-            step=step,
+            step=resolved,
             filename=filename,
             columns=columns,
             rows=rows,
@@ -481,6 +443,30 @@ def build_artifact_tools(
         coroutine=_artifact_read,
     )
 
+    async def _csv_source(step: str | None, filename: str) -> str | dict[str, Any]:
+        # Explicit steps defer lookup until after argument validation. With a
+        # filename alone, resolve ambiguity first and keep that exact artifact.
+        if not session_id:
+            return _missing_session()
+        return step or await _find_artifact(None, filename)
+
+    async def _read_csv(
+        source: str | dict[str, Any], filename: str, *, error_prefix: str = "CSV",
+    ) -> dict[str, Any]:
+        artifact = await _find_artifact(source, filename) if isinstance(source, str) else source
+        existing = await _read_text(artifact)
+        if existing.get("is_error"):
+            return existing
+        try:
+            reader = csv.DictReader(io.StringIO(existing["content"]))
+            return {
+                "step": artifact["step"],
+                "columns": list(reader.fieldnames or []),
+                "rows": list(reader),
+            }
+        except csv.Error as exc:
+            return {"is_error": True, "detail": f"{error_prefix} parse error: {exc}"}
+
     async def _artifact_csv_patch(
         step: str | None = None,
         filename: str = "",
@@ -497,14 +483,9 @@ def build_artifact_tools(
         back. Rows whose keys don't match any existing row are returned as
         ``missing`` so the caller can decide how to handle them.
         """
-        err = _require_session()
-        if err:
-            return {"is_error": True, "detail": err}
-
-        resolved = await _resolve_step(step, filename, for_write=False)
-        if isinstance(resolved, dict):
-            return resolved
-        step = resolved
+        source = await _csv_source(step, filename)
+        if isinstance(source, dict) and source.get("is_error"):
+            return source
 
         updates = _coerce_json_list(updates, "updates")
         if isinstance(updates, dict) and updates.get("is_error"):
@@ -512,16 +493,10 @@ def build_artifact_tools(
         if not updates:
             return {"is_error": True, "detail": "updates must be non-empty"}
 
-        existing = await _artifact_read(step=step, filename=filename)
+        existing = await _read_csv(source, filename, error_prefix="existing CSV")
         if existing.get("is_error"):
             return existing
-
-        try:
-            reader = csv.DictReader(io.StringIO(existing["content"]))
-            columns = list(reader.fieldnames or [])
-            rows = [dict(row) for row in reader]
-        except csv.Error as exc:
-            return {"is_error": True, "detail": f"existing CSV parse error: {exc}"}
+        columns, rows = existing["columns"], existing["rows"]
 
         if key_column not in columns:
             return {
@@ -555,7 +530,7 @@ def build_artifact_tools(
             updated += 1
 
         write_result = await _artifact_write_csv(
-            step=step,
+            step=existing["step"],
             filename=filename,
             columns=columns,
             rows=rows,
@@ -632,7 +607,7 @@ def build_artifact_tools(
     )
 
     async def _load_filtered_csv(
-        step: str,
+        source: str | dict[str, Any],
         filename: str,
         where: dict[str, Any] | str | None,
     ) -> dict[str, Any]:
@@ -646,16 +621,10 @@ def build_artifact_tools(
             if isinstance(where, dict) and where.get("is_error"):
                 return where
 
-        existing = await _artifact_read(step=step, filename=filename)
+        existing = await _read_csv(source, filename)
         if existing.get("is_error"):
             return existing
-
-        try:
-            reader = csv.DictReader(io.StringIO(existing["content"]))
-            all_columns = list(reader.fieldnames or [])
-            rows = [dict(row) for row in reader]
-        except csv.Error as exc:
-            return {"is_error": True, "detail": f"CSV parse error: {exc}"}
+        all_columns, rows = existing["columns"], existing["rows"]
 
         if where:
             unknown = [c for c in where if c not in all_columns]
@@ -691,15 +660,11 @@ def build_artifact_tools(
         whether/what to batch next. For the actual payload, call
         ``artifact_csv_to_json`` with ``columns`` + ``limit``.
         """
-        err = _require_session()
-        if err:
-            return {"is_error": True, "detail": err}
+        source = await _csv_source(step, filename)
+        if isinstance(source, dict) and source.get("is_error"):
+            return source
 
-        resolved = await _resolve_step(step, filename, for_write=False)
-        if isinstance(resolved, dict):
-            return resolved
-
-        loaded = await _load_filtered_csv(step=resolved, filename=filename, where=where)
+        loaded = await _load_filtered_csv(source, filename, where)
         if loaded.get("is_error"):
             return loaded
 
@@ -724,13 +689,9 @@ def build_artifact_tools(
         the payload shape explicitly. ``where``/``offset``/``limit`` follow the
         same rules as ``artifact_csv_search``.
         """
-        err = _require_session()
-        if err:
-            return {"is_error": True, "detail": err}
-
-        resolved = await _resolve_step(step, filename, for_write=False)
-        if isinstance(resolved, dict):
-            return resolved
+        source = await _csv_source(step, filename)
+        if isinstance(source, dict) and source.get("is_error"):
+            return source
 
         columns = _coerce_json_list(columns, "columns")
         if isinstance(columns, dict) and columns.get("is_error"):
@@ -740,7 +701,7 @@ def build_artifact_tools(
         if not all(isinstance(c, str) for c in columns):
             return {"is_error": True, "detail": "every column name must be a string"}
 
-        loaded = await _load_filtered_csv(step=resolved, filename=filename, where=where)
+        loaded = await _load_filtered_csv(source, filename, where)
         if loaded.get("is_error"):
             return loaded
 
@@ -848,19 +809,10 @@ def build_artifact_tools(
 
         Page numbers are **1-based** (first page = 1).
         """
-        err = _require_session()
-        if err:
-            return {"is_error": True, "detail": err}
-
         artifact = await _find_artifact(step, filename)
-        if artifact.get("is_error"):
-            return artifact
-        try:
-            pdf_bytes = await artifact_service.get_content_for_run(
-                session_id, artifact["id"]
-            )
-        except Exception as exc:  # noqa: BLE001 - tool calls return stable payloads
-            return {"is_error": True, "detail": str(exc)}
+        pdf_bytes = await _content(artifact)
+        if isinstance(pdf_bytes, dict):
+            return pdf_bytes
         try:
             reader = pypdf.PdfReader(io.BytesIO(pdf_bytes))
         except pypdf.errors.PdfReadError as exc:
