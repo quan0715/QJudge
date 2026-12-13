@@ -15,10 +15,14 @@ const mocks = vi.hoisted(() => ({
   refreshContest: vi.fn(),
   refreshAdminData: vi.fn(),
   gradingLoading: false,
+  answerScore: 3 as number | null,
   appeals: [] as Array<{ id: number; student_id: number; status: string; waiting_for: string; created_at: string }>,
 }));
 
-vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
+vi.mock("react-i18next", () => ({
+  useTranslation: () => ({ t: (key: string) => key }),
+  initReactI18next: { type: "3rdParty", init: () => undefined },
+}));
 vi.mock("@/infrastructure/api/repositories", () => ({ updateContest: mocks.updateContest }));
 vi.mock("@/infrastructure/api/repositories/contestExports.repository", () => ({ exportContestResults: mocks.exportContestResults }));
 vi.mock("@/infrastructure/api/repositories/contest.repository", () => ({ getContestStandings: mocks.getContestStandings }));
@@ -48,7 +52,7 @@ vi.mock("../../settings/grading", () => ({
     loading: mocks.gradingLoading,
     questionProgress: [question],
     students: [{ studentId: "7", username: "s7", displayName: "學生 7" }],
-    answersByQuestion: new Map([["q1", [answer]]]),
+    answersByQuestion: new Map([["q1", [{ ...answer, score: mocks.answerScore }]]]),
   }),
 }));
 vi.mock("../../../hooks/useGradeAppeals", () => ({
@@ -96,6 +100,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   mocks.gradingLoading = false;
+  mocks.answerScore = 3;
   actionHost.remove();
   vi.clearAllMocks();
 });
@@ -112,7 +117,7 @@ it("leads the question view with the class average too, and has no view switch i
   expect(screen.getByRole("button", { name: /^01 Explain/ })).toHaveAttribute("data-tone", "ramp");
 });
 
-it("opens on the students, named first, and switches to the questions from the names above the average", async () => {
+it("opens released results on the students and switches to the questions from the names above the average", async () => {
   renderStep("paper_exam");
   const hero = region("examWorkspace.results.classAverage");
   const names = within(within(hero).getByRole("group", { name: "examWorkspace.results.views" })).getAllByRole("button");
@@ -227,10 +232,47 @@ it("marks a student whose appeal waits for the teacher", () => {
   mocks.appeals = [];
 });
 
-it("opens one answer for grading from the student list", async () => {
+it("opens one answer in the results workbench from the student list", async () => {
   renderStep("paper_exam", {}, R + "?view=students");
   fireEvent.click(screen.getByRole("button", { name: /^01 3 \/ 4/ }));
-  await waitFor(() => expect(probe.location?.pathname).toBe("/classrooms/1/contest/exam/admin/grade"));
+  await waitFor(() => expect(probe.location?.search).toContain("mode=work"));
+  expect(probe.location?.pathname).toBe("/classrooms/1/contest/exam/admin/results");
+});
+
+it("opens unreleased paper results with answers left to grade on the questions, whose tiles open the workbench", async () => {
+  mocks.answerScore = null;
+  renderStep("paper_exam", { resultsPublished: false });
+  const hero = region("examWorkspace.results.classAverage");
+  expect(within(hero).getByRole("button", { name: "examWorkspace.results.questionsDashboard" })).toHaveAttribute("aria-pressed", "true");
+  expect(within(hero).getByText("examWorkspace.results.leftToGrade")).toBeInTheDocument();
+  const tile = screen.getByRole("button", { name: /^01 Explain/ });
+  expect(within(tile).getByText("examWorkspace.grade.questionPending")).toBeInTheDocument();
+  fireEvent.click(tile);
+  await waitFor(() => expect(probe.location?.search).toBe("?mode=work&grading_question=q1"));
+});
+
+it("shows no grading counts once every answer is graded", () => {
+  renderStep("paper_exam", {}, R + "?view=questions");
+  const hero = region("examWorkspace.results.classAverage");
+  expect(within(hero).queryByText("examWorkspace.results.leftToGrade")).not.toBeInTheDocument();
+  expect(screen.queryByText("examWorkspace.grade.questionPending")).not.toBeInTheDocument();
+});
+
+it("offers no release before the exam ends, only where it stands", () => {
+  const hour = 3_600_000;
+  renderStep("paper_exam", { resultsPublished: false, startTime: new Date(Date.now() + hour).toISOString(), endTime: new Date(Date.now() + 2 * hour).toISOString() });
+  expect(screen.queryByRole("button", { name: "examWorkspace.results.release" })).not.toBeInTheDocument();
+  expect(within(actionHost).getByText("examWorkspace.results.statusNotStarted")).toBeInTheDocument();
+  // The figures wait, saying when they will come.
+  const hero = region("examWorkspace.results.classAverage");
+  expect(within(hero).getByText("examWorkspace.results.emptyBefore")).toBeInTheDocument();
+});
+
+it("says the exam is running instead of offering a release", () => {
+  const hour = 3_600_000;
+  renderStep("paper_exam", { resultsPublished: false, startTime: new Date(Date.now() - hour).toISOString(), endTime: new Date(Date.now() + hour).toISOString() });
+  expect(screen.queryByRole("button", { name: "examWorkspace.results.release" })).not.toBeInTheDocument();
+  expect(within(actionHost).getByText("examWorkspace.results.statusRunning")).toBeInTheDocument();
 });
 
 it("builds the coding results from the scoreboard", async () => {

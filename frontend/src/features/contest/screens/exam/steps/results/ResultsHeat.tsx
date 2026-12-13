@@ -17,6 +17,8 @@ type ResultsHeatProps = {
   onOpenCell?(questionId: string, studentId: string): void;
   highlight?: string | null;
   onHover?(id: string | null): void;
+  /** Whether the exam is over, so an unanswered cell means a blank answer rather than one still to come. */
+  final?: boolean;
 };
 
 type Face = { tone: string; grade?: string; main: ReactNode; sub?: ReactNode };
@@ -28,7 +30,7 @@ const CODING_SIZES = { preferred: 74, minimum: 58, narrowest: 40 };
 const FILL_MIN = 20;
 
 /** Students by questions as square cells that carry the score (paper) or the standings result (coding). */
-export function ResultsHeat({ data, ranked, appealing, onOpenQuestion, onOpenStudent, onOpenCell, selected, highlight, onHover }: ResultsHeatProps) {
+export function ResultsHeat({ data, ranked, appealing, onOpenQuestion, onOpenStudent, onOpenCell, selected, highlight, onHover, final = true }: ResultsHeatProps) {
   const { t } = useTranslation("contest");
   const coding = data.questions.some((question) => question.kind === "coding");
   const [weighed, setWeighed] = useState(false);
@@ -63,7 +65,8 @@ export function ResultsHeat({ data, ranked, appealing, onOpenQuestion, onOpenStu
   };
 
   function paperFace(cell: ResultsCell | undefined): Face {
-    if (!cell?.answered) return { tone: "empty", main: "—" };
+    // A dash says the student left it blank, which is only known once the exam is over; until then the cell waits empty.
+    if (!cell?.answered) return { tone: "empty", main: final ? "—" : "" };
     if (cell.score === null) return { tone: "ungraded", main: "?" };
     if (cell.score === 0) return { tone: "scored", grade: "low", main: "0" };
     return { tone: "scored", grade: cell.max > 0 ? gradeBand(cell.score / cell.max) : undefined, main: formatScoreCompact(cell.score) };
@@ -89,7 +92,7 @@ export function ResultsHeat({ data, ranked, appealing, onOpenQuestion, onOpenStu
 
   const legend = coding
     ? [["ac", "legendAccepted"], ["partial", "legendPartialPass"], ["fail", "legendFailed"], ["pending", "legendPending"]]
-    : [["empty", "legendUnanswered"], ["ungraded", "legendUngraded"], ["scored:low", "gradeLow"], ["scored:mid", "gradeMid"], ["scored:pass", "gradePass"], ["scored:high", "gradeHigh"]];
+    : [...(final ? [["empty", "legendUnanswered"]] : []), ["ungraded", "legendUngraded"], ["scored:low", "gradeLow"], ["scored:mid", "gradeMid"], ["scored:pass", "gradePass"], ["scored:high", "gradeHigh"]];
 
   return (
     <div className={styles.root}>

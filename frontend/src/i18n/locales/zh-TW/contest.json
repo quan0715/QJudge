@@ -664,8 +664,7 @@
       "compose": "出題",
       "publish": "發布",
       "proctor": "監考",
-      "grade": "批改",
-      "results": "測驗結果",
+      "results": "成績",
       "overview": "總覽"
     },
     "editConfirm": {
@@ -757,7 +756,15 @@
       "median": "中位數",
       "highest": "最高",
       "lowest": "最低",
-      "views": "顯示方式"
+      "views": "顯示方式",
+      "leftToGrade": "待批改",
+      "emptyRoster": "還沒有考生",
+      "emptyBefore": "{{time}} 開始，學生交卷後會顯示成績",
+      "emptyDuring": "考試進行中，分數會隨學生交卷更新",
+      "emptyAfter": "這場考試沒有學生交卷",
+      "statusRunning": "考試進行中",
+      "statusNotStarted": "考試尚未開始",
+      "releaseBodyPending": "還有 {{count}} 份作答沒批改，學生會看到目前的分數。"
     },
     "navigation": "考試步驟",
     "types": {
@@ -784,8 +791,7 @@
       "entry": {
         "prepare": "準備",
         "proctor": "監考",
-        "grade": "批改",
-        "results": "測驗結果"
+        "results": "成績"
       },
       "draft": "草稿",
       "published": "已發布",
@@ -941,7 +947,9 @@
         "viewResults": "查看成績報表",
         "exportScores": "匯出檔案"
       },
-      "settings": "考試設定"
+      "settings": "考試設定",
+      "submissions": "提交列表",
+      "gradeWorkbench": "批改工作台"
     }
   },
   "access": {

@@ -4,7 +4,7 @@ import { Button, Theme } from "@carbon/react";
 import { MemoryRouter } from "react-router-dom";
 import { AuthProvider } from "@/features/auth/contexts/AuthContext";
 import { ToastProvider } from "@/shared/contexts/ToastContext";
-import { GradeAppealTable } from "@/features/contest/screens/exam/steps/grade/GradeAppealTable";
+import GradeAppealStatusTag from "@/features/contest/components/GradeAppealStatusTag";
 import GradeAppealDialog from "@/features/contest/components/GradeAppealDialog";
 import { useGradeAppeals } from "@/features/contest/hooks/useGradeAppeals";
 import "@/i18n";
@@ -22,11 +22,16 @@ export default function Fixture() {
     <main style={{ margin: "1rem", maxWidth: "60rem" }}>
       <Button kind="ghost" onClick={() => setRefreshKey(key => key + 1)}>Reset</Button>
       <section aria-label="成績申訴管理" aria-busy={loading}>
-        <GradeAppealTable
-          appeals={appeals}
-          onStudent={ticket => setSelectedId(ticket.id)}
-          onReview={ticket => setSelectedId(ticket.id)}
-        />
+        {/* A bare picker: the dialog under test is what the teacher opens from the workbench's appeal filter. */}
+        <table>
+          <tbody>
+            {appeals.map(ticket => <tr key={ticket.id}>
+              <td><button type="button" onClick={() => setSelectedId(ticket.id)}>{ticket.student_username}</button></td>
+              <td><GradeAppealStatusTag appeal={ticket} /></td>
+              <td><button type="button" onClick={() => setSelectedId(ticket.id)}>Review</button></td>
+            </tr>)}
+          </tbody>
+        </table>
         {selected && <GradeAppealDialog key={selected.id} contestId="exam" appealId={selected.id}
           managing inline showContext={false} refreshKey={refreshKey} onChanged={updateAppeal}
           onClose={() => setSelectedId(null)} />}

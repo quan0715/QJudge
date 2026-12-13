@@ -27,6 +27,12 @@ describe("parseResultsState", () => {
       expect(isResultsTableMode(new URLSearchParams(query))).toBe(true);
     });
 
+  it("opens the given dashboard when the address names none", () => {
+    expect(parseResultsState(new URLSearchParams(""), "questions").view).toBe("questions");
+    expect(parseResultsState(new URLSearchParams("view=students"), "questions").view).toBe("students");
+    expect(parseResultsState(new URLSearchParams("view=grading")).view).toBe("students");
+  });
+
   it("keeps the overview off the results table", () => {
     expect(isResultsTableMode(new URLSearchParams("view=students"))).toBe(false);
   });

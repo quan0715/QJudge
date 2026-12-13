@@ -165,7 +165,7 @@ it("closes with the close button and with Escape", () => {
 it("sends a question to the grading desk for this student", () => {
   open();
   const links = screen.getAllByRole("link", { name: "examWorkspace.students.openGrading" });
-  expect(links[1].getAttribute("href")).toContain("/classrooms/c/contest/e/admin/grade?");
+  expect(links[1].getAttribute("href")).toContain("/classrooms/c/contest/e/admin/results?mode=work&");
   expect(links[1].getAttribute("href")).toContain("grading_question=b");
   expect(links[1].getAttribute("href")).toContain("grading_student=1");
 });

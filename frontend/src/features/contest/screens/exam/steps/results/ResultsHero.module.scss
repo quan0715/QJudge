@@ -147,6 +147,14 @@
   color: var(--qj-text-muted);
 }
 
+/* Sits in the figure's lower margin, so an empty lead is no taller than a full one. */
+.note {
+  margin: -16px 0 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--qj-text-secondary);
+}
+
 .stats {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

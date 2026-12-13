@@ -692,7 +692,6 @@
       "compose": "출제",
       "publish": "공개",
       "proctor": "감독",
-      "grade": "채점",
       "results": "성적",
       "overview": "개요"
     },
@@ -785,7 +784,15 @@
       "median": "중앙값",
       "highest": "최고",
       "lowest": "최저",
-      "views": "보기"
+      "views": "보기",
+      "leftToGrade": "채점 대기",
+      "emptyRoster": "아직 응시자가 없습니다",
+      "emptyBefore": "{{time}} 시작, 학생이 제출하면 성적이 표시됩니다",
+      "emptyDuring": "시험 진행 중, 제출에 따라 점수가 갱신됩니다",
+      "emptyAfter": "이 시험에 제출한 학생이 없습니다",
+      "statusRunning": "시험 진행 중",
+      "statusNotStarted": "시작 전",
+      "releaseBodyPending": "아직 채점하지 않은 답안이 {{count}}건 있습니다. 학생에게는 현재 점수가 표시됩니다."
     },
     "navigation": "시험 단계",
     "types": {
@@ -812,7 +819,6 @@
       "entry": {
         "prepare": "준비",
         "proctor": "감독",
-        "grade": "채점",
         "results": "성적"
       },
       "draft": "초안",
@@ -956,7 +962,9 @@
       "examProgress": "시험 진행",
       "events": "이상 이벤트",
       "resultsTable": "성적표",
-      "settings": "시험 설정"
+      "settings": "시험 설정",
+      "submissions": "제출 목록",
+      "gradeWorkbench": "채점 작업대"
     }
   },
   "access": {
