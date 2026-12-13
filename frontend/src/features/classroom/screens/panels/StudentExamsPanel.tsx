@@ -118,7 +118,7 @@ export const StudentExamsPanel: React.FC<StudentExamsPanelProps> = ({
       trailingInteractive: true,
       trailing: (
         <Button kind="text" size="lg" onClick={() => onEnterExam(contest.contestId)}>
-          {t("exams.enter", "進入考試")}
+          <span data-action-label="">{t("exams.enter", "進入考試")}</span>
           <ArrowRight size={20} aria-hidden="true" />
         </Button>
       ),

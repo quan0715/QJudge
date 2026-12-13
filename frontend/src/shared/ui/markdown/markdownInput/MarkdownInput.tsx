@@ -33,13 +33,15 @@ type MarkdownInputProps = {
   error?: string;
   /** Leave out the edit/preview switch where the text is already shown laid out elsewhere. */
   preview?: boolean;
+  /** Puts the cursor in the box on arrival, for a box opened by the user's own click. */
+  autoFocus?: boolean;
 };
 
 /**
  * Markdown written in a plain box, with formats a click away and a preview that reads as it will be shown.
  * Images can be picked, pasted or dropped wherever the app provides an upload.
  */
-export function MarkdownInput({ label, hideLabel, id, value, onChange, onBlur, rows = 8, placeholder, error, preview = true }: MarkdownInputProps) {
+export function MarkdownInput({ label, hideLabel, id, value, onChange, onBlur, rows = 8, placeholder, error, preview = true, autoFocus }: MarkdownInputProps) {
   const { t } = useTranslation("common");
   const k = (key: string, fallback: string) => t("markdownInput." + key, fallback);
   const uploadImage = useMarkdownImageUpload();
@@ -141,7 +143,7 @@ export function MarkdownInput({ label, hideLabel, id, value, onChange, onBlur, r
     </div>
   );
   const box = (
-    <TextArea ref={boxRef} id={id} label={label} hideLabel rows={rows} placeholder={placeholder} value={value} error={error}
+    <TextArea ref={boxRef} id={id} label={label} hideLabel rows={rows} placeholder={placeholder} value={value} error={error} autoFocus={autoFocus}
       onChange={(event) => onChange(event.target.value)} onBlur={onBlur} onPaste={onPaste} onDrop={onDrop} />
   );
 

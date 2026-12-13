@@ -56,6 +56,7 @@ export default function ClickToEditMarkdown({
           id={id}
           label={labelText}
           hideLabel
+          autoFocus
           preview={false}
           value={value}
           onChange={onChange}
@@ -72,26 +73,12 @@ export default function ClickToEditMarkdown({
         .filter(Boolean)
         .join(" ")}
     >
-      {!disabled && (
-        <div className={styles.markdownToggle}>
-          <button
-            type="button"
-            className={styles.markdownActionBtn}
-            aria-label={t("workbench.edit.sourceMarkdown", "編輯文字：{{label}}", {
-              label: labelText,
-            })}
-            aria-pressed={false}
-            onClick={() => setSource(true)}
-          >
-            <Edit size={13} aria-hidden="true" />
-            <span>{t("workbench.edit.clickToEdit", "點擊編輯")}</span>
-          </button>
-        </div>
-      )}
       <div
         className={styles.markdownRendered}
         role={disabled ? undefined : "button"}
         tabIndex={disabled ? undefined : 0}
+        aria-describedby={disabled ? undefined : id + "-preview"}
+        title={disabled ? undefined : t("workbench.edit.clickToEdit", "點擊編輯")}
         aria-label={
           disabled
             ? undefined
@@ -117,7 +104,7 @@ export default function ClickToEditMarkdown({
               }
         }
       >
-        <div className={suffix ? styles.markdownWithSuffix : undefined}>
+        <div id={id + "-preview"} className={styles.markdownPreview}>
           {value.trim() ? (
             <MarkdownRenderer className={styles.markdownContent} enableMath enableHighlight>
               {value}
@@ -125,9 +112,10 @@ export default function ClickToEditMarkdown({
           ) : (
             <span className={styles.markdownEmpty}>{placeholder ?? "—"}</span>
           )}
-          {suffix}
+          {invalid && <p className={styles.markdownInvalid}>{invalidText}</p>}
         </div>
-        {invalid && <p className={styles.markdownInvalid}>{invalidText}</p>}
+        {suffix}
+        {!disabled && <Edit className={styles.editIcon} size={15} aria-hidden="true" />}
       </div>
     </div>
   );

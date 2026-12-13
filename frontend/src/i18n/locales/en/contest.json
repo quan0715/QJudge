@@ -314,6 +314,7 @@
       "attendanceHint": "Students must scan the classroom QR code and take a check-in photo before starting.",
       "proctorHint": "Requires fullscreen, single-display check, and screen sharing; tab switches are logged.",
       "webcamHint": "Also requires webcam verification and periodic monitoring during the exam.",
+      "rulesAdd": "Add exam rules",
       "rejoinHint": "Allow students to refresh or switch devices and resume progress; off locks to a single entry.",
       "scoreboardHint": "Show live rankings before the exam ends; recommended off for formal exams.",
       "numberingHint": "Controls whether grouped sub-questions show nested or continuous numbering.",

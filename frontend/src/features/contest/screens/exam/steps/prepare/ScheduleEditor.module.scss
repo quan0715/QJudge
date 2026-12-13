@@ -63,6 +63,14 @@
   font-family: var(--qj-font);
   font-size: 14px;
   color: var(--qj-text-secondary);
+
+  /* Nothing picked yet: brand-coloured with a calendar mark, so it reads as something to press. */
+  &[data-empty] {
+    display: inline-flex;
+    gap: var(--qj-space-2);
+    align-items: center;
+    color: var(--qj-brand);
+  }
 }
 
 .combo {
