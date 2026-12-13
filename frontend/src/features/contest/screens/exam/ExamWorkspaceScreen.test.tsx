@@ -497,6 +497,16 @@ it("surfaces urgent pending grading signal and continue-grading CTA after an exa
   await waitFor(() => expect(screen.getByTestId("location").textContent).toBe(root + "/results?mode=work"));
 });
 
+it("leaves a results subpage for the overview when the release shortcut is used", async () => {
+  state.contest = { ...contest, contestType: "coding", endTime: "2020-01-02", resultsPublished: false };
+  summary.mockResolvedValue({ questions: [] });
+  start(root + "/results?mode=submissions");
+  const cta = await screen.findByTestId("exam-sidebar-quick-action");
+  expect(cta).toHaveTextContent("檢視並公布成績");
+  fireEvent.click(cta);
+  await waitFor(() => expect(screen.getByTestId("location").textContent).toBe(root + "/results"));
+});
+
 it("uses view results as the flush CTA once an exam is settled", async () => {
   state.contest = { ...contest, contestType: "coding", endTime: "2020-01-02", resultsPublished: true };
   start(root + "/publish");

@@ -178,7 +178,7 @@ export function buildSidebarQuickAction({
     return {
       label: t("examWorkspace.sidebar.quickAction.publishResults", "檢視並公布成績"),
       icon: ChartColumn,
-      onClick: () => requestStep("results"),
+      onClick: () => goTo(resultsPath),
     };
   }
 
