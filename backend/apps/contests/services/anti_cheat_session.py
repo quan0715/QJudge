@@ -53,6 +53,14 @@ def get_token_jti(request) -> str:
             return ""
 
 
+def get_login_jti(request) -> str:
+    """Use the signed session identity, stable across access token refreshes."""
+    token = getattr(request, "auth", None)
+    if hasattr(token, "get") and token.get("session_jti"):
+        return str(token.get("session_jti"))
+    return get_token_jti(request)
+
+
 def get_refresh_jti(request) -> str:
     """Read the authenticated session identity, or its refresh cookie."""
     from django.conf import settings
@@ -111,6 +119,7 @@ def set_active_session(contest: Contest, participant: ContestParticipant, reques
         "ip": get_client_ip(request),
         "ua": user_agent,
         "jti": get_token_jti(request),
+        "session_jti": get_login_jti(request),
         "updated_at": timezone.now().isoformat(),
     }
     cache.set(

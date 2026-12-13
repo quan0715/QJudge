@@ -42,6 +42,6 @@ export type TerminalCommand =
 
 export interface TerminalSnapshot {
   session: string;
-  status: "queued" | "compiling" | "running" | "finished" | "stopped" | "expired" | "CE" | "RE" | "TLE" | "OLE" | "SE";
+  status: "queued" | "compiling" | "running" | "busy" | "finished" | "stopped" | "expired" | "CE" | "RE" | "TLE" | "OLE" | "SE";
   output: string;
 }

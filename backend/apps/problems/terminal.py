@@ -1,23 +1,21 @@
 """Short-lived, account- and problem-scoped communication with terminal workers."""
-from functools import lru_cache
+from hashlib import sha256
+import logging
 from uuid import uuid4
 
-from django.conf import settings
-from redis import Redis
+from django.utils import timezone
 from rest_framework import serializers
-from rest_framework.exceptions import Throttled
+from rest_framework.exceptions import PermissionDenied, Throttled
 from rest_framework.throttling import UserRateThrottle
 
+from apps.contests.models import ContestParticipant, ExamStatus
+from apps.contests.services.anti_cheat_session import get_active_session, get_device_id, get_login_jti
+from apps.contests.services.participation import is_contest_candidate
+from apps.judge.terminal_task import TerminalChannel, run_terminal
+from apps.submissions.access_policy import SubmissionAccessError, SubmissionAccessPolicy
 from .models import LanguageConfig
 
-LIVE = {"queued", "compiling", "running"}
-LEASE = 15
-TTL = 180
-
-
-@lru_cache(maxsize=1)
-def terminal_store():
-    return Redis.from_url(settings.CELERY_BROKER_URL, socket_timeout=3, socket_connect_timeout=3)
+logger = logging.getLogger(__name__)
 
 
 class TerminalThrottle(UserRateThrottle):
@@ -29,7 +27,7 @@ class TerminalThrottle(UserRateThrottle):
 class TerminalSnapshotSerializer(serializers.Serializer):
     session = serializers.UUIDField()
     status = serializers.ChoiceField(choices=[
-        "queued", "compiling", "running", "finished", "stopped", "expired", "CE", "RE", "TLE", "OLE", "SE",
+        "queued", "compiling", "running", "busy", "finished", "stopped", "expired", "CE", "RE", "TLE", "OLE", "SE",
     ])
     output = serializers.CharField(allow_blank=True, trim_whitespace=False)
 
@@ -53,88 +51,57 @@ class TerminalSerializer(serializers.Serializer):
         return attrs
 
 
-class TerminalChannel:
-    def __init__(self, user_id, contest_id, problem_id, session):
-        self.store = terminal_store()
-        self.owner = f"qjudge:terminal:{user_id}"
-        self.session = str(session)
-        self.key = f"{self.owner}:{contest_id}:{problem_id}:{self.session}"
-        self.lease = self.key + ":lease"
-        self.stdin = self.key + ":in"
-        self.stdout = self.key + ":out"
+def authorize_terminal(request, contest, problem):
+    """Recheck the attempt on every operation, including reading old output."""
+    user = request.user
+    try:
+        SubmissionAccessPolicy.enforce_problem_access(user, problem, contest, test_run=True)
+    except SubmissionAccessError as exc:
+        raise PermissionDenied(exc.message) from exc
+    if contest.contest_type != "coding":
+        raise PermissionDenied("Not a coding exam.")
+    if SubmissionAccessPolicy.is_privileged(user, contest):
+        return "preview", None
 
-    def start(self):
-        if not self.store.set(self.owner + ":start", 1, ex=2, nx=True):
-            raise Throttled(wait=2)
-        with self.store.pipeline() as pipe:
-            pipe.set(self.owner, self.session, ex=TTL)
-            pipe.set(self.key, "queued", ex=30)
-            pipe.set(self.lease, 1, ex=LEASE)
-            pipe.execute()
-
-    def active(self):
-        owner, lease = self.store.mget(self.owner, self.lease)
-        return owner == self.session.encode() and bool(lease)
-
-    def running(self):
-        self.store.set(self.key, "running", ex=TTL)
-
-    def read(self):
-        return self.store.lpop(self.stdin)
-
-    def write(self, chunk):
-        with self.store.pipeline() as pipe:
-            pipe.append(self.stdout, chunk)
-            pipe.expire(self.stdout, TTL)
-            pipe.execute()
-
-    def stop(self):
-        self.store.delete(self.lease, self.stdin)
-
-    def finish(self, status):
-        self.store.set(self.key, status, ex=60)
-        self.stop()
-        self.store.expire(self.stdout, 60)
-
-    def exchange(self, data):
-        state, output = self.store.mget(self.key, self.stdout)
-        status = state.decode() if state else "expired"
-        if status in LIVE:
-            if data["action"] == "stop" or not self.active():
-                self.stop()
-                status = "stopped"
-            else:
-                self.store.expire(self.lease, LEASE)
-                if data["action"] == "input" and status == "running":
-                    if self.store.llen(self.stdin) >= 32:
-                        raise Throttled(wait=1)
-                    with self.store.pipeline() as pipe:
-                        pipe.rpush(self.stdin, data["line"].encode() + b"\n")
-                        pipe.expire(self.stdin, LEASE)
-                        pipe.execute()
-        return {
-            "session": self.session,
-            "status": status,
-            "output": (output or b"").decode("utf-8", "replace").replace("\r\n", "\n"),
-        }
+    participant = ContestParticipant.objects.filter(contest=contest, user=user).first()
+    if (not participant or participant.exam_status != ExamStatus.IN_PROGRESS
+            or not participant.started_at or not is_contest_candidate(user, contest)):
+        raise PermissionDenied("Exam is not in progress.")
+    active = get_active_session(contest.pk, user.pk)
+    device = get_device_id(request)
+    login = get_login_jti(request)
+    # Proctored exams already pin the current login in CookieJWTAuthentication,
+    # including renewals on the active device. Other exams use the start identity.
+    if (not active or not login or device == "unknown-device" or active.get("device_id") != device
+            or (not contest.cheat_detection_enabled and login != active.get("session_jti"))
+            or str(active.get("participant_id")) != str(participant.pk)):
+        logger.warning("terminal denied user=%s contest=%s problem=%s reason=session", user.pk, contest.pk, problem.pk)
+        raise PermissionDenied("Return to your active exam device.")
+    deadline = min(filter(None, (contest.end_time, contest.candidate_deadline(participant.started_at))), default=None)
+    if deadline and deadline <= timezone.now():
+        raise PermissionDenied("Exam time has ended.")
+    scope = sha256(f"{participant.integrity_attempt_id}:{login}:{device}".encode()).hexdigest()
+    return scope, deadline.timestamp() if deadline else None
 
 
-def handle_terminal(user, contest, problem, data):
-    from .tasks import run_terminal
-
-    channel = TerminalChannel(user.pk, contest.pk, problem.pk, data.get("session") or uuid4())
+def handle_terminal(request, contest, problem, data, scope, deadline):
+    user = request.user
+    session = str(data.get("session") or uuid4())
+    ids = (str(user.pk), str(contest.pk), str(problem.pk), session, scope)
+    channel = TerminalChannel(*ids)
     if data["action"] == "start":
         languages = problem.language_configs.all()
         if languages.exists() and not languages.filter(language=data["language"], is_enabled=True).exists():
             raise serializers.ValidationError({"language": "Language unavailable for this problem."})
-        channel.start()
+        if not channel.start(deadline):
+            logger.info("terminal busy user=%s contest=%s problem=%s", *ids[:3])
+            raise Throttled(wait=2)
         try:
             run_terminal.apply_async(
-                args=[str(user.pk), str(contest.pk), str(problem.pk), channel.session,
-                      data["language"], data["code"], problem.time_limit, problem.memory_limit],
-                queue="terminal", expires=25,
+                args=[*ids, data["language"], data["code"], problem.time_limit, problem.memory_limit],
+                queue="terminal", expires=25, argsrepr="(terminal request redacted)",
             )
         except Exception:
-            channel.stop()
+            channel.finish("SE")
             raise
-    return channel.exchange(data)
+    return channel.exchange(data, deadline)

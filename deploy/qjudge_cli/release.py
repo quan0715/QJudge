@@ -27,7 +27,7 @@ Sleep = Callable[[float], None]
 StartAgent = Callable[[Path, Path, Runner], bool]
 
 DATABASES = ("online_judge", "qjudge_ai")
-APP_SERVICES = ("backend", "ai-service", "qjudge-mcp", "integrity-resident", "celery", "terminal-worker", "ai-worker", "integrity-reconciler")
+CORE_SERVICES = {"backend", "ai-service", "qjudge-mcp", "integrity-resident", "celery", "ai-worker", "integrity-reconciler"}
 MIGRATIONS = (
     ("backend", ("python", "manage.py", "migrate", "--noinput")),
     ("ai-service", ("sh", "-c", "python -m alembic upgrade head && python -m infrastructure.checkpoints.langgraph_store setup")),
@@ -148,7 +148,16 @@ class _Stack:
         return all(health.get(service) == {"healthy"} for service in services)
 
     def app_services_ready(self, version: str) -> bool:
-        result = self.compose(version, "ps", "--all", "--quiet", *APP_SERVICES,
+        # Rollback and automatic recovery change the checkout inside this process.
+        # Use the target's service definitions, never the set of running containers.
+        config = self.compose(version, "config", "--services", capture_output=True, text=True)
+        if config.returncode != 0:
+            return False
+        declared = set(config.stdout.split())
+        if not CORE_SERVICES.issubset(declared):
+            return False
+        required = CORE_SERVICES | {name for name in declared if name.startswith("terminal-")}
+        result = self.compose(version, "ps", "--all", "--quiet", *sorted(required),
                               capture_output=True, text=True)
         containers = result.stdout.split() if result.returncode == 0 else []
         if not containers:
@@ -172,7 +181,7 @@ class _Stack:
             health = state.get("Health") or {}
             if (has_check or health) and health.get("Status") != "healthy":
                 return False
-        return services == set(APP_SERVICES)
+        return services == required
 
     def app_ready(self, version: str) -> bool:
         if not self.app_services_ready(version):

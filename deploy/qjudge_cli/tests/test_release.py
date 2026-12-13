@@ -9,11 +9,12 @@ from pathlib import Path
 from unittest.mock import patch
 
 from qjudge_cli.release import (
-    APP_SERVICES, STEP_MARKER, STEPS, _ps_rows, http_status, read_version, rollback, site_ready, upgrade,
+    CORE_SERVICES, STEP_MARKER, STEPS, _ps_rows, http_status, read_version, rollback, site_ready, upgrade,
 )
 from qjudge_cli.release_lock import AGENT_JOB_ENV, RELEASE_LOCK_HELD_ENV, release_lock, release_locked
 from qjudge_cli.tests.test_check import VALID
 
+APP_SERVICES = sorted(CORE_SERVICES | {"terminal-worker", "terminal-runner"})
 OLD = "a" * 40
 NEW = "b" * 40
 
@@ -52,6 +53,7 @@ class FakeHost:
         self.images = images
         self.calls = []
         self.containers_by_ref = containers_by_ref or {}
+        self.services_by_ref = {}
 
     def containers(self):
         return self.containers_by_ref.get(self.head, app_containers(self.healthy))
@@ -68,6 +70,8 @@ class FakeHost:
             self.head = NEW if args[-1] == "v2" else args[-1]
         elif args[:2] == ["git", "-C"] and "rev-parse" in args:
             out = self.head + "\n"
+        elif args[-2:] == ["config", "--services"]:
+            out = "\n".join(self.services_by_ref.get(self.head, APP_SERVICES))
         elif "ps" in args and "--quiet" in args:
             out = "\n".join(container["Id"] for container in self.containers())
         elif args[:3] == ["docker", "container", "inspect"]:
@@ -432,6 +436,29 @@ class ReleaseTests(unittest.TestCase):
         self.assertEqual(_ps_rows("\n".join(json.dumps(r) for r in rows) + "\n"), rows)
         self.assertEqual(_ps_rows(""), [])
 
+    def test_rollback_uses_target_compose_before_and_after_terminal_split(self):
+        for omitted in ({"terminal-runner"}, {"terminal-worker", "terminal-runner"}):
+            with self.subTest(omitted=omitted):
+                (self.deploy / ".version").write_text(f"current={NEW}\nprevious={OLD}\n")
+                old = [c for c in app_containers() if c["Config"]["Labels"]["com.docker.compose.service"] not in omitted]
+                host = FakeHost(head=NEW, containers_by_ref={OLD: old})
+                host.services_by_ref[OLD] = set(APP_SERVICES) - omitted
+                self.assertEqual(self._rollback(host), 0)
+                self.assertEqual(read_version(self.deploy)["current"], OLD)
+                listing = next(args for args, _ in host.calls if "--quiet" in args)
+                self.assertFalse(omitted.intersection(listing))
+
+    def test_failed_upgrade_restores_release_without_runner(self):
+        (self.deploy / ".version").write_text(f"current={OLD}\n")
+        without_runner = [c for c in app_containers() if c["Id"] != "container-terminal-runner"]
+        host = FakeHost(head=NEW, containers_by_ref={OLD: without_runner, NEW: without_runner})
+        host.services_by_ref[OLD] = set(APP_SERVICES) - {"terminal-runner"}
+        with redirect_stdout(io.StringIO()) as log:
+            self.assertEqual(upgrade(self.deploy, self.env_file, "v2", run=host, sleep=lambda _: None,
+                                     http_status=lambda *_: 200, start_agent=no_agent), 1)
+        self.assertIn("Restored sha-" + OLD[:12], log.getvalue())
+        self.assertEqual(host.head, OLD)
+
     def test_rollback_swaps_versions(self):
         (self.deploy / ".version").write_text(f"current={NEW}\nprevious={OLD}\n")
         host = FakeHost(head=NEW)
@@ -472,7 +499,7 @@ class ReleaseTests(unittest.TestCase):
                 self._assert_rollback_rejected(containers)
 
     def test_rollback_requires_enabled_worker_healthchecks_to_be_healthy(self):
-        for service in ("celery", "ai-worker", "integrity-reconciler"):
+        for service in ("celery", "ai-worker", "integrity-reconciler", "terminal-runner", "terminal-worker"):
             for health in ("unhealthy", "starting", None):
                 with self.subTest(service=service, health=health):
                     containers = app_containers()
@@ -509,7 +536,7 @@ class ReleaseTests(unittest.TestCase):
         self._assert_rollback_rejected(containers)
 
     def test_rollback_rejects_container_listing_or_inspection_errors(self):
-        for command in ("ps --all --quiet", "docker container inspect"):
+        for command in ("config --services", "ps --all --quiet", "docker container inspect"):
             with self.subTest(command=command):
                 (self.deploy / ".version").write_text(f"current={NEW}\nprevious={OLD}\n")
                 host = FakeHost(head=NEW, fail_on=(command,))

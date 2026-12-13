@@ -1,9 +1,15 @@
 """Real Docker tests for the per-submission container and isolation between its cases."""
 import time
+from tempfile import TemporaryDirectory
+from threading import Event, Thread
 from unittest import TestCase
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import docker
+from django.test import override_settings
+
+from .terminal_protocol import run_in_sandbox
+from .terminal_service import Server, Handler
 
 from .io_judge import IOJudge
 from .terminal import TerminalJudge
@@ -37,6 +43,7 @@ class JudgeSessionIntegrationTests(TestCase):
             with self.assertRaises(docker.errors.NotFound):
                 container.reload()
 
+    @override_settings(DOCKER_SECCOMP_PROFILE="judge/seccomp_profiles/cpp.json", REQUIRE_JUDGE_SECCOMP=True)
     def test_interactive_input_waits_for_each_prompt_in_one_container(self):
         class Channel:
             output = b""
@@ -59,13 +66,39 @@ class JudgeSessionIntegrationTests(TestCase):
                     self.sent += 1
                     return b"9\n"
 
-        with TerminalJudge("python") as judge:
-            judge._client = self.client
-            channel = Channel()
-            result = judge.interact('a=int(input("a? "))\nb=int(input("b? "))\nprint(a+b)', 3000, 256, channel)
+        channel = Channel()
+        with TemporaryDirectory() as directory:
+            path = directory + "/judge.sock"
+            with Server(path, Handler) as server, patch("apps.judge.terminal_protocol.SOCKET_PATH", path):
+                thread = Thread(target=server.serve_forever)
+                thread.start()
+                try:
+                    result, _ = run_in_sandbox(
+                        channel, "python", 'a=int(input("a? "))\nb=int(input("b? "))\nprint(a+b)', 3000, 256,
+                    )
+                finally:
+                    server.shutdown()
+                    thread.join()
         self.assertEqual(result, "finished")
         self.assertEqual(channel.output.replace(b"\r\n", b"\n"), b"a? 8\nb? 9\n17\n")
         self.assert_containers(1)
+
+    def test_interactive_revocation_interrupts_compile(self):
+        for revoked in (False, ConnectionError()):
+            channel = Mock()
+            channel.active.side_effect = [revoked]
+            judge = TerminalJudge("cpp")
+            judge._container = Mock()
+            killed = Event()
+            judge._container.kill.side_effect = killed.set
+
+            def compiling(*args):
+                self.assertTrue(killed.wait(3))
+                raise ConnectionError("compile interrupted")
+
+            with patch.object(judge, "_records", compiling):
+                self.assertIsNone(judge._compile("int main(){}", 1000, 128, channel))
+            judge._container.kill.assert_called_once_with()
 
     def test_cases_share_one_container_but_not_state(self):
         # Every case tries to leave state for the next one: files, a background
