@@ -49,7 +49,12 @@ it("keeps the dialog open and shows progress while handing in", async () => {
     submit: vi.fn(() => new Promise<boolean>(resolve => { finish = resolve; })) };
   setup(true, registered); confirm();
   expect(screen.getByRole("dialog")).toBeVisible();
-  expect(screen.getByRole("button", { name: "交卷中…" })).toBeDisabled();
+  const submitting = screen.getByRole("button", { name: "交卷中…" });
+  expect(submitting).toBeDisabled();
+  fireEvent.click(submitting);
+  fireEvent.keyDown(submitting, { key: "Escape" });
+  expect(registered.submit).toHaveBeenCalledOnce();
+  expect(screen.queryByRole("heading", { name: "Receipt" })).toBeNull();
   expect(screen.getByRole("button", { name: "回到作答" })).toBeDisabled();
   finish(true);
   expect(await screen.findByRole("heading", { name: "Receipt" })).toBeVisible();
