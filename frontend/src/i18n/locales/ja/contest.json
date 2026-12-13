@@ -1,5 +1,8 @@
 {
   "projection": {
+    "exam": "試験タイマー",
+    "toCheckIn": "入室に切り替え",
+    "toCheckOut": "退室に切り替え",
     "open": "試験を投影",
     "stop": "投影を終了",
     "stopped": "投影が終了しました",

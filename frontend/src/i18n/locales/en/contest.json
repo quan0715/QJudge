@@ -1,5 +1,8 @@
 {
   "projection": {
+    "exam": "Exam timer",
+    "toCheckIn": "Switch to check-in",
+    "toCheckOut": "Switch to check-out",
     "open": "Project exam",
     "stop": "End projection",
     "stopped": "Projection ended",

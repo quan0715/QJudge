@@ -11,7 +11,8 @@
   justify-content: flex-start;
   gap: var(--qj-space-2);
   font-variant-numeric: tabular-nums;
-  min-height: 44px;
+  font-size: 13px;
+  min-height: var(--qj-bar);
   strong { font-weight: 400; margin-inline-end: auto; color: var(--qj-text-secondary); }
 }
 .slide[data-direction="-1"] { --from: -100%; }

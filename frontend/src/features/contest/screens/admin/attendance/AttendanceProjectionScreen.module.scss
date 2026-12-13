@@ -1,17 +1,53 @@
 .page {
   height: 100dvh;
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--qj-space-5);
+  padding: 0 4vw var(--qj-space-3);
   background: var(--qj-surface);
   color: var(--qj-text);
   font-family: var(--qj-font);
   font-variant-numeric: tabular-nums;
+
+  // The kit tab strip shares the bottom row with the projection controls.
+  > [role="tabpanel"], > .body, > .stopped {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    align-self: stretch;
+    min-height: 0;
+    min-width: 0;
+  }
+}
+.brand, .actions {
+  display: flex;
+  align-items: center;
+  color: var(--qj-text-secondary);
+  gap: var(--qj-space-2);
+  font-size: 13px;
+  min-height: var(--qj-bar);
+}
+.brand { font-size: 12px; }
+.actions {
+  gap: var(--qj-space-1);
+  [role="tabpanel"] + &::before {
+    content: "";
+    height: var(--qj-space-4);
+    width: 1px;
+    background: var(--qj-border-strong);
+    margin-inline-end: var(--qj-space-3);
+  }
+  button { color: inherit; }
 }
 .body {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
-  padding: 0 5.5vw 2vh;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  padding-bottom: var(--qj-space-3);
   &[data-qr="true"] {
     grid-template-columns: minmax(0, 1fr) min(33vw, 55vh);
     gap: 4vw;
@@ -20,7 +56,6 @@
     .markers { font-size: clamp(14px, 1.2vw, 20px); }
   }
   &[data-seats="true"] {
-    padding-inline: 4vw;
     grid-template-rows: auto minmax(0, 1fr);
     .status {
       align-self: start;
@@ -35,7 +70,6 @@
     .label, .markers { font-size: clamp(14px, 1.16vw, 22px); }
     .label { margin-bottom: .8vh; }
     .markers { margin-top: 1.4vh; }
-    .track span::after { display: none; }
   }
 }
 .status {
@@ -128,7 +162,7 @@
   h2 { margin: 0; font-size: clamp(24px, 3vw, 56px); font-weight: 500; }
 }
 .code {
-  width: min(100cqw, 100cqh - 225px);
+  width: min(100cqw, 100cqh - 275px);
   min-width: 120px;
   aspect-ratio: 1;
   display: grid;
@@ -144,15 +178,19 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 6px 14px;
+  gap: var(--qj-space-2);
   font-size: clamp(14px, 1.08vw, 22px);
   color: var(--qj-text-secondary);
 }
-.qrGuideItem { display: flex; align-items: center; gap: 4px; }
-.stopped { grid-row: 1 / -1; display: grid; align-content: center; padding-inline: 5.5vw; gap: 24px; }
+.qrGuide span + span::before {
+  content: "→";
+  margin-inline-end: var(--qj-space-2);
+  color: var(--qj-text-muted);
+}
+.stopped { display: grid; align-content: center; }
 @media (max-height: 620px) {
   .body[data-seats="true"] .status { padding-block: 8px; }
   .qr { gap: 4px; }
   .qr h2 { font-size: 22px; }
-  .code { width: min(94cqw, 100cqh - 156px); }
+  .code { width: min(94cqw, 100cqh - 192px); }
 }

@@ -1,19 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
-import {
-  Camera,
-  Close,
-  FitToScreen,
-  Floorplan,
-  Login,
-  Logout,
-  QrCode,
-  SendAlt,
-  ShrinkScreen,
-} from "@carbon/icons-react";
+import { BrandLockup } from "@/shared/brand/BrandLockup";
 import { QRCodeSVG } from "@rc-component/qrcode";
 import { useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { FlushToolbar, ToolbarDivider, ToolbarSegment, ToolbarSpacer } from "@/shared/ui/kit";
+import { Button, Tabs, type TabItem } from "@/shared/ui/kit";
 
 import type { AttendancePurpose, ContestDetail } from "@/core/entities/contest.entity";
 import {
@@ -192,35 +182,10 @@ function ExamStatusBlock({ contest, now }: { contest: ContestDetail; now: number
   );
 }
 
-function CheckInGuideBlock() {
-  const { t } = useTranslation("contest");
-  const guideSteps = [
-    {
-      icon: QrCode,
-      action: t("attendance.projection.guide.scan", "掃描 QR Code"),
-    },
-    {
-      icon: Camera,
-      action: t("attendance.projection.guide.photo", "拍攝現場照片"),
-    },
-    {
-      icon: SendAlt,
-      action: t("attendance.projection.guide.upload", "確認並上傳"),
-    },
-  ];
-  return (
-    <div className={styles.qrGuide} aria-label={t("attendance.projection.guide.ariaLabel", "簽到說明")}>
-      {guideSteps.map((step) => {
-        const Icon = step.icon;
-        return (
-          <div className={styles.qrGuideItem} key={step.action}>
-            <Icon size={16} />
-            <span>{step.action}</span>
-          </div>
-        );
-      })}
-    </div>
-  );
+type ProjectionView = "exam" | "seats" | "qr";
+
+function Attribution() {
+  return <footer className={styles.brand}>Powered by <BrandLockup size={16} /></footer>;
 }
 
 export default function AttendanceProjectionScreen() {
@@ -230,6 +195,7 @@ export default function AttendanceProjectionScreen() {
   const [stopped, stop] = useState(false);
   if (stopped) return <main className={styles.page}>
     <div className={styles.stopped}><h1>{t("projection.stopped")}</h1></div>
+    <Attribution />
   </main>;
   if (!contestId || !contest) return null;
   return <Projection key={contestId} contestId={contestId} contest={contest} onStop={() => stop(true)} />;
@@ -241,17 +207,16 @@ function Projection({ contest, contestId, onStop }: { contest: ContestDetail; co
   const now = useNow() + (contest.serverTimeOffsetMs ?? 0);
   const { start, end } = getExamWindow(contest);
   const before = start !== null && now < start;
-  const canShowSeats = before && !!contest.seatingEnabled;
-  const [hideSeats, setHideSeats] = useState(false);
-  // The first exam tick retires all pre-start content, including an open check-in code.
-  const [qr, setQr] = useState<{ before: boolean; purpose: AttendancePurpose } | null>(null);
-  const purpose = attendance && qr?.before === before ? qr.purpose : null;
-  const seating = canShowSeats && !hideSeats && !purpose;
+  const tabs: TabItem<ProjectionView>[] = [{ key: "exam", label: t("projection.exam") }];
+  if (contest.seatingEnabled) tabs.push({ key: "seats", label: t("seating.projection") });
+  if (attendance) tabs.push({ key: "qr", label: "QR Code" });
+
+  // An explicit choice only applies on its side of the start time. Opening the exam
+  // clears a projected roster, but the teacher can still bring it back for late arrivals.
+  const [choice, choose] = useState<{ before: boolean; view: ProjectionView }>();
+  const initial = before && contest.seatingEnabled ? "seats" : "exam";
+  const view = choice?.before === before && tabs.some(tab => tab.key === choice.view) ? choice.view : initial;
   const [fullscreenActive, setFullscreenActive] = useState(() => isFullscreen());
-  const displayModes = [
-    { value: "check_in", label: t("attendance.purpose.checkIn", "簽到"), icon: Login },
-    { value: "check_out", label: t("attendance.purpose.checkOut", "簽退"), icon: Logout },
-  ] satisfies Array<{ value: AttendancePurpose; label: string; icon: typeof Login }>;
 
   useEffect(() => {
     const syncFullscreen = () => setFullscreenActive(isFullscreen());
@@ -276,45 +241,36 @@ function Projection({ contest, contestId, onStop }: { contest: ContestDetail; co
     ? t("attendance.projection.exitFullscreen", "退出全螢幕")
     : t("attendance.projection.enterFullscreen", "進入全螢幕");
 
+  const display = (
+    <div className={styles.body} data-qr={view === "qr"} data-seats={view === "seats"}>
+      <ExamStatusBlock contest={contest} now={now} />
+      {contest.seatingEnabled && <SeatProjection contestId={contestId} active={view === "seats"} />}
+      {view === "qr" && <AttendanceCode contestId={contestId}
+        initialPurpose={end !== null && now >= end ? "check_out" : "check_in"} />}
+    </div>
+  );
+
   return (
     <main className={styles.page}>
-      <FlushToolbar label={t("projection.open")}>
-        <ToolbarSegment onClick={onStop}><Close />{t("projection.stop")}</ToolbarSegment>
-        <ToolbarSpacer />
-        {canShowSeats && (
-          <ToolbarSegment selected={seating} aria-pressed={seating} onClick={() => {
-            setQr(null);
-            setHideSeats(seating);
-          }}><Floorplan />{t("seating.projection")}</ToolbarSegment>
-        )}
-        {attendance && (
-          <ToolbarSegment selected={!!purpose} aria-pressed={!!purpose}
-            onClick={() => setQr(purpose ? null : { before, purpose: end !== null && now >= end ? "check_out" : "check_in" })}>
-            <QrCode />QR Code
-          </ToolbarSegment>
-        )}
-        {purpose && displayModes.map(({ value, label, icon: Icon }) => (
-          <ToolbarSegment key={value} selected={purpose === value} aria-pressed={purpose === value}
-            onClick={() => setQr({ before, purpose: value })}>
-            <Icon />{label}
-          </ToolbarSegment>
-        ))}
-        <ToolbarDivider />
-        <ToolbarSegment square title={fullLabel} aria-label={fullLabel} onClick={handleFullscreenToggle}>
-          {fullscreenActive ? <ShrinkScreen /> : <FitToScreen />}
-        </ToolbarSegment>
-      </FlushToolbar>
-      <div className={styles.body} data-qr={!!purpose} data-seats={seating}>
-        <ExamStatusBlock contest={contest} now={now} />
-        {seating && <SeatProjection contestId={contestId} />}
-        {purpose && <AttendanceCode contestId={contestId} purpose={purpose} />}
+      {tabs.length > 1 ? (
+        <Tabs size="sm" label={t("seating.projectionSwitch")} tabs={tabs} current={view}
+          onSelect={next => choose({ before, view: next })} lead={<Attribution />}>
+          {display}
+        </Tabs>
+      ) : (
+        <>{display}<Attribution /></>
+      )}
+      <div className={styles.actions}>
+        <Button kind="ghost" size="sm" onClick={handleFullscreenToggle}>{fullLabel}</Button>
+        <Button kind="ghost" size="sm" onClick={onStop}>{t("projection.stop")}</Button>
       </div>
     </main>
   );
 }
 
-function AttendanceCode({ contestId, purpose }: { contestId: string; purpose: AttendancePurpose }) {
+function AttendanceCode({ contestId, initialPurpose }: { contestId: string; initialPurpose: AttendancePurpose }) {
   const { t } = useTranslation("contest");
+  const [purpose, setPurpose] = useState(initialPurpose);
   const { tokens, errors } = useProjectionTokens(contestId, t("attendance.projection.refreshFailed"));
   const now = useNow();
   const current = tokens[purpose];
@@ -332,7 +288,14 @@ function AttendanceCode({ contestId, purpose }: { contestId: string; purpose: At
         {t("attendance.projection.manualCodeLabel", "相機無法使用時輸入代碼")}
         <strong>{token?.manualCode || "------"}</strong>
       </div>
-      <CheckInGuideBlock />
+      <div className={styles.qrGuide} role="group" aria-label={t("attendance.projection.guide.ariaLabel", "簽到說明")}>
+        <span>{t("attendance.projection.guide.scan", "掃描 QR Code")}</span>
+        <span>{t("attendance.projection.guide.photo", "拍攝現場照片")}</span>
+        <span>{t("attendance.projection.guide.upload", "確認並上傳")}</span>
+      </div>
+      <Button size="sm" kind="text" onClick={() => setPurpose(purpose === "check_in" ? "check_out" : "check_in")}>
+        {purpose === "check_in" ? t("projection.toCheckOut") : t("projection.toCheckIn")}
+      </Button>
     </section>
   );
 }

@@ -1,5 +1,8 @@
 {
   "projection": {
+    "exam": "시험 타이머",
+    "toCheckIn": "입실로 전환",
+    "toCheckOut": "퇴실로 전환",
     "open": "시험 화면 투사",
     "stop": "투사 종료",
     "stopped": "투사 종료됨",

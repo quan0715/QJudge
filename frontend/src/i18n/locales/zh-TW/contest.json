@@ -1,5 +1,8 @@
 {
   "projection": {
+    "exam": "考試倒數",
+    "toCheckIn": "切換為簽到",
+    "toCheckOut": "切換為簽退",
     "open": "開啟考試投影",
     "stop": "結束投影",
     "stopped": "投影已結束",

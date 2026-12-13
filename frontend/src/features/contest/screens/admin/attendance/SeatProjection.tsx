@@ -1,5 +1,4 @@
-import { memo, useEffect, useMemo, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Pause, Play } from "@carbon/icons-react";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/shared/ui/kit";
 import { useTranslation } from "react-i18next";
@@ -9,18 +8,26 @@ import { seatSlides } from "../../../domain/seatSlides";
 import SeatMap, { DeskName, DeskSymbol } from "../../../components/SeatMap";
 import styles from "./SeatProjection.module.scss";
 
-function Carousel({ plan }: { plan: SeatPlan }) {
+type Playback = {
+  slide: { index: number; direction: number };
+  setSlide: (slide: Playback["slide"]) => void;
+  paused: boolean;
+  pause: (paused: boolean) => void;
+};
+
+function Carousel({ plan, paused, pause, slide, setSlide }: Playback & { plan: SeatPlan }) {
   const { t } = useTranslation("contest");
   const stage = useRef<HTMLDivElement>(null);
   const [size, resize] = useState({ width: 1024, height: 600 });
-  const [paused, pause] = useState(false);
-  const [slide, setSlide] = useState({ index: 0, direction: 0 });
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!stage.current || typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(([entry]) => {
-      const { width, height } = entry.contentRect;
-      if (width && height) resize({ width, height });
-    });
+    // Restore the paused page at the actual projector size before the first paint.
+    const measure = ({ width, height }: DOMRectReadOnly) => {
+      if (width && height) resize(previous =>
+        previous.width === width && previous.height === height ? previous : { width, height });
+    };
+    measure(stage.current.getBoundingClientRect());
+    const observer = new ResizeObserver(([entry]) => measure(entry.contentRect));
     observer.observe(stage.current);
     return () => observer.disconnect();
   }, []);
@@ -34,7 +41,7 @@ function Carousel({ plan }: { plan: SeatPlan }) {
       setSlide({ index: (index + 1) % count, direction: 1 });
     }, 10000);
     return () => window.clearTimeout(timer);
-  }, [index, paused, count]);
+  }, [index, paused, count, setSlide]);
   const move = (direction: number) => setSlide({ index: (index + count + direction) % count, direction });
   const toggle = paused ? t("projection.play") : t("projection.pause");
   return <section className={styles.projection} aria-label={t("seating.projection")}>
@@ -59,17 +66,24 @@ function Carousel({ plan }: { plan: SeatPlan }) {
     {count > 1 && <div className={styles.controls}>
       <strong>{t("projection.range", { first: page.row.start + 1, last: page.row.end,
         left: page.column.start + 1, right: page.column.end })}</strong>
-      <Button kind="ghost" size="sm" aria-label={t("projection.prev")} onClick={() => move(-1)}><ChevronLeft /></Button>
+      <Button kind="ghost" size="sm" onClick={() => move(-1)}>{t("projection.prev")}</Button>
       <span>{index + 1} / {count}</span>
-      <Button kind="ghost" size="sm" aria-label={t("projection.next")} onClick={() => move(1)}><ChevronRight /></Button>
-      <Button kind="ghost" size="sm" aria-label={toggle} title={toggle} onClick={() => pause(!paused)}>
-        {paused ? <Play /> : <Pause />}
+      <Button kind="ghost" size="sm" onClick={() => move(1)}>{t("projection.next")}</Button>
+      <Button kind="ghost" size="sm" onClick={() => pause(!paused)}>
+        {toggle}
       </Button>
     </div>}
   </section>;
 }
 
-function SeatProjection({ contestId }: { contestId: string }) {
+function SeatProjection({ contestId, active }: { contestId: string; active: boolean }) {
+  // Preserve playback only. Remove names from the DOM and stop polling while the chart is hidden.
+  const [paused, pause] = useState(false);
+  const [slide, setSlide] = useState({ index: 0, direction: 0 });
+  return active ? <Room contestId={contestId} paused={paused} pause={pause} slide={slide} setSlide={setSlide} /> : null;
+}
+
+function Room({ contestId, ...playback }: Playback & { contestId: string }) {
   const { t } = useTranslation("contest");
   const room = useQuery({
     queryKey: ["seat-projection", contestId],
@@ -92,7 +106,7 @@ function SeatProjection({ contestId }: { contestId: string }) {
     <Button size="sm" kind="secondary" onClick={() => void room.refetch()}>{t("seating.reload")}</Button>
   </div>;
   return <div className={styles.room}>
-    <Carousel plan={room.data} />
+    <Carousel plan={room.data} {...playback} />
     {room.isError && <p role="status" className={styles.stale}>{t("projection.stale")}</p>}
   </div>;
 }
