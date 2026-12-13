@@ -3187,6 +3187,11 @@
     "invalidDateTime": "Please select valid start and end times"
   },
   "workbench": {
+    "ungrade": "Remove grade",
+    "ungradeTitle": "Remove the grade for {{name}} on question {{label}}?",
+    "ungradeConfirm": "Confirm removal",
+    "ungradeBody": "This clears the score, feedback and unsaved edits for this answer and marks it as ungraded. The answer is kept.",
+    "ungradeConflict": "The grade has changed and was not removed.",
     "start": "Start",
     "cancel": "Cancel",
     "examSummary": "Grade {{answers}} ungraded answers across {{questions}} questions. Scores are written to grades directly.",

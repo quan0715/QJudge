@@ -3181,6 +3181,11 @@
     "invalidDateTime": "有効な開始時間と終了時間を選択してください"
   },
   "workbench": {
+    "ungrade": "採点を取り消す",
+    "ungradeTitle": "{{name}} さんの問題 {{label}} の採点を取り消しますか？",
+    "ungradeConfirm": "取り消す",
+    "ungradeBody": "この解答の点数、コメント、未保存の変更を消去し、未採点に戻します。解答は保持されます。",
+    "ungradeConflict": "採点内容が変更されたため、取り消せませんでした。",
     "start": "開始",
     "cancel": "キャンセル",
     "examSummary": "{{questions}} 問・未採点の解答 {{answers}} 件を採点し、点数を直接成績に書き込みます。",

@@ -3187,6 +3187,11 @@
     "invalidDateTime": "請選擇有效的開始和結束時間"
   },
   "workbench": {
+    "ungrade": "撤回評分",
+    "ungradeTitle": "撤回 {{name}} 第 {{label}} 題的評分？",
+    "ungradeConfirm": "確認撤回",
+    "ungradeBody": "將清除這筆作答的分數、評語和未儲存的修改，並改回未批改。學生作答會保留。",
+    "ungradeConflict": "評分已變更，未撤回。",
     "start": "開始",
     "cancel": "取消",
     "examSummary": "批改 {{questions}} 題、共 {{answers}} 份未評分的作答，分數直接寫入成績。",

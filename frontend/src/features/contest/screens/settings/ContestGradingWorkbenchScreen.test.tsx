@@ -232,7 +232,7 @@ describe("grading workbench", () => {
 
   it("waits for an active save and refreshes the lifecycle count after grading", async () => {
     const client = new QueryClient();
-    const key = ["exam-grading-progress", "exam"];
+    const key = ["exam-dashboard-summary", "exam"];
     client.setQueryData(key, { graded: 1, pending: 1 });
     const pending = Promise.withResolvers<void>();
     mocks.gradeAnswer.mockReturnValueOnce(pending.promise);

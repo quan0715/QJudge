@@ -3181,6 +3181,11 @@
     "invalidDateTime": "유효한 시작 및 종료 시간을 선택하세요"
   },
   "workbench": {
+    "ungrade": "채점 취소",
+    "ungradeTitle": "{{name}} 님의 {{label}}번 채점을 취소할까요?",
+    "ungradeConfirm": "취소 확인",
+    "ungradeBody": "이 답안의 점수, 피드백 및 저장하지 않은 변경 사항을 삭제하고 미채점 상태로 되돌립니다. 답안은 유지됩니다.",
+    "ungradeConflict": "채점 내용이 변경되어 취소하지 않았습니다.",
     "start": "시작",
     "cancel": "취소",
     "examSummary": "{{questions}}문항, 채점되지 않은 답안 {{answers}}개를 채점하고 점수를 성적에 바로 기록합니다.",
