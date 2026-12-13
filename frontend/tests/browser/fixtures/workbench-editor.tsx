@@ -11,12 +11,16 @@ import { ContestAdminProvider } from "@/features/contest/contexts/ContestAdminCo
 import type { ContestDetail } from "@/core/entities/contest.entity";
 import { SettingsDialogProvider } from "@/features/auth/contexts/SettingsDialogContext";
 import { QJudgeCopilotProvider } from "@/features/chatbot/contexts/QJudgeCopilotProvider";
+import ExamWorkspaceScreen from "@/features/contest/screens/exam/ExamWorkspaceScreen";
 import { ExamTopBar } from "@/features/contest/screens/exam/ExamTopBar";
 import ContestWorkbenchScreen from "@/features/contest/screens/settings/ContestWorkbenchScreen";
 import { AuthProvider } from "@/features/auth/contexts/AuthContext";
 import { WorkspaceProvider } from "@/features/app/contexts/WorkspaceContext";
 
 const params = new URLSearchParams(location.search);
+if (params.has("workspace")) {
+  history.replaceState(null, "", "/classrooms/class/contest/fixtures/admin/compose?edit_item=q1");
+}
 const coding = params.has("coding");
 const grading = params.has("grading_question");
 const contest = { id: "fixtures", name: "合成考卷", status: grading ? "published" : "draft", contestType: coding ? "coding" : "paper_exam", hasExamAttempts: false,
@@ -27,8 +31,7 @@ const client = new QueryClient({ defaultOptions: { queries: { retry: false } } }
 
 const workbench = (
   <div style={{ height: "100dvh" }}>
-    <ExamTopBar classroomId="class" contest={contest} step={grading ? "grade" : "compose"}
-      requestStep={() => {}} goTo={() => {}}
+    <ExamTopBar contest={contest}
       onExport={() => { document.getElementById("fixture-action")!.textContent = "匯出"; }} />
     <ContestAdminProvider autoLoad={grading}>
       <ContestWorkbenchScreen contestId={contest.id} contest={contest} workspaceMode={grading ? "grade" : "edit"} />
@@ -44,7 +47,10 @@ createRoot(document.getElementById("root")!).render(
         <BrowserRouter><AuthProvider><WorkspaceProvider>
           <QJudgeCopilotProvider><SettingsDialogProvider>
             <ContestContext.Provider value={context}>
-              <Routes><Route path="/tests/browser/:contestId/workbench-editor.html" element={workbench} /></Routes>
+              <Routes>
+                <Route path="/tests/browser/:contestId/workbench-editor.html" element={workbench} />
+                <Route path="/classrooms/:classroomId/contest/:contestId/admin/:step" element={<ExamWorkspaceScreen />} />
+              </Routes>
             </ContestContext.Provider>
           </SettingsDialogProvider></QJudgeCopilotProvider>
         </WorkspaceProvider></AuthProvider></BrowserRouter>

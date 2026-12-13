@@ -133,18 +133,24 @@ test("opens the existing coding content, test-case and language controls inside 
   await page.screenshot({ path: testInfo.outputPath("workbench-coding.png") });
 });
 
-test("exposes export and student preview in the exam toolbar while composing", async ({ page }, testInfo) => {
+test("exports from the toolbar and opens the student flow from the exam sidebar", async ({ page }, testInfo) => {
   await page.goto("/tests/browser/fixtures/workbench-editor.html?edit_item=q1");
   await expect(page.getByRole("main", { name: "題目編輯" })).toBeVisible();
   await page.getByRole("button", { name: "匯出檔案", exact: true }).click();
   await expect(page.getByLabel("合成操作")).toHaveText("匯出");
-  const preview = page.getByRole("link", { name: "考試預覽" });
+  await page.screenshot({ path: testInfo.outputPath("workbench-editor-light.png") });
+
+  await page.route("**/contests/fixtures/", route => route.fulfill({ json: {
+    id: "fixtures", name: "合成考卷", status: "draft", contest_type: "paper_exam",
+    permissions: { can_edit_contest: true }, current_user_role: "owner", problems: [],
+  } }));
+  await page.goto("/tests/browser/fixtures/workbench-editor.html?workspace");
+  const preview = page.getByRole("link", { name: "體驗考試流程" });
   await expect(preview).toHaveAttribute("href", "/classrooms/class/contest/fixtures/exam-preview");
   await page.context().route("**/classrooms/class/contest/fixtures/exam-preview", route => route.fulfill({ body: "preview" }));
   const [popup] = await Promise.all([page.context().waitForEvent("page"), preview.click()]);
   await expect(popup).toHaveURL(/fixtures\/exam-preview$/);
   await popup.close();
-  await page.screenshot({ path: testInfo.outputPath("workbench-editor-light.png") });
 });
 
 test("saves a changed answer before switching to the next question", async ({ page }, testInfo) => {
