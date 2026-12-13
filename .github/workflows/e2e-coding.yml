@@ -42,10 +42,7 @@ jobs:
         env:
           E2E_RECORD_VIDEO: ${{ inputs.record_video && '1' || '0' }}
           E2E_GREP: ${{ inputs.grep }}
-        run: |
-          cmd=(npm run test:e2e -- tests/e2e/coding-submissions.e2e.spec.ts --no-deps)
-          if [[ -n "$E2E_GREP" ]]; then cmd+=(--grep "$E2E_GREP"); fi
-          "${cmd[@]}"
+        run: bash ../ci/run-e2e.sh coding
       - name: Collect service logs
         if: always() && env.QJ_DC != ''
         run: $QJ_DC logs --no-color > e2e-coding.log

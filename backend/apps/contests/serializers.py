@@ -611,7 +611,7 @@ class ExamQuestionStudentSerializer(serializers.ModelSerializer):
     """
 
     question_asset_id = serializers.UUIDField(source='question_asset.id', read_only=True)
-    binding_id = serializers.SerializerMethodField()
+    binding_id = serializers.UUIDField(source='question_binding.id', read_only=True, allow_null=True)
     group_id = serializers.UUIDField(source='group.id', read_only=True, allow_null=True)
     expand_question_numbers = serializers.BooleanField(source='contest.expand_question_numbers', read_only=True, default=False)
 
@@ -636,10 +636,6 @@ class ExamQuestionStudentSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = fields
 
-    def get_binding_id(self, obj):
-        binding = getattr(obj, 'question_binding', None)
-        return str(binding.id) if binding else None
-
 
 class ExamQuestionSerializer(serializers.ModelSerializer):
     """
@@ -650,7 +646,7 @@ class ExamQuestionSerializer(serializers.ModelSerializer):
     source_question_id = serializers.UUIDField(read_only=True)
     source_mode = serializers.CharField(read_only=True)
     question_asset_id = serializers.UUIDField(source='question_asset.id', read_only=True)
-    binding_id = serializers.SerializerMethodField()
+    binding_id = serializers.UUIDField(source='question_binding.id', read_only=True, allow_null=True)
     group_id = serializers.UUIDField(required=False, allow_null=True)
     expand_question_numbers = serializers.BooleanField(source='contest.expand_question_numbers', read_only=True, default=False)
     effective_max_score = serializers.SerializerMethodField()
@@ -710,10 +706,6 @@ class ExamQuestionSerializer(serializers.ModelSerializer):
             'id': str(obj.source_bank_id),
             'name': obj.source_bank_name or '',
         }
-
-    def get_binding_id(self, obj):
-        binding = getattr(obj, 'question_binding', None)
-        return str(binding.id) if binding else None
 
     def validate_options(self, value):
         if value is None:
@@ -1164,7 +1156,7 @@ class ExamResultSerializer(ExamAnswerDetailSerializer):
         read_only_fields = fields
 
 
-class ExamAnswerGradingSerializer(serializers.ModelSerializer):
+class ExamAnswerGradingSerializer(ExamAnswerDetailSerializer):
     """Slim serializer for grading screens.
 
     Drops redundant per-row duplicates (question_prompt/type/options/explanation/
@@ -1173,11 +1165,9 @@ class ExamAnswerGradingSerializer(serializers.ModelSerializer):
     contest participants list — both are O(题数) / O(学生数) rather than
     O(answers)."""
 
+    # This projection deliberately skips the question join. Use the stored FK.
+    question_id = serializers.ReadOnlyField()
     is_ai_graded = serializers.BooleanField(read_only=True)
-    participant_user_id = serializers.SerializerMethodField()
-    graded_by_username = serializers.CharField(
-        source='graded_by.username', read_only=True, default=None
-    )
 
     class Meta:
         model = ExamAnswer
@@ -1188,9 +1178,6 @@ class ExamAnswerGradingSerializer(serializers.ModelSerializer):
             'created_at', 'updated_at',
         ]
         read_only_fields = fields
-
-    def get_participant_user_id(self, obj):
-        return obj.participant.user_id
 
 
 class ExamAnswerSubmitSerializer(serializers.Serializer):

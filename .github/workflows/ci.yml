@@ -5,7 +5,7 @@ name: CI
 on:
   push:
     branches: [dev]
-    paths:
+    paths: &ci-paths
       - "frontend/**"
       - ".codex/skills/qjudge-*/**"
       - "backend/**"
@@ -20,19 +20,7 @@ on:
       - "scripts/**"
   pull_request:
     branches: [main, dev]
-    paths:
-      - "frontend/**"
-      - ".codex/skills/qjudge-*/**"
-      - "backend/**"
-      - "integrity-service/**"
-      - "mcp-server/**"
-      - "ai-service/**"
-      - "deploy/**"
-      - "compose.dev.yml"
-      - "ci/**"
-      - ".github/workflows/**"
-      - ".github/actions/**"
-      - "scripts/**"
+    paths: *ci-paths
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -183,7 +171,8 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Install MCP Server dependencies
+      - &install-mcp
+        name: Install MCP Server dependencies
         run: pip install . pytest
         working-directory: mcp-server
 
@@ -224,7 +213,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
 
-    services:
+    services: &backend-services
       postgres:
         image: postgres:15-alpine
         env:
@@ -238,7 +227,7 @@ jobs:
           --health-retries 5
         ports:
           - 5432:5432
-      redis:
+      redis: &redis-service
         image: redis:7-alpine
         options: >-
           --health-cmd "redis-cli ping"
@@ -248,7 +237,7 @@ jobs:
         ports:
           - 6379:6379
 
-    env:
+    env: &backend-env
       DATABASE_URL: postgresql://test_user:test_password@localhost:5432/test_oj
       REDIS_URL: redis://localhost:6379/0
       DJANGO_SETTINGS_MODULE: config.settings.test
@@ -259,13 +248,15 @@ jobs:
         with:
           fetch-depth: 0
 
-      - uses: actions/setup-python@v7
+      - &backend-python
+        uses: actions/setup-python@v7
         with:
           python-version: "3.11"
           cache: "pip"
           cache-dependency-path: backend/requirements/dev.txt
 
-      - name: Install dependencies
+      - &install-backend
+        name: Install dependencies
         run: pip install -r requirements/dev.txt
         working-directory: backend
 
@@ -312,9 +303,7 @@ jobs:
           cache: "pip"
           cache-dependency-path: mcp-server/pyproject.toml
 
-      - name: Install MCP Server dependencies
-        run: pip install . pytest
-        working-directory: mcp-server
+      - *install-mcp
 
       - name: Run MCP Server Tests
         env:
@@ -340,15 +329,7 @@ jobs:
           --health-retries 5
         ports:
           - 5432:5432
-      redis:
-        image: redis:7-alpine
-        options: >-
-          --health-cmd "redis-cli ping"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-        ports:
-          - 6379:6379
+      redis: *redis-service
     env:
       AI_TEST_REDIS_URL: redis://localhost:6379/0
       AI_TEST_DATABASE_URL: postgresql+psycopg://ai_test:ai_test_password@localhost:5432/qjudge_ai_test
@@ -405,48 +386,16 @@ jobs:
       contents: read
       packages: write
 
-    services:
-      postgres:
-        image: postgres:15-alpine
-        env:
-          POSTGRES_DB: test_oj
-          POSTGRES_USER: test_user
-          POSTGRES_PASSWORD: test_password
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-        ports:
-          - 5432:5432
-      redis:
-        image: redis:7-alpine
-        options: >-
-          --health-cmd "redis-cli ping"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-        ports:
-          - 6379:6379
+    services: *backend-services
 
-    env:
-      DATABASE_URL: postgresql://test_user:test_password@localhost:5432/test_oj
-      REDIS_URL: redis://localhost:6379/0
-      DJANGO_SETTINGS_MODULE: config.settings.test
-      SECRET_KEY: test-secret-key-for-ci
+    env: *backend-env
 
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.11"
-          cache: "pip"
-          cache-dependency-path: backend/requirements/dev.txt
+      - *backend-python
 
-      - name: Install dependencies
-        run: pip install -r requirements/dev.txt
-        working-directory: backend
+      - *install-backend
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4

@@ -11,7 +11,7 @@
   position: relative;
 }
 
-// Full-page mode: blue gradient background on the main chat area
+.sidebar,
 .full .main {
   background:
     radial-gradient(
@@ -22,6 +22,7 @@
     var(--cds-background);
 }
 
+:global([data-carbon-theme="g100"]) .sidebar,
 :global([data-carbon-theme="g100"]) .full .main {
   background:
     radial-gradient(
@@ -32,30 +33,20 @@
     var(--cds-background);
 }
 
-// Sidebar mode: same gradient
-.sidebar {
+.sidebar,
+.docked {
   --chat-composer-width: 100%;
   --chat-composer-max-width: none;
   --chat-composer-bottom-space: 0px;
-  --chat-composer-safe-area: env(safe-area-inset-bottom, 0px);
-
-  background:
-    radial-gradient(
-      ellipse at 15% 50%,
-      rgba(69, 137, 255, 0.10) 0%,
-      transparent 55%
-    ),
-    var(--cds-background);
 }
 
-:global([data-carbon-theme="g100"]) .sidebar {
-  background:
-    radial-gradient(
-      ellipse at 15% 50%,
-      rgba(69, 137, 255, 0.15) 0%,
-      transparent 55%
-    ),
-    var(--cds-background);
+.sidebar {
+  --chat-composer-safe-area: env(safe-area-inset-bottom, 0px);
+}
+
+// Keep the animated mascot below the header menus without disabling its own controls.
+.container :global(.copilot-panel-body) {
+  isolation: isolate;
 }
 
 .main {
@@ -149,9 +140,6 @@
     --copilot-color-accent: var(--qj-text);
   }
 
-  --chat-composer-width: 100%;
-  --chat-composer-max-width: none;
-  --chat-composer-bottom-space: 0px;
   --chat-composer-safe-area: 0px;
 
   // Every rule in the panel is one 1px structural line in the shell's border colour; Carbon

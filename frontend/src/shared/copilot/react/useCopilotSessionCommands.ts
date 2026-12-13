@@ -3,6 +3,7 @@ import type {
   CopilotCreateSessionInput,
   CopilotRemoveSessionResult,
   CopilotRenameSessionResult,
+  CopilotSession,
   CopilotSessionLocation,
   CopilotStorage,
   CopilotTransport,
@@ -90,12 +91,34 @@ export function useCopilotSessionCommands(
     [sessionLocation],
   );
 
+  const activateSession = useCallback((session: CopilotSession) => {
+    const revision = ++revisionRef.current;
+    closeRunSubscription();
+    activeIdRef.current = session.id;
+    setActiveError(null);
+    setRuntime((previous) => ({
+      ...previous,
+      activeSessionId: session.id,
+      sessions: { ...previous.sessions, [session.id]: session },
+      runs: {
+        ...previous.runs,
+        [session.id]: { status: "ready", run: null },
+      },
+    }));
+    storage?.set(LAST_SESSION_KEY, session.id);
+    return revision;
+  }, [activeIdRef, closeRunSubscription, revisionRef, setActiveError, setRuntime, storage]);
+
   const selectSession = useCallback(
     async (id: string, source: "ui" | "location" | "initial" = "ui") => {
       if (!enabledRef.current) return;
       newSessionIntentRef.current = false;
       const ownershipEpoch = ownershipEpochRef.current;
       const revision = ++revisionRef.current;
+      const isCurrent = () =>
+        enabledRef.current &&
+        ownershipEpoch === ownershipEpochRef.current &&
+        revision === revisionRef.current;
       activeIdRef.current = id;
       closeRunSubscription();
       setActiveError(null);
@@ -109,13 +132,7 @@ export function useCopilotSessionCommands(
       if (source !== "location") writeLocation(id);
       try {
         const session = await transport.getSession(id);
-        if (
-          !enabledRef.current ||
-          ownershipEpoch !== ownershipEpochRef.current ||
-          revision !== revisionRef.current
-        ) {
-          return;
-        }
+        if (!isCurrent()) return;
         setRuntime((previous) => ({
           ...previous,
           activeSessionId: id,
@@ -124,21 +141,14 @@ export function useCopilotSessionCommands(
         storage?.set(LAST_SESSION_KEY, id);
         await restoreRun(id, revision, true);
       } catch (error) {
-        if (
-          !enabledRef.current ||
-          ownershipEpoch !== ownershipEpochRef.current ||
-          revision !== revisionRef.current
-        ) {
-          return;
-        }
+        if (!isCurrent()) return;
         const loadError = toCopilotError("load-session", error);
         setActiveError(loadError);
         if (loadError.recoverable) {
           clearReconnectTimer();
           reconnectTimerRef.current = setTimeout(() => {
             reconnectTimerRef.current = null;
-            if (!enabledRef.current || ownershipEpoch !== ownershipEpochRef.current
-              || revision !== revisionRef.current || activeIdRef.current !== id) return;
+            if (!isCurrent() || activeIdRef.current !== id) return;
             void selectSession(id, source);
           }, Math.max(1_000, loadError.retryAfterMs ?? 0));
         }
@@ -195,29 +205,22 @@ export function useCopilotSessionCommands(
     writeLocation,
   ]);
 
+  const isCurrentOwner = useCallback(
+    (epoch: number) => enabledRef.current && epoch === ownershipEpochRef.current,
+    [enabledRef, ownershipEpochRef],
+  );
+
   const createAndActivate = useCallback(
     async (input?: CopilotCreateSessionInput): Promise<CreateSessionOutcome> => {
-      if (!enabledRef.current) {
-        return {
-          ok: false,
-          error: ownershipChangedError("create-session"),
-        };
-      }
       const ownershipEpoch = ownershipEpochRef.current;
+      const stale = () => ({ ok: false, error: ownershipChangedError("create-session") } as const);
+      if (!isCurrentOwner(ownershipEpoch)) return stale();
       const startedRevision = revisionRef.current;
       const startedListRequestRevision =
         sessionListRequestRevisionRef.current;
       try {
         const session = await transport.createSession(input);
-        if (
-          !enabledRef.current ||
-          ownershipEpoch !== ownershipEpochRef.current
-        ) {
-          return {
-            ok: false,
-            error: ownershipChangedError("create-session"),
-          };
-        }
+        if (!isCurrentOwner(ownershipEpoch)) return stale();
         if (
           startedListRequestRevision === sessionListRequestRevisionRef.current
         ) {
@@ -233,53 +236,28 @@ export function useCopilotSessionCommands(
         if (startedRevision !== revisionRef.current) {
           return { ok: true, sessionId: session.id, activated: false };
         }
-        ++revisionRef.current;
         newSessionIntentRef.current = false;
-        closeRunSubscription();
-        activeIdRef.current = session.id;
-        setActiveError(null);
-        setRuntime((previous) => ({
-          ...previous,
-          activeSessionId: session.id,
-          sessions: { ...previous.sessions, [session.id]: session },
-          runs: {
-            ...previous.runs,
-            [session.id]: { status: "ready", run: null },
-          },
-        }));
-        storage?.set(LAST_SESSION_KEY, session.id);
+        activateSession(session);
         writeLocation(session.id);
         return { ok: true, sessionId: session.id, activated: true };
       } catch (cause) {
-        if (
-          !enabledRef.current ||
-          ownershipEpoch !== ownershipEpochRef.current
-        ) {
-          return {
-            ok: false,
-            error: ownershipChangedError("create-session"),
-          };
-        }
+        if (!isCurrentOwner(ownershipEpoch)) return stale();
         const error = toSessionError("create-session", cause);
         setSessionError(error);
         return { ok: false, error };
       }
     },
     [
-      activeIdRef,
-      closeRunSubscription,
-      enabledRef,
+      activateSession,
       invalidateSessionListRequest,
+      isCurrentOwner,
       newSessionIntentRef,
       ownershipEpochRef,
       replaceSessions,
       revisionRef,
       sessionsRef,
-      setActiveError,
       setListStatus,
-      setRuntime,
       setSessionError,
-      storage,
       transport,
       writeLocation,
     ],
@@ -316,92 +294,116 @@ export function useCopilotSessionCommands(
     lazyCreateInFlightRef,
   ]);
 
-  const refresh = useCallback(async () => {
-    if (!enabledRef.current) return;
+  // Initial loading tracks selection from mount. A manual refresh may only
+  // bootstrap when the user still has no active session or new-chat intent.
+  const loadSessions = useCallback((initialRevision?: number) => {
     const ownershipEpoch = ownershipEpochRef.current;
     invalidateSessionListRequest();
     const requestRevision = sessionListRequestRevisionRef.current;
-    const runRevisionSnapshot = {
-      ...summaryRunRevisionBySessionRef.current,
-    };
+    const runRevisionSnapshot = { ...summaryRunRevisionBySessionRef.current };
     const controller = new AbortController();
+    const { signal } = controller;
     sessionListRequestAbortRef.current = controller;
+    const initial = initialRevision !== undefined;
+    const isCurrent = () =>
+      !signal.aborted &&
+      requestRevision === sessionListRequestRevisionRef.current &&
+      isCurrentOwner(ownershipEpoch);
+    let listedLoaded = false;
     setListStatus("loading");
-    try {
-      const listed = await transport.listSessions({ signal: controller.signal });
-      if (
-        !enabledRef.current ||
-        ownershipEpoch !== ownershipEpochRef.current ||
-        controller.signal.aborted ||
-        requestRevision !== sessionListRequestRevisionRef.current
-      ) {
-        return;
-      }
-      replaceSessions(listed, runRevisionSnapshot);
-      setSessionError(null);
-      setListStatus("ready");
-      if (activeIdRef.current === null && !newSessionIntentRef.current) {
-        const bootstrapRevision = revisionRef.current;
-        const bootstrapActiveId = activeIdRef.current;
-        const isBootstrapCurrent = () =>
-          enabledRef.current &&
-          ownershipEpoch === ownershipEpochRef.current &&
-          !controller.signal.aborted &&
-          requestRevision === sessionListRequestRevisionRef.current &&
-          bootstrapRevision === revisionRef.current &&
-          activeIdRef.current === bootstrapActiveId;
+
+    const pending = (async () => {
+      try {
+        const listed = await transport.listSessions({ signal });
+        if (!isCurrent()) return;
+        listedLoaded = true;
+        replaceSessions(listed, runRevisionSnapshot);
+        if (!initial) {
+          setSessionError(null);
+          setListStatus("ready");
+          if (activeIdRef.current !== null || newSessionIntentRef.current) return;
+        }
+        const revision = initialRevision ?? revisionRef.current;
+        const isSelectionCurrent = () =>
+          isCurrent() && revision === revisionRef.current && (initial || activeIdRef.current === null);
+        if (!isSelectionCurrent()) return;
+        const located = sessionLocation?.get() ?? null;
+        const stored = storage?.get(LAST_SESSION_KEY) ?? null;
         let bootstrap;
         try {
           bootstrap = await resolveCopilotSessionBootstrap({
             listed,
-            locatedId: sessionLocation?.get() ?? null,
-            storedId: storage?.get(LAST_SESSION_KEY) ?? null,
+            locatedId: located,
+            storedId: stored,
             strategy: initialSession,
-            load: (id) =>
-              transport.getSession(id, { signal: controller.signal }),
+            load: (id) => transport.getSession(id, { signal }),
           });
         } catch (cause) {
-          if (!isBootstrapCurrent()) return;
-          throw cause;
+          if (!isSelectionCurrent()) return;
+          if (!initial) throw cause;
+          ++revisionRef.current;
+          activeIdRef.current = located;
+          closeRunSubscription();
+          setRuntime((previous) => ({ ...previous, activeSessionId: located }));
+          setActiveError(toSessionError("load-session", cause));
+          setListStatus("ready");
+          return;
         }
-        if (!isBootstrapCurrent()) return;
+        if (!isSelectionCurrent()) return;
         replaceSessions(bootstrap.sessions, runRevisionSnapshot);
+        if (initial) setListStatus("ready");
         if (bootstrap.clearLocation) writeLocation(null);
-        if (bootstrap.selectedId) {
+        if (initial && bootstrap.selectedSession) {
+          const session = bootstrap.selectedSession;
+          const activeRevision = activateSession(session);
+          await restoreRun(session.id, activeRevision, true);
+        } else if (bootstrap.selectedId) {
           await selectSession(bootstrap.selectedId, "initial");
         } else if (bootstrap.create) {
           await create();
         }
+      } catch (cause) {
+        if (!isCurrent()) return;
+        setSessionError(toSessionError("load-sessions", cause));
+        setListStatus("error");
+      } finally {
+        if (initial && listedLoaded && isCurrent()) setListStatus("ready");
+        if (sessionListRequestAbortRef.current === controller) {
+          sessionListRequestAbortRef.current = null;
+        }
       }
-    } catch (cause) {
-      if (
-        !enabledRef.current ||
-        ownershipEpoch !== ownershipEpochRef.current ||
-        controller.signal.aborted ||
-        requestRevision !== sessionListRequestRevisionRef.current
-      ) {
-        return;
-      }
-      setSessionError(toSessionError("load-sessions", cause));
-      setListStatus("error");
-    } finally {
-      if (sessionListRequestAbortRef.current === controller) {
-        sessionListRequestAbortRef.current = null;
-      }
-    }
+    })();
+
+    return {
+      pending,
+      abort: () => controller.abort(),
+      cancelForNavigation() {
+        controller.abort();
+        if (sessionListRequestAbortRef.current === controller) {
+          sessionListRequestAbortRef.current = null;
+          ++sessionListRequestRevisionRef.current;
+        }
+        return listedLoaded;
+      },
+    };
   }, [
+    activateSession,
     activeIdRef,
+    closeRunSubscription,
     create,
-    enabledRef,
     initialSession,
     invalidateSessionListRequest,
+    isCurrentOwner,
     newSessionIntentRef,
     ownershipEpochRef,
     replaceSessions,
+    restoreRun,
     revisionRef,
     selectSession,
     sessionLocation,
+    setActiveError,
     setListStatus,
+    setRuntime,
     setSessionError,
     storage,
     summaryRunRevisionBySessionRef,
@@ -409,23 +411,21 @@ export function useCopilotSessionCommands(
     writeLocation,
   ]);
 
+  const refresh = useCallback(async () => {
+    if (enabledRef.current) await loadSessions().pending;
+  }, [enabledRef, loadSessions]);
+
   const rename = useCallback(
     async (
       id: string,
       title: string,
     ): Promise<CopilotRenameSessionResult> => {
-      if (!enabledRef.current) {
-        return { ok: false, error: ownershipChangedError("update-session") };
-      }
       const ownershipEpoch = ownershipEpochRef.current;
+      const stale = () => ({ ok: false, error: ownershipChangedError("update-session") } as const);
+      if (!isCurrentOwner(ownershipEpoch)) return stale();
       try {
         const summary = await transport.renameSession(id, title);
-        if (
-          !enabledRef.current ||
-          ownershipEpoch !== ownershipEpochRef.current
-        ) {
-          return { ok: false, error: ownershipChangedError("update-session") };
-        }
+        if (!isCurrentOwner(ownershipEpoch)) return stale();
         invalidateSessionListRequest();
         setSessionError(null);
         setListStatus("ready");
@@ -452,19 +452,14 @@ export function useCopilotSessionCommands(
         });
         return { ok: true };
       } catch (cause) {
-        if (
-          !enabledRef.current ||
-          ownershipEpoch !== ownershipEpochRef.current
-        ) {
-          return { ok: false, error: ownershipChangedError("update-session") };
-        }
+        if (!isCurrentOwner(ownershipEpoch)) return stale();
         const error = toSessionError("update-session", cause);
         setSessionError(error);
         return { ok: false, error };
       }
     },
     [
-      enabledRef,
+      isCurrentOwner,
       invalidateSessionListRequest,
       ownershipEpochRef,
       replaceSessions,
@@ -478,37 +473,18 @@ export function useCopilotSessionCommands(
 
   const remove = useCallback(
     async (id: string): Promise<CopilotRemoveSessionResult> => {
-      if (!enabledRef.current) {
-        return {
-          ok: false,
-          activeSessionId: null,
-          error: ownershipChangedError("update-session"),
-        };
-      }
       const ownershipEpoch = ownershipEpochRef.current;
+      const stale = () => ({
+        ok: false,
+        activeSessionId: null,
+        error: ownershipChangedError("update-session"),
+      } as const);
+      if (!isCurrentOwner(ownershipEpoch)) return stale();
       try {
         await transport.deleteSession(id);
-        if (
-          !enabledRef.current ||
-          ownershipEpoch !== ownershipEpochRef.current
-        ) {
-          return {
-            ok: false,
-            activeSessionId: null,
-            error: ownershipChangedError("update-session"),
-          };
-        }
+        if (!isCurrentOwner(ownershipEpoch)) return stale();
       } catch (cause) {
-        if (
-          !enabledRef.current ||
-          ownershipEpoch !== ownershipEpochRef.current
-        ) {
-          return {
-            ok: false,
-            activeSessionId: null,
-            error: ownershipChangedError("update-session"),
-          };
-        }
+        if (!isCurrentOwner(ownershipEpoch)) return stale();
         const error = toSessionError("update-session", cause);
         setSessionError(error);
         return {
@@ -554,7 +530,7 @@ export function useCopilotSessionCommands(
       return { ok: true, activeSessionId: null };
     },
     [
-      enabledRef,
+      isCurrentOwner,
       ownershipEpochRef,
       invalidateSessionListRequest,
       setSessionError,
@@ -577,116 +553,15 @@ export function useCopilotSessionCommands(
     ],
   );
 
-  const clearSessionError = useCallback(() => {
-    setSessionError(null);
-  }, [
-    setSessionError,
-  ]);
+  const clearSessionError = useCallback(() => setSessionError(null), [setSessionError]);
 
   useEffect(() => {
     if (!enabled) return;
     const runRevision = revisionRef;
-    let disposed = false;
-    let listedLoaded = false;
-    const bootstrapRevision = ++revisionRef.current;
-    invalidateSessionListRequest();
-    const listRequestRevision = sessionListRequestRevisionRef.current;
-    const runRevisionSnapshot = {
-      ...summaryRunRevisionBySessionRef.current,
-    };
-    const controller = new AbortController();
-    sessionListRequestAbortRef.current = controller;
-    const isListRequestCurrent = () =>
-      !disposed &&
-      !controller.signal.aborted &&
-      listRequestRevision === sessionListRequestRevisionRef.current;
-    const isBootstrapSelectionCurrent = () =>
-      isListRequestCurrent() && bootstrapRevision === revisionRef.current;
-    const invalidateBootstrapRequest = () => {
-      controller.abort();
-      if (sessionListRequestAbortRef.current === controller) {
-        sessionListRequestAbortRef.current = null;
-        ++sessionListRequestRevisionRef.current;
-      }
-    };
-    setListStatus("loading");
-    void (async () => {
-      try {
-        const listed = await transport.listSessions({
-          signal: controller.signal,
-        });
-        if (!isListRequestCurrent()) return;
-        listedLoaded = true;
-        replaceSessions(listed, runRevisionSnapshot);
-        if (!isBootstrapSelectionCurrent()) return;
-        const located = sessionLocation?.get() ?? null;
-        const stored = storage?.get(LAST_SESSION_KEY) ?? null;
-        let bootstrap;
-        try {
-          bootstrap = await resolveCopilotSessionBootstrap({
-            listed,
-            locatedId: located,
-            storedId: stored,
-            strategy: initialSession,
-            load: (id) => transport.getSession(id, { signal: controller.signal }),
-          });
-        } catch (cause) {
-          if (!isBootstrapSelectionCurrent()) return;
-          ++revisionRef.current;
-          activeIdRef.current = located;
-          closeRunSubscription();
-          setRuntime((previous) => ({
-            ...previous,
-            activeSessionId: located,
-          }));
-          setActiveError(toSessionError("load-session", cause));
-          setListStatus("ready");
-          return;
-        }
-        if (!isBootstrapSelectionCurrent()) return;
-        replaceSessions(bootstrap.sessions, runRevisionSnapshot);
-        setListStatus("ready");
-        if (bootstrap.clearLocation) writeLocation(null);
-        if (bootstrap.selectedSession) {
-          const session = bootstrap.selectedSession;
-          const revision = ++revisionRef.current;
-          activeIdRef.current = session.id;
-          closeRunSubscription();
-          setActiveError(null);
-          setRuntime((previous) => ({
-            ...previous,
-            activeSessionId: session.id,
-            sessions: { ...previous.sessions, [session.id]: session },
-            runs: {
-              ...previous.runs,
-              [session.id]: { status: "ready", run: null },
-            },
-          }));
-          storage?.set(LAST_SESSION_KEY, session.id);
-          await restoreRun(session.id, revision, true);
-        } else if (bootstrap.selectedId) {
-          await selectSession(bootstrap.selectedId, "initial");
-        } else if (bootstrap.create) {
-          await create();
-        }
-      } catch (cause) {
-        if (isListRequestCurrent()) {
-          setSessionError(toSessionError("load-sessions", cause));
-          setListStatus("error");
-        }
-      } finally {
-        if (listedLoaded && isListRequestCurrent()) {
-          setListStatus("ready");
-        }
-        if (sessionListRequestAbortRef.current === controller) {
-          sessionListRequestAbortRef.current = null;
-        }
-      }
-    })();
+    const initialLoad = loadSessions(++revisionRef.current);
     const unsubscribe = sessionLocation?.subscribe((id) => {
       if (locationWriteRef.current === id || id === activeIdRef.current) return;
-      invalidateBootstrapRequest();
-      if (listedLoaded) setListStatus("ready");
+      if (initialLoad.cancelForNavigation()) setListStatus("ready");
       else void refresh();
       if (id) void selectSession(id, "location");
       else {
@@ -697,34 +572,24 @@ export function useCopilotSessionCommands(
       }
     });
     return () => {
-      disposed = true;
-      controller.abort();
+      initialLoad.abort();
       invalidateSessionListRequest();
       ++runRevision.current;
       unsubscribe?.();
       closeRunSubscription();
     };
   }, [
-    create,
+    activeIdRef,
     closeRunSubscription,
     enabled,
-    initialSession,
     invalidateSessionListRequest,
-    replaceSessions,
+    loadSessions,
     refresh,
-    restoreRun,
+    revisionRef,
     selectSession,
     sessionLocation,
-    storage,
-    transport,
-    writeLocation,
-    revisionRef,
-    summaryRunRevisionBySessionRef,
     setListStatus,
-    activeIdRef,
     setRuntime,
-    setActiveError,
-    setSessionError,
   ]);
 
   return {

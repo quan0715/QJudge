@@ -91,6 +91,19 @@ describe("ContestProblemSubmissions integration — coding-problem id wiring", (
     vi.clearAllMocks();
   });
 
+  it("keeps wrong answers and compilation errors visible in the student's history", async () => {
+    vi.mocked(getSubmissions).mockResolvedValueOnce({
+      count: 2,
+      results: (["WA", "CE"] as const).map((status) => ({
+        id: status, status, problemId: CODING_PROBLEM_ID, userId: "42",
+        language: "cpp", score: 0, execTime: 12, createdAt: "2026-05-01T10:00:00Z",
+      })),
+    });
+    renderWithProviders(<ContestProblemSubmissions contestId={CONTEST_ID} codingProblemId={CODING_PROBLEM_ID} />);
+    expect(await screen.findByText("答案錯誤")).toBeVisible();
+    expect(screen.getByText("編譯錯誤")).toBeVisible();
+  });
+
   it("resets to page one when the student changes the page size", async () => {
     const page = { results: [], count: 45 };
     vi.mocked(getSubmissions).mockResolvedValueOnce(page).mockResolvedValueOnce(page).mockResolvedValueOnce(page);
@@ -120,6 +133,9 @@ describe("ContestProblemSubmissions integration — coding-problem id wiring", (
     expect(call.problem).toBe(CODING_PROBLEM_ID);
     expect(call.problem).not.toBe(BINDING_ID);
     expect(call.contest).toBe(CONTEST_ID);
+    expect(call.user).toBe(42);
+    expect(call.include_all).toBe("true");
+    expect(call).not.toHaveProperty("status");
   });
 
   it("still forwards the right CodingProblem.id when the URL carries the coding id directly", async () => {

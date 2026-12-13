@@ -647,33 +647,7 @@ class ContestViewSet(SeatingMixin, AttendanceMixin, viewsets.ModelViewSet):
                 status=status.HTTP_404_NOT_FOUND
             )
 
-        language = request.query_params.get('language', 'zh-TW')
-        scale = parse_scale(request.query_params.get('scale', '1.0'))
-
-        try:
-            response = build_student_report_response(
-                contest=contest,
-                user=target_user,
-                language=language,
-                scale=scale,
-            )
-
-            # Log activity
-            log_contest_activity(
-                contest,
-                request.user,
-                'other',
-                f"Downloaded report for participant {target_user.username}"
-            )
-
-            return response
-
-        except Exception as e:
-            logger.exception("Failed to generate participant report: %s", e)
-            return Response(
-                {'error': 'Failed to generate report'},
-                status=status.HTTP_500_INTERNAL_SERVER_ERROR
-            )
+        return self._download_report(request, contest, target_user, staff_copy=True)
 
     @action(detail=True, methods=['get'], permission_classes=[permissions.IsAuthenticated],
             url_path='my_report')
@@ -716,22 +690,28 @@ class ContestViewSet(SeatingMixin, AttendanceMixin, viewsets.ModelViewSet):
                 status=status.HTTP_403_FORBIDDEN
             )
 
-        language = request.query_params.get('language', 'zh-TW')
-        scale = parse_scale(request.query_params.get('scale', '1.0'))
+        return self._download_report(request, contest, user, staff_copy=False)
 
+    @staticmethod
+    def _download_report(request, contest, user, *, staff_copy):
+        # Only the staff endpoint can request an answer key, even after publication.
         try:
-            return build_student_report_response(
+            response = build_student_report_response(
                 contest=contest,
                 user=user,
-                language=language,
-                scale=scale,
-                include_grading=contest.report_includes_grading,
-                # The student's own copy shows their answers and grading, never the answer key.
-                include_answer_key=False,
+                language=request.query_params.get('language', 'zh-TW'),
+                scale=parse_scale(request.query_params.get('scale', '1.0')),
+                include_grading=staff_copy or contest.report_includes_grading,
+                include_answer_key=staff_copy,
             )
-
+            if staff_copy:
+                log_contest_activity(
+                    contest, request.user, 'other',
+                    f"Downloaded report for participant {user.username}"
+                )
+            return response
         except Exception as e:
-            logger.exception("Failed to generate personal report: %s", e)
+            logger.exception("Failed to generate report: %s", e)
             return Response(
                 {'error': 'Failed to generate report'},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR

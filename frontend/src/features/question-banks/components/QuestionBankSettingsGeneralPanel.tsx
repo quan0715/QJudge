@@ -3,7 +3,6 @@ import { useTranslation } from "react-i18next";
 import { TextInput, TextArea } from "@carbon/react";
 import type { QuestionBank } from "@/core/entities/question-bank.entity";
 import { useGeneralSettingsDraft } from "@/shared/hooks/useGeneralSettingsDraft";
-import { useEntityIconSetting } from "@/shared/hooks/useEntityIconSetting";
 import { useToast } from "@/shared/contexts/ToastContext";
 import { Section, FieldRow, ActionRow } from "@/shared/layout/SettingsPanel";
 import { ImageEditDialog } from "@/shared/ui/image";
@@ -22,36 +21,36 @@ export const QuestionBankSettingsGeneralPanel: React.FC<
   const { t } = useTranslation("common");
   const { showToast } = useToast();
 
-  const { fields, changeField } = useGeneralSettingsDraft(
+  const { fields, changeField, icon, chooseIcon } = useGeneralSettingsDraft(
     bank,
-    async (values) => {
-      await updateQuestionBank(bank.id, values);
-      await onRefresh();
-    },
-    (error) => showToast({ kind: "error", title: t("message.error"), subtitle: error.message }),
-  );
-  const { icon, choose: chooseIcon } = useEntityIconSetting(
-    bank.id,
-    bank.icon ?? "",
-    async (next) => {
-      await updateQuestionBank(bank.id, { icon: next });
-      await onRefresh();
-    },
+    updateQuestionBank,
+    onRefresh,
     (error) => showToast({ kind: "error", title: t("message.error"), subtitle: error.message }),
   );
   const [coverPreview, setCoverPreview] = useState(effectiveCoverUrl(bank.coverUrl) ?? "");
   const [uploadingCover, setUploadingCover] = useState(false);
   useEffect(() => setCoverPreview(effectiveCoverUrl(bank.coverUrl) ?? ""), [bank.id, bank.coverUrl]);
 
-  const handleCoverUpload = async (file: File) => {
-    setUploadingCover(true);
+  async function saveCover(input: File | string | null) {
+    const removing = input === null;
+    const value = typeof input === "string" ? input.trim() : input;
+    if (value === "") return;
+    if (!removing) setUploadingCover(true);
     try {
-      const url = await uploadCover(bank.id, file);
+      let url: string;
+      if (typeof value === "string" || value === null) {
+        url = value ?? "";
+        await updateQuestionBank(bank.id, { cover_url: url });
+      } else {
+        url = await uploadCover(bank.id, value);
+      }
       setCoverPreview(url);
       showToast({
         kind: "success",
         title: t("message.success"),
-        subtitle: t("questionBank.coverUpdated", "封面已更新"),
+        subtitle: removing
+          ? t("questionBank.coverRemoved", "封面已移除")
+          : t("questionBank.coverUpdated", "封面已更新"),
       });
       await onRefresh();
     } catch (error) {
@@ -61,52 +60,9 @@ export const QuestionBankSettingsGeneralPanel: React.FC<
         subtitle: error instanceof Error ? error.message : undefined,
       });
     } finally {
-      setUploadingCover(false);
+      if (!removing) setUploadingCover(false);
     }
-  };
-
-  const handleCoverUrlSubmit = async (urlInput: string) => {
-    const url = urlInput.trim();
-    if (!url) return;
-    setUploadingCover(true);
-    try {
-      await updateQuestionBank(bank.id, { cover_url: url });
-      setCoverPreview(url);
-      showToast({
-        kind: "success",
-        title: t("message.success"),
-        subtitle: t("questionBank.coverUpdated", "封面已更新"),
-      });
-      await onRefresh();
-    } catch (error) {
-      showToast({
-        kind: "error",
-        title: t("message.error"),
-        subtitle: error instanceof Error ? error.message : undefined,
-      });
-    } finally {
-      setUploadingCover(false);
-    }
-  };
-
-  const handleRemoveCover = async () => {
-    try {
-      await updateQuestionBank(bank.id, { cover_url: "" });
-      setCoverPreview("");
-      showToast({
-        kind: "success",
-        title: t("message.success"),
-        subtitle: t("questionBank.coverRemoved", "封面已移除"),
-      });
-      await onRefresh();
-    } catch (error) {
-      showToast({
-        kind: "error",
-        title: t("message.error"),
-        subtitle: error instanceof Error ? error.message : undefined,
-      });
-    }
-  };
+  }
 
   return (
     <>
@@ -164,9 +120,9 @@ export const QuestionBankSettingsGeneralPanel: React.FC<
             dropzoneLabel={t("questionBank.coverDropzoneTitle", "拖曳圖片到此處")}
             dropzoneHint={t("questionBank.coverDropzoneHint", "支援 png / jpg / webp")}
             disabled={uploadingCover}
-            onUpload={handleCoverUpload}
-            onApplyUrl={handleCoverUrlSubmit}
-            onRemove={coverPreview ? handleRemoveCover : undefined}
+            onUpload={saveCover}
+            onApplyUrl={saveCover}
+            onRemove={coverPreview ? () => saveCover(null) : undefined}
           />
         </FieldRow>
       </Section>

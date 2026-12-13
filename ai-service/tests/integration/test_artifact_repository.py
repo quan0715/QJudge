@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+from unittest.mock import patch
 from uuid import UUID, uuid4
 
 import pytest
@@ -296,3 +297,33 @@ async def test_failed_overwrite_keeps_committed_metadata_matching_old_bytes(
         assert row.size_bytes == len(b"old bytes")
         assert row.checksum == hashlib.sha256(b"old bytes").hexdigest()
         assert row.metadata_ == {"version": 1}
+
+
+async def test_csv_lookup_is_scoped_to_one_session_and_reuses_the_match(db_session):
+    repository = SqlAlchemyArtifactRepository(db_session)
+    service = ArtifactService(repository, FailableArtifactStore(), max_bytes=4096)
+    for owner, score in [("owner-a", 3), ("owner-b", 8)]:
+        session_id = uuid4()
+        db_session.add(SessionRow(
+            session_id=session_id, owner_issuer="issuer", owner_subject=owner,
+            title="Chat", context={},
+        ))
+        await db_session.flush()
+        tools = {tool.name: tool for tool in build_artifact_tools(
+            session_id=session_id, run_id=None, artifact_service=service,
+        )}
+        result = await tools["artifact_write_csv"].coroutine(
+            step="grade", filename="scores.csv", columns=["score"], rows=[{"score": score}],
+        )
+        assert result["session_id"] == str(session_id)
+
+    with patch.object(repository, "list_for_session", wraps=repository.list_for_session) as lookup:
+        result = await tools["artifact_csv_to_json"].coroutine(
+            filename="scores.csv", columns=["score"],
+        )
+        lookup.assert_awaited_once_with(session_id, step=None, filename="scores.csv")
+    assert result["records"] == [{"score": "8"}]
+
+    await tools["artifact_write"].coroutine(step="backup", filename="scores.csv", content="score")
+    ambiguous = await tools["artifact_csv_search"].coroutine(filename="scores.csv")
+    assert ambiguous["is_error"] and "['backup', 'grade']" in ambiguous["detail"]

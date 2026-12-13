@@ -139,6 +139,16 @@ class QJudgeTokenVerifier(TokenVerifier):
         )
 
 
+def _field_errors(fields: dict[str, Any]) -> list[str]:
+    errors = []
+    for field, messages in fields.items():
+        if isinstance(messages, list):
+            errors.extend(f"{field}: {msg}" for msg in messages)
+        elif isinstance(messages, str):
+            errors.append(f"{field}: {messages}")
+    return errors
+
+
 def _format_django_errors(detail: Any) -> dict[str, Any]:
     """Convert Django error response into AI-friendly errors list.
 
@@ -156,29 +166,14 @@ def _format_django_errors(detail: Any) -> dict[str, Any]:
     # Handle custom_exception_handler wrapper: {success: false, error: {...}}
     inner_error = detail.get("error")
     if isinstance(inner_error, dict) and "message" in inner_error:
-        errors = []
-        message = inner_error.get("message", "")
         details = inner_error.get("details")
-        if isinstance(details, dict):
-            for field, messages in details.items():
-                if isinstance(messages, list):
-                    for msg in messages:
-                        errors.append(f"{field}: {msg}")
-                elif isinstance(messages, str):
-                    errors.append(f"{field}: {messages}")
+        errors = _field_errors(details) if isinstance(details, dict) else []
         if errors:
             return {"error": True, "errors": errors}
-        if message:
-            return {"error": True, "errors": [message]}
+        if inner_error["message"]:
+            return {"error": True, "errors": [inner_error["message"]]}
 
-    # Handle plain DRF ValidationError: {field: ["msg"]}
-    errors = []
-    for field, messages in detail.items():
-        if isinstance(messages, list):
-            for msg in messages:
-                errors.append(f"{field}: {msg}")
-        elif isinstance(messages, str):
-            errors.append(f"{field}: {messages}")
+    errors = _field_errors(detail)
     if errors:
         return {"error": True, "errors": errors}
 
@@ -305,6 +300,15 @@ def _require_uuid(
     if hint:
         msg = f"{msg} {hint}"
     return _tool_error(tool_name=tool_name, detail=msg, status=400)
+
+
+def _require_contest_id(value: str | None, tool_name: str) -> dict[str, Any] | None:
+    return _require_uuid(
+        value,
+        field_name="contest_id",
+        tool_name=tool_name,
+        hint="Use qjudge_browse list_contests or list_classroom_contests first to get contest_id.",
+    )
 
 
 def _items(rows: list[Any]) -> dict[str, Any]:
@@ -565,7 +569,6 @@ async def _ensure_contest_type(
     ctx: Context,
     expected_type: str,
     tool_name: str,
-    allowed_label: str,
     disallowed_tool_name: str,
 ) -> dict[str, Any] | None:
     contest = await django_api("GET", f"/api/v1/contests/{contest_id}/", ctx)
@@ -579,7 +582,7 @@ async def _ensure_contest_type(
         return None
 
     return _error(
-        f"{tool_name} only supports {allowed_label} contests. "
+        f"{tool_name} only supports {expected_type} contests. "
         f"This contest is {actual_type}. Use {disallowed_tool_name} instead.",
         status=400,
     )
@@ -876,7 +879,7 @@ async def qjudge_browse(
             ]
         return _items([_compact_classroom(row) for row in classrooms])
 
-    if action == "get_classroom":
+    if action in {"get_classroom", "list_classroom_contests"}:
         uuid_error = _require_uuid(
             classroom_id,
             field_name="classroom_id",
@@ -885,6 +888,8 @@ async def qjudge_browse(
         )
         if uuid_error:
             return uuid_error
+
+    if action == "get_classroom":
         classroom = _unwrap_envelope(await django_api("GET", f"/api/v1/classrooms/{classroom_id}/", ctx, expect_envelope=True))
         if isinstance(classroom, dict) and classroom.get("error"):
             return classroom
@@ -893,14 +898,6 @@ async def qjudge_browse(
         return _compact_classroom(classroom)
 
     if action == "list_classroom_contests":
-        uuid_error = _require_uuid(
-            classroom_id,
-            field_name="classroom_id",
-            tool_name="qjudge_browse",
-            hint="Use qjudge_browse list_classrooms first to get classroom_id.",
-        )
-        if uuid_error:
-            return uuid_error
         contests = await _get_envelope_rows(f"/api/v1/classrooms/{classroom_id}/contests/", ctx)
         if isinstance(contests, dict):
             return contests
@@ -976,12 +973,7 @@ async def qjudge_browse(
         return _items(compact)
 
     if action == "get_contest":
-        uuid_error = _require_uuid(
-            contest_id,
-            field_name="contest_id",
-            tool_name="qjudge_browse",
-            hint="Use qjudge_browse list_contests or list_classroom_contests first to get contest_id.",
-        )
+        uuid_error = _require_contest_id(contest_id, "qjudge_browse")
         if uuid_error:
             return uuid_error
         contest = await django_api("GET", f"/api/v1/contests/{contest_id}/", ctx)
@@ -1105,12 +1097,7 @@ async def qjudge_contest_manager(
             tool_name="qjudge_contest_manager",
             detail="classroom_id and contest_type are create-only; use contest_id for existing exams.",
         )
-    uuid_error = _require_uuid(
-        contest_id,
-        field_name="contest_id",
-        tool_name="qjudge_contest_manager",
-        hint="Use qjudge_browse list_contests or list_classroom_contests first to get contest_id.",
-    )
+    uuid_error = _require_contest_id(contest_id, "qjudge_contest_manager")
     if uuid_error:
         return uuid_error
     if action == "reorder" and not question_ids:
@@ -1264,12 +1251,7 @@ async def qjudge_exam(
       existing_grades_action → update only
     """
     base = f"/api/v1/contests/{contest_id}/exam-questions"
-    uuid_error = _require_uuid(
-        contest_id,
-        field_name="contest_id",
-        tool_name="qjudge_exam",
-        hint="Use qjudge_browse list_contests or list_classroom_contests first to get contest_id.",
-    )
+    uuid_error = _require_contest_id(contest_id, "qjudge_exam")
     if uuid_error:
         return uuid_error
     if action in {"get", "update", "delete"} and not question_id:
@@ -1286,7 +1268,7 @@ async def qjudge_exam(
         )
     if existing_grades_action is not None and action != "update":
         return _tool_error(tool_name="qjudge_exam", detail="existing_grades_action is only used by update")
-    if action == "update":
+    if action in {"create", "update"}:
         body = _build_exam_question_body(
             question_type=question_type,
             prompt=prompt,
@@ -1295,6 +1277,7 @@ async def qjudge_exam(
             options=options,
             correct_answer=correct_answer,
         )
+    if action == "update":
         if not body:
             return _tool_error(tool_name="qjudge_exam", detail="No fields to update")
         if existing_grades_action is not None:
@@ -1311,7 +1294,6 @@ async def qjudge_exam(
         ctx=ctx,
         expected_type="paper_exam",
         tool_name="qjudge_exam",
-        allowed_label="paper_exam",
         disallowed_tool_name="qjudge_coding_problems",
     )
     if type_error:
@@ -1321,14 +1303,6 @@ async def qjudge_exam(
         return await django_api("GET", f"{base}/{_quote(question_id)}/", ctx)
 
     if action == "create":
-        body = _build_exam_question_body(
-            question_type=question_type,
-            prompt=prompt,
-            explanation=explanation,
-            score=score,
-            options=options,
-            correct_answer=correct_answer,
-        )
         return await django_api("POST", f"{base}/", ctx, json_body=body)
 
     if action == "update":
@@ -1469,12 +1443,7 @@ async def qjudge_grading(
     artifact_write_csv_from_records without any column remapping.
     """
     base = f"/api/v1/contests/{contest_id}/exam-answers"
-    uuid_error = _require_uuid(
-        contest_id,
-        field_name="contest_id",
-        tool_name="qjudge_grading",
-        hint="Use qjudge_browse list_contests or list_classroom_contests first to get contest_id.",
-    )
+    uuid_error = _require_contest_id(contest_id, "qjudge_grading")
     if uuid_error:
         return uuid_error
 
@@ -1616,12 +1585,7 @@ async def qjudge_coding_problems(
       language_configs     — [{language: "python", template_code: "", is_enabled: true, order: 0}]
       max_score            — Optional numeric cap when supported by API
     """
-    uuid_error = _require_uuid(
-        contest_id,
-        field_name="contest_id",
-        tool_name="qjudge_coding_problems",
-        hint="Use qjudge_browse list_contests or list_classroom_contests first to get contest_id.",
-    )
+    uuid_error = _require_contest_id(contest_id, "qjudge_coding_problems")
     if uuid_error:
         return uuid_error
     if action in {"get", "update", "delete"}:
@@ -1645,72 +1609,45 @@ async def qjudge_coding_problems(
         if not language_configs:
             warnings.append("missing language_configs — problem will have no language enabled")
 
-    if contest_id is not None:
-        type_error = await _ensure_contest_type(
-            contest_id=contest_id,
-            ctx=ctx,
-            expected_type="coding",
-            tool_name="qjudge_coding_problems",
-            allowed_label="coding",
-            disallowed_tool_name="qjudge_exam",
-        )
-        if type_error:
-            return type_error
+    type_error = await _ensure_contest_type(
+        contest_id=contest_id,
+        ctx=ctx,
+        expected_type="coding",
+        tool_name="qjudge_coding_problems",
+        disallowed_tool_name="qjudge_exam",
+    )
+    if type_error:
+        return type_error
 
-    def _attach_warnings(result: Any) -> Any:
-        """Merge warnings into the response if there are any."""
-        if warnings and isinstance(result, dict) and not result.get("error"):
-            result["warnings"] = warnings
-        return result
+    base = f"/api/v1/contests/{contest_id}/problems/"
+    if action in {"get", "delete"}:
+        return await django_api(action.upper(), f"{base}{binding_id}/", ctx)
 
-    if action == "get":
-        return await django_api("GET", f"/api/v1/contests/{contest_id}/problems/{binding_id}/", ctx)
-
-    if action == "create":
-        body: dict[str, Any] = {"title": title}
-        for key, val in [
-            ("difficulty", difficulty),
-            ("time_limit", time_limit),
-            ("memory_limit", memory_limit),
-            ("description", description),
-            ("input_description", input_description),
-            ("output_description", output_description),
-            ("hint", hint),
-            ("test_cases", test_cases),
-            ("language_configs", language_configs),
-            ("max_score", max_score),
-        ]:
-            if val is not None:
-                body[key] = val
-        _normalize_body_text(body)
-        result = await django_api("POST", f"/api/v1/contests/{contest_id}/problems/", ctx, json_body=body)
-        return _attach_warnings(result)
-
-    if action == "update":
-        body = {}
-        for key, val in [
-            ("title", title),
-            ("difficulty", difficulty),
-            ("time_limit", time_limit),
-            ("memory_limit", memory_limit),
-            ("description", description),
-            ("input_description", input_description),
-            ("output_description", output_description),
-            ("hint", hint),
-            ("test_cases", test_cases),
-            ("language_configs", language_configs),
-            ("max_score", max_score),
-        ]:
-            if val is not None:
-                body[key] = val
+    if action in {"create", "update"}:
+        fields = {
+            "title": title,
+            "difficulty": difficulty,
+            "time_limit": time_limit,
+            "memory_limit": memory_limit,
+            "description": description,
+            "input_description": input_description,
+            "output_description": output_description,
+            "hint": hint,
+            "test_cases": test_cases,
+            "language_configs": language_configs,
+            "max_score": max_score,
+        }
+        body = {key: value for key, value in fields.items() if value is not None}
         if not body:
             return _tool_error(tool_name="qjudge_coding_problems", detail="No fields to update")
         _normalize_body_text(body)
-        result = await django_api("PATCH", f"/api/v1/contests/{contest_id}/problems/{binding_id}/", ctx, json_body=body)
-        return _attach_warnings(result)
+        if action == "update":
+            return await django_api("PATCH", f"{base}{binding_id}/", ctx, json_body=body)
 
-    if action == "delete":
-        return await django_api("DELETE", f"/api/v1/contests/{contest_id}/problems/{binding_id}/", ctx)
+        result = await django_api("POST", base, ctx, json_body=body)
+        if warnings and isinstance(result, dict) and not result.get("error"):
+            result["warnings"] = warnings
+        return result
 
 
 # ---------------------------------------------------------------------------

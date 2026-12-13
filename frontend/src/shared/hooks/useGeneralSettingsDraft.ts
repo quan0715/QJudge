@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useEntityIconSetting } from "./useEntityIconSetting";
 import { useFieldAutoSave } from "./useFieldAutoSave";
 
 interface SettingsFields {
@@ -6,10 +7,13 @@ interface SettingsFields {
   description: string;
 }
 
+type SettingsUpdate = SettingsFields | { icon: string };
+
 interface SettingsSource {
   id: string;
   name: string;
   description?: string | null;
+  icon?: string | null;
 }
 
 function sameFields(left: SettingsFields, right: SettingsFields) {
@@ -18,10 +22,22 @@ function sameFields(left: SettingsFields, right: SettingsFields) {
 
 export function useGeneralSettingsDraft(
   source: SettingsSource,
-  persist: (values: SettingsFields) => Promise<void>,
+  update: (id: string, changes: SettingsUpdate) => Promise<unknown>,
+  refresh: () => Promise<void>,
   onError: (error: Error) => void,
 ) {
   const { id, name, description } = source;
+  async function persist(changes: SettingsUpdate) {
+    await update(id, changes);
+    await refresh();
+  }
+
+  const { icon, choose: chooseIcon } = useEntityIconSetting(
+    id,
+    source.icon ?? "",
+    (next) => persist({ icon: next }),
+    onError,
+  );
   const server = useMemo(
     () => ({ name, description: description ?? "" }),
     [name, description],
@@ -56,5 +72,5 @@ export function useGeneralSettingsDraft(
     debouncedSaveField("settings", next);
   }
 
-  return { fields, changeField };
+  return { fields, changeField, icon, chooseIcon };
 }

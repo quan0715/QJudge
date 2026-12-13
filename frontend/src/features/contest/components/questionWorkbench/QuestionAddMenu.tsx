@@ -1,10 +1,11 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import type { ComponentType } from "react";
+import { ChevronDown } from "@carbon/icons-react";
 import { QuestionListAddButton } from "@/features/contest/components/questionList/QuestionListRail";
 import styles from "./QuestionAddMenu.module.scss";
 
-export interface QuestionAddMenuItem {
-  id: string;
+export interface QuestionAddMenuItem<Id extends string = string> {
+  id: Id;
   label: string;
   hint?: string;
   icon: ComponentType<{ size?: number }>;
@@ -13,15 +14,24 @@ export interface QuestionAddMenuItem {
 }
 
 /** The question list's add button and the menu it opens. */
-export function QuestionAddMenu({
+export function QuestionAddMenu<Id extends string>({
   label,
   items,
   onPick,
+  trigger = "navigation",
+  valueIcon: ValueIcon,
+  disabled = false,
+  fullWidth = false,
 }: {
   label: string;
-  items: QuestionAddMenuItem[];
-  onPick(id: string): void;
+  items: QuestionAddMenuItem<Id>[] | (() => QuestionAddMenuItem<Id>[]);
+  onPick(id: Id): void;
+  trigger?: "navigation" | "toolbar" | "select";
+  valueIcon?: ComponentType<{ size?: number; "aria-hidden"?: boolean }>;
+  disabled?: boolean;
+  fullWidth?: boolean;
 }) {
+  const toolbar = trigger !== "select";
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -46,18 +56,45 @@ export function QuestionAddMenu({
   }, [open]);
 
   return (
-    <div ref={wrapRef} className={`${styles.menuWrap} ${styles.menuWrapBar}`}>
-      <QuestionListAddButton
-        label={label}
-        popup="menu"
-        open={open}
-        navigation
-        buttonRef={triggerRef}
-        onClick={() => setOpen((prev) => !prev)}
-      />
-      {open && (
+    <div
+      ref={wrapRef}
+      className={[styles.menuWrap, fullWidth ? styles.menuWrapFull : "", toolbar ? styles.menuWrapBar : ""]
+        .filter(Boolean)
+        .join(" ")}
+    >
+      {toolbar ? (
+        <QuestionListAddButton
+          label={label}
+          popup="menu"
+          navigation={trigger === "navigation"}
+          open={open}
+          disabled={disabled}
+          buttonRef={triggerRef}
+          onClick={() => setOpen((prev) => !prev)}
+        />
+      ) : (
+        <button
+          ref={triggerRef}
+          type="button"
+          disabled={disabled}
+          aria-haspopup="menu"
+          aria-expanded={open}
+          className={[styles.menuTrigger, fullWidth ? styles.menuTriggerFull : ""]
+            .filter(Boolean)
+            .join(" ")}
+          onClick={() => setOpen((prev) => !prev)}
+        >
+          <span className={styles.menuTriggerLabel}>
+            {ValueIcon && <ValueIcon size={15} aria-hidden={true} />}
+            <span>{label}</span>
+          </span>
+          <ChevronDown size={14} aria-hidden="true" />
+        </button>
+      )}
+
+      {open && !disabled && (
         <div role="menu" aria-label={label} className={styles.menuPopover}>
-          {items.map(({ id, label: itemLabel, hint, icon: Icon, divided }) => (
+          {(typeof items === "function" ? items() : items).map(({ id, label: itemLabel, hint, icon: Icon, divided }) => (
             <Fragment key={id}>
               {divided && <div className={styles.menuDivider} role="separator" />}
               <button

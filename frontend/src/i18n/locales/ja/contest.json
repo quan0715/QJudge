@@ -3065,12 +3065,6 @@
       "checkIn": "入室する",
       "checkOut": "退室する"
     },
-    "codingRecords": {
-      "count": "提出回数",
-      "problem": "問題",
-      "score": "得点／満点",
-      "status": "状態"
-    },
     "contestState": {
       "draft": "下書き",
       "ended": "終了",
@@ -3080,7 +3074,6 @@
     },
     "empty": {
       "noAnswerRecords": "回答記録はまだありません。",
-      "noQuestions": "問題データはまだありません。",
       "noScoreDistribution": "得点分布データはまだありません。"
     },
     "errors": {
@@ -3569,36 +3562,6 @@
       "student": "受験者",
       "solved": "正解",
       "score": "得点"
-    },
-    "report": {
-      "title": "解答状況",
-      "details": "詳細を見る",
-      "question": "第 {{label}} 問",
-      "points": "{{score}} / {{max}} 点",
-      "full": "満点",
-      "partial": "部分点",
-      "zero": "得点なし",
-      "answered": "解答済み",
-      "unanswered": "未解答",
-      "accepted": "正解",
-      "attempted": "不正解",
-      "classTitle": "クラスの成績",
-      "average": "クラス平均",
-      "you": "あなたの得点",
-      "aboveAverage": "平均より {{diff}} 点高い",
-      "belowAverage": "平均より {{diff}} 点低い",
-      "atAverage": "平均と同じ",
-      "distribution": "成績分布",
-      "people": "{{count}} 人",
-      "yourRange": "あなたの位置"
-    },
-    "handIn": {
-      "open_one": "未解答が {{count}} 問あります",
-      "open_other": "未解答が {{count}} 問あります",
-      "complete": "全 {{count}} 問に解答済み",
-      "marked": "{{count}} 問にマーク",
-      "note": "提出後は解答を変更できません。",
-      "noteSelect": "問題番号を押すとその問題に戻れます。提出後は解答を変更できません。"
     },
     "tour": {
       "helpLabel": "Help：操作ガイド",

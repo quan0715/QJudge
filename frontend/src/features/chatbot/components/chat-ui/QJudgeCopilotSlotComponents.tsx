@@ -17,7 +17,7 @@ import { MODEL_NOTICE_I18N_KEY, modelAvailabilityNotice } from "@/shared/ai/mode
 
 import { usePageContextAttachment } from "../../contexts/PageContextAttachmentProvider";
 import { ChatHistoryPanel } from "./ChatHistoryPanel";
-import { ChatDockHeader } from "./ChatDockHeader";
+import { ChatDockHeader, type ChatDockHeaderProps } from "./ChatDockHeader";
 import { ChatTopBar } from "./ChatTopBar";
 import { ComposerBar } from "./ComposerBar";
 import { MessageBubble } from "./MessageBubble";
@@ -33,36 +33,21 @@ export function QJudgeCopilotHeader({
   const title = activeSession.data?.title;
   const loading = activeSession.status === "initializing" || activeSession.status === "loading";
 
-  if (docked) {
-    return (
-      <ChatDockHeader
-        loading={loading}
-        title={title}
-        sessions={sessions.sessions}
-        currentSessionId={sessions.activeSession.id}
-        onSelectSession={(id) => void sessions.select(id)}
-        onNewChat={onNewSession}
-        onRenameSession={(id, nextTitle) => void sessions.rename(id, nextTitle)}
-        onDeleteSession={(id) => void sessions.remove(id)}
-        onClose={onClose}
-      />
-    );
-  }
-
-  return (
-    <ChatTopBar
-      mode="full"
-      hideSidebarControl={mode === "sidebar"}
-      loading={loading}
-      title={title}
-      sessions={sessions.sessions}
-      currentSessionId={sessions.activeSession.id}
-      onSelectSession={(id) => void sessions.select(id)}
-      onNewChat={onNewSession}
-      onRenameSession={(id, nextTitle) => void sessions.rename(id, nextTitle)}
-      onDeleteSession={(id) => void sessions.remove(id)}
-      onClose={onClose}
-    />
+  const header: ChatDockHeaderProps = {
+    loading,
+    title,
+    sessions: sessions.sessions,
+    currentSessionId: sessions.activeSession.id,
+    onSelectSession: (id) => void sessions.select(id),
+    onNewChat: onNewSession,
+    onRenameSession: (id, nextTitle) => void sessions.rename(id, nextTitle),
+    onDeleteSession: (id) => void sessions.remove(id),
+    onClose,
+  };
+  return docked ? (
+    <ChatDockHeader {...header} />
+  ) : (
+    <ChatTopBar {...header} mode="full" hideSidebarControl={mode === "sidebar"} />
   );
 }
 

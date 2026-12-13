@@ -12,7 +12,7 @@ from pathlib import Path
 
 from ..agent.jobs import git
 from ..envfile import write_private
-from ..release import MIGRATION_CHECKS, MIGRATIONS, MODEL_CONFIG_CHECK
+from ..release import DATABASES, MIGRATION_CHECKS, MIGRATIONS, MODEL_CONFIG_CHECK
 
 IMAGES = [('backend', 'backend', 'Dockerfile'), ('ai-service', 'ai-service', 'Dockerfile'),
           ('frontend', 'frontend', 'Dockerfile'), ('integrity-resident', 'integrity-service', 'Dockerfile.resident'),
@@ -201,9 +201,12 @@ class Deployment:
         for old in set(backups[:-5]) - set(dumps[-5:]):
             shutil.rmtree(old)
 
+    def _one_off_command(self, compose_file, service, command):
+        return self.docker('compose', '-p', self.config['project'], '-f', str(compose_file),
+                           'run', '--rm', '--no-deps', '--pull', 'never', service, *command)
+
     def migrations_pending(self, compose_file):
-        return any(subprocess.run(self.docker('compose', '-p', self.config['project'],
-            '-f', str(compose_file), 'run', '--rm', '--no-deps', '--pull', 'never', service, *command),
+        return any(subprocess.run(self._one_off_command(compose_file, service, command),
             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode
             for service, command in MIGRATION_CHECKS)
 
@@ -213,21 +216,19 @@ class Deployment:
             '--filter', 'label=com.docker.compose.service=postgres'))
         if not container or '\n' in container:
             raise RuntimeError('Expected exactly one PostgreSQL container')
-        for db in ('online_judge', 'qjudge_ai'):
+        for db in DATABASES:
             with (backup / (db + '.dump.partial')).open('wb') as target:
                 subprocess.run(self.docker('exec', container, 'sh', '-c',
                     'exec pg_dump -U "$POSTGRES_USER" -Fc --no-owner --no-acl ' + db), stdout=target, check=True)
         # Retention counts online_judge.dump as a complete backup, so it appears last.
-        for db in ('qjudge_ai', 'online_judge'):
+        for db in reversed(DATABASES):
             (backup / (db + '.dump.partial')).rename(backup / (db + '.dump'))
 
     def migrate(self, compose_file, log):
         # One-off new-image commands use the existing network and databases. They do
         # not replace running services, and failure prevents the Dokploy switch.
         for service, command in (MODEL_CONFIG_CHECK, *MIGRATIONS):
-            self._stream(self.docker('compose', '-p', self.config['project'],
-                '-f', str(compose_file), 'run', '--rm', '--no-deps', '--pull', 'never',
-                service, *command), log)
+            self._stream(self._one_off_command(compose_file, service, command), log)
 
     def render_app(self, app, version):
         for service in app['services'].values():

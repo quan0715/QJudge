@@ -105,9 +105,11 @@ class ExamScoringService:
         dist = service.get_score_distribution(list(totals.values()))
     """
 
-    def __init__(self, contest: Contest):
+    def __init__(self, contest: Contest, *, questions: Optional[list[ExamQuestion]] = None):
         self.contest = contest
-        self._questions_cache: Optional[list] = None
+        # Callers that already fetched the complete, ordered paper reuse that
+        # snapshot. A filtered question list must never drive redistribution.
+        self._questions_cache = None if questions is None else self._score_info(questions)
         self._effective_max_cache: Optional[dict] = None
 
     SCORE_QUANTUM = Decimal("0.01")
@@ -128,20 +130,24 @@ class ExamScoringService:
                 'id', 'order', 'score', 'score_policy', 'question_type', 'prompt', 'score_policy_config', 'group_id',
                 named=True,
             )
-            self._questions_cache = [
-                QuestionScoreInfo(
-                    id=q.id,
-                    order=q.order,
-                    score=float(q.score),
-                    score_policy=q.score_policy,
-                    question_type=q.question_type,
-                    prompt=q.prompt or '',
-                    score_policy_config=q.score_policy_config or {},
-                    group_id=q.group_id,
-                )
-                for q in qs
-            ]
+            self._questions_cache = self._score_info(qs)
         return self._questions_cache
+
+    @staticmethod
+    def _score_info(questions) -> list[QuestionScoreInfo]:
+        return [
+            QuestionScoreInfo(
+                id=q.id,
+                order=q.order,
+                score=float(q.score),
+                score_policy=q.score_policy,
+                question_type=q.question_type,
+                prompt=q.prompt or '',
+                score_policy_config=q.score_policy_config or {},
+                group_id=q.group_id,
+            )
+            for q in questions
+        ]
 
     def get_max_total_score(self) -> float:
         """Maximum achievable score: every question except excluded ones.

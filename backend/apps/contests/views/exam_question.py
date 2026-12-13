@@ -40,6 +40,7 @@ from ..services.question_edit_lock import (
 from ..services.locked_question_update import apply_locked_question_update
 from ..services.objective_answer import objective_answer_error
 from ..services.activity_log import log_contest_activity
+from ..services.paper_sections import paper_questions
 from ..services.question_kinds import parse_kind_filter
 from .exam_validation_response import build_device_conflict_response_for_view
 
@@ -154,11 +155,7 @@ class ContestExamQuestionViewSet(viewsets.ModelViewSet):
             ):
                 raise PermissionDenied('You must start the exam before viewing questions')
 
-        qs = (
-            ExamQuestion.objects.filter(contest=contest)
-            .select_related("group", "contest", "question_binding")
-            .order_by('order', 'id')
-        )
+        qs = paper_questions(contest)
 
         kind_filter = parse_kind_filter(self.request.query_params.get('kind'))
         if kind_filter is not None:
@@ -274,18 +271,6 @@ class ContestExamQuestionViewSet(viewsets.ModelViewSet):
             f"Deleted exam question #{question_id}"
         )
 
-    @staticmethod
-    def _normalize_orders(contest):
-        questions = list(ExamQuestion.objects.filter(contest=contest).select_related("group", "contest").order_by("order", "id"))
-        dirty = []
-        for index, question in enumerate(questions):
-            if question.order != index:
-                question.order = index
-                dirty.append(question)
-        if dirty:
-            ExamQuestion.objects.bulk_update(dirty, ["order"])
-        return list(ExamQuestion.objects.filter(contest=contest).select_related("group", "contest").order_by("order", "id"))
-
     @action(detail=False, methods=['post'], url_path='import-from-bank')
     @transaction.atomic
     def import_from_bank(self, request, contest_pk=None):
@@ -377,7 +362,7 @@ class ContestExamQuestionViewSet(viewsets.ModelViewSet):
         )
 
         serialized = self.get_serializer(
-            ExamQuestion.objects.filter(contest=contest).select_related("group", "contest").order_by('order', 'id'),
+            paper_questions(contest),
             many=True,
         )
         return Response(serialized.data, status=status.HTTP_201_CREATED)
@@ -409,7 +394,7 @@ class ContestExamQuestionViewSet(viewsets.ModelViewSet):
             ).update(order=new_order)
 
         # Compact gaps so the final state is contiguous 0..N-1.
-        questions = ExamQuestion.objects.filter(contest=contest).select_related("group", "contest").order_by('order', 'id')
+        questions = list(paper_questions(contest))
         for idx, question in enumerate(questions):
             if question.order != idx:
                 question.order = idx
@@ -422,10 +407,7 @@ class ContestExamQuestionViewSet(viewsets.ModelViewSet):
             "Reordered exam questions"
         )
 
-        serialized = self.get_serializer(
-            ExamQuestion.objects.filter(contest=contest).select_related("group", "contest").order_by('order', 'id'),
-            many=True
-        )
+        serialized = self.get_serializer(questions, many=True)
         return Response(serialized.data)
 
     @action(detail=False, methods=["get"], url_path="export-paper")

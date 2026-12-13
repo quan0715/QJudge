@@ -42,7 +42,9 @@ jobs:
     permissions:
       contents: read
       packages: read
-    steps:
+    env:
+      E2E_GROUP: auth
+    steps: &browser-steps
       - uses: actions/checkout@v7
       - name: Install QJudge from scratch
         uses: ./.github/actions/qjudge-stack
@@ -52,28 +54,24 @@ jobs:
         uses: ./.github/actions/frontend-deps
         with:
           playwright: "true"
-      - name: Run Auth E2E
+      - name: Run Playwright E2E
         working-directory: frontend
         env:
           E2E_RECORD_VIDEO: ${{ inputs.record_video && '1' || '0' }}
           E2E_GREP: ${{ inputs.grep }}
-        run: |
-          set -euo pipefail
-          cmd=(npm run test:e2e -- --no-deps tests/e2e/auth.e2e.spec.ts tests/e2e/password-recovery.e2e.spec.ts tests/e2e/pending-actions-classroom-join.e2e.spec.ts tests/e2e/pending-actions-register-redirect.e2e.spec.ts)
-          if [[ -n "$E2E_GREP" ]]; then cmd+=("--grep" "$E2E_GREP"); fi
-          "${cmd[@]}"
+        run: bash ../ci/run-e2e.sh "$E2E_GROUP"
       - name: Collect logs
         if: always() && env.QJ_DC != ''
-        run: $QJ_DC logs --no-color > e2e-auth.log
+        run: $QJ_DC logs --no-color > "e2e-$E2E_GROUP.log"
       - name: Upload artifacts
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: e2e-auth-artifacts
+          name: e2e-${{ env.E2E_GROUP }}-artifacts
           path: |
             frontend/playwright-report-e2e
             frontend/test-results
-            e2e-auth.log
+            e2e-${{ env.E2E_GROUP }}.log
           retention-days: 14
 
   e2e-exam:
@@ -84,39 +82,9 @@ jobs:
     permissions:
       contents: read
       packages: read
-    steps:
-      - uses: actions/checkout@v7
-      - name: Install QJudge from scratch
-        uses: ./.github/actions/qjudge-stack
-        with:
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-      - name: Install frontend dependencies and Chromium
-        uses: ./.github/actions/frontend-deps
-        with:
-          playwright: "true"
-      - name: Run Exam E2E
-        working-directory: frontend
-        env:
-          E2E_RECORD_VIDEO: ${{ inputs.record_video && '1' || '0' }}
-          E2E_GREP: ${{ inputs.grep }}
-        run: |
-          set -euo pipefail
-          cmd=(npm run test:e2e -- --no-deps tests/e2e/exam-full-lifecycle.e2e.spec.ts tests/e2e/exam-login-dual-device.e2e.spec.ts tests/e2e/resident-integrity.e2e.spec.ts)
-          if [[ -n "$E2E_GREP" ]]; then cmd+=("--grep" "$E2E_GREP"); fi
-          "${cmd[@]}"
-      - name: Collect logs
-        if: always() && env.QJ_DC != ''
-        run: $QJ_DC logs --no-color > e2e-exam.log
-      - name: Upload artifacts
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: e2e-exam-artifacts
-          path: |
-            frontend/playwright-report-e2e
-            frontend/test-results
-            e2e-exam.log
-          retention-days: 14
+    env:
+      E2E_GROUP: exam
+    steps: *browser-steps
 
   e2e-contest:
     name: "E2E: Contest"
@@ -126,39 +94,9 @@ jobs:
     permissions:
       contents: read
       packages: read
-    steps:
-      - uses: actions/checkout@v7
-      - name: Install QJudge from scratch
-        uses: ./.github/actions/qjudge-stack
-        with:
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-      - name: Install frontend dependencies and Chromium
-        uses: ./.github/actions/frontend-deps
-        with:
-          playwright: "true"
-      - name: Run Contest E2E
-        working-directory: frontend
-        env:
-          E2E_RECORD_VIDEO: ${{ inputs.record_video && '1' || '0' }}
-          E2E_GREP: ${{ inputs.grep }}
-        run: |
-          set -euo pipefail
-          cmd=(npm run test:e2e -- --no-deps tests/e2e/contest-create.e2e.spec.ts tests/e2e/contest-problem-editor.e2e.spec.ts tests/e2e/classroom-settings.e2e.spec.ts)
-          if [[ -n "$E2E_GREP" ]]; then cmd+=("--grep" "$E2E_GREP"); fi
-          "${cmd[@]}"
-      - name: Collect logs
-        if: always() && env.QJ_DC != ''
-        run: $QJ_DC logs --no-color > e2e-contest.log
-      - name: Upload artifacts
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: e2e-contest-artifacts
-          path: |
-            frontend/playwright-report-e2e
-            frontend/test-results
-            e2e-contest.log
-          retention-days: 14
+    env:
+      E2E_GROUP: contest
+    steps: *browser-steps
 
   e2e-coding:
     name: "E2E: Coding submissions"

@@ -2,11 +2,9 @@ import { describe, expect, it } from "vitest";
 import { shouldRouteToPrecheck, shouldRedirectToOverviewOnStrictSubmitted } from "./contestRoutePolicy";
 import type { ContestDetail } from "@/core/entities/contest.entity";
 import {
-  hasStartedExam,
   isContestParticipant,
   isExamMonitoringActive,
   isStrictSubmittedBeforeEnd,
-  shouldLockContestWorkspaceNavigation,
   shouldWarnOnExit,
 } from "./contestRuntimePolicy";
 
@@ -86,45 +84,9 @@ describe("contestRuntimePolicy", () => {
     expect(isContestParticipant(createContest({ hasJoined: false, canParticipate: true }))).toBe(true);
   });
 
-  it("treats submitted/locked/paused/in_progress as started exam", () => {
-    expect(hasStartedExam(createContest({ hasStarted: true, examStatus: "not_started" }))).toBe(false);
-    expect(hasStartedExam(createContest({ hasStarted: false, examStatus: "submitted" }))).toBe(true);
-    expect(hasStartedExam(createContest({ hasStarted: false, examStatus: "paused" }))).toBe(true);
-    expect(hasStartedExam(createContest({ hasStarted: false, examStatus: "locked" }))).toBe(true);
-    expect(hasStartedExam(createContest({ hasStarted: false, examStatus: "not_started" }))).toBe(false);
-  });
-
   it("sends a paused monitored attempt through precheck before solving", () => {
     const contest = createContest({ cheatDetectionEnabled: true, examStatus: "paused" });
     expect(shouldRouteToPrecheck({ contest, precheckPassed: true })).toBe(true);
-  });
-
-  it("locks workspace navigation only while a joined exam is actively running", () => {
-    expect(
-      shouldLockContestWorkspaceNavigation(
-        createContest({ hasJoined: true, examStatus: "in_progress" }),
-      ),
-    ).toBe(true);
-    expect(
-      shouldLockContestWorkspaceNavigation(
-        createContest({ hasJoined: true, examStatus: "paused" }),
-      ),
-    ).toBe(true);
-    expect(
-      shouldLockContestWorkspaceNavigation(
-        createContest({ hasJoined: true, examStatus: "locked" }),
-      ),
-    ).toBe(true);
-    expect(
-      shouldLockContestWorkspaceNavigation(
-        createContest({ hasJoined: false, examStatus: "in_progress" }),
-      ),
-    ).toBe(false);
-    expect(
-      shouldLockContestWorkspaceNavigation(
-        createContest({ hasJoined: true, examStatus: "submitted" }),
-      ),
-    ).toBe(false);
   });
 
   it("blocks strict submitted contests before end time", () => {

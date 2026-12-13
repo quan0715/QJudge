@@ -3050,12 +3050,6 @@
       "checkIn": "前往簽到",
       "checkOut": "前往簽退"
     },
-    "codingRecords": {
-      "count": "繳交次數",
-      "problem": "題目",
-      "score": "得分／滿分",
-      "status": "解題狀態"
-    },
     "contestState": {
       "draft": "草稿",
       "ended": "已結束",
@@ -3065,7 +3059,6 @@
     },
     "empty": {
       "noAnswerRecords": "尚無作答紀錄。",
-      "noQuestions": "尚無題目資料。",
       "noScoreDistribution": "尚無成績分布資料。"
     },
     "errors": {
@@ -3630,36 +3623,6 @@
       "student": "學生",
       "solved": "通過",
       "score": "分數"
-    },
-    "report": {
-      "title": "作答情況",
-      "details": "查看詳情",
-      "question": "第 {{label}} 題",
-      "points": "{{score}} / {{max}} 分",
-      "full": "滿分",
-      "partial": "部分得分",
-      "zero": "未得分",
-      "answered": "已作答",
-      "unanswered": "未作答",
-      "accepted": "已通過",
-      "attempted": "未通過",
-      "classTitle": "班級表現",
-      "average": "班平均",
-      "you": "你的分數",
-      "aboveAverage": "高於平均 {{diff}} 分",
-      "belowAverage": "低於平均 {{diff}} 分",
-      "atAverage": "與平均相同",
-      "distribution": "成績分布",
-      "people": "{{count}} 人",
-      "yourRange": "你在這裡"
-    },
-    "handIn": {
-      "open_one": "還有 {{count}} 題未作答",
-      "open_other": "還有 {{count}} 題未作答",
-      "complete": "{{count}} 題都已作答",
-      "marked": "{{count}} 題已標記",
-      "note": "交卷後就不能再修改答案。",
-      "noteSelect": "點題號可回到該題。交卷後就不能再修改答案。"
     },
     "tour": {
       "next": "下一步",

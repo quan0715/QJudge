@@ -1,7 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { 
   SubmissionStatusBadge, 
-  SubmissionStatusIcon,
 } from './SubmissionStatusBadge';
 
 const allStatuses = [
@@ -85,21 +84,6 @@ export const AllStatuses: Story = {
           <SubmissionStatusBadge status="AC" size="sm" />
           <SubmissionStatusBadge status="AC" size="md" />
           <span style={{ marginLeft: '1rem' }}>sm / md</span>
-        </div>
-      </div>
-
-      {/* With Icons */}
-      <div>
-        <h4 style={{ marginBottom: '0.5rem', fontSize: '0.875rem', color: 'var(--cds-text-secondary)' }}>
-          搭配圖標 (SubmissionStatusIcon)
-        </h4>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem' }}>
-          {['passed', 'failed', 'pending', 'AC', 'WA', 'TLE'].map(status => (
-            <div key={status} style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
-              <SubmissionStatusIcon status={status} />
-              <SubmissionStatusBadge status={status} size="sm" />
-            </div>
-          ))}
         </div>
       </div>
     </div>

@@ -20,8 +20,10 @@ from integrity_service.core.timeline import (
     TimelineBaseline,
 )
 from integrity_service.journal.durability import (
+    append_and_sync,
     ensure_durable_directory,
     open_durable_file,
+    sync_file,
 )
 
 from integrity_service.journal.encoding import canonical_json_bytes
@@ -68,12 +70,7 @@ class DurableJsonLog:
         try:
             # Complete recovered frames may only be survivors in the page cache
             # after an earlier failed fsync. Do not publish them as durable yet.
-            while True:
-                try:
-                    os.fsync(self._fd)
-                    break
-                except InterruptedError:
-                    continue
+            sync_file(self._fd)
         except BaseException:
             os.close(self._fd)
             self._fd = -1
@@ -90,22 +87,8 @@ class DurableJsonLog:
         with self._lock:
             if self._failed:
                 raise OSError("durable log requires recovery after append failure")
-            remaining = memoryview(encoded)
             try:
-                while remaining:
-                    try:
-                        written = os.write(self._fd, remaining)
-                    except InterruptedError:
-                        continue
-                    if written <= 0:
-                        raise OSError("durable log write made no progress")
-                    remaining = remaining[written:]
-                while True:
-                    try:
-                        os.fsync(self._fd)
-                        break
-                    except InterruptedError:
-                        continue
+                append_and_sync(self._fd, encoded, log_name="durable log")
             except BaseException:
                 self._failed = True
                 raise

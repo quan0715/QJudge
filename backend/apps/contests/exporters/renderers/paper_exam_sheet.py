@@ -48,7 +48,7 @@ class PaperExamSheetRenderer(BaseRenderer):
             ExamQuestion.objects.filter(contest=self.contest).select_related("group").order_by("order", "id")
         )
         is_zh = self.is_chinese
-        scoring = ExamScoringService(self.contest)
+        scoring = ExamScoringService(self.contest, questions=questions)
         total_score = self._fmt_score(scoring.get_max_total_score())
 
         question_rows: list[dict] = []
@@ -393,15 +393,7 @@ class PaperExamSheetRenderer(BaseRenderer):
     def _format_multiple_choice(self, answer, options: list) -> str:
         if not isinstance(answer, list):
             return str(answer)
-        chunks = []
-        for item in answer:
-            idx = self._to_index(item)
-            if idx is None or idx < 0 or idx >= len(options):
-                chunks.append(str(item))
-                continue
-            letter = self.OPTION_LETTERS[idx] if idx < len(self.OPTION_LETTERS) else str(idx + 1)
-            chunks.append(f"{letter}. {options[idx]}")
-        return ", ".join(chunks)
+        return ", ".join(self._format_single_choice(item, options) for item in answer)
 
     @staticmethod
     def _to_index(value):

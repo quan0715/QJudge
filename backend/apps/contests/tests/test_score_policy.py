@@ -3,7 +3,9 @@
 Every total is checked through all three read paths, the per-student breakdown,
 the single-student totals and the bulk totals, so they cannot drift apart.
 """
+import csv
 from datetime import timedelta
+from io import StringIO
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase
@@ -19,6 +21,7 @@ from apps.contests.models import (
     ExamStatus,
 )
 from apps.contests.services.exam_scoring import ExamScoringService
+from apps.contests.services.export_service import build_paper_exam_results_csv_response
 
 User = get_user_model()
 
@@ -54,6 +57,24 @@ class ExamScoringPolicyTests(TestCase):
         if score is not None:
             question.score = score
         question.save()
+
+    def test_csv_uses_adjusted_totals_and_raw_grades_from_one_answer_query(self):
+        self.set_policy(0, Policy.REDISTRIBUTE, redistribute_to=[1, 2])
+        self.set_policy(3, Policy.EXCLUDED)
+        self.set_policy(4, Policy.FULL_MARKS)
+        for name, status in [("blank", ExamStatus.SUBMITTED), ("absent", ExamStatus.NOT_STARTED)]:
+            user = User.objects.create_user(username=name, email=f"{name}@example.com")
+            ContestParticipant.objects.create(contest=self.contest, user=user, exam_status=status)
+
+        with self.assertNumQueries(3):
+            response = build_paper_exam_results_csv_response(self.contest)
+        _, student, blank, average = csv.reader(StringIO(response.content.decode("utf-8-sig")))
+        self.assertEqual([student[0], blank[0]], ["student", "blank"])
+        self.assertEqual(student[4:7], ["4/5", "17.50", "40.00"])
+        self.assertEqual(blank[4:7], ["0/5", "10.00", "40.00"])
+        self.assertEqual(average[5:7], ["13.75", "40.00"])
+        self.assertEqual(student[7:], ["10.00", "5.00", "0.00", "10.00", "-"])
+        self.assertEqual(average[7:], student[7:])
 
     def assert_total(self, expected_total, expected_max):
         service = ExamScoringService(self.contest)

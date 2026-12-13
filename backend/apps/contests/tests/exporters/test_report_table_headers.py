@@ -49,17 +49,17 @@ def test_coding_result_tables_have_headers_on_every_printed_page():
 
 
 def test_coding_result_icons_render_four_distinct_status_colors():
-    renderer = StudentReportRenderer(contest=None, user=None)
+    renderer = StudentReportRenderer(contest=None, user=SimpleNamespace(id=1))
     renderer._data_service = SimpleNamespace(get_contest_problems=lambda: [
         SimpleNamespace(problem_id=label, max_score=100, problem=SimpleNamespace(label=label))
         for label in 'ABCD'
     ])
-    renderer._standings_cache = SimpleNamespace(user_stats=SimpleNamespace(problems={
+    renderer._data_service.calculate_standings = lambda user_id: SimpleNamespace(user_stats=SimpleNamespace(problems={
         'A': SimpleNamespace(status='AC', score=100, max_score=100),
         'B': SimpleNamespace(status='WA', score=30, max_score=100),
         'C': SimpleNamespace(status='WA', score=0, max_score=100),
     }))
-    renderer._submissions_cache = [
+    renderer._data_service.get_submissions = lambda user_id: [
         SimpleNamespace(problem_id='A', status='AC'),
         SimpleNamespace(problem_id='B', status='WA'),
         SimpleNamespace(problem_id='C', status='WA'),

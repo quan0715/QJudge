@@ -174,9 +174,14 @@ def test_fsync_failure_never_leaks_ack_before_recovery(tmp_path, monkeypatch):
     first = runtime(tmp_path)
     value = batch()
     writer = first.journal._writer
-    def fail():
-        raise OSError("disk failed")
-    monkeypatch.setattr(writer, "_fsync", fail)
+    original = os.fsync
+
+    def fail(fd):
+        if fd == writer._fd:
+            raise OSError("disk failed")
+        original(fd)
+
+    monkeypatch.setattr(os, "fsync", fail)
     try:
         with pytest.raises(OSError):
             first.accept_batch(value, NOW_MS)

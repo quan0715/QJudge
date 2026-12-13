@@ -14,6 +14,7 @@ from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from config import Settings
 from domain.models import Artifact, Principal
 from infrastructure.database.models import ArtifactRow, RunRow, SessionRow
 
@@ -184,6 +185,17 @@ class SqlAlchemyArtifactRepository:
 
 
 class S3ArtifactStore:
+    @classmethod
+    def from_settings(cls, settings: Settings) -> S3ArtifactStore:
+        return cls(
+            bucket=settings.artifact_s3_bucket,
+            endpoint_url=settings.artifact_storage_endpoint_url,
+            public_endpoint_url=settings.artifact_storage_public_endpoint_url,
+            access_key=settings.artifact_storage_access_key,
+            secret_key=settings.artifact_storage_secret_key,
+            presign_ttl_seconds=settings.artifact_presigned_url_ttl_seconds,
+        )
+
     def __init__(
         self,
         *,

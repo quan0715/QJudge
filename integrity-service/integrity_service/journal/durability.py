@@ -6,15 +6,34 @@ import os
 from pathlib import Path
 
 
+def sync_file(descriptor: int) -> None:
+    """Retry interrupted syncs, propagating all other failures to the log owner."""
+    while True:
+        try:
+            os.fsync(descriptor)
+            return
+        except InterruptedError:
+            continue
+
+
+def append_and_sync(descriptor: int, encoded: bytes, *, log_name: str) -> None:
+    """Write one complete frame under the caller's lock before syncing it."""
+    remaining = memoryview(encoded)
+    while remaining:
+        try:
+            written = os.write(descriptor, remaining)
+        except InterruptedError:
+            continue
+        if written <= 0:
+            raise OSError(f"{log_name} write made no progress")
+        remaining = remaining[written:]
+    sync_file(descriptor)
+
+
 def fsync_directory(path: Path) -> None:
     descriptor = os.open(path, os.O_RDONLY)
     try:
-        while True:
-            try:
-                os.fsync(descriptor)
-                return
-            except InterruptedError:
-                continue
+        sync_file(descriptor)
     finally:
         os.close(descriptor)
 
@@ -48,12 +67,7 @@ def open_durable_file(path: Path, flags: int, mode: int = 0o600) -> int:
     if existed:
         return descriptor
     try:
-        while True:
-            try:
-                os.fsync(descriptor)
-                break
-            except InterruptedError:
-                continue
+        sync_file(descriptor)
         fsync_directory(path.parent)
     except BaseException:
         os.close(descriptor)
