@@ -127,6 +127,15 @@ $ease-out: cubic-bezier(0.2, 0, 0, 1);
   font-variant-numeric: tabular-nums;
 }
 
+.tileNote {
+  font-size: 12px;
+  color: var(--qj-text-muted);
+
+  &[data-status-tone] {
+    color: var(--qj-status);
+  }
+}
+
 .tileBar {
   display: block;
   height: 3px;

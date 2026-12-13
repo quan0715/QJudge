@@ -1,8 +1,9 @@
 import type { ExamQuestionType } from "@/core/entities/contest.entity";
 
+/** The dashboards on the results overview. */
 export type ResultsPerspective = "questions" | "students";
-/** The overview, or the full score table that is its own view under results. */
-export type ResultsPage = "overview" | "table";
+/** The overview, the full score table, and the grading surfaces that now live under results. */
+export type ResultsPage = "overview" | "table" | "work" | "submissions";
 export type ResultsKind = ExamQuestionType | "coding";
 
 export interface DistributionRow {
@@ -88,14 +89,16 @@ export const questionAnchor = (questionId: string) => "results-question-" + ques
 /** Old addresses of the student table and standings, which now land on the score table. */
 const LEGACY_TABLE_VIEWS = new Set(["heat", "table"]);
 
-export function parseResultsState(params: URLSearchParams): { page: ResultsPage; view: ResultsPerspective } {
+/** `fallback` is the dashboard the overview opens on when the address names none. */
+export function parseResultsState(params: URLSearchParams, fallback: ResultsPerspective = "students"): { page: ResultsPage; view: ResultsPerspective } {
   const view = params.get("view") ?? "";
   if (params.get("mode") === "table" || params.get("layout") === "table" || LEGACY_TABLE_VIEWS.has(view)
     || params.get("tab") === "standings" || params.get("grading_view") === "matrix") {
     return { page: "table", view: "students" };
   }
   // Questions show as tiles and students as a list; an old layout key chooses nothing.
-  return { page: "overview", view: view === "questions" ? "questions" : "students" };
+  const named = view === "questions" || view === "students" ? view : null;
+  return { page: "overview", view: named ?? fallback };
 }
 
 /** Whether the address opens the score table rather than the overview. */

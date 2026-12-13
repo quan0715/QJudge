@@ -18,11 +18,11 @@ export function countAttempts(participants: Pick<ContestParticipant, "examStatus
   return counts;
 }
 
-export type EntryKey = "prepare" | "proctor" | "grade" | "results";
+export type EntryKey = "prepare" | "proctor" | "results";
 
-export const ENTRIES: readonly EntryKey[] = ["prepare", "proctor", "grade", "results"];
+export const ENTRIES: readonly EntryKey[] = ["prepare", "proctor", "results"];
 
-/** Which of the four entries a step belongs to; setting questions and publishing are both preparation. */
+/** Which of the three entries a step belongs to; setting questions and publishing are both preparation. */
 export function stepEntry(step: ExamStep): EntryKey {
   return step === "compose" || step === "publish" ? "prepare" : step;
 }
@@ -35,25 +35,11 @@ export function entryStep(entry: EntryKey, _status?: ContestStatus): ExamStep {
 
 type ExamProgress = {
   status: ContestStatus;
-  startMs: number;
   endMs: number;
-  resultsPublished: boolean;
-  /** Coding exams are graded by the judge as answers come in. */
-  autoGraded: boolean;
-  grading: { graded: number; pending: number } | null;
 };
 
-function gradingDone(input: ExamProgress, ended: boolean): boolean {
-  if (!ended) return false;
-  if (input.autoGraded) return true;
-  return Boolean(input.grading && input.grading.graded + input.grading.pending > 0 && input.grading.pending === 0);
-}
-
-/** The entry whose work comes next; once the results are out the exam rests there. */
+/** The entry whose work comes next: grading, releasing and appeals all happen on the results. */
 export function currentEntry(input: ExamProgress, nowMs: number): EntryKey {
-  const ended = nowMs >= input.endMs;
   if (input.status === "draft") return "prepare";
-  if (input.resultsPublished) return "results";
-  if (!ended) return "proctor";
-  return gradingDone(input, ended) ? "results" : "grade";
+  return nowMs < input.endMs ? "proctor" : "results";
 }

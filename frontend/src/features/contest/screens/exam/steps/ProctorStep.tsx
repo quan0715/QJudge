@@ -14,6 +14,7 @@ import type { AdminPanelProps } from "@/features/contest/modules/types";
 import { EventTimeline } from "../events/EventTimeline";
 import { Button as KitButton, StatusIndicator, ToolbarDivider, ToolbarSearch, ToolbarSegment } from "@/shared/ui/kit";
 import { SplitDashboardSkeleton } from "../ExamSkeletons";
+import ContestSubmissionListScreen from "../../ContestSubmissionListScreen";
 import { CONNECTION_STATUS, EXAM_STATUS, FLAGGED_STATUS } from "@/features/contest/constants/statusTones";
 import { formatScoreCompact } from "@/features/contest/utils/scoreFormat";
 import { ExamHeaderActions, useOpenStudent, useRequestExamStep } from "../ExamWorkspaceSlots";
@@ -99,7 +100,7 @@ export default function ProctorStep({ contestId, contest }: AdminPanelProps) {
 
   const liveMode = isProctorLiveMode(searchParams);
   const inExamWindow = isContestInExamWindow(contest, nowMs);
-  const viewMode = resolveProctorView(searchParams);
+  const viewMode = resolveProctorView(searchParams, contest.contestType);
   const showViolations = Boolean(contest.cheatDetectionEnabled);
 
   const withMode = (previous: URLSearchParams) => {
@@ -134,6 +135,16 @@ export default function ProctorStep({ contestId, contest }: AdminPanelProps) {
 
   if (initialLoading) {
     return <SplitDashboardSkeleton variant="proctor" />;
+  }
+
+  if (viewMode === "submissions") {
+    return (
+      <div className={styles.page}>
+        <div className={styles.embedPanel}>
+          <ContestSubmissionListScreen />
+        </div>
+      </div>
+    );
   }
 
   if (viewMode === "events") {

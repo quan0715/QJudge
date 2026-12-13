@@ -321,27 +321,6 @@
   gap: var(--qj-space-3);
 }
 
-.donutSkeleton {
-  display: grid;
-  grid-template-columns: 156px minmax(0, 1fr);
-  align-items: center;
-  gap: var(--qj-space-6);
-
-  @media (max-width: 640px) {
-    grid-template-columns: minmax(0, 1fr);
-    justify-items: center;
-  }
-}
-
-.donutLegend {
-  @include arrange.stack(12px);
-  width: 100%;
-}
-
-.donutLegendRow {
-  @include arrange.row(var(--qj-space-3), $justify: space-between);
-}
-
 .splitHero {
   @include arrange.stack($justify: space-between);
   min-height: 240px;

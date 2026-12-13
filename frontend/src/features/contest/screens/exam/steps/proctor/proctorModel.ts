@@ -1,4 +1,4 @@
-import type { ContestDetail, ContestParticipant } from "@/core/entities/contest.entity";
+import type { ContestDetail, ContestParticipant, ContestType } from "@/core/entities/contest.entity";
 import {
   getParticipantDisplayName,
   isParticipantLive,
@@ -7,7 +7,7 @@ import {
 } from "@/features/contest/domain/participantRoster";
 
 export type ProctorPhase = "upcoming" | "running" | "ended";
-export type ProctorViewMode = "roster" | "events";
+export type ProctorViewMode = "roster" | "events" | "submissions";
 export type ProctorRosterFilter =
   | "all"
   | "in_progress"
@@ -33,9 +33,13 @@ export function isProctorLiveMode(params: URLSearchParams): boolean {
   return params.get("mode") === "live" || params.get("monitor") === "1";
 }
 
-export function resolveProctorView(params: URLSearchParams): ProctorViewMode {
+export function resolveProctorView(params: URLSearchParams, contestType?: ContestType): ProctorViewMode {
   // Questions and announcements are hidden for now (#515); their old links land on the roster.
-  return params.get("view") === "events" ? "events" : "roster";
+  const view = params.get("view");
+  if (view === "events") return "events";
+  // A coding exam's submissions come in while it runs, so proctoring shows them too.
+  if (view === "submissions" && contestType === "coding") return "submissions";
+  return "roster";
 }
 
 export function resolveProctorPhase(

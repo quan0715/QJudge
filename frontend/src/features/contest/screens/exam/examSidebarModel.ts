@@ -24,7 +24,6 @@ import { countAttempts, entryStep, type EntryKey } from "./steps/overview/overvi
 export const PHASE_ICONS: Record<EntryKey, CarbonIconType> = {
   prepare: TaskEdit,
   proctor: View,
-  grade: TaskApproved,
   results: ChartColumn,
 };
 
@@ -84,7 +83,7 @@ export function buildUrgentSignals({
       started && !ended && attempts.active > 0
         ? { text: t(interrupted ? "examWorkspace.overview.inExam" : "examWorkspace.overview.answering", { count: attempts.active }), tone: "focus" }
         : undefined,
-    grade:
+    results:
       appeals > 0
         ? { text: t("examWorkspace.overview.appealCount", { count: appeals }), tone: "warning" }
         : isPaper && ended && grading?.pending
@@ -143,36 +142,35 @@ export function buildSidebarQuickAction({
     };
   }
 
+  const resultsPath = examStepPath(classroomId, contest.id, "results");
   if (appeals > 0) {
-    const onGradeSurface = selected === "grade" && (isPaper ? view === "work" : view === "overview");
-    if (onGradeSurface) {
+    // Only paper exams take appeals, and they are answered in the workbench.
+    if (selected === "results" && view === "work") {
       return {
         label: t("examWorkspace.sidebar.quickAction.viewResults", "查看成績報表"),
         icon: ChartColumn,
-        onClick: () => requestStep("results"),
+        onClick: () => goTo(resultsPath),
       };
     }
-    const gradePath = examStepPath(classroomId, contest.id, "grade");
     return {
       label: t("examWorkspace.sidebar.quickAction.handleAppeals", "處理申訴 ({{count}})", { count: appeals }),
       icon: TaskApproved,
-      onClick: () => (isPaper ? goTo(`${gradePath}?mode=work`) : requestStep("grade")),
+      onClick: () => goTo(`${resultsPath}?mode=work`),
     };
   }
 
   if (isPaper && grading?.pending && grading.pending > 0) {
-    if (selected === "grade" && view === "work") {
+    if (selected === "results" && view === "work") {
       return {
         label: t("examWorkspace.sidebar.quickAction.gradeOverview", "批改總覽"),
         icon: TaskApproved,
-        onClick: () => requestStep("grade"),
+        onClick: () => goTo(`${resultsPath}?view=questions`),
       };
     }
-    const gradePath = examStepPath(classroomId, contest.id, "grade");
     return {
       label: t("examWorkspace.sidebar.quickAction.continueGrading", "繼續批改 ({{count}})", { count: grading.pending }),
       icon: ListChecked,
-      onClick: () => goTo(`${gradePath}?mode=work`),
+      onClick: () => goTo(`${resultsPath}?mode=work`),
     };
   }
 
@@ -180,7 +178,7 @@ export function buildSidebarQuickAction({
     return {
       label: t("examWorkspace.sidebar.quickAction.publishResults", "檢視並公布成績"),
       icon: ChartColumn,
-      onClick: () => requestStep("results"),
+      onClick: () => goTo(resultsPath),
     };
   }
 
@@ -202,11 +200,15 @@ export function buildSidebarQuickAction({
 export function buildPhaseViews({
   classroomId,
   contest,
+  now,
   selected,
   view,
   t,
-}: Pick<BuildSidebarContextInput, "classroomId" | "contest" | "selected" | "view" | "t">): (key: EntryKey) => PhaseSubViewItem[] {
+}: Pick<BuildSidebarContextInput, "classroomId" | "contest" | "now" | "selected" | "view" | "t">): (key: EntryKey) => PhaseSubViewItem[] {
   const isPaper = contest.contestType === "paper_exam";
+  const ended = now >= Date.parse(contest.endTime);
+  // A coding exam's submissions are one view: under proctoring while they come in, under results after.
+  const submissions = { key: "submissions", label: t("examWorkspace.sidebar.submissions"), icon: ListChecked };
   type SubView = { key: string; label: string; query?: string; step?: ExamStep; icon: CarbonIconType };
   const phaseViews: Partial<Record<EntryKey, SubView[]>> = {
     prepare: [
@@ -217,10 +219,14 @@ export function buildPhaseViews({
       ...(contest.seatingEnabled ? [{ key: "seating", label: t("seating.title"), query: "?view=seating", icon: DataTable }] : []),
       { key: "live", label: t("examWorkspace.sidebar.liveProctor"), query: "?mode=live", icon: Screen },
       { key: "events", label: t("examWorkspace.sidebar.events"), query: "?view=events", icon: WarningAlt },
+      ...(!isPaper && !ended ? [{ ...submissions, query: "?view=submissions" }] : []),
     ],
-    ...(isPaper ? { grade: [{ key: "work", label: t("examWorkspace.sidebar.gradeList"), query: "?mode=work", icon: ListChecked }] } : {}),
-    // Results lay every score out in one table, the coding leaderboard included.
-    results: [{ key: "table", label: t("examWorkspace.sidebar.resultsTable"), query: "?mode=table", icon: DataTable }],
+    // Results lay every score out in one table, the coding leaderboard included; grading happens here too.
+    results: [
+      { key: "table", label: t("examWorkspace.sidebar.resultsTable"), query: "?mode=table", icon: DataTable },
+      ...(isPaper ? [{ key: "work", label: t("examWorkspace.sidebar.gradeWorkbench"), query: "?mode=work", icon: TaskApproved }] : []),
+      ...(!isPaper && ended ? [{ ...submissions, query: "?mode=submissions" }] : []),
+    ],
   };
 
   return (key: EntryKey) => {

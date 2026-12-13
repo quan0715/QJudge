@@ -664,7 +664,6 @@
       "compose": "Compose",
       "publish": "Publish",
       "proctor": "Proctor",
-      "grade": "Grade",
       "results": "Results",
       "overview": "Overview"
     },
@@ -757,7 +756,15 @@
       "median": "Median",
       "highest": "Highest",
       "lowest": "Lowest",
-      "views": "View"
+      "views": "View",
+      "leftToGrade": "To grade",
+      "emptyRoster": "No students yet",
+      "emptyBefore": "Starts {{time}}; scores appear as students hand in",
+      "emptyDuring": "In progress; scores update as students hand in",
+      "emptyAfter": "No student handed in this exam",
+      "statusRunning": "In progress",
+      "statusNotStarted": "Not started",
+      "releaseBodyPending": "{{count}} answers are still ungraded; students will see their current scores."
     },
     "navigation": "Exam steps",
     "types": {
@@ -784,7 +791,6 @@
       "entry": {
         "prepare": "Prepare",
         "proctor": "Proctor",
-        "grade": "Grade",
         "results": "Results"
       },
       "draft": "Draft",
@@ -941,7 +947,9 @@
         "viewResults": "View results",
         "exportScores": "Export files"
       },
-      "settings": "Exam settings"
+      "settings": "Exam settings",
+      "submissions": "Submissions",
+      "gradeWorkbench": "Grading workbench"
     }
   },
   "access": {

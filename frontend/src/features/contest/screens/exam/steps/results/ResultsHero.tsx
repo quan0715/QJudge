@@ -21,6 +21,8 @@ type ResultsHeroProps = {
   chart: ReactNode;
   chartTitle: string;
   legend: { grade?: GradeBand; outcome?: Outcome; mark?: "average"; label: string; count?: string }[];
+  /** Why the figure is still empty, or that it will change: shown under it in place of nothing. */
+  note?: string;
   /** Set only once the teacher switches dashboards: the side the new one slides in from. */
   slide?: "forward" | "back";
 };
@@ -53,7 +55,8 @@ function Figure({ value, suffix, loading }: Pick<ResultsHeroProps, "value" | "su
       </p>
     );
   }
-  if (value === null || !Number.isFinite(value)) return <p className={styles.figure}><span>—</span></p>;
+  // An empty figure keeps its scale, so the teacher sees what it will be out of.
+  if (value === null || !Number.isFinite(value)) return <p className={styles.figure}><span>—</span>{suffix && <span className={styles.suffix}>{suffix}</span>}</p>;
   const text = formatScoreCompact(value);
   const [whole, fraction] = text.split(".");
   return (
@@ -83,7 +86,7 @@ function ChartSkeleton() {
  * The results lead: the dashboard names as a slash-separated switch, one large figure, small figures under it, and the chart
  * beside it. The chart side is keyed by the dashboard on screen, so switching plays its entrance again.
  */
-export function ResultsHero({ kicker, viewsLabel, views, value, suffix, stats, loading, chart, chartTitle, legend, slide }: ResultsHeroProps) {
+export function ResultsHero({ kicker, viewsLabel, views, value, suffix, stats, loading, chart, chartTitle, legend, note, slide }: ResultsHeroProps) {
   return (
     <section aria-label={kicker} aria-busy={loading || undefined} className={styles.hero}>
       <div className={styles.lead}>
@@ -101,6 +104,7 @@ export function ResultsHero({ kicker, viewsLabel, views, value, suffix, stats, l
         <p className={styles.kicker}>{kicker}</p>
         {/* Keyed by the dashboard so every switch rolls the digits into place again. */}
         <Figure key={views.find((view) => view.pressed)?.key} value={value} suffix={suffix} loading={loading} />
+        {note && !loading && <p className={styles.note}>{note}</p>}
         <dl className={styles.stats}>
           {stats.map((stat) => (
             <div key={stat.label}>

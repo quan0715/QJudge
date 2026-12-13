@@ -29,8 +29,9 @@
   white-space: nowrap;
 }
 
+/* Narrow bars keep the button; a status that stands alone stays, since it is all the bar says. */
 @media (max-width: 1056px) {
-  .headerStatus {
+  .headerStatus:not([data-keep]) {
     display: none;
   }
 }
