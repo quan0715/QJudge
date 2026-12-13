@@ -28,6 +28,7 @@ interface UseProblemSolverProps {
   /** Contest that owns this solve session */
   contestId: string;
   userId: string | null;
+  draftStorage?: Pick<Storage, "getItem" | "setItem">;
   /** Problem label (e.g. "A") for contest mode */
   problemLabel?: string;
 }
@@ -78,6 +79,7 @@ export function useProblemSolver({
   problem,
   contestId,
   userId,
+  draftStorage,
 }: UseProblemSolverProps): UseProblemSolverReturn {
   // Result panel state
   // The student's panel choices, kept for the showing they were made on: every showing of a run
@@ -159,7 +161,7 @@ export function useProblemSolver({
     
     setLanguage(targetLang);
 
-    const savedCode = userId ? loadCode(problem.id, targetLang, contestId, userId) : null;
+    const savedCode = userId ? loadCode(problem.id, targetLang, contestId, userId, draftStorage) : null;
     if (savedCode !== null) {
       setCode(savedCode);
     } else {
@@ -180,28 +182,28 @@ export function useProblemSolver({
         enabled: true,
       }));
 
-    const customCases = userId ? loadCustomCases(problem.id, contestId, userId) : [];
+    const customCases = userId ? loadCustomCases(problem.id, contestId, userId, draftStorage) : [];
 
     setTestCases([...publicCases, ...customCases]);
-  }, [problem?.id, contestId, userId]);
+  }, [problem?.id, contestId, userId, draftStorage]);
 
   // Persist edits only. Hydration must never write the previous problem's
   // content under the new key, and an intentional empty string is a draft.
   const changeCode = useCallback((value: string) => {
     setCode(value);
     if (userId && problem?.id && language) {
-      saveCode(problem.id, language, value, contestId, userId);
+      saveCode(problem.id, language, value, contestId, userId, draftStorage);
     }
-  }, [language, problem?.id, contestId, userId]);
+  }, [language, problem?.id, contestId, userId, draftStorage]);
 
   // Save custom cases
   const saveCustomCases = useCallback(
     (cases: TestCaseItem[]) => {
       if (!problem?.id || !userId) return;
       const customOnly = cases.filter((c) => c.source === "custom");
-      persistCustomCases(problem.id, customOnly, contestId, userId);
+      persistCustomCases(problem.id, customOnly, contestId, userId, draftStorage);
     },
-    [problem?.id, contestId, userId]
+    [problem?.id, contestId, userId, draftStorage]
   );
 
   const toggleResult = useCallback(() => {
@@ -221,14 +223,14 @@ export function useProblemSolver({
       if (!selected) return;
 
       setLanguage(newLang);
-      const savedCode = userId ? loadCode(problem.id, newLang, contestId, userId) : null;
+      const savedCode = userId ? loadCode(problem.id, newLang, contestId, userId, draftStorage) : null;
       if (savedCode !== null) {
         setCode(savedCode);
       } else {
         setCode(selected.templateCode || DEFAULT_TEMPLATES[newLang] || "");
       }
     },
-    [problem?.id, languageConfigs, contestId, userId]
+    [problem?.id, languageConfigs, contestId, userId, draftStorage]
   );
 
   const addTestCase = useCallback(

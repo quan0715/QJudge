@@ -1,3 +1,4 @@
+import { useExamRehearsal } from "../contexts/ExamRehearsal";
 import { useOutletContext, useSearchParams } from "react-router-dom";
 import { SubmissionDetailModal } from "@/features/submissions/components";
 import { useContest } from "@/features/contest/contexts/ContestContext";
@@ -10,7 +11,8 @@ const ContestDashboard = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const { contest } = useContest();
   const actions = useOutletContext<OutletActions>();
-  const selectedSubmissionId = searchParams.get("submissionId");
+  const rehearsal = useExamRehearsal();
+  const selectedSubmissionId = !rehearsal && searchParams.get("submissionId");
 
   const closeSubmission = () =>
     setSearchParams((previous) => {

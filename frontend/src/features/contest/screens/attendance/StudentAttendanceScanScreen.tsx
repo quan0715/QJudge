@@ -1,3 +1,4 @@
+import { useExamRehearsal } from "@/features/contest/contexts/ExamRehearsal";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button, InlineLoading } from "@carbon/react";
 import { ArrowRight } from "@carbon/icons-react";
@@ -88,7 +89,8 @@ export default function StudentAttendanceScanScreen() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const requestedPurpose = parseExpectedPurpose(searchParams.get("purpose"));
-  const assistedMode = searchParams.get("mode") === "teacher_assisted";
+  const rehearsal = useExamRehearsal();
+  const assistedMode = !rehearsal && searchParams.get("mode") === "teacher_assisted";
   const assistedUserId = searchParams.get("userId");
   const assistedReason = searchParams.get("reason") || "TA assisted identity verification";
   const returnTo = searchParams.get("returnTo");
@@ -246,7 +248,7 @@ export default function StudentAttendanceScanScreen() {
     let cancelled = false;
     (async () => {
       try {
-        await validateAttendanceCredential(contestId, {
+        if (!rehearsal) await validateAttendanceCredential(contestId, {
           purpose: credential.purpose,
           token: credential.token,
           manualCode: credential.manualCode,
@@ -268,9 +270,10 @@ export default function StudentAttendanceScanScreen() {
     return () => {
       cancelled = true;
     };
-  }, [contestId, haptics, isValidating, pendingScan, tr]);
+  }, [contestId, haptics, isValidating, pendingScan, tr, rehearsal]);
 
   const submit = useAttendanceSubmit({
+    rehearse: rehearsal?.recordAttendance,
     contestId,
     tr,
     haptics,
@@ -358,7 +361,7 @@ export default function StudentAttendanceScanScreen() {
 
   const activePurpose = scan?.purpose || pendingScan?.purpose || expectedPurpose;
   const purposeLabel = getPurposeLabel(tr, activePurpose);
-  const returnPath = returnTo || `/classrooms/${classroomId}/contest/${contestId}`;
+  const returnPath = rehearsal ? rehearsal.home + (requestedPurpose === "check_out" ? "/submitted" : "") : returnTo || `/classrooms/${classroomId}/contest/${contestId}`;
   const displayStep = submit.isDone ? "done" : activeStep;
 
   const scanDisplayError =

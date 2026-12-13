@@ -11,7 +11,7 @@ import type { ExamItem } from "../../../types/exam.types";
 import { useToast } from "@/shared/contexts/ToastContext";
 import { hasAnswerContent, unwrapExamAnswerValue } from "../../../domain/studentAnswerState";
 
-export function usePaperExamQuestions(contestId: string | undefined) {
+export function usePaperExamQuestions(contestId: string | undefined, rehearsal = false) {
   const { t } = useTranslation("contest");
   const tRef = useRef(t);
   const [examQuestions, setExamQuestions] = useState<ExamQuestion[]>([]);
@@ -104,6 +104,7 @@ export function usePaperExamQuestions(contestId: string | undefined) {
       };
     }
 
+    if (rehearsal) return;
     getMyExamAnswers(contestId)
       .then((savedAnswers) => {
         if (!isCurrent) return;
@@ -137,11 +138,11 @@ export function usePaperExamQuestions(contestId: string | undefined) {
     return () => {
       isCurrent = false;
     };
-  }, [contestId, request, showToast]);
+  }, [contestId, request, showToast, rehearsal]);
 
   return {
     savedVersions,
-    loadingAnswers: savedVersions === null,
+    loadingAnswers: !rehearsal && savedVersions === null,
     answerLoadFailed,
     retryLoad: () => setRequest(previous => previous + 1),
     examQuestions,

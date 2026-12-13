@@ -1,4 +1,29 @@
 {
+  "projection": {
+    "exam": "Exam timer",
+    "toCheckIn": "Switch to check-in",
+    "toCheckOut": "Switch to check-out",
+    "open": "Project exam",
+    "stop": "End projection",
+    "stopped": "Projection ended",
+    "prev": "Previous section",
+    "next": "Next section",
+    "pause": "Pause rotation",
+    "play": "Resume rotation",
+    "range": "Rows {{first}}–{{last}} · Columns {{left}}–{{right}}",
+    "empty": "No usable seats configured",
+    "stale": "Refresh failed. Showing the last seating plan.",
+    "rotate": "Rotate seating chart 180°"
+  },
+  "rehearsal": {
+    "popup": "Allow pop-ups for this site and try again.",
+    "title": "Try the student flow",
+    "notice": "Teacher trial · No official attempt will be recorded",
+    "exit": "Exit trial",
+    "seat": "Sample seat",
+    "done": "Trial complete",
+    "scan": "Trial · Use any six digits. Photos stay on this device."
+  },
   "studentWorkspace": {
     "invalidAnswer": "Check this answer before saving",
     "editorTools": {
@@ -3611,6 +3636,18 @@
     }
   },
   "seating": {
+    "exclusions": "Manage seat exclusions",
+    "exclude": "Exclude from seating",
+    "excludeHint": "Select students to skip for this exam. Applying releases their seats and skips them in automatic seating. They can still take the exam.",
+    "excluded": "Excluded",
+    "assigned": "Assigned",
+    "pending": "Waiting",
+    "excludedCount": "Excluded · {{count}}",
+    "seatCount": "{{assigned}} of {{count}} seated",
+    "restore": "Restore",
+    "restoreName": "Restore {{name}} to seating",
+    "applyExclusions": "Apply",
+    "noSeatRequired": "No seat is required for this exam.",
     "mySeat": "My seat",
     "coordinates": "Row {{row}} · Column {{column}}",
     "noAssignment": "No seat assigned yet. Please check with the proctor.",

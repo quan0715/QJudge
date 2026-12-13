@@ -1,4 +1,29 @@
 {
+  "projection": {
+    "exam": "試験タイマー",
+    "toCheckIn": "入室に切り替え",
+    "toCheckOut": "退室に切り替え",
+    "open": "試験を投影",
+    "stop": "投影を終了",
+    "stopped": "投影が終了しました",
+    "prev": "前の区画",
+    "next": "次の区画",
+    "pause": "一時停止",
+    "play": "再開",
+    "range": "{{first}}–{{last}} 行 · {{left}}–{{right}} 列",
+    "empty": "使用可能な座席がありません",
+    "stale": "更新できないため前回の座席表を表示しています。",
+    "rotate": "座席表を180°回転"
+  },
+  "rehearsal": {
+    "popup": "ポップアップを許可して、もう一度お試しください。",
+    "title": "受験の流れを体験",
+    "notice": "教員の試行 · 正式な受験記録は残りません",
+    "exit": "試行を終了",
+    "seat": "座席例",
+    "done": "試行が完了しました",
+    "scan": "試行 · 任意の6桁を入力できます。写真は送信されません。"
+  },
   "studentWorkspace": {
     "saveFailed": "保存できませんでした",
     "retry": "再試行",
@@ -123,6 +148,18 @@
     }
   },
   "seating": {
+    "exclusions": "座席割り当ての対象外を管理",
+    "exclude": "今回は割り当てない",
+    "excludeHint": "今回の座席割り当てから外す受験者を選択します。適用すると座席が空き、自動割り当ての対象外になります。受験資格には影響しません。",
+    "excluded": "対象外",
+    "assigned": "割り当て済み",
+    "pending": "未割り当て",
+    "excludedCount": "対象外 {{count}} 人",
+    "seatCount": "対象 {{count}} 人 · 割り当て済み {{assigned}} 人",
+    "restore": "対象に戻す",
+    "restoreName": "{{name}} を対象に戻す",
+    "applyExclusions": "適用",
+    "noSeatRequired": "今回は座席指定がありません。",
     "mySeat": "自分の座席",
     "coordinates": "{{row}} 行目・{{column}} 列目",
     "noAssignment": "座席は未指定です。試験監督に確認してください。",

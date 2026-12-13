@@ -94,7 +94,7 @@ it("grows the visible edges in either orientation without moving students or fil
   expect(button("4-4 · seating.desks")).toBeVisible();
   fireEvent.click(button("seating.undo"));
   fireEvent.click(button("seating.undo"));
-  fireEvent.click(button("seating.flip"));
+  fireEvent.click(button("projection.rotate"));
   fireEvent.click(button("seating.growRow"));
   fireEvent.click(button("seating.growColumn"));
   expect(button("3-1 · seating.aisle")).toBeVisible();
@@ -113,4 +113,63 @@ it("keeps the grid within the 40-column limit", async () => {
   expect(grow).toHaveAttribute("aria-disabled", "true");
   fireEvent.click(grow);
   expect(screen.getByRole("button", { name: "seating.save" })).toBeDisabled();
+});
+
+it("releases a desk, skips the excluded student in auto-fill and restores them to waiting", async () => {
+  getSeatPlan.mockResolvedValue({ grid: [["a", null, "", false, 0]], version: 7 });
+  saveSeatPlan.mockImplementation(async (_, plan) => ({ ...plan, version: plan.version + 1 }));
+  const button = (name: string) => screen.getByRole("button", { name });
+  render(<SeatingWorkbench contestId="exam" editing />);
+  fireEvent.click(await screen.findByRole("tab", { name: "seating.assign" }));
+  fireEvent.click(button("seating.exclude"));
+  expect(button("1-1 · seating.empty")).toBeVisible();
+  fireEvent.click(button("seating.auto"));
+  expect(button("1-1 · 陳同學")).toBeVisible();
+  expect(button("1-3 · seating.empty")).toBeVisible();
+  expect(button("seating.auto")).toBeDisabled();
+  expect(screen.queryByRole("option", { name: "林同學" })).toBeNull();
+  expect(screen.queryByText("seating.waiting")).toBeNull();
+  fireEvent.click(button("seating.save"));
+  await waitFor(() => expect(button("seating.save")).toBeDisabled());
+  expect(saveSeatPlan).toHaveBeenCalledWith("exam", expect.objectContaining({
+    version: 7, grid: [["b", null, "", false, 0]], excludedUserIds: ["a"],
+  }));
+  fireEvent.click(button("seating.restoreName"));
+  expect(button("林同學")).toBeVisible();
+  expect(button("seating.auto")).toBeEnabled();
+  fireEvent.click(button("seating.auto"));
+  expect(button("1-3 · 林同學")).toBeVisible();
+  fireEvent.click(button("seating.save"));
+  await waitFor(() => expect(button("seating.save")).toBeDisabled());
+  expect(saveSeatPlan).toHaveBeenLastCalledWith("exam", expect.objectContaining({
+    version: 8, grid: [["b", null, "a", false, 0]], excludedUserIds: [],
+  }));
+});
+
+it("keeps batch selections across searches and undoes the entire change in one step", async () => {
+  render(<SeatingWorkbench contestId="exam" editing />);
+  fireEvent.click(await screen.findByRole("tab", { name: "seating.assign" }));
+  const button = (name: string) => screen.getByRole("button", { name });
+  fireEvent.click(button("seating.exclusions"));
+  const dialog = within(screen.getByRole("dialog"));
+  fireEvent.click(dialog.getByRole("checkbox", { name: /林同學/ }));
+  fireEvent.change(dialog.getByRole("searchbox"), { target: { value: "B" } });
+  expect(dialog.getAllByRole("checkbox")).toHaveLength(1);
+  fireEvent.click(dialog.getByRole("checkbox", { name: /陳同學/ }));
+  fireEvent.click(button("seating.applyExclusions"));
+  expect(button("1-1 · seating.empty")).toBeVisible();
+  expect(button("1-2 · seating.empty")).toBeVisible();
+  expect(button("seating.auto")).toBeDisabled();
+  fireEvent.click(button("seating.undo"));
+  expect(button("1-1 · 林同學")).toBeVisible();
+  expect(button("1-2 · 陳同學")).toBeVisible();
+  expect(button("seating.save")).toBeDisabled();
+});
+
+it("respects saved exclusions when reloading the seating monitor", async () => {
+  getSeatPlan.mockResolvedValue({ grid: [["", "b"]], excludedUserIds: ["a"], version: 8 });
+  render(<SeatingWorkbench contestId="exam" editing={false} />);
+  expect(await screen.findByRole("button", { name: /1-2 · 陳同學/ })).toBeVisible();
+  expect(screen.queryByText("seating.waiting")).toBeNull();
+  expect(screen.queryByText("林同學")).toBeNull();
 });

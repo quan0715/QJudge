@@ -9,6 +9,7 @@ type Props = {
   doors?: SeatDoors;
   grid: SeatGrid;
   projection?: boolean;
+  offset?: { row: number; column: number };
   compact?: boolean;
   reverse?: boolean;
   zoom?: boolean;
@@ -35,7 +36,7 @@ export function DeskSymbol({ blocked = false }: { blocked?: boolean }) {
 }
 
 /** Only the geometry is shared. The public projection receives display names only. */
-export default function SeatMap({ grid, tracks = seatTracks(grid), doors = defaultDoors, projection, compact, reverse, zoom, renderRuler, matrixProps, children }: Props) {
+export default function SeatMap({ grid, tracks = seatTracks(grid), doors = defaultDoors, offset, projection, compact, reverse, zoom, renderRuler, matrixProps, children }: Props) {
   const { t } = useTranslation("contest");
   const dimensions = { "--columns": tracks.columns.total, "--rows": tracks.rows.total } as CSSProperties;
   const ruler = (axis: "row" | "column", index: number, aisle: boolean) => {
@@ -47,7 +48,7 @@ export default function SeatMap({ grid, tracks = seatTracks(grid), doors = defau
       style: vertical ? { gridColumn: `${index + 1} / span 1` } : { gridRow: `${index + 1} / span 1` },
     };
     return <span key={axis + index} {...props} aria-hidden={!renderRuler || undefined}>
-      {renderRuler ? renderRuler(axis, index, aisle) : index + 1}
+      {renderRuler ? renderRuler(axis, index, aisle) : index + 1 + (offset?.[axis] ?? 0)}
     </span>;
   };
   const wall = (end: "front" | "rear") => {
