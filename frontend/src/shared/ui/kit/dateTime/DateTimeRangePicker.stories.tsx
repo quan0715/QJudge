@@ -11,7 +11,7 @@ const meta = {
   },
   argTypes: { preserve: { control: "radio", options: ["duration", "end"] } },
   args: {
-    locale: "zh-TW", previousLabel: "上個月", nextLabel: "下個月", nextDayLabel: "隔天",
+    locale: "zh-TW", unsetLabel: "未設定", previousLabel: "上個月", nextLabel: "下個月", nextDayLabel: "隔天",
     startLabel: "開始時間", endLabel: "結束時間", startDateLabel: "開始日期", endDateLabel: "結束日期",
     start: "2026-12-14T22:30", end: "2026-12-15T00:30", preserve: "duration",
   },

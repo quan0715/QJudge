@@ -4,10 +4,6 @@
   container-type: inline-size;
 }
 
-.initial {
-  max-width: 400px;
-}
-
 /* Range endpoints participate in the same responsive row. */
 .line > .container,
 .line > .container > .line {

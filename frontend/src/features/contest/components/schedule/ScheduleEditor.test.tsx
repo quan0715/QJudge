@@ -33,6 +33,8 @@ it("closes the calendar on Escape without picking", () => {
 it("opens the month for an unset window, starting the picked day at nine for ninety minutes", () => {
   const { props } = setup({ startInput: "", endInput: "" });
   expect(screen.queryByRole("combobox", { name: "開始時間" })).toBeNull();
+  expect(screen.queryByRole("grid")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "開始日期 未設定" }));
   fireEvent.click(within(screen.getByRole("grid", { name: "開始日期" })).getAllByRole("button")[2]);
   expect(props.onWindow).toHaveBeenCalledWith(expect.stringMatching(/T09:00$/), expect.stringMatching(/T10:30$/));
 });
@@ -151,6 +153,8 @@ it("turns a picked end into a custom length, or back into the preset it matches"
 it("opens the month for the opening day before a teacher has picked one", () => {
   const { props } = setup({ individual: true, startInput: "", endInput: "" });
   expect(screen.queryByRole("combobox", { name: "截止時間" })).toBeNull();
+  expect(screen.queryByRole("grid")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "開放時間 未設定" }));
   fireEvent.click(within(screen.getByRole("grid", { name: "開放時間" })).getAllByRole("button")[10]);
   const [start, end] = props.onWindow.mock.calls[0] as [string, string];
   expect(start).toMatch(/T09:00$/);

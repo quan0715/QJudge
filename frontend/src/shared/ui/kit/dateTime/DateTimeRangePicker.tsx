@@ -22,10 +22,10 @@ export type DateTimeRangePickerProps = CalendarLabels & Omit<ComponentPropsWitho
 /** Both endpoints change atomically. Only a strictly later end can be committed. */
 export function DateTimeRangePicker({
   start, end, startLabel, endLabel, startDateLabel, endDateLabel, defaultDuration = 60,
-  preserve = "duration", nextDayLabel, formatDuration, onChange, locale, previousLabel, nextLabel,
+  preserve = "duration", nextDayLabel, formatDuration, onChange, unsetLabel, locale, previousLabel, nextLabel,
   className, ...attrs
 }: DateTimeRangePickerProps) {
-  const calendar = { locale, previousLabel, nextLabel };
+  const calendar = { unsetLabel, locale, previousLabel, nextLabel };
   const initialLength = Number.isInteger(defaultDuration) && defaultDuration > 0 ? defaultDuration : 60;
   const saved = readWindow(start, end, initialLength);
   const length = saved && saved.end > saved.start ? saved.end - saved.start : initialLength;

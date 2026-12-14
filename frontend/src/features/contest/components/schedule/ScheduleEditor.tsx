@@ -57,6 +57,7 @@ export function ScheduleEditor({
   const endCaption = individual ? t("individual.latest", "截止時間") : t("examWorkspace.publish.endAt", "結束時間");
   const picker = (
     <DateTimeRangePicker start={startInput} end={endInput} onChange={changeWindow}
+      unsetLabel={path("notSet", "未設定")}
       locale={i18n.language} previousLabel={path("previousMonth", "上個月")} nextLabel={path("nextMonth", "下個月")}
       startLabel={startCaption} endLabel={endCaption} nextDayLabel={path("nextDay", "隔天")}
       startDateLabel={individual ? startCaption : path("startDay", "開始日期")}

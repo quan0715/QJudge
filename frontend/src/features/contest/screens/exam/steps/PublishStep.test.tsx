@@ -428,7 +428,7 @@ it("jumps from what the draft lacks to the tab that holds it", async () => {
   await waitFor(() => expect(getPaper).toHaveBeenCalled());
   fireEvent.click(await screen.findByRole("button", { name: "還沒設定時段" }));
   expect(tab("考試設定")).toHaveAttribute("aria-selected", "true");
-  expect(within(part("考試時間")).getByRole("grid", { name: "開始日期" })).toBeVisible();
+  expect(within(part("考試時間")).getByRole("button", { name: "開始日期 未設定" })).toBeVisible();
 });
 
 it("starts a new draft from an empty paper and holds publishing", async () => {

@@ -2,7 +2,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { DateTimePicker, DateTimeRangePicker } from "@/shared/ui/kit";
 
-const calendar = { locale: "zh-TW", previousLabel: "上個月", nextLabel: "下個月" };
+const calendar = { unsetLabel: "未設定", locale: "zh-TW", previousLabel: "上個月", nextLabel: "下個月" };
 const labels = { ...calendar, startLabel: "從", endLabel: "到", nextDayLabel: "隔天" };
 
 function typeTime(name: string, value: string, key = "Enter") {
@@ -29,6 +29,17 @@ it("edits a single local time without an exam or an end date", () => {
 it("applies the default time when the first date is chosen", () => {
   const change = vi.fn();
   render(<DateTimePicker {...calendar} label="公布" value="" defaultMinutes={495} onChange={change} />);
+  const trigger = screen.getByRole("button", { name: "公布 未設定" });
+  expect(trigger).toHaveTextContent("未設定");
+  expect(screen.queryByRole("grid")).toBeNull();
+  expect(screen.queryByRole("combobox")).toBeNull();
+  fireEvent.click(trigger);
+  expect(trigger).toHaveAttribute("aria-expanded", "true");
+  fireEvent.keyDown(trigger, { key: "Escape" });
+  expect(trigger).toHaveFocus();
+  expect(screen.queryByRole("grid")).toBeNull();
+  expect(change).not.toHaveBeenCalled();
+  fireEvent.click(trigger);
   fireEvent.click(within(screen.getByRole("grid")).getAllByRole("button")[3]);
   expect(change).toHaveBeenCalledWith(expect.stringMatching(/T08:15$/));
 });

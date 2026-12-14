@@ -111,6 +111,7 @@ type DateFieldProps = {
   /** The picked day as YYYY-MM-DD. */
   value: string;
   min?: string;
+  unsetLabel: string;
   locale: string;
   previousLabel: string;
   nextLabel: string;
@@ -119,10 +120,11 @@ type DateFieldProps = {
 };
 
 /** A date shown as a button that opens a month calendar under it; picking a day, Escape or a click elsewhere closes it. */
-function DateField({ label, value, min, range, onPick, locale, previousLabel, nextLabel }: DateFieldProps) {
+function DateField({ label, unsetLabel, value, min, range, onPick, locale, previousLabel, nextLabel }: DateFieldProps) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
+  const date = value ? dateOf(value) : null;
   useEffect(() => {
     if (!open) return;
     const away = (event: PointerEvent) => {
@@ -142,8 +144,9 @@ function DateField({ label, value, min, range, onPick, locale, previousLabel, ne
   return (
     <div ref={root} className={styles.dateField}>
       <button ref={trigger} type="button" className={styles.dateButton} aria-haspopup="dialog" aria-expanded={open}
-        aria-label={[label, ...Object.values(dayParts(dateOf(value), locale))].join(" ")} onClick={() => setOpen(!open)}>
-        <DayLabel date={dateOf(value)} locale={locale} flip />
+        aria-label={date ? [label, ...Object.values(dayParts(date, locale))].join(" ") : label === unsetLabel ? label : [label, unsetLabel].join(" ")}
+        onClick={() => setOpen(!open)}>
+        {date ? <DayLabel date={date} locale={locale} flip /> : unsetLabel}
       </button>
       {open && (
         <div role="dialog" aria-label={label} className={styles.popover}>
@@ -158,13 +161,14 @@ function DateField({ label, value, min, range, onPick, locale, previousLabel, ne
 }
 
 export type CalendarLabels = {
+  unsetLabel?: string;
   locale: string;
   previousLabel: string;
   nextLabel: string;
 };
 
 export type DateTimePickerProps = CalendarLabels & Omit<ComponentPropsWithoutRef<"div">, "onChange"> & {
-  /** Local YYYY-MM-DDTHH:mm. An empty string opens the calendar for the first choice. */
+  /** Local YYYY-MM-DDTHH:mm. An empty string shows a date trigger. */
   value: string;
   label: string;
   dateLabel?: string;
@@ -182,30 +186,22 @@ const quarters = Array.from({ length: DAY / STEP }, (_, index) => ({
 
 /** A single local date and time. A range supplies its own row and contextual time choices. */
 export function DateTimePicker({
-  value, label, dateLabel = label, locale, previousLabel, nextLabel, defaultMinutes = 540,
+  value, label, dateLabel = label, unsetLabel = dateLabel, locale, previousLabel, nextLabel, defaultMinutes = 540,
   minDay, range, options = quarters, onChange, className, ...attrs
 }: DateTimePickerProps) {
   const [day, time] = value.split("T");
   const minutes = parseClock(time ?? "") ?? defaultMinutes;
-  const calendar = { locale, previousLabel, nextLabel, label: dateLabel, min: minDay };
+  const calendar = { unsetLabel, locale, previousLabel, nextLabel, label: dateLabel, min: minDay };
   const pickDay = (key: string) => onChange(inputAt(key, minutes));
-  if (!day) {
-    return (
-      <div className={[styles.initial, className].filter(Boolean).join(" ")} {...attrs}>
-        {label === dateLabel && <div className={styles.caption}>{label}</div>}
-        <Calendar {...calendar} value={null} onChange={pickDay} />
-      </div>
-    );
-  }
   return (
     <div className={[styles.container, className].filter(Boolean).join(" ")} {...attrs}>
-      <div className={styles.line}>
+      <div className={styles.line} data-tone={day ? undefined : "unset"}>
         <div className={styles.endpoint}>
           <span className={styles.caption}>{label}</span>
           <span className={styles.figures}>
             <DateField {...calendar} value={day} range={range} onPick={pickDay} />
-            <TimeCombo label={label} text={clock(minutes)} selected={minutes} options={options}
-              parse={parseClock} onPick={(next) => onChange(inputAt(day, next))} />
+            {day && <TimeCombo label={label} text={clock(minutes)} selected={minutes} options={options}
+              parse={parseClock} onPick={(next) => onChange(inputAt(day, next))} />}
           </span>
         </div>
       </div>
