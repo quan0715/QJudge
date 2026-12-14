@@ -11,6 +11,8 @@ export type ClassroomExamRowContent = {
   trailing?: ReactNode;
   /** The trailing holds its own control, so only the title opens the exam. */
   trailingInteractive?: boolean;
+  /** The trailing already says where the row goes, so the chevron would repeat it. */
+  hideChevron?: boolean;
 };
 
 type Props = {
@@ -45,7 +47,7 @@ export function ClassroomExamList({ contests, nowMs, sections, emptyLabel, descr
           {groups[group].map((contest) => {
             const stamp = examRowDateMs(contest, group);
             const date = stamp === null ? null : new Date(stamp);
-            const { meta, trailing, trailingInteractive = false } = describe(contest, group);
+            const { meta, trailing, trailingInteractive = false, hideChevron = false } = describe(contest, group);
             return (
               <ListRow
                 key={contest.contestId}
@@ -56,7 +58,7 @@ export function ClassroomExamList({ contests, nowMs, sections, emptyLabel, descr
                 meta={meta}
                 trailing={trailing}
                 trailingInteractive={trailingInteractive}
-                showChevron={!trailingInteractive}
+                showChevron={!trailingInteractive && !hideChevron}
                 highlight={group === "running"}
                 onOpen={() => onOpen(contest)}
               />

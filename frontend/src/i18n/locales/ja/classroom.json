@@ -1,12 +1,6 @@
 {
   "activitySchedule": {
     "announcementLabel": "お知らせ",
-    "previewDescription": "説明",
-    "previewDescriptionEmpty": "説明はありません。",
-    "previewEndTime": "終了時刻",
-    "previewEnter": "開く",
-    "previewParticipants": "参加人数",
-    "previewStartTime": "開始時刻",
     "previewTypeExam": "試験"
   },
   "addMembers": "メンバーを追加",
@@ -169,8 +163,6 @@
   "updatedAt": "最終更新",
   "exams": {
     "individual": "制限時間 {{minutes}}分 · 期限 {{time}}",
-    "individualType": "非同期プログラミング試験 · {{minutes}}分",
-    "cutoff": "期限",
     "running": "実施中",
     "upcoming": "開始予定",
     "drafts": "下書き",
