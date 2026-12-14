@@ -96,10 +96,8 @@ export interface LoginCredentials {
 }
 
 export interface RegisterCredentials {
-  username: string;
   email: string;
-  password?: string;
-  password_confirm?: string;
+  password: string;
 }
 
 export interface UpdatePreferencesRequest {

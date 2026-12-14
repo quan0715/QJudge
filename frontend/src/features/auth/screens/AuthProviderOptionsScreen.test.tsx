@@ -152,7 +152,7 @@ describe("auth provider options", () => {
     expect(screen.queryByTestId("auth-login-form")).not.toBeInTheDocument();
   });
 
-  it("exposes credentials and mobile submit when email login is enabled", async () => {
+  it("requests a password only after continuing and clears it on identifier change", async () => {
     mockGetAuthOptions.mockResolvedValue({
       ...authOptions,
       data: {
@@ -163,10 +163,43 @@ describe("auth provider options", () => {
 
     renderWithRouter(<LoginScreen />);
 
-    expect(await screen.findByLabelText("Email / Username")).toBeEnabled();
-    expect(screen.getByTestId("auth-login-password")).toBeEnabled();
-    expect(screen.getByTestId("auth-login-mobile-register")).toHaveTextContent("建立帳號");
-    expect(screen.getByTestId("auth-login-mobile-submit")).toHaveTextContent("登入");
+    const input = await screen.findByTestId("auth-login-email");
+    expect(screen.queryByTestId("auth-login-password")).toBeNull();
+    fireEvent.change(input, { target: { value: "student" } });
+    fireEvent.click(screen.getByTestId("auth-login-submit"));
+    expect(mockLogin).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByTestId("auth-login-password"), { target: { value: "example" } });
+    fireEvent.change(input, { target: { value: "teacher" } });
+    expect(screen.queryByTestId("auth-login-password")).toBeNull();
+    fireEvent.click(screen.getByTestId("auth-login-submit"));
+    expect(screen.getByTestId("auth-login-password")).toHaveValue("");
+    mockLogin.mockResolvedValueOnce({ data: null });
+    fireEvent.change(screen.getByTestId("auth-login-password"), { target: { value: "test" } });
+    fireEvent.click(screen.getByTestId("auth-login-submit"));
+    await screen.findByTestId("auth-form-error");
+    expect(mockLogin).toHaveBeenCalledWith({ identifier: "teacher", password: "test" });
+  });
+
+  it("registers with email and one password and clears the password on edits", async () => {
+    mockGetAuthOptions.mockResolvedValue({ ...authOptions, data: { ...authOptions.data, password_enabled: true } });
+    mockRegister.mockResolvedValueOnce({ data: null });
+    renderWithRouter(<RegisterScreen />);
+    const email = await screen.findByTestId("auth-register-email");
+    const submit = screen.getByTestId("auth-register-submit");
+    expect(screen.queryByTestId("auth-register-password")).toBeNull();
+    fireEvent.change(email, { target: { value: "one@example.com" } });
+    fireEvent.click(submit);
+    expect(mockRegister).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByTestId("auth-register-password"), { target: { value: "first-pass" } });
+    fireEvent.change(email, { target: { value: "two@example.com" } });
+    expect(screen.queryByTestId("auth-register-password")).toBeNull();
+    fireEvent.click(submit);
+    const password = screen.getByTestId("auth-register-password");
+    expect(password).toHaveValue("");
+    fireEvent.change(password, { target: { value: "second-pass" } });
+    fireEvent.click(submit);
+    await screen.findByTestId("auth-form-error");
+    expect(mockRegister).toHaveBeenCalledWith({ email: "two@example.com", password: "second-pass" });
   });
 
   it("renders SSO registration providers when email/password registration is disabled", async () => {
@@ -210,7 +243,6 @@ describe("auth provider options", () => {
     expect(screen.queryByText("GitHub")).not.toBeInTheDocument();
     expect(screen.getByTestId("auth-campus-sso-back")).toHaveTextContent("返回登入");
     expect(screen.getByTestId("auth-campus-sso-submit")).toBeDisabled();
-    expect(screen.getByTestId("auth-campus-sso-mobile-submit")).toBeDisabled();
   });
 
   it("requires selecting a campus provider before verification", async () => {

@@ -15,6 +15,60 @@
     "uploading": "上傳中"
   },
   "auth": {
+    "onboarding": {
+      "summit": "山峰",
+      "orbit": "星軌",
+      "drizzle": "細雨",
+      "bloom": "花朵",
+      "airmail": "航空信",
+      "pear": "水梨",
+      "cloud": "雲朵",
+      "comet": "彗星",
+      "croc": "鱷魚",
+      "rhino": "犀牛",
+      "prev": "上一組頭像",
+      "next": "下一組頭像",
+      "title": "設定個人偏好",
+      "avatar": "頭像（選填）",
+      "sprout": "嫩芽",
+      "lunar": "月舟",
+      "dog": "小狗",
+      "whale": "鯨魚",
+      "pudding": "布丁",
+      "name": "顯示名稱",
+      "placeholder": "輸入暱稱",
+      "required": "請先填寫顯示名稱",
+      "error": "設定失敗",
+      "start": "開始使用"
+    },
+    "invitation": {
+      "teacher": "教師權限開通",
+      "classroom": "教室邀請",
+      "generic": "邀請連結",
+      "pending": "待處理",
+      "consumed": "已使用",
+      "expired": "已過期",
+      "revoked": "已停用",
+      "unavailable": "無法使用",
+      "invalid": "邀請連結無效",
+      "completed": "邀請已完成",
+      "back": "返回教室",
+      "loadError": "無法載入邀請資訊",
+      "failed": "無法處理邀請",
+      "loading": "正在載入邀請…",
+      "missing": "請重新開啟完整的邀請連結。",
+      "redirecting": "正在前往登入頁…",
+      "done": "完成",
+      "status": "狀態",
+      "target": "邀請目標",
+      "expires": "有效期限",
+      "redeeming": "正在接受邀請…",
+      "retry": "重新嘗試",
+      "usedNote": "這個邀請連結已經使用過。",
+      "expiredNote": "邀請已過期，請向邀請人索取新連結。",
+      "revokedNote": "邀請人已停用這個連結。",
+      "denied": "目前的帳號無法接受這份邀請。"
+    },
     "callback": {
       "errorTitle": "登入失敗",
       "failed": "登入失敗",
@@ -40,7 +94,10 @@
       "verify": "驗證"
     },
     "login": {
-      "email": "Email / Username",
+      "continue": "繼續",
+      "showPassword": "顯示密碼",
+      "hidePassword": "隱藏密碼",
+      "email": "信箱或使用者名稱",
       "emailDivider": "或使用帳號密碼登入",
       "emailPlaceholder": "信箱或使用者名稱",
       "failed": "登入失敗",
@@ -62,7 +119,7 @@
       "confirmTitle": "確認登出"
     },
     "pendingAction": {
-      "actionLinkSubtitle": "請先登入或註冊，完成後會自動完成邀請操作。",
+      "actionLinkSubtitle": "登入或註冊後，系統會自動接受邀請。",
       "actionLinkTitle": "邀請連結"
     },
     "providerActions": {
@@ -88,7 +145,7 @@
       "confirmPassword": "確認密碼",
       "confirmPasswordPlaceholder": "再次輸入密碼",
       "email": "Email",
-      "emailDivider": "或使用帳號密碼建立帳號",
+      "emailDivider": "或使用信箱註冊",
       "emailPlaceholder": "輸入您的 Email",
       "emailSubmit": "建立帳號",
       "failed": "註冊失敗",
@@ -294,6 +351,7 @@
   },
   "oauth": {
     "authorize": {
+      "scope": "授權範圍",
       "account": "授權帳號",
       "allow": "允許",
       "deny": "拒絕",

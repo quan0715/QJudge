@@ -84,8 +84,20 @@ describe("OnboardingScreen", () => {
       expect(mockUpdatePreferences).toHaveBeenCalledTimes(1);
       const payload = mockUpdatePreferences.mock.calls[0][0];
       expect(payload).toHaveProperty("onboarding_completed_at");
-      expect(payload.profile.display_name).toBe("TestUser");
+      expect(payload.profile).toEqual({display_name:"TestUser"});
       expect(payload.preferences.preferred_language).toBe("zh-TW");
+    });
+  });
+
+  it("saves a chosen avatar together with the display name", async () => {
+    mockUpdatePreferences.mockRejectedValueOnce(new Error("test"));
+    renderOnboarding();
+    fireEvent.click(screen.getByRole("button", {name:"dog"}));
+    fireEvent.change(screen.getByLabelText("顯示名稱"), {target:{value:"Ada"}});
+    fireEvent.click(screen.getByRole("button", {name:"開始使用"}));
+    await screen.findByText("test");
+    expect(mockUpdatePreferences.mock.calls[0][0].profile).toEqual({
+      display_name:"Ada", avatar_url:window.location.origin+"/avatars/dog.svg"
     });
   });
 

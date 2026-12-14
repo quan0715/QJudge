@@ -126,6 +126,7 @@ test.describe("Password recovery", () => {
 
     await page.getByRole("link", { name: "返回登入" }).click();
     await page.getByTestId("auth-login-email").fill(email);
+    await page.getByTestId("auth-login-submit").click();
     await page.getByTestId("auth-login-password").fill(originalPassword);
     await page.getByTestId("auth-login-submit").click();
     await expect(page.getByTestId("auth-form-error")).toBeVisible();

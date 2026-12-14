@@ -135,14 +135,14 @@ describe("auth repository endpoints", () => {
     );
 
     await register({
-      username: "alice",
       email: "alice@example.com",
       password: "secret",
-      password_confirm: "secret",
+
     });
 
     const [url, options] = fetchMock.mock.calls[0];
     expect(url).toBe("/api/v1/auth/register/password");
+    expect(JSON.parse(options.body)).toEqual({ email: "alice@example.com", password: "secret" });
     expect(options.method).toBe("POST");
   });
 

@@ -27,6 +27,31 @@ class AuthTests(APITestCase):
         self.assertTrue(User.objects.filter(email='test@example.com').exists())
         self.assertIn('access_token', response.json()['data'])
 
+    def test_email_only_registration_generates_independent_usernames(self):
+        for domain in ('example.com', 'example.org'):
+            email = f'alice@{domain}'
+            response = self.client.post(self.register_url, {
+                'email': email, 'password': self.user_data['password'],
+            })
+            self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+            user = User.objects.get(email=email)
+            self.assertTrue(user.username)
+            self.assertNotIn('alice', user.username)
+            self.assertEqual(user.role, 'student')
+            self.assertTrue(user.check_password(self.user_data['password']))
+
+    def test_legacy_username_login(self):
+        self.client.post(self.register_url, self.user_data)
+        response = self.client.post(self.login_url, {
+            'identifier': self.user_data['username'], 'password': self.user_data['password'],
+        })
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+    def test_optional_confirmation_still_checked(self):
+        response = self.client.post(self.register_url, {**self.user_data, 'password_confirm': 'different'})
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertFalse(User.objects.filter(email=self.user_data['email']).exists())
+
     def test_register_duplicate_email(self):
         """Test registration with existing email"""
         self.client.post(self.register_url, self.user_data)
