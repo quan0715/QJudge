@@ -21,8 +21,13 @@
   border-bottom: 2px solid transparent;
   cursor: pointer;
 
-  &:hover {
+  &:hover:enabled {
     color: var(--qj-text);
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.5;
   }
 
   &[aria-pressed="true"] {

@@ -1,20 +1,29 @@
-import { PersonalLength } from "@/shared/ui/ExamLengthChoices";
+import { PersonalLength, WordChoices } from "@/shared/ui/ExamLengthChoices";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
-  Button, Dialog, DialogAction, DialogBar, DialogBody, DialogCancel, DialogClose,
+  Dialog, DialogAction, DialogBar, DialogBody, DialogCancel, DialogClose,
   DialogFooter, DialogTitle,
 } from "@/shared/ui/kit";
 import styles from "./PrepareOverview.module.scss";
 
+type Timing = "sync" | "async";
+
 interface TimingChangeProps {
   flexible: boolean;
+  /** Students can already see the exam, so a switch is confirmed first; a draft switches at once. */
+  confirm: boolean;
+  /** The time each student gets when a draft turns flexible; the teacher changes it right below. */
+  defaultMinutes: number;
   endInput: string;
   busy: boolean;
+  /** A student has started, so the timing can no longer change. */
+  disabled?: boolean;
   onChange: (minutes: number | null) => Promise<string | null>;
 }
 
-export function TimingChange({ flexible, endInput, busy, onChange }: TimingChangeProps) {
+/** Fixed or flexible timing, picked in place like any other setting of the exam. */
+export function TimingChange({ flexible, confirm, defaultMinutes, endInput, busy, disabled, onChange }: TimingChangeProps) {
   const { t } = useTranslation("contest");
   const { t: common } = useTranslation("common");
   const [failure, setFailure] = useState<string | null>(null);
@@ -28,10 +37,22 @@ export function TimingChange({ flexible, endInput, busy, onChange }: TimingChang
   const close = () => {
     if (!busy) setOpen(false);
   };
+  const pick = (next: Timing) => {
+    setFailure(null);
+    if (!confirm) {
+      void onChange(next === "async" ? defaultMinutes : null).then(setFailure);
+      return;
+    }
+    setMinutes(defaultMinutes);
+    setOpen(true);
+  };
 
   return (
     <>
-      <Button size="sm" disabled={busy} onClick={() => { setFailure(null); setMinutes(null); setOpen(true); }}>{title}</Button>
+      <WordChoices<Timing> label={t("individual.timing", "計時方式")} value={flexible ? "async" : "sync"}
+        disabled={busy || disabled} onPick={pick}
+        options={[{ value: "sync", label: t("createModal.sync", "固定時段") }, { value: "async", label: t("createModal.async", "彈性時段") }]} />
+      {failure && !open && <p role="alert" className={styles.hint}>{failure}</p>}
       <Dialog open={open} onClose={close} size="sm">
         <DialogBar>
           <DialogTitle>{title}</DialogTitle>

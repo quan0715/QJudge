@@ -4,6 +4,18 @@ import styles from "./ExamLengthChoices.module.scss";
 
 export const PRESET_LENGTHS = [30, 60, 90, 120, 180] as const;
 
+/** A setting with a few short values, as a line of words; the picked one is underlined. Picking the current value does nothing. */
+export function WordChoices<T extends string | number>({ label, options, value, disabled, onPick }: {
+  label: string; options: readonly { value: T; label: string }[]; value: T | null; disabled?: boolean; onPick(value: T): void;
+}) {
+  return <div role="group" aria-label={label} className={styles.lengths}>
+    {options.map((option) => <button key={option.value} type="button" className={styles.choice} disabled={disabled}
+      aria-pressed={option.value === value} onClick={() => { if (option.value !== value) onPick(option.value); }}>
+      {option.label}
+    </button>)}
+  </div>;
+}
+
 /** The same duration choices for a shared sitting and a personal time limit. */
 export function LengthChoices({ label, value, custom, format, onPick, onCustom }: {
   label: string; value: number | null; custom: boolean; format(minutes: number): ReactNode;

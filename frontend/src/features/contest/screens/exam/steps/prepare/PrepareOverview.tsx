@@ -29,8 +29,9 @@ import {
 } from "./prepareModel";
 import { PublishCelebration } from "./PublishCelebration";
 import { TimingChange } from "./TimingChange";
-import { ScheduleEditor } from "./ScheduleEditor";
+import { FLEXIBLE_WINDOW_MINUTES, ScheduleEditor } from "./ScheduleEditor";
 import { ScheduleSummary } from "./ScheduleSummary";
+import { momentText } from "./DayLabel";
 import { StageLine } from "./StageLine";
 import type { PrepareSettings } from "./usePrepareSettings";
 import styles from "./PrepareOverview.module.scss";
@@ -107,21 +108,16 @@ export function PrepareOverview({ contest, paper, now, settings, tab, onTab }: P
   const minutes = computeExamDurationMinutes(draft.startTime, draft.endTime);
   const duration = draft.individualDurationMinutes;
   const locked = duration && contest.status === "published" && now >= Date.parse(contest.startTime);
-  const formatMoment = (time: string) => new Date(time).toLocaleString(i18n.language, {
-    month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
-  });
-  const timingSummary = duration && (
-    <p>{t("individual.duration", "每人 {{minutes}} 分鐘", { minutes: duration })}
-      {draft.endTime && t("individual.horizon", " · 最晚收卷 {{time}}", {
-        time: new Date(shiftMinutes(draft.endTime, duration)).toLocaleString(i18n.language, { dateStyle: "short", timeStyle: "short" }),
-      })}
-    </p>
-  );
-  const windowSummary = duration ? <div>
-    <p>{t("individual.opens", "開放時間")} {settings.startInput.replace("T", " ") || "—"}</p>
-    <p>{t("individual.latest", "截止時間")} {settings.endInput.replace("T", " ") || "—"}</p>
-    {timingSummary}
-  </div> : <ScheduleSummary startTime={draft.startTime} endTime={draft.endTime} endsInPast={readiness.endsInPast} />;
+  const formatMoment = (time: string) => momentText(time, i18n.language);
+  const timingSummary = duration
+    ? t("individual.duration", "每人 {{minutes}} 分鐘", { minutes: duration })
+      + (draft.endTime ? t("individual.horizon", " · 最晚收卷 {{time}}", { time: formatMoment(shiftMinutes(draft.endTime, duration)) }) : "")
+    : "";
+  const windowSummary = <ScheduleSummary startTime={draft.startTime} endTime={draft.endTime} endsInPast={readiness.endsInPast}
+    captions={duration
+      ? { start: t("individual.opens", "開放時間"), end: t("individual.latest", "截止時間") }
+      : { start: t("examWorkspace.publish.startAt", "開始時間"), end: t("examWorkspace.publish.endAt", "結束時間") }}
+    meta={timingSummary || undefined} />;
   const typeLabel = t("examWorkspace.types." + contest.contestType, isPaper ? "一般測驗" : "程式考試");
   const paperSummary = <PaperSummary count={count} totalScore={breakdown?.totalScore ?? 0} fixes={fixes} typeLabel={typeLabel} />;
 
@@ -139,17 +135,31 @@ export function PrepareOverview({ contest, paper, now, settings, tab, onTab }: P
     intro: path("part.intro", "名稱與說明"),
     paper: isPaper ? path("paperTitle", "試卷") : path("problemsTitle", "題目"),
     schedule: duration ? t("createModal.async", "彈性時段") : t("createModal.sync", "固定時段"),
+    timing: t("createModal.timingStep", "考試時間"),
     venue: path("part.venue", "考場"),
   };
+  /*
+   * A draft that turns flexible opens for a week, since a window as long as the sitting gives students no choice of when;
+   * one that turns fixed ends a sitting's length after its start. A published exam keeps its window and only confirms.
+   */
+  const switchTiming = (next: number | null) => {
+    if (contest.status !== "draft" || !draft.startTime) return settings.changeTiming(next);
+    const span = next ? FLEXIBLE_WINDOW_MINUTES : duration ?? 60;
+    return settings.changeTiming(next, { startTime: draft.startTime, endTime: shiftMinutes(draft.startTime, span) });
+  };
+  const timingChoice = !isPaper && !settings.conflict && (contest.permissions?.canChangeTiming || contest.permissions?.canEditContest);
 
   return (
     <div className={styles.page}>
       <Tabs label={path("tab.label", "準備")} tabs={tabs} current={tab} onSelect={onTab}>
         {tab === "settings" && <>
           <PreparePart title={titles.intro}><IntroEditor draft={draft} settings={settings} /></PreparePart>
-          <PreparePart title={titles.schedule} action={!isPaper && contest.permissions?.canChangeTiming && !settings.conflict && (
-            <TimingChange flexible={!!duration} endInput={settings.endInput} busy={settings.busy} onChange={settings.changeTiming} />
-          )}>
+          <PreparePart title={titles.timing}>
+            {timingChoice && (
+              <TimingChange flexible={!!duration} confirm={contest.status !== "draft"} endInput={settings.endInput}
+                defaultMinutes={minutes !== null && minutes > 0 && minutes <= 180 ? minutes : 60}
+                busy={settings.busy} disabled={!contest.permissions?.canChangeTiming} onChange={switchTiming} />
+            )}
             {settings.conflict && (
               <div role="alert">
                 <p>{t("individual.conflict", "時段已由其他人修改。請載入最新設定後重新確認。")}</p>
@@ -163,6 +173,7 @@ export function PrepareOverview({ contest, paper, now, settings, tab, onTab }: P
             )}
             {locked ? windowSummary : <>
               <ScheduleEditor individual={!!duration} startInput={settings.startInput} endInput={settings.endInput} invalid={minutes !== null && minutes <= 0}
+                personalMinutes={duration} checkPast={contest.status === "draft"}
                 onWindow={(start, end) => void settings.changeWindow(start, end)} />
               {duration && <p className={styles.hint}>{t("individual.windowHint", "學生可在開放期間內自行開始考試。只要在截止前開始，即可享有完整的作答時間。")}</p>}
             </>}
