@@ -113,6 +113,6 @@ test.describe("Classroom join via pending actions", () => {
 
     const banner = page.getByRole("status").filter({ hasText: /邀請連結|Invitation Link/i });
     await expect(banner).toBeVisible({ timeout: 10000 });
-    await expect(banner).toContainText(/請先登入或註冊|Please log in or register first/i);
+    await expect(banner).toContainText(/登入或註冊後，系統會自動接受邀請。|Please log in or register first[.] The invitation action will complete automatically afterwards[.]/i);
   });
 });
