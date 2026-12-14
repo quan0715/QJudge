@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
-import { Button, InlineNotification } from "@carbon/react";
+import { Button } from "@carbon/react";
+import { Notice } from "@/shared/ui/kit";
 import { ArrowRight } from "@carbon/icons-react";
 import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -72,7 +73,7 @@ export default function ExamWelcomeScreen({ preview = false }: { preview?: boole
           <ExamStepTitle title={t("precheck.welcome")} />
           <p>{contest.name}</p>
           <ExamPreferences inline />
-          {error && <InlineNotification kind="error" title={error} hideCloseButton />}
+          {error && <Notice tone="danger" title={error} />}
           <Button renderIcon={ArrowRight} disabled={busy} onClick={() => contest.cheatDetectionEnabled ? void begin() : setShowTour(true)}>
             {t(contest.cheatDetectionEnabled ? "precheck.prepare" : "precheck.begin")}
           </Button>

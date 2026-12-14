@@ -2,7 +2,8 @@ import { QuestionType, useQuestionTypeLabel } from "@/shared/ui/questionType";
 import { useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { Accordion, AccordionItem, Button, Modal, Tag } from "@carbon/react";
+import { Accordion, AccordionItem, Button, Modal } from "@carbon/react";
+import { Tag } from "@/shared/ui/kit";
 import {
   View,
   Edit,
@@ -159,7 +160,7 @@ const QuestionActionsPanel = ({
           <div style={{ display: "flex", flexDirection: "column", gap: "0.25rem" }}>
             {usages.map((u) => (
               <ActionRow key={u.contestId} label={u.contestName}>
-                <Tag type="cool-gray" size="sm" renderIcon={ListBoxes}>
+                <Tag icon={<ListBoxes size={14} aria-hidden />}>
                   {u.contestId.slice(0, 8)}
                 </Tag>
               </ActionRow>

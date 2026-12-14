@@ -16,7 +16,7 @@ const sessionDates = {
 };
 
 const meta: Meta<typeof MessageList> = {
-  title: "features/chatbot/chat-ui/MessageList",
+  title: "Copilot/Chat/MessageList",
   component: MessageList,
   parameters: {
     docs: {

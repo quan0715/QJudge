@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Button, Form, InlineNotification, PasswordInput } from "@carbon/react";
+import { Button, Form, PasswordInput } from "@carbon/react";
+import { Notice } from "@/shared/ui/kit";
 import { Link, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../contexts/AuthContext";
@@ -47,7 +48,7 @@ const ResetPasswordForm = ({ uid, token }: { uid: string; token: string }) => {
   };
 
   return <>
-    {done ? <InlineNotification kind="success" title={t("auth.passwordReset.completed")} subtitle={t("auth.passwordReset.loginAgain")} hideCloseButton /> : !validToken ?
+    {done ? <Notice tone="success" title={t("auth.passwordReset.completed")} description={t("auth.passwordReset.loginAgain")} /> : !validToken ?
       <p className="auth-error" role="alert">{t("auth.passwordReset.invalidLink")}</p> :
       <Form className="auth-form" onSubmit={submit}>
         <PasswordInput id="reset-password" labelText={t("auth.passwordReset.password")} autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} required maxLength={128} />

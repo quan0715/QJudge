@@ -1,6 +1,7 @@
 import { useQuestionTypeLabel, type QuestionKind } from "@/shared/ui/questionType";
 import { useEffect, useMemo, useState } from "react";
-import { Button, Loading, Modal, Tag } from "@carbon/react";
+import { Button, Modal } from "@carbon/react";
+import { Spinner, Tag } from "@/shared/ui/kit";
 import { useTranslation } from "react-i18next";
 import { useToast } from "@/shared/contexts";
 import type { BankCategory, QuestionInboxItem } from "@/core/entities/question-bank.entity";
@@ -138,10 +139,7 @@ export const ImportInboxModal = ({
       size="md"
     >
       {loading ? (
-        <Loading
-          withOverlay={false}
-          description={t("message.loading", "載入草稿")}
-        />
+        <Spinner label={t("message.loading", "載入草稿")} size="lg" />
       ) : items.length === 0 ? (
         <p className={styles.emptyText}>
           {t("questionBank.inbox.empty", "目前沒有可收編的題目。")}
@@ -206,10 +204,10 @@ export const ImportInboxModal = ({
                     <h4 className={styles.inboxCardTitle}>{item.title}</h4>
                     <div className={styles.inboxCardMeta}>
                       {item.contestName && (
-                        <Tag size="sm" type="cool-gray">{item.contestName}</Tag>
+                        <Tag>{item.contestName}</Tag>
                       )}
                       {item.score != null && (
-                        <Tag size="sm" type="gray">{item.score} pt</Tag>
+                        <Tag>{item.score} pt</Tag>
                       )}
                     </div>
                   </div>

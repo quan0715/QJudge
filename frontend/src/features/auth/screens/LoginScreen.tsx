@@ -1,12 +1,7 @@
 import { AuthOptionsError } from "@/features/auth/components/AuthOptionsError";
 import { useState } from "react";
-import {
-  TextInput,
-  PasswordInput,
-  Button,
-  Form,
-  InlineLoading,
-} from "@carbon/react";
+import { TextInput, PasswordInput, Button, Form } from "@carbon/react";
+import { Spinner } from "@/shared/ui/kit";
 import { ArrowRight, Education } from "@carbon/icons-react";
 import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -175,7 +170,7 @@ const LoginPage = () => {
 
             <div className="auth-actions auth-actions--desktop-submit">
               {loading ? (
-                <InlineLoading description={t("auth.login.loading", "登入中...")} />
+                <Spinner label={t("auth.login.loading", "登入中...")} />
               ) : (
                 <Button
                   kind="primary"

@@ -1,4 +1,4 @@
-import { InlineNotification } from "@carbon/react";
+import { Notice } from "@/shared/ui/kit";
 import { useTranslation } from "react-i18next";
 
 import type { AttendancePhotoRequirement } from "../lib/photoRequirements";
@@ -32,12 +32,10 @@ export function ConfirmContent({
         </h1>
         <p>{t("attendance.confirm.description", "確認資訊與照片清楚後即可上傳。")}</p>
         {uploadError ? (
-          <InlineNotification
-            kind="error"
+          <Notice
+            tone="danger"
             title={t("attendance.confirm.uploadFailed", "上傳失敗")}
-            subtitle={uploadError}
-            lowContrast
-            hideCloseButton
+            description={uploadError}
             className={styles.notification}
           />
         ) : null}

@@ -18,8 +18,12 @@ The kit in `frontend/src/shared/ui/kit` is the component layer for Edu screens. 
 | Neutral label | `Tag` (not for state) |
 | Large figures and grades | `Numeral` (`ink` only for the published grade) |
 | Exam lifecycle steps | `LifecycleStep` |
+| Single choice | `RadioGroup` for visible options, `Select` for a native menu |
+| Multiple choices | `Choice` with `type="checkbox"` |
 | Toggle | `Switch` |
-| Loading | `SkeletonBlock`, `SkeletonLine` |
+| Initial content | `SkeletonBlock`, `SkeletonLine` |
+| Pending operation | `Spinner` with a localized label |
+| Contextual feedback | `Notice` with a title and optional details |
 
 Question types use `@/shared/ui/questionType`; entity icons use `@/shared/ui/avatar`.
 

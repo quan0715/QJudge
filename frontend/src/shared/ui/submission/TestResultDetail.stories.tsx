@@ -96,7 +96,7 @@ const mockResults: Record<string, TestResult> = {
 };
 
 const meta: Meta<typeof TestResultDetail> = {
-  title: "shared/ui/submission/TestResultDetail",
+  title: "Shared/UI/Submission/TestResultDetail",
   component: TestResultDetail,
   args: {
     result: mockResults.passed,

@@ -19,8 +19,6 @@ export type { UseCopilotSessionLocationResult } from "./hooks/useCopilotSessionL
 export { DefaultCopilotTranslations } from "./translations/defaultCopilotTranslations";
 export * from "./ui/CopilotApprovalCard";
 export * from "./ui/CopilotComposer";
-export * from "./ui/CopilotEmbedShell";
-export * from "./ui/CopilotFullPageShell";
 export * from "./ui/CopilotHeader";
 export * from "./ui/CopilotHistoryPanel";
 export * from "./ui/CopilotMessageList";

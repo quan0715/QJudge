@@ -1,21 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
-import {
-  TextInput,
-  Select,
-  SelectItem,
-  NumberInput,
-  FilterableMultiSelect,
-  Stack,
-  DismissibleTag,
-  Button,
-  ComposedModal,
-  ModalHeader,
-  ModalBody,
-  ModalFooter,
-  OverflowMenu,
-  OverflowMenuItem,
-  InlineNotification,
-} from "@carbon/react";
+import { TextInput, NumberInput, FilterableMultiSelect, Stack, Button, ComposedModal, ModalHeader, ModalBody, ModalFooter, OverflowMenu, OverflowMenuItem } from "@carbon/react";
+import { Tag, Notice, Select } from "@/shared/ui/kit";
 import { Add } from "@carbon/icons-react";
 import {
   getTags,
@@ -23,7 +8,7 @@ import {
   updateTag,
   deleteTag,
 } from "@/infrastructure/api/repositories/problem.repository";
-import type { Tag } from "@/core/entities/problem.entity";
+import type { Tag as ProblemTag } from "@/core/entities/problem.entity";
 import { useAuth } from "@/features/auth";
 import { AutoSaveField } from "@/features/problems/components/edit/common";
 import { Section, FieldRow, ActionRow } from "@/shared/layout/SettingsPanel";
@@ -46,20 +31,6 @@ interface BasicInfoSectionProps {
   /** Title and hint are edited on the exam editor's content tab. */
   hideContentFields?: boolean;
 }
-
-// Tag color mapping based on tag properties or index
-const TAG_COLORS: Array<
-  | "red"
-  | "magenta"
-  | "purple"
-  | "blue"
-  | "cyan"
-  | "teal"
-  | "green"
-  | "gray"
-  | "cool-gray"
-  | "warm-gray"
-> = ["blue", "cyan", "teal", "green", "purple", "magenta", "red", "gray"];
 
 // Hex color options for tag creation/editing
 const TAG_HEX_COLORS = [
@@ -84,7 +55,7 @@ const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({ showTags = true, hi
     user?.role === "admin" || user?.role === "teacher" || (user as any)?.is_staff;
 
   // Tags state (loaded from API)
-  const [availableTags, setAvailableTags] = useState<Tag[]>([]);
+  const [availableTags, setAvailableTags] = useState<ProblemTag[]>([]);
   const [tagsLoading, setTagsLoading] = useState(true);
 
   // Track initial load to reset FilterableMultiSelect when data is ready
@@ -94,7 +65,7 @@ const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({ showTags = true, hi
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
-  const [modalTag, setModalTag] = useState<Tag | null>(null);
+  const [modalTag, setModalTag] = useState<ProblemTag | null>(null);
   const [modalName, setModalName] = useState("");
   const [modalColor, setModalColor] = useState("#0f62fe");
   const [modalError, setModalError] = useState("");
@@ -233,31 +204,31 @@ const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({ showTags = true, hi
         </>
       )}
 
-      <ActionRow label="難度">
+      <ActionRow label="難度" description="顯示於題庫與競賽列表中" descriptionId="difficulty-help">
         <div style={{ width: "10rem" }}>
           <AutoSaveField name="difficulty">
             {({ field, error, invalid, onAutoSaveChange, onAutoSaveBlur }) => (
               <Select
                 id="difficulty-select"
-                helperText="顯示於題庫與競賽列表中"
-                labelText="難度"
+                aria-describedby="difficulty-help"
+                label="難度"
                 hideLabel
-                invalid={invalid}
-                invalidText={error}
                 {...field}
-                onChange={(e: React.ChangeEvent<HTMLSelectElement>) => {
-                  field.onChange(e);
-                  onAutoSaveChange(e.target.value);
-                }}
+                error={invalid ? error : undefined}
                 onBlur={() => {
-                  field.onBlur();
-                  onAutoSaveBlur();
+                  field.onBlur()
+                  onAutoSaveBlur()
                 }}
-              >
-                <SelectItem value="easy" text="Easy" />
-                <SelectItem value="medium" text="Medium" />
-                <SelectItem value="hard" text="Hard" />
-              </Select>
+                onChange={(next) => {
+                  field.onChange(next)
+                  onAutoSaveChange(next)
+                }}
+                options={[
+                  { value: "easy", label: "Easy" },
+                  { value: "medium", label: "Medium" },
+                  { value: "hard", label: "Hard" },
+                ]}
+              />
             )}
           </AutoSaveField>
         </div>
@@ -319,9 +290,9 @@ const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({ showTags = true, hi
                       titleText=""
                       placeholder="選擇標籤"
                       items={availableTags}
-                      itemToString={(item: Tag | null) => (item ? item.name : "")}
+                      itemToString={(item: ProblemTag | null) => (item ? item.name : "")}
                       initialSelectedItems={selectedTags}
-                      onChange={({ selectedItems }: { selectedItems: Tag[] }) => {
+                      onChange={({ selectedItems }: { selectedItems: ProblemTag[] }) => {
                         const newValue = selectedItems.map((t) => Number(t.id));
                         field.onChange(newValue);
                         onAutoSaveChange(newValue);
@@ -352,17 +323,13 @@ const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({ showTags = true, hi
               {/* Selected tags with overflow menu */}
               {selectedTags.length > 0 && (
                 <div className={styles.selectedTags}>
-                  {selectedTags.map((tag, idx) =>
+                  {selectedTags.map((tag) =>
                     isTeacherOrAdmin ? (
                       <span
                         key={tag.id}
                         style={{ display: "inline-flex", alignItems: "center" }}
                       >
-                        <DismissibleTag
-                          type={TAG_COLORS[idx % TAG_COLORS.length]}
-                          text={tag.name}
-                          onClose={() => handleRemoveTag(Number(tag.id))}
-                        />
+                        <Tag onDismiss={() => handleRemoveTag(Number(tag.id))} dismissLabel={`移除 ${tag.name}`}>{tag.name}</Tag>
                         <OverflowMenu size="sm" flipped>
                           <OverflowMenuItem
                             itemText="編輯"
@@ -388,12 +355,7 @@ const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({ showTags = true, hi
                         </OverflowMenu>
                       </span>
                     ) : (
-                      <DismissibleTag
-                        key={tag.id}
-                        type={TAG_COLORS[idx % TAG_COLORS.length]}
-                        text={tag.name}
-                        onClose={() => handleRemoveTag(Number(tag.id))}
-                      />
+                      <Tag key={tag.id} onDismiss={() => handleRemoveTag(Number(tag.id))} dismissLabel={`移除 ${tag.name}`}>{tag.name}</Tag>
                     )
                   )}
                 </div>
@@ -409,11 +371,9 @@ const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({ showTags = true, hi
                 <ModalBody>
                   <Stack gap={5}>
                     {modalError && (
-                      <InlineNotification
-                        kind="error"
+                      <Notice
+                        tone="danger"
                         title={modalError}
-                        hideCloseButton
-                        lowContrast
                       />
                     )}
                     <TextInput
@@ -427,16 +387,11 @@ const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({ showTags = true, hi
                     />
                     <Select
                       id="new-tag-color"
-                      labelText="顏色"
+                      label="顏色"
                       value={modalColor}
-                      onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
-                        setModalColor(e.target.value)
-                      }
-                    >
-                      {TAG_HEX_COLORS.map((c) => (
-                        <SelectItem key={c.value} value={c.value} text={c.label} />
-                      ))}
-                    </Select>
+                      onChange={setModalColor}
+                      options={TAG_HEX_COLORS}
+                    />
                   </Stack>
                 </ModalBody>
                 <ModalFooter
@@ -462,11 +417,9 @@ const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({ showTags = true, hi
                 <ModalBody>
                   <Stack gap={5}>
                     {modalError && (
-                      <InlineNotification
-                        kind="error"
+                      <Notice
+                        tone="danger"
                         title={modalError}
-                        hideCloseButton
-                        lowContrast
                       />
                     )}
                     <TextInput
@@ -479,16 +432,11 @@ const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({ showTags = true, hi
                     />
                     <Select
                       id="edit-tag-color"
-                      labelText="顏色"
+                      label="顏色"
                       value={modalColor}
-                      onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
-                        setModalColor(e.target.value)
-                      }
-                    >
-                      {TAG_HEX_COLORS.map((c) => (
-                        <SelectItem key={c.value} value={c.value} text={c.label} />
-                      ))}
-                    </Select>
+                      onChange={setModalColor}
+                      options={TAG_HEX_COLORS}
+                    />
                   </Stack>
                 </ModalBody>
                 <ModalFooter
@@ -512,11 +460,9 @@ const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({ showTags = true, hi
                 <ModalHeader title="確認刪除標籤" />
                 <ModalBody>
                   {modalError && (
-                    <InlineNotification
-                      kind="error"
+                    <Notice
+                      tone="danger"
                       title={modalError}
-                      hideCloseButton
-                      lowContrast
                     />
                   )}
                   <p>

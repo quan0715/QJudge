@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { QJudgeEditor } from "./QJudgeEditor";
 
 const meta: Meta<typeof QJudgeEditor> = {
-    title: "shared/ui/editor/QJudgeEditor",
+    title: "Shared/UI/Editor/QJudgeEditor",
     component: QJudgeEditor,
     
     args: {

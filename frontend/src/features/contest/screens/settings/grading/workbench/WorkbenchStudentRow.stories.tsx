@@ -17,7 +17,7 @@ const answer: GradingAnswerRow = {
 };
 
 const meta = {
-  title: "features/contest/grading/WorkbenchStudentRow",
+  title: "Contest/Grading/WorkbenchStudentRow",
   component: WorkbenchStudentRow,
   args: {
     row: {

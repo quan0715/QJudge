@@ -1,4 +1,4 @@
-import { InlineNotification } from "@carbon/react";
+import { Notice } from "@/shared/ui/kit";
 import { useTranslation } from "react-i18next";
 import { usePendingActions } from "./usePendingActions";
 
@@ -14,12 +14,10 @@ export const PendingActionBanner = () => {
   if (!activeBanner) return null;
 
   return (
-    <InlineNotification
-      kind="info"
+    <Notice
+      tone="accent"
       title={t(activeBanner.titleKey)}
-      subtitle={t(activeBanner.subtitleKey)}
-      lowContrast
-      hideCloseButton
+      description={t(activeBanner.subtitleKey)}
     />
   );
 };

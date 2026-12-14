@@ -1,7 +1,7 @@
-import { Button, Dialog, DialogBar, DialogBody, DialogClose, DialogTitle } from "@/shared/ui/kit";
+import { Button, Dialog, DialogBar, DialogBody, DialogClose, DialogTitle, Spinner } from "@/shared/ui/kit";
 import { useEffect, useState } from "react";
 import { Outlet, useParams } from "react-router-dom";
-import { InlineLoading } from "@carbon/react";
+
 import { useTranslation } from "react-i18next";
 
 import { EmptyState } from "@/shared/ui/EmptyState";
@@ -128,7 +128,7 @@ const ContestWorkspaceLayout = () => {
   if (contestLoading) {
     return (
       <div style={{ padding: "2rem" }}>
-        <InlineLoading description={tc("message.loading")} />
+        <Spinner label={tc("message.loading")} />
       </div>
     );
   }

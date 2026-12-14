@@ -1,5 +1,6 @@
 import { useState, useCallback } from "react";
-import { Button, InlineNotification, TextArea } from "@carbon/react";
+import { Button, TextArea } from "@carbon/react";
+import { Notice } from "@/shared/ui/kit";
 import { Help } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import type { CopilotQuestionCardProps } from "@copilot";
@@ -89,10 +90,8 @@ export function QuestionCard({
         </div>
 
         {interactionError && (
-          <InlineNotification
-            hideCloseButton
-            kind="error"
-            lowContrast
+          <Notice
+            tone="danger"
             role="alert"
             title={interactionError.message ?? t("ui.interactionError", "無法送出回答，請再試一次")}
           />

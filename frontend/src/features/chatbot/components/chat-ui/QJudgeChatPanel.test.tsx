@@ -482,7 +482,7 @@ describe("QJudgeChatPanel", () => {
     expect(Object.values(qJudgeCopilotSlots).every(Boolean)).toBe(true);
   });
 
-  it("routes both modes through shells without a children bypass", async () => {
+  it("renders both modes through the same panel", async () => {
     const transport = new MemoryCopilotTransport();
     const session = await transport.createSession();
     const { rerender } = renderPanel(
@@ -491,7 +491,7 @@ describe("QJudgeChatPanel", () => {
       <QJudgeChatPanel mode="full" />,
     );
 
-    expect(await screen.findByTestId("copilot-full-page")).toBeInTheDocument();
+    expect(await screen.findByTestId("copilot-panel")).toHaveAttribute("data-copilot-mode", "full");
     expect(screen.getByRole("textbox", { name: /message|輸入/i })).toBeInTheDocument();
 
     rerender(
@@ -508,7 +508,7 @@ describe("QJudgeChatPanel", () => {
       </QJudgeCopilotBoundary>,
     );
 
-    expect(await screen.findByTestId("copilot-embed")).toBeInTheDocument();
+    expect(await screen.findByTestId("copilot-panel")).toHaveAttribute("data-copilot-mode", "sidebar");
     expect(screen.getByRole("textbox", { name: /message|輸入/i })).toBeInTheDocument();
   });
 

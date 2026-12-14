@@ -2,7 +2,8 @@ import { writeClipboardText } from "@/shared/utils/clipboard";
 import MarkdownRenderer from "@/shared/ui/markdown/MarkdownRenderer";
 import type { CodingProblemDetail } from "@/core/entities/problem.entity";
 import { useTranslation } from "react-i18next";
-import { Tag, Tile, IconButton } from "@carbon/react";
+import { Tile, IconButton } from "@carbon/react";
+import { Tag } from "@/shared/ui/kit";
 import { Copy, Checkmark } from "@carbon/icons-react";
 import { useState } from "react";
 import "@/styles/markdown.scss";
@@ -125,7 +126,7 @@ const ProblemPreview = ({
                   <h4 className={styles.keywordLabel}>{t("problem:section.requiredKeywords")}</h4>
                   <div className={styles.keywordTags}>
                     {requiredKeywords.map((kw, index) => (
-                      <Tag key={index} type="green" size="md">
+                      <Tag key={index} tone="success">
                         <code>{kw}</code>
                       </Tag>
                     ))}
@@ -138,7 +139,7 @@ const ProblemPreview = ({
                   <h4 className={styles.keywordLabel}>{t("problem:section.forbiddenKeywords")}</h4>
                   <div className={styles.keywordTags}>
                     {forbiddenKeywords.map((kw, index) => (
-                      <Tag key={index} type="red" size="md">
+                      <Tag key={index} tone="danger">
                         <code>{kw}</code>
                       </Tag>
                     ))}

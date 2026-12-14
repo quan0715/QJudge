@@ -3,7 +3,7 @@ import { KpiCard } from "./KpiCard";
 import { CheckmarkFilled, Trophy } from "@carbon/icons-react";
 
 const meta: Meta<typeof KpiCard> = {
-    title: "shared/ui/dataCard/KpiCard",
+    title: "Shared/UI/Dashboard/KpiCard",
     component: KpiCard,
     
     args: {

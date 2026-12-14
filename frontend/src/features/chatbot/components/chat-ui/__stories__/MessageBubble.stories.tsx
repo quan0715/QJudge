@@ -10,7 +10,7 @@ import {
 } from "./chat-ui.mocks";
 
 const meta: Meta<typeof MessageBubble> = {
-  title: "features/chatbot/chat-ui/MessageBubble",
+  title: "Copilot/Chat/MessageBubble",
   component: MessageBubble,
   parameters: {
     docs: {

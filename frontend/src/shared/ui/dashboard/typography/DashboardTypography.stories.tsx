@@ -1,11 +1,11 @@
-import type { Meta, StoryObj } from "@storybook/react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import {
   PageTitle,
   SectionTitle,
 } from "./index";
 
 const meta: Meta = {
-  title: "Dashboard/Typography",
+  title: "Shared/UI/Dashboard/Typography",
   parameters: { layout: "padded" },
 };
 export default meta;

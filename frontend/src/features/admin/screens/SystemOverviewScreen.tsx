@@ -1,8 +1,8 @@
-import { SkeletonLine } from "@/shared/ui/kit";
+import { SkeletonLine, StatusIndicator, Tag } from "@/shared/ui/kit";
 import type { ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ClickableTile, Tag } from "@carbon/react";
+import { ClickableTile } from "@carbon/react";
 
 import { PageHeader } from "@/shared/layout/PageHeader";
 import { getServiceStatus } from "@/infrastructure/api/repositories/serviceStatus.repository";
@@ -103,13 +103,13 @@ const SystemOverviewScreen = () => {
                 return (
                   <>
                     <div className={styles.tileRow}>
-                      <Tag type={down > 0 ? "red" : containersUnread ? "gray" : "green"}>
+                      <StatusIndicator tone={down > 0 ? "danger" : containersUnread ? "neutral" : "success"}>
                         {down > 0
                           ? t("service.someDown", "{{count}} 項服務異常", { count: down })
                           : containersUnread
                             ? t("service.containersUnread", "探測正常，無法讀取容器狀態")
                             : t("service.allUp", "全部服務正常")}
-                      </Tag>
+                      </StatusIndicator>
                     </div>
                     <p className={styles.tileMeta}>
                       {t("system.overview.services.up", "{{up}} / {{total}} 項正常", {
@@ -137,13 +137,13 @@ const SystemOverviewScreen = () => {
                 return (
                   <>
                     <div className={styles.tileRow}>
-                      <Tag type={problems === 0 ? "green" : "red"}>
+                      <StatusIndicator tone={problems === 0 ? "success" : "danger"}>
                         {problems === 0
                           ? t("system.overview.integrity.allHealthy", "全部正常")
                           : t("system.overview.integrity.problems", "{{count}} 項異常", {
                               count: problems,
                             })}
-                      </Tag>
+                      </StatusIndicator>
                     </div>
                     <p className={styles.tileMeta}>
                       {t("system.overview.integrity.live", "{{count}} 個進行中", {
@@ -194,12 +194,12 @@ const SystemOverviewScreen = () => {
                 const ok = report.entries.filter((entry) => entry.ok).length;
                 return (
                   <div className={styles.tileRow}>
-                    <Tag type={ok === total ? "green" : "red"}>
+                    <StatusIndicator tone={ok === total ? "success" : "danger"}>
                       {t("system.overview.ingress.summary", "{{ok}} / {{total}} 個入口正常", {
                         ok,
                         total,
                       })}
-                    </Tag>
+                    </StatusIndicator>
                   </div>
                 );
               }}
@@ -227,7 +227,7 @@ const SystemOverviewScreen = () => {
                       </p>
                     )}
                     {updateAvailable ? (
-                      <Tag type="blue">{t("system.overview.version.updateAvailable", "有新版")}</Tag>
+                      <Tag>{t("system.overview.version.updateAvailable", "有新版")}</Tag>
                     ) : null}
                   </div>
                 );

@@ -1,10 +1,7 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  Loading,
-  Modal,
-  Tile,
-} from "@carbon/react";
+import { Modal, Tile } from "@carbon/react";
+import { Spinner } from "@/shared/ui/kit";
 import type { ExamQuestionType } from "@/core/entities/contest.entity";
 import type { BankQuestion, QuestionBank } from "@/core/entities/question-bank.entity";
 import { createQuestion } from "@/infrastructure/api/repositories/questionBank.repository";
@@ -111,7 +108,7 @@ const QuestionBankProblemManagementPanel = ({
   if (loading && questions.length === 0) {
     return (
       <div className={styles.loadingWrap}>
-        <Loading withOverlay={false} description={t("message.loading", "載入中")} />
+        <Spinner label={t("message.loading", "載入中")} size="lg" />
       </div>
     );
   }

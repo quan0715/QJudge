@@ -1,8 +1,8 @@
-import { SkeletonLine, SkeletonParagraph } from "@/shared/ui/kit";
+import { SkeletonLine, SkeletonParagraph, Notice } from "@/shared/ui/kit";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Renew } from "@carbon/icons-react";
-import { Button, InlineNotification, Tile } from "@carbon/react";
+import { Button, Tile } from "@carbon/react";
 
 import { PageHeader } from "@/shared/layout/PageHeader";
 import ContainerCard from "@/shared/layout/ContainerCard";
@@ -276,10 +276,8 @@ const SystemVersionScreen = () => {
     switch (phase) {
       case "succeeded":
         return job ? (
-          <InlineNotification
-            kind="success"
-            lowContrast
-            hideCloseButton
+          <Notice
+            tone="success"
             title={t("system.version.succeeded", "已更新到 {{version}}", {
               version: shortVersion(job.target),
             })}
@@ -287,10 +285,8 @@ const SystemVersionScreen = () => {
         ) : null;
       case "failed":
         return (
-          <InlineNotification
-            kind="error"
-            lowContrast
-            hideCloseButton
+          <Notice
+            tone="danger"
             title={
               job?.siteHealthy === true
                 ? currentSha
@@ -300,7 +296,7 @@ const SystemVersionScreen = () => {
                   : t("system.version.failed.healthyUnknown", "更新失敗，網站維持在目前版本正常運作。")
                 : t("system.version.failed.unhealthy", "更新失敗，網站可能異常，請把紀錄交給維護者。")
             }
-            subtitle={
+            description={
               job?.step
                 ? t("system.version.failed.step", "失敗的步驟：{{step}}", {
                     step: t(`system.version.progress.steps.${job.step}`, UPGRADE_STEP_LABELS[job.step]),
@@ -311,10 +307,8 @@ const SystemVersionScreen = () => {
         );
       case "interrupted":
         return (
-          <InlineNotification
-            kind="warning"
-            lowContrast
-            hideCloseButton
+          <Notice
+            tone="warning"
             title={t(
               "system.version.interrupted",
               "上次更新在進行中被中斷，網站狀態以目前版本為準。",
@@ -323,10 +317,8 @@ const SystemVersionScreen = () => {
         );
       case "external":
         return (
-          <InlineNotification
-            kind="info"
-            lowContrast
-            hideCloseButton
+          <Notice
+            tone="accent"
             title={t("system.version.external", "另一個更新正在進行（由終端機或 CD 觸發）")}
           />
         );
@@ -358,37 +350,29 @@ const SystemVersionScreen = () => {
 
         <div className={styles.versionNotices}>
           {error ? (
-            <InlineNotification
-              kind="error"
-              lowContrast
-              hideCloseButton
+            <Notice
+              tone="danger"
               title={t("system.version.loadFailed", "無法讀取系統版本")}
-              subtitle={error}
+              description={error}
             />
           ) : null}
           {renderPhaseNotice()}
           {staleNotice && (canCheck || canRetry) ? (
-            <InlineNotification
-              kind="info"
-              lowContrast
-              hideCloseButton
+            <Notice
+              tone="accent"
               title={t("system.version.notLatest", "{{branch}} 已有更新的版本，請確認後再更新", { branch })}
             />
           ) : null}
           {checkError && (canCheck || canRetry) ? (
-            <InlineNotification
-              kind="error"
-              lowContrast
-              hideCloseButton
+            <Notice
+              tone="danger"
               title={t("system.version.checkFailed", "無法檢查新版")}
-              subtitle={checkError}
+              description={checkError}
             />
           ) : null}
           {upToDate && !checkError && canRetry ? (
-            <InlineNotification
-              kind="info"
-              lowContrast
-              hideCloseButton
+            <Notice
+              tone="accent"
               title={t("system.version.upToDate", "已是最新版本")}
             />
           ) : null}

@@ -37,7 +37,7 @@ function Overview({ emphasis }: { emphasis: "primary" | "neutral" }) {
 }
 
 const meta = {
-  title: "Contest/PrepareOverview",
+  title: "Contest/Exam/PrepareOverview",
   component: Overview,
   parameters: { layout: "fullscreen" },
   argTypes: { emphasis: { control: "radio", options: ["neutral", "primary"] } },

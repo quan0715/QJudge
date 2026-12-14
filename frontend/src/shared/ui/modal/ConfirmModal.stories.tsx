@@ -36,7 +36,7 @@ const ConfirmModalDemo = ({
 };
 
 const meta: Meta<typeof ConfirmModal> = {
-    title: "shared/ui/modal/ConfirmModal",
+    title: "Shared/UI/Modal/ConfirmModal",
     component: ConfirmModal,
     
     args: {

@@ -1,10 +1,11 @@
 import { useState } from "react";
-import type { Meta, StoryObj } from "@storybook/react";
-import { Dropdown, Checkbox } from "@carbon/react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { Dropdown } from "@carbon/react";
+import { Choice } from "@/shared/ui/kit";
 import { FilterPopover } from "./FilterPopover";
 
 const meta: Meta = {
-  title: "Shared/FilterPopover",
+  title: "Shared/UI/FilterPopover",
   parameters: { layout: "centered" },
 };
 
@@ -42,12 +43,14 @@ const FilterDemo = () => {
             if (selectedItem) setStatus(selectedItem.id);
           }}
         />
-        <Checkbox
+        <Choice
+          type="checkbox"
           id="only-mine"
-          labelText="只顯示我的"
           checked={onlyMine}
-          onChange={(_, { checked }) => setOnlyMine(checked)}
-        />
+          onChange={(event) => setOnlyMine(event.target.checked)}
+        >
+          只顯示我的
+        </Choice>
       </FilterPopover>
     </div>
   );

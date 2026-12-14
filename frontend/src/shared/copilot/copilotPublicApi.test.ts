@@ -13,8 +13,6 @@ describe("Copilot public API", () => {
       "useCopilotModels",
       "useCopilotScroll",
       "useCopilotSessionLocation",
-      "CopilotFullPageShell",
-      "CopilotEmbedShell",
     ]) {
       expect(copilot).toHaveProperty(name);
     }

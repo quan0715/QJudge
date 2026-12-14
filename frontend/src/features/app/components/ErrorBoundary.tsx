@@ -1,6 +1,7 @@
 import { Component } from "react";
 import type { ErrorInfo, ReactNode } from "react";
-import { Button, InlineNotification, Theme } from "@carbon/react";
+import { Button, Theme } from "@carbon/react";
+import { Notice } from "@/shared/ui/kit";
 import { Renew, Home, Warning } from "@carbon/icons-react";
 
 export interface ErrorBoundaryProps {
@@ -111,11 +112,10 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, State> {
                 很抱歉，應用程式遇到了意外錯誤。請嘗試重新整理頁面或返回首頁。
               </p>
 
-              <InlineNotification
-                kind="error"
+              <Notice
+                tone="danger"
                 title="錯誤詳情"
-                subtitle={this.state.error?.message || "未知錯誤"}
-                hideCloseButton
+                description={this.state.error?.message || "未知錯誤"}
                 style={{ marginBottom: "1.5rem", textAlign: "left" }}
               />
 

@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { NotFound } from "./NotFound";
 
 const meta: Meta<typeof NotFound> = {
-    title: "shared/ui/app/NotFound",
+    title: "App/Errors/NotFound",
     component: NotFound,
     
     args: {

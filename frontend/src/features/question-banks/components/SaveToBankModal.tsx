@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Loading, Modal, Select, SelectItem, Stack } from "@carbon/react";
+import { Modal, Stack } from "@carbon/react";
+import { Spinner, Select } from "@/shared/ui/kit";
 import { useTranslation } from "react-i18next";
 import { useToast } from "@/shared/contexts";
 import type { QuestionBank, QuestionInboxSourceType } from "@/core/entities/question-bank.entity";
@@ -94,27 +95,21 @@ export const SaveToBankModal = ({
       size="sm"
     >
       {loading ? (
-        <Loading
-          withOverlay={false}
-          description={t("message.loading", "載入題庫")}
-        />
+        <Spinner label={t("message.loading", "載入題庫")} size="lg" />
       ) : (
         <Stack gap={4}>
           <p>{t("questionBank.saveToBank.desc", "將「{{title}}」收錄到題庫：").replace("{{title}}", sourceTitle)}</p>
           <Select
             id="save-to-bank-target"
-            labelText={t("questionBank.selectTargetBank", "選擇目標題庫")}
+            label={t("questionBank.selectTargetBank", "選擇目標題庫")}
             value={targetBankId}
-            onChange={(e) => setTargetBankId(e.currentTarget.value)}
-          >
-            {banks.length === 0 ? (
-              <SelectItem value="" text={t("questionBank.noBank", "尚無題庫")} />
-            ) : (
-              banks.map((b) => (
-                <SelectItem key={b.id} value={b.id} text={b.name} />
-              ))
-            )}
-          </Select>
+            onChange={setTargetBankId}
+            options={
+              banks.length
+                ? banks.map(({ id, name }) => ({ value: id, label: name }))
+                : [{ value: "", label: t("questionBank.noBank", "尚無題庫") }]
+            }
+          />
         </Stack>
       )}
     </Modal>

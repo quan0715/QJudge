@@ -11,7 +11,7 @@ import {
   WarningAltFilled,
 } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
-import { Button, TextArea, Callout, DismissibleTag } from "@carbon/react";
+import { Button, TextArea, Callout } from "@carbon/react";
 import type {
   CopilotMessage,
   CopilotModel,
@@ -202,27 +202,14 @@ export function ComposerBar({
 
       {pageContextLabel && onDismissPageContext && (
         <div className={styles.pageContextRow}>
-          {flush ? (
-            <Tag
-              icon={<Location size={14} aria-hidden="true" />}
-              title={pageContextLabel}
-              onDismiss={disabled ? undefined : onDismissPageContext}
-              dismissLabel={t("ui.pageContextDismiss", "不附帶目前頁面")}
-            >
-              {pageContextLabel}
-            </Tag>
-          ) : (
-          <DismissibleTag
-            size="sm"
-            type="cool-gray"
-            renderIcon={Location}
-            text={pageContextLabel}
-            title={t("ui.pageContextDismiss", "不附帶目前頁面")}
-            dismissTooltipLabel={t("ui.pageContextDismiss", "不附帶目前頁面")}
-            onClose={onDismissPageContext}
-            disabled={disabled}
-          />
-          )}
+          <Tag
+            icon={<Location size={14} aria-hidden="true" />}
+            title={pageContextLabel}
+            onDismiss={disabled ? undefined : onDismissPageContext}
+            dismissLabel={t("ui.pageContextDismiss", "不附帶目前頁面")}
+          >
+            {pageContextLabel}
+          </Tag>
         </div>
       )}
 

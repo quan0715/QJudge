@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { Dropdown, InlineNotification, RadioButton, RadioButtonGroup } from "@carbon/react";
-import { Dialog, DialogAction, DialogBar, DialogBody, DialogCancel, DialogClose, DialogFooter, DialogTitle } from "@/shared/ui/kit";
+import { Dropdown } from "@carbon/react";
+import { Dialog, DialogAction, DialogBar, DialogBody, DialogCancel, DialogClose, DialogFooter, DialogTitle, Notice, RadioGroup } from "@/shared/ui/kit";
 import { useCopilotModels, type CopilotModel } from "@copilot";
 import { useTranslation } from "react-i18next";
 import styles from "./GradingWorkbench.module.scss";
@@ -90,54 +90,72 @@ export function WorkbenchAiModal({
         )}
         {question && (
           <>
-            <RadioButtonGroup
-              legendText={t("workbench.mode", "方式")}
+            <RadioGroup<AiMode>
               name="workbench-ai-mode"
-              orientation="vertical"
-              valueSelected={mode}
-              onChange={(value) => setMode(value as AiMode)}
-            >
-              <RadioButton id="workbench-ai-grade" value="grade" labelText={t("workbench.modeGrade", "批改：直接寫入成績")} />
-              {suggestAvailable ? (
-                <RadioButton
-                  id="workbench-ai-suggest"
-                  value="suggest"
-                  labelText={t("workbench.modeSuggest", "建議：審查採用後才寫入")}
-                />
-              ) : null}
-            </RadioButtonGroup>
-            <RadioButtonGroup
-              legendText={t("workbench.range", "範圍")}
+              label={t("workbench.mode", "方式")}
+              value={mode}
+              onChange={setMode}
+              options={[
+                {
+                  id: "workbench-ai-grade",
+                  value: "grade",
+                  label: t("workbench.modeGrade", "批改：直接寫入成績"),
+                },
+                ...(suggestAvailable
+                  ? [
+                      {
+                        id: "workbench-ai-suggest",
+                        value: "suggest" as const,
+                        label: t("workbench.modeSuggest", "建議：審查採用後才寫入"),
+                      },
+                    ]
+                  : []),
+              ]}
+            />
+            <RadioGroup<AiRange>
               name="workbench-ai-range"
-              orientation="vertical"
-              valueSelected={range}
-              onChange={(value) => setRange(value as AiRange)}
-            >
-              <RadioButton
-                id="workbench-ai-ungraded"
-                value="ungraded"
-                disabled={ungradedCount === 0}
-                labelText={t("workbench.rangeUngraded", "只批未評分的 {{count}} 份", { count: ungradedCount })}
-              />
-              <RadioButton
-                id="workbench-ai-all"
-                value="all"
-                labelText={t("workbench.rangeAll", "全部重改 {{count}} 份，人工調整的不動", { count: regradeCount })}
-              />
-            </RadioButtonGroup>
+              label={t("workbench.range", "範圍")}
+              value={range}
+              onChange={setRange}
+              options={[
+                {
+                  id: "workbench-ai-ungraded",
+                  value: "ungraded",
+                  label: t("workbench.rangeUngraded", "只批未評分的 {{count}} 份", {
+                    count: ungradedCount,
+                  }),
+                  disabled: ungradedCount === 0,
+                },
+                {
+                  id: "workbench-ai-all",
+                  value: "all",
+                  label: t("workbench.rangeAll", "全部重改 {{count}} 份，人工調整的不動", {
+                    count: regradeCount,
+                  }),
+                },
+              ]}
+            />
           </>
         )}
         {sessionChoice && (
-          <RadioButtonGroup
-            legendText={t("workbench.session", "Session")}
+          <RadioGroup
             name="workbench-ai-session"
-            orientation="vertical"
-            valueSelected={newSession ? "new" : "reuse"}
+            label={t("workbench.session", "Session")}
+            value={newSession ? "new" : "reuse"}
             onChange={(value) => setNewSession(value === "new")}
-          >
-            <RadioButton id="workbench-ai-session-reuse" value="reuse" labelText={t("workbench.sessionReuse", "沿用目前的批改 session")} />
-            <RadioButton id="workbench-ai-session-new" value="new" labelText={t("workbench.sessionNew", "開新的 session")} />
-          </RadioButtonGroup>
+            options={[
+              {
+                id: "workbench-ai-session-reuse",
+                value: "reuse",
+                label: t("workbench.sessionReuse", "沿用目前的批改 session"),
+              },
+              {
+                id: "workbench-ai-session-new",
+                value: "new",
+                label: t("workbench.sessionNew", "開新的 session"),
+              },
+            ]}
+          />
         )}
         {models.length > 0 && (
           <Dropdown<CopilotModel>
@@ -150,7 +168,7 @@ export function WorkbenchAiModal({
             onChange={({ selectedItem }) => setModelId(selectedItem?.id ?? null)}
           />
         )}
-        {error && <InlineNotification kind="error" lowContrast hideCloseButton title={error} />}
+        {error && <Notice tone="danger" title={error} />}
       </DialogBody>
       <DialogFooter>
         <DialogCancel onClick={onClose}>{t("workbench.cancel", "取消")}</DialogCancel>

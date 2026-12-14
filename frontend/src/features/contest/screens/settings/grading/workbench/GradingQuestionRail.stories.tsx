@@ -11,7 +11,7 @@ const units: GradingRailUnit[] = Array.from({ length: 14 }, (_, index) => ({
 }));
 
 const meta = {
-  title: "features/contest/grading/GradingQuestionRail",
+  title: "Contest/Grading/GradingQuestionRail",
   component: GradingQuestionRail,
   args: { title: "批改列表", units, activeId: "u3", disabled: false, onSelect: () => {} },
   decorators: [(Story, { parameters }) => (

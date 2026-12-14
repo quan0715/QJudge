@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "@storybook/react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import "@/i18n";
 import type { ContestParticipant } from "@/core/entities/contest.entity";
@@ -89,7 +89,7 @@ function GridDemo({ count, waiting = [], flagged = [] }: { count: number; waitin
 }
 
 const meta: Meta = {
-  title: "Contest/Proctor/LiveWorkbench",
+  title: "Contest/Exam/LiveWorkbench",
   parameters: { layout: "fullscreen" },
 };
 export default meta;

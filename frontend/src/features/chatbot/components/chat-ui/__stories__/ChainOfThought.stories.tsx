@@ -3,7 +3,7 @@ import { ChainOfThought } from "../ChainOfThought";
 import { mockToolSteps } from "./chat-ui.mocks";
 
 const meta: Meta<typeof ChainOfThought> = {
-  title: "features/chatbot/chat-ui/ChainOfThought",
+  title: "Copilot/Chat/ChainOfThought",
   component: ChainOfThought,
   parameters: {
     docs: {

@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Tabs } from "@/shared/ui/kit";
-import { CodeSnippet, InlineNotification } from "@carbon/react";
+import { Tabs, Notice } from "@/shared/ui/kit";
+import { CodeSnippet } from "@carbon/react";
 import { useTranslation } from "react-i18next";
 import { Section } from "@/shared/layout/SettingsPanel";
 
@@ -65,12 +65,10 @@ export const MCPSetupPanel: React.FC = () => {
           </div>
         </Tabs>
 
-        <InlineNotification
-          kind="info"
+        <Notice
+          tone="accent"
           title={t("mcp.setup.verifyHint")}
-          subtitle={t("mcp.setup.verifyHintDetail")}
-          hideCloseButton
-          lowContrast
+          description={t("mcp.setup.verifyHintDetail")}
           style={{ marginTop: "1rem" }}
         />
       </Section>

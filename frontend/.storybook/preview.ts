@@ -6,6 +6,16 @@ import "../src/shared/ui/kit/tokens.scss";
 
 const preview: Preview = {
   parameters: {
+    options: {
+      storySort: {
+        order: [
+          "Shared", ["UI", ["Kit", "*"], "Layout", "Settings"],
+          "Contest", ["Exam", "Editor", "Grading"],
+          "Copilot", ["Panel", "Chat"],
+          "App",
+        ],
+      },
+    },
     backgrounds: {
       options: {
         "carbon-dark": // Carbon Gray 100

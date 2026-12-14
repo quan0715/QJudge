@@ -1,9 +1,10 @@
-import { Button, TextInput, Toggle, NumberInput, Select, SelectItem } from "@carbon/react";
+import { Button, TextInput, NumberInput } from "@carbon/react";
+import { DemoSwitch, DemoSelect } from "@/shared/ui/kit/FieldDemos.story";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Section, FieldRow, ActionRow } from "./SettingsPanel";
 
 const meta: Meta = {
-  title: "shared/layout/SettingsPanel",
+  title: "Shared/Layout/SettingsPanel",
   parameters: {
     docs: {
       description: {
@@ -39,13 +40,17 @@ export const AllPrimitives: Story = {
         action={<Button kind="ghost" size="sm">重設</Button>}
       >
         <ActionRow label="公開狀態" description="Published 後學生即可加入">
-          <Select id="sp-status" labelText="" hideLabel size="sm">
-            <SelectItem value="draft" text="Draft" />
-            <SelectItem value="published" text="Published" />
-          </Select>
+          <DemoSelect
+            id="sp-status"
+            label="公開狀態"
+            options={[
+              { value: "draft", label: "Draft" },
+              { value: "published", label: "Published" },
+            ]}
+          />
         </ActionRow>
         <ActionRow label="需要密碼" description="加入時需輸入密碼">
-          <Toggle id="sp-password" labelA="關" labelB="開" size="sm" />
+          <DemoSwitch id="sp-password" label="需要密碼" />
         </ActionRow>
       </Section>
 
@@ -67,20 +72,20 @@ export const SectionVariants: Story = {
   render: () => (
     <div style={{ maxWidth: 800, margin: "0 auto" }}>
       <Section title="只有標題">
-        <ActionRow label="Toggle">
-          <Toggle id="sv-1" labelA="關" labelB="開" size="sm" />
+        <ActionRow label="Switch">
+          <DemoSwitch id="sv-1" label="Switch" />
         </ActionRow>
       </Section>
 
       <Section title="有描述" description="這段文字會顯示在標題下方，用來補充說明">
-        <ActionRow label="Toggle">
-          <Toggle id="sv-2" labelA="關" labelB="開" size="sm" />
+        <ActionRow label="Switch">
+          <DemoSwitch id="sv-2" label="Switch" />
         </ActionRow>
       </Section>
 
       <Section title="有 Action" action={<Button kind="ghost" size="sm">編輯</Button>}>
-        <ActionRow label="Toggle">
-          <Toggle id="sv-3" labelA="關" labelB="開" size="sm" />
+        <ActionRow label="Switch">
+          <DemoSwitch id="sv-3" label="Switch" />
         </ActionRow>
       </Section>
 
@@ -89,8 +94,8 @@ export const SectionVariants: Story = {
         description="同時有描述和 action"
         action={<Button kind="danger--ghost" size="sm">重設</Button>}
       >
-        <ActionRow label="Toggle">
-          <Toggle id="sv-4" labelA="關" labelB="開" size="sm" />
+        <ActionRow label="Switch">
+          <DemoSwitch id="sv-4" label="Switch" />
         </ActionRow>
       </Section>
     </div>
@@ -100,7 +105,7 @@ export const SectionVariants: Story = {
 export const FieldRowPlayground: Story = {
   parameters: {
     docs: {
-      description: { story: "FieldRow 搭配不同的 Carbon 控件：TextInput, NumberInput, Toggle。" },
+      description: { story: "FieldRow 搭配文字和數字輸入欄位。" },
     },
   },
   render: () => (
@@ -123,20 +128,24 @@ export const FieldRowPlayground: Story = {
 export const ActionRowPlayground: Story = {
   parameters: {
     docs: {
-      description: { story: "ActionRow 搭配不同的 inline 控件：Toggle, Select, Button。" },
+      description: { story: "ActionRow 搭配不同的 inline 控件：Switch, Select, Button。" },
     },
   },
   render: () => (
     <div style={{ maxWidth: 800, margin: "0 auto" }}>
       <Section title="ActionRow 展示">
-        <ActionRow label="Toggle 控件" description="最常見的用法，左邊文字右邊 Toggle">
-          <Toggle id="ar-toggle" labelA="關" labelB="開" size="sm" />
+        <ActionRow label="Switch 控件" description="最常見的用法，左邊文字右邊 Switch">
+          <DemoSwitch id="ar-toggle" label="Switch 控件" />
         </ActionRow>
         <ActionRow label="Select 控件" description="下拉選單放在右邊">
-          <Select id="ar-select" labelText="" hideLabel size="sm">
-            <SelectItem value="a" text="選項 A" />
-            <SelectItem value="b" text="選項 B" />
-          </Select>
+          <DemoSelect
+            id="ar-select"
+            label="選擇項目"
+            options={[
+              { value: "a", label: "選項 A" },
+              { value: "b", label: "選項 B" },
+            ]}
+          />
         </ActionRow>
         <ActionRow label="Button 控件" description="動作按鈕放在右邊">
           <Button kind="secondary" size="sm">執行動作</Button>

@@ -89,14 +89,14 @@ async function signIn(context) {
   return page;
 }
 
-// Ready once the shell is up and no Carbon loader is spinning; slow pages are reported, not hidden.
+// Ready once the shell is up and no loader is spinning; slow pages are reported, not hidden.
 async function settle(page, file, problems) {
   const target = file.endsWith("-answering.png") ? '[data-exam-tour="answer"]' : 'main, [data-exam-tour="answer"]';
   await page.locator(target).first().waitFor({ timeout: 20_000 });
   await page.waitForTimeout(800);
   try {
     await page.waitForFunction(
-      () => !document.querySelector(".cds--loading:not(.cds--loading--stop), .cds--inline-loading__animation"),
+      () => !document.querySelector("[data-spinner]"),
       undefined,
       { timeout: 20_000 },
     );

@@ -4,24 +4,8 @@ import {
   Search,
   Copy,
 } from "@carbon/icons-react";
-import {
-  TextInput,
-  Button,
-  Table,
-  TableHead,
-  TableRow,
-  TableHeader,
-  TableBody,
-  TableCell,
-  Select,
-  SelectItem,
-  Modal,
-  TableContainer,
-  Tag,
-  InlineNotification,
-  Tile,
-  ButtonSet,
-} from "@carbon/react";
+import { TextInput, Button, Table, TableHead, TableRow, TableHeader, TableBody, TableCell, Modal, TableContainer, Tile, ButtonSet } from "@carbon/react";
+import { Notice, Tag, StatusIndicator, Select } from "@/shared/ui/kit";
 import { PageHeader } from "@/shared/layout/PageHeader";
 import ContainerCard from "@/shared/layout/ContainerCard";
 import styles from "./AdminScreens.module.scss";
@@ -310,15 +294,13 @@ const UserManagementScreen = () => {
           </div>
           {latestInviteUrl ? (
             <div style={{ marginTop: "1rem" }}>
-              <InlineNotification
-                kind="info"
+              <Notice
+                tone="accent"
                 title={t("user.management.activationInvite.latest", "最近一次邀請")}
-                subtitle={`${t(
+                description={`${t(
                   "user.management.activationInvite.expiresAt",
                   "到期"
                 )}: ${latestInviteExpiresAt ? formatDateTime(latestInviteExpiresAt) : "—"} · ${latestInviteUrl}`}
-                lowContrast
-                hideCloseButton
               />
             </div>
           ) : null}
@@ -365,24 +347,20 @@ const UserManagementScreen = () => {
 
           {error && (
             <div style={{ marginTop: "1rem" }}>
-              <InlineNotification
-                kind="error"
+              <Notice
+                tone="danger"
                 title={tc("message.error")}
-                subtitle={error}
-                lowContrast
-                hideCloseButton
+                description={error}
               />
             </div>
           )}
 
           {success && (
             <div style={{ marginTop: "1rem" }}>
-              <InlineNotification
-                kind="success"
+              <Notice
+                tone="success"
                 title={tc("message.success")}
-                subtitle={success}
-                lowContrast
-                hideCloseButton
+                description={success}
               />
             </div>
           )}
@@ -464,15 +442,7 @@ const UserManagementScreen = () => {
                           <TableCell><span className={styles.userIdentity}>{user.email}</span></TableCell>
                           <TableCell><span className={styles.userIdentity}>{user.profile?.display_name || "—"}</span></TableCell>
                           <TableCell>
-                            <Tag
-                              type={
-                                user.role === "admin"
-                                  ? "purple"
-                                  : user.role === "teacher"
-                                  ? "green"
-                                  : "cool-gray"
-                              }
-                            >
+                            <Tag>
                               {getRoleLabel(user.role)}
                             </Tag>
                           </TableCell>
@@ -480,11 +450,11 @@ const UserManagementScreen = () => {
                             {getProviderLabel(user.auth_provider)}
                           </TableCell>
                           <TableCell>
-                            <Tag type={user.onboarding_completed_at ? "green" : "cool-gray"}>
+                            <StatusIndicator tone={user.onboarding_completed_at ? "success" : "neutral"}>
                               {user.onboarding_completed_at
                                 ? t("user.management.onboarding.completed", "已完成")
                                 : t("user.management.onboarding.pending", "未完成")}
-                            </Tag>
+                            </StatusIndicator>
                           </TableCell>
                           <TableCell>{formatDateTime(user.last_login_at)}</TableCell>
                           <TableCell>
@@ -495,33 +465,19 @@ const UserManagementScreen = () => {
                                   {t("user.management.passwordReset.generate", "產生密碼重設連結")}
                                 </Button>
                               )}
-                              <Select
+                              <Select<ManagedUser["role"]>
                                 id={`role-select-${user.id}`}
-                                labelText={`${user.username} ${t("user.management.changeRole", "變更角色")}`}
+                                label={`${user.username} ${t("user.management.changeRole", "變更角色")}`}
                                 hideLabel
-                                value={user.role}
-                                onChange={(e) =>
-                                  handleRoleChangeClick(
-                                    user,
-                                    e.target.value as ManagedUser["role"]
-                                  )
-                                }
-                                size="sm"
                                 style={{ minWidth: "120px" }}
-                              >
-                                <SelectItem
-                                  value="student"
-                                  text={t("user.role.student")}
-                                />
-                                <SelectItem
-                                  value="teacher"
-                                  text={t("user.role.teacher")}
-                                />
-                                <SelectItem
-                                  value="admin"
-                                  text={t("user.role.adminTA")}
-                                />
-                              </Select>
+                                value={user.role}
+                                onChange={(role) => handleRoleChangeClick(user, role)}
+                                options={[
+                                  { value: "student", label: t("user.role.student") },
+                                  { value: "teacher", label: t("user.role.teacher") },
+                                  { value: "admin", label: t("user.role.adminTA") },
+                                ]}
+                              />
                             </div>
                           </TableCell>
                         </TableRow>

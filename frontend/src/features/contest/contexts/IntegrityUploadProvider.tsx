@@ -11,7 +11,7 @@ import {
 } from "../anticheat/integrity/residentIntegritySession";
 import { getDeviceId } from "@/infrastructure/api/http.client";
 import { EXAM_SUBMITTED_EVENT } from "@/infrastructure/api/repositories/exam.repository";
-import { InlineNotification } from "@carbon/react";
+import { Notice } from "@/shared/ui/kit";
 import { useTranslation } from "react-i18next";
 
 interface IntegrityCaptureOptions {
@@ -185,10 +185,10 @@ export function IntegrityUploadProvider({ contestId, runtimeState, children }: {
   }, [pending]);
   const value = useMemo(() => ({ resident, captureReady, emitter, configure, flush }), [resident, captureReady, emitter, configure, flush]);
   return <UploadContext.Provider value={value}>
-    {failedScope === scopeKey && pending && <InlineNotification
-      kind="error" role="alert" hideCloseButton
+    {failedScope === scopeKey && pending && <Notice
+      tone="danger" role="alert"
       title={t("integrity.initializationFailed", "監考事件記錄無法啟動")}
-      subtitle={t("integrity.initializationFailedHelp", "請通知監考人員。作答仍可繼續，請勿清除瀏覽器資料。")}
+      description={t("integrity.initializationFailedHelp", "請通知監考人員。作答仍可繼續，請勿清除瀏覽器資料。")}
     />}
     {children}
   </UploadContext.Provider>;

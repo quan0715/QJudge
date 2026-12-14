@@ -2,26 +2,8 @@ import { createPortal } from "react-dom";
 import { getModalPortalRoot } from "@/shared/ui/theme/portalRoot";
 import React, { useState, useCallback, useMemo } from "react";
 import { useFormContext, useFieldArray } from "react-hook-form";
-import {
-  Button,
-  DataTable,
-  Table,
-  TableHead,
-  TableRow,
-  TableHeader,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableToolbar,
-  TableToolbarContent,
-  Modal,
-  TextArea,
-  NumberInput,
-  RadioButtonGroup,
-  RadioButton,
-  Tag,
-  IconButton,
-} from "@carbon/react";
+import { Button, DataTable, Table, TableHead, TableRow, TableHeader, TableBody, TableCell, TableContainer, TableToolbar, TableToolbarContent, Modal, TextArea, NumberInput, IconButton } from "@carbon/react";
+import { Tag, RadioGroup } from "@/shared/ui/kit";
 import { Add, Edit, TrashCan, Checkmark, Warning } from "@carbon/icons-react";
 import type { ProblemFormSchema } from "@/features/problems/forms/problemFormSchema";
 import { useProblemEdit } from "@/features/problems/contexts/ProblemEditContext";
@@ -171,12 +153,12 @@ const TestCasesSection: React.FC = () => {
   // Render type tag
   const renderTypeTag = (row: TestCaseRow) => {
     if (row.isSample) {
-      return <Tag type="cyan" size="sm">範例</Tag>;
+      return <Tag>範例</Tag>;
     }
     if (row.isHidden) {
-      return <Tag type="gray" size="sm">隱藏</Tag>;
+      return <Tag>隱藏</Tag>;
     }
-    return <Tag type="green" size="sm">公開</Tag>;
+    return <Tag>公開</Tag>;
   };
 
   // Render status
@@ -238,7 +220,7 @@ const TestCasesSection: React.FC = () => {
                       <TableCell>{rowData.index + 1}</TableCell>
                       <TableCell>{renderTypeTag(rowData)}</TableCell>
                       <TableCell>
-                        <Tag type="purple" size="sm">{rowData.weightPercent}%</Tag>
+                        <Tag>{rowData.weightPercent}%</Tag>
                       </TableCell>
                       <TableCell>{renderStatus(rowData)}</TableCell>
                       <TableCell>
@@ -321,45 +303,39 @@ const TestCasesSection: React.FC = () => {
                 }));
               }}
             />
-            <RadioButtonGroup
+            <RadioGroup
               name="tc-visibility"
-              legendText="測資類型"
-              helperText="三種都會在正式提交時計分"
-              orientation="vertical"
-              valueSelected={testCaseVisibility(editForm)}
+              label="測資類型"
+              description="三種都會在正式提交時計分"
+              value={testCaseVisibility(editForm)}
               onChange={(value) => {
                 setEditForm((prev) => ({
                   ...prev,
                   isSample: value === "sample",
                   isHidden: value === "hidden",
-                }));
+                }))
               }}
-            >
-              <RadioButton
-                id="tc-visibility-sample"
-                labelText={renderVisibilityLabel(
-                  "範例測資",
-                  "顯示在題目敘述，學生按「測試執行」時只跑這些",
-                )}
-                value="sample"
-              />
-              <RadioButton
-                id="tc-visibility-public"
-                labelText={renderVisibilityLabel(
-                  "公開測資",
-                  "只在正式提交時執行，學生可在結果中看到測資內容",
-                )}
-                value="public"
-              />
-              <RadioButton
-                id="tc-visibility-hidden"
-                labelText={renderVisibilityLabel(
-                  "隱藏測資",
-                  "只在正式提交時執行，學生看不到輸入與預期輸出",
-                )}
-                value="hidden"
-              />
-            </RadioButtonGroup>
+              options={[
+                {
+                  id: "tc-visibility-sample",
+                  value: "sample",
+                  label: renderVisibilityLabel("範例測資", "顯示在題目敘述，學生按「測試執行」時只跑這些"),
+                },
+                {
+                  id: "tc-visibility-public",
+                  value: "public",
+                  label: renderVisibilityLabel(
+                    "公開測資",
+                    "只在正式提交時執行，學生可在結果中看到測資內容",
+                  ),
+                },
+                {
+                  id: "tc-visibility-hidden",
+                  value: "hidden",
+                  label: renderVisibilityLabel("隱藏測資", "只在正式提交時執行，學生看不到輸入與預期輸出"),
+                },
+              ]}
+            />
           </div>
         </div>
       </Modal>, getModalPortalRoot())}

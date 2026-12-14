@@ -1,5 +1,4 @@
 import {
-  CopilotFullPageShell,
   CopilotPanel,
   CopilotProvider,
   useCopilot,
@@ -58,7 +57,6 @@ const run: CopilotRunState = { status: "ready", run: null };
 const result: CopilotSendResult = { accepted: false, sessionId: "" };
 void [
   CopilotProvider,
-  CopilotFullPageShell,
   CopilotPanel,
   useCopilot,
   runCopilotTransportContract,

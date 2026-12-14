@@ -1,11 +1,6 @@
 import { useState } from "react";
-import {
-  Button,
-  Form,
-  InlineLoading,
-  TextInput,
-  InlineNotification,
-} from "@carbon/react";
+import { Button, Form, TextInput } from "@carbon/react";
+import { Notice, Spinner } from "@/shared/ui/kit";
 import { Checkmark } from "@carbon/icons-react";
 import { useNavigate } from "react-router-dom";
 import type { ThemePreference, User } from "@/core/entities/auth.entity";
@@ -109,18 +104,16 @@ const OnboardingScreen = () => {
         />
 
         {error ? (
-          <InlineNotification
-            kind="error"
+          <Notice
+            tone="danger"
             title="設定失敗"
-            subtitle={error}
-            lowContrast
-            hideCloseButton
+            description={error}
           />
         ) : null}
 
         <div className="auth-actions">
           {loading ? (
-            <InlineLoading description="儲存中..." />
+            <Spinner label="儲存中..." />
           ) : (
             <Button kind="primary" type="submit" className="auth-submit-btn" renderIcon={Checkmark}>
               開始使用

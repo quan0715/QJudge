@@ -1,6 +1,6 @@
 # EDU 前端 Carbon 使用清單
 
-2026-12-14 · 已移除未使用的編輯器設定視窗、舊題目標頭和兩個附屬標籤。分頁與骨架已由 EDU Kit 接手，登入頁的語言與主題切換共用 WordChoices。
+2026-12-14 · EDU Kit 已接手分頁、骨架、標籤、載入狀態、行內提示、單選、複選、原生下拉選單與開關。登入頁的語言與主題切換共用 WordChoices。
 
 從 `frontend/src/main.tsx` 追蹤靜態匯入、轉匯出及字串常值動態匯入。按直接匯入的檔案去重計數，排除純型別。這是原始碼依賴清單，實際打包大小與畫面出現次數需另行量測。
 
@@ -10,117 +10,83 @@
 | --- | --- | ---: | --- |
 | `@carbon/charts` | `^1.27.27` | 1 | `ScaleTypes` |
 | `@carbon/charts-react` | `^1.27.27` | 1 | `LollipopChart` |
-| `@carbon/icons-react` | `^11.92.0` | 181 | 155 個圖示 |
-| `@carbon/react` | `^1.96.0` | 107 | 76 個元件與 `usePrefix` |
+| `@carbon/icons-react` | `^11.92.0` | 182 | 156 個圖示 |
+| `@carbon/react` | `^1.96.0` | 89 | 65 個元件與 `usePrefix` |
 
 兩個圖表套件都用於 [ScorePolicyImpactDialog.tsx](../frontend/src/features/contest/screens/settings/grading/components/ScorePolicyImpactDialog.tsx)，並在同檔載入圖表 CSS。
 
-EDU Kit 本身沒有直接匯入 Carbon React 元件。10 個 Kit 檔案仍用到 14 個圖示，另有 `CarbonIconProps`、`CarbonIconType` 型別及 `qj-carbon-remap` 樣式對應。
+EDU Kit 本身沒有直接匯入 Carbon React 元件。11 個 Kit 檔案仍用到 15 個圖示，另有 `CarbonIconProps`、`CarbonIconType` 型別及 `qj-carbon-remap` 樣式對應。
 
 ## Carbon React 匯入排名
 
 | 檔案數 | 名稱 |
 | ---: | --- |
 | 48 | `Button` |
-| 31 | `InlineNotification` |
-| 18 | `InlineLoading`、`Tag` |
 | 14 | `Modal` |
 | 13 | `TextInput` |
 | 12 | `IconButton` |
 | 9 | `Dropdown` |
-| 6 | `Loading`、`Select`、`SelectItem`、`Tile` |
+| 6 | `Tile` |
 | 5 | `Form`、`OverflowMenu`、`OverflowMenuItem`、`Stack`、`Table`、`TableBody`、`TableCell`、`TableHead`、`TableHeader`、`TableRow`、`TextArea` |
-| 4 | `Accordion`、`AccordionItem`、`Checkbox`、`RadioButton`、`RadioButtonGroup`、`TableContainer`、`Theme` |
+| 4 | `Accordion`、`AccordionItem`、`TableContainer`、`Theme` |
 | 3 | `ButtonSet`、`CodeSnippet`、`DataTable`、`Layer`、`PasswordInput`、`StructuredListBody`、`StructuredListCell`、`StructuredListRow`、`StructuredListWrapper` |
-| 2 | `Breadcrumb`、`BreadcrumbItem`、`ClickableTile`、`ComposedModal`、`DismissibleTag`、`ExpandableSearch`、`ModalBody`、`ModalFooter`、`ModalHeader`、`NumberInput`、`Popover`、`PopoverContent`、`StructuredListHead` |
-| 1 | `ActionableNotification`、`Callout`、`Content`、`ContentSwitcher`、`FilterableMultiSelect`、`FluidDropdown`、`Header`、`HeaderGlobalAction`、`HeaderGlobalBar`、`HeaderPanel`、`ListItem`、`Pagination`、`ProgressIndicator`、`ProgressStep`、`Search`、`SideNav`、`SideNavItems`、`SideNavLink`、`Switch`、`TableToolbar`、`TableToolbarContent`、`ToastNotification`、`Toggle`、`UnorderedList`、`usePrefix` |
+| 2 | `Breadcrumb`、`BreadcrumbItem`、`ClickableTile`、`ComposedModal`、`ExpandableSearch`、`ModalBody`、`ModalFooter`、`ModalHeader`、`NumberInput`、`Popover`、`PopoverContent`、`StructuredListHead` |
+| 1 | `ActionableNotification`、`Callout`、`Content`、`ContentSwitcher`、`FilterableMultiSelect`、`FluidDropdown`、`Header`、`HeaderGlobalAction`、`HeaderGlobalBar`、`HeaderPanel`、`ListItem`、`Pagination`、`ProgressIndicator`、`ProgressStep`、`Search`、`SideNav`、`SideNavItems`、`SideNavLink`、`Switch`、`TableToolbar`、`TableToolbarContent`、`ToastNotification`、`UnorderedList`、`usePrefix` |
 
 ## 依功能查找 Carbon React
 
-### features/contest（26）
+### features/contest（16）
 
 | 檔案 | 匯入 |
 | --- | --- |
-| [ContestExportDialog.tsx](../frontend/src/features/contest/components/admin/ContestExportDialog.tsx) | `Button`、`Checkbox`、`ComposedModal`、`Dropdown`、`InlineLoading`、`ModalBody`、`ModalFooter`、`ModalHeader`、`RadioButton`、`RadioButtonGroup` |
-| [QuestionBankImportModal.tsx](../frontend/src/features/contest/components/admin/examEditor/QuestionBankImportModal.tsx) | `Checkbox`、`ExpandableSearch`、`InlineLoading`、`Modal`、`Select`、`SelectItem` |
+| [ContestExportDialog.tsx](../frontend/src/features/contest/components/admin/ContestExportDialog.tsx) | `Button`、`ComposedModal`、`Dropdown`、`ModalBody`、`ModalFooter`、`ModalHeader` |
+| [QuestionBankImportModal.tsx](../frontend/src/features/contest/components/admin/examEditor/QuestionBankImportModal.tsx) | `ExpandableSearch`、`Modal` |
 | [ExamOverlays.tsx](../frontend/src/features/contest/components/exam/ExamOverlays.tsx) | `Button` |
 | [ExamQuestionCard.tsx](../frontend/src/features/contest/components/exam/ExamQuestionCard.tsx) | `IconButton` |
-| [PaperQuestionReportCard.tsx](../frontend/src/features/contest/components/exam/PaperQuestionReportCard.tsx) | `Tag` |
-| [ContestWorkspaceLayout.tsx](../frontend/src/features/contest/components/layout/ContestWorkspaceLayout.tsx) | `InlineLoading` |
 | [ParticipantQrScanButton.tsx](../frontend/src/features/contest/components/participants/ParticipantQrScanButton.tsx) | `Button`、`Modal` |
-| [IntegrityUploadProvider.tsx](../frontend/src/features/contest/contexts/IntegrityUploadProvider.tsx) | `InlineNotification` |
-| [useExamPublishWarning.tsx](../frontend/src/features/contest/hooks/useExamPublishWarning.tsx) | `InlineNotification` |
-| [ContestSubmissionListScreen.tsx](../frontend/src/features/contest/screens/ContestSubmissionListScreen.tsx) | `Button`、`DataTable`、`Dropdown`、`InlineLoading`、`Pagination`、`Table`、`TableBody`、`TableCell`、`TableContainer`、`TableHead`、`TableHeader`、`TableRow` |
-| [StudentAttendanceScanScreen.tsx](../frontend/src/features/contest/screens/attendance/StudentAttendanceScanScreen.tsx) | `Button`、`InlineLoading` |
+| [ContestSubmissionListScreen.tsx](../frontend/src/features/contest/screens/ContestSubmissionListScreen.tsx) | `Button`、`DataTable`、`Dropdown`、`Pagination`、`Table`、`TableBody`、`TableCell`、`TableContainer`、`TableHead`、`TableHeader`、`TableRow` |
+| [StudentAttendanceScanScreen.tsx](../frontend/src/features/contest/screens/attendance/StudentAttendanceScanScreen.tsx) | `Button` |
 | [AttendanceShell.tsx](../frontend/src/features/contest/screens/attendance/components/AttendanceShell.tsx) | `Button` |
-| [ConfirmContent.tsx](../frontend/src/features/contest/screens/attendance/components/ConfirmContent.tsx) | `InlineNotification` |
-| [ManualCodeContent.tsx](../frontend/src/features/contest/screens/attendance/components/ManualCodeContent.tsx) | `InlineNotification` |
-| [PhotoContent.tsx](../frontend/src/features/contest/screens/attendance/components/PhotoContent.tsx) | `InlineNotification` |
-| [ScanContent.tsx](../frontend/src/features/contest/screens/attendance/components/ScanContent.tsx) | `InlineNotification` |
 | [ExamEntryPresentation.tsx](../frontend/src/features/contest/screens/precheck/ExamEntryPresentation.tsx) | `Button`、`ContentSwitcher`、`Dropdown`、`Stack`、`Switch` |
-| [ExamPrecheckScreen.tsx](../frontend/src/features/contest/screens/precheck/ExamPrecheckScreen.tsx) | `Button`、`InlineNotification` |
+| [ExamPrecheckScreen.tsx](../frontend/src/features/contest/screens/precheck/ExamPrecheckScreen.tsx) | `Button` |
 | [ExamReceiptScreen.tsx](../frontend/src/features/contest/screens/precheck/ExamReceiptScreen.tsx) | `Button` |
-| [ExamWelcomeScreen.tsx](../frontend/src/features/contest/screens/precheck/ExamWelcomeScreen.tsx) | `Button`、`InlineNotification` |
-| [ContestGradingWorkbenchScreen.tsx](../frontend/src/features/contest/screens/settings/ContestGradingWorkbenchScreen.tsx) | `Button`、`InlineLoading`、`InlineNotification`、`Modal`、`OverflowMenu`、`OverflowMenuItem`、`Search`、`Select`、`SelectItem` |
-| [BatchGradingFilesModal.tsx](../frontend/src/features/contest/screens/settings/grading/batchGrading/BatchGradingFilesModal.tsx) | `CodeSnippet`、`InlineLoading`、`InlineNotification` |
-| [BatchGradingQuestionNotice.tsx](../frontend/src/features/contest/screens/settings/grading/batchGrading/BatchGradingQuestionNotice.tsx) | `InlineNotification` |
-| [RedistributeTargetModal.tsx](../frontend/src/features/contest/screens/settings/grading/components/RedistributeTargetModal.tsx) | `Checkbox`、`InlineNotification`、`Tag` |
+| [ExamWelcomeScreen.tsx](../frontend/src/features/contest/screens/precheck/ExamWelcomeScreen.tsx) | `Button` |
+| [ContestGradingWorkbenchScreen.tsx](../frontend/src/features/contest/screens/settings/ContestGradingWorkbenchScreen.tsx) | `Button`、`Modal`、`OverflowMenu`、`OverflowMenuItem`、`Search` |
+| [BatchGradingFilesModal.tsx](../frontend/src/features/contest/screens/settings/grading/batchGrading/BatchGradingFilesModal.tsx) | `CodeSnippet` |
 | [ScorePolicyMenu.tsx](../frontend/src/features/contest/screens/settings/grading/components/ScorePolicyMenu.tsx) | `OverflowMenu`、`OverflowMenuItem` |
-| [WorkbenchAiModal.tsx](../frontend/src/features/contest/screens/settings/grading/workbench/WorkbenchAiModal.tsx) | `Dropdown`、`InlineNotification`、`RadioButton`、`RadioButtonGroup` |
+| [WorkbenchAiModal.tsx](../frontend/src/features/contest/screens/settings/grading/workbench/WorkbenchAiModal.tsx) | `Dropdown` |
 
-### features/auth（14）
+### features/auth（12）
 
 | 檔案 | 匯入 |
 | --- | --- |
 | [AuthOptionsError.tsx](../frontend/src/features/auth/components/AuthOptionsError.tsx) | `Button` |
-| [ProfilePanel.tsx](../frontend/src/features/auth/components/ProfilePanel.tsx) | `Button`、`Tag`、`TextInput` |
-| [SettingsDialogHost.tsx](../frontend/src/features/auth/components/SettingsDialogHost.tsx) | `Loading` |
-| [MCPSetupPanel.tsx](../frontend/src/features/auth/components/settings/MCPSetupPanel.tsx) | `CodeSnippet`、`InlineNotification` |
-| [PendingActionBanner.tsx](../frontend/src/features/auth/pending-actions/PendingActionBanner.tsx) | `InlineNotification` |
-| [CampusSsoScreen.tsx](../frontend/src/features/auth/screens/CampusSsoScreen.tsx) | `Button`、`InlineLoading` |
-| [ForgotPasswordScreen.tsx](../frontend/src/features/auth/screens/ForgotPasswordScreen.tsx) | `Button`、`Form`、`InlineLoading`、`InlineNotification`、`TextInput` |
-| [InviteLinkScreen.tsx](../frontend/src/features/auth/screens/InviteLinkScreen.tsx) | `Button`、`InlineLoading`、`InlineNotification` |
-| [LoginScreen.tsx](../frontend/src/features/auth/screens/LoginScreen.tsx) | `Button`、`Form`、`InlineLoading`、`PasswordInput`、`TextInput` |
-| [OAuthAuthorizeScreen.tsx](../frontend/src/features/auth/screens/OAuthAuthorizeScreen.tsx) | `Button`、`InlineNotification` |
+| [ProfilePanel.tsx](../frontend/src/features/auth/components/ProfilePanel.tsx) | `Button`、`TextInput` |
+| [MCPSetupPanel.tsx](../frontend/src/features/auth/components/settings/MCPSetupPanel.tsx) | `CodeSnippet` |
+| [CampusSsoScreen.tsx](../frontend/src/features/auth/screens/CampusSsoScreen.tsx) | `Button` |
+| [ForgotPasswordScreen.tsx](../frontend/src/features/auth/screens/ForgotPasswordScreen.tsx) | `Button`、`Form`、`TextInput` |
+| [InviteLinkScreen.tsx](../frontend/src/features/auth/screens/InviteLinkScreen.tsx) | `Button` |
+| [LoginScreen.tsx](../frontend/src/features/auth/screens/LoginScreen.tsx) | `Button`、`Form`、`PasswordInput`、`TextInput` |
+| [OAuthAuthorizeScreen.tsx](../frontend/src/features/auth/screens/OAuthAuthorizeScreen.tsx) | `Button` |
 | [OAuthCallbackScreen.tsx](../frontend/src/features/auth/screens/OAuthCallbackScreen.tsx) | `Button` |
-| [OnboardingScreen.tsx](../frontend/src/features/auth/screens/OnboardingScreen.tsx) | `Button`、`Form`、`InlineLoading`、`InlineNotification`、`TextInput` |
-| [RegisterScreen.tsx](../frontend/src/features/auth/screens/RegisterScreen.tsx) | `Button`、`Form`、`InlineLoading`、`PasswordInput`、`TextInput` |
-| [ResetPasswordScreen.tsx](../frontend/src/features/auth/screens/ResetPasswordScreen.tsx) | `Button`、`Form`、`InlineNotification`、`PasswordInput` |
+| [OnboardingScreen.tsx](../frontend/src/features/auth/screens/OnboardingScreen.tsx) | `Button`、`Form`、`TextInput` |
+| [RegisterScreen.tsx](../frontend/src/features/auth/screens/RegisterScreen.tsx) | `Button`、`Form`、`PasswordInput`、`TextInput` |
+| [ResetPasswordScreen.tsx](../frontend/src/features/auth/screens/ResetPasswordScreen.tsx) | `Button`、`Form`、`PasswordInput` |
 
-### shared/ui（14）
-
-| 檔案 | 匯入 |
-| --- | --- |
-| [MobileButtonSet.tsx](../frontend/src/shared/ui/MobileButtonSet.tsx) | `ButtonSet` |
-| [PageLoading.tsx](../frontend/src/shared/ui/PageLoading.tsx) | `Loading` |
-| [FieldSaveIndicator.tsx](../frontend/src/shared/ui/autoSave/FieldSaveIndicator.tsx) | `Button`、`InlineLoading` |
-| [GlobalSaveStatus.tsx](../frontend/src/shared/ui/autoSave/GlobalSaveStatus.tsx) | `InlineLoading` |
-| [LanguageSwitch.tsx](../frontend/src/shared/ui/config/LanguageSwitch.tsx) | `Dropdown` |
-| [ThemeSwitch.tsx](../frontend/src/shared/ui/config/ThemeSwitch.tsx) | `Dropdown` |
-| [FilterPopover.tsx](../frontend/src/shared/ui/filter/FilterPopover.tsx) | `Button`、`ButtonSet`、`Layer`、`Popover`、`PopoverContent` |
-| [ImageEditDialog.tsx](../frontend/src/shared/ui/image/ImageEditDialog.tsx) | `Button`、`Modal`、`TextInput` |
-| [MarkdownRenderer.tsx](../frontend/src/shared/ui/markdown/MarkdownRenderer.tsx) | `CodeSnippet`、`Table`、`TableBody`、`TableCell`、`TableHead`、`TableHeader`、`TableRow` |
-| [SettingsModal.tsx](../frontend/src/shared/ui/modal/SettingsModal.tsx) | `Button`、`Modal` |
-| [ProblemPreview.tsx](../frontend/src/shared/ui/problem/ProblemPreview.tsx) | `IconButton`、`Tag`、`Tile` |
-| [AcrBadge.tsx](../frontend/src/shared/ui/tag/AcrBadge.tsx) | `Tag` |
-| [SubmissionStatusBadge.tsx](../frontend/src/shared/ui/tag/SubmissionStatusBadge.tsx) | `Tag` |
-| [ThemeContext.tsx](../frontend/src/shared/ui/theme/ThemeContext.tsx) | `Theme`、`usePrefix` |
-
-### features/chatbot（13）
+### features/chatbot（12）
 
 | 檔案 | 匯入 |
 | --- | --- |
-| [ArtifactPanel.tsx](../frontend/src/features/chatbot/components/artifact/ArtifactPanel.tsx) | `IconButton`、`InlineLoading` |
+| [ArtifactPanel.tsx](../frontend/src/features/chatbot/components/artifact/ArtifactPanel.tsx) | `IconButton` |
 | [ChatHistoryPanel.tsx](../frontend/src/features/chatbot/components/chat-ui/ChatHistoryPanel.tsx) | `OverflowMenu`、`OverflowMenuItem` |
 | [ChatTopBar.tsx](../frontend/src/features/chatbot/components/chat-ui/ChatTopBar.tsx) | `Dropdown`、`IconButton`、`OverflowMenu`、`OverflowMenuItem`、`TextInput` |
-| [ComposerBar.tsx](../frontend/src/features/chatbot/components/chat-ui/ComposerBar.tsx) | `Button`、`Callout`、`DismissibleTag`、`TextArea` |
-| [HITLCard.tsx](../frontend/src/features/chatbot/components/chat-ui/HITLCard.tsx) | `Accordion`、`AccordionItem`、`Button`、`InlineNotification`、`Tag` |
+| [ComposerBar.tsx](../frontend/src/features/chatbot/components/chat-ui/ComposerBar.tsx) | `Button`、`Callout`、`TextArea` |
+| [HITLCard.tsx](../frontend/src/features/chatbot/components/chat-ui/HITLCard.tsx) | `Accordion`、`AccordionItem`、`Button` |
 | [MessageBubble.tsx](../frontend/src/features/chatbot/components/chat-ui/MessageBubble.tsx) | `IconButton` |
 | [MessageList.tsx](../frontend/src/features/chatbot/components/chat-ui/MessageList.tsx) | `Button` |
 | [NextTurnChips.tsx](../frontend/src/features/chatbot/components/chat-ui/NextTurnChips.tsx) | `Button` |
-| [QJudgeCopilotSlotComponents.tsx](../frontend/src/features/chatbot/components/chat-ui/QJudgeCopilotSlotComponents.tsx) | `InlineNotification` |
-| [QuestionCard.tsx](../frontend/src/features/chatbot/components/chat-ui/QuestionCard.tsx) | `Button`、`InlineNotification`、`TextArea` |
-| [SessionBadges.tsx](../frontend/src/features/chatbot/components/chat-ui/SessionBadges.tsx) | `Button`、`StructuredListBody`、`StructuredListCell`、`StructuredListRow`、`StructuredListWrapper`、`Tag` |
+| [QuestionCard.tsx](../frontend/src/features/chatbot/components/chat-ui/QuestionCard.tsx) | `Button`、`TextArea` |
+| [SessionBadges.tsx](../frontend/src/features/chatbot/components/chat-ui/SessionBadges.tsx) | `Button`、`StructuredListBody`、`StructuredListCell`、`StructuredListRow`、`StructuredListWrapper` |
 | [StepShell.tsx](../frontend/src/features/chatbot/components/chat-ui/StepShell.tsx) | `Accordion`、`AccordionItem` |
 | [SubagentStep.tsx](../frontend/src/features/chatbot/components/chat-ui/SubagentStep.tsx) | `ListItem`、`UnorderedList` |
 
@@ -129,7 +95,7 @@ EDU Kit 本身沒有直接匯入 Carbon React 元件。10 個 Kit 檔案仍用�
 | 檔案 | 匯入 |
 | --- | --- |
 | [AppSidebar.tsx](../frontend/src/features/app/components/AppSidebar.tsx) | `IconButton` |
-| [ErrorBoundary.tsx](../frontend/src/features/app/components/ErrorBoundary.tsx) | `Button`、`InlineNotification`、`Theme` |
+| [ErrorBoundary.tsx](../frontend/src/features/app/components/ErrorBoundary.tsx) | `Button`、`Theme` |
 | [ErrorPage.tsx](../frontend/src/features/app/components/ErrorPage.tsx) | `Theme` |
 | [MainLayout.tsx](../frontend/src/features/app/components/MainLayout.tsx) | `Content` |
 | [NotFound.tsx](../frontend/src/features/app/components/NotFound.tsx) | `Button` |
@@ -137,37 +103,51 @@ EDU Kit 本身沒有直接匯入 Carbon React 元件。10 個 Kit 檔案仍用�
 | [UserMenu.tsx](../frontend/src/features/app/components/UserMenu.tsx) | `HeaderGlobalAction`、`HeaderPanel`、`Modal` |
 | [WorkspaceToolBar.tsx](../frontend/src/features/app/components/WorkspaceToolBar.tsx) | `IconButton` |
 | [AiAssistantNavButton.tsx](../frontend/src/features/app/components/workspace/AiAssistantNavButton.tsx) | `IconButton` |
-| [ClassroomSwitcher.tsx](../frontend/src/features/app/components/workspace/ClassroomSwitcher.tsx) | `Popover`、`PopoverContent`、`Tag` |
+| [ClassroomSwitcher.tsx](../frontend/src/features/app/components/workspace/ClassroomSwitcher.tsx) | `Popover`、`PopoverContent` |
 | [WorkspaceTopNav.tsx](../frontend/src/features/app/components/workspace/WorkspaceTopNav.tsx) | `IconButton` |
 
-### features/question-banks（11）
+### features/question-banks（10）
 
 | 檔案 | 匯入 |
 | --- | --- |
 | [CodingQuestionEditPanel.tsx](../frontend/src/features/question-banks/components/CodingQuestionEditPanel.tsx) | `Button` |
-| [CreateBankModal.tsx](../frontend/src/features/question-banks/components/CreateBankModal.tsx) | `Modal`、`Select`、`SelectItem`、`Stack`、`TextInput` |
-| [ExamQuestionEditPanel.tsx](../frontend/src/features/question-banks/components/ExamQuestionEditPanel.tsx) | `Checkbox`、`Dropdown`、`IconButton`、`RadioButton`、`RadioButtonGroup`、`TextArea`、`TextInput` |
-| [GlobalSaveIndicator.tsx](../frontend/src/features/question-banks/components/GlobalSaveIndicator.tsx) | `InlineLoading` |
-| [ImportInboxModal.tsx](../frontend/src/features/question-banks/components/ImportInboxModal.tsx) | `Button`、`Loading`、`Modal`、`Tag` |
-| [QuestionBankPreviewCard.tsx](../frontend/src/features/question-banks/components/QuestionBankPreviewCard.tsx) | `ClickableTile`、`Tag` |
-| [QuestionBankProblemManagementPanel.tsx](../frontend/src/features/question-banks/components/QuestionBankProblemManagementPanel.tsx) | `Loading`、`Modal`、`Tile` |
+| [CreateBankModal.tsx](../frontend/src/features/question-banks/components/CreateBankModal.tsx) | `Modal`、`Stack`、`TextInput` |
+| [ExamQuestionEditPanel.tsx](../frontend/src/features/question-banks/components/ExamQuestionEditPanel.tsx) | `Dropdown`、`IconButton`、`TextArea`、`TextInput` |
+| [ImportInboxModal.tsx](../frontend/src/features/question-banks/components/ImportInboxModal.tsx) | `Button`、`Modal` |
+| [QuestionBankPreviewCard.tsx](../frontend/src/features/question-banks/components/QuestionBankPreviewCard.tsx) | `ClickableTile` |
+| [QuestionBankProblemManagementPanel.tsx](../frontend/src/features/question-banks/components/QuestionBankProblemManagementPanel.tsx) | `Modal`、`Tile` |
 | [QuestionBankSettingsGeneralPanel.tsx](../frontend/src/features/question-banks/components/QuestionBankSettingsGeneralPanel.tsx) | `TextArea`、`TextInput` |
-| [QuestionEditModal.tsx](../frontend/src/features/question-banks/components/QuestionEditModal.tsx) | `Accordion`、`AccordionItem`、`Button`、`Modal`、`Tag` |
-| [SaveToBankModal.tsx](../frontend/src/features/question-banks/components/SaveToBankModal.tsx) | `Loading`、`Modal`、`Select`、`SelectItem`、`Stack` |
-| [QuestionBankDetailScreen.tsx](../frontend/src/features/question-banks/screens/QuestionBankDetailScreen.tsx) | `Breadcrumb`、`BreadcrumbItem`、`Button`、`ExpandableSearch`、`FluidDropdown`、`Loading`、`Stack`、`Tile` |
+| [QuestionEditModal.tsx](../frontend/src/features/question-banks/components/QuestionEditModal.tsx) | `Accordion`、`AccordionItem`、`Button`、`Modal` |
+| [SaveToBankModal.tsx](../frontend/src/features/question-banks/components/SaveToBankModal.tsx) | `Modal`、`Stack` |
+| [QuestionBankDetailScreen.tsx](../frontend/src/features/question-banks/screens/QuestionBankDetailScreen.tsx) | `Breadcrumb`、`BreadcrumbItem`、`Button`、`ExpandableSearch`、`FluidDropdown`、`Stack`、`Tile` |
+
+### shared/ui（10）
+
+| 檔案 | 匯入 |
+| --- | --- |
+| [MobileButtonSet.tsx](../frontend/src/shared/ui/MobileButtonSet.tsx) | `ButtonSet` |
+| [FieldSaveIndicator.tsx](../frontend/src/shared/ui/autoSave/FieldSaveIndicator.tsx) | `Button` |
+| [LanguageSwitch.tsx](../frontend/src/shared/ui/config/LanguageSwitch.tsx) | `Dropdown` |
+| [ThemeSwitch.tsx](../frontend/src/shared/ui/config/ThemeSwitch.tsx) | `Dropdown` |
+| [FilterPopover.tsx](../frontend/src/shared/ui/filter/FilterPopover.tsx) | `Button`、`ButtonSet`、`Layer`、`Popover`、`PopoverContent` |
+| [ImageEditDialog.tsx](../frontend/src/shared/ui/image/ImageEditDialog.tsx) | `Button`、`Modal`、`TextInput` |
+| [MarkdownRenderer.tsx](../frontend/src/shared/ui/markdown/MarkdownRenderer.tsx) | `CodeSnippet`、`Table`、`TableBody`、`TableCell`、`TableHead`、`TableHeader`、`TableRow` |
+| [SettingsModal.tsx](../frontend/src/shared/ui/modal/SettingsModal.tsx) | `Button`、`Modal` |
+| [ProblemPreview.tsx](../frontend/src/shared/ui/problem/ProblemPreview.tsx) | `IconButton`、`Tile` |
+| [ThemeContext.tsx](../frontend/src/shared/ui/theme/ThemeContext.tsx) | `Theme`、`usePrefix` |
 
 ### features/admin（8）
 
 | 檔案 | 匯入 |
 | --- | --- |
 | [SystemLayout.tsx](../frontend/src/features/admin/components/SystemLayout.tsx) | `Breadcrumb`、`BreadcrumbItem` |
-| [UpgradeConfirmModal.tsx](../frontend/src/features/admin/components/UpgradeConfirmModal.tsx) | `InlineNotification`、`Modal` |
-| [UpgradeProgress.tsx](../frontend/src/features/admin/components/UpgradeProgress.tsx) | `Button`、`InlineNotification`、`ProgressIndicator`、`ProgressStep` |
-| [IngressScreen.tsx](../frontend/src/features/admin/screens/IngressScreen.tsx) | `Button`、`InlineNotification`、`StructuredListBody`、`StructuredListCell`、`StructuredListHead`、`StructuredListRow`、`StructuredListWrapper`、`Tag` |
-| [ServiceStatusScreen.tsx](../frontend/src/features/admin/screens/ServiceStatusScreen.tsx) | `Button`、`InlineNotification`、`StructuredListBody`、`StructuredListCell`、`StructuredListHead`、`StructuredListRow`、`StructuredListWrapper`、`Tag`、`Tile` |
-| [SystemOverviewScreen.tsx](../frontend/src/features/admin/screens/SystemOverviewScreen.tsx) | `ClickableTile`、`Tag` |
-| [SystemVersionScreen.tsx](../frontend/src/features/admin/screens/SystemVersionScreen.tsx) | `Button`、`InlineNotification`、`Tile` |
-| [UserManagementScreen.tsx](../frontend/src/features/admin/screens/UserManagementScreen.tsx) | `Button`、`ButtonSet`、`InlineNotification`、`Modal`、`Select`、`SelectItem`、`Table`、`TableBody`、`TableCell`、`TableContainer`、`TableHead`、`TableHeader`、`TableRow`、`Tag`、`TextInput`、`Tile` |
+| [UpgradeConfirmModal.tsx](../frontend/src/features/admin/components/UpgradeConfirmModal.tsx) | `Modal` |
+| [UpgradeProgress.tsx](../frontend/src/features/admin/components/UpgradeProgress.tsx) | `Button`、`ProgressIndicator`、`ProgressStep` |
+| [IngressScreen.tsx](../frontend/src/features/admin/screens/IngressScreen.tsx) | `Button`、`StructuredListBody`、`StructuredListCell`、`StructuredListHead`、`StructuredListRow`、`StructuredListWrapper` |
+| [ServiceStatusScreen.tsx](../frontend/src/features/admin/screens/ServiceStatusScreen.tsx) | `Button`、`StructuredListBody`、`StructuredListCell`、`StructuredListHead`、`StructuredListRow`、`StructuredListWrapper`、`Tile` |
+| [SystemOverviewScreen.tsx](../frontend/src/features/admin/screens/SystemOverviewScreen.tsx) | `ClickableTile` |
+| [SystemVersionScreen.tsx](../frontend/src/features/admin/screens/SystemVersionScreen.tsx) | `Button`、`Tile` |
+| [UserManagementScreen.tsx](../frontend/src/features/admin/screens/UserManagementScreen.tsx) | `Button`、`ButtonSet`、`Modal`、`Table`、`TableBody`、`TableCell`、`TableContainer`、`TableHead`、`TableHeader`、`TableRow`、`TextInput`、`Tile` |
 
 ### shared/layout（4）
 
@@ -182,15 +162,15 @@ EDU Kit 本身沒有直接匯入 Carbon React 元件。10 個 Kit 檔案仍用�
 
 | 檔案 | 匯入 |
 | --- | --- |
-| [BasicInfoSection.tsx](../frontend/src/features/problems/components/edit/problemForm/sections/BasicInfoSection.tsx) | `Button`、`ComposedModal`、`DismissibleTag`、`FilterableMultiSelect`、`InlineNotification`、`ModalBody`、`ModalFooter`、`ModalHeader`、`NumberInput`、`OverflowMenu`、`OverflowMenuItem`、`Select`、`SelectItem`、`Stack`、`TextInput` |
-| [LanguageConfigSection.tsx](../frontend/src/features/problems/components/edit/problemForm/sections/LanguageConfigSection.tsx) | `Accordion`、`AccordionItem`、`Button`、`Layer`、`Tag`、`TextInput`、`Toggle` |
-| [TestCasesSection.tsx](../frontend/src/features/problems/components/edit/problemForm/sections/TestCasesSection.tsx) | `Button`、`DataTable`、`IconButton`、`Modal`、`NumberInput`、`RadioButton`、`RadioButtonGroup`、`Table`、`TableBody`、`TableCell`、`TableContainer`、`TableHead`、`TableHeader`、`TableRow`、`TableToolbar`、`TableToolbarContent`、`Tag`、`TextArea` |
+| [BasicInfoSection.tsx](../frontend/src/features/problems/components/edit/problemForm/sections/BasicInfoSection.tsx) | `Button`、`ComposedModal`、`FilterableMultiSelect`、`ModalBody`、`ModalFooter`、`ModalHeader`、`NumberInput`、`OverflowMenu`、`OverflowMenuItem`、`Stack`、`TextInput` |
+| [LanguageConfigSection.tsx](../frontend/src/features/problems/components/edit/problemForm/sections/LanguageConfigSection.tsx) | `Accordion`、`AccordionItem`、`Button`、`Layer`、`TextInput` |
+| [TestCasesSection.tsx](../frontend/src/features/problems/components/edit/problemForm/sections/TestCasesSection.tsx) | `Button`、`DataTable`、`IconButton`、`Modal`、`NumberInput`、`Table`、`TableBody`、`TableCell`、`TableContainer`、`TableHead`、`TableHeader`、`TableRow`、`TableToolbar`、`TableToolbarContent`、`TextArea` |
 
 ### shared/ai（2）
 
 | 檔案 | 匯入 |
 | --- | --- |
-| [ArtifactPreview.tsx](../frontend/src/shared/ai/ArtifactPreview.tsx) | `DataTable`、`InlineLoading`、`Table`、`TableBody`、`TableCell`、`TableContainer`、`TableHead`、`TableHeader`、`TableRow` |
+| [ArtifactPreview.tsx](../frontend/src/shared/ai/ArtifactPreview.tsx) | `DataTable`、`Table`、`TableBody`、`TableCell`、`TableContainer`、`TableHead`、`TableHeader`、`TableRow` |
 | [ModelSelect.tsx](../frontend/src/shared/ai/ModelSelect.tsx) | `Dropdown` |
 
 ### shared/contexts（1）
@@ -201,7 +181,7 @@ EDU Kit 本身沒有直接匯入 Carbon React 元件。10 個 Kit 檔案仍用�
 
 ## 圖示
 
-Kit 使用的圖示包含 `Checkmark`、`CheckmarkFilled`、`ChevronDown`、`ChevronLeft`、`ChevronRight`、`CircleDash`、`Close`、`ErrorFilled`、`InProgress`、`Menu`、`Search`、`SidePanelClose`、`SidePanelOpen`、`WarningAltFilled`。
+Kit 使用的圖示包含 `Checkmark`、`CheckmarkFilled`、`ChevronDown`、`ChevronLeft`、`ChevronRight`、`CircleDash`、`Close`、`ErrorFilled`、`InProgress`、`InformationFilled`、`Menu`、`Search`、`SidePanelClose`、`SidePanelOpen`、`WarningAltFilled`。
 
 其餘正式程式使用的圖示如下，已排除上列名稱。
 
@@ -223,7 +203,7 @@ Kit 使用的圖示包含 `Checkmark`、`CheckmarkFilled`、`ChevronDown`、`Che
 以下統計整個 src 中直接引用 Carbon 的 Sass 檔案，包含全域樣式。
 
 - `@carbon/colors`（3 個檔案）
-- `@carbon/layout`（73 個檔案）
+- `@carbon/layout`（71 個檔案）
 - `@carbon/react`（1 個檔案）
 - `@carbon/react/scss/breakpoint`（1 個檔案）
 - `@carbon/react/scss/colors`（6 個檔案）
@@ -233,7 +213,7 @@ Kit 使用的圖示包含 `Checkmark`、`CheckmarkFilled`、`ChevronDown`、`Che
 - `@carbon/styles/scss/breakpoint`（2 個檔案）
 - `@carbon/styles/scss/config`（1 個檔案）
 - `@carbon/styles/scss/utilities/z-index`（1 個檔案）
-- `@carbon/type`（34 個檔案）
+- `@carbon/type`（33 個檔案）
 
 ## 僅供Storybook的引用檔案
 
@@ -242,15 +222,14 @@ Kit 使用的圖示包含 `Checkmark`、`CheckmarkFilled`、`ChevronDown`、`Che
 | [ComposerBar.stories.tsx](../frontend/src/features/chatbot/components/chat-ui/__stories__/ComposerBar.stories.tsx) | `Theme` | — |
 | [GradingQuestionRail.stories.tsx](../frontend/src/features/contest/screens/settings/grading/workbench/GradingQuestionRail.stories.tsx) | `Theme` | — |
 | [WorkbenchStudentRow.stories.tsx](../frontend/src/features/contest/screens/settings/grading/workbench/WorkbenchStudentRow.stories.tsx) | `Theme` | — |
-| [SettingsPanel.stories.tsx](../frontend/src/shared/layout/SettingsPanel.stories.tsx) | `Button`、`NumberInput`、`Select`、`SelectItem`、`TextInput`、`Toggle` | — |
-| [EmptyState.stories.tsx](../frontend/src/shared/ui/EmptyState.stories.tsx) | `Button` | `Add`、`Bullhorn`、`Trophy`、`UserMultiple` |
+| [SettingsPanel.stories.tsx](../frontend/src/shared/layout/SettingsPanel.stories.tsx) | `Button`、`NumberInput`、`TextInput` | — |
 | [ThinkingPen.stories.tsx](../frontend/src/shared/ui/ThinkingPen.stories.tsx) | `IconButton`、`Theme` | — |
 | [KpiCard.stories.tsx](../frontend/src/shared/ui/dataCard/KpiCard.stories.tsx) | — | `CheckmarkFilled`、`Trophy` |
-| [FilterPopover.stories.tsx](../frontend/src/shared/ui/filter/FilterPopover.stories.tsx) | `Checkbox`、`Dropdown` | — |
+| [FilterPopover.stories.tsx](../frontend/src/shared/ui/filter/FilterPopover.stories.tsx) | `Dropdown` | — |
 | [FormatIcons.stories.tsx](../frontend/src/shared/ui/kit/FormatIcons.stories.tsx) | — | `Calendar` |
 | [Tabs.stories.tsx](../frontend/src/shared/ui/kit/Tabs.stories.tsx) | — | `Calendar`、`Settings`、`UserMultiple` |
 | [ConfirmModal.stories.tsx](../frontend/src/shared/ui/modal/ConfirmModal.stories.tsx) | `Button` | — |
-| [SettingsModal.stories.tsx](../frontend/src/shared/ui/modal/SettingsModal.stories.tsx) | `Button`、`NumberInput`、`TextInput`、`Toggle` | `Security`、`Settings`、`UserMultiple`、`View` |
+| [SettingsModal.stories.tsx](../frontend/src/shared/ui/modal/SettingsModal.stories.tsx) | `Button`、`NumberInput`、`TextInput` | `Security`、`Settings`、`UserMultiple`、`View` |
 
 ## 僅供測試的引用檔案
 

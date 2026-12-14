@@ -6,89 +6,78 @@ describe("Status Config", () => {
   describe("SUBMISSION_STATUS_CONFIG", () => {
     it("should have config for AC status", () => {
       expect(SUBMISSION_STATUS_CONFIG["AC"]).toEqual({
-        color: "green",
+        tone: "success",
         labelKey: "common:status.success",
-        type: "green",
       });
     });
 
     it("should have config for WA status", () => {
       expect(SUBMISSION_STATUS_CONFIG["WA"]).toEqual({
-        color: "red",
+        tone: "danger",
         labelKey: "common:status.notPassed",
-        type: "red",
       });
     });
 
     it("should have config for TLE status", () => {
       expect(SUBMISSION_STATUS_CONFIG["TLE"]).toEqual({
-        color: "purple",
+        tone: "warning",
         labelKey: "common:status.notPassed",
-        type: "purple",
       });
     });
 
     it("should have config for MLE status", () => {
       expect(SUBMISSION_STATUS_CONFIG["MLE"]).toEqual({
-        color: "purple",
+        tone: "warning",
         labelKey: "common:status.notPassed",
-        type: "purple",
       });
     });
 
     it("should have config for RE status", () => {
       expect(SUBMISSION_STATUS_CONFIG["RE"]).toEqual({
-        color: "red",
+        tone: "danger",
         labelKey: "common:status.notPassed",
-        type: "red",
       });
     });
 
     it("should have config for CE status", () => {
       expect(SUBMISSION_STATUS_CONFIG["CE"]).toEqual({
-        color: "red",
+        tone: "danger",
         labelKey: "common:status.failed",
-        type: "red",
       });
     });
 
     it("should have config for KR status", () => {
       expect(SUBMISSION_STATUS_CONFIG["KR"]).toEqual({
-        color: "red",
+        tone: "danger",
         labelKey: "common:status.notPassed",
-        type: "red",
       });
     });
 
     it("should have config for pending status", () => {
       expect(SUBMISSION_STATUS_CONFIG["pending"]).toEqual({
-        color: "gray",
+        tone: "neutral",
         labelKey: "common:status.pending",
-        type: "gray",
       });
     });
 
     it("should have config for judging status", () => {
       expect(SUBMISSION_STATUS_CONFIG["judging"]).toEqual({
-        color: "blue",
+        tone: "accent",
         labelKey: "common:action.processing",
-        type: "blue",
       });
     });
 
     it("should have config for SE status", () => {
       expect(SUBMISSION_STATUS_CONFIG["SE"]).toEqual({
-        color: "red",
+        tone: "danger",
         labelKey: "common:status.failed",
-        type: "red",
       });
     });
 
     it("should have config for NS status", () => {
       expect(SUBMISSION_STATUS_CONFIG["NS"]).toEqual({
-        color: "gray",
+        tone: "neutral",
         labelKey: "common:status.draft",
-        type: "gray",
       });
     });
   });
@@ -112,9 +101,8 @@ describe("Status Config", () => {
       statuses.forEach((status) => {
         const config = getStatusConfig(status);
         expect(config).toBeDefined();
-        expect(config.color).toBeDefined();
+        expect(config.tone).toBeDefined();
         expect(config.labelKey).toBeDefined();
-        expect(config.type).toBeDefined();
       });
     });
 
@@ -123,32 +111,31 @@ describe("Status Config", () => {
       const config = getStatusConfig("UNKNOWN");
 
       expect(config).toEqual({
-        color: "gray",
+        tone: "neutral",
         labelKey: "UNKNOWN",
-        type: "gray",
       });
     });
 
-    it("should return green type for AC", () => {
+    it("should return success tone for AC", () => {
       const config = getStatusConfig("AC");
-      expect(config.type).toBe("green");
+      expect(config.tone).toBe("success");
     });
 
-    it("should return red type for error statuses", () => {
+    it("should return danger tone for error statuses", () => {
       const errorStatuses: SubmissionStatus[] = ["WA", "RE", "CE", "KR", "SE"];
 
       errorStatuses.forEach((status) => {
         const config = getStatusConfig(status);
-        expect(config.type).toBe("red");
+        expect(config.tone).toBe("danger");
       });
     });
 
-    it("should return purple type for limit exceeded statuses", () => {
+    it("should return warning tone for limit exceeded statuses", () => {
       const limitStatuses: SubmissionStatus[] = ["TLE", "MLE"];
 
       limitStatuses.forEach((status) => {
         const config = getStatusConfig(status);
-        expect(config.type).toBe("purple");
+        expect(config.tone).toBe("warning");
       });
     });
   });

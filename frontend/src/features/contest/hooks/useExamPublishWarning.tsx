@@ -1,5 +1,5 @@
 import { useCallback, type ReactNode } from "react";
-import { InlineNotification } from "@carbon/react";
+import { Notice } from "@/shared/ui/kit";
 import { useTranslation } from "react-i18next";
 import { getExamPaper } from "@/infrastructure/api/repositories";
 import { getExamPublishIssues } from "@/features/contest/domain/examPublishIssues";
@@ -28,14 +28,12 @@ export function useExamPublishWarning(contestId?: string, contestType?: string) 
     }
     if (!lines.length) return undefined;
     return (
-      <InlineNotification
-        kind="warning"
-        lowContrast
-        hideCloseButton
+      <Notice
+        tone="warning"
         title={t("settings.publishCheck.title")}
       >
         {lines.map((line) => <div key={line}>{line}</div>)}
-      </InlineNotification>
+      </Notice>
     );
   }, [contestType, contestId, t]);
 }

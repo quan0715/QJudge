@@ -3,7 +3,7 @@ import { IconButton, Theme } from "@carbon/react";
 import { ThinkingPen } from "./ThinkingPen";
 
 const meta = {
-  title: "Shared/ThinkingPen",
+  title: "Shared/UI/ThinkingPen",
   component: ThinkingPen,
   parameters: { layout: "centered" },
   args: { size: 40 },

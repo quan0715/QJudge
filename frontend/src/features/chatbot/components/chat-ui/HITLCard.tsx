@@ -1,10 +1,5 @@
-import {
-  Accordion,
-  AccordionItem,
-  Button,
-  InlineNotification,
-  Tag,
-} from "@carbon/react";
+import { Accordion, AccordionItem, Button } from "@carbon/react";
+import { Tag, Notice } from "@/shared/ui/kit";
 import { Information } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import type { CopilotApprovalCardProps } from "@copilot";
@@ -80,7 +75,7 @@ function ActionItem({
         <div className={styles.actionHeader}>
           <span className={styles.toolName}>{name}</span>
           {actionArg && (
-            <Tag type="blue" size="sm" className={styles.actionTag}>
+            <Tag className={styles.actionTag}>
               {actionArg}
             </Tag>
           )}
@@ -142,7 +137,7 @@ export function HITLCard({
             <span className={styles.headerLabel}>{confirmationTitle}</span>
           </div>
           {actions.length > 1 && (
-            <Tag type="gray" size="sm" className={styles.actionCount}>
+            <Tag className={styles.actionCount}>
               {t("ui.toolActionCount", { count: actions.length })}
             </Tag>
           )}
@@ -161,10 +156,8 @@ export function HITLCard({
         </div>
 
         {interactionError && (
-          <InlineNotification
-            hideCloseButton
-            kind="error"
-            lowContrast
+          <Notice
+            tone="danger"
             role="alert"
             title={interactionError.message ?? t("ui.interactionError", "無法送出操作，請再試一次")}
           />

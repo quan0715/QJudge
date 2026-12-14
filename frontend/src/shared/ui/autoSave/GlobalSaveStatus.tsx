@@ -1,5 +1,5 @@
 import React from "react";
-import { InlineLoading } from "@carbon/react";
+import { Spinner } from "@/shared/ui/kit";
 import { Checkmark, ErrorFilled } from "@carbon/icons-react";
 import styles from "./GlobalSaveStatus.module.scss";
 
@@ -21,11 +21,7 @@ export const GlobalSaveStatus: React.FC<GlobalSaveStatusProps> = ({
   return (
     <div className={`${styles.status} ${className || ""}`}>
       {status === "saving" && (
-        <InlineLoading
-          status="active"
-          description="儲存中..."
-          className={styles.loading}
-        />
+        <Spinner label="儲存中..." className={styles.loading} />
       )}
 
       {status === "saved" && (

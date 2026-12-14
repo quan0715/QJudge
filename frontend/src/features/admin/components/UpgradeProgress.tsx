@@ -1,7 +1,8 @@
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronDown, ChevronUp, Copy } from "@carbon/icons-react";
-import { Button, InlineNotification, ProgressIndicator, ProgressStep } from "@carbon/react";
+import { Button, ProgressIndicator, ProgressStep } from "@carbon/react";
+import { Notice } from "@/shared/ui/kit";
 
 import { useCopyText, useInterval } from "@/shared/hooks";
 import { shortVersion, UPGRADE_STEPS, type UpgradeJob } from "@/core/entities/systemVersion.entity";
@@ -114,10 +115,8 @@ const UpgradeProgress = ({
       </div>
 
       {switching && switchingTooLong ? (
-        <InlineNotification
-          kind="warning"
-          lowContrast
-          hideCloseButton
+        <Notice
+          tone="warning"
           className={styles.notice}
           title={t(
             "system.version.switchingTooLong",
@@ -126,10 +125,8 @@ const UpgradeProgress = ({
         />
       ) : null}
       {switching && !switchingTooLong ? (
-        <InlineNotification
-          kind="info"
-          lowContrast
-          hideCloseButton
+        <Notice
+          tone="accent"
           className={styles.notice}
           title={t(
             "system.version.switching",

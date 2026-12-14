@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "@storybook/react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import "@/i18n";
 import type { EventFeedItem } from "@/core/entities/contest.entity";
 import { EventTimeline } from "./EventTimeline";

@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Button, TextInput, Toggle, NumberInput } from "@carbon/react";
+import { Button, TextInput, NumberInput } from "@carbon/react";
+import { DemoSwitch } from "@/shared/ui/kit/FieldDemos.story";
 import { Settings, UserMultiple, Security, View } from "@carbon/icons-react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { SettingsModal, type SettingsModalProps, type SettingsModalNavItem } from "./SettingsModal";
@@ -36,7 +37,7 @@ const dummyRenderPanel = (activeId: string) => {
           </Section>
           <Section title="進階設定">
             <ActionRow label="啟用通知" description="開啟後會傳送 email 通知">
-              <Toggle id="demo-notify" labelA="關" labelB="開" size="sm" />
+              <DemoSwitch id="demo-notify" label="啟用通知" />
             </ActionRow>
           </Section>
         </>
@@ -53,7 +54,7 @@ const dummyRenderPanel = (activeId: string) => {
       return (
         <Section title="安全性設定">
           <ActionRow label="需要密碼" description="加入時需輸入密碼">
-            <Toggle id="demo-password" labelA="關" labelB="開" size="sm" />
+            <DemoSwitch id="demo-password" label="需要密碼" />
           </ActionRow>
           <ActionRow label="最大嘗試次數">
             <NumberInput id="demo-max" min={0} max={10} value={3} label="" hideLabel size="sm" />
@@ -66,7 +67,7 @@ const dummyRenderPanel = (activeId: string) => {
 };
 
 const meta: Meta<typeof SettingsModal> = {
-  title: "shared/ui/modal/SettingsModal",
+  title: "Shared/UI/Modal/SettingsModal",
   component: SettingsModal,
   parameters: {
     docs: {

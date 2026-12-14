@@ -21,7 +21,7 @@ function StatefulComposerBar(props: ComponentProps<typeof ComposerBar>) {
 }
 
 const meta: Meta<typeof ComposerBar> = {
-  title: "features/chatbot/chat-ui/ComposerBar",
+  title: "Copilot/Chat/ComposerBar",
   component: ComposerBar,
   render: (args) => <StatefulComposerBar {...args} />,
   parameters: {

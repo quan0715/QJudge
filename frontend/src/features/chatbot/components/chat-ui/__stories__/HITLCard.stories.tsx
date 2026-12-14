@@ -6,7 +6,7 @@ import { HITLCard } from "../HITLCard";
 import { mockApprovalRequest } from "./chat-ui.mocks";
 
 const meta: Meta<typeof HITLCard> = {
-  title: "features/chatbot/chat-ui/HITLCard",
+  title: "Copilot/Chat/HITLCard",
   component: HITLCard,
   parameters: {
     docs: {

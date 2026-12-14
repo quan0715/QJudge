@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { CodeSnippet, InlineLoading, InlineNotification } from "@carbon/react";
-import { Dialog, DialogBar, DialogBody, DialogClose, DialogTitle, Tabs } from "@/shared/ui/kit";
+import { CodeSnippet } from "@carbon/react";
+import { Dialog, DialogBar, DialogBody, DialogClose, DialogTitle, Tabs, Notice, Spinner } from "@/shared/ui/kit";
 import { MarkdownRenderer } from "@/shared/ui/markdown";
 import { useTranslation } from "react-i18next";
 import type { BatchQuestionFiles } from "./batchGradingApi";
@@ -43,8 +43,8 @@ export function BatchGradingFilesModal({ open, state, files, error, onClose }: B
         <DialogClose label={t("common.close", "關閉")} />
       </DialogBar>
       <DialogBody>
-        {error && <InlineNotification kind="error" lowContrast hideCloseButton title={error} />}
-        {files === undefined && !error && <InlineLoading description={t("grading.batch.filesLoading")} />}
+        {error && <Notice tone="danger" title={error} />}
+        {files === undefined && !error && <Spinner label={t("grading.batch.filesLoading")} />}
         {files !== undefined && (
           <Tabs<"rubric" | "grades"> size="sm" label={title} current={tab} onSelect={setTab} tabs={[
             { key: "rubric", label: t("grading.batch.filesRubric") },

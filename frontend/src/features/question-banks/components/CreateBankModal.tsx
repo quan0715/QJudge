@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Modal, Stack, TextInput, Select, SelectItem } from "@carbon/react";
+import { Modal, Stack, TextInput } from "@carbon/react";
+import { Select } from "@/shared/ui/kit";
 import { useTranslation } from "react-i18next";
 import { useToast } from "@/shared/contexts";
 import { create as createQuestionBank } from "@/infrastructure/api/repositories/questionBank.repository";
@@ -80,15 +81,16 @@ export const CreateBankModal = ({ open, onClose, onCreated }: CreateBankModalPro
           value={description}
           onChange={(e) => setDescription(e.currentTarget.value)}
         />
-        <Select
+        <Select<"coding" | "exam">
           id="create-bank-category"
-          labelText={t("questionBank.category", "分類")}
+          label={t("questionBank.category", "分類")}
           value={category}
-          onChange={(e) => setCategory(e.currentTarget.value as "coding" | "exam")}
-        >
-          <SelectItem value="coding" text={t("questionBank.categoryCoding", "程式題")} />
-          <SelectItem value="exam" text={t("questionBank.categoryExam", "考卷題")} />
-        </Select>
+          onChange={setCategory}
+          options={[
+            { value: "coding", label: t("questionBank.categoryCoding", "程式題") },
+            { value: "exam", label: t("questionBank.categoryExam", "考卷題") },
+          ]}
+        />
       </Stack>
     </Modal>
   );

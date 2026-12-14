@@ -91,10 +91,6 @@ const ALLOWLIST = {
     // Student precheck status before entering the workspace.
     "features/contest/screens/precheck/ExamPrecheckScreen.tsx",
   ],
-  "status-component": [
-    // Judge verdicts (AC/WA/TLE…) have their own source of truth in core/config/status.config.
-    "shared/ui/tag/SubmissionStatusBadge.tsx",
-  ],
   "question-type-label": [
     // Non-React accessor with static fallbacks.
     "features/contest/constants/examLabels.ts",

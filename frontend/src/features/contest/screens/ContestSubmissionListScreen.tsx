@@ -13,7 +13,6 @@ import {
   Pagination,
   Button,
   Dropdown,
-  InlineLoading,
 } from "@carbon/react";
 import { View, Renew } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
@@ -21,7 +20,7 @@ import { useAuth } from "@/features/auth/contexts/AuthContext";
 import { SubmissionDetailModal } from "@/features/submissions/components";
 import { SubmissionStatusBadge } from "@/shared/ui/tag";
 import { BlockHeader } from "@/shared/ui/dashboard";
-import { Button as KitButton, SkeletonLine } from "@/shared/ui/kit";
+import { Button as KitButton, SkeletonLine, Spinner } from "@/shared/ui/kit";
 import styles from "./ContestSubmissionListScreen.module.scss";
 import { useContest } from "@/features/contest/contexts/ContestContext";
 import { useContestSubmissions } from "@/features/contest/hooks/useContestSubmissions";
@@ -84,7 +83,7 @@ const ContestSubmissionListScreen = () => {
   };
 
   const getStatusBadge = (status: string) => {
-    return <SubmissionStatusBadge status={status} size="sm" />;
+    return <SubmissionStatusBadge status={status} />;
   };
 
   const formatDate = (dateString: string) => {
@@ -197,7 +196,7 @@ const ContestSubmissionListScreen = () => {
       kind="ghost"
       size="md"
       hasIconOnly
-      renderIcon={isFetching ? InlineLoading : Renew}
+      renderIcon={isFetching ? () => <Spinner label={t("submissions.refreshing")} hideLabel /> : Renew}
       iconDescription={isFetching ? t("submissions.refreshing") : t("submissions.refresh")}
       tooltipPosition="left"
       onClick={handleRefresh}

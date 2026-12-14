@@ -11,6 +11,14 @@
   width: 100%;
 }
 
+.languageSwitch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--qj-space-2);
+  color: var(--qj-text);
+  cursor: pointer;
+}
+
 .languageContent {
   padding: layout.$spacing-05;
   @include arrange.stack(layout.$spacing-05);

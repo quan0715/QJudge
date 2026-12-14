@@ -3,7 +3,7 @@ import { ChatTopBar } from "../ChatTopBar";
 import { mockSessions } from "./chat-ui.mocks";
 
 const meta: Meta = {
-  title: "features/chatbot/chat-ui/ChatTopBar",
+  title: "Copilot/Chat/ChatTopBar",
   component: ChatTopBar,
   parameters: {
     docs: {

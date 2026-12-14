@@ -3,8 +3,8 @@
  * setting a question to "配分重分配" (redistribute) policy.
  */
 import { useState, useCallback, useMemo } from "react";
-import { Checkbox, InlineNotification, Tag } from "@carbon/react";
-import { Button, Dialog, DialogAction, DialogBar, DialogBody, DialogCancel, DialogClose, DialogFooter, DialogTitle } from "@/shared/ui/kit";
+
+import { Button, Dialog, DialogAction, DialogBar, DialogBody, DialogCancel, DialogClose, DialogFooter, DialogTitle, Notice, Choice } from "@/shared/ui/kit";
 import { useTranslation } from "react-i18next";
 import { formatScore } from "@/features/contest/utils/scoreFormat";
 
@@ -128,34 +128,32 @@ export default function RedistributeTargetModal({
           })}
         </p>
 
-        <InlineNotification
-          kind="info"
-          lowContrast
-          hideCloseButton
+        <Notice
+          tone="accent"
           title={t("grading.scorePolicy.redistributeNoteTitle", "分數如何重分配")}
-          subtitle={t("grading.scorePolicy.redistributeNote", {
+          description={t("grading.scorePolicy.redistributeNote", {
             defaultValue: "此題不再計分，分數按目標題目原始配分比例重新分配。學生在目標題目的得分會等比放大。可隨時「恢復正常計分」撤銷。",
           })}
         />
 
-        <InlineNotification
-          kind="warning"
-          lowContrast
-          hideCloseButton
+        <Notice
+          tone="warning"
           title={t("grading.scorePolicy.redistributeStackWarningTitle", "重複目標提醒")}
-          subtitle={t("grading.scorePolicy.redistributeStackWarning", {
+          description={t("grading.scorePolicy.redistributeStackWarning", {
             defaultValue: "若多題同時重分配到相同目標，分數會疊加累計。",
           })}
         />
 
-        <Checkbox
+        <Choice
+          type="checkbox"
           id={`redistribute-all-${questionIndex}`}
-          labelText={t("grading.scorePolicy.redistributeToAll", {
+          checked={distributeToAll}
+          onChange={(event) => setDistributeToAll(event.target.checked)}
+        >
+          {t("grading.scorePolicy.redistributeToAll", {
             defaultValue: "分配到所有正常計分題目（等比例）",
           })}
-          checked={distributeToAll}
-          onChange={(_, { checked }) => setDistributeToAll(checked)}
-        />
+        </Choice>
 
         {!distributeToAll && (
           <div style={{ marginTop: "0.75rem", paddingLeft: "1rem" }}>
@@ -168,24 +166,13 @@ export default function RedistributeTargetModal({
             {/* Type filter badges */}
             {availableTypes.length > 1 && (
               <div style={{ display: "flex", gap: "0.25rem", flexWrap: "wrap", marginBottom: "0.5rem" }}>
-                <Tag
-                  type={typeFilter === null ? "blue" : "cool-gray"}
-                  size="sm"
-                  onClick={() => setTypeFilter(null)}
-                  style={{ cursor: "pointer" }}
-                >
+                <Button size="sm" kind={typeFilter === null ? "primary" : "secondary"} aria-pressed={typeFilter === null} onClick={() => setTypeFilter(null)}>
                   {t("grading.scorePolicy.allTypes", "全部")}
-                </Tag>
+                </Button>
                 {availableTypes.map((type) => (
-                  <Tag
-                    key={type}
-                    type={typeFilter === type ? "blue" : "cool-gray"}
-                    size="sm"
-                    onClick={() => setTypeFilter(type === typeFilter ? null : type)}
-                    style={{ cursor: "pointer" }}
-                  >
+                  <Button key={type} size="sm" kind={typeFilter === type ? "primary" : "secondary"} aria-pressed={typeFilter === type} onClick={() => setTypeFilter(type === typeFilter ? null : type)}>
                     {t(`grading.scorePolicy.typeShort.${type}`, TYPE_LABELS[type] ?? type)}
-                  </Tag>
+                  </Button>
                 ))}
               </div>
             )}
@@ -219,14 +206,13 @@ export default function RedistributeTargetModal({
             {/* Question checkboxes */}
             <div style={{ maxHeight: "300px", overflowY: "auto" }}>
               {filteredTargets.map((q) => (
-                <Checkbox
+                <Choice
+                  type="checkbox"
                   key={q.id}
                   id={`target-${questionIndex}-${q.id}`}
-                  labelText={`${q.questionLabel ?? q.order + 1}. (${t("grading.scorePolicy.pointsShort", "{{score}}分", { score: formatScore(q.score) })}) — ${q.prompt?.slice(0, 40) || "..."}`}
                   checked={selectedIds.has(q.id)}
-                  onChange={(_, { checked }) => handleToggle(q.id, checked)}
-                  style={{ marginBottom: "0.25rem" }}
-                />
+                  onChange={(event) => handleToggle(q.id, event.target.checked)}
+                >{`${q.questionLabel ?? q.order + 1}. (${t("grading.scorePolicy.pointsShort", "{{score}}分", { score: formatScore(q.score) })}) — ${q.prompt?.slice(0, 40) || "..."}`}</Choice>
               ))}
             </div>
           </div>

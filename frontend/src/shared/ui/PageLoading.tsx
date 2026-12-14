@@ -1,4 +1,4 @@
-import { Loading } from "@carbon/react";
+import { Spinner } from "@/shared/ui/kit";
 import { useTranslation } from "react-i18next";
 
 import styles from "./PageLoading.module.scss";
@@ -21,10 +21,7 @@ export function PageLoading({
         .join(" ")}
       aria-busy="true"
     >
-      <Loading
-        description={description ?? t("message.loading")}
-        withOverlay={false}
-      />
+      <Spinner label={description ?? t("message.loading")} size="lg" />
     </div>
   );
 }

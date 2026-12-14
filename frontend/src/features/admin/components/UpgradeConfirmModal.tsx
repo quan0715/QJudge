@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
-import { InlineNotification, Modal } from "@carbon/react";
+import { Modal } from "@carbon/react";
+import { Notice } from "@/shared/ui/kit";
 
 import { shortVersion } from "@/core/entities/systemVersion.entity";
 
@@ -48,12 +49,10 @@ const UpgradeConfirmModal = ({
         )}
       </p>
       {error ? (
-        <InlineNotification
-          kind="error"
-          lowContrast
-          hideCloseButton
+        <Notice
+          tone="danger"
           title={t("system.version.startFailed", "無法開始更新")}
-          subtitle={error}
+          description={error}
         />
       ) : null}
     </Modal>

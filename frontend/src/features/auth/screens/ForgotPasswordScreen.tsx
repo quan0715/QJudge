@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Button, Form, InlineLoading, InlineNotification, TextInput } from "@carbon/react";
+import { Button, Form, TextInput } from "@carbon/react";
+import { Spinner, Notice } from "@/shared/ui/kit";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAuthOptions } from "../hooks/useAuthOptions";
@@ -29,10 +30,10 @@ const ForgotPasswordScreen = () => {
   };
 
   return <>
-    {optionsLoading ? <InlineLoading description={t("auth.passwordReset.loading")} /> : optionsError ?
+    {optionsLoading ? <Spinner label={t("auth.passwordReset.loading")} /> : optionsError ?
       <Button kind="tertiary" onClick={retry}>{t("auth.passwordReset.retry")}</Button> : !options.password_reset_enabled ?
         <p role="status">{t("auth.passwordReset.disabled")}</p> : sent ?
-          <InlineNotification kind="success" title={t("auth.passwordReset.requested")} subtitle={t("auth.passwordReset.genericMessage")} hideCloseButton /> :
+          <Notice tone="success" title={t("auth.passwordReset.requested")} description={t("auth.passwordReset.genericMessage")} /> :
           <Form className="auth-form" onSubmit={submit}>
             <TextInput id="reset-identifier" labelText={t("auth.passwordReset.identifier")} autoComplete="username" value={identifier} onChange={(event) => setIdentifier(event.target.value)} required maxLength={254} />
             {error && <p className="auth-error" role="alert">{error}</p>}

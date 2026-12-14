@@ -1,35 +1,24 @@
-import { ThemeSwitch, type ThemeValue } from "./ThemeSwitch";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useArgs } from "storybook/preview-api";
+import "@/i18n";
+import { ThemeSwitch } from "./ThemeSwitch";
 
-const meta: Meta<typeof ThemeSwitch> = {
-  title: "shared/config/ThemeSwitch",
+const meta = {
+  title: "Shared/Settings/ThemeSwitch",
   component: ThemeSwitch,
-  args: { value: "system", showLabel: true, size: "sm" },
+  args: { value: "system", showLabel: true, size: "sm", onChange: () => {} },
   argTypes: {
-    value: { control: "select", options: ["light", "dark", "system"], description: "當前選中的主題" },
-    showLabel: { control: "boolean", description: "是否顯示標簽" },
-    label: { control: "text", description: "自訂標簽文字" },
-    size: { control: "select", options: ["sm", "md", "lg"], description: "ContentSwitcher 尺寸" },
+    value: { control: "select", options: ["light", "dark", "system"] },
+    showLabel: { control: "boolean" },
+    label: { control: "text" },
+    size: { control: "select", options: ["sm", "md", "lg"] },
   },
-  parameters: {
-    docs: { description: { component: "主題切換組件，使用 Carbon ContentSwitcher，支援亮色、暗色、系統偶好三種模式" } },
+  render: function Render(args) {
+    const [, update] = useArgs();
+    return <ThemeSwitch {...args} onChange={(value) => update({ value })} />;
   },
-};
+} satisfies Meta<typeof ThemeSwitch>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
-
-export const Playground: Story = {
-  args: { value: "system" as ThemeValue, onChange: (value: ThemeValue) => console.log("Theme:", value) },
-};
-
-export const AllStates: Story = {
-  parameters: { docs: { description: { story: "三種主題模式：亮色、暗色、系統偶好" } } },
-  render: () => (
-    <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
-      <ThemeSwitch value="light" onChange={() => {}} />
-      <ThemeSwitch value="dark" onChange={() => {}} />
-      <ThemeSwitch value="system" onChange={() => {}} />
-    </div>
-  ),
-};
+export const Playground: Story = {};

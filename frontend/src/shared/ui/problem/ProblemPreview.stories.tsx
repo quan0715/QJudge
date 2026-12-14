@@ -101,7 +101,7 @@ const mockProblemDetails: Record<string, CodingProblemDetail> = {
 // Story Module
 // =====================================================
 const meta: Meta<typeof ProblemPreview> = {
-  title: "shared/ui/problem/ProblemPreview",
+  title: "Shared/UI/Problem/ProblemPreview",
   component: ProblemPreview,
   args: {
     compact: false,

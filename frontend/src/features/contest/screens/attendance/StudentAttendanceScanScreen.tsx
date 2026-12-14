@@ -1,6 +1,7 @@
 import { useExamRehearsal } from "@/features/contest/contexts/ExamRehearsal";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Button, InlineLoading } from "@carbon/react";
+import { Button } from "@carbon/react";
+import { Spinner } from "@/shared/ui/kit";
 import { ArrowRight } from "@carbon/icons-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
@@ -619,7 +620,7 @@ export default function StudentAttendanceScanScreen() {
         onClick={handlePrimary}
       >
         {primaryCta.loading ? (
-          <InlineLoading description={primaryCta.label} status="active" />
+          <Spinner label={primaryCta.label} />
         ) : (
           primaryCta.label
         )}

@@ -61,7 +61,7 @@ function ContestEditor() {
 }
 
 const meta = {
-  title: "Contest/CodingProblemTabbedEditor",
+  title: "Contest/Editor/CodingProblemTabbedEditor",
   component: ContestEditor,
   parameters: { layout: "fullscreen" },
   // Keep the preview self-contained, including the settings tab and bank menu.

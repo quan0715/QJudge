@@ -1,6 +1,7 @@
 import { AuthOptionsError } from "@/features/auth/components/AuthOptionsError";
 import { useState } from "react";
-import { Button, InlineLoading } from "@carbon/react";
+import { Button } from "@carbon/react";
+import { Spinner } from "@/shared/ui/kit";
 import { ArrowRight } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -106,7 +107,7 @@ const CampusSsoScreen = () => {
 
         {loading && (
           <div className="auth-school-list-status">
-            <InlineLoading description={t("auth.campusSso.redirecting", "正在導向校園驗證頁面...")} />
+            <Spinner label={t("auth.campusSso.redirecting", "正在導向校園驗證頁面...")} />
           </div>
         )}
 

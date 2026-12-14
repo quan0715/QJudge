@@ -3,7 +3,7 @@ import { fn } from "storybook/test";
 import { TestCaseSidebarList } from "./TestCaseSidebarList";
 
 const meta = {
-  title: "shared/ui/testcase/TestCaseSidebarList",
+  title: "Shared/UI/TestCase/TestCaseSidebarList",
   component: TestCaseSidebarList,
   args: {
     selectedIndex: 0,
