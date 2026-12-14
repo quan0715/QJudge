@@ -1,17 +1,7 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
-import {
-  Button,
-  InlineLoading,
-  InlineNotification,
-  Modal,
-  OverflowMenu,
-  OverflowMenuItem,
-  Search,
-  Select,
-  SelectItem,
-} from "@carbon/react";
+import { Button, Modal, OverflowMenu, OverflowMenuItem, Search } from "@carbon/react";
 import { ErrorFilled, Filter, Information, MachineLearningModel, WarningAlt } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import { useCopilotModels } from "@copilot";
@@ -56,7 +46,7 @@ import { GradingQuestionRail, type GradingRailUnit } from "./grading/workbench/G
 import { WorkbenchAiModal, type AiMode, type AiRange } from "./grading/workbench/WorkbenchAiModal";
 import styles from "./grading/workbench/GradingWorkbench.module.scss";
 
-import { Button as KitButton } from "@/shared/ui/kit";
+import { Button as KitButton, TabList, useTabPanels, Notice, Spinner, Select } from "@/shared/ui/kit";
 import { useGradeAppeals } from "@/features/contest/hooks/useGradeAppeals";
 import { isAwaitingStaff, isOpenAppeal } from "@/features/contest/domain/gradeAppeals";
 import GradeAppealDialog from "@/features/contest/components/GradeAppealDialog";
@@ -91,7 +81,7 @@ export default function ContestGradingWorkbenchScreen({
   const [appealedOnly, setAppealedOnly] = useState(false);
   // The workspace keeps the answers and the question in one panel, a tab apart.
   const [paneTab, setPaneTab] = useState<"answers" | "question">("answers");
-  const paneTabsId = useId();
+  const { listProps, panelProps } = useTabPanels(paneTab, "persistent");
   const [sort, setSort] = useState<RowSort>("seat");
   const [expanded, setExpanded] = useState<string | null>(params.get("grading_student"));
   const [drafts, setDrafts] = useWorkbenchDrafts(contestId, String(user?.id ?? ""));
@@ -396,7 +386,7 @@ export default function ContestGradingWorkbenchScreen({
     return (
       <div className={styles.empty}>
         {headerActions}
-        <InlineNotification kind="error" title={error} hideCloseButton />
+        <Notice tone="danger" title={error} />
         <Button onClick={() => setRetry((n) => n + 1)}>{t("workbench.retry", "重新載入")}</Button>
       </div>
     );
@@ -404,7 +394,7 @@ export default function ContestGradingWorkbenchScreen({
     return (
       <div className={styles.empty}>
         {headerActions}
-        <InlineLoading description={t("grading.loading", "載入批改資料...")} />
+        <Spinner label={t("grading.loading", "載入批改資料...")} />
       </div>
     );
   if (!unit)
@@ -557,37 +547,36 @@ export default function ContestGradingWorkbenchScreen({
         value={search}
         onChange={(event) => setSearch(event.target.value)}
       />
-      <Select
+      <Select<ScoreFilter>
         id="workbench-score-filter"
-        labelText={t("workbench.scoreFilter", "分數")}
+        label={t("workbench.scoreFilter", "分數")}
         value={scoreFilter}
-        onChange={(event) => setScoreFilter(event.target.value as ScoreFilter)}
-      >
-        <SelectItem value="all" text={t("workbench.filterAll", "全部")} />
-        <SelectItem value="zero" text={t("workbench.filterZero", "0 分")} />
-        <SelectItem value="partial" text={t("workbench.filterPartial", "部分給分")} />
-        <SelectItem value="full" text={t("workbench.filterFull", "滿分")} />
-      </Select>
-      <Select
+        onChange={setScoreFilter}
+        options={[
+          { value: "all", label: t("workbench.filterAll", "全部") },
+          { value: "zero", label: t("workbench.filterZero", "0 分") },
+          { value: "partial", label: t("workbench.filterPartial", "部分給分") },
+          { value: "full", label: t("workbench.filterFull", "滿分") },
+        ]}
+      />
+      <Select<SourceFilter>
         id="workbench-source-filter"
-        labelText={t("workbench.sourceFilter", "來源")}
+        label={t("workbench.sourceFilter", "來源")}
         value={sourceFilter}
-        onChange={(event) => setSourceFilter(event.target.value as SourceFilter)}
-      >
-        {sourceOptions.map((value) => (
-          <SelectItem key={value} value={value} text={sourceLabel[value]} />
-        ))}
-      </Select>
-      <Select
+        onChange={setSourceFilter}
+        options={sourceOptions.map((value) => ({ value, label: sourceLabel[value] }))}
+      />
+      <Select<RowSort>
         id="workbench-sort"
-        labelText={t("workbench.sort", "排序")}
+        label={t("workbench.sort", "排序")}
         value={sort}
-        onChange={(event) => setSort(event.target.value as RowSort)}
-      >
-        <SelectItem value="seat" text={t("workbench.sortSeat", "學生順序")} />
-        <SelectItem value="asc" text={t("workbench.sortAsc", "分數低到高")} />
-        <SelectItem value="desc" text={t("workbench.sortDesc", "分數高到低")} />
-      </Select>
+        onChange={setSort}
+        options={[
+          { value: "seat", label: t("workbench.sortSeat", "學生順序") },
+          { value: "asc", label: t("workbench.sortAsc", "分數低到高") },
+          { value: "desc", label: t("workbench.sortDesc", "分數高到低") },
+        ]}
+      />
       <span className={styles.count}>
         {t("workbench.count", "顯示 {{shown}} / {{total}} 份", {
           shown: displayedRows.length,
@@ -664,9 +653,6 @@ export default function ContestGradingWorkbenchScreen({
       )}
     </>
   );
-  const answersTabId = `${paneTabsId}-answers`;
-  const questionTabId = `${paneTabsId}-question`;
-
   return (
     <div
       className={styles.root}
@@ -685,30 +671,17 @@ export default function ContestGradingWorkbenchScreen({
       <main className={styles.answersPane} onKeyDown={onWorkbenchKeyDown}>
         <header className={styles.answersHead}>
           <div className={styles.answersHeadLeft}>
-            <div className={styles.paneTabs} role="tablist" aria-label={t("examWorkspace.grade.paneTabs", "批改檢視")}>
-              <button
-                type="button"
-                role="tab"
-                id={answersTabId}
-                aria-controls={`${answersTabId}-panel`}
-                aria-selected={paneTab === "answers"}
-                className={styles.paneTab}
-                onClick={() => setPaneTab("answers")}
-              >
-                {t("examWorkspace.grade.studentAnswersTitle", "學生作答")}
-              </button>
-              <button
-                type="button"
-                role="tab"
-                id={questionTabId}
-                aria-controls={`${questionTabId}-panel`}
-                aria-selected={paneTab === "question"}
-                className={styles.paneTab}
-                onClick={() => setPaneTab("question")}
-              >
-                {t("examWorkspace.grade.questionPaneTitle", "題目與詳解")}
-              </button>
-            </div>
+            <TabList<typeof paneTab>
+              {...listProps}
+              className={styles.paneTabs}
+              variant="underline"
+              label={t("examWorkspace.grade.paneTabs", "批改檢視")}
+              tabs={[
+                { key: "answers", label: t("examWorkspace.grade.studentAnswersTitle", "學生作答") },
+                { key: "question", label: t("examWorkspace.grade.questionPaneTitle", "題目與詳解") },
+              ]}
+              onSelect={setPaneTab}
+            />
           </div>
           <div className={styles.headerActions}>
             {unitPolicyActions}
@@ -770,7 +743,7 @@ export default function ContestGradingWorkbenchScreen({
         </header>
 
         {/* Both panels stay mounted so a look at the key keeps whatever the teacher was typing. */}
-        <div role="tabpanel" id={`${answersTabId}-panel`} aria-labelledby={answersTabId} className={styles.paneBody} hidden={paneTab !== "answers"}>
+        <div {...panelProps("answers")} className={styles.paneBody}>
             {aiNotices}
             {filtersOpen && filterBar}
             {pendingAnswers.length > 0 && (
@@ -790,7 +763,7 @@ export default function ContestGradingWorkbenchScreen({
             )}
             {unitAnswersSection}
           </div>
-          <div role="tabpanel" id={`${questionTabId}-panel`} aria-labelledby={questionTabId} className={styles.paneBody} hidden={paneTab !== "question"}>
+          <div {...panelProps("question")} className={styles.paneBody}>
             <div className={styles.gradingStatus}>
               <div className={styles.statusMeta}>
                 <span className={styles.statusType}>

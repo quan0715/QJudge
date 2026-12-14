@@ -1,4 +1,4 @@
-import { InlineNotification } from "@carbon/react";
+import { Notice } from "@/shared/ui/kit";
 import { useTranslation } from "react-i18next";
 import type { BatchQuestionState } from "./batchGradingModel";
 import styles from "./BatchGrading.module.scss";
@@ -10,15 +10,13 @@ export function BatchGradingQuestionNotice({ state }: { state: BatchQuestionStat
   if (!failed && !awaiting && state.status !== "queued" && state.status !== "running") return null;
 
   return (
-    <InlineNotification
+    <Notice
       className={styles.notice}
-      kind={failed ? "error" : awaiting ? "warning" : "info"}
-      lowContrast
-      hideCloseButton
+      tone={failed ? "danger" : awaiting ? "warning" : "accent"}
       title={failed
         ? t("grading.batch.noticeFailed")
         : awaiting ? t("grading.batch.noticeAwaitingApproval") : t("grading.batch.noticeRunning")}
-      subtitle={failed ? state.error : undefined}
+      description={failed ? state.error : undefined}
     />
   );
 }

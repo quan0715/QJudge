@@ -1,14 +1,13 @@
 .copilot-root {
-  --copilot-color-background: var(--cds-background);
-  --copilot-color-surface: var(--cds-layer-01);
-  --copilot-color-text: var(--cds-text-primary);
-  --copilot-color-accent: var(--cds-link-primary);
+  --copilot-color-background: var(--qj-surface, Canvas);
+  --copilot-color-surface: var(--qj-surface-muted, ButtonFace);
+  --copilot-color-text: var(--qj-text, CanvasText);
+  --copilot-color-accent: var(--qj-brand, LinkText);
   --copilot-space-1: 0.25rem;
   --copilot-space-2: 0.5rem;
   --copilot-space-3: 1rem;
   --copilot-radius-1: 0.5rem;
   --copilot-font-family: system-ui, sans-serif;
-  --copilot-panel-width: 24rem;
   --copilot-composer-max-height: 12rem;
   box-sizing: border-box;
   width: 100%;
@@ -115,54 +114,6 @@
   flex: 1;
 }
 
-.copilot-workspace {
-  position: relative;
-  display: flex;
-  min-width: 0;
-  min-height: 0;
-}
-
-.copilot-workspace[data-side="left"] {
-  flex-direction: row-reverse;
-}
-
-.copilot-workspace-main {
-  flex: 1;
-  min-width: 0;
-  min-height: 0;
-  overflow: hidden;
-}
-
-.copilot-workspace-panel {
-  width: min(var(--copilot-panel-width), 100%);
-  max-width: 100%;
-  min-width: 0;
-  min-height: 0;
-  overflow: hidden;
-}
-
-.copilot-workspace-toggle {
-  position: absolute;
-  inset-block-end: var(--copilot-space-3);
-  inset-inline-end: var(--copilot-space-3);
-}
-
-.copilot-full-page {
-  width: 100%;
-  max-width: 100%;
-  height: 100%;
-  min-width: 0;
-  min-height: 0;
-  overflow: hidden;
-}
-
-.copilot-embed {
-  box-sizing: border-box;
-  width: 100%;
-  max-width: 100%;
-  height: 100%;
-  min-width: 0;
-  min-height: 0;
-  overflow: hidden;
+.copilot-root[data-copilot-mode="sidebar"] {
   container-type: inline-size;
 }

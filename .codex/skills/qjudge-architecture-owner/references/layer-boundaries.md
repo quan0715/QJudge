@@ -6,7 +6,7 @@
 - `features/`: feature domain presentation and flow assembly
 - `shared/`: cross-feature UI and utilities, no direct API repository calls
   - `shared/ui/kit/`: the Edu component layer and `--qj-*` tokens; it must not import feature code
-  - `shared/layout/`: app shells (`AdminShellLayout`, `ExamShell` and its `--ex-*` tokens)
+  - `shared/layout/`: app shells (`AdminShellLayout`, `SolverLayout`)
 - `core/`: `entities`, `ports`, `types`, `config`, `usecases` (business rules)
 - `infrastructure/`: HTTP client, repositories, mappers
 - `styles/`: global styles

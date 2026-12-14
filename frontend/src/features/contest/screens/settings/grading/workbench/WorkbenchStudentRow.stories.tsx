@@ -1,7 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Theme } from "@carbon/react";
 import "@/i18n";
-import "@/shared/ui/kit/tokens.scss";
 import type { ExamQuestion } from "@/core/entities/contest.entity";
 import type { GradeAppeal } from "@/core/entities/gradeAppeal.entity";
 import type { GradingAnswerRow } from "../gradingTypes";
@@ -18,7 +17,7 @@ const answer: GradingAnswerRow = {
 };
 
 const meta = {
-  title: "features/contest/grading/WorkbenchStudentRow",
+  title: "Contest/Grading/WorkbenchStudentRow",
   component: WorkbenchStudentRow,
   args: {
     row: {

@@ -1,6 +1,7 @@
 import { useId, useRef, useState, type KeyboardEvent } from "react";
 import { Link as RouterLink, useLocation } from "react-router-dom";
-import { Popover, PopoverContent, Tag } from "@carbon/react";
+import { Popover, PopoverContent } from "@carbon/react";
+import { Tag } from "@/shared/ui/kit";
 import { Add, Catalog, ChevronDown } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import type { Classroom, ClassroomScopeRole } from "@/core/entities/classroom.entity";
@@ -134,7 +135,7 @@ export function ClassroomSwitcher({
                         </span>
                         <span className={styles.entryName}>{classroom.name}</span>
                         {role ? (
-                          <Tag size="sm" type="gray" className={styles.role}>
+                          <Tag className={styles.role}>
                             {t(role[0], role[1])}
                           </Tag>
                         ) : null}

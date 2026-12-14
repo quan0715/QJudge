@@ -7,7 +7,7 @@ import type {
   ClassroomDetail,
   ClassroomMyResult,
 } from "@/core/entities/classroom.entity";
-import { Button, Numeral, SectionHeader, StatusIndicator } from "@/shared/ui/kit";
+import { Numeral, SectionHeader, StatusIndicator, TextLink } from "@/shared/ui/kit";
 import { StudentExamStatusLabel } from "@/features/contest/components/StudentExamStatusLabel";
 import { formatScoreCompact } from "@/shared/utils/scoreFormat";
 import type { ClassroomExamGroup } from "../../domain/classroomExamGroups";
@@ -23,8 +23,8 @@ interface StudentExamsPanelProps {
   nowMs: number;
   hideDescription?: boolean;
   hideAnnouncementsRail?: boolean;
+  /** Opens the exam's page; every row is the way in, whatever state the exam is in. */
   onEnterExam: (contestId: string) => void;
-  onPreviewExam: (contest: BoundContest) => void;
   onViewAllAnnouncements: () => void;
   onViewAnnouncement: (announcement: ClassroomAnnouncement) => void;
 }
@@ -36,7 +36,6 @@ export const StudentExamsPanel: React.FC<StudentExamsPanelProps> = ({
   hideDescription = false,
   hideAnnouncementsRail = false,
   onEnterExam,
-  onPreviewExam,
   onViewAllAnnouncements,
   onViewAnnouncement,
 }) => {
@@ -95,7 +94,7 @@ export const StudentExamsPanel: React.FC<StudentExamsPanelProps> = ({
     if (group === "ended" || group === "drafts") return { trailing: endedTrailing(contest) };
     const typeLabel =
       contest.contestType === "paper_exam"
-        ? t("exams.paper", "紙本")
+        ? t("exams.paper", "一般測驗")
         : t("exams.coding", "程式");
     const time = formatShort(group === "running" ? contest.contestEndTime : contest.contestStartTime);
     const schedule = !time
@@ -115,12 +114,11 @@ export const StudentExamsPanel: React.FC<StudentExamsPanelProps> = ({
     }
     return {
       meta,
-      trailingInteractive: true,
+      hideChevron: true,
       trailing: (
-        <Button kind="text" size="lg" onClick={() => onEnterExam(contest.contestId)}>
+        <TextLink as="span" icon={<ArrowRight aria-hidden="true" />}>
           <span data-action-label="">{t("exams.enter", "進入考試")}</span>
-          <ArrowRight size={20} aria-hidden="true" />
-        </Button>
+        </TextLink>
       ),
     };
   };
@@ -143,7 +141,7 @@ export const StudentExamsPanel: React.FC<StudentExamsPanelProps> = ({
           sections={sections}
           emptyLabel={t("exams.empty", "尚無考試")}
           describe={describe}
-          onOpen={onPreviewExam}
+          onOpen={(contest) => onEnterExam(contest.contestId)}
         />
       </div>
       {!hideAnnouncementsRail && (

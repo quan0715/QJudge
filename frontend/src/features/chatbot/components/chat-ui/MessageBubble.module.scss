@@ -28,7 +28,7 @@
   max-width: min(95%, 860px);
 }
 
-:global(.copilot-full-page) .ai .content {
+:global([data-copilot-mode="full"]) .ai .content {
   width: 100%;
   max-width: 100%;
 }

@@ -1,5 +1,6 @@
 import React from "react";
-import { InlineLoading, Button } from "@carbon/react";
+import { Button } from "@carbon/react";
+import { Spinner } from "@/shared/ui/kit";
 import { Checkmark, ErrorFilled, Renew } from "@carbon/icons-react";
 import styles from "./FieldSaveIndicator.module.scss";
 
@@ -29,11 +30,7 @@ export const FieldSaveIndicator: React.FC<FieldSaveIndicatorProps> = ({
   return (
     <div className={`${styles.indicator} ${sizeClass} ${className || ""}`}>
       {status === "saving" && (
-        <InlineLoading
-          status="active"
-          description="儲存中..."
-          className={styles.loading}
-        />
+        <Spinner label="儲存中..." className={styles.loading} />
       )}
 
       {status === "saved" && (

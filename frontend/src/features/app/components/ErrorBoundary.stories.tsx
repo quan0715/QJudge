@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import ErrorBoundary, { type ErrorBoundaryProps } from "./ErrorBoundary";
 
 const meta: Meta<typeof ErrorBoundary> = {
-    title: "shared/ui/app/ErrorBoundary",
+    title: "App/Errors/ErrorBoundary",
     component: ErrorBoundary as React.ComponentType<ErrorBoundaryProps>,
     
     args: {},

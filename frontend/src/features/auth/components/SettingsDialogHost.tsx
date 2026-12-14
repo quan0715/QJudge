@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { Loading } from "@carbon/react";
+import { Spinner } from "@/shared/ui/kit";
 import { useTranslation } from "react-i18next";
 
 import { useSettingsDialog } from "@/features/auth/contexts/SettingsDialogContext";
@@ -15,10 +15,7 @@ export default function SettingsDialogHost() {
   return (
     <Suspense
       fallback={
-        <Loading
-          description={t("message.loading")}
-          withOverlay
-        />
+        <Spinner label={t("message.loading")} size="lg" overlay />
       }
     >
       <SettingsDialog />

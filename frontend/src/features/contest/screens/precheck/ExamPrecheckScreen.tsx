@@ -4,10 +4,8 @@ import React, { useState, useEffect, useLayoutEffect, useCallback, useRef } from
 import { flushSync } from "react-dom";
 import { useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import {
-  Button,
-  InlineNotification,
-} from "@carbon/react";
+import { Button } from "@carbon/react";
+import { Notice } from "@/shared/ui/kit";
 import {
   Screen,
   Time,
@@ -84,7 +82,7 @@ const ExamPrecheckScreen: React.FC<ExamPrecheckScreenProps> = ({ preview = false
   const { t } = useTranslation(["contest", "common"]);
   const navigate = useNavigate();
   const { classroomId } = useParams<{ classroomId?: string }>();
-  const { contestId, contest, loading, error, clearError, startSession } =
+  const { contestId, contest, loading, error, startSession } =
     useExamSessionFlow();
   const effectiveClassroomId = classroomId || contest?.boundClassroomId || undefined;
   const { config: anticheatConfig, refresh: refreshAnticheatConfig } = useContestAnticheatConfig(contestId);
@@ -615,23 +613,18 @@ const ExamPrecheckScreen: React.FC<ExamPrecheckScreenProps> = ({ preview = false
           </header>
           <div className={styles.body} key={currentStep}>
             {error && (
-              <InlineNotification
-                kind="error"
-                lowContrast
-                hideCloseButton
+              <Notice
+                tone="danger"
                 title={t("common:error.title")}
-                subtitle={error}
-                onCloseButtonClick={clearError}
+                description={error}
                 style={{ marginBottom: "1rem" }}
               />
             )}
             {startGuardError && (
-              <InlineNotification
-                kind="error"
-                lowContrast
-                hideCloseButton
+              <Notice
+                tone="danger"
                 title={t("common:error.validationFailed")}
-                subtitle={startGuardError}
+                description={startGuardError}
                 style={{ marginBottom: "1rem" }}
               />
             )}

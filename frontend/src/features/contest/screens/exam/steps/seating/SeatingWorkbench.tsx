@@ -335,7 +335,7 @@ export default function SeatingWorkbench({ contestId, editing, onProject }: { co
           </div>}
           {editing && !planning && participantsLoaded && <div className={styles.rosterTools}>
             <div>{t("seating.seatCount", { count: byId.size - excluded.size, assigned: byId.size - excluded.size - waiting.length })}</div>
-            <Button size="sm" kind="text" aria-haspopup="dialog" disabled={busy || !ready}
+            <Button size="sm" kind="ghost" aria-haspopup="dialog" disabled={busy || !ready}
               onClick={() => setManaging(true)}>{t("seating.exclusions")}</Button>
             {managing && <SeatExclusions participants={participants} excluded={excluded} occupied={occupied}
               disabled={busy || !ready} onClose={() => setManaging(false)} onApply={changeExclusions} />}
@@ -349,7 +349,7 @@ export default function SeatingWorkbench({ contestId, editing, onProject }: { co
                 if (!editing) return <Button key={id} kind="ghost" onClick={() => openStudent?.(id)}>{name}</Button>;
                 return <div className={styles.restore} key={id}>
                   <span>{name}</span>
-                  <Button kind="text" size="sm" disabled={busy || !ready} aria-label={t("seating.restoreName", { name })}
+                  <Button kind="ghost" size="sm" disabled={busy || !ready} aria-label={t("seating.restoreName", { name })}
                     onClick={() => changeExclusions(new Set([...excluded].filter(uid => uid !== id)))}>
                     {t("seating.restore")}
                   </Button>

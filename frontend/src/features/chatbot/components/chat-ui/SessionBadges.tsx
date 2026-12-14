@@ -1,6 +1,13 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Checkmark, Warning, InProgress, Document, Csv } from "@carbon/icons-react";
-import { Button, Tag, StructuredListWrapper, StructuredListBody, StructuredListRow, StructuredListCell } from "@carbon/react";
+import {
+  Button,
+  StructuredListWrapper,
+  StructuredListBody,
+  StructuredListRow,
+  StructuredListCell,
+} from "@carbon/react";
+import { StatusIndicator, Tag } from "@/shared/ui/kit";
 import { useTranslation } from "react-i18next";
 
 import type { CopilotMessage } from "@copilot";
@@ -166,9 +173,9 @@ function BadgeControls({ todos, inline, artifactCtx }: {
           >
             {summaryIcon}
             <span className={styles.badgeLabel}>{t("ui.taskList", "任務列表")}</span>
-            <Tag size="sm" type={summary.failed > 0 ? "red" : "cool-gray"}>
+            <StatusIndicator tone={summary.failed > 0 ? "danger" : "neutral"}>
               {summary.done}/{summary.total}
-            </Tag>
+            </StatusIndicator>
           </Button>
         )}
 
@@ -183,7 +190,7 @@ function BadgeControls({ todos, inline, artifactCtx }: {
           >
             <Document size={14} />
             <span className={styles.badgeLabel}>{t("ui.fileList", "檔案列表")}</span>
-            <Tag size="sm" type="blue">
+            <Tag>
               {artifacts.length}
             </Tag>
           </Button>

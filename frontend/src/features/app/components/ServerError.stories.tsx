@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { ServerError } from "./ServerError";
 
 const meta: Meta<typeof ServerError> = {
-    title: "shared/ui/app/ServerError",
+    title: "App/Errors/ServerError",
     component: ServerError,
     
     args: {

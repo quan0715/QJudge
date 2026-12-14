@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import {
   IconButton,
 } from "@carbon/react";
-import { Flag, FlagFilled, DocumentBlank, Home } from "@carbon/icons-react";
+import { Flag, FlagFilled, Home } from "@carbon/icons-react";
 import type {
   ExamQuestion,
   ExamQuestionAnswerFormat,
@@ -241,8 +241,7 @@ export const ExamQuestionCard: FC<ExamQuestionCardProps> = memo(({
           statementFooter={footer}
           statementKey={question.id}
           statementTitle={t("answering.workspace.statement", "題目內容")}
-          statementTabs={[{ id: "question", label: t("answering.workspace.statement", "題目內容"), icon: DocumentBlank }]}
-          renderStatementContent={() => <section className={styles.statement} aria-label={t("answering.workspace.statement", "題目內容")}>{statement}</section>}
+          statementContent={<section className={styles.statement} aria-label={t("answering.workspace.statement", "題目內容")}>{statement}</section>}
           editorPanel={
             <section className={styles.answerPanel} aria-label={t("answering.question.answerLabel")}>
               <PanelHeader title={t("answering.question.answerLabel")} />

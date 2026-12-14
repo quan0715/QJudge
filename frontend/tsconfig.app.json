@@ -29,7 +29,7 @@
     "paths": {
       "@/*": ["src/*"],
       "@copilot": ["src/shared/copilot/index.ts"],
-      "@copilot/testing": ["src/shared/copilot/testing/index.ts"]
+      "@copilot/testing": ["src/shared/copilot/testing/vitest.ts"]
     }
   },
   "include": ["src"],

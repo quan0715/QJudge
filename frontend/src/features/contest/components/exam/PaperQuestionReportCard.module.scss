@@ -45,11 +45,6 @@
   line-height: 1.2;
 }
 
-.warningTag {
-  color: var(--cds-text-primary);
-  background: color-mix(in srgb, var(--cds-support-warning) 22%, transparent);
-}
-
 .policyExcluded {
   color: var(--cds-support-error);
   font-size: 0.75rem;

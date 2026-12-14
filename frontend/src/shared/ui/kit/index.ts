@@ -17,23 +17,31 @@ export {
   DialogMeta,
   DialogTitle,
 } from "./Dialog";
-export { TextArea, TextInput } from "./TextField";
+export { TextArea, TextInput, type TextAreaProps, type TextInputProps } from "./TextField";
 export { InlineText } from "./InlineText";
-export { Select } from "./Select";
-export { Calendar } from "./Calendar";
-export { Tabs, type TabItem } from "./Tabs";
+export { WordChoices, type WordChoicesProps } from "./WordChoices";
+export { Select, type SelectProps } from "./Select";
+export { Calendar, type CalendarProps } from "./Calendar";
+export { useTabPanels } from "./useTabPanels";
+export { Tabs, TabList, type TabsProps, type TabItem } from "./Tabs";
 export { AppShell, AppShellMenuButton, AppShellSecondary, AppShellSidePanel } from "./AppShell";
 export { useAppShellSecondaryDocked } from "./AppShellSecondaryContext";
 export { useAppShellDrawer } from "./AppShellDrawerContext";
 export { useAppShellSidebar } from "./AppShellSidebarContext";
 export { ListRow } from "./ListRow";
+export { TextLink, type TextLinkProps } from "./TextLink";
 export { Disclosure } from "./Disclosure";
 export { SplitView } from "./SplitView";
 export { PageHeader } from "./KitPageHeader";
 export { PanelBar, PanelBarMeta, PanelBarTitle } from "./PanelBar";
 export { SectionHeader } from "./SectionHeader";
 export { Switch } from "./Switch";
-export { ExamTypeIllustration } from "./ExamTypeIllustration";
-export { SkeletonBlock, SkeletonLine } from "./Skeleton";
+export { ChoiceListIcon, CodeBracketsIcon } from "./FormatIcons";
+export { SkeletonBlock, SkeletonLine, SkeletonParagraph } from "./Skeleton";
 export { AppShellRailButton, AppShellRailGroup } from "./AppShellRail";
 export { Choice } from "./Choice";
+export { DateTimePicker, type DateTimePickerProps } from "./dateTime/DateTimePicker";
+export { DateTimeRangePicker, type DateTimeRangePickerProps } from "./dateTime/DateTimeRangePicker";
+export { Notice, type NoticeProps } from "./Notice";
+export { Spinner, type SpinnerProps } from "./Spinner";
+export { RadioGroup, type RadioGroupProps } from "./RadioGroup";

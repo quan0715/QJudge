@@ -1,14 +1,7 @@
 import React, { useState, useCallback } from "react";
 import { useFormContext, Controller } from "react-hook-form";
-import {
-  Toggle,
-  TextInput,
-  Button,
-  Tag,
-  Layer,
-  Accordion,
-  AccordionItem,
-} from "@carbon/react";
+import { TextInput, Button, Layer, Accordion, AccordionItem } from "@carbon/react";
+import { Tag, StatusIndicator, Switch } from "@/shared/ui/kit";
 import { Add } from "@carbon/icons-react";
 import Editor from "@monaco-editor/react";
 import { EditorReady } from "@/shared/ui/editor/EditorReady";
@@ -103,7 +96,7 @@ const LanguageConfigSection: React.FC = () => {
         title="程式語言設定"
         description="設定此題目可使用的程式語言，以及每種語言的範本程式碼"
         action={
-          <Tag type="blue" size="sm">
+          <Tag tone="accent">
             {enabledCount} / {languages.length} 已啟用
           </Tag>
         }
@@ -120,12 +113,9 @@ const LanguageConfigSection: React.FC = () => {
                 title={
                   <div className={styles.accordionTitle}>
                     <span>{lang.label}</span>
-                    <Tag
-                      type={isEnabled ? "green" : "gray"}
-                      size="sm"
-                    >
+                    <StatusIndicator tone={isEnabled ? "success" : "neutral"}>
                       {isEnabled ? "啟用" : "停用"}
-                    </Tag>
+                    </StatusIndicator>
                   </div>
                 }
               >
@@ -135,35 +125,41 @@ const LanguageConfigSection: React.FC = () => {
                       name={`languageConfigs.${langIndex}.isEnabled`}
                       control={control}
                       render={({ field }) => (
-                        <Toggle
-                          id={`lang-toggle-${lang.id}`}
-                          labelText="啟用此語言"
-                          labelA="停用"
-                          labelB="啟用"
-                          toggled={isEnabled}
-                          onToggle={(checked) => {
-                            field.onChange(checked);
-                            triggerLanguageConfigSave();
-                          }}
-                        />
+                        <label className={styles.languageSwitch}>
+                          <Switch
+                            id={`lang-toggle-${lang.id}`}
+                            checked={isEnabled}
+                            onChange={(checked) => {
+                              field.onChange(checked)
+                              triggerLanguageConfigSave()
+                            }}
+                            label={`啟用 ${lang.label}`}
+                          />
+                          啟用此語言
+                        </label>
                       )}
                     />
                   ) : (
                     // Not registered: a missing language only joins the list once it is turned on.
-                    <Toggle
-                      id={`lang-toggle-${lang.id}`}
-                      labelText="啟用此語言"
-                      labelA="停用"
-                      labelB="啟用"
-                      toggled={false}
-                      onToggle={(checked) => {
-                        setValue("languageConfigs", [
-                          ...getValues("languageConfigs"),
-                          { language: lang.id, isEnabled: checked, templateCode: DEFAULT_TEMPLATES[lang.id] ?? "" },
-                        ]);
-                        triggerLanguageConfigSave();
-                      }}
-                    />
+                    <label className={styles.languageSwitch}>
+                      <Switch
+                        id={`lang-toggle-${lang.id}`}
+                        checked={false}
+                        onChange={(checked) => {
+                          setValue("languageConfigs", [
+                            ...getValues("languageConfigs"),
+                            {
+                              language: lang.id,
+                              isEnabled: checked,
+                              templateCode: DEFAULT_TEMPLATES[lang.id] ?? "",
+                            },
+                          ])
+                          triggerLanguageConfigSave()
+                        }}
+                        label={`啟用 ${lang.label}`}
+                      />
+                      啟用此語言
+                    </label>
                   )}
 
                   {isEnabled && (
@@ -247,7 +243,7 @@ const LanguageConfigSection: React.FC = () => {
                 <span className={styles.keywordEmpty}>尚無限制</span>
               ) : (
                 requiredKeywords.map((kw, index) => (
-                  <Tag key={index} type="green" size="sm" onClose={() => removeRequiredKeyword(index)} filter>
+                  <Tag key={index} onDismiss={() => removeRequiredKeyword(index)} dismissLabel={`移除 ${kw}`} tone="success">
                     {kw}
                   </Tag>
                 ))
@@ -286,7 +282,7 @@ const LanguageConfigSection: React.FC = () => {
                 <span className={styles.keywordEmpty}>尚無限制</span>
               ) : (
                 forbiddenKeywords.map((kw, index) => (
-                  <Tag key={index} type="red" size="sm" onClose={() => removeForbiddenKeyword(index)} filter>
+                  <Tag key={index} onDismiss={() => removeForbiddenKeyword(index)} dismissLabel={`移除 ${kw}`} tone="danger">
                     {kw}
                   </Tag>
                 ))

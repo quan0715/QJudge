@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Group, Panel, Separator } from "react-resizable-panels";
 
-import { CopilotEmbedShell, CopilotFullPageShell } from "@copilot";
+import { CopilotPanel } from "@copilot";
 import { useWorkspace } from "@/features/app/contexts/WorkspaceContext";
 import { useArtifactPanel } from "@/features/chatbot/contexts/ArtifactPanelContext";
 import { ArtifactPanel } from "../artifact/ArtifactPanel";
@@ -42,21 +42,9 @@ export function QJudgeChatPanel({
     [docked, isComposing, mode, onClose, stepDisclosure],
   );
 
-  const shell =
-    mode === "full" ? (
-      <CopilotFullPageShell
-        history="hidden"
-        slots={qJudgeCopilotSlots}
-        className={styles.main}
-      />
-    ) : (
-      <CopilotEmbedShell
-        showHeader
-        showHistory={false}
-        slots={qJudgeCopilotSlots}
-        className={styles.main}
-      />
-    );
+  const panel = (
+    <CopilotPanel mode={mode} slots={qJudgeCopilotSlots} className={styles.main} />
+  );
 
   return (
     <QJudgeChatPresentationContext.Provider value={presentation}>
@@ -67,7 +55,7 @@ export function QJudgeChatPanel({
         {showSplitPanel ? (
           <Group orientation="horizontal" className={styles.splitPanels}>
             <Panel id="chat-panel" defaultSize={62} minSize="420px">
-              {shell}
+              {panel}
             </Panel>
             <Separator className={styles.resizeHandle} />
             <Panel id="artifact-panel" defaultSize={38} minSize="320px">
@@ -77,7 +65,7 @@ export function QJudgeChatPanel({
             </Panel>
           </Group>
         ) : (
-          <div className={styles.chatOnlyRow}>{shell}</div>
+          <div className={styles.chatOnlyRow}>{panel}</div>
         )}
 
         {showBottomSheet && (

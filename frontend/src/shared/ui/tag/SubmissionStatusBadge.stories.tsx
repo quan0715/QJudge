@@ -1,91 +1,24 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { 
-  SubmissionStatusBadge, 
-} from './SubmissionStatusBadge';
+import { SubmissionStatusBadge } from "./SubmissionStatusBadge";
+import "@/i18n";
 
-const allStatuses = [
-  'AC', 'WA', 'TLE', 'MLE', 'RE', 'CE', 'KR', 'NS', 
-  'pending', 'judging', 'SE', 'passed', 'failed'
-] as const;
+const statuses = ["AC", "WA", "TLE", "MLE", "RE", "CE", "KR", "NS", "pending", "judging", "SE", "passed", "failed", "info"];
 
-const meta: Meta<typeof SubmissionStatusBadge> = {
-  title: 'SubmissionStatusBadge',
+const meta = {
+  title: "Shared/UI/Tag/SubmissionStatusBadge",
   component: SubmissionStatusBadge,
-  parameters: {
-    docs: {
-      description: {
-        component: '用於顯示提交狀態或測試案例結果的 Badge。整合了 SubmissionStatus 和 TestCaseStatus。',
-      },
-    },
-  },
-  args: {
-    status: 'AC',
-    size: 'md',
-  },
-  argTypes: {
-    status: {
-      control: 'select',
-      options: [...allStatuses],
-      description: '狀態值',
-    },
-    size: {
-      control: 'select',
-      options: ['sm', 'md'],
-      description: 'Badge 大小',
-    },
-  },
-};
+  args: { status: "AC" },
+  argTypes: { status: { control: "select", options: statuses } },
+} satisfies Meta<typeof SubmissionStatusBadge>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Playground: Story = {
-  render: (args) => (
-    <SubmissionStatusBadge 
-      status={args.status as string} 
-      size={args.size as 'sm' | 'md'} 
-    />
-  ),
-};
-
+export const Playground: Story = {};
 export const AllStatuses: Story = {
   render: () => (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-      {/* Submission Statuses */}
-      <div>
-        <h4 style={{ marginBottom: '0.5rem', fontSize: '0.875rem', color: 'var(--cds-text-secondary)' }}>
-          提交狀態 (SubmissionStatus)
-        </h4>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
-          {['AC', 'WA', 'TLE', 'MLE', 'RE', 'CE', 'KR', 'NS', 'pending', 'judging', 'SE'].map(status => (
-            <SubmissionStatusBadge key={status} status={status} />
-          ))}
-        </div>
-      </div>
-      
-      {/* TestCase Statuses */}
-      <div>
-        <h4 style={{ marginBottom: '0.5rem', fontSize: '0.875rem', color: 'var(--cds-text-secondary)' }}>
-          測試案例狀態 (TestCaseStatus)
-        </h4>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
-          {['passed', 'failed', 'pending'].map(status => (
-            <SubmissionStatusBadge key={status} status={status} />
-          ))}
-        </div>
-      </div>
-      
-      {/* Size Comparison */}
-      <div>
-        <h4 style={{ marginBottom: '0.5rem', fontSize: '0.875rem', color: 'var(--cds-text-secondary)' }}>
-          尺寸比較
-        </h4>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-          <SubmissionStatusBadge status="AC" size="sm" />
-          <SubmissionStatusBadge status="AC" size="md" />
-          <span style={{ marginLeft: '1rem' }}>sm / md</span>
-        </div>
-      </div>
+    <div style={{ display: "flex", flexWrap: "wrap", gap: 16 }}>
+      {statuses.map((status) => <SubmissionStatusBadge key={status} status={status} />)}
     </div>
   ),
 };

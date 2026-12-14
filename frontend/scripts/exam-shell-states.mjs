@@ -89,13 +89,14 @@ async function signIn(context) {
   return page;
 }
 
-// Ready once the shell is up and no Carbon loader is spinning; slow pages are reported, not hidden.
+// Ready once the shell is up and no loader is spinning; slow pages are reported, not hidden.
 async function settle(page, file, problems) {
-  await page.locator("[data-exam-shell]").first().waitFor({ timeout: 20_000 });
+  const target = file.endsWith("-answering.png") ? '[data-exam-tour="answer"]' : 'main, [data-exam-tour="answer"]';
+  await page.locator(target).first().waitFor({ timeout: 20_000 });
   await page.waitForTimeout(800);
   try {
     await page.waitForFunction(
-      () => !document.querySelector(".cds--loading:not(.cds--loading--stop), .cds--inline-loading__animation"),
+      () => !document.querySelector("[data-spinner]"),
       undefined,
       { timeout: 20_000 },
     );
@@ -117,12 +118,13 @@ async function capture(page, file, problems) {
 }
 
 const STATE_LABELS = { before: "考前", during: "考中", after: "考後", published: "成績公布後" };
-const SHOT_LABELS = { overview: "概覽", answering: "作答頁", review: "作答檢查" };
+const SHOT_LABELS = { overview: "概覽", answering: "作答頁", report: "成績報告" };
 
 // One sheet per viewport: a row per exam type, every case side by side, so a run is checked at a glance.
 async function contactSheet(browser, viewportName) {
-  const cells = (type) => STATES.flatMap((state) => ["overview", "answering", "review"].map((shot) => {
+  const cells = (type) => STATES.flatMap((state) => ["overview", "answering", "report"].map((shot) => {
     const file = `${viewportName}-${scheme}-${type}-${state}-${shot}.png`;
+    if (!files.includes(file)) return "";
     try {
       const src = `data:image/png;base64,${readFileSync(path.join(outDir, file)).toString("base64")}`;
       return `<figure><figcaption>${STATE_LABELS[state]} · ${SHOT_LABELS[shot]}</figcaption><img src="${src}"></figure>`;
@@ -131,7 +133,7 @@ async function contactSheet(browser, viewportName) {
     }
   })).join("");
   const html = `<style>body{margin:16px;font:14px system-ui;background:#fff}h2{margin:16px 0 8px}
-    .row{display:grid;grid-template-columns:repeat(7,1fr);gap:10px}figure{margin:0}
+    .row{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}figure{margin:0}
     figcaption{margin-bottom:4px;color:#444}img{width:100%;border:1px solid #ccc}</style>
     <h2>考卷考試</h2><div class="row">${cells("paper_exam")}</div>
     <h2>程式考試</h2><div class="row">${cells("coding")}</div>`;
@@ -166,10 +168,10 @@ for (const viewport of viewports) {
         await settle(page, `${prefix}-answering.png`, problems);
         files.push(await capture(page, `${prefix}-answering.png`, problems));
       }
-      if (state === "after" || state === "published") {
-        await page.locator('[data-exam-shell] nav button[data-page="review"]').click();
-        await settle(page, `${prefix}-review.png`, problems);
-        files.push(await capture(page, `${prefix}-review.png`, problems));
+      if (state === "published") {
+        await page.goto(`${root}/report`);
+        await settle(page, `${prefix}-report.png`, problems);
+        files.push(await capture(page, `${prefix}-report.png`, problems));
       }
     }
   }

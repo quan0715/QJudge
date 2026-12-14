@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Button, Modal, TextArea } from "@carbon/react";
+import { Button, Dialog, DialogAction, DialogBar, DialogBody, DialogCancel, DialogFooter, DialogTitle, TextArea } from "@/shared/ui/kit";
 import { DocumentTasks, Locked, Unlocked } from "@carbon/icons-react";
 import { ConfirmModal } from "@/shared/ui/modal";
 import type { ContestDetail, ParticipantDashboard } from "@/core/entities/contest.entity";
@@ -56,46 +56,52 @@ export function ProctorActions({ classroomId, contest, studentId, dashboard, run
     <h3 className={styles.sectionTitle}>{t("examWorkspace.students.proctorActions.title")}</h3>
     <div className={styles.actionButtons}>
       {showUnlock && (
-        <Button kind="secondary" size="sm" renderIcon={Unlocked} disabled={actions.busy} onClick={() => void actions.unlock()}>
+        <Button size="sm" disabled={actions.busy} onClick={() => void actions.unlock()}>
+          <Unlocked size={16} aria-hidden="true" />
           {t("examWorkspace.students.proctorActions.unlock")}
         </Button>
       )}
       {showLock && (
-        <Button kind="danger--tertiary" size="sm" renderIcon={Locked} disabled={actions.busy} onClick={() => setLockModalOpen(true)}>
+        <Button size="sm" disabled={actions.busy} onClick={() => setLockModalOpen(true)}>
+          <Locked size={16} aria-hidden="true" />
           {t("examWorkspace.students.proctorActions.lock")}
         </Button>
       )}
       {showForceSubmit && (
-        <Button kind="danger--ghost" size="sm" disabled={actions.busy} onClick={() => setForceSubmitOpen(true)}>
+        <Button size="sm" disabled={actions.busy} onClick={() => setForceSubmitOpen(true)}>
           {t("examWorkspace.students.proctorActions.forceSubmit")}
         </Button>
       )}
       {showReopen && (
-        <Button kind="tertiary" size="sm" renderIcon={DocumentTasks} disabled={actions.busy} onClick={() => void actions.reopen()}>
+        <Button size="sm" disabled={actions.busy} onClick={() => void actions.reopen()}>
+          <DocumentTasks size={16} aria-hidden="true" />
           {t("examWorkspace.students.proctorActions.reopen")}
         </Button>
       )}
     </div>
     {lockModalOpen && (
-      <Modal
-        open
-        modalHeading={t("proctoringPanel.manualLockModalTitle", "鎖定參賽者")}
-        primaryButtonText={actions.busy ? t("action.loading", "連線中...") : t("examWorkspace.students.proctorActions.lock")}
-        secondaryButtonText={t("button.cancel", "取消")}
-        primaryButtonDisabled={actions.busy}
-        danger
-        onRequestClose={actions.busy ? undefined : () => setLockModalOpen(false)}
-        onRequestSubmit={() => void submitLock()}
-      >
-        <TextArea
-          id={"proctor-lock-reason-" + studentId}
-          labelText={t("proctoringPanel.manualLockReasonLabel", "鎖定原因")}
-          value={lockReason}
-          maxLength={500}
-          disabled={actions.busy}
-          onChange={(event) => setLockReason(event.target.value)}
-        />
-      </Modal>
+      <Dialog open size="sm" onClose={() => { if (!actions.busy) setLockModalOpen(false); }}>
+        <DialogBar>
+          <DialogTitle>{t("proctoringPanel.manualLockModalTitle", "鎖定參賽者")}</DialogTitle>
+        </DialogBar>
+        <DialogBody>
+          <TextArea
+            id={"proctor-lock-reason-" + studentId}
+            label={t("proctoringPanel.manualLockReasonLabel", "鎖定原因")}
+            value={lockReason}
+            maxLength={500}
+            rows={3}
+            disabled={actions.busy}
+            onChange={(event) => setLockReason(event.target.value)}
+          />
+        </DialogBody>
+        <DialogFooter>
+          <DialogCancel disabled={actions.busy} onClick={() => setLockModalOpen(false)}>{t("button.cancel", "取消")}</DialogCancel>
+          <DialogAction kind="danger" disabled={actions.busy} onClick={() => void submitLock()}>
+            {actions.busy ? t("action.loading", "連線中...") : t("examWorkspace.students.proctorActions.lock")}
+          </DialogAction>
+        </DialogFooter>
+      </Dialog>
     )}
     {forceSubmitOpen && (
       <ConfirmModal

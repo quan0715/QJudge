@@ -10,7 +10,7 @@ import {
   gotoContestProblemEditor,
   gotoPaperContestProblemEditor,
   importAllFromBank,
-  submitConfirmModal,
+  confirmQuestionDeletion,
   expectSaveToBankModalVisible,
   waitCodingEditorShell,
   waitCodingSidebarMinProblems,
@@ -77,7 +77,7 @@ test.describe("Contest problem editor E2E", () => {
       const dupId = idsAfter.find((id) => !idsBefore.includes(id));
       expect(dupId).toBeTruthy();
       await page.getByRole("button", { name: "刪除這題", exact: true }).click();
-      await submitConfirmModal(page);
+      await confirmQuestionDeletion(page);
 
       await expect(async () => {
         expect(await page.locator("[data-row-key]").count()).toBe(before);
@@ -146,7 +146,7 @@ test.describe("Contest problem editor E2E", () => {
 
       await page.locator(`[data-row-key="${addedId}"]`).first().click();
       await page.getByRole("button", { name: "刪除這題", exact: true }).click();
-      await submitConfirmModal(page);
+      await confirmQuestionDeletion(page);
 
       await expect(async () => {
         expect(await page.locator("[data-row-key]").count()).toBe(idsAfter.length - 1);

@@ -1,64 +1,95 @@
-import { Fragment, useId, type ReactNode } from "react";
-import type { CarbonIconType } from "@carbon/icons-react";
+import { Fragment, useId, type ComponentType, type ReactNode } from "react";
+import { SelectionIndicator } from "./SelectionIndicator";
+import { useTabPanels } from "./useTabPanels";
 import styles from "./Tabs.module.scss";
 
-export type TabItem<K extends string> = { key: K; label: string; icon?: CarbonIconType };
+export type TabItem<K extends string> = { key: K; label: string; icon?: ComponentType<{ size?: number }> };
 
-type TabsProps<K extends string> = {
+type TabOptions<K extends string> = {
   label: string;
-  tabs: TabItem<K>[];
+  tabs: readonly TabItem<K>[];
   current: K;
   onSelect(key: K): void;
-  /** lg names a page's views; sm switches a small area, such as editing and preview. */
   size?: "lg" | "sm";
-  /** Content before the tabs on their line, such as the name of what they switch; the tabs then sit at the far end. */
-  lead?: ReactNode;
-  /** The current tab's content. */
-  children: ReactNode;
+  /** Slash for page views and editors, underline for grading. */
+  variant?: "slash" | "underline";
+  /** Selected text and icon. Defaults to primary for slash and neutral for underline. */
+  emphasis?: "primary" | "neutral";
 };
 
-/**
- * Tabs read as one line of words, "甲 / 乙 / 丙": the current one lit, the others muted.
- * A tab's icon shows only while it is current and opens a space before the words, so the words slide aside with it.
- */
-export function Tabs<K extends string>({ label, tabs, current, onSelect, size = "lg", lead, children }: TabsProps<K>) {
-  const id = useId();
-  const tabId = (key: K) => id + "tab-" + key;
+type TabListProps<K extends string> = TabOptions<K> & {
+  className?: string;
+  tabId(key: K): string;
+  panelId(key: K): string;
+};
+
+/** For split layouts, spread useTabPanels().listProps here and panelProps() on the content. */
+export function TabList<K extends string>({
+  label, tabs, current, onSelect, variant = "slash", emphasis = variant === "slash" ? "primary" : "neutral", size = "lg", className, tabId, panelId,
+}: TabListProps<K>) {
+  const indicatorId = useId();
+  return (
+    <div role="tablist" aria-label={label} data-variant={variant} data-emphasis={emphasis} data-size={size}
+      className={[styles.tabs, className].filter(Boolean).join(" ")}>
+      {tabs.map((tab, index) => {
+        const selected = tab.key === current;
+        const button = (
+          <button type="button" role="tab" id={tabId(tab.key)} aria-selected={selected}
+            aria-controls={panelId(tab.key)}
+            tabIndex={selected ? 0 : -1} className={styles.tab} onClick={() => onSelect(tab.key)}
+            onKeyDown={(event) => {
+              const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
+              if (!step && event.key !== "Home" && event.key !== "End") return;
+              event.preventDefault();
+              const nextIndex = event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1
+                : (index + step + tabs.length) % tabs.length;
+              const next = tabs[nextIndex];
+              onSelect(next.key);
+              event.currentTarget.ownerDocument.getElementById(tabId(next.key))?.focus();
+            }}>
+            {tab.icon && (
+              <span className={styles.iconSlot} aria-hidden="true">
+                <tab.icon size={size === "lg" ? 20 : 16} />
+              </span>
+            )}
+            {tab.label}
+            {variant === "underline" && selected && (
+              <SelectionIndicator id={indicatorId} className={styles.indicator} />
+            )}
+          </button>
+        );
+        return (
+          <Fragment key={tab.key}>
+            {variant === "slash" && index > 0 && <span className={styles.slash} aria-hidden="true">/</span>}
+            {button}
+          </Fragment>
+        );
+      })}
+    </div>
+  );
+}
+
+export type TabsProps<K extends string> = TabOptions<K> & {
+  lead?: ReactNode;
+} & (
+  | { children: ReactNode; panels?: never }
+  /** Keep all panels mounted so switching tabs preserves local form state. */
+  | { panels: Record<K, ReactNode>; children?: never }
+);
+
+export function Tabs<K extends string>({ lead, children, panels, ...options }: TabsProps<K>) {
+  const { listProps, panelProps } = useTabPanels(options.current, panels ? "persistent" : "single");
   return (
     <>
-      <div className={styles.bar} data-size={size}>
+      <div className={styles.bar} data-size={options.size ?? "lg"} data-variant={options.variant ?? "slash"}>
         {lead}
-        <div role="tablist" aria-label={label} className={styles.tabs}>
-          {tabs.map((tab, index) => {
-            const selected = tab.key === current;
-            return (
-              <Fragment key={tab.key}>
-                {index > 0 && <span className={styles.slash} aria-hidden="true">/</span>}
-                <button type="button" role="tab" id={tabId(tab.key)} aria-selected={selected} aria-controls={id + "panel"}
-                  tabIndex={selected ? 0 : -1} className={styles.tab} onClick={() => onSelect(tab.key)}
-                  onKeyDown={(event) => {
-                    const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
-                    if (!step) return;
-                    event.preventDefault();
-                    const next = tabs[(index + step + tabs.length) % tabs.length];
-                    onSelect(next.key);
-                    document.getElementById(tabId(next.key))?.focus();
-                  }}>
-                  {tab.icon && (
-                    <span className={styles.iconSlot} aria-hidden="true">
-                      <tab.icon size={size === "lg" ? 20 : 16} />
-                    </span>
-                  )}
-                  {tab.label}
-                </button>
-              </Fragment>
-            );
-          })}
-        </div>
+        <TabList {...options} {...listProps} />
       </div>
-      <div role="tabpanel" id={id + "panel"} aria-labelledby={tabId(current)} className={styles.panel}>
-        {children}
-      </div>
+      {panels ? options.tabs.map(({ key }) => (
+        <div key={key} {...panelProps(key)} className={styles.panel}>{panels[key]}</div>
+      )) : (
+        <div {...panelProps()} className={styles.panel}>{children}</div>
+      )}
     </>
   );
 }

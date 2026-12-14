@@ -1,6 +1,7 @@
 import { useQuestionTypeLabel } from "@/shared/ui/questionType";
 import React from "react";
-import { ClickableTile, Tag } from "@carbon/react";
+import { ClickableTile } from "@carbon/react";
+import { Tag } from "@/shared/ui/kit";
 import { Download, EventSchedule } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import type { BankQuestion, QuestionBank } from "@/core/entities/question-bank.entity";
@@ -98,12 +99,12 @@ export const QuestionBankPreviewCard: React.FC<QuestionBankPreviewCardProps> = (
         <div className={styles.bottomRow}>
           <div className={styles.badges}>
             {question.questionType !== "exam" && (
-              <Tag size="sm" type="cool-gray">
+              <Tag>
                 {t(difficultyKey, difficulty)}
               </Tag>
             )}
             {visibleTags.map((tag) => (
-              <Tag key={tag} size="sm" type="gray">
+              <Tag key={tag}>
                 {tag}
               </Tag>
             ))}
@@ -111,7 +112,7 @@ export const QuestionBankPreviewCard: React.FC<QuestionBankPreviewCardProps> = (
 
           <div className={styles.meta}>
             {meta.passRate != null && (
-              <AcrBadge value={meta.passRate} size="sm" label={t("questionBank.passRate", "通過率")} />
+              <AcrBadge value={meta.passRate} label={t("questionBank.passRate", "通過率")} />
             )}
             {question.contestUsages && question.contestUsages.length > 0 && (
               <span

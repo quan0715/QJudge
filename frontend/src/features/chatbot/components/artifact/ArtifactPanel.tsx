@@ -1,5 +1,6 @@
 import { useMemo } from "react";
-import { IconButton, InlineLoading } from "@carbon/react";
+import { IconButton } from "@carbon/react";
+import { Spinner } from "@/shared/ui/kit";
 import { Close, Download, Renew, Document } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 
@@ -94,7 +95,7 @@ export function ArtifactPanel() {
           <ArtifactPreview artifact={active} />
         ) : isLoading ? (
           <div className={styles.state}>
-            <InlineLoading description={t("artifact.loading", "載入中…")} />
+            <Spinner label={t("artifact.loading", "載入中…")} />
           </div>
         ) : error ? (
           <div className={styles.error}>{error}</div>

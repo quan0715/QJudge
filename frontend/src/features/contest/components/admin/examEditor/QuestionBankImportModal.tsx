@@ -1,12 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import {
-  Checkbox,
-  ExpandableSearch,
-  InlineLoading,
-  Modal,
-  Select,
-  SelectItem,
-} from "@carbon/react";
+import { ExpandableSearch, Modal } from "@carbon/react";
+import { Spinner, Select, Choice } from "@/shared/ui/kit";
 import type { BankQuestion, QuestionBank } from "@/core/entities/question-bank.entity";
 import { listMine, listQuestions } from "@/infrastructure/api/repositories/questionBank.repository";
 import { getQuestionDisplayTitle } from "@/features/question-banks/components/questionBankProblemManagement.utils";
@@ -192,27 +186,20 @@ const QuestionBankImportModal: React.FC<QuestionBankImportModalProps> = ({
       size="md"
     >
       {loadingBanks ? (
-        <InlineLoading description="Loading banks..." />
+        <Spinner label="Loading banks..." />
       ) : (
         <>
           <Select
             id="contest-import-bank-select"
-            labelText="Question bank"
+            label="Question bank"
             value={selectedBankId}
-            onChange={(event) => setSelectedBankId(event.target.value)}
-          >
-            {banks.length === 0 ? (
-              <SelectItem value="" text="No bank available" />
-            ) : (
-              banks.map((bank) => (
-                <SelectItem
-                  key={bank.id}
-                  value={bank.id}
-                  text={bank.name}
-                />
-              ))
-            )}
-          </Select>
+            onChange={setSelectedBankId}
+            options={
+              banks.length
+                ? banks.map(({ id, name }) => ({ value: id, label: name }))
+                : [{ value: "", label: "No bank available" }]
+            }
+          />
 
           <div className={styles.searchRow}>
             <ExpandableSearch
@@ -227,19 +214,19 @@ const QuestionBankImportModal: React.FC<QuestionBankImportModalProps> = ({
           </div>
 
           <div className={styles.selectionBar}>
-            <Checkbox
+            <Choice
+              type="checkbox"
               id="contest-import-select-all"
-              labelText={`Select all visible (${filteredQuestions.length})`}
               checked={allVisibleSelected}
               disabled={filteredQuestions.length === 0}
-              onChange={(_, meta) => toggleAllVisible(Boolean(meta.checked))}
-            />
+              onChange={(event) => toggleAllVisible(event.target.checked)}
+            >{`Select all visible (${filteredQuestions.length})`}</Choice>
             <span className={styles.selectionCount}>Selected: {selectedQuestionIds.length}</span>
           </div>
 
           <div className={styles.galleryRegion}>
             {loadingQuestions ? (
-              <InlineLoading description="Loading questions..." />
+              <Spinner label="Loading questions..." />
             ) : filteredQuestions.length === 0 ? (
               <p className={styles.emptyText}>No question found</p>
             ) : (

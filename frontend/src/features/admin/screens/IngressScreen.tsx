@@ -1,16 +1,14 @@
+import { SkeletonParagraph, Notice, StatusIndicator } from "@/shared/ui/kit";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Renew } from "@carbon/icons-react";
 import {
   Button,
-  InlineNotification,
-  SkeletonText,
   StructuredListBody,
   StructuredListCell,
   StructuredListHead,
   StructuredListRow,
   StructuredListWrapper,
-  Tag,
 } from "@carbon/react";
 
 import { PageHeader } from "@/shared/layout/PageHeader";
@@ -70,18 +68,16 @@ const IngressScreen = () => {
         />
 
         {error ? (
-          <InlineNotification
-            kind="error"
-            lowContrast
+          <Notice
+            tone="danger"
             title={t("system.ingress.loadFailed", "無法讀取 Ingress 狀態")}
-            subtitle={error}
-            hideCloseButton
+            description={error}
           />
         ) : null}
 
         {loading && !report ? (
           <ContainerCard>
-            <SkeletonText paragraph lineCount={5} />
+            <SkeletonParagraph lines={5} />
           </ContainerCard>
         ) : null}
 
@@ -134,11 +130,11 @@ const IngressScreen = () => {
                           <code className={styles.probeDetail}>{entry.target}</code>
                         </StructuredListCell>
                         <StructuredListCell>
-                          <Tag type={entry.ok ? "green" : "red"}>
+                          <StatusIndicator tone={entry.ok ? "success" : "danger"}>
                             {entry.ok
                               ? t("system.ingress.result.ok", "正常")
                               : t("system.ingress.result.fail", "異常")}
-                          </Tag>
+                          </StatusIndicator>
                         </StructuredListCell>
                         <StructuredListCell>
                           <code className={styles.probeDetail}>{entry.detail}</code>

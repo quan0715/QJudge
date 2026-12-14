@@ -1,13 +1,8 @@
 import { AuthOptionsError } from "@/features/auth/components/AuthOptionsError";
 import { EnvelopeError } from "@/infrastructure/api/envelope";
 import { useState } from "react";
-import {
-  Form,
-  TextInput,
-  PasswordInput,
-  Button,
-  InlineLoading,
-} from "@carbon/react";
+import { Form, TextInput, PasswordInput, Button } from "@carbon/react";
+import { Spinner } from "@/shared/ui/kit";
 import { ArrowRight, Education } from "@carbon/icons-react";
 import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -207,7 +202,7 @@ const RegisterPage = () => {
 
             <div className="auth-actions auth-actions--desktop-submit">
               {loading ? (
-                <InlineLoading description={t("auth.register.loading")} />
+                <Spinner label={t("auth.register.loading")} />
               ) : (
                 <Button
                   kind="primary"

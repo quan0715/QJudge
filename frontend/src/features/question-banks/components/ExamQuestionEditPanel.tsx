@@ -1,17 +1,10 @@
 import { useState, useCallback, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  TextInput,
-  TextArea,
-  RadioButton,
-  RadioButtonGroup,
-  Checkbox,
-  IconButton,
-} from "@carbon/react";
+import { TextInput, TextArea, IconButton, Dropdown } from "@carbon/react";
+import { RadioGroup, Choice } from "@/shared/ui/kit";
 import { Add, TrashCan } from "@carbon/icons-react";
 import { Section, FieldRow, ActionRow } from "@/shared/layout/SettingsPanel";
 import { MarkdownInput } from "@/shared/ui/markdown";
-import { Dropdown } from "@carbon/react";
 import type { ExamQuestionType } from "@/core/entities/contest.entity";
 import type { BankQuestion } from "@/core/entities/question-bank.entity";
 import type { UpsertBankQuestionPayload } from "@/core/ports/questionBank.repository";
@@ -263,39 +256,34 @@ const ExamQuestionEditPanel = ({ bankId, question, onSaved }: ExamQuestionEditPa
       <Section title={t("questionBank.answer", "答案設定")}>
         {form.questionType === "true_false" && (
           <FieldRow label={t("questionBank.correctAnswer", "正確答案")}>
-            <RadioButtonGroup
+            <RadioGroup
               name="exam-true-false"
-              legendText=""
-              valueSelected={form.singleAnswer != null ? String(form.singleAnswer) : ""}
-              onChange={(selection) =>
-                update({ singleAnswer: selection === undefined ? null : Number(selection) })
-              }
-            >
-              <RadioButton labelText="True" value="0" id="tf-true" />
-              <RadioButton labelText="False" value="1" id="tf-false" />
-            </RadioButtonGroup>
+              label={t("questionBank.correctAnswer", "正確答案")}
+              hideLabel
+              value={form.singleAnswer ?? null}
+              onChange={(singleAnswer) => update({ singleAnswer })}
+              options={[
+                { id: "tf-true", value: 0, label: "True" },
+                { id: "tf-false", value: 1, label: "False" },
+              ]}
+            />
           </FieldRow>
         )}
 
         {form.questionType === "single_choice" && (
           <FieldRow label={t("questionBank.correctAnswer", "正確答案")}>
-            <RadioButtonGroup
+            <RadioGroup
               name="exam-single-choice"
-              legendText=""
-              valueSelected={form.singleAnswer != null ? String(form.singleAnswer) : ""}
-              onChange={(selection) =>
-                update({ singleAnswer: selection === undefined ? null : Number(selection) })
-              }
-            >
-              {form.options.map((opt, i) => (
-                <RadioButton
-                  key={i}
-                  labelText={`${String.fromCharCode(65 + i)}. ${opt || "—"}`}
-                  value={String(i)}
-                  id={`sc-${i}`}
-                />
-              ))}
-            </RadioButtonGroup>
+              label={t("questionBank.correctAnswer", "正確答案")}
+              hideLabel
+              value={form.singleAnswer ?? null}
+              onChange={(singleAnswer) => update({ singleAnswer })}
+              options={form.options.map((opt, i) => ({
+                id: `sc-${i}`,
+                value: i,
+                label: `${String.fromCharCode(65 + i)}. ${opt || "—"}`,
+              }))}
+            />
           </FieldRow>
         )}
 
@@ -303,18 +291,18 @@ const ExamQuestionEditPanel = ({ bankId, question, onSaved }: ExamQuestionEditPa
           <FieldRow label={t("questionBank.correctAnswer", "正確答案（可多選）")}>
             <div style={{ display: "flex", flexDirection: "column", gap: "0.25rem" }}>
               {form.options.map((opt, i) => (
-                <Checkbox
+                <Choice
+                  type="checkbox"
                   key={i}
                   id={`mc-${i}`}
-                  labelText={`${String.fromCharCode(65 + i)}. ${opt || "—"}`}
                   checked={form.multiAnswers.includes(i)}
-                  onChange={(_e: unknown, { checked }: { checked: boolean }) => {
-                    const next = checked
+                  onChange={(event) => {
+                    const next = event.target.checked
                       ? [...form.multiAnswers, i].sort()
-                      : form.multiAnswers.filter((v) => v !== i);
-                    update({ multiAnswers: next });
+                      : form.multiAnswers.filter((v) => v !== i)
+                    update({ multiAnswers: next })
                   }}
-                />
+                >{`${String.fromCharCode(65 + i)}. ${opt || "—"}`}</Choice>
               ))}
             </div>
           </FieldRow>

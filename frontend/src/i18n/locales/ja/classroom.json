@@ -1,12 +1,6 @@
 {
   "activitySchedule": {
     "announcementLabel": "お知らせ",
-    "previewDescription": "説明",
-    "previewDescriptionEmpty": "説明はありません。",
-    "previewEndTime": "終了時刻",
-    "previewEnter": "開く",
-    "previewParticipants": "参加人数",
-    "previewStartTime": "開始時刻",
     "previewTypeExam": "試験"
   },
   "addMembers": "メンバーを追加",
@@ -82,6 +76,15 @@
   "confirmRemoveMemberBody": "このメンバーを削除しようとしています：",
   "confirmRemoveMemberTitle": "メンバー削除の確認",
   "contests": "コンテスト",
+  "creation": {
+    "heading": "教室情報の設定",
+    "changeIcon": "教室アイコンを変更",
+    "addDescription": "説明を追加",
+    "description": "説明（任意）",
+    "saving": "作成中…",
+    "failed": "教室を作成できませんでした",
+    "retry": "後でもう一度お試しください。"
+  },
   "createAnnouncement": "お知らせを作成",
   "createContest": "コンテストを作成",
   "createContestSuccess": "コンテストが作成され、クラスルームに追加されました",
@@ -169,8 +172,6 @@
   "updatedAt": "最終更新",
   "exams": {
     "individual": "制限時間 {{minutes}}分 · 期限 {{time}}",
-    "individualType": "非同期プログラミング試験 · {{minutes}}分",
-    "cutoff": "期限",
     "running": "実施中",
     "upcoming": "開始予定",
     "drafts": "下書き",

@@ -29,7 +29,7 @@ const mockHiddenCase: TestCaseData = {
 const modes: TestCaseDetailMode[] = ["readonly", "writable", "hidden"];
 
 const meta: Meta<typeof TestCaseDetail> = {
-  title: "shared/ui/testcase/TestCaseDetail",
+  title: "Shared/UI/TestCase/TestCaseDetail",
   component: TestCaseDetail,
   parameters: {
     docs: {

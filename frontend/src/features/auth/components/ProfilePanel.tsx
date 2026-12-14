@@ -1,5 +1,6 @@
+import { SkeletonParagraph, Tag } from "@/shared/ui/kit";
 import React, { useState, useEffect, useRef, useCallback } from "react";
-import { TextInput, Tag, Button, SkeletonText } from "@carbon/react";
+import { TextInput, Button } from "@carbon/react";
 import { Laptop, Tablet } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import { ImageEditDialog } from "@/shared/ui/image";
@@ -15,12 +16,6 @@ import type { UserLoginRecord } from "@/core/entities/auth.entity";
 import "./ProfilePanel.scss";
 
 // ── helpers ──
-
-const ROLE_TAG_TYPE: Record<string, "blue" | "green" | "purple"> = {
-  student: "blue",
-  teacher: "green",
-  admin: "purple",
-};
 
 type DeviceType = "mobile" | "tablet" | "desktop";
 
@@ -280,12 +275,12 @@ export const ProfilePanel: React.FC<ProfilePanelProps> = ({ hideDevices = false 
             <span>{user?.email}</span>
           </ActionRow>
           <ActionRow label={t("preferences.role", "角色")}>
-            <Tag type={ROLE_TAG_TYPE[user?.role ?? "student"] ?? "blue"} size="sm">
+            <Tag>
               {t(`user.role.${user?.role ?? "student"}`)}
             </Tag>
           </ActionRow>
           <ActionRow label={t("preferences.loginMethod", "登入方式")}>
-            <Tag type={isPasswordUser ? "cool-gray" : "blue"} size="sm">
+            <Tag>
               {isPasswordUser
                 ? t("auth.providers.password.displayName", "密碼憑證")
                 : (user?.auth_provider ?? "").toUpperCase()}
@@ -314,7 +309,7 @@ export const ProfilePanel: React.FC<ProfilePanelProps> = ({ hideDevices = false 
           </Button>
         </ActionRow>
         {devLoading ? (
-          <SkeletonText paragraph lineCount={3} />
+          <SkeletonParagraph lines={3} />
         ) : deviceGroups.length === 0 ? (
           <p className="profile-panel__empty">{t("settings.loginRecords.empty", "沒有登入紀錄")}</p>
         ) : (

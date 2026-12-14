@@ -57,8 +57,8 @@ export function WorkspaceTopNav({ showSidebarControl }: WorkspaceTopNavProps) {
     navigate(`/classrooms/${targetId}`);
   }, [navigate]);
 
-  const handleCreateClassroom = useCallback(async (name: string, description: string) => {
-    const created = await createClassroom({ name, description });
+  const handleCreateClassroom = useCallback(async (name: string, description: string, icon?: string) => {
+    const created = await createClassroom({ name, description, icon });
     setCreateOpen(false);
     showToast({ kind: "success", title: tClassroom("landing.createSuccess", "教室建立成功") });
     setListVersion((v) => v + 1);

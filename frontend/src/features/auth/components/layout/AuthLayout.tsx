@@ -5,17 +5,16 @@ import { Light, Asleep, ArrowLeft } from '@carbon/icons-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useTheme } from '@/shared/ui/theme/ThemeContext';
 import { useContentLanguage } from '@/shared/contexts/ContentLanguageContext';
-import { IconModeSwitcher, type IconModeOption } from '@/shared/ui/navigation/IconModeSwitcher';
-import { TextModeSwitcher, type TextModeOption } from '@/shared/ui/navigation/TextModeSwitcher';
+import { WordChoices } from '@/shared/ui/kit';
 import { BrandLockup } from '@/shared/brand/BrandLockup';
-import { SUPPORTED_LANGUAGES, type SupportedLanguage } from '@/i18n';
+import { SUPPORTED_LANGUAGES } from '@/i18n';
 import { AuthLayoutContext, type AuthMetadata } from '../../contexts/AuthLayoutContext';
 import "../../screens/AuthPages.scss";
 
-const themeOptions: IconModeOption<'light' | 'dark'>[] = [
-  { value: 'light', label: 'Light', icon: Light },
-  { value: 'dark', label: 'Dark', icon: Asleep },
-];
+const themeOptions = [
+  { value: 'light', label: <Light size={16} />, ariaLabel: 'Light' },
+  { value: 'dark', label: <Asleep size={16} />, ariaLabel: 'Dark' },
+] as const;
 
 const AuthLayout = () => {
   const { t } = useTranslation();
@@ -30,12 +29,12 @@ const AuthLayout = () => {
     setOverrideMetadata(null);
   }, [location.pathname]);
 
-  const langOptions = useMemo<TextModeOption<SupportedLanguage>[]>(
+  const langOptions = useMemo(
     () =>
       SUPPORTED_LANGUAGES.map((lang) => ({
         value: lang.id,
-        label: lang.label,
-        shortLabel: lang.shortLabel,
+        ariaLabel: lang.label,
+        label: lang.shortLabel,
       })),
     [],
   );
@@ -138,18 +137,17 @@ const AuthLayout = () => {
         </div>
 
         <div className="auth-toolbar">
-          <TextModeSwitcher
+          <WordChoices variant="segmented"
             value={contentLanguage}
             options={langOptions}
             onChange={setContentLanguage}
-            ariaLabel={t("language.title", "語言")}
+            label={t("language.title", "語言")}
           />
-          <IconModeSwitcher
+          <WordChoices variant="segmented"
             value={themeValue}
             options={themeOptions}
             onChange={setPreference}
-            ariaLabel={t("theme.title", "主題")}
-            tooltipPosition="bottom"
+            label={t("theme.title", "主題")}
           />
         </div>
 

@@ -64,3 +64,9 @@
     animation: none;
   }
 }
+
+.paragraph {
+  display: grid;
+  gap: var(--qj-space-2);
+  width: 100%;
+}

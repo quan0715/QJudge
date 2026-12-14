@@ -8,10 +8,10 @@ import {
   Button,
   ExpandableSearch,
   FluidDropdown,
-  Loading,
   Stack,
   Tile,
 } from "@carbon/react";
+import { Spinner } from "@/shared/ui/kit";
 import {
   Add,
   ArrowLeft,
@@ -284,7 +284,7 @@ const QuestionBankDetailView = ({ bankId }: { bankId?: string }) => {
   if (loading && !bank) {
     return (
       <div className={styles.loadingWrap}>
-        <Loading withOverlay={false} description={t("message.loading", "載入中")} />
+        <Spinner label={t("message.loading", "載入中")} size="lg" />
       </div>
     );
   }

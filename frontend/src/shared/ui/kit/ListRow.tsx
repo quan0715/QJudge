@@ -56,6 +56,7 @@ export function ListRow({
         className={styles.row}
         data-exam-row=""
         data-interactive-trailing=""
+        data-hover-scope=""
         data-highlight={highlight || undefined}
       >
         <button type="button" className={styles.mainButton} aria-label={title} onClick={onOpen}>
@@ -71,6 +72,7 @@ export function ListRow({
       type="button"
       className={styles.row}
       data-exam-row=""
+      data-hover-scope=""
       data-highlight={highlight || undefined}
       aria-label={title}
       onClick={onOpen}

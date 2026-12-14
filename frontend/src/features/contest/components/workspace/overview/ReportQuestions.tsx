@@ -42,13 +42,6 @@ const TILE_TONE = {
   answered: "neutral",
 } as const;
 
-const CARD_TONE: Record<"warm-gray" | "cool-gray" | "green" | "cyan" | "red", StatusTone> = {
-  green: "success",
-  red: "danger",
-  cyan: "warning",
-  "cool-gray": "neutral",
-  "warm-gray": "neutral",
-};
 
 /** The opening line of a prompt as plain text, so a row says which question it is without the markup. */
 export function promptTitle(prompt?: string | null): string | undefined {
@@ -133,28 +126,28 @@ export function ReportQuestions({ contest, data }: { contest: ContestDetail; dat
       const byScore =
         policy !== "excluded" && policy !== "redistribute" && earned != null && maxScore > 0
           ? earned >= maxScore
-            ? { label: t("studentDashboard.answerStatus.correct", "正確"), tone: "green" as const }
+            ? { label: t("studentDashboard.answerStatus.correct", "正確"), tone: "success" as const }
             : earned > 0
-              ? { label: t("studentDashboard.answerStatus.partial", "部分得分"), tone: "cyan" as const }
-              : { label: t("studentDashboard.answerStatus.noScore", "未得分"), tone: "red" as const }
+              ? { label: t("studentDashboard.answerStatus.partial", "部分得分"), tone: "warning" as const }
+              : { label: t("studentDashboard.answerStatus.noScore", "未得分"), tone: "danger" as const }
           : null;
       const status = markedQuestionIds.has(id)
-        ? { label: t("studentDashboard.answerStatus.marked", "已標記"), tone: "warm-gray" as const, emphasis: "warning" as const }
+        ? { label: t("studentDashboard.answerStatus.marked", "已標記"), tone: "warning" as const }
         : !payload
-          ? { label: t("studentDashboard.answerStatus.unanswered", "未作答"), tone: "warm-gray" as const }
+          ? { label: t("studentDashboard.answerStatus.unanswered", "未作答"), tone: "neutral" as const }
           : byScore ??
             (result?.isCorrect === true
-              ? { label: t("studentDashboard.answerStatus.correct", "正確"), tone: "green" as const }
+              ? { label: t("studentDashboard.answerStatus.correct", "正確"), tone: "success" as const }
               : result?.isCorrect === false
                 ? (result?.score ?? 0) > 0
-                  ? { label: t("studentDashboard.answerStatus.partial", "部分得分"), tone: "cyan" as const }
-                  : { label: t("studentDashboard.answerStatus.noScore", "未得分"), tone: "red" as const }
+                  ? { label: t("studentDashboard.answerStatus.partial", "部分得分"), tone: "warning" as const }
+                  : { label: t("studentDashboard.answerStatus.noScore", "未得分"), tone: "danger" as const }
                 : {
                     label:
                       result?.score != null || result?.gradedAt
                         ? t("studentDashboard.answerStatus.graded", "已批改")
                         : t("studentDashboard.answerStatus.pendingGrading", "待批改"),
-                    tone: "warm-gray" as const,
+                    tone: "neutral" as const,
                   });
       const prompt = result?.questionPrompt ?? question.prompt;
       const label = labels.get(question.id)?.label ?? String(index + 1);
@@ -165,7 +158,7 @@ export function ReportQuestions({ contest, data }: { contest: ContestDetail; dat
         title: promptTitle(prompt),
         type,
         status: open ? t("gradeAppeal.markOpen", "申訴中") : status.label,
-        tone: open ? open.tone : CARD_TONE[status.tone],
+        tone: open ? open.tone : status.tone,
         score: result?.effectiveScore ?? null,
         max: maxScore,
         scoreText: policy === "redistribute" ? "— / —" : policy === "excluded" ? "— / " + formatScoreCompact(maxScore) : undefined,
@@ -184,7 +177,6 @@ export function ReportQuestions({ contest, data }: { contest: ContestDetail; dat
             answer={payload ?? {}}
             statusLabel={status.label}
             statusTone={status.tone}
-            statusEmphasis={"emphasis" in status ? status.emphasis : undefined}
             showGrading={contest.resultsPublished}
             score={result?.effectiveScore}
             maxScore={maxScore}

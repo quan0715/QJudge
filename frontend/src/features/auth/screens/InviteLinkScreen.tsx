@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Button, InlineLoading, InlineNotification } from "@carbon/react";
+import { Button } from "@carbon/react";
+import { Spinner, Notice } from "@/shared/ui/kit";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import type { ActionLinkPreview, User } from "@/core/entities/auth.entity";
 import type { ClassroomDetailDto } from "@/infrastructure/api/dto/classroom.dto";
@@ -168,7 +169,7 @@ const InviteLinkScreen = () => {
   if (loading) {
     return (
       <div className="auth-form">
-        <InlineLoading description="載入邀請連結資訊中..." />
+        <Spinner label="載入邀請連結資訊中..." />
       </div>
     );
   }
@@ -176,12 +177,10 @@ const InviteLinkScreen = () => {
   if (!token) {
     return (
       <div className="auth-form">
-        <InlineNotification
-          kind="error"
+        <Notice
+          tone="danger"
           title="連結無效"
-          subtitle="缺少邀請 token，請重新開啟完整邀請連結。"
-          lowContrast
-          hideCloseButton
+          description="缺少邀請 token，請重新開啟完整邀請連結。"
         />
       </div>
     );
@@ -190,7 +189,7 @@ const InviteLinkScreen = () => {
   if (!user && preview?.status === "pending") {
     return (
       <div className="auth-form">
-        <InlineLoading description="跳轉至登入頁..." />
+        <Spinner label="跳轉至登入頁..." />
       </div>
     );
   }
@@ -198,22 +197,18 @@ const InviteLinkScreen = () => {
   return (
     <div className="auth-form">
       {error ? (
-        <InlineNotification
-          kind="error"
+        <Notice
+          tone="danger"
           title="無法處理邀請"
-          subtitle={error}
-          lowContrast
-          hideCloseButton
+          description={error}
         />
       ) : null}
 
       {success ? (
-        <InlineNotification
-          kind="success"
+        <Notice
+          tone="success"
           title="完成"
-          subtitle={success}
-          lowContrast
-          hideCloseButton
+          description={success}
         />
       ) : null}
 
@@ -267,7 +262,7 @@ const InviteLinkScreen = () => {
       ) : null}
 
       {user && preview?.status === "pending" && redeeming ? (
-        <InlineLoading description="處理邀請連結中..." />
+        <Spinner label="處理邀請連結中..." />
       ) : null}
 
       {user && preview?.status === "pending" && preview.can_redeem && !redeeming ? (

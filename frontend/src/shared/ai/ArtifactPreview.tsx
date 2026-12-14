@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   DataTable,
-  InlineLoading,
   Table,
   TableBody,
   TableCell,
@@ -10,6 +9,7 @@ import {
   TableHeader,
   TableRow,
 } from "@carbon/react";
+import { Spinner } from "@/shared/ui/kit";
 import { useTranslation } from "react-i18next";
 
 import {
@@ -189,7 +189,7 @@ export function ArtifactPreview({ artifact }: ArtifactPreviewProps) {
   if (loading) {
     return (
       <div className={styles.state}>
-        <InlineLoading description={t("artifact.loading", "載入中…")} />
+        <Spinner label={t("artifact.loading", "載入中…")} />
       </div>
     );
   }

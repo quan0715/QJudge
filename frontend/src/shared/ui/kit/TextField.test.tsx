@@ -33,3 +33,28 @@ it("renders a labelled multi-line area", () => {
   fireEvent.change(area, { target: { value: "課程簡介" } });
   expect(onChange).toHaveBeenCalledOnce();
 });
+
+it("keeps hints and caller validation when errors appear and clear", () => {
+  function fields(error?: string) {
+    const props = { error, "aria-describedby": "hint", "aria-invalid": "grammar" } as const;
+    return (
+      <>
+        <p id="hint">提示</p>
+        <TextInput {...props} label="名稱" />
+        <TextArea {...props} label="描述" />
+      </>
+    );
+  }
+  const { rerender } = render(fields("錯誤"));
+  const controls = screen.getAllByRole("textbox");
+  expect(new Set(controls.map((control) => control.id)).size).toBe(2);
+  for (const control of controls) {
+    expect(control).toHaveAccessibleDescription("提示 錯誤");
+    expect(control).toHaveAttribute("aria-invalid", "true");
+  }
+  rerender(fields());
+  for (const control of controls) {
+    expect(control).toHaveAccessibleDescription("提示");
+    expect(control).toHaveAttribute("aria-invalid", "grammar");
+  }
+});

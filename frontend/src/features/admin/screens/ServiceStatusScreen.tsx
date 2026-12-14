@@ -1,16 +1,14 @@
+import { type StatusTone, SkeletonParagraph, StatusIndicator, Notice } from "@/shared/ui/kit";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Renew } from "@carbon/icons-react";
 import {
   Button,
-  InlineNotification,
-  SkeletonText,
   StructuredListBody,
   StructuredListCell,
   StructuredListHead,
   StructuredListRow,
   StructuredListWrapper,
-  Tag,
   Tile,
 } from "@carbon/react";
 
@@ -26,11 +24,11 @@ import {
 import AgentStateNote from "../components/AgentStateNote";
 import styles from "./AdminScreens.module.scss";
 
-const STATUS_TAG: Record<ServiceComponentStatus, "green" | "red" | "gray"> = {
-  up: "green",
-  down: "red",
-  unknown: "gray",
-};
+const STATUS_TONE = {
+  up: "success",
+  down: "danger",
+  unknown: "neutral",
+} as const satisfies Record<ServiceComponentStatus, StatusTone>;
 
 /** Compose projects in the order the agent first listed them. */
 const groupByProject = (items: ContainerStatus[]): [string, ContainerStatus[]][] => {
@@ -94,17 +92,17 @@ const ContainerSection = ({ containers }: { containers: ServiceStatusReport["con
                       <code className={styles.probeDetail}>{container.service}</code>
                     </StructuredListCell>
                     <StructuredListCell>
-                      <Tag type={container.state === "running" ? "green" : "red"}>
+                      <StatusIndicator tone={container.state === "running" ? "success" : "danger"}>
                         {container.state}
-                      </Tag>
+                      </StatusIndicator>
                     </StructuredListCell>
                     <StructuredListCell>
                       {container.health === "" ? (
                         "—"
                       ) : (
-                        <Tag type={container.health === "healthy" ? "green" : "red"}>
+                        <StatusIndicator tone={container.health === "healthy" ? "success" : "danger"}>
                           {container.health}
-                        </Tag>
+                        </StatusIndicator>
                       )}
                     </StructuredListCell>
                   </StructuredListRow>
@@ -168,31 +166,29 @@ const ServiceStatusScreen = () => {
       />
 
       {error ? (
-        <InlineNotification
-          kind="error"
-          lowContrast
+        <Notice
+          tone="danger"
           title={t("service.loadFailed", "無法讀取服務狀態")}
-          subtitle={error}
-          hideCloseButton
+          description={error}
         />
       ) : null}
 
       {loading && !report ? (
         <ContainerCard>
-          <SkeletonText paragraph lineCount={5} />
+          <SkeletonParagraph lines={5} />
         </ContainerCard>
       ) : null}
 
       {report ? (
         <ContainerCard>
           <div className={styles.statusSummary} data-testid="service-summary">
-            <Tag type={failed > 0 ? "red" : containersUnread ? "gray" : "green"}>
+            <StatusIndicator tone={failed > 0 ? "danger" : containersUnread ? "neutral" : "success"}>
               {failed > 0
                 ? t("service.someDown", "{{count}} 項服務異常", { count: failed })
                 : containersUnread
                   ? t("service.containersUnread", "探測正常，無法讀取容器狀態")
                   : t("service.allUp", "全部服務正常")}
-            </Tag>
+            </StatusIndicator>
             <span className={styles.statLabel}>
               {t("service.generatedAt", "探測時間")}:{" "}
               {new Date(report.generatedAt).toLocaleString()}
@@ -215,7 +211,7 @@ const ServiceStatusScreen = () => {
                     {t(`service.components.${component.id}`, component.id)}
                   </StructuredListCell>
                   <StructuredListCell>
-                    <Tag type={STATUS_TAG[component.status]}>{component.status}</Tag>
+                    <StatusIndicator tone={STATUS_TONE[component.status]}>{component.status}</StatusIndicator>
                   </StructuredListCell>
                   <StructuredListCell>
                     {component.latencyMs === null ? "—" : `${component.latencyMs} ms`}

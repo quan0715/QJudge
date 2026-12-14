@@ -1,5 +1,4 @@
 import {
-  CopilotFullPageShell,
   CopilotPanel,
   CopilotProvider,
   useCopilot,
@@ -30,7 +29,6 @@ import {
   type CopilotTransportCapabilities,
   type CopilotTranslations,
   type CopilotUISlots,
-  type CopilotWorkspaceShellProps,
   type UseCopilotModelsResult,
   type UseCopilotSessionsResult,
 } from "@copilot";
@@ -57,13 +55,8 @@ const active: CopilotActiveSessionState = {
 };
 const run: CopilotRunState = { status: "ready", run: null };
 const result: CopilotSendResult = { accepted: false, sessionId: "" };
-const workspace: CopilotWorkspaceShellProps = {
-  children: null,
-  side: "right",
-};
 void [
   CopilotProvider,
-  CopilotFullPageShell,
   CopilotPanel,
   useCopilot,
   runCopilotTransportContract,
@@ -77,7 +70,6 @@ void [
   active,
   run,
   result,
-  workspace,
 ];
 declare const capabilities: CopilotTransportCapabilities;
 declare const translations: CopilotTranslations;

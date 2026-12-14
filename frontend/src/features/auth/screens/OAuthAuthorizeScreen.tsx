@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Button, InlineNotification } from "@carbon/react";
+import { Button } from "@carbon/react";
+import { Notice } from "@/shared/ui/kit";
 import { Checkmark, Close } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "@/features/auth/contexts/AuthContext";
@@ -68,10 +69,9 @@ export default function OAuthAuthorizeScreen() {
   if (!isValid) {
     return (
       <div className="auth-form auth-consent">
-        <InlineNotification
-          kind="error"
+        <Notice
+          tone="danger"
           title={t("oauth.authorize.invalidRequest")}
-          hideCloseButton
         />
       </div>
     );
@@ -92,12 +92,10 @@ export default function OAuthAuthorizeScreen() {
       <p className="auth-consent-note">{t("oauth.authorize.grantNote")}</p>
 
       {error !== null && (
-        <InlineNotification
-          kind="error"
-          lowContrast
+        <Notice
+          tone="danger"
           title={t("oauth.authorize.error")}
-          subtitle={error || undefined}
-          hideCloseButton
+          description={error || undefined}
         />
       )}
 

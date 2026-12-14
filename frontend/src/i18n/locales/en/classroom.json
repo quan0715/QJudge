@@ -1,12 +1,6 @@
 {
   "activitySchedule": {
     "announcementLabel": "Announcement",
-    "previewDescription": "Description",
-    "previewDescriptionEmpty": "This exam does not have additional details yet.",
-    "previewEndTime": "End time",
-    "previewEnter": "Open exam",
-    "previewParticipants": "Participants",
-    "previewStartTime": "Start time",
     "previewTypeExam": "Exam"
   },
   "addMembers": "Add Members",
@@ -82,6 +76,15 @@
   "confirmRemoveMemberBody": "You are about to remove this member:",
   "confirmRemoveMemberTitle": "Confirm Remove Member",
   "contests": "Contests",
+  "creation": {
+    "heading": "Classroom details",
+    "changeIcon": "Change classroom icon",
+    "addDescription": "Add description",
+    "description": "Description (optional)",
+    "saving": "Creating…",
+    "failed": "Couldn’t create classroom",
+    "retry": "Please try again later."
+  },
   "createAnnouncement": "Create Announcement",
   "createContest": "Create Contest",
   "createContestSuccess": "Contest created and added to classroom",
@@ -169,8 +172,6 @@
   "updatedAt": "Last Updated",
   "exams": {
     "individual": "{{minutes}} minutes · Deadline {{time}}",
-    "individualType": "Coding exam · Flexible schedule · {{minutes}} minutes",
-    "cutoff": "Deadline",
     "running": "In progress",
     "upcoming": "Upcoming",
     "drafts": "Drafts",
@@ -192,8 +193,7 @@
     "published": "Published",
     "draft": "Draft",
     "unpublished": "Not published",
-    "submittedProgress": "{{submitted}} / {{total}} submitted",
-    "openReport": "View report"
+    "submittedProgress": "{{submitted}} / {{total}} submitted"
   },
   "classroomPage": {
     "tabs": {

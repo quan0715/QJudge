@@ -45,6 +45,7 @@ describe("QuestionEditorFrame", () => {
 
   it("renders only the tabs it is given, in fixed order", () => {
     renderFrame();
+    expect(screen.getByRole("tablist")).toHaveAttribute("data-variant", "slash");
     expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["題目", "評分"]);
     expect(screen.queryByRole("tab", { name: "設定" })).toBeNull();
   });

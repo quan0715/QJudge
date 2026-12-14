@@ -1,3 +1,4 @@
+import { SkeletonLine } from "@/shared/ui/kit";
 import { useId } from "react";
 import {
   Dropdown,
@@ -5,7 +6,6 @@ import {
   IconButton,
   OverflowMenu,
   OverflowMenuItem,
-  SkeletonText,
 } from "@carbon/react";
 import { Add, Close, RecentlyViewed } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
@@ -101,7 +101,7 @@ export function ChatTopBar(props: ChatTopBarProps) {
 
   const titleSlot = loading ? (
     <div className={styles.titleArea} data-testid="chat-title-skeleton">
-      <SkeletonText width="10rem" />
+      <SkeletonLine width="10rem" />
     </div>
   ) : (
     <div className={styles.titleArea}>

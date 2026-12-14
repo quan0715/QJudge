@@ -3,7 +3,7 @@
 This smoke app represents the future package-shaped integration:
 
 ```tsx
-import { CopilotFullPageShell, CopilotProvider } from "@copilot";
+import { CopilotPanel, CopilotProvider } from "@copilot";
 import { MemoryCopilotTransport } from "@copilot/testing";
 ```
 

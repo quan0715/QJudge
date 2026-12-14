@@ -1,6 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
-import "@/shared/ui/kit/tokens.scss";
 import { MessageList } from "../MessageList";
 import { MessageBubble } from "../MessageBubble";
 import { QJudgeChatPresentationContext } from "../qJudgeChatPresentationContext";
@@ -17,7 +16,7 @@ const sessionDates = {
 };
 
 const meta: Meta<typeof MessageList> = {
-  title: "features/chatbot/chat-ui/MessageList",
+  title: "Copilot/Chat/MessageList",
   component: MessageList,
   parameters: {
     docs: {

@@ -1,5 +1,5 @@
 import { ContestRuntimeNavigatorProvider, useContestRuntimeNavigator } from "../../contexts";
-import { ExamQuestionList } from "../layout/ExamQuestionList";
+import { StudentQuestionList } from "../workspace/StudentQuestionList";
 import type { ReactNode } from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
@@ -8,7 +8,7 @@ import { PaperExamCore } from "./PaperExamCore";
 
 function RegisteredQuestions() {
   const navigator = useContestRuntimeNavigator();
-  return navigator && <ExamQuestionList {...navigator} collapsed={false} />;
+  return navigator && <StudentQuestionList navigator={navigator} collapsed={false} />;
 }
 
 const items: ExamItem[] = [0,1,2].map(index => ({ kind: "question", data: { id: String(index), contestId: "c", questionType: "essay", prompt: "Question", options: [], explanation: "", score: 5, order: index, createdAt: "", updatedAt: "" } }));
@@ -26,7 +26,7 @@ describe("paper answering navigation", () => {
     expect(screen.getByRole("heading")).toHaveTextContent("Question 2");
     fireEvent.click(screen.getByRole("button", { name: "answering.navigation.nextQuestion" }));
     expect(screen.getByRole("heading")).toHaveTextContent("Question 3");
-    fireEvent.click(screen.getByText("1"));
+    fireEvent.click(screen.getByRole("button", { name: /^1(?![0-9])/ }));
     expect(screen.getByRole("heading")).toHaveTextContent("Question 1");
     rerender(page(2));
     expect(screen.getByRole("heading")).toHaveTextContent("Question 3");

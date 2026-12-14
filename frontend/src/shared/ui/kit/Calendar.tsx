@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { ChevronLeft, ChevronRight } from "@carbon/icons-react";
+import { dateOf, dayKey } from "./dateTime/localTime";
 import styles from "./Calendar.module.scss";
 
-type CalendarProps = {
+export type CalendarProps = {
   /** Names the month grid for assistive tech. */
   label: string;
   locale: string;
@@ -18,20 +19,14 @@ type CalendarProps = {
   min?: string | null;
 };
 
-const pad = (value: number) => String(value).padStart(2, "0");
-const toKey = (date: Date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-const fromKey = (key: string) => {
-  const [year, month, day] = key.split("-").map(Number);
-  return new Date(year, month - 1, day);
-};
 const addDays = (date: Date, days: number) => new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
 const ARROWS: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
 
 /** A month of days to pick one from, in the kit's grid: arrows walk the days, the chevrons the months. */
 export function Calendar({ label, locale, previousLabel, nextLabel, value, onChange, rangeStart, rangeEnd, min }: CalendarProps) {
-  const initial = value ? fromKey(value) : new Date();
+  const initial = value ? dateOf(value) : new Date();
   const [month, setMonth] = useState(() => new Date(initial.getFullYear(), initial.getMonth(), 1));
-  const [active, setActive] = useState(() => toKey(value ? initial : new Date()));
+  const [active, setActive] = useState(() => dayKey(value ? initial : new Date()));
   const grid = useRef<HTMLDivElement>(null);
   const pendingFocus = useRef(false);
 
@@ -52,9 +47,9 @@ export function Calendar({ label, locale, previousLabel, nextLabel, value, onCha
   const weekday = new Intl.DateTimeFormat(locale, { weekday: "narrow" });
   const fullDate = new Intl.DateTimeFormat(locale, { dateStyle: "full" });
   const title = new Intl.DateTimeFormat(locale, { year: "numeric", month: "long" }).format(month);
-  const monthHasActive = active.startsWith(`${month.getFullYear()}-${pad(month.getMonth() + 1)}-`);
-  const tabbable = monthHasActive ? active : toKey(month);
-  const today = toKey(new Date());
+  const monthHasActive = active.slice(0, 7) === dayKey(month).slice(0, 7);
+  const tabbable = monthHasActive ? active : dayKey(month);
+  const today = dayKey(new Date());
 
   const shiftMonth = (offset: number) => setMonth((current) => new Date(current.getFullYear(), current.getMonth() + offset, 1));
   const walk = (event: KeyboardEvent<HTMLButtonElement>, from: Date) => {
@@ -63,7 +58,7 @@ export function Calendar({ label, locale, previousLabel, nextLabel, value, onCha
     event.preventDefault();
     const next = addDays(from, step);
     pendingFocus.current = true;
-    setActive(toKey(next));
+    setActive(dayKey(next));
     if (next.getMonth() !== month.getMonth() || next.getFullYear() !== month.getFullYear()) {
       setMonth(new Date(next.getFullYear(), next.getMonth(), 1));
     }
@@ -92,7 +87,7 @@ export function Calendar({ label, locale, previousLabel, nextLabel, value, onCha
           <div key={row} role="row" className={styles.row}>
             {week.map((day, index) => {
               if (!day) return <span key={index} role="gridcell" className={styles.blank} />;
-              const key = toKey(day);
+              const key = dayKey(day);
               const inRange = !!rangeStart && !!rangeEnd && key >= rangeStart && key <= rangeEnd;
               return (
                 <span key={key} role="gridcell">

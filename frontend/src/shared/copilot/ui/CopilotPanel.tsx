@@ -17,7 +17,11 @@ import type {
   CopilotUISlots,
 } from "./copilotUI.types";
 
+import "./copilot.css";
+
 export interface CopilotPanelProps {
+  mode?: "full" | "sidebar";
+  className?: string;
   showHeader?: boolean;
   showHistory?: boolean;
   slots?: CopilotUISlots;
@@ -71,10 +75,13 @@ function DefaultCopilotSuggestions({
 }
 
 export function CopilotPanel({
+  mode = "sidebar",
+  className,
   showHeader = true,
   showHistory = false,
   slots = {},
 }: CopilotPanelProps) {
+  const Container = mode === "full" ? "main" : "section";
   const copilot = useCopilot();
   const sessions = useCopilotSessions();
   const run = useCopilotRun();
@@ -99,7 +106,11 @@ export function CopilotPanel({
     sessions.activeSession.status === "loading";
 
   return (
-    <section className="copilot-panel-content">
+    <Container
+      className={["copilot-root", "copilot-panel-content", className].filter(Boolean).join(" ")}
+      data-copilot-mode={mode}
+      data-testid="copilot-panel"
+    >
       {showHeader && (
         <Header
           activeSession={copilot.activeSession}
@@ -190,6 +201,6 @@ export function CopilotPanel({
           <Composer />
         </div>
       </div>
-    </section>
+    </Container>
   );
 }

@@ -1,13 +1,12 @@
-import { useId, type SelectHTMLAttributes } from "react";
+import type { ComponentPropsWithRef } from "react";
 import { ChevronDown } from "@carbon/icons-react";
-import { FieldFrame } from "./TextField";
+import { FieldFrame } from "./FieldFrame";
+import { useField, type FieldProps } from "./useField";
 import styles from "./Field.module.scss";
 
 type SelectOption<T extends string> = { value: T; label: string };
 
-type SelectProps<T extends string> = Omit<SelectHTMLAttributes<HTMLSelectElement>, "value" | "onChange"> & {
-  label: string;
-  hideLabel?: boolean;
+export type SelectProps<T extends string> = FieldProps & Omit<ComponentPropsWithRef<"select">, "value" | "onChange"> & {
   options: readonly SelectOption<T>[];
   value: T;
   onChange: (value: T) => void;
@@ -15,16 +14,14 @@ type SelectProps<T extends string> = Omit<SelectHTMLAttributes<HTMLSelectElement
 
 /** A native select in the kit's field box: the platform picker stays, so it works on touch and with a keyboard. */
 export function Select<T extends string>({
-  label, hideLabel, options, value, onChange, id, className, ...props
+  options, value, onChange, ...props
 }: SelectProps<T>) {
-  const fallbackId = useId();
-  const selectId = id ?? fallbackId;
+  const { frame, control, invalid } = useField(props);
   return (
-    <FieldFrame id={selectId} label={label} hideLabel={hideLabel} errorId={`${selectId}-error`} className={className}>
-      <span className={`${styles.box} ${styles.selectBox}`}>
+    <FieldFrame {...frame}>
+      <span className={`${styles.box} ${styles.selectBox}`} data-invalid={invalid}>
         <select
-          {...props}
-          id={selectId}
+          {...control}
           className={styles.select}
           value={value}
           onChange={(event) => onChange(event.target.value as T)}

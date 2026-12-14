@@ -1,17 +1,7 @@
 import { saveBlob } from "@/infrastructure/api/utils/download.client";
 import { useState, useEffect, useCallback } from "react";
-import {
-  ComposedModal,
-  ModalHeader,
-  ModalBody,
-  ModalFooter,
-  RadioButtonGroup,
-  RadioButton,
-  Dropdown,
-  Checkbox,
-  Button,
-  InlineLoading,
-} from "@carbon/react";
+import { ComposedModal, ModalHeader, ModalBody, ModalFooter, Dropdown, Button } from "@carbon/react";
+import { Spinner, RadioGroup, Choice } from "@/shared/ui/kit";
 import { useTranslation } from "react-i18next";
 import {
   downloadContestFile,
@@ -40,17 +30,13 @@ interface ContestExportDialogProps {
 /*  Helpers                                                            */
 /* ------------------------------------------------------------------ */
 
-const ALL_EXPORT_TARGETS: readonly ExportTarget[] = [
-  "exam-question",
-  "exam-answer",
-  "coding-pdf",
-  "coding-markdown",
-  "results-csv",
-];
-
-const isExportTarget = (value: unknown): value is ExportTarget =>
-  typeof value === "string" &&
-  ALL_EXPORT_TARGETS.includes(value as ExportTarget);
+const EXPORT_LABELS: Record<ExportTarget, string> = {
+  "exam-question": "題目卷 — 僅包含題目與選項",
+  "exam-answer": "答案卷 — 包含題目、選項與正確答案",
+  "coding-markdown": "Markdown — 題目匯出為 Markdown 檔案",
+  "results-csv": "成績總表（CSV） — 匯出所有考生的成績紀錄",
+  "coding-pdf": "PDF — 題目匯出為 PDF 檔案",
+};
 
 const sanitizeFilename = (name: string): string => {
   // eslint-disable-next-line no-control-regex
@@ -118,27 +104,6 @@ export default function ContestExportDialog({
   const [scale, setScale] = useState(1.0);
   const [layout, setLayout] = useState<"normal" | "compact">("normal");
 
-  const handleTargetChange = useCallback(
-    (selection: unknown, event?: { target?: { value?: unknown } }) => {
-      if (
-        isExportTarget(selection) &&
-        availableTargets.includes(selection)
-      ) {
-        setTarget(selection);
-        return;
-      }
-
-      const eventValue = event?.target?.value;
-      if (
-        isExportTarget(eventValue) &&
-        availableTargets.includes(eventValue)
-      ) {
-        setTarget(eventValue);
-      }
-    },
-    [availableTargets]
-  );
-
   // Reset state when dialog opens
   useEffect(() => {
     if (!open) return;
@@ -202,72 +167,19 @@ export default function ContestExportDialog({
       <ModalBody className={s.modalBody}>
         {/* Target selection */}
         <div className={s.fieldGroup}>
-          <p className={s.sectionTitle}>{t("download.exportType")}</p>
-          <p className={s.targetHelp}>{t("download.selectExportType")}</p>
-          <RadioButtonGroup
-            legendText=""
+          <RadioGroup<ExportTarget>
             name="export-target"
-            valueSelected={target ?? undefined}
-            onChange={(selection, _name, event) => handleTargetChange(selection, event)}
-            orientation="vertical"
-            className={s.radioList}
-          >
-            {availableTargets.map((value) => {
-              if (value === "exam-question") {
-                return (
-                  <RadioButton
-                    key="export-exam-question"
-                    id="export-exam-question"
-                    labelText="題目卷 — 僅包含題目與選項"
-                    value="exam-question"
-                    disabled={exporting}
-                  />
-                );
-              }
-              if (value === "exam-answer") {
-                return (
-                  <RadioButton
-                    key="export-exam-answer"
-                    id="export-exam-answer"
-                    labelText="答案卷 — 包含題目、選項與正確答案"
-                    value="exam-answer"
-                    disabled={exporting}
-                  />
-                );
-              }
-              if (value === "coding-markdown") {
-                return (
-                  <RadioButton
-                    key="export-coding-markdown"
-                    id="export-coding-markdown"
-                    labelText="Markdown — 題目匯出為 Markdown 檔案"
-                    value="coding-markdown"
-                    disabled={exporting}
-                  />
-                );
-              }
-              if (value === "results-csv") {
-                return (
-                  <RadioButton
-                    key="export-results-csv"
-                    id="export-results-csv"
-                    labelText="成績總表（CSV） — 匯出所有考生的成績紀錄"
-                    value="results-csv"
-                    disabled={exporting}
-                  />
-                );
-              }
-              return (
-                <RadioButton
-                  key="export-coding-pdf"
-                  id="export-coding-pdf"
-                  labelText="PDF — 題目匯出為 PDF 檔案"
-                  value="coding-pdf"
-                  disabled={exporting}
-                />
-              );
-            })}
-          </RadioButtonGroup>
+            label={t("download.exportType")}
+            disabled={exporting}
+            description={t("download.selectExportType")}
+            value={target}
+            onChange={setTarget}
+            options={availableTargets.map((value) => ({
+              id: `export-${value}`,
+              value,
+              label: EXPORT_LABELS[value],
+            }))}
+          />
         </div>
 
         {hasSelectedTarget && target !== "results-csv" && (
@@ -277,34 +189,30 @@ export default function ContestExportDialog({
             {isExamPaperTarget && (
               <div className={s.settingsStack}>
                 <div className={s.fieldGroup}>
-                  <p className={s.fieldLabel}>{t("download.language")}</p>
-                  <RadioButtonGroup
+                  <RadioGroup
                     name="export-language-exam"
-                    valueSelected={language}
-                    orientation="vertical"
-                    className={s.radioList}
-                    onChange={(value) => setLanguage(String(value))}
-                  >
-                    {LANGUAGE_OPTIONS.map((option) => (
-                      <RadioButton
-                        key={`export-language-${option.id}`}
-                        id={`export-language-${option.id}`}
-                        labelText={option.label}
-                        value={option.id}
-                        disabled={exporting}
-                      />
-                    ))}
-                  </RadioButtonGroup>
+                    label={t("download.language")}
+                    disabled={exporting}
+                    value={language}
+                    onChange={setLanguage}
+                    options={LANGUAGE_OPTIONS.map(({ id, label }) => ({
+                      id: `export-language-${id}`,
+                      value: id,
+                      label,
+                    }))}
+                  />
                 </div>
                 {target === "exam-question" && (
                   <div className={s.checkboxBlock}>
-                    <Checkbox
+                    <Choice
+                      type="checkbox"
                       id="include-answer-area"
-                      labelText={t("download.includeAnswerArea")}
                       checked={includeAnswerArea}
-                      onChange={(_event, { checked }) => setIncludeAnswerArea(checked)}
                       disabled={exporting}
-                    />
+                      onChange={(event) => setIncludeAnswerArea(event.target.checked)}
+                    >
+                      {t("download.includeAnswerArea")}
+                    </Choice>
                   </div>
                 )}
               </div>
@@ -355,7 +263,7 @@ export default function ContestExportDialog({
 
         {exporting && (
           <div className={s.loadingArea} aria-live="polite">
-            <InlineLoading description={getExportLoadingDescription(target ?? "coding-pdf")} />
+            <Spinner label={getExportLoadingDescription(target ?? "coding-pdf")} />
           </div>
         )}
       </ModalBody>

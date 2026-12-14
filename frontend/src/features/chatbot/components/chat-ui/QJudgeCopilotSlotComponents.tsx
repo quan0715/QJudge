@@ -1,5 +1,5 @@
 import { useContext, useEffect, useRef } from "react";
-import { InlineNotification } from "@carbon/react";
+import { Notice } from "@/shared/ui/kit";
 import { useTranslation } from "react-i18next";
 
 import {
@@ -171,10 +171,8 @@ export function QJudgeCopilotErrorState({
   if (docked && run.state.status === "error" && run.state.error === error) return null;
   return (
     <div>
-      <InlineNotification
-        hideCloseButton
-        kind="error"
-        lowContrast
+      <Notice
+        tone="danger"
         role="alert"
         title={error.message ?? t("ui.error")}
       />

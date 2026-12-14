@@ -4,7 +4,7 @@ import { ChatHistoryPanel } from "../ChatHistoryPanel";
 import { mockSessions } from "./chat-ui.mocks";
 
 const meta: Meta<typeof ChatHistoryPanel> = {
-  title: "features/chatbot/chat-ui/ChatHistoryPanel",
+  title: "Copilot/Chat/ChatHistoryPanel",
   component: ChatHistoryPanel,
   parameters: {
     docs: {

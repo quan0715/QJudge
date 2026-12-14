@@ -19,4 +19,8 @@
 
 Avoid one-prop-per-story noise and fixtures that diverge from real component contracts.
 
-The current `preview.ts` loads global styles and sets canvas backgrounds, but provides no theme decorator and does not load `shared/ui/kit/tokens.scss`. Stories of kit-styled components import the tokens themselves (see `LiveWorkbench.stories.tsx`). A dark canvas alone does not verify dark styling: wrap the story in an element with `data-carbon-theme="g100"` to switch `--qj-*`, and in Carbon `<Theme theme="g100">` when it renders Carbon components.
+## Sidebar and themes
+
+- Put EDU Kit stories under `Shared/UI/Kit`. Keep other shared components under `Shared/UI`, `Shared/Layout` or `Shared/Settings`.
+- Group product stories under `Contest`, `Copilot` or `App`. The sidebar order lives in `.storybook/preview.ts`.
+- The preview loads global styles and kit tokens. The canvas background does not change the theme. Use `data-carbon-theme="g100"` for dark kit tokens and Carbon `<Theme theme="g100">` for Carbon components.

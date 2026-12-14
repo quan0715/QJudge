@@ -293,7 +293,7 @@ function AttendanceCode({ contestId, initialPurpose }: { contestId: string; init
         <span>{t("attendance.projection.guide.photo", "拍攝現場照片")}</span>
         <span>{t("attendance.projection.guide.upload", "確認並上傳")}</span>
       </div>
-      <Button size="sm" kind="text" onClick={() => setPurpose(purpose === "check_in" ? "check_out" : "check_in")}>
+      <Button size="sm" kind="ghost" onClick={() => setPurpose(purpose === "check_in" ? "check_out" : "check_in")}>
         {purpose === "check_in" ? t("projection.toCheckOut") : t("projection.toCheckIn")}
       </Button>
     </section>

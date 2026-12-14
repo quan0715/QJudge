@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { InlineNotification } from "@carbon/react";
+import { Notice } from "@/shared/ui/kit";
 import { useTranslation } from "react-i18next";
 
 import styles from "./StepContent.module.scss";
@@ -93,12 +93,10 @@ export function ManualCodeContent({ purposeLabel, value, onChange, error }: Prop
           )}
         </p>
         {error ? (
-          <InlineNotification
-            kind="error"
+          <Notice
+            tone="danger"
             title={t("attendance.manual.cannotContinue", "無法繼續")}
-            subtitle={error}
-            lowContrast
-            hideCloseButton
+            description={error}
             className={styles.notification}
           />
         ) : null}

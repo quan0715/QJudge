@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Tag } from "@carbon/react";
+import { StatusIndicator, type StatusTone } from "@/shared/ui/kit";
 
 import type {
   ExamQuestionAnswerFormat,
@@ -11,20 +11,6 @@ import { formatScore } from "@/features/contest/utils/scoreFormat";
 import MarkdownRenderer from "@/shared/ui/markdown/MarkdownRenderer";
 
 import styles from "./PaperQuestionReportCard.module.scss";
-
-type StatusTone =
-  | "red"
-  | "magenta"
-  | "purple"
-  | "blue"
-  | "cyan"
-  | "teal"
-  | "green"
-  | "gray"
-  | "cool-gray"
-  | "warm-gray"
-  | "high-contrast"
-  | "outline";
 
 interface PaperQuestionReportCardProps {
   questionId: string;
@@ -39,7 +25,6 @@ interface PaperQuestionReportCardProps {
   answer: Record<string, unknown>;
   statusLabel: string;
   statusTone: StatusTone;
-  statusEmphasis?: "warning";
   showGrading?: boolean;
   score?: number | null;
   maxScore: number;
@@ -65,7 +50,6 @@ export default function PaperQuestionReportCard({
   answer,
   statusLabel,
   statusTone,
-  statusEmphasis,
   showGrading = false,
   score,
   maxScore,
@@ -102,12 +86,9 @@ export default function PaperQuestionReportCard({
             </div>
           ) : null}
         </div>
-        <Tag
-          type={statusTone}
-          className={statusEmphasis === "warning" ? styles.warningTag : undefined}
-        >
+        <StatusIndicator tone={statusTone}>
           {statusLabel}
-        </Tag>
+        </StatusIndicator>
       </div>}
       <div className={hideHeader ? styles.expandedBody : styles.body}>
         <div className={styles.markdownBlock}>
