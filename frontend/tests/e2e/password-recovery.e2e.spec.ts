@@ -73,7 +73,12 @@ test.describe("Password recovery", () => {
     expect(registered.status()).toBe(201);
 
     await page.goto("/login");
-    await page.locator('a[href="/forgot-password"]').click();
+    await page.getByTestId("auth-login-email").fill(email);
+    const recovery = page.locator('a[href="/forgot-password"]');
+    await expect(recovery).toHaveCount(0);
+    await page.getByTestId("auth-login-submit").click();
+    await expect(page.getByTestId("auth-login-password")).toBeVisible();
+    await recovery.click();
     await page.locator("#reset-identifier").fill(email);
     const requested = page.waitForResponse(response => response.url().endsWith("/auth/password/reset-requests"));
     await page.getByRole("button", { name: "寄送重設連結" }).click();

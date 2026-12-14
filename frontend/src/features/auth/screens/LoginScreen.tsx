@@ -197,7 +197,7 @@ const LoginPage = () => {
               />
             )}
 
-            {options.password_enabled && (
+            {continued && (
               <Link to="/forgot-password">
                 {t("auth.passwordReset.requestTitle")}
               </Link>
