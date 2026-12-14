@@ -24,6 +24,7 @@ it("lists every group as the same rows, in the given order, and skips empty grou
   render(<ClassroomExamList contests={[ended, running]} nowMs={NOW} sections={sections} emptyLabel="尚無考試"
     describe={() => ({})} onOpen={vi.fn()} />);
   expect(screen.getAllByRole("heading").map((node) => node.textContent)).toEqual(["進行中", "已結束"]);
+  expect(rowOf("期中考").querySelector('[data-exam-type="coding"]')).toHaveAttribute("width", "20");
   expect(rowOf("期中考")).toHaveAttribute("data-highlight", "true");
   expect(rowOf("作業")).not.toHaveAttribute("data-highlight");
 });

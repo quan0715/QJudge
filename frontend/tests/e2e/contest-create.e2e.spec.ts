@@ -103,9 +103,22 @@ test("create an individual monitored coding exam and reopen its settings", async
   await loginViaAPI(page, "teacher");
   await createClassroomAndOpen(page);
   await page.getByTestId("classroom-create-contest-btn").click();
+  const initialViewport = page.viewportSize();
+  await page.setViewportSize({ width: 375, height: 812 });
+  const dimensions = (id: string) => page.getByTestId(`create-contest-${id}`).evaluate((card) => {
+    const icon = card.querySelector("svg")!;
+    return [card.offsetWidth, card.offsetHeight, icon.clientWidth, icon.clientHeight];
+  });
   await page.getByTestId("create-contest-type-coding").click();
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  const format = await dimensions("type-coding");
+  expect(format.slice(2)).toEqual([24, 24]);
+  expect(await dimensions("type-exam")).toEqual(format);
   await clickCreateContestModalPrimary(page);
   await page.getByTestId("create-contest-async").click();
+  expect(await dimensions("sync")).toEqual(format);
+  expect(await dimensions("async")).toEqual(format);
+  if (initialViewport) await page.setViewportSize(initialViewport);
   const modal = page.getByTestId("create-contest-modal");
   await expect(modal.getByTestId("create-contest-type-exam")).toHaveCount(0);
   await modal.getByRole("button", { name: "自訂" }).click();

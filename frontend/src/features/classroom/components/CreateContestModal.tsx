@@ -9,7 +9,8 @@ import { createClassroomContest } from "@/infrastructure/api/repositories/classr
 import { PersonalLength } from "@/shared/ui/ExamLengthChoices";
 import { Button, DialogAction, DialogCancel, Switch } from "@/shared/ui/kit";
 import { CreationDrawer } from "./CreationDrawer";
-import { CreationCard, ExamFormatIcon, ExamFormatPreview, ExamTimingPreview } from "./CreationPreview";
+import { ExamFormatIcon } from "./ExamFormatIcon";
+import { CreationCard, ExamFormatPreview, ExamTimingPreview } from "./CreationPreview";
 import styles from "./CreateContestModal.module.scss";
 
 interface CreateContestModalProps {
@@ -121,6 +122,24 @@ export default function CreateContestModal({ open, onClose, onCreated, classroom
     setStep(target);
   };
 
+  // Both steps size their cards from the same two captions, including translated lines that wrap.
+  const optionCopy = (column: number) => {
+    const format = column === 0 ? "typeExam" : "typeCoding";
+    const timing = column === 0 ? "sync" : "async";
+    return (
+      <span className={styles.captions}>
+        <span className={styles.copy} aria-hidden={step !== "format"}>
+          <span>{t(`createModal.${format}`)}</span>
+          <span>{t(`createModal.${format}Desc`)}</span>
+        </span>
+        <span className={styles.copy} aria-hidden={step !== "timing"}>
+          <span>{t(`createModal.${timing}`)}</span>
+          <span>{t(`createModal.${timing}Timing`)}</span>
+        </span>
+      </span>
+    );
+  };
+
   return (
     <CreationDrawer
       open={open}
@@ -178,20 +197,17 @@ export default function CreateContestModal({ open, onClose, onCreated, classroom
             {t("createModal.typeNote", "建立後無法更換測驗類型，其他設定可再調整。")}
           </p>
           <div className={styles.options}>
-            {([
-              ["paper_exam", "exam", t("createModal.typeExam"), t("createModal.typeExamDesc")],
-              ["coding", "coding", t("createModal.typeCoding"), t("createModal.typeCodingDesc")],
-            ] as const).map(([format, id, label, detail]) => (
+            {(["paper_exam", "coding"] as const).map((format, index) => (
               <Button
                 kind="ghost"
                 key={format}
-                data-testid={`create-contest-type-${id}`}
+                data-testid={`create-contest-type-${format === "paper_exam" ? "exam" : "coding"}`}
                 className={styles.option}
                 aria-pressed={type === format}
                 onClick={() => { setType(format); setReplay((n) => n + 1); }}
               >
-                <ExamFormatIcon type={format} />
-                <span className={styles.copy}><span>{label}</span><span>{detail}</span></span>
+                <ExamFormatIcon type={format} size={24} />
+                {optionCopy(index)}
               </Button>
             ))}
             {type && (
@@ -207,7 +223,7 @@ export default function CreateContestModal({ open, onClose, onCreated, classroom
         <>
           {type === "coding" && (
             <div className={styles.options}>
-              {(["sync", "async"] as const).map((key) => (
+              {(["sync", "async"] as const).map((key, index) => (
                 <Button
                   key={key}
                   kind="ghost"
@@ -216,11 +232,8 @@ export default function CreateContestModal({ open, onClose, onCreated, classroom
                   aria-pressed={mode === key}
                   onClick={() => { setCodingMode(key); setReplay((n) => n + 1); }}
                 >
-                  {key === "sync" ? <Calendar className={styles.icon} /> : <Timer className={styles.icon} />}
-                  <span className={styles.copy}>
-                    <span>{t(`createModal.${key}`)}</span>
-                    <span>{t(`createModal.${key}Timing`)}</span>
-                  </span>
+                  {key === "sync" ? <Calendar size={24} className={styles.icon} /> : <Timer size={24} className={styles.icon} />}
+                  {optionCopy(index)}
                 </Button>
               ))}
               {mode && (

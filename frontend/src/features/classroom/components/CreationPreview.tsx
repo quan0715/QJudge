@@ -3,28 +3,8 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { ContestType } from "@/core/entities/contest.entity";
 import { Button, InlineText, PageHeader } from "@/shared/ui/kit";
+import { ExamFormatIcon } from "./ExamFormatIcon";
 import styles from "./CreationPreview.module.scss";
-
-export function ExamFormatIcon({ type }: { type: ContestType }) {
-  return (
-    <svg className={styles.formatIcon} data-format={type} viewBox="0 0 44 36" fill="none"
-      stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      {type === "paper_exam" ? (
-        <g strokeWidth="2">
-          <circle cx="9" cy="11" r="4.5" stroke="var(--qj-brand)" />
-          <circle cx="9" cy="11" r="2" fill="var(--qj-brand)" stroke="none" />
-          <circle cx="9" cy="25" r="4.5" />
-          <path d="M20 11h19M20 25h14" />
-        </g>
-      ) : (
-        <>
-          <path d="M13 10 4 18l9 8M31 10l9 8-9 8" strokeWidth="2" />
-          <path d="M26 5 18 31" stroke="var(--qj-brand)" strokeWidth="2.5" />
-        </>
-      )}
-    </svg>
-  );
-}
 
 // Miniature of the student split view. Both formats keep the statement on the left.
 function Statement() {
@@ -197,7 +177,7 @@ export function CreationCard({
         variant="classroom"
         leading={type ? (
           <span role="img" aria-label={exam(type === "coding" ? "createModal.typeCoding" : "createModal.typeExam")}>
-            <ExamFormatIcon type={type} />
+            <ExamFormatIcon type={type} size={32} />
           </span>
         ) : leading}
         title={<InlineText variant="title" label={nameLabel} value={name} onChange={onNameChange} />}

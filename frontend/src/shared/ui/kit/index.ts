@@ -34,7 +34,7 @@ export { PageHeader } from "./KitPageHeader";
 export { PanelBar, PanelBarMeta, PanelBarTitle } from "./PanelBar";
 export { SectionHeader } from "./SectionHeader";
 export { Switch } from "./Switch";
-export { ExamTypeIllustration } from "./ExamTypeIllustration";
+export { ChoiceListIcon, CodeBracketsIcon } from "./FormatIcons";
 export { SkeletonBlock, SkeletonLine } from "./Skeleton";
 export { AppShellRailButton, AppShellRailGroup } from "./AppShellRail";
 export { Choice } from "./Choice";

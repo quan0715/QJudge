@@ -41,8 +41,6 @@
   }
 
   .icon {
-    width: 24px;
-    height: 24px;
     color: var(--qj-text-secondary);
   }
 }
@@ -76,8 +74,19 @@
   }
 }
 
-.copy {
+.captions {
   display: grid;
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.copy {
+  grid-area: 1 / 1;
+  display: grid;
+  align-content: start;
+
+  &[aria-hidden="true"] { visibility: hidden; }
+
   gap: var(--qj-space-1);
   font: 500 17px/1.45 var(--qj-font);
   overflow-wrap: anywhere;
