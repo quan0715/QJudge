@@ -109,14 +109,20 @@ describe("auth provider options", () => {
     mockGetOAuthUrl.mockResolvedValue("#campus-sso");
   });
 
-  it.each([true, false])("offers recovery including administrator assistance when mail is disabled (%s)", async (enabled) => {
+  it.each([true, false])("shows recovery only on the password step (mail enabled: %s)", async (enabled) => {
     mockGetAuthOptions.mockResolvedValue({ meta: {}, data: {
       ...authOptions.data, password_enabled: true, password_reset_enabled: enabled,
     } });
     renderWithRouter(<LoginScreen />);
     await screen.findByTestId("auth-login-form");
-    const link = screen.queryByRole("link", { name: "auth.passwordReset.requestTitle" });
-    expect(link).toHaveAttribute("href", "/forgot-password");
+    const recovery = () => screen.queryByRole("link", { name: "auth.passwordReset.requestTitle" });
+    const input = screen.getByTestId("auth-login-email");
+    expect(recovery()).not.toBeInTheDocument();
+    fireEvent.change(input, { target: { value: "student" } });
+    fireEvent.click(screen.getByTestId("auth-login-submit"));
+    expect(recovery()).toHaveAttribute("href", "/forgot-password");
+    fireEvent.change(input, { target: { value: "other" } });
+    expect(recovery()).not.toBeInTheDocument();
   });
 
   it("shows a recoverable error instead of presenting password-only login when auth options fail", async () => {

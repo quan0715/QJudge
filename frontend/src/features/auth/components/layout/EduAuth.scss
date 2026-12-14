@@ -10,7 +10,7 @@
     gap: var(--pt-space-4);
   }
   .edu-title {
-    font: 550 22px/1.4 var(--pt-font);
+    font: 550 var(--pt-text-heading)/1.4 var(--pt-font);
     text-align: center;
     margin: 0;
   }
@@ -32,7 +32,7 @@
   .edu-link,
   form a {
     color: var(--pt-brand);
-    text-underline-offset: 4px;
+    text-underline-offset: var(--pt-space-1);
     justify-self: center;
   }
   form a {
@@ -41,7 +41,7 @@
   }
   small {
     font-size: var(--pt-text-small);
-    margin-top: -8px;
+    margin-top: calc(-1 * var(--pt-space-2));
   }
   .edu-divider,
   .edu-actions {
@@ -63,19 +63,19 @@
     color: var(--pt-danger);
   }
   .edu-placeholder {
-    height: 48px;
+    height: var(--pt-bar-comfortable);
     background: var(--pt-canvas);
   }
   .edu-summary {
     margin: 0;
-    padding-block: 16px;
+    padding-block: var(--pt-space-4);
     border-block: 1px solid var(--pt-border);
     > div,
     dd {
       display: flex;
       justify-content: space-between;
       flex-wrap: wrap;
-      gap: 8px;
+      gap: var(--pt-space-2);
       margin: 0;
     }
     p {
@@ -153,9 +153,7 @@
       font-size: var(--pt-text-small);
     }
   }
-}
 
-.edu-auth {
   .edu-portraits,
   .edu-theme {
     min-width: 0;
@@ -164,7 +162,7 @@
     padding: 0;
     legend {
       padding: 0;
-      margin-bottom: 10px;
+      margin-bottom: var(--pt-space-3);
       font-size: var(--pt-text-small);
       color: var(--pt-text-secondary);
     }
@@ -189,10 +187,10 @@
   .edu-portrait-controls {
     display: flex;
     justify-content: flex-end;
-    margin-top: -36px;
+    margin-top: calc(-1 * (var(--pt-space-6) + var(--pt-space-1)));
     button {
-      width: 32px;
-      height: 32px;
+      width: var(--pt-space-6);
+      height: var(--pt-space-6);
       &:disabled {
         opacity: 0.3;
         cursor: default;
@@ -204,17 +202,18 @@
   }
   .edu-portrait-track {
     display: flex;
-    padding: 9px;
-    gap: 14px;
+    --portrait-gap: var(--pt-space-3);
+    padding: var(--pt-space-2);
+    gap: var(--portrait-gap);
     overflow-x: auto;
     overscroll-behavior-x: contain;
     scrollbar-width: none;
-    scroll-padding-inline: 10px;
+    scroll-padding-inline: var(--pt-space-2);
     &::-webkit-scrollbar {
       display: none;
     }
     button {
-      flex: 0 0 calc((100% - 56px) / 4.5);
+      flex: 0 0 calc((100% - 4 * var(--portrait-gap)) / 4.5);
       scroll-margin-inline: 1px;
       &[aria-pressed="true"] {
         outline: 2px solid var(--pt-brand);
@@ -234,7 +233,7 @@
     @media (prefers-reduced-motion: no-preference) {
       scroll-behavior: smooth;
       button {
-        transition: transform 180ms ease-out;
+        transition: transform var(--pt-duration-quick) var(--pt-ease-entrance);
       }
     }
   }
