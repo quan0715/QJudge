@@ -225,7 +225,7 @@ export async function openCreateClassroomModal(page: Page): Promise<void> {
     await expect(createEntry).toBeVisible({ timeout: 2000 });
   }).toPass({ timeout: 15000 });
   await createEntry.click();
-  await expect(page.getByTestId("create-classroom-name")).toBeVisible();
+  await expect(page.getByRole("textbox", { name: /教室名稱|Classroom name/i })).toBeVisible();
 }
 
 /** The id from a classroom create response; the landing may already sit on another classroom. */

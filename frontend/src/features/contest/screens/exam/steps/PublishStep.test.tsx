@@ -414,7 +414,7 @@ it("jumps from what the draft lacks to the tab that holds it", async () => {
   await waitFor(() => expect(getPaper).toHaveBeenCalled());
   fireEvent.click(await screen.findByRole("button", { name: "還沒設定時段" }));
   expect(tab("考試設定")).toHaveAttribute("aria-selected", "true");
-  expect(within(part("固定時段")).getByRole("button", { name: /^開始日期 選擇日期/ })).toBeVisible();
+  expect(within(part("固定時段")).getByRole("grid", { name: "開始日期" })).toBeVisible();
 });
 
 it("starts a new draft from an empty paper and holds publishing", async () => {
@@ -440,7 +440,7 @@ it("reads each part on the publish check, with a way back to change it", async (
   expect(within(part("名稱與說明")).getByText("期中考")).toBeVisible();
   expect(within(part("名稱與說明")).getByText("第一到五章")).toBeVisible();
   expect(await within(part("試卷")).findByText(paperLine("2 題 · 滿分 100"))).toBeVisible();
-  expect(within(part("試卷")).getByText("紙本考試")).toBeVisible();
+  expect(within(part("試卷")).getByText("一般測驗")).toBeVisible();
   const rows = within(within(part("考場")).getByRole("list")).getAllByRole("listitem");
   expect(rows.map((row) => row.textContent)).toEqual(["防作弊監控", "要求開啟 Webcam", "要求考生按指定座位入座", "QR 簽到簽退", "允許斷線重入", "考中顯示排行榜"]);
   expect(within(rows[0]).getByRole("img", { name: "開啟" })).toBeVisible();

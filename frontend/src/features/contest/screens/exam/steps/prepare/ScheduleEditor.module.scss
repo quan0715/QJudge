@@ -1,9 +1,17 @@
-@use "../../../../../../styles/arrange";
 @use "../../../../../../styles/focus";
+
+.inlineCalendar {
+  max-width: 400px;
+
+  &[data-drawer] {
+    margin-inline: auto;
+  }
+}
 
 .schedule {
   display: grid;
   gap: var(--qj-space-4);
+  container-type: inline-size;
 }
 
 .error {
@@ -12,26 +20,72 @@
   color: var(--qj-danger);
 }
 
-/* The window in the folded block's figures; each part is plain text that underlines on hover. */
+/*
+ * The window in big figures: each endpoint keeps its day and time together and wraps as one piece.
+ * The editor and the summary share it, so the window reads the same while set and once folded.
+ */
 .line {
-  @include arrange.wrap(var(--qj-space-1) var(--qj-space-3));
-  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--qj-space-2) var(--qj-space-4);
+  align-items: last baseline;
+  margin: 0;
   font-family: var(--qj-font-numeral);
-  font-size: 34px;
+  font-size: 28px;
   font-weight: 300;
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
   color: var(--qj-text);
+  --figure-ink: var(--qj-text);
+
+  &[data-tone="danger"] {
+    color: var(--qj-danger);
+  }
+
+  &[data-tone="warning"] {
+    color: var(--qj-warning);
+  }
+
+  &[data-tone="unset"] {
+    color: var(--qj-text-muted);
+  }
+}
+
+.endpoint {
+  display: grid;
+  gap: var(--qj-space-2);
+  justify-items: start;
+}
+
+.figures {
+  display: flex;
+  gap: 0.3em;
+  align-items: baseline;
+  white-space: nowrap;
+}
+
+.caption {
+  font-family: var(--qj-font);
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--qj-text-secondary);
 }
 
 .arrow {
-  font-size: 20px;
+  font-size: 0.6em;
   color: var(--qj-text-muted);
 }
 
-.lineDay {
+/* A day: its figures as large as the times, the weekday a small word beside them. */
+.day {
+  display: inline-flex;
+  gap: 0.25em;
+  align-items: baseline;
+}
+
+.weekday {
   font-family: var(--qj-font);
-  font-size: 14px;
+  font-size: 0.6em;
   color: var(--qj-text-secondary);
 }
 
@@ -55,24 +109,7 @@
   @include focus.ring(2px);
 }
 
-.dateField {
-  position: relative;
-}
-
-.dateButton {
-  font-family: var(--qj-font);
-  font-size: 14px;
-  color: var(--qj-text-secondary);
-
-  /* Nothing picked yet: brand-coloured with a calendar mark, so it reads as something to press. */
-  &[data-empty] {
-    display: inline-flex;
-    gap: var(--qj-space-2);
-    align-items: center;
-    color: var(--qj-brand);
-  }
-}
-
+.dateField,
 .combo {
   position: relative;
 }
@@ -85,6 +122,109 @@
   &[aria-expanded="true"] {
     cursor: text;
   }
+}
+
+/* Whichever part is being changed grows and the others step back, sliding between sizes. */
+.day,
+.combo,
+.arrow {
+  transition:
+    font-size 220ms cubic-bezier(0.2, 0, 0, 1),
+    color 220ms ease;
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+.line:has(.dateButton[aria-expanded="true"]) {
+  .combo,
+  .arrow {
+    --figure-ink: var(--qj-text-secondary);
+
+    font-size: 0.6em;
+    color: var(--qj-text-secondary);
+  }
+}
+
+.line:has(.timeInput:is([aria-expanded="true"], :focus-visible)) {
+  .day {
+    --figure-ink: var(--qj-text-secondary);
+
+    font-size: 0.6em;
+    color: var(--qj-text-secondary);
+  }
+}
+
+/*
+ * The time as figures over its field, so it can flip; while the teacher types or the list is open, the field's own text shows.
+ * The face is only drawn, so pointer and screen reader reach the field under it.
+ */
+.timeFace {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.combo:not([data-editing]) .timeInput {
+  color: transparent;
+  caret-color: var(--qj-text);
+}
+
+.combo[data-editing] .timeFace {
+  visibility: hidden;
+}
+
+/* A changed character turns like a split flap: the old one folds away, then the new one folds down, one after another. */
+.flip {
+  display: inline-flex;
+}
+
+.flipCell {
+  position: relative;
+  display: inline-block;
+
+  &[data-new] {
+    color: transparent;
+
+    &::before,
+    &::after {
+      position: absolute;
+      inset: 0;
+      color: var(--figure-ink);
+      backface-visibility: hidden;
+      animation: 420ms cubic-bezier(0.2, 0, 0, 1) calc(var(--order) * 50ms) both;
+    }
+
+    &::before {
+      content: attr(data-old);
+      transform-origin: 50% 100%;
+      animation-name: flip-away;
+    }
+
+    &::after {
+      content: attr(data-new);
+      transform-origin: 50% 0;
+      animation-name: flip-down;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &[data-new]::before { content: none; }
+    &[data-new]::after { animation: none; }
+  }
+}
+
+@keyframes flip-away {
+  from { opacity: 1; transform: perspective(240px) rotateX(0); }
+  50%, to { opacity: 0; transform: perspective(240px) rotateX(90deg); }
+}
+
+@keyframes flip-down {
+  from, 50% { opacity: 0; transform: perspective(240px) rotateX(-90deg); }
+  to { opacity: 1; transform: perspective(240px) rotateX(0); }
 }
 
 .popover,
@@ -105,7 +245,8 @@
 }
 
 .popover {
-  width: 300px;
+  width: min(300px, 100cqi);
+  scroll-margin-block: var(--qj-space-3);
   padding: var(--qj-space-3);
 }
 
@@ -128,7 +269,8 @@
   color: var(--qj-text);
   cursor: pointer;
 
-  &:hover {
+  &:hover,
+  &[data-active] {
     background: var(--qj-surface-hover);
   }
 
@@ -141,31 +283,66 @@
   color: var(--qj-text-muted);
 }
 
-.window {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 225px), 1fr));
-  gap: var(--qj-space-4);
-  max-width: 540px;
-  container-type: inline-size;
-
-  .error {
-    grid-column: 1 / -1;
-  }
-}
-
-.caption {
-  margin-bottom: var(--qj-space-2);
-  font-size: 13px;
-  color: var(--qj-text-secondary);
-}
-
-@container (min-width: 466px) {
-  .window > :nth-child(2) .popover {
+/* Beside the start, the end's lists open leftward so they stay inside the block; on a line of its own they open right. */
+@container (min-width: 600px) {
+  .endpoint[data-end] :is(.popover, .options) {
     right: 0;
     left: auto;
   }
 }
 
-.window .popover {
-  width: min(300px, 100cqi);
+/*
+ * Too narrow for both ends on one line: they stack as two rows, each name beside its day and time,
+ * all on the block's left edge with the lengths under them. The names say which end is which, so the arrow goes.
+ */
+@container (max-width: 480px) {
+  .line {
+    --names: 5rem;
+
+    display: grid;
+    grid-template-columns: var(--names) auto;
+    justify-content: start;
+    align-items: baseline;
+    gap: var(--qj-space-2) var(--qj-space-4);
+
+    > .endpoint { display: contents; }
+    > .arrow { display: none; }
+
+    /* The calendar opens under its day, so it takes the width right of the names; a time list opens leftward from its time. */
+    .popover { width: min(300px, 100cqi - var(--names) - var(--qj-space-4)); }
+    .options { right: 0; left: auto; }
+  }
+}
+
+@container (max-width: 360px) {
+  .line {
+    font-size: 24px;
+  }
+}
+
+/* What the check found, under the window: red cannot be saved as it is, amber is allowed but probably not meant. */
+.issues {
+  display: grid;
+  gap: var(--qj-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  line-height: 1.5;
+
+  li {
+    display: flex;
+    gap: var(--qj-space-2);
+    align-items: flex-start;
+    color: var(--qj-text-secondary);
+
+    svg {
+      flex: none;
+      margin-top: 2px;
+    }
+  }
+
+  [data-tone="danger"] svg { fill: var(--qj-danger); }
+  [data-tone="danger"] { color: var(--qj-danger); }
+  [data-tone="warning"] svg { fill: var(--qj-warning); }
 }

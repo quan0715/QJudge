@@ -17,7 +17,32 @@ import { useWorkspace } from "@/features/app/contexts/WorkspaceContext";
 import { UserMenu } from "../UserMenu";
 import { AiAssistantNavButton } from "./AiAssistantNavButton";
 import { DOCKED_PANEL_WIDTH, useDockedPanelWidth } from "./useDockedPanelWidth";
+import { CreationContext, useClassroomCreation, type Destination } from "./useClassroomCreation";
 import styles from "./TeacherWorkspaceChrome.module.scss";
+
+// Keep the draft mounted when the desktop switcher is replaced by mobile navigation.
+function ClassroomCreationProvider({ children }: { children: ReactNode }) {
+  const { user } = useAuth();
+  const client = useQueryClient();
+  const [request, setRequest] = useState<{ go: Destination } | null>(null);
+  return (
+    <CreationContext.Provider value={(go) => setRequest({ go })}>
+      {children}
+      {request && (
+        <CreateClassroomModal
+          open
+          onClose={() => setRequest(null)}
+          onSubmit={async (name, description, icon) => {
+            const created = await createClassroom({ name, description, icon });
+            await client.invalidateQueries({ queryKey: ["teacher-classrooms", user?.id] });
+            setRequest(null);
+            request.go("/classrooms/" + created.id);
+          }}
+        />
+      )}
+    </CreationContext.Provider>
+  );
+}
 
 /**
  * The teacher shell. On desktop the AI assistant docks as a second card beside the page's
@@ -38,7 +63,7 @@ export function TeacherWorkspaceFrame({ children }: { children: ReactNode }) {
         maxWidth={DOCKED_PANEL_WIDTH.max}
         onResize={setPanelWidth}
       >
-        {children}
+        <ClassroomCreationProvider>{children}</ClassroomCreationProvider>
       </AppShellSidePanel>
     </WorkspaceShell>
   );
@@ -90,6 +115,7 @@ export function TeacherClassroomSwitcher({
   side = "bottom",
   align = "start",
   triggerLabel,
+  onCreateStart,
   hideLeading = false,
   className,
 }: {
@@ -103,6 +129,7 @@ export function TeacherClassroomSwitcher({
   side?: "top" | "right" | "bottom" | "left";
   align?: "start" | "end";
   triggerLabel?: string;
+  onCreateStart?: () => void;
   hideLeading?: boolean;
   className?: string;
 }) {
@@ -110,8 +137,7 @@ export function TeacherClassroomSwitcher({
   const { user } = useAuth();
   const navigate = useNavigate();
   const go = goTo ?? navigate;
-  const client = useQueryClient();
-  const [creating, setCreating] = useState(false);
+  const startCreation = useClassroomCreation();
   const key = ["teacher-classrooms", user?.id];
   const { data: classrooms = [] } = useQuery({
     queryKey: key, queryFn: () => getClassrooms("mine"), select: sortClassroomsByRole, enabled: !!user,
@@ -142,21 +168,17 @@ export function TeacherClassroomSwitcher({
       { id: "banks", label: t("switcher.questionBanks"), current: currentSection === "banks", leading: <Catalog size={16} />, action: true },
     );
   }
-  return <>
+  return (
     <Switcher triggerTestId="classroom-switcher-trigger" className={className} label={triggerLabel ?? current?.name ?? fallbackLabel ?? t("landing.title")} items={choices}
       side={side}
       align={align}
       icon={compact ? currentMark : undefined}
       leading={compact || hideLeading ? undefined : currentMark}
       onSelect={(id) => {
-        if (id === "create") setCreating(true);
-        else go(id === "banks" ? "/question-banks" : "/classrooms/" + id);
+        if (id === "create") {
+          onCreateStart?.();
+          startCreation(go);
+        } else go(id === "banks" ? "/question-banks" : "/classrooms/" + id);
       }} />
-    {creating && <CreateClassroomModal open onClose={() => setCreating(false)} onSubmit={async (name, description) => {
-      const result = await createClassroom({ name, description });
-      await client.invalidateQueries({ queryKey: key });
-      setCreating(false);
-      go("/classrooms/" + result.id);
-    }} />}
-  </>;
+  );
 }

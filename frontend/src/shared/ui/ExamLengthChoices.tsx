@@ -25,8 +25,10 @@ export function PersonalLength({ value, onPick, onDraft }: {
   const label = t("individual.minutes", "每人作答時間（分鐘）");
   return <div className={styles.group}>
     <LengthChoices label={label} value={value} custom={custom}
-      format={(minutes) => minutes % 60 === 0 ? t("examWorkspace.prepare.path.durationHours", "{{count}} 小時", { count: minutes / 60 })
-        : t("examWorkspace.prepare.path.durationMinutes", "{{count}} 分", { count: minutes })}
+      format={(minutes) => [
+        minutes >= 60 && t("examWorkspace.prepare.path.durationHours", "{{count}} 小時", { count: Math.floor(minutes / 60) }),
+        minutes % 60 > 0 && t("examWorkspace.prepare.path.durationMinutes", "{{count}} 分", { count: minutes % 60 }),
+      ].filter(Boolean).join(" ")}
       onPick={(minutes) => { setCustom(false); onPick(minutes); }}
       onCustom={() => setCustom(true)} />
     {custom && <label className={styles.customLength}><input aria-label={label}

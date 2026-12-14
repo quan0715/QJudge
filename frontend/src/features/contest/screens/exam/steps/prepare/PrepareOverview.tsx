@@ -122,7 +122,7 @@ export function PrepareOverview({ contest, paper, now, settings, tab, onTab }: P
     <p>{t("individual.latest", "截止時間")} {settings.endInput.replace("T", " ") || "—"}</p>
     {timingSummary}
   </div> : <ScheduleSummary startTime={draft.startTime} endTime={draft.endTime} endsInPast={readiness.endsInPast} />;
-  const typeLabel = t("examWorkspace.types." + contest.contestType, isPaper ? "紙本考試" : "程式考試");
+  const typeLabel = t("examWorkspace.types." + contest.contestType, isPaper ? "一般測驗" : "程式考試");
   const paperSummary = <PaperSummary count={count} totalScore={breakdown?.totalScore ?? 0} fixes={fixes} typeLabel={typeLabel} />;
 
   const canToggle = Boolean(contest.permissions?.canToggleStatus);

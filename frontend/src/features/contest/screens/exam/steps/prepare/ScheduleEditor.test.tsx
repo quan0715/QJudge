@@ -30,13 +30,34 @@ it("closes the calendar on Escape without picking", () => {
   expect(props.onWindow).not.toHaveBeenCalled();
 });
 
-it("starts an unset window on the picked day at nine for ninety minutes", () => {
+it("opens the month for an unset window, starting the picked day at nine for ninety minutes", () => {
   const { props } = setup({ startInput: "", endInput: "" });
-  expect(screen.getByRole("button", { name: /^開始日期/ })).toHaveTextContent("選擇日期");
   expect(screen.queryByRole("combobox", { name: "開始時間" })).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: /^開始日期/ }));
-  fireEvent.click(within(screen.getByRole("grid")).getAllByRole("button")[2]);
+  fireEvent.click(within(screen.getByRole("grid", { name: "開始日期" })).getAllByRole("button")[2]);
   expect(props.onWindow).toHaveBeenCalledWith(expect.stringMatching(/T09:00$/), expect.stringMatching(/T10:30$/));
+});
+
+it("walks the time list with the arrow keys and picks with Enter", () => {
+  const { props } = setup();
+  const field = screen.getByRole("combobox", { name: "開始時間" });
+  fireEvent.keyDown(field, { key: "ArrowDown" });
+  expect(within(screen.getByRole("listbox", { name: "開始時間" })).getByRole("option", { name: "13:15" })).toHaveAttribute("id", field.getAttribute("aria-activedescendant"));
+  fireEvent.keyDown(field, { key: "ArrowDown" });
+  fireEvent.keyDown(field, { key: "Enter" });
+  expect(screen.queryByRole("listbox")).toBeNull();
+  expect(props.onWindow).toHaveBeenCalledWith("2026-10-27T13:30", "2026-10-27T16:30");
+});
+
+it("allows a typed cutoff when no quarter-hour remains before midnight", () => {
+  const { props } = setup({ individual: true, startInput: "2026-10-27T23:50", endInput: "2026-10-27T23:58" });
+  const field = screen.getByRole("combobox", { name: "截止時間" });
+  fireEvent.keyDown(field, { key: "ArrowDown" });
+  expect(field).not.toHaveAttribute("aria-activedescendant");
+  fireEvent.keyDown(field, { key: "Enter" });
+  expect(props.onWindow).not.toHaveBeenCalled();
+  fireEvent.change(field, { target: { value: "2359" } });
+  fireEvent.keyDown(field, { key: "Enter" });
+  expect(props.onWindow).toHaveBeenCalledWith("2026-10-27T23:50", "2026-10-27T23:59");
 });
 
 it("picks the start from a quarter-hour list, keeping the length", () => {
@@ -88,9 +109,11 @@ it("lists custom end times with how long each runs, past midnight into the next 
   expect(props.onWindow).toHaveBeenLastCalledWith("2026-10-27T22:00", "2026-10-28T01:00");
 });
 
-it("marks an end on the next day in the readout", () => {
+it("names both ends and gives the end its own day, so a sitting past midnight reads plainly", () => {
   setup({ startInput: "2026-10-27T23:00", endInput: "2026-10-28T01:00" });
-  expect(screen.getByText(/隔天/)).toBeInTheDocument();
+  expect(screen.getByText("開始時間")).toBeVisible();
+  expect(screen.getByText("結束時間")).toBeVisible();
+  expect(screen.getByRole("button", { name: /^結束日期/ })).toHaveTextContent("10/28");
 });
 
 it("picks a later end date for a window over several days, keeping the end time", () => {
@@ -125,12 +148,39 @@ it("turns a picked end into a custom length, or back into the preset it matches"
   expect(within(lengths()).getByRole("button", { name: "2 小時" })).toHaveAttribute("aria-pressed", "true");
 });
 
-it("shows both start-window controls before a teacher has picked a date", () => {
+it("opens the month for the opening day before a teacher has picked one", () => {
   const { props } = setup({ individual: true, startInput: "", endInput: "" });
-  expect(screen.getByRole("button", { name: /開放時間 選擇日期/ })).toBeVisible();
-  fireEvent.click(screen.getByRole("button", { name: /截止時間 選擇日期/ }));
-  fireEvent.click(within(screen.getByRole("grid")).getAllByRole("button")[10]);
-  expect(props.onWindow).toHaveBeenCalledWith(expect.stringMatching(/T09:00$/), expect.stringMatching(/T10:30$/));
+  expect(screen.queryByRole("combobox", { name: "截止時間" })).toBeNull();
+  fireEvent.click(within(screen.getByRole("grid", { name: "開放時間" })).getAllByRole("button")[10]);
+  const [start, end] = props.onWindow.mock.calls[0] as [string, string];
+  expect(start).toMatch(/T09:00$/);
+  expect((new Date(end).getTime() - new Date(start).getTime()) / 86_400_000).toBe(7);
+});
+
+it("warns while filling in when a flexible window leaves students no room to choose", () => {
+  const { props, rerender } = setup({ individual: true, personalMinutes: 240 });
+  expect(screen.getByText(/開放期間比每人作答時間還短/)).toBeVisible();
+  rerender(<ScheduleEditor {...props} endInput="2026-10-27T20:00" />);
+  expect(screen.queryByText(/開放期間比每人作答時間還短/)).toBeNull();
+  expect(screen.getByText(/開放期間不到一天/)).toBeVisible();
+  rerender(<ScheduleEditor {...props} endInput="2026-11-03T13:20" />);
+  expect(screen.queryByRole("listitem")).toBeNull();
+});
+
+it("warns about a sitting longer than a day or already begun, and says plainly when the end comes first", () => {
+  const { props, rerender } = setup({ endInput: "2026-10-29T16:20", checkPast: true });
+  expect(screen.getByText(/考試長度超過一天/)).toBeVisible();
+  expect(screen.getByText(/開始時間已經過了/)).toBeVisible();
+  rerender(<ScheduleEditor {...props} endInput="2026-10-27T12:00" invalid />);
+  expect(screen.getByRole("alert")).toHaveTextContent("結束時間必須晚於開始時間");
+});
+
+it("flips only the figures that change, keeping the time's text as it is", () => {
+  const { props, rerender } = setup();
+  rerender(<ScheduleEditor {...props} endInput="2026-10-27T17:20" />);
+  const face = screen.getByRole("combobox", { name: "結束時間" }).parentElement!.querySelector("[aria-hidden]")!;
+  expect(face).toHaveTextContent(/^17:20$/);
+  expect([...face.querySelectorAll("[data-new]")].map((cell) => cell.getAttribute("data-old") + cell.getAttribute("data-new"))).toEqual(["67"]);
 });
 
 it("keeps a later start cutoff when changing the async opening time", () => {

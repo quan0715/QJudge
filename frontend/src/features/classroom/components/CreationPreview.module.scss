@@ -1,0 +1,269 @@
+svg.formatIcon[data-format] {
+  display: block;
+  width: 44px;
+  height: 36px;
+  color: var(--qj-text);
+}
+
+.stage {
+  display: grid;
+  place-items: center;
+  margin-top: var(--qj-space-5);
+  padding: var(--qj-space-6) var(--qj-space-5);
+  border-radius: var(--qj-radius-md);
+  color: var(--qj-brand);
+  background:
+    radial-gradient(color-mix(in srgb, var(--qj-brand) 16%, transparent) 0.8px, transparent 1px) center / 12px 12px,
+    color-mix(in srgb, var(--qj-brand) 5%, var(--qj-surface));
+}
+
+.workspace {
+  display: block;
+  width: 100%;
+  max-width: 420px;
+  background: var(--qj-surface);
+  border-radius: var(--qj-radius-sm);
+  box-shadow: var(--pt-shadow-float);
+}
+
+.statement, .editor {
+  stroke: var(--qj-border-strong);
+  stroke-width: 5;
+
+  rect { fill: var(--qj-surface-muted); stroke: none; }
+}
+
+.choices {
+  rect { stroke: var(--qj-border); }
+  circle { stroke: var(--qj-text-muted); stroke-width: 1.2; }
+  path { stroke: var(--qj-border-strong); stroke-width: 5; }
+}
+
+.selected {
+  rect { fill: var(--qj-brand-soft); stroke: currentColor; }
+  circle { stroke: currentColor; }
+  .dot { fill: currentColor; stroke: none; }
+  path { stroke: currentColor; }
+}
+
+.paperPointer, .codingPointer { opacity: 0; }
+.advance { transform-origin: 396px 17px; }
+.send { transform-origin: 387px 17px; }
+
+.timeline {
+  --gutter: 66px;
+  padding: var(--qj-space-3) var(--qj-space-4);
+  background: var(--qj-surface-muted);
+  margin-top: var(--qj-space-4);
+  color: var(--qj-text-secondary);
+  font: 400 12px/1.5 var(--qj-font);
+  font-variant-numeric: tabular-nums;
+}
+
+.axis {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin-inline-start: var(--gutter);
+  margin-bottom: var(--qj-space-2);
+
+  > :first-child {
+    position: absolute;
+    inset-inline-start: calc(-1 * var(--gutter));
+    width: var(--gutter);
+  }
+  > :last-child { margin-inline-start: auto; }
+}
+
+.midpoint {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.lanes {
+  position: relative;
+  margin-inline-start: var(--gutter);
+  padding-block: 4px;
+  background: repeating-linear-gradient(to right, var(--qj-border) 0 1px, transparent 1px 25%);
+  border-inline-end: 1px solid var(--qj-border);
+}
+
+.cutoff {
+  position: absolute;
+  inset-block: 0;
+  border-inline-start: 1px dashed var(--qj-text-muted);
+}
+
+.student {
+  display: flex;
+  align-items: center;
+  margin-inline-start: calc(-1 * var(--gutter));
+  gap: calc(var(--gutter) - 18px);
+
+  + .student { margin-top: var(--qj-space-2); }
+}
+
+.track {
+  flex: 1;
+  position: relative;
+  background: var(--qj-border);
+  height: 1px;
+  display: flex;
+  align-items: center;
+}
+
+.interval {
+  position: relative;
+  height: 6px;
+  background: color-mix(in srgb, var(--qj-brand) 55%, var(--qj-surface));
+  border-radius: 3px;
+
+  &::before, &::after {
+    content: "";
+    position: absolute;
+    top: -1px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--qj-brand);
+  }
+  &::after { right: 0; }
+}
+
+@media (max-width: 360px) {
+  .timeline { --gutter: 56px; padding-inline: var(--qj-space-3); font-size: 11px; }
+}
+
+.card {
+  --pad: var(--qj-space-5);
+  border: 1px solid var(--qj-border);
+  background: var(--qj-surface);
+  padding-inline: var(--pad);
+
+  header[data-variant] {
+    margin: 0;
+    width: 100%;
+    padding: var(--pad) 0;
+    grid-template-columns: minmax(0, 1fr);
+    border: 0;
+  }
+
+  .add {
+    margin-inline-start: calc(-1 * var(--qj-space-3));
+    color: var(--qj-text-secondary);
+  }
+}
+
+.meta, .meta > span {
+  display: flex;
+  align-items: center;
+  gap: var(--qj-space-2);
+  color: var(--qj-text-secondary);
+  font: 400 14px/1.5 var(--qj-font);
+}
+
+.meta {
+  padding-block: var(--qj-space-4);
+  border-block-start: 1px dashed var(--qj-border-strong);
+  flex-wrap: wrap;
+  column-gap: var(--qj-space-4);
+  svg { flex: none; }
+}
+
+@media (max-width: 520px), (max-height: 620px) {
+  .stage { padding: var(--qj-space-4) var(--qj-space-3); }
+  .card { --pad: var(--qj-space-4); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .workspace { animation: appear 320ms cubic-bezier(0.2, 0.8, 0.3, 1) backwards; }
+  .track {
+    animation: reveal 1800ms 100ms linear backwards;
+  }
+
+  .paperPointer { animation: answer 3.8s ease-in-out; }
+  [data-tone="paper_exam"] {
+    .activeQuestion { animation: next 320ms 2.9s ease-out forwards; }
+    .choices, .statement { animation: turn 480ms 2.8s ease-in-out; }
+    .selected {
+      rect { animation: choose 3s steps(1) forwards; }
+      circle:first-of-type { animation: mark 3s steps(1) forwards; }
+      .dot { animation: selectDot 3s ease forwards; }
+      path { animation: ink 3s steps(1) forwards; }
+    }
+  }
+  .program > g {
+    transform-box: stroke-box;
+    transform-origin: left;
+    animation: draw 320ms steps(8) backwards;
+    @for $line from 1 through 6 {
+      &:nth-child(#{$line}) { animation-delay: $line * 340ms; }
+    }
+  }
+  .codingPointer { animation: submit 3.5s ease-in-out; }
+  .advance { animation: press 240ms 2.78s ease-in-out; }
+  .send { animation: press 250ms 2.8s ease-in-out; }
+  .results > g {
+    animation: appear 240ms 3.2s ease-out backwards;
+    &:nth-child(2) { animation-delay: 3.4s; }
+    &:nth-child(3) { animation-delay: 3.6s; }
+  }
+}
+
+@keyframes appear {
+  from { opacity: 0; }
+}
+
+@keyframes draw {
+  from { transform: scaleX(0); }
+}
+
+@keyframes answer {
+  0%, 10% { opacity: 0; transform: translate(334px, 175px); }
+  18%, 62% { opacity: 1; }
+  31%, 48% { transform: translate(218px, 110px); }
+  34% { transform: translate(218px, 110px) scale(0.8); }
+  70%, 85% { opacity: 1; transform: translate(396px, 17px); }
+  76% { transform: translate(396px, 17px) scale(0.8); }
+  100% { opacity: 0; transform: translate(375px, 45px); }
+}
+
+@keyframes choose {
+  0%, 100% { fill: none; stroke: var(--qj-border); }
+  40% { fill: var(--qj-brand-soft); stroke: currentColor; }
+}
+@keyframes mark {
+  0%, 100% { stroke: var(--qj-text-muted); }
+  40% { stroke: currentColor; }
+}
+@keyframes selectDot {
+  0%, 38%, 100% { opacity: 0; }
+  44%, 98% { opacity: 1; }
+}
+@keyframes ink {
+  0%, 100% { stroke: var(--qj-border-strong); }
+  40% { stroke: currentColor; }
+}
+@keyframes next {
+  to { transform: translateY(26px); }
+}
+@keyframes turn {
+  48% { opacity: 0; transform: translateX(-6px); }
+  52% { opacity: 0; transform: translateX(6px); }
+}
+@keyframes submit {
+  0%, 58% { opacity: 0; transform: translate(304px, 138px); }
+  67% { opacity: 1; }
+  80%, 87% { opacity: 1; transform: translate(389px, 18px); }
+  100% { opacity: 0; transform: translate(368px, 43px); }
+}
+@keyframes press {
+  50% { transform: scale(0.88); }
+}
+
+
+@keyframes reveal {
+  from { clip-path: inset(-6px 100% -6px 0); }
+  to { clip-path: inset(-6px 0 -6px 0); }
+}

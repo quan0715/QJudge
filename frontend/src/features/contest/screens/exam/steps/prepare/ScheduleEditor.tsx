@@ -1,16 +1,25 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Calendar as CalendarIcon } from "@carbon/icons-react";
+import { ErrorFilled, WarningAltFilled } from "@carbon/icons-react";
 import { LengthChoices, PRESET_LENGTHS } from "@/shared/ui/ExamLengthChoices";
+import { useInterval } from "@/shared/hooks/useInterval";
 import { Calendar } from "@/shared/ui/kit";
+import { DayLabel, dayParts } from "./DayLabel";
+import { FlipText } from "./FlipText";
 import styles from "./ScheduleEditor.module.scss";
 
 type ScheduleEditorProps = {
   individual?: boolean;
+  /** In the creation drawer, let the teacher pick the first day directly. */
+  inlineCalendar?: boolean;
   /** Local date-times as YYYY-MM-DDTHH:mm, or "" while unset. */
   startInput: string;
   endInput: string;
   invalid: boolean;
+  /** Each student's time in a flexible window, to check the window leaves room to choose when to start. */
+  personalMinutes?: number | null;
+  /** The window is still being planned, so a start already past is worth a warning. */
+  checkPast?: boolean;
   /** Saves both ends at once, so the window never passes through a broken state. */
   onWindow(start: string, end: string): void;
 };
@@ -19,6 +28,8 @@ const DAY = 24 * 60;
 const STEP = 15;
 const DEFAULT_START = 9 * 60;
 const DEFAULT_LENGTH = 90;
+/** A flexible window opens for a week by default, so students really can choose when to start. */
+export const FLEXIBLE_WINDOW_MINUTES = 7 * DAY;
 const pad = (value: number) => String(value).padStart(2, "0");
 
 const dayKey = (date: Date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
@@ -67,10 +78,11 @@ type TimeComboProps = {
   parse(text: string): number | null;
 };
 
-/** A time typed or picked from a list, the list opening on the current time. */
+/** A time typed or picked from a list, the list opening on the current time; the arrow keys walk the list and Enter picks. */
 function TimeCombo({ label, text, selected, options, onPick, parse }: TimeComboProps) {
   const [typed, setTyped] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
+  const [active, setActive] = useState<number | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLUListElement>(null);
   const id = useId();
@@ -87,32 +99,61 @@ function TimeCombo({ label, text, selected, options, onPick, parse }: TimeComboP
     return () => document.removeEventListener("pointerdown", away);
   }, [open]);
 
+  useEffect(() => {
+    if (active !== null) list.current?.querySelectorAll<HTMLElement>('[role="option"]')[active]?.scrollIntoView?.({ block: "nearest" });
+  }, [active]);
+
+  const close = () => {
+    setTyped(null);
+    setActive(null);
+    setOpen(false);
+  };
+  const walk = (step: number) => {
+    if (!options.length) return;
+    const from = active ?? (nearest ? options.indexOf(nearest) : 0);
+    setTyped(null);
+    setOpen(true);
+    setActive(open && active !== null ? Math.min(options.length - 1, Math.max(0, from + step)) : from);
+  };
+
   const commit = () => {
     if (typed !== null) {
       const minutes = parse(typed);
       if (minutes !== null) onPick(minutes);
     }
-    setTyped(null);
-    setOpen(false);
+    close();
   };
 
   return (
-    <div ref={root} className={styles.combo}>
+    <div ref={root} className={styles.combo} data-editing={open || typed !== null || undefined}>
       <input className={styles.timeInput} role="combobox" aria-label={label} aria-expanded={open} aria-controls={id}
+        aria-activedescendant={open && active !== null ? `${id}-${active}` : undefined}
         aria-autocomplete="none" inputMode="numeric" value={typed ?? text}
-        onClick={() => setOpen(true)} onChange={(event) => { setTyped(event.target.value); setOpen(true); }}
+        onClick={() => setOpen(true)} onChange={(event) => { setTyped(event.target.value); setActive(null); setOpen(true); }}
         onBlur={commit}
         onKeyDown={(event) => {
-          if (event.key === "Enter") commit();
-          if (event.key === "Escape") { setTyped(null); setOpen(false); }
+          if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+            event.preventDefault();
+            walk(event.key === "ArrowDown" ? 1 : -1);
+          }
+          if (event.key === "Enter") {
+            event.preventDefault();
+            if (open && active !== null && options[active]) {
+              const option = options[active];
+              close();
+              onPick(option.minutes);
+            } else commit();
+          }
+          if (event.key === "Escape") close();
         }} />
+      <span className={styles.timeFace} aria-hidden="true"><FlipText text={text} /></span>
       {open && (
         <ul ref={list} id={id} role="listbox" aria-label={label} className={styles.options}>
-          {options.map((option) => (
-            <li key={option.minutes} role="option" aria-selected={option.minutes === selected}
-              data-near={option === nearest || undefined} className={styles.option}
+          {options.map((option, index) => (
+            <li key={option.minutes} id={`${id}-${index}`} role="option" aria-selected={option.minutes === selected}
+              data-near={option === nearest || undefined} data-active={index === active || undefined} className={styles.option}
               onMouseDown={(event) => event.preventDefault()}
-              onClick={() => { setTyped(null); setOpen(false); onPick(option.minutes); }}>
+              onClick={() => { close(); onPick(option.minutes); }}>
               <span>{option.label}</span>
               {option.hint && <span className={styles.optionHint}>{option.hint}</span>}
             </li>
@@ -127,16 +168,13 @@ type DateFieldProps = {
   label: string;
   /** The picked day as YYYY-MM-DD, or "" while unset. */
   value: string;
-  text: string;
   min?: string;
   range: { start: string; end: string } | null;
-  /** No day picked yet: the button reads as the action it is, with a calendar mark, instead of as quiet text. */
-  empty?: boolean;
   onPick(day: string): void;
 };
 
 /** A date shown as a button that opens a month calendar under it; picking a day, Escape or a click elsewhere closes it. */
-function DateField({ label, value, text, min, range, empty, onPick }: DateFieldProps) {
+function DateField({ label, value, min, range, onPick }: DateFieldProps) {
   const { t, i18n } = useTranslation("contest");
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
@@ -145,6 +183,7 @@ function DateField({ label, value, text, min, range, empty, onPick }: DateFieldP
     const away = (event: PointerEvent) => {
       if (!root.current?.contains(event.target as Node)) setOpen(false);
     };
+    root.current?.querySelector('[role="dialog"]')?.scrollIntoView?.({ block: "nearest" });
     const escape = (event: KeyboardEvent) => {
       if (event.key === "Escape") setOpen(false);
     };
@@ -157,10 +196,9 @@ function DateField({ label, value, text, min, range, empty, onPick }: DateFieldP
   }, [open]);
   return (
     <div ref={root} className={styles.dateField}>
-      <button type="button" className={styles.dateButton} data-empty={empty || undefined} aria-haspopup="dialog" aria-expanded={open}
-        aria-label={label + " " + text} onClick={() => setOpen(!open)}>
-        {empty && <CalendarIcon size={16} aria-hidden="true" />}
-        {text}
+      <button type="button" className={styles.dateButton} aria-haspopup="dialog" aria-expanded={open}
+        aria-label={[label, ...Object.values(dayParts(dateOf(value), i18n.language))].join(" ")} onClick={() => setOpen(!open)}>
+        <DayLabel date={dateOf(value)} locale={i18n.language} flip />
       </button>
       {open && (
         <div role="dialog" aria-label={label} className={styles.popover}>
@@ -175,9 +213,13 @@ function DateField({ label, value, text, min, range, empty, onPick }: DateFieldP
 }
 
 /** Picks the exam window as a teacher plans it: the start date and time from lists, then a length in one click, or a custom end. */
-export function ScheduleEditor({ individual, startInput, endInput, invalid, onWindow }: ScheduleEditorProps) {
+export function ScheduleEditor({
+  individual, inlineCalendar, startInput, endInput, invalid, personalMinutes, checkPast, onWindow,
+}: ScheduleEditorProps) {
   const { t, i18n } = useTranslation("contest");
   const path = (key: string, fallback: string, options?: Record<string, unknown>) => t("examWorkspace.prepare.path." + key, fallback, options);
+  const [now, setNow] = useState(Date.now);
+  useInterval(() => setNow(Date.now()), checkPast ? 60_000 : null);
   const saved = readWindow(startInput, endInput);
   const length = saved ? saved.end - saved.start : null;
   const [custom, setCustom] = useState(() => saved !== null && !PRESET_LENGTHS.some((preset) => preset === length));
@@ -200,13 +242,12 @@ export function ScheduleEditor({ individual, startInput, endInput, invalid, onWi
       const cutoff = daysBetween(key, saved.day) * DAY + saved.end;
       save(key, saved.start, individual && cutoff > saved.start ? cutoff : saved.end);
     }
-    else save(key, DEFAULT_START, DEFAULT_START + DEFAULT_LENGTH);
+    else save(key, DEFAULT_START, DEFAULT_START + (individual ? FLEXIBLE_WINDOW_MINUTES : DEFAULT_LENGTH));
   };
   const moveStart = (start: number) => {
     if (saved && start >= 0 && start < DAY) save(saved.day, start, individual && start < saved.end ? saved.end : start + saved.end - saved.start);
   };
 
-  const shortDate = new Intl.DateTimeFormat(i18n.language, { month: "numeric", day: "numeric", weekday: "short" });
   const endDay = saved ? dayKey(dateOf(saved.day, saved.end)) : "";
   const endOffset = saved ? daysBetween(saved.day, endDay) : 0;
   const endTime = saved ? saved.end - endOffset * DAY : 0;
@@ -227,79 +268,99 @@ export function ScheduleEditor({ individual, startInput, endInput, invalid, onWi
     save(saved.day, saved.start, end);
   };
 
-  if (individual) {
-    const opens = t("individual.opens", "開放時間");
-    const latest = t("individual.latest", "截止時間");
-    const empty = t("individual.pickDate", "選擇日期");
+  // No day yet: the month is open, so the first day is one click; the times and length follow from it.
+  if (!saved) {
+    const label = individual ? t("individual.opens", "開放時間") : path("startDay", "開始日期");
     return (
-      <div className={styles.window}>
-        <div>
-          <div className={styles.caption}>{opens}</div>
-          <div className={styles.line}>
-            <DateField label={opens} value={saved?.day ?? ""} range={range} empty={!saved} onPick={pickDay}
-              text={saved ? shortDate.format(dateOf(saved.day)) : empty} />
-            {saved && <TimeCombo label={opens} text={clock(saved.start)} selected={saved.start}
-              options={quarterHours.map((minutes) => ({ minutes, label: clock(minutes) }))}
-              parse={parseClock} onPick={moveStart} />}
-          </div>
-        </div>
-        <div>
-          <div className={styles.caption}>{latest}</div>
-          <div className={styles.line}>
-            <DateField label={latest} value={endDay} min={saved?.day} range={range} empty={!saved}
-              text={saved ? shortDate.format(dateOf(endDay)) : empty}
-              onPick={(key) => {
-                if (!saved) return pickDay(key);
-                const end = daysBetween(saved.day, key) * DAY + endTime;
-                pickEnd(end > saved.start ? end : saved.start + 60);
-              }} />
-            {saved && <TimeCombo label={latest} text={clock(endTime)} selected={endTime}
-              options={quarterHours.filter((time) => endOffset > 0 || time > saved.start)
-                .map((minutes) => ({ minutes, label: clock(minutes) }))}
-              onPick={(time) => pickEnd(endOffset * DAY + time)}
-              parse={(value) => {
-                const time = parseClock(value);
-                return time !== null && endOffset * DAY + time > saved.start ? time : null;
-              }} />}
-          </div>
-        </div>
-        {invalid && <p className={styles.error}>{t("individual.invalid", "截止時間必須晚於開放時間。")}</p>}
+      <div className={styles.inlineCalendar} data-drawer={inlineCalendar || undefined}>
+        {individual && <div className={styles.caption}>{label}</div>}
+        <Calendar label={label} locale={i18n.language} value={null}
+          previousLabel={path("previousMonth", "上個月")} nextLabel={path("nextMonth", "下個月")}
+          onChange={pickDay} />
       </div>
     );
   }
 
+  // Checked as the teacher fills it in: red cannot be saved as it is, amber is allowed but probably not meant.
+  const span = saved.end - saved.start;
+  const issues: { tone: "danger" | "warning"; text: string }[] = [];
+  if (invalid) {
+    issues.push({ tone: "danger", text: individual
+      ? t("individual.invalid", "截止時間必須晚於開放時間。")
+      : t("examWorkspace.publish.scheduleInvalidOrder", "結束時間必須晚於開始時間") });
+  } else {
+    if (checkPast && dateOf(saved.day, saved.start).getTime() < now) {
+      issues.push({ tone: "warning", text: individual
+        ? t("individual.opensPast", "開放時間已經過了，發布後學生就能立刻開始。")
+        : t("examWorkspace.prepare.path.startPast", "開始時間已經過了，請確認日期。") });
+    }
+    if (individual && personalMinutes && span < personalMinutes) {
+      issues.push({ tone: "warning", text: t("individual.windowShorter", "開放期間比每人作答時間還短，學生幾乎沒有選擇開始時間的空間。可以開放幾天，或改用固定時段。") });
+    } else if (individual && span < DAY) {
+      issues.push({ tone: "warning", text: t("individual.windowUnderDay", "開放期間不到一天。彈性時段通常開放幾天，讓學生自己安排時間。") });
+    }
+    if (!individual && span > DAY) {
+      issues.push({ tone: "warning", text: path("longSitting", "考試長度超過一天，請確認結束時間。") });
+    }
+  }
+
+  // Both timings read as two named ends, each its day and time: a sitting starts and ends, a flexible window opens and closes entry.
+  const startCaption = individual ? t("individual.opens", "開放時間") : t("examWorkspace.publish.startAt", "開始時間");
+  const endCaption = individual ? t("individual.latest", "截止時間") : t("examWorkspace.publish.endAt", "結束時間");
   return (
-    <div className={styles.schedule}>
-      {invalid && <p className={styles.error}>{t("examWorkspace.publish.scheduleInvalidOrder", "結束時間必須晚於開始時間")}</p>}
-      {/* The window as the folded block shows it, each part of it clickable to change. */}
+    <div className={styles.schedule} data-drawer={inlineCalendar || undefined}>
+      {/* The window as its summary reads, each day and time pressable to change; the one being changed grows. */}
       <div className={styles.line}>
-        <DateField label={path("startDay", "開始日期")} value={saved?.day ?? ""} range={range} empty={!saved} onPick={pickDay}
-          text={saved ? shortDate.format(dateOf(saved.day)) : t("individual.pickDate", "選擇日期")} />
-        {saved && (
-          <>
-            <TimeCombo label={t("examWorkspace.publish.startAt", "開始時間")} text={clock(saved.start)} selected={saved.start}
+        <div className={styles.endpoint}>
+          <span className={styles.caption}>{startCaption}</span>
+          <span className={styles.figures}>
+            <DateField label={individual ? startCaption : path("startDay", "開始日期")} value={saved.day} range={range} onPick={pickDay} />
+            <TimeCombo label={startCaption} text={clock(saved.start)} selected={saved.start}
               options={quarterHours.map((minutes) => ({ minutes, label: clock(minutes) }))}
               parse={parseClock} onPick={moveStart} />
-            <span className={styles.arrow} aria-hidden="true">→</span>
-            {custom ? (
-              <DateField label={path("endDay", "結束日期")} value={endDay} min={saved.day} range={range}
-                text={shortDate.format(dateOf(endDay))}
-                onPick={(key) => {
-                  const end = daysBetween(saved.day, key) * DAY + endTime;
-                  pickEnd(end > saved.start ? end : saved.start + 60);
-                }} />
-            ) : endOffset > 0 && <span className={styles.lineDay}>{nextDay}</span>}
-            <TimeCombo label={t("examWorkspace.publish.endAt", "結束時間")} text={clock(endTime)} selected={saved.end}
-              options={endOptions} onPick={pickEnd}
-              parse={(text) => {
-                const time = parseClock(text);
-                const end = time === null ? null : endOffset * DAY + time;
-                return end !== null && end > saved.start ? end : null;
+          </span>
+        </div>
+        <span className={styles.arrow} aria-hidden="true">→</span>
+        <div className={styles.endpoint} data-end="">
+          <span className={styles.caption}>{endCaption}</span>
+          <span className={styles.figures}>
+            <DateField label={individual ? endCaption : path("endDay", "結束日期")} value={endDay} min={saved.day} range={range}
+              onPick={(key) => {
+                const end = daysBetween(saved.day, key) * DAY + endTime;
+                pickEnd(end > saved.start ? end : saved.start + 60);
               }} />
-          </>
-        )}
+            {individual ? (
+              <TimeCombo label={endCaption} text={clock(endTime)} selected={endTime}
+                options={quarterHours.filter((time) => endOffset > 0 || time > saved.start)
+                  .map((minutes) => ({ minutes, label: clock(minutes) }))}
+                onPick={(time) => pickEnd(endOffset * DAY + time)}
+                parse={(value) => {
+                  const time = parseClock(value);
+                  return time !== null && endOffset * DAY + time > saved.start ? time : null;
+                }} />
+            ) : (
+              <TimeCombo label={endCaption} text={clock(endTime)} selected={saved.end}
+                options={endOptions} onPick={pickEnd}
+                parse={(text) => {
+                  const time = parseClock(text);
+                  const end = time === null ? null : endOffset * DAY + time;
+                  return end !== null && end > saved.start ? end : null;
+                }} />
+            )}
+          </span>
+        </div>
       </div>
-      {saved && (
+      {issues.length > 0 && (
+        <ul className={styles.issues}>
+          {issues.map((issue) => (
+            <li key={issue.text} data-tone={issue.tone} role={issue.tone === "danger" ? "alert" : undefined}>
+              {issue.tone === "danger" ? <ErrorFilled size={16} aria-hidden="true" /> : <WarningAltFilled size={16} aria-hidden="true" />}
+              {issue.text}
+            </li>
+          ))}
+        </ul>
+      )}
+      {!individual && (
         <LengthChoices label={path("length", "考試長度")} value={length} custom={custom} format={duration}
           onPick={(preset) => { setCustom(false); save(saved.day, saved.start, saved.start + preset); }}
           onCustom={() => setCustom(true)} />

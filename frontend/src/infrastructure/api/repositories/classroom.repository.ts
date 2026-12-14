@@ -59,7 +59,7 @@ export const getClassroom = async (id: string): Promise<ClassroomDetail | undefi
   return mapClassroomDetailDto(data);
 };
 
-export const createClassroom = async (data: { name: string; description?: string }): Promise<Classroom> => {
+export const createClassroom = async (data: { name: string; description?: string; icon?: string }): Promise<Classroom> => {
   const { data: responseData } = await fetchEnvelope<ClassroomDto>(
     httpClient.post(`/api/v1/classrooms/`, data),
     "Failed to create classroom"
