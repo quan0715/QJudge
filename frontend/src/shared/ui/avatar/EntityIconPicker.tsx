@@ -13,6 +13,7 @@ export interface EntityIconPickerProps {
   /** Saved icon key; empty shows what the name suggests as selected. */
   value: string | null | undefined;
   disabled?: boolean;
+  teacher?: boolean;
   onChange: (icon: EntityIconKey) => void;
 }
 
@@ -23,6 +24,7 @@ export const EntityIconPicker: FC<EntityIconPickerProps> = ({
   identity,
   value,
   disabled,
+  teacher,
   onChange,
 }) => {
   const { t } = useTranslation("common");
@@ -45,7 +47,7 @@ export const EntityIconPicker: FC<EntityIconPickerProps> = ({
               onChange={() => onChange(key)}
             />
             <span className={styles.swatch} aria-hidden="true">
-              <EntityMark name={optionLabel} identity={identity} icon={key} size="md" />
+              <EntityMark name={optionLabel} identity={identity} icon={key} size="md" teacher={teacher} />
             </span>
           </label>
         );

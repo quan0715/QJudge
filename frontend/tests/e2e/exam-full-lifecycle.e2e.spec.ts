@@ -44,8 +44,9 @@ test.describe("Exam full lifecycle E2E", () => {
 
     const classBase = `e2e-life-class-${Date.now()}`;
     await openCreateClassroomModal(teacherPage);
-    await teacherPage.locator("#classroom-name").fill(classBase);
-    await teacherPage.locator("#classroom-description").fill("e2e full lifecycle");
+    await teacherPage.getByRole("textbox", { name: /教室名稱|Classroom name/i }).fill(classBase);
+    await teacherPage.getByRole("button", { name: /新增說明|Add description/i }).click();
+    await teacherPage.getByRole("textbox", { name: /說明|Description/i }).fill("e2e full lifecycle");
     const createClassroomBtn = teacherPage
       .getByTestId("create-classroom-modal")
       .getByTestId("create-classroom-submit");
@@ -67,12 +68,12 @@ test.describe("Exam full lifecycle E2E", () => {
     });
     await teacherPage.getByTestId("classroom-create-contest-btn").click();
     await expect(teacherPage.getByTestId("create-contest-modal")).toBeVisible({ timeout: 10000 });
-    await teacherPage.getByTestId("create-contest-sync").click();
-    await clickCreateContestModalPrimary(teacherPage);
     await teacherPage.getByTestId("create-contest-type-exam").click();
+    await clickCreateContestModalPrimary(teacherPage);
+    await clickCreateContestModalPrimary(teacherPage);
 
-    await expect(teacherPage.getByTestId("create-contest-name")).toBeVisible({ timeout: 10000 });
-    await teacherPage.getByTestId("create-contest-name").fill(`e2e-life-exam-${Date.now()}`);
+    await expect(teacherPage.getByRole("textbox", { name: /考試名稱|Exam name/i })).toBeVisible({ timeout: 10000 });
+    await teacherPage.getByRole("textbox", { name: /考試名稱|Exam name/i }).fill(`e2e-life-exam-${Date.now()}`);
 
     // 考試模式預設關閉 → 後端 cheat_detection_enabled 為 false，學生可直接進作答頁。
     const postContest = teacherPage.waitForResponse(

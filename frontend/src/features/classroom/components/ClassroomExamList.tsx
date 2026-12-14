@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { BoundContest } from "@/core/entities/classroom.entity";
-import { ExamTypeIllustration, ListRow, SectionHeader } from "@/shared/ui/kit";
+import { ExamFormatIcon } from "./ExamFormatIcon";
+import { ListRow, SectionHeader } from "@/shared/ui/kit";
 import { examRowDateMs, groupClassroomExams, type ClassroomExamGroup } from "../domain/classroomExamGroups";
 import styles from "./ClassroomExamList.module.scss";
 
@@ -52,7 +53,7 @@ export function ClassroomExamList({ contests, nowMs, sections, emptyLabel, descr
                 key={contest.contestId}
                 month={date ? monthFormat.format(date) : ""}
                 day={date ? String(date.getDate()) : "—"}
-                leading={<ExamTypeIllustration type={contest.contestType} size="sm" />}
+                leading={<ExamFormatIcon type={contest.contestType} size={20} />}
                 title={contest.contestName}
                 meta={meta}
                 trailing={trailing}

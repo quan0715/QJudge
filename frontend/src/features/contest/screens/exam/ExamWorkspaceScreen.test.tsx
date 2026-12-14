@@ -141,7 +141,7 @@ it("titles the sidebar with the exam's name and no type badge", async () => {
   start(root + "/proctor");
   const sidebar = await screen.findByRole("navigation", { name: "考試入口" });
   expect(within(sidebar).getByRole("heading", { level: 2, name: contest.name })).toBeVisible();
-  expect(within(sidebar).queryByText("紙本考試")).toBeNull();
+  expect(within(sidebar).queryByText("一般測驗")).toBeNull();
   expect(within(sidebar).queryByRole("button", { name: "切換學生" })).toBeNull();
 });
 

@@ -1,0 +1,99 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 8002;
+  background: color-mix(in srgb, var(--qj-surface) 20%, transparent);
+  backdrop-filter: blur(4px);
+}
+
+.drawer {
+  position: fixed;
+  inset: 0 0 0 auto;
+  z-index: 8003;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: min(100%, 540px);
+  background: var(--qj-surface);
+  border-inline-start: 1px solid var(--qj-border);
+  box-shadow: -8px 0 32px -8px color-mix(in srgb, var(--qj-backdrop) 24%, transparent);
+  color: var(--qj-text);
+  font: 14px/1.5 var(--qj-font);
+  --inset: var(--qj-space-6);
+}
+
+.drawer .bar {
+  --qj-panel-inset: var(--inset);
+  padding-inline-end: calc(var(--inset) - 12px);
+}
+
+.drawer .body {
+  padding: var(--qj-space-6) var(--inset) var(--qj-space-6);
+  overscroll-behavior: contain;
+}
+
+.title {
+  margin: 0 0 var(--qj-space-5);
+  font: 400 30px/1.35 var(--qj-font);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  outline: none;
+}
+
+.drawer .footer {
+  align-items: center;
+  gap: var(--qj-space-3);
+  padding: var(--qj-space-3) var(--inset) calc(var(--qj-space-3) + env(safe-area-inset-bottom));
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    line-height: 1.4;
+  }
+
+  button:first-child {
+    padding: 0 var(--qj-space-3) 0 0;
+    gap: var(--qj-space-2);
+    background: none;
+  }
+
+  button:last-child {
+    justify-content: space-between;
+    min-width: 120px;
+    padding-inline: var(--qj-space-4);
+  }
+}
+
+@media (max-width: 540px) {
+  .drawer {
+    --inset: var(--qj-space-4);
+    border: 0;
+  }
+
+  .drawer .body { padding-block: var(--qj-space-6); }
+  .title { font-size: 26px; }
+}
+
+@media (max-height: 620px) {
+  .drawer .body { padding-block: var(--qj-space-4); }
+  .title { margin-bottom: var(--qj-space-4); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .overlay { animation: fade 200ms ease-out; }
+  .drawer { animation: slide 320ms cubic-bezier(0.16, 1, 0.3, 1); }
+  .step { animation: rise 220ms 50ms ease-out backwards; }
+}
+
+@keyframes fade {
+  from { opacity: 0; }
+}
+
+@keyframes slide {
+  from { transform: translateX(100%); }
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(6px); }
+}

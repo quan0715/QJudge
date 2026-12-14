@@ -1,8 +1,6 @@
 /**
  * E2E: classroom create → settings rename → archive.
  * Requires a stack installed by ci/e2e-stack.sh + seed_e2e_data (teacher@example.com).
- *
- * Locators: data-testid plus stable field `#id` for Carbon inputs (fill targets the real control).
  */
 import { expect, test } from "@playwright/test";
 import { clearAuth, loginViaAPI } from "../helpers/auth.helper";
@@ -23,9 +21,9 @@ test.describe("Classroom settings E2E", () => {
 
     await openCreateClassroomModal(page);
 
-    // Fill by #id: Carbon may attach data-testid to a wrapper; controlled inputs need real input events on the field.
-    await page.locator("#classroom-name").fill(name);
-    await page.locator("#classroom-description").fill("e2e description");
+    await page.getByRole("textbox", { name: /教室名稱|Classroom name/i }).fill(name);
+    await page.getByRole("button", { name: /新增說明|Add description/i }).click();
+    await page.getByRole("textbox", { name: /說明|Description/i }).fill("e2e description");
     const createClassroomBtn = page
       .getByTestId("create-classroom-modal")
       .getByTestId("create-classroom-submit");

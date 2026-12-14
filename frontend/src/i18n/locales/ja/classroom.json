@@ -76,6 +76,15 @@
   "confirmRemoveMemberBody": "このメンバーを削除しようとしています：",
   "confirmRemoveMemberTitle": "メンバー削除の確認",
   "contests": "コンテスト",
+  "creation": {
+    "heading": "教室情報の設定",
+    "changeIcon": "教室アイコンを変更",
+    "addDescription": "説明を追加",
+    "description": "説明（任意）",
+    "saving": "作成中…",
+    "failed": "教室を作成できませんでした",
+    "retry": "後でもう一度お試しください。"
+  },
   "createAnnouncement": "お知らせを作成",
   "createContest": "コンテストを作成",
   "createContestSuccess": "コンテストが作成され、クラスルームに追加されました",

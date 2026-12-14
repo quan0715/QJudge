@@ -1,14 +1,13 @@
-import { useState, type ReactNode } from "react";
-import { createPortal } from "react-dom";
+import type { ReactNode } from "react";
 import { Add, Catalog, Close } from "@carbon/icons-react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router-dom";
 import type { Classroom } from "@/core/entities/classroom.entity";
 import { useAuth } from "@/features/auth/contexts/AuthContext";
-import { CreateClassroomModal } from "@/features/classroom/components/CreateClassroomModal";
+import { useClassroomCreation } from "./useClassroomCreation";
 import { sortClassroomsByRole } from "@/features/classroom/domain/classroomLanding";
-import { createClassroom, getClassrooms } from "@/infrastructure/api/repositories/classroom.repository";
+import { getClassrooms } from "@/infrastructure/api/repositories/classroom.repository";
 import { EntityMark } from "@/shared/ui/avatar";
 import { useAppShellDrawer } from "@/shared/ui/kit";
 import styles from "./MobileNavDrawer.module.scss";
@@ -159,8 +158,7 @@ export function ClassroomSwitcherDrawerSection({
   const { user } = useAuth();
   const navigate = useNavigate();
   const go = goTo ?? navigate;
-  const client = useQueryClient();
-  const [creating, setCreating] = useState(false);
+  const startCreation = useClassroomCreation();
   const key = ["teacher-classrooms", user?.id];
   const { data: classrooms = [] } = useQuery({
     queryKey: key,
@@ -174,49 +172,34 @@ export function ClassroomSwitcherDrawerSection({
     : classrooms;
 
   const canManage = user?.role === "teacher" || user?.role === "admin";
-  const modal = creating ? (
-    <CreateClassroomModal
-      open
-      onClose={() => setCreating(false)}
-      onSubmit={async (name, description) => {
-        const result = await createClassroom({ name, description });
-        await client.invalidateQueries({ queryKey: key });
-        setCreating(false);
-        go("/classrooms/" + result.id);
-      }}
-    />
-  ) : null;
 
   return (
-    <>
-      <MobileNavSection title={t("switcher.label", "切換教室")}>
-        {items.map((item) => (
+    <MobileNavSection title={t("switcher.label", "切換教室")}>
+      {items.map((item) => (
+        <MobileNavItem
+          key={item.id}
+          leading={<EntityMark name={item.name} identity={item.id} icon={item.icon} size="sm" teacher={teacher} />}
+          label={item.name}
+          active={Boolean(classroomId && item.id === classroomId && currentSection === "classroom")}
+          onClick={() => go("/classrooms/" + item.id)}
+        />
+      ))}
+      {canManage && (
+        <>
           <MobileNavItem
-            key={item.id}
-            leading={<EntityMark name={item.name} identity={item.id} icon={item.icon} size="sm" teacher={teacher} />}
-            label={item.name}
-            active={Boolean(classroomId && item.id === classroomId && currentSection === "classroom")}
-            onClick={() => go("/classrooms/" + item.id)}
+            leading={<Add size={16} aria-hidden="true" />}
+            label={t("switcher.create", "建立教室")}
+            onClick={() => startCreation(go)}
           />
-        ))}
-        {canManage && (
-          <>
-            <MobileNavItem
-              leading={<Add size={16} aria-hidden="true" />}
-              label={t("switcher.create", "建立教室")}
-              onClick={() => setCreating(true)}
-            />
-            <MobileNavItem
-              leading={<Catalog size={16} aria-hidden="true" />}
-              label={t("switcher.questionBanks", "題庫")}
-              active={currentSection === "banks"}
-              onClick={() => go("/question-banks")}
-            />
-          </>
-        )}
-      </MobileNavSection>
-      {modal && typeof document !== "undefined" ? createPortal(modal, document.body) : modal}
-    </>
+          <MobileNavItem
+            leading={<Catalog size={16} aria-hidden="true" />}
+            label={t("switcher.questionBanks", "題庫")}
+            active={currentSection === "banks"}
+            onClick={() => go("/question-banks")}
+          />
+        </>
+      )}
+    </MobileNavSection>
   );
 }
 

@@ -76,6 +76,15 @@
   "confirmRemoveMemberBody": "You are about to remove this member:",
   "confirmRemoveMemberTitle": "Confirm Remove Member",
   "contests": "Contests",
+  "creation": {
+    "heading": "Classroom details",
+    "changeIcon": "Change classroom icon",
+    "addDescription": "Add description",
+    "description": "Description (optional)",
+    "saving": "Creating…",
+    "failed": "Couldn’t create classroom",
+    "retry": "Please try again later."
+  },
   "createAnnouncement": "Create Announcement",
   "createContest": "Create Contest",
   "createContestSuccess": "Contest created and added to classroom",

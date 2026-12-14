@@ -34,7 +34,7 @@ export function TeacherExamList({ contests, nowMs, onOpen }: Props) {
     if (group === "running" || group === "upcoming") {
       const typeLabel =
         exam.contestType === "paper_exam"
-          ? t("exams.paperExam", "紙本考試")
+          ? t("exams.paper", "一般測驗")
           : t("exams.codingExam", "程式考試");
       const schedule = formatSchedule(exam);
       return {
@@ -51,7 +51,7 @@ export function TeacherExamList({ contests, nowMs, onOpen }: Props) {
     }
     if (group === "drafts") {
       return {
-        meta: t("exams.unpublished", "未發布") + (exam.contestType === "paper_exam" ? " · " + t("exams.paper", "紙本") : ""),
+        meta: t("exams.unpublished", "未發布") + (exam.contestType === "paper_exam" ? " · " + t("exams.paper", "一般測驗") : ""),
         trailing: <StatusIndicator icon={Edit}>{t("classroomPage.status.draft", "草稿")}</StatusIndicator>,
       };
     }
