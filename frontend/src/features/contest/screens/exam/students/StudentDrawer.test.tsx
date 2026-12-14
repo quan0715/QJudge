@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { ContestDetail, ParticipantDashboard } from "@/core/entities/contest.entity";
@@ -200,7 +200,7 @@ it("sets the teacher's feedback apart with who wrote it", () => {
   expect(screen.queryByRole("region", { name: "examWorkspace.students.proctorActions.title" })).toBeNull();
 });
 
-it("offers lock and force submit during a running exam", () => {
+it("offers lock and force submit during a running exam", async () => {
   state.participant = live;
   state.actions = { canEditStatus: true };
   open("1", running);
@@ -213,6 +213,8 @@ it("offers lock and force submit during a running exam", () => {
   const lockBtns = screen.getAllByRole("button", { name: /examWorkspace\.students\.proctorActions\.lock/ });
   fireEvent.click(lockBtns[lockBtns.length - 1]);
   expect(state.lock).toHaveBeenCalledWith("多次切出視窗");
+  // The lock dialog is modal: the drawer behind it is hidden until it closes.
+  await waitFor(() => expect(screen.queryByRole("dialog", { name: "proctoringPanel.manualLockModalTitle" })).toBeNull());
 
   fireEvent.click(within(actionsRegion).getByRole("button", { name: /examWorkspace\.students\.proctorActions\.forceSubmit/ }));
   const submitBtns = screen.getAllByRole("button", { name: /examWorkspace\.students\.proctorActions\.forceSubmit/ });

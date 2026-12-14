@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Dropdown, InlineNotification, Modal, RadioButton, RadioButtonGroup } from "@carbon/react";
+import { Dropdown, RadioButton, RadioButtonGroup } from "@carbon/react";
+import { Dialog, DialogAction, Notification, DialogBar, DialogBody, DialogCancel, DialogClose, DialogFooter, DialogTitle } from "@/shared/ui/kit";
 import { useCopilotModels, type CopilotModel } from "@copilot";
 import { useTranslation } from "react-i18next";
 import styles from "./GradingWorkbench.module.scss";
@@ -73,17 +74,12 @@ export function WorkbenchAiModal({
   };
   const nothingToDo = question ? (range === "ungraded" ? ungradedCount : regradeCount) === 0 : !examSummary?.answers;
   return (
-    <Modal
-      open={open}
-      size="sm"
-      modalHeading={title}
-      primaryButtonText={t("workbench.start", "開始")}
-      secondaryButtonText={t("workbench.cancel", "取消")}
-      primaryButtonDisabled={busy || nothingToDo}
-      onRequestClose={onClose}
-      onRequestSubmit={() => void submit()}
-    >
-      <div className={styles.aiModalBody}>
+    <Dialog open={open} size="sm" onClose={onClose}>
+      <DialogBar>
+        <DialogTitle>{title}</DialogTitle>
+        <DialogClose label={t("workbench.cancel", "取消")} />
+      </DialogBar>
+      <DialogBody className={styles.aiModalBody}>
         {!question && examSummary && (
           <p>
             {t("workbench.examSummary", "批改 {{questions}} 題、共 {{answers}} 份未評分的作答，分數直接寫入成績。", {
@@ -154,8 +150,12 @@ export function WorkbenchAiModal({
             onChange={({ selectedItem }) => setModelId(selectedItem?.id ?? null)}
           />
         )}
-        {error && <InlineNotification kind="error" lowContrast hideCloseButton title={error} />}
-      </div>
-    </Modal>
+        {error && <Notification tone="danger" title={error} />}
+      </DialogBody>
+      <DialogFooter>
+        <DialogCancel onClick={onClose}>{t("workbench.cancel", "取消")}</DialogCancel>
+        <DialogAction disabled={busy || nothingToDo} onClick={() => void submit()}>{t("workbench.start", "開始")}</DialogAction>
+      </DialogFooter>
+    </Dialog>
   );
 }

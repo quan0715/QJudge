@@ -271,7 +271,7 @@ describe("StudentExamHome", () => {
     }));
     const schedule = screen.getByText("時間").closest("dl")!.parentElement!;
     const action = within(schedule).getByRole("button", { name });
-    expect(action).toHaveAttribute("data-kind", "text");
+    expect(action).toHaveAttribute("data-text-link");
     fireEvent.click(action);
     expect(onStart).toHaveBeenCalledOnce();
   });
@@ -299,7 +299,7 @@ describe("StudentExamHome", () => {
     expect(screen.getByText("成績未公布")).toBeVisible();
     const schedule = screen.getByText("時間").closest("dl")!.parentElement!;
     const proof = within(schedule).getByRole("button", { name: "下載交卷證明" });
-    expect(proof).toHaveAttribute("data-kind", "text");
+    expect(proof).toHaveAttribute("data-kind", "ghost");
     expect(screen.queryByText("開始作答")).toBeNull();
     expect(screen.queryByRole("button", { name: "查看成績報告" })).toBeNull();
   });
@@ -310,7 +310,7 @@ describe("StudentExamHome", () => {
     expect(screen.getByText("成績已公布")).toBeVisible();
     const schedule = screen.getByText("時間").closest("dl")!.parentElement!;
     const report = within(schedule).getByRole("button", { name: "查看成績報告" });
-    expect(report).toHaveAttribute("data-kind", "text");
+    expect(report).toHaveAttribute("data-text-link");
     fireEvent.click(report);
     expect(screen.getByText("report page")).toBeInTheDocument();
   });

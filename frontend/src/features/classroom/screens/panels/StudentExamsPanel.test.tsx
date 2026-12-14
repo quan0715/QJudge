@@ -99,7 +99,7 @@ describe("StudentExamsPanel", () => {
     expect(card).toHaveAttribute("data-highlight", "true");
     expect(card).toHaveTextContent("截止");
     const enter = within(card).getByRole("button", { name: "進入考試" });
-    expect(enter).toHaveAttribute("data-kind", "text");
+    expect(enter).toHaveAttribute("data-text-link");
     expect(enter.querySelector("svg")).not.toBeNull();
     fireEvent.click(enter);
     expect(props.onEnterExam).toHaveBeenCalledWith("r1");

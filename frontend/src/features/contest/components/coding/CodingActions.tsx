@@ -47,7 +47,7 @@ export function CodingActions(props: Props) {
   );
   return <>{actions.map(action => (
     <ToolbarSegment key={action.label} onClick={action.onClick} disabled={action.disabled}
-      className={"className" in action ? action.className : undefined} data-accent={action === submit ? "true" : undefined}>
+      className={"className" in action ? action.className : undefined}>
       <action.Icon size={16} aria-hidden="true" />{action.label}
     </ToolbarSegment>
   ))}</>;

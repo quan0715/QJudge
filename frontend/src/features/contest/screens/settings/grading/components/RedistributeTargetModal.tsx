@@ -3,7 +3,8 @@
  * setting a question to "配分重分配" (redistribute) policy.
  */
 import { useState, useCallback, useMemo } from "react";
-import { Modal, Checkbox, InlineNotification, Tag, Button } from "@carbon/react";
+import { Checkbox, Tag } from "@carbon/react";
+import { Button, Dialog, Notification, DialogAction, DialogBar, DialogBody, DialogCancel, DialogClose, DialogFooter, DialogTitle } from "@/shared/ui/kit";
 import { useTranslation } from "react-i18next";
 import { formatScore } from "@/features/contest/utils/scoreFormat";
 
@@ -108,48 +109,36 @@ export default function RedistributeTargetModal({
   const allFilteredSelected = filteredTargets.length > 0 && filteredTargets.every((q) => selectedIds.has(q.id));
 
   return (
-    <Modal
-      open={open}
-      modalHeading={t("grading.scorePolicy.redistributeTitle", {
-        index: questionLabel ?? questionIndex,
-        defaultValue: "{{index}}. — 配分重分配",
-      })}
-      primaryButtonText={t("common.confirm", "確認")}
-      secondaryButtonText={t("common.cancel", "取消")}
-      onRequestClose={handleClose}
-      onRequestSubmit={handleConfirm}
-      primaryButtonDisabled={submitting || !canSubmit}
-      size="md"
-    >
-      <div style={{ marginBottom: "1rem" }}>
-        <p style={{ marginBottom: "0.75rem" }}>
+    <Dialog open={open} onClose={handleClose}>
+      <DialogBar>
+        <DialogTitle>
+          {t("grading.scorePolicy.redistributeTitle", {
+            index: questionLabel ?? questionIndex,
+            defaultValue: "{{index}}. — 配分重分配",
+          })}
+        </DialogTitle>
+        <DialogClose label={t("common.cancel", "取消")} />
+      </DialogBar>
+      <DialogBody>
+      <div style={{ display: "grid", gap: "var(--qj-space-3)" }}>
+        <p style={{ margin: 0, fontSize: "14px" }}>
           {t("grading.scorePolicy.redistributeDesc", {
             defaultValue:
               "此題的分數將按比例分配到目標題目上。得分較高的學生將獲得更多加分。",
           })}
         </p>
 
-        <InlineNotification
-          kind="info"
-          lowContrast
-          hideCloseButton
-          title={t("grading.scorePolicy.redistributeNoteTitle", "分數如何重分配")}
-          subtitle={t("grading.scorePolicy.redistributeNote", {
+        <Notification tone="info" title={t("grading.scorePolicy.redistributeNoteTitle", "分數如何重分配")}>
+          {t("grading.scorePolicy.redistributeNote", {
             defaultValue: "此題不再計分，分數按目標題目原始配分比例重新分配。學生在目標題目的得分會等比放大。可隨時「恢復正常計分」撤銷。",
           })}
-          style={{ marginBottom: "0.75rem" }}
-        />
+        </Notification>
 
-        <InlineNotification
-          kind="warning"
-          lowContrast
-          hideCloseButton
-          title={t("grading.scorePolicy.redistributeStackWarningTitle", "重複目標提醒")}
-          subtitle={t("grading.scorePolicy.redistributeStackWarning", {
+        <Notification tone="warning" title={t("grading.scorePolicy.redistributeStackWarningTitle", "重複目標提醒")}>
+          {t("grading.scorePolicy.redistributeStackWarning", {
             defaultValue: "若多題同時重分配到相同目標，分數會疊加累計。",
           })}
-          style={{ marginBottom: "1rem" }}
-        />
+        </Notification>
 
         <Checkbox
           id={`redistribute-all-${questionIndex}`}
@@ -235,6 +224,11 @@ export default function RedistributeTargetModal({
           </div>
         )}
       </div>
-    </Modal>
+      </DialogBody>
+      <DialogFooter>
+        <DialogCancel onClick={handleClose}>{t("common.cancel", "取消")}</DialogCancel>
+        <DialogAction disabled={submitting || !canSubmit} onClick={() => void handleConfirm()}>{t("common.confirm", "確認")}</DialogAction>
+      </DialogFooter>
+    </Dialog>
   );
 }
