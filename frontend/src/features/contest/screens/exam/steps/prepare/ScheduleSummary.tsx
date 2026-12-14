@@ -2,8 +2,9 @@ import { useTranslation } from "react-i18next";
 import { CHECK_STATUS } from "@/features/contest/constants/statusTones";
 import { computeExamDurationMinutes, formatExamDuration } from "@/features/contest/domain/examPublishConfig";
 import { StatusIndicator } from "@/shared/ui/kit";
-import { DayLabel, clockOf } from "./DayLabel";
-import line from "./ScheduleEditor.module.scss";
+import { DayLabel } from "@/shared/ui/kit/dateTime/DayLabel";
+import { clockOf } from "@/shared/ui/kit/dateTime/localTime";
+import line from "@/shared/ui/kit/dateTime/DateTime.module.scss";
 import styles from "./PrepareBlocks.module.scss";
 
 type ScheduleSummaryProps = {

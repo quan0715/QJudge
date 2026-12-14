@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import type { ContestType } from "@/core/entities/contest.entity";
 import { fromLocalDateTimeInput, toLocalDateTimeInput } from "@/features/contest/domain/examPublishConfig";
 import { shiftMinutes } from "@/features/contest/domain/individualTiming";
-import { FLEXIBLE_WINDOW_MINUTES, ScheduleEditor } from "@/features/contest/screens/exam/steps/prepare/ScheduleEditor";
+import { FLEXIBLE_WINDOW_MINUTES, ScheduleEditor } from "@/features/contest/components/schedule/ScheduleEditor";
 import { createClassroomContest } from "@/infrastructure/api/repositories/classroom.repository";
 import { PersonalLength } from "@/shared/ui/ExamLengthChoices";
 import { Button, DialogAction, DialogCancel, Switch } from "@/shared/ui/kit";
@@ -242,7 +242,6 @@ export default function CreateContestModal({ open, onClose, onCreated, classroom
             <div className={styles.schedule}>
               <ScheduleEditor
                 key={mode}
-                inlineCalendar
                 individual={individual}
                 personalMinutes={individual && validDuration ? minutes : null}
                 checkPast

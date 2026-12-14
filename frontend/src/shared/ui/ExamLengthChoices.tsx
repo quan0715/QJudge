@@ -1,8 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { isPresetLength, PRESET_LENGTHS } from "./examLengths";
 import styles from "./ExamLengthChoices.module.scss";
-
-export const PRESET_LENGTHS = [30, 60, 90, 120, 180] as const;
 
 /** A setting with a few short values, as a line of words; the picked one is underlined. Picking the current value does nothing. */
 export function WordChoices<T extends string | number>({ label, options, value, disabled, onPick }: {
@@ -33,7 +32,7 @@ export function PersonalLength({ value, onPick, onDraft }: {
   value: number | null; onPick(minutes: number): void; onDraft?(value: number | null): void;
 }) {
   const { t } = useTranslation("contest");
-  const [custom, setCustom] = useState(value !== null && !PRESET_LENGTHS.some((preset) => preset === value));
+  const [custom, setCustom] = useState(value !== null && !isPresetLength(value));
   const label = t("individual.minutes", "每人作答時間（分鐘）");
   return <div className={styles.group}>
     <LengthChoices label={label} value={value} custom={custom}

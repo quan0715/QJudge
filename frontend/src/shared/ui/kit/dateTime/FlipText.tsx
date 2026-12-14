@@ -1,5 +1,5 @@
 import { useState, type CSSProperties } from "react";
-import styles from "./ScheduleEditor.module.scss";
+import styles from "./DateTime.module.scss";
 
 /**
  * Figures that turn over like a split-flap board when they change: each changed character flips from the old one

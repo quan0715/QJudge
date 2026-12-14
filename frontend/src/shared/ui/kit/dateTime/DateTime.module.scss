@@ -1,23 +1,19 @@
-@use "../../../../../../styles/focus";
+@use "../../../../styles/focus";
 
-.inlineCalendar {
-  max-width: 400px;
-
-  &[data-drawer] {
-    margin-inline: auto;
-  }
-}
-
-.schedule {
-  display: grid;
-  gap: var(--qj-space-4);
+.container {
   container-type: inline-size;
 }
 
-.error {
-  margin: 0;
-  font-size: 12px;
-  color: var(--qj-danger);
+.initial {
+  max-width: 400px;
+}
+
+/* Range endpoints participate in the same responsive row. */
+.line > .container,
+.line > .container > .line {
+  display: contents;
+  container-type: normal;
+  font: inherit;
 }
 
 /*
@@ -193,7 +189,7 @@
     &::after {
       position: absolute;
       inset: 0;
-      color: var(--figure-ink);
+      color: var(--figure-ink, var(--qj-text));
       backface-visibility: hidden;
       animation: 420ms cubic-bezier(0.2, 0, 0, 1) calc(var(--order) * 50ms) both;
     }
@@ -285,7 +281,7 @@
 
 /* Beside the start, the end's lists open leftward so they stay inside the block; on a line of its own they open right. */
 @container (min-width: 600px) {
-  .endpoint[data-end] :is(.popover, .options) {
+  [data-end] :is(.popover, .options) {
     right: 0;
     left: auto;
   }
@@ -305,7 +301,7 @@
     align-items: baseline;
     gap: var(--qj-space-2) var(--qj-space-4);
 
-    > .endpoint { display: contents; }
+    .endpoint { display: contents; }
     > .arrow { display: none; }
 
     /* The calendar opens under its day, so it takes the width right of the names; a time list opens leftward from its time. */
@@ -318,31 +314,4 @@
   .line {
     font-size: 24px;
   }
-}
-
-/* What the check found, under the window: red cannot be saved as it is, amber is allowed but probably not meant. */
-.issues {
-  display: grid;
-  gap: var(--qj-space-1);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: 13px;
-  line-height: 1.5;
-
-  li {
-    display: flex;
-    gap: var(--qj-space-2);
-    align-items: flex-start;
-    color: var(--qj-text-secondary);
-
-    svg {
-      flex: none;
-      margin-top: 2px;
-    }
-  }
-
-  [data-tone="danger"] svg { fill: var(--qj-danger); }
-  [data-tone="danger"] { color: var(--qj-danger); }
-  [data-tone="warning"] svg { fill: var(--qj-warning); }
 }

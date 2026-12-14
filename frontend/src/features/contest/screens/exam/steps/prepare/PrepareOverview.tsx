@@ -29,9 +29,9 @@ import {
 } from "./prepareModel";
 import { PublishCelebration } from "./PublishCelebration";
 import { TimingChange } from "./TimingChange";
-import { FLEXIBLE_WINDOW_MINUTES, ScheduleEditor } from "./ScheduleEditor";
+import { FLEXIBLE_WINDOW_MINUTES, ScheduleEditor } from "@/features/contest/components/schedule/ScheduleEditor";
 import { ScheduleSummary } from "./ScheduleSummary";
-import { momentText } from "./DayLabel";
+import { momentText } from "@/shared/ui/kit/dateTime/localTime";
 import { StageLine } from "./StageLine";
 import type { PrepareSettings } from "./usePrepareSettings";
 import styles from "./PrepareOverview.module.scss";
