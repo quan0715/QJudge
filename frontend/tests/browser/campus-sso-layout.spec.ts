@@ -14,8 +14,13 @@ for (const width of [390, 672, 673, 1280]) {
     await expect(back).toHaveCount(1);
     await expect(submit).toHaveCount(1);
     await expect(submit).toBeDisabled();
-    await expect(submit).toHaveAttribute("data-testid", width <= 672
-      ? "auth-campus-sso-mobile-submit" : "auth-campus-sso-submit");
+    // Both breakpoints now share the same action row.
+    await expect(submit).toHaveAttribute("data-testid", "auth-campus-sso-submit");
+    await expect(back).toHaveAttribute("data-testid", "auth-campus-sso-back");
+    const [left, right] = await Promise.all([back.boundingBox(), submit.boundingBox()]);
+    expect(left!.y).toBeCloseTo(right!.y, 0);
+    expect(left!.x + left!.width).toBeLessThanOrEqual(right!.x);
+    expect(right!.x + right!.width).toBeLessThanOrEqual(width);
     const school = page.getByRole("button", { name: /Test University/ });
     await school.focus();
     await school.press("Enter");

@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Button } from "@carbon/react";
+import { Button } from "@popcornt/ui";
 import { Notice } from "@/shared/ui/kit";
 import { Checkmark, Close } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
@@ -36,7 +36,7 @@ export default function OAuthAuthorizeScreen() {
       title: t("oauth.authorize.title"),
       subtitle: t("oauth.authorize.description", { clientName }),
     }),
-    [clientName, t],
+    [clientName, t]
   );
 
   useAuthLayoutMetadata(metadata);
@@ -68,28 +68,29 @@ export default function OAuthAuthorizeScreen() {
 
   if (!isValid) {
     return (
-      <div className="auth-form auth-consent">
-        <Notice
-          tone="danger"
-          title={t("oauth.authorize.invalidRequest")}
-        />
+      <div className="edu-stack">
+        <Notice tone="danger" title={t("oauth.authorize.invalidRequest")} />
       </div>
     );
   }
 
   return (
-    <div className="auth-form auth-consent">
+    <div className="edu-stack">
       {user && (
-        <dl className="auth-consent-account">
-          <dt className="auth-consent-label">{t("oauth.authorize.account")}</dt>
-          <dd className="auth-consent-user">
-            <span className="auth-consent-username">{user.username}</span>
-            <span className="auth-consent-email">{user.email}</span>
+        <dl className="edu-summary">
+          <dt>{t("oauth.authorize.account")}</dt>
+          <dd>
+            {user.profile?.display_name && <b>{user.profile.display_name}</b>}
+            <span>{user.email}</span>
           </dd>
         </dl>
       )}
 
-      <p className="auth-consent-note">{t("oauth.authorize.grantNote")}</p>
+      <div className="edu-summary">
+        <strong>{t("oauth.authorize.scope")}</strong>
+        <code>{scope === "mcp" ? "MCP" : scope}</code>
+      </div>
+      <p className="edu-intro">{t("oauth.authorize.grantNote")}</p>
 
       {error !== null && (
         <Notice
@@ -99,22 +100,24 @@ export default function OAuthAuthorizeScreen() {
         />
       )}
 
-      <div className="auth-actions auth-consent-actions">
+      <div className="edu-actions">
         <Button
+          size="lg"
+          fullWidth
           kind="secondary"
-          className="auth-submit-btn"
           onClick={() => submit({ deny: true })}
           disabled={loading}
-          renderIcon={Close}
+          icon={<Close />}
         >
           {t("oauth.authorize.deny")}
         </Button>
         <Button
+          size="lg"
+          fullWidth
           kind="primary"
-          className="auth-submit-btn"
           onClick={() => submit({ scope })}
           disabled={loading}
-          renderIcon={Checkmark}
+          icon={<Checkmark />}
         >
           {loading ? t("oauth.authorize.loading") : t("oauth.authorize.allow")}
         </Button>

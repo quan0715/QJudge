@@ -9,7 +9,7 @@ import { TEST_USERS } from "./data.helper";
 
 export type UserRole = keyof typeof TEST_USERS;
 
-/** Carbon TextInput / PasswordInput forward `data-testid` to the real `<input>`. */
+/** Auth fields forward `data-testid` to the real `<input>`. */
 export async function fillAuthFormInput(page: Page, testId: string, value: string) {
   await page.getByTestId(testId).fill(value);
 }
@@ -91,6 +91,7 @@ export async function login(page: Page, role: UserRole = "student") {
 
     try {
       await fillAuthFormInput(page, "auth-login-email", user.email);
+      await page.getByTestId("auth-login-submit").click();
       await fillAuthFormInput(page, "auth-login-password", user.password);
       await page.getByTestId("auth-login-submit").click();
     } catch {
@@ -162,21 +163,18 @@ export async function logout(page: Page) {
  * @param page - Playwright page object
  * @param email - User email
  * @param password - User password
- * @param username - Username
  */
 export async function register(
   page: Page,
   email: string,
   password: string,
-  username: string
 ) {
   // Navigate to register page
   await page.goto("/register");
 
-  await fillAuthFormInput(page, "auth-register-username", username);
   await fillAuthFormInput(page, "auth-register-email", email);
+  await page.getByTestId("auth-register-submit").click();
   await fillAuthFormInput(page, "auth-register-password", password);
-  await fillAuthFormInput(page, "auth-register-password-confirm", password);
 
   await page.getByTestId("auth-register-submit").click();
 

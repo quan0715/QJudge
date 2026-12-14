@@ -2,7 +2,7 @@
  * E2E Tests for Authentication
  *
  * Tests login, registration, logout, and unauthorized access protection.
- * Locators: data-testid (+ Carbon nested input fill via fillAuthFormInput).
+ * Locators: data-testid.
  * Note: NYCU SSO is not tested here as it requires external OAuth flow.
  */
 
@@ -23,12 +23,21 @@ test.describe("Authentication E2E Tests", () => {
     await clearAuth(page);
   });
 
+  test("cancelled OAuth returns to sign-in through the account shell", async ({ page }) => {
+    await page.goto("/auth/google/callback?error=access_denied");
+    const shell = page.locator('[data-auth-screen="callback"] .edu-auth');
+    await expect(shell.getByRole("alert")).toHaveText(/取消授權|cancelled/i);
+    const back = shell.locator('a[href="/login"]');
+    await expect(back).toHaveCount(1);
+    await back.click();
+    await expect(page).toHaveURL(/\/login$/);
+  });
+
   test.describe("Registration", () => {
     test("should register a new user successfully", async ({ page }) => {
       const timestamp = Date.now();
       const newUser = {
         email: `testuser${timestamp}@example.com`,
-        username: `testuser${timestamp}`,
         password: "TestPass123!",
       };
 
@@ -36,15 +45,9 @@ test.describe("Authentication E2E Tests", () => {
       await expect(page).toHaveURL(/\/register/);
       await expect(page.getByTestId("auth-register-form")).toBeVisible();
 
-      await fillAuthFormInput(page, "auth-register-username", newUser.username);
       await fillAuthFormInput(page, "auth-register-email", newUser.email);
+      await page.getByTestId("auth-register-submit").click();
       await fillAuthFormInput(page, "auth-register-password", newUser.password);
-      await fillAuthFormInput(
-        page,
-        "auth-register-password-confirm",
-        newUser.password,
-      );
-
       await page.getByTestId("auth-register-submit").click();
 
       await expect(page).toHaveURL(/\/onboarding/);
@@ -54,22 +57,15 @@ test.describe("Authentication E2E Tests", () => {
       expect((body.data ?? body).email).toBe(newUser.email);
     });
 
-    test("should show error when passwords do not match", async ({ page }) => {
+    test("should reject a short password", async ({ page }) => {
       await page.goto("/register");
 
-      await fillAuthFormInput(page, "auth-register-username", "testuser");
       await fillAuthFormInput(page, "auth-register-email", "test@example.com");
-      await fillAuthFormInput(page, "auth-register-password", "Password123!");
-      await fillAuthFormInput(
-        page,
-        "auth-register-password-confirm",
-        "DifferentPassword123!",
-      );
-
+      await page.getByTestId("auth-register-submit").click();
+      await fillAuthFormInput(page, "auth-register-password", "short");
       await page.getByTestId("auth-register-submit").click();
 
-      // Client-side validation: mismatch is on the confirm PasswordInput (`data-testid` is on `<input>`).
-      await expect(page.getByTestId("auth-register-password-confirm")).toHaveAttribute(
+      await expect(page.getByTestId("auth-register-password")).toHaveAttribute(
         "aria-invalid",
         "true",
         { timeout: 5000 },
@@ -80,15 +76,9 @@ test.describe("Authentication E2E Tests", () => {
     test("should show error when email already exists", async ({ page }) => {
       await page.goto("/register");
 
-      await fillAuthFormInput(page, "auth-register-username", "newuser");
       await fillAuthFormInput(page, "auth-register-email", TEST_USERS.student.email);
+      await page.getByTestId("auth-register-submit").click();
       await fillAuthFormInput(page, "auth-register-password", "Password123!");
-      await fillAuthFormInput(
-        page,
-        "auth-register-password-confirm",
-        "Password123!",
-      );
-
       await page.getByTestId("auth-register-submit").click();
       await expect(page.getByTestId("auth-form-error")).toBeVisible();
       await expect(page).toHaveURL(/\/register/);
@@ -118,6 +108,7 @@ test.describe("Authentication E2E Tests", () => {
     test("should show error with invalid credentials", async ({ page }) => {
       await page.goto("/login");
       await fillAuthFormInput(page, "auth-login-email", "nonexistent@example.com");
+      await page.getByTestId("auth-login-submit").click();
       await fillAuthFormInput(page, "auth-login-password", "wrongpassword");
       await page.getByTestId("auth-login-submit").click();
 
@@ -132,6 +123,7 @@ test.describe("Authentication E2E Tests", () => {
     }) => {
       await page.goto("/login");
       await fillAuthFormInput(page, "auth-login-email", TEST_USERS.student.email);
+      await page.getByTestId("auth-login-submit").click();
       await fillAuthFormInput(page, "auth-login-password", "wrongpassword123");
       await page.getByTestId("auth-login-submit").click();
 
@@ -208,27 +200,23 @@ test.describe("Authentication E2E Tests", () => {
       const timestamp = Date.now();
       const newUser = {
         email: `onboard${timestamp}@example.com`,
-        username: `onboard${timestamp}`,
+        displayName: `onboard${timestamp}`,
         password: "TestPass123!",
       };
 
       // Register through the browser so cookies are set in page context
       await page.goto("/register");
-      await fillAuthFormInput(page, "auth-register-username", newUser.username);
       await fillAuthFormInput(page, "auth-register-email", newUser.email);
+      await page.getByTestId("auth-register-submit").click();
       await fillAuthFormInput(page, "auth-register-password", newUser.password);
-      await fillAuthFormInput(
-        page,
-        "auth-register-password-confirm",
-        newUser.password,
-      );
+
       await page.getByTestId("auth-register-submit").click();
 
       await expect(page).toHaveURL(/\/onboarding/);
 
       const nameInput = page.locator("#onboarding-display-name");
       await nameInput.waitFor({ state: "visible", timeout: 10000 });
-      await nameInput.fill(newUser.username);
+      await nameInput.fill(newUser.displayName);
 
       await page.getByRole("button", { name: /開始使用/i }).click();
 
@@ -237,7 +225,7 @@ test.describe("Authentication E2E Tests", () => {
       expect(response.ok()).toBe(true);
       const body = await response.json();
       const user = body.data ?? body;
-      expect(user.profile.display_name).toBe(newUser.username);
+      expect(user.profile.display_name).toBe(newUser.displayName);
       expect(user.onboarding_completed_at).toBeTruthy();
       await page.reload();
       await expect(page).toHaveURL(/\/classrooms(?:[/?#]|$)/);

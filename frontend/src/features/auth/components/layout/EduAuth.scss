@@ -1,0 +1,241 @@
+.edu-auth {
+  .edu-stack,
+  .edu-summary {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--pt-space-3);
+    overflow-wrap: anywhere;
+  }
+  form.edu-stack {
+    gap: var(--pt-space-4);
+  }
+  .edu-title {
+    font: 550 22px/1.4 var(--pt-font);
+    text-align: center;
+    margin: 0;
+  }
+  .edu-intro,
+  .edu-footer p,
+  .edu-divider,
+  small {
+    color: var(--pt-text-secondary);
+    font: inherit;
+    margin: 0;
+  }
+  .edu-footer,
+  .edu-intro {
+    text-align: center;
+  }
+  .edu-footer {
+    margin-top: var(--pt-space-2);
+  }
+  .edu-link,
+  form a {
+    color: var(--pt-brand);
+    text-underline-offset: 4px;
+    justify-self: center;
+  }
+  form a {
+    justify-self: end;
+    font-size: var(--pt-text-small);
+  }
+  small {
+    font-size: var(--pt-text-small);
+    margin-top: -8px;
+  }
+  .edu-divider,
+  .edu-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--pt-space-3);
+  }
+  .edu-divider {
+    font-size: var(--pt-text-small);
+    &::before,
+    &::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: var(--pt-border);
+    }
+  }
+  .edu-error {
+    color: var(--pt-danger);
+  }
+  .edu-placeholder {
+    height: 48px;
+    background: var(--pt-canvas);
+  }
+  .edu-summary {
+    margin: 0;
+    padding-block: 16px;
+    border-block: 1px solid var(--pt-border);
+    > div,
+    dd {
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 0;
+    }
+    p {
+      margin: 0;
+      font: inherit;
+    }
+    strong,
+    dt {
+      font-weight: 500;
+      color: var(--pt-text-secondary);
+    }
+  }
+  .edu-summary + .edu-summary {
+    margin-top: calc(-1 * var(--pt-space-3));
+    border-top: none;
+  }
+  .edu-provider-icon {
+    display: inline-grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    object-fit: contain;
+  }
+  .edu-school-list {
+    display: grid;
+    gap: var(--pt-space-2);
+  }
+  .edu-school-list-item {
+    display: flex;
+    align-items: center;
+    gap: var(--pt-space-3);
+    padding: var(--pt-space-4);
+    text-align: start;
+    color: inherit;
+    background: transparent;
+    border: 1px solid var(--pt-border);
+    border-radius: var(--pt-radius-sm);
+    cursor: pointer;
+    &:enabled:hover {
+      background: var(--pt-surface-hover);
+    }
+    &[aria-pressed="true"] {
+      border-color: var(--pt-brand);
+    }
+    &:focus-visible {
+      outline: 2px solid var(--pt-focus);
+      outline-offset: 2px;
+    }
+    &:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+    &__logo-container {
+      width: 3.5rem;
+      flex: none;
+    }
+    &__logo {
+      max-width: 100%;
+      max-height: 2rem;
+      object-fit: contain;
+    }
+    &__content {
+      min-width: 0;
+    }
+    &__title,
+    &__desc {
+      margin: 0;
+      font: inherit;
+    }
+    &__title {
+      font-weight: 600;
+    }
+    &__desc {
+      color: var(--pt-text-secondary);
+      font-size: var(--pt-text-small);
+    }
+  }
+}
+
+.edu-auth {
+  .edu-portraits,
+  .edu-theme {
+    min-width: 0;
+    border: 0;
+    margin: 0;
+    padding: 0;
+    legend {
+      padding: 0;
+      margin-bottom: 10px;
+      font-size: var(--pt-text-small);
+      color: var(--pt-text-secondary);
+    }
+  }
+  .edu-portraits {
+    position: relative;
+    button {
+      display: grid;
+      place-items: center;
+      padding: 0;
+      border: 0;
+      color: inherit;
+      background: transparent;
+      cursor: pointer;
+      border-radius: 50%;
+      &:focus-visible {
+        outline: 2px solid var(--pt-focus);
+        outline-offset: 3px;
+      }
+    }
+  }
+  .edu-portrait-controls {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: -36px;
+    button {
+      width: 32px;
+      height: 32px;
+      &:disabled {
+        opacity: 0.3;
+        cursor: default;
+      }
+    }
+    @media (hover: none) and (pointer: coarse) {
+      display: none;
+    }
+  }
+  .edu-portrait-track {
+    display: flex;
+    padding: 9px;
+    gap: 14px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    scroll-padding-inline: 10px;
+    &::-webkit-scrollbar {
+      display: none;
+    }
+    button {
+      flex: 0 0 calc((100% - 56px) / 4.5);
+      scroll-margin-inline: 1px;
+      &[aria-pressed="true"] {
+        outline: 2px solid var(--pt-brand);
+        outline-offset: 3px;
+        transform: scale(1.07);
+      }
+      &:focus-visible {
+        box-shadow: 0 0 0 2px var(--pt-text);
+      }
+    }
+    img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 50%;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      scroll-behavior: smooth;
+      button {
+        transition: transform 180ms ease-out;
+      }
+    }
+  }
+}

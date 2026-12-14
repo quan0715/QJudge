@@ -1,20 +1,26 @@
 import { AuthOptionsError } from "@/features/auth/components/AuthOptionsError";
 import { EnvelopeError } from "@/infrastructure/api/envelope";
 import { useState } from "react";
-import { Form, TextInput, PasswordInput, Button } from "@carbon/react";
-import { Spinner } from "@/shared/ui/kit";
+import { TextInput, Button } from "@popcornt/ui";
+import { PasswordField } from "../components/PasswordField";
+
 import { ArrowRight, Education } from "@carbon/icons-react";
 import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import type { AuthProviderOption } from "@/core/entities/auth.entity";
-import { getOAuthUrl, register } from "@/infrastructure/api/repositories/auth.repository";
+import {
+  getOAuthUrl,
+  register,
+} from "@/infrastructure/api/repositories/auth.repository";
 import { notifyAuthSessionChanged } from "@/infrastructure/api/http.client";
 import { useAuthOptions } from "@/features/auth/hooks";
 import { getAuthedLandingPath } from "@/features/auth/utils/onboarding";
 import { AuthProviderButton } from "@/features/auth/components/AuthProviderButton";
 import { AuthProviderIcon } from "@/features/auth/components/AuthProviderIcon";
-import { PendingActionBanner, usePendingActions } from "@/features/auth/pending-actions";
-import { MobileActionFooter } from "@/shared/ui/MobileActionFooter";
+import {
+  PendingActionBanner,
+  usePendingActions,
+} from "@/features/auth/pending-actions";
 
 type FieldErrors = Record<string, string[]>;
 
@@ -27,56 +33,45 @@ const RegisterPage = () => {
     error: authOptionsError,
     retry: retryAuthOptions,
   } = useAuthOptions();
-  const [username, setUsername] = useState("");
+  const [continued, setContinued] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
+
   const [loading, setLoading] = useState(false);
   const [providerLoading, setProviderLoading] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const registrationProviders = options.providers;
-  const socialRegistrationProviders = registrationProviders.filter((provider) => provider.category === "social");
-  const hasCampusRegistrationProviders = registrationProviders.some((provider) => provider.category === "campus");
+  const socialRegistrationProviders = registrationProviders.filter(
+    (provider) => provider.category === "social"
+  );
+  const hasCampusRegistrationProviders = registrationProviders.some(
+    (provider) => provider.category === "campus"
+  );
 
-  const getRegistrationProviderLabel = (provider: AuthProviderOption): string => {
+  const getRegistrationProviderLabel = (
+    provider: AuthProviderOption
+  ): string => {
     return provider.display_name || provider.key;
   };
-  const hasRegistrationProviders = socialRegistrationProviders.length > 0 || hasCampusRegistrationProviders;
-
-  function fieldProps(
-    field: "username" | "email" | "password" | "password_confirm",
-    value: string,
-    setValue: (value: string) => void,
-  ) {
-    const invalidText = fieldErrors[field]?.join("、");
-    return {
-      className: "auth-input-control",
-      value,
-      onChange: (event: React.ChangeEvent<HTMLInputElement>) => setValue(event.target.value),
-      invalid: !!invalidText,
-      invalidText,
-      required: true,
-    };
-  }
-
-  const validateLocal = (): boolean => {
-    const errors: FieldErrors = {};
-
-    if (password && password.length < 8) {
-      errors.password = [t("auth.register.passwordTooShort", "密碼至少需要 8 個字元")];
-    }
-    if (confirmPassword && password !== confirmPassword) {
-      errors.password_confirm = [t("auth.register.passwordMismatch", "密碼不一致")];
-    }
-
-    setFieldErrors(errors);
-    return Object.keys(errors).length === 0;
-  };
+  const hasRegistrationProviders =
+    socialRegistrationProviders.length > 0 || hasCampusRegistrationProviders;
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!validateLocal()) return;
+    if (loading || !email.trim()) return;
+    if (!continued) {
+      setContinued(true);
+      return;
+    }
+    if (password.length < 8) {
+      setFieldErrors({
+        password: [
+          t("auth.register.passwordTooShort", "密碼至少需要 8 個字元"),
+        ],
+      });
+      return;
+    }
 
     setLoading(true);
     setError("");
@@ -84,10 +79,8 @@ const RegisterPage = () => {
 
     try {
       const response = await register({
-        username,
-        email,
+        email: email.trim(),
         password,
-        password_confirm: confirmPassword,
       });
       if (response.data) {
         notifyAuthSessionChanged();
@@ -95,7 +88,7 @@ const RegisterPage = () => {
       } else {
         setError(t("auth.register.failed"));
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       if (err instanceof EnvelopeError) {
         const fields: Record<string, string[]> = {};
         for (const item of err.errors) {
@@ -116,7 +109,7 @@ const RegisterPage = () => {
       setProviderLoading(provider.key);
       setError("");
       const url = await getOAuthUrl(provider.key);
-      window.location.href = url;
+      window.location.assign(url);
     } catch {
       setError(t("auth.login.oauthFailed", "無法啟動登入流程"));
       setProviderLoading(null);
@@ -127,16 +120,19 @@ const RegisterPage = () => {
 
   return (
     <>
-      <div className="auth-form">
+      <div className="edu-stack">
         <PendingActionBanner />
-        {hasRegistrationProviders && (
-          <div className="auth-oauth-group auth-oauth-group--primary">
+        {!continued && hasRegistrationProviders && (
+          <div className="edu-stack">
             {socialRegistrationProviders.map((provider) => (
               <AuthProviderButton
                 key={provider.key}
                 label={getRegistrationProviderLabel(provider)}
                 onClick={() => handleProviderRegister(provider)}
-                disabled={loading || (providerLoading !== null && providerLoading !== provider.key)}
+                disabled={
+                  loading ||
+                  (providerLoading !== null && providerLoading !== provider.key)
+                }
                 loading={providerLoading === provider.key}
                 icon={<AuthProviderIcon provider={provider} />}
               />
@@ -144,123 +140,118 @@ const RegisterPage = () => {
             {hasCampusRegistrationProviders && (
               <AuthProviderButton
                 label={t("auth.login.schoolAuth", "學校認證")}
-                variant="sso"
                 onClick={() => navigate(buildAuthLink("/register/campus-sso"))}
                 disabled={loading || providerLoading !== null}
-                icon={<Education size={20} className="auth-oauth-btn__icon" />}
+                icon={<Education size={20} className="edu-provider-icon" />}
               />
             )}
           </div>
         )}
 
-        {hasRegistrationProviders && options.password_enabled && (
-          <div className="auth-divider">
-            <span>{t("auth.register.emailDivider", "或使用帳號密碼建立帳號")}</span>
+        {!continued && hasRegistrationProviders && options.password_enabled && (
+          <div className="edu-divider">
+            <span>
+              {t("auth.register.emailDivider", "或使用帳號密碼建立帳號")}
+            </span>
           </div>
         )}
 
         {options.password_enabled && (
-          <Form
+          <form
             id="auth-register-form"
             onSubmit={handleRegister}
-            className="auth-credential-form"
+            className="edu-stack"
             data-testid="auth-register-form"
           >
             <TextInput
-              id="username"
-              {...fieldProps("username", username, setUsername)}
-              data-testid="auth-register-username"
-              labelText={t("auth.register.username")}
-              placeholder={t("auth.register.usernamePlaceholder")}
-            />
-
-            <TextInput
+              size="lg"
               id="email"
-              {...fieldProps("email", email, setEmail)}
+              name="email"
+              autoComplete="email"
+              value={email}
+              readOnly={loading}
+              required
+              error={fieldErrors.email?.join("、")}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                setContinued(false);
+                setPassword("");
+                setFieldErrors({});
+                setError("");
+              }}
               data-testid="auth-register-email"
               type="email"
-              labelText={t("auth.register.email")}
+              label={t("auth.register.email")}
               placeholder={t("auth.register.emailPlaceholder")}
             />
-
-            <PasswordInput
-              id="password"
-              {...fieldProps("password", password, setPassword)}
-              data-testid="auth-register-password"
-              labelText={t("auth.register.password")}
-              placeholder={t("auth.register.passwordPlaceholder")}
-              helperText={t("auth.register.passwordHelper", "至少 8 個字元，不能是純數字或常見密碼")}
-            />
-
-            <PasswordInput
-              id="confirm-password"
-              {...fieldProps("password_confirm", confirmPassword, setConfirmPassword)}
-              data-testid="auth-register-password-confirm"
-              labelText={t("auth.register.confirmPassword")}
-              placeholder={t("auth.register.confirmPasswordPlaceholder")}
-            />
-
-            <div className="auth-actions auth-actions--desktop-submit">
-              {loading ? (
-                <Spinner label={t("auth.register.loading")} />
-              ) : (
-                <Button
-                  kind="primary"
-                  type="submit"
-                  className="auth-submit-btn"
-                  data-testid="auth-register-submit"
-                  renderIcon={ArrowRight}
-                >
-                  {t("auth.register.emailSubmit", "建立帳號")}
-                </Button>
-              )}
+            {continued && (
+              <>
+                <PasswordField
+                  autoFocus
+                  autoComplete="new-password"
+                  id="password"
+                  name="password"
+                  readOnly={loading}
+                  required
+                  value={password}
+                  error={fieldErrors.password?.join("、")}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    setFieldErrors({});
+                    setError("");
+                  }}
+                  data-testid="auth-register-password"
+                  label={t("auth.register.password")}
+                  placeholder={t("auth.register.passwordPlaceholder")}
+                  aria-describedby="password-help"
+                />
+                <small id="password-help">
+                  {t(
+                    "auth.register.passwordHelper",
+                    "至少 8 個字元，不能是純數字或常見密碼"
+                  )}
+                </small>
+              </>
+            )}
+            <div className="edu-actions">
+              <Button
+                loading={loading}
+                disabled={loading}
+                size="lg"
+                fullWidth
+                kind="primary"
+                type="submit"
+                data-testid="auth-register-submit"
+                iconPosition="after"
+                icon={<ArrowRight />}
+              >
+                {continued
+                  ? t("auth.register.emailSubmit", "建立帳號")
+                  : t("auth.login.continue", "繼續")}
+              </Button>
             </div>
-          </Form>
+          </form>
         )}
 
         {error && (
-          <p className="auth-error" data-testid="auth-form-error">
+          <p role="alert" className="edu-error" data-testid="auth-form-error">
             {error}
           </p>
         )}
       </div>
 
-      <div className="auth-footer auth-footer--desktop">
+      <div className="edu-footer">
         <p>
           {t("auth.register.hasAccount")}{" "}
           <Link
             to={buildAuthLink("/login")}
-            className="auth-link"
+            className="edu-link"
             data-testid="auth-register-nav-login"
           >
             {t("auth.register.loginNow")}
           </Link>
         </p>
       </div>
-
-      <MobileActionFooter>
-        <Button
-          kind="secondary"
-          size="2xl"
-          onClick={() => navigate(buildAuthLink("/login"))}
-          data-testid="auth-register-mobile-login"
-        >
-          {t("auth.register.loginNow")}
-        </Button>
-        {options.password_enabled && (
-          <Button
-            kind="primary"
-            size="2xl"
-            type="submit"
-            form="auth-register-form"
-            disabled={loading}
-            renderIcon={ArrowRight}
-            data-testid="auth-register-mobile-submit"
-          >
-            {t("auth.register.emailSubmit", "建立帳號")}
-          </Button>
-        )}
-      </MobileActionFooter>
     </>
   );
 };
