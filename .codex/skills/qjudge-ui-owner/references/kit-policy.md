@@ -1,6 +1,6 @@
 # Kit Policy (QJudge Edu)
 
-The kit in `frontend/src/shared/ui/kit` is the component layer for Edu screens. It replaces Carbon screen by screen. Import it from `@/shared/ui/kit`, and read each component's props in its source; this file holds the rules, not an API copy.
+The kit in `frontend/src/shared/ui/kit` provides Edu-specific components and wrappers. Prefer installed public `@popcornt/ui` components and icons for new or migrated controls. Preserve the kit entry point on existing kit screens. Import it from `@/shared/ui/kit`, and read each component's props in its source; this file holds the rules, not an API copy.
 
 ## Components
 
@@ -41,7 +41,7 @@ If a pattern repeats and the kit lacks it, add it to the kit with a test. Build 
 
 ## Carbon inside kit screens
 
-A Carbon component may be used inside a kit screen only when the kit has no equivalent. Render it inside an element that includes `@include tokens.qj-carbon-remap;` (`AppShell` already does), so its `--cds-*` colours resolve to `--qj-*`. Don't restyle its internals; if it needs more than the remap, it is a sign to add a kit component.
+A Carbon component may be used inside a kit screen only when neither the kit nor the installed `@popcornt/ui` provides an equivalent and extending the shared library is impractical. Render it inside an element that includes `@include tokens.qj-carbon-remap;` (`AppShell` already does), so its `--cds-*` colours resolve to `--qj-*`. Don't restyle its internals; if it needs more than the remap, it is a sign to add a kit component.
 
 ## Visual language
 
