@@ -1,5 +1,6 @@
+import { SkeletonBlock, SkeletonLine } from "@/shared/ui/kit";
 import React from 'react';
-import { SkeletonText, SkeletonPlaceholder, Theme } from '@carbon/react';
+import { Theme } from '@carbon/react';
 import styles from './QJudgeHeroWidget.module.scss';
 
 export interface QJudgeHeroWidgetProps {
@@ -61,11 +62,13 @@ export const QJudgeHeroWidget: React.FC<QJudgeHeroWidgetProps> = ({
     return (
       <div className={`${styles.heroContainer} ${styles.heroPlain}`} style={{ minHeight: '10rem' }}>
         <div className={styles.inner} style={{ maxWidth }}>
-          <SkeletonText heading width="30%" />
-          <SkeletonText width="60%" />
+          <div style={{ display: "grid", gap: "var(--qj-space-2)" }}>
+            <SkeletonLine size="lg" width="30%" />
+            <SkeletonLine width="60%" />
+          </div>
           <div style={{ marginTop: '2rem', display: 'flex', gap: '1rem' }}>
-            <SkeletonPlaceholder style={{ width: '100px', height: '40px' }} />
-            <SkeletonPlaceholder style={{ width: '100px', height: '40px' }} />
+            <SkeletonBlock width={100} height={40} />
+            <SkeletonBlock width={100} height={40} />
           </div>
         </div>
       </div>

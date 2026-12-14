@@ -1,5 +1,6 @@
+import { SkeletonParagraph } from "@/shared/ui/kit";
 import React, { useState, useEffect, useRef, useCallback } from "react";
-import { TextInput, Tag, Button, SkeletonText } from "@carbon/react";
+import { TextInput, Tag, Button } from "@carbon/react";
 import { Laptop, Tablet } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import { ImageEditDialog } from "@/shared/ui/image";
@@ -314,7 +315,7 @@ export const ProfilePanel: React.FC<ProfilePanelProps> = ({ hideDevices = false 
           </Button>
         </ActionRow>
         {devLoading ? (
-          <SkeletonText paragraph lineCount={3} />
+          <SkeletonParagraph lines={3} />
         ) : deviceGroups.length === 0 ? (
           <p className="profile-panel__empty">{t("settings.loginRecords.empty", "沒有登入紀錄")}</p>
         ) : (

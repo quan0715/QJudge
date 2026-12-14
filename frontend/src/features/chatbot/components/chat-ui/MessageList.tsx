@@ -1,7 +1,8 @@
+import { SkeletonLine, SkeletonParagraph } from "@/shared/ui/kit";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowDown } from "@carbon/icons-react";
-import { Button, SkeletonText } from "@carbon/react";
+import { Button } from "@carbon/react";
 import {
   useCopilotScroll,
   type CopilotMessage,
@@ -162,20 +163,20 @@ function MessageListSkeleton() {
     <div className={styles.skeletonStack} aria-hidden="true">
       <div className={styles.skeletonMessage}>
         <div className={styles.skeletonContent}>
-          <SkeletonText width="7rem" />
-          <SkeletonText paragraph lineCount={3} />
+          <SkeletonLine width="7rem" />
+          <SkeletonParagraph lines={3} />
         </div>
       </div>
       <div className={`${styles.skeletonMessage} ${styles.skeletonMessageRight}`}>
         <div className={styles.skeletonContent}>
-          <SkeletonText width="5rem" />
-          <SkeletonText paragraph lineCount={2} />
+          <SkeletonLine width="5rem" />
+          <SkeletonParagraph lines={2} />
         </div>
       </div>
       <div className={styles.skeletonMessage}>
         <div className={styles.skeletonContent}>
-          <SkeletonText width="6rem" />
-          <SkeletonText paragraph lineCount={4} />
+          <SkeletonLine width="6rem" />
+          <SkeletonParagraph lines={4} />
         </div>
       </div>
     </div>

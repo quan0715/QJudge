@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 import {
@@ -56,7 +56,7 @@ import { GradingQuestionRail, type GradingRailUnit } from "./grading/workbench/G
 import { WorkbenchAiModal, type AiMode, type AiRange } from "./grading/workbench/WorkbenchAiModal";
 import styles from "./grading/workbench/GradingWorkbench.module.scss";
 
-import { Button as KitButton } from "@/shared/ui/kit";
+import { Button as KitButton, TabList, useTabPanels } from "@/shared/ui/kit";
 import { useGradeAppeals } from "@/features/contest/hooks/useGradeAppeals";
 import { isAwaitingStaff, isOpenAppeal } from "@/features/contest/domain/gradeAppeals";
 import GradeAppealDialog from "@/features/contest/components/GradeAppealDialog";
@@ -91,7 +91,7 @@ export default function ContestGradingWorkbenchScreen({
   const [appealedOnly, setAppealedOnly] = useState(false);
   // The workspace keeps the answers and the question in one panel, a tab apart.
   const [paneTab, setPaneTab] = useState<"answers" | "question">("answers");
-  const paneTabsId = useId();
+  const { listProps, panelProps } = useTabPanels(paneTab, "persistent");
   const [sort, setSort] = useState<RowSort>("seat");
   const [expanded, setExpanded] = useState<string | null>(params.get("grading_student"));
   const [drafts, setDrafts] = useWorkbenchDrafts(contestId, String(user?.id ?? ""));
@@ -664,9 +664,6 @@ export default function ContestGradingWorkbenchScreen({
       )}
     </>
   );
-  const answersTabId = `${paneTabsId}-answers`;
-  const questionTabId = `${paneTabsId}-question`;
-
   return (
     <div
       className={styles.root}
@@ -685,30 +682,17 @@ export default function ContestGradingWorkbenchScreen({
       <main className={styles.answersPane} onKeyDown={onWorkbenchKeyDown}>
         <header className={styles.answersHead}>
           <div className={styles.answersHeadLeft}>
-            <div className={styles.paneTabs} role="tablist" aria-label={t("examWorkspace.grade.paneTabs", "批改檢視")}>
-              <button
-                type="button"
-                role="tab"
-                id={answersTabId}
-                aria-controls={`${answersTabId}-panel`}
-                aria-selected={paneTab === "answers"}
-                className={styles.paneTab}
-                onClick={() => setPaneTab("answers")}
-              >
-                {t("examWorkspace.grade.studentAnswersTitle", "學生作答")}
-              </button>
-              <button
-                type="button"
-                role="tab"
-                id={questionTabId}
-                aria-controls={`${questionTabId}-panel`}
-                aria-selected={paneTab === "question"}
-                className={styles.paneTab}
-                onClick={() => setPaneTab("question")}
-              >
-                {t("examWorkspace.grade.questionPaneTitle", "題目與詳解")}
-              </button>
-            </div>
+            <TabList<typeof paneTab>
+              {...listProps}
+              className={styles.paneTabs}
+              variant="underline"
+              label={t("examWorkspace.grade.paneTabs", "批改檢視")}
+              tabs={[
+                { key: "answers", label: t("examWorkspace.grade.studentAnswersTitle", "學生作答") },
+                { key: "question", label: t("examWorkspace.grade.questionPaneTitle", "題目與詳解") },
+              ]}
+              onSelect={setPaneTab}
+            />
           </div>
           <div className={styles.headerActions}>
             {unitPolicyActions}
@@ -770,7 +754,7 @@ export default function ContestGradingWorkbenchScreen({
         </header>
 
         {/* Both panels stay mounted so a look at the key keeps whatever the teacher was typing. */}
-        <div role="tabpanel" id={`${answersTabId}-panel`} aria-labelledby={answersTabId} className={styles.paneBody} hidden={paneTab !== "answers"}>
+        <div {...panelProps("answers")} className={styles.paneBody}>
             {aiNotices}
             {filtersOpen && filterBar}
             {pendingAnswers.length > 0 && (
@@ -790,7 +774,7 @@ export default function ContestGradingWorkbenchScreen({
             )}
             {unitAnswersSection}
           </div>
-          <div role="tabpanel" id={`${questionTabId}-panel`} aria-labelledby={questionTabId} className={styles.paneBody} hidden={paneTab !== "question"}>
+          <div {...panelProps("question")} className={styles.paneBody}>
             <div className={styles.gradingStatus}>
               <div className={styles.statusMeta}>
                 <span className={styles.statusType}>

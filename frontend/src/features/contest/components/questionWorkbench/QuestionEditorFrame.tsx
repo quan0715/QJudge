@@ -1,8 +1,8 @@
-import { useId, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { ArrowLeft, ArrowRight, Copy, DocumentAdd, TrashCan } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
-import { Button, ToolbarSegment } from "@/shared/ui/kit";
+import { Button, TabList, ToolbarSegment, useTabPanels } from "@/shared/ui/kit";
 import { QUESTION_EDITOR_TAB_ORDER, type QuestionEditorTab } from "./questionEditorTabs";
 import { useEditorTab } from "./useEditorTab";
 import styles from "./QuestionWorkbench.module.scss";
@@ -57,7 +57,7 @@ export function QuestionEditorFrame({
   const ordered = QUESTION_EDITOR_TAB_ORDER.flatMap((id) => tabs.filter((tab) => tab.id === id));
   const [active, setActive] = useEditorTab(ordered.map((tab) => tab.id));
   const reduceMotion = useReducedMotion();
-  const indicatorId = useId();
+  const { listProps, panelProps } = useTabPanels(active);
   // Tab content slides in from the side of the tab that was picked.
   const activeIndex = ordered.findIndex((tab) => tab.id === active);
   const [tabMove, setTabMove] = useState({ index: activeIndex, direction: 0 });
@@ -127,28 +127,15 @@ export function QuestionEditorFrame({
       {(ordered.length > 1 || score) && (
         <div className={styles.tabBarRow}>
           {ordered.length > 1 ? (
-            <div role="tablist" aria-label={t("examEditor.problemEditTabs", "題目編輯分頁")} className={styles.tabBar}>
-              {ordered.map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  role="tab"
-                  data-navigation=""
-                  aria-selected={active === tab.id}
-                  className={styles.tabButton}
-                  onClick={() => setActive(tab.id)}
-                >
-                  {tabLabel[tab.id]}
-                  {active === tab.id && (
-                    <motion.span
-                      layoutId={`${indicatorId}-tab`}
-                      className={styles.tabIndicator}
-                      transition={reduceMotion ? { duration: 0 } : { duration: 0.22, ease }}
-                    />
-                  )}
-                </button>
-              ))}
-            </div>
+            <TabList
+              {...listProps}
+              variant="slash"
+              className={styles.slashTabs}
+              size="sm"
+              label={t("examEditor.problemEditTabs", "題目編輯分頁")}
+              tabs={ordered.map(({ id }) => ({ key: id, label: tabLabel[id] }))}
+              onSelect={setActive}
+            />
           ) : (
             <span />
           )}
@@ -158,8 +145,7 @@ export function QuestionEditorFrame({
 
       <motion.div
         key={active}
-        role={ordered.length > 1 ? "tabpanel" : undefined}
-        aria-label={ordered.length > 1 ? tabLabel[active] : undefined}
+        {...(ordered.length > 1 ? panelProps() : {})}
         className={styles.tabPanel}
         initial={reduceMotion || tabDirection === 0 ? false : { opacity: 0, x: tabDirection * 16 }}
         animate={{ opacity: 1, x: 0 }}

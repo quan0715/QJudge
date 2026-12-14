@@ -1,11 +1,9 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { DocumentBlank } from "@carbon/icons-react";
 import { SolverLayout } from "./SolverLayout";
 const props = {
   statementTitle: "Question",
-  statementTabs: [{ id: "question", label: "Question", icon: DocumentBlank }],
-  renderStatementContent: () => <p>Read this question</p>,
+  statementContent: <p>Read this question</p>,
   editorPanel: <textarea aria-label="Answer" defaultValue="draft" />,
 };
 describe("SolverLayout answer workspaces", () => {

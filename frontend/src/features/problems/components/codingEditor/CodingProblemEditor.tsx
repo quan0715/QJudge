@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { Tab, TabList, TabPanel, TabPanels, Tabs } from "@carbon/react";
+import { Tabs } from "@/shared/ui/kit";
 import { useFormContext, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { ProblemPreview } from "@/shared/ui/problem";
@@ -19,38 +19,28 @@ interface CodingProblemEditorProps {
 
 export default function CodingProblemEditor({ scoring, showTags = true }: CodingProblemEditorProps) {
   const { t } = useTranslation("contest");
-  const [activeTab, setActiveTab] = useState(0);
+  const [activeTab, setActiveTab] = useState("basic");
   return (
     <Tabs
-      selectedIndex={activeTab}
-      onChange={({ selectedIndex }) => setActiveTab(selectedIndex ?? 0)}
-    >
-      <TabList aria-label={t("examEditor.problemEditTabs", "題目編輯分頁")} contained>
-        <Tab>{t("examEditor.tabBasicInfo", "基本資訊")}</Tab>
-        <Tab>{t("examEditor.tabContent", "題目內容")}</Tab>
-        <Tab>{scoring ? t("examEditor.tabTestCasesAndScoring", "測資與配分") : t("common:questionBank.testCases", "測試資料")}</Tab>
-        <Tab>{t("examEditor.tabCodeSettings", "撰寫設定")}</Tab>
-        <Tab>{t("examEditor.tabPreview", "預覽")}</Tab>
-      </TabList>
-      <TabPanels>
-        <TabPanel className={styles.tabPanel}>
-          <BasicInfoSection showTags={showTags} />
-        </TabPanel>
-        <TabPanel className={styles.tabPanel}>
-          <ContentSection />
-        </TabPanel>
-        <TabPanel className={styles.tabPanel}>
-          {scoring}
-          <TestCasesSection />
-        </TabPanel>
-        <TabPanel className={styles.tabPanel}>
-          <LanguageConfigSection />
-        </TabPanel>
-        <TabPanel className={styles.tabPanel}>
-          <PreviewTab />
-        </TabPanel>
-      </TabPanels>
-    </Tabs>
+      size="sm"
+      label={t("examEditor.problemEditTabs", "題目編輯分頁")}
+      current={activeTab}
+      onSelect={setActiveTab}
+      tabs={[
+        { key: "basic", label: t("examEditor.tabBasicInfo", "基本資訊") },
+        { key: "content", label: t("examEditor.tabContent", "題目內容") },
+        { key: "tests", label: scoring ? t("examEditor.tabTestCasesAndScoring", "測資與配分") : t("common:questionBank.testCases", "測試資料") },
+        { key: "language", label: t("examEditor.tabCodeSettings", "撰寫設定") },
+        { key: "preview", label: t("examEditor.tabPreview", "預覽") },
+      ]}
+      panels={{
+        basic: <div className={styles.tabPanel}><BasicInfoSection showTags={showTags} /></div>,
+        content: <div className={styles.tabPanel}><ContentSection /></div>,
+        tests: <div className={styles.tabPanel}>{scoring}<TestCasesSection /></div>,
+        language: <div className={styles.tabPanel}><LanguageConfigSection /></div>,
+        preview: <div className={styles.tabPanel}><PreviewTab /></div>,
+      }}
+    />
   );
 }
 

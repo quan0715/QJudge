@@ -1,7 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Theme } from "@carbon/react";
 import "@/i18n";
-import "@/shared/ui/kit/tokens.scss";
 import { GradingQuestionRail, type GradingRailUnit } from "./GradingQuestionRail";
 
 const units: GradingRailUnit[] = Array.from({ length: 14 }, (_, index) => ({

@@ -1,10 +1,10 @@
+import { SkeletonParagraph } from "@/shared/ui/kit";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Renew } from "@carbon/icons-react";
 import {
   Button,
   InlineNotification,
-  SkeletonText,
   StructuredListBody,
   StructuredListCell,
   StructuredListHead,
@@ -81,7 +81,7 @@ const IngressScreen = () => {
 
         {loading && !report ? (
           <ContainerCard>
-            <SkeletonText paragraph lineCount={5} />
+            <SkeletonParagraph lines={5} />
           </ContainerCard>
         ) : null}
 

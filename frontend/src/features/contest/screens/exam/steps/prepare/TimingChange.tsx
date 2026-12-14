@@ -1,9 +1,9 @@
-import { PersonalLength, WordChoices } from "@/shared/ui/ExamLengthChoices";
+import { PersonalLength } from "@/features/contest/components/schedule/ExamLengthChoices";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Dialog, DialogAction, DialogBar, DialogBody, DialogCancel, DialogClose,
-  DialogFooter, DialogTitle,
+  DialogFooter, DialogTitle, WordChoices,
 } from "@/shared/ui/kit";
 import styles from "./PrepareOverview.module.scss";
 
@@ -50,7 +50,7 @@ export function TimingChange({ flexible, confirm, defaultMinutes, endInput, busy
   return (
     <>
       <WordChoices<Timing> label={t("individual.timing", "計時方式")} value={flexible ? "async" : "sync"}
-        disabled={busy || disabled} onPick={pick}
+        disabled={busy || disabled} onChange={pick}
         options={[{ value: "sync", label: t("createModal.sync", "固定時段") }, { value: "async", label: t("createModal.async", "彈性時段") }]} />
       {failure && !open && <p role="alert" className={styles.hint}>{failure}</p>}
       <Dialog open={open} onClose={close} size="sm">

@@ -38,12 +38,6 @@ body {
   flex-direction: column;
 }
 
-:root {
-  --problem-difficulty-easy: #22c55e;
-  --problem-difficulty-medium: #f59e0b;
-  --problem-difficulty-hard: #ef4444;
-}
-
 .animate-fade-in {
   animation: fadeIn 1s ease-out forwards;
   opacity: 0;

@@ -273,6 +273,7 @@ it("refuses to unpublish when the start passes while the confirm dialog is open"
 
 it("splits the page into three tabs, opening on the exam settings", () => {
   renderPublish({ ...exam, ...future });
+  expect(tab("考試設定").closest('[role="tablist"]')).toHaveAttribute("data-emphasis", "neutral");
   expect(tabNames()).toEqual(["考試設定", "題目設定", "發布確認"]);
   expect(tab("考試設定")).toHaveAttribute("aria-selected", "true");
   fireEvent.click(tab("題目設定"));

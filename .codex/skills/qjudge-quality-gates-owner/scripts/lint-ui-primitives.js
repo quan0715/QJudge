@@ -2,12 +2,13 @@
 "use strict";
 
 /**
- * Keeps status and question-type displays on their shared primitives.
+ * Keeps tabs, status and question-type displays on their shared primitives.
  *
  * Status:        StatusIndicator / data-status-tone (shared/ui/kit) + one tone map per domain.
  * Question type: QuestionType / useQuestionTypeLabel / QUESTION_KIND_ICON (shared/ui/questionType).
  *
- * New code that rebuilds either one fails. Files listed in ALLOWLIST predate the rule;
+ * Tabs:          Tabs or TabList with useTabPanels (shared/ui/kit).
+ * New code that rebuilds these primitives fails. Files listed in ALLOWLIST predate the rule;
  * remove an entry once its file is migrated.
  */
 
@@ -43,6 +44,13 @@ if (!fs.existsSync(root)) {
 }
 
 const RULES = [
+  {
+    id: "tab-list",
+    files: /\.tsx$/,
+    owner: /^shared\/ui\/kit\/Tabs\.tsx$/,
+    pattern: /(?:^|\s)role\s*=\s*["']tablist["']/,
+    message: "Use Tabs or TabList with useTabPanels from @/shared/ui/kit for tab navigation.",
+  },
   {
     id: "status-attribute",
     files: /\.tsx$/,

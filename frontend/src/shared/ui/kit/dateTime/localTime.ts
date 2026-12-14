@@ -2,7 +2,7 @@ export const DAY = 24 * 60;
 export const STEP = 15;
 const pad = (value: number) => String(value).padStart(2, "0");
 
-const dayKey = (date: Date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+export const dayKey = (date: Date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 export const dateOf = (key: string, minutes = 0) => {
   const [year, month, day] = key.split("-").map(Number);
   return new Date(year, month - 1, day, 0, minutes);

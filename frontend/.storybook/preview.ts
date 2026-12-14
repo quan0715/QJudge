@@ -2,6 +2,7 @@ import type { Preview } from "@storybook/react-vite";
 
 // Import the same global styles used by the app
 import "../src/styles/globals.scss";
+import "../src/shared/ui/kit/tokens.scss";
 
 const preview: Preview = {
   parameters: {

@@ -1,7 +1,8 @@
+import { SkeletonLine } from "@/shared/ui/kit";
 import type { ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ClickableTile, SkeletonText, Tag } from "@carbon/react";
+import { ClickableTile, Tag } from "@carbon/react";
 
 import { PageHeader } from "@/shared/layout/PageHeader";
 import { getServiceStatus } from "@/infrastructure/api/repositories/serviceStatus.repository";
@@ -53,7 +54,7 @@ interface SourceBodyProps<T> {
 const SourceBody = <T,>({ source, children }: SourceBodyProps<T>) => {
   const { t } = useTranslation("admin");
 
-  if (source.status === "loading") return <SkeletonText />;
+  if (source.status === "loading") return <SkeletonLine />;
   if (source.status === "failed") {
     return <p className={styles.tileError}>{t("system.overview.loadFailed", "無法讀取")}</p>;
   }

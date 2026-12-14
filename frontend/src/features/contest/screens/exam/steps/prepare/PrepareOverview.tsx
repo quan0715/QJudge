@@ -1,4 +1,4 @@
-import { PersonalLength } from "@/shared/ui/ExamLengthChoices";
+import { PersonalLength } from "@/features/contest/components/schedule/ExamLengthChoices";
 import { useContext, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router-dom";
@@ -8,7 +8,7 @@ import { computeExamDurationMinutes } from "@/features/contest/domain/examPublis
 import { getExamPublishIssueItems } from "@/features/contest/domain/examPublishIssues";
 import { getExamPreviewPath } from "@/features/contest/domain/contestRoutePolicy";
 import { shiftMinutes } from "../../../../domain/individualTiming";
-import { Button, Tabs, type TabItem } from "@/shared/ui/kit";
+import { Button, Tabs, type TabItem, type TabsProps } from "@/shared/ui/kit";
 import { examStepPath } from "../../../../domain/examLifecycle";
 import { ExamWorkspaceSlots } from "../../ExamWorkspaceSlots";
 import { IntroEditor, IntroSummary, NumberingChoice, PaperEditor, PaperSummary, TextAction, VenueCells, VenueSummary } from "./PrepareBlocks";
@@ -43,11 +43,12 @@ type PrepareOverviewProps = {
   now: number;
   settings: PrepareSettings;
   tab: PrepareTabKey;
+  tabEmphasis?: TabsProps<PrepareTabKey>["emphasis"];
   onTab(tab: PrepareTabKey): void;
 };
 
 /** The prepare page as three tabs: the exam's settings edited in place, an overview of its paper, and the check before publishing. */
-export function PrepareOverview({ contest, paper, now, settings, tab, onTab }: PrepareOverviewProps) {
+export function PrepareOverview({ contest, paper, now, settings, tab, tabEmphasis = "neutral", onTab }: PrepareOverviewProps) {
   const { t, i18n } = useTranslation("contest");
   const navigate = useNavigate();
   // Set once a publish from this page lands; the teacher clears it.
@@ -151,7 +152,7 @@ export function PrepareOverview({ contest, paper, now, settings, tab, onTab }: P
 
   return (
     <div className={styles.page}>
-      <Tabs label={path("tab.label", "準備")} tabs={tabs} current={tab} onSelect={onTab}>
+      <Tabs emphasis={tabEmphasis} label={path("tab.label", "準備")} tabs={tabs} current={tab} onSelect={onTab}>
         {tab === "settings" && <>
           <PreparePart title={titles.intro}><IntroEditor draft={draft} settings={settings} /></PreparePart>
           <PreparePart title={titles.timing}>

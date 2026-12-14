@@ -14,7 +14,6 @@ import {
   Button,
   Dropdown,
   InlineLoading,
-  SkeletonText,
 } from "@carbon/react";
 import { View, Renew } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
@@ -22,7 +21,7 @@ import { useAuth } from "@/features/auth/contexts/AuthContext";
 import { SubmissionDetailModal } from "@/features/submissions/components";
 import { SubmissionStatusBadge } from "@/shared/ui/tag";
 import { BlockHeader } from "@/shared/ui/dashboard";
-import { Button as KitButton } from "@/shared/ui/kit";
+import { Button as KitButton, SkeletonLine } from "@/shared/ui/kit";
 import styles from "./ContestSubmissionListScreen.module.scss";
 import { useContest } from "@/features/contest/contexts/ContestContext";
 import { useContestSubmissions } from "@/features/contest/hooks/useContestSubmissions";
@@ -284,7 +283,7 @@ const ContestSubmissionListScreen = () => {
                   <TableRow key={`skeleton-${index}`}>
                     {headers.map((header) => (
                       <TableCell key={header.key}>
-                        <SkeletonText
+                        <SkeletonLine
                           width={
                             header.key === "status" ? "50px" : "80%"
                           }

@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type ComponentPropsWithoutRef } from "react";
-import { Calendar } from "../Calendar";
+import { Calendar, type CalendarProps } from "../Calendar";
 import { DayLabel } from "./DayLabel";
 import { FlipText } from "./FlipText";
 import { DAY, STEP, clock, dateOf, dayParts, inputAt, parseClock } from "./localTime";
@@ -160,11 +160,8 @@ function DateField({ label, unsetLabel, value, min, range, onPick, locale, previ
   );
 }
 
-export type CalendarLabels = {
+export type CalendarLabels = Pick<CalendarProps, "locale" | "previousLabel" | "nextLabel"> & {
   unsetLabel?: string;
-  locale: string;
-  previousLabel: string;
-  nextLabel: string;
 };
 
 export type DateTimePickerProps = CalendarLabels & Omit<ComponentPropsWithoutRef<"div">, "onChange"> & {

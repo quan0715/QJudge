@@ -1,34 +1,19 @@
 import React, { useState, useRef, useCallback, useEffect, useLayoutEffect } from "react";
-import { Button, IconButton, Tooltip } from "@carbon/react";
+import { Button, IconButton } from "@carbon/react";
 import {
   DocumentBlank,
-  RecentlyViewed,
   Close,
 } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import "./SolverLayout.scss";
 import { PanelHeader } from "./PanelHeader";
 
-/** Tab definition for statement panel */
-export interface StatementTab {
-  id: string;
-  label: string;
-  icon: React.ComponentType<{ size?: number }>;
-}
-
 interface SolverLayoutProps {
   menuPanel?: React.ReactNode;
-  externalStatementNavigation?: boolean;
-  activeTabIndex?: number;
-  onActiveTabChange?: (index: number) => void;
-  /** Render function for statement content, receives activeTabIndex */
-  renderStatementContent: (activeTabIndex: number) => React.ReactNode;
-  /** Custom tabs configuration, defaults to 題目/繳交記錄 */
-  statementTabs?: StatementTab[];
+  statementContent: React.ReactNode;
   editorPanel: React.ReactNode;
   resultPanel?: React.ReactNode;
-  /** A simple heading for workspaces without statement tabs. */
-  statementTitle?: string;
+  statementTitle: string;
   statementKey?: string;
   statementFooter?: React.ReactNode;
   /** Controlled statement collapsed state */
@@ -49,12 +34,6 @@ const MIN_RESULT_HEIGHT = 100;
 const STATEMENT_WIDTH_STORAGE_KEY = "solver-layout:statement-width";
 const DEFAULT_STATEMENT_WIDTH_PERCENT = 35; // 50% of available width
 
-// Default statement tabs configuration
-const DEFAULT_STATEMENT_TABS: StatementTab[] = [
-  { id: "problem", icon: DocumentBlank, label: "題目" },
-  { id: "submissions", icon: RecentlyViewed, label: "繳交記錄" },
-];
-
 /**
  * SolverLayout - IDE-style layout for problem solving
  *
@@ -68,11 +47,7 @@ const DEFAULT_STATEMENT_TABS: StatementTab[] = [
  */
 export const SolverLayout: React.FC<SolverLayoutProps> = ({
   menuPanel,
-  externalStatementNavigation = false,
-  activeTabIndex: controlledTabIndex,
-  onActiveTabChange,
-  renderStatementContent,
-  statementTabs = DEFAULT_STATEMENT_TABS,
+  statementContent,
   editorPanel,
   resultPanel,
   statementTitle,
@@ -87,10 +62,6 @@ export const SolverLayout: React.FC<SolverLayoutProps> = ({
   const hasResultPanel = resultPanel != null;
   // Internal state for uncontrolled mode
   const [statementCollapsedInternal, setStatementCollapsedInternal] = useState(false);
-  const [internalTabIndex, setInternalTabIndex] = useState(0);
-  const activeTabIndex = controlledTabIndex ?? internalTabIndex;
-  const setActiveTabIndex = onActiveTabChange ?? setInternalTabIndex;
-
   // Use controlled state if provided, otherwise use internal state
   const isControlled = statementCollapsedProp !== undefined;
   const statementCollapsed = allowStatementCollapse && (isControlled ? statementCollapsedProp : statementCollapsedInternal);
@@ -172,14 +143,6 @@ export const SolverLayout: React.FC<SolverLayoutProps> = ({
     }
   }, []);
 
-  // Handle tab click - expand if collapsed and switch tab
-  const handleTabClick = (index: number) => {
-    if (statementCollapsed) {
-      setStatementCollapsed(false);
-    }
-    setActiveTabIndex(index);
-  };
-
   // Horizontal resize (statement width)
   const handleHorizontalMouseDown = useCallback((e: React.MouseEvent) => {
     e.preventDefault();
@@ -252,31 +215,22 @@ export const SolverLayout: React.FC<SolverLayoutProps> = ({
           statementCollapsed ? "solver-layout__statement--collapsed" : ""
         }`}
         style={{
-          display: externalStatementNavigation && statementCollapsed ? "none" : undefined,
           width: statementCollapsed
             ? `${COLLAPSED_SIZE_PX}px`
             : `${statementWidth}px`,
         }}
       >
         {statementCollapsed ? (
-          // Collapsed: show icon entries vertically (no selection state)
-          !externalStatementNavigation && <div className="solver-layout__collapsed-bar">
-            {statementTabs.map((tab, index) => {
-              const Icon = tab.icon;
-              return (
-                <Button
-                  key={tab.id}
-                  kind="ghost"
-                  hasIconOnly
-                  renderIcon={() => <Icon size={20} />}
-                  iconDescription={tab.label}
-                  onClick={() => handleTabClick(index)}
-                />
-              );
-            })}
+          <div className="solver-layout__collapsed-bar">
+            <Button
+              kind="ghost"
+              hasIconOnly
+              renderIcon={DocumentBlank}
+              iconDescription={statementTitle}
+              onClick={() => setStatementCollapsed(false)}
+            />
           </div>
         ) : (
-          // Expanded: show tabs header and content
           <div className="solver-layout__statement-content">
             <PanelHeader title={statementTitle} actions={allowStatementCollapse && <IconButton
                 kind="ghost"
@@ -284,28 +238,11 @@ export const SolverLayout: React.FC<SolverLayoutProps> = ({
                 align="bottom-right"
                 label={t("workspaceTopNav.closeInfoPanel")}
                 onClick={() => setStatementCollapsed(true)}
-              ><Close size={20} /></IconButton>}>
-              <div className="solver-layout__statement-tabs">
-                {!statementTitle && !externalStatementNavigation && statementTabs.map((tab, index) => {
-                  const Icon = tab.icon;
-                  return (
-                    <Tooltip key={tab.id} label={tab.label} align="bottom">
-                      <Button
-                        kind={activeTabIndex === index ? "tertiary" : "ghost"}
-                        hasIconOnly
-                        renderIcon={() => <Icon size={20} />}
-                        iconDescription={tab.label}
-                        onClick={() => setActiveTabIndex(index)}
-                      />
-                    </Tooltip>
-                  );
-                })}
-              </div>
-            </PanelHeader>
+              ><Close size={20} /></IconButton>} />
             <div className="solver-layout__statement-body" ref={statementBodyRef} onScroll={(event) => {
               if (statementKey) statementScrollPositions.current.set(statementKey, event.currentTarget.scrollTop);
             }}>
-              {renderStatementContent(activeTabIndex)}
+              {statementContent}
             </div>
             {statementFooter}
           </div>

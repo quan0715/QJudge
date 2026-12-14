@@ -1,7 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { useState } from "react";
 import "@/i18n";
-import "@/shared/ui/kit/tokens.scss";
 import type { ContestParticipant } from "@/core/entities/contest.entity";
 import type { LiveTargetSnapshot } from "@/core/entities/liveMonitoring.entity";
 import type { LiveTransport } from "@/infrastructure/realtime/livekitTransport";

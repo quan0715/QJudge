@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ErrorFilled, WarningAltFilled } from "@carbon/icons-react";
-import { isPresetLength } from "@/shared/ui/examLengths";
-import { LengthChoices } from "@/shared/ui/ExamLengthChoices";
+import { isPresetLength } from "./examLengths";
+import { LengthChoices } from "./ExamLengthChoices";
+import { useExamDuration } from "./useExamDuration";
 import { useInterval } from "@/shared/hooks/useInterval";
 import { DateTimeRangePicker } from "@/shared/ui/kit";
 import { DAY, dateOf, inputAt, readWindow } from "@/shared/ui/kit/dateTime/localTime";
@@ -38,16 +39,7 @@ export function ScheduleEditor({
   const length = saved ? saved.end - saved.start : null;
   const [custom, setCustom] = useState(() => saved !== null && !isPresetLength(length));
 
-  const duration = (minutes: number) => {
-    const days = Math.floor(minutes / DAY);
-    const hours = Math.floor((minutes % DAY) / 60);
-    const rest = minutes % 60;
-    return [
-      days && path("durationDays", "{{count}} 天", { count: days }),
-      hours && path("durationHours", "{{count}} 小時", { count: hours }),
-      rest && path("durationMinutes", "{{count}} 分", { count: rest }),
-    ].filter(Boolean).join(" ");
-  };
+  const duration = useExamDuration();
   const changeWindow = (start: string, end: string) => {
     const next = readWindow(start, end, DEFAULT_LENGTH);
     if (next && start === startInput) setCustom(!isPresetLength(next.end - next.start));
@@ -104,7 +96,7 @@ export function ScheduleEditor({
         </ul>
       )}
       {!individual && (
-        <LengthChoices label={path("length", "考試長度")} value={length} custom={custom} format={duration}
+        <LengthChoices label={path("length", "考試長度")} value={length} custom={custom}
           onPick={(preset) => { setCustom(false); onWindow(startInput, inputAt(saved.day, saved.start + preset)); }}
           onCustom={() => setCustom(true)} />
       )}

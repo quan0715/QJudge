@@ -41,7 +41,6 @@ vi.mock("@/infrastructure/api/repositories/contestProblems.repository", () => ({
 }));
 
 vi.mock("@/shared/ui/problem", () => ({
-  ProblemHeaderCard: () => <div>題目標頭</div>,
   ProblemPreview: () => <div>題目預覽</div>,
 }));
 

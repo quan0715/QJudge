@@ -1,0 +1,67 @@
+@use "../../../styles/arrange";
+@use "../../../styles/focus";
+
+.group {
+  @include arrange.wrap(var(--qj-space-2) var(--qj-space-5));
+}
+
+.choice {
+  padding: var(--qj-space-1) 0;
+  font: inherit;
+  font-size: 14px;
+  color: var(--qj-text-secondary);
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+
+  &:hover:enabled {
+    color: var(--qj-text);
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.5;
+  }
+
+  &[aria-pressed="true"] {
+    color: var(--qj-brand);
+    border-bottom-color: var(--qj-brand);
+  }
+
+  @include focus.ring(2px);
+}
+
+.group[data-variant="segmented"] {
+  @include arrange.inline-row(2px);
+  flex-wrap: nowrap;
+  border: 1px solid var(--qj-border);
+  border-radius: 999px;
+  padding: 2px;
+  background: var(--qj-surface);
+
+  .choice {
+    position: relative;
+    isolation: isolate;
+    @include arrange.inline-row($justify: center);
+    min-width: 32px;
+    height: 28px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: inherit;
+    font-size: 12px;
+    font-weight: 500;
+
+    &[aria-pressed="true"] {
+      color: var(--qj-brand);
+    }
+  }
+}
+
+.active {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--qj-brand-soft);
+}

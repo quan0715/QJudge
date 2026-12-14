@@ -43,3 +43,14 @@ export function SkeletonLine({
     />
   );
 }
+
+/** A stable text placeholder with a shorter final line. */
+export function SkeletonParagraph({ lines = 3 }: { lines?: number }) {
+  return (
+    <span className={styles.paragraph} aria-hidden="true">
+      {Array.from({ length: lines }, (_, index) => (
+        <SkeletonLine key={index} size="sm" width={index === lines - 1 ? "65%" : "100%"} />
+      ))}
+    </span>
+  );
+}

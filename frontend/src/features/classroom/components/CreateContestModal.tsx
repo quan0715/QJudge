@@ -6,7 +6,7 @@ import { fromLocalDateTimeInput, toLocalDateTimeInput } from "@/features/contest
 import { shiftMinutes } from "@/features/contest/domain/individualTiming";
 import { FLEXIBLE_WINDOW_MINUTES, ScheduleEditor } from "@/features/contest/components/schedule/ScheduleEditor";
 import { createClassroomContest } from "@/infrastructure/api/repositories/classroom.repository";
-import { PersonalLength } from "@/shared/ui/ExamLengthChoices";
+import { PersonalLength } from "@/features/contest/components/schedule/ExamLengthChoices";
 import { Button, DialogAction, DialogCancel, Switch } from "@/shared/ui/kit";
 import { CreationDrawer } from "./CreationDrawer";
 import { ExamFormatIcon } from "./ExamFormatIcon";

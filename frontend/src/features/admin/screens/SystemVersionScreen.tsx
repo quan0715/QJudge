@@ -1,7 +1,8 @@
+import { SkeletonLine, SkeletonParagraph } from "@/shared/ui/kit";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Renew } from "@carbon/icons-react";
-import { Button, InlineNotification, SkeletonText, Tile } from "@carbon/react";
+import { Button, InlineNotification, Tile } from "@carbon/react";
 
 import { PageHeader } from "@/shared/layout/PageHeader";
 import ContainerCard from "@/shared/layout/ContainerCard";
@@ -175,7 +176,7 @@ const SystemVersionScreen = () => {
           {!release && checking ? (
             <Tile className={styles.versionPanel}>
               <p className={styles.statLabel}>{t("system.version.latest", "{{branch}} 最新版", { branch })}</p>
-              <SkeletonText />
+              <SkeletonLine />
             </Tile>
           ) : null}
         </div>
@@ -215,7 +216,7 @@ const SystemVersionScreen = () => {
       case "loading":
         return (
           <ContainerCard>
-            <SkeletonText paragraph lineCount={4} />
+            <SkeletonParagraph lines={4} />
           </ContainerCard>
         );
       case "unsupported":

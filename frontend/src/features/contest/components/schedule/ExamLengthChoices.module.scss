@@ -1,0 +1,21 @@
+.group {
+  display: grid;
+  gap: var(--qj-space-4);
+}
+
+.customLength {
+  display: flex;
+  align-items: baseline;
+  gap: var(--qj-space-2);
+  color: var(--qj-text-secondary);
+
+  input {
+    width: 5ch;
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid;
+    font: 300 34px/1.1 var(--qj-font-numeral);
+    color: var(--qj-text);
+    border-bottom-color: var(--qj-border-strong);
+  }
+}
