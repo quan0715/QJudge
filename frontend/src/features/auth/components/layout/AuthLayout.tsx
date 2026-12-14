@@ -12,23 +12,19 @@ import darkLogo from "./art/edu-dark.svg";
 import { useMemo, useState } from "react";
 import { useLocation, useOutlet, Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Light, Asleep, ArrowLeft } from "@carbon/icons-react";
-import { motion, AnimatePresence } from "motion/react";
+import { ArrowLeft } from "@carbon/icons-react";
 import { useTheme } from "@/shared/ui/theme/ThemeContext";
 import { useContentLanguage } from "@/shared/contexts/ContentLanguageContext";
-import { WordChoices } from "@/shared/ui/kit";
-import { BrandLockup } from "@/shared/brand/BrandLockup";
 import { SUPPORTED_LANGUAGES } from "@/i18n";
 import {
   AuthLayoutContext,
   type AuthMetadata,
 } from "../../contexts/AuthLayoutContext";
-import "../../screens/AuthPages.scss";
 
 import "./EduAuth.scss";
 const images = import.meta.glob<string>(
   ["./art/*.{avif,webp}", "!./art/*-tiny.webp"],
-  { eager: true, query: "?url", import: "default" }
+  { eager: true, query: "?url", import: "default" },
 );
 const previews = import.meta.glob<string>("./art/*-tiny.webp", {
   eager: true,
@@ -65,11 +61,6 @@ function EduIllustration({
   );
 }
 
-const themeOptions = [
-  { value: "light", label: <Light size={16} />, ariaLabel: "Light" },
-  { value: "dark", label: <Asleep size={16} />, ariaLabel: "Dark" },
-] as const;
-
 const AuthLayout = () => {
   const { t } = useTranslation();
   const { theme, preference, setPreference } = useTheme();
@@ -80,16 +71,6 @@ const AuthLayout = () => {
     path: string;
     metadata: AuthMetadata | null;
   } | null>(null);
-  const langOptions = useMemo(
-    () =>
-      SUPPORTED_LANGUAGES.map((lang) => ({
-        value: lang.id,
-        ariaLabel: lang.label,
-        label: lang.shortLabel,
-      })),
-    []
-  );
-
   const themeValue =
     preference === "system"
       ? theme === "g100" || theme === "g90"
@@ -110,6 +91,8 @@ const AuthLayout = () => {
     if (path.startsWith("/oauth/authorize")) return "oauth-authorize";
     if (path.startsWith("/auth/")) return "callback";
     if (path === "/onboarding") return "onboarding";
+    if (path === "/forgot-password" || path === "/reset-password")
+      return "recovery";
     return "auth";
   }, [location.pathname]);
 
@@ -152,7 +135,6 @@ const AuthLayout = () => {
       return {
         title: t("auth.callback.loading"),
         subtitle: "",
-        backTo: "/login",
       };
     }
     if (path.startsWith("/oauth/authorize")) {
@@ -179,184 +161,75 @@ const AuthLayout = () => {
       setMetadata: (metadata: AuthMetadata | null) =>
         setOverride({ path: location.pathname, metadata }),
     }),
-    [location.pathname]
+    [location.pathname],
   );
 
-  if (
-    [
-      "login",
-      "register",
-      "campus-sso",
-      "invite",
-      "onboarding",
-      "oauth-authorize",
-    ].includes(authScreen)
-  ) {
-    const consent = authScreen === "oauth-authorize";
-    const dark = themeValue === "dark";
-    return (
-      <AuthLayoutContext.Provider value={authLayoutValue}>
-        <div
-          data-pt-root=""
-          data-product="edu"
-          data-theme={themeValue}
-          data-auth-screen={authScreen}
-        >
-          <AuthShell
-            className="edu-auth"
-            width={consent || authScreen === "invite" ? "wide" : "form"}
-            visual={<EduIllustration dark={dark} consent={consent} />}
-            brand={
-              <img
-                src={dark ? darkLogo : lightLogo}
-                width={176}
-                alt="QJudge @Edu"
-              />
-            }
-            toolbar={
-              authScreen !== "onboarding" && (
-                <>
-                  <LanguageSwitch
-                    size="lg"
-                    label={t("language.title", "語言")}
-                    options={SUPPORTED_LANGUAGES.map(({ id, label }) => ({
-                      value: id,
-                      label,
-                    }))}
-                    value={contentLanguage}
-                    onChange={setContentLanguage}
-                  />
-                  <ThemeSwitch
-                    size="lg"
-                    label={t("theme.title", "主題")}
-                    value={themeValue}
-                    onChange={setPreference}
-                  />
-                </>
-              )
-            }
-          >
-            <div className="edu-stack">
-              {metadata?.title && (
-                <h1
-                  className={
-                    authScreen === "login" ? "pt-sr-only" : "edu-title"
-                  }
-                >
-                  {metadata.title}
-                </h1>
-              )}
-              {consent && <p className="edu-intro">{metadata?.subtitle}</p>}
-              {outlet}
-              {metadata?.backTo && (
-                <Link className="edu-link" to={metadata.backTo}>
-                  <ArrowLeft />{" "}
-                  {metadata.backLabel || t("auth.campusSso.backToLogin")}
-                </Link>
-              )}
-            </div>
-          </AuthShell>
-        </div>
-      </AuthLayoutContext.Provider>
-    );
-  }
-
+  const consent = authScreen === "oauth-authorize";
+  const dark = themeValue === "dark";
   return (
     <AuthLayoutContext.Provider value={authLayoutValue}>
       <div
-        className="auth-split-wrapper auth-login-visual-shell"
-        data-auth-theme={themeValue}
+        data-pt-root=""
+        data-product="edu"
+        data-theme={themeValue}
         data-auth-screen={authScreen}
       >
-        <div
-          className="auth-visual-background"
-          data-testid="auth-visual-background"
-          aria-hidden="true"
-        />
-
-        <div className="auth-login-brand">
-          <BrandLockup />
-        </div>
-
-        <div className="auth-toolbar">
-          <WordChoices
-            variant="segmented"
-            value={contentLanguage}
-            options={langOptions}
-            onChange={setContentLanguage}
-            label={t("language.title", "語言")}
-          />
-          <WordChoices
-            variant="segmented"
-            value={themeValue}
-            options={themeOptions}
-            onChange={setPreference}
-            label={t("theme.title", "主題")}
-          />
-        </div>
-
-        <main className="auth-login-main">
-          <section
-            className="auth-login-split"
-            data-testid="auth-login-split-shell"
-          >
-            <section
-              className="auth-login-visual-panel"
-              data-testid="auth-login-visual-panel"
-              aria-hidden="true"
+        <AuthShell
+          className="edu-auth"
+          width={consent || authScreen === "invite" ? "wide" : "form"}
+          visual={<EduIllustration dark={dark} consent={consent} />}
+          brand={
+            <img
+              src={dark ? darkLogo : lightLogo}
+              width={176}
+              alt="QJudge @Edu"
             />
-
-            <section
-              className="auth-login-card"
-              data-testid="auth-login-card-shell"
-            >
-              <div className="auth-form-inner">
-                <div className="auth-nav-slot">
-                  {metadata?.backTo ? (
-                    <Link to={metadata.backTo} className="auth-back-link">
-                      <ArrowLeft size={16} />
-                      {metadata.backLabel ||
-                        t("auth.campusSso.backToLogin", "返回登入")}
-                    </Link>
-                  ) : (
-                    <div className="auth-back-link-placeholder" />
-                  )}
-                </div>
-
-                <div className="auth-header-slot">
-                  <AnimatePresence mode="wait">
-                    <motion.div
-                      key={metadata?.title + (metadata?.subtitle || "")}
-                      initial={{ opacity: 0, x: -10 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      exit={{ opacity: 0, x: 10 }}
-                      transition={{ duration: 0.2 }}
-                      className="auth-header"
-                    >
-                      <h1 className="auth-title">{metadata?.title}</h1>
-                      <p className="auth-subtitle">{metadata?.subtitle}</p>
-                    </motion.div>
-                  </AnimatePresence>
-                </div>
-
-                <AnimatePresence mode="wait">
-                  <motion.div
-                    key={location.pathname}
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -10 }}
-                    transition={{ duration: 0.15, ease: "easeInOut" }}
-                  >
-                    {outlet}
-                  </motion.div>
-                </AnimatePresence>
-              </div>
-            </section>
-          </section>
-        </main>
+          }
+          toolbar={
+            authScreen !== "onboarding" && (
+              <>
+                <LanguageSwitch
+                  size="lg"
+                  label={t("language.title", "語言")}
+                  options={SUPPORTED_LANGUAGES.map(({ id, label }) => ({
+                    value: id,
+                    label,
+                  }))}
+                  value={contentLanguage}
+                  onChange={setContentLanguage}
+                />
+                <ThemeSwitch
+                  size="lg"
+                  label={t("theme.title", "主題")}
+                  value={themeValue}
+                  onChange={setPreference}
+                />
+              </>
+            )
+          }
+        >
+          <div className="edu-stack">
+            {metadata?.title && (
+              <h1
+                className={authScreen === "login" ? "pt-sr-only" : "edu-title"}
+              >
+                {metadata.title}
+              </h1>
+            )}
+            {(consent || authScreen === "recovery") && (
+              <p className="edu-intro">{metadata?.subtitle}</p>
+            )}
+            {outlet}
+            {metadata?.backTo && (
+              <Link className="edu-link" to={metadata.backTo}>
+                <ArrowLeft />{" "}
+                {metadata.backLabel || t("auth.campusSso.backToLogin")}
+              </Link>
+            )}
+          </div>
+        </AuthShell>
       </div>
     </AuthLayoutContext.Provider>
   );
 };
-
 export default AuthLayout;

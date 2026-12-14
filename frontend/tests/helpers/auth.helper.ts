@@ -9,7 +9,7 @@ import { TEST_USERS } from "./data.helper";
 
 export type UserRole = keyof typeof TEST_USERS;
 
-/** Carbon TextInput / PasswordInput forward `data-testid` to the real `<input>`. */
+/** Auth fields forward `data-testid` to the real `<input>`. */
 export async function fillAuthFormInput(page: Page, testId: string, value: string) {
   await page.getByTestId(testId).fill(value);
 }
