@@ -181,7 +181,7 @@ describe("WorkspaceTopNav classroom switcher", () => {
     mocks.getClassrooms.mockResolvedValue([]);
     renderAt("/classrooms");
     fireEvent.click(await screen.findByRole("button", { name: "建立教室" }));
-    expect(screen.getAllByTestId("create-classroom-name")).toHaveLength(1);
+    expect(screen.getAllByRole("textbox", { name: "教室名稱" })).toHaveLength(1);
   });
 
 });

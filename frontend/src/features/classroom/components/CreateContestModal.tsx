@@ -1,23 +1,15 @@
-import { PersonalLength } from "@/shared/ui/ExamLengthChoices";
-import { ArrowRight, Calendar, Timer } from "@carbon/icons-react";
-import React, { useState } from "react";
+import { ArrowLeft, ArrowRight, Calendar, CheckmarkFilled, Timer } from "@carbon/icons-react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import type { ContestType } from "@/core/entities/contest.entity";
+import { fromLocalDateTimeInput, toLocalDateTimeInput } from "@/features/contest/domain/examPublishConfig";
+import { shiftMinutes } from "@/features/contest/domain/individualTiming";
+import { FLEXIBLE_WINDOW_MINUTES, ScheduleEditor } from "@/features/contest/components/schedule/ScheduleEditor";
 import { createClassroomContest } from "@/infrastructure/api/repositories/classroom.repository";
-import {
-  Button,
-  Dialog,
-  DialogAction,
-  DialogBar,
-  DialogBody,
-  DialogCancel,
-  DialogClose,
-  DialogFooter,
-  DialogMeta,
-  DialogTitle,
-  ExamTypeIllustration,
-  Switch,
-  TextInput,
-} from "@/shared/ui/kit";
+import { PersonalLength } from "@/shared/ui/ExamLengthChoices";
+import { Button, DialogAction, DialogCancel, Switch } from "@/shared/ui/kit";
+import { CreationDrawer } from "./CreationDrawer";
+import { CreationCard, ExamFormatIcon, ExamFormatPreview, ExamTimingPreview } from "./CreationPreview";
 import styles from "./CreateContestModal.module.scss";
 
 interface CreateContestModalProps {
@@ -27,206 +19,280 @@ interface CreateContestModalProps {
   classroomId: string;
 }
 
-type ContestCreationType = "coding_test" | "exam";
-type CreateContestStep = "select_type" | "basic";
+const steps = ["format", "timing", "details"] as const;
+type Step = typeof steps[number];
+type ScheduleWindow = { start: string; end: string };
 
-const CreateContestModal: React.FC<CreateContestModalProps> = ({
-  open,
-  onClose,
-  onCreated,
-  classroomId,
-}) => {
-  const { t } = useTranslation("contest");
+/** From the next whole hour today, for the given minutes: the timing step opens on today, ready to change. */
+function fromNextHour(minutes: number): ScheduleWindow {
+  const start = new Date();
+  start.setHours(start.getHours() + 1, 0, 0, 0);
+  const end = new Date(start.getTime() + minutes * 60_000);
+  return { start: toLocalDateTimeInput(start.toISOString()), end: toLocalDateTimeInput(end.toISOString()) };
+}
+
+/** A sitting lasts ninety minutes; a flexible window stays open a week. */
+const todayWindows = () => ({ sync: fromNextHour(90), async: fromNextHour(FLEXIBLE_WINDOW_MINUTES) });
+
+export default function CreateContestModal({ open, onClose, onCreated, classroomId }: CreateContestModalProps) {
+  const { t, i18n } = useTranslation("contest");
   const { t: tc } = useTranslation("common");
-
-  const [mode, setMode] = useState<"sync" | "async" | null>(null);
+  const { t: room } = useTranslation("classroom");
+  const [step, setStep] = useState<Step>("format");
+  const [replay, setReplay] = useState(0);
+  const [type, setType] = useState<ContestType | null>(null);
+  const [codingMode, setCodingMode] = useState<"sync" | "async" | null>(null);
+  const [windows, setWindows] = useState<Partial<Record<"sync" | "async", ScheduleWindow>>>({});
+  const [today, setToday] = useState(todayWindows);
   const [minutes, setMinutes] = useState<number | null>(120);
-  const individual = mode === "async";
-  const validDuration = Number.isSafeInteger(Number(minutes)) && Number(minutes) > 0;
   const [name, setName] = useState("");
-  const [examModeEnabled, setExamModeEnabled] = useState(false);
-  const [creationType, setCreationType] = useState<ContestCreationType | null>(null);
-  const [step, setStep] = useState<CreateContestStep>("select_type");
+  const [description, setDescription] = useState("");
+  const [monitoring, setMonitoring] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  const resetForm = () => {
-    setMode(null);
-    setMinutes(120);
-    setName("");
-    setExamModeEnabled(false);
-    setCreationType(null);
-    setStep("select_type");
-    setError("");
-  };
+  // Written exams always use the shared schedule, even after going back from a flexible coding exam.
+  const mode = type === "paper_exam" ? "sync" : codingMode;
+  const individual = mode === "async";
+  const validDuration = minutes !== null && Number.isSafeInteger(minutes) && minutes > 0 && minutes <= 2147483647;
+  const slot = mode ? windows[mode] ?? today[mode] : undefined;
+  const start = fromLocalDateTimeInput(slot?.start ?? "");
+  const cutoff = fromLocalDateTimeInput(slot?.end ?? "");
+  const validWindow = !!start && !!cutoff && Date.parse(start) < Date.parse(cutoff);
+  const validMode = !individual || validDuration;
+  const canCreate = !!type && validMode && validWindow && !!name.trim() && !loading;
+  const duration = individual && validDuration
+    ? t("individual.duration", "每人 {{minutes}} 分鐘", { minutes })
+    : undefined;
+  const stepIndex = steps.indexOf(step);
+  const labels = [
+    t("createModal.formatStep", "測驗類型"),
+    t("createModal.timingStep", "考試時間"),
+    t("createModal.detailsStep", "考試資訊設定"),
+  ];
+  const range = validWindow
+    ? new Intl.DateTimeFormat(i18n.language, {
+      month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+    }).formatRange(new Date(start), new Date(cutoff))
+    : "";
+  const schedule = individual ? t("createModal.entryWindow", "入場時段 · {{range}}", { range }) : range;
 
   const handleClose = () => {
-    resetForm();
+    setStep("format");
+    setType(null);
+    setCodingMode(null);
+    setMinutes(120);
+    setWindows({});
+    setToday(todayWindows());
+    setName("");
+    setDescription("");
+    setMonitoring(false);
+    setError("");
     onClose();
   };
 
   const handleSubmit = async () => {
-    if (!creationType || (individual && !validDuration)) return;
-    if (!name.trim()) {
-      setError(t("createModal.validation.nameRequired", "請輸入競賽名稱"));
-      return;
-    }
-
+    if (!canCreate) return;
     setLoading(true);
     setError("");
-
     try {
-      // Rejoin and QR attendance stay in the settings dialog.
-      const createdContest = await createClassroomContest(classroomId, {
-        name,
-        description: "",
-        contest_type: creationType === "exam" ? "paper_exam" : "coding",
-        ...(individual && { individual_duration_minutes: Number(minutes) }),
-        cheat_detection_enabled: examModeEnabled,
+      const created = await createClassroomContest(classroomId, {
+        name: name.trim(),
+        description: description.trim(),
+        contest_type: type,
+        // For flexible exams the visible cutoff is the last start, not the end of the last sitting.
+        start_time: start,
+        end_time: individual && validDuration ? shiftMinutes(cutoff, minutes) : cutoff,
+        ...(individual && validDuration && { individual_duration_minutes: minutes }),
+        cheat_detection_enabled: monitoring,
         results_published: false,
       });
-      onCreated(createdContest.contestId);
+      onCreated(created.contestId);
       handleClose();
     } catch (err: unknown) {
-      const message =
-        err instanceof Error
-          ? err.message
-          : t("error.createFailed");
-      setError(message);
+      setError(err instanceof Error ? err.message : t("error.createFailed"));
     } finally {
       setLoading(false);
     }
   };
 
-  const goNext = () => {
-    if (!mode) return;
-    setCreationType(individual ? "coding_test" : null);
-    setStep("basic");
+  const goTo = (target: Step) => {
     setError("");
+    setStep(target);
   };
-
-  const goBack = () => {
-    setStep("select_type");
-    setError("");
-  };
-
-  const typeOptions = [
-    {
-      type: "coding_test" as const,
-      illustration: "coding" as const,
-      testId: "create-contest-type-coding",
-      title: t("createModal.typeCoding"),
-      subtitle: t("createModal.typeCodingDesc"),
-    },
-    {
-      type: "exam" as const,
-      illustration: "paper_exam" as const,
-      testId: "create-contest-type-exam",
-      title: t("createModal.typeExam"),
-      subtitle: t("createModal.typeExamDesc"),
-    },
-  ];
 
   return (
-    <Dialog open={open} onClose={handleClose} size="sm" testId="create-contest-modal">
-      <DialogBar>
-        <DialogMeta>{step === "select_type" ? "1 / 2" : "2 / 2"}</DialogMeta>
-        <DialogClose label={tc("button.close")} />
-      </DialogBar>
-      <DialogBody>
-      <DialogTitle display>
-        {step === "select_type"
-          ? t("createModal.chooseTiming", "考試時間安排")
-          : t("createModal.configureBasic", "設定基本資訊")}
-      </DialogTitle>
-      {step === "select_type" && (
-        <div className={styles.typeSelector}>
-          {([
-            ["sync", Calendar, t("createModal.sync", "固定時段"), t("createModal.syncDesc", "所有學生使用相同的考試開始與結束時間。")],
-            ["async", Timer, t("createModal.async", "彈性時段"), t("createModal.asyncDesc", "學生可在開放期間自行開始考試，並於規定時間內完成作答。僅限程式考。")],
-          ] as const).map(([key, Icon, title, description]) => (
-            <Button key={key} data-testid={`create-contest-${key}`} className={styles.typeOption}
-              aria-pressed={mode === key} onClick={() => setMode(key)}>
-              <Icon size={24} />
-              <span className={styles.typeText}>
-                <span className={styles.typeTitle}>{title}</span>
-                <span className={styles.typeSubtitle}>{description}</span>
-              </span>
-            </Button>
-          ))}
-        </div>
-      )}
-
-      {step === "basic" && mode && (
-        <form className={styles.stepStack} onSubmit={(event) => {
-          event.preventDefault();
-          if (!loading) void handleSubmit();
-        }}>
-          {individual ? (
-            <div><p>{t("individual.limit", "每人作答時間")}</p>
-              <PersonalLength value={minutes} onPick={setMinutes} onDraft={setMinutes} /></div>
-          ) : <div className={styles.typeSelector}>
-          {typeOptions.map((option) => (
-            <Button
-              type="button"
-              key={option.type}
-              data-testid={option.testId}
-              className={styles.typeOption}
-              aria-pressed={creationType === option.type}
-              aria-label={option.title}
-              onClick={() => setCreationType(option.type)}
+    <CreationDrawer
+      open={open}
+      onClose={handleClose}
+      busy={loading}
+      testId="create-contest-modal"
+      label={room("classroomPage.createExam", "建立考試")}
+      heading={labels[stepIndex]}
+      progress={
+        <ol className={styles.progress} aria-label={t("createModal.progress", "建立進度")}>
+          {steps.map((key, index) => {
+            const previous = index < stepIndex;
+            return (
+              <li key={key} aria-current={index === stepIndex ? "step" : undefined}>
+                {previous ? (
+                  <Button
+                    kind="ghost"
+                    size="sm"
+                    disabled={loading}
+                    aria-label={labels[index]}
+                    onClick={() => goTo(key)}
+                  />
+                ) : <span className={styles.visuallyHidden}>{labels[index]}</span>}
+              </li>
+            );
+          })}
+        </ol>
+      }
+      actions={
+        <>
+          <DialogCancel disabled={loading} onClick={() => step === "format" ? handleClose() : goTo(steps[stepIndex - 1])}>
+            {step !== "format" && <ArrowLeft size={16} aria-hidden="true" />}
+            {step === "format" ? tc("button.cancel") : tc("button.back", "返回")}
+          </DialogCancel>
+          {step === "details" ? (
+            <DialogAction key="create" type="submit" form="create-contest" disabled={!canCreate} trailingIcon={<ArrowRight />}>
+              {tc("button.create")}
+            </DialogAction>
+          ) : (
+            <DialogAction
+              key="next"
+              disabled={step === "format" ? !type : !validMode || !validWindow}
+              trailingIcon={<ArrowRight />}
+              onClick={() => step === "format" ? goTo("timing") : goTo("details")}
             >
-              <ExamTypeIllustration type={option.illustration} size="md" />
-              <span className={styles.typeText}>
-                <span className={styles.typeTitle}>{option.title}</span>
-                <span className={styles.typeSubtitle}>{option.subtitle}</span>
+              {t("createModal.next", "下一步")}
+            </DialogAction>
+          )}
+        </>
+      }
+    >
+      {step === "format" && (
+        <>
+          <p className={styles.typeNote}>
+            {t("createModal.typeNote", "建立後無法更換測驗類型，其他設定可再調整。")}
+          </p>
+          <div className={styles.options}>
+            {([
+              ["paper_exam", "exam", t("createModal.typeExam"), t("createModal.typeExamDesc")],
+              ["coding", "coding", t("createModal.typeCoding"), t("createModal.typeCodingDesc")],
+            ] as const).map(([format, id, label, detail]) => (
+              <Button
+                kind="ghost"
+                key={format}
+                data-testid={`create-contest-type-${id}`}
+                className={styles.option}
+                aria-pressed={type === format}
+                onClick={() => { setType(format); setReplay((n) => n + 1); }}
+              >
+                <ExamFormatIcon type={format} />
+                <span className={styles.copy}><span>{label}</span><span>{detail}</span></span>
+              </Button>
+            ))}
+            {type && (
+              <span aria-hidden="true" className={styles.marker} data-second={type === "coding"}>
+                <CheckmarkFilled size={18} />
               </span>
-            </Button>
-          ))}
-          </div>}
-          <TextInput
-            id="contest-name"
-            data-testid="create-contest-name"
-            label={t("createModal.contestName", "競賽名稱")}
-            placeholder={t("createModal.contestNamePlaceholder", "例如：114-2 期中評量")}
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            required
-            autoFocus
-            error={error || undefined}
-          />
-
-          <div className={styles.switchRow}>
-            <span id="contest-exam-mode-label">
-              {t("createModal.monitoring", "啟用監考")}
-            </span>
-            <Switch
-              id="contest-exam-mode"
-              labelledBy="contest-exam-mode-label"
-              checked={examModeEnabled}
-              onChange={setExamModeEnabled}
-            />
+            )}
           </div>
+          {type && <ExamFormatPreview key={replay} type={type} />}
+        </>
+      )}
+      {step === "timing" && (
+        <>
+          {type === "coding" && (
+            <div className={styles.options}>
+              {(["sync", "async"] as const).map((key) => (
+                <Button
+                  key={key}
+                  kind="ghost"
+                  data-testid={`create-contest-${key}`}
+                  className={styles.option}
+                  aria-pressed={mode === key}
+                  onClick={() => { setCodingMode(key); setReplay((n) => n + 1); }}
+                >
+                  {key === "sync" ? <Calendar className={styles.icon} /> : <Timer className={styles.icon} />}
+                  <span className={styles.copy}>
+                    <span>{t(`createModal.${key}`)}</span>
+                    <span>{t(`createModal.${key}Timing`)}</span>
+                  </span>
+                </Button>
+              ))}
+              {mode && (
+                <span aria-hidden="true" className={styles.marker} data-second={mode === "async"}>
+                  <CheckmarkFilled size={18} />
+                </span>
+              )}
+            </div>
+          )}
+          {mode && type === "coding" && validMode && (
+            <ExamTimingPreview
+              key={replay}
+              start={validWindow ? start : null}
+              cutoff={validWindow ? cutoff : null}
+              minutes={individual && validDuration ? minutes : undefined}
+            />
+          )}
+          {mode && (
+            <div className={styles.schedule}>
+              <ScheduleEditor
+                key={mode}
+                individual={individual}
+                personalMinutes={individual && validDuration ? minutes : null}
+                checkPast
+                startInput={slot?.start ?? ""}
+                endInput={slot?.end ?? ""}
+                invalid={!!slot && !validWindow}
+                onWindow={(start, end) => setWindows((current) => ({ ...current, [mode]: { start, end } }))}
+              />
+            </div>
+          )}
+          {individual && (
+            <div className={styles.duration}>
+              <p>{t("individual.limit", "每人作答時間")}</p>
+              <PersonalLength value={minutes} onPick={setMinutes} onDraft={setMinutes} />
+              {!validDuration && <p role="alert">{t("createModal.invalidMinutes")}</p>}
+            </div>
+          )}
+        </>
+      )}
+      {step === "details" && type && (
+        <form
+          id="create-contest"
+          inert={loading}
+          onSubmit={(event) => {
+            event.preventDefault();
+            void handleSubmit();
+          }}
+        >
+          <CreationCard
+            type={type}
+            schedule={schedule}
+            duration={duration}
+            nameLabel={t("createModal.contestName", "考試名稱")}
+            name={name}
+            onNameChange={(value) => { setName(value); setError(""); }}
+            description={description}
+            onDescriptionChange={setDescription}
+          >
+            <div className={styles.switchRow}>
+              <span id="contest-exam-mode-label">{t("createModal.monitoring", "啟用監考")}</span>
+              <Switch
+                id="contest-exam-mode"
+                labelledBy="contest-exam-mode-label"
+                checked={monitoring}
+                onChange={setMonitoring}
+              />
+            </div>
+          </CreationCard>
+          {error && <p role="alert" className={styles.error}>{error}</p>}
         </form>
       )}
-      </DialogBody>
-      {step === "select_type" ? (
-        <DialogFooter>
-          <DialogCancel onClick={handleClose}>{tc("button.cancel")}</DialogCancel>
-          <DialogAction disabled={!mode} trailingIcon={<ArrowRight />} onClick={goNext}>
-            {tc("button.next", "下一步")}
-          </DialogAction>
-        </DialogFooter>
-      ) : (
-        <DialogFooter>
-          <DialogCancel onClick={goBack}>{tc("button.back", "返回")}</DialogCancel>
-          <DialogAction disabled={loading || !creationType || (individual && !validDuration)} trailingIcon={<ArrowRight />} onClick={() => void handleSubmit()}>
-            {tc("button.create")}
-          </DialogAction>
-        </DialogFooter>
-      )}
-    </Dialog>
+    </CreationDrawer>
   );
-};
-
-export default CreateContestModal;
+}

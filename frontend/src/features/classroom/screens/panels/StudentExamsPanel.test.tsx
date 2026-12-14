@@ -111,11 +111,11 @@ describe("StudentExamsPanel", () => {
     expect(within(row).queryByText("進入考試")).not.toBeInTheDocument();
   });
 
-  it("upcoming paper exam shows 未開始 and marks 紙本", () => {
+  it("upcoming paper exam shows 未開始 and marks 一般測驗", () => {
     renderPanel(classroomWith({ contests: [upcomingPaper] }));
     const row = rowOf("小考 4");
     expect(within(row).getByText("未開始")).toBeInTheDocument();
-    expect(row).toHaveTextContent("紙本");
+    expect(row).toHaveTextContent("一般測驗");
     expect(row).toHaveTextContent("開始");
     expect(row).not.toHaveAttribute("data-highlight");
   });

@@ -54,8 +54,8 @@ const ClassroomLandingScreen = () => {
     };
   }, []);
 
-  const handleCreate = async (name: string, description: string) => {
-    const created = await createClassroom({ name, description });
+  const handleCreate = async (name: string, description: string, icon?: string) => {
+    const created = await createClassroom({ name, description, icon });
     setCreateOpen(false);
     showToast({ kind: "success", title: t("landing.createSuccess", "教室建立成功") });
     navigate(`/classrooms/${created.id}`);

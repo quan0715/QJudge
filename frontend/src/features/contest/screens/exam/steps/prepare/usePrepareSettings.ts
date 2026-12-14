@@ -182,13 +182,17 @@ export function usePrepareSettings(contest: ContestDetail | null | undefined) {
     }
   };
 
-  const changeTiming = async (minutes: number | null): Promise<string | null> => {
+  /** Switches the timing; a draft may move its window in the same write, so the two never disagree. The end given is the visible one. */
+  const changeTiming = async (minutes: number | null, window?: { startTime: string; endTime: string }): Promise<string | null> => {
     if (!contest?.permissions?.canChangeTiming || busy) return t("individual.timingLocked");
     setBusy(true);
     setError("");
     try {
       await flush();
-      const saved = await writeSchedule({ individualDurationMinutes: minutes });
+      const saved = await writeSchedule({
+        individualDurationMinutes: minutes,
+        ...(window && { startTime: window.startTime, endTime: minutes ? shiftMinutes(window.endTime, minutes) : window.endTime }),
+      });
       const endTime = minutes ? shiftMinutes(saved.endTime, -minutes) : saved.endTime;
       patchDraft({ startTime: saved.startTime, endTime, individualDurationMinutes: minutes ?? undefined });
       setStartInput(toLocalDateTimeInput(saved.startTime));

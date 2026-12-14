@@ -1,4 +1,35 @@
-.form {
-  display: grid;
-  gap: var(--qj-space-4);
+.avatar {
+  min-width: 0;
+  max-width: 100%;
+
+  .trigger {
+    position: relative;
+    display: flex;
+    width: 52px;
+    height: 52px;
+    padding: 0;
+
+    svg[data-teacher] { width: 52px; height: 52px; }
+
+    .edit {
+      position: absolute;
+      bottom: -3px;
+      right: -3px;
+      padding: 3px;
+      box-sizing: content-box;
+      background: var(--qj-surface);
+      color: var(--qj-text-secondary);
+    }
+
+    &:hover .edit, &[aria-expanded="true"] .edit { color: var(--qj-brand); }
+  }
+
+  [role="radiogroup"] {
+    display: flex;
+    flex-wrap: wrap;
+    margin-top: var(--qj-space-3);
+    gap: var(--qj-space-1);
+
+    input:checked + span { outline-color: var(--qj-brand); }
+  }
 }

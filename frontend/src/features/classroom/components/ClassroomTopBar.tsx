@@ -81,6 +81,7 @@ export function ClassroomMobileNav({
             triggerLabel={t("switcher.switch", "切換教室")}
             side="bottom"
             align="end"
+            onCreateStart={close}
             goTo={(path) => {
               close();
               navigate(path);

@@ -13,8 +13,9 @@ import {
 async function createClassroomAndOpen(page: import("@playwright/test").Page): Promise<void> {
   const name = `e2e-contest-class-${Date.now()}`;
   await openCreateClassroomModal(page);
-  await page.locator("#classroom-name").fill(name);
-  await page.locator("#classroom-description").fill("e2e contest create");
+  await page.getByRole("textbox", { name: /教室名稱|Classroom name/i }).fill(name);
+  await page.getByRole("button", { name: /新增說明|Add description/i }).click();
+  await page.getByRole("textbox", { name: /說明|Description/i }).fill("e2e contest create");
   const createClassroomBtn = page
     .getByTestId("create-classroom-modal")
     .getByTestId("create-classroom-submit");
@@ -48,12 +49,12 @@ test.describe("Contest create E2E", () => {
     await page.getByTestId("classroom-create-contest-btn").click();
     await expect(page.getByTestId("create-contest-modal")).toBeVisible({ timeout: 10000 });
 
-    await page.getByTestId("create-contest-sync").click();
-    await clickCreateContestModalPrimary(page);
     await page.getByTestId("create-contest-type-exam").click();
+    await clickCreateContestModalPrimary(page);
+    await clickCreateContestModalPrimary(page);
 
-    await expect(page.getByTestId("create-contest-name")).toBeVisible({ timeout: 10000 });
-    await page.getByTestId("create-contest-name").fill(`e2e-paper-${Date.now()}`);
+    await expect(page.getByRole("textbox", { name: /考試名稱|Exam name/i })).toBeVisible({ timeout: 10000 });
+    await page.getByRole("textbox", { name: /考試名稱|Exam name/i }).fill(`e2e-paper-${Date.now()}`);
 
     const postContest = page.waitForResponse(
       (res) =>
@@ -74,12 +75,13 @@ test.describe("Contest create E2E", () => {
     await page.getByTestId("classroom-create-contest-btn").click();
     await expect(page.getByTestId("create-contest-modal")).toBeVisible({ timeout: 10000 });
 
+    await page.getByTestId("create-contest-type-coding").click();
+    await clickCreateContestModalPrimary(page);
     await page.getByTestId("create-contest-sync").click();
     await clickCreateContestModalPrimary(page);
-    await page.getByTestId("create-contest-type-coding").click();
 
-    await expect(page.getByTestId("create-contest-name")).toBeVisible({ timeout: 10000 });
-    await page.getByTestId("create-contest-name").fill(`e2e-coding-${Date.now()}`);
+    await expect(page.getByRole("textbox", { name: /考試名稱|Exam name/i })).toBeVisible({ timeout: 10000 });
+    await page.getByRole("textbox", { name: /考試名稱|Exam name/i }).fill(`e2e-coding-${Date.now()}`);
 
     const postContest = page.waitForResponse(
       (res) =>
@@ -101,13 +103,15 @@ test("create an individual monitored coding exam and reopen its settings", async
   await loginViaAPI(page, "teacher");
   await createClassroomAndOpen(page);
   await page.getByTestId("classroom-create-contest-btn").click();
-  await page.getByTestId("create-contest-async").click();
+  await page.getByTestId("create-contest-type-coding").click();
   await clickCreateContestModalPrimary(page);
+  await page.getByTestId("create-contest-async").click();
   const modal = page.getByTestId("create-contest-modal");
   await expect(modal.getByTestId("create-contest-type-exam")).toHaveCount(0);
   await modal.getByRole("button", { name: "自訂" }).click();
   await modal.getByRole("spinbutton").fill("75");
-  await modal.getByTestId("create-contest-name").fill("上機複習考");
+  await clickCreateContestModalPrimary(page);
+  await modal.getByRole("textbox", { name: /考試名稱|Exam name/i }).fill("上機複習考");
   await modal.getByRole("switch").click();
   const created = page.waitForResponse(r => r.request().method() === "POST" && /classrooms\/[^/]+\/contests\/$/.test(r.url()));
   await clickCreateContestModalPrimary(page);

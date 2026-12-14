@@ -1,0 +1,31 @@
+.schedule {
+  display: grid;
+  gap: var(--qj-space-4);
+}
+
+/* What the check found, under the window: red cannot be saved as it is, amber is allowed but probably not meant. */
+.issues {
+  display: grid;
+  gap: var(--qj-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  line-height: 1.5;
+
+  li {
+    display: flex;
+    gap: var(--qj-space-2);
+    align-items: flex-start;
+    color: var(--qj-text-secondary);
+
+    svg {
+      flex: none;
+      margin-top: 2px;
+    }
+  }
+
+  [data-tone="danger"] svg { fill: var(--qj-danger); }
+  [data-tone="danger"] { color: var(--qj-danger); }
+  [data-tone="warning"] svg { fill: var(--qj-warning); }
+}

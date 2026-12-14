@@ -137,6 +137,7 @@ const tabNames = () => within(screen.getAllByRole("tablist")[0]).getAllByRole("t
 const tab = (name: string) => screen.getByRole("tab", { name });
 const panel = () => screen.getAllByRole("tabpanel")[0];
 const part = (name: string) => within(panel()).getByRole("region", { name });
+const timing = (name: string) => within(screen.getByRole("group", { name: "計時方式" })).getByRole("button", { name });
 const stage = (value: string | RegExp) => screen.getByText((_, element) =>
   element?.tagName === "P" && element.getAttribute("data-stage") !== null
   && (typeof value === "string" ? element.textContent === value : value.test(element.textContent ?? "")));
@@ -283,34 +284,47 @@ it("switches a published coding exam in both directions without altering the vis
   const permissions = { ...exam.permissions!, canChangeTiming: true };
   renderPublish({ ...exam, ...future, status: "published", contestType: "coding", permissions });
   update.mockResolvedValueOnce({ ...future, endTime: "2030-05-01T04:03:00.000Z" });
-  fireEvent.click(screen.getByRole("button", { name: "改為彈性時段" }));
+  fireEvent.click(timing("彈性時段"));
   const dialog = screen.getByRole("dialog");
   const apply = within(dialog).getByText("確認變更");
-  expect(apply).toBeDisabled();
+  expect(within(dialog).getByRole("button", { name: "3 小時" })).toHaveAttribute("aria-pressed", "true");
   fireEvent.click(within(dialog).getByRole("button", { name: "自訂" }));
   fireEvent.change(within(dialog).getByRole("spinbutton"), { target: { value: "3" } });
   fireEvent.click(apply);
   await waitFor(() => expect(update).toHaveBeenCalledWith("e", { individualDurationMinutes: 3 }));
-  expect(await screen.findByRole("region", { name: "彈性時段" })).toBeVisible();
+  await waitFor(() => expect(timing("彈性時段")).toHaveAttribute("aria-pressed", "true"));
   expect(screen.getByRole("spinbutton")).toHaveValue(3);
   expect(screen.queryByRole("switch", { name: /排行榜/ })).toBeNull();
   update.mockResolvedValueOnce(future);
-  fireEvent.click(screen.getByRole("button", { name: "改為固定時段" }));
+  fireEvent.click(timing("固定時段"));
   fireEvent.click(within(screen.getByRole("dialog")).getByText("確認變更"));
   await waitFor(() => expect(update).toHaveBeenCalledWith("e", { individualDurationMinutes: null }));
-  expect(await screen.findByRole("region", { name: "固定時段" })).toBeVisible();
+  await waitFor(() => expect(timing("固定時段")).toHaveAttribute("aria-pressed", "true"));
+});
+
+it("switches a draft's timing in place, opening it for a week and giving each student the sitting's length", async () => {
+  const permissions = { ...exam.permissions!, canChangeTiming: true };
+  renderPublish({ ...exam, ...future, contestType: "coding", permissions });
+  update.mockResolvedValueOnce({ ...future, endTime: "2030-05-01T07:00:00.000Z" });
+  fireEvent.click(timing("彈性時段"));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  await waitFor(() => expect(update).toHaveBeenCalledWith("e", {
+    individualDurationMinutes: 180, startTime: future.startTime, endTime: "2030-05-08T04:00:00.000Z",
+  }));
+  await waitFor(() => expect(timing("彈性時段")).toHaveAttribute("aria-pressed", "true"));
+  expect(part("每人作答時間")).toBeVisible();
 });
 
 it("shows the timing lock after a student starts", () => {
   renderPublish({ ...exam, contestType: "coding",
     permissions: { ...exam.permissions!, canEditContest: true, canChangeTiming: false } });
   expect(screen.getByText(/已有學生開始作答/)).toBeVisible();
-  expect(screen.queryByRole("button", { name: "改為彈性時段" })).toBeNull();
+  expect(timing("彈性時段")).toBeDisabled();
 });
 
 it("omits standings from flexible exam settings and the publication summary", () => {
   renderPublish({ ...exam, ...future, contestType: "coding", individualDurationMinutes: 3 });
-  expect(part("彈性時段")).toBeVisible();
+  expect(part("每人作答時間")).toBeVisible();
   expect(screen.queryByRole("switch", { name: /排行榜/ })).toBeNull();
   fireEvent.click(tab("發布確認"));
   expect(within(panel()).queryByText(/排行榜/)).toBeNull();
@@ -319,7 +333,7 @@ it("omits standings from flexible exam settings and the publication summary", ()
 it("edits the exam settings in place, with nothing to fold or number", () => {
   renderPublish({ ...exam, ...future });
   expect(within(panel()).getAllByRole("region").map((region) => within(region).getByRole("heading").textContent))
-    .toEqual(["名稱與說明", "固定時段", "考場"]);
+    .toEqual(["名稱與說明", "考試時間", "考場"]);
   expect(within(part("名稱與說明")).getByRole("textbox", { name: "考試名稱" })).toBeVisible();
   expect(within(part("考場")).getByRole("switch", { name: "防作弊監控" })).toBeVisible();
   expect(within(panel()).queryAllByRole("button", { expanded: true })).toHaveLength(0);
@@ -414,7 +428,7 @@ it("jumps from what the draft lacks to the tab that holds it", async () => {
   await waitFor(() => expect(getPaper).toHaveBeenCalled());
   fireEvent.click(await screen.findByRole("button", { name: "還沒設定時段" }));
   expect(tab("考試設定")).toHaveAttribute("aria-selected", "true");
-  expect(within(part("固定時段")).getByRole("button", { name: /^開始日期 選擇日期/ })).toBeVisible();
+  expect(within(part("考試時間")).getByRole("button", { name: "開始日期 未設定" })).toBeVisible();
 });
 
 it("starts a new draft from an empty paper and holds publishing", async () => {
@@ -440,7 +454,7 @@ it("reads each part on the publish check, with a way back to change it", async (
   expect(within(part("名稱與說明")).getByText("期中考")).toBeVisible();
   expect(within(part("名稱與說明")).getByText("第一到五章")).toBeVisible();
   expect(await within(part("試卷")).findByText(paperLine("2 題 · 滿分 100"))).toBeVisible();
-  expect(within(part("試卷")).getByText("紙本考試")).toBeVisible();
+  expect(within(part("試卷")).getByText("一般測驗")).toBeVisible();
   const rows = within(within(part("考場")).getByRole("list")).getAllByRole("listitem");
   expect(rows.map((row) => row.textContent)).toEqual(["防作弊監控", "要求開啟 Webcam", "要求考生按指定座位入座", "QR 簽到簽退", "允許斷線重入", "考中顯示排行榜"]);
   expect(within(rows[0]).getByRole("img", { name: "開啟" })).toBeVisible();
@@ -585,9 +599,9 @@ it("enables seating and opens its workbench from the room settings", async () =>
 
 it("retains the requested duration and revision for a retry after a network failure", async () => {
   const permissions = { ...exam.permissions!, canChangeTiming: true };
-  renderPublish({ ...exam, ...future, contestType: "coding", permissions, scheduleRevision: 7 });
+  renderPublish({ ...exam, ...future, status: "published", contestType: "coding", permissions, scheduleRevision: 7 });
   update.mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce({ ...future, scheduleRevision: 8 });
-  fireEvent.click(screen.getByRole("button", { name: "改為彈性時段" }));
+  fireEvent.click(timing("彈性時段"));
   const dialog = within(screen.getByRole("dialog"));
   fireEvent.click(dialog.getByRole("button", { name: "自訂" }));
   fireEvent.change(dialog.getByRole("spinbutton"), { target: { value: "3" } });

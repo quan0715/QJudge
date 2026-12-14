@@ -94,7 +94,7 @@ export const StudentExamsPanel: React.FC<StudentExamsPanelProps> = ({
     if (group === "ended" || group === "drafts") return { trailing: endedTrailing(contest) };
     const typeLabel =
       contest.contestType === "paper_exam"
-        ? t("exams.paper", "紙本")
+        ? t("exams.paper", "一般測驗")
         : t("exams.coding", "程式");
     const time = formatShort(group === "running" ? contest.contestEndTime : contest.contestStartTime);
     const schedule = !time

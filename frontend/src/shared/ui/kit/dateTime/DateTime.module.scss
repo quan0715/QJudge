@@ -1,0 +1,313 @@
+@use "../../../../styles/focus";
+
+.container {
+  container-type: inline-size;
+}
+
+/* Range endpoints participate in the same responsive row. */
+.line > .container,
+.line > .container > .line {
+  display: contents;
+  container-type: normal;
+  font: inherit;
+}
+
+/*
+ * The window in big figures: each endpoint keeps its day and time together and wraps as one piece.
+ * The editor and the summary share it, so the window reads the same while set and once folded.
+ */
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--qj-space-2) var(--qj-space-4);
+  align-items: last baseline;
+  margin: 0;
+  font-family: var(--qj-font-numeral);
+  font-size: 28px;
+  font-weight: 300;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--qj-text);
+  --figure-ink: var(--qj-text);
+
+  &[data-tone="danger"] {
+    color: var(--qj-danger);
+  }
+
+  &[data-tone="warning"] {
+    color: var(--qj-warning);
+  }
+
+  &[data-tone="unset"] {
+    color: var(--qj-text-muted);
+  }
+}
+
+.endpoint {
+  display: grid;
+  gap: var(--qj-space-2);
+  justify-items: start;
+}
+
+.figures {
+  display: flex;
+  gap: 0.3em;
+  align-items: baseline;
+  white-space: nowrap;
+}
+
+.caption {
+  font-family: var(--qj-font);
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--qj-text-secondary);
+}
+
+.arrow {
+  font-size: 0.6em;
+  color: var(--qj-text-muted);
+}
+
+/* A day: its figures as large as the times, the weekday a small word beside them. */
+.day {
+  display: inline-flex;
+  gap: 0.25em;
+  align-items: baseline;
+}
+
+.weekday {
+  font-family: var(--qj-font);
+  font-size: 0.6em;
+  color: var(--qj-text-secondary);
+}
+
+/* Date and time read as text; an underline shows they can be changed. */
+.dateButton,
+.timeInput {
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  border-radius: 0;
+  cursor: pointer;
+
+  &:hover,
+  &[aria-expanded="true"] {
+    border-bottom-color: var(--qj-brand);
+  }
+
+  @include focus.ring(2px);
+}
+
+.dateField,
+.combo {
+  position: relative;
+}
+
+.timeInput {
+  box-sizing: content-box;
+  width: 5ch;
+  font-variant-numeric: tabular-nums;
+
+  &[aria-expanded="true"] {
+    cursor: text;
+  }
+}
+
+/* Whichever part is being changed grows and the others step back, sliding between sizes. */
+.day,
+.combo,
+.arrow {
+  transition:
+    font-size 220ms cubic-bezier(0.2, 0, 0, 1),
+    color 220ms ease;
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+.line:has(.dateButton[aria-expanded="true"]) {
+  .combo,
+  .arrow {
+    --figure-ink: var(--qj-text-secondary);
+
+    font-size: 0.6em;
+    color: var(--qj-text-secondary);
+  }
+}
+
+.line:has(.timeInput:is([aria-expanded="true"], :focus-visible)) {
+  .day {
+    --figure-ink: var(--qj-text-secondary);
+
+    font-size: 0.6em;
+    color: var(--qj-text-secondary);
+  }
+}
+
+/*
+ * The time as figures over its field, so it can flip; while the teacher types or the list is open, the field's own text shows.
+ * The face is only drawn, so pointer and screen reader reach the field under it.
+ */
+.timeFace {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.combo:not([data-editing]) .timeInput {
+  color: transparent;
+  caret-color: var(--qj-text);
+}
+
+.combo[data-editing] .timeFace {
+  visibility: hidden;
+}
+
+/* A changed character turns like a split flap: the old one folds away, then the new one folds down, one after another. */
+.flip {
+  display: inline-flex;
+}
+
+.flipCell {
+  position: relative;
+  display: inline-block;
+
+  &[data-new] {
+    color: transparent;
+
+    &::before,
+    &::after {
+      position: absolute;
+      inset: 0;
+      color: var(--figure-ink, var(--qj-text));
+      backface-visibility: hidden;
+      animation: 420ms cubic-bezier(0.2, 0, 0, 1) calc(var(--order) * 50ms) both;
+    }
+
+    &::before {
+      content: attr(data-old);
+      transform-origin: 50% 100%;
+      animation-name: flip-away;
+    }
+
+    &::after {
+      content: attr(data-new);
+      transform-origin: 50% 0;
+      animation-name: flip-down;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &[data-new]::before { content: none; }
+    &[data-new]::after { animation: none; }
+  }
+}
+
+@keyframes flip-away {
+  from { opacity: 1; transform: perspective(240px) rotateX(0); }
+  50%, to { opacity: 0; transform: perspective(240px) rotateX(90deg); }
+}
+
+@keyframes flip-down {
+  from, 50% { opacity: 0; transform: perspective(240px) rotateX(-90deg); }
+  to { opacity: 1; transform: perspective(240px) rotateX(0); }
+}
+
+.popover,
+.options {
+  position: absolute;
+  top: calc(100% + var(--qj-space-1));
+  left: 0;
+  z-index: 10;
+  box-sizing: border-box;
+  font-family: var(--qj-font);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.4;
+  background: var(--qj-surface);
+  border: 1px solid var(--qj-border-strong);
+  border-radius: var(--qj-radius-sm);
+  box-shadow: 0 12px 32px -8px rgb(16 24 40 / 18%), 0 2px 6px rgb(16 24 40 / 6%);
+}
+
+.popover {
+  width: min(300px, 100cqi);
+  scroll-margin-block: var(--qj-space-3);
+  padding: var(--qj-space-3);
+}
+
+.options {
+  min-width: 100%;
+  max-height: 264px;
+  margin: 0;
+  padding: var(--qj-space-1) 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.option {
+  display: flex;
+  gap: var(--qj-space-4);
+  justify-content: space-between;
+  padding: var(--qj-space-2) var(--qj-space-3);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--qj-text);
+  cursor: pointer;
+
+  &:hover,
+  &[data-active] {
+    background: var(--qj-surface-hover);
+  }
+
+  &[aria-selected="true"] {
+    color: var(--qj-brand);
+  }
+}
+
+.optionHint {
+  color: var(--qj-text-muted);
+}
+
+/* Beside the start, the end's lists open leftward so they stay inside the block; on a line of its own they open right. */
+@container (min-width: 600px) {
+  [data-end] :is(.popover, .options) {
+    right: 0;
+    left: auto;
+  }
+}
+
+/*
+ * Too narrow for both ends on one line: they stack as two rows, each name beside its day and time,
+ * all on the block's left edge with the lengths under them. The names say which end is which, so the arrow goes.
+ */
+@container (max-width: 480px) {
+  .line {
+    --names: 5rem;
+
+    display: grid;
+    grid-template-columns: var(--names) auto;
+    justify-content: start;
+    align-items: baseline;
+    gap: var(--qj-space-2) var(--qj-space-4);
+
+    .endpoint { display: contents; }
+    > .arrow { display: none; }
+
+    /* The calendar opens under its day, so it takes the width right of the names; a time list opens leftward from its time. */
+    .popover { width: min(300px, 100cqi - var(--names) - var(--qj-space-4)); }
+    .options { right: 0; left: auto; }
+  }
+}
+
+@container (max-width: 360px) {
+  .line {
+    font-size: 24px;
+  }
+}
