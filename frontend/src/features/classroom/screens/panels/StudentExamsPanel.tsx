@@ -7,7 +7,7 @@ import type {
   ClassroomDetail,
   ClassroomMyResult,
 } from "@/core/entities/classroom.entity";
-import { Button, Numeral, SectionHeader, StatusIndicator } from "@/shared/ui/kit";
+import { Numeral, SectionHeader, StatusIndicator, TextLink } from "@/shared/ui/kit";
 import { StudentExamStatusLabel } from "@/features/contest/components/StudentExamStatusLabel";
 import { formatScoreCompact } from "@/shared/utils/scoreFormat";
 import type { ClassroomExamGroup } from "../../domain/classroomExamGroups";
@@ -117,10 +117,9 @@ export const StudentExamsPanel: React.FC<StudentExamsPanelProps> = ({
       meta,
       trailingInteractive: true,
       trailing: (
-        <Button kind="text" size="lg" onClick={() => onEnterExam(contest.contestId)}>
+        <TextLink icon={<ArrowRight aria-hidden="true" />} onClick={() => onEnterExam(contest.contestId)}>
           <span data-action-label="">{t("exams.enter", "進入考試")}</span>
-          <ArrowRight size={20} aria-hidden="true" />
-        </Button>
+        </TextLink>
       ),
     };
   };

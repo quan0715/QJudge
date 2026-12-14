@@ -6,7 +6,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { ArrowRight, Download } from "@carbon/icons-react";
 import type { ContestDetail } from "@/core/entities/contest.entity";
 import { useAuth } from "@/features/auth/contexts/AuthContext";
-import { Button } from "@/shared/ui/kit";
+import { Button, TextLink } from "@/shared/ui/kit";
 import MarkdownRenderer from "@/shared/ui/markdown/MarkdownRenderer";
 import styles from "./StudentExamPage.module.scss";
 import { getClassroom } from "@/infrastructure/api/repositories/classroom.repository";
@@ -78,6 +78,7 @@ export function StudentExamHome({
       label: t("studentWorkspace.page.openReport", "查看成績報告"),
       onClick: () => navigate(getClassroomContestReportPath(classroomId, contest.id)),
       Icon: ArrowRight,
+      link: true,
     };
   } else if (action.kind !== "none" && action.kind !== "handIn") {
     const [key, fallback] =
@@ -86,12 +87,13 @@ export function StudentExamHome({
           ? (["studentDashboard.attendance.checkIn", "前往簽到"] as const)
           : (["studentDashboard.attendance.checkOut", "前往簽退"] as const)
         : ENTRY[action.kind];
-    scheduleAction = { label: t(key, fallback), onClick: () => run(action), Icon: ArrowRight };
+    scheduleAction = { label: t(key, fallback), onClick: () => run(action), Icon: ArrowRight, link: true };
   } else if (!contest.individualDurationMinutes && data.participant && contest.examStatus === "submitted") {
     scheduleAction = {
       label: t("studentWorkspace.overview.downloadProof", "下載交卷證明"),
       onClick: () => setProofOpen(true),
       Icon: Download,
+      link: false,
     };
   }
 
@@ -109,12 +111,17 @@ export function StudentExamHome({
         contest={contest}
         status={status}
         participant={data.participant}
-        action={scheduleAction && (
-          <Button kind="text" onClick={scheduleAction.onClick}>
+        action={scheduleAction && (scheduleAction.link ? (
+          // Going somewhere next (answer, check in, report) reads as a link; the proof stays on this page.
+          <TextLink onClick={scheduleAction.onClick} icon={<scheduleAction.Icon aria-hidden="true" />}>
+            {scheduleAction.label}
+          </TextLink>
+        ) : (
+          <Button kind="ghost" onClick={scheduleAction.onClick}>
             {scheduleAction.label}
             <scheduleAction.Icon size={16} aria-hidden="true" />
           </Button>
-        )}
+        ))}
         preparing={!!rehearsal || (status === "upcoming" || status === "running") && !data.hasAnswerRecord}
       />
       {announcements.length > 0 && (

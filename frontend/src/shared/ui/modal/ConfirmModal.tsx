@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Modal } from "@carbon/react";
+import { ConfirmDialog } from "@/shared/ui/kit";
 
 export interface ConfirmModalProps {
   open: boolean;
@@ -12,11 +12,7 @@ export interface ConfirmModalProps {
   onCancel: () => void;
 }
 
-/**
- * 通用確認對話框（Gate 1 / shared-ui）
- * - 僅處理 UI，不綁定資料
- * - 文案可由呼叫端注入 i18n 字串
- */
+/** A yes / no question for `useConfirmModal` callers, drawn by the kit `ConfirmDialog` so every confirmation looks alike. */
 export const ConfirmModal = ({
   open,
   title,
@@ -27,18 +23,17 @@ export const ConfirmModal = ({
   onConfirm,
   onCancel,
 }: ConfirmModalProps) => (
-  <Modal
+  <ConfirmDialog
     open={open}
-    data-testid="confirm-modal"
-    modalHeading={title}
-    primaryButtonText={confirmLabel}
-    secondaryButtonText={cancelLabel}
+    testId="confirm-modal"
+    title={title}
+    body={body}
+    confirmLabel={confirmLabel}
+    cancelLabel={cancelLabel}
     danger={danger}
-    onRequestSubmit={onConfirm}
-    onRequestClose={onCancel}
-  >
-    {body}
-  </Modal>
+    onConfirm={onConfirm}
+    onCancel={onCancel}
+  />
 );
 
 export default ConfirmModal;

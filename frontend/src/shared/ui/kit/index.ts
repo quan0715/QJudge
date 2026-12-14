@@ -27,6 +27,7 @@ export { useAppShellSecondaryDocked } from "./AppShellSecondaryContext";
 export { useAppShellDrawer } from "./AppShellDrawerContext";
 export { useAppShellSidebar } from "./AppShellSidebarContext";
 export { ListRow } from "./ListRow";
+export { TextLink, type TextLinkProps } from "./TextLink";
 export { Disclosure } from "./Disclosure";
 export { SplitView } from "./SplitView";
 export { PageHeader } from "./KitPageHeader";
