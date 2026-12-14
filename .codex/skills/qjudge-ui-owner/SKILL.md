@@ -1,6 +1,6 @@
 ---
 name: qjudge-ui-owner
-description: Use when implementing or reviewing QJudge frontend UI — the Edu kit (`shared/ui/kit`, `--qj-*` / `--ex-*` tokens), remaining Carbon React screens, styling, layout, overflow, mobile actions, Storybook, or accessibility.
+description: Use when implementing or reviewing QJudge frontend UI — the Edu kit (`shared/ui/kit`, `--qj-*` tokens), remaining Carbon React screens, styling, layout, overflow, mobile actions, Storybook, or accessibility.
 ---
 
 # QJudge UI Owner
@@ -14,7 +14,7 @@ description: Use when implementing or reviewing QJudge frontend UI — the Edu k
 | 畫面 | 元件層 | Tokens |
 | --- | --- | --- |
 | Edu 老師端：教室、考試工作區（`features/classroom`、`features/contest/screens/exam`）與遷移後的畫面 | `@/shared/ui/kit`（自建元件，需要時以 Radix 打底） | `--qj-*`（`shared/ui/kit/tokens.scss`） |
-| 學生作答端（`ExamShell`） | 作答殼層與 kit | `--ex-*`（`shared/layout/ExamShell.module.scss`） |
+| 學生作答端（`StudentExamWorkspace`） | 作答殼層與 kit | `--qj-*`（`shared/ui/kit/tokens.scss`） |
 | 其他尚未遷移的畫面（auth、admin、chatbot、problems、多數 `shared/`） | Carbon React | Carbon tokens（`--cds-*`、`@carbon/layout`、`@carbon/type`） |
 
 - Carbon 正在逐步移除。新的 Edu 畫面先用 kit；kit 沒有的元件才用 Carbon，並放在已套用 `qj-carbon-remap` 的範圍內（例如 `AppShell`），讓它吃 QJ 色票。

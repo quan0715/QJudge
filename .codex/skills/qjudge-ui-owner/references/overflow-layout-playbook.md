@@ -15,7 +15,7 @@ Don't hide overflow indiscriminately: it clips menus, focus rings and content. L
 ## Shells in use
 
 - Edu teacher screens: kit `AppShell` (`100dvh`, `overflow: hidden` on the frame, the content viewport scrolls; on mobile the drawer slides the viewport aside).
-- Student answering: `shared/layout/ExamShell`.
+- Student answering: `features/contest/components/workspace/StudentExamWorkspace`.
 - System admin and AI workspace: `shared/layout/AdminShellLayout` (Pattern A below).
 
 ## Pattern A: Full-bleed Admin Shell（避免 page + panel 雙捲動）

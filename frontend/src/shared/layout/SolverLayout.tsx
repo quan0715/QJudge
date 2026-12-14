@@ -278,8 +278,8 @@ export const SolverLayout: React.FC<SolverLayoutProps> = ({
           className="solver-layout__editor"
           style={{
             height: !hasResultPanel ? "100%" : resultCollapsed
-              ? `calc(100% - ${COLLAPSED_SIZE_PX}px - var(--solver-collapsed-gap, 0px))`
-              : `calc(${editorHeightPercent}% - var(--solver-gutter, 1px) / 2)`, // Share the resize gutter between both panes
+              ? `calc(100% - ${COLLAPSED_SIZE_PX}px)`
+              : `calc(${editorHeightPercent}% - 0.5px)`, // Share the resize gutter between both panes
             flex: "none",
           }}
         >
@@ -302,7 +302,7 @@ export const SolverLayout: React.FC<SolverLayoutProps> = ({
           style={{
             height: resultCollapsed
               ? `${COLLAPSED_SIZE_PX}px`
-              : `calc(${100 - editorHeightPercent}% - var(--solver-gutter, 1px) / 2)`,
+              : `calc(${100 - editorHeightPercent}% - 0.5px)`,
             flex: "none",
           }}
         >

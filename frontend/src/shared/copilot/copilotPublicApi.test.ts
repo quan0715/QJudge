@@ -13,7 +13,6 @@ describe("Copilot public API", () => {
       "useCopilotModels",
       "useCopilotScroll",
       "useCopilotSessionLocation",
-      "CopilotWorkspaceShell",
       "CopilotFullPageShell",
       "CopilotEmbedShell",
     ]) {

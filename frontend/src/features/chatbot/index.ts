@@ -3,4 +3,4 @@ export {
   QJudgeCopilotBoundary,
   QJudgeCopilotProvider,
 } from "./contexts/QJudgeCopilotProvider";
-export { CopilotEmbedShell, CopilotFullPageShell, CopilotWorkspaceShell } from "@copilot";
+export { CopilotEmbedShell, CopilotFullPageShell } from "@copilot";

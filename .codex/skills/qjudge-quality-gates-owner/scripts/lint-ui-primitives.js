@@ -88,13 +88,10 @@ const RULES = [
 /** Files that predate the rule. Each entry says why it is still here. */
 const ALLOWLIST = {
   "status-attribute": [
-    // Student runtime: styled with the --ex-* answering palette, not the kit tokens.
-    "features/app/components/SideMenuContestRuntimeSection.tsx",
+    // Student precheck status before entering the workspace.
     "features/contest/screens/precheck/ExamPrecheckScreen.tsx",
   ],
   "status-component": [
-    // Student answering workspace (--ex-* palette).
-    "features/contest/components/layout/ExamWorkspacePanels.tsx",
     // Judge verdicts (AC/WA/TLE…) have their own source of truth in core/config/status.config.
     "shared/ui/tag/SubmissionStatusBadge.tsx",
   ],

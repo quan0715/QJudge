@@ -17,7 +17,7 @@ QJudge 維護中的技能位於 `.codex/skills/`；`.claude/skills` 是指向它
 - dev Compose、CI 測試環境、`deploy/qjudge`、migrate 與服務診斷：`qjudge-env-compose-owner`
 - branch、commit、PR 與 dev-to-main release：`qjudge-github-workflow-owner`
 - architecture、exports、UI primitives 與 Carbon gates：`qjudge-quality-gates-owner`
-- UI 元件（Edu 用 `shared/ui/kit` 與 `--qj-*`／`--ex-*` tokens，尚未遷移的畫面用 Carbon）、版面與 overflow、手機版動作、視覺克制與文案精簡規範（`references/ui-visual-restraint.md`）、Storybook 與 accessibility：`qjudge-ui-owner`
+- UI 元件（Edu 用 `shared/ui/kit` 與 `--qj-*` tokens，尚未遷移的畫面用 Carbon）、版面與 overflow、手機版動作、視覺克制與文案精簡規範（`references/ui-visual-restraint.md`）、Storybook 與 accessibility：`qjudge-ui-owner`
 - 尚未遷移畫面的 Carbon API、icons 與 Charts 查詢：`carbon-builder`
 - UI 品味 review（色彩、字級層級、圓角、貼邊工具列、格狀間距），各自出 report：`qjudge-ui-taste-review`
 - UX 設計核心概念 review（單一頂列、考試生命週期、不放提醒文字、頁首），各自出 report：`qjudge-ux-core-review`

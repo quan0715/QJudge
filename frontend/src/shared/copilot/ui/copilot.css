@@ -8,7 +8,6 @@
   --copilot-space-3: 1rem;
   --copilot-radius-1: 0.5rem;
   --copilot-font-family: system-ui, sans-serif;
-  --copilot-panel-width: 24rem;
   --copilot-composer-max-height: 12rem;
   box-sizing: border-box;
   width: 100%;
@@ -113,38 +112,6 @@
 
 .copilot-conversation {
   flex: 1;
-}
-
-.copilot-workspace {
-  position: relative;
-  display: flex;
-  min-width: 0;
-  min-height: 0;
-}
-
-.copilot-workspace[data-side="left"] {
-  flex-direction: row-reverse;
-}
-
-.copilot-workspace-main {
-  flex: 1;
-  min-width: 0;
-  min-height: 0;
-  overflow: hidden;
-}
-
-.copilot-workspace-panel {
-  width: min(var(--copilot-panel-width), 100%);
-  max-width: 100%;
-  min-width: 0;
-  min-height: 0;
-  overflow: hidden;
-}
-
-.copilot-workspace-toggle {
-  position: absolute;
-  inset-block-end: var(--copilot-space-3);
-  inset-inline-end: var(--copilot-space-3);
 }
 
 .copilot-full-page {
