@@ -1,5 +1,6 @@
 import { useState, useRef } from "react";
 import {
+  AvatarPortrait,
   avatarCharacters,
   Button,
   TextInput,
@@ -20,7 +21,7 @@ import { notifyAuthSessionChanged } from "@/infrastructure/api/http.client";
 import { SUPPORTED_LANGUAGES, type SupportedLanguage } from "@/i18n/languages";
 import type { ThemePreference } from "@/core/entities/auth.entity";
 
-const first = ["sprout", "lunar", "dog", "whale", "pudding"];
+const first: (typeof avatarCharacters)[number][] = ["sprout", "lunar", "dog", "whale", "pudding"];
 const portraits = [
   ...first,
   ...avatarCharacters.filter((key) => !first.includes(key)),
@@ -107,7 +108,7 @@ function PortraitPicker({
                 onChange(value === path ? null : path);
               }}
             >
-              <img width="48" height="48" src={path} alt="" />
+              <AvatarPortrait character={key} />
             </button>
           );
         })}

@@ -1,38 +1,44 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import { avatarCharacters } from "@popcornt/ui";
 import { expect, it } from "vitest";
 import { Avatar } from "./Avatar";
 
-it("prefers the actual avatar, uses an identicon on image errors, and recovers on a new URL", () => {
-  const view = render(<Avatar identity={12} name="Student" url="/first.png" />);
-  expect(screen.getByRole("img", {name:"Student"})).toHaveAttribute("src", "/first.png");
-  fireEvent.error(screen.getByRole("img"));
-  expect(screen.getByRole("img", {name:"Student"}).tagName).toBe("svg");
-  view.rerender(<Avatar identity={12} name="Student" url="/second.png" />);
-  expect(screen.getByRole("img")).toHaveAttribute("src", "/second.png");
-  view.rerender(<Avatar identity={12} name="Student" url="" />);
-  expect(screen.getByRole("img", {name:"Student"}).tagName).toBe("svg");
-});
+const image = () => screen.getByRole("img", { name: "Student" });
 
-it("keeps a user's identicon stable across renames and distinguishes users with the same initial", () => {
-  const view = render(<Avatar identity={12} name="Student" />);
-  const drawing = () => screen.getByRole("img").innerHTML;
-  const original = drawing();
-  view.rerender(<Avatar identity={12} name="Renamed student" />);
-  expect(drawing()).toBe(original);
-  expect(screen.getByRole("img", {name:"Renamed student"})).toBeInTheDocument();
-  view.rerender(<Avatar identity={13} name="Student" />);
-  expect(drawing()).not.toBe(original);
-  view.rerender(<Avatar identity="12" name="Student" />);
-  expect(drawing()).toBe(original);
-});
-
-it("draws a nonempty symmetric identicon even without an avatar, name or identity", () => {
-  render(<Avatar />);
-  const avatar = screen.getByRole("img", {name:"avatar"});
-  const cells = Array.from(avatar.querySelectorAll("rect"));
-  expect(cells.length).toBeGreaterThan(0);
-  for (const cell of cells) {
-    const mirroredX = 32 - Number(cell.getAttribute("x")) - Number(cell.getAttribute("width"));
-    expect(cells.some(other => Number(other.getAttribute("x")) === mirroredX && other.getAttribute("y") === cell.getAttribute("y"))).toBe(true);
+it("renders all saved local presets from UI, including absolute URLs", () => {
+  const view = render(<Avatar name="Student" />);
+  for (const key of avatarCharacters) {
+    for (const origin of ["", window.location.origin]) {
+      view.rerender(<Avatar name="Student" url={origin + "/avatars/" + key + ".svg?v=1"} />);
+      expect(image().querySelector("svg")).toHaveAttribute("data-character", key);
+    }
   }
+});
+
+it("keeps remote and uploaded pictures, falls back on failure and recovers", () => {
+  const url = "https://example.org/avatars/dog.svg";
+  const view = render(<Avatar name="Student" identity={12} url={url} />);
+  const photo = image().querySelector("img")!;
+  expect(photo).toHaveAttribute("src", url);
+  fireEvent.error(photo);
+  expect(image().querySelector("svg")).toBeInTheDocument();
+  view.rerender(<Avatar name="Student" url="/uploads/photo.jpg" />);
+  expect(image().querySelector("img")).toHaveAttribute("src", "/uploads/photo.jpg");
+});
+
+it("keeps a stable shared portrait across renames", () => {
+  const view = render(<Avatar identity={12} name="Student" />);
+  const key = image().querySelector("svg")?.getAttribute("data-character");
+  expect(avatarCharacters).toContain(key);
+  view.rerender(<Avatar identity="12" name="Renamed" />);
+  expect(screen.getByRole("img", { name: "Renamed" }).querySelector("svg"))
+    .toHaveAttribute("data-character", key);
+});
+
+it("keeps every previously persisted avatar key available across UI upgrades", () => {
+  const savedKeys = [
+    "airmail", "bloom", "cloud", "comet", "croc", "dog", "drizzle", "lunar",
+    "orbit", "pear", "pudding", "rhino", "sprout", "summit", "whale",
+  ];
+  expect(avatarCharacters).toEqual(expect.arrayContaining(savedKeys));
 });
