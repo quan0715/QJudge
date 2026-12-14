@@ -11285,8 +11285,6 @@ components:
       required:
       - email
       - password
-      - password_confirm
-      - username
     Role6b2Enum:
       enum:
       - student

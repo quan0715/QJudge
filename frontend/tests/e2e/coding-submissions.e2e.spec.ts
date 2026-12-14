@@ -67,6 +67,7 @@ test("coding exam: sample run, custom input run, and formal submission use the r
     const page = await test.step("Student logs in and starts the coding exam", async () => {
       await classroomPage.goto("/login");
       await classroomPage.getByTestId("auth-login-email").fill(TEST_USERS.student.email);
+      await classroomPage.getByTestId("auth-login-submit").click();
       await classroomPage.getByTestId("auth-login-password").fill(TEST_USERS.student.password);
       await classroomPage.getByTestId("auth-login-submit").click();
       await expect(classroomPage).not.toHaveURL(/\/login/);

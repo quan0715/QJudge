@@ -12,28 +12,27 @@ export async function fillAndSubmitLoginForm(
 ): Promise<void> {
   const user = TEST_USERS[role];
   await page.getByTestId("auth-login-email").fill(user.email);
+  await page.getByTestId("auth-login-submit").click();
   await page.getByTestId("auth-login-password").fill(user.password);
   await page.getByTestId("auth-login-submit").click();
 }
 
 export async function registerFreshAccount(
   page: Page,
-): Promise<{ email: string; password: string; username: string }> {
+): Promise<{ email: string; password: string }> {
   const randomBytes = new Uint8Array(4);
   crypto.getRandomValues(randomBytes);
   const hex = Array.from(randomBytes, (b) => b.toString(16).padStart(2, "0")).join("");
   const suffix = `${Date.now()}-${hex}`;
   const email = `e2e-test-${suffix}@example.com`;
-  const username = `e2e_${suffix}`;
   const password = "TestPass123!";
 
-  await page.getByTestId("auth-register-username").fill(username);
   await page.getByTestId("auth-register-email").fill(email);
+  await page.getByTestId("auth-register-submit").click();
   await page.getByTestId("auth-register-password").fill(password);
-  await page.getByTestId("auth-register-password-confirm").fill(password);
   await page.getByTestId("auth-register-submit").click();
 
-  return { email, password, username };
+  return { email, password };
 }
 
 export async function getSessionStorageItem(

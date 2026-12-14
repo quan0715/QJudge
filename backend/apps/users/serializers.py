@@ -2,6 +2,7 @@
 Serializers for user authentication and profile management.
 """
 from urllib.parse import urlparse
+from uuid import uuid4
 
 from rest_framework import serializers
 from drf_spectacular.utils import extend_schema_serializer
@@ -91,7 +92,7 @@ class RegisterSerializer(serializers.Serializer):
     """Serializer for password credential registration."""
     username = serializers.CharField(
         max_length=150,
-        required=True,
+        required=False,
     )
     email = serializers.EmailField(required=True)
     password = serializers.CharField(
@@ -101,7 +102,7 @@ class RegisterSerializer(serializers.Serializer):
     )
     password_confirm = serializers.CharField(
         write_only=True,
-        required=True,
+        required=False,
         style={'input_type': 'password'}
     )
     # Role field removed - all new users are automatically students
@@ -115,13 +116,13 @@ class RegisterSerializer(serializers.Serializer):
     
     def validate_email(self, value):
         """Validate email is unique."""
-        if User.objects.filter(email=value).exists():
+        if User.objects.filter(email=value).exists() or User.objects.filter(username=value).exists():
             raise serializers.ValidationError('此 Email 已被註冊')
         return value
     
     def validate(self, attrs):
         """Validate passwords match."""
-        if attrs['password'] != attrs['password_confirm']:
+        if 'password_confirm' in attrs and attrs['password'] != attrs['password_confirm']:
             raise serializers.ValidationError({
                 'password_confirm': '密碼不一致'
             })
@@ -138,7 +139,9 @@ class RegisterSerializer(serializers.Serializer):
     
     def create(self, validated_data):
         """Create user with student role by default."""
-        validated_data.pop('password_confirm')
+        validated_data.pop('password_confirm', None)
+        if 'username' not in validated_data:
+            validated_data['username'] = f'u_{uuid4().hex}'
         password = validated_data.pop('password')
         
         user = User.objects.create_user(
