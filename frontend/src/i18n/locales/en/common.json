@@ -70,20 +70,11 @@
       "denied": "This account cannot accept the invitation."
     },
     "callback": {
+      "cancelled": "Authorization was cancelled. Return to sign in and choose a sign-in method.",
       "errorTitle": "Login Failed",
       "failed": "Login failed, please try again",
       "loading": "Verifying identity",
-      "loadingSubtitle": "Preparing your personalized coding stage",
-      "loadingTitle": "Welcome to the Online Judge",
-      "noCode": "No authorization code received",
-      "steps": {
-        "assembling": "Assembling workspace...",
-        "igniting": "Igniting engines...",
-        "preparing": "Preparing your adventure...",
-        "ready": "All systems ready!",
-        "stats": "Syncing your battle stats...",
-        "verifying": "Verifying your identity..."
-      }
+      "noCode": "No authorization code received"
     },
     "campusSso": {
       "backToLogin": "Back to login",

@@ -2,7 +2,7 @@
  * E2E Tests for Authentication
  *
  * Tests login, registration, logout, and unauthorized access protection.
- * Locators: data-testid (+ Carbon nested input fill via fillAuthFormInput).
+ * Locators: data-testid.
  * Note: NYCU SSO is not tested here as it requires external OAuth flow.
  */
 
@@ -21,6 +21,16 @@ test.describe("Authentication E2E Tests", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await clearAuth(page);
+  });
+
+  test("cancelled OAuth returns to sign-in through the account shell", async ({ page }) => {
+    await page.goto("/auth/google/callback?error=access_denied");
+    const shell = page.locator('[data-auth-screen="callback"] .edu-auth');
+    await expect(shell.getByRole("alert")).toHaveText(/取消授權|cancelled/i);
+    const back = shell.locator('a[href="/login"]');
+    await expect(back).toHaveCount(1);
+    await back.click();
+    await expect(page).toHaveURL(/\/login$/);
   });
 
   test.describe("Registration", () => {

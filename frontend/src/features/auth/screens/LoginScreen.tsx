@@ -133,7 +133,7 @@ const LoginPage = () => {
                     onClick={() => navigate(buildAuthLink("/login/campus-sso"))}
                     disabled={loading || oauthLoadingProvider !== null}
                     icon={
-                      <Education size={20} className="auth-oauth-btn__icon" />
+                      <Education size={20} className="edu-provider-icon" />
                     }
                   />
                 )}

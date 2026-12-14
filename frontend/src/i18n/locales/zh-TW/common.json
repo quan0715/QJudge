@@ -70,20 +70,11 @@
       "denied": "目前的帳號無法接受這份邀請。"
     },
     "callback": {
+      "cancelled": "你已取消授權，可以返回登入頁重新選擇登入方式。",
       "errorTitle": "登入失敗",
       "failed": "登入失敗",
       "loading": "驗證身份",
-      "loadingSubtitle": "準備專屬舞台",
-      "loadingTitle": "歡迎來到 QJudge",
-      "noCode": "未收到授權碼",
-      "steps": {
-        "assembling": "正在組裝工作區...",
-        "igniting": "引擎點火中，準備出發！",
-        "preparing": "準備開啟程式冒險...",
-        "ready": "一切準備就緒！",
-        "stats": "正在同步您的戰績...",
-        "verifying": "確認是本人無誤（你看起來很棒！）"
-      }
+      "noCode": "未收到授權碼"
     },
     "campusSso": {
       "backToLogin": "返回登入",

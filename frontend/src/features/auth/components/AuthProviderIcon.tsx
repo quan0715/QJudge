@@ -19,7 +19,7 @@ export const AuthProviderIcon = ({
       <img
         src={provider.logo_url}
         alt=""
-        className="auth-oauth-btn__icon"
+        className="edu-provider-icon"
         width={20}
         height={20}
       />
@@ -37,7 +37,7 @@ export const AuthProviderIcon = ({
     return (
       <LogoGithub
         size={20}
-        className="auth-oauth-btn__icon"
+        className="edu-provider-icon"
         aria-hidden="true"
       />
     );
@@ -45,7 +45,7 @@ export const AuthProviderIcon = ({
 
   return (
     <span
-      className="auth-oauth-btn__icon auth-oauth-btn__icon--fallback"
+      className="edu-provider-icon"
       aria-hidden="true"
     >
       {getProviderInitial(provider)}

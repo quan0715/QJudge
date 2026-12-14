@@ -29,13 +29,13 @@ const ProviderLogo = ({
       <img
         src={provider.logo_url}
         alt={alt}
-        className="auth-school-list-item__logo"
+        className="edu-school-list-item__logo"
       />
     );
   }
 
   return (
-    <span className="auth-school-list-item__logo">
+    <span className="edu-school-list-item__logo">
       {alt.charAt(0).toUpperCase()}
     </span>
   );
@@ -100,7 +100,7 @@ const CampusSsoScreen = () => {
     <>
       <div className="edu-stack">
         <PendingActionBanner />
-        <div className="auth-school-list">
+        <div className="edu-school-list">
           {campusProviders.map((provider) => {
             const displayName = getProviderDisplayName(t, provider);
             const description = getProviderDescription(t, provider);
@@ -110,21 +110,20 @@ const CampusSsoScreen = () => {
               <button
                 key={provider.key}
                 type="button"
-                className="auth-school-list-item"
+                className="edu-school-list-item"
                 aria-pressed={isSelected}
-                data-selected={isSelected ? "true" : undefined}
                 onClick={() => setSelectedProviderKey(provider.key)}
                 disabled={isAuthenticating}
               >
-                <div className="auth-school-list-item__logo-container">
+                <div className="edu-school-list-item__logo-container">
                   <ProviderLogo provider={provider} alt={displayName} />
                 </div>
-                <div className="auth-school-list-item__content">
-                  <h3 className="auth-school-list-item__title">
+                <div className="edu-school-list-item__content">
+                  <h3 className="edu-school-list-item__title">
                     {displayName}
                   </h3>
                   {description && (
-                    <p className="auth-school-list-item__desc">{description}</p>
+                    <p className="edu-school-list-item__desc">{description}</p>
                   )}
                 </div>
               </button>
@@ -133,7 +132,7 @@ const CampusSsoScreen = () => {
         </div>
 
         {loading && (
-          <div className="auth-school-list-status">
+          <div className="edu-school-list-status">
             <Spinner
               label={t("auth.campusSso.redirecting", "正在導向校園驗證頁面...")}
             />

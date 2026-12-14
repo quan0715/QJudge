@@ -142,7 +142,7 @@ const RegisterPage = () => {
                 label={t("auth.login.schoolAuth", "學校認證")}
                 onClick={() => navigate(buildAuthLink("/register/campus-sso"))}
                 disabled={loading || providerLoading !== null}
-                icon={<Education size={20} className="auth-oauth-btn__icon" />}
+                icon={<Education size={20} className="edu-provider-icon" />}
               />
             )}
           </div>
