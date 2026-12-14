@@ -47,9 +47,6 @@ vi.mock("../components/AnnouncementSection", () => ({
 }));
 vi.mock("../components/AnnouncementModal", () => ({ AnnouncementModal: () => null }));
 vi.mock("../components/AnnouncementViewModal", () => ({ AnnouncementViewModal: () => null }));
-vi.mock("../components/ClassroomContestPreviewModal", () => ({
-  ClassroomContestPreviewModal: () => null,
-}));
 vi.mock("@/features/classroom/components/CreateContestModal", () => ({ default: () => null }));
 vi.mock("@/features/app/components/MainLayout", () => ({
   default: ({ children }: { children: React.ReactNode }) => <div data-testid="student-layout">{children}</div>,

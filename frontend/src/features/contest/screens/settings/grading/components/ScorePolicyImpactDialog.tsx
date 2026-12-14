@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { Modal, Button } from "@carbon/react";
+import { Button, Dialog, DialogAction, DialogBar, DialogBody, DialogCancel, DialogClose, DialogFooter, DialogTitle } from "@/shared/ui/kit";
 import { useTranslation } from "react-i18next";
 import { LollipopChart } from "@carbon/charts-react";
 import { ScaleTypes } from "@carbon/charts";
@@ -71,18 +71,12 @@ export default function ScorePolicyImpactDialog({
   const fmt = (n: number) => n.toFixed(2);
 
   return (
-    <Modal
-      open={open}
-      modalHeading={`${t("grading.scorePolicy.impact.heading", "調整配分政策")}：${t(`grading.scorePolicy.impact.policy.${newPolicy}`, POLICY_LABEL[newPolicy])}`}
-      primaryButtonText={t("grading.scorePolicy.impact.apply", "確認套用")}
-      secondaryButtonText={t("grading.scorePolicy.impact.cancel", "取消")}
-      onRequestSubmit={onConfirm}
-      onRequestClose={onClose}
-      onSecondarySubmit={onClose}
-      primaryButtonDisabled={submitting}
-      danger={isDanger}
-      size="md"
-    >
+    <Dialog open={open} onClose={onClose} size="lg">
+      <DialogBar>
+        <DialogTitle>{`${t("grading.scorePolicy.impact.heading", "調整配分政策")}：${t(`grading.scorePolicy.impact.policy.${newPolicy}`, POLICY_LABEL[newPolicy])}`}</DialogTitle>
+        <DialogClose label={t("grading.scorePolicy.impact.cancel", "取消")} />
+      </DialogBar>
+      <DialogBody>
       <p style={{ marginBottom: "0.5rem", color: "var(--cds-text-secondary)", fontSize: "0.875rem" }}>
         {t("grading.scorePolicy.impact.description", "以下顯示套用後全班成績分佈的預估變化，確認後才會正式儲存。")}
       </p>
@@ -133,6 +127,13 @@ export default function ScorePolicyImpactDialog({
           </div>
         </>
       )}
-    </Modal>
+      </DialogBody>
+      <DialogFooter>
+        <DialogCancel onClick={onClose}>{t("grading.scorePolicy.impact.cancel", "取消")}</DialogCancel>
+        <DialogAction kind={isDanger ? "danger" : "primary"} disabled={submitting} onClick={onConfirm}>
+          {t("grading.scorePolicy.impact.apply", "確認套用")}
+        </DialogAction>
+      </DialogFooter>
+    </Dialog>
   );
 }

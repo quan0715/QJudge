@@ -68,7 +68,6 @@ const renderPanel = (
 ) => {
   const props = {
     onEnterExam: vi.fn(),
-    onPreviewExam: vi.fn(),
     onViewAllAnnouncements: vi.fn(),
     onViewAnnouncement: vi.fn(),
     ...handlers,
@@ -93,30 +92,23 @@ describe("StudentExamsPanel", () => {
     expect(screen.queryByRole("heading", { name: "進行中" })).not.toBeInTheDocument();
   });
 
-  it("running row has 進入考試 that calls onEnterExam", () => {
+  it("running row is one target into the exam, labelled 進入考試", () => {
     const props = renderPanel(classroomWith());
     const card = rowOf("期中考 程式題");
     expect(card).toHaveAttribute("data-highlight", "true");
     expect(card).toHaveTextContent("截止");
-    const enter = within(card).getByRole("button", { name: "進入考試" });
-    expect(enter).toHaveAttribute("data-kind", "text");
-    expect(enter.querySelector("svg")).not.toBeNull();
-    fireEvent.click(enter);
-    expect(props.onEnterExam).toHaveBeenCalledWith("r1");
-    expect(props.onPreviewExam).not.toHaveBeenCalled();
-  });
-
-  it("opens the preview when clicking a running exam's title", () => {
-    const props = renderPanel(classroomWith());
+    expect(within(card).queryAllByRole("button")).toHaveLength(0);
+    const label = within(card).getByText("進入考試").closest("[data-text-link]");
+    expect(label?.querySelector("svg")).not.toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "期中考 程式題" }));
-    expect(props.onPreviewExam).toHaveBeenCalledWith(running);
+    expect(props.onEnterExam).toHaveBeenCalledWith("r1");
   });
 
   it("running row shows 已交卷 instead when myResults says submitted", () => {
     renderPanel(classroomWith(), [{ contestId: "r1", submitted: true, score: null, maxScore: null }]);
     const row = rowOf("期中考 程式題");
     expect(within(row).getByText("已交卷")).toBeInTheDocument();
-    expect(within(row).queryByRole("button", { name: "進入考試" })).not.toBeInTheDocument();
+    expect(within(row).queryByText("進入考試")).not.toBeInTheDocument();
   });
 
   it("upcoming paper exam shows 未開始 and marks 紙本", () => {
@@ -181,10 +173,10 @@ describe("StudentExamsPanel", () => {
     expect(within(row).queryByText("未參加")).not.toBeInTheDocument();
   });
 
-  it("clicking a row calls onPreviewExam", () => {
+  it("clicking an ended row opens that exam too", () => {
     const props = renderPanel(classroomWith());
     fireEvent.click(screen.getByRole("button", { name: "作業 5" }));
-    expect(props.onPreviewExam).toHaveBeenCalledWith(ended);
+    expect(props.onEnterExam).toHaveBeenCalledWith(ended.contestId);
   });
 
   it("announcements rail lists at most 4, pinned first, with 查看全部 when there are more", () => {
@@ -227,7 +219,6 @@ describe("StudentExamsPanel", () => {
         nowMs={NOW}
         hideAnnouncementsRail
         onEnterExam={vi.fn()}
-        onPreviewExam={vi.fn()}
         onViewAllAnnouncements={vi.fn()}
         onViewAnnouncement={vi.fn()}
       />,

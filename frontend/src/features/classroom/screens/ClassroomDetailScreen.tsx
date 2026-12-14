@@ -3,7 +3,6 @@ import { useTranslation } from "react-i18next";
 import { Navigate, useMatch, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Education } from "@carbon/icons-react";
 import type {
-  BoundContest,
   ClassroomAnnouncement,
   ClassroomDetail,
   ClassroomMyResult,
@@ -11,7 +10,6 @@ import type {
 import {
   getClassroomContestAdminPath,
   getClassroomContestDashboardPath,
-  getClassroomContestReportPath,
 } from "@/features/contest/domain/contestRoutePolicy";
 import { useToast } from "@/shared/contexts/ToastContext";
 import {
@@ -40,7 +38,6 @@ import {
 import { ClassroomSkeleton } from "../components/ClassroomSkeleton";
 import { AnnouncementSection } from "../components/AnnouncementSection";
 import { AnnouncementViewModal } from "../components/AnnouncementViewModal";
-import { ClassroomContestPreviewModal } from "../components/ClassroomContestPreviewModal";
 import { StudentExamsPanel } from "./panels/StudentExamsPanel";
 import { TeacherClassroomScreen } from "./TeacherClassroomScreen";
 import { MembersPanel } from "./panels/MembersPanel";
@@ -64,7 +61,6 @@ function StudentClassroomBody({
   nowMs,
   announcements,
   onEnterExam,
-  onPreviewExam,
   onViewAllAnnouncements,
   onViewAnnouncement,
 }: {
@@ -74,7 +70,6 @@ function StudentClassroomBody({
   nowMs: number;
   announcements: React.ReactNode;
   onEnterExam: (contestId: string) => void;
-  onPreviewExam: (contest: BoundContest) => void;
   onViewAllAnnouncements: () => void;
   onViewAnnouncement: (announcement: ClassroomAnnouncement) => void;
 }) {
@@ -109,7 +104,6 @@ function StudentClassroomBody({
             hideDescription
             hideAnnouncementsRail={sidebarHasCover}
             onEnterExam={onEnterExam}
-            onPreviewExam={onPreviewExam}
             onViewAllAnnouncements={onViewAllAnnouncements}
             onViewAnnouncement={onViewAnnouncement}
           />
@@ -136,9 +130,6 @@ const ClassroomDetailView = ({ classroomId }: { classroomId?: string }) => {
   const [loadFailed, setLoadFailed] = useState(false);
 
   const [createContestOpen, setCreateContestOpen] = useState(false);
-  const [previewContest, setPreviewContest] = useState<BoundContest | null>(
-    null,
-  );
   const [viewingAnnouncement, setViewingAnnouncement] =
     useState<ClassroomAnnouncement | null>(null);
   const [announcementModalOpen, setAnnouncementModalOpen] = useState(false);
@@ -388,7 +379,6 @@ const ClassroomDetailView = ({ classroomId }: { classroomId?: string }) => {
               nowMs={nowMs}
               announcements={announcements}
               onEnterExam={handleNavigateContest}
-              onPreviewExam={setPreviewContest}
               onViewAllAnnouncements={() => handlePanelChange("announcements")}
               onViewAnnouncement={setViewingAnnouncement}
             />
@@ -397,25 +387,6 @@ const ClassroomDetailView = ({ classroomId }: { classroomId?: string }) => {
       )}
       {isPrivileged && createContestOpen && <CreateContestModal open onClose={() => setCreateContestOpen(false)}
         classroomId={classroom.id} onCreated={(contestId) => void handleCreateContest(contestId)} />}
-      <ClassroomContestPreviewModal
-        contest={previewContest}
-        open={Boolean(previewContest)}
-        onClose={() => setPreviewContest(null)}
-        onEnterContest={(contestId) => {
-          setPreviewContest(null);
-          handleNavigateContest(contestId);
-        }}
-        result={previewContest ? myResults?.find((item) => item.contestId === previewContest.contestId) : undefined}
-        nowMs={nowMs}
-        onOpenReport={
-          isPrivileged || !classroom
-            ? undefined
-            : (contestId) => {
-                setPreviewContest(null);
-                navigate(getClassroomContestReportPath(classroom.id, contestId));
-              }
-        }
-      />
 
       <AnnouncementViewModal
         announcement={viewingAnnouncement}

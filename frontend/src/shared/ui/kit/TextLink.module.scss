@@ -1,0 +1,61 @@
+@mixin lit {
+  color: color-mix(in srgb, var(--qj-brand) 85%, var(--qj-text));
+  text-decoration: underline;
+  text-underline-offset: 3px;
+
+  .icon {
+    transform: translateX(2px);
+  }
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--qj-space-1);
+  min-height: 24px;
+  padding: 0 2px;
+  border: 0;
+  border-radius: var(--qj-radius-sm);
+  background: transparent;
+  color: var(--qj-brand);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    @include lit;
+  }
+
+  /* A row that hands its hover to its action, so the whole row reads as one target. */
+  :global([data-hover-scope]:hover) &:not(:disabled) {
+    @include lit;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--qj-focus);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+
+  &[data-static] {
+    cursor: inherit;
+  }
+}
+
+.icon {
+  display: inline-flex;
+  transition: transform 150ms ease;
+
+  svg {
+    width: 16px;
+    height: 16px;
+  }
+}
