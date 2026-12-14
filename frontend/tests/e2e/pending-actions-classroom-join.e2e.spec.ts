@@ -111,9 +111,8 @@ test.describe("Classroom join via pending actions", () => {
     // Should redirect to /login
     await page.waitForURL(/\/login/, { timeout: 15000 });
 
-    // PendingActionBanner should be visible
-    await expect(page.locator(".cds--inline-notification")).toBeVisible({
-      timeout: 10000,
-    });
+    const banner = page.getByRole("status").filter({ hasText: /邀請連結|Invitation Link/i });
+    await expect(banner).toBeVisible({ timeout: 10000 });
+    await expect(banner).toContainText(/請先登入或註冊|Please log in or register first/i);
   });
 });

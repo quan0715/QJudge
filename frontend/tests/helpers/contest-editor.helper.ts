@@ -106,9 +106,8 @@ export async function expectSaveToBankModalVisible(page: Page): Promise<void> {
   await expect(modal).toBeVisible({ timeout: 10000 });
 }
 
-/** Carbon Modal footer: primary action is typically the last button。DOM 上可能有多個 confirm-modal 殘留，只操作可見者。 */
-export async function submitConfirmModal(page: Page): Promise<void> {
+export async function confirmQuestionDeletion(page: Page): Promise<void> {
   const modal = page.getByTestId("confirm-modal").filter({ visible: true }).first();
   await expect(modal).toBeVisible({ timeout: 10000 });
-  await modal.locator(".cds--modal-footer button").last().click();
+  await modal.getByRole("button", { name: "刪除", exact: true }).click();
 }
