@@ -4,6 +4,17 @@ import react from '@vitejs/plugin-react'
 import http from 'http'
 import zlib from 'zlib'
 import path from 'path';
+import { readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { avatarCharacters } from '@popcornt/ui'
+
+// Profiles store absolute /avatars/<character>.svg URLs. Keep those URLs
+// available to old clients in dev and production, using the installed artwork.
+const resolveAsset = createRequire(import.meta.url).resolve
+const portraits = new Map(avatarCharacters.map(key => [
+  '/avatars/' + key + '.svg',
+  readFileSync(resolveAsset('@popcornt/ui/avatars/' + key + '.svg')),
+] as const))
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
@@ -43,6 +54,22 @@ export default defineConfig(({ mode }) => {
   } : {}
   return {
     plugins: [
+      {
+        name: 'edu-avatar-urls',
+        generateBundle() {
+          for (const [url, source] of portraits) {
+            this.emitFile({ type: 'asset', fileName: url.slice(1), source })
+          }
+        },
+        configureServer(server) {
+          server.middlewares.use((req, res, next) => {
+            const image = portraits.get((req.url ?? '').split('?')[0])
+            if (!image || (req.method !== 'GET' && req.method !== 'HEAD')) return next()
+            res.setHeader('Content-Type', 'image/svg+xml')
+            res.end(image)
+          })
+        },
+      },
       mimiDocs({ contentDir: path.resolve(__dirname, "public/docs") }),
       react(),
       {
