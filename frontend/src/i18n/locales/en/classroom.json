@@ -1,12 +1,6 @@
 {
   "activitySchedule": {
     "announcementLabel": "Announcement",
-    "previewDescription": "Description",
-    "previewDescriptionEmpty": "This exam does not have additional details yet.",
-    "previewEndTime": "End time",
-    "previewEnter": "Open exam",
-    "previewParticipants": "Participants",
-    "previewStartTime": "Start time",
     "previewTypeExam": "Exam"
   },
   "addMembers": "Add Members",
@@ -169,8 +163,6 @@
   "updatedAt": "Last Updated",
   "exams": {
     "individual": "{{minutes}} minutes · Deadline {{time}}",
-    "individualType": "Coding exam · Flexible schedule · {{minutes}} minutes",
-    "cutoff": "Deadline",
     "running": "In progress",
     "upcoming": "Upcoming",
     "drafts": "Drafts",
@@ -192,8 +184,7 @@
     "published": "Published",
     "draft": "Draft",
     "unpublished": "Not published",
-    "submittedProgress": "{{submitted}} / {{total}} submitted",
-    "openReport": "View report"
+    "submittedProgress": "{{submitted}} / {{total}} submitted"
   },
   "classroomPage": {
     "tabs": {

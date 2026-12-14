@@ -23,8 +23,8 @@ interface StudentExamsPanelProps {
   nowMs: number;
   hideDescription?: boolean;
   hideAnnouncementsRail?: boolean;
+  /** Opens the exam's page; every row is the way in, whatever state the exam is in. */
   onEnterExam: (contestId: string) => void;
-  onPreviewExam: (contest: BoundContest) => void;
   onViewAllAnnouncements: () => void;
   onViewAnnouncement: (announcement: ClassroomAnnouncement) => void;
 }
@@ -36,7 +36,6 @@ export const StudentExamsPanel: React.FC<StudentExamsPanelProps> = ({
   hideDescription = false,
   hideAnnouncementsRail = false,
   onEnterExam,
-  onPreviewExam,
   onViewAllAnnouncements,
   onViewAnnouncement,
 }) => {
@@ -115,9 +114,9 @@ export const StudentExamsPanel: React.FC<StudentExamsPanelProps> = ({
     }
     return {
       meta,
-      trailingInteractive: true,
+      hideChevron: true,
       trailing: (
-        <TextLink icon={<ArrowRight aria-hidden="true" />} onClick={() => onEnterExam(contest.contestId)}>
+        <TextLink as="span" icon={<ArrowRight aria-hidden="true" />}>
           <span data-action-label="">{t("exams.enter", "進入考試")}</span>
         </TextLink>
       ),
@@ -142,7 +141,7 @@ export const StudentExamsPanel: React.FC<StudentExamsPanelProps> = ({
           sections={sections}
           emptyLabel={t("exams.empty", "尚無考試")}
           describe={describe}
-          onOpen={onPreviewExam}
+          onOpen={(contest) => onEnterExam(contest.contestId)}
         />
       </div>
       {!hideAnnouncementsRail && (
