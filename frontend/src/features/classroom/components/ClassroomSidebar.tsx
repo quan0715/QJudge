@@ -141,7 +141,6 @@ export function ClassroomSidebar({
           <div className={styles.coverTop}>
             <EntityMark
               name={classroom.name}
-              identity={classroom.id}
               icon={classroom.icon}
               size="md"
               teacher={isPrivileged}

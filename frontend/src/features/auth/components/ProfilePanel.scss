@@ -1,114 +1,39 @@
-@use "../../../styles/arrange";
-@use "@carbon/react/scss/spacing" as *;
-@use "@carbon/react/scss/type" as *;
-@use "@carbon/react/scss/colors" as *;
-@use "@carbon/react/scss/theme" as *;
-
 .profile-panel {
-  // Identity: avatar + display name side by side
-  &__identity {
-    display: flex;
-    align-items: flex-start;
-    gap: $spacing-05;
-    margin-bottom: $spacing-06;
-
-    // Shrink avatar trigger
-    :global(.image-edit-dialog__trigger) {
-      width: 56px;
-      height: 56px;
-      min-width: 56px;
-      font-size: 0.625rem;
-
-      img {
-        width: 56px;
-        height: 56px;
-      }
-
-      svg {
-        width: 16px;
-        height: 16px;
-      }
-    }
-  }
-
-  &__identity-fields {
-    flex: 1;
-    min-width: 0;
-    max-width: 320px;
-    align-self: center;
-  }
-
-  // Account fields (row table)
-  &__account-fields {
-    margin-bottom: $spacing-04;
-  }
-
-  // Device table header
-  &__device-table-head {
-    display: grid;
-    grid-template-columns: 2fr 1.5fr 1fr;
-    padding: $spacing-03 0;
-    border-bottom: 1px solid $border-strong-01;
-    @include type-style("label-01");
-    color: $text-secondary;
-  }
-
-  // Device list
-  &__device-list {
-    display: flex;
-    flex-direction: column;
-  }
-
+  &__device-table-head,
   &__device-row {
     display: grid;
-    grid-template-columns: 2fr 1.5fr 1fr;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1.5fr) minmax(0, 1fr);
     align-items: center;
-    padding: $spacing-04 0;
-    border-bottom: 1px solid $border-subtle-02;
-
-    &:last-child {
-      border-bottom: none;
-    }
+    gap: var(--pt-space-3);
+    padding-block: var(--pt-space-3);
+    overflow-wrap: anywhere;
+    border-bottom: 1px solid var(--pt-border);
   }
 
-  &__device-col {
-    @include type-style("body-compact-01");
+  &__device-table-head,
+  &__device-current,
+  &__device-col--ip { font-size: var(--pt-text-small); }
 
-    &--name {
-      @include arrange.row($spacing-03);
-    }
+  &__device-table-head,
+  &__device-icon,
+  &__device-col--time,
+  &__device-col--ip,
+  &__empty { color: var(--pt-text-secondary); }
 
-    &--time {
-      color: $text-secondary;
-    }
-
-    &--ip {
-      font-family: monospace;
-      font-size: 0.8125rem;
-      color: $text-secondary;
-    }
+  &__device-row:last-child { border: 0; }
+  &__device-icon { flex: none; }
+  &__device-col--ip { font-family: var(--pt-font-mono); }
+  &__device-col--name {
+    display: flex;
+    align-items: center;
+    gap: var(--pt-space-2);
   }
+  &__device-name { display: block; font-weight: 500; }
+  &__device-current { display: block; color: var(--pt-brand); }
 
-  &__device-icon {
-    color: $icon-secondary;
-    flex-shrink: 0;
-  }
-
-  &__device-name {
-    @include type-style("body-compact-01");
-    font-weight: 500;
-    display: block;
-  }
-
-  &__device-current {
-    @include type-style("helper-text-01");
-    color: $link-primary;
-    display: block;
-  }
-
-  &__empty {
-    @include type-style("body-compact-01");
-    color: $text-helper;
-    margin: 0;
+  @media (max-width: 672px) {
+    &__device-table-head { display: none; }
+    &__device-row { grid-template-columns: 1fr auto; gap: var(--pt-space-1); }
+    &__device-col--ip { grid-column: 1 / -1; }
   }
 }

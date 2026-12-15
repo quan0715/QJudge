@@ -2,6 +2,10 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { CreateClassroomModal } from "./CreateClassroomModal";
 
+vi.mock("@/shared/ui/theme/ThemeContext", () => ({
+  useTheme: () => ({ theme: "white" }),
+}));
+
 vi.mock("@/shared/contexts/ToastContext", () => ({
   useToast: () => ({ showToast: vi.fn() }),
 }));

@@ -178,7 +178,7 @@ export function ClassroomSwitcherDrawerSection({
       {items.map((item) => (
         <MobileNavItem
           key={item.id}
-          leading={<EntityMark name={item.name} identity={item.id} icon={item.icon} size="sm" teacher={teacher} />}
+          leading={<EntityMark name={item.name} icon={item.icon} size="sm" teacher={teacher} />}
           label={item.name}
           active={Boolean(classroomId && item.id === classroomId && currentSection === "classroom")}
           onClick={() => go("/classrooms/" + item.id)}

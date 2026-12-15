@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { TextInput, TextArea } from "@carbon/react";
+import { TextInput, TextArea } from "@popcornt/ui";
 import type { QuestionBank } from "@/core/entities/question-bank.entity";
 import { useGeneralSettingsDraft } from "@/shared/hooks/useGeneralSettingsDraft";
 import { useToast } from "@/shared/contexts/ToastContext";
-import { Section, FieldRow, ActionRow } from "@/shared/layout/SettingsPanel";
-import { ImageEditDialog } from "@/shared/ui/image";
+import { FormSection, ActionRow } from "@/shared/ui/kit";
+import { SettingsImageUpload } from "@/shared/ui/image";
 import { EntityIconPicker } from "@/shared/ui/avatar";
 import { effectiveCoverUrl } from "@/shared/ui/image/coverUrl";
 import { update as updateQuestionBank, uploadCover } from "@/infrastructure/api/repositories/questionBank.repository";
@@ -34,8 +34,8 @@ export const QuestionBankSettingsGeneralPanel: React.FC<
   async function saveCover(input: File | string | null) {
     const removing = input === null;
     const value = typeof input === "string" ? input.trim() : input;
-    if (value === "") return;
-    if (!removing) setUploadingCover(true);
+    if (value === "") return false;
+    setUploadingCover(true);
     try {
       let url: string;
       if (typeof value === "string" || value === null) {
@@ -53,81 +53,63 @@ export const QuestionBankSettingsGeneralPanel: React.FC<
           : t("questionBank.coverUpdated", "封面已更新"),
       });
       await onRefresh();
+      return true;
     } catch (error) {
       showToast({
         kind: "error",
         title: t("message.error"),
         subtitle: error instanceof Error ? error.message : undefined,
       });
+      return false;
     } finally {
-      if (!removing) setUploadingCover(false);
+      setUploadingCover(false);
     }
   }
 
   return (
     <>
-      <Section title={t("questionBank.basicInfo", "基本資訊")}>
-        <FieldRow
+      <FormSection title={t("questionBank.basicInfo", "基本資訊")}>
+        <TextInput
+          id="bank-name-setting"
           label={t("questionBank.bankName", "題庫名稱")}
-          description={t("questionBank.bankNameDesc", "顯示在題庫列表和頁首的名稱")}
-          descriptionId="bank-name-setting-help"
-        >
-          <TextInput
-            id="bank-name-setting"
-            aria-describedby="bank-name-setting-help"
-            labelText={t("questionBank.bankName", "題庫名稱")}
-            hideLabel
-            value={fields.name}
-            onChange={(event) => changeField("name", event.target.value)}
-          />
-        </FieldRow>
-        <FieldRow
+          hint={t("questionBank.bankNameDesc", "顯示在題庫列表和頁首的名稱")}
+          value={fields.name}
+          onChange={(event) => changeField("name", event.target.value)}
+        />
+        <TextArea
+          id="bank-description-setting"
           label={t("questionBank.description", "題庫描述")}
-        >
-          <TextArea
-            id="bank-description-setting"
-            helperText={t("questionBank.descriptionDesc", "簡短描述，出現在題庫概覽頁面")}
-            labelText={t("questionBank.description", "題庫描述")}
-            hideLabel
-            value={fields.description}
-            onChange={(event) => changeField("description", event.target.value)}
-            rows={3}
-          />
-        </FieldRow>
-        <FieldRow label={t("entityIcon.label")}>
-          <EntityIconPicker
-            label={t("entityIcon.label")}
-            name={fields.name}
-            identity={bank.id}
-            value={icon}
-            onChange={chooseIcon}
-          />
-        </FieldRow>
-        <FieldRow
-          label={t("questionBank.coverImage", "封面圖片")}
-          description={t("questionBank.coverImageDesc", "顯示於題庫概覽頁首背景")}
-        >
-          <ImageEditDialog
-            variant="cover"
-            previewUrl={coverPreview || undefined}
-            alt="question bank cover"
-            emptyLabel={t("questionBank.addCover", "新增封面")}
-            modalHeading={t("questionBank.editCover", "編輯封面")}
-            urlPlaceholder="https://images.unsplash.com/..."
-            uploadLabel={t("questionBank.uploadFile", "上傳檔案")}
-            removeLabel={t("questionBank.removeCover", "移除封面")}
-            applyLabel={t("button.apply", "套用")}
-            dropzoneLabel={t("questionBank.coverDropzoneTitle", "拖曳圖片到此處")}
-            dropzoneHint={t("questionBank.coverDropzoneHint", "支援 png / jpg / webp")}
-            disabled={uploadingCover}
-            onUpload={saveCover}
-            onApplyUrl={saveCover}
-            onRemove={coverPreview ? () => saveCover(null) : undefined}
-          />
-        </FieldRow>
-      </Section>
+          hint={t("questionBank.descriptionDesc", "簡短描述，出現在題庫概覽頁面")}
+          value={fields.description}
+          onChange={(event) => changeField("description", event.target.value)}
+          rows={3}
+        />
+      </FormSection>
 
-      <Section title={t("questionBank.otherInfo", "其他資訊")}>
+      <FormSection title={t("entityIcon.label")}>
+        <EntityIconPicker
+          label={t("entityIcon.label")}
+          name={fields.name}
+          value={icon}
+          onChange={chooseIcon}
+        />
+      </FormSection>
+
+      <FormSection
+        title={t("questionBank.coverImage", "封面圖片")}
+        description={t("questionBank.coverImageDesc", "顯示於題庫概覽頁首背景")}
+      >
+        <SettingsImageUpload
+          key={bank.id}
+          shape="cover"
+          value={coverPreview}
+          alt={t("questionBank.coverImage", "封面圖片")}
+          disabled={uploadingCover}
+          onSave={saveCover}
+        />
+      </FormSection>
+
+      <FormSection title={t("questionBank.otherInfo", "其他資訊")}>
         <ActionRow label={t("questionBank.category", "分類")}>
           <span>
             {bank.category === "coding"
@@ -138,7 +120,7 @@ export const QuestionBankSettingsGeneralPanel: React.FC<
         <ActionRow label={t("questionBank.createdAt", "建立時間")}>
           <span>{bank.createdAt ? new Date(bank.createdAt).toLocaleString() : "—"}</span>
         </ActionRow>
-      </Section>
+      </FormSection>
     </>
   );
 };

@@ -1,59 +1,38 @@
-import { useId, type FC } from "react";
+import { SubjectIcon, VisualPicker, subjectIconNames } from "@popcornt/ui";
+import "@popcornt/ui/tokens.css";
+import "@popcornt/ui/themes/edu.css";
+import "@popcornt/ui/styles.css";
 import { useTranslation } from "react-i18next";
-import { EntityMark } from "./EntityMark";
-import { ENTITY_ICON_KEYS, resolveEntityIcon, type EntityIconKey } from "./entityIcons";
-import styles from "./EntityIconPicker.module.scss";
+import { useTheme } from "@/shared/ui/theme/ThemeContext";
+import { resolveEntityIcon, type EntityIconKey } from "./entityIcons";
 
 export interface EntityIconPickerProps {
-  /** Accessible name of the group. */
   label: string;
-  /** The entity's name and id, so every option previews its real tile. */
   name: string;
-  identity: string;
-  /** Saved icon key; empty shows what the name suggests as selected. */
   value: string | null | undefined;
   disabled?: boolean;
-  teacher?: boolean;
   onChange: (icon: EntityIconKey) => void;
 }
 
-/** One row of tiles; arrow keys move the choice like any radio group. */
-export const EntityIconPicker: FC<EntityIconPickerProps> = ({
-  label,
-  name,
-  identity,
-  value,
-  disabled,
-  teacher,
-  onChange,
-}) => {
+export function EntityIconPicker({ label, name, value, disabled, onChange }: EntityIconPickerProps) {
   const { t } = useTranslation("common");
-  const group = useId();
-  const selected = resolveEntityIcon(value, name);
+  const { theme } = useTheme();
   return (
-    <div role="radiogroup" aria-label={label} className={styles.picker}>
-      {ENTITY_ICON_KEYS.map((key) => {
-        const optionLabel = t(`entityIcon.${key}`);
-        return (
-          <label key={key} className={styles.option} title={optionLabel}>
-            <input
-              type="radio"
-              className={styles.input}
-              name={group}
-              value={key}
-              checked={selected === key}
-              disabled={disabled}
-              aria-label={optionLabel}
-              onChange={() => onChange(key)}
-            />
-            <span className={styles.swatch} aria-hidden="true">
-              <EntityMark name={optionLabel} identity={identity} icon={key} size="md" teacher={teacher} />
-            </span>
-          </label>
-        );
-      })}
+    <div data-product="edu" data-theme={theme === "g100" || theme === "g90" ? "dark" : "light"}>
+      <VisualPicker<EntityIconKey>
+        label={label}
+        shape="square"
+        value={resolveEntityIcon(value, name)}
+        disabled={disabled}
+        onChange={onChange}
+        options={subjectIconNames.map(key => ({
+          value: key,
+          label: t(`entityIcon.${key}`),
+          preview: <SubjectIcon name={key} size={24} />,
+        }))}
+      />
     </div>
   );
-};
+}
 
 export default EntityIconPicker;

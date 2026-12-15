@@ -1,7 +1,6 @@
-import { useState, useRef } from "react";
+import { useState } from "react";
 import {
-  AvatarPortrait,
-  avatarCharacters,
+  ArrowRight,
   Button,
   TextInput,
   Select,
@@ -9,7 +8,7 @@ import {
 } from "@popcornt/ui";
 import { useTranslation } from "react-i18next";
 import { Notice } from "@/shared/ui/kit";
-import { ArrowRight, ChevronLeft, ChevronRight } from "@carbon/icons-react";
+import { PortraitPicker } from "@/shared/ui/avatar/PortraitPicker";
 import { useNavigate } from "react-router-dom";
 import type { User } from "@/core/entities/auth.entity";
 import { useAuth } from "@/features/auth/contexts/AuthContext";
@@ -20,102 +19,6 @@ import { getAuthedLandingPath } from "@/features/auth/utils/onboarding";
 import { notifyAuthSessionChanged } from "@/infrastructure/api/http.client";
 import { SUPPORTED_LANGUAGES, type SupportedLanguage } from "@/i18n/languages";
 import type { ThemePreference } from "@/core/entities/auth.entity";
-
-const first: (typeof avatarCharacters)[number][] = ["sprout", "lunar", "dog", "whale", "pudding"];
-const portraits = [
-  ...first,
-  ...avatarCharacters.filter((key) => !first.includes(key)),
-];
-
-function PortraitPicker({
-  value,
-  onChange,
-  disabled,
-}: {
-  value: string | null;
-  onChange: (path: string | null) => void;
-  disabled: boolean;
-}) {
-  const { t } = useTranslation();
-  const track = useRef<HTMLDivElement>(null);
-  const [edges, setEdges] = useState({ start: true, end: false });
-  function scroll(direction: number) {
-    const row = track.current;
-    if (row) row.scrollBy({ left: direction * row.clientWidth * 0.85 });
-  }
-  function reveal(button: HTMLButtonElement) {
-    button.scrollIntoView?.({ block: "nearest", inline: "nearest" });
-  }
-  return (
-    <fieldset className="edu-portraits" disabled={disabled}>
-      <legend>{t("auth.onboarding.avatar", "頭像（選填）")}</legend>
-      <div className="edu-portrait-controls">
-        <button
-          type="button"
-          disabled={edges.start}
-          aria-label={t("auth.onboarding.prev", "上一組頭像")}
-          onClick={() => scroll(-1)}
-        >
-          <ChevronLeft size={20} />
-        </button>
-        <button
-          type="button"
-          disabled={edges.end}
-          aria-label={t("auth.onboarding.next", "下一組頭像")}
-          onClick={() => scroll(1)}
-        >
-          <ChevronRight size={20} />
-        </button>
-      </div>
-      <div
-        className="edu-portrait-track"
-        ref={track}
-        onScroll={(event) => {
-          const row = event.currentTarget;
-          setEdges({
-            start: row.scrollLeft <= 1,
-            end: row.scrollLeft + row.clientWidth >= row.scrollWidth - 1,
-          });
-        }}
-      >
-        {portraits.map((key, i) => {
-          const path = "/avatars/" + key + ".svg";
-          return (
-            <button
-              key={key}
-              type="button"
-              aria-label={t("auth.onboarding." + key, key)}
-              aria-pressed={value === path}
-              onKeyDown={(event) => {
-                const target = (
-                  {
-                    ArrowLeft: i - 1,
-                    ArrowRight: i + 1,
-                    Home: 0,
-                    End: portraits.length - 1,
-                  } as Record<string, number>
-                )[event.key];
-                if (target === undefined) return;
-                event.preventDefault();
-                const button = track.current?.children[target] as
-                  | HTMLButtonElement
-                  | undefined;
-                button?.focus();
-              }}
-              onFocus={(event) => reveal(event.currentTarget)}
-              onClick={(event) => {
-                reveal(event.currentTarget);
-                onChange(value === path ? null : path);
-              }}
-            >
-              <AvatarPortrait character={key} />
-            </button>
-          );
-        })}
-      </div>
-    </fieldset>
-  );
-}
 
 const OnboardingScreen = () => {
   const { t } = useTranslation();
@@ -148,7 +51,7 @@ const OnboardingScreen = () => {
         profile: {
           display_name: trimmedDisplayName,
           ...(portrait && {
-            avatar_url: new URL(portrait, window.location.origin).href,
+            avatar_url: portrait,
           }),
         },
         preferences: {
@@ -187,7 +90,9 @@ const OnboardingScreen = () => {
   return (
     <form onSubmit={handleSubmit} className="edu-stack">
       <PortraitPicker
+        label={t("auth.onboarding.avatar", "頭像（選填）")}
         value={portrait}
+        onClear={() => setPortrait(null)}
         onChange={setPortrait}
         disabled={loading}
       />

@@ -1,4 +1,13 @@
 {
+  "imageUpload": {
+    "cover": "표지 업로드",
+    "replaceAvatar": "아바타 변경",
+    "replaceCover": "표지 변경",
+    "invalid": "올바른 PNG, JPG 또는 WebP 이미지를 선택하세요.",
+    "large": "5 MB 이하의 이미지를 선택하세요.",
+    "link": "이미지 URL 사용",
+    "apply": "적용"
+  },
   "codeEditor": {
     "loading": "코드 편집기 불러오는 중…",
     "failed": "코드 편집기를 불러올 수 없습니다. 여기에서 다시 시도하세요. 새로고침하면 저장하지 않은 내용이 사라질 수 있습니다.",
@@ -26,8 +35,6 @@
       "comet": "혜성",
       "croc": "악어",
       "rhino": "코뿔소",
-      "prev": "이전 아바타",
-      "next": "다음 아바타",
       "title": "개인 설정",
       "avatar": "아바타 (선택)",
       "sprout": "새싹",
@@ -374,9 +381,11 @@
     "previous": "이전"
   },
   "preferences": {
+    "interface": "인터페이스",
     "accountInfo": "계정 정보",
     "avatarDropzoneHint": "또는 여기를 클릭하여 이미지 파일을 선택하세요",
     "avatarDropzoneTitle": "여기에 이미지 드래그 앤 드롭",
+    "avatarPresets": "기본 아바타",
     "avatarEmpty": "아바타 추가",
     "avatarRemove": "아바타 삭제",
     "avatarUpload": "아바타 업로드",

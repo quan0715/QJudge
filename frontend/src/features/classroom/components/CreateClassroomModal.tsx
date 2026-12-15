@@ -107,15 +107,13 @@ export const CreateClassroomModal: React.FC<CreateClassroomModalProps> = ({
             >
               <Button kind="ghost" type="button" className={styles.trigger} aria-label={iconLabel}
                 title={iconLabel} aria-expanded={choosing} onClick={() => setChoosing(!choosing)}>
-                <EntityMark name={name.trim() || t("name")} identity="classroom-preview" icon={icon} size="lg" teacher />
+                <EntityMark name={name.trim() || t("name")} icon={icon} size="lg" teacher />
                 <Edit className={styles.edit} aria-hidden="true" />
               </Button>
               {choosing && (
                 <EntityIconPicker
-                  teacher
                   label={iconLabel}
                   name={name}
-                  identity="classroom-preview"
                   value={icon}
                   onChange={(key) => {
                     setIcon(key);

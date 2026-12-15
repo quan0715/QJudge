@@ -1,10 +1,9 @@
-import { SkeletonParagraph, Tag } from "@/shared/ui/kit";
+import { ActionRow, FormSection, SkeletonParagraph } from "@/shared/ui/kit";
 import React, { useState, useEffect, useRef, useCallback } from "react";
-import { TextInput, Button } from "@carbon/react";
-import { Laptop, Tablet } from "@carbon/icons-react";
+import { Button, Laptop, SubjectIcon, Tag, TextInput } from "@popcornt/ui";
 import { useTranslation } from "react-i18next";
-import { ImageEditDialog } from "@/shared/ui/image";
-import { Section, ActionRow } from "@/shared/layout/SettingsPanel";
+import { PortraitPicker } from "@/shared/ui/avatar/PortraitPicker";
+import { SettingsImageUpload } from "@/shared/ui/image";
 import { useAuth } from "@/features/auth/contexts/AuthContext";
 import { useUserPreferences } from "@/features/auth/hooks/useUserPreferences";
 import { useToast } from "@/shared/contexts";
@@ -46,12 +45,6 @@ function parseUA(ua: string): { browser: string; os: string; deviceType: DeviceT
 
   return { browser, os, deviceType };
 }
-
-const DEVICE_ICON = {
-  mobile: Tablet,
-  tablet: Tablet,
-  desktop: Laptop,
-} as const;
 
 function formatDateTime(dateStr: string, locale: string): string {
   return new Date(dateStr).toLocaleString(locale, {
@@ -107,11 +100,7 @@ function groupByDevice(records: UserLoginRecord[]): DeviceGroup[] {
 
 // ── Component ──
 
-interface ProfilePanelProps {
-  hideDevices?: boolean;
-}
-
-export const ProfilePanel: React.FC<ProfilePanelProps> = ({ hideDevices = false }) => {
+export const ProfilePanel = () => {
   const { t } = useTranslation();
   const { user } = useAuth();
   const { showToast } = useToast();
@@ -176,23 +165,21 @@ export const ProfilePanel: React.FC<ProfilePanelProps> = ({ hideDevices = false 
   }, []);
 
   // ── Avatar ──
-  const [avatarState, setAvatarState] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [avatarState, setAvatarState] = useState<"idle" | "saving" | "error">("idle");
 
-  const handleAvatarUrl = async (url: string) => {
+  async function saveAvatar(input: File | string | null) {
     setAvatarState("saving");
-    try { await updateAvatar(url.trim()); setAvatarState("saved"); setTimeout(() => setAvatarState("idle"), 1200); }
-    catch { setAvatarState("error"); }
-  };
-  const handleAvatarUpload = async (file: File) => {
-    setAvatarState("saving");
-    try { await uploadAvatar(file); setAvatarState("saved"); setTimeout(() => setAvatarState("idle"), 1200); }
-    catch { setAvatarState("error"); }
-  };
-  const handleAvatarRemove = async () => {
-    setAvatarState("saving");
-    try { await removeAvatar(); setAvatarState("saved"); setTimeout(() => setAvatarState("idle"), 1200); }
-    catch { setAvatarState("error"); }
-  };
+    try {
+      if (input === null) await removeAvatar();
+      else if (typeof input === "string") await updateAvatar(input);
+      else await uploadAvatar(input);
+      setAvatarState("idle");
+      return true;
+    } catch {
+      setAvatarState("error");
+      return false;
+    }
+  }
 
   // ── Devices ──
   const [records, setRecords] = useState<UserLoginRecord[]>([]);
@@ -227,71 +214,63 @@ export const ProfilePanel: React.FC<ProfilePanelProps> = ({ hideDevices = false 
   return (
     <>
       {/* ── Section: Profile ── */}
-      <Section
+      <FormSection
         title={t("profile.personalInfo", "個人資訊")}
       >
-        <div className="profile-panel__identity">
-          <ImageEditDialog
-            variant="avatar"
-            previewUrl={avatarUrl || undefined}
-            alt={localDisplayName.trim() || user?.username || "avatar"}
-            emptyLabel={t("preferences.avatarEmpty", "新增頭像")}
-            modalHeading={t("preferences.editAvatar", "編輯頭像")}
-            urlPlaceholder="https://example.com/avatar.png"
-            uploadLabel={t("preferences.avatarUpload", "上傳頭像")}
-            removeLabel={t("preferences.avatarRemove", "移除頭像")}
-            applyLabel={t("common.apply", "套用")}
-            dropzoneLabel={t("preferences.avatarDropzoneTitle", "拖曳圖片到此處")}
-            dropzoneHint={t("preferences.avatarDropzoneHint", "或點擊這裡選擇圖片檔案")}
-            disabled={avatarState === "saving"}
-            onUpload={handleAvatarUpload}
-            onApplyUrl={handleAvatarUrl}
-            onRemove={avatarUrl ? handleAvatarRemove : undefined}
-          />
-          <div className="profile-panel__identity-fields">
-            <TextInput
-              id="profile-display-name"
-              labelText={t("preferences.displayName", "顯示名稱")}
-              value={localDisplayName}
-              onChange={handleDNChange}
-              onBlur={handleDNBlur}
-              maxLength={50}
-              placeholder={t("preferences.displayName", "顯示名稱")}
-              helperText={
-                dnState === "saving" ? t("preferences.savingDisplayName", "儲存中...") :
-                dnState === "saved" ? t("preferences.displayNameSaved", "已更新") :
-                dnState === "error" ? t("preferences.displayNameSaveFailed", "更新失敗") :
-                undefined
-              }
-            />
-          </div>
-        </div>
+        <TextInput
+          id="profile-display-name"
+          label={t("preferences.displayName", "顯示名稱")}
+          value={localDisplayName}
+          onChange={handleDNChange}
+          onBlur={handleDNBlur}
+          maxLength={50}
+          hint={
+            dnState === "saving" ? t("preferences.savingDisplayName", "儲存中...") :
+            dnState === "saved" ? t("preferences.displayNameSaved", "已更新") :
+            dnState === "error" ? t("preferences.displayNameSaveFailed", "更新失敗") :
+            undefined
+          }
+        />
 
-        <div className="profile-panel__account-fields">
-          <ActionRow label={t("preferences.username", "使用者名稱")}>
-            <span>{user?.username}</span>
-          </ActionRow>
-          <ActionRow label={t("preferences.email", "電子郵件")}>
-            <span>{user?.email}</span>
-          </ActionRow>
-          <ActionRow label={t("preferences.role", "角色")}>
-            <Tag>
-              {t(`user.role.${user?.role ?? "student"}`)}
-            </Tag>
-          </ActionRow>
-          <ActionRow label={t("preferences.loginMethod", "登入方式")}>
-            <Tag>
-              {isPasswordUser
-                ? t("auth.providers.password.displayName", "密碼憑證")
-                : (user?.auth_provider ?? "").toUpperCase()}
-            </Tag>
-          </ActionRow>
-        </div>
+        <PortraitPicker
+          label={t("preferences.avatarPresets", "預設頭像")}
+          value={avatarUrl}
+          disabled={avatarState === "saving"}
+          onChange={saveAvatar}
+        />
+        <SettingsImageUpload
+          shape="circle"
+          value={avatarUrl}
+          alt={localDisplayName.trim() || user?.username || "avatar"}
+          disabled={avatarState === "saving"}
+          error={avatarState === "error" ? t("message.saveFailed", "儲存失敗") : undefined}
+          onSave={saveAvatar}
+        />
+      </FormSection>
 
-      </Section>
+      <FormSection title={t("preferences.accountInfo", "帳號資訊")}>
+        <ActionRow label={t("preferences.username", "使用者名稱")}>
+          <span>{user?.username}</span>
+        </ActionRow>
+        <ActionRow label={t("preferences.email", "電子郵件")}>
+          <span>{user?.email}</span>
+        </ActionRow>
+        <ActionRow label={t("preferences.role", "角色")}>
+          <Tag>
+            {t(`user.role.${user?.role ?? "student"}`)}
+          </Tag>
+        </ActionRow>
+        <ActionRow label={t("preferences.loginMethod", "登入方式")}>
+          <Tag>
+            {isPasswordUser
+              ? t("auth.providers.password.displayName", "密碼憑證")
+              : (user?.auth_provider ?? "").toUpperCase()}
+          </Tag>
+        </ActionRow>
+      </FormSection>
 
       {/* ── Section: Devices ── */}
-      {!hideDevices && <Section
+      <FormSection
         title={t("profile.devices", "裝置管理")}
         description={t("profile.devicesDesc", "最近 30 天登入的裝置")}
       >
@@ -300,7 +279,7 @@ export const ProfilePanel: React.FC<ProfilePanelProps> = ({ hideDevices = false 
           description={t("settings.loginRecords.logoutOtherDesc", "登出除了此裝置以外的所有作用中工作階段")}
         >
           <Button
-            kind="danger--ghost"
+            kind="secondary"
             size="sm"
             onClick={handleLogoutOther}
             disabled={loggingOut}
@@ -330,13 +309,14 @@ export const ProfilePanel: React.FC<ProfilePanelProps> = ({ hideDevices = false 
             {/* Device rows */}
             <div className="profile-panel__device-list">
               {deviceGroups.map((g) => {
-                const Icon = DEVICE_ICON[g.deviceType] ?? Laptop;
                 const deviceLabel = g.os || g.browser;
                 const isNow = g.isCurrent;
                 return (
                   <div key={g.key} className="profile-panel__device-row">
                     <div className="profile-panel__device-col profile-panel__device-col--name">
-                      <Icon size={20} className="profile-panel__device-icon" />
+                      {g.deviceType === "desktop"
+                        ? <Laptop size={20} aria-hidden="true" className="profile-panel__device-icon" />
+                        : <SubjectIcon name="mobile" size={20} className="profile-panel__device-icon" />}
                       <div>
                         <span className="profile-panel__device-name">{deviceLabel}</span>
                         {isNow && (
@@ -358,7 +338,7 @@ export const ProfilePanel: React.FC<ProfilePanelProps> = ({ hideDevices = false 
             </div>
           </>
         )}
-      </Section>}
+      </FormSection>
 
     </>
   );

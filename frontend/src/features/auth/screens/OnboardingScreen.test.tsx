@@ -92,10 +92,10 @@ describe("OnboardingScreen", () => {
   it("saves a chosen avatar together with the display name", async () => {
     mockUpdatePreferences.mockRejectedValueOnce(new Error("test"));
     renderOnboarding();
-    const dog = screen.getByRole("button", {name:"dog"});
-    expect(dog.querySelector('svg[data-character="dog"]')).toBeInTheDocument();
+    const dog = screen.getByRole("radio", {name:"dog"});
+    expect(dog.closest('label')?.querySelector('svg[data-character="dog"]')).toBeInTheDocument();
     fireEvent.click(dog);
-    expect(dog).toHaveAttribute("aria-pressed", "true");
+    expect(dog).toBeChecked();
     fireEvent.change(screen.getByLabelText("顯示名稱"), {target:{value:"Ada"}});
     fireEvent.click(screen.getByRole("button", {name:"開始使用"}));
     await screen.findByText("test");

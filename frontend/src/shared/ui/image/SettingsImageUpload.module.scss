@@ -1,0 +1,24 @@
+.field {
+  display: grid;
+  gap: var(--pt-space-2);
+  min-inline-size: 0;
+  grid-template-columns: minmax(0, 1fr);
+
+  summary {
+    width: fit-content;
+    cursor: pointer;
+    color: var(--pt-text-secondary);
+    font: 400 var(--pt-text-small)/1.5 var(--pt-font);
+
+    &:hover { color: var(--pt-brand); }
+    &:focus-visible { outline: 2px solid var(--pt-focus); }
+  }
+}
+
+.url {
+  margin-block-start: var(--pt-space-2);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--pt-space-3);
+}
