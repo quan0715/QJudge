@@ -4,6 +4,7 @@ export type CameraState = "requesting" | "ready" | "unavailable";
 
 type Options = {
   active: boolean;
+  retry?: number;
   facingMode: VideoFacingModeEnum;
   messages?: {
     unsupported?: string;
@@ -51,7 +52,7 @@ function stopMediaStream(stream: MediaStream | null) {
   stream?.getTracks().forEach((track) => track.stop());
 }
 
-export function useCameraStream({ active, facingMode, messages }: Options): UseCameraStreamResult {
+export function useCameraStream({ active, facingMode, messages, retry }: Options): UseCameraStreamResult {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const [cameraState, setCameraState] = useState<CameraState>("requesting");
@@ -106,7 +107,7 @@ export function useCameraStream({ active, facingMode, messages }: Options): UseC
       if (video && video.srcObject === ownedStream) video.srcObject = null;
       if (streamRef.current === ownedStream) streamRef.current = null;
     };
-  }, [active, facingMode, messages?.unavailable, messages?.unsupported]);
+  }, [active, facingMode, messages?.unavailable, messages?.unsupported, retry]);
 
   const setVideoElement = useCallback((node: HTMLVideoElement | null) => {
     videoRef.current = node;

@@ -23,11 +23,11 @@ export function rehearsalContest(source: ContestDetail, start: number | null, at
     problems: source.problems.map(item => ({ ...item, userStatus: undefined })),
     attendanceStatus: source.attendanceCheckEnabled ? {
       attendanceRequired: true,
-      checkInStatus: attendance ? "photo_confirmed" : "missing",
+      checkInStatus: source.attendanceProctorOnly ? "teacher_assisted" : attendance ? "photo_confirmed" : "missing",
       checkOutStatus: attendance === "check_out" ? "photo_confirmed" : "unavailable",
-      canCheckIn: !attendance,
+      canCheckIn: !attendance && !source.attendanceProctorOnly,
       canCheckOut: false,
-      canStartExam: !!attendance,
+      canStartExam: !!attendance || !!source.attendanceProctorOnly,
     } : undefined,
   };
 }

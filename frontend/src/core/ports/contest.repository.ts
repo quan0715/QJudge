@@ -15,6 +15,7 @@ export interface ContestUpdatePayload {
   resultsPublished?: boolean;
   seatingEnabled?: boolean;
   attendanceCheckEnabled?: boolean;
+  attendanceProctorOnly?: boolean;
   attendancePhotoPolicy?: AttendancePhotoPolicy;
   cheatDetectionEnabled?: boolean;
   webcamRequired?: boolean;

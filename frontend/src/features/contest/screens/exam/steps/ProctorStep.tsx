@@ -181,6 +181,12 @@ export default function ProctorStep({ contestId, contest }: AdminPanelProps) {
       count: overview.notStarted,
       status: EXAM_STATUS.not_started,
     },
+    ...(contest.attendanceCheckEnabled ? (["confirmed", "missing", "pending", "checkedOut"] as const)
+      .map(filter => ({
+        filter,
+        label: t(`rollCall.${filter}`),
+        count: filterProctorRoster(participants, filter, "").length,
+      })).filter(bucket => bucket.filter !== "pending" || bucket.count || rosterFilter === "pending") : []),
     ...(showViolations
       ? [
           {
@@ -258,7 +264,7 @@ export default function ProctorStep({ contestId, contest }: AdminPanelProps) {
       <section className={styles.panel}>
 
         <>
-            <ProctorFilters label={t("examWorkspace.proctor.rosterFilter")} buckets={buckets}
+            <ProctorFilters wrap label={t("examWorkspace.proctor.rosterFilter")} buckets={buckets}
               selected={rosterFilter} onSelect={setRosterFilter} />
             {filteredRoster.length === 0 ? (
               <p className={styles.emptyState}>{t("examWorkspace.proctor.emptyRoster")}</p>
@@ -269,6 +275,7 @@ export default function ProctorStep({ contestId, contest }: AdminPanelProps) {
                     <tr>
                       <th>{t("examWorkspace.proctor.columns.student")}</th>
                       <th>{t("examWorkspace.proctor.columns.status")}</th>
+                      {contest.attendanceCheckEnabled && <th>{t("rollCall.title")}</th>}
                       <th>{t("examWorkspace.proctor.columns.connection")}</th>
                       {showViolations && (
                         <th>{t("examWorkspace.proctor.columns.violations")}</th>
@@ -310,6 +317,11 @@ export default function ProctorStep({ contestId, contest }: AdminPanelProps) {
                               {t(`examStatus.${status}`, status)}
                             </StatusIndicator>
                           </td>
+                          {contest.attendanceCheckEnabled && <td>
+                            <StatusIndicator tone={participant.checkInState === "confirmed" ? "success" : "warning"}>
+                              {t(participant.checkOutState === "confirmed" ? "rollCall.out" : `rollCall.${participant.checkInState ?? "missing"}`)}
+                            </StatusIndicator>
+                          </td>}
                           <td>
                             <StatusIndicator {...CONNECTION_STATUS[conn]}>
                               {t(`examWorkspace.students.monitoring.${conn}`)}

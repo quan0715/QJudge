@@ -4,7 +4,7 @@ import type {
   AttendancePhotoKind,
   AttendancePurpose,
 } from "@/core/entities/contest.entity";
-import { getAttendanceErrorMessage } from "@/features/contest/attendance/attendanceErrorMessages";
+import { getAttendanceErrorCode, getAttendanceErrorMessage } from "@/features/contest/attendance/attendanceErrorMessages";
 import { createAttendanceEvent } from "@/infrastructure/api/repositories/attendance.repository";
 import {
   confirmAttendanceEvidence,
@@ -15,12 +15,9 @@ import type { AttendancePhotoRequirement, AttendanceTranslate } from "../lib/pho
 import type { HapticPattern } from "./useHaptics";
 
 export interface AttendanceSubmitCredential {
-  mode?: "student_self_scan" | "teacher_assisted";
   purpose: AttendancePurpose;
   token?: string;
   manualCode?: string;
-  userId?: string | number;
-  reason?: string;
 }
 
 export interface SubmitArgs {
@@ -33,6 +30,7 @@ export interface UseAttendanceSubmitOptions {
   contestId: string | undefined;
   tr: AttendanceTranslate;
   haptics: (pattern: HapticPattern) => void;
+  onExpired?: () => void;
   onSuccess?: () => void;
   rehearse?: (purpose: AttendancePurpose) => void;
 }
@@ -51,6 +49,7 @@ export function useAttendanceSubmit({
   tr,
   haptics,
   onSuccess,
+  onExpired,
   rehearse,
 }: UseAttendanceSubmitOptions): UseAttendanceSubmitResult {
   const [isSubmitting, setSubmitting] = useState(false);
@@ -84,24 +83,14 @@ export function useAttendanceSubmit({
           onSuccess?.();
           return;
         }
-        const event = await createAttendanceEvent(
-          contestId,
-          scan.mode === "teacher_assisted"
-            ? {
-                mode: "teacher_assisted",
-                purpose: scan.purpose,
-                user_id: scan.userId ?? "",
-                reason: scan.reason || "TA assisted identity verification",
-              }
-            : {
-                mode: "student_self_scan",
-                purpose: scan.purpose,
-                token: scan.token,
-                manualCode: scan.manualCode,
-                client_observed_at_ms: Date.now(),
-                device_kind: "mobile",
-              },
-        );
+        const event = await createAttendanceEvent(contestId, {
+          mode: "student_self_scan",
+          purpose: scan.purpose,
+          token: scan.token,
+          manualCode: scan.manualCode,
+          client_observed_at_ms: Date.now(),
+          device_kind: "mobile",
+        });
         const capturedAt = Date.now();
         const intent = await createAttendanceEvidenceIntent(contestId, {
           event_id: event.event_id,
@@ -161,10 +150,14 @@ export function useAttendanceSubmit({
       } catch (err) {
         haptics("error");
         setSubmitting(false);
-        setSubmitError(getAttendanceErrorMessage(err, tr, scan.purpose));
+        if (getAttendanceErrorCode(err) === "invalid_attendance_token" && onExpired) {
+          onExpired();
+        } else {
+          setSubmitError(getAttendanceErrorMessage(err, tr, scan.purpose));
+        }
       }
     },
-    [contestId, haptics, onSuccess, rehearse, tr],
+    [contestId, haptics, onExpired, onSuccess, rehearse, tr],
   );
 
   const clearSubmitError = useCallback(() => setSubmitError(null), []);

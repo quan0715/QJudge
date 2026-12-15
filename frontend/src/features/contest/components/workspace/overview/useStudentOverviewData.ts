@@ -71,20 +71,21 @@ export function useStudentOverviewData(contest: ContestDetail, onRefreshContest?
   }, [onRefreshContest]);
 
   const awaitingSubmission = contest.individualDurationMinutes && phase === "after" && examStatus === "in_progress";
-  const refreshInterval = awaitingSubmission || isIndividualJudging(contest) ? 3000 : CONTEST_STATE_REFRESH_INTERVAL_MS;
+  const awaitingAttendance = !!(contest.attendanceStatus?.canCheckIn || contest.attendanceStatus?.canCheckOut);
+  const refreshInterval = awaitingAttendance || awaitingSubmission || isIndividualJudging(contest) ? 3000 : CONTEST_STATE_REFRESH_INTERVAL_MS;
   useInterval(
     () => void refreshContestState(),
-    participant && phase !== "before" && onRefreshContest ? refreshInterval : null,
+    participant && (awaitingAttendance || phase !== "before") && onRefreshContest ? refreshInterval : null,
   );
 
   useEffect(() => {
-    if (!participant || phase === "before" || !onRefreshContest) return;
+    if (!participant || (!awaitingAttendance && phase === "before") || !onRefreshContest) return;
     const handleVisibilityChange = () => {
       if (document.visibilityState === "visible") void refreshContestState();
     };
     document.addEventListener("visibilitychange", handleVisibilityChange);
     return () => document.removeEventListener("visibilitychange", handleVisibilityChange);
-  }, [onRefreshContest, participant, phase, refreshContestState]);
+  }, [awaitingAttendance, onRefreshContest, participant, phase, refreshContestState]);
 
   useEffect(() => {
     if (!shouldLoadPaperData) {

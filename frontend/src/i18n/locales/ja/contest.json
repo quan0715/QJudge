@@ -1,4 +1,28 @@
 {
+  "rollCall": {
+    "notOut": "未退室",
+    "camera": "カメラが使えません。試験監督に受験票を提示してください。",
+    "title": "入室／退室",
+    "method": "出席確認方法",
+    "self": "学生本人",
+    "staff": "監督者が確認",
+    "in": "入室済み",
+    "out": "退室済み",
+    "confirmed": "入室済み",
+    "missing": "未入室",
+    "pending": "写真送信待ち",
+    "checkedOut": "退室済み",
+    "confirmIn": "入室を確認",
+    "confirmOut": "退室を確認",
+    "next": "次をスキャン",
+    "details": "受験者情報",
+    "invalid": "この試験の受験票をスキャンしてください",
+    "notFound": "受験者が見つかりません",
+    "ready": "受験票のQRコードをスキャン",
+    "failed": "確認できません。再試行してください",
+    "waitIn": "監督者の入室確認待ち",
+    "waitOut": "監督者の退室確認待ち"
+  },
   "projection": {
     "exam": "試験タイマー",
     "toCheckIn": "入室に切り替え",
@@ -342,7 +366,7 @@
         "days": "{{days}} 日",
         "daysHours": "{{days}} 日 {{hours}} 時間"
       },
-      "attendanceHint": "受験前に教室の QR コードをスキャンして写真チェックインを行う必要があります。",
+      "attendanceHint": "解答開始前に入室確認が必要です。",
       "proctorHint": "全画面・マルチモニター・画面共有を確認し、画面離脱を記録します。",
       "webcamHint": "画面共有に加えて Web カメラ映像も確認・記録します。",
       "rulesAdd": "試験ルールを追加",
@@ -1467,7 +1491,7 @@
       "cameraUnsupported": "このブラウザはカメラ非対応です。教師に確認してください。",
       "capturePhotoFailed": "撮影に失敗しました。",
       "checkInAlreadyCompleted": "すでに入室済みです。",
-      "checkInOnlyBeforeStart": "開始後は入室できません。退室 QR を使ってください。",
+      "checkInOnlyBeforeStart": "解答開始後は再入室できません。",
       "checkOutAlreadyCompleted": "すでに退室済みです。",
       "checkoutAfterSubmit": "提出後に退室できます。",
       "invalidManualCode": "コードが無効または期限切れです。",
@@ -1502,7 +1526,7 @@
       "cameraUnavailable": "カメラ不可",
       "cannotComplete": "撮影できません",
       "captureLabel": "{{label}}を撮影",
-      "nextStepConfirm": "次：確認して送信",
+      "nextStepConfirm": "内容を確認して写真をアップロード",
       "nextStepPhoto": "次：{{title}}",
       "qrVerifiedChip": "QR 認証済 · {{contest}}",
       "readyChip": "写真準備済 · {{contest}}",
@@ -1541,7 +1565,7 @@
         "upload": "確認して送信"
       },
       "loading": "読み込み中",
-      "manualCodeLabel": "カメラ不可時のコード",
+      "manualCodeLabel": "手動入力コード",
       "marker": {
         "end": "終了",
         "now": "現在",
@@ -1565,7 +1589,7 @@
     "scan": {
       "alignQr": "投影 QR に合わせる",
       "cannotComplete": "受付できません",
-      "description": "投影の{{purpose}} QR に合わせてください。",
+      "description": "投影画面のQRコードを読み取ってください。",
       "title": "QR をスキャン",
       "validating": "検証中…",
       "waitingCamera": "カメラ許可待ち"
@@ -2489,6 +2513,8 @@
     "eventSummary": "イベント概要",
     "eventTimeline": "イベントタイムライン",
     "eventTypes": {
+      "attendance_check_in": "入室",
+      "attendance_check_out": "退室",
       "announce": "お知らせ",
       "ask_question": "質問",
       "auto_submit": "自動提出",

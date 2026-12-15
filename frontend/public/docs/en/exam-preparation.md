@@ -24,7 +24,8 @@ The final step of the creation wizard presents three policy options:
 
 - **Exam Mode**: Recommended for formal evaluations requiring pre-exam system checks, proctoring feeds, and incident logging. Can be left disabled for casual practice quizzes.
 - **Allow Rejoining**: Allows students to re-enter if they accidentally close or leave the exam tab. Useful in unstable network environments, provided clear rejoin policies are communicated.
-- **QR Check-in / Check-out**: Requires on-site physical QR code scanning before students can begin answering. Unnecessary if there is no in-person proctoring or attendance scanning.
+- **Attendance** requires check-in before answering. With student self check-in, use the QR Code icon to show or hide the code alongside the exam title, countdown and rules. All projections for one exam share a QR code and a six-digit code that change every five minutes. Students use the same code to check out after submission. Once verified, they have ten minutes to confirm and upload their photos.
+- With **Proctor confirmation**, students need no phone or photo. Select a student from the roster or seating chart, or scan the exam card on their computer. Verify their identity and confirm check-in or check-out. The scanner returns to the camera automatically. Proctors can also use these options during self check-in.
 
 Click **Create**, and QJudge will navigate to the teacher management dashboard. Start and end times remain blank initially, indicating the exam has not been scheduled yet; you can configure them later under **Settings** > **Basic Info**. Always use your local time zone and actual exam schedule.
 

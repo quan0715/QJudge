@@ -173,6 +173,7 @@ describe("StudentAttendanceScanScreen happy path", () => {
     });
     mockValidateAttendanceCredential.mockResolvedValue({
       valid: true,
+      scan_token: "scan.verified",
       purpose: "check_in",
       credential_source: "qr_token",
     });
@@ -235,7 +236,7 @@ describe("StudentAttendanceScanScreen happy path", () => {
 
     // Step 1: scan QR.
     await act(async () => {
-      capturedOnDetected!("qj-att:v1:check_in:tok-abc");
+      capturedOnDetected!("qj-att:v2:tok-abc");
     });
 
     await waitFor(() =>
@@ -268,7 +269,7 @@ describe("StudentAttendanceScanScreen happy path", () => {
       expect(mockCreateAttendanceEvent).toHaveBeenCalledWith("cid", {
         mode: "student_self_scan",
         purpose: "check_in",
-        token: "tok-abc",
+        token: "scan.verified",
         manualCode: undefined,
         client_observed_at_ms: expect.any(Number),
         device_kind: "mobile",

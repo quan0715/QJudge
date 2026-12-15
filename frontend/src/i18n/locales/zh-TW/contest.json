@@ -1,4 +1,28 @@
 {
+  "rollCall": {
+    "notOut": "未簽退",
+    "camera": "無法使用相機，請出示考生證由監考人員確認。",
+    "title": "簽到／簽退",
+    "method": "簽到方式",
+    "self": "學生自行簽到",
+    "staff": "監考人員確認",
+    "in": "已簽到",
+    "out": "已簽退",
+    "confirmed": "已簽到",
+    "missing": "未簽到",
+    "pending": "照片待上傳",
+    "checkedOut": "已簽退",
+    "confirmIn": "確認簽到",
+    "confirmOut": "確認簽退",
+    "next": "掃描下一位",
+    "details": "查看考生資料",
+    "invalid": "請掃描本場考試的考生證",
+    "notFound": "找不到這名考生",
+    "ready": "請對準考生證 QR Code",
+    "failed": "確認失敗，請重試",
+    "waitIn": "等待監考人員確認簽到",
+    "waitOut": "等待監考人員確認簽退"
+  },
   "projection": {
     "exam": "考試倒數",
     "toCheckIn": "切換為簽到",
@@ -311,7 +335,7 @@
         "days": "{{days}} 天",
         "daysHours": "{{days}} 天 {{hours}} 小時"
       },
-      "attendanceHint": "開啟後，學生須掃描教室投影 QR Code 並拍照簽到，才能開始作答。",
+      "attendanceHint": "學生須完成簽到才能開始作答。",
       "proctorHint": "作答前檢查全螢幕、多螢幕與螢幕分享，切出視窗時會記錄違規提示。",
       "webcamHint": "除了螢幕分享外，同步確認並紀錄學生前鏡頭畫面。",
       "rulesAdd": "新增考試規則",
@@ -475,7 +499,7 @@
         "in_progress": "作答中",
         "submitted": "已交卷",
         "locked": "已鎖定",
-        "not_started": "未入場",
+        "not_started": "未開始作答",
         "flagged": "有異常"
       },
       "searchPlaceholder": "搜尋姓名或帳號…",
@@ -1245,7 +1269,7 @@
       "remainingLabel": "剩餘時間"
     },
     "widgets": {
-      "attendanceCheck": "QR 簽到簽退",
+      "attendanceCheck": "簽到簽退",
       "coding": "程式題",
       "disabled": "未啟用",
       "enabled": "已啟用",
@@ -1449,7 +1473,7 @@
       "cameraUnsupported": "此瀏覽器不支援相機存取，請改由教師協助簽到。",
       "capturePhotoFailed": "照片擷取失敗，請重新拍攝。",
       "checkInAlreadyCompleted": "您已完成簽到。",
-      "checkInOnlyBeforeStart": "您已開始或完成考試，不能再補簽到；若要離場請掃描簽退 QR Code。",
+      "checkInOnlyBeforeStart": "已開始作答，無法重複簽到。",
       "checkOutAlreadyCompleted": "您已完成簽退。",
       "checkoutAfterSubmit": "交卷後才可以簽退。",
       "invalidManualCode": "代碼無效或已過期，請重新輸入投影畫面上的最新代碼。",
@@ -1484,7 +1508,7 @@
       "cameraUnavailable": "相機無法使用",
       "cannotComplete": "無法完成拍照",
       "captureLabel": "拍攝{{label}}",
-      "nextStepConfirm": "下一步：確認簽到資訊並上傳",
+      "nextStepConfirm": "確認資訊與上傳照片",
       "nextStepPhoto": "下一步：{{title}}",
       "qrVerifiedChip": "QR 已認證 · {{contest}}",
       "readyChip": "照片已就緒 · {{contest}}",
@@ -1523,7 +1547,7 @@
         "upload": "確認並上傳"
       },
       "loading": "載入中",
-      "manualCodeLabel": "相機無法使用時輸入代碼",
+      "manualCodeLabel": "手動輸入代碼",
       "marker": {
         "end": "結束",
         "now": "現在",
@@ -1547,7 +1571,7 @@
     "scan": {
       "alignQr": "對準投影上的 QR Code",
       "cannotComplete": "無法完成簽到",
-      "description": "請對準投影畫面上的{{purpose}} QR Code。",
+      "description": "請對準投影畫面上的 QR Code。",
       "title": "掃描 QR Code",
       "validating": "驗證中…",
       "waitingCamera": "等待相機授權"
@@ -2471,6 +2495,8 @@
     "eventSummary": "事件摘要",
     "eventTimeline": "事件時序圖",
     "eventTypes": {
+      "attendance_check_in": "簽到",
+      "attendance_check_out": "簽退",
       "announce": "發布公告",
       "ask_question": "提問",
       "auto_submit": "自動提交",
@@ -2940,7 +2966,7 @@
     },
     "attendanceCheck": {
       "description": "啟用後學生需先在競賽主頁掃描 QR Code 並提交現場照片，完成簽到後才能開始考試。",
-      "label": "QR 簽到簽退"
+      "label": "簽到簽退"
     },
     "attendancePhotoPolicy": {
       "description": "可要求學生拍攝現場環境，或現場環境與本人到場照片各一張。",

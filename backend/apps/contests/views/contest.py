@@ -385,13 +385,13 @@ class ContestViewSet(SeatingMixin, AttendanceMixin, viewsets.ModelViewSet):
             if live_run is not None
             else empty_live_snapshot(status="unavailable")
         )
-        if contest.seating_enabled:
-            from ..services.attendance import roster_check_in_states
-            check_ins = roster_check_in_states(contest, user_ids)
+        if contest.seating_enabled or contest.attendance_check_enabled:
+            from ..services.attendance import roster_attendance_states
+            attendance = roster_attendance_states(contest, user_ids)
+            default = "missing" if contest.attendance_check_enabled else "not_required"
             for participant in participants:
-                participant.check_in_state = check_ins.get(
-                    participant.user_id, "missing" if contest.attendance_check_enabled else "not_required",
-                )
+                participant.check_in_state = attendance.get((participant.user_id, "check_in"), default)
+                participant.check_out_state = attendance.get((participant.user_id, "check_out"), default)
         serializer = ContestParticipantSerializer(
             participants,
             many=True,

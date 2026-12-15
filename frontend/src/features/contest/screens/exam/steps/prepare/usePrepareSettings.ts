@@ -26,6 +26,7 @@ export interface PublishDraft {
   individualDurationMinutes?: number;
   seatingEnabled: boolean;
   attendanceCheckEnabled: boolean;
+  attendanceProctorOnly?: boolean;
   attendancePhotoPolicy: AttendancePhotoPolicy;
   cheatDetectionEnabled: boolean;
   webcamRequired: boolean;
@@ -44,6 +45,7 @@ function toDraft(contest: ContestDetail): PublishDraft {
     individualDurationMinutes: contest.individualDurationMinutes ?? undefined,
     seatingEnabled: contest.seatingEnabled ?? false,
     attendanceCheckEnabled: contest.attendanceCheckEnabled ?? false,
+    attendanceProctorOnly: !!contest.attendanceProctorOnly,
     attendancePhotoPolicy: contest.attendancePhotoPolicy ?? "room",
     cheatDetectionEnabled: contest.cheatDetectionEnabled ?? false,
     webcamRequired: contest.webcamRequired ?? false,
@@ -114,7 +116,7 @@ export function usePrepareSettings(contest: ContestDetail | null | undefined) {
       : updateContest(contestId, { [field]: value }),
     debounceMs: 900,
     onSaveSuccess: (field) => {
-      if (["name", "schedule", "startTime", "endTime", "expandQuestionNumbers", "seatingEnabled"].includes(field)) {
+      if (["name", "schedule", "startTime", "endTime", "expandQuestionNumbers", "seatingEnabled", "attendanceCheckEnabled", "attendanceProctorOnly", "attendancePhotoPolicy"].includes(field)) {
         void refreshContest();
       }
     },

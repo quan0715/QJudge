@@ -3,9 +3,12 @@ import { BrandLockup } from "@/shared/brand/BrandLockup";
 import { QRCodeSVG } from "@rc-component/qrcode";
 import { useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Button, Tabs, type TabItem } from "@/shared/ui/kit";
+import { Button } from "@/shared/ui/kit";
+import { Grid, QrCode } from "@carbon/icons-react";
+import MarkdownRenderer from "@/shared/ui/markdown/MarkdownRenderer";
 
-import type { AttendancePurpose, ContestDetail } from "@/core/entities/contest.entity";
+import { useQuery } from "@tanstack/react-query";
+import type { ContestDetail } from "@/core/entities/contest.entity";
 import {
   exitFullscreen,
   isFullscreen,
@@ -19,17 +22,9 @@ import {
   formatContestCountdownDuration,
   formatContestMonthDay,
 } from "@/features/contest/utils/contestTimeFormat";
-import {
-  getProjectionTokenRefreshDelayMs,
-  type ProjectionTokenState,
-} from "./lib/projectionTokenRefresh";
+import { getProjectionTokenRefreshDelayMs } from "./lib/projectionTokenRefresh";
 import SeatProjection from "./SeatProjection";
 import styles from "./AttendanceProjectionScreen.module.scss";
-
-type TokenState = ProjectionTokenState;
-type ErrorState = Partial<Record<AttendancePurpose, string>>;
-
-const ATTENDANCE_PURPOSES: AttendancePurpose[] = ["check_in", "check_out"];
 
 function getExamWindow(contest: ContestDetail | null | undefined) {
   const start = contest?.startTime ? new Date(contest.startTime).getTime() : NaN;
@@ -77,54 +72,6 @@ function useNow() {
     return () => window.clearInterval(timer);
   }, []);
   return now;
-}
-
-function useProjectionTokens(contestId: string | undefined, errorFallback: string) {
-  const [tokens, setTokens] = useState<TokenState>({});
-  const [errors, setErrors] = useState<ErrorState>({});
-
-  const refresh = useCallback(async () => {
-    if (!contestId) return;
-    const results = await Promise.allSettled(
-      ATTENDANCE_PURPOSES.map(async (purpose) => ({
-        purpose,
-        token: await getAttendanceQrToken(contestId, purpose),
-      })),
-    );
-
-    const nextTokens: TokenState = {};
-    const nextErrors: ErrorState = {};
-    results.forEach((result, index) => {
-      const purpose = ATTENDANCE_PURPOSES[index];
-      if (result.status === "fulfilled") {
-        nextTokens[purpose] = result.value.token;
-        return;
-      }
-      nextErrors[purpose] =
-        result.reason instanceof Error
-          ? result.reason.message
-          : errorFallback;
-    });
-
-    setTokens(nextTokens);
-    setErrors(nextErrors);
-  }, [contestId, errorFallback]);
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => void refresh(), 0);
-    return () => window.clearTimeout(timer);
-  }, [refresh]);
-
-  useEffect(() => {
-    if (!contestId) return undefined;
-    const timer = window.setTimeout(
-      () => void refresh(),
-      getProjectionTokenRefreshDelayMs(tokens),
-    );
-    return () => window.clearTimeout(timer);
-  }, [contestId, refresh, tokens]);
-
-  return { tokens, errors };
 }
 
 function ExamStatusBlock({ contest, now }: { contest: ContestDetail; now: number }) {
@@ -182,7 +129,7 @@ function ExamStatusBlock({ contest, now }: { contest: ContestDetail; now: number
   );
 }
 
-type ProjectionView = "exam" | "seats" | "qr";
+type ProjectionPanel = "seats" | "qr";
 
 function Attribution() {
   return <footer className={styles.brand}>Powered by <BrandLockup size={16} /></footer>;
@@ -203,19 +150,16 @@ export default function AttendanceProjectionScreen() {
 
 function Projection({ contest, contestId, onStop }: { contest: ContestDetail; contestId: string; onStop: () => void }) {
   const { t } = useTranslation("contest");
-  const attendance = !!contest.attendanceCheckEnabled;
+  const attendance = contest.attendanceCheckEnabled && !contest.attendanceProctorOnly;
   const now = useNow() + (contest.serverTimeOffsetMs ?? 0);
-  const { start, end } = getExamWindow(contest);
+  const { start } = getExamWindow(contest);
   const before = start !== null && now < start;
-  const tabs: TabItem<ProjectionView>[] = [{ key: "exam", label: t("projection.exam") }];
-  if (contest.seatingEnabled) tabs.push({ key: "seats", label: t("seating.projection") });
-  if (attendance) tabs.push({ key: "qr", label: "QR Code" });
-
-  // An explicit choice only applies on its side of the start time. Opening the exam
-  // clears a projected roster, but the teacher can still bring it back for late arrivals.
-  const [choice, choose] = useState<{ before: boolean; view: ProjectionView }>();
-  const initial = before && contest.seatingEnabled ? "seats" : "exam";
-  const view = choice?.before === before && tabs.some(tab => tab.key === choice.view) ? choice.view : initial;
+  const [panel, setPanel] = useState<{ kind: ProjectionPanel; before: boolean }>();
+  // Clear names at the opening bell without interrupting late check-ins.
+  const seats = !!contest.seatingEnabled && panel?.kind === "seats" && panel.before === before;
+  const qr = !!attendance && panel?.kind === "qr";
+  const rules = contest.rules?.trim();
+  const seatLabel = t("seating.projection");
   const [fullscreenActive, setFullscreenActive] = useState(() => isFullscreen());
 
   useEffect(() => {
@@ -241,26 +185,35 @@ function Projection({ contest, contestId, onStop }: { contest: ContestDetail; co
     ? t("attendance.projection.exitFullscreen", "退出全螢幕")
     : t("attendance.projection.enterFullscreen", "進入全螢幕");
 
-  const display = (
-    <div className={styles.body} data-qr={view === "qr"} data-seats={view === "seats"}>
-      <ExamStatusBlock contest={contest} now={now} />
-      {contest.seatingEnabled && <SeatProjection contestId={contestId} active={view === "seats"} />}
-      {view === "qr" && <AttendanceCode contestId={contestId}
-        initialPurpose={end !== null && now >= end ? "check_out" : "check_in"} />}
-    </div>
-  );
-
   return (
     <main className={styles.page}>
-      {tabs.length > 1 ? (
-        <Tabs size="sm" label={t("seating.projectionSwitch")} tabs={tabs} current={view}
-          onSelect={next => choose({ before, view: next })} lead={<Attribution />}>
-          {display}
-        </Tabs>
-      ) : (
-        <>{display}<Attribution /></>
-      )}
+      <div className={styles.body}>
+        <ExamStatusBlock contest={contest} now={now} />
+        <div className={styles.content} data-qr={qr}>
+          {rules && !seats && (
+            <section className={styles.rules} aria-labelledby="projection-rules" tabIndex={0}>
+              <h2 id="projection-rules">{t("workspace.overview.rules", "應試規則")}</h2>
+              <MarkdownRenderer enableMath className={styles.copy}>{rules}</MarkdownRenderer>
+            </section>
+          )}
+          {contest.seatingEnabled && <SeatProjection contestId={contestId} active={seats} />}
+          {qr && <AttendanceCode contestId={contestId} offset={contest.serverTimeOffsetMs ?? 0} />}
+        </div>
+      </div>
+      <Attribution />
       <div className={styles.actions}>
+        {contest.seatingEnabled && (
+          <Button kind="ghost" title={seatLabel} aria-label={seatLabel} aria-pressed={seats}
+            onClick={() => setPanel(seats ? undefined : { kind: "seats", before })}>
+            <Grid size={20} aria-hidden="true" />
+          </Button>
+        )}
+        {attendance && (
+          <Button kind="ghost" title="QR Code" aria-label="QR Code" aria-pressed={qr}
+            onClick={() => setPanel(qr ? undefined : { kind: "qr", before })}>
+            <QrCode size={20} aria-hidden="true" />
+          </Button>
+        )}
         <Button kind="ghost" size="sm" onClick={handleFullscreenToggle}>{fullLabel}</Button>
         <Button kind="ghost" size="sm" onClick={onStop}>{t("projection.stop")}</Button>
       </div>
@@ -268,19 +221,25 @@ function Projection({ contest, contestId, onStop }: { contest: ContestDetail; co
   );
 }
 
-function AttendanceCode({ contestId, initialPurpose }: { contestId: string; initialPurpose: AttendancePurpose }) {
+function AttendanceCode({ contestId, offset }: { contestId: string; offset: number }) {
   const { t } = useTranslation("contest");
-  const [purpose, setPurpose] = useState(initialPurpose);
-  const { tokens, errors } = useProjectionTokens(contestId, t("attendance.projection.refreshFailed"));
-  const now = useNow();
-  const current = tokens[purpose];
+  const { data: current, isError } = useQuery({
+    queryKey: ["attendanceProjection", contestId],
+    queryFn: () => getAttendanceQrToken(contestId),
+    refetchInterval: ({ state }) => state.data
+      ? getProjectionTokenRefreshDelayMs(state.data, Date.now() + offset) : 3000,
+    refetchIntervalInBackground: true,
+    refetchOnWindowFocus: "always",
+    retry: false,
+  });
+  const now = useNow() + offset;
   const token = current && Date.parse(current.expiresAt) > now ? current : undefined;
   return (
     <section className={styles.qr}>
-      <h2>{purpose === "check_in" ? t("attendance.purpose.checkIn", "簽到") : t("attendance.purpose.checkOut", "簽退")}</h2>
+      <h2>{t("rollCall.title", "簽到／簽退")}</h2>
       <div className={styles.code}>
         {token ? <QRCodeSVG value={token.qrValue} size={600} bgColor="#ffffff" fgColor="#000000" includeMargin />
-          : <p role="status">{errors[purpose] || current
+          : <p role="status">{isError || current
             ? t("attendance.projection.reloadQr", "正在重新載入 QR code")
             : t("attendance.projection.loading", "載入中")}</p>}
       </div>
@@ -288,14 +247,6 @@ function AttendanceCode({ contestId, initialPurpose }: { contestId: string; init
         {t("attendance.projection.manualCodeLabel", "相機無法使用時輸入代碼")}
         <strong>{token?.manualCode || "------"}</strong>
       </div>
-      <div className={styles.qrGuide} role="group" aria-label={t("attendance.projection.guide.ariaLabel", "簽到說明")}>
-        <span>{t("attendance.projection.guide.scan", "掃描 QR Code")}</span>
-        <span>{t("attendance.projection.guide.photo", "拍攝現場照片")}</span>
-        <span>{t("attendance.projection.guide.upload", "確認並上傳")}</span>
-      </div>
-      <Button size="sm" kind="ghost" onClick={() => setPurpose(purpose === "check_in" ? "check_out" : "check_in")}>
-        {purpose === "check_in" ? t("projection.toCheckOut") : t("projection.toCheckIn")}
-      </Button>
     </section>
   );
 }

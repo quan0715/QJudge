@@ -58,10 +58,9 @@ const mapQrToken = (dto: AttendanceQrTokenDto): AttendanceQrToken => ({
 
 export const getAttendanceQrToken = async (
   contestId: string,
-  purpose: AttendancePurpose,
 ): Promise<AttendanceQrToken> => {
   const data = await requestJson<AttendanceQrTokenDto>(
-    httpClient.get(`/api/v1/contests/${contestId}/attendance/qr-token/?purpose=${purpose}`),
+    httpClient.get(`/api/v1/contests/${contestId}/attendance/qr-token/`),
     "Failed to fetch attendance QR token",
   );
   return mapQrToken(data);
@@ -113,6 +112,7 @@ interface ValidateAttendanceCredentialPayload {
 
 interface ValidateAttendanceCredentialResponse {
   valid: boolean;
+  scan_token: string;
   purpose: AttendancePurpose;
   credential_source: "qr_token" | "manual_code";
 }

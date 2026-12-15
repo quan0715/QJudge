@@ -16,7 +16,7 @@ const mocks = vi.hoisted(() => ({
     cheatDetectionEnabled: true,
     examStatus: "not_started",
     allowMultipleJoins: false,
-    attendanceStatus: undefined as { attendanceRequired: boolean; checkInStatus: string } | undefined,
+    attendanceStatus: undefined as { attendanceRequired: boolean; checkInStatus: string; canCheckIn?: boolean } | undefined,
     boundClassroomId: "room-1",
   },
   config: { webcamRequired: false },
@@ -54,6 +54,7 @@ vi.mock("@/features/contest/hooks/useExamSessionFlow", async () => {
         loading: false,
         error: null,
         clearError: mocks.clearError,
+        refreshContest: mocks.refresh,
         startSession: async (payload: unknown) => {
           setLoading(true);
           const started = await mocks.startSession(payload);
@@ -219,11 +220,20 @@ describe("ExamPrecheckScreen starting the exam", () => {
     expect(screen.getByTestId("precheck-step2-primary-btn")).toBeEnabled();
   });
 
-  it("sends a returning student with missing attendance to check in", () => {
+  it("opens scanning directly for an eligible student", () => {
+    mocks.contest.examStatus = "not_started";
+    mocks.contest.attendanceStatus = { attendanceRequired: true, checkInStatus: "missing", canCheckIn: true };
+    render(<ExamPrecheckScreen />);
+    fireEvent.click(screen.getByRole("button", { name: "studentDashboard.attendance.checkIn" }));
+    expect(mocks.navigate).toHaveBeenCalledWith("/classrooms/room-1/contest/contest-1/attendance/scan?purpose=check_in");
+    expect(mocks.startSession).not.toHaveBeenCalled();
+  });
+
+  it("returns a paused student who cannot scan to the overview", () => {
     mocks.contest.examStatus = "paused";
     mocks.contest.attendanceStatus = { attendanceRequired: true, checkInStatus: "pending" };
     render(<ExamPrecheckScreen />);
-    fireEvent.click(screen.getByRole("button", { name: "precheck.checkIn" }));
+    fireEvent.click(screen.getByRole("button", { name: "precheck.overviewLink" }));
     expect(mocks.navigate).toHaveBeenCalledTimes(1);
     expect(mocks.startSession).not.toHaveBeenCalled();
   });

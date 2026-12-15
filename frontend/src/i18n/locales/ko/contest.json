@@ -1,4 +1,28 @@
 {
+  "rollCall": {
+    "notOut": "미퇴실",
+    "camera": "카메라를 사용할 수 없습니다. 감독관에게 수험표를 보여 주세요.",
+    "title": "입실 / 퇴실",
+    "method": "출석 방식",
+    "self": "학생 직접 확인",
+    "staff": "감독관 확인",
+    "in": "입실 완료",
+    "out": "퇴실 완료",
+    "confirmed": "입실 완료",
+    "missing": "미입실",
+    "pending": "사진 업로드 대기",
+    "checkedOut": "퇴실 완료",
+    "confirmIn": "입실 확인",
+    "confirmOut": "퇴실 확인",
+    "next": "다음 스캔",
+    "details": "응시자 정보",
+    "invalid": "이 시험의 수험표를 스캔하세요",
+    "notFound": "응시자를 찾을 수 없습니다",
+    "ready": "수험표 QR 코드를 스캔하세요",
+    "failed": "확인하지 못했습니다. 다시 시도하세요",
+    "waitIn": "감독관 입실 확인 대기",
+    "waitOut": "감독관 퇴실 확인 대기"
+  },
   "projection": {
     "exam": "시험 타이머",
     "toCheckIn": "입실로 전환",
@@ -342,7 +366,7 @@
         "days": "{{days}}일",
         "daysHours": "{{days}}일 {{hours}}시간"
       },
-      "attendanceHint": "응시 전 강의실 QR 코드를 스캔하고 사진을 찍어 체크인해야 시작할 수 있습니다.",
+      "attendanceHint": "시험 시작 전에 입실 확인이 필요합니다.",
       "proctorHint": "전체 화면·다중 모니터·화면 공유를 검사하며 창 이탈 시 경고가 기록됩니다.",
       "webcamHint": "화면 공유와 함께 전면 웹캠 화면도 확인 및 기록합니다.",
       "rulesAdd": "응시 규칙 추가",
@@ -1467,7 +1491,7 @@
       "cameraUnsupported": "이 브라우저는 카메라를 지원하지 않습니다. 교사에게 요청하세요.",
       "capturePhotoFailed": "촬영에 실패했습니다.",
       "checkInAlreadyCompleted": "이미 입실했습니다.",
-      "checkInOnlyBeforeStart": "시작 후에는 입실할 수 없습니다. 퇴실 QR 을 사용하세요.",
+      "checkInOnlyBeforeStart": "시험이 시작되어 다시 입실할 수 없습니다.",
       "checkOutAlreadyCompleted": "이미 퇴실했습니다.",
       "checkoutAfterSubmit": "제출 후 퇴실할 수 있습니다.",
       "invalidManualCode": "코드가 유효하지 않거나 만료되었습니다.",
@@ -1502,7 +1526,7 @@
       "cameraUnavailable": "카메라 사용 불가",
       "cannotComplete": "촬영할 수 없음",
       "captureLabel": "{{label}} 촬영",
-      "nextStepConfirm": "다음: 확인 후 제출",
+      "nextStepConfirm": "정보 확인 및 사진 업로드",
       "nextStepPhoto": "다음: {{title}}",
       "qrVerifiedChip": "QR 인증 · {{contest}}",
       "readyChip": "사진 준비 · {{contest}}",
@@ -1541,7 +1565,7 @@
         "upload": "확인 후 제출"
       },
       "loading": "로딩 중",
-      "manualCodeLabel": "카메라 불가 시 코드",
+      "manualCodeLabel": "수동 입력 코드",
       "marker": {
         "end": "종료",
         "now": "현재",
@@ -1565,7 +1589,7 @@
     "scan": {
       "alignQr": "투영 QR 에 맞추기",
       "cannotComplete": "처리할 수 없음",
-      "description": "투영된 {{purpose}} QR 에 맞추세요.",
+      "description": "화면의 QR 코드를 스캔하세요.",
       "title": "QR 스캔",
       "validating": "검증 중…",
       "waitingCamera": "카메라 권한 대기"
@@ -2489,6 +2513,8 @@
     "eventSummary": "이벤트 요약",
     "eventTimeline": "이벤트 타임라인",
     "eventTypes": {
+      "attendance_check_in": "입실",
+      "attendance_check_out": "퇴실",
       "announce": "공지",
       "ask_question": "질문",
       "auto_submit": "자동 제출",

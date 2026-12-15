@@ -1,4 +1,28 @@
 {
+  "rollCall": {
+    "notOut": "Not checked out",
+    "camera": "Camera unavailable. Show your exam card to the proctor.",
+    "title": "Check-in / Check-out",
+    "method": "Attendance method",
+    "self": "Student self check-in",
+    "staff": "Proctor confirmation",
+    "in": "Checked in",
+    "out": "Checked out",
+    "confirmed": "Checked in",
+    "missing": "Not checked in",
+    "pending": "Photo pending",
+    "checkedOut": "Checked out",
+    "confirmIn": "Confirm check-in",
+    "confirmOut": "Confirm check-out",
+    "next": "Scan next",
+    "details": "Student details",
+    "invalid": "Scan a student card for this exam",
+    "notFound": "Student not found",
+    "ready": "Scan the student’s QR code",
+    "failed": "Could not confirm. Try again.",
+    "waitIn": "Waiting for proctor check-in",
+    "waitOut": "Waiting for proctor check-out"
+  },
   "projection": {
     "exam": "Exam timer",
     "toCheckIn": "Switch to check-in",
@@ -311,7 +335,7 @@
         "days": "{{days}} days",
         "daysHours": "{{days}}d {{hours}}h"
       },
-      "attendanceHint": "Students must scan the classroom QR code and take a check-in photo before starting.",
+      "attendanceHint": "Students must check in before starting.",
       "proctorHint": "Requires fullscreen, single-display check, and screen sharing; tab switches are logged.",
       "webcamHint": "Also requires webcam verification and periodic monitoring during the exam.",
       "rulesAdd": "Add exam rules",
@@ -1449,7 +1473,7 @@
       "cameraUnsupported": "This browser does not support camera access. Ask the teacher for attendance assistance.",
       "capturePhotoFailed": "Failed to capture the photo. Please retake it.",
       "checkInAlreadyCompleted": "You have already checked in.",
-      "checkInOnlyBeforeStart": "You have started or completed the exam and can no longer check in. Scan the check-out QR Code if you need to leave.",
+      "checkInOnlyBeforeStart": "The exam has started. You cannot check in again.",
       "checkOutAlreadyCompleted": "You have already checked out.",
       "checkoutAfterSubmit": "You can check out only after submitting the exam.",
       "invalidManualCode": "The code is invalid or expired. Enter the latest code from the projection screen.",
@@ -1484,7 +1508,7 @@
       "cameraUnavailable": "Camera is not available",
       "cannotComplete": "Unable to complete photo capture",
       "captureLabel": "Capture {{label}}",
-      "nextStepConfirm": "Next: confirm attendance details and upload",
+      "nextStepConfirm": "Review and upload photos",
       "nextStepPhoto": "Next: {{title}}",
       "qrVerifiedChip": "QR verified · {{contest}}",
       "readyChip": "Photos ready · {{contest}}",
@@ -1523,7 +1547,7 @@
         "upload": "Confirm and upload"
       },
       "loading": "Loading",
-      "manualCodeLabel": "Enter this code if the camera is unavailable",
+      "manualCodeLabel": "Manual code",
       "marker": {
         "end": "End",
         "now": "Now",
@@ -1547,7 +1571,7 @@
     "scan": {
       "alignQr": "Align with the projected QR Code",
       "cannotComplete": "Unable to complete attendance",
-      "description": "Point your camera at the {{purpose}} QR Code on the projection screen.",
+      "description": "Scan the projected QR code.",
       "title": "Scan QR Code",
       "validating": "Validating…",
       "waitingCamera": "Waiting for camera permission"
@@ -2471,6 +2495,8 @@
     "eventSummary": "Event Summary",
     "eventTimeline": "Event Timeline",
     "eventTypes": {
+      "attendance_check_in": "Check-in",
+      "attendance_check_out": "Check-out",
       "announce": "Announce",
       "ask_question": "Ask Question",
       "auto_submit": "Auto Submit",

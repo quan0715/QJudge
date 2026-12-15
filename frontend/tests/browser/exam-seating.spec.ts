@@ -46,8 +46,10 @@ test("a 50-seat room fits the editor, monitor and projection at 1280×720", asyn
   await page.getByRole("link", { name: "監考座位圖" }).click();
   await expectSeatsOnScreen(17);
   await page.getByRole("link", { name: "考場投影" }).click();
-  const tab = (name: string) => page.getByRole("tab", { name, exact: true });
-  await expect(tab("座位圖")).toHaveAttribute("aria-selected", "true");
+  const toggle = (name: string) => page.getByRole("button", { name, exact: true });
+  await expect(toggle("座位圖")).toHaveAttribute("aria-pressed", "false");
+  await toggle("座位圖").click();
+  await expect(toggle("座位圖")).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByText("789123")).toHaveCount(0);
   await page.getByRole("button", { name: "暫停輪播" }).click();
   await expectSeatsOnScreen(22, names.slice(0, 30));
@@ -57,13 +59,13 @@ test("a 50-seat room fits the editor, monitor and projection at 1280×720", asyn
   await expect.poll(() => longName.evaluate(el =>
     el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1
   )).toBe(true);
-  await tab("考試倒數").click();
+  await toggle("座位圖").click();
   await expect(chart).toHaveCount(0);
   await expect(page.getByText("距離開始")).toBeVisible();
-  await tab("QR Code").click();
+  await toggle("QR Code").click();
   await expect(page.getByText("789123")).toBeVisible();
   await expect(chart).toHaveCount(0);
-  await tab("座位圖").click();
+  await toggle("座位圖").click();
   await expect(page.getByText("789123")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "繼續輪播" })).toBeVisible();
   await expectSeatsOnScreen(22, names.slice(30));
@@ -289,6 +291,7 @@ test("every view preserves classroom geometry and only active proctor seats anim
     await expect.poll(() => active.evaluate(animations)).toBe(0);
     await expect(active.getByRole("img", { name: "作答中" })).toBeVisible();
     await page.goto("/tests/browser/fixtures/exam-seating.html?demo=projection&view=seating");
+    await page.getByRole("button", { name: "座位圖", exact: true }).click();
     await expect(chart.getByText("林子晴")).toBeVisible();
     if (width === 390) {
       // The projector splits after two desks and one half-width aisle.

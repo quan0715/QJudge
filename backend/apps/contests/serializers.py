@@ -57,7 +57,7 @@ class ContestListSerializer(serializers.ModelSerializer):
             'individual_duration_minutes',
             'status',
             'seating_enabled',
-            'attendance_check_enabled',
+            'attendance_check_enabled', 'attendance_proctor_only',
             'attendance_photo_policy',
             'owner_username',
             'participant_count',
@@ -127,7 +127,7 @@ class ContestDetailSerializer(serializers.ModelSerializer):
             'individual_duration_minutes',
             'status',
             'seating_enabled',
-            'attendance_check_enabled',
+            'attendance_check_enabled', 'attendance_proctor_only',
             'attendance_photo_policy',
             'contest_type',
             'cheat_detection_enabled',
@@ -355,7 +355,7 @@ class ContestCreateUpdateSerializer(serializers.ModelSerializer):
             'end_time',
             'individual_duration_minutes',
             'seating_enabled',
-            'attendance_check_enabled',
+            'attendance_check_enabled', 'attendance_proctor_only',
             'attendance_photo_policy',
             'contest_type',
             'cheat_detection_enabled',
@@ -954,6 +954,7 @@ class ContestParticipantSerializer(serializers.ModelSerializer):
     connection_status = serializers.SerializerMethodField()
     last_checkpoint_at = serializers.SerializerMethodField()
     live_monitoring_online = serializers.SerializerMethodField()
+    check_out_state = serializers.CharField(read_only=True)
     check_in_state = serializers.CharField(read_only=True)
     live_monitoring_sources = serializers.SerializerMethodField()
     live_monitoring_status = serializers.SerializerMethodField()
@@ -962,7 +963,7 @@ class ContestParticipantSerializer(serializers.ModelSerializer):
         model = ContestParticipant
         fields = [
             'user_id', 'username', 'user', 'total_score',
-            'joined_at', 'exam_status', 'check_in_state',
+            'joined_at', 'exam_status', 'check_in_state', 'check_out_state',
             'lock_reason', 'violation_count', 'submit_reason',
             'display_name', 'account_role', 'auth_provider',
             'connection_status', 'last_checkpoint_at', 'live_monitoring_online', 'live_monitoring_sources',

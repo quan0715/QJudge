@@ -6,8 +6,11 @@ const mocks = vi.hoisted(() => ({
   onDetected: null as null | ((raw: string) => void),
   showToast: vi.fn(),
   parse: vi.fn(),
+  record: vi.fn(),
 }));
 
+vi.mock("../../contexts", () => ({ useContestAdmin: () => ({ refreshParticipants: vi.fn() }) }));
+vi.mock("@/infrastructure/api/repositories/attendance.repository", () => ({ createAttendanceEvent: mocks.record }));
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (_key: string, fallback?: string) => fallback ?? _key }),
 }));
@@ -25,15 +28,19 @@ vi.mock("@/features/contest/attendance/attendanceQr", () => ({ parseStudentLocat
 
 import ParticipantQrScanButton from "./ParticipantQrScanButton";
 
-const participants = [{ userId: "7", username: "s7" } as ContestParticipant];
+const participants = ["7", "8"].map(userId => ({
+  userId, username: "s" + userId, examStatus: "not_started", checkInState: "missing",
+} as ContestParticipant));
 
 beforeEach(() => {
   mocks.showToast.mockClear();
+  mocks.record.mockReset().mockResolvedValue({});
   mocks.parse.mockReset();
 });
 
 const open = (onSelect = vi.fn()) => {
-  render(<ParticipantQrScanButton contestId="c1" participants={participants} onSelect={onSelect} />);
+  render(<ParticipantQrScanButton contestId="c1" participants={participants} onSelect={onSelect}
+    renderTrigger={(label, start) => <button onClick={start}>{label}</button>} />);
   fireEvent.click(screen.getByRole("button", { name: "掃描學生 QR" }));
   return onSelect;
 };
@@ -43,6 +50,7 @@ describe("ParticipantQrScanButton", () => {
     mocks.parse.mockReturnValue({ contestId: "c1", userId: "7" });
     const onSelect = open();
     act(() => mocks.onDetected?.("qr"));
+    fireEvent.click(screen.getByText("rollCall.details"));
     expect(onSelect).toHaveBeenCalledWith("7");
   });
 
@@ -51,7 +59,22 @@ describe("ParticipantQrScanButton", () => {
     const onSelect = open();
     act(() => mocks.onDetected?.("qr"));
     expect(onSelect).not.toHaveBeenCalled();
-    expect(mocks.showToast).toHaveBeenCalledWith(expect.objectContaining({ subtitle: "這不是本場考試的考生 QR。" }));
+    expect(screen.getByText("rollCall.invalid")).toBeVisible();
+  });
+
+  it("confirms two different students without closing and ignores a held card", async () => {
+    open();
+    for (const userId of ["7", "8"]) {
+      mocks.parse.mockReturnValue({ contestId: "c1", userId });
+      act(() => { mocks.onDetected?.(userId); });
+      expect(mocks.record).toHaveBeenCalledTimes(Number(userId) - 7);
+      await act(async () => { fireEvent.click(screen.getByText("rollCall.confirmIn")); });
+      expect(mocks.record).toHaveBeenLastCalledWith("c1", expect.objectContaining({
+        user_id: userId, purpose: "check_in", mode: "teacher_assisted",
+      }));
+      act(() => { mocks.onDetected?.(userId); });
+      expect(screen.queryByText("rollCall.confirmIn")).toBeNull();
+    }
   });
 
   it("rejects an unknown participant", () => {
@@ -59,6 +82,6 @@ describe("ParticipantQrScanButton", () => {
     const onSelect = open();
     act(() => mocks.onDetected?.("qr"));
     expect(onSelect).not.toHaveBeenCalled();
-    expect(mocks.showToast).toHaveBeenCalledWith(expect.objectContaining({ subtitle: "找不到對應的考生。" }));
+    expect(screen.getByText("rollCall.notFound")).toBeVisible();
   });
 });
