@@ -5,7 +5,6 @@ import { useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/shared/ui/kit";
 import { Grid, QrCode } from "@carbon/icons-react";
-import MarkdownRenderer from "@/shared/ui/markdown/MarkdownRenderer";
 
 import { useQuery } from "@tanstack/react-query";
 import type { ContestDetail } from "@/core/entities/contest.entity";
@@ -108,7 +107,7 @@ function ExamStatusBlock({ contest, now }: { contest: ContestDetail; now: number
       </div>
       <div className={styles.timer}>
         <span className={styles.label}>{countdown.label}</span>
-        <time className={styles.countdown}>{countdown.value}</time>
+        <time className={styles.countdown} data-long={countdown.value.length > 9}>{countdown.value}</time>
       </div>
       {scheduled && <div className={styles.timeline}>
         <div className={styles.track} role="progressbar" aria-valuenow={progress}
@@ -158,7 +157,6 @@ function Projection({ contest, contestId, onStop }: { contest: ContestDetail; co
   // Clear names at the opening bell without interrupting late check-ins.
   const seats = !!contest.seatingEnabled && panel?.kind === "seats" && panel.before === before;
   const qr = !!attendance && panel?.kind === "qr";
-  const rules = contest.rules?.trim();
   const seatLabel = t("seating.projection");
   const [fullscreenActive, setFullscreenActive] = useState(() => isFullscreen());
 
@@ -187,18 +185,10 @@ function Projection({ contest, contestId, onStop }: { contest: ContestDetail; co
 
   return (
     <main className={styles.page}>
-      <div className={styles.body}>
+      <div className={styles.body} data-panel={seats ? "seats" : qr ? "qr" : "clock"}>
         <ExamStatusBlock contest={contest} now={now} />
-        <div className={styles.content} data-qr={qr}>
-          {rules && !seats && (
-            <section className={styles.rules} aria-labelledby="projection-rules" tabIndex={0}>
-              <h2 id="projection-rules">{t("workspace.overview.rules", "應試規則")}</h2>
-              <MarkdownRenderer enableMath className={styles.copy}>{rules}</MarkdownRenderer>
-            </section>
-          )}
-          {contest.seatingEnabled && <SeatProjection contestId={contestId} active={seats} />}
-          {qr && <AttendanceCode contestId={contestId} offset={contest.serverTimeOffsetMs ?? 0} />}
-        </div>
+        {contest.seatingEnabled && <SeatProjection contestId={contestId} active={seats} />}
+        {qr && <AttendanceCode contestId={contestId} offset={contest.serverTimeOffsetMs ?? 0} />}
       </div>
       <Attribution />
       <div className={styles.actions}>

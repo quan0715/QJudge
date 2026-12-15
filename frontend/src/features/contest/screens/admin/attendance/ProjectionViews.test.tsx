@@ -42,9 +42,9 @@ function openProjection(query = "") {
   </QueryClientProvider>);
 }
 
-it("keeps the title, timer and rules visible when the teacher toggles the QR icon", async () => {
+it("keeps the title and timer visible without projecting rules when toggling QR", async () => {
   openProjection();
-  expect(await screen.findByText("請出示學生證")).toBeVisible();
+  expect(screen.queryByText("請出示學生證")).not.toBeInTheDocument();
   expect(fixture.seatProjection).not.toHaveBeenCalled();
   expect(screen.queryByText("789123")).toBeNull();
   const qr = screen.getByRole("button", { name: "QR Code", pressed: false });
@@ -53,10 +53,10 @@ it("keeps the title, timer and rules visible when the teacher toggles the QR ico
   expect(qr).toHaveAttribute("aria-pressed", "true");
   expect(screen.getByText("實體期末考")).toBeVisible();
   expect(screen.getByText("距離開始")).toBeVisible();
-  expect(screen.getByText("請出示學生證")).toBeVisible();
+  expect(screen.queryByText("請出示學生證")).not.toBeInTheDocument();
   fireEvent.click(qr);
   expect(screen.queryByText("789123")).toBeNull();
-  expect(screen.getByText("請出示學生證")).toBeVisible();
+  expect(screen.queryByText("請出示學生證")).not.toBeInTheDocument();
 });
 
 it("keeps codes separate from the seating chart and stops without opening management", async () => {
