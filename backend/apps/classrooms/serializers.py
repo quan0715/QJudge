@@ -6,7 +6,8 @@ from django.contrib.auth import get_user_model
 from django.db.models import Count, Q
 
 from .models import Classroom, ClassroomMember, ClassroomContest, ClassroomAnnouncement
-from apps.contests.models import ContestParticipant, ExamStatus
+from apps.contests.models import Contest, ContestParticipant, ExamStatus
+from apps.contests.services.audience import assignments_by_contest
 from apps.contests.services.participation import roster_user_ids
 from .permissions import CLASSROOM_MANAGER_ROLES, get_user_role_in_classroom
 
@@ -167,7 +168,7 @@ class ClassroomDetailSerializer(ClassroomListSerializer):
         include_submitted = role in CLASSROOM_MANAGER_ROLES
         bindings_qs = obj.classroom_contests.select_related('contest', 'contest__owner')
         if not include_submitted:
-            bindings_qs = bindings_qs.filter(contest__status='published')
+            bindings_qs = bindings_qs.filter(contest__in=Contest.objects.visible_to(user=user))
         bindings = list(bindings_qs)
         contest_ids = [binding.contest_id for binding in bindings]
         candidate_starts = {}
@@ -191,6 +192,7 @@ class ClassroomDetailSerializer(ClassroomListSerializer):
             ):
                 primary_classroom_by_contest.setdefault(contest_id, classroom_id)
 
+            assigned = assignments_by_contest(bindings)
             attempted_by_contest = {}
             for contest_id, user_id, started_at in (
                 ContestParticipant.objects.filter(contest_id__in=contest_ids)
@@ -204,9 +206,10 @@ class ClassroomDetailSerializer(ClassroomListSerializer):
             for binding in bindings:
                 c_id = binding.contest_id
                 if primary_classroom_by_contest.get(c_id) == obj.id:
-                    participant_counts[c_id] = len(
-                        classroom_student_ids | attempted_by_contest.get(c_id, set())
-                    )
+                    expected = classroom_student_ids
+                    if binding.contest.restrict_students:
+                        expected = expected & assigned[c_id]
+                    participant_counts[c_id] = len(expected | attempted_by_contest.get(c_id, set()))
                 else:
                     participant_counts[c_id] = len(roster_user_ids(binding.contest))
 
@@ -267,6 +270,10 @@ class UpdateMemberRoleSerializer(serializers.Serializer):
 
 
 class CreateClassroomContestSerializer(serializers.Serializer):
+    assigned_student_ids = serializers.ListField(
+        child=serializers.IntegerField(min_value=1, max_value=9223372036854775807),
+        required=False, allow_null=True,
+    )
     name = serializers.CharField(max_length=255)
     description = serializers.CharField(required=False, allow_blank=True, default='')
     contest_type = serializers.ChoiceField(choices=['coding', 'paper_exam'])

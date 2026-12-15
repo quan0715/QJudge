@@ -69,6 +69,7 @@ export interface ClassroomDetailDto extends ClassroomDto {
 }
 
 export interface ClassroomGradebookContestDto {
+  assigned_student_ids?: number[] | null;
   id: string;
   name: string;
   contest_type: ContestType;

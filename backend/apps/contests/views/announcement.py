@@ -19,6 +19,10 @@ class ContestAnnouncementViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         contest_id = self.kwargs.get('contest_pk')
+        contest = get_object_or_404(Contest, pk=contest_id)
+        if contest.restrict_students and not can_manage_contest(self.request.user, contest):
+            if not Contest.objects.visible_to(user=self.request.user).filter(pk=contest_id).exists():
+                return ContestAnnouncement.objects.none()
         return ContestAnnouncement.objects.filter(contest_id=contest_id).order_by('-created_at')
 
     def _check_owner_permission(self, contest):

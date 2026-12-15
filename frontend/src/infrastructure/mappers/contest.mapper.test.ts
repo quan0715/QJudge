@@ -190,3 +190,11 @@ describe("contest mapper", () => {
     });
   });
 });
+
+it("distinguishes whole class, empty selection and an unrelated patch", () => {
+  for (const ids of [null, [], [4, 7]]) {
+    expect(mapContestDetailDto({ id: "e", assigned_student_ids: ids }).assignedStudentIds).toEqual(ids);
+    expect(mapContestUpdateRequestToDto({ assignedStudentIds: ids })).toEqual({ assigned_student_ids: ids });
+  }
+  expect(mapContestUpdateRequestToDto({ name: "Quiz" })).toEqual({ name: "Quiz" });
+});

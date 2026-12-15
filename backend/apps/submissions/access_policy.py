@@ -11,7 +11,7 @@ from apps.contests.models import (
 )
 from apps.contests.permissions import can_manage_coding_problem, can_manage_contest
 from apps.users.models import User
-from apps.contests.services.participation import NO_ATTEMPT_MESSAGE
+from apps.contests.services.participation import NO_ATTEMPT_MESSAGE, is_contest_candidate
 
 
 @dataclass(frozen=True)
@@ -58,6 +58,8 @@ class SubmissionAccessPolicy:
         if is_privileged and not contest.individual_duration_minutes:
             return True
 
+        if contest.restrict_students and not is_contest_candidate(user, contest):
+            raise SubmissionAccessError("You are not assigned to this exam")
         if contest.status != "published":
             raise SubmissionAccessError("Contest is not published")
 

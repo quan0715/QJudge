@@ -11,6 +11,7 @@ from django.conf import settings
 from django.db import transaction
 from django.urls import reverse
 
+from apps.contests.models import Contest
 from apps.contests.exporters.utils import sanitize_filename
 from apps.contests.services.export_service import csv_download_response
 from apps.users.permissions import IsTeacherOrAdmin
@@ -264,7 +265,7 @@ class ClassroomViewSet(JSONContractMixin, viewsets.ModelViewSet):
         bindings = classroom.classroom_contests.select_related('contest')
         is_manager = self._is_classroom_manager(classroom, request.user)
         if not is_manager:
-            bindings = bindings.filter(contest__status='published')
+            bindings = bindings.filter(contest__in=Contest.objects.visible_to(user=request.user))
         serializer = BoundContestSerializer(
             bindings,
             many=True,

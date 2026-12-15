@@ -15,6 +15,7 @@ from ..models import (
 )
 from ..serializers import ContestProblemSerializer
 from ..permissions import can_list_contest_problems, can_manage_contest
+from ..services.participation import require_exam_assignment
 from ..services.question_edit_lock import lock_contest_for_question_edit
 from ..services.activity_log import log_contest_activity
 from apps.question_bank.models import ContestQuestionBinding, QuestionAsset
@@ -90,6 +91,7 @@ class ContestProblemViewSet(viewsets.ModelViewSet):
         is_privileged = can_manage_contest(user, contest)
 
         if not is_privileged:
+            require_exam_assignment(contest, user)
             # A missing attempt record means the contest has not been started:
             # the record is created on start, there is no registration step.
             participant = ContestParticipant.objects.filter(contest=contest, user=user).first()

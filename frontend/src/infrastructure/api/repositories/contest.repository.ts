@@ -49,6 +49,11 @@ export const getContest = async (
   return mapContestDetailDto(data);
 };
 
+export const getAudienceOptions = (id: string) =>
+  requestJson<{ id: number; username: string; name: string }[]>(
+    httpClient.get("/api/v1/contests/" + id + "/audience-options/"),
+  );
+
 export const updateContest = async (
   id: string,
   data: ContestUpdatePayload

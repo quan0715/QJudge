@@ -25,6 +25,7 @@ export function isContestManagerScopeRole(
 export interface ContestPermissions {
   canSwitchView: boolean;
   canEditContest: boolean;
+  canEditAudience?: boolean;
   canChangeTiming?: boolean;
   canToggleStatus: boolean;
   canDeleteContest: boolean;
@@ -236,6 +237,7 @@ export type ExamStatusType =
 export interface ContestDetail extends Contest {
   rules?: string;
   ownerUsername?: string;
+  assignedStudentIds?: number[] | null;
   boundClassroomId?: string | null;
 
   // Contest type
@@ -458,6 +460,8 @@ export interface ExamModeState {
 }
 
 export interface ContestUpdateRequest {
+  assignedStudentIds?: number[] | null;
+  expectedAssignedStudentIds?: number[] | null;
   expectedScheduleRevision?: number;
   name?: string;
   description?: string;

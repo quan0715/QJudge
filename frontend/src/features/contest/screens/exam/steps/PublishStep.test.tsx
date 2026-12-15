@@ -20,6 +20,10 @@ const { update, remove, warning, refresh, getPaper, requestStep } = vi.hoisted((
 }));
 
 vi.mock("@/infrastructure/api/repositories", () => ({
+  getAudienceOptions: vi.fn(async () => [
+    { id: 7, username: "112001", name: "林安" },
+    { id: 9, username: "112002", name: "王明" },
+  ]),
   updateContest: update,
   deleteContest: remove,
   getExamPaper: getPaper,
@@ -334,7 +338,7 @@ it("omits standings from flexible exam settings and the publication summary", ()
 it("edits the exam settings in place, with nothing to fold or number", () => {
   renderPublish({ ...exam, ...future });
   expect(within(panel()).getAllByRole("region").map((region) => within(region).getByRole("heading").textContent))
-    .toEqual(["名稱與說明", "考試時間", "考場"]);
+    .toEqual(["名稱與說明", "應考對象", "考試時間", "考場"]);
   expect(within(part("名稱與說明")).getByRole("textbox", { name: "考試名稱" })).toBeVisible();
   expect(within(part("考場")).getByRole("switch", { name: "防作弊監控" })).toBeVisible();
   expect(within(panel()).queryAllByRole("button", { expanded: true })).toHaveLength(0);
@@ -612,4 +616,44 @@ it("retains the requested duration and revision for a retry after a network fail
   fireEvent.click(dialog.getByText("確認變更"));
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   expect(update).toHaveBeenLastCalledWith("e", { individualDurationMinutes: 3, expectedScheduleRevision: 7 });
+});
+
+it("keeps the selection across searches and saves it before publication", async () => {
+  renderPublish({ ...exam, ...future, permissions: { ...exam.permissions, canEditContest: true } });
+  expect(screen.getByRole("radio", { name: "全班學生" })).toBeChecked();
+  fireEvent.click(screen.getByRole("radio", { name: "指定學生" }));
+  fireEvent.click(await screen.findByRole("checkbox", { name: /林安/ }));
+  const search = screen.getByRole("searchbox");
+  fireEvent.change(search, { target: { value: "112002" } });
+  expect(screen.queryByRole("checkbox", { name: /林安/ })).toBeNull();
+  fireEvent.click(screen.getByRole("checkbox", { name: /王明/ }));
+  fireEvent.change(search, { target: { value: "林" } });
+  expect(screen.getByRole("checkbox", { name: /林安/ })).toBeChecked();
+  fireEvent.click(tab("發布確認"));
+  expect(part("應考對象")).toHaveTextContent("已指定 2 人");
+  fireEvent.click(screen.getByRole("button", { name: /^發布考試/ }));
+  const dialog = await screen.findByRole("dialog");
+  expect(update).toHaveBeenCalledWith("e", { assignedStudentIds: [7, 9] });
+  expect(update).not.toHaveBeenCalledWith("e", { status: "published" });
+  fireEvent.click(within(dialog).getByRole("button", { name: "發布" }));
+  await waitFor(() => expect(update).toHaveBeenLastCalledWith("e", { status: "published", expectedAssignedStudentIds: [7, 9] }));
+});
+
+it("keeps an empty selection closed until a teacher chooses students or the whole class", async () => {
+  renderPublish({ ...exam, ...future, assignedStudentIds: [], permissions: { ...exam.permissions, canEditContest: true } }, "?tab=publish");
+  expect(screen.getByRole("button", { name: /^發布考試/ })).toBeDisabled();
+  fireEvent.click(screen.getByRole("button", { name: /至少選擇/ }));
+  fireEvent.click(screen.getByRole("radio", { name: "全班學生" }));
+  fireEvent.click(tab("發布確認"));
+  fireEvent.click(screen.getByRole("button", { name: /^發布考試/ }));
+  await screen.findByRole("dialog");
+  expect(update).toHaveBeenCalledWith("e", { assignedStudentIds: null });
+});
+
+it("shows the assigned students read-only after publication", async () => {
+  renderPublish({ ...exam, ...future, status: "published", assignedStudentIds: [7],
+    permissions: { ...exam.permissions, canEditContest: true } });
+  expect(await screen.findByRole("checkbox", { name: /林安/ })).toBeDisabled();
+  expect(screen.queryByRole("checkbox", { name: /王明/ })).toBeNull();
+  expect(screen.queryByRole("radio", { name: "全班學生" })).toBeNull();
 });

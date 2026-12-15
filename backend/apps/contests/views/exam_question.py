@@ -28,6 +28,7 @@ from ..serializers import (
     ExamQuestionStudentSerializer,
 )
 from ..permissions import can_manage_contest
+from ..services.participation import require_exam_assignment
 from ..services.export_service import (
     ExportValidationError,
     build_paper_exam_sheet_response,
@@ -63,6 +64,7 @@ class ContestExamQuestionViewSet(viewsets.ModelViewSet):
         if cached is not None and str(cached.id) == str(contest_pk):
             return cached
         contest = get_object_or_404(Contest, pk=contest_pk)
+        require_exam_assignment(contest, self.request.user)
         self._cached_contest = contest
         return contest
 

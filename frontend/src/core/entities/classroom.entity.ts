@@ -92,6 +92,7 @@ export interface ClassroomDetail extends Classroom {
 }
 
 export interface ClassroomGradebookContest {
+  assignedStudentIds?: number[] | null;
   id: string;
   name: string;
   contestType: ContestType;

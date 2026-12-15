@@ -94,6 +94,7 @@
   "description": "설명",
   "editMember": "멤버 편집",
   "gradebook": {
+    "unassigned": "미지정",
     "average": "평균",
     "colDisplayName": "이름",
     "colUsername": "계정",

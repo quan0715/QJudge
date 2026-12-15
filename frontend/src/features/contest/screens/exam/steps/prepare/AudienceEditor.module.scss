@@ -1,0 +1,13 @@
+.editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--qj-space-3);
+  color: var(--qj-text);
+  font-size: 14px;
+}
+
+.list {
+  max-block-size: min(18rem, 45vh);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
