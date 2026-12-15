@@ -42,6 +42,7 @@ class Contest(models.Model):
     )
 
     seating_enabled = models.BooleanField(default=False)
+    attendance_proctor_only = models.BooleanField(default=False)
     attendance_check_enabled = models.BooleanField(
         default=False,
         verbose_name='啟用 QR 簽到簽退',

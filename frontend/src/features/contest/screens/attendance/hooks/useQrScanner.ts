@@ -14,7 +14,7 @@ export type ScannerMode = "waiting" | "native" | "js";
 type Options = {
   videoRef: React.RefObject<HTMLVideoElement | null>;
   active: boolean;
-  onDetected: (raw: string) => void;
+  onDetected: (raw: string) => void | boolean;
 };
 type JsQrDecodeTarget = {
   canvas: HTMLCanvasElement;
@@ -87,10 +87,9 @@ export function useQrScanner({ videoRef, active, onDetected }: Options): Scanner
         : jsQrTargetRef.current
           ? decodeFromVideoFrame(video, jsQrTargetRef.current)
           : "";
-      if (raw) {
+      if (!stopped && raw && onDetected(raw) !== false) {
         stopped = true;
         window.clearInterval(timer);
-        onDetected(raw);
       }
     };
 

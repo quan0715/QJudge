@@ -14,6 +14,7 @@ export type ProctorRosterFilter =
   | "submitted"
   | "locked"
   | "not_started"
+  | "confirmed" | "missing" | "pending" | "checkedOut"
   | "flagged";
 
 export interface ProctorOverview {
@@ -105,6 +106,12 @@ function matchesRosterFilter(
 ): boolean {
   const status = participant.examStatus ?? "not_started";
   switch (filter) {
+    case "confirmed":
+    case "missing":
+    case "pending":
+      return participant.checkInState === filter;
+    case "checkedOut":
+      return participant.checkOutState === "confirmed";
     case "all":
       return true;
     case "in_progress":

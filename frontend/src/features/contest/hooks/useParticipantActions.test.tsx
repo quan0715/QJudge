@@ -75,18 +75,6 @@ describe("useParticipantActions", () => {
     expect(mocks.resetParticipantExamRecord).toHaveBeenCalledWith("c1", "7");
   });
 
-  it("assisted attendance returns to the participants panel with the user selected", () => {
-    const assign = vi.fn();
-    vi.stubGlobal("location", { ...window.location, assign });
-    const result = setup();
-    result.current.startAssistedAttendance("check_in");
-    const target = new URL(assign.mock.calls[0][0], "http://x");
-    expect(target.pathname).toBe("/classrooms/r1/contest/c1/attendance/scan");
-    expect(target.searchParams.get("purpose")).toBe("check_in");
-    expect(target.searchParams.get("returnTo")).toBe("/classrooms/r1/contest/c1/admin?panel=participants&user=7");
-    vi.unstubAllGlobals();
-  });
-
   it("reports whether an action succeeded", async () => {
     const result = setup();
     let ok: boolean | undefined;

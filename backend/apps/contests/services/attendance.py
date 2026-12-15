@@ -3,10 +3,11 @@ from __future__ import annotations
 
 import secrets
 import string
-import time
 from typing import Any, Literal, get_args
 
 from django.contrib.auth import get_user_model
+from django.core import signing
+from django.db import transaction
 from django.core.cache import cache
 from django.db.models import Count, Q
 from django.utils import timezone
@@ -23,14 +24,13 @@ from apps.contests.services.participant_state import reset_participant_exam_reco
 from apps.contests.services.participation import ensure_candidate_participant
 from rest_framework.exceptions import PermissionDenied
 
-ATTENDANCE_REFRESH_SECONDS = 60
-ATTENDANCE_TOKEN_MAX_AGE_SECONDS = 60
-ATTENDANCE_TOKEN_GRACE_SECONDS = 30
-ATTENDANCE_QR_PREFIX = "qj-att:v1"
+ATTENDANCE_REFRESH_SECONDS = 300
+ATTENDANCE_TOKEN_MAX_AGE_SECONDS = ATTENDANCE_REFRESH_SECONDS
+ATTENDANCE_SCAN_SECONDS = 600
+ATTENDANCE_QR_PREFIX = "qj-att:v2"
 ATTENDANCE_CACHE_PREFIX = "contest-attendance-token"
 ATTENDANCE_MANUAL_CODE_CACHE_PREFIX = "contest-attendance-manual-code"
 ATTENDANCE_ACTIVE_CREDENTIAL_CACHE_PREFIX = "contest-attendance-active-credential"
-ATTENDANCE_CREDENTIAL_LOCK_CACHE_PREFIX = "contest-attendance-credential-lock"
 ATTENDANCE_MANUAL_CODE_ALPHABET = "0123456789"
 ATTENDANCE_MANUAL_CODE_LENGTH = 6
 ATTENDANCE_EVENT_TYPES = {
@@ -125,12 +125,8 @@ def _manual_code_cache_key(code: str) -> str:
     return f"{ATTENDANCE_MANUAL_CODE_CACHE_PREFIX}:{code}"
 
 
-def _active_credential_cache_key(contest: Contest, purpose: str) -> str:
-    return f"{ATTENDANCE_ACTIVE_CREDENTIAL_CACHE_PREFIX}:{contest.id}:{purpose}"
-
-
-def _credential_lock_cache_key(contest: Contest, purpose: str) -> str:
-    return f"{ATTENDANCE_CREDENTIAL_LOCK_CACHE_PREFIX}:{contest.id}:{purpose}"
+def _active_credential_cache_key(contest: Contest) -> str:
+    return f"{ATTENDANCE_ACTIVE_CREDENTIAL_CACHE_PREFIX}:v2:{contest.id}"
 
 
 def build_attendance_error_payload(code: AttendanceErrorCode) -> dict[str, Any]:
@@ -155,7 +151,7 @@ def _generate_attendance_manual_code() -> str:
 
 
 def _credential_cache_timeout_seconds() -> int:
-    return ATTENDANCE_TOKEN_MAX_AGE_SECONDS + ATTENDANCE_TOKEN_GRACE_SECONDS
+    return ATTENDANCE_TOKEN_MAX_AGE_SECONDS
 
 
 def _parse_cached_datetime(value: Any):
@@ -176,16 +172,7 @@ def _is_active_credential_fresh(value: Any, *, now=None) -> bool:
     expires_at = _parse_cached_datetime(value.get("expires_at"))
     if expires_at is None:
         return False
-    return (now or timezone.now()) <= expires_at
-
-
-def _is_credential_within_validation_window(value: dict[str, Any], *, now=None) -> bool:
-    expires_at = _parse_cached_datetime(value.get("expires_at"))
-    if expires_at is None:
-        return False
-    return (now or timezone.now()) <= (
-        expires_at + timezone.timedelta(seconds=ATTENDANCE_TOKEN_GRACE_SECONDS)
-    )
+    return (now or timezone.now()) < expires_at
 
 
 def _public_attendance_credential(payload: dict[str, Any]) -> dict[str, str]:
@@ -200,7 +187,6 @@ def _public_attendance_credential(payload: dict[str, Any]) -> dict[str, str]:
 
 def _build_attendance_credential_payload(
     contest: Contest,
-    purpose: str,
     *,
     token: str,
     manual_code: str,
@@ -210,7 +196,6 @@ def _build_attendance_credential_payload(
     expires_at = issued_at + timezone.timedelta(seconds=ATTENDANCE_TOKEN_MAX_AGE_SECONDS)
     return {
         "contest_id": str(contest.id),
-        "purpose": purpose,
         "token": token,
         "manual_code": manual_code,
         "issued_at": issued_at.isoformat(),
@@ -221,7 +206,6 @@ def _build_attendance_credential_payload(
 
 def _generate_new_attendance_credential(
     contest: Contest,
-    purpose: str,
     previous: dict[str, Any] | None,
 ) -> dict[str, str]:
     token = secrets.token_urlsafe(32)
@@ -230,7 +214,6 @@ def _generate_new_attendance_credential(
         manual_code = _generate_attendance_manual_code()
         payload = _build_attendance_credential_payload(
             contest,
-            purpose,
             token=token,
             manual_code=manual_code,
             generation=generation,
@@ -247,7 +230,7 @@ def _generate_new_attendance_credential(
                 timeout=cache_timeout,
             )
             cache.set(
-                _active_credential_cache_key(contest, purpose),
+                _active_credential_cache_key(contest),
                 payload,
                 timeout=cache_timeout,
             )
@@ -258,44 +241,26 @@ def _generate_new_attendance_credential(
 def create_attendance_credential(contest: Contest, purpose: str) -> dict[str, str]:
     if purpose not in ATTENDANCE_EVENT_TYPES:
         raise AttendanceValidationError("invalid_attendance_purpose")
-    active_key = _active_credential_cache_key(contest, purpose)
+    active_key = _active_credential_cache_key(contest)
     active = cache.get(active_key)
     if _is_active_credential_fresh(active):
         return _public_attendance_credential(active)
 
-    lock_key = _credential_lock_cache_key(contest, purpose)
-    acquired_lock = cache.add(lock_key, "1", timeout=5)
-    if not acquired_lock:
-        for _attempt in range(10):
-            time.sleep(0.05)
-            active = cache.get(active_key)
-            if _is_active_credential_fresh(active):
-                return _public_attendance_credential(active)
-        acquired_lock = cache.add(lock_key, "1", timeout=5)
-
-    if acquired_lock:
-        try:
-            active = cache.get(active_key)
-            if _is_active_credential_fresh(active):
-                return _public_attendance_credential(active)
-            previous = active if isinstance(active, dict) else None
-            return _generate_new_attendance_credential(contest, purpose, previous)
-        finally:
-            cache.delete(lock_key)
-
-    active = cache.get(active_key)
-    if _is_active_credential_fresh(active):
-        return _public_attendance_credential(active)
-    previous = active if isinstance(active, dict) else None
-    return _generate_new_attendance_credential(contest, purpose, previous)
+    # Serialize only rotation, including simultaneous opens on different workers.
+    with transaction.atomic():
+        Contest.objects.select_for_update().only("pk").get(pk=contest.pk)
+        active = cache.get(active_key)
+        if _is_active_credential_fresh(active):
+            return _public_attendance_credential(active)
+        return _generate_new_attendance_credential(contest, active)
 
 
 def validate_attendance_cache_payload(contest: Contest, purpose: str, value: Any) -> dict[str, Any]:
     if not isinstance(value, dict):
         raise AttendanceValidationError("invalid_attendance_token")
-    if str(value.get("contest_id")) != str(contest.id) or value.get("purpose") != purpose:
+    if str(value.get("contest_id")) != str(contest.id) or purpose not in ATTENDANCE_EVENT_TYPES:
         raise AttendanceValidationError("invalid_attendance_token")
-    if not _is_credential_within_validation_window(value):
+    if not _is_active_credential_fresh(value):
         raise AttendanceValidationError("invalid_attendance_token")
     return value
 
@@ -320,22 +285,22 @@ def validate_attendance_manual_code(contest: Contest, purpose: str, manual_code:
         raise AttendanceValidationError("invalid_attendance_manual_code") from None
 
 
-def build_attendance_qr_value(purpose: str, token: str) -> str:
-    return f"{ATTENDANCE_QR_PREFIX}:{purpose}:{token}"
+def build_attendance_qr_value(token: str) -> str:
+    return f"{ATTENDANCE_QR_PREFIX}:{token}"
 
 
 def get_attendance_required_photo_kinds(contest: Contest) -> list[str]:
     return ATTENDANCE_PHOTO_KIND_BY_POLICY.get(contest.attendance_photo_policy or "room", ["room"])
 
 
-def roster_check_in_states(contest: Contest, user_ids) -> dict:
-    """Resolve entry from check-in evidence in one query for the teacher's room."""
+def roster_attendance_states(contest: Contest, user_ids) -> dict:
+    """Resolve both arrival and departure, including in-person confirmations."""
     if not contest.attendance_check_enabled:
         return {}
     required = len(get_attendance_required_photo_kinds(contest))
     events = ExamEvent.objects.filter(
-        contest=contest, event_type=ATTENDANCE_EVENT_TYPES["check_in"], user_id__in=user_ids,
-    ).order_by().values("pk", "user_id").annotate(
+        contest=contest, event_type__in=ATTENDANCE_EVENT_TYPES.values(), user_id__in=user_ids,
+    ).order_by().values("pk", "user_id", "event_type", "metadata").annotate(
         uploaded=Count("evidence_frames", filter=Q(
             evidence_frames__source_module=ExamEvidenceFrame.SourceModule.ATTENDANCE,
             evidence_frames__status=ExamEvidenceFrame.Status.UPLOADED,
@@ -343,12 +308,17 @@ def roster_check_in_states(contest: Contest, user_ids) -> dict:
     )
     states = {}
     for event in events:
-        uid = event["user_id"]
-        if event["uploaded"] >= required:
+        uid = (event["user_id"], ATTENDANCE_EVENT_PURPOSES[event["event_type"]])
+        if _staff_confirmed(event["metadata"]) or event["uploaded"] >= required:
             states[uid] = "confirmed"
         else:
             states.setdefault(uid, "pending")
     return states
+
+
+def _staff_confirmed(metadata) -> bool:
+    return (isinstance(metadata, dict) and metadata.get("attendance_mode") == "teacher_assisted"
+            and metadata.get("photo_required") is False and bool(metadata.get("assisted_by_user_id")))
 
 
 def _uploaded_evidence_count(event: ExamEvent | None) -> int:
@@ -368,7 +338,7 @@ def _status_for_event(contest: Contest, event: ExamEvent | None) -> str:
     uploaded_evidence_count = _uploaded_evidence_count(event)
     required_evidence_count = len(get_attendance_required_photo_kinds(contest))
     if metadata.get("attendance_mode") == "teacher_assisted":
-        return "teacher_assisted" if uploaded_evidence_count >= required_evidence_count else "event_created"
+        return "teacher_assisted" if _staff_confirmed(metadata) or uploaded_evidence_count >= required_evidence_count else "event_created"
     if uploaded_evidence_count >= required_evidence_count:
         return "photo_confirmed"
     return "event_created"
@@ -467,6 +437,8 @@ def validate_self_scan_credential(
     contest: Contest, purpose: str, token: str, manual_code: str
 ) -> str:
     """Validate the QR token or manual code and return the credential source label."""
+    if contest.attendance_proctor_only:
+        raise AttendanceValidationError("attendance_not_enabled")
     if token and manual_code:
         raise AttendanceValidationError("attendance_credential_conflict")
     if not token and not manual_code:
@@ -478,6 +450,37 @@ def validate_self_scan_credential(
     return "qr_token"
 
 
+def issue_scan_grant(contest: Contest, actor, source: str) -> tuple[str, str]:
+    # Resolve against the current attempt, even if a different device still shows an older action.
+    participant = contest.registrations.filter(user=actor).first()
+    if participant:
+        if participant.exam_status == ExamStatus.SUBMITTED:
+            purpose = "check_out"
+        elif participant.exam_status == ExamStatus.NOT_STARTED:
+            purpose = "check_in"
+        else:
+            raise AttendanceValidationError("check_in_only_before_personal_start")
+        if _is_attendance_purpose_completed(contest, participant, purpose):
+            raise AttendanceValidationError(_attendance_completed_error_code(purpose))
+    else:
+        purpose = "check_in"
+    grant = signing.dumps([str(contest.pk), actor.pk, purpose, source], salt="attendance-scan-v2")
+    return purpose, "scan." + grant
+
+
+def _event_source(contest, actor, purpose, data):
+    token = str(data.get("token") or "")
+    if not token.startswith("scan."):
+        return validate_self_scan_credential(contest, purpose, token, str(data.get("manual_code") or ""))
+    try:
+        grant = signing.loads(token[5:], salt="attendance-scan-v2", max_age=ATTENDANCE_SCAN_SECONDS)
+    except signing.BadSignature:
+        raise AttendanceValidationError("invalid_attendance_token") from None
+    if contest.attendance_proctor_only or grant[:3] != [str(contest.pk), actor.pk, purpose]:
+        raise AttendanceValidationError("invalid_attendance_token")
+    return grant[3]
+
+
 def _resolve_self_scan_event(
     contest: Contest,
     actor,
@@ -486,12 +489,7 @@ def _resolve_self_scan_event(
     purpose = data["purpose"]
     if data.get("user_id"):
         raise AttendanceValidationError("user_id_forbidden_for_self_scan")
-    credential_source = validate_self_scan_credential(
-        contest,
-        purpose,
-        str(data.get("token") or ""),
-        str(data.get("manual_code") or ""),
-    )
+    credential_source = _event_source(contest, actor, purpose, data)
 
     # Self check-in is one of the two actions that create the attempt record;
     # starting the exam is the other.
@@ -500,6 +498,7 @@ def _resolve_self_scan_event(
     except PermissionDenied:
         raise AttendanceValidationError("not_registered") from None
 
+    participant = ContestParticipant.objects.select_for_update().get(pk=participant.pk)
     if purpose == "check_in" and participant.exam_status != ExamStatus.NOT_STARTED:
         return {"error_code": "check_in_only_before_personal_start"}
     if purpose == "check_out" and participant.exam_status != ExamStatus.SUBMITTED:
@@ -552,8 +551,13 @@ def _resolve_teacher_assisted_event(
     except PermissionDenied:
         raise AttendanceValidationError("participant_not_found") from None
 
+    participant = ContestParticipant.objects.select_for_update().get(pk=participant.pk)
     if _is_attendance_purpose_completed(contest, participant, purpose):
         return {"error_code": _attendance_completed_error_code(purpose)}
+    if purpose == "check_in" and participant.exam_status != ExamStatus.NOT_STARTED:
+        return {"error_code": "check_in_only_before_personal_start"}
+    if purpose == "check_out" and participant.exam_status != ExamStatus.SUBMITTED:
+        return {"error_code": "checkout_not_available_until_submitted"}
 
     metadata = {
         "attendance_purpose": purpose,
@@ -562,13 +566,13 @@ def _resolve_teacher_assisted_event(
         "assisted_by_username": actor.username,
         "reason": reason,
         "source_module": ExamEvidenceFrame.SourceModule.ATTENDANCE,
-        "photo_required": True,
-        "photo_policy": contest.attendance_photo_policy,
-        "required_photo_kinds": get_attendance_required_photo_kinds(contest),
+        "photo_required": False,
+        "required_photo_kinds": [],
     }
     return {"target_user": participant.user, "participant": participant, "metadata": metadata}
 
 
+@transaction.atomic
 def create_attendance_event(
     *,
     contest: Contest,
@@ -666,7 +670,11 @@ def build_participant_attendance_summary(contest: Contest, participant: ContestP
         evidence_count = int(getattr(event, "uploaded_evidence_count", 0) or 0)
         mode = str(metadata.get("attendance_mode") or "")
         required_evidence_count = len(get_attendance_required_photo_kinds(contest))
-        if mode in {"student_self_scan", "teacher_assisted"} and evidence_count < required_evidence_count:
+        if (
+            mode in {"student_self_scan", "teacher_assisted"}
+            and not _staff_confirmed(metadata)
+            and evidence_count < required_evidence_count
+        ):
             anomalies.add("missing_photo")
         serialized_events.append(
             {

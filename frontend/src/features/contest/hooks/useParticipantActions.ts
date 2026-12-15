@@ -26,7 +26,7 @@ interface ActionCopy {
   refresh?: boolean;
 }
 
-export const useParticipantActions = ({ contestId, userId, classroomId, onChanged }: ParticipantActionsArgs) => {
+export const useParticipantActions = ({ contestId, userId, onChanged }: ParticipantActionsArgs) => {
   const { t } = useTranslation("contest");
   const { showToast } = useToast();
   const { confirm, modalProps: confirmModalProps } = useConfirmModal();
@@ -153,21 +153,6 @@ export const useParticipantActions = ({ contestId, userId, classroomId, onChange
     [contestId, run],
   );
 
-  const startAssistedAttendance = useCallback(
-    (purpose: "check_in" | "check_out") => {
-      if (!contestId || !userId || !classroomId) return;
-      const params = new URLSearchParams({
-        mode: "teacher_assisted",
-        purpose,
-        userId,
-        reason: "TA assisted identity verification",
-        returnTo: `/classrooms/${classroomId}/contest/${contestId}/admin?panel=participants&user=${userId}`,
-      });
-      window.location.assign(`/classrooms/${classroomId}/contest/${contestId}/attendance/scan?${params.toString()}`);
-    },
-    [classroomId, contestId, userId],
-  );
-
   return {
     busy,
     unlock,
@@ -176,7 +161,6 @@ export const useParticipantActions = ({ contestId, userId, classroomId, onChange
     lock,
     updateStatus,
     downloadReport,
-    startAssistedAttendance,
     confirmModalProps,
   };
 };

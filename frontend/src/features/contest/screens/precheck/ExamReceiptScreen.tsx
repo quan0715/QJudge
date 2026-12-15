@@ -56,7 +56,7 @@ export default function ExamReceiptScreen({ preview = false }: { preview?: boole
               <p>{contest?.name}</p>
               {preview ? (
                 <div style={{ display: "flex", flexWrap: "wrap", gap: "0.75rem" }}>
-                  {rehearsal && contest?.attendanceCheckEnabled && rehearsal.attendance !== "check_out" && (
+                  {rehearsal && contest?.attendanceCheckEnabled && !contest.attendanceProctorOnly && rehearsal.attendance !== "check_out" && (
                     <Button renderIcon={ArrowRight} onClick={() => navigate(rehearsal.home + "/attendance/scan?purpose=check_out")}>
                       {t("studentDashboard.attendance.checkOut", "前往簽退")}
                     </Button>
@@ -77,6 +77,10 @@ export default function ExamReceiptScreen({ preview = false }: { preview?: boole
                     </Button>
                   )}
                 </div>
+              ) : contest?.attendanceStatus?.canCheckOut && !contest.attendanceProctorOnly ? (
+                <Button renderIcon={ArrowRight} onClick={() => navigate(overview + "/attendance/scan?purpose=check_out")}>
+                  {t("studentDashboard.attendance.checkOut", "前往簽退")}
+                </Button>
               ) : (
                 <Button kind="tertiary" renderIcon={ArrowRight} onClick={() => navigate(overview, { replace: true })}>
                   {t("precheck.overviewLink")}

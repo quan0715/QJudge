@@ -73,7 +73,8 @@ export function StudentExamHome({
   };
 
   let scheduleAction = null;
-  if (canOpenStudentReport(contest) && classroomId) {
+  const waiting = action.kind === "attendance" && contest.attendanceProctorOnly;
+  if (canOpenStudentReport(contest) && classroomId && (action.kind !== "attendance" || waiting)) {
     scheduleAction = {
       label: t("studentWorkspace.page.openReport", "查看成績報告"),
       onClick: () => navigate(getClassroomContestReportPath(classroomId, contest.id)),
@@ -111,7 +112,7 @@ export function StudentExamHome({
         contest={contest}
         status={status}
         participant={data.participant}
-        action={scheduleAction && (scheduleAction.link ? (
+        action={waiting && !canOpenStudentReport(contest) ? <span role="status">{t(contest.examStatus === "submitted" ? "rollCall.waitOut" : "rollCall.waitIn")}</span> : scheduleAction && (scheduleAction.link ? (
           // Going somewhere next (answer, check in, report) reads as a link; the proof stays on this page.
           <TextLink onClick={scheduleAction.onClick} icon={<scheduleAction.Icon aria-hidden="true" />}>
             {scheduleAction.label}

@@ -200,6 +200,14 @@ export function VenueCells({ draft, settings }: { draft: PublishDraft; settings:
         description={hint("attendanceHint", "開啟後，學生須掃描教室投影 QR Code 並拍照簽到，才能開始作答。")}
         toggle={{ checked: draft.attendanceCheckEnabled, onChange: (checked) => set("attendanceCheckEnabled", checked, true) }}>
         {draft.attendanceCheckEnabled && (
+          <Segments label={t("rollCall.method")} current={draft.attendanceProctorOnly ? "staff" : "self"}
+            options={[
+              { value: "self" as const, label: t("rollCall.self") },
+              { value: "staff" as const, label: t("rollCall.staff") },
+            ]}
+            onPick={(value) => set("attendanceProctorOnly", value === "staff", true)} />
+        )}
+        {draft.attendanceCheckEnabled && !draft.attendanceProctorOnly && (
           <Segments label={t("settings.attendancePhotoPolicy.label", "簽到佐證照片")} current={draft.attendancePhotoPolicy}
             options={[
               { value: "room" as const, label: t("settings.attendancePhotoPolicy.room", "後鏡頭現場") },
@@ -230,7 +238,7 @@ export function VenueSummary({ draft }: { draft: PublishDraft }) {
     { key: "antiCheat", label: t("examWorkspace.prepare.antiCheat", "防作弊監控"), on: draft.cheatDetectionEnabled },
     { key: "webcam", label: t("settings.anticheat.requireWebcam", "要求開啟 Webcam"), on: draft.cheatDetectionEnabled && draft.webcamRequired },
     { key: "seating", label: t("seating.requireAssigned", "要求考生按指定座位入座"), on: draft.seatingEnabled },
-    { key: "attendance", label: t("settings.attendanceCheck.label", "QR 簽到簽退"), on: draft.attendanceCheckEnabled, detail: photo },
+    { key: "attendance", label: t("settings.attendanceCheck.label", "QR 簽到簽退"), on: draft.attendanceCheckEnabled, detail: draft.attendanceProctorOnly ? t("rollCall.staff") : photo },
     { key: "rejoin", label: t("settings.allowMultipleJoins", "允許斷線重入"), on: draft.allowMultipleJoins },
   ];
   if (!draft.individualDurationMinutes) {

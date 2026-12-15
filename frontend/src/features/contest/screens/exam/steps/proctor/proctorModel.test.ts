@@ -91,6 +91,16 @@ describe("buildProctorOverview", () => {
 });
 
 describe("filterProctorRoster", () => {
+  it("distinguishes arrival, pending photos and departure", () => {
+    const roster = [
+      person("1", { checkInState: "missing" }), person("2", { checkInState: "pending" }),
+      person("3", { checkInState: "confirmed", checkOutState: "confirmed" }),
+    ];
+    expect(filterProctorRoster(roster, "missing", "")).toEqual([roster[0]]);
+    expect(filterProctorRoster(roster, "pending", "")).toEqual([roster[1]]);
+    expect(filterProctorRoster(roster, "checkedOut", "")).toEqual([roster[2]]);
+  });
+
   const participants: ContestParticipant[] = [
     person("1", { displayName: "王小明", username: "ming", examStatus: "in_progress", connectionStatus: "live" }),
     person("2", { displayName: "李大華", username: "hua", examStatus: "locked", violationCount: 3 }),
