@@ -32,7 +32,7 @@
     "below": "60% 미만 학생",
     "student": "학생",
     "class": "전체 학생",
-    "questions": "문항",
+    "questions": "문항별 득점률 (채점된 응답)",
     "heat": "히트맵",
     "summary": "영역 개요"
   },

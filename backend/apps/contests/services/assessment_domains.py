@@ -87,11 +87,6 @@ def domain_report(contest, student_id=None):
         return []
     domains = current_domains(plan, question_keys(contest))
     weights, rows = (_paper_scores if contest.contest_type == "paper_exam" else _coding_scores)(contest)
-    question_rates = {}
-    if student_id is None:
-        for key, maximum in weights.items():
-            scores = [row[key] for row in rows.values() if row.get(key) is not None]
-            question_rates[key] = mean(scores) / maximum if scores else None
     result = []
     for domain in domains:
         keys = [key for key in domain["questions"] if key in weights]
@@ -100,8 +95,7 @@ def domain_report(contest, student_id=None):
         average = mean(graded) if graded else None
         if student_id is None:
             result.append({"name": domain["name"], "questions": keys, "rates": rates,
-                           "average": average, "maximum": sum(weights[k] for k in keys),
-                           "questionRates": {key: question_rates[key] for key in keys}})
+                           "average": average, "maximum": sum(weights[k] for k in keys)})
         elif keys:
             result.append({"name": domain["name"], "count": len(keys),
                            "rate": rates.get(str(student_id)),

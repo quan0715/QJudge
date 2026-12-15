@@ -6,6 +6,7 @@ import { getDomainResults } from "@/infrastructure/api/repositories/assessmentDo
 import { Button, Select } from "@/shared/ui/kit";
 import { DomainChart, percent } from "../../../../components/assessmentDomains/DomainChart";
 import styles from "../../../../components/assessmentDomains/Domains.module.scss";
+import { ratePercent } from "./resultsView";
 import { ResultsHero, type HeroView } from "./ResultsHero";
 import { ATTENTION_RATE, previewText, type ResultsData } from "./resultsModel";
 
@@ -89,10 +90,10 @@ export function DomainResults({ contestId, data, views, loading, onQuestion, onS
         </table>
       </div>}
       <div className={styles.details}>
-        <div><h3>{active.name} · {t("domains.questions")} · {t("domains.average")}</h3>
+        <div><h3>{active.name} · {t("domains.questions")}</h3>
           {questions.map(q => <div key={q.id} className={styles.row}>
             <Button kind="ghost" onClick={() => onQuestion(q.id)}>{q.label}</Button>
-            <span className={styles.preview}>{previewText(q.prompt.split(/```|~~~/)[0] || q.prompt)}</span><span>{percent(active.questionRates[q.id])}</span>
+            <span className={styles.preview}>{previewText(q.prompt.split(/```|~~~/)[0] || q.prompt)}</span><span>{ratePercent(q)}</span>
           </div>)}
         </div>
         <div><h3>{t("domains.below")}</h3>

@@ -11,7 +11,6 @@ export interface DomainPlan {
 export interface DomainResult extends AssessmentDomain {
   maximum: number;
   average: number | null;
-  questionRates: Record<string, number | null>;
   rates: Record<string, number | null>;
 }
 
