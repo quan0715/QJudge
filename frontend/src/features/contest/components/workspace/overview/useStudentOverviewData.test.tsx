@@ -93,6 +93,16 @@ describe("useStudentOverviewData", () => {
     expect(refresh).toHaveBeenCalledTimes(1);
   });
 
+  it("continues ticking after early hand-in until re-entry closes", () => {
+    vi.useFakeTimers();
+    const end = Date.now() + 1000;
+    const exam = contest({ contestType: "coding", examStatus: "submitted", allowMultipleJoins: true,
+      individualDurationMinutes: 45, deadlineAt: new Date(end).toISOString() });
+    const { result } = renderHook(() => useStudentOverviewData(exam));
+    act(() => vi.advanceTimersByTime(1000));
+    expect(result.current.nowMs).toBe(end);
+  });
+
   it("refreshes as soon as the page becomes visible again", async () => {
     const refresh = vi.fn().mockResolvedValue(undefined);
     renderHook(() => useStudentOverviewData(contest({ examStatus: "submitted", contestType: "coding" }), refresh));

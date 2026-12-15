@@ -704,6 +704,27 @@ describe("individual coding exam", () => {
     expect(screen.queryByRole("button", { name: "開始作答" })).toBeNull();
   });
 
+  it.each([
+    ["fixed with published results", { individualDurationMinutes: null, resultsPublished: true }],
+    ["individual after the last start", { individualDurationMinutes: 45 }],
+  ] as const)("keeps both re-entry and the report available for %s", (_, overrides) => {
+    data({ nowMs: Date.parse("2026-12-13T09:45:00Z"), phase: "after", hasAnswerRecord: true });
+    const onStart = showHome({ ...exam, ...overrides, examStatus: "submitted", allowMultipleJoins: true,
+      startedAt: "2026-12-13T09:15:00Z", deadlineAt: "2026-12-13T10:00:00Z", endTime: "2026-12-13T10:15:00Z" });
+    fireEvent.click(screen.getByRole("button", { name: "重新加入" }));
+    expect(onStart).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByRole("button", { name: "查看成績報告" }));
+    expect(screen.getByText("report page")).toBeVisible();
+  });
+
+  it("keeps re-entry alongside check-out", () => {
+    data({ phase: "after" });
+    showHome(contest({ startTime: ended.startTime, examStatus: "submitted", allowMultipleJoins: true,
+      attendanceStatus: { canCheckOut: true, canStartExam: true } as ContestDetail["attendanceStatus"] }));
+    expect(screen.getByRole("button", { name: "前往簽退" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "重新加入" })).toBeVisible();
+  });
+
   it("withholds the report while judging", () => {
     data();
     showHome({ ...exam, examStatus: "submitted", problems: [{ userStatus: "judging" }] as ContestDetail["problems"] });
