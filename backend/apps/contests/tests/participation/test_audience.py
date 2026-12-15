@@ -7,6 +7,7 @@ from apps.contests.models import Contest, ContestParticipant, ExamSeatPlan
 from apps.contests.services.attendance import create_attendance_credential
 from apps.contests.services.participation import is_contest_candidate, roster_user_ids
 from apps.contests.tests.participation.test_participation import ParticipationFixture
+from apps.submissions.access_policy import SubmissionAccessError, SubmissionAccessPolicy
 
 
 class ExamAudienceTests(ParticipationFixture):
@@ -138,3 +139,26 @@ class ExamAudienceTests(ParticipationFixture):
         ContestParticipant.objects.create(contest=self.contest, user=self.student)
         self.update(400, assigned_student_ids=[self.other_student.pk])
         self.assertEqual(roster_user_ids(self.contest), [self.student.pk])
+
+    def test_assigned_student_can_start_flexible_exam_but_old_attempt_does_not_grant_access(self):
+        self.update(assigned_student_ids=[self.student.pk], status="published", individual_duration_minutes=30)
+        self.client.force_authenticate(self.student)
+        self.assertEqual(self.client.post(self.url + "exam/start/").status_code, 200)
+        self.assertFalse(SubmissionAccessPolicy.enforce_contest_submission(self.student, self.contest))
+        self.classroom.memberships.filter(user=self.student).delete()
+        self.assertEqual(self.client.post(self.url + "exam/start/").status_code, 403)
+        with self.assertRaises(SubmissionAccessError):
+            SubmissionAccessPolicy.enforce_contest_submission(self.student, self.contest)
+        for suffix in ("exam/runtime-state/", "exam/live/config/"):
+            self.assertEqual(self.client.get(self.url + suffix).status_code, 403, suffix)
+        self.assertIn(self.student.pk, roster_user_ids(self.contest))
+
+    def test_unassigned_student_cannot_use_old_attempt_to_read_paper_or_submit(self):
+        self.update(assigned_student_ids=[self.student.pk], status="published", contest_type="paper_exam")
+        self.client.force_authenticate(self.student)
+        self.assertEqual(self.client.post(self.url + "exam/start/").status_code, 200)
+        self.assertEqual(self.client.get(self.url + "exam-paper/").status_code, 200)
+        self.classroom.memberships.filter(user=self.student).delete()
+        for suffix in ("exam-paper/", "exam-questions/", "exam-answers/my-answers/"):
+            self.assertEqual(self.client.get(self.url + suffix).status_code, 403, suffix)
+        self.assertEqual(self.client.post(self.url + "exam-answers/submit/", {}, format="json").status_code, 403)

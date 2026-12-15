@@ -67,7 +67,7 @@ class ExamLifecycleMixin:
         lock_exam_runs(contest.pk)
 
         # Starting is where the attempt record comes into existence: there is no
-        # registration step, eligibility is classroom membership. Check the
+        # registration step. Membership and assignment determine eligibility. Check the
         # window first so a closed contest never gains attempt rows.
         try:
             assert_exam_window_open(contest)

@@ -2,7 +2,6 @@
 Views for classrooms.
 """
 
-from apps.contests.models import Contest
 from rest_framework import viewsets, permissions, status, filters
 from rest_framework.decorators import action
 from rest_framework.exceptions import APIException, NotFound, PermissionDenied, ValidationError as DRFValidationError
@@ -12,6 +11,7 @@ from django.conf import settings
 from django.db import transaction
 from django.urls import reverse
 
+from apps.contests.models import Contest
 from apps.contests.exporters.utils import sanitize_filename
 from apps.contests.services.export_service import csv_download_response
 from apps.users.permissions import IsTeacherOrAdmin

@@ -19,9 +19,8 @@ from __future__ import annotations
 from django.db.models import Q, QuerySet
 from rest_framework.exceptions import PermissionDenied
 
-from ..permissions import get_contest_scope_role
-
 from ..models import Contest, ContestParticipant, ExamStatus
+from ..permissions import get_contest_scope_role
 
 NOT_A_CANDIDATE_MESSAGE = "Only members of this contest's classroom can take it."
 # The attempt record is created by the first check-in or start, so its absence
@@ -46,6 +45,12 @@ def is_contest_candidate(user, contest: Contest) -> bool:
     if user.is_staff or user.is_superuser:
         return get_contest_classroom(contest) is not None
     return get_contest_scope_role(user, contest) not in {"anonymous", "outsider"}
+
+
+def require_exam_assignment(contest: Contest, user) -> None:
+    """A historical attempt cannot grant access to a restricted exam."""
+    if contest.restrict_students and not is_contest_candidate(user, contest):
+        raise PermissionDenied("You are not assigned to this exam.")
 
 
 def ensure_candidate_participant(contest: Contest, user) -> ContestParticipant:

@@ -45,7 +45,7 @@ from .exam_validation_response import (
     build_device_conflict_response_for_view,
     validate_exam_operation_for_view,
 )
-from ..services.participation import NO_ATTEMPT_MESSAGE, attempted_participants
+from ..services.participation import NO_ATTEMPT_MESSAGE, attempted_participants, require_exam_assignment
 
 
 from .exam_grading_unit import ExamGradingUnitMixin
@@ -64,7 +64,9 @@ class ExamAnswerViewSet(ExamGradingUnitMixin, viewsets.GenericViewSet):
     envelope_error_actions = {"all_answers", "results"}
 
     def _get_contest(self, contest_pk):
-        return get_object_or_404(Contest, pk=contest_pk)
+        contest = get_object_or_404(Contest, pk=contest_pk)
+        require_exam_assignment(contest, self.request.user)
+        return contest
 
     @staticmethod
     def _question_detail_cache_key(contest_id, question_id):
