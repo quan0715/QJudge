@@ -7,12 +7,18 @@ const mocks = vi.hoisted(() => ({
   contest: {
     id: "contest-1",
     name: "期中考",
+    startTime: "2026-12-16T09:00:00",
+    endTime: "2026-12-16T10:30:00",
+    individualDurationMinutes: 90 as number | null,
     contestType: "paper_exam",
     cheatDetectionEnabled: false,
     examStatus: "not_started",
     allowMultipleJoins: false,
+    boundClassroomIcon: null as string | null,
     boundClassroomId: "room-1",
+    boundClassroomName: "程式設計" as string | null,
   },
+  theme: { theme: "white", preference: "system", setPreference: vi.fn() },
   enterExamUseCase: vi.fn(async () => ({
     success: true,
     status: "started",
@@ -33,7 +39,7 @@ vi.mock("@/shared/contexts/ContentLanguageContext", () => ({
 }));
 
 vi.mock("@/shared/ui/theme/ThemeContext", () => ({
-  useTheme: () => ({ theme: "white", preference: "light", setPreference: vi.fn() }),
+  useTheme: () => mocks.theme,
 }));
 
 vi.mock("./ExamStartSequence", () => ({
@@ -66,10 +72,60 @@ const renderWelcome = (preview: boolean) =>
 
 describe("ExamWelcomeScreen", () => {
   beforeEach(() => {
+    mocks.theme.theme = "white";
+    mocks.contest.boundClassroomIcon = null;
+    mocks.contest.contestType = "paper_exam";
+    mocks.contest.individualDurationMinutes = 90;
+    mocks.contest.boundClassroomName = "程式設計";
     mocks.contest.cheatDetectionEnabled = false;
     mocks.contest.examStatus = "not_started";
     mocks.enterExamUseCase.mockClear();
   });
+
+  it("uses the classroom subject and a text-only written exam label", () => {
+    mocks.contest.boundClassroomName = "資料結構與演算法 A 班";
+    renderWelcome(false);
+    expect(screen.getByText("資料結構與演算法 A 班").querySelector("svg")).toHaveAttribute("data-glyph", "structure");
+    expect(screen.getByText("dashboard.writtenExam").querySelector("svg")).toBeNull();
+  });
+
+  it("prefers the selected classroom icon and identifies coding exams", () => {
+    mocks.contest.boundClassroomIcon = "database";
+    mocks.contest.contestType = "coding";
+    renderWelcome(false);
+    expect(screen.getByText("程式設計").querySelector("svg")).toHaveAttribute("data-glyph", "database");
+    expect(screen.getByText("dashboard.codingExam")).toBeVisible();
+  });
+
+  it("shows only the allotted minutes for an individual exam", () => {
+    renderWelcome(false);
+    expect(screen.getByText("dashboard.answerTime 90 studentWorkspace.overview.info.minutes")).toBeVisible();
+    expect(screen.queryByText(/09:00|10:30|individual.duration/)).toBeNull();
+  });
+
+  it("shows only the clock range for a same-day scheduled exam", () => {
+    mocks.contest.individualDurationMinutes = null;
+    renderWelcome(true);
+    expect(screen.getByText("dashboard.answerTime 09:00–10:30")).toBeVisible();
+  });
+
+  it("omits the greeting when the classroom name is unavailable", () => {
+    mocks.contest.boundClassroomName = null;
+    renderWelcome(false);
+    expect(screen.queryByText("precheck.welcome")).toBeNull();
+    expect(screen.getByRole("heading", { name: "期中考" }).previousElementSibling).toBeNull();
+  });
+
+  it.each([["white", "switchToDark", "dark"], ["g100", "switchToLight", "light"]])(
+    "switches from inherited %s directly to the opposite theme",
+    (theme, action, expected) => {
+      mocks.theme.theme = theme;
+      renderWelcome(false);
+      expect(screen.getByText("程式設計")).toBeVisible();
+      fireEvent.click(screen.getByRole("button", { name: "theme." + action }));
+      expect(mocks.theme.setPreference).toHaveBeenCalledWith(expected);
+    },
+  );
 
   afterEach(() => {
     vi.clearAllMocks();
@@ -80,6 +136,7 @@ describe("ExamWelcomeScreen", () => {
 
     expect(screen.getByRole("heading", { name: "期中考" })).toBeVisible();
     expect(screen.getByRole("button", { name: "language.title" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "precheck.tour.watch" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "precheck.begin" }));
     expect(screen.getByTestId("exam-start-sequence")).toBeInTheDocument();
 

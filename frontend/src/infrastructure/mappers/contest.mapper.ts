@@ -91,6 +91,8 @@ export function mapContestDetailDto(dto: ContestDetailDto): ContestDetail {
     rules: dto.rules,
     ownerUsername: dto.owner_username || "",
     boundClassroomId: dto.bound_classroom_id?.toString?.() ?? null,
+    boundClassroomName: dto.bound_classroom_name?.trim() || null,
+    boundClassroomIcon: dto.bound_classroom_icon?.trim() || null,
 
     contestType: dto.contest_type ?? "coding",
     cheatDetectionEnabled: !!dto.cheat_detection_enabled,
