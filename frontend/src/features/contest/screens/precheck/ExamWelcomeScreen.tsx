@@ -1,7 +1,6 @@
 import { useRef, useState } from "react";
-import { Button } from "@carbon/react";
+import { EntryCover, Button, ArrowRight } from "@popcornt/ui";
 import { Notice } from "@/shared/ui/kit";
-import { ArrowRight } from "@carbon/icons-react";
 import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { BrandLockup } from "@/shared/brand/BrandLockup";
@@ -18,9 +17,9 @@ import { getClassroomBackPath } from "../../domain/contestAdminPaths";
 import { getContestTypeModule } from "../../modules/registry";
 import { enterExamUseCase } from "@/core/usecases/exam/enterExam.usecase";
 import { examSessionRepository } from "@/infrastructure/api/repositories/exam.repository";
-import { ExamPreferences, ExamStepTitle } from "./ExamEntryPresentation";
+import { ExamEntry, EntryPreferences } from "./ExamEntryPresentation";
 import { ExamStartSequence } from "./ExamStartSequence";
-import styles from "./ExamPrecheck.module.scss";
+
 
 export default function ExamWelcomeScreen({ preview = false }: { preview?: boolean } = {}) {
   const { t } = useTranslation("contest");
@@ -67,19 +66,21 @@ export default function ExamWelcomeScreen({ preview = false }: { preview?: boole
   if (showTour) return <ExamStartSequence title={contest.name} coding={contest.contestType === "coding"} minutes={contest.individualDurationMinutes} starting={busy} onStart={begin} />;
 
   return (
-    <main className={styles.page}>
-      <div className={styles.welcome}>
-        <div className={styles.welcomeContent}>
-          <ExamStepTitle title={t("precheck.welcome")} />
-          <p>{contest.name}</p>
-          <ExamPreferences inline />
+    <ExamEntry>
+      <EntryCover
+        title={contest.name}
+        eyebrow={t("precheck.welcome")}
+        details={contest.individualDurationMinutes ? <span>{t("individual.duration", { minutes: contest.individualDurationMinutes })}</span> : undefined}
+        preferences={<EntryPreferences />}
+        action={<>
           {error && <Notice tone="danger" title={error} />}
-          <Button renderIcon={ArrowRight} disabled={busy} onClick={() => contest.cheatDetectionEnabled ? void begin() : setShowTour(true)}>
+          <Button kind="primary" size="lg" icon={<ArrowRight />} iconPosition="after" disabled={busy}
+            onClick={() => contest.cheatDetectionEnabled ? void begin() : setShowTour(true)}>
             {t(contest.cheatDetectionEnabled ? "precheck.prepare" : "precheck.begin")}
           </Button>
-          <div className={styles.attribution}><BrandLockup size={16} /></div>
-        </div>
-      </div>
-    </main>
+        </>}
+        footer={<BrandLockup size={16} />}
+      />
+    </ExamEntry>
   );
 }

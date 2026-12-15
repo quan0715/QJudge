@@ -21,7 +21,7 @@
   margin-inline: auto;
 }
 
-.summary, .summaryBottom, .examCard, .panel, .stepContent, .checkList {
+.summary, .panel, .stepContent, .checkList {
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -33,129 +33,46 @@
   h1 { @include type.type-style("heading-07"); line-height: 1.14; overflow-wrap: anywhere; }
 }
 
-.summaryBottom, .stepContent { gap: layout.$spacing-06; }
-.examCard, .panel, .footer { background: var(--cds-background); }
-.examCard {
-  gap: layout.$spacing-04;
-  padding: layout.$spacing-06;
-  border: 1px solid var(--cds-border-subtle);
-  overflow-wrap: anywhere;
-  strong { @include type.type-style("heading-compact-02"); }
-  span { display: flex; align-items: center; gap: layout.$spacing-03; color: var(--cds-text-secondary); }
+.stepContent {
+  gap: layout.$spacing-06;
+  > h2 { font: 500 var(--pt-text-title-lg) / 1.5 var(--pt-font); }
 }
-
-.panel { min-height: 0; view-transition-name: edu-exam-panel; }
+.panel { min-height: 0; background: var(--cds-background); }
 .toolbar { display: flex; justify-content: flex-end; align-items: center; gap: layout.$spacing-03; padding: layout.$spacing-02 layout.$spacing-03; border-bottom: 1px solid var(--cds-border-subtle); }
 
-.body {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: layout.$spacing-07;
-  h2 { @include type.type-style("heading-03"); display: flex; align-items: center; gap: layout.$spacing-03; }
-}
 .rules {
   list-style: none;
   padding: 0;
   margin: 0;
   li { display: grid; grid-template-columns: 1.25rem minmax(0, 1fr); gap: layout.$spacing-04; padding-block: layout.$spacing-05; }
   li + li { border-top: 1px solid var(--cds-border-subtle); }
-  h3 { @include type.type-style("heading-compact-01"); }
-  p { @include type.type-style("body-compact-01"); margin-top: layout.$spacing-02; color: var(--cds-text-secondary); }
+  h3 { font: 500 var(--pt-text-title-lg) / 1.5 var(--pt-font); }
+  p { font: 400 var(--pt-text-body) / 1.6 var(--pt-font); margin-top: var(--pt-space-2); color: var(--pt-text-secondary); }
   svg { color: var(--cds-icon-secondary); }
 }
 
-.checkList { gap: layout.$spacing-04; }
-.checkItem {
-  @include arrange.row(layout.$spacing-04);
-  padding: layout.$spacing-05;
-  border: 1px solid var(--cds-border-subtle);
-  &[data-status="pass"] { border-color: var(--cds-support-success); }
-  &[data-status="fail"] { border-color: var(--cds-support-error); }
+.checkList { gap: 0; }
+.checkList .checkItem {
+  gap: var(--pt-space-2);
+  padding-block: var(--pt-space-5);
+  & + & { border-top: 1px solid var(--pt-border); }
 }
+.checkDetail { margin: 0; font-size: var(--pt-text-body); color: var(--pt-text-secondary); }
 .readyList {
   list-style: none;
   padding: 0;
   li { display: flex; align-items: center; gap: layout.$spacing-04; padding-block: layout.$spacing-03; }
   svg { color: var(--cds-support-success); }
 }
-.checkItem[data-status="pass"] > svg { color: var(--cds-support-success); }
-.checkItem[data-status="fail"] > svg { color: var(--cds-support-error); }
-.checkLabelRow { display: flex; align-items: center; justify-content: space-between; gap: layout.$spacing-03; }
-.checkLabel { @include type.type-style("heading-compact-01"); }
-.checkDetail, .checkStatusText { @include type.type-style("helper-text-01"); color: var(--cds-text-secondary); }
-.checkDetail { margin-top: layout.$spacing-02; }
-
-.footer, .actions, .progress { display: flex; align-items: center; }
-.footer { justify-content: space-between; border-top: 1px solid var(--cds-border-subtle); }
-.actions { align-self: stretch; align-items: stretch; button { min-height: 4rem; max-width: none; } }
-.progress {
-  padding-inline: layout.$spacing-06;
-  gap: layout.$spacing-04;
-  small, strong { display: block; }
-  small { @include type.type-style("label-01"); color: var(--cds-text-secondary); }
-  strong { @include type.type-style("heading-compact-01"); }
-}
-.ring {
-  display: grid;
-  place-items: center;
-  position: relative;
-  width: 2.5rem;
-  height: 2.5rem;
-  svg {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    transform: rotate(-90deg);
-    fill: none;
-    stroke: var(--cds-border-subtle);
-    stroke-width: 2;
-  }
-  circle:last-child {
-    stroke: var(--cds-border-interactive);
-    stroke-linecap: round;
-  }
-}
+.actions { display: flex; flex-wrap: wrap; gap: var(--pt-space-3); justify-content: flex-end; align-self: stretch; align-items: stretch; button { min-height: 4rem; max-width: none; } }
 
 $ease-rise: cubic-bezier(.2, 0, .2, 1);
 @media (prefers-reduced-motion: no-preference) {
-  .ring circle:last-child { transition: stroke-dashoffset 280ms $ease-rise; }
   .reveal span { animation: reveal 560ms var(--reveal-delay) $ease-rise both; }
-  .transitioning .reveal span { animation-play-state: paused; }
-  .checkItem[data-status="pass"] { animation: passed 520ms $ease-rise; }
 }
 @keyframes reveal {
   from { opacity: 0; filter: blur(5px); }
   to { opacity: 1; filter: blur(0); }
-}
-@keyframes passed {
-  from { background-color: color-mix(in srgb, var(--cds-support-success) 14%, transparent); }
-  to { background-color: transparent; }
-}
-
-html.transitioning::view-transition-group(root),
-html.transitioning::view-transition-new(root) { animation: none; }
-html.transitioning::view-transition-old(root) { display: none; }
-::view-transition-group(edu-exam-panel) {
-  animation-duration: 440ms;
-  animation-timing-function: $ease-rise;
-  overflow: clip;
-}
-::view-transition-old(edu-exam-panel), ::view-transition-new(edu-exam-panel) {
-  transform-origin: center;
-  backface-visibility: hidden;
-}
-::view-transition-old(edu-exam-panel) { animation: panel-out 180ms ease-in both; }
-::view-transition-new(edu-exam-panel) { animation: panel-in 340ms 100ms $ease-rise both; }
-@keyframes panel-out {
-  from { opacity: 1; transform: perspective(1600px) rotateY(0) scale(1); }
-  to { opacity: 0; transform: perspective(1600px) rotateY(-10deg) scale(.98); }
-}
-@keyframes panel-in {
-  from { opacity: 0; transform: perspective(1600px) rotateY(12deg) translateX(16px) scale(.98); }
-  to { opacity: 1; transform: perspective(1600px) rotateY(0) translateX(0) scale(1); }
 }
 @media (max-width: 66rem) {
   .page { padding: layout.$spacing-07; }
@@ -167,8 +84,6 @@ html.transitioning::view-transition-old(root) { display: none; }
   .container { gap: layout.$spacing-05; grid-template-columns: minmax(0,1fr); grid-template-rows: auto minmax(0,1fr); }
   .summary { flex-direction: row; align-items: center; padding: 0; gap: layout.$spacing-03; }
   .summary h1 { @include type.type-style("heading-03"); }
-  .examCard, .progress strong, .ring { display: none; }
-  .body, .progress { padding: layout.$spacing-04; }
   .actions { min-width: 0; button { padding-inline: layout.$spacing-04; min-height: 3rem; } }
   .actions svg { display: none; }
 }
@@ -187,23 +102,9 @@ html.transitioning::view-transition-old(root) { display: none; }
   max-width: 100%;
   min-inline-size: min(42rem, 100%);
   padding-block: layout.$spacing-03;
-  > :global(.onboarding-preferences) { inline-size: min(36rem, 100%); padding-block-end: 0; }
   h1 { @include type.type-style("fluid-display-01", $fluid: true); overflow-wrap: anywhere; }
   p { @include type.type-style("heading-03"); color: var(--cds-text-secondary); }
 }
-@media (prefers-reduced-motion: no-preference) {
-  .preparing .reveal span {
-    display: inline-block;
-    white-space: pre;
-    animation: reveal 560ms $ease-rise both, prepare-bounce 1.6s cubic-bezier(.4, 0, .2, 1) infinite;
-    animation-delay: var(--reveal-delay), calc(600ms + var(--reveal-delay) * 5);
-  }
-}
-@keyframes prepare-bounce {
-  0%, 40%, 100% { transform: translateY(0); }
-  20% { transform: translateY(-.18em); }
-}
-.attribution { border-top: 1px solid var(--cds-border-subtle); padding-top: layout.$spacing-05; width: 100%; }
 .receipt {
   margin: auto;
   @include arrange.stack(layout.$spacing-06, $align: flex-start);
@@ -212,3 +113,23 @@ html.transitioning::view-transition-old(root) { display: none; }
   > svg { color: var(--cds-support-success); }
 }
 .receiptBody { display: flex; flex: 1; min-height: 0; padding: layout.$spacing-06; overflow: auto; }
+
+.sidebarDetails {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--pt-space-3);
+  @media (max-width: 46rem) {
+    flex-direction: row;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+}
+.entryPreferences {
+  display: flex;
+  margin-inline-start: calc(-1 * var(--pt-space-3));
+  button { width: 44px; height: 44px; }
+}
+
+.entry [data-preparing="true"] > svg { scale: .9; }

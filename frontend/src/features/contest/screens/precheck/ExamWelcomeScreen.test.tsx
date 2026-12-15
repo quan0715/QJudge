@@ -78,6 +78,8 @@ describe("ExamWelcomeScreen", () => {
   it("runs ExamStartSequence and navigates to /exam-preview/solve without calling enterExamUseCase when non-proctored", async () => {
     renderWelcome(true);
 
+    expect(screen.getByRole("heading", { name: "期中考" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "language.title" })).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "precheck.begin" }));
     expect(screen.getByTestId("exam-start-sequence")).toBeInTheDocument();
 

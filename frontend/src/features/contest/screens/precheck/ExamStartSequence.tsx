@@ -1,3 +1,4 @@
+import { EntryCover } from "@popcornt/ui";
 import { EditorReady } from "@/shared/ui/editor/EditorReady";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button, Dialog, DialogAction, DialogBar, DialogBody, DialogCancel, DialogClose, DialogFooter, DialogTitle } from "@/shared/ui/kit";
@@ -6,7 +7,7 @@ import { useTranslation } from "react-i18next";
 import { buildExamTourSteps } from "../../components/workspace/examTour";
 import { ExamTourPreview } from "./ExamTourPreview";
 import { BrandLockup } from "@/shared/brand/BrandLockup";
-import { ExamPreferences, ExamStepTitle } from "./ExamEntryPresentation";
+import { ExamEntry, ExamStepTitle } from "./ExamEntryPresentation";
 import styles from "./ExamPrecheck.module.scss";
 import "./ExamStartSequence.scss";
 
@@ -93,20 +94,9 @@ function StartSequence({ title, coding, starting, onStart, minutes }: Props) {
 
   if (phase === "prepare" || starting)
     return (
-      <main className={styles.page}>
-        <div className={styles.welcome}>
-          <div className={`${styles.welcomeContent} ${styles.preparing}`}>
-            <div role="status">
-              <ExamStepTitle title={t("precheck.display.preparing")} />
-            </div>
-            <p>{title}</p>
-            <ExamPreferences inline />
-            <div className={styles.attribution}>
-              <BrandLockup size={16} />
-            </div>
-          </div>
-        </div>
-      </main>
+      <ExamEntry>
+        <EntryCover preparing title={t("precheck.display.preparing")} eyebrow={title} footer={<BrandLockup size={16} />} />
+      </ExamEntry>
     );
 
   const notice = minutes ? t("individual.submitRule", { minutes }) : null;

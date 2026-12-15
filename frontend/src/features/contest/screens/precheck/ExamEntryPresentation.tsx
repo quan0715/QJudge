@@ -1,3 +1,8 @@
+import { LanguageSwitch, ThemeSwitch } from "@popcornt/ui"
+import "@popcornt/ui/tokens.css"
+import "@popcornt/ui/themes/edu.css"
+import "@popcornt/ui/styles.css"
+import type { ReactNode } from "react"
 import { useId, useState, type CSSProperties } from "react"
 import { Asleep, SettingsAdjust, Sun } from "@carbon/icons-react"
 import { Button, ContentSwitcher, Dropdown, Stack, Switch } from "@carbon/react"
@@ -67,20 +72,35 @@ function option(item: (typeof languages)[number]) {
   return <span><span aria-hidden="true">{flags[item.id]} </span><span lang={item.id}>{item.label}</span></span>
 }
 
-export function ExamPreferences({ inline = false }: { inline?: boolean }) {
+export function ExamEntry({ children }: { children: ReactNode }) {
+  const { theme } = useTheme()
+  return <main className={styles.entry} data-pt-root="" data-product="edu" data-theme={theme === "g100" || theme === "g90" ? "dark" : "light"}>{children}</main>
+}
+
+export function EntryPreferences() {
+  const { t } = useTranslation("common")
+  const { preference, setPreference } = useTheme()
+  const { contentLanguage, setContentLanguage } = useContentLanguage()
+  return <>
+    <LanguageSwitch size="lg" label={t("language.title")} options={languages.map(({ id, label }) => ({ value: id, label }))}
+      value={contentLanguage} onChange={setContentLanguage} />
+    <ThemeSwitch size="lg" label={t("theme.title")} modes={["light", "dark", "system"]} modeLabels={{ light: t("theme.switchToDark"), dark: t("theme.system"), system: t("theme.switchToLight") }}
+      value={preference} onChange={setPreference} />
+  </>
+}
+
+export function ExamPreferences() {
   const { t, i18n } = useTranslation("contest")
   const { contentLanguage, setContentLanguage } = useContentLanguage()
   const [open, setOpen] = useState(false)
   const id = useId()
   const selected = languages.find(item => item.id === (i18n.resolvedLanguage || i18n.language)) ?? languages.find(item => item.id === contentLanguage)
-  const label = t(inline ? "precheck.display.language" : "common:language.title")
+  const label = t("common:language.title")
   const language = <Dropdown id={id} titleText={label} label={label}
-    helperText={inline ? t("precheck.display.hint") : undefined}
     items={languages} selectedItem={selected} itemToString={item => item?.label ?? ""}
     itemToElement={option} renderSelectedItem={option}
     translateWithId={key => t(key === "open.menu" ? "precheck.display.open" : "precheck.display.close")}
     onChange={({selectedItem}) => { if (selectedItem) setContentLanguage(selectedItem.id) }} />
-  if (inline) return <div className="onboarding-preferences onboarding-preferences--row"><ThemePicker />{language}</div>
   const title = t("precheck.display.settings")
   return <>
     <Button kind="ghost" size="lg" hasIconOnly renderIcon={SettingsAdjust} iconDescription={title}

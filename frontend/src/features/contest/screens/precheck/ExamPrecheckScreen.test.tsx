@@ -252,7 +252,7 @@ describe("ExamPrecheckScreen keeps the checklist short", () => {
     vi.unstubAllGlobals();
   });
 
-  const rows = (container: HTMLElement) => container.querySelectorAll("[class*=\"checkLabelRow\"]").length;
+  const rows = (container: HTMLElement) => container.querySelectorAll("[data-check-state]").length;
 
   it("shows eligibility only when blocked, then lists four device rows", () => {
     const { container } = render(<ExamPrecheckScreen />);
@@ -275,7 +275,7 @@ describe("ExamPrecheckScreen keeps the checklist short", () => {
   it("keeps the exam instructions to three points", async () => {
     render(<ExamPrecheckScreen />);
 
-    const points = screen.getByText("precheck.instruction.title").parentElement!.querySelectorAll("li");
+    const points = screen.getByRole("list", { name: "precheck.instruction.title" }).querySelectorAll("li");
     expect(points).toHaveLength(3);
   });
 });
