@@ -21,6 +21,7 @@ from apps.contests.models import (
     ExamStatus,
 )
 from apps.contests.services.attendance import build_participant_attendance_summary
+from apps.contests.services.participant_state import can_reopen_exam
 from apps.contests.services.integrity_evidence import evidence_statuses_for_events
 from apps.contests.services.paper_question_labels import build_paper_question_labels
 from apps.contests.services.integrity_event_projection import (
@@ -683,7 +684,7 @@ def build_participant_dashboard(
         "can_download_report": True,
         "can_edit_status": True,
         "can_unlock": participant.exam_status == ExamStatus.LOCKED,
-        "can_reopen_exam": participant.exam_status == ExamStatus.SUBMITTED,
+        "can_reopen_exam": can_reopen_exam(contest, participant),
         "can_view_evidence": contest.contest_type == "paper_exam",
         "can_open_grading": contest.contest_type == "paper_exam",
     }

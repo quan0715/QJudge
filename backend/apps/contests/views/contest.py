@@ -8,7 +8,7 @@ from django.core.cache import cache
 from django.db import transaction
 from rest_framework import viewsets, permissions, filters, status
 from rest_framework.decorators import action
-from rest_framework.exceptions import NotFound, ValidationError as DRFValidationError
+from rest_framework.exceptions import NotFound
 from rest_framework.response import Response
 from django_filters.rest_framework import DjangoFilterBackend
 
@@ -404,7 +404,7 @@ class ContestViewSet(SeatingMixin, AttendanceMixin, viewsets.ModelViewSet):
         )
         if contest.seating_enabled or contest.attendance_check_enabled:
             from ..services.attendance import roster_attendance_states
-            attendance = roster_attendance_states(contest, user_ids)
+            attendance = roster_attendance_states(contest, participants)
             default = "missing" if contest.attendance_check_enabled else "not_required"
             for participant in participants:
                 participant.check_in_state = attendance.get((participant.user_id, "check_in"), default)
@@ -532,7 +532,7 @@ class ContestViewSet(SeatingMixin, AttendanceMixin, viewsets.ModelViewSet):
         try:
             participant = ContestParticipant.objects.get(contest=contest, user_id=user_id)
 
-            admin_update_participant(
+            participant = admin_update_participant(
                 participant,
                 exam_status=request.data.get('exam_status'),
                 lock_reason=request.data.get('lock_reason'),
@@ -554,9 +554,6 @@ class ContestViewSet(SeatingMixin, AttendanceMixin, viewsets.ModelViewSet):
 
         try:
             participant = ContestParticipant.objects.get(contest=contest, user_id=user_id)
-
-            if participant.exam_status != ExamStatus.SUBMITTED:
-                raise DRFValidationError('Warning: User has not finished the exam.')
 
             reopen_participant_exam(
                 participant,

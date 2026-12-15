@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from django.db import transaction
+from django.utils import timezone
+from rest_framework.exceptions import PermissionDenied, ValidationError
 
 from apps.contests.models import (
     Contest,
@@ -18,6 +20,7 @@ from .anti_cheat_session import (
     clear_active_session,
     clear_exam_allowed_jti,
 )
+from .exam_validation import assert_exam_window_open
 from .integrity_presence import clear_checkpoint
 
 ACTIVE_EXAM_STATUSES = {
@@ -27,6 +30,27 @@ ACTIVE_EXAM_STATUSES = {
 }
 
 
+def can_reopen_exam(contest, participant):
+    if participant.exam_status != ExamStatus.SUBMITTED:
+        return False
+    try:
+        assert_exam_window_open(contest)
+    except (PermissionDenied, ValidationError):
+        return False
+    deadline = contest.candidate_deadline(participant.started_at)
+    return deadline is None or timezone.now() < deadline
+
+
+def _prepare_reopen(participant):
+    from .integrity_upload_grants import rotate_integrity_attempt
+
+    if not can_reopen_exam(participant.contest, participant):
+        raise ValidationError("Only a submitted exam within its time window can be reopened.")
+    participant.left_at, participant.submit_reason = None, ""
+    return [rotate_integrity_attempt(participant), "left_at", "submit_reason"]
+
+
+@transaction.atomic
 def unlock_participant(
     participant: ContestParticipant,
     *,
@@ -34,6 +58,9 @@ def unlock_participant(
     activity_details: str,
 ) -> ContestParticipant:
     """Reset a locked participant back to the paused state."""
+    participant = _lock_attempt_transition(participant)
+    if participant.exam_status != ExamStatus.LOCKED:
+        raise ValidationError("Only a locked exam can be unlocked.")
     participant.exam_status = ExamStatus.PAUSED
     participant.locked_at = None
     participant.lock_reason = ""
@@ -82,9 +109,11 @@ def _clear_attempt_metadata(participant: ContestParticipant) -> list[str]:
 
 def _lock_attempt_transition(participant):
     from .exam_schedule import lock_exam_runs
-    Contest.objects.select_for_update().get(pk=participant.contest_id)
+    contest = Contest.objects.select_for_update().get(pk=participant.contest_id)
     lock_exam_runs(participant.contest_id)
-    return ContestParticipant.objects.select_for_update().get(pk=participant.pk)
+    locked = ContestParticipant.objects.select_for_update().get(pk=participant.pk)
+    locked.contest = contest
+    return locked
 
 
 @transaction.atomic
@@ -102,9 +131,10 @@ def admin_update_participant(
 
     if exam_status is not None:
         if participant.exam_status == ExamStatus.SUBMITTED and exam_status in ACTIVE_EXAM_STATUSES:
-            from .integrity_upload_grants import rotate_integrity_attempt
-            participant.left_at, participant.submit_reason = None, ""
-            update_fields.extend([rotate_integrity_attempt(participant), "left_at", "submit_reason"])
+            update_fields.extend(_prepare_reopen(participant))
+        if exam_status == ExamStatus.SUBMITTED and participant.exam_status != ExamStatus.SUBMITTED:
+            participant.left_at = timezone.now()
+            update_fields.append("left_at")
         participant.exam_status = exam_status
         update_fields.append("exam_status")
         # If transitioning away from a locked state, clear lock metadata
@@ -143,11 +173,8 @@ def reopen_participant_exam(
 ) -> ContestParticipant:
     """Reopen a submitted exam back to PAUSED so the student can continue."""
     participant = _lock_attempt_transition(participant)
+    update_fields = ["exam_status", *_prepare_reopen(participant)]
     participant.exam_status = ExamStatus.PAUSED
-    participant.submit_reason = ""
-    from .integrity_upload_grants import rotate_integrity_attempt
-    participant.left_at = None
-    update_fields = ["exam_status", "submit_reason", "left_at", rotate_integrity_attempt(participant)]
     update_fields.extend(_clear_lock_metadata(participant))
     participant.save(update_fields=update_fields)
 
