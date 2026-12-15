@@ -118,6 +118,10 @@ class Contest(models.Model):
     created_at = models.DateTimeField(auto_now_add=True, verbose_name='建立時間')
     updated_at = models.DateTimeField(auto_now=True, verbose_name='更新時間')
 
+    # Keep the mode explicit. Removing the last assigned user must never open the exam.
+    restrict_students = models.BooleanField(default=False)
+    assigned_students = models.ManyToManyField(User, blank=True, related_name="assigned_exams")
+
     participants = models.ManyToManyField(
         User,
         through='ContestParticipant',

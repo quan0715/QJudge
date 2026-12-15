@@ -1,5 +1,6 @@
 import { shiftMinutes } from "../../../../domain/individualTiming";
-import { useCallback, useState, useRef } from "react";
+import ContestAdminContext from "../../../../contexts/ContestAdminContext";
+import { useContext, useCallback, useState, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import type { AttendancePhotoPolicy, ContestDetail } from "@/core/entities/contest.entity";
@@ -18,6 +19,7 @@ import { useExamBeforeLeave } from "../../ExamWorkspaceSlots";
 import { canUnpublish, formatStartLine, getPublishChecks } from "./prepareModel";
 
 export interface PublishDraft {
+  assignedStudentIds?: number[] | null;
   name: string;
   description: string;
   rules: string;
@@ -37,6 +39,7 @@ export interface PublishDraft {
 
 function toDraft(contest: ContestDetail): PublishDraft {
   return {
+    assignedStudentIds: contest.assignedStudentIds ?? null,
     name: contest.name || "",
     description: contest.description || "",
     rules: contest.rules || "",
@@ -61,6 +64,7 @@ export function usePrepareSettings(contest: ContestDetail | null | undefined) {
   const { t: tc } = useTranslation("common");
   const navigate = useNavigate();
   const { refreshContest } = useContest();
+  const admin = useContext(ContestAdminContext);
   const { confirm, modalProps } = useConfirmModal();
   const loadWarning = useExamPublishWarning(contest?.id, contest?.contestType);
 
@@ -116,7 +120,8 @@ export function usePrepareSettings(contest: ContestDetail | null | undefined) {
       : updateContest(contestId, { [field]: value }),
     debounceMs: 900,
     onSaveSuccess: (field) => {
-      if (["name", "schedule", "startTime", "endTime", "expandQuestionNumbers", "seatingEnabled", "attendanceCheckEnabled", "attendanceProctorOnly", "attendancePhotoPolicy"].includes(field)) {
+      if (field === "assignedStudentIds") void admin?.refreshParticipants();
+      if (["name", "assignedStudentIds", "schedule", "startTime", "endTime", "expandQuestionNumbers", "seatingEnabled", "attendanceCheckEnabled", "attendanceProctorOnly", "attendancePhotoPolicy"].includes(field)) {
         void refreshContest();
       }
     },
@@ -234,6 +239,10 @@ export function usePrepareSettings(contest: ContestDetail | null | undefined) {
   const toggleStatus = async (): Promise<"published" | "draft" | null> => {
     if (!contest || !draft || busy || !contest.permissions?.canToggleStatus) return null;
     const isDraft = contest.status === "draft";
+    if (isDraft && draft.assignedStudentIds?.length === 0) {
+      setError(t("audience.required", "請至少選擇一位學生。"));
+      return null;
+    }
     // The page may have sat open past the saved start; once students can sit the exam it stays published.
     const started = () => !isDraft && !canUnpublish(contest.status, contest.startTime, Date.now());
     const refuseStarted = () => setError(t("examWorkspace.prepare.path.unpublishStarted", "考試已開始，不能取消發布"));
@@ -295,7 +304,11 @@ export function usePrepareSettings(contest: ContestDetail | null | undefined) {
         return null;
       }
       const next = isDraft ? "published" as const : "draft" as const;
-      await updateContest(contest.id, { status: next });
+      await updateContest(contest.id, {
+        status: next,
+        ...(isDraft && (contest.assignedStudentIds !== undefined || draft.assignedStudentIds != null)
+          && { expectedAssignedStudentIds: draft.assignedStudentIds }),
+      });
       await refreshContest();
       return next;
     } catch (failure) {

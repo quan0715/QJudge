@@ -3,6 +3,7 @@ export { resetParticipantExamRecord } from "./attendance.repository";
 export {
   deleteContest,
   getContest,
+  getAudienceOptions,
   getContestStandings,
   updateContest,
 } from "./contest.repository";

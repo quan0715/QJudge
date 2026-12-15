@@ -29,23 +29,15 @@ class ContestQuerySet(models.QuerySet):
                 return self
             return self.filter(classroom_manager_filter(user)).distinct()
 
+        if not user or not user.is_authenticated:
+            return self.none()
+        audience = Q(classroom_bindings__classroom__memberships__user=user)
+        if not (user.is_staff or user.is_superuser):
+            audience &= Q(restrict_students=False) | Q(assigned_students=user) | classroom_manager_filter(user)
         if scope == "participated":
-            if not user or not user.is_authenticated:
-                return self.none()
-            classroom_relation_filter = (
-                Q(classroom_bindings__classroom__memberships__user=user)
-            )
-            queryset = self.filter(registrations__user=user).filter(classroom_relation_filter)
+            queryset = self.filter(registrations__user=user).filter(audience)
             if not (user.is_staff or user.is_superuser):
                 queryset = queryset.filter(~Q(status="draft") | classroom_manager_filter(user))
             return queryset.distinct()
 
-        queryset = self.filter(status="published")
-
-        if not user or not user.is_authenticated:
-            return queryset.none()
-
-        classroom_relation_filter = (
-            Q(classroom_bindings__classroom__memberships__user=user)
-        )
-        return queryset.filter(classroom_relation_filter).distinct()
+        return self.filter(audience, status="published").distinct()

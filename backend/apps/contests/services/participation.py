@@ -1,12 +1,9 @@
 """Who may take a contest, and when their attempt record comes into existence.
 
-Eligibility is classroom membership, nothing else: anyone with a role in the
-contest's bound classroom may take it -- students, and staff (teachers,
-TAs, platform admins) through exactly the same entry flow. There is no
-registration step and no roster sync. The ``ContestParticipant`` row is an
-*attempt record* (status, start time, integrity attempt, score) and is created
-by the first real exam action -- self check-in or starting the exam -- through
-``ensure_candidate_participant``.
+Classroom students are eligible by default. A restricted exam additionally
+requires an explicit assignment. Managers retain their trial access.
+The ContestParticipant row is an attempt record, created on first check-in
+or start. It never grants access on its own.
 
 A staff attempt is an ordinary attempt record; nothing marks it as a trial.
 It shows on the teacher's roster like any other attempt, and staff clear it
@@ -22,7 +19,7 @@ from __future__ import annotations
 from django.db.models import Q, QuerySet
 from rest_framework.exceptions import PermissionDenied
 
-from apps.classrooms.permissions import get_user_role_in_classroom
+from ..permissions import get_contest_scope_role
 
 from ..models import Contest, ContestParticipant, ExamStatus
 
@@ -43,13 +40,12 @@ def get_contest_classroom(contest: Contest):
 
 
 def is_contest_candidate(user, contest: Contest) -> bool:
-    """True when ``user`` has any role in the contest's classroom."""
+    """Recheck membership and assignment, including on resume."""
     if not user or not getattr(user, "is_authenticated", False):
         return False
-    classroom = get_contest_classroom(contest)
-    if classroom is None:
-        return False
-    return get_user_role_in_classroom(user, classroom) is not None
+    if user.is_staff or user.is_superuser:
+        return get_contest_classroom(contest) is not None
+    return get_contest_scope_role(user, contest) not in {"anonymous", "outsider"}
 
 
 def ensure_candidate_participant(contest: Contest, user) -> ContestParticipant:
@@ -73,23 +69,19 @@ def _classroom_staff_ids(classroom) -> set[int]:
     )
 
 
-def student_member_ids(contest: Contest) -> list[int]:
-    """User ids of the contest classroom's student members.
+def classroom_students(classroom):
+    return classroom.memberships.filter(role="student", user__is_staff=False, user__is_superuser=False)
 
-    Staff may take the contest too, but they are not expected to, so only
-    students are listed before they act. Must agree with
-    ``get_user_role_in_classroom(...) == "member"`` for every user;
-    ``test_participation`` pins the two together.
-    """
+
+def student_member_ids(contest: Contest) -> list[int]:
+    """Expected students only. Managers appear on the roster after a trial."""
     classroom = get_contest_classroom(contest)
     if classroom is None:
         return []
-    return list(
-        classroom.memberships.exclude(user_id__in=_classroom_staff_ids(classroom))
-        .exclude(user__is_staff=True)
-        .exclude(user__is_superuser=True)
-        .values_list("user_id", flat=True)
-    )
+    students = classroom_students(classroom)
+    if contest.restrict_students:
+        students = students.filter(user__assigned_exams=contest)
+    return list(students.values_list("user_id", flat=True))
 
 
 def attempted_participants(contest: Contest) -> QuerySet[ContestParticipant]:
@@ -126,7 +118,7 @@ def can_change_exam_timing(contest: Contest) -> bool:
 def roster_user_ids(contest: Contest) -> list[int]:
     """Everyone a teacher should see on this contest's roster.
 
-    Current student members -- with or without an attempt record -- plus
+    Assigned classroom students -- with or without an attempt record -- plus
     anyone who actually sat it, staff included. Listing staff attempts is what
     lets a teacher find and reset their own test run; listing past attempts
     keeps a result visible after its owner leaves the classroom.

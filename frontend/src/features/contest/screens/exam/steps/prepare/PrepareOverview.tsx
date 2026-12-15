@@ -32,6 +32,7 @@ import { TimingChange } from "./TimingChange";
 import { FLEXIBLE_WINDOW_MINUTES, ScheduleEditor } from "@/features/contest/components/schedule/ScheduleEditor";
 import { ScheduleSummary } from "./ScheduleSummary";
 import { momentText } from "@/shared/ui/kit/dateTime/localTime";
+import { AudienceEditor, AudienceSummary } from "./AudienceEditor";
 import { StageLine } from "./StageLine";
 import type { PrepareSettings } from "./usePrepareSettings";
 import styles from "./PrepareOverview.module.scss";
@@ -74,6 +75,7 @@ export function PrepareOverview({ contest, paper, now, settings, tab, tabEmphasi
     nowMs: now,
   });
   const stage = buildPrepareStage({
+    emptyAudience: draft.assignedStudentIds?.length === 0,
     status: contest.status,
     startTime: draft.startTime,
     endTime: draft.endTime,
@@ -126,13 +128,14 @@ export function PrepareOverview({ contest, paper, now, settings, tab, tabEmphasi
   const stageAction = !canToggle ? undefined
     : contest.status === "draft"
       ? {
-        kind: "publish" as const, label: path("publishExam", "發布考試"), disabled: settings.busy || !minutes || minutes <= 0,
+        kind: "publish" as const, label: path("publishExam", "發布考試"), disabled: settings.busy || draft.assignedStudentIds?.length === 0 || !minutes || minutes <= 0,
         onClick: () => void settings.toggleStatus().then((next) => setCelebrating(next === "published")),
       }
       : canUnpublish(contest.status, contest.startTime, now)
         ? { kind: "retract" as const, label: path("retract", "撤回發布"), disabled: settings.busy, onClick: () => void settings.toggleStatus() }
         : undefined;
   const titles = {
+    audience: t("audience.title", "應考對象"),
     intro: path("part.intro", "名稱與說明"),
     paper: isPaper ? path("paperTitle", "試卷") : path("problemsTitle", "題目"),
     schedule: duration ? t("createModal.async", "彈性時段") : t("createModal.sync", "固定時段"),
@@ -155,6 +158,11 @@ export function PrepareOverview({ contest, paper, now, settings, tab, tabEmphasi
       <Tabs emphasis={tabEmphasis} label={path("tab.label", "準備")} tabs={tabs} current={tab} onSelect={onTab}>
         {tab === "settings" && <>
           <PreparePart title={titles.intro}><IntroEditor draft={draft} settings={settings} /></PreparePart>
+          <PreparePart title={titles.audience}>
+            <AudienceEditor key={contest.id} contestId={contest.id} value={draft.assignedStudentIds ?? null}
+              locked={contest.status !== "draft" || !contest.permissions?.canEditContest || contest.permissions.canEditAudience === false}
+              onChange={(ids) => settings.updateField("assignedStudentIds", ids)} />
+          </PreparePart>
           <PreparePart title={titles.timing}>
             {timingChoice && (
               <TimingChange flexible={!!duration} confirm={contest.status !== "draft"} endInput={settings.endInput}
@@ -212,6 +220,9 @@ export function PrepareOverview({ contest, paper, now, settings, tab, tabEmphasi
               previewHref={classroomId ? getExamPreviewPath(classroomId, contest.id) : undefined} onDone={() => setCelebrating(false)} />
             : <StageLine stage={stage} onJump={(blocker) => onTab(tabForBlocker(blocker))} action={stageAction} />}
           <PreparePart title={titles.intro} action={change("settings")}><div><IntroSummary draft={draft} /></div></PreparePart>
+          <PreparePart title={titles.audience} action={change("settings")}>
+            <AudienceSummary value={draft.assignedStudentIds ?? null} />
+          </PreparePart>
           <PreparePart title={titles.paper} action={change("paper")}>{paperSummary}</PreparePart>
           <PreparePart title={titles.schedule} action={change("settings")}>{windowSummary}</PreparePart>
           <PreparePart title={titles.venue} action={change("settings")}><VenueSummary draft={draft} /></PreparePart>

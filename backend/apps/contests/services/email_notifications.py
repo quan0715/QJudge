@@ -10,7 +10,7 @@ from django.db import transaction
 
 from apps.core.services.mail import mail_enabled
 
-from .participation import get_contest_classroom, roster_user_ids
+from .participation import get_contest_classroom, roster_user_ids, student_member_ids
 from .paper_question_labels import build_paper_question_labels
 from .question_context import question_prompt_with_context
 
@@ -103,7 +103,8 @@ def queue_publication_email(contest, event, actor_id=None):
     # existing attempts (including staff attempts), matching the teacher roster.
     # Like a classroom announcement, the TAs and the publisher get the same
     # notice the students do. queue_emails drops a missing actor.
-    recipients = set(roster_user_ids(contest)) | manager_ids(contest) | {actor_id}
+    students = student_member_ids(contest) if contest.restrict_students else roster_user_ids(contest)
+    recipients = set(students) | manager_ids(contest) | {actor_id}
     subject = exam_subject(contest.name, '已發布' if event == 'contest_published' else '成績已公布')
     queue_emails(recipients, subject, body)
 

@@ -8,6 +8,7 @@ from django.db import transaction
 
 from apps.classrooms.models import Classroom, ClassroomContest
 from apps.contests.models import Contest
+from apps.contests.services.audience import validate_audience
 
 
 @dataclass(frozen=True)
@@ -26,6 +27,7 @@ def _create_bound_contest(
     with transaction.atomic():
         contest = Contest.objects.create(
             owner=actor,
+            restrict_students=data.get("assigned_student_ids") is not None,
             name=data["name"],
             description=data.get("description", ""),
             contest_type=data["contest_type"],
@@ -37,9 +39,10 @@ def _create_bound_contest(
             allow_multiple_joins=data.get("allow_multiple_joins", False),
             results_published=data.get("results_published", False),
         )
-        # No roster copy: classroom membership is eligibility, and each
-        # student's attempt record is created by their own first exam action.
         binding = ClassroomContest.objects.create(classroom=classroom, contest=contest)
+        if contest.restrict_students:
+            validate_audience(contest, data)
+            contest.assigned_students.set(data["assigned_student_ids"])
     return BoundClassroomContestResult(
         binding=binding,
         created=True,

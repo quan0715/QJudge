@@ -250,7 +250,7 @@ function timeLeft(fromMs: number, toMs: number): TimeLeft {
 
 /** Where the exam stands as a whole: a draft and what it still lacks, or a published exam before, during or after its window. */
 export type PrepareStage =
-  | { kind: "draft"; blocker: "questions" | "issues" | "schedule" | null; count: number }
+  | { kind: "draft"; blocker: "questions" | "issues" | "schedule" | "audience" | null; count: number }
   | { kind: "scheduled"; left: TimeLeft }
   | { kind: "running"; left: TimeLeft }
   | { kind: "open"; left: TimeLeft }
@@ -258,6 +258,7 @@ export type PrepareStage =
   | { kind: "ended" };
 
 export function buildPrepareStage(input: {
+  emptyAudience?: boolean;
   individualMinutes?: number;
   status: ContestStatus;
   startTime: string;
@@ -268,6 +269,7 @@ export function buildPrepareStage(input: {
   nowMs: number;
 }): PrepareStage {
   if (input.status === "draft") {
+    if (input.emptyAudience) return { kind: "draft", blocker: "audience", count: 0 };
     if (input.questionCount === 0) return { kind: "draft", blocker: "questions", count: 0 };
     if (input.issueCount > 0) return { kind: "draft", blocker: "issues", count: input.issueCount };
     return { kind: "draft", blocker: input.canPublish ? null : "schedule", count: 0 };
@@ -308,6 +310,6 @@ export function parsePrepareTab(value: string | null): PrepareTabKey {
 }
 
 /** The tab that holds what a draft still lacks. */
-export function tabForBlocker(blocker: "questions" | "issues" | "schedule"): PrepareTabKey {
-  return blocker === "schedule" ? "settings" : "paper";
+export function tabForBlocker(blocker: "questions" | "issues" | "schedule" | "audience"): PrepareTabKey {
+  return blocker === "schedule" || blocker === "audience" ? "settings" : "paper";
 }

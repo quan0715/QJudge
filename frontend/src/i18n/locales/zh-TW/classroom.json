@@ -94,6 +94,7 @@
   "description": "教室描述",
   "editMember": "編輯成員",
   "gradebook": {
+    "unassigned": "未指派",
     "average": "平均",
     "colDisplayName": "姓名",
     "colUsername": "帳號",

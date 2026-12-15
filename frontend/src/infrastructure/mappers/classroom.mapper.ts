@@ -104,6 +104,7 @@ export function mapClassroomGradebookDto(dto: ClassroomGradebookDto): ClassroomG
       name: contest.name,
       contestType: contest.contest_type,
       startTime: contest.start_time,
+      assignedStudentIds: contest.assigned_student_ids,
       maxScore: contest.max_score,
     })),
     students: dto.students.map((student) => ({

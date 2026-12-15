@@ -2,6 +2,7 @@
 Views for classrooms.
 """
 
+from apps.contests.models import Contest
 from rest_framework import viewsets, permissions, status, filters
 from rest_framework.decorators import action
 from rest_framework.exceptions import APIException, NotFound, PermissionDenied, ValidationError as DRFValidationError
@@ -264,7 +265,7 @@ class ClassroomViewSet(JSONContractMixin, viewsets.ModelViewSet):
         bindings = classroom.classroom_contests.select_related('contest')
         is_manager = self._is_classroom_manager(classroom, request.user)
         if not is_manager:
-            bindings = bindings.filter(contest__status='published')
+            bindings = bindings.filter(contest__in=Contest.objects.visible_to(user=request.user))
         serializer = BoundContestSerializer(
             bindings,
             many=True,

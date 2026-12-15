@@ -6,6 +6,7 @@ from rest_framework import permissions, serializers, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
+from ..access_policy import ContestAccessPolicy
 from ..models import Contest
 from ..permissions import can_manage_contest
 from ..services.attendance import (
@@ -141,7 +142,7 @@ class AttendanceMixin:
     @action(
         detail=True,
         methods=["post"],
-        permission_classes=[permissions.IsAuthenticated],
+        permission_classes=[permissions.IsAuthenticated, ContestAccessPolicy],
         url_path="attendance/validate",
     )
     def attendance_validate(self, request, pk=None):
@@ -174,7 +175,7 @@ class AttendanceMixin:
     @action(
         detail=True,
         methods=["post"],
-        permission_classes=[permissions.IsAuthenticated],
+        permission_classes=[permissions.IsAuthenticated, ContestAccessPolicy],
         url_path="attendance/events",
     )
     def attendance_events(self, request, pk=None):

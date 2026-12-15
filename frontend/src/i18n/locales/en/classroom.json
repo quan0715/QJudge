@@ -94,6 +94,7 @@
   "description": "Description",
   "editMember": "Edit Member",
   "gradebook": {
+    "unassigned": "Not assigned",
     "average": "Average",
     "colDisplayName": "Name",
     "colUsername": "Username",

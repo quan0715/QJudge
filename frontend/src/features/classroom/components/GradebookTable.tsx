@@ -32,6 +32,8 @@ export const GradebookTable: React.FC<GradebookTableProps> = ({
   const { t } = useTranslation("classroom");
   const { contests, students } = gradebook;
   const isEmpty = contests.length === 0 || students.length === 0;
+  const assignments = new Map(contests.map((c) =>
+    [c.id, c.assignedStudentIds ? new Set(c.assignedStudentIds) : null] as const));
   const notAttempted = (
     <span role="img" aria-label={t("gradebook.notAttempted", "未參加")}>
       —
@@ -86,9 +88,10 @@ export const GradebookTable: React.FC<GradebookTableProps> = ({
                   </td>
                   {contests.map((contest) => {
                     const score = student.scores[contest.id] ?? null;
+                    const unassigned = score === null && assignments.get(contest.id)?.has(student.userId) === false;
                     return (
                       <td key={contest.id} className={styles.score}>
-                        {score === null ? notAttempted : formatScoreCompact(score)}
+                        {unassigned ? t("gradebook.unassigned", "未指派") : score === null ? notAttempted : formatScoreCompact(score)}
                       </td>
                     );
                   })}

@@ -16,6 +16,7 @@ from rest_framework import serializers
 
 from apps.classrooms.models import Classroom
 from apps.contests.models import Contest
+from apps.contests.services.audience import assignments_by_contest
 from apps.contests.services.exam_scoring import ExamScoringService
 from apps.contests.services.participation import attempted_participants
 from apps.contests.services.scoreboard import ScoreboardScope, ScoreboardService
@@ -28,6 +29,7 @@ class GradebookContest:
     contest_type: str
     start_time: datetime | None
     max_score: float
+    assigned_student_ids: frozenset[int] | None = None
 
 
 @dataclass(frozen=True)
@@ -82,6 +84,7 @@ def build_classroom_gradebook(classroom: Classroom, *, viewer) -> Gradebook:
     )
     contests: list[GradebookContest] = []
     totals_by_contest: dict[uuid.UUID, dict[int, float]] = {}
+    assigned = assignments_by_contest(bindings)
     for binding in bindings:
         contest = binding.contest
         if contest.contest_type == "paper_exam":
@@ -92,6 +95,7 @@ def build_classroom_gradebook(classroom: Classroom, *, viewer) -> Gradebook:
             GradebookContest(
                 id=contest.id,
                 name=contest.name,
+                assigned_student_ids=(frozenset(assigned[contest.id]) if contest.restrict_students else None),
                 contest_type=contest.contest_type,
                 start_time=contest.start_time,
                 max_score=max_score,
@@ -138,6 +142,8 @@ def gradebook_to_payload(gradebook: Gradebook) -> dict:
                     else None
                 ),
                 "max_score": contest.max_score,
+                **({"assigned_student_ids": sorted(contest.assigned_student_ids)}
+                   if contest.assigned_student_ids is not None else {}),
             }
             for contest in gradebook.contests
         ],
@@ -176,7 +182,11 @@ def write_gradebook_csv(gradebook: Gradebook, out) -> None:
     for student in gradebook.students:
         writer.writerow(
             [_csv_text(student.username), _csv_text(student.display_name)]
-            + [_format_score(student.scores.get(c.id)) for c in gradebook.contests]
+            + [
+                "未指派" if c.assigned_student_ids is not None and student.user_id not in c.assigned_student_ids
+                and student.scores.get(c.id) is None else _format_score(student.scores.get(c.id))
+                for c in gradebook.contests
+            ]
         )
     writer.writerow(
         ["平均", ""]

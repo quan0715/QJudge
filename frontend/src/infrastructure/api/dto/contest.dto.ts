@@ -112,6 +112,7 @@ export interface ContestDto {
 }
 
 export interface ContestDetailDto extends ContestDto {
+  assigned_student_ids?: number[] | null;
   rules?: string;
   owner_username?: string;
   bound_classroom_id?: number | string | null;
@@ -147,6 +148,7 @@ export interface ContestDetailDto extends ContestDto {
   permissions?: {
     can_switch_view?: boolean;
     can_edit_contest?: boolean;
+    can_edit_audience?: boolean;
     can_change_timing?: boolean;
     can_toggle_status?: boolean;
     can_delete_contest?: boolean;
