@@ -137,12 +137,11 @@ def build_paper_exam_sheet_response(
 
 
 def _get_admin_user_ids(contest):
-    """Owner plus the bound classroom's staff: the rows labelled 管理者."""
-    admin_ids = {contest.owner_id} if contest.owner_id else set()
+    """Classroom roles supersede creator attribution after handover."""
     classroom = get_contest_classroom(contest)
     if classroom is not None:
-        admin_ids |= _classroom_staff_ids(classroom)
-    return admin_ids
+        return _classroom_staff_ids(classroom)
+    return {contest.owner_id} if contest.owner_id else set()
 
 
 def csv_download_response(filename: str) -> HttpResponse:

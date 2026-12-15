@@ -46,6 +46,15 @@ class QuestionBank(models.Model):
         return f"{self.name} ({self.owner.username})"
 
 
+def preserve_exam_assets(collector, field, assets, using):
+    """Keep questions referenced by exams, cascade private assets as before."""
+    in_use = assets.filter(
+        models.Q(contest_bindings__isnull=False) | models.Q(exam_question_adapters__isnull=False)
+    ).values("pk")
+    models.SET_NULL(collector, field, assets.filter(pk__in=in_use), using)
+    models.CASCADE(collector, field, assets.exclude(pk__in=in_use), using)
+
+
 class QuestionAsset(models.Model):
     class AssetType(models.TextChoices):
         CODING = "coding", "Coding"
@@ -59,7 +68,8 @@ class QuestionAsset(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     owner = models.ForeignKey(
         settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
+        on_delete=preserve_exam_assets,
+        null=True,
         related_name="question_assets",
     )
     asset_type = models.CharField(

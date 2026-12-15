@@ -14,10 +14,11 @@ export function AudienceSummary({ value }: { value: Audience }) {
   return <span>{t("audience.summary", "已指定 {{total}} 人", { total: value.length })}</span>;
 }
 
-export function AudienceEditor({ contestId, value, locked, onChange }: {
+export function AudienceEditor({ contestId, value, locked, canPrune, onChange }: {
   contestId: string;
   value: Audience;
   locked: boolean;
+  canPrune?: boolean;
   onChange(value: Audience): void;
 }) {
   const { t } = useTranslation("contest");
@@ -59,7 +60,7 @@ export function AudienceEditor({ contestId, value, locked, onChange }: {
         : <>
           {missing && <div role="alert">
             {t("audience.stale", "部分已選學生已不在班級學生名單中。")}
-            {!locked && <Button size="sm" kind="ghost" onClick={() => onChange(value.filter((id) => available.has(id)))}>
+            {(!locked || canPrune) && <Button size="sm" kind="ghost" onClick={() => onChange(value.filter((id) => available.has(id)))}>
               {t("audience.remove", "移除失效的選項")}
             </Button>}
           </div>}

@@ -34,7 +34,7 @@ class Contest(models.Model):
     # Owner/creator
     owner = models.ForeignKey(
         User,
-        on_delete=models.CASCADE,
+        on_delete=models.SET_NULL,
         related_name='owned_contests',
         verbose_name='主辦者',
         null=True,

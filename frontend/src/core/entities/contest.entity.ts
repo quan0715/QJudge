@@ -26,6 +26,7 @@ export interface ContestPermissions {
   canSwitchView: boolean;
   canEditContest: boolean;
   canEditAudience?: boolean;
+  canPruneAudience?: boolean;
   canChangeTiming?: boolean;
   canToggleStatus: boolean;
   canDeleteContest: boolean;

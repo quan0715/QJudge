@@ -73,7 +73,7 @@ class BoundContestSerializer(serializers.ModelSerializer):
             return obj.contest.candidate_deadline(starts.get(obj.contest_id))
         return None
 
-    contest_owner_username = serializers.CharField(source='contest.owner.username', read_only=True)
+    contest_owner_username = serializers.CharField(source='contest.owner.username', read_only=True, default='')
     results_published = serializers.BooleanField(source='contest.results_published', read_only=True)
     participant_count = serializers.SerializerMethodField()
     submitted_count = serializers.SerializerMethodField()

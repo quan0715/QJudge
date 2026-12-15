@@ -206,3 +206,58 @@ def test_account_deletion_requires_another_teacher(classroom, classroom_owner, c
     classroom.refresh_from_db()
     assert classroom.owner_id is None
     assert classroom.memberships.get(role="teacher").user_id == classroom_ta.pk
+
+
+@pytest.mark.django_db
+def test_deleting_former_teacher_preserves_exams_and_grades(
+    classroom, classroom_owner, classroom_ta, student_user, api_client,
+):
+    from apps.classrooms.models import ClassroomContest
+    from apps.contests.models import Contest, ContestParticipant, ExamAnswer, ExamQuestion, ExamStatus
+    from apps.contests.permissions import can_manage_contest
+    from apps.contests.tests import bind_problem_to_contest
+    from apps.problems.models import CodingProblem
+    from apps.question_bank.models import QuestionAsset
+    from apps.question_bank.question_assets import sync_exam_question_question_asset
+    from apps.submissions.models import Submission
+
+    paper = Contest.objects.create(owner=classroom_owner, contest_type="paper_exam")
+    coding = Contest.objects.create(owner=classroom_owner, contest_type="coding")
+    for exam in (paper, coding):
+        ClassroomContest.objects.create(classroom=classroom, contest=exam)
+    classroom.memberships.create(user=student_user, role="student")
+    participant = ContestParticipant.objects.create(
+        contest=paper, user=student_user, exam_status=ExamStatus.SUBMITTED,
+    )
+    question = ExamQuestion.objects.create(contest=paper, prompt="One?")
+    asset = sync_exam_question_question_asset(exam_question=question)
+    answer = ExamAnswer.objects.create(
+        participant=participant, question=question, answer={"selected": "A"},
+        score=8, graded_by=classroom_owner,
+    )
+    problem = CodingProblem.objects.create(slug="handover", created_by=classroom_owner)
+    binding = bind_problem_to_contest(coding, problem)
+    submission = Submission.objects.create(
+        contest=coding, user=student_user, problem=problem, language="python",
+        code="print(1)", status="AC", score=100,
+    )
+    private = QuestionAsset.objects.create(owner=classroom_owner, asset_type="coding")
+    classroom.memberships.filter(user=classroom_ta).update(role="teacher")
+    classroom.memberships.filter(user=classroom_owner).delete()
+    classroom_owner.delete()
+
+    api_client.force_authenticate(classroom_ta)
+    for exam in (paper, coding):
+        exam.refresh_from_db()
+        assert exam.owner_id is None
+        assert can_manage_contest(classroom_ta, exam)
+        assert api_client.get(f"/api/v1/contests/{exam.pk}/").status_code == 200
+    answer.refresh_from_db()
+    assert answer.score == 8 and answer.answer == {"selected": "A"}
+    assert answer.question.question_asset_id == asset.pk
+    assert answer.participant.exam_status == ExamStatus.SUBMITTED
+    binding.refresh_from_db()
+    assert binding.question_asset.owner_id is None
+    submission.refresh_from_db()
+    assert submission.contest_id == coding.pk and submission.score == 100
+    assert not QuestionAsset.objects.filter(pk=private.pk).exists()
