@@ -13,6 +13,7 @@ import {
   DialogClose,
   DialogFooter,
   DialogTitle,
+  Select,
   StatusIndicator,
   TextArea,
   type StatusTone,
@@ -22,7 +23,7 @@ import styles from "./AddMembersModal.module.scss";
 interface AddMembersModalProps {
   open: boolean;
   classroomId: string;
-  reservedUsernames?: string[];
+  canManageRoles?: boolean;
   onClose: () => void;
   onAdded: () => void;
 }
@@ -30,7 +31,7 @@ interface AddMembersModalProps {
 export const AddMembersModal: React.FC<AddMembersModalProps> = ({
   open,
   classroomId,
-  reservedUsernames = [],
+  canManageRoles = false,
   onClose,
   onAdded,
 }) => {
@@ -51,22 +52,13 @@ export const AddMembersModal: React.FC<AddMembersModalProps> = ({
     return normalized.toLowerCase();
   };
 
-  const reservedUsernameSet = useMemo(
-    () =>
-      new Set(
-        reservedUsernames
-          .map((name) => normalizeIdentifierKey(name))
-          .filter(Boolean),
-      ),
-    [reservedUsernames],
-  );
+  const [role, setRole] = useState<"student" | "ta" | "teacher">("student");
   const [text, setText] = useState("");
   const [csvName, setCsvName] = useState("");
   const [preview, setPreview] = useState<{
     valid: string[];
     duplicated: string[];
     invalid: string[];
-    reserved: string[];
   } | null>(null);
   const [result, setResult] = useState<{
     added: string[];
@@ -143,11 +135,6 @@ export const AddMembersModal: React.FC<AddMembersModalProps> = ({
           items: result.not_found,
           tone: "danger" as StatusTone,
         },
-        {
-          label: t("addMembersModal.statusReserved", "保留名單"),
-          items: preview?.reserved ?? [],
-          tone: "neutral" as StatusTone,
-        },
       ];
     }
 
@@ -169,11 +156,6 @@ export const AddMembersModal: React.FC<AddMembersModalProps> = ({
         items: preview.invalid,
         tone: "danger" as StatusTone,
       },
-      {
-        label: t("addMembersModal.statusReserved", "保留名單"),
-        items: preview.reserved,
-        tone: "neutral" as StatusTone,
-      },
     ];
   }, [preview, result, t]);
 
@@ -182,7 +164,6 @@ export const AddMembersModal: React.FC<AddMembersModalProps> = ({
     const valid: string[] = [];
     const duplicated: string[] = [];
     const invalid: string[] = [];
-    const reserved: string[] = [];
 
     source.forEach((username) => {
       if (!isIdentifier(username)) {
@@ -190,10 +171,6 @@ export const AddMembersModal: React.FC<AddMembersModalProps> = ({
         return;
       }
       const key = normalizeIdentifierKey(username);
-      if (reservedUsernameSet.has(username) || reservedUsernameSet.has(key)) {
-        reserved.push(username);
-        return;
-      }
       if (seen.has(key)) {
         duplicated.push(username);
         return;
@@ -202,7 +179,7 @@ export const AddMembersModal: React.FC<AddMembersModalProps> = ({
       valid.push(username);
     });
 
-    setPreview({ valid, duplicated, invalid, reserved });
+    setPreview({ valid, duplicated, invalid });
   };
 
   useEffect(() => {
@@ -214,7 +191,7 @@ export const AddMembersModal: React.FC<AddMembersModalProps> = ({
     }
     buildPreview(tokens);
     setResult(null);
-  }, [text, reservedUsernameSet]);
+  }, [text]);
 
   const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -236,7 +213,7 @@ export const AddMembersModal: React.FC<AddMembersModalProps> = ({
 
     setSubmitting(true);
     try {
-      const res = await addMembers(classroomId, usernames);
+      const res = await addMembers(classroomId, usernames, canManageRoles ? role : "student");
       setResult(res);
       if (res.added.length > 0) {
         showToast({
@@ -261,6 +238,7 @@ export const AddMembersModal: React.FC<AddMembersModalProps> = ({
   };
 
   const handleClose = () => {
+    setRole("student");
     setText("");
     setResult(null);
     setPreview(null);
@@ -278,6 +256,16 @@ export const AddMembersModal: React.FC<AddMembersModalProps> = ({
       </DialogBar>
       <DialogBody>
       <DialogTitle display>{t("addMembersModal.title")}</DialogTitle>
+      {canManageRoles && (
+        <Select
+          id="add-member-role"
+          label={t("memberRole")}
+          options={(["student", "ta", "teacher"] as const).map((value) => ({ value, label: tc(`role.${value}`) }))}
+          value={role}
+          onChange={setRole}
+          disabled={submitting}
+        />
+      )}
       <div className={styles.form}>
         <TextArea
           id="add-members-textarea"

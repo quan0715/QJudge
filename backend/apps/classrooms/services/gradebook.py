@@ -99,10 +99,9 @@ def build_classroom_gradebook(classroom: Classroom, *, viewer) -> Gradebook:
         )
         totals_by_contest[contest.id] = totals
 
-    # Same split as the members panel: the owner and TAs are never graded.
+    # Same split as the members panel: teachers and TAs are never graded.
     memberships = (
         classroom.memberships.filter(role="student")
-        .exclude(user_id=classroom.owner_id)
         .select_related("user__profile")
         .order_by("user__username")
     )

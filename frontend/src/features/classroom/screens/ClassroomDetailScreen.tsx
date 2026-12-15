@@ -1,3 +1,4 @@
+import { isClassroomTeacherRole } from "@/core/entities/classroom.entity";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Navigate, useMatch, useNavigate, useParams, useSearchParams } from "react-router-dom";
@@ -340,10 +341,11 @@ const ClassroomDetailView = ({ classroomId }: { classroomId?: string }) => {
   }
 
   const root = "/classrooms/" + classroom.id;
-  if (isPrivileged && !settingsPage && (activePanel === "settings" || searchParams.get(CLASSROOM_OPEN_SETTINGS_QUERY) === "1")) {
+  const canConfigure = isClassroomTeacherRole(classroom.currentUserRole);
+  if (canConfigure && !settingsPage && (activePanel === "settings" || searchParams.get(CLASSROOM_OPEN_SETTINGS_QUERY) === "1")) {
     return <Navigate replace to={root + "/settings"} />;
   }
-  if (!isPrivileged && settingsPage) return <Navigate replace to={root} />;
+  if (!canConfigure && (settingsPage || activePanel === "settings")) return <Navigate replace to={root} />;
 
   const announcements = (
     <AnnouncementSection announcements={classroom.announcements} isPrivileged={Boolean(isPrivileged)}

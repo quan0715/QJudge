@@ -2,7 +2,9 @@
 Models for classrooms.
 """
 import uuid
-from django.db import models
+from django.db import models, transaction
+from django.db.models.signals import post_delete
+from django.dispatch import receiver
 from django.contrib.auth import get_user_model
 
 User = get_user_model()
@@ -23,9 +25,10 @@ class Classroom(models.Model):
     description = models.TextField(blank=True, verbose_name='描述')
     owner = models.ForeignKey(
         User,
-        on_delete=models.CASCADE,
+        on_delete=models.SET_NULL,
+        null=True,
         related_name='owned_classrooms',
-        verbose_name='擁有者',
+        verbose_name='建立者',
     )
     invite_code = models.CharField(
         max_length=8,
@@ -65,6 +68,16 @@ class Classroom(models.Model):
     class Meta:
         ordering = ['-created_at']
 
+    def save(self, *args, **kwargs):
+        # The legacy owner field records provenance only, never ongoing access.
+        if not self._state.adding:
+            return super().save(*args, **kwargs)
+        if not self.owner_id:
+            raise ValueError("A new classroom needs an initial teacher.")
+        with transaction.atomic():
+            super().save(*args, **kwargs)
+            self.memberships.create(user_id=self.owner_id, role="teacher")
+
     def __str__(self):
         return self.name
 
@@ -76,6 +89,7 @@ class ClassroomMember(models.Model):
     ROLE_CHOICES = [
         ('student', 'Student'),
         ('ta', 'TA'),
+        ('teacher', 'Teacher'),
     ]
 
     classroom = models.ForeignKey(
@@ -101,6 +115,18 @@ class ClassroomMember(models.Model):
 
     def __str__(self):
         return f'{self.user.username} in {self.classroom.name} ({self.role})'
+
+
+@receiver(post_delete, sender=ClassroomMember)
+def protect_teacher_on_account_deletion(sender, instance, origin, using, **kwargs):
+    """User deletion cascades bypass the membership API, including bulk deletes."""
+    if instance.role != "teacher":
+        return
+    if not isinstance(origin, User) and getattr(origin, "model", None) is not User:
+        return
+    room = Classroom.objects.using(using).select_for_update().get(pk=instance.classroom_id)
+    if not room.memberships.using(using).filter(role="teacher").exists():
+        raise models.ProtectedError("請先為教室指派其他教師。", [room])
 
 
 class ClassroomContest(models.Model):

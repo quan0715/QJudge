@@ -19,7 +19,7 @@ export interface ClassroomMemberDto {
   username: string;
   email: string;
   avatar_url?: string;
-  role: "student" | "ta";
+  role: "student" | "ta" | "teacher";
   joined_at: string;
 }
 

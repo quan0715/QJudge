@@ -1,3 +1,4 @@
+import { isClassroomTeacherRole } from "@/core/entities/classroom.entity";
 import { useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -138,7 +139,7 @@ export function TeacherClassroomScreen(props: Props) {
         <AddMembersModal
           open
           classroomId={classroom.id}
-          reservedUsernames={[classroom.ownerUsername]}
+          canManageRoles={isClassroomTeacherRole(classroom.currentUserRole)}
           onClose={() => setAddingMembers(false)}
           onAdded={() => void onRefresh()}
         />

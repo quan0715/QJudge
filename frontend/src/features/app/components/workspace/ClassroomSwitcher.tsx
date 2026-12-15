@@ -19,7 +19,7 @@ export interface ClassroomSwitcherProps {
 }
 
 const ROLE_COPY: Record<ClassroomScopeRole, [key: string, fallback: string]> = {
-  owner: ["owner", "建立者"],
+  owner: ["common:role.teacher", "教師"],
   manager: ["switcher.role.manager", "助教"],
   member: ["switcher.role.member", "學生"],
   platform_admin: ["switcher.role.platformAdmin", "平台管理員"],

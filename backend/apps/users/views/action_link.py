@@ -303,12 +303,6 @@ class ActionLinkRedeemView(SchemaAPIView):
                 status.HTTP_403_FORBIDDEN,
             )
 
-        if classroom.owner_id == request.user.id:
-            return Response(
-                ClassroomDetailSerializer(classroom, context={"request": request}).data,
-                status=status.HTTP_200_OK,
-            )
-
         _, created = ClassroomMember.objects.get_or_create(
             classroom=classroom,
             user=request.user,

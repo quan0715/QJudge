@@ -104,7 +104,7 @@ class ClassroomViewsEnhancedTests(APITestCase):
 
 
 class ClassroomTaPermissionTests(APITestCase):
-    """TAs manage the classroom like its owner, except deleting it and changing anyone's role."""
+    """TAs manage students but cannot change settings or staff."""
 
     def setUp(self):
         self.owner = User.objects.create_user(username='perm_owner', email='perm_owner@test.com', password='pw', role='teacher')
@@ -156,12 +156,12 @@ class ClassroomTaPermissionTests(APITestCase):
         self.assertEqual(added.data['added'], [self.newcomer.username])
         self.assertEqual(removed.status_code, status.HTTP_200_OK)
 
-    def test_ta_can_update_classroom_settings(self):
+    def test_ta_cannot_update_classroom_settings(self):
         response = self.client.patch(self.detail_url, {'name': 'Renamed by TA'}, format='json')
 
-        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
         self.classroom.refresh_from_db()
-        self.assertEqual(self.classroom.name, 'Renamed by TA')
+        self.assertNotEqual(self.classroom.name, 'Renamed by TA')
 
     def test_owner_can_archive_and_change_roles(self):
         self.client.force_authenticate(user=self.owner)

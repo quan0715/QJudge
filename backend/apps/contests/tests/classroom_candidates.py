@@ -19,7 +19,7 @@ def enrol_candidates(contest, *students, classroom=None, role="student") -> Clas
 
     Reuses the contest's existing binding when there is one, so it is safe to
     call repeatedly and from fixtures that already bound a classroom. Existing
-    memberships keep their role, and the classroom owner is never a member row.
+    memberships keep their role, including the initial teacher.
     """
     binding = contest.classroom_bindings.select_related("classroom").order_by("bound_at").first()
     if binding is not None:
@@ -38,8 +38,6 @@ def enrol_candidates(contest, *students, classroom=None, role="student") -> Clas
             )
         ClassroomContest.objects.get_or_create(classroom=classroom, contest=contest)
     for student in students:
-        if student.pk == classroom.owner_id:
-            continue
         ClassroomMember.objects.get_or_create(
             classroom=classroom,
             user=student,
