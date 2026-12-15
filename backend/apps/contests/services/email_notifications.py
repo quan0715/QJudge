@@ -99,10 +99,8 @@ def queue_publication_email(contest, event, actor_id=None):
     if event == 'results_published':
         body += '成績有疑問時，請在申訴系統提出，不要私訊教師或寄 email。以系統紀錄為主。\n'
     body += '此信為系統通知，請勿直接回覆。'
-    # Include classroom students who have not entered the contest yet, and
-    # existing attempts (including staff attempts), matching the teacher roster.
-    # Like a classroom announcement, the TAs and the publisher get the same
-    # notice the students do. queue_emails drops a missing actor.
+    # Whole-class exams retain the historical roster policy. For restricted
+    # exams a past attempt alone must not trigger an email.
     students = student_member_ids(contest) if contest.restrict_students else roster_user_ids(contest)
     recipients = set(students) | manager_ids(contest) | {actor_id}
     subject = exam_subject(contest.name, '已發布' if event == 'contest_published' else '成績已公布')
