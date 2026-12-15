@@ -87,6 +87,7 @@ export function mapContestDetailDto(dto: ContestDetailDto): ContestDetail {
     ...(dto.individual_duration_minutes && dto.server_now && {
       serverTimeOffsetMs: Date.parse(dto.server_now) - Date.now(),
     }),
+    assignedStudentIds: dto.assigned_student_ids,
     rules: dto.rules,
     ownerUsername: dto.owner_username || "",
     boundClassroomId: dto.bound_classroom_id?.toString?.() ?? null,
@@ -134,6 +135,7 @@ export function mapContestDetailDto(dto: ContestDetailDto): ContestDetail {
     permissions: {
       canSwitchView: !!dto.permissions?.can_switch_view,
       canEditContest: !!dto.permissions?.can_edit_contest,
+      canEditAudience: dto.permissions?.can_edit_audience,
       canChangeTiming: !!dto.permissions?.can_change_timing,
       canToggleStatus: !!dto.permissions?.can_toggle_status,
       canDeleteContest: !!dto.permissions?.can_delete_contest,
@@ -353,6 +355,8 @@ export function mapContestUpdateRequestToDto(
   const dto: any = {
     name: request.name,
     description: request.description,
+    expected_assigned_student_ids: request.expectedAssignedStudentIds,
+    assigned_student_ids: request.assignedStudentIds,
     rules: request.rules,
     start_time: request.startTime,
     end_time: request.endTime,

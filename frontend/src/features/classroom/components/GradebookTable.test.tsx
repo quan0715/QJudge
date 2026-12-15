@@ -203,3 +203,13 @@ describe("GradebookTable", () => {
     expect(screen.getByText("目前沒有學生或考試")).toBeInTheDocument();
   });
 });
+
+it("distinguishes students outside a makeup exam from assigned students who did not sit it", () => {
+  render(<GradebookTable gradebook={{
+    ...gradebook,
+    contests: [{ ...gradebook.contests[1], assignedStudentIds: [2] }],
+    students: gradebook.students.map((s) => ({ ...s, scores: { "contest-midterm": null } })),
+  }} onExport={vi.fn()} exporting={false} />);
+  expect(screen.getByRole("row", { name: /王小明/ })).toHaveTextContent("未指派");
+  expect(within(screen.getByRole("row", { name: /李小華/ })).getByLabelText("未參加")).toBeVisible();
+});

@@ -94,6 +94,7 @@
   "description": "説明",
   "editMember": "メンバーを編集",
   "gradebook": {
+    "unassigned": "対象外",
     "average": "平均",
     "colDisplayName": "氏名",
     "colUsername": "アカウント",

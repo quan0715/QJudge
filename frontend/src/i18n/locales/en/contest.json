@@ -1,4 +1,18 @@
 {
+  "audience": {
+    "title": "Exam audience",
+    "all": "Entire class",
+    "selected": "Selected students",
+    "summary": "Selected students · {{total}}",
+    "required": "Select at least one student.",
+    "search": "Search by name or username",
+    "error": "Could not load students.",
+    "retry": "Retry",
+    "loading": "Loading students…",
+    "empty": "No students found",
+    "stale": "Some selected students are no longer enrolled.",
+    "remove": "Remove unavailable students"
+  },
   "rollCall": {
     "notOut": "Not checked out",
     "camera": "Camera unavailable. Show your exam card to the proctor.",

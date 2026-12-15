@@ -6,7 +6,7 @@ import styles from "./PrepareOverview.module.scss";
 type StageLineProps = {
   stage: PrepareStage;
   /** Opens the block that holds what a draft lacks. */
-  onJump(blocker: "questions" | "issues" | "schedule"): void;
+  onJump(blocker: "questions" | "issues" | "schedule" | "audience"): void;
   /** What the teacher can do from here, as words on the same line: publish a draft, or take an early publish back. */
   action?: { label: string; kind: "publish" | "retract"; disabled?: boolean; onClick(): void };
 };
@@ -30,7 +30,8 @@ export function StageLine({ stage, onJump, action }: StageLineProps) {
     ] :
     stage.kind === "draft" ? [
       k("draft", "草稿"),
-      stage.blocker === "questions" ? k("noQuestions", "還沒有題目")
+      stage.blocker === "audience" ? t("audience.required", "請至少選擇一位學生。")
+        : stage.blocker === "questions" ? k("noQuestions", "還沒有題目")
         : stage.blocker === "issues" ? k("issues", "{{count}} 題待修正", { count: stage.count })
           : stage.blocker === "schedule" ? k("noSchedule", "還沒設定時段")
             : k("ready", "可以發布"),

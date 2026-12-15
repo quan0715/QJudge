@@ -23,6 +23,7 @@ from .models import (
 from django.db.models import Sum
 from .permissions import can_list_contest_problems, get_contest_permissions, get_contest_scope_role
 from .services.attendance import build_attendance_status
+from .services.audience import selected_ids, validate_audience
 from .services.objective_answer import objective_answer_error
 from .services.open_answer_document import validate_open_answer_document
 from .services.question_context import question_prompt_with_context
@@ -100,6 +101,7 @@ class ContestDetailSerializer(serializers.ModelSerializer):
     exam_status = serializers.SerializerMethodField()
     problems = serializers.SerializerMethodField()
     participant_count = serializers.SerializerMethodField()
+    assigned_student_ids = serializers.SerializerMethodField()
     bound_classroom_id = serializers.SerializerMethodField()
     exam_questions_count = serializers.SerializerMethodField()
     has_exam_attempts = serializers.SerializerMethodField()
@@ -154,7 +156,7 @@ class ContestDetailSerializer(serializers.ModelSerializer):
             'allow_multiple_joins',
             'expand_question_numbers',
             'participant_count',
-            'bound_classroom_id',
+            'bound_classroom_id', 'assigned_student_ids',
             'results_published',
             'exam_questions_count',
             'has_exam_attempts',
@@ -244,7 +246,7 @@ class ContestDetailSerializer(serializers.ModelSerializer):
     def get_can_participate(self, obj):
         """Whether the current user may take this contest at all.
 
-        Eligibility is classroom membership. It does not require an attempt
+        Eligibility follows classroom membership and exam assignment. It does not require an attempt
         record -- that is created by the user's first check-in or start.
         """
         user = self._get_request_user()
@@ -272,6 +274,11 @@ class ContestDetailSerializer(serializers.ModelSerializer):
     def get_participant_count(self, obj):
         """Roster size: student members plus anyone who actually sat it."""
         return len(roster_user_ids(obj))
+
+    def get_assigned_student_ids(self, obj) -> list[int] | None:
+        if not obj.restrict_students or not self.get_permissions(obj)["can_edit_contest"]:
+            return None
+        return selected_ids(obj)
 
     def get_bound_classroom_id(self, obj):
         binding = (
@@ -337,6 +344,26 @@ class ContestCreateUpdateSerializer(serializers.ModelSerializer):
     Serializer for creating and updating contests.
     Minimal fields for creation, can be updated later.
     """
+    assigned_student_ids = serializers.ListField(
+        child=serializers.IntegerField(min_value=1, max_value=9223372036854775807),
+        required=False, allow_null=True, write_only=True,
+    )
+
+    expected_assigned_student_ids = serializers.ListField(
+        child=serializers.IntegerField(min_value=1, max_value=9223372036854775807),
+        required=False, allow_null=True, write_only=True,
+    )
+
+    def update(self, instance, validated_data):
+        validated_data.pop("expected_assigned_student_ids", None)
+        ids = validated_data.pop("assigned_student_ids", serializers.empty)
+        if ids is not serializers.empty:
+            instance.restrict_students = ids is not None
+        instance = super().update(instance, validated_data)
+        if ids is not serializers.empty:
+            instance.assigned_students.set(ids or [])
+        return instance
+
     expected_schedule_revision = serializers.IntegerField(min_value=1, required=False, write_only=True)
 
     def validate_expected_schedule_revision(self, value):
@@ -366,7 +393,7 @@ class ContestCreateUpdateSerializer(serializers.ModelSerializer):
             'status',
             'results_published',
             'schedule_revision',
-            'expected_schedule_revision',
+            'expected_schedule_revision', 'assigned_student_ids', 'expected_assigned_student_ids',
         ]
         read_only_fields = ['id', 'schedule_revision']
 
@@ -391,6 +418,7 @@ class ContestCreateUpdateSerializer(serializers.ModelSerializer):
 
         from .services.exam_validation import validate_individual_schedule
         validate_individual_schedule(data, self.instance)
+        validate_audience(self.instance, data)
 
         has_start_time = 'start_time' in data
         has_end_time = 'end_time' in data

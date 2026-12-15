@@ -4,6 +4,8 @@ import type {
 } from "@/core/entities/contest.entity";
 
 export interface ContestUpdatePayload {
+  assignedStudentIds?: number[] | null;
+  expectedAssignedStudentIds?: number[] | null;
   expectedScheduleRevision?: number;
   name?: string;
   description?: string;

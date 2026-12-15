@@ -103,6 +103,9 @@ class ContestAccessPolicy(permissions.BasePermission):
         # Scoreboard
         'standings': 'view_scoreboard',
 
+        'update': 'manage_contest_settings',
+        'partial_update': 'manage_contest_settings',
+
         # Contest Lifecycle (owner-only)
         'toggle_status': 'manage_contest_lifecycle',
 

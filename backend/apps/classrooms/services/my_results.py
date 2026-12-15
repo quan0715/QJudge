@@ -6,7 +6,7 @@ import uuid
 from dataclasses import dataclass
 
 from apps.classrooms.models import Classroom
-from apps.contests.models import ContestParticipant, ExamStatus
+from apps.contests.models import Contest, ContestParticipant, ExamStatus
 from apps.contests.services.scoreboard import ScoreboardService
 from apps.submissions.models import Submission
 
@@ -24,7 +24,7 @@ class MyContestResult:
 
 def build_my_results(classroom: Classroom, user) -> list[MyContestResult]:
     bindings = classroom.classroom_contests.select_related("contest").filter(
-        contest__status="published"
+        contest__in=Contest.objects.visible_to(user=user)
     )
     submitted_ids = set(
         ContestParticipant.objects.filter(

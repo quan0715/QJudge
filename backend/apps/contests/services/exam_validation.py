@@ -7,7 +7,7 @@ from rest_framework.exceptions import PermissionDenied, ValidationError
 
 from ..models import ContestParticipant, ExamStatus
 from ..permissions import can_manage_contest
-from .participation import NO_ATTEMPT_MESSAGE, can_change_exam_timing
+from .participation import NO_ATTEMPT_MESSAGE, can_change_exam_timing, require_exam_assignment
 
 
 def validate_individual_schedule(data, instance=None):
@@ -77,6 +77,7 @@ def validate_exam_operation(contest, user, require_in_progress=False, allow_admi
             # Managers don't need to be registered
             return None
 
+    require_exam_assignment(contest, user)
     assert_exam_window_open(contest)
 
     # Layer 3: Participant status

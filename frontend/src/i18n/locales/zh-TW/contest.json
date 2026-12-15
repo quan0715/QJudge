@@ -1,4 +1,18 @@
 {
+  "audience": {
+    "title": "應考對象",
+    "all": "全班學生",
+    "selected": "指定學生",
+    "summary": "已指定 {{total}} 人",
+    "required": "請至少選擇一位學生。",
+    "search": "搜尋姓名或帳號",
+    "error": "無法載入學生名單。",
+    "retry": "重試",
+    "loading": "正在載入學生名單…",
+    "empty": "找不到學生",
+    "stale": "部分已選學生已不在班級學生名單中。",
+    "remove": "移除失效的選項"
+  },
   "rollCall": {
     "notOut": "未簽退",
     "camera": "無法使用相機，請出示考生證由監考人員確認。",

@@ -56,6 +56,10 @@ const meta = {
     const original = window.fetch;
     window.fetch = async (input, init) => {
       const url = new URL(input instanceof Request ? input.url : String(input), location.href);
+      if (url.pathname.endsWith("/audience-options/")) return Response.json([
+        { id: 1, name: "林安", username: "112001" }, { id: 2, name: "陳樂", username: "112002" },
+        { id: 3, name: "黃依晨", username: "112003" },
+      ]);
       if (url.pathname.startsWith("/api/v1/")) return Response.json({});
       return original(input, init);
     };

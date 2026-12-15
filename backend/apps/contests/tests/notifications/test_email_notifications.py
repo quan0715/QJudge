@@ -17,7 +17,7 @@ def enabled_mail(settings):
 
 def contest(status='published', results=True):
     return SimpleNamespace(pk='contest-id', owner_id=1, name='Midterm', status=status,
-                           results_published=results)
+                           results_published=results, restrict_students=False)
 
 
 @pytest.mark.parametrize('before_status,before_results,status,results,events', [
@@ -128,6 +128,21 @@ def test_publication_also_notifies_tas_and_publisher(event):
         notifications.queue_publication_email(contest(), event, actor_id=9)
     assert sorted(queue.call_args.args[0]) == [2, 3, 5, 9]
     assert queue.call_args.args[1] == ('Midterm 已發布' if event == 'contest_published' else 'Midterm 成績已公布')
+
+
+@pytest.mark.parametrize('event', ['contest_published', 'results_published'])
+def test_restricted_publication_excludes_former_candidates_with_attempts(event):
+    exam = contest()
+    exam.restrict_students = True
+    with (
+        patch.object(notifications, 'roster_user_ids', return_value=[2, 3]),
+        patch.object(notifications, 'student_member_ids', return_value=[2]),
+        patch.object(notifications, 'manager_ids', return_value={5}),
+        patch.object(notifications, 'contest_url', return_value='https://qjudge.test/contest'),
+        patch.object(notifications, 'queue_emails') as queue,
+    ):
+        notifications.queue_publication_email(exam, event, actor_id=9)
+    assert queue.call_args.args[0] == {2, 5, 9}
 
 
 def test_publication_change_passes_the_publisher():

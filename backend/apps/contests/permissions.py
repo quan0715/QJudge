@@ -63,7 +63,7 @@ def get_contest_scope_role(user, contest) -> str:
     Return the scope role for *user* within *contest*.
 
     Every contest belongs to a classroom, and the user's role in its primary
-    (earliest) bound classroom is the only authority:
+    (earliest) bound classroom determines access, subject to student assignment:
 
       platform_admin  – system staff / superuser
       owner           – classroom teacher
@@ -83,7 +83,10 @@ def get_contest_scope_role(user, contest) -> str:
 
     from apps.classrooms.permissions import get_user_role_in_classroom
 
-    return map_classroom_role_to_contest_scope(get_user_role_in_classroom(user, binding.classroom))
+    role = get_user_role_in_classroom(user, binding.classroom)
+    if role == "member" and contest.restrict_students and not contest.assigned_students.filter(pk=user.pk).exists():
+        return "outsider"
+    return map_classroom_role_to_contest_scope(role)
 
 
 def can_manage_contest(user, contest) -> bool:
@@ -126,6 +129,7 @@ def can_view_scoreboard(contest, role):
 
 def get_contest_permissions(user, contest):
     """Return the contest UI permission flags for *user*."""
+    from .services.audience import can_edit_audience
     from .services.participation import can_change_exam_timing
 
     role = get_contest_scope_role(user, contest)
@@ -133,6 +137,7 @@ def get_contest_permissions(user, contest):
     return {
         'can_switch_view': 'manage_problems' in granted,
         'can_edit_contest': 'manage_contest_settings' in granted,
+        'can_edit_audience': 'manage_contest_settings' in granted and can_edit_audience(contest),
         'can_change_timing': 'manage_contest_settings' in granted and can_change_exam_timing(contest),
         'can_toggle_status': 'manage_contest_lifecycle' in granted,
         'can_delete_contest': 'manage_contest_lifecycle' in granted,

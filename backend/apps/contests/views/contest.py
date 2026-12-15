@@ -60,7 +60,8 @@ from ..services.live_monitoring_presence import (
 from ..services.anticheat_config import build_contest_anticheat_config
 from ..services.scoreboard import ScoreboardScope, ScoreboardService
 from ..services.activity_log import log_contest_activity
-from ..services.participation import roster_user_ids
+from ..services.audience import reconcile_seats, validate_audience
+from ..services.participation import classroom_students, get_contest_classroom, roster_user_ids
 from .attendance import AttendanceMixin
 from .seating import SeatingMixin
 
@@ -86,6 +87,18 @@ class ContestViewSet(SeatingMixin, AttendanceMixin, viewsets.ModelViewSet):
 
     def create(self, request, *args, **kwargs):
         return self._contest_requires_classroom_binding_response()
+
+    @action(detail=True, methods=["get"], url_path="audience-options",
+            permission_classes=[IsContestOwnerOrAdmin])
+    def audience_options(self, request, pk=None):
+        classroom = get_contest_classroom(self.get_object())
+        if classroom is None:
+            return Response([])
+        students = classroom_students(classroom).order_by("user__username").values_list(
+            "user_id", "user__username", "user__profile__display_name"
+        )
+        return Response([{"id": uid, "username": username, "name": name or ""}
+                         for uid, username, name in students])
 
     def _resolve_exam_window_status(self, contest: Contest, now):
         if contest.status != "published":
@@ -201,6 +214,8 @@ class ContestViewSet(SeatingMixin, AttendanceMixin, viewsets.ModelViewSet):
                 pending_updates=serializer.validated_data,
             )
             instance = serializer.save()
+            if previous_status == "draft" and instance.status == "published":
+                reconcile_seats(instance)
             if "webcam_required" in serializer.validated_data:
                 apply_webcam_setting_to_prepared_run(instance.id)
             prepare_integrity_session(instance.id, actor_id=self.request.user.id)
@@ -285,7 +300,9 @@ class ContestViewSet(SeatingMixin, AttendanceMixin, viewsets.ModelViewSet):
                     {'error': 'End time must be after start time.'},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
-            contest.status = 'published'
+            validate_audience(contest, {"status": "published"})
+            reconcile_seats(contest)
+            contest.status = "published"
         contest.save(update_fields=['status', 'results_published'])
         prepare_integrity_session(contest.id, actor_id=request.user.id)
         notify_publication_changes(
@@ -325,7 +342,7 @@ class ContestViewSet(SeatingMixin, AttendanceMixin, viewsets.ModelViewSet):
 
         contest = self.get_object()
 
-        # The roster is classroom membership, not whoever happens to have an
+        # The roster includes assigned students even before they have an
         # attempt record: a student who has not checked in or started yet has
         # no row. Present them as an unsaved not_started row so the teacher
         # can see who has not shown up, without a second response shape.

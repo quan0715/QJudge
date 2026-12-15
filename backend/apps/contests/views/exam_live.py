@@ -11,6 +11,7 @@ from rest_framework.response import Response
 
 from ..models import Contest, ContestParticipant
 from ..permissions import can_manage_contest
+from ..services.participation import require_exam_assignment
 from ..services.livekit_service import (
     LiveMonitoringError,
     ensure_live_room,
@@ -28,7 +29,9 @@ class ExamLiveMixin:
     """Expose the QJudge-owned LiveKit token and target contracts."""
 
     def _live_contest(self, contest_pk):
-        return get_object_or_404(Contest, id=contest_pk)
+        contest = get_object_or_404(Contest, id=contest_pk)
+        require_exam_assignment(contest, self.request.user)
+        return contest
 
     @action(detail=False, methods=["get"], url_path="live/config")
     def live_config(self, request, contest_pk=None):

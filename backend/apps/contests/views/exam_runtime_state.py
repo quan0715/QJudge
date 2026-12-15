@@ -6,6 +6,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.contests.models import ContestParticipant, ExamIntegrityRun, IntegrityUploadGrant
+from apps.contests.services.participation import require_exam_assignment
 from apps.contests.services.anti_cheat_session import get_active_session, get_device_id
 
 
@@ -16,6 +17,7 @@ class ExamRuntimeStateView(APIView):
         participant = get_object_or_404(ContestParticipant.objects.select_related("contest"),
                                        contest_id=contest_pk, user=request.user)
         contest = participant.contest
+        require_exam_assignment(contest, request.user)
         run = ExamIntegrityRun.objects.filter(contest=contest).exclude(session_state="closed").order_by("-created_at").first()
         session = get_active_session(contest.pk, request.user.pk)
         device_id = get_device_id(request)
