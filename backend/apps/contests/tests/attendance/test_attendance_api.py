@@ -1078,3 +1078,62 @@ def test_proctor_only_blocks_self_service_and_premature_departure():
     contest.registrations.filter(user=student).update(exam_status=ExamStatus.SUBMITTED)
     assert api.post(root + "events/", payload, format="json").status_code == 201
     assert api.get(f"/api/v1/contests/{contest.id}/participants/").data[0]["check_out_state"] == "confirmed"
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("automatic", [True, False])
+def test_reentry_requires_new_checkout_but_keeps_checkin_and_history(automatic):
+    teacher = make_user("reentry_teacher", role="teacher")
+    student = make_user("reentry_student")
+    contest = make_contest(owner=teacher, allow_multiple_joins=automatic, cheat_detection_enabled=False)
+    enrol_candidates(contest, student)
+    api = APIClient()
+    root = f"/api/v1/contests/{contest.pk}/"
+    events = root + "attendance/events/"
+    assisted = {"mode": "teacher_assisted", "user_id": student.pk, "reason": "In person"}
+
+    def roster():
+        api.force_authenticate(teacher)
+        return api.get(root + "participants/").data[0]
+
+    api.force_authenticate(teacher)
+    assert api.post(events, {**assisted, "purpose": "check_in"}, format="json").status_code == 201
+    api.force_authenticate(student)
+    assert api.post(root + "exam/start/").status_code == 200
+    assert api.post(root + "exam/end/").status_code == 200
+    token = create_attendance_credential(contest, "check_out")["token"]
+    scan = api.post(root + "attendance/validate/", {"purpose": "check_out", "token": token}, format="json")
+    old_grant = scan.data["scan_token"]
+    api.force_authenticate(teacher)
+    checkout = {**assisted, "purpose": "check_out"}
+    assert api.post(events, checkout, format="json").status_code == 201
+    assert roster()["check_out_state"] == "confirmed"
+    if not automatic:
+        assert api.post(root + "reopen_exam/", {"user_id": student.pk}, format="json").status_code == 200
+        assert roster()["check_out_state"] == "missing"
+    api.force_authenticate(student)
+    assert api.post(root + "exam/start/").status_code == 200
+    assert roster()["check_out_state"] == "missing"
+    assert roster()["check_in_state"] == "confirmed"
+    if automatic:
+        api.force_authenticate(student)
+        assert api.post(root + "exam/end/").status_code == 200
+    else:
+        result = api.patch(root + "update_participant/", {
+            "user_id": student.pk, "exam_status": "submitted",
+        }, format="json")
+        assert result.status_code == 200
+    assert roster()["check_out_state"] == "missing"
+    summary = build_participant_attendance_summary(contest, contest.registrations.get())
+    assert summary["status"]["canCheckOut"]
+    assert len(summary["events"]) == 2
+    api.force_authenticate(student)
+    self_scan = {"mode": "student_self_scan", "purpose": "check_out", "token": old_grant}
+    assert api.post(events, self_scan, format="json").status_code == 400
+    if automatic:
+        assert api.post(events, {**self_scan, "token": token}, format="json").status_code == 201
+        assert roster()["check_out_state"] == "pending"
+    api.force_authenticate(teacher)
+    assert api.post(events, checkout, format="json").status_code == 201
+    assert roster()["check_out_state"] == "confirmed"
+    assert not build_attendance_status(contest, contest.registrations.get())["canCheckOut"]

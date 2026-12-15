@@ -1,7 +1,7 @@
 """Assignment is independent of attempts. None means the whole class, [] nobody."""
 from rest_framework.exceptions import APIException, ValidationError
 
-from .participation import classroom_students, get_contest_classroom, roster_user_ids
+from .participation import attempted_participants, classroom_students, get_contest_classroom, roster_user_ids
 from ..models import Contest, ExamSeatPlan
 
 
@@ -26,6 +26,8 @@ def can_edit_audience(contest):
     classroom = get_contest_classroom(contest)
     if not classroom:
         return False
+    if contest.registrations.filter(started_as_student=True).exists():
+        return False
     managers = classroom.memberships.filter(role__in=("teacher", "ta")).values("user_id")
     return not contest.registrations.exclude(user_id__in=managers).filter(
         user__is_staff=False, user__is_superuser=False
@@ -38,6 +40,25 @@ def selected_ids(contest):
     return list(contest.assigned_students.order_by("pk").values_list("pk", flat=True))
 
 
+def pruned_audience(contest):
+    """Only drop stale selections without an attempt. Never change live assignments."""
+    if contest.status != "draft" or not contest.restrict_students:
+        return None
+    classroom = get_contest_classroom(contest)
+    if not classroom:
+        return None
+    selected = set(selected_ids(contest))
+    current = set(classroom_students(classroom).filter(user_id__in=selected).values_list("user_id", flat=True))
+    removed = selected - current
+    if not removed or not current:
+        return None
+    if attempted_participants(contest).filter(user_id__in=removed).exists():
+        return None
+    if contest.registrations.filter(user_id__in=removed, started_as_student=True).exists():
+        return None
+    return sorted(current)
+
+
 def validate_audience(contest, data):
     if contest is None:
         return
@@ -48,9 +69,9 @@ def validate_audience(contest, data):
             raise AudienceConflict()
     field = "assigned_student_ids"
     if field in data:
-        if not can_edit_audience(contest):
-            raise ValidationError({field: "Only drafts without check-ins or attempts can change audience."})
         ids = data[field]
+        if not can_edit_audience(contest) and (not ids or sorted(ids) != pruned_audience(contest)):
+            raise ValidationError({field: "This audience is locked. Only unused stale selections can be removed."})
     elif publishing:
         ids = selected_ids(contest)
     else:

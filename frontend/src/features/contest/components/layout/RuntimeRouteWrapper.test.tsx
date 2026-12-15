@@ -62,6 +62,7 @@ const renderAt = (path: string) =>
           path="/classrooms/:classroomId/contest/:contestId/exam-precheck"
           element={<div data-testid="precheck" />}
         />
+        <Route path="/classrooms/:classroomId/contest/:contestId/submitted" element={<div data-testid="receipt" />} />
       </Routes>
     </MemoryRouter>,
   );
@@ -135,4 +136,11 @@ it("closes the editor at the individual cutoff even before whole-exam collection
   renderAt(SOLVE_PATH);
   expect(screen.queryByTestId("answering")).toBeNull();
   expect(screen.getByRole("status")).toHaveTextContent("正在確認交卷");
+});
+
+it("shows the receipt after an individual submission with no remaining deadline", async () => {
+  mocks.contest = baseContest({ individualDurationMinutes: 60, examStatus: "submitted" });
+  renderAt(SOLVE_PATH);
+  expect(await screen.findByTestId("receipt")).toBeVisible();
+  expect(screen.queryByTestId("answering")).toBeNull();
 });

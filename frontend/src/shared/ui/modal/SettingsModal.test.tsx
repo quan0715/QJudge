@@ -1,15 +1,7 @@
-import { render } from "@testing-library/react";
-import type { ReactNode } from "react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SettingsModal, type SettingsModalNavItem } from "./SettingsModal";
-
-vi.mock("@carbon/react", () => ({
-  Button: ({ children, ...props }: { children: ReactNode }) => (
-    <button {...props}>{children}</button>
-  ),
-  Modal: ({ children }: { children: ReactNode }) => <div>{children}</div>,
-}));
 
 const Icon = () => null;
 const baseItems: SettingsModalNavItem[] = [
@@ -31,6 +23,31 @@ afterEach(() => {
 });
 
 describe("SettingsModal", () => {
+  it("honours the initial page, filters hidden items and closes via Escape", () => {
+    const close = vi.fn();
+    render(<SettingsModal open onRequestClose={close} modalHeading="Settings"
+      initialActiveId="access" navItems={[...baseItems, { id: "hidden", label: "Hidden", hidden: true, icon: Icon }]}
+      renderPanel={id => <div>Panel {id}</div>} />);
+    expect(screen.getByRole("dialog", { name: "Settings" })).toBeVisible();
+    expect(screen.getByText("Panel access")).toBeVisible();
+    expect(screen.queryByText("Hidden")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Display" }));
+    expect(screen.getByText("Panel display")).toBeVisible();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(close).toHaveBeenCalledOnce();
+  });
+
+  it("omits redundant navigation when the bank has a single page", () => {
+    const close = vi.fn();
+    render(<SettingsModal open onRequestClose={close} modalHeading="Settings"
+      navItems={baseItems.slice(0, 1)} renderPanel={() => <h3>General</h3>} />);
+    expect(screen.queryByRole("navigation")).toBeNull();
+    expect(screen.queryByRole("tablist")).toBeNull();
+    expect(screen.getAllByText("General")).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "關閉" }));
+    expect(close).toHaveBeenCalledOnce();
+  });
+
   it("accepts a new settings tab without changing a hook dependency array size", () => {
     const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
     const props = {

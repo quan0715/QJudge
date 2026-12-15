@@ -55,7 +55,7 @@ export class DisplayCheckService {
     this.apiTimeoutMs = timeoutMs;
   }
 
-  async check(): Promise<DisplayDiagnostics> {
+  async check({ requestPermission = true } = {}): Promise<DisplayDiagnostics> {
     const getScreenDetails = (window as WindowWithScreenDetails).getScreenDetails;
     const supportsScreenDetails = typeof getScreenDetails === "function";
     const permissionState = await withTimeout(
@@ -65,13 +65,13 @@ export class DisplayCheckService {
     ).catch(() => null);
     const extended = isScreenExtended();
 
-    if (!supportsScreenDetails) {
+    if (!supportsScreenDetails || (!requestPermission && permissionState !== "granted")) {
       return {
         supportsScreenDetails,
         screenCount: null,
         isExtended: extended,
         permissionState,
-        errorMessage: "Screen Details API unavailable",
+        errorMessage: supportsScreenDetails ? null : "Screen Details API unavailable",
       };
     }
 

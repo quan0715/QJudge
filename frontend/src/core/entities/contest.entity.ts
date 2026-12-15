@@ -26,6 +26,7 @@ export interface ContestPermissions {
   canSwitchView: boolean;
   canEditContest: boolean;
   canEditAudience?: boolean;
+  canPruneAudience?: boolean;
   canChangeTiming?: boolean;
   canToggleStatus: boolean;
   canDeleteContest: boolean;
@@ -239,6 +240,8 @@ export interface ContestDetail extends Contest {
   ownerUsername?: string;
   assignedStudentIds?: number[] | null;
   boundClassroomId?: string | null;
+  boundClassroomName?: string | null;
+  boundClassroomIcon?: string | null;
 
   // Contest type
   contestType: ContestType;

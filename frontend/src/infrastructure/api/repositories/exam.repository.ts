@@ -240,3 +240,16 @@ export const confirmAttendanceEvidence = async (
     "Failed to confirm attendance evidence"
   );
 };
+
+const feedbackPath = (contestId: string) =>
+  `/api/v1/contests/${encodeURIComponent(contestId)}/exam/feedback/`;
+
+export const getExamFeedback = (contestId: string) =>
+  requestJson<{ submitted: boolean }>(
+    httpClient.get(feedbackPath(contestId)), "Failed to load feedback status",
+  );
+
+export const sendExamFeedback = (contestId: string, payload: { rating: number; comment?: string }) =>
+  requestJson<{ submitted: boolean }>(
+    httpClient.post(feedbackPath(contestId), payload), "Failed to submit feedback",
+  );

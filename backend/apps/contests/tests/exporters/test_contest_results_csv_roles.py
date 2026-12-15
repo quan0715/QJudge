@@ -60,3 +60,13 @@ def test_results_csv_labels_the_owner_and_classroom_staff_as_managers():
         "csv_ta": "管理者",
         "csv_student": "參賽者",
     }
+
+    classroom.memberships.filter(user=ta).update(role="teacher")
+    classroom.memberships.filter(user=owner).update(role="student")
+    text = build_contest_results_csv_response(contest, scoreboard).content.decode("utf-8-sig")
+    rows = list(csv.reader(io.StringIO(text)))
+    assert {row[0]: row[3] for row in rows[1:4]} == {
+        "csv_owner": "參賽者",
+        "csv_ta": "管理者",
+        "csv_student": "參賽者",
+    }

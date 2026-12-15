@@ -183,6 +183,18 @@
       },
       "submitProblem": "問題 {{label}} を提出",
       "testProblem": "問題 {{label}} をテスト"
+    },
+    "overview": {
+      "info": {
+        "time": "時間",
+        "minutes": "分",
+        "format": "形式",
+        "coding": "プログラミング",
+        "paper": "筆記試験",
+        "hours": "時間",
+        "duration": "時間",
+        "title": "試験情報"
+      }
     }
   },
   "seating": {
@@ -1785,6 +1797,8 @@
     "trendCharts": "提出推移",
     "tries": "提出回数",
     "violations": "違反",
+    "writtenExam": "筆記試験",
+    "codingExam": "プログラミング試験",
     "answerTime": "解答時間",
     "expandQuestionHint": "問題を展開すると解答と採点コメントを確認できます。",
     "accountRole": "ロール",
@@ -2783,43 +2797,33 @@
   },
   "precheck": {
     "tour": {
-      "ask": "画面の使い方を確認しますか？",
+      "ask": "解答画面の操作方法を確認しますか？",
       "watch": "ガイドを開始",
-      "skip": "試験を開始",
-      "demo": "サンプル試験",
-      "prompt": "1分は60秒です。",
-      "codePrompt": "1と2の和を出力してください。",
-      "timer": "残り時間",
-      "timerHint": "試験開始後、ここで残り時間を確認します。",
-      "nav": "問題一覧",
-      "navHint": "問題を切り替え、解答状況を確認できます。",
-      "answer": "解答欄",
-      "answerHint": "問題を読み、解答を選択または入力します。",
-      "codingHint": "「実行」は端末で入力でき、「テスト」はサンプルと自作ケースを確認します。どちらも採点されません。「提出」でこの問題だけを採点し、試験は続きます。",
-      "tools": "提出",
-      "toolsHint": "解答が終わったら、提出して確認します。"
+      "skip": "解答に進む",
+      "timing": "ガイド中も試験時間は進みます。",
+      "codingHint": "「実行」は端末で入力でき、「テスト」はサンプルと自作ケースを確認します。どちらも採点されません。「提出」でこの問題だけを採点し、試験は続きます。"
     },
     "display": {
-      "preparing": "受験環境を準備しています",
+      "preparing": "試験開始の準備中",
       "settings": "表示設定",
       "language": "システム言語",
       "hint": "画面表示にのみ適用され、試験の言語は変わりません。",
       "open": "メニューを開く",
       "close": "メニューを閉じる"
     },
-    "welcome": "試験へようこそ",
     "prepare": "受験準備へ",
     "complete": "解答完了",
-    "received": "答案を提出しました",
+    "received": "提出が完了しました",
     "overviewLink": "試験概要に戻る",
     "popupBlocked": "このサイトのポップアップを許可してから、もう一度試験を開始してください。",
     "permissions": "アクセスと権限",
+    "rulesConsent": "コンテスト規則と監督要件を読み、同意します。",
     "ruleScreen": "全画面での解答",
     "ruleSubmit": "保存と提出",
     "deadline": "終了 {{time}}",
-    "stepCount": "ステップ {{step}} / 3",
-    "overview": "試験概要",
-    "ready": "準備ができました",
+    "stepCount": "ステップ {{step}} / {{total}}",
+    "candidate": "受験者",
+    "account": "ログインアカウント",
     "begin": "解答を開始",
     "resume": "解答を再開",
     "checkIn": "試験ページで出席確認",
@@ -2835,7 +2839,6 @@
     "description": "試験前に環境チェックを完了してください。未合格の場合、受験できません。",
     "eligibility": {
       "group": "受験資格",
-      "nextStep": "次へ：環境テスト",
       "participation": "参加權限の確認",
       "status": {
         "failed": "参加権限がありません。",
@@ -2866,8 +2869,8 @@
         "fullscreen": "フルスクリーンテスト",
         "graphics": "ブラウザーと端末",
         "interaction": "操作入力の確認",
-        "monitor": "画面と共有",
-        "sharing": "画面と共有",
+        "monitor": "ディスプレイの確認",
+        "sharing": "画面共有",
         "webcam": "Webcam 権限"
       },
       "deviceUnsupported": {
@@ -2882,6 +2885,7 @@
         "fullscreenFailed": "試験画面を全画面表示にして再確認してください。アドレスバーが表示される場合は通常のブラウザウィンドウで開き直してください。",
         "fullscreenTimeout": "フルスクリーンチェックがタイムアウトしました。再試行してください。",
         "interactionFailed": "最近の操作が検出されません。ページをクリックするかキーを押してください。",
+        "multipleDisplays": "外付けモニターを取り外してから再確認してください。",
         "multiMonitor": "複数のモニターが検出されました（{{count}} 台）。外部モニターを取り外してください。",
         "noScreenDetails": "モニター数を確認できません。環境テストをやり直してください。",
         "notMonitor": "「画面全体 (monitor)」を共有する必要があります。ウィンドウやタブの共有は許可されていません。",
@@ -2894,15 +2898,16 @@
       },
       "requirements": {
         "browser": "最新版のデスクトップ Chrome または Edge を使用し、ハードウェアアクセラレーションを有効にしてください。",
-        "screen": "画面は1つだけ使用し、ブラウザーによる画面とウィンドウの管理を許可して、共有時は「画面全体」を選択してください。",
-        "sharing": "共有時は必ず「画面全体」を選択してください。",
+        "screen": "画面を1台だけ使用し、ブラウザーによるウィンドウ管理を許可してください。",
+        "sharing": "共有時は「画面全体」を選択してください。",
         "title": "環境要件：",
         "webcam": "ブラウザに Webcam の使用を許可してください。"
       },
       "status": {
+        "passed": "合格",
+        "pending": "未確認",
         "checking": "チェック中...",
         "monitorCount": "{{count}} 個のモニター",
-        "next": "次へ：開始確認",
         "optionalSkipped": "Webcam は未有効（任意）",
         "retry": "再テスト",
         "start": "テスト開始"
@@ -2921,11 +2926,43 @@
       "examPreview": "試験プレビュー"
     },
     "steps": {
-      "confirmation": "開始確認",
-      "eligibility": "受験資格",
-      "environment": "環境テスト"
+      "identity": "本人確認",
+      "rules": "コンテスト情報",
+      "environment": "環境テスト",
+      "confirm": "最終確認"
     },
-    "title": "事前チェック"
+    "title": "事前チェック",
+    "startExam": "試験を開始",
+    "confirmIdentity": "本人情報を確認",
+    "format": "試験形式",
+    "monitoringRule": "モニターは1台だけ使用し、全画面で解答してください。全画面の解除やタブの切り替えは記録されます。",
+    "technicalSupport": "技術提供",
+    "cameraRule": "逆光や遮蔽物を避け、顔がカメラに映るようにしてください。",
+    "interruptionRule": "共有が中断したら、案内に従って再度許可してください。画面共有では「画面全体」を選択してください。",
+    "sharingTitle": "映像の共有と録画",
+    "sharingNotice": "このコンテストでは{{sources}}を共有します。試験監督者は映像をリアルタイムで確認し、必要に応じて録画します。",
+    "sharingConsent": "上記の映像の共有、監督および録画に同意します。",
+    "proctoring": "試験監督について",
+    "contestRules": "コンテスト規則",
+    "rulesTitle": "コンテスト規則と監督要件",
+    "accepted": "同意済み",
+    "liveSources": "共有中の映像",
+    "screenSource": "画面全体",
+    "cameraSource": "カメラ映像",
+    "bothSources": "画面全体とカメラ映像",
+    "proctoringConsent": "監督要件を読み、同意します。",
+    "feedback": {
+      "title": "受験体験はいかがでしたか？",
+      "stars": "星{{score}}つ",
+      "comment": "コメント（任意）",
+      "submit": "送信",
+      "sending": "送信中…",
+      "thanks": "ご意見ありがとうございます",
+      "loading": "読み込み中…",
+      "loadError": "フォームを読み込めませんでした。",
+      "sendError": "送信できませんでした。もう一度お試しください。",
+      "retry": "再試行"
+    }
   },
   "private": "非公開",
   "problemList": "問題一覧",

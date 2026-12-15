@@ -116,6 +116,8 @@ export interface ContestDetailDto extends ContestDto {
   rules?: string;
   owner_username?: string;
   bound_classroom_id?: number | string | null;
+  bound_classroom_name?: string | null;
+  bound_classroom_icon?: string | null;
   contest_type?: ContestType;
   cheat_detection_enabled?: boolean;
   webcam_required?: boolean;
@@ -149,6 +151,7 @@ export interface ContestDetailDto extends ContestDto {
     can_switch_view?: boolean;
     can_edit_contest?: boolean;
     can_edit_audience?: boolean;
+    can_prune_audience?: boolean;
     can_change_timing?: boolean;
     can_toggle_status?: boolean;
     can_delete_contest?: boolean;

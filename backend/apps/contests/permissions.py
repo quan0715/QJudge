@@ -129,15 +129,18 @@ def can_view_scoreboard(contest, role):
 
 def get_contest_permissions(user, contest):
     """Return the contest UI permission flags for *user*."""
-    from .services.audience import can_edit_audience
+    from .services.audience import can_edit_audience, pruned_audience
     from .services.participation import can_change_exam_timing
 
     role = get_contest_scope_role(user, contest)
     granted = BASE_ROLE_PERMISSIONS[role]
+    manage_settings = 'manage_contest_settings' in granted
+    editable = manage_settings and can_edit_audience(contest)
     return {
         'can_switch_view': 'manage_problems' in granted,
         'can_edit_contest': 'manage_contest_settings' in granted,
-        'can_edit_audience': 'manage_contest_settings' in granted and can_edit_audience(contest),
+        'can_edit_audience': editable,
+        'can_prune_audience': manage_settings and not editable and pruned_audience(contest) is not None,
         'can_change_timing': 'manage_contest_settings' in granted and can_change_exam_timing(contest),
         'can_toggle_status': 'manage_contest_lifecycle' in granted,
         'can_delete_contest': 'manage_contest_lifecycle' in granted,

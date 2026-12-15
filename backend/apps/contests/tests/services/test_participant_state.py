@@ -159,3 +159,19 @@ def test_admin_update_participant_to_not_started_clears_attempt_and_runtime_keys
     assert cache.get(active_session_key(contest.id, student.id)) is None
     assert get_last_checkpoint(contest.id, student.id) is None
     assert cache.get(_exam_allowed_jti_key(student.id, contest.id)) is None
+
+
+@pytest.mark.django_db
+def test_reopen_rechecks_submission_after_lock(contest, teacher, student):
+    from rest_framework.exceptions import ValidationError
+
+    participant = ContestParticipant.objects.create(
+        contest=contest, user=student, exam_status=ExamStatus.SUBMITTED,
+    )
+    contest.registrations.update(exam_status=ExamStatus.IN_PROGRESS)
+    with pytest.raises(ValidationError):
+        reopen_participant_exam(participant, activity_user=teacher, activity_details="stale request")
+    actual = contest.registrations.get()
+    assert actual.exam_status == ExamStatus.IN_PROGRESS
+    assert actual.integrity_attempt_id == participant.integrity_attempt_id
+    assert not ContestActivity.objects.filter(contest=contest, action_type="reopen_exam").exists()

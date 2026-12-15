@@ -1,4 +1,13 @@
 {
+  "imageUpload": {
+    "cover": "上傳封面",
+    "replaceAvatar": "更換頭像",
+    "replaceCover": "更換封面",
+    "invalid": "請選擇有效的 PNG、JPG 或 WebP 圖片。",
+    "large": "圖片不能超過 5 MB。",
+    "link": "使用圖片網址",
+    "apply": "套用"
+  },
   "codeEditor": {
     "loading": "正在載入程式碼編輯器…",
     "failed": "無法載入程式碼編輯器。請留在此頁並重試，重新整理可能遺失未儲存的內容。",
@@ -26,8 +35,6 @@
       "comet": "彗星",
       "croc": "鱷魚",
       "rhino": "犀牛",
-      "prev": "上一組頭像",
-      "next": "下一組頭像",
       "title": "設定個人偏好",
       "avatar": "頭像（選填）",
       "sprout": "嫩芽",
@@ -374,9 +381,11 @@
     "previous": "上一頁"
   },
   "preferences": {
+    "interface": "介面顯示",
     "accountInfo": "帳號資訊",
     "avatarDropzoneHint": "或點擊這裡選擇圖片檔案",
     "avatarDropzoneTitle": "拖曳圖片到此處",
+    "avatarPresets": "預設頭像",
     "avatarEmpty": "新增頭像",
     "avatarRemove": "移除頭像",
     "avatarUpload": "上傳頭像",

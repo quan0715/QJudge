@@ -183,7 +183,7 @@ def _build_bank_question_read_row(
         created_by_username=(
             membership.added_by.username
             if membership.added_by_id
-            else membership.question_asset.owner.username
+            else getattr(membership.question_asset.owner, "username", None)
         ),
         coding_ext=_coding_ext_from_membership(membership, payload),
         created_at=membership.created_at,

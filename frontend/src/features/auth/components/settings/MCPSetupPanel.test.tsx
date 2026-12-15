@@ -1,11 +1,12 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { ThemeProvider } from "@/shared/ui/theme/ThemeContext";
 import { MCPSetupPanel } from "./MCPSetupPanel";
 
 describe("MCPSetupPanel", () => {
   it("shows the MCP endpoint on the current site origin", () => {
-    render(<MCPSetupPanel />);
+    render(<MCPSetupPanel />, { wrapper: ThemeProvider });
 
     expect(
       screen.getAllByText((content) => content.includes(`${window.location.origin}/mcp`)).length,
@@ -14,7 +15,7 @@ describe("MCPSetupPanel", () => {
   });
 
   it("switches between setup instructions without showing another client's command", () => {
-    render(<MCPSetupPanel />);
+    render(<MCPSetupPanel />, { wrapper: ThemeProvider });
     const [, claude, cursor, codex] = screen.getAllByRole("tab");
     fireEvent.click(claude);
     expect(screen.getByRole("tabpanel")).toHaveTextContent("claude mcp add");

@@ -149,9 +149,9 @@ export function TeacherClassroomSwitcher({
       : null,
   );
   const mark = (item: Pick<Classroom, "id" | "name" | "icon">) =>
-    <EntityMark name={item.name} identity={item.id} icon={item.icon} size="sm" teacher={teacher} />;
+    <EntityMark name={item.name} icon={item.icon} size="sm" teacher={teacher} />;
   const currentMark = classroomId ? (
-    <EntityMark name={current?.name ?? ""} identity={classroomId} icon={current?.icon} size="sm" teacher={teacher} />
+    <EntityMark name={current?.name ?? ""} icon={current?.icon} size="sm" teacher={teacher} />
   ) : undefined;
   const choices: Array<{ id: string; label: string; current: boolean; testId?: string; leading?: ReactNode; action?: boolean }> = classrooms.map((item) => ({
     id: item.id,

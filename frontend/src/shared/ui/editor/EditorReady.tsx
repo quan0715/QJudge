@@ -5,7 +5,7 @@ import { Button } from "@/shared/ui/kit/Button";
 let ready = false;
 
 /** Also used before starting a timed attempt. No exam request until the editor is ready. */
-export function EditorReady({ children }: { children: ReactNode }) {
+export function EditorReady({ children, fallback }: { children: ReactNode; fallback?: ReactNode }) {
   const { t } = useTranslation("common");
   const [state, setState] = useState(ready ? "ready" : "loading");
   useEffect(() => {
@@ -28,7 +28,7 @@ export function EditorReady({ children }: { children: ReactNode }) {
   }, [state]);
 
   if (state === "ready") return children;
-  if (state === "loading") return <p role="status">{t("codeEditor.loading")}</p>;
+  if (state === "loading") return fallback ?? <p role="status">{t("codeEditor.loading")}</p>;
   return <div role="alert">
     <p>{t("codeEditor.failed")}</p>
     <Button onClick={() => setState("loading")}>{t("codeEditor.retry")}</Button>

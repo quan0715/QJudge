@@ -13,6 +13,7 @@ import { useContestExamActions } from '@/features/contest/hooks/useContestExamAc
 import { hasExamPrecheckPassed } from '@/features/contest/anticheat/examPrecheckGate';
 import {
   getClassroomContestDashboardPath,
+  getExamReceiptPath,
   getClassroomContestPrecheckPath,
   shouldRouteToPrecheck,
 } from '@/features/contest/domain/contestRoutePolicy';
@@ -83,7 +84,10 @@ export const RuntimeRouteWrapper = ({ children }: Props) => {
   // monitoring lifecycle.
   if (loading || !contest) return null;
   if (contest.individualDurationMinutes && boundClassroomId && contestId) {
-    if (contest.examStatus === "submitted" || contest.examStatus === "not_started") {
+    if (contest.examStatus === "submitted") {
+      return <Navigate to={getExamReceiptPath(boundClassroomId, contestId)} replace />;
+    }
+    if (contest.examStatus === "not_started") {
       return <Navigate to={getClassroomContestDashboardPath(boundClassroomId, contestId)} replace />;
     }
     if (timeUp || !contest.deadlineAt) {

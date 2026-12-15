@@ -1,5 +1,5 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ContentLanguageProvider, useContentLanguage } from "@/shared/contexts/ContentLanguageContext";
 import { ThemeProvider } from "@/shared/ui/theme/ThemeContext";
@@ -43,17 +43,7 @@ const renderPanel = () =>
     </ThemeProvider>,
   );
 
-const choose = (dropdownTestId: string, optionText: string) => {
-  fireEvent.click(within(screen.getByTestId(dropdownTestId)).getByRole("combobox"));
-  fireEvent.click(screen.getByRole("option", { name: optionText }));
-};
-
 describe("PreferencesPanel", () => {
-  beforeAll(() => {
-    // jsdom lacks scrollIntoView, which Carbon's Dropdown calls on open.
-    Element.prototype.scrollIntoView = vi.fn();
-  });
-
   beforeEach(() => {
     changeLanguage.mockClear();
     localStorage.clear();
@@ -63,7 +53,7 @@ describe("PreferencesPanel", () => {
   it("switches the interface language immediately", async () => {
     renderPanel();
 
-    choose("settings-language-dropdown", "English");
+    fireEvent.change(screen.getByRole("combobox", { name: "語言" }), { target: { value: "en" } });
 
     await waitFor(() => expect(screen.getByTestId("content-language")).toHaveTextContent("en"));
     expect(changeLanguage).toHaveBeenCalledWith("en");
@@ -72,10 +62,11 @@ describe("PreferencesPanel", () => {
   it("applies the chosen theme to the document without a reload", async () => {
     renderPanel();
 
-    choose("settings-theme-dropdown", "theme.dark");
+    expect(screen.getByRole("radio", { name: "theme.system" })).toBeChecked();
+    fireEvent.click(screen.getByRole("radio", { name: "theme.dark" }));
     await waitFor(() => expect(document.documentElement).toHaveAttribute("data-carbon-theme", "g100"));
 
-    choose("settings-theme-dropdown", "theme.light");
+    fireEvent.click(screen.getByRole("radio", { name: "theme.light" }));
     await waitFor(() => expect(document.documentElement).toHaveAttribute("data-carbon-theme", "white"));
   });
 });

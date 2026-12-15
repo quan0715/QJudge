@@ -3,11 +3,10 @@ import { useTranslation } from "react-i18next";
 import { isClassroomTeacherRole, type ClassroomDetail } from "@/core/entities/classroom.entity";
 import { useGeneralSettingsDraft } from "@/shared/hooks/useGeneralSettingsDraft";
 import { useToast } from "@/shared/contexts/ToastContext";
-import { Section, FieldRow, ActionRow } from "@/shared/layout/SettingsPanel";
 import { EntityIconPicker } from "@/shared/ui/avatar";
-import { Button, TextArea, TextInput } from "@/shared/ui/kit";
+import { ActionRow, Button, FormSection } from "@/shared/ui/kit";
+import { TextArea, TextInput } from "@popcornt/ui";
 import { updateClassroom } from "@/infrastructure/api/repositories/classroom.repository";
-import styles from "./ClassroomSettingsGeneralPanel.module.scss";
 
 interface ClassroomSettingsGeneralPanelProps {
   classroom: ClassroomDetail;
@@ -35,51 +34,45 @@ export const ClassroomSettingsGeneralPanel: React.FC<ClassroomSettingsGeneralPan
   );
   return (
     <>
-      <Section title={t("basicInfo")}>
-        <FieldRow label={t("name")}>
-          <TextInput
-            id="classroom-settings-name"
-            data-testid="classroom-settings-name"
-            hideLabel
-            label={t("name")}
-            value={fields.name}
-            onChange={(event) => changeField("name", event.target.value)}
-          />
-        </FieldRow>
-        <FieldRow label={t("description")}>
-          <TextArea
-            id="classroom-settings-description"
-            data-testid="classroom-settings-description"
-            hideLabel
-            label={t("description")}
-            value={fields.description}
-            onChange={(event) => changeField("description", event.target.value)}
-            rows={4}
-          />
-        </FieldRow>
-        <FieldRow label={tc("entityIcon.label")}>
-          <EntityIconPicker
-            label={tc("entityIcon.label")}
-            name={fields.name}
-            identity={classroom.id}
-            value={icon}
-            onChange={chooseIcon}
-          />
-        </FieldRow>
-      </Section>
+      <FormSection as="h2" title={t("basicInfo")}>
+        <TextInput
+          id="classroom-settings-name"
+          data-testid="classroom-settings-name"
+          label={t("name")}
+          value={fields.name}
+          onChange={(event) => changeField("name", event.target.value)}
+        />
+        <TextArea
+          id="classroom-settings-description"
+          data-testid="classroom-settings-description"
+          label={t("description")}
+          value={fields.description}
+          onChange={(event) => changeField("description", event.target.value)}
+          rows={4}
+        />
+      </FormSection>
 
-      <Section title={t("otherInfo")}>
+      <FormSection as="h2" title={tc("entityIcon.label")}>
+        <EntityIconPicker
+          label={tc("entityIcon.label")}
+          name={fields.name}
+          value={icon}
+          onChange={chooseIcon}
+        />
+      </FormSection>
+
+      <FormSection as="h2" title={t("otherInfo")}>
         <ActionRow label={t("createdAt")}>
           <span>{new Date(classroom.createdAt).toLocaleString()}</span>
         </ActionRow>
         <ActionRow label={t("updatedAt")}>
           <span>{new Date(classroom.updatedAt).toLocaleString()}</span>
         </ActionRow>
-      </Section>
+      </FormSection>
 
       {canDeleteClassroom && (
-        <Section title={archiveLabel ?? t("deleteClassroom", "刪除教室")}>
-          <div className={styles.dangerRow}>
+        <FormSection as="h2" title={t("title", "教室管理")}>
+          <ActionRow label={classroom.name}>
             <Button
               kind="secondary"
               data-testid="classroom-settings-open-delete"
@@ -87,8 +80,8 @@ export const ClassroomSettingsGeneralPanel: React.FC<ClassroomSettingsGeneralPan
             >
               {archiveLabel ?? t("deleteClassroom", "刪除教室")}
             </Button>
-          </div>
-        </Section>
+          </ActionRow>
+        </FormSection>
       )}
     </>
   );

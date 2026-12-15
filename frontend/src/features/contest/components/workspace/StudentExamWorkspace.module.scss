@@ -76,3 +76,25 @@
   margin-top: auto;
   padding-bottom: var(--qj-space-2);
 }
+
+.offer {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--qj-space-3);
+  padding: var(--qj-space-3) var(--qj-space-5);
+  color: var(--qj-text);
+  border-block-end: 1px solid var(--qj-border);
+  font: 400 var(--qj-bar-title-size)/1.5 var(--qj-font);
+  strong { font-weight: var(--qj-bar-title-weight); }
+  span { color: var(--qj-text-secondary); }
+  > div { display: flex; flex-wrap: wrap; gap: var(--qj-space-2); }
+  @container exam-card (max-width: 38rem) {
+    padding-inline: var(--qj-space-4);
+    > div:first-child { flex-direction: column; gap: var(--qj-space-1); }
+    > div:last-child { flex: 1 0 100%; justify-content: flex-end; }
+    button { min-block-size: var(--qj-bar); }
+  }
+}

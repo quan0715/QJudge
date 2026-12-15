@@ -1,8 +1,7 @@
 import { useState } from "react";
-import { Tabs, Notice } from "@/shared/ui/kit";
-import { CodeSnippet } from "@carbon/react";
+import { FormSection, Notice } from "@/shared/ui/kit";
+import { CodeSnippet, Tabs } from "@popcornt/ui";
 import { useTranslation } from "react-i18next";
-import { Section } from "@/shared/layout/SettingsPanel";
 
 // The frontend nginx serves the MCP endpoint on the same origin as the site.
 const MCP_URL = `${window.location.origin}/mcp`;
@@ -29,7 +28,7 @@ export const MCPSetupPanel: React.FC = () => {
 
   return (
     <div>
-      <Section
+      <FormSection
         title={t("mcp.setup.title")}
         description={t("mcp.setup.description")}
       >
@@ -44,9 +43,7 @@ export const MCPSetupPanel: React.FC = () => {
             {client === "directConnect" ? (
               <>
                 <p style={{ marginBottom: "0.5rem" }}>{t("mcp.setup.directConnectIntro")}</p>
-                <CodeSnippet type="single" feedback={t("mcp.setup.copySuccess")}>
-                  {DIRECT_CONNECT_URL}
-                </CodeSnippet>
+                <CodeSnippet code={DIRECT_CONNECT_URL} variant="single" copiedLabel={t("mcp.setup.copySuccess")} />
                 <ol style={{ marginTop: "0.75rem", paddingInlineStart: "1.25rem" }}>
                   <li>{t("mcp.setup.directConnectStep1")}</li>
                   <li>{t("mcp.setup.directConnectStep2")}</li>
@@ -57,9 +54,8 @@ export const MCPSetupPanel: React.FC = () => {
             ) : (
               <>
                 <p style={{ marginBottom: "0.5rem" }}>{t(client === "cursor" ? "mcp.setup.step1Cursor" : "mcp.setup.step1")}</p>
-                <CodeSnippet key={client} type={client === "cursor" ? "multi" : "single"} feedback={t("mcp.setup.copySuccess")}>
-                  {command}
-                </CodeSnippet>
+                <CodeSnippet key={client} code={command} variant={client === "cursor" ? "multi" : "single"}
+                  copiedLabel={t("mcp.setup.copySuccess")} />
               </>
             )}
           </div>
@@ -71,7 +67,7 @@ export const MCPSetupPanel: React.FC = () => {
           description={t("mcp.setup.verifyHintDetail")}
           style={{ marginTop: "1rem" }}
         />
-      </Section>
+      </FormSection>
     </div>
   );
 };

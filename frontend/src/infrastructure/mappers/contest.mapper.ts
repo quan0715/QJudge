@@ -91,6 +91,8 @@ export function mapContestDetailDto(dto: ContestDetailDto): ContestDetail {
     rules: dto.rules,
     ownerUsername: dto.owner_username || "",
     boundClassroomId: dto.bound_classroom_id?.toString?.() ?? null,
+    boundClassroomName: dto.bound_classroom_name?.trim() || null,
+    boundClassroomIcon: dto.bound_classroom_icon?.trim() || null,
 
     contestType: dto.contest_type ?? "coding",
     cheatDetectionEnabled: !!dto.cheat_detection_enabled,
@@ -136,6 +138,7 @@ export function mapContestDetailDto(dto: ContestDetailDto): ContestDetail {
       canSwitchView: !!dto.permissions?.can_switch_view,
       canEditContest: !!dto.permissions?.can_edit_contest,
       canEditAudience: dto.permissions?.can_edit_audience,
+      canPruneAudience: dto.permissions?.can_prune_audience,
       canChangeTiming: !!dto.permissions?.can_change_timing,
       canToggleStatus: !!dto.permissions?.can_toggle_status,
       canDeleteContest: !!dto.permissions?.can_delete_contest,

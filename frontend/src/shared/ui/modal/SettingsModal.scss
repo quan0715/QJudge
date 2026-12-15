@@ -1,72 +1,62 @@
-@use "../../../styles/arrange";
-@use "@carbon/react/scss/spacing" as *;
-@use "@carbon/react/scss/type" as *;
-@use "@carbon/react/scss/colors" as *;
-@use "@carbon/react/scss/theme" as *;
+[role="dialog"].settings-modal {
+  --pt-dialog-width: 64rem;
+  block-size: min(80dvh, 46rem);
 
-.settings-modal {
-  // Two-column layout
-  &__layout {
+  &--single { --pt-dialog-width: 50rem; }
+
+  .settings-modal__layout {
     display: flex;
-    height: clamp(20rem, 70vh, 48rem);
-  }
-
-  // Left sidebar nav
-  &__nav {
-    width: 200px;
-    flex-shrink: 0;
-    border-right: 1px solid $border-subtle-01;
-    padding: $spacing-04;
-    overflow-y: auto;
-    @include arrange.stack($spacing-01);
-  }
-
-  &__nav-item {
-    width: 100%;
-    max-width: none;
-  }
-
-  // Right content area
-  &__content {
     flex: 1;
-    min-width: 0;
+    min-block-size: 0;
+  }
+
+  .settings-modal__nav {
+    flex: 0 0 clamp(10rem, 20%, 13rem);
+    display: flex;
+    flex-direction: column;
+    gap: var(--pt-space-1);
+    padding: var(--pt-space-3);
+    border-inline-end: 1px solid var(--pt-border);
     overflow-y: auto;
-    padding: $spacing-06;
+
+    button {
+      flex: none;
+      min-height: var(--pt-bar);
+      justify-content: flex-start;
+      gap: var(--pt-space-3);
+    }
+
+    button[aria-current] {
+      color: var(--pt-brand);
+      background: var(--pt-brand-soft);
+    }
   }
 
-  &__content-title {
-    @include type-style("heading-03");
-    font-weight: 400;
-    margin: 0 0 $spacing-05;
+  .settings-modal__mobile { display: none; }
+
+  .settings-modal__content {
+    min-inline-size: 0;
+    padding: 0 var(--pt-space-5) var(--pt-space-5);
+    overscroll-behavior: contain;
+
+    &:focus-visible { outline: 2px solid var(--pt-focus); outline-offset: -2px; }
+    > section:last-child { border-block-end: 0; }
   }
 
-  &__body {
-    min-height: 0;
-  }
-
-  // Mobile: hide sidebar and render the mobile panel content.
   @media (max-width: 672px) {
-    &__layout {
-      height: min(75vh, 40rem);
-    }
+    width: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+    border: 0;
+    padding-block: env(safe-area-inset-top) env(safe-area-inset-bottom);
 
-    &__nav {
-      display: none;
+    .settings-modal__layout { flex-direction: column; }
+    .settings-modal__nav { display: none; }
+    .settings-modal__mobile {
+      display: block;
+      flex: none;
+      padding-inline: var(--pt-space-4);
     }
-
-    &__content {
-      padding: $spacing-05;
-    }
-
-    &__body > div {
-      padding-bottom: $spacing-07;
-      margin-bottom: $spacing-07;
-      border-bottom: 1px solid $border-subtle-02;
-
-      &:last-child {
-        border-bottom: none;
-        margin-bottom: 0;
-      }
-    }
+    .settings-modal__content { padding-inline: var(--pt-space-4); }
   }
 }

@@ -10,7 +10,7 @@ export interface AvatarProps {
   size?: "sm" | "md" | "lg";
 }
 
-function preset(url?: string) {
+export function avatarPreset(url?: string | null) {
   if (!url) return;
   try {
     const asset = new URL(url, window.location.origin);
@@ -23,7 +23,7 @@ function preset(url?: string) {
 }
 
 export function Avatar({ name, identity, url, size }: AvatarProps) {
-  const character = preset(url);
+  const character = avatarPreset(url);
   return (
     <UiAvatar
       name={name || "avatar"}

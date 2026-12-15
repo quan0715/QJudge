@@ -131,7 +131,7 @@ export function ClassroomSwitcher({
                         }}
                       >
                         <span className={styles.mark} aria-hidden="true">
-                          <EntityMark name={classroom.name} identity={classroom.id} icon={classroom.icon} size="sm" />
+                          <EntityMark name={classroom.name} icon={classroom.icon} size="sm" />
                         </span>
                         <span className={styles.entryName}>{classroom.name}</span>
                         {role ? (

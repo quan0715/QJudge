@@ -68,3 +68,18 @@ class ContestParticipant(models.Model):
         verbose_name = '考試參與者'
         verbose_name_plural = '考試參與者'
         unique_together = ['contest', 'user']
+
+
+class ExamExperienceFeedback(models.Model):
+    """Optional product feedback, kept separate from answers and grading."""
+    participant = models.ForeignKey(ContestParticipant, on_delete=models.CASCADE, related_name="+")
+    attempt_id = models.UUIDField(editable=False)
+    rating = models.PositiveSmallIntegerField()
+    comment = models.CharField(max_length=1000, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["participant", "attempt_id"], name="exam_feedback_per_attempt"),
+            models.CheckConstraint(condition=models.Q(rating__range=(1, 5)), name="exam_feedback_valid_rating"),
+        ]

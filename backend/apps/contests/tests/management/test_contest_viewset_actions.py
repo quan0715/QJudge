@@ -1131,17 +1131,21 @@ def test_platform_admin_can_toggle_status(
 
 
 @pytest.mark.django_db
-def test_contest_detail_includes_bound_classroom_id(
+def test_contest_detail_includes_bound_classroom_id_and_name(
     api_client: APIClient,
     contest: Contest,
     owner: User,
 ) -> None:
     api_client.force_authenticate(user=owner)
     classroom = contest.classroom_bindings.get().classroom
+    classroom.icon = "database"
+    classroom.save(update_fields=["icon"])
 
     bound_response = api_client.get(f"/api/v1/contests/{contest.id}/")
     assert bound_response.status_code == status.HTTP_200_OK
     assert bound_response.data["bound_classroom_id"] == str(classroom.uuid)
+    assert bound_response.data["bound_classroom_name"] == classroom.name
+    assert bound_response.data["bound_classroom_icon"] == "database"
 
 
 @pytest.mark.django_db
@@ -1332,3 +1336,39 @@ def test_contest_problem_reorder_via_problems_endpoint(api_client, owner, contes
     assert bindings[2].order == 0
     assert bindings[0].order == 1
     assert bindings[1].order == 2
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("closed_by", ["draft", "before_start", "global", "personal"])
+def test_reopen_checks_window_and_preserves_submission(api_client, owner, contest, student, closed_by):
+    enrol_candidates(contest, student)
+    now = timezone.now()
+    participant = ContestParticipant.objects.create(
+        contest=contest, user=student, exam_status=ExamStatus.SUBMITTED,
+        started_at=now - timedelta(minutes=30), left_at=now - timedelta(minutes=10),
+        submit_reason="manual",
+    )
+    api_client.force_authenticate(user=owner)
+    root = f"/api/v1/contests/{contest.pk}/"
+    dashboard = root + f"participants/{student.pk}/dashboard/"
+    assert api_client.get(dashboard).data["actions"]["can_reopen_exam"]
+    if closed_by == "draft":
+        contest.status = "draft"
+    elif closed_by == "before_start":
+        contest.start_time = now + timedelta(minutes=1)
+    elif closed_by == "global":
+        contest.end_time = now
+    else:
+        contest.individual_duration_minutes = 30
+    contest.save()
+    assert not api_client.get(dashboard).data["actions"]["can_reopen_exam"]
+    data = {"user_id": student.pk}
+    for route in ("reopen_exam/", "unlock_participant/"):
+        assert api_client.post(root + route, data, format="json").status_code == 400
+    response = api_client.patch(root + "update_participant/", {**data, "exam_status": "paused"}, format="json")
+    assert response.status_code == 400
+    current = contest.registrations.get()
+    assert current.exam_status == ExamStatus.SUBMITTED
+    assert current.left_at == participant.left_at
+    assert current.submit_reason == "manual"
+    assert current.integrity_attempt_id == participant.integrity_attempt_id

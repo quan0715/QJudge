@@ -293,14 +293,23 @@ def get_attendance_required_photo_kinds(contest: Contest) -> list[str]:
     return ATTENDANCE_PHOTO_KIND_BY_POLICY.get(contest.attendance_photo_policy or "room", ["room"])
 
 
-def roster_attendance_states(contest: Contest, user_ids) -> dict:
+def _current_checkout(participant, created_at):
+    # Check-in spans re-entry. Only a departure after this submission counts.
+    # Legacy manual submissions may have no timestamp.
+    return participant.exam_status == ExamStatus.SUBMITTED and (
+        participant.left_at is None or created_at >= participant.left_at
+    )
+
+
+def roster_attendance_states(contest: Contest, participants) -> dict:
     """Resolve both arrival and departure, including in-person confirmations."""
     if not contest.attendance_check_enabled:
         return {}
+    by_user = {p.user_id: p for p in participants}
     required = len(get_attendance_required_photo_kinds(contest))
     events = ExamEvent.objects.filter(
-        contest=contest, event_type__in=ATTENDANCE_EVENT_TYPES.values(), user_id__in=user_ids,
-    ).order_by().values("pk", "user_id", "event_type", "metadata").annotate(
+        contest=contest, event_type__in=ATTENDANCE_EVENT_TYPES.values(), user_id__in=by_user.keys(),
+    ).order_by().values("pk", "user_id", "event_type", "metadata", "created_at").annotate(
         uploaded=Count("evidence_frames", filter=Q(
             evidence_frames__source_module=ExamEvidenceFrame.SourceModule.ATTENDANCE,
             evidence_frames__status=ExamEvidenceFrame.Status.UPLOADED,
@@ -309,6 +318,8 @@ def roster_attendance_states(contest: Contest, user_ids) -> dict:
     states = {}
     for event in events:
         uid = (event["user_id"], ATTENDANCE_EVENT_PURPOSES[event["event_type"]])
+        if uid[1] == "check_out" and not _current_checkout(by_user[uid[0]], event["created_at"]):
+            continue
         if _staff_confirmed(event["metadata"]) or event["uploaded"] >= required:
             states[uid] = "confirmed"
         else:
@@ -349,6 +360,8 @@ def _status_for_attendance_purpose(contest: Contest, participant: ContestPartici
         ExamEvent.objects.filter(contest=contest, user=participant.user, event_type=event_type)
         .order_by("-created_at", "-id")
     )
+    if event_type == ATTENDANCE_EVENT_TYPES["check_out"]:
+        events = [event for event in events if _current_checkout(participant, event.created_at)]
     if not events:
         return "missing"
     latest_status = _status_for_event(contest, events[0])
@@ -464,11 +477,14 @@ def issue_scan_grant(contest: Contest, actor, source: str) -> tuple[str, str]:
             raise AttendanceValidationError(_attendance_completed_error_code(purpose))
     else:
         purpose = "check_in"
-    grant = signing.dumps([str(contest.pk), actor.pk, purpose, source], salt="attendance-scan-v2")
+    scope = [str(contest.pk), actor.pk, purpose, source]
+    if purpose == "check_out":
+        scope.append(str(participant.integrity_attempt_id))
+    grant = signing.dumps(scope, salt="attendance-scan-v2")
     return purpose, "scan." + grant
 
 
-def _event_source(contest, actor, purpose, data):
+def _event_source(contest, actor, purpose, data, participant):
     token = str(data.get("token") or "")
     if not token.startswith("scan."):
         return validate_self_scan_credential(contest, purpose, token, str(data.get("manual_code") or ""))
@@ -477,6 +493,8 @@ def _event_source(contest, actor, purpose, data):
     except signing.BadSignature:
         raise AttendanceValidationError("invalid_attendance_token") from None
     if contest.attendance_proctor_only or grant[:3] != [str(contest.pk), actor.pk, purpose]:
+        raise AttendanceValidationError("invalid_attendance_token")
+    if purpose == "check_out" and grant[4:] != [str(participant.integrity_attempt_id)]:
         raise AttendanceValidationError("invalid_attendance_token")
     return grant[3]
 
@@ -489,7 +507,6 @@ def _resolve_self_scan_event(
     purpose = data["purpose"]
     if data.get("user_id"):
         raise AttendanceValidationError("user_id_forbidden_for_self_scan")
-    credential_source = _event_source(contest, actor, purpose, data)
 
     # Self check-in is one of the two actions that create the attempt record;
     # starting the exam is the other.
@@ -499,6 +516,7 @@ def _resolve_self_scan_event(
         raise AttendanceValidationError("not_registered") from None
 
     participant = ContestParticipant.objects.select_for_update().get(pk=participant.pk)
+    credential_source = _event_source(contest, actor, purpose, data, participant)
     if purpose == "check_in" and participant.exam_status != ExamStatus.NOT_STARTED:
         return {"error_code": "check_in_only_before_personal_start"}
     if purpose == "check_out" and participant.exam_status != ExamStatus.SUBMITTED:
