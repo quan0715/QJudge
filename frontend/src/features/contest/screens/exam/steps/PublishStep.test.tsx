@@ -1,4 +1,7 @@
 import { useState } from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { saveDomainPlan } from "@/infrastructure/api/repositories/assessmentDomain.repository";
+import type { DomainPlan } from "@/core/entities/assessmentDomain.entity";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { beforeEach, expect, it, vi } from "vitest";
@@ -17,6 +20,11 @@ const { update, remove, warning, refresh, getPaper, requestStep } = vi.hoisted((
   refresh: vi.fn(),
   getPaper: vi.fn(),
   requestStep: vi.fn(),
+}));
+
+vi.mock("@/infrastructure/api/repositories/assessmentDomain.repository", () => ({
+  getDomainPlan: async () => ({ revision: 0, domains: [] }),
+  saveDomainPlan: vi.fn(async (_id: string, plan: DomainPlan) => ({ ...plan, revision: plan.revision + 1 })),
 }));
 
 vi.mock("@/infrastructure/api/repositories", () => ({
@@ -119,7 +127,9 @@ function PublishHarness({
 const renderPublish = (contest: ContestDetail = exam, search = "") =>
   render(
     <MemoryRouter initialEntries={["/classrooms/c1/contest/e/admin/publish" + search]}>
-      <PublishHarness contest={contest} />
+      <QueryClientProvider client={new QueryClient()}>
+        <PublishHarness contest={contest} />
+      </QueryClientProvider>
     </MemoryRouter>,
   );
 
@@ -389,6 +399,19 @@ it("saves the name and settings edited in place", async () => {
   fireEvent.click(screen.getByRole("switch", { name: "允許斷線重入" }));
   await waitFor(() => expect(update).toHaveBeenCalledWith("e", expect.objectContaining({ allowMultipleJoins: true })));
   await waitFor(() => expect(update).toHaveBeenCalledWith("e", expect.objectContaining({ name: "期末考" })), { timeout: 3000 });
+});
+
+it("creates an exam-local domain in question settings without modifying the exam draft", async () => {
+  renderPublish({ ...exam, ...future }, "?tab=paper");
+  const section = within(part("domains.title"));
+  fireEvent.click(await section.findByRole("button", { name: "domains.add" }));
+  fireEvent.change(section.getByRole("textbox"), { target: { value: "  迴圈  " } });
+  fireEvent.click(section.getByRole("button", { name: "domains.add" }));
+  expect(await section.findByText("迴圈")).toBeVisible();
+  expect(saveDomainPlan).toHaveBeenCalledWith("e", {
+    revision: 0, domains: [{ name: "迴圈", questions: [] }],
+  });
+  expect(update).not.toHaveBeenCalled();
 });
 
 it("shows the paper as an overview that opens questions in the editor", async () => {
