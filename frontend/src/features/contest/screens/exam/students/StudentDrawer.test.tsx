@@ -207,6 +207,8 @@ it("offers lock and force submit during a running exam", async () => {
 
   const actionsRegion = screen.getByRole("region", { name: "examWorkspace.students.proctorActions.title" });
   fireEvent.click(within(actionsRegion).getByRole("button", { name: /examWorkspace\.students\.proctorActions\.lock/ }));
+  fireEvent.keyDown(document.body, { key: "j" });
+  expect(onSelect).not.toHaveBeenCalled();
   fireEvent.change(screen.getByLabelText("proctoringPanel.manualLockReasonLabel"), {
     target: { value: "多次切出視窗" },
   });

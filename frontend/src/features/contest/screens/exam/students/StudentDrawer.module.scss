@@ -8,7 +8,8 @@ $rail: clamp(300px, 26vw, 380px);
 .drawer {
   position: fixed;
   inset: 0 0 0 auto;
-  z-index: 8000;
+  // Above workspace panels (900), below action and event dialogs (1100).
+  z-index: 1000;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   width: min(1200px, 78vw);

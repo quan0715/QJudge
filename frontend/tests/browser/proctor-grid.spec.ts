@@ -46,3 +46,36 @@ for (const size of [4, 9]) {
     await expect(tiles).toHaveCount(Math.min(size, 10 - size));
   });
 }
+
+test("reopen confirmation is above the student drawer and applies only on confirmation", async ({ page }) => {
+  const reopened: number[] = [];
+  await page.route("**/api/v1/contests/fixtures/participants/4/dashboard/", route => route.fulfill({ json: {
+    participant: { user_id: 4, username: "Student 04", exam_status: "submitted" },
+    actions: { can_reopen_exam: true },
+  } }));
+  await page.route("**/api/v1/contests/fixtures/reopen_exam/", route => {
+    reopened.push(route.request().postDataJSON().user_id);
+    return route.fulfill({ json: {} });
+  });
+  await page.goto("/tests/browser/fixtures/proctor-grid.html?panel&student");
+  const reopen = page.getByRole("button", { name: "重新開放", exact: true });
+  await reopen.click();
+  const dialog = page.getByTestId("confirm-modal");
+  const confirm = dialog.getByRole("button", { name: "重新開放" });
+  await expect(confirm).toBeVisible();
+  // A covered button can still receive pointer events when the drawer is inert.
+  expect(await confirm.evaluate(button => {
+    const { x, y, width, height } = button.getBoundingClientRect();
+    const drawer = document.querySelector<HTMLElement>('[role="dialog"]:not([data-testid="confirm-modal"])')!;
+    drawer.style.pointerEvents = "auto";
+    const top = document.elementFromPoint(x + width / 2, y + height / 2);
+    drawer.style.removeProperty("pointer-events");
+    return button.contains(top);
+  })).toBe(true);
+  await dialog.getByRole("button", { name: "取消" }).click();
+  await expect(dialog).toBeHidden();
+  expect(reopened).toEqual([]);
+  await reopen.click();
+  await confirm.click();
+  await expect.poll(() => reopened).toEqual([4]);
+});

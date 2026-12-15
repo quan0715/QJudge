@@ -4,6 +4,7 @@ import { Button, Theme } from "@carbon/react";
 import { MemoryRouter } from "react-router-dom";
 import { ContestAdminProvider } from "@/features/contest/contexts";
 import { ToastProvider } from "@/shared/contexts/ToastContext";
+import StudentDrawer from "@/features/contest/screens/exam/students/StudentDrawer";
 import { LiveWorkbench } from "@/features/contest/screens/exam/steps/proctor/live/LiveWorkbench";
 import { buildProctorOverview } from "@/features/contest/screens/exam/steps/proctor/proctorModel";
 import "@/i18n";
@@ -74,9 +75,12 @@ createRoot(document.getElementById("root")!).render(
   new URLSearchParams(location.search).has("panel") ? <MemoryRouter>
     <ToastProvider><ContestAdminProvider autoLoad={false}>
       <div style={{ height: "100dvh" }}>
-        <LiveWorkbench classroomId="class" contest={runningContest} participants={participants}
+        {new URLSearchParams(location.search).has("student") ? (
+          <StudentDrawer classroomId="class" contest={runningContest} studentId="4" order={["4", "5"]}
+            onSelect={() => {}} onClose={() => {}} />
+        ) : <LiveWorkbench classroomId="class" contest={runningContest} participants={participants}
           overview={buildProctorOverview(runningContest, participants)} inExamWindow
-          isRefreshing={false} onRefresh={async () => {}} onOpenAnswers={() => {}} />
+          isRefreshing={false} onRefresh={async () => {}} onOpenAnswers={() => {}} />}
       </div>
     </ContestAdminProvider></ToastProvider>
   </MemoryRouter> : <Fixture />,
