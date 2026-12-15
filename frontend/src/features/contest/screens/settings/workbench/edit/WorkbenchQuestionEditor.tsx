@@ -1,3 +1,4 @@
+import { DomainEditor } from "@/features/contest/components/assessmentDomains/DomainEditor";
 import {
   useCallback,
   useEffect,
@@ -38,6 +39,7 @@ import { useQuestionDraft } from "./useQuestionDraft";
 import styles from "./WorkbenchEdit.module.scss";
 
 export interface WorkbenchQuestionEditorProps {
+  contestId?: string;
   question: ExamQuestion;
   label: string;
   locked: boolean;
@@ -55,6 +57,7 @@ export interface WorkbenchQuestionEditorProps {
 }
 
 export function WorkbenchQuestionEditor({
+  contestId,
   question,
   label,
   locked,
@@ -454,6 +457,7 @@ export function WorkbenchQuestionEditor({
       onDelete={() => void actions.remove(question.id)}
       score={score}
       tabs={[
+        ...(contestId ? [{ id: "domains" as const, content: <DomainEditor key={question.id} contestId={contestId} questionId={question.id} /> }] : []),
         {
           id: "content",
           content: (

@@ -7,6 +7,7 @@ from typing import Any
 
 from django.utils import timezone
 
+from ...services.assessment_domains import can_view_domain_report, domain_report
 from ..data_service import ContestDataService
 from ..locales import get_labels, is_chinese
 from ..utils import inline_markdown, read_export_css, render_pdf
@@ -88,6 +89,16 @@ class BaseReportRenderer(BaseRenderer):
     def _get_report_css(self) -> str:
         return read_export_css(self.report_css, self.scale)
 
+    def _domain_rows(self):
+        if not self.include_grading or not can_view_domain_report(self.contest, self.user):
+            return []
+        rows = domain_report(self.contest, student_id=self.user.pk)
+        for row in rows:
+            for key in ("rate", "average"):
+                value = row[key]
+                row[key] = "—" if value is None else f"{value:.1%}"
+        return rows
+
     def _report_context(self) -> dict:
         return {
             'language': self.language,
@@ -95,6 +106,9 @@ class BaseReportRenderer(BaseRenderer):
             'student_name': self.user.username,
             'download_time': timezone.localtime().strftime('%Y/%m/%d %H:%M'),
             'report_title': self.get_label('personal_report'),
+            'domain_rows': self._domain_rows(),
+            'domain_labels': {key: self.get_label(key) for key in
+                              ('domains', 'domain_count', 'domain_rate', 'domain_average')},
             'labels': {
                 'student': self.get_label('student'),
                 'generated': self.get_label('generated'),

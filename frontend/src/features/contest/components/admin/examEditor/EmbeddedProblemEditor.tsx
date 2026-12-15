@@ -99,6 +99,7 @@ const EmbeddedProblemEditor: React.FC<EmbeddedProblemEditorProps> = ({
     <FormProvider {...methods}>
       <ProblemEditProvider contestId={contestId} contestProblemId={contestProblemId}>
         <CodingProblemTabbedEditor
+          contestId={contestId}
           contestProblemId={contestProblemId}
           orderLabel={orderLabel}
           score={score}

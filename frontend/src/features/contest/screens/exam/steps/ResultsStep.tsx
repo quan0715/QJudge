@@ -1,5 +1,6 @@
 import { lazy, Suspense, useMemo, useState } from "react";
-import { ChartColumn, UserMultiple } from "@carbon/icons-react";
+import { DomainResults } from "./results/DomainResults";
+import { ChartColumn, ChartRadar, UserMultiple } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
 import { updateContest } from "@/infrastructure/api/repositories";
@@ -36,8 +37,9 @@ const DASH = "—";
 const ContestWorkbenchScreen = lazy(() => import("../../settings/ContestWorkbenchScreen"));
 const ContestSubmissionListScreen = lazy(() => import("../../ContestSubmissionListScreen"));
 
-const VIEW_ICONS = { students: UserMultiple, questions: ChartColumn } as const;
+const VIEW_ICONS = { students: UserMultiple, questions: ChartColumn, domains: ChartRadar } as const;
 const VIEW_LABELS = {
+  domains: "domains.tab",
   students: "examWorkspace.results.studentsDashboard",
   questions: "examWorkspace.results.questionsDashboard",
 } as const;
@@ -146,7 +148,7 @@ function ResultsBoard({ contest, contestId }: AdminPanelProps) {
   // Hand-graded answers still without a score; the questions view shows where they are, and opens first until release.
   const pending = useMemo(() => (isPaper && phase === "after"
     ? data.questions.reduce((sum, question) => sum + composition(question, data).pending, 0) : 0), [data, isPaper, phase]);
-  const perspectives: ResultsPerspective[] = ["students", "questions"];
+  const perspectives: ResultsPerspective[] = ["students", "questions", "domains"];
   const fallbackView: ResultsPerspective = pending > 0 && !contest?.resultsPublished ? "questions" : "students";
   const { page, view } = parseResultsState(searchParams, fallbackView);
   const [confirming, setConfirming] = useState(false);
@@ -289,6 +291,9 @@ function ResultsBoard({ contest, contestId }: AdminPanelProps) {
             onOpenStudent={(studentId) => openStudent(studentId)} onOpenCell={openCell} />
         )}
       </section>
+    ) : view === "domains" ? (
+      <DomainResults contestId={contestId} data={data} views={views} loading={loading}
+        onQuestion={setOpenQuestion} onStudent={openStudent} />
     ) : <>
     <ResultsHero {...hero} note={note} viewsLabel={t("examWorkspace.results.views")} views={views} loading={loading || dashboard.loading} slide={slide}
       chart={<div data-results-list>

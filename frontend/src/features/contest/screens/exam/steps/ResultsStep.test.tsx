@@ -121,7 +121,7 @@ it("opens released results on the students and switches to the questions from th
   renderStep("paper_exam");
   const hero = region("examWorkspace.results.classAverage");
   const names = within(within(hero).getByRole("group", { name: "examWorkspace.results.views" })).getAllByRole("button");
-  expect(names.map((button) => button.textContent)).toEqual(["examWorkspace.results.studentsDashboard", "examWorkspace.results.questionsDashboard"]);
+  expect(names.map((button) => button.textContent)).toEqual(["examWorkspace.results.studentsDashboard", "examWorkspace.results.questionsDashboard", "domains.tab"]);
   expect(names[0]).toHaveAttribute("aria-pressed", "true");
   expect(screen.getByRole("button", { name: "學生 7" }).closest("li")).toBeInTheDocument();
   fireEvent.click(names[1]);

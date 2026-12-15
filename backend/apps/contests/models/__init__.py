@@ -1,7 +1,7 @@
 """Public contest model exports."""
 from __future__ import annotations
 
-from .contest import Contest, ExamSeatPlan
+from .contest import Contest, ExamDomainPlan, ExamSeatPlan
 from .questions import (
     ExamQuestion,
     ExamQuestionAnswerFormat,
@@ -22,6 +22,7 @@ __all__ = [
     "GradeAppeal",
     "GradeAppealMessage",
     "Contest",
+    "ExamDomainPlan",
     "ExamSeatPlan",
     "ContestActivity",
     "ContestAnnouncement",

@@ -581,6 +581,7 @@ export default function WorkbenchEditScreen({
             {currentQuestion ? (
               <WorkbenchQuestionEditor
                 key={currentQuestion.id}
+                contestId={contestId}
                 question={currentQuestion}
                 highlightField={
                   review &&
