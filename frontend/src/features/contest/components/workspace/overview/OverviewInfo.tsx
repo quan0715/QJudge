@@ -11,13 +11,10 @@ import type { ContestDetail } from "@/core/entities/contest.entity";
 import MarkdownRenderer from "@/shared/ui/markdown/MarkdownRenderer";
 import { useAuth } from "@/features/auth/contexts/AuthContext";
 import { buildStudentLocatorQrValue } from "../../../attendance/attendanceQr";
-import { candidateEnd } from "../../../domain/individualTiming";
+import { examOverview, formatDuration } from "../../../domain/examOverview";
 import { ExamClock } from "../StudentExamSidebar";
 import StudentSeat from "./StudentSeat";
 import styles from "./StudentExamPage.module.scss";
-
-const DATE: Intl.DateTimeFormatOptions = { month: "long", day: "numeric", weekday: "short" };
-const TIME: Intl.DateTimeFormatOptions = { hour: "2-digit", minute: "2-digit", hour12: false };
 
 /** Before the exam: what it covers, the rules and the facts a student plans around; never what is on the paper. */
 export function OverviewInfo({
@@ -35,17 +32,8 @@ export function OverviewInfo({
 }) {
   const { t, i18n } = useTranslation("contest");
   const { user } = useAuth();
-  const minutes = contest.individualDurationMinutes;
-  const waiting = !!minutes && !contest.startedAt && !contest.deadlineAt;
-  const start = new Date((minutes && contest.startedAt) || contest.startTime);
-  const end = new Date(candidateEnd(contest));
-  const valid = !Number.isNaN(start.getTime()) && !Number.isNaN(end.getTime());
-  const sameDay = start.toDateString() === end.toDateString();
-  const dateFormat: Intl.DateTimeFormatOptions = waiting && !sameDay ? { month: "numeric", day: "numeric" } : DATE;
-  const stamp = (date: Date) => date.toLocaleString(i18n.language, { ...dateFormat, ...TIME });
-  const finish = sameDay ? end.toLocaleTimeString(i18n.language, TIME) : stamp(end);
-  const duration = minutes ? minutes * 60000 : end.getTime() - start.getTime();
-  const coding = contest.contestType === "coding";
+  const { minutes, waiting, end, valid, sameDay, opening, finish, duration, coding, monitored, fullscreen } =
+    examOverview(contest, i18n.language);
   const FormatIcon = coding ? Code : Document;
 
   // Before a personal attempt, the cutoff is a wall-clock time, not time left to answer.
@@ -67,13 +55,13 @@ export function OverviewInfo({
   const facts: [string, ReactNode][] = [
     [
       t("workspace.overview.conditions.monitoring", "線上監考"),
-      contest.isExamMonitored
+      monitored
         ? <StatusIndicator icon={Video} tone="accent">{t("workspace.overview.conditions.enabled", "已啟用")}</StatusIndicator>
         : <StatusIndicator icon={VideoOff}>{t("workspace.overview.conditions.disabled", "未啟用")}</StatusIndicator>,
     ],
     [
       t("workspace.overview.conditions.fullscreen", "全螢幕作答"),
-      contest.requiresFullscreen
+      fullscreen
         ? <StatusIndicator icon={Maximize} tone="warning">{t("workspace.overview.conditions.required", "必須使用")}</StatusIndicator>
         : <StatusIndicator icon={Screen} tone="success">{t("workspace.overview.conditions.optional", "不強制")}</StatusIndicator>,
     ],
@@ -132,7 +120,7 @@ export function OverviewInfo({
                   )}
                 </dt>
                 <dd>
-                  {stamp(start)}
+                  {opening}
                   {!waiting && (
                     <>
                       {" – "}
@@ -226,13 +214,4 @@ export function OverviewInfo({
       </div>
     </div>
   );
-}
-
-function formatDuration(ms: number, t: (key: string, fallback: string) => string) {
-  const minutes = Math.round(ms / 60_000);
-  const hours = Math.floor(minutes / 60);
-  const rest = minutes % 60;
-  const h = hours > 0 ? hours + " " + t("studentWorkspace.overview.info.hours", "小時") : "";
-  const m = rest > 0 ? rest + " " + t("studentWorkspace.overview.info.minutes", "分鐘") : "";
-  return [h, m].filter(Boolean).join(" ") || "0 " + t("studentWorkspace.overview.info.minutes", "分鐘");
 }

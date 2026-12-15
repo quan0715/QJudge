@@ -10,7 +10,7 @@ from .questions import (
     ExamQuestionType,
     SourceMode,
 )
-from .participants import ContestParticipant, ExamStatus
+from .participants import ContestParticipant, ExamExperienceFeedback, ExamStatus
 from .communications import Clarification, ContestAnnouncement
 from .appeals import GradeAppeal, GradeAppealMessage
 from .monitoring import ContestActivity, ExamEvent, ExamEvidenceFrame
@@ -27,6 +27,7 @@ __all__ = [
     "ContestActivity",
     "ContestAnnouncement",
     "ContestParticipant",
+    "ExamExperienceFeedback",
     "ExamAnswer",
     "ExamBatchGradeWrite",
     "ExamGradingUnit",

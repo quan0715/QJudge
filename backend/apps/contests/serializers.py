@@ -28,7 +28,7 @@ from .services.objective_answer import objective_answer_error
 from .services.open_answer_document import validate_open_answer_document
 from .services.question_context import question_prompt_with_context
 from .services.question_edit_lock import has_exam_attempts
-from .services.participation import is_contest_candidate, roster_user_ids
+from .services.participation import get_contest_classroom, is_contest_candidate, roster_user_ids
 from apps.users.serializers import EmbeddedUserSerializer
 
 LEGACY_CONTEST_ACCESS_FIELDS = {"requires_password", "password"}
@@ -103,6 +103,8 @@ class ContestDetailSerializer(serializers.ModelSerializer):
     participant_count = serializers.SerializerMethodField()
     assigned_student_ids = serializers.SerializerMethodField()
     bound_classroom_id = serializers.SerializerMethodField()
+    bound_classroom_name = serializers.SerializerMethodField()
+    bound_classroom_icon = serializers.SerializerMethodField()
     exam_questions_count = serializers.SerializerMethodField()
     has_exam_attempts = serializers.SerializerMethodField()
     scoreboard_visible_during_contest = serializers.SerializerMethodField()
@@ -156,7 +158,7 @@ class ContestDetailSerializer(serializers.ModelSerializer):
             'allow_multiple_joins',
             'expand_question_numbers',
             'participant_count',
-            'bound_classroom_id', 'assigned_student_ids',
+            'bound_classroom_id', 'bound_classroom_name', 'bound_classroom_icon', 'assigned_student_ids',
             'results_published',
             'exam_questions_count',
             'has_exam_attempts',
@@ -280,15 +282,23 @@ class ContestDetailSerializer(serializers.ModelSerializer):
             return None
         return selected_ids(obj)
 
-    def get_bound_classroom_id(self, obj):
-        binding = (
-            obj.classroom_bindings.select_related('classroom')
-            .order_by('bound_at')
-            .first()
-        )
-        if binding is None:
-            return None
-        return str(binding.classroom.uuid)
+    def _bound_classroom(self, obj):
+        cache = self.context.setdefault('_contest_classroom_cache', {})
+        if obj.pk not in cache:
+            cache[obj.pk] = get_contest_classroom(obj)
+        return cache[obj.pk]
+
+    def get_bound_classroom_id(self, obj) -> str | None:
+        classroom = self._bound_classroom(obj)
+        return str(classroom.uuid) if classroom else None
+
+    def get_bound_classroom_icon(self, obj) -> str | None:
+        classroom = self._bound_classroom(obj)
+        return classroom.icon if classroom and classroom.icon else None
+
+    def get_bound_classroom_name(self, obj) -> str | None:
+        classroom = self._bound_classroom(obj)
+        return classroom.name if classroom else None
 
     def get_exam_questions_count(self, obj):
         """紙筆題數量"""

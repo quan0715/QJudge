@@ -1,14 +1,6 @@
 import type React from "react";
 import type { TFunction } from "i18next";
 import {
-  CheckmarkFilled,
-  ErrorFilled,
-  InProgress,
-  Time,
-  WarningAlt,
-} from "@carbon/icons-react";
-
-import {
   isExamFullscreen,
   requestExamFullscreen,
 } from "../../anticheat/fullscreenAdapter";
@@ -105,6 +97,16 @@ const sleep = (ms: number) =>
   });
 
 const displayService = new DisplayCheckService();
+
+// Passive checks never open a permission dialog. An unknown count still needs the manual check.
+export const inspectDisplays = async (t: TranslateFn) => {
+  const result = await displayService.check({ requestPermission: false });
+  if (result.isExtended || (result.screenCount ?? 0) > 1) {
+    return { status: "fail" as const, detail: t("precheck.environment.errors.multipleDisplays") };
+  }
+  if (result.screenCount === 1) return { status: "pass" as const };
+  return null;
+};
 
 export const createEligibilityChecks = (
   t: TranslateFn,
@@ -206,45 +208,12 @@ export const groupEligibilityChecks = (items: CheckItem[], t: TranslateFn): Chec
     },
   ]);
 
-export const groupEnvChecks = (items: CheckItem[], t: TranslateFn): CheckItem[] =>
-  groupChecks(items, [
-    { id: "device", label: t("precheck.environment.checks.graphics"), members: ["graphics"] },
-    {
-      id: "screen",
-      label: t("precheck.environment.checks.monitor"),
-      members: ["singleMonitor", "shareScreen"],
-    },
-  ]);
-
-export const createStatusMeta = (t: TranslateFn): Record<
-  CheckStatus,
-  { label: string; color: string; Icon: React.ComponentType<{ size?: number; style?: React.CSSProperties }> }
-> => ({
-  pending: {
-    label: t("common:status.pending"),
-    color: "var(--cds-text-secondary)",
-    Icon: Time,
-  },
-  running: {
-    label: t("precheck.environment.status.checking"),
-    color: "var(--cds-support-info)",
-    Icon: InProgress,
-  },
-  pass: {
-    label: t("common:status.success"),
-    color: "var(--cds-support-success)",
-    Icon: CheckmarkFilled,
-  },
-  fail: {
-    label: t("common:status.failed"),
-    color: "var(--cds-support-error)",
-    Icon: ErrorFilled,
-  },
-  blocked: {
-    label: t("common:status.notPassed"),
-    color: "var(--cds-support-warning)",
-    Icon: WarningAlt,
-  },
+export const checkLabels = (t: TranslateFn): Record<CheckStatus, string> => ({
+  pending: t("precheck.environment.status.pending"),
+  running: t("precheck.environment.status.checking"),
+  pass: t("precheck.environment.status.passed"),
+  fail: t("common:status.notPassed"),
+  blocked: t("common:status.notPassed"),
 });
 
 export const updateCheck = (

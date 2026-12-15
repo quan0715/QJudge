@@ -1,14 +1,12 @@
 import { useExamRehearsal } from "@/features/contest/contexts/ExamRehearsal";
 import { useEffect, useState } from "react";
 import { useInterval } from "@/shared/hooks/useInterval";
-import { TextLink } from "@/shared/ui/kit";
 import { canRejoinExam } from "../../components/studentDashboard/studentDashboardState";
 import { isContestParticipant } from "../../domain/contestRuntimePolicy";
-import { Button } from "@carbon/react";
-import { ArrowRight, CheckmarkFilled, Reset } from "@carbon/icons-react";
+import { EntryCover, Button, ArrowRight, TextLink } from "@popcornt/ui";
+
 import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { BrandLockup } from "@/shared/brand/BrandLockup";
 import { PageLoading } from "@/shared/ui/PageLoading";
 import { exitFullscreen, isFullscreen } from "@/infrastructure/browser/fullscreen";
 import { useContest } from "../../contexts/ContestContext";
@@ -19,7 +17,8 @@ import {
   getExamWelcomePath,
 } from "../../domain/contestRoutePolicy";
 import { getClassroomBackPath } from "../../domain/contestAdminPaths";
-import { ExamPreferences, ExamStepTitle } from "./ExamEntryPresentation";
+import { ExamFeedback } from "./ExamFeedback";
+import { EntryAttribution, ExamEntry } from "./ExamEntryPresentation";
 import styles from "./ExamPrecheck.module.scss";
 
 export default function ExamReceiptScreen({ preview = false }: { preview?: boolean } = {}) {
@@ -40,48 +39,43 @@ export default function ExamReceiptScreen({ preview = false }: { preview?: boole
     : overview;
 
   useEffect(() => {
-    if (preview && isFullscreen()) {
+    if ((preview || contest?.examStatus === "submitted") && isFullscreen()) {
       void exitFullscreen().catch(() => {});
     }
-  }, [preview]);
+  }, [preview, contest?.examStatus]);
 
   if (loading) return <PageLoading fullScreen />;
   if (preview && !contest) return <Navigate to={preparePath} replace />;
-  if (!preview && (contest?.individualDurationMinutes || contest?.examStatus !== "submitted")) return <Navigate to={overview} replace />;
+  if (!preview && contest?.examStatus !== "submitted") return <Navigate to={overview} replace />;
 
   return (
-    <main className={styles.page}>
-      <div className={styles.container}>
-        <aside className={styles.summary}>
-          <ExamStepTitle title={t("precheck.complete")} />
-          <BrandLockup size={16} />
-        </aside>
-        <section className={styles.panel}>
-          <header className={styles.toolbar}><ExamPreferences /></header>
-          <div className={styles.receiptBody}>
+    <ExamEntry>
+      <EntryCover
+        eyebrow={contest?.name}
+        title={preview ? t("rehearsal.done") : t("precheck.received")}
+        footer={<EntryAttribution />}
+        action={
+          <div className={preview ? undefined : styles.outcome}>
+            {!preview && contestId && <ExamFeedback key={contestId} contestId={contestId} />}
             <div className={styles.receipt}>
-              <CheckmarkFilled size={32} aria-hidden="true" />
-              <h2>{preview ? t("rehearsal.done") : t("precheck.received")}</h2>
-              <p>{contest?.name}</p>
               {rejoin && classroomId && contestId && (
                 <TextLink icon={<ArrowRight aria-hidden="true" />} onClick={() => navigate(getExamWelcomePath(classroomId, contestId))}>
                   {t("studentDashboard.actions.rejoin", "重新加入")}
                 </TextLink>
               )}
               {preview ? (
-                <div style={{ display: "flex", flexWrap: "wrap", gap: "0.75rem" }}>
+                <div className={styles.receipt}>
                   {rehearsal && contest?.attendanceCheckEnabled && !contest.attendanceProctorOnly && rehearsal.attendance !== "check_out" && (
-                    <Button renderIcon={ArrowRight} onClick={() => navigate(rehearsal.home + "/attendance/scan?purpose=check_out")}>
+                    <Button size="lg" icon={<ArrowRight />} iconPosition="after" onClick={() => navigate(rehearsal.home + "/attendance/scan?purpose=check_out")}>
                       {t("studentDashboard.attendance.checkOut", "前往簽退")}
                     </Button>
                   )}
-                  <Button kind="tertiary" renderIcon={ArrowRight} onClick={() => navigate(preparePath, { replace: true })}>
+                  <Button size="lg" kind="primary" icon={<ArrowRight />} iconPosition="after" onClick={() => navigate(preparePath, { replace: true })}>
                     {t("examWorkspace.prepare.backToPrepare", "返回準備頁")}
                   </Button>
                   {classroomId && contestId && (
                     <Button
-                      kind="ghost"
-                      renderIcon={Reset}
+                      size="lg" kind="ghost"
                       onClick={() => {
                         rehearsal?.recordAttendance(null);
                         navigate(getExamPreviewPath(classroomId, contestId), { replace: true });
@@ -92,18 +86,18 @@ export default function ExamReceiptScreen({ preview = false }: { preview?: boole
                   )}
                 </div>
               ) : contest?.attendanceStatus?.canCheckOut && !contest.attendanceProctorOnly ? (
-                <Button renderIcon={ArrowRight} onClick={() => navigate(overview + "/attendance/scan?purpose=check_out")}>
+                <Button size="lg" icon={<ArrowRight />} iconPosition="after" onClick={() => navigate(overview + "/attendance/scan?purpose=check_out")}>
                   {t("studentDashboard.attendance.checkOut", "前往簽退")}
                 </Button>
               ) : (
-                <Button kind="tertiary" renderIcon={ArrowRight} onClick={() => navigate(overview, { replace: true })}>
+                <TextLink className={styles.returnLink} icon={<ArrowRight aria-hidden="true" />} onClick={() => navigate(overview, { replace: true })}>
                   {t("precheck.overviewLink")}
-                </Button>
+                </TextLink>
               )}
             </div>
           </div>
-        </section>
-      </div>
-    </main>
+        }
+      />
+    </ExamEntry>
   );
 }

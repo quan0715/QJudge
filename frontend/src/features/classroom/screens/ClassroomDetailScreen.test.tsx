@@ -18,6 +18,10 @@ const mocks = vi.hoisted(() => ({
 }));
 
 // A stable `t` identity, as in production; the global mock returns a new one per render.
+vi.mock("@/shared/ui/theme/ThemeContext", () => ({
+  useTheme: () => ({ theme: "white" }),
+}));
+
 vi.mock("react-i18next", () => {
   const t = (key: string, fallback?: string | Record<string, unknown>) =>
     typeof fallback === "string" ? fallback : key;

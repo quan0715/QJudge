@@ -1,4 +1,13 @@
 {
+  "imageUpload": {
+    "cover": "Upload cover",
+    "replaceAvatar": "Replace avatar",
+    "replaceCover": "Replace cover",
+    "invalid": "Choose a valid PNG, JPG or WebP image.",
+    "large": "Images must be 5 MB or smaller.",
+    "link": "Use an image URL",
+    "apply": "Apply"
+  },
   "codeEditor": {
     "loading": "Loading the code editor…",
     "failed": "The code editor could not load. Retry here. Refreshing may lose unsaved changes.",
@@ -26,8 +35,6 @@
       "comet": "Comet",
       "croc": "Crocodile",
       "rhino": "Rhino",
-      "prev": "Previous avatars",
-      "next": "Next avatars",
       "title": "Personalize your profile",
       "avatar": "Avatar (optional)",
       "sprout": "Sprout",
@@ -374,9 +381,11 @@
     "previous": "Previous"
   },
   "preferences": {
+    "interface": "Interface",
     "accountInfo": "Account Information",
     "avatarDropzoneHint": "Or click here to select an image file",
     "avatarDropzoneTitle": "Drag image here",
+    "avatarPresets": "Preset avatars",
     "avatarEmpty": "Add Avatar",
     "avatarRemove": "Remove Avatar",
     "avatarUpload": "Upload Avatar",

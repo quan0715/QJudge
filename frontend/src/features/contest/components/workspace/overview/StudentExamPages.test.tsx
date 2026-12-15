@@ -198,6 +198,13 @@ describe("StudentExamHome", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
+  it("shows the configured requirements before monitoring is running", () => {
+    data();
+    showHome(contest({ cheatDetectionEnabled: true, requiresFullscreen: false, isExamMonitored: false }));
+    expect(screen.getByText("已啟用")).toBeVisible();
+    expect(screen.getByText("必須使用")).toBeVisible();
+  });
+
   it("keeps entry available for a student waiting for an assignment", () => {
     data({ phase: "during" });
     showHome(contest({ seatingEnabled: true, startTime: ended.startTime }));

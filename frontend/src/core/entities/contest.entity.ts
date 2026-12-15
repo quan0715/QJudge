@@ -240,6 +240,8 @@ export interface ContestDetail extends Contest {
   ownerUsername?: string;
   assignedStudentIds?: number[] | null;
   boundClassroomId?: string | null;
+  boundClassroomName?: string | null;
+  boundClassroomIcon?: string | null;
 
   // Contest type
   contestType: ContestType;

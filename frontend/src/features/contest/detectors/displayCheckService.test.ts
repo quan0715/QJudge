@@ -15,6 +15,16 @@ describe("DisplayCheckService", () => {
     vi.useRealTimers();
   });
 
+  it("does not request display access during a passive check", async () => {
+    const details = vi.fn();
+    Object.defineProperty(window, "getScreenDetails", { configurable: true, value: details });
+    Object.defineProperty(window.screen, "isExtended", { configurable: true, value: true });
+    const result = await new DisplayCheckService().check({ requestPermission: false });
+    expect(result.isExtended).toBe(true);
+    expect(result.screenCount).toBeNull();
+    expect(details).not.toHaveBeenCalled();
+  });
+
   it("returns API unavailable when getScreenDetails is not present", async () => {
     const service = new DisplayCheckService();
     const diag = await service.check();

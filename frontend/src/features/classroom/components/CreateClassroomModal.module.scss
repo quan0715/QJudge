@@ -24,12 +24,5 @@
     &:hover .edit, &[aria-expanded="true"] .edit { color: var(--qj-brand); }
   }
 
-  [role="radiogroup"] {
-    display: flex;
-    flex-wrap: wrap;
-    margin-top: var(--qj-space-3);
-    gap: var(--qj-space-1);
-
-    input:checked + span { outline-color: var(--qj-brand); }
-  }
+  [role="radiogroup"] { margin-top: var(--qj-space-3); }
 }

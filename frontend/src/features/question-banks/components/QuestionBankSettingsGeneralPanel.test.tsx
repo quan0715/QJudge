@@ -5,13 +5,15 @@ import { QuestionBankSettingsGeneralPanel } from "./QuestionBankSettingsGeneralP
 import { update, uploadCover } from "@/infrastructure/api/repositories/questionBank.repository";
 import { LEGACY_PRESET_COVER_URLS } from "@/shared/ui/image/presetCoverImages";
 interface CoverProps {
-  previewUrl?: string;
+  value: string;
   disabled: boolean;
-  onUpload(file: File): Promise<void>;
-  onApplyUrl(url: string): Promise<void>;
-  onRemove?: () => Promise<void>;
+  onSave(input: File | string | null): Promise<boolean>;
 }
 const dialog = vi.hoisted(() => ({ props: null as CoverProps | null, toast: vi.fn() }));
+vi.mock("@/shared/ui/theme/ThemeContext", () => ({
+  useTheme: () => ({ theme: "white" }),
+}));
+
 vi.mock("@/infrastructure/api/repositories/questionBank.repository", () => ({ update: vi.fn().mockResolvedValue({}), uploadCover: vi.fn() }));
 vi.mock("@/shared/contexts/ToastContext", () => {
   const showToast = dialog.toast;
@@ -22,7 +24,7 @@ vi.mock("react-i18next", () => {
   return { useTranslation: () => ({t}) };
 });
 vi.mock("@/shared/ui/image", () => ({
-  ImageEditDialog: (props: CoverProps) => {
+  SettingsImageUpload: (props: CoverProps) => {
     dialog.props = props;
     return null;
   },
@@ -38,8 +40,7 @@ it("exposes named and described fields and saves edits", async () => {
 
 it("previews no legacy preset cover and offers nothing to remove", () => {
   render(<QuestionBankSettingsGeneralPanel bank={{id:"bank",name:"B",description:"",coverUrl:LEGACY_PRESET_COVER_URLS[0]} as QuestionBank} onRefresh={vi.fn().mockResolvedValue(undefined)} />);
-  expect(dialog.props?.previewUrl).toBeUndefined();
-  expect(dialog.props?.onRemove).toBeUndefined();
+  expect(dialog.props?.value).toBe("");
 });
 
 it("saves a picked icon on its own", async () => {
@@ -59,19 +60,19 @@ it("saves uploads and trimmed URLs once, ignores blank input and removes a saved
   vi.mocked(update).mockClear();
   const file = new File(["cover"], "cover.png");
   vi.mocked(uploadCover).mockResolvedValueOnce("/cover.png");
-  await act(() => dialog.props!.onUpload(file));
+  await act(() => dialog.props!.onSave(file));
   expect(uploadCover).toHaveBeenCalledWith("bank", file);
-  expect(dialog.props?.previewUrl).toBe("/cover.png");
-  await act(() => dialog.props!.onApplyUrl("   "));
+  expect(dialog.props?.value).toBe("/cover.png");
+  await act(() => dialog.props!.onSave("   "));
   expect(update).not.toHaveBeenCalled();
-  await act(() => dialog.props!.onApplyUrl("  https://example.org/new.png  "));
+  await act(() => dialog.props!.onSave("  https://example.org/new.png  "));
   expect(update).toHaveBeenLastCalledWith("bank", { cover_url: "https://example.org/new.png" });
-  expect(dialog.props?.previewUrl).toBe("https://example.org/new.png");
-  await act(() => dialog.props!.onRemove!());
+  expect(dialog.props?.value).toBe("https://example.org/new.png");
+  await act(() => dialog.props!.onSave(null));
   expect(update).toHaveBeenLastCalledWith("bank", { cover_url: "" });
   expect(update).toHaveBeenCalledTimes(2);
   expect(onRefresh).toHaveBeenCalledTimes(3);
-  expect(dialog.props?.onRemove).toBeUndefined();
+  expect(dialog.props?.value).toBe("");
 });
 
 it("keeps the previous cover and enables retry after an upload fails", async () => {
@@ -79,9 +80,9 @@ it("keeps the previous cover and enables retry after an upload fails", async () 
   const bank = { id: "bank", name: "B", coverUrl: "/old.png" } as QuestionBank;
   render(<QuestionBankSettingsGeneralPanel bank={bank} onRefresh={onRefresh} />);
   vi.mocked(uploadCover).mockRejectedValueOnce(new Error("upload failed"));
-  await act(() => dialog.props!.onUpload(new File(["cover"], "cover.png")));
+  await act(() => dialog.props!.onSave(new File(["cover"], "cover.png")));
   expect(dialog.toast).toHaveBeenCalledWith(expect.objectContaining({ kind: "error", subtitle: "upload failed" }));
-  expect(dialog.props?.previewUrl).toBe("/old.png");
+  expect(dialog.props?.value).toBe("/old.png");
   expect(dialog.props?.disabled).toBe(false);
   expect(onRefresh).not.toHaveBeenCalled();
 });

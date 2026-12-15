@@ -76,7 +76,6 @@ test("coding exam: sample run, custom input run, and formal submission use the r
       await classroomPage.getByRole("button", { name: "開始作答", exact: true }).click();
       const examPage = await popup;
       await examPage.getByRole("button", { name: "開始作答", exact: true }).click();
-      await examPage.getByRole("button", { name: "直接開始", exact: true }).click();
       await expect(examPage).toHaveURL(/\/solve/);
       await expect(examPage.getByRole("heading", { name: /^A\s*Sum two integers$/ })).toBeVisible();
       await enterCode(examPage, SOLUTION);

@@ -69,7 +69,6 @@ export function ClassroomMobileNav({
         <div className={mobileStyles.coverTop}>
           <EntityMark
             name={classroom.name}
-            identity={classroom.id}
             icon={classroom.icon}
             size="md"
             teacher={isPrivileged}

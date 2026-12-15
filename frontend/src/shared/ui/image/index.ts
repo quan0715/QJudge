@@ -1,1 +1,1 @@
-export { ImageEditDialog } from "./ImageEditDialog";
+export { SettingsImageUpload } from "./SettingsImageUpload";

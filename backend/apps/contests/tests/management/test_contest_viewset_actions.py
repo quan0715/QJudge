@@ -1131,17 +1131,21 @@ def test_platform_admin_can_toggle_status(
 
 
 @pytest.mark.django_db
-def test_contest_detail_includes_bound_classroom_id(
+def test_contest_detail_includes_bound_classroom_id_and_name(
     api_client: APIClient,
     contest: Contest,
     owner: User,
 ) -> None:
     api_client.force_authenticate(user=owner)
     classroom = contest.classroom_bindings.get().classroom
+    classroom.icon = "database"
+    classroom.save(update_fields=["icon"])
 
     bound_response = api_client.get(f"/api/v1/contests/{contest.id}/")
     assert bound_response.status_code == status.HTTP_200_OK
     assert bound_response.data["bound_classroom_id"] == str(classroom.uuid)
+    assert bound_response.data["bound_classroom_name"] == classroom.name
+    assert bound_response.data["bound_classroom_icon"] == "database"
 
 
 @pytest.mark.django_db
