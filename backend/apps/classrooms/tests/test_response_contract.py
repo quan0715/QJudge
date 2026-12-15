@@ -94,12 +94,12 @@ def test_classroom_actions_serialize_resources_and_commands_once():
 
     assert data(client.put(base, {'name': 'Renamed'}, format='json'))['name'] == 'Renamed'
     assert data(client.patch(base, {'description': 'Updated'}, format='json'))['description'] == 'Updated'
-    assert data(client.get(base + 'members/')) == []
+    assert [m['role'] for m in data(client.get(base + 'members/'))] == ['teacher']
     added = data(client.post(base + 'members/', {'usernames': [student.username], 'role': 'student'}, format='json'))
     assert added['added'] == [student.username]
-    assert len(data(client.get(base + 'members/'))) == 1
+    assert len(data(client.get(base + 'members/'))) == 2
     data(client.patch(base + f'members/{student.pk}/', {'role': 'ta'}, format='json'))
-    assert data(client.get(base + 'members/'))[0]['role'] == 'ta'
+    assert {m['role'] for m in data(client.get(base + 'members/'))} == {'teacher', 'ta'}
     assert data(client.delete(base + f'members/{student.pk}/')) is None
     assert data(client.post(base + 'invite-code/'))['invite_code']
     assert data(client.get(base + 'announcements/')) == []

@@ -5,7 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from django.contrib.auth import get_user_model
-from django.db import models
+from django.db import models, transaction
+from rest_framework.exceptions import ValidationError
 
 from apps.classrooms.models import Classroom, ClassroomMember
 
@@ -56,9 +57,6 @@ def add_classroom_members(
     added: list[str] = []
     already_exists: list[str] = []
     for user in resolved_users:
-        if user.id == classroom.owner_id:
-            already_exists.append(user.username)
-            continue
         _, created = ClassroomMember.objects.get_or_create(
             classroom=classroom,
             user=user,
@@ -76,7 +74,15 @@ def add_classroom_members(
     )
 
 
+def _check_teacher_remains(classroom: Classroom, user_id: int) -> None:
+    Classroom.objects.select_for_update().get(pk=classroom.pk)
+    if not classroom.memberships.filter(role="teacher").exclude(user_id=user_id).exists():
+        raise ValidationError({"detail": "教室至少需要一位教師。"})
+
+
+@transaction.atomic
 def remove_classroom_member(classroom: Classroom, *, user_id: int) -> bool:
+    _check_teacher_remains(classroom, user_id)
     deleted, _ = ClassroomMember.objects.filter(
         classroom=classroom,
         user_id=user_id,
@@ -84,12 +90,15 @@ def remove_classroom_member(classroom: Classroom, *, user_id: int) -> bool:
     return deleted > 0
 
 
+@transaction.atomic
 def update_classroom_member_role(
     classroom: Classroom,
     *,
     user_id: int,
     role: str,
 ) -> bool:
+    if role != "teacher":
+        _check_teacher_remains(classroom, user_id)
     updated = ClassroomMember.objects.filter(
         classroom=classroom,
         user_id=user_id,

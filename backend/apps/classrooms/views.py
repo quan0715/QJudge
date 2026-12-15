@@ -8,7 +8,7 @@ from rest_framework.exceptions import APIException, NotFound, PermissionDenied, 
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.response import Response
 from django.conf import settings
-from django.db import models
+from django.db import transaction
 from django.urls import reverse
 
 from apps.contests.exporters.utils import sanitize_filename
@@ -40,10 +40,10 @@ from .serializers import (
 )
 from .permissions import (
     CLASSROOM_MANAGER_ROLES,
-    CLASSROOM_OWNER_ROLES,
+    CLASSROOM_TEACHER_ROLES,
     IsClassroomMember,
-    IsClassroomOwner,
-    IsClassroomOwnerOrAdmin,
+    IsClassroomTeacher,
+    IsClassroomManager,
     get_user_role_in_classroom,
 )
 from .services import (
@@ -84,28 +84,27 @@ class ClassroomViewSet(JSONContractMixin, viewsets.ModelViewSet):
 
         # For detail/custom actions, use object-level permissions to determine access.
         if self.action and self.action != 'list':
+            if self.action in {'members', 'member_detail'} and self.request.method not in permissions.SAFE_METHODS:
+                # Serialize role checks and mutations, including simultaneous handovers.
+                return Classroom.objects.select_for_update()
             return Classroom.objects.all()
 
         if scope == 'mine':
-            # Only classrooms the user owns or belongs to, even for platform admins
-            qs = Classroom.objects.filter(
-                models.Q(owner=user) | models.Q(members=user)
-            ).distinct()
+            # Only classrooms the user belongs to, even for platform admins
+            qs = Classroom.objects.filter(members=user).distinct()
         elif user.is_staff or user.is_superuser:
             qs = Classroom.objects.all()
         elif scope == 'manage':
-            # Classrooms the user owns or is a TA of
+            # Classrooms the user teaches or assists
             qs = Classroom.objects.filter(
-                models.Q(owner=user) | models.Q(memberships__user=user, memberships__role='ta')
+                memberships__user=user, memberships__role__in=('teacher', 'ta')
             ).distinct()
         elif scope == 'enrolled':
             # Classrooms the user is a member of
             qs = Classroom.objects.filter(members=user)
         else:
             # All classrooms the user is involved in
-            qs = Classroom.objects.filter(
-                models.Q(owner=user) | models.Q(members=user)
-            ).distinct()
+            qs = Classroom.objects.filter(members=user).distinct()
 
         if not self.request.query_params.get('include_archived'):
             qs = qs.filter(is_archived=False)
@@ -131,12 +130,9 @@ class ClassroomViewSet(JSONContractMixin, viewsets.ModelViewSet):
         return Response(read_serializer.data, status=status.HTTP_201_CREATED)
 
     def get_permissions(self):
-        owner_admin_actions = {
-            'update', 'partial_update',
+        manager_actions = {
             'member_detail',
-            'invite_code',
             'announcement_detail',
-            'cover',
             'gradebook',
             'gradebook_export',
         }
@@ -148,17 +144,17 @@ class ClassroomViewSet(JSONContractMixin, viewsets.ModelViewSet):
 
         if self.action == 'create':
             return [permissions.IsAuthenticated(), IsTeacherOrAdmin()]
-        if self.action == 'destroy':
-            return [permissions.IsAuthenticated(), IsClassroomOwner()]
+        if self.action in {'destroy', 'update', 'partial_update', 'cover', 'invite_code'}:
+            return [permissions.IsAuthenticated(), IsClassroomTeacher()]
         if self.action in {'members', 'announcements'}:
             permission_class = (
                 IsClassroomMember
                 if self.request.method in permissions.SAFE_METHODS
-                else IsClassroomOwnerOrAdmin
+                else IsClassroomManager
             )
             return [permissions.IsAuthenticated(), permission_class()]
-        if self.action in owner_admin_actions:
-            return [permissions.IsAuthenticated(), IsClassroomOwnerOrAdmin()]
+        if self.action in manager_actions:
+            return [permissions.IsAuthenticated(), IsClassroomManager()]
         if self.action in member_actions:
             return [permissions.IsAuthenticated(), IsClassroomMember()]
         return [permissions.IsAuthenticated()]
@@ -171,13 +167,14 @@ class ClassroomViewSet(JSONContractMixin, viewsets.ModelViewSet):
     # ── Members ──────────────────────────────────────────
 
     @action(detail=True, methods=['get', 'post'], url_path='members')
+    @transaction.atomic
     def members(self, request, id=None):
         classroom = self.get_object()
         if request.method.lower() == 'post':
             serializer = AddMembersSerializer(data=request.data)
             serializer.is_valid(raise_exception=True)
-            if serializer.validated_data['role'] == 'ta':
-                self._ensure_classroom_owner(classroom, request.user)
+            if serializer.validated_data['role'] != 'student':
+                self._ensure_classroom_teacher(classroom, request.user)
 
             result = add_classroom_members(
                 classroom,
@@ -195,13 +192,14 @@ class ClassroomViewSet(JSONContractMixin, viewsets.ModelViewSet):
         return Response(ClassroomMemberSerializer(members, many=True).data)
 
     @action(detail=True, methods=['patch', 'delete'], url_path=r'members/(?P<member_user_id>\d+)')
+    @transaction.atomic
     def member_detail(self, request, id=None, member_user_id=None):
         classroom = self.get_object()
         user_id = int(member_user_id)
 
         if request.method.lower() == 'delete':
-            if classroom.memberships.filter(user_id=user_id, role='ta').exists():
-                self._ensure_classroom_owner(classroom, request.user)
+            if classroom.memberships.filter(user_id=user_id, role__in=('teacher', 'ta')).exists():
+                self._ensure_classroom_teacher(classroom, request.user)
             deleted = remove_classroom_member(
                 classroom=classroom,
                 user_id=user_id,
@@ -210,7 +208,7 @@ class ClassroomViewSet(JSONContractMixin, viewsets.ModelViewSet):
                 raise NotFound('Member not found.')
             return Response(status=status.HTTP_204_NO_CONTENT)
 
-        self._ensure_classroom_owner(classroom, request.user)
+        self._ensure_classroom_teacher(classroom, request.user)
         serializer = UpdateMemberRoleSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         updated = update_classroom_member_role(
@@ -234,10 +232,10 @@ class ClassroomViewSet(JSONContractMixin, viewsets.ModelViewSet):
         return get_user_role_in_classroom(user, classroom) in CLASSROOM_MANAGER_ROLES
 
     @staticmethod
-    def _ensure_classroom_owner(classroom, user) -> None:
-        """Changing who is a TA is reserved for the classroom owner."""
-        if get_user_role_in_classroom(user, classroom) not in CLASSROOM_OWNER_ROLES:
-            raise PermissionDenied('Only the classroom owner can change member roles.')
+    def _ensure_classroom_teacher(classroom, user) -> None:
+        """Only teachers may manage staff."""
+        if get_user_role_in_classroom(user, classroom) not in CLASSROOM_TEACHER_ROLES:
+            raise PermissionDenied('Only classroom teachers can change member roles.')
 
     # ── Classroom contests ───────────────────────────────
 
@@ -346,7 +344,7 @@ class ClassroomViewSet(JSONContractMixin, viewsets.ModelViewSet):
     }
 
     @action(detail=True, methods=['post'], url_path='cover',
-            permission_classes=[permissions.IsAuthenticated, IsClassroomOwnerOrAdmin],
+            permission_classes=[permissions.IsAuthenticated, IsClassroomTeacher],
             parser_classes=[MultiPartParser, FormParser])
     def cover(self, request, id=None):
         """Upload a cover image and store in S3, saving URL to cover_url."""

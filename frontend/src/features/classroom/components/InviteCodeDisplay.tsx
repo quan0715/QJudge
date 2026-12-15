@@ -8,7 +8,7 @@ import styles from "./InviteCodeDisplay.module.scss";
 interface InviteCodeDisplayProps {
   code: string;
   enabled: boolean;
-  onRegenerate: () => void;
+  onRegenerate?: () => void;
 }
 
 export const InviteCodeDisplay: React.FC<InviteCodeDisplayProps> = ({
@@ -50,10 +50,10 @@ export const InviteCodeDisplay: React.FC<InviteCodeDisplayProps> = ({
           {copied ? <Checkmark size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
         </Button>
       </div>
-      <Button kind="ghost" size="sm" className={styles.regenerate} onClick={onRegenerate}>
+      {onRegenerate && <Button kind="ghost" size="sm" className={styles.regenerate} onClick={onRegenerate}>
         <Renew size={16} aria-hidden="true" />
         {t("inviteLink.regenerate", "重新產生連結")}
-      </Button>
+      </Button>}
     </div>
   );
 };

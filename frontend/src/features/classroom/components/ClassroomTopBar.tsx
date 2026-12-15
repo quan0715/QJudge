@@ -1,3 +1,4 @@
+import { isClassroomTeacherRole } from "@/core/entities/classroom.entity";
 import {
   Add,
   ArrowUpRight,
@@ -134,18 +135,20 @@ export function ClassroomMobileNav({
               <ArrowUpRight size={14} className={mobileStyles.goArrow} aria-hidden="true" />
             </Link>
           )}
-          <Link
-            to={root + "/settings"}
-            className={mobileStyles.toolRow}
-            aria-current={active === "settings" ? "page" : undefined}
-            onClick={close}
-          >
-            <Settings size={16} aria-hidden="true" />
-            <span className={mobileStyles.label}>{t("classroomPage.settingsTitle", "教室設定")}</span>
-            {active !== "settings" && (
-              <ArrowUpRight size={14} className={mobileStyles.goArrow} aria-hidden="true" />
-            )}
-          </Link>
+          {isClassroomTeacherRole(classroom.currentUserRole) && (
+            <Link
+              to={root + "/settings"}
+              className={mobileStyles.toolRow}
+              aria-current={active === "settings" ? "page" : undefined}
+              onClick={close}
+            >
+              <Settings size={16} aria-hidden="true" />
+              <span className={mobileStyles.label}>{t("classroomPage.settingsTitle", "教室設定")}</span>
+              {active !== "settings" && (
+                <ArrowUpRight size={14} className={mobileStyles.goArrow} aria-hidden="true" />
+              )}
+            </Link>
+          )}
         </div>
       )}
     </nav>

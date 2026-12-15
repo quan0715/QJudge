@@ -83,7 +83,7 @@ def test_add_members_skips_owner_and_keeps_ta_role(
     assert sorted(response.data["already_exists"]) == sorted(
         [classroom_owner.username, classroom_ta.username]
     )
-    assert not ClassroomMember.objects.filter(classroom=classroom, user=classroom_owner).exists()
+    assert ClassroomMember.objects.get(classroom=classroom, user=classroom_owner).role == "teacher"
     assert ClassroomMember.objects.get(classroom=classroom, user=classroom_ta).role == "ta"
     assert ClassroomMember.objects.filter(classroom=classroom, user=student_user).exists()
 
@@ -128,7 +128,7 @@ def test_add_members_accepts_email_and_unicode_or_underscore_usernames(
 
 
 @pytest.mark.django_db
-def test_join_skips_owner_membership_row(
+def test_join_preserves_creator_teacher_membership(
     api_client: APIClient,
     classroom_owner: User,
     classroom: Classroom,
@@ -142,4 +142,67 @@ def test_join_skips_owner_membership_row(
     )
 
     assert response.status_code == status.HTTP_200_OK
-    assert not ClassroomMember.objects.filter(classroom=classroom, user=classroom_owner).exists()
+    assert ClassroomMember.objects.get(classroom=classroom, user=classroom_owner).role == "teacher"
+
+
+@pytest.mark.django_db
+def test_equal_teachers_can_handover_without_platform_role_changes(
+    api_client, classroom, classroom_owner, student_user, classroom_ta,
+):
+    from apps.classrooms.models import ClassroomContest
+    from apps.contests.models import Contest
+    from apps.contests.permissions import can_manage_contest
+    from apps.contests.services.participation import student_member_ids
+
+    contest = Contest.objects.create(name="Handover", owner=classroom_owner)
+    ClassroomContest.objects.create(classroom=classroom, contest=contest)
+    base = f"/api/v1/classrooms/{classroom.uuid}/"
+    members = base + "members/"
+    payload = {"usernames": [student_user.username], "role": "teacher"}
+    api_client.force_authenticate(classroom_ta)
+    assert api_client.post(members, payload, format="json").status_code == 403
+    assert api_client.delete(f"{members}{classroom_owner.pk}/").status_code == 403
+    assert api_client.post(base + "invite-code/").status_code == 403
+    api_client.force_authenticate(classroom_owner)
+    assert api_client.post(members, payload, format="json").status_code == 200
+    student_user.refresh_from_db()
+    assert student_user.role == "student"
+    assert can_manage_contest(student_user, contest)
+    assert student_user.pk not in student_member_ids(contest)
+
+    api_client.force_authenticate(student_user)
+    assert api_client.patch(base, {"name": "Shared"}, format="json").status_code == 200
+    assert api_client.delete(f"{members}{classroom_owner.pk}/").status_code == 200
+    assert not can_manage_contest(classroom_owner, contest)
+    classroom.refresh_from_db()
+    assert classroom.owner_id == classroom_owner.pk
+    api_client.force_authenticate(classroom_owner)
+    assert api_client.get(base).status_code == 403
+    assert api_client.get("/api/v1/classrooms/?scope=manage").json()["data"] == []
+
+
+@pytest.mark.django_db
+def test_last_teacher_cannot_leave_or_be_demoted(api_client, classroom, classroom_owner, classroom_ta):
+    api_client.force_authenticate(classroom_owner)
+    members = f"/api/v1/classrooms/{classroom.uuid}/members/"
+    myself = f"{members}{classroom_owner.pk}/"
+    assert api_client.delete(myself).status_code == 400
+    for role in ("student", "ta"):
+        assert api_client.patch(myself, {"role": role}, format="json").status_code == 400
+    assert api_client.patch(f"{members}{classroom_ta.pk}/", {"role": "teacher"}, format="json").status_code == 200
+    assert api_client.patch(myself, {"role": "student"}, format="json").status_code == 200
+    assert api_client.delete(f"{members}{classroom_ta.pk}/").status_code == 403
+
+
+@pytest.mark.django_db
+def test_account_deletion_requires_another_teacher(classroom, classroom_owner, classroom_ta):
+    from django.db import transaction
+    from django.db.models import ProtectedError
+
+    with pytest.raises(ProtectedError), transaction.atomic():
+        classroom_owner.delete()
+    classroom.memberships.filter(user=classroom_ta).update(role="teacher")
+    classroom_owner.delete()
+    classroom.refresh_from_db()
+    assert classroom.owner_id is None
+    assert classroom.memberships.get(role="teacher").user_id == classroom_ta.pk

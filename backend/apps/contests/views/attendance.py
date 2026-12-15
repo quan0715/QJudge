@@ -13,6 +13,7 @@ from ..services.attendance import (
     ATTENDANCE_REFRESH_SECONDS,
     AttendanceValidationError,
     validate_self_scan_credential,
+    issue_scan_grant,
     build_attendance_error_payload,
     build_attendance_qr_value,
     create_attendance_credential,
@@ -112,7 +113,9 @@ class AttendanceMixin:
         disabled = _attendance_disabled_response(contest)
         if disabled is not None:
             return disabled
-        purpose = request.query_params.get("purpose")
+        if contest.attendance_proctor_only:
+            return _validation_error_response(AttendanceValidationError("attendance_not_enabled"))
+        purpose = request.query_params.get("purpose", "check_in")
         if purpose not in ATTENDANCE_EVENT_TYPES:
             return Response(
                 build_attendance_error_payload("invalid_attendance_purpose"),
@@ -128,7 +131,7 @@ class AttendanceMixin:
                 "purpose": purpose,
                 "token": credential["token"],
                 "manual_code": credential["manual_code"],
-                "qr_value": build_attendance_qr_value(purpose, credential["token"]),
+                "qr_value": build_attendance_qr_value(credential["token"]),
                 "refresh_after_seconds": ATTENDANCE_REFRESH_SECONDS,
                 "expires_in_seconds": _seconds_until(expires_at),
                 "expires_at": expires_at,
@@ -157,11 +160,13 @@ class AttendanceMixin:
             credential_source = validate_self_scan_credential(
                 contest, purpose, token, manual_code
             )
+            purpose, grant = issue_scan_grant(contest, request.user, credential_source)
         except AttendanceValidationError as exc:
             return _validation_error_response(exc)
 
         return Response({
             "valid": True,
+            "scan_token": grant,
             "purpose": purpose,
             "credential_source": credential_source,
         })

@@ -108,7 +108,7 @@ def test_add_classroom_members_resolves_users_and_skips_reserved_members(
         user=student_a,
         role="student",
     ).exists()
-    assert not ClassroomMember.objects.filter(classroom=classroom, user=owner).exists()
+    assert ClassroomMember.objects.get(classroom=classroom, user=owner).role == "teacher"
     assert ClassroomMember.objects.get(classroom=classroom, user=student_b).role == "ta"
 
 

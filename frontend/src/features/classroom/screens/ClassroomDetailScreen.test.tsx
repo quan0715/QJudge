@@ -6,6 +6,7 @@ import ClassroomDetailScreen from "./ClassroomDetailScreen";
 
 const mocks = vi.hoisted(() => ({
   getClassroom: vi.fn(),
+  addMembers: vi.fn(),
   getClassroomMyResults: vi.fn(),
   deleteClassroom: vi.fn(),
   updateClassroom: vi.fn(),
@@ -25,6 +26,7 @@ vi.mock("react-i18next", () => {
 });
 vi.mock("@/infrastructure/api/repositories/classroom.repository", () => ({
   getClassroom: mocks.getClassroom,
+  addMembers: mocks.addMembers,
   getClassroomMyResults: mocks.getClassroomMyResults,
   deleteClassroom: mocks.deleteClassroom,
   updateClassroom: mocks.updateClassroom,
@@ -246,10 +248,18 @@ describe("ClassroomDetailScreen", () => {
     renderScreen("/classrooms/c1?panel=members");
     fireEvent.click(await screen.findByRole("button", { name: "addMembers" }));
     expect(await screen.findByRole("dialog", { name: "addMembersModal.title" })).toBeInTheDocument();
+    const role = screen.getByRole("combobox", { name: "memberRole" });
+    expect(role).toHaveValue("student");
+    fireEvent.change(role, { target: { value: "teacher" } });
+    expect(role).toHaveValue("teacher");
+    mocks.addMembers.mockResolvedValue({ added: ["peer"], already_exists: [], not_found: [] });
+    fireEvent.change(screen.getByRole("textbox", { name: "addMembersModal.usernameLabel" }), { target: { value: "peer" } });
+    fireEvent.click(screen.getByRole("button", { name: "addMembersModal.confirm" }));
+    await waitFor(() => expect(mocks.addMembers).toHaveBeenCalledWith("c1", ["peer"], "teacher"));
   });
 
-  it("redirects a student from the settings path to their classroom", async () => {
-    mocks.getClassroom.mockResolvedValue(detail({ currentUserRole: "member" }));
+  it.each(["manager", "member"] as const)("redirects %s from settings to the classroom", async (currentUserRole) => {
+    mocks.getClassroom.mockResolvedValue(detail({ currentUserRole }));
     renderScreen("/classrooms/c1/settings");
     expect(await screen.findByRole("heading", { level: 1, name: "資料結構" })).toBeInTheDocument();
     expect(screen.queryByTestId("student-layout")).toBeNull();

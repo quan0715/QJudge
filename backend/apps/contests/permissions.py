@@ -25,7 +25,7 @@ def map_classroom_role_to_contest_scope(classroom_role: str | None) -> str:
     return CLASSROOM_SCOPE_TO_CONTEST_SCOPE.get(classroom_role, 'outsider')
 
 
-#: Everything a contest manager may do. Classroom owners and TAs manage a
+#: Everything a contest manager may do. Classroom teachers and TAs manage a
 #: contest identically; only classroom-level actions tell them apart.
 _MANAGER_PERMISSIONS = frozenset({
     'manage_contest_settings', 'manage_contest_lifecycle',
@@ -66,7 +66,7 @@ def get_contest_scope_role(user, contest) -> str:
     (earliest) bound classroom is the only authority:
 
       platform_admin  – system staff / superuser
-      owner           – classroom owner
+      owner           – classroom teacher
       co_owner        – classroom TA
       participant     – classroom student
       outsider        – authenticated, not in the classroom

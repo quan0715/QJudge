@@ -5,7 +5,7 @@ import type { ContestDetail } from "@/core/entities/contest.entity";
 import { Numeral } from "@/shared/ui/kit";
 import styles from "./StudentExamPage.module.scss";
 
-const DONE = new Set(["photo_confirmed", "teacher_assisted", "event_created"]);
+const DONE = new Set(["photo_confirmed", "teacher_assisted"]);
 const TIME: Intl.DateTimeFormatOptions = { hour: "2-digit", minute: "2-digit", hour12: false };
 const MONTH_DAY: Intl.DateTimeFormatOptions = { month: "numeric", day: "numeric" };
 const WEEKDAY: Intl.DateTimeFormatOptions = { weekday: "short" };

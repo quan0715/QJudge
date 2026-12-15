@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { ChevronDown, ChevronUp, Close, Identification, Locked, Login, Logout, Screen, Task, Time, Video, WarningAlt, Wifi, WifiOff, type CarbonIconType } from "@carbon/icons-react";
 import { Avatar } from "@/shared/ui/avatar";
 import type { ContestDetail, ExamStatusType, ParticipantDashboard } from "@/core/entities/contest.entity";
+import { ConfirmAttendance } from "../../../components/participants/ConfirmAttendance";
 import { PanelBar, StatusIndicator, ToolbarSegment, ToolbarSpacer } from "@/shared/ui/kit";
 import { EXAM_STATUS } from "@/features/contest/constants/statusTones";
 import { formatScoreCompact } from "@/features/contest/utils/scoreFormat";
@@ -41,7 +42,10 @@ export default function StudentDrawer({ classroomId, contest, studentId, order, 
   const { participants, refreshParticipants } = useContestAdmin();
   const [now] = useState(Date.now);
   const running = now >= Date.parse(contest.startTime) && now < Date.parse(contest.endTime);
-  const { data, loading, error, refresh } = useParticipantDashboard(contest.id, studentId, running ? { refreshIntervalMs: LIVE_REFRESH_MS } : undefined);
+  const roster = participants.find((participant) => String(participant.userId) === studentId);
+  // The roster includes members who do not yet have an attempt or a dashboard.
+  const awaitingFirstAction = roster?.examStatus === "not_started" && !roster.joinedAt && roster.checkInState === "missing";
+  const { data, loading, error, refresh } = useParticipantDashboard(contest.id, awaitingFirstAction ? null : studentId, running ? { refreshIntervalMs: LIVE_REFRESH_MS } : undefined);
   const [answerFilter, setAnswerFilter] = useState<AnswerFilter>("all");
   const [current, setCurrent] = useState<string | null>(null);
   const [actionOpen, setActionOpen] = useState(false);
@@ -51,7 +55,6 @@ export default function StudentDrawer({ classroomId, contest, studentId, order, 
     await Promise.all([refreshParticipants?.(), refresh?.()]);
   }, [refresh, refreshParticipants]);
   const neighbours = studentNeighbours(order, studentId);
-  const roster = participants.find((participant) => String(participant.userId) === studentId);
   const name = data ? data.participant.displayName || data.participant.username : roster ? roster.displayName || roster.username : studentId;
 
   useEffect(() => {
@@ -84,6 +87,7 @@ export default function StudentDrawer({ classroomId, contest, studentId, order, 
       <ToolbarSegment square aria-label={t("examWorkspace.students.close")} onClick={onClose}>
         <Close size={16} aria-hidden="true" />
       </ToolbarSegment>
+      {contest.attendanceCheckEnabled && roster && <ConfirmAttendance key={studentId} contestId={contest.id} student={roster} />}
       <ToolbarSpacer />
       <ToolbarSegment square aria-label={t("examWorkspace.students.previous")}
         disabled={!neighbours.previous} onClick={() => neighbours.previous && onSelect(neighbours.previous)}>

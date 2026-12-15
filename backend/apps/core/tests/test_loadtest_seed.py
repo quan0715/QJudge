@@ -15,7 +15,12 @@ def test_loadtest_students_can_start_both_contests_after_seeding_and_reseeding(m
     outsider = get_user_model().objects.create_user(username="lt_unrelated")
     call_command("seed_loadtest_data")
     classroom = Classroom.objects.get(owner__username=seed.TEACHER_USERNAME)
-    students = list(classroom.members.order_by("username"))
+    assert classroom.memberships.get(role="teacher").user.username == seed.TEACHER_USERNAME
+    assert classroom.memberships.count() == 3
+    students = [
+        membership.user
+        for membership in classroom.memberships.filter(role="student").select_related("user").order_by("user__username")
+    ]
     assert [user.username for user in students] == ["lt_001", "lt_002"]
 
     paper = Contest.objects.get(name=seed.CONTEST_NAME)
@@ -34,6 +39,8 @@ def test_loadtest_students_can_start_both_contests_after_seeding_and_reseeding(m
     outsider_attempt = ContestParticipant.objects.create(contest=paper, user=outsider, exam_status=ExamStatus.SUBMITTED)
 
     call_command("seed_loadtest_data")
+    assert classroom.memberships.get(role="teacher").user.username == seed.TEACHER_USERNAME
+    assert classroom.memberships.count() == 3
     reset = ContestParticipant.objects.get(pk=old_attempt.pk)
     assert reset.exam_status == ExamStatus.NOT_STARTED
     assert reset.integrity_attempt_id != old_attempt.integrity_attempt_id

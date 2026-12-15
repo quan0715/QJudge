@@ -1,6 +1,6 @@
 # Carbon Policy (QJudge)
 
-Applies to screens that still use Carbon React, and to a Carbon component used inside a kit screen. Edu screens built on `shared/ui/kit` follow `kit-policy.md`; Carbon is being removed screen by screen, so don't add Carbon where a kit component exists.
+Applies to screens that still use Carbon React, and to a Carbon component used inside a kit screen. Edu screens built on `shared/ui/kit` follow `kit-policy.md`; Carbon is being removed screen by screen, so don't add Carbon where a kit or installed `@popcornt/ui` component or icon fits. Keep migrated controls on the shared API.
 
 ## Version evidence
 

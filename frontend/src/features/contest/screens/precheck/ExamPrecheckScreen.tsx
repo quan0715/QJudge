@@ -82,7 +82,7 @@ const ExamPrecheckScreen: React.FC<ExamPrecheckScreenProps> = ({ preview = false
   const { t } = useTranslation(["contest", "common"]);
   const navigate = useNavigate();
   const { classroomId } = useParams<{ classroomId?: string }>();
-  const { contestId, contest, loading, error, startSession } =
+  const { contestId, contest, loading, error, startSession, refreshContest } =
     useExamSessionFlow();
   const effectiveClassroomId = classroomId || contest?.boundClassroomId || undefined;
   const { config: anticheatConfig, refresh: refreshAnticheatConfig } = useContestAnticheatConfig(contestId);
@@ -117,6 +117,7 @@ const ExamPrecheckScreen: React.FC<ExamPrecheckScreenProps> = ({ preview = false
     );
   }, [contest, contestId, effectiveClassroomId, preview]);
 
+  const canScan = !contest?.attendanceProctorOnly && !!contest?.attendanceStatus?.canCheckIn;
   const handleBackToDashboard = useCallback(() => {
     if (!contestId) return;
     if (!effectiveClassroomId) {
@@ -127,8 +128,9 @@ const ExamPrecheckScreen: React.FC<ExamPrecheckScreenProps> = ({ preview = false
       navigate(`${getClassroomContestAdminPath(effectiveClassroomId, contestId)}/publish`);
       return;
     }
-    navigate(getClassroomContestDashboardPath(effectiveClassroomId, contestId));
-  }, [contestId, effectiveClassroomId, navigate, preview]);
+    const home = getClassroomContestDashboardPath(effectiveClassroomId, contestId);
+    navigate(canScan ? home + "/attendance/scan?purpose=check_in" : home);
+  }, [canScan, contestId, effectiveClassroomId, navigate, preview]);
 
   const [currentStep, setCurrentStep] = useState(0);
   const panel = useRef<HTMLElement>(null);
@@ -348,6 +350,13 @@ const ExamPrecheckScreen: React.FC<ExamPrecheckScreenProps> = ({ preview = false
   }, [contest, preview, t]);
 
   const needsAttendance = checks.some(item => item.id === "attendance" && item.status === "fail");
+  useEffect(() => {
+    if (!needsAttendance || preview) return;
+    const timer = window.setInterval(() => {
+      if (!document.hidden) void refreshContest();
+    }, 3000);
+    return () => window.clearInterval(timer);
+  }, [needsAttendance, preview, refreshContest]);
   const step1AllPass = checks.every((c) => c.status === "pass");
 
   useEffect(() => {
@@ -771,7 +780,7 @@ const ExamPrecheckScreen: React.FC<ExamPrecheckScreenProps> = ({ preview = false
                   }
                 >
                   {needsAttendance
-                    ? t("precheck.checkIn")
+                    ? t(canScan ? "studentDashboard.attendance.checkIn" : "precheck.overviewLink")
                     : t("precheck.eligibility.nextStep")}
                 </Button>
               )}

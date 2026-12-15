@@ -5,7 +5,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import AttendanceProjectionScreen from "./AttendanceProjectionScreen";
 
 const fixture = vi.hoisted(() => ({
-  contest: { startTime: "2099-01-02T00:00:00Z", endTime: "2099-01-02T02:00:00Z", name: "實體期末考", seatingEnabled: true, attendanceCheckEnabled: true },
+  contest: { startTime: "2099-01-02T00:00:00Z", endTime: "2099-01-02T02:00:00Z", name: "實體期末考", rules: "請出示學生證", seatingEnabled: true, attendanceCheckEnabled: true },
   seatProjection: vi.fn(async () => ({
     grid: [["林同學", null, "許同學"], ["", null, ""]],
     version: 1,
@@ -42,17 +42,34 @@ function openProjection(query = "") {
   </QueryClientProvider>);
 }
 
+it("keeps the title and timer visible without projecting rules when toggling QR", async () => {
+  openProjection();
+  expect(screen.queryByText("請出示學生證")).not.toBeInTheDocument();
+  expect(fixture.seatProjection).not.toHaveBeenCalled();
+  expect(screen.queryByText("789123")).toBeNull();
+  const qr = screen.getByRole("button", { name: "QR Code", pressed: false });
+  fireEvent.click(qr);
+  expect(await screen.findByText("789123")).toBeVisible();
+  expect(qr).toHaveAttribute("aria-pressed", "true");
+  expect(screen.getByText("實體期末考")).toBeVisible();
+  expect(screen.getByText("距離開始")).toBeVisible();
+  expect(screen.queryByText("請出示學生證")).not.toBeInTheDocument();
+  fireEvent.click(qr);
+  expect(screen.queryByText("789123")).toBeNull();
+  expect(screen.queryByText("請出示學生證")).not.toBeInTheDocument();
+});
+
 it("keeps codes separate from the seating chart and stops without opening management", async () => {
   openProjection("?view=seating");
+  fireEvent.click(screen.getByRole("button", { name: "seating.projection" }));
   expect(screen.queryByText("789123")).toBeNull();
   expect(await screen.findByText("林同學")).toBeVisible();
   expect(screen.getByText("1-3")).toBeVisible();
   expect(screen.queryByText("1-2")).not.toBeInTheDocument();
   expect(screen.getByRole("heading", { name: "實體期末考" })).toBeVisible();
-  fireEvent.click(screen.getByRole("tab", { name: "QR Code" }));
+  fireEvent.click(screen.getByRole("button", { name: "QR Code" }));
   expect(await screen.findByText("789123")).toBeVisible();
-  fireEvent.click(screen.getByRole("button", { name: "projection.toCheckOut" }));
-  expect(screen.getByRole("heading", { name: "簽退" })).toBeVisible();
+  expect(screen.getByRole("heading", { name: "簽到／簽退" })).toBeVisible();
   expect(screen.queryByText("林同學")).toBeNull();
   expect(screen.queryByRole("link")).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "projection.stop" }));
@@ -72,37 +89,38 @@ it("can project just the title and clock", () => {
   expect(screen.getByText("Powered by")).toBeVisible();
   expect(screen.getByRole("img", { name: "QJudge @Edu" })).toBeVisible();
   expect(screen.queryByRole("tablist")).toBeNull();
-  expect(screen.queryByRole("tab", { name: "QR Code" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "QR Code" })).toBeNull();
   expect(fixture.seatProjection).not.toHaveBeenCalled();
 });
 
 it("shows the seating projection even if the exam does not require QR attendance", async () => {
   fixture.contest.attendanceCheckEnabled = false;
   openProjection();
+  fireEvent.click(screen.getByRole("button", { name: "seating.projection" }));
   expect(await screen.findByText("林同學")).toBeVisible();
-  expect(screen.queryByRole("tab", { name: "QR Code" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "QR Code" })).not.toBeInTheDocument();
 });
 
 it("does not load the seating chart if it is turned off, even via the direct seating link", async () => {
   fixture.contest.seatingEnabled = false;
   openProjection("?view=seating");
-  fireEvent.click(screen.getByRole("tab", { name: "QR Code" }));
+  fireEvent.click(screen.getByRole("button", { name: "QR Code" }));
   expect(await screen.findByText("789123")).toBeVisible();
   expect(fixture.seatProjection).not.toHaveBeenCalled();
-  expect(screen.queryByRole("tab", { name: "seating.projection" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "seating.projection" })).not.toBeInTheDocument();
 });
 
 it("opens directly to the clock during the exam, even with an old chart link", async () => {
   fixture.contest.startTime = "2020-01-01T00:00:00Z";
   openProjection("?view=seating");
   expect(screen.getByText("距離截止")).toBeVisible();
-  const exam = screen.getByRole("tab", { name: "projection.exam", selected: true });
+  const seats = screen.getByRole("button", { name: "seating.projection", pressed: false });
   expect(screen.queryByText("789123")).toBeNull();
   expect(fixture.seatProjection).not.toHaveBeenCalled();
-  fireEvent.keyDown(exam, { key: "ArrowRight" });
+  fireEvent.click(seats);
   expect(await screen.findByText("林同學")).toBeVisible();
   expect(screen.getByText("距離截止")).toBeVisible();
-  fireEvent.click(exam);
+  fireEvent.click(seats);
   expect(screen.queryByText("林同學")).toBeNull();
   expect(screen.getByRole("img", { name: "QJudge @Edu" })).toBeVisible();
 });
@@ -112,33 +130,35 @@ it("restores the paused seating page after switching to the clock and back", asy
   const plan = { version: 1, grid: Array.from({ length: 6 }, (_, i) => [String(i + 1) + "號"]) };
   fixture.seatProjection.mockResolvedValueOnce(plan).mockResolvedValueOnce(plan);
   openProjection();
+  fireEvent.click(screen.getByRole("button", { name: "seating.projection" }));
   expect(await screen.findByText("1號")).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "projection.pause" }));
   fireEvent.click(screen.getByRole("button", { name: "projection.next" }));
   expect(screen.getByText("4號")).toBeVisible();
-  fireEvent.click(screen.getByRole("tab", { name: "projection.exam" }));
+  fireEvent.click(screen.getByRole("button", { name: "seating.projection" }));
   expect(screen.queryByText("4號")).toBeNull();
-  fireEvent.click(screen.getByRole("tab", { name: "seating.projection" }));
+  fireEvent.click(screen.getByRole("button", { name: "seating.projection" }));
   expect(await screen.findByText("4號")).toBeVisible();
   expect(screen.getByRole("button", { name: "projection.play" })).toBeVisible();
 });
 
-it.each([true, false])("clears pre-exam content on the opening tick (QR %s)", async (qr) => {
+it.each([true, false])("preserves explicitly selected QR on the opening tick (QR %s)", async (qr) => {
   vi.useFakeTimers();
   vi.setSystemTime(new Date("2099-01-01T23:59:59Z"));
   openProjection();
+  fireEvent.click(screen.getByRole("button", { name: "seating.projection" }));
   await act(async () => { await vi.advanceTimersByTimeAsync(20); });
   expect(screen.getByText("林同學")).toBeVisible();
   if (qr) {
-    fireEvent.click(screen.getByRole("tab", { name: "QR Code" }));
+    fireEvent.click(screen.getByRole("button", { name: "QR Code" }));
     await act(async () => { await vi.advanceTimersByTimeAsync(20); });
     expect(screen.getByText("789123")).toBeVisible();
   }
   await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
   expect(screen.queryByText("林同學")).toBeNull();
-  expect(screen.queryByText("789123")).toBeNull();
-  expect(screen.getByText("距離截止")).toBeVisible();
-  fireEvent.click(screen.getByRole("tab", { name: "seating.projection" }));
+  if (qr) expect(screen.getByText("789123")).toBeVisible();
+  else expect(screen.getByText("距離截止")).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "seating.projection" }));
   await act(async () => { await vi.advanceTimersByTimeAsync(20); });
   expect(screen.getByText("林同學")).toBeVisible();
   expect(screen.queryByText("789123")).toBeNull();
@@ -147,6 +167,7 @@ it.each([true, false])("clears pre-exam content on the opening tick (QR %s)", as
 it("retains the last page during a transient error but clears names on revocation", async () => {
   vi.useFakeTimers();
   openProjection();
+  fireEvent.click(screen.getByRole("button", { name: "seating.projection" }));
   await act(async () => { await vi.advanceTimersByTimeAsync(20); });
   fixture.seatProjection.mockRejectedValueOnce({ status: 503 });
   await act(async () => { await vi.advanceTimersByTimeAsync(15020); });

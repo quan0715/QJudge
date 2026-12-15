@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useState } from "react";
 import { Close, Search as SearchIcon, UserMultiple } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import type { ClassroomDetail } from "@/core/entities/classroom.entity";
@@ -19,37 +19,16 @@ export const MembersPanel: React.FC<MembersPanelProps> = ({
   const { t: tc } = useTranslation("common");
   const [keyword, setKeyword] = useState("");
 
-  const managers: MemberCardData[] = useMemo(() => {
-    const owner: MemberCardData = { key: "owner", username: classroom.ownerUsername, role: "owner" };
-    const taCards: MemberCardData[] = classroom.members
-      .filter((m) => m.role === "ta")
-      .map((m) => ({ key: `ta-${m.userId}`, username: m.username, email: m.email, avatarUrl: m.avatarUrl, role: "manager" as const }));
-    return [owner, ...taCards];
-  }, [classroom.ownerUsername, classroom.members]);
-
-  const members: MemberCardData[] = useMemo(
-    () =>
-      classroom.members
-        .filter((m) => m.role === "student" && m.username !== classroom.ownerUsername)
-        .map((m) => ({ key: `student-${m.userId}`, username: m.username, email: m.email, avatarUrl: m.avatarUrl, role: "member" as const })),
-    [classroom.members, classroom.ownerUsername],
-  );
-
-  const filterList = useCallback(
-    (list: MemberCardData[]) => {
-      const q = keyword.trim().toLowerCase();
-      if (!q) return list;
-      return list.filter(
-        (m) => m.username.toLowerCase().includes(q) || (m.email ?? "").toLowerCase().includes(q),
-      );
-    },
-    [keyword],
-  );
-
-  const groups = [
-    { key: "manager", label: t("memberGroupTeacher", "教師"), members: filterList(managers) },
-    { key: "member", label: t("memberGroupStudent", "學生"), members: filterList(members) },
-  ];
+  const query = keyword.trim().toLowerCase();
+  const groups = (["teacher", "ta", "student"] as const).map((role) => ({
+    key: role,
+    label: tc(`role.${role}`),
+    members: classroom.members
+      .filter((m) => m.role === role && (
+        m.username.toLowerCase().includes(query) || (m.email ?? "").toLowerCase().includes(query)
+      ))
+      .map((m): MemberCardData => ({ ...m, key: String(m.userId) })),
+  }));
 
   const totalVisible = groups.reduce((sum, g) => sum + g.members.length, 0);
 

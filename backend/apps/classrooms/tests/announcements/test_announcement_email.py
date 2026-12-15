@@ -58,10 +58,9 @@ def test_create_delivers_content_and_link_only_after_commit(settings, title, pub
 
 
 @pytest.mark.django_db
-@pytest.mark.parametrize('publisher_is_member', [False, True])
 @pytest.mark.parametrize('email_mode,expected_count', [('external', 3), ('disabled', 0)])
 def test_api_notifies_current_members_and_publisher_once(
-    settings, django_capture_on_commit_callbacks, email_mode, expected_count, publisher_is_member,
+    settings, django_capture_on_commit_callbacks, email_mode, expected_count,
 ):
     settings.EMAIL_MODE = email_mode
     owner = User.objects.create_user(username='owner', email='owner@example.com')
@@ -74,9 +73,6 @@ def test_api_notifies_current_members_and_publisher_once(
     ]:
         user = User.objects.create_user(username=name, email=email, is_active=active)
         ClassroomMember.objects.create(classroom=classroom, user=user, role=role)
-    # The publisher receives exactly one copy, with or without a membership.
-    if publisher_is_member:
-        ClassroomMember.objects.create(classroom=classroom, user=owner, role='ta')
     User.objects.create_user(username='outsider', email='outsider@example.com')
     client = APIClient()
     client.force_authenticate(owner)

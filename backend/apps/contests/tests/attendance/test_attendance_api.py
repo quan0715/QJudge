@@ -64,11 +64,11 @@ def test_teacher_can_get_qr_token() -> None:
 
     assert response.status_code == 200
     assert response.data["purpose"] == "check_in"
-    assert response.data["qr_value"].startswith("qj-att:v1:check_in:")
+    assert response.data["qr_value"].startswith("qj-att:v2:")
     assert len(response.data["manual_code"]) == 6
     assert response.data["manual_code"].isdigit()
-    assert response.data["refresh_after_seconds"] == 60
-    assert response.data["expires_in_seconds"] == 60
+    assert response.data["refresh_after_seconds"] == 300
+    assert response.data["expires_in_seconds"] == 300
 
 
 @pytest.mark.django_db
@@ -79,7 +79,10 @@ def test_qr_token_endpoint_reuses_active_credential() -> None:
     api_client.force_authenticate(user=teacher)
 
     first = api_client.get(f"/api/v1/contests/{contest.id}/attendance/qr-token/?purpose=check_in")
-    second = api_client.get(f"/api/v1/contests/{contest.id}/attendance/qr-token/?purpose=check_in")
+    other = make_user("other_invigilator", role="teacher")
+    enrol_candidates(contest, other, role="ta")
+    api_client.force_authenticate(user=other)
+    second = api_client.get(f"/api/v1/contests/{contest.id}/attendance/qr-token/?purpose=check_out")
 
     assert first.status_code == 200
     assert second.status_code == 200
@@ -168,7 +171,7 @@ def test_student_self_scan_manual_code_creates_event() -> None:
 
 
 @pytest.mark.django_db
-def test_student_self_scan_rejects_wrong_manual_code_purpose() -> None:
+def test_student_self_scan_accepts_common_manual_code() -> None:
     api_client = APIClient()
     teacher = make_user("attendance_wrong_manual_code_teacher", role="teacher")
     student = make_user("attendance_wrong_manual_code_student")
@@ -190,8 +193,8 @@ def test_student_self_scan_rejects_wrong_manual_code_purpose() -> None:
         format="json",
     )
 
-    assert response.status_code == 400
-    assert response.data["code"] == "invalid_attendance_manual_code"
+    assert response.status_code == 201
+    assert response.data["purpose"] == "check_in"
 
 
 @pytest.mark.django_db
@@ -798,8 +801,10 @@ def test_teacher_assisted_check_in_uses_unified_event_endpoint() -> None:
     assert event.event_type == "attendance_check_in"
     assert event.metadata["attendance_mode"] == "teacher_assisted"
     assert event.metadata["assisted_by_user_id"] == teacher.id
-    assert response.data["attendance_status"]["checkInStatus"] == "event_created"
-    assert event.metadata["photo_required"] is True
+    assert response.data["attendance_status"]["checkInStatus"] == "teacher_assisted"
+    assert event.metadata["photo_required"] is False
+    assert response.data["attendance_status"]["canStartExam"]
+    assert api_client.get(f"/api/v1/contests/{contest.id}/participants/").data[0]["check_in_state"] == "confirmed"
 
 
 @pytest.mark.django_db
@@ -1026,3 +1031,50 @@ def test_attendance_evidence_rejects_non_attendance_event() -> None:
     # Should fail: event is not an attendance type, so TA bypass does not apply.
     # The normal path rejects because event.user != request.user.
     assert response.status_code == 400
+
+
+@pytest.mark.django_db
+def test_validated_scan_survives_rotation_and_is_bound_to_student_and_action():
+    from django.core.cache import cache
+    from apps.contests.services.attendance import _token_cache_key
+
+    teacher = make_user("rotation_teacher", role="teacher")
+    student, other = make_user("rotation_student"), make_user("rotation_other")
+    contest = make_contest(owner=teacher)
+    enrol_candidates(contest, student, other)
+    root = f"/api/v1/contests/{contest.id}/attendance/"
+    api = APIClient()
+    api.force_authenticate(user=student)
+    raw = create_attendance_credential(contest, "check_in")["token"]
+    scan = api.post(root + "validate/", {"purpose": "check_in", "token": raw}, format="json")
+    assert scan.status_code == 200
+    cache.delete(_token_cache_key(raw))
+    data = {"mode": "student_self_scan", "purpose": "check_in", "token": scan.data["scan_token"]}
+    api.force_authenticate(user=other)
+    assert api.post(root + "events/", data, format="json").status_code == 400
+    api.force_authenticate(user=student)
+    assert api.post(root + "events/", {**data, "purpose": "check_out"}, format="json").status_code == 400
+    assert api.post(root + "events/", data, format="json").status_code == 201
+
+
+@pytest.mark.django_db
+def test_proctor_only_blocks_self_service_and_premature_departure():
+    teacher = make_user("only_teacher", role="teacher")
+    student = make_user("only_student")
+    contest = make_contest(owner=teacher, attendance_proctor_only=True)
+    enrol_candidates(contest, student)
+    api = APIClient()
+    root = f"/api/v1/contests/{contest.id}/attendance/"
+    api.force_authenticate(user=student)
+    raw = create_attendance_credential(contest, "check_in")["token"]
+    assert api.post(root + "validate/", {"purpose": "check_in", "token": raw}, format="json").status_code == 400
+    payload = {"mode": "teacher_assisted", "purpose": "check_in", "user_id": student.pk, "reason": "In person"}
+    assert api.post(root + "events/", payload, format="json").status_code == 403
+    api.force_authenticate(user=teacher)
+    assert api.post(root + "events/", payload, format="json").status_code == 201
+    assert api.post(root + "events/", payload, format="json").status_code == 409
+    payload["purpose"] = "check_out"
+    assert api.post(root + "events/", payload, format="json").status_code == 409
+    contest.registrations.filter(user=student).update(exam_status=ExamStatus.SUBMITTED)
+    assert api.post(root + "events/", payload, format="json").status_code == 201
+    assert api.get(f"/api/v1/contests/{contest.id}/participants/").data[0]["check_out_state"] == "confirmed"

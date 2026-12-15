@@ -139,10 +139,10 @@ describe("getSecondaryCta", () => {
     ).toEqual({ label: "手動輸入代碼", action: "manual" });
   });
 
-  it("scan step + camera unavailable offers manual entry", () => {
+  it("camera unavailable cannot complete the mandatory photo", () => {
     expect(
       getSecondaryCta(input({ step: "scan", cameraState: "unavailable" })),
-    ).toEqual({ label: "手動輸入代碼", action: "manual" });
+    ).toBeNull();
   });
 
   it("scan step + scan validating hides secondary action", () => {

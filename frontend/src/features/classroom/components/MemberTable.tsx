@@ -6,7 +6,7 @@ export interface MemberCardData {
   username: string;
   email?: string;
   avatarUrl?: string;
-  role: "owner" | "manager" | "member";
+  role: "teacher" | "ta" | "student";
 }
 
 interface MemberGridProps {

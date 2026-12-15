@@ -91,15 +91,26 @@ export function OverviewInfo({
     ]);
   }
   if (contest.attendanceCheckEnabled) {
-    const checkedIn = ["photo_confirmed", "teacher_assisted", "event_created"].includes(
+    const pending = contest.attendanceStatus?.checkInStatus === "event_created";
+    const checkedIn = ["photo_confirmed", "teacher_assisted"].includes(
       contest.attendanceStatus?.checkInStatus ?? "",
     );
     facts.push([
       t("studentWorkspace.overview.info.checkIn", "簽到"),
       checkedIn
         ? <StatusIndicator tone="success">{t("studentWorkspace.overview.info.checkedIn", "已簽到")}</StatusIndicator>
-        : <StatusIndicator tone="warning">{t("studentWorkspace.overview.info.notCheckedIn", "尚未簽到")}</StatusIndicator>,
+        : <StatusIndicator tone="warning">{pending ? t("rollCall.pending") : t("studentWorkspace.overview.info.notCheckedIn", "尚未簽到")}</StatusIndicator>,
     ]);
+    if (contest.examStatus === "submitted") {
+      const out = contest.attendanceStatus?.checkOutStatus;
+      const done = out === "teacher_assisted" || out === "photo_confirmed";
+      facts.push([
+        t("studentWorkspace.overview.receipt.checkOut", "簽退"),
+        <StatusIndicator tone={done ? "success" : "warning"}>
+          {t(done ? "rollCall.out" : out === "event_created" ? "rollCall.pending" : "rollCall.notOut")}
+        </StatusIndicator>,
+      ]);
+    }
   }
   const name = user ? user.profile?.display_name || user.username : "";
   const rehearsal = useExamRehearsal();

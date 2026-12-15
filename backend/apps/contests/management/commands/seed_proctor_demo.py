@@ -81,8 +81,8 @@ class Command(BaseCommand):
 
     def _classroom(self, source_classroom, students):
         """The source classroom's teachers, and only the fake students, so no real student shows up in the demo."""
-        classroom = Classroom.objects.create(name=f"{PREFIX}示範班", owner=source_classroom.owner, icon=source_classroom.icon)
-        staff = ClassroomMember.objects.filter(classroom=source_classroom).exclude(role="student")
+        classroom = Classroom.objects.create(name=f"{PREFIX}示範班", owner=source_classroom.memberships.filter(role="teacher").first().user, icon=source_classroom.icon)
+        staff = ClassroomMember.objects.filter(classroom=source_classroom).exclude(role="student").exclude(user_id=classroom.owner_id)
         ClassroomMember.objects.bulk_create(
             [ClassroomMember(classroom=classroom, user_id=member.user_id, role=member.role) for member in staff]
             + [ClassroomMember(classroom=classroom, user=user, role="student") for user in students]

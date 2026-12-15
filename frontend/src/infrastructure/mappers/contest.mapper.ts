@@ -69,6 +69,7 @@ export function mapContestDto(dto: ContestDto): Contest {
     status: dto.status || "draft",
     seatingEnabled: !!dto.seating_enabled,
     attendanceCheckEnabled: !!dto.attendance_check_enabled,
+    attendanceProctorOnly: !!dto.attendance_proctor_only,
     attendancePhotoPolicy: dto.attendance_photo_policy || "room",
 
     hasJoined: !!dto.has_joined,
@@ -360,6 +361,7 @@ export function mapContestUpdateRequestToDto(
     status: request.status,
     seating_enabled: request.seatingEnabled,
     attendance_check_enabled: request.attendanceCheckEnabled,
+    attendance_proctor_only: request.attendanceProctorOnly,
     attendance_photo_policy: request.attendancePhotoPolicy,
     cheat_detection_enabled: request.cheatDetectionEnabled,
     webcam_required: request.webcamRequired,

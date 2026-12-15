@@ -37,12 +37,9 @@ import { type FrameHintStatus } from "./lib/frameHint";
 import { type AttendanceTranslate } from "./lib/photoRequirements";
 
 type AttendanceCredential = {
-  mode?: "student_self_scan" | "teacher_assisted";
   purpose: AttendancePurpose;
   token?: string;
   manualCode?: string;
-  userId?: string | number;
-  reason?: string;
 };
 
 function captureFrameToBlob(video: HTMLVideoElement): Promise<Blob> {
@@ -91,10 +88,6 @@ export default function StudentAttendanceScanScreen() {
   const [searchParams] = useSearchParams();
   const requestedPurpose = parseExpectedPurpose(searchParams.get("purpose"));
   const rehearsal = useExamRehearsal();
-  const assistedMode = !rehearsal && searchParams.get("mode") === "teacher_assisted";
-  const assistedUserId = searchParams.get("userId");
-  const assistedReason = searchParams.get("reason") || "TA assisted identity verification";
-  const returnTo = searchParams.get("returnTo");
   const tr = useCallback<AttendanceTranslate>(
     (key, defaultValue, values) => {
       const translated = values
@@ -147,7 +140,9 @@ export default function StudentAttendanceScanScreen() {
   const cameraActive =
     (activeStep === "scan" && !isValidating) || activeStep === "photo";
 
+  const [retry, setRetry] = useState(0);
   const camera = useCameraStream({
+    retry,
     active: cameraActive,
     facingMode: cameraFacingMode,
     messages: {
@@ -155,7 +150,7 @@ export default function StudentAttendanceScanScreen() {
         "attendance.errors.cameraUnsupported",
         "此瀏覽器不支援相機存取，請改由教師協助簽到。",
       ),
-      unavailable: t("attendance.errors.cameraUnavailable", "相機無法使用"),
+      unavailable: t("rollCall.camera"),
     },
   });
   const { videoRef, setVideoElement, streamRef, cameraState, cameraError } = camera;
@@ -163,7 +158,7 @@ export default function StudentAttendanceScanScreen() {
   const handleQrDetected = useCallback(
     (raw: string) => {
       const parsed = raw ? parseAttendanceQrValue(raw) : null;
-      if (!parsed) return;
+      if (!parsed) return false;
       const freezeFrame = () => {
         const video = videoRef.current;
         if (!video) return;
@@ -176,27 +171,18 @@ export default function StudentAttendanceScanScreen() {
         }).catch(() => undefined);
       };
 
-      if (expectedPurpose && parsed.purpose !== expectedPurpose) {
-        haptics("error");
-        setError(
-          tr("attendance.errors.wrongPurposeQr", "這是{{actual}} QR Code，請掃描{{expected}} QR Code。", {
-            actual: getPurposeLabel(tr, parsed.purpose),
-            expected: getPurposeLabel(tr, expectedPurpose),
-          }),
-        );
-        freezeFrame();
-        return;
-      }
+      const purpose = expectedPurpose ?? parsed.purpose;
+      if (!purpose) return false;
       haptics("scan-success");
-      setExpectedPurpose((prev) => prev || parsed.purpose);
-      setPendingScan(parsed);
+      setExpectedPurpose(purpose);
+      setPendingScan({ purpose, token: parsed.token });
       setIsValidating(true);
       setScannedAt(Date.now());
       setError(null);
       freezeFrame();
       camera.stopStream();
     },
-    [camera, expectedPurpose, haptics, tr, videoRef]
+    [camera, expectedPurpose, haptics, videoRef]
   );
 
   useQrScanner({
@@ -217,7 +203,11 @@ export default function StudentAttendanceScanScreen() {
       if (cancelled || !contest) return;
       setPhotoPolicy(contest.attendancePhotoPolicy || "room");
       setContestTitle(contest.name || "");
-      if (!requestedPurpose) {
+      if (!rehearsal && (contest.attendanceProctorOnly || (contest.attendanceStatus && !contest.attendanceStatus.canCheckIn && !contest.attendanceStatus.canCheckOut))) {
+        navigate(`/classrooms/${classroomId}/contest/${contestId}`, { replace: true });
+        return;
+      }
+      if (!rehearsal || !requestedPurpose) {
         if (contest.attendanceStatus?.canCheckOut) setExpectedPurpose("check_out");
         else if (contest.attendanceStatus?.canCheckIn) setExpectedPurpose("check_in");
       }
@@ -227,19 +217,7 @@ export default function StudentAttendanceScanScreen() {
     return () => {
       cancelled = true;
     };
-  }, [contestId, requestedPurpose]);
-
-  useEffect(() => {
-    if (!assistedMode || !requestedPurpose || !assistedUserId || scan) return;
-    setExpectedPurpose(requestedPurpose);
-    setScan({
-      mode: "teacher_assisted",
-      purpose: requestedPurpose,
-      userId: assistedUserId,
-      reason: assistedReason,
-    });
-    setScannedAt(Date.now());
-  }, [assistedMode, assistedReason, assistedUserId, requestedPurpose, scan]);
+  }, [classroomId, contestId, navigate, rehearsal, requestedPurpose]);
 
   useEffect(() => {
     if (!isValidating || !pendingScan) return undefined;
@@ -249,13 +227,13 @@ export default function StudentAttendanceScanScreen() {
     let cancelled = false;
     (async () => {
       try {
-        if (!rehearsal) await validateAttendanceCredential(contestId, {
+        const verified = rehearsal ? null : await validateAttendanceCredential(contestId, {
           purpose: credential.purpose,
           token: credential.token,
           manualCode: credential.manualCode,
         });
         if (cancelled) return;
-        setScan(credential);
+        setScan(verified?.scan_token ? { purpose: verified.purpose, token: verified.scan_token } : credential);
         setPendingScan(null);
         setIsValidating(false);
       } catch (err) {
@@ -278,6 +256,16 @@ export default function StudentAttendanceScanScreen() {
     contestId,
     tr,
     haptics,
+    onExpired: () => {
+      // Keep the captured blobs. Verifying the new code leads straight back to confirmation.
+      setScan(null);
+      setManualCode("");
+      setFrozenScanUrl(previous => {
+        if (previous) URL.revokeObjectURL(previous);
+        return "";
+      });
+      setError(null);
+    },
     onSuccess: useCallback(() => {
       camera.stopStream();
       streamRef.current = null;
@@ -362,7 +350,7 @@ export default function StudentAttendanceScanScreen() {
 
   const activePurpose = scan?.purpose || pendingScan?.purpose || expectedPurpose;
   const purposeLabel = getPurposeLabel(tr, activePurpose);
-  const returnPath = rehearsal ? rehearsal.home + (requestedPurpose === "check_out" ? "/submitted" : "") : returnTo || `/classrooms/${classroomId}/contest/${contestId}`;
+  const returnPath = rehearsal ? rehearsal.home + (requestedPurpose === "check_out" ? "/submitted" : "") : `/classrooms/${classroomId}/contest/${contestId}`;
   const displayStep = submit.isDone ? "done" : activeStep;
 
   const scanDisplayError =
@@ -419,6 +407,7 @@ export default function StudentAttendanceScanScreen() {
   const handlePrimary = useCallback(() => {
     switch (displayStep) {
       case "scan":
+        if (cameraState === "unavailable") setRetry(value => value + 1);
         if (cameraState === "unavailable" || error) {
           setError(null);
           setFrozenScanUrl((prev) => {
@@ -445,6 +434,7 @@ export default function StudentAttendanceScanScreen() {
     }
   }, [
     cameraState,
+    setRetry,
     displayStep,
     error,
     handleAcceptPhoto,

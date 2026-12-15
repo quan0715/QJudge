@@ -138,9 +138,6 @@ export function getSecondaryCta(
   if (step === "scan" && cameraState === "ready" && scanState !== "validating") {
     return { label: tr("attendance.cta.manualCode", "手動輸入代碼"), action: "manual" };
   }
-  if (step === "scan" && cameraState === "unavailable") {
-    return { label: tr("attendance.cta.manualCode", "手動輸入代碼"), action: "manual" };
-  }
   if (step === "manual") {
     return cameraState === "unavailable"
       ? null
