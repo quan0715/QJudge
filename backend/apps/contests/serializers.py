@@ -44,7 +44,7 @@ class ContestListSerializer(serializers.ModelSerializer):
     Serializer for contest list view.
     Returns minimal information for listing contests.
     """
-    owner_username = serializers.CharField(source='owner.username', read_only=True)
+    owner_username = serializers.CharField(source='owner.username', read_only=True, default='')
     participant_count = serializers.SerializerMethodField()
     attendance_status = serializers.SerializerMethodField()
     
@@ -84,7 +84,7 @@ class ContestDetailSerializer(serializers.ModelSerializer):
     Serializer for contest detail view.
     Includes role-based permissions and full contest information.
     """
-    owner_username = serializers.CharField(source='owner.username', read_only=True)
+    owner_username = serializers.CharField(source='owner.username', read_only=True, default='')
     current_user_role = serializers.SerializerMethodField()
     permissions = serializers.SerializerMethodField()
     has_joined = serializers.SerializerMethodField()
