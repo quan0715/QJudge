@@ -16,7 +16,7 @@ import {
   TextInput,
 } from "@/shared/ui/kit";
 import {
-  isClassroomOwnerRole,
+  isClassroomTeacherRole,
   type ClassroomDetail,
   type ClassroomMember,
 } from "@/core/entities/classroom.entity";
@@ -39,7 +39,7 @@ interface ClassroomSettingsMembersPanelProps {
 
 type SortKey = "username" | "email" | "role";
 
-type RoleFilter = "all" | "student" | "ta";
+type RoleFilter = "all" | ClassroomMember["role"];
 
 export const ClassroomSettingsMembersPanel: React.FC<ClassroomSettingsMembersPanelProps> = ({
   classroom,
@@ -53,6 +53,7 @@ export const ClassroomSettingsMembersPanel: React.FC<ClassroomSettingsMembersPan
     () => [
       { value: "student" as const, label: tc("role.student") },
       { value: "ta" as const, label: tc("role.ta") },
+      { value: "teacher" as const, label: tc("role.teacher") },
     ],
     [tc],
   );
@@ -62,8 +63,8 @@ export const ClassroomSettingsMembersPanel: React.FC<ClassroomSettingsMembersPan
   );
 
   const { showToast } = useToast();
-  // TAs manage students; only the owner changes roles or removes TAs.
-  const canManageRoles = isClassroomOwnerRole(classroom.currentUserRole);
+  // TAs manage students; teachers manage the entire roster.
+  const canManageRoles = isClassroomTeacherRole(classroom.currentUserRole);
 
   const [regenerateConfirmOpen, setRegenerateConfirmOpen] = useState(false);
   const [roleFilter, setRoleFilter] = useState<RoleFilter>("all");
@@ -72,12 +73,10 @@ export const ClassroomSettingsMembersPanel: React.FC<ClassroomSettingsMembersPan
 
   // Edit modal state
   const [editingMember, setEditingMember] = useState<ClassroomMember | null>(null);
-  const [editRole, setEditRole] = useState<"student" | "ta">("student");
+  const [editRole, setEditRole] = useState<ClassroomMember["role"]>("student");
 
   // Delete confirm state (triggered from edit modal)
   const [pendingMemberRemoval, setPendingMemberRemoval] = useState<ClassroomMember | null>(null);
-
-  type RowRole = "student" | "ta";
 
   const memberMap = useMemo(() => {
     const map = new Map<number, ClassroomMember>();
@@ -91,10 +90,11 @@ export const ClassroomSettingsMembersPanel: React.FC<ClassroomSettingsMembersPan
       numericId: m.userId,
       username: m.username,
       email: m.email,
-      role: m.role as RowRole,
-    })).filter((row) => row.numericId !== undefined && row.username !== classroom.ownerUsername);
-  }, [classroom.members, classroom.ownerUsername]);
+      role: m.role,
+    })).filter((row) => row.numericId !== undefined);
+  }, [classroom.members]);
 
+  const teacherCount = allRows.filter((row) => row.role === "teacher").length;
   const visibleRows = useMemo(() => {
     const needle = query.trim().toLowerCase();
     const sign = sort.direction === "ascending" ? 1 : -1;
@@ -147,7 +147,7 @@ export const ClassroomSettingsMembersPanel: React.FC<ClassroomSettingsMembersPan
     }
   };
 
-  const handleUpdateMemberRole = async (member: ClassroomMember, role: "student" | "ta") => {
+  const handleUpdateMemberRole = async (member: ClassroomMember, role: ClassroomMember["role"]) => {
     try {
       await updateMemberRole(classroom.id, member.userId, role);
       showToast({ kind: "success", title: t("memberRoleUpdated") });
@@ -164,7 +164,7 @@ export const ClassroomSettingsMembersPanel: React.FC<ClassroomSettingsMembersPan
 
   const openEditModal = (member: ClassroomMember) => {
     setEditingMember(member);
-    setEditRole(member.role as "student" | "ta");
+    setEditRole(member.role);
   };
 
   const handleEditSave = () => {
@@ -183,7 +183,7 @@ export const ClassroomSettingsMembersPanel: React.FC<ClassroomSettingsMembersPan
           <InviteCodeDisplay
             code={classroom.inviteCode}
             enabled={classroom.inviteCodeEnabled}
-            onRegenerate={() => setRegenerateConfirmOpen(true)}
+            onRegenerate={canManageRoles ? () => setRegenerateConfirmOpen(true) : undefined}
           />
         </Section>
       )}
@@ -251,7 +251,7 @@ export const ClassroomSettingsMembersPanel: React.FC<ClassroomSettingsMembersPan
                       <td className={`${styles.secondary} ${styles.emailColumn}`}>{row.email}</td>
                       <td className={styles.secondary}>{tc(`role.${row.role}`)}</td>
                       <td className={styles.actionsColumn}>
-                        {(canManageRoles || row.role !== "ta") && (
+                        {(row.role === "student" || (canManageRoles && (row.role !== "teacher" || teacherCount > 1))) && (
                           <Button
                             kind="ghost"
                             size="sm"
@@ -312,7 +312,7 @@ export const ClassroomSettingsMembersPanel: React.FC<ClassroomSettingsMembersPan
         </DialogBody>
         <DialogFooter>
           <DialogCancel onClick={() => setEditingMember(null)}>{tc("button.cancel")}</DialogCancel>
-          <DialogAction onClick={handleEditSave}>{tc("button.save")}</DialogAction>
+          {canManageRoles && <DialogAction onClick={handleEditSave}>{tc("button.save")}</DialogAction>}
         </DialogFooter>
       </Dialog>
 

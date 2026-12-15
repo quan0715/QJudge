@@ -8804,10 +8804,12 @@ components:
       enum:
       - student
       - ta
+      - teacher
       type: string
       description: |-
         * `student` - Student
         * `ta` - TA
+        * `teacher` - Teacher
     AccessTokenObject:
       type: object
       properties:

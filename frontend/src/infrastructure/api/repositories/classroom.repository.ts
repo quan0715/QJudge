@@ -101,9 +101,9 @@ export const regenerateCode = async (id: string): Promise<RegenerateInviteCodeRe
   return data;
 };
 
-export const addMembers = async (id: string, usernames: string[]): Promise<AddClassroomMembersResponse> => {
+export const addMembers = async (id: string, usernames: string[], role: "student" | "ta" | "teacher" = "student"): Promise<AddClassroomMembersResponse> => {
   const { data } = await fetchEnvelope<AddClassroomMembersResponse>(
-    httpClient.post(`/api/v1/classrooms/${id}/members/`, { usernames }),
+    httpClient.post(`/api/v1/classrooms/${id}/members/`, { usernames, role }),
     "Failed to add members"
   );
   return data;

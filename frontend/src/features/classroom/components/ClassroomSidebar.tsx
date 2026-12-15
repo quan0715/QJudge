@@ -1,3 +1,4 @@
+import { isClassroomTeacherRole } from "@/core/entities/classroom.entity";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
@@ -242,7 +243,7 @@ export function ClassroomSidebar({
             )}
           </Link>
         )}
-        {isPrivileged && (
+        {isPrivileged && isClassroomTeacherRole(classroom.currentUserRole) && (
           <Link
             to={root + "/settings"}
             className={styles.toolRow}

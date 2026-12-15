@@ -1,6 +1,6 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { isClassroomOwnerRole, type ClassroomDetail } from "@/core/entities/classroom.entity";
+import { isClassroomTeacherRole, type ClassroomDetail } from "@/core/entities/classroom.entity";
 import { useGeneralSettingsDraft } from "@/shared/hooks/useGeneralSettingsDraft";
 import { useToast } from "@/shared/contexts/ToastContext";
 import { Section, FieldRow, ActionRow } from "@/shared/layout/SettingsPanel";
@@ -25,7 +25,7 @@ export const ClassroomSettingsGeneralPanel: React.FC<ClassroomSettingsGeneralPan
   const { t } = useTranslation("classroom");
   const { t: tc } = useTranslation("common");
   const { showToast } = useToast();
-  const canDeleteClassroom = isClassroomOwnerRole(classroom.currentUserRole);
+  const canDeleteClassroom = isClassroomTeacherRole(classroom.currentUserRole);
 
   const { fields, changeField, icon, chooseIcon } = useGeneralSettingsDraft(
     classroom,
@@ -69,9 +69,6 @@ export const ClassroomSettingsGeneralPanel: React.FC<ClassroomSettingsGeneralPan
       </Section>
 
       <Section title={t("otherInfo")}>
-        <ActionRow label={t("owner")}>
-          <span>{classroom.ownerUsername}</span>
-        </ActionRow>
         <ActionRow label={t("createdAt")}>
           <span>{new Date(classroom.createdAt).toLocaleString()}</span>
         </ActionRow>

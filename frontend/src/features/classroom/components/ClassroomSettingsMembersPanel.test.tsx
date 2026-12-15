@@ -42,7 +42,20 @@ describe("ClassroomSettingsMembersPanel", { timeout: 20_000 }, () => {
     expect(screen.queryAllByText("removeMember").length).toBeGreaterThan(removeLabelsBefore);
   });
 
-  it("lets the classroom owner change roles of every member", () => {
+  it("protects the only teacher and allows editing either teacher after handover", () => {
+    const room = classroomFor("owner");
+    const creator = { userId: 1, username: "teacher", email: "t@example.com", role: "teacher" as const, joinedAt: "" };
+    const panel = (members: ClassroomDetail["members"]) => (
+      <ClassroomSettingsMembersPanel classroom={{ ...room, members }} onRefresh={vi.fn()} onOpenAddMembers={vi.fn()} />
+    );
+    const { rerender } = render(panel([creator]));
+    expect(screen.getByText("teacher")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "button.edit" })).toBeNull();
+    rerender(panel([creator, { ...creator, userId: 4, username: "peer" }]));
+    expect(screen.getAllByRole("button", { name: "button.edit" })).toHaveLength(2);
+  });
+
+  it("lets teachers change student and TA roles", () => {
     renderPanel("owner");
 
     const editButtons = screen.getAllByRole("button", { name: "button.edit" });

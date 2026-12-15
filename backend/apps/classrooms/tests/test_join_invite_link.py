@@ -190,7 +190,7 @@ def test_duplicate_join_is_idempotent(
 
 
 @pytest.mark.django_db
-def test_owner_join_returns_200_without_membership(
+def test_creator_join_keeps_teacher_membership(
     api_client: APIClient,
     classroom_owner: User,
     classroom: Classroom,
@@ -202,8 +202,8 @@ def test_owner_join_returns_200_without_membership(
         format="json",
     )
     assert response.status_code == status.HTTP_200_OK
-    assert not ClassroomMember.objects.filter(
-        classroom=classroom, user=classroom_owner
+    assert ClassroomMember.objects.filter(
+        classroom=classroom, user=classroom_owner, role="teacher"
     ).exists()
 
 

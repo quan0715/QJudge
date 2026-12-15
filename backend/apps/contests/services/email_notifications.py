@@ -55,19 +55,10 @@ def contest_url(contest, *, manager=False):
 
 
 def manager_ids(contest):
-    ids = {contest.owner_id}
-    classroom = get_contest_classroom(contest)
-    if classroom is not None:
-        ids.add(classroom.owner_id)
-        ids.update(classroom.memberships.filter(role='ta').values_list('user_id', flat=True))
-    return ids
-
-
-def ta_ids(contest):
     classroom = get_contest_classroom(contest)
     if classroom is None:
-        return set()
-    return set(classroom.memberships.filter(role='ta').values_list('user_id', flat=True))
+        return {contest.owner_id}
+    return set(classroom.memberships.filter(role__in=('teacher', 'ta')).values_list('user_id', flat=True))
 
 
 def notify_appeal(ticket, actor_id, event='message'):
@@ -112,7 +103,7 @@ def queue_publication_email(contest, event, actor_id=None):
     # existing attempts (including staff attempts), matching the teacher roster.
     # Like a classroom announcement, the TAs and the publisher get the same
     # notice the students do. queue_emails drops a missing actor.
-    recipients = set(roster_user_ids(contest)) | ta_ids(contest) | {actor_id}
+    recipients = set(roster_user_ids(contest)) | manager_ids(contest) | {actor_id}
     subject = exam_subject(contest.name, '已發布' if event == 'contest_published' else '成績已公布')
     queue_emails(recipients, subject, body)
 

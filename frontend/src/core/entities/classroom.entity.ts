@@ -6,8 +6,8 @@ export type ClassroomScopeRole =
   | "manager"
   | "member";
 
-/** Only the classroom owner (or a platform admin) deletes the classroom or changes member roles. */
-export function isClassroomOwnerRole(role: ClassroomScopeRole | null | undefined): boolean {
+/** Only a classroom teacher (or a platform admin) deletes the classroom or changes member roles. */
+export function isClassroomTeacherRole(role: ClassroomScopeRole | null | undefined): boolean {
   return role === "platform_admin" || role === "owner";
 }
 
@@ -29,7 +29,7 @@ export interface ClassroomMember {
   username: string;
   email: string;
   avatarUrl?: string;
-  role: "student" | "ta";
+  role: "student" | "ta" | "teacher";
   joinedAt: string;
 }
 

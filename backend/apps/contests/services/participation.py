@@ -1,7 +1,7 @@
 """Who may take a contest, and when their attempt record comes into existence.
 
 Eligibility is classroom membership, nothing else: anyone with a role in the
-contest's bound classroom may take it -- students, and staff (owner,
+contest's bound classroom may take it -- students, and staff (teachers,
 TAs, platform admins) through exactly the same entry flow. There is no
 registration step and no roster sync. The ``ContestParticipant`` row is an
 *attempt record* (status, start time, integrity attempt, score) and is created
@@ -68,8 +68,8 @@ def ensure_candidate_participant(contest: Contest, user) -> ContestParticipant:
 
 
 def _classroom_staff_ids(classroom) -> set[int]:
-    return {classroom.owner_id} | set(
-        classroom.memberships.filter(role="ta").values_list("user_id", flat=True)
+    return set(
+        classroom.memberships.filter(role__in=("teacher", "ta")).values_list("user_id", flat=True)
     )
 
 

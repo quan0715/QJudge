@@ -10,10 +10,10 @@ User = get_user_model()
 
 
 def classroom_manager_filter(user) -> Q:
-    """Contests whose bound classroom *user* owns or assists as a TA."""
-    return Q(classroom_bindings__classroom__owner=user) | Q(
+    """Contests whose bound classroom *user* teaches or assists."""
+    return Q(
         classroom_bindings__classroom__memberships__user=user,
-        classroom_bindings__classroom__memberships__role="ta",
+        classroom_bindings__classroom__memberships__role__in=("teacher", "ta"),
     )
 
 
@@ -33,8 +33,7 @@ class ContestQuerySet(models.QuerySet):
             if not user or not user.is_authenticated:
                 return self.none()
             classroom_relation_filter = (
-                Q(classroom_bindings__classroom__owner=user)
-                | Q(classroom_bindings__classroom__memberships__user=user)
+                Q(classroom_bindings__classroom__memberships__user=user)
             )
             queryset = self.filter(registrations__user=user).filter(classroom_relation_filter)
             if not (user.is_staff or user.is_superuser):
@@ -47,7 +46,6 @@ class ContestQuerySet(models.QuerySet):
             return queryset.none()
 
         classroom_relation_filter = (
-            Q(classroom_bindings__classroom__owner=user)
-            | Q(classroom_bindings__classroom__memberships__user=user)
+            Q(classroom_bindings__classroom__memberships__user=user)
         )
         return queryset.filter(classroom_relation_filter).distinct()

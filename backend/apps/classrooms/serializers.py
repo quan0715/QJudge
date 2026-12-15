@@ -14,7 +14,7 @@ User = get_user_model()
 
 
 class ClassroomListSerializer(serializers.ModelSerializer):
-    owner_username = serializers.CharField(source='owner.username', read_only=True)
+    owner_username = serializers.CharField(source='owner.username', read_only=True, default='')
     member_count = serializers.SerializerMethodField()
     current_user_role = serializers.SerializerMethodField()
 
@@ -27,7 +27,7 @@ class ClassroomListSerializer(serializers.ModelSerializer):
         ]
 
     def get_member_count(self, obj):
-        return obj.memberships.exclude(user_id=obj.owner_id).count()
+        return obj.memberships.count()
 
     def get_current_user_role(self, obj):
         request = self.context.get('request')
@@ -156,7 +156,7 @@ class ClassroomDetailSerializer(ClassroomListSerializer):
 
     def get_members(self, obj):
         return ClassroomMemberSerializer(
-            obj.memberships.select_related('user', 'user__profile').exclude(user_id=obj.owner_id),
+            obj.memberships.select_related('user', 'user__profile'),
             many=True
         ).data
 
@@ -174,8 +174,8 @@ class ClassroomDetailSerializer(ClassroomListSerializer):
         participant_counts = {}
         submitted_counts = {}
         if contest_ids:
-            staff_ids = {obj.owner_id} | set(
-                obj.memberships.filter(role='ta').values_list('user_id', flat=True)
+            staff_ids = set(
+                obj.memberships.filter(role__in=('teacher', 'ta')).values_list('user_id', flat=True)
             )
             classroom_student_ids = set(
                 obj.memberships.exclude(user_id__in=staff_ids)
@@ -257,13 +257,13 @@ class AddMembersSerializer(serializers.Serializer):
         allow_empty=False,
     )
     role = serializers.ChoiceField(
-        choices=['student', 'ta'],
+        choices=ClassroomMember.ROLE_CHOICES,
         default='student',
     )
 
 
 class UpdateMemberRoleSerializer(serializers.Serializer):
-    role = serializers.ChoiceField(choices=['student', 'ta'])
+    role = serializers.ChoiceField(choices=ClassroomMember.ROLE_CHOICES)
 
 
 class CreateClassroomContestSerializer(serializers.Serializer):
