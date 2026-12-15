@@ -29,6 +29,7 @@ export function DomainEditor({ contestId, questionId, tiles = [] }: Props) {
     onSuccess: (next) => {
       client.setQueryData(queryKey, next);
       void client.invalidateQueries({ queryKey: ["domain-results", contestId] });
+      void client.invalidateQueries({ queryKey: ["my-domain-results", contestId] });
       setEditing(null);
       setRemoveName(null);
     },

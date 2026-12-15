@@ -7,7 +7,7 @@ import { Button, Select } from "@/shared/ui/kit";
 import { DomainChart, percent } from "../../../../components/assessmentDomains/DomainChart";
 import styles from "../../../../components/assessmentDomains/Domains.module.scss";
 import { ResultsHero, type HeroView } from "./ResultsHero";
-import { ATTENTION_RATE, type ResultsData } from "./resultsModel";
+import { ATTENTION_RATE, previewText, type ResultsData } from "./resultsModel";
 
 function low(domain: DomainResult) {
   return Object.values(domain.rates).filter(rate => rate != null && rate < ATTENTION_RATE).length;
@@ -32,7 +32,7 @@ export function DomainResults({ contestId, data, views, loading, onQuestion, onS
     queryFn: () => getDomainResults(contestId),
     refetchOnMount: "always",
   });
-  const domains = query.data ?? [];
+  const domains = query.isError ? [] : query.data ?? [];
   const ordered = domains.slice().sort((a, b) => low(b) - low(a) || (a.average ?? 2) - (b.average ?? 2));
   const active = ordered.find(d => d.name === selected) ?? ordered[0];
   const rate = (d: DomainResult) => student ? d.rates[student] ?? null : d.average;
@@ -89,10 +89,10 @@ export function DomainResults({ contestId, data, views, loading, onQuestion, onS
         </table>
       </div>}
       <div className={styles.details}>
-        <div><h3>{active.name} · {t("domains.questions")}</h3>
+        <div><h3>{active.name} · {t("domains.questions")} · {t("domains.average")}</h3>
           {questions.map(q => <div key={q.id} className={styles.row}>
             <Button kind="ghost" onClick={() => onQuestion(q.id)}>{q.label}</Button>
-            <span className={styles.preview}>{q.prompt}</span><span>{percent(active.questionRates[q.id])}</span>
+            <span className={styles.preview}>{previewText(q.prompt.split(/```|~~~/)[0] || q.prompt)}</span><span>{percent(active.questionRates[q.id])}</span>
           </div>)}
         </div>
         <div><h3>{t("domains.below")}</h3>

@@ -3,10 +3,10 @@ from collections import defaultdict
 from statistics import mean
 
 from apps.question_bank.models import QuestionAsset
+from apps.submissions.models import Submission
 
 from ..models import ExamAnswer, ExamDomainPlan, ExamStatus
 from ..permissions import get_contest_scope_role
-from apps.submissions.models import Submission
 from .exam_scoring import ExamScoringService
 from .participation import attempted_participants
 from .scoreboard import ScoreboardScope, ScoreboardService

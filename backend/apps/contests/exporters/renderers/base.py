@@ -7,7 +7,6 @@ from typing import Any
 
 from django.utils import timezone
 
-from ...services.assessment_domains import can_view_domain_report, domain_report
 from ..data_service import ContestDataService
 from ..locales import get_labels, is_chinese
 from ..utils import inline_markdown, read_export_css, render_pdf
@@ -90,6 +89,9 @@ class BaseReportRenderer(BaseRenderer):
         return read_export_css(self.report_css, self.scale)
 
     def _domain_rows(self):
+        # services.__init__ loads the exporters. Defer this dependency until rendering.
+        from ...services.assessment_domains import can_view_domain_report, domain_report
+
         if not self.include_grading or not can_view_domain_report(self.contest, self.user):
             return []
         rows = domain_report(self.contest, student_id=self.user.pk)
