@@ -149,6 +149,7 @@ export interface ContestDetailDto extends ContestDto {
     can_switch_view?: boolean;
     can_edit_contest?: boolean;
     can_edit_audience?: boolean;
+    can_prune_audience?: boolean;
     can_change_timing?: boolean;
     can_toggle_status?: boolean;
     can_delete_contest?: boolean;

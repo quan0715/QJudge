@@ -161,6 +161,7 @@ export function PrepareOverview({ contest, paper, now, settings, tab, tabEmphasi
           <PreparePart title={titles.audience}>
             <AudienceEditor key={contest.id} contestId={contest.id} value={draft.assignedStudentIds ?? null}
               locked={contest.status !== "draft" || !contest.permissions?.canEditContest || contest.permissions.canEditAudience === false}
+              canPrune={contest.status === "draft" && contest.permissions?.canEditContest && contest.permissions.canPruneAudience}
               onChange={(ids) => settings.updateField("assignedStudentIds", ids)} />
           </PreparePart>
           <PreparePart title={titles.timing}>

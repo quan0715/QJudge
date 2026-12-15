@@ -657,3 +657,24 @@ it("shows the assigned students read-only after publication", async () => {
   expect(screen.queryByRole("checkbox", { name: /王明/ })).toBeNull();
   expect(screen.queryByRole("radio", { name: "全班學生" })).toBeNull();
 });
+
+it("only allows removing stale choices from a locked draft with permission", async () => {
+  renderPublish({ ...exam, ...future, assignedStudentIds: [7, 99],
+    permissions: { ...exam.permissions, canEditContest: true, canEditAudience: false, canPruneAudience: true } });
+  const remove = await screen.findByRole("button", { name: "移除失效的選項" });
+  expect(screen.getByRole("checkbox", { name: /林安/ })).toBeDisabled();
+  expect(screen.queryByRole("checkbox", { name: /王明/ })).toBeNull();
+  expect(screen.queryByRole("radio", { name: "全班學生" })).toBeNull();
+  fireEvent.click(remove);
+  fireEvent.click(tab("發布確認"));
+  fireEvent.click(screen.getByRole("button", { name: /^發布考試/ }));
+  await screen.findByRole("dialog");
+  expect(update).toHaveBeenCalledWith("e", { assignedStudentIds: [7] });
+});
+
+it("does not offer pruning a stale assignment with an attempt", async () => {
+  renderPublish({ ...exam, ...future, assignedStudentIds: [7, 99],
+    permissions: { ...exam.permissions, canEditContest: true, canEditAudience: false, canPruneAudience: false } });
+  expect(await screen.findByRole("checkbox", { name: /林安/ })).toBeDisabled();
+  expect(screen.queryByRole("button", { name: "移除失效的選項" })).toBeNull();
+});

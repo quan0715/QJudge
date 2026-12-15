@@ -162,3 +162,32 @@ class ExamAudienceTests(ParticipationFixture):
         for suffix in ("exam-paper/", "exam-questions/", "exam-answers/my-answers/"):
             self.assertEqual(self.client.get(self.url + suffix).status_code, 403, suffix)
         self.assertEqual(self.client.post(self.url + "exam-answers/submit/", {}, format="json").status_code, 403)
+
+    def test_locked_draft_can_only_remove_unused_stale_students(self):
+        self.update(assigned_student_ids=[self.student.pk, self.other_student.pk])
+        checkin = ContestParticipant.objects.create(contest=self.contest, user=self.student)
+        self.classroom.memberships.filter(user=self.other_student).delete()
+        ClassroomMember.objects.create(classroom=self.classroom, user=self.outsider, role="student")
+        permissions = self.client.get(self.url).data["permissions"]
+        self.assertFalse(permissions["can_edit_audience"])
+        self.assertTrue(permissions["can_prune_audience"])
+        for ids in (None, [], [self.outsider.pk], [self.student.pk, self.outsider.pk]):
+            self.update(400, assigned_student_ids=ids)
+        self.update(400, status="published")
+        self.update(assigned_student_ids=[self.student.pk])
+        self.update(expected_assigned_student_ids=[self.student.pk], status="published")
+        self.assertTrue(self.contest.restrict_students)
+        self.assertEqual(roster_user_ids(self.contest), [self.student.pk])
+        self.assertTrue(self.contest.registrations.filter(pk=checkin.pk).exists())
+        self.assertFalse(self.client.get(self.url).data["permissions"]["can_prune_audience"])
+
+    def test_pruning_rechecks_membership_and_protects_attempts(self):
+        self.update(assigned_student_ids=[self.student.pk, self.other_student.pk])
+        ContestParticipant.objects.create(contest=self.contest, user=self.student)
+        # A stale tab cannot remove a student who has since rejoined.
+        self.update(400, assigned_student_ids=[self.student.pk])
+        self.classroom.memberships.filter(user=self.other_student).delete()
+        ContestParticipant.objects.create(contest=self.contest, user=self.other_student, exam_status="submitted")
+        self.assertFalse(self.client.get(self.url).data["permissions"]["can_prune_audience"])
+        self.update(400, assigned_student_ids=[self.student.pk])
+        self.assertEqual(self.contest.assigned_students.count(), 2)
