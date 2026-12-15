@@ -1,5 +1,5 @@
 import React from "react";
-import { UserAvatar, Settings, Connect } from "@carbon/icons-react";
+import { User, SettingsAdjust, SubjectIcon } from "@popcornt/ui";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "@/features/auth/contexts/AuthContext";
 import { useSettingsDialog } from "@/features/auth/contexts/SettingsDialogContext";
@@ -8,10 +8,12 @@ import { ProfilePanel } from "@/features/auth/components/ProfilePanel";
 import { PreferencesPanel } from "@/features/auth/components/PreferencesPanel";
 import { MCPSetupPanel } from "@/features/auth/components/settings/MCPSetupPanel";
 
+const ConnectionIcon = ({ size }: { size?: number }) => <SubjectIcon name="network" size={size} />;
+
 const NAV_ITEM_DEFS: (Omit<SettingsModalNavItem, "label"> & { tKey: string; adminOnly?: boolean })[] = [
-  { id: "profile",     tKey: "settings.tabs.profile",     icon: UserAvatar },
-  { id: "preferences", tKey: "settings.tabs.preferences", icon: Settings },
-  { id: "mcp",         tKey: "settings.tabs.mcp",         icon: Connect, adminOnly: true },
+  { id: "profile",     tKey: "settings.tabs.profile",     icon: User },
+  { id: "preferences", tKey: "settings.tabs.preferences", icon: SettingsAdjust },
+  { id: "mcp",         tKey: "settings.tabs.mcp",         icon: ConnectionIcon, adminOnly: true },
 ];
 
 // Memoized panels to prevent re-renders from parent state changes
@@ -50,31 +52,6 @@ export const SettingsDialog: React.FC = () => {
     }
   };
 
-  const renderMobileContent = () => (
-    <>
-      <div id="settings-section-profile">
-        <h2 className="settings-modal__content-title">
-          {t("settings.tabs.profile", "個人檔案")}
-        </h2>
-        <MemoProfilePanel hideDevices />
-      </div>
-      <div id="settings-section-preferences">
-        <h2 className="settings-modal__content-title">
-          {t("settings.tabs.preferences", "偏好設定")}
-        </h2>
-        <MemoPreferencesPanel />
-      </div>
-      {isTeacherOrAdmin && (
-        <div id="settings-section-mcp">
-          <h2 className="settings-modal__content-title">
-            {t("settings.tabs.mcp", "MCP 連線")}
-          </h2>
-          <MemoMCPSetupPanel />
-        </div>
-      )}
-    </>
-  );
-
   return (
     <SettingsModal
       open={isOpen}
@@ -83,7 +60,6 @@ export const SettingsDialog: React.FC = () => {
       navItems={navItems}
       initialActiveId={initialActiveId}
       renderPanel={renderPanel}
-      renderMobileContent={renderMobileContent}
     />
   );
 };

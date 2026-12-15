@@ -37,6 +37,7 @@ import { AnswerRailTarget, ExamRailTarget } from "./examRailTarget";
 import { ExamSettingsProvider } from "./ExamSettings";
 import { buildStudentRailItems, type StudentRailId } from "./studentRail";
 import { useMediaQuery } from "@/shared/hooks/useMediaQuery";
+import { ExamTourOffer } from "./ExamTourOffer";
 import { startExamTour } from "./examTour";
 import styles from "./StudentExamWorkspace.module.scss";
 
@@ -89,6 +90,7 @@ export function StudentExamWorkspace({ children, preview = false }: { children: 
   const [panelWidth, setPanelWidth] = useDockedPanelWidth("edu_exam_panel_width");
   const narrow = useMediaQuery("(max-width: 672px)");
   const wide = useMediaQuery("(min-width: 1280px)");
+  const [tourStartedFor, setTourStartedFor] = useState<string>();
   const tour = useRef<ReturnType<typeof startExamTour>>(undefined);
   const frame = useRef(0);
   useEffect(
@@ -105,7 +107,16 @@ export function StudentExamWorkspace({ children, preview = false }: { children: 
   const onSolveRoute = preview || location.pathname.startsWith(base + "/solve");
   const blocked = !preview && !!contest.individualDurationMinutes &&
     (contest.examStatus !== "in_progress" || !contest.deadlineAt || !Number.isFinite(Date.parse(contest.deadlineAt)) || timeUp);
-  if (blocked && onSolveRoute) return <Navigate to={base} replace />;
+  // At a personal cutoff the editor closes before the server may confirm hand-in.
+  // Only the resulting overview visit should open a receipt on the next poll.
+  const awaitingReceipt = location.pathname === base && location.state?.awaitingReceipt === contestId;
+  if (!preview && (onSolveRoute || awaitingReceipt) && contest.examStatus === "submitted") {
+    return <Navigate to={getExamReceiptPath(classroomId, contestId)} replace />;
+  }
+  if (blocked && onSolveRoute) {
+    const pending = timeUp && contest.examStatus === "in_progress";
+    return <Navigate to={base} replace state={pending ? { awaitingReceipt: contestId } : null} />;
+  }
   if (!blocked && !onSolveRoute && isContestParticipant(contest) && contest.examStatus === "in_progress") {
     return <Navigate to={base + "/solve"} replace />;
   }
@@ -150,7 +161,11 @@ export function StudentExamWorkspace({ children, preview = false }: { children: 
       : id === "settings"
         ? t("studentWorkspace.examSettings", "考試設定")
         : t("workspace.standings.title", "排行榜");
+  const tourAttempt = preview ? location.key : contest.examStatus === "in_progress" ? contest.startedAt : undefined;
   const startTour = () => {
+    setTourStartedFor(tourAttempt);
+    cancelAnimationFrame(frame.current);
+    tour.current?.destroy();
     select(null);
     frame.current = requestAnimationFrame(() => {
       tour.current = startExamTour(document.body, t, contest.contestType === "coding");
@@ -234,6 +249,10 @@ export function StudentExamWorkspace({ children, preview = false }: { children: 
           )}
         >
           <div className={styles.card} data-exam-tour="answer">
+            {tourAttempt && tourStartedFor !== tourAttempt && !active && (
+              <ExamTourOffer key={tourAttempt} contestId={contestId} attempt={tourAttempt}
+                preview={preview} onStart={startTour} />
+            )}
             <ExamRailTarget.Provider value={narrow ? null : examRail}>
               <AnswerRailTarget.Provider value={narrow ? null : answerRail}>{children}</AnswerRailTarget.Provider>
             </ExamRailTarget.Provider>

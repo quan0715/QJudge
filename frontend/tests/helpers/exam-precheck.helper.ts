@@ -27,25 +27,29 @@ export async function getContestClassroomId(
 }
 
 export async function runPrecheckToAnswering(page: Page): Promise<void> {
-  const step1Next = page.getByTestId("precheck-step1-next-btn");
-  const step2Primary = page.getByTestId("precheck-step2-primary-btn");
-  await expect(step1Next.or(step2Primary)).toBeVisible();
-  if (await step1Next.isVisible()) await step1Next.click();
-
-  const step2Next = page.getByTestId("precheck-step2-next-btn");
-  for (let index = 0; index < 6 && !(await step2Next.isVisible()); index++) {
-    const action = await step2Primary.innerText();
-    await step2Primary.click();
-    await expect(step2Primary.or(step2Next)).toBeEnabled();
-    await expect(step2Primary.or(step2Next)).not.toHaveText(action);
+  const step1Next = page.getByTestId("precheck-identity-next-btn");
+  const deviceAction = page.getByTestId("precheck-environment-primary-btn");
+  await expect(step1Next.or(deviceAction)).toBeVisible();
+  if (await step1Next.isVisible()) {
+    await page.getByTestId("precheck-monitoring-consent").check();
+    await step1Next.click();
+    await page.getByTestId("precheck-rules-consent").check();
+    await page.getByTestId("precheck-rules-next-btn").click();
   }
-  await step2Next.click();
 
+  const reviewBtn = page.getByTestId("precheck-environment-next-btn");
+  for (let index = 0; index < 6 && !(await reviewBtn.isVisible()); index++) {
+    const action = await deviceAction.innerText();
+    await deviceAction.click();
+    await expect(deviceAction.or(reviewBtn)).toBeEnabled();
+    await expect(deviceAction.or(reviewBtn)).not.toHaveText(action);
+  }
+
+  await reviewBtn.click();
   const startBtn = page.getByTestId("precheck-confirm-start-btn");
   await expect(startBtn).toBeVisible({ timeout: 10000 });
   await expect(startBtn).toBeEnabled({ timeout: 10000 });
   await startBtn.click();
-  await page.getByRole("button", { name: "直接開始", exact: true }).click();
 
   await page.waitForURL(/\/classrooms\/[^/]+\/contest\/[^/]+\/solve(?:\/|$)/, {
     timeout: 20000,

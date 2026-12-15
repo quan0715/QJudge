@@ -1,5 +1,9 @@
-import React, { useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { Button, Modal } from "@carbon/react";
+import React, { useId, useRef, useState } from "react";
+import { Button, Dialog, DialogBar, DialogBody, DialogClose, DialogTitle, Tabs } from "@popcornt/ui";
+import "@popcornt/ui/tokens.css";
+import "@popcornt/ui/themes/edu.css";
+import "@popcornt/ui/styles.css";
+import { useTranslation } from "react-i18next";
 import "./SettingsModal.scss";
 
 export interface SettingsModalNavItem {
@@ -16,135 +20,85 @@ export interface SettingsModalProps {
   navItems: SettingsModalNavItem[];
   initialActiveId?: string;
   renderPanel: (activeId: string) => React.ReactNode;
-  renderMobileContent?: (activeId: string) => React.ReactNode;
   className?: string;
 }
 
-interface SettingsModalContentProps
-  extends Omit<SettingsModalProps, "open" | "navItems"> {
-  visibleItems: SettingsModalNavItem[];
+function SettingsModalContent({
+  onRequestClose, modalHeading, navItems, initialActiveId, renderPanel, className,
+}: Omit<SettingsModalProps, "open">) {
+  const { t } = useTranslation("common");
+  const visible = navItems.filter(item => !item.hidden);
+  const [selected, select] = useState(initialActiveId);
+  const active = visible.find(item => item.id === selected) ?? visible[0];
+  const body = useRef<HTMLDivElement>(null);
+  const panelId = useId();
+  const hasNav = visible.length > 1;
+
+  function switchTo(id: string) {
+    if (id === active?.id) return;
+    select(id);
+    if (body.current) body.current.scrollTop = 0;
+  }
+
+  return (
+    <Dialog
+      open
+      size="lg"
+      onClose={onRequestClose}
+      preventCloseOnClickOutside
+      className={["settings-modal", !hasNav && "settings-modal--single", className].filter(Boolean).join(" ")}
+    >
+      <DialogBar>
+        <DialogTitle>{modalHeading}</DialogTitle>
+        <DialogClose label={t("button.close", "關閉")} />
+      </DialogBar>
+      <div className="settings-modal__layout">
+        {hasNav && (
+          <>
+            <nav className="settings-modal__nav" aria-label={modalHeading}>
+              {visible.map(({ id, icon: Icon, label }) => (
+                <Button
+                  key={id}
+                  type="button"
+                  kind="ghost"
+                  icon={<Icon size={18} />}
+                  iconPosition="start"
+                  aria-current={id === active.id ? "page" : undefined}
+                  aria-controls={panelId}
+                  onClick={() => switchTo(id)}
+                >
+                  {label}
+                </Button>
+              ))}
+            </nav>
+            <div className="settings-modal__mobile">
+              <Tabs
+                label={modalHeading}
+                variant="underline"
+                tabs={visible.map(({ id, label }) => ({ key: id, label }))}
+                current={active.id}
+                onSelect={switchTo}
+              />
+            </div>
+          </>
+        )}
+        <DialogBody
+          ref={body}
+          id={panelId}
+          role="region"
+          aria-label={active?.label}
+          className="settings-modal__content"
+          tabIndex={0}
+        >
+          {active && renderPanel(active.id)}
+        </DialogBody>
+      </div>
+    </Dialog>
+  );
 }
 
-const MOBILE_MEDIA_QUERY = "(max-width: 672px)";
-
-const subscribeToMobileViewport = (onChange: () => void) => {
-  const mediaQuery = window.matchMedia(MOBILE_MEDIA_QUERY);
-  mediaQuery.addEventListener("change", onChange);
-  return () => mediaQuery.removeEventListener("change", onChange);
-};
-
-const getMobileViewportSnapshot = () =>
-  window.matchMedia(MOBILE_MEDIA_QUERY).matches;
-
-const SettingsModalContent: React.FC<SettingsModalContentProps> = ({
-  onRequestClose,
-  modalHeading,
-  visibleItems,
-  initialActiveId,
-  renderPanel,
-  renderMobileContent,
-  className,
-}) => {
-  const initialId =
-    initialActiveId && visibleItems.some((item) => item.id === initialActiveId)
-      ? initialActiveId
-      : visibleItems[0]?.id ?? "";
-  const [selectedId, setSelectedId] = useState(initialId);
-  const activeId = visibleItems.some((item) => item.id === selectedId)
-    ? selectedId
-    : initialId;
-  const isMobile = useSyncExternalStore(
-    subscribeToMobileViewport,
-    getMobileViewportSnapshot,
-    () => false,
-  );
-  const contentRef = useRef<HTMLDivElement>(null);
-
-  const handleNavClick = (id: string) => {
-    setSelectedId(id);
-    contentRef.current?.scrollTo({ top: 0, behavior: "smooth" });
-  };
-
-  const activeLabel =
-    visibleItems.find((item) => item.id === activeId)?.label ?? "";
-
-  return (
-    <Modal
-      open
-      onRequestClose={onRequestClose}
-      modalHeading={modalHeading}
-      passiveModal
-      size="lg"
-      isFullWidth
-      className={`settings-modal${className ? ` ${className}` : ""}`}
-      preventCloseOnClickOutside
-      selectorsFloatingMenus={[".settings-modal"]}
-    >
-      <div
-        className="settings-modal__layout"
-        onClick={(event) => event.stopPropagation()}
-        onMouseDown={(event) => event.stopPropagation()}
-      >
-        <nav className="settings-modal__nav">
-          {visibleItems.map((item) => {
-            const Icon = item.icon;
-            return (
-              <Button
-                key={item.id}
-                type="button"
-                kind={activeId === item.id ? "secondary" : "ghost"}
-                size="md"
-                renderIcon={Icon}
-                className="settings-modal__nav-item"
-                onClick={() => handleNavClick(item.id)}
-              >
-                {item.label}
-              </Button>
-            );
-          })}
-        </nav>
-
-        <div className="settings-modal__content" ref={contentRef}>
-          <h2 className="settings-modal__content-title">{activeLabel}</h2>
-          <div className="settings-modal__body">
-            {isMobile && renderMobileContent
-              ? renderMobileContent(activeId)
-              : renderPanel(activeId)}
-          </div>
-        </div>
-      </div>
-    </Modal>
-  );
-};
-
-export const SettingsModal: React.FC<SettingsModalProps> = ({
-  open,
-  onRequestClose,
-  modalHeading,
-  navItems,
-  initialActiveId,
-  renderPanel,
-  renderMobileContent,
-  className,
-}) => {
-  const visibleItems = useMemo(
-    () => navItems.filter((item) => !item.hidden),
-    [navItems],
-  );
-
-  if (!open) return null;
-
-  return (
-    <SettingsModalContent
-      onRequestClose={onRequestClose}
-      modalHeading={modalHeading}
-      visibleItems={visibleItems}
-      initialActiveId={initialActiveId}
-      renderPanel={renderPanel}
-      renderMobileContent={renderMobileContent}
-      className={className}
-    />
-  );
-};
+export function SettingsModal({ open, ...props }: SettingsModalProps) {
+  return open ? <SettingsModalContent {...props} /> : null;
+}
 
 export default SettingsModal;

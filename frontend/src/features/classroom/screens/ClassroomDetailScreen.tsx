@@ -86,7 +86,7 @@ function StudentClassroomBody({
       {!sidebarHasCover && (
         <PageHeader
           variant="classroom"
-          leading={<EntityMark name={classroom.name} identity={classroom.id} icon={classroom.icon} size="lg" />}
+          leading={<EntityMark name={classroom.name} icon={classroom.icon} size="lg" />}
           title={classroom.name}
           meta={narrow ? undefined : classroom.description || undefined}
         />

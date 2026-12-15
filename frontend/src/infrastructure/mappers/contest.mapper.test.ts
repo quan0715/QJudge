@@ -10,6 +10,13 @@ import {
 } from "./contest.mapper";
 
 describe("contest mapper", () => {
+  it("keeps the classroom name separate from the exam title", () => {
+    const contest = { id: "e", name: "期中考", bound_classroom_id: "room-1" };
+    expect(mapContestDetailDto({ ...contest, bound_classroom_name: " 程式設計 ", bound_classroom_icon: "database" }))
+      .toMatchObject({ name: "期中考", boundClassroomName: "程式設計", boundClassroomIcon: "database" });
+    expect(mapContestDetailDto(contest).boundClassroomName).toBeNull();
+  });
+
   it("maps whether anyone has started the exam", () => {
     const result = mapContestDetailDto({
       id: "contest-1",

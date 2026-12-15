@@ -116,6 +116,8 @@ export interface ContestDetailDto extends ContestDto {
   rules?: string;
   owner_username?: string;
   bound_classroom_id?: number | string | null;
+  bound_classroom_name?: string | null;
+  bound_classroom_icon?: string | null;
   contest_type?: ContestType;
   cheat_detection_enabled?: boolean;
   webcam_required?: boolean;

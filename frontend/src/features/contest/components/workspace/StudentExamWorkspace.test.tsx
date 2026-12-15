@@ -17,12 +17,15 @@ vi.mock("@/shared/contexts/ToastContext", () => ({ useToast: () => ({showToast:v
 const base = "/classrooms/r/contest/c";
 function Location() { return <output>{useLocation().pathname}</output>; }
 function setup(path = base + "/solve") {
-  render(<MemoryRouter initialEntries={[path]}><Routes>
+  return render(<MemoryRouter initialEntries={[path]}><Routes>
     <Route element={<Outlet context={{onEndExam:state.end}} />}>
       <Route path="/classrooms/:classroomId/contest/:contestId/*" element={<StudentExamWorkspace><Location /></StudentExamWorkspace>} />
     </Route></Routes></MemoryRouter>);
 }
 beforeEach(() => {
+  const values = new Map<string, string>();
+  vi.mocked(localStorage.getItem).mockImplementation(key => values.get(key) ?? null);
+  vi.mocked(localStorage.setItem).mockImplementation((key, value) => { values.set(key, value); });
   state.timing = {};
   state.examStatus = "in_progress"; state.narrow = false; state.wide = false;
   vi.mocked(window.matchMedia).mockImplementation(query => ({matches:(query.includes("672px") && state.narrow) || (query.includes("1280px") && state.wide), addEventListener:vi.fn(), removeEventListener:vi.fn()} as unknown as MediaQueryList));
@@ -127,4 +130,52 @@ it("keeps an attempt without a confirmed deadline out of the editor", async () =
   state.timing = { individualDurationMinutes: 45 };
   setup();
   expect(await screen.findByText(base)).toBeVisible();
+});
+
+it("routes an already submitted individual attempt from solve to the receipt", () => {
+  state.examStatus = "submitted";
+  state.timing = { individualDurationMinutes: 90 };
+  setup();
+  expect(screen.getByText(base + "/submitted")).toBeVisible();
+});
+
+it("waits for confirmation at the cutoff without redirecting ordinary overview visits", async () => {
+  state.timing = { individualDurationMinutes: 45, deadlineAt: "2000-01-01T00:00:00Z" };
+  const view = () => <MemoryRouter initialEntries={[base + "/solve"]}><Routes>
+    <Route path="/classrooms/:classroomId/contest/:contestId/*"
+      element={<StudentExamWorkspace><Location /></StudentExamWorkspace>} />
+  </Routes></MemoryRouter>;
+  const { rerender } = render(view());
+  expect(await screen.findByText(base)).toBeVisible();
+  state.examStatus = "submitted";
+  rerender(view());
+  expect(await screen.findByText(base + "/submitted")).toBeVisible();
+});
+
+it("offers the tour once on entry and offers it again for a new attempt", () => {
+  state.timing = { startedAt: "2026-12-16T02:00:00Z" };
+  const first = setup();
+  const skip = screen.getByRole("button", { name: "precheck.tour.skip" });
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(screen.getByText("precheck.tour.timing")).toBeVisible();
+  fireEvent.click(skip);
+  expect(screen.queryByText("precheck.tour.ask")).toBeNull();
+  expect(screen.getByText(base + "/solve")).toBeVisible();
+  first.unmount();
+  const resumed = setup();
+  expect(screen.queryByText("precheck.tour.ask")).toBeNull();
+  resumed.unmount();
+  state.timing = { startedAt: "2026-12-16T03:00:00Z" };
+  setup();
+  expect(screen.getByText("precheck.tour.ask")).toBeVisible();
+});
+
+it("never asks about a tour on the overview or while paused", () => {
+  state.examStatus = "paused";
+  state.timing = { startedAt: "2026-12-16T02:00:00Z" };
+  const overview = setup(base);
+  expect(screen.queryByText("precheck.tour.ask")).toBeNull();
+  overview.unmount();
+  setup();
+  expect(screen.queryByText("precheck.tour.ask")).toBeNull();
 });

@@ -1,4 +1,13 @@
 {
+  "imageUpload": {
+    "cover": "カバーをアップロード",
+    "replaceAvatar": "アバターを変更",
+    "replaceCover": "カバーを変更",
+    "invalid": "有効な PNG、JPG、WebP 画像を選択してください。",
+    "large": "画像は 5 MB 以下にしてください。",
+    "link": "画像の URL を使用",
+    "apply": "適用"
+  },
   "codeEditor": {
     "loading": "コードエディターを読み込んでいます…",
     "failed": "コードエディターを読み込めません。このまま再試行してください。ページを更新すると未保存の内容が失われる場合があります。",
@@ -26,8 +35,6 @@
       "comet": "彗星",
       "croc": "ワニ",
       "rhino": "サイ",
-      "prev": "前のアイコン",
-      "next": "次のアイコン",
       "title": "プロフィール設定",
       "avatar": "アイコン（任意）",
       "sprout": "新芽",
@@ -374,9 +381,11 @@
     "previous": "前へ"
   },
   "preferences": {
+    "interface": "画面表示",
     "accountInfo": "アカウント情報",
     "avatarDropzoneHint": "またはここをクリックして画像ファイルを選択してください",
     "avatarDropzoneTitle": "画像をここにドラッグ＆ドロップ",
+    "avatarPresets": "プリセットのアバター",
     "avatarEmpty": "アバターを追加",
     "avatarRemove": "アバターを削除",
     "avatarUpload": "アバターをアップロード",

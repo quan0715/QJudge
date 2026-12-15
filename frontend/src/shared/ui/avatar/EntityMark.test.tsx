@@ -7,27 +7,21 @@ const glyphOf = (name: string) => screen.getByRole("img", { name }).getAttribute
 
 describe("EntityMark", () => {
   it("draws the saved icon over what the name suggests", () => {
-    render(<EntityMark name="資料結構" identity="a" icon="trophy" />);
+    render(<EntityMark name="資料結構" icon="trophy" />);
     expect(glyphOf("資料結構")).toBe("trophy");
   });
 
   it("falls back to the name, then the Q, when nothing is saved", () => {
-    const view = render(<EntityMark name="Data Structures 2026" identity="a" />);
+    const view = render(<EntityMark name="Data Structures 2026" />);
     expect(glyphOf("Data Structures 2026")).toBe("structure");
-    view.rerender(<EntityMark name="三年二班" identity="a" icon="" />);
+    view.rerender(<EntityMark name="三年二班" icon="" />);
     expect(glyphOf("三年二班")).toBe("q");
   });
 
-  it("keeps a classroom's colour across icon changes and varies it between classrooms", () => {
-    const view = render(<EntityMark name="x" identity="a" icon="code" />);
-    const colour = screen.getByRole("img").getAttribute("class");
-    view.rerender(<EntityMark name="x" identity="a" icon="math" />);
-    expect(screen.getByRole("img").getAttribute("class")).toBe(colour);
-    const others = ["b", "c", "d", "e", "f", "g"].map((identity) => {
-      view.rerender(<EntityMark name="x" identity={identity} icon="math" />);
-      return screen.getByRole("img").getAttribute("class");
-    });
-    expect(others.some((other) => other !== colour)).toBe(true);
+  it("renders a line icon without a filled tile", () => {
+    render(<EntityMark name="程式設計" icon="code" />);
+    expect(screen.getByRole("img")).toHaveAttribute("stroke", "currentColor");
+    expect(screen.getByRole("img")).toHaveAttribute("fill", "none");
   });
 });
 
