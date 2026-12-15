@@ -60,10 +60,12 @@ def test_per_exam_validation_and_revision(exam):
 
 def test_overlap_blanks_pending_and_release(exam):
     contest, attempt, staff, student, url = exam
-    def question(points, policy="normal"):
-        return ExamQuestion.objects.create(contest=contest, score=points, score_policy=policy)
-    a, blank, pending = question(10), question(30), question(20)
-    gift, excluded = question(20, "full_marks"), question(10, "excluded")
+
+    def question(order, points, policy="normal"):
+        return ExamQuestion.objects.create(contest=contest, order=order, score=points, score_policy=policy)
+
+    a, blank, pending = question(0, 10), question(1, 30), question(2, 20)
+    gift, excluded = question(3, 20, "full_marks"), question(4, 10, "excluded")
     ExamAnswer.objects.create(participant=attempt, question=a, score=6, answer={"text": "ok"})
     ExamAnswer.objects.create(participant=attempt, question=pending, answer={"text": "pending"})
     domains = [
