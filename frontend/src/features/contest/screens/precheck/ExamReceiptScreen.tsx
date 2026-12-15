@@ -1,5 +1,9 @@
 import { useExamRehearsal } from "@/features/contest/contexts/ExamRehearsal";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { useInterval } from "@/shared/hooks/useInterval";
+import { TextLink } from "@/shared/ui/kit";
+import { canRejoinExam } from "../../components/studentDashboard/studentDashboardState";
+import { isContestParticipant } from "../../domain/contestRuntimePolicy";
 import { Button } from "@carbon/react";
 import { ArrowRight, CheckmarkFilled, Reset } from "@carbon/icons-react";
 import { Navigate, useNavigate, useParams } from "react-router-dom";
@@ -12,6 +16,7 @@ import {
   getClassroomContestAdminPath,
   getClassroomContestDashboardPath,
   getExamPreviewPath,
+  getExamWelcomePath,
 } from "../../domain/contestRoutePolicy";
 import { getClassroomBackPath } from "../../domain/contestAdminPaths";
 import { ExamPreferences, ExamStepTitle } from "./ExamEntryPresentation";
@@ -22,6 +27,10 @@ export default function ExamReceiptScreen({ preview = false }: { preview?: boole
   const { classroomId, contestId } = useParams();
   const { contest, loading } = useContest();
   const navigate = useNavigate();
+  const [now, setNow] = useState(Date.now);
+  const rejoin = !preview && contest && !contest.individualDurationMinutes &&
+    isContestParticipant(contest) && canRejoinExam(contest, now);
+  useInterval(() => setNow(Date.now()), rejoin ? 1000 : null);
   const rehearsal = useExamRehearsal();
   const overview = classroomId && contestId
     ? getClassroomContestDashboardPath(classroomId, contestId)
@@ -54,6 +63,11 @@ export default function ExamReceiptScreen({ preview = false }: { preview?: boole
               <CheckmarkFilled size={32} aria-hidden="true" />
               <h2>{preview ? t("rehearsal.done") : t("precheck.received")}</h2>
               <p>{contest?.name}</p>
+              {rejoin && classroomId && contestId && (
+                <TextLink icon={<ArrowRight aria-hidden="true" />} onClick={() => navigate(getExamWelcomePath(classroomId, contestId))}>
+                  {t("studentDashboard.actions.rejoin", "重新加入")}
+                </TextLink>
+              )}
               {preview ? (
                 <div style={{ display: "flex", flexWrap: "wrap", gap: "0.75rem" }}>
                   {rehearsal && contest?.attendanceCheckEnabled && !contest.attendanceProctorOnly && rehearsal.attendance !== "check_out" && (

@@ -59,8 +59,9 @@ export default function StudentDrawer({ classroomId, contest, studentId, order, 
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      if (modalActive) return;
       if (event.key === "Escape") {
-        if (!modalActive) onClose();
+        onClose();
         return;
       }
       if (event.metaKey || event.ctrlKey || event.altKey || typing(event.target)) return;

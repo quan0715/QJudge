@@ -13,7 +13,7 @@ import { getClassroom } from "@/infrastructure/api/repositories/classroom.reposi
 import { getContestAnnouncements } from "@/infrastructure/api/repositories";
 import { getClassroomContestReportPath } from "../../../domain/contestRoutePolicy";
 import { canOpenStudentReport, resolveContestStudentStatus } from "../../../domain/studentExamStatus";
-import { resolveStudentPrimaryAction, type StudentPrimaryAction } from "../../studentDashboard/studentDashboardState";
+import { canRejoinExam, resolveStudentPrimaryAction, type StudentPrimaryAction } from "../../studentDashboard/studentDashboardState";
 import { StudentExamFrame, StudentExamSection } from "./StudentExamFrame";
 import { OverviewInfo } from "./OverviewInfo";
 import { OverviewAnnouncements } from "./OverviewAnnouncements";
@@ -29,7 +29,7 @@ const ENTRY = {
 
 /**
  * The exam page, before, during and after the exam until results are out: when it is, what it covers,
- * and the one way in. Once the results are published its main button opens the report.
+ * and the available actions. Early results can coexist with re-entry.
  */
 export function StudentExamHome({
   contest,
@@ -72,30 +72,32 @@ export function StudentExamHome({
     else onStartExam?.();
   };
 
-  let scheduleAction = null;
   const waiting = action.kind === "attendance" && contest.attendanceProctorOnly;
+  const rejoin = action.kind === "restart" ||
+    (action.kind === "attendance" && data.participant && !rehearsal && canRejoinExam(contest, data.nowMs));
+  let scheduleAction = null;
   if (canOpenStudentReport(contest) && classroomId && (action.kind !== "attendance" || waiting)) {
-    scheduleAction = {
-      label: t("studentWorkspace.page.openReport", "查看成績報告"),
-      onClick: () => navigate(getClassroomContestReportPath(classroomId, contest.id)),
-      Icon: ArrowRight,
-      link: true,
-    };
-  } else if (action.kind !== "none" && action.kind !== "handIn") {
-    const [key, fallback] =
-      action.kind === "attendance"
-        ? action.purpose === "check_in"
-          ? (["studentDashboard.attendance.checkIn", "前往簽到"] as const)
-          : (["studentDashboard.attendance.checkOut", "前往簽退"] as const)
-        : ENTRY[action.kind];
-    scheduleAction = { label: t(key, fallback), onClick: () => run(action), Icon: ArrowRight, link: true };
-  } else if (!contest.individualDurationMinutes && data.participant && contest.examStatus === "submitted") {
-    scheduleAction = {
-      label: t("studentWorkspace.overview.downloadProof", "下載交卷證明"),
-      onClick: () => setProofOpen(true),
-      Icon: Download,
-      link: false,
-    };
+    scheduleAction = (
+      <TextLink onClick={() => navigate(getClassroomContestReportPath(classroomId, contest.id))} icon={<ArrowRight aria-hidden="true" />}>
+        {t("studentWorkspace.page.openReport", "查看成績報告")}
+      </TextLink>
+    );
+  } else if (waiting) {
+    scheduleAction = <span role="status">{t(contest.examStatus === "submitted" ? "rollCall.waitOut" : "rollCall.waitIn")}</span>;
+  } else if (action.kind !== "none" && action.kind !== "handIn" && action.kind !== "restart") {
+    const [key, fallback] = action.kind === "attendance"
+      ? action.purpose === "check_in"
+        ? (["studentDashboard.attendance.checkIn", "前往簽到"] as const)
+        : (["studentDashboard.attendance.checkOut", "前往簽退"] as const)
+      : ENTRY[action.kind];
+    scheduleAction = <TextLink onClick={() => run(action)} icon={<ArrowRight aria-hidden="true" />}>{t(key, fallback)}</TextLink>;
+  } else if (!rejoin && !contest.individualDurationMinutes && data.participant && contest.examStatus === "submitted") {
+    scheduleAction = (
+      <Button kind="ghost" onClick={() => setProofOpen(true)}>
+        {t("studentWorkspace.overview.downloadProof", "下載交卷證明")}
+        <Download size={16} aria-hidden="true" />
+      </Button>
+    );
   }
 
   return (
@@ -112,17 +114,12 @@ export function StudentExamHome({
         contest={contest}
         status={status}
         participant={data.participant}
-        action={waiting && !canOpenStudentReport(contest) ? <span role="status">{t(contest.examStatus === "submitted" ? "rollCall.waitOut" : "rollCall.waitIn")}</span> : scheduleAction && (scheduleAction.link ? (
-          // Going somewhere next (answer, check in, report) reads as a link; the proof stays on this page.
-          <TextLink onClick={scheduleAction.onClick} icon={<scheduleAction.Icon aria-hidden="true" />}>
-            {scheduleAction.label}
-          </TextLink>
-        ) : (
-          <Button kind="ghost" onClick={scheduleAction.onClick}>
-            {scheduleAction.label}
-            <scheduleAction.Icon size={16} aria-hidden="true" />
-          </Button>
-        ))}
+        action={rejoin ? (
+          <>
+            {scheduleAction}
+            <TextLink onClick={onStartExam} icon={<ArrowRight aria-hidden="true" />}>{t(...ENTRY.restart)}</TextLink>
+          </>
+        ) : scheduleAction}
         preparing={!!rehearsal || (status === "upcoming" || status === "running") && !data.hasAnswerRecord}
       />
       {announcements.length > 0 && (

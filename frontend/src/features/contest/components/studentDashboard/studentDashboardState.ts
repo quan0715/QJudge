@@ -186,21 +186,27 @@ export function resolveStudentPrimaryAction(
   return entry;
 }
 
+/** Re-entry resumes the same attempt, including its original personal deadline. */
+export function canRejoinExam(contest: ContestDetail, nowMs: number): boolean {
+  if (contest.examStatus !== "submitted" || !contest.allowMultipleJoins || contest.status !== "published") return false;
+  if (contest.attendanceStatus?.canStartExam === false) return false;
+  if (contest.individualDurationMinutes && !contest.deadlineAt && !contest.startedAt) return false;
+  return getContestState(contest, nowMs) === "running" && nowMs < Date.parse(candidateEnd(contest));
+}
+
 export function resolveStudentEntryAction(
   contest: ContestDetail,
   { participant, nowMs, onSolveRoute }: { participant: boolean; nowMs: number; onSolveRoute: boolean },
 ): StudentPrimaryAction {
   if (!participant) return { kind: "none" };
+  if (contest.examStatus === "submitted") return { kind: canRejoinExam(contest, nowMs) ? "restart" : "none" };
   if (contest.individualDurationMinutes && (
-    contest.examStatus === "submitted" || !(nowMs < Date.parse(candidateEnd(contest))) ||
+    !(nowMs < Date.parse(candidateEnd(contest))) ||
     (contest.examStatus === "in_progress" && !contest.deadlineAt)
   )) return { kind: "none" };
   if (contest.examStatus === "in_progress") return { kind: onSolveRoute ? "handIn" : "answer" };
   if (contest.examStatus === "paused") return { kind: "resume" };
   if (contest.status === "published") {
-    if (contest.examStatus === "submitted" && contest.allowMultipleJoins && getContestState(contest, nowMs) !== "ended") {
-      return { kind: "restart" };
-    }
     if ((contest.examStatus ?? "not_started") === "not_started" && resolveStudentContestPhase(contest, nowMs) === "during"
       && (contest.attendanceStatus?.canStartExam ?? true)) return { kind: "start" };
   }

@@ -15,6 +15,7 @@ import { buildPaperQuestionLabels } from "../../../domain/paperQuestionLabels";
 import { isContestParticipant } from "../../../domain/contestRuntimePolicy";
 import { getMarkedQuestionIds } from "../../../screens/paperExam/hooks";
 import {
+  canRejoinExam,
   buildCodingProgressSummary,
   buildCodingResultItems,
   buildPaperProgressSummary,
@@ -56,7 +57,8 @@ export function useStudentOverviewData(contest: ContestDetail, onRefreshContest?
     contest.problems.some((problem) => !!problem.userStatus);
   const shouldLoadPaperData = contest.contestType === "paper_exam" && participant && hasAnswerRecord && phase !== "before";
 
-  useInterval(() => setNowMs(Date.now()), phase !== "after" ? 1000 : null);
+  const ticking = phase !== "after" || (participant && canRejoinExam(contest, nowMs));
+  useInterval(() => setNowMs(Date.now()), ticking ? 1000 : null);
 
   const refreshContestState = useCallback(async () => {
     if (!onRefreshContest || document.visibilityState === "hidden" || refreshing.current) return;
