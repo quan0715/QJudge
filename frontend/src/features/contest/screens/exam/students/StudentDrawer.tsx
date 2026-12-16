@@ -88,7 +88,7 @@ export default function StudentDrawer({ classroomId, contest, studentId, order, 
       <ToolbarSegment square aria-label={t("examWorkspace.students.close")} onClick={onClose}>
         <Close size={16} aria-hidden="true" />
       </ToolbarSegment>
-      {contest.attendanceCheckEnabled && roster && <ConfirmAttendance key={studentId} contestId={contest.id} student={roster} />}
+      {contest.attendanceCheckEnabled && roster && <ConfirmAttendance patrol={contest.attendancePatrol} key={studentId} contestId={contest.id} student={roster} />}
       <ToolbarSpacer />
       <ToolbarSegment square aria-label={t("examWorkspace.students.previous")}
         disabled={!neighbours.previous} onClick={() => neighbours.previous && onSelect(neighbours.previous)}>

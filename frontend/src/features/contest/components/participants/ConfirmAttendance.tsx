@@ -7,28 +7,37 @@ import { useToast } from "@/shared/contexts/ToastContext";
 import { useContestAdmin } from "../../contexts";
 import { getAttendanceErrorCode } from "../../attendance/attendanceErrorMessages";
 
-export function ConfirmAttendance({ contestId, student, onDone }: {
+export function ConfirmAttendance({ contestId, student, onDone, patrol, note, photo, onBusy }: {
   contestId: string;
   student: ContestParticipant;
+  patrol?: boolean;
+  note?: string;
+  photo?: Blob;
+  onBusy?(busy: boolean): void;
   onDone?: () => void;
 }) {
   const { t } = useTranslation("contest");
   const { refreshParticipants } = useContestAdmin();
   const { showToast } = useToast();
+  const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
-  const leaving = student.examStatus === "submitted";
+  const leaving = !patrol && student.examStatus === "submitted";
   const complete = (leaving ? student.checkOutState : student.checkInState) === "confirmed";
   const doneLabel = t(leaving ? "rollCall.out" : "rollCall.in");
   if (complete) return <StatusIndicator tone="success">{doneLabel}</StatusIndicator>;
-  if (!leaving && student.examStatus !== "not_started") {
+  if (!patrol && !leaving && student.examStatus !== "not_started") {
     return <StatusIndicator tone="warning">{t(`examStatus.${student.examStatus}`)}</StatusIndicator>;
   }
 
   const confirm = async () => {
+    setFailed(false);
     setBusy(true);
+    onBusy?.(true);
     try {
       await createAttendanceEvent(contestId, {
         mode: "teacher_assisted", user_id: student.userId,
+        ...(patrol && note?.trim() ? { patrol_note: note.trim() } : {}),
+        ...(patrol && photo ? { patrol_photo: photo } : {}),
         purpose: leaving ? "check_out" : "check_in", reason: "In-person identity verification",
       });
       showToast({ kind: "success", title: doneLabel, subtitle: student.displayName || student.username });
@@ -36,14 +45,23 @@ export function ConfirmAttendance({ contestId, student, onDone }: {
     } catch (error) {
       const code = getAttendanceErrorCode(error);
       const duplicate = code === "attendance_check_in_already_completed" || code === "attendance_check_out_already_completed";
-      showToast({ kind: duplicate ? "info" : "error", title: duplicate ? doneLabel : t("rollCall.failed"), subtitle: student.username });
+      if (patrol && !duplicate) setFailed(true);
+      else showToast({
+        kind: duplicate ? "info" : "error",
+        title: duplicate && (photo || note?.trim()) ? t("patrol.alreadyConfirmed") : duplicate ? doneLabel : t("rollCall.failed"),
+        subtitle: student.username,
+      });
       if (duplicate) onDone?.();
     } finally {
       await refreshParticipants();
       setBusy(false);
+      onBusy?.(false);
     }
   };
-  return <Button kind="primary" disabled={busy} onClick={() => void confirm()}>
-    {t(leaving ? "rollCall.confirmOut" : "rollCall.confirmIn")}
-  </Button>;
+  return <>
+    {failed && <p role="alert">{t("rollCall.failed")}</p>}
+    <Button kind="primary" disabled={busy} onClick={() => void confirm()}>
+      {t(patrol ? "patrol.confirm" : leaving ? "rollCall.confirmOut" : "rollCall.confirmIn")}
+    </Button>
+  </>;
 }

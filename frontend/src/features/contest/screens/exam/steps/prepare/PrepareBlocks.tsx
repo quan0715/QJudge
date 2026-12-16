@@ -196,16 +196,17 @@ export function VenueCells({ draft, settings }: { draft: PublishDraft; settings:
           disabled={settings.saveStatus === "saving" || settings.erroredFields.includes("seatingEnabled")}
           onClick={() => requestStep("publish", "seating")} />}
       </SettingCell>
-      <SettingCell label={t("settings.attendanceCheck.label", "QR 簽到簽退")}
-        description={hint("attendanceHint", "開啟後，學生須掃描教室投影 QR Code 並拍照簽到，才能開始作答。")}
-        toggle={{ checked: draft.attendanceCheckEnabled, onChange: (checked) => set("attendanceCheckEnabled", checked, true) }}>
+      <SettingCell label={t("patrol.setting", "到場確認")}
+        description={draft.attendanceCheckEnabled && !draft.attendancePatrol ? hint("attendanceHint", "學生須先簽到") : t("patrol.hint")}
+        toggle={{ checked: draft.attendanceCheckEnabled, onChange: (checked) => settings.changeAttendance(checked ? "patrol" : "off") }}>
         {draft.attendanceCheckEnabled && (
-          <Segments label={t("rollCall.method")} current={draft.attendanceProctorOnly ? "staff" : "self"}
+          <Segments<"self" | "staff" | "patrol"> label={t("rollCall.method")} current={draft.attendancePatrol ? "patrol" : draft.attendanceProctorOnly ? "staff" : "self"}
             options={[
+              { value: "patrol" as const, label: t("patrol.mode", "巡場確認") },
               { value: "self" as const, label: t("rollCall.self") },
-              { value: "staff" as const, label: t("rollCall.staff") },
+              { value: "staff" as const, label: t("rollCall.staff", "監考人員確認") },
             ]}
-            onPick={(value) => set("attendanceProctorOnly", value === "staff", true)} />
+            onPick={(value) => settings.changeAttendance(value)} />
         )}
         {draft.attendanceCheckEnabled && !draft.attendanceProctorOnly && (
           <Segments label={t("settings.attendancePhotoPolicy.label", "簽到佐證照片")} current={draft.attendancePhotoPolicy}
@@ -238,7 +239,7 @@ export function VenueSummary({ draft }: { draft: PublishDraft }) {
     { key: "antiCheat", label: t("examWorkspace.prepare.antiCheat", "防作弊監控"), on: draft.cheatDetectionEnabled },
     { key: "webcam", label: t("settings.anticheat.requireWebcam", "要求開啟 Webcam"), on: draft.cheatDetectionEnabled && draft.webcamRequired },
     { key: "seating", label: t("seating.requireAssigned", "要求考生按指定座位入座"), on: draft.seatingEnabled },
-    { key: "attendance", label: t("settings.attendanceCheck.label", "QR 簽到簽退"), on: draft.attendanceCheckEnabled, detail: draft.attendanceProctorOnly ? t("rollCall.staff") : photo },
+    { key: "attendance", label: t("patrol.setting", "到場確認"), on: draft.attendanceCheckEnabled, detail: draft.attendancePatrol ? t("patrol.mode", "巡場確認") : draft.attendanceProctorOnly ? t("rollCall.staff", "監考人員確認") : photo },
     { key: "rejoin", label: t("settings.allowMultipleJoins", "允許斷線重入"), on: draft.allowMultipleJoins },
   ];
   if (!draft.individualDurationMinutes) {

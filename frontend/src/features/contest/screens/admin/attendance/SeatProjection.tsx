@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { getSeatProjection } from "@/infrastructure/api/repositories";
 import type { SeatPlan } from "@/core/entities/seatPlan.entity";
 import { seatSlides } from "../../../domain/seatSlides";
-import SeatMap, { DeskName, DeskSymbol } from "../../../components/SeatMap";
+import SeatMap, { SeatTile } from "../../../components/SeatMap";
 import styles from "./SeatProjection.module.scss";
 
 type Playback = {
@@ -55,9 +55,8 @@ function Carousel({ plan, paused, pause, slide, setSlide }: Playback & { plan: S
             return <div key={position} id={`room-cell-${position}`} data-type={type}
               aria-hidden={type === "floor" || type === "aisle" || undefined}
               role={seat === false ? "img" : undefined} aria-label={seat === false ? t("seating.blocked") : undefined}>
-              {(typeof seat === "string" || seat === false) && <DeskSymbol blocked={seat === false} />}
-              {typeof seat === "string" && <span className={styles.position}>{position}</span>}
-              {typeof seat === "string" && seat && <DeskName name={seat} />}
+              {seat === false && <SeatTile blocked />}
+              {typeof seat === "string" && <SeatTile position={position} name={seat} />}
             </div>;
           }))}
         </SeatMap>
