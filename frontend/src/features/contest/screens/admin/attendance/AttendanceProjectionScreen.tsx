@@ -2,7 +2,9 @@ import { useCallback, useEffect, useState } from "react";
 import "@popcornt/ui/tokens.css";
 import "@popcornt/ui/themes/edu.css";
 import "@popcornt/ui/styles.css";
-import { BrandLockup, Button, Grid, IconButton, QrCode, Search } from "@popcornt/ui";
+import { BrandLockup, Button, Grid, IconButton, LanguageSwitch, QrCode, Search, ThemeSwitch } from "@popcornt/ui";
+import { SUPPORTED_LANGUAGES } from "@/i18n/languages";
+import { useContentLanguage } from "@/shared/contexts/ContentLanguageContext";
 import { useTheme } from "@/shared/ui/theme/ThemeContext";
 import { QRCodeSVG } from "@rc-component/qrcode";
 import { useParams } from "react-router-dom";
@@ -139,7 +141,22 @@ function ExamStatusBlock({ contest, now }: { contest: ContestDetail; now: number
   );
 }
 
-type ProjectionPanel = "seats" | "qr";
+const languages = SUPPORTED_LANGUAGES.map(({ id, label }) => ({ value: id, label }));
+
+function ProjectionPreferences() {
+  const { t } = useTranslation("common");
+  const { theme, setPreference } = useTheme();
+  const { contentLanguage, setContentLanguage } = useContentLanguage();
+  const dark = theme === "g100" || theme === "g90";
+  return <>
+    <LanguageSwitch size="lg" side="top" tooltipSide="top" label={t("language.title")}
+      value={contentLanguage} options={languages} onChange={setContentLanguage} />
+    <ThemeSwitch size="lg" tooltipSide="top" value={dark ? "dark" : "light"}
+      label={t(dark ? "theme.switchToLight" : "theme.switchToDark")} onChange={setPreference} />
+  </>;
+}
+
+type ProjectionPanel = { kind: "seats"; before: boolean } | { kind: "qr" };
 
 function Attribution() {
   return (
@@ -179,14 +196,17 @@ function Projection({ contest, contestId, onStop }: { contest: ContestDetail; co
   const now = useNow() + (contest.serverTimeOffsetMs ?? 0);
   const { start } = getExamWindow(contest);
   const before = start !== null && now < start;
-  const [panel, setPanel] = useState<{ kind: ProjectionPanel; before: boolean; searching?: boolean }>();
+  const [panel, setPanel] = useState<ProjectionPanel>();
+  // Keep the projected content unchanged until a search result is selected.
+  const [searchPhase, setSearchPhase] = useState<boolean>();
+  const searching = searchPhase === before;
   // Clear names at the opening bell without interrupting late check-ins.
   const seats = !!contest.seatingEnabled && panel?.kind === "seats" && panel.before === before;
   const qr = !!attendance && panel?.kind === "qr";
   const searchLabel = t("projection.search");
   const seatLabel = t("seating.projection");
-  const openSearch = useCallback(() => setPanel({ kind: "seats", before, searching: true }), [before]);
-  const closeSearch = useCallback(() => setPanel(current => current && { ...current, searching: false }), []);
+  const openSearch = useCallback(() => setSearchPhase(before), [before]);
+  const closeSearch = useCallback(() => setSearchPhase(undefined), []);
   useEffect(() => {
     if (!contest.seatingEnabled) return;
     function shortcut(event: KeyboardEvent) {
@@ -229,28 +249,29 @@ function Projection({ contest, contestId, onStop }: { contest: ContestDetail; co
       <div className={styles.body} data-panel={seats ? "seats" : qr ? "qr" : "clock"}>
         {!seats && <ExamStatusBlock contest={contest} now={now} />}
         {contest.seatingEnabled && <SeatProjection contestId={contestId} active={seats}
-          searching={!!panel?.searching} closeSearch={closeSearch} />}
+          searching={searching} closeSearch={closeSearch} showSeats={() => setPanel({ kind: "seats", before })} />}
         {qr && <AttendanceCode contestId={contestId} offset={contest.serverTimeOffsetMs ?? 0} />}
       </div>
       <div className={styles.actions}>
         {contest.seatingEnabled && (
-          <IconButton size="lg" label={searchLabel} tooltip={false} title={searchLabel}
+          <IconButton size="lg" label={searchLabel} tooltipSide="top" tooltip={!searching}
             aria-keyshortcuts="Meta+k Control+k" aria-haspopup="dialog" onClick={openSearch}>
             <Search size={20} aria-hidden="true" />
           </IconButton>
         )}
         {contest.seatingEnabled && (
-          <IconButton size="lg" label={seatLabel} tooltip={false} title={seatLabel} aria-pressed={seats}
+          <IconButton size="lg" label={seatLabel} tooltipSide="top" tooltip={!searching} aria-pressed={seats}
             onClick={() => setPanel(seats ? undefined : { kind: "seats", before })}>
             <Grid size={20} aria-hidden="true" />
           </IconButton>
         )}
         {attendance && (
-          <IconButton size="lg" label="QR Code" tooltip={false} title="QR Code" aria-pressed={qr}
-            onClick={() => setPanel(qr ? undefined : { kind: "qr", before })}>
+          <IconButton size="lg" label="QR Code" tooltipSide="top" tooltip={searching ? false : t("seating.projectionQr")} aria-pressed={qr}
+            onClick={() => setPanel(qr ? undefined : { kind: "qr" })}>
             <QrCode size={20} aria-hidden="true" />
           </IconButton>
         )}
+        <ProjectionPreferences />
         <Button kind="ghost" size="sm" onClick={handleFullscreenToggle}>{fullLabel}</Button>
         <Button kind="ghost" size="sm" onClick={onStop}>{t("projection.stop")}</Button>
       </div>

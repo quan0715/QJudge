@@ -3,8 +3,9 @@ import { useTranslation } from "react-i18next";
 
 export type ProjectedSeat = { name: string; position: string; page: number };
 
-export function SeatSpotlight({ seats, choose, close }: {
+export function SeatSpotlight({ seats, choose, close, status }: {
   seats: ProjectedSeat[];
+  status?: "loading" | "unavailable";
   choose: (seat: ProjectedSeat) => void;
   close: () => void;
 }) {
@@ -17,7 +18,9 @@ export function SeatSpotlight({ seats, choose, close }: {
       onClose={close}
       label={t("projection.search")}
       searchLabel={t("projection.searchHint")}
-      emptyLabel={t("projection.noMatch")}
+      loading={status === "loading"}
+      loadingLabel={t("seating.loading")}
+      emptyLabel={t(status === "unavailable" ? "seating.projectionError" : "projection.noMatch")}
       commands={seats.map(seat => ({
         id: seat.position,
         label: seat.name,

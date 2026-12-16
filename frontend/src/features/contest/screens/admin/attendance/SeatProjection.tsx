@@ -9,7 +9,7 @@ import SeatMap, { SeatTile } from "../../../components/SeatMap";
 import { SeatSpotlight, type ProjectedSeat } from "./SeatSpotlight";
 import styles from "./SeatProjection.module.scss";
 
-type SearchProps = { searching: boolean; closeSearch: () => void };
+type SearchProps = { active: boolean; searching: boolean; closeSearch: () => void; showSeats: () => void };
 
 type Playback = SearchProps & {
   slide: number;
@@ -18,7 +18,11 @@ type Playback = SearchProps & {
   pause: (paused: boolean) => void;
 };
 
-function Carousel({ plan, paused, pause, slide, setSlide, searching, closeSearch }: Playback & { plan: SeatPlan }) {
+const emptyPlan: SeatPlan = { grid: [], version: 0 };
+
+function Carousel({
+  plan, searchStatus, paused, pause, slide, setSlide, active, searching, closeSearch, showSeats,
+}: Playback & { plan: SeatPlan; searchStatus?: "loading" | "unavailable" }) {
   const { t } = useTranslation("contest");
   const stage = useRef<HTMLDivElement>(null);
   const [size, resize] = useState({ width: 1024, height: 600 });
@@ -33,7 +37,7 @@ function Carousel({ plan, paused, pause, slide, setSlide, searching, closeSearch
     const observer = new ResizeObserver(([entry]) => measure(entry.contentRect));
     observer.observe(stage.current);
     return () => observer.disconnect();
-  }, []);
+  }, [active]);
   const pages = useMemo(() => seatSlides(plan.grid, size.width, size.height), [plan.grid, size]);
   const count = pages.length;
   const seats = useMemo(() => pages.flatMap((page, i) => page.cells.flatMap((row, r) =>
@@ -43,6 +47,10 @@ function Carousel({ plan, paused, pause, slide, setSlide, searching, closeSearch
   const [selected, select] = useState<ProjectedSeat>();
   // Re-resolve the page on resize and never highlight a replacement occupant.
   const focused = selected && seats.find(s => s.position === selected.position && s.name === selected.name);
+  // The physical stage can have a different page size once the map is shown.
+  useLayoutEffect(() => {
+    if (focused && focused.page !== slide) setSlide(focused.page);
+  }, [focused, slide, setSlide]);
   const index = focused?.page ?? slide % (count || 1);
   useEffect(() => {
     if (!selected || searching) return;
@@ -99,12 +107,14 @@ function Carousel({ plan, paused, pause, slide, setSlide, searching, closeSearch
     </div>
   );
   const toggle = paused ? t("projection.play") : t("projection.pause");
+  const spotlight = searching && <SeatSpotlight seats={seats} close={closeSearch} status={searchStatus} choose={seat => {
+    select(seat);
+    setLeaving(undefined);
+    showSeats();
+  }} />;
+  if (!active) return spotlight;
   return <section className={styles.projection} aria-label={t("seating.projection")}>
-    {searching && <SeatSpotlight seats={seats} close={closeSearch} choose={seat => {
-      select(seat);
-      setLeaving(undefined);
-      setSlide(seat.page);
-    }} />}
+    {spotlight}
     <div className={styles.stage} ref={stage}>
       {page ? <div key={index} className={styles.track} data-motion={motion}
         onAnimationEnd={event => {
@@ -147,11 +157,11 @@ function Carousel({ plan, paused, pause, slide, setSlide, searching, closeSearch
   </section>;
 }
 
-function SeatProjection({ contestId, active, ...search }: SearchProps & { contestId: string; active: boolean }) {
-  // Preserve playback only. Remove names from the DOM and stop polling while the chart is hidden.
+function SeatProjection({ contestId, ...search }: SearchProps & { contestId: string }) {
+  // Keep playback state, but release names and stop polling when neither map nor search is open.
   const [paused, pause] = useState(false);
   const [slide, setSlide] = useState(0);
-  return active ? <Room {...search} contestId={contestId} paused={paused} pause={pause} slide={slide} setSlide={setSlide} /> : null;
+  return search.active || search.searching ? <Room {...search} contestId={contestId} paused={paused} pause={pause} slide={slide} setSlide={setSlide} /> : null;
 }
 
 function Room({ contestId, ...playback }: Playback & { contestId: string }) {
@@ -171,13 +181,14 @@ function Room({ contestId, ...playback }: Playback & { contestId: string }) {
     refetchInterval: 15000,
     retry: false,
   });
-  if (room.isPending) return <p className={styles.message} role="status">{t("seating.loading")}</p>;
-  if (!room.data) return <div className={styles.message} role="alert">
+  if (!playback.searching && room.isPending) return <p className={styles.message} role="status">{t("seating.loading")}</p>;
+  if (!playback.searching && !room.data) return <div className={styles.message} role="alert">
     <p>{t("seating.projectionError")}</p>
     <Button size="sm" kind="secondary" onClick={() => void room.refetch()}>{t("seating.reload")}</Button>
   </div>;
-  return <div className={styles.room}>
-    <Carousel plan={room.data} {...playback} />
+  return <div className={styles.room} hidden={!playback.active}>
+    <Carousel plan={room.data ?? emptyPlan} {...playback}
+      searchStatus={room.data ? undefined : room.isPending ? "loading" : "unavailable"} />
     {room.isError && <p role="status" className={styles.stale}>{t("projection.stale")}</p>}
   </div>;
 }
