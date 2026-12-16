@@ -235,7 +235,7 @@ def test_reading_exam_domains_does_not_require_approval():
     )
 
 
-@pytest.mark.parametrize("action", ["create", "update", "reorder", "add_domains"])
+@pytest.mark.parametrize("action", ["create", "update", "reorder", "add_domains", "rename_domains", "delete_domains"])
 def test_contest_writes_require_approval(action):
     assert _make_middleware()._needs_interrupt(
         _tool_call("qjudge_contest_manager", {"action": action})

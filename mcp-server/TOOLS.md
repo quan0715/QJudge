@@ -130,8 +130,10 @@ Django 的 ValidationError 會被轉譯成 `errors[]` list：
 | `action` | string | all |
 | `classroom_id` | string(UUID) | create：班級擁有者／管理者或平台管理員 |
 | `contest_type` | `paper_exam` / `coding` | create（必填） |
-| `contest_id` | string(UUID) | get_detail, list_problems, get_domains, add_domains, reorder, update |
-| `revision` | integer | add_domains，取自 get_domains |
+| `contest_id` | string(UUID) | get_detail, list_problems, get_domains, add_domains, rename_domains, delete_domains, reorder, update |
+| `revision` | integer | add_domains、rename_domains、delete_domains，取自 get_domains |
+| `renames` | list[object] | rename_domains，每筆填 old_name 與 new_name |
+| `deletions` | list[string] | delete_domains，要移除的完整領域名稱 |
 | `domains` | list[object] | add_domains，每筆包含 name 和非空的 questions UUID 清單 |
 | `question_ids` | list[string]? | reorder |
 | `name` / `description` | string? | create, update；create 必填 name |
@@ -152,6 +154,8 @@ Django 的 ValidationError 會被轉譯成 `errors[]` list：
 | `list_problems` | 列出競賽場內題目 | contest_id |
 | `get_domains` | 讀取本場評量領域、題目關聯與版本 | contest_id |
 | `add_domains` | 補上評量領域、加入題目，保留既有分類與順序 | contest_id, revision, domains |
+| `rename_domains` | 批次改名，保留順序和所有題目配置 | contest_id, revision, renames |
+| `delete_domains` | 移除指定領域及其分類關聯，保留題目和成績 | contest_id, revision, deletions |
 | `reorder` | 重排競賽題目順序 | contest_id, question_ids |
 | `update` | 部分更新競賽設定（PATCH，只送有給的欄位） | contest_id + 至少一個設定欄位 |
 
@@ -184,6 +188,20 @@ Django 的 ValidationError 會被轉譯成 `errors[]` list：
 ```
 
 紙本題與程式題都使用 `list_problems` 每一筆的 `id`。程式題要用考試內的綁定 ID，勿填 `problem_id`。每場至多八個領域。同名領域會沿用既有名稱，重複關聯只保留一次。只更新本場分類，題目、配分與題庫不受影響。收到 409 時請重新讀取版本與分類，核對差異後再提出修改。
+
+### 修改本場評量領域
+
+先用 `get_domains` 核對完整名稱與版本。改名可一次提交多組對應，新名稱不可空白、重複或超過 32 字。
+
+```json
+{"action":"rename_domains","contest_id":"<UUID>","revision":3,"renames":[{"old_name":"迴圈","new_name":"迴圈與累加運算"}]}
+```
+
+刪除前先確認領域名稱，並說明該領域將從分析與成績單移除。其他領域即使包含相同題目也不受影響。請使用最新版本，每次只提交一種操作。
+
+```json
+{"action":"delete_domains","contest_id":"<UUID>","revision":4,"deletions":["未使用的領域"]}
+```
 
 ## qjudge_exam
 
