@@ -1,3 +1,4 @@
+import { DomainEditor } from "@/features/contest/components/assessmentDomains/DomainEditor";
 import React from "react";
 import { useFormContext, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -19,6 +20,7 @@ import { isContestProblemLinkedToBank } from "./codingContestProblemBank";
 import { CODING_PROBLEM_DIFFICULTY_TAG } from "./codingProblemDifficultyDisplay";
 
 interface CodingProblemTabbedEditorProps {
+  contestId?: string;
   contestProblemId: string;
   orderLabel: string;
   score?: number;
@@ -49,6 +51,7 @@ const mergeSaveStatus = (...statuses: Array<ToolbarSaveStatus | undefined>): Too
   SAVE_STATUS_PRIORITY.find((status) => statuses.includes(status)) ?? "idle";
 
 const CodingProblemTabbedEditor: React.FC<CodingProblemTabbedEditorProps> = ({
+  contestId,
   contestProblemId,
   orderLabel,
   score,
@@ -110,6 +113,7 @@ const CodingProblemTabbedEditor: React.FC<CodingProblemTabbedEditorProps> = ({
           ) : undefined
         }
         tabs={[
+          ...(contestId ? [{ id: "domains" as const, content: <DomainEditor key={contestProblemId} contestId={contestId} questionId={contestProblemId} /> }] : []),
           { id: "content", content: <CodingContentTab /> },
           { id: "grading", content: <TestCasesSection /> },
           {

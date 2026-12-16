@@ -12,11 +12,14 @@ export type StudentViewProps = {
   maxTotal: number;
   coding: boolean;
   appealing: ReadonlySet<string>;
-  /** Account names by student, shown under a display name that differs. */
-  usernames: ReadonlyMap<string, string>;
+  /** Domain scores use the same rows and totals as the per-question view. */
+  breakdown?: {
+    header: ReactNode;
+    render(student: ResultsStudent): ReactNode;
+  };
   selected: string | null;
-  highlight: string | null;
-  onHover(id: string | null): void;
+  highlight?: string | null;
+  onHover?(id: string | null): void;
   onOpen(studentId: string, order: string[]): void;
   /** Paper exams only: open one answer for grading. */
   onOpenCell?(questionId: string, studentId: string): void;
@@ -32,38 +35,35 @@ function stripLabels(student: ResultsStudent, data: ResultsData) {
   });
 }
 
-/** One row per student, lowest first: the name, one square per answer, and the total. */
-export function StudentList({ data, maxTotal, coding, appealing, usernames, selected, highlight, onHover, onOpen, onOpenCell, filter }: StudentViewProps) {
+/** One row per student, lowest first, with the same identity and total across views. */
+export function StudentList({ data, maxTotal, coding, appealing, breakdown, selected, highlight, onHover, onOpen, onOpenCell, filter }: StudentViewProps) {
   const { t } = useTranslation("contest");
   const { students, order } = useStudentOrder(data);
   return (
     <div className={styles.listZone}>
-      <div className={styles.listLegend} data-list-legend>{filter}<OutcomeLegend /></div>
+      {breakdown ? (
+        <div className={styles.breakdownHeader}>{breakdown.header}</div>
+      ) : <div className={styles.listLegend} data-list-legend>{filter}<OutcomeLegend /></div>}
       <ol className={styles.list} data-results-list>
         {students.map((student, index) => {
-          const outcomes = studentOutcomes(student.id, data);
-          const username = usernames.get(student.id);
           const appeal = appealing.has(student.id);
           const rate = studentRate(student.total, maxTotal);
           return (
               <li key={student.id} className={[styles.row, styles.studentRow].join(" ")} data-hl={highlight === student.id || undefined}
                 style={{ "--row": Math.min(index, 30) } as CSSProperties}
                 data-selected={selected === student.id || undefined}
-                onClick={() => onOpen(student.id, order)} onMouseEnter={() => onHover(student.id)} onMouseLeave={() => onHover(null)}>
+                onClick={() => onOpen(student.id, order)} onMouseEnter={() => onHover?.(student.id)} onMouseLeave={() => onHover?.(null)}>
                 <span className={styles.rowNumber}>{coding ? (student.rank ?? DASH) : index + 1}</span>
                 <span className={styles.rowBody}>
                   <button type="button" className={styles.rowLink} aria-label={student.name} aria-current={selected === student.id || undefined}
                     onClick={(event) => { event.stopPropagation(); onOpen(student.id, order); }}
-                    onFocus={() => onHover(student.id)} onBlur={() => onHover(null)}>{student.name}</button>
-                  {((username && username !== student.name) || appeal) && (
-                    <span className={styles.rowMeta}>
-                      {username && username !== student.name && <span>{username}</span>}
-                      {appeal && <span data-tone="warning">{t("examWorkspace.results.appealMark")}</span>}
-                    </span>
-                  )}
+                    onFocus={() => onHover?.(student.id)} onBlur={() => onHover?.(null)}>{student.name}</button>
+                  {appeal && <span className={styles.appeal}>{t("examWorkspace.results.appealMark")}</span>}
                 </span>
-                <AnswerStrip outcomes={outcomes} labels={stripLabels(student, data)}
-                  onCell={onOpenCell ? (cell) => onOpenCell(data.questions[cell].id, student.id) : undefined} />
+                {breakdown ? breakdown.render(student) : (
+                  <AnswerStrip outcomes={studentOutcomes(student.id, data)} labels={stripLabels(student, data)}
+                    onCell={onOpenCell ? (cell) => onOpenCell(data.questions[cell].id, student.id) : undefined} />
+                )}
                 {/* Every row shares the full score, so its share says more than repeating it; out of 100 the share is the total itself. */}
                 <span className={styles.rowScore}>
                   {totalText(student.total)}

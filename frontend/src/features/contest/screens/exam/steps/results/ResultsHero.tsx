@@ -19,7 +19,7 @@ type ResultsHeroProps = {
   stats: Stat[];
   loading: boolean;
   chart: ReactNode;
-  chartTitle: string;
+  chartTitle: ReactNode;
   legend: { grade?: GradeBand; outcome?: Outcome; mark?: "average"; label: string; count?: string }[];
   /** Why the figure is still empty, or that it will change: shown under it in place of nothing. */
   note?: string;

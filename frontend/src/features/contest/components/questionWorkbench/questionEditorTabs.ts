@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-export type QuestionEditorTabId = "content" | "grading" | "settings";
+export type QuestionEditorTabId = "content" | "grading" | "domains" | "settings";
 
 export interface QuestionEditorTab {
   id: QuestionEditorTabId;
@@ -10,6 +10,7 @@ export interface QuestionEditorTab {
 export const QUESTION_EDITOR_TAB_ORDER: QuestionEditorTabId[] = [
   "content",
   "grading",
+  "domains",
   "settings",
 ];
 

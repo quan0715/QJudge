@@ -22,7 +22,7 @@ const paper: ResultsData = {
 
 function props(overrides: Record<string, unknown> = {}) {
   return { data: paper, maxTotal: 250, coding: false, appealing: new Set<string>(), selected: null, highlight: null,
-    usernames: new Map<string, string>(), onHover: vi.fn(), onOpen: vi.fn(), onOpenCell: vi.fn(), ...overrides };
+    onHover: vi.fn(), onOpen: vi.fn(), onOpenCell: vi.fn(), ...overrides };
 }
 const names = () => screen.getAllByRole("button", { name: /^Student / }).map((button) => button.getAttribute("aria-label"));
 
@@ -76,12 +76,6 @@ it("puts no row of question numbers above the answer squares", () => {
   render(<StudentList {...props()} />);
   expect(document.querySelector("[data-list-head]")).not.toBeInTheDocument();
   expect(screen.queryByText("01")).not.toBeInTheDocument();
-});
-
-it("shows the username under the name only when they differ", () => {
-  render(<StudentList {...props({ usernames: new Map([["c", "s110"], ["d", "Student d"]]) })} />);
-  expect(within(rowOf("Student c")).getByText("s110")).toBeInTheDocument();
-  expect(within(rowOf("Student d")).getAllByText("Student d")).toHaveLength(1);
 });
 
 it("adds nothing under the name but an open appeal", () => {

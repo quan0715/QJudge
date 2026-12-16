@@ -54,6 +54,10 @@ LABELS = {
     'end_time': 'End Time',
 
     # Report
+    'domains': 'Assessment domain',
+    'domain_count': 'Questions',
+    'domain_rate': 'Individual score',
+    'domain_average': 'Class average',
     'personal_report': 'Personal Score Report',
     'student': 'Student',
     'generated': 'Generated',

@@ -69,6 +69,7 @@ export function QuestionEditorFrame({
   const tabLabel = {
     content: t("workbench.edit.tabs.content", "題目"),
     grading: t("workbench.edit.tabs.grading", "評分"),
+    domains: t("domains.tab", "領域"),
     settings: t("workbench.edit.tabs.settings", "設定"),
   };
   const saveToBankLabel = t("workbench.edit.saveToBank", "收錄到題庫");

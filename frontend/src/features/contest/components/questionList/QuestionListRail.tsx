@@ -81,9 +81,10 @@ export interface QuestionListRailProps {
   emptyText?: string;
   /** Sits in its own row above the first question. */
   addAction?: ReactNode;
+  filter?: ReactNode;
   footer?: ReactNode;
   onSelect(key: string): void;
-  onMove(move: QuestionListMove): void | Promise<void>;
+  onMove?(move: QuestionListMove): void | Promise<void>;
 }
 
 const siblingsOf = (row: QuestionListRow, list: QuestionListRow[]) =>
@@ -99,6 +100,7 @@ export function QuestionListRail({
   loading = false,
   emptyText,
   addAction,
+  filter,
   footer,
   onSelect,
   onMove,
@@ -157,7 +159,7 @@ export function QuestionListRail({
   const commit = async (move: QuestionListMove) => {
     setSaving(true);
     try {
-      await onMove(move);
+      await onMove?.(move);
     } catch {
       /* The owner reports the failure and reloads the list. */
     } finally {
@@ -204,7 +206,7 @@ export function QuestionListRail({
         key={row.key}
         row={row}
         active={activeKey === row.key}
-        busy={saving}
+        busy={saving || !onMove}
         onSelect={() => {
           if (inDrawer) drawer.close();
           onSelect(row.key);
@@ -256,6 +258,7 @@ export function QuestionListRail({
     <aside className={styles.rail} data-level="secondary" aria-label={label}>
       {!inDrawer && <h2 className={styles.title}>{title}</h2>}
       {addAction && <div className={styles.addRow}>{addAction}</div>}
+      {filter}
       {list}
       <div className={styles.footer}>
         <p className={styles.total}>{t("examEditor.fullScore", "滿分 {{score}}", { score: total })}</p>

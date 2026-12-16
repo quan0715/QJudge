@@ -10,13 +10,14 @@ import styles from "./WorkbenchEdit.module.scss";
 
 export interface WorkbenchEditRailProps {
   title: string;
+  filter?: React.ReactNode;
   rows: EditRailRow[];
   activeKey: string | null;
   issueCount: number;
   /** The paper's full score. */
   totalScore: number;
   onSelect(key: string): void;
-  onMove(itemId: string, target: PaperMoveTarget): void | Promise<void>;
+  onMove?(itemId: string, target: PaperMoveTarget): void | Promise<void>;
   onAdd(choice: AddMenuChoice): void;
   onOpenPublishCheck(): void;
 }
@@ -36,6 +37,7 @@ const toListRow = (row: EditRailRow): QuestionListRow => ({
 /** A paper's question list: the shared list, fed with the paper's rows and moving blocks or group children. */
 export function WorkbenchEditRail({
   title,
+  filter,
   rows,
   activeKey,
   issueCount,
@@ -56,7 +58,7 @@ export function WorkbenchEditRail({
       row.kind === "child"
         ? { zone: "group", groupId: row.blockId, refQuestionId: neighbor.questionId!, position }
         : { zone: "top", refBlockId: neighbor.blockId, position };
-    return onMove(row.questionId ?? row.blockId, target);
+    return onMove?.(row.questionId ?? row.blockId, target);
   };
 
   return (
@@ -85,7 +87,8 @@ export function WorkbenchEditRail({
         ) : undefined
       }
       onSelect={onSelect}
-      onMove={move}
+      filter={filter}
+      onMove={onMove && move}
     />
   );
 }

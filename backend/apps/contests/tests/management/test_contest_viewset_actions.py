@@ -1003,13 +1003,13 @@ def test_paper_report_access_before_and_after_publication(api_client, owner, stu
         contest.save(update_fields=["results_published"])
         assert api_client.get(base + "my_report/").status_code == status.HTTP_200_OK
         render.assert_called_once_with(
-            contest, student, "zh-TW", 1.0, include_grading=published, include_answer_key=False,
+            contest, student, "zh-TW", 1.0, include_grading=published, staff_copy=False,
         )
         render.reset_mock()
 
     api_client.force_authenticate(user=owner)
     assert api_client.get(staff_url, {"language": "en", "scale": "0.9"}).status_code == status.HTTP_200_OK
-    render.assert_called_once_with(contest, student, "en", 0.9, include_grading=True, include_answer_key=True)
+    render.assert_called_once_with(contest, student, "en", 0.9, include_grading=True, staff_copy=True)
 
 
 @pytest.mark.django_db

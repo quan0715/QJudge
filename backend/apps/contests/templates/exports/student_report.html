@@ -24,6 +24,7 @@
 
     {{ score_cards|safe }} {{ difficulty_stats|safe }} {{ problem_grid|safe }}
     {{ trend_charts|safe }}
+    {% include "exports/partials/domain_results.html" %}
 
     <div class="page-break"></div>
     {{ problem_details|safe }}

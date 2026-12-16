@@ -6,6 +6,7 @@ import type { ContestDetail } from "@/core/entities/contest.entity";
 import { Button } from "@/shared/ui/kit";
 import { canOpenStudentReport } from "../../../domain/studentExamStatus";
 import { StudentExamFrame, StudentExamSection } from "./StudentExamFrame";
+import { StudentDomains } from "../../assessmentDomains/StudentDomains";
 import { ReportHero } from "./OverviewResults";
 import { ReportQuestions } from "./ReportQuestions";
 import { OverviewReceipt } from "./OverviewReceipt";
@@ -71,6 +72,7 @@ export function StudentExamReport({
       <div id="score" className={styles.hero}>
         <ReportHero contest={contest} data={data} />
       </div>
+      <StudentDomains contestId={contest.id} published={contest.resultsPublished} />
       {sections.map((section) => (
         <StudentExamSection key={section.id} id={section.id} title={section.title}>
           {content[section.id]}
