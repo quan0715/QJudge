@@ -211,9 +211,11 @@
   .countdown { font-size: min(40px, 12cqw); }
   .current { display: none; }
   .markers, .label { font-size: var(--pt-text-body); }
+  .manual strong { font-size: 22px; }
+}
+@media (max-width: 900px), (max-height: 520px) {
   .brand { display: none; }
   .actions { grid-column: 1 / -1; justify-content: end; flex-wrap: wrap; gap: 0; }
-  .manual strong { font-size: 22px; }
 }
 @media (max-width: 700px) and (orientation: portrait) {
   .body[data-panel="qr"] { grid-template: auto auto / minmax(0, 1fr); align-content: center; }

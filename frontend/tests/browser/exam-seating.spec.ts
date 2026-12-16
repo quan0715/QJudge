@@ -641,3 +641,48 @@ test("physical room settings default to patrol and preserve legacy check-in", as
   await expect(room.getByRole("radio")).toHaveCount(2);
   expect(writes).toHaveLength(3);
 });
+
+test("projection preserves the clock or QR code until a seat is selected", async ({ page }) => {
+  await page.goto("/tests/browser/fixtures/exam-seating.html?demo=projection&sample=1");
+  const search = page.getByRole("button", { name: "搜尋學生" });
+  const field = page.getByRole("combobox");
+  const panel = page.locator("[data-panel]");
+  for (const mode of ["clock", "qr"]) {
+    if (mode === "qr") await page.getByRole("button", { name: "QR Code" }).click();
+    await search.click();
+    await field.fill("林品妍");
+    await expect(panel).toHaveAttribute("data-panel", mode);
+    await field.press("Escape");
+    await expect(field).toHaveCount(0);
+    await expect(panel).toHaveAttribute("data-panel", mode);
+    await expect(page.locator("[data-seat-tile]")).toHaveCount(0);
+  }
+  await expect(page.getByText("123456")).toBeVisible();
+  await page.keyboard.press("Control+k");
+  await field.fill("林品妍");
+  await field.press("Enter");
+  await expect(panel).toHaveAttribute("data-panel", "seats");
+  await expect(page.locator("[data-highlight]")).toContainText("林品妍");
+});
+
+test("projection preferences change the display and keep hints above the toolbar", async ({ page }, info) => {
+  await page.goto("/tests/browser/fixtures/exam-seating.html?demo=projection&sample=1");
+  const main = page.getByRole("main");
+  const previous = await main.getAttribute("data-theme");
+  const theme = page.getByRole("button", { name: /切換至.*模式/ });
+  const language = page.getByRole("button", { name: "語言" });
+  if (info.project.name === "desktop") {
+    for (const button of [page.getByRole("button", { name: "搜尋學生" }), page.getByRole("button", { name: "座位圖" }), page.getByRole("button", { name: "QR Code" }), language, theme]) {
+      await button.hover();
+      const label = await button.getAttribute("aria-label");
+      await expect(page.getByRole("tooltip")).toHaveText(label === "QR Code" ? "簽到／簽退" : label!);
+      await expect(page.locator('[data-side="top"] [role="tooltip"]')).toBeAttached();
+    }
+  }
+  await theme.click();
+  await expect(main).toHaveAttribute("data-theme", previous === "dark" ? "light" : "dark");
+  await language.click();
+  await page.getByText("English", { exact: true }).click();
+  await expect(page.getByRole("button", { name: "搜尋學生" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Find student" })).toBeVisible();
+});

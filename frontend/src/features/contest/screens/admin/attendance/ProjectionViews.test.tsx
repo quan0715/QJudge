@@ -13,6 +13,9 @@ const fixture = vi.hoisted(() => ({
   })),
 }));
 
+vi.mock("@/shared/contexts/ContentLanguageContext", () => ({
+  useContentLanguage: () => ({ contentLanguage: "zh-TW", setContentLanguage: vi.fn() }),
+}));
 vi.mock("@/shared/ui/theme/ThemeContext", () => ({
   useTheme: () => ({ theme: fixture.theme }),
 }));

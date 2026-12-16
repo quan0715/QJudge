@@ -4,6 +4,7 @@
   min-height: 0;
   grid-template-rows: minmax(0, 1fr);
 }
+.room[hidden] { display: none; }
 // Keep the grid stationary when a search result adds the clear action.
 .projection {
   --overview-height: clamp(52px, 7.4vh, 88px);

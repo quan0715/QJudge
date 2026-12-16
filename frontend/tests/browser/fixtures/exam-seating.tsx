@@ -8,6 +8,7 @@ import {createRoot} from "react-dom/client";
 import {QueryClient, QueryClientProvider} from "@tanstack/react-query";
 import {MemoryRouter, Route, Routes, Link, useSearchParams} from "react-router-dom";
 import {Theme} from "@carbon/react";
+import { ContentLanguageProvider } from "@/shared/contexts/ContentLanguageContext";
 import { ThemeProvider } from "@/shared/ui/theme/ThemeContext";
 import {ContestAdminProvider, ContestProvider} from "@/features/contest/contexts";
 import AttendanceProjectionScreen from "@/features/contest/screens/admin/attendance/AttendanceProjectionScreen";
@@ -60,7 +61,7 @@ function Demo() {
   const link = (name:string) => "?demo="+name+(dark?"&theme=dark":"");
   return <Theme theme={dark?"g100":"white"} data-carbon-theme={dark?"g100":"white"} style={{minHeight:"100dvh",background:"var(--qj-surface)"}}>
     <ContestProvider initialContest={contest} initialScoreboardData={{ contestId: contest.id, contestName: contest.name, problems: [], rows: [] }} contestId="exam" enableRuntimePolling={false} enableLiveMonitoring={false}>
-    {view==="prepare" ? <Preparation legacy={p.has("legacy")} /> : view==="projection" ? <AttendanceProjectionScreen/> :
+    {view==="prepare" ? <Preparation legacy={p.has("legacy")} /> : view==="projection" ? <ContentLanguageProvider><AttendanceProjectionScreen/></ContentLanguageProvider> :
       <div style={{height:"100dvh", display:"flex", flexDirection:"column", color:"var(--qj-text)", fontFamily:"var(--qj-font)"}}>
         <nav style={{display:"flex", gap:16, padding:"10px 16px", alignItems:"center", fontSize:13, background:"var(--qj-canvas)"}}>
           <b>QJudge</b>
