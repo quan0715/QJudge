@@ -151,3 +151,44 @@ def test_attendance_evidence_confirm_allows_not_started_participant() -> None:
     assert response.status_code == 200
     frame.refresh_from_db()
     assert frame.status == ExamEvidenceFrame.Status.UPLOADED
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("submitted", [False, True])
+def test_patrol_is_independent_of_attempt_and_revoke_targets_one_event(submitted):
+    api = APIClient()
+    teacher = make_user("patrol_teacher", role="teacher")
+    student = make_user("patrol_student")
+    contest = make_contest(owner=teacher, attendance_patrol=True, attendance_proctor_only=True)
+    enrol_candidates(contest, student)
+    url = f"/api/v1/contests/{contest.pk}/"
+    api.force_authenticate(user=student)
+    assert api.post(url + "exam/start/").status_code == 200
+    attempt = ContestParticipant.objects.get(contest=contest, user=student)
+    assert attempt.exam_status == ExamStatus.IN_PROGRESS
+    started_at = attempt.started_at
+    if submitted:
+        attempt.exam_status = ExamStatus.SUBMITTED
+        attempt.left_at = timezone.now()
+        attempt.save(update_fields=["exam_status", "left_at"])
+    before = (attempt.exam_status, started_at, attempt.left_at)
+    data = {"mode": "teacher_assisted", "purpose": "check_in", "user_id": student.pk, "reason": "In person"}
+    events = url + "attendance/events/"
+    assert api.post(events, data).status_code == 403
+    api.force_authenticate(user=teacher)
+    first = api.post(events, data)
+    assert first.status_code == 201
+    status = first.data["attendance_status"]
+    assert status["checkInStatus"] == "teacher_assisted"
+    assert not status["attendanceRequired"] and not status["canCheckOut"]
+    assert api.post(events, data).status_code == 409
+    undo = url + "attendance/revoke-patrol/"
+    payload = {"user_id": student.pk, "event_id": first.data["event_id"]}
+    api.force_authenticate(user=student)
+    assert api.post(undo, payload).status_code == 403
+    api.force_authenticate(user=teacher)
+    assert api.post(undo, payload).status_code == 200
+    assert api.post(events, data).status_code == 201
+    assert api.post(undo, payload).status_code == 409
+    attempt.refresh_from_db()
+    assert (attempt.exam_status, attempt.started_at, attempt.left_at) == before

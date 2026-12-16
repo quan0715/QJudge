@@ -20,6 +20,7 @@ from ..services.attendance import (
     create_attendance_credential,
     create_attendance_event,
     reset_participant_exam_records,
+    revoke_patrol_check_in,
 )
 
 
@@ -62,6 +63,11 @@ class AttendanceValidateSerializer(serializers.Serializer):
     manual_code = serializers.CharField(required=False, allow_blank=True, max_length=16)
 
 
+class RevokePatrolSerializer(serializers.Serializer):
+    user_id = serializers.IntegerField(min_value=1)
+    event_id = serializers.IntegerField(min_value=1)
+
+
 class ParticipantExamRecordResetSerializer(serializers.Serializer):
     user_id = serializers.IntegerField(min_value=1)
 
@@ -98,6 +104,16 @@ def _validation_error_response(
 
 
 class AttendanceMixin:
+    @action(detail=True, methods=["post"], permission_classes=[permissions.IsAuthenticated],
+            url_path="attendance/revoke-patrol")
+    def revoke_patrol(self, request, pk=None):
+        contest = self.get_object()
+        serializer = RevokePatrolSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        if not revoke_patrol_check_in(contest, request.user, **serializer.validated_data):
+            return Response({"detail": "Confirmation changed."}, status=status.HTTP_409_CONFLICT)
+        return Response({"revoked": True})
+
     @action(
         detail=True,
         methods=["get"],
@@ -114,7 +130,7 @@ class AttendanceMixin:
         disabled = _attendance_disabled_response(contest)
         if disabled is not None:
             return disabled
-        if contest.attendance_proctor_only:
+        if contest.attendance_patrol or contest.attendance_proctor_only:
             return _validation_error_response(AttendanceValidationError("attendance_not_enabled"))
         purpose = request.query_params.get("purpose", "check_in")
         if purpose not in ATTENDANCE_EVENT_TYPES:

@@ -7,20 +7,21 @@ import { useToast } from "@/shared/contexts/ToastContext";
 import { useContestAdmin } from "../../contexts";
 import { getAttendanceErrorCode } from "../../attendance/attendanceErrorMessages";
 
-export function ConfirmAttendance({ contestId, student, onDone }: {
+export function ConfirmAttendance({ contestId, student, onDone, patrol }: {
   contestId: string;
   student: ContestParticipant;
+  patrol?: boolean;
   onDone?: () => void;
 }) {
   const { t } = useTranslation("contest");
   const { refreshParticipants } = useContestAdmin();
   const { showToast } = useToast();
   const [busy, setBusy] = useState(false);
-  const leaving = student.examStatus === "submitted";
+  const leaving = !patrol && student.examStatus === "submitted";
   const complete = (leaving ? student.checkOutState : student.checkInState) === "confirmed";
   const doneLabel = t(leaving ? "rollCall.out" : "rollCall.in");
   if (complete) return <StatusIndicator tone="success">{doneLabel}</StatusIndicator>;
-  if (!leaving && student.examStatus !== "not_started") {
+  if (!patrol && !leaving && student.examStatus !== "not_started") {
     return <StatusIndicator tone="warning">{t(`examStatus.${student.examStatus}`)}</StatusIndicator>;
   }
 
@@ -44,6 +45,6 @@ export function ConfirmAttendance({ contestId, student, onDone }: {
     }
   };
   return <Button kind="primary" disabled={busy} onClick={() => void confirm()}>
-    {t(leaving ? "rollCall.confirmOut" : "rollCall.confirmIn")}
+    {t(patrol ? "patrol.confirm" : leaving ? "rollCall.confirmOut" : "rollCall.confirmIn")}
   </Button>;
 }

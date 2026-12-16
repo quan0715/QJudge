@@ -342,7 +342,7 @@ const ExamPrecheckScreen: React.FC<ExamPrecheckScreenProps> = ({ preview = false
   useEffect(() => {
     if (!contest) return;
     const attendanceRequired = preview
-      ? !!(contest.attendanceCheckEnabled || contest.attendanceStatus?.attendanceRequired)
+      ? !contest.attendancePatrol && !!(contest.attendanceCheckEnabled || contest.attendanceStatus?.attendanceRequired)
       : !!contest.attendanceStatus?.attendanceRequired;
     const attendanceReady =
       preview ||

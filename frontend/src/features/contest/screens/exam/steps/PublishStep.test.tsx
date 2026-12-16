@@ -362,10 +362,23 @@ it("says what each room setting does", () => {
   expect(screen.getByRole("switch", { name: "考中顯示排行榜" })).toHaveAccessibleDescription(/排名/);
 });
 
+it("enables nonblocking patrol in one write and can switch back to mandatory check-in", async () => {
+  renderPublish({ ...exam, ...future });
+  fireEvent.click(screen.getByRole("switch", { name: "到場確認" }));
+  await waitFor(() => expect(update).toHaveBeenCalledWith(exam.id, {
+    attendanceCheckEnabled: true, attendanceProctorOnly: true, attendancePatrol: true,
+  }));
+  expect(screen.getByRole("radio", { name: "巡場確認" })).toHaveAttribute("aria-checked", "true");
+  fireEvent.click(screen.getByRole("radio", { name: "監考人員確認" }));
+  await waitFor(() => expect(update).toHaveBeenLastCalledWith(exam.id, {
+    attendanceCheckEnabled: true, attendanceProctorOnly: true, attendancePatrol: false,
+  }));
+});
+
 it("reads the room as the settings it turns on", () => {
   renderPublish({ ...exam, ...future, attendanceCheckEnabled: true, attendancePhotoPolicy: "room_and_selfie" }, "?tab=publish");
   const room = part("考場");
-  const qr = within(room).getByText("QR 簽到簽退（前＋後鏡頭）").closest("li")!;
+  const qr = within(room).getByText("到場確認（前＋後鏡頭）").closest("li")!;
   expect(within(qr).getByRole("img", { name: "開啟" })).toBeVisible();
 });
 
@@ -485,7 +498,7 @@ it("reads each part on the publish check, with a way back to change it", async (
   expect(await within(part("試卷")).findByText(paperLine("2 題 · 滿分 100"))).toBeVisible();
   expect(within(part("試卷")).getByText("一般測驗")).toBeVisible();
   const rows = within(within(part("考場")).getByRole("list")).getAllByRole("listitem");
-  expect(rows.map((row) => row.textContent)).toEqual(["防作弊監控", "要求開啟 Webcam", "要求考生按指定座位入座", "QR 簽到簽退", "允許斷線重入", "考中顯示排行榜"]);
+  expect(rows.map((row) => row.textContent)).toEqual(["防作弊監控", "要求開啟 Webcam", "要求考生按指定座位入座", "到場確認", "允許斷線重入", "考中顯示排行榜"]);
   expect(within(rows[0]).getByRole("img", { name: "開啟" })).toBeVisible();
   expect(within(rows[1]).getByRole("img", { name: "關閉" })).toBeVisible();
   expect(rows[1]).toHaveAttribute("data-off");

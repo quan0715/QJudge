@@ -84,6 +84,13 @@ export const createAttendanceEvent = async (
   );
 };
 
+export function revokePatrol(contestId: string, userId: string, eventId: string) {
+  return requestJson<{ revoked: boolean }>(httpClient.post(
+    `/api/v1/contests/${contestId}/attendance/revoke-patrol/`,
+    { user_id: userId, event_id: eventId },
+  ));
+}
+
 interface ParticipantExamRecordResetResponse {
   deleted_answers: number;
   deleted_submissions: number;

@@ -103,6 +103,7 @@ export interface ContestDto {
   status?: ContestStatus;
   seating_enabled?: boolean;
   attendance_check_enabled?: boolean;
+  attendance_patrol?: boolean;
   attendance_proctor_only?: boolean;
   attendance_photo_policy?: "room" | "room_and_selfie";
   has_joined?: boolean;
@@ -165,6 +166,7 @@ export interface ContestDetailDto extends ContestDto {
 
 export interface ContestParticipantDto {
   check_out_state?: "missing" | "pending" | "confirmed" | "not_required";
+  patrol_event_id?: string | null;
   check_in_state?: "missing" | "pending" | "confirmed" | "not_required";
   user_id?: number | string;
   username?: string;

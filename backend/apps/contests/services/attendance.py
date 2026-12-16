@@ -317,6 +317,10 @@ def roster_attendance_states(contest: Contest, participants) -> dict:
     )
     states = {}
     for event in events:
+        if (event["metadata"] or {}).get("revoked_by"):
+            continue
+        if (event["metadata"] or {}).get("patrol"):
+            by_user[event["user_id"]].patrol_event_id = event["pk"]
         uid = (event["user_id"], ATTENDANCE_EVENT_PURPOSES[event["event_type"]])
         if uid[1] == "check_out" and not _current_checkout(by_user[uid[0]], event["created_at"]):
             continue
@@ -360,6 +364,7 @@ def _status_for_attendance_purpose(contest: Contest, participant: ContestPartici
         ExamEvent.objects.filter(contest=contest, user=participant.user, event_type=event_type)
         .order_by("-created_at", "-id")
     )
+    events = [e for e in events if not (e.metadata or {}).get("revoked_by")]
     if event_type == ATTENDANCE_EVENT_TYPES["check_out"]:
         events = [event for event in events if _current_checkout(participant, event.created_at)]
     if not events:
@@ -402,6 +407,20 @@ def build_attendance_status(contest: Contest, participant: ContestParticipant | 
             "photoPolicy": contest.attendance_photo_policy,
             "requiredPhotoKinds": get_attendance_required_photo_kinds(contest),
             "checkInStatus": "not_required",
+            "checkOutStatus": "unavailable",
+            "canCheckIn": False,
+            "canStartExam": True,
+            "canCheckOut": False,
+        }
+    if contest.attendance_patrol:
+        # Identity verification is independent of the attempt and its clock.
+        return {
+            "attendanceRequired": False,
+            "photoPolicy": contest.attendance_photo_policy,
+            "requiredPhotoKinds": [],
+            "checkInStatus": _status_for_attendance_purpose(
+                contest, participant, ATTENDANCE_EVENT_TYPES["check_in"]
+            ) if participant else "missing",
             "checkOutStatus": "unavailable",
             "canCheckIn": False,
             "canStartExam": True,
@@ -450,7 +469,7 @@ def validate_self_scan_credential(
     contest: Contest, purpose: str, token: str, manual_code: str
 ) -> str:
     """Validate the QR token or manual code and return the credential source label."""
-    if contest.attendance_proctor_only:
+    if contest.attendance_patrol or contest.attendance_proctor_only:
         raise AttendanceValidationError("attendance_not_enabled")
     if token and manual_code:
         raise AttendanceValidationError("attendance_credential_conflict")
@@ -492,7 +511,7 @@ def _event_source(contest, actor, purpose, data, participant):
         grant = signing.loads(token[5:], salt="attendance-scan-v2", max_age=ATTENDANCE_SCAN_SECONDS)
     except signing.BadSignature:
         raise AttendanceValidationError("invalid_attendance_token") from None
-    if contest.attendance_proctor_only or grant[:3] != [str(contest.pk), actor.pk, purpose]:
+    if contest.attendance_patrol or contest.attendance_proctor_only or grant[:3] != [str(contest.pk), actor.pk, purpose]:
         raise AttendanceValidationError("invalid_attendance_token")
     if purpose == "check_out" and grant[4:] != [str(participant.integrity_attempt_id)]:
         raise AttendanceValidationError("invalid_attendance_token")
@@ -554,6 +573,8 @@ def _resolve_teacher_assisted_event(
     purpose = data["purpose"]
     if not can_manage_contest(actor, contest):
         raise AttendanceValidationError("attendance_teacher_permission_required")
+    if contest.attendance_patrol and purpose != "check_in":
+        raise AttendanceValidationError("attendance_not_enabled")
     if data.get("token"):
         raise AttendanceValidationError("token_forbidden_for_teacher_assisted")
     if not data.get("user_id"):
@@ -572,12 +593,13 @@ def _resolve_teacher_assisted_event(
     participant = ContestParticipant.objects.select_for_update().get(pk=participant.pk)
     if _is_attendance_purpose_completed(contest, participant, purpose):
         return {"error_code": _attendance_completed_error_code(purpose)}
-    if purpose == "check_in" and participant.exam_status != ExamStatus.NOT_STARTED:
+    if purpose == "check_in" and not contest.attendance_patrol and participant.exam_status != ExamStatus.NOT_STARTED:
         return {"error_code": "check_in_only_before_personal_start"}
     if purpose == "check_out" and participant.exam_status != ExamStatus.SUBMITTED:
         return {"error_code": "checkout_not_available_until_submitted"}
 
     metadata = {
+        "patrol": contest.attendance_patrol,
         "attendance_purpose": purpose,
         "attendance_mode": "teacher_assisted",
         "assisted_by_user_id": actor.id,
@@ -634,6 +656,25 @@ def create_attendance_event(
             "attendance_status": build_attendance_status(contest, participant),
         }
     }
+
+
+@transaction.atomic
+def revoke_patrol_check_in(contest, actor, user_id, event_id):
+    """Revoke only the observed patrol event. Never reset an exam attempt."""
+    if not contest.attendance_patrol or not can_manage_contest(actor, contest):
+        raise PermissionDenied()
+    participant = ContestParticipant.objects.select_for_update().filter(contest=contest, user_id=user_id).first()
+    if not participant:
+        return False
+    event = ExamEvent.objects.select_for_update().filter(
+        pk=event_id, contest=contest, user_id=user_id, event_type=ATTENDANCE_EVENT_TYPES["check_in"],
+        metadata__patrol=True,
+    ).first()
+    if not event or event.metadata.get("revoked_by"):
+        return False
+    event.metadata.update(revoked_by=actor.pk, revoked_at=timezone.now().isoformat())
+    event.save(update_fields=["metadata"])
+    return True
 
 
 def reset_participant_exam_records(

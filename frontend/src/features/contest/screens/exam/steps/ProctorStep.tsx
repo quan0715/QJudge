@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
+import { MobilePatrol } from "./proctor/patrol/MobilePatrol";
+import { useMediaQuery } from "@/shared/hooks/useMediaQuery";
 import { Renew, Scan } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import { useParams, useSearchParams } from "react-router-dom";
@@ -57,6 +59,8 @@ export default function ProctorStep({ contestId, contest }: AdminPanelProps) {
   const openStudent = (id: string, order: readonly string[]) => showStudent?.(id, order);
   const { classroomId = "" } = useParams();
 
+  const narrow = useMediaQuery("(max-width: 672px)");
+  const [patrol, setPatrol] = useState<boolean>();
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [rosterFilter, setRosterFilter] = useState<ProctorRosterFilter>("all");
   const [query, setQuery] = useState(() => searchParams.get("q") ?? "");
@@ -137,6 +141,10 @@ export default function ProctorStep({ contestId, contest }: AdminPanelProps) {
     return <SplitDashboardSkeleton variant="proctor" />;
   }
 
+  if (contest.attendancePatrol && (patrol ?? narrow) && viewMode === "roster") {
+    return <MobilePatrol key={contestId} contest={contest} exit={() => setPatrol(false)} />;
+  }
+
   if (viewMode === "submissions") {
     return (
       <div className={styles.page}>
@@ -181,7 +189,7 @@ export default function ProctorStep({ contestId, contest }: AdminPanelProps) {
       count: overview.notStarted,
       status: EXAM_STATUS.not_started,
     },
-    ...(contest.attendanceCheckEnabled ? (["confirmed", "missing", "pending", "checkedOut"] as const)
+    ...(contest.attendanceCheckEnabled ? (contest.attendancePatrol ? ["confirmed", "missing"] as const : ["confirmed", "missing", "pending", "checkedOut"] as const)
       .map(filter => ({
         filter,
         label: t(`rollCall.${filter}`),
@@ -214,6 +222,7 @@ export default function ProctorStep({ contestId, contest }: AdminPanelProps) {
 
   return (
     <div className={styles.page}>
+      {contest.attendancePatrol && viewMode === "roster" && <KitButton kind="primary" onClick={() => setPatrol(true)}>{t("patrol.mode")}</KitButton>}
       <ExamHeaderActions>
         <div className={styles.headerTools} data-flush-edge>
           <ToolbarDivider />
@@ -225,7 +234,7 @@ export default function ProctorStep({ contestId, contest }: AdminPanelProps) {
           {contest.attendanceCheckEnabled && (
             <>
               <ToolbarDivider />
-              <ParticipantQrScanButton
+              <ParticipantQrScanButton patrol={contest.attendancePatrol}
                 contestId={contestId}
                 participants={participants}
                 onSelect={(uid) => openStudent(uid, filteredIds)}
