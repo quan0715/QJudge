@@ -212,6 +212,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
 
       - name: Install QJudge from scratch
         uses: ./.github/actions/qjudge-stack

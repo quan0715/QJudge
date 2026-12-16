@@ -1,9 +1,6 @@
 name: Build CI images
-description: Build one target per application image and prepare the matching Judge.
+description: Build one target per application image.
 inputs:
-  github-token:
-    description: Read-only GHCR token
-    required: true
   output:
     description: BuildKit output type
     default: cacheonly
@@ -42,8 +39,13 @@ runs:
           frontend.cache-from=type=gha,scope=qjudge-frontend
           frontend.cache-to=type=gha,scope=qjudge-frontend,mode=max,ignore-error=true
 
-    - uses: ./.github/actions/judge-image
-      with:
-        github-token: ${{ inputs.github-token }}
     - shell: bash
       run: echo "BUILDX_BUILDER=${{ steps.buildx.outputs.name }}" >> "$GITHUB_ENV"
+    - name: Tag local images for this revision
+      if: inputs.output == 'docker'
+      shell: bash
+      run: |
+        version="sha-$(git rev-parse HEAD | cut -c1-12)"
+        for image in backend ai-service integrity-resident mcp frontend; do
+          docker tag "qjudge/$image:ci" "qjudge/$image:$version"
+        done

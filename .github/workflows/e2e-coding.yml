@@ -3,6 +3,9 @@ name: Coding exam E2E
 on:
   workflow_call:
     inputs:
+      compiler:
+        type: string
+        default: ""
       bundle:
         type: string
         default: ""
@@ -32,6 +35,7 @@ jobs:
         uses: ./.github/actions/qjudge-stack
         with:
           bundle: ${{ inputs.bundle }}
+          compiler: ${{ inputs.compiler }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
       - name: Install frontend dependencies and Chromium
         uses: ./.github/actions/frontend-deps
