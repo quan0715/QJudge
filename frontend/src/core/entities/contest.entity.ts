@@ -1,5 +1,6 @@
 import type { SubmissionStatus } from "./submission.entity";
 import type { Difficulty } from "./problem.entity";
+import type { TranslatedQuestion } from "./questionTranslation.entity";
 
 export type ContestStatus = "draft" | "published";
 export type ContestType = "coding" | "paper_exam";
@@ -407,7 +408,7 @@ export interface ExamQuestionGroup {
   updatedAt: string;
 }
 
-export interface ExamQuestion {
+export interface ExamQuestion extends TranslatedQuestion {
   /** Read-only question text including shared group instructions for grading. */
   gradingPrompt?: string;
   id: string;

@@ -29,6 +29,8 @@ import {
 } from "@/shared/ui/editor";
 import { Button, Tag } from "@/shared/ui/kit";
 import { QuestionEditorFrame } from "@/features/contest/components/questionWorkbench/QuestionEditorFrame";
+import { useContestTranslations } from "@/features/contest/components/translations/ContestTranslations";
+import { QuestionTranslationTab } from "@/features/contest/components/translations/QuestionTranslationTab";
 import { QuestionScoreInput } from "@/features/contest/components/questionWorkbench/QuestionScoreInput";
 import { EditSaveStatus } from "@/features/contest/components/questionWorkbench/EditSaveStatus";
 import { LockedSavePanel } from "./LockedSavePanel";
@@ -73,6 +75,7 @@ export function WorkbenchQuestionEditor({
   onBack,
 }: WorkbenchQuestionEditorProps) {
   const { t } = useTranslation("contest");
+  const translations = useContestTranslations();
   const saveAction = useRef<ExistingGradesAction | undefined>(undefined);
   const save = useCallback(
     (payload: Partial<ExamQuestionUpsertPayload>) =>
@@ -467,6 +470,7 @@ export function WorkbenchQuestionEditor({
             </>
           ),
         },
+        ...(translations ? [{ id: "translation" as const, content: <QuestionTranslationTab key={question.id} questionId={question.id} /> }] : []),
         {
           id: "grading",
           content: (

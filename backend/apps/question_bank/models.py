@@ -169,6 +169,7 @@ class ContestQuestionBinding(models.Model):
         related_name="question_binding",
     )
 
+    source_language = models.CharField(max_length=16, blank=True, default='')
     binding_type = models.CharField(max_length=32, choices=QuestionAsset.AssetType.choices)
     order = models.IntegerField(default=0)
     score = models.PositiveIntegerField(default=100)
@@ -204,3 +205,24 @@ class ContestQuestionBinding(models.Model):
 
     def __str__(self):
         return f"{self.contest_id}:{self.question_asset_id}"
+
+
+class ContestQuestionTranslation(models.Model):
+    """One language of a contest question. Scoring always uses the original."""
+
+    binding = models.ForeignKey(
+        ContestQuestionBinding, on_delete=models.CASCADE, related_name="translations",
+    )
+    language = models.CharField(max_length=16)
+    fields = models.JSONField(default=dict)
+    source_hashes = models.JSONField(default=dict)
+    manual_fields = models.JSONField(default=list)
+    suggestions = models.JSONField(default=dict)
+    status = models.CharField(max_length=12, default="idle")
+    job_id = models.UUIDField(null=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["binding", "language"], name="contest_question_translation_locale")
+        ]

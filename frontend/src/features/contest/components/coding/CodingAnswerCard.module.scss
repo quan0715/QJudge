@@ -9,6 +9,17 @@ $mono: "IBM Plex Mono", ui-monospace, monospace;
   overflow-wrap: anywhere;
 }
 
+/* The title, with the original / translation switch at its end. */
+.titleRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+
+  > .heading { flex: 1 1 auto; min-width: 0; }
+}
+
+.original { flex: none; margin-top: 2px; }
+
 .summary,
 .resources {
   display: flex;

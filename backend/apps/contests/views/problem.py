@@ -127,6 +127,9 @@ class ContestProblemViewSet(viewsets.ModelViewSet):
         )
         data = serializer.data
 
+        from ..services.question_translations import coding_fields, translation_data
+        data.update(translation_data(binding, coding_fields(binding)))
+
         # Add binding-level fields
         data['score'] = binding.score
         data['max_score'] = binding.score

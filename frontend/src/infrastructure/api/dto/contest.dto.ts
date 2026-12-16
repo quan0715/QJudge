@@ -30,6 +30,8 @@ export interface ContestProblemSummaryDto {
 }
 
 export interface ExamQuestionDto {
+  source_language?: string;
+  translations?: Record<string, Record<string, string>>;
   grading_prompt?: string;
   id?: number | string;
   contest?: number | string;

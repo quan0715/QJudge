@@ -20,6 +20,8 @@ import { useToast } from "@/shared/contexts";
 import { usePublishPageContext } from "@/shared/contexts/PageContextProvider";
 import { useDomainFilter } from "@/features/contest/components/assessmentDomains/useDomainFilter";
 import { QuestionListRail, type QuestionListMove } from "@/features/contest/components/questionList/QuestionListRail";
+import { ContestTranslationsProvider } from "@/features/contest/components/translations/ContestTranslations";
+import { TranslateExamTool, useTranslationRowStatus } from "@/features/contest/components/translations/TranslateExamTool";
 import { QuestionAddMenu } from "@/features/contest/components/questionWorkbench/QuestionAddMenu";
 import { buildQuestionDeleteConfirm } from "@/features/contest/components/questionWorkbench/questionDeleteConfirm";
 import { QUESTION_KIND_ICON, useQuestionTypeLabel } from "@/shared/ui/questionType";
@@ -91,12 +93,19 @@ const resolveInsertedContestProblemId = (
   return inserted?.id ?? null;
 };
 
-const CodingTestEditorLayout: React.FC<CodingTestEditorLayoutProps> = ({
+const CodingTestEditorLayout: React.FC<CodingTestEditorLayoutProps> = (props) => (
+  <ContestTranslationsProvider contestId={props.contestId}>
+    <CodingTestEditor {...props} />
+  </ContestTranslationsProvider>
+);
+
+const CodingTestEditor: React.FC<CodingTestEditorLayoutProps> = ({
   contestId,
   contest,
   registerBeforeLeave,
 }) => {
   const { t } = useTranslation("contest");
+  const translationStatus = useTranslationRowStatus();
   const { showToast } = useToast();
   const { refreshContest, loading: contestLoading } = useContest();
   const listSave = useToolbarSaveStatus();
@@ -395,10 +404,12 @@ const CodingTestEditorLayout: React.FC<CodingTestEditorLayoutProps> = ({
           score: problemScore(problem),
           icon: QUESTION_KIND_ICON.coding,
           iconLabel: codingLabel,
+          status: translationStatus(problem.id),
         })).filter(row => domainFilter.matches(row.key))}
         filter={domainFilter.control}
         activeKey={effectiveSelectedId}
         loading={contestLoading && orderedProblems.length === 0}
+        tools={<TranslateExamTool onOpen={() => drawer.open && drawer.close()} />}
         addAction={
           <QuestionAddMenu
             label={addLabel}

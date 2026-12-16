@@ -39,3 +39,9 @@ def deliver_submission_email(participant_id, attempt_id, recipient_hash):
 
     if mail_enabled():
         send_submission_email(participant_id, attempt_id, recipient_hash)
+
+
+@shared_task(ignore_result=True, soft_time_limit=110, time_limit=120)
+def translate_question(row_id, job_id, expected, user_id):
+    from .services.translation_jobs import run_translation
+    run_translation(row_id, job_id, expected, user_id)

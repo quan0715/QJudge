@@ -294,3 +294,10 @@
     border-bottom: 1px solid var(--qj-border);
   }
 }
+
+/* The original / translation switch sits above the statement, aligned to the end. */
+.languageRow {
+  display: flex;
+  justify-content: flex-end;
+  margin: -0.5rem -0.5rem 0.5rem 0;
+}
