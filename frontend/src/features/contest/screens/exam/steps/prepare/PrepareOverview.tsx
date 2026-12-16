@@ -1,3 +1,4 @@
+import { DomainEditor } from "@/features/contest/components/assessmentDomains/DomainEditor";
 import { PersonalLength } from "@/features/contest/components/schedule/ExamLengthChoices";
 import { useContext, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -8,10 +9,10 @@ import { computeExamDurationMinutes } from "@/features/contest/domain/examPublis
 import { getExamPublishIssueItems } from "@/features/contest/domain/examPublishIssues";
 import { getExamPreviewPath } from "@/features/contest/domain/contestRoutePolicy";
 import { shiftMinutes } from "../../../../domain/individualTiming";
-import { Button, Tabs, type TabItem, type TabsProps } from "@/shared/ui/kit";
+import { Button, SettingGroup, Tabs, type TabItem, type TabsProps } from "@/shared/ui/kit";
 import { examStepPath } from "../../../../domain/examLifecycle";
 import { ExamWorkspaceSlots } from "../../ExamWorkspaceSlots";
-import { IntroEditor, IntroSummary, NumberingChoice, PaperEditor, PaperSummary, TextAction, VenueCells, VenueSummary } from "./PrepareBlocks";
+import { IntroEditor, IntroSummary, NumberingChoice, PaperEditor, PaperSummary, TextAction, PhysicalRoomCells, VenueCells, VenueSummary } from "./PrepareBlocks";
 import { PartEditButton, PreparePart } from "./PreparePart";
 import {
   buildCodingBreakdown,
@@ -140,7 +141,8 @@ export function PrepareOverview({ contest, paper, now, settings, tab, tabEmphasi
     paper: isPaper ? path("paperTitle", "試卷") : path("problemsTitle", "題目"),
     schedule: duration ? t("createModal.async", "彈性時段") : t("createModal.sync", "固定時段"),
     timing: t("createModal.timingStep", "考試時間"),
-    venue: path("part.venue", "考場"),
+    venue: path("part.venue", "作答設定"),
+    physical: path("part.physical", "實體考場設定"),
   };
   /*
    * A draft that turns flexible opens for a week, since a window as long as the sitting gives students no choice of when;
@@ -201,9 +203,13 @@ export function PrepareOverview({ contest, paper, now, settings, tab, tabEmphasi
               </p>
             </PreparePart>
           )}
-          <PreparePart title={titles.venue}><VenueCells draft={draft} settings={settings} /></PreparePart>
+          <SettingGroup title={titles.venue} layout="grid"><VenueCells draft={draft} settings={settings} /></SettingGroup>
+          <SettingGroup title={titles.physical} layout="grid"><PhysicalRoomCells draft={draft} settings={settings} /></SettingGroup>
         </>}
         {tab === "paper" && <>
+          <PreparePart title={t("domains.title")}>
+            <DomainEditor contestId={contest.id} tiles={tiles} />
+          </PreparePart>
           {isPaper && (
             <PreparePart title={path("path.numberingLabel", "題組題號")}>
               <NumberingChoice label={path("path.numberingLabel", "題組題號")} draft={draft} settings={settings} />
@@ -227,6 +233,7 @@ export function PrepareOverview({ contest, paper, now, settings, tab, tabEmphasi
           <PreparePart title={titles.paper} action={change("paper")}>{paperSummary}</PreparePart>
           <PreparePart title={titles.schedule} action={change("settings")}>{windowSummary}</PreparePart>
           <PreparePart title={titles.venue} action={change("settings")}><VenueSummary draft={draft} /></PreparePart>
+          <PreparePart title={titles.physical} action={change("settings")}><VenueSummary draft={draft} physical /></PreparePart>
         </>}
       </Tabs>
     </div>

@@ -120,7 +120,7 @@ it("submits and reports accepted", () => {
 });
 it("asks before resubmitting while judging", () => {
   state.hasPendingSubmission=true; render(<CodingAnswerCard {...props} />);
-  fireEvent.click(screen.getByRole("button",{name:"正式提交"})); expect(screen.getByRole("dialog")).toBeVisible();
+  fireEvent.click(screen.getByRole("button",{name:"正式提交"})); expect(screen.getByRole("alertdialog")).toBeVisible();
   expect(state.execute).not.toHaveBeenCalled(); fireEvent.click(screen.getByRole("button",{name:"確定提交"}));
   expect(state.execute).toHaveBeenCalledWith("submit");
 });

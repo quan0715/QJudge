@@ -76,3 +76,16 @@ export const Settings: Story = {
     </div>
   ),
 };
+
+export const ExportCards: Story = {
+  render: () => (
+    <div role="radiogroup" aria-label="匯出類型" style={{ display: "grid", gap: 12, width: "min(22rem, 80vw)" }}>
+      <Choice type="radio" variant="card" name="export-card" defaultChecked description="僅包含題目與選項">
+        題目卷
+      </Choice>
+      <Choice type="radio" variant="card" name="export-card" description="包含題目、選項與正確答案">
+        答案卷
+      </Choice>
+    </div>
+  ),
+};

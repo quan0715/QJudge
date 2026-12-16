@@ -1199,6 +1199,160 @@ def test_qjudge_exam_rejects_coding_contest(monkeypatch):
 # ---------- qjudge_coding_problems tests (contest-scoped) ----------
 
 
+def test_domain_additions_use_local_ids_across_all_coding_pages(monkeypatch):
+    cid = "11111111-1111-4111-8111-111111111111"
+    first = "22222222-2222-4222-8222-222222222222"
+    second = "33333333-3333-4333-8333-333333333333"
+    base = f"/api/v1/contests/{cid}/"
+    current = {"revision": 3, "domains": [{"name": "Loops", "questions": [first]}]}
+    writes = []
+
+    async def api(method, path, ctx, *, json_body=None):
+        if path == base:
+            return contest_detail(contest_id=cid, contest_type="coding")
+        if path == base + "problems/":
+            return {"count": 2, "next": "?page=2", "results": [{"id": first}]}
+        if path == base + "problems/?page=2":
+            return {"count": 2, "next": None, "results": [{"id": second}]}
+        assert path == base + "assessment-domains/"
+        if method == "GET":
+            return current
+        assert method == "PUT"
+        writes.append(json_body)
+        return {**json_body, "revision": 4}
+
+    monkeypatch.setattr(server, "django_api", api)
+    def call(action, **kwargs):
+        return run(server.qjudge_contest_manager(action, DummyContext(), contest_id=cid, **kwargs))
+
+    assert call("get_domains") == current
+    assert [row["id"] for row in call("list_problems")["results"]] == [first, second]
+    existing = server.DomainAddition(name=" loops ", questions=[first])
+    assert call("add_domains", revision=3, domains=[existing]) == current
+    assert call("add_domains", revision=2, domains=[existing])["status"] == 409
+    assert call("add_domains", domains=[existing])["error"]
+    assert not writes
+
+    result = call("add_domains", revision=3, domains=[
+        server.DomainAddition(name="loops", questions=[second, second]),
+        server.DomainAddition(name="Functions", questions=[second]),
+    ])
+    expected = [{"name": "Loops", "questions": [first, second]}, {"name": "Functions", "questions": [second]}]
+    assert writes == [{"revision": 3, "domains": expected}]
+    assert result == {"revision": 4, "domains": expected}
+    assert current["domains"][0]["questions"] == [first]
+
+
+@pytest.mark.parametrize("status", [403, 409])
+@pytest.mark.parametrize("action,params", [
+    ("add_domains", {"domains": [server.DomainAddition(
+        name="Loops", questions=["22222222-2222-4222-8222-222222222222"],
+    )]}),
+    ("rename_domains", {"renames": [server.DomainRename(old_name="Arrays", new_name="Lists")]}),
+    ("delete_domains", {"deletions": ["Arrays"]}),
+])
+def test_domain_edits_stop_on_denial_or_concurrent_edit(monkeypatch, status, action, params):
+    calls = []
+
+    async def api(method, path, ctx, *, json_body=None):
+        calls.append(method)
+        if method == "GET" and status == 409:
+            return {"revision": 0, "domains": [{"name": "Arrays", "questions": []}]}
+        return server._error("Rejected", status=status)
+
+    monkeypatch.setattr(server, "django_api", api)
+    result = run(server.qjudge_contest_manager(
+        action, DummyContext(), contest_id="11111111-1111-4111-8111-111111111111", revision=0, **params,
+    ))
+    assert result["status"] == status
+    assert calls == (["GET"] if status == 403 else ["GET", "PUT"])
+
+
+def test_domain_edits_through_mcp_preserve_question_links(monkeypatch):
+    from mcp.client import Client
+
+    cid = "11111111-1111-4111-8111-111111111111"
+    first = "22222222-2222-4222-8222-222222222222"
+    second = "33333333-3333-4333-8333-333333333333"
+    original = [
+        {"name": "迴圈", "questions": [second, first]},
+        {"name": "陣列", "questions": [first]},
+        {"name": "矩陣", "questions": []},
+    ]
+    plan = {"revision": 1, "domains": original}
+    writes = []
+
+    async def api(method, path, ctx, *, json_body=None):
+        assert path == f"/api/v1/contests/{cid}/assessment-domains/"
+        if method == "GET":
+            return plan
+        assert method == "PUT"
+        assert json_body["revision"] == plan["revision"]
+        writes.append(json_body["domains"])
+        plan.update(domains=json_body["domains"], revision=plan["revision"] + 1)
+        return plan
+
+    monkeypatch.setattr(server, "django_api", api)
+
+    async def exercise():
+        async with Client(server.mcp) as client:
+            async def edit(action, revision, **params):
+                result = await client.call_tool("qjudge_contest_manager", {
+                    "contest_id": cid, "action": action, "revision": revision, **params,
+                })
+                assert not result.is_error
+                return json.loads(result.content[0].text)
+
+            renamed = await edit("rename_domains", 1, renames=[
+                {"old_name": "迴圈", "new_name": "迴圈與累加運算"},
+                {"old_name": "陣列", "new_name": "陣列區間加總"},
+            ])
+            assert renamed["revision"] == 2
+            deleted = await edit("delete_domains", 2, deletions=["迴圈與累加運算", "矩陣"])
+            assert deleted["revision"] == 3
+            await edit("delete_domains", 3, deletions=["陣列區間加總"])
+
+    run(exercise())
+    expected = [
+        {"name": "迴圈與累加運算", "questions": [second, first]},
+        {"name": "陣列區間加總", "questions": [first]},
+        {"name": "矩陣", "questions": []},
+    ]
+    assert writes == [expected, [expected[1]], []]
+
+
+def test_invalid_domain_edits_never_write(monkeypatch):
+    current = {"revision": 3, "domains": [
+        {"name": "Loops", "questions": []}, {"name": "Arrays", "questions": []},
+    ]}
+
+    async def api(method, path, ctx):
+        assert method == "GET"
+        return current
+
+    monkeypatch.setattr(server, "django_api", api)
+
+    def call(action, **kwargs):
+        return run(server.qjudge_contest_manager(
+            action, DummyContext(), contest_id="11111111-1111-4111-8111-111111111111", **kwargs,
+        ))
+
+    def rename(old, new):
+        return server.DomainRename(old_name=old, new_name=new)
+
+    same = rename("Loops", "Loops")
+    assert call("rename_domains", revision=3, renames=[same]) == current
+    for edits in ([rename("Loops", " arrays ")], [rename("Loops", " ")],
+                  [rename("Unknown", "X")], [same, same], []):
+        assert call("rename_domains", revision=3, renames=edits)["error"]
+    for names in ([], ["Loops", "Unknown"], ["Loops", "Loops"], [" "]):
+        assert call("delete_domains", revision=3, deletions=names)["error"]
+    assert call("delete_domains", deletions=["Loops"])["error"]
+    assert call("delete_domains", revision=2, deletions=["Loops"])["status"] == 409
+    assert call("rename_domains", revision=3, renames=[same], deletions=["Arrays"])["error"]
+    assert call("update", name="Exam", deletions=["Loops"])["error"]
+
+
 def test_qjudge_contest_manager_get_detail(monkeypatch):
     captured = {}
     contest_uuid = "33333333-3333-3333-3333-333333333333"
@@ -1522,7 +1676,7 @@ def test_tool_schemas_enumerate_supported_actions():
     tools = {tool.name: tool for tool in run(server.mcp.list_tools())}
     expected = {
         "qjudge_browse": {"list_classrooms", "get_classroom", "list_classroom_contests", "list_contests", "get_contest", "get_help"},
-        "qjudge_contest_manager": {"create", "get_detail", "list_problems", "reorder", "update"},
+        "qjudge_contest_manager": {"create", "get_detail", "list_problems", "get_domains", "add_domains", "rename_domains", "delete_domains", "reorder", "update"},
         "qjudge_exam": {"get", "create", "update", "delete", "import_from_bank", "batch_create"},
         "qjudge_grading": {"list_answers", "question_detail", "dashboard", "grade", "batch_grade", "ungrade"},
         "qjudge_coding_problems": {"get", "create", "update", "delete"},

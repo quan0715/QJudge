@@ -42,6 +42,7 @@ class Contest(models.Model):
     )
 
     seating_enabled = models.BooleanField(default=False)
+    attendance_patrol = models.BooleanField(default=False)
     attendance_proctor_only = models.BooleanField(default=False)
     attendance_check_enabled = models.BooleanField(
         default=False,
@@ -165,6 +166,14 @@ class Contest(models.Model):
         if self.contest_type == 'paper_exam':
             return self.results_published
         return True
+
+
+class ExamDomainPlan(models.Model):
+    """Ordered, exam-local labels and the paper question or coding binding UUIDs they cover."""
+
+    contest = models.OneToOneField(Contest, on_delete=models.CASCADE, primary_key=True)
+    revision = models.PositiveIntegerField(default=0)
+    domains = models.JSONField(default=list)
 
 
 class ExamSeatPlan(models.Model):

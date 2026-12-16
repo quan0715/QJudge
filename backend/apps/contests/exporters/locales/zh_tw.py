@@ -54,6 +54,10 @@ LABELS = {
     'end_time': '結束時間',
 
     # Report
+    'domains': '評量領域',
+    'domain_count': '題數',
+    'domain_rate': '個人得分率',
+    'domain_average': '班平均',
     'personal_report': '個人成績報告',
     'student': '學生',
     'generated': '報告產生時間',

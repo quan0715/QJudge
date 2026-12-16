@@ -28,6 +28,7 @@ export interface PublishDraft {
   individualDurationMinutes?: number;
   seatingEnabled: boolean;
   attendanceCheckEnabled: boolean;
+  attendancePatrol?: boolean;
   attendanceProctorOnly?: boolean;
   attendancePhotoPolicy: AttendancePhotoPolicy;
   cheatDetectionEnabled: boolean;
@@ -48,6 +49,7 @@ function toDraft(contest: ContestDetail): PublishDraft {
     individualDurationMinutes: contest.individualDurationMinutes ?? undefined,
     seatingEnabled: contest.seatingEnabled ?? false,
     attendanceCheckEnabled: contest.attendanceCheckEnabled ?? false,
+    attendancePatrol: !!contest.attendancePatrol,
     attendanceProctorOnly: !!contest.attendanceProctorOnly,
     attendancePhotoPolicy: contest.attendancePhotoPolicy ?? "room",
     cheatDetectionEnabled: contest.cheatDetectionEnabled ?? false,
@@ -117,11 +119,13 @@ export function usePrepareSettings(contest: ContestDetail | null | undefined) {
     target: contestId,
     write: (field, value) => field === "schedule"
       ? writeSchedule(value as ContestUpdatePayload)
-      : updateContest(contestId, { [field]: value }),
+      : field === "attendanceMode"
+        ? updateContest(contestId, value as ContestUpdatePayload)
+        : updateContest(contestId, { [field]: value }),
     debounceMs: 900,
     onSaveSuccess: (field) => {
       if (field === "assignedStudentIds") void admin?.refreshParticipants();
-      if (["name", "assignedStudentIds", "schedule", "startTime", "endTime", "expandQuestionNumbers", "seatingEnabled", "attendanceCheckEnabled", "attendanceProctorOnly", "attendancePhotoPolicy"].includes(field)) {
+      if (["name", "assignedStudentIds", "schedule", "startTime", "endTime", "expandQuestionNumbers", "seatingEnabled", "attendanceMode", "attendancePhotoPolicy"].includes(field)) {
         void refreshContest();
       }
     },
@@ -349,6 +353,15 @@ export function usePrepareSettings(contest: ContestDetail | null | undefined) {
     error: error || autoSave.fieldStates.schedule?.error,
     busy,
     updateField,
+    changeAttendance(mode: "off" | "self" | "patrol") {
+      const patch = {
+        attendanceCheckEnabled: mode !== "off",
+        attendanceProctorOnly: mode === "patrol",
+        attendancePatrol: mode === "patrol",
+      };
+      patchDraft(patch);
+      void autoSave.saveField("attendanceMode", patch);
+    },
     changeWindow,
     changeTiming,
     conflict,

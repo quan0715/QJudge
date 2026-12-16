@@ -41,7 +41,7 @@ export function ExamConditions({ contest, status, overview, className }: {
       <StatusIndicator icon={Timer}>{t("individual.beforeAnswer", "開始後計時，自動交卷")}</StatusIndicator>,
     ]);
   }
-  if (contest.attendanceCheckEnabled) {
+  if (contest.attendanceCheckEnabled && !contest.attendancePatrol) {
     const pending = contest.attendanceStatus?.checkInStatus === "event_created";
     const checkedIn = ["photo_confirmed", "teacher_assisted"].includes(
       contest.attendanceStatus?.checkInStatus ?? "",

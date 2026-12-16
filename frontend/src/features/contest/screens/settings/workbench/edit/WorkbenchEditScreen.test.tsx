@@ -1,7 +1,7 @@
 import {
   act,
   fireEvent,
-  render,
+  render as renderUI,
   screen,
   waitFor,
   within,
@@ -14,6 +14,19 @@ import type { ConfirmModalProps } from "@/shared/ui/modal";
 import WorkbenchEditScreen from "./WorkbenchEditScreen";
 import { ThemeProvider } from "@/shared/ui/theme/ThemeContext";
 import { AppShell } from "@/shared/ui/kit";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+
+vi.mock("@/infrastructure/api/repositories/assessmentDomain.repository", () => ({
+  getDomainPlan: async () => ({ revision: 1, domains: [{ name: "Loops", questions: ["q1", "c1"] }] }),
+}));
+
+function render(ui: React.ReactElement) {
+  const client = new QueryClient();
+  return renderUI(ui, { wrapper: ({ children }) => (
+    <QueryClientProvider client={client}>{children}</QueryClientProvider>
+  ) });
+}
+
 const mocks = vi.hoisted(() => ({
   getExamPaper: vi.fn(),
   createExamPaperBlock: vi.fn(),
@@ -151,6 +164,25 @@ beforeEach(() => {
   mocks.updateExamPaperBlock.mockResolvedValue(paperFixture().blocks[1]);
 });
 describe("edit container", () => {
+  it("keeps the matching group and the original labels, then switches to unassigned questions", async () => {
+    await setup("edit_item=q2");
+    const labels = mocks.rail!.rows.map(row => row.label);
+    const filter = () => screen.getByRole("combobox", { name: "domains.filter" });
+    const displayed = () => Array.from(document.querySelectorAll("[data-row-key]"), el => el.getAttribute("data-row-key"));
+    expect(await screen.findByRole("option", { name: "Loops (2)" })).toBeInTheDocument();
+    fireEvent.change(filter(), { target: { value: "domain:Loops" } });
+    await waitFor(() => expect(displayed()).toEqual(["q1", "g", "c1"]));
+    expect(mocks.rail!.activeKey).toBe("q1");
+    expect(mocks.rail!.rows.map(row => row.label)).toEqual(labels.slice(0, 3));
+    expect(mocks.rail!.onMove).toBeUndefined();
+    fireEvent.change(filter(), { target: { value: "unassigned" } });
+    await waitFor(() => expect(displayed()).toEqual(["g", "c2", "q2"]));
+    expect(mocks.rail!.activeKey).toBe("c2");
+    fireEvent.change(filter(), { target: { value: "" } });
+    await waitFor(() => expect(displayed()).toHaveLength(5));
+    expect(mocks.rail!.onMove).toBeDefined();
+  });
+
   it("focuses strictly on authoring without score policy or grading stats even when locked", async () => {
     mocks.contest.hasExamAttempts = true;
     await setup("edit_item=q1");
@@ -329,7 +361,7 @@ describe("edit container", () => {
     fireEvent.click(
       within(screen.getByRole("main")).getByRole("button", { name: /刪除這題$/ }),
     );
-    const dialog = await screen.findByRole("dialog", { name: "刪除這題" });
+    const dialog = await screen.findByRole("alertdialog", { name: "刪除這題" });
     fireEvent.click(within(dialog).getByRole("button", { name: /刪除$/ }));
     await waitFor(() =>
       expect(mocks.deleteExamPaperBlock).toHaveBeenCalledWith("c1", "c1"),
@@ -436,7 +468,7 @@ describe("edit container", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: /刪除這題$/ }));
     expect(mocks.deleteExamPaperBlock).not.toHaveBeenCalled();
-    const dialog = await screen.findByRole("dialog", { name: "刪除這題" });
+    const dialog = await screen.findByRole("alertdialog", { name: "刪除這題" });
     fireEvent.click(within(dialog).getByRole("button", { name: /刪除$/ }));
     await waitFor(() =>
       expect(mocks.deleteExamPaperBlock).toHaveBeenCalledWith("c1", "q1"),
@@ -448,7 +480,7 @@ describe("edit container", () => {
     await setup();
     expect(screen.getAllByRole("button", { name: /拖曳排序/ }).length).toBeGreaterThan(0);
     await act(async () => {
-      await mocks.rail!.onMove("q1", {
+      await mocks.rail!.onMove!("q1", {
         zone: "top",
         refBlockId: "g",
         position: "after",
@@ -468,7 +500,7 @@ describe("edit container", () => {
     fireEvent.click(
       within(screen.getByRole("main")).getByRole("button", { name: /刪除這題$/ }),
     );
-    const dialog = await screen.findByRole("dialog", { name: "刪除這題" });
+    const dialog = await screen.findByRole("alertdialog", { name: "刪除這題" });
     expect(dialog).toHaveTextContent("3 份作答");
     fireEvent.click(within(dialog).getByRole("button", { name: /刪除$/ }));
     await waitFor(() =>
@@ -595,7 +627,7 @@ it("keeps the question list mounted while loading and after a load error", async
   );
   render(
     <MemoryRouter initialEntries={["/?panel=grading-workbench"]}>
-      <WorkbenchEditScreen />
+      <ThemeProvider><WorkbenchEditScreen /></ThemeProvider>
       <CurrentLocation />
     </MemoryRouter>,
   );
@@ -607,8 +639,7 @@ it("keeps the question list mounted while loading and after a load error", async
 });
 
 async function findDiscardDialog() {
-  const title = await screen.findByText("要捨棄未儲存的變更嗎？");
-  const dialog = title.closest('[role="dialog"]') as HTMLElement;
+  const dialog = await screen.findByRole("alertdialog", { name: "要捨棄未儲存的變更嗎？" });
   await waitFor(() =>
     expect(
       within(dialog).getByRole("button", { name: "留在這題" }),

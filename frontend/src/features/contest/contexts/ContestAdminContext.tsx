@@ -64,6 +64,7 @@ const sameParticipantSnapshot = (
     if (
       a.userId !== b.userId ||
       a.examStatus !== b.examStatus ||
+      a.patrolEventId !== b.patrolEventId ||
       a.checkInState !== b.checkInState || a.checkOutState !== b.checkOutState ||
       a.displayName !== b.displayName ||
       a.connectionStatus !== b.connectionStatus ||

@@ -1,4 +1,6 @@
+import { ChartRadar } from "@popcornt/ui";
 import { lazy, Suspense, useMemo, useState } from "react";
+import { DomainResults } from "./results/DomainResults";
 import { ChartColumn, UserMultiple } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
@@ -37,8 +39,9 @@ const DASH = "—";
 const ContestWorkbenchScreen = lazy(() => import("../../settings/ContestWorkbenchScreen"));
 const ContestSubmissionListScreen = lazy(() => import("../../ContestSubmissionListScreen"));
 
-const VIEW_ICONS = { students: UserMultiple, questions: ChartColumn } as const;
+const VIEW_ICONS = { students: UserMultiple, questions: ChartColumn, domains: ChartRadar } as const;
 const VIEW_LABELS = {
+  domains: "domains.distribution",
   students: "examWorkspace.results.studentsDashboard",
   questions: "examWorkspace.results.questionsDashboard",
 } as const;
@@ -51,7 +54,7 @@ const percent = (rate: number) => Math.round(rate * 100);
 /** Student columns are 5% of the full score wide. */
 const STUDENT_STEP = 0.05;
 
-type HeroModel = Omit<Parameters<typeof ResultsHero>[0], "loading" | "chart" | "views" | "viewsLabel"> & { items: StackItem[]; bars: BarItem[];
+type HeroModel = Omit<Parameters<typeof ResultsHero>[0], "loading" | "chart" | "views" | "viewsLabel"> & { chartTitle: string; items: StackItem[]; bars: BarItem[];
   step: number;
   ticks: { rate: number; label: string }[]; average: { rate: number; label: string } | null;
 };
@@ -73,6 +76,13 @@ function useHero(view: ResultsPerspective, data: ResultsData, maxTotal: number, 
         { label: t("examWorkspace.results.lowest"), value: totals.length ? formatScoreCompact(Math.min(...totals)) : DASH },
       ],
     };
+    if (view === "domains") {
+      return {
+        ...lead, chartTitle: t("domains.classChart"),
+        legend: GRADE_LEGEND.map(([grade, key]) => ({ grade, label: t(key) })),
+        items: [], bars: [], ticks: [], average: null, step: 0,
+      };
+    }
     if (view === "students") {
       return {
         ...lead,
@@ -134,7 +144,6 @@ function ResultsBoard({ contest, contestId }: AdminPanelProps) {
   const { t: tc } = useTranslation("common");
   const { refreshContest } = useContest();
   const { participants, refreshAdminData } = useContestAdmin();
-  const usernames = useMemo(() => new Map(participants.map((participant) => [participant.userId, participant.username])), [participants]);
   const showStudent = useOpenStudent();
   const now = useExamNow();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -147,7 +156,7 @@ function ResultsBoard({ contest, contestId }: AdminPanelProps) {
   // Hand-graded answers still without a score; the questions view shows where they are, and opens first until release.
   const pending = useMemo(() => (isPaper && phase === "after"
     ? data.questions.reduce((sum, question) => sum + composition(question, data).pending, 0) : 0), [data, isPaper, phase]);
-  const perspectives: ResultsPerspective[] = ["students", "questions"];
+  const perspectives: ResultsPerspective[] = ["students", "questions", "domains"];
   const fallbackView: ResultsPerspective = pending > 0 && !contest?.resultsPublished ? "questions" : "students";
   const { page, view } = parseResultsState(searchParams, fallbackView);
   const [confirming, setConfirming] = useState(false);
@@ -220,7 +229,7 @@ function ResultsBoard({ contest, contestId }: AdminPanelProps) {
   const detailIndex = data.questions.findIndex((question) => question.id === openQuestion);
   const questionProps = { questions: data.questions, data, openId: openQuestion, highlight, onHover: setHighlight, onOpen: setOpenQuestion };
   const ranked = !isPaper && !contest.individualDurationMinutes;
-  const studentProps = { data: listed, maxTotal, coding: ranked, appealing, usernames, selected: selectedStudent, highlight, onHover: setHighlight,
+  const studentProps = { data: listed, maxTotal, coding: ranked, appealing, selected: selectedStudent, highlight, onHover: setHighlight,
     onOpen: openStudent, onOpenCell: openCell };
 
   const views: HeroView[] = perspectives.map((item) => ({
@@ -293,6 +302,10 @@ function ResultsBoard({ contest, contestId }: AdminPanelProps) {
             onOpenStudent={(studentId) => openStudent(studentId)} onOpenCell={openCell} />
         )}
       </section>
+    ) : view === "domains" ? (
+      <DomainResults slide={slide} contestId={contestId} data={data} views={views} loading={loading || dashboard.loading}
+        hero={hero} note={note}
+        maxTotal={maxTotal} coding={ranked} appealing={appealing} onQuestion={setOpenQuestion} />
     ) : <>
     <ResultsHero {...hero} note={note} viewsLabel={t("examWorkspace.results.views")} views={views} loading={loading || dashboard.loading} slide={slide}
       chart={<div data-results-list>

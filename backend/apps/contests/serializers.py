@@ -58,7 +58,7 @@ class ContestListSerializer(serializers.ModelSerializer):
             'individual_duration_minutes',
             'status',
             'seating_enabled',
-            'attendance_check_enabled', 'attendance_proctor_only',
+            'attendance_check_enabled', 'attendance_proctor_only', 'attendance_patrol',
             'attendance_photo_policy',
             'owner_username',
             'participant_count',
@@ -131,7 +131,7 @@ class ContestDetailSerializer(serializers.ModelSerializer):
             'individual_duration_minutes',
             'status',
             'seating_enabled',
-            'attendance_check_enabled', 'attendance_proctor_only',
+            'attendance_check_enabled', 'attendance_proctor_only', 'attendance_patrol',
             'attendance_photo_policy',
             'contest_type',
             'cheat_detection_enabled',
@@ -392,7 +392,7 @@ class ContestCreateUpdateSerializer(serializers.ModelSerializer):
             'end_time',
             'individual_duration_minutes',
             'seating_enabled',
-            'attendance_check_enabled', 'attendance_proctor_only',
+            'attendance_check_enabled', 'attendance_proctor_only', 'attendance_patrol',
             'attendance_photo_policy',
             'contest_type',
             'cheat_detection_enabled',
@@ -429,6 +429,11 @@ class ContestCreateUpdateSerializer(serializers.ModelSerializer):
         from .services.exam_validation import validate_individual_schedule
         validate_individual_schedule(data, self.instance)
         validate_audience(self.instance, data)
+        if data.get("attendance_check_enabled") is False:
+            data["attendance_patrol"] = False
+        elif data.get("attendance_patrol", getattr(self.instance, "attendance_patrol", False)):
+            data["attendance_check_enabled"] = True
+            data["attendance_proctor_only"] = True
 
         has_start_time = 'start_time' in data
         has_end_time = 'end_time' in data
@@ -993,6 +998,8 @@ class ContestParticipantSerializer(serializers.ModelSerializer):
     last_checkpoint_at = serializers.SerializerMethodField()
     live_monitoring_online = serializers.SerializerMethodField()
     check_out_state = serializers.CharField(read_only=True)
+    has_patrol_record = serializers.BooleanField(read_only=True, default=False)
+    patrol_event_id = serializers.CharField(read_only=True, allow_null=True)
     check_in_state = serializers.CharField(read_only=True)
     live_monitoring_sources = serializers.SerializerMethodField()
     live_monitoring_status = serializers.SerializerMethodField()
@@ -1001,7 +1008,7 @@ class ContestParticipantSerializer(serializers.ModelSerializer):
         model = ContestParticipant
         fields = [
             'user_id', 'username', 'user', 'total_score',
-            'joined_at', 'exam_status', 'check_in_state', 'check_out_state',
+            'joined_at', 'exam_status', 'patrol_event_id', 'has_patrol_record', 'check_in_state', 'check_out_state',
             'lock_reason', 'violation_count', 'submit_reason',
             'display_name', 'account_role', 'auth_provider',
             'connection_status', 'last_checkpoint_at', 'live_monitoring_online', 'live_monitoring_sources',

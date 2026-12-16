@@ -21,7 +21,7 @@ export function rehearsalContest(source: ContestDetail, start: number | null, at
     serverTimeOffsetMs: 0,
     resultsPublished: false,
     attendanceStatus: source.attendanceCheckEnabled ? {
-      attendanceRequired: true,
+      attendanceRequired: !source.attendancePatrol,
       checkInStatus: source.attendanceProctorOnly ? "teacher_assisted" : attendance ? "photo_confirmed" : "missing",
       checkOutStatus: attendance === "check_out" ? "photo_confirmed" : "unavailable",
       canCheckIn: !attendance && !source.attendanceProctorOnly,

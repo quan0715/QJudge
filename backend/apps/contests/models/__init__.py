@@ -1,7 +1,7 @@
 """Public contest model exports."""
 from __future__ import annotations
 
-from .contest import Contest, ExamSeatPlan
+from .contest import Contest, ExamDomainPlan, ExamSeatPlan
 from .questions import (
     ExamQuestion,
     ExamQuestionAnswerFormat,
@@ -13,7 +13,7 @@ from .questions import (
 from .participants import ContestParticipant, ExamExperienceFeedback, ExamStatus
 from .communications import Clarification, ContestAnnouncement
 from .appeals import GradeAppeal, GradeAppealMessage
-from .monitoring import ContestActivity, ExamEvent, ExamEvidenceFrame
+from .monitoring import ContestActivity, ExamEvent, ExamEvidenceFrame, PatrolRecord
 from .integrity import ExamEvidenceChunk, ExamIntegrityRun, IntegrityUploadGrant, IntegrityBatchAdmission
 from .answers import ExamAnswer, ExamBatchGradeWrite, ExamGradingUnit
 
@@ -22,6 +22,7 @@ __all__ = [
     "GradeAppeal",
     "GradeAppealMessage",
     "Contest",
+    "ExamDomainPlan",
     "ExamSeatPlan",
     "ContestActivity",
     "ContestAnnouncement",
@@ -31,6 +32,7 @@ __all__ = [
     "ExamBatchGradeWrite",
     "ExamGradingUnit",
     "ExamEvent",
+    "PatrolRecord",
     "ExamEvidenceFrame",
     "ExamEvidenceChunk",
     "ExamIntegrityRun",

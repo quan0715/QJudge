@@ -211,7 +211,7 @@ it("goes straight to an edit step and shows it without asking", async () => {
   fireEvent.click(screen.getByRole("button", { name: "前往考卷編輯" }));
   expect(await screen.findByLabelText("Question editor")).toBeVisible();
   expect(screen.getByTestId("location").textContent).toBe(root + "/compose");
-  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(screen.queryByRole("alertdialog")).toBeNull();
 });
 
 it.each([
@@ -220,14 +220,14 @@ it.each([
 ])("asks on the first edit after direct or legacy entry %s", async (entry, label) => {
   start(root + entry);
   expect(await screen.findByLabelText(label)).toBeVisible();
-  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(screen.queryByRole("alertdialog")).toBeNull();
   expect(attemptEdit(label)).toBe(false);
-  expect(await screen.findByRole("dialog")).toHaveTextContent("已有 2 位學生作答");
+  expect(await screen.findByRole("alertdialog")).toHaveTextContent("已有 2 位學生作答");
   fireEvent.click(screen.getByRole("button", { name: "繼續修改" }));
-  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
   expect(screen.getByLabelText(label)).toHaveFocus();
   expect(attemptEdit(label)).toBe(true);
-  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(screen.queryByRole("alertdialog")).toBeNull();
 });
 
 it("keeps showing the step when the teacher cancels and asks again on the next edit", async () => {
@@ -235,11 +235,11 @@ it("keeps showing the step when the teacher cancels and asks again on the next e
   await screen.findByLabelText("Question editor");
   attemptEdit("Question editor");
   fireEvent.click(await screen.findByRole("button", { name: "取消" }));
-  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
   expect(screen.getByTestId("location").textContent).toBe(root + "/compose");
   expect(screen.getByLabelText("Question editor")).toBeVisible();
   expect(fireEvent.keyDown(screen.getByLabelText("Question editor"), { key: "a" })).toBe(false);
-  expect(await screen.findByRole("dialog")).toBeVisible();
+  expect(await screen.findByRole("alertdialog")).toBeVisible();
 });
 
 it("lets the teacher navigate and move focus without asking", async () => {
@@ -247,7 +247,7 @@ it("lets the teacher navigate and move focus without asking", async () => {
   await screen.findByLabelText("Question editor");
   expect(fireEvent.pointerDown(screen.getByRole("button", { name: "Next question" }))).toBe(true);
   expect(fireEvent.keyDown(screen.getByLabelText("Question editor"), { key: "Tab" })).toBe(true);
-  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(screen.queryByRole("alertdialog")).toBeNull();
 });
 
 it("stops drags from starting before the edit is confirmed", async () => {
@@ -268,7 +268,7 @@ it("asks again after leaving the step", async () => {
   fireEvent.click(within(screen.getByRole("navigation", { name: "考試入口" })).getByRole("link", { name: /^準備/ }));
   await screen.findByLabelText("Schedule editor");
   attemptEdit("Schedule editor");
-  expect(await screen.findByRole("dialog")).toBeVisible();
+  expect(await screen.findByRole("alertdialog")).toBeVisible();
 });
 
 it("offers a roster retry on edit when the roster is unknown and asks once it loads", async () => {
@@ -278,13 +278,13 @@ it("offers a roster retry on edit when the roster is unknown and asks once it lo
   expect(screen.queryByRole("alert")).toBeNull();
   attemptEdit("Schedule editor");
   expect(await screen.findByRole("alert")).toHaveTextContent("無法載入考生名單");
-  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(screen.queryByRole("alertdialog")).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "重試" }));
   expect(retryRoster).toHaveBeenCalledOnce();
   state.rosterAvailable = true;
   state.started = 3;
   refresh();
-  expect(await screen.findByRole("dialog")).toHaveTextContent("已有 3 位學生作答");
+  expect(await screen.findByRole("alertdialog")).toHaveTextContent("已有 3 位學生作答");
 });
 
 it("keeps an editor that opened with no affected students editable after a later refresh", async () => {
@@ -299,7 +299,7 @@ it("keeps an editor that opened with no affected students editable after a later
   expect(screen.getByLabelText("Question editor")).toHaveValue("Unsaved draft");
   expect(attemptEdit("Question editor")).toBe(true);
   expect(screen.queryByRole("alert")).toBeNull();
-  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(screen.queryByRole("alertdialog")).toBeNull();
 });
 
 it.each([
@@ -312,7 +312,7 @@ it.each([
   await screen.findByLabelText("Question editor");
   expect(attemptEdit("Question editor")).toBe(true);
   expect(screen.queryByRole("alert")).toBeNull();
-  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(screen.queryByRole("alertdialog")).toBeNull();
 });
 
 it("shows the pending appeal count next to grading once results are out", async () => {

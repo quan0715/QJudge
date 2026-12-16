@@ -1,0 +1,249 @@
+@use "../../screens/exam/steps/results/motion";
+@use "../../screens/exam/steps/results/grades";
+
+.editor, .section, .bars {
+  display: grid;
+  min-width: 0;
+  gap: var(--qj-space-3);
+  font-size: 14px;
+  color: var(--qj-text);
+}
+
+.section { @include motion.slide; margin-top: var(--qj-space-5); gap: var(--qj-space-5); }
+.row, .actions, .choices, .form, .legend {
+  display: flex;
+  align-items: center;
+  gap: var(--qj-space-2);
+  min-width: 0;
+}
+.row { justify-content: space-between; flex-wrap: wrap; }
+.details .row {
+  padding-top: var(--qj-space-2);
+  border-top: 1px solid var(--qj-border);
+}
+.domain {
+  display: flex;
+  position: relative;
+  align-items: center;
+  gap: var(--qj-space-2);
+  padding-inline: var(--qj-space-2);
+  min-height: 44px;
+  border-top: 1px solid var(--qj-border);
+  background: var(--qj-surface);
+  touch-action: pan-y;
+  &:hover, &:has(:focus-visible) { background: var(--qj-surface-muted); }
+  .dim { margin-inline-start: auto; white-space: nowrap; }
+}
+.handle {
+  display: flex;
+  align-items: center;
+  gap: var(--qj-space-2);
+  padding: var(--qj-space-2) 0;
+  min-width: 0;
+  min-height: 40px;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  text-align: start;
+  overflow-wrap: anywhere;
+  touch-action: none;
+  cursor: grab;
+  font: inherit;
+  svg { flex: none; color: var(--qj-text-secondary); }
+  &:active { cursor: grabbing; }
+  &:focus-visible { outline: 2px solid var(--qj-brand); }
+}
+.actions { gap: 0; }
+.add { margin-inline-start: auto; }
+@media (hover: hover) and (pointer: fine) {
+  .domain:not(:hover, :has(:focus-visible)) .actions {
+    opacity: 0;
+    pointer-events: none;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .actions { transition: opacity 140ms ease-out; }
+    .domain { transition: background-color 140ms ease-out; }
+  }
+}
+.filter { margin: 4px 8px 8px; min-width: 0; }
+.choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(132px, 100%), 1fr));
+  align-items: stretch;
+}
+.form { flex-wrap: wrap; }
+.choices > * {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  &:has(input:checked) {
+    background: var(--qj-surface-selected);
+    border-color: var(--qj-brand);
+  }
+}
+.form > :first-child { flex: 1 1 160px; }
+.name, .preview { flex: 1; overflow-wrap: anywhere; min-width: 4rem; }
+.dim, .preview, .legend { color: var(--qj-text-secondary); font-size: 13px; }
+.preview { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.person {
+  display: flex;
+  align-items: center;
+  min-height: 28px;
+  scroll-margin-block-start: 52px;
+  > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  button { flex: none; }
+  @media (max-width: 672px) {
+    min-height: 40px;
+    scroll-margin-block-start: 88px;
+  }
+}
+// Keep the class chart's footprint when a student has too few grades for a radar.
+.chartSlot {
+  container-type: inline-size;
+  --bar-height: 36px;
+  --key-height: 16px;
+
+  &[data-axes="1"] { --plot-height: var(--bar-height); }
+  &[data-axes="2"] { --plot-height: calc(2 * var(--bar-height) + var(--qj-space-2)); }
+  // The radar scales to its 420 × 330 view box.
+  &[data-axes="3"] { --plot-height: min(calc(100cqi * 330 / 420), 330px); }
+
+  > * {
+    min-height: calc(var(--plot-height, 0px) + var(--qj-space-2) + var(--key-height));
+    align-content: center;
+  }
+  .bars .row { min-height: var(--bar-height); }
+  .legend { line-height: var(--key-height); }
+}
+.chart { display: grid; gap: var(--qj-space-2); justify-items: center; }
+.chart svg { display: block; max-width: 100%; height: auto; }
+.chart text { text-anchor: middle; font: 13px var(--qj-font); }
+.chart text:not([fill]) { fill: var(--qj-text); }
+@each $band in grades.$bands {
+  [data-grade="#{$band}"]:is(.track, .score, .chart g, .domainCell) {
+    --grade-mark: #{grades.mark($band)};
+    --grade-tint: #{grades.tint($band, 23%)};
+  }
+}
+.score[data-grade]::before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--grade-mark);
+  margin-inline-end: 6px;
+}
+.axisLabel {
+  display: grid;
+  align-items: end;
+  height: 100%;
+  text-align: center;
+  color: var(--qj-text);
+  font: 13px/16px var(--qj-font);
+
+  span {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+}
+.axis {
+  &:is(:hover, :focus-visible, [aria-pressed="true"]) .axisLabel { font-weight: 600; }
+  cursor: pointer;
+  &:hover text, &:focus-visible text, &[aria-pressed="true"] text {
+    fill: var(--qj-text);
+    font-weight: 600;
+  }
+  &:focus { outline: none; }
+  &:focus-visible rect:first-of-type { stroke: var(--qj-brand); }
+  &[aria-pressed="true"] rect:last-of-type { stroke: var(--qj-text); }
+  &:hover circle { stroke: var(--qj-text); stroke-width: 2px; }
+}
+.legend {
+  gap: var(--qj-space-4);
+  color: var(--qj-text);
+  &[aria-hidden="true"] { visibility: hidden; }
+}
+.legend span::before {
+  content: "";
+  display: inline-block;
+  width: 26px;
+  margin-inline-end: 6px;
+  vertical-align: middle;
+  border-top: 3px solid var(--qj-brand);
+}
+.legend span + span::before { border-top: 2px dashed var(--qj-text); }
+.barLabel {
+  flex: 1;
+  justify-content: flex-start;
+  overflow-wrap: anywhere;
+  &:hover, &[aria-pressed="true"] { text-decoration: underline; }
+}
+.bars .legend { justify-content: center; }
+.chartSlot .bars { gap: var(--qj-space-2); }
+.track { position: relative; width: 45%; background: var(--qj-surface-muted); }
+.track i {
+  position: absolute;
+  inset-block: -4px;
+  border-inline-start: 2px dashed var(--qj-text);
+  box-shadow: 0 0 0 1px var(--qj-surface);
+}
+.track > span { display: block; height: 8px; background: var(--grade-mark); max-width: 100%; }
+.track[data-personal] > span { background: var(--qj-brand); }
+.details { max-height: 320px; overflow-y: auto; }
+.details h3 { font: 500 14px var(--qj-font); margin: 0 0 var(--qj-space-3); overflow-wrap: anywhere; }
+.details .row { padding-block: var(--qj-space-2); }
+
+.domainStrip {
+  display: grid;
+  grid-template-columns: repeat(var(--domains), minmax(0, 1fr));
+  min-width: 0;
+
+  .domainLabel[data-size], .domainCell[data-size] {
+    min-width: 0;
+    padding-inline: 0;
+  }
+}
+.domainLabel {
+  color: var(--qj-text-secondary);
+  &[aria-pressed="true"] { color: var(--qj-brand); }
+  span { min-width: 0; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+}
+.domainCell {
+  position: relative;
+  width: 100%;
+  &[data-active] .domainMeter { outline: 1px solid var(--qj-text); outline-offset: 2px; }
+}
+.domainMeter {
+  position: absolute;
+  inset-inline: 9%;
+  top: calc(50% - 6px);
+  height: 12px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--qj-border);
+
+  // A zero has an origin mark. Ungraded cells have no track.
+  &[data-zero] { box-shadow: inset 2px 0 var(--grade-mark); }
+  > span {
+    display: block;
+    height: 100%;
+    max-width: 100%;
+    background: var(--grade-mark);
+    @media (prefers-reduced-motion: no-preference) {
+      transform-origin: left;
+      animation: fill-domain 360ms ease-out backwards;
+      transition: width 220ms ease-out;
+    }
+  }
+}
+@keyframes fill-domain {
+  from { transform: scaleX(0); }
+}
+@media (max-width: 672px) {
+  .actions button, .person button { min-height: 40px; }
+  .chart text { font-size: 15px; }
+}

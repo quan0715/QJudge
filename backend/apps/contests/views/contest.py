@@ -62,6 +62,7 @@ from ..services.scoreboard import ScoreboardScope, ScoreboardService
 from ..services.activity_log import log_contest_activity
 from ..services.audience import reconcile_seats, validate_audience
 from ..services.participation import classroom_students, get_contest_classroom, roster_user_ids
+from .assessment_domains import AssessmentDomainsMixin
 from .attendance import AttendanceMixin
 from .seating import SeatingMixin
 
@@ -69,7 +70,7 @@ logger = logging.getLogger(__name__)
 ANTICHEAT_CONFIG_CACHE_TTL_SECONDS = 30
 
 
-class ContestViewSet(SeatingMixin, AttendanceMixin, viewsets.ModelViewSet):
+class ContestViewSet(AssessmentDomainsMixin, SeatingMixin, AttendanceMixin, viewsets.ModelViewSet):
     """
     ViewSet for contests.
     """
@@ -717,7 +718,7 @@ class ContestViewSet(SeatingMixin, AttendanceMixin, viewsets.ModelViewSet):
                 language=request.query_params.get('language', 'zh-TW'),
                 scale=parse_scale(request.query_params.get('scale', '1.0')),
                 include_grading=staff_copy or contest.report_includes_grading,
-                include_answer_key=staff_copy,
+                staff_copy=staff_copy,
             )
             if staff_copy:
                 log_contest_activity(

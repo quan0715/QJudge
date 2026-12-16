@@ -1,9 +1,23 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render as renderUI, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ContestDetail, ContestProblemSummary } from "@/core/entities/contest.entity";
 import { ExamEditGuard } from "@/features/contest/screens/exam/ExamEditGuard";
 import { AppShell } from "@/shared/ui/kit";
 import CodingTestEditorLayout from "./CodingTestEditorLayout";
+
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { ThemeProvider } from "@/shared/ui/theme/ThemeContext";
+
+vi.mock("@/infrastructure/api/repositories/assessmentDomain.repository", () => ({
+  getDomainPlan: async () => ({ revision: 1, domains: [{ name: "Loops", questions: ["p1", "p3"] }] }),
+}));
+
+function render(ui: React.ReactElement) {
+  const client = new QueryClient();
+  return renderUI(ui, { wrapper: ({ children }) => (
+    <QueryClientProvider client={client}><ThemeProvider>{children}</ThemeProvider></QueryClientProvider>
+  ) });
+}
 
 const mocks = vi.hoisted(() => ({
   createContestProblem: vi.fn(),
@@ -131,6 +145,18 @@ beforeEach(() => {
 });
 
 describe("CodingTestEditorLayout", () => {
+  it("walks only matching contest problems and retains their original letters", async () => {
+    render(<CodingTestEditorLayout contestId="c1" contest={makeContest(problems)} />);
+    const option = await screen.findByRole("option", { name: "Loops (2)" });
+    const filter = option.closest("select")!;
+    fireEvent.change(filter, { target: { value: "domain:Loops" } });
+    fireEvent.click(await screen.findByRole("button", { name: "下一題 C" }));
+    expect(screen.getByTestId("embedded-editor")).toHaveAttribute("data-problem", "p3");
+    fireEvent.change(filter, { target: { value: "unassigned" } });
+    await waitFor(() => expect(screen.getByTestId("embedded-editor")).toHaveAttribute("data-problem", "p2"));
+    expect(screen.queryByRole("button", { name: /下一題/ })).toBeNull();
+  });
+
   it("renders starter cards when there are no problems and creates one on click", async () => {
     render(
       <CodingTestEditorLayout
@@ -198,7 +224,7 @@ describe("CodingTestEditorLayout", () => {
     mocks.removeContestProblem.mockResolvedValue(undefined);
     render(<CodingTestEditorLayout contestId="c1" contest={makeContest(submitted)} />);
     fireEvent.click(screen.getByRole("button", { name: "mock delete" }));
-    const dialog = await screen.findByRole("dialog", { name: "刪除這題" });
+    const dialog = await screen.findByRole("alertdialog", { name: "刪除這題" });
     expect(dialog).toHaveTextContent("已有 3 份提交，刪除後會一併移除。");
     fireEvent.click(within(dialog).getByRole("button", { name: /刪除$/ }));
     await waitFor(() => expect(mocks.removeContestProblem).toHaveBeenCalledWith("c1", "p1"));
@@ -210,7 +236,7 @@ describe("CodingTestEditorLayout", () => {
     render(<CodingTestEditorLayout contestId="c1" contest={makeContest(problems)} />);
     fireEvent.click(screen.getByRole("button", { name: "下一題 B" }));
     fireEvent.click(screen.getByRole("button", { name: "mock delete" }));
-    const dialog = await screen.findByRole("dialog", { name: "刪除這題" });
+    const dialog = await screen.findByRole("alertdialog", { name: "刪除這題" });
     fireEvent.click(within(dialog).getByRole("button", { name: /刪除$/ }));
     await waitFor(() => expect(mocks.removeContestProblem).toHaveBeenCalledWith("c1", "p2"));
     expect(mocks.discardPending).toHaveBeenCalled();
@@ -224,7 +250,7 @@ describe("CodingTestEditorLayout", () => {
     fireEvent.click(screen.getByRole("button", { name: "下一題 B" }));
     fireEvent.click(screen.getByRole("button", { name: "下一題 C" }));
     fireEvent.click(screen.getByRole("button", { name: "mock delete" }));
-    const dialog = await screen.findByRole("dialog", { name: "刪除這題" });
+    const dialog = await screen.findByRole("alertdialog", { name: "刪除這題" });
     fireEvent.click(within(dialog).getByRole("button", { name: /刪除$/ }));
     await waitFor(() => expect(mocks.removeContestProblem).toHaveBeenCalledWith("c1", "p3"));
     await waitFor(() => expect(screen.getByTestId("embedded-editor")).toHaveAttribute("data-problem", "p2"));
@@ -234,7 +260,7 @@ describe("CodingTestEditorLayout", () => {
     mocks.removeContestProblem.mockRejectedValue(new Error("boom"));
     render(<CodingTestEditorLayout contestId="c1" contest={makeContest(problems)} />);
     fireEvent.click(screen.getByRole("button", { name: "mock delete" }));
-    const dialog = await screen.findByRole("dialog", { name: "刪除這題" });
+    const dialog = await screen.findByRole("alertdialog", { name: "刪除這題" });
     fireEvent.click(within(dialog).getByRole("button", { name: /刪除$/ }));
     await waitFor(() =>
       expect(mocks.showToast).toHaveBeenCalledWith(expect.objectContaining({ kind: "error", title: "刪除失敗" })),

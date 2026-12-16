@@ -51,8 +51,16 @@ test("a 50-seat room fits the editor, monitor and projection at 1280×720", asyn
   await toggle("座位圖").click();
   await expect(toggle("座位圖")).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByText("789123")).toHaveCount(0);
+  await expectSeatsOnScreen(22);
+  // Shorter displays still page and retain the paused slide.
+  await page.setViewportSize({ width: 1280, height: 550 });
   await page.getByRole("button", { name: "暫停輪播" }).click();
   await expectSeatsOnScreen(22, names.slice(0, 30));
+  await expect(chart.locator('[data-axis="column"]')).toHaveText(["1", "2", "3", "4", "5", "7", "8", "9", "10", "11"]);
+  await expect(chart.locator("#room-cell-1-1 [data-seat-tile] > span")).toHaveCSS("clip-path", "inset(50%)");
+  expect(await chart.locator("[data-axis]").evaluateAll(labels =>
+    labels.every(label => parseFloat(getComputedStyle(label).fontSize) >= 22)
+  )).toBe(true);
   await page.getByRole("button", { name: "下一段" }).click();
   await expectSeatsOnScreen(22, names.slice(30));
   const longName = chart.getByText(names[49], { exact: true });
@@ -104,7 +112,7 @@ test("teachers insert an aisle, exchange seats and locate a flagged candidate", 
   const locked = seat("2-2 · 考生8 · 已鎖定 · 警示");
   await expect(locked).toHaveCSS("opacity", "1");
   const lockColor = await locked.getByRole("img", { name: "已鎖定" }).locator("svg").evaluate(icon => getComputedStyle(icon).fill);
-  await expect(locked.locator("svg rect")).toHaveCSS("stroke", lockColor);
+  await expect(locked.locator("[data-seat-tile]")).toHaveCSS("border-top-color", lockColor);
   await expect(seat("1-1 · 考生2 · 作答中")).toHaveAttribute("data-muted", "true");
   await page.getByRole("button", { name: /^警示/ }).click();
   await page.getByRole("searchbox").fill("id107");
@@ -139,10 +147,10 @@ test("drawing previews a rectangle, supports cancellation and saves one undoable
   };
   await button("橡皮擦").click();
   await point("3-2 · 座位");
-  await expect(button("3-2 · 座位").locator("svg")).toHaveCount(0);
+  await expect(button("3-2 · 座位").locator("[data-seat-tile]")).toHaveCount(0);
   await expect(button("儲存座位表")).toBeDisabled();
   await point("2-1 · 座位");
-  await expect(button("3-2 · 座位").locator("svg")).toHaveCount(1);
+  await expect(button("3-2 · 座位").locator("[data-seat-tile]")).toHaveCount(1);
   await draw("3-2 · 座位", "2-1 · 座位");
   await expect(page.getByText("2 × 2 · 3 人將回到待排座名單")).toBeVisible();
   await expect(button("儲存座位表")).toBeDisabled();
@@ -205,7 +213,7 @@ test("every view preserves classroom geometry and only active proctor seats anim
       return [x, y, width, height];
     };
     return [...room.querySelectorAll('[id^="room-cell-"], [data-axis]')].map(element => {
-      const desk = element.querySelector("svg rect");
+      const desk = element.querySelector("[data-seat-tile]");
       return [element.id || element.textContent, rect(element), desk && rect(desk)];
     });
   });
@@ -215,13 +223,14 @@ test("every view preserves classroom geometry and only active proctor seats anim
     const origin = cells[0].getBoundingClientRect();
     const relative = (el: Element) => {
       const { x, y, width, height } = el.getBoundingClientRect();
-      const units = [x - origin.x, y - origin.y, width, height].map(v => Math.round(v / origin.width * 100));
+      const units = [x - origin.x, y - origin.y, width, height].map((v, i) =>
+        Math.round(v / (i % 2 ? origin.height : origin.width) * 100));
       units[0] += offset;
       return units;
     };
     return cells.map(cell => {
-      const screen = cell.querySelector("svg rect");
-      return [cell.getAttribute("data-type"), relative(cell), screen && relative(screen)];
+      const desk = cell.querySelector("[data-seat-tile]");
+      return [cell.getAttribute("data-type"), relative(cell), desk && relative(desk)];
     });
   }, columnOffset);
   for (const width of [1280, 390]) {
@@ -271,14 +280,16 @@ test("every view preserves classroom geometry and only active proctor seats anim
     const active = chart.locator("#room-cell-1-1");
     const submitted = chart.locator("#room-cell-3-3");
     const flagged = chart.locator("#room-cell-1-4");
-    const stroke = (node: Element) => getComputedStyle(node.querySelector("svg rect")!).stroke;
+    const border = (node: Element) => getComputedStyle(node.querySelector("[data-seat-tile]")!).borderTopColor;
     const iconColor = (node: Element) => getComputedStyle(node.querySelector("svg")!).fill;
-    expect(await active.evaluate(stroke)).toBe(await submitted.evaluate(stroke));
+    expect(await active.evaluate(border)).toBe(await submitted.evaluate(border));
     expect(await active.getByRole("img").evaluate(iconColor)).not.toBe(await submitted.getByRole("img").evaluate(iconColor));
-    expect(await flagged.evaluate(stroke)).toBe(await flagged.getByRole("img", { name: "警示" }).evaluate(iconColor));
+    expect(await flagged.evaluate(border)).toBe(await flagged.getByRole("img", { name: "警示" }).evaluate(iconColor));
     const animations = (node: Element) => node.getAnimations({ subtree: true }).length;
     await expect.poll(() => active.evaluate(animations)).toBe(1);
-    expect(await active.locator(":scope > svg").evaluate(animations)).toBe(0);
+    await expect(active.locator(":scope > svg")).toHaveCount(0);
+    await expect(active.getByText("1-1", { exact: true })).toBeVisible();
+    expect(await active.locator("strong").evaluate(animations)).toBe(0);
     expect(await submitted.evaluate(animations)).toBe(0);
     await expect(page.getByRole("combobox", { name: "作答中動畫" })).toHaveCount(0);
     const opacity = await active.evaluate(node => {
@@ -301,13 +312,17 @@ test("every view preserves classroom geometry and only active proctor seats anim
       await page.getByRole("button", { name: "下一段" }).click();
       await expect(chart.locator("strong")).toHaveText(["周承翰", "Alexandra Montgomery"]);
       expect(await proportions(250)).toEqual(floor.filter((_, i) => i % 4 === 3));
+      await expect(chart.getByText("前門")).toHaveAttribute("data-side", "right");
+      await expect(chart.getByText("後門")).toHaveAttribute("data-side", "right");
       await page.getByRole("button", { name: "上一段" }).click();
     } else {
       await expect(chart.locator("strong")).toHaveCount(4);
       expect(await proportions()).toEqual(floor);
     }
-    await expect(chart.getByText("前門")).toHaveAttribute("data-side", "right");
-    await expect(chart.getByText("後門")).toHaveAttribute("data-side", "right");
+    for (const door of ["前門", "後門"]) {
+      if (width === 390) await expect(chart.getByText(door)).toHaveCount(0);
+      else await expect(chart.getByText(door)).toHaveAttribute("data-side", "right");
+    }
     await expect(chart.locator("[data-status-tone]")).toHaveCount(0);
     await expect(chart.getByText("林子晴")).toBeVisible();
   }
@@ -477,4 +492,197 @@ test("room dimensions only resize on commit and preserve assignments while typin
   await expect(columns).toHaveValue("10");
   await page.getByRole("tab", { name: "安排考生" }).click();
   await expect(page.getByRole("button", { name: "1-3 · 考生1" })).toBeVisible();
+});
+
+test("a six-row projection fits all sixty names without scrolling", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop", "Projector resolutions");
+  await page.goto("/tests/browser/fixtures/exam-seating.html?demo=projection&sample=1");
+  await page.getByRole("button", { name: "座位圖", exact: true }).click();
+  const chart = page.getByLabel("教室配置圖", { exact: true });
+  for (const [width, height] of [[1024, 768], [1280, 720], [1280, 800], [1920, 1080]]) {
+    await page.setViewportSize({ width, height });
+    await expect(chart.locator("strong")).toHaveCount(60);
+    await expect(chart.locator('[data-axis="row"]')).toHaveText(["1", "2", "3", "4", "5", "6"]);
+    await expect(chart.locator('[data-axis="column"]')).toHaveCount(10);
+    await expect.poll(() => chart.evaluate(room =>
+      [room, ...room.querySelectorAll("strong")].every(node =>
+        node.scrollWidth <= node.clientWidth + 1 && node.scrollHeight <= node.clientHeight + 1)
+    )).toBe(true);
+  }
+});
+
+test("the room overview jumps between two full-width sections of 60 seats", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop", "Projector resolutions");
+  const grid = Array.from({ length: 12 }, (_, r) =>
+    Array.from({ length: 12 }, (_, c) => c === 3 || c === 8 ? null : String(r * 12 + c)));
+  await page.route("**/api/v1/**", route => route.fulfill({
+    json: route.request().url().includes("seat-projection") ? { grid, version: 1 } : [],
+  }));
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/tests/browser/fixtures/exam-seating.html?demo=projection");
+  await page.getByRole("button", { name: "座位圖", exact: true }).click();
+  await page.getByRole("button", { name: "暫停輪播" }).click();
+  const chart = page.getByLabel("教室配置圖", { exact: true });
+  for (const [width, height] of [[1024, 768], [1280, 720], [1280, 800], [1440, 900], [1920, 1080]]) {
+    await page.setViewportSize({ width, height });
+    for (const zone of ["後段", "前段"]) {
+      const target = page.getByRole("button", { name: new RegExp("^" + zone) });
+      await target.click();
+      await expect(target).toHaveAttribute("aria-current", "location");
+      await expect(chart.locator("strong")).toHaveText(grid.slice(zone === "前段" ? 0 : 6, zone === "前段" ? 6 : 12)
+        .flat().filter((name): name is string => name !== null));
+      await expect(chart.locator('[data-axis="column"]')).toHaveCount(10);
+      expect(await chart.evaluate(room => room.scrollHeight <= room.clientHeight + 1 && room.scrollWidth <= room.clientWidth + 1)).toBe(true);
+    }
+  }
+});
+
+test("projection moves between neighboring zones and shows only the walls in view", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  const grid = Array.from({ length: 18 }, (_, r) =>
+    Array.from({ length: 20 }, (_, c) => String(r * 20 + c + 1)));
+  await page.route("**/api/v1/**", route => route.fulfill({
+    json: route.request().url().includes("seat-projection") ? { grid, version: 1 } : [],
+  }));
+  await page.goto("/tests/browser/fixtures/exam-seating.html?demo=projection");
+  const click = (name: string) => page.getByRole("button", { name, exact: true }).click();
+  await click("座位圖");
+  await click("暫停輪播");
+  const chart = page.getByLabel("教室配置圖", { exact: true });
+  await expect(chart.getByText("前方 · 黑板")).toBeVisible();
+  await expect(chart.getByText("前門")).toHaveCount(0);
+  const turn = async (direction: string, button = "下一段") => {
+    await click(button);
+    await expect(page.locator(`[data-motion="${direction}"] [data-projection]`)).toHaveCount(2);
+    await expect(page.locator("[data-exiting]")).toHaveCount(0);
+  };
+  await turn("left");
+  await expect(chart.getByText("前門")).toBeVisible();
+  await turn("up");
+  await expect(chart.getByText(/黑板|教室後方|前門|後門/)).toHaveCount(0);
+  await expect(chart.getByText("↑ 第 1–6 排")).toBeVisible();
+  await expect(chart.getByText("↓ 第 13–18 排")).toBeVisible();
+  await turn("down", "上一段");
+  await turn("right", "上一段");
+  await turn("fade", "上一段");
+  await expect(chart.getByText("後門")).toBeVisible();
+  await expect(chart.getByText("教室後方")).toBeVisible();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await click("下一段");
+  await expect(chart.getByText("前方 · 黑板")).toBeVisible();
+  await expect(page.locator("[data-motion]")).toHaveCount(0);
+});
+
+test("projection spotlight finds duplicate names across pages and accepts full-width seats", async ({ page }) => {
+  const grid = Array.from({ length: 10 }, (_, i) => [i === 0 || i === 9 ? "同名" : "考生" + i, null, false]);
+  await page.route("**/api/v1/**", route => route.fulfill({
+    json: route.request().url().includes("seat-projection") ? { grid, version: 1 } : [],
+  }));
+  await page.goto("/tests/browser/fixtures/exam-seating.html?demo=projection");
+  await page.getByRole("button", { name: "搜尋學生" }).click();
+  const field = page.getByRole("combobox");
+  await expect(field).toBeFocused();
+  await field.fill("不存在");
+  await expect(page.getByText("找不到符合的座位")).toBeVisible();
+  await field.fill("同名");
+  await expect(page.getByRole("option")).toHaveCount(2);
+  await field.press("ArrowDown");
+  await field.dispatchEvent("keydown", { key: "Enter", isComposing: true });
+  await expect(field).toBeVisible();
+  await field.press("Enter");
+  await expect(page.locator("#room-cell-10-1[data-highlight]")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("[data-highlight]")).toHaveCount(0);
+  await page.keyboard.press("Control+k");
+  await field.fill("１－１");
+  await expect(page.getByRole("option")).toHaveCount(1);
+  await field.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.keyboard.press("Control+k");
+  await expect(field).toHaveValue("");
+  await field.fill("１-１");
+  await page.getByRole("option").click();
+  await expect(page.locator("#room-cell-1-1[data-highlight]")).toBeVisible();
+  await page.getByRole("button", { name: "取消標示" }).click();
+  await expect(page.locator("[data-highlight]")).toHaveCount(0);
+});
+
+test("physical room settings default to patrol and preserve legacy check-in", async ({ page }) => {
+  const writes: unknown[] = [];
+  await page.route("**/api/v1/**", route => {
+    const request = route.request();
+    if (request.method() === "PATCH") writes.push(request.postDataJSON());
+    return route.fulfill({ json: request.url().includes("audience-options") ? [] : {} });
+  });
+  const url = "/tests/browser/fixtures/exam-seating.html?demo=prepare";
+  await page.goto(url);
+  const room = page.getByRole("region", { name: "實體考場設定" });
+  const toggle = room.getByRole("switch", { name: "考試簽到" });
+  await expect(room.getByRole("button", { name: "編輯座位表" })).toBeVisible();
+  await expect(room.getByRole("radio")).toHaveCount(0);
+  await toggle.click();
+  await expect(room.getByRole("radio", { name: "監考人員巡場" })).toBeChecked();
+  await expect(room.getByRole("radio")).toHaveCount(2);
+  await expect.poll(() => writes.length).toBe(1);
+  await room.getByRole("radio", { name: "學生自行簽到" }).click();
+  await expect(room.getByRole("radiogroup", { name: "簽到佐證照片" })).toBeVisible();
+  await expect.poll(() => writes.length).toBe(2);
+  await toggle.click();
+  await expect(room.getByRole("radio")).toHaveCount(0);
+  await expect.poll(() => writes).toEqual([
+    { attendance_check_enabled: true, attendance_patrol: true, attendance_proctor_only: true },
+    { attendance_check_enabled: true, attendance_patrol: false, attendance_proctor_only: false },
+    { attendance_check_enabled: false, attendance_patrol: false, attendance_proctor_only: false },
+  ]);
+  await page.goto(url + "&legacy");
+  await expect(toggle).toHaveAccessibleDescription(/沿用舊設定/);
+  await expect(room.getByRole("radio", { checked: true })).toHaveCount(0);
+  await expect(room.getByRole("radio")).toHaveCount(2);
+  expect(writes).toHaveLength(3);
+});
+
+test("projection preserves the clock or QR code until a seat is selected", async ({ page }) => {
+  await page.goto("/tests/browser/fixtures/exam-seating.html?demo=projection&sample=1");
+  const search = page.getByRole("button", { name: "搜尋學生" });
+  const field = page.getByRole("combobox");
+  const panel = page.locator("[data-panel]");
+  for (const mode of ["clock", "qr"]) {
+    if (mode === "qr") await page.getByRole("button", { name: "QR Code" }).click();
+    await search.click();
+    await field.fill("林品妍");
+    await expect(panel).toHaveAttribute("data-panel", mode);
+    await field.press("Escape");
+    await expect(field).toHaveCount(0);
+    await expect(panel).toHaveAttribute("data-panel", mode);
+    await expect(page.locator("[data-seat-tile]")).toHaveCount(0);
+  }
+  await expect(page.getByText("123456")).toBeVisible();
+  await page.keyboard.press("Control+k");
+  await field.fill("林品妍");
+  await field.press("Enter");
+  await expect(panel).toHaveAttribute("data-panel", "seats");
+  await expect(page.locator("[data-highlight]")).toContainText("林品妍");
+});
+
+test("projection preferences change the display and keep hints above the toolbar", async ({ page }, info) => {
+  await page.goto("/tests/browser/fixtures/exam-seating.html?demo=projection&sample=1");
+  const main = page.getByRole("main");
+  const previous = await main.getAttribute("data-theme");
+  const theme = page.getByRole("button", { name: /切換至.*模式/ });
+  const language = page.getByRole("button", { name: "語言" });
+  if (info.project.name === "desktop") {
+    for (const button of [page.getByRole("button", { name: "搜尋學生" }), page.getByRole("button", { name: "座位圖" }), page.getByRole("button", { name: "QR Code" }), language, theme]) {
+      await button.hover();
+      const label = await button.getAttribute("aria-label");
+      await expect(page.getByRole("tooltip")).toHaveText(label === "QR Code" ? "簽到／簽退" : label!);
+      await expect(page.locator('[data-side="top"] [role="tooltip"]')).toBeAttached();
+    }
+  }
+  await theme.click();
+  await expect(main).toHaveAttribute("data-theme", previous === "dark" ? "light" : "dark");
+  await language.click();
+  await page.getByText("English", { exact: true }).click();
+  await expect(page.getByRole("button", { name: "搜尋學生" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Find student" })).toBeVisible();
 });

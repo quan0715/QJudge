@@ -1,4 +1,8 @@
 import { useState } from "react";
+import { ThemeProvider } from "@/shared/ui/theme/ThemeContext";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { saveDomainPlan } from "@/infrastructure/api/repositories/assessmentDomain.repository";
+import type { DomainPlan } from "@/core/entities/assessmentDomain.entity";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { beforeEach, expect, it, vi } from "vitest";
@@ -17,6 +21,11 @@ const { update, remove, warning, refresh, getPaper, requestStep } = vi.hoisted((
   refresh: vi.fn(),
   getPaper: vi.fn(),
   requestStep: vi.fn(),
+}));
+
+vi.mock("@/infrastructure/api/repositories/assessmentDomain.repository", () => ({
+  getDomainPlan: async () => ({ revision: 0, domains: [] }),
+  saveDomainPlan: vi.fn(async (_id: string, plan: DomainPlan) => ({ ...plan, revision: plan.revision + 1 })),
 }));
 
 vi.mock("@/infrastructure/api/repositories", () => ({
@@ -119,7 +128,9 @@ function PublishHarness({
 const renderPublish = (contest: ContestDetail = exam, search = "") =>
   render(
     <MemoryRouter initialEntries={["/classrooms/c1/contest/e/admin/publish" + search]}>
-      <PublishHarness contest={contest} />
+      <QueryClientProvider client={new QueryClient()}>
+        <ThemeProvider><PublishHarness contest={contest} /></ThemeProvider>
+      </QueryClientProvider>
     </MemoryRouter>,
   );
 
@@ -159,7 +170,7 @@ it("publishes a scheduled draft from a big button on the publish check, not the 
   expect(publish.closest("[data-flush-edge]")).toBeNull();
   expect(publish.closest("[data-stage-row]")).not.toBeNull();
   fireEvent.click(publish);
-  const dialog = await screen.findByRole("dialog");
+  const dialog = await screen.findByRole("alertdialog");
   expect(dialog).toHaveTextContent("發布考試？");
   expect(update).not.toHaveBeenCalled();
   fireEvent.click(within(dialog).getByRole("button", { name: "發布" }));
@@ -171,8 +182,8 @@ it("publishes a scheduled draft from a big button on the publish check, not the 
 it("keeps a draft unpublished when the publish confirmation is cancelled", async () => {
   renderPublish({ ...exam, ...future }, "?tab=publish");
   fireEvent.click(within(panel()).getByRole("button", { name: /^發布考試/ }));
-  fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "button.cancel" }));
-  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "button.cancel" }));
+  await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
   expect(update).not.toHaveBeenCalled();
   expect(screen.queryByRole("status", { name: "考試已發布" })).toBeNull();
 });
@@ -180,7 +191,7 @@ it("keeps a draft unpublished when the publish confirmation is cancelled", async
 it("celebrates a publish until the teacher is done with it", async () => {
   renderPublish({ ...exam, ...future }, "?tab=publish");
   fireEvent.click(within(panel()).getByRole("button", { name: /^發布考試/ }));
-  fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "發布" }));
+  fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "發布" }));
   const done = await screen.findByRole("status", { name: "考試已發布" });
   expect(within(done).getByRole("link", { name: /體驗考試流程/ })).toHaveAttribute("href", "/classrooms/c1/contest/e/exam-preview");
   fireEvent.click(within(done).getByRole("button", { name: "完成" }));
@@ -191,7 +202,7 @@ it("asks once when the paper warning already asked", async () => {
   warning.mockResolvedValue("Missing answer");
   renderPublish({ ...exam, ...future }, "?tab=publish");
   fireEvent.click(within(panel()).getByRole("button", { name: /^發布考試/ }));
-  const dialog = await screen.findByRole("dialog");
+  const dialog = await screen.findByRole("alertdialog");
   expect(dialog).toHaveTextContent("Missing answer");
   fireEvent.click(within(dialog).getAllByRole("button").at(-1)!);
   await waitFor(() => expect(update).toHaveBeenCalledWith("e", { status: "published" }));
@@ -236,7 +247,7 @@ it("deletes the exam from the more menu after confirmation", async () => {
   renderPublish({ ...exam, ...future });
   fireEvent.click(screen.getByRole("button", { name: "更多動作" }));
   fireEvent.click(screen.getByRole("menuitem", { name: "刪除考試" }));
-  const confirmDialog = await screen.findByRole("dialog");
+  const confirmDialog = await screen.findByRole("alertdialog");
   expect(confirmDialog).toHaveTextContent("settings.confirmDelete");
   fireEvent.click(within(confirmDialog).getByRole("button", { name: "button.delete" }));
   await waitFor(() => expect(remove).toHaveBeenCalledWith("e"));
@@ -251,7 +262,7 @@ it("refuses to unpublish once the start passes while the page is open", async ()
   const later = vi.spyOn(Date, "now").mockReturnValue(start + 120_000);
   fireEvent.click(screen.getByRole("button", { name: "撤回發布" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("考試已開始，不能取消發布");
-  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(screen.queryByRole("alertdialog")).toBeNull();
   expect(update).not.toHaveBeenCalled();
   later.mockRestore();
 });
@@ -260,7 +271,7 @@ it("refuses to unpublish when the start passes while the confirm dialog is open"
   const start = Date.now() + 60_000;
   renderPublish({ ...exam, status: "published", startTime: new Date(start).toISOString(), endTime: new Date(start + 3_600_000).toISOString() }, "?tab=publish");
   fireEvent.click(screen.getByRole("button", { name: "撤回發布" }));
-  const dialog = await screen.findByRole("dialog");
+  const dialog = await screen.findByRole("alertdialog");
   const later = vi.spyOn(Date, "now").mockReturnValue(start + 20_000);
   fireEvent.click(within(dialog).getByRole("button", { name: "examWorkspace.publish.retract" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("考試已開始，不能取消發布");
@@ -338,9 +349,9 @@ it("omits standings from flexible exam settings and the publication summary", ()
 it("edits the exam settings in place, with nothing to fold or number", () => {
   renderPublish({ ...exam, ...future });
   expect(within(panel()).getAllByRole("region").map((region) => within(region).getByRole("heading").textContent))
-    .toEqual(["名稱與說明", "應考對象", "考試時間", "考場"]);
+    .toEqual(["名稱與說明", "應考對象", "考試時間", "作答設定", "實體考場設定"]);
   expect(within(part("名稱與說明")).getByRole("textbox", { name: "考試名稱" })).toBeVisible();
-  expect(within(part("考場")).getByRole("switch", { name: "防作弊監控" })).toBeVisible();
+  expect(within(part("作答設定")).getByRole("switch", { name: "防作弊監控" })).toBeVisible();
   expect(within(panel()).queryAllByRole("button", { expanded: true })).toHaveLength(0);
   expect(within(panel()).queryByRole("radio", { name: /依序編號/ })).toBeNull();
 });
@@ -351,10 +362,32 @@ it("says what each room setting does", () => {
   expect(screen.getByRole("switch", { name: "考中顯示排行榜" })).toHaveAccessibleDescription(/排名/);
 });
 
+it("enables nonblocking patrol in one write and can switch back to mandatory check-in", async () => {
+  renderPublish({ ...exam, ...future });
+  fireEvent.click(screen.getByRole("switch", { name: "考試簽到" }));
+  await waitFor(() => expect(update).toHaveBeenCalledWith(exam.id, {
+    attendanceCheckEnabled: true, attendanceProctorOnly: true, attendancePatrol: true,
+  }));
+  expect(screen.getByRole("radio", { name: "監考人員巡場" })).toHaveAttribute("aria-checked", "true");
+  expect(screen.queryByRole("radio", { name: "監考人員確認" })).toBeNull();
+  fireEvent.click(screen.getByRole("radio", { name: "學生自行簽到" }));
+  await waitFor(() => expect(update).toHaveBeenLastCalledWith(exam.id, {
+    attendanceCheckEnabled: true, attendanceProctorOnly: false, attendancePatrol: false,
+  }));
+});
+
+it("preserves existing staff gates until a teacher changes the method", () => {
+  renderPublish({ ...exam, ...future, attendanceCheckEnabled: true, attendanceProctorOnly: true, attendancePatrol: false });
+  const room = within(part("實體考場設定"));
+  expect(room.getByRole("switch", { name: "考試簽到" })).toHaveAccessibleDescription(/沿用舊設定/);
+  expect(room.getAllByRole("radio", { checked: false })).toHaveLength(2);
+  expect(update).not.toHaveBeenCalled();
+});
+
 it("reads the room as the settings it turns on", () => {
   renderPublish({ ...exam, ...future, attendanceCheckEnabled: true, attendancePhotoPolicy: "room_and_selfie" }, "?tab=publish");
-  const room = part("考場");
-  const qr = within(room).getByText("QR 簽到簽退（前＋後鏡頭）").closest("li")!;
+  const room = part("實體考場設定");
+  const qr = within(room).getByText("考試簽到（學生自行簽到 · 前＋後鏡頭）").closest("li")!;
   expect(within(qr).getByRole("img", { name: "開啟" })).toBeVisible();
 });
 
@@ -389,6 +422,19 @@ it("saves the name and settings edited in place", async () => {
   fireEvent.click(screen.getByRole("switch", { name: "允許斷線重入" }));
   await waitFor(() => expect(update).toHaveBeenCalledWith("e", expect.objectContaining({ allowMultipleJoins: true })));
   await waitFor(() => expect(update).toHaveBeenCalledWith("e", expect.objectContaining({ name: "期末考" })), { timeout: 3000 });
+});
+
+it("creates an exam-local domain in question settings without modifying the exam draft", async () => {
+  renderPublish({ ...exam, ...future }, "?tab=paper");
+  const section = within(part("domains.title"));
+  fireEvent.click(await section.findByRole("button", { name: "domains.add" }));
+  fireEvent.change(section.getByRole("textbox"), { target: { value: "  迴圈  " } });
+  fireEvent.click(section.getByRole("button", { name: "domains.add" }));
+  expect(await section.findByText("迴圈")).toBeVisible();
+  expect(saveDomainPlan).toHaveBeenCalledWith("e", {
+    revision: 0, domains: [{ name: "迴圈", questions: [] }],
+  });
+  expect(update).not.toHaveBeenCalled();
 });
 
 it("shows the paper as an overview that opens questions in the editor", async () => {
@@ -460,8 +506,10 @@ it("reads each part on the publish check, with a way back to change it", async (
   expect(within(part("名稱與說明")).getByText("第一到五章")).toBeVisible();
   expect(await within(part("試卷")).findByText(paperLine("2 題 · 滿分 100"))).toBeVisible();
   expect(within(part("試卷")).getByText("一般測驗")).toBeVisible();
-  const rows = within(within(part("考場")).getByRole("list")).getAllByRole("listitem");
-  expect(rows.map((row) => row.textContent)).toEqual(["防作弊監控", "要求開啟 Webcam", "要求考生按指定座位入座", "QR 簽到簽退", "允許斷線重入", "考中顯示排行榜"]);
+  const rows = within(within(part("作答設定")).getByRole("list")).getAllByRole("listitem");
+  expect(rows.map((row) => row.textContent)).toEqual(["防作弊監控", "要求開啟 Webcam", "允許斷線重入", "考中顯示排行榜"]);
+  expect(within(part("實體考場設定")).getAllByRole("listitem").map(row => row.textContent))
+    .toEqual(["要求考生按指定座位入座", "考試簽到"]);
   expect(within(rows[0]).getByRole("img", { name: "開啟" })).toBeVisible();
   expect(within(rows[1]).getByRole("img", { name: "關閉" })).toBeVisible();
   expect(rows[1]).toHaveAttribute("data-off");
@@ -632,7 +680,7 @@ it("keeps the selection across searches and saves it before publication", async 
   fireEvent.click(tab("發布確認"));
   expect(part("應考對象")).toHaveTextContent("已指定 2 人");
   fireEvent.click(screen.getByRole("button", { name: /^發布考試/ }));
-  const dialog = await screen.findByRole("dialog");
+  const dialog = await screen.findByRole("alertdialog");
   expect(update).toHaveBeenCalledWith("e", { assignedStudentIds: [7, 9] });
   expect(update).not.toHaveBeenCalledWith("e", { status: "published" });
   fireEvent.click(within(dialog).getByRole("button", { name: "發布" }));
@@ -646,7 +694,7 @@ it("keeps an empty selection closed until a teacher chooses students or the whol
   fireEvent.click(screen.getByRole("radio", { name: "全班學生" }));
   fireEvent.click(tab("發布確認"));
   fireEvent.click(screen.getByRole("button", { name: /^發布考試/ }));
-  await screen.findByRole("dialog");
+  await screen.findByRole("alertdialog");
   expect(update).toHaveBeenCalledWith("e", { assignedStudentIds: null });
 });
 
@@ -668,7 +716,7 @@ it("only allows removing stale choices from a locked draft with permission", asy
   fireEvent.click(remove);
   fireEvent.click(tab("發布確認"));
   fireEvent.click(screen.getByRole("button", { name: /^發布考試/ }));
-  await screen.findByRole("dialog");
+  await screen.findByRole("alertdialog");
   expect(update).toHaveBeenCalledWith("e", { assignedStudentIds: [7] });
 });
 
