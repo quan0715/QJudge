@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import { useContest } from "../../contexts/ContestContext";
@@ -90,7 +90,8 @@ function submittedExam() {
 it("shows the individual exam receipt and only reveals the optional comment after rating", async () => {
   submittedExam();
   expect(screen.getByText("Individual")).toBeVisible();
-  const stars = await screen.findAllByRole("radio");
+  const rating = await screen.findByRole("radiogroup", { name: "precheck.feedback.title" });
+  const stars = within(rating).getAllByRole("radio");
   expect(stars).toHaveLength(5);
   expect(screen.queryByRole("textbox")).toBeNull();
   fireEvent.click(stars[3]);
