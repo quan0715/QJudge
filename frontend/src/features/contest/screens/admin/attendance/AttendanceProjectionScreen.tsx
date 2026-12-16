@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
+import "@popcornt/ui/tokens.css";
+import { Grid, QrCode, Search } from "@popcornt/ui";
 import { BrandLockup } from "@/shared/brand/BrandLockup";
 import { QRCodeSVG } from "@rc-component/qrcode";
 import { useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/shared/ui/kit";
-import { Grid, QrCode } from "@carbon/icons-react";
 
 import { useQuery } from "@tanstack/react-query";
 import type { ContestDetail } from "@/core/entities/contest.entity";
@@ -73,6 +74,14 @@ function useNow() {
   return now;
 }
 
+const coverLines = (
+  <svg className={styles.lines} viewBox="0 0 720 900" preserveAspectRatio="none" aria-hidden="true">
+    {Array.from({ length: 36 }, (_, i) => (
+      <path key={i} d={`M ${-110 + i * 22} 980 C ${680 - i * 11} ${740 - i * 8}, ${-120 + i * 27} ${120 + i * 14}, 840 ${-45 + i * 19}`} />
+    ))}
+  </svg>
+);
+
 function ExamStatusBlock({ contest, now }: { contest: ContestDetail; now: number }) {
   const { t, i18n } = useTranslation("contest");
   const tr = useCallback<AttendanceTranslate>(
@@ -98,6 +107,7 @@ function ExamStatusBlock({ contest, now }: { contest: ContestDetail; now: number
   const progress = Math.round(position);
   return (
     <section className={styles.status}>
+      {coverLines}
       <div className={styles.exam}>
         <div className={styles.label}>
           {scheduled && startDate === endDate && <span>{startDate}</span>}
@@ -153,11 +163,25 @@ function Projection({ contest, contestId, onStop }: { contest: ContestDetail; co
   const now = useNow() + (contest.serverTimeOffsetMs ?? 0);
   const { start } = getExamWindow(contest);
   const before = start !== null && now < start;
-  const [panel, setPanel] = useState<{ kind: ProjectionPanel; before: boolean }>();
+  const [panel, setPanel] = useState<{ kind: ProjectionPanel; before: boolean; searching?: boolean }>();
   // Clear names at the opening bell without interrupting late check-ins.
   const seats = !!contest.seatingEnabled && panel?.kind === "seats" && panel.before === before;
   const qr = !!attendance && panel?.kind === "qr";
   const seatLabel = t("seating.projection");
+  const openSearch = useCallback(() => setPanel({ kind: "seats", before, searching: true }), [before]);
+  const closeSearch = useCallback(() => setPanel(current => current && { ...current, searching: false }), []);
+  useEffect(() => {
+    if (!contest.seatingEnabled) return;
+    function shortcut(event: KeyboardEvent) {
+      if ((event.metaKey || event.ctrlKey) && !event.isComposing && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        openSearch();
+      }
+    }
+    window.addEventListener("keydown", shortcut);
+    return () => window.removeEventListener("keydown", shortcut);
+  }, [contest.seatingEnabled, openSearch]);
+
   const [fullscreenActive, setFullscreenActive] = useState(() => isFullscreen());
 
   useEffect(() => {
@@ -186,12 +210,19 @@ function Projection({ contest, contestId, onStop }: { contest: ContestDetail; co
   return (
     <main className={styles.page}>
       <div className={styles.body} data-panel={seats ? "seats" : qr ? "qr" : "clock"}>
-        <ExamStatusBlock contest={contest} now={now} />
-        {contest.seatingEnabled && <SeatProjection contestId={contestId} active={seats} />}
+        {!seats && <ExamStatusBlock contest={contest} now={now} />}
+        {contest.seatingEnabled && <SeatProjection contestId={contestId} active={seats}
+          searching={!!panel?.searching} closeSearch={closeSearch} />}
         {qr && <AttendanceCode contestId={contestId} offset={contest.serverTimeOffsetMs ?? 0} />}
       </div>
       <Attribution />
       <div className={styles.actions}>
+        {contest.seatingEnabled && (
+          <Button kind="ghost" title={t("projection.search")} aria-label={t("projection.search")}
+            aria-keyshortcuts="Meta+k Control+k" aria-haspopup="dialog" onClick={openSearch}>
+            <Search size={20} aria-hidden="true" />
+          </Button>
+        )}
         {contest.seatingEnabled && (
           <Button kind="ghost" title={seatLabel} aria-label={seatLabel} aria-pressed={seats}
             onClick={() => setPanel(seats ? undefined : { kind: "seats", before })}>

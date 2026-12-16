@@ -64,9 +64,12 @@
     "showRecord": "View patrol record",
     "hideRecord": "Hide patrol record",
     "recordFailed": "Could not load the record. Try again.",
-    "setting": "Attendance",
+    "setting": "Exam check-in",
+    "method": "Proctor rounds",
+    "legacy": "Proctor check-in before the exam",
+    "legacyHint": "This exam requires proctor check-in before students can start. Once changed, this legacy option cannot be selected again.",
     "mode": "Roll call",
-    "hint": "Students can start immediately. Proctors verify attendance during the exam.",
+    "hint": "Students can start immediately. Proctors verify each student’s identity and check them in during the exam.",
     "home": "Back to roll call",
     "exit": "Overview",
     "seats": "Seats",
@@ -126,6 +129,11 @@
     "waitOut": "Waiting for proctor check-out"
   },
   "projection": {
+    "search": "Find student",
+    "searchHint": "Enter a name or seat number",
+    "noMatch": "No matching seats",
+    "clearHighlight": "Clear highlight",
+    "closeSearch": "Close search",
     "exam": "Exam timer",
     "toCheckIn": "Switch to check-in",
     "toCheckOut": "Switch to check-out",
@@ -136,6 +144,14 @@
     "next": "Next section",
     "pause": "Pause rotation",
     "play": "Resume rotation",
+    "rows": "Rows {{from}}–{{to}}",
+    "columns": "Columns {{from}}–{{to}}",
+    "frontZone": "Front",
+    "middleZone": "Middle",
+    "rearZone": "Back",
+    "leftZone": "Left",
+    "centerZone": "Center",
+    "rightZone": "Right",
     "range": "Rows {{first}}–{{last}} · Columns {{left}}–{{right}}",
     "empty": "No usable seats configured",
     "stale": "Refresh failed. Showing the last seating plan.",
@@ -437,7 +453,7 @@
         "days": "{{days}} days",
         "daysHours": "{{days}}d {{hours}}h"
       },
-      "attendanceHint": "Students must check in before starting.",
+      "attendanceHint": "Students must scan the projected QR code and take a photo to check in before starting.",
       "proctorHint": "Requires fullscreen, single-display check, and screen sharing; tab switches are logged.",
       "webcamHint": "Also requires webcam verification and periodic monitoring during the exam.",
       "rulesAdd": "Add exam rules",
@@ -770,7 +786,8 @@
       },
       "part": {
         "intro": "Name and description",
-        "venue": "Room"
+        "venue": "Exam controls",
+        "physical": "In-person exam settings"
       },
       "retract": "Retract",
       "publishConfirm": {

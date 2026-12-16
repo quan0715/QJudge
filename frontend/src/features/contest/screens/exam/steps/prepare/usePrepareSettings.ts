@@ -353,10 +353,10 @@ export function usePrepareSettings(contest: ContestDetail | null | undefined) {
     error: error || autoSave.fieldStates.schedule?.error,
     busy,
     updateField,
-    changeAttendance(mode: "off" | "self" | "staff" | "patrol") {
+    changeAttendance(mode: "off" | "self" | "patrol") {
       const patch = {
         attendanceCheckEnabled: mode !== "off",
-        attendanceProctorOnly: mode === "staff" || mode === "patrol",
+        attendanceProctorOnly: mode === "patrol",
         attendancePatrol: mode === "patrol",
       };
       patchDraft(patch);

@@ -192,56 +192,8 @@
   color: var(--qj-text-muted);
 }
 
-.cells {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  border-top: 1px solid var(--qj-border);
-}
+.cell[data-wide] { grid-column: 1 / -1; }
 
-.cell {
-  min-width: 0;
-  border-bottom: 1px solid var(--qj-border);
-
-  &:nth-child(odd):not([data-wide]) {
-    border-right: 1px solid var(--qj-border);
-  }
-
-  &[data-wide] {
-    grid-column: 1 / -1;
-  }
-
-  &[data-off] {
-    opacity: 0.5;
-  }
-}
-
-/* The left column starts on the block title's edge; the right one sits past the divider. */
-.cellHead {
-  display: flex;
-  gap: var(--qj-space-3);
-  align-items: center;
-  justify-content: space-between;
-  min-height: 44px;
-  padding: var(--qj-space-3) var(--qj-space-4) 0 0;
-
-  .cell:nth-child(even) > & {
-    padding-right: 0;
-    padding-left: var(--qj-space-4);
-  }
-
-  .cell[data-wide] > & {
-    padding-right: 0;
-    padding-left: 0;
-  }
-}
-
-.cellLabel {
-  min-width: 0;
-  font-size: 14px;
-  color: var(--qj-text);
-}
-
-/* What the setting does, muted under its name, on the same edges as the head. */
 .cellDescription {
   margin: 0;
   padding: 0 var(--qj-space-4) var(--qj-space-3) 0;
@@ -254,74 +206,13 @@
   }
 }
 
-.cellEditor {
-  padding: 0 var(--qj-space-4) var(--qj-space-3) 0;
-}
-
-.cell:nth-child(even) > .cellDescription,
-.cell:nth-child(even) > .cellEditor {
-  padding-right: 0;
-  padding-left: var(--qj-space-4);
-}
-
-.cell[data-wide] > .cellDescription,
-.cell[data-wide] > .cellEditor {
-  padding-right: 0;
-  padding-left: 0;
-}
-
 .choice {
   display: grid;
 }
 
-/* One column on a phone: every cell spans the width and sits on the block's edge. */
-@media (max-width: 672px) {
-  .cells {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .cell:nth-child(odd):not([data-wide]) {
-    border-right: 0;
-  }
-
-  .cellHead,
-  .cell:nth-child(even) > .cellHead,
-  .cellDescription,
-  .cell:nth-child(even) > .cellDescription,
-  .cellEditor,
-  .cell:nth-child(even) > .cellEditor {
-    padding-right: 0;
-    padding-left: 0;
-  }
-}
-
-/* Short choices read as words; the picked one turns brand blue and underlined. */
-.segments {
-  @include arrange.wrap(var(--qj-space-1) var(--qj-space-4));
-
-  button {
-    max-width: 100%;
-    padding: var(--qj-space-1) 0;
-    font: inherit;
-    font-size: 13px;
-    text-align: left;
-    color: var(--qj-text-secondary);
-    background: none;
-    border: 0;
-    border-bottom: 2px solid transparent;
-    cursor: pointer;
-
-    &:hover {
-      color: var(--qj-text);
-    }
-
-    &[aria-checked="true"] {
-      color: var(--qj-brand);
-      border-bottom-color: var(--qj-brand);
-    }
-
-    @include focus.ring(2px);
-  }
+.photoPolicy {
+  margin-top: var(--qj-space-3);
+  font-size: 13px;
 }
 
 .endpoint {
@@ -334,12 +225,6 @@
   font-family: var(--qj-font);
   font-size: 14px;
   color: var(--qj-text-secondary);
-}
-
-.segmentHint {
-  margin-left: var(--qj-space-2);
-  font-family: var(--qj-font-numeral);
-  color: var(--qj-text-muted);
 }
 
 /* One setting per line; on ends with a green check, off fades and ends with a red mark. */

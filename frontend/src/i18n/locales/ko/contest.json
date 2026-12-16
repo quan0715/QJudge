@@ -63,9 +63,12 @@
     "showRecord": "순회 기록 보기",
     "hideRecord": "순회 기록 닫기",
     "recordFailed": "기록을 불러올 수 없습니다. 다시 시도하세요.",
-    "setting": "출석 확인",
+    "setting": "시험 출석 확인",
+    "method": "감독관 순회",
+    "legacy": "시험 전 감독관 출석 확인",
+    "legacyHint": "기존 설정에 따라 감독관이 출석을 확인해야 응시할 수 있습니다. 변경 후에는 기존 설정으로 돌아갈 수 없습니다.",
     "mode": "순회 확인",
-    "hint": "학생이 바로 시험을 시작하고 감독관이 순회하며 출석을 확인합니다.",
+    "hint": "학생은 바로 응시할 수 있습니다. 감독관이 시험 중에 학생의 신원을 확인하고 출석을 처리합니다.",
     "home": "순회로 돌아가기",
     "exit": "감독 현황",
     "seats": "좌석표",
@@ -125,6 +128,11 @@
     "waitOut": "감독관 퇴실 확인 대기"
   },
   "projection": {
+    "search": "학생 검색",
+    "searchHint": "이름 또는 좌석 번호 입력",
+    "noMatch": "일치하는 좌석이 없습니다",
+    "clearHighlight": "강조 표시 해제",
+    "closeSearch": "검색 닫기",
     "exam": "시험 타이머",
     "toCheckIn": "입실로 전환",
     "toCheckOut": "퇴실로 전환",
@@ -135,6 +143,14 @@
     "next": "다음 구역",
     "pause": "일시 정지",
     "play": "재생",
+    "rows": "{{from}}–{{to}}행",
+    "columns": "{{from}}–{{to}}열",
+    "frontZone": "앞쪽",
+    "middleZone": "중간",
+    "rearZone": "뒤쪽",
+    "leftZone": "왼쪽",
+    "centerZone": "중앙",
+    "rightZone": "오른쪽",
     "range": "{{first}}–{{last}}행 · {{left}}–{{right}}열",
     "empty": "사용 가능한 좌석이 없습니다",
     "stale": "갱신 실패로 이전 좌석표를 표시합니다.",
@@ -479,7 +495,7 @@
         "days": "{{days}}일",
         "daysHours": "{{days}}일 {{hours}}시간"
       },
-      "attendanceHint": "시험 시작 전에 입실 확인이 필요합니다.",
+      "attendanceHint": "학생은 화면에 표시된 QR 코드를 스캔하고 사진을 찍어 출석을 완료해야 응시할 수 있습니다.",
       "proctorHint": "전체 화면·다중 모니터·화면 공유를 검사하며 창 이탈 시 경고가 기록됩니다.",
       "webcamHint": "화면 공유와 함께 전면 웹캠 화면도 확인 및 기록합니다.",
       "rulesAdd": "응시 규칙 추가",
@@ -812,7 +828,8 @@
       },
       "part": {
         "intro": "이름과 설명",
-        "venue": "시험장"
+        "venue": "응시 설정",
+        "physical": "대면 시험 설정"
       },
       "retract": "게시 취소",
       "publishConfirm": {
