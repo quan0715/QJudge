@@ -36,7 +36,7 @@
 
 .expand {
   margin-inline-start: auto;
-  margin-inline-end: calc(-1 * var(--qj-space-2));
+  margin-inline-end: 0;
 
   &::after {
     content: "";
@@ -60,4 +60,8 @@
 
 .room {
   height: min(68dvh, 610px);
+}
+
+@container exam-page (width <= 720px) {
+  .preview { height: clamp(180px, 27dvh, 240px); }
 }

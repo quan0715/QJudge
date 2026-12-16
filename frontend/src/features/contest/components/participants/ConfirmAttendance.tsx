@@ -7,10 +7,11 @@ import { useToast } from "@/shared/contexts/ToastContext";
 import { useContestAdmin } from "../../contexts";
 import { getAttendanceErrorCode } from "../../attendance/attendanceErrorMessages";
 
-export function ConfirmAttendance({ contestId, student, onDone, patrol, note, photo, onBusy }: {
+export function ConfirmAttendance({ contestId, student, onDone, patrol, seat, note, photo, onBusy }: {
   contestId: string;
   student: ContestParticipant;
   patrol?: boolean;
+  seat?: string;
   note?: string;
   photo?: Blob;
   onBusy?(busy: boolean): void;
@@ -40,7 +41,7 @@ export function ConfirmAttendance({ contestId, student, onDone, patrol, note, ph
         ...(patrol && photo ? { patrol_photo: photo } : {}),
         purpose: leaving ? "check_out" : "check_in", reason: "In-person identity verification",
       });
-      showToast({ kind: "success", title: doneLabel, subtitle: student.displayName || student.username });
+      showToast({ kind: "success", title: doneLabel, subtitle: [seat, student.displayName || student.username].filter(Boolean).join(" · ") });
       onDone?.();
     } catch (error) {
       const code = getAttendanceErrorCode(error);

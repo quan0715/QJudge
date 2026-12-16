@@ -691,3 +691,79 @@
 .hero {
   scroll-margin-top: 64px;
 }
+
+.page[data-home] .main:has(.arrival) {
+  margin-top: var(--qj-space-2);
+}
+
+.stack:has(.arrival) { gap: var(--qj-space-3); }
+
+.arrival {
+  display: grid;
+  align-items: center;
+  gap: var(--qj-space-5);
+  padding-bottom: var(--qj-space-5);
+  border-bottom: 1px solid var(--qj-border);
+  font-variant-numeric: tabular-nums;
+
+  @container exam-page (width > 720px) {
+    &:has(> :nth-child(2)) {
+      grid-template-columns: minmax(0, 1fr) minmax(340px, 44%);
+      gap: var(--qj-space-7);
+    }
+  }
+}
+
+.arrivalMain {
+  min-width: 0;
+  > p { margin: 0; color: var(--qj-text-secondary); font-size: 15px; line-height: 1.6; }
+}
+
+.remaining {
+  margin: var(--qj-space-5) 0 0;
+  dt { font-size: 14px; color: var(--qj-text-secondary); }
+  dd {
+    margin: var(--qj-space-1) 0 0;
+    font: 400 clamp(32px, 6cqw, 52px)/1.2 var(--qj-font-numeral);
+    overflow-wrap: anywhere;
+  }
+}
+
+.arrivalActions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--qj-space-3);
+  &:not(:empty) { margin-top: var(--qj-space-5); }
+  button { min-height: 48px; font-size: 16px; }
+  button[data-kind="primary"] {
+    --qj-button: var(--qj-text);
+    --qj-button-hover: color-mix(in srgb, var(--qj-text) 88%, var(--qj-surface));
+    --qj-on-button: var(--qj-surface);
+    min-width: min(144px, 100%);
+    font-weight: 500;
+  }
+  @container exam-page (width <= 420px) {
+    button[data-kind="primary"] { flex: 1; }
+  }
+}
+
+.pass { display: grid; justify-items: center; gap: var(--qj-space-1); overflow-wrap: anywhere; }
+
+.requirements {
+  margin-top: var(--qj-space-4);
+  &:first-child { margin: 0; }
+  summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    padding-block: var(--qj-space-3);
+    font-size: 16px;
+    font-weight: 500;
+    list-style: none;
+    &::-webkit-details-marker { display: none; }
+  }
+  &[open] summary svg { transform: rotate(90deg); }
+  p { margin: 0 0 var(--qj-space-4); color: var(--qj-text-secondary); }
+}

@@ -4,7 +4,9 @@ import type { ContestDetail, ContestParticipant } from "@/core/entities/contest.
 import { ThemeProvider } from "@/shared/ui/theme/ThemeContext";
 import { MobilePatrol } from "./MobilePatrol";
 
-const { record, refresh, getSeatPlan } = vi.hoisted(() => ({
+const { unlock, dashboard, record, refresh, getSeatPlan } = vi.hoisted(() => ({
+  dashboard: vi.fn(),
+  unlock: vi.fn().mockResolvedValue({}),
   record: vi.fn().mockResolvedValue({}),
   refresh: vi.fn().mockResolvedValue(undefined),
   getSeatPlan: vi.fn().mockResolvedValue({ grid: [["7", null, "8"]] }),
@@ -17,7 +19,7 @@ const participants = [
 ] as ContestParticipant[];
 vi.mock("@/features/contest/contexts", () => ({ useContestAdmin: () => ({ participants, refreshParticipants: refresh }) }));
 vi.mock("@/shared/contexts/ToastContext", () => ({ useToast: () => ({ showToast: vi.fn() }) }));
-vi.mock("@/infrastructure/api/repositories", () => ({ getSeatPlan }));
+vi.mock("@/infrastructure/api/repositories", () => ({ getSeatPlan, getParticipantDashboard: dashboard, unlockParticipant: unlock }));
 vi.mock("@/infrastructure/api/repositories/attendance.repository", () => ({ createAttendanceEvent: record }));
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 
@@ -55,5 +57,35 @@ it("checks in a submitted student from the seat grid and an active student from 
   } finally {
     view.unmount();
     Object.assign(proto, { showModal, close });
+  }
+});
+
+it.each([false, true])("unlocks a checked-in student without losing the selected seat (wide=%s)", async wide => {
+  const media = vi.spyOn(window, "matchMedia").mockImplementation(query => ({
+    matches: wide && query === "(min-width: 760px)", addEventListener: vi.fn(), removeEventListener: vi.fn(),
+  } as unknown as MediaQueryList));
+  const person = { ...participants[0], examStatus: "locked" as const, checkInState: "confirmed" as const, lockReason: "換電腦" };
+  const original = participants[0];
+  participants[0] = person;
+  const exit = vi.fn();
+  dashboard.mockResolvedValue({ participant: person, actions: { canUnlock: true, canEditStatus: true } });
+  const contest = { id: "c1", name: "Exam", seatingEnabled: true, attendancePatrol: true,
+    startTime: "2020-01-01", endTime: "2099-01-01" } as ContestDetail;
+  const view = render(<ThemeProvider><MobilePatrol contest={contest} exit={exit}/></ThemeProvider>);
+  try {
+    if (!wide) fireEvent.click(screen.getByRole("button", { name: "patrol.seats" }));
+    fireEvent.click(await screen.findByRole("button", { name: /1-1 Lin patrol.done examStatus.locked/ }));
+    expect(screen.getByText("換電腦")).toBeVisible();
+    fireEvent.click(await screen.findByRole("button", { name: /proctorActions.unlock/ }));
+    expect(screen.getByText("1-1 · Lin · s7")).toBeVisible();
+    dashboard.mockResolvedValue({ participant: { ...person, examStatus: "paused" }, actions: { canEditStatus: true } });
+    fireEvent.click(screen.getByRole("button", { name: "participants.unlock" }));
+    await waitFor(() => expect(unlock).toHaveBeenCalledWith("c1", 7));
+    expect(await screen.findByText("patrol.awaitResume")).toBeVisible();
+    expect(exit).not.toHaveBeenCalled();
+  } finally {
+    participants[0] = original;
+    view.unmount();
+    media.mockRestore();
   }
 });

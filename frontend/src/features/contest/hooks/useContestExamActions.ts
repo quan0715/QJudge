@@ -95,6 +95,7 @@ export const useContestExamActions = ({
 
   const examTab = useRef<{ contestId: string; window: Window } | null>(null);
 
+  const resuming = useRef(false);
   const handleStartExam = useCallback(async () => {
     if (!contest || !contestId) return;
 
@@ -113,6 +114,34 @@ export const useContestExamActions = ({
     const precheckPath = getClassroomContestPrecheckPath(classroomId, contest.id);
 
     const welcomePath = getExamWelcomePath(classroomId, contestId);
+
+    // In-room coding exams use the current tab. The overview would otherwise
+    // follow the new tab into the editor as soon as it polls the attempt.
+    if (contest.contestType === "coding" && contest.attendancePatrol && !contest.cheatDetectionEnabled && !contest.individualDurationMinutes) {
+      const solveRoot = getClassroomContestSolvePath(classroomId, contestId);
+      const solvePath = window.location.pathname.startsWith(solveRoot + "/")
+        ? window.location.pathname
+        : contest.problems?.length ? answeringEntryPath : solveRoot;
+      if (contest.examStatus === "in_progress") {
+        navigate(solvePath, { replace: true });
+      } else if (contest.examStatus === "paused") {
+        if (resuming.current) return;
+        resuming.current = true;
+        try {
+          const result = await enterExamUseCase({ contestId, cheatDetectionEnabled: false, answeringEntryPath: solvePath }, examSessionRepository);
+          if (!result.success) return onError(result.error || messages.startError);
+          await refreshContest();
+          navigate(solvePath, { replace: true });
+        } catch {
+          onError(messages.startError);
+        } finally {
+          resuming.current = false;
+        }
+      } else {
+        navigate(welcomePath);
+      }
+      return;
+    }
 
     // Open during the click so the browser can grant a tab before the start API settles.
     const previous = examTab.current;
@@ -159,7 +188,7 @@ export const useContestExamActions = ({
     }
     if (!tab.closed) tab.location.replace(result.navigateTo);
     await refreshContest();
-  }, [contest, contestId, routeClassroomId, messages.startError, messages.popupBlocked, onError, refreshContest]);
+  }, [contest, contestId, routeClassroomId, navigate, messages.startError, messages.popupBlocked, onError, refreshContest]);
 
   const handleEndExam = useCallback(async (workspace = false) => {
     if (!contest) return false;
