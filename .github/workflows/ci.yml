@@ -190,7 +190,7 @@ jobs:
           SELECTED: ${{ needs.scope.outputs.frontend }}
           RESULTS: ${{ needs.frontend-vitest.result }} ${{ needs.frontend-lint.result }} ${{ needs.frontend-browser.result }}
         run: |
-          [[ "$SCOPE" == success ]]
+          [ "$SCOPE" = success ] || exit 1
           case "$SELECTED" in
             true) [[ "$RESULTS" == "success success success" ]] ;;
             false) [[ "$RESULTS" == "skipped skipped skipped" ]] ;;

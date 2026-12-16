@@ -37,10 +37,19 @@ runs:
           for image in backend ai-service integrity-resident mcp frontend judge; do
             docker image inspect "qjudge/$image:$version" >/dev/null
           done
-          # Only the disposable E2E runner uses prebuilt images. Integration
-          # exercises the original Compose build and full upgrade on every CI.
-          cp deploy/compose.build.yml "$RUNNER_TEMP/original-build.yml"
-          trap 'cp "$RUNNER_TEMP/original-build.yml" deploy/compose.build.yml' EXIT
-          echo 'services: {}' > deploy/compose.build.yml
         fi
+        # Apply the faster startup probes only in disposable CI checkouts.
+        # Integration keeps all real build definitions. Release E2E has
+        # already loaded the exact revision and needs no second build.
+        cp deploy/compose.build.yml "$RUNNER_TEMP/original-build.yml"
+        trap 'cp "$RUNNER_TEMP/original-build.yml" deploy/compose.build.yml' EXIT
+        ruby -ryaml -e '
+          path = "deploy/compose.build.yml"
+          config = ENV.fetch("BUNDLE").empty? ? YAML.safe_load(File.read(path), aliases: true) : {"services" => {}}
+          probes = YAML.safe_load(File.read("ci/compose.startup.yml"), aliases: true)
+          probes.fetch("services").each do |service, options|
+            (config["services"][service] ||= {}).merge!(options)
+          end
+          File.write(path, YAML.dump(config))
+        '
         ci/e2e-stack.sh
