@@ -11,7 +11,9 @@ from langchain_core.messages import HumanMessage, SystemMessage
 
 # Protect block literals before individual symbols or numeric literals.
 LITERAL = re.compile(
-    r"(?m)^(?P<fence>[ \t]*(?:\x60{3,}|~{3,}))[^\n]*\n[\s\S]*?^(?P=fence)[ \t]*(?=\n|$)"
+    # Indented code blocks: lines of four spaces or a tab after a blank line or at the start.
+    r"(?m)(?:\A|(?<=\n\n))(?:(?:\t| {4})[^\n]*(?:\n|\Z))+"
+    r"|^(?P<fence>[ \t]*(?:\x60{3,}|~{3,}))[^\n]*\n[\s\S]*?^(?P=fence)[ \t]*(?=\n|$)"
     r"|\x60+[^\x60\n]+\x60+|\$\$[\s\S]*?\$\$|\\\([\s\S]*?\\\)|\\\[[\s\S]*?\\\]"
     r"|\$(?!\d+(?:\.\d+)?(?:\s|$))[^$\n]+\$"
     r"|!\[[^\]\n]*\]\([^)]+\)|https?://[^\s)]+"

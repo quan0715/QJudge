@@ -36,7 +36,7 @@ export interface ContestTranslationBatch {
 
 export type ContestTranslationChange =
   | { question_id: string; source_language: string }
-  | { question_id: string; language: string; revision: string; fields: Record<string, string> };
+  | { question_id: string; language: string; revision: string; fields: Record<string, string>; sources: Record<string, string> };
 
 const url = (contestId: string) => `/api/v1/contests/${contestId}/translations/`;
 const localErrors = { suppressGlobalError: true };

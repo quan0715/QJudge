@@ -34,6 +34,8 @@ class EditInput(serializers.Serializer):
     source_language = serializers.ChoiceField(choices=LANGUAGES, required=False)
     language = serializers.ChoiceField(choices=LANGUAGES, required=False)
     fields = serializers.DictField(child=serializers.CharField(trim_whitespace=False), required=False, allow_empty=False)
+    # The source text each field was translated from; a field whose source has since changed is refused.
+    sources = serializers.DictField(child=serializers.CharField(trim_whitespace=False, allow_blank=True), required=False)
     revision = serializers.CharField(required=False)
 
 
@@ -101,8 +103,8 @@ class QuestionTranslationsView(APIView):
                 raise ValidationError("Change the source language separately.")
             set_source(binding, fields, data["source_language"])
         else:
-            if not all(k in data for k in ("language", "fields", "revision")):
-                raise ValidationError("A language, fields and revision are required.")
+            if not all(k in data for k in ("language", "fields", "revision", "sources")):
+                raise ValidationError("A language, fields, sources and revision are required.")
             source = language_of(binding, fields)
             if data["language"] == source or data["fields"].keys() - fields.keys():
                 raise ValidationError("Invalid translation language or field.")
@@ -110,6 +112,11 @@ class QuestionTranslationsView(APIView):
             current = hashes(fields, source)
             if version(row, current)["revision"] != data["revision"]:
                 raise TranslationConflict()
+            if any(
+                key not in data["sources"] or hashes({key: data["sources"][key]}, source)[key] != current[key]
+                for key in data["fields"]
+            ):
+                raise TranslationConflict("The original changed while this translation was being edited.")
             for key, text in data["fields"].items():
                 row.fields[key] = text
                 row.source_hashes[key] = current[key]

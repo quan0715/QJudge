@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { QUESTION_LANGUAGE_NAMES, type QuestionLanguage } from "@/core/entities/questionTranslation.entity";
 import type { ContestTranslationQuestion, ContestTranslationVersion } from "@/infrastructure/api/repositories";
@@ -70,7 +70,7 @@ export function QuestionTranslationTab({ questionId }: { questionId: string }) {
           question={question}
           version={version}
           disabled={!translations.state?.can_edit || inProgress(version)}
-          onSave={(text) => translations.saveFields(question.id, version.language, { [key]: text })}
+          onSave={(text, source) => translations.saveFields(question.id, version.language, { [key]: text }, { [key]: source })}
         />
       ))}
     </section>
@@ -82,10 +82,14 @@ function TranslationRow({ fieldKey, question, version, disabled, onSave }: {
   question: ContestTranslationQuestion;
   version: ContestTranslationVersion;
   disabled: boolean;
-  onSave(text: string): Promise<boolean>;
+  /** `source` is the original the text was written against. */
+  onSave(text: string, source: string): Promise<boolean>;
 }) {
   const { t } = useTranslation("contest");
   const saved = version.fields[fieldKey] ?? "";
+  const source = question.fields[fieldKey];
+  // The original on screen when the teacher started typing; a later change to it makes the save a conflict.
+  const editedFrom = useRef(source);
   const [draft, setDraft] = useState(saved);
   useEffect(() => setDraft(saved), [saved]);
   const label = fieldLabel(t, fieldKey);
@@ -106,16 +110,19 @@ function TranslationRow({ fieldKey, question, version, disabled, onSave }: {
           value={draft}
           disabled={disabled}
           error={stale ? t("translations.fieldStale") : undefined}
+          onFocus={() => {
+            editedFrom.current = source;
+          }}
           onChange={(event) => setDraft(event.target.value)}
           onBlur={() => {
-            if (draft !== saved && draft.trim()) void onSave(draft);
+            if (draft !== saved && draft.trim()) void onSave(draft, editedFrom.current);
           }}
         />
         {suggestion && (
           <div className={styles.suggestion}>
             <span className={styles.fieldLabel}>{t("translations.suggestion")}</span>
             <div className={styles.sourceText}>{suggestion}</div>
-            <Button size="sm" kind="ghost" disabled={disabled} onClick={() => void onSave(suggestion)}>
+            <Button size="sm" kind="ghost" disabled={disabled} onClick={() => void onSave(suggestion, source)}>
               {t("translations.applySuggestion")}
             </Button>
           </div>

@@ -3990,7 +3990,7 @@
     "language": "譯文語言",
     "loadFailed": "無法載入翻譯",
     "saveFailed": "譯文沒有儲存，請重試",
-    "conflict": "譯文剛被更新，已重新載入",
+    "conflict": "原文或譯文剛被更新，已重新載入",
     "done": "翻譯完成",
     "failed_one": "{{count}} 題翻譯失敗",
     "failed_other": "{{count}} 題翻譯失敗",

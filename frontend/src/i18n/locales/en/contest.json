@@ -3994,7 +3994,7 @@
     "language": "Translation language",
     "loadFailed": "Translations could not be loaded",
     "saveFailed": "The translation was not saved. Try again.",
-    "conflict": "The translation just changed and has been reloaded",
+    "conflict": "The original or the translation just changed and has been reloaded",
     "done": "Translation finished",
     "failed_one": "{{count}} question could not be translated",
     "failed_other": "{{count}} questions could not be translated",

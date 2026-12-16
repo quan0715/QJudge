@@ -5,6 +5,7 @@ import pytest
 from django.utils import timezone
 from rest_framework.test import APIClient
 
+from apps.contests.services.question_translations import paper_fields
 from apps.contests.models import ContestParticipant, ExamQuestion, ExamQuestionGroup
 from apps.contests.serializers import ExamQuestionStudentSerializer
 from apps.contests.services import question_translations
@@ -52,11 +53,30 @@ def translated_mock(user, src, target, fields, context):
     return {key: f"譯 {value}" for key, value in fields.items()}
 
 
-def edit(client, contest, question, version, fields):
+def edit(client, contest, question, version, fields, sources=None):
+    if sources is None:
+        current = paper_fields(ExamQuestion.objects.get(pk=question.pk))
+        sources = {key: current[key] for key in fields}
     return client.patch(url(contest), {
         "question_id": str(question.pk), "revision": version["revision"],
-        "language": version["language"], "fields": fields,
+        "language": version["language"], "fields": fields, "sources": sources,
     }, format="json")
+
+
+def test_manual_save_is_refused_when_the_original_changed_while_editing(setup):
+    client, contest, question, teacher, student = setup
+    with patch(UPSTREAM, side_effect=translated_mock):
+        batch(client, contest)
+    seen = paper_fields(question)
+    question.options = ["One", "Second"]
+    question.save()
+    # The teacher's page has refreshed to the newest revision, but the draft was written for "Two".
+    latest = client.get(url(contest)).data["questions"][0]["versions"][0]
+    response = edit(client, contest, question, latest, {"option_1": "二"}, sources={"option_1": seen["option_1"]})
+    assert response.status_code == 409
+    assert translations(question) == {}
+    assert edit(client, contest, question, latest, {"option_1": "第二"}).status_code == 200
+    assert translations(question)["zh-TW"]["option_1"] == "第二"
 
 
 def test_batch_saves_once_protects_manual_updates_and_rejects_conflicts(setup):

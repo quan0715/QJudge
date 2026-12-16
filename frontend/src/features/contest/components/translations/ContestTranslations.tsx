@@ -17,8 +17,11 @@ export interface ContestTranslations {
   byQuestion: Map<string, ContestTranslationQuestion>;
   busy: boolean;
   start(batch: ContestTranslationBatch): Promise<boolean>;
-  /** Saves fields typed by hand. Saves run one after another, each against the newest revision. */
-  saveFields(questionId: string, language: string, fields: Record<string, string>): Promise<boolean>;
+  /**
+   * Saves fields typed by hand with the source text each was written from; the server refuses a field whose
+   * source has changed since. Saves run one after another, each against the newest revision.
+   */
+  saveFields(questionId: string, language: string, fields: Record<string, string>, sources: Record<string, string>): Promise<boolean>;
   save(change: ContestTranslationChange): Promise<boolean>;
   refresh(): Promise<void>;
 }
@@ -115,11 +118,13 @@ export function ContestTranslationsProvider({ contestId, children }: { contestId
     }
   }, [apply, contestId, refresh, showToast, t]);
 
-  const saveFields = useCallback((questionId: string, language: string, fields: Record<string, string>) => {
+  const saveFields = useCallback((
+    questionId: string, language: string, fields: Record<string, string>, sources: Record<string, string>,
+  ) => {
     const run = () => {
       const revision = latest.current?.questions
         .find((q) => q.id === questionId)?.versions.find((v) => v.language === language)?.revision ?? "";
-      return save({ question_id: questionId, language, revision, fields });
+      return save({ question_id: questionId, language, revision, fields, sources });
     };
     const next = queue.current.then(run, run);
     queue.current = next;

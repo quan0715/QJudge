@@ -71,6 +71,15 @@ def test_table_data_stays_literal_but_heading_can_be_translated():
     assert "| A | 65 |" in translated and table_shape(translated) == table_shape(source)
 
 
+def test_indented_code_block_stays_literal():
+    for indent in ("    ", "\t"):
+        source = f"請輸出：\n\n{indent}Hello World\n{indent}再見\n\n其餘說明"
+        masked, literals = mask_literals(source, "test")
+        assert "Hello World" not in masked and "再見" not in masked and "其餘說明" in masked
+        translated = restore_literals(masked.replace("請輸出", "Print").replace("其餘說明", "Notes"), "test", literals)
+        assert f"\n\n{indent}Hello World\n{indent}再見\n" in translated
+
+
 def test_requires_dedicated_translate_scope():
     from api.routers.translations import translation_principal
 
