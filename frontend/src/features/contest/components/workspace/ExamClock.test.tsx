@@ -24,7 +24,7 @@ it("shows the remaining fraction in a ring without visible digits", () => {
   expect(timer.textContent).toBe("");
   expect(timer.querySelector("circle[pathLength]")).toHaveAttribute("stroke-dashoffset", "25");
 });
-it("stops the hourglass and empties the ring at the deadline", () => {
+it("stops the countdown animation and empties the ring at the deadline", () => {
   show(exam(1000), "widget");
   const timer = screen.getByRole("timer");
   expect(timer.querySelector("svg")).toHaveAttribute("data-running");
@@ -58,5 +58,5 @@ it("uses the personal time limit and server offset for the countdown and progres
 it("does not count down the entry window in a teacher preview", () => {
   render(<ExamClock contest={{ ...exam(8 * HOUR), individualDurationMinutes: 45 }} preview variant="sidebar" />);
   expect(screen.queryByRole("progressbar")).toBeNull();
-  expect(screen.getByText(/正式考試限時/)).toBeVisible();
+  expect(screen.getByText("限時 45 分鐘")).toBeVisible();
 });

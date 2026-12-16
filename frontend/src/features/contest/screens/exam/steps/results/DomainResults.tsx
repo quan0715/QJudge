@@ -85,12 +85,15 @@ export function DomainResults({ hero, note, contestId, data, views, loading, sli
         selected={person?.id ?? null} onOpen={id => setStudent(current => current === id ? "" : id)}
         breakdown={{
           header: <div role="group" aria-label={t("domains.title")} className={styles.domainStrip} style={columns}>
-            {domains.map(d => <Tooltip key={d.name} label={d.name + " · " + t("domains.coverage", {
+            {domains.map(d => <DomainHint key={d.name} label={d.name + " · " + t("domains.coverage", {
               count: d.questions.length, points: Math.round(d.maximum * 100) / 100,
             })}>
-              <Button kind="ghost" size="sm" className={styles.domainLabel} aria-pressed={d === active}
-                onClick={() => toggle(d.name)}><span>{d.name}</span></Button>
-            </Tooltip>)}
+              {show => <Button kind="ghost" size="sm" className={styles.domainLabel} aria-pressed={d === active}
+                onClick={event => {
+                  toggle(d.name);
+                  if (window.matchMedia?.("(hover: none)").matches) show(event);
+                }}><span>{d.name}</span></Button>}
+            </DomainHint>)}
           </div>,
           render: s => <div className={styles.domainStrip} style={columns}>
             {domains.map(d => {

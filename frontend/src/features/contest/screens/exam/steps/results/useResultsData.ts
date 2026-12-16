@@ -1,8 +1,7 @@
+import { useTeacherStandings } from "../useTeacherStandings";
 import { useMemo } from "react";
-import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import type { ContestDetail } from "@/core/entities/contest.entity";
-import { getContestStandings } from "@/infrastructure/api/repositories/contest.repository";
 import { useContestAdmin } from "../../../../contexts";
 import { useGradingData } from "../../../settings/grading";
 import { buildCodingResults } from "./codingResults";
@@ -17,14 +16,7 @@ export function useResultsData(contest: ContestDetail | null | undefined) {
   const { participants } = useContestAdmin();
   const isPaper = contest?.contestType === "paper_exam";
   const grading = useGradingData({ participantsOverride: participants, refetchOnParticipantsChange: false });
-  const standings = useQuery({
-    queryKey: ["contestStandings", contest?.id, contest?.currentUserRole],
-    queryFn: () => getContestStandings(contest!.id),
-    enabled: Boolean(contest?.id) && !isPaper,
-    refetchOnMount: "always",
-    refetchOnWindowFocus: false,
-    retry: false,
-  });
+  const standings = useTeacherStandings(contest);
   const labels = useMemo(() => ({
     unanswered: t("examWorkspace.results.unanswered"),
     other: t("examWorkspace.results.other"),
@@ -44,6 +36,7 @@ export function useResultsData(contest: ContestDetail | null | undefined) {
   return {
     data,
     totals,
+    standings,
     isPaper,
     loading: isPaper ? grading.loading : standings.isLoading,
     error: isPaper ? null : standings.error instanceof Error ? standings.error.message : null,

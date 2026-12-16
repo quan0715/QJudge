@@ -682,7 +682,7 @@ def _build_exam_question_body(
 _TOOL_HELP = {
     "tools": {
         "qjudge_browse": "Discovery only: list/get classrooms, list classroom contests, list/get contests, get_help",
-        "qjudge_contest_manager": "Contest operations: create a draft with classroom_id/name/contest_type; get_detail, list_problems, get_domains, add_domains, reorder, update settings with contest_id",
+        "qjudge_contest_manager": "Contest operations: create a draft with classroom_id/name/contest_type; get_detail, list_problems, get_domains, add_domains, rename_domains, delete_domains, reorder, update settings with contest_id",
         "qjudge_exam": "Paper-exam contest questions: get, create, update, delete, batch_create, import_from_bank (no list/reorder — use qjudge_contest_manager)",
         "qjudge_coding_problems": "Coding contest problems: get, create, update, delete (no list — use qjudge_contest_manager list_problems)",
         "qjudge_code_runner": "Execute code against a problem's sample test cases: run code, get results",
@@ -691,7 +691,7 @@ _TOOL_HELP = {
     },
     "routing_rules": {
         "unknown_id": "If classroom_id/contest_id is unknown, use qjudge_browse first.",
-        "contest_ops": "Use qjudge_contest_manager create with classroom_id/name/contest_type for a new draft. For an existing contest_id, use get_detail/list_problems/get_domains/add_domains/reorder/update.",
+        "contest_ops": "Use qjudge_contest_manager create with classroom_id/name/contest_type for a new draft. For an existing contest_id, use get_detail/list_problems/get_domains/add_domains/rename_domains/delete_domains/reorder/update.",
         "single_item_crud": "Use qjudge_exam (paper_exam) or qjudge_coding_problems (coding) for single-item CRUD.",
         "code_execution": "Use qjudge_code_runner for running source code.",
         "appeals": "Use qjudge_appeals list/get to read grade-appeal comments and send to append one. appeal_id is the integer ticket id from list/get. Scores stay on qjudge_grading.",
@@ -700,7 +700,7 @@ _TOOL_HELP = {
         "summary": (
             "Several tools touch contests and code — pick by intent. "
             "qjudge_browse = classroom/contest discovery (find IDs); "
-            "qjudge_contest_manager = create draft (needs classroom_id/name/contest_type), or get_detail + list_problems + get_domains + add_domains + reorder + update settings (needs contest_id); "
+            "qjudge_contest_manager = create draft (needs classroom_id/name/contest_type), or get_detail + list_problems + get_domains + add_domains + rename_domains + delete_domains + reorder + update settings (needs contest_id); "
             "qjudge_exam = paper_exam question CRUD; "
             "qjudge_coding_problems = coding problem CRUD; "
             "qjudge_code_runner = execute code. "
@@ -787,6 +787,11 @@ _TOOL_HELP = {
             "Use qjudge_contest_manager list_problems and get_domains first. Pass the current revision "
             "and domains=[{name, questions: [id, ...]}] to add_domains. Use the list item's id, "
             "not problem_id. Existing assignments are preserved. Re-read after a conflict."
+        ),
+        "edit exam domains": (
+            "Read get_domains first. Use rename_domains with renames=[{old_name, new_name}] to keep "
+            "question links, or delete_domains with deletions=[exact_name] to remove classifications. "
+            "Pass contest_id and the reviewed revision. Never simulate renames by deleting and adding."
         ),
         "reorder contest questions": "Use qjudge_contest_manager reorder — qjudge_browse does not reorder",
         "test_run params removed": "qjudge_code_runner only sends language+code; only public sample cases run",
@@ -1000,8 +1005,18 @@ class DomainAddition(BaseModel, extra="forbid"):
     questions: list[UUID] = Field(min_length=1, description="Contest-local question or coding binding IDs")
 
 
-async def _add_domains(contest_id: str, revision: int, additions: list[DomainAddition], ctx: Context) -> Any:
-    """Turn additive edits into one revision-checked plan update, preserving teacher order."""
+class DomainRename(BaseModel, extra="forbid"):
+    old_name: str = Field(min_length=1, max_length=32)
+    new_name: str = Field(min_length=1, max_length=32)
+
+
+async def _edit_domains(
+    contest_id: str, revision: int, ctx: Context, *,
+    additions: list[DomainAddition] | None,
+    renames: list[DomainRename] | None,
+    deletions: list[str] | None,
+) -> Any:
+    """Apply one approved batch to the exact revision the teacher reviewed."""
     path = f"/api/v1/contests/{contest_id}/assessment-domains/"
     current = await django_api("GET", path, ctx)
     if isinstance(current, _APIError):
@@ -1011,16 +1026,33 @@ async def _add_domains(contest_id: str, revision: int, additions: list[DomainAdd
     if current.get("revision") != revision:
         return _error("Domain plan changed. Read get_domains before proposing changes again.", status=409)
 
-    plan = {row["name"].casefold(): {"name": row["name"], "questions": list(row["questions"])}
-            for row in current["domains"]}
-    for addition in additions:
-        name = addition.name.strip()
-        if not name:
-            return _error("A domain needs a non-blank name.", status=400)
-        row = plan.setdefault(name.casefold(), {"name": name, "questions": []})
-        row["questions"] = list(dict.fromkeys([*row["questions"], *map(str, addition.questions)]))
+    if additions:
+        plan = {row["name"].casefold(): {"name": row["name"], "questions": list(row["questions"])}
+                for row in current["domains"]}
+        for addition in additions:
+            name = addition.name.strip()
+            if not name:
+                return _error("A domain needs a non-blank name.", status=400)
+            row = plan.setdefault(name.casefold(), {"name": name, "questions": []})
+            row["questions"] = list(dict.fromkeys([*row["questions"], *map(str, addition.questions)]))
 
-    domains = list(plan.values())
+        domains = list(plan.values())
+    else:
+        # Match original names before applying any edit, including swaps.
+        targets = [r.old_name.strip() for r in renames] if renames else [n.strip() for n in deletions or []]
+        existing = {row["name"] for row in current["domains"]}
+        if not targets or not all(targets) or len(set(targets)) != len(targets) or not set(targets) <= existing:
+            return _error("Use each exact existing domain name once. Read get_domains.", status=400)
+        if renames:
+            replacements = {r.old_name.strip(): r.new_name.strip() for r in renames}
+            domains = [{**row, "name": replacements.get(row["name"], row["name"])}
+                       for row in current["domains"]]
+            names = [row["name"].casefold() for row in domains]
+            if not all(names) or len(set(names)) != len(names):
+                return _error("Domain names must be non-blank and unique.", status=400)
+        else:
+            domains = [row for row in current["domains"] if row["name"] not in targets]
+
     if domains == current["domains"]:
         return current
     # Django validates the eight-domain limit, exam membership and revision under a lock.
@@ -1039,7 +1071,7 @@ async def _add_domains(contest_id: str, revision: int, additions: list[DomainAdd
     )
 )
 async def qjudge_contest_manager(
-    action: Literal["create", "get_detail", "list_problems", "get_domains", "add_domains", "reorder", "update"],
+    action: Literal["create", "get_detail", "list_problems", "get_domains", "add_domains", "rename_domains", "delete_domains", "reorder", "update"],
     ctx: Context,
     contest_id: str | None = None,
     question_ids: list[str] | None = None,
@@ -1059,6 +1091,8 @@ async def qjudge_contest_manager(
     contest_type: Literal["paper_exam", "coding"] | None = None,
     revision: StrictInt | None = None,
     domains: list[DomainAddition] | None = None,
+    renames: list[DomainRename] | None = None,
+    deletions: list[str] | None = None,
 ) -> Any:
     """Create a draft exam in a classroom, or manage an existing exam by contest_id.
 
@@ -1083,6 +1117,11 @@ async def qjudge_contest_manager(
                       (coding binding id, NOT problem_id). Multiple domains per item are allowed.
                       Preserves existing names, order and assignments. At most 8 domains total.
                       Does not change questions or scores. On 409, reread and review before retrying.
+      rename_domains — Pass contest_id, revision from get_domains and renames=[{"old_name":"Loops",
+                       "new_name":"Iteration"}]. Exact names. Keeps all question links and order.
+      delete_domains — Pass contest_id, revision from get_domains and deletions=["Loops"].
+                       Confirm exact names first. Removes those domains and their links only,
+                       leaving questions, scores and other domains intact. Re-read on 409.
       reorder       — Reorder questions/problems (required: contest_id UUID, question_ids)
       update        — Partially update contest settings (required: contest_id UUID, at least one
                       of name, description, rules, start_time, end_time (ISO 8601),
@@ -1093,8 +1132,11 @@ async def qjudge_contest_manager(
                       arguments are never sent). status, contest_type and results_published
                       are not editable here.
     """
-    if action != "add_domains" and (revision is not None or domains is not None):
-        return _tool_error(tool_name="qjudge_contest_manager", detail="revision and domains are for add_domains only.")
+    edits = {"add_domains": domains, "rename_domains": renames, "delete_domains": deletions}
+    if any(value is not None and key != action for key, value in edits.items()) or (
+        revision is not None and action not in edits
+    ):
+        return _tool_error(tool_name="qjudge_contest_manager", detail="Unexpected domain edit parameters.")
     if action == "create":
         uuid_error = _require_uuid(
             classroom_id,
@@ -1155,13 +1197,15 @@ async def qjudge_contest_manager(
         return uuid_error
     if action == "get_domains":
         return await django_api("GET", f"/api/v1/contests/{contest_id}/assessment-domains/", ctx)
-    if action == "add_domains":
-        if revision is None or revision < 0 or not domains:
+    if action in edits:
+        if revision is None or revision < 0 or not edits[action]:
             return _tool_error(
                 tool_name="qjudge_contest_manager",
-                detail="add_domains requires a non-negative revision from get_domains and non-empty domains.",
+                detail=f"{action} requires a non-negative revision from get_domains and a non-empty edit list.",
             )
-        return await _add_domains(contest_id, revision, domains, ctx)
+        return await _edit_domains(
+            contest_id, revision, ctx, additions=domains, renames=renames, deletions=deletions,
+        )
     if action == "reorder" and not question_ids:
         return _tool_error(
             tool_name="qjudge_contest_manager",

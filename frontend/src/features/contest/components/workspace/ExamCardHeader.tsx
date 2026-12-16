@@ -13,17 +13,15 @@ type HeaderProps = {
   title: ReactNode;
   meta?: ReactNode;
   status?: ReactNode;
-  preview?: boolean;
   actions?: ReactNode;
 };
 
-export function ExamCardHeader({ title, meta, status, preview, actions }: HeaderProps) {
+export function ExamCardHeader({ title, meta, status, actions }: HeaderProps) {
   const { t } = useTranslation("contest");
   return (
     <PanelBar inset="content" className={styles.bar}>
       <PanelBarTitle className={styles.title}>{title}</PanelBarTitle>
       {meta && <PanelBarMeta>{meta}</PanelBarMeta>}
-      {preview && <span className={styles.preview}>{t("studentWorkspace.preview", "預覽")}</span>}
       <ToolbarSpacer />
       {status && <span className={styles.status}>{status}</span>}
       {actions && <FlushToolbar label={t("studentWorkspace.questions")}>{actions}</FlushToolbar>}
@@ -39,11 +37,10 @@ type PaperHeaderProps = {
   select: (index: number) => void;
   marked: boolean;
   toggle: () => void;
-  preview?: boolean;
   status?: ReactNode;
 };
 
-export function PaperCardHeader({ question, label, index, total, select, marked, toggle, preview, status }: PaperHeaderProps) {
+export function PaperCardHeader({ question, label, index, total, select, marked, toggle, status }: PaperHeaderProps) {
   const { t } = useTranslation("contest");
   const type = useQuestionTypeLabel();
   const meta = type(question.questionType) + " · " + t("studentWorkspace.points", question.score + " 分", { points: question.score });
@@ -65,7 +62,7 @@ export function PaperCardHeader({ question, label, index, total, select, marked,
 
   return (
     <>
-      <ExamCardHeader title={title} meta={meta} preview={preview} status={status} actions={rail ? null : controls} />
+      <ExamCardHeader title={title} meta={meta} status={status} actions={rail ? null : controls} />
       {rail && createPortal(
         <ExamRailActions label={label} title={meta}>{controls}</ExamRailActions>,
         rail,

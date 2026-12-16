@@ -58,7 +58,7 @@ export function DomainChart({ rows, personal = false, selected, onSelect }: {
   const center = points(() => 0);
   const series = personal ? "var(--qj-brand)" : "var(--qj-text-secondary)";
   return <div className={styles.chart}>
-    <svg key={axes.length} width="420" height="294" viewBox="0 0 420 294" role={interactive ? "group" : "img"}
+    <svg key={axes.length} width="420" height="330" viewBox="0 -18 420 330" role={interactive ? "group" : "img"}
       aria-label={axes.map(row => row.name + " " + percent(row.rate)).join(", ")}>
       {[0.25, 0.5, 0.75, 1].map(r => <polygon key={r} points={points(() => r)} fill="none" stroke="var(--qj-border-strong)" />)}
       {axes.map((row, i) => {
@@ -74,7 +74,9 @@ export function DomainChart({ rows, personal = false, selected, onSelect }: {
       {axes.map((row, i) => {
         const [cx, cy] = at(i, Math.min(1, row.rate!) * 98);
         // Reserve enough horizontal space for the rate even at the outermost score.
-        const [labelX, y] = at(i, 127);
+        const [labelX, labelY] = at(i, 127);
+        // Below the plot the extra line grows toward the polygon.
+        const y = labelY > 145 ? labelY + 16 : labelY;
         const x = 210 + (labelX - 210) * 1.24;
         const active = row.name === selected;
         return <DomainHint key={row.name} label={hint(row)}>{show =>
@@ -95,8 +97,10 @@ export function DomainChart({ rows, personal = false, selected, onSelect }: {
             <motion.circle initial={reduced ? false : { cx: 210, cy: 145 }}
               animate={{ cx, cy, r: active ? 7 : 5 }} transition={transition}
               fill="var(--grade-mark)" stroke="var(--qj-surface)" strokeWidth={1.5} />
-            {interactive && <rect x={x - 41} y={y - 17} width={82} height={38} fill="transparent" />}
-            <text x={x} y={y - 1}>{row.name.length > 6 ? row.name.slice(0, 5) + "…" : row.name}</text>
+            {interactive && <rect x={x - 48} y={y - 34} width={96} height={54} fill="transparent" />}
+            <foreignObject x={x - 48} y={y - 34} width={96} height={32}>
+              <div className={styles.axisLabel}><span>{row.name}</span></div>
+            </foreignObject>
             <rect x={x - 29} y={y + 1} width={58} height={19} rx={4} fill="var(--grade-tint)" />
             <text x={x} y={y + 15}>{percent(row.rate)}</text>
           </g>}

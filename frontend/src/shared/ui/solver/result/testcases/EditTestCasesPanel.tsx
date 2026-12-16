@@ -75,7 +75,7 @@ export const EditTestCasesPanel = ({
         toSidebarItem(testCase, t("sampleCase", "範例 {{index}}", { index: index + 1 })),
       ),
       custom: customCases.map((testCase, index) =>
-        toSidebarItem(testCase, t("customCase", "自訂 {{index}}", { index: index + 1 })),
+        toSidebarItem(testCase, t("customCase", "自訂 {{index}}", { index: sampleCases.length + index + 1 })),
       ),
     }),
     [sampleCases, customCases, t],
@@ -100,7 +100,7 @@ export const EditTestCasesPanel = ({
   );
   const selectedIndex = Math.max(0, matchedSelectedIndex);
   const selectedCase = orderedCases[selectedIndex];
-  const isCustomCase = selectedCase?.source === "custom";
+  const isCustomCase = selectedCase?.source === "custom" && !selectedCase.isSample && !selectedCase.isHidden;
 
   const handleSelectCase = useCallback(
     (index: number) => {
@@ -113,10 +113,10 @@ export const EditTestCasesPanel = ({
     [onSelectCase, orderedCases, selectedCaseId],
   );
 
-  const handleAddNew = useCallback(() => {
+  const addCase = (input = "", output = "") => {
     idsBeforeAdd.current = new Set(testCases.map((testCase) => testCase.id));
-    onAddTestCase("", "");
-  }, [onAddTestCase, testCases]);
+    onAddTestCase(input, output);
+  };
 
   // Focus only after the new case is rendered and selected, so typing never lands in the previous one.
   useEffect(() => {
@@ -126,33 +126,16 @@ export const EditTestCasesPanel = ({
     inputRef.current?.focus();
   }, [selectedCase]);
 
-  const handleDuplicate = useCallback(() => {
-    if (selectedCase) {
-      onAddTestCase(selectedCase.input, selectedCase.output ?? "");
+  const handleDelete = (id: string) => {
+    if (!customCases.some(item => item.id === id && !item.isHidden)) return;
+    onDeleteTestCase(id);
+    if (id !== selectedCase?.id) return;
+    const fallback = orderedCases[selectedIndex - 1] ?? orderedCases[selectedIndex + 1];
+    if (fallback) {
+      setSelection({ externalId: selectedCaseId, activeId: fallback.id });
+      onSelectCase(fallback.id);
     }
-  }, [onAddTestCase, selectedCase]);
-
-  const handleDelete = useCallback(() => {
-    if (!selectedCase || !isCustomCase) return;
-    const remainingCases = orderedCases.filter(
-      (testCase) => testCase.id !== selectedCase.id,
-    );
-    const fallbackCase =
-      remainingCases[Math.max(0, selectedIndex - 1)] ?? remainingCases[0];
-    onDeleteTestCase(selectedCase.id);
-    if (fallbackCase) {
-      setSelection({ externalId: selectedCaseId, activeId: fallbackCase.id });
-      onSelectCase(fallbackCase.id);
-    }
-  }, [
-    isCustomCase,
-    onDeleteTestCase,
-    onSelectCase,
-    orderedCases,
-    selectedCase,
-    selectedCaseId,
-    selectedIndex,
-  ]);
+  };
 
   const handleUpdate = useCallback(
     (field: "input" | "expectedOutput", value: string) => {
@@ -168,36 +151,23 @@ export const EditTestCasesPanel = ({
 
   return (
     <div className={styles.panel}>
-      <div className={styles.content}>
-        <div className={styles.sidebar}>
-          <TestCaseSidebarList
-            selectedIndex={selectedIndex}
-            onSelect={handleSelectCase}
-            groupedCases={groupedCases}
-            onAdd={handleAddNew}
-            labels={{ addAction: t("add", "新增測資") }}
-          />
-        </div>
-
-        <div className={styles.detail}>
-          <TestCaseDetail
-            index={selectedIndex + 1}
-            testCase={selectedCase ? toTestCaseData(selectedCase) : null}
-            mode={
-              selectedCase?.isHidden
-                ? "hidden"
-                : isCustomCase
-                  ? "writable"
-                  : "readonly"
-            }
-            inputRef={inputRef}
-            onInputChange={(value) => handleUpdate("input", value)}
-            onOutputChange={(value) => handleUpdate("expectedOutput", value)}
-            onDelete={handleDelete}
-            onDuplicate={handleDuplicate}
-          />
-        </div>
-      </div>
+      <TestCaseSidebarList
+        selectedIndex={selectedIndex}
+        onSelect={handleSelectCase}
+        groupedCases={groupedCases}
+        onAdd={() => addCase()}
+        onRemove={handleDelete}
+        onDuplicate={() => addCase(selectedCase.input, selectedCase.output)}
+        labels={{ addAction: t("add", "新增測資") }}
+      />
+      <TestCaseDetail
+        embedded
+        testCase={selectedCase ? toTestCaseData(selectedCase) : null}
+        mode={selectedCase?.isHidden ? "hidden" : isCustomCase ? "writable" : "readonly"}
+        inputRef={inputRef}
+        onInputChange={(value) => handleUpdate("input", value)}
+        onOutputChange={(value) => handleUpdate("expectedOutput", value)}
+      />
     </div>
   );
 };

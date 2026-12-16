@@ -1,27 +1,4 @@
 .panel {
-  display: flex;
-  height: 100%;
   background: var(--qj-surface);
   color: var(--qj-text);
-  flex-direction: column;
-}
-
-.content {
-  display: flex;
-  min-height: 0;
-  flex: 1;
-  overflow: hidden;
-}
-
-.sidebar {
-  width: clamp(112px, 24%, 144px);
-  flex: none;
-  border-right: 1px solid var(--qj-border);
-  overflow-y: auto;
-}
-
-.detail {
-  min-width: 0;
-  flex: 1;
-  overflow: auto;
 }

@@ -12,17 +12,15 @@ interface StatementProps {
   problemLabel: string;
   disableCopy?: boolean;
   points?: number;
-  preview?: boolean;
 }
 
-export function CodingStatement({ problem, problemLabel, disableCopy, points, preview }: StatementProps) {
+export function CodingStatement({ problem, problemLabel, disableCopy, points }: StatementProps) {
   const { t } = useTranslation("problem");
   const { t: contest } = useTranslation("contest");
   const blockCopy = (event: React.SyntheticEvent) => {
     if (disableCopy) event.preventDefault();
   };
   const limits = [
-    t("difficulty." + problem.difficulty),
     problem.timeLimit && problem.timeLimit + " ms",
     problem.memoryLimit && problem.memoryLimit + " MB",
   ].filter(Boolean);
@@ -30,9 +28,15 @@ export function CodingStatement({ problem, problemLabel, disableCopy, points, pr
   return (
     <>
       <PanelBar inset="content" className={styles.limits}>
-        {limits.map(item => <span key={String(item)}>{item}</span>)}
-        {preview && <span className={styles.preview}>{contest("studentWorkspace.preview", "預覽")}</span>}
-        {points != null && <span className={styles.points}>{contest("studentWorkspace.points", "{{points}} 分", { points })}</span>}
+        <span className={styles.summary}>
+          {points != null && <span>{contest("studentWorkspace.points", "{{points}} 分", { points })}</span>}
+          <span>{t("difficulty." + problem.difficulty)}</span>
+        </span>
+        {limits.length > 0 && (
+          <span className={styles.resources}>
+            {limits.map(item => <span key={String(item)}>{item}</span>)}
+          </span>
+        )}
       </PanelBar>
       <article className={styles.statement} data-protected={disableCopy || undefined} onCopy={blockCopy} onContextMenu={blockCopy}>
         <h2 className={styles.heading}><span className={styles.label}>{problemLabel}</span>{problem.title}</h2>

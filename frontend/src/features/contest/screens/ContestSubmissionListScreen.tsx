@@ -35,7 +35,13 @@ const ContestSubmissionListScreen = () => {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   const [statusFilter, setStatusFilter] = useState<string>("all");
-  const [problemFilter, setProblemFilter] = useState<string>("all");
+  const problemFilter = searchParams.get("problem") ?? "all";
+  const setProblemFilter = (problemId: string) => setSearchParams((previous) => {
+    const next = new URLSearchParams(previous);
+    if (problemId === "all") next.delete("problem");
+    else next.set("problem", problemId);
+    return next;
+  }, { replace: true });
   const [pagedFilters, setPagedFilters] = useState({ statusFilter, problemFilter, studentFilter });
   if (pagedFilters.statusFilter !== statusFilter || pagedFilters.problemFilter !== problemFilter
     || pagedFilters.studentFilter !== studentFilter) {

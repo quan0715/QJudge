@@ -17,6 +17,8 @@ export interface TestResultDetailProps {
   variant?: "panel" | "modal" | "inline";
   /** 是否顯示 Diff 比對 */
   showDiff?: boolean;
+  /** In the shallow exam output pane, show changed lines before the full values. */
+  diffFirst?: boolean;
   /** 關閉事件（panel/modal 模式） */
   onClose?: () => void;
   /** 額外的 className */
@@ -32,6 +34,7 @@ export const TestResultDetail: React.FC<TestResultDetailProps> = ({
   index,
   variant = "panel",
   showDiff = true,
+  diffFirst = false,
   onClose,
   className,
 }) => {
@@ -59,6 +62,7 @@ export const TestResultDetail: React.FC<TestResultDetailProps> = ({
       ) : (
         <>
           {errorMessage && <pre className={styles.error}>{errorMessage}</pre>}
+          {diffFirst && diff}
           {input != null && <CaseValue label={t("input", "輸入")} value={input} />}
           {(expectedOutput != null || output != null) && (
             <div className={styles.outputs}>
@@ -66,7 +70,7 @@ export const TestResultDetail: React.FC<TestResultDetailProps> = ({
               {output != null && <CaseValue label={t("actual", "你的輸出")} value={output} />}
             </div>
           )}
-          {diff}
+          {!diffFirst && diff}
         </>
       )}
     </div>

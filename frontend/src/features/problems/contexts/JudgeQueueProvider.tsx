@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { getSubmission, getSubmissions, submitSolution } from "@/infrastructure/api/repositories/submission.repository";
+import { useSubmissionApi } from "@/features/submissions/useSubmissionApi";
 import { getTestRunProgress, testRun } from "@/infrastructure/api/repositories/problem.repository";
 import type { SubmissionDetail } from "@/core/entities/submission.entity";
 import type { TestRunResult } from "@/core/ports/problem.repository";
@@ -50,6 +50,7 @@ export function JudgeQueueProvider({ userId, onJudged, children }: {
   onJudged?: (event: JudgedEvent) => void;
   children: ReactNode;
 }) {
+  const { api } = useSubmissionApi();
   const [runs, setRuns] = useState<JudgeRun[]>([]);
   const [displayed, setDisplayed] = useState<Record<string, DisplayedRun>>({});
   const [poll, setPoll] = useState({ step: 0, generation: 0 });
@@ -103,11 +104,11 @@ export function JudgeQueueProvider({ userId, onJudged, children }: {
       const request = { language, code, contest_id: contestId };
       settle(key, type === "test"
         ? fromTest(await testRun(problemId, { ...request, asynchronous: true, custom_test_cases: customTestCases }))
-        : fromSubmission(await submitSolution({ ...request, problem_id: problemId })));
+        : fromSubmission(await api.submitSolution({ ...request, problem_id: problemId })));
     } catch (error) {
       settle(key, { status: "error", error: errorMessage(error) });
     }
-  }, [settle, show]);
+  }, [api, settle, show]);
 
   const tick = useCallback(async (generation: number) => {
     const polling = runsRef.current.filter((run) => run.status === "polling" && run.remoteId);
@@ -118,7 +119,7 @@ export function JudgeQueueProvider({ userId, onJudged, children }: {
     const fetchDetail = async (run: JudgeRun) => {
       if (fetchingRef.current.has(run.key)) return;
       fetchingRef.current.add(run.key);
-      try { settle(run.key, fromSubmission(await getSubmission(run.remoteId!))); }
+      try { settle(run.key, fromSubmission(await api.getSubmission(run.remoteId!))); }
       catch { failed = true; }
       finally { fetchingRef.current.delete(run.key); }
     };
@@ -127,7 +128,7 @@ export function JudgeQueueProvider({ userId, onJudged, children }: {
       ...contestIds.map(async (contestId) => {
         const tracked = submissions.filter((run) => run.contestId === contestId);
         try {
-          const { results } = await getSubmissions({
+          const { results } = await api.getSubmissions({
             contest: contestId,
             user: userId,
             created_after: earliest(tracked.map((run) => run.createdAt)),
@@ -153,7 +154,7 @@ export function JudgeQueueProvider({ userId, onJudged, children }: {
     setPoll((previous) => previous.generation === generation
       ? { ...previous, step: failed ? LAST_STEP : previous.step + 1 }
       : previous);
-  }, [settle, userId]);
+  }, [api, settle, userId]);
 
   const hasPolling = runs.some((run) => run.status === "polling");
   useEffect(() => {

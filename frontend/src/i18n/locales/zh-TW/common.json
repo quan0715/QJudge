@@ -634,6 +634,7 @@
     "waitingSeconds": "已等待 {{seconds}} 秒",
     "submissionKind": "正式提交 · 計入成績",
     "testKind": "測試 · 不計分",
+    "emptyResults": "尚無測試結果",
     "viewSubmissions": "查看提交紀錄",
     "panelTabs": "結果面板",
     "tabs": {

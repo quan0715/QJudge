@@ -19,7 +19,7 @@ async function enterCode(page: Page, code: string) {
   await page.keyboard.insertText(code);
 }
 
-test("coding exam: sample run, custom input run, and formal submission use the real judge", async ({ page: classroomPage, playwright }, testInfo) => {
+test("coding exam: sample run, custom input run, and formal submission use the real judge", async ({ page: classroomPage, playwright, browser }, testInfo) => {
   test.setTimeout(300_000);
   let teacher = await playwright.request.newContext({ baseURL: testInfo.project.use.baseURL });
   let classroomId: string | undefined;
@@ -60,6 +60,37 @@ test("coding exam: sample run, custom input run, and formal submission use the r
         ],
       },
     }));
+    await test.step("Teacher rehearses the draft with the same solver before publication", async () => {
+      const trial = await browser.newPage({ baseURL: testInfo.project.use.baseURL, storageState: state });
+      try {
+        const button = (name: string) => trial.getByRole("button", { name, exact: true });
+        const api = "/api/v1/submissions/rehearsal/";
+        await trial.goto("/classrooms/" + classroomId + "/contest/" + contestId + "/exam-preview/solve");
+        await expect(button("提交")).toBeVisible();
+        await expect(trial.getByText(/試作答|返回考試設定|退出預覽/)).toHaveCount(0);
+        await enterCode(trial, SOLUTION);
+        const request = trial.waitForResponse(r => r.request().method() === "POST" && new URL(r.url()).pathname === api);
+        await button("提交").click();
+        const row = await json(await request);
+        expect(row.is_rehearsal).toBe(true);
+        await expect(trial.getByText("2 / 2 · 得分 100", { exact: true })).toBeVisible({ timeout: 90_000 });
+        await expect(trial.getByText("正式提交 · 計入成績", { exact: true })).toBeVisible();
+        await expect(trial.getByText(/試作答/)).toHaveCount(0);
+        await trial.reload();
+        await button("提交紀錄").click();
+        await trial.getByRole("complementary", { name: "提交紀錄" }).getByRole("button", { name: /通過.*C\+\+/ }).click();
+        await expect(trial.getByRole("dialog", { name: "繳交詳情" })).toBeVisible();
+        await trial.keyboard.press("Escape");
+        await button("交卷").click();
+        await button("確定交卷").click();
+        await expect(trial.getByText("交卷成功", { exact: true })).toBeVisible();
+        await expect(trial.getByText(/試作答|返回準備頁|重新體驗流程/)).toHaveCount(0);
+        expect((await teacher.get("/api/v1/submissions/" + row.id + "/")).status()).toBe(404);
+        expect((await json(await teacher.get("/api/v1/submissions/?contest=" + contestId))).count).toBe(0);
+      } finally {
+        await trial.close();
+      }
+    });
     await json(await teacher.patch(`/api/v1/contests/${contestId}/`, {
       data: { status: "published", start_time: new Date(Date.now() - 60_000).toISOString(), end_time: new Date(Date.now() + 3600_000).toISOString() },
     }));
@@ -101,7 +132,7 @@ test("coding exam: sample run, custom input run, and formal submission use the r
       expect(sampleResult.status).toBe("AC");
       expect(sampleResult.results).toHaveLength(1);
       expect(sampleResult.results[0]).toMatchObject({ input: "1 2\n", output: "3", is_hidden: false });
-      await expect(page.getByText("通過 1 / 1", { exact: true })).toBeVisible({ timeout: 90_000 });
+      await expect(page.getByText("1 / 1", { exact: true })).toBeVisible({ timeout: 90_000 });
       expect((await submissions()).count).toBe(0);
     });
 
@@ -126,39 +157,40 @@ test("coding exam: sample run, custom input run, and formal submission use the r
       expect(customResult.status).toBe("AC");
       expect(customResult.results).toHaveLength(2);
       expect(customResult.results[1]).toMatchObject({ input: "12345 6789\n", output: "19134", status: "AC" });
-      await expect(page.getByText("通過 2 / 2", { exact: true })).toBeVisible({ timeout: 90_000 });
+      await expect(page.getByText("2 / 2", { exact: true })).toBeVisible({ timeout: 90_000 });
       expect((await submissions()).count).toBe(0);
     });
 
     await test.step("Submit against public and hidden cases, then reopen the saved record", async () => {
       const response = page.waitForResponse(r => r.request().method() === "POST" && /\/submissions\/$/.test(new URL(r.url()).pathname));
-      await page.getByRole("button", { name: "繳交", exact: true }).click();
+      await page.getByRole("button", { name: "提交", exact: true }).click();
       const submitted = await json(await response);
       expect(submitted.id).toBeTruthy();
-      await expect(page.getByText("通過 2 / 2 · 得分 100", { exact: true })).toBeVisible({ timeout: 90_000 });
+      await expect(page.getByText("2 / 2 · 得分 100", { exact: true })).toBeVisible({ timeout: 90_000 });
       const detail = await json(await page.request.get(`/api/v1/submissions/${submitted.id}/`));
       expect(detail.total_test_cases).toBe(2);
       expect(detail.results).toHaveLength(2);
       expect(detail.results.filter((result: { is_hidden: boolean }) => result.is_hidden)).toHaveLength(1);
       expect(detail.results.every((result: { status: string }) => result.status === "AC")).toBe(true);
+      await expect(page.getByRole("tabpanel").getByRole("button", { name: /隱藏測資/ })).toBeDisabled();
       const records = await submissions();
       expect(records.count).toBe(1);
       expect(records.results[0]).toMatchObject({ id: submitted.id, status: "AC", score: 100 });
-      await page.getByRole("tab", { name: "提交紀錄", exact: true }).click();
-      await expect(page.getByRole("tabpanel").getByRole("button", { name: /通過.*C\+\+/ })).toHaveCount(1);
-      await page.getByRole("tabpanel").getByRole("button", { name: /通過.*C\+\+/ }).click();
+      await page.getByRole("button", { name: "提交紀錄", exact: true }).click();
+      await expect(page.getByRole("complementary", { name: "提交紀錄" }).getByRole("button", { name: /通過.*C\+\+/ })).toHaveCount(1);
+      await page.getByRole("complementary", { name: "提交紀錄" }).getByRole("button", { name: /通過.*C\+\+/ }).click();
       await expect(page.getByRole("dialog", { name: "繳交詳情" })).toBeVisible();
       await page.keyboard.press("Escape");
       await page.reload();
-      await page.getByRole("tab", { name: "提交紀錄", exact: true }).click();
-      await expect(page.getByRole("tabpanel").getByRole("button", { name: /通過.*C\+\+/ })).toHaveCount(1);
+      await page.getByRole("button", { name: "提交紀錄", exact: true }).click();
+      await expect(page.getByRole("complementary", { name: "提交紀錄" }).getByRole("button", { name: /通過.*C\+\+/ })).toHaveCount(1);
       await testInfo.attach("persisted-submission", { body: await page.screenshot(), contentType: "image/png" });
     });
 
     await test.step("A partially correct submission receives 50 points and survives reload", async () => {
       await enterCode(page, '#include <cstdio>\nint main(){puts("3");}');
       const response = page.waitForResponse(r => r.request().method() === "POST" && /\/submissions\/$/.test(new URL(r.url()).pathname));
-      await page.getByRole("button", { name: "繳交", exact: true }).click();
+      await page.getByRole("button", { name: "提交", exact: true }).click();
       const submitted = await json(await response);
       await expect.poll(async () => {
         const detail = await json(await page.request.get(`/api/v1/submissions/${submitted.id}/`));
@@ -168,8 +200,8 @@ test("coding exam: sample run, custom input run, and formal submission use the r
       expect(detail.results.map((result: { status: string }) => result.status).sort()).toEqual(["AC", "WA"]);
       expect((await submissions()).count).toBe(2);
       await page.reload();
-      await page.getByRole("tab", { name: "提交紀錄", exact: true }).click();
-      await expect(page.getByRole("tabpanel").getByRole("button", { name: /答案錯誤.*C\+\+/ })).toHaveCount(1);
+      await page.getByRole("button", { name: "提交紀錄", exact: true }).click();
+      await expect(page.getByRole("complementary", { name: "提交紀錄" }).getByRole("button", { name: /答案錯誤.*C\+\+/ })).toHaveCount(1);
       await testInfo.attach("partial-score-history", { body: await page.screenshot(), contentType: "image/png" });
     });
 
@@ -190,7 +222,7 @@ test("coding exam: sample run, custom input run, and formal submission use the r
       expect((await submissions()).count).toBe(2);
 
       const response = page.waitForResponse(r => r.request().method() === "POST" && /\/submissions\/$/.test(new URL(r.url()).pathname));
-      await page.getByRole("button", { name: "繳交", exact: true }).click();
+      await page.getByRole("button", { name: "提交", exact: true }).click();
       const submitted = await json(await response);
       await expect.poll(async () => {
         const detail = await json(await page.request.get(`/api/v1/submissions/${submitted.id}/`));
@@ -201,8 +233,8 @@ test("coding exam: sample run, custom input run, and formal submission use the r
       expect(detail.error_message).toBeTruthy();
       expect((await submissions()).count).toBe(3);
       await page.reload();
-      await page.getByRole("tab", { name: "提交紀錄", exact: true }).click();
-      await expect(page.getByRole("tabpanel").getByRole("button", { name: /編譯錯誤.*C\+\+/ })).toHaveCount(1);
+      await page.getByRole("button", { name: "提交紀錄", exact: true }).click();
+      await expect(page.getByRole("complementary", { name: "提交紀錄" }).getByRole("button", { name: /編譯錯誤.*C\+\+/ })).toHaveCount(1);
       await testInfo.attach("compile-error-history", { body: await page.screenshot(), contentType: "image/png" });
     });
   } finally {

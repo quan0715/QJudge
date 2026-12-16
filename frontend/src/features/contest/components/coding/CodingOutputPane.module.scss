@@ -4,28 +4,83 @@
   min-width: 0;
   height: 100%;
   min-height: 0;
-  border-top: 1px solid var(--qj-border);
 
-  /* The tab line: a flush bar the height of the page bar. */
-  > :first-child {
-    flex: none;
-    align-items: center;
-    min-height: 44px;
-    padding: var(--qj-space-2) var(--qj-space-4);
-    box-sizing: border-box;
-    border-bottom: 1px solid var(--qj-border);
-  }
+  container: output / inline-size;
 
-  > :last-child {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    min-height: 0;
+  &[data-output-folded] {
+    height: auto;
+    .body { flex: none; }
   }
+}
+
+.bar, .navigation, .actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  min-width: 0;
+}
+
+.bar {
+  flex: none;
+  column-gap: var(--qj-space-2);
+  box-shadow: inset 0 1px var(--qj-border), inset 0 -1px var(--qj-border);
+}
+
+.output[data-output-folded] .bar {
+  box-shadow: inset 0 1px var(--qj-border);
+}
+
+.navigation {
+  flex-wrap: nowrap;
+  padding-inline-start: var(--qj-space-4);
+}
+
+.actions button[data-size] {
+  height: var(--qj-space-7);
+  border: 0;
+  border-radius: 0;
+  outline-offset: -3px;
+}
+
+.actions {
+  margin-inline-start: auto;
+  justify-content: flex-end;
+  font: 500 13px/1.4 var(--qj-font);
+
+  button[data-size] {
+    padding-inline: var(--qj-space-4);
+    white-space: nowrap;
+  }
+  button[aria-busy="true"] { opacity: 1; }
+  .stop:enabled svg { color: var(--qj-danger); }
+}
+
+@container output (max-width: 520px) {
+  .actions button[data-size] { padding-inline: var(--qj-space-2); gap: var(--qj-space-1); }
+}
+
+@container output (max-width: 400px) {
+  .navigation { padding-inline-start: var(--qj-space-2); }
+  .navigation [role="tablist"] { column-gap: var(--qj-space-1); }
+  .actions button[data-size] { padding-inline: var(--qj-space-1); }
 }
 
 .body {
   flex: 1;
   min-height: 0;
   overflow: auto;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .body { scroll-behavior: smooth; }
+  .output:not([data-output-folded]) {
+    animation: openOutput 380ms ease-out;
+  }
+
+  .actions button:active:enabled svg { transform: scale(.85); }
+  .actions button svg { transition: transform 120ms ease; }
+}
+
+@keyframes openOutput {
+  from { opacity: .75; transform: translateY(6px); }
 }

@@ -17,7 +17,7 @@ interface TestResultHeaderProps {
   action?: React.ReactNode;
 }
 
-const WaitingSeconds: React.FC<{ startedAt: number }> = ({ startedAt }) => {
+export const WaitingSeconds: React.FC<{ startedAt: number }> = ({ startedAt }) => {
   const { t } = useTranslation();
   const [now, setNow] = useState(() => Date.now());
   useInterval(() => setNow(Date.now()), 1000);

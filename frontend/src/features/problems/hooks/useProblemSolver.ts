@@ -36,7 +36,6 @@ interface UseProblemSolverProps {
 interface UseProblemSolverReturn {
   // Result panel state
   resultOpen: boolean;
-  toggleResult: () => void;
   resultMode: ResultMode;
   setResultMode: (mode: ResultMode) => void;
   selectedCaseId: string | null;
@@ -81,10 +80,6 @@ export function useProblemSolver({
   userId,
   draftStorage,
 }: UseProblemSolverProps): UseProblemSolverReturn {
-  // Result panel state
-  // The student's panel choices, kept for the showing they were made on: every showing of a run
-  // (a new run, or 查看 on its notification) opens on its result.
-  const [panelChoice, setPanelChoice] = useState<{ showing?: number; open?: boolean; mode?: ResultMode }>({});
   const [selectedCaseId, setSelectedCaseId] = useState<string | null>(null);
 
   // Error state
@@ -118,15 +113,19 @@ export function useProblemSolver({
     [testCases],
   );
   const { executionState, showing, execute, hasPendingSubmission, testRunning, submitting } = useSubmission({ problemId: problem?.id, contestId, code, language, customTestCases });
+  // Start folded for an idle problem or a previous result. A new run or a notification
+  // that selects a different showing opens the result, without losing manual choices.
+  const [panelChoice, setPanelChoice] = useState<{ showing?: number; open?: boolean; mode?: ResultMode }>(() => ({
+    showing,
+    open: executionState.status === "running" || executionState.status === "polling",
+  }));
   const hasRun = executionState.status !== "idle";
   const choice = panelChoice.showing === showing ? panelChoice : {};
   const resultOpen = choice.open ?? hasRun;
   const resultMode = choice.mode ?? (hasRun ? "results" : "testcases");
-  const choose = useCallback((next: { open?: boolean; mode?: ResultMode }) => {
-    setPanelChoice((previous) => ({ ...(previous.showing === showing ? previous : {}), showing, ...next }));
+  const setResultMode = useCallback((mode: ResultMode) => {
+    setPanelChoice({ showing, mode, open: true });
   }, [showing]);
-  const setResultOpen = useCallback((open: boolean) => choose({ open }), [choose]);
-  const setResultMode = useCallback((mode: ResultMode) => choose({ mode }), [choose]);
   useWatchProblem(problem?.id, resultOpen && resultMode === "results");
 
   // Initialize when problem changes
@@ -206,10 +205,6 @@ export function useProblemSolver({
     [problem?.id, contestId, userId, draftStorage]
   );
 
-  const toggleResult = useCallback(() => {
-    setResultOpen(!resultOpen);
-  }, [resultOpen, setResultOpen]);
-
   const selectCase = useCallback((id: string | null) => {
     setSelectedCaseId(id);
   }, []);
@@ -275,20 +270,17 @@ export function useProblemSolver({
   );
 
   const runTest = useCallback(() => {
-    setResultOpen(true);
     setResultMode('results');
     return execute('test');
-  }, [execute]);
+  }, [execute, setResultMode]);
 
   const submit = useCallback(() => {
-    setResultOpen(true);
     setResultMode('results');
     return execute('submit');
-  }, [execute]);
+  }, [execute, setResultMode]);
 
   return {
     resultOpen,
-    toggleResult,
     resultMode,
     setResultMode,
     selectedCaseId,

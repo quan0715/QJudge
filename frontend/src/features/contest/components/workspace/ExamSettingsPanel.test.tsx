@@ -12,28 +12,33 @@ function Solver({ onChange }: { onChange: (id: string) => void }) {
   return null;
 }
 beforeEach(() => prefs.update.mockReset());
-it("sets the editor's font and tab size", () => {
+async function choose(label: RegExp, name: string) {
+  fireEvent.keyDown(screen.getByRole("button", { name: label }), { key: "Enter" });
+  fireEvent.click(await screen.findByRole("menuitemradio", { name }));
+}
+it("sets the editor's font size", async () => {
   render(<ExamSettingsProvider><ExamSettingsPanel /></ExamSettingsProvider>);
-  fireEvent.change(screen.getByLabelText("字級"), { target: { value: "18" } });
+  await choose(/^字級/, "18");
   expect(prefs.update).toHaveBeenCalledWith({ fontSize: 18 });
-  fireEvent.change(screen.getByLabelText("縮排"), { target: { value: "2" } });
+});
+it("sets the editor indentation", async () => {
+  render(<ExamSettingsProvider><ExamSettingsPanel /></ExamSettingsProvider>);
+  await choose(/^縮排/, "2");
   expect(prefs.update).toHaveBeenCalledWith({ tabSize: 2 });
 });
 it("has no language to pick until a problem's editor is on screen", () => {
   render(<ExamSettingsProvider><ExamSettingsPanel /></ExamSettingsProvider>);
-  expect(screen.queryByLabelText("程式語言")).toBeNull();
+  expect(screen.queryByRole("button", { name: /^程式語言/ })).toBeNull();
 });
-it("picks the programming language of the problem being answered", () => {
+it("picks the programming language of the problem being answered", async () => {
   const change = vi.fn();
   render(<ExamSettingsProvider><Solver onChange={change} /><ExamSettingsPanel /></ExamSettingsProvider>);
-  const select = screen.getByLabelText("程式語言");
-  expect(select).toHaveValue("cpp");
-  fireEvent.change(select, { target: { value: "python" } });
+  await choose(/^程式語言 C\+\+/, "Python");
   expect(change).toHaveBeenCalledWith("python");
 });
 it("drops the language when the problem goes away", () => {
   const view = render(<ExamSettingsProvider><Solver onChange={vi.fn()} /><ExamSettingsPanel /></ExamSettingsProvider>);
-  expect(screen.getByLabelText("程式語言")).toBeVisible();
+  expect(screen.getByRole("button", { name: /^程式語言/ })).toBeVisible();
   view.rerender(<ExamSettingsProvider><ExamSettingsPanel /></ExamSettingsProvider>);
-  expect(screen.queryByLabelText("程式語言")).toBeNull();
+  expect(screen.queryByRole("button", { name: /^程式語言/ })).toBeNull();
 });

@@ -3,7 +3,6 @@
   flex: 1;
   flex-direction: column;
   align-items: center;
-  gap: var(--qj-space-1);
   width: 100%;
   min-height: 0;
   overflow-y: auto;
@@ -31,6 +30,8 @@
   overflow: auto;
   container: exam-card / inline-size;
 }
+
+.historyPanel { height: 100%; }
 
 .panel {
   flex: 1;
@@ -72,9 +73,18 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--qj-space-1);
+  flex: none;
   margin-top: auto;
-  padding-bottom: var(--qj-space-2);
+  width: 100%;
+  border-block-start: 1px solid var(--qj-border-strong);
+}
+
+.rail > button[data-kind],
+.railTools > button:is([data-kind], [data-square]) {
+  flex: none;
+  width: var(--qj-space-7);
+  height: var(--qj-space-7);
+  outline-offset: -3px;
 }
 
 .offer {

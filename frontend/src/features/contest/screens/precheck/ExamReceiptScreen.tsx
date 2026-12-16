@@ -11,7 +11,6 @@ import { PageLoading } from "@/shared/ui/PageLoading";
 import { exitFullscreen, isFullscreen } from "@/infrastructure/browser/fullscreen";
 import { useContest } from "../../contexts/ContestContext";
 import {
-  getClassroomContestAdminPath,
   getClassroomContestDashboardPath,
   getExamPreviewPath,
   getExamWelcomePath,
@@ -32,11 +31,11 @@ export default function ExamReceiptScreen({ preview = false }: { preview?: boole
   useInterval(() => setNow(Date.now()), rejoin ? 1000 : null);
   const rehearsal = useExamRehearsal();
   const overview = classroomId && contestId
-    ? getClassroomContestDashboardPath(classroomId, contestId)
+    ? (preview ? getExamPreviewPath : getClassroomContestDashboardPath)(classroomId, contestId)
     : getClassroomBackPath(classroomId);
-  const preparePath = classroomId && contestId
-    ? `${getClassroomContestAdminPath(classroomId, contestId)}/publish`
-    : overview;
+  const canCheckOut = !contest?.attendanceProctorOnly && (preview
+    ? rehearsal && contest?.attendanceCheckEnabled && rehearsal.attendance !== "check_out"
+    : contest?.attendanceStatus?.canCheckOut);
 
   useEffect(() => {
     if ((preview || contest?.examStatus === "submitted") && isFullscreen()) {
@@ -45,52 +44,33 @@ export default function ExamReceiptScreen({ preview = false }: { preview?: boole
   }, [preview, contest?.examStatus]);
 
   if (loading) return <PageLoading fullScreen />;
-  if (preview && !contest) return <Navigate to={preparePath} replace />;
+  if (preview && !contest) return <Navigate to={overview} replace />;
   if (!preview && contest?.examStatus !== "submitted") return <Navigate to={overview} replace />;
 
   return (
     <ExamEntry>
       <EntryCover
         eyebrow={contest?.name}
-        title={preview ? t("rehearsal.done") : t("precheck.received")}
+        title={t("precheck.received")}
         footer={<EntryAttribution />}
         action={
-          <div className={preview ? undefined : styles.outcome}>
-            {!preview && contestId && <ExamFeedback key={contestId} contestId={contestId} />}
+          <div className={styles.outcome}>
+            {contestId && <ExamFeedback key={contestId} contestId={contestId} preview={preview} />}
             <div className={styles.receipt}>
               {rejoin && classroomId && contestId && (
                 <TextLink icon={<ArrowRight aria-hidden="true" />} onClick={() => navigate(getExamWelcomePath(classroomId, contestId))}>
                   {t("studentDashboard.actions.rejoin", "重新加入")}
                 </TextLink>
               )}
-              {preview ? (
-                <div className={styles.receipt}>
-                  {rehearsal && contest?.attendanceCheckEnabled && !contest.attendanceProctorOnly && rehearsal.attendance !== "check_out" && (
-                    <Button size="lg" icon={<ArrowRight />} iconPosition="after" onClick={() => navigate(rehearsal.home + "/attendance/scan?purpose=check_out")}>
-                      {t("studentDashboard.attendance.checkOut", "前往簽退")}
-                    </Button>
-                  )}
-                  <Button size="lg" kind="primary" icon={<ArrowRight />} iconPosition="after" onClick={() => navigate(preparePath, { replace: true })}>
-                    {t("examWorkspace.prepare.backToPrepare", "返回準備頁")}
-                  </Button>
-                  {classroomId && contestId && (
-                    <Button
-                      size="lg" kind="ghost"
-                      onClick={() => {
-                        rehearsal?.recordAttendance(null);
-                        navigate(getExamPreviewPath(classroomId, contestId), { replace: true });
-                      }}
-                    >
-                      {t("examWorkspace.prepare.replayPreview", "重新體驗流程")}
-                    </Button>
-                  )}
-                </div>
-              ) : contest?.attendanceStatus?.canCheckOut && !contest.attendanceProctorOnly ? (
+              {canCheckOut ? (
                 <Button size="lg" icon={<ArrowRight />} iconPosition="after" onClick={() => navigate(overview + "/attendance/scan?purpose=check_out")}>
                   {t("studentDashboard.attendance.checkOut", "前往簽退")}
                 </Button>
               ) : (
-                <TextLink className={styles.returnLink} icon={<ArrowRight aria-hidden="true" />} onClick={() => navigate(overview, { replace: true })}>
+                <TextLink className={styles.returnLink} icon={<ArrowRight aria-hidden="true" />} onClick={() => {
+                  rehearsal?.recordAttendance(null);
+                  navigate(overview, { replace: true });
+                }}>
                   {t("precheck.overviewLink")}
                 </TextLink>
               )}

@@ -104,8 +104,8 @@
 
   &[data-axes="1"] { --plot-height: var(--bar-height); }
   &[data-axes="2"] { --plot-height: calc(2 * var(--bar-height) + var(--qj-space-2)); }
-  // The radar scales to its 420 × 294 view box.
-  &[data-axes="3"] { --plot-height: min(70cqi, 294px); }
+  // The radar scales to its 420 × 330 view box.
+  &[data-axes="3"] { --plot-height: min(calc(100cqi * 330 / 420), 330px); }
 
   > * {
     min-height: calc(var(--plot-height, 0px) + var(--qj-space-2) + var(--key-height));
@@ -133,7 +133,25 @@
   background: var(--grade-mark);
   margin-inline-end: 6px;
 }
+.axisLabel {
+  display: grid;
+  align-items: end;
+  height: 100%;
+  text-align: center;
+  color: var(--qj-text);
+  font: 13px/16px var(--qj-font);
+
+  span {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+}
 .axis {
+  &:is(:hover, :focus-visible, [aria-pressed="true"]) .axisLabel { font-weight: 600; }
   cursor: pointer;
   &:hover text, &:focus-visible text, &[aria-pressed="true"] text {
     fill: var(--qj-text);
@@ -192,7 +210,7 @@
 .domainLabel {
   color: var(--qj-text-secondary);
   &[aria-pressed="true"] { color: var(--qj-brand); }
-  span { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+  span { min-width: 0; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
 }
 .domainCell {
   position: relative;

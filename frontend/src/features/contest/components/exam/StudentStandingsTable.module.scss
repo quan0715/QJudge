@@ -1,17 +1,241 @@
-.summary { display: flex; flex-wrap: wrap; margin: 0 0 24px; padding: 20px 0; border-block: 1px solid var(--qj-border); }
-.summary > div { padding: 0 28px; border-inline-start: 1px solid var(--qj-border); }
-.summary > div:first-child { padding-inline-start: 0; border: 0; }
-.summary dt { color: var(--qj-text-secondary); font-size: 12px; }
-.summary dd { margin: 6px 0 0; font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.scroll { overflow-x: auto; max-width: 100%; }
-.scroll:focus-visible { outline: 2px solid var(--qj-focus); outline-offset: -2px; }
-.table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
-.table th, .table td { padding: 12px 10px; border-bottom: 1px solid var(--qj-border); text-align: center; white-space: nowrap; }
-.table thead th { color: var(--qj-text-secondary); font-size: 12px; font-weight: 400; }
-.table tbody th { text-align: start; font-weight: 400; }
-.table tr[aria-current="true"] { font-weight: 500; background: var(--qj-surface-muted); }
-.cell { display: inline-flex; min-width: 48px; min-height: 34px; padding: 4px 8px; flex-direction: column; align-items: center; justify-content: center; border-radius: 6px; }
-.cell small { font-size: 10px; }
-.cell[data-tone="success"] { background: var(--qj-success-soft); color: var(--qj-success); }
-.cell[data-tone="warning"] { background: var(--qj-warning-soft); color: var(--qj-warning); }
-.cell[data-tone="danger"] { background: var(--qj-danger-soft); color: var(--qj-danger); }
+.standings {
+  container-type: inline-size;
+  height: 100%;
+  font-variant-numeric: tabular-nums;
+}
+
+.scroll {
+  height: 100%;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  overflow: auto;
+  max-width: 100%;
+  &:focus-visible { outline: 2px solid var(--qj-focus); outline-offset: -2px; }
+}
+
+.table {
+  --rank-width: 40px;
+  --score-width: 46px;
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 13px;
+  line-height: 1.35;
+
+  th, td {
+    box-sizing: border-box;
+    padding: var(--qj-space-1);
+    border-bottom: 1px solid var(--qj-border);
+    text-align: center;
+    vertical-align: middle;
+    white-space: nowrap;
+    background: var(--row-bg, var(--qj-surface));
+  }
+
+  // Keep row identities visible while scrolling across questions.
+  tr > :first-child, tr > :nth-child(2) {
+    position: sticky;
+    z-index: 1;
+  }
+  tr > :first-child {
+    inset-inline-start: 0;
+    width: var(--rank-width);
+    min-width: var(--rank-width);
+  }
+  tr > :nth-child(2) {
+    inset-inline-start: var(--rank-width);
+    text-align: start;
+    padding-inline-end: var(--qj-space-2);
+    border-inline-end: 1px solid var(--qj-border);
+  }
+  tr > :nth-last-child(-n+2) { padding-inline: var(--qj-space-2); }
+
+  thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    padding-block: var(--qj-space-2);
+    color: var(--qj-text-secondary);
+    background: var(--qj-surface-muted);
+    font-size: 12px;
+    font-weight: 400;
+
+    &:first-child, &:nth-child(2) { z-index: 3; }
+  }
+
+  tbody td, tbody th { padding-block: 4px 3px; }
+  tbody td:first-child { color: var(--qj-text-secondary); }
+  tbody th { font-weight: 400; }
+  tr[aria-current="true"] {
+    --row-bg: var(--qj-brand-soft);
+    font-weight: 600;
+
+    th, td:first-child {
+      color: color-mix(in srgb, var(--qj-brand) 55%, var(--qj-text));
+      font-weight: 600;
+    }
+  }
+}
+
+.name {
+  display: block;
+  min-width: 4em;
+  max-width: 5em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cell {
+  box-sizing: border-box;
+  display: inline-flex;
+  vertical-align: middle;
+  min-width: var(--qj-space-7);
+  min-height: var(--qj-space-7);
+  padding: var(--qj-space-1) var(--qj-space-2);
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 3px;
+
+  &[data-tone="success"] { background: var(--qj-success-soft); color: var(--qj-success); }
+  &[data-tone="warning"] { padding-inline: var(--qj-space-1); background: var(--qj-warning-soft); color: var(--qj-warning); }
+  &[data-tone="danger"] { background: var(--qj-danger-soft); color: var(--qj-danger); }
+}
+
+.identity {
+  display: flex;
+  gap: var(--qj-space-2);
+  align-items: center;
+}
+
+@mixin pinTotals {
+  tr > :nth-last-child(-n+2) {
+    position: sticky;
+    z-index: 1;
+    padding-inline: 5px;
+  }
+  thead tr > :nth-last-child(-n+2) { z-index: 3; }
+  tr > :last-child {
+    inset-inline-end: 0;
+    width: var(--score-width);
+    min-width: var(--score-width);
+  }
+  tr > :nth-last-child(2) {
+    inset-inline-end: var(--score-width);
+    border-inline-start: 1px solid var(--qj-border);
+  }
+}
+
+.standings:not([data-projection]) {
+  // Measure inside the scrollbars, which can consume different widths on each platform.
+  .viewport { container-type: inline-size; }
+  .table {
+    tbody tr[aria-current] > td:first-child { color: var(--qj-brand); }
+  }
+  .cell {
+    width: var(--qj-space-7);
+    padding-inline: 0;
+    &:lang(en)[data-tone="warning"] { font-size: 12px; }
+  }
+  @container (min-width: 320px) {
+    .table {
+      @include pinTotals;
+      --identity-width: 114px;
+      --solved-width: 40px;
+      --step: calc(var(--qj-space-7) + 2 * var(--qj-space-1));
+      --fixed: calc(var(--rank-width) + var(--identity-width) + var(--solved-width) + var(--score-width));
+
+      // Allocate the space left after whole problem columns to the student's name.
+      tr > :nth-child(2) {
+        width: var(--identity-width);
+        min-width: calc(var(--identity-width) + mod(100cqw - var(--fixed), var(--step)));
+      }
+      tr > :nth-last-child(2) { width: var(--solved-width); min-width: var(--solved-width); }
+    }
+  }
+}
+
+.standings[data-projection] {
+  .scroll {
+    @media (prefers-reduced-motion: no-preference) { scroll-behavior: smooth; }
+  }
+
+  .table {
+    --rank-width: clamp(42px, 5cqw, 60px);
+    --score-width: max(58px, 7cqw);
+    --case-size: clamp(48px, var(--fit-case, 5.6cqw), 72px);
+    font-size: clamp(16px, 1.9cqw, 22px);
+    thead th { font-size: .88em; font-weight: 500; }
+    tr > :nth-child(n+3):nth-last-child(n+3) {
+      width: calc(var(--case-size) + 8px);
+      padding-inline: 4px;
+    }
+  }
+
+  @container (min-width: 480px) {
+    .table { @include pinTotals; }
+  }
+
+  .identity { gap: 6px; }
+  .name { min-width: 3em; max-width: 8em; }
+  .cell {
+    width: var(--case-size);
+    height: var(--case-size);
+    padding: 0;
+    font-size: min(.88em, calc(var(--case-size) * .29));
+    &[data-tone="warning"] { padding: 0; }
+    &:lang(en)[data-tone="warning"] { font-size: calc(var(--case-size) * .25); }
+  }
+}
+
+.standings[data-teacher] {
+  .table {
+    font-size: 14px;
+    --score-width: 60px;
+    --size: clamp(48px, 5cqw, 60px);
+    // Let each verdict and its padding set the column width, even on wide screens.
+    width: max-content;
+    --inset: var(--qj-space-6);
+    @media (max-width: 672px) { --inset: var(--qj-space-4); }
+    --solved-width: 52px;
+    --identity-width: 140px;
+    --rank-width: calc(var(--inset) + 44px);
+    tr > :first-child { padding-inline: var(--inset) 18px; }
+    .cell { width: var(--size); height: var(--size); }
+    thead th { font-size: 13px; }
+    tr > :nth-child(2) { min-width: var(--identity-width); }
+    tbody tr:hover { --row-bg: var(--qj-surface-muted); }
+    tbody tr[aria-selected] { --row-bg: var(--qj-brand-soft); }
+  }
+  .name { max-width: 9em; text-align: start; }
+  button {
+    &:not(.cell) { background: transparent; color: inherit; }
+    font: inherit;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+    &:focus-visible { outline: 2px solid var(--qj-focus); outline-offset: 1px; }
+    &:hover { text-decoration: underline; }
+    &.cell:hover { outline: 1px solid currentColor; text-decoration: none; }
+  }
+  thead button { min-width: 40px; }
+  &:not([data-unranked]) .table tr > :nth-last-child(3) {
+    width: 56px;
+    min-width: 56px;
+  }
+  &[data-unranked] .table {
+    --rank-width: 0px;
+    tr > :first-child { display: none; }
+    tr > :nth-child(2) { padding-inline-start: var(--inset); }
+  }
+  @container (max-width: 460px) {
+    .table {
+      --identity-width: 105px;
+      --rank-width: 44px;
+      tr > :first-child { padding-inline: var(--qj-space-2); }
+      --score-width: 48px;
+      --solved-width: 42px;
+    }
+    .name { max-width: 6em; }
+  }
+}

@@ -219,6 +219,9 @@ export function buildPhaseViews({
       ...(contest.seatingEnabled ? [{ key: "seating", label: t("seating.title"), query: "?view=seating", icon: DataTable }] : []),
       { key: "live", label: t("examWorkspace.sidebar.liveProctor"), query: "?mode=live", icon: Screen },
       { key: "events", label: t("examWorkspace.sidebar.events"), query: "?view=events", icon: WarningAlt },
+      ...(!isPaper && !contest.individualDurationMinutes ? [{
+        key: "standings", label: t("workspace.standings.title"), query: "?view=standings", icon: DataTable,
+      }] : []),
       ...(!isPaper && !ended ? [{ ...submissions, query: "?view=submissions" }] : []),
     ],
     // Results lay every score out in one table, the coding leaderboard included; grading happens here too.

@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { ChevronLeft, ChevronRight, Close, Renew, Search } from "@popcornt/ui";
-import { Grid, List, Scan } from "@carbon/icons-react";
+import { Grid, List, Scan, ChevronLeft, ChevronRight, Close, Renew, Search } from "@popcornt/ui";
 import type { ContestDetail, ContestParticipant as Person } from "@/core/entities/contest.entity";
 import type { SeatGrid } from "@/core/entities/seatPlan.entity";
 import { getSeatPlan } from "@/infrastructure/api/repositories";

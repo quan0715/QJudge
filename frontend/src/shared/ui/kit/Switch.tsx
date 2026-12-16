@@ -1,42 +1,5 @@
-import styles from "./Switch.module.scss";
+import "@popcornt/ui/tokens.css";
+import "@popcornt/ui/themes/edu.css";
+import "@popcornt/ui/styles.css";
 
-type SwitchProps = {
-  checked: boolean;
-  onChange: (checked: boolean) => void;
-  disabled?: boolean;
-  label?: string;
-  labelledBy?: string;
-  /** The id of text that says what the switch does. */
-  describedBy?: string;
-  id?: string;
-  testId?: string;
-};
-
-export function Switch({
-  checked,
-  onChange,
-  disabled = false,
-  label,
-  labelledBy,
-  describedBy,
-  id,
-  testId,
-}: SwitchProps) {
-  return (
-    <button
-      id={id}
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      aria-label={label}
-      aria-labelledby={labelledBy}
-      aria-describedby={describedBy}
-      data-testid={testId}
-      disabled={disabled}
-      className={styles.track}
-      onClick={() => onChange(!checked)}
-    >
-      <span className={styles.thumb} aria-hidden="true" />
-    </button>
-  );
-}
+export { Switch } from "@popcornt/ui";

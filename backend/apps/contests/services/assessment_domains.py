@@ -76,7 +76,8 @@ def _paper_scores(contest):
 
 
 def _coding_scores(contest):
-    board = ScoreboardService.calculate(contest, ScoreboardScope(viewer=None))
+    # Domain reports join official scores to the roster by user ID, never by a public alias.
+    board = ScoreboardService.calculate(contest, ScoreboardScope(viewer=None, mode="export"))
     weights = {p["id"]: p["score"] for p in board.problems if p["score"] > 0}
     rows = {
         str(row["user"]["id"]): {

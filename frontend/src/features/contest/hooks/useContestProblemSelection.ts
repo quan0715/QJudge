@@ -95,24 +95,28 @@ export function useContestProblemSelection({
     const selectedContestProblemId = resolveContestProblemSelectionId(selectedProblemId);
     if (!selectedContestProblemId || !contest?.id) return;
 
+    let current = true;
     const loadProblem = async () => {
       setIsProblemLoading(true);
       setError(null);
 
       try {
         const problem = await getContestProblem(contest.id, selectedContestProblemId);
+        if (!current) return;
         if (!problem) throw new Error("題目不存在");
         setSelectedProblem(problem);
       } catch (err) {
+        if (!current) return;
         console.error("Failed to load problem", err);
         setError(err instanceof Error ? err.message : "載入題目失敗");
         setSelectedProblem(null);
       } finally {
-        setIsProblemLoading(false);
+        if (current) setIsProblemLoading(false);
       }
     };
 
-    loadProblem();
+    void loadProblem();
+    return () => { current = false; };
   }, [selectedProblemId, contest?.id, resolveContestProblemSelectionId]);
 
   const selectProblem = useCallback((problemId: string) => {
@@ -140,7 +144,7 @@ export function useContestProblemSelection({
     selectedCodingProblemId,
     selectedProblemLabel,
     selectProblem,
-    selectedProblem,
+    selectedProblem: selectedProblem?.id === selectedCodingProblemId ? selectedProblem : null,
     isProblemLoading,
     error,
   };

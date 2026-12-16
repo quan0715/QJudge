@@ -174,6 +174,18 @@ class SubmissionListUserFilterTests(TestCase):
     def test_without_user_filter_only_own_submissions(self) -> None:
         self.assertEqual(self._ids(""), {s.id for s in self.own})
 
+    def test_anonymous_standings_keep_named_coding_submissions_private(self) -> None:
+        self.contest.scoreboard_visible_during_contest = True
+        self.contest.save(update_fields=["scoreboard_visible_during_contest"])
+        own = {s.id for s in self.own}
+        self.assertEqual(self._ids("&include_all=true"), own)
+        self.assertEqual(self._ids(f"&user={self.user2.id}"), set())
+        self.contest.end_time = timezone.now() - timedelta(minutes=1)
+        self.contest.save(update_fields=["end_time"])
+        self.assertEqual(self._ids(""), own)
+        self.client.force_authenticate(user=self.contest.owner)
+        self.assertEqual(self._ids("&include_all=true"), own | {self.others.id})
+
     def test_filter_by_nonexistent_user_is_rejected(self) -> None:
         response = self.client.get(f"/api/v1/submissions/?contest={self.contest.id}&user=99999")
         self.assertEqual(response.status_code, 400)

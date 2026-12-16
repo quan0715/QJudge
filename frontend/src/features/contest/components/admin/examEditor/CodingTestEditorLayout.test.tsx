@@ -224,7 +224,7 @@ describe("CodingTestEditorLayout", () => {
     mocks.removeContestProblem.mockResolvedValue(undefined);
     render(<CodingTestEditorLayout contestId="c1" contest={makeContest(submitted)} />);
     fireEvent.click(screen.getByRole("button", { name: "mock delete" }));
-    const dialog = await screen.findByRole("dialog", { name: "刪除這題" });
+    const dialog = await screen.findByRole("alertdialog", { name: "刪除這題" });
     expect(dialog).toHaveTextContent("已有 3 份提交，刪除後會一併移除。");
     fireEvent.click(within(dialog).getByRole("button", { name: /刪除$/ }));
     await waitFor(() => expect(mocks.removeContestProblem).toHaveBeenCalledWith("c1", "p1"));
@@ -236,7 +236,7 @@ describe("CodingTestEditorLayout", () => {
     render(<CodingTestEditorLayout contestId="c1" contest={makeContest(problems)} />);
     fireEvent.click(screen.getByRole("button", { name: "下一題 B" }));
     fireEvent.click(screen.getByRole("button", { name: "mock delete" }));
-    const dialog = await screen.findByRole("dialog", { name: "刪除這題" });
+    const dialog = await screen.findByRole("alertdialog", { name: "刪除這題" });
     fireEvent.click(within(dialog).getByRole("button", { name: /刪除$/ }));
     await waitFor(() => expect(mocks.removeContestProblem).toHaveBeenCalledWith("c1", "p2"));
     expect(mocks.discardPending).toHaveBeenCalled();
@@ -250,7 +250,7 @@ describe("CodingTestEditorLayout", () => {
     fireEvent.click(screen.getByRole("button", { name: "下一題 B" }));
     fireEvent.click(screen.getByRole("button", { name: "下一題 C" }));
     fireEvent.click(screen.getByRole("button", { name: "mock delete" }));
-    const dialog = await screen.findByRole("dialog", { name: "刪除這題" });
+    const dialog = await screen.findByRole("alertdialog", { name: "刪除這題" });
     fireEvent.click(within(dialog).getByRole("button", { name: /刪除$/ }));
     await waitFor(() => expect(mocks.removeContestProblem).toHaveBeenCalledWith("c1", "p3"));
     await waitFor(() => expect(screen.getByTestId("embedded-editor")).toHaveAttribute("data-problem", "p2"));
@@ -260,7 +260,7 @@ describe("CodingTestEditorLayout", () => {
     mocks.removeContestProblem.mockRejectedValue(new Error("boom"));
     render(<CodingTestEditorLayout contestId="c1" contest={makeContest(problems)} />);
     fireEvent.click(screen.getByRole("button", { name: "mock delete" }));
-    const dialog = await screen.findByRole("dialog", { name: "刪除這題" });
+    const dialog = await screen.findByRole("alertdialog", { name: "刪除這題" });
     fireEvent.click(within(dialog).getByRole("button", { name: /刪除$/ }));
     await waitFor(() =>
       expect(mocks.showToast).toHaveBeenCalledWith(expect.objectContaining({ kind: "error", title: "刪除失敗" })),

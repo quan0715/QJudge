@@ -76,3 +76,10 @@
     @include focus.ring(2px);
   }
 }
+
+.standings {
+  height: 100%;
+  min-height: 0;
+  background: var(--qj-surface);
+  color: var(--qj-text);
+}

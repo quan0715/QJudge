@@ -3,10 +3,10 @@ import { it, expect, vi } from "vitest";
 import { ExamRailTarget } from "./examRailTarget";
 import type { ExamQuestion } from "@/core/entities/contest.entity";
 import { ExamCardHeader, PaperCardHeader } from "./ExamCardHeader";
-it("shows the preview marker in preview", () => {
-  render(<ExamCardHeader title="Lab" preview />);
+it("only shows the question title without extra metadata", () => {
+  render(<ExamCardHeader title="Lab" />);
   expect(screen.getByRole("heading", { name:"Lab" })).toBeVisible();
-  expect(screen.getByText("預覽")).toBeVisible();
+  expect(screen.queryByText("預覽")).toBeNull();
 });
 
 it("moves paper controls into the rail and falls back to the header on phones", () => {

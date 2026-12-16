@@ -26,7 +26,7 @@ export default memo(function StudentSeat({ contestId, userId }: { contestId: str
   // A teacher can turn off seating while a candidate is waiting.
   if (error && (error as { status?: number }).status === 404) return null;
   const seat = data?.seat;
-  const label = rehearsal ? t("rehearsal.seat") : t("seating.mySeat", "我的座位");
+  const label = t("seating.mySeat", "我的座位");
   if (!error && data && "excluded" in data && data.excluded) {
     return <p className={styles.notice} role="status">
       <strong>{label}</strong>{t("seating.noSeatRequired")}

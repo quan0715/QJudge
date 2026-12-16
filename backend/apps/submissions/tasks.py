@@ -16,12 +16,12 @@ def judge_submission(submission_id):
     Judge a submission. Queue is determined by the caller via apply_async(queue=...).
     """
     try:
-        submission = Submission.objects.get(id=submission_id)
+        submission = Submission.all_records.get(id=submission_id)
     except Submission.DoesNotExist:
         return f"Submission {submission_id} not found"
 
     try:
-        Submission.objects.filter(pk=submission.pk, status="pending").update(status="judging")
+        Submission.all_records.filter(pk=submission.pk, status="pending").update(status="judging")
         test_cases = list(submission.problem.test_cases.all())
 
         passed_weight_sum = 0
@@ -98,6 +98,9 @@ def judge_submission(submission_id):
         submission.memory_usage = max_memory
         submission.save()
         
+        if submission.is_rehearsal:
+            return f"Rehearsal {submission_id} judged: {submission.status}"
+
         # Update statistics
         try:
             submission.user.profile.update_statistics()

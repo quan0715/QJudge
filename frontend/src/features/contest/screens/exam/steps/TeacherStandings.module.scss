@@ -1,0 +1,8 @@
+.message {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--qj-space-3);
+  padding: var(--qj-space-6);
+  color: var(--qj-text-secondary);
+}

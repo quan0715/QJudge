@@ -1,6 +1,6 @@
 import type React from "react";
 import { useTranslation } from "react-i18next";
-import { CopyFile, TrashCan, Close } from "@carbon/icons-react";
+import { Copy, TrashCan, Close } from "@popcornt/ui";
 import { Button, TextArea, Tooltip } from "@/shared/ui/kit";
 import { CaseValue, HiddenCaseNotice } from "./CaseValue";
 import type { TestCaseData } from "@/core/entities/testcase.entity";
@@ -14,6 +14,7 @@ export interface TestCaseDetailProps {
   testCase: TestCaseData | null;
   /** 測試案例編號（從 1 開始） */
   index?: number;
+  embedded?: boolean;
   /** 顯示模式 */
   mode?: TestCaseDetailMode;
   /** 更新 Input */
@@ -39,6 +40,7 @@ export interface TestCaseDetailProps {
 export const TestCaseDetail: React.FC<TestCaseDetailProps> = ({
   testCase,
   index,
+  embedded = false,
   mode = "readonly",
   onInputChange,
   onOutputChange,
@@ -62,12 +64,12 @@ export const TestCaseDetail: React.FC<TestCaseDetailProps> = ({
 
   return (
     <div className={[styles.container, className].filter(Boolean).join(" ")}>
-      <div className={styles.header}>
+      {!embedded && <div className={styles.header}>
         <h3>{index ? t("case", "第 {{index}} 筆", { index }) : t("cases", "測資")}</h3>
         {!hidden && source === "sample" && onDuplicate && (
           <Tooltip label={duplicate}>
             <Button kind="ghost" size="sm" aria-label={duplicate} onClick={onDuplicate}>
-              <CopyFile size={16} />
+              <Copy size={16} />
             </Button>
           </Tooltip>
         )}
@@ -83,7 +85,7 @@ export const TestCaseDetail: React.FC<TestCaseDetailProps> = ({
             <Button kind="ghost" size="sm" aria-label={close} onClick={onClose}><Close size={16} /></Button>
           </Tooltip>
         )}
-      </div>
+      </div>}
       {hidden ? <HiddenCaseNotice /> : mode === "writable" ? (
         <div className={styles.fields}>
           <TextArea
@@ -93,14 +95,14 @@ export const TestCaseDetail: React.FC<TestCaseDetailProps> = ({
             value={input ?? ""}
             onChange={(event) => onInputChange?.(event.target.value)}
             spellCheck={false}
-            rows={5}
+            rows={embedded ? 4 : 5}
           />
           <TextArea
             label={t("expected", "預期輸出")}
             value={output ?? ""}
             onChange={(event) => onOutputChange?.(event.target.value)}
             spellCheck={false}
-            rows={5}
+            rows={embedded ? 4 : 5}
           />
         </div>
       ) : (

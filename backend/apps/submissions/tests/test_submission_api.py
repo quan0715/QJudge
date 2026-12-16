@@ -1,4 +1,5 @@
 from datetime import timedelta
+from uuid import uuid4
 from unittest.mock import patch, MagicMock
 from django.test import TestCase, override_settings
 from django.contrib.auth import get_user_model
@@ -8,7 +9,7 @@ from rest_framework import status
 from apps.contests.models import ContestParticipant, ExamStatus
 from apps.contests.tests import bind_problem_to_contest
 from apps.problems.models import CodingProblem, TestCase as ProblemTestCase
-from apps.submissions.models import Submission
+from apps.submissions.models import RehearsalReceipt, Submission
 from apps.contests.tests.classroom_candidates import create_contest_in_classroom, enrol_candidates
 
 User = get_user_model()
@@ -78,6 +79,64 @@ class SubmissionAPITestCase(TestCase):
         
         self.client = APIClient()
     
+    @patch("apps.submissions.services.log_contest_activity")
+    @patch("apps.submissions.tasks.judge_submission.apply_async")
+    def test_manager_rehearsal_is_judged_and_private(self, dispatch, log):
+        self.contest.status = "draft"
+        self.contest.individual_duration_minutes = 30
+        self.contest.save()
+        api = "/api/v1/submissions/"
+        trial = api + "rehearsal/"
+        data = {"problem": self.problem.pk, "contest": self.contest.pk, "language": "cpp", "code": "int main() {}"}
+        self.client.force_authenticate(user=self.student)
+        self.assertEqual(self.client.post(trial, data).status_code, 403)
+        self.client.force_authenticate(user=self.teacher)
+        other = CodingProblem.objects.create(slug="outside", created_by=self.teacher)
+        self.assertEqual(self.client.post(trial, {**data, "problem": other.pk}).status_code, 403)
+        self.assertEqual(self.client.post(api, {**data, "is_rehearsal": True}).status_code, 403)
+        with self.captureOnCommitCallbacks(execute=True):
+            created = self.client.post(trial, data)
+        self.assertEqual(created.status_code, 201)
+        self.assertTrue(created.data["is_rehearsal"])
+        sid = created.data["id"]
+        dispatch.assert_called_once_with(args=[sid], queue="high_priority")
+        log.assert_not_called()
+        self.assertFalse(ContestParticipant.objects.filter(contest=self.contest, user=self.teacher).exists())
+        self.assertFalse(self.contest.submissions.exists())
+        self.assertFalse(Submission.objects.filter(pk=sid).exists())
+        self.assertEqual(self.client.get(api).data["count"], 0)
+        self.assertEqual(self.client.get(api + f"{sid}/").status_code, 404)
+        self.assertEqual(self.client.get(trial + f"{sid}/").data["code"], data["code"])
+        self.assertEqual(self.client.get(trial).data["count"], 1)
+        Submission.all_records.filter(pk=sid).update(status="AC")
+        detail = f"/api/v1/contests/{self.contest.pk}/"
+        self.assertEqual(self.client.get(detail).data["problems"][0]["submission_count"], 0)
+        self.assertEqual(self.client.get(detail + "?rehearsal=1").data["problems"][0]["user_status"], "AC")
+        hand_in = trial + f"{self.contest.pk}/hand-in/"
+        payload = {"request_id": str(uuid4())}
+        self.assertEqual(self.client.post(hand_in, payload, format="json").status_code, 201)
+        self.assertEqual(self.client.post(hand_in, payload, format="json").status_code, 200)
+        self.assertEqual(RehearsalReceipt.objects.get(contest=self.contest).submission_ids, [sid])
+        self.client.force_authenticate(user=self.student)
+        self.assertEqual(self.client.post(hand_in, payload, format="json").status_code, 403)
+        self.contest.classroom_bindings.get().classroom.memberships.filter(user=self.student).update(role="ta")
+        self.client.force_authenticate(user=self.student)
+        self.assertEqual(self.client.get(trial).data["count"], 0)
+        self.assertEqual(self.client.get(trial + f"{sid}/").status_code, 404)
+
+    def test_paper_trial_hand_in_only_saves_this_papers_answers(self):
+        paper = create_contest_in_classroom(owner=self.teacher, name="Trial", contest_type="paper_exam")
+        question = paper.exam_questions.create(prompt="Pick one", options=["A", "B"])
+        url = f"/api/v1/submissions/rehearsal/{paper.pk}/hand-in/"
+        self.client.force_authenticate(user=self.teacher)
+        payload = {"request_id": str(uuid4()), "answers": [{"question_id": str(uuid4()), "answer": {"selected": 0}}]}
+        self.assertEqual(self.client.post(url, payload, format="json").status_code, 400)
+        payload["answers"][0]["question_id"] = str(question.pk)
+        self.assertEqual(self.client.post(url, payload, format="json").status_code, 201)
+        self.assertEqual(RehearsalReceipt.objects.get(contest=paper).answers, {str(question.pk): {"selected": 0}})
+        self.assertFalse(question.answers.exists())
+        self.assertFalse(ContestParticipant.objects.filter(contest=paper).exists())
+
     def test_create_submission_authenticated(self):
         """Test creating a submission as authenticated user"""
         self.client.force_authenticate(user=self.teacher)

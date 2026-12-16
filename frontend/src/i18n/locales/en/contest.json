@@ -64,9 +64,12 @@
     "showRecord": "View patrol record",
     "hideRecord": "Hide patrol record",
     "recordFailed": "Could not load the record. Try again.",
-    "setting": "Attendance",
+    "setting": "Exam check-in",
+    "method": "Proctor rounds",
+    "legacy": "Proctor check-in before the exam",
+    "legacyHint": "This exam requires proctor check-in before students can start. Once changed, this legacy option cannot be selected again.",
     "mode": "Roll call",
-    "hint": "Students can start immediately. Proctors verify attendance during the exam.",
+    "hint": "Students can start immediately. Proctors verify each student’s identity and check them in during the exam.",
     "home": "Back to roll call",
     "exit": "Overview",
     "seats": "Seats",
@@ -126,16 +129,27 @@
     "waitOut": "Waiting for proctor check-out"
   },
   "projection": {
+    "search": "Find student",
+    "searchHint": "Enter a name or seat number",
+    "noMatch": "No matching seats",
+    "clearHighlight": "Clear highlight",
+    "closeSearch": "Close search",
     "exam": "Exam timer",
     "toCheckIn": "Switch to check-in",
     "toCheckOut": "Switch to check-out",
     "open": "Project exam",
-    "stop": "End projection",
-    "stopped": "Projection ended",
     "prev": "Previous section",
     "next": "Next section",
     "pause": "Pause rotation",
     "play": "Resume rotation",
+    "rows": "Rows {{from}}–{{to}}",
+    "columns": "Columns {{from}}–{{to}}",
+    "frontZone": "Front",
+    "middleZone": "Middle",
+    "rearZone": "Back",
+    "leftZone": "Left",
+    "centerZone": "Center",
+    "rightZone": "Right",
     "range": "Rows {{first}}–{{last}} · Columns {{left}}–{{right}}",
     "empty": "No usable seats configured",
     "stale": "Refresh failed. Showing the last seating plan.",
@@ -143,12 +157,7 @@
   },
   "rehearsal": {
     "popup": "Allow pop-ups for this site and try again.",
-    "title": "Try the student flow",
-    "notice": "Teacher trial · No official attempt will be recorded",
-    "exit": "Exit trial",
-    "seat": "Sample seat",
-    "done": "Trial complete",
-    "scan": "Trial · Use any six digits. Photos stay on this device."
+    "title": "Try the student flow"
   },
   "studentWorkspace": {
     "invalidAnswer": "Check this answer before saving",
@@ -195,9 +204,7 @@
       "failed": "Hand-in failed",
       "submitting": "Handing in…"
     },
-    "preview": "Preview",
     "back": "Back to classroom",
-    "backSettings": "Back to exam settings",
     "qr": "My QR code",
     "settings": "Settings",
     "info": "Exam information",
@@ -275,8 +282,17 @@
         "next": "Next page"
       },
       "test": "Test",
-      "submitProblem": "Submit problem {{label}}",
-      "testProblem": "Test problem {{label}}",
+      "grading": "Graded submission",
+      "nextUnsolved": "Next problem {{label}}",
+      "allAccepted": "All problems passed",
+      "testInProgress": "Testing",
+      "testing": "Test run",
+      "graded": "Counts toward your score",
+      "ungraded": "Not graded",
+      "sending": "Sending",
+      "runHint": "Run with your own input",
+      "submitProblem": "Submit problem {{label}} for grading",
+      "testProblem": "Test problem {{label}} without grading",
       "submit": "Submit",
       "cases": "Cases",
       "results": "Results",
@@ -437,7 +453,7 @@
         "days": "{{days}} days",
         "daysHours": "{{days}}d {{hours}}h"
       },
-      "attendanceHint": "Students must check in before starting.",
+      "attendanceHint": "Students must scan the projected QR code and take a photo to check in before starting.",
       "proctorHint": "Requires fullscreen, single-display check, and screen sharing; tab switches are logged.",
       "webcamHint": "Also requires webcam verification and periodic monitoring during the exam.",
       "rulesAdd": "Add exam rules",
@@ -652,8 +668,6 @@
       "scheduleDrawerTitle": "Adjust schedule & duration",
       "infoDrawerTitle": "Edit exam info & rules",
       "descriptionEmptyShort": "No description yet",
-      "backToPrepare": "Back to prepare",
-      "replayPreview": "Replay flow",
       "questionOverviewTitle": "Question overview",
       "autoGraded": "Auto-graded",
       "manualGraded": "Manual grading",
@@ -770,7 +784,8 @@
       },
       "part": {
         "intro": "Name and description",
-        "venue": "Room"
+        "venue": "Exam controls",
+        "physical": "In-person exam settings"
       },
       "retract": "Retract",
       "publishConfirm": {
@@ -3793,6 +3808,7 @@
       "itemProgress": "{{done}} / {{total}} questions"
     },
     "standings": {
+      "detail": "Score {{score}} / {{max}} · Submissions {{attempts}}",
       "title": "Standings",
       "failed": "Could not load standings",
       "empty": "No rankings yet",
@@ -3955,8 +3971,6 @@
     "timing": "Timing",
     "beforeAnswer": "Timer starts on entry. Work is submitted automatically when time runs out.",
     "preStartDeadline": "Start by {{time}}",
-    "trialLimit": "Exam time limit: {{minutes}} min",
-    "trialHint": "This preview is untimed",
     "timeLimit": "Time limit: {{minutes}} min",
     "autoSubmit": "Auto-submit at",
     "remaining": "Time left to answer {{time}}"

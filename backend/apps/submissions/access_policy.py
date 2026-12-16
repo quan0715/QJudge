@@ -29,11 +29,14 @@ class SubmissionAccessPolicy:
         return can_manage_contest(user, contest)
 
     @classmethod
-    def enforce_problem_access(cls, user: User, problem, contest: Contest | None = None, *, test_run=False):
+    def enforce_problem_access(cls, user: User, problem, contest: Contest | None = None, *, test_run=False, rehearsal=False):
         if contest is not None:
             from apps.question_bank.models import ContestQuestionBinding, QuestionAsset
 
-            if not (test_run and contest.individual_duration_minutes and cls.is_privileged(user, contest)):
+            if rehearsal:
+                if contest.contest_type != "coding" or not cls.is_privileged(user, contest):
+                    raise SubmissionAccessError("Only exam managers can rehearse a coding exam")
+            elif not (test_run and contest.individual_duration_minutes and cls.is_privileged(user, contest)):
                 cls.enforce_contest_submission(user, contest)
             binding = ContestQuestionBinding.objects.filter(
                 contest=contest,

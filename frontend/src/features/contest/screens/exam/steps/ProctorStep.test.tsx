@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ContestDetail, ContestParticipant } from "@/core/entities/contest.entity";
@@ -10,7 +11,13 @@ vi.mock("react-i18next", () => ({
   initReactI18next: { type: "3rdParty", init: () => undefined },
 }));
 
+vi.mock("@/infrastructure/api/repositories/contest.repository", async (original) => ({
+  ...await original<typeof import("@/infrastructure/api/repositories/contest.repository")>(),
+  getContestStandings: adminMock.standings,
+}));
+
 const adminMock = vi.hoisted(() => ({
+  standings: vi.fn(),
   participants: [] as ContestParticipant[],
   eventFeed: [] as unknown[],
   isRefreshing: false,
@@ -114,29 +121,51 @@ function renderProctor(contest: ContestDetail = baseContest, initialUrl = "/proc
   document.body.appendChild(actionHost);
 
   render(
-    <MemoryRouter initialEntries={[initialUrl]}>
-      <ExamWorkspaceSlots.Provider
-        value={{ actionHost, registerBeforeLeave, requestStep, openStudent }}
-      >
-        <Routes>
-          <Route
-            path="*"
-            element={
-              <>
-                <ProctorStep contestId={contest.id} contest={contest} />
-                <LocationProbe />
-              </>
-            }
-          />
-        </Routes>
-      </ExamWorkspaceSlots.Provider>
-    </MemoryRouter>,
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter initialEntries={[initialUrl]}>
+        <ExamWorkspaceSlots.Provider
+          value={{ actionHost, registerBeforeLeave, requestStep, openStudent }}
+        >
+          <Routes>
+            <Route
+              path="*"
+              element={
+                <>
+                  <ProctorStep contestId={contest.id} contest={contest} />
+                  <LocationProbe />
+                </>
+              }
+            />
+          </Routes>
+        </ExamWorkspaceSlots.Provider>
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
 
   return { requestStep, openStudent };
 }
 
 describe("ProctorStep", () => {
+  it("shows the private board even when student standings are off and opens the right student", async () => {
+    adminMock.standings.mockResolvedValue({
+      problems: [{ id: "42", problemId: "42", label: "A", score: 10 }],
+      rows: [{ userId: "1", displayName: "王小明", rank: 1, solvedCount: 0, totalScore: 0, penalty: 0,
+        problems: { "42": { status: "WA", tries: 2, score: 0 } } }],
+    });
+    const { openStudent } = renderProctor({ ...baseContest, contestType: "coding", scoreboardVisibleDuringContest: false },
+      "/proctor?view=standings");
+    fireEvent.click(await screen.findByRole("button", { name: "王小明" }));
+    expect(adminMock.standings).toHaveBeenCalledWith(baseContest.id);
+    expect(openStudent).toHaveBeenCalledWith("1", ["1"]);
+    expect(screen.getByText("WA")).toBeVisible();
+  });
+
+  it("keeps a paper exam on its roster for a standings link", () => {
+    renderProctor(baseContest, "/proctor?view=standings");
+    expect(adminMock.standings).not.toHaveBeenCalled();
+    expect(screen.queryByRole("region", { name: "workspace.standings.title" })).toBeNull();
+  });
+
   beforeEach(() => {
     adminMock.participants = sampleParticipants;
     adminMock.eventFeed = [];

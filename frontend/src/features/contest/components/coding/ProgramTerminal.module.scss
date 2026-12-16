@@ -50,3 +50,16 @@
   margin-top: var(--qj-space-2);
   color: var(--qj-text-secondary);
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .terminal:not([hidden]) { animation: terminalIn 320ms ease-out; }
+  .terminal[data-starting] .status { animation: breathe 900ms ease-in-out infinite alternate; }
+}
+
+@keyframes terminalIn {
+  from { opacity: .3; transform: translateY(10px); }
+}
+
+@keyframes breathe {
+  to { opacity: .55; }
+}

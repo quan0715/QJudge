@@ -11,7 +11,6 @@ export type ExamSensorSource =
   | "screen_share"
   | "webcam"
   | "fullscreen"
-  | "mouse_leave"
   | "multiple_displays";
 
 export type ExamSensorTone = "warning" | "critical";
@@ -22,6 +21,7 @@ export interface ExamSensorSnapshot {
   screenShareInterrupted: boolean;
   webcamInterrupted: boolean;
   fullscreenInterrupted: boolean;
+  /** Recorded for review only. A cursor departure never requires student recovery. */
   mouseLeaveInterrupted: boolean;
   multiDisplayInterrupted: boolean;
 }
@@ -38,7 +38,6 @@ export const resolveActiveExamSensorSource = (
   if (snapshot.screenShareInterrupted) return "screen_share";
   if (snapshot.webcamInterrupted) return "webcam";
   if (snapshot.fullscreenInterrupted) return "fullscreen";
-  if (snapshot.mouseLeaveInterrupted) return "mouse_leave";
   if (snapshot.multiDisplayInterrupted) return "multiple_displays";
   return null;
 };
