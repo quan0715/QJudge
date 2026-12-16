@@ -61,7 +61,8 @@ export default function ProctorStep({ contestId, contest }: AdminPanelProps) {
   const { classroomId = "" } = useParams();
 
   const narrow = useMediaQuery("(max-width: 672px)");
-  const [patrol, setPatrol] = useState<boolean>();
+  // Keep the current patrol and its selection when a device rotates.
+  const [patrol, setPatrol] = useState(narrow);
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [rosterFilter, setRosterFilter] = useState<ProctorRosterFilter>("all");
   const [query, setQuery] = useState(() => searchParams.get("q") ?? "");
@@ -123,7 +124,7 @@ export default function ProctorStep({ contestId, contest }: AdminPanelProps) {
     setSearchParams((previous) => withFocus(withMode(previous), id), { replace: false });
   };
 
-  if (liveMode) {
+  if (liveMode && contest.cheatDetectionEnabled) {
     return (
       <LiveWorkbench
         classroomId={classroomId}
@@ -143,7 +144,7 @@ export default function ProctorStep({ contestId, contest }: AdminPanelProps) {
   }
 
   if (viewMode === "standings") return <ProctorStandings contest={contest} />;
-  if (contest.attendancePatrol && (patrol ?? narrow) && viewMode === "roster") {
+  if (contest.attendancePatrol && patrol && viewMode === "roster") {
     return <MobilePatrol key={contestId} contest={contest} exit={() => setPatrol(false)} />;
   }
 
@@ -210,13 +211,13 @@ export default function ProctorStep({ contestId, contest }: AdminPanelProps) {
   ];
 
   const openRow = (id: string, status: string) => {
-    if (overview.phase === "running" && IN_ROOM.has(status)) watchLive(id);
+    if (contest.cheatDetectionEnabled && overview.phase === "running" && IN_ROOM.has(status)) watchLive(id);
     else openStudent(id, filteredIds);
   };
 
   // One next step for the page header while there is one: watch live while it runs, or finish preparing before it.
   const primaryAction =
-    overview.phase === "running"
+    overview.phase === "running" && contest.cheatDetectionEnabled
       ? { label: t("examWorkspace.proctor.enterLiveStage"), onClick: enterLiveStage }
       : overview.phase === "upcoming"
         ? { label: t("examWorkspace.proctor.goToPrepare"), onClick: () => requestStep("publish") }

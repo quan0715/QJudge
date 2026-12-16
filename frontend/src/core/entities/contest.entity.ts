@@ -311,6 +311,7 @@ export interface ExamRuntimeState {
   individual_duration_minutes?: number | null;
   schedule_revision: number;
   exam_status: ExamStatusType;
+  lock_reason?: string;
   participant_id: number;
   integrity_run: null | {
     id: string;

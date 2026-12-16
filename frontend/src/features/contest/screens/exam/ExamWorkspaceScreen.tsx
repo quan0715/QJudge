@@ -193,7 +193,7 @@ function Workspace({ contest, classroomId, section }: { contest: ContestDetail; 
   const rehearse = () => openSaved(previewPath);
   const page = step === "results" ? resultsPage(params, contest.contestType) : null;
   const gradeWorkbench = page === "work";
-  const proctorLive = step === "proctor" && isProctorLiveMode(params);
+  const proctorLive = contest.cheatDetectionEnabled && step === "proctor" && isProctorLiveMode(params);
   const proctorView = step === "proctor" && !proctorLive ? resolveProctorView(params, contest.contestType) : null;
   const proctorEvents = proctorView === "events";
   const submissions = page === "submissions" || proctorView === "submissions";

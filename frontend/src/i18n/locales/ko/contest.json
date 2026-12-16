@@ -52,6 +52,15 @@
     "remove": "해당 학생 제외"
   },
   "patrol": {
+    "manage": "응시 상태 관리",
+    "noActions": "현재 이 응시에 사용할 수 있는 작업이 없습니다.",
+    "awaitResume": "학생이 답안을 재개하기를 기다리는 중",
+    "issues": "잠김 또는 일시 중지",
+    "submittedMissing": "제출 완료 · 미확인",
+    "activeMissing": "응시 중 · 미확인",
+    "unassigned": "좌석 미배정",
+    "enter": "시험 입장",
+    "lockedHelp": "손을 들어 감독관에게 알려 주세요. 잠금이 해제되면 답안 작성을 재개하세요.",
     "alreadyConfirmed": "이미 확인되었습니다. 이번 사진과 메모는 저장되지 않았습니다.",
     "photo": "사진 촬영",
     "note": "메모",

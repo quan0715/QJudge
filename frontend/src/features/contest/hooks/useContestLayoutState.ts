@@ -122,6 +122,7 @@ export function useContestLayoutState() {
 
   // Only the coding solver reads standings to mark solved problems.
   const standingsContestId = isSolvePage && contest?.contestType === "coding" && !contest.individualDurationMinutes
+    && contest.permissions?.canViewFullScoreboard
     ? contest.id : undefined;
   useEffect(() => {
     if (!standingsContestId) return;

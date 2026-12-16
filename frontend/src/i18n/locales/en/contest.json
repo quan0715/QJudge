@@ -53,6 +53,15 @@
     "remove": "Remove unavailable students"
   },
   "patrol": {
+    "manage": "Manage attempt",
+    "noActions": "No actions are available for this attempt.",
+    "awaitResume": "Waiting for the student to select Resume",
+    "issues": "Locked or paused",
+    "submittedMissing": "Submitted · unchecked",
+    "activeMissing": "Active · unchecked",
+    "unassigned": "No seat",
+    "enter": "Enter exam",
+    "lockedHelp": "Raise your hand for a proctor. Once unlocked, select Resume.",
     "alreadyConfirmed": "Already confirmed. Your photo and note were not saved.",
     "photo": "Take photo",
     "note": "Note",
