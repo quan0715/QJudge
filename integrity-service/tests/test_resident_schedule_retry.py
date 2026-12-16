@@ -105,3 +105,37 @@ def test_progress_rechecks_revision_when_its_receipt_job_executes(setup, monkeyp
     result = post(client, key, d, "progress", {"participant_id": 101, "device_id": "device-a"}, 1)
     assert result.status_code == 409
     assert result.json().get("error", {}).get("code") == "resident_schedule_sync_pending"
+
+
+def test_first_batch_retries_while_start_activation_is_syncing(setup):
+    key, d, registry, client = setup
+    assert put(client, key, replace(d, session_state="prepared")).status_code == 200
+    batch = batch_payload()
+    pending = post(client, key, d, "batches", batch, d.schedule_revision)
+    assert pending.status_code == 409
+    assert pending.json().get("error", {}).get("code") == "resident_schedule_sync_pending"
+    runtime = registry.get(d.bootstrap.run_id)
+    assert runtime.receipts.pending() == ()
+
+    # Activation keeps the schedule revision. The first batch must still be usable.
+    assert put(client, key, d).status_code == 200
+    retry = post(client, key, d, "batches", batch, d.schedule_revision)
+    assert retry.status_code == 200
+    assert retry.json()["acked_through_seq"] == 1
+    assert runtime.receipts.receipt_at(1).batch.model_dump(mode="json") == batch
+
+
+@pytest.mark.parametrize("too_early", [True, False])
+def test_prepared_run_outside_upload_window_still_rejects(setup, too_early):
+    key, d, registry, client = setup
+    prepared = replace(d, session_state="prepared")
+    if too_early:
+        prepared = replace(prepared, scheduled_start_ms=NOW_MS + 1)
+    else:
+        prepared = replace(prepared, scheduled_start_ms=NOW_MS - 3,
+                           scheduled_end_ms=NOW_MS - 2, accept_until_ms=NOW_MS - 1)
+    assert put(client, key, prepared).status_code == 200
+    result = post(client, key, d, "batches", batch_payload(), d.schedule_revision)
+    assert result.status_code == 409
+    assert result.json().get("error", {}).get("code") != "resident_schedule_sync_pending"
+    assert registry.get(d.bootstrap.run_id).receipts.pending() == ()
