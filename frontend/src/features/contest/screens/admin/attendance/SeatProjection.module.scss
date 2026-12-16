@@ -9,49 +9,57 @@
   --overview-height: clamp(52px, 7.4vh, 88px);
   grid-template-rows: minmax(0, 1fr) minmax(var(--overview-height), auto);
 }
-.stage { overflow: hidden; }
+.stage {
+  overflow: hidden;
+  // SeatMap is also used by the editor and proctors. Bridge only its projection subtree.
+  @each $token in font, font-numeral, text, text-secondary, text-muted, surface, surface-hover,
+    surface-muted, surface-selected, border, border-strong, brand, brand-soft, on-button,
+    danger, danger-soft, warning, warning-soft, focus, radius-sm, space-1, space-2, space-3, space-4 {
+    --qj-#{$token}: var(--pt-#{$token});
+  }
+}
 .controls {
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  gap: var(--qj-space-2);
+  gap: var(--pt-space-2);
   font-variant-numeric: tabular-nums;
   font-size: clamp(15px, 1.25vw, 22px);
-  min-height: var(--qj-bar);
-  strong { font-weight: 400; margin-inline-end: auto; color: var(--qj-text-secondary); }
+  min-height: var(--pt-bar);
+  strong { font-weight: 400; margin-inline-end: auto; color: var(--pt-text-secondary); }
 }
 .locator {
   flex: none;
   position: relative;
   width: clamp(104px, 9vw, 176px);
-  height: calc(var(--overview-height) - 8px);
-  margin: 6px var(--qj-space-2) 2px 0;
-  background: var(--qj-surface-muted);
+  height: calc(var(--overview-height) - var(--pt-space-2));
+  margin: 6px var(--pt-space-2) 2px 0;
+  background: var(--pt-surface-muted);
   &::before {
     content: "";
     position: absolute;
     inset: -5px 25% auto;
     height: 3px;
-    border-radius: 2px;
-    background: var(--qj-text-secondary);
+    border-radius: var(--pt-radius-xs);
+    background: var(--pt-text-secondary);
   }
-  button {
+  button[data-icon-only] {
     position: absolute;
     cursor: pointer;
     padding: 2px;
-    border: 1px solid var(--qj-surface);
-    border-radius: 3px;
-    background: var(--qj-surface-muted);
-    color: var(--qj-border-strong);
-    &:hover, &:focus-visible { outline: 2px solid var(--qj-focus); z-index: 1; }
-    &[aria-current] { background: var(--qj-brand); color: var(--qj-on-button); }
+    border: 1px solid var(--pt-surface);
+    border-radius: var(--pt-radius-xs);
+    background: var(--pt-surface-muted);
+    color: var(--pt-border-strong);
+    &:hover, &:focus-visible { outline: 2px solid var(--pt-focus); z-index: 1; }
+    &[aria-current] { background: var(--pt-brand); color: var(--pt-on-brand); }
   }
-  svg { display: block; width: 100%; height: 100%; }
+  button svg { display: block; width: 100%; height: 100%; }
 }
 .zone {
   margin-right: .7em;
   font-size: clamp(19px, 1.75vw, 30px);
-  color: var(--qj-text);
+  color: var(--pt-text);
 }
 @media (max-width: 640px) {
   .locator { display: none; }
@@ -79,18 +87,18 @@
 @keyframes reveal { from { opacity: 0; } }
 .message, .stale {
   align-self: center;
-  color: var(--qj-text-secondary);
+  color: var(--pt-text-secondary);
   text-align: center;
-  margin: var(--qj-space-2) 0;
+  margin: var(--pt-space-2) 0;
 }
-.stale { color: var(--qj-warning); }
+.stale { color: var(--pt-warning); }
 
 .stage [data-highlight] [data-seat-tile] {
-  --seat-blue: color-mix(in srgb, var(--qj-brand) 76%, #002d9c);
-  background: var(--seat-blue);
-  color: white;
+  --highlight: color-mix(in srgb, var(--pt-brand) 76%, var(--pt-text));
+  background: var(--highlight);
+  color: var(--pt-surface);
   border-color: transparent;
-  box-shadow: 0 0 0 4px var(--qj-brand-soft);
+  box-shadow: 0 0 0 var(--pt-space-1) var(--pt-brand-soft);
   span { color: inherit; }
 
   @media (prefers-reduced-motion: no-preference) {
@@ -99,7 +107,7 @@
       content: "";
       position: absolute;
       inset: -2px;
-      border: 3px solid var(--qj-brand);
+      border: 3px solid var(--pt-brand);
       border-radius: inherit;
       opacity: 0;
       animation: seatRipple 1.1s ease-out 2;
@@ -108,8 +116,8 @@
 }
 
 @keyframes seatPulse {
-  0%, 100% { background-color: var(--seat-blue); }
-  38% { background-color: color-mix(in srgb, var(--seat-blue) 55%, #001d6c); }
+  0%, 100% { background-color: var(--highlight); }
+  38% { background-color: color-mix(in srgb, var(--highlight) 65%, var(--pt-text)); }
 }
 
 @keyframes seatRipple {
@@ -118,7 +126,7 @@
   100% { opacity: 0; transform: scale(1.18); }
 }
 .controls strong[role="status"] {
-  color: var(--qj-brand);
+  color: var(--pt-brand);
   font-size: 18px;
   overflow-wrap: anywhere;
 }

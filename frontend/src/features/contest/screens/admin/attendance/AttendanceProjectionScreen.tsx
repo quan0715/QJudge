@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 import "@popcornt/ui/tokens.css";
-import { Grid, QrCode, Search } from "@popcornt/ui";
-import { BrandLockup } from "@/shared/brand/BrandLockup";
+import "@popcornt/ui/themes/edu.css";
+import "@popcornt/ui/styles.css";
+import { BrandLockup, Button, Grid, IconButton, QrCode, Search } from "@popcornt/ui";
+import { useTheme } from "@/shared/ui/theme/ThemeContext";
 import { QRCodeSVG } from "@rc-component/qrcode";
 import { useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Button } from "@/shared/ui/kit";
 
 import { useQuery } from "@tanstack/react-query";
 import type { ContestDetail } from "@/core/entities/contest.entity";
@@ -141,7 +142,15 @@ function ExamStatusBlock({ contest, now }: { contest: ContestDetail; now: number
 type ProjectionPanel = "seats" | "qr";
 
 function Attribution() {
-  return <footer className={styles.brand}>Powered by <BrandLockup size={16} /></footer>;
+  return (
+    <footer className={styles.brand}>
+      Powered by
+      <span role="img" aria-label="QJudge @Edu">
+        <BrandLockup size="sm" name="QJudge" qualifier="@Edu"
+          mark={<img src="/brand/qjudge-mark.svg" alt="" width={16} height={16} />} />
+      </span>
+    </footer>
+  );
 }
 
 export default function AttendanceProjectionScreen() {
@@ -149,12 +158,19 @@ export default function AttendanceProjectionScreen() {
   const { contestId } = useParams();
   const { contest } = useContest();
   const [stopped, stop] = useState(false);
-  if (stopped) return <main className={styles.page}>
-    <div className={styles.stopped}><h1>{t("projection.stopped")}</h1></div>
-    <Attribution />
-  </main>;
-  if (!contestId || !contest) return null;
-  return <Projection key={contestId} contestId={contestId} contest={contest} onStop={() => stop(true)} />;
+  const { theme } = useTheme();
+  const mode = theme === "g100" || theme === "g90" ? "dark" : "light";
+  if (!stopped && (!contestId || !contest)) return null;
+  return (
+    <main className={styles.page} data-pt-root="" data-product="edu" data-theme={mode}>
+      {stopped ? (
+        <div className={styles.stopped}><h1>{t("projection.stopped")}</h1></div>
+      ) : contestId && contest && (
+        <Projection key={contestId} contestId={contestId} contest={contest} onStop={() => stop(true)} />
+      )}
+      <Attribution />
+    </main>
+  );
 }
 
 function Projection({ contest, contestId, onStop }: { contest: ContestDetail; contestId: string; onStop: () => void }) {
@@ -167,6 +183,7 @@ function Projection({ contest, contestId, onStop }: { contest: ContestDetail; co
   // Clear names at the opening bell without interrupting late check-ins.
   const seats = !!contest.seatingEnabled && panel?.kind === "seats" && panel.before === before;
   const qr = !!attendance && panel?.kind === "qr";
+  const searchLabel = t("projection.search");
   const seatLabel = t("seating.projection");
   const openSearch = useCallback(() => setPanel({ kind: "seats", before, searching: true }), [before]);
   const closeSearch = useCallback(() => setPanel(current => current && { ...current, searching: false }), []);
@@ -208,37 +225,36 @@ function Projection({ contest, contestId, onStop }: { contest: ContestDetail; co
     : t("attendance.projection.enterFullscreen", "進入全螢幕");
 
   return (
-    <main className={styles.page}>
+    <>
       <div className={styles.body} data-panel={seats ? "seats" : qr ? "qr" : "clock"}>
         {!seats && <ExamStatusBlock contest={contest} now={now} />}
         {contest.seatingEnabled && <SeatProjection contestId={contestId} active={seats}
           searching={!!panel?.searching} closeSearch={closeSearch} />}
         {qr && <AttendanceCode contestId={contestId} offset={contest.serverTimeOffsetMs ?? 0} />}
       </div>
-      <Attribution />
       <div className={styles.actions}>
         {contest.seatingEnabled && (
-          <Button kind="ghost" title={t("projection.search")} aria-label={t("projection.search")}
+          <IconButton size="lg" label={searchLabel} tooltip={false} title={searchLabel}
             aria-keyshortcuts="Meta+k Control+k" aria-haspopup="dialog" onClick={openSearch}>
             <Search size={20} aria-hidden="true" />
-          </Button>
+          </IconButton>
         )}
         {contest.seatingEnabled && (
-          <Button kind="ghost" title={seatLabel} aria-label={seatLabel} aria-pressed={seats}
+          <IconButton size="lg" label={seatLabel} tooltip={false} title={seatLabel} aria-pressed={seats}
             onClick={() => setPanel(seats ? undefined : { kind: "seats", before })}>
             <Grid size={20} aria-hidden="true" />
-          </Button>
+          </IconButton>
         )}
         {attendance && (
-          <Button kind="ghost" title="QR Code" aria-label="QR Code" aria-pressed={qr}
+          <IconButton size="lg" label="QR Code" tooltip={false} title="QR Code" aria-pressed={qr}
             onClick={() => setPanel(qr ? undefined : { kind: "qr", before })}>
             <QrCode size={20} aria-hidden="true" />
-          </Button>
+          </IconButton>
         )}
         <Button kind="ghost" size="sm" onClick={handleFullscreenToggle}>{fullLabel}</Button>
         <Button kind="ghost" size="sm" onClick={onStop}>{t("projection.stop")}</Button>
       </div>
-    </main>
+    </>
   );
 }
 
