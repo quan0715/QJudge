@@ -41,11 +41,20 @@ export type ContestTranslationChange =
 const url = (contestId: string) => `/api/v1/contests/${contestId}/translations/`;
 const localErrors = { suppressGlobalError: true };
 
+// Translations are an aid to the editor: an unexpected reply reads as "nothing translated" instead of
+// breaking the screens that show them.
+const readState = (reply: Promise<Response>) => requestJson<unknown>(reply).then((data): ContestTranslationState => {
+  const state = data as Partial<ContestTranslationState> | null;
+  return Array.isArray(state?.questions)
+    ? { can_edit: Boolean(state.can_edit), questions: state.questions }
+    : { can_edit: false, questions: [] };
+});
+
 export const getContestTranslations = (contestId: string, signal?: AbortSignal) =>
-  requestJson<ContestTranslationState>(httpClient.get(url(contestId), { ...localErrors, signal }));
+  readState(httpClient.get(url(contestId), { ...localErrors, signal }));
 
 export const startContestTranslations = (contestId: string, batch: ContestTranslationBatch) =>
-  requestJson<ContestTranslationState>(httpClient.post(url(contestId), batch, localErrors));
+  readState(httpClient.post(url(contestId), batch, localErrors));
 
 export const saveContestTranslation = (contestId: string, change: ContestTranslationChange) =>
-  requestJson<ContestTranslationState>(httpClient.patch(url(contestId), change, localErrors));
+  readState(httpClient.patch(url(contestId), change, localErrors));

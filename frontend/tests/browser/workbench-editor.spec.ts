@@ -36,6 +36,7 @@ test.beforeEach(async ({ page }) => {
       return route.fulfill({ json: { kind: "question", id: "q1", question: questions[0] } });
     }
     if (path.includes("/all-answers/")) return route.fulfill({ json: { data: [], meta: { count: 0, projection: "grading" } } });
+    if (path.endsWith("/translations/")) return route.fulfill({ json: { can_edit: true, questions: [] } });
     return route.fulfill({ json: [] });
   });
 });
