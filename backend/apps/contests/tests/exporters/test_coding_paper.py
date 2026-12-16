@@ -14,12 +14,12 @@ from apps.contests.exporters.dto import ContestDTO, ContestProblemDTO, ProblemDT
 from apps.contests.exporters.renderers.pdf import PDFRenderer
 
 
-def paper(count=2, language='zh-TW', description='', course='Course', languages=(), **options):
+def paper(count=2, language='zh-TW', description='', course='Course', languages=(), problem=None, **options):
     renderer = PDFRenderer(SimpleNamespace(individual_duration_minutes=None), language)
     renderer._data_service = Mock()
     renderer.data_service.get_contest_dto.return_value = ContestDTO('id', 'Quiz & Test', **options)
     renderer.data_service.get_contest_problems.return_value = [
-        ContestProblemDTO(str(i), str(i), i, label, ProblemDTO(
+        ContestProblemDTO(str(i), str(i), i, label, problem or ProblemDTO(
             str(i), label, f'Sum {label}', time_limit=200, description=description,
             sample_cases=[SampleCaseDTO('1 2', '3')],
         ), 10)
@@ -131,3 +131,41 @@ def test_modern_statement_never_resurrects_deleted_legacy_fields():
     assert extract_content_from_payload(payload)['description'] == 'Legacy'
     payload['description'] = ''
     assert not any(extract_content_from_payload(payload).values())
+
+
+@pytest.mark.parametrize('language', ['zh-TW', 'en'])
+def test_print_math_in_source_and_translated_booklets(language):
+    source = dict(title='階乘', description=r'計算 $n! = n \times (n-1)!$',
+                  input_description=r'$0 \le n \le 12$')
+    binding = Mock(source_language='zh-TW')
+    binding.coding_problem.question_asset.title = source['title']
+    binding.coding_problem.question_asset.payload = source
+    binding.translations.all.return_value = [SimpleNamespace(
+        language='en', fields=dict(title='Factorial', description=r'Compute $n! = n \times (n-1)!$',
+                                   input_description=r'$0 \le n \le 12$'),
+        source_hashes=hashes(source, 'zh-TW'), suggestions={}, status='idle',
+        updated_at=datetime.now(timezone.utc),
+    )]
+    problem = ProblemDTO('id', 'A', **source, sample_cases=[SampleCaseDTO('$x$', '$42')])
+    ContestDataService._translate_problem(binding, problem, language)
+    html = paper(1, language=language, problem=problem)
+    assert ('Compute' if language == 'en' else '計算') in html
+    assert '<pre>$x$</pre>' in html and '<pre>$42</pre>' in html
+    assert html.count('class="print-math"') == 2
+    document = HTML(string=html).render()
+    assert len(document.pages) == 2
+    assert document.write_pdf().startswith(b'%PDF')
+
+
+def test_display_math_fits_printable_area():
+    expression = ' + '.join(f'x_{{{i}}}^2' for i in range(40))
+    html = paper(1, description=r'$$\frac{a_1}{b^2}$$' + '\n\n$$' + expression + '$$')
+    page = HTML(string=html).render().pages[1]
+    images = [box for box in page._page_box.descendants()
+              if box.element_tag == 'img' and box.element.get('class') == 'print-math']
+    assert len(images) > 2
+    assert len({round(image.position_y) for image in images[1:]}) > 1
+    for image in images:
+        assert 0 < image.width <= page._page_box.width + 0.01
+        assert image.height > 0
+        assert image.position_x + image.width <= page.width
