@@ -182,6 +182,11 @@ def create_app(*, registry=None, public_key=None, settings=None, now_ms=None,
             descriptor = registry.descriptor(run_id)
             if revision != descriptor.schedule_revision:
                 raise ScheduleSyncPending()
+            # The first checkpoint may beat activation even at the same revision.
+            # Keep it unacknowledged and retryable until the active descriptor arrives.
+            if (descriptor.session_state == "prepared"
+                    and descriptor.scheduled_start_ms <= received_at_ms <= descriptor.accept_until_ms):
+                raise ScheduleSyncPending()
             if descriptor.session_state not in {"active", "draining"} or received_at_ms > descriptor.accept_until_ms:
                 raise WorkerNotAccepting("Run not accepting")
             with runtime._lock:
