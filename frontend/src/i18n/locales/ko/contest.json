@@ -3892,5 +3892,49 @@
     "noOptions": "아직 선택지 데이터가 없습니다",
     "scoreDistribution": "점수 분포",
     "noGradedScores": "아직 채점된 점수가 없습니다"
+  },
+  "translations": {
+    "translate": "시험 번역",
+    "sourceLanguage": "원문 언어",
+    "perQuestion": "문제별로 판단",
+    "targets": "번역할 언어",
+    "start_one": "{{count}}문제 번역",
+    "start_other": "{{count}}문제 번역",
+    "upToDate": "모든 문제가 최신 번역입니다",
+    "tab": "번역",
+    "empty": "이 문제는 아직 번역되지 않았습니다",
+    "translateQuestion": "이 문제 번역",
+    "retranslate": "이 문제 다시 번역",
+    "original": "원문",
+    "translation": "번역문",
+    "applySuggestion": "제안 사용",
+    "suggestion": "AI 제안",
+    "language": "번역 언어",
+    "loadFailed": "번역을 불러올 수 없습니다",
+    "saveFailed": "번역문을 저장하지 못했습니다. 다시 시도하세요",
+    "conflict": "번역문이 방금 바뀌어 다시 불러왔습니다",
+    "done": "번역이 완료되었습니다",
+    "failed_one": "{{count}}문제를 번역하지 못했습니다",
+    "failed_other": "{{count}}문제를 번역하지 못했습니다",
+    "showOriginal": "원문 보기",
+    "showTranslation": "번역문 보기",
+    "status": {
+      "running": "번역 중",
+      "review": "제안 확인 필요",
+      "stale": "번역 미완료",
+      "failed": "번역 실패"
+    },
+    "field": {
+      "title": "제목",
+      "description": "문제 설명",
+      "input_description": "입력",
+      "output_description": "출력",
+      "hint": "힌트",
+      "prompt": "문제",
+      "group_title": "문제 묶음 제목",
+      "group_stem": "문제 묶음 지문",
+      "option": "선택지 {{letter}}"
+    },
+    "fieldStale": "원문이 바뀌었습니다. 번역문을 업데이트하세요"
   }
 }

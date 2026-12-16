@@ -12,6 +12,7 @@ def paper_questions(contest):
         ExamQuestion.objects.filter(contest=contest)
         .select_related('contest', 'group', 'question_binding', 'question_asset')
         .defer('question_asset__payload')
+        .prefetch_related('question_binding__translations')
         .order_by('order', 'id')
     )
 

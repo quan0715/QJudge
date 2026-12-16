@@ -3973,5 +3973,49 @@
     "timeLimit": "限時 {{minutes}} 分鐘",
     "autoSubmit": "自動交卷時間",
     "remaining": "剩餘作答時間 {{time}}"
+  },
+  "translations": {
+    "translate": "翻譯考卷",
+    "sourceLanguage": "原文語言",
+    "perQuestion": "依各題判斷",
+    "targets": "翻譯成",
+    "start_one": "翻譯 {{count}} 題",
+    "start_other": "翻譯 {{count}} 題",
+    "upToDate": "所有題目都已是最新翻譯",
+    "tab": "翻譯",
+    "empty": "這題還沒有翻譯",
+    "translateQuestion": "翻譯這題",
+    "retranslate": "重新翻譯這題",
+    "original": "原文",
+    "translation": "譯文",
+    "applySuggestion": "採用建議",
+    "suggestion": "AI 建議",
+    "language": "譯文語言",
+    "loadFailed": "無法載入翻譯",
+    "saveFailed": "譯文沒有儲存，請重試",
+    "conflict": "譯文剛被更新，已重新載入",
+    "done": "翻譯完成",
+    "failed_one": "{{count}} 題翻譯失敗",
+    "failed_other": "{{count}} 題翻譯失敗",
+    "showOriginal": "顯示原文",
+    "showTranslation": "顯示譯文",
+    "status": {
+      "running": "翻譯中",
+      "review": "需檢查建議",
+      "stale": "翻譯未完成",
+      "failed": "翻譯失敗"
+    },
+    "field": {
+      "title": "標題",
+      "description": "題目敘述",
+      "input_description": "輸入說明",
+      "output_description": "輸出說明",
+      "hint": "提示",
+      "prompt": "題目",
+      "group_title": "題組標題",
+      "group_stem": "題組敘述",
+      "option": "選項 {{letter}}"
+    },
+    "fieldStale": "原文已修改，請更新譯文"
   }
 }

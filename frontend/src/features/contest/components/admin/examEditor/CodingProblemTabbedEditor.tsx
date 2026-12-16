@@ -4,6 +4,8 @@ import { useFormContext, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import type { ContestProblemSummary } from "@/core/entities/contest.entity";
 import { QuestionEditorFrame } from "@/features/contest/components/questionWorkbench/QuestionEditorFrame";
+import { useContestTranslations } from "@/features/contest/components/translations/ContestTranslations";
+import { QuestionTranslationTab } from "@/features/contest/components/translations/QuestionTranslationTab";
 import { QuestionScoreInput } from "@/features/contest/components/questionWorkbench/QuestionScoreInput";
 import BasicInfoSection from "@/features/problems/components/edit/problemForm/sections/BasicInfoSection";
 import LanguageConfigSection from "@/features/problems/components/edit/problemForm/sections/LanguageConfigSection";
@@ -71,6 +73,7 @@ const CodingProblemTabbedEditor: React.FC<CodingProblemTabbedEditorProps> = ({
   const { control } = useFormContext<ProblemFormSchema>();
   const titleLive = useWatch({ control, name: "title" });
   const { autoSave } = useProblemEdit();
+  const translations = useContestTranslations();
   const [saveToBankOpen, setSaveToBankOpen] = React.useState(false);
 
   const diffMeta = difficulty ? CODING_PROBLEM_DIFFICULTY_TAG[difficulty] : undefined;
@@ -115,6 +118,7 @@ const CodingProblemTabbedEditor: React.FC<CodingProblemTabbedEditorProps> = ({
         tabs={[
           ...(contestId ? [{ id: "domains" as const, content: <DomainEditor key={contestProblemId} contestId={contestId} questionId={contestProblemId} /> }] : []),
           { id: "content", content: <CodingContentTab /> },
+          ...(translations ? [{ id: "translation" as const, content: <QuestionTranslationTab key={contestProblemId} questionId={contestProblemId} /> }] : []),
           { id: "grading", content: <TestCasesSection /> },
           {
             id: "settings",

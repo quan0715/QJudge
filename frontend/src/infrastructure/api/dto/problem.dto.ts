@@ -44,6 +44,8 @@ export interface ProblemDto {
 }
 
 export interface ProblemDetailDto extends ProblemDto {
+  source_language?: string;
+  translations?: Record<string, Record<string, string>>;
   description: string;
   input_description?: string;
   output_description?: string;

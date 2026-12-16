@@ -221,6 +221,8 @@ export function mapExamQuestionDto(dto: ExamQuestionDto): ExamQuestion {
     questionType: (dto.question_type || "essay") as ExamQuestionType,
     prompt: dto.prompt || "",
     gradingPrompt: dto.grading_prompt,
+    sourceLanguage: dto.source_language,
+    translations: dto.translations,
     options: Array.isArray(dto.options)
       ? dto.options.map((item: unknown) => String(item))
       : [],

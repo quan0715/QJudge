@@ -43,7 +43,8 @@ class TestExamPaperReorder:
     ):
         client, url, q1, group, (c1, c2), q2 = paper
         ExamQuestion.objects.filter(pk=c1).update(order_in_group=None)
-        with django_assert_max_num_queries(8):
+        # One prefetch for the questions' translations; the count stays flat as the paper grows.
+        with django_assert_max_num_queries(9):
             response = client.get(url)
         assert response.status_code == 200
         rows = response.data["questions"]

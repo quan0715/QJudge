@@ -68,6 +68,7 @@ export function QuestionEditorFrame({
   const ease = [0.2, 0, 0, 1] as const;
   const tabLabel = {
     content: t("workbench.edit.tabs.content", "題目"),
+    translation: t("translations.tab", "翻譯"),
     grading: t("workbench.edit.tabs.grading", "評分"),
     domains: t("domains.tab", "領域"),
     settings: t("workbench.edit.tabs.settings", "設定"),

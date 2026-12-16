@@ -1,3 +1,5 @@
+import type { TranslatedQuestion } from "./questionTranslation.entity";
+
 export type Difficulty = "easy" | "medium" | "hard";
 
 export interface Tag {
@@ -52,7 +54,7 @@ export interface CodingProblem {
 /**
  * Coding problem detail (full content for editing/solving).
  */
-export interface CodingProblemDetail extends CodingProblem {
+export interface CodingProblemDetail extends CodingProblem, TranslatedQuestion {
   description: string;
   inputDescription?: string;
   outputDescription?: string;

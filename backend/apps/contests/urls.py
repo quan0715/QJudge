@@ -16,6 +16,7 @@ from .views.exam_question_group import ContestExamQuestionGroupViewSet
 from .views.integrity_runs import IntegrityRunViewSet
 from .views.exam_feedback import ExamFeedbackView
 from .views.exam_runtime_state import ExamRuntimeStateView
+from .views.question_translations import QuestionTranslationsView
 from apps.submissions.views import SubmissionViewSet
 
 app_name = 'contests'
@@ -37,6 +38,7 @@ contest_router.register(r'exam-question-groups', ContestExamQuestionGroupViewSet
 contest_router.register(r'integrity-runs', IntegrityRunViewSet, basename='contest-integrity-runs')
 
 urlpatterns = [
+    path("<uuid:contest_pk>/translations/", QuestionTranslationsView.as_view(), name="question-translations"),
     path('<uuid:contest_pk>/exam/feedback/', ExamFeedbackView.as_view(), name='exam-feedback'),
     path('<uuid:contest_pk>/exam/runtime-state/', ExamRuntimeStateView.as_view(), name='exam-runtime-state'),
     path('', include(router.urls)),

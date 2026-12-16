@@ -3977,5 +3977,49 @@
     "timeLimit": "Time limit: {{minutes}} min",
     "autoSubmit": "Auto-submit at",
     "remaining": "Time left to answer {{time}}"
+  },
+  "translations": {
+    "translate": "Translate exam",
+    "sourceLanguage": "Source language",
+    "perQuestion": "Detect per question",
+    "targets": "Translate into",
+    "start_one": "Translate {{count}} question",
+    "start_other": "Translate {{count}} questions",
+    "upToDate": "Every question is up to date",
+    "tab": "Translation",
+    "empty": "This question has no translation yet",
+    "translateQuestion": "Translate this question",
+    "retranslate": "Translate this question again",
+    "original": "Original",
+    "translation": "Translation",
+    "applySuggestion": "Use suggestion",
+    "suggestion": "AI suggestion",
+    "language": "Translation language",
+    "loadFailed": "Translations could not be loaded",
+    "saveFailed": "The translation was not saved. Try again.",
+    "conflict": "The translation just changed and has been reloaded",
+    "done": "Translation finished",
+    "failed_one": "{{count}} question could not be translated",
+    "failed_other": "{{count}} questions could not be translated",
+    "showOriginal": "Show original",
+    "showTranslation": "Show translation",
+    "status": {
+      "running": "Translating",
+      "review": "Suggestion to review",
+      "stale": "Translation incomplete",
+      "failed": "Translation failed"
+    },
+    "field": {
+      "title": "Title",
+      "description": "Description",
+      "input_description": "Input",
+      "output_description": "Output",
+      "hint": "Hint",
+      "prompt": "Question",
+      "group_title": "Group title",
+      "group_stem": "Group passage",
+      "option": "Option {{letter}}"
+    },
+    "fieldStale": "The original changed. Update this translation."
   }
 }

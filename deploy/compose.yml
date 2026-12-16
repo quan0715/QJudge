@@ -179,6 +179,8 @@ services:
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - judge_tmp:/judge_tmp
+      # Question translation tasks sign their AI service token here.
+      - ./secrets:/run-secrets:ro
     environment: *django_environment
     depends_on:
       redis:
