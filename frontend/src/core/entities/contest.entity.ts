@@ -73,6 +73,8 @@ export interface ContestParticipant {
   score: number;
   joinedAt: string;
   checkOutState?: "missing" | "pending" | "confirmed" | "not_required";
+  hasPatrolRecord?: boolean;
+  patrolEventId?: string | null;
   checkInState?: "missing" | "pending" | "confirmed" | "not_required";
   // Primary state field
   examStatus: ExamStatusType;
@@ -208,6 +210,7 @@ export interface Contest {
   seatingEnabled?: boolean;
   attendanceCheckEnabled?: boolean;
   attendanceProctorOnly?: boolean;
+  attendancePatrol?: boolean;
   attendancePhotoPolicy?: AttendancePhotoPolicy;
   organizer?: string;
 
@@ -476,6 +479,7 @@ export interface ContestUpdateRequest {
   seatingEnabled?: boolean;
   attendanceCheckEnabled?: boolean;
   attendanceProctorOnly?: boolean;
+  attendancePatrol?: boolean;
   attendancePhotoPolicy?: AttendancePhotoPolicy;
   cheatDetectionEnabled?: boolean;
   webcamRequired?: boolean;

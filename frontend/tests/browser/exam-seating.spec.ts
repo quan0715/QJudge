@@ -104,7 +104,7 @@ test("teachers insert an aisle, exchange seats and locate a flagged candidate", 
   const locked = seat("2-2 · 考生8 · 已鎖定 · 警示");
   await expect(locked).toHaveCSS("opacity", "1");
   const lockColor = await locked.getByRole("img", { name: "已鎖定" }).locator("svg").evaluate(icon => getComputedStyle(icon).fill);
-  await expect(locked.locator("svg rect")).toHaveCSS("stroke", lockColor);
+  await expect(locked.locator("[data-seat-tile]")).toHaveCSS("border-top-color", lockColor);
   await expect(seat("1-1 · 考生2 · 作答中")).toHaveAttribute("data-muted", "true");
   await page.getByRole("button", { name: /^警示/ }).click();
   await page.getByRole("searchbox").fill("id107");
@@ -139,10 +139,10 @@ test("drawing previews a rectangle, supports cancellation and saves one undoable
   };
   await button("橡皮擦").click();
   await point("3-2 · 座位");
-  await expect(button("3-2 · 座位").locator("svg")).toHaveCount(0);
+  await expect(button("3-2 · 座位").locator("[data-seat-tile]")).toHaveCount(0);
   await expect(button("儲存座位表")).toBeDisabled();
   await point("2-1 · 座位");
-  await expect(button("3-2 · 座位").locator("svg")).toHaveCount(1);
+  await expect(button("3-2 · 座位").locator("[data-seat-tile]")).toHaveCount(1);
   await draw("3-2 · 座位", "2-1 · 座位");
   await expect(page.getByText("2 × 2 · 3 人將回到待排座名單")).toBeVisible();
   await expect(button("儲存座位表")).toBeDisabled();
@@ -205,7 +205,7 @@ test("every view preserves classroom geometry and only active proctor seats anim
       return [x, y, width, height];
     };
     return [...room.querySelectorAll('[id^="room-cell-"], [data-axis]')].map(element => {
-      const desk = element.querySelector("svg rect");
+      const desk = element.querySelector("[data-seat-tile]");
       return [element.id || element.textContent, rect(element), desk && rect(desk)];
     });
   });
@@ -220,8 +220,8 @@ test("every view preserves classroom geometry and only active proctor seats anim
       return units;
     };
     return cells.map(cell => {
-      const screen = cell.querySelector("svg rect");
-      return [cell.getAttribute("data-type"), relative(cell), screen && relative(screen)];
+      const desk = cell.querySelector("[data-seat-tile]");
+      return [cell.getAttribute("data-type"), relative(cell), desk && relative(desk)];
     });
   }, columnOffset);
   for (const width of [1280, 390]) {
@@ -271,14 +271,16 @@ test("every view preserves classroom geometry and only active proctor seats anim
     const active = chart.locator("#room-cell-1-1");
     const submitted = chart.locator("#room-cell-3-3");
     const flagged = chart.locator("#room-cell-1-4");
-    const stroke = (node: Element) => getComputedStyle(node.querySelector("svg rect")!).stroke;
+    const border = (node: Element) => getComputedStyle(node.querySelector("[data-seat-tile]")!).borderTopColor;
     const iconColor = (node: Element) => getComputedStyle(node.querySelector("svg")!).fill;
-    expect(await active.evaluate(stroke)).toBe(await submitted.evaluate(stroke));
+    expect(await active.evaluate(border)).toBe(await submitted.evaluate(border));
     expect(await active.getByRole("img").evaluate(iconColor)).not.toBe(await submitted.getByRole("img").evaluate(iconColor));
-    expect(await flagged.evaluate(stroke)).toBe(await flagged.getByRole("img", { name: "警示" }).evaluate(iconColor));
+    expect(await flagged.evaluate(border)).toBe(await flagged.getByRole("img", { name: "警示" }).evaluate(iconColor));
     const animations = (node: Element) => node.getAnimations({ subtree: true }).length;
     await expect.poll(() => active.evaluate(animations)).toBe(1);
-    expect(await active.locator(":scope > svg").evaluate(animations)).toBe(0);
+    await expect(active.locator(":scope > svg")).toHaveCount(0);
+    await expect(active.getByText("1-1", { exact: true })).toBeVisible();
+    expect(await active.locator("strong").evaluate(animations)).toBe(0);
     expect(await submitted.evaluate(animations)).toBe(0);
     await expect(page.getByRole("combobox", { name: "作答中動畫" })).toHaveCount(0);
     const opacity = await active.evaluate(node => {

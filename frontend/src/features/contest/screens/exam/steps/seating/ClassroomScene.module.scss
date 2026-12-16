@@ -7,16 +7,11 @@
   &:enabled:hover { outline: 1px solid var(--qj-focus); outline-offset: -1px; }
 }
 
-.progress, .alert {
-  --size: clamp(11px, var(--cell-size) * .17, 19px);
+.progress {
   display: grid;
-  position: absolute;
+  position: relative;
   place-items: center;
-  pointer-events: none;
-  [data-status-tone] svg { width: var(--size); height: var(--size); }
 }
-.progress { right: 6%; bottom: 5%; }
-.alert { right: 4%; top: 4%; background: var(--qj-warning-soft); }
 
 @media (prefers-reduced-motion: no-preference) {
   .cell:not([data-muted]) .progress[data-active]::before {

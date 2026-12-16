@@ -30,7 +30,7 @@ export function OverviewReceipt({ contest }: { contest: ContestDetail }) {
     value
       ? { monthDay: new Date(value).toLocaleDateString(i18n.language, MONTH_DAY), weekday: new Date(value).toLocaleDateString(i18n.language, WEEKDAY) }
       : null;
-  const attendance = contest.attendanceCheckEnabled ? contest.attendanceStatus : undefined;
+  const attendance = contest.attendanceCheckEnabled && !contest.attendancePatrol ? contest.attendanceStatus : undefined;
   const steps: { key: string; label: string; value: string | null; day?: ReturnType<typeof day> }[] = [
     ...(attendance
       ? [{

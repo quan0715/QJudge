@@ -35,6 +35,8 @@ type AttendanceEventPayload =
       purpose: AttendancePurpose;
       user_id: string | number;
       reason: string;
+      patrol_note?: string;
+      patrol_photo?: Blob;
     };
 
 interface AttendanceEventResponse {
@@ -78,11 +80,37 @@ export const createAttendanceEvent = async (
       manual_code: manualCode,
     };
   }
+  const endpoint = `/api/v1/contests/${contestId}/attendance/events/`;
+  if (payload.mode === "teacher_assisted" && payload.patrol_photo) {
+    const body = new FormData();
+    for (const [key, value] of Object.entries(payload)) {
+      if (value instanceof Blob) body.append(key, value, "patrol.jpg");
+      else if (value != null) body.append(key, String(value));
+    }
+    return requestJson<AttendanceEventResponse>(
+      httpClient.request(endpoint, { method: "POST", body }),
+      "Failed to create attendance event",
+    );
+  }
   return requestJson<AttendanceEventResponse>(
-    httpClient.post(`/api/v1/contests/${contestId}/attendance/events/`, requestPayload),
+    httpClient.post(endpoint, requestPayload),
     "Failed to create attendance event",
   );
 };
+
+export function getPatrolRecord(contestId: string, userId: string, eventId: string) {
+  const params = new URLSearchParams({ user_id: userId, event_id: eventId });
+  return requestJson<{ note: string; photo: string | null }>(
+    httpClient.get(`/api/v1/contests/${contestId}/attendance/patrol-record/?${params}`, { cache: "no-store" }),
+  );
+}
+
+export function revokePatrol(contestId: string, userId: string, eventId: string) {
+  return requestJson<{ revoked: boolean }>(httpClient.post(
+    `/api/v1/contests/${contestId}/attendance/revoke-patrol/`,
+    { user_id: userId, event_id: eventId },
+  ));
+}
 
 interface ParticipantExamRecordResetResponse {
   deleted_answers: number;

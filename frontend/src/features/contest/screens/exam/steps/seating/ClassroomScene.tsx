@@ -1,7 +1,7 @@
 import { seatTracks } from "@/features/contest/domain/seatTracks";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
-import { DeskName, DeskSymbol } from "../../../../components/SeatMap";
+import { SeatTile } from "../../../../components/SeatMap";
 import { StatusIndicator } from "@/shared/ui/kit";
 import type { ContestParticipant } from "@/core/entities/contest.entity";
 import type { SeatGrid } from "@/core/entities/seatPlan.entity";
@@ -62,13 +62,14 @@ export default function ClassroomScene({ grid, roster, editing, fit, reverse, ma
         data-selected={editing && typeof seat === "string" && r === selected[0] && c === selected[1] || undefined}
         aria-pressed={editing ? r === selected[0] && c === selected[1] : undefined}
         disabled={busy || typeof seat !== "string" || (!editing && !person)} onClick={() => onPick(r, c)}>
-        {(typeof seat === "string" || seat === false) && <DeskSymbol blocked={seat === false} />}
-        {!!seat && <DeskName name={name} />}
-        {state && <span className={styles.progress} data-active={state === "in_progress" || undefined}
-          style={state === "in_progress" ? { "--phase": `-${((r * 17 + c * 31) % 47) / 10}s` } as CSSProperties : undefined}>
-          <StatusIndicator {...roomTones[state]} iconOnly>{t(`seating.states.${state}`)}</StatusIndicator>
-        </span>}
-        {alert && <span className={styles.alert}><StatusIndicator tone="warning" iconOnly>{t("seating.alert")}</StatusIndicator></span>}
+        {seat === false && <SeatTile blocked />}
+        {typeof seat === "string" && <SeatTile position={id} name={seat ? name : undefined}>
+          {state && <span className={styles.progress} data-active={state === "in_progress" || undefined}
+            style={state === "in_progress" ? { "--phase": `-${((r * 17 + c * 31) % 47) / 10}s` } as CSSProperties : undefined}>
+            <StatusIndicator {...roomTones[state]} iconOnly>{t(`seating.states.${state}`)}</StatusIndicator>
+          </span>}
+          {alert && <StatusIndicator tone="warning" iconOnly>{t("seating.alert")}</StatusIndicator>}
+        </SeatTile>}
       </button>;
     }))}
   </>;

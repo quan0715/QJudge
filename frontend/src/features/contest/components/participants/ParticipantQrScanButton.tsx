@@ -12,12 +12,13 @@ import styles from "./ParticipantQrScanButton.module.scss";
 interface ParticipantQrScanButtonProps {
   contestId: string;
   participants: ContestParticipant[];
+  patrol?: boolean;
   onSelect: (userId: string) => void;
   /** Draws the button that opens the scanner, for bars with their own button style; it gets the label and the opener. */
   renderTrigger: (label: string, open: () => void) => ReactNode;
 }
 
-export default function ParticipantQrScanButton({ contestId, participants, onSelect, renderTrigger }: ParticipantQrScanButtonProps) {
+export default function ParticipantQrScanButton({ contestId, participants, onSelect, renderTrigger, patrol }: ParticipantQrScanButtonProps) {
   const { t } = useTranslation("contest");
   const [open, setOpen] = useState(false);
   const [selected, select] = useState<string | null>(null);
@@ -83,7 +84,7 @@ export default function ParticipantQrScanButton({ contestId, participants, onSel
             {student && <>
               <strong>{student.displayName || student.username}</strong>
               <span>{[student.displayName && student.displayName !== student.username && student.username, student.email].filter(Boolean).join(" · ")}</span>
-              <ConfirmAttendance key={student.userId} contestId={contestId} student={student} onDone={() => select(null)} />
+              <ConfirmAttendance patrol={patrol} key={student.userId} contestId={contestId} student={student} onDone={() => select(null)} />
               <Button kind="secondary" onClick={() => select(null)}>{t("rollCall.next")}</Button>
               <Button kind="ghost" onClick={() => { close(); onSelect(student.userId); }}>{t("rollCall.details")}</Button>
             </>}

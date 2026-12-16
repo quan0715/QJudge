@@ -30,9 +30,3 @@
   margin: var(--qj-space-2) 0;
 }
 .stale { color: var(--qj-warning); }
-.position {
-  position: absolute;
-  bottom: 3%;
-  font: 400 clamp(11px, var(--cell-size) * .135, 21px)/1 var(--qj-font-numeral);
-  color: var(--qj-text-secondary);
-}
