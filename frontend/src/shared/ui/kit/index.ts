@@ -35,6 +35,7 @@ export { SplitView } from "./SplitView";
 export { PageHeader } from "./KitPageHeader";
 export { PanelBar, PanelBarMeta, PanelBarTitle } from "./PanelBar";
 export { SectionHeader } from "./SectionHeader";
+export { SettingGroup, SettingRow, SegmentedChoice, CopyButton } from "@popcornt/ui";
 export { Switch } from "./Switch";
 export { ChoiceListIcon, CodeBracketsIcon } from "./FormatIcons";
 export { SkeletonBlock, SkeletonLine, SkeletonParagraph } from "./Skeleton";

@@ -5,6 +5,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import AttendanceProjectionScreen from "./AttendanceProjectionScreen";
 
 const fixture = vi.hoisted(() => ({
+  theme: "white",
   contest: { startTime: "2099-01-02T00:00:00Z", endTime: "2099-01-02T02:00:00Z", name: "實體期末考", rules: "請出示學生證", seatingEnabled: true, attendanceCheckEnabled: true },
   seatProjection: vi.fn(async () => ({
     grid: [["林同學", null, "許同學"], ["", null, ""]],
@@ -12,8 +13,11 @@ const fixture = vi.hoisted(() => ({
   })),
 }));
 
+vi.mock("@/shared/contexts/ContentLanguageContext", () => ({
+  useContentLanguage: () => ({ contentLanguage: "zh-TW", setContentLanguage: vi.fn() }),
+}));
 vi.mock("@/shared/ui/theme/ThemeContext", () => ({
-  useTheme: () => ({ theme: "white" }),
+  useTheme: () => ({ theme: fixture.theme }),
 }));
 vi.mock("@/features/contest/contexts/ContestContext", () => ({
   useContest: () => ({ contest: fixture.contest }),
@@ -27,6 +31,7 @@ vi.mock("@/infrastructure/api/repositories/attendance.repository", () => ({
 
 afterEach(() => {
   vi.useRealTimers();
+  fixture.theme = "white";
   fixture.contest.startTime = "2099-01-02T00:00:00Z";
   fixture.contest.seatingEnabled = true;
   fixture.contest.attendanceCheckEnabled = true;
@@ -41,6 +46,18 @@ function openProjection(query = "") {
     </MemoryRouter>
   </QueryClientProvider>);
 }
+
+it.each([["white", "light"], ["g100", "dark"]])("scopes the Edu theme to the projection in %s", (theme, mode) => {
+  fixture.theme = theme;
+  openProjection();
+  const page = screen.getByRole("main");
+  expect(page).toHaveAttribute("data-pt-root");
+  expect(page).toHaveAttribute("data-product", "edu");
+  expect(page).toHaveAttribute("data-theme", mode);
+  fireEvent.click(screen.getByRole("button", { name: "projection.stop" }));
+  expect(screen.getByRole("main")).toHaveAttribute("data-theme", mode);
+  expect(screen.queryByRole("button", { name: "projection.search" })).toBeNull();
+});
 
 it("keeps the title and timer visible without projecting rules when toggling QR", async () => {
   openProjection();
@@ -66,7 +83,8 @@ it("keeps codes separate from the seating chart and stops without opening manage
   expect(await screen.findByText("林同學")).toBeVisible();
   expect(screen.getByText("1-3")).toBeVisible();
   expect(screen.queryByText("1-2")).not.toBeInTheDocument();
-  expect(screen.getByRole("heading", { name: "實體期末考" })).toBeVisible();
+  expect(screen.queryByRole("heading", { name: "實體期末考" })).toBeNull();
+  expect(screen.queryByText("距離開始")).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "QR Code" }));
   expect(await screen.findByText("789123")).toBeVisible();
   expect(screen.getByRole("heading", { name: "簽到／簽退" })).toBeVisible();
@@ -119,26 +137,27 @@ it("opens directly to the clock during the exam, even with an old chart link", a
   expect(fixture.seatProjection).not.toHaveBeenCalled();
   fireEvent.click(seats);
   expect(await screen.findByText("林同學")).toBeVisible();
-  expect(screen.getByText("距離截止")).toBeVisible();
+  expect(screen.queryByText("距離截止")).toBeNull();
   fireEvent.click(seats);
+  expect(screen.getByText("距離截止")).toBeVisible();
   expect(screen.queryByText("林同學")).toBeNull();
   expect(screen.getByRole("img", { name: "QJudge @Edu" })).toBeVisible();
 });
 
 it("restores the paused seating page after switching to the clock and back", async () => {
   fixture.contest.attendanceCheckEnabled = false;
-  const plan = { version: 1, grid: Array.from({ length: 6 }, (_, i) => [String(i + 1) + "號"]) };
+  const plan = { version: 1, grid: Array.from({ length: 8 }, (_, i) => [String(i + 1) + "號"]) };
   fixture.seatProjection.mockResolvedValueOnce(plan).mockResolvedValueOnce(plan);
   openProjection();
   fireEvent.click(screen.getByRole("button", { name: "seating.projection" }));
   expect(await screen.findByText("1號")).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "projection.pause" }));
   fireEvent.click(screen.getByRole("button", { name: "projection.next" }));
-  expect(screen.getByText("4號")).toBeVisible();
+  expect(screen.getByText("5號")).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "seating.projection" }));
-  expect(screen.queryByText("4號")).toBeNull();
+  expect(screen.queryByText("5號")).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "seating.projection" }));
-  expect(await screen.findByText("4號")).toBeVisible();
+  expect(await screen.findByText("5號")).toBeVisible();
   expect(screen.getByRole("button", { name: "projection.play" })).toBeVisible();
 });
 

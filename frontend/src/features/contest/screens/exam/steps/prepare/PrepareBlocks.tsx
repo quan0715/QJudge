@@ -1,7 +1,7 @@
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CheckmarkFilled, MisuseOutline } from "@carbon/icons-react";
-import { Button, InlineText } from "@/shared/ui/kit";
+import { Button, InlineText, SegmentedChoice } from "@/shared/ui/kit";
 import { MarkdownInput } from "@/shared/ui/markdown";
 import { formatScoreCompact } from "@/shared/utils/scoreFormat";
 import type { IssueKind, PaperTile } from "./prepareModel";
@@ -141,18 +141,18 @@ function Segments<T>({ label, describedBy, options, current, onPick }: {
   describedBy?: string;
   /** A hint, such as the format a choice gives, reads muted after its name. */
   options: { value: T; label: string; hint?: string }[];
-  current: T;
+  current: T | undefined;
   onPick(value: T): void;
 }) {
   return (
-    <div className={styles.segments} role="radiogroup" aria-label={label} aria-describedby={describedBy}>
-      {options.map((option) => (
-        <button key={option.label} type="button" role="radio" aria-checked={current === option.value} onClick={() => onPick(option.value)}>
-          {option.label}
-          {option.hint && <span className={styles.segmentHint}>{option.hint}</span>}
-        </button>
-      ))}
-    </div>
+    <SegmentedChoice<T | undefined>
+      label={label}
+      describedBy={describedBy}
+      options={options}
+      value={current}
+      variant="underline"
+      onChange={value => { if (value !== undefined) onPick(value); }}
+    />
   );
 }
 
@@ -180,69 +180,91 @@ export function NumberingChoice({ label, draft, settings }: { label: string; dra
 export function VenueCells({ draft, settings }: { draft: PublishDraft; settings: PrepareSettings }) {
   const { t } = useTranslation("contest");
   const set = settings.updateField;
-  const requestStep = useRequestExamStep();
   const hint = (key: string, fallback: string) => t("examWorkspace.publish." + key, fallback);
   return (
-    <div className={styles.cells}>
+    <>
       <SettingCell label={t("examWorkspace.prepare.antiCheat", "防作弊監控")}
         description={hint("proctorHint", "作答前檢查全螢幕、多螢幕與螢幕分享，切出視窗時會記錄違規提示。")}
         toggle={{ checked: draft.cheatDetectionEnabled, onChange: (checked) => settings.toggleCheatDetection(checked) }} />
       <SettingCell label={t("settings.anticheat.requireWebcam", "要求開啟 Webcam")}
         description={hint("webcamHint", "除了螢幕分享外，同步確認並紀錄學生前鏡頭畫面。")}
         toggle={{ checked: draft.webcamRequired, disabled: !draft.cheatDetectionEnabled, onChange: (checked) => set("webcamRequired", checked, true) }} />
+      <SettingCell wide={!!draft.individualDurationMinutes} label={t("settings.allowMultipleJoins", "允許斷線重入")}
+        description={hint("rejoinHint", "開啟後，學生重整或更換裝置仍可接續原本作答進度；關閉則為單次鎖定。")}
+        toggle={{ checked: draft.allowMultipleJoins, onChange: (checked) => set("allowMultipleJoins", checked, true) }} />
+      {!draft.individualDurationMinutes && (
+        <SettingCell label={t("examWorkspace.publish.scoreboard", "考中顯示排行榜")}
+          description={hint("scoreboardHint", "作答尚未結束前就公開即時排名；正式考建議關閉以免影響考生。")}
+          toggle={{ checked: draft.scoreboardVisibleDuringContest, onChange: (checked) => set("scoreboardVisibleDuringContest", checked, true) }} />
+      )}
+    </>
+  );
+}
+
+// Older exams can still require a staff check before starting. Never change that gate on load.
+function attendanceMode(draft: PublishDraft) {
+  return draft.attendancePatrol ? "patrol" : draft.attendanceProctorOnly ? "legacy" : "self";
+}
+
+export function PhysicalRoomCells({ draft, settings }: { draft: PublishDraft; settings: PrepareSettings }) {
+  const { t } = useTranslation("contest");
+  const set = settings.updateField;
+  const requestStep = useRequestExamStep();
+  const mode = attendanceMode(draft);
+  return (
+    <>
       <SettingCell label={t("seating.requireAssigned", "要求考生按指定座位入座")} description={t("seating.description")}
         toggle={{ checked: draft.seatingEnabled, onChange: (checked) => set("seatingEnabled", checked, true) }}>
         {draft.seatingEnabled && <TextAction label={t("seating.edit", "編輯座位表")}
           disabled={settings.saveStatus === "saving" || settings.erroredFields.includes("seatingEnabled")}
           onClick={() => requestStep("publish", "seating")} />}
       </SettingCell>
-      <SettingCell label={t("patrol.setting", "到場確認")}
-        description={draft.attendanceCheckEnabled && !draft.attendancePatrol ? hint("attendanceHint", "學生須先簽到") : t("patrol.hint")}
+      <SettingCell label={t("patrol.setting", "考試簽到")}
+        description={!draft.attendanceCheckEnabled ? undefined : mode === "legacy" ? t("patrol.legacyHint", "此考試沿用舊設定，學生須等監考人員完成簽到才能作答。改選後無法切回舊設定。")
+          : mode === "patrol" ? t("patrol.hint", "學生可直接作答，監考人員巡場核對身分並代為簽到。") : t("examWorkspace.publish.attendanceHint", "學生須掃描投影畫面的 QR Code 並拍照簽到，才能開始作答。")}
         toggle={{ checked: draft.attendanceCheckEnabled, onChange: (checked) => settings.changeAttendance(checked ? "patrol" : "off") }}>
         {draft.attendanceCheckEnabled && (
-          <Segments<"self" | "staff" | "patrol"> label={t("rollCall.method")} current={draft.attendancePatrol ? "patrol" : draft.attendanceProctorOnly ? "staff" : "self"}
+          <Segments<"self" | "patrol"> label={t("rollCall.method")} current={mode === "legacy" ? undefined : mode}
             options={[
-              { value: "patrol" as const, label: t("patrol.mode", "巡場確認") },
-              { value: "self" as const, label: t("rollCall.self") },
-              { value: "staff" as const, label: t("rollCall.staff", "監考人員確認") },
+              { value: "patrol", label: t("patrol.method", "監考人員巡場") },
+              { value: "self", label: t("rollCall.self", "學生自行簽到") },
             ]}
-            onPick={(value) => settings.changeAttendance(value)} />
+            onPick={settings.changeAttendance} />
         )}
-        {draft.attendanceCheckEnabled && !draft.attendanceProctorOnly && (
-          <Segments label={t("settings.attendancePhotoPolicy.label", "簽到佐證照片")} current={draft.attendancePhotoPolicy}
-            options={[
-              { value: "room" as const, label: t("settings.attendancePhotoPolicy.room", "後鏡頭現場") },
-              { value: "room_and_selfie" as const, label: t("settings.attendancePhotoPolicy.roomAndSelfie", "前＋後鏡頭") },
-            ]}
-            onPick={(value) => set("attendancePhotoPolicy", value, true)} />
+        {draft.attendanceCheckEnabled && mode === "self" && (
+          <div className={styles.photoPolicy}>
+            <span>{t("settings.attendancePhotoPolicy.label")}</span>
+            <Segments label={t("settings.attendancePhotoPolicy.label")} current={draft.attendancePhotoPolicy}
+              options={[
+                { value: "room" as const, label: t("settings.attendancePhotoPolicy.room", "後鏡頭現場") },
+                { value: "room_and_selfie" as const, label: t("settings.attendancePhotoPolicy.roomAndSelfie", "前＋後鏡頭") },
+              ]}
+              onPick={(value) => set("attendancePhotoPolicy", value, true)} />
+          </div>
         )}
       </SettingCell>
-      <SettingCell label={t("settings.allowMultipleJoins", "允許斷線重入")}
-        description={hint("rejoinHint", "開啟後，學生重整或更換裝置仍可接續原本作答進度；關閉則為單次鎖定。")}
-        toggle={{ checked: draft.allowMultipleJoins, onChange: (checked) => set("allowMultipleJoins", checked, true) }} />
-      {!draft.individualDurationMinutes && (
-        <SettingCell wide label={t("examWorkspace.publish.scoreboard", "考中顯示排行榜")}
-          description={hint("scoreboardHint", "作答尚未結束前就公開即時排名；正式考建議關閉以免影響考生。")}
-          toggle={{ checked: draft.scoreboardVisibleDuringContest, onChange: (checked) => set("scoreboardVisibleDuringContest", checked, true) }} />
-      )}
-    </div>
+    </>
   );
 }
 
 /** The room as one line per setting: the ones on with a green check at the end, the ones off faded with a red mark. */
-export function VenueSummary({ draft }: { draft: PublishDraft }) {
+export function VenueSummary({ draft, physical = false }: { draft: PublishDraft; physical?: boolean }) {
   const { t } = useTranslation("contest");
   const path = usePath();
   const photo = draft.attendancePhotoPolicy === "room_and_selfie"
     ? t("settings.attendancePhotoPolicy.roomAndSelfie", "前＋後鏡頭") : t("settings.attendancePhotoPolicy.room", "後鏡頭現場");
-  const settings = [
+  const mode = attendanceMode(draft);
+  const method = mode === "patrol" ? t("patrol.method", "監考人員巡場") : mode === "legacy"
+    ? t("patrol.legacy", "考前由監考人員簽到") : [t("rollCall.self", "學生自行簽到"), photo].join(" · ");
+  const settings = physical ? [
+    { key: "seating", label: t("seating.requireAssigned", "要求考生按指定座位入座"), on: draft.seatingEnabled },
+    { key: "attendance", label: t("patrol.setting", "考試簽到"), on: draft.attendanceCheckEnabled, detail: method },
+  ] : [
     { key: "antiCheat", label: t("examWorkspace.prepare.antiCheat", "防作弊監控"), on: draft.cheatDetectionEnabled },
     { key: "webcam", label: t("settings.anticheat.requireWebcam", "要求開啟 Webcam"), on: draft.cheatDetectionEnabled && draft.webcamRequired },
-    { key: "seating", label: t("seating.requireAssigned", "要求考生按指定座位入座"), on: draft.seatingEnabled },
-    { key: "attendance", label: t("patrol.setting", "到場確認"), on: draft.attendanceCheckEnabled, detail: draft.attendancePatrol ? t("patrol.mode", "巡場確認") : draft.attendanceProctorOnly ? t("rollCall.staff", "監考人員確認") : photo },
     { key: "rejoin", label: t("settings.allowMultipleJoins", "允許斷線重入"), on: draft.allowMultipleJoins },
   ];
-  if (!draft.individualDurationMinutes) {
+  if (!physical && !draft.individualDurationMinutes) {
     settings.push({ key: "scoreboard", label: t("examWorkspace.publish.scoreboard", "考中顯示排行榜"), on: draft.scoreboardVisibleDuringContest });
   }
   return (

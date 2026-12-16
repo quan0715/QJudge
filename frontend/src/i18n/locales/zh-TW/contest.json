@@ -63,9 +63,12 @@
     "showRecord": "查看巡場紀錄",
     "hideRecord": "收起巡場紀錄",
     "recordFailed": "無法讀取紀錄，請重試。",
-    "setting": "到場確認",
+    "setting": "考試簽到",
+    "method": "監考人員巡場",
+    "legacy": "考前由監考人員簽到",
+    "legacyHint": "此考試沿用舊設定，學生須等監考人員完成簽到才能作答。改選後無法切回舊設定。",
     "mode": "巡場確認",
-    "hint": "學生可直接開始作答，由監考人員巡場核對。",
+    "hint": "學生可直接作答，監考人員巡場核對身分並代為簽到。",
     "home": "返回巡場首頁",
     "exit": "監考總覽",
     "seats": "座位表",
@@ -125,6 +128,11 @@
     "waitOut": "等待監考人員確認簽退"
   },
   "projection": {
+    "search": "搜尋學生",
+    "searchHint": "輸入姓名或座號",
+    "noMatch": "找不到符合的座位",
+    "clearHighlight": "取消標示",
+    "closeSearch": "關閉搜尋",
     "exam": "考試倒數",
     "toCheckIn": "切換為簽到",
     "toCheckOut": "切換為簽退",
@@ -135,6 +143,14 @@
     "next": "下一段",
     "pause": "暫停輪播",
     "play": "繼續輪播",
+    "rows": "第 {{from}}–{{to}} 排",
+    "columns": "第 {{from}}–{{to}} 欄",
+    "frontZone": "前段",
+    "middleZone": "中段",
+    "rearZone": "後段",
+    "leftZone": "左區",
+    "centerZone": "中區",
+    "rightZone": "右區",
     "range": "第 {{first}}–{{last}} 排 · 第 {{left}}–{{right}} 欄",
     "empty": "尚未配置可用座位",
     "stale": "座位圖更新失敗，顯示上次配置。",
@@ -436,7 +452,7 @@
         "days": "{{days}} 天",
         "daysHours": "{{days}} 天 {{hours}} 小時"
       },
-      "attendanceHint": "學生須完成簽到才能開始作答。",
+      "attendanceHint": "學生須掃描投影畫面的 QR Code 並拍照簽到，才能開始作答。",
       "proctorHint": "作答前檢查全螢幕、多螢幕與螢幕分享，切出視窗時會記錄違規提示。",
       "webcamHint": "除了螢幕分享外，同步確認並紀錄學生前鏡頭畫面。",
       "rulesAdd": "新增考試規則",
@@ -769,7 +785,8 @@
       },
       "part": {
         "intro": "名稱與說明",
-        "venue": "考場"
+        "venue": "作答設定",
+        "physical": "實體考場設定"
       },
       "retract": "撤回發布",
       "publishConfirm": {
