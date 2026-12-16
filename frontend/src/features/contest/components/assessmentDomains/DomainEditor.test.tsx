@@ -78,12 +78,14 @@ it.each([2, 5])("keeps the comparison legend mounted and exposes it only for a s
 });
 
 it("selects a domain from the radar by pointer or keyboard", () => {
-  const rows = ["A", "B", "C"].map(name => ({ name, rate: 0.5, average: null, count: 1 }));
+  const longName = "條件判斷與格式驗證";
+  const rows = ["A", longName, "C"].map(name => ({ name, rate: 0.5, average: null, count: 1 }));
   const select = vi.fn();
   render(<DomainChart rows={rows} selected="A" onSelect={select} />);
   expect(screen.getByRole("button", { name: "A 50%" })).toHaveAttribute("aria-pressed", "true");
-  fireEvent.click(screen.getByRole("button", { name: "B 50%" }));
-  expect(select).toHaveBeenLastCalledWith("B");
+  const label = screen.getByText(longName);
+  fireEvent.click(label);
+  expect(select).toHaveBeenLastCalledWith(longName);
   fireEvent.keyDown(screen.getByRole("button", { name: "C 50%" }), { key: "Enter" });
   expect(select).toHaveBeenLastCalledWith("C");
 });
