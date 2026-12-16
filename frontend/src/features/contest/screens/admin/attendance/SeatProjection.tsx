@@ -1,21 +1,24 @@
-import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/shared/ui/kit";
 import { useTranslation } from "react-i18next";
 import { getSeatProjection } from "@/infrastructure/api/repositories";
 import type { SeatPlan } from "@/core/entities/seatPlan.entity";
-import { seatSlides } from "../../../domain/seatSlides";
+import { seatSlides, seatTransition, type SeatSlide } from "../../../domain/seatSlides";
 import SeatMap, { SeatTile } from "../../../components/SeatMap";
+import { SeatSpotlight, type ProjectedSeat } from "./SeatSpotlight";
 import styles from "./SeatProjection.module.scss";
 
-type Playback = {
-  slide: { index: number; direction: number };
+type SearchProps = { searching: boolean; closeSearch: () => void };
+
+type Playback = SearchProps & {
+  slide: number;
   setSlide: (slide: Playback["slide"]) => void;
   paused: boolean;
   pause: (paused: boolean) => void;
 };
 
-function Carousel({ plan, paused, pause, slide, setSlide }: Playback & { plan: SeatPlan }) {
+function Carousel({ plan, paused, pause, slide, setSlide, searching, closeSearch }: Playback & { plan: SeatPlan }) {
   const { t } = useTranslation("contest");
   const stage = useRef<HTMLDivElement>(null);
   const [size, resize] = useState({ width: 1024, height: 600 });
@@ -33,53 +36,122 @@ function Carousel({ plan, paused, pause, slide, setSlide }: Playback & { plan: S
   }, []);
   const pages = useMemo(() => seatSlides(plan.grid, size.width, size.height), [plan.grid, size]);
   const count = pages.length;
-  const index = slide.index % (count || 1);
-  const page = pages[index];
+  const seats = useMemo(() => pages.flatMap((page, i) => page.cells.flatMap((row, r) =>
+    row.flatMap((name, c) => typeof name === "string" && name.trim() ? [{
+      name, page: i, position: `${page.row.start + r + 1}-${page.column.start + c + 1}`,
+    }] : []))), [pages]);
+  const [selected, select] = useState<ProjectedSeat>();
+  // Re-resolve the page on resize and never highlight a replacement occupant.
+  const focused = selected && seats.find(s => s.position === selected.position && s.name === selected.name);
+  const index = focused?.page ?? slide % (count || 1);
   useEffect(() => {
-    if (paused || count < 2) return;
-    const timer = window.setTimeout(() => {
-      setSlide({ index: (index + 1) % count, direction: 1 });
-    }, 10000);
+    if (!selected || searching) return;
+    const clear = () => select(undefined);
+    const escape = (e: KeyboardEvent) => { if (e.key === "Escape") clear(); };
+    window.addEventListener("keydown", escape);
+    const timer = window.setTimeout(clear, 12000);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("keydown", escape);
+    };
+  }, [searching, selected]);
+  const page = pages[index];
+  const [leaving, setLeaving] = useState<number>();
+  const previous = leaving !== undefined && leaving !== index ? pages[leaving] : undefined;
+  const motion = page && previous ? seatTransition(previous, page) : undefined;
+  const move = useCallback((step: number) => {
+    select(undefined);
+    setLeaving(window.matchMedia?.("(prefers-reduced-motion: no-preference)").matches ? index : undefined);
+    setSlide((index + count + step) % count);
+  }, [count, index, setSlide]);
+  useEffect(() => {
+    if (paused || searching || focused || count < 2) return;
+    const timer = window.setTimeout(() => move(1), 10000);
     return () => window.clearTimeout(timer);
-  }, [index, paused, count, setSlide]);
-  const move = (direction: number) => setSlide({ index: (index + count + direction) % count, direction });
+  }, [paused, count, move, searching, focused]);
+  const rows = plan.grid.length;
+  const columns = plan.grid[0]?.length ?? 0;
+  const zone = (page: SeatSlide) => [
+    page.row.end - page.row.start < rows && t(!page.row.start ? "projection.frontZone"
+      : page.row.end === rows ? "projection.rearZone" : "projection.middleZone"),
+    page.column.end - page.column.start < columns && t(!page.column.start ? "projection.leftZone"
+      : page.column.end === columns ? "projection.rightZone" : "projection.centerZone"),
+  ].filter(Boolean).join(" · ");
+  const range = (page: SeatSlide) => t("projection.range", {
+    first: page.row.start + 1, last: page.row.end, left: page.column.start + 1, right: page.column.end,
+  });
+  const renderPage = (part: SeatSlide, exiting: boolean) => (
+    <div className={styles.slide} inert={exiting} data-exiting={exiting || undefined}>
+      <SeatMap grid={part.cells} tracks={part.tracks} doors={plan.doors} projection roomSize={{ rows, columns, ruler: part.ruler }}
+        offset={{ row: part.row.start, column: part.column.start }}>
+        {part.cells.map((row, r) => row.map((seat, c) => {
+          const position = `${part.row.start + r + 1}-${part.column.start + c + 1}`;
+          const type = part.tracks.typeAt(r, c);
+          return <div key={position} id={exiting ? undefined : `room-cell-${position}`} data-type={type}
+            data-highlight={(!searching && focused?.position === position) || undefined}
+            aria-hidden={type === "floor" || type === "aisle" || undefined}
+            role={seat === false ? "img" : undefined} aria-label={seat === false ? t("seating.blocked") : undefined}>
+            {seat === false && <SeatTile blocked />}
+            {typeof seat === "string" && <SeatTile position={position} name={seat} />}
+          </div>;
+        }))}
+      </SeatMap>
+    </div>
+  );
   const toggle = paused ? t("projection.play") : t("projection.pause");
   return <section className={styles.projection} aria-label={t("seating.projection")}>
+    {searching && <SeatSpotlight seats={seats} close={closeSearch} choose={seat => {
+      select(seat);
+      setLeaving(undefined);
+      setSlide(seat.page);
+    }} />}
     <div className={styles.stage} ref={stage}>
-      {page ? <div key={index} className={styles.slide} data-direction={slide.direction}>
-        <SeatMap grid={page.cells} tracks={page.tracks} doors={plan.doors} projection
-          offset={{ row: page.row.start, column: page.column.start }}>
-          {page.cells.map((row, r) => row.map((seat, c) => {
-            const position = `${page.row.start + r + 1}-${page.column.start + c + 1}`;
-            const type = page.tracks.typeAt(r, c);
-            return <div key={position} id={`room-cell-${position}`} data-type={type}
-              aria-hidden={type === "floor" || type === "aisle" || undefined}
-              role={seat === false ? "img" : undefined} aria-label={seat === false ? t("seating.blocked") : undefined}>
-              {seat === false && <SeatTile blocked />}
-              {typeof seat === "string" && <SeatTile position={position} name={seat} />}
-            </div>;
-          }))}
-        </SeatMap>
+      {page ? <div key={index} className={styles.track} data-motion={motion}
+        onAnimationEnd={event => {
+          if (event.target === event.currentTarget || motion === "fade") setLeaving(undefined);
+        }}>
+        {previous && renderPage(previous, true)}
+        {renderPage(page, false)}
       </div> : <p className={styles.message}>{t("projection.empty")}</p>}
     </div>
-    {count > 1 && <div className={styles.controls}>
-      <strong>{t("projection.range", { first: page.row.start + 1, last: page.row.end,
-        left: page.column.start + 1, right: page.column.end })}</strong>
-      <Button kind="ghost" size="sm" onClick={() => move(-1)}>{t("projection.prev")}</Button>
-      <span>{index + 1} / {count}</span>
-      <Button kind="ghost" size="sm" onClick={() => move(1)}>{t("projection.next")}</Button>
-      <Button kind="ghost" size="sm" onClick={() => pause(!paused)}>
-        {toggle}
-      </Button>
+    {(focused || count > 1) && <div className={styles.controls}>
+      {count > 1 && <div className={styles.locator} role="group" aria-label={t("seating.projection")}>
+        {pages.map((part, i) => (
+          <button type="button" key={i} aria-current={i === index ? "location" : undefined}
+            aria-label={`${zone(part)} · ${range(part)}`}
+            onClick={() => { if (i !== index) move(i - index); }}
+            style={{
+              top: `${100 * part.row.start / rows}%`, left: `${100 * part.column.start / columns}%`,
+              height: `${100 * part.cells.length / rows}%`, width: `${100 * part.cells[0].length / columns}%`,
+            }}>
+            <svg aria-hidden="true" viewBox={`0 0 ${part.cells[0].length} ${part.cells.length}`} preserveAspectRatio="none">
+              <path fill="currentColor" d={part.cells.map((line, r) => line.map((seat, c) =>
+                typeof seat === "string" ? `M${c + .16} ${r + .16}h.68v.68h-.68Z` : "").join("")).join("")} />
+            </svg>
+          </button>
+        ))}
+      </div>}
+      {focused ? <>
+        <strong role="status">{focused.name} · {focused.position} {zone(page)}</strong>
+        <Button kind="ghost" size="sm" onClick={() => select(undefined)}>{t("projection.clearHighlight")}</Button>
+      </> : <>
+        <strong><span className={styles.zone}>{zone(page)}</span>{range(page)}</strong>
+        <Button kind="ghost" size="sm" onClick={() => move(-1)}>{t("projection.prev")}</Button>
+        <span>{index + 1} / {count}</span>
+        <Button kind="ghost" size="sm" onClick={() => move(1)}>{t("projection.next")}</Button>
+        <Button kind="ghost" size="sm" onClick={() => pause(!paused)}>
+          {toggle}
+        </Button>
+      </>}
     </div>}
   </section>;
 }
 
-function SeatProjection({ contestId, active }: { contestId: string; active: boolean }) {
+function SeatProjection({ contestId, active, ...search }: SearchProps & { contestId: string; active: boolean }) {
   // Preserve playback only. Remove names from the DOM and stop polling while the chart is hidden.
   const [paused, pause] = useState(false);
-  const [slide, setSlide] = useState({ index: 0, direction: 0 });
-  return active ? <Room contestId={contestId} paused={paused} pause={pause} slide={slide} setSlide={setSlide} /> : null;
+  const [slide, setSlide] = useState(0);
+  return active ? <Room {...search} contestId={contestId} paused={paused} pause={pause} slide={slide} setSlide={setSlide} /> : null;
 }
 
 function Room({ contestId, ...playback }: Playback & { contestId: string }) {

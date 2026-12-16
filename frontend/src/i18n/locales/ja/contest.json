@@ -64,8 +64,11 @@
     "hideRecord": "巡回記録を閉じる",
     "recordFailed": "記録を読み込めません。再試行してください。",
     "setting": "出席確認",
+    "method": "試験監督者が巡回",
+    "legacy": "開始前に試験監督者が出席確認",
+    "legacyHint": "従来の設定により、試験監督者が出席登録を行うまで解答できません。変更後はこの設定に戻せません。",
     "mode": "巡回確認",
-    "hint": "学生はすぐに解答を開始し、監督者が巡回して確認します。",
+    "hint": "学生はすぐに解答できます。試験監督者が試験中に一人ずつ本人確認と出席登録を行います。",
     "home": "巡回に戻る",
     "exit": "監督画面",
     "seats": "座席表",
@@ -125,6 +128,11 @@
     "waitOut": "監督者の退室確認待ち"
   },
   "projection": {
+    "search": "受験者を検索",
+    "searchHint": "氏名または座席番号を入力",
+    "noMatch": "該当する座席がありません",
+    "clearHighlight": "強調表示を解除",
+    "closeSearch": "検索を閉じる",
     "exam": "試験タイマー",
     "toCheckIn": "入室に切り替え",
     "toCheckOut": "退室に切り替え",
@@ -135,6 +143,14 @@
     "next": "次の区画",
     "pause": "一時停止",
     "play": "再開",
+    "rows": "{{from}}–{{to}} 行",
+    "columns": "{{from}}–{{to}} 列",
+    "frontZone": "前方",
+    "middleZone": "中ほど",
+    "rearZone": "後方",
+    "leftZone": "左側",
+    "centerZone": "中央",
+    "rightZone": "右側",
     "range": "{{first}}–{{last}} 行 · {{left}}–{{right}} 列",
     "empty": "使用可能な座席がありません",
     "stale": "更新できないため前回の座席表を表示しています。",
@@ -479,7 +495,7 @@
         "days": "{{days}} 日",
         "daysHours": "{{days}} 日 {{hours}} 時間"
       },
-      "attendanceHint": "解答開始前に入室確認が必要です。",
+      "attendanceHint": "学生は投影されたQRコードを読み取り、写真を撮って出席登録を済ませてから解答します。",
       "proctorHint": "全画面・マルチモニター・画面共有を確認し、画面離脱を記録します。",
       "webcamHint": "画面共有に加えて Web カメラ映像も確認・記録します。",
       "rulesAdd": "試験ルールを追加",
@@ -812,7 +828,8 @@
       },
       "part": {
         "intro": "名前と説明",
-        "venue": "試験会場"
+        "venue": "解答設定",
+        "physical": "対面試験の設定"
       },
       "retract": "公開を取り消す",
       "publishConfirm": {
