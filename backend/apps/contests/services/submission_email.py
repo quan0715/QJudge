@@ -110,7 +110,7 @@ def send_submission_email(participant_id, attempt_id, recipient_hash):
 
     language = getattr(getattr(user, 'profile', None), 'preferred_language', 'zh-TW')
     pdf = render_student_report_pdf(
-        contest, user, language, 1.0, include_grading=contest.report_includes_grading, include_answer_key=False,
+        contest, user, language, 1.0, include_grading=contest.report_includes_grading, staff_copy=False,
     )
     # A teacher may reopen/reset an attempt while the PDF is rendering.
     if attempts.filter(user__email=user.email).exists():

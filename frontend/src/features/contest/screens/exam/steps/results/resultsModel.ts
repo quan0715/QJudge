@@ -1,7 +1,7 @@
 import type { ExamQuestionType } from "@/core/entities/contest.entity";
 
 /** The dashboards on the results overview. */
-export type ResultsPerspective = "questions" | "students";
+export type ResultsPerspective = "questions" | "students" | "domains";
 /** The overview, the full score table, and the grading surfaces that now live under results. */
 export type ResultsPage = "overview" | "table" | "work" | "submissions";
 export type ResultsKind = ExamQuestionType | "coding";
@@ -97,7 +97,7 @@ export function parseResultsState(params: URLSearchParams, fallback: ResultsPers
     return { page: "table", view: "students" };
   }
   // Questions show as tiles and students as a list; an old layout key chooses nothing.
-  const named = view === "questions" || view === "students" ? view : null;
+  const named = view === "domains" || view === "questions" || view === "students" ? view : null;
   return { page: "overview", view: named ?? fallback };
 }
 

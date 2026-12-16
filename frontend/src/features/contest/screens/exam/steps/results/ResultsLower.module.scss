@@ -165,6 +165,7 @@ $ease-out: cubic-bezier(0.2, 0, 0, 1);
 
 /* List: full-width rows on hairlines, the same columns for every row. */
 .listZone {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -176,13 +177,8 @@ $ease-out: cubic-bezier(0.2, 0, 0, 1);
 }
 
 .row {
-  display: grid;
-  grid-template-columns: 48px minmax(0, 1fr) 96px minmax(96px, 220px) 64px;
-  column-gap: 20px;
-  align-items: center;
-  width: 100%;
   min-height: 64px;
-  padding: 10px 16px;
+  padding-block: 10px;
   border: 0;
   border-bottom: 1px solid var(--qj-border);
   background: var(--qj-surface);
@@ -196,15 +192,6 @@ $ease-out: cubic-bezier(0.2, 0, 0, 1);
     background: var(--qj-surface-hover);
     box-shadow: none;
   }
-
-  @media (max-width: 1056px) {
-    grid-template-columns: 40px minmax(0, 1fr) 64px;
-
-    > :nth-child(3),
-    > :nth-child(4) {
-      display: none;
-    }
-  }
 }
 
 @keyframes row-light {
@@ -213,9 +200,38 @@ $ease-out: cubic-bezier(0.2, 0, 0, 1);
   }
 }
 
-/* Rows light up one after another, top first, once the scores are in. */
-.studentRow {
+.studentRow, .breakdownHeader {
+  display: grid;
+  align-items: center;
+  width: 100%;
+  padding-inline: 16px;
+  column-gap: 20px;
   grid-template-columns: 48px minmax(140px, 1fr) minmax(0, 2fr) 120px;
+
+  // The sidebar can be docked or collapsed at the same viewport width.
+  @container (max-width: 760px) {
+    grid-template-columns: 32px minmax(120px, 1fr) minmax(0, 2fr) 104px;
+    column-gap: 12px;
+    padding-inline: 8px;
+  }
+
+  @container (max-width: 500px) {
+    grid-template-columns: 24px minmax(0, 1fr) auto;
+    gap: 8px;
+    padding-inline: 4px;
+  }
+}
+
+.breakdownHeader {
+  padding-block-end: 8px;
+
+  > * {
+    grid-column: 3;
+    @container (max-width: 500px) { grid-column: 2 / -1; }
+  }
+}
+
+.studentRow {
   animation: row-light 0.36s cubic-bezier(0.2, 0, 0, 1) backwards;
   animation-delay: calc(120ms + var(--row, 0) * 32ms);
 
@@ -223,15 +239,12 @@ $ease-out: cubic-bezier(0.2, 0, 0, 1);
     animation: none;
   }
 
-  @media (max-width: 1056px) {
-    grid-template-columns: 40px minmax(0, 1fr) 96px;
-
+  @container (max-width: 500px) {
+    // Question squares, domain bars and the loading placeholder share this track.
     > :nth-child(3) {
-      display: none;
-    }
-
-    > :nth-child(4) {
-      display: block;
+      grid-column: 2 / -1;
+      grid-row: 2;
+      min-width: 0;
     }
   }
 }
@@ -248,15 +261,9 @@ $ease-out: cubic-bezier(0.2, 0, 0, 1);
   min-width: 0;
 }
 
-.rowMeta {
-  @include arrange.wrap(4px 12px);
+.appeal {
   font-size: 12px;
-  font-variant-numeric: tabular-nums;
-  color: var(--qj-text-muted);
-
-  [data-tone="warning"] {
-    color: var(--qj-warning);
-  }
+  color: var(--qj-warning);
 }
 
 .rowScore {
@@ -280,6 +287,8 @@ $ease-out: cubic-bezier(0.2, 0, 0, 1);
 .listLegend {
   @include arrange.wrap(8px 24px, $align: center);
   padding: 0 16px 12px;
+
+  @container (max-width: 500px) { padding-inline: 4px; }
 
   > :last-child {
     margin-inline-start: auto;

@@ -130,7 +130,9 @@ Django 的 ValidationError 會被轉譯成 `errors[]` list：
 | `action` | string | all |
 | `classroom_id` | string(UUID) | create：班級擁有者／管理者或平台管理員 |
 | `contest_type` | `paper_exam` / `coding` | create（必填） |
-| `contest_id` | string(UUID) | get_detail, list_problems, reorder, update |
+| `contest_id` | string(UUID) | get_detail, list_problems, get_domains, add_domains, reorder, update |
+| `revision` | integer | add_domains，取自 get_domains |
+| `domains` | list[object] | add_domains，每筆包含 name 和非空的 questions UUID 清單 |
 | `question_ids` | list[string]? | reorder |
 | `name` / `description` | string? | create, update；create 必填 name |
 | `rules` | string? | update |
@@ -148,6 +150,8 @@ Django 的 ValidationError 會被轉譯成 `errors[]` list：
 | `create` | 建立班級內的草稿考試（POST） | classroom_id, name, contest_type |
 | `get_detail` | 取得競賽詳情 | contest_id |
 | `list_problems` | 列出競賽場內題目 | contest_id |
+| `get_domains` | 讀取本場評量領域、題目關聯與版本 | contest_id |
+| `add_domains` | 補上評量領域、加入題目，保留既有分類與順序 | contest_id, revision, domains |
 | `reorder` | 重排競賽題目順序 | contest_id, question_ids |
 | `update` | 部分更新競賽設定（PATCH，只送有給的欄位） | contest_id + 至少一個設定欄位 |
 
@@ -162,6 +166,24 @@ Django 的 ValidationError 會被轉譯成 `errors[]` list：
 `update` 可改欄位見上表。`status`、`contest_type`、`results_published` 不開放，權限由後端 `ContestAccessPolicy` 判定。
 
 ---
+
+### 替既有考試補上領域
+
+先以 `list_problems` 取得試題，再以 `get_domains` 讀取原有分類和版本。依題意選出要新增的關聯，經確認後呼叫 `add_domains`。以下範例將同一題歸到兩個領域。
+
+```json
+{
+  "action": "add_domains",
+  "contest_id": "11111111-1111-4111-8111-111111111111",
+  "revision": 2,
+  "domains": [
+    {"name": "遞迴", "questions": ["22222222-2222-4222-8222-222222222222"]},
+    {"name": "函式", "questions": ["22222222-2222-4222-8222-222222222222"]}
+  ]
+}
+```
+
+紙本題與程式題都使用 `list_problems` 每一筆的 `id`。程式題要用考試內的綁定 ID，勿填 `problem_id`。每場至多八個領域。同名領域會沿用既有名稱，重複關聯只保留一次。只更新本場分類，題目、配分與題庫不受影響。收到 409 時請重新讀取版本與分類，核對差異後再提出修改。
 
 ## qjudge_exam
 

@@ -18,6 +18,7 @@ import {
 } from "@/infrastructure/api/repositories";
 import { useToast } from "@/shared/contexts";
 import { usePublishPageContext } from "@/shared/contexts/PageContextProvider";
+import { useDomainFilter } from "@/features/contest/components/assessmentDomains/useDomainFilter";
 import { QuestionListRail, type QuestionListMove } from "@/features/contest/components/questionList/QuestionListRail";
 import { QuestionAddMenu } from "@/features/contest/components/questionWorkbench/QuestionAddMenu";
 import { buildQuestionDeleteConfirm } from "@/features/contest/components/questionWorkbench/questionDeleteConfirm";
@@ -129,11 +130,11 @@ const CodingTestEditorLayout: React.FC<CodingTestEditorLayoutProps> = ({
     [orderedProblems, effectiveSelectedId],
   );
   const selectedProblem = selectedIndex >= 0 ? orderedProblems[selectedIndex] : null;
-  const prevProblem = selectedIndex > 0 ? orderedProblems[selectedIndex - 1] : undefined;
-  const nextProblem =
-    selectedIndex >= 0 && selectedIndex < orderedProblems.length - 1
-      ? orderedProblems[selectedIndex + 1]
-      : undefined;
+  const domainFilter = useDomainFilter(contestId, orderedProblems, effectiveSelectedId, setSelectedId);
+  const visibleProblems = orderedProblems.filter(p => domainFilter.matches(p.id));
+  const visibleIndex = visibleProblems.findIndex(p => p.id === effectiveSelectedId);
+  const prevProblem = visibleProblems[visibleIndex - 1];
+  const nextProblem = visibleProblems[visibleIndex + 1];
 
   usePublishPageContext(selectedProblem ? codingProblemPageContext(selectedProblem) : null);
 
@@ -394,7 +395,8 @@ const CodingTestEditorLayout: React.FC<CodingTestEditorLayoutProps> = ({
           score: problemScore(problem),
           icon: QUESTION_KIND_ICON.coding,
           iconLabel: codingLabel,
-        }))}
+        })).filter(row => domainFilter.matches(row.key))}
+        filter={domainFilter.control}
         activeKey={effectiveSelectedId}
         loading={contestLoading && orderedProblems.length === 0}
         addAction={
@@ -417,7 +419,7 @@ const CodingTestEditorLayout: React.FC<CodingTestEditorLayoutProps> = ({
           />
         }
         onSelect={setSelectedId}
-        onMove={(move) => handleReorder(applyMove(orderedProblems, move))}
+        onMove={domainFilter.filtered ? undefined : (move) => handleReorder(applyMove(orderedProblems, move))}
       />
 
       <div className={styles.mainArea}>

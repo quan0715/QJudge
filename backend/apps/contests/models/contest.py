@@ -167,6 +167,14 @@ class Contest(models.Model):
         return True
 
 
+class ExamDomainPlan(models.Model):
+    """Ordered, exam-local labels and the paper question or coding binding UUIDs they cover."""
+
+    contest = models.OneToOneField(Contest, on_delete=models.CASCADE, primary_key=True)
+    revision = models.PositiveIntegerField(default=0)
+    domains = models.JSONField(default=list)
+
+
 class ExamSeatPlan(models.Model):
     contest = models.OneToOneField(Contest, on_delete=models.CASCADE, primary_key=True)
     grid = models.JSONField()

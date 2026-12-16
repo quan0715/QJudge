@@ -1,3 +1,4 @@
+import { DomainEditor } from "@/features/contest/components/assessmentDomains/DomainEditor";
 import { PersonalLength } from "@/features/contest/components/schedule/ExamLengthChoices";
 import { useContext, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -204,6 +205,9 @@ export function PrepareOverview({ contest, paper, now, settings, tab, tabEmphasi
           <PreparePart title={titles.venue}><VenueCells draft={draft} settings={settings} /></PreparePart>
         </>}
         {tab === "paper" && <>
+          <PreparePart title={t("domains.title")}>
+            <DomainEditor contestId={contest.id} tiles={tiles} />
+          </PreparePart>
           {isPaper && (
             <PreparePart title={path("path.numberingLabel", "題組題號")}>
               <NumberingChoice label={path("path.numberingLabel", "題組題號")} draft={draft} settings={settings} />

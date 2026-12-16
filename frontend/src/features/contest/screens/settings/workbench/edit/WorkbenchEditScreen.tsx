@@ -8,6 +8,7 @@ import {
   useState,
 } from "react";
 import { DocumentImport, GroupObjects } from "@carbon/icons-react";
+import { useDomainFilter } from "@/features/contest/components/assessmentDomains/useDomainFilter";
 import { useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import type {
@@ -235,6 +236,14 @@ export default function WorkbenchEditScreen({
     },
     [writeSelection],
   );
+
+  const domainFilter = useDomainFilter(
+    contestId,
+    rows.flatMap(row => row.questionId ? [{ id: row.questionId, parent: row.kind === "child" ? row.blockId : undefined }] : []),
+    selected,
+    select,
+  );
+  const visibleRows = rows.filter(row => domainFilter.matches(row.key));
 
   useLayoutEffect(() => {
     if (mainRef.current) mainRef.current.scrollTop = 0;
@@ -529,7 +538,7 @@ export default function WorkbenchEditScreen({
     selectedRow?.kind === "child" ? rows.find((row) => row.key === selectedRow.blockId) : undefined;
   // Prev/next walks every question; a group joins the walk only while its own page is open.
   const pageId = currentQuestion?.id ?? (currentBlock?.kind === "group" ? currentBlock.id : undefined);
-  const pageRows = rows.filter((row) => row.kind !== "group" || row.key === pageId);
+  const pageRows = visibleRows.filter((row) => row.kind !== "group" || row.key === pageId);
   const pageIndex = pageRows.findIndex((row) => row.key === pageId);
   const previousQuestion = pageIndex >= 0 ? pageRows[pageIndex - 1] : undefined;
   const nextQuestion = pageIndex >= 0 ? pageRows[pageIndex + 1] : undefined;
@@ -542,12 +551,13 @@ export default function WorkbenchEditScreen({
     <div className={styles.root} data-rail-docked={railDocked || undefined}>
       <WorkbenchEditRail
         title={railTitle}
-        rows={rows}
+        rows={visibleRows}
+        filter={domainFilter.control}
         activeKey={selectedRow?.key ?? selectedBlockId ?? null}
         issueCount={issues.length}
         totalScore={paper.questions.reduce((sum, question) => sum + (question.score ?? 0), 0)}
         onSelect={select}
-        onMove={(id, target) => actions.move(id, target)}
+        onMove={domainFilter.filtered ? undefined : (id, target) => actions.move(id, target)}
         onAdd={(choice) => {
           if (drawer.open) drawer.close();
           void add(choice);
@@ -581,6 +591,7 @@ export default function WorkbenchEditScreen({
             {currentQuestion ? (
               <WorkbenchQuestionEditor
                 key={currentQuestion.id}
+                contestId={contestId}
                 question={currentQuestion}
                 highlightField={
                   review &&

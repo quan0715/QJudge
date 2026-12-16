@@ -1,0 +1,13 @@
+{% if domain_rows %}
+<table style="break-inside: avoid; overflow-wrap: anywhere">
+  <thead><tr>
+    <th>{{ domain_labels.domains }}</th><th>{{ domain_labels.domain_count }}</th>
+    <th>{{ domain_labels.domain_rate }}</th><th>{{ domain_labels.domain_average }}</th>
+  </tr></thead>
+  <tbody>
+    {% for row in domain_rows %}
+    <tr><td>{{ row.name }}</td><td>{{ row.count }}</td><td>{{ row.rate }}</td><td>{{ row.average }}</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endif %}

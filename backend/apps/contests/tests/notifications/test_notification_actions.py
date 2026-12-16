@@ -178,7 +178,7 @@ def test_submission_delivers_own_ungraded_pdf_after_commit(case, django_capture_
     with patch('apps.contests.services.export_service.render_student_report_pdf', return_value=b'%PDF') as render:
         deliver_submission_email(*send.call_args.args)
         assert render.call_args.args[:2] == (contest, users['student'])
-        assert render.call_args.kwargs == {'include_grading': False, 'include_answer_key': False}
+        assert render.call_args.kwargs == {'include_grading': False, 'staff_copy': False}
     assert len(mail.outbox) == 1
     assert mail.outbox[0].recipients() == [users['student'].email]
     assert mail.outbox[0].attachments[0].content == b'%PDF'
