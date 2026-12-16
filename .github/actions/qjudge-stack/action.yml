@@ -17,7 +17,7 @@ runs:
       if: inputs.bundle == ''
       with:
         github-token: ${{ inputs.github-token }}
-    - uses: actions/download-artifact@v5
+    - uses: actions/download-artifact@v8
       if: inputs.bundle != ''
       with:
         name: ${{ inputs.bundle }}
