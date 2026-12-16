@@ -195,10 +195,9 @@ const ContestProblemScreen = () => {
         problemLabel={problemSelection.selectedProblemLabel}
         contestId={contestId!}
         disableCopy={contest?.cheatDetectionEnabled}
-        testOnly={!!rehearsal}
         draftStorage={draftStorage}
         submissionDisabled={isSubmissionDisabled}
-        renderSubmissions={() => rehearsal ? null : (
+        renderSubmissions={() => (
           <ContestProblemSubmissions
             contestId={contestId!}
             codingProblemId={problemSelection.selectedCodingProblemId || ""}

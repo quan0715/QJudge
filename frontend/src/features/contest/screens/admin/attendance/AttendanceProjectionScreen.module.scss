@@ -15,7 +15,7 @@
   font-synthesis: none;
   font-variant-numeric: tabular-nums;
 
-  > .body, > .stopped {
+  > .body {
     grid-column: 1 / -1;
     grid-row: 1;
     align-self: stretch;
@@ -199,8 +199,6 @@
   font-size: clamp(14px, 1.2vw, 24px);
   strong { display: block; font: 300 min(2.2vw, 3.6vh, 40px)/1.16 var(--pt-font-numeral); color: var(--pt-text); letter-spacing: .09em; }
 }
-.stopped h1 { font-weight: 300; }
-.stopped { display: grid; align-content: center; }
 @media (max-width: 760px), (max-height: 520px) {
   .body[data-panel="clock"] {
     .status { width: 100%; }
@@ -221,4 +219,34 @@
   .body[data-panel="qr"] { grid-template: auto auto / minmax(0, 1fr); align-content: center; }
   .qr { container-type: normal; gap: var(--pt-space-4); }
   .code { width: min(28vh, 54vw); }
+}
+
+.body[data-panel="standings"] {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  column-gap: clamp(24px, 3vw, 64px);
+  padding-block: 3vh 2vh;
+
+  .status {
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 0;
+    gap: 4vh;
+  }
+  .title { font-size: clamp(28px, min(3.4vw, 6vh), 72px); }
+  .timer { margin-block-start: auto; }
+  .timeline { width: 100%; }
+}
+
+@media (max-width: 700px) and (orientation: portrait) {
+  .body[data-panel="standings"] {
+    grid-template: auto minmax(240px, 1fr) / minmax(0, 1fr);
+    row-gap: 3vh;
+    .status { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1.5vh 2vw; }
+    .countdown { font-size: min(8vw, 7vh, 40px); }
+    .timer .label { justify-content: end; }
+    .title { font-size: clamp(20px, 4vw, 32px); }
+    .timeline { grid-column: 1 / -1; }
+  }
 }

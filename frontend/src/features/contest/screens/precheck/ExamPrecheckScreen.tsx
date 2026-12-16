@@ -1,4 +1,4 @@
-import { Laptop, Screen, Video, User, WarningAltFilled, Avatar, ChevronLeft, ArrowRight, Button, Choice, MediaPreview, CheckItem as CheckRow, WizardLayout } from "@popcornt/ui";
+import { Time, FitToScreen, Laptop, Screen, Video, User, WarningAltFilled, Avatar, ChevronLeft, ArrowRight, Button, Choice, MediaPreview, CheckItem as CheckRow, WizardLayout } from "@popcornt/ui";
 import { useAuth } from "@/features/auth/contexts/AuthContext";
 import { formatEntryTime } from "../../domain/examOverview";
 import React, { useState, useEffect, useCallback, useRef } from "react";
@@ -6,11 +6,6 @@ import { useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import MarkdownRenderer from "@/shared/ui/markdown/MarkdownRenderer";
 import { Notice } from "@/shared/ui/kit";
-import {
-  FitToScreen,
-  Share,
-  Keyboard,
-} from "@carbon/icons-react";
 import {
   isExamFullscreen,
   observeExamDisplayMode,
@@ -44,6 +39,9 @@ import {
   createEligibilityChecks,
   createEnvironmentChecks,
   groupEligibilityChecks,
+  groupEnvironmentChecks,
+  environmentRowId,
+  interactionError,
   type EnvironmentCheckFilter,
   checkLabels,
   runEnvChecks,
@@ -103,8 +101,8 @@ function CapturePreview({ source, label }: { source: "screen" | "webcam"; label:
 }
 
 const checkIcons: Record<string, typeof Laptop> = {
-  graphics: Laptop, singleMonitor: Screen, shareScreen: Share,
-  webcam: Video, fullscreen: FitToScreen, interaction: Keyboard, eligibility: User,
+  device: Laptop, shareScreen: Screen,
+  webcam: Video, fullscreen: FitToScreen, eligibility: User,
 };
 const steps = ["identity", "rules", "environment", "confirm"] as const;
 type PreparationStep = typeof steps[number];
@@ -400,7 +398,6 @@ const ExamPrecheckScreen: React.FC<ExamPrecheckScreenProps> = ({ preview = false
   const eligible = checks.every((c) => c.status === "pass");
 
   useEffect(() => {
-    lastInteractionAtRef.current = Date.now();
     const markInteracted = () => {
       lastInteractionAtRef.current = Date.now();
     };
@@ -414,7 +411,13 @@ const ExamPrecheckScreen: React.FC<ExamPrecheckScreenProps> = ({ preview = false
 
   const nextCheck = envChecks.find(item => item.status !== "pass");
   useEffect(() => {
-    if (currentStep !== "environment" || !monitoringPlan.allowed || envTestRunning || nextCheck?.status !== "pending") return;
+    if (currentStep !== "environment" || !monitoringPlan.allowed || envTestRunning || !nextCheck) return;
+    if (nextCheck.id === "interaction" && (nextCheck.status === "pending" || nextCheck.status === "blocked")) {
+      const error = interactionError(t, lastInteractionAtRef.current);
+      updateCheck(setEnvChecks, "interaction", error ? "fail" : "pass", error);
+      return;
+    }
+    if (nextCheck.status !== "pending") return;
     if (nextCheck.id === "graphics") {
       const { failure } = checkGraphicsEnvironment();
       updateCheck(setEnvChecks, "graphics", failure ? "fail" : "pass",
@@ -633,7 +636,9 @@ const ExamPrecheckScreen: React.FC<ExamPrecheckScreenProps> = ({ preview = false
   ]);
 
   const checkStates = { pending: "pending", running: "checking", pass: "success", fail: "error", blocked: "error" } as const;
-  const requirementKeys: Record<string, string> = { graphics: "browser", singleMonitor: "screen", shareScreen: "sharing", webcam: "webcam" };
+  const activeId = nextCheck ? environmentRowId(nextCheck.id) : "fullscreen";
+  const ActionIcon = checkIcons[activeId] ?? ArrowRight;
+  const requirementKeys: Record<string, string> = { shareScreen: "sharing", webcam: "webcam" };
   const renderCheckList = (items: CheckItem[]) => (
     <div className={styles.checkList}>
       {items.map((item) => {
@@ -643,11 +648,16 @@ const ExamPrecheckScreen: React.FC<ExamPrecheckScreenProps> = ({ preview = false
           ? item.id === "webcam" ? item.detail : undefined
           : item.detail || (hint && t(`precheck.environment.requirements.${hint}`));
         return (
-          <div key={item.id} className={styles.checkItem}
-            ref={item.id === nextCheck?.id || (envAllPass && item.id === "interaction") ? activeRow : undefined}>
-            <Icon size={24} aria-hidden="true" />
-            <CheckRow label={item.label}
-              state={checkStates[item.status]} message={labelsByStatus[item.status]} />
+          <CheckRow
+            key={item.id}
+            className={styles.checkItem}
+            ref={item.id === activeId ? activeRow : undefined}
+            leading={<Icon size={24} />}
+            current={item.id === activeId}
+            label={item.label}
+            state={checkStates[item.status]}
+            message={labelsByStatus[item.status]}
+          >
             {detail && <p className={styles.checkDetail}>{detail}</p>}
             {item.status === "pass" && item.id === "shareScreen" && (
               <CapturePreview source="screen" label={t("precheck.environment.checks.sharing")} />
@@ -655,7 +665,7 @@ const ExamPrecheckScreen: React.FC<ExamPrecheckScreenProps> = ({ preview = false
             {item.status === "pass" && item.id === "webcam" && (
               <CapturePreview source="webcam" label={item.label} />
             )}
-          </div>
+          </CheckRow>
         );
       })}
     </div>
@@ -702,254 +712,262 @@ const ExamPrecheckScreen: React.FC<ExamPrecheckScreenProps> = ({ preview = false
 
   const continuing = !preview && (resuming || startedContestId === contestId);
   const index = steps.indexOf(currentStep);
-  const preferences = <div className={styles.preferences}><EntryPreferences /></div>;
+  const questionCount = contest?.contestType === "coding" ? contest.problems.length : contest?.examQuestionsCount;
+  const details = contest && (
+    <dl className={styles.time}>
+      <div>
+        <dt className="pt-sr-only">{t("precheck.format")}</dt>
+        <dd>{t(contest.contestType === "coding" ? "studentWorkspace.overview.info.coding" : "studentWorkspace.overview.info.paper")}</dd>
+      </div>
+      {answerTime && (
+        <div>
+          <dt><Time size={16} aria-hidden="true" /><span className="pt-sr-only">{t("dashboard.answerTime")}</span></dt>
+          <dd>{answerTime}</dd>
+        </div>
+      )}
+    </dl>
+  );
 
   return (
     <ExamEntry>
-      <WizardLayout
-        className={styles.wizard}
-        layout="fullscreen"
-        stepHeading="sidebar"
-        title={compact ? exam : <span className={styles.srOnly}>{t("precheck.title")}</span>}
-        description={compact ? preferences : undefined}
-        current={currentStep}
-        progressLabel={t("precheck.stepCount", { step: index + 1, total: steps.length })}
-        steps={steps.map((key, position) => ({
-          key, label: t(`precheck.steps.${key}`),
-          result: position < index ? { state: "complete", label: labelsByStatus.pass } : undefined,
-        }))}
-        footer={
-          <div className={styles.signature}>
-            <EntryAttribution />
-            {!compact && preferences}
-          </div>
-        }
-        actions={
-          <>
-            {currentStep !== "identity" && (
-              <Button
-                size="lg" kind="ghost" icon={compact ? undefined : <ChevronLeft />}
-                disabled={envTestRunning}
-                onClick={() => setCurrentStep(steps[index - 1])}
-              >
-                {t("common:button.previous")}
-              </Button>
-            )}
-            {currentStep === "identity" && (
-              <Button
-                size="lg" kind="primary" icon={compact ? undefined : <ArrowRight />} iconPosition="after"
-                data-testid="precheck-identity-next-btn"
-                disabled={!needsAttendance && (!eligible || (!resuming && !captureAgreed))}
-                onClick={eligible ? () => setCurrentStep("rules") : handleBackToDashboard}
-              >
-                {needsAttendance
-                  ? t(canScan ? "studentDashboard.attendance.checkIn" : "precheck.overviewLink")
-                  : t("precheck.confirmIdentity")}
-              </Button>
-            )}
-            {currentStep === "rules" && (
-              <Button
-                size="lg" kind="primary" icon={compact ? undefined : <ArrowRight />} iconPosition="after"
-                data-testid="precheck-rules-next-btn"
-                disabled={!eligible || !consentComplete}
-                onClick={() => {
-                  void refreshAnticheatConfig();
-                  setCurrentStep("environment");
-                }}
-              >
-                {t("precheck.steps.environment")}
-              </Button>
-            )}
-            {currentStep === "environment" &&
-              monitoringPlan.allowed &&
-              (envAllPass ? (
+      <div className={styles.preparation}>
+        <div className={styles.preferences}><EntryPreferences /></div>
+        <WizardLayout
+          className={styles.wizard}
+          layout="card"
+          cardFit="viewport"
+          stepHeading="sidebar"
+          title={exam}
+          description={details}
+          current={currentStep}
+          progressLabel={t("precheck.stepCount", { step: index + 1, total: steps.length })}
+          steps={steps.map((key, position) => ({
+            key, label: key === "rules" && !hasRules ? t("precheck.proctoring") : t(`precheck.steps.${key}`),
+            result: position < index ? { state: "complete", label: labelsByStatus.pass } : undefined,
+          }))}
+          footer={
+            <div className={styles.signature}>
+              <EntryAttribution />
+            </div>
+          }
+          actions={
+            <>
+              {currentStep !== "identity" && (
                 <Button
-                  size="lg" kind="primary"
-                  icon={compact ? undefined : <ArrowRight />} iconPosition="after"
-                  data-testid="precheck-environment-next-btn"
+                  size="lg" kind="ghost" icon={compact ? undefined : <ChevronLeft />}
                   disabled={envTestRunning}
-                  onClick={() => setCurrentStep("confirm")}
+                  onClick={() => setCurrentStep(steps[index - 1])}
                 >
-                  {t("precheck.steps.confirm")}
+                  {t("common:button.previous")}
                 </Button>
-              ) : (
-                <Button
-                  size="lg" kind="primary"
-                  icon={compact ? undefined : <ArrowRight />} iconPosition="after"
-                  data-testid="precheck-environment-primary-btn"
-                  onClick={runEnvironmentChecks}
-                  disabled={envTestRunning}
-                >
-                  {envTestRunning
-                    ? t("precheck.environment.status.checking")
-                    : t(`precheck.actions.${nextCheck?.id}`)}
-                </Button>
-              ))}
-            {currentStep === "confirm" && (
-              <Button
-                size="lg" kind="primary" icon={compact ? undefined : <ArrowRight />} iconPosition="after"
-                data-testid="precheck-confirm-start-btn"
-                disabled={loading || !eligible || !envAllPass || !monitoringPlan.allowed || !consentComplete}
-                onClick={handleStart}
-              >
-                {t(continuing ? "precheck.resume" : "precheck.startExam")}
-              </Button>
-            )}
-          </>
-        }
-      >
-        {notices}
-
-        {currentStep === "identity" && (
-          <div className={styles.stepContent} key="identity">
-            {!compact && <h3 className={styles.examTitle}>{exam}</h3>}
-            {identity}
-            <section className={styles.disclosure}>
-              <h3>{t("precheck.sharingTitle")}</h3>
-              <p>{t("precheck.sharingNotice", { sources: entrySourceLabel })}</p>
-            </section>
-            {eligible && !resuming && (
-              <Choice className={styles.consent}
-                type="checkbox"
-                data-testid="precheck-monitoring-consent"
-                checked={captureAgreed}
-                onChange={(event) => {
-                  const checked = event.currentTarget.checked;
-                  setAcceptedCapture(checked ? captureKey : null);
-                  if (!checked) {
-                    clearPrecheckScreenShareHandoff(true);
-                    clearPrecheckWebcamHandoff(true);
-                    setEnvChecks(createEnvironmentChecks(t, checkFilter));
-                    setStartGuardError(null);
-                  }
-                }}
-              >
-                {t("precheck.sharingConsent")}
-              </Choice>
-            )}
-            {!eligible && renderCheckList(groupEligibilityChecks(checks, t))}
-          </div>
-        )}
-
-        {currentStep === "rules" && (
-          <div className={styles.stepContent} key="rules">
-            {contest && (
-              <div className={styles.session}>
-                {!compact && <h3>{exam}</h3>}
-                <dl className={styles.schedule}>
-                  <div>
-                    <dt>{t("precheck.format")}</dt>
-                    <dd>{t(contest.contestType === "coding" ? "studentWorkspace.overview.info.coding" : "studentWorkspace.overview.info.paper")}</dd>
-                  </div>
-                  {answerTime && (
-                    <div>
-                      <dt>{t("dashboard.answerTime")}</dt>
-                      <dd>{answerTime}</dd>
-                    </div>
-                  )}
-                </dl>
-              </div>
-            )}
-            <section>
-              <h3>{t("precheck.proctoring")}</h3>
-              <p>{t("precheck.monitoringRule")}</p>
-              {monitoringPlan.sources.webcam.enabled && <p>{t("precheck.cameraRule")}</p>}
-              <p>{t("precheck.interruptionRule")}</p>
-            </section>
-            {hasRules && contest?.rules && (
-              <section>
-                <h3>{t("precheck.contestRules")}</h3>
-                <MarkdownRenderer enableMath>{contest.rules}</MarkdownRenderer>
-              </section>
-            )}
-            {eligible && !resuming && (
-              <Choice className={styles.consent}
-                type="checkbox"
-                data-testid="precheck-rules-consent"
-                checked={agreed}
-                onChange={(event) => setAcceptedRules(event.currentTarget.checked ? rulesKey : null)}
-              >
-                {t(hasRules ? "precheck.rulesConsent" : "precheck.proctoringConsent")}
-              </Choice>
-            )}
-          </div>
-        )}
-
-        {currentStep === "environment" && !monitoringPlan.allowed && (
-          <div className={styles.stepContent} key="step-1-unsupported">
-            <h2>
-              <WarningAltFilled
-                size={20}
-                style={{ color: "var(--pt-danger)" }}
-              />
-              {t(
-                "precheck.environment.deviceUnsupported.title",
-                "不支援此裝置",
               )}
-            </h2>
-            <p
-              style={{
-                color: "var(--pt-text-secondary)",
-                marginBottom: "var(--pt-space-4)",
-                lineHeight: 1.6,
-              }}
-            >
-              {monitoringPlan.missingEnabledSources.includes("screen_share")
-                ? t(
-                    "precheck.environment.deviceUnsupported.screenShareRequired",
-                    "嚴格考試模式需使用電腦瀏覽器（必須能分享螢幕）。請改用電腦重新進入。",
-                  )
-                : t(
-                    "precheck.environment.deviceUnsupported.missingCapabilities",
-                    "本考試需要 {{sources}}，但此裝置或瀏覽器不支援。請換用支援的裝置或瀏覽器後重試。",
-                    {
-                      sources: t(
-                        "precheck.entryDevice.source.webcam",
-                        "Webcam",
-                      ),
-                    },
+              {currentStep === "identity" && (
+                <Button
+                  size="lg" kind="primary" icon={compact ? undefined : <ArrowRight />} iconPosition="after"
+                  data-testid="precheck-identity-next-btn"
+                  disabled={!needsAttendance && (!eligible || (!resuming && !captureAgreed))}
+                  onClick={eligible ? () => setCurrentStep("rules") : handleBackToDashboard}
+                >
+                  {needsAttendance
+                    ? t(canScan ? "studentDashboard.attendance.checkIn" : "precheck.overviewLink")
+                    : t("precheck.confirmIdentity")}
+                </Button>
+              )}
+              {currentStep === "rules" && (
+                <Button
+                  size="lg" kind="primary" icon={compact ? undefined : <ArrowRight />} iconPosition="after"
+                  data-testid="precheck-rules-next-btn"
+                  disabled={!eligible || !consentComplete}
+                  onClick={() => {
+                    void refreshAnticheatConfig();
+                    setCurrentStep("environment");
+                  }}
+                >
+                  {t("precheck.steps.environment")}
+                </Button>
+              )}
+              {currentStep === "environment" &&
+                monitoringPlan.allowed &&
+                (envAllPass ? (
+                  <Button
+                    size="lg" kind="primary"
+                    icon={compact ? undefined : <ArrowRight />} iconPosition="after"
+                    data-testid="precheck-environment-next-btn"
+                    disabled={envTestRunning}
+                    onClick={() => setCurrentStep("confirm")}
+                  >
+                    {t("precheck.steps.confirm")}
+                  </Button>
+                ) : (
+                  <Button
+                    size="lg" kind="primary"
+                    icon={compact ? undefined : <ActionIcon aria-hidden="true" />} iconPosition="after"
+                    data-testid="precheck-environment-primary-btn"
+                    onClick={runEnvironmentChecks}
+                    disabled={envTestRunning}
+                  >
+                    {envTestRunning
+                      ? t("precheck.environment.status.checking")
+                      : t(`precheck.actions.${nextCheck?.id}`)}
+                  </Button>
+                ))}
+              {currentStep === "confirm" && (
+                <Button
+                  size="lg" kind="primary" icon={compact ? undefined : <ArrowRight />} iconPosition="after"
+                  data-testid="precheck-confirm-start-btn"
+                  disabled={loading || !eligible || !envAllPass || !monitoringPlan.allowed || !consentComplete}
+                  onClick={handleStart}
+                >
+                  {t(continuing ? "precheck.resume" : "precheck.startExam")}
+                </Button>
+              )}
+            </>
+          }
+        >
+          {notices}
+
+          {currentStep === "identity" && (
+            <div className={styles.stepContent} key="identity">
+              {identity}
+              <section className={styles.disclosure}>
+                <h3>{t("precheck.sharingTitle")}</h3>
+                <p>{t("precheck.sharingNotice", { sources: entrySourceLabel })}</p>
+              </section>
+              {eligible && !resuming && (
+                <Choice className={styles.consent}
+                  type="checkbox"
+                  data-testid="precheck-monitoring-consent"
+                  checked={captureAgreed}
+                  onChange={(event) => {
+                    const checked = event.currentTarget.checked;
+                    setAcceptedCapture(checked ? captureKey : null);
+                    if (!checked) {
+                      clearPrecheckScreenShareHandoff(true);
+                      clearPrecheckWebcamHandoff(true);
+                      setEnvChecks(createEnvironmentChecks(t, checkFilter));
+                      setStartGuardError(null);
+                    }
+                  }}
+                >
+                  {t("precheck.sharingConsent")}
+                </Choice>
+              )}
+              {!eligible && renderCheckList(groupEligibilityChecks(checks, t))}
+            </div>
+          )}
+
+          {currentStep === "rules" && (
+            <div className={styles.stepContent} key="rules">
+              <section>
+                {hasRules && <h3>{t("precheck.proctoring")}</h3>}
+                <ul className={styles.instructions}>
+                  <li><Laptop size={20} aria-hidden="true" />{t("precheck.monitoringRule")}</li>
+                  {monitoringPlan.sources.webcam.enabled && (
+                    <li><Video size={20} aria-hidden="true" />{t("precheck.cameraRule")}</li>
                   )}
-            </p>
-          </div>
-        )}
+                  <li><Screen size={20} aria-hidden="true" />{t("precheck.interruptionRule")}</li>
+                </ul>
+              </section>
+              {hasRules && contest?.rules && (
+                <section>
+                  <h3>{t("precheck.contestRules")}</h3>
+                  <MarkdownRenderer enableMath>{contest.rules}</MarkdownRenderer>
+                </section>
+              )}
+              {eligible && !resuming && (
+                <Choice className={styles.consent}
+                  type="checkbox"
+                  data-testid="precheck-rules-consent"
+                  checked={agreed}
+                  onChange={(event) => setAcceptedRules(event.currentTarget.checked ? rulesKey : null)}
+                >
+                  {t(hasRules ? "precheck.rulesConsent" : "precheck.proctoringConsent")}
+                </Choice>
+              )}
+            </div>
+          )}
 
-        {currentStep === "environment" && monitoringPlan.allowed && (
-          <div className={styles.stepContent} key="environment" role="region"
-            aria-label={t("precheck.steps.environment")} tabIndex={0}>
-            {renderCheckList(envChecks)}
-          </div>
-        )}
+          {currentStep === "environment" && !monitoringPlan.allowed && (
+            <div className={styles.stepContent} key="step-1-unsupported">
+              <h2>
+                <WarningAltFilled
+                  size={20}
+                  style={{ color: "var(--pt-danger)" }}
+                />
+                {t(
+                  "precheck.environment.deviceUnsupported.title",
+                  "不支援此裝置",
+                )}
+              </h2>
+              <p
+                style={{
+                  color: "var(--pt-text-secondary)",
+                  marginBottom: "var(--pt-space-4)",
+                  lineHeight: 1.6,
+                }}
+              >
+                {monitoringPlan.missingEnabledSources.includes("screen_share")
+                  ? t(
+                      "precheck.environment.deviceUnsupported.screenShareRequired",
+                      "嚴格考試模式需使用電腦瀏覽器（必須能分享螢幕）。請改用電腦重新進入。",
+                    )
+                  : t(
+                      "precheck.environment.deviceUnsupported.missingCapabilities",
+                      "本考試需要 {{sources}}，但此裝置或瀏覽器不支援。請換用支援的裝置或瀏覽器後重試。",
+                      {
+                        sources: t(
+                          "precheck.entryDevice.source.webcam",
+                          "Webcam",
+                        ),
+                      },
+                    )}
+              </p>
+            </div>
+          )}
 
-        {currentStep === "confirm" && (
-          <div className={styles.stepContent} key="confirm">
-            {!compact && <h3 className={styles.examTitle}>{exam}</h3>}
-            {identity}
-            {!resuming && (
-              <dl className={styles.agreements}>
-                {captureAgreed && <div><dt>{t("precheck.sharingTitle")}</dt><dd>{t("precheck.accepted")}</dd></div>}
-                {agreed && <div><dt>{t(hasRules ? "precheck.rulesTitle" : "precheck.proctoring")}</dt><dd>{t("precheck.accepted")}</dd></div>}
+          {currentStep === "environment" && monitoringPlan.allowed && (
+            <div className={styles.stepContent} key="environment" role="region"
+              aria-label={t("precheck.steps.environment")} tabIndex={0}>
+              {renderCheckList(groupEnvironmentChecks(envChecks, t))}
+            </div>
+          )}
+
+          {currentStep === "confirm" && (
+            <div className={styles.stepContent} key="confirm">
+              <dl className={styles.summary}>
+                {user?.email && <div><dt>{t("common:preferences.email")}</dt><dd>{user.email}</dd></div>}
+                {displayName && (
+                  <div>
+                    <dt>{t("precheck.candidate")}</dt>
+                    <dd>{displayName}{user && displayName !== user.username && ` @${user.username}`}</dd>
+                  </div>
+                )}
+                <div><dt>{t("examWorkspace.publish.name")}</dt><dd>{exam}</dd></div>
+                {answerTime && <div><dt>{t("dashboard.answerTime")}</dt><dd>{answerTime}</dd></div>}
+                {questionCount != null && questionCount > 0 && (
+                  <div><dt>{t("examWorkspace.publish.questions")}</dt><dd>{t("examEditor.questionCount", { count: questionCount })}</dd></div>
+                )}
               </dl>
-            )}
-            <section>
-              <h3>{t("precheck.liveSources")}</h3>
-              <div className={styles.feeds}>
-                {sharingPassed && (
-                  <figure>
-                    <figcaption><Screen size={20} aria-hidden="true" />{t("precheck.screenSource")}</figcaption>
-                    <CapturePreview source="screen" label={t("precheck.screenSource")} />
-                  </figure>
-                )}
-                {cameraPassed && (
-                  <figure>
-                    <figcaption><Video size={20} aria-hidden="true" />{t("precheck.cameraSource")}</figcaption>
-                    <CapturePreview source="webcam" label={t("precheck.cameraSource")} />
-                  </figure>
-                )}
-              </div>
-            </section>
-          </div>
-        )}
-      </WizardLayout>
+              {(sharingPassed || cameraPassed) && (
+                <section className={styles.feeds} aria-label={t("precheck.liveSources")}>
+                  {sharingPassed && (
+                    <figure>
+                      <figcaption><Screen size={20} aria-hidden="true" />{t("precheck.screenSource")}</figcaption>
+                      <CapturePreview source="screen" label={t("precheck.screenSource")} />
+                    </figure>
+                  )}
+                  {cameraPassed && (
+                    <figure>
+                      <figcaption><Video size={20} aria-hidden="true" />{t("precheck.cameraSource")}</figcaption>
+                      <CapturePreview source="webcam" label={t("precheck.cameraSource")} />
+                    </figure>
+                  )}
+                </section>
+              )}
+            </div>
+          )}
+        </WizardLayout>
+      </div>
     </ExamEntry>
   );
 };

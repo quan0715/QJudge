@@ -3,6 +3,12 @@
   background: var(--qj-surface);
 }
 
+.empty[data-variant] {
+  box-sizing: border-box;
+  height: 100%;
+  min-height: 0;
+}
+
 .loading {
   display: grid;
   gap: 32px;

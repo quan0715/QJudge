@@ -124,7 +124,12 @@ const capture = () => {
   return { media, track };
 };
 
+beforeEach(() => {
+  vi.spyOn(document, "hasFocus").mockReturnValue(true);
+});
+
 afterEach(() => {
+  vi.mocked(document.hasFocus).mockRestore();
   clearPrecheckScreenShareHandoff(true);
   clearPrecheckWebcamHandoff(true);
 });
@@ -143,6 +148,7 @@ const openReview = () => {
 const openEnvironmentStep = () => {
   openContestInfo();
   fireEvent.click(screen.getByRole("checkbox", { name: "precheck.rulesConsent" }));
+  fireEvent.pointerDown(screen.getByTestId("precheck-rules-next-btn"));
   fireEvent.click(screen.getByTestId("precheck-rules-next-btn"));
 };
 
@@ -205,6 +211,7 @@ describe("ExamPrecheckScreen starting the exam", () => {
   const checkDevice = async (id: string) => {
     const button = screen.getByTestId("precheck-environment-primary-btn");
     expect(button).toHaveTextContent(`precheck.actions.${id}`);
+    fireEvent.pointerDown(button);
     await act(async () => { fireEvent.click(button); });
   };
 
@@ -249,6 +256,21 @@ describe("ExamPrecheckScreen starting the exam", () => {
     expect(navigator.mediaDevices.getUserMedia).not.toHaveBeenCalled();
   });
 
+  it("keeps the grouped row failed until interaction is verified, without starting capture", async () => {
+    const { container } = render(<ExamPrecheckScreen />);
+    openEnvironmentStep();
+    vi.mocked(document.hasFocus).mockReturnValue(false);
+    await checkDevice("singleMonitor");
+    expect(container.querySelector("[data-check-state]")).toHaveAttribute("data-check-state", "error");
+    expect(screen.getByText("precheck.environment.errors.focusFailed")).toBeVisible();
+    expect(screen.queryByTestId("precheck-environment-next-btn")).toBeNull();
+    expect(navigator.mediaDevices.getDisplayMedia).not.toHaveBeenCalled();
+    vi.mocked(document.hasFocus).mockReturnValue(true);
+    await checkDevice("interaction");
+    expect(container.querySelector("[data-check-state]")).toHaveAttribute("data-check-state", "success");
+    expect(screen.getByTestId("precheck-environment-primary-btn")).toHaveTextContent("precheck.actions.shareScreen");
+  });
+
   it("previews approved streams and detaches without stopping the exam tracks", async () => {
     mocks.config.webcamRequired = true;
     const share = capture();
@@ -259,7 +281,7 @@ describe("ExamPrecheckScreen starting the exam", () => {
       await checkDevice("singleMonitor");
       expect(container.querySelector("video")).toBeNull();
       const states = Array.from(container.querySelectorAll("[data-check-state]"), row => row.getAttribute("data-check-state"));
-      expect(states.slice(0, 3)).toEqual(["success", "success", "pending"]);
+      expect(states).toEqual(["success", "pending", "pending", "pending"]);
       setPrecheckScreenShareHandoff(share.media);
       await checkDevice("shareScreen");
       setPrecheckWebcamHandoff(camera.media);
@@ -271,7 +293,6 @@ describe("ExamPrecheckScreen starting the exam", () => {
       expect(navigator.mediaDevices.getUserMedia).not.toHaveBeenCalled();
       expect(navigator.mediaDevices.getDisplayMedia).not.toHaveBeenCalled();
       await checkDevice("fullscreen");
-      await checkDevice("interaction");
       openReview();
       expect(container.querySelectorAll("video")).toHaveLength(2);
       expect(screen.getByText("precheck.cameraSource")).toBeVisible();
@@ -296,7 +317,7 @@ describe("ExamPrecheckScreen starting the exam", () => {
     await checkDevice("singleMonitor");
     const track = Object.assign(new EventTarget(), { readyState: "live", stop: vi.fn() });
     setPrecheckScreenShareHandoff({ active: true, getVideoTracks: () => [track], getTracks: () => [track] } as unknown as MediaStream);
-    for (const id of ["shareScreen", "fullscreen", "interaction"]) await checkDevice(id);
+    for (const id of ["shareScreen", "fullscreen"]) await checkDevice(id);
     expect(screen.queryByText("precheck.ready")).toBeNull();
     expect(screen.queryByText("examEditor.questionCount")).toBeNull();
     expect(screen.getByRole("heading", { name: "precheck.steps.environment" })).toBeVisible();
@@ -304,7 +325,15 @@ describe("ExamPrecheckScreen starting the exam", () => {
     openReview();
     expect(screen.getByTestId("precheck-confirm-start-btn")).toBeEnabled();
     expect(screen.getByText("student@example.com")).toBeVisible();
-    expect(screen.getAllByText("precheck.accepted")).toHaveLength(2);
+    expect(screen.getByText("examWorkspace.publish.name").nextElementSibling).toHaveTextContent("資料結構期中考");
+    expect(screen.getByText("common:preferences.email").nextElementSibling).toHaveTextContent("student@example.com");
+    expect(screen.getByText("precheck.candidate").nextElementSibling).toHaveTextContent("測試考生 @student");
+    expect(screen.getByText("dashboard.answerTime", { selector: "dt" }).nextElementSibling)
+      .toHaveTextContent("90 studentWorkspace.overview.info.minutes");
+    expect(screen.getByText("examWorkspace.publish.questions").nextElementSibling).toHaveTextContent("examEditor.questionCount");
+    expect(screen.queryByText("precheck.sharingTitle")).toBeNull();
+    expect(screen.queryByText("precheck.rulesTitle")).toBeNull();
+    expect(screen.queryByText("precheck.accepted")).toBeNull();
     expect(screen.getByText("precheck.screenSource")).toBeVisible();
     expect(screen.queryByText("precheck.cameraSource")).toBeNull();
     expect(mocks.startSession).not.toHaveBeenCalled();
@@ -317,7 +346,7 @@ describe("ExamPrecheckScreen starting the exam", () => {
   it("withdraws a passed check when the student leaves fullscreen before starting", async () => {
     render(<ExamPrecheckScreen />);
     openEnvironmentStep();
-    for (const id of ["singleMonitor", "shareScreen", "fullscreen", "interaction"]) {
+    for (const id of ["singleMonitor", "shareScreen", "fullscreen"]) {
       await checkDevice(id);
     }
     openReview();
@@ -333,7 +362,7 @@ describe("ExamPrecheckScreen starting the exam", () => {
     mocks.failCameraOnce = true;
     render(<ExamPrecheckScreen />);
     openEnvironmentStep();
-    for (const id of ["singleMonitor", "shareScreen", "webcam", "webcam", "fullscreen", "interaction"]) {
+    for (const id of ["singleMonitor", "shareScreen", "webcam", "webcam", "fullscreen"]) {
       await checkDevice(id);
     }
     mocks.fullscreen = false;
@@ -342,7 +371,6 @@ describe("ExamPrecheckScreen starting the exam", () => {
     expect(mocks.navigate).not.toHaveBeenCalled();
     mocks.fullscreen = true;
     await checkDevice("fullscreen");
-    await checkDevice("interaction");
     await confirm(true);
     expect(mocks.startSession).toHaveBeenCalledTimes(1);
     expect(mocks.navigate).toHaveBeenCalledTimes(1);
@@ -366,7 +394,7 @@ describe("ExamPrecheckScreen starting the exam", () => {
     mocks.contest.examStatus = "paused";
     render(<ExamPrecheckScreen />);
     expect(screen.getByTestId("precheck-environment-primary-btn")).toBeEnabled();
-    for (const id of ["singleMonitor", "shareScreen", "fullscreen", "interaction"]) await checkDevice(id);
+    for (const id of ["singleMonitor", "shareScreen", "fullscreen"]) await checkDevice(id);
     openReview();
     expect(screen.queryByText("precheck.accepted")).toBeNull();
     expect(screen.getByTestId("precheck-confirm-start-btn")).toHaveTextContent("precheck.resume");
@@ -432,6 +460,9 @@ describe("ExamPrecheckScreen keeps the checklist short", () => {
       render(<ExamPrecheckScreen />);
       openContestInfo();
       expect(screen.queryByText("precheck.contestRules")).toBeNull();
+      expect(screen.getByRole("heading", { name: "precheck.proctoring" })).toBeVisible();
+      expect(screen.queryByText("precheck.steps.rules")).toBeNull();
+      expect(screen.getByText("precheck.monitoringRule")).toBeVisible();
       expect(screen.getByRole("checkbox", { name: "precheck.proctoringConsent" })).not.toBeChecked();
     } finally {
       mocks.contest.rules = rules;
@@ -449,22 +480,25 @@ describe("ExamPrecheckScreen keeps the checklist short", () => {
     expect(screen.getByText("請獨立作答。")).toBeVisible();
   });
 
-  it("shows eligibility only when blocked, then lists five device rows", () => {
+  it("shows eligibility only when blocked, then lists three device rows", () => {
     const { container } = render(<ExamPrecheckScreen />);
     expect(rows(container)).toBe(0);
 
     openEnvironmentStep();
 
-    expect(rows(container)).toBe(5);
+    expect(rows(container)).toBe(3);
+    expect(screen.getByText("precheck.environment.checks.graphics")).toBeVisible();
+    expect(screen.queryByText("precheck.environment.checks.monitor")).toBeNull();
+    expect(screen.queryByText("precheck.environment.checks.interaction")).toBeNull();
   });
 
-  it("adds a sixth row when the contest requires a webcam", () => {
+  it("adds a fourth row when the contest requires a webcam", () => {
     mocks.config.webcamRequired = true;
     const { container } = render(<ExamPrecheckScreen />);
 
     openEnvironmentStep();
 
-    expect(rows(container)).toBe(6);
+    expect(rows(container)).toBe(4);
   });
 
   it("shows only duration for an individual exam, then separates rules and consent", () => {
@@ -472,7 +506,9 @@ describe("ExamPrecheckScreen keeps the checklist short", () => {
     expect(screen.getByText("student@example.com")).toBeVisible();
     expect(screen.getByText("資料結構期中考")).toBeVisible();
     expect(screen.getByText("precheck.sharingNotice")).toBeVisible();
-    expect(screen.queryByText("dashboard.answerTime")).toBeNull();
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("資料結構期中考");
+    expect(screen.getByText("dashboard.answerTime").closest("dt")?.nextElementSibling)
+      .toHaveTextContent("90 studentWorkspace.overview.info.minutes");
     openContestInfo();
     expect(screen.queryByText("individual.opens")).toBeNull();
     expect(screen.queryByText("individual.lastStart")).toBeNull();
@@ -497,7 +533,7 @@ describe("ExamPrecheckScreen keeps the checklist short", () => {
       openContestInfo();
       expect(screen.queryByText("individual.opens")).toBeNull();
       expect(screen.queryByText("precheck.answerDeadline")).toBeNull();
-      expect(screen.getByText("dashboard.answerTime").nextElementSibling)
+      expect(screen.getByText("dashboard.answerTime").closest("dt")?.nextElementSibling)
         .toHaveTextContent(/12\/\d+.*\d{2}:\d{2}–12\/\d+.*\d{2}:\d{2}/);
       fireEvent.click(screen.getByRole("button", { name: "common:button.previous" }));
       expect(screen.getByText("資料結構期中考")).toBeVisible();
@@ -550,7 +586,7 @@ describe("ExamPrecheckScreen in preview mode", () => {
     render(<ExamPrecheckScreen preview />);
 
     openEnvironmentStep();
-    for (const id of ["singleMonitor", "shareScreen", "fullscreen", "interaction"]) {
+    for (const id of ["singleMonitor", "shareScreen", "fullscreen"]) {
       const btn = screen.getByTestId("precheck-environment-primary-btn");
       expect(btn).toHaveTextContent(`precheck.actions.${id}`);
       await act(async () => {

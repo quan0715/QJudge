@@ -11,18 +11,18 @@ vi.mock("@/features/auth/contexts/AuthContext", () => ({ useAuth: () => ({ user:
 vi.mock("@/features/auth/contexts/SettingsDialogContext", () => ({ useSettingsDialog: () => ({ open: vi.fn() }) }));
 function sidebar(preview = false, onSolveRoute = true, qr = false, inDrawer = false) {
   const contest = { id:"x",name:"Exam", examStatus:"in_progress", hasJoined:true, attendanceCheckEnabled:qr } as ContestDetail;
-  return <StudentExamSidebar contest={contest} canLeave={preview} preview={preview} onSolveRoute={onSolveRoute} onLeave={vi.fn()} onPrimary={vi.fn()} inDrawer={inDrawer} />;
+  return <StudentExamSidebar contest={contest} preview={preview} onSolveRoute={onSolveRoute} onPrimary={vi.fn()} inDrawer={inDrawer} />;
 }
 it("hides the way back during a proctored attempt", () => { render(sidebar()); expect(screen.queryByText("返回課程")).toBeNull(); });
-it("counts down in the expanded sidebar, leaving the tour's clock stop to the rail ring", () => {
+it("shows the countdown and tour target in the expanded sidebar", () => {
   render(sidebar());
   expect(screen.getByRole("progressbar", { name: "剩餘時間" })).toBeVisible();
-  expect(document.querySelector('[data-exam-tour="clock"]')).toBeNull();
+  expect(document.querySelector('[data-exam-tour="clock"]')).toContainElement(screen.getByRole("progressbar"));
 });
-it("hand-in action opens the hand-in dialog", () => { render(sidebar()); fireEvent.click(screen.getByRole("button", { name:"交卷" })); expect(open).toHaveBeenCalled(); });
+it("phone drawer opens the hand-in dialog", () => { render(sidebar(false, true, false, true)); fireEvent.click(screen.getByRole("button", { name:"交卷" })); expect(open).toHaveBeenCalled(); });
 it("shows the question list only on the solve route", () => {
-  const view = render(sidebar()); expect(screen.getByText("studentWorkspace.questions")).toBeVisible();
-  view.rerender(sidebar(false, false)); expect(screen.queryByText("studentWorkspace.questions")).toBeNull();
+  const view = render(sidebar()); expect(screen.getByRole("region", { name: "studentWorkspace.questions" })).toBeVisible();
+  view.rerender(sidebar(false, false)); expect(screen.queryByRole("region", { name: "studentWorkspace.questions" })).toBeNull();
 });
 it("leaves the account to the rail on desktop, so the sidebar is only about the questions", () => {
   render(sidebar());
@@ -36,6 +36,16 @@ it("keeps the account with its QR entry in the phone drawer, which has no rail",
   view.rerender(sidebar(false,true,true,true)); openMenu();
   expect(screen.getByRole("menuitem", {name:"我的 QR"})).toBeVisible();
 });
-it("preview offers its own way back", () => {
-  render(sidebar(true)); expect(screen.getByRole("button", {name:"返回考試設定"})).toBeVisible();
+it.each([true, false])("keeps teacher controls out of the answering sidebar (drawer=%s)", inDrawer => {
+  render(sidebar(true, true, false, inDrawer));
+  expect(screen.getByRole("region", { name: "studentWorkspace.questions" })).toBeVisible();
+  expect(screen.queryByRole("button", { name: /返回考試設定|返回課程/ })).toBeNull();
+});
+
+it("keeps the desktop countdown below the list without duplicating hand-in", () => {
+  render(sidebar());
+  const questions = screen.getByRole("region", { name: "studentWorkspace.questions" });
+  const clock = screen.getByRole("progressbar");
+  expect(screen.queryByRole("button", { name: "交卷" })).toBeNull();
+  expect(questions.compareDocumentPosition(clock) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 });

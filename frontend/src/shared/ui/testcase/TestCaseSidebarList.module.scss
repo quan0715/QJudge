@@ -1,36 +1,15 @@
 .list {
   display: flex;
-  flex-direction: column;
-  max-height: 100%;
-  font-size: 13px;
-  line-height: 18px;
+  align-items: flex-start;
+  gap: var(--qj-space-2);
+  padding: var(--qj-space-3) var(--qj-space-4) 0;
+  font: 500 13px/18px var(--qj-font);
 }
 
-.items {
-  overflow-y: auto;
+.list .items {
+  flex: 1;
+  min-width: 0;
+  max-height: 72px;
 }
 
-.list .item, .list .addItem {
-  width: 100%;
-  height: auto;
-  min-height: var(--qj-bar);
-  flex: none;
-  justify-content: flex-start;
-  padding: 6px 12px;
-  border-radius: 0;
-  text-align: start;
-  overflow-wrap: anywhere;
-
-  svg { flex: none; }
-  &:focus-visible { outline-offset: -2px; }
-}
-
-.list .item[aria-pressed="true"] {
-  background: var(--qj-surface-selected);
-  font-weight: var(--qj-bar-title-weight);
-}
-
-.list .addItem {
-  border-top: 1px solid var(--qj-border);
-  color: var(--qj-brand);
-}
+.list .remove:hover:enabled { color: var(--qj-danger); }

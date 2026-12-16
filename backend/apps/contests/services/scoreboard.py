@@ -3,6 +3,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Dict, List, Literal, Optional
 
+from django.core.exceptions import PermissionDenied
+from django.utils.crypto import salted_hmac
+
 from apps.contests.models import Contest, ExamStatus
 from apps.contests.permissions import MANAGER_SCOPE_ROLES, get_contest_scope_role
 from apps.contests.services.participation import attempted_participants
@@ -12,7 +15,41 @@ from apps.submissions.models import Submission
 from apps.users.models import User
 from apps.users.serializers import EmbeddedUserSerializer
 
-ScoreboardMode = Literal["scoreboard", "export"]
+# Draw without replacement until the pool is exhausted. The viewer also reserves a
+# name, so classmates see the same aliases regardless of who opens the board.
+_STANDINGS_NAMES = (
+    "周杰倫", "水豚", "五月天", "海獺", "蔡依林", "柴犬", "林俊傑", "企鵝", "孫燕姿", "小熊貓",
+    "陳奕迅", "狐獴", "張惠妹", "樹懶", "陶喆", "河豚", "梁靜茹", "鴨嘴獸", "王力宏", "浣熊",
+    "蘇打綠", "虎鯨", "田馥甄", "柯基", "告五人", "無尾熊", "盧廣仲", "雪豹", "韋禮安", "白鯨",
+    "鄧紫棋", "貓頭鷹", "徐佳瑩", "羊駝", "茄子蛋", "北極熊", "蕭敬騰", "章魚", "蔡健雅", "穿山甲",
+    "王心凌", "長頸鹿", "張韶涵", "狐狸", "楊丞琳", "刺蝟", "潘瑋柏", "海豹", "林宥嘉", "袋鼠",
+    "郭靜", "石虎", "戴佩妮", "角鴞", "張震嶽", "橘貓", "動力火車", "飛鼠", "伍佰", "變色龍",
+    "李宗盛", "螢火蟲", "羅大佑", "雲豹", "張學友", "玄鳳鸚鵡", "劉德華", "海龜", "王菲", "鯨鯊",
+    "張國榮", "白頭翁", "梅艷芳", "大嘴鳥", "鄭秀文", "樹蛙", "周華健", "天竺鼠", "張雨生", "拉布拉多",
+    "鄧麗君", "梅花鹿", "蕭亞軒", "食蟻獸", "陳綺貞", "蝠魟", "宇宙人", "哈士奇", "理想混蛋", "大熊貓",
+    "滅火器", "麝香豬", "八三夭", "金絲猴", "美秀集團", "黑面琵鷺", "周興哲", "台灣黑熊", "魏如萱", "海豚",
+    "阿滴", "志祺七七", "千千", "木曜四超玩", "蔡阿嘎", "白癡公主", "阿翰",
+    "黃氏兄弟", "HowHow", "這群人", "滴妹", "Joeman", "蔡哥", "視網膜",
+    "阿啾", "博恩", "啾啾鞋", "洋蔥", "魚乾", "六指淵", "張百寬",
+)
+
+
+def _standings_aliases(contest_id: int, rows: list[dict]) -> dict[int, str]:
+    aliases = {}
+    pool = []
+    # Assign in start order, independent of scores and ranking.
+    for index, row in enumerate(sorted(rows, key=lambda r: (r["started_at"] or r["joined_at"], r["user"]["id"]))):
+        if not pool:
+            pool = list(_STANDINGS_NAMES)
+        user_id = row["user"]["id"]
+        digest = salted_hmac("contests.standings.name", f"{contest_id}:{user_id}", algorithm="sha256").digest()
+        name = pool.pop(int.from_bytes(digest, "big") % len(pool))
+        cycle = index // len(_STANDINGS_NAMES) + 1
+        aliases[user_id] = name if cycle == 1 else f"{name} {cycle}"
+    return aliases
+
+
+ScoreboardMode = Literal["scoreboard", "student", "projection", "export"]
 
 
 @dataclass(frozen=True)
@@ -36,10 +73,20 @@ class ScoreboardService:
     def calculate(contest: Contest, user_scope: ScoreboardScope) -> ScoreboardResult:
         export = user_scope.mode == "export"
         viewer = user_scope.viewer
-        show_titles = export or (
-            viewer is not None and viewer.is_authenticated and get_contest_scope_role(viewer, contest) in MANAGER_SCOPE_ROLES
+        projection = user_scope.mode == "projection"
+        manager = (
+            user_scope.mode in ("scoreboard", "projection")
+            and viewer is not None
+            and viewer.is_authenticated
+            and get_contest_scope_role(viewer, contest) in MANAGER_SCOPE_ROLES
         )
-        result = ScoreboardService._build_rows(contest, show_titles=show_titles, status_default="-" if export else None)
+        if projection and (
+            not manager or contest.contest_type != "coding" or contest.individual_duration_minutes
+            or not contest.scoreboard_visible_during_contest
+        ):
+            raise PermissionDenied("Standings projection is not available.")
+        privileged = export or (manager and not projection)
+        result = ScoreboardService._build_rows(contest, show_titles=privileged, status_default="-" if export else None)
         standings_list = result.standings
         if contest.individual_duration_minutes:
             standings_list.sort(key=lambda item: item["user"]["username"])
@@ -48,7 +95,31 @@ class ScoreboardService:
             for index, item in enumerate(standings_list):
                 item["rank"] = index + 1
 
-        return result
+        if privileged:
+            return result
+
+        viewer_id = viewer.pk if not projection and viewer and viewer.is_authenticated else None
+        aliases = _standings_aliases(contest.pk, standings_list)
+        return ScoreboardResult(
+            problems=result.problems,
+            standings=[
+                ScoreboardService._student_row(contest.pk, viewer_id, row, aliases[row["user"]["id"]])
+                for row in standings_list
+            ],
+        )
+
+    @staticmethod
+    def _student_row(contest_id: int, viewer_id: int | None, row: dict, alias: str) -> dict:
+        # Only expose ranking data. Never forward the embedded user or attendance metadata.
+        public = {k: row[k] for k in ("rank", "solved", "total_score", "time", "problems") if k in row}
+        user_id = row["user"]["id"]
+        # Every view uses the same random portrait, never the profile photo.
+        token = salted_hmac("contests.standings", f"{contest_id}:{user_id}", algorithm="sha256").hexdigest()
+        public["avatar_seed"] = int(token[24:32], 16)
+        if viewer_id == user_id:
+            return {**public, "user": {"id": user_id}, "display_name": row["display_name"]}
+
+        return {**public, "user": {"id": f"anon:{token[:24]}"}, "anonymous_name": alias}
 
     @staticmethod
     def participant_score(contest: Contest, user_id: int) -> tuple[float, float | None]:

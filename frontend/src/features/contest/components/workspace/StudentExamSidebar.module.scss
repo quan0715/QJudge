@@ -20,39 +20,6 @@ $mono: "IBM Plex Mono", ui-monospace, monospace;
   padding: 2px 2px 0;
 }
 
-.backLink {
-  display: inline-flex;
-  align-items: center;
-  align-self: flex-start;
-  gap: 6px;
-  max-width: 100%;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--qj-text-secondary);
-  font: inherit;
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 18px;
-  cursor: pointer;
-  transition: color 150ms;
-
-  &:hover {
-    color: var(--qj-text);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: 2px;
-  }
-
-  > span {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-}
-
 .title,
 .dockedTitle {
   margin: 2px 0;
@@ -86,27 +53,23 @@ h2.dockedTitle {
     flex-wrap: nowrap;
     align-items: center;
     gap: var(--qj-space-1);
-    width: 36px;
+    width: 100%;
     flex: none;
 
     .timerTarget {
       display: grid;
       place-items: center;
-      width: 36px;
-      height: 36px;
-      border-radius: var(--qj-radius-sm);
-
+      width: var(--qj-space-7);
+      height: var(--qj-space-7);
+      box-sizing: border-box;
+      outline-offset: -3px;
       &:focus-visible {
         outline: 2px solid var(--qj-focus);
       }
     }
-
-    > button {
-      margin: 0;
-    }
   }
 
-  /* Under the exam's title: the figure and the deadline on one line, the bar under them. */
+  /* The phone drawer also uses this clock. */
   &[data-variant="sidebar"] {
     align-items: baseline;
     gap: 6px 12px;
@@ -173,45 +136,18 @@ h2.dockedTitle {
 .timerRing {
   color: var(--qj-brand);
 
-  .hourglass {
-    color: var(--qj-text);
-    transform-origin: center;
-  }
-
-  &[data-urgent],
-  &[data-urgent] .hourglass {
-    color: var(--qj-danger);
-  }
-
-  .lowerSand {
-    opacity: 0;
-  }
+  &[data-urgent] { color: var(--qj-danger); }
 
   @media (prefers-reduced-motion: no-preference) {
-    &[data-running] {
-      .hourglass {
-        animation: flip 10s ease-in-out infinite;
-      }
-
-      .upperSand {
-        animation: drain 10s linear infinite;
-      }
-
-      .lowerSand {
-        animation: drain 10s linear infinite reverse;
-      }
-    }
+    &[data-running] .timerTrack { animation: breathe 4s ease-in-out infinite; }
   }
 }
 
-@keyframes flip {
-  0%, 93% { transform: rotate(0deg); }
-  100% { transform: rotate(180deg); }
-}
+.timerTrack { stroke: var(--qj-border-strong); }
 
-@keyframes drain {
-  0%, 10% { opacity: 1; }
-  90%, 100% { opacity: 0; }
+@keyframes breathe {
+  0%, 100% { stroke: var(--qj-border-strong); }
+  50% { stroke: color-mix(in srgb, var(--qj-border-strong) 30%, var(--qj-text-muted)); }
 }
 
 .action {
@@ -259,6 +195,26 @@ h2.dockedTitle {
   }
 }
 
+.handIn[data-kind] {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--qj-border-strong);
+  border-radius: 0;
+  color: var(--qj-danger);
+  background: var(--qj-canvas);
+  box-shadow: inset 1px 0 var(--qj-border-strong);
+
+  &:enabled:is(:hover, :focus-visible) {
+    background: var(--qj-danger);
+    border-color: transparent;
+    box-shadow: none;
+    color: var(--qj-surface);
+  }
+}
+
 /* Phone top bar: a flush square-edged action at the bar's right edge. */
 .barAction {
   align-self: stretch;
@@ -276,38 +232,6 @@ h2.dockedTitle {
   &:disabled {
     color: var(--qj-text-secondary);
     cursor: not-allowed;
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--qj-focus);
-    outline-offset: -2px;
-  }
-}
-
-.collapsedHead {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-}
-
-.backIcon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--qj-radius-sm);
-  background: none;
-  color: var(--qj-text-secondary);
-  cursor: pointer;
-
-  &:hover {
-    background: var(--qj-surface-hover);
-    color: var(--qj-text);
   }
 
   &:focus-visible {
@@ -398,4 +322,35 @@ h2.dockedTitle {
 
 .figure {
   margin-top: 2px;
+}
+
+@media (min-width: 673px) {
+  .sidebar, .cover { gap: 0; }
+  .cover { padding: 0; }
+  .examFooter {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    flex: none;
+    width: 100%;
+    min-height: var(--qj-space-7);
+    margin-block-start: auto;
+    box-shadow: inset 0 1px var(--qj-border-strong);
+
+    .clock[data-variant="sidebar"] {
+      position: relative;
+      box-sizing: border-box;
+      min-height: var(--qj-space-7);
+      align-content: center;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0 var(--qj-space-2);
+      margin: 0;
+      padding: var(--qj-space-1) var(--qj-space-3);
+    }
+    .clockValue { font-size: 16px; }
+    .clockDeadline { font-size: 12px; }
+    .clockBar { position: absolute; inset: 0 0 auto; }
+    > span { padding: var(--qj-space-2) var(--qj-space-3); }
+  }
 }

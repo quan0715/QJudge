@@ -40,6 +40,13 @@ describe("resolveActiveExamSensorSource", () => {
     ).toBe("policy_unavailable");
   });
 
+  it("keeps cursor departures silent without masking another interruption", () => {
+    expect(resolveActiveExamSensorSource({ ...quiet, mouseLeaveInterrupted: true })).toBeNull();
+    expect(resolveActiveExamSensorSource({
+      ...quiet, mouseLeaveInterrupted: true, multiDisplayInterrupted: true,
+    })).toBe("multiple_displays");
+  });
+
   it("falls through the full ladder in priority order", () => {
     expect(
       resolveActiveExamSensorSource({ ...quiet, webcamInterrupted: true, fullscreenInterrupted: true }),
@@ -47,9 +54,6 @@ describe("resolveActiveExamSensorSource", () => {
     expect(
       resolveActiveExamSensorSource({ ...quiet, fullscreenInterrupted: true, mouseLeaveInterrupted: true }),
     ).toBe("fullscreen");
-    expect(
-      resolveActiveExamSensorSource({ ...quiet, mouseLeaveInterrupted: true, multiDisplayInterrupted: true }),
-    ).toBe("mouse_leave");
     expect(
       resolveActiveExamSensorSource({ ...quiet, multiDisplayInterrupted: true }),
     ).toBe("multiple_displays");
@@ -77,7 +81,6 @@ describe("isSensorRecoverableByModal", () => {
       "screen_share",
       "webcam",
       "fullscreen",
-      "mouse_leave",
       "multiple_displays",
     ] as const) {
       expect(isSensorRecoverableByModal(source)).toBe(true);

@@ -4,7 +4,7 @@ Models for submissions and judging results.
 from django.db import models
 from django.contrib.auth import get_user_model
 from apps.problems.models import CodingProblem, TestCase
-from .managers import SubmissionQuerySet
+from .managers import OfficialSubmissionManager, SubmissionQuerySet
 
 User = get_user_model()
 
@@ -84,7 +84,9 @@ class Submission(models.Model):
     created_at = models.DateTimeField(auto_now_add=True, db_index=True, verbose_name='提交時間')
     updated_at = models.DateTimeField(auto_now=True, verbose_name='更新時間')
 
-    objects = SubmissionQuerySet.as_manager()
+    is_rehearsal = models.BooleanField(default=False, db_default=False)
+    objects = OfficialSubmissionManager()
+    all_records = SubmissionQuerySet.as_manager()
     
     class Meta:
         db_table = 'submissions'
@@ -103,6 +105,22 @@ class Submission(models.Model):
     
     def __str__(self):
         return f"Submission {self.id} by {self.user.username} for {self.problem_id}"
+
+
+class RehearsalReceipt(models.Model):
+    """A confirmed teacher hand-in, independent of student registrations and grading."""
+
+    contest = models.ForeignKey("contests.Contest", on_delete=models.CASCADE, related_name="+")
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="+")
+    request_id = models.UUIDField()
+    submitted_at = models.DateTimeField(auto_now_add=True)
+    answers = models.JSONField(default=dict)
+    submission_ids = models.JSONField(default=list)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["contest", "user", "request_id"], name="unique_trial_hand_in"),
+        ]
 
 
 class SubmissionResult(models.Model):

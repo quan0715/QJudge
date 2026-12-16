@@ -144,4 +144,10 @@ def test_coding_binding_and_individual_release(exam):
     submission.status = "AC"
     submission.save()
     assert student.get(mine).data[0]["rate"] == 1
-    assert staff.get(url + "domain-results/").data[0]["questions"] == [str(problem.pk)]
+    report = staff.get(url + "domain-results/").data[0]
+    assert report["questions"] == [str(problem.pk)]
+    assert report["rates"][str(attempt.user_id)] == 1
+    contest.individual_duration_minutes = None
+    contest.scoreboard_visible_during_contest = True
+    contest.save()
+    assert staff.get(url + "domain-results/").data[0]["rates"][str(attempt.user_id)] == 1

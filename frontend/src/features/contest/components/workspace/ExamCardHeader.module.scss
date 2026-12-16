@@ -7,16 +7,6 @@
   font-weight: 500;
 }
 
-/* Preview is a quiet word in the bar, not a chip. */
-.preview {
-  align-self: center;
-  padding-inline: 0 var(--qj-space-4);
-  color: var(--qj-brand);
-  font-size: 12px;
-  font-weight: 500;
-  letter-spacing: 0.04em;
-}
-
 .status {
   display: inline-flex;
   align-items: center;

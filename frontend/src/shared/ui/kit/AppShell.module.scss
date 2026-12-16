@@ -449,3 +449,71 @@ $sidebar-duration: 240ms;
 }
 
 .drawerRail { margin-top: auto; }
+
+/* A flush workspace owns the viewport. Keep the panel rules and both corner controls aligned. */
+.shell[data-flush] {
+  --qj-sidebar-inset: 0px;
+  --qj-bar: 47px;
+  --qj-radius-sm: 0px;
+  --qj-radius-md: 0px;
+
+  &[data-sidebar="expanded"] { --qj-sidebar-width: 240px; }
+
+  // Both rails sit on the canvas, where the default surface hover is barely visible.
+  .sidebar, .rail {
+    --qj-surface-hover: color-mix(in srgb, var(--qj-text) 12%, var(--qj-canvas));
+    --qj-surface-selected: color-mix(in srgb, var(--qj-text) 19%, var(--qj-canvas));
+  }
+
+  .sidebarToggle, .rail button:is([data-kind="ghost"], [data-square]):not([data-exam-tour="hand-in"]) {
+    @media (prefers-reduced-motion: no-preference) {
+      transition: background-color 140ms ease-out, color 140ms ease-out;
+    }
+
+    &:enabled:is(:hover, :focus-visible) {
+      color: var(--qj-text);
+      background-color: var(--qj-surface-hover);
+    }
+
+    &:enabled:is([aria-pressed="true"], [data-state="open"], :active) {
+      background-color: var(--qj-surface-selected);
+    }
+  }
+
+  .body > .panel { margin: 0; }
+  .side, .rail, .sidebar { padding: 0; }
+  .resizeHandle { inset-block: 0; }
+  .rail { box-shadow: inset 1px 0 var(--qj-border-strong); }
+  .sidebar {
+    position: relative;
+    &::after {
+      position: absolute;
+      inset: 0 0 0 auto;
+      width: 1px;
+      background: var(--qj-border-strong);
+      content: "";
+      pointer-events: none;
+      z-index: 2;
+    }
+  }
+
+  &[data-sidebar] .sidebarHead {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 1;
+    justify-content: flex-start;
+    height: var(--qj-space-7);
+    margin: 0;
+    padding: 0;
+    background: var(--qj-canvas);
+    box-shadow: inset 0 -1px var(--qj-border);
+  }
+
+  .sidebarToggle {
+    order: -1;
+    width: var(--qj-space-7);
+    height: 100%;
+    box-shadow: inset 0 -1px var(--qj-border);
+    svg { width: 18px; height: 18px; }
+  }
+}

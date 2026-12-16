@@ -109,6 +109,7 @@ class SubmissionListSerializer(serializers.ModelSerializer):
             'problem_id',
             'problem_title',
             'contest_id',
+            'is_rehearsal',
             'language',
             'status',
             'score',
@@ -133,6 +134,7 @@ class SubmissionDetailSerializer(serializers.ModelSerializer):
             'user',
             'problem',
             'contest',
+            'is_rehearsal',
             'language',
             'code',
             'status',
@@ -161,6 +163,7 @@ class CreateSubmissionSerializer(serializers.ModelSerializer):
             'id',
             'problem',
             'contest',
+            'is_rehearsal',
             'language',
             'code',
             'status',
@@ -168,7 +171,7 @@ class CreateSubmissionSerializer(serializers.ModelSerializer):
             'created_at',
             'total_test_cases',
         ]
-        read_only_fields = ['id', 'status', 'created_at']
+        read_only_fields = ['id', 'status', 'created_at', 'is_rehearsal']
         extra_kwargs = {
             'problem': {'required': True},
             'contest': {'required': True, 'allow_null': False},

@@ -107,12 +107,10 @@ const InteractiveDemo: React.FC = () => {
     setSelected(newCase);
   };
 
-  const handleDelete = () => {
-    if (selected && isCustom) {
-      const filtered = testCases.filter((tc) => tc.id !== selected.id);
-      setTestCases(filtered);
-      setSelected(filtered[0] || null);
-    }
+  const handleDelete = (id: string) => {
+    const filtered = testCases.filter((tc) => tc.id !== id);
+    setTestCases(filtered);
+    if (id === selected?.id) setSelected(filtered[0] || null);
   };
 
   const handleDuplicate = () => {
@@ -133,8 +131,8 @@ const InteractiveDemo: React.FC = () => {
     : undefined;
 
   return (
-    <div style={{ display: "flex", gap: 16, width: "100%", minHeight: 350 }}>
-      <div style={{ width: 200, flexShrink: 0 }}>
+    <div style={{ width: "100%", minHeight: 250 }}>
+      <div>
         <TestCaseSidebarList
           groupedCases={{
             sample: testCases.filter(tc => tc.source === "sample").map(tc => ({ id: tc.id, label: tc.id, isHidden: false })),
@@ -143,6 +141,8 @@ const InteractiveDemo: React.FC = () => {
           selectedIndex={(selectedIndex ?? 0) - 1}
           onSelect={index => setSelected(testCases[index])}
           onAdd={handleAdd}
+          onRemove={handleDelete}
+          onDuplicate={handleDuplicate}
         />
       </div>
       <div style={{ flex: 1 }}>
@@ -152,8 +152,7 @@ const InteractiveDemo: React.FC = () => {
           mode={mode}
           onInputChange={handleInputChange}
           onOutputChange={handleOutputChange}
-          onDelete={isCustom ? handleDelete : undefined}
-          onDuplicate={!isCustom ? handleDuplicate : undefined}
+          embedded
         />
       </div>
     </div>

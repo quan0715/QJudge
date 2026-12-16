@@ -4,7 +4,7 @@ import {
   isExamFullscreen,
   requestExamFullscreen,
 } from "../../anticheat/fullscreenAdapter";
-import { DisplayCheckService } from "@/features/contest/detectors/displayCheckService";
+import { DisplayCheckService, type DisplayDiagnostics } from "@/features/contest/detectors/displayCheckService";
 import { checkGraphicsEnvironment } from "@/features/contest/detectors/graphicsEnvironmentCheck";
 import {
   clearPrecheckScreenShareHandoff,
@@ -65,10 +65,10 @@ export const PRECHECK_RECENT_INTERACTION_WINDOW_MS = 30000;
 const ENV_CHECK_ORDER: EnvCheckId[] = [
   "graphics",
   "singleMonitor",
+  "interaction",
   "shareScreen",
   "webcam",
   "fullscreen",
-  "interaction",
 ];
 
 const PRECHECK_FULLSCREEN_TIMEOUT_MS = 4000;
@@ -97,6 +97,15 @@ const sleep = (ms: number) =>
   });
 
 const displayService = new DisplayCheckService();
+
+const singleMonitorError = (t: TranslateFn, diagnostics: DisplayDiagnostics) => {
+  if (!diagnostics.supportsScreenDetails) return t("precheck.environment.errors.browserNotSupported");
+  if (!diagnostics.screenCount) return t("precheck.environment.errors.noScreenDetails");
+  if (diagnostics.isExtended || diagnostics.screenCount > 1) {
+    return t("precheck.environment.errors.multiMonitor", { count: diagnostics.screenCount });
+  }
+  return undefined;
+};
 
 // Passive checks never open a permission dialog. An unknown count still needs the manual check.
 export const inspectDisplays = async (t: TranslateFn) => {
@@ -137,6 +146,7 @@ export const createEnvironmentChecks = (
       { id: "singleMonitor", label: t("precheck.environment.checks.monitor"), status: "pending" },
     );
   }
+  checks.push({ id: "interaction", label: t("precheck.environment.checks.interaction"), status: "pending" });
   if (!filter || filter.requireScreenShare) {
     checks.push(
       { id: "shareScreen", label: t("precheck.environment.checks.sharing"), status: "pending" },
@@ -146,7 +156,6 @@ export const createEnvironmentChecks = (
     checks.push({ id: "webcam", label: t("precheck.environment.checks.webcam", "Webcam"), status: "pending" });
   }
   checks.push({ id: "fullscreen", label: t("precheck.environment.checks.fullscreen"), status: "pending" });
-  checks.push({ id: "interaction", label: t("precheck.environment.checks.interaction"), status: "pending" });
   return checks;
 };
 
@@ -154,6 +163,7 @@ interface CheckGroup {
   id: string;
   label: string;
   members: string[];
+  pendingDetail?: (member: CheckItem) => string | undefined;
   passDetail?: (members: CheckItem[]) => string | undefined;
 }
 
@@ -167,6 +177,10 @@ const mergeGroup = (group: CheckGroup, members: CheckItem[]): CheckItem => {
   if (blocked) return { ...base, status: "blocked", detail: blocked.detail };
   if (members.every((item) => item.status === "pass")) {
     return { ...base, status: "pass", detail: group.passDetail?.(members) };
+  }
+  const pending = members.find((item) => item.status === "pending");
+  if (pending && group.pendingDetail) {
+    return { ...base, status: "pending", detail: group.pendingDetail(pending) };
   }
   // Part of the group is done and the rest is next in line: still in progress.
   if (members.some((item) => item.status === "pass")) return { ...base, status: "running" };
@@ -207,6 +221,29 @@ export const groupEligibilityChecks = (items: CheckItem[], t: TranslateFn): Chec
       },
     },
   ]);
+
+const deviceChecks = ["graphics", "singleMonitor", "interaction"];
+
+export const environmentRowId = (id: string) => deviceChecks.includes(id) ? "device" : id;
+
+// Only the presentation is grouped. Keep individual checks for retries and the entry record.
+export const groupEnvironmentChecks = (items: CheckItem[], t: TranslateFn): CheckItem[] =>
+  groupChecks(items, [{
+    id: "device",
+    label: t("precheck.environment.checks.graphics"),
+    members: deviceChecks,
+    pendingDetail: (item) => item.id === "singleMonitor"
+      ? t("precheck.environment.requirements.screen")
+      : undefined,
+  }]);
+
+export const interactionError = (t: TranslateFn, lastInteractionAt: number) => {
+  if (!document.hasFocus()) return t("precheck.environment.errors.focusFailed");
+  if (!lastInteractionAt || Date.now() - lastInteractionAt > PRECHECK_RECENT_INTERACTION_WINDOW_MS) {
+    return t("precheck.environment.errors.interactionFailed");
+  }
+  return undefined;
+};
 
 export const checkLabels = (t: TranslateFn): Record<CheckStatus, string> => ({
   pending: t("precheck.environment.status.pending"),
@@ -314,26 +351,9 @@ export const runStartPreflightValidation = async (
       observation.screen_count = diagnostics.screenCount;
     }
     observation.is_extended = diagnostics.isExtended;
-    if (!diagnostics.supportsScreenDetails) {
-      return fail({
-        checkId: "singleMonitor",
-        detail: t("precheck.environment.errors.browserNotSupported"),
-        clearShareHandoff: true,
-      });
-    }
-    if (diagnostics.screenCount === null) {
-      return fail({
-        checkId: "singleMonitor",
-        detail: t("precheck.environment.errors.noScreenDetails"),
-        clearShareHandoff: true,
-      });
-    }
-    if (diagnostics.isExtended || diagnostics.screenCount > 1) {
-      return fail({
-        checkId: "singleMonitor",
-        detail: t("precheck.environment.errors.multiMonitor", { count: diagnostics.screenCount }),
-        clearShareHandoff: true,
-      });
+    const detail = singleMonitorError(t, diagnostics);
+    if (detail) {
+      return fail({ checkId: "singleMonitor", detail, clearShareHandoff: true });
     }
   }
 
@@ -462,7 +482,6 @@ export const runEnvChecks = async ({
       name: t("precheck.environment.checks.sharing"),
     });
     markBlocked("fullscreen", depMsg);
-    markBlocked("interaction", depMsg);
     clearPrecheckScreenShareHandoff(true);
   };
   const blockRemainingAfterSingleMonitor = () => {
@@ -501,30 +520,12 @@ export const runEnvChecks = async ({
 
     if (checkId === "singleMonitor") {
       markRunning("singleMonitor", t("precheck.environment.status.checking"));
-      const diagnostics = await displayService.check();
-
-      if (!diagnostics.supportsScreenDetails) {
-        await finalizeCheck("singleMonitor", "fail", t("precheck.environment.errors.browserNotSupported"));
+      const detail = singleMonitorError(t, await displayService.check());
+      if (detail) {
+        await finalizeCheck("singleMonitor", "fail", detail);
         blockRemainingAfterSingleMonitor();
         return;
       }
-
-      if (diagnostics.screenCount === null) {
-        await finalizeCheck("singleMonitor", "fail", t("precheck.environment.errors.noScreenDetails"));
-        blockRemainingAfterSingleMonitor();
-        return;
-      }
-
-      if (diagnostics.isExtended || diagnostics.screenCount > 1) {
-        await finalizeCheck(
-          "singleMonitor",
-          "fail",
-          t("precheck.environment.errors.multiMonitor", { count: diagnostics.screenCount })
-        );
-        blockRemainingAfterSingleMonitor();
-        return;
-      }
-
       await finalizeCheck(
         "singleMonitor",
         "pass",
@@ -542,15 +543,10 @@ export const runEnvChecks = async ({
 
       if (requireSingleMonitor) {
         await sleep(PRECHECK_SHARE_RECHECK_DELAY_MS);
-        const diagnosticsAfterShare = await displayService.check();
-        if (diagnosticsAfterShare.screenCount === null) {
-          await failShareAndBlock(t("precheck.environment.errors.noScreenDetails"));
-          return;
-        }
-        if (diagnosticsAfterShare.isExtended || diagnosticsAfterShare.screenCount > 1) {
-          await failShareAndBlock(
-            t("precheck.environment.errors.multiMonitor", { count: diagnosticsAfterShare.screenCount })
-          );
+        const detail = singleMonitorError(t, await displayService.check());
+        if (detail) {
+          updateCheck(setEnvChecks, "singleMonitor", "fail", detail);
+          blockRemainingAfterSingleMonitor();
           return;
         }
       }
@@ -571,7 +567,6 @@ export const runEnvChecks = async ({
           name: t("precheck.environment.checks.webcam", "Webcam"),
         });
         markBlocked("fullscreen", depMsg);
-        markBlocked("interaction", depMsg);
         clearPrecheckWebcamHandoff(true);
         return;
       }
@@ -595,37 +590,22 @@ export const runEnvChecks = async ({
           "requestFullscreen timeout"
         );
         if (enteredFullscreen && isExamFullscreen()) {
+          // Verify input again after permission dialogs, before enabling review.
+          const error = interactionError(t, lastInteractionAt);
+          updateCheck(setEnvChecks, "interaction", error ? "fail" : "pass", error);
           await finalizeCheck("fullscreen", "pass");
         } else {
           await finalizeCheck("fullscreen", "fail", t("precheck.environment.errors.fullscreenFailed"));
-          const depMsg = t("precheck.environment.errors.dependencyPrefix", {
-            name: t("precheck.environment.checks.fullscreen"),
-          });
-          markBlocked("interaction", depMsg);
-          return;
         }
       } catch {
         await finalizeCheck("fullscreen", "fail", t("precheck.environment.errors.fullscreenTimeout"));
-        const depMsg = t("precheck.environment.errors.dependencyPrefix", {
-          name: t("precheck.environment.checks.fullscreen"),
-        });
-        markBlocked("interaction", depMsg);
-        return;
       }
     }
-    if (checkId !== "interaction") return;
-    markRunning("interaction", t("precheck.environment.status.checking"));
-    const hasRecentInput =
-      Date.now() - lastInteractionAt <= PRECHECK_RECENT_INTERACTION_WINDOW_MS;
-    if (!document.hasFocus()) {
-      await finalizeCheck("interaction", "fail", t("precheck.environment.errors.focusFailed"));
-      return;
+    if (checkId === "interaction") {
+      markRunning("interaction", t("precheck.environment.status.checking"));
+      const error = interactionError(t, lastInteractionAt);
+      await finalizeCheck("interaction", error ? "fail" : "pass", error);
     }
-    if (!hasRecentInput) {
-      await finalizeCheck("interaction", "fail", t("precheck.environment.errors.interactionFailed"));
-      return;
-    }
-    await finalizeCheck("interaction", "pass");
   } finally {
     setEnvTestRunning(false);
   }

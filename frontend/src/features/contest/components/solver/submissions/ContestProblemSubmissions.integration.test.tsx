@@ -17,6 +17,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 
 import { useContestProblemSelection } from "@/features/contest/hooks/useContestProblemSelection";
+import { SubmissionTarget } from "../../workspace/examRailTarget";
 import ContestProblemSubmissions from "./ContestProblemSubmissions";
 import type {
   ContestDetail,
@@ -89,6 +90,29 @@ function renderWithProviders(node: React.ReactElement) {
 describe("ContestProblemSubmissions integration — coding-problem id wiring", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  it("shows the empty history only after the rail query succeeds", async () => {
+    const { container } = renderWithProviders(
+      <SubmissionTarget.Provider value={document.createElement("div")}>
+        <ContestProblemSubmissions contestId={CONTEST_ID} codingProblemId={CODING_PROBLEM_ID} />
+      </SubmissionTarget.Provider>,
+    );
+    expect(container.querySelector('[aria-busy="true"]')).toBeInTheDocument();
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(await screen.findByRole("status")).toBeVisible();
+    expect(container.querySelector('[aria-busy="true"]')).toBeNull();
+  });
+
+  it("shows a failed history request as an error instead of an empty list", async () => {
+    vi.mocked(getSubmissions).mockRejectedValueOnce(new Error("offline"));
+    renderWithProviders(
+      <SubmissionTarget.Provider value={document.createElement("div")}>
+        <ContestProblemSubmissions contestId={CONTEST_ID} codingProblemId={CODING_PROBLEM_ID} />
+      </SubmissionTarget.Provider>,
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent("offline");
+    expect(screen.queryByRole("status")).toBeNull();
   });
 
   it("keeps wrong answers and compilation errors visible in the student's history", async () => {

@@ -1,4 +1,3 @@
-/* Align the question list with the hand-in action above it. */
 $mono: "IBM Plex Mono", ui-monospace, monospace;
 
 .list {
@@ -6,24 +5,13 @@ $mono: "IBM Plex Mono", ui-monospace, monospace;
   flex: 1;
   flex-direction: column;
   min-height: 0;
-  margin: 0 2px;
+  margin: 0;
 
   &[data-collapsed] {
     align-items: center;
     margin: 0;
     width: 100%;
   }
-}
-
-.head {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--qj-space-2);
-  padding: 4px 0 10px;
-  border-bottom: 1px solid var(--qj-border);
-  color: var(--qj-text-secondary);
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
 }
 
 .rows {
@@ -35,9 +23,7 @@ $mono: "IBM Plex Mono", ui-monospace, monospace;
 
   .list[data-collapsed] & {
     align-items: center;
-    /* The 48px rail has exactly 36px between its insets. */
     scrollbar-width: none;
-    gap: 4px;
     width: 100%;
   }
 }
@@ -62,7 +48,7 @@ $mono: "IBM Plex Mono", ui-monospace, monospace;
   cursor: pointer;
   transition: background-color 150ms, color 150ms;
 
-  &:hover {
+  &:not([data-coding]):hover {
     background: var(--qj-surface-hover);
     color: var(--qj-text);
   }
@@ -72,24 +58,69 @@ $mono: "IBM Plex Mono", ui-monospace, monospace;
     outline-offset: -2px;
   }
 
-  .list:not([data-collapsed]) & {
-    border-bottom: 1px solid var(--qj-border);
+  &[aria-current="true"] {
+    font-weight: 600;
+
+    &:not([data-coding]) {
+      background: color-mix(in srgb, var(--qj-brand) 9%, var(--qj-surface));
+    }
   }
 
-  /* Use fill and weight for selection. Keep the leading edge free of accent bars. */
-  &[aria-current="true"] {
-    background: var(--qj-surface);
-    color: var(--qj-text);
-    font-weight: 500;
+  // Keep the problem letter centred under the toggle as the rail opens.
+  .list:not([data-collapsed]) &[data-coding] {
+    gap: var(--qj-space-2);
+    padding-block: var(--qj-space-2);
+    padding-inline: 0 var(--qj-space-4);
+    box-shadow: inset 0 -1px var(--qj-border);
+
+    &:focus-visible {
+      background-color: color-mix(in srgb, var(--qj-text) 11%, transparent);
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        background-color: color-mix(in srgb, var(--qj-text) 11%, transparent);
+      }
+
+      @media (prefers-reduced-motion: no-preference) {
+        .title { transition: transform 160ms ease-out; }
+        &:hover .title { transform: translateX(var(--qj-space-1)); }
+      }
+    }
+
+    &:active {
+      background-color: color-mix(in srgb, var(--qj-text) 18%, transparent);
+      transition-duration: 60ms;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+
+    .number {
+      min-width: var(--qj-space-7);
+      max-width: 35%;
+      text-align: center;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
   }
 
   .list[data-collapsed] & {
     position: relative;
     justify-content: center;
-    width: 36px;
-    min-height: 36px;
+    width: 100%;
+    min-height: var(--qj-space-7);
     padding: 0;
-    border-radius: var(--qj-radius-sm);
+
+    &:not([data-coding]) { border-radius: var(--qj-radius-sm); }
+
+    &[data-coding] {
+      box-shadow: inset 0 -1px var(--qj-border);
+
+      .number { width: 100%; }
+    }
   }
 }
 
@@ -103,12 +134,66 @@ $mono: "IBM Plex Mono", ui-monospace, monospace;
 
   .list[data-collapsed] & {
     min-width: 0;
+    max-width: 100%;
     text-align: center;
     &[data-long] { font-size: 11px; }
   }
 
   .row[aria-current="true"] & {
     color: var(--qj-text);
+  }
+}
+
+.letter {
+  display: block;
+  width: fit-content;
+  margin-inline: auto;
+  box-sizing: border-box;
+  min-width: var(--qj-space-6);
+  max-width: 100%;
+  padding-inline: var(--qj-space-1);
+  line-height: calc(var(--qj-space-6) - 2px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border: 1px solid var(--qj-border-strong);
+  border-radius: 4px;
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: background-color 180ms ease-out, border-color 180ms ease-out, color 180ms ease-out;
+  }
+
+  .row:hover & {
+    background: var(--qj-surface-selected);
+    border-color: var(--qj-text-muted);
+  }
+
+  .row[aria-current="true"]:not([data-passed]) & {
+    border-color: var(--qj-text);
+    background: var(--qj-text);
+    color: var(--qj-surface);
+  }
+
+  .row[data-passed] & {
+    border-color: var(--qj-success);
+    background: var(--qj-success);
+    color: var(--qj-surface);
+  }
+
+  .list[data-collapsed] & {
+    width: 100%;
+    height: var(--qj-space-7);
+    line-height: var(--qj-space-7);
+    border: 0;
+    border-radius: 0;
+  }
+
+  .list[data-collapsed] .row[data-passed] & {
+    display: grid;
+    place-items: center;
+    padding: 0;
+
+    svg { stroke: currentColor; }
   }
 }
 
@@ -137,27 +222,6 @@ $mono: "IBM Plex Mono", ui-monospace, monospace;
   line-height: 20px;
 }
 
-.accepted,
-.verdict {
-  flex: none;
-  font: 500 13px/20px $mono;
-}
-
-.accepted {
-  color: var(--qj-success);
-}
-
-.verdict {
-  color: var(--qj-danger);
-}
-
-.judging {
-  flex: none;
-  color: var(--qj-text-secondary);
-  font-size: 13px;
-  font-weight: 400;
-}
-
 .corner {
   position: absolute;
   top: 0;
@@ -170,7 +234,7 @@ $mono: "IBM Plex Mono", ui-monospace, monospace;
   /* A flag must not hide whether the question has been answered. */
   > span:first-child:not(:only-child) {
     position: absolute;
-    inset-inline-end: calc(var(--qj-rail-action-size, 36px) - 11px);
+    inset-inline-end: calc(var(--qj-space-7) - 11px);
   }
 }
 

@@ -112,7 +112,7 @@ export const classroomContestAttendanceScanRoute = (
 );
 
 /**
- * Classroom Exam Preview — 完整學生應試流程預覽（不寫入作答與考試狀態）
+ * Classroom Exam Preview — 完整學生應試流程預覽（程式提交獨立保存，不寫入正式考試狀態）
  */
 export const classroomExamPreviewRoutes = (
   <Route path="/classrooms/:classroomId/contest/:contestId/exam-preview" element={<ExamPreviewLayout />}>

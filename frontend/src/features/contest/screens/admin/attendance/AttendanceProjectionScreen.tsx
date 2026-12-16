@@ -11,7 +11,7 @@ import { useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
 import { useQuery } from "@tanstack/react-query";
-import type { ContestDetail } from "@/core/entities/contest.entity";
+import { isContestManagerScopeRole, type ContestDetail } from "@/core/entities/contest.entity";
 import {
   exitFullscreen,
   isFullscreen,
@@ -27,6 +27,7 @@ import {
 } from "@/features/contest/utils/contestTimeFormat";
 import { getProjectionTokenRefreshDelayMs } from "./lib/projectionTokenRefresh";
 import SeatProjection from "./SeatProjection";
+import StandingsProjection from "./StandingsProjection";
 import styles from "./AttendanceProjectionScreen.module.scss";
 
 function getExamWindow(contest: ContestDetail | null | undefined) {
@@ -156,7 +157,7 @@ function ProjectionPreferences() {
   </>;
 }
 
-type ProjectionPanel = { kind: "seats"; before: boolean } | { kind: "qr" };
+type ProjectionPanel = { kind: "seats"; before: boolean } | { kind: "qr" | "standings" };
 
 function Attribution() {
   return (
@@ -171,26 +172,20 @@ function Attribution() {
 }
 
 export default function AttendanceProjectionScreen() {
-  const { t } = useTranslation("contest");
   const { contestId } = useParams();
   const { contest } = useContest();
-  const [stopped, stop] = useState(false);
   const { theme } = useTheme();
   const mode = theme === "g100" || theme === "g90" ? "dark" : "light";
-  if (!stopped && (!contestId || !contest)) return null;
+  if (!contestId || !contest) return null;
   return (
     <main className={styles.page} data-pt-root="" data-product="edu" data-theme={mode}>
-      {stopped ? (
-        <div className={styles.stopped}><h1>{t("projection.stopped")}</h1></div>
-      ) : contestId && contest && (
-        <Projection key={contestId} contestId={contestId} contest={contest} onStop={() => stop(true)} />
-      )}
+      <Projection key={contestId} contestId={contestId} contest={contest} />
       <Attribution />
     </main>
   );
 }
 
-function Projection({ contest, contestId, onStop }: { contest: ContestDetail; contestId: string; onStop: () => void }) {
+function Projection({ contest, contestId }: { contest: ContestDetail; contestId: string }) {
   const { t } = useTranslation("contest");
   const attendance = contest.attendanceCheckEnabled && !contest.attendanceProctorOnly;
   const now = useNow() + (contest.serverTimeOffsetMs ?? 0);
@@ -199,16 +194,20 @@ function Projection({ contest, contestId, onStop }: { contest: ContestDetail; co
   const [panel, setPanel] = useState<ProjectionPanel>();
   // Keep the projected content unchanged until a search result is selected.
   const [searchPhase, setSearchPhase] = useState<boolean>();
-  const searching = searchPhase === before;
   // Clear names at the opening bell without interrupting late check-ins.
   const seats = !!contest.seatingEnabled && panel?.kind === "seats" && panel.before === before;
   const qr = !!attendance && panel?.kind === "qr";
+  const canProjectStandings = contest.contestType === "coding" && !contest.individualDurationMinutes
+    && contest.scoreboardVisibleDuringContest && isContestManagerScopeRole(contest.currentUserRole);
+  const standings = canProjectStandings && panel?.kind === "standings";
+  const canSearch = contest.seatingEnabled && !standings;
+  const searching = !!canSearch && searchPhase === before;
   const searchLabel = t("projection.search");
   const seatLabel = t("seating.projection");
   const openSearch = useCallback(() => setSearchPhase(before), [before]);
   const closeSearch = useCallback(() => setSearchPhase(undefined), []);
   useEffect(() => {
-    if (!contest.seatingEnabled) return;
+    if (!canSearch) return;
     function shortcut(event: KeyboardEvent) {
       if ((event.metaKey || event.ctrlKey) && !event.isComposing && event.key.toLowerCase() === "k") {
         event.preventDefault();
@@ -217,7 +216,7 @@ function Projection({ contest, contestId, onStop }: { contest: ContestDetail; co
     }
     window.addEventListener("keydown", shortcut);
     return () => window.removeEventListener("keydown", shortcut);
-  }, [contest.seatingEnabled, openSearch]);
+  }, [canSearch, openSearch]);
 
   const [fullscreenActive, setFullscreenActive] = useState(() => isFullscreen());
 
@@ -246,14 +245,15 @@ function Projection({ contest, contestId, onStop }: { contest: ContestDetail; co
 
   return (
     <>
-      <div className={styles.body} data-panel={seats ? "seats" : qr ? "qr" : "clock"}>
+      <div className={styles.body} data-panel={seats ? "seats" : qr ? "qr" : standings ? "standings" : "clock"}>
         {!seats && <ExamStatusBlock contest={contest} now={now} />}
         {contest.seatingEnabled && <SeatProjection contestId={contestId} active={seats}
           searching={searching} closeSearch={closeSearch} showSeats={() => setPanel({ kind: "seats", before })} />}
+        {standings && <StandingsProjection contestId={contestId} />}
         {qr && <AttendanceCode contestId={contestId} offset={contest.serverTimeOffsetMs ?? 0} />}
       </div>
       <div className={styles.actions}>
-        {contest.seatingEnabled && (
+        {canSearch && (
           <IconButton size="lg" label={searchLabel} tooltipSide="top" tooltip={!searching}
             aria-keyshortcuts="Meta+k Control+k" aria-haspopup="dialog" onClick={openSearch}>
             <Search size={20} aria-hidden="true" />
@@ -271,9 +271,14 @@ function Projection({ contest, contestId, onStop }: { contest: ContestDetail; co
             <QrCode size={20} aria-hidden="true" />
           </IconButton>
         )}
+        {canProjectStandings && (
+          <Button kind="ghost" size="sm" aria-pressed={!!standings}
+            onClick={() => { closeSearch(); setPanel(standings ? undefined : { kind: "standings" }); }}>
+            {t("workspace.standings.title", "排行榜")}
+          </Button>
+        )}
         <ProjectionPreferences />
         <Button kind="ghost" size="sm" onClick={handleFullscreenToggle}>{fullLabel}</Button>
-        <Button kind="ghost" size="sm" onClick={onStop}>{t("projection.stop")}</Button>
       </div>
     </>
   );

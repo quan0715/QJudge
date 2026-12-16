@@ -66,7 +66,7 @@ test.describe("Classroom settings E2E", () => {
     ).toBeTruthy();
 
     await page.getByTestId("classroom-settings-open-delete").click();
-    const archiveDialog = page.getByRole("dialog", { name: "封存教室" });
+    const archiveDialog = page.getByRole("alertdialog", { name: "封存教室" });
     await expect(archiveDialog).toContainText(renamed);
     await archiveDialog.getByRole("button", { name: "封存", exact: true }).click();
 
