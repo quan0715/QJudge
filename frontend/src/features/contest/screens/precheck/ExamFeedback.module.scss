@@ -40,7 +40,6 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .thanks h2 { animation: reveal var(--pt-duration-moderate) var(--pt-ease-entrance); }
   .stars > span[data-filled="true"] svg {
     animation: lightUp calc(2 * var(--pt-duration-quick)) var(--pt-ease-entrance) both;
   }
@@ -54,4 +53,73 @@
   from { opacity: .4; transform: scale(.76); }
   55% { opacity: 1; transform: scale(1.18); }
   to { transform: scale(1); }
+}
+
+.feedback .thanks h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--pt-space-4);
+  align-self: flex-start;
+  max-inline-size: 100%;
+  font: 500 1.25rem/1.4 var(--pt-font);
+  color: var(--pt-text);
+  margin-block-end: var(--pt-space-3);
+}
+
+.mark {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 3rem;
+  block-size: 3rem;
+  border-radius: 50%;
+  background: var(--pt-success);
+  color: var(--pt-canvas);
+}
+
+// Only a newly acknowledged response gets the one-shot animation.
+@media (prefers-reduced-motion: no-preference) {
+  .thanks[data-receipt="sent"] h2 {
+    animation: receipt-enter 400ms var(--pt-ease-entrance);
+
+    .mark {
+      animation: receipt-pop 520ms cubic-bezier(.2, .8, .25, 1) both;
+
+      svg { animation: receipt-check 300ms 180ms var(--pt-ease-standard) both; }
+
+      &::before, &::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        border: 2px solid var(--pt-success);
+        pointer-events: none;
+        animation: receipt-wave 680ms 240ms ease-out both;
+      }
+      &::after {
+        border-width: 1px;
+        animation-delay: 380ms;
+      }
+    }
+  }
+}
+
+@keyframes receipt-enter {
+  from { opacity: 0; transform: translateY(1rem); }
+}
+@keyframes receipt-pop {
+  0% { transform: scale(.35); }
+  55% { transform: scale(1.15); }
+  80% { transform: scale(.96); }
+  100% { transform: scale(1); }
+}
+@keyframes receipt-check {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0); }
+}
+@keyframes receipt-wave {
+  0% { transform: scale(.9); opacity: 0; }
+  15% { opacity: .7; }
+  100% { transform: scale(1.85); opacity: 0; }
 }

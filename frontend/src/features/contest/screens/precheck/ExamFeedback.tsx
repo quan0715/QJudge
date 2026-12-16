@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { Button, Star, StarFilled, TextArea } from "@popcornt/ui";
+import { Button, Checkmark, Star, StarFilled, TextArea } from "@popcornt/ui";
 import { getExamFeedback, sendExamFeedback } from "@/infrastructure/api/repositories/exam.repository";
 import styles from "./ExamFeedback.module.scss";
 
@@ -52,8 +52,11 @@ export function ExamFeedback({ contestId }: { contestId: string }) {
       {status !== "sent" && <h2 id={id}>{t("precheck.feedback.title")}</h2>}
       <div ref={message} role="status" tabIndex={-1} aria-atomic="true">
         {status === "sent" && (
-          <div className={rating ? styles.thanks : undefined}>
-            <h2 id={id}>{t("precheck.feedback.thanks")}</h2>
+          <div className={styles.thanks} data-receipt={rating ? "sent" : "saved"}>
+            <h2 id={id}>
+              <span className={styles.mark} aria-hidden="true"><Checkmark size={24} /></span>
+              {t("precheck.feedback.thanks")}
+            </h2>
             {rating > 0 && (
               <div className={styles.stars} aria-label={t("precheck.feedback.stars", { score: rating })} role="img">
                 {scores.map(score => {

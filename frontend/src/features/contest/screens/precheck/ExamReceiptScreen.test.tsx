@@ -90,7 +90,9 @@ it("shows the individual exam receipt and only reveals the optional comment afte
   expect(sendExamFeedback).not.toHaveBeenCalled();
   fireEvent.change(screen.getByRole("textbox"), { target: { value: "  clear  " } });
   fireEvent.click(screen.getByRole("button", { name: "precheck.feedback.submit" }));
-  expect(await screen.findByText("precheck.feedback.thanks")).toBeVisible();
+  const thanks = await screen.findByText("precheck.feedback.thanks");
+  expect(thanks).toBeVisible();
+  expect(thanks.closest("[data-receipt]")).toHaveAttribute("data-receipt", "sent");
   expect(sendExamFeedback).toHaveBeenCalledWith("e", { rating: 4, comment: "clear" });
   expect(screen.getByRole("img", { name: "precheck.feedback.stars" })).toBeVisible();
   expect(screen.queryByText("precheck.feedback.title")).toBeNull();
@@ -117,6 +119,8 @@ it("keeps the receipt if loading fails, and shows a thank-you on revisiting a ra
   expect(await screen.findByRole("alert")).toBeVisible();
   expect(screen.getByText("Individual")).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "precheck.feedback.retry" }));
-  expect(await screen.findByText("precheck.feedback.thanks")).toBeVisible();
+  const thanks = await screen.findByText("precheck.feedback.thanks");
+  expect(thanks).toBeVisible();
+  expect(thanks.closest("[data-receipt]")).toHaveAttribute("data-receipt", "saved");
   expect(screen.queryByRole("radio")).toBeNull();
 });
