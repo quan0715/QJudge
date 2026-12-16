@@ -18,11 +18,16 @@ $outcome-fills: grades.$outcome-fills;
 
 .strip {
   @include columns.question-columns;
+  @media (pointer: coarse) {
+    grid-template-columns: repeat(auto-fill, 24px);
+    gap: 4px;
+    --answer-size: 24px;
+  }
 
   i,
   button {
-    width: 16px;
-    height: 16px;
+    width: var(--answer-size, 16px);
+    height: var(--answer-size, 16px);
     padding: 0;
     border: 0;
     border-radius: 4px;

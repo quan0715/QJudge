@@ -121,7 +121,7 @@ it("opens released results on the students and switches to the questions from th
   renderStep("paper_exam");
   const hero = region("examWorkspace.results.classAverage");
   const names = within(within(hero).getByRole("group", { name: "examWorkspace.results.views" })).getAllByRole("button");
-  expect(names.map((button) => button.textContent)).toEqual(["examWorkspace.results.studentsDashboard", "examWorkspace.results.questionsDashboard", "domains.tab"]);
+  expect(names.map((button) => button.textContent)).toEqual(["examWorkspace.results.studentsDashboard", "examWorkspace.results.questionsDashboard", "domains.distribution"]);
   expect(names[0]).toHaveAttribute("aria-pressed", "true");
   expect(screen.getByRole("button", { name: "學生 7" }).closest("li")).toBeInTheDocument();
   fireEvent.click(names[1]);
@@ -189,10 +189,11 @@ it("lists students with no layout choice, the old tile link included", () => {
   expect(screen.queryByRole("table")).not.toBeInTheDocument();
 });
 
-it("shows a student's username beside the display name", () => {
+it("shows one display name without a second account line", () => {
   renderStep("paper_exam", {}, R + "?view=students");
   const row = screen.getByRole("button", { name: "學生 7" }).closest("li")!;
-  expect(within(row).getByText("s7")).toBeInTheDocument();
+  expect(within(row).getByText("學生 7")).toBeInTheDocument();
+  expect(within(row).queryByText("s7")).toBeNull();
 });
 
 it("opens the student list for the old overview link", () => {

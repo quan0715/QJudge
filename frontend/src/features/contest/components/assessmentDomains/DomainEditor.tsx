@@ -1,10 +1,13 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { Add, ArrowDown, ArrowUp, Edit, TrashCan } from "@carbon/icons-react";
+import { Reorder, useDragControls, useReducedMotion } from "motion/react";
+import { Add, Draggable, Edit, TrashCan } from "@carbon/icons-react";
 import type { AssessmentDomain } from "@/core/entities/assessmentDomain.entity";
 import { getDomainPlan, saveDomainPlan } from "@/infrastructure/api/repositories/assessmentDomain.repository";
-import { Button, Choice, ConfirmDialog, TextInput } from "@/shared/ui/kit";
+import { Button, Choice, ConfirmDialog, InformationFilled, TextInput } from "@popcornt/ui";
+import { useDomainTheme } from "./useDomainTheme";
+import { DomainHint } from "./DomainHint";
 import styles from "./Domains.module.scss";
 
 type Props = {
@@ -18,13 +21,17 @@ const LIMIT = 8;
 /** A plan is scoped to one exam. The editor tab only changes membership of its own question. */
 export function DomainEditor({ contestId, questionId, tiles = [] }: Props) {
   const { t } = useTranslation("contest");
+  const theme = useDomainTheme();
   const client = useQueryClient();
   const queryKey = ["domain-plan", contestId];
   const plan = useQuery({ queryKey, queryFn: () => getDomainPlan(contestId) });
   const [editing, setEditing] = useState<{ name: string } | "new" | null>(null);
   const [removeName, setRemoveName] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
+  // Preview the order while dragging, then persist the whole move in one revision.
+  const [preview, setPreview] = useState<{ source: AssessmentDomain[]; order: AssessmentDomain[] } | null>(null);
   const change = useMutation({
+    onSettled: () => setPreview(null),
     mutationFn: (domains: AssessmentDomain[]) => saveDomainPlan(contestId, { revision: plan.data!.revision, domains }),
     onSuccess: (next) => {
       client.setQueryData(queryKey, next);
@@ -48,9 +55,13 @@ export function DomainEditor({ contestId, questionId, tiles = [] }: Props) {
   const original = editing && editing !== "new" ? editing.name : null;
   const duplicate = domains.some(d => d.name !== original && d.name.toLowerCase() === name.toLowerCase());
   const busy = change.isPending || plan.isFetching;
-  function move(index: number, offset: number) {
-    const next = domains.slice();
-    next.splice(index + offset, 0, ...next.splice(index, 1));
+  const order = preview?.source === domains ? preview.order : domains;
+  function finish(next: AssessmentDomain[]) {
+    if (busy || editing || removeName || !next.some((d, i) => d !== domains[i])) {
+      setPreview(null);
+      return;
+    }
+    setPreview({ source: domains, order: next });
     change.mutate(next);
   }
   function toggle(domain: AssessmentDomain, id: string) {
@@ -61,12 +72,21 @@ export function DomainEditor({ contestId, questionId, tiles = [] }: Props) {
   const add = t("domains.add");
   const cancel = t("domains.cancel");
   const assigned = new Set(domains.flatMap(d => d.questions));
-  return <div className={styles.editor}>
-    <div className={styles.row}>
-      <span>{questionId ? t("domains.choose") : t("domains.limit", { count: domains.length })}</span>
-      {!editing && domains.length < LIMIT && <Button size="sm" disabled={busy}
+  const unassigned = tiles.filter(tile => !assigned.has(tile.id)).length;
+  const canAdd = !editing && domains.length < LIMIT;
+  return <div className={styles.editor} {...theme}>
+    {(!questionId || canAdd) && <div className={styles.row}>
+      {!questionId && <span className={styles.actions}>
+        {t("domains.limit", { count: domains.length })}
+        <DomainHint label={t("domains.purpose")}>
+          {show => <Button kind="ghost" size="sm" data-navigation="" aria-label={t("domains.about")}
+            onClick={show}><InformationFilled aria-hidden="true" /></Button>}
+        </DomainHint>
+      </span>}
+      {questionId && !domains.length && <span className={styles.dim}>{t("domains.choose")}</span>}
+      {canAdd && <Button size="sm" className={styles.add} disabled={busy}
         onClick={() => { setEditing("new"); setDraft(""); }}><Add />{add}</Button>}
-    </div>
+    </div>}
     {editing && <form className={styles.form} onSubmit={event => {
       event.preventDefault();
       if (busy || duplicate || !name) return;
@@ -82,28 +102,29 @@ export function DomainEditor({ contestId, questionId, tiles = [] }: Props) {
     </form>}
     {change.isError && <p role="alert">{t("domains.saveFailed")}</p>}
     {questionId ? <div className={styles.choices}>{domains.map(d =>
-      <Choice type="checkbox" variant="outlined" key={d.name} checked={d.questions.includes(questionId)}
+      <Choice type="checkbox" variant="outlined" key={d.name} aria-label={d.name}
+        checked={d.questions.includes(questionId)}
         disabled={busy || !!editing} onChange={() => toggle(d, questionId)}>{d.name}</Choice>
     )}</div> : <>
-      {domains.map((d, i) => {
-        const covered = tiles.filter(tile => tile.counted && d.questions.includes(tile.id));
-        return <div key={d.name} className={styles.row}>
-          <span className={styles.name}>{d.name}</span>
-          <span className={styles.dim}>{t("domains.coverage", { count: covered.length, points: covered.reduce((n, tile) => n + tile.score, 0) })}</span>
-          <div className={styles.actions}>
-            {([-1, 1] as const).map(offset => <Button key={offset} size="sm" kind="ghost"
-              aria-label={t(offset < 0 ? "domains.up" : "domains.down", { name: d.name })}
-              disabled={busy || !!editing || !domains[i + offset]} onClick={() => move(i, offset)}>
-              {offset < 0 ? <ArrowUp /> : <ArrowDown />}</Button>)}
-            <Button size="sm" kind="ghost" disabled={busy || !!editing} aria-label={t("domains.rename", { name: d.name })}
-              onClick={() => { setEditing(d); setDraft(d.name); }}><Edit /></Button>
-            <Button size="sm" kind="ghost" disabled={busy || !!editing} aria-label={t("domains.remove", { name: d.name })}
-              onClick={() => setRemoveName(d.name)}><TrashCan /></Button>
-          </div>
-        </div>;
-      })}
-      {domains.length > 0 && tiles.length > 0 && <span className={styles.dim}>
-        {t("domains.assigned", { count: tiles.filter(tile => assigned.has(tile.id)).length, total: tiles.length })}
+      {domains.length > 0 && <Reorder.Group as="div" axis="y" values={order} role="list"
+        aria-label={t("domains.title")} onReorder={next => setPreview({ source: domains, order: next })}>
+        {order.map((d, i) => {
+          const covered = tiles.filter(tile => tile.counted && d.questions.includes(tile.id));
+          return <DomainRow key={d.name} domain={d} disabled={busy || !!editing || !!removeName}
+            sortable={domains.length > 1} onDrop={cancelled => cancelled ? setPreview(null) : finish(order)}
+            onMove={offset => {
+              if (!domains[i + offset]) return;
+              const next = domains.slice();
+              next.splice(i + offset, 0, ...next.splice(i, 1));
+              finish(next);
+            }}
+            coverage={t("domains.coverage", { count: covered.length, points: covered.reduce((n, tile) => n + tile.score, 0) })}
+            onRename={() => { setEditing(d); setDraft(d.name); }}
+            onRemove={() => setRemoveName(d.name)} />;
+        })}
+      </Reorder.Group>}
+      {domains.length > 0 && unassigned > 0 && <span className={styles.dim}>
+        {t("domains.unassignedCount", { count: unassigned })}
       </span>}
       <ConfirmDialog open={!!removing} danger title={t("domains.remove", { name: removing?.name })}
         body={t("domains.confirm", { count: removing?.questions.length ?? 0 })}
@@ -111,4 +132,45 @@ export function DomainEditor({ contestId, questionId, tiles = [] }: Props) {
         onConfirm={() => { if (!busy) change.mutate(domains.filter(d => d !== removing)); }} />
     </>}
   </div>;
+}
+
+function DomainRow({ domain, disabled, sortable, coverage, onDrop, onMove, onRename, onRemove }: {
+  domain: AssessmentDomain;
+  disabled: boolean;
+  sortable: boolean;
+  coverage: string;
+  onDrop(cancelled: boolean): void;
+  onMove(offset: number): void;
+  onRename(): void;
+  onRemove(): void;
+}) {
+  const { t } = useTranslation("contest");
+  const controls = useDragControls();
+  const reduced = useReducedMotion();
+  const { name } = domain;
+  const label = t("workbench.edit.dragHandle", { label: name });
+  return <Reorder.Item as="div" role="listitem" tabIndex={-1} value={domain} className={styles.domain}
+    dragListener={false} dragControls={controls} drag={sortable && !disabled ? "y" : false}
+    dragMomentum={false} layout="position" transition={{ duration: reduced ? 0 : 0.2 }}
+    onDragEnd={event => onDrop(event.type === "pointercancel")}>
+    {sortable ? <button type="button" className={styles.handle} aria-label={label} title={label}
+      aria-keyshortcuts="ArrowUp ArrowDown" aria-disabled={disabled}
+      onPointerDown={event => {
+        if (!disabled && event.button === 0 && event.isPrimary) controls.start(event);
+      }}
+      onKeyDown={event => {
+        if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+        event.preventDefault();
+        if (!disabled) onMove(event.key === "ArrowUp" ? -1 : 1);
+      }}>
+      <Draggable size={16} aria-hidden="true" />{name}
+    </button> : <span className={styles.name}>{name}</span>}
+    <div className={styles.actions}>
+      <Button size="sm" kind="ghost" disabled={disabled} aria-label={t("domains.rename", { name })}
+        onClick={onRename}><Edit /></Button>
+      <Button size="sm" kind="ghost" disabled={disabled} aria-label={t("domains.remove", { name })}
+        onClick={onRemove}><TrashCan /></Button>
+    </div>
+    <span className={styles.dim}>{coverage}</span>
+  </Reorder.Item>;
 }

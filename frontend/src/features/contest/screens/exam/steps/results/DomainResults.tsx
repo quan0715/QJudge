@@ -1,109 +1,115 @@
-import { useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { motion, useReducedMotion } from "motion/react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import type { DomainResult } from "@/core/entities/assessmentDomain.entity";
 import { getDomainResults } from "@/infrastructure/api/repositories/assessmentDomain.repository";
-import { Button, Select } from "@/shared/ui/kit";
-import { DomainChart, percent } from "../../../../components/assessmentDomains/DomainChart";
+import { Button, Close, Tooltip } from "@popcornt/ui";
+import { DomainHint } from "../../../../components/assessmentDomains/DomainHint";
+import { useDomainTheme } from "../../../../components/assessmentDomains/useDomainTheme";
+import { percent } from "../../../../components/assessmentDomains/domainPercent";
+import { DomainChart } from "../../../../components/assessmentDomains/DomainChart";
 import styles from "../../../../components/assessmentDomains/Domains.module.scss";
 import { ratePercent } from "./resultsView";
 import { ResultsHero, type HeroView } from "./ResultsHero";
-import { ATTENTION_RATE, previewText, type ResultsData } from "./resultsModel";
+import { StudentList, type StudentViewProps } from "./StudentList";
+import { gradeBand, previewText } from "./resultsModel";
 
-function low(domain: DomainResult) {
-  return Object.values(domain.rates).filter(rate => rate != null && rate < ATTENTION_RATE).length;
-}
-
-type Props = {
+type Props = Pick<StudentViewProps, "data" | "maxTotal" | "coding" | "appealing"> & {
+  hero: Pick<Parameters<typeof ResultsHero>[0], "kicker" | "value" | "suffix" | "stats" | "legend" | "chartTitle">;
+  note?: string;
   contestId: string;
-  data: ResultsData;
   views: HeroView[];
   loading: boolean;
+  slide?: "back" | "forward";
   onQuestion(id: string): void;
-  onStudent(id: string): void;
 };
 
-export function DomainResults({ contestId, data, views, loading, onQuestion, onStudent }: Props) {
+export function DomainResults({ hero, note, contestId, data, views, loading, slide, onQuestion, maxTotal, coding, appealing }: Props) {
   const { t } = useTranslation("contest");
+  const theme = useDomainTheme();
+  const reduced = useReducedMotion();
   const [student, setStudent] = useState("");
   const [selected, setSelected] = useState("");
-  const [heat, setHeat] = useState(false);
+  const chartTitle = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (student) chartTitle.current?.scrollIntoView?.({ block: "nearest", behavior: reduced ? "instant" : "smooth" });
+  }, [student, reduced]);
   const query = useQuery({
     queryKey: ["domain-results", contestId],
     queryFn: () => getDomainResults(contestId),
     refetchOnMount: "always",
   });
   const domains = query.isError ? [] : query.data ?? [];
-  const ordered = domains.slice().sort((a, b) => low(b) - low(a) || (a.average ?? 2) - (b.average ?? 2));
-  const active = ordered.find(d => d.name === selected) ?? ordered[0];
-  const rate = (d: DomainResult) => student ? d.rates[student] ?? null : d.average;
-  const value = active && rate(active);
-  const rows = domains.map(d => ({ ...d, count: d.questions.length, rate: rate(d) }));
-  const students = data.students.slice().sort((a, b) =>
-    (active?.rates[a.id] ?? 2) - (active?.rates[b.id] ?? 2));
+  const active = domains.find(d => d.name === selected);
+  const toggle = (name: string) => setSelected(current => current === name ? "" : name);
+  const person = data.students.find(s => s.id === student);
+  const rows = domains.map(d => ({
+    ...d, count: d.questions.length, rate: person ? d.rates[person.id] ?? null : d.average,
+  }));
+  const columns = { "--domains": domains.length } as CSSProperties;
   const questions = data.questions.filter(q => active?.questions.includes(q.id));
-  const pending = loading || query.isLoading;
+  const hasScores = rows.some(row => row.rate != null);
+  const classAxes = domains.filter(domain => domain.average != null).length;
+  const empty = query.isError ? "domains.error" : !domains.length ? "domains.empty" : "domains.noData";
   return <>
-    <ResultsHero viewsLabel={t("examWorkspace.results.views")} views={views} loading={pending}
-      kicker={active ? active.name + " · " + t(student ? "domains.personal" : "domains.average") : t("domains.title")}
-      value={value == null ? null : Math.round(value * 1000) / 10} suffix="%"
-      stats={active ? [
-        { label: t("domains.count"), value: String(active.questions.length) },
-        { label: t("domains.below"), value: active.average == null ? "—" : String(low(active)) },
-      ] : []}
-      note={!active ? t(query.isError ? "domains.error" : "domains.empty") :
-        value == null ? t("domains.noData") : active.questions.length === 1 ? t("domains.single") : undefined}
-      chartTitle={t("domains.performance")} legend={[]}
-      chart={<DomainChart rows={rows} personal={!!student} />} />
-    {query.isError && <Button onClick={() => void query.refetch()}>{t("domains.retry")}</Button>}
-    {active && <section className={styles.section}>
-      <div className={styles.row}>
-        <Select hideLabel label={t("domains.student")} value={student} onChange={setStudent}
-          options={[{ value: "", label: t("domains.class") }, ...data.students.map(s => ({ value: s.id, label: s.name }))]} />
-        <Button onClick={() => setHeat(!heat)}>{t(heat ? "domains.summary" : "domains.heat")}</Button>
-      </div>
-      {heat ? <div className={styles.scroll}>
-        <table className={styles.table}>
-          <thead><tr><th>{t("domains.student")}</th>{domains.map(d => <th key={d.name}>
-            <Button kind="ghost" size="sm" aria-pressed={d === active} onClick={() => setSelected(d.name)}>{d.name}</Button>
-          </th>)}</tr></thead>
-          <tbody>{students.map(s => <tr key={s.id}><th scope="row">
-            <Button kind="ghost" size="sm" onClick={() => setStudent(s.id)}>{s.name}</Button>
-          </th>{domains.map(d => {
-            const score = d.rates[s.id];
-            return <td key={d.name} style={score == null ? undefined : {
-              background: "var(--qj-heat-" + Math.min(5, Math.max(1, Math.ceil(score * 5))) + ")",
-            }}>{percent(score)}</td>;
-          })}</tr>)}</tbody>
-        </table>
-      </div> : <div className={styles.scroll}>
-        <table className={styles.table}>
-          <thead><tr><th>{t("domains.title")}</th><th>{t("domains.count")}</th>
-            <th>{t("domains.points")}</th>{student && <th>{t("domains.personal")}</th>}
-            <th>{t("domains.average")}</th><th>{t("domains.below")}</th></tr></thead>
-          <tbody>{ordered.map(d => <tr key={d.name} data-active={d === active || undefined}>
-            <th scope="row"><Button kind="ghost" size="sm" aria-pressed={d === active} onClick={() => setSelected(d.name)}>{d.name}</Button></th>
-            <td>{d.questions.length}</td><td>{Math.round(d.maximum * 100) / 100}</td>
-            {student && <td>{percent(rate(d))}</td>}<td>{percent(d.average)}</td>
-            <td>{d.average == null ? "—" : low(d)}</td>
-          </tr>)}</tbody>
-        </table>
-      </div>}
-      <div className={styles.details}>
+    <ResultsHero slide={slide} viewsLabel={t("examWorkspace.results.views")} views={views} loading={loading}
+      kicker={hero.kicker} value={hero.value} suffix={hero.suffix} stats={hero.stats} note={note}
+      chartTitle={<span ref={chartTitle} className={styles.person} data-domain-title {...theme}>
+        <span>{person ? t("domains.studentChart", { name: person.name }) : hero.chartTitle}</span>
+        {person && <Tooltip label={t("domains.backToClass")}>
+          <Button kind="ghost" size="sm" aria-label={t("domains.backToClass")} onClick={() => setStudent("")}>
+            <Close aria-hidden="true" />
+          </Button>
+        </Tooltip>}
+      </span>}
+      legend={classAxes ? hero.legend : []}
+      chart={<div {...theme} className={styles.chartSlot} data-axes={Math.min(classAxes, 3)}>{hasScores
+        ? <DomainChart rows={rows} personal={!!person} selected={active?.name} onSelect={toggle} />
+        : <div className={styles.dim} role="status">
+            {t(query.isLoading ? "domains.loading" : empty)}
+            {query.isError && <Button onClick={() => void query.refetch()}>{t("domains.retry")}</Button>}
+          </div>}</div>} />
+    {domains.length > 0 && <section className={styles.section} data-slide={slide} {...theme}>
+      {active && <motion.div key={active.name + "-details"} className={styles.details}
+        initial={reduced ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.22 }}>
         <div><h3>{active.name} · {t("domains.questions")}</h3>
+          {active.average == null ? <p className={styles.dim}>{t("domains.noData")}</p>
+            : active.questions.length === 1 && <p className={styles.dim}>{t("domains.single")}</p>}
           {questions.map(q => <div key={q.id} className={styles.row}>
             <Button kind="ghost" onClick={() => onQuestion(q.id)}>{q.label}</Button>
-            <span className={styles.preview}>{previewText(q.prompt.split(/```|~~~/)[0] || q.prompt)}</span><span>{ratePercent(q)}</span>
+            <span className={styles.preview}>{previewText(q.prompt.split(/```|~~~/)[0] || q.prompt)}</span><span className={styles.score} data-grade={q.counted ? gradeBand(q.rate) : undefined}>{ratePercent(q)}</span>
           </div>)}
         </div>
-        <div><h3>{t("domains.below")}</h3>
-          {students.filter(s => (active.rates[s.id] ?? 1) < ATTENTION_RATE).map(s =>
-            <div key={s.id} className={styles.row}>
-              <Button kind="ghost" onClick={() => onStudent(s.id)}>{s.name}</Button>
-              <span>{percent(active.rates[s.id])}</span>
-            </div>)}
-        </div>
-      </div>
+      </motion.div>}
+      <StudentList data={data} maxTotal={maxTotal} coding={coding} appealing={appealing}
+        selected={person?.id ?? null} onOpen={id => setStudent(current => current === id ? "" : id)}
+        breakdown={{
+          header: <div role="group" aria-label={t("domains.title")} className={styles.domainStrip} style={columns}>
+            {domains.map(d => <Tooltip key={d.name} label={d.name + " · " + t("domains.coverage", {
+              count: d.questions.length, points: Math.round(d.maximum * 100) / 100,
+            })}>
+              <Button kind="ghost" size="sm" className={styles.domainLabel} aria-pressed={d === active}
+                onClick={() => toggle(d.name)}><span>{d.name}</span></Button>
+            </Tooltip>)}
+          </div>,
+          render: s => <div className={styles.domainStrip} style={columns}>
+            {domains.map(d => {
+              const score = d.rates[s.id] ?? null;
+              const label = [s.name, d.name, score == null ? t("domains.ungraded") : percent(score),
+                d.average != null && t("domains.average") + " " + percent(d.average)].filter(Boolean).join(" · ");
+              return <DomainHint key={d.name} label={label}>
+                {show => <Button kind="ghost" size="sm" className={styles.domainCell}
+                  data-grade={gradeBand(score)} data-active={d === active || undefined} aria-label={label}
+                  onClick={event => { event.stopPropagation(); show(event); }}>
+                  {score == null ? <span aria-hidden="true" className={styles.dim}>—</span> :
+                    <span aria-hidden="true" className={styles.domainMeter} data-zero={score === 0 || undefined}>
+                      <span style={{ width: percent(score) }} />
+                    </span>}
+                </Button>}
+              </DomainHint>;
+            })}
+          </div>,
+        }} />
     </section>}
   </>;
 }

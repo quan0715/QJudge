@@ -262,6 +262,12 @@
   justify-content: space-between;
   gap: 8px 16px;
 
+  h2:has(> [data-domain-title]) {
+    // The close action and different student names must not wrap the grade legend.
+    flex: 1 1 180px;
+    min-width: 0;
+  }
+
   h2 {
     margin: 0;
     font-size: 14px;
@@ -272,7 +278,8 @@
 
 .legend {
   display: flex;
-  gap: 16px;
+  flex-wrap: wrap;
+  gap: 8px 16px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -282,6 +289,7 @@
   li {
     display: flex;
     align-items: center;
+    white-space: nowrap;
     gap: 6px;
   }
 

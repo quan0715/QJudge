@@ -1,9 +1,23 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render as renderUI, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ContestDetail, ContestProblemSummary } from "@/core/entities/contest.entity";
 import { ExamEditGuard } from "@/features/contest/screens/exam/ExamEditGuard";
 import { AppShell } from "@/shared/ui/kit";
 import CodingTestEditorLayout from "./CodingTestEditorLayout";
+
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { ThemeProvider } from "@/shared/ui/theme/ThemeContext";
+
+vi.mock("@/infrastructure/api/repositories/assessmentDomain.repository", () => ({
+  getDomainPlan: async () => ({ revision: 1, domains: [{ name: "Loops", questions: ["p1", "p3"] }] }),
+}));
+
+function render(ui: React.ReactElement) {
+  const client = new QueryClient();
+  return renderUI(ui, { wrapper: ({ children }) => (
+    <QueryClientProvider client={client}><ThemeProvider>{children}</ThemeProvider></QueryClientProvider>
+  ) });
+}
 
 const mocks = vi.hoisted(() => ({
   createContestProblem: vi.fn(),
@@ -131,6 +145,18 @@ beforeEach(() => {
 });
 
 describe("CodingTestEditorLayout", () => {
+  it("walks only matching contest problems and retains their original letters", async () => {
+    render(<CodingTestEditorLayout contestId="c1" contest={makeContest(problems)} />);
+    const option = await screen.findByRole("option", { name: "Loops (2)" });
+    const filter = option.closest("select")!;
+    fireEvent.change(filter, { target: { value: "domain:Loops" } });
+    fireEvent.click(await screen.findByRole("button", { name: "下一題 C" }));
+    expect(screen.getByTestId("embedded-editor")).toHaveAttribute("data-problem", "p3");
+    fireEvent.change(filter, { target: { value: "unassigned" } });
+    await waitFor(() => expect(screen.getByTestId("embedded-editor")).toHaveAttribute("data-problem", "p2"));
+    expect(screen.queryByRole("button", { name: /下一題/ })).toBeNull();
+  });
+
   it("renders starter cards when there are no problems and creates one on click", async () => {
     render(
       <CodingTestEditorLayout

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ThemeProvider } from "@/shared/ui/theme/ThemeContext";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { saveDomainPlan } from "@/infrastructure/api/repositories/assessmentDomain.repository";
 import type { DomainPlan } from "@/core/entities/assessmentDomain.entity";
@@ -128,7 +129,7 @@ const renderPublish = (contest: ContestDetail = exam, search = "") =>
   render(
     <MemoryRouter initialEntries={["/classrooms/c1/contest/e/admin/publish" + search]}>
       <QueryClientProvider client={new QueryClient()}>
-        <PublishHarness contest={contest} />
+        <ThemeProvider><PublishHarness contest={contest} /></ThemeProvider>
       </QueryClientProvider>
     </MemoryRouter>,
   );
