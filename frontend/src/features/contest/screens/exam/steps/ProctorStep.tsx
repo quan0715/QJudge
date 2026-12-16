@@ -1,7 +1,7 @@
+import { Renew, Scan } from "@popcornt/ui";
 import { useEffect, useMemo, useState } from "react";
 import { MobilePatrol } from "./proctor/patrol/MobilePatrol";
 import { useMediaQuery } from "@/shared/hooks/useMediaQuery";
-import { Renew, Scan } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import { useParams, useSearchParams } from "react-router-dom";
 import type { ContestParticipant } from "@/core/entities/contest.entity";

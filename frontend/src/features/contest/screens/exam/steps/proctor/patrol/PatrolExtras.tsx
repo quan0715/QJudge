@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Edit, Renew, TrashCan, View } from "@popcornt/ui";
-import { Camera } from "@carbon/icons-react";
+import { Camera, Edit, Renew, TrashCan, View } from "@popcornt/ui";
 import { Button, TextArea } from "@/shared/ui/kit";
 import { getPatrolRecord } from "@/infrastructure/api/repositories/attendance.repository";
 import { useCameraStream } from "@/features/contest/screens/attendance/hooks/useCameraStream";

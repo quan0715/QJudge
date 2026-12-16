@@ -152,7 +152,7 @@ it("keeps retracting behind the published status", async () => {
   expect(status).toHaveAttribute("aria-expanded", "false");
   fireEvent.click(status);
   fireEvent.click(within(actionHost).getByRole("button", { name: "examWorkspace.results.retract" }));
-  fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "examWorkspace.results.retract" }));
+  fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "examWorkspace.results.retract" }));
   await waitFor(() => expect(mocks.updateContest).toHaveBeenCalledWith("exam", { resultsPublished: false }));
 });
 
@@ -169,7 +169,7 @@ it("shows the release status and releases from the header after confirming", asy
   expect(within(actionHost).getByText("examWorkspace.results.statusUnpublished")).toBeVisible();
   expect(within(actionHost).queryByRole("button", { name: /statusUnpublished/ })).not.toBeInTheDocument();
   fireEvent.click(within(actionHost).getByRole("button", { name: "examWorkspace.results.release" }));
-  fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "examWorkspace.results.release" }));
+  fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "examWorkspace.results.release" }));
   await waitFor(() => expect(mocks.updateContest).toHaveBeenCalledWith("exam", { resultsPublished: true }));
 });
 
