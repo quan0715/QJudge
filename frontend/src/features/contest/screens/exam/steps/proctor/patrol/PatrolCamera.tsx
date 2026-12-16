@@ -4,19 +4,19 @@ import { ChevronRight, Renew } from "@popcornt/ui";
 import type { ContestParticipant } from "@/core/entities/contest.entity";
 import { Button } from "@/shared/ui/kit";
 import { parseStudentLocatorQrValue } from "@/features/contest/attendance/attendanceQr";
-import { useCameraStream } from "@/features/contest/screens/attendance/hooks/useCameraStream";
+import type { UseCameraStreamResult } from "@/features/contest/screens/attendance/hooks/useCameraStream";
 import { useQrScanner } from "@/features/contest/screens/attendance/hooks/useQrScanner";
 import s from "./Patrol.module.scss";
 
-export function PatrolCamera({ contestId, people, paused, select, manual }: {
+export function PatrolCamera({ contestId, people, paused, select, manual, camera, restart }: {
+  camera: UseCameraStreamResult; restart(): void;
   contestId: string; people: ContestParticipant[]; paused: boolean; select(id: string): void; manual(): void;
 }) {
   const { t } = useTranslation("contest");
-  const [retry, restart] = useState(0);
   const [error, report] = useState("");
   const last = useRef("");
   // Keep one camera stream while the confirmation sheet suspends decoding.
-  const { videoRef, setVideoElement, cameraState } = useCameraStream({ active: true, facingMode: "environment", retry });
+  const { videoRef, setVideoElement, cameraState } = camera;
   useQrScanner({ videoRef, active: !paused && cameraState === "ready", onDetected(raw) {
     if (last.current === raw) return false;
     last.current = raw;
@@ -36,7 +36,7 @@ export function PatrolCamera({ contestId, people, paused, select, manual }: {
   return <div className={s.scanner}>
     <div className={s.lens}>
       {cameraState === "unavailable" ?
-        <Button onClick={() => restart(n => n + 1)}><Renew/>{t("patrol.cameraRetry")}</Button> :
+        <Button onClick={restart}><Renew/>{t("patrol.cameraRetry")}</Button> :
         <video ref={setVideoElement} autoPlay playsInline muted/>}
     </div>
     <p role="status">{cameraState === "unavailable" ? t("patrol.noCamera") : error || t("rollCall.ready")}</p>

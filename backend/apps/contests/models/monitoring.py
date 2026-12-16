@@ -69,6 +69,14 @@ class ExamEvent(models.Model):
         return f"{self.event_type} by {self.user.username} at {self.created_at}"
 
 
+class PatrolRecord(models.Model):
+    """Staff-only supplement. Never expose ID photos in shared event metadata."""
+
+    event = models.OneToOneField(ExamEvent, primary_key=True, on_delete=models.CASCADE)
+    note = models.CharField(max_length=200, blank=True)
+    photo = models.BinaryField(blank=True, default=bytes)
+
+
 class ExamEvidenceFrame(models.Model):
     """Manifest row for a student-local anti-cheat evidence frame."""
 

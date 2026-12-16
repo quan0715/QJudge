@@ -52,6 +52,17 @@
     "remove": "해당 학생 제외"
   },
   "patrol": {
+    "alreadyConfirmed": "이미 확인되었습니다. 이번 사진과 메모는 저장되지 않았습니다.",
+    "photo": "사진 촬영",
+    "note": "메모",
+    "noteHint": "메모 입력 (선택)",
+    "shutter": "촬영",
+    "retake": "다시 촬영",
+    "removePhoto": "사진 삭제",
+    "photoFailed": "촬영할 수 없습니다. 다시 시도하거나 사진 없이 확인하세요.",
+    "showRecord": "순회 기록 보기",
+    "hideRecord": "순회 기록 닫기",
+    "recordFailed": "기록을 불러올 수 없습니다. 다시 시도하세요.",
     "setting": "출석 확인",
     "mode": "순회 확인",
     "hint": "학생이 바로 시험을 시작하고 감독관이 순회하며 출석을 확인합니다.",

@@ -166,6 +166,7 @@ export interface ContestDetailDto extends ContestDto {
 
 export interface ContestParticipantDto {
   check_out_state?: "missing" | "pending" | "confirmed" | "not_required";
+  has_patrol_record?: boolean;
   patrol_event_id?: string | null;
   check_in_state?: "missing" | "pending" | "confirmed" | "not_required";
   user_id?: number | string;

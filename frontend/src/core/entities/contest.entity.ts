@@ -73,6 +73,7 @@ export interface ContestParticipant {
   score: number;
   joinedAt: string;
   checkOutState?: "missing" | "pending" | "confirmed" | "not_required";
+  hasPatrolRecord?: boolean;
   patrolEventId?: string | null;
   checkInState?: "missing" | "pending" | "confirmed" | "not_required";
   // Primary state field

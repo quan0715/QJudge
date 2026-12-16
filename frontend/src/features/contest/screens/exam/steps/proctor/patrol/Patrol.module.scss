@@ -93,6 +93,7 @@
   .scanner p { margin: 0; text-align: center; }
   .lens { position: relative; display: grid; place-items: center; width: min(100%,45dvh); aspect-ratio: 1; overflow: hidden; border-radius: var(--qj-radius-md); background: var(--qj-button); }
   .lens video { position: absolute; width: 100%; height: 100%; object-fit: cover; }
+  &:has(.sheet[open]) .lens { visibility: hidden; }
   .lens:has(video)::after { content: ""; position: absolute; inset: 14%; border-radius: var(--qj-radius-md); border: 2px solid white; box-shadow: 0 0 0 100vmax rgb(0 0 0 / 35%); }
   .sheet {
     position: fixed;
@@ -116,6 +117,32 @@
     dl div { min-height: 40px; font-size: 15px; gap: 12px; }
     dt { flex-shrink: 0; }
     dd { text-align: right; overflow-wrap: anywhere; }
+    .extras {
+      margin-bottom: 12px;
+      display: grid;
+      gap: 10px;
+      img { max-width: 100%; max-height: 30dvh; justify-self: center; border-radius: var(--qj-radius-sm); }
+      textarea { font-size: 16px; }
+      p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+      button { color: var(--qj-brand); justify-self: start; }
+    }
+    .tools { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+    .tools button { padding-inline: 10px; gap: 7px; }
+    .tools button:first-child { padding-left: 2px; }
+    .capture video { display: block; width: 100%; max-height: 50dvh; object-fit: contain; background: var(--qj-canvas); margin-block: 12px; }
+    &[open] { display: flex; flex-direction: column; }
+    .details { overflow-y: auto; overscroll-behavior: contain; }
+    .confirm, .bar, .identity { flex-shrink: 0; }
+    @media (max-height: 720px) {
+      .identity { padding: 6px 0; }
+      .identity > span { padding: 10px; }
+      .identity strong { font-size: 20px; }
+      dl { padding: 6px 0; }
+      dl div { min-height: 28px; }
+      .extras img { max-height: 22dvh; }
+      .capture video { max-height: 42dvh; }
+    }
+    .confirm [role="alert"] { margin: 0 0 8px; color: var(--qj-danger); }
     .confirm button { width: 100%; height: 54px; font-size: 18px; }
   }
 }

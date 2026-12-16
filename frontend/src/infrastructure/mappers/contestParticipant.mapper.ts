@@ -48,6 +48,7 @@ export function mapContestParticipantDto(
         : "unknown",
     score: dto.total_score ?? 0,
     checkOutState: dto.check_out_state,
+    hasPatrolRecord: dto.has_patrol_record,
     patrolEventId: dto.patrol_event_id,
     checkInState: dto.check_in_state,
     joinedAt: dto.joined_at || "",

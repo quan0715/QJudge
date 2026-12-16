@@ -1,13 +1,17 @@
 """Attendance QR endpoints for contests."""
 from __future__ import annotations
 
+from base64 import b64encode
+from io import BytesIO
+
 from django.utils import timezone
+from PIL import Image
 from rest_framework import permissions, serializers, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
 from ..access_policy import ContestAccessPolicy
-from ..models import Contest
+from ..models import Contest, PatrolRecord
 from ..permissions import can_manage_contest
 from ..services.attendance import (
     ATTENDANCE_EVENT_TYPES,
@@ -25,6 +29,9 @@ from ..services.attendance import (
 
 
 class AttendanceEventSerializer(serializers.Serializer):
+    patrol_note = serializers.CharField(required=False, allow_blank=True, max_length=200)
+    patrol_photo = serializers.FileField(required=False)
+
     mode = serializers.ChoiceField(choices=("student_self_scan", "teacher_assisted"))
     purpose = serializers.ChoiceField(choices=("check_in", "check_out"))
     manual_code = serializers.CharField(required=False, allow_blank=True, max_length=16)
@@ -33,6 +40,20 @@ class AttendanceEventSerializer(serializers.Serializer):
     reason = serializers.CharField(required=False, allow_blank=True, max_length=200)
     client_observed_at_ms = serializers.IntegerField(required=False, min_value=0)
     device_kind = serializers.CharField(required=False, allow_blank=True, max_length=32)
+
+    def validate_patrol_photo(self, upload):
+        # Bound the decoded dimensions and strip EXIF and any appended data.
+        if upload.size > 1024 * 1024:
+            raise serializers.ValidationError("Photo too large.")
+        try:
+            with Image.open(upload, formats=["JPEG"]) as image:
+                if max(image.size) > 1280:
+                    raise serializers.ValidationError("Photo too large.")
+                buffer = BytesIO()
+                image.convert("RGB").save(buffer, format="JPEG", quality=82)
+                return buffer.getvalue()
+        except (OSError, ValueError, Image.DecompressionBombError) as exc:
+            raise serializers.ValidationError("Invalid JPEG photo.") from exc
 
     def validate(self, attrs):
         mode = attrs.get("mode")
@@ -63,7 +84,7 @@ class AttendanceValidateSerializer(serializers.Serializer):
     manual_code = serializers.CharField(required=False, allow_blank=True, max_length=16)
 
 
-class RevokePatrolSerializer(serializers.Serializer):
+class PatrolEventSerializer(serializers.Serializer):
     user_id = serializers.IntegerField(min_value=1)
     event_id = serializers.IntegerField(min_value=1)
 
@@ -104,11 +125,30 @@ def _validation_error_response(
 
 
 class AttendanceMixin:
+    @action(detail=True, methods=["get"], permission_classes=[permissions.IsAuthenticated],
+            url_path="attendance/patrol-record")
+    def patrol_record(self, request, pk=None):
+        contest = self.get_object()
+        if not can_manage_contest(request.user, contest):
+            return Response(status=status.HTTP_403_FORBIDDEN)
+        params = PatrolEventSerializer(data=request.query_params)
+        params.is_valid(raise_exception=True)
+        record = PatrolRecord.objects.filter(
+            event__contest=contest, event_id=params.validated_data["event_id"],
+            event__user_id=params.validated_data["user_id"],
+        ).first()
+        if record is None:
+            return Response(status=status.HTTP_404_NOT_FOUND)
+        return Response({
+            "note": record.note,
+            "photo": b64encode(record.photo).decode("ascii") if record.photo else None,
+        }, headers={"Cache-Control": "private, no-store"})
+
     @action(detail=True, methods=["post"], permission_classes=[permissions.IsAuthenticated],
             url_path="attendance/revoke-patrol")
     def revoke_patrol(self, request, pk=None):
         contest = self.get_object()
-        serializer = RevokePatrolSerializer(data=request.data)
+        serializer = PatrolEventSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         if not revoke_patrol_check_in(contest, request.user, **serializer.validated_data):
             return Response({"detail": "Confirmation changed."}, status=status.HTTP_409_CONFLICT)
@@ -200,6 +240,11 @@ class AttendanceMixin:
         if disabled is not None:
             return disabled
 
+        if "patrol_note" in request.data or "patrol_photo" in request.data:
+            if not can_manage_contest(request.user, contest):
+                return Response(status=status.HTTP_403_FORBIDDEN)
+            if not contest.attendance_patrol or request.data.get("mode") != "teacher_assisted":
+                return Response(status=status.HTTP_400_BAD_REQUEST)
         serializer = AttendanceEventSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         try:

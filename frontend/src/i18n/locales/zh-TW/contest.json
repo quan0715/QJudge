@@ -52,6 +52,17 @@
     "remove": "移除失效的選項"
   },
   "patrol": {
+    "alreadyConfirmed": "已由其他人確認，本次照片與備註未儲存。",
+    "photo": "拍照",
+    "note": "備註",
+    "noteHint": "輸入備註（選填）",
+    "shutter": "拍攝",
+    "retake": "重拍",
+    "removePhoto": "移除照片",
+    "photoFailed": "無法拍照，請重試或直接確認到場。",
+    "showRecord": "查看巡場紀錄",
+    "hideRecord": "收起巡場紀錄",
+    "recordFailed": "無法讀取紀錄，請重試。",
     "setting": "到場確認",
     "mode": "巡場確認",
     "hint": "學生可直接開始作答，由監考人員巡場核對。",

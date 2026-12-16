@@ -13,6 +13,8 @@ import { useContestAdmin } from "@/features/contest/contexts";
 import { ConfirmAttendance } from "@/features/contest/components/participants/ConfirmAttendance";
 import { getParticipantDisplayName as name } from "@/features/contest/domain/participantRoster";
 import { PatrolSeats } from "./PatrolSeats";
+import { PatrolCapture, PatrolExtras, SavedPatrolRecord } from "./PatrolExtras";
+import { useCameraStream } from "@/features/contest/screens/attendance/hooks/useCameraStream";
 import { PatrolCamera } from "./PatrolCamera";
 import s from "./Patrol.module.scss";
 
@@ -21,12 +23,15 @@ type Filter = "all" | "waiting" | "done";
 const confirmed = (p: Person) => p.checkInState === "confirmed";
 const clock = (value: string) => new Date(value).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
 
-function Identity({ person, seat, contest, close }: {
-  person: Person; seat?: string; contest: ContestDetail; close(): void;
+function Identity({ person, seat, contest, close, stream }: {
+  stream: MediaStream | null; person: Person; seat?: string; contest: ContestDetail; close(): void;
 }) {
   const { t } = useTranslation("contest");
   const { refreshParticipants } = useContestAdmin();
   const { showToast } = useToast();
+  const [photo, setPhoto] = useState<Blob>();
+  const [note, setNote] = useState("");
+  const [taking, setTaking] = useState(false);
   const [undo, setUndo] = useState(false);
   const [busy, setBusy] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -49,25 +54,43 @@ function Identity({ person, seat, contest, close }: {
       await refreshParticipants();
     }
   }
-  return <dialog ref={dialog} className={s.sheet} onCancel={close} aria-labelledby="patrol-title">
+  function dismiss() {
+    if (busy) return;
+    if (taking) setTaking(false);
+    else close();
+  }
+  return <dialog ref={dialog} className={s.sheet} aria-labelledby="patrol-title"
+    onCancel={e => { e.preventDefault(); dismiss(); }}>
     <div className={s.bar}>
-      <h2 id="patrol-title">{t(undo ? "patrol.undoQuestion" : "patrol.verify")}</h2>
-      <Button kind="ghost" aria-label={t("examWorkspace.students.close")} onClick={close}><Close size={22}/></Button>
+      <h2 id="patrol-title">{t(taking ? "patrol.photo" : undo ? "patrol.undoQuestion" : "patrol.verify")}</h2>
+      <Button kind="ghost" aria-label={t("examWorkspace.students.close")} disabled={busy} onClick={dismiss}><Close size={22}/></Button>
     </div>
     <div className={s.identity}>
       {seat && <span>{seat}</span>}
       <div><strong>{name(person)}</strong><small>{person.username}</small></div>
     </div>
-    <dl>
-      <div><dt>{t("patrol.exam")}</dt><dd>{contest.name}</dd></div>
-      <div><dt>{t("patrol.attempt")}</dt><dd>{t(`examStatus.${person.examStatus}`)}</dd></div>
-      <div><dt>{t("patrol.presence")}</dt><dd><StatusIndicator tone={done ? "success" : "warning"}>{t(done ? "patrol.done" : "patrol.waiting")}</StatusIndicator></dd></div>
-    </dl>
-    {!done ? <div className={s.confirm}><ConfirmAttendance patrol student={person} contestId={contest.id} onDone={close}/></div> :
-      <div className={s.bar}>
-        {person.patrolEventId && <Button kind={undo ? "danger" : "ghost"} disabled={busy} onClick={undo ? revoke : () => setUndo(true)}>{t(undo ? "patrol.revoke" : "patrol.undo")}</Button>}
-        <Button kind="primary" onClick={undo ? () => setUndo(false) : close}>{t(undo ? "patrol.cancel" : "patrol.continue")}</Button>
-      </div>}
+    {taking ? <PatrolCapture stream={stream} cancel={() => setTaking(false)}
+      take={image => { setPhoto(image); setTaking(false); }}/> : <>
+      <div className={s.details}>
+        <dl>
+          <div><dt>{t("patrol.exam")}</dt><dd>{contest.name}</dd></div>
+          <div><dt>{t("patrol.attempt")}</dt><dd>{t(`examStatus.${person.examStatus}`)}</dd></div>
+          <div><dt>{t("patrol.presence")}</dt><dd><StatusIndicator tone={done ? "success" : "warning"}>{t(done ? "patrol.done" : "patrol.waiting")}</StatusIndicator></dd></div>
+        </dl>
+        {!done && <PatrolExtras photo={photo} note={note} change={setNote} busy={busy}
+          remove={() => setPhoto(undefined)} open={() => setTaking(true)}/>}
+        {done && !undo && person.hasPatrolRecord && person.patrolEventId &&
+          <SavedPatrolRecord contestId={contest.id} userId={person.userId} eventId={person.patrolEventId}/>}
+      </div>
+      {!done ? <div className={s.confirm}>
+        <ConfirmAttendance patrol student={person} contestId={contest.id} onDone={close}
+          note={note} photo={photo} onBusy={setBusy}/>
+      </div> :
+        <div className={s.bar}>
+          {person.patrolEventId && <Button kind={undo ? "danger" : "ghost"} disabled={busy} onClick={undo ? revoke : () => setUndo(true)}>{t(undo ? "patrol.revoke" : "patrol.undo")}</Button>}
+          <Button kind="primary" onClick={undo ? () => setUndo(false) : close}>{t(undo ? "patrol.cancel" : "patrol.continue")}</Button>
+        </div>}
+    </>}
   </dialog>;
 }
 
@@ -85,6 +108,8 @@ export function MobilePatrol({ contest, exit }: { contest: ContestDetail; exit()
   const home = page === "home";
   const seat = page === "seats";
   const scan = page === "scan";
+  const [cameraRetry, restart] = useState(0);
+  const camera = useCameraStream({ active: scan, facingMode: "environment", retry: cameraRetry });
   useEffect(() => {
     if (!contest.seatingEnabled) return;
     let current = true;
@@ -151,7 +176,7 @@ export function MobilePatrol({ contest, exit }: { contest: ContestDetail; exit()
       </>}
       {seat ? failed ? <Button onClick={() => retry(n => n + 1)}>{t("patrol.retry")}</Button> :
         <PatrolSeats grid={grid} roster={roster} select={select}/> :
-        scan ? <PatrolCamera contestId={contest.id} people={roster} paused={!!person} select={select} manual={() => go("list")}/> :
+        scan ? <PatrolCamera camera={camera} restart={() => restart(n => n + 1)} contestId={contest.id} people={roster} paused={!!person} select={select} manual={() => go("list")}/> :
         visible.length ? visible.map(p => <Button kind="ghost" className={s.candidate} key={p.userId} onClick={() => select(String(p.userId))}>
           {contest.seatingEnabled && <span className={s.seatNo}>{place(p) || "—"}</span>}
           <span className={s.person}>{name(p)}<small>{p.username}</small></span>
@@ -165,6 +190,6 @@ export function MobilePatrol({ contest, exit }: { contest: ContestDetail; exit()
       <Button kind="primary" onClick={() => go("scan")}><Scan size={22}/>{t("patrol.scan")}</Button>
       <Button kind="ghost" aria-current={page === "list" ? "page" : undefined} onClick={() => go("list")}><List size={22}/>{t("patrol.list")}</Button>
     </nav>}
-    {person && <Identity key={person.userId + ":" + person.patrolEventId} contest={contest} person={person} seat={place(person)} close={() => select(null)}/>}
+    {person && <Identity stream={camera.streamRef.current} key={person.userId + ":" + person.patrolEventId} contest={contest} person={person} seat={place(person)} close={() => select(null)}/>}
   </div>, document.body);
 }

@@ -192,3 +192,51 @@ def test_patrol_is_independent_of_attempt_and_revoke_targets_one_event(submitted
     assert api.post(undo, payload).status_code == 409
     attempt.refresh_from_db()
     assert (attempt.exam_status, attempt.started_at, attempt.left_at) == before
+
+
+@pytest.mark.django_db
+def test_patrol_record_is_private_optional_and_removed_on_revoke():
+    from base64 import b64decode
+    from io import BytesIO
+
+    from django.core.files.uploadedfile import SimpleUploadedFile
+    from PIL import Image
+
+    from apps.contests.models import PatrolRecord
+
+    teacher = make_user("patrol_manager", role="teacher")
+    student = make_user("patrol_subject")
+    contest = make_contest(owner=teacher, attendance_patrol=True, attendance_proctor_only=True)
+    enrol_candidates(contest, student)
+    api = APIClient()
+    api.force_authenticate(user=teacher)
+    root = f"/api/v1/contests/{contest.pk}/attendance/"
+    fields = {"mode": "teacher_assisted", "user_id": student.pk, "purpose": "check_in",
+              "reason": "In person", "patrol_note": "  Private memo  "}
+    bad = SimpleUploadedFile("bad.jpg", b"invalid", content_type="image/jpeg")
+    assert api.post(root + "events/", {**fields, "patrol_photo": bad}, format="multipart").status_code == 400
+    assert not ExamEvent.objects.filter(contest=contest, event_type="attendance_check_in").exists()
+    raw = BytesIO()
+    Image.new("RGB", (50, 30)).save(raw, format="JPEG")
+    photo = SimpleUploadedFile("card.jpg", raw.getvalue() + b"extra-data", content_type="image/jpeg")
+    response = api.post(root + "events/", {**fields, "patrol_photo": photo}, format="multipart")
+    assert response.status_code == 201
+    event = ExamEvent.objects.get(pk=response.data["event_id"])
+    assert "Private memo" not in str(event.metadata) and "Private memo" not in str(response.data)
+    params = {"user_id": student.pk, "event_id": event.pk}
+    record = root + "patrol-record/"
+    saved = api.get(record, params)
+    assert saved.status_code == 200 and "no-store" in saved["Cache-Control"]
+    assert saved.data["note"] == "Private memo"
+    jpeg = b64decode(saved.data["photo"])
+    assert jpeg.startswith(b"\xff\xd8") and b"extra-data" not in jpeg
+    assert api.get(record, {**params, "user_id": teacher.pk}).status_code == 404
+    api.force_authenticate(user=student)
+    assert api.get(record, params).status_code == 403
+    assert api.post(root + "events/", fields).status_code == 403
+    api.force_authenticate(user=teacher)
+    assert api.post(root + "revoke-patrol/", params).status_code == 200
+    assert not PatrolRecord.objects.filter(event=event).exists()
+    assert api.get(record, params).status_code == 404
+    assert api.post(root + "events/", fields, format="json").status_code == 201
+    assert not PatrolRecord.objects.get(event__contest=contest).photo

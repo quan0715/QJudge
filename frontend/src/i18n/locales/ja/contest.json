@@ -52,6 +52,17 @@
     "remove": "対象外の学生を削除"
   },
   "patrol": {
+    "alreadyConfirmed": "すでに確認済みです。今回の写真とメモは保存されませんでした。",
+    "photo": "撮影",
+    "note": "メモ",
+    "noteHint": "メモを入力（任意）",
+    "shutter": "撮影する",
+    "retake": "撮り直す",
+    "removePhoto": "写真を削除",
+    "photoFailed": "撮影できません。再試行するか、写真なしで確認してください。",
+    "showRecord": "巡回記録を表示",
+    "hideRecord": "巡回記録を閉じる",
+    "recordFailed": "記録を読み込めません。再試行してください。",
     "setting": "出席確認",
     "mode": "巡回確認",
     "hint": "学生はすぐに解答を開始し、監督者が巡回して確認します。",

@@ -18,6 +18,7 @@ from apps.contests.models import (
     ExamEvent,
     ExamEvidenceFrame,
     ExamStatus,
+    PatrolRecord,
 )
 from apps.contests.permissions import can_manage_contest
 from apps.contests.services.participant_state import reset_participant_exam_record
@@ -321,6 +322,7 @@ def roster_attendance_states(contest: Contest, participants) -> dict:
             continue
         if (event["metadata"] or {}).get("patrol"):
             by_user[event["user_id"]].patrol_event_id = event["pk"]
+            by_user[event["user_id"]].has_patrol_record = bool(event["metadata"].get("has_patrol_record"))
         uid = (event["user_id"], ATTENDANCE_EVENT_PURPOSES[event["event_type"]])
         if uid[1] == "check_out" and not _current_checkout(by_user[uid[0]], event["created_at"]):
             continue
@@ -642,6 +644,11 @@ def create_attendance_event(
         event_type=ATTENDANCE_EVENT_TYPES[purpose],
         metadata=metadata,
     )
+    if data.get("patrol_note") or data.get("patrol_photo"):
+        metadata["has_patrol_record"] = True
+        PatrolRecord.objects.create(
+            event=event, note=data.get("patrol_note", ""), photo=data.get("patrol_photo", b""),
+        )
     evidence_cluster_id = f"attendance-{event.id}"
     metadata["evidence_cluster_id"] = evidence_cluster_id
     event.metadata = metadata
@@ -672,6 +679,7 @@ def revoke_patrol_check_in(contest, actor, user_id, event_id):
     ).first()
     if not event or event.metadata.get("revoked_by"):
         return False
+    PatrolRecord.objects.filter(event=event).delete()
     event.metadata.update(revoked_by=actor.pk, revoked_at=timezone.now().isoformat())
     event.save(update_fields=["metadata"])
     return True

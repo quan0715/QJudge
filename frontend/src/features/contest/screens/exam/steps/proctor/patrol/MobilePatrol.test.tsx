@@ -32,16 +32,24 @@ it("checks in a submitted student from the seat grid and an active student from 
     expect(screen.queryByText("Li")).toBeNull();
     click("patrol.seats");
     fireEvent.click(await screen.findByRole("button", { name: "1-3 Wu patrol.waiting" }));
+    expect(screen.queryByRole("textbox")).toBeNull();
+    click("patrol.note");
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "  Checked ID  " } });
     click("patrol.confirm");
     await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
-    expect(record).toHaveBeenCalledWith("c1", expect.objectContaining({ purpose: "check_in", user_id: "8" }));
+    expect(record).toHaveBeenCalledWith("c1", expect.objectContaining({ purpose: "check_in", user_id: "8", patrol_note: "Checked ID" }));
     click("patrol.list");
     click("patrol.waiting");
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "s7" } });
     expect(screen.queryByText("Wu")).toBeNull();
     fireEvent.click(screen.getByText("Lin"));
+    expect(screen.queryByRole("textbox")).toBeNull();
+    click("patrol.photo");
+    click("patrol.cancel");
     click("patrol.confirm");
     await waitFor(() => expect(refresh).toHaveBeenCalledTimes(2));
+    expect(record.mock.calls[1][1]).not.toHaveProperty("patrol_note");
+    expect(record.mock.calls[1][1]).not.toHaveProperty("patrol_photo");
     expect(record).toHaveBeenLastCalledWith("c1", expect.objectContaining({ purpose: "check_in", user_id: "7" }));
   } finally {
     view.unmount();

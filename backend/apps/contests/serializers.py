@@ -998,6 +998,7 @@ class ContestParticipantSerializer(serializers.ModelSerializer):
     last_checkpoint_at = serializers.SerializerMethodField()
     live_monitoring_online = serializers.SerializerMethodField()
     check_out_state = serializers.CharField(read_only=True)
+    has_patrol_record = serializers.BooleanField(read_only=True, default=False)
     patrol_event_id = serializers.CharField(read_only=True, allow_null=True)
     check_in_state = serializers.CharField(read_only=True)
     live_monitoring_sources = serializers.SerializerMethodField()
@@ -1007,7 +1008,7 @@ class ContestParticipantSerializer(serializers.ModelSerializer):
         model = ContestParticipant
         fields = [
             'user_id', 'username', 'user', 'total_score',
-            'joined_at', 'exam_status', 'patrol_event_id', 'check_in_state', 'check_out_state',
+            'joined_at', 'exam_status', 'patrol_event_id', 'has_patrol_record', 'check_in_state', 'check_out_state',
             'lock_reason', 'violation_count', 'submit_reason',
             'display_name', 'account_role', 'auth_provider',
             'connection_status', 'last_checkpoint_at', 'live_monitoring_online', 'live_monitoring_sources',

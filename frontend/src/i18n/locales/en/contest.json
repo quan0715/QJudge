@@ -53,6 +53,17 @@
     "remove": "Remove unavailable students"
   },
   "patrol": {
+    "alreadyConfirmed": "Already confirmed. Your photo and note were not saved.",
+    "photo": "Take photo",
+    "note": "Note",
+    "noteHint": "Add a note (optional)",
+    "shutter": "Capture",
+    "retake": "Retake",
+    "removePhoto": "Remove photo",
+    "photoFailed": "Camera unavailable. Try again or confirm without a photo.",
+    "showRecord": "View patrol record",
+    "hideRecord": "Hide patrol record",
+    "recordFailed": "Could not load the record. Try again.",
     "setting": "Attendance",
     "mode": "Roll call",
     "hint": "Students can start immediately. Proctors verify attendance during the exam.",
