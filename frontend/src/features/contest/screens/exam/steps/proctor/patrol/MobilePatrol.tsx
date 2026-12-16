@@ -8,6 +8,7 @@ import type { SeatGrid } from "@/core/entities/seatPlan.entity";
 import { getSeatPlan } from "@/infrastructure/api/repositories";
 import { revokePatrol } from "@/infrastructure/api/repositories/attendance.repository";
 import { Button, StatusIndicator, TextInput } from "@/shared/ui/kit";
+import { BrandLockup } from "@/shared/brand/BrandLockup";
 import { useToast } from "@/shared/contexts/ToastContext";
 import { useContestAdmin } from "@/features/contest/contexts";
 import { ConfirmAttendance } from "@/features/contest/components/participants/ConfirmAttendance";
@@ -75,7 +76,7 @@ function Identity({ person, seat, contest, close, stream }: {
         <dl>
           <div><dt>{t("patrol.exam")}</dt><dd>{contest.name}</dd></div>
           <div><dt>{t("patrol.attempt")}</dt><dd>{t(`examStatus.${person.examStatus}`)}</dd></div>
-          <div><dt>{t("patrol.presence")}</dt><dd><StatusIndicator tone={done ? "success" : "warning"}>{t(done ? "patrol.done" : "patrol.waiting")}</StatusIndicator></dd></div>
+          <div><dt>{t("patrol.presence")}</dt><dd><StatusIndicator tone={done ? "success" : "neutral"}>{t(done ? "patrol.done" : "patrol.waiting")}</StatusIndicator></dd></div>
         </dl>
         {!done && <PatrolExtras photo={photo} note={note} change={setNote} busy={busy}
           remove={() => setPhoto(undefined)} open={() => setTaking(true)}/>}
@@ -159,7 +160,7 @@ export function MobilePatrol({ contest, exit }: { contest: ContestDetail; exit()
   </section>;
   return createPortal(<div className={s.patrol}>
     <header>
-      {home ? <img src="/brand/qjudge-edu-logo-light.svg" alt="QJudge @Edu"/> :
+      {home ? <BrandLockup size={18}/> :
         <div><Button kind="ghost" onClick={() => go("home")} aria-label={t("patrol.home")}><ChevronLeft size={22}/></Button><h2>{t(`patrol.${page}`)}</h2></div>}
       <Button kind="ghost" onClick={exit}>{t("patrol.exit")}<ChevronRight/></Button>
     </header>

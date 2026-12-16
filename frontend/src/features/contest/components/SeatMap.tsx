@@ -21,18 +21,23 @@ type Props = {
 const trackTemplate = (aisles: boolean[]) =>
   aisles.map(aisle => aisle ? "calc(var(--cell-size) / 2)" : "var(--cell-size)").join(" ");
 
-export function DeskName({ name }: { name: string }) {
-  return <strong title={name} className={styles.name}
-    data-length={name.length > 10 ? "long" : name.length > 4 ? "medium" : undefined}>{name}</strong>;
-}
-
-export function DeskSymbol({ blocked = false }: { blocked?: boolean }) {
-  return <svg className={styles.symbol} viewBox="0 0 44 36" width="44" height="36" fill="none"
-    stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <rect x="2" y="3" width="40" height="24" rx="2" vectorEffect="non-scaling-stroke" />
-    <path d="M14 31v1a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-1" vectorEffect="non-scaling-stroke" />
-    {blocked && <path d="m17 10 10 10m0-10L17 20" vectorEffect="non-scaling-stroke" />}
-  </svg>;
+/** Geometry and labels only. Callers decide which information is visible. */
+export function SeatTile({ position, name, blocked, children }: {
+  position?: string;
+  name?: string;
+  blocked?: boolean;
+  children?: ReactNode;
+}) {
+  const length = name?.length ?? 0;
+  const size = length > 10 ? "long" : length > 4 ? "medium" : length === 4 ? "four" : undefined;
+  return <span className={styles.tile} data-seat-tile="" data-blocked={blocked || undefined}
+    data-vacant={!!position && !name || undefined} aria-hidden={!position || undefined}>
+    {position && <span className={styles.tileHeader}>
+      <span className={styles.position}>{position}</span>
+      {children}
+    </span>}
+    {name && <strong title={name} className={styles.name} data-length={size}>{name}</strong>}
+  </span>;
 }
 
 /** Only the geometry is shared. The public projection receives display names only. */

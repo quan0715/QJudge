@@ -16,7 +16,6 @@
   --available-width: calc((100cqw - 56px) / var(--columns));
   --available-height: calc((100cqh - 144px) / var(--rows));
   --cell-size: clamp(46px, min(var(--available-width), var(--available-height)), var(--max-cell, 96px));
-  --symbol-width: calc(var(--cell-size) * .84);
   flex: none;
   margin: auto;
   padding: var(--qj-space-3) 28px;
@@ -32,24 +31,23 @@
     --cell-size: clamp(7px, min(var(--available-width), var(--available-height)), 54px);
   }
   .ruler { font-size: clamp(9px, var(--cell-size) * .4, 12px); }
-  .matrix > [data-type] {
-    color: var(--qj-text-muted);
-    &[data-mine] {
-      color: var(--qj-brand);
-      background: color-mix(in srgb, var(--qj-brand) 10%, transparent);
-      rect {
-        fill: currentColor;
-        @media (prefers-reduced-motion: no-preference) {
-          animation: seatPulse 2.4s ease-in-out infinite;
-        }
-      }
+  .tile {
+    background: var(--qj-surface-selected);
+    border-color: var(--qj-border-strong);
+    border-radius: min(4px, var(--cell-size) * .12);
+  }
+  [data-mine] .tile {
+    border-color: var(--qj-brand);
+    background: var(--qj-brand);
+    box-shadow: 0 0 0 1px var(--qj-surface), 0 0 0 2px var(--qj-brand);
+    &::after {
+      content: "";
+      width: 26%;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: var(--qj-on-button);
     }
   }
-}
-
-@keyframes seatPulse {
-  0%, 100% { fill-opacity: 1; }
-  50% { fill-opacity: .42; }
 }
 
 .viewport[data-zoom="true"] .floor { --cell-size: 144px; }
@@ -108,7 +106,6 @@
 .rear::before, .rear::after { width: 24px; }
 .viewport[data-reverse="true"] {
   .matrix, .matrix > * { transform: rotate(180deg); }
-  .symbol { transform: rotate(180deg); }
 }
 .viewport[data-painting="true"] .matrix {
   touch-action: none;
@@ -149,8 +146,6 @@
   margin-block-start: 28px;
   margin-block-end: var(--qj-space-2);
   @container (max-height: 430px) { margin-block-end: 16px; }
-  outline: 1px solid var(--qj-border-strong);
-
   > [data-type] {
     appearance: none;
     position: relative;
@@ -162,50 +157,96 @@
     border: 0;
     background: transparent;
     font: inherit;
-    color: var(--qj-text-secondary);
-    box-shadow: 0 0 0 .5px var(--qj-border);
+    color: var(--qj-text);
     &:focus-visible { outline: 2px solid var(--qj-focus); outline-offset: -2px; }
-    &:enabled:hover:not([data-alert]) { background: var(--qj-surface-hover); }
-    &[data-type="blocked"] { color: var(--qj-text-muted); background: var(--qj-surface-muted); }
-    &[data-selected] { color: var(--qj-focus); background: color-mix(in srgb, var(--qj-brand-soft) 30%, transparent); }
-    &[data-status-tone] { color: var(--qj-text-muted); }
-    &[data-alert] { color: var(--qj-warning); background: var(--qj-warning-soft); }
-    // Keep a locked screen red even when it also has an alert.
-    &[data-status-tone="danger"] { color: var(--qj-status); }
-    .symbol { position: absolute; width: var(--symbol-width); }
+    &:enabled:hover:not([data-alert]) .tile { background: var(--qj-surface-hover); }
+    &[data-selected] .tile { border-color: var(--qj-focus); background: var(--qj-brand-soft); }
+    &[data-alert] .tile { border-color: var(--qj-warning); background: var(--qj-warning-soft); }
+    &[data-status-tone="danger"] .tile { border-color: var(--qj-danger); background: var(--qj-danger-soft); }
+    > .tile { position: absolute; inset: 8% 4%; width: auto; height: auto; }
   }
 }
 
-.symbol {
-  width: 22px;
-  height: auto;
+.viewport[data-painting="true"] .matrix > [data-type] {
+  box-shadow: 0 0 0 .5px var(--qj-border);
+  &:enabled:hover { background: var(--qj-surface-hover); }
+}
+
+.tile {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  position: relative;
+  container-type: inline-size;
+  width: 100%;
+  height: 100%;
+  border: 1px solid var(--qj-border-strong);
+  border-radius: var(--qj-radius-sm);
   pointer-events: none;
-  flex: none;
+  color: var(--qj-text);
+  &[data-vacant] { border-style: dashed; }
+  &[data-blocked] {
+    background: var(--qj-surface-muted);
+    &::before, &::after {
+      content: "";
+      position: absolute;
+      width: 42%;
+      height: 1px;
+      background: var(--qj-text-muted);
+      transform: rotate(45deg);
+    }
+    &::after { transform: rotate(-45deg); }
+  }
+}
+
+.tileHeader {
+  position: absolute;
+  inset: 8% 7% auto;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  .position {
+    margin-right: auto;
+    color: var(--qj-text-secondary);
+    font: 400 clamp(10px, 15cqi, 16px)/1.2 var(--qj-font-numeral);
+    white-space: nowrap;
+  }
+  [data-status-tone] svg { width: clamp(11px, 20cqi, 18px); height: auto; }
 }
 
 .name {
   position: absolute;
-  // The monitor screen is centered 3 units above the SVG midpoint in its 44-unit viewBox.
-  top: calc(50% - var(--symbol-width) * 3 / 44);
+  top: 60%;
   transform: translateY(-50%);
-  width: calc(var(--symbol-width) * .88);
+  width: 94%;
   overflow: hidden;
   text-align: center;
-  color: var(--qj-text);
-  font-size: clamp(11px, calc(var(--symbol-width) * .214), 26px);
-  font-weight: 500;
-  line-height: 1.2;
+  font: 400 clamp(12px, 22cqi, 23px)/1.3 var(--qj-font);
   text-overflow: ellipsis;
   white-space: nowrap;
-  pointer-events: none;
 }
-[data-reverse="true"] .name { top: calc(50% + var(--symbol-width) * 3 / 44); }
+
 [data-projection="true"] .name {
+  font-size: clamp(14px, 22cqi, 30px);
   white-space: normal;
   overflow-wrap: anywhere;
-  max-height: calc(var(--symbol-width) * .51);
-  &[data-length="medium"] { font-size: clamp(10px, calc(var(--symbol-width) * .16), 22px); }
-  &[data-length="long"] { font-size: clamp(9px, calc(var(--symbol-width) * .13), 18px); }
+  max-height: 64%;
+  &[data-length="medium"] { font-size: clamp(12px, 18cqi, 23px); }
+  &[data-length="long"] { font-size: clamp(11px, 14cqi, 18px); }
+}
+
+@container (max-width: 64px) {
+  .tileHeader { inset: 5% 5% auto; }
+  .tileHeader .position { font-size: clamp(9px, 22cqi, 11px); }
+  .tileHeader [data-status-tone] svg { width: 12px; }
+  .name { font-size: clamp(11px, 27cqi, 15px); }
+  .name[data-length] { font-size: 12px; }
+  .name[data-length="four"] { font-size: clamp(10px, 23cqi, 14px); }
+  // Two indicators take precedence on narrow, flagged seats. The coordinate remains in the label.
+  .tileHeader:has(> :nth-child(3)) {
+    justify-content: space-between;
+    .position { display: none; }
+  }
 }
 
 @container (max-width: 500px) and (max-height: 300px) {

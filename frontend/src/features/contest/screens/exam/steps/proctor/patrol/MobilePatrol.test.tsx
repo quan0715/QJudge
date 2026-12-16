@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import type { ContestDetail, ContestParticipant } from "@/core/entities/contest.entity";
+import { ThemeProvider } from "@/shared/ui/theme/ThemeContext";
 import { MobilePatrol } from "./MobilePatrol";
 
 const { record, refresh, getSeatPlan } = vi.hoisted(() => ({
@@ -27,7 +28,7 @@ it("checks in a submitted student from the seat grid and an active student from 
   proto.close = function () { this.open = false; };
   const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
   const contest = { id: "c1", name: "Exam", seatingEnabled: true, attendancePatrol: true } as ContestDetail;
-  const view = render(<MobilePatrol contest={contest} exit={vi.fn()}/>);
+  const view = render(<ThemeProvider><MobilePatrol contest={contest} exit={vi.fn()}/></ThemeProvider>);
   try {
     expect(screen.queryByText("Li")).toBeNull();
     click("patrol.seats");
