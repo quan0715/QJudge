@@ -1,5 +1,5 @@
 name: Prepare Judge
-description: Prefer the published source image, then the BuildKit cache, then a local build.
+description: Use an exact source archive, the published image, or a local compiler build.
 inputs:
   github-token:
     description: Read-only GHCR token
@@ -9,49 +9,77 @@ runs:
   steps:
     - id: source
       shell: bash
-      run: echo "tree=$(git rev-parse HEAD:backend/judge)" >> "$GITHUB_OUTPUT"
+      run: |
+        tree=$(git rev-parse HEAD:backend/judge)
+        echo "tree=$tree" >> "$GITHUB_OUTPUT"
+        echo "key=judge-v1-$RUNNER_OS-$RUNNER_ARCH-$tree" >> "$GITHUB_OUTPUT"
+        tag="qjudge/judge:sha-$(git rev-parse HEAD | cut -c1-12)"
+        echo "tag=$tag" >> "$GITHUB_OUTPUT"
+        echo "DOCKER_IMAGE_JUDGE=$tag" >> "$GITHUB_ENV"
     - id: archive
-      uses: actions/cache@v6
+      uses: actions/cache/restore@v6
       with:
         path: ${{ runner.temp }}/judge.tar
-        key: judge-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.source.outputs.tree }}
+        key: ${{ steps.source.outputs.key }}
     - uses: docker/login-action@v4
       if: steps.archive.outputs.cache-hit != 'true'
       with:
         registry: ghcr.io
         username: ${{ github.actor }}
         password: ${{ inputs.github-token }}
-    - id: image
+    - id: prepare
+      if: steps.archive.outputs.cache-hit != 'true'
       shell: bash
       run: |
-        source=$(git rev-parse HEAD:backend/judge)
-        remote="ghcr.io/quan0715/qjudge/judge:source-$source"
-        tag="qjudge/judge:sha-$(git rev-parse HEAD | cut -c1-12)"
-        echo "DOCKER_IMAGE_JUDGE=$tag" >> "$GITHUB_ENV"
-        echo "tag=$tag" >> "$GITHUB_OUTPUT"
-        if [[ "${{ steps.archive.outputs.cache-hit }}" == true ]]; then
-          docker load -i "$RUNNER_TEMP/judge.tar"
-          docker tag "oj-judge:source-$source" "$tag"
-          echo "available=true" >> "$GITHUB_OUTPUT"
-        elif docker pull "$remote"; then
-          docker tag "$remote" "$tag"
-          echo "available=true" >> "$GITHUB_OUTPUT"
+        remote="ghcr.io/quan0715/qjudge/judge:source-${{ steps.source.outputs.tree }}"
+        if docker pull "$remote"; then
+          docker tag "$remote" "$DOCKER_IMAGE_JUDGE"
+          exit 0
         fi
-    - name: Build unpublished Judge from cached compiler layers
-      if: steps.image.outputs.available != 'true'
+
+        # A cold Ubuntu mirror can stall for 10+ minutes. Give sibling
+        # jobs time to publish the exact same tree, then check once more.
+        status=0
+        timeout -k 15s 180s docker buildx build --load -t "$DOCKER_IMAGE_JUDGE" \
+          -f backend/judge/Dockerfile.judge backend/judge || status=$?
+        case "$status" in
+          0) ;;
+          124) echo "timeout=true" >> "$GITHUB_OUTPUT" ;;
+          *) exit "$status" ;;
+        esac
+    - id: retry
+      if: steps.prepare.outputs.timeout == 'true'
+      uses: actions/cache/restore@v6
+      with:
+        path: ${{ runner.temp }}/judge.tar
+        key: ${{ steps.source.outputs.key }}
+    - name: Load cached compiler
+      if: steps.archive.outputs.cache-hit == 'true' || steps.retry.outputs.cache-hit == 'true'
+      shell: bash
+      run: |
+        docker load -i "$RUNNER_TEMP/judge.tar"
+        docker tag "oj-judge:source-${{ steps.source.outputs.tree }}" "$DOCKER_IMAGE_JUDGE"
+    - name: Complete cold build if no sibling provided the image
+      if: steps.prepare.outputs.timeout == 'true' && steps.retry.outputs.cache-hit != 'true'
       uses: docker/build-push-action@v7
       env:
         DOCKER_BUILD_RECORD_UPLOAD: "false"
       with:
         context: backend/judge
         file: backend/judge/Dockerfile.judge
-        tags: ${{ steps.image.outputs.tag }}
+        tags: ${{ steps.source.outputs.tag }}
         load: true
         cache-from: type=gha,scope=judge
-    - name: Cache the compiler image by Git tree
-      if: steps.archive.outputs.cache-hit != 'true'
+    - name: Export the compiler image by Git tree
+      if: steps.archive.outputs.cache-hit != 'true' && steps.retry.outputs.cache-hit != 'true'
       shell: bash
       run: |
         local_image="oj-judge:source-${{ steps.source.outputs.tree }}"
         docker tag "$DOCKER_IMAGE_JUDGE" "$local_image"
         docker save "$local_image" -o "$RUNNER_TEMP/judge.tar"
+    - name: Make the image available before running tests
+      if: steps.archive.outputs.cache-hit != 'true' && steps.retry.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v6
+      with:
+        path: ${{ runner.temp }}/judge.tar
+        key: ${{ steps.source.outputs.key }}
