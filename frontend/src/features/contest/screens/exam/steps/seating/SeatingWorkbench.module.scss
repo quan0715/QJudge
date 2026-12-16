@@ -85,7 +85,8 @@ header:has(.tools) { container-type: inline-size; }
     padding-inline: var(--qj-space-3);
     height: 42px;
     svg { width: 22px; height: 20px; }
-    span { margin-left: auto; font: 13px/1 var(--qj-font-numeral); color: var(--qj-text-secondary); }
+    [data-seat-tile] { width: 22px; height: 16px; border-radius: 3px; border-color: currentColor; }
+    > span:last-child { margin-left: auto; font: 13px/1 var(--qj-font-numeral); color: var(--qj-text-secondary); }
   }
 }
 .summary { font-size: 13px; color: var(--qj-text-secondary); text-wrap: pretty; }

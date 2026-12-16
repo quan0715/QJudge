@@ -22,6 +22,7 @@ class SubmissionQuerySet(models.QuerySet):
             "user_id",
             "problem_id",
             "contest_id",
+            "is_rehearsal",
             "language",
             "status",
             "score",
@@ -69,5 +70,13 @@ class SubmissionQuerySet(models.QuerySet):
                 | models.Q(contest__end_time__lt=timezone.now())
             ))
         )
+
+
+class OfficialSubmissionManager(models.Manager.from_queryset(SubmissionQuerySet)):
+    """Keep rehearsal rows out of scores, exports, statistics and reverse relations."""
+
+    def get_queryset(self):
+        return super().get_queryset().filter(is_rehearsal=False)
+
 
 SubmissionManager = SubmissionQuerySet.as_manager

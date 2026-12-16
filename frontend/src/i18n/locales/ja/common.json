@@ -625,6 +625,7 @@
     "waitingSeconds": "{{seconds}} 秒待機中",
     "submissionKind": "本提出 · 採点対象",
     "testKind": "テスト · 採点なし",
+    "emptyResults": "まだ結果はありません",
     "viewSubmissions": "提出履歴を見る",
     "panelTabs": "結果パネル",
     "tabs": {

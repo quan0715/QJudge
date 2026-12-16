@@ -3,29 +3,9 @@
   h2 { margin: 0; font: 500 var(--pt-text-title-lg)/1.5 var(--pt-font); }
   [role="alert"] { margin-block: var(--pt-space-3); }
   [role="alert"] { color: var(--pt-danger); }
-  fieldset, .stars {
-    border: 0;
-    padding: 0;
-    margin: var(--pt-space-2) 0 0;
-    // Center each 24px star in its 48px target, aligning the first icon with the copy.
-    margin-inline-start: calc((var(--pt-space-5) - var(--pt-bar-comfortable)) / 2);
-    min-inline-size: 0;
-    display: flex;
-  }
-  label:has(input[type="radio"]) { position: relative; }
-  input + span, .stars > span {
-    display: grid;
-    place-items: center;
-    inline-size: var(--pt-bar-comfortable);
-    block-size: var(--pt-bar-comfortable);
-    color: var(--pt-text-secondary);
-    border-radius: var(--pt-radius-sm);
-  }
-  input + span { cursor: pointer; }
-  [data-filled="true"], .stars > span[data-filled="true"] { color: var(--pt-brand); }
-  input:focus-visible + span { outline: 2px solid var(--pt-focus); outline-offset: -2px; }
-  input:disabled + span { cursor: wait; }
+  [role="radiogroup"] { margin-top: var(--pt-space-2); }
 }
+
 .response {
   display: grid;
   gap: var(--pt-space-3);
@@ -37,22 +17,6 @@
 }
 @keyframes reveal {
   from { opacity: 0; transform: translateY(var(--pt-space-2)); }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .stars > span[data-filled="true"] svg {
-    animation: lightUp calc(2 * var(--pt-duration-quick)) var(--pt-ease-entrance) both;
-  }
-  @for $index from 2 through 5 {
-    .stars > span[data-filled="true"]:nth-child(#{$index}) svg {
-      animation-delay: calc(var(--pt-duration-fast) * (#{$index} - 1) / 2);
-    }
-  }
-}
-@keyframes lightUp {
-  from { opacity: .4; transform: scale(.76); }
-  55% { opacity: 1; transform: scale(1.18); }
-  to { transform: scale(1); }
 }
 
 .feedback .thanks h2 {

@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Checkmark, Copy } from "@carbon/icons-react";
 import { SUBMISSION_POLL_INTERVAL_MS } from "@/core/config/status.config";
 import type { SubmissionDetail, TestResult } from "@/core/entities/submission.entity";
-import { getSubmission } from "@/infrastructure/api/repositories/submission.repository";
+import { useSubmissionApi } from "@/features/submissions/useSubmissionApi";
 import { useCopyText } from "@/shared/hooks/useCopyText";
 import { QJudgeEditor } from "@/shared/ui/editor/QJudgeEditor";
 import {
@@ -43,9 +43,10 @@ export function SubmissionDetailModal({ submissionId, isOpen, onClose }: Submiss
 
 function Detail({ id }: { id: string }) {
   const { t } = useLabels();
+  const { scope, api } = useSubmissionApi();
   const { data, error, isLoading } = useQuery({
-    queryKey: ["submissionDetail", id],
-    queryFn: () => getSubmission(id),
+    queryKey: ["submissionDetail", id, scope],
+    queryFn: () => api.getSubmission(id),
     retry: false,
     gcTime: 0,
     refetchInterval: query => waiting(query.state.data?.status) ? SUBMISSION_POLL_INTERVAL_MS : false,

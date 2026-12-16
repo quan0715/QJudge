@@ -94,15 +94,8 @@
 .welcomeAction { display: grid; justify-items: start; gap: var(--pt-space-3); }
 .checkList { gap: 0; }
 .checkList .checkItem {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: var(--pt-space-2) var(--pt-space-4);
+  gap: var(--pt-space-2);
   padding-block: var(--pt-space-4);
-  > svg { color: var(--pt-text-secondary); }
-  .checkDetail, .preview { grid-column: 2; }
-  @media (max-width: 46rem) {
-    column-gap: var(--pt-space-3);
-  }
   &:first-child { padding-block-start: 0; }
   &:last-child { padding-block-end: 0; }
   & + .checkItem { border-top: 1px solid var(--pt-border); }
@@ -135,7 +128,6 @@
   grid-template-columns: minmax(0, 1fr);
   box-sizing: border-box;
   min-block-size: 100dvh;
-  padding: 4.75rem 5vw 3.5rem;
   background-color: color-mix(in srgb, var(--pt-canvas) 48%, var(--pt-surface));
   isolation: isolate;
   background-image: linear-gradient(155deg, var(--edge), transparent 55%, var(--edge));
@@ -201,93 +193,15 @@
   padding-block: var(--pt-space-4) var(--pt-space-2);
 }
 
-// The installed WizardLayout owns the progress, focus management and panel
-// scroll area. Scope its fullscreen slots to this entry flow only.
-.preparation .wizard[data-layout="fullscreen"] {
-  background: transparent;
-  > section {
-    border: 1px solid color-mix(in srgb, var(--pt-text) 10%, transparent);
-    border-radius: .625rem;
-    box-shadow: 0 14px 36px -20px rgb(25 36 64 / 14%);
-    overflow: hidden;
-  }
-  > div:last-child { padding: 0; }
-  h1 {
-    font-size: clamp(1.0625rem, 1.25vw, 1.125rem);
-    font-weight: 400;
-    line-height: 1.34;
-    color: var(--pt-text);
-    text-wrap: balance;
-    overflow-wrap: anywhere;
-  }
-  @media (width > 46rem) {
-    --pad: clamp(1.625rem, 3.5vw, 3.5rem);
-    --top: 0px;
-    --bottom: 0px;
-    --gutter: 0px;
-    grid-template-columns: minmax(0, 37fr) minmax(0, 63fr);
-    column-gap: clamp(2.75rem, 6vw, 6.25rem);
-    max-inline-size: 80rem;
-    block-size: clamp(26.25rem, 100dvh - 8.25rem, 35.375rem);
-    > div:first-child {
-      padding: 0 0 var(--pt-space-4);
-      > [aria-hidden="true"] {
-        font-size: clamp(2.25rem, 3.85vw, 3.5rem);
-        line-height: 1.22;
-        letter-spacing: -.035em;
-      }
-      > div:has(ol) { margin-top: clamp(2rem, 5vh, 3.5rem); }
-      > div:has(h1) {
-        box-sizing: border-box;
-        inline-size: 100%;
-        padding: var(--pt-space-3) var(--pt-space-4);
-        background: color-mix(in srgb, var(--pt-brand) 8%, transparent);
-      }
-    }
-    > section > div:first-child {
-      margin: 0;
-      --panel-top: min(var(--pad), var(--pt-space-6));
-      padding: var(--panel-top) var(--pad) var(--pt-space-4);
-      gap: 0;
-      &::before {
-        content: "";
-        flex: 0 1 max(0px, var(--progress-offset, 0px) - var(--panel-top) - 1px);
-      }
-      // Stacked previews scroll below the facts without shifting the first row.
-      &:has(.summary)::before { flex-shrink: 0; }
-    }
-    > section > div:last-child {
-      inline-size: calc(100% - 2 * var(--pad));
-      margin: auto auto 0;
-      padding-block: 1.375rem 1.625rem;
-      border-block-start: 1px solid var(--pt-border);
-    }
-  }
-}
+.wizard { --pt-wizard-radius: 10px; }
 @media (width > 46rem) and (height <= 42rem) {
-  .preparation { padding-block: 3.75rem 1.25rem; }
   .preferences { inset-block-start: var(--pt-space-1); }
-  .preparation .wizard[data-layout="fullscreen"] {
-    --pad: var(--pt-space-5);
-    block-size: max(18rem, 100dvh - 5rem);
-    > section > div:last-child { padding-block: var(--pt-space-3); }
-  }
 }
 @media (width <= 46rem) {
-  .preparation { padding: var(--pt-space-3); }
+  .wizard h1 { padding-inline-end: 6.5rem; }
   .preferences { inset: var(--pt-space-2) var(--pt-space-3) auto auto; }
   .signature { border: 0; justify-content: center; padding-block: var(--pt-space-3) 0; }
   .time { font-size: var(--pt-text-small); }
-  .preparation .wizard[data-layout="fullscreen"] {
-    block-size: calc(100dvh - 2 * var(--pt-space-3));
-    h1 { font-size: var(--pt-text-heading); }
-    > div:first-child {
-      padding: var(--pt-space-2) var(--pt-space-1) var(--pt-space-4);
-      > div:has(h1) { padding-inline-end: 6.5rem; }
-      > div:has(ol) { background: transparent; margin-top: var(--pt-space-4); padding-top: var(--pt-space-4); }
-    }
-    .disclosure, .stepContent .consent { padding-block-start: var(--pt-space-4); }
-  }
 }
 
 .candidate {

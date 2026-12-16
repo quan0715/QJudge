@@ -1,0 +1,208 @@
+.results {
+  --tone: var(--qj-brand);
+  color: var(--qj-text);
+  font: 400 13px/1.5 var(--qj-font);
+  font-variant-numeric: tabular-nums;
+
+  &[data-tone="gray"] {
+    --tone: var(--qj-text-secondary);
+    .heading { color: var(--tone); }
+    .heading h3 { font-weight: 400; }
+  }
+  &[data-tone="green"] { --tone: var(--qj-success); }
+  &[data-tone="red"] { --tone: var(--qj-danger); }
+  [data-state="passed"] { --case-color: var(--qj-success); }
+  [data-state="failed"] { --case-color: var(--qj-danger); }
+  [data-state="info"], [data-state="pending"] { --case-color: var(--qj-text-secondary); }
+}
+
+.empty {
+  padding: var(--qj-space-4);
+  margin: 0;
+  font-size: 14px;
+  color: var(--qj-text-secondary);
+}
+
+.summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--qj-space-4);
+  padding: var(--qj-space-5);
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--qj-space-1) var(--qj-space-4);
+
+  h3 {
+    display: flex;
+    align-items: center;
+    gap: var(--qj-space-2);
+    margin: 0;
+    color: var(--tone);
+    font: 600 20px/32px var(--qj-font);
+  }
+
+  strong { font: 600 28px/32px "IBM Plex Mono", monospace; }
+}
+
+.kind {
+  display: flex;
+  gap: var(--qj-space-2);
+  margin-inline-start: auto;
+  color: var(--qj-text-secondary);
+  font-size: 12px;
+}
+
+.done {
+  color: var(--qj-success);
+  font-weight: 500;
+}
+
+.track {
+  position: relative;
+  display: flex;
+  height: 4px;
+  overflow: hidden;
+  background: var(--qj-border);
+
+  // Adjacent verdicts of the same colour form a single continuous run.
+  span {
+    position: relative;
+    flex: 1;
+    background: var(--case-color);
+  }
+  [data-state="pending"] { background: transparent; }
+}
+
+.summary:has(.cases > :nth-child(41)) {
+  padding-block: var(--qj-space-3);
+  gap: var(--qj-space-2);
+  @container output (590px <= width < 800px) { padding-inline: var(--qj-space-3); }
+}
+
+.error {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--qj-danger);
+}
+
+.results .detail {
+  border-top: 1px solid var(--qj-border);
+  padding: var(--qj-space-2) var(--qj-space-5) var(--qj-space-4);
+  gap: var(--qj-space-2);
+}
+
+.summary:has(+ .detail) { padding-bottom: var(--qj-space-3); }
+
+@container output (max-width: 579px) {
+  .summary:has(.cases > :nth-child(16)) {
+    padding-block: var(--qj-space-3);
+    gap: var(--qj-space-2);
+  }
+}
+
+@container output (max-width: 460px) {
+  .summary { padding: var(--qj-space-3); gap: var(--qj-space-3); }
+  .kind { flex: 1 0 auto; }
+  .next, .done { margin-inline-start: auto; }
+  .results .detail { padding-inline: var(--qj-space-3); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .results[data-first-ac] {
+    .heading strong {
+      position: relative;
+      animation: accept 580ms ease-out;
+      &::before, &::after {
+        content: "";
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 4px;
+        height: 4px;
+        border-radius: 50%;
+        pointer-events: none;
+        opacity: 0;
+        box-shadow: -20px -12px, -8px -23px, 13px -20px, 21px 6px, 5px 20px, -17px 15px;
+        animation: sparks 820ms cubic-bezier(.2,.7,.3,1);
+      }
+      &::after {
+        color: var(--qj-brand);
+        rotate: 28deg;
+        animation-delay: 90ms;
+      }
+    }
+
+    .track::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 70%), transparent 70%);
+      animation: sweep 900ms 100ms ease-in-out both;
+    }
+
+    .next, .done { animation: guide 420ms 360ms ease-out backwards; }
+  }
+
+  // Two identical gradients tile the track. Moving one full tile keeps the seam invisible.
+  .results[data-pending] .track::before {
+    position: absolute;
+    inset: 0 auto 0 0;
+    content: "";
+    width: 200%;
+    background: linear-gradient(90deg,
+      transparent 15%,
+      color-mix(in srgb, var(--qj-text-secondary) 12%, transparent) 31%,
+      color-mix(in srgb, var(--qj-text-secondary) 52%, transparent) 50%,
+      color-mix(in srgb, var(--qj-text-secondary) 12%, transparent) 69%,
+      transparent 85%) 0 0 / 50% 100% repeat-x;
+    animation: glide 3.8s linear infinite;
+  }
+
+  .track span { transition: background-color 180ms ease-out; }
+  .cases button {
+    transition: background-color 220ms ease-out, color 180ms ease-out, border-color 160ms ease-out;
+    &:hover:enabled, &:focus-visible { transition-duration: 140ms; }
+  }
+  .cases button svg {
+    animation: verdict 180ms ease-out;
+  }
+  .detail { animation: reveal 240ms ease-out; }
+}
+
+@keyframes glide {
+  from { transform: translateX(-50%); }
+  to { transform: translateX(0); }
+}
+
+@keyframes verdict {
+  from { opacity: 0; }
+}
+
+@keyframes reveal {
+  from { opacity: .6; }
+}
+
+@keyframes accept {
+  0% { transform: scale(.9); }
+  38% { transform: scale(1.12); }
+}
+
+@keyframes sparks {
+  0% { transform: scale(.55); }
+  24% { opacity: 1; }
+  100% { transform: scale(1.35); opacity: 0; }
+}
+
+@keyframes sweep {
+  from { transform: translateX(-75%); }
+  to { transform: translateX(75%); }
+}
+
+@keyframes guide {
+  from { opacity: 0; transform: translateX(-6px); }
+}

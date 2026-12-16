@@ -1,3 +1,4 @@
+import { ContentLanguageProvider } from "@/shared/contexts/ContentLanguageContext";
 import { useState } from "react";
 import { ExamWorkspaceSlots } from "@/features/contest/screens/exam/ExamWorkspaceSlots";
 import { ExamStepHeader } from "@/features/contest/screens/exam/ExamStepHeader";
@@ -47,5 +48,5 @@ function Demo() {
   </Theme>;
 }
 i18n.changeLanguage("zh-TW").then(()=>createRoot(document.getElementById("root")!).render(
-  <ThemeProvider><QueryClientProvider client={qc}><MemoryRouter initialEntries={["/demo/exam/fixture"+location.search]}><Routes><Route path="/:classroomId/:contestId/:file" element={<Demo/>}/></Routes></MemoryRouter></QueryClientProvider></ThemeProvider>
+  <ThemeProvider><ContentLanguageProvider><QueryClientProvider client={qc}><MemoryRouter initialEntries={["/demo/exam/fixture"+location.search]}><Routes><Route path="/:classroomId/:contestId/:file" element={<Demo/>}/></Routes></MemoryRouter></QueryClientProvider></ContentLanguageProvider></ThemeProvider>
 ));

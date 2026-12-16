@@ -21,7 +21,7 @@ from .models import (
     ExamAnswer,
 )
 from django.db.models import Sum
-from .permissions import can_list_contest_problems, get_contest_permissions, get_contest_scope_role
+from .permissions import can_list_contest_problems, can_manage_contest, get_contest_permissions, get_contest_scope_role
 from .services.attendance import build_attendance_status
 from .services.audience import selected_ids, validate_audience
 from .services.objective_answer import objective_answer_error
@@ -556,14 +556,14 @@ class ContestProblemSerializer(serializers.ModelSerializer):
             from django.db.models import Count, Max, Q, OuterRef, Subquery
 
             contest = self.context.get('contest') or obj.contest
-            rows = Submission.objects.filter(
-                contest_id=obj.contest_id,
-                user=request.user,
-            ).values('problem_id').annotate(
+            records = Submission.objects
+            if request.GET.get("rehearsal") == "1" and can_manage_contest(request.user, contest):
+                records = Submission.all_records.filter(is_rehearsal=True)
+            mine = records.filter(contest_id=obj.contest_id, user=request.user)
+            rows = mine.values('problem_id').annotate(
                 count=Count('id'), score=Max('score'),
                 accepted=Count('id', filter=Q(status='AC')),
-                latest_status=Subquery(Submission.objects.filter(
-                    contest_id=obj.contest_id, user=request.user,
+                latest_status=Subquery(mine.filter(
                     problem_id=OuterRef('problem_id'),
                 ).order_by('-created_at', '-id').values('status')[:1]),
             )

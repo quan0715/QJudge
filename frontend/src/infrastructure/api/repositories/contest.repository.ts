@@ -40,9 +40,10 @@ export const getContests = async (scope?: string): Promise<Contest[]> => {
 };
 
 export const getContest = async (
-  id: string
+  id: string, rehearsal = false
 ): Promise<ContestDetail | undefined> => {
-  const res = await httpClient.get(`/api/v1/contests/${id}/`, { suppressGlobalError: true });
+  const path = "/api/v1/contests/" + id + "/" + (rehearsal ? "?rehearsal=1" : "");
+  const res = await httpClient.get(path, { suppressGlobalError: true });
   if (res.status === 404) return undefined;
   await ensureOk(Promise.resolve(res), "Failed to fetch contest");
   const data = await res.json() as ContestDetailDto;
@@ -74,9 +75,10 @@ export const deleteContest = async (id: string): Promise<void> => {
 };
 
 export const getContestStandings = async (
-  id: string
+  id: string,
+  view?: "student" | "projection",
 ): Promise<ScoreboardData> => {
-  const res = await httpClient.get(`/api/v1/contests/${id}/standings/`);
+  const res = await httpClient.get(`/api/v1/contests/${id}/standings/` + (view ? "?view=" + view : ""));
   if (!res.ok) {
     if (res.status === 403) {
       throw new Error("Scoreboard not available yet");

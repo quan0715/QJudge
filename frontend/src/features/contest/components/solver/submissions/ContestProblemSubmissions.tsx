@@ -1,10 +1,12 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { ChevronLeft, ChevronRight } from "@carbon/icons-react";
-import { Button, Select, SkeletonLine } from "@/shared/ui/kit";
+import { ChevronLeft, ChevronRight, Time } from "@popcornt/ui";
+import { Button, EmptyState, Select, SkeletonLine } from "@/shared/ui/kit";
+import { JudgeQueueContext } from "@/features/problems/contexts/judgeQueueStore";
 import { useContestSubmissions } from "@/features/contest/hooks/useContestSubmissions";
 import { useAuth } from "@/features/auth/contexts/AuthContext";
 import { SubmissionDetailModal, SubmissionTable } from "@/features/submissions/components";
+import { SubmissionTarget } from "../../workspace/examRailTarget";
 import styles from "./ContestProblemSubmissions.module.scss";
 
 interface ContestProblemSubmissionsProps {
@@ -35,7 +37,7 @@ const ContestProblemSubmissions: React.FC<ContestProblemSubmissionsProps> = ({
   const { user: currentUser } = useAuth();
 
   // Fetch submissions for this problem, filtered by current user
-  const { data, isLoading, isError, error } = useContestSubmissions({
+  const { data, isPending, isError, error, refetch } = useContestSubmissions({
     contestId,
     page,
     pageSize,
@@ -45,17 +47,34 @@ const ContestProblemSubmissions: React.FC<ContestProblemSubmissionsProps> = ({
     refetchOnOpen: true,
   });
 
+  // The rail can stay open across submissions, even while a different run is on screen.
+  const rail = React.useContext(SubmissionTarget);
+  const queue = React.useContext(JudgeQueueContext);
+  const completed = queue?.runs.filter(run => run.contestId === contestId && run.problemId === codingProblemId &&
+    run.type === "submit" && run.status === "complete").length;
+  const previous = React.useRef(completed);
+  React.useEffect(() => {
+    if (previous.current !== completed && (userId ?? currentUser?.id)) void refetch();
+    previous.current = completed;
+  }, [completed, refetch, userId, currentUser?.id]);
+
   const submissions = data?.results || [];
 
   const pageCount = Math.ceil((data?.count ?? 0) / pageSize);
 
-  if (isLoading && submissions.length === 0) {
+  if (isPending) {
     return (
       <div className={styles.loading} aria-busy="true">
         <SkeletonLine />
         <SkeletonLine width="90%" />
         <SkeletonLine width="96%" />
       </div>
+    );
+  }
+
+  if (rail && !isError && data?.count === 0 && submissions.length === 0) {
+    return emptyState ?? (
+      <EmptyState className={styles.empty} variant="block" role="status" icon={Time} title={history("empty")} />
     );
   }
 

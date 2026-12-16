@@ -1,0 +1,21 @@
+.panel {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: var(--qj-space-3);
+  min-width: 0;
+  min-height: 0;
+
+  header, .controls { display: flex; align-items: center; }
+  header { justify-content: space-between; flex-wrap: wrap; min-height: 36px; }
+  h2 { margin: 0; font-size: clamp(20px, 1.8vw, 36px); font-weight: 500; }
+}
+.controls {
+  gap: var(--qj-space-1);
+  color: var(--qj-text-secondary);
+  button[aria-label] { font-size: 22px; min-width: 32px; padding: 0; justify-content: center; }
+}
+.stage {
+  min-height: 0;
+  min-width: 0;
+  > p, > [role="alert"] { text-align: center; margin-top: 15vh; color: var(--qj-text-secondary); }
+}

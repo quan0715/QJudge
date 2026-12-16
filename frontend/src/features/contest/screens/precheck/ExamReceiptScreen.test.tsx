@@ -43,7 +43,8 @@ describe("submitted exam receipt", () => {
     expect(screen.getByText("Exam welcome")).toBeVisible();
   });
 
-  it("renders receipt without redirecting in preview mode and links back to prepare or replay", () => {
+  it("uses the student receipt and overview without touching student feedback in preview", async () => {
+    vi.clearAllMocks();
     vi.mocked(useContest).mockReturnValue({
       contest: { name: "Draft midterm", examStatus: "not_started" },
       loading: false,
@@ -56,16 +57,22 @@ describe("submitted exam receipt", () => {
             element={<ExamReceiptScreen preview />}
           />
           <Route
-            path="/classrooms/:classroomId/contest/:contestId/admin/publish"
-            element={<p>Prepare overview</p>}
+            path="/classrooms/:classroomId/contest/:contestId/exam-preview"
+            element={<p>Draft overview</p>}
           />
         </Routes>
       </MemoryRouter>,
     );
-    expect(screen.queryByRole("radio")).toBeNull();
-    expect(screen.getByText("Draft midterm")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "返回準備頁" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "重新體驗流程" })).toBeInTheDocument();
+    expect(screen.getByText("Draft midterm")).toBeVisible();
+    expect(screen.getByText("precheck.received")).toBeVisible();
+    expect(screen.queryByText(/試作答|返回準備頁|重新體驗流程/)).toBeNull();
+    fireEvent.click(screen.getAllByRole("radio")[3]);
+    fireEvent.click(screen.getByRole("button", { name: "precheck.feedback.submit" }));
+    expect(await screen.findByText("precheck.feedback.thanks")).toBeVisible();
+    expect(getExamFeedback).not.toHaveBeenCalled();
+    expect(sendExamFeedback).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "precheck.overviewLink" }));
+    expect(screen.getByText("Draft overview")).toBeVisible();
   });
 });
 
@@ -94,7 +101,7 @@ it("shows the individual exam receipt and only reveals the optional comment afte
   expect(thanks).toBeVisible();
   expect(thanks.closest("[data-receipt]")).toHaveAttribute("data-receipt", "sent");
   expect(sendExamFeedback).toHaveBeenCalledWith("e", { rating: 4, comment: "clear" });
-  expect(screen.getByRole("img", { name: "precheck.feedback.stars" })).toBeVisible();
+  expect(screen.queryByRole("img", { name: "precheck.feedback.stars" })).not.toBeInTheDocument();
   expect(screen.queryByText("precheck.feedback.title")).toBeNull();
   expect(screen.queryByRole("radio")).toBeNull();
 });

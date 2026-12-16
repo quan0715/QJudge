@@ -394,7 +394,15 @@ it("lists a running coding exam's submissions under proctoring", async () => {
   state.contest = { ...contest, contestType: "coding" };
   start(root + "/proctor");
   const sidebar = await screen.findByRole("navigation", { name: "考試入口" });
+  expect(within(sidebar).getByRole("link", { name: "排行榜" })).toHaveAttribute("href", root + "/proctor?view=standings");
   expect(within(sidebar).getByRole("link", { name: "提交列表" })).toHaveAttribute("href", root + "/proctor?view=submissions");
+});
+
+it.each(["paper_exam", "coding"] as const)("omits the standings entry for unranked %s exams", async (contestType) => {
+  state.contest = { ...contest, contestType, individualDurationMinutes: contestType === "coding" ? 30 : undefined };
+  start(root + "/proctor");
+  const sidebar = await screen.findByRole("navigation", { name: "考試入口" });
+  expect(within(sidebar).queryByRole("link", { name: "排行榜" })).toBeNull();
 });
 
 it("lists an ended coding exam's submissions under results", async () => {

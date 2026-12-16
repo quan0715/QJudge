@@ -634,6 +634,7 @@
     "waitingSeconds": "Waiting {{seconds}}s",
     "submissionKind": "Submission · graded",
     "testKind": "Test run · not graded",
+    "emptyResults": "No results yet",
     "viewSubmissions": "View submissions",
     "panelTabs": "Result panel",
     "tabs": {

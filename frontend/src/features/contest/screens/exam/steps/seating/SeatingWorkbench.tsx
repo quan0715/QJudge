@@ -9,7 +9,7 @@ import { getSeatPlan, saveSeatPlan } from "@/infrastructure/api/repositories";
 import { Button, Select, TextInput, Tabs, StatusIndicator, PanelBar, PanelBarTitle, ToolbarDivider, ToolbarSearch, ToolbarSegment } from "@/shared/ui/kit";
 import { ExamHeaderActions, useExamBeforeLeave, useOpenStudent } from "../../ExamWorkspaceSlots";
 import { assignSeat, brushHints, changeLane, fillVacancies, moveStudent, paintArea, type LaneEdit, type Brush } from "./seatGrid";
-import { DeskSymbol } from "../../../../components/SeatMap";
+import { SeatTile } from "../../../../components/SeatMap";
 import { FLAGGED_STATUS } from "@/features/contest/constants/statusTones";
 import { ProctorFilters, type StatusBucket } from "../proctor/ProctorFilters";
 import SeatWorkspace from "./SeatWorkspace";
@@ -288,7 +288,7 @@ export default function SeatingWorkbench({ contestId, editing, onProject }: { co
                     aria-label={t(`seating.${brush === "floor" ? "eraser" : brush}`)} title={t(`seating.${brushHints[brush]}`)} disabled={busy} onClick={() => setTool(brush)}>
                     {brush === "floor" ? <Erase /> : brush === "aisle" ? <svg width="22" height="20" viewBox="0 0 22 20" aria-hidden="true">
                       <path d="M5 2v16M17 2v16" stroke="currentColor" strokeDasharray="3 2" />
-                    </svg> : <DeskSymbol blocked={brush === "blocked"} />}
+                    </svg> : <SeatTile blocked={brush === "blocked"} />}
                     {t(`seating.${brush === "floor" ? "eraser" : brush}`)}
                     <span>{brush === "floor" && `${t("seating.floor")} `}{totals[brush]}</span>
                   </Button>)}

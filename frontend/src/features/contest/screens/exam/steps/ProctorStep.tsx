@@ -25,6 +25,7 @@ import {
   resolveProctorView,
   type ProctorRosterFilter,
 } from "./proctor/proctorModel";
+import { ProctorStandings } from "./TeacherStandings";
 import { LiveWorkbench } from "./proctor/live/LiveWorkbench";
 import { withFocus } from "./proctor/live/liveWorkbenchModel";
 import { ProctorFilters, type StatusBucket } from "./proctor/ProctorFilters";
@@ -136,6 +137,8 @@ export default function ProctorStep({ contestId, contest }: AdminPanelProps) {
   if (initialLoading) {
     return <SplitDashboardSkeleton variant="proctor" />;
   }
+
+  if (viewMode === "standings") return <ProctorStandings contest={contest} />;
 
   if (viewMode === "submissions") {
     return (

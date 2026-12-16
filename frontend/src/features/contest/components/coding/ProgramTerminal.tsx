@@ -37,6 +37,7 @@ export function ProgramTerminal({ snapshot, send, active }: {
       className={styles.terminal}
       style={{ fontFamily: editorFontFamily, fontSize: editorFontSize }}
       data-running={running || undefined}
+      data-starting={status === "queued" || status === "compiling" || undefined}
       onClick={() => {
         if (window.getSelection()?.isCollapsed) input.current?.focus();
       }}

@@ -25,6 +25,7 @@ class SubmissionViewSet(viewsets.ModelViewSet):
     ViewSet for viewing and creating submissions.
     """
     http_method_names = ["get", "post", "head", "options"]
+    rehearsal = False
     queryset = Submission.objects.all()
     pagination_class = SubmissionPagination
     permission_classes = [permissions.IsAuthenticated]
@@ -60,6 +61,12 @@ class SubmissionViewSet(viewsets.ModelViewSet):
         - Detail view (code) is restricted (handled in retrieve).
         """
         queryset = super().get_queryset()
+        if self.rehearsal:
+            from apps.contests.models import Contest
+            user = self.request.user
+            queryset = Submission.all_records.filter(
+                is_rehearsal=True, user=user, contest__in=Contest.objects.visible_to(user=user, scope="manage"),
+            )
 
         if self.action != "list":
             return queryset.optimized_for_detail()
@@ -116,7 +123,7 @@ class SubmissionViewSet(viewsets.ModelViewSet):
         contest = serializer.validated_data['contest']
 
         # Device guard for contest submissions with anticheat enabled
-        if getattr(contest, "cheat_detection_enabled", False):
+        if not self.rehearsal and getattr(contest, "cheat_detection_enabled", False):
             from apps.contests.models import ContestParticipant
             from apps.contests.services.anti_cheat_session import build_device_conflict_payload
             participant = ContestParticipant.objects.filter(
@@ -135,9 +142,16 @@ class SubmissionViewSet(viewsets.ModelViewSet):
                 user=user,
                 data=serializer.validated_data,
                 contest_id=contest.id,
+                rehearsal=self.rehearsal,
             )
         except SubmissionAccessError as exc:
             from rest_framework.exceptions import PermissionDenied
             raise PermissionDenied(exc.message) from exc
 
         serializer.instance = submission
+
+
+class RehearsalSubmissionViewSet(SubmissionViewSet):
+    """Same API and judge. The route selects the scope, never a client-supplied model field."""
+
+    rehearsal = True

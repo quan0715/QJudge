@@ -322,3 +322,22 @@ it("slides the dashboards in only when switching between them, not when the page
   fireEvent.click(within(region("examWorkspace.results.classAverage")).getByRole("button", { name: "examWorkspace.results.questionsDashboard" }));
   await waitFor(() => expect(document.querySelectorAll("[data-slide='forward']").length).toBe(2));
 });
+
+it("shows the teacher standings on the coding table, with student and problem drill-downs", async () => {
+  renderStep("coding", {}, R + "?mode=table");
+  const board = await screen.findByRole("region", { name: "workspace.standings.title" });
+  expect(within(board).getByText("AC")).toBeVisible();
+  expect(within(board).getByText("examWorkspace.results.penalty")).toBeVisible();
+  fireEvent.click(within(board).getByRole("button", { name: "學生 1" }));
+  expect(openStudent).toHaveBeenCalledWith("u1", ["u1"]);
+  fireEvent.click(within(board).getByText("AC"));
+  await waitFor(() => expect(probe.location?.search).toBe("?mode=submissions&grading_student=u1&problem=x"));
+});
+
+it("leaves individually timed exams unranked", async () => {
+  renderStep("coding", { individualDurationMinutes: 60 }, R + "?mode=table");
+  const board = await screen.findByRole("region", { name: "workspace.standings.title" });
+  expect(within(board).getByText("學生 1")).toBeVisible();
+  expect(within(board).queryByText("workspace.standings.rank")).toBeNull();
+  expect(within(board).queryByText("examWorkspace.results.penalty")).toBeNull();
+});

@@ -625,6 +625,7 @@
     "waitingSeconds": "{{seconds}}초 대기 중",
     "submissionKind": "정식 제출 · 채점 반영",
     "testKind": "테스트 · 채점 안 함",
+    "emptyResults": "아직 결과가 없습니다",
     "viewSubmissions": "제출 기록 보기",
     "panelTabs": "결과 패널",
     "tabs": {

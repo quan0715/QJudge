@@ -1,8 +1,9 @@
 import { useExamRehearsal } from "../../../contexts/ExamRehearsal";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Calendar, Code, Document, Locked, Maximize, Screen, Time, Timer, Unlocked, Video, VideoOff } from "@carbon/icons-react";
-import { StatusIndicator } from "@/shared/ui/kit";
+import { Code, Document } from "@carbon/icons-react";
+import { CalendarIcon as Calendar, Time } from "@popcornt/ui";
+import { ExamConditions } from "./ExamConditions";
 import { getExamLockReason } from "../../../constants/eventTaxonomy";
 import type { StudentExamStatus } from "../../../domain/studentExamStatus";
 import { StudentExamStatusLabel } from "../../StudentExamStatusLabel";
@@ -32,8 +33,8 @@ export function OverviewInfo({
 }) {
   const { t, i18n } = useTranslation("contest");
   const { user } = useAuth();
-  const { minutes, waiting, end, valid, sameDay, opening, finish, duration, coding, monitored, fullscreen } =
-    examOverview(contest, i18n.language);
+  const overview = examOverview(contest, i18n.language);
+  const { minutes, waiting, end, valid, sameDay, opening, finish, duration, coding } = overview;
   const FormatIcon = coding ? Code : Document;
 
   // Before a personal attempt, the cutoff is a wall-clock time, not time left to answer.
@@ -52,54 +53,6 @@ export function OverviewInfo({
     };
   }
 
-  const facts: [string, ReactNode][] = [
-    [
-      t("workspace.overview.conditions.monitoring", "線上監考"),
-      monitored
-        ? <StatusIndicator icon={Video} tone="accent">{t("workspace.overview.conditions.enabled", "已啟用")}</StatusIndicator>
-        : <StatusIndicator icon={VideoOff}>{t("workspace.overview.conditions.disabled", "未啟用")}</StatusIndicator>,
-    ],
-    [
-      t("workspace.overview.conditions.fullscreen", "全螢幕作答"),
-      fullscreen
-        ? <StatusIndicator icon={Maximize} tone="warning">{t("workspace.overview.conditions.required", "必須使用")}</StatusIndicator>
-        : <StatusIndicator icon={Screen} tone="success">{t("workspace.overview.conditions.optional", "不強制")}</StatusIndicator>,
-    ],
-    [
-      t("workspace.overview.conditions.rejoin", "重新進入"),
-      contest.allowMultipleJoins
-        ? <StatusIndicator icon={Unlocked} tone="success">{t("workspace.overview.conditions.allowed", "允許")}</StatusIndicator>
-        : <StatusIndicator icon={Locked} tone="danger">{t("workspace.overview.conditions.denied", "不允許")}</StatusIndicator>,
-    ],
-  ];
-  if (waiting && (status === "upcoming" || status === "running")) {
-    facts.push([
-      t("individual.timing", "計時方式"),
-      <StatusIndicator icon={Timer}>{t("individual.beforeAnswer", "開始後計時，自動交卷")}</StatusIndicator>,
-    ]);
-  }
-  if (contest.attendanceCheckEnabled) {
-    const pending = contest.attendanceStatus?.checkInStatus === "event_created";
-    const checkedIn = ["photo_confirmed", "teacher_assisted"].includes(
-      contest.attendanceStatus?.checkInStatus ?? "",
-    );
-    facts.push([
-      t("studentWorkspace.overview.info.checkIn", "簽到"),
-      checkedIn
-        ? <StatusIndicator tone="success">{t("studentWorkspace.overview.info.checkedIn", "已簽到")}</StatusIndicator>
-        : <StatusIndicator tone="warning">{pending ? t("rollCall.pending") : t("studentWorkspace.overview.info.notCheckedIn", "尚未簽到")}</StatusIndicator>,
-    ]);
-    if (contest.examStatus === "submitted") {
-      const out = contest.attendanceStatus?.checkOutStatus;
-      const done = out === "teacher_assisted" || out === "photo_confirmed";
-      facts.push([
-        t("studentWorkspace.overview.receipt.checkOut", "簽退"),
-        <StatusIndicator tone={done ? "success" : "warning"}>
-          {t(done ? "rollCall.out" : out === "event_created" ? "rollCall.pending" : "rollCall.notOut")}
-        </StatusIndicator>,
-      ]);
-    }
-  }
   const name = user ? user.profile?.display_name || user.username : "";
   const rehearsal = useExamRehearsal();
   const admission = participant && contest.attendanceCheckEnabled && user?.id;
@@ -182,14 +135,7 @@ export function OverviewInfo({
               <h2 className={styles.heading}>{t("studentWorkspace.overview.info.title", "考試資訊")}</h2>
               {status !== "locked" && <StudentExamStatusLabel status={status} />}
             </div>
-            <dl className={styles.facts}>
-              {facts.map(([term, detail]) => (
-                <div key={term}>
-                  <dt>{term}</dt>
-                  <dd>{detail}</dd>
-                </div>
-              ))}
-            </dl>
+            <ExamConditions contest={contest} status={status} overview={overview} className={styles.facts} />
           </section>
           {contest.rules?.trim() && (
             <section className={styles.prose}>

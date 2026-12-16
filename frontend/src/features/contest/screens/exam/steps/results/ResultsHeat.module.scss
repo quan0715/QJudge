@@ -2,24 +2,13 @@
 @use "../../../../../../styles/arrange";
 @use "grades";
 
-$rank-width: 72px;
 /* Cells sit almost flush, one 2px gap across and down alike: each slot pads 1px on every side. */
 $cell-gap: 2px;
 $paper-column: 48px + $cell-gap;
-$coding-column: 72px + $cell-gap;
-$rank-width-narrow: 56px;
 
 @mixin tones {
   &[data-tone="empty"] { background: var(--qj-surface-muted); color: var(--qj-text-muted); }
   &[data-tone="ungraded"] { background: var(--qj-surface); box-shadow: inset 0 0 0 1px var(--qj-warning); color: var(--qj-warning); }
-  &[data-tone="fail"] { background: grades.tint(low, 26%); color: var(--qj-text); }
-  &[data-tone="partial"] { background: grades.tint(mid, 26%); color: var(--qj-text); }
-  &[data-tone="ac"] { background: grades.tint(high, 26%); color: var(--qj-text); }
-  &[data-tone="pending"] {
-    background: repeating-linear-gradient(135deg, var(--qj-surface-muted) 0 6px, var(--qj-surface) 6px 12px);
-    box-shadow: inset 0 0 0 1px var(--qj-border);
-    color: var(--qj-text-secondary);
-  }
   &[data-tone="scored"] { color: var(--qj-text); }
   @include grades.tints(background, 26%);
 }
@@ -128,25 +117,6 @@ $rank-width-narrow: 56px;
   }
 }
 
-.rank {
-  position: sticky;
-  left: 0;
-  z-index: 1;
-  box-sizing: border-box;
-  width: $rank-width;
-  min-width: $rank-width;
-  max-width: $rank-width;
-  padding-inline-start: 32px;
-  background: var(--qj-surface);
-  font-family: var(--qj-font-numeral);
-  color: var(--qj-text-secondary);
-  text-align: left;
-
-  @at-root .table thead th#{&} {
-    z-index: 3;
-  }
-}
-
 .student {
   position: sticky;
   left: 0;
@@ -154,11 +124,6 @@ $rank-width-narrow: 56px;
   padding-inline: 32px 24px;
   background: var(--qj-surface);
   text-align: left;
-
-  .rank + & {
-    left: $rank-width;
-    padding-inline-start: 0;
-  }
 
   @at-root .table thead th#{&} {
     z-index: 3;
@@ -187,12 +152,6 @@ $rank-width-narrow: 56px;
   width: $paper-column;
   min-width: $paper-column;
   max-width: $paper-column;
-
-  .table[data-coding] & {
-    width: $coding-column;
-    min-width: $coding-column;
-    max-width: $coding-column;
-  }
 }
 
 /* Spare width collects here, after the questions, so the grid never stretches apart. */
@@ -257,31 +216,10 @@ $rank-width-narrow: 56px;
     line-height: 16px;
   }
 
-  .table[data-coding] & {
-    height: 52px;
-    font-size: 15px;
-
-    b {
-      font-weight: 500;
-    }
-
-    small {
-      min-height: 16px;
-    }
-  }
-
   &:is(button):hover {
     outline: 2px solid var(--qj-text);
     outline-offset: -2px;
   }
-}
-
-.number {
-  min-width: 64px;
-  padding-inline: var(--qj-space-4);
-  font-family: var(--qj-font-numeral);
-  color: var(--qj-text-secondary);
-  text-align: right;
 }
 
 .total {
@@ -307,19 +245,9 @@ $rank-width-narrow: 56px;
     padding-inline: 16px;
   }
 
-  .rank {
-    width: $rank-width-narrow;
-    min-width: $rank-width-narrow;
-    max-width: $rank-width-narrow;
-    padding-inline-start: 16px;
-  }
-
   .student {
     padding-inline-start: 16px;
 
-    .rank + & {
-      left: $rank-width-narrow;
-    }
   }
 
   .total {

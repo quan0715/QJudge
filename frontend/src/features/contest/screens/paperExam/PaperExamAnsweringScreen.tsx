@@ -1,3 +1,5 @@
+import { buildExamAnswerPayload } from "./hooks/usePaperExamAutoSave";
+import { useRehearsalHandIn } from "../../hooks/useRehearsalHandIn";
 import { useExamRehearsal } from "@/features/contest/contexts/ExamRehearsal";
 import React, { useEffect, useMemo, useCallback, useRef, useState } from "react";
 import { Navigate, useParams, useSearchParams } from "react-router-dom";
@@ -69,6 +71,7 @@ function AnsweringSession({ session, draftScope }: {
         ? getClassroomContestDashboardPath(effectiveClassroomId, contestId)
         : "";
   const rehearsal = !!useExamRehearsal();
+  const handInTrial = useRehearsalHandIn(contestId);
   const receipt = rehearsal ? getExamPreviewReceiptPath : getExamReceiptPath;
   const receiptPath = effectiveClassroomId && contestId ? receipt(effectiveClassroomId, contestId) : dashboardPath;
   const integrityOwner = useIntegrityUploadOwner();
@@ -156,7 +159,16 @@ function AnsweringSession({ session, draftScope }: {
         },
         uploading: () => rehearsal ? Promise.resolve() : flushUploadsForSubmit(flushPendingUploads),
         finalizing: async () => {
-          if (rehearsal) return;
+          if (rehearsal) {
+            const snapshot: Record<string, unknown> = {};
+            for (const item of items) {
+              if (item.kind !== "question" || !(item.data.id in answers)) continue;
+              const { id, questionType, answerFormat } = item.data;
+              snapshot[id] = buildExamAnswerPayload(answers[id], questionType, answerFormat);
+            }
+            await handInTrial(snapshot);
+            return;
+          }
           const ok = await submitExam(anticheatUploadSessionId || undefined);
           if (!ok) {
             throw new Error(t("answering.error.submitFailed", "交卷失敗"));
@@ -179,6 +191,9 @@ function AnsweringSession({ session, draftScope }: {
     if (!success) submitProgress.close();
     return success;
   }, [
+    answers,
+    items,
+    handInTrial,
     anticheatUploadSessionId,
     contestId,
     flushAll,
@@ -348,7 +363,7 @@ function AnsweringSession({ session, draftScope }: {
         renderItem={renderItem}
         onActiveIndexChange={handleActiveIndexChange}
         renderHeader={(item, index, select) => item.kind === "question" && <>
-          <PaperCardHeader preview={rehearsal} question={item.data}
+          <PaperCardHeader question={item.data}
           label={questionLabels.get(item.data.id)?.label ?? String(index+1)} index={index} total={items.length} select={select}
           marked={markedIds.has(item.data.id)} toggle={() => toggleMark(item.data.id)}
           />

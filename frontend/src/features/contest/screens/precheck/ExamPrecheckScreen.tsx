@@ -1,7 +1,7 @@
 import { Time, FitToScreen, Laptop, Screen, Video, User, WarningAltFilled, Avatar, ChevronLeft, ArrowRight, Button, Choice, MediaPreview, CheckItem as CheckRow, WizardLayout } from "@popcornt/ui";
 import { useAuth } from "@/features/auth/contexts/AuthContext";
 import { formatEntryTime } from "../../domain/examOverview";
-import React, { useState, useEffect, useCallback, useLayoutEffect, useRef } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import MarkdownRenderer from "@/shared/ui/markdown/MarkdownRenderer";
@@ -648,11 +648,16 @@ const ExamPrecheckScreen: React.FC<ExamPrecheckScreenProps> = ({ preview = false
           ? item.id === "webcam" ? item.detail : undefined
           : item.detail || (hint && t(`precheck.environment.requirements.${hint}`));
         return (
-          <div key={item.id} className={styles.checkItem}
-            ref={item.id === activeId ? activeRow : undefined}>
-            <Icon size={24} aria-hidden="true" />
-            <CheckRow label={item.label}
-              state={checkStates[item.status]} message={labelsByStatus[item.status]} />
+          <CheckRow
+            key={item.id}
+            className={styles.checkItem}
+            ref={item.id === activeId ? activeRow : undefined}
+            leading={<Icon size={24} />}
+            current={item.id === activeId}
+            label={item.label}
+            state={checkStates[item.status]}
+            message={labelsByStatus[item.status]}
+          >
             {detail && <p className={styles.checkDetail}>{detail}</p>}
             {item.status === "pass" && item.id === "shareScreen" && (
               <CapturePreview source="screen" label={t("precheck.environment.checks.sharing")} />
@@ -660,7 +665,7 @@ const ExamPrecheckScreen: React.FC<ExamPrecheckScreenProps> = ({ preview = false
             {item.status === "pass" && item.id === "webcam" && (
               <CapturePreview source="webcam" label={item.label} />
             )}
-          </div>
+          </CheckRow>
         );
       })}
     </div>
@@ -676,26 +681,6 @@ const ExamPrecheckScreen: React.FC<ExamPrecheckScreenProps> = ({ preview = false
       setCurrentStep("environment");
     }
   }, [currentStep, phase, resuming, captureAgreed, agreed, eligible, envAllPass, monitoringPlan.allowed]);
-
-  // Follow wrapped headings and language changes. Flex collapses the spacer
-  // automatically when rules, validation errors or previews need the space.
-  const shell = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const root = shell.current;
-    const frame = root?.querySelector("[data-layout]");
-    const progress = frame?.querySelector("ol");
-    const heading = progress?.parentElement?.previousElementSibling;
-    if (!root || !frame || compact || !progress || typeof ResizeObserver === "undefined") return;
-    const align = () => {
-      const offset = progress.getBoundingClientRect().top - frame.getBoundingClientRect().top;
-      root.style.setProperty("--progress-offset", offset + "px");
-    };
-    const observer = new ResizeObserver(align);
-    observer.observe(root);
-    if (heading) observer.observe(heading);
-    align();
-    return () => observer.disconnect();
-  }, [compact, currentStep, i18n.language, phase]);
 
   if (phase !== "ready") {
     return <ExamStartSequence title={contest?.name ?? ""} coding={contest?.contestType === "coding"}
@@ -745,11 +730,12 @@ const ExamPrecheckScreen: React.FC<ExamPrecheckScreenProps> = ({ preview = false
 
   return (
     <ExamEntry>
-      <div className={styles.preparation} ref={shell}>
+      <div className={styles.preparation}>
         <div className={styles.preferences}><EntryPreferences /></div>
         <WizardLayout
           className={styles.wizard}
-          layout="fullscreen"
+          layout="card"
+          cardFit="viewport"
           stepHeading="sidebar"
           title={exam}
           description={details}

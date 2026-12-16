@@ -39,7 +39,7 @@ export function ExamTourOffer({ contestId, attempt, preview, onStart }: Props) {
     <section className={styles.offer} aria-label={t("precheck.tour.ask")}>
       <div>
         <strong>{t("precheck.tour.ask")}</strong>
-        {!preview && <span>{t("precheck.tour.timing")}</span>}
+        <span>{t("precheck.tour.timing")}</span>
       </div>
       <div>
         <Button kind="secondary" onClick={() => { setVisible(false); onStart(); }}>

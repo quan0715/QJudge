@@ -302,6 +302,8 @@ export interface ParticipantDashboardDto {
 }
 
 export interface ScoreboardRowDto {
+  anonymous_name?: string;
+  avatar_seed?: number;
   rank?: number;
   user?: { id?: number | string; username?: string };
   user_id?: number | string;

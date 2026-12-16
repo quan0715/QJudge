@@ -17,6 +17,7 @@ import {
   type Outcome, type ResultsData, type ResultsPerspective,
 } from "./results/resultsModel";
 import { useResultsData } from "./results/useResultsData";
+import { TeacherStandings } from "./TeacherStandings";
 import { ResultsHeat } from "./results/ResultsHeat";
 import { ResultsHero, type HeroView } from "./results/ResultsHero";
 import { StatusMenu } from "./results/StatusMenu";
@@ -139,7 +140,7 @@ function ResultsBoard({ contest, contestId }: AdminPanelProps) {
   const [searchParams, setSearchParams] = useSearchParams();
   const [version, setVersion] = useState(0);
   const dashboard = useContestResultDashboard(contest?.id, version);
-  const { data, isPaper, loading, error: dataError } = useResultsData(contest);
+  const { data, isPaper, standings, loading, error: dataError } = useResultsData(contest);
   const { appeals } = useGradeAppeals(contestId, isPaper, version);
   const phase: ExamPhase = !contest || contest.status === "draft" || now < Date.parse(contest.startTime) ? "before"
     : now < Date.parse(contest.endTime) ? "during" : "after";
@@ -174,7 +175,8 @@ function ResultsBoard({ contest, contestId }: AdminPanelProps) {
   const published = contest.resultsPublished;
   const ended = phase === "after";
   const toggleLabel = t(published ? "examWorkspace.results.retract" : "examWorkspace.results.release");
-  const loadError = dataError ?? dashboard.error;
+  const codingTable = page === "table" && !isPaper;
+  const loadError = codingTable ? null : dataError ?? dashboard.error;
 
   async function act() {
     if (busy) return;
@@ -253,7 +255,7 @@ function ResultsBoard({ contest, contestId }: AdminPanelProps) {
     </div>;
   }
 
-  return <div className={styles.page}>
+  return <div className={codingTable ? styles.standings : styles.page}>
     <ExamHeaderActions>
       <div className={styles.headerTools} data-flush-edge>
         {/* Releasing is the last step of the exam, so it is the page's one button; retracting is rare and waits behind the status.
@@ -281,10 +283,12 @@ function ResultsBoard({ contest, contestId }: AdminPanelProps) {
     </ExamHeaderActions>
     {error && <p className={styles.error} role="alert">{error}</p>}
     {loadError && <p className={styles.error} role="alert">{loadError}</p>}
-    {page === "table" ? (
+    {codingTable ? (
+      <TeacherStandings query={standings} ranked={ranked} onQuestion={setOpenQuestion} />
+    ) : page === "table" ? (
       <section className={styles.lower} aria-busy={loading || undefined}>
         {loading ? <StudentListSkeleton /> : (
-          <ResultsHeat data={data} ranked={ranked} appealing={appealing} selected={selectedStudent} final={ended}
+          <ResultsHeat data={data} appealing={appealing} selected={selectedStudent} final={ended}
             highlight={highlight} onHover={setHighlight} onOpenQuestion={setOpenQuestion}
             onOpenStudent={(studentId) => openStudent(studentId)} onOpenCell={openCell} />
         )}

@@ -4,7 +4,7 @@ import { Button } from "@/shared/ui/kit";
 import { useTranslation } from "react-i18next";
 import { seatTracks } from "../../../../domain/seatTracks";
 import type { SeatDoors, SeatGrid } from "@/core/entities/seatPlan.entity";
-import SeatMap, { DeskSymbol } from "../../../../components/SeatMap";
+import SeatMap, { SeatTile } from "../../../../components/SeatMap";
 import { brushHints, seatArea, type Brush, type Cell, type LaneAxis, type LaneEdit } from "./seatGrid";
 import styles from "./ClassroomGrid.module.scss";
 
@@ -170,7 +170,7 @@ export default function ClassroomGrid({ grid, doors, fit, reverse, busy, tool, o
               onPaint(seatArea(point, point), tool);
             }
           }}>
-          {(result === "desks" || result === "blocked") && <DeskSymbol blocked={result === "blocked"} />}
+          {(result === "desks" || result === "blocked") && <SeatTile blocked={result === "blocked"} />}
         </button>;
       })) : children}
       {tool && <>{edge("column")}{edge("row")}</>}

@@ -573,9 +573,10 @@ class ContestViewSet(SeatingMixin, AttendanceMixin, viewsets.ModelViewSet):
         Get contest standings (ICPC Style).
         """
         contest = self.get_object()
+        view = request.query_params.get("view")
         result = ScoreboardService.calculate(
             contest,
-            ScoreboardScope(viewer=request.user, mode="scoreboard"),
+            ScoreboardScope(viewer=request.user, mode=view if view in ("student", "projection") else "scoreboard"),
         )
 
         return Response({

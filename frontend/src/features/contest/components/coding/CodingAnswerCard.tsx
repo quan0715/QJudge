@@ -1,9 +1,8 @@
 import { CodingActions } from "./CodingActions";
-import { ConfirmDialog, PanelBar, PanelBarMeta, PanelBarTitle, SplitView, ToolbarSpacer } from "@/shared/ui/kit";
+import { ConfirmDialog, PanelBar, PanelBarMeta, PanelBarTitle, SplitView } from "@/shared/ui/kit";
 import { useToast } from "@/shared/contexts/ToastContext";
 import { CodingOutputPane } from "./CodingOutputPane";
-import { ExamRailTarget } from "../workspace/examRailTarget";
-import { useContext, useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import type { CodingProblemDetail } from "@/core/entities/problem.entity";
 import { useAuth } from "@/features/auth/contexts/AuthContext";
 import { useProgramTerminal } from "@/features/problems/hooks/useProgramTerminal";
@@ -20,7 +19,6 @@ interface Props {
   points?: number;
   disableCopy?: boolean;
   submissionDisabled?: boolean;
-  testOnly?: boolean;
   draftStorage?: Pick<Storage, "getItem" | "setItem">;
   onAccepted?: (problemId: string) => void;
   renderSubmissions: () => ReactNode;
@@ -35,7 +33,7 @@ export function CodingAnswerCard(props: Props) {
 
 function Session(props: Props & { userId: string | null }) {
   const { t } = useTranslation("contest");
-  const { problem, problemLabel, points, disableCopy, testOnly, onAccepted, submissionDisabled } = props;
+  const { problem, problemLabel, points, disableCopy, onAccepted, submissionDisabled } = props;
   const solver = useProblemSolver(props);
   const terminal = useProgramTerminal(problem.id, props.contestId, submissionDisabled);
   const run = () => {
@@ -56,10 +54,10 @@ function Session(props: Props & { userId: string | null }) {
   }, [error, showToast]);
   const submit = () => {
     setConfirm(false);
-    if (!submissionDisabled && !testOnly) void solver.submit();
+    if (!submissionDisabled) void solver.submit();
   };
-  const rail = useContext(ExamRailTarget);
-  const actions = <CodingActions rail={rail} problemLabel={problemLabel} title={problem.title} testOnly={testOnly}
+  const actions = <CodingActions problemLabel={problemLabel} title={problem.title}
+    testing={solver.testRunning} judging={solver.hasPendingSubmission}
     active={terminal.active} run={run} runDisabled={!terminal.active && (submissionDisabled || !solver.code.trim())}
     submitDisabled={submissionDisabled || solver.submitting}
     submit={() => (solver.hasPendingSubmission ? setConfirm(true) : submit())}
@@ -72,21 +70,19 @@ function Session(props: Props & { userId: string | null }) {
         className={styles.split}
         label={t("studentWorkspace.resizeStatement", "調整題目區寬度")}
         defaultRatio={0.42}
+        maxRatio={0.7}
         storageKey="edu_exam_statement_split"
         start={
           <section className={styles.statementPane}>
             <CodingStatement problem={problem} problemLabel={problemLabel} disableCopy={disableCopy}
-              points={points} preview={testOnly} />
+              points={points} />
           </section>
         }
         end={
-          /* On phones the editor bar also holds the actions. */
           <section className={styles.right}>
-            <PanelBar inset="content">
-              <PanelBarTitle>{t("studentWorkspace.coding.code", "程式碼編輯器")}</PanelBarTitle>
-              {language && <PanelBarMeta>{language}</PanelBarMeta>}
-              <ToolbarSpacer />
-              {actions}
+            <PanelBar inset="content" className={styles.editorBar}>
+              <PanelBarTitle className={styles.editorTitle}>{t("studentWorkspace.coding.code", "程式碼編輯器")}</PanelBarTitle>
+              {language && <PanelBarMeta className={styles.language}>{language}</PanelBarMeta>}
             </PanelBar>
             <SplitView
               className={styles.work}
@@ -101,7 +97,7 @@ function Session(props: Props & { userId: string | null }) {
                   <CodingEditorPane solver={solver} />
                 </section>
               }
-              end={<CodingOutputPane solver={solver} terminal={terminal} renderSubmissions={props.renderSubmissions} />}
+              end={<CodingOutputPane actions={actions} solver={solver} terminal={terminal} renderSubmissions={props.renderSubmissions} />}
             />
           </section>
         }
@@ -110,7 +106,7 @@ function Session(props: Props & { userId: string | null }) {
         open={confirm}
         title={t("studentWorkspace.coding.pending")}
         body={t("studentWorkspace.coding.again")}
-        confirmLabel={t("studentWorkspace.coding.confirm", "確定繳交")}
+        confirmLabel={t("studentWorkspace.coding.confirm", "確定提交")}
         cancelLabel={t("common:button.cancel")}
         onConfirm={submit}
         onCancel={() => setConfirm(false)}

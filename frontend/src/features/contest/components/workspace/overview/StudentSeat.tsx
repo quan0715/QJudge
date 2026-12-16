@@ -7,7 +7,7 @@ import { useExamRehearsal } from "../../../contexts/ExamRehearsal";
 import { rehearsalSeat } from "../../../domain/rehearsal";
 import { getMySeat, getSeatPlan } from "@/infrastructure/api/repositories";
 import { seatTracks } from "../../../domain/seatTracks";
-import SeatMap, { DeskSymbol } from "../../SeatMap";
+import SeatMap, { SeatTile } from "../../SeatMap";
 import styles from "./StudentSeat.module.scss";
 
 // The surrounding countdown ticks every second. Redraw the map only when the seat changes.
@@ -26,7 +26,7 @@ export default memo(function StudentSeat({ contestId, userId }: { contestId: str
   // A teacher can turn off seating while a candidate is waiting.
   if (error && (error as { status?: number }).status === 404) return null;
   const seat = data?.seat;
-  const label = rehearsal ? t("rehearsal.seat") : t("seating.mySeat", "我的座位");
+  const label = t("seating.mySeat", "我的座位");
   if (!error && data && "excluded" in data && data.excluded) {
     return <p className={styles.notice} role="status">
       <strong>{label}</strong>{t("seating.noSeatRequired")}
@@ -48,7 +48,7 @@ export default memo(function StudentSeat({ contestId, userId }: { contestId: str
       {grid.map((line, r) => line.map((desk, c) => (
         <div key={r + "-" + c} data-type={tracks.typeAt(r, c)} aria-hidden="true"
           data-mine={r + 1 === row && c + 1 === column || undefined}>
-          {(desk === "" || desk === false) && <DeskSymbol blocked={desk === false} />}
+          {(desk === "" || desk === false) && <SeatTile blocked={desk === false} />}
         </div>
       )))}
     </SeatMap>

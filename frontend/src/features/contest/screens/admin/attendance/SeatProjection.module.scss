@@ -1,38 +1,133 @@
-.room, .projection, .stage, .slide {
+.room, .projection, .stage, .track, .slide {
   display: grid;
   min-width: 0;
   min-height: 0;
   grid-template-rows: minmax(0, 1fr);
 }
-.stage { overflow: hidden; }
+.room[hidden] { display: none; }
+// Keep the grid stationary when a search result adds the clear action.
+.projection {
+  --overview-height: clamp(52px, 7.4vh, 88px);
+  grid-template-rows: minmax(0, 1fr) minmax(var(--overview-height), auto);
+}
+.stage {
+  overflow: hidden;
+  // SeatMap is also used by the editor and proctors. Bridge only its projection subtree.
+  @each $token in font, font-numeral, text, text-secondary, text-muted, surface, surface-hover,
+    surface-muted, surface-selected, border, border-strong, brand, brand-soft, on-button,
+    danger, danger-soft, warning, warning-soft, focus, radius-sm, space-1, space-2, space-3, space-4 {
+    --qj-#{$token}: var(--pt-#{$token});
+  }
+}
 .controls {
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  gap: var(--qj-space-2);
+  gap: var(--pt-space-2);
   font-variant-numeric: tabular-nums;
-  font-size: 13px;
-  min-height: var(--qj-bar);
-  strong { font-weight: 400; margin-inline-end: auto; color: var(--qj-text-secondary); }
+  font-size: clamp(15px, 1.25vw, 22px);
+  min-height: var(--pt-bar);
+  strong { font-weight: 400; margin-inline-end: auto; color: var(--pt-text-secondary); }
 }
-.slide[data-direction="-1"] { --from: -100%; }
+.locator {
+  flex: none;
+  position: relative;
+  width: clamp(104px, 9vw, 176px);
+  height: calc(var(--overview-height) - var(--pt-space-2));
+  margin: 6px var(--pt-space-2) 2px 0;
+  background: var(--pt-surface-muted);
+  &::before {
+    content: "";
+    position: absolute;
+    inset: -5px 25% auto;
+    height: 3px;
+    border-radius: var(--pt-radius-xs);
+    background: var(--pt-text-secondary);
+  }
+  button[data-icon-only] {
+    position: absolute;
+    cursor: pointer;
+    padding: 2px;
+    border: 1px solid var(--pt-surface);
+    border-radius: var(--pt-radius-xs);
+    background: var(--pt-surface-muted);
+    color: var(--pt-border-strong);
+    &:hover, &:focus-visible { outline: 2px solid var(--pt-focus); z-index: 1; }
+    &[aria-current] { background: var(--pt-brand); color: var(--pt-on-brand); }
+  }
+  button svg { display: block; width: 100%; height: 100%; }
+}
+.zone {
+  margin-right: .7em;
+  font-size: clamp(19px, 1.75vw, 30px);
+  color: var(--pt-text);
+}
+@media (max-width: 640px) {
+  .locator { display: none; }
+  .zone { display: block; }
+}
+
+.slide { grid-area: 1 / 1; }
+.track {
+  --x: 0%;
+  --y: 0%;
+  &[data-motion="up"] { --y: 100%; }
+  &[data-motion="down"] { --y: -100%; }
+  &[data-motion="left"] { --x: 100%; }
+  &[data-motion="right"] { --x: -100%; }
+  [data-exiting] { transform: translate(calc(-1 * var(--x)), calc(-1 * var(--y))); }
+}
 @media (prefers-reduced-motion: no-preference) {
-  .slide:not([data-direction="0"]) { animation: slideIn 600ms cubic-bezier(.22,.75,.22,1); }
+  .track[data-motion] { animation: push 460ms cubic-bezier(.4, 0, .2, 1); }
+  .track[data-motion="fade"] {
+    animation: none;
+    .slide:not([data-exiting]) { animation: reveal 300ms ease-out; }
+  }
 }
-@keyframes slideIn {
-  from { transform: translateX(var(--from, 100%)); }
-  to { transform: translateX(0); }
-}
+@keyframes push { from { transform: translate(var(--x), var(--y)); } }
+@keyframes reveal { from { opacity: 0; } }
 .message, .stale {
   align-self: center;
-  color: var(--qj-text-secondary);
+  color: var(--pt-text-secondary);
   text-align: center;
-  margin: var(--qj-space-2) 0;
+  margin: var(--pt-space-2) 0;
 }
-.stale { color: var(--qj-warning); }
-.position {
-  position: absolute;
-  bottom: 3%;
-  font: 400 clamp(11px, var(--cell-size) * .135, 21px)/1 var(--qj-font-numeral);
-  color: var(--qj-text-secondary);
+.stale { color: var(--pt-warning); }
+
+.stage [data-highlight] [data-seat-tile] {
+  --highlight: color-mix(in srgb, var(--pt-brand) 76%, var(--pt-text));
+  background: var(--highlight);
+  color: var(--pt-surface);
+  border-color: transparent;
+  box-shadow: 0 0 0 var(--pt-space-1) var(--pt-brand-soft);
+  span { color: inherit; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: seatPulse 1.1s ease-in-out 2;
+    &::after {
+      content: "";
+      position: absolute;
+      inset: -2px;
+      border: 3px solid var(--pt-brand);
+      border-radius: inherit;
+      opacity: 0;
+      animation: seatRipple 1.1s ease-out 2;
+    }
+  }
+}
+
+@keyframes seatPulse {
+  0%, 100% { background-color: var(--highlight); }
+  38% { background-color: color-mix(in srgb, var(--highlight) 65%, var(--pt-text)); }
+}
+
+@keyframes seatRipple {
+  0% { opacity: 0; transform: scale(1); }
+  18% { opacity: .85; }
+  100% { opacity: 0; transform: scale(1.18); }
+}
+.controls strong[role="status"] {
+  color: var(--pt-brand);
+  font-size: 18px;
+  overflow-wrap: anywhere;
 }
