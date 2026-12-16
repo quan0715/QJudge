@@ -113,8 +113,11 @@ export function MobilePatrol({ contest, exit }: { contest: ContestDetail; exit()
   useEffect(() => {
     if (!contest.seatingEnabled) return;
     let current = true;
-    setFailed(false);
-    getSeatPlan(contest.id).then(plan => { if (current) setGrid(plan.grid); })
+    getSeatPlan(contest.id).then(plan => {
+      if (!current) return;
+      setFailed(false);
+      setGrid(plan.grid);
+    })
       .catch(() => { if (current) setFailed(true); });
     return () => { current = false; };
   }, [contest.id, contest.seatingEnabled, reload, seat]);

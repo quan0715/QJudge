@@ -60,11 +60,11 @@ export function PatrolExtras({ photo, remove, open, note, change, busy }: {
 }) {
   const { t } = useTranslation("contest");
   const [writing, write] = useState(!!note);
-  const [src, setSrc] = useState("");
+  const thumbnail = useRef<HTMLImageElement>(null);
   useEffect(() => {
-    if (!photo) { setSrc(""); return; }
+    if (!photo || !thumbnail.current) return;
     const url = URL.createObjectURL(photo);
-    setSrc(url);
+    thumbnail.current.src = url;
     return () => URL.revokeObjectURL(url);
   }, [photo]);
   return <div className={s.extras}>
@@ -77,7 +77,7 @@ export function PatrolExtras({ photo, remove, open, note, change, busy }: {
         <Edit size={18}/>{t("patrol.note")}{!writing && note.trim() ? " ✓" : ""}
       </Button>
     </div>
-    {photo && src && <img src={src} alt={t("patrol.photo")}/>}
+    {photo && <img ref={thumbnail} alt={t("patrol.photo")}/>}
     {writing && <TextArea autoFocus label={t("patrol.note")} hideLabel placeholder={t("patrol.noteHint")}
       rows={2} maxLength={200} value={note} disabled={busy} onChange={e => change(e.target.value)}/>}
   </div>;
