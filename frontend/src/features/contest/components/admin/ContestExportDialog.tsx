@@ -5,12 +5,19 @@ import { Spinner, RadioGroup, Choice } from "@/shared/ui/kit";
 import { useTranslation } from "react-i18next";
 import {
   downloadContestFile,
+  getContestTranslations,
+  type ContestTranslationQuestion,
   downloadExamPaperFile,
 } from "@/infrastructure/api/repositories";
 import { exportContestResults } from "@/infrastructure/api/repositories/contestExports.repository";
 import type { ContestDetail } from "@/core/entities/contest.entity";
 import { getContestTypeModule } from "@/features/contest/modules/registry";
 import type { ContestExportTarget } from "@/features/contest/modules/types";
+import {
+  QUESTION_LANGUAGES,
+  QUESTION_LANGUAGE_NAMES,
+  type QuestionLanguage,
+} from "@/core/entities/questionTranslation.entity";
 import s from "./ContestExportDialog.module.scss";
 
 /* ------------------------------------------------------------------ */
@@ -35,7 +42,7 @@ const EXPORT_LABELS: Record<ExportTarget, string> = {
   "exam-answer": "答案卷 — 包含題目、選項與正確答案",
   "coding-markdown": "Markdown — 題目匯出為 Markdown 檔案",
   "results-csv": "成績總表（CSV） — 匯出所有考生的成績紀錄",
-  "coding-pdf": "PDF — 題目匯出為 PDF 檔案",
+  "coding-pdf": "PDF — 學生試卷",
 };
 
 const sanitizeFilename = (name: string): string => {
@@ -44,24 +51,30 @@ const sanitizeFilename = (name: string): string => {
   return (s.length > 200 ? s.substring(0, 200) : s) || "contest";
 };
 
-const SCALE_OPTIONS = [
-  { id: 0.5, label: "50%" },
-  { id: 0.75, label: "75%" },
-  { id: 1.0, label: "100%" },
-  { id: 1.25, label: "125%" },
-  { id: 1.5, label: "150%" },
-  { id: 2.0, label: "200%" },
-];
-
 const LANGUAGE_OPTIONS = [
   { id: "zh-TW", label: "中文（繁體）" },
   { id: "en", label: "English" },
 ];
 
-const LAYOUT_OPTIONS = [
-  { id: "normal" as const, label: "一般" },
-  { id: "compact" as const, label: "緊湊" },
-];
+type PaperLanguage = "original" | QuestionLanguage;
+
+function languageOptions(questions: ContestTranslationQuestion[]) {
+  const options: { value: PaperLanguage; label: string; disabled?: boolean }[] = [
+    { value: "original", label: "原文" },
+  ];
+  for (const language of QUESTION_LANGUAGES) {
+    if (questions.every((q) => q.source_language === language)) continue;
+    const ready = questions.filter((q) => q.source_language === language ||
+      (Object.keys(q.fields).length > 0 && q.versions.some(
+        (v) => v.language === language && v.stale_fields.length === 0
+      ))).length;
+    if (!ready) continue;
+    const disabled = ready !== questions.length;
+    const progress = disabled ? `（${ready}/${questions.length} 題可用）` : "";
+    options.push({ value: language, label: QUESTION_LANGUAGE_NAMES[language] + progress, disabled });
+  }
+  return options;
+}
 
 const getExportLoadingDescription = (target: ExportTarget): string => {
   switch (target) {
@@ -101,8 +114,32 @@ export default function ContestExportDialog({
 
   // --- Coding-specific ---
   const [language, setLanguage] = useState("zh-TW");
-  const [scale, setScale] = useState(1.0);
-  const [layout, setLayout] = useState<"normal" | "compact">("normal");
+
+  const [paperLanguage, setPaperLanguage] = useState<PaperLanguage>("original");
+  const [questions, setQuestions] = useState<ContestTranslationQuestion[]>([]);
+  const [checking, setChecking] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const paperOptions = languageOptions(questions);
+
+  useEffect(() => {
+    if (!open || target !== "coding-pdf") return;
+    const controller = new AbortController();
+    setChecking(true);
+    setQuestions([]);
+    setPaperLanguage("original");
+    setFailed(false);
+    getContestTranslations(contestId, controller.signal)
+      .then(({ questions }) => {
+        if (!controller.signal.aborted) setQuestions(questions);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setFailed(true);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setChecking(false);
+      });
+    return () => controller.abort();
+  }, [open, target, contestId]);
 
   // Reset state when dialog opens
   useEffect(() => {
@@ -111,8 +148,6 @@ export default function ContestExportDialog({
     setBusy(false);
     setIncludeAnswerArea(false);
     setLanguage("zh-TW");
-    setScale(1.0);
-    setLayout("normal");
   }, [open]);
 
   // --- Export handler ---
@@ -128,17 +163,26 @@ export default function ContestExportDialog({
           contestId,
           target === "exam-answer" ? "answer" : "question",
           language,
-          scale,
+          1,
           includeAnswerArea
         );
+      } else if (target === "coding-markdown") {
+        const blob = await downloadContestFile(contestId, "markdown", language);
+        saveBlob(blob, `${sanitizeFilename(contest.name)}_題目.md`);
       } else {
-        const format = target === "coding-pdf" ? "pdf" as const : "markdown" as const;
-        const blob = await downloadContestFile(contestId, format, language, scale, layout);
-        const ext = format === "pdf" ? "pdf" : "md";
-        const safeName = sanitizeFilename(contest.name);
-        saveBlob(blob, `${safeName}_題目.${ext}`);
+        const translated = paperLanguage !== "original";
+        const blob = translated
+          ? await downloadContestFile(contestId, "pdf", paperLanguage, 1, "normal", paperLanguage)
+          : await downloadContestFile(contestId, "pdf");
+        const suffix = translated ? `學生試卷_${paperLanguage}.pdf` : "學生試卷.pdf";
+        saveBlob(blob, `${sanitizeFilename(contest.name)}_${suffix}`);
       }
       onClose();
+    } catch (error) {
+      if (target !== "coding-pdf" || paperLanguage === "original") throw error;
+      setFailed(true);
+      setQuestions([]);
+      setPaperLanguage("original");
     } finally {
       setBusy(false);
     }
@@ -146,18 +190,15 @@ export default function ContestExportDialog({
     target,
     contestId,
     language,
-    scale,
-    layout,
+    paperLanguage,
     contest.name,
     onClose,
     availableTargets,
     includeAnswerArea,
   ]);
 
-  const isExamTarget = target?.startsWith("exam-") ?? false;
   const isExamPaperTarget =
     target === "exam-question" || target === "exam-answer";
-  const isCodingPdf = target === "coding-pdf";
   const hasSelectedTarget = target !== null;
   const exporting = busy;
 
@@ -182,7 +223,23 @@ export default function ContestExportDialog({
           />
         </div>
 
-        {hasSelectedTarget && target !== "results-csv" && (
+        {target === "coding-pdf" && checking && (
+          <p role="status">正在確認可用的試卷語言…</p>
+        )}
+        {target === "coding-pdf" && paperOptions.length > 1 && (
+          <RadioGroup<PaperLanguage>
+            name="paper-language"
+            label="試卷語言"
+            value={paperLanguage}
+            onChange={setPaperLanguage}
+            disabled={exporting}
+            options={paperOptions}
+          />
+        )}
+        {target === "coding-pdf" && failed && (
+          <p role="alert">暫時無法使用譯文。請重新開啟匯出視窗確認翻譯狀態，或下載原文。</p>
+        )}
+        {(isExamPaperTarget || target === "coding-markdown") && (
           <div className={s.section}>
             <p className={s.sectionTitle}>{t("download.settings")}</p>
             {/* Paper exam options */}
@@ -218,8 +275,8 @@ export default function ContestExportDialog({
               </div>
             )}
 
-            {/* Coding test PDF/Markdown options */}
-            {!isExamTarget && (
+            {/* Coding test Markdown options */}
+            {target === "coding-markdown" && (
               <div className={s.settingsStack}>
                 <Dropdown
                   id="export-language"
@@ -231,31 +288,6 @@ export default function ContestExportDialog({
                   onChange={({ selectedItem }) => { if (selectedItem) setLanguage(selectedItem.id); }}
                   disabled={exporting}
                 />
-
-                {isCodingPdf && (
-                  <>
-                    <Dropdown
-                      id="export-scale"
-                      titleText={t("download.scale")}
-                      label={t("download.selectScale")}
-                      items={SCALE_OPTIONS}
-                      itemToString={(item) => item?.label ?? ""}
-                      selectedItem={SCALE_OPTIONS.find((s) => s.id === scale)}
-                      onChange={({ selectedItem }) => { if (selectedItem) setScale(selectedItem.id); }}
-                      disabled={exporting}
-                    />
-                    <Dropdown
-                      id="export-layout"
-                      titleText={t("download.layout")}
-                      label={t("download.selectLayout")}
-                      items={LAYOUT_OPTIONS}
-                      itemToString={(item) => item?.label ?? ""}
-                      selectedItem={LAYOUT_OPTIONS.find((l) => l.id === layout)}
-                      onChange={({ selectedItem }) => { if (selectedItem) setLayout(selectedItem.id); }}
-                      disabled={exporting}
-                    />
-                  </>
-                )}
               </div>
             )}
           </div>

@@ -1,0 +1,109 @@
+@use "../../../../styles/arrange";
+
+.dialogBody {
+  @include arrange.stack(var(--qj-space-4));
+}
+
+.targets {
+  @include arrange.stack(var(--qj-space-1));
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  > legend {
+    margin-bottom: var(--qj-space-1);
+    padding: 0;
+    color: var(--qj-text-secondary);
+    font-size: 13px;
+  }
+}
+
+.quiet {
+  margin: 0;
+  color: var(--qj-text-secondary);
+  font-size: 13px;
+}
+
+.empty {
+  @include arrange.stack(var(--qj-space-3), flex-start);
+
+  > p {
+    margin: 0;
+    color: var(--qj-text-secondary);
+  }
+}
+
+.tab {
+  @include arrange.stack(var(--qj-space-3));
+}
+
+.toolbar {
+  @include arrange.row(var(--qj-space-3));
+  flex-wrap: wrap;
+}
+
+.languageName {
+  font-weight: 500;
+}
+
+.spacer {
+  flex: 1 1 auto;
+}
+
+/* Source on the left, translation on the right; one column on narrow panes. */
+.columns,
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--qj-space-4);
+}
+
+.columnHead {
+  color: var(--qj-text-secondary);
+  font-size: 12px;
+}
+
+.row {
+  padding-block: var(--qj-space-3);
+  border-top: 1px solid var(--qj-border);
+}
+
+.source,
+.target,
+.suggestion {
+  @include arrange.stack(var(--qj-space-1));
+  min-width: 0;
+}
+
+.suggestion {
+  align-items: flex-start;
+  margin-top: var(--qj-space-2);
+  padding: var(--qj-space-2) var(--qj-space-3);
+  border-radius: var(--qj-radius-sm);
+  background: var(--qj-surface-muted);
+}
+
+.fieldLabel {
+  color: var(--qj-text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.sourceText {
+  color: var(--qj-text);
+  font-size: 14px;
+  line-height: 22px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@container (max-width: 640px) {
+  .columns {
+    display: none;
+  }
+
+  .row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -31,6 +31,18 @@ export {
   updateContestProblemScore,
 } from "./contestProblems.repository";
 export {
+  getContestTranslations,
+  saveContestTranslation,
+  startContestTranslations,
+} from "./contestTranslations.repository";
+export type {
+  ContestTranslationBatch,
+  ContestTranslationChange,
+  ContestTranslationQuestion,
+  ContestTranslationState,
+  ContestTranslationVersion,
+} from "./contestTranslations.repository";
+export {
   endExam,
   getExamEventFeed,
   isSubmittedExamSessionResponse,

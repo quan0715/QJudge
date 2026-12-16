@@ -4,6 +4,7 @@ import { QuestionListRail, type QuestionListMove, type QuestionListRow } from "@
 import type { PaperMoveTarget } from "@/features/contest/domain/paperMoveModel";
 import { Button } from "@/shared/ui/kit";
 import { QUESTION_KIND_ICON } from "@/shared/ui/questionType";
+import { TranslateExamTool, useTranslationRowStatus } from "@/features/contest/components/translations/TranslateExamTool";
 import type { EditRailRow } from "./editRailModel";
 import { WorkbenchQuestionTypeMenu, type AddMenuChoice } from "./WorkbenchQuestionTypeMenu";
 import styles from "./WorkbenchEdit.module.scss";
@@ -22,7 +23,8 @@ export interface WorkbenchEditRailProps {
   onOpenPublishCheck(): void;
 }
 
-const toListRow = (row: EditRailRow): QuestionListRow => ({
+const toListRow = (row: EditRailRow, status?: QuestionListRow["status"]): QuestionListRow => ({
+  status,
   key: row.key,
   label: row.label,
   title: row.title,
@@ -48,6 +50,7 @@ export function WorkbenchEditRail({
   onOpenPublishCheck,
 }: WorkbenchEditRailProps) {
   const { t } = useTranslation("contest");
+  const translationStatus = useTranslationRowStatus();
   const byKey = new Map(rows.map((row) => [row.key, row]));
 
   const move = ({ key, neighborKey, position }: QuestionListMove) => {
@@ -66,9 +69,10 @@ export function WorkbenchEditRail({
       label={t("workbench.edit.questions", "題目")}
       title={title}
       total={totalScore}
-      rows={rows.map(toListRow)}
+      rows={rows.map((row) => toListRow(row, translationStatus(row.questionId)))}
       activeKey={activeKey}
       addAction={<WorkbenchQuestionTypeMenu toolbar onAdd={onAdd} />}
+      tools={<TranslateExamTool />}
       footer={
         issueCount > 0 ? (
           <section

@@ -55,6 +55,7 @@ import { ConfirmModal, useConfirmModal } from "@/shared/ui/modal";
 import { PublishCheckBar } from "./PublishCheckBar";
 import { PublishCheckDrawer } from "./PublishCheckDrawer";
 import { WorkbenchEditRail } from "./WorkbenchEditRail";
+import { ContestTranslationsProvider } from "@/features/contest/components/translations/ContestTranslations";
 import { WorkbenchGroupEditor } from "./WorkbenchGroupEditor";
 import { WorkbenchQuestionEditor } from "./WorkbenchQuestionEditor";
 import type { AddMenuChoice } from "./WorkbenchQuestionTypeMenu";
@@ -548,6 +549,7 @@ export default function WorkbenchEditScreen({
   };
 
   return (
+    <ContestTranslationsProvider contestId={contestId}>
     <div className={styles.root} data-rail-docked={railDocked || undefined}>
       <WorkbenchEditRail
         title={railTitle}
@@ -754,5 +756,6 @@ export default function WorkbenchEditScreen({
         sourceTitle={bankQuestion?.prompt.slice(0, 60) ?? ""}
       />
     </div>
+    </ContestTranslationsProvider>
   );
 }

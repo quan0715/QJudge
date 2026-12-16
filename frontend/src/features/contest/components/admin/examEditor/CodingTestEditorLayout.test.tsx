@@ -36,6 +36,7 @@ vi.mock("@/infrastructure/api/repositories", () => ({
   createContestProblem: mocks.createContestProblem,
   duplicateContestProblem: mocks.duplicateContestProblem,
   getContest: mocks.getContest,
+  getContestTranslations: () => Promise.resolve({ can_edit: true, questions: [] }),
   importContestProblemsFromBank: mocks.importContestProblemsFromBank,
   removeContestProblem: mocks.removeContestProblem,
   reorderContestProblems: mocks.reorderContestProblems,

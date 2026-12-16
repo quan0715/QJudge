@@ -3896,5 +3896,49 @@
     "noOptions": "選択肢のデータはまだありません",
     "scoreDistribution": "得点分布",
     "noGradedScores": "採点済みスコアはまだありません"
+  },
+  "translations": {
+    "translate": "試験を翻訳",
+    "sourceLanguage": "原文の言語",
+    "perQuestion": "問題ごとに判定",
+    "targets": "翻訳先",
+    "start_one": "{{count}} 問を翻訳",
+    "start_other": "{{count}} 問を翻訳",
+    "upToDate": "すべての問題が最新の翻訳です",
+    "tab": "翻訳",
+    "empty": "この問題はまだ翻訳されていません",
+    "translateQuestion": "この問題を翻訳",
+    "retranslate": "この問題を再翻訳",
+    "original": "原文",
+    "translation": "訳文",
+    "applySuggestion": "提案を使う",
+    "suggestion": "AI の提案",
+    "language": "訳文の言語",
+    "loadFailed": "翻訳を読み込めません",
+    "saveFailed": "訳文を保存できませんでした。もう一度お試しください",
+    "conflict": "原文または訳文が更新されたため再読み込みしました",
+    "done": "翻訳が完了しました",
+    "failed_one": "{{count}} 問を翻訳できませんでした",
+    "failed_other": "{{count}} 問を翻訳できませんでした",
+    "showOriginal": "原文を表示",
+    "showTranslation": "訳文を表示",
+    "status": {
+      "running": "翻訳中",
+      "review": "提案の確認が必要",
+      "stale": "翻訳が未完了",
+      "failed": "翻訳に失敗"
+    },
+    "field": {
+      "title": "タイトル",
+      "description": "問題文",
+      "input_description": "入力",
+      "output_description": "出力",
+      "hint": "ヒント",
+      "prompt": "問題",
+      "group_title": "大問タイトル",
+      "group_stem": "大問の本文",
+      "option": "選択肢 {{letter}}"
+    },
+    "fieldStale": "原文が変更されました。訳文を更新してください"
   }
 }

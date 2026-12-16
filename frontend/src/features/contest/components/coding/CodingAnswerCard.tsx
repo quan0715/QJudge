@@ -74,7 +74,7 @@ function Session(props: Props & { userId: string | null }) {
         storageKey="edu_exam_statement_split"
         start={
           <section className={styles.statementPane}>
-            <CodingStatement problem={problem} problemLabel={problemLabel} disableCopy={disableCopy}
+            <CodingStatement problem={problem} problemLabel={problemLabel} contestId={props.contestId} disableCopy={disableCopy}
               points={points} />
           </section>
         }

@@ -1,3 +1,4 @@
+import type { QuestionLanguage } from "@/core/entities/questionTranslation.entity";
 import { requestDownload, saveBlob, saveReport, setPdfScale } from "../utils/download.client";
 
 export const exportContestResults = async (
@@ -12,10 +13,12 @@ export const downloadContestFile = async (
   format: "pdf" | "markdown" = "markdown",
   language: string = "zh-TW",
   scale: number = 1.0,
-  layout: "normal" | "compact" = "normal"
+  layout: "normal" | "compact" = "normal",
+  questionLanguage?: QuestionLanguage
 ): Promise<Blob> => {
   const params = new URLSearchParams({ file_format: format, language });
   if (format === "pdf") {
+    if (questionLanguage) params.set("question_language", questionLanguage);
     setPdfScale(params, scale);
     if (layout !== "normal") params.append("layout", layout);
   }

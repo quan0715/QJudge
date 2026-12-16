@@ -239,8 +239,40 @@
 }
 
 .addRow {
+  @include arrange.row(4px);
   flex: none;
   padding: 0 8px 4px;
+}
+
+.addMain {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.tool {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--qj-radius-sm);
+  background: transparent;
+  color: var(--qj-text-secondary);
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: var(--qj-surface-hover);
+    color: var(--qj-text);
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+
+  @include focus.ring(-2px);
 }
 
 /* The one primary action in the list, in brand blue. */

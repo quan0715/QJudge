@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ComponentType, type ReactNode, type R
 import { WarningAlt } from "@carbon/icons-react";
 import { Reorder, useDragControls } from "motion/react";
 import { useTranslation } from "react-i18next";
-import { AppShellSecondary, useAppShellDrawer, useAppShellSecondaryDocked } from "@/shared/ui/kit";
+import { AppShellSecondary, StatusIndicator, useAppShellDrawer, useAppShellSecondaryDocked, type StatusTone } from "@/shared/ui/kit";
 import styles from "./QuestionListRail.module.scss";
 
 /** One line of an exam's question list. A group holds the rows whose `parentKey` is its key. */
@@ -14,6 +14,8 @@ export interface QuestionListRow {
   icon?: ComponentType<{ size?: number }>;
   iconLabel?: string;
   hasIssue?: boolean;
+  /** A secondary state, such as a translation to review, shown as a labelled icon. */
+  status?: { tone: StatusTone; label: string };
   /** Points the question is worth; a group's row shows its questions' sum. */
   score?: number;
   group?: boolean;
@@ -26,6 +28,20 @@ export interface QuestionListMove {
   neighborKey: string;
   position: "before" | "after";
   parentKey?: string;
+}
+
+/** A square tool beside the add action, such as translating the paper. */
+export function QuestionListToolButton({ label, icon: Icon, disabled, onClick }: {
+  label: string;
+  icon: ComponentType<{ size?: number; "aria-hidden"?: boolean }>;
+  disabled?: boolean;
+  onClick(): void;
+}) {
+  return (
+    <button type="button" className={styles.tool} aria-label={label} title={label} disabled={disabled} onClick={onClick}>
+      <Icon size={16} aria-hidden />
+    </button>
+  );
 }
 
 /** The list's add action: a full-width row above the first question, so adding is easy to spot. */
@@ -82,6 +98,8 @@ export interface QuestionListRailProps {
   emptyText?: string;
   /** Sits in its own row above the first question. */
   addAction?: ReactNode;
+  /** Square tools at the end of the add row. */
+  tools?: ReactNode;
   filter?: ReactNode;
   footer?: ReactNode;
   onSelect(key: string): void;
@@ -101,6 +119,7 @@ export function QuestionListRail({
   loading = false,
   emptyText,
   addAction,
+  tools,
   filter,
   footer,
   onSelect,
@@ -258,7 +277,12 @@ export function QuestionListRail({
   const rail = (
     <aside className={styles.rail} data-level="secondary" aria-label={label}>
       {!inDrawer && <h2 className={styles.title}>{title}</h2>}
-      {addAction && <div className={styles.addRow}>{addAction}</div>}
+      {(addAction || tools) && (
+        <div className={styles.addRow}>
+          <div className={styles.addMain}>{addAction}</div>
+          {tools}
+        </div>
+      )}
       {filter}
       {list}
       <div className={styles.footer}>
@@ -376,6 +400,9 @@ function QuestionListEntry({
           </span>
           {row.score != null && (
             <span className={styles.score}>{row.score}</span>
+          )}
+          {row.status && (
+            <StatusIndicator tone={row.status.tone} iconOnly>{row.status.label}</StatusIndicator>
           )}
           {row.hasIssue && (
             <WarningAlt size={15} className={styles.warning} aria-label={t("workbench.edit.hasIssue", "有發布前問題")} />

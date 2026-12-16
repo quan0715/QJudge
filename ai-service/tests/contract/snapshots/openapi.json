@@ -271,6 +271,19 @@
         "title": "ErrorEnvelope",
         "type": "object"
       },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
       "LiveResponse": {
         "properties": {
           "status": {
@@ -773,6 +786,54 @@
         "title": "StartRunRequest",
         "type": "object"
       },
+      "TranslationRequest": {
+        "properties": {
+          "context": {
+            "additionalProperties": {
+              "maxLength": 60000,
+              "type": "string"
+            },
+            "maxProperties": 100,
+            "propertyNames": {
+              "maxLength": 100,
+              "minLength": 1
+            },
+            "title": "Context",
+            "type": "object"
+          },
+          "fields": {
+            "additionalProperties": {
+              "maxLength": 60000,
+              "type": "string"
+            },
+            "maxProperties": 100,
+            "minProperties": 1,
+            "propertyNames": {
+              "maxLength": 100,
+              "minLength": 1
+            },
+            "title": "Fields",
+            "type": "object"
+          },
+          "source_language": {
+            "pattern": "^[a-z]{2,3}(?:-[a-zA-Z]{2,8}){0,2}$",
+            "title": "Source Language",
+            "type": "string"
+          },
+          "target_language": {
+            "pattern": "^[a-z]{2,3}(?:-[a-zA-Z]{2,8}){0,2}$",
+            "title": "Target Language",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source_language",
+          "target_language",
+          "fields"
+        ],
+        "title": "TranslationRequest",
+        "type": "object"
+      },
       "UpdateSessionRequest": {
         "properties": {
           "context": {
@@ -847,6 +908,46 @@
           "updated_at"
         ],
         "title": "UsageResponse",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
         "type": "object"
       }
     },
@@ -2756,6 +2857,50 @@
         "summary": "Start Run",
         "tags": [
           "runs"
+        ]
+      }
+    },
+    "/v1/translations": {
+      "post": {
+        "operationId": "translate_question_v1_translations_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TranslationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Translate Question",
+        "tags": [
+          "translations"
         ]
       }
     },

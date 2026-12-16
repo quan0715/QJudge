@@ -1,18 +1,32 @@
-<!DOCTYPE html>
-<html lang="{{ language|default:'zh-TW' }}">
-  <head>
-    <meta charset="utf-8" />
-    <title>{{ contest_name_plain }}</title>
-    <style>
-      {{ base_css|safe }}
-    </style>
-  </head>
-  <body>
-    <h1>{{ contest_name|safe }}</h1>
-    {{ exam_time_html|safe }}
-    {{ exam_notice_html|safe }}
-    {{ rules_html|safe }}
-    {{ problem_table_html|safe }}
-    {{ problems_html|safe }}
-  </body>
+<!doctype html>
+<html lang="{{ language }}">
+<head>
+  <meta charset="utf-8">
+  <title>{{ exam.name }}</title>
+  <style>{{ base_css|safe }}</style>
+</head>
+<body>
+  <main class="cover" id="cover">
+    {% if course %}<div class="course">{{ course }}</div>{% endif %}
+    <h1>{{ exam.name }}</h1>
+    {% include "exports/partials/pdf/exam_time.html" %}
+    <div class="facts">
+      {% if languages %}{{ labels.languages }} {{ languages }}　　　{% endif %}
+      {{ count_text }}　　　{{ total_text }}
+    </div>
+    {% include "exports/partials/pdf/problem_table.html" %}
+    <h3>{{ labels.instructions }}</h3>
+    <p>{{ labels.io }}</p>
+    {% if exam.cheat_detection_enabled %}{% include "exports/partials/pdf/exam_notice.html" %}{% endif %}
+    {% if rules %}{% include "exports/partials/pdf/rules.html" with title=labels.contest_rules content=rules %}{% endif %}
+  </main>
+  {% if rows %}
+  <div class="booklet">
+    <div class="brand"><a href="#cover"><img alt="QJudge @Edu" src="data:image/svg+xml;base64,{{ logo }}"></a></div>
+    {% for row in rows %}
+      {% include "exports/partials/pdf/problem.html" with problem=row.problem number=forloop.counter %}
+    {% endfor %}
+  </div>
+  {% endif %}
+</body>
 </html>

@@ -20,6 +20,7 @@ from api.routers.artifacts import router as artifacts_router
 from api.routers.runs import router as runs_router
 from api.routers.sessions import router as sessions_router
 from api.routers.system import health_router, system_router
+from api.routers.translations import router as translations_router
 from application.artifacts import ArtifactNotFound, ArtifactService
 from application.credential_service import CredentialService, McpUnavailable
 from application.run_service import (
@@ -357,6 +358,7 @@ def create_app() -> FastAPI:
     app.include_router(runs_router)
     app.include_router(artifacts_router)
     app.include_router(system_router)
+    app.include_router(translations_router)
     return app
 
 

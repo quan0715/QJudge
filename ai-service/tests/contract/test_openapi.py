@@ -37,6 +37,7 @@ def test_openapi_contains_only_canonical_public_surfaces() -> None:
         "/v1/artifacts/{artifact_id}/download",
         "/v1/models",
         "/v1/usage",
+        "/v1/translations",
         "/health/live",
         "/health/ready",
     }

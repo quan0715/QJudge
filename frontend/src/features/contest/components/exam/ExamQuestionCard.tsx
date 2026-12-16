@@ -23,6 +23,8 @@ import ExamQuestionPrompt from "./ExamQuestionPrompt";
 import ExamQuestionGroupStem from "./ExamQuestionGroupStem";
 import { PanelHeader } from "@/shared/layout/PanelHeader";
 import { SolverLayout } from "@/shared/layout/SolverLayout";
+import { OriginalButton } from "@/shared/ui/questionLanguage/OriginalButton";
+import { useQuestionLanguage } from "@/shared/ui/questionLanguage/useQuestionLanguage";
 import styles from "./ExamQuestionCard.module.scss";
 
 const OptionMarkdownLabel: FC<{ letter: string; children: string }> = ({
@@ -36,6 +38,23 @@ const OptionMarkdownLabel: FC<{ letter: string; children: string }> = ({
     </MarkdownRenderer>
   </span>
 );
+
+/** The question and its group in the reader's language; options and true/false labels keep their order. */
+function translatedQuestion(question: ExamQuestion, group: ExamQuestionGroup | undefined, fields?: Record<string, string>) {
+  if (!fields) return { question, group };
+  return {
+    question: {
+      ...question,
+      prompt: fields.prompt || question.prompt,
+      options: question.options.map((option, i) => fields[`option_${i}`] || option),
+    },
+    group: group && {
+      ...group,
+      title: fields.group_title || group.title,
+      sharedStemMarkdown: fields.group_stem || group.sharedStemMarkdown,
+    },
+  };
+}
 
 interface ExamQuestionCardProps {
   /** "workspace" splits statement and answer into the exam shell's panels. */
@@ -63,11 +82,11 @@ interface ExamQuestionCardProps {
 }
 
 export const ExamQuestionCard: FC<ExamQuestionCardProps> = memo(({
-  question,
+  question: sourceQuestion,
   layout = "card",
   footer,
   onBackToDashboard,
-  group,
+  group: sourceGroup,
   showGroupStem = false,
   index,
   displayLabel,
@@ -80,6 +99,8 @@ export const ExamQuestionCard: FC<ExamQuestionCardProps> = memo(({
   onToggleMark,
 }) => {
   const { t } = useTranslation(["contest", "common"]);
+  const language = useQuestionLanguage(sourceQuestion, sourceQuestion.contestId, sourceQuestion.id);
+  const { question, group } = translatedQuestion(sourceQuestion, sourceGroup, language.fields);
   const answerRail = useContext(AnswerRailTarget);
   const questionKindLabel = useQuestionTypeLabel();
   const isObjective = question.questionType === "single_choice"
@@ -166,6 +187,7 @@ export const ExamQuestionCard: FC<ExamQuestionCardProps> = memo(({
   if (layout === "answer") {
     const statement = (
       <section className={styles.pane} aria-label={t("answering.workspace.statement", "題目內容")} data-testid={`exam-question-card-${question.id}`}>
+        {language.translated && <div className={styles.languageRow}><OriginalButton language={language} /></div>}
         {group && showGroupStem && <ExamQuestionGroupStem group={group} label={groupLabel} compactScore />}
         <ExamQuestionPrompt content={question.prompt} compact prominent emptyText={t("answering.question.promptEmpty")} />
         {footer}
@@ -214,6 +236,7 @@ export const ExamQuestionCard: FC<ExamQuestionCardProps> = memo(({
             <span className={styles.typeChip}><QuestionType type={question.questionType} display="label" /></span>
           </span>
           <div className={styles.headerRight}>
+            <OriginalButton language={language} />
             {onBackToDashboard && <IconButton kind="ghost" size="sm" label={t("contestShell.backToContestHome", "返回競賽主頁")} onClick={onBackToDashboard}><Home size={16} /></IconButton>}
             {!readOnly && onToggleMark && (
               <IconButton
