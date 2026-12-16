@@ -5,6 +5,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import AttendanceProjectionScreen from "./AttendanceProjectionScreen";
 
 const fixture = vi.hoisted(() => ({
+  theme: "white",
   contest: { startTime: "2099-01-02T00:00:00Z", endTime: "2099-01-02T02:00:00Z", name: "實體期末考", rules: "請出示學生證", seatingEnabled: true, attendanceCheckEnabled: true },
   seatProjection: vi.fn(async () => ({
     grid: [["林同學", null, "許同學"], ["", null, ""]],
@@ -13,7 +14,7 @@ const fixture = vi.hoisted(() => ({
 }));
 
 vi.mock("@/shared/ui/theme/ThemeContext", () => ({
-  useTheme: () => ({ theme: "white" }),
+  useTheme: () => ({ theme: fixture.theme }),
 }));
 vi.mock("@/features/contest/contexts/ContestContext", () => ({
   useContest: () => ({ contest: fixture.contest }),
@@ -27,6 +28,7 @@ vi.mock("@/infrastructure/api/repositories/attendance.repository", () => ({
 
 afterEach(() => {
   vi.useRealTimers();
+  fixture.theme = "white";
   fixture.contest.startTime = "2099-01-02T00:00:00Z";
   fixture.contest.seatingEnabled = true;
   fixture.contest.attendanceCheckEnabled = true;
@@ -41,6 +43,18 @@ function openProjection(query = "") {
     </MemoryRouter>
   </QueryClientProvider>);
 }
+
+it.each([["white", "light"], ["g100", "dark"]])("scopes the Edu theme to the projection in %s", (theme, mode) => {
+  fixture.theme = theme;
+  openProjection();
+  const page = screen.getByRole("main");
+  expect(page).toHaveAttribute("data-pt-root");
+  expect(page).toHaveAttribute("data-product", "edu");
+  expect(page).toHaveAttribute("data-theme", mode);
+  fireEvent.click(screen.getByRole("button", { name: "projection.stop" }));
+  expect(screen.getByRole("main")).toHaveAttribute("data-theme", mode);
+  expect(screen.queryByRole("button", { name: "projection.search" })).toBeNull();
+});
 
 it("keeps the title and timer visible without projecting rules when toggling QR", async () => {
   openProjection();

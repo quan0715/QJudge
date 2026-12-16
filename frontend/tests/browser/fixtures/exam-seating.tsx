@@ -30,6 +30,13 @@ if (new URLSearchParams(location.search).get("sample") === "1") {
     return [...row.slice(0, 3), null, ...row.slice(3, 7), null, ...row.slice(7)];
   });
   qc.setQueryDefaults(["seat-projection", contest.id], { enabled: false, initialData: { grid, version: 1 } });
+  if (new URLSearchParams(location.search).get("demo") === "projection") {
+    // Keep the preview offline. This QR value cannot check anyone in.
+    qc.setQueryDefaults(["attendanceProjection", contest.id], {
+      enabled: false,
+      initialData: { qrValue: "projection-preview", manualCode: "123456", expiresAt: contest.endTime },
+    });
+  }
 }
 function Preparation({ legacy }: { legacy: boolean }) {
   const [tab, setTab] = useState<PrepareTabKey>("settings");

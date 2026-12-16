@@ -1,4 +1,4 @@
-.page {
+.page[data-pt-root] {
   height: 100dvh;
   position: relative;
   isolation: isolate;
@@ -7,13 +7,11 @@
   grid-template-rows: minmax(0, 1fr) auto;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  column-gap: var(--qj-space-5);
-  padding: 0 4vw var(--qj-space-3);
-  background: var(--qj-surface);
-  color: var(--qj-text);
-  --qj-font: var(--pt-font);
-  --qj-font-numeral: var(--pt-font-numeral);
-  font: 400 1rem/1.45 var(--qj-font);
+  column-gap: var(--pt-space-5);
+  padding: 0 4vw var(--pt-space-3);
+  background: var(--pt-surface);
+  color: var(--pt-text);
+  font: 400 1rem/1.45 var(--pt-font);
   font-synthesis: none;
   font-variant-numeric: tabular-nums;
 
@@ -28,18 +26,20 @@
 .brand, .actions {
   display: flex;
   align-items: center;
-  color: var(--qj-text-secondary);
-  gap: var(--qj-space-2);
-  font-size: 13px;
-  min-height: var(--qj-bar);
+  color: var(--pt-text-secondary);
+  gap: var(--pt-space-2);
+  font-size: var(--pt-text-small);
+  min-height: var(--pt-bar);
 }
-.brand { font-size: 12px; }
+.brand { grid-column: 1; grid-row: 2; font-size: var(--pt-text-label); }
 .actions {
-  gap: var(--qj-space-1);
-  button { color: inherit; }
-  button[aria-pressed="true"] {
-    background: color-mix(in srgb, var(--qj-brand) 12%, var(--qj-surface));
-    color: var(--qj-brand);
+  grid-column: 2;
+  grid-row: 2;
+  gap: var(--pt-space-1);
+  button[data-kind] { color: inherit; }
+  button[data-kind][aria-pressed="true"] {
+    background: color-mix(in srgb, var(--pt-brand) 12%, var(--pt-surface));
+    color: var(--pt-brand);
     box-shadow: inset 0 0 0 1px currentColor;
   }
 }
@@ -57,7 +57,7 @@
   align-self: center;
   display: grid;
   justify-items: start;
-  gap: clamp(24px, 5.6vh, 64px);
+  gap: clamp(var(--pt-space-5), 5.6vh, 64px);
   container-type: inline-size;
   min-width: 0;
   padding: 3vh 2vw;
@@ -70,7 +70,7 @@
   inset: 0;
   pointer-events: none;
   z-index: -1;
-  background: radial-gradient(ellipse 47% 78% at 92% 40%, color-mix(in srgb, var(--qj-brand) 8%, transparent), transparent);
+  background: radial-gradient(ellipse 47% 78% at 92% 40%, color-mix(in srgb, var(--pt-brand) 8%, transparent), transparent);
 }
 .body[data-panel="clock"] {
   .status { width: 59%; }
@@ -81,7 +81,7 @@
     width: 46vw;
     height: 100dvh;
     fill: none;
-    stroke: var(--qj-brand);
+    stroke: var(--pt-brand);
     stroke-width: 1.1;
     pointer-events: none;
     mask-image: linear-gradient(155deg, transparent 5%, #0007 55%, transparent 95%),
@@ -103,15 +103,15 @@
   display: flex;
   align-items: center;
   gap: 1em;
-  color: var(--qj-text-secondary);
+  color: var(--pt-text-secondary);
   font-size: clamp(16px, 1.25vw, 22px);
   font-weight: 400;
   margin-bottom: 1.5vh;
-  span { padding-inline-end: 1em; border-inline-end: 1px solid var(--qj-border-strong); }
+  span { padding-inline-end: 1em; border-inline-end: 1px solid var(--pt-border-strong); }
 }
 .countdown {
   display: block;
-  font: 300 min(4.7vw, 7.5vh, 14cqw, 82px)/1.1 var(--qj-font-numeral);
+  font: 300 min(4.7vw, 7.5vh, 14cqw, 82px)/1.1 var(--pt-font-numeral);
   font-variant-numeric: tabular-nums;
   letter-spacing: -.025em;
   white-space: nowrap;
@@ -121,12 +121,12 @@
 .track {
   position: relative;
   height: 2px;
-  background: var(--qj-border);
+  background: var(--pt-border);
   span {
     position: relative;
     display: block;
     height: 100%;
-    background: var(--qj-brand);
+    background: var(--pt-brand);
     &::after {
       content: "";
       position: absolute;
@@ -136,8 +136,8 @@
       width: 10px;
       height: 10px;
       border-radius: 50%;
-      background: var(--qj-brand);
-      box-shadow: 0 0 0 5px color-mix(in srgb, var(--qj-brand) 10%, transparent);
+      background: var(--pt-brand);
+      box-shadow: 0 0 0 5px color-mix(in srgb, var(--pt-brand) 10%, transparent);
     }
   }
 }
@@ -146,7 +146,7 @@
   display: flex;
   justify-content: space-between;
   margin-top: 2.1vh;
-  color: var(--qj-text-secondary);
+  color: var(--pt-text-secondary);
   font-size: clamp(15px, 1.2vw, 21px);
   font-weight: 400;
   line-height: 1.3;
@@ -155,7 +155,7 @@
 .current {
   position: absolute;
   transform: translateX(-50%);
-  color: var(--qj-brand);
+  color: var(--pt-brand);
 }
 @container (max-width: 50rem) {
   .current { display: none; }
@@ -167,7 +167,7 @@
   align-items: center;
   justify-content: center;
   container-type: size;
-  gap: clamp(12px, 2.6vh, 32px);
+  gap: clamp(var(--pt-space-3), 2.6vh, var(--pt-space-6));
   min-height: 0;
   text-align: center;
   h2 { margin: 0; font-size: clamp(18px, 1.5vw, 26px); font-weight: 300; }
@@ -180,23 +180,24 @@
   place-items: center;
   position: relative;
   background: white;
+  color: black;
   svg { width: 100%; height: auto; }
   &::after {
     content: "";
     position: absolute;
     inset: -5px;
     pointer-events: none;
-    border: 2px solid var(--qj-brand);
-    border-radius: 10px;
+    border: 2px solid var(--pt-brand);
+    border-radius: var(--pt-radius-md);
     mask: linear-gradient(to right, black 6%, transparent 6% 94%, black 94%),
       linear-gradient(to bottom, black 6%, transparent 6% 94%, black 94%);
     mask-composite: intersect;
   }
 }
 .manual {
-  color: var(--qj-text-secondary);
+  color: var(--pt-text-secondary);
   font-size: clamp(14px, 1.2vw, 24px);
-  strong { display: block; font: 300 min(2.2vw, 3.6vh, 40px)/1.16 var(--qj-font-numeral); color: var(--qj-text); letter-spacing: .09em; }
+  strong { display: block; font: 300 min(2.2vw, 3.6vh, 40px)/1.16 var(--pt-font-numeral); color: var(--pt-text); letter-spacing: .09em; }
 }
 .stopped h1 { font-weight: 300; }
 .stopped { display: grid; align-content: center; }
@@ -209,13 +210,13 @@
   .status { gap: 2.5vh; }
   .countdown { font-size: min(40px, 12cqw); }
   .current { display: none; }
-  .markers, .label { font-size: 14px; }
+  .markers, .label { font-size: var(--pt-text-body); }
   .brand { display: none; }
   .actions { grid-column: 1 / -1; justify-content: end; flex-wrap: wrap; gap: 0; }
   .manual strong { font-size: 22px; }
 }
 @media (max-width: 700px) and (orientation: portrait) {
   .body[data-panel="qr"] { grid-template: auto auto / minmax(0, 1fr); align-content: center; }
-  .qr { container-type: normal; gap: 14px; }
+  .qr { container-type: normal; gap: var(--pt-space-4); }
   .code { width: min(28vh, 54vw); }
 }

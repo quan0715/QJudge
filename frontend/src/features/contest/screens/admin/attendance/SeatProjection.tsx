@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Button } from "@/shared/ui/kit";
+import { Button, IconButton } from "@popcornt/ui";
 import { useTranslation } from "react-i18next";
 import { getSeatProjection } from "@/infrastructure/api/repositories";
 import type { SeatPlan } from "@/core/entities/seatPlan.entity";
@@ -117,8 +117,8 @@ function Carousel({ plan, paused, pause, slide, setSlide, searching, closeSearch
     {(focused || count > 1) && <div className={styles.controls}>
       {count > 1 && <div className={styles.locator} role="group" aria-label={t("seating.projection")}>
         {pages.map((part, i) => (
-          <button type="button" key={i} aria-current={i === index ? "location" : undefined}
-            aria-label={`${zone(part)} · ${range(part)}`}
+          <IconButton tooltip={false} key={i} aria-current={i === index ? "location" : undefined}
+            label={`${zone(part)} · ${range(part)}`}
             onClick={() => { if (i !== index) move(i - index); }}
             style={{
               top: `${100 * part.row.start / rows}%`, left: `${100 * part.column.start / columns}%`,
@@ -128,7 +128,7 @@ function Carousel({ plan, paused, pause, slide, setSlide, searching, closeSearch
               <path fill="currentColor" d={part.cells.map((line, r) => line.map((seat, c) =>
                 typeof seat === "string" ? `M${c + .16} ${r + .16}h.68v.68h-.68Z` : "").join("")).join("")} />
             </svg>
-          </button>
+          </IconButton>
         ))}
       </div>}
       {focused ? <>
