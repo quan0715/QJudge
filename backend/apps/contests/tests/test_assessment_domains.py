@@ -58,7 +58,8 @@ def test_per_exam_validation_and_revision(exam):
     assert staff.get(url + "assessment-domains/").data["domains"][0]["questions"] == []
 
 
-def test_overlap_blanks_pending_and_release(exam):
+@pytest.mark.parametrize("saved_blank", [None, {"text": "  "}, {"selected": []}])
+def test_overlap_blanks_pending_and_release(exam, saved_blank):
     contest, attempt, staff, student, url = exam
 
     def question(order, points, policy="normal"):
@@ -68,6 +69,8 @@ def test_overlap_blanks_pending_and_release(exam):
     gift, excluded = question(3, 20, "full_marks"), question(4, 10, "excluded")
     ExamAnswer.objects.create(participant=attempt, question=a, score=6, answer={"text": "ok"})
     ExamAnswer.objects.create(participant=attempt, question=pending, answer={"text": "pending"})
+    if saved_blank is not None:
+        ExamAnswer.objects.create(participant=attempt, question=blank, answer=saved_blank)
     domains = [
         {"name": "A", "questions": [str(q.pk) for q in (a, blank, pending, gift, excluded)]},
         {"name": "B", "questions": [str(a.pk)]},
@@ -90,6 +93,31 @@ def test_overlap_blanks_pending_and_release(exam):
     contest.restrict_students = True
     contest.save()
     assert student.get(mine).status_code == 403
+
+
+def test_unpublished_domains_only_in_authorized_staff_pdf(exam, monkeypatch):
+    from io import BytesIO
+
+    from apps.contests.exporters.renderers.base import BaseReportRenderer
+
+    contest, attempt, staff, student, url = exam
+    q = ExamQuestion.objects.create(contest=contest, score=10)
+    ExamAnswer.objects.create(participant=attempt, question=q, score=8, answer={"text": "ok"})
+    assert save(staff, url, [{"name": "Loops", "questions": [str(q.pk)]}]).status_code == 200
+
+    def export(renderer):
+        return BytesIO(str(renderer._domain_rows()).encode())
+
+    monkeypatch.setattr(BaseReportRenderer, "export", export)
+    staff_url = url + f"participants/{attempt.user_id}/report/"
+    assert student.get(staff_url).status_code == 403
+    assert student.get(url + "my_report/?staff_copy=true").content == b"[]"
+    report = staff.get(staff_url)
+    assert report.status_code == 200
+    assert b"Loops" in report.content and b"80.0%" in report.content and b"40.0%" in report.content
+    contest.restrict_students = True
+    contest.save()
+    assert staff.get(staff_url).content == report.content
 
 
 def test_coding_binding_and_individual_release(exam):

@@ -41,6 +41,17 @@ def current_domains(plan, keys, *, editor=False):
             for d in plan.domains]
 
 
+def _has_content(value):
+    """Autosave may leave an empty answer row. Choice index 0 is a real answer."""
+    if isinstance(value, dict):
+        return any(_has_content(item) for item in value.values())
+    if isinstance(value, list):
+        return bool(value)
+    if isinstance(value, str):
+        return bool(value.strip())
+    return value is not None and value is not False
+
+
 def _paper_scores(contest):
     scoring = ExamScoringService(contest)
     maximum = scoring.get_effective_max_scores()
@@ -48,8 +59,10 @@ def _paper_scores(contest):
                for q in scoring.get_questions() if q.is_normal and maximum[q.id] > 0}
     answers = defaultdict(dict)
     for answer in ExamAnswer.objects.filter(participant__contest=contest).only(
-        "participant_id", "question_id", "score"
+        "participant_id", "question_id", "score", "answer"
     ):
+        if answer.score is None and not _has_content(answer.answer):
+            continue
         answers[answer.participant_id][answer.question_id] = answer
     rows = {}
     for participant in attempted_participants(contest).only("user_id"):
@@ -81,7 +94,7 @@ def _rate(keys, weights, row):
     return sum(row[key] for key in graded) / maximum if maximum else None
 
 
-def domain_report(contest, student_id=None):
+def domain_report(contest, student_id=None, *, staff_copy=False):
     plan = ExamDomainPlan.objects.filter(contest=contest).first()
     if not plan or not plan.domains:
         return []
@@ -99,5 +112,5 @@ def domain_report(contest, student_id=None):
         elif keys:
             result.append({"name": domain["name"], "count": len(keys),
                            "rate": rates.get(str(student_id)),
-                           "average": average if contest.results_published else None})
+                           "average": average if staff_copy or contest.results_published else None})
     return result

@@ -21,8 +21,11 @@ class PaperExamReportRenderer(BaseReportRenderer):
     report_css = 'exports/paper-exam-report.css'
     OPTION_LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
 
-    def __init__(self, contest, user, language='zh-TW', scale=1.0, include_grading=True, include_answer_key=True):
-        super().__init__(contest, user, language, scale, include_grading)
+    def __init__(
+        self, contest, user, language='zh-TW', scale=1.0, include_grading=True,
+        include_answer_key=True, *, staff_copy=False,
+    ):
+        super().__init__(contest, user, language, scale, include_grading, staff_copy=staff_copy)
         # Correct options, reference answers and explanations; staff copies only.
         self.include_answer_key = include_grading and include_answer_key
         self._questions_cache = None

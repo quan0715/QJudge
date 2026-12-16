@@ -717,7 +717,7 @@ class ContestViewSet(AssessmentDomainsMixin, SeatingMixin, AttendanceMixin, view
                 language=request.query_params.get('language', 'zh-TW'),
                 scale=parse_scale(request.query_params.get('scale', '1.0')),
                 include_grading=staff_copy or contest.report_includes_grading,
-                include_answer_key=staff_copy,
+                staff_copy=staff_copy,
             )
             if staff_copy:
                 log_contest_activity(

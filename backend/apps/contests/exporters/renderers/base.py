@@ -79,11 +79,12 @@ class BaseReportRenderer(BaseRenderer):
 
     report_css: str
 
-    def __init__(self, contest, user, language='zh-TW', scale=1.0, include_grading=True):
+    def __init__(self, contest, user, language='zh-TW', scale=1.0, include_grading=True, *, staff_copy=False):
         super().__init__(contest, language)
         self.user = user
         self.scale = max(0.5, min(2.0, scale))
         self.include_grading = include_grading
+        self.staff_copy = staff_copy
 
     def _get_report_css(self) -> str:
         return read_export_css(self.report_css, self.scale)
@@ -92,9 +93,11 @@ class BaseReportRenderer(BaseRenderer):
         # services.__init__ loads the exporters. Defer this dependency until rendering.
         from ...services.assessment_domains import can_view_domain_report, domain_report
 
-        if not self.include_grading or not can_view_domain_report(self.contest, self.user):
+        if not self.include_grading:
             return []
-        rows = domain_report(self.contest, student_id=self.user.pk)
+        if not self.staff_copy and not can_view_domain_report(self.contest, self.user):
+            return []
+        rows = domain_report(self.contest, student_id=self.user.pk, staff_copy=self.staff_copy)
         for row in rows:
             for key in ("rate", "average"):
                 value = row[key]

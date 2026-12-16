@@ -69,29 +69,31 @@ def build_contest_download_response(contest, file_format: str, language: str, sc
 
 
 def render_student_report_pdf(
-    contest, user, language: str, scale: float, include_grading: bool = True, include_answer_key: bool = True,
+    contest, user, language: str, scale: float, include_grading: bool = True, *, staff_copy: bool = False,
 ):
     """Generate the same PDF for downloads and email attachments.
 
-    ``include_answer_key`` adds correct options, reference answers and explanations to a
-    paper exam report; the copy a student downloads for themself never carries them.
+    Only the authorized participant-report endpoint sets staff_copy. Student
+    downloads and email attachments retain the student's publication scope.
     """
     if contest.contest_type == 'paper_exam':
         exporter = PaperExamReportRenderer(
             contest, user, language, scale,
-            include_grading=include_grading, include_answer_key=include_answer_key,
+            include_grading=include_grading, include_answer_key=staff_copy, staff_copy=staff_copy,
         )
     else:
-        exporter = StudentReportRenderer(contest, user, language, scale, include_grading=include_grading)
+        exporter = StudentReportRenderer(
+            contest, user, language, scale, include_grading=include_grading, staff_copy=staff_copy,
+        )
 
     return exporter.export().read()
 
 
 def build_student_report_response(
-    contest, user, language: str, scale: float, include_grading: bool = True, include_answer_key: bool = True,
+    contest, user, language: str, scale: float, include_grading: bool = True, *, staff_copy: bool = False,
 ):
     pdf = render_student_report_pdf(
-        contest, user, language, scale, include_grading=include_grading, include_answer_key=include_answer_key,
+        contest, user, language, scale, include_grading=include_grading, staff_copy=staff_copy,
     )
     safe_contest_name = sanitize_filename(contest.name)
     safe_username = sanitize_filename(user.username)
