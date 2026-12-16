@@ -66,8 +66,11 @@ class SubmissionQuerySet(models.QuerySet):
             models.Q(contest__in=managed)
             | (models.Q(contest__in=visible) & (
                 models.Q(user=user)
-                | models.Q(contest__scoreboard_visible_during_contest=True)
-                | models.Q(contest__end_time__lt=timezone.now())
+                # An anonymous coding leaderboard never grants access to named submissions.
+                | (~models.Q(contest__contest_type="coding") & (
+                    models.Q(contest__scoreboard_visible_during_contest=True)
+                    | models.Q(contest__end_time__lt=timezone.now())
+                ))
             ))
         )
 

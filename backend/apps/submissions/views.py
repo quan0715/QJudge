@@ -57,7 +57,7 @@ class SubmissionViewSet(viewsets.ModelViewSet):
         
         Rules:
         - Managers can see all submissions in their contests.
-        - Members can see their own, or others when the scoreboard is visible.
+        - Coding candidates only see their own records, even with an open scoreboard.
         - Detail view (code) is restricted (handled in retrieve).
         """
         queryset = super().get_queryset()
