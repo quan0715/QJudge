@@ -1,5 +1,6 @@
 """Internal, scoped endpoint used by the contest translation worker."""
 import logging
+import os
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -42,9 +43,11 @@ def translation_principal(
 @router.post("/translations", dependencies=[Depends(translation_principal)])
 async def translate_question(request: TranslationRequest):
     try:
-        model = ModelFactory.create_model()
+        # Keep exam content on the designated provider even if the chat default changes.
+        model_id = os.getenv("QUESTION_TRANSLATION_MODEL", "").strip() or "gpt-6-luna"
+        model = ModelFactory.create_model(model_id)
     except (ModelConfigInvalid, ModelNotAvailable) as error:
-        raise HTTPException(status_code=503, detail="AI is not available on this site") from error
+        raise HTTPException(status_code=503, detail="Question translation model is unavailable") from error
     try:
         fields, usage = await translate_fields(
             model, request.source_language, request.target_language, request.fields, request.context

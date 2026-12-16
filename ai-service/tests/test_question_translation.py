@@ -100,3 +100,37 @@ async def test_no_configured_model_returns_503():
         with pytest.raises(HTTPException) as error:
             await translate_question(request)
     assert error.value.status_code == 503
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("configured", "expected"), [(None, "gpt-6-luna"), ("local-model", "local-model")])
+async def test_question_translation_model_is_independent_of_chat_default(monkeypatch, configured, expected):
+    from api.routers.translations import TranslationRequest, translate_question
+
+    request = TranslationRequest(source_language="zh-TW", target_language="en", fields={"prompt": "題目"})
+    if configured is None:
+        monkeypatch.delenv("QUESTION_TRANSLATION_MODEL", raising=False)
+    else:
+        monkeypatch.setenv("QUESTION_TRANSLATION_MODEL", configured)
+    model = FakeModel(lambda _: {"prompt": "Question"})
+    with patch("api.routers.translations.ModelFactory.create_model", return_value=model) as create:
+        result = await translate_question(request)
+    create.assert_called_once_with(expected)
+    assert result["fields"] == {"prompt": "Question"}
+
+
+@pytest.mark.asyncio
+async def test_unavailable_luna_does_not_retry_with_chat_default(monkeypatch):
+    from api.routers.translations import TranslationRequest, translate_question
+    from domain.model_catalog import ModelNotAvailable
+
+    request = TranslationRequest(source_language="zh-TW", target_language="ja", fields={"prompt": "題目"})
+    monkeypatch.setenv("QUESTION_TRANSLATION_MODEL", " ")
+    with patch(
+        "api.routers.translations.ModelFactory.create_model",
+        side_effect=ModelNotAvailable("gpt-6-luna"),
+    ) as create:
+        with pytest.raises(HTTPException) as error:
+            await translate_question(request)
+    create.assert_called_once_with("gpt-6-luna")
+    assert error.value.status_code == 503
