@@ -1,6 +1,6 @@
 import { SUBMISSION_POLL_INTERVAL_MS } from "@/core/config/status.config";
 import { useQuery } from "@tanstack/react-query";
-import { getSubmissions } from "@/infrastructure/api/repositories/submission.repository";
+import { useSubmissionApi } from "@/features/submissions/useSubmissionApi";
 import type { Submission } from "@/core/entities/submission.entity";
 
 export interface ContestSubmissionsParams {
@@ -34,6 +34,7 @@ export const useContestSubmissions = ({
   enabled = true,
   refetchOnOpen = false,
 }: ContestSubmissionsParams) => {
+  const { scope, api } = useSubmissionApi();
   return useQuery<ContestSubmissionsResult>({
     queryKey: [
       "contestSubmissions",
@@ -43,6 +44,7 @@ export const useContestSubmissions = ({
       statusFilter,
       problemFilter,
       userId,
+      scope,
     ],
     queryFn: async () => {
       const params: Record<string, string | number> = {
@@ -64,7 +66,7 @@ export const useContestSubmissions = ({
         params.user = userId;
       }
 
-      const data = await getSubmissions(params);
+      const data = await api.getSubmissions(params);
       return data;
     },
     enabled: enabled && !!contestId, // Only fetch when contestId is available

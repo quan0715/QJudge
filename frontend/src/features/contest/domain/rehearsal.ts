@@ -20,7 +20,6 @@ export function rehearsalContest(source: ContestDetail, start: number | null, at
     deadlineAt: minutes && startedAt ? end : null,
     serverTimeOffsetMs: 0,
     resultsPublished: false,
-    problems: source.problems.map(item => ({ ...item, userStatus: undefined })),
     attendanceStatus: source.attendanceCheckEnabled ? {
       attendanceRequired: !source.attendancePatrol,
       checkInStatus: source.attendanceProctorOnly ? "teacher_assisted" : attendance ? "photo_confirmed" : "missing",

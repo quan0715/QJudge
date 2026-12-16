@@ -137,8 +137,6 @@
     "toCheckIn": "입실로 전환",
     "toCheckOut": "퇴실로 전환",
     "open": "시험 화면 투사",
-    "stop": "투사 종료",
-    "stopped": "투사 종료됨",
     "prev": "이전 구역",
     "next": "다음 구역",
     "pause": "일시 정지",
@@ -158,12 +156,7 @@
   },
   "rehearsal": {
     "popup": "팝업을 허용하고 다시 시도하세요.",
-    "title": "학생 응시 과정 체험",
-    "notice": "교사용 체험 · 실제 응시 기록이 남지 않습니다",
-    "exit": "체험 종료",
-    "seat": "예시 좌석",
-    "done": "체험 완료",
-    "scan": "체험 · 임의의 여섯 자리 숫자를 입력하세요. 사진은 업로드되지 않습니다."
+    "title": "학생 응시 과정 체험"
   },
   "studentWorkspace": {
     "saveFailed": "저장 실패",
@@ -221,6 +214,11 @@
       "paperRail": "검토할 문제를 표시하거나 이전 및 다음 문제로 이동하고 시험 안내를 확인할 수 있습니다."
     },
     "coding": {
+      "output": "출력",
+      "records": "제출 기록",
+      "results": "결과",
+      "test": "테스트",
+      "submit": "제출",
       "terminal": {
         "title": "터미널",
         "run": "실행",
@@ -284,8 +282,17 @@
         "previous": "이전 페이지",
         "next": "다음 페이지"
       },
-      "submitProblem": "{{label}}번 문제 제출",
-      "testProblem": "{{label}}번 문제 테스트"
+      "grading": "정식 제출",
+      "nextUnsolved": "다음 문제 {{label}}",
+      "allAccepted": "모든 문제 통과",
+      "testInProgress": "테스트 중",
+      "testing": "테스트 제출",
+      "graded": "채점 반영",
+      "ungraded": "채점 미반영",
+      "sending": "전송 중",
+      "runHint": "직접 입력하여 실행",
+      "submitProblem": "{{label}}번 문제 제출 · 채점에 반영",
+      "testProblem": "{{label}}번 문제 테스트 · 채점에 미반영"
     },
     "overview": {
       "info": {
@@ -435,8 +442,6 @@
     "timing": "시간 측정",
     "beforeAnswer": "시작부터 시간 측정, 종료 시 자동 제출",
     "preStartDeadline": "{{time}}까지 응시를 시작하세요",
-    "trialLimit": "실제 시험 제한 시간 {{minutes}}분",
-    "trialHint": "미리보기에서는 시간을 측정하지 않습니다",
     "timeLimit": "제한 시간 {{minutes}}분",
     "autoSubmit": "자동 제출 시간",
     "remaining": "남은 응시 시간 {{time}}"
@@ -710,8 +715,6 @@
       "scheduleDrawerTitle": "시험 일정 및 시간 조정",
       "infoDrawerTitle": "시험 정보 및 규칙 편집",
       "descriptionEmptyShort": "아직 시험 설명이 없습니다",
-      "backToPrepare": "준비로 돌아가기",
-      "replayPreview": "흐름 다시 체험하기",
       "questionOverviewTitle": "문항 개요",
       "autoGraded": "자동 채점",
       "manualGraded": "수동 채점",
@@ -3755,6 +3758,7 @@
       "unpublished": "성적 미공개"
     },
     "standings": {
+      "detail": "점수 {{score}} / {{max}} · 제출 {{attempts}}회",
       "title": "순위표",
       "description": "점수, 통과 문제 수, 페널티 시간 순으로 정렬합니다.",
       "refresh": "새로고침",

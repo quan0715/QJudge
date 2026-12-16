@@ -152,7 +152,7 @@ it("keeps retracting behind the published status", async () => {
   expect(status).toHaveAttribute("aria-expanded", "false");
   fireEvent.click(status);
   fireEvent.click(within(actionHost).getByRole("button", { name: "examWorkspace.results.retract" }));
-  fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "examWorkspace.results.retract" }));
+  fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "examWorkspace.results.retract" }));
   await waitFor(() => expect(mocks.updateContest).toHaveBeenCalledWith("exam", { resultsPublished: false }));
 });
 
@@ -169,7 +169,7 @@ it("shows the release status and releases from the header after confirming", asy
   expect(within(actionHost).getByText("examWorkspace.results.statusUnpublished")).toBeVisible();
   expect(within(actionHost).queryByRole("button", { name: /statusUnpublished/ })).not.toBeInTheDocument();
   fireEvent.click(within(actionHost).getByRole("button", { name: "examWorkspace.results.release" }));
-  fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "examWorkspace.results.release" }));
+  fireEvent.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "examWorkspace.results.release" }));
   await waitFor(() => expect(mocks.updateContest).toHaveBeenCalledWith("exam", { resultsPublished: true }));
 });
 
@@ -322,4 +322,23 @@ it("slides the dashboards in only when switching between them, not when the page
   expect(document.querySelector("[data-slide]")).toBeNull();
   fireEvent.click(within(region("examWorkspace.results.classAverage")).getByRole("button", { name: "examWorkspace.results.questionsDashboard" }));
   await waitFor(() => expect(document.querySelectorAll("[data-slide='forward']").length).toBe(2));
+});
+
+it("shows the teacher standings on the coding table, with student and problem drill-downs", async () => {
+  renderStep("coding", {}, R + "?mode=table");
+  const board = await screen.findByRole("region", { name: "workspace.standings.title" });
+  expect(within(board).getByText("AC")).toBeVisible();
+  expect(within(board).getByText("examWorkspace.results.penalty")).toBeVisible();
+  fireEvent.click(within(board).getByRole("button", { name: "學生 1" }));
+  expect(openStudent).toHaveBeenCalledWith("u1", ["u1"]);
+  fireEvent.click(within(board).getByText("AC"));
+  await waitFor(() => expect(probe.location?.search).toBe("?mode=submissions&grading_student=u1&problem=x"));
+});
+
+it("leaves individually timed exams unranked", async () => {
+  renderStep("coding", { individualDurationMinutes: 60 }, R + "?mode=table");
+  const board = await screen.findByRole("region", { name: "workspace.standings.title" });
+  expect(within(board).getByText("學生 1")).toBeVisible();
+  expect(within(board).queryByText("workspace.standings.rank")).toBeNull();
+  expect(within(board).queryByText("examWorkspace.results.penalty")).toBeNull();
 });

@@ -1,7 +1,7 @@
+import { Renew, Scan } from "@popcornt/ui";
 import { useEffect, useMemo, useState } from "react";
 import { MobilePatrol } from "./proctor/patrol/MobilePatrol";
 import { useMediaQuery } from "@/shared/hooks/useMediaQuery";
-import { Renew, Scan } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import { useParams, useSearchParams } from "react-router-dom";
 import type { ContestParticipant } from "@/core/entities/contest.entity";
@@ -27,6 +27,7 @@ import {
   resolveProctorView,
   type ProctorRosterFilter,
 } from "./proctor/proctorModel";
+import { ProctorStandings } from "./TeacherStandings";
 import { LiveWorkbench } from "./proctor/live/LiveWorkbench";
 import { withFocus } from "./proctor/live/liveWorkbenchModel";
 import { ProctorFilters, type StatusBucket } from "./proctor/ProctorFilters";
@@ -141,6 +142,7 @@ export default function ProctorStep({ contestId, contest }: AdminPanelProps) {
     return <SplitDashboardSkeleton variant="proctor" />;
   }
 
+  if (viewMode === "standings") return <ProctorStandings contest={contest} />;
   if (contest.attendancePatrol && (patrol ?? narrow) && viewMode === "roster") {
     return <MobilePatrol key={contestId} contest={contest} exit={() => setPatrol(false)} />;
   }

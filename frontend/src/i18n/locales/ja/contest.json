@@ -137,8 +137,6 @@
     "toCheckIn": "入室に切り替え",
     "toCheckOut": "退室に切り替え",
     "open": "試験を投影",
-    "stop": "投影を終了",
-    "stopped": "投影が終了しました",
     "prev": "前の区画",
     "next": "次の区画",
     "pause": "一時停止",
@@ -158,12 +156,7 @@
   },
   "rehearsal": {
     "popup": "ポップアップを許可して、もう一度お試しください。",
-    "title": "受験の流れを体験",
-    "notice": "教員の試行 · 正式な受験記録は残りません",
-    "exit": "試行を終了",
-    "seat": "座席例",
-    "done": "試行が完了しました",
-    "scan": "試行 · 任意の6桁を入力できます。写真は送信されません。"
+    "title": "受験の流れを体験"
   },
   "studentWorkspace": {
     "saveFailed": "保存できませんでした",
@@ -221,6 +214,11 @@
       "paperRail": "問題にフラグを付けたり、前後の問題に移動したり、試験の説明を確認できます。"
     },
     "coding": {
+      "output": "出力",
+      "records": "提出履歴",
+      "results": "結果",
+      "test": "テスト",
+      "submit": "提出",
       "terminal": {
         "title": "ターミナル",
         "run": "実行",
@@ -284,8 +282,17 @@
         "previous": "前のページ",
         "next": "次のページ"
       },
-      "submitProblem": "問題 {{label}} を提出",
-      "testProblem": "問題 {{label}} をテスト"
+      "grading": "本提出",
+      "nextUnsolved": "次の問題 {{label}}",
+      "allAccepted": "全問正解",
+      "testInProgress": "テスト中",
+      "testing": "テスト提出",
+      "graded": "採点対象",
+      "ungraded": "採点対象外",
+      "sending": "送信中",
+      "runHint": "入力して実行",
+      "submitProblem": "問題 {{label}} を提出して採点",
+      "testProblem": "問題 {{label}} をテスト（採点なし）"
     },
     "overview": {
       "info": {
@@ -435,8 +442,6 @@
     "timing": "計時方法",
     "beforeAnswer": "開始から計時し、時間切れで自動提出",
     "preStartDeadline": "{{time}}までに解答を開始してください",
-    "trialLimit": "本試験の制限時間 {{minutes}}分",
-    "trialHint": "プレビューでは計時しません",
     "timeLimit": "制限時間 {{minutes}}分",
     "autoSubmit": "自動提出時刻",
     "remaining": "解答残り時間 {{time}}"
@@ -710,8 +715,6 @@
       "scheduleDrawerTitle": "試験日時と実施時間を調整",
       "infoDrawerTitle": "試験情報と回答ルールを編集",
       "descriptionEmptyShort": "説明はまだありません",
-      "backToPrepare": "準備へ戻る",
-      "replayPreview": "フローをもう一度試す",
       "questionOverviewTitle": "問題概要",
       "autoGraded": "自動採点",
       "manualGraded": "手動採点",
@@ -3755,6 +3758,7 @@
       "unpublished": "成績未公開"
     },
     "standings": {
+      "detail": "得点 {{score}} / {{max}} · 提出 {{attempts}} 回",
       "title": "順位表",
       "description": "得点、正解数、ペナルティ時間の順に並びます。",
       "refresh": "更新",

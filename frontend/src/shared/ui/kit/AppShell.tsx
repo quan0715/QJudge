@@ -121,6 +121,7 @@ export function AppShell({
   rail,
   railLabel = "工具",
   defaultCollapsed,
+  flush = false,
   compactSidebar = false,
   mobileDrawer: drawerContent,
   mobileDrawerLabel,
@@ -136,8 +137,10 @@ export function AppShell({
   rail?: ReactNode;
   railLabel?: string;
   defaultCollapsed?: boolean;
-  /** Workbench screens start with the sidebar collapsed and do not save a toggle. */
-  compactSidebar?: boolean;
+  /** Workbenches may own the fold state or use an unsaved local toggle. */
+  compactSidebar?: boolean | { collapsed: boolean; onToggle: () => void };
+  /** Edge-to-edge desktop panels, with the toggle at the leading corner. */
+  flush?: boolean;
   mobileDrawer?: ReactNode;
   mobileDrawerLabel?: string;
   children: ReactNode;
@@ -156,22 +159,24 @@ export function AppShell({
   const [savedCollapsed, setSavedCollapsed] = useState(() => compactSidebar ? true : initialCollapsed());
   // A toggle on a workbench lasts until the teacher leaves it.
   const secondary = Boolean(sidebar) && !narrow && secondaryCount > 0;
-  const folded = compactSidebar || secondary;
+  const controlled = typeof compactSidebar === "object" ? compactSidebar : null;
+  const folded = Boolean(compactSidebar) || secondary;
   const [compact, setCompact] = useState({ active: folded, override: null as boolean | null });
   if (compact.active !== folded) setCompact({ active: folded, override: null });
   const compactOverride = compact.active === folded ? compact.override : null;
-  const collapsed = folded ? compactOverride ?? defaultCollapsed ?? true : savedCollapsed;
+  const collapsed = controlled?.collapsed ?? (folded ? compactOverride ?? defaultCollapsed ?? true : savedCollapsed);
   // The content cascades in only after a toggle, not on every page load.
   const [toggled, setToggled] = useState(false);
   const toggleSidebar = useCallback(() => {
     setToggled(true);
+    if (controlled) return controlled.onToggle();
     if (folded) {
       setCompact({ active: true, override: !collapsed });
       return;
     }
     setSavedCollapsed(!collapsed);
     window.localStorage.setItem(SIDEBAR_KEY, String(!collapsed));
-  }, [collapsed, folded]);
+  }, [collapsed, controlled, folded]);
   const docked = Boolean(sidebar) && !narrow;
   const [open, setOpen] = useState(false);
   const drawerId = useId();
@@ -250,6 +255,7 @@ export function AppShell({
       <AppShellSidebarContext.Provider value={sidebarValue}>
       <div
         className={styles.shell}
+        data-flush={(flush && docked) || undefined}
         data-rail={docked && rail ? true : undefined}
         data-sidebar={sidebar ? (docked && collapsed ? "collapsed" : "expanded") : undefined}
         data-drawer={drawerOpen ? "true" : undefined}
@@ -308,7 +314,7 @@ export function AppShell({
           {secondary && <div ref={setSecondaryHost} className={styles.secondary} />}
           <main className={styles.panel}>{children}</main>
         </div>
-        {side && <SidePanel side={side} />}
+        {side && <SidePanel side={side} flush={flush} />}
         {docked && rail && <nav aria-label={railLabel} className={styles.rail}>{rail}</nav>}
       </div>
       </AppShellSidebarContext.Provider>
@@ -317,7 +323,6 @@ export function AppShell({
   );
 }
 
-const RIGHT_MARGIN = 12;
 const KEY_STEP = 16;
 const SIDE_PANEL_MS = 240;
 
@@ -360,7 +365,7 @@ function useDockedSidePanel(side: AppShellSidePanelValue | null): DockedSidePane
  * The docked column, joined to the main card: one frame, split by a 1px rule where the resize
  * handle sits. Its content keeps its full width and the column's edge uncovers it as it opens.
  */
-function SidePanel({ side }: { side: DockedSidePanel }) {
+function SidePanel({ side, flush }: { side: DockedSidePanel; flush: boolean }) {
   const { label, content, width, minWidth = 320, maxWidth = 640, onResize, motion } = side;
   const stopDrag = useRef<(() => void) | null>(null);
   useEffect(() => () => stopDrag.current?.(), []);
@@ -373,9 +378,10 @@ function SidePanel({ side }: { side: DockedSidePanel }) {
     const { cursor, userSelect } = document.body.style;
     document.body.style.cursor = "col-resize";
     document.body.style.userSelect = "none";
+    // A flush panel ends at the tool rail rather than at the normal page gutter.
+    const rightEdge = flush && width !== undefined ? event.clientX + width : document.documentElement.clientWidth - 12;
     const onMove = (move: PointerEvent) => {
-      const viewport = document.documentElement.clientWidth;
-      onResize(clamp(viewport - RIGHT_MARGIN - move.clientX));
+      onResize(clamp(rightEdge - move.clientX));
     };
     const stop = () => {
       document.body.style.cursor = cursor;

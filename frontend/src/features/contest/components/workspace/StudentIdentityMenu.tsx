@@ -1,6 +1,7 @@
+import { QrCode } from "@popcornt/ui";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { QrCode, Settings } from "@carbon/icons-react";
+import { Settings } from "@carbon/icons-react";
 import { useAuth } from "@/features/auth/contexts/AuthContext";
 import { useSettingsDialog } from "@/features/auth/contexts/SettingsDialogContext";
 import { useAppShellDrawer, Switcher } from "@/shared/ui/kit";

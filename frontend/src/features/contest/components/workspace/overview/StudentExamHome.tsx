@@ -1,16 +1,12 @@
 import { useExamRehearsal } from "../../../contexts/ExamRehearsal";
-import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router-dom";
 import { ArrowRight, Download } from "@carbon/icons-react";
 import type { ContestDetail } from "@/core/entities/contest.entity";
-import { useAuth } from "@/features/auth/contexts/AuthContext";
 import { Button, TextLink } from "@/shared/ui/kit";
 import MarkdownRenderer from "@/shared/ui/markdown/MarkdownRenderer";
 import styles from "./StudentExamPage.module.scss";
-import { getClassroom } from "@/infrastructure/api/repositories/classroom.repository";
-import { getContestAnnouncements } from "@/infrastructure/api/repositories";
 import { getClassroomContestReportPath } from "../../../domain/contestRoutePolicy";
 import { canOpenStudentReport, resolveContestStudentStatus } from "../../../domain/studentExamStatus";
 import { canRejoinExam, resolveStudentPrimaryAction, type StudentPrimaryAction } from "../../studentDashboard/studentDashboardState";
@@ -18,6 +14,7 @@ import { StudentExamFrame, StudentExamSection } from "./StudentExamFrame";
 import { OverviewInfo } from "./OverviewInfo";
 import { OverviewAnnouncements } from "./OverviewAnnouncements";
 import { OverviewReportDialog } from "./OverviewReportDialog";
+import { useExamDetails } from "./useExamDetails";
 import { useStudentOverviewData } from "./useStudentOverviewData";
 
 const ENTRY = {
@@ -44,21 +41,7 @@ export function StudentExamHome({
   const navigate = useNavigate();
   const { classroomId } = useParams();
   const data = useStudentOverviewData(contest, onRefreshContest);
-  const { user } = useAuth();
-  const { data: courseName } = useQuery({
-    queryKey: ["examCourse", classroomId, user?.id],
-    enabled: Boolean(classroomId && user?.id),
-    queryFn: async () => {
-      const course = classroomId && await getClassroom(classroomId);
-      return course ? course.name : "";
-    },
-    staleTime: 60_000,
-    retry: false,
-  });
-  const { data: announcements = [] } = useQuery({
-    queryKey: ["examWorkspaceAnnouncements", contest.id, user?.id],
-    queryFn: () => getContestAnnouncements(contest.id),
-  });
+  const { courseName, announcements } = useExamDetails(contest.id);
   const [proofOpen, setProofOpen] = useState(false);
   const status = resolveContestStudentStatus(contest, data.nowMs);
   const rehearsal = useExamRehearsal();

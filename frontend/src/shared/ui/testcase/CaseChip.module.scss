@@ -1,0 +1,99 @@
+.symbol {
+  display: grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+}
+
+.cases {
+  --case-color: var(--qj-text-secondary);
+  display: flex;
+  flex-wrap: wrap;
+  max-height: 144px;
+  padding-block: 2px;
+  margin-block: -2px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  gap: var(--qj-space-2);
+
+  .chip[data-kind] {
+    flex: none;
+    gap: var(--qj-space-1);
+    padding-inline: 10px;
+    height: 30px;
+    background: color-mix(in srgb, var(--case-color) 10%, var(--qj-surface));
+    color: var(--case-color);
+    font: 500 13px/1 "IBM Plex Mono", monospace;
+
+    &:enabled:hover { background: color-mix(in srgb, var(--case-color) 18%, var(--qj-surface)); }
+    &:focus-visible { outline: 2px solid var(--qj-focus); outline-offset: -2px; }
+    &[aria-pressed="true"] { border-color: currentColor; }
+    &:disabled { cursor: not-allowed; opacity: 1; }
+  }
+}
+
+/* Keep positions stable as verdicts arrive. */
+.cases:has(> :nth-child(10)) {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 6px;
+
+  .chip { padding-inline: 2px; }
+  @container output (max-width: 579px) {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  @container output (max-width: 284px) {
+    grid-template-columns: repeat(auto-fill, minmax(46px, 1fr));
+  }
+}
+
+// Five rows fit in the default output pane for a hundred cases on a wide editor.
+.cases:has(> :nth-child(41)) {
+  gap: var(--qj-space-1);
+  .chip[data-kind] {
+    height: 24px;
+    padding-inline: 0;
+    gap: 2px;
+    font-size: 12px;
+  }
+  .symbol, .symbol svg { width: 12px; height: 12px; }
+  .hash { display: none; }
+
+  @container output (min-width: 590px) {
+    // Reserve space for the third digit of case 100.
+    &:not(:has(> :nth-child(101))) {
+      grid-template-columns: repeat(19, minmax(0, 1fr)) minmax(36px, 1fr);
+    }
+  }
+
+  @container output (590px <= width < 800px) {
+    column-gap: 2px;
+    .chip[data-kind] {
+      gap: 1px;
+      border: 0;
+      font-size: 11px;
+      &[aria-pressed="true"] { box-shadow: inset 0 0 0 1px currentColor; }
+    }
+    .symbol, .symbol svg { width: 10px; height: 10px; }
+  }
+}
+
+@container output (max-width: 460px) {
+  .cases:has(> :nth-child(16)) {
+    row-gap: var(--qj-space-1);
+    .chip[data-kind] { height: 26px; }
+  }
+}
+
+.cases .chip[data-kind][data-state="pending"] {
+  cursor: wait;
+  background: color-mix(in srgb, var(--qj-text) 4%, var(--qj-surface));
+  color: var(--qj-text-secondary);
+
+  .symbol::before {
+    content: "";
+    width: 8px;
+    height: 1px;
+    background: var(--qj-text-muted);
+  }
+}

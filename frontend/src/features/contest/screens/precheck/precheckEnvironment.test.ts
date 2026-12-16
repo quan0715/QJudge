@@ -5,6 +5,8 @@ import {
   createEligibilityChecks,
   createEnvironmentChecks,
   groupEligibilityChecks,
+  groupEnvironmentChecks,
+  interactionError,
   runEnvChecks,
   runStartPreflightValidation,
   type CheckItem,
@@ -290,21 +292,84 @@ describe("grouping checks for display", () => {
     status,
     detail,
   });
-  it("shows an independent row for each requested check", () => {
+  it("keeps the three device checks separate in the exam record and requires all three to pass", () => {
     const checks = createEnvironmentChecks(t as never, filter);
-    expect(checks.map(item => item.id)).toEqual(["graphics", "singleMonitor", "shareScreen", "fullscreen", "interaction"]);
-    expect(checks.map(item => item.label)).toEqual([
-      "precheck.environment.checks.graphics",
-      "precheck.environment.checks.monitor",
-      "precheck.environment.checks.sharing",
-      "precheck.environment.checks.fullscreen",
-      "precheck.environment.checks.interaction",
-    ]);
+    expect(checks.map(item => item.id)).toEqual(["graphics", "singleMonitor", "interaction", "shareScreen", "fullscreen"]);
+    const passed = checks.map(item => row(item.id, "pass"));
+    const grouped = groupEnvironmentChecks(passed, t as never);
+    expect(grouped.map(item => item.id)).toEqual(["device", "shareScreen", "fullscreen"]);
+    expect(grouped[0].status).toBe("pass");
+    for (const id of ["graphics", "singleMonitor", "interaction"]) {
+      for (const status of ["pending", "running", "blocked", "fail"] as const) {
+        const items = passed.map(item => item.id === id ? row(id, status, "retry") : item);
+        const [device] = groupEnvironmentChecks(items, t as never);
+        expect(device.status).toBe(status);
+        if (status === "fail" || status === "blocked") expect(device.detail).toBe("retry");
+      }
+    }
+    expect(passed).toHaveLength(5);
   });
 
-  it("keeps sharing when monitor count is not required", () => {
+  it("shows the monitor permission hint until the count is available and prioritizes its failure", () => {
+    const items = [row("graphics", "pass"), row("singleMonitor", "pending"), row("interaction", "pending")];
+    expect(groupEnvironmentChecks(items, t as never)[0]).toMatchObject({
+      status: "pending", detail: "precheck.environment.requirements.screen",
+    });
+    items[1] = row("singleMonitor", "fail", "second display");
+    items[2] = row("interaction", "blocked", "blocked");
+    expect(groupEnvironmentChecks(items, t as never)[0]).toMatchObject({ status: "fail", detail: "second display" });
+  });
+
+  it.each([
+    { screens: [{}, {}], reason: "multiMonitor" },
+    { screens: [], reason: "noScreenDetails" },
+  ])("revokes the device pass when sharing detects $reason", async ({ screens, reason }) => {
+    vi.useFakeTimers();
+    vi.stubGlobal("getScreenDetails", async () => ({ screens }));
+    try {
+      let checks = createEnvironmentChecks(t as never, filter).map(item => row(item.id, "pass"));
+      const pending = runEnvChecks({
+        ...filter,
+        t: ((key: string) => key) as never,
+        checkId: "shareScreen",
+        envTestRunning: false,
+        requireWebcam: false,
+        requestMonitorScreenShare: async () => ({ granted: true, displaySurface: "monitor", detail: "" }),
+        requestWebcamCapture: vi.fn(),
+        lastInteractionAt: Date.now(),
+        setStartGuardError: () => {},
+        setEnvChecks: update => { checks = typeof update === "function" ? update(checks) : update; },
+        setEnvTestRunning: () => {},
+      });
+      await vi.runAllTimersAsync();
+      await pending;
+      expect(groupEnvironmentChecks(checks, t as never)).toMatchObject([
+        { id: "device", status: "fail", detail: `precheck.environment.errors.${reason}` },
+        { id: "shareScreen", status: "blocked" },
+        { id: "fullscreen", status: "blocked" },
+      ]);
+    } finally {
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    }
+  });
+
+  it("skips only checks the monitoring plan does not require", () => {
     const checks = createEnvironmentChecks(t as never, { ...filter, requireSingleMonitor: false, enableWebcam: true });
-    expect(checks.map(item => item.id)).toEqual(["graphics", "shareScreen", "webcam", "fullscreen", "interaction"]);
+    const rows = groupEnvironmentChecks(checks.map(item => row(item.id, "pass")), t as never);
+    expect(rows.map(item => item.id)).toEqual(["device", "shareScreen", "webcam", "fullscreen"]);
+    expect(rows[0].status).toBe("pass");
+  });
+
+  it("does not infer user interaction from page load or stale input", () => {
+    const focus = vi.spyOn(document, "hasFocus").mockReturnValue(true);
+    try {
+      expect(interactionError(t as never, 0)).toBe("precheck.environment.errors.interactionFailed");
+      expect(interactionError(t as never, Date.now() - 31000)).toBe("precheck.environment.errors.interactionFailed");
+      expect(interactionError(t as never, Date.now())).toBeUndefined();
+    } finally {
+      focus.mockRestore();
+    }
   });
 
   it("merges participation and submission into one eligibility row", () => {

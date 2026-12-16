@@ -1,5 +1,6 @@
+import { Add, Close, Draggable } from "@popcornt/ui";
 import { useEffect, useRef, useState, type ComponentType, type ReactNode, type Ref } from "react";
-import { Add, Close, Draggable, WarningAlt } from "@carbon/icons-react";
+import { WarningAlt } from "@carbon/icons-react";
 import { Reorder, useDragControls } from "motion/react";
 import { useTranslation } from "react-i18next";
 import { AppShellSecondary, StatusIndicator, useAppShellDrawer, useAppShellSecondaryDocked, type StatusTone } from "@/shared/ui/kit";

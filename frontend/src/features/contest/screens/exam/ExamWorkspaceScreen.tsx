@@ -201,7 +201,7 @@ function Workspace({ contest, classroomId, section }: { contest: ContestDetail; 
   const composing = step === "compose";
   const settingsView = step === "publish" && params.get("view") === "settings";
   const subView = seating ? "seating" : composing ? "compose" : settingsView ? "settings" : gradeWorkbench ? "work" : proctorLive ? "live" : proctorEvents ? "events"
-    : submissions ? "submissions" : resultsTable ? "table" : "overview";
+    : proctorView === "standings" ? "standings" : submissions ? "submissions" : resultsTable ? "table" : "overview";
 
   return <ExamWorkspaceSlots.Provider value={{ actionHost, registerBeforeLeave, requestStep, now, openStudent: showStudent }}>
     <TeacherWorkspaceFrame>
@@ -236,6 +236,7 @@ function Workspace({ contest, classroomId, section }: { contest: ContestDetail; 
             <ExamStepHeader contest={contest} step={current}
               actions={<div ref={setActionHost} className={styles.actions} />}
               title={seating ? t("seating.title") : settingsView ? t("examWorkspace.sidebar.settings", "考試設定") : proctorLive ? t("examWorkspace.sidebar.liveProctor") : proctorEvents ? t("examWorkspace.sidebar.events")
+                : proctorView === "standings" ? t("workspace.standings.title")
                 : submissions ? t("examWorkspace.sidebar.submissions") : resultsTable ? t("examWorkspace.sidebar.resultsTable") : undefined} />
           )}
           {rosterUnavailable && <div role="alert" className={styles.rosterError}>

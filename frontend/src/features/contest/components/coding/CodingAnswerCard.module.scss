@@ -9,8 +9,6 @@ $mono: "IBM Plex Mono", ui-monospace, monospace;
   overflow-wrap: anywhere;
 }
 
-.points { margin-inline-start: auto; }
-
 /* The title, with the original / translation switch at its end. */
 .titleRow {
   display: flex;
@@ -22,9 +20,21 @@ $mono: "IBM Plex Mono", ui-monospace, monospace;
 
 .original { flex: none; margin-top: 2px; }
 
-.preview {
-  color: var(--qj-brand);
+.summary,
+.resources {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--qj-space-1) var(--qj-space-4);
 }
+
+.summary > :first-child {
+  color: var(--qj-text);
+  font-size: var(--qj-bar-title-size);
+  font-weight: var(--qj-bar-title-weight);
+}
+
+.resources { margin-inline-start: auto; }
 
 .label {
   margin-inline-end: 12px;
@@ -32,8 +42,19 @@ $mono: "IBM Plex Mono", ui-monospace, monospace;
   font-weight: 400;
 }
 
-.run:enabled svg { color: var(--qj-success); }
-.stop:enabled svg { color: var(--qj-danger); }
+.limits[data-inset],
+.editorBar[data-inset] {
+  // Draw the rule inside the bar so its text shares the sidebar’s centre line.
+  min-height: calc(var(--qj-bar) + 1px);
+  border-bottom: 0;
+  box-shadow: inset 0 -1px var(--qj-border);
+}
+
+.editorBar .language {
+  flex: none;
+  line-height: 20px;
+}
+.editorBar .editorTitle { min-width: 0; }
 
 .split {
   flex: 1;
@@ -55,11 +76,29 @@ $mono: "IBM Plex Mono", ui-monospace, monospace;
   }
 }
 
+// Each problem has its own session. Keep the toolbar and editor stationary.
+@media (prefers-reduced-motion: no-preference) {
+  .statement {
+    animation: statementEnter 240ms cubic-bezier(0.22, 0.75, 0.25, 1);
+  }
+}
+
+@keyframes statementEnter {
+  from {
+    opacity: 0.45;
+    transform: translateY(var(--qj-space-2));
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 .limits[data-inset] {
   flex-wrap: wrap;
   align-items: center;
   padding-inline: var(--qj-panel-inset);
-  gap: 4px 16px;
+  gap: var(--qj-space-1) var(--qj-space-4);
   line-height: 20px;
   color: var(--qj-text-secondary);
   font-size: 13px;
@@ -72,24 +111,29 @@ $mono: "IBM Plex Mono", ui-monospace, monospace;
 .sectionLabel {
   margin: 0 0 6px;
   color: var(--qj-text-secondary);
-  font-size: 12px;
-  font-weight: 400;
-  line-height: 18px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
 }
 
 /* Authors write headings inside the statement too; keep them at body weight so the labels stay the hierarchy. */
-.markdown {
-  font-size: 14px;
-  line-height: 1.75;
+.statement .markdown {
+  font-size: 15px;
+  line-height: 1.7;
 
   h1,
   h2,
   h3,
   h4 {
     margin: 20px 0 6px;
-    font-size: 14px;
+    font-size: inherit;
     font-weight: 500;
     line-height: 1.6;
+  }
+
+  p, li, ul, ol {
+    font-size: inherit;
+    line-height: inherit;
   }
 
   p {
@@ -114,9 +158,12 @@ $mono: "IBM Plex Mono", ui-monospace, monospace;
   flex-direction: column;
   min-width: 0;
   min-height: 0;
+  // Contain the entry offset here. The article still owns scrolling for long statements.
+  overflow: clip;
 }
 
 .right {
+  overflow: clip;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -127,6 +174,12 @@ $mono: "IBM Plex Mono", ui-monospace, monospace;
 .work {
   flex: 1;
   min-height: 0;
+}
+
+/* Keep the saved split for the next expanded view. */
+.work[data-orientation="vertical"]:has([data-output-folded]) {
+  --qj-split-handle: none;
+  grid-template-rows: minmax(0, 1fr) auto;
 }
 
 .editorPane {
@@ -143,7 +196,7 @@ $mono: "IBM Plex Mono", ui-monospace, monospace;
 }
 
 /* Narrow: the statement stacks over the editor and the separators go; each part keeps its natural height. */
-@container exam-card (max-width: 760px) {
+@mixin stacked {
   .split {
     --stacked: 1;
     display: block;
@@ -165,6 +218,11 @@ $mono: "IBM Plex Mono", ui-monospace, monospace;
   .editor {
     min-height: 40vh;
   }
+}
+
+@container exam-card (width < 600px) { @include stacked; }
+@media (max-width: 1023px) {
+  @container exam-card (min-width: 600px) and (max-width: 760px) { @include stacked; }
 }
 
 @media (max-width: 672px) {

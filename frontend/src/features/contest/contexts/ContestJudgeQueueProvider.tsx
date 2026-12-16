@@ -7,6 +7,7 @@ import { JudgeQueueProvider } from "@/features/problems/contexts/JudgeQueueProvi
 import type { JudgedEvent } from "@/features/problems/contexts/judgeQueueStore";
 import { useToast } from "@/shared/contexts/ToastContext";
 import { useContestRuntimeNavigator } from "./useContestRuntimeNavigator";
+import { useExamRehearsal } from "./ExamRehearsal";
 import { useOptionalContest } from "./useOptionalContest";
 
 /** Exam-wide judge queue: what happens when a submission gets its verdict. */
@@ -21,7 +22,8 @@ export function ContestJudgeQueueProvider({ children }: { children: ReactNode })
   const { classroomId, contestId } = useParams<{ classroomId?: string; contestId?: string }>();
   const { showToast } = useToast();
   const contest = contestValue?.contest;
-  const refreshStandings = contestValue?.refreshStandings;
+  const rehearsal = useExamRehearsal();
+  const refreshStandings = rehearsal ? undefined : contestValue?.refreshStandings;
 
   const handleJudged = useCallback(({ run, onScreen, show }: JudgedEvent) => {
     const verdict = run.result?.type === "submit" ? run.result.status : "";
@@ -36,7 +38,7 @@ export function ContestJudgeQueueProvider({ children }: { children: ReactNode })
       // Match the exam's question, not the problem: another exam may use the same problem.
       const index = current?.items.findIndex((item) => item.kind === "coding" && item.data.id === summary?.id) ?? -1;
       if (current && index >= 0) current.onSelect(index);
-      else {
+      else if (!rehearsal) {
         const classroom = classroomId || contest?.boundClassroomId;
         if (classroom && contest && summary) navigate(getClassroomContestSolvePath(classroom, contest.id, summary.id));
       }
@@ -47,7 +49,7 @@ export function ContestJudgeQueueProvider({ children }: { children: ReactNode })
       timeout: 8000,
       action: answering ? { label: "查看", onClick: openProblem } : undefined,
     });
-  }, [classroomId, contest, navigate, refreshStandings, showToast]);
+  }, [classroomId, contest, navigate, refreshStandings, rehearsal, showToast]);
 
   return (
     // A new exam starts an empty queue; the layout survives moving between exams.

@@ -20,6 +20,7 @@ export interface CaseResultDisplay {
 }
 
 export interface HeaderInfo {
+    verdict?: string;
     title: string;
     type: "green" | "red" | "blue" | "gray";
     subtitle: string;
@@ -161,6 +162,7 @@ export const getHeaderInfo = (
   if (result?.type === "submit") {
     const verdict = result.status || "SE";
     return {
+      verdict,
       title: translateVerdict(t, verdict),
       type: verdict === "AC" ? "green" : "red",
       subtitle: `${passed(result.passed, result.total)} · ${t("solver.score", `得分 ${result.score || 0}`, { score: result.score || 0 })}`,
@@ -170,6 +172,7 @@ export const getHeaderInfo = (
   if (result?.type === "run") {
     const verdict = runVerdict(result.cases || [], result.failed);
     return {
+      verdict,
       title: translateVerdict(t, verdict),
       type: verdict === "AC" ? "green" : "red",
       subtitle: passed(result.passed, result.total),

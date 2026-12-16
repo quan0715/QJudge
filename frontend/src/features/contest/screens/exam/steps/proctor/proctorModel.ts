@@ -7,7 +7,7 @@ import {
 } from "@/features/contest/domain/participantRoster";
 
 export type ProctorPhase = "upcoming" | "running" | "ended";
-export type ProctorViewMode = "roster" | "events" | "submissions";
+export type ProctorViewMode = "roster" | "events" | "submissions" | "standings";
 export type ProctorRosterFilter =
   | "all"
   | "in_progress"
@@ -39,7 +39,7 @@ export function resolveProctorView(params: URLSearchParams, contestType?: Contes
   const view = params.get("view");
   if (view === "events") return "events";
   // A coding exam's submissions come in while it runs, so proctoring shows them too.
-  if (view === "submissions" && contestType === "coding") return "submissions";
+  if (contestType === "coding" && (view === "submissions" || view === "standings")) return view;
   return "roster";
 }
 

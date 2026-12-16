@@ -344,6 +344,8 @@ export interface ScoreboardProblemCell {
 }
 
 export interface ScoreboardRow {
+  anonymousName?: string;
+  avatarSeed?: number;
   userId: string;
   displayName: string;
   solvedCount: number;

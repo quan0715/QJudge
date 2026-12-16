@@ -21,11 +21,15 @@ import { ExamRehearsal } from "../../contexts/ExamRehearsal";
 import { rehearsalContest } from "../../domain/rehearsal";
 
 const mocks = vi.hoisted(() => ({
-  submitExam:vi.fn(),endExam:vi.fn(),submitExamAnswer:vi.fn(),
+  handInTrial:vi.fn(),submitExam:vi.fn(),endExam:vi.fn(),submitExamAnswer:vi.fn(),
   contest: null as ContestDetail | null,
   getMyExamAnswers: vi.fn(),
   getExamPaper: vi.fn(),
   getContestProblem: vi.fn(),
+}));
+
+vi.mock("@/infrastructure/api/repositories/submission.repository", () => ({
+  handInRehearsal: mocks.handInTrial,
 }));
 
 vi.mock("@/infrastructure/api/repositories", () => ({
@@ -58,14 +62,11 @@ vi.mock("../../components/exam/PaperExamCore", () => ({
 
 vi.mock("../../components/coding/CodingAnswerCard", () => ({
   CodingAnswerCard: ({
-    testOnly,
     renderSubmissions,
   }: {
-    testOnly?: boolean;
     renderSubmissions: () => React.ReactNode;
   }) => (
     <div data-testid="coding-editor-preview">
-      {testOnly ? "test-only" : "submission-enabled"}
       {renderSubmissions()}
     </div>
   ),
@@ -142,15 +143,14 @@ describe("teacher rehearsal uses the student solver", () => {
     vi.clearAllMocks();
   });
 
-  it("preview coding hides submit", async () => {
+  it("uses the same submission history in a coding rehearsal", async () => {
     mocks.contest = rehearsalContest(buildContest("coding"), Date.now(), null);
     mocks.getExamPaper.mockResolvedValue({ questions: [], groups: [], sections: [], blocks: [] });
     mocks.getContestProblem.mockResolvedValue(codingProblem);
 
     renderScreen();
 
-    expect(await screen.findByTestId("coding-editor-preview")).toHaveTextContent("test-only");
-    expect(screen.queryByTestId("contest-problem-submissions")).toBeNull();
+    expect(await screen.findByTestId("contest-problem-submissions")).toBeVisible();
   });
 
   it("uses the standard empty paper message", async () => {
@@ -177,7 +177,7 @@ describe("teacher rehearsal uses the student solver", () => {
     expect(screen.getByTestId("exam-question-card-a")).toBeInTheDocument();
   });
 
-  it("preview hand-in never calls exam write APIs", async () => {
+  it("preview hand-in saves a trial receipt without writing student answers", async () => {
     mocks.contest = rehearsalContest({ ...buildContest("paper_exam"), problems: [] }, Date.now(), null);
     const questions = [
       {
@@ -202,14 +202,17 @@ describe("teacher rehearsal uses the student solver", () => {
     });
 
     await waitFor(() => expect(screen.getByTestId("where")).toBeVisible(), { timeout: 5000 });
+    expect(mocks.handInTrial).toHaveBeenCalledWith("contest-1", expect.any(String), {});
     for (const write of [mocks.getMyExamAnswers,mocks.submitExam,mocks.endExam,mocks.submitExamAnswer]) expect(write).not.toHaveBeenCalled();
     expect(screen.getByTestId("where")).toHaveTextContent(
       "/classrooms/classroom-1/contest/contest-1/exam-preview/submitted",
     );
   });
-  it("preview paper header shows the preview marker", async () => {
+  it("uses the student paper header without a preview marker", async () => {
     mocks.contest = rehearsalContest({...buildContest("paper_exam"),problems:[]}, Date.now(), null);
     mocks.getExamPaper.mockResolvedValue({questions:[{id:"q",order:0,prompt:"Question",questionType:"true_false",options:[],score:1}],sections:[]});
-    renderScreen(); expect(await screen.findByText("預覽")).toBeVisible();
+    renderScreen();
+    expect(await screen.findByTestId("exam-question-card-q")).toBeVisible();
+    expect(screen.queryByText("預覽")).toBeNull();
   });
 });

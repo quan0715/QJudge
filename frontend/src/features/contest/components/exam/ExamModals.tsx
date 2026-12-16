@@ -41,7 +41,6 @@ export const ExamModals: React.FC<ExamModalsProps> = ({
   const showWebcamRecovery = activeSource === "webcam";
   const showSensorWarning =
     activeSource === "fullscreen" ||
-    activeSource === "mouse_leave" ||
     activeSource === "multiple_displays";
 
   return (
@@ -51,12 +50,10 @@ export const ExamModals: React.FC<ExamModalsProps> = ({
           testId="exam-recovery-modal"
           title={recoverySource === "multiple_displays"
             ? t("exam.multiDisplayRecoveryTitle", "偵測到多螢幕")
-            : recoverySource === "mouse_leave" ? t("exam.mouseLeaveRecoveryTitle") : t("exam.fullscreenRecoveryTitle")}
+            : t("exam.fullscreenRecoveryTitle")}
           description={recoverySource === "multiple_displays"
             ? t("exam.multiDisplaySensorWarning", "偵測到多螢幕，請回到單一顯示器。")
-            : recoverySource === "mouse_leave"
-              ? t("exam.mouseLeaveSensorWarning", "偵測到游標離開考試視窗，請回到考試頁面。")
-              : t("exam.fullscreenSensorWarning", "請回到全螢幕模式繼續作答。")}
+            : t("exam.fullscreenSensorWarning", "請回到全螢幕模式繼續作答。")}
           hint={t("exam.stayInExamPage")}
           buttonId="exam-recovery-confirm-btn"
           action={recoverySource === "fullscreen" ? t("exam.returnToFullscreen") : t("exam.iUnderstand")}

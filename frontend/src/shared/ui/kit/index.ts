@@ -5,7 +5,7 @@ export { StatusIndicator, type StatusIcon, type StatusSpec, type StatusTone } fr
 export { Numeral } from "./Numeral";
 export { FlushToolbar, ToolbarBrand, ToolbarDivider, ToolbarSearch, ToolbarSegment, ToolbarSpacer } from "./FlushToolbar";
 export { Switcher } from "./Switcher";
-export { ConfirmDialog } from "./ConfirmDialog";
+export { ConfirmDialog, type ConfirmDialogProps } from "./ConfirmDialog";
 export {
   Dialog,
   DialogAction,
@@ -40,11 +40,11 @@ export { Switch } from "./Switch";
 export { ChoiceListIcon, CodeBracketsIcon } from "./FormatIcons";
 export { SkeletonBlock, SkeletonLine, SkeletonParagraph } from "./Skeleton";
 export { AppShellRailButton, AppShellRailGroup } from "./AppShellRail";
-export { Choice } from "./Choice";
+export { Choice, type ChoiceProps } from "./Choice";
 export { DateTimePicker, type DateTimePickerProps } from "./dateTime/DateTimePicker";
 export { DateTimeRangePicker, type DateTimeRangePickerProps } from "./dateTime/DateTimeRangePicker";
 export { Notice, type NoticeProps } from "./Notice";
 export { Spinner, type SpinnerProps } from "./Spinner";
 export { RadioGroup, type RadioGroupProps } from "./RadioGroup";
 export { FormSection } from "./FormSection";
-export { ActionRow } from "@popcornt/ui";
+export { ActionRow, Dropdown, EmptyState } from "@popcornt/ui";

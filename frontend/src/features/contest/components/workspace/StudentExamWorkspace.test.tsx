@@ -3,12 +3,16 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { MemoryRouter, Routes, Route, Outlet, useLocation } from "react-router-dom";
 import { StudentExamWorkspace } from "./StudentExamWorkspace";
 import { useExamHandIn } from "./ExamHandIn";
+vi.mock("./overview/useExamDetails", () => ({
+  useExamDetails: () => ({ courseName: "計算機概論", announcements: [] }),
+}));
+
 const state = vi.hoisted(() => ({ timing: {} as Record<string, unknown>, examStatus: "in_progress", narrow:false, wide:false, end:vi.fn(async () => true) }));
 vi.mock("../../contexts/ContestContext", () => ({ useContest: () => ({ contest:{ ...state.timing, id:"c", name:"程式設計練習", examStatus:state.examStatus, contestType:"coding", hasJoined:true } }) }));
 vi.mock("./StudentExamSidebar", () => ({
-  StudentExamSidebar: ({ tools, canLeave }: { tools?: React.ReactNode; canLeave: boolean }) => <nav aria-label="sidebar"><button onClick={useExamHandIn().open}>Hand in</button>{canLeave && <span>way back</span>}{tools}</nav>,
+  StudentExamSidebar: ({ tools, canLeave }: { tools?: React.ReactNode; canLeave: boolean }) => <nav aria-label="sidebar">{canLeave && <span>way back</span>}{tools}</nav>,
   StudentExamTool: ({ label, onClick }: { label: string; onClick: () => void }) => <button onClick={onClick}>{label}</button>,
-  ExamClock: ({ variant }: { variant?: string }) => <time>clock {variant}</time>, StudentExamAction: () => null,
+  ExamClock: ({ variant }: { variant?: string }) => <time>clock {variant}</time>, StudentExamAction: () => <button onClick={useExamHandIn().open}>Hand in</button>,
 }));
 vi.mock("./ExamStandingsPanel", () => ({ ExamStandingsPanel: () => null }));
 vi.mock("./ExamSettingsPanel", () => ({ ExamSettingsPanel: () => <p>settings body</p> }));
@@ -89,11 +93,6 @@ it("the solve route keeps the sidebar and the rail", () => {
   expect(screen.getByRole("navigation", {name:"sidebar"})).toBeInTheDocument();
   expect(screen.getByRole("button", {name:"說明"})).toBeVisible();
 });
-it("puts the countdown at the top of the rail as a small widget", () => {
-  setup();
-  const rail = document.querySelector('[data-exam-tour="rail"]') as HTMLElement;
-  expect(rail.firstElementChild).toHaveTextContent("clock widget");
-});
 it("gives the attempt no way back to the classroom, proctored or not", () => {
   setup();
   expect(screen.queryByText("way back")).toBeNull();
@@ -103,6 +102,7 @@ it("keeps the language, theme and help tools in the right rail under the panel b
   const rail = document.querySelector('[data-exam-tour="rail"]') as HTMLElement;
   const tools = screen.getByRole("group", { name: "rail tools" });
   expect(rail).toContainElement(tools);
+  expect(rail.firstElementChild).toBe(screen.getByRole("button", { name: "Hand in" }));
   expect(rail.lastElementChild).toBe(tools);
 });
 it("lets the student resize an opened rail panel", () => {
@@ -178,4 +178,14 @@ it("never asks about a tour on the overview or while paused", () => {
   overview.unmount();
   setup();
   expect(screen.queryByText("precheck.tour.ask")).toBeNull();
+});
+
+it("makes room for the editor when switching between settings and questions", () => {
+  setup();
+  fireEvent.click(screen.getByRole("button", { name: "展開側欄" }));
+  fireEvent.click(screen.getByRole("button", { name: "考試設定" }));
+  expect(screen.getByRole("complementary", { name: "考試設定" })).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "展開側欄" }));
+  expect(screen.getByRole("button", { name: "收合側欄" })).toHaveAttribute("aria-expanded", "true");
+  expect(screen.queryByRole("complementary", { name: "考試設定" })).toBeNull();
 });

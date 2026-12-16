@@ -10,7 +10,13 @@ export function ExamStandingsPanel({ contestId }: { contestId: string }) {
   const { user } = useAuth();
   const { t } = useTranslation("contest");
   const { showToast } = useToast();
-  const query = useQuery({queryKey:["examWorkspaceStandings", contestId], queryFn:() => getContestStandings(contestId)});
+  const query = useQuery({
+    queryKey: ["examWorkspaceStandings", contestId, user?.id],
+    queryFn: () => getContestStandings(contestId, "student"),
+    refetchInterval: ({ state }) => state.data?.rows.some(row =>
+      Object.values(row.problems).some(cell => cell.pending)
+    ) ? 5000 : false,
+  });
   useEffect(() => {
     if (query.isError) showToast({kind:"error", title:t("workspace.standings.failed")});
   }, [query.isError, showToast, t]);

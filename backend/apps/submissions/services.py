@@ -39,6 +39,7 @@ class SubmissionService:
         user: User,
         data: Dict[str, Any],
         contest_id: Optional[int] = None,
+        rehearsal: bool = False,
     ) -> Submission:
         """
         Single entry-point used by the view layer.
@@ -48,13 +49,14 @@ class SubmissionService:
             user=user,
             data=data,
             contest_id=contest_id,
+            rehearsal=rehearsal,
         )
 
         if result.should_judge:
             cls._dispatch_judging(result)
 
-        if result.should_judge:
-            cls._log_contest_activity(result, user)
+            if not rehearsal:
+                cls._log_contest_activity(result, user)
 
         return result.submission
 
@@ -68,6 +70,7 @@ class SubmissionService:
         user: User,
         data: Dict[str, Any],
         contest_id: Optional[int] = None,
+        rehearsal: bool = False,
     ) -> SubmissionCreateResult:
         contest = data.get("contest")
         if contest is None and contest_id:
@@ -87,20 +90,21 @@ class SubmissionService:
             required_keywords=required_keywords,
         )
 
-        create_payload = dict(data)
+        create_payload = dict(data, is_rehearsal=rehearsal)
 
         with transaction.atomic():
             from apps.contests.services.exam_schedule import share_exam_lock
             from apps.contests.models import ContestParticipant
             contest = share_exam_lock(contest.pk)
-            list(ContestParticipant.objects.select_for_update().filter(contest=contest, user=user))
+            if not rehearsal:
+                list(ContestParticipant.objects.select_for_update().filter(contest=contest, user=user))
             create_payload["contest"] = contest
             create_payload["contest_question_binding"] = SubmissionAccessPolicy.enforce_problem_access(
-                user, problem, contest,
+                user, problem, contest, rehearsal=rehearsal,
             )
 
             if violation_message:
-                submission = Submission.objects.create(
+                submission = Submission.all_records.create(
                     user=user,
                     status="KR",
                     score=0,
@@ -109,7 +113,7 @@ class SubmissionService:
                 )
                 return SubmissionCreateResult(submission=submission, should_judge=False)
 
-            submission = Submission.objects.create(user=user, **create_payload)
+            submission = Submission.all_records.create(user=user, **create_payload)
 
         return SubmissionCreateResult(submission=submission, should_judge=True)
 

@@ -19,6 +19,7 @@ import type {
   ScoreboardData,
 } from "@/core/entities/contest.entity";
 import { useExamRuntimeState, mergeExamRuntimeState } from "../hooks/useExamRuntimeState";
+import { useExamRehearsal } from "./ExamRehearsal";
 import { IntegrityUploadProvider } from "./IntegrityUploadProvider";
 import ContestContext, { type ContestContextType } from "./ContestValueContext";
 
@@ -53,6 +54,7 @@ export const ContestProvider: React.FC<ContestProviderProps> = ({
   enableRuntimePolling = true,
   enableLiveMonitoring = true,
 }) => {
+  const rehearsal = !!useExamRehearsal();
   const params = useParams<{ contestId?: string }>();
   const contestId = propContestId || params.contestId;
 
@@ -85,7 +87,7 @@ export const ContestProvider: React.FC<ContestProviderProps> = ({
 
     try {
       setError(null);
-      const data = await getContest(contestId);
+      const data = await getContest(contestId, rehearsal);
       setContest(data || null);
     } catch (err) {
       const message =
@@ -93,7 +95,7 @@ export const ContestProvider: React.FC<ContestProviderProps> = ({
       setError(message);
       setContest(null);
     }
-  }, [contestId]);
+  }, [contestId, rehearsal]);
 
   const refreshStandings = useCallback(async () => {
     if (!contestId) return;

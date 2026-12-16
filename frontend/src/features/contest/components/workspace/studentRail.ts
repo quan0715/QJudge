@@ -2,7 +2,7 @@ import type { ContestDetail } from "@/core/entities/contest.entity";
 import { isContestParticipant } from "../../domain/contestRuntimePolicy";
 import { resolveStudentContestPhase, type StudentContestPhase } from "../studentDashboard/studentDashboardState";
 
-export type StudentRailId = "standings" | "announcements" | "questions" | "info" | "settings";
+export type StudentRailId = "submissions" | "standings" | "announcements" | "questions" | "info" | "settings";
 
 /** A coding exam's scoreboard: open during the exam if the teacher allows it, afterwards with full access. */
 export function canSeeStandings(
