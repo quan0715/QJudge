@@ -190,7 +190,7 @@ export async function submitPaperExamFromAnswering(studentPage: Page, contestId:
     timeout: 25000,
   });
   await expect(studentPage.getByRole("heading", { name: "交卷成功", exact: true })).toBeVisible();
-  const feedback = studentPage.getByRole("group", { name: "這次的作答體驗如何？" });
+  const feedback = studentPage.getByRole("radiogroup", { name: "這次的作答體驗如何？" });
   await expect(feedback).toBeVisible();
   await expect(feedback.getByRole("radio")).toHaveCount(5);
 }
