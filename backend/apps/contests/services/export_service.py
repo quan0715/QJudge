@@ -17,6 +17,7 @@ from ..exporters import (
     PaperExamSheetRenderer,
     sanitize_filename,
 )
+from .question_translations import LANGUAGES
 from .exam_scoring import ExamScoringService
 from .paper_question_labels import build_paper_question_labels
 from .participation import _classroom_staff_ids, attempted_participants, get_contest_classroom
@@ -40,7 +41,9 @@ def parse_scale(value: str | None) -> float:
     return max(0.5, min(2.0, scale))
 
 
-def build_contest_download_response(contest, file_format: str, language: str, scale: float, layout: str):
+def build_contest_download_response(
+    contest, file_format: str, language: str, scale: float, layout: str, *, question_language=None,
+):
     """Generate downloadable contest file response."""
     normalized = (file_format or "markdown").lower()
     if normalized not in {"markdown", "pdf"}:
@@ -59,9 +62,15 @@ def build_contest_download_response(contest, file_format: str, language: str, sc
     normalized_layout = (layout or "normal").lower()
     if normalized_layout not in {"normal", "compact"}:
         normalized_layout = "normal"
-    exporter = PDFRenderer(contest, language, scale=scale, layout=normalized_layout)
+    if question_language and question_language not in LANGUAGES:
+        raise ExportValidationError("Unsupported question language")
+    exporter = PDFRenderer(
+        contest, question_language or language, scale=scale, layout=normalized_layout,
+        question_language=question_language,
+    )
     pdf_file = exporter.export()
     response = HttpResponse(pdf_file.read(), content_type="application/pdf")
+    response["Cache-Control"] = "private, no-store"
     response["Content-Disposition"] = (
         f'attachment; filename="contest_{contest.id}_{safe_name}.pdf"'
     )

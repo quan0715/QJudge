@@ -1,54 +1,21 @@
-<div class="problem-section">
-  <h2 class="problem-header">Problem {{ problem.label }}: {{ problem.title }}</h2>
-  <div class="problem-body">
-    <div class="metadata">
-      <span class="metadata-item"><strong>{{ labels.time_limit }}:</strong> {{ problem.time_limit }}ms</span>
-      <span class="metadata-item"><strong>{{ labels.memory_limit }}:</strong> {{ problem.memory_limit }}MB</span>
-      <span class="metadata-item"><strong>{{ labels.difficulty }}:</strong> {{ problem.difficulty_display }}</span>
-    </div>
-
-    {% if problem.description_html %}
-    <h3>{{ labels.description }}</h3>
-    {{ problem.description_html|safe }}
-    {% endif %}
-
-    {% if problem.input_html %}
-    <h3>{{ labels.input_description }}</h3>
-    {{ problem.input_html|safe }}
-    {% endif %}
-
-    {% if problem.output_html %}
-    <h3>{{ labels.output_description }}</h3>
-    {{ problem.output_html|safe }}
-    {% endif %}
-
-    {% if sample_cases %}
-    <h3>{{ labels.sample_cases }}</h3>
-    {% for case in sample_cases %}
-    <div class="sample-case">
-      <div class="sample-case-header">{{ labels.example }} {{ forloop.counter }}</div>
-      <div class="sample-case-content">
-        <div class="sample-case-column">
-          <div class="sample-case-label">{{ labels.input }}</div>
-          <pre>{{ case.input|default:labels.empty }}</pre>
-        </div>
-        <div class="sample-case-column">
-          <div class="sample-case-label">{{ labels.output }}</div>
-          <pre>{{ case.output|default:labels.empty }}</pre>
-        </div>
-      </div>
+<article id="q{{ number }}">
+  <h2><span>{{ problem.label }}.　{{ problem.title }}</span><small>{{ row.score }} {{ labels.unit }}</small></h2>
+  <div class="limits" data-continuation="{{ problem.label }} {{ labels.continued }}">{{ labels.time_limit }} {{ row.seconds }} {{ labels.seconds }}　　　{{ labels.memory_limit }} {{ problem.memory_limit }} MB{% if row.language %}　　　{{ row.language }}{% endif %}</div>
+  {{ row.description|safe }}
+  <div class="spec">
+    {% if row.input %}<h3>{{ labels.input_description }}</h3>{{ row.input|safe }}{% endif %}
+    {% if row.output %}<h3>{{ labels.output_description }}</h3>{{ row.output|safe }}{% endif %}
+  </div>
+  <div class="examples">
+    {% for case in problem.sample_cases %}
+    <div class="sample">
+      <div>{{ labels.example }} {{ forloop.counter }}　{{ labels.input }}<pre>{{ case.input|default:labels.empty }}</pre></div>
+      <div>{{ labels.example }} {{ forloop.counter }}　{{ labels.output }}<pre>{{ case.output|default:labels.empty }}</pre></div>
     </div>
     {% endfor %}
-    {% endif %}
-
-    {% if problem.hint_html %}
-    <h3>{{ labels.hint }}</h3>
-    {{ problem.hint_html|safe }}
-    {% endif %}
-
-    {% if keyword_restrictions_html %}
-    {{ keyword_restrictions_html|safe }}
+    {% if row.hint %}<h3>{{ labels.hint }}</h3>{{ row.hint|safe }}{% endif %}
+    {% if problem.required_keywords or problem.forbidden_keywords %}
+      {% include "exports/partials/pdf/keyword_restrictions.html" %}
     {% endif %}
   </div>
-</div>
-{% if not is_last %}<div class="page-break"></div>{% endif %}
+</article>
