@@ -74,6 +74,10 @@ def test_runtime_state_is_readonly_and_self_scoped(contest, participant):
     assert response.status_code == 200
     assert response.data["schedule_revision"] == 1
     assert response.data["exam_status"] == "in_progress"
+    assert response.data["lock_reason"] == ""
+    ContestParticipant.objects.filter(pk=participant.pk).update(exam_status="locked", lock_reason="換電腦")
+    locked = client.get(f"/api/v1/contests/{contest.pk}/exam/runtime-state/")
+    assert locked.data["lock_reason"] == "換電腦"
     assert response.data["integrity_run"] is None
     assert "server_now" in response.data
     assert not ExamIntegrityRun.objects.exists()

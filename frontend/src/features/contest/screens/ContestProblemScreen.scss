@@ -6,3 +6,11 @@
   min-width: 0;
   &--loading, &--error { align-items: center; justify-content: center; gap: var(--qj-space-3); }
 }
+
+.contest-problem-page--error[role="alert"] {
+  padding: var(--qj-space-5);
+  text-align: center;
+  overflow-wrap: anywhere;
+  overflow-y: auto;
+  p { max-width: 36rem; margin: 0; }
+}

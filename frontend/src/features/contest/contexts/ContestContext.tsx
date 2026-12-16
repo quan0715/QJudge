@@ -97,14 +97,15 @@ export const ContestProvider: React.FC<ContestProviderProps> = ({
     }
   }, [contestId, rehearsal]);
 
+  const canViewStandings = contest?.permissions?.canViewFullScoreboard;
   const refreshStandings = useCallback(async () => {
-    if (!contestId) return;
+    if (!contestId || !canViewStandings) return;
     try {
       setScoreboardData(await getContestStandings(contestId));
     } catch (err) {
       console.error("Failed to fetch standings:", err);
     }
-  }, [contestId]);
+  }, [contestId, canViewStandings]);
 
   const refreshContest = useCallback(async () => {
     if (onRefresh) {

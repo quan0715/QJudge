@@ -15,7 +15,7 @@ vi.mock("react-i18next", async () => {
 
 const root = "/classrooms/c/contest/e/admin";
 const contest = {
-  id: "e", name: "期末考", seatingEnabled: false, contestType: "paper_exam", status: "published",
+  id: "e", name: "期末考", seatingEnabled: false, cheatDetectionEnabled: true, contestType: "paper_exam", status: "published",
   startTime: "2020-01-01", endTime: "2090-01-01", resultsPublished: false,
   currentUserRole: "owner", permissions: { canEditContest: false },
 };
@@ -442,6 +442,15 @@ it("opens the exam events as their own proctoring page, with a full sidebar", as
   expect(within(sidebar).getByRole("heading", { level: 2 })).toBeVisible();
   fireEvent.click(within(sidebar).getByRole("link", { name: /^監考(，|$)/ }));
   await waitFor(() => expect(screen.getByTestId("location").textContent).toBe(root + "/proctor"));
+});
+
+it("keeps the roster selected for an in-room exam opened with a saved live URL", async () => {
+  state.contest = { ...contest, cheatDetectionEnabled: false };
+  start(root + "/proctor?mode=live");
+  const sidebar = await screen.findByRole("navigation", { name: "考試入口" });
+  expect(within(sidebar).queryByRole("link", { name: "即時監考" })).toBeNull();
+  expect(within(sidebar).getByRole("link", { name: /^監考(，|$)/ })).toHaveAttribute("aria-current", "page");
+  expect(screen.queryByRole("heading", { name: "即時監考" })).toBeNull();
 });
 
 it("shows the proctoring overview and live view under proctoring and moves between them", async () => {

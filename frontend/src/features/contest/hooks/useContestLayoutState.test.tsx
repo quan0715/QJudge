@@ -58,7 +58,7 @@ it("loads standings only for the coding solver", async () => {
 
   const standings = { contestId: "b", contestName: "Coding", problems: [], rows: [] };
   vi.mocked(getContestStandings).mockResolvedValueOnce(standings);
-  vi.mocked(getContest).mockResolvedValueOnce({ ...contest, id: "b", contestType: "coding" });
+  vi.mocked(getContest).mockResolvedValueOnce({ ...contest, id: "b", contestType: "coding", permissions: { ...contest.permissions, canViewFullScoreboard: true } });
   route.contestId = "b";
   route.pathname = "/classrooms/c/contest/b/solve";
   rerender();
@@ -66,9 +66,18 @@ it("loads standings only for the coding solver", async () => {
   expect(getContestStandings).toHaveBeenCalledWith("b");
 });
 
+it("skips hidden standings in the classroom solver", async () => {
+  route.pathname += "/solve";
+  vi.mocked(getContest).mockResolvedValueOnce({ ...contest, contestType: "coding",
+    permissions: { ...contest.permissions, canViewFullScoreboard: false } });
+  const { result } = renderHook(useContestLayoutState);
+  await waitFor(() => expect(result.current.contest?.contestType).toBe("coding"));
+  expect(getContestStandings).not.toHaveBeenCalled();
+});
+
 it("does not fetch standings in the individual coding solver", async () => {
   route.pathname += "/solve";
-  vi.mocked(getContest).mockResolvedValueOnce({ ...contest, contestType: "coding", individualDurationMinutes: 45 });
+  vi.mocked(getContest).mockResolvedValueOnce({ ...contest, contestType: "coding", individualDurationMinutes: 45, permissions: { ...contest.permissions, canViewFullScoreboard: true } });
   const { result } = renderHook(useContestLayoutState);
   await waitFor(() => expect(result.current.contest?.individualDurationMinutes).toBe(45));
   expect(getContestStandings).not.toHaveBeenCalled();

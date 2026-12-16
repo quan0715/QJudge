@@ -3,11 +3,14 @@ Utility functions for contest exporters.
 Includes markdown helpers, filename sanitization, and code highlighting.
 """
 import re
+from xml.etree import ElementTree as ET
 from io import BytesIO
 from pathlib import Path
 
 import markdown
 from django.contrib.staticfiles import finders
+
+from .formulas import PrintMath, formula
 
 
 def inline_markdown(text: str) -> str:
@@ -18,7 +21,7 @@ def inline_markdown(text: str) -> str:
     if not text:
         return ""
     # Parse markdown
-    html = markdown.markdown(text, extensions=['extra'])
+    html = markdown.markdown(text, extensions=['extra', PrintMath()])
     # Remove paragraph tags for inline use
     html = re.sub(r'^<p>(.*)</p>$', r'\1', html.strip(), flags=re.DOTALL)
     return html
@@ -74,7 +77,7 @@ def render_markdown(text: str, *, soft_breaks: bool = True) -> str:
     # Preprocess to enable markdown inside HTML blocks
     text = preprocess_markdown_html(text)
     # Render with all necessary extensions
-    extensions = ['extra', 'tables', 'sane_lists', 'md_in_html', 'codehilite']
+    extensions = ['extra', 'tables', 'sane_lists', 'md_in_html', 'codehilite', PrintMath()]
     if soft_breaks:
         extensions.append('nl2br')
     return markdown.markdown(
@@ -224,8 +227,7 @@ def scale_css_pixels(css: str, scale: float) -> str:
 def render_open_answer_document(document: dict) -> str:
     """Print validated document paragraphs without interpreting text as Markdown.
 
-    The PDF renderer preserves formula source as code, matching the existing
-    Markdown PDF fallback (browser-side KaTeX is not available in WeasyPrint).
+    Explicit math nodes share the same vector renderer as Markdown.
     """
     from html import escape
     from apps.contests.services.open_answer_document import validate_open_answer_document
@@ -239,7 +241,7 @@ def render_open_answer_document(document: dict) -> str:
         parts = []
         for child in node['children']:
             if child['type'] == 'math':
-                parts.append('<code class="formula-source">' + escape(child['latex']) + '</code>')
+                parts.append(ET.tostring(formula(child['latex']), encoding='unicode', method='html'))
             else:
                 parts.append(escape(child.get('text', '')).replace('\n', '<br>'))
         paragraphs.append('<p>' + ''.join(parts) + '</p>')

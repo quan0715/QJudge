@@ -1,0 +1,18 @@
+# Probe frequently only during startup. Preserve health commands,
+# steady-state intervals and retries for every service.
+services:
+  postgres: &startup
+    healthcheck:
+      start_period: 30s
+      start_interval: 2s
+  redis: *startup
+  pgbouncer: *startup
+  ai-service: *startup
+  ai-worker: *startup
+  backend: *startup
+  celery: *startup
+  terminal-runner: *startup
+  terminal-worker: *startup
+  integrity-resident: *startup
+  integrity-reconciler: *startup
+  qjudge-mcp: *startup

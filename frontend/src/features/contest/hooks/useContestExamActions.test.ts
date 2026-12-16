@@ -6,11 +6,11 @@ import { useContestExamActions } from "./useContestExamActions";
 
 afterEach(() => vi.restoreAllMocks());
 
-function setup() {
+function setup(extra: Partial<ContestDetail> = {}) {
   const onError = vi.fn();
   const navigate = vi.fn();
   const { result } = renderHook(() => useContestExamActions({
-    contest: { id: "exam", contestType: "paper_exam", cheatDetectionEnabled: false } as ContestDetail,
+    contest: { id: "exam", contestType: "paper_exam", cheatDetectionEnabled: false, ...extra } as ContestDetail,
     contestId: "exam", classroomId: "room", hasEnded: false,
     refreshContest: async () => {}, navigate, onError,
     messages: { startError: "start", popupBlocked: "blocked", endError: "end", exitError: "exit" },
@@ -42,4 +42,19 @@ it("opens the tab during the click, shows the welcome screen before starting the
   expect(start).not.toHaveBeenCalled();
   expect(replace).toHaveBeenCalledWith("/classrooms/room/contest/exam/exam-welcome");
   expect(navigate).not.toHaveBeenCalled();
+});
+
+it("keeps patrol entry and resumption in one tab", async () => {
+  const popup = vi.spyOn(window, "open");
+  const start = vi.spyOn(examSessionRepository, "startExam").mockResolvedValue({ status: "resumed" });
+  const exam = { contestType: "coding" as const, attendancePatrol: true };
+  const first = setup(exam);
+  await first.launch();
+  expect(first.navigate).toHaveBeenCalledWith("/classrooms/room/contest/exam/exam-welcome");
+  expect(start).not.toHaveBeenCalled();
+  const resume = setup({ ...exam, examStatus: "paused" });
+  await resume.launch();
+  expect(start).toHaveBeenCalledOnce();
+  expect(resume.navigate).toHaveBeenCalledWith(expect.stringContaining("/solve"), { replace: true });
+  expect(popup).not.toHaveBeenCalled();
 });

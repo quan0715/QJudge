@@ -128,6 +128,11 @@ export function buildSidebarQuickAction({
 
   if (!ended) {
     const proctorPath = examStepPath(classroomId, contest.id, "proctor");
+    if (!contest.cheatDetectionEnabled) {
+      return contest.seatingEnabled && view !== "seating"
+        ? { label: t("seating.title"), icon: DataTable, onClick: () => goTo(proctorPath + "?view=seating") }
+        : { label: t("examWorkspace.sidebar.events"), icon: WarningAlt, onClick: () => goTo(proctorPath + "?view=events") };
+    }
     if (selected === "proctor" && view === "live") {
       return {
         label: t("examWorkspace.sidebar.quickAction.events", "檢視異常事件"),
@@ -217,7 +222,7 @@ export function buildPhaseViews({
     ],
     proctor: [
       ...(contest.seatingEnabled ? [{ key: "seating", label: t("seating.title"), query: "?view=seating", icon: DataTable }] : []),
-      { key: "live", label: t("examWorkspace.sidebar.liveProctor"), query: "?mode=live", icon: Screen },
+      ...(!contest.cheatDetectionEnabled ? [] : [{ key: "live", label: t("examWorkspace.sidebar.liveProctor"), query: "?mode=live", icon: Screen }]),
       { key: "events", label: t("examWorkspace.sidebar.events"), query: "?view=events", icon: WarningAlt },
       ...(!isPaper && !contest.individualDurationMinutes ? [{
         key: "standings", label: t("workspace.standings.title"), query: "?view=standings", icon: DataTable,

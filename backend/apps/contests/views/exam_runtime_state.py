@@ -36,6 +36,7 @@ class ExamRuntimeStateView(APIView):
             "schedule_revision": contest.schedule_revision,
             "individual_duration_minutes": contest.individual_duration_minutes,
             "exam_status": participant.exam_status,
+            "lock_reason": participant.lock_reason if participant.exam_status in ("locked", "paused") else "",
             "participant_id": participant.pk,
             "integrity_run": None if run is None else {
                 "id": str(run.pk),

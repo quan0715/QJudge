@@ -226,6 +226,14 @@ describe("ProctorStep", () => {
     expect(screen.queryByRole("img", { name: "examWorkspace.proctor.progressTitle" })).toBeNull();
   });
 
+  it("opens the student directly without a live session for an in-person exam", () => {
+    const { openStudent } = renderProctor({ ...baseContest, cheatDetectionEnabled: false });
+    fireEvent.click(screen.getByRole("button", { name: /王小明/ }));
+    expect(openStudent).toHaveBeenCalledWith("1", expect.any(Array));
+    expect(screen.queryByTestId("live-stage")).toBeNull();
+    expect(screen.queryByRole("button", { name: "examWorkspace.proctor.enterLiveStage" })).toBeNull();
+  });
+
   it("opens a student still in the exam on the live dashboard, focused on them", () => {
     const { openStudent } = renderProctor();
 

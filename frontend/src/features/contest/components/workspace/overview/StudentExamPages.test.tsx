@@ -142,6 +142,23 @@ beforeEach(() => {
 });
 
 describe("StudentExamHome", () => {
+  it("puts entry before optional details and opens the patrol pass on demand", () => {
+    data({ phase: "during" });
+    const start = showHome(contest({
+      contestType: "coding", startTime: ended.startTime, attendanceCheckEnabled: true,
+      attendancePatrol: true, seatingEnabled: true, cheatDetectionEnabled: false,
+    }));
+    const enter = screen.getByRole("button", { name: "進入考場" });
+    expect(screen.getByText(/尚未排座/)).toBeVisible();
+    expect(screen.getByText(/不可交談/)).toBeVisible();
+    expect(screen.getByText("考試資訊").closest("details")).not.toHaveAttribute("open");
+    expect(screen.queryByRole("img", { name: "考生證 QR" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "考生證" }));
+    expect(screen.getByRole("img", { name: "考生證 QR" })).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "關閉" }));
+    fireEvent.click(enter);
+    expect(start).toHaveBeenCalledOnce();
+  });
   it("locates the candidate beside the schedule without changing doors, aisles or unavailable desks", () => {
     data();
     seatQuery.mockReturnValue({ data: { seat: {
@@ -266,6 +283,19 @@ describe("StudentExamHome", () => {
     const entry = screen.getByText("剩餘時間").closest("dl")!.parentElement!;
     fireEvent.click(within(entry).getByRole("button", { name: "開始作答" }));
     expect(onStartExam).toHaveBeenCalledOnce();
+  });
+
+  it("keeps the patrol entry layout when the proctor reopens a coding attempt", () => {
+    data({ phase: "during", hasAnswerRecord: true });
+    const resume = showHome(contest({
+      contestType: "coding", startTime: ended.startTime, examStatus: "paused",
+      attendancePatrol: true, attendanceCheckEnabled: true, seatingEnabled: true, cheatDetectionEnabled: false,
+    }));
+    expect(seatQuery).not.toHaveBeenCalled();
+    expect(screen.getByText("考試資訊").closest("details")).not.toHaveAttribute("open");
+    expect(screen.getByRole("button", { name: "考生證" })).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "恢復作答" }));
+    expect(resume).toHaveBeenCalledOnce();
   });
 
   it.each([

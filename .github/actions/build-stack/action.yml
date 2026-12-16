@@ -1,0 +1,51 @@
+name: Build CI images
+description: Build one target per application image.
+inputs:
+  output:
+    description: BuildKit output type
+    default: cacheonly
+runs:
+  using: composite
+  steps:
+    - name: Set up Docker Buildx
+      id: buildx
+      uses: docker/setup-buildx-action@v4
+
+    - name: Build images from the layer cache
+      uses: docker/bake-action@v7
+      env:
+        QJUDGE_VERSION: ci
+        # Skip the build record artifact and job summary; nobody reads them.
+        DOCKER_BUILD_RECORD_UPLOAD: "false"
+        DOCKER_BUILD_SUMMARY: "false"
+      with:
+        source: ./deploy
+        files: compose.yml,compose.build.yml
+        # One target per image; the other services share these builds.
+        targets: backend,ai-service,integrity-resident,qjudge-mcp,frontend
+        # One cache scope per image: a cache export replaces its scope's index,
+        # so images sharing a scope would overwrite each other's layers.
+        # The upgrade loads the release-tagged images from this same builder.
+        set: |
+          *.output=type=${{ inputs.output }}
+          backend.cache-from=type=gha,scope=qjudge-backend
+          backend.cache-to=type=gha,scope=qjudge-backend,mode=max,ignore-error=true
+          ai-service.cache-from=type=gha,scope=qjudge-ai-service
+          ai-service.cache-to=type=gha,scope=qjudge-ai-service,mode=max,ignore-error=true
+          integrity-resident.cache-from=type=gha,scope=qjudge-integrity-resident
+          integrity-resident.cache-to=type=gha,scope=qjudge-integrity-resident,mode=max,ignore-error=true
+          qjudge-mcp.cache-from=type=gha,scope=qjudge-qjudge-mcp
+          qjudge-mcp.cache-to=type=gha,scope=qjudge-qjudge-mcp,mode=max,ignore-error=true
+          frontend.cache-from=type=gha,scope=qjudge-frontend
+          frontend.cache-to=type=gha,scope=qjudge-frontend,mode=max,ignore-error=true
+
+    - shell: bash
+      run: echo "BUILDX_BUILDER=${{ steps.buildx.outputs.name }}" >> "$GITHUB_ENV"
+    - name: Tag local images for this revision
+      if: inputs.output == 'docker'
+      shell: bash
+      run: |
+        version="sha-$(git rev-parse HEAD | cut -c1-12)"
+        for image in backend ai-service integrity-resident mcp frontend; do
+          docker tag "qjudge/$image:ci" "qjudge/$image:$version"
+        done

@@ -1,3 +1,4 @@
+import { getExamLockReason } from "../constants/eventTaxonomy";
 import { useExamRehearsal } from "@/features/contest/contexts/ExamRehearsal";
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
@@ -145,6 +146,14 @@ const ContestProblemScreen = () => {
         <SkeletonBlock />
       </div>
     );
+  }
+
+  if (contest?.examStatus === "locked" && !rehearsal) {
+    return <div role="alert" className="contest-problem-page contest-problem-page--error">
+      <h3>{t("examStatus.locked")}</h3>
+      <p>{getExamLockReason(t, contest.lockReason)}</p>
+      <p>{t("patrol.lockedHelp")}</p>
+    </div>;
   }
 
   // Permission check

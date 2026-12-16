@@ -52,6 +52,15 @@
     "remove": "移除失效的選項"
   },
   "patrol": {
+    "manage": "處理異常",
+    "noActions": "目前沒有可執行的考中操作。",
+    "awaitResume": "等待學生按「恢復作答」",
+    "issues": "鎖定或暫停",
+    "submittedMissing": "已交卷未確認",
+    "activeMissing": "作答中未確認",
+    "unassigned": "未排座",
+    "enter": "進入考場",
+    "lockedHelp": "請舉手聯絡監考人員。解除鎖定後，按「恢復作答」。",
     "alreadyConfirmed": "已由其他人確認，本次照片與備註未儲存。",
     "photo": "拍照",
     "note": "備註",

@@ -1,8 +1,9 @@
 import { useExamRehearsal } from "../../../contexts/ExamRehearsal";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Code, Document } from "@carbon/icons-react";
-import { CalendarIcon as Calendar, Time } from "@popcornt/ui";
+import { CalendarIcon as Calendar, ChevronRight, QrCode, Time } from "@popcornt/ui";
+import { Button, Dialog, DialogBar, DialogBody, DialogTitle, DialogClose } from "@/shared/ui/kit";
 import { ExamConditions } from "./ExamConditions";
 import { getExamLockReason } from "../../../constants/eventTaxonomy";
 import type { StudentExamStatus } from "../../../domain/studentExamStatus";
@@ -33,6 +34,7 @@ export function OverviewInfo({
 }) {
   const { t, i18n } = useTranslation("contest");
   const { user } = useAuth();
+  const [showPass, setShowPass] = useState(false);
   const overview = examOverview(contest, i18n.language);
   const { minutes, waiting, end, valid, sameDay, opening, finish, duration, coding } = overview;
   const FormatIcon = coding ? Code : Document;
@@ -58,6 +60,56 @@ export function OverviewInfo({
   const admission = participant && contest.attendanceCheckEnabled && user?.id;
 
   const showSeat = preparing && participant && contest.status === "published" && contest.seatingEnabled;
+
+  const rules = contest.rules?.trim() && (
+    <section className={styles.prose}>
+      <h2 className={styles.heading}>{t("workspace.overview.rules", "應試規則")}</h2>
+      <MarkdownRenderer enableMath className={styles.copy}>{contest.rules}</MarkdownRenderer>
+    </section>
+  );
+  const passTitle = t("studentWorkspace.overview.info.admission", "考生證");
+  const pass = admission && user && (
+    <>
+      <div className={styles.qr} role="img" aria-label={t("studentWorkspace.overview.info.admissionQr", "考生證 QR")}>
+        <QRCodeSVG value={rehearsal ? "QJudge rehearsal" : buildStudentLocatorQrValue(contest.id, user.id)} size={152} />
+      </div>
+      <strong className={styles.admissionName}>{name}</strong>
+      {name !== user.username && <span className={styles.admissionId}>{user.username}</span>}
+    </>
+  );
+
+  const resuming = contest.attendancePatrol && contest.examStatus === "paused";
+  if (coding && !minutes && (preparing || resuming) && participant && (status === "upcoming" || status === "running")) {
+    const assisted = !contest.attendanceCheckEnabled || contest.attendancePatrol;
+    return <div className={styles.stack}>
+      <div className={styles.arrival}>
+        <div className={styles.arrivalMain}>
+          {valid && <p>{opening} – {finish}</p>}
+          {clock && <dl className={styles.remaining}>
+            <dt>{clock.label}</dt>
+            <dd>{clock.node}</dd>
+          </dl>}
+          <div className={styles.arrivalActions}>
+            {action}
+            {pass && <Button onClick={() => setShowPass(true)} aria-haspopup="dialog"><QrCode size={18} aria-hidden="true" />{passTitle}</Button>}
+          </div>
+          {pass && showPass && <Dialog open size="sm" onClose={() => setShowPass(false)}>
+            <DialogBar><DialogTitle>{passTitle}</DialogTitle><DialogClose label={t("common:button.close", "關閉")} /></DialogBar>
+            <DialogBody><div className={styles.pass}>{pass}</div></DialogBody>
+          </Dialog>}
+        </div>
+        {showSeat && user?.id && <StudentSeat contestId={contest.id} userId={user.id} />}
+      </div>
+      <div className={styles.instructions}>
+        {rules}
+        <details className={styles.requirements} open={!assisted || overview.monitored || undefined}>
+          <summary>{t("studentWorkspace.overview.info.title", "考試資訊")}<ChevronRight size={18} aria-hidden="true" /></summary>
+          <p>{t("studentWorkspace.overview.info.coding", "程式題")}{valid && " · " + formatDuration(duration, t)}</p>
+          <ExamConditions contest={contest} status={status} overview={overview} className={styles.facts} />
+        </details>
+      </div>
+    </div>;
+  }
 
   return (
     <div className={styles.stack}>
@@ -137,23 +189,14 @@ export function OverviewInfo({
             </div>
             <ExamConditions contest={contest} status={status} overview={overview} className={styles.facts} />
           </section>
-          {contest.rules?.trim() && (
-            <section className={styles.prose}>
-              <h2 className={styles.heading}>{t("workspace.overview.rules", "應試規則")}</h2>
-              <MarkdownRenderer enableMath className={styles.copy}>{contest.rules}</MarkdownRenderer>
-            </section>
-          )}
+          {rules}
         </div>
         <aside className={styles.infoAside}>
           {showSeat && user?.id && <StudentSeat contestId={contest.id} userId={user.id} />}
           {admission && (
             <section className={styles.admission}>
-              <h2 className={styles.heading}>{t("studentWorkspace.overview.info.admission", "考生證")}</h2>
-              <div className={styles.qr} role="img" aria-label={t("studentWorkspace.overview.info.admissionQr", "考生證 QR")}>
-                <QRCodeSVG value={rehearsal ? "QJudge rehearsal" : buildStudentLocatorQrValue(contest.id, user.id)} size={152} />
-              </div>
-              <strong className={styles.admissionName}>{name}</strong>
-              {name !== user.username && <span className={styles.admissionId}>{user.username}</span>}
+              <h2 className={styles.heading}>{passTitle}</h2>
+              {pass}
             </section>
           )}
         </aside>

@@ -49,6 +49,9 @@ export function StudentExamHome({
   const action: StudentPrimaryAction = rehearsal && !contest.attendanceStatus?.canCheckIn
     ? { kind: "start" } : resolveStudentPrimaryAction(contest, { participant: data.participant, nowMs: data.nowMs, onSolveRoute: false });
 
+  const syncCoding = contest.contestType === "coding" && !contest.individualDurationMinutes;
+  const resumePatrol = syncCoding && contest.attendancePatrol && action.kind === "resume";
+
   const run = (next: StudentPrimaryAction) => {
     if (next.kind === "attendance") navigate(base + "/attendance/scan?purpose=" + next.purpose);
     else if (next.kind === "answer") navigate(base + "/solve");
@@ -73,7 +76,12 @@ export function StudentExamHome({
         ? (["studentDashboard.attendance.checkIn", "前往簽到"] as const)
         : (["studentDashboard.attendance.checkOut", "前往簽退"] as const)
       : ENTRY[action.kind];
-    scheduleAction = <TextLink onClick={() => run(action)} icon={<ArrowRight aria-hidden="true" />}>{t(key, fallback)}</TextLink>;
+    scheduleAction = (syncCoding && action.kind === "start") || resumePatrol
+      ? <Button kind="primary" onClick={() => run(action)}>
+          {resumePatrol ? t(key, fallback) : t("patrol.enter", "進入考場")}
+          <ArrowRight size={18} aria-hidden="true" />
+        </Button>
+      : <TextLink onClick={() => run(action)} icon={<ArrowRight aria-hidden="true" />}>{t(key, fallback)}</TextLink>;
   } else if (!rejoin && !contest.individualDurationMinutes && data.participant && contest.examStatus === "submitted") {
     scheduleAction = (
       <Button kind="ghost" onClick={() => setProofOpen(true)}>

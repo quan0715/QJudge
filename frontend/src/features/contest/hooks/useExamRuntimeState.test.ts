@@ -2,6 +2,14 @@ import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { mergeExamRuntimeState, useExamRuntimeState } from "./useExamRuntimeState";
 
+it("applies and clears the lock reason without a page refresh", () => {
+  const contest = { id: "1", scheduleRevision: 1 } as NonNullable<Parameters<typeof mergeExamRuntimeState>[0]>;
+  const snapshot = { schedule_revision: 1, exam_status: "locked", lock_reason: "換電腦" } as NonNullable<Parameters<typeof mergeExamRuntimeState>[1]>;
+  const locked = mergeExamRuntimeState(contest, snapshot);
+  expect(locked?.lockReason).toBe("換電腦");
+  expect(mergeExamRuntimeState(locked, { ...snapshot, exam_status: "paused", lock_reason: "" })?.lockReason).toBe("");
+});
+
 const response = (revision: number, status = "in_progress") => new Response(JSON.stringify({
   server_now: "2024-01-01T00:00:00Z", start_time: "2023-12-31T23:00:00Z",
   end_time: "2024-01-01T01:00:00Z", schedule_revision: revision, exam_status: status,

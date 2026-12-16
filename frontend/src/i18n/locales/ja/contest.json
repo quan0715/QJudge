@@ -52,6 +52,15 @@
     "remove": "対象外の学生を削除"
   },
   "patrol": {
+    "manage": "受験状況を管理",
+    "noActions": "現在、この受験者に対して行える操作はありません。",
+    "awaitResume": "受験者の再開を待っています",
+    "issues": "ロック・一時停止",
+    "submittedMissing": "提出済み・未確認",
+    "activeMissing": "解答中・未確認",
+    "unassigned": "座席未指定",
+    "enter": "試験に進む",
+    "lockedHelp": "挙手して監督者に連絡してください。ロック解除後、解答を再開してください。",
     "alreadyConfirmed": "すでに確認済みです。今回の写真とメモは保存されませんでした。",
     "photo": "撮影",
     "note": "メモ",

@@ -10,6 +10,7 @@ export const mergeExamRuntimeState = (contest: ContestDetail | null, state: Exam
       ? contest.individualDurationMinutes : state.individual_duration_minutes,
     deadlineAt: state.deadline_at === undefined ? contest.deadlineAt : state.deadline_at,
     endTime: state.end_time ?? contest.endTime, scheduleRevision: state.schedule_revision,
+    lockReason: state.lock_reason ?? contest.lockReason,
     examStatus: confirmedStatus ?? state.exam_status, serverTimeOffsetMs: state.serverOffsetMs };
 };
 

@@ -104,7 +104,7 @@ test("coding exam: sample run, custom input run, and formal submission use the r
       await expect(classroomPage).not.toHaveURL(/\/login/);
       await classroomPage.goto(`/classrooms/${classroomId}/contest/${contestId}`);
       const popup = classroomPage.waitForEvent("popup");
-      await classroomPage.getByRole("button", { name: "開始作答", exact: true }).click();
+      await classroomPage.getByRole("button", { name: "進入考場", exact: true }).click();
       const examPage = await popup;
       await examPage.getByRole("button", { name: "開始作答", exact: true }).click();
       await expect(examPage).toHaveURL(/\/solve/);
