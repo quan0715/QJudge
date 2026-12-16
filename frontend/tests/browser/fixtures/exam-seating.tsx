@@ -38,9 +38,10 @@ function Preparation({ legacy }: { legacy: boolean }) {
     attendancePhotoPolicy: "room", attendanceCheckEnabled: legacy, attendanceProctorOnly: legacy,
     permissions: { canEditContest: true, canChangeTiming: true, canToggleStatus: true },
   } as ContestDetail));
+  const [now] = useState(Date.now);
   const settings = usePrepareSettings(exam);
   return <ExamWorkspaceSlots.Provider value={{ actionHost: null, requestStep: () => {}, registerBeforeLeave: () => () => {} }}>
-    <PrepareOverview contest={exam} paper={null} now={Date.now()} settings={settings} tab={tab} onTab={setTab} />
+    <PrepareOverview contest={exam} paper={null} now={now} settings={settings} tab={tab} onTab={setTab} />
   </ExamWorkspaceSlots.Provider>;
 }
 
