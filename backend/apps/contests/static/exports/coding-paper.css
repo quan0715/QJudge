@@ -1,0 +1,75 @@
+@page { size: A4; margin: 19mm 20mm 22mm; }
+@page cover { margin-top: 24mm; counter-reset: page 0; }
+@page paper {
+  @top-right { content: string(heading, first); font: 8.5pt "Noto Sans CJK TC", sans-serif; color: #444; }
+  @bottom-left {
+    content: element(brand);
+    width: 80%;
+    border-top: .45pt solid #aaa;
+    margin-top: 5mm;
+  }
+  @bottom-right {
+    content: counter(page, decimal-leading-zero);
+    width: 20%;
+    border-top: .45pt solid #aaa;
+    margin-top: 5mm;
+    font: 10pt sans-serif;
+  }
+}
+html { --serif: "Noto Serif CJK TC"; --sans: "Noto Sans CJK TC"; }
+html:lang(ja) { --serif: "Noto Serif CJK JP"; --sans: "Noto Sans CJK JP"; }
+html:lang(ko) { --serif: "Noto Serif CJK KR"; --sans: "Noto Sans CJK KR"; }
+body { margin: 0; color: #161616; font: 15px/1.66 var(--serif), serif; overflow-wrap: anywhere; }
+a { color: inherit; text-decoration: none; }
+.cover { page: cover; font-size: 14px; }
+.course, .facts, .schedule, .limits, h3, .container-card-header, table, .sample {
+  font-family: var(--sans), sans-serif;
+}
+.course, .facts, .schedule { text-align: center; font-size: 14px; }
+.course { color: #444; letter-spacing: .35pt; }
+.schedule { margin-bottom: 1mm; }
+h1 { font-size: 28px; text-align: center; margin: 3.5mm 0 5mm; line-height: 1.45; letter-spacing: .65pt; }
+table { width: 100%; border-collapse: collapse; margin: 3mm 0; font-size: 13px; }
+td, th { text-align: left; padding: 1.4mm 2mm; border-bottom: .45pt solid #ccc; }
+th { border-block: .6pt solid #444; font-weight: 500; }
+.index { margin: 10mm 0 8mm; font-size: 14px; line-height: 1.45; border-block: .7pt solid #444; }
+.index td, .index th { padding: 3mm; }
+.index td:first-child { font: bold 15px serif; }
+.index th:first-child { width: 15%; }
+.index th:last-child, .index td:last-child { text-align: right; width: 17%; white-space: nowrap; }
+.index tr:last-child td { border-bottom: none; }
+.booklet { page: paper; }
+.brand { position: running(brand); }
+.brand img { width: 23mm; height: 3.83mm; vertical-align: middle; }
+article + article { break-before: page; }
+/* The first string on the opening page wins. Subsequent pages inherit the last. */
+h2 { string-set: heading ""; display: table; width: 100%; table-layout: fixed; font-size: 22px; line-height: 1.4; margin: 0; }
+h2 span, h2 small { display: table-cell; vertical-align: baseline; }
+h2 small { width: 22%; text-align: right; font-size: 17px; white-space: nowrap; }
+.limits { string-set: heading attr(data-continuation); font-size: 13px; color: #363636; margin: 2mm 0 6mm; padding-bottom: 3.5mm; border-bottom: .6pt solid #888; }
+h3, .container-card-header { font-size: 15px; line-height: 1.45; margin: 6mm 0 2.1mm; font-weight: 600; }
+h1, h2, h3, .limits, .container-card-header { break-after: avoid; }
+p, ul, ol { margin: .34em 0; orphans: 2; widows: 2; }
+ul, ol { padding-left: 1.45em; }
+blockquote { margin: 2mm 0 2mm 2mm; padding-left: 4mm; border-left: .9pt solid #999; }
+article img, .cover img { display: block; margin: 3mm auto; max-width: 100%; max-height: 98mm; }
+.spec, .examples, tr, .sample { break-inside: avoid; }
+.sample {
+  display: table;
+  table-layout: fixed;
+  width: 100%;
+  border-top: .55pt solid #919191;
+  margin: 5mm 0 0;
+  font-size: 12.5px;
+}
+.sample > div { display: table-cell; width: 50%; vertical-align: top; padding: 2mm 3mm 0 0; }
+.sample > div + div { border-left: .45pt solid #bbb; padding-inline: 4mm 0; }
+pre, code { font-family: "DejaVu Sans Mono", monospace; font-size: 13px; }
+pre { margin: .8mm 0; white-space: pre-wrap; line-height: 1.38; overflow-wrap: anywhere; }
+/* Dialogue-heavy statements need less space between short paragraphs. */
+article:has(> p:nth-of-type(12)) { line-height: 1.55; }
+article:has(> p:nth-of-type(12)) p { margin: .18em 0; }
+article:has(> p:nth-of-type(12)) h3 { margin: 4.8mm 0 1.6mm; }
+article:has(> p:nth-of-type(12)) .sample { margin-top: 3mm; }
+article:has(> p:nth-of-type(12)) .sample > div { padding-top: 1.2mm; }
+article:has(> p:nth-of-type(12)) pre { line-height: 1.3; }

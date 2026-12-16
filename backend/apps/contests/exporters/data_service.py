@@ -62,12 +62,12 @@ class ContestDataService:
             ),
         )
 
-    def get_contest_problems(self) -> List[ContestProblemDTO]:
+    def get_contest_problems(self, *, question_language=None) -> List[ContestProblemDTO]:
         """
         Get all problems in the contest, ordered, with score annotation.
         Results are cached for performance.
         """
-        if self._problems_cache is not None:
+        if not question_language and self._problems_cache is not None:
             return self._problems_cache
 
         bindings = (
@@ -79,7 +79,7 @@ class ContestDataService:
             .prefetch_related(
                 Prefetch(
                     'coding_problem__test_cases',
-                    queryset=TestCase.objects.filter(is_sample=True).order_by('id'),
+                    queryset=TestCase.objects.filter(is_sample=True, is_hidden=False).order_by('id'),
                     to_attr='export_sample_cases',
                 ),
                 'coding_problem__tags',
@@ -87,12 +87,16 @@ class ContestDataService:
             .order_by('order')
         )
 
+        if question_language:
+            bindings = bindings.prefetch_related('translations')
         result = []
         for b in bindings:
             if not b.coding_problem:
                 continue
             label = self._get_label(b)
             problem_dto = self._format_problem(b.coding_problem, label)
+            if question_language:
+                self._translate_problem(b, problem_dto, question_language)
             problem_dto.max_score = b.score or 0
 
             result.append(ContestProblemDTO(
@@ -104,8 +108,25 @@ class ContestDataService:
                 max_score=b.score or 0,
             ))
 
-        self._problems_cache = result
+        if not question_language:
+            self._problems_cache = result
         return result
+
+    @staticmethod
+    def _translate_problem(binding, problem, language):
+        # Only the student-visible snapshot is printable. Never use suggestions or
+        # silently mix in outdated fields if the question changed after selection.
+        from ..services.export_service import ExportValidationError
+        from ..services.question_translations import coding_fields, translation_data
+
+        data = translation_data(binding, coding_fields(binding))
+        if data['source_language'] == language:
+            return
+        fields = data['translations'].get(language)
+        if not fields:
+            raise ExportValidationError(f"Translation unavailable for {problem.label}")
+        for key in ('title', 'description', 'input_description', 'output_description', 'hint'):
+            setattr(problem, key, fields.get(key, ''))
 
     def get_participants(self) -> List[ParticipantDTO]:
         """Get everyone who sat the contest."""

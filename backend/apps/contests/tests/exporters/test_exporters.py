@@ -160,6 +160,15 @@ class TestContestExporters:
         assert 'Test Contest' in content
         assert 'Test Problem Title' in content
     
+    def test_student_pdf_excludes_hidden_samples(self, contest, problem):
+        ProblemTestCase.objects.create(
+            problem=problem, is_sample=True, is_hidden=True,
+            input_data='private-input', output_data='private-output', weight_percent=0,
+        )
+        html = PDFRenderer(contest).render_html()
+        assert 'private-input' not in html and 'private-output' not in html
+        assert '1 2' in html
+
     def test_pdf_exporter(self, contest, problem):
         """Test PDF export."""
         exporter = PDFRenderer(contest, 'zh-TW')

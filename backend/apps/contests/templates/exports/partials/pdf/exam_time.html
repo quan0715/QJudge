@@ -1,3 +1,8 @@
-<div class="exam-time-info">
-  <strong>{{ labels.exam_time }}：</strong>{{ start_str }} ~ {{ end_str }}（{{ labels.duration }}：{{ duration_str }}）
+{% if schedule.start or schedule.end or schedule.minutes %}
+<div class="schedule">
+  {% if schedule.start and schedule.end %}{{ schedule.start }}–{{ schedule.end }}
+  {% elif schedule.start %}{{ labels.starts }} {{ schedule.start }}
+  {% elif schedule.end %}{{ labels.ends }} {{ schedule.end }}{% endif %}
+  {% if schedule.minutes %}　　{{ schedule.minutes }} {{ labels.minutes }}{% endif %}
 </div>
+{% endif %}

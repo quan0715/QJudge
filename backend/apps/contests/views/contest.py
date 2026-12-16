@@ -622,6 +622,7 @@ class ContestViewSet(AssessmentDomainsMixin, SeatingMixin, AttendanceMixin, view
                 language=language,
                 scale=scale,
                 layout=layout,
+                question_language=request.query_params.get("question_language"),
             )
         except ExportValidationError as exc:
             logger.warning("Export validation error: %s", exc)

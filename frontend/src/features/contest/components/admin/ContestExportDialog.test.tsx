@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ContestDetail } from "@/core/entities/contest.entity";
 import ContestExportDialog from "./ContestExportDialog";
 
+const translations = vi.fn();
 const downloadContestFileMock = vi.fn();
 const downloadExamPaperFileMock = vi.fn();
 const exportContestResultsMock = vi.fn();
@@ -16,6 +17,7 @@ vi.mock("react-i18next", () => ({
 }));
 
 vi.mock("@/infrastructure/api/repositories", () => ({
+  getContestTranslations: (...args: unknown[]) => translations(...args),
   downloadContestFile: (...args: unknown[]) => downloadContestFileMock(...args),
   downloadExamPaperFile: (...args: unknown[]) => downloadExamPaperFileMock(...args),
 }));
@@ -62,6 +64,7 @@ const buildContest = (overrides: Partial<ContestDetail> = {}): ContestDetail => 
 
 describe("ContestExportDialog", () => {
   beforeEach(() => {
+    translations.mockReset().mockResolvedValue({ questions: [] });
     downloadContestFileMock.mockReset();
     downloadExamPaperFileMock.mockReset();
     exportContestResultsMock.mockReset();
@@ -78,6 +81,34 @@ describe("ContestExportDialog", () => {
       writable: true,
       value: vi.fn(),
     });
+  });
+
+  it("downloads the student PDF without extra settings", async () => {
+    downloadContestFileMock.mockResolvedValue(new Blob());
+    render(<ContestExportDialog open onClose={vi.fn()} contest={buildContest()} contestId="contest-1" />);
+    fireEvent.click(screen.getByLabelText("PDF — 學生試卷"));
+    expect(screen.queryByText("download.settings")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "匯出" }));
+    await waitFor(() => expect(downloadContestFileMock).toHaveBeenCalledWith("contest-1", "pdf"));
+  });
+
+  it("enables only complete, current translations", async () => {
+    const question = { source_language: "zh-TW", fields: { title: "題" } };
+    const en = { language: "en", stale_fields: [] };
+    const ja = { language: "ja", stale_fields: [] };
+    translations.mockResolvedValue({ questions: [
+      { ...question, versions: [en, ja] },
+      { ...question, versions: [en, { ...ja, stale_fields: ["title"] }] },
+    ] });
+    render(<ContestExportDialog open onClose={vi.fn()} contest={buildContest()} contestId="contest-1" />);
+    fireEvent.click(screen.getByLabelText("PDF — 學生試卷"));
+    expect(await screen.findByLabelText("原文")).toBeChecked();
+    expect(screen.getByLabelText(/日本語/)).toBeDisabled();
+    fireEvent.click(screen.getByLabelText("English"));
+    fireEvent.click(screen.getByRole("button", { name: "匯出" }));
+    await waitFor(() => expect(downloadContestFileMock).toHaveBeenCalledWith(
+      "contest-1", "pdf", "en", 1, "normal", "en"
+    ));
   });
 
   it("exports markdown when markdown target is selected", async () => {
@@ -97,9 +128,7 @@ describe("ContestExportDialog", () => {
       expect(downloadContestFileMock).toHaveBeenCalledWith(
         "contest-1",
         "markdown",
-        "zh-TW",
-        1,
-        "normal"
+        "zh-TW"
       );
     });
   });

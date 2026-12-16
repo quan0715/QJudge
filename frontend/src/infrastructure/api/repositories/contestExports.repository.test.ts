@@ -62,9 +62,12 @@ describe("contest exports", () => {
     expect(await downloadContestFile("c", "markdown", "en", 3, "compact")).toBeTruthy();
     respond();
     await downloadContestFile("c", "pdf", "ja", 1.25, "compact");
+    respond();
+    await downloadContestFile("c", "pdf", "ko", 1, "normal", "ko");
     expect(get.mock.calls.map(([url]) => url)).toEqual([
       "/api/v1/contests/c/download/?file_format=markdown&language=en",
       "/api/v1/contests/c/download/?file_format=pdf&language=ja&scale=1.25&layout=compact",
+      "/api/v1/contests/c/download/?file_format=pdf&language=ko&question_language=ko",
     ]);
     expect(files).toHaveLength(0);
   });
