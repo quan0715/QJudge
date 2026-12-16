@@ -27,6 +27,37 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  scope:
+    runs-on: ubuntu-24.04
+    outputs:
+      frontend: ${{ steps.scope.outputs.frontend }}
+      backend: ${{ steps.scope.outputs.backend }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - id: scope
+        shell: bash
+        run: |
+          # Only narrow unit suites on feature PRs. Integration and static
+          # checks always exercise the assembled application.
+          frontend=true
+          backend=true
+          if [[ "$GITHUB_BASE_REF" == dev ]]; then
+            git diff --name-only --no-renames -z HEAD^1 HEAD > "$RUNNER_TEMP/files"
+            frontend=false
+            backend=false
+            while IFS= read -r -d '' path; do
+              case "$path" in
+                frontend/*) frontend=true ;;
+                backend/*) backend=true ;;
+                *) frontend=true; backend=true; break ;;
+              esac
+            done < "$RUNNER_TEMP/files"
+          fi
+          echo "frontend=$frontend" >> "$GITHUB_OUTPUT"
+          echo "backend=$backend" >> "$GITHUB_OUTPUT"
+
   # ============================================
   # Static Analysis (runs alongside the test jobs; the frontend production
   # build is covered by the frontend image built in Integration Tests)
@@ -88,37 +119,18 @@ jobs:
   # ============================================
   # Frontend Unit Tests
   # ============================================
-  frontend-unit:
-    name: Frontend Unit Tests
+  frontend-vitest:
+    name: Frontend coverage
+    needs: scope
+    if: needs.scope.outputs.frontend == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
-
     steps:
       - uses: actions/checkout@v7
-
       - uses: ./.github/actions/frontend-deps
-        with:
-          playwright: "true"
-
-      - name: Lint
-        run: npm run lint
-        working-directory: frontend
-
       - name: Unit Tests with Coverage
         run: npm run test:coverage
         working-directory: frontend
-
-      - name: Workbench pointer and touch regression
-        working-directory: frontend
-        run: npm run test:workbench-browser
-
-      - name: Upload browser regression artifacts
-        uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: frontend-browser-results
-          path: frontend/test-results/
-          retention-days: 14
 
       - name: Upload Coverage
         uses: actions/upload-artifact@v7
@@ -127,6 +139,63 @@ jobs:
           name: frontend-coverage-report
           path: frontend/coverage/
           retention-days: 14
+
+  frontend-lint:
+    name: Frontend lint
+    needs: scope
+    if: needs.scope.outputs.frontend == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/frontend-deps
+      - run: npm run lint
+        working-directory: frontend
+
+  frontend-browser:
+    name: Workbench (${{ matrix.project }})
+    needs: scope
+    if: needs.scope.outputs.frontend == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [desktop, tablet]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/frontend-deps
+        with:
+          playwright: "true"
+      - name: Workbench pointer and touch regression
+        working-directory: frontend
+        run: npm run test:workbench-browser -- --project=${{ matrix.project }}
+      - name: Upload browser regression artifacts
+        uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: frontend-browser-results-${{ matrix.project }}
+          path: frontend/test-results/
+          retention-days: 14
+
+  frontend-unit:
+    name: Frontend Unit Tests
+    needs: [scope, frontend-vitest, frontend-lint, frontend-browser]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Require all selected frontend suites
+        env:
+          SCOPE: ${{ needs.scope.result }}
+          SELECTED: ${{ needs.scope.outputs.frontend }}
+          RESULTS: ${{ needs.frontend-vitest.result }} ${{ needs.frontend-lint.result }} ${{ needs.frontend-browser.result }}
+        run: |
+          [ "$SCOPE" = success ] || exit 1
+          case "$SELECTED" in
+            true) [[ "$RESULTS" == "success success success" ]] ;;
+            false) [[ "$RESULTS" == "skipped skipped skipped" ]] ;;
+            *) exit 1 ;;
+          esac
 
   # ============================================
   # Integration Tests (fresh `deploy/qjudge` install via ci/e2e-stack.sh)
@@ -209,6 +278,8 @@ jobs:
   # Backend Unit Tests (no Judge)
   # ============================================
   backend-unit:
+    needs: scope
+    if: needs.scope.outputs.backend == 'true'
     name: Backend Unit Tests
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -379,12 +450,14 @@ jobs:
   # Judge System Tests (needs Docker)
   # ============================================
   judge:
+    needs: scope
+    if: needs.scope.outputs.backend == 'true'
     name: Judge Tests
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     permissions:
       contents: read
-      packages: write
+      packages: read
 
     services: *backend-services
 
@@ -400,22 +473,9 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
 
-      - name: Resolve Judge Source
-        id: judge-source
-        run: |
-          source=$(git rev-parse HEAD:backend/judge)
-          echo "source=$source" >> "$GITHUB_OUTPUT"
-          echo "DOCKER_IMAGE_JUDGE=oj-judge:source-$source" >> "$GITHUB_ENV"
-
-      - name: Build Judge Image
-        uses: docker/build-push-action@v7
+      - uses: ./.github/actions/judge-image
         with:
-          context: backend/judge
-          file: backend/judge/Dockerfile.judge
-          tags: oj-judge:source-${{ steps.judge-source.outputs.source }}
-          load: true
-          cache-from: type=gha,scope=judge
-          cache-to: type=gha,scope=judge,mode=max
+          github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Verify Judge Image
         run: |

@@ -1,0 +1,57 @@
+name: Prepare Judge
+description: Prefer the published source image, then the BuildKit cache, then a local build.
+inputs:
+  github-token:
+    description: Read-only GHCR token
+    required: true
+runs:
+  using: composite
+  steps:
+    - id: source
+      shell: bash
+      run: echo "tree=$(git rev-parse HEAD:backend/judge)" >> "$GITHUB_OUTPUT"
+    - id: archive
+      uses: actions/cache@v6
+      with:
+        path: ${{ runner.temp }}/judge.tar
+        key: judge-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.source.outputs.tree }}
+    - uses: docker/login-action@v4
+      if: steps.archive.outputs.cache-hit != 'true'
+      with:
+        registry: ghcr.io
+        username: ${{ github.actor }}
+        password: ${{ inputs.github-token }}
+    - id: image
+      shell: bash
+      run: |
+        source=$(git rev-parse HEAD:backend/judge)
+        remote="ghcr.io/quan0715/qjudge/judge:source-$source"
+        tag="qjudge/judge:sha-$(git rev-parse HEAD | cut -c1-12)"
+        echo "DOCKER_IMAGE_JUDGE=$tag" >> "$GITHUB_ENV"
+        echo "tag=$tag" >> "$GITHUB_OUTPUT"
+        if [[ "${{ steps.archive.outputs.cache-hit }}" == true ]]; then
+          docker load -i "$RUNNER_TEMP/judge.tar"
+          docker tag "oj-judge:source-$source" "$tag"
+          echo "available=true" >> "$GITHUB_OUTPUT"
+        elif docker pull "$remote"; then
+          docker tag "$remote" "$tag"
+          echo "available=true" >> "$GITHUB_OUTPUT"
+        fi
+    - name: Build unpublished Judge from cached compiler layers
+      if: steps.image.outputs.available != 'true'
+      uses: docker/build-push-action@v7
+      env:
+        DOCKER_BUILD_RECORD_UPLOAD: "false"
+      with:
+        context: backend/judge
+        file: backend/judge/Dockerfile.judge
+        tags: ${{ steps.image.outputs.tag }}
+        load: true
+        cache-from: type=gha,scope=judge
+    - name: Cache the compiler image by Git tree
+      if: steps.archive.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        local_image="oj-judge:source-${{ steps.source.outputs.tree }}"
+        docker tag "$DOCKER_IMAGE_JUDGE" "$local_image"
+        docker save "$local_image" -o "$RUNNER_TEMP/judge.tar"
