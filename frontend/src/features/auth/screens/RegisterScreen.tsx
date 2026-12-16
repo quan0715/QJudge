@@ -1,7 +1,7 @@
 import { AuthOptionsError } from "@/features/auth/components/AuthOptionsError";
 import { EnvelopeError } from "@/infrastructure/api/envelope";
 import { useState } from "react";
-import { TextInput, Button } from "@popcornt/ui";
+import { EmailInput, Button } from "@popcornt/ui";
 import { PasswordField } from "../components/PasswordField";
 
 import { ArrowRight, Education } from "@carbon/icons-react";
@@ -163,7 +163,7 @@ const RegisterPage = () => {
             className="edu-stack"
             data-testid="auth-register-form"
           >
-            <TextInput
+            <EmailInput
               size="lg"
               id="email"
               name="email"
@@ -172,15 +172,14 @@ const RegisterPage = () => {
               readOnly={loading}
               required
               error={fieldErrors.email?.join("、")}
-              onChange={(e) => {
-                setEmail(e.target.value);
+              onChange={(value) => {
+                setEmail(value);
                 setContinued(false);
                 setPassword("");
                 setFieldErrors({});
                 setError("");
               }}
               data-testid="auth-register-email"
-              type="email"
               label={t("auth.register.email")}
               placeholder={t("auth.register.emailPlaceholder")}
             />

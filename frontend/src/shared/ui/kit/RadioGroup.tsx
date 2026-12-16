@@ -1,6 +1,6 @@
 import { useId, type ReactNode } from "react";
 import { Choice } from "./Choice";
-import styles from "./Choice.module.scss";
+import styles from "./RadioGroup.module.scss";
 
 export interface RadioGroupProps<T extends string | number> {
   name: string;

@@ -361,7 +361,7 @@ describe("edit container", () => {
     fireEvent.click(
       within(screen.getByRole("main")).getByRole("button", { name: /刪除這題$/ }),
     );
-    const dialog = await screen.findByRole("dialog", { name: "刪除這題" });
+    const dialog = await screen.findByRole("alertdialog", { name: "刪除這題" });
     fireEvent.click(within(dialog).getByRole("button", { name: /刪除$/ }));
     await waitFor(() =>
       expect(mocks.deleteExamPaperBlock).toHaveBeenCalledWith("c1", "c1"),
@@ -468,7 +468,7 @@ describe("edit container", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: /刪除這題$/ }));
     expect(mocks.deleteExamPaperBlock).not.toHaveBeenCalled();
-    const dialog = await screen.findByRole("dialog", { name: "刪除這題" });
+    const dialog = await screen.findByRole("alertdialog", { name: "刪除這題" });
     fireEvent.click(within(dialog).getByRole("button", { name: /刪除$/ }));
     await waitFor(() =>
       expect(mocks.deleteExamPaperBlock).toHaveBeenCalledWith("c1", "q1"),
@@ -500,7 +500,7 @@ describe("edit container", () => {
     fireEvent.click(
       within(screen.getByRole("main")).getByRole("button", { name: /刪除這題$/ }),
     );
-    const dialog = await screen.findByRole("dialog", { name: "刪除這題" });
+    const dialog = await screen.findByRole("alertdialog", { name: "刪除這題" });
     expect(dialog).toHaveTextContent("3 份作答");
     fireEvent.click(within(dialog).getByRole("button", { name: /刪除$/ }));
     await waitFor(() =>
@@ -639,8 +639,7 @@ it("keeps the question list mounted while loading and after a load error", async
 });
 
 async function findDiscardDialog() {
-  const title = await screen.findByText("要捨棄未儲存的變更嗎？");
-  const dialog = title.closest('[role="dialog"]') as HTMLElement;
+  const dialog = await screen.findByRole("alertdialog", { name: "要捨棄未儲存的變更嗎？" });
   await waitFor(() =>
     expect(
       within(dialog).getByRole("button", { name: "留在這題" }),

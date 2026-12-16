@@ -9,7 +9,7 @@ it("presents the prompt and invokes the selected action", () => {
   const onConfirm = vi.fn();
   const onCancel = vi.fn();
   render(<ConfirmDialog open danger {...labels} onConfirm={onConfirm} onCancel={onCancel} />);
-  expect(screen.getByRole("dialog", { name: labels.title })).toHaveAccessibleDescription(labels.body);
+  expect(screen.getByRole("alertdialog", { name: labels.title })).toHaveAccessibleDescription(labels.body);
   const confirm = screen.getByRole("button", { name: labels.confirmLabel });
   expect(confirm).toHaveAttribute("data-kind", "danger");
   fireEvent.click(confirm);
@@ -36,13 +36,18 @@ it("cancels on Escape and restores focus to the invoking control", async () => {
   expect(cancel).toHaveFocus();
   fireEvent.keyDown(cancel, { key: "Escape" });
   await waitFor(() => expect(opener).toHaveFocus());
-  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(screen.queryByRole("alertdialog")).toBeNull();
 });
 
-it("uses the shared dialog shell: a small dialog with its title in the bar and the action flush in the footer", () => {
-  render(<ConfirmDialog open {...labels} onConfirm={() => {}} onCancel={() => {}} />);
-  const dialog = screen.getByRole("dialog", { name: labels.title });
-  expect(dialog).toHaveAttribute("data-size", "sm");
-  expect(dialog.querySelector("header h2")).toHaveTextContent(labels.title);
-  expect(screen.getByRole("button", { name: labels.confirmLabel })).toHaveAttribute("data-kind", "primary");
+it("blocks closing and resubmission while saving", () => {
+  const onCancel = vi.fn();
+  const onConfirm = vi.fn();
+  render(<ConfirmDialog open loading closeLabel="關閉" {...labels} onCancel={onCancel} onConfirm={onConfirm} />);
+  const dialog = screen.getByRole("alertdialog", { name: labels.title });
+  expect(screen.getByRole("button", { name: labels.cancelLabel })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "關閉" })).toBeDisabled();
+  fireEvent.keyDown(dialog, { key: "Escape" });
+  fireEvent.click(screen.getByRole("button", { name: labels.confirmLabel }));
+  expect(onCancel).not.toHaveBeenCalled();
+  expect(onConfirm).not.toHaveBeenCalled();
 });

@@ -1,0 +1,21 @@
+.group {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: var(--qj-text);
+  font-size: 14px;
+  line-height: 20px;
+
+  > legend {
+    padding: 0;
+    margin-bottom: var(--qj-space-1);
+    font-weight: 500;
+  }
+
+  > p {
+    margin: 0 0 var(--qj-space-2);
+    color: var(--qj-text-secondary);
+    font-size: 13px;
+  }
+}
