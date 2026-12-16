@@ -1,10 +1,8 @@
-# Playwright E2E：每個合併到 main 的 PR 都會執行（不設路徑過濾），也可手動觸發。
-# auth、exam、contest、coding 四組平行執行，各自以 ci/e2e-stack.sh 全新安裝 stack（image 重用 GitHub Actions 的 layer cache），Playwright 在 runner 上執行。
 name: E2E
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, dev]
   workflow_dispatch:
     inputs:
       group:
@@ -34,7 +32,66 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Exercise the complete release pipeline on dev PRs that change it.
+  scope:
+    runs-on: ubuntu-24.04
+    outputs:
+      run: ${{ steps.select.outputs.run }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - id: select
+        run: |
+          run=true
+          if [[ "$GITHUB_BASE_REF" == dev ]]; then
+            if git diff --quiet HEAD^1 HEAD -- .github/workflows/e2e*.yml .github/actions ci; then
+              run=false
+            fi
+          fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+
+  images:
+    needs: scope
+    if: needs.scope.outputs.run == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: read
+    outputs:
+      bundle: ${{ steps.bundle.outputs.name }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/build-stack
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          output: docker
+      - id: bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD > "$RUNNER_TEMP/revision"
+          version="sha-$(cut -c1-12 "$RUNNER_TEMP/revision")"
+          images=("qjudge/judge:$version")
+          for image in backend ai-service integrity-resident mcp frontend; do
+            docker tag "qjudge/$image:ci" "qjudge/$image:$version"
+            images+=("qjudge/$image:$version")
+          done
+          docker save "${images[@]}" | zstd -T0 -1 -o "$RUNNER_TEMP/images.tar.zst"
+          echo "name=stack-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.bundle.outputs.name }}
+          path: |
+            ${{ runner.temp }}/images.tar.zst
+            ${{ runner.temp }}/revision
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+
   e2e-auth:
+    needs: images
     name: "E2E: Auth & Pending Actions"
     if: github.event_name != 'workflow_dispatch' || inputs.group == 'all' || inputs.group == 'auth'
     runs-on: ubuntu-24.04
@@ -50,6 +107,7 @@ jobs:
         uses: ./.github/actions/qjudge-stack
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
+          bundle: ${{ needs.images.outputs.bundle }}
       - name: Install frontend dependencies and Chromium
         uses: ./.github/actions/frontend-deps
         with:
@@ -75,6 +133,7 @@ jobs:
           retention-days: 14
 
   e2e-exam:
+    needs: images
     name: "E2E: Exam"
     if: github.event_name != 'workflow_dispatch' || inputs.group == 'all' || inputs.group == 'exam'
     runs-on: ubuntu-24.04
@@ -87,6 +146,7 @@ jobs:
     steps: *browser-steps
 
   e2e-contest:
+    needs: images
     name: "E2E: Contest"
     if: github.event_name != 'workflow_dispatch' || inputs.group == 'all' || inputs.group == 'contest'
     runs-on: ubuntu-24.04
@@ -99,9 +159,11 @@ jobs:
     steps: *browser-steps
 
   e2e-coding:
+    needs: images
     name: "E2E: Coding submissions"
     if: github.event_name != 'workflow_dispatch' || inputs.group == 'all' || inputs.group == 'coding'
     uses: ./.github/workflows/e2e-coding.yml
     with:
+      bundle: ${{ needs.images.outputs.bundle }}
       grep: ${{ inputs.grep }}
       record_video: ${{ inputs.record_video || false }}

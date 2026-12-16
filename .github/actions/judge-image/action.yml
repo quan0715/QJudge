@@ -1,0 +1,38 @@
+name: Prepare Judge
+description: Prefer the published source image, then the BuildKit cache, then a local build.
+inputs:
+  github-token:
+    description: Read-only GHCR token
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: docker/login-action@v4
+      with:
+        registry: ghcr.io
+        username: ${{ github.actor }}
+        password: ${{ inputs.github-token }}
+    - id: image
+      shell: bash
+      run: |
+        source=$(git rev-parse HEAD:backend/judge)
+        remote="ghcr.io/quan0715/qjudge/judge:source-$source"
+        tag="qjudge/judge:sha-$(git rev-parse HEAD | cut -c1-12)"
+        echo "DOCKER_IMAGE_JUDGE=$tag" >> "$GITHUB_ENV"
+        echo "tag=$tag" >> "$GITHUB_OUTPUT"
+        if docker pull "$remote"; then
+          docker tag "$remote" "$tag"
+          echo "available=true" >> "$GITHUB_OUTPUT"
+        fi
+    - name: Build unpublished Judge from cached compiler layers
+      if: steps.image.outputs.available != 'true'
+      uses: docker/build-push-action@v7
+      env:
+        DOCKER_BUILD_RECORD_UPLOAD: "false"
+      with:
+        context: backend/judge
+        file: backend/judge/Dockerfile.judge
+        tags: ${{ steps.image.outputs.tag }}
+        load: true
+        cache-from: type=gha,scope=judge
+        cache-to: type=gha,scope=judge,mode=max,ignore-error=true

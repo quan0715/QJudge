@@ -1,60 +1,46 @@
 name: Install QJudge
-description: >-
-  Install QJudge from scratch with ci/e2e-stack.sh. Images are first built from
-  the GitHub Actions layer cache on the same buildx builder, so the build inside
-  `deploy/qjudge upgrade` reuses those layers instead of starting cold.
+description: Start an isolated fresh install from the current checkout or this run's shared images.
 inputs:
   github-token:
-    description: Token used to pull the judge image from GHCR.
+    description: Read-only GHCR token
     required: true
+  bundle:
+    description: Image artifact produced by this run
+    default: ""
 runs:
   using: composite
   steps:
-    - name: Log in to GHCR
-      uses: docker/login-action@v4
-      with:
-        registry: ghcr.io
-        username: ${{ github.actor }}
-        password: ${{ inputs.github-token }}
-
     - name: Resolve bundled MinIO on the runner
       shell: bash
       run: echo "127.0.0.1 minio" | sudo tee -a /etc/hosts
-
-    - name: Set up Docker Buildx
-      id: buildx
-      uses: docker/setup-buildx-action@v4
-
-    - name: Build images from the layer cache
-      uses: docker/bake-action@v7
-      env:
-        QJUDGE_VERSION: ci
-        # Skip the build record artifact and job summary; nobody reads them.
-        DOCKER_BUILD_RECORD_UPLOAD: "false"
-        DOCKER_BUILD_SUMMARY: "false"
+    - uses: ./.github/actions/build-stack
+      if: inputs.bundle == ''
       with:
-        source: ./deploy
-        files: compose.yml,compose.build.yml
-        # One target per image; the other services share these builds.
-        targets: backend,ai-service,integrity-resident,qjudge-mcp,frontend
-        # One cache scope per image: a cache export replaces its scope's index,
-        # so images sharing a scope would overwrite each other's layers.
-        # The upgrade loads the release-tagged images from this same builder.
-        set: |
-          *.output=type=cacheonly
-          backend.cache-from=type=gha,scope=qjudge-backend
-          backend.cache-to=type=gha,scope=qjudge-backend,mode=max,ignore-error=true
-          ai-service.cache-from=type=gha,scope=qjudge-ai-service
-          ai-service.cache-to=type=gha,scope=qjudge-ai-service,mode=max,ignore-error=true
-          integrity-resident.cache-from=type=gha,scope=qjudge-integrity-resident
-          integrity-resident.cache-to=type=gha,scope=qjudge-integrity-resident,mode=max,ignore-error=true
-          qjudge-mcp.cache-from=type=gha,scope=qjudge-qjudge-mcp
-          qjudge-mcp.cache-to=type=gha,scope=qjudge-qjudge-mcp,mode=max,ignore-error=true
-          frontend.cache-from=type=gha,scope=qjudge-frontend
-          frontend.cache-to=type=gha,scope=qjudge-frontend,mode=max,ignore-error=true
-
+        github-token: ${{ inputs.github-token }}
+    - uses: actions/download-artifact@v5
+      if: inputs.bundle != ''
+      with:
+        name: ${{ inputs.bundle }}
+        path: ${{ runner.temp }}/stack
     - name: Install QJudge from scratch
       shell: bash
       env:
-        BUILDX_BUILDER: ${{ steps.buildx.outputs.name }}
-      run: ci/e2e-stack.sh
+        BUNDLE: ${{ inputs.bundle }}
+      run: |
+        set -euo pipefail
+        if [[ -n "$BUNDLE" ]]; then
+          cd "$RUNNER_TEMP/stack"
+          [[ "$(cat revision)" == "$(git -C "$GITHUB_WORKSPACE" rev-parse HEAD)" ]]
+          zstd -dc images.tar.zst | docker load
+          cd "$GITHUB_WORKSPACE"
+          version="sha-$(git rev-parse HEAD | cut -c1-12)"
+          for image in backend ai-service integrity-resident mcp frontend judge; do
+            docker image inspect "qjudge/$image:$version" >/dev/null
+          done
+          # Only the disposable E2E runner uses prebuilt images. Integration
+          # exercises the original Compose build and full upgrade on every CI.
+          cp deploy/compose.build.yml "$RUNNER_TEMP/original-build.yml"
+          trap 'cp "$RUNNER_TEMP/original-build.yml" deploy/compose.build.yml' EXIT
+          echo 'services: {}' > deploy/compose.build.yml
+        fi
+        ci/e2e-stack.sh

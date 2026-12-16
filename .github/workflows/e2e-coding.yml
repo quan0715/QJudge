@@ -3,6 +3,9 @@ name: Coding exam E2E
 on:
   workflow_call:
     inputs:
+      bundle:
+        type: string
+        default: ""
       record_video:
         type: boolean
         default: false
@@ -28,6 +31,7 @@ jobs:
       - name: Install QJudge with real API and judge workers
         uses: ./.github/actions/qjudge-stack
         with:
+          bundle: ${{ inputs.bundle }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
       - name: Install frontend dependencies and Chromium
         uses: ./.github/actions/frontend-deps
