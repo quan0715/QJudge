@@ -103,3 +103,31 @@ def test_only_current_student_visible_fields_are_printable():
         ContestDataService._translate_problem(binding, problem, 'en')
     with pytest.raises(ExportValidationError):
         ContestDataService._translate_problem(binding, problem, 'ko')
+
+
+def test_legacy_paper_reads_one_statement_and_keeps_translations_in_sync():
+    from apps.contests.services.question_translations import coding_fields
+
+    asset = SimpleNamespace(title='Sum', payload={'translations': [
+        {'language': 'en', 'description': 'Other text', 'hint': 'English only'},
+        {'language': 'zh-TW', 'description': '求和', 'input_description': '兩數',
+         'output_description': '總和', 'hint': None},
+    ]})
+    problem = Mock(question_asset=asset, question_asset_id=1, export_sample_cases=[])
+    problem.tags.all.return_value = []
+    dto = ContestDataService(None)._format_problem(problem, 'A')
+    assert (dto.description, dto.input_description, dto.output_description, dto.hint) == (
+        '求和', '兩數', '總和', '',
+    )
+    assert coding_fields(SimpleNamespace(coding_problem=problem)) == {
+        'title': 'Sum', 'description': '求和', 'input_description': '兩數', 'output_description': '總和',
+    }
+
+
+def test_modern_statement_never_resurrects_deleted_legacy_fields():
+    from apps.question_bank.question_assets import extract_content_from_payload
+
+    payload = {'translations': [None, {'language': 'en', 'description': 'Legacy', 'hint': 'Old hint'}]}
+    assert extract_content_from_payload(payload)['description'] == 'Legacy'
+    payload['description'] = ''
+    assert not any(extract_content_from_payload(payload).values())

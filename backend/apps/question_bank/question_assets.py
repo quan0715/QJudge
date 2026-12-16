@@ -16,16 +16,22 @@ QUESTION_TYPE_EXAM = "exam"
 
 
 def extract_content_from_payload(payload: dict) -> dict[str, str]:
-    """Extract description/input_description/output_description/hint from payload."""
-    if not payload:
-        return {"description": "", "input_description": "", "output_description": "", "hint": ""}
-
-    return {
-        "description": payload.get("description", ""),
-        "input_description": payload.get("input_description", ""),
-        "output_description": payload.get("output_description", ""),
-        "hint": payload.get("hint", ""),
-    }
+    """Read the canonical statement shared by the editor, translation hashes and exports."""
+    keys = ("description", "input_description", "output_description", "hint")
+    source = payload or {}
+    # Old imports stored whole statements by locale. Never fill a deliberately
+    # cleared modern field from that snapshot or mix fields across languages.
+    if not any(key in source for key in keys):
+        rows = source.get("translations")
+        if isinstance(rows, list):
+            candidates = [
+                row for row in rows
+                if isinstance(row, dict) and isinstance(row.get("description"), str)
+                and row["description"].strip()
+            ]
+            if candidates:
+                source = next((row for row in candidates if row.get("language") == "zh-TW"), candidates[0])
+    return {key: source[key] if isinstance(source.get(key), str) else "" for key in keys}
 
 
 def _asset_type_for_exam_question_type(question_type: str) -> str:
