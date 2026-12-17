@@ -16,7 +16,7 @@ def judge_submission(submission_id):
     Judge a submission. Queue is determined by the caller via apply_async(queue=...).
     """
     try:
-        submission = Submission.all_records.get(id=submission_id)
+        submission = Submission.all_records.get(id=submission_id, archived_attempt_id__isnull=True)
     except Submission.DoesNotExist:
         return f"Submission {submission_id} not found"
 

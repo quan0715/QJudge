@@ -14,6 +14,7 @@ from apps.contests.models import (
     ExamEvent,
     ExamEvidenceFrame,
     ExamStatus,
+    IntegrityUploadGrant,
 )
 
 from .activity_log import log_contest_activity
@@ -206,7 +207,11 @@ def can_grant_retake(contest, participant):
         return False
     return (
         timezone.now() < contest.candidate_deadline(None)
-        and is_contest_candidate(participant.user, contest)
+        and participant.user.is_active and is_contest_candidate(participant.user, contest)
+        and not IntegrityUploadGrant.objects.filter(
+            participant=participant, attempt_id=participant.integrity_attempt_id,
+            revoked_at__isnull=True, completed_at__isnull=True, accept_until__gt=timezone.now(),
+        ).exists()
         and not Submission.objects.filter(
             user_id=participant.user_id, contest=contest, status__in=Submission.UNFINISHED_STATUSES,
         ).exists()

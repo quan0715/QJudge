@@ -515,3 +515,37 @@ def test_retake_rechecks_role_state_and_last_start(exam):
     exam.save()
     assert client.post(url, data, format="json").status_code == 400
     assert not attempt.retakes.exists()
+
+
+def test_retake_waits_for_judging_and_pending_monitoring_uploads(exam):
+    from apps.contests.models import ExamIntegrityRun, IntegrityUploadGrant
+    from apps.contests.services.participant_state import can_grant_retake, grant_coding_retake
+
+    exam.end_time += timedelta(hours=2)
+    exam.save()
+    attempt = _completed_attempt(exam, "finishing")
+    problem = CodingProblem.objects.create(slug="in-flight", created_by=exam.owner)
+    bind_problem_to_contest(exam, problem)
+    code = Submission.objects.create(
+        contest=exam, user=attempt.user, problem=problem, language="python", code="print(1)", status="judging",
+    )
+    grant = dict(activity_user=exam.owner, expected_attempt=attempt.integrity_attempt_id)
+    with pytest.raises(ValidationError):
+        grant_coding_retake(attempt, **grant)
+    code.status = "AC"
+    code.save()
+    upload = IntegrityUploadGrant.objects.create(
+        run=ExamIntegrityRun.objects.create(contest=exam), participant=attempt,
+        device_id="device", attempt_id=attempt.integrity_attempt_id,
+        submitted_at=attempt.left_at, accept_until=timezone.now() + timedelta(minutes=1),
+    )
+    assert not can_grant_retake(exam, attempt)
+    with pytest.raises(ValidationError):
+        grant_coding_retake(attempt, **grant)
+    assert not attempt.retakes.exists()
+    upload.completed_at = timezone.now()
+    upload.save()
+    assert can_grant_retake(exam, attempt)
+    grant_coding_retake(attempt, **grant)
+    upload.refresh_from_db()
+    assert upload.revoked_at is not None

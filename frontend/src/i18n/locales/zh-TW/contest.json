@@ -2871,9 +2871,9 @@
     "listFooterCount": "顯示 {{shown}} / {{total}} 位",
     "listHeaderTitle": "學生",
     "openDetail": "詳情",
-    "reopen": "重新開放",
-    "reopenFailed": "重新開放失敗",
-    "reopened": "已重新開放考試",
+    "reopen": "恢復作答",
+    "reopenFailed": "恢復作答失敗",
+    "reopened": "已恢復作答",
     "reportDownloaded": "{{name}} 的報告已下載",
     "roles": {
       "admin": "管理員",
