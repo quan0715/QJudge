@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Callable
 from urllib.parse import urlsplit
 
+from .continuity import Handoff, ROOT
 from .agent.install import agent_up
 from .check import check_env
 from .envfile import load, write_private
@@ -332,6 +333,12 @@ def upgrade(
         print(error)
     if errors:
         return abort(f"{len(errors)} problem(s) in {env_file}")
+    bridge = Handoff(stack, version) if deploy_dir == ROOT else None
+    if bridge:
+        try:
+            bridge.preflight()
+        except (RuntimeError, OSError, subprocess.SubprocessError) as error:
+            return abort(f"Production preflight deferred: {error}")
     _step("build")
     ensure_network(run)
     if not stack.judge_image():
@@ -353,6 +360,11 @@ def upgrade(
         taken = stack.backup(version, sha)
         if taken is None:
             return abort("database backup failed")
+    if bridge:
+        try:
+            bridge.quiet()
+        except (RuntimeError, OSError, subprocess.SubprocessError) as error:
+            return abort(f"Production migration deferred: {error}")
     _step("migrate")
     # `up` creates every container before starting any, and integrity-resident bind-mounts
     # files that only the secrets bootstrap writes, so the secrets must exist beforehand.
@@ -365,7 +377,16 @@ def upgrade(
                          hint=True)
 
     _step("switch")
-    if not stack.start(version, report_progress=True):
+    protected = set()
+    if bridge:
+        try:
+            bridge.deploy(lambda: _step("verify"))
+            protected = bridge.protected_tags()
+        except (RuntimeError, OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
+            print(f"Production handoff stopped: {error}. Inspect ingress and switch journal before retry.")
+            stack.restore_hint(taken)
+            return 1
+    elif not stack.start(version, report_progress=True):
         print(f"{version} is not healthy")
         if current:
             stack.restore(current)
@@ -375,7 +396,7 @@ def upgrade(
         return 1
     previous = current if current != sha else recorded.get("previous")
     _write_version(deploy_dir, sha, previous)
-    stack.prune_images({version} | ({_version(previous)} if previous else set()))
+    stack.prune_images(protected | {version} | ({_version(previous)} if previous else set()))
     print(f"Upgraded to {version}")
     _refresh_agent(start_agent, deploy_dir, env_file, run)
     return 0
@@ -402,7 +423,15 @@ def rollback(
     if not stack.judge_image():
         stack.checkout(recorded["current"])
         return 1
-    if not stack.start(version):
+    if deploy_dir == ROOT:
+        try:
+            bridge = Handoff(stack, version)
+            bridge.preflight()
+            bridge.deploy(lambda: _step("verify"))
+        except (RuntimeError, OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
+            print(f"Production rollback stopped: {error}. Inspect ingress and switch journal before retry.")
+            return 1
+    elif not stack.start(version):
         current = recorded["current"]
         print(f"{version} is not healthy; starting {_version(current)} again")
         stack.restore(current)
