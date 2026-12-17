@@ -76,10 +76,10 @@ class SubmissionQuerySet(models.QuerySet):
 
 
 class OfficialSubmissionManager(models.Manager.from_queryset(SubmissionQuerySet)):
-    """Keep rehearsal rows out of scores, exports, statistics and reverse relations."""
+    """Keep rehearsals and previous attempts out of scores, exports, statistics and reverse relations."""
 
     def get_queryset(self):
-        return super().get_queryset().filter(is_rehearsal=False)
+        return super().get_queryset().filter(is_rehearsal=False, archived_attempt_id__isnull=True)
 
 
 SubmissionManager = SubmissionQuerySet.as_manager

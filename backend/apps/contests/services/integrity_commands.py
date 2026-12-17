@@ -467,7 +467,7 @@ def _existing_command_event(
     event_type: str,
     command_fingerprint: str,
 ) -> ExamEvent | None:
-    existing = ExamEvent.objects.filter(integrity_command_id=command_id).first()
+    existing = ExamEvent.all_records.filter(integrity_command_id=command_id).first()
     if existing is None:
         return None
     if (
@@ -790,7 +790,7 @@ def _record_event_command(
             status="applied",
             result={"ignored": "participant_submitted"},
         )
-    before = ExamEvent.objects.filter(integrity_command_id=command_id).exists()
+    before = ExamEvent.all_records.filter(integrity_command_id=command_id).exists()
     record_integrity_event(
         RecordIntegrityEvent(
             command_id=UUID(command_id),

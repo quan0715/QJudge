@@ -26,6 +26,7 @@ export function ProctorActions({ classroomId, contest, studentId, dashboard, run
   const { t } = useTranslation("contest");
   const [lockModalOpen, setLockModalOpen] = useState(false);
   const [lockReason, setLockReason] = useState("");
+  const [confirmAttempt, setConfirmAttempt] = useState<string | null>(null);
   const [forceSubmitOpen, setForceSubmitOpen] = useState(false);
   const actions = useParticipantActions({ contestId: contest.id, userId: studentId, classroomId, onChanged });
   const { displayName, username } = dashboard.participant;
@@ -40,16 +41,19 @@ export function ProctorActions({ classroomId, contest, studentId, dashboard, run
   const showLock = running && canManage && status === "in_progress";
   const showForceSubmit = running && canManage && (status === "in_progress" || status === "paused" || status === "locked");
   const showReopen = Boolean(dashboard.actions?.canReopenExam);
+  const retakeAttempt = dashboard.actions?.retakeAttemptId;
+  const retakeAsking = Boolean(retakeAttempt && retakeAttempt === confirmAttempt);
   // A refresh can take an action away while its dialog is open; close it so the caller's keys come back.
   const lockAsking = lockModalOpen && showLock;
   const forceAsking = forceSubmitOpen && showForceSubmit;
-  const modalOpen = lockAsking || forceAsking || actions.confirmModalProps.open;
+  const modalOpen = retakeAsking || lockAsking || forceAsking || actions.confirmModalProps.open;
 
+  if (confirmAttempt && !retakeAsking) setConfirmAttempt(null);
   if (lockModalOpen && !showLock) setLockModalOpen(false);
   if (forceSubmitOpen && !showForceSubmit) setForceSubmitOpen(false);
   useEffect(() => { onModalChange?.(modalOpen); }, [modalOpen, onModalChange]);
 
-  if (!showUnlock && !showLock && !showForceSubmit && !showReopen) {
+  if (!showUnlock && !showLock && !showForceSubmit && !showReopen && !retakeAttempt) {
     return patrol && status !== "paused" ? <p role="status">{t("patrol.noActions")}</p> : null;
   }
   const forceSubmit = (
@@ -96,7 +100,29 @@ export function ProctorActions({ classroomId, contest, studentId, dashboard, run
           {t("examWorkspace.students.proctorActions.reopen")}
         </Button>
       )}
+      {retakeAttempt && (
+        <Button size="sm" kind="secondary" disabled={actions.busy} onClick={() => setConfirmAttempt(retakeAttempt)}>
+          {t("examWorkspace.students.proctorActions.retake")}
+        </Button>
+      )}
     </div>
+    {retakeAsking && retakeAttempt && (
+      <ConfirmModal
+        open
+        title={t("examWorkspace.students.proctorActions.confirmRetake")}
+        body={<><strong>{identity}</strong><br />{t("examWorkspace.students.proctorActions.retakeBody", {
+          minutes: contest.individualDurationMinutes,
+        })}</>}
+        confirmLabel={t("examWorkspace.students.proctorActions.retake")}
+        cancelLabel={t("button.cancel", "取消")}
+        danger
+        onConfirm={async () => {
+          if (actions.busy) return;
+          if (await actions.retake(retakeAttempt)) setConfirmAttempt(null);
+        }}
+        onCancel={() => { if (!actions.busy) setConfirmAttempt(null); }}
+      />
+    )}
     {lockModalOpen && (
       <Dialog open size="sm" onClose={() => { if (!actions.busy) setLockModalOpen(false); }}>
         <DialogBar>

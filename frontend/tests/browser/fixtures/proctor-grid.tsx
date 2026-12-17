@@ -50,8 +50,10 @@ const participants = Array.from({ length: 14 }, (_, index) => ({
 // A synthetic exam in the live monitoring window.
 const runningContest = {
   id: "fixtures",
+  contestType: "coding",
+  individualDurationMinutes: 180,
   startTime: new Date(Date.now() - 60_000).toISOString(),
-  endTime: new Date(Date.now() + 3_600_000).toISOString(),
+  endTime: new Date(Date.now() + 24 * 3_600_000).toISOString(),
 } as ContestDetail;
 
 function Fixture() {

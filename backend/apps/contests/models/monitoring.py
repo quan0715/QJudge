@@ -7,6 +7,11 @@ from django.db import models
 User = get_user_model()
 
 
+class CurrentExamEvents(models.Manager):
+    def get_queryset(self):
+        return super().get_queryset().filter(archived_attempt_id__isnull=True)
+
+
 class ExamEvent(models.Model):
     """
     Event log for exam mode monitoring.
@@ -24,6 +29,10 @@ class ExamEvent(models.Model):
         related_name='exam_events',
         verbose_name='學生'
     )
+
+    archived_attempt_id = models.UUIDField(null=True, editable=False)
+    objects = CurrentExamEvents()
+    all_records = models.Manager()
 
     event_type = models.CharField(
         max_length=64,

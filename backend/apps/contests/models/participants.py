@@ -72,6 +72,18 @@ class ContestParticipant(models.Model):
         unique_together = ['contest', 'user']
 
 
+class CodingRetake(models.Model):
+    """Record the finished attempt and who authorized a fresh one."""
+    attempt_id = models.UUIDField(primary_key=True, editable=False)
+    participant = models.ForeignKey(ContestParticipant, on_delete=models.CASCADE, related_name="retakes")
+    granted_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, related_name="+")
+    granted_at = models.DateTimeField(auto_now_add=True)
+    started_at = models.DateTimeField()
+    submitted_at = models.DateTimeField()
+    submit_reason = models.TextField(blank=True)
+    violation_count = models.IntegerField()
+
+
 class ExamExperienceFeedback(models.Model):
     """Optional product feedback, kept separate from answers and grading."""
     participant = models.ForeignKey(ContestParticipant, on_delete=models.CASCADE, related_name="+")

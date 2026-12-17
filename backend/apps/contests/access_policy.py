@@ -114,6 +114,7 @@ class ContestAccessPolicy(permissions.BasePermission):
         'unlock_participant': 'manage_participants',
         'update_participant': 'manage_participants',
         'reopen_exam': 'manage_participants',
+        'grant_retake': 'manage_participants',
 
         # Clarifications
         'reply': 'manage_clarifications',
