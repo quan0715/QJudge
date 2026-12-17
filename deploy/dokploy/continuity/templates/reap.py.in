@@ -1,0 +1,11 @@
+from bridge import ROOT, STATE, ROUTE, assert_host, ids, retire
+import fcntl, json, sys
+
+assert_host(json.loads((ROOT / "agent-config.json").read_text()))
+lock = (ROOT / ".release.lock").open("r+")
+try:
+    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+except BlockingIOError:
+    sys.exit()
+if not STATE.exists() and not ROUTE.exists() and ids():
+    retire()

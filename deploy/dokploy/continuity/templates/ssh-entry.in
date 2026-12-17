@@ -1,0 +1,4 @@
+#!/bin/sh
+# SSH_ORIGINAL_COMMAND is validated by qjudge_cli.dokploy.__main__.main.
+set -eu
+exec /usr/bin/python3 @RUNTIME@/continuity/entry.py ssh

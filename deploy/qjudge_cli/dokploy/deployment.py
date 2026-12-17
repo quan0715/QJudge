@@ -168,7 +168,7 @@ class Deployment:
             raise RuntimeError('Containers failed readiness checks')
         if not self.public_healthy():
             raise RuntimeError('Public health check failed')
-        previous = self.current().get('sha')
+        previous = self.previous_revision(sha)
         write_private(self.runtime / 'deployed.json', json.dumps({
             'sha': sha, 'previous': previous, 'version': version, 'deploymentId': deployment['deploymentId'],
             'title': title, 'finishedAt': deployment.get('finishedAt')}, indent=2) + '\n')
@@ -178,6 +178,13 @@ class Deployment:
         os.replace(link, self.runtime / 'agent-current')
         self.prune_backups()
         log(f'Staging deployed: {sha}\n')
+
+    def previous_revision(self, target):
+        current = self.current()
+        # Keep the last distinct rollback target across staging rehearsals.
+        if self.branch == 'dev' and current.get('sha') == target:
+            return current.get('previous')
+        return current.get('sha')
 
     def parse_app(self, source):
         try:
