@@ -117,6 +117,10 @@ export interface ContestDto {
 export interface ContestDetailDto extends ContestDto {
   assigned_student_ids?: number[] | null;
   rules?: string;
+  instruction_translation?: {
+    source_language?: string;
+    translations?: Record<string, Record<string, string>>;
+  };
   owner_username?: string;
   bound_classroom_id?: number | string | null;
   bound_classroom_name?: string | null;

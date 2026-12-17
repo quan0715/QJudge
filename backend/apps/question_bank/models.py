@@ -208,10 +208,13 @@ class ContestQuestionBinding(models.Model):
 
 
 class ContestQuestionTranslation(models.Model):
-    """One language of a contest question. Scoring always uses the original."""
+    """One language of a question or the contest instructions. Scoring always uses the original."""
 
     binding = models.ForeignKey(
-        ContestQuestionBinding, on_delete=models.CASCADE, related_name="translations",
+        ContestQuestionBinding, on_delete=models.CASCADE, related_name="translations", null=True,
+    )
+    contest = models.ForeignKey(
+        "contests.Contest", on_delete=models.CASCADE, related_name="translations", null=True,
     )
     language = models.CharField(max_length=16)
     fields = models.JSONField(default=dict)
@@ -224,5 +227,11 @@ class ContestQuestionTranslation(models.Model):
 
     class Meta:
         constraints = [
-            models.UniqueConstraint(fields=["binding", "language"], name="contest_question_translation_locale")
+            models.UniqueConstraint(fields=["binding", "language"], name="contest_question_translation_locale"),
+            models.UniqueConstraint(fields=["contest", "language"], name="contest_instruction_locale"),
+            models.CheckConstraint(
+                condition=models.Q(binding__isnull=True, contest__isnull=False)
+                | models.Q(binding__isnull=False, contest__isnull=True),
+                name="contest_translation_one_owner",
+            ),
         ]

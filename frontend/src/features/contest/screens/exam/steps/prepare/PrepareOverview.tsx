@@ -159,7 +159,7 @@ export function PrepareOverview({ contest, paper, now, settings, tab, tabEmphasi
     <div className={styles.page}>
       <Tabs emphasis={tabEmphasis} label={path("tab.label", "準備")} tabs={tabs} current={tab} onSelect={onTab}>
         {tab === "settings" && <>
-          <PreparePart title={titles.intro}><IntroEditor draft={draft} settings={settings} /></PreparePart>
+          <PreparePart title={titles.intro}><IntroEditor contestId={contest.id} draft={draft} settings={settings} /></PreparePart>
           <PreparePart title={titles.audience}>
             <AudienceEditor key={contest.id} contestId={contest.id} value={draft.assignedStudentIds ?? null}
               locked={contest.status !== "draft" || !contest.permissions?.canEditContest || contest.permissions.canEditAudience === false}

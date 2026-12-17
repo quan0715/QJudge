@@ -36,7 +36,7 @@ export function TranslateExamDialog({ open, onClose }: Props) {
   return (
     <Dialog open={open} onClose={onClose} size="sm">
       <DialogBar>
-        <DialogTitle>{t("translations.translate")}</DialogTitle>
+        <DialogTitle>{t(translations?.instructions ? "translations.instructions" : "translations.translate")}</DialogTitle>
         <DialogClose label={t("common:button.close", "關閉")} />
       </DialogBar>
       <DialogBody className={styles.dialogBody}>
@@ -45,7 +45,7 @@ export function TranslateExamDialog({ open, onClose }: Props) {
           value={source}
           onChange={setSource}
           options={[
-            { value: "", label: t("translations.perQuestion") },
+            { value: "", label: t(translations?.instructions ? "translations.autoDetect" : "translations.perQuestion") },
             ...QUESTION_LANGUAGES.map((value) => ({ value, label: QUESTION_LANGUAGE_NAMES[value] })),
           ]}
         />
@@ -64,13 +64,13 @@ export function TranslateExamDialog({ open, onClose }: Props) {
           ))}
         </fieldset>
         {targets.length > 0 && pending.length === 0 && translations?.state && (
-          <p role="status" className={styles.quiet}>{t("translations.upToDate")}</p>
+          <p role="status" className={styles.quiet}>{t(translations?.instructions ? "translations.current" : "translations.upToDate")}</p>
         )}
       </DialogBody>
       <DialogFooter>
         <DialogCancel onClick={onClose}>{t("common:button.cancel", "取消")}</DialogCancel>
         <DialogAction disabled={!pending.length || translations?.busy} onClick={() => void submit()}>
-          {t("translations.start", { count: pending.length })}
+          {t(translations?.instructions ? "translations.startTranslation" : "translations.start", { count: pending.length })}
         </DialogAction>
       </DialogFooter>
     </Dialog>

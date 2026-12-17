@@ -142,12 +142,32 @@ beforeEach(() => {
 });
 
 describe("StudentExamHome", () => {
+  it("switches the description and rules together without changing the exam name", () => {
+    data({ phase: "during" });
+    showHome(contest({
+      description: "Welcome", rules: "No phones",
+      instructionTranslation: { sourceLanguage: "en", translations: { "zh-TW": { description: "歡迎", rules: "禁止手機" } } },
+    }));
+    expect(screen.getByText("歡迎")).toBeVisible();
+    expect(screen.getByText("禁止手機")).toBeVisible();
+    fireEvent.click(screen.getByText("translations.showOriginal"));
+    expect(screen.getByText("Welcome")).toBeVisible();
+    expect(screen.getByText("No phones")).toBeVisible();
+    fireEvent.click(screen.getByText("translations.showTranslation"));
+    expect(screen.getByText("禁止手機")).toBeVisible();
+  });
+
   it("puts entry before optional details and opens the patrol pass on demand", () => {
     data({ phase: "during" });
     const start = showHome(contest({
       contestType: "coding", startTime: ended.startTime, attendanceCheckEnabled: true,
       attendancePatrol: true, seatingEnabled: true, cheatDetectionEnabled: false,
     }));
+    const summary = screen.getByText("codingGuide.title");
+    expect(summary).toBeVisible();
+    expect(summary.closest("details")).not.toHaveAttribute("open");
+    fireEvent.click(summary);
+    expect(summary.closest("details")).toHaveAttribute("open");
     const enter = screen.getByRole("button", { name: "進入考場" });
     expect(screen.getByText(/尚未排座/)).toBeVisible();
     expect(screen.getByText(/不可交談/)).toBeVisible();

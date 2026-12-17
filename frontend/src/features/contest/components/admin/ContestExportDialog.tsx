@@ -58,12 +58,13 @@ const LANGUAGE_OPTIONS = [
 
 type PaperLanguage = "original" | QuestionLanguage;
 
-function languageOptions(questions: ContestTranslationQuestion[]) {
+function languageOptions(questions: ContestTranslationQuestion[], instructions?: ContestTranslationQuestion) {
   const options: { value: PaperLanguage; label: string; disabled?: boolean }[] = [
     { value: "original", label: "原文" },
   ];
   for (const language of QUESTION_LANGUAGES) {
-    if (questions.every((q) => q.source_language === language)) continue;
+    const translatedInstructions = instructions?.versions.some((v) => v.language === language && !v.stale_fields.length);
+    if (!translatedInstructions && questions.every((q) => q.source_language === language)) continue;
     const ready = questions.filter((q) => q.source_language === language ||
       (Object.keys(q.fields).length > 0 && q.versions.some(
         (v) => v.language === language && v.stale_fields.length === 0
@@ -119,18 +120,25 @@ export default function ContestExportDialog({
   const [questions, setQuestions] = useState<ContestTranslationQuestion[]>([]);
   const [checking, setChecking] = useState(false);
   const [failed, setFailed] = useState(false);
-  const paperOptions = languageOptions(questions);
+  const [instructions, setInstructions] = useState<ContestTranslationQuestion>();
+  const paperOptions = languageOptions(questions, instructions);
 
   useEffect(() => {
     if (!open || target !== "coding-pdf") return;
     const controller = new AbortController();
     setChecking(true);
     setQuestions([]);
+    setInstructions(undefined);
     setPaperLanguage("original");
     setFailed(false);
-    getContestTranslations(contestId, controller.signal)
-      .then(({ questions }) => {
-        if (!controller.signal.aborted) setQuestions(questions);
+    Promise.all([
+      getContestTranslations(contestId, controller.signal),
+      getContestTranslations(contestId, controller.signal, "instructions"),
+    ])
+      .then(([paper, guide]) => {
+        if (controller.signal.aborted) return;
+        setQuestions(paper.questions);
+        setInstructions(guide.questions[0]);
       })
       .catch(() => {
         if (!controller.signal.aborted) setFailed(true);

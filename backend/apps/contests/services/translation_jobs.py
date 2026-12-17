@@ -67,7 +67,7 @@ def locked_row(row_id, job_id, contest_id, status):
         return None
     row = (
         ContestQuestionTranslation.objects.select_related(
-            "binding__contest", "binding__exam_question__group", "binding__coding_problem__question_asset",
+            "contest", "binding__contest", "binding__exam_question__group", "binding__coding_problem__question_asset",
         ).select_for_update(of=("self",)).filter(pk=row_id, job_id=job_id, status=status).first()
     )
     if row and not editable(contest):
@@ -77,13 +77,15 @@ def locked_row(row_id, job_id, contest_id, status):
 
 
 def current_source(row):
-    fields = source_fields(row.binding)
-    source_language = language_of(row.binding, fields)
+    target = row.contest or row.binding
+    fields = source_fields(target)
+    source_language = language_of(target, fields)
     return fields, source_language, hashes(fields, source_language)
 
 
 def run_translation(row_id, job_id, expected, user_id):
-    contest_id = ContestQuestionTranslation.objects.filter(pk=row_id).values_list("binding__contest_id", flat=True).first()
+    owner = ContestQuestionTranslation.objects.filter(pk=row_id).values_list("contest_id", "binding__contest_id").first()
+    contest_id = owner and (owner[0] or owner[1])
     if not contest_id:
         return
     with transaction.atomic():
@@ -92,7 +94,7 @@ def run_translation(row_id, job_id, expected, user_id):
             return
         user = get_user_model().objects.filter(pk=user_id, is_active=True).first()
         fields, lang, current = current_source(row)
-        if user is None or not can_manage_contest(user, row.binding.contest) or digest(current) != expected:
+        if user is None or not can_manage_contest(user, row.contest or row.binding.contest) or digest(current) != expected:
             mark_failed(row_id, job_id)
             return
         keys = pending_fields(row, current)
