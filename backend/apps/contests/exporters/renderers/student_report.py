@@ -113,7 +113,7 @@ class StudentReportRenderer(BaseReportRenderer):
 
     @cached_property
     def _standings(self):
-        return self.data_service.calculate_standings(self.user.id)
+        return self.data_service.personal_standings(self.user.id, self._user_submissions)
 
     def _render_score_cards(self):
         standings = self._standings

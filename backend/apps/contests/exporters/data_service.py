@@ -202,12 +202,20 @@ class ContestDataService:
         Returns:
             StandingsDTO with full standings and optional user-specific stats
         """
-        contest_problems = self.get_contest_problems()
         participants = self.get_participants()
         score_rows = self._ordered_submissions().values_list(
             'id', 'user_id', 'problem_id', 'status', 'score', 'created_at', named=True,
         )
 
+        return self._score_rows(user_id, participants, score_rows, ranked=not self.contest.individual_duration_minutes)
+
+    def personal_standings(self, user_id: int, submissions: List[SubmissionDTO]) -> StandingsDTO:
+        """Reuse the ordered timeline without loading the class roster or ranking the student."""
+        participant = ParticipantDTO(user_id=user_id, username="")
+        return self._score_rows(user_id, [participant], submissions, ranked=False)
+
+    def _score_rows(self, user_id, participants, score_rows, *, ranked) -> StandingsDTO:
+        contest_problems = self.get_contest_problems()
         # Build stats for each participant
         stats: Dict[int, UserStandingDTO] = {}
 
@@ -272,7 +280,7 @@ class ContestDataService:
                     stats[uid].total_score += score_diff
 
         standings_list = list(stats.values())
-        if not self.contest.individual_duration_minutes:
+        if ranked:
             standings_list.sort(key=lambda x: (-x.total_score, -x.solved, x.penalty))
             for i, item in enumerate(standings_list):
                 item.rank = i + 1

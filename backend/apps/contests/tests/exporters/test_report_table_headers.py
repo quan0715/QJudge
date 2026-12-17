@@ -53,7 +53,7 @@ def test_coding_result_icons_render_four_distinct_status_colors():
         SimpleNamespace(problem_id=label, max_score=100, problem=SimpleNamespace(label=label, title=label))
         for label in 'ABCD'
     ])
-    renderer._data_service.calculate_standings = lambda user_id: SimpleNamespace(user_stats=SimpleNamespace(problems={
+    renderer._data_service.personal_standings = lambda user_id, submissions: SimpleNamespace(user_stats=SimpleNamespace(problems={
         'A': SimpleNamespace(status='AC', score=100, max_score=100),
         'B': SimpleNamespace(status='WA', score=30, max_score=100),
         'C': SimpleNamespace(status='WA', score=0, max_score=100),
