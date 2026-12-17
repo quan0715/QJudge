@@ -1,3 +1,12 @@
-<section class="difficulty-section"><h2>{{ title }}</h2><div class="difficulty-row">
-{% for item in items %}<div class="difficulty-item"><h3>{{ item.label }}</h3><div class="difficulty-track"><div style="width: {{ item.percentage }}%"></div></div>{% for detail in item.details %}<p>{{ detail.label }} <strong>{{ detail.value }}</strong></p>{% endfor %}</div>{% endfor %}
-</div></section>
+{% if items %}
+<section class="difficulty">
+  <h2>{{ title }}</h2>
+  {% for item in items %}
+    <div class="level">
+      <span>{{ item.score }} / {{ item.max_score }}</span>{{ item.label }}
+      <div class="track"><div style="width:{{ item.percentage }}%"></div></div>
+      <small>{{ solved }}　{{ item.solved }} / {{ item.total }}</small>
+    </div>
+  {% endfor %}
+</section>
+{% endif %}

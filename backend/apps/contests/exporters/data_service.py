@@ -155,7 +155,7 @@ class ContestDataService:
         return self._participants_cache
 
     def _ordered_submissions(self):
-        return Submission.objects.filter(contest=self.contest).order_by('created_at')
+        return Submission.objects.filter(contest=self.contest).order_by('created_at', 'pk')
 
     def get_submissions(self, user_id: Optional[int] = None, *, include_code: bool = True) -> List[SubmissionDTO]:
         """
@@ -186,6 +186,12 @@ class ContestDataService:
             for row in rows
         ]
 
+    def submission_codes(self, user_id, ids):
+        """Fetch only the scored sources, scoped to the same exam and student."""
+        return dict(Submission.objects.filter(
+            contest=self.contest, user_id=user_id, pk__in=ids,
+        ).values_list('pk', 'code'))
+
     def calculate_standings(self, user_id: Optional[int] = None) -> StandingsDTO:
         """
         Calculate standings for all participants.
@@ -199,7 +205,7 @@ class ContestDataService:
         contest_problems = self.get_contest_problems()
         participants = self.get_participants()
         score_rows = self._ordered_submissions().values_list(
-            'user_id', 'problem_id', 'status', 'score', 'created_at', named=True,
+            'id', 'user_id', 'problem_id', 'status', 'score', 'created_at', named=True,
         )
 
         # Build stats for each participant
@@ -243,6 +249,7 @@ class ContestDataService:
             max_score = p_stat.max_score
 
             if sub.status == 'AC':
+                p_stat.counted_submission_id = sub.id
                 p_stat.status = 'AC'
                 time_diff = sub.created_at - start_time
                 minutes = int(time_diff.total_seconds() / 60)
@@ -259,6 +266,7 @@ class ContestDataService:
                 p_stat.status = sub.status
                 submission_score = sub.score or 0
                 if submission_score > p_stat.score:
+                    p_stat.counted_submission_id = sub.id
                     score_diff = submission_score - p_stat.score
                     p_stat.score = submission_score
                     stats[uid].total_score += score_diff

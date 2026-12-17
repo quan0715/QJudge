@@ -101,6 +101,7 @@ class BaseReportRenderer(BaseRenderer):
         for row in rows:
             for key in ("rate", "average"):
                 value = row[key]
+                row[key + '_fraction'] = value
                 row[key] = "—" if value is None else f"{value:.1%}"
         return rows
 

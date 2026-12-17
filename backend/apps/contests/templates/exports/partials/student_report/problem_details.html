@@ -1,32 +1,10 @@
-<h2>{{ title }}</h2>
-{% for problem in problems %}
-<div class="problem-detail-card">
-  <div class="problem-detail-header">
-    <span
-      class="problem-label"
-
-      >{{ problem.label }}</span
-    >
-    <span class="problem-title">{{ problem.title }}</span>
-    <span class="problem-header-status" style="color: {{ problem.label_bg }};"
-      >{{ problem.status_icon }} {{ problem.status_text }}</span
-    >
-    <span class="problem-header-score"
-      >{{ labels.score }}: {{ problem.score }}/{{ problem.max_score }}</span
-    >
-    <span class="problem-header-tries"
-      >{{ labels.tries }}: {{ problem.tries }}次</span
-    >
-  </div>
-  <div class="problem-detail-body">
-    {% if problem.code_html %}
-    <div class="code-section">
-      <div class="code-label">
-        {{ problem.code_label }} ({{ problem.language }})
-      </div>
-      {{ problem.code_html|safe }}
-    </div>
-    {% endif %}
-  </div>
-</div>
-{% endfor %}
+<section class="sources">
+  <h2>{{ details_title }}</h2>
+  {% for item in details %}
+  <article>
+    <h3><span>{{ item.label }}　{{ item.title }}</span><small>{{ item.score }} / {{ item.maximum }}</small></h3>
+    <div class="source-meta" data-continuation="{{ item.continuation }}">{{ item.language }}　·　{{ item.status }}　·　{{ item.submitted|date:"Y/m/d H:i:s" }}</div>
+    {{ item.code_html|safe }}
+  </article>
+  {% endfor %}
+</section>

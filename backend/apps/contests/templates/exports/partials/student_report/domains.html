@@ -1,0 +1,37 @@
+<section class="domains">
+  <h2>{{ domain_labels.domains }}</h2>
+  <div class="domain-body">
+    {% if radar %}
+    <div class="radar">
+      <svg viewBox="0 0 300 236" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="{{ domain_labels.domain_rate }}">
+        {% for ring in radar.rings %}<polygon points="{{ ring }}" stroke="#bbc7c5" fill="none"/>{% endfor %}
+        {% for axis in radar.axes %}
+          <line x1="150" y1="118" x2="{{ axis.x }}" y2="{{ axis.y }}" stroke="#ccd6d5"/>
+          <text x="{{ axis.tx }}" y="{{ axis.ty }}" dy="4" font-size="13" text-anchor="middle" fill="#364143">{{ axis.key }}</text>
+        {% endfor %}
+        <polygon points="{{ radar.student }}" fill="#14665f" fill-opacity="0.13" stroke="#14665f" stroke-width="2"/>
+        {% if radar.average %}
+          <polygon points="{{ radar.average }}" fill="none" stroke="#555" stroke-width="1.5" stroke-dasharray="5 3"/>
+        {% endif %}
+        {% for axis in radar.axes %}<circle cx="{{ axis.px }}" cy="{{ axis.py }}" r="3" fill="#14665f"/>{% endfor %}
+      </svg>
+    </div>
+    {% endif %}
+    <div class="domain-data">
+      <table>
+        <thead><tr><th>{{ domain_labels.domains }}</th><th>{{ domain_labels.domain_count }}</th>
+        <th class="personal">{{ domain_labels.domain_rate }}</th>{% if compare %}<th class="{% if radar.average %}average{% endif %}">{{ domain_labels.domain_average }}</th>{% endif %}</tr></thead>
+        <tbody>
+        {% for row in domain_rows %}
+          <tr>
+            <td>{% if radar %}<span class="axis">{{ row.key }}</span>　{% endif %}{{ row.name }}</td>
+            <td>{{ row.count }}</td>
+            <td class="personal">{{ row.rate }}{% if not radar and row.rate_fraction != None %}<div class="track"><div style="width:{{ row.rate }}"></div></div>{% endif %}</td>
+            {% if compare %}<td>{{ row.average }}</td>{% endif %}
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>

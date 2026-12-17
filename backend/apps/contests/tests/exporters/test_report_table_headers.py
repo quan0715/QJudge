@@ -22,36 +22,35 @@ class TableHeaders(HTMLParser):
 def test_coding_result_tables_have_headers_on_every_printed_page():
     item = {
         'label': 'A', 'score': 30, 'max_score': 100,
-        'ac_count': 0, 'wa_count': 3, 'status_icon': '◐',
+        'title': 'Question', 'count': 3, 'width': '30', 'status_icon': '◐',
     }
     context = {
-        'title': '題目繳交狀況', 'column1': [item] * 80, 'column2': [item] * 80,
+        'title': '題目繳交狀況', 'items': [item] * 160,
         'headers': {
-            'problem': '題號', 'score': '得分 / 配分', 'ac': 'AC',
-            'non_ac': '非 AC', 'result': '結果',
+            'problem': '題號', 'score': '得分 / 配分', 'name': '題目',
+            'count': '提交次數', 'result': '結果',
         },
     }
     html = render_to_string('exports/partials/student_report/problem_grid.html', context)
     parser = TableHeaders()
     parser.feed(html)
-    assert parser.tables == 2
-    assert parser.headings >= 10
+    assert parser.tables == 1
+    assert parser.headings == 165
     root = Path(__file__).resolve().parents[2]
-    css = (root / 'static/exports/report-base.css').read_text()
-    css += (root / 'static/exports/student-report.css').read_text()
+    css = (root / 'static/exports/student-report.css').read_text()
     doc = HTML(string=f'<style>{css}</style>{html}').render()
     assert len(doc.pages) > 1
 
     def text(box):
         return ' '.join([getattr(box, 'text', '')] + [text(c) for c in box.all_children()])
 
-    assert all('非 AC' in text(page._page_box) for page in doc.pages)
+    assert all('提交次數' in text(page._page_box) for page in doc.pages)
 
 
 def test_coding_result_icons_render_four_distinct_status_colors():
     renderer = StudentReportRenderer(contest=None, user=SimpleNamespace(id=1))
     renderer._data_service = SimpleNamespace(get_contest_problems=lambda: [
-        SimpleNamespace(problem_id=label, max_score=100, problem=SimpleNamespace(label=label))
+        SimpleNamespace(problem_id=label, max_score=100, problem=SimpleNamespace(label=label, title=label))
         for label in 'ABCD'
     ])
     renderer._data_service.calculate_standings = lambda user_id: SimpleNamespace(user_stats=SimpleNamespace(problems={
@@ -59,7 +58,7 @@ def test_coding_result_icons_render_four_distinct_status_colors():
         'B': SimpleNamespace(status='WA', score=30, max_score=100),
         'C': SimpleNamespace(status='WA', score=0, max_score=100),
     }))
-    renderer._data_service.get_submissions = lambda user_id: [
+    renderer._data_service.get_submissions = lambda user_id, include_code=False: [
         SimpleNamespace(problem_id='A', status='AC'),
         SimpleNamespace(problem_id='B', status='WA'),
         SimpleNamespace(problem_id='C', status='WA'),

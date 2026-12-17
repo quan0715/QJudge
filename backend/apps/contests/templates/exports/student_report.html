@@ -1,36 +1,29 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="{{ language|default:'zh-TW' }}">
-  <head>
-    <meta charset="utf-8" />
-    <title>{{ report_title }} - {{ student_name }}</title>
-    <style>
-      {{ base_css|safe }}
-    </style>
-    <style>
-      {{ report_css|safe }}
-    </style>
-  </head>
-  <body>
-    <div class="report-header">
-      <h1>{{ contest_name|safe }}</h1>
-      <h2 style="margin-top: 8px; border: none; color: #525252">
-        {{ report_title }}
-      </h2>
-      <div class="report-meta">
-        <strong>{{ labels.student }}:</strong> {{ student_name }} |
-        <strong>{{ labels.generated }}:</strong> {{ download_time }}
-      </div>
-    </div>
-
-    {% if receipt_only %}
-    <p>{{ submitted_label }}　{{ submitted_at|date:"Y/m/d H:i"|default:"—" }}</p>
-    {% else %}
-    {{ score_cards|safe }} {{ difficulty_stats|safe }} {{ problem_grid|safe }}
-    {{ trend_charts|safe }}
-    {% include "exports/partials/domain_results.html" %}
-
-    <div class="page-break"></div>
-    {{ problem_details|safe }}
+<head>
+  <meta charset="utf-8">
+  <title>{{ report_title }} - {{ student_name }}</title>
+  <style>{{ report_css|safe }}</style>
+</head>
+<body>
+  <header>
+    <div class="mast"><img alt="QJudge @Edu" src="data:image/svg+xml;base64,{{ logo }}"><span>{{ report_title }}</span></div>
+    <h1>{{ exam_title }}</h1>
+    <div class="meta">{{ labels.student }}　{{ student_name }}　　　{% if submitted_at %}{{ submitted_label }}　{{ submitted_at|date:"Y/m/d H:i" }}{% else %}{{ labels.generated }}　{{ download_time }}{% endif %}</div>
+  </header>
+  {% if not receipt_only %}
+    {{ score_cards|safe }}
+    {{ problem_grid|safe }}
+    {% if domain_rows %}
+      {% include "exports/partials/student_report/domains.html" %}
     {% endif %}
-  </body>
+    <div class="graphs">
+      <section class="trend"><h2>{{ cumulative_title }}</h2>{{ cumulative_svg|safe }}</section>
+      {{ difficulty_stats|safe }}
+    </div>
+    {% if details %}
+      {% include "exports/partials/student_report/problem_details.html" %}
+    {% endif %}
+  {% endif %}
+</body>
 </html>
