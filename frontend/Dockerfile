@@ -24,6 +24,8 @@ COPY nginx/00-forwarded-proto.conf /etc/nginx/conf.d/00-forwarded-proto.conf
 COPY --chmod=755 nginx/20-qjudge-real-ip.sh /docker-entrypoint.d/20-qjudge-real-ip.sh
 COPY --chmod=755 nginx/30-qjudge-addons.sh /docker-entrypoint.d/30-qjudge-addons.sh
 
+COPY --chmod=755 nginx/40-qjudge-assets.sh /docker-entrypoint.d/40-qjudge-assets.sh
+
 EXPOSE 80
 
 CMD ["nginx", "-g", "daemon off;"]

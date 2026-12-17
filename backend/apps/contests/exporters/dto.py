@@ -111,6 +111,7 @@ class ProblemStatsDTO:
     max_score: int = 0
     tries: int = 0
     time: int = 0  # Time in minutes from contest start
+    counted_submission_id: Optional[int] = None
 
 
 @dataclass

@@ -111,7 +111,8 @@ class Contest(models.Model):
         help_text='False: 學生只能看自己成績；True: 學生可看完整排行榜'
     )
 
-    # Results publication (TA manually opens after grading)
+    # Closed, pre-upgrade fixed contests keep their prior publication policy.
+    legacy_manual_results = models.BooleanField(default=False, db_default=False, editable=False)
     results_published = models.BooleanField(
         default=False,
         verbose_name='成績已公布',
@@ -162,12 +163,15 @@ class Contest(models.Model):
         """
         Whether the student report should include grading details
         (scores, correct answers, TA feedback).
-        For paper exams, only after results are published.
-        For coding contests, always.
+        Automatic fixed-time coding exams issue a receipt until the last verdict.
         """
-        if self.contest_type == 'paper_exam':
+        if self.contest_type == 'paper_exam' or (self.automatic_results and not self.individual_duration_minutes):
             return self.results_published
         return True
+
+    @property
+    def automatic_results(self) -> bool:
+        return self.contest_type == "coding" and not self.legacy_manual_results
 
 
 class ExamDomainPlan(models.Model):

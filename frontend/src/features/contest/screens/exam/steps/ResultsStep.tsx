@@ -1,3 +1,4 @@
+import { useInterval } from "@/shared/hooks/useInterval";
 import { ChartRadar } from "@popcornt/ui";
 import { lazy, Suspense, useMemo, useState } from "react";
 import { DomainResults } from "./results/DomainResults";
@@ -148,7 +149,7 @@ function ResultsBoard({ contest, contestId }: AdminPanelProps) {
   const now = useExamNow();
   const [searchParams, setSearchParams] = useSearchParams();
   const [version, setVersion] = useState(0);
-  const dashboard = useContestResultDashboard(contest?.id, version);
+  const dashboard = useContestResultDashboard(contest?.id, version + Number(!!contest?.automaticResults && !!contest?.resultsPublished));
   const { data, isPaper, standings, loading, error: dataError } = useResultsData(contest);
   const { appeals } = useGradeAppeals(contestId, isPaper, version);
   const phase: ExamPhase = !contest || contest.status === "draft" || now < Date.parse(contest.startTime) ? "before"
@@ -179,6 +180,12 @@ function ResultsBoard({ contest, contestId }: AdminPanelProps) {
   const listed = useMemo(() => (members ? { ...data, students: data.students.filter((student) => members.has(student.id)) } : data), [data, members]);
   const order = useMemo(() => sortStudents(data.students).map((student) => student.id), [data.students]);
   const appealing = useMemo(() => new Set(appeals.filter(isOpenAppeal).map((appeal) => String(appeal.student_id))), [appeals]);
+
+  const awaitingRelease = contest?.automaticResults && !contest.individualDurationMinutes &&
+    !contest.resultsPublished && phase === "after";
+  useInterval(() => {
+    if (document.visibilityState === "visible") void refreshContest();
+  }, awaitingRelease ? 10000 : null);
 
   if (!contest) return null;
   const published = contest.resultsPublished;
@@ -269,7 +276,12 @@ function ResultsBoard({ contest, contestId }: AdminPanelProps) {
       <div className={styles.headerTools} data-flush-edge>
         {/* Releasing is the last step of the exam, so it is the page's one button; retracting is rare and waits behind the status.
             Nothing can be released until the exam is over, so before then the bar only says where the exam stands. */}
-        {published ? (
+        {contest.automaticResults && (ended || published) ? (
+          <StatusIndicator tone={awaitingRelease ? "accent" : "success"}>
+            {contest.individualDurationMinutes ? t("classroom:exams.ended", "已結束")
+              : published ? t("examWorkspace.results.statusPublished") : t("classroom:exams.judging", "評測中")}
+          </StatusIndicator>
+        ) : published ? (
           <StatusMenu label={t("examWorkspace.results.statusPublished")} actionLabel={toggleLabel} disabled={busy} onAction={() => setConfirming(true)}>
             <StatusIndicator tone="success">{t("examWorkspace.results.statusPublished")}</StatusIndicator>
           </StatusMenu>

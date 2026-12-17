@@ -37,7 +37,7 @@ def _create_bound_contest(
             attendance_check_enabled=data.get("attendance_check_enabled", False),
             cheat_detection_enabled=cheat_detection_enabled,
             allow_multiple_joins=data.get("allow_multiple_joins", False),
-            results_published=data.get("results_published", False),
+            results_published=data["contest_type"] == "paper_exam" and data.get("results_published", False),
         )
         binding = ClassroomContest.objects.create(classroom=classroom, contest=contest)
         if contest.restrict_students:

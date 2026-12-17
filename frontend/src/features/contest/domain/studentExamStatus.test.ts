@@ -89,3 +89,17 @@ describe("contest adapters", () => {
     expect(resolveContestStudentStatus({ ...contest, examStatus: "in_progress", resultsPublished: false }, Date.parse("2026-12-10T10:00:00Z"))).toBe("running");
   });
 });
+
+it("waits for the whole coding exam before opening an early finisher's report", () => {
+  const exam = {
+    startTime: new Date(start).toISOString(), endTime: new Date(end).toISOString(),
+    automaticResults: true, hasJoined: true, examStatus: "submitted" as const,
+  };
+  expect(resolveContestStudentStatus(exam, end - 1)).toBe("submitted");
+  expect(resolveContestStudentStatus(exam, end)).toBe("judging");
+  expect(canOpenStudentReport(exam)).toBe(false);
+  expect(resolveContestStudentStatus({ ...exam, examStatus: "in_progress" }, end)).toBe("collecting");
+  expect(resolveContestStudentStatus({ ...exam, examStatus: "not_started" }, end)).toBe("absent");
+  expect(canOpenStudentReport({ ...exam, resultsPublished: true })).toBe(true);
+  expect(canOpenStudentReport({ ...exam, individualDurationMinutes: 60 })).toBe(true);
+});

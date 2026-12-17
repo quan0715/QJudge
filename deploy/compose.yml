@@ -325,6 +325,8 @@ services:
   frontend:
     image: qjudge/frontend:${QJUDGE_VERSION}
     restart: always
+    volumes:
+      - frontend_asset_history:/var/lib/qjudge-builds
     environment:
       QJUDGE_TRUSTED_PROXIES: ${QJUDGE_TRUSTED_PROXIES:-}
       STORAGE_MODE: ${STORAGE_MODE}
@@ -347,6 +349,7 @@ services:
       - frontend
 
 volumes:
+  frontend_asset_history:
   postgres_data:
   static_volume:
   media_volume:

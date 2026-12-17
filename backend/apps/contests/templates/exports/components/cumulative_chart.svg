@@ -1,7 +1,43 @@
-<svg width="{{ width }}" height="{{ height }}" viewBox="0 0 {{ width }} {{ height }}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="{{ score_label }}: {{ final_score }}" data-final-score="{{ final_score }}" data-solved="{{ solved }}" style="font-family: sans-serif;">
-<rect width="{{ width }}" height="{{ height }}" fill="white"/>
-{% for line in grid %}<line x1="{{ left }}" y1="{{ line.y }}" x2="{{ right }}" y2="{{ line.y }}" stroke="#e4e6ea"/><text x="{{ line.label_x }}" y="{{ line.y }}" text-anchor="end" font-size="{{ font_size }}" fill="#555c66">{{ line.value }}</text>{% endfor %}
-{% for tick in ticks %}<text x="{{ tick.x }}" y="{{ tick.y }}" text-anchor="middle" font-size="{{ font_size }}" fill="#555c66">{{ tick.value }}</text>{% endfor %}
-<path id="score_line" d="{{ path }}" fill="none" stroke="#1d2127" stroke-width="2"/>
-<text x="{{ axis_x }}" y="{{ axis_y }}" text-anchor="middle" font-size="{{ font_size }}" fill="#555c66">{{ time_label }}</text>
-</svg>
+{% load l10n %}{% localize off %}<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 {{ height }}" width="760" height="{{ height }}" role="img" aria-label="{{ score_label }}: {{ final_score }}" data-final-score="{{ final_score }}" data-solved="{{ solved }}" font-family="Noto Sans CJK TC, sans-serif" font-size="14">
+  <g fill="#1d2127">
+    <line x1="62" y1="18" x2="92" y2="18" stroke="#0f62fe" stroke-width="3"/>
+    <text x="101" y="23">{{ score_label }}</text>
+    <circle cx="289" cy="18" r="5" fill="#2c7a57"/>
+    <text x="303" y="23">{{ full_label }}</text>
+    <polygon points="432,12 438,18 432,24 426,18" fill="#a5670d"/>
+    <text x="446" y="23">{{ partial_label }}</text>
+    <circle cx="606" cy="18" r="4.5" stroke="#737d89" stroke-width="1.6" fill="#fff"/>
+    <text x="620" y="23">{{ retry_label }}</text>
+  </g>
+  <g fill="#525b60" text-anchor="middle">
+    <text x="29" y="65">{{ clock_label }}</text>
+    <text x="29" y="{{ bottom|add:32 }}">{{ elapsed_label }}</text>
+    <text x="29" y="100">{{ problem_label }}</text>
+    <text x="728" y="65" fill="#0f62fe">{{ score_axis }}</text>
+    {% for tick in ticks %}
+      <line x1="{{ tick.x }}" x2="{{ tick.x }}" y1="{{ top }}" y2="{{ bottom }}" stroke="#d9dfe7"/>
+      <text x="{{ tick.x }}" y="65">{{ tick.clock }}</text>
+      <text x="{{ tick.x }}" y="{{ bottom|add:32 }}">{{ tick.elapsed }}</text>
+    {% endfor %}
+    {% for gridline in grid %}
+      <line x1="{{ left }}" x2="{{ right }}" y1="{{ gridline.y }}" y2="{{ gridline.y }}" stroke="#b6cdf6" stroke-dasharray="5 4"/>
+      <text x="728" y="{{ gridline.y }}" dy="5" fill="#0f62fe">{{ gridline.value }}</text>
+    {% endfor %}
+    {% for row in rows %}
+      <line x1="{{ left }}" x2="{{ right }}" y1="{{ row.y }}" y2="{{ row.y }}" stroke="#e8eaed"/>
+      <text x="29" y="{{ row.y }}" dy="5" fill="#1d2127" font-weight="bold">{{ row.label }}</text>
+    {% endfor %}
+  </g>
+  <path id="score_line" d="{{ path }}" fill="none" stroke="#0f62fe" stroke-width="2.8" stroke-linejoin="round"/>
+  {% for point in attempts %}
+    <g data-attempt="{{ point.kind }}" transform="translate({{ point.x }} {{ point.y }})">
+      {% if point.kind == "full" %}
+        <circle r="5.4" fill="#2c7a57" stroke="white" stroke-width="1.2"/>
+      {% elif point.kind == "partial" %}
+        <polygon points="0,-6.5 6.5,0 0,6.5 -6.5,0" fill="#a5670d" stroke="white" stroke-width="1.2"/>
+      {% else %}
+        <circle r="3.8" fill="white" stroke="#737d89" stroke-width="1.5"/>
+      {% endif %}
+    </g>
+  {% endfor %}
+</svg>{% endlocalize %}

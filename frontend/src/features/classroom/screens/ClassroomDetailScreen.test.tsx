@@ -164,6 +164,33 @@ describe("ClassroomDetailScreen", () => {
     expect(screen.queryByRole("button", { name: "建立考試" })).toBeNull();
   });
 
+  it("picks up a fixed exam's release without reloading after an early hand-in", async () => {
+    vi.useFakeTimers();
+    try {
+      const contest = {
+        ...endedPublishedContest, automaticResults: true, resultsPublished: false,
+        contestEndTime: new Date(Date.now() + 5000).toISOString(),
+      };
+      mocks.getClassroom.mockResolvedValue(detail({ currentUserRole: "member", contests: [contest] }));
+      const row = { contestId: "ex1", submitted: true, score: null, maxScore: null };
+      mocks.getClassroomMyResults
+        .mockResolvedValueOnce([row])
+        .mockResolvedValueOnce([{ ...row, judging: true }])
+        .mockResolvedValue([{ ...row, score: 86, maxScore: 100 }]);
+      await act(async () => { renderScreen(); });
+      await act(async () => { await vi.advanceTimersByTimeAsync(4999); });
+      expect(mocks.getClassroomMyResults).toHaveBeenCalledTimes(1);
+      await act(async () => { await vi.advanceTimersByTimeAsync(1001); });
+      expect(screen.getByText("評測中")).toBeVisible();
+      await act(async () => { await vi.advanceTimersByTimeAsync(3000); });
+      expect(screen.getByText("86")).toBeVisible();
+      await act(async () => { await vi.advanceTimersByTimeAsync(10000); });
+      expect(mocks.getClassroomMyResults).toHaveBeenCalledTimes(3);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("refreshes pending individual results until the final score arrives", async () => {
     const contest = { ...endedPublishedContest, individualDurationMinutes: 3, resultsPublished: false };
     mocks.getClassroom.mockResolvedValue(detail({ currentUserRole: "member", contests: [contest] }));

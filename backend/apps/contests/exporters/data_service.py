@@ -155,7 +155,7 @@ class ContestDataService:
         return self._participants_cache
 
     def _ordered_submissions(self):
-        return Submission.objects.filter(contest=self.contest).order_by('created_at')
+        return Submission.objects.filter(contest=self.contest).order_by('created_at', 'pk')
 
     def get_submissions(self, user_id: Optional[int] = None, *, include_code: bool = True) -> List[SubmissionDTO]:
         """
@@ -186,6 +186,12 @@ class ContestDataService:
             for row in rows
         ]
 
+    def submission_codes(self, user_id, ids):
+        """Fetch only the scored sources, scoped to the same exam and student."""
+        return dict(Submission.objects.filter(
+            contest=self.contest, user_id=user_id, pk__in=ids,
+        ).values_list('pk', 'code'))
+
     def calculate_standings(self, user_id: Optional[int] = None) -> StandingsDTO:
         """
         Calculate standings for all participants.
@@ -196,12 +202,20 @@ class ContestDataService:
         Returns:
             StandingsDTO with full standings and optional user-specific stats
         """
-        contest_problems = self.get_contest_problems()
         participants = self.get_participants()
         score_rows = self._ordered_submissions().values_list(
-            'user_id', 'problem_id', 'status', 'score', 'created_at', named=True,
+            'id', 'user_id', 'problem_id', 'status', 'score', 'created_at', named=True,
         )
 
+        return self._score_rows(user_id, participants, score_rows, ranked=not self.contest.individual_duration_minutes)
+
+    def personal_standings(self, user_id: int, submissions: List[SubmissionDTO]) -> StandingsDTO:
+        """Reuse the ordered timeline without loading the class roster or ranking the student."""
+        participant = ParticipantDTO(user_id=user_id, username="")
+        return self._score_rows(user_id, [participant], submissions, ranked=False)
+
+    def _score_rows(self, user_id, participants, score_rows, *, ranked) -> StandingsDTO:
+        contest_problems = self.get_contest_problems()
         # Build stats for each participant
         stats: Dict[int, UserStandingDTO] = {}
 
@@ -243,6 +257,7 @@ class ContestDataService:
             max_score = p_stat.max_score
 
             if sub.status == 'AC':
+                p_stat.counted_submission_id = sub.id
                 p_stat.status = 'AC'
                 time_diff = sub.created_at - start_time
                 minutes = int(time_diff.total_seconds() / 60)
@@ -259,12 +274,13 @@ class ContestDataService:
                 p_stat.status = sub.status
                 submission_score = sub.score or 0
                 if submission_score > p_stat.score:
+                    p_stat.counted_submission_id = sub.id
                     score_diff = submission_score - p_stat.score
                     p_stat.score = submission_score
                     stats[uid].total_score += score_diff
 
         standings_list = list(stats.values())
-        if not self.contest.individual_duration_minutes:
+        if ranked:
             standings_list.sort(key=lambda x: (-x.total_score, -x.solved, x.penalty))
             for i, item in enumerate(standings_list):
                 item.rank = i + 1

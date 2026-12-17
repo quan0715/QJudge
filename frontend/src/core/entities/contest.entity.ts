@@ -261,6 +261,7 @@ export interface ContestDetail extends Contest {
   expandQuestionNumbers?: boolean;
 
   // Results
+  automaticResults?: boolean;
   resultsPublished: boolean;
 
   // Contest-level question edit lock

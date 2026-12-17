@@ -62,6 +62,9 @@ class ExamAudienceTests(ParticipationFixture):
         self.assertEqual(self.contest.status, "draft")
 
     def test_publication_and_results_notify_only_selected_students_and_staff(self):
+        # Manual results notices apply to paper exams. Coding sends individual reports.
+        self.contest.contest_type = "paper_exam"
+        self.contest.save(update_fields=["contest_type"])
         with patch("apps.contests.services.email_notifications.queue_emails") as emails:
             self.update(assigned_student_ids=[self.student.pk], status="published")
             self.update(results_published=True)

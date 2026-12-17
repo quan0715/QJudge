@@ -152,7 +152,7 @@ def test_standings_visibility_after_exam(role, minutes, visible):
 
 
 @pytest.mark.parametrize("minutes, show_rank", [(3, False), (None, True)])
-def test_student_report_keeps_scores_without_ranking_individual_attempts(minutes, show_rank):
+def test_student_report_keeps_scores_without_ranking_any_attempt(minutes, show_rank):
     renderer = StudentReportRenderer(Contest(individual_duration_minutes=minutes), User(id=1))
     service = renderer.data_service
     service.get_participants = Mock(return_value=[ParticipantDTO(user_id=1, username="student")])
@@ -162,8 +162,8 @@ def test_student_report_keeps_scores_without_ranking_individual_attempts(minutes
     assert standings.rank == (1 if show_rank else None)
     assert standings.user_stats.total_score == 0
     cards = renderer._render_score_cards()
-    assert ('#1' in cards) is show_rank
-    assert cards.count('class="score-card"') == (4 if show_rank else 3)
+    assert '#1' not in cards
+    assert cards.count('class="score-card"') == 3
 
 
 def test_individual_problem_list_requires_actual_start(exam):
@@ -326,3 +326,104 @@ def test_stale_edit_cannot_reverse_schedule_switch(exam):
         assert exam.individual_duration_minutes == minutes
         assert exam.schedule_revision == changed.data["schedule_revision"] == original + 1
         original = exam.schedule_revision
+
+
+@pytest.mark.parametrize("personal", [False, True])
+def test_coding_report_waits_for_verdict_and_correct_deadline(exam, personal, settings):
+    from django.core import mail
+    from apps.contests.services.exam_submission import finalize_submission
+    from apps.contests.tasks import deliver_submission_email
+
+    settings.EMAIL_MODE = "external"
+    settings.STAGING_MAIL_ALLOWLIST = None
+    settings.FRONTEND_URL = "https://edu.example.test/"
+    if not personal:
+        exam.individual_duration_minutes = None
+        exam.save(update_fields=["individual_duration_minutes"])
+    now = timezone.now()
+    user = student(exam, "recipient")
+    student(exam, "absent")
+    attempt = ContestParticipant.objects.create(
+        contest=exam, user=user, started_at=now - timedelta(minutes=1), exam_status="in_progress",
+    )
+    problem = CodingProblem.objects.create(slug="coding-report", created_by=exam.owner)
+    bind_problem_to_contest(exam, problem)
+    submission = Submission.objects.create(
+        contest=exam, problem=problem, user=user, language="cpp", code="int main() {}", status="pending",
+    )
+    with patch.object(deliver_submission_email, "delay") as send:
+        finalize_submission(attempt, submit_reason="Hand in")
+        reconcile_integrity_once(now)
+        send.assert_not_called()
+        if not personal:
+            assert not exam.report_includes_grading
+            proof = StudentReportRenderer(exam, user, include_grading=False).render_html()
+            assert "交卷證明" in proof and 'class="score-card"' not in proof
+            submission.status = "judging"
+            submission.save(update_fields=["status"])
+            reconcile_integrity_once(exam.end_time)
+            exam.refresh_from_db()
+            assert not exam.results_published
+            send.assert_not_called()
+        submission.status = "AC"
+        submission.save(update_fields=["status"])
+        due = now if personal else exam.end_time
+        reconcile_integrity_once(due)
+        reconcile_integrity_once(due)
+        send.assert_called_once()
+        assert send.call_args.args[0] == attempt.pk
+        exam.refresh_from_db()
+        assert exam.results_published is (not personal)
+
+    with patch("apps.contests.services.export_service.render_student_report_pdf", return_value=b"%PDF") as render:
+        deliver_submission_email.run(*send.call_args.args)
+        assert render.call_args.kwargs == {"include_grading": True, "staff_copy": False}
+    assert len(mail.outbox) == 1
+    message = mail.outbox[0]
+    assert message.to == [user.email]
+    assert message.attachments[0].filename == "QJudge-作答報告.pdf"
+    classroom = exam.classroom_bindings.get().classroom
+    url = f"https://edu.example.test/classrooms/{classroom.uuid}/contest/{exam.pk}/report"
+    assert url in message.body and url in message.alternatives[0].content
+
+
+def test_fixed_unmonitored_early_handin_and_broker_retry(exam, settings):
+    from apps.contests.services.exam_submission import finalize_submission
+
+    settings.EMAIL_MODE = "external"
+    exam.individual_duration_minutes = None
+    exam.cheat_detection_enabled = False
+    exam.save()
+    attempt = ContestParticipant.objects.create(
+        contest=exam, user=student(exam, "early"), started_at=timezone.now(), exam_status="in_progress",
+    )
+    with patch("apps.contests.tasks.deliver_submission_email.delay", side_effect=[OSError(), None]) as send:
+        finalize_submission(attempt, submit_reason="Early")
+        reconcile_integrity_once(exam.end_time - timedelta(seconds=1))
+        send.assert_not_called()
+        reconcile_integrity_once(exam.end_time)
+        exam.refresh_from_db()
+        assert exam.results_published
+        reconcile_integrity_once(exam.end_time)
+        reconcile_integrity_once(exam.end_time)
+        assert send.call_count == 2
+
+
+def test_closed_legacy_and_paper_exams_are_never_auto_published(exam):
+    exam.individual_duration_minutes = None
+    for kind, legacy in (("coding", True), ("paper_exam", False)):
+        exam.contest_type, exam.legacy_manual_results = kind, legacy
+        exam.save()
+        reconcile_integrity_once(exam.end_time)
+        exam.refresh_from_db()
+        assert not exam.results_published
+
+
+def test_teacher_cannot_release_automatic_results_early_or_retract(exam):
+    exam.individual_duration_minutes = None
+    for current in (False, True):
+        exam.results_published = current
+        exam.save()
+        serializer = ContestCreateUpdateSerializer(exam, data={"results_published": not current}, partial=True)
+        assert not serializer.is_valid()
+        assert "results_published" in serializer.errors
