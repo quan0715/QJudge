@@ -13,6 +13,7 @@ import { useToast } from "@/shared/contexts";
 import { inProgress } from "./translationState";
 
 export interface ContestTranslations {
+  instructions?: boolean;
   state: ContestTranslationState | null;
   byQuestion: Map<string, ContestTranslationQuestion>;
   busy: boolean;
@@ -39,7 +40,8 @@ const errorStatus = (error: unknown) =>
   typeof error === "object" && error && "status" in error ? Number((error as { status: unknown }).status) : 0;
 
 /** Loads one contest's translations for its editor and keeps them current while jobs run. */
-export function ContestTranslationsProvider({ contestId, children }: { contestId: string; children: ReactNode }) {
+export function ContestTranslationsProvider({ contestId, children, instructions = false }: { contestId: string; children: ReactNode; instructions?: boolean }) {
+  const scope = instructions ? "instructions" : "questions";
   const { t } = useTranslation("contest");
   const { showToast } = useToast();
   const [state, setState] = useState<ContestTranslationState | null>(null);
@@ -60,23 +62,23 @@ export function ContestTranslationsProvider({ contestId, children }: { contestId
         q.versions.some((v) => watched.has(`${q.id}:${v.language}`) && v.status === "failed"),
       ).length;
       showToast(failed
-        ? { kind: "error", title: t("translations.failed", { count: failed }) }
+        ? { kind: "error", title: t(instructions ? "translations.instructionFailed" : "translations.failed", { count: failed }) }
         : { kind: "success", title: t("translations.done") });
     }
-  }, [showToast, t]);
+  }, [instructions, showToast, t]);
 
   const refresh = useCallback(async () => {
     if (!contestId) return;
     const id = ++request.current;
     try {
-      const next = await getContestTranslations(contestId);
+      const next = await getContestTranslations(contestId, undefined, scope);
       if (id === request.current) apply(next);
     } catch {
       if (id === request.current && !state) showToast({ kind: "error", title: t("translations.loadFailed") });
     }
     // `state` only decides whether a first load failed; do not re-create refresh for every poll.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [contestId, apply, showToast, t]);
+  }, [contestId, apply, showToast, t, scope]);
 
   const active = Boolean(state?.questions.some((q) => q.versions.some(inProgress)));
   useEffect(() => {
@@ -90,7 +92,7 @@ export function ContestTranslationsProvider({ contestId, children }: { contestId
   const start = useCallback(async (next: ContestTranslationBatch) => {
     setBusy(true);
     try {
-      const result = await startContestTranslations(contestId, next);
+      const result = await startContestTranslations(contestId, next, scope);
       request.current++;
       batch.current = new Set(result.questions.flatMap((q) =>
         q.versions.filter(inProgress).map((v) => `${q.id}:${v.language}`)));
@@ -102,11 +104,11 @@ export function ContestTranslationsProvider({ contestId, children }: { contestId
     } finally {
       setBusy(false);
     }
-  }, [apply, contestId, showToast, t]);
+  }, [apply, contestId, showToast, t, scope]);
 
   const save = useCallback(async (change: ContestTranslationChange) => {
     try {
-      const result = await saveContestTranslation(contestId, change);
+      const result = await saveContestTranslation(contestId, change, scope);
       request.current++;
       apply(result);
       return true;
@@ -116,7 +118,7 @@ export function ContestTranslationsProvider({ contestId, children }: { contestId
       if (conflict) await refresh();
       return false;
     }
-  }, [apply, contestId, refresh, showToast, t]);
+  }, [apply, contestId, refresh, showToast, t, scope]);
 
   const saveFields = useCallback((
     questionId: string, language: string, fields: Record<string, string>, sources: Record<string, string>,
@@ -132,6 +134,7 @@ export function ContestTranslationsProvider({ contestId, children }: { contestId
   }, [save]);
 
   const value = useMemo<ContestTranslations>(() => ({
+    instructions,
     state,
     byQuestion: new Map((state?.questions ?? []).map((q) => [q.id, q])),
     busy,
@@ -139,7 +142,7 @@ export function ContestTranslationsProvider({ contestId, children }: { contestId
     saveFields,
     save,
     refresh,
-  }), [state, busy, start, saveFields, save, refresh]);
+  }), [instructions, state, busy, start, saveFields, save, refresh]);
 
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }

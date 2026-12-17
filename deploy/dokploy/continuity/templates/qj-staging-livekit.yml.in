@@ -1,0 +1,26 @@
+http:
+  routers:
+    qj-staging-livekit:
+      rule: "Host(`@HOST@`) && (Path(`/livekit`) || PathPrefix(`/livekit/`))"
+      priority: 310
+      entryPoints: [websecure]
+      tls: {}
+      middlewares: [qj-staging-rtc-strip, qj-staging-rtc-headers]
+      service: qj-staging-livekit
+  middlewares:
+    qj-staging-rtc-strip:
+      replacePathRegex:
+        regex: "^/livekit/?(.*)$"
+        replacement: "/${1}"
+    qj-staging-rtc-headers:
+      headers:
+        customRequestHeaders:
+          Cookie: ""
+        customResponseHeaders:
+          X-Robots-Tag: "noindex, nofollow, noarchive"
+          X-QJ-Staging-Media: "stable"
+  services:
+    qj-staging-livekit:
+      loadBalancer:
+        servers:
+          - url: "http://@PROJECT@-livekit-1:7880"

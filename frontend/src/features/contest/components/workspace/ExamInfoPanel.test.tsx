@@ -29,3 +29,17 @@ it("shows the home details and the personal deadline in the workspace", async ()
   }
   expect(screen.getByText("自動交卷時間").nextElementSibling?.querySelector("time")).toHaveAttribute("datetime", "2026-12-12T09:30:00.000Z");
 });
+
+it("includes the language-neutral coding guide without teacher rules", () => {
+  render(<ExamInfoPanel contest={{ contestType: "coding" } as ContestDetail} />);
+  expect(screen.getByText("codingGuide.title")).toBeVisible();
+  expect(screen.getByText("codingGuide.inputText")).toBeVisible();
+  expect(screen.getByText("codingGuide.conduct")).toBeVisible();
+  expect(screen.getByText("TLE")).toBeVisible();
+  expect(screen.queryByText(/C\+\+|cin\b|cout\b/)).toBeNull();
+});
+
+it("keeps the coding guide out of paper exams", () => {
+  render(<ExamInfoPanel contest={{ contestType: "paper_exam" } as ContestDetail} />);
+  expect(screen.queryByText("codingGuide.title")).toBeNull();
+});

@@ -1,0 +1,124 @@
+#!/usr/bin/python3
+"""Only staging. Exercise both slots using real compose settings without publishing a release."""
+from bridge import (
+    ROOT,
+    STATE,
+    ROUTE,
+    PROJECT,
+    assert_host,
+    require,
+    ready,
+    back,
+    edge,
+    ids,
+    cmd,
+    promote,
+    quiet,
+    docker,
+    wait,
+    install_hook,
+    stage,
+    write_state,
+    route,
+    media_ready,
+)
+import fcntl, os, sys, json, time
+
+os.umask(0o077)
+sys.path.insert(0, str(ROOT / "agent-current"))
+from qjudge_cli.dokploy.deployment import Deployment
+from qjudge_cli.dokploy.config import load_config
+
+cfg = load_config(ROOT / "agent-config.json")
+assert_host(cfg)
+lock = (ROOT / ".release.lock").open("r+")
+fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+require(
+    not any((ROOT / p).exists() for p in ("deployment-pending.json", "agent-restarting")),
+    "pending deployment",
+)
+agent = Deployment(cfg)
+state = agent.current()
+live = state["sha"]
+other = state["previous"]
+mode = sys.argv[1]
+if mode == "restore":
+    require(agent.healthy() and ready(18080), "verify blue before recovery")
+    back()
+    sys.exit()
+require(agent.healthy() and ready(18080) and edge(False) and media_ready(), "baseline failed")
+require(not STATE.exists() and not ROUTE.exists() and not ids(), "existing green pair")
+app = agent.parse_app(agent.api("compose.one", query={"composeId": cfg["compose_id"]})["composeFile"])
+require(
+    cmd("git", "-C", cfg["repo"], "diff", "--name-only", live, other, "--", ":!.github") == "",
+    "different app versions",
+)
+app = json.loads(agent.render_app(app, "sha-" + other[:12]))
+print("baseline", live[:12], "candidate", other[:12], flush=True)
+if mode == "invalid":
+    # Stop the candidate before it binds a port. No changes to blue.
+    app["services"]["backend"]["command"] = ["sh", "-c", "exit 42"]
+    try:
+        promote(app, other)
+    except Exception as exc:
+        print("negative test", exc)
+        require(
+            "operation failed" in str(exc) and not ids() and not ROUTE.exists() and edge(False),
+            "fault recovery",
+        )
+    else:
+        back()
+        raise RuntimeError("invalid candidate promoted")
+    sys.exit()
+if mode == "rehearse":
+    # Exercise the actual host hook, replacing only the publishing API with
+    # a restart of the drained frontend. No app migrations, writes or CD.
+    class Rehearsal(Deployment):
+        def execute(self, sha, step, log):
+            self.api("compose.update", {"composeFile": json.dumps(app)})
+            self.wait_deployment("exercise")
+            wait(self.healthy, 60, "blue failed to return")
+
+        def api(self, route, body=None, query=None):
+            if route != "compose.update":
+                return super().api(route, body, query)
+            require(edge(True) and ready(18081), "green not primary")
+            name = PROJECT + "-frontend-1"
+            require(quiet(name), "blue still handling requests")
+            cid = docker("inspect", "--format", "{{.Id}}", name)
+            print("restarting drained frontend", cid[:12], flush=True)
+            docker("restart", "--time", "15", cid)
+            wait(lambda: ready(18080), 60, "blue recovery timed out")
+            require(edge(True), "lost green while restarting blue")
+            print("blue healthy, green still serving", flush=True)
+
+        def wait_deployment(self, title):
+            return {"status": "done"}
+
+    try:
+        install_hook(Rehearsal)(cfg).execute(other, None, lambda line: print(line.strip(), flush=True))
+    finally:
+        if STATE.exists() and ready(18080):
+            back()
+    require(not ids() and edge(False) and agent.healthy(), "rehearsal incomplete")
+    print("rehearsal passed", flush=True)
+    sys.exit()
+require(mode in ("preview", "switch"), "unknown mode")
+stage(app, other)
+try:
+    print("green API + JS OK", flush=True)
+    write_state("preview")
+    route(True)
+    print("preview header green; standard route blue", flush=True)
+    if mode == "switch":
+        write_state("green")
+        route(False)
+        print("green live", flush=True)
+        time.sleep(12)
+        wait(lambda: quiet(PROJECT + "-frontend-1"), 100, "blue busy")
+        print("blue drained", flush=True)
+        require(edge(True) and ready(18081), "green unavailable")
+finally:
+    back()
+require(not ids() and not STATE.exists() and edge(False), "blue return")
+print("blue restored and green retired", flush=True)

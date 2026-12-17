@@ -90,6 +90,10 @@ export function mapContestDetailDto(dto: ContestDetailDto): ContestDetail {
     }),
     assignedStudentIds: dto.assigned_student_ids,
     rules: dto.rules,
+    instructionTranslation: dto.instruction_translation && {
+      sourceLanguage: dto.instruction_translation.source_language,
+      translations: dto.instruction_translation.translations,
+    },
     ownerUsername: dto.owner_username || "",
     boundClassroomId: dto.bound_classroom_id?.toString?.() ?? null,
     boundClassroomName: dto.bound_classroom_name?.trim() || null,

@@ -57,11 +57,21 @@ def set_source(binding, fields, language):
     return language
 
 
+def translation_owner(target):
+    return {"contest": target} if isinstance(target, Contest) else {"binding": target}
+
+
 class QuestionTranslationsView(APIView):
     permission_classes = [IsAuthenticated]
 
+    def initial(self, request, *args, **kwargs):
+        super().initial(request, *args, **kwargs)
+        self.scope = request.query_params.get("scope", "questions")
+        if self.scope not in ("questions", "instructions"):
+            raise ValidationError({"scope": "Unknown translation scope."})
+
     def get(self, request, contest_pk):
-        return Response(dashboard(managed_contest(request, contest_pk)))
+        return Response(dashboard(managed_contest(request, contest_pk), self.scope))
 
     def post(self, request, contest_pk):
         data = BatchInput(data=request.data)
@@ -70,7 +80,7 @@ class QuestionTranslationsView(APIView):
         selected = {str(i) for i in data.get("question_ids", [])}
         with transaction.atomic():
             contest = managed_contest(request, contest_pk, write=True)
-            questions = list(items(contest))
+            questions = list(items(contest, self.scope))
             if selected - {item[0] for item in questions}:
                 raise ValidationError({"question_ids": "Unknown question in this contest."})
             for key, binding, fields, question in questions:
@@ -82,9 +92,9 @@ class QuestionTranslationsView(APIView):
                 current = hashes(fields, source)
                 for lang in dict.fromkeys(data["target_languages"]):
                     if lang != source:
-                        row, _ = ContestQuestionTranslation.objects.get_or_create(binding=binding, language=lang)
+                        row, _ = ContestQuestionTranslation.objects.get_or_create(**translation_owner(binding), language=lang)
                         enqueue(row, current, request.user)
-        return Response(dashboard(contest), status=status.HTTP_202_ACCEPTED)
+        return Response(dashboard(contest, self.scope), status=status.HTTP_202_ACCEPTED)
 
     @transaction.atomic
     def patch(self, request, contest_pk):
@@ -92,7 +102,7 @@ class QuestionTranslationsView(APIView):
         data = EditInput(data=request.data)
         data.is_valid(raise_exception=True)
         data = data.validated_data
-        item = next((item for item in items(contest) if item[0] == str(data["question_id"])), None)
+        item = next((item for item in items(contest, self.scope) if item[0] == str(data["question_id"])), None)
         if not item:
             raise ValidationError({"question_id": "Unknown question in this contest."})
         _, binding, fields, question = item
@@ -108,7 +118,7 @@ class QuestionTranslationsView(APIView):
             source = language_of(binding, fields)
             if data["language"] == source or data["fields"].keys() - fields.keys():
                 raise ValidationError("Invalid translation language or field.")
-            row = get_object_or_404(ContestQuestionTranslation, binding=binding, language=data["language"])
+            row = get_object_or_404(ContestQuestionTranslation, **translation_owner(binding), language=data["language"])
             current = hashes(fields, source)
             if version(row, current)["revision"] != data["revision"]:
                 raise TranslationConflict()
@@ -125,4 +135,4 @@ class QuestionTranslationsView(APIView):
             row.job_id = None
             row.status = "idle"
             row.save()
-        return Response(dashboard(contest))
+        return Response(dashboard(contest, self.scope))

@@ -1,5 +1,7 @@
 import { useExamRehearsal } from "../../../contexts/ExamRehearsal";
 import { useState } from "react";
+import { OriginalButton } from "@/shared/ui/questionLanguage/OriginalButton";
+import { useQuestionLanguage } from "@/shared/ui/questionLanguage/useQuestionLanguage";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router-dom";
 import { ArrowRight, Download } from "@carbon/icons-react";
@@ -40,6 +42,8 @@ export function StudentExamHome({
   const { t } = useTranslation("contest");
   const navigate = useNavigate();
   const { classroomId } = useParams();
+  const language = useQuestionLanguage(contest.instructionTranslation, "instructions", contest.id);
+  const description = language.fields?.description ?? contest.description;
   const data = useStudentOverviewData(contest, onRefreshContest);
   const { courseName, announcements } = useExamDetails(contest.id);
   const [proofOpen, setProofOpen] = useState(false);
@@ -95,14 +99,16 @@ export function StudentExamHome({
     <StudentExamFrame
       contest={contest}
       courseName={courseName}
-      meta={contest.description?.trim() ? (
+      meta={description?.trim() || language.translated ? (
         <div className={styles.description}>
-          <MarkdownRenderer enableMath className={styles.copy}>{contest.description}</MarkdownRenderer>
+          <OriginalButton language={language} />
+          {description?.trim() && <MarkdownRenderer enableMath className={styles.copy}>{description}</MarkdownRenderer>}
         </div>
       ) : undefined}
     >
       <OverviewInfo
         contest={contest}
+        translatedRules={language.fields?.rules}
         status={status}
         participant={data.participant}
         action={rejoin ? (

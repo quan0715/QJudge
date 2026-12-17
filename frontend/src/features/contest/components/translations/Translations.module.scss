@@ -1,5 +1,13 @@
 @use "../../../../styles/arrange";
 
+.instructions {
+  @include arrange.stack(var(--qj-space-4));
+  container-type: inline-size;
+  min-width: 0;
+
+  > button { align-self: flex-start; }
+}
+
 .dialogBody {
   @include arrange.stack(var(--qj-space-4));
 }

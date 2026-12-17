@@ -6,7 +6,7 @@ from datetime import timedelta
 
 from django.utils import timezone
 
-from apps.contests.models import ExamQuestion
+from apps.contests.models import Contest, ExamQuestion
 from apps.question_bank.models import ContestQuestionBinding
 from apps.question_bank.question_assets import extract_content_from_payload
 
@@ -52,6 +52,8 @@ def coding_fields(binding):
 
 
 def source_fields(binding):
+    if isinstance(binding, Contest):
+        return {key: text for key in ("description", "rules") if (text := getattr(binding, key)) and text.strip()}
     if binding.exam_question_id:
         return paper_fields(binding.exam_question)
     return coding_fields(binding)
@@ -111,7 +113,17 @@ def translation_data(binding, fields, *, staff=False):
     }
 
 
-def items(contest):
+def instruction_data(contest):
+    fields = source_fields(contest)
+    return translation_data(contest, fields) if fields else {}
+
+
+def items(contest, scope="questions"):
+    if scope == "instructions":
+        fields = source_fields(contest)
+        if fields:
+            yield str(contest.pk), contest, fields, None
+        return
     if contest.contest_type == "paper_exam":
         questions = (
             ExamQuestion.objects.filter(contest=contest)
@@ -131,12 +143,12 @@ def items(contest):
             yield str(b.pk), b, coding_fields(b), None
 
 
-def dashboard(contest):
+def dashboard(contest, scope="questions"):
     return {
         "can_edit": editable(contest),
         "questions": [
             {"id": key, **translation_data(binding, fields, staff=True)}
-            for key, binding, fields, _ in items(contest)
+            for key, binding, fields, _ in items(contest, scope)
         ],
     }
 

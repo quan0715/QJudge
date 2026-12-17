@@ -1,0 +1,11 @@
+[Unit]
+Description=Check QJudge staging retention hourly
+
+[Timer]
+OnCalendar=hourly
+RandomizedDelaySec=180
+Persistent=true
+Unit=qjudge-staging-retention.service
+
+[Install]
+WantedBy=timers.target

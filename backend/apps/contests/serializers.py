@@ -115,6 +115,12 @@ class ContestDetailSerializer(serializers.ModelSerializer):
     can_submit_exam = serializers.SerializerMethodField()
     attendance_status = serializers.SerializerMethodField()
 
+    instruction_translation = serializers.SerializerMethodField()
+
+    def get_instruction_translation(self, obj):
+        from .services.question_translations import instruction_data
+        return instruction_data(obj)
+
     rule = serializers.CharField(source='rules', read_only=True)
 
     class Meta:
@@ -125,6 +131,7 @@ class ContestDetailSerializer(serializers.ModelSerializer):
             'description',
             'rules',
             'rule',
+            'instruction_translation',
             'schedule_revision',
             'start_time',
             'end_time',

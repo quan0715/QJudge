@@ -24,6 +24,8 @@ class Contest(models.Model):
     description = models.TextField(blank=True, verbose_name='描述')
     rules = models.TextField(blank=True, verbose_name='競賽規定')
 
+    source_language = models.CharField(max_length=16, blank=True, default='')
+
     # Time settings - nullable for MVP creation flow (can be set later)
     start_time = models.DateTimeField(null=True, blank=True, verbose_name='開始時間')
     end_time = models.DateTimeField(null=True, blank=True, verbose_name='結束時間')

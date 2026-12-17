@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Code, Document } from "@carbon/icons-react";
 import { CalendarIcon as Calendar, ChevronRight, QrCode, Time } from "@popcornt/ui";
 import { Button, Dialog, DialogBar, DialogBody, DialogTitle, DialogClose } from "@/shared/ui/kit";
+import { CodingGuide } from "../CodingGuide";
 import { ExamConditions } from "./ExamConditions";
 import { getExamLockReason } from "../../../constants/eventTaxonomy";
 import type { StudentExamStatus } from "../../../domain/studentExamStatus";
@@ -22,12 +23,14 @@ import styles from "./StudentExamPage.module.scss";
 export function OverviewInfo({
   contest,
   status,
+  translatedRules,
   participant,
   preparing,
   action,
 }: {
   contest: ContestDetail;
   status: StudentExamStatus;
+  translatedRules?: string;
   participant: boolean;
   preparing: boolean;
   action?: ReactNode;
@@ -61,10 +64,17 @@ export function OverviewInfo({
 
   const showSeat = preparing && participant && contest.status === "published" && contest.seatingEnabled;
 
-  const rules = contest.rules?.trim() && (
+  const guide = coding && (
+    <details className={styles.requirements}>
+      <summary>{t("codingGuide.title")}<ChevronRight size={18} aria-hidden="true" /></summary>
+      <CodingGuide hideTitle />
+    </details>
+  );
+  const rulesText = translatedRules ?? contest.rules;
+  const rules = rulesText?.trim() && (
     <section className={styles.prose}>
       <h2 className={styles.heading}>{t("workspace.overview.rules", "應試規則")}</h2>
-      <MarkdownRenderer enableMath className={styles.copy}>{contest.rules}</MarkdownRenderer>
+      <MarkdownRenderer enableMath className={styles.copy}>{rulesText}</MarkdownRenderer>
     </section>
   );
   const passTitle = t("studentWorkspace.overview.info.admission", "考生證");
@@ -107,6 +117,7 @@ export function OverviewInfo({
           <p>{t("studentWorkspace.overview.info.coding", "程式題")}{valid && " · " + formatDuration(duration, t)}</p>
           <ExamConditions contest={contest} status={status} overview={overview} className={styles.facts} />
         </details>
+        {guide}
       </div>
     </div>;
   }
@@ -190,6 +201,7 @@ export function OverviewInfo({
             <ExamConditions contest={contest} status={status} overview={overview} className={styles.facts} />
           </section>
           {rules}
+          {guide}
         </div>
         <aside className={styles.infoAside}>
           {showSeat && user?.id && <StudentSeat contestId={contest.id} userId={user.id} />}

@@ -3,6 +3,8 @@ import { useAuth } from "@/features/auth/contexts/AuthContext";
 import { formatEntryTime } from "../../domain/examOverview";
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { OriginalButton } from "@/shared/ui/questionLanguage/OriginalButton";
+import { useQuestionLanguage } from "@/shared/ui/questionLanguage/useQuestionLanguage";
 import { useTranslation } from "react-i18next";
 import MarkdownRenderer from "@/shared/ui/markdown/MarkdownRenderer";
 import { Notice } from "@/shared/ui/kit";
@@ -176,6 +178,7 @@ const ExamPrecheckScreen: React.FC<ExamPrecheckScreenProps> = ({ preview = false
   const [acceptedCapture, setAcceptedCapture] = useState<string | null>(null);
   const [acceptedRules, setAcceptedRules] = useState<string | null>(null);
   const captureKey = JSON.stringify([contestId, user?.username, monitoringPlan.sources.screenShare.enabled, monitoringPlan.sources.webcam.enabled]);
+  const instructionLanguage = useQuestionLanguage(contest?.instructionTranslation, "instructions", contest?.id ?? "");
   const hasRules = Boolean(contest?.rules?.trim());
   const rulesKey = JSON.stringify([captureKey, contest?.rules]);
   const captureAgreed = acceptedCapture === captureKey;
@@ -871,7 +874,8 @@ const ExamPrecheckScreen: React.FC<ExamPrecheckScreenProps> = ({ preview = false
               {hasRules && contest?.rules && (
                 <section>
                   <h3>{t("precheck.contestRules")}</h3>
-                  <MarkdownRenderer enableMath>{contest.rules}</MarkdownRenderer>
+                  <OriginalButton language={instructionLanguage} />
+                  <MarkdownRenderer enableMath>{instructionLanguage.fields?.rules ?? contest.rules}</MarkdownRenderer>
                 </section>
               )}
               {eligible && !resuming && (

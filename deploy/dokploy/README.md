@@ -11,6 +11,9 @@ HTTP API remains the same. The agent binds only to the app's Docker bridge
 address and requires the shared bearer token. Do not publish the agent port via
 Traefik or the public network.
 
+See [staging continuity](continuity/README.md) for optional blue/green web handoff,
+stable monitoring ingress and release retention on a dedicated staging host.
+
 ## Host configuration
 
 Create a private JSON file, for example `runtime/agent-config.json` (mode 0600):

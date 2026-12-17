@@ -1,0 +1,18 @@
+#!/usr/bin/python3
+"""Staging-only host entrypoint. Keep the deployed agent's authentication and lock."""
+import os, sys
+from pathlib import Path
+from bridge import ROOT, install_hook, assert_host
+
+os.umask(0o077)
+root = ROOT / "agent-current"
+os.chdir(root)
+sys.path.insert(0, str(root))
+from qjudge_cli.dokploy import __main__ as cli
+
+assert_host(cli.load_config(ROOT / "agent-config.json"))
+cli.Deployment = install_hook(cli.Deployment)
+if sys.argv[1:] not in (["serve"], ["ssh"]):
+    raise SystemExit(2)
+sys.argv = [sys.argv[0], "--config", str(ROOT / "agent-config.json"), sys.argv[1]]
+raise SystemExit(cli.main())

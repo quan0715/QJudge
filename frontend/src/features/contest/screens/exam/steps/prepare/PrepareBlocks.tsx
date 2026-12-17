@@ -1,3 +1,4 @@
+import { InstructionTranslations } from "@/features/contest/components/translations/InstructionTranslations";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CheckmarkFilled, MisuseOutline } from "@carbon/icons-react";
@@ -26,7 +27,7 @@ export function IntroSummary({ draft }: { draft: PublishDraft }) {
 }
 
 /** The exam's name and description edited as they read, and the rules students agree to. */
-export function IntroEditor({ draft, settings }: { draft: PublishDraft; settings: PrepareSettings }) {
+export function IntroEditor({ contestId, draft, settings }: { contestId: string; draft: PublishDraft; settings: PrepareSettings }) {
   const { t } = useTranslation("contest");
   const set = settings.updateField;
   // Once the editor is open it stays, so clearing the text to retype it does not close the box under the cursor.
@@ -48,6 +49,10 @@ export function IntroEditor({ draft, settings }: { draft: PublishDraft; settings
             <TextAction label={t("examWorkspace.publish.rulesAdd", "新增考試規則")} onClick={() => setAdding(true)} />
           </div>
         )}
+      {(draft.rules.trim() || draft.description.trim()) && (
+        <InstructionTranslations key={JSON.stringify([contestId, draft.description, draft.rules])}
+          contestId={contestId} flush={settings.flush} />
+      )}
     </div>
   );
 }

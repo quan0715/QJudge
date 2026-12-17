@@ -46,13 +46,17 @@ class ContestDataService:
         self._problems_cache: Optional[List[ContestProblemDTO]] = None
         self._participants_cache: Optional[List[ParticipantDTO]] = None
 
-    def get_contest_dto(self) -> ContestDTO:
+    def get_contest_dto(self, *, question_language=None) -> ContestDTO:
         """Get contest data as DTO."""
+        translated = {}
+        if question_language:
+            from apps.contests.services.question_translations import instruction_data
+            translated = instruction_data(self.contest).get("translations", {}).get(question_language, {})
         return ContestDTO(
             id=str(self.contest.id),
             name=self.contest.name,
-            description=self.contest.description or '',
-            rules=self.contest.rules or '',
+            description=translated.get("description") or self.contest.description or '',
+            rules=translated.get("rules") or self.contest.rules or '',
             start_time=self.contest.start_time,
             end_time=self.contest.end_time,
             cheat_detection_enabled=getattr(self.contest, 'cheat_detection_enabled', False),

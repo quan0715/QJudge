@@ -241,6 +241,7 @@ export type ExamStatusType =
 
 export interface ContestDetail extends Contest {
   rules?: string;
+  instructionTranslation?: TranslatedQuestion;
   ownerUsername?: string;
   assignedStudentIds?: number[] | null;
   boundClassroomId?: string | null;

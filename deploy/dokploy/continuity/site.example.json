@@ -1,0 +1,12 @@
+{
+  "environment": "staging",
+  "project": "example-staging",
+  "public_origin": "https://staging.example.com",
+  "runtime": "/srv/example-runtime",
+  "network": "example-staging",
+  "repo": "/srv/example",
+  "user": "ubuntu",
+  "volume_prefix": "example-staging",
+  "green_project": "example-staging-green",
+  "prune_default_builder": false
+}

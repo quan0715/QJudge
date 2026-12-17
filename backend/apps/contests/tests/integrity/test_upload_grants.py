@@ -550,3 +550,48 @@ def test_completed_grant_is_readonly_even_for_evidence_operations(
         },
     )
     assert response.status_code == 403
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("last", [0, 1])
+def test_completed_final_marker_retry_is_read_only(
+    resident, participant, api_client, resident_http, last, monkeypatch
+):
+    from apps.contests.models import IntegrityUploadGrant
+
+    api_client.force_authenticate(participant.user)
+    batch = make_batch(run_id=resident.pk, participant_id=participant.pk)
+    if last:
+        assert send(api_client, resident, participant, batch).status_code == 200
+    finalize_submission(participant, submit_reason="manual")
+    resident_http.update(received_seq=last, processed_seq=last, commands_drained=True)
+    first = send(api_client, resident, participant, final_seq=last)
+    assert first.status_code == 200 and first.json()["upload_status"] == "complete"
+    grant = IntegrityUploadGrant.objects.get(run=resident, participant=participant)
+
+    def no_write(*args, **kwargs):
+        pytest.fail("A completed checkpoint must not save the grant")
+
+    monkeypatch.setattr(IntegrityUploadGrant, "save", no_write)
+    resident_http["requests"].clear()
+    replay = send(api_client, resident, participant, final_seq=last)
+    assert replay.status_code == 200
+    assert replay.json()["upload_status"] == "complete"
+    assert replay.json()["acked_through_seq"] == last
+    assert len(resident_http["requests"]) == 1
+    assert resident_http["requests"][0][0].endswith("/progress")
+
+    resident_http["requests"].clear()
+    assert send(api_client, resident, participant, final_seq=last + 1).status_code == 403
+    assert send(api_client, resident, participant, batch, final_seq=last).status_code == 403
+    assert send(api_client, resident, participant, final_seq=last, evidence={
+        "unavailable": [{"run_id": str(resident.pk), "incident_id": str(uuid4()),
+                         "event_id": 123, "source": "webcam", "reason": "local_gap"}],
+    }).status_code == 403
+    now = timezone.now()
+    grants = IntegrityUploadGrant.objects.filter(pk=grant.pk)
+    grants.update(accept_until=now)
+    assert send(api_client, resident, participant, final_seq=last).status_code == 403
+    grants.update(accept_until=grant.accept_until, revoked_at=now)
+    assert send(api_client, resident, participant, final_seq=last).status_code == 403
+    assert not resident_http["requests"]
