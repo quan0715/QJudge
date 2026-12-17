@@ -53,8 +53,9 @@ class StagingTests(unittest.TestCase):
             self.render(self.cfg, self.site, self.dest)
 
     def test_render_is_private_and_media_bypasses_web(self):
-        for file in self.dest.iterdir():
-            self.assertNotIn("do-not-copy-this-field", file.read_text())
+        for file in self.dest.rglob("*"):
+            if file.is_file():
+                self.assertNotIn(b"do-not-copy-this-field", file.read_bytes())
         self.assertEqual(self.dest.stat().st_mode & 0o077, 0)
         self.assertEqual(self.bridge.HOST, "staging.example.com")
         media = (self.dest / "qj-staging-livekit.yml").read_text()
