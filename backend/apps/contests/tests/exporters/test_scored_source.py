@@ -49,14 +49,17 @@ def test_only_the_submission_that_set_the_score_is_loaded(verdicts, expected):
     assert html.count("<article>") == 1 and html.count("<pre") == 1
 
 
-def test_radar_uses_only_graded_axes_and_authorized_averages():
+def test_radar_uses_only_personal_graded_axes():
     rows = [{"key": str(i), "rate_fraction": i / 4, "average_fraction": 0.4} for i in range(3)]
     assert domain_chart([]) is None
     assert domain_chart(rows[:2]) is None
     assert [axis["mark"] for axis in domain_chart(rows)["axes"]] == ["#d8857a", "#d8857a", "#c7a169"]
-    assert domain_chart(rows)["average"]
-    rows[1]["average_fraction"] = None
-    assert domain_chart(rows)["average"] is None
+    assert "average" not in domain_chart(rows)
+    html = render_to_string("exports/partials/student_report/domains.html", {
+        "domain_rows": [dict(row, average="40.0%") for row in rows],
+        "domain_labels": {"domain_average": "班平均"}, "radar": domain_chart(rows),
+    })
+    assert "班平均" not in html and "40.0%" not in html
     rows.append({"key": "4", "rate_fraction": None, "average_fraction": 0.5})
     assert len(domain_chart(rows)["axes"]) == 3
     rows[1]["rate_fraction"] = None

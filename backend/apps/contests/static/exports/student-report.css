@@ -45,10 +45,11 @@ h2 { margin: 6mm 0 2mm; font-size: 17px; }
 table { border-collapse: collapse; width: 100%; font-size: 12px; border-bottom: .6pt solid #525b60; }
 thead { display: table-header-group; border-block: .6pt solid #525b60; }
 tr { break-inside: avoid; }
-th, td { font-weight: 400; text-align: right; padding: 1.45mm 1.6mm; }
+th, td { font-weight: 400; text-align: right; padding: 1.9mm 1.6mm; }
 thead th { white-space: nowrap; font-size: 11px; }
 tbody tr + tr { border-top: .45pt solid #cdd2d4; }
 th:first-child, td:first-child, .problem-result-table tr > :nth-child(2) { text-align: left; }
+.problem-result-table tbody th, .problem-result-table td { padding-block: 2.35mm; }
 .problem-result-table tbody th { width: 10%; font: bold 14px serif; }
 .problem-result-table td:not(:nth-child(2)) { white-space: nowrap; }
 .problem-result-table td:nth-child(3) { width: 13%; }
@@ -61,22 +62,22 @@ th:first-child, td:first-child, .problem-result-table tr > :nth-child(2) { text-
 .result-warning { color: #a5670d; }
 .result-danger { color: #c03a28; }
 .result-neutral { color: #757575; }
-.domains, .graphs, .level { break-inside: avoid; }
-.domain-body, .graphs { display: table; table-layout: fixed; width: 100%; }
-.radar, .domain-data, .difficulty, .trend { display: table-cell; vertical-align: middle; }
-.radar { width: 41%; padding-right: 3mm; }
+.analysis, .domains, .trend, .difficulty { break-inside: avoid; }
+.domain-body, .levels { display: table; table-layout: fixed; width: 100%; }
+.radar, .domain-data, .level { display: table-cell; vertical-align: middle; }
+.radar { width: 46%; padding-right: 5mm; }
 .radar svg, .trend svg { display: block; width: 100%; height: auto; }
 .domain-data td:not(:first-child) { white-space: nowrap; }
 .domain-data .axis { color: #525b60; font: 11px sans-serif; }
-.radar + .domain-data th.personal:before, .average:before { content: ""; display: inline-block; width: 4mm; vertical-align: middle; margin-right: 1mm; border-top: 1.5pt solid #0f62fe; }
-.average:before { border-top: 1pt dashed #1d2127; }
 .domain-data .track { margin-top: 1mm; }
-.trend, .difficulty { vertical-align: top; }
-.difficulty { width: 30%; padding-left: 6mm; }
-.level { font-size: 12px; margin-bottom: 2mm; }
+.levels { border-block: .6pt solid #525b60; padding-block: 3mm; }
+.level { font-size: 13px; padding-inline: 5mm; }
+.level + .level { border-left: .5pt solid #ccd0d2; }
 .level span { float: right; }
-.level small { color: #525b60; }
-.level .track { margin: 1mm 0 .5mm; }
+.level small, .trend p { font-size: 11px; color: #525b60; }
+.level .track { margin: 2mm 0 1.5mm; }
+.trend h2 { border-bottom: .6pt solid #525b60; padding-bottom: 2mm; }
+.trend p { margin: 2mm 0 0; }
 @page sources { margin-top: 14mm; margin-bottom: 17mm; }
 .sources { page: sources; break-before: page; }
 .sources h2 { margin: 0 0 5mm; }

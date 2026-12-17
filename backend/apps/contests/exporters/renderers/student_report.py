@@ -11,6 +11,7 @@ from django.template.loader import render_to_string
 from django.utils import timezone
 
 from .base import BaseReportRenderer
+from .student_timeline import timeline_context
 from ..dto import SubmissionDTO
 from ..utils import highlight_code
 
@@ -52,12 +53,10 @@ def domain_chart(rows):
         px, py = point(i, 93 * row["rate_fraction"])
         axes.append(dict(key=row["key"], x=x, y=y, tx=tx, ty=ty, px=px, py=py,
                          mark=grade_mark(row["rate_fraction"])))
-    compare = all(row["average_fraction"] is not None for row in valid)
     return {
         "axes": axes,
         "rings": [polygon([93 * n / 4] * len(valid)) for n in range(1, 5)],
         "student": polygon(93 * row["rate_fraction"] for row in valid),
-        "average": polygon(93 * row["average_fraction"] for row in valid) if compare else None,
     }
 
 
@@ -68,7 +67,7 @@ class StudentReportRenderer(BaseReportRenderer):
         context = self._report_context()
         context["exam_title"] = self.contest.name
         context["logo"] = b64encode(Path(finders.find("exports/qjudge-edu-logo-light.svg")).read_bytes()).decode()
-        context["submitted_at"] = self.contest.registrations.filter(user=self.user).values_list("left_at", flat=True).first()
+        context["submitted_at"] = self._attempt["left_at"] if self._attempt else None
         context["submitted_label"] = "交卷時間" if self.is_chinese else "Submitted"
         if not self.include_grading:
             context["report_title"] = "交卷證明" if self.is_chinese else "Submission receipt"
@@ -84,13 +83,22 @@ class StudentReportRenderer(BaseReportRenderer):
                 difficulty_stats=self._render_difficulty_stats(),
                 problem_grid=self._render_problem_grid(),
                 radar=domain_chart(domains),
-                compare=any(row["average_fraction"] is not None for row in domains),
-                cumulative_title=self.get_label("cumulative_score"),
+                has_runs=bool(self._user_submissions),
+                timeline_title="作答歷程" if self.is_chinese else "Submission timeline",
+                timeline_note=(
+                    "上方為提交時刻，下方為開考後經過的時間。空心圓表示該次提交沒有增加得分。"
+                    if self.is_chinese else
+                    "Clock time is shown above and elapsed time below. Open circles indicate no score increase."
+                ),
                 cumulative_svg=self._generate_cumulative_chart_svg(self._user_submissions),
                 details=self._counted_details(),
                 details_title="採計程式碼" if self.is_chinese else "Scored submissions",
             )
         return render_to_string("exports/student_report.html", context)
+
+    @cached_property
+    def _attempt(self):
+        return self.contest.registrations.filter(user=self.user).values("started_at", "left_at").first()
 
     @cached_property
     def _user_submissions(self):
@@ -118,10 +126,6 @@ class StudentReportRenderer(BaseReportRenderer):
             dict(label="通過題數" if self.is_chinese else self.get_label("solved"), value=stats.solved if stats else 0, max_value=len(problems)),
             dict(label=self.get_label("submissions"), value=len(self._user_submissions)),
         ]
-        if not self.contest.individual_duration_minutes:
-            ended = self.contest.end_time and timezone.now() >= self.contest.end_time
-            cards.append(dict(label=self.get_label("final_rank" if ended else "current_rank"),
-                              value=f"#{standings.rank or '-'}", max_value=standings.total_participants))
         return render_to_string("exports/partials/student_report/score_cards.html", {"cards": cards})
 
     def _render_difficulty_stats(self):
@@ -195,44 +199,25 @@ class StudentReportRenderer(BaseReportRenderer):
         ]
 
     def _generate_cumulative_chart_svg(self, submissions: List[SubmissionDTO]) -> str:
-        """Single-axis best-score staircase, using the standings scoring rules."""
         if not submissions:
-            return self._empty_chart_svg(self.get_label('no_submissions'))
-        scale = self.scale
-        width, height = 700 * scale, 240 * scale
-        left, right, top, bottom = 50 * scale, 670 * scale, 20 * scale, 190 * scale
-        problem_scores = {cp.problem_id: cp.max_score for cp in self.data_service.get_contest_problems()}
+            return self._empty_chart_svg(self.get_label("no_submissions"))
         start = self.contest.start_time or self.contest.created_at
         end = self.contest.end_time or timezone.now()
-        duration = max((end - start).total_seconds(), 1)
-        best, accepted = {}, set()
-        points = [(0, 0)]
-        total = 0
-        for sub in sorted(submissions, key=lambda s: s.created_at):
-            pid = sub.problem_id
-            if pid not in problem_scores or pid in accepted or sub.status in ('SE', 'pending', 'judging'):
-                continue
-            value = problem_scores[pid] if sub.status == 'AC' else (sub.score or 0)
-            if sub.status == 'AC':
-                accepted.add(pid)
-            previous = best.get(pid, 0)
-            if value > previous or sub.status == 'AC':
-                ratio = max(0, min((sub.created_at - start).total_seconds() / duration, 1))
-                points.append((ratio, total))
-                total += value - previous
-                best[pid] = value
-                points.append((ratio, total))
-        points.append((1, total))
-        maximum = max(sum(problem_scores.values()), max(value for _, value in points), 1)
-        path = 'M' + ' L'.join(f'{left + x * (right-left)},{bottom - value / maximum * (bottom-top)}' for x, value in points)
-        return render_to_string('exports/components/cumulative_chart.svg', {
-            'width': width, 'height': height, 'left': left, 'right': right, 'top': top, 'bottom': bottom,
-            'path': path, 'final_score': total, 'solved': len(accepted), 'font_size': 11 * scale,
-            'grid': [{'y': top + (bottom-top)*i/4, 'value': round(maximum*(4-i)/4), 'label_x': left-8*scale} for i in range(5)],
-            'ticks': [{'x': left+(right-left)*i/4, 'y': bottom+18*scale, 'value': f'{int(duration*i/240)//60}:{int(duration*i/240)%60:02d}'} for i in range(5)],
-            'axis_y': height-5*scale, 'axis_x': (left+right)/2,
-            'score_label': self.get_label('cumulative_score'), 'time_label': self.get_label('time_axis_label'),
-        })
+        if getattr(self.contest, "individual_duration_minutes", None) and self._attempt:
+            start = self._attempt["started_at"] or start
+            end = self.contest.candidate_deadline(start)
+        chart = timeline_context(self.data_service.get_contest_problems(), submissions, start, end)
+        chart.update(
+            score_label=self.get_label("cumulative_score"),
+            problem_label="題號" if self.is_chinese else "Task",
+            score_axis="分數" if self.is_chinese else "Score",
+            full_label="滿分" if self.is_chinese else "Full score",
+            partial_label="部分得分" if self.is_chinese else "Partial credit",
+            retry_label="未加分" if self.is_chinese else "No gain",
+            clock_label="時刻" if self.is_chinese else "Clock",
+            elapsed_label="經過" if self.is_chinese else "Elapsed",
+        )
+        return render_to_string("exports/components/cumulative_chart.svg", chart)
 
     def _empty_chart_svg(self, message: str) -> str:
         """Generate placeholder SVG when no data available."""

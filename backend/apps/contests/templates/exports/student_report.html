@@ -14,12 +14,16 @@
   {% if not receipt_only %}
     {{ score_cards|safe }}
     {{ problem_grid|safe }}
-    {% if domain_rows %}
-      {% include "exports/partials/student_report/domains.html" %}
-    {% endif %}
-    <div class="graphs">
-      <section class="trend"><h2>{{ cumulative_title }}</h2>{{ cumulative_svg|safe }}</section>
-      {{ difficulty_stats|safe }}
+    {{ difficulty_stats|safe }}
+    <div class="analysis">
+      {% if domain_rows %}
+        {% include "exports/partials/student_report/domains.html" %}
+      {% endif %}
+      <section class="trend">
+        <h2>{{ timeline_title }}</h2>
+        {{ cumulative_svg|safe }}
+        {% if has_runs %}<p>{{ timeline_note }}</p>{% endif %}
+      </section>
     </div>
     {% if details %}
       {% include "exports/partials/student_report/problem_details.html" %}

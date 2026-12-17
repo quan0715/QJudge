@@ -107,7 +107,9 @@ def test_fixed_coding_proof_excludes_grading_before_release(attempt):
     attempt.contest.contest_type = "coding"
     attempt.contest.registrations = Mock()
     submitted = timezone.now()
-    attempt.contest.registrations.filter.return_value.values_list.return_value.first.return_value = submitted
+    attempt.contest.registrations.filter.return_value.values.return_value.first.return_value = {
+        "started_at": None, "left_at": submitted,
+    }
     proof = StudentReportRenderer(attempt.contest, attempt.user, include_grading=False)
     html = proof.render_html()
     assert "交卷證明" in html and timezone.localtime(submitted).strftime("%Y/%m/%d %H:%M") in html

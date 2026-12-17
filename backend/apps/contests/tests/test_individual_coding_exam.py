@@ -152,7 +152,7 @@ def test_standings_visibility_after_exam(role, minutes, visible):
 
 
 @pytest.mark.parametrize("minutes, show_rank", [(3, False), (None, True)])
-def test_student_report_keeps_scores_without_ranking_individual_attempts(minutes, show_rank):
+def test_student_report_keeps_scores_without_ranking_any_attempt(minutes, show_rank):
     renderer = StudentReportRenderer(Contest(individual_duration_minutes=minutes), User(id=1))
     service = renderer.data_service
     service.get_participants = Mock(return_value=[ParticipantDTO(user_id=1, username="student")])
@@ -162,8 +162,8 @@ def test_student_report_keeps_scores_without_ranking_individual_attempts(minutes
     assert standings.rank == (1 if show_rank else None)
     assert standings.user_stats.total_score == 0
     cards = renderer._render_score_cards()
-    assert ('#1' in cards) is show_rank
-    assert cards.count('class="score-card"') == (4 if show_rank else 3)
+    assert '#1' not in cards
+    assert cards.count('class="score-card"') == 3
 
 
 def test_individual_problem_list_requires_actual_start(exam):

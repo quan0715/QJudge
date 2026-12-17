@@ -10,9 +10,6 @@
           <text x="{{ axis.tx }}" y="{{ axis.ty }}" dy="4" font-size="13" text-anchor="middle" fill="#364143">{{ axis.key }}</text>
         {% endfor %}
         <polygon points="{{ radar.student }}" fill="#0f62fe" fill-opacity="0.16" stroke="#0f62fe" stroke-width="2"/>
-        {% if radar.average %}
-          <polygon points="{{ radar.average }}" fill="none" stroke="#1d2127" stroke-width="1.5" stroke-dasharray="6 5"/>
-        {% endif %}
         {% for axis in radar.axes %}<circle cx="{{ axis.px }}" cy="{{ axis.py }}" r="4.5" fill="{{ axis.mark }}" stroke="#fff" stroke-width="1.5"/>{% endfor %}
       </svg>
     </div>
@@ -20,7 +17,7 @@
     <div class="domain-data">
       <table>
         <thead><tr><th>{{ domain_labels.domains }}</th><th>{{ domain_labels.domain_count }}</th>
-        <th class="personal">{{ domain_labels.domain_rate }}</th>{% if compare %}<th class="{% if radar.average %}average{% endif %}">{{ domain_labels.domain_average }}</th>{% endif %}</tr></thead>
+        <th class="personal">{{ domain_labels.domain_rate }}</th></tr></thead>
         <tbody>
         {% for row in domain_rows %}
           <tr>
@@ -30,7 +27,6 @@
               {% if radar and row.mark %}<i class="grade-mark" style="background:{{ row.mark }}"></i>{% endif %}{{ row.rate }}
               {% if not radar and row.mark %}<div class="track"><div style="width:{{ row.rate }};background:{{ row.mark }}"></div></div>{% endif %}
             </td>
-            {% if compare %}<td>{{ row.average }}</td>{% endif %}
           </tr>
         {% endfor %}
         </tbody>
