@@ -23,17 +23,21 @@ class ResidentSettings:
     max_pending_receipts: int = 10000
     process_batch_size: int = 32
     maintenance_interval: float = 1.0
+    receipt_wait_ms: int = 0
 
     def __post_init__(self):
         for name in ("max_runs", "receipt_workers", "decision_workers", "delivery_workers", "control_workers", "archive_workers", "max_body_bytes", "max_run_bytes", "max_pending_receipts", "process_batch_size"):
             if type(getattr(self, name)) is not int or getattr(self, name) < 1:
                 raise ValueError(f"invalid resident setting: {name}")
+        if type(self.receipt_wait_ms) is not int or not 0 <= self.receipt_wait_ms <= 500:
+            raise ValueError("invalid resident setting: receipt_wait_ms")
         if self.maintenance_interval <= 0:
             raise ValueError("invalid maintenance interval")
 
     @classmethod
     def from_environment(cls):
         return cls(root=Path(os.environ.get("INTEGRITY_RESIDENT_DATA_ROOT", "/run-data")),
+                   receipt_wait_ms=int(os.getenv("INTEGRITY_RESIDENT_RECEIPT_WAIT_MS", "0")),
                    backend_url=os.environ["BACKEND_INTERNAL_URL"],
                    credential_file=Path(os.environ.get("INTEGRITY_RESIDENT_SERVICE_TOKEN_FILE", "/run-secrets/resident-service-token")),
                    public_key_file=Path(os.environ.get("INTEGRITY_RESIDENT_PUBLIC_KEY_FILE", "/run-secrets/backend-public-key")))

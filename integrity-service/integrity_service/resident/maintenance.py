@@ -45,6 +45,52 @@ class BoundedPool:
         self._pool.shutdown(wait=True, cancel_futures=False)
 
 
+class ReceiptPool(BoundedPool):
+    """Bounded same-run waiting on the ASGI loop, never in the executor.
+
+    Only receipt and progress requests use this lane. One disk operation per
+    run remains the hard limit, even if a caller disconnects mid-write.
+    """
+
+    def __init__(self, workers, *, wait_ms=0):
+        super().__init__(workers, "resident-receipt")
+        self._wait_seconds = wait_ms / 1000
+        self._gates = {}
+        self._admitted = 0
+        self._limit = workers * 8
+
+    async def run(self, run_id, function, *args):
+        if not self._wait_seconds:
+            return await super().run(run_id, function, *args)
+        # All bookkeeping is on one event loop. Bound memory across all runs
+        # as well as per run, including the currently admitted operation.
+        gate, count = self._gates.get(run_id, (None, 0))
+        if count >= 16 or self._admitted >= self._limit:
+            raise Busy("resident receipt wait limit reached")
+        if gate is None:
+            gate = asyncio.Lock()
+        self._gates[run_id] = gate, count + 1
+        self._admitted += 1
+        try:
+            try:
+                async with asyncio.timeout(self._wait_seconds):
+                    await gate.acquire()
+            except TimeoutError as error:
+                raise Busy("resident receipt wait expired") from error
+            try:
+                # Never time out the durable operation or return an early ACK.
+                return await super().run(run_id, function, *args)
+            finally:
+                gate.release()
+        finally:
+            self._admitted -= 1
+            remaining = self._gates[run_id][1] - 1
+            if remaining:
+                self._gates[run_id] = gate, remaining
+            else:
+                del self._gates[run_id]
+
+
 class Maintenance:
     def __init__(self, registry, settings):
         self.registry, self.settings = registry, settings

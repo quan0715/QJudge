@@ -17,7 +17,7 @@ from integrity_service.worker.auth import verify_resident_request, RequestAuthen
 from integrity_service.worker.backend_client import BackendClient
 from integrity_service.worker.runtime import WorkerNotAccepting, RunMismatch
 from .contracts import PROTOCOL, RunDescriptor
-from .maintenance import BoundedPool, Busy, Maintenance
+from .maintenance import BoundedPool, Busy, Maintenance, ReceiptPool
 from .registry import RunRegistry, DescriptorConflict, RegistryFull
 from .settings import ResidentSettings
 
@@ -46,7 +46,7 @@ def create_app(*, registry=None, public_key=None, settings=None, now_ms=None,
                 finally:
                     client.close()
             descriptor_loader = descriptor_loader or load
-        receipts = BoundedPool(settings.receipt_workers, "resident-receipt")
+        receipts = ReceiptPool(settings.receipt_workers, wait_ms=settings.receipt_wait_ms)
         controls = BoundedPool(settings.control_workers, "resident-control")
         maintenance = Maintenance(registry, settings)
         app.state.receipts, app.state.controls, app.state.maintenance = receipts, controls, maintenance
