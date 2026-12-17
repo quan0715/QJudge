@@ -84,6 +84,7 @@ class Submission(models.Model):
     created_at = models.DateTimeField(auto_now_add=True, db_index=True, verbose_name='提交時間')
     updated_at = models.DateTimeField(auto_now=True, verbose_name='更新時間')
 
+    archived_attempt_id = models.UUIDField(null=True, editable=False)
     is_rehearsal = models.BooleanField(default=False, db_default=False)
     objects = OfficialSubmissionManager()
     all_records = SubmissionQuerySet.as_manager()

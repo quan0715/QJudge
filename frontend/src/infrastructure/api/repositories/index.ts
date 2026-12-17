@@ -18,6 +18,7 @@ export {
   getContestParticipants,
   getParticipantDashboard,
   reopenExam,
+  grantRetake,
   unlockParticipant,
   updateParticipant,
 } from "./contestParticipants.repository";

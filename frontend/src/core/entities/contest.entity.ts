@@ -105,6 +105,7 @@ export interface ParticipantDashboardActions {
   canEditStatus: boolean;
   canUnlock: boolean;
   canReopenExam: boolean;
+  retakeAttemptId?: string | null;
   canViewEvidence: boolean;
   canOpenGrading: boolean;
 }
@@ -207,6 +208,7 @@ export interface Contest {
   endTime: string;
   individualDurationMinutes?: number | null;
   deadlineAt?: string | null;
+  retakeId?: string | null;
   status: ContestStatus;
   seatingEnabled?: boolean;
   attendanceCheckEnabled?: boolean;

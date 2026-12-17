@@ -6,7 +6,7 @@ from django.utils.dateparse import parse_datetime
 from django.utils import timezone
 from django.core.cache import cache
 from django.db import transaction
-from rest_framework import viewsets, permissions, filters, status
+from rest_framework import viewsets, permissions, filters, serializers, status
 from rest_framework.decorators import action
 from rest_framework.exceptions import NotFound
 from rest_framework.response import Response
@@ -37,6 +37,7 @@ from ..services.export_service import (
 from ..services.participant_state import (
     ACTIVE_EXAM_STATUSES,
     admin_update_participant,
+    grant_coding_retake,
     reopen_participant_exam,
     unlock_participant as unlock_contest_participant,
 )
@@ -68,6 +69,11 @@ from .seating import SeatingMixin
 
 logger = logging.getLogger(__name__)
 ANTICHEAT_CONFIG_CACHE_TTL_SECONDS = 30
+
+
+class GrantRetakeSerializer(serializers.Serializer):
+    user_id = serializers.IntegerField(min_value=1)
+    attempt_id = serializers.UUIDField()
 
 
 class ContestViewSet(AssessmentDomainsMixin, SeatingMixin, AttendanceMixin, viewsets.ModelViewSet):
@@ -565,6 +571,20 @@ class ContestViewSet(AssessmentDomainsMixin, SeatingMixin, AttendanceMixin, view
             return Response({'status': 'reopened', 'exam_status': ExamStatus.PAUSED})
         except ContestParticipant.DoesNotExist:
             raise NotFound('Participant not found')
+
+    @action(detail=True, methods=["post"], permission_classes=[IsContestOwnerOrAdmin], url_path="grant_retake")
+    def grant_retake(self, request, pk=None):
+        contest = self.get_object()
+        body = GrantRetakeSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        try:
+            participant = contest.registrations.get(user_id=body.validated_data["user_id"])
+        except ContestParticipant.DoesNotExist:
+            raise NotFound("Participant not found")
+        updated = grant_coding_retake(
+            participant, activity_user=request.user, expected_attempt=body.validated_data["attempt_id"],
+        )
+        return Response({"exam_status": updated.exam_status})
 
     # ========== Standings & Export ==========
 

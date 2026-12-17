@@ -488,7 +488,7 @@
       "proctorHint": "作答前檢查全螢幕、多螢幕與螢幕分享，切出視窗時會記錄違規提示。",
       "webcamHint": "除了螢幕分享外，同步確認並紀錄學生前鏡頭畫面。",
       "rulesAdd": "新增考試規則",
-      "rejoinHint": "開啟後，學生重整或更換裝置仍可接續原本作答進度；關閉則為單次鎖定。",
+      "rejoinHint": "允許學生在原期限內接續作答，交卷後也可重入。重新進入不會重設計時。",
       "scoreboardHint": "作答尚未結束前就公開即時排名；正式考建議關閉以免影響考生。",
       "numberingHint": "決定題組子題在考卷與作答導覽列顯示為巢狀或連續題號。",
       "numberingNestedLabel": "依大題巢狀編號",
@@ -1070,7 +1070,10 @@
         "lock": "鎖定作答",
         "unlock": "解除鎖定",
         "forceSubmit": "強制交卷",
-        "reopen": "重新開放",
+        "reopen": "恢復作答",
+        "retake": "允許重新作答",
+        "confirmRetake": "允許這位學生重新作答？",
+        "retakeBody": "上一輪的提交、成績與監考紀錄會封存。新一輪單獨計分，學生下次開始作答時重新計時 {{minutes}} 分鐘。",
         "confirmForceSubmitTitle": "確定要強制此學生交卷嗎？",
         "confirmForceSubmitBody": "執行後學生將立即結束作答並以目前答案計分。"
       }
@@ -2825,7 +2828,9 @@
     "attendanceReset": "已重置簽到測試紀錄",
     "attendanceResetFailed": "重置簽到測試紀錄失敗",
     "confirmExport": "確定要匯出參賽者競賽資料？",
-    "confirmReopen": "確定要重新開放此學生考試嗎？",
+    "confirmReopen": "恢復作答並沿用原本的截止時間？",
+    "retakeGranted": "已允許重新作答，學生開始後才會計時",
+    "retakeFailed": "無法允許重新作答，請重新整理學生狀態",
     "confirmResetAttendance": "確定要重置此學生的簽到測試紀錄嗎？這只會清除簽到/簽退事件與佐證，不會影響作答紀錄。",
     "confirmResetExamRecord": "確定要重置此學生的考試紀錄嗎？這會清除作答、成績、簽到簽退與監考事件，但不會移除參賽者。",
     "confirmUnlock": "確定要解除此學生的鎖定嗎？",
@@ -2866,9 +2871,9 @@
     "listFooterCount": "顯示 {{shown}} / {{total}} 位",
     "listHeaderTitle": "學生",
     "openDetail": "詳情",
-    "reopen": "重新開放",
-    "reopenFailed": "重新開放失敗",
-    "reopened": "已重新開放考試",
+    "reopen": "恢復作答",
+    "reopenFailed": "恢復作答失敗",
+    "reopened": "已恢復作答",
     "reportDownloaded": "{{name}} 的報告已下載",
     "roles": {
       "admin": "管理員",
@@ -3113,7 +3118,7 @@
     }
   },
   "settings": {
-    "allowMultipleJoins": "允許重新登入與接管",
+    "allowMultipleJoins": "允許重複加入",
     "anonymousMode": "參賽者匿名化模式",
     "anonymousModeHelp": "啟用後，參賽者將以自定義暱稱顯示於排行榜，保護個人隱私",
     "anticheat": {

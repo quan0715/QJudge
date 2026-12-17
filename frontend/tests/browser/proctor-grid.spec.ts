@@ -58,10 +58,10 @@ test("reopen confirmation is above the student drawer and applies only on confir
     return route.fulfill({ json: {} });
   });
   await page.goto("/tests/browser/fixtures/proctor-grid.html?panel&student");
-  const reopen = page.getByRole("button", { name: "重新開放", exact: true });
+  const reopen = page.getByRole("button", { name: "恢復作答", exact: true });
   await reopen.click();
   const dialog = page.getByTestId("confirm-modal");
-  const confirm = dialog.getByRole("button", { name: "重新開放" });
+  const confirm = dialog.getByRole("button", { name: "恢復作答" });
   await expect(confirm).toBeVisible();
   // A covered button can still receive pointer events when the drawer is inert.
   expect(await confirm.evaluate(button => {
@@ -78,4 +78,30 @@ test("reopen confirmation is above the student drawer and applies only on confir
   await reopen.click();
   await confirm.click();
   await expect.poll(() => reopened).toEqual([4]);
+});
+
+test("only an explicit retake grants a new clock to the selected student", async ({ page }) => {
+  const grants: unknown[] = [];
+  const token = "af90402e-f7fe-4225-825a-90206784c7ee";
+  await page.route("**/api/v1/contests/fixtures/participants/4/dashboard/", route => route.fulfill({ json: {
+    participant: { user_id: 4, username: "Student 04", exam_status: grants.length ? "not_started" : "submitted" },
+    actions: { can_reopen_exam: false, retake_attempt_id: grants.length ? null : token },
+  } }));
+  await page.route("**/api/v1/contests/fixtures/grant_retake/", route => {
+    grants.push(route.request().postDataJSON());
+    return route.fulfill({ json: { exam_status: "not_started" } });
+  });
+  await page.goto("/tests/browser/fixtures/proctor-grid.html?panel&student");
+  const allow = page.getByRole("button", { name: "允許重新作答", exact: true });
+  await allow.click();
+  const dialog = page.getByTestId("confirm-modal");
+  await expect(dialog).toContainText("180");
+  await expect(dialog).toContainText("Student 04");
+  await dialog.getByRole("button", { name: "取消" }).click();
+  await expect(dialog).toBeHidden();
+  expect(grants).toEqual([]);
+  await allow.click();
+  await dialog.getByRole("button", { name: "允許重新作答" }).click();
+  await expect.poll(() => grants).toEqual([{ user_id: 4, attempt_id: token }]);
+  await expect(allow).toHaveCount(0);
 });

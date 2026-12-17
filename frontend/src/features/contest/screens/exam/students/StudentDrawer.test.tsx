@@ -38,6 +38,7 @@ const state = vi.hoisted(() => ({
   refresh: [] as Array<number | undefined>,
   unlock: vi.fn(async () => true),
   reopen: vi.fn(async () => true),
+  retake: vi.fn(async () => true),
   lock: vi.fn(async () => true),
   updateStatus: vi.fn(async () => true),
 }));
@@ -59,6 +60,7 @@ vi.mock("../../../hooks/useParticipantActions", () => ({
     busy: false,
     unlock: state.unlock,
     reopen: state.reopen,
+    retake: state.retake,
     lock: state.lock,
     updateStatus: state.updateStatus,
     resetExamRecord: vi.fn(async () => true),
@@ -222,6 +224,20 @@ it("offers lock and force submit during a running exam", async () => {
   const submitBtns = screen.getAllByRole("button", { name: /examWorkspace\.students\.proctorActions\.forceSubmit/ });
   fireEvent.click(submitBtns[submitBtns.length - 1]);
   expect(state.updateStatus).toHaveBeenCalledWith("submitted", "");
+});
+
+it("confirms a fresh timed attempt separately when the old deadline has passed", async () => {
+  state.participant = { examStatus: "submitted" };
+  state.actions = { canReopenExam: false, retakeAttemptId: "prior" };
+  open("1", { ...running, contestType: "coding", individualDurationMinutes: 180 });
+  const label = "examWorkspace.students.proctorActions.retake";
+  expect(screen.queryByRole("button", { name: "examWorkspace.students.proctorActions.reopen" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: label }));
+  expect(state.retake).not.toHaveBeenCalled();
+  const modal = await screen.findByText("examWorkspace.students.proctorActions.confirmRetake");
+  const dialog = modal.closest('[role="alertdialog"], [role="dialog"], dialog')!;
+  fireEvent.click(within(dialog as HTMLElement).getByRole("button", { name: label }));
+  expect(state.retake).toHaveBeenCalledWith("prior");
 });
 
 it("supports unlock for locked examinees and reopen when permitted", () => {
