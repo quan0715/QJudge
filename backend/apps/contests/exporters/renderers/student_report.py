@@ -25,6 +25,16 @@ class StudentReportRenderer(BaseReportRenderer):
     report_css = 'exports/student-report.css'
 
     def render_html(self) -> str:
+        if not self.include_grading:
+            receipt = self._report_context()
+            receipt["report_title"] = "交卷證明" if self.is_chinese else "Submission receipt"
+            receipt["submitted_at"] = self.contest.registrations.filter(user=self.user).values_list(
+                "left_at", flat=True
+            ).first()
+            receipt["submitted_label"] = "交卷時間" if self.is_chinese else "Submitted"
+            receipt["receipt_only"] = True
+            return render_to_string("exports/student_report.html", receipt)
+
         context = {
             **self._report_context(),
             'score_cards': self._render_score_cards(),

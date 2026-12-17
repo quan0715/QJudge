@@ -11,7 +11,7 @@ from django.utils import timezone
 from apps.contests.models import ExamStatus
 
 from .activity_log import log_contest_activity
-from .submission_email import queue_submission_email
+from .submission_email import pending_recipient_hash, queue_submission_email
 from .anti_cheat_session import clear_active_session, clear_exam_allowed_jti
 
 if TYPE_CHECKING:
@@ -51,6 +51,9 @@ def finalize_submission(
     if participant.exam_status != ExamStatus.SUBMITTED:
         participant.exam_status = ExamStatus.SUBMITTED
         update_fields.append("exam_status")
+        if participant.contest.contest_type == "coding":
+            participant.pending_report_hash = pending_recipient_hash(participant)
+            update_fields.append("pending_report_hash")
     if participant.left_at is None:
         # The reconciler may run after the deadline. Never count its delay as exam time.
         if participant.started_at and participant.contest.individual_duration_minutes:
@@ -63,7 +66,7 @@ def finalize_submission(
     if update_fields:
         participant.save(update_fields=update_fields)
 
-    if "exam_status" in update_fields:
+    if "exam_status" in update_fields and participant.contest.contest_type != "coding":
         queue_submission_email(participant)
 
     # Optional upload preparation cannot roll back an accepted answer. A nested

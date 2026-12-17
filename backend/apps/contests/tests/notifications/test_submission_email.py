@@ -99,3 +99,43 @@ def test_logo_is_inline_in_html_and_pdf_is_the_only_download(attempt):
     assert f'cid:{logo["Content-ID"][1:-1]}' in html.get_payload(decode=True).decode()
     assert pdf.get_content_disposition() == 'attachment'
     assert pdf.get_payload(decode=True) == b'%PDF-example'
+
+
+def test_fixed_coding_proof_excludes_grading_before_release(attempt):
+    from apps.contests.exporters.renderers.student_report import StudentReportRenderer
+
+    attempt.contest.contest_type = "coding"
+    attempt.contest.registrations = Mock()
+    submitted = timezone.now()
+    attempt.contest.registrations.filter.return_value.values_list.return_value.first.return_value = submitted
+    proof = StudentReportRenderer(attempt.contest, attempt.user, include_grading=False)
+    html = proof.render_html()
+    assert "交卷證明" in html and timezone.localtime(submitted).strftime("%Y/%m/%d %H:%M") in html
+    assert 'class="score-card"' not in html
+    assert proof.export().read().startswith(b"%PDF")
+
+
+def test_coding_message_links_to_the_personal_report_in_both_formats(attempt):
+    from apps.contests.services.submission_email import build_receipt
+    attempt.left_at = timezone.now()
+    attempt.contest.contest_type = "coding"
+    url = "https://edu.example.test/classrooms/1/contest/3"
+    with patch("apps.contests.services.submission_email.contest_url", return_value=url):
+        message = build_receipt(attempt, b"%PDF")
+    assert message.attachments[0].filename == "QJudge-作答報告.pdf"
+    assert url + "/report" in message.body
+    assert f'href="{url}/report"' in message.alternatives[0].content
+    assert message.recipients() == [attempt.user.email]
+
+
+def test_coding_hand_in_defers_mail_and_pins_the_original_recipient(attempt):
+    from apps.contests.services.submission_email import _recipient_hash
+    attempt.contest.contest_type = "coding"
+    with patch("apps.contests.services.exam_submission.clear_active_session"), \
+         patch("apps.contests.services.exam_submission.clear_exam_allowed_jti"), \
+         patch("apps.contests.services.integrity_upload_grants.prepare_upload_grant"), \
+         patch("apps.contests.services.exam_submission.queue_submission_email") as immediate:
+        finalize_submission(attempt, submit_reason="Submitted")
+        assert attempt.pending_report_hash == _recipient_hash(attempt.user.email)
+        assert "pending_report_hash" in attempt.save.call_args.kwargs["update_fields"]
+        immediate.assert_not_called()

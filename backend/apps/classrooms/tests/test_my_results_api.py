@@ -132,6 +132,23 @@ class ClassroomMyResultsApiTests(APITestCase):
                                       status="WA", language="python", code="print(1)")
         return problem
 
+    def test_fixed_exam_polls_only_for_participants_until_release(self):
+        coding = self._contest("Final", "coding")
+        cid = str(coding.id)
+        self.assertFalse(self._results(self.student)[cid]["judging"])
+        self._coding_submission(coding)
+        collecting = self._results(self.student)[cid]
+        self.assertTrue(collecting["judging"])
+        self.assertFalse(collecting["submitted"])
+        self.assertIsNone(collecting["score"])
+        ContestParticipant.objects.filter(contest=coding).update(exam_status=ExamStatus.SUBMITTED)
+        self.assertTrue(self._results(self.student)[cid]["judging"])
+        coding.results_published = True
+        coding.save(update_fields=["results_published"])
+        result = self._results(self.student)[cid]
+        self.assertFalse(result["judging"])
+        self.assertEqual(result["score"], 55)
+
     def test_individual_coding_shows_score_only_after_own_submission(self):
         coding = self._contest("Review", "coding")
         coding.individual_duration_minutes = 60

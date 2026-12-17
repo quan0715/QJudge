@@ -179,7 +179,15 @@ export function buildSidebarQuickAction({
     };
   }
 
-  if (!contest.resultsPublished) {
+  if (contest.automaticResults && selected === "results" && view === "submissions") {
+    return {
+      label: t("examWorkspace.sidebar.quickAction.viewResults", "查看成績報表"),
+      icon: ChartColumn,
+      onClick: () => goTo(resultsPath),
+    };
+  }
+
+  if (!contest.automaticResults && !contest.resultsPublished) {
     return {
       label: t("examWorkspace.sidebar.quickAction.publishResults", "檢視並公布成績"),
       icon: ChartColumn,

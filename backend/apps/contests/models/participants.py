@@ -31,6 +31,8 @@ class ContestParticipant(models.Model):
     started_at = models.DateTimeField(null=True, blank=True, verbose_name='開始時間')
     left_at = models.DateTimeField(null=True, blank=True, verbose_name='離開時間')
     integrity_attempt_id = models.UUIDField(default=uuid.uuid4, editable=False)
+    # Snapshot the address as an HMAC at hand-in. Never backfill historical attempts.
+    pending_report_hash = models.CharField(max_length=64, null=True, editable=False)
 
     # Locking metadata (needed for manual proctor action and audit)
     locked_at = models.DateTimeField(

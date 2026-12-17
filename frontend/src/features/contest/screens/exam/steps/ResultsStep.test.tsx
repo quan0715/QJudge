@@ -342,3 +342,10 @@ it("leaves individually timed exams unranked", async () => {
   expect(within(board).queryByText("workspace.standings.rank")).toBeNull();
   expect(within(board).queryByText("examWorkspace.results.penalty")).toBeNull();
 });
+
+it.each([false, true])("never offers manual controls for automatic coding results (%s)", async (resultsPublished) => {
+  renderStep("coding", { automaticResults: true, resultsPublished, endTime: "2020-01-01" });
+  const header = within(actionHost);
+  expect(await header.findByText(resultsPublished ? "examWorkspace.results.statusPublished" : "classroom:exams.judging")).toBeVisible();
+  expect(header.queryByRole("button", { name: /release|retract|statusPublished/ })).toBeNull();
+});

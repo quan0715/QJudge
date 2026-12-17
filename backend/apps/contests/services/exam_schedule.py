@@ -107,6 +107,12 @@ def finalize_due_exam(contest_id, *, now, expected_revision=None):
         submitted += 1
     if not entire_exam_due:
         return submitted
+    # The contest row lock also serializes schedule changes, submissions and repeated sweeps.
+    if contest.automatic_results and not contest.individual_duration_minutes and not contest.results_published:
+        from apps.submissions.models import Submission
+        if not contest.submissions.filter(status__in=Submission.UNFINISHED_STATUSES).exists():
+            contest.results_published = True
+            contest.save(update_fields=["results_published", "updated_at"])
     for run in runs:
         if run.session_state != "draining":
             run.session_state = "draining"
@@ -251,7 +257,10 @@ def reconcile_integrity_once(now):
             integrity_runs__session_state__in=("prepared", "active", "draining"),
         ) | Q(cheat_detection_enabled=True, contest_type__in=("coding", "paper_exam"))
         ownership |= Q(individual_duration_minutes__isnull=False, registrations__exam_status__in=ACTIVE_STATUSES)
-        ids = list(Contest.objects.filter(ownership, status="published").distinct().values_list("pk", flat=True))
+        # Include unmonitored coding exams even when every student handed in early.
+        due = Q(contest_type="coding", legacy_manual_results=False, individual_duration_minutes__isnull=True,
+                results_published=False, end_time__lte=now)
+        ids = list(Contest.objects.filter(ownership | due, status="published").distinct().values_list("pk", flat=True))
         for contest_id in ids:
             # Deadline authority must work even if preparation fails or no
             # student has ever sent an Integrity checkpoint.
@@ -263,6 +272,13 @@ def reconcile_integrity_once(now):
             except Exception:
                 logger.error("integrity_reconcile_database_failed contest_id=%s", contest_id)
                 result["failed"] += 1
+        # Queue outside the deadline transaction, under the existing single-owner advisory lock.
+        try:
+            from .submission_email import dispatch_coding_reports
+            dispatch_coding_reports()
+        except Exception:
+            logger.exception("coding_report_dispatch_failed")
+            result["failed"] += 1
         for run_id in ExamIntegrityRun.objects.filter(data_state="open",
                 session_state__in=("prepared", "active", "draining")).order_by("id").values_list("pk", flat=True):
             try:

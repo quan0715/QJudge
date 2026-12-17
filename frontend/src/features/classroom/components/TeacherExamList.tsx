@@ -60,7 +60,11 @@ export function TeacherExamList({ contests, nowMs, onOpen }: Props) {
         exam.submittedCount !== null
           ? t("exams.submittedProgress", "{{submitted}} / {{total}} 交卷", { submitted: exam.submittedCount, total: exam.participantCount })
           : undefined,
-      trailing: exam.resultsPublished
+      trailing: exam.automaticResults && exam.individualDurationMinutes
+        ? <StatusIndicator>{t("exams.ended", "已結束")}</StatusIndicator>
+        : exam.automaticResults && !exam.resultsPublished
+        ? <StatusIndicator tone="accent">{t("exams.judging", "評測中")}</StatusIndicator>
+        : exam.resultsPublished
         ? <StatusIndicator tone="success">{t("classroomPage.status.resultsPublished", "成績已公布")}</StatusIndicator>
         : <StatusIndicator>{t("classroomPage.status.resultsUnpublished", "成績未公布")}</StatusIndicator>,
     };

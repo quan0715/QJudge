@@ -166,7 +166,7 @@ class ContestDetailSerializer(serializers.ModelSerializer):
             'expand_question_numbers',
             'participant_count',
             'bound_classroom_id', 'bound_classroom_name', 'bound_classroom_icon', 'assigned_student_ids',
-            'results_published',
+            'results_published', 'automatic_results',
             'exam_questions_count',
             'has_exam_attempts',
             'attendance_status',
@@ -465,6 +465,14 @@ class ContestCreateUpdateSerializer(serializers.ModelSerializer):
                 raise serializers.ValidationError({
                     'end_time': 'End time must be after start time.'
                 })
+
+        # Old clients may echo the current flag. Never let a stale write undo automatic publication.
+        if (data.get("contest_type", getattr(self.instance, "contest_type", "coding")) == "coding"
+                and not getattr(self.instance, "legacy_manual_results", False)):
+            if ("results_published" in data and target_status != "draft"
+                    and data["results_published"] != getattr(self.instance, "results_published", False)):
+                raise serializers.ValidationError({"results_published": "Coding results are automatic."})
+            data.pop("results_published", None)
 
         if target_status == 'draft':
             data['results_published'] = False
