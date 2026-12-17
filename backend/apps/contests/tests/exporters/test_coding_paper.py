@@ -54,13 +54,13 @@ def test_optional_metadata_and_mixed_languages():
 
 def test_printed_page_numbers_exclude_cover():
     pages = HTML(string=paper()).render().pages
-    assert len(pages) == 3
-    assert 'q1' in pages[1].anchors and 'q2' in pages[2].anchors
+    assert len(pages) == 4
+    assert 'q1' in pages[2].anchors and 'q2' in pages[3].anchors
     for i, page in enumerate(pages):
         texts = [getattr(box, 'text', '') for box in page._page_box.descendants()]
         assert '試題卷' not in texts
-        if i:
-            assert f'{i:02}' in texts and 'Course' not in texts
+        if i >= 2:
+            assert f'{i - 1:02}' in texts and 'Course' not in texts
         else:
             assert '試題卷' not in texts and '00' not in texts
 
@@ -68,7 +68,7 @@ def test_printed_page_numbers_exclude_cover():
 def test_continuation_does_not_repeat_question_heading():
     pages = HTML(string=paper(count=1, description='Long paragraph.\n\n' * 60)).render().pages
     assert len(pages) >= 3
-    continuation = [getattr(box, 'text', '') for box in pages[2]._page_box.descendants()]
+    continuation = [getattr(box, 'text', '') for box in pages[3]._page_box.descendants()]
     assert 'A 題（續）' in continuation
     assert not any('Sum A' in text for text in continuation)
 
@@ -153,14 +153,14 @@ def test_print_math_in_source_and_translated_booklets(language):
     assert '<pre>$x$</pre>' in html and '<pre>$42</pre>' in html
     assert html.count('class="print-math"') == 2
     document = HTML(string=html).render()
-    assert len(document.pages) == 2
+    assert len(document.pages) == 3
     assert document.write_pdf().startswith(b'%PDF')
 
 
 def test_display_math_fits_printable_area():
     expression = ' + '.join(f'x_{{{i}}}^2' for i in range(40))
     html = paper(1, description=r'$$\frac{a_1}{b^2}$$' + '\n\n$$' + expression + '$$')
-    page = HTML(string=html).render().pages[1]
+    page = HTML(string=html).render().pages[2]
     images = [box for box in page._page_box.descendants()
               if box.element_tag == 'img' and box.element.get('class') == 'print-math']
     assert len(images) > 2
@@ -169,3 +169,49 @@ def test_display_math_fits_printable_area():
         assert 0 < image.width <= page._page_box.width + 0.01
         assert image.height > 0
         assert image.position_x + image.width <= page.width
+
+
+def test_numbered_problems_follow_two_unnumbered_instruction_pages():
+    html = paper(rules='### 入座\n\n學生證', cheat_detection_enabled=True)
+    pages = HTML(string=html).render().pages
+    assert len(pages) == 5
+    text = [''.join(getattr(b, 'text', '') for b in p._page_box.descendants()) for p in pages]
+    assert '學生證' not in text[0] and '防作弊' not in text[0]
+    assert '學生證' in text[1] and '防作弊' in text[1]
+    assert '部分給分' in text[2] and '防作弊' not in text[2]
+    assert '提交與評分' in text[2] and '禁止攻擊系統' in text[2]
+    assert '測試與提交' not in text[2]
+    assert 'q1' in pages[3].anchors and text[3].endswith('01')
+    assert 'q2' in pages[4].anchors and text[4].endswith('02')
+
+
+@pytest.mark.parametrize('language', ['zh-TW', 'en', 'ja', 'ko'])
+def test_automatic_guide_without_teacher_rules(language):
+    html = paper(count=1, language=language, cheat_detection_enabled=True, languages=[('0', 'python')])
+    assert 'Python' in html and 'C++' not in html and ' cin ' not in html and ' cout ' not in html
+    assert html.count('class="guide"') == 1
+    pages = HTML(string=html).render().pages
+    assert len(pages) == 3
+    assert 'q1' in pages[2].anchors
+    text = [getattr(b, 'text', '') for b in pages[1]._page_box.descendants()]
+    for code in ['AC', 'WA', 'TLE', 'MLE', 'RE', 'CE', 'KR', 'SE']:
+        assert code in text
+
+
+def test_instruction_translation_uses_original_on_source_change():
+    from apps.contests.models import Contest
+    from apps.contests.services.translation_jobs import current_source
+    from apps.question_bank.models import ContestQuestionTranslation
+
+    contest = Contest(name="Midterm", description="Hello", rules="No phones", source_language="en")
+    row = ContestQuestionTranslation(contest=contest, language="zh-TW", updated_at=datetime.now(timezone.utc),
+                                     fields={"description": "歡迎", "rules": "禁止手機"})
+    fields, language, row.source_hashes = current_source(row)
+    assert fields == {"description": "Hello", "rules": "No phones"} and language == "en"
+    contest._prefetched_objects_cache = {"translations": [row]}
+    service = ContestDataService(contest)
+    dto = service.get_contest_dto(question_language="zh-TW")
+    assert (dto.name, dto.description, dto.rules) == ("Midterm", "歡迎", "禁止手機")
+    assert service.get_contest_dto().rules == "No phones"
+    contest.rules = "Phones allowed"
+    assert service.get_contest_dto(question_language="zh-TW").rules == "Phones allowed"

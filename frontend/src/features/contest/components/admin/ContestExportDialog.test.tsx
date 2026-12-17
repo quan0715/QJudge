@@ -92,6 +92,15 @@ describe("ContestExportDialog", () => {
     await waitFor(() => expect(downloadContestFileMock).toHaveBeenCalledWith("contest-1", "pdf"));
   });
 
+  it("offers the rules translation even when the questions already use that language", async () => {
+    translations.mockResolvedValueOnce({ questions: [{ source_language: "en", fields: { title: "A" }, versions: [] }] })
+      .mockResolvedValueOnce({ questions: [{ source_language: "zh-TW", fields: { rules: "規則" },
+        versions: [{ language: "en", stale_fields: [] }] }] });
+    render(<ContestExportDialog open onClose={vi.fn()} contest={buildContest()} contestId="contest-1" />);
+    fireEvent.click(screen.getByLabelText("PDF — 學生試卷"));
+    expect(await screen.findByLabelText("English")).toBeEnabled();
+  });
+
   it("enables only complete, current translations", async () => {
     const question = { source_language: "zh-TW", fields: { title: "題" } };
     const en = { language: "en", stale_fields: [] };

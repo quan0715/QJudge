@@ -73,3 +73,20 @@ article:has(> p:nth-of-type(12)) h3 { margin: 4.8mm 0 1.6mm; }
 article:has(> p:nth-of-type(12)) .sample { margin-top: 3mm; }
 article:has(> p:nth-of-type(12)) .sample > div { padding-top: 1.2mm; }
 article:has(> p:nth-of-type(12)) pre { line-height: 1.3; }
+
+/* The instructor's guide shares the cover's unnumbered page style. */
+.guide { page: cover; break-before: page; font-size: 15px; line-height: 1.78; }
+.guide h1 {
+  margin: 0 0 8mm; padding-bottom: 4mm; text-align: left;
+  font-size: 24px; border-bottom: .65pt solid #444;
+}
+.guide h3 { margin: 7mm 0 2mm; font-weight: 500; font-size: 16px; }
+.guide p { margin: 0 0 2.4mm; }
+.guide li { margin-bottom: 1mm; }
+.guide p, .guide ul, .guide ol, .guide table { break-inside: avoid; }
+.guide table { font-size: 13px; line-height: 1.45; }
+.guide td, .guide th { padding: 2.15mm 2mm; }
+.guide th { border-top: .6pt solid #555; border-bottom: .6pt solid #555; }
+.guide img { max-width: 100%; max-height: 98mm; }
+.guide:lang(en) { line-height: 1.55; }
+.guide:lang(en) h3 { margin-top: 5mm; }

@@ -1,4 +1,27 @@
 {
+  "codingGuide": {
+    "title": "Programming Instructions",
+    "rules": "Exam rules",
+    "input": "Language and input/output",
+    "inputText": "Use an allowed language. Read from standard input and write to standard output. Match case, spaces and line breaks. Omit prompts and debug output.",
+    "submit": "Submission and scoring",
+    "submitText": "Tests do not count. Select Submit and check your submission history. Only your best single submission per problem counts. Where partial credit applies, you can earn points for the cases you pass, weighted by case, even without AC.",
+    "limits": "Resource limits",
+    "limitsText": "Check input size, time and memory limits. Avoid repeated work on large inputs to prevent timeouts.",
+    "verdicts": "Verdicts",
+    "code": "Code",
+    "verdict": "Verdict",
+    "action": "What to check",
+    "AC": "All test cases passed.",
+    "WA": "Check the result and output format.",
+    "TLE": "Check loops and algorithm efficiency.",
+    "MLE": "Check memory use and data structures.",
+    "RE": "Check array bounds and division by zero.",
+    "CE": "Read the compiler diagnostics.",
+    "KR": "Check required and forbidden keywords.",
+    "SE": "Contact the proctor or instructor.",
+    "conduct": "Do not attack the system, disrupt other students’ work or deliberately exhaust computing resources."
+  },
   "domains": {
     "distribution": "Domain distribution",
     "filter": "Filter by domain",
@@ -3985,6 +4008,12 @@
     "remaining": "Time left to answer {{time}}"
   },
   "translations": {
+    "instructions": "Translate exam description and rules",
+    "autoDetect": "Detect language",
+    "startTranslation": "Start translation",
+    "current": "Translation is up to date",
+    "retryTranslation": "Translate again",
+    "instructionFailed": "Translation failed",
     "translate": "Translate exam",
     "sourceLanguage": "Source language",
     "perQuestion": "Detect per question",

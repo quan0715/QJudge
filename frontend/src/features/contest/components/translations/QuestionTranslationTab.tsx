@@ -55,7 +55,7 @@ export function QuestionTranslationTab({ questionId }: { questionId: string }) {
         <span className={styles.spacer} />
         {(need === "stale" || need === "failed") && (
           <Button size="sm" kind="ghost" disabled={translations.busy} onClick={() => translateQuestion([version.language])}>
-            {t("translations.retranslate")}
+            {t(translations.instructions ? "translations.retryTranslation" : "translations.retranslate")}
           </Button>
         )}
       </div>
@@ -92,7 +92,10 @@ function TranslationRow({ fieldKey, question, version, disabled, onSave }: {
   const editedFrom = useRef(source);
   const [draft, setDraft] = useState(saved);
   useEffect(() => setDraft(saved), [saved]);
-  const label = fieldLabel(t, fieldKey);
+  const instructions = useContestTranslations()?.instructions;
+  const label = instructions
+    ? t(fieldKey === "rules" ? "examWorkspace.publish.rules" : "examWorkspace.publish.description")
+    : fieldLabel(t, fieldKey);
   const suggestion = version.suggestions[fieldKey];
   // Only a saved translation can go out of date; an empty field simply waits to be filled.
   const stale = Boolean(saved) && version.stale_fields.includes(fieldKey) && !suggestion;
@@ -106,7 +109,7 @@ function TranslationRow({ fieldKey, question, version, disabled, onSave }: {
         <TextArea
           label={label}
           hideLabel
-          rows={Math.min(12, Math.max(2, question.fields[fieldKey].split("\n").length))}
+          rows={Math.min(12, Math.max(instructions && fieldKey === "rules" ? 4 : 2, question.fields[fieldKey].split("\n").length))}
           value={draft}
           disabled={disabled}
           error={stale ? t("translations.fieldStale") : undefined}

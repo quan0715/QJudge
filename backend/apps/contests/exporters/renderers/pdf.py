@@ -62,7 +62,7 @@ class PDFRenderer(BaseRenderer):
         # services.__init__ also exports the download service.
         from ...services.participation import get_contest_classroom
 
-        exam = self.data_service.get_contest_dto()
+        exam = self.data_service.get_contest_dto(question_language=self.question_language)
         problems = self.data_service.get_contest_problems(question_language=self.question_language)
         labels = paper_labels(self.language)
         classroom = get_contest_classroom(self.contest)
@@ -92,6 +92,7 @@ class PDFRenderer(BaseRenderer):
             'languages': common,
             'total_text': labels['total'].format(n=sum(cp.max_score for cp in problems)),
             'rows': rows,
+            'instructions': render_markdown(exam.description),
             'rules': render_markdown(exam.rules),
             'logo': b64encode(Path(finders.find('exports/qjudge-edu-logo-light.svg')).read_bytes()).decode(),
             'base_css': self.get_css_styles(),

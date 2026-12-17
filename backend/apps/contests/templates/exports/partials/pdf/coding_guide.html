@@ -1,0 +1,20 @@
+<section class="guide">
+  <h1>{{ guide.title }}</h1>
+  <h3>{{ guide.input }}</h3>
+  <p>{{ guide.inputText }}</p>
+  <h3>{{ guide.submit }}</h3>
+  <p>{{ guide.submitText }}</p>
+  <h3>{{ guide.limits }}</h3>
+  <p>{{ guide.limitsText }}</p>
+  <p>{{ guide.conduct }}</p>
+  {% if not rules and exam.cheat_detection_enabled %}{% include "exports/partials/pdf/exam_notice.html" %}{% endif %}
+  <h3>{{ guide.verdicts }}</h3>
+  <table>
+    <thead><tr><th>{{ guide.code }}</th><th>{{ guide.verdict }}</th><th>{{ guide.action }}</th></tr></thead>
+    <tbody>
+      {% for code, name, action in labels.verdicts %}
+      <tr><td>{{ code }}</td><td>{{ name }}</td><td>{{ action }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>

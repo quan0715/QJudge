@@ -198,3 +198,49 @@ def test_only_supported_languages_are_accepted(setup):
     client, contest, *_ = setup
     assert batch(client, contest, target_languages=["vi"]).status_code == 400
     assert set(question_translations.LANGUAGES) == {"zh-TW", "en", "ja", "ko"}
+
+
+def test_instruction_scope_is_separate_and_rejects_stale_edits(setup):
+    client, contest, question, _, student = setup
+    endpoint = url(contest) + "?scope=instructions"
+    contest.description = "Welcome"
+    contest.rules = "No phones"
+    contest.save()
+    with patch(UPSTREAM, side_effect=translated_mock) as translate:
+        response = client.post(endpoint, {"target_languages": ["zh-TW"]}, format="json")
+        assert response.status_code == 202
+        translate.assert_called_once()
+    assert translations(question) == {}
+    assert question_translations.instruction_data(contest)["translations"]["zh-TW"]["rules"] == "譯 No phones"
+    item, = client.get(endpoint).data["questions"]
+    assert item["fields"] == {"description": "Welcome", "rules": "No phones"}
+    change = {
+        "question_id": str(contest.pk), "language": "zh-TW", "revision": item["versions"][0]["revision"],
+        "fields": {"rules": "請勿使用手機"}, "sources": {"rules": "No phones"},
+    }
+    assert client.patch(endpoint, change, format="json").status_code == 200
+    assert question_translations.instruction_data(contest)["translations"]["zh-TW"]["rules"] == "請勿使用手機"
+    contest.rules = "Phones permitted"
+    contest.save()
+    assert client.patch(endpoint, change, format="json").status_code == 409
+    assert question_translations.instruction_data(contest)["translations"] == {}
+    with patch(UPSTREAM, side_effect=translated_mock) as translate:
+        client.post(endpoint, {"target_languages": ["zh-TW"]}, format="json")
+        assert translate.call_args.args[3] == {"rules": "Phones permitted"}
+    version = client.get(endpoint).data["questions"][0]["versions"][0]
+    assert version["fields"]["rules"] == "請勿使用手機"
+    assert version["suggestions"]["rules"] == "譯 Phones permitted"
+    client.force_authenticate(student)
+    assert client.get(endpoint).status_code == 403
+    assert client.post(endpoint, {"target_languages": ["ja"]}, format="json").status_code == 403
+
+
+def test_empty_instructions_do_not_translate_questions(setup):
+    client, contest, *_ = setup
+    contest.description = contest.rules = ""
+    contest.save()
+    with patch(UPSTREAM) as translate:
+        response = client.post(url(contest) + "?scope=instructions", {"target_languages": ["ja"]}, format="json")
+        assert response.data["questions"] == []
+        translate.assert_not_called()
+    assert client.post(url(contest) + "?scope=typo", {"target_languages": ["ja"]}, format="json").status_code == 400

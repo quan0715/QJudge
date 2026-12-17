@@ -15,11 +15,16 @@
       {{ count_text }}　　　{{ total_text }}
     </div>
     {% include "exports/partials/pdf/problem_table.html" %}
-    <h3>{{ labels.instructions }}</h3>
-    <p>{{ labels.io }}</p>
-    {% if exam.cheat_detection_enabled %}{% include "exports/partials/pdf/exam_notice.html" %}{% endif %}
-    {% if rules %}{% include "exports/partials/pdf/rules.html" with title=labels.contest_rules content=rules %}{% endif %}
   </main>
+  {% if instructions or rules %}
+  <section class="guide">
+    <h1>{{ labels.guide.rules }}</h1>
+    {{ instructions|safe }}
+    {{ rules|safe }}
+    {% if exam.cheat_detection_enabled %}{% include "exports/partials/pdf/exam_notice.html" %}{% endif %}
+  </section>
+  {% endif %}
+  {% include "exports/partials/pdf/coding_guide.html" with guide=labels.guide %}
   {% if rows %}
   <div class="booklet">
     <div class="brand"><a href="#cover"><img alt="QJudge @Edu" src="data:image/svg+xml;base64,{{ logo }}"></a></div>

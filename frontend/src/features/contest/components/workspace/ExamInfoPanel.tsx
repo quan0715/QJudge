@@ -1,3 +1,5 @@
+import { OriginalButton } from "@/shared/ui/questionLanguage/OriginalButton";
+import { useQuestionLanguage } from "@/shared/ui/questionLanguage/useQuestionLanguage";
 import { useTranslation } from "react-i18next";
 import { ArrowRight } from "@popcornt/ui";
 import MarkdownRenderer from "@/shared/ui/markdown/MarkdownRenderer";
@@ -6,6 +8,7 @@ import { candidateEnd } from "../../domain/individualTiming";
 import { examOverview, formatDuration } from "../../domain/examOverview";
 import { resolveContestStudentStatus } from "../../domain/studentExamStatus";
 import { StudentExamStatusLabel } from "../StudentExamStatusLabel";
+import { CodingGuide } from "./CodingGuide";
 import { ExamConditions } from "./overview/ExamConditions";
 import { OverviewAnnouncements } from "./overview/OverviewAnnouncements";
 import { useExamDetails } from "./overview/useExamDetails";
@@ -15,6 +18,9 @@ import styles from "./ExamInfoPanel.module.scss";
 export function ExamInfoPanel({ contest, onStartTour }: { contest: ContestDetail; onStartTour?: () => void }) {
   const { t, i18n } = useTranslation("contest");
   const { courseName = contest.boundClassroomName, announcements } = useExamDetails(contest.id);
+  const language = useQuestionLanguage(contest.instructionTranslation, "instructions", contest.id);
+  const description = language.fields?.description ?? contest.description;
+  const rules = language.fields?.rules ?? contest.rules;
   const overview = examOverview(contest, i18n.language);
   const { coding, minutes, waiting, duration, valid } = overview;
   const status = resolveContestStudentStatus(contest, useNowMs() + (minutes ? contest.serverTimeOffsetMs ?? 0 : 0));
@@ -28,9 +34,10 @@ export function ExamInfoPanel({ contest, onStartTour }: { contest: ContestDetail
         {courseName && <div className={styles.course}>{courseName}</div>}
         <div className={styles.heading}>
           <h2>{contest.name}</h2>
+          <OriginalButton language={language} />
           {valid && <StudentExamStatusLabel status={status} />}
         </div>
-        {contest.description?.trim() && <MarkdownRenderer enableMath>{contest.description}</MarkdownRenderer>}
+        {description?.trim() && <MarkdownRenderer enableMath>{description}</MarkdownRenderer>}
       </section>
       <dl className={styles.details}>
         <div>
@@ -53,12 +60,13 @@ export function ExamInfoPanel({ contest, onStartTour }: { contest: ContestDetail
         ))}
       </dl>
       <ExamConditions contest={contest} status={status} overview={overview} className={styles.details} />
-      {contest.rules?.trim() && (
+      {rules?.trim() && (
         <section className={styles.rules}>
           <h3>{t("workspace.overview.rules")}</h3>
-          <MarkdownRenderer enableMath>{contest.rules}</MarkdownRenderer>
+          <MarkdownRenderer enableMath>{rules}</MarkdownRenderer>
         </section>
       )}
+      {coding && <CodingGuide />}
       {announcements.length > 0 && (
         <section className={styles.news}>
           <h3>{t("studentWorkspace.overview.sections.announcements", "公告")}</h3>

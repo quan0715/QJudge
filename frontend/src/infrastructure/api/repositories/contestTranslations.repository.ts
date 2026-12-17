@@ -38,7 +38,9 @@ export type ContestTranslationChange =
   | { question_id: string; source_language: string }
   | { question_id: string; language: string; revision: string; fields: Record<string, string>; sources: Record<string, string> };
 
-const url = (contestId: string) => `/api/v1/contests/${contestId}/translations/`;
+type Scope = "questions" | "instructions";
+const url = (contestId: string, scope: Scope) =>
+  `/api/v1/contests/${contestId}/translations/${scope === "instructions" ? "?scope=instructions" : ""}`;
 const localErrors = { suppressGlobalError: true };
 
 // Translations are an aid to the editor: an unexpected reply reads as "nothing translated" instead of
@@ -50,11 +52,11 @@ const readState = (reply: Promise<Response>) => requestJson<unknown>(reply).then
     : { can_edit: false, questions: [] };
 });
 
-export const getContestTranslations = (contestId: string, signal?: AbortSignal) =>
-  readState(httpClient.get(url(contestId), { ...localErrors, signal }));
+export const getContestTranslations = (contestId: string, signal?: AbortSignal, scope: Scope = "questions") =>
+  readState(httpClient.get(url(contestId, scope), { ...localErrors, signal }));
 
-export const startContestTranslations = (contestId: string, batch: ContestTranslationBatch) =>
-  readState(httpClient.post(url(contestId), batch, localErrors));
+export const startContestTranslations = (contestId: string, batch: ContestTranslationBatch, scope: Scope = "questions") =>
+  readState(httpClient.post(url(contestId, scope), batch, localErrors));
 
-export const saveContestTranslation = (contestId: string, change: ContestTranslationChange) =>
-  readState(httpClient.patch(url(contestId), change, localErrors));
+export const saveContestTranslation = (contestId: string, change: ContestTranslationChange, scope: Scope = "questions") =>
+  readState(httpClient.patch(url(contestId, scope), change, localErrors));
