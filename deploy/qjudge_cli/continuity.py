@@ -6,6 +6,7 @@ import copy
 import json
 import re
 import subprocess
+from datetime import datetime
 from pathlib import Path
 
 from .envfile import write_private
@@ -163,6 +164,41 @@ def idle_sockets(table):
                    and fields[3] == "01" for fields in map(str.split, table.splitlines()))
 
 
+# A background tab polls runtime-state even after submission. Only sparse,
+# successful reads for an independently verified untimed lab can be idle.
+LABS = """
+BEGIN READ ONLY;
+SET LOCAL statement_timeout='4s';
+SELECT c.id FROM contests c WHERE c.status='published' AND c.contest_type='coding'
+ AND c.start_time < now()-interval '7 days' AND c.end_time>now()
+ AND c.individual_duration_minutes IS NULL AND NOT c.cheat_detection_enabled
+ AND NOT EXISTS (SELECT 1 FROM contest_participants p WHERE p.contest_id=c.id
+    AND p.started_at > now()-interval '8 hours' AND p.exam_status <> 'submitted');
+ROLLBACK;
+"""
+
+
+def background_reads(traffic):
+    reads = {}
+    for line in traffic.splitlines():
+        if not re.search(r"/api/v1/contests/[^/ ]+/(?:exam|submissions|problems)(?:/|[? ])", line):
+            continue
+        match = re.search(
+            r'\[([^\]]+)\] "GET /api/v1/contests/([a-f0-9-]{36})/exam/runtime-state/ HTTP/[0-9.]+" 200 ',
+            line,
+        )
+        require(match is not None, "recent exam traffic; deployment deferred")
+        try:
+            at = datetime.strptime(match[1], "%d/%b/%Y:%H:%M:%S %z")
+        except ValueError:
+            raise RuntimeError("unknown exam traffic timestamp; deployment deferred") from None
+        previous = reads.get(match[2])
+        require(previous is None or (at - previous).total_seconds() >= 45,
+                "frequent exam polls; deployment deferred")
+        reads[match[2]] = at
+    return set(reads)
+
+
 class Handoff:
     def __init__(self, stack, version):
         self.stack = stack
@@ -177,14 +213,17 @@ class Handoff:
         require(result.returncode == 0, "failed: docker " + " ".join(args[:3]))
         return result.stdout.strip()
 
+    def query(self, sql):
+        return self.docker("exec", "-i", PROJECT + "-postgres-1", "psql", "-XqAt",
+                           "-v", "ON_ERROR_STOP=1", "-U", "qjudge_admin", "-d", "online_judge", data=sql)
+
     def quiet(self):
-        result = self.docker("exec", "-i", PROJECT + "-postgres-1", "psql", "-XqAt",
-                             "-v", "ON_ERROR_STOP=1", "-U", "qjudge_admin", "-d", "online_judge",
-                             data=ACTIVITY)
+        result = self.query(ACTIVITY)
         require(result == "IDLE", "exam activity or unavailable safety check; deployment deferred")
         traffic = self.docker("logs", "--since", "3m", EDGE)
-        require(not re.search(r"/api/v1/contests/[^/ ]+/(?:exam|submissions|problems)(?:/|[? ])", traffic),
-                "recent exam traffic; deployment deferred")
+        polled = background_reads(traffic)
+        if polled:
+            require(polled.issubset(self.query(LABS).splitlines()), "exam session polling; deployment deferred")
         print("Production exam guard: idle", flush=True)
 
     def preflight(self):
