@@ -536,7 +536,7 @@
       "proctorHint": "전체 화면·다중 모니터·화면 공유를 검사하며 창 이탈 시 경고가 기록됩니다.",
       "webcamHint": "화면 공유와 함께 전면 웹캠 화면도 확인 및 기록합니다.",
       "rulesAdd": "응시 규칙 추가",
-      "rejoinHint": "켜면 새로고침이나 기기 변경 후 이어서 응시할 수 있으며, 끄면 1회만 입장됩니다.",
+      "rejoinHint": "제출 후에도 원래 마감 시간 전까지 다시 입장할 수 있습니다. 시간은 초기화되지 않습니다.",
       "scoreboardHint": "시험 종료 전 실시간 순위를 공개합니다. 정규 시험에서는 끄는 것을 권장합니다.",
       "numberingHint": "문항 그룹의 하위 문항을 계층 번호 또는 연속 번호 중 어떤 형태로 표시할지 선택합니다.",
       "numberingNestedLabel": "그룹별 계층 번호",
@@ -1118,7 +1118,10 @@
         "lock": "응시 잠금",
         "unlock": "잠금 해제",
         "forceSubmit": "강제 제출",
-        "reopen": "다시 열기",
+        "reopen": "이어서 응시",
+        "retake": "재응시 허용",
+        "confirmRetake": "이 학생의 재응시를 허용할까요?",
+        "retakeBody": "이전 제출물, 성적, 감독 기록을 보관합니다. 새 응시는 별도로 채점하며 학생이 시작할 때부터 {{minutes}}분이 주어집니다.",
         "confirmForceSubmitTitle": "이 응시자를 강제 제출하시겠습니까?",
         "confirmForceSubmitBody": "실행 시 응시가 즉시 종료되며 현재 답안으로 채점됩니다."
       }
@@ -2860,7 +2863,9 @@
     "attendanceReset": "입퇴실 기록 초기화됨",
     "attendanceResetFailed": "입퇴실 기록 초기화 실패",
     "confirmExport": "참가자 경진대회 데이터를 내보내시겠습니까?",
-    "confirmReopen": "이 학생의 시험을 다시 열겠습니까?",
+    "confirmReopen": "기존 마감 시간을 유지하고 응시를 재개할까요?",
+    "retakeGranted": "재응시를 허용했습니다. 학생이 시작하면 시간이 흐릅니다.",
+    "retakeFailed": "재응시를 허용할 수 없습니다. 학생 상태를 새로 고침하세요.",
     "confirmResetAttendance": "입퇴실 기록을 초기화할까요? 답안 기록은 유지됩니다.",
     "confirmResetExamRecord": "이 학생의 시험 기록을 초기화하시겠습니까? 답안, 점수, 출석, 감독 이벤트가 삭제되지만 참가자는 제거되지 않습니다.",
     "confirmUnlock": "이 학생의 잠금을 해제하시겠습니까?",
@@ -3148,7 +3153,7 @@
     }
   },
   "settings": {
-    "allowMultipleJoins": "여러 번 참가 허용",
+    "allowMultipleJoins": "재입장 허용",
     "anonymousMode": "익명 모드",
     "anonymousModeHelp": "활성화하면 참가자가 닉네임을 설정할 수 있습니다. 점수판과 제출 목록에 닉네임이 표시됩니다",
     "anticheat": {

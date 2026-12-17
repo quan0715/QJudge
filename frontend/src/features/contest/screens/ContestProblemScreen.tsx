@@ -42,6 +42,15 @@ const ContestProblemScreen = () => {
   });
   const { user } = useAuth();
   const { contest, scoreboardData, loading: contestLoading } = useContest();
+  const retakeId = contest?.retakeId;
+  const scopedDrafts = useMemo(() => {
+    if (draftStorage || !retakeId) return draftStorage;
+    // A retake starts with a blank editor. A reconnect keeps the same draft.
+    return {
+      getItem: (key: string) => localStorage.getItem(`${key}:retake:${retakeId}`),
+      setItem: (key: string, value: string) => localStorage.setItem(`${key}:retake:${retakeId}`, value),
+    };
+  }, [draftStorage, retakeId]);
   const effectiveClassroomId = classroomId || contest?.boundClassroomId || undefined;
   const classroomContestContext = useMemo(
     () => (classroomId && contestId ? { classroomId, contestId } : null),
@@ -199,12 +208,12 @@ const ContestProblemScreen = () => {
     <div className="contest-problem-page">
       <CodingAnswerCard
         points={contest?.problems.find(item => item.id === problemSelection.selectedProblemId)?.maxScore}
-        key={problemSelection.selectedProblemId} // Reset state when problem changes
+        key={JSON.stringify([problemSelection.selectedProblemId, retakeId])}
         problem={problemSelection.selectedProblem}
         problemLabel={problemSelection.selectedProblemLabel}
         contestId={contestId!}
         disableCopy={contest?.cheatDetectionEnabled}
-        draftStorage={draftStorage}
+        draftStorage={scopedDrafts}
         submissionDisabled={isSubmissionDisabled}
         renderSubmissions={() => (
           <ContestProblemSubmissions

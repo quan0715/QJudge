@@ -536,7 +536,7 @@
       "proctorHint": "全画面・マルチモニター・画面共有を確認し、画面離脱を記録します。",
       "webcamHint": "画面共有に加えて Web カメラ映像も確認・記録します。",
       "rulesAdd": "試験ルールを追加",
-      "rejoinHint": "オフにすると 1 回のみ入室できます。オンにすると再読み込み後も続行できます。",
+      "rejoinHint": "提出後も元の締切まで再入室できます。残り時間はリセットされません。",
       "scoreboardHint": "試験終了前に順位を公開します。本試験ではオフを推奨します。",
       "numberingHint": "大問内の小問を階層番号または通し番号のどちらで表示するか選びます。",
       "numberingNestedLabel": "大問ごとに階層番号",
@@ -1118,7 +1118,10 @@
         "lock": "受験をロック",
         "unlock": "ロック解除",
         "forceSubmit": "強制提出",
-        "reopen": "再開放",
+        "reopen": "解答を再開",
+        "retake": "再受験を許可",
+        "confirmRetake": "この学生の再受験を許可しますか？",
+        "retakeBody": "前回の提出、成績、監督記録を保存します。再受験は別に採点し、学生が開始した時点から {{minutes}} 分間解答できます。",
         "confirmForceSubmitTitle": "この受験者を強制提出しますか？",
         "confirmForceSubmitBody": "実行すると解答が即時終了し、現在の回答で採点されます。"
       }
@@ -2860,7 +2863,9 @@
     "attendanceReset": "受付記録をリセットしました",
     "attendanceResetFailed": "受付記録のリセット失敗",
     "confirmExport": "参加者のコンテストデータをエクスポートしますか？",
-    "confirmReopen": "この学生の試験を再開しますか？",
+    "confirmReopen": "元の締切のまま解答を再開しますか？",
+    "retakeGranted": "再受験を許可しました。開始時から計時します。",
+    "retakeFailed": "再受験を許可できません。学生の状態を更新してください。",
     "confirmResetAttendance": "受付記録をリセットしますか？解答記録は残ります。",
     "confirmResetExamRecord": "この学生の試験記録をリセットしますか？答案、点数、出席、監督イベントは削除されますが、参加者は削除されません。",
     "confirmUnlock": "この学生のロックを解除しますか？",
@@ -3148,7 +3153,7 @@
     }
   },
   "settings": {
-    "allowMultipleJoins": "複数回の参加を許可",
+    "allowMultipleJoins": "再入室を許可",
     "anonymousMode": "匿名モード",
     "anonymousModeHelp": "有効にすると、参加者はニックネームを設定できます。スコアボードと提出リストにニックネームが表示されます",
     "anticheat": {

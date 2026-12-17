@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   showToast: vi.fn(),
   unlockParticipant: vi.fn(),
   reopenExam: vi.fn(),
+  grantRetake: vi.fn(),
   resetParticipantExamRecord: vi.fn(),
   updateParticipant: vi.fn(),
   downloadParticipantReport: vi.fn(),
@@ -21,6 +22,7 @@ vi.mock("@/shared/contexts/ToastContext", () => ({ useToast: () => ({ showToast:
 vi.mock("@/infrastructure/api/repositories", () => ({
   unlockParticipant: mocks.unlockParticipant,
   reopenExam: mocks.reopenExam,
+  grantRetake: mocks.grantRetake,
   resetParticipantExamRecord: mocks.resetParticipantExamRecord,
   updateParticipant: mocks.updateParticipant,
   downloadParticipantReport: mocks.downloadParticipantReport,
@@ -67,6 +69,15 @@ describe("useParticipantActions", () => {
     const result = setup();
     await act(() => result.current.updateStatus("in_progress", "ignored"));
     expect(mocks.updateParticipant).toHaveBeenCalledWith("c1", 7, { exam_status: "in_progress", lock_reason: "" });
+  });
+
+  it("grants a retake only for the confirmed attempt without reopening or deleting records", async () => {
+    const result = setup();
+    await act(() => result.current.retake("attempt-42"));
+    expect(mocks.grantRetake).toHaveBeenCalledWith("c1", 7, "attempt-42");
+    expect(mocks.reopenExam).not.toHaveBeenCalled();
+    expect(mocks.resetParticipantExamRecord).not.toHaveBeenCalled();
+    expect(onChanged).toHaveBeenCalledTimes(1);
   });
 
   it("reset asks for confirmation and passes the user id string", async () => {

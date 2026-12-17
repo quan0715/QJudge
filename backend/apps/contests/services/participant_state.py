@@ -7,6 +7,7 @@ from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied, ValidationError
 
 from apps.contests.models import (
+    CodingRetake,
     Contest,
     ContestParticipant,
     ExamAnswer,
@@ -185,6 +186,68 @@ def reopen_participant_exam(
         details=activity_details,
     )
 
+    return participant
+
+
+def can_grant_retake(contest, participant):
+    """A new personal clock must fit before the global end, even after an early hand-in."""
+    from apps.submissions.models import Submission
+    from .participation import is_contest_candidate
+
+    if not (
+        contest.contest_type == "coding" and contest.individual_duration_minutes
+        and contest.end_time and participant.exam_status == ExamStatus.SUBMITTED
+        and participant.started_at and participant.left_at and participant.started_as_student
+    ):
+        return False
+    try:
+        assert_exam_window_open(contest)
+    except (PermissionDenied, ValidationError):
+        return False
+    return (
+        timezone.now() < contest.candidate_deadline(None)
+        and is_contest_candidate(participant.user, contest)
+        and not Submission.objects.filter(
+            user_id=participant.user_id, contest=contest, status__in=Submission.UNFINISHED_STATUSES,
+        ).exists()
+    )
+
+
+@transaction.atomic
+def grant_coding_retake(participant, *, activity_user, expected_attempt):
+    """Detach the completed work from live grading. Only exam/start starts the next clock."""
+    from apps.submissions.models import Submission
+    from ..permissions import can_manage_contest
+
+    participant = _lock_attempt_transition(participant)
+    contest = participant.contest
+    if not can_manage_contest(activity_user, contest):
+        raise PermissionDenied()
+    if expected_attempt != participant.integrity_attempt_id or not can_grant_retake(contest, participant):
+        raise ValidationError("This attempt is no longer eligible for a retake.")
+    if ExamAnswer.objects.filter(participant=participant).exists():
+        raise ValidationError("Cannot grant a coding retake for a paper attempt.")
+
+    CodingRetake.objects.create(
+        participant=participant, attempt_id=expected_attempt, granted_by=activity_user,
+        started_at=participant.started_at, submitted_at=participant.left_at,
+        submit_reason=participant.submit_reason, violation_count=participant.violation_count,
+    )
+    target = dict(contest_id=contest.pk, user_id=participant.user_id)
+    Submission.objects.filter(**target).update(archived_attempt_id=expected_attempt)
+    ExamEvent.objects.filter(**target).update(archived_attempt_id=expected_attempt)
+    fields = _clear_attempt_metadata(participant) + _clear_lock_metadata(participant)
+    participant.exam_status = ExamStatus.NOT_STARTED
+    participant.violation_count = 0
+    participant.pending_report_hash = None
+    participant.save(update_fields=fields + ["exam_status", "violation_count", "pending_report_hash"])
+    log_contest_activity(
+        contest=contest, user=activity_user, action_type="update_participant",
+        details=f"Granted coding retake for {participant.user.username}, archived attempt {expected_attempt}",
+    )
+    clear_active_session(contest.pk, participant.user_id)
+    clear_checkpoint(contest.pk, participant.user_id)
+    clear_exam_allowed_jti(participant.user_id, contest_id=contest.pk)
     return participant
 
 

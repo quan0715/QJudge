@@ -489,7 +489,7 @@
       "proctorHint": "Requires fullscreen, single-display check, and screen sharing; tab switches are logged.",
       "webcamHint": "Also requires webcam verification and periodic monitoring during the exam.",
       "rulesAdd": "Add exam rules",
-      "rejoinHint": "Allow students to refresh or switch devices and resume progress; off locks to a single entry.",
+      "rejoinHint": "Students can return before the original deadline, even after submitting. Rejoining keeps the original timer.",
       "scoreboardHint": "Show live rankings before the exam ends; recommended off for formal exams.",
       "numberingHint": "Controls whether grouped sub-questions show nested or continuous numbering.",
       "numberingNestedLabel": "Nested by section",
@@ -1071,7 +1071,10 @@
         "lock": "Lock exam",
         "unlock": "Unlock",
         "forceSubmit": "Force submit",
-        "reopen": "Reopen exam",
+        "reopen": "Resume attempt",
+        "retake": "Allow retake",
+        "confirmRetake": "Allow this student to retake the exam?",
+        "retakeBody": "Previous submissions, scores and proctoring events will be archived. The new attempt is scored separately. The student gets {{minutes}} minutes starting when they begin.",
         "confirmForceSubmitTitle": "Force submit this examinee's exam?",
         "confirmForceSubmitBody": "This immediately ends the examinee's session and grades their current answers."
       }
@@ -2826,7 +2829,9 @@
     "attendanceReset": "Attendance records reset",
     "attendanceResetFailed": "Failed to reset attendance records",
     "confirmExport": "Are you sure you want to export participant data?",
-    "confirmReopen": "Are you sure you want to reopen this student's exam?",
+    "confirmReopen": "Resume this attempt with its original deadline?",
+    "retakeGranted": "Retake allowed. Timing starts when the student begins.",
+    "retakeFailed": "Cannot grant a retake. Refresh the student status.",
     "confirmResetAttendance": "Reset this student’s attendance test records? This only clears check-in/check-out events and evidence; answer records are not affected.",
     "confirmResetExamRecord": "Are you sure you want to reset this student's exam record? This clears answers, score, attendance, and proctoring events without removing the participant.",
     "confirmUnlock": "Are you sure you want to unlock this student?",
@@ -3114,7 +3119,7 @@
     }
   },
   "settings": {
-    "allowMultipleJoins": "Allow Multiple Joins",
+    "allowMultipleJoins": "Allow re-entry",
     "anonymousMode": "Anonymous Mode",
     "anonymousModeHelp": "When enabled, participants can set nicknames. Scoreboard and submission list will display nicknames",
     "anticheat": {

@@ -93,6 +93,7 @@ class ContestDetailSerializer(serializers.ModelSerializer):
     started_at = serializers.SerializerMethodField()
     server_now = serializers.SerializerMethodField()
     deadline_at = serializers.SerializerMethodField()
+    retake_id = serializers.SerializerMethodField()
 
     left_at = serializers.SerializerMethodField()
     locked_at = serializers.SerializerMethodField()
@@ -155,6 +156,7 @@ class ContestDetailSerializer(serializers.ModelSerializer):
             'has_started',
             'started_at',
             'deadline_at',
+            'retake_id',
             'server_now',
             'left_at',
             'locked_at',
@@ -180,6 +182,14 @@ class ContestDetailSerializer(serializers.ModelSerializer):
         return timezone.now()
 
     @extend_schema_field(serializers.DateTimeField(allow_null=True))
+    def get_retake_id(self, obj):
+        # Stable across reconnects and ordinary reopens. Existing drafts keep their original keys.
+        if obj.individual_duration_minutes:
+            registration = self._get_current_registration(obj)
+            if registration and registration.pk:
+                return registration.retakes.order_by("-granted_at").values_list("attempt_id", flat=True).first()
+        return None
+
     def get_deadline_at(self, obj):
         started = self.get_started_at(obj)
         return obj.candidate_deadline(started) if started and obj.individual_duration_minutes else None

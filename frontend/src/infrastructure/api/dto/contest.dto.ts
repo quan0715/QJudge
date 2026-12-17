@@ -101,6 +101,7 @@ export interface ContestDto {
   schedule_revision?: number;
   individual_duration_minutes?: number | null;
   deadline_at?: string | null;
+  retake_id?: string | null;
   server_now?: string;
   status?: ContestStatus;
   seating_enabled?: boolean;
@@ -306,6 +307,7 @@ export interface ParticipantDashboardDto {
     can_edit_status?: boolean;
     can_unlock?: boolean;
     can_reopen_exam?: boolean;
+    retake_attempt_id?: string | null;
     can_view_evidence?: boolean;
     can_open_grading?: boolean;
   };

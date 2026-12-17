@@ -427,3 +427,91 @@ def test_teacher_cannot_release_automatic_results_early_or_retract(exam):
         serializer = ContestCreateUpdateSerializer(exam, data={"results_published": not current}, partial=True)
         assert not serializer.is_valid()
         assert "results_published" in serializer.errors
+
+
+def _completed_attempt(exam, name):
+    now = timezone.now()
+    return ContestParticipant.objects.create(
+        contest=exam, user=student(exam, name), exam_status="submitted", started_as_student=True,
+        started_at=now - timedelta(minutes=10), left_at=now - timedelta(minutes=5),
+        submit_reason="Time expired", violation_count=1, pending_report_hash="old",
+    )
+
+
+def test_retake_archives_one_student_and_starts_fresh_only_on_entry(exam):
+    from apps.contests.models import ExamEvent
+
+    exam.end_time = timezone.now() + timedelta(days=1)
+    exam.individual_duration_minutes = 180
+    exam.allow_multiple_joins = False
+    exam.save()
+    candidate = _completed_attempt(exam, "retaking")
+    candidate.started_at -= timedelta(hours=3)
+    candidate.save()
+    other = _completed_attempt(exam, "unaffected")
+    problem = CodingProblem.objects.create(slug="retake", created_by=exam.owner)
+    bind_problem_to_contest(exam, problem)
+    for p in (candidate, other):
+        Submission.objects.create(
+            contest=exam, user=p.user, problem=problem, language="python", code="print(1)", status="AC", score=100,
+        )
+        ExamEvent.objects.create(contest=exam, user=p.user, event_type="tab_hidden")
+
+    client = APIClient()
+    client.force_authenticate(exam.owner)
+    root = f"/api/v1/contests/{exam.pk}/"
+    url = root + "grant_retake/"
+    actions = client.get(root + f"participants/{candidate.user_id}/dashboard/").data["actions"]
+    assert not actions["can_reopen_exam"]
+    token = str(candidate.integrity_attempt_id)
+    assert actions["retake_attempt_id"] == token
+    data = {"user_id": candidate.user_id, "attempt_id": token}
+    assert client.post(url, {**data, "user_id": other.user_id}, format="json").status_code == 400
+    assert client.post(url, data, format="json").status_code == 200
+    assert client.post(url, data, format="json").status_code == 400
+    old_start = candidate.started_at
+    candidate.refresh_from_db()
+    assert candidate.exam_status == "not_started"
+    assert candidate.started_at is None and candidate.left_at is None and not candidate.pending_report_hash
+    assert candidate.violation_count == 0 and str(candidate.integrity_attempt_id) != token
+    history = candidate.retakes.get()
+    assert history.started_at == old_start and history.granted_by == exam.owner
+    assert Submission.all_records.get(archived_attempt_id=token).score == 100
+    assert ExamEvent.all_records.get(archived_attempt_id=token).user_id == candidate.user_id
+    assert Submission.objects.get(contest=exam).user_id == other.user_id
+    assert ExamEvent.objects.get(contest=exam).user_id == other.user_id
+    other.refresh_from_db()
+    assert other.exam_status == "submitted" and other.violation_count == 1
+
+    client.force_authenticate(candidate.user)
+    assert str(client.get(root).data["retake_id"]) == token
+    before = timezone.now()
+    response = client.post(root + "exam/start/", {}, format="json", HTTP_X_DEVICE_ID="fresh")
+    assert response.status_code == 200, response.data
+    candidate.refresh_from_db()
+    assert candidate.started_at >= before
+    assert response.data["deadline_at"] == candidate.started_at + timedelta(minutes=180)
+
+
+def test_retake_rechecks_role_state_and_last_start(exam):
+    attempt = _completed_attempt(exam, "limited")
+    client = APIClient()
+    url = f"/api/v1/contests/{exam.pk}/grant_retake/"
+    data = {"user_id": attempt.user_id, "attempt_id": str(attempt.integrity_attempt_id)}
+    client.force_authenticate(attempt.user)
+    assert client.post(url, data, format="json").status_code == 403
+    client.force_authenticate(exam.owner)
+    # The contest still runs but there is no longer enough time for a new clock.
+    assert client.post(url, data, format="json").status_code == 400
+    exam.end_time += timedelta(hours=1)
+    exam.save()
+    for state in ("in_progress", "paused", "locked", "not_started"):
+        attempt.exam_status = state
+        attempt.save()
+        assert client.post(url, data, format="json").status_code == 400
+    attempt.exam_status = "submitted"
+    attempt.save()
+    exam.individual_duration_minutes = None
+    exam.save()
+    assert client.post(url, data, format="json").status_code == 400
+    assert not attempt.retakes.exists()

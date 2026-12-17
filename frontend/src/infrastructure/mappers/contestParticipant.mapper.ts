@@ -211,6 +211,7 @@ export function mapParticipantDashboardDto(
       canEditStatus: !!dto?.actions?.can_edit_status,
       canUnlock: !!dto?.actions?.can_unlock,
       canReopenExam: !!dto?.actions?.can_reopen_exam,
+      retakeAttemptId: dto?.actions?.retake_attempt_id,
       canViewEvidence: !!dto?.actions?.can_view_evidence,
       canOpenGrading: !!dto?.actions?.can_open_grading,
     },

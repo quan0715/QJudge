@@ -5,6 +5,7 @@ import type { ExamStatusType } from "@/core/entities/contest.entity";
 import {
   downloadParticipantReport,
   reopenExam,
+  grantRetake,
   resetParticipantExamRecord,
   unlockParticipant,
   updateParticipant,
@@ -85,13 +86,25 @@ export const useParticipantActions = ({ contestId, userId, onChanged }: Particip
       run(
         {
           confirm: {
-            title: ["participants.confirmReopen", "確定要重新開放此學生考試嗎？"],
-            confirmLabel: ["participants.reopen", "重新開放"],
+            title: ["participants.confirmReopen", "恢復作答並沿用原本的截止時間？"],
+            confirmLabel: ["participants.reopen", "恢復作答"],
           },
           success: ["participants.reopened", "已重新開放考試"],
           failure: ["participants.reopenFailed", "重新開放失敗"],
         },
         (id) => reopenExam(contestId, Number(id)),
+      ),
+    [contestId, run],
+  );
+
+  const retake = useCallback(
+    (attemptId: string) =>
+      run(
+        {
+          success: ["participants.retakeGranted", "已允許重新作答，學生開始後才會計時"],
+          failure: ["participants.retakeFailed", "無法允許重新作答，請重新整理學生狀態"],
+        },
+        (id) => grantRetake(contestId, Number(id), attemptId),
       ),
     [contestId, run],
   );
@@ -157,6 +170,7 @@ export const useParticipantActions = ({ contestId, userId, onChanged }: Particip
     busy,
     unlock,
     reopen,
+    retake,
     resetExamRecord,
     lock,
     updateStatus,
