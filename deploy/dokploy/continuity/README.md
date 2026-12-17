@@ -81,3 +81,13 @@ saved SSH wrapper and unit configuration under the same lock, remove only the
 staging drop-in, reload systemd and restart the agent after unlocking. Disable
 the reaper timer. Retain the media route until all sessions end. Disable
 the retention timer separately if required.
+
+## Resident intake
+
+The staging adapter defaults INTEGRITY_RESIDENT_RECEIPT_WAIT_MS to 350 in
+the Resident container. Set it to "0" in the staging Compose environment to
+return to immediate rejection. Other installs default to zero. Valid values
+are 0 through 500 milliseconds. Requests wait only for same-run contention,
+with at most 16 active and waiting requests per run and eight per worker
+globally. Disk writes remain serialized. Saturation still returns retryable
+503, and a checkpoint is acknowledged only after durable acceptance.

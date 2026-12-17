@@ -344,6 +344,12 @@ def assert_host(cfg):
 
 def install_hook(base):
     class StagingDeployment(base):
+        def render_app(self, app, version):
+            assert_host(self.config)
+            resident = app["services"]["integrity-resident"]
+            resident.setdefault("environment", {}).setdefault("INTEGRITY_RESIDENT_RECEIPT_WAIT_MS", "350")
+            return super().render_app(app, version)
+
         def execute(self, sha, step, log):
             assert_host(self.config)
             require(not STATE.exists() and not ROUTE.exists(), "previous switch needs recovery")
