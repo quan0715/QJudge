@@ -81,6 +81,21 @@ class ContinuityTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "recent exam traffic"):
             self.bridge.quiet()
 
+    def test_only_sparse_successful_reads_of_confirmed_labs_are_idle(self):
+        lab = "00000000-0000-0000-0000-000000000001"
+        line = f'[17/Dec/2026:10:20:05 +0000] "GET /api/v1/contests/{lab}/exam/runtime-state/ HTTP/1.1" 200 500'
+        self.bridge.docker.side_effect = ["IDLE", line + "\n" + line.replace("20:05", "21:05"), lab]
+        self.bridge.quiet()
+        for traffic, result in [
+            (line, ""), (line + "\n" + line.replace("20:05", "20:10"), lab),
+            (line.replace("GET", "POST"), lab), (line.replace("200 ", "403 "), lab),
+            (line.replace("exam/runtime-state", "problems"), lab), (line.replace("Dec", "bad"), lab),
+        ]:
+            with self.subTest(traffic=traffic):
+                self.bridge.docker.side_effect = ["IDLE", traffic, result]
+                with self.assertRaises(RuntimeError):
+                    self.bridge.quiet()
+
     def test_drain_preserves_established_connections(self):
         for port in ("0050", "1F40"):
             self.assertFalse(idle_sockets(f"0: local:{port} remote 01"))
