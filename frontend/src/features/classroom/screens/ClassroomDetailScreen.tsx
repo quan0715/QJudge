@@ -209,6 +209,34 @@ const ClassroomDetailView = ({ classroomId }: { classroomId?: string }) => {
     void refreshAll();
   }, [refreshAll]);
 
+  // A student may stay on this page after handing in early. Wake once at the
+  // next fixed deadline, then let the results endpoint drive polling.
+  useEffect(() => {
+    if (!classroom || !isMember) return;
+    const deadlines = classroom.contests
+      .filter((exam) => exam.contestStatus === "published" && exam.automaticResults &&
+        !exam.individualDurationMinutes && !exam.resultsPublished)
+      .map((exam) => Date.parse(exam.contestEndTime));
+    const next = Math.min(...deadlines.filter((end) => end > nowMs));
+    const waiting = isPrivileged && deadlines.some((end) => end <= nowMs);
+    if (!waiting && !Number.isFinite(next)) return;
+    const delay = waiting ? 10000 : Math.min(2 ** 31 - 1, Math.max(0, next - Date.now()) + 1000);
+    let active = true;
+    const timer = window.setTimeout(async () => {
+      if (waiting && document.visibilityState === "visible") {
+        const request = latestRequest.current;
+        const refreshed = await getClassroom(classroom.id).catch(() => null);
+        if (!active || request !== latestRequest.current) return;
+        if (refreshed) setClassroom(refreshed);
+      }
+      setNowMs(Date.now());
+    }, delay);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [classroom, isMember, isPrivileged, nowMs]);
+
   useEffect(() => {
     let active = true;
     if (!classroom || isPrivileged || !isMember) {
@@ -238,7 +266,7 @@ const ClassroomDetailView = ({ classroomId }: { classroomId?: string }) => {
       active = false;
       window.clearTimeout(timer);
     };
-  }, [classroom?.id, classroom?.updatedAt, isPrivileged, isMember]);
+  }, [classroom, isPrivileged, isMember, nowMs]);
 
   useEffect(() => {
     if (searchParams.get(CLASSROOM_OPEN_SETTINGS_QUERY) !== "1") return;

@@ -1,453 +1,223 @@
-"""
-Student report renderer for individual exam reports.
-Generates PDF reports with scores, charts, and code submissions.
-"""
+"""Student coding report. Only the submission that set the official score has source code."""
+from base64 import b64encode
 from collections import defaultdict
 from functools import cached_property
+from math import cos, isfinite, pi, sin
+from pathlib import Path
 from typing import List
 
+from django.contrib.staticfiles import finders
 from django.template.loader import render_to_string
 from django.utils import timezone
 
 from .base import BaseReportRenderer
-from ..data_service import best_submission
-from ..dto import SubmissionDTO, ContestProblemDTO
-from ..utils import highlight_code as _highlight_code
+from .student_timeline import timeline_context
+from ..dto import SubmissionDTO
+from ..utils import highlight_code
+
+
+# Mirror resultsModel.gradeBand and _grades.scss mark() on the Edu light surface.
+# WeasyPrint needs resolved sRGB values (62% hue, 40.3% for the lighter green).
+GRADE_MARKS = (
+    (0.4, "#d8857a", "未滿 40%", "Below 40%"),
+    (0.6, "#c7a169", "40–59%", "40–59%"),
+    (0.8, "#aac9bb", "60–79%", "60–79%"),
+    (float("inf"), "#7cad97", "80% 以上", "80% and up"),
+)
+
+
+def grade_mark(rate):
+    if rate is None or not isfinite(rate):
+        return None
+    return next(color for upper, color, _, _ in GRADE_MARKS if rate < upper)
+
+
+def domain_chart(rows):
+    """Return normalized radar geometry. Never turn missing scores into zeroes."""
+    valid = [row for row in rows if row["rate_fraction"] is not None]
+    if len(valid) < 3:
+        return None
+
+    def point(i, radius):
+        angle = 2 * pi * i / len(valid)
+        return f"{150 + radius * sin(angle):.2f}", f"{118 - radius * cos(angle):.2f}"
+
+    def polygon(radii):
+        return " ".join(",".join(point(i, r)) for i, r in enumerate(radii))
+
+    # Long domain names stay in the keyed table, away from the graph edges.
+    axes = []
+    for i, row in enumerate(valid):
+        x, y = point(i, 93)
+        tx, ty = point(i, 108)
+        px, py = point(i, 93 * row["rate_fraction"])
+        axes.append(dict(key=row["key"], x=x, y=y, tx=tx, ty=ty, px=px, py=py,
+                         mark=grade_mark(row["rate_fraction"])))
+    return {
+        "axes": axes,
+        "rings": [polygon([93 * n / 4] * len(valid)) for n in range(1, 5)],
+        "student": polygon(93 * row["rate_fraction"] for row in valid),
+    }
 
 
 class StudentReportRenderer(BaseReportRenderer):
-    """
-    Export individual student exam report to PDF.
-    Includes score summary, difficulty stats, problem details with AC code,
-    ranking, and submission trend charts.
-    """
-
-    report_css = 'exports/student-report.css'
+    report_css = "exports/student-report.css"
 
     def render_html(self) -> str:
-        context = {
-            **self._report_context(),
-            'score_cards': self._render_score_cards(),
-            'difficulty_stats': self._render_difficulty_stats(),
-            'problem_grid': self._render_problem_grid(),
-            'trend_charts': self._render_trend_charts(),
-            'problem_details': self._render_problem_details(),
-        }
-
-        return render_to_string('exports/student_report.html', context)
+        context = self._report_context()
+        context["exam_title"] = self.contest.name
+        context["logo"] = b64encode(Path(finders.find("exports/qjudge-edu-logo-light.svg")).read_bytes()).decode()
+        context["submitted_at"] = self._attempt["left_at"] if self._attempt else None
+        context["submitted_label"] = "交卷時間" if self.is_chinese else "Submitted"
+        if not self.include_grading:
+            context["report_title"] = "交卷證明" if self.is_chinese else "Submission receipt"
+            context["receipt_only"] = True
+        else:
+            domains = context["domain_rows"]
+            for i, row in enumerate(domains, 1):
+                row["key"] = f"{i:02d}"
+                row["mark"] = grade_mark(row["rate_fraction"])
+            context.update(
+                report_title="個人作答報告" if self.is_chinese else "Individual submission report",
+                score_cards=self._render_score_cards(),
+                difficulty_stats=self._render_difficulty_stats(),
+                problem_grid=self._render_problem_grid(),
+                radar=domain_chart(domains),
+                has_runs=bool(self._user_submissions),
+                timeline_title="作答歷程" if self.is_chinese else "Submission timeline",
+                timeline_note=(
+                    "上方為提交時刻，下方為開考後經過的時間。空心圓表示該次提交沒有增加得分。"
+                    if self.is_chinese else
+                    "Clock time is shown above and elapsed time below. Open circles indicate no score increase."
+                ),
+                cumulative_svg=self._generate_cumulative_chart_svg(self._user_submissions),
+                details=self._counted_details(),
+                details_title="採計程式碼" if self.is_chinese else "Scored submissions",
+            )
+        return render_to_string("exports/student_report.html", context)
 
     @cached_property
-    def _user_submissions(self) -> List[SubmissionDTO]:
-        return self.data_service.get_submissions(self.user.id)
+    def _attempt(self):
+        return self.contest.registrations.filter(user=self.user).values("started_at", "left_at").first()
 
     @cached_property
-    def _submissions_by_problem(self) -> dict[str, list[SubmissionDTO]]:
+    def _user_submissions(self):
+        return self.data_service.get_submissions(self.user.id, include_code=False)
+
+    @cached_property
+    def _submissions_by_problem(self):
         groups = defaultdict(list)
-        for submission in self._user_submissions:
-            groups[submission.problem_id].append(submission)
+        for row in self._user_submissions:
+            groups[row.problem_id].append(row)
         return groups
 
     @cached_property
     def _standings(self):
-        return self.data_service.calculate_standings(self.user.id)
+        return self.data_service.personal_standings(self.user.id, self._user_submissions)
 
-    def _render_score_cards(self) -> str:
-        """Render the student score cards."""
+    def _render_score_cards(self):
         standings = self._standings
-        user_stats = standings.user_stats
-
-        total_score = user_stats.total_score if user_stats else 0
-        solved = user_stats.solved if user_stats else 0
-
-        # Count total problems
-        contest_problems = self.data_service.get_contest_problems()
-        total_problems = len(contest_problems)
-
-        # Calculate effective submissions and AC count
-        submissions = self._user_submissions
-        ac_problems = set()
-        effective_submissions = 0
-        effective_ac_count = 0
-
-        for sub in submissions:
-            if sub.problem_id in ac_problems:
-                continue
-            effective_submissions += 1
-            if sub.status == 'AC':
-                effective_ac_count += 1
-                ac_problems.add(sub.problem_id)
-
-        # Calculate AC rate and max score
-        ac_rate = (effective_ac_count / effective_submissions * 100) if effective_submissions > 0 else 0
-        max_score = sum(cp.max_score for cp in contest_problems)
-
+        stats = standings.user_stats
+        problems = self.data_service.get_contest_problems()
+        maximum = sum(p.max_score for p in problems)
         cards = [
-            {'label': ('得分' if self.is_chinese else 'Score'), 'value': total_score, 'max_value': max_score},
-            {'label': self.get_label('solved'), 'value': solved, 'max_value': total_problems},
+            dict(label=self.get_label("score_label"), value=stats.total_score if stats else 0,
+                 max_value=maximum, mark=grade_mark(stats.total_score / maximum) if stats and maximum else None),
+            dict(label="通過題數" if self.is_chinese else self.get_label("solved"), value=stats.solved if stats else 0, max_value=len(problems)),
+            dict(label=self.get_label("submissions"), value=len(self._user_submissions)),
         ]
-        if not self.contest.individual_duration_minutes:
-            is_finished = self.contest.end_time and timezone.now() > self.contest.end_time
-            cards.append({
-                'label': self.get_label('final_rank' if is_finished else 'current_rank'),
-                'value': f"#{standings.rank or '-'}",
-                'max_value': standings.total_participants,
-            })
-        cards.append({
-            'label': self.get_label('submissions'),
-            'value': effective_ac_count,
-            'max_value': effective_submissions,
-            'sub_text': ('首次通過前的有效提交 · ' if self.is_chinese else 'Attempts through first AC · ') + f'AC {ac_rate:.0f}%',
-        })
-        return render_to_string('exports/partials/student_report/score_cards.html', {'cards': cards})
+        return render_to_string("exports/partials/student_report/score_cards.html", {"cards": cards})
 
-    def _render_difficulty_stats(self) -> str:
-        """Render difficulty statistics with 3 donut charts."""
-        scale = self.scale
+    def _render_difficulty_stats(self):
         stats = self.data_service.get_difficulty_stats(self.user.id, standings=self._standings)
-
-        difficulty_config = {
-            'easy': (self.get_label('easy'), '#24a148', '#a7f0ba'),
-            'medium': (self.get_label('medium'), '#f1c21b', '#fddc69'),
-            'hard': (self.get_label('hard'), '#da1e28', '#ffb3b8'),
-        }
-
         items = []
-        for difficulty in ['easy', 'medium', 'hard']:
-            name, color, bg_color = difficulty_config[difficulty]
-            diff_data = getattr(stats, difficulty)
-            solved = diff_data['solved']
-            total = diff_data['total']
-            user_score = diff_data['score']
-            max_score = diff_data['max_score']
-            percentage = (solved / total * 100) if total > 0 else 0
+        for level in ("easy", "medium", "hard"):
+            row = getattr(stats, level)
+            if row["total"]:
+                items.append({
+                    **row, "label": self.get_label(level),
+                    "mark": grade_mark(row["score"] / row["max_score"]) if row["max_score"] else None,
+                    "percentage": f'{100 * row["score"] / row["max_score"]:.1f}' if row["max_score"] else "0",
+                })
+        return render_to_string("exports/partials/student_report/difficulty_stats.html", {
+            "items": items, "title": self.get_label("difficulty_stats"), "solved": self.get_label("solved"),
+        })
 
-            donut_svg = self._generate_donut_svg(size=80*scale, percentage=percentage, color=color, bg_color=bg_color, label=f'{solved}/{total}')
-
+    def _render_problem_grid(self):
+        stats = self._standings.user_stats
+        items = []
+        for cp in self.data_service.get_contest_problems():
+            stat = stats.problems.get(cp.problem_id) if stats else None
+            count = len(self._submissions_by_problem[cp.problem_id])
+            score = stat.score if stat else 0
+            if stat and stat.status == "AC":
+                icon, tone = "✓", "success"
+            elif score:
+                icon, tone = "◐", "warning"
+            elif stat and stat.status:
+                icon, tone = "✗", "danger"
+            else:
+                icon, tone = "—", "neutral"
             items.append({
-                'label': name,
-                'color': color,
-                'chart_svg': donut_svg,
-                'percentage': percentage,
-                'details': [
-                    {'label': self.get_label('problems_label'), 'value': f'{solved}/{total}'},
-                    {'label': self.get_label('score_label'), 'value': f'{user_score}/{max_score}'},
-                ]
+                "label": cp.problem.label, "title": cp.problem.title, "score": score, "max_score": cp.max_score,
+                "count": count, "status_icon": icon, "status_tone": tone,
+                "mark": grade_mark(score / cp.max_score) if cp.max_score and stat and stat.status else None,
+                "width": f"{100 * score / cp.max_score:.1f}" if cp.max_score else "0",
             })
-
-        context = {
-            'title': self.get_label('difficulty_stats'),
-            'items': items,
-        }
-
-        return render_to_string('exports/partials/student_report/difficulty_stats.html', context)
-
-    def _generate_donut_svg(self, size: float, percentage: float, color: str, bg_color: str, label: str) -> str:
-        """Generate an SVG donut chart."""
-        scale = self.scale
-        stroke_width = 8 * scale
-        radius = (size - stroke_width) / 2
-        circumference = 2 * 3.14159 * radius
-        dash_offset = circumference * (1 - percentage / 100)
-
-        context = {
-            'size': size,
-            'cx': size / 2,
-            'cy': size / 2,
-            'radius': radius,
-            'stroke_width': stroke_width,
-            'circumference': circumference,
-            'dash_offset': dash_offset,
-            'color': color,
-            'bg_color': bg_color,
-            'label': label,
-            'text_y': size / 2 + 5 * scale,
-            'font_size': 18 * scale,
-        }
-        return render_to_string('exports/components/donut_chart.svg', context)
-
-    def _render_problem_grid(self) -> str:
-        """Render a grid showing submission status for each problem."""
-        contest_problems = self.data_service.get_contest_problems()
-        standings = self._standings
-        user_stats = standings.user_stats
-        user_problems = user_stats.problems if user_stats else {}
-        grid_items = []
-        for cp in contest_problems:
-            problem = cp.problem
-            problem_stat = user_problems.get(cp.problem_id)
-
-            status = problem_stat.status if problem_stat else ''
-            score = problem_stat.score if problem_stat else 0
-            max_score = problem_stat.max_score if problem_stat else cp.max_score
-
-            # Get submission counts
-            problem_submissions = self._submissions_by_problem.get(cp.problem_id, [])
-            ac_count = sum(1 for s in problem_submissions if s.status == 'AC')
-            wa_count = len(problem_submissions) - ac_count
-
-            # Status-based colors
-            if status == 'AC':
-                status_icon = '✓'
-                status_tone = 'success'
-            elif score > 0 and score < max_score:
-                status_icon = '◐'
-                status_tone = 'warning'
-            elif ac_count > 0 or wa_count > 0:
-                status_icon = '✗'
-                status_tone = 'danger'
-            else:
-                status_icon = '—'
-                status_tone = 'neutral'
-
-            grid_items.append({
-                'label': problem.label,
-                'score': score,
-                'max_score': max_score,
-                'ac_count': ac_count,
-                'wa_count': wa_count,
-                'status_icon': status_icon,
-                'status_tone': status_tone,
-            })
-
-        # Split into 2 columns
-        mid = (len(grid_items) + 1) // 2
-        context = {
-            'title': self.get_label('problem_status'),
-            'headers': {
-                'problem': '題號' if self.is_chinese else 'Problem',
-                'score': '得分 / 配分' if self.is_chinese else 'Score / max',
-                'ac': 'AC', 'non_ac': '非 AC' if self.is_chinese else 'Non-AC',
-                'result': '結果' if self.is_chinese else 'Result',
+        return render_to_string("exports/partials/student_report/problem_grid.html", {
+            "legend": [(color, zh if self.is_chinese else en) for _, color, zh, en in GRADE_MARKS],
+            "rate_label": "得分率" if self.is_chinese else "Score rate",
+            "title": "各題得分" if self.is_chinese else "Scores by problem", "items": items,
+            "headers": {
+                "problem": "題號" if self.is_chinese else "Problem", "name": "題目" if self.is_chinese else "Title",
+                "score": "得分 / 配分" if self.is_chinese else "Score / max", "count": self.get_label("submissions"),
+                "result": "結果" if self.is_chinese else "Result",
             },
-            'column1': grid_items[:mid],
-            'column2': grid_items[mid:],
-        }
+        })
 
-        return render_to_string('exports/partials/student_report/problem_grid.html', context)
-
-    def _render_trend_charts(self) -> str:
-        """Render submission trend charts section."""
-        submissions = self._user_submissions
-        contest_problems = self.data_service.get_contest_problems()
-
-        context = {
-            'scatter_title': self.get_label('submission_timeline'),
-            'cumulative_title': self.get_label('cumulative_score'),
-            'scatter_svg': self._generate_scatter_chart_svg(contest_problems),
-            'cumulative_svg': self._generate_cumulative_chart_svg(submissions),
-        }
-
-        return render_to_string('exports/partials/student_report/trend_charts.html', context)
-
-    def _render_problem_details(self) -> str:
-        """Render detailed results for each problem including AC code."""
-        contest_problems = self.data_service.get_contest_problems()
-        standings = self._standings
-        user_stats = standings.user_stats
-        user_problems = user_stats.problems if user_stats else {}
-
-        problems = []
-        for cp in contest_problems:
-            problem = cp.problem
-            problem_stat = user_problems.get(cp.problem_id)
-
-            status = problem_stat.status if problem_stat else None
-            score = problem_stat.score if problem_stat else 0
-            max_score = problem_stat.max_score if problem_stat else cp.max_score
-            tries = problem_stat.tries if problem_stat else 0
-
-            # Status-based label
-            if status == 'AC':
-                label_bg = '#24a148'
-                status_icon = '✓'
-                status_text = 'AC'
-            elif score > 0 and score < max_score:
-                label_bg = '#f1c21b'
-                status_icon = '◐'
-                status_text = self.get_label('partial')
-            elif tries > 0:
-                label_bg = '#da1e28'
-                status_icon = '✗'
-                status_text = status or 'WA'
-            else:
-                label_bg = '#8d8d8d'
-                status_icon = '—'
-                status_text = self.get_label('not_attempted')
-
-            # Get best submission code
-            code_html = ''
-            code_label = ''
-            language = ''
-            if tries > 0:
-                best = best_submission(self._submissions_by_problem.get(cp.problem_id, []))
-                if best and best.code:
-                    if status == 'AC':
-                        code_label = self.get_label('accepted_code')
-                    elif score > 0 and score < max_score:
-                        code_label = self.get_label('best_submission')
-                    else:
-                        code_label = self.get_label('last_submission')
-
-                    code_html = _highlight_code(best.code, best.language)
-                    language = best.language
-
-            problems.append({
-                'label': problem.label,
-                'title': problem.title,
-                'label_bg': label_bg,
-                'status_icon': status_icon,
-                'status_text': status_text,
-                'score': score,
-                'max_score': max_score,
-                'tries': tries,
-                'code_html': code_html,
-                'code_label': code_label,
-                'language': language,
-            })
-
-        context = {
-            'title': self.get_label('problem_details'),
-            'problems': problems,
-            'labels': {
-                'score': self.get_label('score_label'),
-                'tries': self.get_label('tries_label'),
-            }
-        }
-
-        return render_to_string('exports/partials/student_report/problem_details.html', context)
-
-    def _generate_scatter_chart_svg(
-        self,
-        contest_problems: List[ContestProblemDTO]
-    ) -> str:
-        """Generate SVG scatter chart showing submission timeline by problem."""
-        submissions = self._user_submissions
-        if not submissions:
-            return self._empty_chart_svg(self.get_label('no_submissions'))
-
-        scale = self.scale
-        width = 700 * scale
-        height = 280 * scale
-        padding_left = 60 * scale
-        padding_right = 40 * scale
-        padding_top = 30 * scale
-        padding_bottom = 60 * scale
-        chart_width = width - padding_left - padding_right
-        chart_height = height - padding_top - padding_bottom
-        num_problems = len(contest_problems)
-
-        # Calculate time range
-        start_time = self.contest.start_time or self.contest.created_at
-        end_time = self.contest.end_time or timezone.now()
-        time_range = (end_time - start_time).total_seconds()
-        if time_range <= 0:
-            time_range = 3600
-
-        # Build problem data
-        problems = []
-        problem_indexes = {}
-        for i, cp in enumerate(contest_problems):
-            problem_indexes.setdefault(cp.problem_id, i)
-            problem_subs = self._submissions_by_problem.get(cp.problem_id, [])
-            has_ac = any(s.status == 'AC' for s in problem_subs)
-            color = '#24a148' if has_ac else ('#da1e28' if problem_subs else '#8d8d8d')
-
-            y = padding_top + ((i + 0.5) / num_problems) * chart_height
-            problems.append({
-                'y': y,
-                'label': cp.problem.label,
-                'color': color,
-                'rect_x': padding_left - 45 * scale,
-                'rect_y': y - 10 * scale,
-                'text_x': padding_left - 25 * scale,
-                'text_y': y + 4 * scale,
-            })
-
-        # Build time markers
-        time_markers = []
-        for i in range(5):
-            x = padding_left + (i / 4) * chart_width
-            time_minutes = int((time_range / 60) * (i / 4))
-            time_markers.append({
-                'x': x,
-                'label': f"{time_minutes // 60}:{time_minutes % 60:02d}",
-                'label_y': height - padding_bottom + 15 * scale,
-            })
-
-        # Build submission points
-        points = []
-        for sub in submissions:
-            time_offset = (sub.created_at - start_time).total_seconds()
-            x = padding_left + (time_offset / time_range) * chart_width
-            problem_idx = problem_indexes.get(sub.problem_id, 0)
-            y = padding_top + ((problem_idx + 0.5) / num_problems) * chart_height
-
-            points.append({
-                'x': x,
-                'y': y,
-                'is_ac': sub.status == 'AC',
-                'color': '#24a148' if sub.status == 'AC' else '#da1e28',
-                'outer_radius': 8 * scale,
-                'inner_radius': 6 * scale,
-                'radius': 5 * scale,
-            })
-
-        context = {
-            'width': width,
-            'height': height,
-            'padding_left': padding_left,
-            'padding_top': padding_top,
-            'chart_right': width - padding_right,
-            'chart_bottom': height - padding_bottom,
-            'label_rect_width': 40 * scale,
-            'label_rect_height': 20 * scale,
-            'font_size_label': 11 * scale,
-            'font_size_time': 10 * scale,
-            'problems': problems,
-            'time_markers': time_markers,
-            'points': points,
-        }
-        return render_to_string('exports/components/scatter_chart.svg', context)
+    def _counted_details(self):
+        stats = self._standings.user_stats
+        if not stats:
+            return []
+        by_id = {s.id: s for s in self._user_submissions}
+        selected = []
+        for cp in self.data_service.get_contest_problems():
+            stat = stats.problems.get(cp.problem_id)
+            row = by_id.get(stat.counted_submission_id) if stat else None
+            if row and row.problem_id == cp.problem_id:
+                selected.append((cp, stat, row))
+        if not selected:
+            return []
+        codes = self.data_service.submission_codes(self.user.id, [s.id for _, _, s in selected])
+        return [
+            dict(label=cp.problem.label, title=cp.problem.title, score=stat.score, maximum=cp.max_score,
+                 language={"cpp": "C++", "c": "C", "python": "Python", "java": "Java"}.get(s.language, s.language),
+                 continuation=f"{cp.problem.label} 題（續）" if self.is_chinese else f"{cp.problem.label} (continued)",
+                 status=s.status, submitted=s.created_at,
+                 code_html=highlight_code(codes[s.id], s.language))
+            for cp, stat, s in selected if codes.get(s.id)
+        ]
 
     def _generate_cumulative_chart_svg(self, submissions: List[SubmissionDTO]) -> str:
-        """Single-axis best-score staircase, using the standings scoring rules."""
         if not submissions:
-            return self._empty_chart_svg(self.get_label('no_submissions'))
-        scale = self.scale
-        width, height = 700 * scale, 240 * scale
-        left, right, top, bottom = 50 * scale, 670 * scale, 20 * scale, 190 * scale
-        problem_scores = {cp.problem_id: cp.max_score for cp in self.data_service.get_contest_problems()}
+            return self._empty_chart_svg(self.get_label("no_submissions"))
         start = self.contest.start_time or self.contest.created_at
         end = self.contest.end_time or timezone.now()
-        duration = max((end - start).total_seconds(), 1)
-        best, accepted = {}, set()
-        points = [(0, 0)]
-        total = 0
-        for sub in sorted(submissions, key=lambda s: s.created_at):
-            pid = sub.problem_id
-            if pid not in problem_scores or pid in accepted or sub.status in ('SE', 'pending', 'judging'):
-                continue
-            value = problem_scores[pid] if sub.status == 'AC' else (sub.score or 0)
-            if sub.status == 'AC':
-                accepted.add(pid)
-            previous = best.get(pid, 0)
-            if value > previous or sub.status == 'AC':
-                ratio = max(0, min((sub.created_at - start).total_seconds() / duration, 1))
-                points.append((ratio, total))
-                total += value - previous
-                best[pid] = value
-                points.append((ratio, total))
-        points.append((1, total))
-        maximum = max(sum(problem_scores.values()), max(value for _, value in points), 1)
-        path = 'M' + ' L'.join(f'{left + x * (right-left)},{bottom - value / maximum * (bottom-top)}' for x, value in points)
-        return render_to_string('exports/components/cumulative_chart.svg', {
-            'width': width, 'height': height, 'left': left, 'right': right, 'top': top, 'bottom': bottom,
-            'path': path, 'final_score': total, 'solved': len(accepted), 'font_size': 11 * scale,
-            'grid': [{'y': top + (bottom-top)*i/4, 'value': round(maximum*(4-i)/4), 'label_x': left-8*scale} for i in range(5)],
-            'ticks': [{'x': left+(right-left)*i/4, 'y': bottom+18*scale, 'value': f'{int(duration*i/240)//60}:{int(duration*i/240)%60:02d}'} for i in range(5)],
-            'axis_y': height-5*scale, 'axis_x': (left+right)/2,
-            'score_label': self.get_label('cumulative_score'), 'time_label': self.get_label('time_axis_label'),
-        })
+        if getattr(self.contest, "individual_duration_minutes", None) and self._attempt:
+            start = self._attempt["started_at"] or start
+            end = self.contest.candidate_deadline(start)
+        chart = timeline_context(self.data_service.get_contest_problems(), submissions, start, end)
+        chart.update(
+            score_label=self.get_label("cumulative_score"),
+            problem_label="題號" if self.is_chinese else "Task",
+            score_axis="分數" if self.is_chinese else "Score",
+            full_label="滿分" if self.is_chinese else "Full score",
+            partial_label="部分得分" if self.is_chinese else "Partial credit",
+            retry_label="未加分" if self.is_chinese else "No gain",
+            clock_label="時刻" if self.is_chinese else "Clock",
+            elapsed_label="經過" if self.is_chinese else "Elapsed",
+        )
+        return render_to_string("exports/components/cumulative_chart.svg", chart)
 
     def _empty_chart_svg(self, message: str) -> str:
         """Generate placeholder SVG when no data available."""

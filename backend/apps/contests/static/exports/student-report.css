@@ -1,399 +1,90 @@
-/**
- * Student Report Styles
- * Complete styling for PDF student reports
- */
-
-/* ============================================================================
-   Container Cards - Common card styling
-   ============================================================================ */
-
-.container-card {
-  border: 1px solid #e0e0e0;
-  border-radius: 4px;
-  margin-bottom: 16px;
-  overflow: hidden;
+@page {
+  size: A4;
+  margin: 17mm 19mm 20mm;
+  @top-right { content: string(heading, first); font: 8pt "Noto Sans CJK TC", sans-serif; color: #525b60; }
+  @bottom-left {
+    content: string(report);
+    font: 8pt "Noto Sans CJK TC", sans-serif;
+    color: #525b60;
+    margin-top: 5mm;
+    border-top: .55pt solid #626b70;
+    width: 80%;
+  }
+  @bottom-right {
+    content: counter(page, decimal-leading-zero) " / " counter(pages, decimal-leading-zero);
+    font: 9pt sans-serif;
+    margin-top: 5mm;
+    border-top: .55pt solid #626b70;
+    width: 20%;
+  }
 }
-
-.container-card-header {
-  background-color: #f4f4f4;
-  padding: 10px 16px;
-  font-weight: 600;
-  font-size: 14px;
-  color: #161616;
-  border-bottom: 1px solid #e0e0e0;
-}
-
-.container-card-body {
-  padding: 16px;
-  background-color: #ffffff;
-}
-
-/* ============================================================================
-   Pygments Syntax Highlighting - Carbon-inspired, compact
-   ============================================================================ */
-
-.highlight {
-  background-color: #f4f4f4;
-  border: 1px solid #e0e0e0;
-  border-radius: 4px;
-  padding: 8px 10px;
-  margin: 6px 0 12px 0;
-  overflow-x: auto;
-  font-family: "IBM Plex Mono", "SF Mono", "Consolas", monospace;
-  font-size: 12px;
-  line-height: 1.35;
-}
-
-.highlight pre {
+* { box-sizing: border-box; }
+body {
   margin: 0;
-  padding: 0;
-  background: transparent;
-  border: none;
-  white-space: pre-wrap;
-  word-wrap: break-word;
+  font: 13px/1.5 "Noto Sans CJK TC", sans-serif;
+  color: #1d2127;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
 }
-
-/* Inline line numbers styling */
-.highlight .linenos {
-  color: #a8a8a8;
-  padding-right: 8px;
-  user-select: none;
-  -webkit-user-select: none;
-}
-
-/* ============================================================================
-   Score Cards
-   ============================================================================ */
-
-.score-cards {
-  display: table;
-  width: 100%;
-  margin-bottom: 16px;
-  border-collapse: separate;
-  border-spacing: 8px;
-}
-
-.score-card {
-  display: table-cell;
-  width: 25%;
-  background-color: #f4f4f4;
-  border-radius: 4px;
-  padding: 16px;
-  text-align: center;
-  vertical-align: top;
-}
-
-.score-card-label {
-  font-size: 12px;
-  color: #525252;
-  text-transform: uppercase;
-  margin-bottom: 8px;
-}
-
-.score-card-value {
-  font-size: 28px;
-  font-weight: 600;
-  color: #161616;
-}
-
-.score-card-max {
-  font-size: 14px;
-  font-weight: 400;
-  color: #8d8d8d;
-}
-
-.score-card-sub {
-  font-size: 12px;
-  color: #24a148;
-  font-weight: 600;
-  margin-top: 4px;
-}
-
-/* ============================================================================
-   Difficulty Stats - Donut Charts
-   ============================================================================ */
-
-.donut-container {
-  display: table;
-  width: 100%;
-  table-layout: fixed;
-}
-
-.donut-item {
-  display: table-cell;
-  width: 33.33%;
-  text-align: center;
-  vertical-align: top;
-  padding: 8px;
-}
-
-.donut-label {
-  font-size: 14px;
-  font-weight: 600;
-  margin-bottom: 8px;
-}
-
-.donut-chart {
-  margin: 8px 0;
-}
-
-.donut-details {
-  margin-top: 8px;
-  font-size: 12px;
-  color: #525252;
-}
-
-.donut-detail-row {
-  display: block;
-  margin: 2px 0;
-}
-
-.donut-detail-label {
-  color: #8d8d8d;
-}
-
-.donut-detail-value {
-  font-weight: 600;
-  color: #161616;
-}
-
-/* ============================================================================
-   Problem Grid
-   ============================================================================ */
-
-.problem-grid-columns {
-  display: table;
-  width: 100%;
-  table-layout: fixed;
-}
-
-.problem-grid-col {
-  display: table-cell;
-  vertical-align: top;
-  padding-right: 6px;
-}
-
-.problem-grid-col:last-child {
-  padding-right: 0;
-  padding-left: 6px;
-}
-
-.problem-grid-row {
-  display: table;
-  width: 100%;
-  table-layout: fixed;
-  margin-bottom: 4px;
-  border-radius: 4px;
-  overflow: hidden;
-}
-
-.problem-grid-row > div {
-  display: table-cell;
-  vertical-align: middle;
-  padding: 6px 4px;
-}
-
-.problem-grid-label {
-  width: 28px;
-  color: white;
-  text-align: center;
-  font-size: 11px;
-  font-weight: 600;
-  border-radius: 2px;
-  padding: 4px !important;
-}
-
-.problem-grid-score {
-  width: 50px;
-  font-size: 13px;
-  font-weight: 600;
-  color: #161616;
-  text-align: center;
-}
-
-.problem-grid-score .score-max {
-  font-size: 10px;
-  font-weight: 400;
-  color: #6f6f6f;
-}
-
-.problem-grid-stats {
-  width: 45px;
-  font-size: 10px;
-  text-align: center;
-}
-
-.problem-grid-stats .stat-ac {
-  color: #24a148;
-}
-
-.problem-grid-stats .stat-ac::after {
-  content: "/";
-  color: #8d8d8d;
-  margin: 0 1px;
-}
-
-.problem-grid-stats .stat-wa {
-  color: #da1e28;
-}
-
-.problem-grid-status {
-  width: 24px;
-  font-size: 14px;
-  font-weight: 700;
-  text-align: center;
-}
-
-/* ============================================================================
-   Trend Charts
-   ============================================================================ */
-
-.chart-container {
-  padding: 8px;
-  text-align: center;
-}
-
-.chart-container svg {
-  max-width: 100%;
-  height: auto;
-}
-
-/* ============================================================================
-   Problem Details
-   ============================================================================ */
-
-.problem-detail-card {
-  border: 1px solid #e0e0e0;
-  border-radius: 4px;
-  margin-bottom: 16px;
-  overflow: hidden;
-  page-break-inside: avoid;
-}
-
-.problem-detail-header {
-  background-color: #f4f4f4;
-  padding: 12px 16px;
-  border-bottom: 1px solid #e0e0e0;
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.problem-label {
-  display: inline-block;
-  color: white;
-  font-size: 12px;
-  font-weight: 600;
-  padding: 4px 10px;
-  border-radius: 4px;
-  margin-right: 8px;
-}
-
-.problem-title {
-  font-size: 15px;
-  font-weight: 600;
-  color: #161616;
-  flex-grow: 1;
-}
-
-.problem-header-status {
-  font-size: 13px;
-  font-weight: 600;
-  margin-left: auto;
-}
-
-.problem-header-score,
-.problem-header-tries {
-  font-size: 12px;
-  color: #525252;
-  margin-left: 12px;
-}
-
-.problem-detail-body {
-  padding: 16px;
-  background-color: #ffffff;
-}
-
-.code-section {
-  margin-top: 12px;
-}
-
-.code-label {
-  font-size: 12px;
-  color: #525252;
-  font-weight: 600;
-  margin-bottom: 4px;
-}
-
-/* ============================================================================
-   Report Header
-   ============================================================================ */
-
-.report-header {
-  margin-bottom: 24px;
-}
-
-.report-meta {
-  font-size: 14px;
-  color: #525252;
-  margin-top: 8px;
-}
-
-/* ============================================================================
-   Utilities
-   ============================================================================ */
-
-.page-break {
-  page-break-after: always;
-}
-
-/* ============================================================================
-   Empty State
-   ============================================================================ */
-
-.empty-chart {
-  padding: 40px;
-  text-align: center;
-  color: #8d8d8d;
-  font-size: 14px;
-}
-
-/* Flat exam report: numeric columns use dividers; code flows over pages. */
-.container-card { border: 0; border-radius: 0; overflow: visible; margin-bottom: 24px; }
-.container-card-header { background: transparent; padding: 12px 0; border-bottom: 1px solid #e4e6ea; }
-.container-card-body { padding: 12px 0; }
-.score-cards { border-block: 1px solid #e4e6ea; border-spacing: 0; margin: 20px 0 28px; }
-.score-card { background: transparent; border-radius: 0; padding: 14px; text-align: left; border-right: 1px solid #e4e6ea; }
-.score-card:last-child { border-right: 0; }
-.score-card-value { font-size: 24px; }
-.score-card:first-child .score-card-value { color: #d42b2b; font-family: Georgia, serif; font-style: italic; }
-.score-card-sub { color: #555c66; font-weight: 400; font-size: 10px; }
-.difficulty-row { display: table; width: 100%; table-layout: fixed; }
-.difficulty-item { display: table-cell; padding: 0 16px; border-right: 1px solid #e4e6ea; }
-.difficulty-item:first-child { padding-left: 0; }
-.difficulty-item:last-child { border: 0; }
-.difficulty-item p { margin: 6px 0; font-size: 12px; }
-.difficulty-track { height: 3px; background: #e4e6ea; }
-.difficulty-track > div { height: 3px; background: #555c66; }
-.problem-detail-card { border: 0; border-radius: 0; margin: 20px 0; break-inside: auto; }
-.problem-detail-header { background: transparent; border-bottom: 1px solid #e4e6ea; padding: 12px 0; break-after: avoid; }
-.problem-detail-body { padding: 12px 0; }
-.problem-label { background: transparent; color: #1d2127; }
-.highlight { background: transparent; border: 0; padding: 0; }
-
-.problem-grid-row { background: transparent; border-radius: 0; border-bottom: 1px solid #e4e6ea; }
-.problem-grid-label { background: transparent; color: #1d2127; }
-.problem-grid-stats .stat-ac, .problem-grid-stats .stat-wa { color: #555c66; }
-
-/* Real column headers repeat with the table on continued PDF pages. */
-.problem-result-table { width: 100%; border-collapse: collapse; font-size: 11px; table-layout: auto; }
-.problem-result-table thead { display: table-header-group; }
-.problem-result-table th, .problem-result-table td { padding: 7px 4px; border-bottom: 1px solid #e4e6ea; text-align: center; white-space: nowrap; }
-.problem-result-table thead th { color: #555c66; font-size: 10px; font-weight: 400; }
-.problem-result-table tbody th { color: #1d2127; font-weight: 600; }
-/* Light exam status colors, limited to the verdict glyph. */
-.problem-result-status.result-success { color: #2c7a57; }
-.problem-result-status.result-warning { color: #a5670d; }
-.problem-result-status.result-danger { color: #c03a28; }
-.problem-result-status.result-neutral { color: #8d8d8d; }
+.mast { display: table; width: 100%; color: #525b60; letter-spacing: .8px; }
+.mast img { width: 27mm; height: 4.5mm; vertical-align: middle; }
+.mast span { display: table-cell; text-align: right; vertical-align: middle; string-set: report content(); }
+h1, h2, h3 { font-family: "Noto Serif CJK TC", serif; break-after: avoid; line-height: 1.45; }
+h1 { margin: 3mm 0 2mm; text-align: center; font-size: 26px; }
+h2 { margin: 6mm 0 2mm; font-size: 17px; }
+.meta { color: #41484b; text-align: center; }
+.score-cards { display: table; table-layout: fixed; width: 100%; border-block: .65pt solid #454b50; margin-top: 5mm; padding-block: 3mm; }
+.score-card { display: table-cell; text-align: center; border-left: .5pt solid #ccd0d2; }
+.score-card:first-child { border-left: 0; }
+.score-card-label, .score-card-max { font: 12px "Noto Sans CJK TC", sans-serif; color: #525b60; }
+.score-card-max { margin-left: 4px; }
+.score-card-value { font: bold 23px/1.45 "Noto Serif CJK TC", serif; }
+.grade-mark { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
+.grade-legend { float: right; font-size: 11px; color: #525b60; line-height: 25px; }
+.grade-legend span { margin-left: 3mm; }
+table { border-collapse: collapse; width: 100%; font-size: 12px; border-bottom: .6pt solid #525b60; }
+thead { display: table-header-group; border-block: .6pt solid #525b60; }
+tr { break-inside: avoid; }
+th, td { font-weight: 400; text-align: right; padding: 1.9mm 1.6mm; }
+thead th { white-space: nowrap; font-size: 11px; }
+tbody tr + tr { border-top: .45pt solid #cdd2d4; }
+th:first-child, td:first-child, .problem-result-table tr > :nth-child(2) { text-align: left; }
+.problem-result-table tbody th, .problem-result-table td { padding-block: 2.35mm; }
+.problem-result-table tbody th { width: 10%; font: bold 14px serif; }
+.problem-result-table td:not(:nth-child(2)) { white-space: nowrap; }
+.problem-result-table td:nth-child(3) { width: 13%; }
+.problem-result-table td:nth-child(5) { width: 15%; }
+.problem-result-table td:last-child { width: 10%; font-family: "DejaVu Sans", sans-serif; }
+.bar { width: 24%; padding-left: 5mm; }
+.track { height: 5px; background: #e8eaed; }
+.track > div { height: 100%; max-width: 100%; }
+.result-success { color: #2c7a57; }
+.result-warning { color: #a5670d; }
+.result-danger { color: #c03a28; }
+.result-neutral { color: #757575; }
+.analysis, .domains, .trend, .difficulty { break-inside: avoid; }
+.domain-body, .levels { display: table; table-layout: fixed; width: 100%; }
+.radar, .domain-data, .level { display: table-cell; vertical-align: middle; }
+.radar { width: 46%; padding-right: 5mm; }
+.radar svg, .trend svg { display: block; width: 100%; height: auto; }
+.domain-data td:not(:first-child) { white-space: nowrap; }
+.domain-data .axis { color: #525b60; font: 11px sans-serif; }
+.domain-data .track { margin-top: 1mm; }
+.levels { border-block: .6pt solid #525b60; padding-block: 3mm; }
+.level { font-size: 13px; padding-inline: 5mm; }
+.level + .level { border-left: .5pt solid #ccd0d2; }
+.level span { float: right; }
+.level small, .trend p { font-size: 11px; color: #525b60; }
+.level .track { margin: 2mm 0 1.5mm; }
+.trend h2 { border-bottom: .6pt solid #525b60; padding-bottom: 2mm; }
+.trend p { margin: 2mm 0 0; }
+@page sources { margin-top: 14mm; margin-bottom: 17mm; }
+.sources { page: sources; break-before: page; }
+.sources h2 { margin: 0 0 5mm; }
+article + article { margin-top: 5mm; }
+h3 { string-set: heading ""; display: table; width: 100%; table-layout: fixed; margin: 0; border-top: .6pt solid #525b60; padding-top: 3mm; font-size: 16px; }
+h3 span, h3 small { display: table-cell; vertical-align: baseline; }
+h3 small { width: 20%; text-align: right; }
+.source-meta { string-set: heading attr(data-continuation); color: #525b60; font-size: 12px; margin: 1.5mm 0; break-after: avoid; }
+.highlight { background: #f6f7f7; padding: 2.5mm 3mm; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 4; font: 11.5px/1.25 "DejaVu Sans Mono", "Noto Sans CJK TC", monospace; margin: 0; orphans: 3; widows: 3; }

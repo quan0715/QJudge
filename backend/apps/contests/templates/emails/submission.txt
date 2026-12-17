@@ -3,9 +3,9 @@
 {{ subject }}
 交卷時間　{{ submitted }}
 
-作答副本已隨信附上，請下載 PDF 留存。
+{{ document }}已隨信附上，請下載 PDF 留存。
 
-查看作答紀錄
+{{ link_text }}
 {{ url }}
 
 系統自動寄送，請勿回覆{% endautoescape %}

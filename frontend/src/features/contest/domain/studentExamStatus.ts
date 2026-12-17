@@ -54,6 +54,7 @@ export interface StudentContestTarget {
   canParticipate?: boolean;
   examStatus?: "not_started" | "in_progress" | "paused" | "locked" | "submitted";
   startedAt?: string;
+  automaticResults?: boolean;
   resultsPublished?: boolean;
   individualDurationMinutes?: number | null;
   deadlineAt?: string | null;
@@ -92,5 +93,9 @@ export function resolveContestStudentStatus(contest: StudentContestTarget, nowMs
     resultsPublished: !!contest.resultsPublished,
     participated: tookPart(contest),
   });
+  if (status === "unpublished" && contest.automaticResults && !contest.individualDurationMinutes) {
+    if (!tookPart(contest)) return "absent";
+    return contest.examStatus === "submitted" ? "judging" : "collecting";
+  }
   return status === "running" && contest.examStatus === "locked" ? "locked" : status;
 }

@@ -67,6 +67,7 @@ export function mapBoundContestDto(dto: BoundContestDto): BoundContest {
     contestEndTime: dto.candidate_end ?? dto.contest_end_time,
     individualDurationMinutes: dto.individual_duration_minutes,
     contestOwnerUsername: dto.contest_owner_username,
+    automaticResults: dto.automatic_results,
     resultsPublished: !!dto.results_published,
     participantCount: dto.participant_count || 0,
     submittedCount: typeof dto.submitted_count === "number" ? dto.submitted_count : null,

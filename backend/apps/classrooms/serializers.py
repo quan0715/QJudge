@@ -74,6 +74,7 @@ class BoundContestSerializer(serializers.ModelSerializer):
         return None
 
     contest_owner_username = serializers.CharField(source='contest.owner.username', read_only=True, default='')
+    automatic_results = serializers.BooleanField(source='contest.automatic_results', read_only=True)
     results_published = serializers.BooleanField(source='contest.results_published', read_only=True)
     participant_count = serializers.SerializerMethodField()
     submitted_count = serializers.SerializerMethodField()
@@ -92,7 +93,7 @@ class BoundContestSerializer(serializers.ModelSerializer):
             'individual_duration_minutes',
             'candidate_end',
             'contest_owner_username',
-            'results_published',
+            'results_published', 'automatic_results',
             'participant_count',
             'submitted_count',
             'bound_at',

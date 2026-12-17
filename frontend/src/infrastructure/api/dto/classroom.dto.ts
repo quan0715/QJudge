@@ -45,6 +45,7 @@ export interface BoundContestDto {
   individual_duration_minutes?: number | null;
   candidate_end?: string | null;
   contest_owner_username: string;
+  automatic_results?: boolean;
   results_published?: boolean;
   participant_count: number;
   submitted_count?: number | null;

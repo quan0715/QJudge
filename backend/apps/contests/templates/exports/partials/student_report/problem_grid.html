@@ -1,9 +1,26 @@
-<section class="container-card">
-  <div class="container-card-header">{{ title }}</div>
-  <div class="container-card-body">
-    <div class="problem-grid-columns">
-      <div class="problem-grid-col">{% include 'exports/partials/student_report/problem_result_table.html' with items=column1 %}</div>
-      <div class="problem-grid-col">{% include 'exports/partials/student_report/problem_result_table.html' with items=column2 %}</div>
+<section>
+  {% if legend %}
+    <div class="grade-legend">{{ rate_label }}
+      {% for color, label in legend %}<span><i class="grade-mark" style="background:{{ color }}"></i>{{ label }}</span>{% endfor %}
     </div>
-  </div>
+  {% endif %}
+  <h2>{{ title }}</h2>
+  <table class="problem-result-table">
+    <thead><tr>
+      <th scope="col">{{ headers.problem }}</th><th scope="col">{{ headers.name }}</th>
+      <th scope="col">{{ headers.count }}</th><th scope="col" colspan="2">{{ headers.score }}</th>
+      <th scope="col">{{ headers.result }}</th>
+    </tr></thead>
+    <tbody>
+      {% for item in items %}
+      <tr>
+        <th scope="row">{{ item.label }}</th><td>{{ item.title }}</td>
+        <td>{{ item.count }}</td>
+        <td class="bar"><div class="track">{% if item.mark %}<div style="width:{{ item.width }}%;background:{{ item.mark }}"></div>{% endif %}</div></td>
+        <td>{{ item.score }} / {{ item.max_score }}</td>
+        <td class="result-{{ item.status_tone }}">{{ item.status_icon }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
 </section>

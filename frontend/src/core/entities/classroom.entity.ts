@@ -44,6 +44,7 @@ export interface BoundContest {
   contestEndTime: string;
   individualDurationMinutes?: number | null;
   contestOwnerUsername: string;
+  automaticResults?: boolean;
   resultsPublished?: boolean;
   participantCount: number;
   /** Submitted participants; null unless the viewer manages the classroom. */

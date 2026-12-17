@@ -67,8 +67,13 @@ export const StudentExamsPanel: React.FC<StudentExamsPanelProps> = ({
   const endedTrailing = (contest: BoundContest) => {
     const result = resultById.get(contest.contestId);
     // An individually timed exam scores each student as they hand in, without a class-wide publication.
-    if (!contest.resultsPublished && !contest.individualDurationMinutes) {
+    if (!contest.resultsPublished && !contest.individualDurationMinutes && !contest.automaticResults) {
       return <StudentExamStatusLabel status="unpublished" />;
+    }
+    if (contest.automaticResults && !contest.individualDurationMinutes && !contest.resultsPublished &&
+        result?.score == null) {
+      if (result?.submitted) return <StudentExamStatusLabel status="judging" />;
+      return <StudentExamStatusLabel status={myResults === null || result?.judging ? "collecting" : "absent"} />;
     }
     if (result?.judging) {
       return <StatusIndicator tone="accent">{t("exams.judging", "評測中")}</StatusIndicator>;

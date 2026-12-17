@@ -131,6 +131,7 @@ export interface ContestDetailDto extends ContestDto {
   scoreboard_visible_during_contest?: boolean;
   allow_multiple_joins?: boolean;
   expand_question_numbers?: boolean;
+  automatic_results?: boolean;
   results_published?: boolean;
   has_exam_attempts?: boolean;
   exam_questions_count?: number;
