@@ -342,13 +342,99 @@ def assert_host(cfg):
     )
 
 
+RESIDENT = "integrity-resident"
+REVISION = "org.opencontainers.image.revision"
+
+
+def resident_signature(image):
+    # Docker build labels change the image ID even for identical filesystem layers.
+    config = copy.deepcopy(image["Config"])
+    labels = config.get("Labels") or {}
+    labels.pop(REVISION, None)
+    return (image["Os"], image["Architecture"], image.get("Variant"), image["RootFS"], config)
+
+
+def reusable_resident(before, after, sha):
+    current = before["image"]
+    candidate = after["image"]
+    require(candidate == "qjudge/integrity-resident:sha-" + sha[:12], "unexpected Resident candidate")
+    if {**before, "image": candidate} != after:
+        return False
+    if not re.fullmatch(r"qjudge/integrity-resident:sha-[0-9a-f]{12}", current):
+        return False
+    rows = json.loads(docker("inspect", PROJECT + "-integrity-resident-1"))
+    (running,) = rows
+    labels = running["Config"]["Labels"]
+    require(
+        labels["com.docker.compose.project"] == PROJECT
+        and labels["com.docker.compose.service"] == RESIDENT,
+        "wrong Resident container",
+    )
+    if (
+        running["Config"]["Image"] != current
+        or not running["State"]["Running"]
+        or running["State"].get("Health", {}).get("Status") != "healthy"
+    ):
+        return False
+    actual = dict(entry.split("=", 1) for entry in running["Config"]["Env"])
+    if any(actual.get(k) != str(v) for k, v in before.get("environment", {}).items()):
+        return False
+    old, new = json.loads(docker("image", "inspect", current, candidate))
+    if running["Image"] != old["Id"]:
+        return False
+    require(new["Config"]["Labels"][REVISION] == sha, "invalid Resident candidate revision")
+    return resident_signature(old) == resident_signature(new)
+
+
+def require_idle_resident():
+    # Run inside the existing blue backend. Emit a count-free decision only.
+    script = """
+from django.utils import timezone
+from datetime import timedelta
+from apps.contests.models import ContestParticipant, IntegrityBatchAdmission, IntegrityUploadGrant
+now = timezone.now()
+recent = now - timedelta(minutes=15)
+busy = (IntegrityBatchAdmission.objects.filter(first_received_at__gte=recent,
+            run__session_state__in=['prepared','active','draining']).exists()
+        or IntegrityUploadGrant.objects.filter(completed_at=None, revoked_at=None, accept_until__gt=now).exists()
+        or ContestParticipant.objects.filter(started_at__gte=recent,
+            exam_status__in=['in_progress','paused','locked']).exists())
+print('HOLD' if busy else 'IDLE')
+"""
+    result = docker(
+        "exec",
+        "-i",
+        PROJECT + "-backend-1",
+        "python",
+        "manage.py",
+        "shell",
+        "-c",
+        "import sys;exec(sys.stdin.read())",
+        stdin=script,
+        timeout=25,
+    )
+    require(result.splitlines()[-1:] == ["IDLE"], "defer Resident replacement during exam activity")
+
+
 def install_hook(base):
     class StagingDeployment(base):
         def render_app(self, app, version):
             assert_host(self.config)
-            resident = app["services"]["integrity-resident"]
-            resident.setdefault("environment", {}).setdefault("INTEGRITY_RESIDENT_RECEIPT_WAIT_MS", "350")
-            return super().render_app(app, version)
+            resident = app["services"][RESIDENT]
+            original = copy.deepcopy(resident)
+            resident.setdefault("environment", {}).setdefault(
+                "INTEGRITY_RESIDENT_RECEIPT_WAIT_MS", "350"
+            )
+            rendered = json.loads(super().render_app(app, version))
+            proposed = rendered["services"][RESIDENT]
+            self.replacing_resident = not reusable_resident(original, proposed, self.candidate)
+            if self.replacing_resident:
+                require_idle_resident()
+                self.log("Resident upgrade requires a quiet staging window\n")
+            else:
+                proposed["image"] = original["image"]
+                self.log("Keeping healthy Resident with identical layers and settings\n")
+            return json.dumps(rendered, indent=2) + "\n"
 
         def execute(self, sha, step, log):
             assert_host(self.config)
@@ -374,6 +460,8 @@ def install_hook(base):
                     time.sleep(10)
                     require(edge(True) and ready(18081) and media_ready(), "green lost readiness")
                     wait(lambda: quiet(PROJECT + "-frontend-1"), 100, "blue connections remain")
+                    if getattr(self, "replacing_resident", False):
+                        require_idle_resident()
                 except Exception:
                     back()
                     raise

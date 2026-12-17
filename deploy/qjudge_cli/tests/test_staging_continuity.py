@@ -220,3 +220,119 @@ class StagingTests(unittest.TestCase):
             gc.collect(True)
             self.assertEqual(removed, [tag(rev[6])])
             delete.assert_called_once_with(gc.releases / rev[6])
+
+    def test_only_identical_healthy_resident_is_reused(self):
+        b = self.bridge
+        sha = "a" * 40
+        current = "qjudge/integrity-resident:sha-" + "b" * 12
+        candidate = "qjudge/integrity-resident:sha-" + sha[:12]
+        before = {"image": current, "environment": {"WAIT": "350"}}
+        after = {**before, "image": candidate}
+        container = {
+            "Image": "old-id",
+            "Config": {
+                "Image": current,
+                "Env": ["WAIT=350"],
+                "Labels": {
+                    "com.docker.compose.project": b.PROJECT,
+                    "com.docker.compose.service": b.RESIDENT,
+                },
+            },
+            "State": {"Running": True, "Health": {"Status": "healthy"}},
+        }
+        old = {
+            "Os": "linux",
+            "Architecture": "arm64",
+            "RootFS": {"Layers": ["base", "code"]},
+            "Config": {"Labels": {b.REVISION: "b" * 40}, "User": "10001"},
+            "Id": "old-id",
+        }
+        new = {**old, "Id": "new-id", "Config": {**old["Config"], "Labels": {b.REVISION: sha}}}
+
+        def docker(*args):
+            if args == ("inspect", b.PROJECT + "-integrity-resident-1"):
+                return json.dumps([container])
+            self.assertEqual(args, ("image", "inspect", current, candidate))
+            return json.dumps([old, new])
+
+        with patch.object(b, "docker", docker):
+            self.assertTrue(b.reusable_resident(before, after, sha))
+            self.assertFalse(b.reusable_resident(before, {**after, "environment": {}}, sha))
+            for field, value in [
+                ("RootFS", {"Layers": ["different"]}),
+                ("Architecture", "amd64"),
+                ("Config", {**new["Config"], "User": "0"}),
+                ("Config", {"Labels": {b.REVISION: sha, "other": "1"}, "User": "10001"}),
+            ]:
+                with patch.dict(new, {field: value}):
+                    self.assertFalse(b.reusable_resident(before, after, sha))
+            with patch.dict(container["Config"], {"Env": ["WAIT=0"]}):
+                self.assertFalse(b.reusable_resident(before, after, sha))
+            with patch.dict(container, {"Image": "different-id"}):
+                self.assertFalse(b.reusable_resident(before, after, sha))
+            container["State"]["Health"]["Status"] = "starting"
+            self.assertFalse(b.reusable_resident(before, after, sha))
+
+    def test_real_resident_upgrade_checks_for_recent_activity(self):
+        b = self.bridge
+        for result in ("", "HOLD", "unexpected"):
+            with patch.object(b, "docker", return_value=result), self.assertRaises(RuntimeError):
+                b.require_idle_resident()
+        with patch.object(b, "docker", return_value="preamble\nIDLE"):
+            b.require_idle_resident()
+
+    def test_render_pins_only_resident_and_holds_changed_worker(self):
+        b = self.bridge
+        config = {**self.cfg, "agent_url": "http://localhost", "token_file": "/run/test"}
+        deploy = b.install_hook(Deployment)(config)
+        deploy.candidate = "a" * 40
+        deploy.log = Mock()
+        old = "qjudge/integrity-resident:sha-" + "b" * 12
+
+        def render():
+            app = {"services": {b.RESIDENT: {"image": old}, "backend": {"image": "qjudge/backend:old"}}}
+            return json.loads(deploy.render_app(app, "sha-" + "a" * 12))["services"]
+
+        with patch.object(b, "reusable_resident", return_value=True), patch.object(
+            b, "require_idle_resident"
+        ) as guard:
+            spec = render()
+            self.assertEqual(spec[b.RESIDENT]["image"], old)
+            self.assertEqual(
+                spec[b.RESIDENT]["environment"]["INTEGRITY_RESIDENT_RECEIPT_WAIT_MS"], "350"
+            )
+            self.assertEqual(spec["backend"]["image"], "qjudge/backend:sha-" + "a" * 12)
+            guard.assert_not_called()
+        with patch.object(b, "reusable_resident", return_value=False), patch.object(
+            b, "require_idle_resident", side_effect=RuntimeError("active")
+        ):
+            with self.assertRaisesRegex(RuntimeError, "active"):
+                render()
+
+    def test_new_activity_while_draining_returns_to_blue_before_update(self):
+        b = self.bridge
+
+        class Base:
+            config = self.cfg
+            api = Mock()
+
+            def execute(self, sha, step, log):
+                self.replacing_resident = True
+                self.api("compose.update", {"composeFile": "{}"})
+
+        with patch.multiple(
+            b,
+            STATE=self.dest / "state",
+            ROUTE=self.dest / "route",
+            promote=Mock(),
+            media_ready=Mock(return_value=True),
+            ready=Mock(return_value=True),
+            edge=Mock(return_value=True),
+            wait=Mock(),
+            back=Mock(),
+            require_idle_resident=Mock(side_effect=RuntimeError("active")),
+        ), patch.object(b.time, "sleep"):
+            with self.assertRaisesRegex(RuntimeError, "active"):
+                b.install_hook(Base)().execute("a" * 40, Mock(), Mock())
+            b.back.assert_called_once()
+            Base.api.assert_not_called()

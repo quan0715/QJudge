@@ -91,3 +91,19 @@ are 0 through 500 milliseconds. Requests wait only for same-run contention,
 with at most 16 active and waiting requests per run and eight per worker
 globally. Disk writes remain serialized. Saturation still returns retryable
 503, and a checkpoint is acknowledged only after durable acceptance.
+
+## Web updates while monitoring
+
+The staging adapter compares the live Resident against the pinned candidate.
+Only a healthy, correctly tagged container with the recorded image ID, matching
+Compose settings and identical platform, layers and image configuration may
+retain its old tag. Only the build revision label is ignored. The old tag is
+expected in the rendered Compose and protected by retention while in use.
+
+A real Resident change requires a quiet window. The adapter checks before
+migration and again after blue drains, before sending the Dokploy update.
+Recent admissions in live runs, unexpired pending upload grants or recent
+active starts block replacement. A failed check is not permission to proceed.
+Retry after monitoring and uploads settle. These checks do not lock out new
+admissions or cover inactive clients and are not a guarantee against races.
+Never run a second writer on the existing Resident data volume.
