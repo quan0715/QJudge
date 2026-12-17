@@ -1,0 +1,11 @@
+[Unit]
+Description=Retire drained QJudge staging green pair
+After=docker.service
+
+[Service]
+Type=oneshot
+User=@USER@
+WorkingDirectory=@RUNTIME@
+UMask=0077
+ExecStart=/usr/bin/python3 continuity/reap.py
+TimeoutStartSec=4min

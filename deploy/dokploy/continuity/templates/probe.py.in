@@ -1,0 +1,27 @@
+import time, subprocess, json, concurrent.futures, pathlib
+
+
+def read(p):
+    args = ["curl", "-sS", "--max-time", "4", "-D", "-", "-w", "\n%{http_code} %{time_total}"]
+    if p == "edge":
+        args += ["--resolve", "@HOST@:443:127.0.0.1"]
+    for i in range(560):
+        t = time.time()
+        if pathlib.Path("continuity/stop-probe").exists():
+            break
+        r = subprocess.run(args + ["https://@HOST@/api/health/"], capture_output=True, text=True)
+        try:
+            text, stats = r.stdout.rsplit("\n", 1)
+            code, took = stats.split()
+            body = json.loads(text.split("\n\n", 1)[1])
+            if not (code == "200" and body["db"] is True and body["status"] == "ok"):
+                raise ValueError("unhealthy")
+            color = "green" if "x-qj-staging-slot: green" in text.lower() else "blue"
+        except Exception:
+            color, took = "FAIL", 0
+        print(p, round(t, 3), color, took, flush=True)
+        time.sleep(max(0, (0.35 if p == "edge" else 0.7) - (time.time() - t)))
+
+
+with concurrent.futures.ThreadPoolExecutor(2) as ex:
+    list(ex.map(read, ["edge", "public"]))

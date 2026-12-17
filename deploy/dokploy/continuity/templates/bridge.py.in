@@ -1,0 +1,391 @@
+"""Temporary green pair in front of Dokploy's permanent blue pair, staging only."""
+
+from pathlib import Path
+import copy, json, re, subprocess, time
+from urllib.request import Request, urlopen
+
+ROOT = Path("@RUNTIME@")
+HOME = ROOT / "continuity"
+ROUTE = Path("/etc/dokploy/traefik/dynamic/qjudge-staging-green.yml")
+STATE = HOME / "switch.json"
+HOST = "@HOST@"
+GREEN = "@GREEN@"
+PROJECT = "@PROJECT@"
+
+
+def require(value, msg):
+    if not value:
+        raise RuntimeError(msg)
+
+
+def cmd(*args, stdin=None, timeout=90):
+    p = subprocess.run(args, input=stdin, capture_output=True, text=True, timeout=timeout)
+    if p.returncode:
+        # No environment values, Compose content or credentials in CD logs.
+        raise RuntimeError(
+            "operation failed: " + " ".join(str(a) for a in args[:4]) + " exit " + str(p.returncode)
+        )
+    return p.stdout.strip()
+
+
+def docker(*args, **kw):
+    return cmd("sudo", "-n", "docker", *args, **kw)
+
+
+def local(port, uri="/api/health/"):
+    req = Request(
+        "http://127.0.0.1:%d%s" % (port, uri), headers={"Host": HOST, "X-Forwarded-Proto": "https"}
+    )
+    with urlopen(req, timeout=4) as r:
+        return r.read()
+
+
+def ready(port):
+    try:
+        data = json.loads(local(port))
+        return data.get("status") == "ok" and data.get("db") is True
+    except Exception:
+        return False
+
+
+def edge(green, canary=False):
+    try:
+        args = ["curl", "-fsS", "--max-time", "5", "--resolve", HOST + ":443:127.0.0.1", "-D", "-"]
+        if canary:
+            args += ["-H", "X-QJ-Staging-Probe: preview"]
+        res = cmd(*args, "https://" + HOST + "/api/health/")
+        h, b = res.split("\n\n", 1)
+        data = json.loads(b)
+        return (
+            data.get("status") == "ok"
+            and data.get("db") is True
+            and ("x-qj-staging-slot: green" in h.lower()) == green
+        )
+    except Exception:
+        return False
+
+
+def media_ready():
+    # Check the stable route header. The unauthenticated endpoint may return 4xx.
+    headers = cmd(
+        "curl",
+        "-sS",
+        "--max-time",
+        "5",
+        "--resolve",
+        HOST + ":443:127.0.0.1",
+        "-D",
+        "-",
+        "-o",
+        "/dev/null",
+        "https://" + HOST + "/livekit/",
+    )
+    return "x-qj-staging-media: stable" in headers.lower() and bool(
+        re.match(r"HTTP/\S+ [24]\d\d", headers)
+    )
+
+
+def wait(fn, seconds, message):
+    until = time.monotonic() + seconds
+    while not fn():
+        if time.monotonic() > until:
+            raise RuntimeError(message)
+        time.sleep(1)
+
+
+def compose(app):
+    services = {}
+    for name in ("backend", "frontend"):
+        s = copy.deepcopy(app["services"][name])
+        for k in ("depends_on", "ports", "labels", "networks", "container_name"):
+            s.pop(k, None)
+        s.update(
+            networks=["default"],
+            labels={"traefik.enable": "false"},
+            restart="unless-stopped",
+            pull_policy="never",
+        )
+        services[GREEN + "-" + name] = s
+    be = services[GREEN + "-backend"]
+    fe = services[GREEN + "-frontend"]
+    require(not fe.get("entrypoint") and not fe.get("command"), "review new frontend startup")
+    volumes = {}
+    mounts = []
+    for m in be["volumes"]:
+        if isinstance(m, dict) and m["type"] == "volume":
+            src = m["source"]
+            if src == "static_volume":
+                continue
+            require(src in ("media_volume", "judge_tmp"), "review new mount")
+            actual = app["volumes"][src]["name"]
+            require(actual == "@VOLUME_PREFIX@_" + src, "unexpected volume")
+            volumes[src] = dict(name=actual, external=True)
+        mounts.append(m)
+    be["volumes"] = mounts
+    be["healthcheck"].update(interval="5s", start_period="10s")
+    fe["ports"] = ["127.0.0.1:18081:80"]
+    fe["networks"].append("dokploy-network")
+    fe["command"] = [
+        "sh",
+        "-ec",
+        'sed -i "s|http://backend:8000|http://'
+        + GREEN
+        + '-backend:8000|g" /etc/nginx/conf.d/default.conf; grep -q "http://'
+        + GREEN
+        + '-backend:8000" /etc/nginx/conf.d/default.conf; sed -i "s/keepalive_timeout .*;/keepalive_timeout 4;/" /etc/nginx/nginx.conf; exec /docker-entrypoint.sh nginx -g "daemon off;"',
+    ]
+    return dict(
+        services=services,
+        volumes=volumes,
+        networks={
+            "default": dict(name="@NETWORK@", external=True),
+            "dokploy-network": dict(name="dokploy-network", external=True),
+        },
+    )
+
+
+def ids():
+    return docker("ps", "-aq", "--filter", "label=com.docker.compose.project=" + GREEN).split()
+
+
+def inspect():
+    found = ids()
+    return json.loads(docker("inspect", *found)) if found else []
+
+
+def retire():
+    require(not ROUTE.exists() and ready(18080) and edge(False), "blue not ready for retirement")
+    rows = inspect()
+    if not rows:
+        return
+    for x in rows:
+        require(
+            x["Config"]["Labels"]["com.docker.compose.service"]
+            in (GREEN + "-frontend", GREEN + "-backend"),
+            "unknown green service",
+        )
+    # Only stopped or drained pairs may be reclaimed. Preserve long-lived streams.
+    for x in rows:
+        require(not x["HostConfig"]["AutoRemove"], "refusing auto-remove container")
+        if (
+            x["Config"]["Labels"]["com.docker.compose.service"] == GREEN + "-frontend"
+            and x["State"]["Running"]
+        ):
+            for i in range(40):
+                if quiet(x["Id"]):
+                    break
+                time.sleep(2)
+            else:
+                return False
+    for x in sorted(rows, key=lambda x: "frontend" not in x["Name"]):
+        if x["State"]["Running"] or x["State"]["Restarting"]:
+            docker("stop", "--time", "30", x["Id"])
+        docker("rm", x["Id"])
+    return True
+
+
+def stage(app, sha):
+    require(not STATE.exists() and not ROUTE.exists(), "previous handoff needs review")
+    require(ready(18080) and edge(False), "blue unavailable")
+    if ids():
+        retire()
+        require(not ids(), "previous connections still draining")
+    spec = compose(app)
+    for name in ("backend", "frontend"):
+        tag = spec["services"][GREEN + "-" + name]["image"]
+        require(tag == "qjudge/" + name + ":sha-" + sha[:12], "candidate mismatch")
+        require(
+            docker(
+                "image",
+                "inspect",
+                tag,
+                "--format",
+                '{{index .Config.Labels "org.opencontainers.image.revision"}}',
+            )
+            == sha,
+            "invalid image revision",
+        )
+    try:
+        docker(
+            "compose",
+            "-p",
+            GREEN,
+            "-f",
+            "-",
+            "up",
+            "-d",
+            "--no-build",
+            "--wait",
+            "--wait-timeout",
+            "90",
+            stdin=json.dumps(spec),
+            timeout=120,
+        )
+        wait(lambda: ready(18081), 60, "green API unavailable")
+        html = local(18081, "/login").decode()
+        js = re.search(r"(/assets/main-[\w-]+\.js)", html)
+        require(js and len(local(18081, js[1])) > 1000, "missing JS")
+        # Ensure staging auth, secret references and mail controls survive rendering.
+        rows = inspect()
+        require(
+            sorted(r["Config"]["Labels"]["com.docker.compose.service"] for r in rows)
+            == [GREEN + "-backend", GREEN + "-frontend"],
+            "unexpected candidate services",
+        )
+        for row in rows:
+            name = row["Config"]["Labels"]["com.docker.compose.service"].split("-")[-1]
+            blue = json.loads(docker("inspect", PROJECT + "-" + name + "-1"))[0]
+
+            def env(obj):
+                return dict(v.split("=", 1) for v in obj["Config"]["Env"])
+
+            for k in app["services"][name].get("environment", {}):
+                if k not in ("DOCKER_IMAGE_JUDGE",) and env(row).get(k) != env(blue).get(k):
+                    raise RuntimeError("review environment change: " + k)
+    except Exception:
+        retire()
+        raise
+
+
+def quiet(container):
+    sockets = docker("exec", container, "cat", "/proc/net/tcp", "/proc/net/tcp6")
+    return not any(
+        len(parts) > 3 and parts[1].endswith(":0050") and parts[3] == "01"
+        for parts in map(str.split, sockets.splitlines())
+    )
+
+
+def write_state(phase):
+    tmp = STATE.with_suffix(".tmp")
+    tmp.write_text(json.dumps({"phase": phase, "at": time.time()}))
+    tmp.replace(STATE)
+
+
+def route(canary):
+    require(ready(18081), "candidate not ready")
+    router = "qj-stage-bridge"
+    rule = "Host(`@HOST@`)"
+    if canary:
+        rule += " && Path(`/api/health/`) && Method(`GET`) && Header(`X-QJ-Staging-Probe`, `preview`)"
+    conf = {
+        "http": {
+            "routers": {
+                router: {
+                    "rule": rule,
+                    "entryPoints": ["websecure"],
+                    "priority": 200,
+                    "tls": {},
+                    "middlewares": [router],
+                    "service": router,
+                }
+            },
+            "middlewares": {
+                router: {
+                    "headers": {
+                        "customResponseHeaders": {
+                            "X-Robots-Tag": "noindex, nofollow, noarchive",
+                            "X-QJ-Staging-Slot": "green",
+                        }
+                    }
+                }
+            },
+            "services": {
+                router: {"loadBalancer": {"servers": [{"url": "http://" + GREEN + "-frontend:80"}]}}
+            },
+        }
+    }
+    tmp = ROUTE.with_suffix(".tmp")
+    cmd("sudo", "-n", "tee", str(tmp), stdin=json.dumps(conf))
+    cmd("sudo", "-n", "mv", "-f", str(tmp), str(ROUTE))
+    wait(lambda: edge(True, canary), 25, "Traefik handoff failed")
+    if canary:
+        require(edge(False), "canary isolation failed")
+
+
+def back():
+    require(ready(18080), "blue not healthy, leaving green online")
+    if ROUTE.exists():
+        cmd("sudo", "-n", "unlink", str(ROUTE))
+    try:
+        wait(lambda: edge(False), 20, "blue did not resume")
+        wait(lambda: edge(False, True), 20, "preview still active")
+    except Exception:
+        if ready(18081):
+            route(False)
+        raise
+    STATE.unlink(missing_ok=True)
+    if retire() is False:
+        print("green still draining; reaper will retry", flush=True)
+
+
+def promote(app, sha):
+    stage(app, sha)
+    try:
+        write_state("preview")
+        route(True)
+        write_state("green")
+        route(False)
+    except Exception:
+        back()
+        raise
+
+
+def assert_host(cfg):
+    require(
+        cfg["public_origin"] == "https://" + HOST
+        and cfg["project"] == PROJECT
+        and cfg["branch"] == "dev"
+        and cfg["runtime"] == str(ROOT)
+        and cfg["network"] == "@NETWORK@"
+        and cfg["repo"] == "@REPO@",
+        "invalid staging host",
+    )
+
+
+def install_hook(base):
+    class StagingDeployment(base):
+        def execute(self, sha, step, log):
+            assert_host(self.config)
+            require(not STATE.exists() and not ROUTE.exists(), "previous switch needs recovery")
+            require(media_ready(), "independent LiveKit route unavailable")
+            self.candidate = sha
+            self.switched = False
+            self.completed = False
+            self.log = log
+            try:
+                return super().execute(sha, step, log)
+            finally:
+                self.candidate = None
+                self.switched = False
+
+        def api(self, route, body=None, query=None):
+            if route == "compose.update" and getattr(self, "candidate", None):
+                self.log("Starting isolated green web pair before Dokploy replacement\n")
+                promote(json.loads(body["composeFile"]), self.candidate)
+                self.switched = True
+                self.log("Green verified at ingress. Draining blue before Dokploy switch\n")
+                try:
+                    time.sleep(10)
+                    require(edge(True) and ready(18081) and media_ready(), "green lost readiness")
+                    wait(lambda: quiet(PROJECT + "-frontend-1"), 100, "blue connections remain")
+                except Exception:
+                    back()
+                    raise
+            return super().api(route, body, query)
+
+        def wait_deployment(self, title):
+            result = super().wait_deployment(title)
+            self.completed = True
+            return result
+
+        def healthy(self):
+            if not super().healthy():
+                return False
+            if getattr(self, "switched", False) and getattr(self, "completed", False):
+                wait(lambda: ready(18080), 90, "replacement blue not ready")
+                back()
+                self.switched = False
+                self.log("Blue verified via ingress. Green draining or retired\n")
+            return True
+
+    return StagingDeployment

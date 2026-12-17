@@ -1,0 +1,14 @@
+[Unit]
+Description=Verified staging release and build cache retention
+After=docker.service
+ConditionPathExists=@RUNTIME@/deployed.json
+
+[Service]
+Type=oneshot
+User=@USER@
+WorkingDirectory=@RUNTIME@
+ExecStart=/usr/bin/python3 -u continuity/retain.py --apply
+UMask=0077
+Nice=15
+IOSchedulingClass=idle
+TimeoutStartSec=30min
