@@ -1,4 +1,9 @@
 <section>
+  {% if legend %}
+    <div class="grade-legend">{{ rate_label }}
+      {% for color, label in legend %}<span><i class="grade-mark" style="background:{{ color }}"></i>{{ label }}</span>{% endfor %}
+    </div>
+  {% endif %}
   <h2>{{ title }}</h2>
   <table class="problem-result-table">
     <thead><tr>
@@ -11,7 +16,7 @@
       <tr>
         <th scope="row">{{ item.label }}</th><td>{{ item.title }}</td>
         <td>{{ item.count }}</td>
-        <td class="bar"><div class="track"><div style="width:{{ item.width }}%"></div></div></td>
+        <td class="bar"><div class="track">{% if item.mark %}<div style="width:{{ item.width }}%;background:{{ item.mark }}"></div>{% endif %}</div></td>
         <td>{{ item.score }} / {{ item.max_score }}</td>
         <td class="result-{{ item.status_tone }}">{{ item.status_icon }}</td>
       </tr>

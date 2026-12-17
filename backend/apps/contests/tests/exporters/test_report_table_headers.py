@@ -65,7 +65,11 @@ def test_coding_result_icons_render_four_distinct_status_colors():
     ]
     root = Path(__file__).resolve().parents[2]
     css = (root / 'static/exports/student-report.css').read_text()
-    doc = HTML(string=f'<style>{css}</style>{renderer._render_problem_grid()}').render()
+    grid = renderer._render_problem_grid()
+    assert 'width:100.0%;background:#7cad97' in grid
+    assert 'width:30.0%;background:#d8857a' in grid
+    assert grid.count('width:0.0%;background:#d8857a') == 1  # graded zero only, never a blank
+    doc = HTML(string=f'<style>{css}</style>{grid}').render()
     icons = {}
 
     def collect(box):

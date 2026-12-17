@@ -8,7 +8,7 @@ from django.template.loader import render_to_string
 from django.utils import timezone
 
 from apps.contests.exporters.dto import ContestProblemDTO, ParticipantDTO, ProblemDTO, SubmissionDTO
-from apps.contests.exporters.renderers.student_report import StudentReportRenderer, domain_chart
+from apps.contests.exporters.renderers.student_report import StudentReportRenderer, domain_chart, grade_mark
 
 
 @pytest.mark.parametrize("verdicts, expected", [
@@ -53,6 +53,7 @@ def test_radar_uses_only_graded_axes_and_authorized_averages():
     rows = [{"key": str(i), "rate_fraction": i / 4, "average_fraction": 0.4} for i in range(3)]
     assert domain_chart([]) is None
     assert domain_chart(rows[:2]) is None
+    assert [axis["mark"] for axis in domain_chart(rows)["axes"]] == ["#d8857a", "#d8857a", "#c7a169"]
     assert domain_chart(rows)["average"]
     rows[1]["average_fraction"] = None
     assert domain_chart(rows)["average"] is None
@@ -60,3 +61,14 @@ def test_radar_uses_only_graded_axes_and_authorized_averages():
     assert len(domain_chart(rows)["axes"]) == 3
     rows[1]["rate_fraction"] = None
     assert domain_chart(rows) is None
+
+
+@pytest.mark.parametrize("rate, expected", [
+    (None, None), (float("nan"), None),
+    (0, "#d8857a"), (0.3999, "#d8857a"),
+    (0.4, "#c7a169"), (0.5999, "#c7a169"),
+    (0.6, "#aac9bb"), (0.7999, "#aac9bb"),
+    (0.8, "#7cad97"), (1, "#7cad97"),
+])
+def test_grade_marks_match_edu_results(rate, expected):
+    assert grade_mark(rate) == expected

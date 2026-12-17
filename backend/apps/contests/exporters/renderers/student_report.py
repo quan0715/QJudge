@@ -2,7 +2,7 @@
 from base64 import b64encode
 from collections import defaultdict
 from functools import cached_property
-from math import cos, pi, sin
+from math import cos, isfinite, pi, sin
 from pathlib import Path
 from typing import List
 
@@ -13,6 +13,22 @@ from django.utils import timezone
 from .base import BaseReportRenderer
 from ..dto import SubmissionDTO
 from ..utils import highlight_code
+
+
+# Mirror resultsModel.gradeBand and _grades.scss mark() on the Edu light surface.
+# WeasyPrint needs resolved sRGB values (62% hue, 40.3% for the lighter green).
+GRADE_MARKS = (
+    (0.4, "#d8857a", "未滿 40%", "Below 40%"),
+    (0.6, "#c7a169", "40–59%", "40–59%"),
+    (0.8, "#aac9bb", "60–79%", "60–79%"),
+    (float("inf"), "#7cad97", "80% 以上", "80% and up"),
+)
+
+
+def grade_mark(rate):
+    if rate is None or not isfinite(rate):
+        return None
+    return next(color for upper, color, _, _ in GRADE_MARKS if rate < upper)
 
 
 def domain_chart(rows):
@@ -34,7 +50,8 @@ def domain_chart(rows):
         x, y = point(i, 93)
         tx, ty = point(i, 108)
         px, py = point(i, 93 * row["rate_fraction"])
-        axes.append(dict(key=row["key"], x=x, y=y, tx=tx, ty=ty, px=px, py=py))
+        axes.append(dict(key=row["key"], x=x, y=y, tx=tx, ty=ty, px=px, py=py,
+                         mark=grade_mark(row["rate_fraction"])))
     compare = all(row["average_fraction"] is not None for row in valid)
     return {
         "axes": axes,
@@ -60,6 +77,7 @@ class StudentReportRenderer(BaseReportRenderer):
             domains = context["domain_rows"]
             for i, row in enumerate(domains, 1):
                 row["key"] = f"{i:02d}"
+                row["mark"] = grade_mark(row["rate_fraction"])
             context.update(
                 report_title="個人作答報告" if self.is_chinese else "Individual submission report",
                 score_cards=self._render_score_cards(),
@@ -93,9 +111,10 @@ class StudentReportRenderer(BaseReportRenderer):
         standings = self._standings
         stats = standings.user_stats
         problems = self.data_service.get_contest_problems()
+        maximum = sum(p.max_score for p in problems)
         cards = [
             dict(label=self.get_label("score_label"), value=stats.total_score if stats else 0,
-                 max_value=sum(p.max_score for p in problems)),
+                 max_value=maximum, mark=grade_mark(stats.total_score / maximum) if stats and maximum else None),
             dict(label="通過題數" if self.is_chinese else self.get_label("solved"), value=stats.solved if stats else 0, max_value=len(problems)),
             dict(label=self.get_label("submissions"), value=len(self._user_submissions)),
         ]
@@ -113,6 +132,7 @@ class StudentReportRenderer(BaseReportRenderer):
             if row["total"]:
                 items.append({
                     **row, "label": self.get_label(level),
+                    "mark": grade_mark(row["score"] / row["max_score"]) if row["max_score"] else None,
                     "percentage": f'{100 * row["score"] / row["max_score"]:.1f}' if row["max_score"] else "0",
                 })
         return render_to_string("exports/partials/student_report/difficulty_stats.html", {
@@ -137,9 +157,12 @@ class StudentReportRenderer(BaseReportRenderer):
             items.append({
                 "label": cp.problem.label, "title": cp.problem.title, "score": score, "max_score": cp.max_score,
                 "count": count, "status_icon": icon, "status_tone": tone,
+                "mark": grade_mark(score / cp.max_score) if cp.max_score and stat and stat.status else None,
                 "width": f"{100 * score / cp.max_score:.1f}" if cp.max_score else "0",
             })
         return render_to_string("exports/partials/student_report/problem_grid.html", {
+            "legend": [(color, zh if self.is_chinese else en) for _, color, zh, en in GRADE_MARKS],
+            "rate_label": "得分率" if self.is_chinese else "Score rate",
             "title": "各題得分" if self.is_chinese else "Scores by problem", "items": items,
             "headers": {
                 "problem": "題號" if self.is_chinese else "Problem", "name": "題目" if self.is_chinese else "Title",

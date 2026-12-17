@@ -4,16 +4,16 @@
     {% if radar %}
     <div class="radar">
       <svg viewBox="0 0 300 236" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="{{ domain_labels.domain_rate }}">
-        {% for ring in radar.rings %}<polygon points="{{ ring }}" stroke="#bbc7c5" fill="none"/>{% endfor %}
+        {% for ring in radar.rings %}<polygon points="{{ ring }}" stroke="#cfd3d9" fill="none"/>{% endfor %}
         {% for axis in radar.axes %}
-          <line x1="150" y1="118" x2="{{ axis.x }}" y2="{{ axis.y }}" stroke="#ccd6d5"/>
+          <line x1="150" y1="118" x2="{{ axis.x }}" y2="{{ axis.y }}" stroke="#cfd3d9"/>
           <text x="{{ axis.tx }}" y="{{ axis.ty }}" dy="4" font-size="13" text-anchor="middle" fill="#364143">{{ axis.key }}</text>
         {% endfor %}
-        <polygon points="{{ radar.student }}" fill="#14665f" fill-opacity="0.13" stroke="#14665f" stroke-width="2"/>
+        <polygon points="{{ radar.student }}" fill="#0f62fe" fill-opacity="0.16" stroke="#0f62fe" stroke-width="2"/>
         {% if radar.average %}
-          <polygon points="{{ radar.average }}" fill="none" stroke="#555" stroke-width="1.5" stroke-dasharray="5 3"/>
+          <polygon points="{{ radar.average }}" fill="none" stroke="#1d2127" stroke-width="1.5" stroke-dasharray="6 5"/>
         {% endif %}
-        {% for axis in radar.axes %}<circle cx="{{ axis.px }}" cy="{{ axis.py }}" r="3" fill="#14665f"/>{% endfor %}
+        {% for axis in radar.axes %}<circle cx="{{ axis.px }}" cy="{{ axis.py }}" r="4.5" fill="{{ axis.mark }}" stroke="#fff" stroke-width="1.5"/>{% endfor %}
       </svg>
     </div>
     {% endif %}
@@ -26,7 +26,10 @@
           <tr>
             <td>{% if radar %}<span class="axis">{{ row.key }}</span>　{% endif %}{{ row.name }}</td>
             <td>{{ row.count }}</td>
-            <td class="personal">{{ row.rate }}{% if not radar and row.rate_fraction != None %}<div class="track"><div style="width:{{ row.rate }}"></div></div>{% endif %}</td>
+            <td class="personal">
+              {% if radar and row.mark %}<i class="grade-mark" style="background:{{ row.mark }}"></i>{% endif %}{{ row.rate }}
+              {% if not radar and row.mark %}<div class="track"><div style="width:{{ row.rate }};background:{{ row.mark }}"></div></div>{% endif %}
+            </td>
             {% if compare %}<td>{{ row.average }}</td>{% endif %}
           </tr>
         {% endfor %}

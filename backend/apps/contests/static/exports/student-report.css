@@ -22,7 +22,7 @@
 body {
   margin: 0;
   font: 13px/1.5 "Noto Sans CJK TC", sans-serif;
-  color: #1d2226;
+  color: #1d2127;
   overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
 }
@@ -39,7 +39,9 @@ h2 { margin: 6mm 0 2mm; font-size: 17px; }
 .score-card-label, .score-card-max { font: 12px "Noto Sans CJK TC", sans-serif; color: #525b60; }
 .score-card-max { margin-left: 4px; }
 .score-card-value { font: bold 23px/1.45 "Noto Serif CJK TC", serif; }
-.score-card:first-child .score-card-value, .personal { color: #14665f; }
+.grade-mark { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
+.grade-legend { float: right; font-size: 11px; color: #525b60; line-height: 25px; }
+.grade-legend span { margin-left: 3mm; }
 table { border-collapse: collapse; width: 100%; font-size: 12px; border-bottom: .6pt solid #525b60; }
 thead { display: table-header-group; border-block: .6pt solid #525b60; }
 tr { break-inside: avoid; }
@@ -53,11 +55,11 @@ th:first-child, td:first-child, .problem-result-table tr > :nth-child(2) { text-
 .problem-result-table td:nth-child(5) { width: 15%; }
 .problem-result-table td:last-child { width: 10%; font-family: "DejaVu Sans", sans-serif; }
 .bar { width: 24%; padding-left: 5mm; }
-.track { height: 5px; background: #e6ebea; }
-.track > div { height: 100%; max-width: 100%; background: #176c62; }
-.result-success { color: #14665f; }
-.result-warning { color: #965013; }
-.result-danger { color: #a32924; }
+.track { height: 5px; background: #e8eaed; }
+.track > div { height: 100%; max-width: 100%; }
+.result-success { color: #2c7a57; }
+.result-warning { color: #a5670d; }
+.result-danger { color: #c03a28; }
 .result-neutral { color: #757575; }
 .domains, .graphs, .level { break-inside: avoid; }
 .domain-body, .graphs { display: table; table-layout: fixed; width: 100%; }
@@ -66,8 +68,8 @@ th:first-child, td:first-child, .problem-result-table tr > :nth-child(2) { text-
 .radar svg, .trend svg { display: block; width: 100%; height: auto; }
 .domain-data td:not(:first-child) { white-space: nowrap; }
 .domain-data .axis { color: #525b60; font: 11px sans-serif; }
-.domain-data th.personal:before, .average:before { content: ""; display: inline-block; width: 4mm; vertical-align: middle; margin-right: 1mm; border-top: 1.5pt solid; }
-.average:before { border-top: 1pt dashed #525b60; }
+.radar + .domain-data th.personal:before, .average:before { content: ""; display: inline-block; width: 4mm; vertical-align: middle; margin-right: 1mm; border-top: 1.5pt solid #0f62fe; }
+.average:before { border-top: 1pt dashed #1d2127; }
 .domain-data .track { margin-top: 1mm; }
 .trend, .difficulty { vertical-align: top; }
 .difficulty { width: 30%; padding-left: 6mm; }

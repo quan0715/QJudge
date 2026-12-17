@@ -4,7 +4,7 @@
   {% for item in items %}
     <div class="level">
       <span>{{ item.score }} / {{ item.max_score }}</span>{{ item.label }}
-      <div class="track"><div style="width:{{ item.percentage }}%"></div></div>
+      <div class="track">{% if item.mark %}<div style="width:{{ item.percentage }}%;background:{{ item.mark }}"></div>{% endif %}</div>
       <small>{{ solved }}　{{ item.solved }} / {{ item.total }}</small>
     </div>
   {% endfor %}
