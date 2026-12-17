@@ -1,5 +1,5 @@
 import { Children, type ReactNode } from "react";
-import { SettingRow, Switch } from "@/shared/ui/kit";
+import { ActionRow, Switch } from "@/shared/ui/kit";
 import styles from "./PrepareBlocks.module.scss";
 
 type SettingCellProps = {
@@ -16,7 +16,7 @@ type SettingCellProps = {
 /** One setting as a cell: its name and switch, what it does, and its controls in place. */
 export function SettingCell({ label, description, wide = false, toggle, children }: SettingCellProps) {
   return (
-    <SettingRow
+    <ActionRow
       label={label}
       description={description}
       className={styles.cell}
@@ -25,6 +25,6 @@ export function SettingCell({ label, description, wide = false, toggle, children
       control={<Switch {...toggle} />}
     >
       {Children.toArray(children).length ? children : undefined}
-    </SettingRow>
+    </ActionRow>
   );
 }
