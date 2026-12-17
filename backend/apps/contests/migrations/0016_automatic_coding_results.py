@@ -12,7 +12,7 @@ def preserve_closed_exams(apps, schema_editor):
 
 
 class Migration(migrations.Migration):
-    dependencies = [("contests", "0014_patrol_record")]
+    dependencies = [("contests", "0015_instruction_language")]
     operations = [
         migrations.AddField(
             model_name="contest", name="legacy_manual_results",
