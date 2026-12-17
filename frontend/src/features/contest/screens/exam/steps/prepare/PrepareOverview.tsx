@@ -9,7 +9,7 @@ import { computeExamDurationMinutes } from "@/features/contest/domain/examPublis
 import { getExamPublishIssueItems } from "@/features/contest/domain/examPublishIssues";
 import { getExamPreviewPath } from "@/features/contest/domain/contestRoutePolicy";
 import { shiftMinutes } from "../../../../domain/individualTiming";
-import { Button, SettingGroup, Tabs, type TabItem, type TabsProps } from "@/shared/ui/kit";
+import { Button, FormSection, Tabs, type TabItem, type TabsProps } from "@/shared/ui/kit";
 import { examStepPath } from "../../../../domain/examLifecycle";
 import { ExamWorkspaceSlots } from "../../ExamWorkspaceSlots";
 import { IntroEditor, IntroSummary, NumberingChoice, PaperEditor, PaperSummary, TextAction, PhysicalRoomCells, VenueCells, VenueSummary } from "./PrepareBlocks";
@@ -203,8 +203,8 @@ export function PrepareOverview({ contest, paper, now, settings, tab, tabEmphasi
               </p>
             </PreparePart>
           )}
-          <SettingGroup title={titles.venue} layout="grid"><VenueCells draft={draft} settings={settings} /></SettingGroup>
-          <SettingGroup title={titles.physical} layout="grid"><PhysicalRoomCells draft={draft} settings={settings} /></SettingGroup>
+          <FormSection as="h2" title={titles.venue} layout="grid"><VenueCells draft={draft} settings={settings} /></FormSection>
+          <FormSection as="h2" title={titles.physical} layout="grid"><PhysicalRoomCells draft={draft} settings={settings} /></FormSection>
         </>}
         {tab === "paper" && <>
           <PreparePart title={t("domains.title")}>
