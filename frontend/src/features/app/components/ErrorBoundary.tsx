@@ -1,4 +1,5 @@
 import { Component } from "react";
+import { recoverClassroomImport } from "./recoverClassroomImport";
 import type { ErrorInfo, ReactNode } from "react";
 import { Button, Theme } from "@carbon/react";
 import { Notice } from "@/shared/ui/kit";
@@ -36,6 +37,7 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, State> {
   }
 
   componentDidCatch(error: Error, errorInfo: ErrorInfo): void {
+    void recoverClassroomImport(error);
     console.error("ErrorBoundary caught an error:", error, errorInfo);
     this.setState({ errorInfo });
     if (this.props.onError) {
