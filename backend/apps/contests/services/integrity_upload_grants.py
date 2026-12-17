@@ -165,10 +165,16 @@ def admit_checkpoint(
                 and grant.completed_at
                 and not observations
                 and not has_evidence
-                and final_seq is None
                 and not grant.revoked_at
+                and (
+                    final_seq is None
+                    or (final_seq == grant.final_seq and grant.submitted_at <= now < grant.accept_until)
+                )
             ):
                 raise PermissionDenied("Integrity upload scope expired or invalid.")
+            # A response can be lost after the final marker commits. Treat an
+            # exact retry as the existing read-only poll, never another write.
+            final_seq = None
     if run.accept_until is None or now >= run.accept_until:
         raise PermissionDenied("Integrity Run upload scope expired.")
     body = None
