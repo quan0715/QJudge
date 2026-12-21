@@ -10,7 +10,7 @@ from .questions import (
     ExamQuestionType,
     SourceMode,
 )
-from .participants import CodingRetake, ContestParticipant, ExamExperienceFeedback, ExamStatus
+from .participants import CodingRetake, ContestParticipant, ExamExperienceFeedback, ExamStatus, PracticeRetakePolicy
 from .communications import Clarification, ContestAnnouncement
 from .appeals import GradeAppeal, GradeAppealMessage
 from .monitoring import ContestActivity, ExamEvent, ExamEvidenceFrame, PatrolRecord
@@ -27,6 +27,7 @@ __all__ = [
     "ContestActivity",
     "ContestAnnouncement",
     "CodingRetake",
+    "PracticeRetakePolicy",
     "ContestParticipant",
     "ExamExperienceFeedback",
     "ExamAnswer",

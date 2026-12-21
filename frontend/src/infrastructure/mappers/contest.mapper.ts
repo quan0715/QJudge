@@ -66,6 +66,7 @@ export function mapContestDto(dto: ContestDto): Contest {
     scheduleRevision: dto.schedule_revision,
     individualDurationMinutes: dto.individual_duration_minutes,
     deadlineAt: dto.deadline_at,
+    practiceAttemptId: dto.practice_attempt_id,
     retakeId: dto.retake_id,
     status: dto.status || "draft",
     seatingEnabled: !!dto.seating_enabled,

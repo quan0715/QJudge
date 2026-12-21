@@ -6,6 +6,8 @@ import type { StudentOverviewData } from "./useStudentOverviewData";
 import { StudentExamHome } from "./StudentExamHome";
 import { StudentExamReport } from "./StudentExamReport";
 
+const practice = vi.hoisted(() => vi.fn());
+vi.mock("@/infrastructure/api/repositories/contestParticipants.repository", () => ({ requestPracticeRetake: practice }));
 const seatQuery = vi.hoisted(() => vi.fn());
 const state = vi.hoisted(() => ({ data: null as unknown, announcements: [] as unknown[], appeals: [] as unknown[] }));
 vi.mock("./useStudentOverviewData", () => ({ useStudentOverviewData: () => state.data }));
@@ -721,6 +723,26 @@ describe("promptTitle", () => {
 
 describe("individual coding exam", () => {
   const exam = contest({ contestType: "coding", individualDurationMinutes: 45, startTime: ended.startTime });
+
+  it("keeps the report and requires confirmation before archiving a practice attempt", async () => {
+    graded();
+    practice.mockRejectedValueOnce(new Error("stale"));
+    showHome({ ...exam, examStatus: "submitted", practiceAttemptId: "old", startedAt: ended.startTime });
+    expect(screen.getByText("查看成績報告")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "再次練習" }));
+    expect(practice).not.toHaveBeenCalled();
+    fireEvent.click(within(await screen.findByRole("dialog")).getByText("再次練習"));
+    expect(await screen.findByRole("alert")).toBeVisible();
+    expect(practice).toHaveBeenCalledWith(exam.id, "old");
+  });
+
+  it("keeps ordinary exams and expired practice windows closed", () => {
+    graded();
+    showHome({ ...exam, examStatus: "submitted", allowMultipleJoins: true, startedAt: ended.startTime });
+    expect(screen.queryByText("再次練習")).toBeNull();
+    showHome({ ...exam, ...ended, examStatus: "submitted", practiceAttemptId: "old" });
+    expect(screen.queryByText("再次練習")).toBeNull();
+  });
 
   it.each([45, 90])("pairs the %i minute limit with the start action before entry", (minutes) => {
     data();

@@ -549,3 +549,35 @@ def test_retake_waits_for_judging_and_pending_monitoring_uploads(exam):
     grant_coding_retake(attempt, **grant)
     upload.refresh_from_db()
     assert upload.revoked_at is not None
+
+
+def test_practice_retake_requires_opt_in_own_attempt_and_open_window(exam):
+    from apps.contests.models import PracticeRetakePolicy
+
+    exam.end_time = timezone.now() + timedelta(hours=1)
+    exam.save()
+    candidate = _completed_attempt(exam, "practice")
+    other = _completed_attempt(exam, "other")
+    client = APIClient()
+    client.force_authenticate(candidate.user)
+    root = f"/api/v1/contests/{exam.pk}/"
+    url = root + "practice_retake/"
+    token = str(candidate.integrity_attempt_id)
+    body = {"attempt_id": token}
+    assert client.get(root).data["practice_attempt_id"] is None
+    assert client.post(url, body).status_code == 403
+    PracticeRetakePolicy.objects.create(contest=exam)
+    assert client.get(root).data["practice_attempt_id"] == token
+    assert client.post(url, {"attempt_id": str(other.integrity_attempt_id)}).status_code == 400
+    assert client.post(url, body).status_code == 200
+    assert client.post(url, body).status_code == 400
+    candidate.refresh_from_db()
+    assert candidate.exam_status == "not_started" and candidate.started_at is None
+    assert candidate.retakes.get().granted_by == candidate.user
+    other.refresh_from_db()
+    assert other.exam_status == "submitted"
+    client.force_authenticate(other.user)
+    exam.end_time = timezone.now() + timedelta(minutes=4)
+    exam.save()
+    assert client.get(root).data["practice_attempt_id"] is None
+    assert client.post(url, {"attempt_id": str(other.integrity_attempt_id)}).status_code == 400

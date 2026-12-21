@@ -72,6 +72,11 @@ class ContestParticipant(models.Model):
         unique_together = ['contest', 'user']
 
 
+class PracticeRetakePolicy(models.Model):
+    """Explicit opt-in for practice exams only. Never inherited by copied contests."""
+    contest = models.OneToOneField("contests.Contest", primary_key=True, on_delete=models.CASCADE)
+
+
 class CodingRetake(models.Model):
     """Record the finished attempt and who authorized a fresh one."""
     attempt_id = models.UUIDField(primary_key=True, editable=False)
