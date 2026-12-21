@@ -1,4 +1,6 @@
 import { useExamRehearsal } from "../../../contexts/ExamRehearsal";
+import { requestPracticeRetake } from "@/infrastructure/api/repositories/contestParticipants.repository";
+import { ConfirmModal, useConfirmModal } from "@/shared/ui/modal";
 import { useState } from "react";
 import { OriginalButton } from "@/shared/ui/questionLanguage/OriginalButton";
 import { useQuestionLanguage } from "@/shared/ui/questionLanguage/useQuestionLanguage";
@@ -47,13 +49,40 @@ export function StudentExamHome({
   const data = useStudentOverviewData(contest, onRefreshContest);
   const { courseName, announcements } = useExamDetails(contest.id);
   const [proofOpen, setProofOpen] = useState(false);
+  const { confirm, modalProps } = useConfirmModal();
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
   const status = resolveContestStudentStatus(contest, data.nowMs);
   const rehearsal = useExamRehearsal();
   const base = rehearsal?.home ?? "/classrooms/" + classroomId + "/contest/" + contest.id;
   const action: StudentPrimaryAction = rehearsal && !contest.attendanceStatus?.canCheckIn
     ? { kind: "start" } : resolveStudentPrimaryAction(contest, { participant: data.participant, nowMs: data.nowMs, onSolveRoute: false });
 
+  const practiceAttempt = !rehearsal && data.participant && contest.examStatus === "submitted" &&
+    contest.individualDurationMinutes && data.nowMs < Date.parse(contest.endTime) - contest.individualDurationMinutes * 60000
+    ? contest.practiceAttemptId : null;
+  const practiceAgain = async () => {
+    if (!practiceAttempt || busy || !await confirm({
+      title: t("studentDashboard.actions.practiceTitle", "要再練習一次嗎？"),
+      body: t("studentDashboard.actions.practiceBody", "上次的提交會封存，成績報告將改用新一輪的紀錄。按「開始作答」後才會計時。"),
+      confirmLabel: t("studentDashboard.actions.practice", "再次練習"),
+      cancelLabel: t("button.cancel", "取消"),
+    })) return;
+    setBusy(true);
+    setFailed(false);
+    try {
+      await requestPracticeRetake(contest.id, practiceAttempt);
+      if (onRefreshContest) await onRefreshContest();
+      else window.location.reload();
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const syncCoding = contest.contestType === "coding" && !contest.individualDurationMinutes;
+  const codingStart = syncCoding || !!contest.individualDurationMinutes;
   const resumePatrol = syncCoding && contest.attendancePatrol && action.kind === "resume";
 
   const run = (next: StudentPrimaryAction) => {
@@ -80,9 +109,9 @@ export function StudentExamHome({
         ? (["studentDashboard.attendance.checkIn", "前往簽到"] as const)
         : (["studentDashboard.attendance.checkOut", "前往簽退"] as const)
       : ENTRY[action.kind];
-    scheduleAction = (syncCoding && action.kind === "start") || resumePatrol
+    scheduleAction = (codingStart && action.kind === "start") || resumePatrol
       ? <Button kind="primary" onClick={() => run(action)}>
-          {resumePatrol ? t(key, fallback) : t("patrol.enter", "進入考場")}
+          {resumePatrol || contest.individualDurationMinutes ? t(key, fallback) : t("patrol.enter", "進入考場")}
           <ArrowRight size={18} aria-hidden="true" />
         </Button>
       : <TextLink onClick={() => run(action)} icon={<ArrowRight aria-hidden="true" />}>{t(key, fallback)}</TextLink>;
@@ -111,14 +140,21 @@ export function StudentExamHome({
         translatedRules={language.fields?.rules}
         status={status}
         participant={data.participant}
-        action={rejoin ? (
+        action={rejoin || practiceAttempt ? (
           <>
             {scheduleAction}
-            <TextLink onClick={onStartExam} icon={<ArrowRight aria-hidden="true" />}>{t(...ENTRY.restart)}</TextLink>
+            {practiceAttempt && (
+              <Button kind="primary" disabled={busy} onClick={() => void practiceAgain()}>
+                {t("studentDashboard.actions.practice", "再次練習")}
+              </Button>
+            )}
+            {rejoin && <TextLink onClick={onStartExam} icon={<ArrowRight aria-hidden="true" />}>{t(...ENTRY.restart)}</TextLink>}
           </>
         ) : scheduleAction}
         preparing={!!rehearsal || (status === "upcoming" || status === "running") && !data.hasAnswerRecord}
       />
+      {failed && <p role="alert">{t("studentDashboard.actions.practiceFailed", "無法重新練習，請重新整理頁面確認考試狀態。")}</p>}
+      {modalProps.open && <ConfirmModal {...modalProps} />}
       {announcements.length > 0 && (
         <StudentExamSection id="announcements" title={t("studentWorkspace.overview.sections.announcements", "公告")}>
           <OverviewAnnouncements announcements={announcements} />

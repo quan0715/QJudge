@@ -50,6 +50,13 @@ export const updateParticipant = async (
   );
 };
 
+export const requestPracticeRetake = async (contestId: string, attemptId: string): Promise<void> => {
+  await ensureOk(
+    httpClient.post(`/api/v1/contests/${contestId}/practice_retake/`, { attempt_id: attemptId }),
+    "Failed to request a practice retake"
+  );
+};
+
 export const grantRetake = async (contestId: string, userId: number, attemptId: string): Promise<void> => {
   await ensureOk(
     httpClient.post(`/api/v1/contests/${contestId}/grant_retake/`, {
