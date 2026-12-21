@@ -731,7 +731,7 @@ describe("individual coding exam", () => {
     expect(screen.getByText("查看成績報告")).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "再次練習" }));
     expect(practice).not.toHaveBeenCalled();
-    fireEvent.click(within(await screen.findByRole("dialog")).getByText("再次練習"));
+    fireEvent.click(within(await screen.findByRole("alertdialog")).getByText("再次練習"));
     expect(await screen.findByRole("alert")).toBeVisible();
     expect(practice).toHaveBeenCalledWith(exam.id, "old");
   });
