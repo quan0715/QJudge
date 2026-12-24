@@ -152,7 +152,7 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
         "apps.oauth.authentication.ResourceTokenAuthentication",
-        "oauth2_provider.contrib.rest_framework.OAuth2Authentication",  # Existing opaque MCP OAuth tokens
+        "apps.oauth.authentication.MCPOAuthAuthentication",  # Opaque tokens of external MCP clients
         "apps.users.authentication.CookieJWTAuthentication",  # Cookie-based JWT (more secure)
         "rest_framework_simplejwt.authentication.JWTAuthentication",  # Header-based JWT (fallback for API clients)
     ],

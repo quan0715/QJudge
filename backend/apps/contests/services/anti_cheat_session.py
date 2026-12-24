@@ -10,6 +10,7 @@ from django.core.cache import cache
 from django.utils import timezone
 
 from apps.contests.models import Contest, ContestParticipant, ExamStatus
+from apps.contests.permissions import can_manage_contest
 from apps.contests.services.activity_log import log_contest_activity
 
 ACTIVE_SESSION_KEY_PREFIX = "exam:active"
@@ -280,6 +281,29 @@ def is_access_token_allowed(user_id: int, jti: str) -> bool:
         if allowed != jti:
             return False
     return True
+
+
+def has_student_exam_in_progress(user) -> bool:
+    """Whether *user* is a student in the middle of any timed exam right now.
+
+    MCP and other third-party tokens carry no device identity, so they cannot
+    take part in the session pin above. They are refused for as long as this
+    holds. Contests the user manages do not count, so an unfinished staff test
+    run never cuts a teacher off from grading.
+    """
+    now = timezone.now()
+    attempts = ContestParticipant.objects.filter(
+        user=user,
+        contest__status="published",
+        contest__start_time__lte=now,
+        contest__end_time__gte=now,
+        exam_status__in=[
+            ExamStatus.IN_PROGRESS,
+            ExamStatus.PAUSED,
+            ExamStatus.LOCKED,
+        ],
+    ).select_related("contest")
+    return any(not can_manage_contest(user, attempt.contest) for attempt in attempts)
 
 
 def renew_exam_login(user_id: int, device_id: str, session_jti: str) -> None:

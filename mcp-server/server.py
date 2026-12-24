@@ -41,10 +41,16 @@ def _http_client() -> httpx.AsyncClient:
 
 
 class DjangoTokenVerifier(TokenVerifier):
-    """Verify OAuth tokens by forwarding to Django backend.
+    """Verify opaque OAuth tokens by asking Django.
 
     Successful checks are remembered for ``_CACHE_TTL`` seconds so a burst of tool
     calls does not hit ``/users/me`` for every request.
+
+    Only a 401 means the token is bad. A 403 is a valid token whose owner may not
+    use MCP right now (a student sitting an exam), and an outage says nothing about
+    the token; reporting either as invalid would push clients into a pointless
+    re-login. Letting those through grants nothing, because Django authenticates
+    every API call again and its answer reaches the caller as the tool error.
     """
 
     _CACHE_TTL = 30.0
@@ -59,6 +65,7 @@ class DjangoTokenVerifier(TokenVerifier):
             self._verified_until = {
                 cached: expiry for cached, expiry in self._verified_until.items() if expiry > now
             }
+            status = None
             try:
                 response = await _http_client().get(
                     f"{DJANGO_BASE_URL}/api/v1/users/me",
@@ -68,11 +75,13 @@ class DjangoTokenVerifier(TokenVerifier):
                     },
                     timeout=10.0,
                 )
-            except (httpx.RequestError, httpx.TimeoutException):
+                status = response.status_code
+            except httpx.RequestError:
+                pass
+            if status == 401:
                 return None
-            if response.status_code != 200:
-                return None
-            self._verified_until[token] = now + self._CACHE_TTL
+            if status == 200:
+                self._verified_until[token] = now + self._CACHE_TTL
         return AccessToken(
             token=token,
             client_id="qjudge",
@@ -572,23 +581,24 @@ def _compact_dashboard(raw: Any, *, include_full_titles: bool = False) -> Any:
     return data
 
 
-async def _ensure_contest_type(
+async def _get_contest_of_type(
     *,
     contest_id: str,
     ctx: Context,
     expected_type: str,
     tool_name: str,
     disallowed_tool_name: str,
-) -> dict[str, Any] | None:
+) -> dict[str, Any]:
+    """Return the contest when it has the expected type, otherwise an error."""
     contest = await django_api("GET", f"/api/v1/contests/{contest_id}/", ctx)
-    if isinstance(contest, dict) and contest.get("error"):
+    if isinstance(contest, _APIError):
         return contest
     if not isinstance(contest, dict):
         return _error("Unable to determine contest type", status=500)
 
     actual_type = contest.get("contest_type")
     if actual_type == expected_type:
-        return None
+        return contest
 
     return _error(
         f"{tool_name} only supports {expected_type} contests. "
@@ -781,8 +791,9 @@ _TOOL_HELP = {
         "items for create": "create is single-item — use batch_create for multiple items",
         "objective correct_answer": "Use 0-based int indexes; true_false is 0 (true) / 1 (false), never a boolean",
         "locked exam answer fix": (
-            "After students start, update correct_answer/score with existing_grades_action='regrade' "
-            "(objective) or 'keep'/'mark_pending' (subjective); prompt/options/type stay locked"
+            "After anyone has taken the exam, update correct_answer/score with existing_grades_action='regrade' "
+            "(objective) or 'keep'/'mark_pending' (subjective). Question type and option positions stay fixed, "
+            "and delete/overwrite are refused because they would delete answers"
         ),
         "browse routing": "Use qjudge_browse only for locating classroom_id/contest_id when user intent is ambiguous.",
         "run code on qjudge_coding_problems": "NEVER — use qjudge_code_runner(problem_id, language, code) for execution",
@@ -1354,11 +1365,13 @@ async def qjudge_exam(
     and out-of-range indexes are rejected. Omitting correct_answer leaves it unset; the
     teacher is warned about unset answers when publishing, so set it whenever known.
 
-    Once any student has started, the contest content is locked: prompt/options/type
-    cannot change, but correct_answer, score and explanation can be updated with
-    existing_grades_action — "regrade" for objective answer/score changes (re-grades
-    existing answers), "keep" or "mark_pending" for subjective ones, "keep" for
-    explanation-only changes.
+    Once anyone has taken the exam:
+      - delete and batch_create mode="overwrite" are refused, because they would also
+        delete the answers and grades. create, append and update still work.
+      - The question type and the position of existing options cannot change. Option text
+        can be corrected in place and new options added at the end.
+      - correct_answer/score changes need existing_grades_action: "regrade" for objective
+        questions (re-grades existing answers), "keep" or "mark_pending" for subjective ones.
 
     Use **qjudge_contest_manager** (list_problems, reorder) instead of list/reorder here.
 
@@ -1384,6 +1397,8 @@ async def qjudge_exam(
             tool_name="qjudge_exam",
             detail="items is required (list of {question_bank_id, question_id})",
         )
+    if mode is not None and action != "batch_create":
+        return _tool_error(tool_name="qjudge_exam", detail="mode is only used by batch_create")
     if existing_grades_action is not None and action != "update":
         return _tool_error(tool_name="qjudge_exam", detail="existing_grades_action is only used by update")
     if action in {"create", "update"}:
@@ -1407,15 +1422,24 @@ async def qjudge_exam(
         if normalized_mode not in {"append", "overwrite"}:
             return _tool_error(tool_name="qjudge_exam", detail="mode must be one of: append, overwrite")
 
-    type_error = await _ensure_contest_type(
+    contest = await _get_contest_of_type(
         contest_id=contest_id,
         ctx=ctx,
         expected_type="paper_exam",
         tool_name="qjudge_exam",
         disallowed_tool_name="qjudge_coding_problems",
     )
-    if type_error:
-        return type_error
+    if isinstance(contest, _APIError):
+        return contest
+
+    # Deleting a question deletes its answers and grades with it.
+    if (action == "delete" or normalized_mode == "overwrite") and contest.get("has_exam_attempts") is not False:
+        return _error(
+            "Someone has already taken this exam, so deleting or overwriting questions would "
+            "permanently delete their answers and grades. Nothing was changed. Use update to fix a "
+            "question or batch_create with mode=append to add one. To delete it anyway, use the QJudge website.",
+            status=409,
+        )
 
     if action == "get":
         return await django_api("GET", f"{base}/{_quote(question_id)}/", ctx)
@@ -1567,9 +1591,10 @@ async def qjudge_grading(
 
     if action == "list_answers":
         query: dict[str, str] = {}
-        # participant_id maps to backend participant user identifier accepted by this endpoint.
+        # Rows expose the student's user id as participant_id. The endpoint's own
+        # participant_id filter means the attempt record, a different number.
         if participant_id:
-            query["participant_id"] = participant_id
+            query["user_id"] = participant_id
         if question_id:
             query["question_id"] = question_id
         suffix = f"?{urlencode(query)}" if query else ""
@@ -1688,7 +1713,8 @@ async def qjudge_coding_problems(
                 memory_limit, description, input_description, output_description, hint, test_cases,
                 language_configs, max_score)
       update  — Update a problem (required: contest_id, binding_id; optional: same fields as create)
-      delete  — Remove problem from contest (required: contest_id, binding_id)
+      delete  — Remove problem from contest (required: contest_id, binding_id). Refused once
+                the problem has submissions.
 
     ## Payload (create/update)
       Pass fields at the **top level** (no `coding_ext` wrapper in MCP).
@@ -1727,19 +1753,41 @@ async def qjudge_coding_problems(
         if not language_configs:
             warnings.append("missing language_configs — problem will have no language enabled")
 
-    type_error = await _ensure_contest_type(
+    contest = await _get_contest_of_type(
         contest_id=contest_id,
         ctx=ctx,
         expected_type="coding",
         tool_name="qjudge_coding_problems",
         disallowed_tool_name="qjudge_exam",
     )
-    if type_error:
-        return type_error
+    if isinstance(contest, _APIError):
+        return contest
 
     base = f"/api/v1/contests/{contest_id}/problems/"
-    if action in {"get", "delete"}:
-        return await django_api(action.upper(), f"{base}{binding_id}/", ctx)
+    if action == "get":
+        return await django_api("GET", f"{base}{binding_id}/", ctx)
+
+    if action == "delete":
+        # Deleting a problem that is in no question bank deletes its submissions too.
+        problem = await django_api("GET", f"{base}{binding_id}/", ctx)
+        if isinstance(problem, _APIError):
+            return problem
+        query = urlencode({
+            "contest": contest_id,
+            "problem": problem.get("id") if isinstance(problem, dict) else "",
+            "include_all": "true",
+            "page_size": 1,
+        })
+        submissions = await django_api("GET", f"/api/v1/submissions/?{query}", ctx)
+        if isinstance(submissions, _APIError):
+            return submissions
+        if not isinstance(submissions, dict) or submissions.get("count") != 0:
+            return _error(
+                "This problem already has submissions, and deleting it can permanently delete them. "
+                "Nothing was changed. Use update to fix the problem. To delete it anyway, use the QJudge website.",
+                status=409,
+            )
+        return await django_api("DELETE", f"{base}{binding_id}/", ctx)
 
     if action in {"create", "update"}:
         fields = {

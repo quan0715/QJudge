@@ -123,6 +123,7 @@ def contest_detail(*, contest_id="11111111-1111-1111-1111-111111111111", contest
     return {
         "id": contest_id,
         "contest_type": contest_type,
+        "has_exam_attempts": False,
     }
 
 
@@ -508,6 +509,21 @@ def test_qjudge_grading_list_answers_returns_compact_projection(monkeypatch):
             "graded_at": "z",
         }],
     }
+
+
+def test_qjudge_grading_filters_by_the_participant_id_it_returns(monkeypatch):
+    paths = []
+
+    async def fake_django_api(method, path, ctx, *, json_body=None):
+        paths.append(path)
+        return []
+
+    monkeypatch.setattr(server, "django_api", fake_django_api)
+    contest_id = "11111111-1111-1111-1111-111111111111"
+
+    run(server.qjudge_grading("list_answers", contest_id, DummyContext(), participant_id="99"))
+
+    assert paths == [f"/api/v1/contests/{contest_id}/exam-answers/all-answers/?user_id=99"]
 
 
 def test_qjudge_grading_list_answers_grading_projection(monkeypatch):
@@ -1068,6 +1084,27 @@ def test_qjudge_exam_batch_create_overwrite(monkeypatch):
         ("DELETE", "/api/v1/contests/11111111-1111-1111-1111-111111111111/exam-questions/old-1/", None),
         ("DELETE", "/api/v1/contests/11111111-1111-1111-1111-111111111111/exam-questions/old-2/", None),
     ]
+
+
+@pytest.mark.parametrize("arguments", [
+    {"action": "delete", "question_id": "q1"},
+    {"action": "batch_create", "mode": "overwrite", "items": [{"question_type": "essay", "prompt": "Q"}]},
+])
+def test_qjudge_exam_never_deletes_answers(monkeypatch, arguments):
+    calls = []
+
+    async def fake_django_api(method, path, ctx, *, json_body=None):
+        calls.append((method, path))
+        return {**contest_detail(), "has_exam_attempts": True}
+
+    monkeypatch.setattr(server, "django_api", fake_django_api)
+
+    result = run(server.qjudge_exam(
+        contest_id="11111111-1111-1111-1111-111111111111", ctx=DummyContext(), **arguments,
+    ))
+
+    assert result["status"] == 409
+    assert calls == [("GET", "/api/v1/contests/11111111-1111-1111-1111-111111111111/")]
 
 
 def test_qjudge_exam_batch_create_overwrite_keeps_old_questions_when_create_fails(monkeypatch):
@@ -1647,22 +1684,35 @@ def test_qjudge_coding_problems_create_requires_fields():
     )["detail"].startswith("title is required")
 
 
-def test_qjudge_coding_problems_delete(monkeypatch):
-    captured = {}
+@pytest.mark.parametrize("submissions", [0, 3])
+def test_qjudge_coding_problems_delete_keeps_problems_with_submissions(monkeypatch, submissions):
+    captured = []
 
     async def fake_django_api(method, path, ctx, *, json_body=None):
         if path == "/api/v1/contests/22222222-2222-2222-2222-222222222222/":
             return contest_detail(contest_id="22222222-2222-2222-2222-222222222222", contest_type="coding")
-        captured["method"] = method
-        captured["path"] = path
+        captured.append((method, path))
+        if path.startswith("/api/v1/submissions/"):
+            return {"count": submissions, "results": []}
+        if method == "GET":
+            return {"id": "problem-1"}
         return {"status": "success"}
 
     monkeypatch.setattr(server, "django_api", fake_django_api)
 
     result = run(server.qjudge_coding_problems("delete", DummyContext(), contest_id="22222222-2222-2222-2222-222222222222", binding_id="44444444-4444-4444-4444-444444444444"))
 
-    assert result == {"status": "success"}
-    assert captured == {"method": "DELETE", "path": "/api/v1/contests/22222222-2222-2222-2222-222222222222/problems/44444444-4444-4444-4444-444444444444/"}
+    binding = "/api/v1/contests/22222222-2222-2222-2222-222222222222/problems/44444444-4444-4444-4444-444444444444/"
+    lookups = [
+        ("GET", binding),
+        ("GET", "/api/v1/submissions/?contest=22222222-2222-2222-2222-222222222222&problem=problem-1&include_all=true&page_size=1"),
+    ]
+    if submissions:
+        assert result["status"] == 409
+        assert captured == lookups
+    else:
+        assert result == {"status": "success"}
+        assert captured == [*lookups, ("DELETE", binding)]
 
 
 def test_qjudge_coding_problems_delete_requires_ids():
@@ -1947,49 +1997,31 @@ def test_qjudge_verifier_preserves_opaque_fallback():
 # ============================================================
 
 
-def test_verify_token_returns_none_on_non_200(monkeypatch):
+@pytest.mark.parametrize("status", [403, 429, 500, 503])
+def test_verify_token_leaves_non_401_answers_to_the_api_call(monkeypatch, status):
     calls = []
-    response = FakeResponse(403)
     monkeypatch.setattr(
         server.httpx, "AsyncClient",
-        lambda timeout: FakeAsyncClient(response, calls, timeout=timeout),
+        lambda timeout: FakeAsyncClient(FakeResponse(status), calls, timeout=timeout),
     )
-    token = run(server.DjangoTokenVerifier().verify_token("bad-token"))
-    assert token is None
+    verifier = server.DjangoTokenVerifier()
+
+    async def verify_twice():
+        return await verifier.verify_token("token"), await verifier.verify_token("token")
+
+    assert all(token is not None for token in run(verify_twice()))
+    assert len(calls) == 2
 
 
-def test_verify_token_returns_none_on_request_error(monkeypatch):
+@pytest.mark.parametrize("error", [server.httpx.ConnectError, server.httpx.ReadTimeout])
+def test_verify_token_does_not_call_an_outage_a_bad_token(monkeypatch, error):
     class FailingClient:
-        async def __aenter__(self):
-            return self
-        async def __aexit__(self, *a):
-            return None
         async def get(self, url, **kwargs):
-            raise server.httpx.RequestError("connection refused")
+            raise error("unavailable")
 
-    monkeypatch.setattr(
-        server.httpx, "AsyncClient",
-        lambda timeout: FailingClient(),
-    )
-    token = run(server.DjangoTokenVerifier().verify_token("some-token"))
-    assert token is None
+    monkeypatch.setattr(server.httpx, "AsyncClient", lambda timeout: FailingClient())
 
-
-def test_verify_token_returns_none_on_timeout(monkeypatch):
-    class TimeoutClient:
-        async def __aenter__(self):
-            return self
-        async def __aexit__(self, *a):
-            return None
-        async def get(self, url, **kwargs):
-            raise server.httpx.TimeoutException("timed out")
-
-    monkeypatch.setattr(
-        server.httpx, "AsyncClient",
-        lambda timeout: TimeoutClient(),
-    )
-    token = run(server.DjangoTokenVerifier().verify_token("some-token"))
-    assert token is None
+    assert run(server.DjangoTokenVerifier().verify_token("some-token")) is not None
 
 
 def test_django_api_omits_auth_when_no_authorization_header(monkeypatch):
