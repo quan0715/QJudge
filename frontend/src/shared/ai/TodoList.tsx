@@ -1,4 +1,4 @@
-import { Checkmark, Warning, InProgress } from "@carbon/icons-react";
+import { Checkmark, WarningAltFilled as Warning, InProgress } from "@popcornt/ui";
 import styles from "./TodoList.module.scss";
 
 export type TodoListItemStatus = "pending" | "in_progress" | "success" | "fail";

@@ -1,6 +1,6 @@
 import React from "react";
 import { Spinner } from "@/shared/ui/kit";
-import { Checkmark, ErrorFilled } from "@carbon/icons-react";
+import { Checkmark, ErrorFilled } from "@popcornt/ui";
 import styles from "./GlobalSaveStatus.module.scss";
 
 export type GlobalSaveStatusType = "idle" | "saving" | "saved" | "error";

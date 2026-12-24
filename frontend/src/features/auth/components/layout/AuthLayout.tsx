@@ -1,9 +1,4 @@
-import {
-  AuthShell,
-  ProgressiveImage,
-  ThemeSwitch,
-  LanguageSwitch,
-} from "@popcornt/ui";
+import { ChevronLeft, AuthShell, ProgressiveImage, ThemeSwitch, LanguageSwitch } from "@popcornt/ui";
 import "@popcornt/ui/tokens.css";
 import "@popcornt/ui/themes/edu.css";
 import "@popcornt/ui/styles.css";
@@ -12,7 +7,6 @@ import darkLogo from "./art/edu-dark.svg";
 import { useMemo, useState } from "react";
 import { useLocation, useOutlet, Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft } from "@carbon/icons-react";
 import { useTheme } from "@/shared/ui/theme/ThemeContext";
 import { useContentLanguage } from "@/shared/contexts/ContentLanguageContext";
 import { SUPPORTED_LANGUAGES } from "@/i18n";
@@ -222,7 +216,7 @@ const AuthLayout = () => {
             {outlet}
             {metadata?.backTo && (
               <Link className="edu-link" to={metadata.backTo}>
-                <ArrowLeft />{" "}
+                <ChevronLeft />{" "}
                 {metadata.backLabel || t("auth.campusSso.backToLogin")}
               </Link>
             )}

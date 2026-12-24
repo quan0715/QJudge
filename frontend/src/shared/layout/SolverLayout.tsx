@@ -1,9 +1,6 @@
 import React, { useState, useRef, useCallback, useEffect, useLayoutEffect } from "react";
-import { Button, IconButton } from "@carbon/react";
-import {
-  DocumentBlank,
-  Close,
-} from "@carbon/icons-react";
+import { IconButton, Close } from "@popcornt/ui";
+import { Document as DocumentBlank } from "@/shared/ui/kit/FormatIcons";
 import { useTranslation } from "react-i18next";
 import "./SolverLayout.scss";
 import { PanelHeader } from "./PanelHeader";
@@ -222,20 +219,18 @@ export const SolverLayout: React.FC<SolverLayoutProps> = ({
       >
         {statementCollapsed ? (
           <div className="solver-layout__collapsed-bar">
-            <Button
+            <IconButton
               kind="ghost"
-              hasIconOnly
-              renderIcon={DocumentBlank}
-              iconDescription={statementTitle}
+              label={statementTitle}
               onClick={() => setStatementCollapsed(false)}
-            />
+            ><DocumentBlank size={16} /></IconButton>
           </div>
         ) : (
           <div className="solver-layout__statement-content">
             <PanelHeader title={statementTitle} actions={allowStatementCollapse && <IconButton
                 kind="ghost"
                 size="sm"
-                align="bottom-right"
+                tooltipSide="bottom"
                 label={t("workspaceTopNav.closeInfoPanel")}
                 onClick={() => setStatementCollapsed(true)}
               ><Close size={20} /></IconButton>} />

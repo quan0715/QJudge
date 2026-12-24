@@ -105,3 +105,34 @@ test("only an explicit retake grants a new clock to the selected student", async
   await expect.poll(() => grants).toEqual([{ user_id: 4, attempt_id: token }]);
   await expect(allow).toHaveCount(0);
 });
+
+test("opens a submission and its contest question after leaving patrol", async ({ page, isMobile }) => {
+  test.skip(isMobile, "Uses the desktop sidebar");
+  await page.goto("/tests/browser/fixtures/student-rail.html?teacher");
+  const score = page.locator("th[aria-sort]");
+  await score.getByRole("button").click();
+  await expect(score).toHaveAttribute("aria-sort", "descending");
+  await page.locator("tbody td:first-child button").first().click();
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "下載報告" }).click();
+  expect((await download).suggestedFilename()).toBe("report_demo_101.pdf");
+  await page.keyboard.press("Escape");
+  await page.getByRole("link", { name: "巡場確認" }).click();
+  await page.getByRole("button", { name: "監考總覽" }).click();
+  await page.getByRole("link", { name: "提交列表" }).click();
+  // Outlined verdict icons must keep their interior clear and use distinct strokes.
+  const passed = page.locator('tbody [data-status-tone="success"] svg').first();
+  const failed = page.locator('tbody [data-status-tone="danger"] svg').first();
+  for (const icon of [passed, failed]) {
+    await expect(icon).toHaveCSS("fill", "none");
+    await expect(icon).not.toHaveCSS("stroke", "none");
+  }
+  const successStroke = await passed.evaluate(icon => getComputedStyle(icon).stroke);
+  await expect(failed).not.toHaveCSS("stroke", successStroke);
+  await page.getByRole("button", { name: "查看詳情" }).first().click();
+  const title = page.getByRole("button", { name: "A. 兩數之和" });
+  await title.click();
+  await expect(page.getByText("題目描述", { exact: true })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(title).toBeVisible();
+});

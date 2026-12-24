@@ -1,4 +1,4 @@
-import { CheckmarkFilled, CloseFilled, InProgress } from "@carbon/icons-react";
+import { CheckmarkFilled, ErrorFilled as CloseFilled, InProgress } from "@popcornt/ui";
 import type { HeaderInfo } from "./utils";
 
 export const getHeaderStatusIcon = (type: HeaderInfo["type"]) => {

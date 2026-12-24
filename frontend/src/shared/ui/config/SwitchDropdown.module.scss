@@ -1,6 +1,0 @@
-@use "../../../styles/arrange";
-@use "@carbon/layout";
-
-.dropdownItem {
-  @include arrange.inline-row(layout.$spacing-03);
-}

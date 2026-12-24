@@ -1,6 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { Modal } from "@carbon/react";
-import { Notice } from "@/shared/ui/kit";
+import { ConfirmDialog, Notice } from "@/shared/ui/kit";
 
 import { shortVersion } from "@/core/entities/systemVersion.entity";
 
@@ -27,35 +26,35 @@ const UpgradeConfirmModal = ({
   const { t: tc } = useTranslation("common");
 
   return (
-    <Modal
+    <ConfirmDialog
       open
-      size="sm"
-      modalHeading={t("system.version.confirm.title", "確認更新到 {{version}}", {
+      title={t("system.version.confirm.title", "確認更新到 {{version}}", {
         version: shortVersion(target),
       })}
-      primaryButtonText={t("system.version.confirm.start", "開始更新")}
-      secondaryButtonText={tc("button.cancel", "取消")}
-      primaryButtonDisabled={submitting}
-      onRequestSubmit={onConfirm}
+      confirmLabel={t("system.version.confirm.start", "開始更新")}
+      cancelLabel={tc("button.cancel", "取消")}
+      loading={submitting}
+      onConfirm={onConfirm}
       // The request is already on its way, so closing now would hide how it ends.
-      onRequestClose={() => {
+      onCancel={() => {
         if (!submitting) onCancel();
       }}
-    >
-      <p>
-        {t(
-          "system.version.confirm.body",
-          "更新前會先備份資料庫。切換服務時網站會中斷約 30 秒到 1 分鐘，正在作答的學生可能會短暫看到錯誤頁。更新失敗時請查看紀錄及服務狀態，必要時由維護者復原。",
-        )}
-      </p>
-      {error ? (
-        <Notice
-          tone="danger"
-          title={t("system.version.startFailed", "無法開始更新")}
-          description={error}
-        />
-      ) : null}
-    </Modal>
+      body={<>
+        <p>
+          {t(
+            "system.version.confirm.body",
+            "更新前會先備份資料庫。切換服務時網站會中斷約 30 秒到 1 分鐘，正在作答的學生可能會短暫看到錯誤頁。更新失敗時請查看紀錄及服務狀態，必要時由維護者復原。",
+          )}
+        </p>
+        {error ? (
+          <Notice
+            tone="danger"
+            title={t("system.version.startFailed", "無法開始更新")}
+            description={error}
+          />
+        ) : null}
+      </>}
+    />
   );
 };
 

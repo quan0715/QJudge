@@ -51,7 +51,7 @@ export function PhotoContent({
           />
         ) : null}
       </div>
-      <div className={styles.frameWrapper} data-carbon-theme="g100">
+      <div className={styles.frameWrapper} data-theme="dark">
         {reviewUrl ? (
           <figure className={styles.preview}>
             <img src={reviewUrl} alt="" />

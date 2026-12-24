@@ -1,16 +1,5 @@
 import { isClassroomTeacherRole } from "@/core/entities/classroom.entity";
-import {
-  Add,
-  ArrowUpRight,
-  Bullhorn,
-  Catalog,
-  ChartColumn,
-  Close,
-  Settings,
-  TaskEdit,
-  UserMultiple,
-  type CarbonIconType,
-} from "@carbon/icons-react";
+import { Bullhorn, Catalog, ChartColumn, TaskEdit, UserMultiple } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router-dom";
 import type { ClassroomDetail } from "@/core/entities/classroom.entity";
@@ -21,7 +10,16 @@ import {
   TeacherWorkspaceActions,
 } from "@/features/app/components/workspace/TeacherWorkspaceChrome";
 import { EntityMark } from "@/shared/ui/avatar";
-import { FlushToolbar, ToolbarSpacer, useAppShellDrawer } from "@/shared/ui/kit";
+import {
+  Add,
+  ArrowUpRight,
+  Close,
+  Settings,
+  type UiIcon,
+  FlushToolbar,
+  ToolbarSpacer,
+  useAppShellDrawer,
+} from "@/shared/ui/kit";
 import type { ClassroomAdminPanelId } from "../domain/classroomPanels";
 import styles from "../screens/TeacherClassroomScreen.module.scss";
 import mobileStyles from "./ClassroomMobileNav.module.scss";
@@ -29,7 +27,7 @@ import mobileStyles from "./ClassroomMobileNav.module.scss";
 const navTabs: Array<{
   id: Exclude<ClassroomAdminPanelId, "settings">;
   fallback: string;
-  icon: CarbonIconType;
+  icon: UiIcon;
 }> = [
   { id: "exams", fallback: "考試", icon: TaskEdit },
   { id: "announcements", fallback: "公告", icon: Bullhorn },

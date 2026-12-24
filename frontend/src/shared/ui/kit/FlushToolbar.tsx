@@ -1,5 +1,5 @@
 import type { MouseEventHandler, ReactNode, Ref } from "react";
-import { Search } from "@carbon/icons-react";
+import { Search } from "@popcornt/ui";
 import { Link } from "react-router-dom";
 import styles from "./FlushToolbar.module.scss";
 

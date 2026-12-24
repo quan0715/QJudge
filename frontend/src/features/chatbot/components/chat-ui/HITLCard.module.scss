@@ -20,7 +20,7 @@
   flex-direction: column;
   min-height: 0;
   overflow: hidden;
-  border: 1px solid var(--cds-border-subtle);
+  border: 1px solid var(--chat-panel-border, var(--cds-border-subtle));
   border-radius: 0.5rem;
   background: var(--cds-layer-01);
 }
@@ -31,7 +31,7 @@
   align-items: flex-start;
   gap: layout.$spacing-03;
   padding: layout.$spacing-05;
-  border-bottom: 1px solid var(--cds-border-subtle);
+  border-bottom: 1px solid var(--chat-panel-border, var(--cds-border-subtle));
   background: var(--cds-layer-accent-01);
 }
 
@@ -74,7 +74,7 @@
   padding: layout.$spacing-05;
 
   & + & {
-    border-top: 1px solid var(--cds-border-subtle);
+    border-top: 1px solid var(--chat-panel-border, var(--cds-border-subtle));
   }
 }
 
@@ -99,7 +99,7 @@
   display: grid;
   gap: 0;
   margin: layout.$spacing-04 0 0;
-  border: 1px solid var(--cds-border-subtle);
+  border: 1px solid var(--chat-panel-border, var(--cds-border-subtle));
   border-radius: 0.25rem;
 }
 
@@ -111,7 +111,7 @@
   padding: layout.$spacing-03 layout.$spacing-04;
 
   & + & {
-    border-top: 1px solid var(--cds-border-subtle);
+    border-top: 1px solid var(--chat-panel-border, var(--cds-border-subtle));
   }
 
   dt {
@@ -144,7 +144,7 @@
   margin: 0;
   padding: layout.$spacing-04;
   overflow: auto;
-  border: 1px solid var(--cds-border-subtle);
+  border: 1px solid var(--chat-panel-border, var(--cds-border-subtle));
   border-radius: 4px;
   background: var(--cds-layer-02);
   color: var(--cds-text-secondary);
@@ -162,7 +162,7 @@
   justify-content: flex-end;
   gap: layout.$spacing-03;
   padding: layout.$spacing-05;
-  border-top: 1px solid var(--cds-border-subtle);
+  border-top: 1px solid var(--chat-panel-border, var(--cds-border-subtle));
 }
 
 .footerBtn {

@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { ChevronDown, ChevronUp, Close, Identification, Locked, Login, Logout, Screen, Task, Time, Video, WarningAlt, Wifi, WifiOff, type CarbonIconType } from "@carbon/icons-react";
 import { Avatar } from "@/shared/ui/avatar";
 import type { ContestDetail, ExamStatusType, ParticipantDashboard } from "@/core/entities/contest.entity";
+import { useParticipantActions } from "../../../hooks/useParticipantActions";
 import { ConfirmAttendance } from "../../../components/participants/ConfirmAttendance";
 import { PanelBar, StatusIndicator, ToolbarSegment, ToolbarSpacer } from "@/shared/ui/kit";
 import { EXAM_STATUS } from "@/features/contest/constants/statusTones";
@@ -54,6 +55,7 @@ export default function StudentDrawer({ classroomId, contest, studentId, order, 
   const onActionChanged = useCallback(async () => {
     await Promise.all([refreshParticipants?.(), refresh?.()]);
   }, [refresh, refreshParticipants]);
+  const report = useParticipantActions({ contestId: contest.id, userId: studentId, onChanged: onActionChanged });
   const neighbours = studentNeighbours(order, studentId);
   const name = data ? data.participant.displayName || data.participant.username : roster ? roster.displayName || roster.username : studentId;
 
@@ -90,6 +92,9 @@ export default function StudentDrawer({ classroomId, contest, studentId, order, 
       </ToolbarSegment>
       {contest.attendanceCheckEnabled && roster && <ConfirmAttendance patrol={contest.attendancePatrol} key={studentId} contestId={contest.id} student={roster} />}
       <ToolbarSpacer />
+      {data && <ToolbarSegment disabled={report.busy} onClick={() => void report.downloadReport(name)}>
+        {t("participants.actions.download")}
+      </ToolbarSegment>}
       <ToolbarSegment square aria-label={t("examWorkspace.students.previous")}
         disabled={!neighbours.previous} onClick={() => neighbours.previous && onSelect(neighbours.previous)}>
         <ChevronUp size={16} aria-hidden="true" />
@@ -103,7 +108,7 @@ export default function StudentDrawer({ classroomId, contest, studentId, order, 
       <section className={styles.rail} aria-label={t("examWorkspace.students.summary")}>
         {data ? (
           <>
-            <CaseSummary contestId={contest.id} dashboard={data} running={running} current={current} onJump={jump} onEventOpen={setEventOpen} />
+            <CaseSummary contest={contest} dashboard={data} running={running} current={current} onJump={jump} onEventOpen={setEventOpen} />
             <ProctorActions classroomId={classroomId} contest={contest} studentId={studentId} dashboard={data}
               running={running} onChanged={onActionChanged} onModalChange={setActionOpen} />
           </>
@@ -167,8 +172,8 @@ function LiveStatus({ dashboard, items }: { dashboard: ParticipantDashboard; ite
   </section>;
 }
 
-function CaseSummary({ contestId, dashboard, running, current, onJump, onEventOpen }: {
-  contestId: string; dashboard: ParticipantDashboard; running: boolean; current: string | null;
+function CaseSummary({ contest, dashboard, running, current, onJump, onEventOpen }: {
+  contest: ContestDetail; dashboard: ParticipantDashboard; running: boolean; current: string | null;
   onJump: (id: string) => void; onEventOpen: (open: boolean) => void;
 }) {
   const { t } = useTranslation("contest");
@@ -213,7 +218,7 @@ function CaseSummary({ contestId, dashboard, running, current, onJump, onEventOp
     </div>
     <div className={styles.section}>
       <h3 className={styles.sectionTitle}>{t("examWorkspace.students.timeline")}</h3>
-      <EventTimeline contestId={contestId} events={dashboard.eventFeed} onModalChange={onEventOpen} />
+      <EventTimeline contestId={contest.id} problems={contest.problems} events={dashboard.eventFeed} onModalChange={onEventOpen} />
     </div>
   </>;
 }

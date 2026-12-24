@@ -1,7 +1,6 @@
-import { Dropdown } from "@carbon/react";
-import { Light, Asleep, Laptop } from "@carbon/icons-react";
+import { Dropdown } from "@/shared/ui/kit";
+import { Sun, Moon, Laptop } from "@popcornt/ui";
 import { useTranslation } from "react-i18next";
-import styles from "./SwitchDropdown.module.scss";
 
 export type ThemeValue = "light" | "dark" | "system";
 
@@ -37,43 +36,25 @@ export const ThemeSwitch: React.FC<ThemeSwitchProps> = ({
   const { t } = useTranslation();
 
   const themeItems: ThemeItem[] = [
-    { id: "light", label: t("theme.light"), icon: <Light size={16} /> },
-    { id: "dark", label: t("theme.dark"), icon: <Asleep size={16} /> },
+    { id: "light", label: t("theme.light"), icon: <Sun size={16} /> },
+    { id: "dark", label: t("theme.dark"), icon: <Moon size={16} /> },
     { id: "system", label: t("theme.system"), icon: <Laptop size={16} /> },
   ];
 
-  const selectedItem = themeItems.find((item) => item.id === value) || themeItems[0];
-
-  const handleChange = (data: { selectedItem: ThemeItem | null }) => {
-    if (data.selectedItem) {
-      onChange(data.selectedItem.id);
-    }
-  };
-
   return (
-    <Dropdown
-      id="theme-dropdown"
-      data-testid={testId}
-      titleText={showLabel ? (label || t("theme.title")) : ""}
-      label={t("theme.select")}
-      size={size}
-      items={themeItems}
-      selectedItem={selectedItem}
-      onChange={handleChange}
-      itemToString={(item: ThemeItem | null) => item?.label || ""}
-      renderSelectedItem={(item: ThemeItem) => (
-        <span className={styles.dropdownItem}>
-          {item.icon}
-          <span>{item.label}</span>
-        </span>
-      )}
-      itemToElement={(item: ThemeItem) => (
-        <span className={styles.dropdownItem}>
-          {item.icon}
-          <span>{item.label}</span>
-        </span>
-      )}
-    />
+    <div data-testid={testId} data-size={size}>
+      <Dropdown
+        label={label || t("theme.title")}
+        hideLabel={!showLabel}
+        placeholder={t("theme.select")}
+        value={themeItems.find((item) => item.id === value)?.id ?? themeItems[0]?.id ?? ""}
+        options={themeItems.map((item) => ({ value: item.id, label: item.label, leading: item.icon }))}
+        onChange={(id) => {
+          const selected = themeItems.find((item) => item.id === id);
+          if (selected) onChange(selected.id);
+        }}
+      />
+    </div>
   );
 };
 

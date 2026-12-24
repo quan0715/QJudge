@@ -16,7 +16,7 @@ const meta = {
   args: { title: "批改列表", units, activeId: "u3", disabled: false, onSelect: () => {} },
   decorators: [(Story, { parameters }) => (
     <Theme theme={parameters.carbonTheme ?? "g100"}>
-      <div data-carbon-theme={parameters.carbonTheme ?? "g100"} style={{ width: 240, height: 640, display: "flex", background: "var(--qj-canvas)" }}><Story /></div>
+      <div data-theme={parameters.carbonTheme === "white" ? "light" : "dark"} style={{ width: 240, height: 640, display: "flex", background: "var(--qj-canvas)" }}><Story /></div>
     </Theme>
   )],
 } satisfies Meta<typeof GradingQuestionRail>;

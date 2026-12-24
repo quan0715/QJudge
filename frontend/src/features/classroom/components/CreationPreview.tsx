@@ -1,8 +1,7 @@
-import { Add, Calendar, Timer, UserAvatar } from "@carbon/icons-react";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { ContestType } from "@/core/entities/contest.entity";
-import { Button, InlineText, PageHeader } from "@/shared/ui/kit";
+import { Add, CalendarIcon, Time, User, Button, InlineText, PageHeader } from "@/shared/ui/kit";
 import { ExamFormatIcon } from "./ExamFormatIcon";
 import styles from "./CreationPreview.module.scss";
 
@@ -133,7 +132,7 @@ export function ExamTimingPreview({ start, cutoff, minutes }: TimingProps) {
         {minutes && shownWindow === windowMinutes && <span className={styles.cutoff} style={{ left: 100 * windowMinutes / total + "%" }} />}
         {[0, 1, 2].map((row) => (
           <div key={row} className={styles.student}>
-            <UserAvatar size={18} />
+            <User size={18} />
             <div className={styles.track}>
               <span className={styles.interval} style={{
                 width: 100 * length / total + "%",
@@ -191,8 +190,8 @@ export function CreationCard({
       />
       {type && (
         <div className={styles.meta}>
-          <span><Calendar />{schedule}</span>
-          {duration && <span><Timer />{duration}</span>}
+          <span><CalendarIcon />{schedule}</span>
+          {duration && <span><Time />{duration}</span>}
         </div>
       )}
       {children}

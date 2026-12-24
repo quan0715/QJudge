@@ -1,5 +1,5 @@
 import { useId, useState, type ReactNode } from "react";
-import { ChevronDown } from "@carbon/icons-react";
+import { ChevronDown } from "@popcornt/ui";
 import styles from "./Disclosure.module.scss";
 
 type DisclosureProps = {

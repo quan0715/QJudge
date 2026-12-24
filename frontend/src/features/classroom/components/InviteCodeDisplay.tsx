@@ -1,8 +1,7 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { Renew } from "@carbon/icons-react";
 import { useToast } from "@/shared/contexts/ToastContext";
-import { Button, CopyButton, StatusIndicator } from "@/shared/ui/kit";
+import { Renew, Button, CopyButton, StatusIndicator } from "@/shared/ui/kit";
 import styles from "./InviteCodeDisplay.module.scss";
 
 interface InviteCodeDisplayProps {

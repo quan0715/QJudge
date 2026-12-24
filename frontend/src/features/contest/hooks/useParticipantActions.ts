@@ -21,6 +21,7 @@ interface ParticipantActionsArgs {
 }
 
 interface ActionCopy {
+  name?: string;
   success: [key: string, fallback: string];
   failure: [key: string, fallback: string];
   confirm?: { title: [key: string, fallback: string]; confirmLabel: [key: string, fallback: string] };
@@ -49,7 +50,7 @@ export const useParticipantActions = ({ contestId, userId, onChanged }: Particip
       try {
         await action(userId);
         if (copy.refresh !== false) await onChanged();
-        showToast({ kind: "success", title: t("common.success", "成功"), subtitle: t(...copy.success) });
+        showToast({ kind: "success", title: t("common.success", "成功"), subtitle: t(...copy.success, { name: copy.name }) });
         return true;
       } catch (error) {
         showToast({
@@ -154,9 +155,10 @@ export const useParticipantActions = ({ contestId, userId, onChanged }: Particip
   );
 
   const downloadReport = useCallback(
-    () =>
+    (name: string) =>
       run(
         {
+          name,
           success: ["participants.reportDownloaded", "報告已下載"],
           failure: ["participants.downloadFailed", "下載報告失敗"],
           refresh: false,

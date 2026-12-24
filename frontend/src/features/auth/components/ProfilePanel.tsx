@@ -292,7 +292,7 @@ export const ProfilePanel = () => {
         ) : deviceGroups.length === 0 ? (
           <p className="profile-panel__empty">{t("settings.loginRecords.empty", "沒有登入紀錄")}</p>
         ) : (
-          <>
+          <div className="profile-panel__devices">
             {/* Table header */}
             <div className="profile-panel__device-table-head">
               <span className="profile-panel__device-col profile-panel__device-col--name">
@@ -336,7 +336,7 @@ export const ProfilePanel = () => {
                 );
               })}
             </div>
-          </>
+          </div>
         )}
       </FormSection>
 

@@ -135,9 +135,9 @@ describe("rateTone", () => {
 });
 
 describe("sortStudents", () => {
-  it("orders totals low to high with missing totals last", () => {
+  it("orders totals high to low with missing totals last", () => {
     const s = (id: string, total: number | null) => ({ id, name: id, rank: null, total });
-    expect(sortStudents([s("a", 80), s("b", null), s("c", 10)]).map((student) => student.id)).toEqual(["c", "a", "b"]);
+    expect(sortStudents([s("a", 80), s("b", null), s("c", 10)]).map((student) => student.id)).toEqual(["a", "c", "b"]);
   });
 });
 

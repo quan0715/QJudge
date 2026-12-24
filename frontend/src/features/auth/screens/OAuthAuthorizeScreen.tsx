@@ -1,8 +1,7 @@
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Button } from "@popcornt/ui";
+import { Checkmark, Close, Button } from "@popcornt/ui";
 import { Notice } from "@/shared/ui/kit";
-import { Checkmark, Close } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "@/features/auth/contexts/AuthContext";
 import { useAuthLayoutMetadata } from "@/features/auth/contexts/AuthLayoutContext";

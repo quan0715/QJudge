@@ -196,14 +196,14 @@ export function rateTone(rate: number | null): RateTone | undefined {
   return "high";
 }
 
-/** Lowest totals first, so the students who need a look lead; students without a total go last. */
+/** Highest totals first; students without a total go last. */
 export function sortStudents<T extends Pick<ResultsStudent, "total">>(students: T[]): T[] {
   return students
     .map((student, index) => ({ student, index }))
     .sort((a, b) => {
       const x = a.student.total, y = b.student.total;
       if (x === null || y === null) return x === y ? a.index - b.index : x === null ? 1 : -1;
-      return x - y || a.index - b.index;
+      return y - x || a.index - b.index;
     })
     .map(({ student }) => student);
 }

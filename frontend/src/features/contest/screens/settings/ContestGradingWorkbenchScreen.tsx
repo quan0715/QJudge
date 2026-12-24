@@ -1,7 +1,8 @@
+import { ConfirmDialog } from "@/shared/ui/kit";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
-import { Button, Modal, OverflowMenu, OverflowMenuItem, Search } from "@carbon/react";
+import { Button, OverflowMenu, OverflowMenuItem, Search } from "@carbon/react";
 import { ErrorFilled, Filter, Information, MachineLearningModel, WarningAlt } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import { useCopilotModels } from "@copilot";
@@ -886,23 +887,21 @@ export default function ContestGradingWorkbenchScreen({
           onClose={() => setFilesState({ open: false })}
         />
       )}
-      <Modal
+      <ConfirmDialog
         open={revertOpen}
         danger
-        size="sm"
-        modalHeading={t("grading.batch.revertTitle", { label: t("workbench.questionNumber", "{{number}}.", { number: unit.label }) })}
-        primaryButtonText={t("grading.batch.revertConfirm")}
-        secondaryButtonText={t("grading.batch.cancel")}
-        onRequestClose={() => setRevertOpen(false)}
-        onRequestSubmit={async () => {
+        title={t("grading.batch.revertTitle", { label: t("workbench.questionNumber", "{{number}}.", { number: unit.label }) })}
+        confirmLabel={t("grading.batch.revertConfirm")}
+        cancelLabel={t("grading.batch.cancel")}
+        onCancel={() => setRevertOpen(false)}
+        onConfirm={async () => {
           setRevertOpen(false);
           await run(async () => {
             for (const state of unitStates.filter((item) => item.runId)) await batch.revertQuestion(state.questionId);
           });
         }}
-      >
-        <p>{t("grading.batch.revertBody")}</p>
-      </Modal>
+        body={<p>{t("grading.batch.revertBody")}</p>}
+      />
     </div>
   );
 }
