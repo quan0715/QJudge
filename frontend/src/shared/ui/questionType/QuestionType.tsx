@@ -1,14 +1,7 @@
 import { useCallback, type ComponentType } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  Boolean as BooleanIcon,
-  Checkbox as CheckboxIcon,
-  Code,
-  Document,
-  GroupObjects,
-  Pen,
-  RadioButton as RadioButtonIcon,
-} from "@carbon/icons-react";
+import { Edit as Pen } from "@popcornt/ui";
+import { BooleanIcon, CheckboxIcon, CodeBracketsIcon as Code, Document, GroupObjects, RadioButtonIcon } from "../kit/FormatIcons";
 import type { ExamQuestionType } from "@/core/entities/contest.entity";
 import styles from "./QuestionType.module.scss";
 

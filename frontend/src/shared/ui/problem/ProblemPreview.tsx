@@ -2,9 +2,9 @@ import { writeClipboardText } from "@/shared/utils/clipboard";
 import MarkdownRenderer from "@/shared/ui/markdown/MarkdownRenderer";
 import type { CodingProblemDetail } from "@/core/entities/problem.entity";
 import { useTranslation } from "react-i18next";
-import { Tile, IconButton } from "@carbon/react";
+import { IconButton } from "@popcornt/ui";
 import { Tag } from "@/shared/ui/kit";
-import { Copy, Checkmark } from "@carbon/icons-react";
+import { Copy, Checkmark } from "@popcornt/ui";
 import { useState } from "react";
 import "@/styles/markdown.scss";
 import styles from "./ProblemPreview.module.scss";
@@ -182,7 +182,7 @@ const SampleCaseCard = ({ index, input, output, t }: SampleCaseCardProps) => {
   };
 
   return (
-    <Tile className={styles.sampleCase}>
+    <div className={styles.sampleCase}>
       <div className={styles.sampleCaseHeader}>
         <span className={styles.sampleCaseTitle}>
           {t("problem:sample.example").replace("{{index}}", String(index))}
@@ -224,7 +224,7 @@ const SampleCaseCard = ({ index, input, output, t }: SampleCaseCardProps) => {
           </pre>
         </div>
       </div>
-    </Tile>
+    </div>
   );
 };
 

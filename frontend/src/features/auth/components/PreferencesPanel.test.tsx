@@ -64,9 +64,9 @@ describe("PreferencesPanel", () => {
 
     expect(screen.getByRole("radio", { name: "theme.system" })).toBeChecked();
     fireEvent.click(screen.getByRole("radio", { name: "theme.dark" }));
-    await waitFor(() => expect(document.documentElement).toHaveAttribute("data-carbon-theme", "g100"));
+    await waitFor(() => expect(document.documentElement).toHaveAttribute("data-theme", "dark"));
 
     fireEvent.click(screen.getByRole("radio", { name: "theme.light" }));
-    await waitFor(() => expect(document.documentElement).toHaveAttribute("data-carbon-theme", "white"));
+    await waitFor(() => expect(document.documentElement).toHaveAttribute("data-theme", "light"));
   });
 });

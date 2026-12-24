@@ -22,8 +22,8 @@
     var(--cds-background);
 }
 
-:global([data-carbon-theme="g100"]) .sidebar,
-:global([data-carbon-theme="g100"]) .full .main {
+:global([data-theme="dark"]) .sidebar,
+:global([data-theme="dark"]) .full .main {
   background:
     radial-gradient(
       ellipse at 15% 50%,
@@ -142,11 +142,7 @@
 
   --chat-composer-safe-area: 0px;
 
-  // Every rule in the panel is one 1px structural line in the shell's border colour; Carbon
-  // parts (thinking, approval and question cards) read these tokens for their rules.
-  --cds-border-subtle: var(--qj-border);
-  --cds-border-subtle-00: var(--qj-border);
-  --cds-border-subtle-01: var(--qj-border);
+  --chat-panel-border: var(--qj-border);
 
   // No coloured side bars: a quote in any reply, thought or step result is set off by indent alone.
   :global(.markdown-body blockquote) {

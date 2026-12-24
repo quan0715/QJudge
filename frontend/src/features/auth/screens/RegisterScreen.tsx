@@ -1,10 +1,10 @@
 import { AuthOptionsError } from "@/features/auth/components/AuthOptionsError";
 import { EnvelopeError } from "@/infrastructure/api/envelope";
 import { useState } from "react";
-import { EmailInput, Button } from "@popcornt/ui";
+import { ArrowRight, EmailInput, Button } from "@popcornt/ui";
 import { PasswordField } from "../components/PasswordField";
 
-import { ArrowRight, Education } from "@carbon/icons-react";
+import { Education } from "@carbon/icons-react";
 import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import type { AuthProviderOption } from "@/core/entities/auth.entity";

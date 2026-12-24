@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
-import { Checkmark, ChevronDown } from "@carbon/icons-react";
+import { Checkmark, ChevronDown } from "@popcornt/ui";
 import { ToolbarSegment } from "./FlushToolbar";
 import { Tooltip } from "./Tooltip";
 import styles from "./Switcher.module.scss";

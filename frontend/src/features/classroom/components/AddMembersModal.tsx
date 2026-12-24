@@ -1,9 +1,9 @@
-import { ArrowRight } from "@carbon/icons-react";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { addMembers } from "@/infrastructure/api/repositories/classroom.repository";
 import { useToast } from "@/shared/contexts/ToastContext";
 import {
+  ArrowRight,
   Button,
   Dialog,
   DialogAction,

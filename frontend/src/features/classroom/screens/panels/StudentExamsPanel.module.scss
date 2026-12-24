@@ -1,24 +1,7 @@
-.split {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 268px;
-  gap: 32px;
-
-  &[data-single="true"] {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  @media (max-width: 900px) {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 24px;
-  }
-}
-
-.main {
-  min-width: 0;
-}
+@use "../../../../styles/arrange";
 
 .description {
-  margin: 0 0 24px;
+  margin: 0 0 var(--qj-space-5);
   color: var(--qj-text-secondary);
   font-size: 13px;
   line-height: 20px;
@@ -26,12 +9,12 @@
 
 .rail {
   min-width: 0;
-  padding-inline-start: 28px;
+  padding-inline-start: var(--qj-space-5);
   border-inline-start: 1px solid var(--qj-border);
 
-  @media (max-width: 900px) {
+  @container pt-grid (width < #{arrange.$md}) {
     padding-inline-start: 0;
-    padding-top: 24px;
+    padding-top: var(--qj-space-5);
     border-inline-start: 0;
     border-top: 1px solid var(--qj-border);
   }

@@ -1,6 +1,6 @@
 import type React from "react";
 import { useTranslation } from "react-i18next";
-import { Close } from "@carbon/icons-react";
+import { Close } from "@popcornt/ui";
 import { CaseValue, HiddenCaseNotice } from "../testcase/CaseValue";
 import { Button } from "@/shared/ui/kit";
 import { SubmissionStatus } from "./SubmissionStatus";

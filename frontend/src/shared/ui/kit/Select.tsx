@@ -1,5 +1,5 @@
 import type { ComponentPropsWithRef } from "react";
-import { ChevronDown } from "@carbon/icons-react";
+import { ChevronDown } from "@popcornt/ui";
 import { FieldFrame } from "./FieldFrame";
 import { useField, type FieldProps } from "./useField";
 import styles from "./Field.module.scss";

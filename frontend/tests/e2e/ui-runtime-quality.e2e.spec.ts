@@ -148,8 +148,8 @@ for (const profile of profiles) {
         await expectRouteContent(page, route);
 
         await expect(page.locator("html")).toHaveAttribute(
-          "data-carbon-theme",
-          profile.theme === "dark" ? "g100" : "white",
+          "data-theme",
+          profile.theme,
         );
         await expectHealthyLayout(page);
         await expectKeyboardFocus(page);
@@ -173,8 +173,8 @@ for (const profile of profiles) {
         await expectRouteContent(page, route);
 
         await expect(page.locator("html")).toHaveAttribute(
-          "data-carbon-theme",
-          profile.theme === "dark" ? "g100" : "white",
+          "data-theme",
+          profile.theme,
         );
         await expect(
           page.getByText("伺服器錯誤 (503)"),

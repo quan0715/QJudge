@@ -537,9 +537,7 @@ $syntax-groups: (
     @each $token in $tokens {
       $target: ".markdown-body pre code .hljs-#{$token}";
       @if $light {
-        @each $theme in white, g10 {
-          $selectors: list.append($selectors, '[data-carbon-theme="#{$theme}"] #{$target}', comma);
-        }
+        $selectors: list.append($selectors, '[data-theme="light"] #{$target}', comma);
       } @else {
         $selectors: list.append($selectors, $target, comma);
       }

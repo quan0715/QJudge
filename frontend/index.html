@@ -74,26 +74,20 @@
     <!-- Apply theme before first paint to avoid white safe-area / overscroll on iOS Safari -->
     <script>
       (function () {
+        var p;
         try {
-          var key = "themePreference";
-          var p = localStorage.getItem(key);
-          var theme = "white";
-          if (p === "dark") theme = "g100";
-          else if (p === "light") theme = "white";
-          else if (p === "system" || !p) {
-            theme =
-              window.matchMedia &&
-              window.matchMedia("(prefers-color-scheme: dark)").matches
-                ? "g100"
-                : "white";
+          p = localStorage.getItem("themePreference");
+          if (!["dark", "light", "system"].includes(p)) {
+            var legacy = localStorage.getItem("theme");
+            p = legacy ? (["g100", "g90"].includes(legacy) ? "dark" : "light") : "system";
           }
-          document.documentElement.setAttribute("data-carbon-theme", theme);
-          var dark = theme === "g100" || theme === "g90";
-          var bg = dark ? "#161616" : "#ffffff";
-          document.documentElement.style.backgroundColor = bg;
-          var meta = document.querySelector('meta[name="theme-color"]');
-          if (meta) meta.setAttribute("content", bg);
-        } catch (e) {}
+        } catch { p = "system"; }
+        var dark = p === "dark" || (p === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+        document.documentElement.dataset.theme = dark ? "dark" : "light";
+        var bg = dark ? "#161616" : "#ffffff";
+        document.documentElement.style.backgroundColor = bg;
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute("content", bg);
       })();
     </script>
   </head>

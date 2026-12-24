@@ -76,7 +76,7 @@ const renderPanel = (
   return props;
 };
 
-const rowOf = (name: string) => screen.getByText(name).closest("[data-exam-row]") as HTMLElement;
+const rowOf = (name: string) => screen.getByText(name).closest("[data-list-row]") as HTMLElement;
 
 describe("StudentExamsPanel", () => {
   it("shows running, upcoming and ended sections and hides empty ones", () => {
@@ -100,7 +100,7 @@ describe("StudentExamsPanel", () => {
     expect(within(card).queryAllByRole("button")).toHaveLength(0);
     const label = within(card).getByText("進入考試").closest("[data-text-link]");
     expect(label?.querySelector("svg")).not.toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "期中考 程式題" }));
+    fireEvent.click(screen.getByRole("button", { name: /期中考 程式題/ }));
     expect(props.onEnterExam).toHaveBeenCalledWith("r1");
   });
 
@@ -175,7 +175,7 @@ describe("StudentExamsPanel", () => {
 
   it("clicking an ended row opens that exam too", () => {
     const props = renderPanel(classroomWith());
-    fireEvent.click(screen.getByRole("button", { name: "作業 5" }));
+    fireEvent.click(screen.getByRole("button", { name: /作業 5/ }));
     expect(props.onEnterExam).toHaveBeenCalledWith(ended.contestId);
   });
 

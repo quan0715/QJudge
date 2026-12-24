@@ -2,7 +2,6 @@ import { useState, useEffect, useRef } from "react";
 import {
   HeaderGlobalAction,
   HeaderPanel,
-  Modal,
 } from "@carbon/react";
 import {
   Login,
@@ -18,6 +17,7 @@ import { useSettingsDialog } from "@/features/auth/contexts/SettingsDialogContex
 import { useTranslation } from "react-i18next";
 import { useUserPreferences } from "@/features/auth/hooks/useUserPreferences";
 import { useContestRuntimeMode } from "@/features/contest/hooks";
+import { ConfirmDialog } from "@/shared/ui/kit";
 import { Avatar } from "@/shared/ui/avatar";
 import "./UserMenu.scss";
 
@@ -237,22 +237,18 @@ export const UserMenu: React.FC<UserMenuProps> = ({
       </HeaderPanel>
 
       {/* Logout Confirmation Modal */}
-      <Modal
+      <ConfirmDialog
         open={isLogoutModalOpen}
-        data-testid="user-menu-logout-modal"
+        testId="user-menu-logout-modal"
+        confirmTestId="user-menu-logout-confirm"
         danger
-        modalHeading={t("auth.logout.confirmTitle")}
-        primaryButtonText={
-          <span data-testid="user-menu-logout-confirm">
-            {t("auth.logout.confirmButton")}
-          </span>
-        }
-        secondaryButtonText={t("common:button.cancel")}
-        onRequestClose={() => setIsLogoutModalOpen(false)}
-        onRequestSubmit={handleLogout}
-      >
-        <p data-testid="user-menu-logout-message">{t("auth.logout.confirmMessage")}</p>
-      </Modal>
+        title={t("auth.logout.confirmTitle")}
+        confirmLabel={t("auth.logout.confirmButton")}
+        cancelLabel={t("common:button.cancel")}
+        onCancel={() => setIsLogoutModalOpen(false)}
+        onConfirm={handleLogout}
+        body={<p data-testid="user-menu-logout-message">{t("auth.logout.confirmMessage")}</p>}
+      />
 
     </>
   );

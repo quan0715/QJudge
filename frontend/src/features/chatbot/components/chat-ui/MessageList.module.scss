@@ -136,7 +136,7 @@
   }
 
   &::-webkit-scrollbar-thumb {
-    background: var(--cds-border-subtle-01);
+    background: var(--chat-panel-border, var(--cds-border-subtle-01));
     border-radius: 3px;
   }
 }
@@ -156,7 +156,7 @@
 
   // Subtle background
   background-color: var(--cds-layer-03);
-  border: 1px solid var(--cds-border-subtle-01);
+  border: 1px solid var(--chat-panel-border, var(--cds-border-subtle-01));
   opacity: 0.8;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 

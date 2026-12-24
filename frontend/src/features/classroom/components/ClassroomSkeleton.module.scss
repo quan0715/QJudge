@@ -65,8 +65,17 @@
 .listRow {
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 12px 16px;
+  gap: var(--pt-grid-compact);
+  padding-block: var(--pt-space-3);
+  padding-inline-end: var(--pt-grid-compact);
+  min-block-size: var(--pt-list-row-height);
+  box-sizing: border-box;
+
+  @media (max-width: 480px) {
+    gap: 10px;
+    padding-inline-end: var(--pt-space-3);
+    .rowDate { flex-basis: 42px; }
+  }
 
   & + & {
     border-top: 1px solid var(--qj-border);

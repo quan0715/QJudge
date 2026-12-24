@@ -59,7 +59,7 @@ function Demo() {
   const view = p.get("demo") || "editor";
   const dark = p.get("theme")==="dark";
   const link = (name:string) => "?demo="+name+(dark?"&theme=dark":"");
-  return <Theme theme={dark?"g100":"white"} data-carbon-theme={dark?"g100":"white"} style={{minHeight:"100dvh",background:"var(--qj-surface)"}}>
+  return <Theme theme={dark?"g100":"white"} data-theme={dark?"dark":"light"} style={{minHeight:"100dvh",background:"var(--qj-surface)"}}>
     <ContestProvider initialContest={contest} initialScoreboardData={{ contestId: contest.id, contestName: contest.name, problems: [], rows: [] }} contestId="exam" enableRuntimePolling={false} enableLiveMonitoring={false}>
     {view==="prepare" ? <Preparation legacy={p.has("legacy")} /> : view==="projection" ? <ContentLanguageProvider><AttendanceProjectionScreen/></ContentLanguageProvider> :
       <div style={{height:"100dvh", display:"flex", flexDirection:"column", color:"var(--qj-text)", fontFamily:"var(--qj-font)"}}>

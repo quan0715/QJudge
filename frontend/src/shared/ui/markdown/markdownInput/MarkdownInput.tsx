@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type ClipboardEvent, type DragEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { Code, Heading, Image, Link, ListBulleted, ListNumbered, Quotes, TextBold, TextItalic, type CarbonIconType } from "@carbon/icons-react";
+import { List as ListBulleted, type UiIcon } from "@popcornt/ui";
+import { CodeBracketsIcon as Code, Image, Heading, Link, ListNumbered, Quotes, TextBold, TextItalic } from "@/shared/ui/kit/FormatIcons";
 import { Tabs, TextArea, type TabItem } from "@/shared/ui/kit";
 import MarkdownRenderer from "../MarkdownRenderer";
 import { useMarkdownImageUpload } from "../MarkdownImageUploadContext";
@@ -9,7 +10,7 @@ import styles from "./MarkdownInput.module.scss";
 
 type Mode = "edit" | "preview";
 
-const FORMATS: { format: MarkdownFormat; icon: CarbonIconType; label: string }[] = [
+const FORMATS: { format: MarkdownFormat; icon: UiIcon; label: string }[] = [
   { format: "heading", icon: Heading, label: "標題" },
   { format: "bold", icon: TextBold, label: "粗體" },
   { format: "italic", icon: TextItalic, label: "斜體" },

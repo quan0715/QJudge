@@ -26,10 +26,10 @@ function canUseWebGL(): boolean {
   }
 }
 
-function readDocumentCarbonTheme(): "light" | "dark" {
+function readDocumentTheme(): "light" | "dark" {
   if (typeof document === "undefined") return "light";
-  const attr = document.documentElement.getAttribute("data-carbon-theme");
-  return attr === "g90" || attr === "g100" ? "dark" : "light";
+  const attr = document.documentElement.getAttribute("data-theme");
+  return attr === "dark" ? "dark" : "light";
 }
 
 export interface QSlumpMascotProps {
@@ -49,7 +49,7 @@ export interface QSlumpMascotProps {
 }
 
 /**
- * Lazy-loaded Q-Slump 3D companion with automatic Carbon theme tracking
+ * Lazy-loaded Q-Slump 3D companion with automatic theme tracking
  * and safe fallback when WebGL is unavailable (SSR / jsdom tests).
  */
 export function QSlumpMascot({
@@ -69,7 +69,7 @@ export function QSlumpMascot({
 }: QSlumpMascotProps) {
   const [webglReady] = useState(() => canUseWebGL());
   const [theme, setTheme] = useState<"light" | "dark">(() =>
-    readDocumentCarbonTheme(),
+    readDocumentTheme(),
   );
 
   useEffect(() => {
@@ -77,11 +77,11 @@ export function QSlumpMascot({
       return;
     }
     const obs = new MutationObserver(() => {
-      setTheme(readDocumentCarbonTheme());
+      setTheme(readDocumentTheme());
     });
     obs.observe(document.documentElement, {
       attributes: true,
-      attributeFilter: ["data-carbon-theme"],
+      attributeFilter: ["data-theme"],
     });
     return () => obs.disconnect();
   }, []);

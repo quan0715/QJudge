@@ -1,7 +1,8 @@
+import { Dialog, DialogBar, DialogTitle, DialogBody, DialogClose, DialogFooter, DialogAction, DialogCancel } from "@/shared/ui/kit";
 import React, { useCallback, useEffect, useState } from "react";
-import { TextInput, NumberInput, FilterableMultiSelect, Stack, Button, ComposedModal, ModalHeader, ModalBody, ModalFooter, OverflowMenu, OverflowMenuItem } from "@carbon/react";
-import { Tag, Notice, Select } from "@/shared/ui/kit";
-import { Add } from "@carbon/icons-react";
+import { NumberInput, FilterableMultiSelect, Stack, Button, OverflowMenu, OverflowMenuItem } from "@carbon/react";
+import { TextInput, Tag, Notice, Select } from "@/shared/ui/kit";
+import { Add } from "@popcornt/ui";
 import {
   getTags,
   createTag,
@@ -180,11 +181,10 @@ const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({ showTags = true, hi
               <TextInput
                 id="problem-title"
                 aria-describedby="problem-title-help"
-                labelText="題目標題"
+                label="題目標題"
                 hideLabel
                 placeholder="例如: Two Sum"
-                invalid={invalid}
-                invalidText={error}
+                error={invalid ? error : undefined}
                 {...field}
                 onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
                   field.onChange(e);
@@ -362,13 +362,12 @@ const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({ showTags = true, hi
               )}
 
               {/* Create Tag Modal */}
-              <ComposedModal
-                open={createModalOpen}
-                onClose={() => setCreateModalOpen(false)}
-                size="sm"
-              >
-                <ModalHeader title="新增標籤" />
-                <ModalBody>
+              <Dialog open={createModalOpen} onClose={() => { if (!modalLoading) setCreateModalOpen(false); }} size="sm">
+                <DialogBar>
+                  <DialogTitle>新增標籤</DialogTitle>
+                  <DialogClose label="關閉" disabled={modalLoading} />
+                </DialogBar>
+                <DialogBody>
                   <Stack gap={5}>
                     {modalError && (
                       <Notice
@@ -378,7 +377,7 @@ const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({ showTags = true, hi
                     )}
                     <TextInput
                       id="new-tag-name"
-                      labelText="標籤名稱 *"
+                      label="標籤名稱 *"
                       value={modalName}
                       onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
                         setModalName(e.target.value)
@@ -393,28 +392,20 @@ const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({ showTags = true, hi
                       options={TAG_HEX_COLORS}
                     />
                   </Stack>
-                </ModalBody>
-                <ModalFooter
-                  primaryButtonText="建立"
-                  secondaryButtonText="取消"
-                  onRequestClose={() => setCreateModalOpen(false)}
-                  onRequestSubmit={() =>
-                    handleCreateTag(onAutoSaveChange, field.value || [], field.onChange)
-                  }
-                  primaryButtonDisabled={modalLoading}
-                >
-                  <></>
-                </ModalFooter>
-              </ComposedModal>
+                </DialogBody>
+                <DialogFooter>
+                  <DialogCancel disabled={modalLoading} onClick={() => setCreateModalOpen(false)}>取消</DialogCancel>
+                  <DialogAction loading={modalLoading} onClick={() => handleCreateTag(onAutoSaveChange, field.value || [], field.onChange)}>建立</DialogAction>
+                </DialogFooter>
+              </Dialog>
 
               {/* Edit Tag Modal */}
-              <ComposedModal
-                open={editModalOpen}
-                onClose={() => setEditModalOpen(false)}
-                size="sm"
-              >
-                <ModalHeader title="編輯標籤" />
-                <ModalBody>
+              <Dialog open={editModalOpen} onClose={() => { if (!modalLoading) setEditModalOpen(false); }} size="sm">
+                <DialogBar>
+                  <DialogTitle>編輯標籤</DialogTitle>
+                  <DialogClose label="關閉" disabled={modalLoading} />
+                </DialogBar>
+                <DialogBody>
                   <Stack gap={5}>
                     {modalError && (
                       <Notice
@@ -424,7 +415,7 @@ const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({ showTags = true, hi
                     )}
                     <TextInput
                       id="edit-tag-name"
-                      labelText="標籤名稱 *"
+                      label="標籤名稱 *"
                       value={modalName}
                       onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
                         setModalName(e.target.value)
@@ -438,27 +429,20 @@ const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({ showTags = true, hi
                       options={TAG_HEX_COLORS}
                     />
                   </Stack>
-                </ModalBody>
-                <ModalFooter
-                  primaryButtonText="儲存"
-                  secondaryButtonText="取消"
-                  onRequestClose={() => setEditModalOpen(false)}
-                  onRequestSubmit={handleEditTag}
-                  primaryButtonDisabled={modalLoading}
-                >
-                  <></>
-                </ModalFooter>
-              </ComposedModal>
+                </DialogBody>
+                <DialogFooter>
+                  <DialogCancel disabled={modalLoading} onClick={() => setEditModalOpen(false)}>取消</DialogCancel>
+                  <DialogAction loading={modalLoading} onClick={handleEditTag}>儲存</DialogAction>
+                </DialogFooter>
+              </Dialog>
 
               {/* Delete Confirm Modal */}
-              <ComposedModal
-                open={deleteConfirmOpen}
-                onClose={() => setDeleteConfirmOpen(false)}
-                size="xs"
-                danger
-              >
-                <ModalHeader title="確認刪除標籤" />
-                <ModalBody>
+              <Dialog open={deleteConfirmOpen} onClose={() => { if (!modalLoading) setDeleteConfirmOpen(false); }} size="sm">
+                <DialogBar>
+                  <DialogTitle>確認刪除標籤</DialogTitle>
+                  <DialogClose label="關閉" disabled={modalLoading} />
+                </DialogBar>
+                <DialogBody>
                   {modalError && (
                     <Notice
                       tone="danger"
@@ -468,20 +452,12 @@ const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({ showTags = true, hi
                   <p>
                     確定要刪除標籤「{modalTag?.name}」嗎？此操作無法復原。
                   </p>
-                </ModalBody>
-                <ModalFooter
-                  danger
-                  primaryButtonText="刪除"
-                  secondaryButtonText="取消"
-                  onRequestClose={() => setDeleteConfirmOpen(false)}
-                  onRequestSubmit={() =>
-                    handleDeleteTag(onAutoSaveChange, field.value || [], field.onChange)
-                  }
-                  primaryButtonDisabled={modalLoading}
-                >
-                  <></>
-                </ModalFooter>
-              </ComposedModal>
+                </DialogBody>
+                <DialogFooter>
+                  <DialogCancel disabled={modalLoading} onClick={() => setDeleteConfirmOpen(false)}>取消</DialogCancel>
+                  <DialogAction kind="danger" loading={modalLoading} onClick={() => handleDeleteTag(onAutoSaveChange, field.value || [], field.onChange)}>刪除</DialogAction>
+                </DialogFooter>
+              </Dialog>
             </div>
           );
         }}

@@ -36,15 +36,15 @@ for (const theme of ["g100", "white"]) for (const width of [320,400,700,1440]) {
       expect(frame.y+frame.height-box.y-box.height).toBe(24);
     }
     expect((await toolbar.boundingBox())!.height).toBe(48);
-    const model=toolbar.getByRole("combobox");
+    const model=toolbar.getByRole("button", {name:/模型|model/i});
     await model.click();
-    const menu=page.getByRole("listbox");
+    const menu=page.getByRole("menu");
     await expect(menu).toBeVisible();
     const menuBox=(await menu.boundingBox())!;
     expect(menuBox.x).toBeGreaterThanOrEqual(frame.x);
     expect(menuBox.x+menuBox.width).toBeLessThanOrEqual(frame.x+frame.width+1);
     await capture("models");
-    await page.getByRole("option",{name:"DeepSeek V4.1 Flash"}).click();
+    await page.getByRole("menuitemradio",{name:"DeepSeek V4.1 Flash"}).click();
     const todo=page.getByRole("button",{name:/任務.*1\/3/});
     const files=page.getByRole("button",{name:/檔案列表.*2/});
     expect((await todo.boundingBox())!.width).toBeLessThan(200);

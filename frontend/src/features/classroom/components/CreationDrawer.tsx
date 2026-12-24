@@ -1,8 +1,8 @@
-import { Close } from "@carbon/icons-react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
+  Close,
   DialogBar,
   DialogBody,
   DialogFooter,

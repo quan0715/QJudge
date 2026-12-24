@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { ChevronLeft, ChevronRight } from "@carbon/icons-react";
+import { ChevronLeft, ChevronRight } from "@popcornt/ui";
 import { dateOf, dayKey } from "./dateTime/localTime";
 import styles from "./Calendar.module.scss";
 
