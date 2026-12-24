@@ -98,5 +98,15 @@ if ($edu_navigation) {
     return 302 https://edu.q-judge.com$request_uri;
 }
 EOF
+    cat >> "$config" <<'EOF'
+    location ~ ^/(docs|help)(/|$) {
+        return 301 https://help.q-judge.com$request_uri;
+    }
+EOF
+    cd /usr/share/nginx/html
+    sed -i 's|https://q-judge.com/|https://edu.q-judge.com/|g' index.html robots.txt sitemap.xml
+    sed -i '/<loc>https:\/\/edu.q-judge.com\/docs</d' sitemap.xml
+    # Preserve the original implicit app id while avoiding the marketing homepage.
+    sed -i 's|"start_url": "/"|"id": "/", "start_url": "/login"|' manifest.json
     sed -i 's/"QJudge"/"QJudge @Edu"/g' /usr/share/nginx/html/manifest.json
 fi

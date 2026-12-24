@@ -3,8 +3,8 @@
 The public website is maintained independently in https://github.com/PopcornT/qjudge-website (private).
 
 - Website: https://www.q-judge.com — Cloudflare Workers Static Assets
-- Product application: https://q-judge.com — this repository
-- Documentation: https://docs.q-judge.com — this repository
+- Product application: https://edu.q-judge.com — this repository
+- Documentation: https://help.q-judge.com — website Worker, including a versioned copy of the public docs from this repository. Update the website copy when publishing new articles. The former Docs host redirects there.
 
 Website build, dependency lockfile, browser tests and deployment workflow belong to the website repository. This repository no longer builds or deploys the public website. Do not restore a Pages deployment here; it could overwrite an obsolete copy.
 
