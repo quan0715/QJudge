@@ -35,7 +35,7 @@ function stripLabels(student: ResultsStudent, data: ResultsData) {
   });
 }
 
-/** One row per student, lowest first, with the same identity and total across views. */
+/** One row per student, highest first, with the same identity and total across views. */
 export function StudentList({ data, maxTotal, coding, appealing, breakdown, selected, highlight, onHover, onOpen, onOpenCell, filter }: StudentViewProps) {
   const { t } = useTranslation("contest");
   const { students, order } = useStudentOrder(data);

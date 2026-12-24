@@ -69,6 +69,7 @@ const demoAliases = [
 // Stable rows for checking both scroll axes, sticky headers and the current student.
 const roster = demoAliases.map((_, i) => ({
   user_id: i + 1, username: "demo" + (i + 1), exam_status: "in_progress",
+  check_in_state: i % 3 ? "confirmed" : "missing", total_score: i % 101,
   display_name: i === 10 ? "吳奕辰" : "林張陳王許黃蔡李周吳曾"[Math.floor(i / 10)] +
     ["雅婷", "子涵", "承恩", "宇翔", "品妤", "家豪", "怡君", "冠廷", "書妍", "柏翰"][i % 10],
 }));
@@ -114,10 +115,14 @@ window.fetch = (input, init) => {
   if (teacher && path === "/api/v1/contests/demo/") return Promise.resolve(Response.json({
     id: "demo", name: "程式設計練習", status: "published", contest_type: "coding", current_user_role: "owner",
     start_time: time(-18), end_time: time(42), bound_classroom_id: "1", bound_classroom_name: "程式設計",
+    attendance_check_enabled: true, attendance_patrol: true,
     permissions: { can_view_all_submissions: true }, has_exam_attempts: true, participant_count: roster.length, scoreboard_visible_during_contest: false,
     problems: problems.map(p => ({ ...p, problem_id: p.problemId, max_score: p.maxScore })),
   }));
   if (teacher && path === "/api/v1/contests/demo/participants/") return Promise.resolve(Response.json(roster));
+  if (teacher && path.endsWith("/report/")) {
+    return Promise.resolve(new Response("Synthetic report", { headers: { "Content-Type": "application/pdf" } }));
+  }
   const dashboard = path.match(/^\/api\/v1\/contests\/demo\/participants\/(\d+)\/dashboard\/$/);
   if (teacher && dashboard) {
     const i = Number(dashboard[1]) - 1;
@@ -155,7 +160,24 @@ window.fetch = (input, init) => {
           created_at: time(-8), language: "cpp", exec_time: 24 }];
       });
     });
-    return Promise.resolve(Response.json({ results, count: results.length }));
+    const status = url.searchParams.get("status");
+    const filtered = status ? results.filter(row => row.status === status) : results;
+    const size = Number(url.searchParams.get("page_size") || 20);
+    const start = (Number(url.searchParams.get("page") || 1) - 1) * size;
+    return Promise.resolve(Response.json({ results: filtered.slice(start, start + size), count: filtered.length }));
+  }
+  const detail = teacher && path.match(/^\/api\/v1\/submissions\/(\d+)\/$/);
+  if (detail) {
+    const index = Number(detail[1]) - 1;
+    const student = Math.floor(index / problems.length);
+    const person = roster[student];
+    const cell = demoCell(student, index % problems.length);
+    const problem = problems[index % problems.length];
+    return Promise.resolve(Response.json({
+      id: detail[1], contest: "demo", problem: { id: problem.problemId, title: problem.title, difficulty: "easy" },
+      user_id: person.user_id, username: person.username, status: cell.pending ? "judging" : cell.status,
+      score: cell.score, language: "cpp", created_at: time(-8), code: template(exercises[index % problems.length].operator),
+    }));
   }
   const response = submissionResponse(url);
   if (teacher && !response && path.startsWith("/api/")) return Promise.resolve(Response.json({}));
@@ -182,7 +204,7 @@ import.meta.hot?.dispose(() => {
 
 void i18n.changeLanguage("zh-TW").then(() => root.render(
   <QueryClientProvider client={new QueryClient()}>
-    <MemoryRouter initialEntries={[teacher ? "/classrooms/1/contest/demo/admin/proctor?view=standings"
+    <MemoryRouter initialEntries={[teacher ? "/classrooms/1/contest/demo/admin/proctor"
       : projection ? "/classrooms/1/contest/demo/admin/attendance/projection"
       : "/classrooms/1/contest/demo/solve/" + initialProblem]}>
       <ThemeProvider><ContentLanguageProvider><AuthProvider><ToastProvider><SettingsDialogProvider>

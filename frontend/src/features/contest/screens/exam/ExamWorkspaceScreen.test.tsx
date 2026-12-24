@@ -390,11 +390,19 @@ it.each([
   await waitFor(() => expect(screen.getByTestId("location").textContent).toBe(root + expected));
 });
 
+it("links to patrol only when enabled", async () => {
+  state.contest = { ...contest, attendancePatrol: true, attendanceCheckEnabled: true };
+  start(root + "/proctor");
+  const sidebar = await screen.findByRole("navigation", { name: "考試入口" });
+  expect(within(sidebar).getByRole("link", { name: "巡場確認" })).toHaveAttribute("href", root + "/proctor?view=patrol");
+});
+
 it("lists a running coding exam's submissions under proctoring", async () => {
   state.contest = { ...contest, contestType: "coding" };
   start(root + "/proctor");
   const sidebar = await screen.findByRole("navigation", { name: "考試入口" });
-  expect(within(sidebar).getByRole("link", { name: "排行榜" })).toHaveAttribute("href", root + "/proctor?view=standings");
+  expect(within(sidebar).queryByRole("link", { name: "巡場確認" })).toBeNull();
+  expect(within(sidebar).queryByRole("link", { name: "排行榜" })).toBeNull();
   expect(within(sidebar).getByRole("link", { name: "提交列表" })).toHaveAttribute("href", root + "/proctor?view=submissions");
 });
 

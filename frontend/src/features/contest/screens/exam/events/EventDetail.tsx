@@ -8,7 +8,7 @@ import styles from "./EventTimeline.module.scss";
 
 /** Metadata the detail already shows in its own way, or that only the backend needs. */
 const HANDLED_KEYS = new Set([
-  "reason", "source", "content", "action", "integrity", "incident_id", "incident_status", "transitions",
+  "submission_id", "problem_id", "reason", "source", "content", "action", "integrity", "incident_id", "incident_status", "transitions",
   "integrity_evidence_status", "integrity_evidence_sources", "occurrences", "content_truncated",
   "original_text_length", "captured_text_length", "text_length", "line_count",
 ]);

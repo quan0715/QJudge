@@ -281,7 +281,7 @@ test("every view preserves classroom geometry and only active proctor seats anim
     const submitted = chart.locator("#room-cell-3-3");
     const flagged = chart.locator("#room-cell-1-4");
     const border = (node: Element) => getComputedStyle(node.querySelector("[data-seat-tile]")!).borderTopColor;
-    const iconColor = (node: Element) => getComputedStyle(node.querySelector("svg")!).fill;
+    const iconColor = (node: Element) => getComputedStyle(node.querySelector("svg")!).stroke;
     expect(await active.evaluate(border)).toBe(await submitted.evaluate(border));
     expect(await active.getByRole("img").evaluate(iconColor)).not.toBe(await submitted.getByRole("img").evaluate(iconColor));
     expect(await flagged.evaluate(border)).toBe(await flagged.getByRole("img", { name: "警示" }).evaluate(iconColor));
