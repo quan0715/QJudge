@@ -351,7 +351,8 @@ async def _get_all_rows(
 ) -> list[dict[str, Any]] | dict[str, Any]:
     """GET a DRF list endpoint and follow ``page`` until ``next`` is empty.
 
-    Returns the rows, or the error dict of the first failing request.
+    Returns the rows, or an error dict when a request fails or the list is longer
+    than ``max_pages``: a partial list would read as a complete one.
     """
     rows: list[dict[str, Any]] = []
     separator = "&" if "?" in path else "?"
@@ -364,8 +365,11 @@ async def _get_all_rows(
             return payload
         rows.extend(_extract_results(payload))
         if not (isinstance(payload, dict) and payload.get("next")):
-            break
-    return rows
+            return rows
+    return _error(
+        f"The list is longer than {max_pages} pages; refusing incomplete results. Narrow it with search or status.",
+        status=502,
+    )
 
 
 def _unwrap_envelope(payload: Any) -> Any:
@@ -424,14 +428,13 @@ def _compact_classroom(row: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _compact_contest_from_detail(row: dict[str, Any]) -> dict[str, Any]:
+def _compact_contest(row: dict[str, Any]) -> dict[str, Any]:
     return {
         "contest_id": row.get("id"),
         "name": row.get("name"),
         "description": row.get("description"),
         "status": row.get("status"),
         "contest_type": row.get("contest_type"),
-        "delivery_mode": row.get("delivery_mode"),
         "bound_classroom_id": row.get("bound_classroom_id"),
     }
 
@@ -443,12 +446,9 @@ def _compact_contest_from_classroom(row: dict[str, Any], *, classroom_id: str) -
         "description": row.get("contest_description"),
         "status": row.get("contest_status"),
         "contest_type": row.get("contest_type"),
-        "delivery_mode": row.get("delivery_mode"),
         "bound_classroom_id": classroom_id,
     }
 
-
-_DETAIL_FETCH_CONCURRENCY = 8
 
 _CODE_RUNNER_LANGUAGE_ALIASES: dict[str, str] = {
     "cpp": "cpp",
@@ -950,57 +950,14 @@ async def qjudge_browse(
         if isinstance(contests, dict):
             return contests
 
-        # If backend name-only search misses, fallback to classroom contests and match name/description.
+        # The backend searches names only; fall back to matching descriptions too.
         if search and not contests:
-            rooms = await _get_envelope_rows("/api/v1/classrooms/?scope=manage", ctx, paginated=True)
-            if isinstance(rooms, dict):
-                return rooms
-            merged: dict[str, dict[str, Any]] = {}
-            for room in rooms:
-                cid = room.get("uuid")
-                if not isinstance(cid, str) or not _is_uuid(cid):
-                    continue
-                room_contests = await _get_envelope_rows(f"/api/v1/classrooms/{cid}/contests/", ctx)
-                if isinstance(room_contests, dict):
-                    continue
-                for row in room_contests:
-                    compact = _compact_contest_from_classroom(row, classroom_id=cid)
-                    contest_uuid = compact.get("contest_id")
-                    if not isinstance(contest_uuid, str):
-                        continue
-                    if status and compact.get("status") != status:
-                        continue
-                    if not _matches_keyword(
-                        {
-                            "name": compact.get("name"),
-                            "description": compact.get("description"),
-                        },
-                        search,
-                        ("name", "description"),
-                    ):
-                        continue
-                    merged[contest_uuid] = compact
-            return _items(list(merged.values()))
-
-        # The list serializer omits contest_type/delivery_mode, so fetch each detail,
-        # with a cap on concurrent requests.
-        gate = asyncio.Semaphore(_DETAIL_FETCH_CONCURRENCY)
-
-        async def fetch_detail(contest_uuid: str) -> Any:
-            async with gate:
-                return await django_api("GET", f"/api/v1/contests/{contest_uuid}/", ctx)
-
-        details = await asyncio.gather(
-            *(fetch_detail(row["id"]) for row in contests if isinstance(row.get("id"), str))
-        )
-        compact = [
-            _compact_contest_from_detail(detail)
-            for detail in details
-            if isinstance(detail, dict) and not detail.get("error")
-        ]
-        if search:
-            compact = [row for row in compact if _matches_keyword(row, search, ("name", "description"))]
-        return _items(compact)
+            del query["search"]
+            contests = await _get_all_rows(f"/api/v1/contests/?{urlencode(query)}", ctx)
+            if isinstance(contests, dict):
+                return contests
+            contests = [row for row in contests if _matches_keyword(row, search, ("name", "description"))]
+        return _items([_compact_contest(row) for row in contests])
 
     if action == "get_contest":
         uuid_error = _require_contest_id(contest_id, "qjudge_browse")
@@ -1011,7 +968,7 @@ async def qjudge_browse(
             return contest
         if not isinstance(contest, dict):
             return _tool_error(tool_name="qjudge_browse", detail="Invalid contest payload", status=500)
-        return _compact_contest_from_detail(contest)
+        return _compact_contest(contest)
 
 
 
@@ -1577,6 +1534,8 @@ async def qjudge_grading(
     grade and batch_grade overwrite existing scores and feedback. ungrade clears
     the score, feedback, grader, grading timestamp, and correctness result. These
     actions can remove prior grading information even though answers are retained.
+    A score above the question's maximum is rejected. Omitting feedback keeps the
+    saved feedback; an empty string clears it.
 
     list_answers supports `projection="grading"` which returns a minimal
     row shape (index / exam_answer_id / username / answer_text /
@@ -1727,7 +1686,7 @@ async def qjudge_coding_problems(
       test_cases           — [{input_data: "...", output_data: "...", is_sample: true/false,
                               weight_percent: 25, order: 0}]
       language_configs     — [{language: "python", template_code: "", is_enabled: true, order: 0}]
-      max_score            — Optional numeric cap when supported by API
+      max_score            — Points the problem is worth in this contest (positive integer, default 100)
     """
     uuid_error = _require_contest_id(contest_id, "qjudge_coding_problems")
     if uuid_error:
@@ -1820,6 +1779,12 @@ async def qjudge_coding_problems(
 # Tool 6: qjudge_code_runner — 程式碼執行驗證
 # ---------------------------------------------------------------------------
 
+
+class CustomTestCase(BaseModel, extra="forbid"):
+    input: str
+    expected_output: str | None = None
+
+
 @mcp.tool(
     annotations=ToolAnnotations(
         readOnlyHint=False,
@@ -1833,8 +1798,9 @@ async def qjudge_code_runner(
     language: str,
     code: str,
     ctx: Context,
+    custom_test_cases: list[CustomTestCase] | None = None,
 ) -> Any:
-    """**Run source code** against the **public sample** test cases of a **Problem** (management test_run API).
+    """**Run source code** against the **public sample** test cases of a **Problem**, plus any cases you pass.
 
     Sends source code to the connected, independently administered QJudge service
     for execution by its judge infrastructure. Execution is external to ChatGPT.
@@ -1850,8 +1816,10 @@ async def qjudge_code_runner(
       • Do **not** pass `contest_id` here. Do **not** pass bank `question_id` unless that item is the same underlying problem id (usually use the list_problems `problem_id`).
 
     ## Execution model
-      • Sends only `{language, code}` to the server. The backend runs the problem's **public sample** test cases only; hidden and non-sample cases never run here.
-      • This tool does not pass custom extra test cases.
+      • Runs the problem's **public sample** test cases. Its hidden and non-sample cases never run here.
+      • `custom_test_cases` adds up to 20 cases to this run only: `[{"input": "3 4", "expected_output": "7"}]`.
+        Leave out `expected_output` to just see the program's output. Nothing is saved to the problem.
+      • To check non-sample cases, read them with qjudge_coding_problems get and pass them here.
 
     ## Languages (must match Django judge / TestRunSerializer)
       Allowed: **cpp**, **c**, **python**, **java**. (javascript is **not** supported for this endpoint.)
@@ -1890,6 +1858,8 @@ async def qjudge_code_runner(
         "language": normalized_language,
         "code": code,
     }
+    if custom_test_cases:
+        body["custom_test_cases"] = [case.model_dump(exclude_none=True) for case in custom_test_cases]
     # Judge runs can exceed the default 30s client timeout; avoid httpx ReadTimeout
     # surfacing as an empty MCPServer ToolError ("Error executing tool ...: ").
     return await django_api(

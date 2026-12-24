@@ -9905,6 +9905,17 @@ components:
           type: string
           title: 名稱
           maxLength: 255
+        description:
+          type: string
+        contest_type:
+          type: string
+          enum:
+          - coding
+          - paper_exam
+        bound_classroom_id:
+          type: string
+          nullable: true
+          readOnly: true
         start_time:
           type: string
           format: date-time
@@ -9955,6 +9966,7 @@ components:
           title: 建立時間
       required:
       - attendance_status
+      - bound_classroom_id
       - created_at
       - id
       - owner_username

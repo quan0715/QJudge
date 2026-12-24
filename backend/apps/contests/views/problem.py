@@ -21,6 +21,16 @@ from ..services.activity_log import log_contest_activity
 from apps.question_bank.models import ContestQuestionBinding, QuestionAsset
 
 
+def _max_score(value) -> int:
+    try:
+        score = int(value)
+    except (TypeError, ValueError):
+        score = 0
+    if score <= 0:
+        raise DRFValidationError({"max_score": ["max_score must be a positive integer"]})
+    return score
+
+
 class ContestProblemViewSet(viewsets.ModelViewSet):
     """
     ViewSet for contest coding problems.
@@ -146,7 +156,10 @@ class ContestProblemViewSet(viewsets.ModelViewSet):
 
     @transaction.atomic
     def create(self, request, *args, **kwargs):
-        """Create a new coding problem and bind it to the contest."""
+        """Create a new coding problem and bind it to the contest.
+
+        Optional ``max_score`` sets what the problem is worth in this contest.
+        """
         contest_id = self.kwargs.get('contest_pk')
         contest = get_object_or_404(Contest, pk=contest_id)
         user = request.user
@@ -154,6 +167,7 @@ class ContestProblemViewSet(viewsets.ModelViewSet):
         if not can_manage_contest(user, contest):
             return Response({'detail': 'Permission denied.'}, status=status.HTTP_403_FORBIDDEN)
         contest = lock_contest_for_question_edit(contest=contest)
+        score = _max_score(request.data.get("max_score", 100))
 
         from apps.problems.serializers import ProblemAdminSerializer
         data = request.data.copy()
@@ -182,12 +196,13 @@ class ContestProblemViewSet(viewsets.ModelViewSet):
             coding_problem=problem,
             binding_type=QuestionAsset.AssetType.CODING,
             order=next_order,
-            score=100,
+            score=score,
             source_mode="manual",
             created_by=user,
         )
 
         response_data = serializer.data
+        response_data['max_score'] = binding.score
         response_data['contest_id'] = contest.id
         response_data['binding_id'] = str(binding.id)
 
@@ -199,7 +214,10 @@ class ContestProblemViewSet(viewsets.ModelViewSet):
 
     @transaction.atomic
     def update(self, request, *args, **kwargs):
-        """Update a coding problem within the contest (partial update)."""
+        """Update a coding problem within the contest (partial update).
+
+        Optional ``max_score`` changes what the problem is worth in this contest.
+        """
         contest_id = self.kwargs.get('contest_pk')
         lookup_value = self.kwargs.get('pk')
         contest = get_object_or_404(Contest, pk=contest_id)
@@ -220,6 +238,9 @@ class ContestProblemViewSet(viewsets.ModelViewSet):
         from apps.problems.serializers import ProblemAdminSerializer
         serializer = ProblemAdminSerializer(problem, data=request.data, partial=True, context={'request': request})
         serializer.is_valid(raise_exception=True)
+        if "max_score" in request.data:
+            binding.score = _max_score(request.data["max_score"])
+            binding.save(update_fields=["score", "updated_at"])
         serializer.save()
 
         # Sync question asset after update
@@ -228,6 +249,7 @@ class ContestProblemViewSet(viewsets.ModelViewSet):
         problem.refresh_from_db()
 
         response_data = serializer.data
+        response_data['max_score'] = binding.score
         response_data['binding_id'] = str(binding.id)
 
         log_contest_activity(
@@ -287,14 +309,7 @@ class ContestProblemViewSet(viewsets.ModelViewSet):
         if not binding:
             return Response({"detail": "Problem not found in this contest."}, status=status.HTTP_404_NOT_FOUND)
 
-        raw_max_score = request.data.get("max_score")
-        try:
-            max_score = int(raw_max_score)
-        except (TypeError, ValueError):
-            return Response({"error": "max_score must be a positive integer"}, status=status.HTTP_400_BAD_REQUEST)
-        if max_score <= 0:
-            return Response({"error": "max_score must be a positive integer"}, status=status.HTTP_400_BAD_REQUEST)
-
+        max_score = _max_score(request.data.get("max_score"))
         binding.score = max_score
         binding.save(update_fields=["score", "updated_at"])
 

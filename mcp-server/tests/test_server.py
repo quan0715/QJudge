@@ -1745,7 +1745,7 @@ def test_browse_list_contests_follows_pagination(monkeypatch):
             return {"results": [{"id": "11111111-1111-1111-1111-111111111111"}], "next": "http://backend/?page=2"}
         if path == "/api/v1/contests/?scope=manage&page=2":
             return {"results": [{"id": "22222222-2222-2222-2222-222222222222"}], "next": None}
-        return {"id": path.split("/")[-2], "name": "C", "contest_type": "coding"}
+        raise AssertionError(f"unexpected request: {path}")
 
     monkeypatch.setattr(server, "django_api", fake_django_api)
 
@@ -1756,6 +1756,54 @@ def test_browse_list_contests_follows_pagination(monkeypatch):
         "11111111-1111-1111-1111-111111111111",
         "22222222-2222-2222-2222-222222222222",
     ]
+
+
+def test_browse_list_contests_never_returns_a_partial_list(monkeypatch):
+    async def fake_django_api(method, path, ctx, *, json_body=None):
+        return {"results": [{"id": "11111111-1111-1111-1111-111111111111"}], "next": "http://backend/?page=99"}
+
+    monkeypatch.setattr(server, "django_api", fake_django_api)
+
+    result = run(server.qjudge_browse("list_contests", DummyContext()))
+
+    assert result["error"] is True
+    assert "refusing incomplete results" in result["detail"]
+
+
+def test_browse_list_contests_falls_back_to_descriptions(monkeypatch):
+    async def fake_django_api(method, path, ctx, *, json_body=None):
+        if "search=" in path:
+            return {"results": [], "next": None}
+        assert path == "/api/v1/contests/?scope=manage&status=draft"
+        return {"results": [
+            {"id": "1", "name": "Quiz", "description": "Loops and arrays", "contest_type": "coding"},
+            {"id": "2", "name": "Final", "description": "", "contest_type": "paper_exam"},
+        ], "next": None}
+
+    monkeypatch.setattr(server, "django_api", fake_django_api)
+
+    result = run(server.qjudge_browse("list_contests", DummyContext(), search="loops", status="draft"))
+
+    assert [row["contest_id"] for row in result["items"]] == ["1"]
+
+
+def test_code_runner_forwards_custom_cases(monkeypatch):
+    bodies = []
+
+    async def fake_django_api(method, path, ctx, *, json_body=None, timeout=30.0):
+        bodies.append(json_body)
+        return {"status": "AC"}
+
+    monkeypatch.setattr(server, "django_api", fake_django_api)
+
+    run(server.qjudge_code_runner(
+        "44444444-4444-4444-4444-444444444444", "python", "print(1)", DummyContext(),
+        custom_test_cases=[
+            server.CustomTestCase(input="3 4", expected_output="7"), server.CustomTestCase(input="5 6"),
+        ],
+    ))
+
+    assert bodies[0]["custom_test_cases"] == [{"input": "3 4", "expected_output": "7"}, {"input": "5 6"}]
 
 
 def test_exam_ids_are_encoded_as_single_path_segments(monkeypatch):
