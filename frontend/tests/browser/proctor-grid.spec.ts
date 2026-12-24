@@ -120,6 +120,15 @@ test("opens a submission and its contest question after leaving patrol", async (
   await page.getByRole("link", { name: "巡場確認" }).click();
   await page.getByRole("button", { name: "監考總覽" }).click();
   await page.getByRole("link", { name: "提交列表" }).click();
+  // Outlined verdict icons must keep their interior clear and use distinct strokes.
+  const passed = page.locator('tbody [data-status-tone="success"] svg').first();
+  const failed = page.locator('tbody [data-status-tone="danger"] svg').first();
+  for (const icon of [passed, failed]) {
+    await expect(icon).toHaveCSS("fill", "none");
+    await expect(icon).not.toHaveCSS("stroke", "none");
+  }
+  const successStroke = await passed.evaluate(icon => getComputedStyle(icon).stroke);
+  await expect(failed).not.toHaveCSS("stroke", successStroke);
   await page.getByRole("button", { name: "查看詳情" }).first().click();
   const title = page.getByRole("button", { name: "A. 兩數之和" });
   await title.click();
