@@ -11,7 +11,7 @@ import { SubmissionDetailModal } from "@/features/submissions/components";
 import { SubmissionStatusBadge } from "@/shared/ui/tag";
 import {
   Button as KitButton, SkeletonLine, Spinner, TextLink, Dialog, DialogBar, DialogTitle, DialogBody, DialogClose,
-  PanelBar, PanelBarTitle, ToolbarSpacer, ToolbarSegment, ToolbarDivider, Pagination, Select,
+  PanelBar, PanelBarTitle, ToolbarSpacer, ToolbarSegment, ToolbarDivider, Pagination, Dropdown,
 } from "@/shared/ui/kit";
 import styles from "./ContestSubmissionListScreen.module.scss";
 import { useContest } from "@/features/contest/contexts/ContestContext";
@@ -177,13 +177,13 @@ const ContestSubmissionListScreen = () => {
         </ToolbarSegment>
       </PanelBar>
       <div className={styles.filters}>
-        <Select id="problem-filter" label={t("submissions.selectProblem")} hideLabel
+        <Dropdown label={t("submissions.selectProblem")} hideLabel
           options={[
             { value: "all", label: t("submissions.allProblems") },
             ...problems.map(p => ({ value: p.problemId, label: p.label + ". " + p.title })),
           ]}
           value={problemFilter} onChange={setProblemFilter} />
-        <Select id="status-filter" label={t("submissions.selectStatus")} hideLabel
+        <Dropdown label={t("submissions.selectStatus")} hideLabel
           options={statusOptions} value={statusFilter} onChange={setStatusFilter} />
         {studentFilter && (
           <KitButton kind="ghost" size="sm" onClick={clearStudentFilter}>
@@ -218,7 +218,7 @@ const ContestSubmissionListScreen = () => {
       <footer className={styles.pagination}>
         <div className={styles.pageSize}>
           <span aria-hidden="true">{tc("pagination.itemsPerPage")}</span>
-          <Select label={tc("pagination.itemsPerPage")} hideLabel value={String(pageSize)}
+          <Dropdown label={tc("pagination.itemsPerPage")} hideLabel value={String(pageSize)}
             options={["10", "20", "50", "100"].map(value => ({ value, label: value }))}
             onChange={value => {
               setPageSize(Number(value));

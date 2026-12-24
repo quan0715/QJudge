@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, expect, it, vi } from "vitest";
 import ContestSubmissionListScreen from "./ContestSubmissionListScreen";
@@ -43,7 +43,7 @@ it("shows every student without the parameter", () => {
   expect(screen.queryByRole("button", { name: "submissions.clearStudentFilter" })).toBeNull();
 });
 
-it("keeps the student filter and resets paging when changing size or status", () => {
+it("keeps the student filter and resets paging when changing size or status", async () => {
   mocks.useContestSubmissions.mockReturnValue({ data: { results: [], count: 115 }, isLoading: false, isFetching: false });
   renderList("/contest/exam/grade?grading_student=42");
   const next = () => fireEvent.click(screen.getByRole("button", { name: "pagination.next" }));
@@ -54,10 +54,12 @@ it("keeps the student filter and resets paging when changing size or status", ()
   };
   next();
   check(2, 20);
-  fireEvent.change(screen.getByLabelText("pagination.itemsPerPage"), { target: { value: "50" } });
-  check(1, 50);
+  fireEvent.keyDown(screen.getByRole("button", { name: /pagination.itemsPerPage/ }), { key: "Enter" });
+  fireEvent.click(await screen.findByRole("menuitemradio", { name: "50" }));
+  await waitFor(() => check(1, 50));
   next();
   check(2, 50);
-  fireEvent.change(screen.getByLabelText("submissions.selectStatus"), { target: { value: "WA" } });
-  check(1, 50, "WA");
+  fireEvent.keyDown(screen.getByRole("button", { name: /submissions.selectStatus/ }), { key: "Enter" });
+  fireEvent.click(await screen.findByRole("menuitemradio", { name: "submissions.wa" }));
+  await waitFor(() => check(1, 50, "WA"));
 });
