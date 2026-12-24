@@ -38,6 +38,7 @@ const state = vi.hoisted(() => ({
   participant: {} as Record<string, unknown>,
   actions: { canOpenGrading: true } as Record<string, unknown>,
   refresh: [] as Array<number | undefined>,
+  reload: vi.fn(),
   unlock: vi.fn(async () => true),
   reopen: vi.fn(async () => true),
   retake: vi.fn(async () => true),
@@ -53,7 +54,7 @@ vi.mock("../../../hooks/useParticipantDashboard", () => ({
       data: { ...base, actions: { ...base.actions, ...state.actions } },
       loading: false,
       error: "",
-      refresh: vi.fn(),
+      refresh: state.reload,
     };
   },
 }));
@@ -84,12 +85,36 @@ const onClose = vi.fn();
 function open(studentId = "1", contest = ended) {
   render(
     <MemoryRouter>
-      <StudentDrawer classroomId="c" contest={contest} studentId={studentId} order={["1", "2", "3"]} onSelect={onSelect} onClose={onClose} />
+      <StudentDrawer now={Date.now()} classroomId="c" contest={contest} studentId={studentId} order={["1", "2", "3"]} onSelect={onSelect} onClose={onClose} />
     </MemoryRouter>,
   );
 }
 beforeEach(() => { Element.prototype.scrollIntoView = vi.fn(); state.participant = {}; state.actions = { canOpenGrading: true }; state.refresh = []; });
 afterEach(() => vi.clearAllMocks());
+
+it("updates live actions and polling at both boundaries and across students", () => {
+  state.participant = live;
+  state.actions = { canEditStatus: true };
+  const drawer = (now: number, studentId: string) => (
+    <MemoryRouter>
+      <StudentDrawer key={studentId} now={now} classroomId="c" contest={ended} studentId={studentId}
+        order={["1", "2"]} onSelect={onSelect} onClose={onClose} />
+    </MemoryRouter>
+  );
+  const start = Date.parse(ended.startTime);
+  const lock = () => screen.queryByRole("button", { name: /examWorkspace\.students\.proctorActions\.lock/ });
+  const { rerender } = render(drawer(start - 1, "1"));
+  expect(lock()).toBeNull();
+  rerender(drawer(start, "1"));
+  expect(state.refresh.at(-1)).toBe(10000);
+  expect(lock()).toBeVisible();
+  rerender(drawer(start + 1, "2"));
+  expect(lock()).toBeVisible();
+  rerender(drawer(Date.parse(ended.endTime), "2"));
+  expect(state.refresh.at(-1)).toBeUndefined();
+  expect(lock()).toBeNull();
+  expect(state.reload).toHaveBeenCalledTimes(2);
+});
 
 it("leads a finished exam with the score as a plain figure beside the answers", () => {
   open();

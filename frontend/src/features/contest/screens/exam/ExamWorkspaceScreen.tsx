@@ -262,7 +262,7 @@ function Workspace({ contest, classroomId, section }: { contest: ContestDetail; 
         cancelLabel={t("examWorkspace.editConfirm.cancel")} confirmLabel={t("examWorkspace.editConfirm.confirm")}
         onCancel={cancelEdit} onConfirm={approveEdit} />
       {openedStudent && <Suspense fallback={null}>
-        <StudentDrawer classroomId={classroomId} contest={contest} studentId={openedStudent}
+        <StudentDrawer key={openedStudent} now={now} classroomId={classroomId} contest={contest} studentId={openedStudent}
           order={studentOrder} onSelect={(id) => showStudent(id)} onClose={() => showStudent(null)} />
       </Suspense>}
       {exportOpen && <Suspense fallback={<PageLoading />}><ExportDialog open onClose={() => setExportOpen(false)} contest={contest} contestId={contest.id} /></Suspense>}

@@ -27,7 +27,7 @@ Scratch files are not QJudge platform state and are not durable grading evidence
 1. Use the matching MCP `get` action and treat its response as current.
 2. Align samples and constraints; use `coding-problem-ta-skill` for problem-design quality.
 3. Draft a reference solution and test cases in scratch or an artifact.
-4. Run `qjudge_code_runner` with the current `problem_id`, language, code, and cases.
+4. Run `qjudge_code_runner` with the current `problem_id`, language, and code. It runs only the public samples; pass draft and hidden cases as `custom_test_cases`.
 5. For changes to executable code or test cases, obtain runner evidence before updating. Wording-only edits do not require a code run. Use existing authorization and submit the matching action through the runtime approval flow; do not add a separate confirmation round.
 6. Report exactly what was validated and what was written.
 

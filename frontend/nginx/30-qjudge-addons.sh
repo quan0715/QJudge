@@ -79,7 +79,7 @@ EOF
 fi
 
 # Only the managed Edu deployment moves browser navigation. The apex still
-# serves API, OAuth discovery, MCP and the public landing page.
+# serves the API, login callbacks and public landing page, but no longer MCP or OAuth.
 : > /etc/nginx/qjudge-edu-navigation.inc
 : > /etc/nginx/conf.d/16-qjudge-edu.conf
 origin="${QJUDGE_PUBLIC_ORIGIN:-}"
@@ -91,6 +91,10 @@ map "$host:$request_method:$uri:$arg_state:$http_accept" $edu_navigation {
     ~^q-judge[.]com:GET:/auth/[^/]+/callback: 0;
     ~^q-judge[.]com:GET:/.*:.*:.*text/html 1;
 }
+map "$host:$uri" $edu_retired {
+    default 0;
+    "~^q-judge[.]com:/(mcp|o|[.]well-known/oauth-[^/]+)(/|$)" 1;
+}
 EOF
     cat > /etc/nginx/qjudge-edu-navigation.inc <<'EOF'
 if ($edu_navigation) {
@@ -99,6 +103,9 @@ if ($edu_navigation) {
 }
 EOF
     cat >> "$config" <<'EOF'
+    if ($edu_retired) {
+        return 410;
+    }
     location ~ ^/(docs|help)(/|$) {
         return 301 https://help.q-judge.com$request_uri;
     }

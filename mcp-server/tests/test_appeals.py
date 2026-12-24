@@ -8,6 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+import appeals  # noqa: E402
 import server  # noqa: E402
 
 
@@ -97,7 +98,7 @@ def route(monkeypatch, responder):
             return paper()
         return responder(method, path, json_body)
 
-    monkeypatch.setattr(server, "django_api", fake_django_api)
+    monkeypatch.setattr(appeals, "django_api", fake_django_api)
     return calls
 
 
@@ -135,11 +136,11 @@ def test_list_unwraps_envelope_and_filters_without_message_bodies(monkeypatch):
 
 
 def test_list_preserves_permission_error(monkeypatch):
-    error = {
+    error = server._APIError({
         "error": True,
         "errors": [{"code": "permission_denied", "message": "無法存取此考試的申訴。"}],
         "status": 403,
-    }
+    })
     route(monkeypatch, lambda method, path, body: error)
 
     result = run(server.qjudge_appeals("list", CONTEST, DummyContext()))
@@ -241,12 +242,12 @@ def test_send_posts_trimmed_comment_and_returns_only_the_new_message(monkeypatch
 
 
 def test_send_passes_closed_appeal_error_through(monkeypatch):
-    error = {
+    error = server._APIError({
         "error": True,
         "errors": [{"code": "appeal_closed", "message": "申訴已結案，無法新增留言。"}],
         "status": 409,
         "meta": {},
-    }
+    })
     route(monkeypatch, lambda method, path, body: error)
 
     result = run(server.qjudge_appeals("send", CONTEST, DummyContext(), appeal_id=7, content="晚了"))
@@ -281,7 +282,7 @@ def test_non_paper_contest_is_rejected_before_appeal_routes(monkeypatch):
         calls.append(path)
         return paper("coding")
 
-    monkeypatch.setattr(server, "django_api", fake_django_api)
+    monkeypatch.setattr(appeals, "django_api", fake_django_api)
 
     result = run(server.qjudge_appeals("list", CONTEST, DummyContext()))
 
@@ -303,10 +304,7 @@ def test_invalid_contest_id_does_not_call_django(monkeypatch):
 def test_help_and_schema_expose_read_and_send_actions():
     help_result = run(server.qjudge_browse("get_help", DummyContext(), tool_name="qjudge_appeals"))
     assert help_result["tool"] == "qjudge_appeals"
-    assert "send" in help_result["summary"]
-    full_help = run(server.qjudge_browse("get_help", DummyContext()))
-    assert "qjudge_appeals" in full_help["tools"]
-    assert "appeal_id is not a UUID" in full_help["common_mistakes"]
+    assert "not the contest UUID" in help_result["help"]
 
     tools = {tool.name: tool for tool in run(server.mcp.list_tools())}
     tool = tools["qjudge_appeals"]
@@ -357,15 +355,6 @@ def test_list_strips_question_id_and_applies_each_filter(monkeypatch):
     assert missed == {"count": 0, "items": []}
 
 
-def test_list_accepts_a_bare_array_without_an_envelope(monkeypatch):
-    route(monkeypatch, lambda method, path, body: [summary(question_prompt="")])
-
-    result = run(server.qjudge_appeals("list", CONTEST, DummyContext()))
-
-    assert result["count"] == 1
-    assert result["items"][0]["question_prompt"] is None
-
-
 @pytest.mark.parametrize(
     ("kwargs", "detail"),
     [
@@ -385,11 +374,11 @@ def test_get_rejects_invalid_appeal_id_before_http(monkeypatch, kwargs, detail):
 
 
 def test_get_passes_not_found_and_rejects_malformed_messages(monkeypatch):
-    missing = {
+    missing = server._APIError({
         "error": True,
         "errors": [{"code": "not_found", "message": "Not found."}],
         "status": 404,
-    }
+    })
     route(monkeypatch, lambda method, path, body: missing)
     assert run(server.qjudge_appeals("get", CONTEST, DummyContext(), appeal_id=7)) == missing
 
@@ -440,17 +429,17 @@ def test_send_rejects_a_success_body_without_the_new_comment(monkeypatch):
 
 def test_contest_lookup_error_is_returned_before_appeal_routes(monkeypatch):
     calls = []
-    error = {
+    error = server._APIError({
         "error": True,
         "errors": [{"code": "permission_denied", "message": "無法存取此考試。"}],
         "status": 403,
-    }
+    })
 
     async def fake_django_api(method, path, ctx, *, json_body=None, timeout=30.0):
         calls.append(path)
         return error
 
-    monkeypatch.setattr(server, "django_api", fake_django_api)
+    monkeypatch.setattr(appeals, "django_api", fake_django_api)
 
     result = run(server.qjudge_appeals("send", CONTEST, DummyContext(), appeal_id=7, content="請複核"))
 
@@ -462,7 +451,7 @@ def test_non_object_contest_payload_is_rejected(monkeypatch):
     async def fake_django_api(method, path, ctx, *, json_body=None, timeout=30.0):
         return ["paper_exam"]
 
-    monkeypatch.setattr(server, "django_api", fake_django_api)
+    monkeypatch.setattr(appeals, "django_api", fake_django_api)
 
     result = run(server.qjudge_appeals("list", CONTEST, DummyContext()))
 

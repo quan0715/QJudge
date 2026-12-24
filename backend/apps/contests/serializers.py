@@ -47,12 +47,16 @@ class ContestListSerializer(serializers.ModelSerializer):
     owner_username = serializers.CharField(source='owner.username', read_only=True, default='')
     participant_count = serializers.SerializerMethodField()
     attendance_status = serializers.SerializerMethodField()
+    bound_classroom_id = serializers.SerializerMethodField()
     
     class Meta:
         model = Contest
         fields = [
             'id',
             'name',
+            'description',
+            'contest_type',
+            'bound_classroom_id',
             'start_time',
             'end_time',
             'individual_duration_minutes',
@@ -69,6 +73,10 @@ class ContestListSerializer(serializers.ModelSerializer):
     def get_participant_count(self, obj):
         """Roster size: student members plus anyone who actually sat it."""
         return len(roster_user_ids(obj))
+
+    def get_bound_classroom_id(self, obj) -> str | None:
+        # A contest has at most one binding; the list queryset prefetches it.
+        return next((str(b.classroom.uuid) for b in obj.classroom_bindings.all()), None)
 
     def get_attendance_status(self, obj):
         request = self.context.get('request')
@@ -1291,13 +1299,20 @@ class ExamAnswerSubmitSerializer(serializers.Serializer):
 
 
 class ExamAnswerGradeSerializer(serializers.Serializer):
-    """Serializer for TA grading a single answer."""
+    """Serializer for TA grading a single answer.
+
+    Pass the answer's question as ``question`` in the context to also reject
+    scores above its maximum.
+    """
     score = serializers.DecimalField(max_digits=6, decimal_places=2)
     feedback = serializers.CharField(required=False, allow_blank=True, default='')
 
     def validate_score(self, value):
         if value < 0:
             raise serializers.ValidationError('score must be >= 0')
+        question = self.context.get('question')
+        if question is not None and value > question.score:
+            raise serializers.ValidationError(f'score must be <= {question.score}, the maximum of this question')
         return value
 
 

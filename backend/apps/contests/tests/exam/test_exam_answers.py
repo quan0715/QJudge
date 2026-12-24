@@ -550,6 +550,48 @@ class ExamAnswerGradeTests(ExamAnswerTestBase):
         graded.refresh_from_db()
         self.assertEqual(graded.score, 9)
 
+    def test_scores_above_the_question_maximum_are_rejected(self):
+        answer = ExamAnswer.objects.create(
+            participant=self.participant, question=self.q_essay, answer={'text': 'x'}, score=5,
+        )
+        self.client.force_authenticate(user=self.teacher)
+        url = reverse(
+            'contests:contest-exam-answers-grade-answer',
+            kwargs={'contest_pk': self.contest.id, 'pk': answer.id},
+        )
+
+        single = self.client.post(url, {'score': 20.5}, format='json')
+        batch = self.client.post(self._batch_grade_url(), {
+            'grades': [{'exam_answer_id': answer.id, 'score': 200}, 'not an object'],
+        }, format='json')
+
+        self.assertEqual(single.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual([r['status'] for r in batch.data['results']], ['error', 'error'])
+        answer.refresh_from_db()
+        self.assertEqual(answer.score, 5)
+
+    def test_omitted_feedback_is_kept_and_empty_feedback_clears_it(self):
+        answer = ExamAnswer.objects.create(
+            participant=self.participant, question=self.q_essay, answer={'text': 'x'},
+            score=5, feedback='Written by the teacher',
+        )
+        self.client.force_authenticate(user=self.teacher)
+        url = reverse(
+            'contests:contest-exam-answers-grade-answer',
+            kwargs={'contest_pk': self.contest.id, 'pk': answer.id},
+        )
+
+        self.client.post(url, {'score': 6}, format='json')
+        self.client.post(
+            self._batch_grade_url(), {'grades': [{'exam_answer_id': answer.id, 'score': 20}]}, format='json',
+        )
+        answer.refresh_from_db()
+        self.assertEqual((answer.score, answer.feedback), (20, 'Written by the teacher'))
+
+        self.client.post(url, {'score': 6, 'feedback': ''}, format='json')
+        answer.refresh_from_db()
+        self.assertEqual(answer.feedback, '')
+
     def _ungrade(self, answer, payload=None):
         self.client.force_authenticate(user=self.teacher)
         url = reverse(

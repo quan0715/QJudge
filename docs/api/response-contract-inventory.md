@@ -52,40 +52,12 @@
 | * | `/.well-known/oauth-authorization-server` | `apps.oauth.views.oauth_authorization_server_metadata.function` | audit / protocol/root | unknown |
 | * | `/.well-known/jwks.json` | `apps.oauth.views.oauth_jwks.function` | audit / protocol/root | unknown |
 | * | `/.well-known/mcp/server-card.json` | `apps.oauth.views.mcp_server_card.function` | audit / protocol/root | unknown |
-| * | `/o/register/` | `apps.oauth.views.dynamic_client_registration.function` | audit / protocol/root | unknown |
+| POST | `/o/register/` | `apps.oauth.registration.ClientRegistrationView.post` | audit / protocol/root | unknown |
 | * | `/o/authorize/` | `apps.oauth.views.authorize_redirect.function` | audit / protocol/root | unknown |
 | POST | `/api/oauth/approve/` | `apps.oauth.views.ApproveAuthorizationView.post` | audit / protocol/root | unknown |
-| POST | `/api/oauth/resource-token/` | `apps.oauth.views.ResourceTokenView.post` | audit / protocol/root | unknown |
 | POST | `/api/oauth/token-exchange/` | `apps.oauth.views.TokenExchangeView.post` | audit / protocol/root | unknown |
-| GET | `/o/authorize/` | `oauth2_provider.views.base.AuthorizationView.get` | audit / protocol/root | unknown |
-| POST | `/o/authorize/` | `oauth2_provider.views.base.AuthorizationView.post` | audit / protocol/root | unknown |
-| PUT | `/o/authorize/` | `oauth2_provider.views.base.AuthorizationView.put` | audit / protocol/root | unknown |
 | POST | `/o/token/` | `oauth2_provider.views.base.TokenView.post` | audit / protocol/root | unknown |
-| POST | `/o/revoke_token/` | `oauth2_provider.views.base.RevokeTokenView.post` | audit / protocol/root | unknown |
-| GET | `/o/introspect/` | `oauth2_provider.views.introspect.IntrospectTokenView.get` | audit / protocol/root | unknown |
-| POST | `/o/introspect/` | `oauth2_provider.views.introspect.IntrospectTokenView.post` | audit / protocol/root | unknown |
-| GET | `/o/applications/` | `oauth2_provider.views.application.ApplicationList.get` | audit / protocol/root | unknown |
-| GET | `/o/applications/register/` | `oauth2_provider.views.application.ApplicationRegistration.get` | audit / protocol/root | unknown |
-| POST | `/o/applications/register/` | `oauth2_provider.views.application.ApplicationRegistration.post` | audit / protocol/root | unknown |
-| PUT | `/o/applications/register/` | `oauth2_provider.views.application.ApplicationRegistration.put` | audit / protocol/root | unknown |
-| GET | `/o/applications/{pk}/` | `oauth2_provider.views.application.ApplicationDetail.get` | audit / protocol/root | unknown |
-| GET | `/o/applications/{pk}/delete/` | `oauth2_provider.views.application.ApplicationDelete.get` | audit / protocol/root | unknown |
-| POST | `/o/applications/{pk}/delete/` | `oauth2_provider.views.application.ApplicationDelete.post` | audit / protocol/root | unknown |
-| DELETE | `/o/applications/{pk}/delete/` | `oauth2_provider.views.application.ApplicationDelete.delete` | audit / protocol/root | unknown |
-| GET | `/o/applications/{pk}/update/` | `oauth2_provider.views.application.ApplicationUpdate.get` | audit / protocol/root | unknown |
-| POST | `/o/applications/{pk}/update/` | `oauth2_provider.views.application.ApplicationUpdate.post` | audit / protocol/root | unknown |
-| PUT | `/o/applications/{pk}/update/` | `oauth2_provider.views.application.ApplicationUpdate.put` | audit / protocol/root | unknown |
-| GET | `/o/authorized_tokens/` | `oauth2_provider.views.token.AuthorizedTokensListView.get` | audit / protocol/root | unknown |
-| GET | `/o/authorized_tokens/{pk}/delete/` | `oauth2_provider.views.token.AuthorizedTokenDeleteView.get` | audit / protocol/root | unknown |
-| POST | `/o/authorized_tokens/{pk}/delete/` | `oauth2_provider.views.token.AuthorizedTokenDeleteView.post` | audit / protocol/root | unknown |
-| DELETE | `/o/authorized_tokens/{pk}/delete/` | `oauth2_provider.views.token.AuthorizedTokenDeleteView.delete` | audit / protocol/root | unknown |
-| GET | `/o/\.well-known/openid-configuration/?` | `oauth2_provider.views.oidc.ConnectDiscoveryInfoView.get` | audit / protocol/root | unknown |
-| GET | `/o/\.well-known/jwks.json` | `oauth2_provider.views.oidc.JwksInfoView.get` | audit / protocol/root | unknown |
-| GET | `/o/userinfo/` | `oauth2_provider.views.oidc.UserInfoView.get` | audit / protocol/root | unknown |
-| POST | `/o/userinfo/` | `oauth2_provider.views.oidc.UserInfoView.post` | audit / protocol/root | unknown |
-| GET | `/o/logout/` | `oauth2_provider.views.oidc.RPInitiatedLogoutView.get` | audit / protocol/root | unknown |
-| POST | `/o/logout/` | `oauth2_provider.views.oidc.RPInitiatedLogoutView.post` | audit / protocol/root | unknown |
-| PUT | `/o/logout/` | `oauth2_provider.views.oidc.RPInitiatedLogoutView.put` | audit / protocol/root | unknown |
+| POST | `/o/revoke/` | `oauth2_provider.views.base.RevokeTokenView.post` | audit / protocol/root | unknown |
 | POST | `/api/v1/auth/password/admin-reset-links` | `apps.users.views.password_reset.AdminPasswordResetView.post` | canonical / existing | auth.repository.ts:issueAdminPasswordReset |
 | POST | `/api/v1/auth/password/reset-requests` | `apps.users.views.password_reset.PasswordResetRequestView.post` | canonical / existing | auth.repository.ts:requestPasswordReset |
 | POST | `/api/v1/auth/password/resets` | `apps.users.views.password_reset.PasswordResetCompleteView.post` | canonical / existing | auth.repository.ts:completePasswordReset |
@@ -104,6 +76,8 @@
 | PATCH | `/api/v1/users/me` | `apps.users.views.account.CurrentUserView.patch` | canonical / existing | user.repository.ts:getCurrentUser; user.repository.ts:updateAccountProfile |
 | GET | `/api/v1/users/me/preferences` | `apps.users.views.preferences.UserPreferencesView.get` | canonical / existing | user.repository.ts:getPreferences; user.repository.ts:updatePreferences |
 | PATCH | `/api/v1/users/me/preferences` | `apps.users.views.preferences.UserPreferencesView.patch` | canonical / existing | user.repository.ts:getPreferences; user.repository.ts:updatePreferences |
+| GET | `/api/v1/users/me/connected-apps` | `apps.users.views.connected_apps.ConnectedAppListView.get` | canonical / existing | user.repository.ts:getConnectedApps |
+| DELETE | `/api/v1/users/me/connected-apps/{id}` | `apps.users.views.connected_apps.ConnectedAppDetailView.delete` | canonical / existing | user.repository.ts:disconnectApp |
 | POST | `/api/v1/users/me/avatar` | `apps.users.views.avatar.UserAvatarUploadView.post` | canonical / existing | user.repository.ts:uploadAvatar |
 | PATCH | `/api/v1/users/{pk}/role` | `apps.users.views.admin.UserRoleUpdateView.patch` | canonical / existing | user.repository.ts:updateUserRole |
 | POST | `/api/v1/action-links` | `apps.users.views.action_link.ActionLinkIssueView.post` | canonical / existing | auth.repository.ts:issueTeacherActivationActionLink |

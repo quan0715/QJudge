@@ -9,10 +9,15 @@ import pytest
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from django.test import override_settings
+from django.utils import timezone
+from oauth2_provider.models import AccessToken as OAuthAccessToken
+from oauth2_provider.models import Application
 from rest_framework import exceptions
 from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import AccessToken
 
+from apps.contests.models import ContestParticipant, ExamStatus
+from apps.contests.tests.classroom_candidates import create_contest_in_classroom
 from apps.oauth.authentication import ResourceTokenAuthentication
 from apps.oauth.resource_tokens import issue_resource_token
 from apps.users.models import User
@@ -122,6 +127,100 @@ def test_unknown_resource_token_subject_is_rejected(
             ResourceTokenAuthentication().authenticate(request)
 
     assert str(raised.value.detail) == "Invalid resource token subject"
+
+
+def _opaque_token(user):
+    application = Application.objects.create(
+        name="External MCP client",
+        client_type=Application.CLIENT_PUBLIC,
+        authorization_grant_type=Application.GRANT_AUTHORIZATION_CODE,
+        redirect_uris="https://client.test/callback",
+    )
+    return OAuthAccessToken.objects.create(
+        user=user,
+        application=application,
+        token=f"opaque-{user.pk}",
+        expires=timezone.now() + timedelta(hours=1),
+        scope="mcp",
+    ).token
+
+
+def _signed_token(user):
+    return issue_resource_token(user, "qjudge-mcp", frozenset({"mcp"}))
+
+
+@pytest.fixture
+def running_exam(teacher):
+    student = User.objects.create_user(
+        username="mcp-exam-student",
+        email="mcp-exam-student@example.com",
+        password="test-password",
+        role="student",
+    )
+    now = timezone.now()
+    contest = create_contest_in_classroom(
+        owner=teacher,
+        students=[student],
+        name="Running exam",
+        contest_type="coding",
+        status="published",
+        start_time=now - timedelta(hours=1),
+        end_time=now + timedelta(hours=1),
+    )
+    attempt = ContestParticipant.objects.create(
+        contest=contest, user=student, started_at=now, exam_status=ExamStatus.IN_PROGRESS
+    )
+    return contest, attempt
+
+
+@pytest.mark.parametrize("make_token", [_opaque_token, _signed_token])
+@pytest.mark.parametrize(
+    "exam_status", [ExamStatus.IN_PROGRESS, ExamStatus.PAUSED, ExamStatus.LOCKED]
+)
+def test_mcp_tokens_are_refused_while_the_student_sits_an_exam(
+    api_client, running_exam, signing_key_file, make_token, exam_status
+):
+    contest, attempt = running_exam
+    token = make_token(attempt.user)
+    attempt.exam_status = exam_status
+    attempt.save()
+
+    for path in ("/api/v1/users/me", f"/api/v1/contests/{contest.pk}/problems/"):
+        response = api_client.get(path, HTTP_AUTHORIZATION=f"Bearer {token}")
+        assert response.status_code == 403
+        assert "mcp_blocked_during_exam" in response.content.decode().lower()
+
+
+@pytest.mark.parametrize("make_token", [_opaque_token, _signed_token])
+def test_mcp_tokens_work_again_after_submission(
+    api_client, running_exam, signing_key_file, make_token
+):
+    _contest, attempt = running_exam
+    token = make_token(attempt.user)
+    attempt.exam_status = ExamStatus.SUBMITTED
+    attempt.save()
+
+    response = api_client.get("/api/v1/users/me", HTTP_AUTHORIZATION=f"Bearer {token}")
+
+    assert response.status_code == 200
+
+
+def test_staff_test_run_does_not_block_the_teachers_mcp_token(
+    api_client, running_exam, teacher, signing_key_file
+):
+    contest, _attempt = running_exam
+    ContestParticipant.objects.create(
+        contest=contest,
+        user=teacher,
+        started_at=timezone.now(),
+        exam_status=ExamStatus.IN_PROGRESS,
+    )
+
+    response = api_client.get(
+        "/api/v1/users/me", HTTP_AUTHORIZATION=f"Bearer {_opaque_token(teacher)}"
+    )
+
+    assert response.status_code == 200
 
 
 def test_development_settings_authenticate_resource_tokens_first(settings):
