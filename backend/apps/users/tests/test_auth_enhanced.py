@@ -150,21 +150,24 @@ class EnhancedAuthTests(APITestCase):
         self.assertEqual(response.json()['errors'][0]['code'], 'oauth_state_invalid')
         mock_get_service.return_value.exchange_code.assert_not_called()
 
-    @override_settings(FRONTEND_URL="https://edu.q-judge.com")
     @patch('apps.users.views.auth.get_oauth_service')
-    def test_edu_uses_registered_callback_for_both_oauth_steps(self, service):
+    def test_oauth_callback_uses_configured_origin_for_both_steps(self, service):
         provider = service.return_value
         provider.get_authorization_url.return_value = "https://example.org/auth"
         provider.exchange_code.side_effect = Exception("Stop after exchange")
-        self.client.get(reverse('auth:provider-login', kwargs={'provider': 'github'}))
-        state = self.client.session['oauth_state:github']['value']
-        self.assertTrue(state.startswith("edu."))
-        registered = "https://q-judge.com/auth/github/callback"
-        provider.get_authorization_url.assert_called_once_with(registered, state)
-        self.client.post(reverse('auth:oauth-callback', kwargs={'provider': 'github'}), {
-            'code': 'test', 'state': state, 'redirect_uri': 'https://edu.q-judge.com/auth/github/callback',
-        })
-        provider.exchange_code.assert_called_once_with(code="test", redirect_uri=registered)
+        for origin in ("https://edu.q-judge.com", "https://school.example.org"):
+            for name in ("github", "google", "nycu"):
+                with self.subTest(origin=origin, provider=name), override_settings(FRONTEND_URL=origin):
+                    provider.reset_mock()
+                    self.client.get(reverse('auth:provider-login', kwargs={'provider': name}))
+                    state = self.client.session[f'oauth_state:{name}']['value']
+                    registered = f"{origin}/auth/{name}/callback"
+                    provider.get_authorization_url.assert_called_once_with(registered, state)
+                    self.client.post(reverse('auth:oauth-callback', kwargs={'provider': name}), {
+                        'code': 'test', 'state': state,
+                        'redirect_uri': f'https://q-judge.com/auth/{name}/callback',
+                    })
+                    provider.exchange_code.assert_called_once_with(code="test", redirect_uri=registered)
 
     @patch('apps.users.views.auth.get_oauth_service')
     def test_oauth_callback_exception(self, mock_get_service):

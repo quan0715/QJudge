@@ -10,9 +10,10 @@ Staging on its Dokploy adapter.
 
 Keep both tunnel hosts on the same ingress. Set QJUDGE_PUBLIC_ORIGIN to
 https://edu.q-judge.com only after the new hostname is routed and the
-release is installed. Keep provider callbacks registered on q-judge.com.
-The browser forwards only Edu login callbacks carrying the edu. state prefix
-to the new host for session validation. Keep the apex OAuth issuer and MCP
+release is installed. Register https://edu.q-judge.com/auth/{provider}/callback
+for google, github and nycu before switching. Retain old callbacks during
+the ten-minute login window. In-flight sessions use their original redirect
+URI during code exchange. Keep the apex OAuth issuer and MCP
 endpoint available. Test a complete login, an old invitation link and MCP
 discovery. On rollback restore the old origin and the previous web pair.
 Reconcile writes before reverting any independent object storage change.
