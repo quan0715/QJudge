@@ -1,11 +1,8 @@
-@use "@carbon/layout";
-@use "@carbon/type";
-
 .prompt {
-  margin-bottom: layout.$spacing-06;
+  margin-bottom: calc(var(--qj-space-4) + var(--qj-space-1));
   font-size: 1rem;
   line-height: 1.8;
-  color: var(--cds-text-primary);
+  color: var(--qj-text);
 
   :global(.markdown-body) {
     font-size: inherit;
@@ -27,9 +24,9 @@
 }
 
 .promptEmpty {
-  @include type.type-style("body-01");
-  color: var(--cds-text-placeholder);
-  margin-bottom: layout.$spacing-06;
+  font: 400 0.875rem/1.45 var(--qj-font);
+  color: var(--qj-text-muted);
+  margin-bottom: calc(var(--qj-space-4) + var(--qj-space-1));
   font-style: italic;
 }
 

@@ -1,6 +1,6 @@
+import { Locked, View, WarningAltFilled } from "@popcornt/ui";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Locked, View, WarningAltFilled } from "@carbon/icons-react";
 import { Button, StatusIndicator, Tooltip } from "@/shared/ui/kit";
 import { useExamMonitoringStatus } from "../../contexts/ExamMonitoringStatusContext";
 import { ExamModeMonitorModal } from "../modals/ExamModeMonitorModal";

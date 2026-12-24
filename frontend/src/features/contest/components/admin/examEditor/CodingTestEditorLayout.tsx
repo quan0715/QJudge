@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Add, DataBase, DocumentImport } from "@carbon/icons-react";
+import { Add } from "@popcornt/ui";
+import { DataBase, DocumentImport } from "@/shared/ui/kit/TeacherIcons";
 import { useTranslation } from "react-i18next";
 import type {
   ContestDetail,

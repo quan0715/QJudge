@@ -1,67 +1,64 @@
-@use "@carbon/layout";
-@use "@carbon/type";
-
 .card {
   padding: 0;
   max-width: 720px;
 }
 
 .groupStem {
-  margin-bottom: layout.$spacing-06;
-  border-bottom: 1px solid var(--cds-border-subtle-01);
+  margin-bottom: calc(var(--qj-space-4) + var(--qj-space-1));
+  border-bottom: 1px solid var(--qj-border);
 }
 
 .groupStemHeader {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: layout.$spacing-04;
-  margin-bottom: layout.$spacing-04;
+  gap: var(--qj-space-3);
+  margin-bottom: var(--qj-space-3);
 }
 
 .groupStemTitle {
-  @include type.type-style("heading-compact-02");
-  color: var(--cds-text-primary);
+  font: 600 1rem/1.375 var(--qj-font);
+  color: var(--qj-text);
 }
 
 .groupStemScore {
-  @include type.type-style("body-compact-01");
+  font: 400 0.875rem/1.3 var(--qj-font);
   flex-shrink: 0;
-  color: var(--cds-text-helper);
+  color: var(--qj-text-secondary);
 }
 
 .header {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  margin-bottom: layout.$spacing-05;
+  margin-bottom: var(--qj-space-4);
 }
 
 .label {
-  @include type.type-style("heading-compact-02");
-  color: var(--cds-text-primary);
+  font: 600 1rem/1.375 var(--qj-font);
+  color: var(--qj-text);
   display: flex;
   align-items: center;
-  gap: layout.$spacing-03;
+  gap: var(--qj-space-2);
 }
 
 .typeLabel {
-  color: var(--cds-text-secondary);
+  color: var(--qj-text-secondary);
   font-size: 12px;
   font-weight: 400;
 }
 
 .score {
-  @include type.type-style("body-compact-01");
-  color: var(--cds-text-helper);
+  font: 400 0.875rem/1.3 var(--qj-font);
+  color: var(--qj-text-secondary);
 }
 
 .objectiveQuestion {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  gap: layout.$spacing-03;
+  gap: var(--qj-space-2);
   align-items: start;
-  margin-bottom: layout.$spacing-05;
+  margin-bottom: var(--qj-space-4);
   font-size: 1rem;
   line-height: 1.8;
 }
@@ -91,16 +88,16 @@
 }
 
 .objectiveMeta {
-  @include type.type-style("body-compact-01");
-  color: var(--cds-text-helper);
+  font: 400 0.875rem/1.3 var(--qj-font);
+  color: var(--qj-text-secondary);
   white-space: nowrap;
 }
 
 .prompt {
-  margin-bottom: layout.$spacing-06;
+  margin-bottom: calc(var(--qj-space-4) + var(--qj-space-1));
   font-size: 1rem;
   line-height: 1.8;
-  color: var(--cds-text-primary);
+  color: var(--qj-text);
 
   :global(.markdown-body) {
     font-size: inherit;
@@ -115,13 +112,13 @@
 }
 
 .answerArea {
-  padding-top: layout.$spacing-05;
+  padding-top: var(--qj-space-4);
 }
 
 .answerLabel {
-  @include type.type-style("label-01");
-  color: var(--cds-text-helper);
-  margin-bottom: layout.$spacing-04;
+  font: 400 0.75rem/1.35 var(--qj-font);
+  color: var(--qj-text-secondary);
+  margin-bottom: var(--qj-space-3);
   text-transform: uppercase;
   letter-spacing: 0.32px;
 }
@@ -129,7 +126,7 @@
 .optionMarkdownLabel {
   display: inline-flex;
   align-items: baseline;
-  gap: layout.$spacing-02;
+  gap: var(--qj-space-1);
   min-width: 0;
 }
 
@@ -155,11 +152,11 @@
 .headerRight {
   display: flex;
   align-items: center;
-  gap: layout.$spacing-03;
+  gap: var(--qj-space-2);
 }
 
 .markBtnActive {
-  color: var(--cds-support-warning);
+  color: var(--qj-warning);
 }
 
 .workspace {
@@ -171,7 +168,7 @@
 }
 
 .statement {
-  padding: layout.$spacing-06;
+  padding: calc(var(--qj-space-4) + var(--qj-space-1));
   overflow-wrap: anywhere;
 }
 
@@ -188,35 +185,35 @@
   min-height: 0;
   overflow: auto;
   overscroll-behavior: contain;
-  padding: layout.$spacing-06;
+  padding: calc(var(--qj-space-4) + var(--qj-space-1));
   scrollbar-gutter: stable;
 }
 
 .paperAnswer {
   // Editor guide lines are decorative and never part of the saved answer.
-  background-color: var(--cds-background);
-  background-image: linear-gradient(color-mix(in srgb, var(--cds-border-subtle-01) 15%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--cds-border-subtle-01) 15%, transparent) 1px, transparent 1px);
+  background-color: var(--qj-surface);
+  background-image: linear-gradient(color-mix(in srgb, var(--qj-border) 15%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--qj-border) 15%, transparent) 1px, transparent 1px);
   background-size: 1.5rem 1.5rem;
 
 
 }
 
-.workspace .header { align-items: center; flex-wrap: wrap; gap: layout.$spacing-04; padding-bottom: layout.$spacing-03; margin-bottom: layout.$spacing-06; }
-.workspace .label { @include type.type-style("heading-03"); font-weight: 600; flex-wrap: wrap; }
+.workspace .header { align-items: center; flex-wrap: wrap; gap: var(--qj-space-3); padding-bottom: var(--qj-space-2); margin-bottom: calc(var(--qj-space-4) + var(--qj-space-1)); }
+.workspace .label { font: 500 1.25rem/1.4 var(--qj-font); font-weight: 600; flex-wrap: wrap; }
 
-.responseHint { @include type.type-style("label-01"); color: var(--cds-text-secondary); margin: 0 0 layout.$spacing-05; }
+.responseHint { font: 400 0.75rem/1.35 var(--qj-font); color: var(--qj-text-secondary); margin: 0 0 var(--qj-space-4); }
 .workspace .score { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .workspace .headerRight { gap: 0; }
-.workspace .score { margin-left: layout.$spacing-03; }
+.workspace .score { margin-left: var(--qj-space-2); }
 
 .typeChip {
   display: inline-flex;
   align-items: center;
   height: 20px;
   padding: 0 7px;
-  border: 1px solid var(--cds-border-subtle-01);
+  border: 1px solid var(--qj-border);
   border-radius: 5px;
-  color: var(--cds-text-secondary);
+  color: var(--qj-text-secondary);
   font-size: 11px;
   font-weight: 400;
   letter-spacing: 0;
@@ -253,13 +250,9 @@
 .reading {
   min-height: 0;
   overflow-y: auto;
-  padding: clamp(20px, 5cqi, 52px) clamp(16px, 5cqi, 48px);
+  padding-block: clamp(20px, 5cqi, 52px);
+  padding-inline: var(--exam-reading-inset, var(--qj-space-5));
   color: var(--qj-text);
-
-  > section {
-    max-width: 44rem;
-    margin-inline: auto;
-  }
 
   .pane { padding: 0; }
 }

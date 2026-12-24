@@ -1,6 +1,6 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { Download, Report } from "@carbon/icons-react";
+import { Download, Report } from "@/shared/ui/kit/TeacherIcons";
 import type { ClassroomGradebook } from "@/core/entities/classroom.entity";
 import { EmptyState } from "@/shared/ui/EmptyState";
 import { Button } from "@/shared/ui/kit";

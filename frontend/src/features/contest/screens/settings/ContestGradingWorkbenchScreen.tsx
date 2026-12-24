@@ -2,8 +2,9 @@ import { ConfirmDialog } from "@/shared/ui/kit";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
-import { Button, OverflowMenu, OverflowMenuItem, Search } from "@carbon/react";
-import { ErrorFilled, Filter, Information, MachineLearningModel, WarningAlt } from "@carbon/icons-react";
+import { Menu, Search, type MenuItem } from "@popcornt/ui";
+import { ErrorFilled, SettingsAdjust as Filter, InformationFilled as Information, WarningAltFilled as WarningAlt } from "@popcornt/ui";
+import { MachineLearningModel } from "@/shared/ui/kit/TeacherIcons";
 import { useTranslation } from "react-i18next";
 import { useCopilotModels } from "@copilot";
 import type { ExamPaper } from "@/core/entities/contest.entity";
@@ -47,7 +48,7 @@ import { GradingQuestionRail, type GradingRailUnit } from "./grading/workbench/G
 import { WorkbenchAiModal, type AiMode, type AiRange } from "./grading/workbench/WorkbenchAiModal";
 import styles from "./grading/workbench/GradingWorkbench.module.scss";
 
-import { Button as KitButton, TabList, useTabPanels, Notice, Spinner, Select } from "@/shared/ui/kit";
+import { Button, TextInput, TabList, useTabPanels, Notice, Spinner, Select } from "@/shared/ui/kit";
 import { useGradeAppeals } from "@/features/contest/hooks/useGradeAppeals";
 import { isAwaitingStaff, isOpenAppeal } from "@/features/contest/domain/gradeAppeals";
 import GradeAppealDialog from "@/features/contest/components/GradeAppealDialog";
@@ -378,9 +379,9 @@ export default function ContestGradingWorkbenchScreen({
 
   const showExamAiAction = !aiBlocked && (examSummary.answers > 0 || examRunning);
   const headerActions = showExamAiAction ? (
-    <KitButton disabled={!unit || !!error || examRunning || examSummary.answers === 0} onClick={() => setAiScope("exam")}>
+    <Button disabled={!unit || !!error || examRunning || examSummary.answers === 0} onClick={() => setAiScope("exam")}>
       {t("examWorkspace.grade.aiRemaining", { count: examSummary.answers })}
-    </KitButton>
+    </Button>
   ) : null;
 
   if (error)
@@ -424,12 +425,12 @@ export default function ContestGradingWorkbenchScreen({
   const firstState = unitStates.find((state) => state.runId);
   // AI actions share the header's one overflow menu (with the score policies on single questions).
   const hasAiMenu = !objective && Boolean(firstState);
-  const aiRubricItems = hasAiMenu
+  const aiRubricItems: MenuItem[] = hasAiMenu
     ? [
-        <OverflowMenuItem
-          key="rubric"
-          itemText={t("workbench.rubric", "AI 評分標準")}
-          onClick={async () => {
+        {
+          key: "rubric",
+          label: t("workbench.rubric", "AI 評分標準"),
+          onSelect: async () => {
             if (!firstState) return;
             setFilesState({ open: true });
             try {
@@ -437,21 +438,19 @@ export default function ContestGradingWorkbenchScreen({
             } catch (err) {
               setFilesState({ open: true, error: err instanceof Error ? err.message : String(err) });
             }
-          }}
-        />,
+          },
+        },
       ]
     : [];
-  const aiRevertItems = hasAiMenu
-    ? [
-        <OverflowMenuItem
-          key="revert"
-          isDelete
-          hasDivider
-          disabled={unitRunning}
-          itemText={t("workbench.revert", "撤回此題 AI 分數")}
-          onClick={() => setRevertOpen(true)}
-        />,
-      ]
+  const aiRevertItems: MenuItem[] = hasAiMenu
+    ? [{
+        key: "revert",
+        danger: true,
+        separated: true,
+        disabled: unitRunning,
+        label: t("workbench.revert", "撤回此題 AI 分數"),
+        onSelect: () => setRevertOpen(true),
+      }]
     : [];
   const aiMenuItems = [...aiRubricItems, ...aiRevertItems];
 
@@ -541,9 +540,11 @@ export default function ContestGradingWorkbenchScreen({
 
   const filterBar = (
     <div className={styles.filters}>
-      <Search
-        size="md"
-        labelText={t("workbench.search", "搜尋學生")}
+      <TextInput
+        type="search"
+        hideLabel
+        icon={<Search size={16} aria-hidden />}
+        label={t("workbench.search", "搜尋學生")}
         placeholder={t("workbench.search", "搜尋學生")}
         value={search}
         onChange={(event) => setSearch(event.target.value)}
@@ -591,9 +592,7 @@ export default function ContestGradingWorkbenchScreen({
   const unitPolicyActions = (
     <>
       {isGroup && aiMenuItems.length > 0 && (
-        <OverflowMenu aria-label={t("workbench.aiMenu", "AI 操作")} iconDescription={t("workbench.aiMenu", "AI 操作")} flipped>
-          {aiMenuItems}
-        </OverflowMenu>
+        <Menu label={t("workbench.aiMenu", "AI 操作")} items={aiMenuItems} align="end" />
       )}
       {!isGroup && (
         <ScorePolicyMenu
@@ -805,7 +804,7 @@ export default function ContestGradingWorkbenchScreen({
               {!objective && (!aiBlocked || modelNotice) && (
                 <div className={styles.aiQuietRow}>
                   {!aiBlocked ? (
-                    <KitButton
+                    <Button
                       kind="secondary"
                       size="sm"
                       disabled={unitRunning || examRunning}
@@ -815,7 +814,7 @@ export default function ContestGradingWorkbenchScreen({
                       <span>
                         {unitRunning ? t("workbench.aiRunningShort", "AI 批改中…") : t("workbench.questionAi", "AI 批改這題")}
                       </span>
-                    </KitButton>
+                    </Button>
                   ) : modelNotice ? (
                     <p className={styles.aiMutedNotice} role="status">
                       <WarningAlt size={14} aria-hidden="true" />

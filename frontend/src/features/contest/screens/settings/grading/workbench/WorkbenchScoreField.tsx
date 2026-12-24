@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Add, Subtract } from "@carbon/icons-react";
+import { Add, Subtract } from "@popcornt/ui";
 import { useTranslation } from "react-i18next";
 import { Button as KitButton } from "@/shared/ui/kit";
 import { roundScore } from "@/shared/utils/scoreFormat";

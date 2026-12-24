@@ -1,5 +1,5 @@
+import { DocumentExport } from "@/shared/ui/kit/StudentIcons";
 import { ArrowRight } from "@popcornt/ui";
-import { DocumentExport } from "@carbon/icons-react";
 import { Button, Tooltip } from "@/shared/ui/kit";
 import styles from "./StudentExamSidebar.module.scss";
 

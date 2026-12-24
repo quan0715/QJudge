@@ -1,8 +1,7 @@
+import { Button, ArrowRight } from "@popcornt/ui";
 import { useExamRehearsal } from "@/features/contest/contexts/ExamRehearsal";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Button } from "@carbon/react";
 import { Spinner } from "@/shared/ui/kit";
-import { ArrowRight } from "@carbon/icons-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -13,7 +12,7 @@ import { getAttendanceErrorMessage } from "@/features/contest/attendance/attenda
 import { validateAttendanceCredential } from "@/infrastructure/api/repositories/attendance.repository";
 import { getContest } from "@/infrastructure/api/repositories/contest.repository";
 import { formatContestClockTime } from "@/features/contest/utils/contestTimeFormat";
-import { MobileButtonSet } from "@/shared/ui/MobileButtonSet";
+import styles from "./components/AttendanceShell.module.scss";
 
 import { AttendanceShell } from "./components/AttendanceShell";
 import { ConfirmContent } from "./components/ConfirmContent";
@@ -604,9 +603,12 @@ export default function StudentAttendanceScanScreen() {
     const primaryButton = (
       <Button
         kind="primary"
-        size="2xl"
+        size="xl"
+        flush
+        fullWidth
         disabled={primaryCta.disabled}
-        renderIcon={displayStep === "done" ? ArrowRight : undefined}
+        justify="between"
+        icon={displayStep === "done" ? <ArrowRight size={20} /> : undefined}
         onClick={handlePrimary}
       >
         {primaryCta.loading ? (
@@ -617,14 +619,14 @@ export default function StudentAttendanceScanScreen() {
       </Button>
     );
     return (
-      <MobileButtonSet>
+      <div className={styles.actions}>
         {secondaryCta && (
-          <Button kind="secondary" size="2xl" onClick={handleSecondary}>
+          <Button kind="secondary" justify="between" size="xl" flush fullWidth onClick={handleSecondary}>
             {secondaryCta.label}
           </Button>
         )}
         {primaryButton}
-      </MobileButtonSet>
+      </div>
     );
   };
 

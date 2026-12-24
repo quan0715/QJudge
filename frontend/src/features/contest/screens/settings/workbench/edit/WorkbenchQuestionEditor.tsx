@@ -6,7 +6,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { Add, Checkmark, TrashCan } from "@carbon/icons-react";
+import { Add, Checkmark, TrashCan } from "@popcornt/ui";
 import { useTranslation } from "react-i18next";
 import type {
   ExamQuestion,

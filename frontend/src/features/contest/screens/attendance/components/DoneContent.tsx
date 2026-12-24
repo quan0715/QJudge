@@ -1,4 +1,4 @@
-import { CheckmarkFilled } from "@carbon/icons-react";
+import { CheckmarkFilled } from "@popcornt/ui";
 import { useTranslation } from "react-i18next";
 
 import type { AttendancePhotoRequirement } from "../lib/photoRequirements";
@@ -39,7 +39,7 @@ export function DoneContent({
           </p>
         </div>
       </div>
-      <div style={{ display: "grid", gap: "1rem", overflow: "auto", minHeight: 0 }}>
+      <div className={styles.receipt}>
         <section className={styles.summary} aria-label={t("attendance.done.resultLabel", "簽到結果")}>
           {contestTitle ? (
             <div>

@@ -51,6 +51,15 @@ class ContinuityTests(unittest.TestCase):
         self.bridge.route = Mock()
         self.bridge.retire = Mock()
 
+    def test_managed_edu_origin_only(self):
+        self.stack.env["QJUDGE_PUBLIC_ORIGIN"] = "https://edu.q-judge.com"
+        self.bridge.quiet = Mock()
+        self.bridge.preflight()
+        self.bridge.probe.assert_called_once_with("frontend")
+        self.stack.env["QJUDGE_PUBLIC_ORIGIN"] = "https://other.q-judge.com"
+        with self.assertRaisesRegex(RuntimeError, "unexpected production site"):
+            self.bridge.preflight()
+
     def test_green_is_private_and_never_duplicates_writer(self):
         app = model()
         spec = web_spec(app, VERSION)

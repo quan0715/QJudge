@@ -6,8 +6,9 @@ MCP_PORT = int(os.getenv("MCP_PORT", "9000"))
 QJUDGE_PUBLIC_ORIGIN = os.getenv("QJUDGE_PUBLIC_ORIGIN", "").strip().rstrip("/")
 # Base URL of this server behind the frontend and the OAuth issuer; both are
 # the public origin.
-MCP_PUBLIC_URL = QJUDGE_PUBLIC_ORIGIN or "http://localhost:9000"
-OAUTH_ISSUER_URL = QJUDGE_PUBLIC_ORIGIN or "http://localhost:8000"
+_issuer = "https://q-judge.com" if QJUDGE_PUBLIC_ORIGIN == "https://edu.q-judge.com" else QJUDGE_PUBLIC_ORIGIN
+MCP_PUBLIC_URL = _issuer or "http://localhost:9000"
+OAUTH_ISSUER_URL = _issuer or "http://localhost:8000"
 OAUTH_JWKS_URL = os.getenv(
     "OAUTH_JWKS_URL",
     f"{OAUTH_ISSUER_URL.rstrip('/')}/.well-known/jwks.json",

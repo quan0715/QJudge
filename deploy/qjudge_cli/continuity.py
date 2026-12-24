@@ -92,10 +92,10 @@ fi
 PROBE = """
 import json, re, sys
 from urllib.request import Request, urlopen
-host, slot = sys.argv[1:]
+host, slot, public_host = sys.argv[1:]
 def get(uri):
     request = Request('http://' + host + uri, headers={
-        'Host': 'q-judge.com', 'X-Forwarded-Proto': 'https'})
+        'Host': public_host, 'X-Forwarded-Proto': 'https'})
     with urlopen(request, timeout=4) as response:
         if response.status != 200 or (slot and response.headers.get('X-QJudge-Slot') != slot):
             raise RuntimeError('wrong route')
@@ -228,7 +228,7 @@ class Handoff:
 
     def preflight(self):
         env = self.stack.env
-        require(env.get("QJUDGE_PUBLIC_ORIGIN", "").rstrip("/") == ORIGIN
+        require(env.get("QJUDGE_PUBLIC_ORIGIN", "").rstrip("/") in (ORIGIN, "https://edu.q-judge.com")
                 and env.get("COMPOSE_PROJECT_NAME") == PROJECT, "unexpected production site")
         self.quiet()
         if self.state.exists():
@@ -243,6 +243,7 @@ class Handoff:
         def ready():
             try:
                 return self.docker("exec", "-i", source, "python", "-", host, slot,
+                                   self.stack.env["QJUDGE_PUBLIC_ORIGIN"].rstrip("/").split("://")[1],
                                    data=PROBE, timeout=15) == "READY"
             except (RuntimeError, subprocess.TimeoutExpired):
                 return False

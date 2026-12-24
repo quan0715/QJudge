@@ -1,10 +1,5 @@
+import { CheckmarkFilled, CircleDash, WarningAltFilled as WarningAlt, Renew } from "@popcornt/ui";
 import { Dialog, DialogBar, DialogBody, DialogClose, DialogTitle } from "@/shared/ui/kit";
-import {
-  CheckmarkFilled,
-  CircleDash,
-  WarningAlt,
-  Renew,
-} from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import type { ExamSubmissionProgressState } from "@/features/contest/hooks/useExamSubmissionProgress";
 import styles from "./ExamSubmissionProgressModal.module.scss";

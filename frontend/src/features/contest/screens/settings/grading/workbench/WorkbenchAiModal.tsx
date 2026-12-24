@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
-import { Dropdown } from "@carbon/react";
-import { Dialog, DialogAction, DialogBar, DialogBody, DialogCancel, DialogClose, DialogFooter, DialogTitle, Notice, RadioGroup } from "@/shared/ui/kit";
-import { useCopilotModels, type CopilotModel } from "@copilot";
+import { Select, Dialog, DialogAction, DialogBar, DialogBody, DialogCancel, DialogClose, DialogFooter, DialogTitle, Notice, RadioGroup } from "@/shared/ui/kit";
+import { useCopilotModels } from "@copilot";
 import { useTranslation } from "react-i18next";
 import styles from "./GradingWorkbench.module.scss";
 
@@ -158,14 +157,13 @@ export function WorkbenchAiModal({
           />
         )}
         {models.length > 0 && (
-          <Dropdown<CopilotModel>
+          <Select
             id="workbench-ai-model"
-            titleText={t("workbench.model", "批改模型")}
             label={t("workbench.model", "批改模型")}
-            items={[...models]}
-            itemToString={(item) => item?.displayName ?? ""}
-            selectedItem={models.find((model) => model.id === effectiveModelId)}
-            onChange={({ selectedItem }) => setModelId(selectedItem?.id ?? null)}
+            options={models.map(({ id, displayName }) => ({ value: id, label: displayName || id }))}
+            value={effectiveModelId ?? ""}
+            disabled={busy}
+            onChange={setModelId}
           />
         )}
         {error && <Notice tone="danger" title={error} />}

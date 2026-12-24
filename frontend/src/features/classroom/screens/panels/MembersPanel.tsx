@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { UserMultiple } from "@carbon/icons-react";
+import { UserMultiple } from "@/shared/ui/kit/TeacherIcons";
 import { useTranslation } from "react-i18next";
 import type { ClassroomDetail } from "@/core/entities/classroom.entity";
 import { Close, Search as SearchIcon, SectionHeader } from "@/shared/ui/kit";

@@ -20,6 +20,7 @@
   left: 0;
   min-width: 0;
   max-width: none;
+  width: 100%;
 }
 
 .menuWrapFull {
@@ -71,11 +72,12 @@
   position: absolute;
   top: calc(100% + 4px);
   left: 0;
-  min-width: 240px;
-  max-width: min(300px, 90vw);
+  width: min(20rem, 88vw);
+  max-height: min(65dvh, 32rem);
+  overflow-y: auto;
   z-index: 30;
-  padding: 6px;
-  border-radius: var(--qj-radius-md);
+  padding: var(--qj-space-1) 0;
+  border-radius: var(--qj-radius-sm);
   border: 1px solid var(--qj-border-strong);
   background: var(--qj-surface);
   box-shadow: 0 8px 24px rgb(0 0 0 / 14%);
@@ -87,9 +89,9 @@
   align-items: flex-start;
   gap: 10px;
   width: 100%;
-  padding: 8px 10px;
+  padding: var(--qj-space-2) var(--qj-space-3);
   border: 0;
-  border-radius: var(--qj-radius-sm);
+  border-radius: 0;
   background: transparent;
   color: var(--qj-text);
   font: inherit;
@@ -99,6 +101,7 @@
   &:hover,
   &:focus-visible {
     background: var(--qj-surface-hover);
+    box-shadow: inset 3px 0 var(--qj-brand);
     outline: none;
   }
 }

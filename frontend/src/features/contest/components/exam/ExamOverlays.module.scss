@@ -1,30 +1,29 @@
 @use "../../../../styles/arrange";
-@use "@carbon/layout";
 .lockBackdrop {
   position: fixed;
   inset: 0;
   z-index: 9999;
   @include arrange.row($justify: center);
-  padding: layout.$spacing-07 layout.$spacing-05;
-  background:
-    radial-gradient(circle at 20% 20%, rgb(15 98 254 / 8%) 0%, transparent 38%),
-    radial-gradient(circle at 80% 80%, rgb(218 30 40 / 8%) 0%, transparent 34%),
-    var(--cds-overlay);
+  padding: var(--qj-space-6) var(--qj-space-4);
+  overflow-y: auto;
+  background: var(--qj-backdrop);
   backdrop-filter: blur(2px);
 }
 
 .lockPanel {
   width: min(34rem, 100%);
-  padding: layout.$spacing-07;
-  border: 1px solid var(--cds-border-subtle-01);
-  background: var(--cds-layer);
+  margin-block: auto;
+  padding: var(--qj-space-6);
+  border: 1px solid var(--qj-border);
+  background: var(--qj-surface);
   box-shadow: 0 1.5rem 3rem rgb(0 0 0 / 26%);
 }
 
 .lockHeader {
   display: flex;
+  flex-direction: column;
   align-items: flex-start;
-  gap: layout.$spacing-05;
+  gap: var(--qj-space-4);
 }
 
 .lockIconWrap {
@@ -32,17 +31,17 @@
   width: 3rem;
   height: 3rem;
   border-radius: 50%;
-  background: var(--cds-notification-background-error);
+  background: var(--qj-danger-soft);
   flex-shrink: 0;
 }
 
 .lockIcon {
-  color: var(--cds-support-error);
+  color: var(--qj-danger);
 }
 
 .lockTitle {
   margin: 0;
-  color: var(--cds-text-primary);
+  color: var(--qj-text);
   font-size: 1.75rem;
   font-weight: 600;
   line-height: 1.2;
@@ -50,22 +49,22 @@
 
 .lockReason {
   overflow-wrap: anywhere;
-  margin: layout.$spacing-03 0 0;
-  color: var(--cds-text-secondary);
+  margin: var(--qj-space-2) 0 0;
+  color: var(--qj-text-secondary);
   font-size: 0.875rem;
   line-height: 1.5;
 }
 
 .noticeSection {
   margin-top: 1.75rem;
-  padding: layout.$spacing-05;
-  border-left: 0.25rem solid var(--cds-border-interactive);
-  background: var(--cds-layer-accent-01);
+  padding: var(--qj-space-4);
+  border-left: 0.25rem solid var(--qj-brand);
+  background: var(--qj-surface-muted);
 }
 
 .noticeText {
   margin: 0;
-  color: var(--cds-text-secondary);
+  color: var(--qj-text-secondary);
   font-size: 0.875rem;
 }
 
@@ -74,15 +73,15 @@
 }
 
 .actionHint {
-  margin: layout.$spacing-04 0 0;
-  color: var(--cds-text-secondary);
+  margin: var(--qj-space-3) 0 0;
+  color: var(--qj-text-secondary);
   font-size: 0.8125rem;
   line-height: 1.5;
 }
 
 @media (max-width: 42rem) {
   .lockPanel {
-    padding: layout.$spacing-06;
+    padding: calc(var(--qj-space-4) + var(--qj-space-1));
   }
 
   .lockTitle {

@@ -197,14 +197,20 @@ class ProviderLoginView(SchemaAPIView):
         service = get_oauth_service(provider)
         if service is None:
             return contract_error_response(request, 'UNKNOWN_PROVIDER', f'Unknown login provider: {provider}', status=status.HTTP_400_BAD_REQUEST)
-        redirect_uri = f"{settings.FRONTEND_URL}/auth/{provider}/callback"
-        state = secrets.token_urlsafe(16)
+        # Only managed Edu uses the legacy registered callback. The apex
+        # forwards this state to Edu, where the host-only session lives.
+        edu = settings.FRONTEND_URL == "https://edu.q-judge.com"
+        origin = "https://q-judge.com" if edu else settings.FRONTEND_URL
+        redirect_uri = f"{origin}/auth/{provider}/callback"
+        state = ("edu." if edu else "") + secrets.token_urlsafe(16)
         try:
             auth_url = service.get_authorization_url(redirect_uri, state)
         except OAuthProviderConfigurationError:
             logger.error("OAuth provider is not configured provider=%s", provider)
             return contract_error_response(request, 'OAUTH_PROVIDER_NOT_CONFIGURED', f'OAuth provider is not configured: {provider}', status=status.HTTP_503_SERVICE_UNAVAILABLE)
-        request.session[f"oauth_state:{provider}"] = {"value": state, "issued_at": time.time()}
+        request.session[f"oauth_state:{provider}"] = {
+            "value": state, "issued_at": time.time(), "redirect_uri": redirect_uri,
+        }
         return Response({'authorization_url': auth_url})
 
     @extend_schema(request=LoginSerializer)
@@ -247,7 +253,7 @@ class OAuthCallbackView(SchemaAPIView):
         try:
             oauth_data = service.exchange_code(
                 code=serializer.validated_data["code"],
-                redirect_uri=serializer.validated_data["redirect_uri"],
+                redirect_uri=expected.get("redirect_uri", serializer.validated_data["redirect_uri"]),
             )
             user = link_qauth_identity(service.normalize_identity(oauth_data))
             conflict_response = build_active_exam_login_block_response(user, request, provider="oauth")

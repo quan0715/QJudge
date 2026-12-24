@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { CodeSnippet } from "@carbon/react";
+import { CodeSnippet } from "@popcornt/ui";
 import { Dialog, DialogBar, DialogBody, DialogClose, DialogTitle, Tabs, Notice, Spinner } from "@/shared/ui/kit";
 import { MarkdownRenderer } from "@/shared/ui/markdown";
 import { useTranslation } from "react-i18next";
@@ -34,7 +34,14 @@ export function BatchGradingFilesModal({ open, state, files, error, onClose }: B
   const [tab, setTab] = useState<"rubric" | "grades">("rubric");
   const title = t("grading.batch.filesTitle", { label: state.label });
   const json = (value: unknown) =>
-    value ? <CodeSnippet type="multi">{JSON.stringify(value, null, 2)}</CodeSnippet> : <p>{t("grading.batch.filesMissing")}</p>;
+    value ? <CodeSnippet
+      variant="multi"
+      code={JSON.stringify(value, null, 2)}
+      copyLabel={t("common:button.copy", "複製")}
+      copiedLabel={t("common:button.copied", "已複製")}
+      expandLabel={t("common:button.expand", "展開")}
+      collapseLabel={t("common:button.collapse", "收合")}
+    /> : <p>{t("grading.batch.filesMissing")}</p>;
 
   return (
     <Dialog open={open} size="lg" onClose={onClose}>

@@ -29,6 +29,15 @@
   min-height: 0;
   overflow: auto;
   container: exam-card / inline-size;
+
+  // Resolve cqi on the header and body against the same exam card, even with a sidebar open.
+  &:has([data-exam-reading]) {
+    --exam-reading-inset: max(var(--qj-space-5), (100cqi - 44rem) / 2);
+
+    @media (max-width: 672px) {
+      --exam-reading-inset: calc(var(--qj-space-4) + var(--qj-space-1));
+    }
+  }
 }
 
 .historyPanel { height: 100%; }

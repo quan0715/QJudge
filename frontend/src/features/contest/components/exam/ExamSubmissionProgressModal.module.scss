@@ -10,7 +10,9 @@
 .stepItem {
   display: flex;
   align-items: center;
-  gap: 0.625rem;
+  gap: var(--qj-space-2);
+
+  > svg { flex: none; }
   color: var(--qj-text-secondary);
 }
 
@@ -43,7 +45,9 @@
 }
 
 .spinning {
-  animation: spin 0.9s linear infinite;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: spin 0.9s linear infinite;
+  }
 }
 
 @keyframes spin {
