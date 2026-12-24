@@ -6,7 +6,6 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 import logging
 
-from django.db import transaction
 from django.utils import timezone
 
 from apps.contests.models import ExamStatus
@@ -35,7 +34,6 @@ def normalize_source_module(source_module: str | None) -> str:
     return value
 
 
-@transaction.atomic
 def finalize_submission(
     participant: "ContestParticipant",
     *,
@@ -46,7 +44,7 @@ def finalize_submission(
     activity_action_type: str | None = None,
     activity_details: str = "",
 ) -> str:
-    """Finalize participant submission in a single idempotent flow."""
+    """Finalize once inside the transaction that locked the participant."""
     session_id = normalize_upload_session_id(upload_session_id)
 
     update_fields: list[str] = []

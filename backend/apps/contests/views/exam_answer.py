@@ -150,17 +150,6 @@ class ExamAnswerViewSet(ExamGradingUnitMixin, viewsets.GenericViewSet):
     def submit_answer(self, request, contest_pk=None):
         """Submit or update a single answer (auto-save)."""
         contest = self._get_contest(contest_pk)
-        participant, error_response = validate_exam_operation_for_view(
-            contest, request.user, require_in_progress=True
-        )
-        if error_response is not None:
-            return error_response
-
-        # Device guard (hard block)
-        conflict_response = build_device_conflict_response_for_view(contest, participant, request)
-        if conflict_response is not None:
-            return conflict_response
-
         serializer = ExamAnswerSubmitSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
@@ -172,13 +161,16 @@ class ExamAnswerViewSet(ExamGradingUnitMixin, viewsets.GenericViewSet):
             # take an exclusive lock before the per-attempt lock and recheck.
             from ..services.exam_schedule import share_exam_lock
             contest = share_exam_lock(contest.pk)
-            if participant is not None:
-                participant = ContestParticipant.objects.select_for_update().get(pk=participant.pk)
             participant, error_response = validate_exam_operation_for_view(
-                contest, request.user, require_in_progress=True
+                contest, request.user, require_in_progress=True, lock_participant=True
             )
             if error_response is not None:
                 return error_response
+            if participant is None:
+                raise ValidationError(NO_ATTEMPT_MESSAGE)
+            conflict = build_device_conflict_response_for_view(contest, participant, request)
+            if conflict is not None:
+                return conflict
             try:
                 question = ExamQuestion.objects.get(
                     id=question_id, contest=contest

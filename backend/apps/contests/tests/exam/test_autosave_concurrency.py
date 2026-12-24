@@ -79,9 +79,17 @@ def test_concurrent_autosave(paper, capsys):
         return times
 
     with ThreadPoolExecutor(max_workers=len(students)) as pool:
-        burst(shared, "warmup")
+        # All users must reach the write concurrently, not just eventually.
+        reached = Barrier(len(students), timeout=15)
+
+        def overlap(pk):
+            row = shared(pk)
+            reached.wait()
+            return row
+
+        burst(overlap, "warmup")
         samples = {"exclusive": [], "shared": []}
-        for i in range(4):
+        for i in range(10):
             modes = [("exclusive", exclusive), ("shared", shared)]
             for name, lock in modes[::1 if i % 2 == 0 else -1]:
                 samples[name].extend(burst(lock, f"{name}-{i}"))
