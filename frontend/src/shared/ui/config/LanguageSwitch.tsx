@@ -1,11 +1,10 @@
-import { Dropdown } from "@carbon/react";
-import { Language } from "@carbon/icons-react";
+import { Dropdown } from "@/shared/ui/kit";
+import { Translate } from "@popcornt/ui";
 import { useTranslation } from "react-i18next";
 import {
   SUPPORTED_LANGUAGES,
   type SupportedLanguageOption,
 } from "@/i18n/languages";
-import styles from "./SwitchDropdown.module.scss";
 
 export interface LanguageSwitchProps {
   /** 當前選中的語言 */
@@ -35,41 +34,20 @@ export const LanguageSwitch: React.FC<LanguageSwitchProps> = ({
 }) => {
   const { t } = useTranslation();
 
-  const selectedItem =
-    languages.find((lang) => lang.id === value) || languages[0];
-
-  const handleChange = (data: {
-    selectedItem: SupportedLanguageOption | null;
-  }) => {
-    if (data.selectedItem) {
-      onChange(data.selectedItem.id);
-    }
-  };
-
   return (
-    <Dropdown
-      id="language-dropdown"
-      data-testid={testId}
-      titleText={showLabel ? (label || t("language.title")) : ""}
-      label={t("language.select")}
-      size={size}
-      items={[...languages]}
-      selectedItem={selectedItem}
-      onChange={handleChange}
-      itemToString={(item: SupportedLanguageOption | null) => item?.label || ""}
-      renderSelectedItem={(item: SupportedLanguageOption) => (
-        <span className={styles.dropdownItem}>
-          <Language size={16} />
-          <span>{item.label}</span>
-        </span>
-      )}
-      itemToElement={(item: SupportedLanguageOption) => (
-        <span className={styles.dropdownItem}>
-          <Language size={16} />
-          <span>{item.label}</span>
-        </span>
-      )}
-    />
+    <div data-testid={testId} data-size={size}>
+      <Dropdown
+        label={label || t("language.title")}
+        hideLabel={!showLabel}
+        placeholder={t("language.select")}
+        value={languages.find((item) => item.id === value)?.id ?? languages[0]?.id ?? ""}
+        options={languages.map((item) => ({ value: item.id, label: item.label, leading: <Translate size={16} /> }))}
+        onChange={(id) => {
+          const selected = languages.find((item) => item.id === id);
+          if (selected) onChange(selected.id);
+        }}
+      />
+    </div>
   );
 };
 

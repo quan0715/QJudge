@@ -1,4 +1,5 @@
 import React from "react";
+import { GridColumn, GridLayout } from "@/shared/ui/kit";
 import "./MemberTable.scss";
 
 export interface MemberCardData {
@@ -24,9 +25,9 @@ export const MemberGrid: React.FC<MemberGridProps> = ({ members }) => {
   if (members.length === 0) return null;
 
   return (
-    <div className="classroom-member-grid">
+    <GridLayout gap="compact">
       {members.map((member) => (
-        <div key={member.key} className="classroom-member-card">
+        <GridColumn key={member.key} md={4} lg={4} className="classroom-member-card">
           <div className="classroom-member-card__avatar">
             {member.avatarUrl ? (
               <img src={member.avatarUrl} alt={member.username} />
@@ -42,8 +43,8 @@ export const MemberGrid: React.FC<MemberGridProps> = ({ members }) => {
               <span className="classroom-member-card__email">{member.email}</span>
             )}
           </div>
-        </div>
+        </GridColumn>
       ))}
-    </div>
+    </GridLayout>
   );
 };

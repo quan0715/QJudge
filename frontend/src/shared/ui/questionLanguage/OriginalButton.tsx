@@ -1,4 +1,4 @@
-import { Translate } from "@carbon/icons-react";
+import { Translate } from "@popcornt/ui";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/shared/ui/kit";
 import type { QuestionLanguage } from "./useQuestionLanguage";

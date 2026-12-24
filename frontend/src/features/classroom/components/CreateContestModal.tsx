@@ -1,4 +1,3 @@
-import { ArrowLeft, ArrowRight, Calendar, CheckmarkFilled, Timer } from "@carbon/icons-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ContestType } from "@/core/entities/contest.entity";
@@ -7,7 +6,17 @@ import { shiftMinutes } from "@/features/contest/domain/individualTiming";
 import { FLEXIBLE_WINDOW_MINUTES, ScheduleEditor } from "@/features/contest/components/schedule/ScheduleEditor";
 import { createClassroomContest } from "@/infrastructure/api/repositories/classroom.repository";
 import { PersonalLength } from "@/features/contest/components/schedule/ExamLengthChoices";
-import { Button, DialogAction, DialogCancel, Switch } from "@/shared/ui/kit";
+import {
+  ChevronLeft,
+  CheckmarkFilled,
+  ArrowRight,
+  CalendarIcon,
+  Time,
+  Button,
+  DialogAction,
+  DialogCancel,
+  Switch,
+} from "@/shared/ui/kit";
 import { CreationDrawer } from "./CreationDrawer";
 import { ExamFormatIcon } from "./ExamFormatIcon";
 import { CreationCard, ExamFormatPreview, ExamTimingPreview } from "./CreationPreview";
@@ -171,7 +180,7 @@ export default function CreateContestModal({ open, onClose, onCreated, classroom
       actions={
         <>
           <DialogCancel disabled={loading} onClick={() => step === "format" ? handleClose() : goTo(steps[stepIndex - 1])}>
-            {step !== "format" && <ArrowLeft size={16} aria-hidden="true" />}
+            {step !== "format" && <ChevronLeft size={16} aria-hidden="true" />}
             {step === "format" ? tc("button.cancel") : tc("button.back", "返回")}
           </DialogCancel>
           {step === "details" ? (
@@ -232,7 +241,7 @@ export default function CreateContestModal({ open, onClose, onCreated, classroom
                   aria-pressed={mode === key}
                   onClick={() => { setCodingMode(key); setReplay((n) => n + 1); }}
                 >
-                  {key === "sync" ? <Calendar size={24} className={styles.icon} /> : <Timer size={24} className={styles.icon} />}
+                  {key === "sync" ? <CalendarIcon size={24} className={styles.icon} /> : <Time size={24} className={styles.icon} />}
                   {optionCopy(index)}
                 </Button>
               ))}

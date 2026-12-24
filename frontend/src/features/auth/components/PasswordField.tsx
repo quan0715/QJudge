@@ -1,6 +1,5 @@
 import { useState, type ComponentProps } from "react";
-import { View, ViewOff } from "@carbon/icons-react";
-import { IconButton, TextInput } from "@popcornt/ui";
+import { View, ViewOff, IconButton, TextInput } from "@popcornt/ui";
 import { useTranslation } from "react-i18next";
 export function PasswordField(props: ComponentProps<typeof TextInput>) {
   const [visible, setVisible] = useState(false);

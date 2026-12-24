@@ -1,10 +1,11 @@
+import { TextInput, Button as KitButton, ConfirmDialog, Dialog, DialogBar, DialogBody, DialogClose, DialogTitle } from "@/shared/ui/kit";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Search,
   Copy,
 } from "@carbon/icons-react";
-import { TextInput, Button, Table, TableHead, TableRow, TableHeader, TableBody, TableCell, Modal, TableContainer, Tile, ButtonSet } from "@carbon/react";
+import { Button, Table, TableHead, TableRow, TableHeader, TableBody, TableCell, TableContainer, Tile, ButtonSet } from "@carbon/react";
 import { Notice, Tag, StatusIndicator, Select } from "@/shared/ui/kit";
 import { PageHeader } from "@/shared/layout/PageHeader";
 import ContainerCard from "@/shared/layout/ContainerCard";
@@ -248,18 +249,22 @@ const UserManagementScreen = () => {
           </Tile>
         </div>
 
-        <Modal open={resetLink !== null} passiveModal
-          modalHeading={t("user.management.passwordReset.title", "密碼重設連結")}
-          onRequestClose={() => setResetLink(null)}>
-          {resetLink && <>
-            <p>{t("user.management.passwordReset.description", { user: resetLink.user, minutes: resetLink.minutes })}</p>
-            <TextInput id="admin-password-reset-link" readOnly value={resetLink.url}
-              labelText={t("user.management.passwordReset.title", "密碼重設連結")} />
-            <Button kind="tertiary" renderIcon={Copy} onClick={() => copyReset(resetLink.url)}>
-              {resetCopied ? t("user.management.activationInvite.copied", "已複製") : t("user.management.activationInvite.copy", "複製連結")}
-            </Button>
+        <Dialog open={resetLink !== null} onClose={() => setResetLink(null)}>
+          <DialogBar>
+            <DialogTitle>{t("user.management.passwordReset.title", "密碼重設連結")}</DialogTitle>
+            <DialogClose label={tc("button.close", "關閉")} />
+          </DialogBar>
+          <DialogBody>
+            {resetLink && <>
+              <p>{t("user.management.passwordReset.description", { user: resetLink.user, minutes: resetLink.minutes })}</p>
+              <TextInput id="admin-password-reset-link" readOnly value={resetLink.url}
+                label={t("user.management.passwordReset.title", "密碼重設連結")} />
+              <KitButton onClick={() => copyReset(resetLink.url)}>
+                {resetCopied ? t("user.management.activationInvite.copied", "已複製") : t("user.management.activationInvite.copy", "複製連結")}
+              </KitButton>
           </>}
-        </Modal>
+          </DialogBody>
+        </Dialog>
 
         {/* Activation Invite Section */}
         <ContainerCard
@@ -315,11 +320,11 @@ const UserManagementScreen = () => {
             <div style={{ flex: 1 }}>
               <TextInput
                 id="search"
-                labelText={t("user.management.searchLabel")}
+                label={t("user.management.searchLabel")}
                 placeholder={t("user.management.searchPlaceholder")}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                onKeyPress={(e) => {
+                onKeyDown={(e) => {
                   if (e.key === "Enter") handleSearch();
                 }}
               />
@@ -490,40 +495,39 @@ const UserManagementScreen = () => {
       </div>
 
       {/* Confirmation Modal */}
-      <Modal
+      <ConfirmDialog
         open={confirmModalOpen}
-        onRequestClose={() => !updating && setConfirmModalOpen(false)}
-        modalHeading={t("user.management.confirmRoleChange")}
-        primaryButtonText={
+        onCancel={() => !updating && setConfirmModalOpen(false)}
+        title={t("user.management.confirmRoleChange")}
+        confirmLabel={
           updating ? tc("button.updating") : tc("button.confirm")
         }
-        secondaryButtonText={tc("button.cancel")}
-        onRequestSubmit={handleConfirmRoleChange}
-        onSecondarySubmit={() => setConfirmModalOpen(false)}
-        primaryButtonDisabled={updating}
-        preventCloseOnClickOutside={updating}
-      >
-        <p>
-          {t("user.management.confirmRoleChangeMessage", {
-            username: selectedUser?.username,
-            oldRole: selectedUser && getRoleLabel(selectedUser.role),
-            newRole: getRoleLabel(newRole),
-          })}
-        </p>
-        {newRole === "admin" && (
-                        <p style={{ marginTop: "1rem", color: "var(--cds-link-primary)" }}>
-            ⓘ {t("user.management.adminPermissionNote")}
+        cancelLabel={tc("button.cancel")}
+        onConfirm={handleConfirmRoleChange}
+        loading={updating}
+        body={<>
+          <p>
+            {t("user.management.confirmRoleChangeMessage", {
+              username: selectedUser?.username,
+              oldRole: selectedUser && getRoleLabel(selectedUser.role),
+              newRole: getRoleLabel(newRole),
+            })}
           </p>
-        )}
-        {selectedUser?.role === "student" && newRole === "teacher" && (
-          <p style={{ marginTop: "1rem", color: "var(--cds-text-secondary)" }}>
-            {t(
-              "user.management.teacherActivationNote",
-              "開通為教師後，該使用者即可建立教室與使用教師端管理功能。"
-            )}
-          </p>
-        )}
-      </Modal>
+          {newRole === "admin" && (
+            <p style={{ marginTop: "var(--qj-space-4)", color: "var(--qj-brand)" }}>
+              ⓘ {t("user.management.adminPermissionNote")}
+            </p>
+          )}
+          {selectedUser?.role === "student" && newRole === "teacher" && (
+            <p style={{ marginTop: "1rem", color: "var(--qj-text-secondary)" }}>
+              {t(
+                "user.management.teacherActivationNote",
+                "開通為教師後，該使用者即可建立教室與使用教師端管理功能。"
+              )}
+            </p>
+          )}
+        </>}
+      />
     </div>
   );
 };

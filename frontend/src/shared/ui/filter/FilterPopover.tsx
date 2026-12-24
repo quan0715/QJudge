@@ -6,7 +6,7 @@ import {
   Popover,
   PopoverContent,
 } from "@carbon/react";
-import { Filter } from "@carbon/icons-react";
+import { SettingsAdjust as Filter } from "@popcornt/ui";
 import { useTranslation } from "react-i18next";
 import styles from "./FilterPopover.module.scss";
 

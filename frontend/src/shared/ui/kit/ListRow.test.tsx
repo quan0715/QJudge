@@ -18,7 +18,7 @@ it("opens an exam from the named row and exposes the page and group headings", (
   expect(screen.getByRole("heading", { level: 1, name: "生物學" })).toBeInTheDocument();
   expect(screen.getByRole("heading", { level: 2, name: "進行中" })).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "建立考試" })).toBeInTheDocument();
-  const row = screen.getByRole("button", { name: "期中考" });
+  const row = screen.getByRole("button", { name: /六月.*12.*期中考.*10:00.*12\/50/ });
   expect(row).toHaveTextContent("12/50");
   fireEvent.click(row);
   expect(open).toHaveBeenCalledOnce();
@@ -42,7 +42,7 @@ it("keeps interactive trailing buttons independent of row open click", () => {
   expect(enter).toHaveBeenCalledOnce();
   expect(open).not.toHaveBeenCalled();
 
-  fireEvent.click(screen.getByRole("button", { name: "期末考" }));
+  fireEvent.click(screen.getByRole("button", { name: /期末考/ }));
   expect(open).toHaveBeenCalledOnce();
 });
 

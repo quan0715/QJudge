@@ -24,7 +24,7 @@ const SkeletonRow = ({ highlight = false, wide = false }: { highlight?: boolean;
       <SkeletonLine size="xs" width={28} />
       <SkeletonLine size="md" width={24} />
     </div>
-    <SkeletonBlock width={28} height={22} />
+    <SkeletonBlock width={20} height={20} />
     <div className={styles.rowBody}>
       <SkeletonLine size="sm" width={wide ? "52%" : "38%"} />
       <SkeletonLine size="xs" width={96} />

@@ -1,10 +1,13 @@
+@use "../../../styles/arrange";
+
 .profile-panel {
+  &__devices { @include arrange.grid-container; }
+
   &__device-table-head,
   &__device-row {
-    display: grid;
-    grid-template-columns: minmax(0, 2fr) minmax(0, 1.5fr) minmax(0, 1fr);
+    @include arrange.grid;
     align-items: center;
-    gap: var(--pt-space-3);
+    gap: var(--pt-grid-compact);
     padding-block: var(--pt-space-3);
     overflow-wrap: anywhere;
     border-bottom: 1px solid var(--pt-border);
@@ -31,9 +34,12 @@
   &__device-name { display: block; font-weight: 500; }
   &__device-current { display: block; color: var(--pt-brand); }
 
-  @media (max-width: 672px) {
+  &__device-col--name { @include arrange.span(2, 3, 7); }
+  &__device-col--time { @include arrange.span(2, 3, 5); }
+  &__device-col--ip { @include arrange.span(4, 2, 4); }
+
+  @container pt-grid (width < #{arrange.$md}) {
     &__device-table-head { display: none; }
-    &__device-row { grid-template-columns: 1fr auto; gap: var(--pt-space-1); }
-    &__device-col--ip { grid-column: 1 / -1; }
+    &__device-row { row-gap: var(--pt-space-1); }
   }
 }

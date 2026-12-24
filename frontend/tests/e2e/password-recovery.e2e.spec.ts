@@ -41,7 +41,7 @@ test.describe("Password recovery", () => {
         await page.goto("/forgot-password");
         await expect(page.locator("#reset-identifier")).toBeVisible();
         await expect(page.getByRole("heading", { name: "忘記密碼", exact: true })).toBeVisible();
-        await expect(page.locator("html")).toHaveAttribute("data-carbon-theme", colorScheme === "dark" ? "g100" : "white");
+        await expect(page.locator("html")).toHaveAttribute("data-theme", colorScheme);
         await page.getByRole("button", { name: "寄送重設連結" }).scrollIntoViewIfNeeded();
         await expect(page.getByRole("button", { name: "寄送重設連結" })).toBeInViewport();
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);

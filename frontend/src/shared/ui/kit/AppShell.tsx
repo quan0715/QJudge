@@ -14,7 +14,7 @@ import {
   type TouchEvent,
 } from "react";
 import { createPortal } from "react-dom";
-import { Menu, SidePanelClose, SidePanelOpen } from "@carbon/icons-react";
+import { MenuIcon as Menu, SidePanelClose, SidePanelOpen } from "@popcornt/ui";
 import {
   AppShellDrawerContext,
   useAppShellDrawer,

@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { Close, Search as SearchIcon, UserMultiple } from "@carbon/icons-react";
+import { UserMultiple } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import type { ClassroomDetail } from "@/core/entities/classroom.entity";
-import { SectionHeader } from "@/shared/ui/kit";
+import { Close, Search as SearchIcon, SectionHeader } from "@/shared/ui/kit";
 import { MemberGrid, type MemberCardData } from "../../components/MemberTable";
 import styles from "./MembersPanel.module.scss";
 

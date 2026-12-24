@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { ArrowRight, Pin } from "@carbon/icons-react";
+import { Pin } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import type {
   BoundContest,
@@ -7,7 +7,15 @@ import type {
   ClassroomDetail,
   ClassroomMyResult,
 } from "@/core/entities/classroom.entity";
-import { Numeral, SectionHeader, StatusIndicator, TextLink } from "@/shared/ui/kit";
+import {
+  ArrowRight,
+  GridColumn,
+  GridLayout,
+  Numeral,
+  SectionHeader,
+  StatusIndicator,
+  TextLink,
+} from "@/shared/ui/kit";
 import { StudentExamStatusLabel } from "@/features/contest/components/StudentExamStatusLabel";
 import { formatScoreCompact } from "@/shared/utils/scoreFormat";
 import type { ClassroomExamGroup } from "../../domain/classroomExamGroups";
@@ -135,8 +143,8 @@ export const StudentExamsPanel: React.FC<StudentExamsPanelProps> = ({
   ] as const;
 
   return (
-    <div className={styles.split} data-single={hideAnnouncementsRail || undefined}>
-      <div className={styles.main}>
+    <GridLayout>
+      <GridColumn md={hideAnnouncementsRail ? 8 : 5} lg={hideAnnouncementsRail ? 16 : 12}>
         {!hideDescription && classroom.description ? (
           <p className={styles.description}>{classroom.description}</p>
         ) : null}
@@ -148,44 +156,46 @@ export const StudentExamsPanel: React.FC<StudentExamsPanelProps> = ({
           describe={describe}
           onOpen={(contest) => onEnterExam(contest.contestId)}
         />
-      </div>
+      </GridColumn>
       {!hideAnnouncementsRail && (
-      <aside className={styles.rail} aria-label={t("announcements", "公告")}>
-        <SectionHeader count={announcements.length > 0 ? announcements.length : undefined}>
-          {t("announcements", "公告")}
-        </SectionHeader>
-        {announcements.length === 0 ? (
-          <p className={styles.railEmpty}>{t("noAnnouncements", "尚無公告")}</p>
-        ) : (
-          <ul className={styles.announcements}>
-            {announcements.slice(0, ANNOUNCEMENT_LIMIT).map((announcement) => (
-              <li key={announcement.id}>
-                <button
-                  type="button"
-                  className={styles.announcement}
-                  onClick={() => onViewAnnouncement(announcement)}
-                >
-                  <span className={styles.announcementTitle}>
-                    {announcement.isPinned && (
-                      <Pin size={12} className={styles.pinIcon} aria-hidden="true" />
-                    )}
-                    <span className={styles.announcementTitleText}>{announcement.title}</span>
-                  </span>
-                  <span className={styles.announcementDate}>
-                    {dayFormat.format(new Date(announcement.createdAt))}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-        {announcements.length > ANNOUNCEMENT_LIMIT ? (
-          <button type="button" className={styles.viewAll} onClick={onViewAllAnnouncements}>
-            {t("exams.viewAll", "查看全部")}
-          </button>
-        ) : null}
-      </aside>
+        <GridColumn md={3} lg={4}>
+          <aside className={styles.rail} aria-label={t("announcements", "公告")}>
+            <SectionHeader count={announcements.length > 0 ? announcements.length : undefined}>
+              {t("announcements", "公告")}
+            </SectionHeader>
+            {announcements.length === 0 ? (
+              <p className={styles.railEmpty}>{t("noAnnouncements", "尚無公告")}</p>
+            ) : (
+              <ul className={styles.announcements}>
+                {announcements.slice(0, ANNOUNCEMENT_LIMIT).map((announcement) => (
+                  <li key={announcement.id}>
+                    <button
+                      type="button"
+                      className={styles.announcement}
+                      onClick={() => onViewAnnouncement(announcement)}
+                    >
+                      <span className={styles.announcementTitle}>
+                        {announcement.isPinned && (
+                          <Pin size={12} className={styles.pinIcon} aria-hidden="true" />
+                        )}
+                        <span className={styles.announcementTitleText}>{announcement.title}</span>
+                      </span>
+                      <span className={styles.announcementDate}>
+                        {dayFormat.format(new Date(announcement.createdAt))}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {announcements.length > ANNOUNCEMENT_LIMIT ? (
+              <button type="button" className={styles.viewAll} onClick={onViewAllAnnouncements}>
+                {t("exams.viewAll", "查看全部")}
+              </button>
+            ) : null}
+          </aside>
+        </GridColumn>
       )}
-    </div>
+    </GridLayout>
   );
 };

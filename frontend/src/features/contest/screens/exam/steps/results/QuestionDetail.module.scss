@@ -1,5 +1,4 @@
 @use "../../../../../../styles/arrange";
-@use "../../../../../../shared/ui/kit/tokens" as tokens;
 
 $ease-out: cubic-bezier(0.2, 0, 0, 1);
 
@@ -20,9 +19,6 @@ $ease-out: cubic-bezier(0.2, 0, 0, 1);
   font-family: var(--qj-font);
   box-shadow: -16px 0 40px -16px rgb(16 24 40 / 20%);
   outline: none;
-  /* Portalled outside the shell, so it maps Carbon's tokens itself to follow the theme. */
-  @include tokens.qj-carbon-remap;
-
   @media (max-width: 640px) {
     width: 100vw;
     border-left: 0;
@@ -36,7 +32,7 @@ $ease-out: cubic-bezier(0.2, 0, 0, 1);
     animation: panel-out 160ms ease-in forwards;
   }
 
-  :global([data-carbon-theme="g100"]) & {
+  :global([data-theme="dark"]) & {
     box-shadow: -16px 0 40px -16px rgb(0 0 0 / 70%);
   }
 }

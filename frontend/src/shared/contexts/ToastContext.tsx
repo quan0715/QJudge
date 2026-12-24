@@ -1,11 +1,8 @@
-import {
-  createContext,
-  useContext,
-  useState,
-  useCallback,
-  type ReactNode,
-} from "react";
-import { ActionableNotification, ToastNotification } from "@carbon/react";
+import { useCallback, useMemo } from "react";
+import i18n from "i18next";
+import { useToast as useUiToast, type ToastTone } from "@popcornt/ui";
+
+export { ToastProvider } from "@popcornt/ui";
 
 type ToastKind =
   | "error"
@@ -29,73 +26,27 @@ interface ToastContextType {
   showToast: (toast: Omit<Toast, "id">) => void;
 }
 
-const ToastContext = createContext<ToastContextType | undefined>(undefined);
-
-export const ToastProvider = ({ children }: { children: ReactNode }) => {
-  const [toasts, setToasts] = useState<Toast[]>([]);
-
-  const removeToast = useCallback((id: string) => {
-    setToasts((prev) => prev.filter((toast) => toast.id !== id));
-  }, []);
-
-  const showToast = useCallback((toast: Omit<Toast, "id">) => {
-    const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
-    setToasts((prev) => [...prev, { ...toast, id }]);
-    // ActionableNotification has no timeout of its own.
-    if (toast.action) window.setTimeout(() => removeToast(id), toast.timeout ?? 3000);
-  }, [removeToast]);
-
-  return (
-    <ToastContext.Provider value={{ showToast }}>
-      {children}
-      <div
-        style={{
-          position: "fixed",
-          top: "4rem",
-          right: "1rem",
-          zIndex: 9999,
-          display: "flex",
-          flexDirection: "column",
-          gap: "0.5rem",
-        }}
-      >
-        {toasts.map((toast) => toast.action ? (
-          <ActionableNotification
-            key={toast.id}
-            kind={toast.kind}
-            title={toast.title}
-            subtitle={toast.subtitle}
-            actionButtonLabel={toast.action.label}
-            onActionButtonClick={() => {
-              toast.action?.onClick();
-              removeToast(toast.id);
-            }}
-            onClose={() => removeToast(toast.id)}
-            hasFocus={false}
-          />
-        ) : (
-          <ToastNotification
-            key={toast.id}
-            kind={toast.kind}
-            title={toast.title}
-            subtitle={toast.subtitle}
-            timeout={toast.timeout ?? 3000}
-            onClose={() => removeToast(toast.id)}
-            style={{
-              minWidth: "20rem",
-              maxWidth: "25rem",
-            }}
-          />
-        ))}
-      </div>
-    </ToastContext.Provider>
-  );
+const tones: Record<ToastKind, ToastTone> = {
+  error: "danger",
+  info: "info",
+  "info-square": "info",
+  success: "success",
+  warning: "warning",
+  "warning-alt": "warning",
 };
 
-export const useToast = () => {
-  const context = useContext(ToastContext);
-  if (!context) {
-    throw new Error("useToast must be used within ToastProvider");
-  }
-  return context;
-};
+export function useToast(): ToastContextType {
+  const { toast } = useUiToast();
+  // Request effects depend on showToast. Resolve the locale at dispatch time.
+  const showToast = useCallback<ToastContextType["showToast"]>((item) => {
+    toast({
+      tone: tones[item.kind],
+      title: item.subtitle ? item.title : undefined,
+      message: item.subtitle || item.title,
+      action: item.action,
+      duration: item.timeout ?? 3000,
+      closeLabel: i18n.t("common:button.close", "關閉") || "關閉",
+    });
+  }, [toast]);
+  return useMemo(() => ({ showToast }), [showToast]);
+}

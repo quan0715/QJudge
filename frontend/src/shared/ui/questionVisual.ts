@@ -1,5 +1,5 @@
 import type { ComponentType } from "react";
-import { Code } from "@carbon/icons-react";
+import { CodeBracketsIcon as Code } from "./kit/FormatIcons";
 import type { ExamQuestionType } from "@/core/entities/contest.entity";
 import type { BankQuestion, QuestionInboxItem } from "@/core/entities/question-bank.entity";
 import { QUESTION_KIND_ICON } from "./questionType";

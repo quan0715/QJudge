@@ -231,7 +231,7 @@ $fold-ease: cubic-bezier(0.2, 0, 0.38, 0.9);
       background-color $fold-duration $fold-ease,
       padding $fold-duration $fold-ease;
 
-    :global([data-carbon-theme="g100"]) & {
+    :global([data-theme="dark"]) & {
       --group: var(--qj-surface);
       --capsule: var(--qj-surface-selected);
     }

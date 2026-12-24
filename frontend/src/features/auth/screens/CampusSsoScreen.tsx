@@ -1,8 +1,7 @@
 import { AuthOptionsError } from "@/features/auth/components/AuthOptionsError";
 import { useState } from "react";
-import { Button } from "@popcornt/ui";
+import { ArrowRight, Button } from "@popcornt/ui";
 import { Spinner } from "@/shared/ui/kit";
-import { ArrowRight } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router-dom";
 import type { AuthProviderOption } from "@/core/entities/auth.entity";

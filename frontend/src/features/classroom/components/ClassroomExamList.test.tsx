@@ -18,7 +18,7 @@ const running = exam("期中考");
 const upcoming = exam("小考", { contestStartTime: iso(NOW + 48 * HOUR), contestEndTime: iso(NOW + 50 * HOUR) });
 const ended = exam("作業", { contestStartTime: iso(NOW - 50 * HOUR), contestEndTime: iso(NOW - 48 * HOUR) });
 const sections = [["running", "進行中"], ["upcoming", "即將開始"], ["ended", "已結束"]] as const;
-const rowOf = (name: string) => screen.getByText(name).closest("[data-exam-row]") as HTMLElement;
+const rowOf = (name: string) => screen.getByText(name).closest("[data-list-row]") as HTMLElement;
 
 it("lists every group as the same rows, in the given order, and skips empty groups", () => {
   render(<ClassroomExamList contests={[ended, running]} nowMs={NOW} sections={sections} emptyLabel="尚無考試"
@@ -50,7 +50,7 @@ it("keeps an interactive trailing action from opening the row", () => {
   fireEvent.click(screen.getByRole("button", { name: "進入" }));
   expect(onEnter).toHaveBeenCalled();
   expect(onOpen).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole("button", { name: "期中考" }));
+  fireEvent.click(screen.getByRole("button", { name: /期中考/ }));
   expect(onOpen).toHaveBeenCalledWith(running);
 });
 

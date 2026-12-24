@@ -1,4 +1,4 @@
-import { Pen } from "@carbon/icons-react";
+import { Edit as Pen } from "@popcornt/ui";
 import styles from "./ThinkingPen.module.scss";
 
 const INK_PATH = "M 8 27 C 10 23, 12 23, 13 26 S 17 29, 19 25 S 22 23, 24 25";

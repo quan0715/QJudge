@@ -1,4 +1,5 @@
-import { Add, Undo, Redo, TextAlignLeft, FunctionMath, TextFont, Code } from '@carbon/icons-react';
+import { Add } from "@popcornt/ui";
+import { Undo, Redo, CodeBracketsIcon as Code, TextAlignLeft, FunctionMath, TextFont } from "@/shared/ui/kit/FormatIcons";
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { AppShellRailGroup, AppShellRailButton, Button as KitButton, Tooltip } from '@/shared/ui/kit';

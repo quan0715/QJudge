@@ -79,7 +79,7 @@ button.iconTrigger[data-state="open"] {
     animation: menu-out 120ms ease-in forwards;
   }
 
-  :global([data-carbon-theme="g100"]) & {
+  :global([data-theme="dark"]) & {
     box-shadow: 0 12px 32px -8px rgb(0 0 0 / 60%), 0 0 0 1px rgb(255 255 255 / 2%);
   }
 }

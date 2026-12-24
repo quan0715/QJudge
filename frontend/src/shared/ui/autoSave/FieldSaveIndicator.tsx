@@ -1,7 +1,6 @@
 import React from "react";
-import { Button } from "@carbon/react";
 import { Spinner } from "@/shared/ui/kit";
-import { Checkmark, ErrorFilled, Renew } from "@carbon/icons-react";
+import { IconButton, Checkmark, ErrorFilled, Renew } from "@popcornt/ui";
 import styles from "./FieldSaveIndicator.module.scss";
 
 export type FieldSaveStatus = "idle" | "saving" | "saved" | "error";
@@ -45,15 +44,13 @@ export const FieldSaveIndicator: React.FC<FieldSaveIndicatorProps> = ({
           <ErrorFilled size={16} className={styles.icon} />
           <span className={styles.text}>{error || "儲存失敗"}</span>
           {onRetry && (
-            <Button
+            <IconButton
               kind="ghost"
               size="sm"
-              hasIconOnly
-              iconDescription="重試"
-              renderIcon={Renew}
+              label="重試"
               onClick={onRetry}
               className={styles.retryButton}
-            />
+            ><Renew size={16} /></IconButton>
           )}
         </span>
       )}

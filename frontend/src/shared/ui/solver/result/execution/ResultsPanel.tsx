@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/shared/ui/kit";
-import { Information } from "@carbon/icons-react";
+import { InformationFilled as Information } from "@popcornt/ui";
 import type { TestCaseItem } from "@/core/entities/testcase.entity";
 import type { ExecutionState } from "@/core/types/solver.types";
 import type { TestResult } from "@/core/entities/submission.entity";

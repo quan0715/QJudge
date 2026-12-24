@@ -41,7 +41,6 @@
 .popoverTitle { @include type.type-style("heading-compact-01"); }
 .popoverMeta { @include type.type-style("label-01"); color: var(--cds-text-secondary); }
 .list {
-  --cds-border-subtle: var(--cds-border-strong);
   margin: 0;
   width: 100%;
 }

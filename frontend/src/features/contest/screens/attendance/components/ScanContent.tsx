@@ -42,7 +42,7 @@ export function ScanContent({
           />
         ) : null}
       </div>
-      <div className={styles.frameWrapper} data-carbon-theme="g100">
+      <div className={styles.frameWrapper} data-theme="dark">
         <CameraFrame
           aspect="1/1"
           hint={hint}

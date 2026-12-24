@@ -1,4 +1,3 @@
-import { ArrowRight } from "@carbon/icons-react";
 import React, { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { MarkdownInput } from "@/shared/ui/markdown";
@@ -9,6 +8,7 @@ import {
 } from "@/infrastructure/api/repositories/classroom.repository";
 import type { ClassroomAnnouncement } from "@/core/entities/classroom.entity";
 import {
+  ArrowRight,
   Dialog,
   DialogAction,
   DialogBar,
