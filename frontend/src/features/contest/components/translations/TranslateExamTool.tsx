@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { Translate } from "@carbon/icons-react";
+import { Translate } from "@popcornt/ui";
 import { useTranslation } from "react-i18next";
 import type { StatusTone } from "@/shared/ui/kit";
 import { QuestionListToolButton } from "@/features/contest/components/questionList/QuestionListRail";

@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { Checkmark, Edit } from "@carbon/icons-react";
+import { Checkmark, Edit } from "@popcornt/ui";
 import { useTranslation } from "react-i18next";
 import { MarkdownInput } from "@/shared/ui/markdown";
 import MarkdownRenderer from "@/shared/ui/markdown/MarkdownRenderer";

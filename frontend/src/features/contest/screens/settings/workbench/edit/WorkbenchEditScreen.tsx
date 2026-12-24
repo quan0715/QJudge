@@ -7,7 +7,8 @@ import {
   useRef,
   useState,
 } from "react";
-import { DocumentImport, GroupObjects } from "@carbon/icons-react";
+import { DocumentImport } from "@/shared/ui/kit/TeacherIcons";
+import { GroupObjects } from "@/shared/ui/kit/FormatIcons";
 import { useDomainFilter } from "@/features/contest/components/assessmentDomains/useDomainFilter";
 import { useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";

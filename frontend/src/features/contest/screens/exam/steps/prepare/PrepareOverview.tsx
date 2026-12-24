@@ -3,7 +3,8 @@ import { PersonalLength } from "@/features/contest/components/schedule/ExamLengt
 import { useContext, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router-dom";
-import { Catalog, SendAlt, Settings } from "@carbon/icons-react";
+import { Send as SendAlt, Settings } from "@popcornt/ui";
+import { Catalog } from "@/shared/ui/kit/TeacherIcons";
 import type { ContestDetail, ExamPaper } from "@/core/entities/contest.entity";
 import { computeExamDurationMinutes } from "@/features/contest/domain/examPublishConfig";
 import { getExamPublishIssueItems } from "@/features/contest/domain/examPublishIssues";

@@ -12,3 +12,6 @@ export const Pin = formatIcon("Pin", <path d="M10 4h12l-1 10 4 4v2H7v-2l4-4z M16
 export const Report = formatIcon("Report", <path d="M6 3h14l6 6v20H6z M20 3v6h6 M11 23v-5m5 5V12m5 11v-8" />);
 export const TaskEdit = formatIcon("TaskEdit", <path d="M13 26H6V5h5m10 0h4v7 M11 3h10v5H11z M10 13h8M10 18h4 M17 24l9-9 3 3-9 9-4 1z" />);
 export const UserMultiple = formatIcon("UserMultiple", <path d="M17 11a6 6 0 1 1-12 0 6 6 0 1 1 12 0 M2 27v-2c0-9 18-9 18 0v2 M21 6a5 5 0 0 1 0 10 M23 20q7 0 7 7" />);
+export const DataBase = formatIcon("DataBase", <path d="M4 8a12 5 0 1 0 24 0 12 5 0 1 0-24 0M4 8v16a12 5 0 0 0 24 0V8M4 16a12 5 0 0 0 24 0" />);
+export const DocumentAdd = formatIcon("DocumentAdd", <path d="M16 28H6V4h13l6 6v5M19 4v7h6 M23 18v11m-5.5-5.5h11" />);
+export const DocumentImport = formatIcon("DocumentImport", <path d="M4 17h15m-6-6 6 6-6 6M9 10V4h11l6 6v18H9v-4M20 4v6h6" />);

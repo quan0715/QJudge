@@ -1,6 +1,6 @@
 import { useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
-import { Launch } from "@carbon/icons-react";
+import { ArrowUpRight as Launch } from "@popcornt/ui";
 import styles from "./PublishCelebration.module.scss";
 
 const SPARKS = 12;
