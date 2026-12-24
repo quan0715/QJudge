@@ -32,7 +32,7 @@ it("writes the score inside each paper cell and marks ungraded answers", () => {
   const withUngraded = data(paperData.questions, [...paperData.students, { id: "5", name: "學生 5", rank: null, total: 0 }],
     { ...Object.fromEntries(paperData.cells), [cellKey("q1", "5")]: { score: null, max: 4, answered: true } });
   const { container } = render(<ResultsHeat data={withUngraded} onOpenQuestion={noop} onOpenStudent={noop} />);
-  expect(cellsOf(container)).toEqual([["ungraded", "?"], ["scored", "3"], ["empty", "—"]]);
+  expect(cellsOf(container)).toEqual([["scored", "3"], ["ungraded", "?"], ["empty", "—"]]);
   expect(screen.getByRole("columnheader", { name: /01.*examWorkspace\.results\.points/ })).toBeInTheDocument();
 });
 

@@ -26,12 +26,12 @@ function props(overrides: Record<string, unknown> = {}) {
 }
 const names = () => screen.getAllByRole("button", { name: /^Student / }).map((button) => button.getAttribute("aria-label"));
 
-it("orders students low to high and opens one with that order", () => {
+it("orders students high to low and opens one with that order", () => {
   const p = props();
   render(<StudentList {...p} />);
-  expect(names()).toEqual(["Student c", "Student d", "Student a", "Student b"]);
+  expect(names()).toEqual(["Student a", "Student d", "Student c", "Student b"]);
   fireEvent.click(screen.getByRole("button", { name: "Student c" }));
-  expect(p.onOpen).toHaveBeenCalledWith("c", ["c", "d", "a", "b"]);
+  expect(p.onOpen).toHaveBeenCalledWith("c", ["a", "d", "c", "b"]);
 });
 
 it("lists one row per student with no group headings", () => {
@@ -50,7 +50,7 @@ it("opens one answer for grading from the paper answer strip", () => {
   const p = props();
   render(<StudentList {...p} />);
   fireEvent.click(screen.getAllByRole("button", { name: /^01 / })[0]);
-  expect(p.onOpenCell).toHaveBeenCalledWith("q1", "c");
+  expect(p.onOpenCell).toHaveBeenCalledWith("q1", "a");
   expect(p.onOpen).not.toHaveBeenCalled();
 });
 

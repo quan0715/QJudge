@@ -18,6 +18,22 @@
   border-bottom: 1px solid var(--qj-border);
   background: var(--qj-border);
 
+  &[data-patrol] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+
+    @media (max-width: 1279px) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+
+      > :last-child { grid-column: 1 / -1; }
+    }
+
+    @media (max-width: 720px) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .chartLabel { min-height: 24px; }
+  }
+
   @media (max-width: 1056px) {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -262,3 +278,12 @@
 }
 
 /* ── Live Stage Drill-In Workbench (L2) ────────────────────────────────────── */
+
+.scoreOrder {
+  padding: 0.4rem 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}

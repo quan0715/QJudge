@@ -26,6 +26,7 @@ const dashboard = (userId: string, extra = {}) => ({
   },
   timeline: [],
   eventFeed: [
+    { incidentKey: "k4", eventType: "submit_code", priority: 2, category: "other", penalized: false, firstAt: "2026-11-01T00:55:00Z", lastAt: "2026-11-01T00:55:00Z", count: 1, hasEvidence: false, summary: "Submitted code for problem: 98765", source: "activity" },
     { incidentKey: "k1", eventType: "tab_hidden", priority: 2, category: "focus", penalized: true, firstAt: "2026-11-01T01:20:00Z", lastAt: "2026-11-01T01:21:00Z", count: 2, hasEvidence: false, summary: "切換分頁", source: "exam_event" },
     { incidentKey: "k3", eventType: "heartbeat_gap", priority: 0, category: "other", penalized: false, firstAt: "2026-11-01T01:30:00Z", lastAt: "2026-11-01T01:30:00Z", count: 1, hasEvidence: false, summary: "", source: "exam_event" },
     { incidentKey: "k2", eventType: "start_exam", priority: 0, category: "lifecycle", penalized: false, firstAt: "2026-11-01T01:00:00Z", lastAt: "2026-11-01T01:00:00Z", count: 1, hasEvidence: false, summary: "開始作答", source: "exam_event" },
@@ -33,6 +34,7 @@ const dashboard = (userId: string, extra = {}) => ({
   actions: { canOpenGrading: true },
 }) as unknown as ParticipantDashboard;
 const state = vi.hoisted(() => ({
+  download: vi.fn(),
   participant: {} as Record<string, unknown>,
   actions: { canOpenGrading: true } as Record<string, unknown>,
   refresh: [] as Array<number | undefined>,
@@ -64,7 +66,7 @@ vi.mock("../../../hooks/useParticipantActions", () => ({
     lock: state.lock,
     updateStatus: state.updateStatus,
     resetExamRecord: vi.fn(async () => true),
-    downloadReport: vi.fn(async () => true),
+    downloadReport: state.download,
     startAssistedAttendance: vi.fn(),
     confirmModalProps: {
       open: false,
@@ -130,11 +132,18 @@ it("keeps only the questions that lost points", () => {
   expect(screen.getByText("Explain B")).toBeVisible();
 });
 
+it("uses a contest title instead of a bank ID in the timeline and detail", () => {
+  open("1", { ...ended, problems: [{ id: "7", problemId: "98765", label: "B", title: "Count" }] });
+  fireEvent.click(screen.getByText("B. Count"));
+  expect(screen.getAllByText("B. Count")).toHaveLength(2);
+  expect(screen.queryByText(/98765/)).toBeNull();
+});
+
 it("lists answer events newest first with penalties marked", () => {
   open();
   const events = within(screen.getByRole("list", { name: "examWorkspace.students.timeline" })).getAllByRole("button");
   expect(events.map((event) => event.textContent)).toEqual([
-    expect.stringContaining("heartbeat_gap"), expect.stringContaining("切換分頁"), expect.stringContaining("開始作答"),
+    expect.stringContaining("heartbeat_gap"), expect.stringContaining("切換分頁"), expect.stringContaining("開始作答"), expect.stringContaining("submit_code"),
   ]);
   expect(events[1]).toHaveAttribute("data-penalized", "true");
 });
@@ -153,6 +162,8 @@ it("walks the list it was opened from with J, K and the arrows", () => {
   expect(onSelect).toHaveBeenLastCalledWith("3");
   fireEvent.keyDown(document.body, { key: "k" });
   expect(onSelect).toHaveBeenLastCalledWith("1");
+  fireEvent.click(screen.getByRole("button", { name: "participants.actions.download" }));
+  expect(state.download).toHaveBeenCalledWith("王小明");
   fireEvent.click(screen.getByRole("button", { name: "examWorkspace.students.next" }));
   expect(onSelect).toHaveBeenLastCalledWith("3");
 });

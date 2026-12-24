@@ -232,8 +232,8 @@ export function buildPhaseViews({
       ...(contest.seatingEnabled ? [{ key: "seating", label: t("seating.title"), query: "?view=seating", icon: DataTable }] : []),
       ...(!contest.cheatDetectionEnabled ? [] : [{ key: "live", label: t("examWorkspace.sidebar.liveProctor"), query: "?mode=live", icon: Screen }]),
       { key: "events", label: t("examWorkspace.sidebar.events"), query: "?view=events", icon: WarningAlt },
-      ...(!isPaper && !contest.individualDurationMinutes ? [{
-        key: "standings", label: t("workspace.standings.title"), query: "?view=standings", icon: DataTable,
+      ...(contest.attendancePatrol ? [{
+        key: "patrol", label: t("patrol.mode"), query: "?view=patrol", icon: ListChecked,
       }] : []),
       ...(!isPaper && !ended ? [{ ...submissions, query: "?view=submissions" }] : []),
     ],

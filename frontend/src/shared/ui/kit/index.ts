@@ -4,6 +4,7 @@ export { Tag } from "./Tag";
 export { StatusIndicator, type StatusIcon, type StatusSpec, type StatusTone } from "./StatusIndicator";
 export { Numeral } from "./Numeral";
 export { FlushToolbar, ToolbarBrand, ToolbarDivider, ToolbarSearch, ToolbarSegment, ToolbarSpacer } from "./FlushToolbar";
+export { Pagination } from "@popcornt/ui";
 export { Switcher } from "./Switcher";
 export { ConfirmDialog, type ConfirmDialogProps } from "./ConfirmDialog";
 export {
