@@ -13,8 +13,8 @@ https://edu.q-judge.com only after the new hostname is routed and the
 release is installed. Register https://edu.q-judge.com/auth/{provider}/callback
 for google, github and nycu before switching. Retain old callbacks during
 the ten-minute login window. In-flight sessions use their original redirect
-URI during code exchange. Keep the apex OAuth issuer and MCP
-endpoint available. Test a complete login, an old invitation link and MCP
+URI during code exchange. Advertise Edu as the OAuth issuer and MCP origin. Keep the apex
+MCP and OAuth routes live without redirects. Preserve the historical AI owner key. Test a complete login, an old invitation link and MCP
 discovery. On rollback restore the old origin and the previous web pair.
 Reconcile writes before reverting any independent object storage change.
 

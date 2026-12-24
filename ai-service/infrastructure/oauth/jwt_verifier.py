@@ -18,7 +18,11 @@ class AuthError(ValueError):
 
 class JwtVerifier:
     def __init__(self, issuer: str, jwks_client: PyJWKClient) -> None:
-        self._issuer = issuer.rstrip("/")
+        issuer = issuer.rstrip("/")
+        managed = issuer == "https://edu.q-judge.com"
+        self._issuers = (issuer, "https://q-judge.com") if managed else issuer
+        # Sessions, artifacts and credential leases use the original owner key.
+        self._owner_issuer = "https://q-judge.com" if managed else issuer
         self._jwks_client = jwks_client
 
     def verify(
@@ -33,7 +37,7 @@ class JwtVerifier:
                 token,
                 signing_key,
                 algorithms=["EdDSA"],
-                issuer=self._issuer,
+                issuer=self._issuers,
                 audience=audience,
                 options={
                     "require": ["iss", "sub", "aud", "scope", "iat", "exp"]
@@ -45,4 +49,4 @@ class JwtVerifier:
         scopes = frozenset(str(claims["scope"]).split())
         if not required_scopes.issubset(scopes):
             raise AuthError("AI_SCOPE_DENIED", "Required scope is missing")
-        return Principal(issuer=str(claims["iss"]), subject=str(claims["sub"]))
+        return Principal(issuer=self._owner_issuer, subject=str(claims["sub"]))

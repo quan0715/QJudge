@@ -1864,11 +1864,16 @@ def test_qjudge_verifier_fetches_jwks_with_the_backend_transport_headers(monkeyp
     }
 
 
-def test_qjudge_verifier_accepts_local_mcp_jwt_without_remote_call():
+@pytest.mark.parametrize(("issuer", "configured"), [
+    ("https://issuer.test", "https://issuer.test"),
+    ("https://edu.q-judge.com", "https://edu.q-judge.com"),
+    ("https://q-judge.com", "https://edu.q-judge.com"),
+])
+def test_qjudge_verifier_accepts_local_mcp_jwt_without_remote_call(issuer, configured):
     private_key = Ed25519PrivateKey.generate()
     token = jwt.encode(
         {
-            "iss": "https://issuer.test",
+            "iss": issuer,
             "sub": "teacher-42",
             "aud": "qjudge-mcp",
             "scope": "mcp",
@@ -1882,7 +1887,7 @@ def test_qjudge_verifier_accepts_local_mcp_jwt_without_remote_call():
     )
 
     verifier = server.QJudgeTokenVerifier(
-        issuer="https://issuer.test",
+        issuer=configured,
         jwks_client=StaticJwksClient(private_key.public_key()),
         opaque_fallback=FailingFallback(),
     )

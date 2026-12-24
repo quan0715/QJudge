@@ -10,7 +10,7 @@ from django.test import override_settings
 from oauth2_provider.models import Application
 from rest_framework.test import APIClient
 
-from apps.oauth.resource_tokens import issue_resource_token
+from apps.oauth.resource_tokens import decode_resource_token, issue_resource_token
 from apps.users.models import User
 
 pytestmark = pytest.mark.django_db
@@ -317,3 +317,16 @@ def test_opaque_pkce_token_can_bridge_to_ai_resource_token(
         resource_response.data["access_token"], signing_key_file, "ai-service"
     )
     assert claims["sub"] == str(teacher.pk)
+
+
+def test_edu_receives_pre_cutover_tokens_only_on_managed_site(signing_key_file, teacher):
+    scope = frozenset({"mcp"})
+    with override_settings(OAUTH_ISSUER_URL="https://q-judge.com"):
+        token = issue_resource_token(teacher, "qjudge-mcp", scope)
+    with override_settings(OAUTH_ISSUER_URL="https://edu.q-judge.com"):
+        new = issue_resource_token(teacher, "qjudge-mcp", scope)
+        for value, host in [(token, "q-judge.com"), (new, "edu.q-judge.com")]:
+            claims = decode_resource_token(value, audience="qjudge-mcp", required_scopes=scope)
+            assert claims["iss"] == "https://" + host
+    with pytest.raises(jwt.InvalidTokenError):
+        decode_resource_token(token, audience="qjudge-mcp", required_scopes=scope)
