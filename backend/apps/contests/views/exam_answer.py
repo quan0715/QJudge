@@ -13,6 +13,7 @@ from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 from django.shortcuts import get_object_or_404
 
+from ..services.grade_history import grade_values, save_grade
 from ..models import (
     Contest,
     ContestParticipant,
@@ -49,6 +50,20 @@ from ..services.participation import NO_ATTEMPT_MESSAGE, attempted_participants,
 
 
 from .exam_grading_unit import ExamGradingUnitMixin
+
+
+def save_locked_answer(participant, question, answer):
+    """The participant lock serializes first inserts; protect concurrent grading too."""
+    row = ExamAnswer.objects.select_for_update().filter(participant=participant, question=question).first()
+    created = row is None
+    if created:
+        row = ExamAnswer(participant=participant, question=question)
+    else:
+        row.question = question
+    row.answer = answer
+    row.auto_grade()
+    row.save()
+    return row, created
 
 
 class ExamAnswerViewSet(ExamGradingUnitMixin, viewsets.GenericViewSet):
@@ -191,13 +206,7 @@ class ExamAnswerViewSet(ExamGradingUnitMixin, viewsets.GenericViewSet):
                     'text': serialize_open_answer_document(document),
                 }
 
-            answer_obj, created = ExamAnswer.objects.update_or_create(
-                participant=participant,
-                question=question,
-                defaults={'answer': answer}
-            )
-            answer_obj.auto_grade()
-            answer_obj.save()
+            answer_obj, created = save_locked_answer(participant, question, answer)
 
         self._invalidate_dashboard_cache(contest.id, answer_obj.question_id)
 
@@ -558,6 +567,7 @@ class ExamAnswerViewSet(ExamGradingUnitMixin, viewsets.GenericViewSet):
         return Response(payload)
 
     @action(detail=True, methods=['post'], url_path='grade')
+    @transaction.atomic
     def grade_answer(self, request, contest_pk=None, pk=None):
         """Grade a single answer (TA/admin only)."""
         contest = self._get_contest(contest_pk)
@@ -565,19 +575,20 @@ class ExamAnswerViewSet(ExamGradingUnitMixin, viewsets.GenericViewSet):
             raise PermissionDenied('Only contest staff can grade answers.')
 
         answer_obj = get_object_or_404(
-            ExamAnswer.objects.filter(participant__contest=contest),
+            ExamAnswer.objects.select_for_update().filter(participant__contest=contest),
             pk=pk
         )
 
         serializer = ExamAnswerGradeSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
+        before = grade_values(answer_obj)
         answer_obj.score = serializer.validated_data['score']
         answer_obj.feedback = serializer.validated_data.get('feedback', '')
         answer_obj.graded_by = request.user
         answer_obj.graded_at = timezone.now()
         answer_obj.is_correct = answer_obj.score > 0
-        answer_obj.save()
+        save_grade(contest, answer_obj, before)
         self._invalidate_dashboard_cache(contest.id, answer_obj.question_id)
 
         return Response(ExamAnswerDetailSerializer(answer_obj).data)
@@ -661,12 +672,13 @@ class ExamAnswerViewSet(ExamGradingUnitMixin, viewsets.GenericViewSet):
                     results.append({'exam_answer_id': answer_id, 'status': 'skipped'})
                     continue
 
+                before = grade_values(answer_obj)
                 answer_obj.score = validated_score
                 answer_obj.feedback = validated_feedback
                 answer_obj.graded_by = request.user
                 answer_obj.graded_at = now
                 answer_obj.is_correct = validated_score > 0
-                answer_obj.save()
+                save_grade(contest, answer_obj, before)
                 if batch_ids:
                     ExamBatchGradeWrite.objects.create(
                         answer=answer_obj,
@@ -774,12 +786,13 @@ class ExamAnswerViewSet(ExamGradingUnitMixin, viewsets.GenericViewSet):
                     status=status.HTTP_409_CONFLICT,
                 )
 
+            before = grade_values(answer_obj)
             answer_obj.score = None
             answer_obj.feedback = ''
             answer_obj.graded_by = None
             answer_obj.graded_at = None
             answer_obj.is_correct = None
-            answer_obj.save()
+            save_grade(contest, answer_obj, before)
         self._invalidate_dashboard_cache(contest.id, answer_obj.question_id)
 
         return Response(ExamAnswerDetailSerializer(answer_obj).data)

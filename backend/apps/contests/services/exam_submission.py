@@ -6,11 +6,13 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 import logging
 
+from django.db import transaction
 from django.utils import timezone
 
 from apps.contests.models import ExamStatus
 
 from .activity_log import log_contest_activity
+from .grade_history import capture_submission
 from .submission_email import pending_recipient_hash, queue_submission_email
 from .anti_cheat_session import clear_active_session, clear_exam_allowed_jti
 
@@ -33,6 +35,7 @@ def normalize_source_module(source_module: str | None) -> str:
     return value
 
 
+@transaction.atomic
 def finalize_submission(
     participant: "ContestParticipant",
     *,
@@ -67,6 +70,7 @@ def finalize_submission(
         participant.save(update_fields=update_fields)
 
     if "exam_status" in update_fields and participant.contest.contest_type != "coding":
+        capture_submission(participant)
         queue_submission_email(participant)
 
     # Optional upload preparation cannot roll back an accepted answer. A nested

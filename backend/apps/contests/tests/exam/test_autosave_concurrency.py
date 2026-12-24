@@ -14,6 +14,7 @@ from rest_framework.test import APIClient
 from apps.contests.models import Contest, ContestParticipant, ExamAnswer, ExamQuestion
 from apps.contests.services import exam_schedule
 from apps.contests.tests.classroom_candidates import create_contest_in_classroom, enrol_candidates
+from apps.contests.views import exam_answer
 from apps.users.models import User
 
 
@@ -49,6 +50,14 @@ def test_concurrent_autosave(paper, capsys):
         exam_schedule.lock_exam_runs(pk)
         return row
 
+    def legacy_save(participant, question, answer):
+        row, created = ExamAnswer.objects.update_or_create(
+            participant=participant, question=question, defaults={"answer": answer},
+        )
+        row.auto_grade()
+        row.save()
+        return row, created
+
     def burst(lock, phase):
         start = Barrier(len(students), timeout=30)
 
@@ -62,7 +71,8 @@ def test_concurrent_autosave(paper, capsys):
             finally:
                 connection.close()
 
-        with patch.object(exam_schedule, "share_exam_lock", lock):
+        writer = legacy_save if lock is exclusive else exam_answer.save_locked_answer
+        with patch.object(exam_schedule, "share_exam_lock", lock), patch.object(exam_answer, "save_locked_answer", writer):
             times = list(pool.map(worker, students))
         rows = ExamAnswer.objects.filter(question=question).values_list("participant__user_id", "answer")
         assert dict(rows) == {s.pk: {"text": f"{phase}-{s.pk}"} for s in students}

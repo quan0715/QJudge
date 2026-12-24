@@ -3836,6 +3836,12 @@
     }
   },
   "gradeAppeal": {
+    "system": "システム",
+    "rawGrade": "素点",
+    "pendingGrade": "未採点",
+    "previousFeedback": "変更前の講評",
+    "updatedFeedback": "変更後の講評",
+    "emptyFeedback": "講評なし",
     "waitingForStaff": "教員の返信待ち",
     "waitingForStudent": "受験者の返信待ち",
     "loadFailed": "異議申立てを読み込めませんでした。画面を更新してもう一度お試しください。",

@@ -3675,6 +3675,12 @@
     "initializationFailedHelp": "請通知監考人員。作答仍可繼續，請勿清除瀏覽器資料。"
   },
   "gradeAppeal": {
+    "system": "系統",
+    "rawGrade": "原始評分",
+    "pendingGrade": "未批改",
+    "previousFeedback": "原評語",
+    "updatedFeedback": "新評語",
+    "emptyFeedback": "無評語",
     "loadFailed": "申訴載入失敗，請重新整理。",
     "alreadyExists": "此題已有申訴",
     "draftKept": "已保留草稿，請確認對話後送出留言。",

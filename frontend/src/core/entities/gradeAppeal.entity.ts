@@ -21,6 +21,11 @@ export interface GradeAppeal {
 export interface GradeAppealDetail extends GradeAppeal {
   messages: Array<{
     id: number;
+    kind?: "user" | "system";
+    grade_change?: {
+      score?: { before: number | null; after: number | null; max: number };
+      feedback?: { before: string; after: string };
+    } | null;
     author_id: number | null;
     author_username: string;
     author_avatar_url?: string | null;

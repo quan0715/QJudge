@@ -90,23 +90,33 @@ class GradeAppealViewSet(viewsets.GenericViewSet):
         current_score = next(item['score'] for item in breakdown.items if item['question_id'] == answer.question_id)
         messages = list(ticket.messages.all())
         data = self._summary(ticket, self._question_labels(answer.participant.contest),
-                             messages[-1].author_id if messages else None)
+                             next((m.author_id for m in reversed(messages) if m.grade_change is None), None))
+        answer_data = dict(ExamAnswerDetailSerializer(answer).data)
+        snapshot = answer.submissions.first()
+        answer_format = answer.question.answer_format
+        if snapshot:
+            frozen = snapshot.data.copy()
+            answer_format = frozen.pop("answer_format")
+            answer_data.update(frozen)
+            data["question_prompt"] = frozen["question_prompt"]
         data.update({
             'last_message_at': messages[-1].created_at if messages else ticket.created_at,
             'messages': [{'id': m.id, 'author_id': m.author_id,
-                          'author_username': m.author.username if m.author else '已刪除的使用者',
+                          'kind': 'system' if m.grade_change is not None else 'user',
+                          'grade_change': m.grade_change,
+                          'author_username': m.author.username if m.author else ('' if m.grade_change else '已刪除的使用者'),
                           'author_avatar_url': (getattr(getattr(m.author, 'profile', None), 'avatar_url', '') or None),
                           'content': m.content, 'created_at': m.created_at} for m in messages],
-            'answer': ExamAnswerDetailSerializer(answer).data,
+            'answer': answer_data,
             'current_score': current_score,
             'current_max_score': float(scoring.get_effective_max_scores()[answer.question_id]),
-            'answer_format': answer.question.answer_format,
+            'answer_format': answer_format,
         })
         return data
 
     def list(self, request, contest_pk=None):
         contest = self._contest()
-        latest_message = GradeAppealMessage.objects.filter(appeal_id=OuterRef('pk')).order_by('-created_at', '-id')
+        latest_message = GradeAppealMessage.objects.filter(appeal_id=OuterRef('pk'), grade_change__isnull=True).order_by('-created_at', '-id')
         tickets = list(
             self._tickets(contest)
             .select_related('exam_answer__participant__user__profile', 'exam_answer__question__group')
