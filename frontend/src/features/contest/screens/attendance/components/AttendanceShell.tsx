@@ -1,6 +1,5 @@
+import { IconButton, ChevronLeft } from "@popcornt/ui";
 import { type ReactNode } from "react";
-import { Button } from "@carbon/react";
-import { ChevronLeft } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 
 import styles from "./AttendanceShell.module.scss";
@@ -17,15 +16,15 @@ export function AttendanceShell({ title, onBack, content, footer }: Props) {
   return (
     <main className={styles.shell}>
       <header className={styles.header}>
-        <Button
+        <IconButton
           kind="ghost"
-          hasIconOnly
-          renderIcon={ChevronLeft}
-          iconDescription={t("attendance.shell.back", "返回")}
+          label={t("attendance.shell.back", "返回")}
           onClick={onBack}
           className={styles.backButton}
           size="lg"
-        />
+        >
+          <ChevronLeft size={20} />
+        </IconButton>
         <h1 className={styles.title}>{title}</h1>
         <div className={styles.headerSpacer} aria-hidden="true" />
       </header>

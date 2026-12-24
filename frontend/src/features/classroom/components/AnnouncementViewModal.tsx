@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Pin } from "@carbon/icons-react";
+import { Pin } from "@/shared/ui/kit/TeacherIcons";
 import { useTranslation } from "react-i18next";
 import type { ClassroomAnnouncement } from "@/core/entities/classroom.entity";
 import MarkdownRenderer from "@/shared/ui/markdown/MarkdownRenderer";

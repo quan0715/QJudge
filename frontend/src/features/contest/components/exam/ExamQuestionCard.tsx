@@ -1,12 +1,10 @@
+import { IconButton } from "@popcornt/ui";
+import { Flag, FlagFilled, Home } from "@/shared/ui/kit/StudentIcons";
 import { Choice, SplitView } from "@/shared/ui/kit";
 import { QuestionType, useQuestionTypeLabel } from "@/shared/ui/questionType";
 import { AnswerRailTarget } from "../workspace/examRailTarget";
 import { type FC, memo, useContext, useRef, useLayoutEffect, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  IconButton,
-} from "@carbon/react";
-import { Flag, FlagFilled, Home } from "@carbon/icons-react";
 import type {
   ExamQuestion,
   ExamQuestionAnswerFormat,
@@ -196,7 +194,7 @@ export const ExamQuestionCard: FC<ExamQuestionCardProps> = memo(({
 
     if (isObjective) {
       return (
-        <div key={question.id} className={styles.reading}>
+        <div key={question.id} className={styles.reading} data-exam-reading="">
           {statement}
           {renderAnswerInput()}
         </div>

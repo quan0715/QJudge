@@ -1,5 +1,5 @@
 import { isClassroomTeacherRole } from "@/core/entities/classroom.entity";
-import { Bullhorn, Catalog, ChartColumn, TaskEdit, UserMultiple } from "@carbon/icons-react";
+import { Bullhorn, Catalog, ChartColumn, TaskEdit, UserMultiple } from "@/shared/ui/kit/TeacherIcons";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router-dom";
 import type { ClassroomDetail } from "@/core/entities/classroom.entity";

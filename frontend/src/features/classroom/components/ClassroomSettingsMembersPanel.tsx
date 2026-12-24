@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ArrowDown, ArrowUp } from "@carbon/icons-react";
+import { ArrowDown, ArrowUp } from "@/shared/ui/kit/TeacherIcons";
 import {
   Add,
   Edit,

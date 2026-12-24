@@ -1,6 +1,5 @@
+import { Button, Locked } from "@popcornt/ui";
 import React from "react";
-import { Button } from "@carbon/react";
-import { Locked } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import { getExamLockReason } from "../../constants/eventTaxonomy";
 import styles from "./ExamOverlays.module.scss";

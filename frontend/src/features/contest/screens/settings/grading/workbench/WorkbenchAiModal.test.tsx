@@ -4,7 +4,7 @@ import { WorkbenchAiModal } from "./WorkbenchAiModal";
 
 vi.mock("@copilot", () => ({
   useCopilotModels: () => ({
-    models: [{ id: "m1", displayName: "DeepSeek V4.1 Flash" }],
+    models: [{ id: "m1", displayName: "DeepSeek V4.1 Flash" }, { id: "m2", displayName: "Second model" }],
     selectedModelId: "m1",
   }),
 }));
@@ -30,6 +30,14 @@ const props = {
 const radio = (name: string) => screen.queryByRole("radio", { name }) as HTMLInputElement | null;
 
 describe("WorkbenchAiModal", () => {
+  it("submits the selected model rather than the default", async () => {
+    const onConfirm = vi.fn().mockResolvedValue(undefined);
+    render(<WorkbenchAiModal {...props} scope="question" onConfirm={onConfirm} />);
+    fireEvent.change(screen.getByRole("combobox", { name: "批改模型" }), { target: { value: "m2" } });
+    fireEvent.click(screen.getByRole("button", { name: "開始" }));
+    await waitFor(() => expect(onConfirm).toHaveBeenCalledWith(expect.objectContaining({ modelId: "m2" })));
+  });
+
   it("exam scope hides mode and range", async () => {
     const onConfirm = vi.fn().mockResolvedValue(undefined);
     render(

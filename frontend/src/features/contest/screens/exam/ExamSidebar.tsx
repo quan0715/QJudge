@@ -1,7 +1,8 @@
 import type { CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
-import { ArrowLeft, ArrowUpRight, Download, Education, Screen } from "@carbon/icons-react";
+import { ArrowUpRight, Screen } from "@popcornt/ui";
+import { ArrowLeft, Download, Education } from "@/shared/ui/kit/TeacherIcons";
 import type { ContestDetail } from "@/core/entities/contest.entity";
 import { AiAssistantNavButton } from "@/features/app/components/workspace/AiAssistantNavButton";
 import { SidebarAccount } from "@/features/app/components/workspace/SidebarAccount";

@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { Pin } from "@carbon/icons-react";
+import { Pin } from "@/shared/ui/kit/TeacherIcons";
 import { useTranslation } from "react-i18next";
 import type {
   BoundContest,
@@ -175,10 +175,10 @@ export const StudentExamsPanel: React.FC<StudentExamsPanelProps> = ({
                       onClick={() => onViewAnnouncement(announcement)}
                     >
                       <span className={styles.announcementTitle}>
+                        <span className={styles.announcementTitleText}>{announcement.title}</span>
                         {announcement.isPinned && (
                           <Pin size={12} className={styles.pinIcon} aria-hidden="true" />
                         )}
-                        <span className={styles.announcementTitleText}>{announcement.title}</span>
                       </span>
                       <span className={styles.announcementDate}>
                         {dayFormat.format(new Date(announcement.createdAt))}

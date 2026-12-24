@@ -1,5 +1,5 @@
 import { useActionMenu } from "../useActionMenu";
-import { OverflowMenuHorizontal } from "@carbon/icons-react";
+import { OverflowMenuHorizontal } from "@popcornt/ui";
 import styles from "../results/StatusMenu.module.scss";
 import own from "./MoreMenu.module.scss";
 

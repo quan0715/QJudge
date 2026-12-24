@@ -1,4 +1,4 @@
-import { DocumentImport } from "@carbon/icons-react";
+import { DocumentImport } from "@/shared/ui/kit/TeacherIcons";
 import { useTranslation } from "react-i18next";
 import type { ExamQuestionType } from "@/core/entities/contest.entity";
 import { QUESTION_KIND_ICON } from "@/shared/ui/questionType";

@@ -37,6 +37,14 @@
     font-weight: 500;
   }
 
+  tr > :first-child {
+    padding-inline-start: 0;
+  }
+
+  tr > :last-child {
+    padding-inline-end: 0;
+  }
+
   tbody tr:hover td {
     background: var(--qj-surface-hover);
   }
@@ -48,6 +56,11 @@
   padding: var(--qj-space-1) var(--qj-space-2);
   color: inherit;
   font-weight: inherit;
+}
+
+.table th:first-child .sortButton {
+  margin-inline-start: 0;
+  padding-inline-start: 0;
 }
 
 .secondary {

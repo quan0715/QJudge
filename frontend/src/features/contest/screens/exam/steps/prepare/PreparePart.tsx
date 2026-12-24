@@ -1,5 +1,5 @@
 import { useId, type ReactNode } from "react";
-import { Edit } from "@carbon/icons-react";
+import { Edit } from "@popcornt/ui";
 import styles from "./PreparePart.module.scss";
 
 type PreparePartProps = {

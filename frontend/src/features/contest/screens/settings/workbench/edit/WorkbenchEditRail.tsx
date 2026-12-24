@@ -1,4 +1,4 @@
-import { WarningAlt } from "@carbon/icons-react";
+import { WarningAltFilled as WarningAlt } from "@popcornt/ui";
 import { useTranslation } from "react-i18next";
 import { QuestionListRail, type QuestionListMove, type QuestionListRow } from "@/features/contest/components/questionList/QuestionListRail";
 import type { PaperMoveTarget } from "@/features/contest/domain/paperMoveModel";

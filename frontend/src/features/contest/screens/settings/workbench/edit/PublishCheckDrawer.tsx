@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { Close } from "@carbon/icons-react";
+import { Close } from "@popcornt/ui";
 import { useTranslation } from "react-i18next";
 import type {
   ExamPublishIssueItem,

@@ -1,10 +1,11 @@
+import { ChevronLeft, ChevronRight } from "@popcornt/ui";
+import { Flag, FlagFilled } from "@/shared/ui/kit/StudentIcons";
 import { useContext, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { createPortal } from "react-dom";
 import { ExamRailTarget } from "./examRailTarget";
 import { ExamRailActions } from "./ExamRailActions";
 import { AppShellRailButton, FlushToolbar, PanelBar, PanelBarMeta, PanelBarTitle, ToolbarSpacer, ToolbarSegment } from "@/shared/ui/kit";
-import { ChevronLeft, ChevronRight, Flag, FlagFilled } from "@carbon/icons-react";
 import { useQuestionTypeLabel } from "@/shared/ui/questionType";
 import type { ExamQuestion } from "@/core/entities/contest.entity";
 import styles from "./ExamCardHeader.module.scss";

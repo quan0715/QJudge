@@ -40,7 +40,7 @@ export function ConfirmContent({
           />
         ) : null}
       </div>
-      <div style={{ display: "grid", gap: "1rem", overflow: "auto", minHeight: 0 }}>
+      <div className={styles.receipt}>
         <section className={styles.summary} aria-label={t("attendance.confirm.infoLabel", "簽到資訊")}>
           <div>
             <span>{t("attendance.confirm.type", "類型")}</span>

@@ -1,7 +1,7 @@
 import { InstructionTranslations } from "@/features/contest/components/translations/InstructionTranslations";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { CheckmarkFilled, MisuseOutline } from "@carbon/icons-react";
+import { CheckmarkFilled, ErrorFilled as MisuseOutline } from "@popcornt/ui";
 import { Button, InlineText, SegmentedChoice } from "@/shared/ui/kit";
 import { MarkdownInput } from "@/shared/ui/markdown";
 import { formatScoreCompact } from "@/shared/utils/scoreFormat";

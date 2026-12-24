@@ -1,4 +1,5 @@
-import { Checkmark, DotMark } from "@carbon/icons-react";
+import { Checkmark } from "@popcornt/ui";
+import { DotMark } from "@/shared/ui/kit/StudentIcons";
 import { useTranslation } from "react-i18next";
 
 import type {

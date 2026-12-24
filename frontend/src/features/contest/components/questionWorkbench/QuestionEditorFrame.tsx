@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import { ArrowLeft, ArrowRight, Copy, DocumentAdd, TrashCan } from "@carbon/icons-react";
+import { ArrowRight, Copy, TrashCan } from "@popcornt/ui";
+import { ArrowLeft, DocumentAdd } from "@/shared/ui/kit/TeacherIcons";
 import { useTranslation } from "react-i18next";
 import { Button, TabList, ToolbarSegment, useTabPanels } from "@/shared/ui/kit";
 import { QUESTION_EDITOR_TAB_ORDER, type QuestionEditorTab } from "./questionEditorTabs";

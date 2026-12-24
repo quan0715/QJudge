@@ -4,8 +4,8 @@
  *
  * A before/after score distribution preview is shown before committing any policy change.
  */
-import { useState, useCallback, type ReactElement } from "react";
-import { OverflowMenu, OverflowMenuItem } from "@carbon/react";
+import { useState, useCallback } from "react";
+import { Menu, type MenuItem } from "@popcornt/ui";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router-dom";
 import type { ExamQuestionScorePolicy } from "@/core/entities/contest.entity";
@@ -14,7 +14,6 @@ import type { GradingAnswerRow, QuestionProgress } from "../gradingTypes";
 import { simulateScoreImpact, type ScoreImpactResult } from "../scorePolicyImpact.utils";
 import RedistributeTargetModal from "./RedistributeTargetModal";
 import ScorePolicyImpactDialog from "./ScorePolicyImpactDialog";
-import styles from "./ScorePolicyMenu.module.scss";
 
 export interface ScorePolicyMenuImpactContext {
   questions: QuestionProgress[];
@@ -33,9 +32,9 @@ interface ScorePolicyMenuProps {
   impactContext: ScorePolicyMenuImpactContext;
   /** Called when the overflow menu opens — use to trigger lazy data loading */
   onMenuOpen?: () => void;
-  /** The caller's own OverflowMenuItems, shown before and after the policies in this one menu. */
-  leadingItems?: ReactElement[];
-  trailingItems?: ReactElement[];
+  /** The caller's own commands, shown before and after the policies in this one menu. */
+  leadingItems?: readonly MenuItem[];
+  trailingItems?: readonly MenuItem[];
   /** Menu name when it holds more than policies. */
   menuLabel?: string;
 }
@@ -170,51 +169,46 @@ export default function ScorePolicyMenu({
 
   return (
     <>
-      <OverflowMenu
-        size="sm"
-        flipped
-        iconDescription={menuLabel ?? t("grading.scorePolicy.menuTitle", "分數政策")}
-        className={styles.menu}
-        aria-label={menuLabel ?? t("grading.scorePolicy.menuTitle", "分數政策")}
-        onClick={onMenuOpen}
-      >
-        {leadingItems}
-        <OverflowMenuItem
-          itemText={
-            currentPolicy === "excluded"
+      <Menu
+        label={menuLabel ?? t("grading.scorePolicy.menuTitle", "分數政策")}
+        align="end"
+        onOpenChange={(open) => { if (open) onMenuOpen?.(); }}
+        items={[
+          ...leadingItems,
+          {
+            key: "excluded",
+            separated: leadingItems.length > 0,
+            label: currentPolicy === "excluded"
               ? `✓  ${t("grading.scorePolicy.excluded", "不計分")}`
-              : t("grading.scorePolicy.setExcluded", "設為不計分")
-          }
-          onClick={() => handleMenuAction("excluded")}
-          disabled={currentPolicy === "excluded"}
-        />
-        <OverflowMenuItem
-          itemText={
-            currentPolicy === "full_marks"
+              : t("grading.scorePolicy.setExcluded", "設為不計分"),
+            disabled: currentPolicy === "excluded",
+            onSelect: () => handleMenuAction("excluded"),
+          },
+          {
+            key: "full_marks",
+            label: currentPolicy === "full_marks"
               ? `✓  ${t("grading.scorePolicy.fullMarks", "送分")}`
-              : t("grading.scorePolicy.setFullMarks", "設為送分")
-          }
-          onClick={() => handleMenuAction("full_marks")}
-          disabled={currentPolicy === "full_marks"}
-        />
-        <OverflowMenuItem
-          itemText={
-            currentPolicy === "redistribute"
+              : t("grading.scorePolicy.setFullMarks", "設為送分"),
+            disabled: currentPolicy === "full_marks",
+            onSelect: () => handleMenuAction("full_marks"),
+          },
+          {
+            key: "redistribute",
+            label: currentPolicy === "redistribute"
               ? `✓  ${t("grading.scorePolicy.redistribute", "配分重分配")}`
-              : t("grading.scorePolicy.setRedistribute", "設為配分重分配")
-          }
-          onClick={() => handleMenuAction("redistribute")}
-          disabled={currentPolicy === "redistribute"}
-        />
-        {currentPolicy !== "normal" && (
-          <OverflowMenuItem
-            itemText={t("grading.scorePolicy.setNormal", "恢復正常計分")}
-            onClick={() => handleMenuAction("normal")}
-            hasDivider
-          />
-        )}
-        {trailingItems}
-      </OverflowMenu>
+              : t("grading.scorePolicy.setRedistribute", "設為配分重分配"),
+            disabled: currentPolicy === "redistribute",
+            onSelect: () => handleMenuAction("redistribute"),
+          },
+          ...(currentPolicy === "normal" ? [] : [{
+            key: "normal",
+            separated: true,
+            label: t("grading.scorePolicy.setNormal", "恢復正常計分"),
+            onSelect: () => handleMenuAction("normal"),
+          }]),
+          ...trailingItems,
+        ]}
+      />
 
       {/* Redistribute target selection */}
       <RedistributeTargetModal

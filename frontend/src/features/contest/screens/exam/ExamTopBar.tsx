@@ -2,7 +2,8 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
-import { ArrowLeft, ArrowUpRight, Close, Download, Education } from "@carbon/icons-react";
+import { ArrowUpRight, Close } from "@popcornt/ui";
+import { ArrowLeft, Download, Education } from "@/shared/ui/kit/TeacherIcons";
 import type { ContestDetail } from "@/core/entities/contest.entity";
 import {
   TeacherBrand,

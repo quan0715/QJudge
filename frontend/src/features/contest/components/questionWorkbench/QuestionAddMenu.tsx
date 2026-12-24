@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import type { ComponentType } from "react";
-import { ChevronDown } from "@carbon/icons-react";
+import { ChevronDown } from "@popcornt/ui";
 import { QuestionListAddButton } from "@/features/contest/components/questionList/QuestionListRail";
 import styles from "./QuestionAddMenu.module.scss";
 
@@ -38,10 +38,24 @@ export function QuestionAddMenu<Id extends string>({
 
   useEffect(() => {
     if (!open) return;
+    const entries = Array.from(wrapRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]') ?? []);
+    entries[0]?.focus({ preventScroll: true });
     const handleOutside = (event: MouseEvent) => {
       if (wrapRef.current && !wrapRef.current.contains(event.target as Node)) setOpen(false);
     };
     const handleKey = (event: KeyboardEvent) => {
+      if (event.key === "Tab") {
+        setOpen(false);
+        triggerRef.current?.focus();
+        return;
+      }
+      if (entries.length && ["Home", "End", "ArrowUp", "ArrowDown"].includes(event.key)) {
+        event.preventDefault();
+        const current = entries.indexOf(document.activeElement as HTMLButtonElement);
+        const next = event.key === "Home" ? 0 : event.key === "End" ? entries.length - 1
+          : (current + (event.key === "ArrowUp" ? -1 : 1) + entries.length) % entries.length;
+        entries[next].focus();
+      }
       if (event.key === "Escape") {
         setOpen(false);
         triggerRef.current?.focus();
@@ -100,6 +114,7 @@ export function QuestionAddMenu<Id extends string>({
               <button
                 type="button"
                 role="menuitem"
+                tabIndex={-1}
                 aria-label={itemLabel}
                 className={styles.menuItem}
                 onClick={() => {

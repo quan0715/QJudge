@@ -3,6 +3,7 @@
 }
 
 .title {
+  padding-inline-start: var(--exam-reading-inset, var(--qj-panel-inset));
   font-size: 15px;
   font-weight: 500;
 }
