@@ -23,7 +23,7 @@ REST_FRAMEWORK['DEFAULT_RENDERER_CLASSES'] = [
 # Removing CookieJWTAuthentication causes every authenticated API call to return 401.
 REST_FRAMEWORK['DEFAULT_AUTHENTICATION_CLASSES'] = [
     'apps.oauth.authentication.ResourceTokenAuthentication',
-    'oauth2_provider.contrib.rest_framework.OAuth2Authentication',  # MCP OAuth
+    'apps.oauth.authentication.MCPOAuthAuthentication',  # Opaque tokens of external MCP clients
     'apps.users.authentication.CookieJWTAuthentication',
     'rest_framework_simplejwt.authentication.JWTAuthentication',
 ]

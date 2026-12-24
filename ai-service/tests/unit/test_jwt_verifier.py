@@ -91,9 +91,8 @@ def test_edu_preserves_owner_across_issuer_migration(private_key):
     edu = "https://edu.q-judge.com"
     apex = "https://q-judge.com"
     verifier = JwtVerifier(edu, StaticJwksClient(private_key.public_key()))
-    for issuer in (edu, apex):
-        token = make_token(private_key, iss=issuer)
-        owner = verifier.verify(token, "ai-service", frozenset({"ai:chat"}))
-        assert (owner.issuer, owner.subject) == (apex, "teacher-42")
-    with pytest.raises(AuthError):
-        verifier.verify(make_token(private_key), "ai-service", frozenset({"ai:chat"}))
+    owner = verifier.verify(make_token(private_key, iss=edu), "ai-service", frozenset({"ai:chat"}))
+    assert (owner.issuer, owner.subject) == (apex, "teacher-42")
+    for token in (make_token(private_key, iss=apex), make_token(private_key)):
+        with pytest.raises(AuthError):
+            verifier.verify(token, "ai-service", frozenset({"ai:chat"}))

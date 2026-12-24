@@ -350,6 +350,7 @@
   },
   "oauth": {
     "authorize": {
+      "destination": "Sends you to",
       "scope": "Requested scope",
       "account": "Account",
       "allow": "Allow",
@@ -412,6 +413,12 @@
     "username": "Username"
   },
   "profile": {
+    "connectedApps": "Connected apps",
+    "connectedAppsFailed": "Could not load connected apps",
+    "disconnect": "Disconnect",
+    "disconnectApp": "Disconnect {{name}}",
+    "appDisconnected": "{{name}} disconnected",
+    "appDisconnectFailed": "Could not disconnect {{name}}",
     "deviceName": "Device Name",
     "devices": "Device Management",
     "devicesDesc": "Devices logged in within the last 30 days",

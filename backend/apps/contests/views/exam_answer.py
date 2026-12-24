@@ -558,21 +558,26 @@ class ExamAnswerViewSet(ExamGradingUnitMixin, viewsets.GenericViewSet):
 
     @action(detail=True, methods=['post'], url_path='grade')
     def grade_answer(self, request, contest_pk=None, pk=None):
-        """Grade a single answer (TA/admin only)."""
+        """Grade a single answer (TA/admin only).
+
+        The score may not exceed the question's maximum. Omitting ``feedback``
+        keeps the saved feedback; send an empty string to clear it.
+        """
         contest = self._get_contest(contest_pk)
         if not can_manage_contest(request.user, contest):
             raise PermissionDenied('Only contest staff can grade answers.')
 
         answer_obj = get_object_or_404(
-            ExamAnswer.objects.filter(participant__contest=contest),
+            ExamAnswer.objects.filter(participant__contest=contest).select_related('question'),
             pk=pk
         )
 
-        serializer = ExamAnswerGradeSerializer(data=request.data)
+        serializer = ExamAnswerGradeSerializer(data=request.data, context={'question': answer_obj.question})
         serializer.is_valid(raise_exception=True)
 
         answer_obj.score = serializer.validated_data['score']
-        answer_obj.feedback = serializer.validated_data.get('feedback', '')
+        if 'feedback' in request.data:
+            answer_obj.feedback = serializer.validated_data['feedback']
         answer_obj.graded_by = request.user
         answer_obj.graded_at = timezone.now()
         answer_obj.is_correct = answer_obj.score > 0
@@ -591,7 +596,8 @@ class ExamAnswerViewSet(ExamGradingUnitMixin, viewsets.GenericViewSet):
         With ``only_if_ungraded`` an answer that already has a score is left
         untouched and reported as ``skipped`` (used by background AI grading so
         it never overwrites a TA's score). ``question_id`` limits writes to that
-        question's answers; others are reported as ``not found``.
+        question's answers; others are reported as ``not found``. Score limit
+        and omitted ``feedback`` work as in ``grade``.
         """
         contest = self._get_contest(contest_pk)
         if not can_manage_contest(request.user, contest):
@@ -624,28 +630,21 @@ class ExamAnswerViewSet(ExamGradingUnitMixin, viewsets.GenericViewSet):
         affected_question_ids = set()
 
         for entry in grades:
+            if not isinstance(entry, dict):
+                results.append({'exam_answer_id': None, 'status': 'error', 'detail': 'each grade must be an object'})
+                continue
             answer_id = entry.get('exam_answer_id')
             score_val = entry.get('score')
-            feedback_val = entry.get('feedback', '')
 
             if answer_id is None or score_val is None:
                 results.append({'exam_answer_id': answer_id, 'status': 'error', 'detail': 'exam_answer_id and score required'})
                 continue
 
-            serializer = ExamAnswerGradeSerializer(data={'score': score_val, 'feedback': feedback_val})
-            if not serializer.is_valid():
-                results.append({'exam_answer_id': answer_id, 'status': 'error', 'detail': serializer.errors})
-                continue
-
-            validated_score = serializer.validated_data['score']
-            validated_feedback = serializer.validated_data.get('feedback', '')
-
-            if validated_score < 0:
-                results.append({'exam_answer_id': answer_id, 'status': 'error', 'detail': {'score': ['Ensure this value is greater than or equal to 0.']}})
-                continue
-
             with transaction.atomic():
-                answer_obj = answer_scope.select_for_update().filter(pk=answer_id).first()
+                answer_obj = (
+                    answer_scope.select_related('question')
+                    .select_for_update(of=('self',)).filter(pk=answer_id).first()
+                )
                 if not answer_obj:
                     results.append({'exam_answer_id': answer_id, 'status': 'error', 'detail': 'not found'})
                     continue
@@ -659,6 +658,15 @@ class ExamAnswerViewSet(ExamGradingUnitMixin, viewsets.GenericViewSet):
                 if only_if_ungraded and answer_obj.score is not None:
                     results.append({'exam_answer_id': answer_id, 'status': 'skipped'})
                     continue
+
+                serializer = ExamAnswerGradeSerializer(data=entry, context={'question': answer_obj.question})
+                if not serializer.is_valid():
+                    results.append({'exam_answer_id': answer_id, 'status': 'error', 'detail': serializer.errors})
+                    continue
+                validated_score = serializer.validated_data['score']
+                validated_feedback = (
+                    serializer.validated_data['feedback'] if 'feedback' in entry else answer_obj.feedback
+                )
 
                 answer_obj.score = validated_score
                 answer_obj.feedback = validated_feedback

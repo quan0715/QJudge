@@ -350,6 +350,7 @@
   },
   "oauth": {
     "authorize": {
+      "destination": "허용 후 이동할 곳",
       "scope": "권한 범위",
       "account": "계정",
       "allow": "허용",
@@ -412,6 +413,12 @@
     "username": "사용자 이름"
   },
   "profile": {
+    "connectedApps": "연결된 앱",
+    "connectedAppsFailed": "연결된 앱을 불러오지 못했습니다",
+    "disconnect": "연결 해제",
+    "disconnectApp": "{{name}} 연결 해제",
+    "appDisconnected": "{{name}} 연결을 해제했습니다",
+    "appDisconnectFailed": "{{name}} 연결을 해제하지 못했습니다",
     "deviceName": "기기 이름",
     "devices": "기기 관리",
     "devicesDesc": "최근 30일 이내에 로그인한 기기",

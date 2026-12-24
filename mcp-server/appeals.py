@@ -6,8 +6,17 @@ not put full question stems or answer serializers on the tool result.
 """
 
 from typing import Any, Literal
-from urllib.parse import quote
 
+from django_client import (
+    _APIError,
+    _error,
+    _quote,
+    _require_contest_id,
+    _tool_error,
+    _truncate_text,
+    _unwrap_envelope,
+    django_api,
+)
 from mcp.server.mcpserver import Context, MCPServer
 from mcp.types import ToolAnnotations
 
@@ -16,34 +25,13 @@ _LIST_PROMPT_LIMIT = 120
 _DETAIL_PROMPT_LIMIT = 240
 
 
-def _truncate(value: str, limit: int) -> str:
-    if len(value) <= limit:
-        return value
-    return value[: limit - 1].rstrip() + "…"
-
-
-def _unwrap(payload: Any) -> Any:
-    """Return the envelope payload, or the original body when it is not one.
-
-    Error bodies already carry ``error: true`` from ``django_api`` and must pass
-    through unchanged. A success envelope is ``{data, meta}`` with no ``errors``.
-    """
-    if isinstance(payload, dict) and payload.get("error") is True:
-        return payload
-    if isinstance(payload, dict) and "data" in payload and "errors" not in payload:
-        return payload["data"]
-    return payload
-
-
 def _positive_int(value: Any, field_name: str, *, required: bool) -> tuple[int | None, dict[str, Any] | None]:
-    import server
-
     if value is None:
         if required:
-            return None, server._tool_error(tool_name="qjudge_appeals", detail=f"{field_name} is required")
+            return None, _tool_error(tool_name="qjudge_appeals", detail=f"{field_name} is required")
         return None, None
     if isinstance(value, bool) or not isinstance(value, int) or value < 1:
-        return None, server._tool_error(
+        return None, _tool_error(
             tool_name="qjudge_appeals",
             detail=f"{field_name} must be a positive integer.",
             status=400,
@@ -52,13 +40,11 @@ def _positive_int(value: Any, field_name: str, *, required: bool) -> tuple[int |
 
 
 def _clean_content(content: str | None) -> tuple[str | None, dict[str, Any] | None]:
-    import server
-
     if not isinstance(content, str) or not content.strip():
-        return None, server._tool_error(tool_name="qjudge_appeals", detail="content is required")
+        return None, _tool_error(tool_name="qjudge_appeals", detail="content is required")
     text = content.strip()
     if len(text) > _MAX_CONTENT_LENGTH:
-        return None, server._tool_error(
+        return None, _tool_error(
             tool_name="qjudge_appeals",
             detail=f"content must be at most {_MAX_CONTENT_LENGTH} characters.",
             status=400,
@@ -80,7 +66,7 @@ def _summary(row: dict[str, Any]) -> dict[str, Any]:
         "created_at": row.get("created_at"),
         "closed_at": row.get("closed_at"),
         "last_message_at": row.get("last_message_at"),
-        "question_prompt": _truncate(prompt, _LIST_PROMPT_LIMIT) if isinstance(prompt, str) and prompt else None,
+        "question_prompt": _truncate_text(prompt, _LIST_PROMPT_LIMIT) if isinstance(prompt, str) and prompt else None,
     }
 
 
@@ -95,9 +81,7 @@ def _message(row: dict[str, Any]) -> dict[str, Any]:
 
 
 def _invalid(detail: str) -> dict[str, Any]:
-    import server
-
-    return server._error(detail, status=502)
+    return _error(detail, status=502)
 
 
 def _project_list(
@@ -107,9 +91,9 @@ def _project_list(
     question_id: str | None,
     exam_answer_id: int | None,
 ) -> Any:
-    if isinstance(payload, dict) and payload.get("error") is True:
-        return payload
-    data = _unwrap(payload)
+    data = _unwrap_envelope(payload)
+    if isinstance(data, _APIError):
+        return data
     if not isinstance(data, list) or any(not isinstance(row, dict) for row in data):
         return _invalid("Invalid appeal list returned by Django")
 
@@ -124,9 +108,9 @@ def _project_list(
 
 
 def _project_detail(payload: Any, *, include_answer: bool, include_prompt: bool) -> Any:
-    if isinstance(payload, dict) and payload.get("error") is True:
-        return payload
-    data = _unwrap(payload)
+    data = _unwrap_envelope(payload)
+    if isinstance(data, _APIError):
+        return data
     if not isinstance(data, dict):
         return _invalid("Invalid appeal detail returned by Django")
     messages = data.get("messages")
@@ -138,7 +122,7 @@ def _project_detail(payload: Any, *, include_answer: bool, include_prompt: bool)
     if include_prompt and isinstance(prompt, str):
         projected["question_prompt"] = prompt
     elif isinstance(prompt, str) and prompt:
-        projected["question_prompt"] = _truncate(prompt, _DETAIL_PROMPT_LIMIT)
+        projected["question_prompt"] = _truncate_text(prompt, _DETAIL_PROMPT_LIMIT)
     projected["current_score"] = data.get("current_score")
     projected["current_max_score"] = data.get("current_max_score")
     projected["messages"] = [_message(item) for item in messages]
@@ -151,9 +135,9 @@ def _project_detail(payload: Any, *, include_answer: bool, include_prompt: bool)
 
 
 def _project_send(payload: Any) -> Any:
-    if isinstance(payload, dict) and payload.get("error") is True:
-        return payload
-    data = _unwrap(payload)
+    data = _unwrap_envelope(payload)
+    if isinstance(data, _APIError):
+        return data
     if not isinstance(data, dict):
         return _invalid("Invalid appeal detail returned by Django")
     messages = data.get("messages")
@@ -168,15 +152,13 @@ def _project_send(payload: Any) -> Any:
 
 
 async def _paper_exam(contest_id: str, ctx: Context) -> dict[str, Any] | None:
-    import server
-
-    contest = await server.django_api("GET", f"/api/v1/contests/{contest_id}/", ctx)
+    contest = await django_api("GET", f"/api/v1/contests/{contest_id}/", ctx)
     if isinstance(contest, dict) and contest.get("error"):
         return contest
     actual = contest.get("contest_type") if isinstance(contest, dict) else None
     if actual == "paper_exam":
         return None
-    return server._error(
+    return _error(
         f"qjudge_appeals only supports paper_exam contests. This contest is {actual}.",
         status=400,
     )
@@ -213,21 +195,14 @@ async def qjudge_appeals(
     see their own tickets; contest managers see every ticket in the contest.
     Comment text discusses the original answer. Do not add a new solution.
     """
-    import server
-
     if action not in {"list", "get", "send"}:
-        return server._tool_error(
+        return _tool_error(
             tool_name="qjudge_appeals",
             detail=f"Unknown action: {action}",
             status=400,
         )
 
-    uuid_error = server._require_uuid(
-        contest_id,
-        field_name="contest_id",
-        tool_name="qjudge_appeals",
-        hint="Use qjudge_browse list_contests or list_classroom_contests first to get contest_id.",
-    )
+    uuid_error = _require_contest_id(contest_id, "qjudge_appeals")
     if uuid_error:
         return uuid_error
 
@@ -243,13 +218,13 @@ async def qjudge_appeals(
         if answer_error:
             return answer_error
         if question_id is not None and (not isinstance(question_id, str) or not question_id.strip()):
-            return server._tool_error(
+            return _tool_error(
                 tool_name="qjudge_appeals",
                 detail="question_id must be a non-empty string.",
                 status=400,
             )
         if status is not None and status not in {"open", "closed"}:
-            return server._tool_error(
+            return _tool_error(
                 tool_name="qjudge_appeals",
                 detail='status must be "open" or "closed".',
                 status=400,
@@ -267,7 +242,7 @@ async def qjudge_appeals(
 
     base = f"/api/v1/contests/{contest_id}/grade-appeals"
     if action == "list":
-        raw = await server.django_api("GET", f"{base}/", ctx)
+        raw = await django_api("GET", f"{base}/", ctx)
         return _project_list(
             raw,
             status=status,
@@ -275,12 +250,12 @@ async def qjudge_appeals(
             exam_answer_id=parsed_answer_id,
         )
 
-    appeal_path = f"{base}/{quote(str(parsed_appeal_id), safe='')}/"
+    appeal_path = f"{base}/{_quote(parsed_appeal_id)}/"
     if action == "get":
-        raw = await server.django_api("GET", appeal_path, ctx)
+        raw = await django_api("GET", appeal_path, ctx)
         return _project_detail(raw, include_answer=include_answer, include_prompt=include_prompt)
 
-    raw = await server.django_api("POST", f"{appeal_path}messages/", ctx, json_body={"content": text})
+    raw = await django_api("POST", f"{appeal_path}messages/", ctx, json_body={"content": text})
     return _project_send(raw)
 
 

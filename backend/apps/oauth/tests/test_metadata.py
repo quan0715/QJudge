@@ -22,7 +22,9 @@ class OAuthAuthorizationServerMetadataTest(TestCase):
             "https://qjudge.com/o/register/",
         )
         self.assertEqual(data["response_types_supported"], ["code"])
-        self.assertEqual(data["grant_types_supported"], ["authorization_code"])
+        self.assertEqual(
+            data["grant_types_supported"], ["authorization_code", "refresh_token"]
+        )
         self.assertEqual(data["code_challenge_methods_supported"], ["S256"])
         self.assertEqual(data["scopes_supported"], ["mcp"])
         self.assertEqual(
@@ -39,3 +41,13 @@ class OAuthAuthorizationServerMetadataTest(TestCase):
             HTTP_ORIGIN="https://example.com",
         )
         self.assertEqual(response.status_code, 200)
+
+    def test_advertised_endpoints_exist_and_library_pages_do_not(self):
+        from django.urls import Resolver404, resolve
+
+        data = self.client.get("/.well-known/oauth-authorization-server").json()
+        for name in ("authorization", "token", "registration", "revocation"):
+            resolve(data[f"{name}_endpoint"].removeprefix("https://qjudge.com"))
+        for path in ("/o/applications/", "/o/introspect/", "/o/authorized_tokens/"):
+            with self.assertRaises(Resolver404):
+                resolve(path)

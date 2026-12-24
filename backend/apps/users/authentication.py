@@ -52,7 +52,7 @@ class CookieJWTAuthentication(JWTAuthentication):
             header_result = super().authenticate(request)
         except (InvalidToken, TokenError, exceptions.AuthenticationFailed):
             # Token is not a valid JWT — return None so DRF tries the next
-            # authentication class (e.g. OAuth2Authentication for MCP tokens).
+            # authentication class.
             header_result = None
         if header_result is not None:
             # Mark that we used header authentication (no CSRF needed)

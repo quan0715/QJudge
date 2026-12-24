@@ -66,23 +66,10 @@ The ChatGPT desktop application supports connecting to external developer tools 
 
 ### Using ChatGPT Web
 
-When using [chatgpt.com](https://chatgpt.com/) in your browser, you can connect using either method depending on feature availability:
-
-#### Method A: Via Connected Apps (Developer / MCP Connections Enabled)
 1. Go to ChatGPT Web, click your profile settings > **Connected Apps** (or **Developer Tools**).
 2. Click **Connect Tool** or **Add MCP Endpoint**.
 3. Enter your QJudge MCP endpoint: `https://judge.example.edu/mcp`.
 4. Click Connect; the browser will open a QJudge OAuth authorization window to complete the connection.
-
-#### Method B: Via Custom GPTs (Custom GPT Actions Integration)
-If you want to build a dedicated "Course TA GPT":
-1. Navigate to **Explore GPTs** > click **Create a GPT**.
-2. Switch to the **Configure** tab, scroll to the bottom, and click **Create new action** under **Actions**.
-3. Select **OAuth** under Authentication:
-   - **Authorization URL**: `https://judge.example.edu/o/authorize/`
-   - **Token URL**: `https://judge.example.edu/o/token/`
-   - **Scope**: `read write`
-4. Enter your QJudge endpoint to enable the GPT to query classrooms and draft questions.
 
 > **Security Note**: **Never write usernames, passwords, or secret tokens into configuration files**. QJudge uses a secure OAuth 2.0 flow; connection tokens are dynamically issued via browser authorization, eliminating the need to hard-code credentials.
 
@@ -92,7 +79,7 @@ After configuring your tool, reload or restart it:
 
 1. When the AI tool first attempts to call a QJudge tool, your browser will automatically pop up or prompt you to open the QJudge authorization page.
 2. Log into your QJudge account in the browser.
-3. Review the permissions requested by the tool, and click **Authorize**.
+3. Check the app name, the site after **Sends you to**, and your account. If this is the tool you are connecting, click **Allow**.
 4. Once authorization succeeds, close the browser window and return to your AI tool.
 
 ## Permissions and Security Boundaries
@@ -103,6 +90,12 @@ The permissions granted to the MCP tool **strictly match your logged-in QJudge a
 - **Administrator Accounts**: Can query site-level system statuses and global settings.
 
 MCP does not bypass QJudge's internal permission checks, nor can it access data outside your personal account's authorized scope.
+
+A student account cannot use MCP while it has an exam in progress. Access returns when the exam ends.
+
+## Disconnecting a Tool
+
+In **Settings**, open **Profile**, find the tool under **Connected apps**, and click **Disconnect**. The tool loses access immediately and must be authorized again before its next use.
 
 ## Step 4: Testing Your First Prompt
 

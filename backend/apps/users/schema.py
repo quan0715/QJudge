@@ -3,7 +3,13 @@ from rest_framework import serializers
 from drf_spectacular.openapi import AutoSchema
 from drf_spectacular.utils import PolymorphicProxySerializer
 from drf_spectacular.plumbing import ResolvedComponent
-from .serializers import UserSerializer, UserSettingsSerializer, UserLoginRecordSerializer, CurrentUserUpdateSerializer
+from .serializers import (
+    ConnectedAppSerializer,
+    CurrentUserUpdateSerializer,
+    UserLoginRecordSerializer,
+    UserSerializer,
+    UserSettingsSerializer,
+)
 from .schema_examples import error_example, success_example
 
 
@@ -138,6 +144,8 @@ class UserContractSchema(AutoSchema):
             'TokenRefreshView': AccessTokenObject,
             'LogoutView': {200: {'type': 'object', 'nullable': True, 'enum': [None]}},
             'AuthSessionListView': UserLoginRecordSerializer(many=True),
+            'ConnectedAppListView': ConnectedAppSerializer(many=True),
+            'ConnectedAppDetailView': {200: {'type': 'object', 'nullable': True, 'enum': [None]}},
             'LogoutOtherSessionsView': LogoutOtherSessionsResultObject,
             'UserAvatarUploadView': {201: AvatarUploadResultObject},
             'ActionLinkIssueView': {200: ActionLinkObject, 201: ActionLinkObject},
