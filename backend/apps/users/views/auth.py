@@ -197,12 +197,8 @@ class ProviderLoginView(SchemaAPIView):
         service = get_oauth_service(provider)
         if service is None:
             return contract_error_response(request, 'UNKNOWN_PROVIDER', f'Unknown login provider: {provider}', status=status.HTTP_400_BAD_REQUEST)
-        # Only managed Edu uses the legacy registered callback. The apex
-        # forwards this state to Edu, where the host-only session lives.
-        edu = settings.FRONTEND_URL == "https://edu.q-judge.com"
-        origin = "https://q-judge.com" if edu else settings.FRONTEND_URL
-        redirect_uri = f"{origin}/auth/{provider}/callback"
-        state = ("edu." if edu else "") + secrets.token_urlsafe(16)
+        redirect_uri = f"{settings.FRONTEND_URL}/auth/{provider}/callback"
+        state = secrets.token_urlsafe(16)
         try:
             auth_url = service.get_authorization_url(redirect_uri, state)
         except OAuthProviderConfigurationError:

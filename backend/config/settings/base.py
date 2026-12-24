@@ -222,7 +222,7 @@ _QJUDGE_PUBLIC_ORIGIN = (
 FRONTEND_URL = (
     _QJUDGE_PUBLIC_ORIGIN.url if _QJUDGE_PUBLIC_ORIGIN else "http://localhost:5173"
 )
-# The managed Edu site keeps existing MCP clients and provider registrations.
+# The managed Edu site keeps its existing MCP endpoint and token issuer.
 OAUTH_ISSUER_URL = (
     "https://q-judge.com" if FRONTEND_URL == "https://edu.q-judge.com" else FRONTEND_URL
 )
