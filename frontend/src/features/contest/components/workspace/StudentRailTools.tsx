@@ -1,7 +1,7 @@
-import { QrCode } from "@popcornt/ui";
+import { Moon as Asleep, Sun as Light, Translate, QrCode } from "@popcornt/ui";
+import { Help } from "@/shared/ui/kit/StudentIcons";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Asleep, Help, Light, Translate } from "@carbon/icons-react";
 import { useUserPreferences } from "@/features/auth/hooks/useUserPreferences";
 import { SUPPORTED_LANGUAGES } from "@/i18n/languages";
 import { AppShellRailButton, Switcher } from "@/shared/ui/kit";

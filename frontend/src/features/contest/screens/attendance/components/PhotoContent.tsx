@@ -1,5 +1,5 @@
+import { CheckmarkFilled } from "@popcornt/ui";
 import { type Ref } from "react";
-import { CheckmarkFilled } from "@carbon/icons-react";
 import { Notice } from "@/shared/ui/kit";
 import { useTranslation } from "react-i18next";
 

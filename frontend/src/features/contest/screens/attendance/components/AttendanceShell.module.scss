@@ -1,12 +1,12 @@
-@use "@carbon/layout";
-
 .shell {
+  --attendance-width: 32rem;
+  --attendance-gutter: var(--qj-space-4);
   position: fixed;
   inset: 0;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
-  background: var(--cds-background);
-  color: var(--cds-text-primary);
+  background: var(--qj-surface);
+  color: var(--qj-text);
   overflow: hidden;
 }
 
@@ -14,9 +14,10 @@
   display: grid;
   grid-template-columns: 3rem minmax(0, 1fr) 3rem;
   align-items: center;
-  padding: env(safe-area-inset-top, 0) layout.$spacing-04 0;
+  padding-top: env(safe-area-inset-top, 0);
+  padding-inline: max(var(--attendance-gutter), (100% - var(--attendance-width)) / 2);
   min-height: 3.5rem;
-  border-bottom: 1px solid var(--cds-border-subtle-01);
+  border-bottom: 1px solid var(--qj-border);
 }
 
 .backButton {
@@ -28,7 +29,7 @@
   font-size: 1rem;
   font-weight: 600;
   text-align: center;
-  color: var(--cds-text-primary);
+  color: var(--qj-text);
   letter-spacing: 0;
 }
 
@@ -40,12 +41,20 @@
 .content {
   min-height: 0;
   display: grid;
-  align-content: start;
-  padding: layout.$spacing-05;
-  overflow: hidden;
+  grid-template-rows: minmax(0, 1fr);
+  padding: var(--qj-space-4) var(--attendance-gutter);
+  overflow: auto;
 }
 
 .footer {
-  display: block;
-  background: var(--cds-layer-01);
+  padding: 0 var(--attendance-gutter) max(var(--attendance-gutter), env(safe-area-inset-bottom, 0px));
+  background: var(--qj-surface);
+}
+
+.actions {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  max-width: var(--attendance-width);
+  margin-inline: auto;
 }

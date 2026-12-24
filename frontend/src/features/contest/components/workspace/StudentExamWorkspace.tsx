@@ -1,9 +1,9 @@
+import { InformationFilled as Information, Close, Settings, Time } from "@popcornt/ui";
+import { Trophy } from "@/shared/ui/kit/StudentIcons";
 import { codingAnswerState } from "../../domain/studentAnswerState";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Navigate, useLocation, useNavigate, useParams, useOutletContext } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { Information, Trophy } from "@carbon/icons-react";
-import { Close, Settings, Time } from "@popcornt/ui";
 import {
   AppShell,
   AppShellSidePanel,

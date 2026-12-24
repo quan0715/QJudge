@@ -1,10 +1,8 @@
-@use "@carbon/layout";
-
 .row {
   display: flex;
   justify-content: center;
   align-items: center;
-  padding: layout.$spacing-03 0;
+  padding: var(--qj-space-2) 0;
 }
 
 .shutter {
@@ -13,7 +11,7 @@
   display: grid;
   place-items: center;
   padding: 0;
-  border: 3px solid var(--cds-text-primary);
+  border: 3px solid var(--qj-text);
   border-radius: 999px;
   background: transparent;
   cursor: pointer;
@@ -25,7 +23,7 @@
   height: 3.25rem;
   display: block;
   border-radius: 999px;
-  background: var(--cds-text-primary);
+  background: var(--qj-text);
   transition: transform 120ms ease-out;
 }
 

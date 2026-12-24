@@ -1,11 +1,11 @@
+import { WarningAltFilled as WarningFilled, Checkmark, Close, InProgress } from "@popcornt/ui";
+import { FlagFilled } from "@/shared/ui/kit/StudentIcons";
 import { codingAnswerState } from "../../domain/studentAnswerState";
 import { useLayoutEffect, useRef } from "react";
 import { StatusIndicator, Tooltip } from "@/shared/ui/kit";
 import { plainPromptPreview } from "../../domain/plainPromptPreview";
 import { useTranslation } from "react-i18next";
-import { Checkmark, Close, InProgress } from "@popcornt/ui";
 import { translateVerdict } from "@/core/config/status.config";
-import { FlagFilled, WarningFilled } from "@carbon/icons-react";
 import { useQuestionTypeLabel } from "@/shared/ui/questionType";
 import type { ContestRuntimeNavigatorState } from "../../contexts/contestRuntimeNavigatorStore";
 import { buildPaperQuestionLabels } from "../../domain/paperQuestionLabels";

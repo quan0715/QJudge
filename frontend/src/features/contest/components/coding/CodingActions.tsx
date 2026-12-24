@@ -1,5 +1,5 @@
+import { PlayFilledAlt, StopFilled, TaskComplete, Tools } from "@/shared/ui/kit/StudentIcons";
 import { useTranslation } from "react-i18next";
-import { PlayFilledAlt, StopFilled, TaskComplete, Tools } from "@carbon/icons-react";
 import { InProgress } from "@popcornt/ui";
 import { Button, Tooltip } from "@/shared/ui/kit";
 import styles from "./CodingOutputPane.module.scss";

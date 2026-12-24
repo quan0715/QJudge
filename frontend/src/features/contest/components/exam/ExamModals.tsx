@@ -1,6 +1,7 @@
+import { CheckmarkFilled } from "@popcornt/ui";
+import { ScreenOff, VideoOff } from "@/shared/ui/kit/StudentIcons";
 import React from "react";
 import { Dialog, DialogAction, DialogBar, DialogBody, DialogFooter, DialogTitle } from "@/shared/ui/kit";
-import { CheckmarkFilled, ScreenOff, VideoOff } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import {
   isSensorRecoverableByModal,
