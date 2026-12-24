@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronDown, ChevronUp, Close, Identification, Locked, Login, Logout, Screen, Task, Time, Video, WarningAlt, Wifi, WifiOff, type CarbonIconType } from "@carbon/icons-react";
 import { Avatar } from "@/shared/ui/avatar";
@@ -17,6 +17,7 @@ import { CASE_STATUS, caseItems, studentNeighbours, type AnswerFilter, type Case
 import styles from "./StudentDrawer.module.scss";
 
 type Props = {
+  now: number;
   classroomId: string;
   contest: ContestDetail;
   studentId: string;
@@ -38,15 +39,20 @@ function typing(target: EventTarget | null) {
 }
 
 /** One student, over whatever list opened them: who they are, how they are doing or did, and their paper. */
-export default function StudentDrawer({ classroomId, contest, studentId, order, onSelect, onClose }: Props) {
+export default function StudentDrawer({ now, classroomId, contest, studentId, order, onSelect, onClose }: Props) {
   const { t } = useTranslation("contest");
   const { participants, refreshParticipants } = useContestAdmin();
-  const [now] = useState(Date.now);
   const running = now >= Date.parse(contest.startTime) && now < Date.parse(contest.endTime);
   const roster = participants.find((participant) => String(participant.userId) === studentId);
   // The roster includes members who do not yet have an attempt or a dashboard.
   const awaitingFirstAction = roster?.examStatus === "not_started" && !roster.joinedAt && roster.checkInState === "missing";
   const { data, loading, error, refresh } = useParticipantDashboard(contest.id, awaitingFirstAction ? null : studentId, running ? { refreshIntervalMs: LIVE_REFRESH_MS } : undefined);
+  const previousRunning = useRef(running);
+  useEffect(() => {
+    if (previousRunning.current === running) return;
+    previousRunning.current = running;
+    void refresh();
+  }, [running, refresh]);
   const [answerFilter, setAnswerFilter] = useState<AnswerFilter>("all");
   const [current, setCurrent] = useState<string | null>(null);
   const [actionOpen, setActionOpen] = useState(false);

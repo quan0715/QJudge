@@ -324,3 +324,18 @@ describe("WorkbenchStudentRow status", () => {
     expect(screen.getByText("模擬學生 01")).toHaveTextContent(/^模擬學生 01$/);
   });
 });
+
+it("allows withdrawal only on the saved manual sub-answer, including a zero", () => {
+  const manual = answer({ score: 0 });
+  const answers = [
+    manual,
+    answer({ id: "a2", questionId: "q2", isAiGraded: true }),
+    answer({ id: "a3", questionId: "q3", isAutoGraded: true }),
+    answer({ id: "a4", questionId: "q4", score: null }),
+  ];
+  const onUngrade = vi.fn();
+  render(<WorkbenchStudentRow {...baseProps} expanded row={studentRow(answers, { source: "none" })}
+    questions={answers.map(item => question({ id: item.questionId }))} onUngrade={onUngrade} />);
+  fireEvent.click(screen.getByRole("button", { name: "撤回評分" }));
+  expect(onUngrade).toHaveBeenCalledWith(manual);
+});
