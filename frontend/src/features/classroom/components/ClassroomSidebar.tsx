@@ -2,7 +2,7 @@ import { isClassroomTeacherRole } from "@/core/entities/classroom.entity";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
-import { Bullhorn, Catalog, ChartColumn, Pin, TaskEdit, UserMultiple } from "@carbon/icons-react";
+import { Bullhorn, Catalog, ChartColumn, Pin, TaskEdit, UserMultiple } from "@/shared/ui/kit/TeacherIcons";
 import type { ClassroomAnnouncement, ClassroomDetail } from "@/core/entities/classroom.entity";
 import { useAuth } from "@/features/auth/contexts/AuthContext";
 import { AiAssistantNavButton } from "@/features/app/components/workspace/AiAssistantNavButton";

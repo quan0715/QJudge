@@ -1,7 +1,7 @@
 import { forwardRef, type ReactNode } from "react";
 import type { UiIconProps } from "@popcornt/ui";
 
-function formatIcon(name: string, drawing: ReactNode) {
+export function formatIcon(name: string, drawing: ReactNode) {
   const Icon = forwardRef<SVGSVGElement, UiIconProps>(function FormatIcon(
     { size = 16, title, tabIndex, ...props }, ref,
   ) {

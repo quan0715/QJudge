@@ -2,7 +2,7 @@ import { isClassroomTeacherRole } from "@/core/entities/classroom.entity";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Navigate, useMatch, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { Education } from "@carbon/icons-react";
+import { Education } from "@/shared/ui/kit/TeacherIcons";
 import type {
   ClassroomAnnouncement,
   ClassroomDetail,

@@ -1,4 +1,4 @@
-import { Bullhorn, Pin } from "@carbon/icons-react";
+import { Bullhorn, Pin } from "@/shared/ui/kit/TeacherIcons";
 import { useTranslation } from "react-i18next";
 import type { ClassroomAnnouncement } from "@/core/entities/classroom.entity";
 import { Add, ChevronRight, Button, SectionHeader } from "@/shared/ui/kit";

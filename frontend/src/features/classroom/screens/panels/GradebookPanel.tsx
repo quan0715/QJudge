@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Report } from "@carbon/icons-react";
+import { Report } from "@/shared/ui/kit/TeacherIcons";
 import type {
   ClassroomDetail,
   ClassroomGradebook,

@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { Pin } from "@carbon/icons-react";
+import { Pin } from "@/shared/ui/kit/TeacherIcons";
 import { useTranslation } from "react-i18next";
 import type {
   BoundContest,
