@@ -21,6 +21,7 @@ from rest_framework_simplejwt.tokens import AccessToken
 
 from apps.users.authentication import CookieJWTAuthentication
 
+from .authentication import NotTeachingStaff, can_use_mcp
 from .registration import SUPPORTED_GRANT_TYPES
 from .resource_tokens import (
     MCP_RESOURCE_TOKEN_LIFETIME_SECONDS,
@@ -284,6 +285,15 @@ class ApproveAuthorizationView(APIView):
             if state:
                 params["state"] = state
             return Response({"redirect_uri": _with_query(redirect_uri, params)})
+
+        if not can_use_mcp(request.user):
+            return Response(
+                {
+                    "error": NotTeachingStaff.default_code,
+                    "error_description": NotTeachingStaff.default_detail,
+                },
+                status=403,
+            )
 
         # Marks the client as in use for delete_unused_clients().
         application.save(update_fields=["updated"])

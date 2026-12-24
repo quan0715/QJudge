@@ -91,7 +91,7 @@ The permissions granted to the MCP tool **strictly match your logged-in QJudge a
 
 MCP does not bypass QJudge's internal permission checks, nor can it access data outside your personal account's authorized scope.
 
-A student account cannot use MCP while it has an exam in progress. Access returns when the exam ends.
+MCP is available to teachers, teaching assistants, and administrators. Students cannot connect. If a teaching assistant takes an exam as a student in another course, access pauses until that exam ends.
 
 ## Disconnecting a Tool
 

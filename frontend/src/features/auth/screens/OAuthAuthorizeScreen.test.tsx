@@ -1,6 +1,7 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
+import { httpClient } from "@/infrastructure/api/http.client";
 import OAuthAuthorizeScreen from "./OAuthAuthorizeScreen";
 
 vi.mock("@/features/auth/contexts/AuthContext", () => ({ useAuth: () => ({ user: null }) }));
@@ -31,6 +32,17 @@ describe("OAuthAuthorizeScreen", () => {
   ])("shows where %s sends the authorization", (uri, destination) => {
     open(uri);
     expect(screen.getByText(destination)).toBeInTheDocument();
+  });
+
+  it("tells a student that MCP is for teaching staff and leaves only deny", async () => {
+    vi.spyOn(httpClient, "post").mockResolvedValue(
+      new Response(JSON.stringify({ error: "mcp_teaching_staff_only" }), { status: 403 }),
+    );
+    open("https://claude.ai/callback");
+    fireEvent.click(screen.getByRole("button", { name: "oauth.authorize.allow" }));
+    expect(await screen.findByText("oauth.authorize.teachingStaffOnly")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "oauth.authorize.allow" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "oauth.authorize.deny" })).toBeEnabled();
   });
 
   it("refuses an unusable address", () => {
