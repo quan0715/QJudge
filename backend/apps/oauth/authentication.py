@@ -20,28 +20,9 @@ class ExamInProgress(exceptions.PermissionDenied):
     default_detail = "MCP access is blocked until you submit the exam you are taking."
 
 
-class NotTeachingStaff(exceptions.PermissionDenied):
-    default_code = "mcp_teaching_staff_only"
-    default_detail = "MCP is available to teachers, teaching assistants and administrators only."
-
-
-def can_use_mcp(user) -> bool:
-    """Teachers, admins, and anyone who teaches or assists in a classroom.
-
-    Teaching assistants usually hold a student account, so the account role alone
-    would lock them out.
-    """
-    if user.is_staff or user.is_superuser or user.role == "teacher":
-        return True
-    return user.classroom_memberships.filter(role__in=("teacher", "ta")).exists()
-
-
-def _check_mcp_access(user) -> None:
+def _refuse_during_exam(user) -> None:
     from apps.contests.services.anti_cheat_session import has_student_exam_in_progress
 
-    if not can_use_mcp(user):
-        raise NotTeachingStaff()
-    # A teaching assistant can still be a student in another classroom.
     if has_student_exam_in_progress(user):
         raise ExamInProgress()
 
@@ -52,7 +33,7 @@ class MCPOAuthAuthentication(OAuth2Authentication):
     def authenticate(self, request):
         result = super().authenticate(request)
         if result is not None:
-            _check_mcp_access(result[0])
+            _refuse_during_exam(result[0])
         return result
 
 
@@ -94,7 +75,7 @@ class ResourceTokenAuthentication(BaseAuthentication):
             user = User.objects.get(pk=claims["sub"], is_active=True)
         except (User.DoesNotExist, ValueError, TypeError) as exc:
             raise exceptions.AuthenticationFailed("Invalid resource token subject") from exc
-        _check_mcp_access(user)
+        _refuse_during_exam(user)
         return user, claims
 
     def authenticate_header(self, request):

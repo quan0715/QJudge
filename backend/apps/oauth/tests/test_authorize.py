@@ -121,7 +121,6 @@ class ApproveAuthorizationTest(TestCase):
             username="teacher2",
             password="testpass123",
             email="teacher2@test.com",
-            role="teacher",
         )
         self.app = Application.objects.create(
             name="Test MCP Client",
@@ -178,17 +177,6 @@ class ApproveAuthorizationTest(TestCase):
         response = self._approve_with_scope("mcp qjudge.paper")
         self.assertEqual(response.status_code, 400)
         self.assertEqual(response.json()["error"], "invalid_scope")
-
-    def test_student_cannot_approve_but_can_still_deny(self):
-        self.user.role = "student"
-        self.user.save()
-
-        response = self._approve_with_scope("mcp")
-
-        self.assertEqual(response.status_code, 403)
-        self.assertEqual(response.json()["error"], "mcp_teaching_staff_only")
-        self.assertFalse(Grant.objects.filter(user=self.user).exists())
-        self.test_deny_returns_error_redirect()
 
     def test_approve_requires_authentication(self):
         # Use default client (not authenticated)

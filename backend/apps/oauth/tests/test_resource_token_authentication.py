@@ -16,7 +16,6 @@ from rest_framework import exceptions
 from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import AccessToken
 
-from apps.classrooms.models import Classroom, ClassroomMember
 from apps.contests.models import ContestParticipant, ExamStatus
 from apps.contests.tests.classroom_candidates import create_contest_in_classroom
 from apps.oauth.authentication import ResourceTokenAuthentication
@@ -150,46 +149,14 @@ def _signed_token(user):
     return issue_resource_token(user, "qjudge-mcp", frozenset({"mcp"}))
 
 
-def _make_assistant(user, teacher):
-    classroom = Classroom.objects.create(name="Assisted class", owner=teacher, invite_code="MCPTA")
-    return ClassroomMember.objects.create(classroom=classroom, user=user, role="ta")
-
-
-@pytest.mark.parametrize("make_token", [_opaque_token, _signed_token])
-def test_students_can_use_mcp_only_while_they_assist_a_classroom(
-    api_client, teacher, signing_key_file, make_token
-):
-    student = User.objects.create_user(
-        username="mcp-student", email="mcp-student@example.com", password="x", role="student"
-    )
-    classroom = Classroom.objects.create(name="Own class", owner=teacher, invite_code="MCPOWN")
-    ClassroomMember.objects.create(classroom=classroom, user=student, role="student")
-    token = make_token(student)
-
-    def get():
-        return api_client.get("/api/v1/users/me", HTTP_AUTHORIZATION=f"Bearer {token}")
-
-    refused = get()
-    assert refused.status_code == 403
-    assert "mcp_teaching_staff_only" in refused.content.decode().lower()
-
-    assistant = _make_assistant(student, teacher)
-    assert get().status_code == 200
-
-    assistant.delete()
-    assert get().status_code == 403
-
-
 @pytest.fixture
 def running_exam(teacher):
-    """An exam taken by a student who assists in another classroom."""
     student = User.objects.create_user(
         username="mcp-exam-student",
         email="mcp-exam-student@example.com",
         password="test-password",
         role="student",
     )
-    _make_assistant(student, teacher)
     now = timezone.now()
     contest = create_contest_in_classroom(
         owner=teacher,
@@ -210,7 +177,7 @@ def running_exam(teacher):
 @pytest.mark.parametrize(
     "exam_status", [ExamStatus.IN_PROGRESS, ExamStatus.PAUSED, ExamStatus.LOCKED]
 )
-def test_mcp_tokens_are_refused_while_an_assistant_sits_an_exam(
+def test_mcp_tokens_are_refused_while_the_student_sits_an_exam(
     api_client, running_exam, signing_key_file, make_token, exam_status
 ):
     contest, attempt = running_exam

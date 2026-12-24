@@ -359,7 +359,6 @@
       "error": "授權失敗，請稍後再試",
       "grantNote": "允許後，此應用程式能以你的身分讀取與操作 QJudge。",
       "invalidRequest": "無效的授權請求",
-      "teachingStaffOnly": "MCP 只開放教師、助教與管理員使用",
       "loading": "處理中...",
       "title": "授權請求"
     }

@@ -24,7 +24,7 @@
 - 程式題欄位放在 top-level：`description`、`test_cases`、`language_configs`、`max_score`。
 - `qjudge_code_runner` 預設只跑公開範例，其他測資用 `custom_test_cases` 帶入。
 - 刪除一次一題。筆試已有人作答或程式題已有繳交時，刪除與 `mode="overwrite"` 會回 409，向老師說明原因，不要換方式重試。
-- MCP 只開放教師、助教與管理員，參加考試中的助教也會暫停。所有工具都回 403 時直接說明原因，不要重試。
+- 學生有進行中的考試時所有工具都回 403，直接說明原因，不要重試。
 
 ## One-retry rule
 - 第一次明確的參數驗證錯誤：依 tool 錯誤內容補欄位並重送一次。寫入結果不明時先查詢確認，不套用直接重試。

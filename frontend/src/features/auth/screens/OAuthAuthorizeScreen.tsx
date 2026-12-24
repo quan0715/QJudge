@@ -23,7 +23,6 @@ export default function OAuthAuthorizeScreen() {
   const [searchParams] = useSearchParams();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [notAllowed, setNotAllowed] = useState(false);
   const clientName = searchParams.get("client_name") || "QJudge OAuth Client";
 
   const clientId = searchParams.get("client_id");
@@ -71,8 +70,7 @@ export default function OAuthAuthorizeScreen() {
         window.location.href = data.redirect_uri;
         return;
       }
-      if (data.error === "mcp_teaching_staff_only") setNotAllowed(true);
-      else setError(data.error_description || data.error || "");
+      setError(data.error_description || data.error || "");
     } catch {
       setError("");
     }
@@ -109,7 +107,6 @@ export default function OAuthAuthorizeScreen() {
       </div>
       <p className="edu-intro">{t("oauth.authorize.grantNote")}</p>
 
-      {notAllowed && <Notice tone="danger" title={t("oauth.authorize.teachingStaffOnly")} />}
       {error !== null && (
         <Notice
           tone="danger"
@@ -134,7 +131,7 @@ export default function OAuthAuthorizeScreen() {
           fullWidth
           kind="primary"
           onClick={() => submit({ scope })}
-          disabled={loading || notAllowed}
+          disabled={loading}
           icon={<Checkmark />}
         >
           {loading ? t("oauth.authorize.loading") : t("oauth.authorize.allow")}
