@@ -92,10 +92,10 @@ vi.mock("./grading/workbench/useQuestionSuggestions", () => ({
   useQuestionSuggestions: () => ({ suggestions: mocks.suggestions, running: false, ...mocks.suggest }),
 }));
 vi.mock("./grading/components/ScorePolicyMenu", () => ({
-  default: ({ leadingItems, trailingItems }: { leadingItems?: ReactNode; trailingItems?: ReactNode }) => (
+  default: ({ leadingItems, trailingItems }: { leadingItems?: { label: string }[]; trailingItems?: { label: string }[] }) => (
     <div data-testid="policy-menu">
-      {leadingItems}
-      {trailingItems}
+      {leadingItems?.map((item) => <span key={item.label}>{item.label}</span>)}
+      {trailingItems?.map((item) => <span key={item.label}>{item.label}</span>)}
     </div>
   ),
 }));

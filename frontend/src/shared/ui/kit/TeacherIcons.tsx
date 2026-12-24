@@ -15,3 +15,5 @@ export const UserMultiple = formatIcon("UserMultiple", <path d="M17 11a6 6 0 1 1
 export const DataBase = formatIcon("DataBase", <path d="M4 8a12 5 0 1 0 24 0 12 5 0 1 0-24 0M4 8v16a12 5 0 0 0 24 0V8M4 16a12 5 0 0 0 24 0" />);
 export const DocumentAdd = formatIcon("DocumentAdd", <path d="M16 28H6V4h13l6 6v5M19 4v7h6 M23 18v11m-5.5-5.5h11" />);
 export const DocumentImport = formatIcon("DocumentImport", <path d="M4 17h15m-6-6 6 6-6 6M9 10V4h11l6 6v18H9v-4M20 4v6h6" />);
+export const MachineLearningModel = formatIcon("MachineLearningModel", <path d="M13 3q1 12 11 13-10 1-11 13Q12 17 2 16 12 15 13 3z M25 3v8m-4-4h8M25 22v6m-3-3h6" />);
+export const ArrowLeft = formatIcon("ArrowLeft", <path d="M28 16H4m10-10L4 16l10 10" />);

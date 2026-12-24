@@ -1,4 +1,5 @@
-import { ArrowLeft, ArrowRight } from "@popcornt/ui";
+import { ArrowLeft } from "@/shared/ui/kit/TeacherIcons";
+import { ArrowRight } from "@popcornt/ui";
 import { useTranslation } from "react-i18next";
 import type { ExamPublishIssueItem } from "@/features/contest/domain/examPublishIssues";
 import { Button } from "@/shared/ui/kit";

@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { ErrorFilled, WarningAltFilled } from "@carbon/icons-react";
+import { ErrorFilled, WarningAltFilled } from "@popcornt/ui";
 import { APPEAL_STATUS } from "@/features/contest/constants/statusTones";
 import { AppShellSecondary } from "@/shared/ui/kit";
 import styles from "./GradingQuestionRail.module.scss";
