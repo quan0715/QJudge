@@ -29,7 +29,7 @@
 | POST invite_code | invite_code object | regenerateCode | external unknown | test_views_enhanced.py |
 | GET list_contests | array | retrieve detail supplies contests | qjudge_browse list_classroom_contests (+ list_contests fallback) / list_classroom_exams | test_views_enhanced.py |
 | POST list_contests | object, 201 | createClassroomContest | qjudge_contest_manager create | test_views_enhanced.py |
-| GET gradebook | object | getClassroomGradebook | external unknown | test_gradebook_api.py |
+| GET gradebook | object | getClassroomGradebook | qjudge_results gradebook | test_gradebook_api.py |
 | GET gradebook_export | CSV, excluded | exportClassroomGradebook | external unknown | test_gradebook_csv.py |
 | GET announcements | array | retrieve detail supplies announcements | external unknown | announcements/ |
 | POST announcements | object, 201 | createAnnouncement | external unknown | announcements/ |

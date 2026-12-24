@@ -1,6 +1,6 @@
 # QJudge MCP Tools
 
-參數、動作與限制寫在各工具的 docstring（`server.py`、`appeals.py`）。MCP client 直接讀取這份內容，
+參數、動作與限制寫在各工具的 docstring（`server.py`、`appeals.py`、`results.py`）。MCP client 直接讀取這份內容，
 `qjudge_browse(action="get_help", tool_name="<tool_name>")` 也回傳同一份。修改工具時只改 docstring，不要在這裡重複。
 
 | Tool | 用途 | 不負責 |
@@ -12,6 +12,7 @@
 | `qjudge_code_runner` | 用公開範例與自訂測資執行程式碼 | 題目內容 |
 | `qjudge_grading` | 讀取作答、評分、清除評分 | 申訴留言 |
 | `qjudge_appeals` | 讀取與送出筆試成績申訴留言 | 改分、結案、重開 |
+| `qjudge_results` | 查詢成績總表、程式考試排名、繳交紀錄與程式碼 | 評分、筆試作答內容 |
 
 學生有進行中的考試時，後端以 403 拒絕所有 MCP 請求。
 
@@ -38,9 +39,11 @@ its existing values non-destructive.
 | `qjudge_code_runner` | `openWorldHint` | `true` | True: the tool sends source code to the independently administered QJudge API for execution by its judge infrastructure and returns execution results. Public-sample-only execution still interacts with an external service. |
 | `qjudge_appeals` | `destructiveHint` | `false` | False: send appends one comment. It does not overwrite scores, feedback, earlier comments, or the ticket status. |
 | `qjudge_appeals` | `openWorldHint` | `true` | True: list, get, and send read or post appeal comments through the independently administered QJudge API. Comments are shared with the other party on that service. |
+| `qjudge_results` | `readOnlyHint` | `true` | True: every action only reads. The tool never changes scores, submissions, or exam settings. |
+| `qjudge_results` | `openWorldHint` | `true` | True: grades, standings, and submissions are read from the independently administered QJudge API. |
 
-All seven tools expose actions that interact with the external QJudge service, so
-all seven declare `openWorldHint: true`. This annotation is independent of
+All eight tools expose actions that interact with the external QJudge service, so
+all eight declare `openWorldHint: true`. This annotation is independent of
 `readOnlyHint`: external reads are still open-world interactions. It does not
 grant additional permissions or change the API routes.
 

@@ -6,7 +6,8 @@
 - 管理筆試題：`qjudge_exam`
 - 管理程式題：`qjudge_coding_problems`
 - 跑 code 驗證：`qjudge_code_runner`
-- 查作答與批改：`qjudge_grading`
+- 查筆試作答與批改：`qjudge_grading`
+- 查成績總表、程式考試排名、繳交紀錄與學生程式碼：`qjudge_results`。`next_page` 不是 null 時清單還沒完，讀完再下結論。成績總表的 null 表示沒有應試，不要當成 0 分。
 - 查閱筆試成績申訴或回覆留言：`qjudge_appeals`。從清單取得整數 `appeal_id`，以 `get` 讀取對話、以 `send` 新增留言。
 
 ## 評量領域
