@@ -15,6 +15,7 @@ from apps.contests.models import (
     ExamEvidenceFrame,
     ExamStatus,
     IntegrityUploadGrant,
+    PracticeRetakePolicy,
 )
 
 from .activity_log import log_contest_activity
@@ -218,15 +219,25 @@ def can_grant_retake(contest, participant):
     )
 
 
+def practice_retake_enabled(contest):
+    return bool(
+        contest.individual_duration_minutes and contest.allow_multiple_joins
+        and PracticeRetakePolicy.objects.filter(contest=contest).exists()
+    )
+
+
 @transaction.atomic
-def grant_coding_retake(participant, *, activity_user, expected_attempt):
+def grant_coding_retake(participant, *, activity_user, expected_attempt, self_service=False):
     """Detach the completed work from live grading. Only exam/start starts the next clock."""
     from apps.submissions.models import Submission
     from ..permissions import can_manage_contest
 
     participant = _lock_attempt_transition(participant)
     contest = participant.contest
-    if not can_manage_contest(activity_user, contest):
+    if self_service:
+        if activity_user.pk != participant.user_id or not practice_retake_enabled(contest):
+            raise PermissionDenied()
+    elif not can_manage_contest(activity_user, contest):
         raise PermissionDenied()
     if expected_attempt != participant.integrity_attempt_id or not can_grant_retake(contest, participant):
         raise ValidationError("This attempt is no longer eligible for a retake.")

@@ -94,6 +94,7 @@ class ContestDetailSerializer(serializers.ModelSerializer):
     server_now = serializers.SerializerMethodField()
     deadline_at = serializers.SerializerMethodField()
     retake_id = serializers.SerializerMethodField()
+    practice_attempt_id = serializers.SerializerMethodField()
 
     left_at = serializers.SerializerMethodField()
     locked_at = serializers.SerializerMethodField()
@@ -156,7 +157,7 @@ class ContestDetailSerializer(serializers.ModelSerializer):
             'has_started',
             'started_at',
             'deadline_at',
-            'retake_id',
+            'retake_id', 'practice_attempt_id',
             'server_now',
             'left_at',
             'locked_at',
@@ -182,6 +183,15 @@ class ContestDetailSerializer(serializers.ModelSerializer):
         return timezone.now()
 
     @extend_schema_field(serializers.UUIDField(allow_null=True))
+    def get_practice_attempt_id(self, obj):
+        from .services.participant_state import can_grant_retake, practice_retake_enabled
+
+        registration = self._get_current_registration(obj)
+        if (registration and registration.exam_status == "submitted"
+                and practice_retake_enabled(obj) and can_grant_retake(obj, registration)):
+            return str(registration.integrity_attempt_id)
+        return None
+
     def get_retake_id(self, obj):
         # Stable across reconnects and ordinary reopens. Existing drafts keep their original keys.
         if obj.individual_duration_minutes:

@@ -101,6 +101,7 @@ export interface ContestDto {
   schedule_revision?: number;
   individual_duration_minutes?: number | null;
   deadline_at?: string | null;
+  practice_attempt_id?: string | null;
   retake_id?: string | null;
   server_now?: string;
   status?: ContestStatus;

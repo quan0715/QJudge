@@ -71,9 +71,12 @@ logger = logging.getLogger(__name__)
 ANTICHEAT_CONFIG_CACHE_TTL_SECONDS = 30
 
 
-class GrantRetakeSerializer(serializers.Serializer):
-    user_id = serializers.IntegerField(min_value=1)
+class PracticeRetakeSerializer(serializers.Serializer):
     attempt_id = serializers.UUIDField()
+
+
+class GrantRetakeSerializer(PracticeRetakeSerializer):
+    user_id = serializers.IntegerField(min_value=1)
 
 
 class ContestViewSet(AssessmentDomainsMixin, SeatingMixin, AttendanceMixin, viewsets.ModelViewSet):
@@ -583,6 +586,20 @@ class ContestViewSet(AssessmentDomainsMixin, SeatingMixin, AttendanceMixin, view
             raise NotFound("Participant not found")
         updated = grant_coding_retake(
             participant, activity_user=request.user, expected_attempt=body.validated_data["attempt_id"],
+        )
+        return Response({"exam_status": updated.exam_status})
+
+    @action(detail=True, methods=["post"], permission_classes=[permissions.IsAuthenticated], url_path="practice_retake")
+    def practice_retake(self, request, pk=None):
+        contest = self.get_object()
+        body = PracticeRetakeSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        participant = contest.registrations.filter(user=request.user).first()
+        if not participant:
+            raise NotFound("Participant not found")
+        updated = grant_coding_retake(
+            participant, activity_user=request.user, expected_attempt=body.validated_data["attempt_id"],
+            self_service=True,
         )
         return Response({"exam_status": updated.exam_status})
 

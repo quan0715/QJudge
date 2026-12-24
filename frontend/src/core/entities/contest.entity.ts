@@ -208,6 +208,7 @@ export interface Contest {
   endTime: string;
   individualDurationMinutes?: number | null;
   deadlineAt?: string | null;
+  practiceAttemptId?: string | null;
   retakeId?: string | null;
   status: ContestStatus;
   seatingEnabled?: boolean;
