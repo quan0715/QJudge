@@ -1,6 +1,5 @@
-@use "@carbon/type";
 
 .note {
-  @include type.type-style("body-compact-01");
-  color: var(--cds-text-secondary);
+  font: 400 var(--pt-text-body) / 1.5 var(--qj-font);
+  color: var(--qj-text-secondary);
 }

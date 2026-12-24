@@ -1,13 +1,18 @@
-import { TextInput, Button as KitButton, ConfirmDialog, Dialog, DialogBar, DialogBody, DialogClose, DialogTitle } from "@/shared/ui/kit";
+import { AdminRecords } from "../components/AdminRecords";
+import { Button, Search, Copy, SegmentedChoice } from "@popcornt/ui";
+import {
+  TextInput,
+  ConfirmDialog,
+  Dialog,
+  DialogBar,
+  DialogBody,
+  DialogClose,
+  DialogTitle,
+} from "@/shared/ui/kit";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  Search,
-  Copy,
-} from "@carbon/icons-react";
-import { Button, Table, TableHead, TableRow, TableHeader, TableBody, TableCell, TableContainer, Tile, ButtonSet } from "@carbon/react";
 import { Notice, Tag, StatusIndicator, Select } from "@/shared/ui/kit";
-import { PageHeader } from "@/shared/layout/PageHeader";
+import { PageHeader } from "@/shared/ui/kit";
 import ContainerCard from "@/shared/layout/ContainerCard";
 import styles from "./AdminScreens.module.scss";
 import {
@@ -56,7 +61,9 @@ const UserManagementScreen = () => {
     }
   }, []);
 
-  useEffect(() => { void loadSummary(); }, [loadSummary]);
+  useEffect(() => {
+    void loadSummary();
+  }, [loadSummary]);
 
   const loadAllUsers = useCallback(async () => {
     setLoading(true);
@@ -130,11 +137,7 @@ const UserManagementScreen = () => {
       if (response.data) {
         setSuccess(tc("message.success"));
         // Update user in list
-        setUsers(
-          users.map((u) =>
-            u.id === selectedUser.id ? { ...u, role: newRole } : u
-          )
-        );
+        setUsers(users.map((u) => (u.id === selectedUser.id ? { ...u, role: newRole } : u)));
         setConfirmModalOpen(false);
         void loadSummary();
       } else {
@@ -159,9 +162,11 @@ const UserManagementScreen = () => {
       setLatestInviteExpiresAt(response.data.expires_at || null);
       await loadAllUsers();
     } catch (err: unknown) {
-      setError(err instanceof Error && err.message
-        ? err.message
-        : t("user.management.activationInvite.failed", "產生教師開通連結失敗"));
+      setError(
+        err instanceof Error && err.message
+          ? err.message
+          : t("user.management.activationInvite.failed", "產生教師開通連結失敗")
+      );
     } finally {
       setIssuingInvite(false);
     }
@@ -218,35 +223,27 @@ const UserManagementScreen = () => {
     return user.role === roleFilter;
   });
 
-
   return (
     <div className={styles.pageWrapper}>
       <div className={styles.pageInner}>
-        <PageHeader
-          title={t("user.management.title")}
-          subtitle={t("user.management.description")}
-        />
+        <PageHeader title={t("user.management.title")} meta={t("user.management.description")} />
 
         {summaryFailed && <p role="status">{t("system.overview.loadFailed", "無法讀取")}</p>}
         <div className={styles.statTileRow}>
-          <Tile>
-            <p className={styles.statLabel}>
-              {t("user.management.summary.totalUsers", "總使用者")}
-            </p>
+          <div className={styles.metric}>
+            <p className={styles.statLabel}>{t("user.management.summary.totalUsers", "總使用者")}</p>
             <strong className={styles.statValue}>{summary?.total ?? "—"}</strong>
-          </Tile>
-          <Tile>
-            <p className={styles.statLabel}>
-              {t("user.management.summary.teachers", "已開通教師")}
-            </p>
+          </div>
+          <div className={styles.metric}>
+            <p className={styles.statLabel}>{t("user.management.summary.teachers", "已開通教師")}</p>
             <strong className={styles.statValue}>{summary?.teachers ?? "—"}</strong>
-          </Tile>
-          <Tile>
+          </div>
+          <div className={styles.metric}>
             <p className={styles.statLabel}>
               {t("user.management.summary.pendingOnboarding", "未完成 onboarding")}
             </p>
             <strong className={styles.statValue}>{summary?.pendingOnboarding ?? "—"}</strong>
-          </Tile>
+          </div>
         </div>
 
         <Dialog open={resetLink !== null} onClose={() => setResetLink(null)}>
@@ -255,14 +252,27 @@ const UserManagementScreen = () => {
             <DialogClose label={tc("button.close", "關閉")} />
           </DialogBar>
           <DialogBody>
-            {resetLink && <>
-              <p>{t("user.management.passwordReset.description", { user: resetLink.user, minutes: resetLink.minutes })}</p>
-              <TextInput id="admin-password-reset-link" readOnly value={resetLink.url}
-                label={t("user.management.passwordReset.title", "密碼重設連結")} />
-              <KitButton onClick={() => copyReset(resetLink.url)}>
-                {resetCopied ? t("user.management.activationInvite.copied", "已複製") : t("user.management.activationInvite.copy", "複製連結")}
-              </KitButton>
-          </>}
+            {resetLink && (
+              <>
+                <p>
+                  {t("user.management.passwordReset.description", {
+                    user: resetLink.user,
+                    minutes: resetLink.minutes,
+                  })}
+                </p>
+                <TextInput
+                  id="admin-password-reset-link"
+                  readOnly
+                  value={resetLink.url}
+                  label={t("user.management.passwordReset.title", "密碼重設連結")}
+                />
+                <Button onClick={() => copyReset(resetLink.url)}>
+                  {resetCopied
+                    ? t("user.management.activationInvite.copied", "已複製")
+                    : t("user.management.activationInvite.copy", "複製連結")}
+                </Button>
+              </>
+            )}
           </DialogBody>
         </Dialog>
 
@@ -273,24 +283,16 @@ const UserManagementScreen = () => {
             "user.management.activationInvite.description",
             "產生一次性教師邀請連結，交給對方登入或註冊後取得教師身分。"
           )}
-          style={{ marginBottom: "2rem" }}
+          style={{ marginBottom: "var(--qj-space-6)" }}
         >
-          <div style={{ display: "flex", gap: "1rem", alignItems: "flex-end", flexWrap: "wrap" }}>
-            <Button
-              kind="primary"
-              onClick={() => handleIssueInvite()}
-              disabled={issuingInvite}
-            >
+          <div className={styles.rowActions}>
+            <Button kind="primary" onClick={() => handleIssueInvite()} disabled={issuingInvite}>
               {issuingInvite
                 ? t("user.management.activationInvite.sending", "產生中...")
                 : t("user.management.activationInvite.send", "邀請教師")}
             </Button>
             {latestInviteUrl ? (
-              <Button
-                kind="ghost"
-                renderIcon={Copy}
-                onClick={() => copy(latestInviteUrl)}
-              >
+              <Button kind="ghost" icon={<Copy />} onClick={() => copy(latestInviteUrl)}>
                 {isCopied
                   ? t("user.management.activationInvite.copied", "已複製")
                   : t("user.management.activationInvite.copy", "複製連結")}
@@ -298,14 +300,13 @@ const UserManagementScreen = () => {
             ) : null}
           </div>
           {latestInviteUrl ? (
-            <div style={{ marginTop: "1rem" }}>
+            <div style={{ marginTop: "var(--qj-space-4)" }}>
               <Notice
                 tone="accent"
                 title={t("user.management.activationInvite.latest", "最近一次邀請")}
-                description={`${t(
-                  "user.management.activationInvite.expiresAt",
-                  "到期"
-                )}: ${latestInviteExpiresAt ? formatDateTime(latestInviteExpiresAt) : "—"} · ${latestInviteUrl}`}
+                description={`${t("user.management.activationInvite.expiresAt", "到期")}: ${
+                  latestInviteExpiresAt ? formatDateTime(latestInviteExpiresAt) : "—"
+                } · ${latestInviteUrl}`}
               />
             </div>
           ) : null}
@@ -314,10 +315,10 @@ const UserManagementScreen = () => {
         {/* Search Section */}
         <ContainerCard
           title={t("user.management.searchLabel")}
-          style={{ marginBottom: "2rem" }}
+          style={{ marginBottom: "var(--qj-space-6)" }}
         >
-          <div style={{ display: "flex", gap: "1rem", alignItems: "flex-end" }}>
-            <div style={{ flex: 1 }}>
+          <div className={styles.rowActions}>
+            <div className={styles.searchField}>
               <TextInput
                 id="search"
                 label={t("user.management.searchLabel")}
@@ -329,12 +330,7 @@ const UserManagementScreen = () => {
                 }}
               />
             </div>
-            <Button
-              kind="primary"
-              renderIcon={Search}
-              onClick={handleSearch}
-              disabled={loading}
-            >
+            <Button kind="primary" icon={<Search />} onClick={handleSearch} disabled={loading}>
               {loading ? tc("button.searching") : tc("button.search")}
             </Button>
             {searchQuery && (
@@ -351,56 +347,29 @@ const UserManagementScreen = () => {
           </div>
 
           {error && (
-            <div style={{ marginTop: "1rem" }}>
-              <Notice
-                tone="danger"
-                title={tc("message.error")}
-                description={error}
-              />
+            <div style={{ marginTop: "var(--qj-space-4)" }}>
+              <Notice tone="danger" title={tc("message.error")} description={error} />
             </div>
           )}
 
           {success && (
-            <div style={{ marginTop: "1rem" }}>
-              <Notice
-                tone="success"
-                title={tc("message.success")}
-                description={success}
-              />
+            <div style={{ marginTop: "var(--qj-space-4)" }}>
+              <Notice tone="success" title={tc("message.success")} description={success} />
             </div>
           )}
 
-          <div style={{ marginTop: "1rem" }}>
-            <ButtonSet>
-              <Button
-                kind={roleFilter === "all" ? "primary" : "tertiary"}
-                size="sm"
-                onClick={() => setRoleFilter("all")}
-              >
-                {t("user.management.filters.all", "全部")}
-              </Button>
-              <Button
-                kind={roleFilter === "student" ? "primary" : "tertiary"}
-                size="sm"
-                onClick={() => setRoleFilter("student")}
-              >
-                {t("user.role.student")}
-              </Button>
-              <Button
-                kind={roleFilter === "teacher" ? "primary" : "tertiary"}
-                size="sm"
-                onClick={() => setRoleFilter("teacher")}
-              >
-                {t("user.role.teacher")}
-              </Button>
-              <Button
-                kind={roleFilter === "admin" ? "primary" : "tertiary"}
-                size="sm"
-                onClick={() => setRoleFilter("admin")}
-              >
-                {t("user.role.admin")}
-              </Button>
-            </ButtonSet>
+          <div style={{ marginTop: "var(--qj-space-4)" }}>
+            <SegmentedChoice<typeof roleFilter>
+              label={t("user.management.columns.role", "角色")}
+              value={roleFilter}
+              onChange={setRoleFilter}
+              options={[
+                { value: "all", label: t("user.management.filters.all", "全部") },
+                { value: "student", label: t("user.role.student") },
+                { value: "teacher", label: t("user.role.teacher") },
+                { value: "admin", label: t("user.role.admin") },
+              ]}
+            />
           </div>
         </ContainerCard>
 
@@ -410,86 +379,87 @@ const UserManagementScreen = () => {
             title={t("user.management.searchResults", { count: filteredUsers.length })}
             padding="none"
           >
-            <TableContainer>
-                  <Table className={styles.userTable}>
-                    <TableHead>
-                      <TableRow>
-                        <TableHeader>
-                          {t("user.management.columns.username")}
-                        </TableHeader>
-                        <TableHeader>
-                          {t("user.management.columns.email")}
-                        </TableHeader>
-                        <TableHeader>
-                          {t("user.management.columns.displayName", "顯示名稱")}
-                        </TableHeader>
-                        <TableHeader>
-                          {t("user.management.columns.currentRole")}
-                        </TableHeader>
-                        <TableHeader>
-                          {t("user.management.columns.loginMethod")}
-                        </TableHeader>
-                        <TableHeader>
-                          {t("user.management.columns.onboarding", "Onboarding")}
-                        </TableHeader>
-                        <TableHeader>
-                          {t("user.management.columns.lastLogin", "最後登入")}
-                        </TableHeader>
-                        <TableHeader>
-                          {t("user.management.columns.actions")}
-                        </TableHeader>
-                      </TableRow>
-                    </TableHead>
-                    <TableBody>
-                      {filteredUsers.map((user) => (
-                        <TableRow key={user.id}>
-                          <TableCell><span className={styles.userIdentity}>{user.username}</span></TableCell>
-                          <TableCell><span className={styles.userIdentity}>{user.email}</span></TableCell>
-                          <TableCell><span className={styles.userIdentity}>{user.profile?.display_name || "—"}</span></TableCell>
-                          <TableCell>
-                            <Tag>
-                              {getRoleLabel(user.role)}
-                            </Tag>
-                          </TableCell>
-                          <TableCell>
-                            {getProviderLabel(user.auth_provider)}
-                          </TableCell>
-                          <TableCell>
-                            <StatusIndicator tone={user.onboarding_completed_at ? "success" : "neutral"}>
-                              {user.onboarding_completed_at
-                                ? t("user.management.onboarding.completed", "已完成")
-                                : t("user.management.onboarding.pending", "未完成")}
-                            </StatusIndicator>
-                          </TableCell>
-                          <TableCell>{formatDateTime(user.last_login_at)}</TableCell>
-                          <TableCell>
-                            <div className={styles.userActions}>
-                              {["email", "password"].includes(user.auth_provider || "") && (
-                                <Button kind="tertiary" size="sm" disabled={issuingReset}
-                                  onClick={() => handleIssueReset(user)}>
-                                  {t("user.management.passwordReset.generate", "產生密碼重設連結")}
-                                </Button>
-                              )}
-                              <Select<ManagedUser["role"]>
-                                id={`role-select-${user.id}`}
-                                label={`${user.username} ${t("user.management.changeRole", "變更角色")}`}
-                                hideLabel
-                                style={{ minWidth: "120px" }}
-                                value={user.role}
-                                onChange={(role) => handleRoleChangeClick(user, role)}
-                                options={[
-                                  { value: "student", label: t("user.role.student") },
-                                  { value: "teacher", label: t("user.role.teacher") },
-                                  { value: "admin", label: t("user.role.adminTA") },
-                                ]}
-                              />
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </TableContainer>
+            <AdminRecords
+              label={t("user.management.searchResults", { count: filteredUsers.length })}
+              rows={filteredUsers}
+              rowKey={(user) => user.id}
+              columns={[
+                {
+                  key: "username",
+                  label: t("user.management.columns.username"),
+                  cell: (user) => <span className={styles.userIdentity}>{user.username}</span>,
+                },
+                {
+                  key: "email",
+                  label: t("user.management.columns.email"),
+                  cell: (user) => <span className={styles.userIdentity}>{user.email}</span>,
+                },
+                {
+                  key: "displayName",
+                  label: t("user.management.columns.displayName", "顯示名稱"),
+                  cell: (user) => (
+                    <span className={styles.userIdentity}>{user.profile?.display_name || "—"}</span>
+                  ),
+                },
+                {
+                  key: "currentRole",
+                  label: t("user.management.columns.currentRole"),
+                  cell: (user) => <Tag>{getRoleLabel(user.role)}</Tag>,
+                },
+                {
+                  key: "loginMethod",
+                  label: t("user.management.columns.loginMethod"),
+                  cell: (user) => getProviderLabel(user.auth_provider),
+                },
+                {
+                  key: "onboarding",
+                  label: t("user.management.columns.onboarding", "Onboarding"),
+                  cell: (user) => (
+                    <StatusIndicator tone={user.onboarding_completed_at ? "success" : "neutral"}>
+                      {user.onboarding_completed_at
+                        ? t("user.management.onboarding.completed", "已完成")
+                        : t("user.management.onboarding.pending", "未完成")}
+                    </StatusIndicator>
+                  ),
+                },
+                {
+                  key: "lastLogin",
+                  label: t("user.management.columns.lastLogin", "最後登入"),
+                  cell: (user) => formatDateTime(user.last_login_at),
+                },
+                {
+                  key: "actions",
+                  label: t("user.management.columns.actions"),
+                  cell: (user) => (
+                    <div className={styles.userActions}>
+                      {["email", "password"].includes(user.auth_provider || "") && (
+                        <Button
+                          kind="secondary"
+                          size="sm"
+                          disabled={issuingReset}
+                          onClick={() => handleIssueReset(user)}
+                        >
+                          {t("user.management.passwordReset.generate", "產生密碼重設連結")}
+                        </Button>
+                      )}
+                      <Select<ManagedUser["role"]>
+                        id={`role-select-${user.id}`}
+                        label={`${user.username} ${t("user.management.changeRole", "變更角色")}`}
+                        hideLabel
+                        style={{ minWidth: "120px" }}
+                        value={user.role}
+                        onChange={(role) => handleRoleChangeClick(user, role)}
+                        options={[
+                          { value: "student", label: t("user.role.student") },
+                          { value: "teacher", label: t("user.role.teacher") },
+                          { value: "admin", label: t("user.role.adminTA") },
+                        ]}
+                      />
+                    </div>
+                  ),
+                },
+              ]}
+            />
           </ContainerCard>
         )}
       </div>
@@ -499,34 +469,34 @@ const UserManagementScreen = () => {
         open={confirmModalOpen}
         onCancel={() => !updating && setConfirmModalOpen(false)}
         title={t("user.management.confirmRoleChange")}
-        confirmLabel={
-          updating ? tc("button.updating") : tc("button.confirm")
-        }
+        confirmLabel={updating ? tc("button.updating") : tc("button.confirm")}
         cancelLabel={tc("button.cancel")}
         onConfirm={handleConfirmRoleChange}
         loading={updating}
-        body={<>
-          <p>
-            {t("user.management.confirmRoleChangeMessage", {
-              username: selectedUser?.username,
-              oldRole: selectedUser && getRoleLabel(selectedUser.role),
-              newRole: getRoleLabel(newRole),
-            })}
-          </p>
-          {newRole === "admin" && (
-            <p style={{ marginTop: "var(--qj-space-4)", color: "var(--qj-brand)" }}>
-              ⓘ {t("user.management.adminPermissionNote")}
+        body={
+          <>
+            <p>
+              {t("user.management.confirmRoleChangeMessage", {
+                username: selectedUser?.username,
+                oldRole: selectedUser && getRoleLabel(selectedUser.role),
+                newRole: getRoleLabel(newRole),
+              })}
             </p>
-          )}
-          {selectedUser?.role === "student" && newRole === "teacher" && (
-            <p style={{ marginTop: "1rem", color: "var(--qj-text-secondary)" }}>
-              {t(
-                "user.management.teacherActivationNote",
-                "開通為教師後，該使用者即可建立教室與使用教師端管理功能。"
-              )}
-            </p>
-          )}
-        </>}
+            {newRole === "admin" && (
+              <p style={{ marginTop: "var(--qj-space-4)", color: "var(--qj-brand)" }}>
+                ⓘ {t("user.management.adminPermissionNote")}
+              </p>
+            )}
+            {selectedUser?.role === "student" && newRole === "teacher" && (
+              <p style={{ marginTop: "var(--qj-space-4)", color: "var(--qj-text-secondary)" }}>
+                {t(
+                  "user.management.teacherActivationNote",
+                  "開通為教師後，該使用者即可建立教室與使用教師端管理功能。"
+                )}
+              </p>
+            )}
+          </>
+        }
       />
     </div>
   );

@@ -1,46 +1,56 @@
-.layout {
-  position: fixed;
-  inset: 0;
-  min-height: 0;
-  min-width: 0;
-  overflow: hidden;
-  background: var(--cds-background);
-}
-
 .header {
-  z-index: var(--admin-shell-header-z, 8001);
-}
-
-.sidenav {
-  border-right: 1px solid var(--cds-border-subtle);
-  transition: width 180ms ease;
-}
-
-.sidenavExpanded {
-  width: var(--admin-shell-sidenav-width, 16rem);
-}
-
-.content {
-  position: absolute;
-  top: 3rem;
-  left: var(--admin-shell-sidenav-width, 3rem);
-  right: 0;
-  bottom: 0;
-  min-height: 0;
-  min-width: 0;
   display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  background: var(--cds-layer-01);
-  transition: left 180ms ease;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-width: 0;
+  min-height: var(--qj-space-7);
+  flex: none;
+  background: var(--qj-surface);
+  border-bottom: 1px solid var(--qj-border);
 }
 
-.contentViewport {
-  flex: 1 1 auto;
-  height: 100%;
-  min-height: 0;
-  min-width: 0;
+@media (max-width: 672px) {
+  .header { min-height: var(--pt-bar); border-bottom: 0; }
+}
+
+.drawerHeading {
   display: flex;
-  flex-direction: column;
-  overflow: clip;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline-start: var(--qj-space-3);
+}
+
+.links {
+  display: grid;
+  gap: var(--qj-space-1);
+  padding: var(--qj-space-3) var(--qj-space-2);
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: var(--qj-space-3);
+  padding: var(--qj-space-3);
+  min-height: 44px;
+  background: transparent;
+  color: var(--qj-text-secondary);
+  text-decoration: none;
+  font: 400 var(--pt-text-body) / 1.5 var(--qj-font);
+  border: 0;
+  border-radius: var(--pt-radius-xs);
+  cursor: pointer;
+
+  &:hover { background: var(--qj-surface-hover); }
+  &[aria-current] {
+    color: var(--qj-text);
+    background: var(--qj-surface-selected);
+    font-weight: 600;
+  }
+  &:focus-visible { outline: 2px solid var(--qj-brand); outline-offset: -2px; }
+}
+
+.links[data-compact] {
+  padding-inline: var(--qj-space-1);
+  .item { justify-content: center; padding-inline: 0; }
 }

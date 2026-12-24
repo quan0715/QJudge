@@ -1,7 +1,6 @@
+import { Button, ChevronDown, ChevronUp, Copy, Stepper } from "@popcornt/ui";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ChevronDown, ChevronUp, Copy } from "@carbon/icons-react";
-import { Button, ProgressIndicator, ProgressStep } from "@carbon/react";
 import { Notice } from "@/shared/ui/kit";
 
 import { useCopyText, useInterval } from "@/shared/hooks";
@@ -42,14 +41,14 @@ const JobLog = ({ log }: { log: string }) => {
         <Button
           kind="ghost"
           size="sm"
-          renderIcon={open ? ChevronUp : ChevronDown}
+          icon={open ? <ChevronUp /> : <ChevronDown />}
           aria-expanded={open}
           aria-controls={bodyId}
           onClick={() => setOpen((current) => !current)}
         >
           {t("system.version.log.toggle", "詳細紀錄")}
         </Button>
-        <Button kind="ghost" size="sm" renderIcon={Copy} onClick={() => void copy(log)}>
+        <Button kind="ghost" size="sm" icon={<Copy />} onClick={() => void copy(log)}>
           {isCopied
             ? t("system.version.log.copied", "已複製")
             : t("system.version.log.copy", "複製紀錄")}
@@ -88,21 +87,9 @@ const UpgradeProgress = ({
   if (job.status === "succeeded") currentIndex = UPGRADE_STEPS.length;
   else if (stopped) currentIndex = stepIndex;
 
-  // Carbon words each step for assistive technology, so give it the page's language.
-  const stepStatus = (id: string) => {
-    switch (id) {
-      case "carbon.progress-step.complete":
-        return t("system.version.progress.status.complete", "已完成");
-      case "carbon.progress-step.current":
-        return t("system.version.progress.status.current", "進行中");
-      case "carbon.progress-step.invalid":
-        return job.status === "interrupted"
-          ? t("system.version.progress.status.interrupted", "已中斷")
-          : t("system.version.progress.status.failed", "發生錯誤");
-      default:
-        return t("system.version.progress.status.incomplete", "尚未開始");
-    }
-  };
+  const failure = job.status === "interrupted"
+    ? t("system.version.progress.status.interrupted", "已中斷")
+    : t("system.version.progress.status.failed", "發生錯誤");
 
   return (
     <div className={styles.progress}>
@@ -135,16 +122,20 @@ const UpgradeProgress = ({
         />
       ) : null}
 
-      <ProgressIndicator vertical currentIndex={currentIndex}>
-        {UPGRADE_STEPS.map((step, index) => (
-          <ProgressStep
-            key={step}
-            label={t(`system.version.progress.steps.${step}`, UPGRADE_STEP_LABELS[step])}
-            invalid={stopped && index === stepIndex}
-            translateWithId={stepStatus}
-          />
-        ))}
-      </ProgressIndicator>
+      <Stepper
+        orientation="vertical"
+        label={t("system.nav.version", "系統版本")}
+        current={stopped ? null : UPGRADE_STEPS[currentIndex] ?? null}
+        items={UPGRADE_STEPS.map((step, index) => ({
+          key: step,
+          label: t(`system.version.progress.steps.${step}`, UPGRADE_STEP_LABELS[step]),
+          result: stopped && index === stepIndex
+            ? { state: "error", label: failure }
+            : index < currentIndex
+              ? { state: "complete", label: t("system.version.progress.status.complete", "已完成") }
+              : undefined,
+        }))}
+      />
 
       {log ? <JobLog log={log} /> : null}
     </div>
