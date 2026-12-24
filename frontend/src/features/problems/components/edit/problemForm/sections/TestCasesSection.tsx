@@ -1,10 +1,9 @@
-import { createPortal } from "react-dom";
-import { getModalPortalRoot } from "@/shared/ui/theme/portalRoot";
+import { Dialog, DialogBar, DialogTitle, DialogBody, DialogClose, DialogFooter, DialogAction, DialogCancel } from "@/shared/ui/kit";
 import React, { useState, useCallback, useMemo } from "react";
 import { useFormContext, useFieldArray } from "react-hook-form";
-import { Button, DataTable, Table, TableHead, TableRow, TableHeader, TableBody, TableCell, TableContainer, TableToolbar, TableToolbarContent, Modal, TextArea, NumberInput, IconButton } from "@carbon/react";
-import { Tag, RadioGroup } from "@/shared/ui/kit";
-import { Add, Edit, TrashCan, Checkmark, Warning } from "@carbon/icons-react";
+import { Button, DataTable, Table, TableHead, TableRow, TableHeader, TableBody, TableCell, TableContainer, TableToolbar, TableToolbarContent, IconButton } from "@carbon/react";
+import { TextInput, TextArea, Tag, RadioGroup } from "@/shared/ui/kit";
+import { Add, Edit, TrashCan, Checkmark, WarningAltFilled as Warning } from "@popcornt/ui";
 import type { ProblemFormSchema } from "@/features/problems/forms/problemFormSchema";
 import { useProblemEdit } from "@/features/problems/contexts/ProblemEditContext";
 import { Section } from "@/shared/layout/SettingsPanel";
@@ -254,91 +253,98 @@ const TestCasesSection: React.FC = () => {
       </DataTable>
 
       {/* Edit Modal */}
-      {modalOpen && createPortal(<Modal
-        open={modalOpen}
-        onRequestClose={() => setModalOpen(false)}
-        onRequestSubmit={handleModalSave}
-        modalHeading={editingIndex !== null ? `編輯測試案例 #${editingIndex + 1}` : "新增測試案例"}
-        primaryButtonText="儲存"
-        secondaryButtonText="取消"
-        size="lg"
-        className="coding-editor-child-modal"
-      >
-        <div className={styles.modalContent}>
-          <div className={styles.ioGrid}>
-            <TextArea
-              id="tc-input"
-              labelText="輸入 (Input)"
-              placeholder="輸入測試資料..."
-              value={editForm.input}
-              onChange={(e) => setEditForm((prev) => ({ ...prev, input: e.target.value }))}
-              rows={8}
-              helperText="可留空（此題不需要標準輸入）"
-            />
-            <TextArea
-              id="tc-output"
-              labelText="預期輸出 (Expected Output)"
-              placeholder="輸入預期輸出..."
-              value={editForm.output}
-              onChange={(e) => setEditForm((prev) => ({ ...prev, output: e.target.value }))}
-              rows={8}
-              invalid={!editForm.output.trim()}
-              invalidText="Output 為必填欄位"
-              helperText="逐行比對，行尾空白會被忽略"
-            />
-          </div>
+      <Dialog open={modalOpen} size="lg" onClose={() => setModalOpen(false)}>
+        <DialogBar>
+          <DialogTitle>{editingIndex !== null ? `編輯測試案例 #${editingIndex + 1}` : "新增測試案例"}</DialogTitle>
+          <DialogClose label="關閉" />
+        </DialogBar>
+        <DialogBody>
+          <div className={styles.modalContent}>
+            <div className={styles.ioGrid}>
+              <div>
+                <TextArea
+                  id="tc-input"
+                  label="輸入 (Input)"
+                  placeholder="輸入測試資料..."
+                  value={editForm.input}
+                  onChange={(e) => setEditForm((prev) => ({ ...prev, input: e.target.value }))}
+                  rows={8}
+                  aria-describedby="tc-input-help"
+                />
+                <small id="tc-input-help">可留空（此題不需要標準輸入）</small>
+              </div>
+              <div>
+                <TextArea
+                  id="tc-output"
+                  label="預期輸出 (Expected Output)"
+                  placeholder="輸入預期輸出..."
+                  value={editForm.output}
+                  onChange={(e) => setEditForm((prev) => ({ ...prev, output: e.target.value }))}
+                  rows={8}
+                  error={!editForm.output.trim() ? "Output 為必填欄位" : undefined}
+                  aria-describedby="tc-output-help"
+                />
+                <small id="tc-output-help">逐行比對，行尾空白會被忽略</small>
+              </div>
+            </div>
 
-          <div className={styles.optionsRow}>
-            <NumberInput
-              id="tc-weightPercent"
-              label="佔比 (%)"
-              helperText="佔題目總分的百分比"
-              value={editForm.weightPercent}
-              min={0}
-              step={10}
-              onChange={(_, { value }) => {
-                setEditForm((prev) => ({
-                  ...prev,
-                  weightPercent: typeof value === "string" ? parseInt(value) || 0 : value,
-                }));
-              }}
-            />
-            <RadioGroup
-              name="tc-visibility"
-              label="測資類型"
-              description="三種都會在正式提交時計分"
-              value={testCaseVisibility(editForm)}
-              onChange={(value) => {
-                setEditForm((prev) => ({
-                  ...prev,
-                  isSample: value === "sample",
-                  isHidden: value === "hidden",
-                }))
-              }}
-              options={[
-                {
-                  id: "tc-visibility-sample",
-                  value: "sample",
-                  label: renderVisibilityLabel("範例測資", "顯示在題目敘述，學生按「測試執行」時只跑這些"),
-                },
-                {
-                  id: "tc-visibility-public",
-                  value: "public",
-                  label: renderVisibilityLabel(
-                    "公開測資",
-                    "只在正式提交時執行，學生可在結果中看到測資內容",
-                  ),
-                },
-                {
-                  id: "tc-visibility-hidden",
-                  value: "hidden",
-                  label: renderVisibilityLabel("隱藏測資", "只在正式提交時執行，學生看不到輸入與預期輸出"),
-                },
-              ]}
-            />
+            <div className={styles.optionsRow}>
+              <div>
+                <TextInput type="number"
+                  id="tc-weightPercent"
+                  label="佔比 (%)"
+                  aria-describedby="tc-weightPercent-help"
+                  value={editForm.weightPercent}
+                  min={0}
+                  step={10}
+                  onChange={(event) => {
+                    const weightPercent = Number(event.currentTarget.value);
+                    setEditForm((prev) => ({ ...prev, weightPercent }));
+                  }}
+                />
+                <small id="tc-weightPercent-help">佔題目總分的百分比</small>
+              </div>
+              <RadioGroup
+                name="tc-visibility"
+                label="測資類型"
+                description="三種都會在正式提交時計分"
+                value={testCaseVisibility(editForm)}
+                onChange={(value) => {
+                  setEditForm((prev) => ({
+                    ...prev,
+                    isSample: value === "sample",
+                    isHidden: value === "hidden",
+                  }))
+                }}
+                options={[
+                  {
+                    id: "tc-visibility-sample",
+                    value: "sample",
+                    label: renderVisibilityLabel("範例測資", "顯示在題目敘述，學生按「測試執行」時只跑這些"),
+                  },
+                  {
+                    id: "tc-visibility-public",
+                    value: "public",
+                    label: renderVisibilityLabel(
+                      "公開測資",
+                      "只在正式提交時執行，學生可在結果中看到測資內容",
+                    ),
+                  },
+                  {
+                    id: "tc-visibility-hidden",
+                    value: "hidden",
+                    label: renderVisibilityLabel("隱藏測資", "只在正式提交時執行，學生看不到輸入與預期輸出"),
+                  },
+                ]}
+              />
+            </div>
           </div>
-        </div>
-      </Modal>, getModalPortalRoot())}
+        </DialogBody>
+        <DialogFooter>
+          <DialogCancel onClick={() => setModalOpen(false)}>取消</DialogCancel>
+          <DialogAction onClick={handleModalSave}>儲存</DialogAction>
+        </DialogFooter>
+      </Dialog>
       </div>
     </Section>
   );

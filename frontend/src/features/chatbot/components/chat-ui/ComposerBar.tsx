@@ -332,8 +332,6 @@ export function ComposerBar({
             selectedModelId={selectedModelId}
             onChange={onModelChange}
             disabled={disabled || isStreaming}
-            menuPlacement="top"
-            size="lg"
             className={styles.modelControl}
           />
           <span aria-hidden />

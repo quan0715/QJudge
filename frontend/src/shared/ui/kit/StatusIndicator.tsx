@@ -1,5 +1,5 @@
 import type { ComponentType, ReactNode } from "react";
-import { CheckmarkFilled, CircleDash, ErrorFilled, InProgress, WarningAltFilled } from "@carbon/icons-react";
+import { CheckmarkFilled, CircleDash, ErrorFilled, InProgress, WarningAltFilled } from "@popcornt/ui";
 import styles from "./StatusIndicator.module.scss";
 
 /**

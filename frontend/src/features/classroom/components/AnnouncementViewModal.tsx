@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { Calendar, Pin } from "@carbon/icons-react";
+import { Pin } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import type { ClassroomAnnouncement } from "@/core/entities/classroom.entity";
 import MarkdownRenderer from "@/shared/ui/markdown/MarkdownRenderer";
 import {
+  CalendarIcon,
   ConfirmDialog,
   Dialog,
   DialogAction,
@@ -51,7 +52,7 @@ export const AnnouncementViewModal: React.FC<AnnouncementViewModalProps> = ({
           )}
           {announcement.createdByUsername && <span>{announcement.createdByUsername}</span>}
           <span className={styles.date}>
-            <Calendar size={12} aria-hidden="true" />
+            <CalendarIcon size={12} aria-hidden="true" />
             {new Date(announcement.createdAt).toLocaleDateString()}
           </span>
         </div>

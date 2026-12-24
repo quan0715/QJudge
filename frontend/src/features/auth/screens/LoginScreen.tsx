@@ -1,9 +1,9 @@
 import { AuthOptionsError } from "@/features/auth/components/AuthOptionsError";
 import { useState } from "react";
-import { TextInput, Button } from "@popcornt/ui";
+import { ArrowRight, TextInput, Button } from "@popcornt/ui";
 import { PasswordField } from "../components/PasswordField";
 
-import { ArrowRight, Education } from "@carbon/icons-react";
+import { Education } from "@carbon/icons-react";
 import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {

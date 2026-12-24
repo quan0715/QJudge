@@ -354,13 +354,13 @@ describe("QJudgeChatPanel", () => {
       catalog,
     );
 
-    const modelButton = await screen.findByRole("combobox", {
+    const modelButton = await screen.findByRole("button", {
       name: /model|模型/i,
     });
     await waitFor(() => expect(modelButton).toHaveTextContent("Fast model"));
-    fireEvent.click(modelButton);
-    fireEvent.click(screen.getByRole("option", { name: "Deep model" }));
-    expect(modelButton).toHaveTextContent("Deep model");
+    fireEvent.keyDown(modelButton, { key: "ArrowDown" });
+    fireEvent.click(await screen.findByRole("menuitemradio", { name: "Deep model" }));
+    await waitFor(() => expect(modelButton).toHaveTextContent("Deep model"));
 
     const file = new File(["row,value"], "grade.csv", { type: "text/csv" });
     const fileInput = container.querySelector<HTMLInputElement>(
@@ -413,7 +413,7 @@ describe("QJudgeChatPanel", () => {
       screen.getByRole("button", { name: /addAttachment|新增附件/i }),
     ).toBeDisabled();
     expect(
-      screen.getByRole("combobox", { name: /model|模型/i }),
+      screen.getByRole("button", { name: /model|模型/i }),
     ).toBeDisabled();
     expect(
       screen.getByRole("button", { name: /send|送出/i }),
@@ -445,7 +445,7 @@ describe("QJudgeChatPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: /send|送出/i }));
 
     await waitFor(() => expect(input).toBeDisabled());
-    expect(screen.getByRole("combobox", { name: /model|模型/i })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /model|模型/i })).toBeDisabled();
     expect(
       screen.getByRole("button", { name: /addAttachment|新增附件/i }),
     ).toBeDisabled();

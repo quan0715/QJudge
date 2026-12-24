@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Close } from "@carbon/icons-react";
+import { Close } from "@popcornt/ui";
 import styles from "./Tag.module.scss";
 
 type TagProps = {

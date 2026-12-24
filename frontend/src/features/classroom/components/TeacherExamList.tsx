@@ -1,7 +1,6 @@
 import { useTranslation } from "react-i18next";
 import type { BoundContest } from "@/core/entities/classroom.entity";
-import { Edit } from "@carbon/icons-react";
-import { Numeral, StatusIndicator } from "@/shared/ui/kit";
+import { Edit, Numeral, StatusIndicator } from "@/shared/ui/kit";
 import type { ClassroomExamGroup } from "../domain/classroomExamGroups";
 import { ClassroomExamList, type ClassroomExamRowContent } from "./ClassroomExamList";
 

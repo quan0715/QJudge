@@ -87,10 +87,7 @@ const RULES = [
 
 /** Files that predate the rule. Each entry says why it is still here. */
 const ALLOWLIST = {
-  "status-attribute": [
-    // Student precheck status before entering the workspace.
-    "features/contest/screens/precheck/ExamPrecheckScreen.tsx",
-  ],
+  "status-attribute": [],
   "question-type-label": [
     // Non-React accessor with static fallbacks.
     "features/contest/constants/examLabels.ts",

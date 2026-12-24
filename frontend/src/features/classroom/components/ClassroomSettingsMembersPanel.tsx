@@ -1,7 +1,11 @@
 import React, { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Add, ArrowDown, ArrowUp, Edit, Search, TrashCan } from "@carbon/icons-react";
+import { ArrowDown, ArrowUp } from "@carbon/icons-react";
 import {
+  Add,
+  Edit,
+  Search,
+  TrashCan,
   Button,
   ConfirmDialog,
   Dialog,

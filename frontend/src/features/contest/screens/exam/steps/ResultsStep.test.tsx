@@ -8,6 +8,9 @@ import type { GradingAnswerRow, QuestionProgress } from "../../settings/grading/
 import { ExamWorkspaceSlots } from "../ExamWorkspaceSlots";
 import ResultsStep from "./ResultsStep";
 
+// Keep the real workbench redirect, without mounting the authenticated grading data layer.
+vi.mock("../../settings/ContestGradingWorkbenchScreen", () => ({ default: () => null }));
+
 const mocks = vi.hoisted(() => ({
   updateContest: vi.fn(),
   exportContestResults: vi.fn(),
@@ -249,7 +252,12 @@ it("opens unreleased paper results with answers left to grade on the questions, 
   const tile = screen.getByRole("button", { name: /^01 Explain/ });
   expect(within(tile).getByText("examWorkspace.grade.questionPending")).toBeInTheDocument();
   fireEvent.click(tile);
-  await waitFor(() => expect(probe.location?.search).toBe("?mode=work&grading_question=q1"));
+  await waitFor(() => {
+    const query = new URLSearchParams(probe.location?.search);
+    expect(query.get("mode")).toBe("work");
+    expect(query.get("grading_question")).toBe("q1");
+    expect(query.get("workbench_mode")).toBe("grade");
+  });
 });
 
 it("shows no grading counts once every answer is graded", () => {

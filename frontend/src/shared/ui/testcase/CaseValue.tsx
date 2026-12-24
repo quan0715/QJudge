@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { Checkmark, Copy, Locked } from "@carbon/icons-react";
+import { Checkmark, Copy, Locked } from "@popcornt/ui";
 import { useCopyText } from "@/shared/hooks/useCopyText";
 import { Button, Tooltip } from "@/shared/ui/kit";
 import styles from "./CaseValue.module.scss";

@@ -9,14 +9,10 @@
   @media (max-width: 46rem), (max-height: 45rem) { gap: var(--pt-space-3); }
 }
 .stepContent .consent {
-  padding-inline: 0;
   padding-block-start: var(--pt-space-5);
   border-block-start: 1px solid var(--pt-border);
   border-block-end: 0;
   min-block-size: var(--pt-bar-comfortable);
-  // A standalone consent is not a selectable list row.
-  &:hover:has(> input:enabled) { background: transparent; }
-  > input:checked { margin-inline-end: 0; }
 }
 .stepContent > section {
   h3 { margin: 0; font: 500 var(--pt-text-title-lg)/1.5 var(--pt-font); }

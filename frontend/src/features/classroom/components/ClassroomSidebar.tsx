@@ -2,32 +2,21 @@ import { isClassroomTeacherRole } from "@/core/entities/classroom.entity";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
-import {
-  Add,
-  ArrowUpRight,
-  Bullhorn,
-  Catalog,
-  ChartColumn,
-  Pin,
-  Settings,
-  TaskEdit,
-  UserMultiple,
-  type CarbonIconType,
-} from "@carbon/icons-react";
+import { Bullhorn, Catalog, ChartColumn, Pin, TaskEdit, UserMultiple } from "@carbon/icons-react";
 import type { ClassroomAnnouncement, ClassroomDetail } from "@/core/entities/classroom.entity";
 import { useAuth } from "@/features/auth/contexts/AuthContext";
 import { AiAssistantNavButton } from "@/features/app/components/workspace/AiAssistantNavButton";
 import { SidebarAccount } from "@/features/app/components/workspace/SidebarAccount";
 import { TeacherClassroomSwitcher } from "@/features/app/components/workspace/TeacherWorkspaceChrome";
 import { EntityMark } from "@/shared/ui/avatar";
-import { useAppShellSidebar } from "@/shared/ui/kit";
+import { Add, ArrowUpRight, Settings, type UiIcon, useAppShellSidebar } from "@/shared/ui/kit";
 import type { ClassroomAdminPanelId } from "../domain/classroomPanels";
 import styles from "./ClassroomSidebar.module.scss";
 
 type NavItem = {
   id: Exclude<ClassroomAdminPanelId, "settings">;
   fallback: string;
-  icon: CarbonIconType;
+  icon: UiIcon;
   to: string;
 };
 

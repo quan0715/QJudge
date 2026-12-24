@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { Add } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import type { Classroom } from "@/core/entities/classroom.entity";
@@ -15,7 +14,7 @@ import {
 } from "@/infrastructure/api/repositories/classroom.repository";
 import { readLastClassroomId } from "@/infrastructure/browser/lastClassroom";
 import { useToast } from "@/shared/contexts/ToastContext";
-import { AppShell, Button } from "@/shared/ui/kit";
+import { Add, AppShell, Button } from "@/shared/ui/kit";
 import { ClassroomSkeleton } from "../components/ClassroomSkeleton";
 import { CreateClassroomModal } from "../components/CreateClassroomModal";
 import { pickLandingClassroom } from "../domain/classroomLanding";

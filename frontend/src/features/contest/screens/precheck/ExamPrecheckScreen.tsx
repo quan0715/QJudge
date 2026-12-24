@@ -837,7 +837,7 @@ const ExamPrecheckScreen: React.FC<ExamPrecheckScreenProps> = ({ preview = false
                 <p>{t("precheck.sharingNotice", { sources: entrySourceLabel })}</p>
               </section>
               {eligible && !resuming && (
-                <Choice className={styles.consent}
+                <Choice flush className={styles.consent}
                   type="checkbox"
                   data-testid="precheck-monitoring-consent"
                   checked={captureAgreed}
@@ -879,7 +879,7 @@ const ExamPrecheckScreen: React.FC<ExamPrecheckScreenProps> = ({ preview = false
                 </section>
               )}
               {eligible && !resuming && (
-                <Choice className={styles.consent}
+                <Choice flush className={styles.consent}
                   type="checkbox"
                   data-testid="precheck-rules-consent"
                   checked={agreed}

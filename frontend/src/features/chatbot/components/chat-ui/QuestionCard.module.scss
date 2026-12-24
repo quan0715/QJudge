@@ -11,7 +11,7 @@
 .card {
   overflow: hidden;
   border-radius: 8px;
-  border: 1px solid var(--cds-border-subtle);
+  border: 1px solid var(--chat-panel-border, var(--cds-border-subtle));
   background: var(--cds-layer-01);
 }
 
@@ -19,7 +19,7 @@
 .cardHeader {
   @include arrange.row(layout.$spacing-03);
   padding: layout.$spacing-04 layout.$spacing-05;
-  border-bottom: 1px solid var(--cds-border-subtle);
+  border-bottom: 1px solid var(--chat-panel-border, var(--cds-border-subtle));
   background: var(--cds-layer-02);
 }
 
@@ -71,7 +71,7 @@
 // ── Footer ────────────────────────────────────────
 .footer {
   display: flex;
-  border-top: 1px solid var(--cds-border-subtle);
+  border-top: 1px solid var(--chat-panel-border, var(--cds-border-subtle));
 }
 
 .footerBtn {

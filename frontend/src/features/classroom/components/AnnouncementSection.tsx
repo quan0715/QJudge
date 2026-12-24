@@ -1,7 +1,7 @@
-import { Add, Bullhorn, ChevronRight, Pin } from "@carbon/icons-react";
+import { Bullhorn, Pin } from "@carbon/icons-react";
 import { useTranslation } from "react-i18next";
 import type { ClassroomAnnouncement } from "@/core/entities/classroom.entity";
-import { Button, SectionHeader } from "@/shared/ui/kit";
+import { Add, ChevronRight, Button, SectionHeader } from "@/shared/ui/kit";
 import styles from "./AnnouncementSection.module.scss";
 
 interface AnnouncementSectionProps {

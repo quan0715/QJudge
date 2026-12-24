@@ -1,5 +1,4 @@
 import { Children, type ReactNode } from "react";
-import { ButtonSet } from "@carbon/react";
 import styles from "./MobileButtonSet.module.scss";
 
 interface MobileButtonSetProps {
@@ -11,8 +10,8 @@ export function MobileButtonSet({ children }: MobileButtonSetProps) {
   if (actions.length === 0) return null;
 
   return (
-    <ButtonSet className={styles.root}>
+    <div className={styles.root}>
       {actions}
-    </ButtonSet>
+    </div>
   );
 }

@@ -172,7 +172,7 @@
   :global(blockquote) {
     margin: layout.$spacing-05 0;
     padding: 0 0 0 layout.$spacing-05;
-    border-left: 2px solid var(--cds-border-subtle-01);
+    border-left: 2px solid var(--chat-panel-border, var(--cds-border-subtle-01));
     color: var(--cds-text-secondary);
   }
 
@@ -187,7 +187,7 @@
 
 .thinking {
   --chat-thinking-text: var(--cds-text-helper);
-  --chat-thinking-border: var(--cds-border-subtle-01);
+  --chat-thinking-border: var(--chat-panel-border, var(--cds-border-subtle-01));
 
   font-size: 0.875rem;
   color: var(--chat-thinking-text);

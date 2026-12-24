@@ -1,4 +1,5 @@
-:root {
+:root,
+[data-theme="light"] {
   color-scheme: light;
   --qj-canvas: #f2f3f5;
   --qj-surface: #ffffff;
@@ -55,7 +56,7 @@
   --qj-font-numeral: "Inter", var(--qj-font);
 }
 
-[data-carbon-theme="g100"] {
+[data-theme="dark"] {
   color-scheme: dark;
   --qj-canvas: #0f1012;
   --qj-surface: #18191c;
@@ -91,40 +92,6 @@
   --qj-shadow: none;
   --qj-tooltip: #e7e9ec;
   --qj-on-tooltip: #121316;
-}
-
-@mixin qj-carbon-remap {
-  --cds-background: var(--qj-surface);
-  --cds-background-hover: var(--qj-surface-hover);
-  --cds-background-selected: var(--qj-surface-selected);
-  --cds-layer-01: var(--qj-surface);
-  --cds-layer-02: var(--qj-surface-muted);
-  --cds-layer-hover-01: var(--qj-surface-hover);
-  --cds-layer-hover-02: var(--qj-surface-hover);
-  --cds-layer-selected-01: var(--qj-surface-selected);
-  --cds-layer-accent-01: var(--qj-surface-selected);
-  --cds-field-01: var(--qj-surface-muted);
-  --cds-field-02: var(--qj-surface);
-  --cds-field-hover-01: var(--qj-surface-hover);
-  --cds-border-subtle-00: var(--qj-border);
-  --cds-border-subtle-01: var(--qj-border);
-  --cds-border-subtle-02: var(--qj-border);
-  --cds-border-strong-01: var(--qj-border-strong);
-  --cds-text-primary: var(--qj-text);
-  --cds-text-secondary: var(--qj-text-secondary);
-  --cds-text-helper: var(--qj-text-muted);
-  --cds-text-placeholder: var(--qj-text-muted);
-  --cds-icon-primary: var(--qj-text);
-  --cds-icon-secondary: var(--qj-text-secondary);
-  --cds-button-primary: var(--qj-button);
-  --cds-button-primary-hover: var(--qj-button-hover);
-  --cds-button-primary-active: var(--qj-button-hover);
-  --cds-button-tertiary: var(--qj-text);
-  --cds-button-tertiary-hover: var(--qj-surface-hover);
-  --cds-link-primary: var(--qj-text);
-  --cds-link-primary-hover: var(--qj-text-secondary);
-  --cds-focus: var(--qj-focus);
-  --cds-border-interactive: var(--qj-text);
 }
 
 /*

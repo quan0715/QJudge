@@ -1,4 +1,4 @@
-import { InformationFilled } from "@carbon/icons-react";
+import { InformationFilled } from "@popcornt/ui";
 import type { CSSProperties, ReactNode } from "react";
 import { StatusIndicator, type StatusTone } from "./StatusIndicator";
 import styles from "./Feedback.module.scss";

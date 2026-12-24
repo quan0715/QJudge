@@ -1,11 +1,10 @@
-import { ArrowRight, Edit } from "@carbon/icons-react";
 import React, { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useToast } from "@/shared/contexts/ToastContext";
 import { CreationCard } from "./CreationPreview";
 import { EntityIconPicker, EntityMark } from "@/shared/ui/avatar";
 import styles from "./CreateClassroomModal.module.scss";
-import { Button, DialogAction, DialogCancel } from "@/shared/ui/kit";
+import { ArrowRight, Edit, Button, DialogAction, DialogCancel } from "@/shared/ui/kit";
 import { CreationDrawer } from "./CreationDrawer";
 
 interface CreateClassroomModalProps {

@@ -251,7 +251,8 @@
   .board { font-weight: 400; }
   .matrix { margin-block-start: var(--ruler-space); }
   .ruler {
-    font-size: min(calc(var(--ruler-space) * .54), calc(var(--cell-size) * .34));
+    // Keep projection coordinates legible alongside student names.
+    font-size: 22px;
     font-weight: 300;
     color: var(--qj-text);
     &[data-axis="column"] { height: var(--ruler-space); }

@@ -50,6 +50,7 @@ export function ClassroomExamList({ contests, nowMs, sections, emptyLabel, descr
             const { meta, trailing, trailingInteractive = false, hideChevron = false } = describe(contest, group);
             return (
               <ListRow
+                flush
                 key={contest.contestId}
                 month={date ? monthFormat.format(date) : ""}
                 day={date ? String(date.getDate()) : "—"}

@@ -1,6 +1,7 @@
+import { Dialog, DialogBar, DialogTitle, DialogBody, DialogClose, DialogFooter, DialogAction, DialogCancel } from "@/shared/ui/kit";
 import { saveBlob } from "@/infrastructure/api/utils/download.client";
 import { useState, useEffect, useCallback } from "react";
-import { ComposedModal, ModalHeader, ModalBody, ModalFooter, Dropdown, Button } from "@carbon/react";
+import { Dropdown } from "@/shared/ui/kit";
 import { Spinner, RadioGroup, Choice } from "@/shared/ui/kit";
 import { useTranslation } from "react-i18next";
 import {
@@ -211,9 +212,9 @@ export default function ContestExportDialog({
   const exporting = busy;
 
   return (
-    <ComposedModal open={open} onClose={onClose} size="md">
-      <ModalHeader title="匯出檔案" />
-      <ModalBody className={s.modalBody}>
+    <Dialog open={open} onClose={() => { if (!exporting) onClose(); }} size="md">
+      <DialogBar><DialogTitle>匯出檔案</DialogTitle><DialogClose disabled={exporting} label={t("common:button.close", "關閉")} /></DialogBar>
+      <DialogBody className={s.modalBody}>
         {/* Target selection */}
         <div className={s.fieldGroup}>
           <RadioGroup<ExportTarget>
@@ -287,13 +288,11 @@ export default function ContestExportDialog({
             {target === "coding-markdown" && (
               <div className={s.settingsStack}>
                 <Dropdown
-                  id="export-language"
-                  titleText={t("download.language")}
-                  label={t("download.selectLanguage")}
-                  items={LANGUAGE_OPTIONS}
-                  itemToString={(item) => item?.label ?? ""}
-                  selectedItem={LANGUAGE_OPTIONS.find((l) => l.id === language)}
-                  onChange={({ selectedItem }) => { if (selectedItem) setLanguage(selectedItem.id); }}
+                  label={t("download.language")}
+                  placeholder={t("download.selectLanguage")}
+                  options={LANGUAGE_OPTIONS.map(({ id, label }) => ({ value: id, label }))}
+                  value={language}
+                  onChange={setLanguage}
                   disabled={exporting}
                 />
               </div>
@@ -306,19 +305,19 @@ export default function ContestExportDialog({
             <Spinner label={getExportLoadingDescription(target ?? "coding-pdf")} />
           </div>
         )}
-      </ModalBody>
-      <ModalFooter>
-        <Button kind="secondary" onClick={onClose} disabled={exporting}>
+      </DialogBody>
+      <DialogFooter>
+        <DialogCancel onClick={onClose} disabled={exporting}>
           取消
-        </Button>
-        <Button
-          kind="primary"
+        </DialogCancel>
+        <DialogAction
+          loading={exporting}
           disabled={exporting || !hasSelectedTarget}
           onClick={handleExport}
         >
           {exporting ? "匯出中..." : "匯出"}
-        </Button>
-      </ModalFooter>
-    </ComposedModal>
+        </DialogAction>
+      </DialogFooter>
+    </Dialog>
   );
 }

@@ -10,16 +10,6 @@ html {
   background-color: var(--cds-background);
 }
 
-html[data-carbon-theme="g100"],
-html[data-carbon-theme="g90"] {
-  color-scheme: dark;
-}
-
-html[data-carbon-theme="white"],
-html[data-carbon-theme="g10"] {
-  color-scheme: light;
-}
-
 body {
   height: 100%;
   margin: 0;
