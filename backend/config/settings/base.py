@@ -222,8 +222,10 @@ _QJUDGE_PUBLIC_ORIGIN = (
 FRONTEND_URL = (
     _QJUDGE_PUBLIC_ORIGIN.url if _QJUDGE_PUBLIC_ORIGIN else "http://localhost:5173"
 )
-# Backend, AI service and MCP server all use the public origin as OAuth issuer.
-OAUTH_ISSUER_URL = FRONTEND_URL
+# The managed Edu site keeps existing MCP clients and provider registrations.
+OAUTH_ISSUER_URL = (
+    "https://q-judge.com" if FRONTEND_URL == "https://edu.q-judge.com" else FRONTEND_URL
+)
 AI_OAUTH_SIGNING_PRIVATE_KEY_FILE = Path(
     env(
         "AI_OAUTH_SIGNING_PRIVATE_KEY_FILE",
@@ -231,7 +233,7 @@ AI_OAUTH_SIGNING_PRIVATE_KEY_FILE = Path(
     )
 )
 # Base URL of the MCP server; clients connect to <base>/mcp through the frontend.
-MCP_PUBLIC_URL = FRONTEND_URL
+MCP_PUBLIC_URL = OAUTH_ISSUER_URL
 
 # Spectacular settings
 SPECTACULAR_SETTINGS = {

@@ -328,6 +328,7 @@ services:
     volumes:
       - frontend_asset_history:/var/lib/qjudge-builds
     environment:
+      QJUDGE_PUBLIC_ORIGIN: ${QJUDGE_PUBLIC_ORIGIN}
       QJUDGE_TRUSTED_PROXIES: ${QJUDGE_TRUSTED_PROXIES:-}
       STORAGE_MODE: ${STORAGE_MODE}
       OBJECT_STORAGE_BUCKET: ${OBJECT_STORAGE_BUCKET}
