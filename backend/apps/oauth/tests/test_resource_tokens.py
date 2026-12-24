@@ -167,14 +167,13 @@ def test_jwks_exposes_public_ed25519_key(signing_key_file, client):
     assert keys[0]["kid"] == "qjudge-ai-ed25519-v1"
 
 
-def test_edu_receives_pre_cutover_tokens_only_on_managed_site(signing_key_file, teacher):
+def test_edu_rejects_tokens_issued_by_the_retired_domain(signing_key_file, teacher):
     scope = frozenset({"mcp"})
     with override_settings(OAUTH_ISSUER_URL="https://q-judge.com"):
         token = issue_resource_token(teacher, "qjudge-mcp", scope)
     with override_settings(OAUTH_ISSUER_URL="https://edu.q-judge.com"):
         new = issue_resource_token(teacher, "qjudge-mcp", scope)
-        for value, host in [(token, "q-judge.com"), (new, "edu.q-judge.com")]:
-            claims = decode_resource_token(value, audience="qjudge-mcp", required_scopes=scope)
-            assert claims["iss"] == "https://" + host
-    with pytest.raises(jwt.InvalidTokenError):
-        decode_resource_token(token, audience="qjudge-mcp", required_scopes=scope)
+        claims = decode_resource_token(new, audience="qjudge-mcp", required_scopes=scope)
+        assert claims["iss"] == "https://edu.q-judge.com"
+        with pytest.raises(jwt.InvalidIssuerError):
+            decode_resource_token(token, audience="qjudge-mcp", required_scopes=scope)

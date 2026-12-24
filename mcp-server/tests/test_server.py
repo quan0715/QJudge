@@ -1984,12 +1984,12 @@ def test_qjudge_verifier_fetches_jwks_with_the_backend_transport_headers(monkeyp
     }
 
 
-@pytest.mark.parametrize(("issuer", "configured"), [
-    ("https://issuer.test", "https://issuer.test"),
-    ("https://edu.q-judge.com", "https://edu.q-judge.com"),
-    ("https://q-judge.com", "https://edu.q-judge.com"),
+@pytest.mark.parametrize(("issuer", "configured", "accepted"), [
+    ("https://issuer.test", "https://issuer.test", True),
+    ("https://edu.q-judge.com", "https://edu.q-judge.com", True),
+    ("https://q-judge.com", "https://edu.q-judge.com", False),
 ])
-def test_qjudge_verifier_accepts_local_mcp_jwt_without_remote_call(issuer, configured):
+def test_qjudge_verifier_checks_the_jwt_issuer_without_remote_call(issuer, configured, accepted):
     private_key = Ed25519PrivateKey.generate()
     token = jwt.encode(
         {
@@ -2013,6 +2013,9 @@ def test_qjudge_verifier_accepts_local_mcp_jwt_without_remote_call(issuer, confi
     )
     access_token = run(verifier.verify_token(token))
 
+    if not accepted:
+        assert access_token is None
+        return
     assert access_token is not None
     assert access_token.token == token
     assert access_token.client_id == "teacher-42"
