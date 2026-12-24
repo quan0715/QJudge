@@ -160,7 +160,11 @@ window.fetch = (input, init) => {
           created_at: time(-8), language: "cpp", exec_time: 24 }];
       });
     });
-    return Promise.resolve(Response.json({ results, count: results.length }));
+    const status = url.searchParams.get("status");
+    const filtered = status ? results.filter(row => row.status === status) : results;
+    const size = Number(url.searchParams.get("page_size") || 20);
+    const start = (Number(url.searchParams.get("page") || 1) - 1) * size;
+    return Promise.resolve(Response.json({ results: filtered.slice(start, start + size), count: filtered.length }));
   }
   const detail = teacher && path.match(/^\/api\/v1\/submissions\/(\d+)\/$/);
   if (detail) {

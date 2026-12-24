@@ -1,10 +1,6 @@
 import { getLanguageLabel } from "@/shared/utils/format";
 import { useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
-import {
-  Pagination,
-  Dropdown,
-} from "@carbon/react";
 import { Renew } from "@popcornt/ui";
 import { useQuery } from "@tanstack/react-query";
 import { getContestProblem } from "@/infrastructure/api/repositories/contestProblems.repository";
@@ -13,8 +9,10 @@ import { useTranslation } from "react-i18next";
 import { useAuth } from "@/features/auth/contexts/AuthContext";
 import { SubmissionDetailModal } from "@/features/submissions/components";
 import { SubmissionStatusBadge } from "@/shared/ui/tag";
-import { BlockHeader } from "@/shared/ui/dashboard";
-import { Button as KitButton, SkeletonLine, Spinner, TextLink, Dialog, DialogBar, DialogTitle, DialogBody, DialogClose } from "@/shared/ui/kit";
+import {
+  Button as KitButton, SkeletonLine, Spinner, TextLink, Dialog, DialogBar, DialogTitle, DialogBody, DialogClose,
+  PanelBar, PanelBarTitle, ToolbarSpacer, ToolbarSegment, ToolbarDivider, Pagination, Select,
+} from "@/shared/ui/kit";
 import styles from "./ContestSubmissionListScreen.module.scss";
 import { useContest } from "@/features/contest/contexts/ContestContext";
 import { useContestSubmissions } from "@/features/contest/hooks/useContestSubmissions";
@@ -87,16 +85,16 @@ const ContestSubmissionListScreen = () => {
   const submissions = data?.results || [];
   const totalItems = data?.count || 0;
 
-  const statusOptions: Array<{ id: string; label: string }> = [
-    { id: "all", label: t("submissions.allStatus") },
-    { id: "AC", label: t("submissions.ac") },
-    { id: "WA", label: t("submissions.wa") },
-    { id: "TLE", label: t("submissions.tle") },
-    { id: "MLE", label: t("submissions.mle") },
-    { id: "RE", label: t("submissions.re") },
-    { id: "CE", label: t("submissions.ce") },
-    { id: "pending", label: t("submissions.pending") },
-    { id: "judging", label: t("submissions.judging") },
+  const statusOptions = [
+    { value: "all", label: t("submissions.allStatus") },
+    { value: "AC", label: t("submissions.ac") },
+    { value: "WA", label: t("submissions.wa") },
+    { value: "TLE", label: t("submissions.tle") },
+    { value: "MLE", label: t("submissions.mle") },
+    { value: "RE", label: t("submissions.re") },
+    { value: "CE", label: t("submissions.ce") },
+    { value: "pending", label: t("submissions.pending") },
+    { value: "judging", label: t("submissions.judging") },
   ];
 
   const handleRefresh = () => {
@@ -168,68 +166,32 @@ const ContestSubmissionListScreen = () => {
   const title = showSkeleton
     ? t("submissions.title")
     : t("submissions.titleWithCount", { count: totalItems });
-  const refreshAction = (
-    <KitButton kind="ghost" onClick={handleRefresh} disabled={isFetching}>
-      {isFetching ? <Spinner label={t("submissions.refreshing")} /> : <><Renew />{t("submissions.refresh")}</>}
-    </KitButton>
-  );
-  const filters = (
-    <div className={styles.filters}>
-      <Dropdown
-        id="problem-filter"
-        titleText=""
-        label={t("submissions.selectProblem")}
-        items={[
-          { id: "all", label: t("submissions.allProblems") },
-          ...problems.map((p) => ({
-            id: p.problemId,
-            label: `${p.label}. ${p.title}`,
-          })),
-        ]}
-        itemToString={(item) => (item ? item.label : "")}
-        selectedItem={
-          problemFilter === "all"
-            ? { id: "all", label: t("submissions.allProblems") }
-            : {
-                id: problemFilter,
-                label: `${
-                  problems.find((p) => p.problemId === problemFilter)
-                    ?.label || ""
-                }. ${
-                  problems.find((p) => p.problemId === problemFilter)
-                    ?.title || ""
-                }`,
-              }
-        }
-        onChange={({ selectedItem }: { selectedItem?: { id: string; label: string } | null }) => {
-          if (selectedItem) {
-            setProblemFilter(selectedItem.id);
-          }
-        }}
-      />
-
-      <Dropdown
-        id="status-filter"
-        titleText=""
-        label={t("submissions.selectStatus")}
-        items={statusOptions}
-        itemToString={(item) => (item ? item.label : "")}
-        selectedItem={
-          statusOptions.find((s) => s.id === statusFilter) || null
-        }
-        onChange={({ selectedItem }: { selectedItem?: { id: string; label: string } | null }) => {
-          if (selectedItem) {
-            setStatusFilter(selectedItem.id);
-          }
-        }}
-      />
-
-      {studentFilter && (
-        <KitButton kind="ghost" size="sm" onClick={clearStudentFilter}>
-          {t("submissions.clearStudentFilter")}
-        </KitButton>
-      )}
-    </div>
+  const toolbar = (
+    <>
+      <PanelBar>
+        <PanelBarTitle>{title}</PanelBarTitle>
+        <ToolbarSpacer />
+        <ToolbarDivider />
+        <ToolbarSegment onClick={handleRefresh} disabled={isFetching} aria-busy={isFetching}>
+          {isFetching ? <Spinner label={t("submissions.refreshing")} /> : <><Renew size={16} />{t("submissions.refresh")}</>}
+        </ToolbarSegment>
+      </PanelBar>
+      <div className={styles.filters}>
+        <Select id="problem-filter" label={t("submissions.selectProblem")} hideLabel
+          options={[
+            { value: "all", label: t("submissions.allProblems") },
+            ...problems.map(p => ({ value: p.problemId, label: p.label + ". " + p.title })),
+          ]}
+          value={problemFilter} onChange={setProblemFilter} />
+        <Select id="status-filter" label={t("submissions.selectStatus")} hideLabel
+          options={statusOptions} value={statusFilter} onChange={setStatusFilter} />
+        {studentFilter && (
+          <KitButton kind="ghost" size="sm" onClick={clearStudentFilter}>
+            {t("submissions.clearStudentFilter")}
+          </KitButton>
+        )}
+      </div>
+    </>
   );
   const table = (
     <>
@@ -253,31 +215,26 @@ const ContestSubmissionListScreen = () => {
         </table>
       </div>
 
-      <div className={styles.paginationScroll}>
-        <Pagination
-          totalItems={totalItems}
-          backwardText={tc("pagination.previous")}
-          forwardText={tc("pagination.next")}
-          itemsPerPageText={tc("pagination.itemsPerPage")}
-          page={page}
-          pageSize={pageSize}
-          pageSizes={[10, 20, 50, 100]}
-          size="md"
-          onChange={({ page: newPage, pageSize: newPageSize }: { page: number; pageSize: number }) => {
-            setPage(newPage);
-            setPageSize(newPageSize);
-          }}
-          style={{ borderTop: "1px solid var(--cds-border-subtle)" }}
-        />
-      </div>
+      <footer className={styles.pagination}>
+        <div className={styles.pageSize}>
+          <span aria-hidden="true">{tc("pagination.itemsPerPage")}</span>
+          <Select label={tc("pagination.itemsPerPage")} hideLabel value={String(pageSize)}
+            options={["10", "20", "50", "100"].map(value => ({ value, label: value }))}
+            onChange={value => {
+              setPageSize(Number(value));
+              setPage(1);
+            }} />
+        </div>
+        <Pagination label={t("submissions.title")} page={page} pages={Math.ceil(totalItems / pageSize)}
+          previousLabel={tc("pagination.previous")} nextLabel={tc("pagination.next")} onChange={setPage} />
+      </footer>
     </>
   );
 
   return (
     <>
       <section className={styles.embedded}>
-        <BlockHeader title={title} actions={refreshAction} />
-        {filters}
+        {toolbar}
         {table}
       </section>
       <SubmissionDetailModal

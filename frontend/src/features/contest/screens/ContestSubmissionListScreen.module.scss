@@ -1,25 +1,40 @@
-@use "../../../styles/arrange";
-@use "@carbon/layout";
-
 .embedded {
-  @include arrange.stack(layout.$spacing-05);
   min-width: 0;
+  color: var(--qj-text);
+  background: var(--qj-surface);
 }
 
 .filters {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
-  align-items: end;
-  gap: layout.$spacing-05;
+  align-items: center;
+  gap: var(--qj-space-3);
+  padding: var(--qj-space-3) var(--qj-space-4);
+  border-bottom: 1px solid var(--qj-border);
 }
 
-.tableScroll,
-.paginationScroll {
-  min-width: 0;
+.pagination, .pageSize {
+  display: flex;
+  align-items: center;
+  gap: var(--qj-space-3);
+}
+
+.pagination {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  padding: var(--qj-space-3) var(--qj-space-4);
   overflow-x: auto;
 }
 
+.pageSize {
+  font-size: 0.875rem;
+  white-space: nowrap;
+  color: var(--qj-text-secondary);
+}
+
 .tableScroll {
+  min-width: 0;
+  overflow-x: auto;
   min-height: 12.5rem;
 }
 

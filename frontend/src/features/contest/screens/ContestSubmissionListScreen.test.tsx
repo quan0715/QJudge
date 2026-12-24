@@ -42,3 +42,22 @@ it("shows every student without the parameter", () => {
   expect(mocks.useContestSubmissions).toHaveBeenLastCalledWith(expect.objectContaining({ userId: undefined }));
   expect(screen.queryByRole("button", { name: "submissions.clearStudentFilter" })).toBeNull();
 });
+
+it("keeps the student filter and resets paging when changing size or status", () => {
+  mocks.useContestSubmissions.mockReturnValue({ data: { results: [], count: 115 }, isLoading: false, isFetching: false });
+  renderList("/contest/exam/grade?grading_student=42");
+  const next = () => fireEvent.click(screen.getByRole("button", { name: "pagination.next" }));
+  const check = (page: number, pageSize: number, statusFilter = "all") => {
+    expect(mocks.useContestSubmissions).toHaveBeenLastCalledWith(expect.objectContaining({
+      userId: "42", page, pageSize, statusFilter,
+    }));
+  };
+  next();
+  check(2, 20);
+  fireEvent.change(screen.getByLabelText("pagination.itemsPerPage"), { target: { value: "50" } });
+  check(1, 50);
+  next();
+  check(2, 50);
+  fireEvent.change(screen.getByLabelText("submissions.selectStatus"), { target: { value: "WA" } });
+  check(1, 50, "WA");
+});
