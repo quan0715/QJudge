@@ -8,6 +8,7 @@ import { MachineLearningModel } from "@/shared/ui/kit/TeacherIcons";
 import { useTranslation } from "react-i18next";
 import { useCopilotModels } from "@copilot";
 import type { ExamPaper } from "@/core/entities/contest.entity";
+import { ungradeExamAnswer } from "@/infrastructure/api/repositories/examAnswers.repository";
 import { getExamPaper } from "@/infrastructure/api/repositories/examPaper.repository";
 import { useAuth } from "@/features/auth/contexts/AuthContext";
 import { useContest } from "@/features/contest/contexts";
@@ -95,12 +96,13 @@ export default function ContestGradingWorkbenchScreen({
   }, [registerBeforeLeave]);
   const [aiScope, setAiScope] = useState<AiScope | null>(null);
   const [filesState, setFilesState] = useState<{ open: boolean; files?: BatchQuestionFiles; error?: string }>({ open: false });
+  const [ungradeTarget, setUngradeTarget] = useState<GradingAnswerRow | null>(null);
   const [revertOpen, setRevertOpen] = useState(false);
   const { models, status: modelStatus, error: modelError } = useCopilotModels();
   const modelNotice = modelAvailabilityNotice({ status: modelStatus, models, error: modelError });
   const queryClient = useQueryClient();
   const invalidateProgress = useCallback(
-    () => queryClient.invalidateQueries({ queryKey: ["exam-grading-progress", contestId] }),
+    () => queryClient.invalidateQueries({ queryKey: ["exam-dashboard-summary", contestId] }),
     [queryClient, contestId],
   );
   const reloadAnswers = data.reloadAnswers;
@@ -245,6 +247,28 @@ export default function ContestGradingWorkbenchScreen({
       pendingSave.current = null;
       setSaving(false);
     }
+  };
+
+  const ungrade = () => {
+    const answer = ungradeTarget;
+    if (!answer || answer.score === null) return;
+    const expected = { score: answer.score, feedback: answer.feedback };
+    setUngradeTarget(null);
+    void run(async () => {
+      try {
+        await ungradeExamAnswer(contestId, answer.id, expected);
+      } catch (error) {
+        if ((error as { status?: number })?.status !== 409) throw error;
+        showToast({ kind: "error", title: t("workbench.ungradeConflict", "評分已變更，未撤回。") });
+      }
+      // Both a successful withdrawal and a conflict supersede this answer's local draft.
+      setDrafts((previous) => {
+        const next = { ...previous };
+        delete next[answer.id];
+        return next;
+      });
+      await reloadGrading();
+    });
   };
 
   const save = (row: StudentRow) =>
@@ -521,6 +545,7 @@ export default function ContestGradingWorkbenchScreen({
             aiRunning={unitRunning}
             onToggle={() => openRow(expanded === row.studentId ? null : row.studentId)}
             onDraftChange={(answerId, draft: GradeDraft) => setDrafts((previous) => ({ ...previous, [answerId]: draft }))}
+            onUngrade={setUngradeTarget}
             onPrimary={() => void (row.source === "suggestion" ? adopt(row) : save(row))}
             onSecondary={() => {
               if (row.source === "suggestion") void skip(row);
@@ -627,6 +652,7 @@ export default function ContestGradingWorkbenchScreen({
     if (
       expandedRow &&
       !saving &&
+      !ungradeTarget &&
       !event.nativeEvent.isComposing &&
       event.key === "Enter" &&
       (event.ctrlKey || event.metaKey)
@@ -884,6 +910,21 @@ export default function ContestGradingWorkbenchScreen({
           files={filesState.files}
           error={filesState.error}
           onClose={() => setFilesState({ open: false })}
+        />
+      )}
+      {ungradeTarget && (
+        <ConfirmDialog
+          open
+          danger
+          title={t("workbench.ungradeTitle", "撤回 {{name}} 第 {{label}} 題的評分？", {
+            name: ungradeTarget.studentDisplayName || ungradeTarget.studentUsername,
+            label: labels.get(ungradeTarget.questionId)?.label,
+          })}
+          confirmLabel={t("workbench.ungradeConfirm", "確認撤回")}
+          cancelLabel={t("grading.batch.cancel")}
+          onCancel={() => setUngradeTarget(null)}
+          onConfirm={ungrade}
+          body={<p>{t("workbench.ungradeBody", "將清除這筆作答的分數、評語和未儲存的修改，並改回未批改。學生作答會保留。")}</p>}
         />
       )}
       <ConfirmDialog

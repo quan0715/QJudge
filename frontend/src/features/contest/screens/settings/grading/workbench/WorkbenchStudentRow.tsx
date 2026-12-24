@@ -35,6 +35,7 @@ interface WorkbenchStudentRowProps {
   onDraftChange(answerId: string, draft: GradeDraft): void;
   onPrimary(): void;
   onSecondary(): void;
+  onUngrade?(answer: GradingAnswerRow): void;
 }
 
 const optionLabel = (row: GradingAnswerRow, index: number) =>
@@ -71,6 +72,7 @@ export function WorkbenchStudentRow({
   onDraftChange,
   onPrimary,
   onSecondary,
+  onUngrade,
 }: WorkbenchStudentRowProps) {
   const { t } = useTranslation("contest");
   const isGroup = questions.length > 1;
@@ -277,6 +279,12 @@ export function WorkbenchStudentRow({
                       disabled={busy}
                       onChange={(event) => update({ feedback: event.target.value })}
                     />
+                    {onUngrade && answer.score !== null && !answer.isAutoGraded && !answer.isAiGraded && !suggestionScores[answer.id] && (
+                      <KitButton kind="ghost" size="sm" disabled={busy || aiRunning}
+                        onClick={() => onUngrade(answer)}>
+                        {t("workbench.ungrade", "撤回評分")}
+                      </KitButton>
+                    )}
                   </div>
                 </div>
               </section>
