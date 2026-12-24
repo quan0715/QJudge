@@ -1,13 +1,13 @@
 import type { GradeBand, Outcome } from "./resultsModel";
-import { Fragment, type CSSProperties, type ReactNode } from "react";
-import type { CarbonIconType } from "@carbon/icons-react";
+import { Fragment, type ComponentType, type CSSProperties, type ReactNode } from "react";
+import type { UiIconProps } from "@popcornt/ui";
 import { SkeletonBlock, SkeletonLine } from "@/shared/ui/kit";
 import { formatScoreCompact } from "@/shared/utils/scoreFormat";
 import styles from "./ResultsHero.module.scss";
 
 type Stat = { label: string; value: string; unit?: string };
 /** One of the dashboards the page switches between; `pressed` marks the one on screen. */
-export type HeroView = { key: string; label: string; icon: CarbonIconType; pressed: boolean; onSelect(): void };
+export type HeroView = { key: string; label: string; icon: ComponentType<Pick<UiIconProps, "size" | "aria-hidden" | "className">>; pressed: boolean; onSelect(): void };
 
 type ResultsHeroProps = {
   kicker: string;
