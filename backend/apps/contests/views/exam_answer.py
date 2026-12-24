@@ -153,9 +153,10 @@ class ExamAnswerViewSet(ExamGradingUnitMixin, viewsets.GenericViewSet):
         answer = serializer.validated_data['answer']
 
         with transaction.atomic():
-            contest = Contest.objects.select_for_update().get(pk=contest.pk)
-            from ..services.exam_schedule import lock_exam_runs
-            lock_exam_runs(contest.pk)
+            # Independent students can save concurrently. Schedule changes still
+            # take an exclusive lock before the per-attempt lock and recheck.
+            from ..services.exam_schedule import share_exam_lock
+            contest = share_exam_lock(contest.pk)
             if participant is not None:
                 participant = ContestParticipant.objects.select_for_update().get(pk=participant.pk)
             participant, error_response = validate_exam_operation_for_view(
