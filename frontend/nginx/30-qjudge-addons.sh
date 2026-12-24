@@ -98,5 +98,5 @@ if ($edu_navigation) {
     return 302 https://edu.q-judge.com$request_uri;
 }
 EOF
-    sed -i 's/"QJudge"/"QJudge@Edu"/g' /usr/share/nginx/html/manifest.json
+    sed -i 's/"QJudge"/"QJudge @Edu"/g' /usr/share/nginx/html/manifest.json
 fi
