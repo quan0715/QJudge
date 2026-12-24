@@ -246,3 +246,10 @@ def test_explicit_public_storage_endpoint_is_kept():
         "OBJECT_STORAGE_PUBLIC_ENDPOINT_URL": "https://files.example.edu",
     }, ["OBJECT_STORAGE_PUBLIC_ENDPOINT_URL"])
     assert values == {"OBJECT_STORAGE_PUBLIC_ENDPOINT_URL": "https://files.example.edu"}
+
+
+def test_edu_origin_drives_oauth_and_mcp():
+    origin = "https://edu.q-judge.com"
+    fields = ["OAUTH_ISSUER_URL", "MCP_PUBLIC_URL"]
+    values = load_settings("base", {"QJUDGE_PUBLIC_ORIGIN": origin}, fields)
+    assert values == dict.fromkeys(fields, origin)

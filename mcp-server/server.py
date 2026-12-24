@@ -89,7 +89,11 @@ class QJudgeTokenVerifier(TokenVerifier):
         jwks_client: PyJWKClient | None = None,
         opaque_fallback: TokenVerifier | None = None,
     ) -> None:
-        self._issuer = issuer.rstrip("/")
+        issuer = issuer.rstrip("/")
+        self._issuers = (
+            (issuer, "https://q-judge.com")
+            if issuer == "https://edu.q-judge.com" else issuer
+        )
         self._jwks_client = jwks_client or PyJWKClient(
             OAUTH_JWKS_URL,
             headers={"X-Forwarded-Proto": DJANGO_FORWARDED_PROTO},
@@ -108,7 +112,7 @@ class QJudgeTokenVerifier(TokenVerifier):
                 token,
                 signing_key,
                 algorithms=["EdDSA"],
-                issuer=self._issuer,
+                issuer=self._issuers,
                 audience="qjudge-mcp",
                 options={
                     "require": ["iss", "sub", "aud", "scope", "iat", "exp"]
