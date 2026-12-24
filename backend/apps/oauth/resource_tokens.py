@@ -76,11 +76,14 @@ def decode_resource_token(
         or header.get("kid") != RESOURCE_TOKEN_KID
     ):
         raise jwt.InvalidTokenError("Not a QJudge resource token")
+    issuer = canonical_oauth_issuer()
+    # Existing AI leases may still contain an apex token until expiry.
+    accepted = (issuer, "https://q-judge.com") if issuer == "https://edu.q-judge.com" else issuer
     claims = jwt.decode(
         token,
         _public_key(),
         algorithms=[RESOURCE_TOKEN_ALGORITHM],
-        issuer=canonical_oauth_issuer(),
+        issuer=accepted,
         audience=audience,
         options={
             "require": [

@@ -53,3 +53,9 @@ def load_public_url(extra_env: dict[str, str]) -> str:
 
 def test_public_url_defaults_to_public_origin():
     assert load_public_url({"QJUDGE_PUBLIC_ORIGIN": "https://judge.example.edu/"}) == "https://judge.example.edu"
+
+
+def test_edu_advertises_its_own_resource_and_issuer():
+    origin = "https://edu.q-judge.com"
+    env = {"QJUDGE_PUBLIC_ORIGIN": origin + "/"}
+    assert load_issuer(env) == load_public_url(env) == origin

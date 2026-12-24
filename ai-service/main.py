@@ -216,8 +216,6 @@ class _ReadinessProbe:
 def _oauth_locations(settings: Settings) -> tuple[str, str]:
     backend_origin = settings.mcp_token_exchange_url.split("/api/", 1)[0].rstrip("/")
     issuer = settings.qjudge_public_origin.strip().rstrip("/")
-    if issuer == "https://edu.q-judge.com":
-        issuer = "https://q-judge.com"
     jwks_url = os.environ.get(
         "AI_OAUTH_JWKS_URL", f"{backend_origin}/.well-known/jwks.json"
     )
