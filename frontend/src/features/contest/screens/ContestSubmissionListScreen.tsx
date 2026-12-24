@@ -2,28 +2,43 @@ import { getLanguageLabel } from "@/shared/utils/format";
 import { useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import {
-  DataTable,
-  Table,
-  TableHead,
-  TableRow,
-  TableHeader,
-  TableBody,
-  TableCell,
-  TableContainer,
   Pagination,
-  Button,
   Dropdown,
 } from "@carbon/react";
-import { View, Renew } from "@carbon/icons-react";
+import { Renew } from "@popcornt/ui";
+import { useQuery } from "@tanstack/react-query";
+import { getContestProblem } from "@/infrastructure/api/repositories/contestProblems.repository";
+import ProblemPreview from "@/shared/ui/problem/ProblemPreview";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "@/features/auth/contexts/AuthContext";
 import { SubmissionDetailModal } from "@/features/submissions/components";
 import { SubmissionStatusBadge } from "@/shared/ui/tag";
 import { BlockHeader } from "@/shared/ui/dashboard";
-import { Button as KitButton, SkeletonLine, Spinner } from "@/shared/ui/kit";
+import { Button as KitButton, SkeletonLine, Spinner, TextLink, Dialog, DialogBar, DialogTitle, DialogBody, DialogClose } from "@/shared/ui/kit";
 import styles from "./ContestSubmissionListScreen.module.scss";
 import { useContest } from "@/features/contest/contexts/ContestContext";
 import { useContestSubmissions } from "@/features/contest/hooks/useContestSubmissions";
+
+function ProblemTitle({ contestId, bindingId, title }: { contestId: string; bindingId: string; title: string }) {
+  const { t } = useTranslation("common");
+  const [open, setOpen] = useState(false);
+  const query = useQuery({
+    queryKey: ["contestProblemPreview", contestId, bindingId],
+    queryFn: async () => (await getContestProblem(contestId, bindingId)) ?? null,
+    enabled: open,
+    retry: false,
+  });
+  return <>
+    <TextLink onClick={() => setOpen(true)} aria-haspopup="dialog">{title}</TextLink>
+    <Dialog open={open} onClose={() => setOpen(false)} size="lg">
+      <DialogBar><DialogTitle>{title}</DialogTitle><DialogClose label={t("button.close")} /></DialogBar>
+      <DialogBody>
+        {query.isFetching ? <SkeletonLine /> : query.data ? <ProblemPreview problem={query.data} compact /> :
+          <div role="alert">{t("message.noData")} <KitButton kind="ghost" onClick={() => void query.refetch()}>{t("button.retry")}</KitButton></div>}
+      </DialogBody>
+    </Dialog>
+  </>;
+}
 
 const ContestSubmissionListScreen = () => {
   const { t, i18n } = useTranslation("contest");
@@ -88,10 +103,6 @@ const ContestSubmissionListScreen = () => {
     refetch();
   };
 
-  const getStatusBadge = (status: string) => {
-    return <SubmissionStatusBadge status={status} />;
-  };
-
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
     return date.toLocaleString(i18n.language || "zh-TW", {
@@ -126,67 +137,27 @@ const ContestSubmissionListScreen = () => {
     { key: "time", header: t("submissions.time") },
     { key: "created_at", header: t("submissions.submittedAt") },
     { key: "actions", header: tc("table.actions") },
-  ];
+  ] as const;
 
-  const rows = submissions.map((sub) => {
-    const submission = sub as {
-      id: string | number;
-      status: string;
-      username?: string | null;
-      language?: string | null;
-      score?: number | null;
-      execTime?: number | null;
-      createdAt?: string | null;
-      problemId?: string | null;
-      problemTitle?: string | null;
-    };
-    const isOwner = submission.username === currentUser?.username;
-    const isAdminOrTeacher =
-      contest?.permissions?.canViewAllSubmissions ?? false;
-    const canView = isOwner || isAdminOrTeacher;
-
-    const problemInfo = problems.find(
-      (p) => p.problemId === submission.problemId
-    );
-    const displayTitle =
-      submission.problemTitle ||
-      problemInfo?.title ||
-      `Problem ${submission.problemId}`;
-    const displayLabel = problemInfo?.label || "";
-
+  const rows = submissions.map(submission => {
+    const canView = Boolean(contest?.permissions?.canViewAllSubmissions ||
+      (currentUser && String(currentUser.id) === String(submission.userId)));
+    const problem = problems.find(p => p.problemId === submission.problemId);
+    const title = [problem?.label, problem?.title || submission.problemTitle].filter(Boolean).join(". ") || "—";
     return {
-      id: submission.id.toString(),
-      status: getStatusBadge(submission.status),
-      problem: (
-        <span style={{ fontWeight: 500 }}>
-          {displayLabel ? `${displayLabel}. ${displayTitle}` : displayTitle}
-        </span>
-      ),
-      username: submission.username || "Unknown",
-      language: getLanguageLabel(submission.language || ""),
-      score: submission.score ?? 0,
-      time: submission.execTime !== undefined ? `${submission.execTime} ms` : "-",
-      created_at: submission.createdAt ? formatDate(submission.createdAt) : "-",
-      actions: (
-        <Button
-          kind="ghost"
-          size="sm"
-          renderIcon={View}
-          iconDescription={
-            canView
-              ? t("submissions.viewDetails")
-              : t("submissions.noPermission")
-          }
-          hasIconOnly
-          disabled={!canView}
-          onClick={(e) => {
-            e.stopPropagation();
-            if (canView) {
-              handleSubmissionClick(submission.id.toString());
-            }
-          }}
-        />
-      ),
+      id: submission.id,
+      status: <SubmissionStatusBadge status={submission.status} />,
+      problem: title,
+      username: submission.username || "—",
+      language: getLanguageLabel(submission.language),
+      score: submission.score ?? "—",
+      time: submission.execTime == null ? "—" : submission.execTime + " ms",
+      created_at: submission.createdAt ? formatDate(submission.createdAt) : "—",
+      actions: canView ? (
+        <TextLink onClick={() => handleSubmissionClick(submission.id)} aria-haspopup="dialog">
+          {t("submissions.viewDetails")}
+        </TextLink>
+      ) : t("submissions.noPermission"),
       canView,
     };
   });
@@ -198,16 +169,9 @@ const ContestSubmissionListScreen = () => {
     ? t("submissions.title")
     : t("submissions.titleWithCount", { count: totalItems });
   const refreshAction = (
-    <Button
-      kind="ghost"
-      size="md"
-      hasIconOnly
-      renderIcon={isFetching ? () => <Spinner label={t("submissions.refreshing")} hideLabel /> : Renew}
-      iconDescription={isFetching ? t("submissions.refreshing") : t("submissions.refresh")}
-      tooltipPosition="left"
-      onClick={handleRefresh}
-      disabled={isFetching}
-    />
+    <KitButton kind="ghost" onClick={handleRefresh} disabled={isFetching}>
+      {isFetching ? <Spinner label={t("submissions.refreshing")} /> : <><Renew />{t("submissions.refresh")}</>}
+    </KitButton>
   );
   const filters = (
     <div className={styles.filters}>
@@ -270,94 +234,23 @@ const ContestSubmissionListScreen = () => {
   const table = (
     <>
       <div className={styles.tableScroll}>
-        {showSkeleton ? (
-          // Skeleton loading table for initial load
-          <TableContainer>
-            <Table>
-              <TableHead>
-                <TableRow>
-                  {headers.map((header) => (
-                    <TableHeader key={header.key}>
-                      {header.header}
-                    </TableHeader>
-                  ))}
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {Array.from({ length: 10 }).map((_, index) => (
-                  <TableRow key={`skeleton-${index}`}>
-                    {headers.map((header) => (
-                      <TableCell key={header.key}>
-                        <SkeletonLine
-                          width={
-                            header.key === "status" ? "50px" : "80%"
-                          }
-                        />
-                      </TableCell>
-                    ))}
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </TableContainer>
-        ) : (
-          <DataTable rows={rows} headers={headers}>
-            {({
-              rows,
-              headers,
-              getTableProps,
-              getHeaderProps,
-              getRowProps,
-            }: any) => (
-              <TableContainer
-                title=""
-                description=""
-              >
-                <Table {...getTableProps()} className={styles.table}>
-                  <TableHead>
-                    <TableRow>
-                      {headers.map((header: any) => {
-                        const { key, ...headerProps } = getHeaderProps({
-                          header,
-                        });
-                        return (
-                          <TableHeader {...headerProps} key={key}>
-                            {header.header}
-                          </TableHeader>
-                        );
-                      })}
-                    </TableRow>
-                  </TableHead>
-                  <TableBody>
-                    {rows.map((row: any) => {
-                      const { key, ...rowProps } = getRowProps({ row });
-                      return (
-                        <TableRow
-                          {...rowProps}
-                          key={key}
-                          onClick={() => {
-                            if (row.canView) {
-                              handleSubmissionClick(row.id);
-                            }
-                          }}
-                          style={{
-                            cursor: row.canView ? "pointer" : "default",
-                          }}
-                        >
-                          {row.cells.map((cell: any) => (
-                            <TableCell key={cell.id}>
-                              {cell.value}
-                            </TableCell>
-                          ))}
-                        </TableRow>
-                      );
-                    })}
-                  </TableBody>
-                </Table>
-              </TableContainer>
-            )}
-          </DataTable>
-        )}
+        <table className={styles.table} aria-label={title}>
+          <thead><tr>{headers.map(h => <th scope="col" key={h.key}>{h.header}</th>)}</tr></thead>
+          <tbody>
+            {showSkeleton ? Array.from({ length: 10 }, (_, i) => (
+              <tr key={i}>{headers.map(h => <td key={h.key}><SkeletonLine width="80%" /></td>)}</tr>
+            )) : rows.length === 0 ? (
+              <tr><td colSpan={headers.length}>{tc("message.noData")}</td></tr>
+            ) : rows.map(row => (
+              <tr key={row.id} data-clickable={row.canView || undefined}
+                onClick={row.canView ? e => {
+                  if (!(e.target as Element).closest("button")) handleSubmissionClick(row.id);
+                } : undefined}>
+                {headers.map(h => <td key={h.key} data-column={h.key}>{row[h.key]}</td>)}
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
 
       <div className={styles.paginationScroll}>
@@ -391,6 +284,14 @@ const ContestSubmissionListScreen = () => {
         submissionId={searchParams.get("submission_id")}
         isOpen={!!searchParams.get("submission_id")}
         onClose={handleCloseModal}
+        renderProblemTitle={submission => {
+          const problem = problems.find(p => p.problemId === submission.problemId);
+          if (!contestId || !problem || (submission.contestId && submission.contestId !== contestId)) {
+            return submission.problem?.title || submission.problemTitle || t("submissions.problem");
+          }
+          return <ProblemTitle contestId={contestId} bindingId={problem.id}
+            title={[problem.label, problem.title].filter(Boolean).join(". ")} />;
+        }}
       />
     </>
   );

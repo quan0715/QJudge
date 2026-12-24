@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import { Checkmark, Copy } from "@carbon/icons-react";
@@ -20,12 +20,13 @@ interface SubmissionDetailModalProps {
   submissionId: string | null;
   isOpen: boolean;
   onClose: () => void;
+  renderProblemTitle?: (submission: SubmissionDetail) => ReactNode;
 }
 
 const waiting = (status?: string) => status === "pending" || status === "judging";
 const useLabels = () => useTranslation("contest", { keyPrefix: "studentWorkspace.coding.history" });
 
-export function SubmissionDetailModal({ submissionId, isOpen, onClose }: SubmissionDetailModalProps) {
+export function SubmissionDetailModal({ submissionId, isOpen, onClose, renderProblemTitle }: SubmissionDetailModalProps) {
   const { t } = useLabels();
   return (
     <Dialog open={isOpen} onClose={onClose} size="lg" className={styles.dialog}>
@@ -35,13 +36,15 @@ export function SubmissionDetailModal({ submissionId, isOpen, onClose }: Submiss
         <DialogClose label={t("close", "關閉")} />
       </DialogBar>
       <DialogBody className={styles.body}>
-        {isOpen && submissionId && <Detail key={submissionId} id={submissionId} />}
+        {isOpen && submissionId && <Detail key={submissionId} id={submissionId} renderProblemTitle={renderProblemTitle} />}
       </DialogBody>
     </Dialog>
   );
 }
 
-function Detail({ id }: { id: string }) {
+type TitleProps = Pick<SubmissionDetailModalProps, "renderProblemTitle">;
+
+function Detail({ id, renderProblemTitle }: { id: string } & TitleProps) {
   const { t } = useLabels();
   const { scope, api } = useSubmissionApi();
   const { data, error, isLoading } = useQuery({
@@ -57,10 +60,10 @@ function Detail({ id }: { id: string }) {
       {error?.message === "Permission denied" ? t("denied", "您沒有權限查看此提交的詳細內容。") : t("failed", "提交不存在或無法載入")}
     </p>
   );
-  return <Content submission={data} />;
+  return <Content submission={data} renderProblemTitle={renderProblemTitle} />;
 }
 
-function Content({ submission }: { submission: SubmissionDetail }) {
+function Content({ submission, renderProblemTitle }: { submission: SubmissionDetail } & TitleProps) {
   const { t } = useLabels();
   const { t: problemText } = useTranslation("problem");
   const [tab, setTab] = useState<"code" | "results">("code");
@@ -76,7 +79,7 @@ function Content({ submission }: { submission: SubmissionDetail }) {
     <>
       <div className={styles.summary}>
         <div className={styles.title}>
-          <h3>{submission.problem?.title || submission.problemTitle || submission.problemId}</h3>
+          <h3>{renderProblemTitle?.(submission) ?? (submission.problem?.title || submission.problemTitle || submission.problemId)}</h3>
           <SubmissionStatus status={submission.status} />
         </div>
         <div className={styles.meta}>

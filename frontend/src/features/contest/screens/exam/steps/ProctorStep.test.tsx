@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ContestDetail, ContestParticipant } from "@/core/entities/contest.entity";
 import { ExamWorkspaceSlots } from "../ExamWorkspaceSlots";
+import { ThemeProvider } from "@/shared/ui/theme/ThemeContext";
 import ProctorStep from "./ProctorStep";
 
 vi.mock("react-i18next", () => ({
@@ -122,7 +123,7 @@ function renderProctor(contest: ContestDetail = baseContest, initialUrl = "/proc
 
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <MemoryRouter initialEntries={[initialUrl]}>
+      <ThemeProvider><MemoryRouter initialEntries={[initialUrl]}>
         <ExamWorkspaceSlots.Provider
           value={{ actionHost, registerBeforeLeave, requestStep, openStudent }}
         >
@@ -138,7 +139,7 @@ function renderProctor(contest: ContestDetail = baseContest, initialUrl = "/proc
             />
           </Routes>
         </ExamWorkspaceSlots.Provider>
-      </MemoryRouter>
+      </MemoryRouter></ThemeProvider>
     </QueryClientProvider>,
   );
 
@@ -146,18 +147,30 @@ function renderProctor(contest: ContestDetail = baseContest, initialUrl = "/proc
 }
 
 describe("ProctorStep", () => {
-  it("shows the private board even when student standings are off and opens the right student", async () => {
-    adminMock.standings.mockResolvedValue({
-      problems: [{ id: "42", problemId: "42", label: "A", score: 10 }],
-      rows: [{ userId: "1", displayName: "王小明", rank: 1, solvedCount: 0, totalScore: 0, penalty: 0,
-        problems: { "42": { status: "WA", tries: 2, score: 0 } } }],
-    });
-    const { openStudent } = renderProctor({ ...baseContest, contestType: "coding", scoreboardVisibleDuringContest: false },
-      "/proctor?view=standings");
-    fireEvent.click(await screen.findByRole("button", { name: "王小明" }));
-    expect(adminMock.standings).toHaveBeenCalledWith(baseContest.id);
-    expect(openStudent).toHaveBeenCalledWith("1", ["1"]);
-    expect(screen.getByText("WA")).toBeVisible();
+  it("gates patrol and retires the coding leaderboard", () => {
+    renderProctor({ ...baseContest, contestType: "coding" }, "/proctor?view=standings");
+    expect(adminMock.standings).not.toHaveBeenCalled();
+    expect(screen.queryByText("patrol.mode")).toBeNull();
+  });
+
+  it("shows patrol progress and opens the dedicated view", () => {
+    renderProctor({ ...baseContest, attendancePatrol: true });
+    expect(screen.getByRole("progressbar", { name: "patrol.done" })).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "patrol.mode" }));
+    expect(screen.getByRole("button", { name: "patrol.exit" })).toBeVisible();
+  });
+
+  it("rejects a patrol link when disabled", () => {
+    renderProctor(baseContest, "/proctor?view=patrol");
+    expect(screen.queryByText("patrol.exit")).toBeNull();
+    expect(screen.getByText("王小明")).toBeVisible();
+  });
+
+  it("sorts scores high to low and passes the same order to the drawer", () => {
+    const { openStudent } = renderProctor();
+    fireEvent.click(screen.getByRole("button", { name: "examWorkspace.proctor.columns.score" }));
+    fireEvent.click(screen.getByText("陳小美"));
+    expect(openStudent).toHaveBeenCalledWith("3", ["3", "1", "2"]);
   });
 
   it("keeps a paper exam on its roster for a standings link", () => {

@@ -2,7 +2,7 @@ import { createElement, Fragment, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Close, Video } from "@carbon/icons-react";
-import type { EventFeedItem } from "@/core/entities/contest.entity";
+import type { ContestDetail, EventFeedItem } from "@/core/entities/contest.entity";
 import { getEventTypeIcon, getEventTypeLabel } from "@/features/contest/constants/eventTaxonomy";
 import { formatContestClockTime, formatContestMonthDay } from "@/features/contest/utils/contestTimeFormat";
 import { EventDetail } from "./EventDetail";
@@ -12,6 +12,7 @@ import styles from "./EventTimeline.module.scss";
 type Props = {
   contestId: string;
   events: EventFeedItem[];
+  problems?: ContestDetail["problems"];
   /** The exam-wide feed names whose event it is; one student's timeline does not. */
   showStudent?: boolean;
   /** Reports the detail dialog opening and closing, so the surrounding view can hold its own keys meanwhile. */
@@ -23,7 +24,7 @@ const clock = (value: string) => formatContestClockTime(value, undefined, { incl
 const tone = (event: EventFeedItem): StatusTone => (event.priority === 0 ? "danger" : event.penalized ? "warning" : "neutral");
 
 /** The one list of exam events: newest first, a row per event, opening its detail in a dialog. */
-export function EventTimeline({ contestId, events, showStudent = false, onModalChange }: Props) {
+export function EventTimeline({ contestId, events, problems, showStudent = false, onModalChange }: Props) {
   const { t } = useTranslation("contest");
   const [open, setOpen] = useState<EventFeedItem | null>(null);
   const show = (event: EventFeedItem | null) => {
@@ -31,19 +32,27 @@ export function EventTimeline({ contestId, events, showStudent = false, onModalC
     onModalChange?.(Boolean(event));
   };
 
-  const sorted = useMemo(() => [...events].sort((a, b) => Date.parse(b.firstAt) - Date.parse(a.firstAt)), [events]);
+  const sorted = useMemo(() => {
+    const titles = new Map(problems?.map(p => [String(p.problemId), [p.label, p.title].filter(Boolean).join(". ")]));
+    return events.map(event => {
+      if (event.eventType !== "submit_code") return event;
+      // Older activity records carry the bank problem ID in the English summary.
+      const legacy = /^Submitted code for problem:\s*(\S+)$/i.exec(event.summary.trim());
+      const id = event.metadata?.problem_id ?? legacy?.[1];
+      if (id == null) return event;
+      return { ...event, summary: titles.get(String(id)) ?? "" };
+    }).sort((a, b) => Date.parse(b.firstAt) - Date.parse(a.firstAt));
+  }, [events, problems]);
   const days = useMemo(() => new Set(sorted.map((event) => formatContestMonthDay(event.firstAt))), [sorted]);
   if (!sorted.length) return <p className={styles.quiet}>{t("examWorkspace.students.timelineEmpty")}</p>;
 
-  let day = "";
   return (
     <>
       <ol className={styles.list} aria-label={t("examWorkspace.students.timeline")}>
-        {sorted.map((event) => {
+        {sorted.map((event, index) => {
           const label = getEventTypeLabel(t, event.eventType);
           const date = formatContestMonthDay(event.firstAt);
-          const newDay = days.size > 1 && date !== day;
-          day = date;
+          const newDay = days.size > 1 && (index === 0 || date !== formatContestMonthDay(sorted[index - 1].firstAt));
           return (
             <Fragment key={event.incidentKey}>
               {newDay && <li role="separator" className={styles.day}>{date}</li>}

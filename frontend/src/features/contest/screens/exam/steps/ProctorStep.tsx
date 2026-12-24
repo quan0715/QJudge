@@ -1,7 +1,6 @@
 import { Renew, Scan } from "@popcornt/ui";
 import { useEffect, useMemo, useState } from "react";
 import { MobilePatrol } from "./proctor/patrol/MobilePatrol";
-import { useMediaQuery } from "@/shared/hooks/useMediaQuery";
 import { useTranslation } from "react-i18next";
 import { useParams, useSearchParams } from "react-router-dom";
 import type { ContestParticipant } from "@/core/entities/contest.entity";
@@ -27,7 +26,6 @@ import {
   resolveProctorView,
   type ProctorRosterFilter,
 } from "./proctor/proctorModel";
-import { ProctorStandings } from "./TeacherStandings";
 import { LiveWorkbench } from "./proctor/live/LiveWorkbench";
 import { withFocus } from "./proctor/live/liveWorkbenchModel";
 import { ProctorFilters, type StatusBucket } from "./proctor/ProctorFilters";
@@ -60,9 +58,6 @@ export default function ProctorStep({ contestId, contest }: AdminPanelProps) {
   const openStudent = (id: string, order: readonly string[]) => showStudent?.(id, order);
   const { classroomId = "" } = useParams();
 
-  const narrow = useMediaQuery("(max-width: 672px)");
-  // Keep the current patrol and its selection when a device rotates.
-  const [patrol, setPatrol] = useState(narrow);
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [rosterFilter, setRosterFilter] = useState<ProctorRosterFilter>("all");
   const [query, setQuery] = useState(() => searchParams.get("q") ?? "");
@@ -93,10 +88,15 @@ export default function ProctorStep({ contestId, contest }: AdminPanelProps) {
     [contest, participants, nowMs],
   );
 
-  const filteredRoster = useMemo(
-    () => filterProctorRoster(participants, rosterFilter, query),
-    [participants, rosterFilter, query],
-  );
+  const [scoreOrder, setScoreOrder] = useState<"none" | "descending" | "ascending">("none");
+  const filteredRoster = useMemo(() => {
+    const roster = filterProctorRoster(participants, rosterFilter, query);
+    if (scoreOrder === "none") return roster;
+    return [...roster].sort(({ score: a }, { score: b }) => {
+      if (a == null || b == null) return Number(a == null) - Number(b == null);
+      return scoreOrder === "descending" ? b - a : a - b;
+    });
+  }, [participants, rosterFilter, query, scoreOrder]);
 
   const filteredIds = useMemo(
     () => filteredRoster.map((participant) => String(participant.userId)),
@@ -106,7 +106,7 @@ export default function ProctorStep({ contestId, contest }: AdminPanelProps) {
 
   const liveMode = isProctorLiveMode(searchParams);
   const inExamWindow = isContestInExamWindow(contest, nowMs);
-  const viewMode = resolveProctorView(searchParams, contest.contestType);
+  const viewMode = resolveProctorView(searchParams, contest.contestType, contest.attendancePatrol);
   const showViolations = Boolean(contest.cheatDetectionEnabled);
 
   const withMode = (previous: URLSearchParams) => {
@@ -143,9 +143,8 @@ export default function ProctorStep({ contestId, contest }: AdminPanelProps) {
     return <SplitDashboardSkeleton variant="proctor" />;
   }
 
-  if (viewMode === "standings") return <ProctorStandings contest={contest} />;
-  if (contest.attendancePatrol && patrol && viewMode === "roster") {
-    return <MobilePatrol key={contestId} contest={contest} exit={() => setPatrol(false)} />;
+  if (viewMode === "patrol") {
+    return <MobilePatrol key={contestId} contest={contest} exit={() => setSearchParams({})} />;
   }
 
   if (viewMode === "submissions") {
@@ -162,7 +161,7 @@ export default function ProctorStep({ contestId, contest }: AdminPanelProps) {
     return (
       <div className={styles.page}>
         <div className={styles.embedPanel}>
-          <EventTimeline contestId={contestId} events={eventFeed} showStudent />
+          <EventTimeline contestId={contestId} events={eventFeed} problems={contest.problems} showStudent />
         </div>
       </div>
     );
@@ -223,9 +222,16 @@ export default function ProctorStep({ contestId, contest }: AdminPanelProps) {
         ? { label: t("examWorkspace.proctor.goToPrepare"), onClick: () => requestStep("publish") }
         : null;
 
+  const confirmed = participants.filter(p => p.checkInState === "confirmed").length;
   return (
     <div className={styles.page}>
-      {contest.attendancePatrol && viewMode === "roster" && <KitButton kind="primary" onClick={() => setPatrol(true)}>{t("patrol.mode")}</KitButton>}
+      {contest.attendancePatrol && <section className={styles.patrol}>
+        <strong>{t("patrol.mode")}</strong>
+        <span>{t("patrol.done")} {confirmed} / {participants.length}</span>
+        <progress aria-label={t("patrol.done")} value={confirmed} max={participants.length || 1} />
+        <span>{t("patrol.waiting")} {participants.length - confirmed}</span>
+        <KitButton kind="secondary" onClick={() => setSearchParams({ view: "patrol" })}>{t("patrol.mode")}</KitButton>
+      </section>}
       <ExamHeaderActions>
         <div className={styles.headerTools} data-flush-edge>
           <ToolbarDivider />
@@ -292,7 +298,12 @@ export default function ProctorStep({ contestId, contest }: AdminPanelProps) {
                       {showViolations && (
                         <th>{t("examWorkspace.proctor.columns.violations")}</th>
                       )}
-                      <th>{t("examWorkspace.proctor.columns.score")}</th>
+                      <th aria-sort={scoreOrder}>
+                        <button type="button" className={styles.scoreOrder}
+                          onClick={() => setScoreOrder(scoreOrder === "descending" ? "ascending" : "descending")}>
+                          {t("examWorkspace.proctor.columns.score")} <span aria-hidden="true">{scoreOrder === "none" ? "↕" : scoreOrder === "descending" ? "↓" : "↑"}</span>
+                        </button>
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
@@ -354,7 +365,7 @@ export default function ProctorStep({ contestId, contest }: AdminPanelProps) {
                           )}
                           <td>
                             <span className={styles.numeral}>
-                              {formatScoreCompact(participant.score ?? 0)}
+                              {participant.score == null ? "—" : formatScoreCompact(participant.score)}
                             </span>
                           </td>
                         </tr>

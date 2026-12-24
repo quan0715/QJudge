@@ -16,7 +16,7 @@ export function questionTone(question: ResultsQuestion) {
 
 export const ratePercent = (question: ResultsQuestion) => isScored(question) ? Math.round((question.rate as number) * 100) + "%" : DASH;
 
-/** Students lowest first, with the order the drawer steps through. */
+/** Students highest first, with the order the drawer steps through. */
 export function useStudentOrder(data: ResultsData) {
   return useMemo(() => {
     const students = sortStudents(data.students);
