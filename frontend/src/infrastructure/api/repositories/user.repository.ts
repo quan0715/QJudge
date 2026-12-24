@@ -1,6 +1,6 @@
 import { fetchEnvelope } from "@/infrastructure/api/envelope";
 import { httpClient } from "@/infrastructure/api/http.client";
-import type { UpdatePreferencesRequest, UserSummary } from "@/core/entities/auth.entity";
+import type { ConnectedApp, UpdatePreferencesRequest, UserSummary } from "@/core/entities/auth.entity";
 import type {
   CurrentUserResponseDto,
   PreferencesResponseDto,
@@ -44,6 +44,20 @@ export const uploadAvatar = async (file: File): Promise<UploadAvatarResponseDto>
       body: formData,
     }),
     "Failed to upload avatar",
+  );
+};
+
+export const getConnectedApps = async (): Promise<ConnectedApp[]> => {
+  const { data } = await fetchEnvelope<
+    { id: number; name: string; hosts: string[]; last_active_at: string }[]
+  >(httpClient.get("/api/v1/users/me/connected-apps"), "Failed to fetch connected apps");
+  return data.map(({ last_active_at, ...app }) => ({ ...app, lastActiveAt: last_active_at }));
+};
+
+export const disconnectApp = async (id: number): Promise<void> => {
+  await fetchEnvelope<null>(
+    httpClient.delete(`/api/v1/users/me/connected-apps/${id}`),
+    "Failed to disconnect app",
   );
 };
 

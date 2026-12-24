@@ -1,6 +1,10 @@
 import json
+from unittest.mock import patch
 
+from django.core.cache import cache
 from django.test import TestCase
+
+from apps.oauth.registration import ClientRegistrationThrottle
 
 
 class DynamicClientRegistrationTest(TestCase):
@@ -24,7 +28,7 @@ class DynamicClientRegistrationTest(TestCase):
         data = response.json()
         self.assertIn("client_id", data)
         self.assertEqual(data["client_name"], "Claude Code")
-        self.assertEqual(data["grant_types"], ["authorization_code"])
+        self.assertEqual(data["grant_types"], ["authorization_code", "refresh_token"])
         self.assertEqual(data["token_endpoint_auth_method"], "none")
         self.assertNotIn("client_secret", data)
 
@@ -145,3 +149,39 @@ class DynamicClientRegistrationTest(TestCase):
         )
         self.assertEqual(response.status_code, 400)
         self.assertIn("error", response.json())
+
+    def _with_uris(self, *uris, **extra):
+        return self._register({"redirect_uris": list(uris), **extra})
+
+    def test_accept_ipv6_loopback(self):
+        self.assertEqual(self._with_uris("http://[::1]:3000/callback").status_code, 201)
+
+    def test_reject_malformed_metadata(self):
+        ok = "https://client.test/callback"
+        cases = [
+            self._register([]),
+            self._register({"redirect_uris": ok}),
+            self._with_uris(5),
+            self._with_uris(f"{ok} https://evil.test/"),
+            self._with_uris("https:///callback"),
+            self._with_uris("http://[bad/callback"),
+            self._with_uris(f"{ok}#fragment"),
+            self._with_uris("https://claude.ai@evil.test/callback"),
+            self._with_uris(*[ok] * 21),
+            self._with_uris(ok, client_name=5),
+            self._with_uris(ok, client_name="x" * 256),
+            self._with_uris(ok, grant_types=5),
+        ]
+        self.assertEqual([response.status_code for response in cases], [400] * len(cases))
+
+    def test_registration_is_rate_limited(self):
+        cache.delete("throttle_oauth_register_203.0.113.9")
+        body = json.dumps({"redirect_uris": ["https://client.test/callback"]})
+        with patch.object(ClientRegistrationThrottle, "rate", "2/hour", create=True):
+            codes = [
+                self.client.post(
+                    "/o/register/", body, content_type="application/json", REMOTE_ADDR="203.0.113.9"
+                ).status_code
+                for _ in range(3)
+            ]
+        self.assertEqual(codes, [201, 201, 429])

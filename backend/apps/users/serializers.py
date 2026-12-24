@@ -313,3 +313,11 @@ class UserLoginRecordSerializer(serializers.ModelSerializer):
             'is_current',
         ]
         read_only_fields = fields
+
+
+@extend_schema_serializer(component_name="ConnectedAppObject")
+class ConnectedAppSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    name = serializers.CharField()
+    hosts = serializers.ListField(child=serializers.CharField())
+    last_active_at = serializers.DateTimeField()

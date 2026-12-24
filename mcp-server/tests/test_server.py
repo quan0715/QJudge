@@ -1049,6 +1049,31 @@ def test_qjudge_exam_batch_create_append(monkeypatch):
     ]
 
 
+def test_qjudge_exam_batch_create_rejects_unknown_fields_before_writing(monkeypatch):
+    calls = []
+
+    async def fake_django_api(method, path, ctx, *, json_body=None):
+        calls.append(method)
+        return contest_detail()
+
+    monkeypatch.setattr(server, "django_api", fake_django_api)
+
+    result = run(
+        server.qjudge_exam(
+            "batch_create",
+            "11111111-1111-1111-1111-111111111111",
+            DummyContext(),
+            items=[
+                {"question_type": "essay", "prompt": "Q1"},
+                {"question_type": "essay", "prompt": "Q2", "points": 5},
+            ],
+        )
+    )
+
+    assert "items[2] has unknown fields: points" in str(result)
+    assert "POST" not in calls
+
+
 def test_qjudge_exam_batch_create_overwrite(monkeypatch):
     calls = []
 

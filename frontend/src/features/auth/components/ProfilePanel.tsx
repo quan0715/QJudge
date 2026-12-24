@@ -4,6 +4,7 @@ import { Button, Laptop, SubjectIcon, Tag, TextInput } from "@popcornt/ui";
 import { useTranslation } from "react-i18next";
 import { PortraitPicker } from "@/shared/ui/avatar/PortraitPicker";
 import { SettingsImageUpload } from "@/shared/ui/image";
+import { ConnectedApps } from "@/features/auth/components/settings/ConnectedApps";
 import { useAuth } from "@/features/auth/contexts/AuthContext";
 import { useUserPreferences } from "@/features/auth/hooks/useUserPreferences";
 import { useToast } from "@/shared/contexts";
@@ -340,6 +341,7 @@ export const ProfilePanel = () => {
         )}
       </FormSection>
 
+      <ConnectedApps />
     </>
   );
 };

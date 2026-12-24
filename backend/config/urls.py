@@ -25,8 +25,7 @@ urlpatterns = [
     path('', LandingMarkdownView.as_view(), name='landing-markdown'),
     path('api/health/', health_check, name='health-check'),
     path('django-admin/', admin.site.urls),  # Django backend admin (use only when frontend cannot handle it)
-    path('', include('apps.oauth.urls')),  # Custom OAuth views (must be before oauth2_provider)
-    path('o/', include('oauth2_provider.urls', namespace='oauth2_provider')),  # OAuth 2.1
+    path('', include('apps.oauth.urls')),  # OAuth 2.1
     path('api/v1/auth/', include(('apps.users.auth_urls', 'auth'), namespace='auth')),
     path('api/v1/users/', include(('apps.users.urls', 'users'), namespace='users')),
     path('api/v1/action-links', ActionLinkIssueView.as_view(), name='action-link-issue'),

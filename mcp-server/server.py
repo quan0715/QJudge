@@ -668,6 +668,9 @@ def _coerce_objective_answer(question_type: str | None, answer: Any) -> Any:
     return to_index(answer)
 
 
+_EXAM_ITEM_FIELDS = {"question_type", "prompt", "explanation", "score", "options", "correct_answer"}
+
+
 def _build_exam_question_body(
     *,
     question_type: str | None = None,
@@ -1431,16 +1434,14 @@ async def qjudge_exam(
                     tool_name="qjudge_exam",
                     detail=f"items[{index}] requires question_type and prompt",
                 )
-            bodies.append(
-                _build_exam_question_body(
-                    question_type=item.get("question_type"),
-                    prompt=item.get("prompt"),
-                    explanation=item.get("explanation"),
-                    score=item.get("score"),
-                    options=item.get("options"),
-                    correct_answer=item.get("correct_answer"),
+            unknown = sorted(set(item) - _EXAM_ITEM_FIELDS)
+            if unknown:
+                return _tool_error(
+                    tool_name="qjudge_exam",
+                    detail=f"items[{index}] has unknown fields: {', '.join(unknown)}. "
+                    f"Allowed: {', '.join(sorted(_EXAM_ITEM_FIELDS))}. Nothing was created.",
                 )
-            )
+            bodies.append(_build_exam_question_body(**item))
 
         # Overwrite creates the new questions first and deletes the old ones only
         # after every create succeeded, so a failure never loses existing questions.

@@ -7,6 +7,16 @@ import { useAuth } from "@/features/auth/contexts/AuthContext";
 import { useAuthLayoutMetadata } from "@/features/auth/contexts/AuthLayoutContext";
 import { httpClient } from "@/infrastructure/api/http.client";
 
+/** The site or desktop app that receives the authorization, or null for an unusable address. */
+function redirectDestination(uri: string | null): string | null {
+  try {
+    const { protocol, host } = new URL(uri ?? "");
+    return /^https?:$/.test(protocol) ? host : `${protocol}//`;
+  } catch {
+    return null;
+  }
+}
+
 export default function OAuthAuthorizeScreen() {
   const { t } = useTranslation();
   const { user } = useAuth();
@@ -23,9 +33,11 @@ export default function OAuthAuthorizeScreen() {
   const state = searchParams.get("state");
   const scope = searchParams.get("scope") || "mcp";
 
+  const destination = redirectDestination(redirectUri);
+
   const isValid =
     clientId &&
-    redirectUri &&
+    destination &&
     responseType === "code" &&
     codeChallenge &&
     codeChallengeMethod;
@@ -85,6 +97,10 @@ export default function OAuthAuthorizeScreen() {
         </dl>
       )}
 
+      <div className="edu-summary">
+        <strong>{t("oauth.authorize.destination")}</strong>
+        <code>{destination}</code>
+      </div>
       <div className="edu-summary">
         <strong>{t("oauth.authorize.scope")}</strong>
         <code>{scope === "mcp" ? "MCP" : scope}</code>

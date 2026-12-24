@@ -173,6 +173,7 @@ REST_FRAMEWORK = {
         "user": "120/min",
         "exam_events": "30/min",
         "exam_anticheat_urls": "30/min",
+        "oauth_register": "120/hour",
     },
 }
 

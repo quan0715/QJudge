@@ -35,17 +35,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/OAuthApproveResponse'
           description: ''
-  /api/oauth/resource-token/:
-    post:
-      operationId: oauth_resource_token_create
-      tags:
-      - oauth
-      security:
-      - cookieJwtAuth: []
-      - jwtAuth: []
-      responses:
-        '200':
-          description: No response body
   /api/oauth/token-exchange/:
     post:
       operationId: oauth_token_exchange_create
@@ -8340,6 +8329,175 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiErrorObject'
+  /api/v1/users/me/connected-apps:
+    get:
+      operationId: api_v1_users_me_connected_apps_list
+      description: GET /api/v1/users/me/connected-apps — applications that can act
+        as the user.
+      tags:
+      - api
+      security:
+      - cookieJwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                - meta
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ConnectedAppObject'
+                  meta:
+                    type: object
+                    additionalProperties: true
+          description: ''
+        '400':
+          description: Canonical error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorObject'
+        '401':
+          description: Canonical error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorObject'
+        '403':
+          description: Canonical error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorObject'
+        '404':
+          description: Canonical error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorObject'
+        '405':
+          description: Canonical error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorObject'
+        '409':
+          description: Canonical error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorObject'
+        '429':
+          description: Canonical error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorObject'
+        '500':
+          description: Canonical error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorObject'
+        '503':
+          description: Canonical error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorObject'
+  /api/v1/users/me/connected-apps/{id}:
+    delete:
+      operationId: api_v1_users_me_connected_apps_destroy
+      description: DELETE /api/v1/users/me/connected-apps/{id} — revoke its access
+        at once.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      security:
+      - cookieJwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                - meta
+                properties:
+                  data:
+                    type: object
+                    nullable: true
+                    enum:
+                    - null
+                  meta:
+                    type: object
+                    additionalProperties: true
+          description: ''
+        '400':
+          description: Canonical error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorObject'
+        '401':
+          description: Canonical error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorObject'
+        '403':
+          description: Canonical error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorObject'
+        '404':
+          description: Canonical error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorObject'
+        '405':
+          description: Canonical error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorObject'
+        '409':
+          description: Canonical error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorObject'
+        '429':
+          description: Canonical error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorObject'
+        '500':
+          description: Canonical error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorObject'
+        '503':
+          description: Canonical error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorObject'
   /api/v1/users/me/preferences:
     get:
       operationId: v1_users_me_preferences_retrieve
@@ -9383,6 +9541,25 @@ components:
       - name
       - owner_username
       - uuid
+    ConnectedAppObject:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        hosts:
+          type: array
+          items:
+            type: string
+        last_active_at:
+          type: string
+          format: date-time
+      required:
+      - hosts
+      - id
+      - last_active_at
+      - name
     ContestActivity:
       type: object
       description: Serializer for contest activities.
