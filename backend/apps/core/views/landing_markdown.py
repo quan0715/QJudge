@@ -129,8 +129,8 @@ Teachers retain control over question and grade data; the platform provides a se
 
 - Email: quan787887@gmail.com
 - Schedule a Demo: https://bedecked-griffin-98f.notion.site/b532286e832b4846a8f08298b6942fcc?pvs=105
-- Terms of Service: https://q-judge.com/docs/terms
-- Privacy Policy: https://q-judge.com/docs/privacy
+- Terms of Service: https://help.q-judge.com/en/docs/terms
+- Privacy Policy: https://help.q-judge.com/en/docs/privacy
 - Website: https://q-judge.com/
 """
 
