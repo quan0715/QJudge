@@ -14,6 +14,7 @@ if not _PUBLIC_ORIGIN_VALUE:
 _PUBLIC_ORIGIN = parse_public_origin(_PUBLIC_ORIGIN_VALUE)
 ALLOWED_HOSTS = [
     _PUBLIC_ORIGIN.hostname,
+    *(["q-judge.com"] if FRONTEND_URL == "https://edu.q-judge.com" else []),
     "localhost",
     "127.0.0.1",
     "backend",

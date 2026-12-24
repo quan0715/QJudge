@@ -1,10 +1,21 @@
 # Managed Edu web handoff
 
 Only the managed installation at /srv/qjudge-app/deploy uses this path.
-Its Compose project must be qjudge-app, origin https://q-judge.com and network
+Its Compose project must be qjudge-app, origin https://q-judge.com or https://edu.q-judge.com and network
 qjudge. Use the normal main CD workflow or the release-locked deploy/qjudge
 upgrade. Keep the standard .env, .version and .agent directory private. Leave
 Staging on its Dokploy adapter.
+
+## Edu origin cutover
+
+Keep both tunnel hosts on the same ingress. Set QJUDGE_PUBLIC_ORIGIN to
+https://edu.q-judge.com only after the new hostname is routed and the
+release is installed. Keep provider callbacks registered on q-judge.com.
+The browser forwards only Edu login callbacks carrying the edu. state prefix
+to the new host for session validation. Keep the apex OAuth issuer and MCP
+endpoint available. Test a complete login, an old invitation link and MCP
+discovery. On rollback restore the old origin and the previous web pair.
+Reconcile writes before reverting any independent object storage change.
 
 ## Layout
 
@@ -36,7 +47,7 @@ verified blue route and disable the ingress asset-history script before use.
 ## Verify and recover
 
 Sample /api/health/ and /login through both the tunnel and 127.0.0.1:8080
-with Host q-judge.com and X-Forwarded-Proto https. Expect X-QJudge-Slot to
+with Host set to the configured public host and X-Forwarded-Proto https. Expect X-QJudge-Slot to
 move from edu-blue (absent on first activation) to edu-green and back.
 Check database readiness, a built JS chunk and the exact active image IDs.
 Check for dropped connections and 5xx responses separately.
