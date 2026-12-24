@@ -1,3 +1,4 @@
+import { helpDestination } from "./helpDestination";
 import { useState, useEffect, useRef } from "react";
 import {
   HeaderGlobalAction,
@@ -32,7 +33,8 @@ export const UserMenu: React.FC<UserMenuProps> = ({
 }) => {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
-  const { t } = useTranslation("common");
+  const { t, i18n } = useTranslation("common");
+  const helpUrl = helpDestination(window.location.hostname, i18n?.resolvedLanguage);
   const { avatarUrl, displayName } =
     useUserPreferences();
   const { open: openSettings } = useSettingsDialog();
@@ -173,12 +175,13 @@ export const UserMenu: React.FC<UserMenuProps> = ({
             type="button"
             className="user-menu-link"
             onClick={() => {
-              navigate("/docs");
+              if (helpUrl) window.location.assign(helpUrl);
+              else navigate("/docs");
               setIsExpanded(false);
             }}
           >
             <Book size={16} />
-            {t("nav.documentation")}
+            {t(helpUrl ? "nav.helpCenter" : "nav.documentation")}
           </button>
 
           <button

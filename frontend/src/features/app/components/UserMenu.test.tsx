@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { helpDestination } from "./helpDestination";
 import { UserMenu } from "./UserMenu";
 
 const signedIn = vi.hoisted(() => ({ role: "student" }));
@@ -28,6 +29,12 @@ vi.mock("@/features/contest/hooks", () => ({
 describe("UserMenu", () => {
   beforeEach(() => {
     signedIn.role = "student";
+  });
+
+  it("uses Help on managed domains only", () => {
+    expect(helpDestination("edu.q-judge.com", "en")).toBe("https://help.q-judge.com/help/en/");
+    expect(helpDestination("q-judge.com", "zh-TW")).toBe("https://help.q-judge.com/help/");
+    expect(helpDestination("school.example", "en")).toBeNull();
   });
 
   it("opens the documentation from the user menu", () => {
