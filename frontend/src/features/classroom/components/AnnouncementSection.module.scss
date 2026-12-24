@@ -7,7 +7,7 @@
 
 .header {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 16px;
 }
@@ -44,13 +44,15 @@
 
 .row {
   @include list-row.button;
+  padding-inline: 0;
 }
 
 .date {
+  align-self: flex-start;
   flex: 0 0 54px;
   color: var(--qj-text-muted);
   font-size: 12px;
-  line-height: 16px;
+  line-height: 22px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -118,7 +120,6 @@
 @media (max-width: 672px) {
   .row {
     gap: 12px;
-    padding: 12px 8px;
   }
 
   .date {

@@ -76,10 +76,10 @@ export const AnnouncementSection: React.FC<AnnouncementSectionProps> = ({
             </span>
             <span className={styles.content}>
               <span className={styles.rowTitle}>
+                <span className={styles.rowTitleText}>{announcement.title}</span>
                 {announcement.isPinned && (
                   <Pin size={14} className={styles.pinIcon} aria-hidden="true" />
                 )}
-                <span className={styles.rowTitleText}>{announcement.title}</span>
               </span>
               {excerpt ? <span className={styles.excerpt}>{excerpt}</span> : null}
             </span>

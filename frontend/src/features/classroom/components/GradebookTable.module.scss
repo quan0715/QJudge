@@ -69,6 +69,14 @@ $sticky-min-width: 672px;
     font-weight: 500;
   }
 
+  tr > :first-child {
+    padding-inline-start: 0;
+  }
+
+  tr > :last-child {
+    padding-inline-end: 0;
+  }
+
   tbody tr:hover td {
     background: var(--qj-surface-hover);
   }
