@@ -1,6 +1,4 @@
-import json
 import secrets
-import string
 from datetime import timedelta
 from urllib.parse import urlencode, urlparse
 
@@ -12,8 +10,7 @@ from django.http import JsonResponse
 from django.shortcuts import redirect
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
-from django.views.decorators.csrf import csrf_exempt
-from django.views.decorators.http import require_GET, require_POST
+from django.views.decorators.http import require_GET
 from drf_spectacular.utils import extend_schema, inline_serializer
 from oauth2_provider.models import Application, Grant
 from rest_framework import serializers as drf_serializers
@@ -22,8 +19,9 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import AccessToken
 
-from apps.users.permissions import IsTeacherOrAdmin
+from apps.users.authentication import CookieJWTAuthentication
 
+from .registration import SUPPORTED_GRANT_TYPES
 from .resource_tokens import (
     MCP_RESOURCE_TOKEN_LIFETIME_SECONDS,
     canonical_oauth_issuer,
@@ -64,7 +62,7 @@ def oauth_authorization_server_metadata(request):
             "registration_endpoint": f"{issuer}/o/register/",
             "revocation_endpoint": f"{issuer}/o/revoke/",
             "response_types_supported": ["code"],
-            "grant_types_supported": ["authorization_code"],
+            "grant_types_supported": SUPPORTED_GRANT_TYPES,
             "code_challenge_methods_supported": ["S256"],
             "scopes_supported": _supported_oauth_scopes(),
             "token_endpoint_auth_methods_supported": ["none"],
@@ -100,11 +98,6 @@ def mcp_server_card(request):
             },
         }
     )
-
-
-def _generate_client_id(length=32):
-    alphabet = string.ascii_letters + string.digits
-    return "".join(secrets.choice(alphabet) for _ in range(length))
 
 
 def _get_user_from_jwt_cookie(request):
@@ -161,100 +154,6 @@ def _frontend_redirect(path: str, query: dict[str, str]):
     return redirect(target)
 
 
-@csrf_exempt
-@require_POST
-def dynamic_client_registration(request):
-    """RFC 7591 — OAuth 2.0 Dynamic Client Registration (public clients only)."""
-    try:
-        body = json.loads(request.body)
-    except (json.JSONDecodeError, ValueError):
-        return JsonResponse(
-            {"error": "invalid_client_metadata", "error_description": "Invalid JSON body"},
-            status=400,
-        )
-
-    grant_types = body.get("grant_types", ["authorization_code"])
-    auth_method = body.get("token_endpoint_auth_method", "none")
-    redirect_uris = body.get("redirect_uris", [])
-    client_name = body.get("client_name", "QJudge OAuth Client")
-
-    if "authorization_code" not in grant_types:
-        return JsonResponse(
-            {
-                "error": "invalid_client_metadata",
-                "error_description": "authorization_code grant type is required",
-            },
-            status=400,
-        )
-
-    if auth_method != "none":
-        return JsonResponse(
-            {
-                "error": "invalid_client_metadata",
-                "error_description": "Only public clients (token_endpoint_auth_method=none) are supported",
-            },
-            status=400,
-        )
-
-    if not redirect_uris or not isinstance(redirect_uris, list):
-        return JsonResponse(
-            {
-                "error": "invalid_client_metadata",
-                "error_description": "redirect_uris is required and must be a non-empty list",
-            },
-            status=400,
-        )
-
-    allowed_schemes = {"http", "https", "cursor", "vscode"}
-    loopback_hosts = {"localhost", "127.0.0.1", "[::1]"}
-    for uri in redirect_uris:
-        parsed = urlparse(uri)
-        if parsed.scheme not in allowed_schemes:
-            return JsonResponse(
-                {
-                    "error": "invalid_client_metadata",
-                    "error_description": f"Invalid redirect_uri: {uri}",
-                },
-                status=400,
-            )
-        # HTTPS: allow any host (third-party apps like ChatGPT, Notion AI)
-        # HTTP: restrict to loopback only (local dev safety)
-        if parsed.scheme == "http" and parsed.hostname not in loopback_hosts:
-            return JsonResponse(
-                {
-                    "error": "invalid_client_metadata",
-                    "error_description": (
-                        f"http redirect_uris must use a loopback address "
-                        f"(localhost, 127.0.0.1, [::1]): {uri}"
-                    ),
-                },
-                status=400,
-            )
-
-    client_id = _generate_client_id()
-
-    Application.objects.create(
-        name=client_name,
-        client_id=client_id,
-        client_secret="",
-        client_type=Application.CLIENT_PUBLIC,
-        authorization_grant_type=Application.GRANT_AUTHORIZATION_CODE,
-        redirect_uris=" ".join(redirect_uris),
-        skip_authorization=False,
-    )
-
-    return JsonResponse(
-        {
-            "client_id": client_id,
-            "client_name": client_name,
-            "grant_types": ["authorization_code"],
-            "token_endpoint_auth_method": "none",
-            "redirect_uris": redirect_uris,
-        },
-        status=201,
-    )
-
-
 @require_GET
 def authorize_redirect(request):
     """Redirect to frontend OAuth authorize page, using JWT cookie for auth."""
@@ -278,12 +177,18 @@ def authorize_redirect(request):
     return _frontend_redirect("/oauth/authorize", params)
 
 
+def _with_query(uri: str, params: dict[str, str]) -> str:
+    return f"{uri}{'&' if '?' in uri else '?'}{urlencode(params)}"
+
+
 class ApproveAuthorizationView(APIView):
     """Create authorization code and return redirect URL.
 
-    Uses DRF authentication chain (CookieJWT / OAuth2 / JWT header).
+    Only a signed-in website session may approve. Accepting MCP tokens would let
+    one connected application authorize others on the user's behalf.
     """
 
+    authentication_classes = [CookieJWTAuthentication]
     permission_classes = [IsAuthenticated]
 
     @extend_schema(
@@ -378,7 +283,10 @@ class ApproveAuthorizationView(APIView):
             params = {"error": "access_denied", "error_description": "User denied the request"}
             if state:
                 params["state"] = state
-            return Response({"redirect_uri": f"{redirect_uri}?{urlencode(params)}"})
+            return Response({"redirect_uri": _with_query(redirect_uri, params)})
+
+        # Marks the client as in use for delete_unused_clients().
+        application.save(update_fields=["updated"])
 
         # Create authorization grant (code)
         code = secrets.token_urlsafe(32)
@@ -396,40 +304,7 @@ class ApproveAuthorizationView(APIView):
         params = {"code": code}
         if state:
             params["state"] = state
-        return Response({"redirect_uri": f"{redirect_uri}?{urlencode(params)}"})
-
-
-class ResourceTokenView(APIView):
-    permission_classes = [IsTeacherOrAdmin]
-
-    def post(self, request):
-        if request.data.get("audience") != "ai-service" or request.data.get(
-            "scope"
-        ) != "ai:chat":
-            return Response(
-                {
-                    "error": "invalid_target",
-                    "error_description": "Unsupported resource token target",
-                },
-                status=400,
-            )
-        token = issue_resource_token(
-            request.user,
-            "ai-service",
-            frozenset({"ai:chat"}),
-        )
-        return Response(
-            {
-                "access_token": token,
-                "token_type": "Bearer",
-                "expires_in": 300,
-                "scope": "ai:chat",
-            },
-            headers={
-                "Cache-Control": "no-store",
-                "Pragma": "no-cache",
-            },
-        )
+        return Response({"redirect_uri": _with_query(redirect_uri, params)})
 
 
 class TokenExchangeView(APIView):

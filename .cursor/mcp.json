@@ -2,7 +2,7 @@
   "mcpServers": {
     "qjudge": {
       "type": "http",
-      "url": "https://q-judge.com/mcp"
+      "url": "https://edu.q-judge.com/mcp"
     },
     "qjudge-local": {                                                                                                                
         "url": "http://localhost:9002/mcp"                                                                                       

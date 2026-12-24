@@ -12,7 +12,7 @@ description: Use when the QJudge TA agent must select an MCP tool, construct its
 
 ## 規則
 1. 先判斷意圖，再選單一工具（見 `references/mcp-routing.md`）。
-2. 僅傳 API 定義需要的欄位；不要混用舊欄位或別名。
+2. 僅傳工具定義的欄位。
 3. `contest_id` / `problem_id` 必須是 UUID；不要猜 `id=1` 這類短碼。
 4. `qjudge_code_runner` 必帶：`problem_id`、`language`、`code`。
 5. `qjudge_grading` 的所有 action 都必帶 `contest_id`。

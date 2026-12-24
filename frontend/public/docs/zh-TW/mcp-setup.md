@@ -66,23 +66,10 @@ ChatGPT 桌面版（macOS 與 Windows）支援連接外部開發者工具與 MCP
 
 ### 以 ChatGPT 網頁版為例
 
-在瀏覽器中使用 [chatgpt.com](https://chatgpt.com/) 時，可依功能支援採用以下方式：
-
-#### 方式 A：透過 Connected Apps（已啟用開發者 / MCP 連線）
 1. 進入 ChatGPT 網頁版，點擊個人設定 > **Connected Apps**（或 **Developer Tools**）。
 2. 點擊 **Connect Tool** 或 **Add MCP Endpoint**。
 3. 輸入 QJudge 的 MCP 網址：`https://judge.example.edu/mcp`。
 4. 點擊連線，系統會彈出 QJudge 的 OAuth 登入視窗完成授權。
-
-#### 方式 B：透過自訂 GPT（Custom GPT Actions 整合）
-若希望建立專屬於課程的「課程助教 GPT」：
-1. 進入 **Explore GPTs** > 點擊 **Create a GPT**。
-2. 切換至 **Configure** 分頁，在最下方找到 **Actions** 並點擊 **Create new action**。
-3. 在認證（Authentication）選擇 **OAuth**：
-   - **Authorization URL**：`https://judge.example.edu/o/authorize/`
-   - **Token URL**：`https://judge.example.edu/o/token/`
-   - **Scope**：`read write`
-4. 填入 QJudge 端點，完成後即可讓此 GPT 具備查詢教室與出題能力。
 
 > **安全提醒**：**請勿在設定檔中填寫帳號密碼或機密 Token**。QJudge 採用安全的 OAuth 2.0 流程，連線憑證由系統在瀏覽器中動態簽發，不需手動寫死在檔案裡。
 
@@ -92,7 +79,7 @@ ChatGPT 桌面版（macOS 與 Windows）支援連接外部開發者工具與 MCP
 
 1. 當 AI 工具首次嘗試呼叫 QJudge 工具時，瀏覽器會自動彈出或提示你開啟 QJudge 授權頁面。
 2. 在網頁上登入你的 QJudge 帳號。
-3. 檢視授權畫面（說明工具即將取得的權限），確認後點擊「同意授權」。
+3. 核對授權畫面上的應用程式名稱、「授權後前往」的網域與授權帳號，確認是你要連接的工具後選擇「允許」。
 4. 瀏覽器顯示授權成功後，即可關閉網頁，回到你的 AI 工具。
 
 ## 權限與安全界線
@@ -103,6 +90,12 @@ MCP 工具所具備的權限，完全**等同於你在 QJudge 中的登入帳號
 - **管理員帳號**：可以查詢站台層級的系統狀態與全域設定。
 
 MCP 不會繞過 QJudge 內部的權限校驗，也不會讓 AI 工具取得超出你個人帳號範圍以外的資料。
+
+學生帳號有進行中的考試時無法使用 MCP，考試結束後恢復。
+
+## 中斷連線
+
+開啟「設定」的「個人檔案」，在「已連接的應用程式」找到該工具並選擇「中斷連線」。該工具會立即失去存取權，要再使用時需重新授權。
 
 ## 第 4 步：測試第一條指令
 

@@ -13,8 +13,11 @@ https://edu.q-judge.com only after the new hostname is routed and the
 release is installed. Register https://edu.q-judge.com/auth/{provider}/callback
 for google, github and nycu before switching. Retain old callbacks during
 the ten-minute login window. In-flight sessions use their original redirect
-URI during code exchange. Advertise Edu as the OAuth issuer and MCP origin. Keep the apex
-MCP and OAuth routes live without redirects. Preserve the historical AI owner key. Test a complete login, an old invitation link and MCP
+URI during code exchange. Advertise Edu as the OAuth issuer and MCP origin. The apex answers
+/mcp, /o/ and OAuth discovery with 410, and services reject tokens it issued.
+Wait at least eight hours after the origin switch before installing a release
+with this rule, so no running AI task still holds an apex token. Preserve the
+historical AI owner key. Test a complete login, an old invitation link and MCP
 discovery. On rollback restore the old origin and the previous web pair.
 Reconcile writes before reverting any independent object storage change.
 

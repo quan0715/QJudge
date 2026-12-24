@@ -15,6 +15,7 @@ from .avatar import UserAvatarUploadView
 from .sessions import AuthSessionListView, LogoutOtherSessionsView
 from .action_link import ActionLinkInspectView, ActionLinkIssueView, ActionLinkRedeemView
 from .preferences import UserPreferencesView
+from .connected_apps import ConnectedAppDetailView, ConnectedAppListView
 
 __all__ = [
     "SchemaAPIView",
@@ -34,6 +35,8 @@ __all__ = [
     "ActionLinkRedeemView",
     "UserPreferencesView",
     "UserAvatarUploadView",
+    "ConnectedAppListView",
+    "ConnectedAppDetailView",
     "AuthSessionListView",
     "LogoutOtherSessionsView",
 ]

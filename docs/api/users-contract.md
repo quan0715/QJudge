@@ -30,4 +30,6 @@ PATCH uses the same nested fields. Omitted fields remain unchanged; `profile.ava
 
 Use `fetchEnvelope` in the frontend users/auth repositories. It rejects legacy `success`/`error` wrappers and missing `meta`. Do not add fallback parsing. Registration maps `errors[].field` to the form; classroom action-link redemption reads the classroom from `data`.
 
+`GET /api/v1/users/me/connected-apps` lists the OAuth applications that can currently act as the user: `id`, `name`, `hosts` (where the authorization result is sent), and `last_active_at`. `DELETE /api/v1/users/me/connected-apps/{id}` revokes one at once and returns `data: null`, or 404 when it holds no access. Both accept only a website session, never an application's own token.
+
 The generated [OpenAPI schema](../../backend/schema.yml) documents named response objects. OAuth protocol endpoints outside `/api/v1`, media downloads, streams, and webhooks are unchanged. No database migration is required. Roll back the frontend and backend together if necessary.

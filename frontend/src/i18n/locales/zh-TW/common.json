@@ -350,6 +350,7 @@
   },
   "oauth": {
     "authorize": {
+      "destination": "授權後前往",
       "scope": "授權範圍",
       "account": "授權帳號",
       "allow": "允許",
@@ -412,6 +413,12 @@
     "username": "使用者名稱"
   },
   "profile": {
+    "connectedApps": "已連接的應用程式",
+    "connectedAppsFailed": "無法載入已連接的應用程式",
+    "disconnect": "中斷連線",
+    "disconnectApp": "中斷 {{name}} 的連線",
+    "appDisconnected": "已中斷 {{name}} 的連線",
+    "appDisconnectFailed": "無法中斷 {{name}} 的連線",
     "deviceName": "裝置名稱",
     "devices": "裝置管理",
     "devicesDesc": "最近 30 天登入的裝置",

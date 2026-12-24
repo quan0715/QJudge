@@ -350,6 +350,7 @@
   },
   "oauth": {
     "authorize": {
+      "destination": "許可後の移動先",
       "scope": "アクセス範囲",
       "account": "アカウント",
       "allow": "許可",
@@ -412,6 +413,12 @@
     "username": "ユーザー名"
   },
   "profile": {
+    "connectedApps": "連携中のアプリ",
+    "connectedAppsFailed": "連携中のアプリを読み込めませんでした",
+    "disconnect": "連携を解除",
+    "disconnectApp": "{{name}} の連携を解除",
+    "appDisconnected": "{{name}} の連携を解除しました",
+    "appDisconnectFailed": "{{name}} の連携を解除できませんでした",
     "deviceName": "デバイス名",
     "devices": "デバイス管理",
     "devicesDesc": "過去30日間のログイン履歴",

@@ -1372,3 +1372,44 @@ def test_reopen_checks_window_and_preserves_submission(api_client, owner, contes
     assert current.left_at == participant.left_at
     assert current.submit_reason == "manual"
     assert current.integrity_attempt_id == participant.integrity_attempt_id
+
+
+@pytest.mark.django_db
+def test_problem_create_and_update_apply_max_score(api_client: APIClient, owner: User, contest: Contest) -> None:
+    api_client.force_authenticate(user=owner)
+    base = f"/api/v1/contests/{contest.id}/problems/"
+
+    created = api_client.post(base, {"title": "Weighted", "max_score": 40}, format="json")
+    assert created.status_code == status.HTTP_201_CREATED, created.data
+    assert created.data["max_score"] == 40
+    binding = ContestQuestionBinding.objects.get(pk=created.data["binding_id"])
+    assert binding.score == 40
+
+    updated = api_client.patch(f"{base}{binding.id}/", {"title": "Renamed", "max_score": 25}, format="json")
+    assert updated.status_code == status.HTTP_200_OK, updated.data
+    binding.refresh_from_db()
+    assert binding.score == 25
+
+    api_client.patch(f"{base}{binding.id}/", {"title": "Renamed again"}, format="json")
+    invalid = api_client.patch(f"{base}{binding.id}/", {"title": "Never saved", "max_score": 0}, format="json")
+    assert invalid.status_code == status.HTTP_400_BAD_REQUEST
+    binding.refresh_from_db()
+    assert binding.score == 25
+    assert binding.question_asset.title == "Renamed again"
+
+
+@pytest.mark.django_db
+def test_contest_list_identifies_type_and_classroom(api_client: APIClient, owner: User) -> None:
+    contest = create_contest_in_classroom(
+        name="Listed", owner=owner, contest_type="paper_exam", description="Chapter 3", status="draft",
+    )
+    api_client.force_authenticate(user=owner)
+
+    row = next(
+        row for row in api_client.get("/api/v1/contests/?scope=manage").data["results"]
+        if row["id"] == str(contest.id)
+    )
+
+    assert row["contest_type"] == "paper_exam"
+    assert row["description"] == "Chapter 3"
+    assert row["bound_classroom_id"] == str(contest.classroom_bindings.get().classroom.uuid)

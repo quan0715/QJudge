@@ -19,10 +19,10 @@ class AuthError(ValueError):
 class JwtVerifier:
     def __init__(self, issuer: str, jwks_client: PyJWKClient) -> None:
         issuer = issuer.rstrip("/")
-        managed = issuer == "https://edu.q-judge.com"
-        self._issuers = (issuer, "https://q-judge.com") if managed else issuer
-        # Sessions, artifacts and credential leases use the original owner key.
-        self._owner_issuer = "https://q-judge.com" if managed else issuer
+        self._issuer = issuer
+        # Sessions, artifacts and credential leases were created under the apex
+        # issuer. This is a stored owner key, not an issuer we still accept.
+        self._owner_issuer = "https://q-judge.com" if issuer == "https://edu.q-judge.com" else issuer
         self._jwks_client = jwks_client
 
     def verify(
@@ -37,7 +37,7 @@ class JwtVerifier:
                 token,
                 signing_key,
                 algorithms=["EdDSA"],
-                issuer=self._issuers,
+                issuer=self._issuer,
                 audience=audience,
                 options={
                     "require": ["iss", "sub", "aud", "scope", "iat", "exp"]

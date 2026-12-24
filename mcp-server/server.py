@@ -3,7 +3,7 @@
 import asyncio
 import time
 from typing import Any, Literal
-from urllib.parse import quote, urlencode
+from urllib.parse import urlencode
 from uuid import UUID
 
 import httpx
@@ -18,6 +18,18 @@ from config import (
     OAUTH_ISSUER_URL,
     OAUTH_JWKS_URL,
 )
+from django_client import (
+    _APIError,
+    _error,
+    _http_client,
+    _quote,
+    _require_contest_id,
+    _require_uuid,
+    _tool_error,
+    _truncate_text,
+    _unwrap_envelope,
+    django_api,
+)
 from jwt import PyJWKClient
 from mcp.server.auth.provider import AccessToken, TokenVerifier
 from mcp.server.auth.settings import AuthSettings
@@ -28,23 +40,17 @@ from pydantic import BaseModel, Field, StrictInt
 from starlette.routing import Route
 
 
-_HTTP_CLIENT: tuple[asyncio.AbstractEventLoop, httpx.AsyncClient] | None = None
-
-
-def _http_client() -> httpx.AsyncClient:
-    """Return the shared Django client, created once per running event loop."""
-    global _HTTP_CLIENT
-    loop = asyncio.get_running_loop()
-    if _HTTP_CLIENT is None or _HTTP_CLIENT[0] is not loop:
-        _HTTP_CLIENT = (loop, httpx.AsyncClient(timeout=30.0))
-    return _HTTP_CLIENT[1]
-
-
 class DjangoTokenVerifier(TokenVerifier):
-    """Verify OAuth tokens by forwarding to Django backend.
+    """Verify opaque OAuth tokens by asking Django.
 
     Successful checks are remembered for ``_CACHE_TTL`` seconds so a burst of tool
     calls does not hit ``/users/me`` for every request.
+
+    Only a 401 means the token is bad. A 403 is a valid token whose owner may not
+    use MCP right now (a student sitting an exam), and an outage says nothing about
+    the token; reporting either as invalid would push clients into a pointless
+    re-login. Letting those through grants nothing, because Django authenticates
+    every API call again and its answer reaches the caller as the tool error.
     """
 
     _CACHE_TTL = 30.0
@@ -59,6 +65,7 @@ class DjangoTokenVerifier(TokenVerifier):
             self._verified_until = {
                 cached: expiry for cached, expiry in self._verified_until.items() if expiry > now
             }
+            status = None
             try:
                 response = await _http_client().get(
                     f"{DJANGO_BASE_URL}/api/v1/users/me",
@@ -68,11 +75,13 @@ class DjangoTokenVerifier(TokenVerifier):
                     },
                     timeout=10.0,
                 )
-            except (httpx.RequestError, httpx.TimeoutException):
+                status = response.status_code
+            except httpx.RequestError:
+                pass
+            if status == 401:
                 return None
-            if response.status_code != 200:
-                return None
-            self._verified_until[token] = now + self._CACHE_TTL
+            if status == 200:
+                self._verified_until[token] = now + self._CACHE_TTL
         return AccessToken(
             token=token,
             client_id="qjudge",
@@ -81,7 +90,7 @@ class DjangoTokenVerifier(TokenVerifier):
 
 
 class QJudgeTokenVerifier(TokenVerifier):
-    """Verify QJudge MCP JWTs locally and preserve opaque OAuth fallback."""
+    """Verify the AI service's JWTs locally and external clients' opaque tokens via Django."""
 
     def __init__(
         self,
@@ -89,11 +98,7 @@ class QJudgeTokenVerifier(TokenVerifier):
         jwks_client: PyJWKClient | None = None,
         opaque_fallback: TokenVerifier | None = None,
     ) -> None:
-        issuer = issuer.rstrip("/")
-        self._issuers = (
-            (issuer, "https://q-judge.com")
-            if issuer == "https://edu.q-judge.com" else issuer
-        )
+        self._issuer = issuer.rstrip("/")
         self._jwks_client = jwks_client or PyJWKClient(
             OAUTH_JWKS_URL,
             headers={"X-Forwarded-Proto": DJANGO_FORWARDED_PROTO},
@@ -112,7 +117,7 @@ class QJudgeTokenVerifier(TokenVerifier):
                 token,
                 signing_key,
                 algorithms=["EdDSA"],
-                issuer=self._issuers,
+                issuer=self._issuer,
                 audience="qjudge-mcp",
                 options={
                     "require": ["iss", "sub", "aud", "scope", "iat", "exp"]
@@ -143,178 +148,6 @@ class QJudgeTokenVerifier(TokenVerifier):
         )
 
 
-def _field_errors(fields: dict[str, Any]) -> list[str]:
-    errors = []
-    for field, messages in fields.items():
-        if isinstance(messages, list):
-            errors.extend(f"{field}: {msg}" for msg in messages)
-        elif isinstance(messages, str):
-            errors.append(f"{field}: {messages}")
-    return errors
-
-
-def _format_django_errors(detail: Any) -> dict[str, Any]:
-    """Convert Django error response into AI-friendly errors list.
-
-    Handles canonical errors, legacy wrappers and plain DRF validation errors:
-    - Canonical API: {errors: [{code, message, field, details}], meta: {...}}
-    - DRF custom_exception_handler: {success: false, error: {code, message, details: {field: [...]}}}
-    - Plain DRF ValidationError: {field: ["msg1", "msg2"]}
-    """
-    if not isinstance(detail, dict):
-        return {"error": True, "detail": detail}
-
-    if isinstance(detail.get("errors"), list):
-        return {**detail, "error": True}
-
-    # Handle custom_exception_handler wrapper: {success: false, error: {...}}
-    inner_error = detail.get("error")
-    if isinstance(inner_error, dict) and "message" in inner_error:
-        details = inner_error.get("details")
-        errors = _field_errors(details) if isinstance(details, dict) else []
-        if errors:
-            return {"error": True, "errors": errors}
-        if inner_error["message"]:
-            return {"error": True, "errors": [inner_error["message"]]}
-
-    errors = _field_errors(detail)
-    if errors:
-        return {"error": True, "errors": errors}
-
-    return {"error": True, "detail": detail}
-
-
-async def django_api(
-    method: str,
-    path: str,
-    ctx: Context,
-    *,
-    json_body: dict | None = None,
-    timeout: float = 30.0,
-    expect_envelope: bool = False,
-) -> Any:
-    """Call Django API with OAuth token passthrough.
-
-    Never raises httpx errors — returns ``_error(...)`` so MCP does not wrap a bare
-    exception with an empty ``str(e)`` (MCPServer: "Error executing tool ...: ").
-    """
-    headers: dict[str, str] = {"X-Forwarded-Proto": DJANGO_FORWARDED_PROTO}
-    transport_request = getattr(ctx.request_context, "request", None)
-    if transport_request and hasattr(transport_request, "headers"):
-        auth_header = transport_request.headers.get("authorization", "")
-        if auth_header:
-            headers["Authorization"] = auth_header
-
-    url = f"{DJANGO_BASE_URL}{path}"
-
-    try:
-        response = await _http_client().request(
-            method=method,
-            url=url,
-            headers=headers,
-            json=json_body,
-            timeout=timeout,
-        )
-    except httpx.TimeoutException as e:
-        return _error(f"Django HTTP timeout after {timeout}s: {e!r}", status=504)
-    except httpx.RequestError as e:
-        return _error(f"Django HTTP request failed: {e!r}", status=502)
-
-    if response.status_code == 204:
-        return _error("Invalid API response contract: empty body", status=502) if expect_envelope else {"status": "success"}
-
-    try:
-        body = response.json()
-    except Exception:
-        body = {"raw": response.text}
-
-    if expect_envelope:
-        key = "errors" if response.status_code >= 400 else "data"
-        valid = isinstance(body, dict) and set(body) == {key, "meta"} and isinstance(body["meta"], dict)
-        if valid and key == "errors":
-            valid = isinstance(body["errors"], list) and bool(body["errors"]) and all(
-                isinstance(item, dict) and isinstance(item.get("code"), str)
-                and isinstance(item.get("message"), str) and "field" in item
-                and (item["field"] is None or isinstance(item["field"], str))
-                and isinstance(item.get("details"), dict)
-                for item in body["errors"]
-            )
-        if not valid:
-            return _error("Invalid API response contract", status=502)
-
-    if response.status_code >= 400:
-        result = _APIError(_format_django_errors(body))
-        result["status"] = response.status_code
-        return result
-
-    return body
-
-
-
-class _APIError(dict):
-    """Locally generated tool failure, never inferred from an untrusted body."""
-
-
-def _error(detail: str, *, status: int | None = None) -> dict[str, Any]:
-    payload: dict[str, Any] = _APIError(error=True, detail=detail)
-    if status is not None:
-        payload["status"] = status
-    return payload
-
-
-def _help_hint(tool_name: str | None = None) -> str:
-    if tool_name:
-        return (
-            f'For usage, call qjudge_browse(action="get_help", tool_name="{tool_name}").'
-        )
-    return 'For usage, call qjudge_browse(action="get_help").'
-
-
-def _tool_error(
-    *,
-    tool_name: str,
-    detail: str,
-    status: int | None = None,
-) -> dict[str, Any]:
-    return _error(f"{detail} {_help_hint(tool_name)}", status=status)
-
-
-def _is_uuid(value: str | None) -> bool:
-    if not value or not isinstance(value, str):
-        return False
-    try:
-        UUID(value)
-        return True
-    except (TypeError, ValueError):
-        return False
-
-
-def _require_uuid(
-    value: str | None,
-    *,
-    field_name: str,
-    tool_name: str,
-    hint: str | None = None,
-) -> dict[str, Any] | None:
-    if not value:
-        return _tool_error(tool_name=tool_name, detail=f"{field_name} is required")
-    if _is_uuid(value):
-        return None
-    msg = f'{field_name} must be a UUID string, got "{value}".'
-    if hint:
-        msg = f"{msg} {hint}"
-    return _tool_error(tool_name=tool_name, detail=msg, status=400)
-
-
-def _require_contest_id(value: str | None, tool_name: str) -> dict[str, Any] | None:
-    return _require_uuid(
-        value,
-        field_name="contest_id",
-        tool_name=tool_name,
-        hint="Use qjudge_browse list_contests or list_classroom_contests first to get contest_id.",
-    )
-
-
 def _items(rows: list[Any]) -> dict[str, Any]:
     """Wrap a list in a MCPServer-friendly ``{"count": N, "items": [...]}`` envelope.
 
@@ -342,7 +175,8 @@ async def _get_all_rows(
 ) -> list[dict[str, Any]] | dict[str, Any]:
     """GET a DRF list endpoint and follow ``page`` until ``next`` is empty.
 
-    Returns the rows, or the error dict of the first failing request.
+    Returns the rows, or an error dict when a request fails or the list is longer
+    than ``max_pages``: a partial list would read as a complete one.
     """
     rows: list[dict[str, Any]] = []
     separator = "&" if "?" in path else "?"
@@ -355,16 +189,11 @@ async def _get_all_rows(
             return payload
         rows.extend(_extract_results(payload))
         if not (isinstance(payload, dict) and payload.get("next")):
-            break
-    return rows
-
-
-def _unwrap_envelope(payload: Any) -> Any:
-    if isinstance(payload, _APIError):
-        return payload
-    if not isinstance(payload, dict) or set(payload) != {"data", "meta"} or not isinstance(payload["meta"], dict):
-        return _error("Invalid API response contract", status=502)
-    return payload["data"]
+            return rows
+    return _error(
+        f"The list is longer than {max_pages} pages; refusing incomplete results. Narrow it with search or status.",
+        status=502,
+    )
 
 
 async def _get_envelope_rows(path: str, ctx: Context, *, paginated: bool = False) -> Any:
@@ -391,11 +220,6 @@ async def _get_envelope_rows(path: str, ctx: Context, *, paginated: bool = False
     return _error("Pagination exceeded 20 pages; refusing incomplete results", status=502)
 
 
-def _quote(value: Any) -> str:
-    """Make an id safe to use as a single URL path segment."""
-    return quote(str(value), safe="")
-
-
 def _text_match(value: Any, keyword: str) -> bool:
     if not isinstance(value, str):
         return False
@@ -415,14 +239,13 @@ def _compact_classroom(row: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _compact_contest_from_detail(row: dict[str, Any]) -> dict[str, Any]:
+def _compact_contest(row: dict[str, Any]) -> dict[str, Any]:
     return {
         "contest_id": row.get("id"),
         "name": row.get("name"),
         "description": row.get("description"),
         "status": row.get("status"),
         "contest_type": row.get("contest_type"),
-        "delivery_mode": row.get("delivery_mode"),
         "bound_classroom_id": row.get("bound_classroom_id"),
     }
 
@@ -434,12 +257,9 @@ def _compact_contest_from_classroom(row: dict[str, Any], *, classroom_id: str) -
         "description": row.get("contest_description"),
         "status": row.get("contest_status"),
         "contest_type": row.get("contest_type"),
-        "delivery_mode": row.get("delivery_mode"),
         "bound_classroom_id": classroom_id,
     }
 
-
-_DETAIL_FETCH_CONCURRENCY = 8
 
 _CODE_RUNNER_LANGUAGE_ALIASES: dict[str, str] = {
     "cpp": "cpp",
@@ -457,12 +277,6 @@ def _normalize_code_runner_language(language: str) -> str | None:
     if not key:
         return None
     return _CODE_RUNNER_LANGUAGE_ALIASES.get(key)
-
-
-def _truncate_text(value: str, limit: int = 120) -> str:
-    if len(value) <= limit:
-        return value
-    return value[: limit - 1].rstrip() + "…"
 
 
 def _compact_answers(raw: Any) -> Any:
@@ -572,23 +386,24 @@ def _compact_dashboard(raw: Any, *, include_full_titles: bool = False) -> Any:
     return data
 
 
-async def _ensure_contest_type(
+async def _get_contest_of_type(
     *,
     contest_id: str,
     ctx: Context,
     expected_type: str,
     tool_name: str,
     disallowed_tool_name: str,
-) -> dict[str, Any] | None:
+) -> dict[str, Any]:
+    """Return the contest when it has the expected type, otherwise an error."""
     contest = await django_api("GET", f"/api/v1/contests/{contest_id}/", ctx)
-    if isinstance(contest, dict) and contest.get("error"):
+    if isinstance(contest, _APIError):
         return contest
     if not isinstance(contest, dict):
         return _error("Unable to determine contest type", status=500)
 
     actual_type = contest.get("contest_type")
     if actual_type == expected_type:
-        return None
+        return contest
 
     return _error(
         f"{tool_name} only supports {expected_type} contests. "
@@ -658,6 +473,9 @@ def _coerce_objective_answer(question_type: str | None, answer: Any) -> Any:
     return to_index(answer)
 
 
+_EXAM_ITEM_FIELDS = {"question_type", "prompt", "explanation", "score", "options", "correct_answer"}
+
+
 def _build_exam_question_body(
     *,
     question_type: str | None = None,
@@ -681,131 +499,6 @@ def _build_exam_question_body(
     if correct_answer is not None:
         body["correct_answer"] = _coerce_objective_answer(question_type, correct_answer)
     return body
-
-
-_TOOL_HELP = {
-    "tools": {
-        "qjudge_browse": "Discovery only: list/get classrooms, list classroom contests, list/get contests, get_help",
-        "qjudge_contest_manager": "Contest operations: create a draft with classroom_id/name/contest_type; get_detail, list_problems, get_domains, add_domains, rename_domains, delete_domains, reorder, update settings with contest_id",
-        "qjudge_exam": "Paper-exam contest questions: get, create, update, delete, batch_create, import_from_bank (no list/reorder — use qjudge_contest_manager)",
-        "qjudge_coding_problems": "Coding contest problems: get, create, update, delete (no list — use qjudge_contest_manager list_problems)",
-        "qjudge_code_runner": "Execute code against a problem's sample test cases: run code, get results",
-        "qjudge_grading": "Grading: list_answers, question_detail, dashboard, grade, batch_grade, ungrade",
-        "qjudge_appeals": "Paper-exam grade-appeal comments: list, get, send. Does not change scores or close tickets",
-    },
-    "routing_rules": {
-        "unknown_id": "If classroom_id/contest_id is unknown, use qjudge_browse first.",
-        "contest_ops": "Use qjudge_contest_manager create with classroom_id/name/contest_type for a new draft. For an existing contest_id, use get_detail/list_problems/get_domains/add_domains/rename_domains/delete_domains/reorder/update.",
-        "single_item_crud": "Use qjudge_exam (paper_exam) or qjudge_coding_problems (coding) for single-item CRUD.",
-        "code_execution": "Use qjudge_code_runner for running source code.",
-        "appeals": "Use qjudge_appeals list/get to read grade-appeal comments and send to append one. appeal_id is the integer ticket id from list/get. Scores stay on qjudge_grading.",
-    },
-    "coding_tools_how_to_choose": {
-        "summary": (
-            "Several tools touch contests and code — pick by intent. "
-            "qjudge_browse = classroom/contest discovery (find IDs); "
-            "qjudge_contest_manager = create draft (needs classroom_id/name/contest_type), or get_detail + list_problems + get_domains + add_domains + rename_domains + delete_domains + reorder + update settings (needs contest_id); "
-            "qjudge_exam = paper_exam question CRUD; "
-            "qjudge_coding_problems = coding problem CRUD; "
-            "qjudge_code_runner = execute code. "
-            "Wrong tool = wrong API or 400 errors."
-        ),
-        "qjudge_coding_problems": {
-            "use_when": "You need to CREATE/EDIT/DELETE **coding problems inside a coding contest** (single-item CRUD).",
-            "requires": "contest_id (UUID) of a contest where contest_type is **coding**. binding_id = the `id` field (contest binding UUID) of the problem from list_problems — NOT the item's `problem_id` field.",
-            "never": "Do NOT run user's source code here. No 'code' parameter. To **list all** problems in the contest, use **qjudge_contest_manager** ``list_problems`` — this tool has no ``list`` action.",
-        },
-        "qjudge_code_runner": {
-            "use_when": "You need to **execute source code** against the problem's **stored** test cases (teacher/test-run).",
-            "requires": "problem_id = **CodingProblem / Problem UUID** = the `problem_id` field of a list_problems item. language + code strings.",
-            "behavior": "Runs only the problem's public sample test cases; hidden and non-sample cases never run, and custom cases cannot be passed.",
-            "never": "Do NOT use contest_id here. Do NOT create/update problems here.",
-        },
-        "id_confusion": (
-            "contest_id identifies a contest. binding_id in qjudge_coding_problems identifies a **problem row bound to that contest**. "
-            "qjudge_code_runner.problem_id is the **global problem UUID** (the list_problems `problem_id`). "
-            "A qjudge_contest_manager list_problems item has two ids: `id` (contest binding UUID) goes to "
-            "qjudge_coding_problems binding_id (get/update/delete); `problem_id` (CodingProblem UUID) goes to qjudge_code_runner. "
-            "Passing one where the other is expected returns 404."
-        ),
-    },
-    "coding_problem_example": {
-        "_tool": "qjudge_coding_problems",
-        "_action": "create",
-        "_note": "description/input_description/output_description/hint are TOP-LEVEL params",
-        "contest_id": "<uuid>",
-        "title": "A+B Problem",
-        "difficulty": "easy",
-        "time_limit": 1000,
-        "memory_limit": 128,
-        "description": "Markdown 題目敘述",
-        "input_description": "輸入格式",
-        "output_description": "輸出格式",
-        "hint": "",
-        "test_cases": [
-            {"input_data": "1 2\n", "output_data": "3\n", "is_sample": True, "weight_percent": 0, "order": 0},
-            {"input_data": "100 200\n", "output_data": "300\n", "is_sample": False, "weight_percent": 50, "order": 1},
-            {"input_data": "-1 1\n", "output_data": "0\n", "is_sample": False, "weight_percent": 50, "order": 2},
-        ],
-        "language_configs": [
-            {"language": "cpp", "template_code": "", "is_enabled": True, "order": 0},
-            {"language": "python", "template_code": "", "is_enabled": True, "order": 1},
-        ],
-    },
-    "exam_question_example": {
-        "_tool": "qjudge_exam",
-        "_action": "create",
-        "question_type": "single_choice",
-        "prompt": "台灣的首都是哪裡？",
-        "options": ["台北", "台中", "高雄", "台南"],
-        "correct_answer": 0,
-        "explanation": "台北是台灣的首都。",
-        "score": 10,
-        "_options_note": "Do NOT add A/B/C/D prefixes — the UI adds them automatically",
-        "_correct_answer_formats": {
-            "single_choice": "0-based int index (e.g. 0)",
-            "multiple_choice": "list of distinct 0-based int indices (e.g. [0, 2])",
-            "true_false": "int 0 (true) or 1 (false) — NOT a boolean; options should be ['True', 'False']",
-            "short_answer": "string",
-            "rejected": "letters ('B'), option text and out-of-range indexes return 400",
-        },
-    },
-    "common_mistakes": {
-        "coding_ext wrapper": (
-            "MCP does not accept coding_ext or translations[] — pass description, input_description, test_cases, etc. as top-level params in qjudge_coding_problems"
-        ),
-        "prompt for coding": "Do NOT use prompt for coding problems — use description instead",
-        "score vs weight_percent": "Use weight_percent (not score) in test_cases — total must equal 100",
-        "option prefixes": "Do NOT add A/B/C/D prefixes to options — the UI adds them",
-        "question_ids for delete": "delete only accepts single question_id — no batch delete",
-        "items for create": "create is single-item — use batch_create for multiple items",
-        "objective correct_answer": "Use 0-based int indexes; true_false is 0 (true) / 1 (false), never a boolean",
-        "locked exam answer fix": (
-            "After students start, update correct_answer/score with existing_grades_action='regrade' "
-            "(objective) or 'keep'/'mark_pending' (subjective); prompt/options/type stay locked"
-        ),
-        "browse routing": "Use qjudge_browse only for locating classroom_id/contest_id when user intent is ambiguous.",
-        "run code on qjudge_coding_problems": "NEVER — use qjudge_code_runner(problem_id, language, code) for execution",
-        "list problems in contest": "Use qjudge_contest_manager list_problems. Do NOT use list actions on qjudge_exam / qjudge_coding_problems",
-        "classify exam questions": (
-            "Use qjudge_contest_manager list_problems and get_domains first. Pass the current revision "
-            "and domains=[{name, questions: [id, ...]}] to add_domains. Use the list item's id, "
-            "not problem_id. Existing assignments are preserved. Re-read after a conflict."
-        ),
-        "edit exam domains": (
-            "Read get_domains first. Use rename_domains with renames=[{old_name, new_name}] to keep "
-            "question links, or delete_domains with deletions=[exact_name] to remove classifications. "
-            "Pass contest_id and the reviewed revision. Never simulate renames by deleting and adding."
-        ),
-        "reorder contest questions": "Use qjudge_contest_manager reorder — qjudge_browse does not reorder",
-        "test_run params removed": "qjudge_code_runner only sends language+code; only public sample cases run",
-        "javascript in test_run": "Backend judge supports cpp, c, python, java — not javascript for test_run",
-        "exam fields on coding": "Do NOT pass paper-exam fields (options, correct_answer, prompt) to qjudge_coding_problems — use description/test_cases; use qjudge_exam for paper_exam contests",
-        "appeal comments on qjudge_grading": "Do not read or send grade-appeal comments with qjudge_grading. Use qjudge_appeals. send appends a comment and does not change the score.",
-        "appeal_id is not a UUID": "qjudge_appeals appeal_id is the positive integer from list/get. contest_id is still the contest UUID.",
-        "resend appeal comment": "send always appends a new comment. Read with get first. A closed ticket returns 409 and send does not reopen it.",
-    },
-}
 
 
 mcp = MCPServer(
@@ -861,25 +554,19 @@ async def qjudge_browse(
       list_classroom_contests — List exam contests in one classroom (required: classroom_id, optional: search, status)
       list_contests          — List contests you manage (optional: search, status)
       get_contest            — Get contest detail (required: contest_id)
-      get_help               — Return JSON help including `coding_tools_how_to_choose` (when to use
-                               qjudge_browse, qjudge_contest_manager, qjudge_coding_problems vs qjudge_code_runner)
+      get_help               — One-line summary of every tool, or the full guide of one (optional: tool_name)
     """
     if action == "get_help":
-        if tool_name:
-            summary = _TOOL_HELP.get("tools", {}).get(tool_name)
-            if not summary:
-                return _tool_error(
-                    tool_name="qjudge_browse",
-                    detail=f"Unknown tool_name: {tool_name}",
-                    status=400,
-                )
-            return {
-                "tool": tool_name,
-                "summary": summary,
-                "routing_rules": _TOOL_HELP.get("routing_rules", {}),
-                "common_mistakes": _TOOL_HELP.get("common_mistakes", {}),
-            }
-        return _TOOL_HELP
+        docs = {tool.name: tool.description or "" for tool in await mcp.list_tools()}
+        if not tool_name:
+            return {"tools": {name: text.strip().split("\n", 1)[0] for name, text in docs.items()}}
+        if tool_name not in docs:
+            return _tool_error(
+                tool_name="qjudge_browse",
+                detail=f"Unknown tool_name: {tool_name}. Use one of: {', '.join(docs)}.",
+                status=400,
+            )
+        return {"tool": tool_name, "help": docs[tool_name]}
 
     if action == "list_classrooms":
         query = {"scope": "manage"}
@@ -939,57 +626,14 @@ async def qjudge_browse(
         if isinstance(contests, dict):
             return contests
 
-        # If backend name-only search misses, fallback to classroom contests and match name/description.
+        # The backend searches names only; fall back to matching descriptions too.
         if search and not contests:
-            rooms = await _get_envelope_rows("/api/v1/classrooms/?scope=manage", ctx, paginated=True)
-            if isinstance(rooms, dict):
-                return rooms
-            merged: dict[str, dict[str, Any]] = {}
-            for room in rooms:
-                cid = room.get("uuid")
-                if not isinstance(cid, str) or not _is_uuid(cid):
-                    continue
-                room_contests = await _get_envelope_rows(f"/api/v1/classrooms/{cid}/contests/", ctx)
-                if isinstance(room_contests, dict):
-                    continue
-                for row in room_contests:
-                    compact = _compact_contest_from_classroom(row, classroom_id=cid)
-                    contest_uuid = compact.get("contest_id")
-                    if not isinstance(contest_uuid, str):
-                        continue
-                    if status and compact.get("status") != status:
-                        continue
-                    if not _matches_keyword(
-                        {
-                            "name": compact.get("name"),
-                            "description": compact.get("description"),
-                        },
-                        search,
-                        ("name", "description"),
-                    ):
-                        continue
-                    merged[contest_uuid] = compact
-            return _items(list(merged.values()))
-
-        # The list serializer omits contest_type/delivery_mode, so fetch each detail,
-        # with a cap on concurrent requests.
-        gate = asyncio.Semaphore(_DETAIL_FETCH_CONCURRENCY)
-
-        async def fetch_detail(contest_uuid: str) -> Any:
-            async with gate:
-                return await django_api("GET", f"/api/v1/contests/{contest_uuid}/", ctx)
-
-        details = await asyncio.gather(
-            *(fetch_detail(row["id"]) for row in contests if isinstance(row.get("id"), str))
-        )
-        compact = [
-            _compact_contest_from_detail(detail)
-            for detail in details
-            if isinstance(detail, dict) and not detail.get("error")
-        ]
-        if search:
-            compact = [row for row in compact if _matches_keyword(row, search, ("name", "description"))]
-        return _items(compact)
+            del query["search"]
+            contests = await _get_all_rows(f"/api/v1/contests/?{urlencode(query)}", ctx)
+            if isinstance(contests, dict):
+                return contests
+            contests = [row for row in contests if _matches_keyword(row, search, ("name", "description"))]
+        return _items([_compact_contest(row) for row in contests])
 
     if action == "get_contest":
         uuid_error = _require_contest_id(contest_id, "qjudge_browse")
@@ -1000,7 +644,7 @@ async def qjudge_browse(
             return contest
         if not isinstance(contest, dict):
             return _tool_error(tool_name="qjudge_browse", detail="Invalid contest payload", status=500)
-        return _compact_contest_from_detail(contest)
+        return _compact_contest(contest)
 
 
 
@@ -1345,20 +989,25 @@ async def qjudge_exam(
                          optional: mode — "append" (default) adds to existing, "overwrite" replaces all existing;
                          new questions are created first and old ones deleted only after all succeed)
                          Each item in items: {question_type, prompt, options, correct_answer, explanation?, score?}
+                         Any other field is rejected and nothing is created.
 
     correct_answer must be 0-based option indexes, the same values students submit:
       single_choice   → one int, e.g. 0 (first option)
       multiple_choice → list of distinct ints, e.g. [0, 2]
       true_false      → 0 (true) or 1 (false); NOT a boolean
+      short_answer    → string
+    Give true_false the options ["True", "False"]. Do NOT prefix options with "A.", "B.": the UI adds them.
     Index strings ("1", ["0", "2"]) are converted to ints; letters ("B"), option text
     and out-of-range indexes are rejected. Omitting correct_answer leaves it unset; the
     teacher is warned about unset answers when publishing, so set it whenever known.
 
-    Once any student has started, the contest content is locked: prompt/options/type
-    cannot change, but correct_answer, score and explanation can be updated with
-    existing_grades_action — "regrade" for objective answer/score changes (re-grades
-    existing answers), "keep" or "mark_pending" for subjective ones, "keep" for
-    explanation-only changes.
+    Once anyone has taken the exam:
+      - delete and batch_create mode="overwrite" are refused, because they would also
+        delete the answers and grades. create, append and update still work.
+      - The question type and the position of existing options cannot change. Option text
+        can be corrected in place and new options added at the end.
+      - correct_answer/score changes need existing_grades_action: "regrade" for objective
+        questions (re-grades existing answers), "keep" or "mark_pending" for subjective ones.
 
     Use **qjudge_contest_manager** (list_problems, reorder) instead of list/reorder here.
 
@@ -1384,6 +1033,8 @@ async def qjudge_exam(
             tool_name="qjudge_exam",
             detail="items is required (list of {question_bank_id, question_id})",
         )
+    if mode is not None and action != "batch_create":
+        return _tool_error(tool_name="qjudge_exam", detail="mode is only used by batch_create")
     if existing_grades_action is not None and action != "update":
         return _tool_error(tool_name="qjudge_exam", detail="existing_grades_action is only used by update")
     if action in {"create", "update"}:
@@ -1407,15 +1058,24 @@ async def qjudge_exam(
         if normalized_mode not in {"append", "overwrite"}:
             return _tool_error(tool_name="qjudge_exam", detail="mode must be one of: append, overwrite")
 
-    type_error = await _ensure_contest_type(
+    contest = await _get_contest_of_type(
         contest_id=contest_id,
         ctx=ctx,
         expected_type="paper_exam",
         tool_name="qjudge_exam",
         disallowed_tool_name="qjudge_coding_problems",
     )
-    if type_error:
-        return type_error
+    if isinstance(contest, _APIError):
+        return contest
+
+    # Deleting a question deletes its answers and grades with it.
+    if (action == "delete" or normalized_mode == "overwrite") and contest.get("has_exam_attempts") is not False:
+        return _error(
+            "Someone has already taken this exam, so deleting or overwriting questions would "
+            "permanently delete their answers and grades. Nothing was changed. Use update to fix a "
+            "question or batch_create with mode=append to add one. To delete it anyway, use the QJudge website.",
+            status=409,
+        )
 
     if action == "get":
         return await django_api("GET", f"{base}/{_quote(question_id)}/", ctx)
@@ -1450,16 +1110,14 @@ async def qjudge_exam(
                     tool_name="qjudge_exam",
                     detail=f"items[{index}] requires question_type and prompt",
                 )
-            bodies.append(
-                _build_exam_question_body(
-                    question_type=item.get("question_type"),
-                    prompt=item.get("prompt"),
-                    explanation=item.get("explanation"),
-                    score=item.get("score"),
-                    options=item.get("options"),
-                    correct_answer=item.get("correct_answer"),
+            unknown = sorted(set(item) - _EXAM_ITEM_FIELDS)
+            if unknown:
+                return _tool_error(
+                    tool_name="qjudge_exam",
+                    detail=f"items[{index}] has unknown fields: {', '.join(unknown)}. "
+                    f"Allowed: {', '.join(sorted(_EXAM_ITEM_FIELDS))}. Nothing was created.",
                 )
-            )
+            bodies.append(_build_exam_question_body(**item))
 
         # Overwrite creates the new questions first and deletes the old ones only
         # after every create succeeded, so a failure never loses existing questions.
@@ -1553,6 +1211,8 @@ async def qjudge_grading(
     grade and batch_grade overwrite existing scores and feedback. ungrade clears
     the score, feedback, grader, grading timestamp, and correctness result. These
     actions can remove prior grading information even though answers are retained.
+    A score above the question's maximum is rejected. Omitting feedback keeps the
+    saved feedback; an empty string clears it.
 
     list_answers supports `projection="grading"` which returns a minimal
     row shape (index / exam_answer_id / username / answer_text /
@@ -1567,9 +1227,10 @@ async def qjudge_grading(
 
     if action == "list_answers":
         query: dict[str, str] = {}
-        # participant_id maps to backend participant user identifier accepted by this endpoint.
+        # Rows expose the student's user id as participant_id. The endpoint's own
+        # participant_id filter means the attempt record, a different number.
         if participant_id:
-            query["participant_id"] = participant_id
+            query["user_id"] = participant_id
         if question_id:
             query["question_id"] = question_id
         suffix = f"?{urlencode(query)}" if query else ""
@@ -1688,20 +1349,19 @@ async def qjudge_coding_problems(
                 memory_limit, description, input_description, output_description, hint, test_cases,
                 language_configs, max_score)
       update  — Update a problem (required: contest_id, binding_id; optional: same fields as create)
-      delete  — Remove problem from contest (required: contest_id, binding_id)
+      delete  — Remove problem from contest (required: contest_id, binding_id). Refused once
+                the problem has submissions.
 
-    ## Payload (create/update)
-      Pass fields at the **top level** (no `coding_ext` wrapper in MCP).
-
-    Field format guide (create/update):
+    ## Fields (create/update)
       description          — Problem description (Markdown)
       input_description    — Input format description
       output_description   — Output format description
       hint                 — Hint text
       test_cases           — [{input_data: "...", output_data: "...", is_sample: true/false,
                               weight_percent: 25, order: 0}]
+                             weight_percent of the non-sample cases must total 100; samples use 0
       language_configs     — [{language: "python", template_code: "", is_enabled: true, order: 0}]
-      max_score            — Optional numeric cap when supported by API
+      max_score            — Points the problem is worth in this contest (positive integer, default 100)
     """
     uuid_error = _require_contest_id(contest_id, "qjudge_coding_problems")
     if uuid_error:
@@ -1727,19 +1387,41 @@ async def qjudge_coding_problems(
         if not language_configs:
             warnings.append("missing language_configs — problem will have no language enabled")
 
-    type_error = await _ensure_contest_type(
+    contest = await _get_contest_of_type(
         contest_id=contest_id,
         ctx=ctx,
         expected_type="coding",
         tool_name="qjudge_coding_problems",
         disallowed_tool_name="qjudge_exam",
     )
-    if type_error:
-        return type_error
+    if isinstance(contest, _APIError):
+        return contest
 
     base = f"/api/v1/contests/{contest_id}/problems/"
-    if action in {"get", "delete"}:
-        return await django_api(action.upper(), f"{base}{binding_id}/", ctx)
+    if action == "get":
+        return await django_api("GET", f"{base}{binding_id}/", ctx)
+
+    if action == "delete":
+        # Deleting a problem that is in no question bank deletes its submissions too.
+        problem = await django_api("GET", f"{base}{binding_id}/", ctx)
+        if isinstance(problem, _APIError):
+            return problem
+        query = urlencode({
+            "contest": contest_id,
+            "problem": problem.get("id") if isinstance(problem, dict) else "",
+            "include_all": "true",
+            "page_size": 1,
+        })
+        submissions = await django_api("GET", f"/api/v1/submissions/?{query}", ctx)
+        if isinstance(submissions, _APIError):
+            return submissions
+        if not isinstance(submissions, dict) or submissions.get("count") != 0:
+            return _error(
+                "This problem already has submissions, and deleting it can permanently delete them. "
+                "Nothing was changed. Use update to fix the problem. To delete it anyway, use the QJudge website.",
+                status=409,
+            )
+        return await django_api("DELETE", f"{base}{binding_id}/", ctx)
 
     if action in {"create", "update"}:
         fields = {
@@ -1772,6 +1454,12 @@ async def qjudge_coding_problems(
 # Tool 6: qjudge_code_runner — 程式碼執行驗證
 # ---------------------------------------------------------------------------
 
+
+class CustomTestCase(BaseModel, extra="forbid"):
+    input: str
+    expected_output: str | None = None
+
+
 @mcp.tool(
     annotations=ToolAnnotations(
         readOnlyHint=False,
@@ -1785,8 +1473,9 @@ async def qjudge_code_runner(
     language: str,
     code: str,
     ctx: Context,
+    custom_test_cases: list[CustomTestCase] | None = None,
 ) -> Any:
-    """**Run source code** against the **public sample** test cases of a **Problem** (management test_run API).
+    """**Run source code** against the **public sample** test cases of a **Problem**, plus any cases you pass.
 
     Sends source code to the connected, independently administered QJudge service
     for execution by its judge infrastructure. Execution is external to ChatGPT.
@@ -1802,8 +1491,10 @@ async def qjudge_code_runner(
       • Do **not** pass `contest_id` here. Do **not** pass bank `question_id` unless that item is the same underlying problem id (usually use the list_problems `problem_id`).
 
     ## Execution model
-      • Sends only `{language, code}` to the server. The backend runs the problem's **public sample** test cases only; hidden and non-sample cases never run here.
-      • This tool does not pass custom extra test cases.
+      • Runs the problem's **public sample** test cases. Its hidden and non-sample cases never run here.
+      • `custom_test_cases` adds up to 20 cases to this run only: `[{"input": "3 4", "expected_output": "7"}]`.
+        Leave out `expected_output` to just see the program's output. Nothing is saved to the problem.
+      • To check non-sample cases, read them with qjudge_coding_problems get and pass them here.
 
     ## Languages (must match Django judge / TestRunSerializer)
       Allowed: **cpp**, **c**, **python**, **java**. (javascript is **not** supported for this endpoint.)
@@ -1842,6 +1533,8 @@ async def qjudge_code_runner(
         "language": normalized_language,
         "code": code,
     }
+    if custom_test_cases:
+        body["custom_test_cases"] = [case.model_dump(exclude_none=True) for case in custom_test_cases]
     # Judge runs can exceed the default 30s client timeout; avoid httpx ReadTimeout
     # surfacing as an empty MCPServer ToolError ("Error executing tool ...: ").
     return await django_api(

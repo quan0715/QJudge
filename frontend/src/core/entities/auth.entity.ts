@@ -117,6 +117,13 @@ export interface UserLoginRecord {
   is_current: boolean;
 }
 
+export interface ConnectedApp {
+  id: number;
+  name: string;
+  hosts: string[];
+  lastActiveAt: string;
+}
+
 export interface UserSummary {
   total: number;
   teachers: number;

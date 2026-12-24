@@ -19,7 +19,11 @@ def classroom_manager_filter(user) -> Q:
 
 class ContestQuerySet(models.QuerySet):
     def optimized_for_list(self) -> "ContestQuerySet":
-        return self.select_related("owner").annotate(participant_count=Count("participants"))
+        return (
+            self.select_related("owner")
+            .prefetch_related("classroom_bindings__classroom")
+            .annotate(participant_count=Count("participants"))
+        )
 
     def visible_to(self, *, user: Optional[User], scope: str = "visible") -> "ContestQuerySet":
         if scope == "manage":

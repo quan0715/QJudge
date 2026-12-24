@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+import django_client  # noqa: E402
 import server  # noqa: E402
 
 
@@ -23,9 +24,9 @@ def run(coro):
 
 @pytest.fixture(autouse=True)
 def reset_shared_http_client():
-    server._HTTP_CLIENT = None
+    django_client._HTTP_CLIENT = None
     yield
-    server._HTTP_CLIENT = None
+    django_client._HTTP_CLIENT = None
 
 
 def test_oauth_config_canonicalizes_trailing_slash():
@@ -123,6 +124,7 @@ def contest_detail(*, contest_id="11111111-1111-1111-1111-111111111111", contest
     return {
         "id": contest_id,
         "contest_type": contest_type,
+        "has_exam_attempts": False,
     }
 
 
@@ -186,7 +188,7 @@ def test_django_api_maps_httpx_connect_error_to_error_dict(monkeypatch):
         async def request(self, **kwargs):
             raise httpx.ConnectError("connection refused")
 
-    monkeypatch.setattr(server.httpx, "AsyncClient", RaisingClient)
+    monkeypatch.setattr(django_client.httpx, "AsyncClient", RaisingClient)
 
     result = run(server.django_api("GET", "/api/v1/demo/", DummyContext()))
 
@@ -510,6 +512,21 @@ def test_qjudge_grading_list_answers_returns_compact_projection(monkeypatch):
     }
 
 
+def test_qjudge_grading_filters_by_the_participant_id_it_returns(monkeypatch):
+    paths = []
+
+    async def fake_django_api(method, path, ctx, *, json_body=None):
+        paths.append(path)
+        return []
+
+    monkeypatch.setattr(server, "django_api", fake_django_api)
+    contest_id = "11111111-1111-1111-1111-111111111111"
+
+    run(server.qjudge_grading("list_answers", contest_id, DummyContext(), participant_id="99"))
+
+    assert paths == [f"/api/v1/contests/{contest_id}/exam-answers/all-answers/?user_id=99"]
+
+
 def test_qjudge_grading_list_answers_grading_projection(monkeypatch):
     async def fake_django_api(method, path, ctx, *, json_body=None):
         return [{
@@ -727,21 +744,17 @@ def test_qjudge_grading_returns_fixed_errors(kwargs, detail):
     assert result["detail"].startswith(detail)
 
 
-def test_qjudge_browse_get_help():
-    result = run(server.qjudge_browse("get_help", DummyContext()))
-    assert "tools" in result
-    assert "common_mistakes" in result
-    assert "coding_problem_example" in result
-    assert "qjudge_browse" in result["tools"]
-    assert "qjudge_contest_manager" in result["tools"]
-    assert "qjudge_coding_problems" in result["tools"]
+def test_get_help_comes_from_the_tool_docstrings():
+    summaries = run(server.qjudge_browse("get_help", DummyContext()))["tools"]
+    tools = {tool.name: tool for tool in run(server.mcp.list_tools())}
+    assert set(summaries) == set(tools)
+    assert all(summaries.values())
 
+    one = run(server.qjudge_browse("get_help", DummyContext(), tool_name="qjudge_exam"))
+    assert one == {"tool": "qjudge_exam", "help": tools["qjudge_exam"].description}
 
-def test_qjudge_browse_get_help_single_tool():
-    result = run(server.qjudge_browse("get_help", DummyContext(), tool_name="qjudge_exam"))
-    assert result["tool"] == "qjudge_exam"
-    assert "summary" in result
-    assert "routing_rules" in result
+    unknown = run(server.qjudge_browse("get_help", DummyContext(), tool_name="qjudge_bank"))
+    assert "Unknown tool_name: qjudge_bank" in unknown["detail"]
 
 
 # ---------- qjudge_browse tests ----------
@@ -1033,6 +1046,31 @@ def test_qjudge_exam_batch_create_append(monkeypatch):
     ]
 
 
+def test_qjudge_exam_batch_create_rejects_unknown_fields_before_writing(monkeypatch):
+    calls = []
+
+    async def fake_django_api(method, path, ctx, *, json_body=None):
+        calls.append(method)
+        return contest_detail()
+
+    monkeypatch.setattr(server, "django_api", fake_django_api)
+
+    result = run(
+        server.qjudge_exam(
+            "batch_create",
+            "11111111-1111-1111-1111-111111111111",
+            DummyContext(),
+            items=[
+                {"question_type": "essay", "prompt": "Q1"},
+                {"question_type": "essay", "prompt": "Q2", "points": 5},
+            ],
+        )
+    )
+
+    assert "items[2] has unknown fields: points" in str(result)
+    assert "POST" not in calls
+
+
 def test_qjudge_exam_batch_create_overwrite(monkeypatch):
     calls = []
 
@@ -1068,6 +1106,27 @@ def test_qjudge_exam_batch_create_overwrite(monkeypatch):
         ("DELETE", "/api/v1/contests/11111111-1111-1111-1111-111111111111/exam-questions/old-1/", None),
         ("DELETE", "/api/v1/contests/11111111-1111-1111-1111-111111111111/exam-questions/old-2/", None),
     ]
+
+
+@pytest.mark.parametrize("arguments", [
+    {"action": "delete", "question_id": "q1"},
+    {"action": "batch_create", "mode": "overwrite", "items": [{"question_type": "essay", "prompt": "Q"}]},
+])
+def test_qjudge_exam_never_deletes_answers(monkeypatch, arguments):
+    calls = []
+
+    async def fake_django_api(method, path, ctx, *, json_body=None):
+        calls.append((method, path))
+        return {**contest_detail(), "has_exam_attempts": True}
+
+    monkeypatch.setattr(server, "django_api", fake_django_api)
+
+    result = run(server.qjudge_exam(
+        contest_id="11111111-1111-1111-1111-111111111111", ctx=DummyContext(), **arguments,
+    ))
+
+    assert result["status"] == 409
+    assert calls == [("GET", "/api/v1/contests/11111111-1111-1111-1111-111111111111/")]
 
 
 def test_qjudge_exam_batch_create_overwrite_keeps_old_questions_when_create_fails(monkeypatch):
@@ -1647,22 +1706,35 @@ def test_qjudge_coding_problems_create_requires_fields():
     )["detail"].startswith("title is required")
 
 
-def test_qjudge_coding_problems_delete(monkeypatch):
-    captured = {}
+@pytest.mark.parametrize("submissions", [0, 3])
+def test_qjudge_coding_problems_delete_keeps_problems_with_submissions(monkeypatch, submissions):
+    captured = []
 
     async def fake_django_api(method, path, ctx, *, json_body=None):
         if path == "/api/v1/contests/22222222-2222-2222-2222-222222222222/":
             return contest_detail(contest_id="22222222-2222-2222-2222-222222222222", contest_type="coding")
-        captured["method"] = method
-        captured["path"] = path
+        captured.append((method, path))
+        if path.startswith("/api/v1/submissions/"):
+            return {"count": submissions, "results": []}
+        if method == "GET":
+            return {"id": "problem-1"}
         return {"status": "success"}
 
     monkeypatch.setattr(server, "django_api", fake_django_api)
 
     result = run(server.qjudge_coding_problems("delete", DummyContext(), contest_id="22222222-2222-2222-2222-222222222222", binding_id="44444444-4444-4444-4444-444444444444"))
 
-    assert result == {"status": "success"}
-    assert captured == {"method": "DELETE", "path": "/api/v1/contests/22222222-2222-2222-2222-222222222222/problems/44444444-4444-4444-4444-444444444444/"}
+    binding = "/api/v1/contests/22222222-2222-2222-2222-222222222222/problems/44444444-4444-4444-4444-444444444444/"
+    lookups = [
+        ("GET", binding),
+        ("GET", "/api/v1/submissions/?contest=22222222-2222-2222-2222-222222222222&problem=problem-1&include_all=true&page_size=1"),
+    ]
+    if submissions:
+        assert result["status"] == 409
+        assert captured == lookups
+    else:
+        assert result == {"status": "success"}
+        assert captured == [*lookups, ("DELETE", binding)]
 
 
 def test_qjudge_coding_problems_delete_requires_ids():
@@ -1695,7 +1767,7 @@ def test_browse_list_contests_follows_pagination(monkeypatch):
             return {"results": [{"id": "11111111-1111-1111-1111-111111111111"}], "next": "http://backend/?page=2"}
         if path == "/api/v1/contests/?scope=manage&page=2":
             return {"results": [{"id": "22222222-2222-2222-2222-222222222222"}], "next": None}
-        return {"id": path.split("/")[-2], "name": "C", "contest_type": "coding"}
+        raise AssertionError(f"unexpected request: {path}")
 
     monkeypatch.setattr(server, "django_api", fake_django_api)
 
@@ -1706,6 +1778,54 @@ def test_browse_list_contests_follows_pagination(monkeypatch):
         "11111111-1111-1111-1111-111111111111",
         "22222222-2222-2222-2222-222222222222",
     ]
+
+
+def test_browse_list_contests_never_returns_a_partial_list(monkeypatch):
+    async def fake_django_api(method, path, ctx, *, json_body=None):
+        return {"results": [{"id": "11111111-1111-1111-1111-111111111111"}], "next": "http://backend/?page=99"}
+
+    monkeypatch.setattr(server, "django_api", fake_django_api)
+
+    result = run(server.qjudge_browse("list_contests", DummyContext()))
+
+    assert result["error"] is True
+    assert "refusing incomplete results" in result["detail"]
+
+
+def test_browse_list_contests_falls_back_to_descriptions(monkeypatch):
+    async def fake_django_api(method, path, ctx, *, json_body=None):
+        if "search=" in path:
+            return {"results": [], "next": None}
+        assert path == "/api/v1/contests/?scope=manage&status=draft"
+        return {"results": [
+            {"id": "1", "name": "Quiz", "description": "Loops and arrays", "contest_type": "coding"},
+            {"id": "2", "name": "Final", "description": "", "contest_type": "paper_exam"},
+        ], "next": None}
+
+    monkeypatch.setattr(server, "django_api", fake_django_api)
+
+    result = run(server.qjudge_browse("list_contests", DummyContext(), search="loops", status="draft"))
+
+    assert [row["contest_id"] for row in result["items"]] == ["1"]
+
+
+def test_code_runner_forwards_custom_cases(monkeypatch):
+    bodies = []
+
+    async def fake_django_api(method, path, ctx, *, json_body=None, timeout=30.0):
+        bodies.append(json_body)
+        return {"status": "AC"}
+
+    monkeypatch.setattr(server, "django_api", fake_django_api)
+
+    run(server.qjudge_code_runner(
+        "44444444-4444-4444-4444-444444444444", "python", "print(1)", DummyContext(),
+        custom_test_cases=[
+            server.CustomTestCase(input="3 4", expected_output="7"), server.CustomTestCase(input="5 6"),
+        ],
+    ))
+
+    assert bodies[0]["custom_test_cases"] == [{"input": "3 4", "expected_output": "7"}, {"input": "5 6"}]
 
 
 def test_exam_ids_are_encoded_as_single_path_segments(monkeypatch):
@@ -1864,12 +1984,12 @@ def test_qjudge_verifier_fetches_jwks_with_the_backend_transport_headers(monkeyp
     }
 
 
-@pytest.mark.parametrize(("issuer", "configured"), [
-    ("https://issuer.test", "https://issuer.test"),
-    ("https://edu.q-judge.com", "https://edu.q-judge.com"),
-    ("https://q-judge.com", "https://edu.q-judge.com"),
+@pytest.mark.parametrize(("issuer", "configured", "accepted"), [
+    ("https://issuer.test", "https://issuer.test", True),
+    ("https://edu.q-judge.com", "https://edu.q-judge.com", True),
+    ("https://q-judge.com", "https://edu.q-judge.com", False),
 ])
-def test_qjudge_verifier_accepts_local_mcp_jwt_without_remote_call(issuer, configured):
+def test_qjudge_verifier_checks_the_jwt_issuer_without_remote_call(issuer, configured, accepted):
     private_key = Ed25519PrivateKey.generate()
     token = jwt.encode(
         {
@@ -1893,6 +2013,9 @@ def test_qjudge_verifier_accepts_local_mcp_jwt_without_remote_call(issuer, confi
     )
     access_token = run(verifier.verify_token(token))
 
+    if not accepted:
+        assert access_token is None
+        return
     assert access_token is not None
     assert access_token.token == token
     assert access_token.client_id == "teacher-42"
@@ -1947,49 +2070,31 @@ def test_qjudge_verifier_preserves_opaque_fallback():
 # ============================================================
 
 
-def test_verify_token_returns_none_on_non_200(monkeypatch):
+@pytest.mark.parametrize("status", [403, 429, 500, 503])
+def test_verify_token_leaves_non_401_answers_to_the_api_call(monkeypatch, status):
     calls = []
-    response = FakeResponse(403)
     monkeypatch.setattr(
         server.httpx, "AsyncClient",
-        lambda timeout: FakeAsyncClient(response, calls, timeout=timeout),
+        lambda timeout: FakeAsyncClient(FakeResponse(status), calls, timeout=timeout),
     )
-    token = run(server.DjangoTokenVerifier().verify_token("bad-token"))
-    assert token is None
+    verifier = server.DjangoTokenVerifier()
+
+    async def verify_twice():
+        return await verifier.verify_token("token"), await verifier.verify_token("token")
+
+    assert all(token is not None for token in run(verify_twice()))
+    assert len(calls) == 2
 
 
-def test_verify_token_returns_none_on_request_error(monkeypatch):
+@pytest.mark.parametrize("error", [server.httpx.ConnectError, server.httpx.ReadTimeout])
+def test_verify_token_does_not_call_an_outage_a_bad_token(monkeypatch, error):
     class FailingClient:
-        async def __aenter__(self):
-            return self
-        async def __aexit__(self, *a):
-            return None
         async def get(self, url, **kwargs):
-            raise server.httpx.RequestError("connection refused")
+            raise error("unavailable")
 
-    monkeypatch.setattr(
-        server.httpx, "AsyncClient",
-        lambda timeout: FailingClient(),
-    )
-    token = run(server.DjangoTokenVerifier().verify_token("some-token"))
-    assert token is None
+    monkeypatch.setattr(django_client.httpx, "AsyncClient", lambda timeout: FailingClient())
 
-
-def test_verify_token_returns_none_on_timeout(monkeypatch):
-    class TimeoutClient:
-        async def __aenter__(self):
-            return self
-        async def __aexit__(self, *a):
-            return None
-        async def get(self, url, **kwargs):
-            raise server.httpx.TimeoutException("timed out")
-
-    monkeypatch.setattr(
-        server.httpx, "AsyncClient",
-        lambda timeout: TimeoutClient(),
-    )
-    token = run(server.DjangoTokenVerifier().verify_token("some-token"))
-    assert token is None
+    assert run(server.DjangoTokenVerifier().verify_token("some-token")) is not None
 
 
 def test_django_api_omits_auth_when_no_authorization_header(monkeypatch):
@@ -2170,7 +2275,7 @@ def test_classroom_browse_unwraps_envelope_and_follows_pages(monkeypatch):
             'meta': {'pagination': {'count': 2, 'next': None if second else '/?page=2', 'previous': None}},
         })
     client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
-    monkeypatch.setattr(server, '_http_client', lambda: client)
+    monkeypatch.setattr(django_client, '_http_client', lambda: client)
     result = run(server.qjudge_browse('list_classrooms', DummyContext()))
     assert result['count'] == 2
     assert [row['classroom_id'] for row in result['items']] == ['room-1', 'room-2']
@@ -2183,7 +2288,7 @@ def test_classroom_browse_unwraps_envelope_and_follows_pages(monkeypatch):
 ])
 def test_classroom_browse_reports_malformed_contract_instead_of_empty_results(monkeypatch, payload):
     client = httpx.AsyncClient(transport=httpx.MockTransport(lambda request: httpx.Response(200, json=payload)))
-    monkeypatch.setattr(server, '_http_client', lambda: client)
+    monkeypatch.setattr(django_client, '_http_client', lambda: client)
     result = run(server.qjudge_browse('list_classrooms', DummyContext()))
     assert result['error'] is True
     assert 'contract' in result['detail'].lower()
@@ -2198,7 +2303,7 @@ def test_classroom_detail_and_contest_creation_keep_tool_payloads(monkeypatch):
             return httpx.Response(201, json={'data': {'contest_id': 'exam-1'}, 'meta': {}})
         return httpx.Response(200, json={'data': {'uuid': room_id, 'name': 'Class'}, 'meta': {}})
     client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
-    monkeypatch.setattr(server, '_http_client', lambda: client)
+    monkeypatch.setattr(django_client, '_http_client', lambda: client)
     assert run(server.qjudge_browse('get_classroom', DummyContext(), classroom_id=room_id))['classroom_id'] == room_id
     created = run(server.qjudge_contest_manager('create', DummyContext(), classroom_id=room_id, name='Exam', contest_type='paper_exam'))
     assert created == {'contest_id': 'exam-1'}
@@ -2212,7 +2317,7 @@ def test_classroom_detail_and_contest_creation_keep_tool_payloads(monkeypatch):
 ])
 def test_classroom_rejects_legacy_and_malformed_error_bodies(monkeypatch, status, payload):
     client = httpx.AsyncClient(transport=httpx.MockTransport(lambda request: httpx.Response(status, json=payload)))
-    monkeypatch.setattr(server, '_http_client', lambda: client)
+    monkeypatch.setattr(django_client, '_http_client', lambda: client)
     result = run(server.qjudge_browse('list_classrooms', DummyContext()))
     assert result['error'] is True
     assert result['status'] == 502
@@ -2222,7 +2327,7 @@ def test_classroom_rejects_legacy_and_malformed_error_bodies(monkeypatch, status
 def test_classroom_preserves_canonical_error_status_and_transport_failure(monkeypatch):
     payload = {'errors': [{'code': 'permission_denied', 'message': 'Denied', 'field': None, 'details': {}}], 'meta': {}}
     client = httpx.AsyncClient(transport=httpx.MockTransport(lambda request: httpx.Response(403, json=payload)))
-    monkeypatch.setattr(server, '_http_client', lambda: client)
+    monkeypatch.setattr(django_client, '_http_client', lambda: client)
     result = run(server.qjudge_browse('list_classrooms', DummyContext()))
     assert result['status'] == 403
     assert result['errors'] == payload['errors']
