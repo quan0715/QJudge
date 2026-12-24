@@ -1,3 +1,4 @@
+import { helpDestination } from "../helpDestination";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
@@ -10,7 +11,8 @@ import { ConfirmDialog, Switcher } from "@/shared/ui/kit";
 
 /** The signed-in teacher at the foot of the sidebar: avatar, name and role, with the account menu above it. */
 export function SidebarAccount({ compact, className }: { compact: boolean; className?: string }) {
-  const { t } = useTranslation("common");
+  const { t, i18n } = useTranslation("common");
+  const helpUrl = helpDestination(window.location.hostname, i18n?.resolvedLanguage);
   const navigate = useNavigate();
   const { user, logout } = useAuth();
   const { avatarUrl, displayName } = useUserPreferences();
@@ -21,14 +23,15 @@ export function SidebarAccount({ compact, className }: { compact: boolean; class
   const role = t("user.role." + (user.role ?? "student"));
   const avatar = <Avatar identity={user.id} name={name} url={avatarUrl || undefined} size="sm" />;
   const items = [
-    { id: "docs", label: t("nav.documentation"), leading: <Book size={16} /> },
+    { id: "docs", label: t(helpUrl ? "nav.helpCenter" : "nav.documentation"), leading: <Book size={16} /> },
     { id: "settings", label: t("settings.title"), leading: <Settings size={16} /> },
     ...(user.role === "admin" ? [{ id: "system", label: t("header.systemAdmin", "系統管理"), leading: <BareMetalServer size={16} /> }] : []),
     ...(import.meta.env.DEV ? [{ id: "storybook", label: "Storybook", leading: <Code size={16} /> }] : []),
     { id: "logout", label: t("button.logout"), leading: <Logout size={16} />, action: true, testId: "user-menu-logout-request" },
   ];
   const select = (id: string) => {
-    if (id === "docs") navigate("/docs");
+    if (id === "docs" && helpUrl) window.location.assign(helpUrl);
+    else if (id === "docs") navigate("/docs");
     else if (id === "settings") openSettings();
     else if (id === "system") navigate("/system");
     else if (id === "storybook") window.location.assign("/dev/storybook/");
