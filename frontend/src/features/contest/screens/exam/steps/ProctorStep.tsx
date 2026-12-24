@@ -29,7 +29,7 @@ import {
 import { LiveWorkbench } from "./proctor/live/LiveWorkbench";
 import { withFocus } from "./proctor/live/liveWorkbenchModel";
 import { ProctorFilters, type StatusBucket } from "./proctor/ProctorFilters";
-import { ProctorProgressDonut } from "./proctor/ProctorCharts";
+import { PatrolProgress, ProctorProgressDonut } from "./proctor/ProctorCharts";
 import { ExamClock } from "../clock/ExamClock";
 import styles from "./proctor/ProctorDashboard.module.scss";
 
@@ -225,13 +225,6 @@ export default function ProctorStep({ contestId, contest }: AdminPanelProps) {
   const confirmed = participants.filter(p => p.checkInState === "confirmed").length;
   return (
     <div className={styles.page}>
-      {contest.attendancePatrol && <section className={styles.patrol}>
-        <strong>{t("patrol.mode")}</strong>
-        <span>{t("patrol.done")} {confirmed} / {participants.length}</span>
-        <progress aria-label={t("patrol.done")} value={confirmed} max={participants.length || 1} />
-        <span>{t("patrol.waiting")} {participants.length - confirmed}</span>
-        <KitButton kind="secondary" onClick={() => setSearchParams({ view: "patrol" })}>{t("patrol.mode")}</KitButton>
-      </section>}
       <ExamHeaderActions>
         <div className={styles.headerTools} data-flush-edge>
           <ToolbarDivider />
@@ -271,8 +264,11 @@ export default function ProctorStep({ contestId, contest }: AdminPanelProps) {
         </div>
       </ExamHeaderActions>
 
-      {/* Where the room stands: how far hand-in has got, and how long the exam has left. */}
-      <div className={styles.charts}>
+      <div className={styles.charts} data-patrol={contest.attendancePatrol || undefined}>
+        {contest.attendancePatrol && (
+          <PatrolProgress confirmed={confirmed} total={participants.length}
+            onOpen={() => setSearchParams({ view: "patrol" })} />
+        )}
         <ProctorProgressDonut overview={overview} />
         <div className={styles.chartCell}>
           <ExamClock contest={contest} variant="board" />

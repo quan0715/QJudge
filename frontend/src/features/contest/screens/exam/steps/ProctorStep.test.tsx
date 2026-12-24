@@ -155,7 +155,9 @@ describe("ProctorStep", () => {
 
   it("shows patrol progress and opens the dedicated view", () => {
     renderProctor({ ...baseContest, attendancePatrol: true });
-    expect(screen.getByRole("progressbar", { name: "patrol.done" })).toBeVisible();
+    const legend = within(screen.getByRole("list", { name: "patrol.mode" }));
+    expect(legend.getByText("patrol.waiting").closest("li")).toHaveTextContent(/3$/);
+    expect(screen.getByRole("img", { name: "patrol.mode" })).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "patrol.mode" }));
     expect(screen.getByRole("button", { name: "patrol.exit" })).toBeVisible();
   });
