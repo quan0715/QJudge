@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
-import { AppShellRailButton } from "./AppShellRail";
+import { AppShellRailButton } from "@popcornt/ui";
 
 it("rail button reports pressed state", () => {
   const onClick = vi.fn();

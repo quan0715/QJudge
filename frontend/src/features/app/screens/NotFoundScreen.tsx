@@ -10,13 +10,7 @@ const NotFoundScreen = () => {
   const navigate = useNavigate();
   const { theme } = useTheme();
 
-  const handleGoBack = () => {
-    if (window.history.length > 2) {
-      navigate(-1);
-    } else {
-      navigate("/classrooms");
-    }
-  };
+  const handleGoBack = window.history.state?.idx > 0 ? () => navigate(-1) : undefined;
 
   const handleGoHome = () => {
     navigate("/classrooms");
