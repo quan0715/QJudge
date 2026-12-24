@@ -150,6 +150,17 @@ class ExamAnswerViewSet(ExamGradingUnitMixin, viewsets.GenericViewSet):
     def submit_answer(self, request, contest_pk=None):
         """Submit or update a single answer (auto-save)."""
         contest = self._get_contest(contest_pk)
+        participant, error_response = validate_exam_operation_for_view(
+            contest, request.user, require_in_progress=True
+        )
+        if error_response is not None:
+            return error_response
+        if participant is None:
+            raise ValidationError(NO_ATTEMPT_MESSAGE)
+        conflict = build_device_conflict_response_for_view(contest, participant, request)
+        if conflict is not None:
+            return conflict
+
         serializer = ExamAnswerSubmitSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
@@ -168,9 +179,6 @@ class ExamAnswerViewSet(ExamGradingUnitMixin, viewsets.GenericViewSet):
                 return error_response
             if participant is None:
                 raise ValidationError(NO_ATTEMPT_MESSAGE)
-            conflict = build_device_conflict_response_for_view(contest, participant, request)
-            if conflict is not None:
-                return conflict
             try:
                 question = ExamQuestion.objects.get(
                     id=question_id, contest=contest
