@@ -20,12 +20,11 @@
 - `create` 不接受既有考試專用的 `contest_id`、`rules`、`question_ids` 等參數；需要時建立成功後再 `update`／`reorder`。後端會檢查班級管理權限。
 - 建立請求逾時或回應不明時，先列出該班級考試核對；不可盲目重試，因為每次 `create` 都可能新增另一場考試。
 
-## High-frequency payload mistakes
-- 用 `qjudge_exam` / `qjudge_coding_problems` 呼叫舊的 `list`：改用 `qjudge_contest_manager` 的 `list_problems`。
-- 用 `qjudge_exam` 呼叫舊的 `reorder`：改用 `qjudge_contest_manager` 的 `reorder`。
-- 把 `coding_ext` 傳給 `qjudge_coding_problems`：改成 top-level `description`, `test_cases`, `language_configs`。
-- 在 `qjudge_code_runner` 少傳 `code`：補齊 `problem_id`, `language`, `code` 三欄。
-- delete 傳陣列 id：改成單一 id。
+## Payload rules
+- 程式題欄位放在 top-level：`description`、`test_cases`、`language_configs`、`max_score`。
+- `qjudge_code_runner` 預設只跑公開範例，其他測資用 `custom_test_cases` 帶入。
+- 刪除一次一題。筆試已有人作答或程式題已有繳交時，刪除與 `mode="overwrite"` 會回 409，向老師說明原因，不要換方式重試。
+- 學生有進行中的考試時所有工具都回 403，直接說明原因，不要重試。
 
 ## One-retry rule
 - 第一次明確的參數驗證錯誤：依 tool 錯誤內容補欄位並重送一次。寫入結果不明時先查詢確認，不套用直接重試。

@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+import django_client  # noqa: E402
 import server  # noqa: E402
 
 
@@ -23,9 +24,9 @@ def run(coro):
 
 @pytest.fixture(autouse=True)
 def reset_shared_http_client():
-    server._HTTP_CLIENT = None
+    django_client._HTTP_CLIENT = None
     yield
-    server._HTTP_CLIENT = None
+    django_client._HTTP_CLIENT = None
 
 
 def test_oauth_config_canonicalizes_trailing_slash():
@@ -187,7 +188,7 @@ def test_django_api_maps_httpx_connect_error_to_error_dict(monkeypatch):
         async def request(self, **kwargs):
             raise httpx.ConnectError("connection refused")
 
-    monkeypatch.setattr(server.httpx, "AsyncClient", RaisingClient)
+    monkeypatch.setattr(django_client.httpx, "AsyncClient", RaisingClient)
 
     result = run(server.django_api("GET", "/api/v1/demo/", DummyContext()))
 
@@ -743,21 +744,17 @@ def test_qjudge_grading_returns_fixed_errors(kwargs, detail):
     assert result["detail"].startswith(detail)
 
 
-def test_qjudge_browse_get_help():
-    result = run(server.qjudge_browse("get_help", DummyContext()))
-    assert "tools" in result
-    assert "common_mistakes" in result
-    assert "coding_problem_example" in result
-    assert "qjudge_browse" in result["tools"]
-    assert "qjudge_contest_manager" in result["tools"]
-    assert "qjudge_coding_problems" in result["tools"]
+def test_get_help_comes_from_the_tool_docstrings():
+    summaries = run(server.qjudge_browse("get_help", DummyContext()))["tools"]
+    tools = {tool.name: tool for tool in run(server.mcp.list_tools())}
+    assert set(summaries) == set(tools)
+    assert all(summaries.values())
 
+    one = run(server.qjudge_browse("get_help", DummyContext(), tool_name="qjudge_exam"))
+    assert one == {"tool": "qjudge_exam", "help": tools["qjudge_exam"].description}
 
-def test_qjudge_browse_get_help_single_tool():
-    result = run(server.qjudge_browse("get_help", DummyContext(), tool_name="qjudge_exam"))
-    assert result["tool"] == "qjudge_exam"
-    assert "summary" in result
-    assert "routing_rules" in result
+    unknown = run(server.qjudge_browse("get_help", DummyContext(), tool_name="qjudge_bank"))
+    assert "Unknown tool_name: qjudge_bank" in unknown["detail"]
 
 
 # ---------- qjudge_browse tests ----------
@@ -2092,7 +2089,7 @@ def test_verify_token_does_not_call_an_outage_a_bad_token(monkeypatch, error):
         async def get(self, url, **kwargs):
             raise error("unavailable")
 
-    monkeypatch.setattr(server.httpx, "AsyncClient", lambda timeout: FailingClient())
+    monkeypatch.setattr(django_client.httpx, "AsyncClient", lambda timeout: FailingClient())
 
     assert run(server.DjangoTokenVerifier().verify_token("some-token")) is not None
 
@@ -2275,7 +2272,7 @@ def test_classroom_browse_unwraps_envelope_and_follows_pages(monkeypatch):
             'meta': {'pagination': {'count': 2, 'next': None if second else '/?page=2', 'previous': None}},
         })
     client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
-    monkeypatch.setattr(server, '_http_client', lambda: client)
+    monkeypatch.setattr(django_client, '_http_client', lambda: client)
     result = run(server.qjudge_browse('list_classrooms', DummyContext()))
     assert result['count'] == 2
     assert [row['classroom_id'] for row in result['items']] == ['room-1', 'room-2']
@@ -2288,7 +2285,7 @@ def test_classroom_browse_unwraps_envelope_and_follows_pages(monkeypatch):
 ])
 def test_classroom_browse_reports_malformed_contract_instead_of_empty_results(monkeypatch, payload):
     client = httpx.AsyncClient(transport=httpx.MockTransport(lambda request: httpx.Response(200, json=payload)))
-    monkeypatch.setattr(server, '_http_client', lambda: client)
+    monkeypatch.setattr(django_client, '_http_client', lambda: client)
     result = run(server.qjudge_browse('list_classrooms', DummyContext()))
     assert result['error'] is True
     assert 'contract' in result['detail'].lower()
@@ -2303,7 +2300,7 @@ def test_classroom_detail_and_contest_creation_keep_tool_payloads(monkeypatch):
             return httpx.Response(201, json={'data': {'contest_id': 'exam-1'}, 'meta': {}})
         return httpx.Response(200, json={'data': {'uuid': room_id, 'name': 'Class'}, 'meta': {}})
     client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
-    monkeypatch.setattr(server, '_http_client', lambda: client)
+    monkeypatch.setattr(django_client, '_http_client', lambda: client)
     assert run(server.qjudge_browse('get_classroom', DummyContext(), classroom_id=room_id))['classroom_id'] == room_id
     created = run(server.qjudge_contest_manager('create', DummyContext(), classroom_id=room_id, name='Exam', contest_type='paper_exam'))
     assert created == {'contest_id': 'exam-1'}
@@ -2317,7 +2314,7 @@ def test_classroom_detail_and_contest_creation_keep_tool_payloads(monkeypatch):
 ])
 def test_classroom_rejects_legacy_and_malformed_error_bodies(monkeypatch, status, payload):
     client = httpx.AsyncClient(transport=httpx.MockTransport(lambda request: httpx.Response(status, json=payload)))
-    monkeypatch.setattr(server, '_http_client', lambda: client)
+    monkeypatch.setattr(django_client, '_http_client', lambda: client)
     result = run(server.qjudge_browse('list_classrooms', DummyContext()))
     assert result['error'] is True
     assert result['status'] == 502
@@ -2327,7 +2324,7 @@ def test_classroom_rejects_legacy_and_malformed_error_bodies(monkeypatch, status
 def test_classroom_preserves_canonical_error_status_and_transport_failure(monkeypatch):
     payload = {'errors': [{'code': 'permission_denied', 'message': 'Denied', 'field': None, 'details': {}}], 'meta': {}}
     client = httpx.AsyncClient(transport=httpx.MockTransport(lambda request: httpx.Response(403, json=payload)))
-    monkeypatch.setattr(server, '_http_client', lambda: client)
+    monkeypatch.setattr(django_client, '_http_client', lambda: client)
     result = run(server.qjudge_browse('list_classrooms', DummyContext()))
     assert result['status'] == 403
     assert result['errors'] == payload['errors']
