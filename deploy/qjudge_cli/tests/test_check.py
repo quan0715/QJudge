@@ -50,7 +50,7 @@ class CheckTests(unittest.TestCase):
         for bucket in (
             "api", "docs", "admin", "classrooms", "assets", "chat", "brand", "fonts",
             "illustrations", "logos", "videos", "index.html", "robots.txt", "manifest.json",
-            "sitemap.xml", "pwa-192x192.png", "pwa-512x512.png", "example-1.png", "example-2.png",
+            "sitemap.xml", "apple-touch-icon.png",
         ):
             with self.subTest(bucket=bucket):
                 self.assertEqual(error_keys(with_changes(OBJECT_STORAGE_BUCKET=bucket)), ["OBJECT_STORAGE_BUCKET"])
