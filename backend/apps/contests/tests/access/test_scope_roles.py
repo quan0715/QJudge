@@ -253,8 +253,44 @@ def test_base_permissions_co_owner_match_owner() -> None:
 def test_base_permissions_participant() -> None:
     perms = BASE_ROLE_PERMISSIONS['participant']
     assert 'submit' in perms
-    assert 'create_clarification' in perms
+    assert 'create_clarification' not in perms
     assert 'manage_contest_settings' not in perms
+
+
+@pytest.mark.django_db
+def test_archived_questions_have_no_contest_permissions(owner, contest):
+    from django.apps import apps
+    from apps.contests.permissions import get_contest_permissions
+
+    assert not hasattr(contest, "clarifications")
+    assert "can_manage_clarifications" not in get_contest_permissions(owner, contest)
+    assert all("manage_clarifications" not in grants for grants in BASE_ROLE_PERMISSIONS.values())
+    archive = apps.get_model("contests", "ArchivedClarification")
+    assert archive._meta.db_table == "contest_clarifications"
+    assert not archive._meta.default_permissions
+
+
+@pytest.mark.django_db
+def test_retirement_preserves_questions_and_assigned_permissions(owner, contest):
+    from importlib import import_module
+
+    from django.apps import apps
+    from django.contrib.auth.models import Permission
+    from django.contrib.contenttypes.models import ContentType
+    from django.db import connection
+
+    archive = apps.get_model("contests", "ArchivedClarification")
+    record = archive.objects.create(contest=contest, author=owner, question="Example", answer="Reply")
+    content_type = ContentType.objects.get_for_model(archive)
+    unused = Permission.objects.create(content_type=content_type, codename="add_clarification", name="Add")
+    assigned = Permission.objects.create(content_type=content_type, codename="view_clarification", name="View")
+    owner.user_permissions.add(assigned)
+    migration = import_module("apps.contests.migrations.0020_archive_clarifications")
+    migration.retire_permissions(apps, connection.schema_editor())
+    assert not Permission.objects.filter(pk=unused.pk).exists()
+    assert owner.user_permissions.filter(pk=assigned.pk).exists()
+    record.refresh_from_db()
+    assert (record.question, record.answer) == ("Example", "Reply")
 
 
 def test_base_permissions_outsider_minimal() -> None:

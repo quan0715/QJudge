@@ -110,7 +110,7 @@ function Workspace({ contest, classroomId, section }: { contest: ContestDetail; 
   if (params.has("panel") || (step !== undefined && !isExamStep(step))) {
     const canonical = resolveRetiredAdminQuery(params, contest.contestType) ?? new URLSearchParams(params);
     const legacy = legacyAdminStep(canonical, contest.contestType);
-    if (canonical.get("panel") === "clarifications") canonical.set("tab", "clarifications");
+    if (canonical.get("tab") === "clarifications") canonical.delete("tab");
     canonical.delete("panel");
     canonical.delete("workbench_mode");
     return <Navigate replace to={{ pathname: examStepPath(classroomId, contest.id, legacy ?? (isExamStep(step) ? step : undefined)), search: canonical.toString(), hash }} />;

@@ -11,14 +11,13 @@ from .questions import (
     SourceMode,
 )
 from .participants import CodingRetake, ContestParticipant, ExamExperienceFeedback, ExamStatus, PracticeRetakePolicy
-from .communications import Clarification, ContestAnnouncement
+from .communications import ContestAnnouncement
 from .appeals import GradeAppeal, GradeAppealMessage, SubmittedAnswer
 from .monitoring import ContestActivity, ExamEvent, ExamEvidenceFrame, PatrolRecord
 from .integrity import ExamEvidenceChunk, ExamIntegrityRun, IntegrityUploadGrant, IntegrityBatchAdmission
 from .answers import ExamAnswer, ExamBatchGradeWrite, ExamGradingUnit
 
 __all__ = [
-    "Clarification",
     "GradeAppeal",
     "GradeAppealMessage",
     "SubmittedAnswer",

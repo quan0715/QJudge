@@ -6,39 +6,6 @@ export function isEntityIconKey(value: string | null | undefined): value is Enti
   return subjectIconNames.some(key => key === value);
 }
 
-/** Keys saved by the retired Carbon icon picker, kept so earlier choices still show. */
-const LEGACY_KEYS: Record<string, EntityIconKey> = {
-  education: "book",
-  book: "book",
-  catalog: "book",
-  portfolio: "book",
-  pen: "language",
-  language: "language",
-  microscope: "science",
-  chemistry: "science",
-  calculator: "math",
-  globe: "web",
-  earth: "web",
-  compass: "web",
-  code: "code",
-  development: "code",
-  laptop: "code",
-  terminal: "terminal",
-  database: "database",
-  cloud: "cloud",
-  treeview: "structure",
-  chartline: "chart",
-  reportdata: "chart",
-  skilllevel: "algorithm",
-  idea: "idea",
-  colorpalette: "design",
-  collaborate: "network",
-  tools: "chip",
-  trophy: "trophy",
-  star: "trophy",
-  rocket: "trophy",
-};
-
 /**
  * Words in a name that point to a subject, most specific first. Latin words
  * match whole words; CJK words match anywhere.
@@ -89,12 +56,7 @@ export function inferEntityIcon(name: string): EntityIconKey | null {
   return NAME_MATCHERS.find(([, matches]) => matches(normalized))?.[0] ?? null;
 }
 
-/**
- * The glyph to draw: the saved choice, else a key from the retired picker,
- * else what the name suggests, else the Q.
- */
 export function resolveEntityIcon(icon: string | null | undefined, name: string): EntityIconKey {
   if (isEntityIconKey(icon)) return icon;
-  if (icon && Object.prototype.hasOwnProperty.call(LEGACY_KEYS, icon)) return LEGACY_KEYS[icon];
   return inferEntityIcon(name) ?? "q";
 }

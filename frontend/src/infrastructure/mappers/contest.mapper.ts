@@ -153,7 +153,6 @@ export function mapContestDetailDto(dto: ContestDetailDto): ContestDetail {
       canPublishProblems: !!dto.permissions?.can_publish_problems,
       canViewAllSubmissions: !!dto.permissions?.can_view_all_submissions,
       canViewFullScoreboard: !!dto.permissions?.can_view_full_scoreboard,
-      canManageClarifications: !!dto.permissions?.can_manage_clarifications,
     },
 
     problems: Array.isArray(dto.problems)

@@ -168,7 +168,6 @@ export interface ContestDetailDto extends ContestDto {
     can_publish_problems?: boolean;
     can_view_all_submissions?: boolean;
     can_view_full_scoreboard?: boolean;
-    can_manage_clarifications?: boolean;
   };
   problems?: ContestProblemSummaryDto[];
 }

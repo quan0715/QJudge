@@ -116,9 +116,6 @@ class ContestAccessPolicy(permissions.BasePermission):
         'reopen_exam': 'manage_participants',
         'grant_retake': 'manage_participants',
 
-        # Clarifications
-        'reply': 'manage_clarifications',
-
         # Anti-cheat runtime config
         'anticheat_config': 'submit',
     }

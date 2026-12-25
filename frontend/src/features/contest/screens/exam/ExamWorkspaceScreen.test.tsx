@@ -185,7 +185,8 @@ it("opens the current phase for a legacy link with no matching step", async () =
 it.each([
   ["panel=grading", "/results"],
   ["panel=ai-grading&ai_grading_question=q&ai_session_id=s", "/results?ai_session_id=s&grading_question=q"],
-  ["panel=clarifications", "/proctor?tab=clarifications"],
+  ["panel=clarifications", "/proctor"],
+  ["panel=overview&tab=clarifications", "/proctor"],
   ["panel=grading&grading_view=matrix", "/results?grading_view=matrix&tab=standings"],
 ])("preserves the destination of %s", async (query, expected) => {
   start(root + "?" + query);

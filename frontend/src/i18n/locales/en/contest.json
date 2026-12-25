@@ -1183,9 +1183,6 @@
     },
     "command": {
       "ariaLabel": "Teacher admin overview",
-      "clarifications": {
-        "publishAnnouncement": "Publish announcement"
-      },
       "connection": {
         "offline": "Offline",
         "online": "Online"
@@ -1752,11 +1749,6 @@
     "cancel": "Cancel",
     "delete": "Delete",
     "save": "Save"
-  },
-  "clarifications": {
-    "notFound": "Contest not found",
-    "subtitle": "{{name}} - Announcements and Questions",
-    "title": "Questions & Discussion"
   },
   "common": {
     "error": "Error",
@@ -3367,7 +3359,6 @@
     },
     "tabs": {
       "ariaLabel": "Contest information tabs",
-      "clarifications": "Announcements & appeals",
       "records": "Answer records",
       "rules": "Rules"
     },
@@ -3425,7 +3416,6 @@
   },
   "tabs": {
     "admins": "Admins",
-    "clarifications": "Clarifications",
     "examModel": "Paper Exam",
     "examQuestions": "Exam Questions",
     "logs": "Logs",
