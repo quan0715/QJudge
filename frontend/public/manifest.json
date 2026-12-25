@@ -5,19 +5,33 @@
   "start_url": "/",
   "display": "standalone",
   "background_color": "#ffffff",
-  "theme_color": "#0f62fe",
+  "theme_color": "#ffffff",
   "icons": [
     {
-      "src": "/brand/qjudge-logo-192.png",
+      "src": "/brand/edu-192.png?v=pwa-2",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     },
     {
-      "src": "/brand/qjudge-logo-512.png",
+      "src": "/brand/edu-512.png?v=pwa-2",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/brand/edu-maskable-192.png?v=pwa-2",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/brand/edu-maskable-512.png?v=pwa-2",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
-  ]
+  ],
+  "scope": "/",
+  "id": "/"
 }
