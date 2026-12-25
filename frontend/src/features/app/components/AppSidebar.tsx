@@ -1,5 +1,4 @@
-import { IconButton } from "@carbon/react";
-import { SidePanelClose, SidePanelOpen } from "@carbon/icons-react";
+import { IconButton, PanelLeftClose, PanelLeftOpen } from "@popcornt/ui";
 import { useTranslation } from "react-i18next";
 import { AiAssistantNavButton } from "./workspace/AiAssistantNavButton";
 import { SideMenu } from "./SideMenu";
@@ -47,11 +46,11 @@ export function AppSidebar({
           kind="ghost"
           size="md"
           label={compact ? t("ui.expandSidebar", "展開側欄") : t("ui.collapseSidebar", "收合側欄")}
-          align="top"
+          tooltipSide="top"
           onClick={onToggleCollapse}
           className={styles.collapseBtn}
         >
-          {compact ? <SidePanelOpen size={20} /> : <SidePanelClose size={20} />}
+          {compact ? <PanelLeftOpen size={20} /> : <PanelLeftClose size={20} />}
         </IconButton>
       </div>
     </div>

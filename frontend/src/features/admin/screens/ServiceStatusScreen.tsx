@@ -1,18 +1,10 @@
+import { AdminRecords } from "../components/AdminRecords";
+import { Button, Renew } from "@popcornt/ui";
 import { type StatusTone, SkeletonParagraph, StatusIndicator, Notice } from "@/shared/ui/kit";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Renew } from "@carbon/icons-react";
-import {
-  Button,
-  StructuredListBody,
-  StructuredListCell,
-  StructuredListHead,
-  StructuredListRow,
-  StructuredListWrapper,
-  Tile,
-} from "@carbon/react";
 
-import { PageHeader } from "@/shared/layout/PageHeader";
+import { PageHeader } from "@/shared/ui/kit";
 import ContainerCard from "@/shared/layout/ContainerCard";
 import { getServiceStatus } from "@/infrastructure/api/repositories/serviceStatus.repository";
 import {
@@ -47,68 +39,56 @@ const ContainerSection = ({ containers }: { containers: ServiceStatusReport["con
     return (
       <AgentStateNote
         agent={containers.agent}
-        unsupported={t(
-          "service.containers.agent.unsupported",
-          "此環境沒有主機 agent，無法顯示容器狀態",
-        )}
+        unsupported={t("service.containers.agent.unsupported", "此環境沒有主機 agent，無法顯示容器狀態")}
       />
     );
   }
   if (groups.length === 0) {
     return (
-      <p className={styles.statLabel}>
-        {t("service.containers.empty", "主機 agent 沒有回報任何容器")}
-      </p>
+      <p className={styles.statLabel}>{t("service.containers.empty", "主機 agent 沒有回報任何容器")}</p>
     );
   }
 
   return (
     <div data-testid="service-containers">
       {groups.map(([project, items]) => (
-        <div
-          key={project}
-          className={styles.containerGroup}
-          data-testid={`container-group-${project}`}
-        >
+        <div key={project} className={styles.containerGroup} data-testid={`container-group-${project}`}>
           <h4 className={styles.containerGroupTitle}>{project}</h4>
           <div className={styles.tableScroll}>
-            <StructuredListWrapper isCondensed className={styles.containerList}>
-              <StructuredListHead>
-                <StructuredListRow head>
-                  <StructuredListCell head>{t("service.component", "服務")}</StructuredListCell>
-                  <StructuredListCell head>{t("service.status", "狀態")}</StructuredListCell>
-                  <StructuredListCell head>
-                    {t("service.containers.health", "健康檢查")}
-                  </StructuredListCell>
-                </StructuredListRow>
-              </StructuredListHead>
-              <StructuredListBody>
-                {items.map((container, index) => (
-                  <StructuredListRow
-                    key={`${container.service}-${index}`}
-                    data-testid={`container-${project}-${container.service}`}
-                  >
-                    <StructuredListCell>
-                      <code className={styles.probeDetail}>{container.service}</code>
-                    </StructuredListCell>
-                    <StructuredListCell>
-                      <StatusIndicator tone={container.state === "running" ? "success" : "danger"}>
-                        {container.state}
+            <AdminRecords
+              label={project}
+              rows={items}
+              rowKey={(container, index) => `${container.service}-${index}`}
+              testId={(container) => `container-${project}-${container.service}`}
+              columns={[
+                {
+                  key: "component",
+                  label: t("service.component", "服務"),
+                  cell: (container) => <code className={styles.probeDetail}>{container.service}</code>,
+                },
+                {
+                  key: "status",
+                  label: t("service.status", "狀態"),
+                  cell: (container) => (
+                    <StatusIndicator tone={container.state === "running" ? "success" : "danger"}>
+                      {container.state}
+                    </StatusIndicator>
+                  ),
+                },
+                {
+                  key: "health",
+                  label: t("service.containers.health", "健康檢查"),
+                  cell: (container) =>
+                    container.health === "" ? (
+                      "—"
+                    ) : (
+                      <StatusIndicator tone={container.health === "healthy" ? "success" : "danger"}>
+                        {container.health}
                       </StatusIndicator>
-                    </StructuredListCell>
-                    <StructuredListCell>
-                      {container.health === "" ? (
-                        "—"
-                      ) : (
-                        <StatusIndicator tone={container.health === "healthy" ? "success" : "danger"}>
-                          {container.health}
-                        </StatusIndicator>
-                      )}
-                    </StructuredListCell>
-                  </StructuredListRow>
-                ))}
-              </StructuredListBody>
-            </StructuredListWrapper>
+                    ),
+                },
+              ]}
+            />
           </div>
         </div>
       ))}
@@ -146,163 +126,157 @@ const ServiceStatusScreen = () => {
   return (
     <div className={styles.pageWrapper}>
       <div className={styles.pageInner}>
-      <PageHeader
-        title={t("service.title", "服務狀態")}
-        subtitle={t(
-          "service.subtitle",
-          "平台自身服務的即時探測結果。開啟或按下重新探測時才會探測，不會持續輪詢。",
-        )}
-        action={
-          <Button
-            kind="ghost"
-            size="sm"
-            renderIcon={Renew}
-            disabled={loading}
-            onClick={() => void load()}
-          >
-            {t("service.refresh", "重新探測")}
-          </Button>
-        }
-      />
-
-      {error ? (
-        <Notice
-          tone="danger"
-          title={t("service.loadFailed", "無法讀取服務狀態")}
-          description={error}
+        <PageHeader
+          title={t("service.title", "服務狀態")}
+          meta={t(
+            "service.subtitle",
+            "平台自身服務的即時探測結果。開啟或按下重新探測時才會探測，不會持續輪詢。"
+          )}
+          actions={
+            <Button kind="ghost" size="sm" icon={<Renew />} disabled={loading} onClick={() => void load()}>
+              {t("service.refresh", "重新探測")}
+            </Button>
+          }
         />
-      ) : null}
 
-      {loading && !report ? (
-        <ContainerCard>
-          <SkeletonParagraph lines={5} />
-        </ContainerCard>
-      ) : null}
+        {error ? (
+          <Notice tone="danger" title={t("service.loadFailed", "無法讀取服務狀態")} description={error} />
+        ) : null}
 
-      {report ? (
-        <ContainerCard>
-          <div className={styles.statusSummary} data-testid="service-summary">
-            <StatusIndicator tone={failed > 0 ? "danger" : containersUnread ? "neutral" : "success"}>
-              {failed > 0
-                ? t("service.someDown", "{{count}} 項服務異常", { count: failed })
-                : containersUnread
+        {loading && !report ? (
+          <ContainerCard>
+            <SkeletonParagraph lines={5} />
+          </ContainerCard>
+        ) : null}
+
+        {report ? (
+          <ContainerCard>
+            <div className={styles.statusSummary} data-testid="service-summary">
+              <StatusIndicator tone={failed > 0 ? "danger" : containersUnread ? "neutral" : "success"}>
+                {failed > 0
+                  ? t("service.someDown", "{{count}} 項服務異常", { count: failed })
+                  : containersUnread
                   ? t("service.containersUnread", "探測正常，無法讀取容器狀態")
                   : t("service.allUp", "全部服務正常")}
-            </StatusIndicator>
-            <span className={styles.statLabel}>
-              {t("service.generatedAt", "探測時間")}:{" "}
-              {new Date(report.generatedAt).toLocaleString()}
-            </span>
-          </div>
+              </StatusIndicator>
+              <span className={styles.statLabel}>
+                {t("service.generatedAt", "探測時間")}: {new Date(report.generatedAt).toLocaleString()}
+              </span>
+            </div>
 
-          <StructuredListWrapper isCondensed data-testid="service-components">
-            <StructuredListHead>
-              <StructuredListRow head>
-                <StructuredListCell head>{t("service.component", "服務")}</StructuredListCell>
-                <StructuredListCell head>{t("service.status", "狀態")}</StructuredListCell>
-                <StructuredListCell head>{t("service.latency", "延遲")}</StructuredListCell>
-                <StructuredListCell head>{t("service.detail", "細節")}</StructuredListCell>
-              </StructuredListRow>
-            </StructuredListHead>
-            <StructuredListBody>
-              {report.components.map((component) => (
-                <StructuredListRow key={component.id} data-testid={`service-${component.id}`}>
-                  <StructuredListCell>
-                    {t(`service.components.${component.id}`, component.id)}
-                  </StructuredListCell>
-                  <StructuredListCell>
-                    <StatusIndicator tone={STATUS_TONE[component.status]}>{component.status}</StatusIndicator>
-                  </StructuredListCell>
-                  <StructuredListCell>
-                    {component.latencyMs === null ? "—" : `${component.latencyMs} ms`}
-                  </StructuredListCell>
-                  <StructuredListCell>
-                    <code className={styles.probeDetail}>{component.detail}</code>
-                  </StructuredListCell>
-                </StructuredListRow>
-              ))}
-            </StructuredListBody>
-          </StructuredListWrapper>
-        </ContainerCard>
-      ) : null}
+            <div data-testid="service-components">
+              <AdminRecords
+                label={t("service.title", "服務狀態")}
+                rows={report.components}
+                rowKey={(component) => component.id}
+                testId={(component) => `service-${component.id}`}
+                columns={[
+                  {
+                    key: "component",
+                    label: t("service.component", "服務"),
+                    cell: (component) => t(`service.components.${component.id}`, component.id),
+                  },
+                  {
+                    key: "status",
+                    label: t("service.status", "狀態"),
+                    cell: (component) => (
+                      <StatusIndicator tone={STATUS_TONE[component.status]}>
+                        {component.status}
+                      </StatusIndicator>
+                    ),
+                  },
+                  {
+                    key: "latency",
+                    label: t("service.latency", "延遲"),
+                    cell: (component) => (component.latencyMs === null ? "—" : `${component.latencyMs} ms`),
+                  },
+                  {
+                    key: "detail",
+                    label: t("service.detail", "細節"),
+                    cell: (component) => <code className={styles.probeDetail}>{component.detail}</code>,
+                  },
+                ]}
+              />
+            </div>
+          </ContainerCard>
+        ) : null}
 
-      {report ? (
-        <ContainerCard title={t("service.containers.title", "容器")}>
-          <ContainerSection containers={report.containers} />
-        </ContainerCard>
-      ) : null}
+        {report ? (
+          <ContainerCard title={t("service.containers.title", "容器")}>
+            <ContainerSection containers={report.containers} />
+          </ContainerCard>
+        ) : null}
 
-      {integrity ? (
-        <ContainerCard>
-          <h3 className={styles.statValue}>
-            {t("service.integrityTitle", "監考 Run")}
-          </h3>
-          <div className={styles.statTileRow} data-testid="integrity-metrics">
-            <Tile>
-              <p className={styles.statLabel}>{t("service.liveRuns", "進行中")}</p>
-              <p className={styles.statValue}>{integrity.liveRunCount}</p>
-            </Tile>
-            <Tile>
-              <p className={styles.statLabel}>{t("service.unhealthyRuns", "unhealthy")}</p>
-              <p className={styles.statValue}>{integrity.unhealthyRunCount}</p>
-            </Tile>
-            <Tile>
-              <p className={styles.statLabel}>
-                {t("service.staleHeartbeats", "心跳逾時")}
-              </p>
-              <p className={styles.statValue}>{integrity.staleHeartbeatCount}</p>
-            </Tile>
-            <Tile>
-              <p className={styles.statLabel}>
-                {t("service.neverReported", "從未回報")}
-              </p>
-              <p className={styles.statValue}>{integrity.neverReportedCount}</p>
-            </Tile>
-          </div>
-          <p className={styles.statLabel}>
-            {t("service.staleHint", "心跳超過 {{seconds}} 秒未更新視為逾時。", {
-              seconds: integrity.heartbeatStaleAfterSeconds,
-            })}
-          </p>
+        {integrity ? (
+          <ContainerCard>
+            <h3 className={styles.statValue}>{t("service.integrityTitle", "監考 Run")}</h3>
+            <div className={styles.statTileRow} data-testid="integrity-metrics">
+              <div className={styles.metric}>
+                <p className={styles.statLabel}>{t("service.liveRuns", "進行中")}</p>
+                <p className={styles.statValue}>{integrity.liveRunCount}</p>
+              </div>
+              <div className={styles.metric}>
+                <p className={styles.statLabel}>{t("service.unhealthyRuns", "unhealthy")}</p>
+                <p className={styles.statValue}>{integrity.unhealthyRunCount}</p>
+              </div>
+              <div className={styles.metric}>
+                <p className={styles.statLabel}>{t("service.staleHeartbeats", "心跳逾時")}</p>
+                <p className={styles.statValue}>{integrity.staleHeartbeatCount}</p>
+              </div>
+              <div className={styles.metric}>
+                <p className={styles.statLabel}>{t("service.neverReported", "從未回報")}</p>
+                <p className={styles.statValue}>{integrity.neverReportedCount}</p>
+              </div>
+            </div>
+            <p className={styles.statLabel}>
+              {t("service.staleHint", "心跳超過 {{seconds}} 秒未更新視為逾時。", {
+                seconds: integrity.heartbeatStaleAfterSeconds,
+              })}
+            </p>
 
-          {integrity.unhealthyRuns.length > 0 ? (
-            <StructuredListWrapper isCondensed data-testid="unhealthy-runs">
-              <StructuredListHead>
-                <StructuredListRow head>
-                  <StructuredListCell head>{t("service.contest", "競賽")}</StructuredListCell>
-                  <StructuredListCell head>{t("service.runState", "狀態")}</StructuredListCell>
-                  <StructuredListCell head>{t("service.worker", "Worker")}</StructuredListCell>
-                  <StructuredListCell head>{t("service.lastError", "最後錯誤")}</StructuredListCell>
-                </StructuredListRow>
-              </StructuredListHead>
-              <StructuredListBody>
-                {integrity.unhealthyRuns.map((run) => (
-                  <StructuredListRow key={run.id}>
-                    <StructuredListCell>
-                      <code className={styles.probeDetail}>{run.contestId}</code>
-                    </StructuredListCell>
-                    <StructuredListCell>
-                      {run.sessionState} / {run.dataState}
-                    </StructuredListCell>
-                    <StructuredListCell>
-                      <span>{run.workerVersion || "—"}</span>
-                      <br />
-                      <span className={styles.probeDetail}>
-                        {run.lastWorkerHeartbeatAt
-                          ? new Date(run.lastWorkerHeartbeatAt).toLocaleString()
-                          : t("service.noHeartbeat", "無心跳")}
-                      </span>
-                    </StructuredListCell>
-                    <StructuredListCell>
-                      <code className={styles.probeDetail}>{run.lastError || "—"}</code>
-                    </StructuredListCell>
-                  </StructuredListRow>
-                ))}
-              </StructuredListBody>
-            </StructuredListWrapper>
-          ) : null}
-        </ContainerCard>
-      ) : null}
+            {integrity.unhealthyRuns.length > 0 ? (
+              <div data-testid="unhealthy-runs">
+                <AdminRecords
+                  label={t("service.unhealthyRuns", "異常監考")}
+                  rows={integrity.unhealthyRuns}
+                  rowKey={(run) => run.id}
+                  columns={[
+                    {
+                      key: "contest",
+                      label: t("service.contest", "競賽"),
+                      cell: (run) => <code className={styles.probeDetail}>{run.contestId}</code>,
+                    },
+                    {
+                      key: "runState",
+                      label: t("service.runState", "狀態"),
+                      cell: (run) => `${run.sessionState} / ${run.dataState}`,
+                    },
+                    {
+                      key: "worker",
+                      label: t("service.worker", "Worker"),
+                      cell: (run) => (
+                        <>
+                          <span>{run.workerVersion || "—"}</span>
+                          <br />
+                          <span className={styles.probeDetail}>
+                            {run.lastWorkerHeartbeatAt
+                              ? new Date(run.lastWorkerHeartbeatAt).toLocaleString()
+                              : t("service.noHeartbeat", "無心跳")}
+                          </span>
+                        </>
+                      ),
+                    },
+                    {
+                      key: "lastError",
+                      label: t("service.lastError", "最後錯誤"),
+                      cell: (run) => <code className={styles.probeDetail}>{run.lastError || "—"}</code>,
+                    },
+                  ]}
+                />
+              </div>
+            ) : null}
+          </ContainerCard>
+        ) : null}
       </div>
     </div>
   );

@@ -1,4 +1,16 @@
 {
+  "recovery": {
+    "missing": "Page not found",
+    "service": "Temporarily unavailable",
+    "crash": "This page stopped working",
+    "access": "Access denied",
+    "connection": "Connection lost",
+    "wait": "Please try again later",
+    "input": "Check your input",
+    "retry": "Retry",
+    "home": "Home",
+    "back": "Back"
+  },
   "imageUpload": {
     "cover": "Upload cover",
     "replaceAvatar": "Replace avatar",
@@ -118,7 +130,9 @@
     },
     "pendingAction": {
       "actionLinkSubtitle": "Please log in or register first. The invitation action will complete automatically afterwards.",
-      "actionLinkTitle": "Invitation Link"
+      "actionLinkTitle": "Invitation Link",
+      "oauthSubtitle": "Log in or register first, then decide whether to let the app access your account.",
+      "oauthTitle": "Log in to continue authorizing"
     },
     "providerActions": {
       "loginWith": "Login with {{provider}}",

@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 import { PENDING_ACTIONS } from "./registry";
-import { getPendingAction, storePendingAction } from "./storage";
+import { getPendingValue, storePendingAction } from "./storage";
 
 interface UsePendingActionsResult {
   /** The banner to show on login/register, or null if no pending action */
@@ -25,7 +25,7 @@ export const usePendingActions = (): UsePendingActionsResult => {
     for (const action of PENDING_ACTIONS) {
       if (!action.queryParam) continue;
       const value = (searchParams.get(action.queryParam) || "").trim();
-      if (value) {
+      if (value && (action.accepts?.(value) ?? true)) {
         storePendingAction(action.storageKey, value);
         result[action.queryParam] = value;
       }
@@ -41,7 +41,7 @@ export const usePendingActions = (): UsePendingActionsResult => {
       if (action.queryParam && queryParamValues[action.queryParam]) {
         return action.banner;
       }
-      if (getPendingAction(action.storageKey)) {
+      if (getPendingValue(action)) {
         return action.banner;
       }
     }
@@ -55,7 +55,7 @@ export const usePendingActions = (): UsePendingActionsResult => {
     for (const action of PENDING_ACTIONS) {
       if (!action.queryParam) continue;
       const fromUrl = queryParamValues[action.queryParam];
-      const fromStorage = getPendingAction(action.storageKey);
+      const fromStorage = getPendingValue(action);
       const value = fromUrl || fromStorage;
       if (value) params.set(action.queryParam, value);
     }

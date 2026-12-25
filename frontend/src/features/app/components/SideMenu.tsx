@@ -1,6 +1,6 @@
 import { useCallback, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { Chat as ChatIcon } from "@carbon/icons-react";
+import { Chat as ChatIcon } from "@popcornt/ui";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "@/features/auth/contexts/AuthContext";
 import { useCopilotSessions } from "@copilot";

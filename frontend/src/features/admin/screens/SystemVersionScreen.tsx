@@ -1,10 +1,9 @@
+import { Button, Renew } from "@popcornt/ui";
 import { SkeletonLine, SkeletonParagraph, Notice } from "@/shared/ui/kit";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Renew } from "@carbon/icons-react";
-import { Button, Tile } from "@carbon/react";
 
-import { PageHeader } from "@/shared/layout/PageHeader";
+import { PageHeader } from "@/shared/ui/kit";
 import ContainerCard from "@/shared/layout/ContainerCard";
 import { checkSystemUpdates } from "@/infrastructure/api/repositories/system.repository";
 import {
@@ -63,11 +62,11 @@ interface VersionPanelProps {
 }
 
 const VersionPanel = ({ label, version, meta, muted = false }: VersionPanelProps) => (
-  <Tile className={styles.versionPanel}>
+  <div className={styles.versionPanel}>
     <p className={styles.statLabel}>{label}</p>
     <p className={muted ? styles.versionUnknown : styles.versionSha}>{version}</p>
     {meta ? <p className={styles.tileMeta}>{meta}</p> : null}
-  </Tile>
+  </div>
 );
 
 const SystemVersionScreen = () => {
@@ -154,7 +153,7 @@ const SystemVersionScreen = () => {
   );
 
   const retryButton = (
-    <Button kind="primary" renderIcon={Renew} disabled={checking} onClick={() => void retry()}>
+    <Button kind="primary" icon={<Renew />} disabled={checking} onClick={() => void retry()}>
       {t("system.version.retry", "再試一次")}
     </Button>
   );
@@ -174,10 +173,10 @@ const SystemVersionScreen = () => {
             />
           ) : null}
           {!release && checking ? (
-            <Tile className={styles.versionPanel}>
+            <div className={styles.versionPanel}>
               <p className={styles.statLabel}>{t("system.version.latest", "{{branch}} 最新版", { branch })}</p>
               <SkeletonLine />
-            </Tile>
+            </div>
           ) : null}
         </div>
 
@@ -332,13 +331,13 @@ const SystemVersionScreen = () => {
       <div className={styles.pageInner}>
         <PageHeader
           title={t("system.version.title", "系統版本")}
-          subtitle={t("system.version.subtitle", "目前部署的版本，以及可以更新到的 {{branch}} 最新版。", { branch })}
-          action={
+          meta={t("system.version.subtitle", "目前部署的版本，以及可以更新到的 {{branch}} 最新版。", { branch })}
+          actions={
             canCheck ? (
               <Button
                 kind="ghost"
                 size="sm"
-                renderIcon={Renew}
+                icon={<Renew />}
                 disabled={checking}
                 onClick={() => void recheck()}
               >
@@ -382,7 +381,7 @@ const SystemVersionScreen = () => {
 
         {phase === "unreachable" ? (
           <div className={styles.versionActions}>
-            <Button kind="tertiary" renderIcon={Renew} onClick={() => void refresh()}>
+            <Button kind="secondary" icon={<Renew />} onClick={() => void refresh()}>
               {t("system.version.reconnect", "重新連線")}
             </Button>
           </div>

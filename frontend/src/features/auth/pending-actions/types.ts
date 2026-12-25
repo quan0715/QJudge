@@ -19,6 +19,8 @@ export interface PendingActionConfig {
     titleKey: string;
     subtitleKey: string;
   } | null;
+  /** Rejects unusable values, so they are neither stored nor followed. */
+  accepts?: (value: string) => boolean;
   /** Given the stored value, return the redirect path */
   getRedirectPath: (value: string) => string;
 }

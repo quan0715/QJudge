@@ -1,5 +1,4 @@
-import { IconButton } from "@carbon/react";
-import { OpenPanelLeft } from "@carbon/icons-react";
+import { IconButton, PanelLeftOpen } from "@popcornt/ui";
 import { useWorkspace } from "@/features/app/contexts/WorkspaceContext";
 import styles from "./WorkspaceToolBar.module.scss";
 
@@ -45,11 +44,11 @@ export function WorkspaceToolBar({
           <IconButton
             kind="ghost"
             size="md"
-            align="bottom"
+            tooltipSide="bottom"
             label="Expand sidebar"
             onClick={left.open}
           >
-            <OpenPanelLeft size={20} />
+            <PanelLeftOpen size={20} />
           </IconButton>
         )}
         <div className={styles.titleSlot}>{title}</div>

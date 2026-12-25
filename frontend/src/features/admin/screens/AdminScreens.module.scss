@@ -1,45 +1,56 @@
 @use "../../../styles/arrange";
-@use "@carbon/layout";
-@use "@carbon/type";
 
 .pageWrapper {
   width: 100%;
   min-height: 100%;
-  background-color: var(--cds-background);
+  background-color: var(--qj-surface);
 }
 
 .pageInner {
   max-width: 72rem;
   margin: 0 auto;
-  padding: layout.$spacing-07 layout.$spacing-05;
+  box-sizing: border-box;
+  padding: var(--qj-space-6) var(--pt-grid-page);
+
+  > header {
+    padding: 0 0 var(--qj-space-5);
+    margin-bottom: var(--qj-space-5);
+    min-height: 0;
+    flex-wrap: wrap;
+    gap: var(--qj-space-3);
+    > :first-child { flex: 1 1 18rem; }
+  }
+
+  > * + * { margin-block-start: var(--qj-space-4); }
+
 }
 
 .statTileRow {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(layout.rem(220px), 1fr));
-  gap: layout.$spacing-05;
-  margin-bottom: layout.$spacing-07;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: var(--qj-space-4);
+  margin-bottom: var(--qj-space-6);
 }
 
 .statLabel {
-  @include type.type-style("label-01");
-  color: var(--cds-text-secondary);
-  margin-bottom: layout.$spacing-02;
+  font: 400 var(--pt-text-label) / 1.5 var(--qj-font);
+  color: var(--qj-text-secondary);
+  margin-bottom: var(--qj-space-1);
 }
 
 .statValue {
-  @include type.type-style("productive-heading-04");
+  font: 300 var(--pt-text-page) / 1.25 var(--qj-font-numeral);
 }
 
 .statusSummary {
-  @include arrange.row(layout.$spacing-04);
-  margin-bottom: layout.$spacing-05;
+  @include arrange.row(var(--qj-space-3));
+  margin-bottom: var(--qj-space-4);
   flex-wrap: wrap;
 }
 
 .probeDetail {
-  @include type.type-style("code-01");
-  color: var(--cds-text-secondary);
+  font: 400 var(--pt-text-label) / 1.5 monospace;
+  color: var(--qj-text-secondary);
   overflow-wrap: anywhere;
 }
 
@@ -48,137 +59,168 @@
   overflow-x: auto;
 }
 
-.ingressTable {
-  min-width: layout.rem(720px);
-}
 
 .containerGroup {
   &:not(:first-child) {
-    margin-top: layout.$spacing-06;
+    margin-top: var(--qj-space-5);
   }
 }
 
 // Equal fixed columns keep state and health lined up from one project to the next.
-.containerList {
-  table-layout: fixed;
-}
 
 .containerGroupTitle {
-  @include type.type-style("heading-compact-01");
-  margin-bottom: layout.$spacing-03;
+  font: 600 var(--pt-text-title) / 1.4 var(--qj-font);
+  margin-bottom: var(--qj-space-2);
 }
 
 .overviewGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, #{layout.rem(280px)}), 1fr));
-  gap: layout.$spacing-05;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, #{17.5rem}), 1fr));
+  gap: var(--qj-space-4);
 }
 
 .overviewTile {
-  @include arrange.stack(layout.$spacing-03);
-  min-height: layout.rem(144px);
+  @include arrange.stack(var(--qj-space-2));
+  min-height: 9rem;
 }
 
 .tileTitle {
-  @include type.type-style("productive-heading-02");
-  margin-bottom: layout.$spacing-03;
+  font: 600 var(--pt-text-title-lg) / 1.4 var(--qj-font);
+  margin-bottom: var(--qj-space-2);
 }
 
 .tileValue {
-  @include type.type-style("productive-heading-03");
+  font: 400 var(--pt-text-heading) / 1.4 var(--qj-font-numeral);
 }
 
 .tileMeta {
-  @include type.type-style("body-compact-01");
-  color: var(--cds-text-secondary);
+  font: 400 var(--pt-text-body) / 1.5 var(--qj-font);
+  color: var(--qj-text-secondary);
 }
 
 .tileError {
-  @include type.type-style("body-compact-01");
-  color: var(--cds-text-error);
+  font: 400 var(--pt-text-body) / 1.5 var(--qj-font);
+  color: var(--qj-danger);
 }
 
 .tileRow {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: layout.$spacing-03;
+  gap: var(--qj-space-2);
 }
 
 .versionNotices {
-  @include arrange.stack(layout.$spacing-03);
-  margin-bottom: layout.$spacing-05;
+  @include arrange.stack(var(--qj-space-2));
+  margin-bottom: var(--qj-space-4);
 
   &:empty {
     display: none;
   }
 
-  // Carbon caps a notification's width; on this page they carry the explanation.
   > * {
     max-inline-size: none;
   }
 }
 
 .versionStack {
-  @include arrange.stack(layout.$spacing-06);
+  @include arrange.stack(var(--qj-space-5));
 }
 
 // Side by side where there is room, stacked on a phone.
 .versionCompare {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, #{layout.rem(260px)}), 1fr));
-  gap: layout.$spacing-05;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, #{16.25rem}), 1fr));
+  gap: var(--qj-space-4);
 }
 
 .versionPanel {
-  @include arrange.stack(layout.$spacing-02);
+  @include arrange.stack(var(--qj-space-1));
 }
 
 .versionSha {
-  @include type.type-style("productive-heading-03");
+  font: 400 var(--pt-text-heading) / 1.4 var(--qj-font-numeral);
   overflow-wrap: anywhere;
 }
 
 .versionUnknown {
-  @include type.type-style("body-compact-02");
-  color: var(--cds-text-secondary);
+  font: 400 var(--pt-text-body-lg) / 1.5 var(--qj-font);
+  color: var(--qj-text-secondary);
 }
 
 .releasesTitle {
-  @include type.type-style("heading-compact-01");
-  margin-bottom: layout.$spacing-03;
+  font: 600 var(--pt-text-title) / 1.4 var(--qj-font);
+  margin-bottom: var(--qj-space-2);
 }
 
 .releaseList {
-  @include type.type-style("body-compact-01");
-  padding-inline-start: layout.$spacing-05;
+  font: 400 var(--pt-text-body) / 1.5 var(--qj-font);
+  padding-inline-start: var(--qj-space-4);
   list-style: disc;
 }
 
 .versionActions {
-  @include arrange.wrap(layout.$spacing-03);
-}
-
-// Keep short values intact; TableContainer owns horizontal scrolling on narrow screens.
-.userTable {
-  th,
-  td {
-    white-space: nowrap;
-  }
+  @include arrange.wrap(var(--qj-space-2));
 }
 
 .userIdentity {
   display: block;
-  min-inline-size: 8rem;
+  min-inline-size: min(8rem, 100%);
   max-inline-size: 16rem;
   white-space: normal;
   overflow-wrap: anywhere;
 }
 
 .userActions {
-  @include arrange.row(layout.$spacing-03);
+  @include arrange.row(var(--qj-space-2));
 
   > * {
     flex-shrink: 0;
   }
+}
+
+.metric, .versionPanel {
+  min-width: 0;
+  background: var(--qj-surface-muted);
+  padding: var(--qj-space-4);
+}
+
+.overviewTile {
+  box-sizing: border-box;
+  min-width: 0;
+  padding: var(--qj-space-4);
+  background: var(--qj-surface-muted);
+  color: var(--qj-text);
+  text-decoration: none;
+  transition: background-color var(--pt-duration-fast);
+
+  &:hover { background: var(--qj-surface-hover); }
+  &:focus-visible { outline: 2px solid var(--qj-brand); outline-offset: -2px; }
+}
+
+.rowActions {
+  display: flex;
+  gap: var(--qj-space-3);
+  align-items: flex-end;
+  flex-wrap: wrap;
+}
+
+.searchField { min-width: 0; flex: 1 1 14rem; }
+
+@media (max-width: 672px) {
+  .pageInner { padding-block: var(--qj-space-5); }
+  .statTileRow {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 5rem), 1fr));
+    gap: var(--qj-space-1);
+    margin-bottom: var(--qj-space-4);
+  }
+  .metric { padding: var(--qj-space-2); overflow-wrap: anywhere; }
+  .statLabel { overflow-wrap: anywhere; }
+  .overviewTile { min-height: auto; }
+  .overviewGrid { gap: var(--qj-space-2); }
+}
+
+@media (max-width: 672px) {
+  .userActions { align-items: flex-start; flex-direction: column; }
+  .userActions > * { max-width: 100%; }
 }

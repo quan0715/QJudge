@@ -1,4 +1,16 @@
 {
+  "recovery": {
+    "missing": "페이지를 찾을 수 없습니다",
+    "service": "일시적으로 사용할 수 없습니다",
+    "crash": "페이지가 중단되었습니다",
+    "access": "접근할 수 없습니다",
+    "connection": "연결이 끊겼습니다",
+    "wait": "잠시 후 다시 시도하세요",
+    "input": "입력 내용을 확인하세요",
+    "retry": "다시 시도",
+    "home": "홈으로",
+    "back": "뒤로"
+  },
   "imageUpload": {
     "cover": "표지 업로드",
     "replaceAvatar": "아바타 변경",
@@ -118,7 +130,9 @@
     },
     "pendingAction": {
       "actionLinkSubtitle": "먼저 로그인 또는 회원가입을 해주세요. 완료 후 초대 작업이 자동으로 처리됩니다.",
-      "actionLinkTitle": "초대 링크"
+      "actionLinkTitle": "초대 링크",
+      "oauthSubtitle": "먼저 로그인 또는 회원가입을 한 뒤, 앱의 계정 접근을 허용할지 선택해 주세요.",
+      "oauthTitle": "로그인 후 권한 부여 계속"
     },
     "providerActions": {
       "loginWith": "{{provider}} 로 로그인",

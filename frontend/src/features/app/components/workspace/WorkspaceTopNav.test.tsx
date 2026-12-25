@@ -137,14 +137,13 @@ describe("WorkspaceTopNav classroom switcher", () => {
     renderAt("/question-banks/a");
     expect(mocks.getClassrooms).toHaveBeenCalledWith("mine");
 
-    fireEvent.click(await screen.findByRole("button", { name: "王小明" }));
+    fireEvent.pointerDown(await screen.findByRole("button", { name: "王小明" }), { button: 0, ctrlKey: false });
     const entries = screen
-      .getAllByRole("button")
-      .filter((el) => el.hasAttribute("data-entry"))
+      .getAllByRole("menuitem")
       .map((el) => el.textContent);
     expect(entries[0]).toContain("資料結構");
     expect(entries[1]).toContain("演算法");
-    fireEvent.click(screen.getByRole("button", { name: /演算法/ }));
+    fireEvent.click(screen.getByRole("menuitem", { name: /演算法/ }));
 
     await waitFor(() => expect(screen.getByText("演算法簡介")).toBeInTheDocument());
     expect(screen.queryByText("資料結構簡介")).not.toBeInTheDocument();
@@ -156,9 +155,9 @@ describe("WorkspaceTopNav classroom switcher", () => {
     renderAt("/question-banks/a");
     const trigger = await screen.findByRole("button", { name: "王小明" });
     await waitFor(() => expect(mocks.getClassrooms).toHaveBeenCalledWith("mine"));
-    fireEvent.click(trigger);
-    const panel = screen.getByRole("link", { name: "我的題庫" }).closest("[id]") as HTMLElement;
-    expect(within(panel).getByRole("button", { name: /資料結構/ })).toBeInTheDocument();
+    fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false });
+    const panel = screen.getByRole("menu");
+    expect(within(panel).getByRole("menuitem", { name: /資料結構/ })).toBeInTheDocument();
     expect(mocks.getClassroom).not.toHaveBeenCalled();
   });
 
@@ -166,8 +165,8 @@ describe("WorkspaceTopNav classroom switcher", () => {
     mocks.createClassroom.mockResolvedValue(row("n", "新教室", "owner"));
     names.n = "新教室";
     renderAt("/question-banks/a");
-    fireEvent.click(await screen.findByRole("button", { name: "王小明" }));
-    fireEvent.click(screen.getByRole("button", { name: "建立教室" }));
+    fireEvent.pointerDown(await screen.findByRole("button", { name: "王小明" }), { button: 0, ctrlKey: false });
+    fireEvent.click(screen.getByRole("menuitem", { name: "建立教室" }));
     const dialog = await screen.findByRole("dialog");
     fireEvent.change(within(dialog).getByRole("textbox", { name: /名稱/ }), {
       target: { value: "新教室" },

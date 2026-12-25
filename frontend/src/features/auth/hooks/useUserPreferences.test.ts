@@ -114,18 +114,7 @@ describe("useUserPreferences", () => {
   });
 
   it("should load preferences from backend when user is logged in", async () => {
-    // Track preference value so setPreference updates it
-    let currentPreference: string = "system";
-    const setPreference = vi.fn((val: string) => {
-      currentPreference = val;
-    });
-    vi.mocked(useTheme).mockImplementation(() => ({
-      theme: "g100",
-      preference: currentPreference as any,
-      setPreference,
-      setTheme: vi.fn(),
-      toggleTheme: vi.fn(),
-    }));
+    const { setPreference } = useTheme();
 
     vi.mocked(useAuth).mockReturnValue({
       user: {
@@ -153,8 +142,9 @@ describe("useUserPreferences", () => {
 
     expect(getPreferences).toHaveBeenCalled();
     expect(result.current.preferences).toEqual(mockPreferences);
-    expect(setPreference).toHaveBeenCalledWith("dark");
-    expect(result.current.themePreference).toBe("dark");
+    // The account saved "dark"; the theme shown before sign-in stays.
+    expect(setPreference).not.toHaveBeenCalled();
+    expect(result.current.themePreference).toBe("system");
   });
 
   it("should update theme preference", async () => {

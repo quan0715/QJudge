@@ -1,34 +1,26 @@
-@use "../../../styles/arrange";
-@use "@carbon/layout";
-@use "@carbon/type";
-
 .headerLeft {
-  @include arrange.inline-row(layout.$spacing-05);
-  min-width: 0;
-  padding-inline: layout.$spacing-05;
+  display: flex;
+  align-items: center;
+  gap: var(--qj-space-4);
+  padding-inline: var(--pt-grid-page);
+  font-size: var(--pt-text-body);
+  color: var(--qj-text-secondary);
 }
 
 .brand {
-  @include type.type-style("heading-compact-01");
-  color: var(--cds-text-primary);
+  color: var(--qj-text);
+  font-weight: 600;
   text-decoration: none;
-  white-space: nowrap;
-
-  &:hover {
-    text-decoration: underline;
-  }
+  &:hover { text-decoration: underline; }
 }
 
-.breadcrumb {
-  display: inline-flex;
-  align-items: center;
-  margin: 0;
-}
-
-// The shell clips its content, so each /system page scrolls inside this box.
 .scroll {
-  flex: 1 1 auto;
+  flex: 1;
   min-height: 0;
-  overflow-y: auto;
-  background: var(--cds-background);
+  overflow: auto;
+  background: var(--qj-surface);
+}
+
+@media (max-width: 672px) {
+  .headerLeft { padding-inline: var(--qj-space-2); }
 }
