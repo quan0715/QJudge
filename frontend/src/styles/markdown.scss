@@ -1,70 +1,74 @@
 @use "./arrange";
 @use "sass:list";
-@use "@carbon/colors";
-@use "@carbon/layout";
-@use "@carbon/type";
-/* 
- * Markdown Styles - Following Carbon Design System Typography
- * https://carbondesignsystem.com/guidelines/typography/overview
- */
+
 
 .markdown-body {
-  /* Use Carbon's default body typography */
-  @include type.type-style("body-compact-01");
-  color: var(--cds-text-primary);
+  font-size: var(--pt-text-body);
+  line-height: 1.5;
+  color: var(--qj-text);
 }
 
-/* Headings - Using Carbon productive heading tokens */
 .markdown-body h1 {
-  @include type.type-style("heading-05");
-  margin-top: layout.$spacing-07;
-  margin-bottom: layout.$spacing-05;
+  font-size: var(--pt-text-page);
+  line-height: 1.3;
+  font-weight: 500;
+  margin-top: var(--qj-space-6);
+  margin-bottom: var(--qj-space-4);
 }
 
 .markdown-body h2 {
-  @include type.type-style("heading-04");
-  margin-top: layout.$spacing-06;
-  margin-bottom: layout.$spacing-04;
+  font-size: var(--pt-text-heading);
+  line-height: 1.3;
+  font-weight: 500;
+  margin-top: var(--qj-space-5);
+  margin-bottom: var(--qj-space-3);
 }
 
 .markdown-body h3 {
-  @include type.type-style("heading-03");
-  margin-top: layout.$spacing-06;
-  margin-bottom: layout.$spacing-03;
+  font-size: var(--pt-text-title-lg);
+  line-height: 1.3;
+  font-weight: 500;
+  margin-top: var(--qj-space-5);
+  margin-bottom: var(--qj-space-2);
 }
 
 .markdown-body h4 {
-  @include type.type-style("heading-compact-02");
-  margin-top: layout.$spacing-05;
-  margin-bottom: layout.$spacing-03;
+  font-size: var(--pt-text-body-lg);
+  line-height: 1.3;
+  font-weight: 500;
+  margin-top: var(--qj-space-4);
+  margin-bottom: var(--qj-space-2);
 }
 
 .markdown-body h5 {
-  @include type.type-style("heading-compact-01");
-  margin-top: layout.$spacing-05;
-  margin-bottom: layout.$spacing-03;
+  font-size: var(--pt-text-title);
+  line-height: 1.3;
+  font-weight: 500;
+  margin-top: var(--qj-space-4);
+  margin-bottom: var(--qj-space-2);
 }
 
 .markdown-body h6 {
-  @include type.type-style("label-01");
-  color: var(--cds-text-secondary);
-  margin-top: layout.$spacing-05;
-  margin-bottom: layout.$spacing-03;
+  font-size: var(--pt-text-label);
+  line-height: 1.5;
+  color: var(--qj-text-secondary);
+  margin-top: var(--qj-space-4);
+  margin-bottom: var(--qj-space-2);
 }
 
-/* Paragraphs - Using Carbon body-long-01 */
 .markdown-body p {
-  @include type.type-style("body-01");
-  margin-bottom: layout.$spacing-05;
-  color: var(--cds-text-primary);
+  font-size: var(--pt-text-body);
+  line-height: 1.5;
+  margin-bottom: var(--qj-space-4);
+  color: var(--qj-text);
 }
 
 /* Lists */
 .markdown-body ul,
 .markdown-body ol {
-  margin-bottom: layout.$spacing-05;
-  padding-left: layout.$spacing-07;
-  color: var(--cds-text-primary);
+  margin-bottom: var(--qj-space-4);
+  padding-left: var(--qj-space-6);
+  color: var(--qj-text);
   list-style-position: outside;
 }
 
@@ -93,32 +97,34 @@
 }
 
 .markdown-body li {
-  margin-bottom: layout.$spacing-02;
+  margin-bottom: var(--qj-space-1);
   display: list-item;
-  @include type.type-style("body-01");
+  font-size: var(--pt-text-body);
+  line-height: 1.5;
 }
 
 .markdown-body ul ul,
 .markdown-body ol ol,
 .markdown-body ul ol,
 .markdown-body ol ul {
-  margin-top: layout.$spacing-02;
-  margin-bottom: layout.$spacing-02;
+  margin-top: var(--qj-space-1);
+  margin-bottom: var(--qj-space-1);
 }
 
-/* Inline Code - Carbon inline snippet style */
 .markdown-body :not(pre) > code {
-  @include type.type-style("code-01");
-  background-color: var(--cds-layer);
-  padding: 0 layout.$spacing-02;
+  font-family: var(--pt-font-mono);
+  font-size: var(--pt-text-small);
+  line-height: 1.5;
+  background-color: var(--qj-surface);
+  padding: 0 var(--qj-space-1);
   border-radius: 4px;
-  color: var(--cds-text-primary);
+  color: var(--qj-text);
   font-weight: 400;
 }
 
 /* Code block wrapper */
 .markdown-body .code-block-wrapper {
-  margin-bottom: layout.$spacing-05;
+  margin-bottom: var(--qj-space-4);
   max-inline-size: 100%;
   // Move actions below the code when a narrow column would split short statements.
   flex-wrap: wrap;
@@ -141,13 +147,13 @@
 /* Code blocks without CodeSnippet wrapper (e.g. mermaid error fallback) */
 .markdown-body > pre,
 .markdown-body .mermaid-block--error pre {
-  background-color: var(--cds-layer-01);
-  padding: layout.$spacing-05;
+  background-color: var(--qj-surface);
+  padding: var(--qj-space-4);
   border-radius: 4px;
   overflow-x: auto;
-  margin-bottom: layout.$spacing-05;
-  border: 1px solid var(--cds-border-subtle-01);
-  color: var(--cds-text-primary);
+  margin-bottom: var(--qj-space-4);
+  border: 1px solid var(--qj-border);
+  color: var(--qj-text);
 }
 
 .markdown-body > pre code,
@@ -156,18 +162,20 @@
   padding: 0;
   border-radius: 0;
   color: inherit;
-  @include type.type-style("code-01");
+  font-family: var(--pt-font-mono);
+  font-size: var(--pt-text-small);
+  line-height: 1.5;
   font-weight: 400;
 }
 
 /* Mermaid diagrams */
 .markdown-body .mermaid-block {
-  margin: layout.$spacing-05 0;
-  padding: layout.$spacing-05;
+  margin: var(--qj-space-4) 0;
+  padding: var(--qj-space-4);
   overflow-x: auto;
-  border: 1px solid var(--cds-border-subtle);
+  border: 1px solid var(--qj-border);
   border-radius: 4px;
-  background: var(--cds-layer-01);
+  background: var(--qj-surface);
 }
 
 .markdown-body .mermaid-block svg {
@@ -182,21 +190,21 @@
   background:
     linear-gradient(
       90deg,
-      var(--cds-layer-01),
-      var(--cds-layer-hover-01),
-      var(--cds-layer-01)
+      var(--qj-surface),
+      var(--qj-surface-hover),
+      var(--qj-surface)
     );
   background-size: 200% 100%;
   animation: markdown-mermaid-loading 1.2s ease-in-out infinite;
 }
 
 .markdown-body .mermaid-block--error {
-  border-left: 3px solid var(--cds-support-error);
-  background: var(--cds-notification-background-error);
+  border-left: 3px solid var(--qj-danger);
+  background: var(--qj-danger-soft);
 }
 
 .markdown-body .mermaid-block--error p {
-  margin-bottom: layout.$spacing-04;
+  margin-bottom: var(--qj-space-3);
 }
 
 .markdown-body .mermaid-block--error pre {
@@ -221,43 +229,42 @@
 
 /* Blockquotes */
 .markdown-body blockquote {
-  border-left: 4px solid var(--cds-border-interactive);
-  padding-left: layout.$spacing-05;
+  border-left: 4px solid var(--qj-focus);
+  padding-left: var(--qj-space-4);
   margin-left: 0;
-  margin-bottom: layout.$spacing-05;
-  color: var(--cds-text-secondary);
+  margin-bottom: var(--qj-space-4);
+  color: var(--qj-text-secondary);
   font-style: normal;
 }
 
 .markdown-body blockquote p {
-  color: var(--cds-text-secondary);
+  color: var(--qj-text-secondary);
 }
 
-/* Links - Using Carbon link tokens */
 .markdown-body a {
-  color: var(--cds-link-primary);
+  color: var(--qj-brand);
   text-decoration: none;
 }
 
 .markdown-body a:hover {
   text-decoration: underline;
-  color: var(--cds-link-primary-hover);
+  color: var(--qj-focus);
 }
 
 .markdown-body a:visited {
-  color: var(--cds-link-visited);
+  color: var(--qj-brand);
 }
 
 /* Tables */
 .markdown-body .markdown-table {
-  margin-bottom: layout.$spacing-05;
+  margin-bottom: var(--qj-space-4);
 }
 
 /* Horizontal rules */
 .markdown-body hr {
   border: none;
-  border-top: 1px solid var(--cds-border-subtle);
-  margin: layout.$spacing-06 0;
+  border-top: 1px solid var(--qj-border);
+  margin: var(--qj-space-5) 0;
 }
 
 /* Images */
@@ -265,13 +272,13 @@
   max-width: 100%;
   height: auto;
   border-radius: 4px;
-  margin: layout.$spacing-05 0;
+  margin: var(--qj-space-4) 0;
 }
 
 /* Strong and emphasis */
 .markdown-body strong {
   font-weight: 600;
-  color: var(--cds-text-primary);
+  color: var(--qj-text);
 }
 
 .markdown-body em {
@@ -280,12 +287,12 @@
 
 /* Task lists */
 .markdown-body input[type="checkbox"] {
-  margin-right: layout.$spacing-03;
+  margin-right: var(--qj-space-2);
 }
 
 /* Math formulas (KaTeX) */
 .markdown-body .katex-display {
-  margin: layout.$spacing-05 0;
+  margin: var(--qj-space-4) 0;
   overflow-x: auto;
   overflow-y: hidden;
 }
@@ -294,31 +301,29 @@
   white-space: nowrap;
 }
 
-/* ============================================
-   Aside / Callout blocks - IBM Carbon Design Notification Style
-   https://carbondesignsystem.com/components/notification/style
-   ============================================ */
+/* Callouts */
 
 .markdown-body aside {
   display: flex;
   flex-direction: column;
   min-height: 3rem; /* 48px */
-  padding: layout.$spacing-04 layout.$spacing-05; /* 12px 16px */
-  margin: layout.$spacing-05 0;
-  background-color: var(--cds-notification-background-info);
-  border-left: 3px solid var(--cds-support-info);
+  padding: var(--qj-space-3) var(--qj-space-4); /* 12px 16px */
+  margin: var(--qj-space-4) 0;
+  background-color: var(--qj-brand-soft);
+  border-left: 3px solid var(--qj-brand);
   border-radius: 0;
-  color: var(--cds-text-primary);
-  @include type.type-style("body-compact-01");
+  color: var(--qj-text);
+  font-size: var(--pt-text-body);
+  line-height: 1.5;
 }
 
 .markdown-body aside p {
   margin: 0;
-  color: var(--cds-text-primary);
+  color: var(--qj-text);
 }
 
 .markdown-body aside p + p {
-  margin-top: layout.$spacing-03;
+  margin-top: var(--qj-space-2);
 }
 
 .markdown-body aside p:first-child {
@@ -332,20 +337,21 @@
 /* Aside title styling (strong element at the start) */
 .markdown-body aside strong:first-child,
 .markdown-body aside p:first-child strong:first-child {
-  @include type.type-style("heading-compact-01");
+  font-size: var(--pt-text-title);
+  line-height: 1.3;
+  font-weight: 500;
   font-weight: 600;
 }
 
-/* Aside variants - IBM Carbon Notification Colors
-   Supports both class and data-type attribute selectors for compatibility */
+/* Support both class and data-type selectors. */
 
 /* Info (default) - Blue */
 .markdown-body aside[data-type="info"],
 .markdown-body aside[data-type="note"],
 .markdown-body aside.info,
 .markdown-body aside.note {
-  background-color: var(--cds-notification-background-info);
-  border-left-color: var(--cds-support-info);
+  background-color: var(--qj-brand-soft);
+  border-left-color: var(--qj-brand);
 }
 
 /* Warning - Yellow */
@@ -353,8 +359,8 @@
 .markdown-body aside[data-type="caution"],
 .markdown-body aside.warning,
 .markdown-body aside.caution {
-  background-color: var(--cds-notification-background-warning);
-  border-left-color: var(--cds-support-warning);
+  background-color: var(--qj-warning-soft);
+  border-left-color: var(--qj-warning);
 }
 
 /* Error/Danger - Red */
@@ -362,8 +368,8 @@
 .markdown-body aside[data-type="danger"],
 .markdown-body aside.error,
 .markdown-body aside.danger {
-  background-color: var(--cds-notification-background-error);
-  border-left-color: var(--cds-support-error);
+  background-color: var(--qj-danger-soft);
+  border-left-color: var(--qj-danger);
 }
 
 /* Success - Green */
@@ -371,25 +377,24 @@
 .markdown-body aside[data-type="tip"],
 .markdown-body aside.success,
 .markdown-body aside.tip {
-  background-color: var(--cds-notification-background-success);
-  border-left-color: var(--cds-support-success);
+  background-color: var(--qj-success-soft);
+  border-left-color: var(--qj-success);
 }
 
-/* Inline code inside aside - Carbon inline snippet contrast */
 .markdown-body aside :not(pre) > code {
-  background-color: var(--cds-layer-02);
-  color: var(--cds-text-primary);
+  background-color: var(--qj-surface-muted);
+  color: var(--qj-text);
 }
 
 /* Lists inside aside */
 .markdown-body aside ul,
 .markdown-body aside ol {
-  margin: layout.$spacing-03 0;
-  padding-left: layout.$spacing-06;
+  margin: var(--qj-space-2) 0;
+  padding-left: var(--qj-space-5);
 }
 
 .markdown-body aside li {
-  margin-bottom: layout.$spacing-02;
+  margin-bottom: var(--qj-space-1);
 }
 
 /* First heading in document - no top margin */
@@ -406,28 +411,32 @@
 /* Problem Title - H0 (Special largest heading with underline) */
 .markdown-body .problem-title,
 .markdown-body h1.problem-title {
-  @include type.type-style("heading-05");
-  margin: 0 0 layout.$spacing-07 0;
-  padding-bottom: layout.$spacing-04;
-  border-bottom: 2px solid var(--cds-border-strong-01);
-  color: var(--cds-text-primary);
+  font-size: var(--pt-text-page);
+  line-height: 1.3;
+  font-weight: 500;
+  margin: 0 0 var(--qj-space-6) 0;
+  padding-bottom: var(--qj-space-3);
+  border-bottom: 2px solid var(--qj-border-strong);
+  color: var(--qj-text);
 }
 
 /* Sample Test Case Container */
 .markdown-body .sample-case {
-  margin-bottom: layout.$spacing-06;
-  border: 1px solid var(--cds-border-subtle);
+  margin-bottom: var(--qj-space-5);
+  border: 1px solid var(--qj-border);
   border-radius: 8px;
   overflow: hidden;
-  background-color: var(--cds-layer-01);
+  background-color: var(--qj-surface);
 }
 
 .markdown-body .sample-case__header {
-  padding: layout.$spacing-04 layout.$spacing-05;
-  background-color: var(--cds-layer-02);
-  border-bottom: 1px solid var(--cds-border-subtle);
-  @include type.type-style("heading-compact-01");
-  color: var(--cds-text-primary);
+  padding: var(--qj-space-3) var(--qj-space-4);
+  background-color: var(--qj-surface-muted);
+  border-bottom: 1px solid var(--qj-border);
+  font-size: var(--pt-text-title);
+  line-height: 1.3;
+  font-weight: 500;
+  color: var(--qj-text);
 }
 
 .markdown-body .sample-case__content {
@@ -437,153 +446,136 @@
 }
 
 .markdown-body .sample-case__column {
-  padding: layout.$spacing-05;
+  padding: var(--qj-space-4);
 }
 
 .markdown-body .sample-case__column:first-child {
-  border-right: 1px solid var(--cds-border-subtle);
+  border-right: 1px solid var(--qj-border);
 }
 
 .markdown-body .sample-case__label {
-  margin: 0 0 layout.$spacing-03 0;
-  @include type.type-style("label-01");
+  margin: 0 0 var(--qj-space-2) 0;
+  font-size: var(--pt-text-label);
+  line-height: 1.5;
   font-weight: 600;
-  color: var(--cds-text-secondary);
+  color: var(--qj-text-secondary);
   text-transform: uppercase;
 }
 
 .markdown-body .sample-case__code {
-  background: var(--cds-field);
-  padding: layout.$spacing-04;
+  background: var(--qj-surface-muted);
+  padding: var(--qj-space-3);
   border-radius: 4px;
   margin: 0;
   overflow-x: auto;
-  @include type.type-style("code-01");
+  font-family: var(--pt-font-mono);
+  font-size: var(--pt-text-small);
   line-height: 1.5;
-  border: 1px solid var(--cds-border-subtle);
-  color: var(--cds-text-primary);
+  line-height: 1.5;
+  border: 1px solid var(--qj-border);
+  color: var(--qj-text);
   white-space: pre-wrap;
   word-break: break-all;
 }
 
 /* Keyword Tags for Code Restrictions */
 .markdown-body .keyword-group {
-  margin-bottom: layout.$spacing-05;
+  margin-bottom: var(--qj-space-4);
 }
 
 .markdown-body .keyword-group h3 {
-  @include type.type-style("label-01");
+  font-size: var(--pt-text-label);
+  line-height: 1.5;
   font-weight: 600;
-  color: var(--cds-text-secondary);
+  color: var(--qj-text-secondary);
   text-transform: uppercase;
-  margin: 0 0 layout.$spacing-03 0;
+  margin: 0 0 var(--qj-space-2) 0;
 }
 
 .markdown-body .keyword-tags {
-  @include arrange.wrap(layout.$spacing-03);
+  @include arrange.wrap(var(--qj-space-2));
 }
 
 .markdown-body .keyword-tag {
   display: inline-block;
-  padding: layout.$spacing-02 layout.$spacing-03;
+  padding: var(--qj-space-1) var(--qj-space-2);
   border-radius: 4px;
-  @include type.type-style("code-02");
-  background-color: var(--cds-layer-01);
+  font-family: var(--pt-font-mono);
+  font-size: var(--pt-text-body);
+  line-height: 1.5;
+  background-color: var(--qj-surface);
 }
 
 .markdown-body .keyword-tag--success {
-  background-color: var(--cds-tag-background-green);
-  color: var(--cds-tag-color-green);
+  background-color: var(--qj-success-soft);
+  color: var(--qj-success);
 }
 
 .markdown-body .keyword-tag--error {
-  background-color: var(--cds-tag-background-red);
-  color: var(--cds-tag-color-red);
+  background-color: var(--qj-danger-soft);
+  color: var(--qj-danger);
 }
 
 /* Empty State */
 .markdown-body .empty-state {
-  padding: layout.$spacing-07;
+  padding: var(--qj-space-6);
   text-align: center;
-  color: var(--cds-text-secondary);
+  color: var(--qj-text-secondary);
 }
 
 /* ============================================
    Custom Syntax Highlighting for Code Blocks
-   IBM Carbon Design System palette tokens
    ============================================ */
 
-// Each token group has one selector list and a Carbon color for each palette.
-// Keep the light overrides after the shared code styles for cascade precedence.
+// Semantic colors follow the active theme, including nested previews.
 $syntax-groups: (
-  (keyword selector-tag built_in name, colors.$blue-40, colors.$blue-70),
-  (title, colors.$purple-40, colors.$purple-70),
-  (type section "class .hljs-title" "title.class_", colors.$teal-30, colors.$teal-70),
-  (string symbol bullet, colors.$green-30, colors.$green-70),
-  (number literal variable attr attribute template-variable subst, colors.$cyan-30, colors.$cyan-70),
-  (params, colors.$magenta-40, colors.$magenta-70),
-  (comment quote, colors.$gray-50, colors.$gray-60),
-  (meta "meta .hljs-keyword" regexp, colors.$purple-40, colors.$purple-70),
+  (keyword selector-tag built_in name, brand),
+  (title, ink),
+  (type section "class .hljs-title" "title.class_", teal),
+  (string symbol bullet, success),
+  (number literal variable attr attribute template-variable subst, focus),
+  (params, warning),
+  (comment quote, text-secondary),
+  (meta "meta .hljs-keyword" regexp, ink),
 );
 
-@mixin syntax-colors($light: false) {
-  @each $tokens, $base-color, $light-color in $syntax-groups {
-    $selectors: ();
-    @each $token in $tokens {
-      $target: ".markdown-body pre code .hljs-#{$token}";
-      @if $light {
-        $selectors: list.append($selectors, '[data-theme="light"] #{$target}', comma);
-      } @else {
-        $selectors: list.append($selectors, $target, comma);
-      }
-    }
-
-    #{$selectors} {
-      @if $light {
-        color: $light-color;
-      } @else {
-        color: $base-color;
-        @if list.index($tokens, keyword) {
-          font-weight: 500;
-        }
-        @if list.index($tokens, comment) {
-          font-style: italic;
-        }
-      }
+@each $tokens, $tone in $syntax-groups {
+  @each $token in $tokens {
+    .markdown-body pre code .hljs-#{$token} {
+      color: var(--qj-#{$tone});
+      @if list.index($tokens, keyword) { font-weight: 500; }
+      @if list.index($tokens, comment) { font-style: italic; }
     }
   }
 }
 
-@include syntax-colors;
 
 /* Operators, punctuation, and tag brackets */
 .markdown-body pre code .hljs-operator,
 .markdown-body pre code .hljs-punctuation,
 .markdown-body pre code .hljs-tag {
-  color: var(--cds-text-secondary);
+  color: var(--qj-text-secondary);
 }
 
 /* Deletion (diff) */
 .markdown-body pre code .hljs-deletion {
-  color: var(--cds-support-error);
-  background-color: var(--cds-notification-background-error);
+  color: var(--qj-danger);
+  background-color: var(--qj-danger-soft);
 }
 
 /* Addition (diff) */
 .markdown-body pre code .hljs-addition {
-  color: var(--cds-support-success);
-  background-color: var(--cds-notification-background-success);
+  color: var(--qj-success);
+  background-color: var(--qj-success-soft);
 }
 
 /* Selection highlight */
 .markdown-body pre code ::selection {
-  background-color: var(--cds-highlight);
+  background-color: var(--qj-brand-soft);
 }
 
 /* Link in code */
 .markdown-body pre code .hljs-link {
-  color: var(--cds-link-primary);
+  color: var(--qj-brand);
   text-decoration: underline;
 }
-
-@include syntax-colors($light: true);

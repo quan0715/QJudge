@@ -7,7 +7,7 @@
 html {
   height: 100%;
   // Match page background in overscroll / safe-area (esp. iOS Safari)
-  background-color: var(--cds-background);
+  background-color: var(--qj-surface);
 }
 
 body {
@@ -15,8 +15,8 @@ body {
   margin: 0;
   font-family: "IBM Plex Sans", "Noto Sans TC", sans-serif;
   overflow-x: hidden;
-  background: var(--cds-background);
-  color: var(--cds-text-primary);
+  background: var(--qj-surface);
+  color: var(--qj-text);
 
   // Apply thin scrollbar globally
   @include thin-scrollbar-all(6px);
@@ -63,10 +63,10 @@ body {
 // Markdown body overrides to fix background color rendering
 .markdown-body:not(.chat-thinking-markdown) {
   background-color: transparent;
-  color: var(--cds-text-primary);
+  color: var(--qj-text);
 
   blockquote {
-    color: var(--cds-text-secondary);
-    border-left-color: var(--cds-border-subtle);
+    color: var(--qj-text-secondary);
+    border-left-color: var(--qj-border);
   }
 }
