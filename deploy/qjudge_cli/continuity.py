@@ -34,6 +34,18 @@ SET LOCAL statement_timeout='4s';
 ROLLBACK;
 """
 
+# A submitted browser tab can keep polling after a fixed exam ends.
+# An open attempt (even a paused or locked one) prevents this exception.
+CLOSED_EXAMS = """
+BEGIN READ ONLY;
+SET LOCAL statement_timeout='4s';
+SELECT c.id FROM contests c WHERE c.status='published'
+ AND c.individual_duration_minutes IS NULL AND c.end_time < now()
+ AND NOT EXISTS (SELECT 1 FROM contest_participants p WHERE p.contest_id=c.id
+    AND p.exam_status IN ('in_progress','paused','locked'));
+ROLLBACK;
+"""
+
 # Never print student data. Long-running open labs can have stale in_progress
 # registrations for weeks. Also check recent saves, submissions and monitoring.
 # Unjudged work blocks even in a lab: a worker killed mid-run never retries it.
@@ -210,7 +222,17 @@ class Handoff:
         traffic = self.docker("logs", "--since", "3m", EDGE)
         active = contest_traffic(traffic)
         if active:
-            require(active.issubset(self.query(LABS).splitlines()), "recent exam traffic; deployment deferred")
+            protected = active.difference(self.query(LABS).splitlines())
+            if protected:
+                # Remove only a successful runtime read in the request field.
+                # Any other request for the same contest must still block.
+                remaining = re.sub(
+                    r'(?m)(?:^|\] )"GET /api/v1/contests/[a-f0-9-]{36}/exam/runtime-state/ HTTP/[0-9.]+" 200 ',
+                    " ", traffic, count=0,
+                )
+                require(protected.isdisjoint(contest_traffic(remaining))
+                        and protected.issubset(self.query(CLOSED_EXAMS).splitlines()),
+                        "recent exam traffic; deployment deferred")
         print("Production exam guard: idle", flush=True)
 
     def preflight(self):
