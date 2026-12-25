@@ -357,5 +357,3 @@ export function createLiveKitTransport(): LiveTransport {
     close,
   };
 }
-
-export type LiveKitTransport = LiveTransport;

@@ -75,7 +75,7 @@ class RunRegistry:
                 if prior is None and log.records:
                     prior = RunDescriptor.from_payload(log.records[-1])
                 if prior is not None:
-                    if descriptor.immutable_identity() != prior.immutable_identity():
+                    if not descriptor.matches_snapshot(prior):
                         raise DescriptorConflict("immutable Run snapshot changed")
                     if descriptor.schedule_revision < prior.schedule_revision:
                         raise DescriptorConflict("stale schedule revision")

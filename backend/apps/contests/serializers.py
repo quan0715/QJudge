@@ -497,7 +497,7 @@ class ContestCreateUpdateSerializer(serializers.ModelSerializer):
 
         # Old clients may echo the current flag. Never let a stale write undo automatic publication.
         if (data.get("contest_type", getattr(self.instance, "contest_type", "coding")) == "coding"
-                and not getattr(self.instance, "legacy_manual_results", False)):
+                and not getattr(self.instance, "manual_results", False)):
             if ("results_published" in data and target_status != "draft"
                     and data["results_published"] != getattr(self.instance, "results_published", False)):
                 raise serializers.ValidationError({"results_published": "Coding results are automatic."})
