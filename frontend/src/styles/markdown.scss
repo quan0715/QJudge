@@ -116,27 +116,26 @@
   font-weight: 400;
 }
 
-/* Code block wrapper (Carbon CodeSnippet) */
+/* Code block wrapper */
 .markdown-body .code-block-wrapper {
   margin-bottom: layout.$spacing-05;
   max-inline-size: 100%;
-}
+  // Move actions below the code when a narrow column would split short statements.
+  flex-wrap: wrap;
 
-.markdown-body .code-block-wrapper pre {
-  margin: 0;
-  border: none;
-  border-radius: 0;
-  background-color: transparent;
-}
+  > pre {
+    flex-basis: min(100%, 24rem);
+  }
 
-.markdown-body .code-block-wrapper pre code {
-  background-color: transparent;
-  padding: 0;
-  border: none;
-  border-radius: 0;
-  color: var(--cds-text-primary);
-  @include type.type-style("code-01");
-  font-weight: 400;
+  > pre code {
+    font-family: var(--pt-font-mono);
+  }
+
+  > pre + div {
+    margin-inline-start: auto;
+    flex-direction: row;
+    align-items: center;
+  }
 }
 
 /* Code blocks without CodeSnippet wrapper (e.g. mermaid error fallback) */
@@ -249,13 +248,9 @@
   color: var(--cds-link-visited);
 }
 
-/* Tables - Carbon DataTable styling */
+/* Tables */
 .markdown-body .markdown-table {
   margin-bottom: layout.$spacing-05;
-}
-
-.markdown-body .markdown-table td {
-  color: var(--cds-text-primary);
 }
 
 /* Horizontal rules */

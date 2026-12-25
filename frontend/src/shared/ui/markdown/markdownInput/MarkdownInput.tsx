@@ -1,7 +1,7 @@
-import { useLayoutEffect, useRef, useState, type ClipboardEvent, type DragEvent } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode, type ClipboardEvent, type DragEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { List as ListBulleted, type UiIcon } from "@popcornt/ui";
-import { CodeBracketsIcon as Code, Image, Heading, Link, ListNumbered, Quotes, TextBold, TextItalic } from "@/shared/ui/kit/FormatIcons";
+import { type UiIcon } from "@popcornt/ui";
+import { MarkdownCode as Code, ListBulleted, Image, Heading, Link, ListNumbered, Quotes, TextBold, TextItalic } from "@/shared/ui/kit/FormatIcons";
 import { Tabs, TextArea, type TabItem } from "@/shared/ui/kit";
 import MarkdownRenderer from "../MarkdownRenderer";
 import { useMarkdownImageUpload } from "../MarkdownImageUploadContext";
@@ -36,13 +36,14 @@ type MarkdownInputProps = {
   preview?: boolean;
   /** Puts the cursor in the box on arrival, for a box opened by the user's own click. */
   autoFocus?: boolean;
+  toolbarAction?: ReactNode;
 };
 
 /**
  * Markdown written in a plain box, with formats a click away and a preview that reads as it will be shown.
  * Images can be picked, pasted or dropped wherever the app provides an upload.
  */
-export function MarkdownInput({ label, hideLabel, id, value, onChange, onBlur, rows = 8, placeholder, error, preview = true, autoFocus }: MarkdownInputProps) {
+export function MarkdownInput({ label, hideLabel, id, value, onChange, onBlur, rows = 8, placeholder, error, preview = true, autoFocus, toolbarAction }: MarkdownInputProps) {
   const { t } = useTranslation("common");
   const k = (key: string, fallback: string) => t("markdownInput." + key, fallback);
   const uploadImage = useMarkdownImageUpload();
@@ -141,6 +142,7 @@ export function MarkdownInput({ label, hideLabel, id, value, onChange, onBlur, r
     <div className={styles.lead}>
       {!hideLabel && <span className={styles.label}>{label}</span>}
       {toolbar}
+      {toolbarAction && <div className={styles.action}>{toolbarAction}</div>}
     </div>
   );
   const box = (

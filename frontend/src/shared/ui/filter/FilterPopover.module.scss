@@ -1,41 +1,27 @@
-@use "../../../styles/arrange";
-@use "@carbon/layout";
-
-// ─── Trigger button ─────────────────────────────────────────
 .trigger {
   position: relative;
 }
 
-.triggerActive {
-  background-color: var(--cds-layer-active);
-
-  &::after {
-    position: absolute;
-    top: layout.$spacing-02;
-    right: layout.$spacing-02;
-    width: layout.$spacing-02;
-    height: layout.$spacing-02;
-    border-radius: 50%;
-    background-color: var(--cds-border-interactive);
-    content: "";
-    pointer-events: none;
-  }
-}
-
-// ─── Popover content ────────────────────────────────────────
-.content {
-  min-width: 280px;
-  display: flex;
-  flex-direction: column;
+.triggerActive::after {
+  position: absolute;
+  top: var(--qj-space-1);
+  right: var(--qj-space-1);
+  width: var(--qj-space-1);
+  height: var(--qj-space-1);
+  border-radius: 50%;
+  background: var(--qj-brand);
+  content: "";
+  pointer-events: none;
 }
 
 .fields {
-  @include arrange.stack(layout.$spacing-05);
-  padding: layout.$spacing-05;
+  display: grid;
+  gap: var(--qj-space-4);
 }
 
-// ─── Action buttons ─────────────────────────────────────────
 .actions {
-  margin: 0;
-  border-top: 1px solid var(--cds-border-subtle);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--qj-space-2);
+  margin-top: var(--qj-space-4);
 }

@@ -41,9 +41,11 @@ export const FunctionMath = formatIcon("FunctionMath", <path d="M24 5c-9-4-8 7-1
 export const TextFont = formatIcon("TextFont", <path d="M4 10V5h24v5M16 5v22m-6 0h12" />);
 export const Heading = formatIcon("Heading", <path d="M6 5v22M26 5v22M6 16h20" />);
 export const Link = formatIcon("Link", <path d="m13 10 4-4a6 6 0 0 1 9 9l-4 4m-3 3-4 4a6 6 0 0 1-9-9l4-4m1 10 10-10" />);
-export const ListNumbered = formatIcon("ListNumbered", <path d="M4 6l2-1v7M4 12h4M3 21c0-4 6-4 5 0l-5 6h6M14 9h14M14 23h14" />);
+export const MarkdownCode = formatIcon("MarkdownCode", <path d="M9 9 2 16l7 7M23 9l7 7-7 7M19 5 13 27" />);
+export const ListBulleted = formatIcon("ListBulleted", <path d="M4 7h1M4 16h1M4 25h1M11 7h17M11 16h17M11 25h17" />);
+export const ListNumbered = formatIcon("ListNumbered", <path d="M3 6l2-1v7M3 12h4M3 20c0-3 5-3 5 0l-5 6h5M13 7h15M13 16h15M13 25h15" />);
 export const Quotes = formatIcon("Quotes", <path d="M5 18V9h8v10l-5 5m-3-6h8m6 0V9h8v10l-5 5m-3-6h8" />);
-export const TextBold = formatIcon("TextBold", <path strokeWidth={4} d="M8 16h10a5 5 0 0 0 0-10H8v20h11a5 5 0 0 0 0-10" />);
+export const TextBold = formatIcon("TextBold", <path strokeWidth={3} d="M8 16h10a5 5 0 0 0 0-10H8v20h11a5 5 0 0 0 0-10" />);
 export const TextItalic = formatIcon("TextItalic", <path d="M14 6h12M6 26h12M20 6l-8 20" />);
 
 export const Undo = formatIcon("Undo", <path d="M11 5 4 12l7 7M5 12h13a9 9 0 0 1 9 9v5" />);

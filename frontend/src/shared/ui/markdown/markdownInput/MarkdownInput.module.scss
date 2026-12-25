@@ -55,3 +55,23 @@
   font-size: 13px;
   color: var(--qj-text-muted);
 }
+
+.action {
+  margin-inline-start: auto;
+}
+
+.lead:has(.action) {
+  column-gap: var(--qj-space-1);
+  flex-wrap: nowrap;
+
+  .toolbar {
+    min-width: 0;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+
+  .tool {
+    flex: none;
+  }
+}
