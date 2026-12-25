@@ -121,14 +121,11 @@ EDU Kit 本身沒有直接匯入 Carbon React 元件。11 個 Kit 檔案仍用�
 | [SaveToBankModal.tsx](../frontend/src/features/question-banks/components/SaveToBankModal.tsx) | `Modal`、`Stack` |
 | [QuestionBankDetailScreen.tsx](../frontend/src/features/question-banks/screens/QuestionBankDetailScreen.tsx) | `Breadcrumb`、`BreadcrumbItem`、`Button`、`ExpandableSearch`、`FluidDropdown`、`Stack`、`Tile` |
 
-### shared/ui（10）
+### shared/ui（7）
 
 | 檔案 | 匯入 |
 | --- | --- |
-| [MobileButtonSet.tsx](../frontend/src/shared/ui/MobileButtonSet.tsx) | `ButtonSet` |
 | [FieldSaveIndicator.tsx](../frontend/src/shared/ui/autoSave/FieldSaveIndicator.tsx) | `Button` |
-| [LanguageSwitch.tsx](../frontend/src/shared/ui/config/LanguageSwitch.tsx) | `Dropdown` |
-| [ThemeSwitch.tsx](../frontend/src/shared/ui/config/ThemeSwitch.tsx) | `Dropdown` |
 | [FilterPopover.tsx](../frontend/src/shared/ui/filter/FilterPopover.tsx) | `Button`、`ButtonSet`、`Layer`、`Popover`、`PopoverContent` |
 | [ImageEditDialog.tsx](../frontend/src/shared/ui/image/ImageEditDialog.tsx) | `Button`、`Modal`、`TextInput` |
 | [MarkdownRenderer.tsx](../frontend/src/shared/ui/markdown/MarkdownRenderer.tsx) | `CodeSnippet`、`Table`、`TableBody`、`TableCell`、`TableHead`、`TableHeader`、`TableRow` |

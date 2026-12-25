@@ -297,13 +297,6 @@ CACHES = {
     }
 }
 
-# Cache keys constants
-CACHE_KEYS = {
-    "POPULAR_PROBLEMS": "popular_problems",
-    "CONTEST_STANDINGS": "contest_standings_{contest_id}",
-    "USER_STATS": "user_stats_{user_id}",
-}
-
 # Email defaults (provider-agnostic; EMAIL_BACKEND set per environment)
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", "noreply@example.com")
 EMAIL_SUBJECT_PREFIX = ""
@@ -400,7 +393,6 @@ OBJECT_STORAGE_PRESIGNED_URL_TTL_SECONDS = 300
 OBJECT_STORAGE_BUCKET = env("OBJECT_STORAGE_BUCKET", "")
 INTEGRITY_ARCHIVE_CAPACITY_WARNING_BYTES = 1073741824
 INTEGRITY_ARCHIVE_CAPACITY_RESERVE_BYTES = 268435456
-ANTICHEAT_CAPTURE_INTERVAL_SECONDS = 3
 
 # MEDIA_MODE selects live monitoring.
 MEDIA_MODE = env("MEDIA_MODE", "disabled").lower()

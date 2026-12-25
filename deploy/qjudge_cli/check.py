@@ -32,8 +32,7 @@ RESERVED_BUCKET_PATHS = {
     "docs", "dev", "system", "dashboard", "classrooms", "question-banks", "chat",
     "forgot-password", "reset-password", "login", "register", "auth", "onboarding", "invite", "oauth", "error", "not-found",
     "brand", "fonts", "illustrations", "logos", "videos", "index.html", "robots.txt",
-    "manifest.json", "sitemap.xml", "pwa-192x192.png", "pwa-512x512.png",
-    "example-1.png", "example-2.png",
+    "manifest.json", "sitemap.xml", "apple-touch-icon.png",
 }
 
 
