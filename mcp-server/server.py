@@ -37,6 +37,7 @@ from mcp.server.mcpserver import Context, MCPServer
 from mcp.types import ToolAnnotations
 from appeals import register_appeal_tool
 from pydantic import BaseModel, Field, StrictInt
+from results import register_results_tool
 from starlette.routing import Route
 
 
@@ -533,13 +534,11 @@ async def qjudge_browse(
         "get_classroom",
         "list_classroom_contests",
         "list_contests",
-        "get_contest",
         "get_help",
     ],
     ctx: Context,
     search: str | None = None,
     status: str | None = None,
-    contest_id: str | None = None,
     classroom_id: str | None = None,
     tool_name: str | None = None,
 ) -> Any:
@@ -547,13 +546,13 @@ async def qjudge_browse(
 
     Reads classroom and contest data from the connected, independently administered
     QJudge service. get_help returns local documentation; other actions call its API.
+    For one contest's full settings use qjudge_contest_manager get_detail.
 
     Actions:
-      list_classrooms        — List classrooms you manage (optional: search)
+      list_classrooms       — List classrooms you manage (optional: search)
       get_classroom          — Get one classroom detail (required: classroom_id)
       list_classroom_contests — List exam contests in one classroom (required: classroom_id, optional: search, status)
       list_contests          — List contests you manage (optional: search, status)
-      get_contest            — Get contest detail (required: contest_id)
       get_help               — One-line summary of every tool, or the full guide of one (optional: tool_name)
     """
     if action == "get_help":
@@ -634,18 +633,6 @@ async def qjudge_browse(
                 return contests
             contests = [row for row in contests if _matches_keyword(row, search, ("name", "description"))]
         return _items([_compact_contest(row) for row in contests])
-
-    if action == "get_contest":
-        uuid_error = _require_contest_id(contest_id, "qjudge_browse")
-        if uuid_error:
-            return uuid_error
-        contest = await django_api("GET", f"/api/v1/contests/{contest_id}/", ctx)
-        if isinstance(contest, dict) and contest.get("error"):
-            return contest
-        if not isinstance(contest, dict):
-            return _tool_error(tool_name="qjudge_browse", detail="Invalid contest payload", status=500)
-        return _compact_contest(contest)
-
 
 
 class DomainAddition(BaseModel, extra="forbid"):
@@ -1547,6 +1534,7 @@ async def qjudge_code_runner(
 
 
 qjudge_appeals = register_appeal_tool(mcp)
+qjudge_results = register_results_tool(mcp)
 
 
 def create_app():
