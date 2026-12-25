@@ -118,7 +118,9 @@
     },
     "pendingAction": {
       "actionLinkSubtitle": "登入或註冊後，系統會自動接受邀請。",
-      "actionLinkTitle": "邀請連結"
+      "actionLinkTitle": "邀請連結",
+      "oauthSubtitle": "請先登入或註冊，再決定是否允許應用程式存取你的帳號。",
+      "oauthTitle": "登入後繼續授權"
     },
     "providerActions": {
       "loginWith": "使用 {{provider}} 登入",

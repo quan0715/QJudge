@@ -118,7 +118,9 @@
     },
     "pendingAction": {
       "actionLinkSubtitle": "Please log in or register first. The invitation action will complete automatically afterwards.",
-      "actionLinkTitle": "Invitation Link"
+      "actionLinkTitle": "Invitation Link",
+      "oauthSubtitle": "Log in or register first, then decide whether to let the app access your account.",
+      "oauthTitle": "Log in to continue authorizing"
     },
     "providerActions": {
       "loginWith": "Login with {{provider}}",

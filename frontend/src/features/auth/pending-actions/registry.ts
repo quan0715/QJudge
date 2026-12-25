@@ -1,5 +1,19 @@
 import type { PendingActionConfig } from "./types";
 
+export const OAUTH_NEXT_STORAGE_KEY = "qjudge.oauth_next";
+
+/** Only the authorization endpoint of this site can resume after sign-in. */
+const isAuthorizationRequest = (value: string): boolean => {
+  try {
+    const url = new URL(value, window.location.origin);
+    return (
+      url.origin === window.location.origin && url.pathname === "/o/authorize/"
+    );
+  } catch {
+    return false;
+  }
+};
+
 /**
  * Central registry of all pending action types.
  *
@@ -11,10 +25,14 @@ import type { PendingActionConfig } from "./types";
 export const PENDING_ACTIONS: PendingActionConfig[] = [
   {
     key: "oauth_next",
-    storageKey: "qjudge.oauth_next",
+    storageKey: OAUTH_NEXT_STORAGE_KEY,
     priority: -20,
     queryParam: "next",
-    banner: null,
+    banner: {
+      titleKey: "auth.pendingAction.oauthTitle",
+      subtitleKey: "auth.pendingAction.oauthSubtitle",
+    },
+    accepts: isAuthorizationRequest,
     getRedirectPath: (url) => url,
   },
   {

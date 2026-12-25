@@ -105,11 +105,10 @@ export const useUserPreferences = (): UseUserPreferencesReturn => {
   const applyPreferencesToState = useCallback(
     (nextPreferences: PreferencesFormState) => {
       notifyPreferences();
-      // Sync backend preference into ThemeContext (single source of truth)
-      setPreference(nextPreferences.preferred_theme);
+      // The theme belongs to this device, so signing in never changes it.
       setContentLanguage(nextPreferences.preferred_language as ContentLanguage);
     },
-    [setContentLanguage, setPreference]
+    [setContentLanguage]
   );
 
   const updateCache = useCallback((patch: Partial<PreferencesFormState>, initialize = false) => {
