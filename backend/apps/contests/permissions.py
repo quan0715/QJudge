@@ -32,7 +32,7 @@ _MANAGER_PERMISSIONS = frozenset({
     'manage_participants', 'manage_problems',
     'view_scoreboard_full', 'view_report', 'export_report',
     'submit', 'view_draft', 'view_participants',
-    'manage_clarifications', 'view_all_submissions',
+    'view_all_submissions',
 })
 
 #: Actions each scope role may perform. The UI flags below and
@@ -43,7 +43,6 @@ BASE_ROLE_PERMISSIONS = {
     'co_owner': _MANAGER_PERMISSIONS,
     'participant': {
         'view_scoreboard_limited', 'submit', 'view_own_report',
-        'create_clarification',
     },
     'outsider': set(),
     'anonymous': set(),
@@ -147,7 +146,6 @@ def get_contest_permissions(user, contest):
         'can_publish_problems': 'manage_problems' in granted,
         'can_view_all_submissions': 'view_all_submissions' in granted,
         'can_view_full_scoreboard': can_view_scoreboard(contest, role),
-        'can_manage_clarifications': 'manage_clarifications' in granted,
     }
 
 

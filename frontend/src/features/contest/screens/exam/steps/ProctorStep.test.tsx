@@ -69,7 +69,6 @@ const baseContest: ContestDetail = {
   problems: [],
   permissions: {
     canEditContest: true,
-    canManageClarifications: true,
   },
 } as unknown as ContestDetail;
 

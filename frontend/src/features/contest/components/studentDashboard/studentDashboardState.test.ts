@@ -42,7 +42,6 @@ const createContest = (
       canPublishProblems: false,
       canViewAllSubmissions: false,
       canViewFullScoreboard: false,
-      canManageClarifications: false,
     },
     problems: [],
     ...overrides,

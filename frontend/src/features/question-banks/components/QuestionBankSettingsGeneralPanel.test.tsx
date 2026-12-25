@@ -3,7 +3,6 @@ import { expect, it, vi } from "vitest";
 import type { QuestionBank } from "@/core/entities/question-bank.entity";
 import { QuestionBankSettingsGeneralPanel } from "./QuestionBankSettingsGeneralPanel";
 import { update, uploadCover } from "@/infrastructure/api/repositories/questionBank.repository";
-import { LEGACY_PRESET_COVER_URLS } from "@/shared/ui/image/presetCoverImages";
 interface CoverProps {
   value: string;
   disabled: boolean;
@@ -38,8 +37,8 @@ it("exposes named and described fields and saves edits", async () => {
   await waitFor(() => expect(update).toHaveBeenCalledWith("bank", expect.objectContaining({name:"Updated"})), {timeout:2000});
 });
 
-it("previews no legacy preset cover and offers nothing to remove", () => {
-  render(<QuestionBankSettingsGeneralPanel bank={{id:"bank",name:"B",description:"",coverUrl:LEGACY_PRESET_COVER_URLS[0]} as QuestionBank} onRefresh={vi.fn().mockResolvedValue(undefined)} />);
+it("offers nothing to remove after a cover has been cleared", () => {
+  render(<QuestionBankSettingsGeneralPanel bank={{id:"bank",name:"B",description:"",coverUrl:""} as QuestionBank} onRefresh={vi.fn().mockResolvedValue(undefined)} />);
   expect(dialog.props?.value).toBe("");
 });
 

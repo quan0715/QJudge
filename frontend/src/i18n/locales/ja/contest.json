@@ -1217,9 +1217,6 @@
     },
     "command": {
       "ariaLabel": "教師管理概要",
-      "clarifications": {
-        "publishAnnouncement": "告知を公開"
-      },
       "connection": {
         "offline": "オフライン",
         "online": "オンライン"
@@ -1786,11 +1783,6 @@
     "cancel": "キャンセル",
     "delete": "削除",
     "save": "保存"
-  },
-  "clarifications": {
-    "notFound": "コンテストが見つかりません",
-    "subtitle": "{{name}} - お知らせと質問",
-    "title": "質問と議論"
   },
   "common": {
     "error": "エラー",
@@ -3401,7 +3393,6 @@
     },
     "tabs": {
       "ariaLabel": "コンテスト情報タブ",
-      "clarifications": "お知らせ・異議申立て",
       "records": "回答記録",
       "rules": "ルール"
     }
@@ -3450,7 +3441,6 @@
   },
   "tabs": {
     "admins": "管理者",
-    "clarifications": "質問",
     "examModel": "筆記試験",
     "examQuestions": "Exam 問題",
     "logs": "ログ",

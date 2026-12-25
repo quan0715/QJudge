@@ -5,6 +5,7 @@ from rest_framework import serializers
 from django.contrib.auth import get_user_model
 from django.db.models import Count, Q
 
+from apps.core.entity_appearance_v1 import EntityAppearanceMixin
 from .models import Classroom, ClassroomMember, ClassroomContest, ClassroomAnnouncement
 from apps.contests.models import Contest, ContestParticipant, ExamStatus
 from apps.contests.services.audience import assignments_by_contest
@@ -242,7 +243,7 @@ class ClassroomDetailSerializer(ClassroomListSerializer):
         ).data
 
 
-class ClassroomCreateUpdateSerializer(serializers.ModelSerializer):
+class ClassroomCreateUpdateSerializer(EntityAppearanceMixin, serializers.ModelSerializer):
     class Meta:
         model = Classroom
         fields = ['name', 'description', 'invite_code_enabled', 'icon', 'cover_url']

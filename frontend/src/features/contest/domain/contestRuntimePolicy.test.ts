@@ -35,7 +35,6 @@ const createContest = (overrides: Partial<ContestDetail> = {}): ContestDetail =>
       canPublishProblems: false,
       canViewAllSubmissions: false,
       canViewFullScoreboard: false,
-      canManageClarifications: false,
     },
     problems: [],
     ...overrides,

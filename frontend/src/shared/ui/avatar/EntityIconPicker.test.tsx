@@ -29,8 +29,8 @@ it("selects what the name suggests until a choice is saved, and reports a new ch
   expect(screen.getByRole("radio", { name: "entityIcon.database" })).not.toBeChecked();
 });
 
-it("preserves older selections and disables every option while locked", () => {
-  render(<EntityIconPicker label="Icon" name="Math" value="treeview" disabled onChange={vi.fn()} />);
+it("preserves the saved selection and disables every option while locked", () => {
+  render(<EntityIconPicker label="Icon" name="Math" value="structure" disabled onChange={vi.fn()} />);
   expect(screen.getByRole("radio", { name: "entityIcon.structure" })).toBeChecked();
   for (const option of screen.getAllByRole("radio")) expect(option).toBeDisabled();
 });

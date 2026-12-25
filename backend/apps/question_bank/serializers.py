@@ -3,6 +3,7 @@ Serializers for question bank API.
 """
 from rest_framework import serializers
 
+from apps.core.entity_appearance_v1 import EntityAppearanceMixin
 from .models import QuestionBank
 
 
@@ -94,7 +95,7 @@ class QuestionBankItemReadSerializer(serializers.Serializer):
     created_at = serializers.DateTimeField()
     updated_at = serializers.DateTimeField()
 
-class QuestionBankSerializer(serializers.ModelSerializer):
+class QuestionBankSerializer(EntityAppearanceMixin, serializers.ModelSerializer):
     id = serializers.UUIDField(source="uuid", read_only=True)
     owner_username = serializers.CharField(source="owner.username", read_only=True)
     question_count = serializers.SerializerMethodField()

@@ -47,7 +47,6 @@ const buildContest = (overrides: Partial<ContestDetail> = {}): ContestDetail => 
     canPublishProblems: true,
     canViewAllSubmissions: true,
     canViewFullScoreboard: true,
-    canManageClarifications: true,
   },
   problems: [
     {

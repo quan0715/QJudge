@@ -34,7 +34,6 @@ export interface ContestPermissions {
   canPublishProblems: boolean;
   canViewAllSubmissions: boolean;
   canViewFullScoreboard: boolean;
-  canManageClarifications: boolean;
 }
 
 export interface ContestProblemSummary {

@@ -1,4 +1,4 @@
-"""Contest announcement and clarification models."""
+"""Contest announcements and historical records."""
 from __future__ import annotations
 
 from django.contrib.auth import get_user_model
@@ -45,15 +45,12 @@ class ContestAnnouncement(models.Model):
         return self.title
 
 
-class Clarification(models.Model):
-    """
-    Retired Q&A data. No API or UI; retained until historical data disposition.
-    Replaces the older ContestQuestion model with better structure.
-    """
+class ArchivedClarification(models.Model):
+    """Historical records only. Keep the table and its original FK deletion semantics."""
     contest = models.ForeignKey(
         "contests.Contest",
         on_delete=models.CASCADE,
-        related_name='clarifications',
+        related_name='+',
         verbose_name='考試'
     )
     problem = models.ForeignKey(
@@ -61,14 +58,14 @@ class Clarification(models.Model):
         on_delete=models.CASCADE,
         null=True,
         blank=True,
-        related_name='clarifications',
+        related_name='+',
         verbose_name='題目',
         help_text='若為 null 則為一般問題'
     )
     author = models.ForeignKey(
         User,
         on_delete=models.CASCADE,
-        related_name='authored_clarifications',
+        related_name='+',
         verbose_name='提問者'
     )
 
@@ -97,9 +94,5 @@ class Clarification(models.Model):
 
     class Meta:
         db_table = 'contest_clarifications'
-        verbose_name = 'Clarification'
-        verbose_name_plural = 'Clarifications'
+        default_permissions = ()
         ordering = ['created_at']
-
-    def __str__(self):
-        return f"Clarification #{self.id} by {self.author.username}"

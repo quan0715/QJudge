@@ -1217,9 +1217,6 @@
     },
     "command": {
       "ariaLabel": "교사 관리 개요",
-      "clarifications": {
-        "publishAnnouncement": "공지 게시"
-      },
       "connection": {
         "offline": "오프라인",
         "online": "온라인"
@@ -1786,11 +1783,6 @@
     "cancel": "취소",
     "delete": "삭제",
     "save": "저장"
-  },
-  "clarifications": {
-    "notFound": "대회를 찾을 수 없습니다",
-    "subtitle": "{{name}} - 공지사항 및 질문",
-    "title": "질문 및 토론"
   },
   "common": {
     "error": "오류",
@@ -3401,7 +3393,6 @@
     },
     "tabs": {
       "ariaLabel": "대회 정보 전환",
-      "clarifications": "공지 및 이의 신청",
       "records": "답안 기록",
       "rules": "규칙 안내"
     }
@@ -3450,7 +3441,6 @@
   },
   "tabs": {
     "admins": "관리자",
-    "clarifications": "질문",
     "examModel": "필기시험",
     "examQuestions": "Exam 문항",
     "logs": "로그",
