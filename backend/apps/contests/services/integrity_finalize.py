@@ -38,7 +38,11 @@ def verify_candidate(*, object_key, sha256, byte_length):
     # retry sleeps so lost resident responses cannot accumulate long SDK calls.
     url = get_s3_client().generate_presigned_url("head_object", Params={"Bucket": _archive_bucket(),
         "Key": object_key, "ChecksumMode": "ENABLED"}, ExpiresIn=60)
-    response = httpx.head(url, headers={"x-amz-checksum-mode": "ENABLED"}, timeout=httpx.Timeout(2.0, connect=1.0))
+    # A compressed representation can omit the stored object's Content-Length.
+    response = httpx.head(
+        url, headers={"x-amz-checksum-mode": "ENABLED", "Accept-Encoding": "identity"},
+        timeout=httpx.Timeout(2.0, connect=1.0),
+    )
     response.raise_for_status()
     if (response.headers.get("Content-Length") != str(byte_length)
             or response.headers.get("x-amz-checksum-sha256") != base64.b64encode(bytes.fromhex(sha256)).decode()):
