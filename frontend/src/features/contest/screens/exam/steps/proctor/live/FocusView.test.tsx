@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { createEvent, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import type { ContestDetail, ContestParticipant, ParticipantDashboard } from "@/core/entities/contest.entity";
 import type { LiveTargetSnapshot } from "@/core/entities/liveMonitoring.entity";
@@ -85,6 +85,14 @@ it("walks the screen roster with J and K and goes back with Escape", () => {
   expect(handlers.onFocus).toHaveBeenLastCalledWith("a");
   fireEvent.keyDown(document.body, { key: "Escape" });
   expect(handlers.onBack).toHaveBeenCalledTimes(1);
+});
+
+it("stays put on an Escape that already closed something above it", () => {
+  show("a");
+  const escape = createEvent.keyDown(document.body, { key: "Escape" });
+  escape.preventDefault();
+  fireEvent(document.body, escape);
+  expect(handlers.onBack).not.toHaveBeenCalled();
 });
 
 it("stays put on Escape while the lock dialog is open", () => {

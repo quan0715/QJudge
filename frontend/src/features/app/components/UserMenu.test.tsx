@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { helpDestination } from "./helpDestination";
 import { UserMenu } from "./UserMenu";
 
-const signedIn = vi.hoisted(() => ({ role: "student" }));
+const signedIn = vi.hoisted(() => ({ role: "student", open: vi.fn() }));
 
 vi.mock("@/features/auth/contexts/AuthContext", () => ({
   useAuth: () => ({
@@ -15,7 +15,7 @@ vi.mock("@/features/auth/contexts/AuthContext", () => ({
 }));
 
 vi.mock("@/features/auth/contexts/SettingsDialogContext", () => ({
-  useSettingsDialog: () => ({ open: vi.fn() }),
+  useSettingsDialog: () => ({ open: signedIn.open }),
 }));
 
 vi.mock("@/features/auth/hooks/useUserPreferences", () => ({
@@ -29,6 +29,13 @@ vi.mock("@/features/contest/hooks", () => ({
 describe("UserMenu", () => {
   beforeEach(() => {
     signedIn.role = "student";
+  });
+
+  it("only opens settings during an exam", () => {
+    render(<MemoryRouter><UserMenu settingsOnly /></MemoryRouter>);
+    fireEvent.click(screen.getByTestId("user-menu-toggle-btn"));
+    expect(signedIn.open).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("menu")).toBeNull();
   });
 
   it("uses Help on managed domains only", () => {
@@ -47,7 +54,7 @@ describe("UserMenu", () => {
       </MemoryRouter>,
     );
 
-    fireEvent.click(screen.getByTestId("user-menu-toggle-btn"));
+    fireEvent.pointerDown(screen.getByTestId("user-menu-toggle-btn"), { button: 0, ctrlKey: false });
     fireEvent.click(screen.getByTestId("user-menu-docs-btn"));
 
     expect(screen.getByText("docs page")).toBeInTheDocument();
@@ -64,9 +71,9 @@ describe("UserMenu", () => {
       </MemoryRouter>,
     );
 
-    fireEvent.click(screen.getByTestId("user-menu-toggle-btn"));
+    fireEvent.pointerDown(screen.getByTestId("user-menu-toggle-btn"), { button: 0, ctrlKey: false });
 
-    expect(screen.getAllByRole("button", { name: "系統管理" })).toHaveLength(1);
+    expect(screen.getAllByRole("menuitem", { name: "系統管理" })).toHaveLength(1);
     expect(screen.queryByText("用戶管理")).toBeNull();
     expect(screen.queryByText("服務狀態")).toBeNull();
 
@@ -84,7 +91,7 @@ describe("UserMenu", () => {
       </MemoryRouter>,
     );
 
-    fireEvent.click(screen.getByTestId("user-menu-toggle-btn"));
+    fireEvent.pointerDown(screen.getByTestId("user-menu-toggle-btn"), { button: 0, ctrlKey: false });
 
     expect(screen.queryByTestId("user-menu-system-btn")).toBeNull();
     expect(screen.queryByText("系統管理")).toBeNull();

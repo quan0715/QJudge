@@ -1,12 +1,9 @@
-import { useId, useRef, useState, type KeyboardEvent } from "react";
-import { Link as RouterLink, useLocation } from "react-router-dom";
-import { Popover, PopoverContent } from "@carbon/react";
-import { Tag } from "@/shared/ui/kit";
-import { Add, Catalog, ChevronDown } from "@carbon/icons-react";
+import { Link, useLocation } from "react-router-dom";
+import { Add, Notebook, UiProvider, type SwitcherItem } from "@popcornt/ui";
+import { Switcher } from "@/shared/ui/kit";
 import { useTranslation } from "react-i18next";
 import type { Classroom, ClassroomScopeRole } from "@/core/entities/classroom.entity";
 import { EntityMark } from "@/shared/ui/avatar";
-import styles from "./ClassroomSwitcher.module.scss";
 
 export interface ClassroomSwitcherProps {
   label: string;
@@ -37,157 +34,31 @@ export function ClassroomSwitcher({
   onCreate,
 }: ClassroomSwitcherProps) {
   const { t } = useTranslation("classroom");
-  const [open, setOpen] = useState(false);
-  // Closes on a route change, as following a link in the panel does.
   const { pathname } = useLocation();
-  const [at, setAt] = useState(pathname);
-  if (at !== pathname) {
-    setAt(pathname);
-    if (open) setOpen(false);
-  }
-  const trigger = useRef<HTMLButtonElement>(null);
-  const panelId = useId();
-  const expandable = classrooms.length > 0 || canCreate;
-  const expanded = expandable && open;
-
-  function close(refocus = false) {
-    setOpen(false);
-    if (refocus) trigger.current?.focus();
-  }
-
-  // Arrow keys move between the panel's entries; Escape returns to the trigger.
-  function onKeyDown(event: KeyboardEvent<HTMLElement>) {
-    if (!expanded) return;
-    if (event.key === "Escape") {
-      event.preventDefault();
-      close(true);
-      return;
-    }
-    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
-    const entries = Array.from(
-      document.querySelectorAll<HTMLElement>(`#${CSS.escape(panelId)} [data-entry]`),
+  const currentId = pathname.match(/^\/classrooms\/([^/]+)/)?.[1];
+  const items: SwitcherItem[] = classrooms.map((room) => {
+    const role = room.currentUserRole && ROLE_COPY[room.currentUserRole];
+    return {
+      id: room.id,
+      label: room.name,
+      current: room.id === currentId,
+      description: role ? t(role[0], role[1]) : undefined,
+      leading: <EntityMark name={room.name} icon={room.icon} size="sm" />,
+    };
+  });
+  if (canCreate) {
+    items.push(
+      { id: "create", label: t("switcher.create", "建立教室"), action: true,
+        testId: "classroom-switcher-create", leading: <Add size={16} /> },
+      { id: "banks", label: t("switcher.questionBanks", "我的題庫"), href: "/question-banks",
+        action: true, current: pathname.startsWith("/question-banks"), leading: <Notebook size={16} /> },
     );
-    if (!entries.length) return;
-    event.preventDefault();
-    const current = entries.indexOf(document.activeElement as HTMLElement);
-    const step = event.key === "ArrowDown" ? 1 : -1;
-    const next =
-      current === -1
-        ? step === 1
-          ? 0
-          : entries.length - 1
-        : (current + step + entries.length) % entries.length;
-    entries[next]!.focus();
   }
-
+  if (!items.length) return <span>{label}</span>;
   return (
-    <Popover
-      open={expanded}
-      isTabTip
-      align="bottom-start"
-      className={styles.root}
-      onRequestClose={() => close()}
-      onKeyDown={onKeyDown}
-    >
-      <button
-        ref={trigger}
-        type="button"
-        data-testid="classroom-switcher-trigger"
-        className={styles.trigger}
-        aria-haspopup={expandable ? "true" : undefined}
-        aria-expanded={expandable ? expanded : undefined}
-        aria-controls={expanded ? panelId : undefined}
-        onClick={() => {
-          if (expandable) setOpen((v) => !v);
-        }}
-      >
-        <span className={styles.name}>{label}</span>
-        {expandable ? (
-          <ChevronDown size={16} className={styles.chevron} aria-hidden="true" />
-        ) : null}
-      </button>
-      <PopoverContent className={styles.panel} id={panelId}>
-        {/* Rendered only while open, so its entries never sit hidden in the page. */}
-        {expanded && (
-          <>
-            <section aria-labelledby={`${panelId}-all`}>
-              <div id={`${panelId}-all`} className={styles.heading}>
-                {t("switcher.allClassrooms", "所有教室")}
-              </div>
-              <ul className={styles.list}>
-                {classrooms.map((classroom) => {
-                  const role = classroom.currentUserRole
-                    ? ROLE_COPY[classroom.currentUserRole]
-                    : null;
-                  return (
-                    <li key={classroom.id}>
-                      <button
-                        type="button"
-                        data-entry
-                        className={styles.entry}
-                        onClick={() => {
-                          close(true);
-                          onSwitch(classroom.id);
-                        }}
-                      >
-                        <span className={styles.mark} aria-hidden="true">
-                          <EntityMark name={classroom.name} icon={classroom.icon} size="sm" />
-                        </span>
-                        <span className={styles.entryName}>{classroom.name}</span>
-                        {role ? (
-                          <Tag className={styles.role}>
-                            {t(role[0], role[1])}
-                          </Tag>
-                        ) : null}
-                      </button>
-                    </li>
-                  );
-                })}
-                {canCreate ? (
-                  <li>
-                    <button
-                      type="button"
-                      data-entry
-                      data-testid="classroom-switcher-create"
-                      className={styles.entry}
-                      onClick={() => {
-                        close();
-                        onCreate();
-                      }}
-                    >
-                      <span className={`${styles.icon} ${styles.add}`} aria-hidden="true">
-                        <Add size={16} />
-                      </span>
-                      <span className={styles.entryName}>
-                        {t("switcher.create", "建立教室")}
-                      </span>
-                    </button>
-                  </li>
-                ) : null}
-              </ul>
-            </section>
-            {canCreate ? (
-              <ul className={`${styles.list} ${styles.section}`}>
-                <li>
-                  <RouterLink
-                    to="/question-banks"
-                    data-entry
-                    className={styles.entry}
-                    onClick={() => close()}
-                  >
-                    <span className={styles.icon} aria-hidden="true">
-                      <Catalog size={16} />
-                    </span>
-                    <span className={styles.entryName}>
-                      {t("switcher.questionBanks", "我的題庫")}
-                    </span>
-                  </RouterLink>
-                </li>
-              </ul>
-            ) : null}
-          </>
-        )}
-      </PopoverContent>
-    </Popover>
+    <UiProvider linkComponent={Link}>
+      <Switcher key={pathname} triggerTestId="classroom-switcher-trigger" variant="subtle"
+        label={label} items={items} onSelect={(id) => id === "create" ? onCreate() : onSwitch(id)} />
+    </UiProvider>
   );
 }

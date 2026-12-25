@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
 import { expect, it, vi } from "vitest";
 import { Dialog, DialogTitle } from "./Dialog";
-import { Switcher } from "./Switcher";
+import { Switcher } from "@popcornt/ui";
 
 const items = [{ id: "c1", label: "期中考", current: true }, { id: "c2", label: "期末考" }];
 

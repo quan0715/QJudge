@@ -1,5 +1,4 @@
 import React from "react";
-import { Layer } from "@carbon/react";
 import styles from "./ContainerCard.module.scss";
 
 interface ContainerCardProps {
@@ -8,10 +7,6 @@ interface ContainerCardProps {
   subtitle?: React.ReactNode;
   action?: React.ReactNode;
   footer?: React.ReactNode;
-  /** Optional Carbon Layer level injection for stronger visual separation */
-  layerLevel?: 0 | 1 | 2;
-  /** Enable Carbon Layer wrapper to keep contrast from parent surfaces */
-  withLayer?: boolean;
   className?: string;
   style?: React.CSSProperties;
   /** Content area padding. "none" removes all padding, "compact" uses 0.5rem. */
@@ -26,8 +21,6 @@ const ContainerCard: React.FC<ContainerCardProps> = ({
   subtitle,
   action,
   footer,
-  layerLevel,
-  withLayer = true,
   className,
   style,
   padding,
@@ -49,7 +42,7 @@ const ContainerCard: React.FC<ContainerCardProps> = ({
     .filter(Boolean)
     .join(" ");
 
-  const card = (
+  return (
     <div
       className={`${styles.card}${className ? ` ${className}` : ""}`}
       style={style}
@@ -70,20 +63,6 @@ const ContainerCard: React.FC<ContainerCardProps> = ({
       </div>
       {footer ? <div className={styles.footer}>{footer}</div> : null}
     </div>
-  );
-
-  if (!withLayer) {
-    return card;
-  }
-
-  if (layerLevel === undefined) {
-    return <Layer className={styles.layerWrapper}>{card}</Layer>;
-  }
-
-  return (
-    <Layer level={layerLevel} className={styles.layerWrapper}>
-      {card}
-    </Layer>
   );
 };
 

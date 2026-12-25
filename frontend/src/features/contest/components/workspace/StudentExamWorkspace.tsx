@@ -224,6 +224,7 @@ export function StudentExamWorkspace({ children, preview = false }: { children: 
       >
         <AppShell
           flush
+          className={styles.examShell}
           compactSidebar={{ collapsed: sidebarFolded, onToggle: toggleSidebar }}
           sidebarBrand={
             <h2 className={sidebarStyles.dockedTitle} title={contest.name}>{contest.name}</h2>

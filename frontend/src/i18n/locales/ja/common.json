@@ -1,4 +1,16 @@
 {
+  "recovery": {
+    "missing": "ページが見つかりません",
+    "service": "一時的に利用できません",
+    "crash": "ページが停止しました",
+    "access": "アクセスできません",
+    "connection": "接続が切れました",
+    "wait": "しばらくしてからお試しください",
+    "input": "入力内容をご確認ください",
+    "retry": "再試行",
+    "home": "ホーム",
+    "back": "戻る"
+  },
   "imageUpload": {
     "cover": "カバーをアップロード",
     "replaceAvatar": "アバターを変更",

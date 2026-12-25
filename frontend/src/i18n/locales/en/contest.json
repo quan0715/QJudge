@@ -432,6 +432,12 @@
     }
   },
   "examWorkspace": {
+    "spotlight": {
+      "open": "Find student",
+      "hint": "Search name, username or email",
+      "noMatch": "No matching students",
+      "loadFailed": "Couldn't load the students"
+    },
     "publish": {
       "retract": "Unpublish",
       "retractTitle": "Unpublish this exam?",

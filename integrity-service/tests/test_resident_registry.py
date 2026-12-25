@@ -221,3 +221,29 @@ def test_pending_delivery_index_rebuilds_without_resending_delivered_history(tmp
         assert outbox.pending_commands == ()
     finally:
         outbox.close()
+
+
+def test_closed_run_can_drain_after_bucket_move_only(tmp_path):
+    initial = descriptor()
+    def moved(bucket, **changes):
+        policy = {**dict(initial.bootstrap.archive_policy), "bucket": bucket, **changes}
+        return replace(initial, bootstrap=replace(initial.bootstrap, archive_policy=policy,
+                                                 server_ms=initial.accept_until_ms))
+
+    first = moved("old")
+    draining = replace(moved("new"), session_state="draining")
+    registry = RunRegistry(root=tmp_path, backend_factory=lambda _: FakeBackend())
+    try:
+        runtime = registry.ensure(first)
+        for invalid in (
+            moved("new"),
+            replace(draining, bootstrap=replace(draining.bootstrap, server_ms=initial.accept_until_ms - 1)),
+            replace(moved("new", key_prefix="other/"), session_state="draining"),
+            replace(draining, schedule_revision=2),
+        ):
+            with pytest.raises(DescriptorConflict):
+                registry.ensure(invalid)
+        assert registry.ensure(draining) is runtime
+        assert registry.ensure(draining) is runtime
+    finally:
+        registry.close()

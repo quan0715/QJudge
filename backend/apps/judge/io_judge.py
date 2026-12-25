@@ -161,10 +161,18 @@ class IOJudge:
                     yield self._compile_error(build)
                     return
                 if build is not None:
+                    last = build
                     for (_, expected_output), record in zip(cases, records):
+                        last = record
                         yield self._interpret(record, expected_output, time_limit)
                         judged += 1
             if judged == len(cases):
+                return
+            # A cgroup OOM can take the supervisor down with the program.
+            # A kill from an earlier completed case must not count here.
+            if build is not None and self._oom_since(last.get("oom_kills")):
+                yield {"status": "MLE", "output": "", "error": "Memory Limit Exceeded",
+                       "time": 0, "memory": 0}
                 return
             logger.error("Judge runner stopped after %s of %s cases", judged, len(cases))
         except Exception:
@@ -174,6 +182,17 @@ class IOJudge:
     # ------------------------------------------------------------------
     # Internal helpers
     # ------------------------------------------------------------------
+
+    def _oom_since(self, previous):
+        if previous is None:
+            return False
+        result = self._container.exec_run(
+            ["/bin/cat", "/sys/fs/cgroup/memory.events.local"], user="0",
+        )
+        if result.exit_code != 0:
+            return False
+        events = dict(line.split() for line in result.output.splitlines())
+        return int(events.get(b"oom_kill", 0)) > previous
 
     def _records(
         self,

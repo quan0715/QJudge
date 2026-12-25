@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Add, Catalog, Close } from "@carbon/icons-react";
+import { Add, Notebook, Close } from "@popcornt/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router-dom";
@@ -192,7 +192,7 @@ export function ClassroomSwitcherDrawerSection({
             onClick={() => startCreation(go)}
           />
           <MobileNavItem
-            leading={<Catalog size={16} aria-hidden="true" />}
+            leading={<Notebook size={16} aria-hidden="true" />}
             label={t("switcher.questionBanks", "題庫")}
             active={currentSection === "banks"}
             onClick={() => go("/question-banks")}

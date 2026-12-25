@@ -1,10 +1,9 @@
 import { SkeletonLine, StatusIndicator, Tag } from "@/shared/ui/kit";
 import type { ReactNode } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ClickableTile } from "@carbon/react";
 
-import { PageHeader } from "@/shared/layout/PageHeader";
+import { PageHeader } from "@/shared/ui/kit";
 import { getServiceStatus } from "@/infrastructure/api/repositories/serviceStatus.repository";
 import { getUserSummary } from "@/infrastructure/api/repositories/user.repository";
 import {
@@ -25,24 +24,12 @@ interface OverviewTileProps {
 }
 
 const OverviewTile = ({ id, title, to, children }: OverviewTileProps) => {
-  const navigate = useNavigate();
 
   return (
-    <ClickableTile
-      href={to}
-      className={styles.overviewTile}
-      data-testid={`overview-${id}`}
-      onClick={(event) => {
-        // Leave modified clicks to the browser so "open in new tab" keeps working.
-        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-        if ("button" in event && event.button !== 0) return;
-        event.preventDefault();
-        navigate(to);
-      }}
-    >
+    <Link to={to} className={styles.overviewTile} data-testid={`overview-${id}`}>
       <h2 className={styles.tileTitle}>{title}</h2>
       {children}
-    </ClickableTile>
+    </Link>
   );
 };
 
@@ -88,7 +75,7 @@ const SystemOverviewScreen = () => {
       <div className={styles.pageInner}>
         <PageHeader
           title={t("system.overview.title", "系統概覽")}
-          subtitle={t("system.overview.subtitle", "平台目前的服務、使用者與版本摘要，點選卡片查看詳細。")}
+          meta={t("system.overview.subtitle", "平台目前的服務、使用者與版本摘要，點選卡片查看詳細。")}
         />
 
         <div className={styles.overviewGrid}>

@@ -169,5 +169,3 @@ export const loginAndSetToken = async (credentials: ApiTestLoginCredentials) => 
   setAuthToken(token);
   return response.data.user;
 };
-
-export const getApiBaseUrl = () => DEFAULT_BASE_URL;

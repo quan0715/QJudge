@@ -1,8 +1,8 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AppShell, AppShellMenuButton, AppShellSecondary, AppShellSidePanel } from "./AppShell";
-import { useAppShellDrawer } from "./AppShellDrawerContext";
-import { useAppShellSidebar } from "./AppShellSidebarContext";
+import { useAppShellDrawer } from "@popcornt/ui";
+import { useAppShellSidebar } from "@popcornt/ui";
 
 function mockNarrowViewport(matches: boolean) {
   Object.defineProperty(window, "matchMedia", {
@@ -183,7 +183,7 @@ describe("AppShell side panel", () => {
     );
     const handle = screen.getByRole("separator", { name: "調整面板寬度" });
     expect(handle).toHaveAttribute("aria-valuenow", "420");
-    expect(screen.getByRole("complementary", { name: "AI 助教" })).toHaveStyle({ "--qj-side-panel-width": "420px" });
+    expect(screen.getByRole("complementary", { name: "AI 助教" })).toHaveStyle({ "--pt-side-panel-width": "420px" });
 
     fireEvent.keyDown(handle, { key: "ArrowLeft" });
     expect(onResize).toHaveBeenLastCalledWith(436);

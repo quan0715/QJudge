@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
-import { ArrowUpRight, Screen } from "@popcornt/ui";
+import { ArrowUpRight, Screen, Search } from "@popcornt/ui";
 import { ArrowLeft, Download, Education } from "@/shared/ui/kit/TeacherIcons";
 import type { ContestDetail } from "@/core/entities/contest.entity";
 import { AiAssistantNavButton } from "@/features/app/components/workspace/AiAssistantNavButton";
@@ -35,13 +35,16 @@ type Props = {
   view: string;
   goTo: (path: string) => void;
   onExport: () => void;
+  onSearch: () => void;
 };
+
+const SHORTCUT = /Mac|iPhone|iPad/.test(navigator.userAgent) ? "⌘K" : "Ctrl K";
 
 /**
  * Exam Dossier Cover + Editorial Hairline Index: back-to-classroom link, exam type glyph,
  * 26px light title, time remaining, context-aware flush CTA, three lifecycle phases, hairline tools, and account.
  */
-export function ExamSidebar({ classroomId, contest, step, appeals, now, previewPath, onRehearse, project, requestStep, view, goTo, onExport }: Props) {
+export function ExamSidebar({ classroomId, contest, step, appeals, now, previewPath, onRehearse, project, requestStep, view, goTo, onExport, onSearch }: Props) {
   const { t } = useTranslation("contest");
   const { collapsed } = useAppShellSidebar();
   const { participants } = useContestAdmin();
@@ -75,6 +78,7 @@ export function ExamSidebar({ classroomId, contest, step, appeals, now, previewP
   // The exam's own name heads the sidebar, so the way back just says where it goes.
   const backLabel = t("examWorkspace.sidebar.backToClassroom", "返回教室");
   const exportLabel = t("adminLayout.header.exportFiles", "匯出檔案");
+  const searchLabel = t("examWorkspace.spotlight.open");
   const mockLabel = t("rehearsal.title", "體驗考試流程");
   const QuickIcon = quickAction.icon;
 
@@ -193,6 +197,22 @@ export function ExamSidebar({ classroomId, contest, step, appeals, now, previewP
       </ol>
 
       <div className={styles.tools}>
+        <button
+          type="button"
+          className={styles.toolRow}
+          onClick={onSearch}
+          aria-label={searchLabel}
+          aria-keyshortcuts="Meta+K Control+K"
+          title={collapsed ? searchLabel : undefined}
+        >
+          <Search size={16} aria-hidden="true" />
+          {!collapsed && (
+            <>
+              <span className={styles.toolLabel}>{searchLabel}</span>
+              <kbd className={styles.shortcut} aria-hidden="true">{SHORTCUT}</kbd>
+            </>
+          )}
+        </button>
         <button
           type="button"
           className={styles.toolRow}

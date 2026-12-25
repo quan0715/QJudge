@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { IconButton } from "@carbon/react";
-import { OpenPanelLeft } from "@carbon/icons-react";
+import { IconButton, PanelLeftOpen } from "@popcornt/ui";
 import { useTranslation } from "react-i18next";
 import type { Classroom } from "@/core/entities/classroom.entity";
 import {
@@ -72,12 +71,12 @@ export function WorkspaceTopNav({ showSidebarControl }: WorkspaceTopNavProps) {
           <IconButton
             kind="ghost"
             size="lg"
-            align="bottom"
+            tooltipSide="bottom"
             label={t("workspaceTopNav.expandSidebar", "展開側欄")}
             onClick={left.open}
             className={styles.sidebarButton}
           >
-            <OpenPanelLeft size={20} />
+            <PanelLeftOpen size={20} />
           </IconButton>
         ) : null}
 

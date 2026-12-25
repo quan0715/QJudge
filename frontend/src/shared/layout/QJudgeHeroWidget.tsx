@@ -1,6 +1,5 @@
 import { SkeletonBlock, SkeletonLine } from "@/shared/ui/kit";
 import React from 'react';
-import { Theme } from '@carbon/react';
 import styles from './QJudgeHeroWidget.module.scss';
 
 export interface QJudgeHeroWidgetProps {
@@ -85,9 +84,8 @@ export const QJudgeHeroWidget: React.FC<QJudgeHeroWidgetProps> = ({
   const variantClass = isDark ? styles.heroDark : styles.heroPlain;
 
   return (
-    <Theme
-      as="section"
-      theme={isDark ? "g100" : undefined}
+    <section
+      data-theme={isDark ? "dark" : undefined}
       className={`${styles.heroContainer} ${variantClass} ${className}`}
       style={containerStyle}
     >
@@ -163,7 +161,7 @@ export const QJudgeHeroWidget: React.FC<QJudgeHeroWidgetProps> = ({
           </div>
         </div>
       )}
-    </Theme>
+    </section>
   );
 };
 

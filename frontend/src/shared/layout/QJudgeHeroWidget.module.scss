@@ -1,6 +1,4 @@
 @use "../../styles/arrange";
-@use "@carbon/layout";
-@use "@carbon/type";
 
 // ── Base container ──
 .heroContainer {
@@ -16,7 +14,7 @@
 
 // Dark variant (with cover image or gradient)
 .heroDark {
-  background-color: var(--cds-background-brand);
+  background-color: var(--qj-brand);
   color: #fff;
 
   &::after {
@@ -34,9 +32,9 @@
 
 // Plain variant (no background, standard theme colors)
 .heroPlain {
-  background-color: var(--cds-background);
-  border-bottom: 1px solid var(--cds-border-subtle);
-  color: var(--cds-text-primary);
+  background-color: var(--qj-surface);
+  border-bottom: 1px solid var(--qj-border);
+  color: var(--qj-text);
 
 }
 
@@ -57,18 +55,18 @@
   z-index: 2;
   width: 100%;
   margin: 0 auto;
-  padding: layout.$spacing-07 layout.$spacing-10;
+  padding: var(--qj-space-6) 4rem;
 }
 
 
 .breadcrumbRow {
-  margin-bottom: layout.$spacing-06;
+  margin-bottom: var(--qj-space-5);
 }
 
 .mainRow {
   display: flex;
   justify-content: space-between;
-  gap: layout.$spacing-07;
+  gap: var(--qj-space-6);
 }
 
 .heroDark .mainRow {
@@ -87,66 +85,66 @@
 }
 
 .iconWrapper {
-  margin-bottom: layout.$spacing-03;
+  margin-bottom: var(--qj-space-2);
   filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3));
   svg { fill: currentColor; }
 }
 
 .badgeRow {
-  @include arrange.wrap(layout.$spacing-03);
-  margin-bottom: layout.$spacing-04;
+  @include arrange.wrap(var(--qj-space-2));
+  margin-bottom: var(--qj-space-3);
 }
 
 // ── Title: dark vs plain ──
 .title {
   font-weight: 400;
-  margin: 0 0 layout.$spacing-03;
-  @include arrange.row(layout.$spacing-04);
+  margin: 0 0 var(--qj-space-2);
+  @include arrange.row(var(--qj-space-3));
 }
 
 .heroDark .title {
-  @include type.type-style("heading-05");
+  font: 400 calc(2 * var(--pt-text-body-lg)) / 1.25 var(--qj-font);
   color: #fff;
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
 }
 
 .heroPlain .title {
-  @include type.type-style("heading-05");
-  color: var(--cds-text-primary);
+  font: 400 calc(2 * var(--pt-text-body-lg)) / 1.25 var(--qj-font);
+  color: var(--qj-text);
 }
 
 // ── Description: dark vs plain ──
 .description {
-  @include type.type-style("body-compact-01");
+  font: 400 var(--pt-text-body) / 1.5 var(--qj-font);
   max-width: 48rem;
 }
 
 .heroDark .description {
   color: rgba(255, 255, 255, 0.85);
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
-  margin-bottom: layout.$spacing-03;
+  margin-bottom: var(--qj-space-2);
 }
 
 .heroPlain .description {
-  color: var(--cds-text-secondary);
+  color: var(--qj-text-secondary);
 }
 
 .metadataRow {
-  @include arrange.wrap(layout.$spacing-06);
-  @include type.type-style("label-01");
+  @include arrange.wrap(var(--qj-space-5));
+  font: 400 var(--pt-text-label) / 1.5 var(--qj-font);
 
   .heroDark & { color: rgba(255, 255, 255, 0.75); }
-  .heroPlain & { color: var(--cds-text-secondary); }
+  .heroPlain & { color: var(--qj-text-secondary); }
 }
 
 .sideCol {
   flex-shrink: 0;
-  @include arrange.stack(layout.$spacing-06, $align: flex-end, $justify: flex-start);
+  @include arrange.stack(var(--qj-space-5), $align: flex-end, $justify: flex-start);
 }
 
 .actions {
-  @include arrange.wrap(layout.$spacing-03);
-  margin-top: layout.$spacing-05;
+  @include arrange.wrap(var(--qj-space-2));
+  margin-top: var(--qj-space-4);
 }
 
 // ── KPI grid ──
@@ -175,7 +173,7 @@
 }
 
 .progressBarRow {
-  margin-top: layout.$spacing-06;
+  margin-top: var(--qj-space-5);
   width: 100%;
 }
 
@@ -184,12 +182,12 @@
   position: sticky;
   top: 3rem;
   z-index: 10;
-  border-bottom: 1px solid var(--cds-border-subtle);
+  border-bottom: 1px solid var(--qj-border);
 
   .tabsInner {
     max-width: 100%;
     margin: 0 auto;
-    padding: 0 layout.$spacing-10;
+    padding: 0 4rem;
   }
 }
 
@@ -203,18 +201,18 @@
 
 // Plain variant: standard Carbon tab styling
 .heroPlain .tabsBar {
-  background: var(--cds-background);
+  background: var(--qj-surface);
 }
 
 // ── Responsive ──
 @media (max-width: 1056px) {
   .inner {
-    padding: layout.$spacing-06 layout.$spacing-07;
+    padding: var(--qj-space-5) var(--qj-space-6);
   }
   .heroDark .mainRow {
     flex-direction: column;
     align-items: flex-start;
-    gap: layout.$spacing-05;
+    gap: var(--qj-space-4);
   }
 
   .heroDark .sideCol {
@@ -225,11 +223,11 @@
 
 @media (max-width: 672px) {
   .inner {
-    padding: layout.$spacing-05 layout.$spacing-05;
+    padding: var(--qj-space-4) var(--qj-space-4);
   }
 
   .tabsBar .tabsInner {
-    padding: 0 layout.$spacing-05;
+    padding: 0 var(--qj-space-4);
   }
 
   // Hide KPIs on small screens instead of wrapping
@@ -240,7 +238,7 @@
   .heroPlain .mainRow {
     flex-direction: column;
     align-items: flex-start;
-    gap: layout.$spacing-04;
+    gap: var(--qj-space-3);
   }
 
   .heroPlain .sideCol {

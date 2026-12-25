@@ -1,3 +1,30 @@
+// The exam timer and hand-in control own the viewport corners. UI beta.12
+// flush removes the panel gutter but keeps the navigation insets.
+.examShell[data-panel-style="flush"][data-sidebar] {
+  --pt-sidebar-inset: 0px;
+
+  &[data-sidebar="expanded"] { --pt-sidebar-width: 240px; }
+
+  > nav:has(> .rail),
+  > div > nav:has(+ main) {
+    padding: 0;
+  }
+
+  > div > nav:has(+ main) > :first-child {
+    height: var(--qj-space-7);
+    margin: 0;
+    padding: 0;
+    justify-content: flex-start;
+    box-shadow: inset 0 -1px var(--qj-border);
+
+    > button[aria-expanded] {
+      order: -1;
+      width: var(--qj-space-7);
+      height: 100%;
+    }
+  }
+}
+
 .rail {
   display: flex;
   flex: 1;

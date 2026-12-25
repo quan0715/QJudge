@@ -1,17 +1,10 @@
+import { AdminRecords } from "../components/AdminRecords";
+import { Button, Renew } from "@popcornt/ui";
 import { SkeletonParagraph, Notice, StatusIndicator } from "@/shared/ui/kit";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Renew } from "@carbon/icons-react";
-import {
-  Button,
-  StructuredListBody,
-  StructuredListCell,
-  StructuredListHead,
-  StructuredListRow,
-  StructuredListWrapper,
-} from "@carbon/react";
 
-import { PageHeader } from "@/shared/layout/PageHeader";
+import { PageHeader } from "@/shared/ui/kit";
 import ContainerCard from "@/shared/layout/ContainerCard";
 import { getIngress } from "@/infrastructure/api/repositories/system.repository";
 import type { IngressReport } from "@/core/entities/ingress.entity";
@@ -38,7 +31,7 @@ const IngressScreen = () => {
         if (cancelled) return;
         setError(caught instanceof Error ? caught.message : String(caught));
         setLoading(false);
-      },
+      }
     );
     return () => {
       cancelled = true;
@@ -56,12 +49,9 @@ const IngressScreen = () => {
       <div className={styles.pageInner}>
         <PageHeader
           title={t("system.ingress.title", "Ingress")}
-          subtitle={t(
-            "system.ingress.subtitle",
-            "結果是從主機本身測試，不保證外部網路一定連得到",
-          )}
-          action={
-            <Button kind="ghost" size="sm" renderIcon={Renew} disabled={loading} onClick={retest}>
+          meta={t("system.ingress.subtitle", "結果是從主機本身測試，不保證外部網路一定連得到")}
+          actions={
+            <Button kind="ghost" size="sm" icon={<Renew />} disabled={loading} onClick={retest}>
               {t("system.ingress.retest", "重新測試")}
             </Button>
           }
@@ -86,63 +76,51 @@ const IngressScreen = () => {
             {report.agent !== "ok" ? (
               <AgentStateNote
                 agent={report.agent}
-                unsupported={t(
-                  "system.ingress.agent.unsupported",
-                  "此環境沒有主機 agent，無法測試入口",
-                )}
+                unsupported={t("system.ingress.agent.unsupported", "此環境沒有主機 agent，無法測試入口")}
               />
             ) : (
               <div className={styles.tableScroll}>
-                <StructuredListWrapper
-                  isCondensed
-                  className={styles.ingressTable}
-                  data-testid="ingress-entries"
-                >
-                  <StructuredListHead>
-                    <StructuredListRow head>
-                      <StructuredListCell head>
-                        {t("system.ingress.columns.entry", "入口")}
-                      </StructuredListCell>
-                      <StructuredListCell head>
-                        {t("system.ingress.columns.public", "對外位址")}
-                      </StructuredListCell>
-                      <StructuredListCell head>
-                        {t("system.ingress.columns.target", "應轉到")}
-                      </StructuredListCell>
-                      <StructuredListCell head>
-                        {t("system.ingress.columns.result", "結果")}
-                      </StructuredListCell>
-                      <StructuredListCell head>
-                        {t("system.ingress.columns.detail", "細節")}
-                      </StructuredListCell>
-                    </StructuredListRow>
-                  </StructuredListHead>
-                  <StructuredListBody>
-                    {report.entries.map((entry) => (
-                      <StructuredListRow key={entry.id} data-testid={`ingress-${entry.id}`}>
-                        <StructuredListCell>
-                          {t(`system.ingress.entries.${entry.id}`, entry.id)}
-                        </StructuredListCell>
-                        <StructuredListCell>
-                          <code className={styles.probeDetail}>{entry.public}</code>
-                        </StructuredListCell>
-                        <StructuredListCell>
-                          <code className={styles.probeDetail}>{entry.target}</code>
-                        </StructuredListCell>
-                        <StructuredListCell>
+                <div data-testid="ingress-entries">
+                  <AdminRecords
+                    label={t("system.ingress.title", "Ingress")}
+                    rows={report.entries}
+                    rowKey={(entry) => entry.id}
+                    testId={(entry) => `ingress-${entry.id}`}
+                    columns={[
+                      {
+                        key: "entry",
+                        label: t("system.ingress.columns.entry", "入口"),
+                        cell: (entry) => t(`system.ingress.entries.${entry.id}`, entry.id),
+                      },
+                      {
+                        key: "public",
+                        label: t("system.ingress.columns.public", "對外位址"),
+                        cell: (entry) => <code className={styles.probeDetail}>{entry.public}</code>,
+                      },
+                      {
+                        key: "target",
+                        label: t("system.ingress.columns.target", "應轉到"),
+                        cell: (entry) => <code className={styles.probeDetail}>{entry.target}</code>,
+                      },
+                      {
+                        key: "result",
+                        label: t("system.ingress.columns.result", "結果"),
+                        cell: (entry) => (
                           <StatusIndicator tone={entry.ok ? "success" : "danger"}>
                             {entry.ok
                               ? t("system.ingress.result.ok", "正常")
                               : t("system.ingress.result.fail", "異常")}
                           </StatusIndicator>
-                        </StructuredListCell>
-                        <StructuredListCell>
-                          <code className={styles.probeDetail}>{entry.detail}</code>
-                        </StructuredListCell>
-                      </StructuredListRow>
-                    ))}
-                  </StructuredListBody>
-                </StructuredListWrapper>
+                        ),
+                      },
+                      {
+                        key: "detail",
+                        label: t("system.ingress.columns.detail", "細節"),
+                        cell: (entry) => <code className={styles.probeDetail}>{entry.detail}</code>,
+                      },
+                    ]}
+                  />
+                </div>
               </div>
             )}
           </ContainerCard>

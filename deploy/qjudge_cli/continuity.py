@@ -6,7 +6,6 @@ import copy
 import json
 import re
 import subprocess
-from datetime import datetime
 from pathlib import Path
 
 from .envfile import write_private
@@ -20,9 +19,25 @@ GREEN = "edu-green"
 BLUE = "edu-blue"
 ORIGIN = "https://q-judge.com"
 
+# An untimed coding contest open for over a week without monitoring is practice.
+# One with a recent unfinished start still counts as an exam.
+LAB = """SELECT c.id FROM contests c WHERE c.status='published' AND c.contest_type='coding'
+ AND c.start_time < now()-interval '7 days' AND c.end_time>now()
+ AND c.individual_duration_minutes IS NULL AND NOT c.cheat_detection_enabled
+ AND NOT EXISTS (SELECT 1 FROM contest_participants p WHERE p.contest_id=c.id
+    AND p.started_at > now()-interval '8 hours' AND p.exam_status <> 'submitted')"""
+
+LABS = f"""
+BEGIN READ ONLY;
+SET LOCAL statement_timeout='4s';
+{LAB};
+ROLLBACK;
+"""
+
 # Never print student data. Long-running open labs can have stale in_progress
 # registrations for weeks. Also check recent saves, submissions and monitoring.
-ACTIVITY = """
+# Unjudged work blocks even in a lab: a worker killed mid-run never retries it.
+ACTIVITY = f"""
 BEGIN READ ONLY;
 SET LOCAL statement_timeout='5s';
 SELECT CASE WHEN
@@ -40,9 +55,11 @@ SELECT CASE WHEN
     WHERE completed_at IS NULL AND revoked_at IS NULL AND accept_until>now())
  OR EXISTS (SELECT 1 FROM exam_answers WHERE updated_at>now()-interval '15 minutes')
  OR EXISTS (SELECT 1 FROM submissions WHERE contest_id IS NOT NULL
-    AND (created_at>now()-interval '15 minutes' OR status IN ('pending','judging')))
+    AND (status IN ('pending','judging') OR (created_at>now()-interval '15 minutes'
+      AND contest_id NOT IN ({LAB}))))
  OR EXISTS (SELECT 1 FROM contest_activities WHERE created_at>now()-interval '15 minutes'
-    AND action_type IN ('start_exam','resume_exam','submit_code','end_exam','auto_submit'))
+    AND action_type IN ('start_exam','resume_exam','submit_code','end_exam','auto_submit')
+    AND contest_id NOT IN ({LAB}))
  THEN 'HOLD' ELSE 'IDLE' END;
 ROLLBACK;
 """
@@ -164,39 +181,9 @@ def idle_sockets(table):
                    and fields[3] == "01" for fields in map(str.split, table.splitlines()))
 
 
-# A background tab polls runtime-state even after submission. Only sparse,
-# successful reads for an independently verified untimed lab can be idle.
-LABS = """
-BEGIN READ ONLY;
-SET LOCAL statement_timeout='4s';
-SELECT c.id FROM contests c WHERE c.status='published' AND c.contest_type='coding'
- AND c.start_time < now()-interval '7 days' AND c.end_time>now()
- AND c.individual_duration_minutes IS NULL AND NOT c.cheat_detection_enabled
- AND NOT EXISTS (SELECT 1 FROM contest_participants p WHERE p.contest_id=c.id
-    AND p.started_at > now()-interval '8 hours' AND p.exam_status <> 'submitted');
-ROLLBACK;
-"""
-
-
-def background_reads(traffic):
-    reads = {}
-    for line in traffic.splitlines():
-        if not re.search(r"/api/v1/contests/[^/ ]+/(?:exam|submissions|problems)(?:/|[? ])", line):
-            continue
-        match = re.search(
-            r'\[([^\]]+)\] "GET /api/v1/contests/([a-f0-9-]{36})/exam/runtime-state/ HTTP/[0-9.]+" 200 ',
-            line,
-        )
-        require(match is not None, "recent exam traffic; deployment deferred")
-        try:
-            at = datetime.strptime(match[1], "%d/%b/%Y:%H:%M:%S %z")
-        except ValueError:
-            raise RuntimeError("unknown exam traffic timestamp; deployment deferred") from None
-        previous = reads.get(match[2])
-        require(previous is None or (at - previous).total_seconds() >= 45,
-                "frequent exam polls; deployment deferred")
-        reads[match[2]] = at
-    return set(reads)
+def contest_traffic(traffic):
+    """IDs of contests with recent exam, submission or problem requests."""
+    return set(re.findall(r"/api/v1/contests/([^/ ]+)/(?:exam|submissions|problems)(?=[/? ])", traffic))
 
 
 class Handoff:
@@ -221,9 +208,9 @@ class Handoff:
         result = self.query(ACTIVITY)
         require(result == "IDLE", "exam activity or unavailable safety check; deployment deferred")
         traffic = self.docker("logs", "--since", "3m", EDGE)
-        polled = background_reads(traffic)
-        if polled:
-            require(polled.issubset(self.query(LABS).splitlines()), "exam session polling; deployment deferred")
+        active = contest_traffic(traffic)
+        if active:
+            require(active.issubset(self.query(LABS).splitlines()), "recent exam traffic; deployment deferred")
         print("Production exam guard: idle", flush=True)
 
     def preflight(self):
@@ -369,7 +356,9 @@ class Handoff:
                 services.append(name)
         print("Updating application services: " + ", ".join(services), flush=True)
         self.quiet()
-        require(self.stack.compose(self.version, "up", "-d", "--no-deps", *services).returncode == 0,
+        # The judge worker needs longer than Docker's 10 seconds to finish a submission.
+        require(self.stack.compose(self.version, "up", "-d", "--no-deps", "--timeout", "60",
+                                   *services).returncode == 0,
                 "application replacement failed; keeping green")
         require(self.stack.wait(lambda: self.stack.app_services_ready(self.version), 300),
                 "application services not ready; keeping green")

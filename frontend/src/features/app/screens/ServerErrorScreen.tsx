@@ -4,8 +4,7 @@ import { ServerError } from "../components/ServerError";
 
 interface ServerErrorState {
   statusCode?: number;
-  message?: string;
-  timestamp?: string;
+  retryPath?: string;
 }
 
 /**
@@ -19,15 +18,22 @@ const ServerErrorScreen = () => {
 
   // Get error details from navigation state
   const state = location.state as ServerErrorState | null;
-  const statusCode = state?.statusCode || 500;
+  const code = state?.statusCode;
+  const statusCode = typeof code === "number" && Number.isInteger(code) &&
+    (code === 0 || (code >= 400 && code < 600)) ? code : 500;
+  const path = state?.retryPath;
+  // Only return to internal pages. Never replay a failed mutation or reload /error.
+  const localPath = typeof path === "string" && /^\/(?![\\/])/.test(path)
+    && !/^\/error(?:[/?#]|$)/i.test(path) && !path.includes("\\") ? path : undefined;
+  const retry = localPath
+    ? () => navigate(localPath, { replace: true })
+    : window.history.state?.idx > 0 ? () => navigate(-1) : undefined;
 
   return (
     <ServerError
       theme={theme}
       statusCode={statusCode}
-      message={state?.message}
-      timestamp={state?.timestamp}
-      onRetry={() => window.location.reload()}
+      onRetry={retry}
       onHome={() => navigate("/classrooms", { replace: true })}
     />
   );

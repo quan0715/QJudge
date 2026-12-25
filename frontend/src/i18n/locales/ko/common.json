@@ -1,4 +1,16 @@
 {
+  "recovery": {
+    "missing": "페이지를 찾을 수 없습니다",
+    "service": "일시적으로 사용할 수 없습니다",
+    "crash": "페이지가 중단되었습니다",
+    "access": "접근할 수 없습니다",
+    "connection": "연결이 끊겼습니다",
+    "wait": "잠시 후 다시 시도하세요",
+    "input": "입력 내용을 확인하세요",
+    "retry": "다시 시도",
+    "home": "홈으로",
+    "back": "뒤로"
+  },
   "imageUpload": {
     "cover": "표지 업로드",
     "replaceAvatar": "아바타 변경",

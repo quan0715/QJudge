@@ -479,6 +479,12 @@
     "remaining": "解答残り時間 {{time}}"
   },
   "examWorkspace": {
+    "spotlight": {
+      "open": "受験者を検索",
+      "hint": "氏名・アカウント・メールで検索",
+      "noMatch": "該当する受験者がいません",
+      "loadFailed": "受験者一覧を読み込めませんでした"
+    },
     "publish": {
       "retract": "公開を取り消す",
       "retractTitle": "試験の公開を取り消しますか？",
