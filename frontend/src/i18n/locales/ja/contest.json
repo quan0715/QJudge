@@ -2461,6 +2461,8 @@
         "average": "平均",
         "points": "点",
         "after": "変更後",
+        "students": "{{count}} 人",
+        "headcount": "人数",
         "reselectTargets": "再配分先を選び直す"
       }
     },

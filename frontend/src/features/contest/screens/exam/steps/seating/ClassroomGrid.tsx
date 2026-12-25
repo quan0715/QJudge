@@ -1,5 +1,5 @@
 import { useEffect, useState, type PointerEvent, type ReactNode } from "react";
-import { Add, Subtract } from "@carbon/icons-react";
+import { Add, Subtract } from "@popcornt/ui";
 import { Button } from "@/shared/ui/kit";
 import { useTranslation } from "react-i18next";
 import { seatTracks } from "../../../../domain/seatTracks";

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { Locked } from "@carbon/icons-react";
+import { Locked } from "@popcornt/ui";
 import { useTranslation } from "react-i18next";
 import type { GradeAppealDetail } from "@/core/entities/gradeAppeal.entity";
 import { closeGradeAppeal, createGradeAppeal, getGradeAppeal, reopenGradeAppeal, sendGradeAppealMessage } from "@/infrastructure/api/repositories/gradeAppeals.repository";

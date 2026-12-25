@@ -2426,6 +2426,8 @@
         "average": "平均",
         "points": "分",
         "after": "調整後",
+        "students": "{{count}} 人",
+        "headcount": "人數",
         "reselectTargets": "重選目標題目"
       }
     },

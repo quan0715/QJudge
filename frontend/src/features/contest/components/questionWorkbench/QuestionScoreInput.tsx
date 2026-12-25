@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { NumberInput } from "@popcornt/ui";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import styles from "./QuestionWorkbench.module.scss";
 
@@ -25,44 +26,49 @@ export function QuestionScoreInput({
   onCommit,
 }: QuestionScoreInputProps) {
   const { t } = useTranslation("contest");
-  const [draft, setDraft] = useState<string | null>(null);
+  const focused = useRef(false);
+  const [draft, setDraft] = useState<number | null | undefined>();
   const [saving, setSaving] = useState<number | null>(null);
-
-  const commit = () => {
-    if (!onCommit || draft === null) return;
-    const next = Number(draft);
-    const valid = integerOnly ? Number.isInteger(next) && next > 0 : next > 0;
-    setDraft(null);
-    if (!valid || next === Number(value)) return;
+  const score = value === "" ? null : Number(value);
+  const label = t("workbench.edit.score", "配分");
+  const commit = (next: number | null) => {
+    setDraft(undefined);
+    if (!onCommit || next === null || next <= 0 || next === score || (integerOnly && !Number.isInteger(next))) return;
     setSaving(next);
     void Promise.resolve(onCommit(next))
       .catch(() => {})
-      .finally(() => setSaving(null));
+      .finally(() => setSaving(current => current === next ? null : current));
   };
 
   return (
     <div className={styles.scoreCluster}>
       <div className={styles.scoreControl}>
-        <label htmlFor={id} className={styles.scoreLabel}>
-          {t("workbench.edit.score", "配分")}
-        </label>
-        <input
+        <span className={styles.scoreLabel}>{label}</span>
+        <NumberInput
           id={id}
-          type="number"
-          min={integerOnly ? 1 : 0}
-          step={integerOnly ? 1 : "any"}
+          label={label}
+          hideLabel
+          size="sm"
+          precision={10}
+          step={1}
+          unit={t("workbench.edit.scoreUnit", "分")}
           className={styles.scoreInput}
-          value={draft ?? saving ?? value}
-          aria-invalid={invalid || undefined}
-          onChange={(event) => {
-            if (onCommit) setDraft(event.target.value);
-            onChange?.(event.target.value);
+          value={draft !== undefined ? draft : saving ?? score}
+          error={invalid ? invalidText || label : undefined}
+          onFocus={() => { focused.current = true; }}
+          onChange={(next) => {
+            onChange?.(next === null ? "" : String(next));
+            if (!onCommit) return;
+            // Step buttons can change the value without ever focusing the textbox.
+            if (focused.current) setDraft(next);
+            else commit(next);
           }}
-          onBlur={commit}
+          onBlur={(_, next) => {
+            focused.current = false;
+            commit(next);
+          }}
         />
-        <span className={styles.scoreUnit}>{t("workbench.edit.scoreUnit", "分")}</span>
       </div>
-      {invalid && invalidText && <span className={styles.inlineError}>{invalidText}</span>}
     </div>
   );
 }

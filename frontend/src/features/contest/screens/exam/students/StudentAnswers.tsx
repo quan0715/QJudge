@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { Chat } from "@carbon/icons-react";
+import { Chat, SegmentedChoice } from "@popcornt/ui";
 import { useTranslation } from "react-i18next";
 import type { ParticipantCodingProblemDetail, ParticipantDashboard, ParticipantPaperQuestionDetail } from "@/core/entities/contest.entity";
 import AnswerDisplay from "@/features/contest/components/exam/AnswerDisplay";
@@ -37,12 +37,13 @@ export function StudentAnswers({ classroomId, contestId, studentId, dashboard, f
   return <section className={styles.answers} aria-label={t("examWorkspace.students.answers")}>
     <header className={styles.sheetBar}>
       <h3>{t("examWorkspace.students.answers")}</h3>
-      <div className={styles.sheetFilters} role="group" aria-label={t("examWorkspace.students.answerFilter")}>
-        {FILTERS.map((value) => (
-          <button key={value} type="button" aria-pressed={filter === value} onClick={() => onFilter(value)}>
-            {t("examWorkspace.students.answerFilters." + value)}
-          </button>
-        ))}
+      <div className={styles.sheetFilters}>
+        <SegmentedChoice
+          label={t("examWorkspace.students.answerFilter")}
+          value={filter}
+          onChange={onFilter}
+          options={FILTERS.map(value => ({ value, label: t("examWorkspace.students.answerFilters." + value) }))}
+        />
       </div>
     </header>
     {"questionDetails" in report

@@ -1,4 +1,4 @@
-import { ChevronRight } from "@carbon/icons-react";
+import { ChevronRight } from "@popcornt/ui";
 import { useTranslation } from "react-i18next";
 import type { Submission } from "@/core/entities/submission.entity";
 import { SubmissionStatus } from "@/shared/ui/submission/SubmissionStatus";

@@ -136,27 +136,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.link {
-  padding: 0;
-  font: inherit;
-  font-size: 13px;
-  color: var(--qj-text-secondary);
-  background: none;
-  border: 0;
-  cursor: pointer;
-
-  &:disabled {
-    cursor: default;
-    color: var(--qj-text-muted);
-  }
-
-  &:enabled:hover {
-    color: var(--qj-text);
-  }
-
-  @include focus.ring(2px);
-}
-
 .window {
   display: grid;
   gap: var(--qj-space-1);

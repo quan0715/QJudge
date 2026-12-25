@@ -175,7 +175,7 @@
     &:enabled:hover:not([data-alert]) .tile { background: var(--qj-surface-hover); }
     &[data-selected] .tile { border-color: var(--qj-focus); background: var(--qj-brand-soft); }
     &[data-alert] .tile { border-color: var(--qj-warning); background: var(--qj-warning-soft); }
-    &[data-status-tone="danger"] .tile { border-color: var(--qj-danger); background: var(--qj-danger-soft); }
+    &[data-status-tone="danger"] .tile { border-color: var(--pt-danger, var(--qj-danger)); background: var(--pt-danger-soft, var(--qj-danger-soft)); }
     > .tile { position: absolute; inset: 8% 4%; width: auto; height: auto; }
   }
 }

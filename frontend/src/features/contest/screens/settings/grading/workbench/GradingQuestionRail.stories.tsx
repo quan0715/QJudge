@@ -1,5 +1,4 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Theme } from "@carbon/react";
 import "@/i18n";
 import { GradingQuestionRail, type GradingRailUnit } from "./GradingQuestionRail";
 
@@ -15,13 +14,11 @@ const meta = {
   component: GradingQuestionRail,
   args: { title: "批改列表", units, activeId: "u3", disabled: false, onSelect: () => {} },
   decorators: [(Story, { parameters }) => (
-    <Theme theme={parameters.carbonTheme ?? "g100"}>
-      <div data-theme={parameters.carbonTheme === "white" ? "light" : "dark"} style={{ width: 240, height: 640, display: "flex", background: "var(--qj-canvas)" }}><Story /></div>
-    </Theme>
+      <div data-theme={parameters.themeMode ?? "dark"} style={{ width: 240, height: 640, display: "flex", background: "var(--qj-canvas)" }}><Story /></div>
   )],
 } satisfies Meta<typeof GradingQuestionRail>;
 export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Dark: Story = {};
-export const Light: Story = { parameters: { carbonTheme: "white" } };
+export const Light: Story = { parameters: { themeMode: "light" } };

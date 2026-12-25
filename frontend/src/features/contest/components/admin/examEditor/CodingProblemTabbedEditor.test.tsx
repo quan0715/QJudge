@@ -89,7 +89,7 @@ describe("CodingProblemTabbedEditor", () => {
   it("shows a failed list save even after a field has saved", () => {
     autoSave.globalStatus = "saved";
     render(<Harness listSaveStatus="error" />);
-    expect(screen.getByRole("status")).toHaveTextContent("儲存失敗");
+    expect(screen.getByRole("alert")).toHaveTextContent("儲存失敗");
     autoSave.globalStatus = "idle";
   });
 });

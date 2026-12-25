@@ -1,4 +1,5 @@
 import {
+  cloneElement,
   memo,
   useEffect,
   useId,
@@ -23,7 +24,7 @@ import {
   TableRow,
   TableHeader,
   TableCell,
-} from "@carbon/react";
+} from "@popcornt/ui";
 
 // Import highlight.js languages (wired directly into rehype-highlight via HIGHLIGHT_LANGUAGES)
 import type { LanguageFn } from "highlight.js";
@@ -240,21 +241,26 @@ const MermaidBlock: React.FC<{ chart: string }> = ({ chart }) => {
   );
 };
 
-// Trim trailing newline added by markdown fenced code blocks so Carbon CodeSnippet
-// does not render an extra blank line.
-const trimTrailingNewline = (node: React.ReactNode): React.ReactNode => {
-  if (typeof node === "string") {
-    return node.replace(/\n$/, "");
+// Keep the highlighter's nested spans when the snippet collapses mid-token.
+function visibleTokens(node: React.ReactNode, length: number): React.ReactNode {
+  if (!length) return null;
+  if (typeof node === "string") return node.slice(0, length);
+  if (Array.isArray(node)) {
+    let remaining = length;
+    return node.map((child) => {
+      if (!remaining) return null;
+      const size = extractTextContent(child).length;
+      const visible = size <= remaining ? child : visibleTokens(child, remaining);
+      remaining = Math.max(0, remaining - size);
+      return visible;
+    });
   }
-  if (Array.isArray(node) && node.length > 0) {
-    const next = [...node];
-    next[next.length - 1] = trimTrailingNewline(next[next.length - 1]);
-    return next;
+  if (isValidElement<{ children?: React.ReactNode }>(node)) {
+    return cloneElement(node, {}, visibleTokens(node.props.children, length));
   }
   return node;
-};
+}
 
-// Code block rendered with Carbon CodeSnippet (or Mermaid diagram when enabled)
 const CodeBlock: React.FC<{
   children: React.ReactNode;
   enableCopy: boolean;
@@ -279,7 +285,7 @@ const CodeBlock: React.FC<{
     });
     return {
       language: foundLanguage,
-      codeChildren: trimTrailingNewline(innerChildren),
+      codeChildren: innerChildren,
     };
   }, [children]);
 
@@ -296,19 +302,18 @@ const CodeBlock: React.FC<{
 
   return (
     <CodeSnippet
-      type={isMultiLine ? "multi" : "single"}
+      variant={isMultiLine ? "multi" : "single"}
       className="code-block-wrapper"
-      data-language={language || undefined}
-      copyText={trimmedCode}
-      hideCopyButton={!enableCopy}
-      feedback="已複製"
-      copyButtonDescription="複製程式碼"
-      showMoreText="展開更多"
-      showLessText="收合"
-      minCollapsedNumberOfRows={1}
-    >
-      {codeChildren}
-    </CodeSnippet>
+      language={language ?? undefined}
+      code={trimmedCode}
+      wrap
+      renderCode={(visible) => visibleTokens(codeChildren, visible.length)}
+      hideCopy={!enableCopy}
+      copiedLabel="已複製"
+      copyLabel="複製程式碼"
+      expandLabel="展開更多"
+      collapseLabel="收合"
+    />
   );
 };
 
@@ -344,7 +349,7 @@ const BASE_COMPONENTS: Record<
   React.ComponentType<{ children?: React.ReactNode }>
 > = {
   table: ({ children }) => (
-    <Table size="md" aria-label="資料表格" className="markdown-table">
+    <Table label="資料表格" className="markdown-table">
       {children}
     </Table>
   ),

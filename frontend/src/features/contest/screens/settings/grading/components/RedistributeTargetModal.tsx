@@ -157,7 +157,7 @@ export default function RedistributeTargetModal({
 
         {!distributeToAll && (
           <div style={{ marginTop: "0.75rem", paddingLeft: "1rem" }}>
-            <p style={{ fontSize: "0.875rem", marginBottom: "0.5rem", color: "var(--cds-text-secondary)" }}>
+            <p style={{ fontSize: "0.875rem", marginBottom: "0.5rem", color: "var(--qj-text-secondary)" }}>
               {t("grading.scorePolicy.selectTargets", {
                 defaultValue: "選擇要接收分數的題目：",
               })}
@@ -197,7 +197,7 @@ export default function RedistributeTargetModal({
                 {t("grading.scorePolicy.deselectAll", "取消全選")}
               </Button>
               {selectedIds.size > 0 && (
-                <span style={{ fontSize: "0.75rem", color: "var(--cds-text-secondary)", alignSelf: "center" }}>
+                <span style={{ fontSize: "0.75rem", color: "var(--qj-text-secondary)", alignSelf: "center" }}>
                   {t("grading.scorePolicy.selectedCount", "已選 {{count}} 題", { count: selectedIds.size })}
                 </span>
               )}

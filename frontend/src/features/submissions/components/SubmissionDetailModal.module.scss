@@ -103,22 +103,12 @@
   > button { width: 100%; }
 }
 
-.case {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 0 16px;
-  min-height: 40px;
-  background: transparent;
-  border: 0;
-  color: var(--qj-text);
-  font: inherit;
-  cursor: pointer;
+.cases .case {
+  justify-content: flex-start;
+  min-height: var(--pt-control-lg);
   white-space: nowrap;
 
-  &:hover { background: var(--qj-surface-hover); }
   &[aria-pressed="true"] { background: var(--qj-surface-selected); }
-  &:focus-visible { outline: 2px solid var(--qj-focus); outline-offset: -2px; }
 }
 
 @media (max-width: 600px) {

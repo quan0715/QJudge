@@ -15,11 +15,12 @@ from django.db.migrations.recorder import MigrationRecorder
 
 
 # Pin both sides of the comparison so future migrations do not move the goalposts.
-CURRENT = "106de675d83dfa6cedee0943885709f4e1884f71"
+BASELINE = "0a93f363015e54b5bec2c09d64068ef35e97528b"
 RELEASES = (
     "90b66bbf8d4e7481159734a77f112565011480d7",  # contests 0014
     "08c72c03613bfe5f044612095ec892a591a8fe72",  # contests 0019
-    CURRENT,
+    "106de675d83dfa6cedee0943885709f4e1884f71",  # last release before the squash
+    BASELINE,
 )
 TARGETS = [
     ("contests", "0017_squashed_to_0021"),
@@ -70,22 +71,25 @@ def isolated():
             cursor.execute(f"DROP DATABASE {quoted}")
 
 
-def install(db, release):
+def install(db, release, *, seed=True):
     url = urlsplit(os.environ["DATABASE_URL"])._replace(path="/" + db.alias).geturl()
     env = {**os.environ, "DATABASE_URL": url}
     env.pop("PYTHONPATH", None)
     with tempfile.TemporaryDirectory() as root:
         archive = subprocess.check_output(["git", "archive", release, "backend"])
         subprocess.run(["tar", "-xf", "-", "-C", root], input=archive, check=True)
-        for args in (["migrate", "--noinput", "-v", "0"], ["shell", "-c", SEED]):
+        commands = [["migrate", "--noinput", "-v", "0"]]
+        if seed:
+            commands.append(["shell", "-c", SEED])
+        for args in commands:
             subprocess.run([sys.executable, "manage.py", *args], cwd=Path(root) / "backend",
                            env=env, check=True)
 
 
-def only_ledger(execute, sql, params, many, context):
+def read_only(execute, sql, params, many, context):
     op = sql.lstrip().split(None, 1)[0].upper()
     if op not in {"SELECT", "SHOW", "BEGIN", "COMMIT", "SAVEPOINT", "RELEASE"}:
-        assert op == "INSERT" and '"django_migrations"' in sql, sql
+        raise AssertionError(sql)
     return execute(sql, params, many, context)
 
 
@@ -93,22 +97,22 @@ def upgrade(db, completed=False):
     executor = MigrationExecutor(db)
     loader = executor.loader
     loader.check_consistent_history(db)
-    # A partial replacement expands to the original chain for this connection.
-    targets = [key if key in loader.graph.nodes else loader.disk_migrations[key].replaces[-1]
-               for key in TARGETS]
-    plan = executor.migration_plan(targets)
+    plan = executor.migration_plan(TARGETS)
     assert not any(backwards for _, backwards in plan)
     if completed:
         assert not plan, plan
-    with db.execute_wrapper(only_ledger) if completed else nullcontext():
-        executor.migrate(targets)
+    with db.execute_wrapper(read_only) if completed else nullcontext():
+        executor.migrate(TARGETS)
     after = MigrationExecutor(db)
     after.loader.check_consistent_history(db)
     assert after.migration_plan(TARGETS) == []
     applied = MigrationRecorder(db).applied_migrations()
-    for key, migration in after.loader.replacements.items():
-        if "_squashed_to_" in key[1]:
-            assert key in applied and set(migration.replaces) <= applied.keys()
+    assert {
+        ("contests", "0003_squashed_to_0016"),
+        ("contests", "0017_squashed_to_0021"),
+        ("question_bank", "0003_squashed_to_0005"),
+        ("submissions", "0003_squashed_to_0005"),
+    } <= applied.keys()
 
 
 def main():
@@ -119,9 +123,13 @@ def main():
     for release in RELEASES:
         with isolated() as db:
             install(db, release)
-            if release == CURRENT:
-                assert schema_snapshot(db) == expected
-            upgrade(db, completed=release == CURRENT)
+            # Old installations must cross the release that still has both chains.
+            if release != BASELINE:
+                install(db, BASELINE, seed=False)
+            assert schema_snapshot(db) == expected
+            before = MigrationRecorder(db).applied_migrations()
+            upgrade(db, completed=True)
+            assert MigrationRecorder(db).applied_migrations().keys() == before.keys()
             assert schema_snapshot(db) == expected, release
             with db.cursor() as cursor:
                 cursor.execute("""

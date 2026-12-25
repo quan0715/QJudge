@@ -1,4 +1,4 @@
-import { Add, Close, Draggable, WarningAltFilled as WarningAlt } from "@popcornt/ui";
+import { Add, Button, IconButton, Close, Draggable, WarningAltFilled as WarningAlt } from "@popcornt/ui";
 import { useEffect, useRef, useState, type ComponentType, type ReactNode, type Ref } from "react";
 import { Reorder, useDragControls } from "motion/react";
 import { useTranslation } from "react-i18next";
@@ -37,9 +37,9 @@ export function QuestionListToolButton({ label, icon: Icon, disabled, onClick }:
   onClick(): void;
 }) {
   return (
-    <button type="button" className={styles.tool} aria-label={label} title={label} disabled={disabled} onClick={onClick}>
+    <IconButton kind="ghost" label={label} disabled={disabled} onClick={onClick}>
       <Icon size={16} aria-hidden />
-    </button>
+    </IconButton>
   );
 }
 
@@ -66,8 +66,7 @@ export function QuestionListAddButton({
 }) {
   const Icon = open && !popup ? Close : Add;
   return (
-    <button
-      type="button"
+    <Button kind="ghost" fullWidth icon={<Icon size={16} />}
       className={styles.add}
       ref={buttonRef}
       disabled={disabled}
@@ -79,9 +78,8 @@ export function QuestionListAddButton({
       title={label}
       onClick={onClick}
     >
-      <Icon size={16} aria-hidden="true" />
-      <span aria-hidden="true">{label}</span>
-    </button>
+      {label}
+    </Button>
   );
 }
 

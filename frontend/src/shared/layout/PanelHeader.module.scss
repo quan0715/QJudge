@@ -1,6 +1,4 @@
 @use "../../styles/arrange";
-@use "@carbon/layout";
-@use "@carbon/type";
 
 .header {
   @include arrange.row($justify: space-between);
@@ -9,14 +7,15 @@
   min-height: var(--exam-panel-height, 2rem);
   min-width: 0;
   box-sizing: border-box;
-  border-bottom: 1px solid var(--exam-panel-border, var(--cds-border-subtle-01));
-  background: var(--exam-panel-background, var(--cds-layer-01));
-  color: var(--cds-text-secondary);
+  border-bottom: 1px solid var(--exam-panel-border, var(--qj-border));
+  background: var(--exam-panel-background, var(--qj-surface));
+  color: var(--qj-text-secondary);
 }
 .content { display: flex; align-items: center; min-width: 0; }
 .title {
-  @include type.type-style("body-compact-01");
-  padding-inline: layout.$spacing-05;
+  font-size: var(--pt-text-body);
+  line-height: 1.5;
+  padding-inline: var(--qj-space-4);
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;

@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
-import { Checkmark, Copy } from "@carbon/icons-react";
+import { Checkmark, Copy } from "@popcornt/ui";
 import { SUBMISSION_POLL_INTERVAL_MS } from "@/core/config/status.config";
 import type { SubmissionDetail, TestResult } from "@/core/entities/submission.entity";
 import { useSubmissionApi } from "@/features/submissions/useSubmissionApi";
@@ -132,10 +132,10 @@ function Results({ results }: { results: TestResult[] }) {
           </Button>
         )}
         {results.map((row, index) => !visible(row) ? null : (
-          <button type="button" key={row.id} className={styles.case} aria-pressed={row.id === selected.id}
+          <Button kind="ghost" flush key={row.id} className={styles.case} aria-pressed={row.id === selected.id}
             onClick={() => setPicked(row.id)}>
             #{index + 1} <SubmissionStatus status={row.status} />
-          </button>
+          </Button>
         ))}
       </div>
       <div className={styles.detail} key={selected.id}>

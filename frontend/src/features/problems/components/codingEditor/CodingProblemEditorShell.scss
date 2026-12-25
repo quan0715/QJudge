@@ -1,8 +1,6 @@
 @use "../../../../styles/arrange";
 
 // Shared shell styles for contest and question-bank coding editors.
-@use "@carbon/layout";
-@use "@carbon/styles/scss/utilities/z-index" as z;
 
 .problem-edit-page {
   position: fixed;
@@ -12,52 +10,54 @@
   bottom: 0;
   display: flex;
   flex-direction: column;
-  background-color: var(--cds-background);
+  background-color: var(--qj-surface);
 
   // Header
   &__header {
     position: relative;
     display: flex;
     align-items: center;
-    height: layout.rem(48px);
-    background-color: var(--cds-layer-01);
-    border-bottom: 1px solid var(--cds-border-subtle-01);
+    height: 3rem;
+    background-color: var(--qj-surface);
+    border-bottom: 1px solid var(--qj-border);
 
   }
 
   &__back-btn {
-    margin-left: layout.$spacing-03;
+    margin-left: var(--qj-space-2);
   }
 
   &__title {
     flex: 1;
-    padding-left: layout.$spacing-05;
+    padding-left: var(--qj-space-4);
     font-size: 0.875rem;
     font-weight: 600;
     @include arrange.truncate;
   }
 
   &__header-actions {
-    @include arrange.row(layout.$spacing-03);
-    margin-right: layout.$spacing-05;
+    @include arrange.row(var(--qj-space-2));
+    margin-right: var(--qj-space-4);
 
   }
 
   // Sections
   &__sections {
-    padding: layout.$spacing-06;
-    max-width: layout.rem(900px);
+    padding: var(--qj-space-5);
+    max-width: 56.25rem;
     margin: 0 auto;
   }
 
 }
 
-// The mobile navigation drawer also uses Carbon's modal layer. Keep coding
+// Preserve the legacy drawer layer until the bank dialogs migrate. Keep coding
 // dialogs above it even when resizing mounts the drawer after the dialog.
+.coding-editor-modal, .coding-editor-child-modal { --qj-legacy-modal: 9000; }
+
 .coding-editor-modal {
-  z-index: z.z("modal") + 1;
+  z-index: calc(var(--qj-legacy-modal) + 1);
 }
 
 .coding-editor-child-modal {
-  z-index: z.z("modal") + 2;
+  z-index: calc(var(--qj-legacy-modal) + 2);
 }

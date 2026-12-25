@@ -1,3 +1,4 @@
+import { checkFieldSpacing, fieldSpacingIssues } from "./field-spacing";
 import { expect, test } from "@playwright/test";
 
 // Real editor components; every API request stays inside this synthetic browser test.
@@ -120,6 +121,81 @@ test("confirms a score policy against the selected contest and refreshes its sav
   expect((await saved).postDataJSON()).toMatchObject({ score_policy: "full_marks", existing_grades_action: "keep" });
   await policy.click();
   await expect(page.getByRole("menuitem", { name: /✓.*送分/ })).toBeDisabled();
+});
+
+test("field spacing flags misaligned columns but allows stacked controls", async ({ page }) => {
+  await page.setContent(`
+    <main style="display:flex;align-items:start;gap:16px">
+      <div>
+        <div style="display:grid;gap:4px">
+          <span id="type-label" style="line-height:18px">Type</span>
+          <button aria-haspopup="menu" style="height:40px">Public</button>
+        </div>
+        <small style="display:block;margin-top:8px">Type hint</small>
+      </div>
+      <div data-pt-field style="display:grid;gap:4px">
+        <label style="line-height:20px">Weight</label>
+        <input type="number" style="box-sizing:border-box;height:32px" aria-describedby="hint">
+        <p id="hint" style="margin:0">Weight hint</p>
+      </div>
+    </main>`);
+  const scope = page.getByRole("main");
+  const issues = await fieldSpacingIssues(scope);
+  expect(issues).toEqual([
+    expect.stringContaining("control top"),
+    expect.stringContaining("control height"),
+    expect.stringContaining("hint top"),
+  ]);
+  await scope.evaluate((node) => { node.style.flexDirection = "column"; });
+  await checkFieldSpacing(scope);
+});
+
+test("field spacing in the test case editor", async ({ page }) => {
+  await page.goto("/tests/browser/fixtures/workbench-editor.html?coding=1");
+  await page.getByRole("tab", { name: "評分", exact: true }).click();
+  await page.getByRole("button", { name: "新增測試案例" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.locator("#tc-output").fill("42");
+  for (const width of [page.viewportSize()!.width, 390, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    await checkFieldSpacing(dialog);
+  }
+});
+
+test("changes the test case type through the segmented choice and updates weights", async ({ page }) => {
+  await page.goto("/tests/browser/fixtures/workbench-editor.html?coding=1");
+  await page.getByRole("tab", { name: "評分", exact: true }).click();
+  await page.getByRole("button", { name: "新增測試案例" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.locator("#tc-output").fill("42");
+  await dialog.getByRole("slider").fill("24");
+  await expect(dialog.getByRole("spinbutton")).toHaveValue("24");
+  await dialog.getByRole("spinbutton").fill("25");
+  await expect(dialog.getByRole("slider")).toHaveValue("25");
+  await dialog.getByRole("radio", { name: /^隱藏/ }).click();
+  await expect(dialog.getByRole("radio", { name: /^隱藏/ })).toBeChecked();
+  await dialog.getByRole("button", { name: "儲存", exact: true }).click();
+  await expect(page.getByText("隱藏 25%", { exact: true })).toBeVisible();
+});
+
+test("coding Markdown keeps the selection and renders formatted text after fullscreen", async ({ page, isMobile }, testInfo) => {
+  if (isMobile) await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/tests/browser/fixtures/workbench-editor.html?coding=1");
+  await page.getByRole("button", { name: "編輯文字：題目描述" }).click();
+  const input = page.getByRole("textbox", { name: "題目描述" });
+  await input.fill("輸入兩個整數並輸出總和。");
+  await input.evaluate((node: HTMLTextAreaElement) => node.setSelectionRange(2, 6));
+  await page.getByRole("button", { name: "全螢幕", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "粗體" }).click();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(input).toHaveValue("輸入**兩個整數**並輸出總和。");
+  await expect(page.getByRole("button", { name: "全螢幕", exact: true })).toBeInViewport();
+  await page.screenshot({ path: testInfo.outputPath("coding-markdown.png"), animations: "disabled" });
+  const done = page.getByRole("button", { name: "顯示排版：題目描述" });
+  await done.click();
+  await expect(page.getByRole("button", { name: "編輯文字：題目描述" }).locator("strong")).toHaveText("兩個整數");
 });
 
 test("opens the existing coding content, test-case and language controls inside the workbench", async ({ page }, testInfo) => {

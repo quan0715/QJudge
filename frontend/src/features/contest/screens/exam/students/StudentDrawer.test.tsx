@@ -153,7 +153,7 @@ it("jumps to a question from the answer grid", () => {
 
 it("keeps only the questions that lost points", () => {
   open();
-  fireEvent.click(screen.getByRole("button", { name: "examWorkspace.students.answerFilters.lost" }));
+  fireEvent.click(screen.getByRole("radio", { name: "examWorkspace.students.answerFilters.lost" }));
   expect(screen.queryByText("Explain A")).toBeNull();
   expect(screen.getByText("Explain B")).toBeVisible();
 });

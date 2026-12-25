@@ -5,14 +5,8 @@ from django.db import migrations, models
 
 class Migration(migrations.Migration):
 
-    replaces = [
-        ('submissions', '0003_submission_is_rehearsal'),
-        ('submissions', '0004_rehearsal_receipt'),
-        ('submissions', '0005_archive_coding_submissions'),
-    ]
-
     dependencies = [
-        ('contests', '0011_exam_experience_feedback'),
+        ('contests', '0003_squashed_to_0016'),
         ('submissions', '0002_current_baseline'),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]

@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useArgs } from "storybook/preview-api";
-import { Calendar, Settings, UserMultiple } from "@carbon/icons-react";
+import { CalendarIcon as Calendar, Settings, UserMultiple } from "@popcornt/ui";
 import { Tabs, type TabsProps } from "./Tabs";
 import { TextArea, TextInput } from "./TextField";
 

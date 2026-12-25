@@ -36,25 +36,6 @@ def preserve_closed_exams(apps, schema_editor):
 
 class Migration(migrations.Migration):
 
-    replaces = [
-        ('contests', '0003_individual_duration'),
-        ('contests', '0004_exam_seating'),
-        ('contests', '0004_record_student_start'),
-        ('contests', '0005_seat_doors'),
-        ('contests', '0006_merge_seating_and_student_start'),
-        ('contests', '0007_examseatplan_excluded_user_ids'),
-        ('contests', '0008_attendance_proctor_only'),
-        ('contests', '0009_exam_audience'),
-        ('contests', '0010_preserve_exam_on_creator_deletion'),
-        ('contests', '0011_exam_domain_plan'),
-        ('contests', '0011_exam_experience_feedback'),
-        ('contests', '0012_merge_feedback_and_domains'),
-        ('contests', '0013_attendance_patrol'),
-        ('contests', '0014_patrol_record'),
-        ('contests', '0015_instruction_language'),
-        ('contests', '0016_automatic_coding_results'),
-    ]
-
     dependencies = [
         ('classrooms', '0002_current_baseline'),
         ('contests', '0002_current_baseline'),

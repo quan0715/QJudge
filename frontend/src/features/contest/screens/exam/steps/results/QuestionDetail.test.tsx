@@ -55,5 +55,13 @@ it("colours each coding result by what it means", () => {
     { label: "AC", count: 2, correct: true }, { label: "TLE", count: 1, tone: "warning" }, { label: "WA", count: 1, tone: "danger" }, { label: "notSubmitted", count: 1 },
   ] });
   const panel = screen.getByRole("dialog");
-  expect([...panel.querySelectorAll("i[data-tone]")].map((fill) => fill.getAttribute("data-tone"))).toEqual(["muted", "warning", "danger", "muted"]);
+  const meters = within(panel).getAllByRole("meter");
+  expect(meters.map((meter) => meter.closest("[data-tone]")?.getAttribute("data-tone"))).toEqual(["success", "warning", "danger", "muted"]);
+  expect(meters.map((meter) => meter.getAttribute("aria-valuenow"))).toEqual(["40", "20", "20", "20"]);
+});
+
+it("keeps pending results below completion without changing the reported share", () => {
+  renderDetail({ ...choiceQuestion, distribution: [{ label: "pending", count: 2, pending: true }] });
+  expect(screen.getByRole("meter", { name: "pending" })).toHaveAttribute("aria-valuenow", "99");
+  expect(screen.getByText("100%")).toBeVisible();
 });

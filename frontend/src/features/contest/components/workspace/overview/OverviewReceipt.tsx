@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Login, Logout, Play, Stop, Timer } from "@carbon/icons-react";
+import { Login, Logout, Play, Stop, Timer } from "@popcornt/ui";
 import type { ContestDetail } from "@/core/entities/contest.entity";
 import { Numeral } from "@/shared/ui/kit";
 import styles from "./StudentExamPage.module.scss";

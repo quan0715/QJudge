@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, it } from "vitest";
-import { Settings } from "@carbon/icons-react";
+import { Settings } from "@popcornt/ui";
 import { Tabs } from "./Tabs";
 
 function Harness() {

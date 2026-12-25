@@ -1,7 +1,14 @@
-import { Button, TextInput, NumberInput } from "@carbon/react";
+import { useState } from "react";
+import { NumberInput } from "@popcornt/ui";
+import { Button, TextInput } from "@/shared/ui/kit";
 import { DemoSwitch, DemoSelect } from "@/shared/ui/kit/FieldDemos.story";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Section, FieldRow, ActionRow } from "./SettingsPanel";
+
+function DemoNumber({ initial, ...props }: Omit<React.ComponentProps<typeof NumberInput>, "value" | "onChange"> & { initial: number }) {
+  const [value, setValue] = useState<number | null>(initial);
+  return <NumberInput {...props} value={value} onChange={setValue} />;
+}
 
 const meta: Meta = {
   title: "Shared/Layout/SettingsPanel",
@@ -28,10 +35,10 @@ export const AllPrimitives: Story = {
     <div style={{ maxWidth: 800, margin: "0 auto" }}>
       <Section title="基本資訊" description="這些資訊會顯示在公開頁面上">
         <FieldRow label="名稱" description="顯示在列表和頁首的名稱">
-          <TextInput id="sp-name" labelText="" placeholder="輸入名稱" />
+          <TextInput id="sp-name" label="名稱" hideLabel placeholder="輸入名稱" />
         </FieldRow>
         <FieldRow label="描述">
-          <TextInput id="sp-desc" labelText="" placeholder="簡短描述" />
+          <TextInput id="sp-desc" label="描述" hideLabel placeholder="簡短描述" />
         </FieldRow>
       </Section>
 
@@ -56,7 +63,7 @@ export const AllPrimitives: Story = {
 
       <Section title="進階設定">
         <ActionRow label="最大警告次數">
-          <NumberInput id="sp-max" min={0} max={10} value={3} label="" hideLabel size="sm" />
+          <DemoNumber id="sp-max" min={0} max={10} initial={3} label="上限" hideLabel size="sm" />
         </ActionRow>
       </Section>
     </div>
@@ -92,7 +99,7 @@ export const SectionVariants: Story = {
       <Section
         title="完整版"
         description="同時有描述和 action"
-        action={<Button kind="danger--ghost" size="sm">重設</Button>}
+        action={<Button kind="danger" size="sm">重設</Button>}
       >
         <ActionRow label="Switch">
           <DemoSwitch id="sv-4" label="Switch" />
@@ -112,13 +119,13 @@ export const FieldRowPlayground: Story = {
     <div style={{ maxWidth: 800, margin: "0 auto" }}>
       <Section title="FieldRow 展示">
         <FieldRow label="文字輸入" description="一般的 TextInput">
-          <TextInput id="fr-text" labelText="" placeholder="輸入文字" />
+          <TextInput id="fr-text" label="文字輸入" hideLabel placeholder="輸入文字" />
         </FieldRow>
         <FieldRow label="數字輸入" description="NumberInput，有最大最小值限制">
-          <NumberInput id="fr-num" min={1} max={100} value={10} label="" hideLabel />
+          <DemoNumber id="fr-num" min={1} max={100} initial={10} label="數字輸入" hideLabel />
         </FieldRow>
         <FieldRow label="無描述的欄位">
-          <TextInput id="fr-nodesc" labelText="" placeholder="沒有 description" />
+          <TextInput id="fr-nodesc" label="無描述的欄位" hideLabel placeholder="沒有 description" />
         </FieldRow>
       </Section>
     </div>
