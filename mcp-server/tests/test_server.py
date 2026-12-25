@@ -1747,12 +1747,13 @@ def test_qjudge_coding_problems_delete_requires_ids():
 def test_tool_schemas_enumerate_supported_actions():
     tools = {tool.name: tool for tool in run(server.mcp.list_tools())}
     expected = {
-        "qjudge_browse": {"list_classrooms", "get_classroom", "list_classroom_contests", "list_contests", "get_contest", "get_help"},
+        "qjudge_browse": {"list_classrooms", "get_classroom", "list_classroom_contests", "list_contests", "get_help"},
         "qjudge_contest_manager": {"create", "get_detail", "list_problems", "get_domains", "add_domains", "rename_domains", "delete_domains", "reorder", "update"},
         "qjudge_exam": {"get", "create", "update", "delete", "import_from_bank", "batch_create"},
         "qjudge_grading": {"list_answers", "question_detail", "dashboard", "grade", "batch_grade", "ungrade"},
         "qjudge_coding_problems": {"get", "create", "update", "delete"},
         "qjudge_appeals": {"list", "get", "send"},
+        "qjudge_results": {"gradebook", "standings", "list_submissions", "get_submission"},
     }
     for name, actions in expected.items():
         assert set(tools[name].input_schema["properties"]["action"]["enum"]) == actions
@@ -2216,6 +2217,7 @@ def test_mcp_client_round_trip_preserves_tool_schemas_and_json_envelopes(monkeyp
     assert {tool.name for tool in tools.tools} == {
         "qjudge_browse", "qjudge_contest_manager", "qjudge_exam", "qjudge_grading",
         "qjudge_coding_problems", "qjudge_code_runner", "qjudge_appeals",
+        "qjudge_results",
     }
     browse = next(tool for tool in tools.tools if tool.name == "qjudge_browse")
     assert "list_classrooms" in browse.input_schema["properties"]["action"]["enum"]

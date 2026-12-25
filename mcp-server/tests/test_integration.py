@@ -212,22 +212,55 @@ class TestBrowse:
         items = _unwrap_paginated(result)
         assert isinstance(items, list)
 
-    def test_get_contest_by_id(self, teacher_ctx):
-        result = run(server.qjudge_browse("list_contests", teacher_ctx))
-        items = _unwrap_paginated(result)
-        if not items:
-            pytest.skip("No contests available in current environment")
-        cid = str(items[0]["contest_id"])
-        detail = run(server.qjudge_browse("get_contest", teacher_ctx, contest_id=cid))
-        assert not (isinstance(detail, dict) and detail.get("error"))
-        assert detail.get("contest_id") is not None
-
     def test_student_classroom_scope(self, student_ctx):
         result = run(server.qjudge_browse("list_classrooms", student_ctx))
         items = _unwrap_paginated(result)
         # Student has no manage scope — should be empty list
         assert isinstance(items, list)
         assert len(items) == 0
+
+
+# ---------------------------------------------------------------------------
+# qjudge_results
+# ---------------------------------------------------------------------------
+
+class TestResults:
+    def test_gradebook_is_for_classroom_staff_only(self, teacher_ctx, student_ctx):
+        classrooms = _unwrap_paginated(run(server.qjudge_browse("list_classrooms", teacher_ctx)))
+        if not classrooms:
+            pytest.skip("No classrooms available in current environment")
+        classroom_id = classrooms[0]["classroom_id"]
+
+        gradebook = run(server.qjudge_results("gradebook", teacher_ctx, classroom_id=classroom_id))
+        assert isinstance(gradebook["contests"], list)
+        assert isinstance(gradebook["students"], list)
+
+        refused = run(server.qjudge_results("gradebook", student_ctx, classroom_id=classroom_id))
+        assert refused["error"] is True
+        assert refused["status"] in (403, 404)
+
+    def test_coding_results(self, admin_ctx):
+        contest_id, _ = _find_contest(admin_ctx, contest_type="coding")
+        if not contest_id:
+            pytest.skip("No coding contest available in current environment")
+
+        board = run(server.qjudge_results("standings", admin_ctx, contest_id=contest_id))
+        assert isinstance(board["standings"], list)
+        assert "@" not in json.dumps([row["username"] for row in board["standings"]])
+
+        listing = run(server.qjudge_results("list_submissions", admin_ctx, contest_id=contest_id))
+        assert listing["count"] >= len(listing["items"])
+        for row in listing["items"][:1]:
+            detail = run(server.qjudge_results("get_submission", admin_ctx, submission_id=row["submission_id"]))
+            assert detail["contest_id"] == contest_id
+            assert isinstance(detail["code"], str)
+
+    def test_paper_exam_is_redirected(self, admin_ctx):
+        contest_id, _ = _find_contest(admin_ctx, contest_type="paper_exam")
+        if not contest_id:
+            pytest.skip("No paper exam available in current environment")
+        result = run(server.qjudge_results("standings", admin_ctx, contest_id=contest_id))
+        assert result["status"] == 400
 
 
 # ---------------------------------------------------------------------------
@@ -401,6 +434,7 @@ class TestMCPProtocol:
         "qjudge_coding_problems",
         "qjudge_code_runner",
         "qjudge_appeals",
+        "qjudge_results",
     }
 
     def test_list_tools(self):
