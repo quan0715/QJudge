@@ -241,6 +241,9 @@
     "validationFailed": "검증 실패"
   },
   "filter": {
+    "done": "완료",
+    "label": "필터",
+    "reset": "초기화",
     "all": "전체",
     "allStatus": "모든 상태",
     "search": "검색",
@@ -692,6 +695,11 @@
     "expandSidebar": "사이드바 펼치기"
   },
   "markdownInput": {
+    "expand": "전체 화면",
+    "collapse": "전체 화면 종료",
+    "uploading": "이미지 업로드 중…",
+    "uploadError": "이미지 업로드 실패",
+    "retry": "다시 시도",
     "edit": "편집",
     "preview": "미리보기",
     "formats": "서식",

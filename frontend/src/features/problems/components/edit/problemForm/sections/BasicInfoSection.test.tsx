@@ -36,12 +36,16 @@ it.each([
   blur.mockClear();
   const { container } = render(<BasicInfoSection showTags={false} hideContentFields />);
   const input = container.querySelector<HTMLInputElement>("#" + id)!;
-  expect(input.min).toBe(String(step));
-  expect(input.step).toBe(String(step));
+  expect(input).toHaveAttribute("aria-valuemin", String(step));
+  expect(input).toHaveAccessibleName();
+  expect(input).toHaveAccessibleDescription();
   input.focus();
   fireEvent.change(input, { target: { value: String(value) } });
   expect(input).toHaveFocus();
   expect(save).toHaveBeenCalledExactlyOnceWith(name, value);
   fireEvent.blur(input);
   expect(blur).toHaveBeenCalledExactlyOnceWith(name);
+  save.mockClear();
+  fireEvent.keyDown(input, { key: "ArrowUp" });
+  expect(save).toHaveBeenCalledExactlyOnceWith(name, 128 + step);
 });

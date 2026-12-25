@@ -241,6 +241,9 @@
     "validationFailed": "驗證未通過"
   },
   "filter": {
+    "done": "完成",
+    "label": "篩選",
+    "reset": "重設",
     "all": "全部",
     "allStatus": "全部狀態",
     "search": "搜尋",
@@ -692,6 +695,11 @@
     "idea": "專題"
   },
   "markdownInput": {
+    "expand": "全螢幕",
+    "collapse": "離開全螢幕",
+    "uploading": "正在上傳圖片…",
+    "uploadError": "圖片上傳失敗",
+    "retry": "重試",
     "edit": "編輯",
     "preview": "預覽",
     "formats": "格式",

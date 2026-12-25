@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Checkmark, Edit } from "@popcornt/ui";
 import { useTranslation } from "react-i18next";
 import { MarkdownInput } from "@/shared/ui/markdown";
@@ -17,6 +17,7 @@ export default function ClickToEditMarkdown({
   placeholder,
   minHeight = "128px",
   flat = false,
+  editor: Editor = MarkdownInput,
 }: {
   id: string;
   labelText: string;
@@ -30,33 +31,53 @@ export default function ClickToEditMarkdown({
   minHeight?: string;
   /** Drop the hover box, e.g. inside an option row. */
   flat?: boolean;
+  editor?: typeof MarkdownInput;
 }) {
   const { t } = useTranslation("contest");
   const [source, setSource] = useState(false);
 
+  const host = useRef<HTMLDivElement>(null);
+  const previousHeight = useRef<number | null>(null);
+  const switchMode = (next: boolean) => {
+    previousHeight.current = host.current?.getBoundingClientRect().height ?? null;
+    setSource(next);
+  };
+
+  useLayoutEffect(() => {
+    const node = host.current;
+    const from = previousHeight.current;
+    if (!node || from === null) return;
+    previousHeight.current = null;
+    const target = node.querySelector<HTMLElement>(source ? "textarea" : '[role="button"]');
+    target?.focus({ preventScroll: true });
+    if (!node.animate || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const height = node.getBoundingClientRect().height;
+    const animation = node.animate(
+      [{ height: `${from}px`, overflow: "clip" }, { height: `${height}px`, overflow: "clip" }],
+      { duration: 160, easing: "ease-out" },
+    );
+    return () => animation.cancel();
+  }, [source]);
+
   if (source && !disabled) {
     return (
-      <div className={styles.markdownSource}>
-        <div className={styles.markdownSourceBar}>
-          <button
-            type="button"
-            className={styles.markdownActionBtn}
-            aria-label={t("workbench.edit.renderMarkdown", "顯示排版：{{label}}", {
-              label: labelText,
-            })}
-            aria-pressed
-            onClick={() => setSource(false)}
-          >
-            <Checkmark size={13} aria-hidden="true" />
-            <span>{t("workbench.edit.doneEditing", "完成排版")}</span>
-          </button>
-        </div>
-        {/* The laid-out text is this field's preview, so the box needs no switch of its own. */}
-        <MarkdownInput
+      <div ref={host} className={styles.markdownSource}>
+        <Editor
+          toolbarAction={
+            <button
+              type="button"
+              className={styles.markdownActionBtn}
+              title={t("workbench.edit.doneEditing", "完成排版")}
+              aria-label={t("workbench.edit.renderMarkdown", "顯示排版：{{label}}", { label: labelText })}
+              onClick={() => switchMode(false)}
+            >
+              <Checkmark size={16} aria-hidden="true" />
+              <span>{t("workbench.edit.doneEditing", "完成排版")}</span>
+            </button>
+          }
           id={id}
           label={labelText}
           hideLabel
-          autoFocus
           preview={false}
           value={value}
           onChange={onChange}
@@ -69,6 +90,7 @@ export default function ClickToEditMarkdown({
 
   return (
     <div
+      ref={host}
       className={[styles.markdownSurface, !disabled ? styles.markdownEditable : "", flat ? styles.markdownFlat : ""]
         .filter(Boolean)
         .join(" ")}
@@ -89,7 +111,7 @@ export default function ClickToEditMarkdown({
             ? undefined
             : (event) => {
                 if ((event.target as HTMLElement).closest("a, button, input")) return;
-                setSource(true);
+                switchMode(true);
               }
         }
         onKeyDown={
@@ -99,7 +121,7 @@ export default function ClickToEditMarkdown({
                 if (event.target !== event.currentTarget) return;
                 if (event.key === "Enter" || event.key === " ") {
                   event.preventDefault();
-                  setSource(true);
+                  switchMode(true);
                 }
               }
         }

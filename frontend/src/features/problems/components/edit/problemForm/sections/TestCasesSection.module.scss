@@ -1,80 +1,171 @@
-@use "../../../../../../styles/arrange";
-@use "@carbon/layout";
-@use "@carbon/type";
-
 .container {
-  width: 100%;
+  min-width: 0;
 }
 
-.emptyState {
-  text-align: center;
-  padding: layout.$spacing-07 layout.$spacing-05;
-  color: var(--cds-text-secondary);
-
-  p {
-    margin: 0;
-  }
+.toolbar,
+.actionsCell {
+  display: flex;
+  align-items: center;
 }
 
-.emptyHint {
-  font-size: 0.875rem;
-  margin-top: layout.$spacing-02;
+.toolbar {
+  justify-content: space-between;
+  gap: var(--qj-space-2);
+  flex-wrap: wrap;
+  margin-bottom: var(--qj-space-3);
 }
 
-.statusError {
-  @include arrange.inline-row(layout.$spacing-02);
-  color: var(--cds-support-error);
+.typeLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--qj-space-2);
+  vertical-align: middle;
+  font-weight: 500;
+  color: var(--qj-text-secondary);
 }
 
-.statusOk {
-  @include arrange.inline-row(layout.$spacing-02);
-  color: var(--cds-support-success);
+.typeLabel svg {
+  flex: none;
+}
+
+:is(.typeLabel, .legend span)[data-visibility="sample"] {
+  color: var(--qj-brand);
+}
+
+:is(.typeLabel, .legend span)[data-visibility="public"] {
+  color: var(--qj-teal);
+}
+
+.distribution {
+  --pt-chart-1: var(--qj-brand);
+  --pt-chart-2: var(--qj-teal);
+  --pt-chart-3: var(--qj-text-secondary);
+  --pt-chart-muted: var(--qj-border);
+  margin-bottom: var(--qj-space-4);
+}
+
+.legend,
+.total {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--qj-space-1) var(--qj-space-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.legend {
+  margin-top: var(--qj-space-2);
+  font-size: var(--pt-text-small);
+  color: var(--qj-text-secondary);
+}
+
+.total {
+  flex: 1;
+  font-size: var(--pt-text-body);
+}
+
+.total,
+.actionsCell {
+  color: var(--qj-text-secondary);
+}
+
+.total[data-warning="true"] > :last-child {
+  color: var(--qj-warning);
+}
+
+.missing {
+  margin-inline-start: var(--qj-space-3);
+  color: var(--qj-danger);
+  font-size: var(--pt-text-small);
 }
 
 .actionsCell {
-  @include arrange.inline-row(layout.$spacing-02);
   justify-content: flex-end;
-  height: 100%;
 }
 
-.deleteButton {
-  color: var(--cds-support-error);
+.actionLabel {
+  display: block;
+  text-align: end;
+}
+
+.table :is(th, td):last-child {
+  padding-inline-end: 0;
+}
+
+@container (max-width: 26rem) {
+  .table table[data-density] :is(th, td):not(:first-child) {
+    padding-inline-start: var(--qj-space-1);
+  }
+
+  .table table[data-density] :is(th, td):not(:last-child) {
+    padding-inline-end: var(--qj-space-1);
+  }
+
+  .missing {
+    display: block;
+    margin-top: var(--qj-space-1);
+    margin-inline-start: calc(var(--qj-space-4) + var(--qj-space-2));
+  }
 }
 
 .modalContent {
-  @include arrange.stack(layout.$spacing-06);
-  padding: layout.$spacing-05;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--qj-space-5);
 }
 
 .ioGrid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: layout.$spacing-06;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--qj-space-4);
   align-items: start;
-
-  @media (max-width: 672px) {
-    grid-template-columns: 1fr;
-  }
 }
 
-.optionsRow {
+.ioGrid > div {
   display: grid;
-  grid-template-columns: minmax(0, 16rem) minmax(0, 1fr);
-  gap: layout.$spacing-06 layout.$spacing-07;
-  align-items: start;
-  padding-top: layout.$spacing-06;
-  border-top: 1px solid var(--cds-border-subtle-01);
+  min-width: 0;
+  gap: var(--qj-space-2);
+}
 
-  @media (max-width: 672px) {
-    grid-template-columns: 1fr;
+.ioGrid textarea {
+  font-family: var(--pt-font-mono);
+}
+
+.ioGrid {
+  padding-top: var(--qj-space-4);
+  border-top: 1px solid var(--qj-border);
+}
+
+@media (max-width: 42rem) {
+  .ioGrid {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
-.radioLabel {
-  @include arrange.stack(layout.$spacing-01);
+.weight {
+  display: grid;
+  gap: var(--qj-space-1);
+  font: 400 var(--pt-text-small) / 1.5 var(--pt-font);
+  color: var(--qj-text-secondary);
 }
 
-.radioLabelHint {
-  @include type.type-style("label-01");
-  color: var(--cds-text-secondary);
+.weightControls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 7.5rem;
+  align-items: center;
+  gap: var(--qj-space-4);
+
+  input[type="range"] {
+    width: 100%;
+    min-width: 0;
+    height: var(--pt-control-md);
+    margin: 0;
+    accent-color: var(--qj-brand);
+    cursor: pointer;
+  }
+}
+
+.ioGrid small {
+  line-height: 1.5;
+  font-size: var(--pt-text-small);
+  color: var(--qj-text-secondary);
 }

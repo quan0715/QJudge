@@ -1,7 +1,6 @@
 import React from "react";
 import type { FieldPath } from "react-hook-form";
-import { MarkdownInput } from "@/shared/ui/markdown";
-import { AutoSaveField } from "@/features/problems/components/edit/common";
+import { AutoSaveField, ProblemMarkdownEditor } from "@/features/problems/components/edit/common";
 import type { ProblemFormSchema } from "@/features/problems/forms/problemFormSchema";
 import { Section, FieldRow } from "@/shared/layout/SettingsPanel";
 
@@ -16,7 +15,7 @@ interface MarkdownEditorFieldProps {
 const MarkdownEditorField: React.FC<MarkdownEditorFieldProps> = ({ name, id, label, placeholder, rows }) => (
   <AutoSaveField name={name}>
     {({ field, error, invalid, onAutoSaveChange, onAutoSaveBlur }) => (
-      <MarkdownInput
+      <ProblemMarkdownEditor
         id={id}
         label={label}
         hideLabel

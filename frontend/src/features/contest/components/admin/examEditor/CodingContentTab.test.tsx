@@ -50,6 +50,24 @@ describe("CodingContentTab", () => {
     expect(screen.getByRole("textbox", { name: "題目描述" })).toHaveValue("Sum the donations");
   });
 
+  it("formats selected text in fullscreen and returns to the rendered problem", async () => {
+    const write = vi.fn().mockResolvedValue(undefined);
+    const view = render(<Harness write={write} />);
+    fireEvent.click(screen.getAllByRole("button", { name: "編輯文字：題目描述" })[0]);
+    expect(screen.queryByRole("tab", { name: "預覽" })).toBeNull();
+    const input = screen.getByRole<HTMLTextAreaElement>("textbox", { name: "題目描述" });
+    input.setSelectionRange(0, 3);
+    fireEvent.click(screen.getByRole("button", { name: "全螢幕" }));
+    await screen.findByRole("dialog");
+    fireEvent.click(screen.getByRole("button", { name: "粗體" }));
+    fireEvent.click(screen.getByRole("button", { name: "離開全螢幕" }));
+    expect(screen.getByRole("textbox", { name: "題目描述" })).toHaveValue("**Sum** the donations");
+    fireEvent.click(screen.getByRole("button", { name: "顯示排版：題目描述" }));
+    expect(screen.getByText("**Sum** the donations")).toBeVisible();
+    await act(async () => view.unmount());
+    expect(write).toHaveBeenCalledWith("translationZh.description", "**Sum** the donations");
+  });
+
   it("autosaves description edits", async () => {
     vi.useFakeTimers();
     const write = vi.fn().mockResolvedValue(undefined);

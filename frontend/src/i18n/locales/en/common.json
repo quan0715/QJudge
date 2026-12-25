@@ -241,6 +241,9 @@
     "validationFailed": "Validation Failed"
   },
   "filter": {
+    "done": "Done",
+    "label": "Filters",
+    "reset": "Reset",
     "all": "All",
     "allStatus": "All Status",
     "search": "Search",
@@ -692,6 +695,11 @@
     "idea": "Projects"
   },
   "markdownInput": {
+    "expand": "Fullscreen",
+    "collapse": "Exit fullscreen",
+    "uploading": "Uploading images…",
+    "uploadError": "Image upload failed",
+    "retry": "Retry",
     "edit": "Edit",
     "preview": "Preview",
     "formats": "Formatting",
