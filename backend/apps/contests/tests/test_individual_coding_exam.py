@@ -590,7 +590,7 @@ def test_history_upgrade_preserves_standings_and_does_not_dispatch(exam, publish
     from django.db import connection
     from apps.contests.services.scoreboard import ScoreboardScope, ScoreboardService
 
-    normalize = import_module("apps.contests.migrations.0021_normalize_history").normalize_history
+    normalize = import_module("apps.contests.migrations.0017_squashed_to_0021").normalize_history
     exam.individual_duration_minutes = None
     exam.end_time = timezone.now() - timedelta(minutes=1)
     exam.manual_results = True

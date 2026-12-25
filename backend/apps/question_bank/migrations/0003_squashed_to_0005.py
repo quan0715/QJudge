@@ -6,14 +6,8 @@ from django.db import migrations, models
 
 class Migration(migrations.Migration):
 
-    replaces = [
-        ('question_bank', '0003_preserve_exam_assets'),
-        ('question_bank', '0004_contest_question_translation'),
-        ('question_bank', '0005_instruction_translation'),
-    ]
-
     dependencies = [
-        ('contests', '0015_instruction_language'),
+        ('contests', '0003_squashed_to_0016'),
         ('question_bank', '0002_current_baseline'),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]

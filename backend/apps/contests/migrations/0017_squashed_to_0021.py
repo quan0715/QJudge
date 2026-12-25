@@ -52,19 +52,11 @@ def normalize_history(apps, schema_editor):
 
 class Migration(migrations.Migration):
 
-    replaces = [
-        ('contests', '0017_coding_retake'),
-        ('contests', '0018_practice_retake_policy'),
-        ('contests', '0019_gradeappealmessage_grade_change_submittedanswer'),
-        ('contests', '0020_archive_clarifications'),
-        ('contests', '0021_normalize_history'),
-    ]
-
     dependencies = [
         ('auth', '0012_alter_user_first_name_max_length'),
-        ('contests', '0016_automatic_coding_results'),
-        ('question_bank', '0005_instruction_translation'),
-        ('submissions', '0005_archive_coding_submissions'),
+        ('contests', '0003_squashed_to_0016'),
+        ('question_bank', '0003_squashed_to_0005'),
+        ('submissions', '0003_squashed_to_0005'),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
