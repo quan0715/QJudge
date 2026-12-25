@@ -26,9 +26,9 @@ describe("EntityMark", () => {
 });
 
 describe("resolveEntityIcon", () => {
-  it("shows a choice saved by the retired Carbon picker as its closest subject", () => {
-    expect(resolveEntityIcon("chemistry", "")).toBe("science");
-    expect(resolveEntityIcon("treeview", "")).toBe("structure");
+  it("uses the saved subject even if the name suggests another", () => {
+    expect(resolveEntityIcon("science", "Math")).toBe("science");
+    expect(resolveEntityIcon("structure", "Math")).toBe("structure");
   });
 
   it("ignores an unknown key without a matching name", () => {

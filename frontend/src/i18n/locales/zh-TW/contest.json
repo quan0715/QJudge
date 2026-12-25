@@ -1182,9 +1182,6 @@
     },
     "command": {
       "ariaLabel": "教師管理總覽",
-      "clarifications": {
-        "publishAnnouncement": "發布公告"
-      },
       "connection": {
         "offline": "離線",
         "online": "在線"
@@ -1751,11 +1748,6 @@
     "cancel": "取消",
     "delete": "刪除",
     "save": "儲存"
-  },
-  "clarifications": {
-    "notFound": "找不到競賽",
-    "subtitle": "{{name}} - 公告與問題討論區",
-    "title": "提問與討論"
   },
   "common": {
     "error": "錯誤",
@@ -3366,7 +3358,6 @@
     },
     "tabs": {
       "ariaLabel": "競賽資訊切換",
-      "clarifications": "公告與申訴",
       "records": "作答紀錄",
       "rules": "規則說明"
     },
@@ -3424,7 +3415,6 @@
   },
   "tabs": {
     "admins": "管理員",
-    "clarifications": "問答",
     "examModel": "紙筆題",
     "examQuestions": "Exam 題目",
     "logs": "日誌",
