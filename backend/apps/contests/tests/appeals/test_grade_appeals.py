@@ -277,3 +277,86 @@ def test_missing_and_deleted_author_avatars_are_null(case):
     assert data['messages'][-1]['author_id'] is None
     assert data['messages'][-1]['author_avatar_url'] is None
     assert data['waiting_for'] is None
+
+
+def grade(case, score=8, feedback="Revised"):
+    path = f"/api/v1/contests/{case['contest'].pk}/exam-answers/{case['answer'].pk}/grade/"
+    result = client(case["teacher"]).post(path, {"score": score, "feedback": feedback}, format="json")
+    assert result.status_code == 200, result.data
+
+
+def test_grade_history_is_private_and_does_not_change_waiting(case):
+    ticket = opened(case)
+    detail = url(case, f"{ticket['id']}/")
+    grade(case)
+    grade(case)  # identical retry
+    for who in ("student", "teacher"):
+        api = client(case[who])
+        data = api.get(detail).data["data"]
+        assert data["waiting_for"] == api.get(url(case)).data["data"][0]["waiting_for"] == "staff"
+        human, event = data["messages"]
+        assert human["kind"] == "user"
+        assert event["kind"] == "system" and event["author_id"] is None
+        assert event["grade_change"] == {
+            "score": {"before": 6, "after": 8, "max": 10},
+            "feedback": {"before": "Original feedback", "after": "Revised"},
+        }
+    assert client(case["other"]).get(detail).status_code in (403, 404)
+    staff = client(case["teacher"])
+    assert staff.post(detail + "close/").status_code == 200
+    grade(case, feedback="Final")
+    closed = client(case["student"]).get(detail).data["data"]
+    assert closed["status"] == "closed" and closed["waiting_for"] is None
+    assert closed["messages"][-1]["grade_change"] == {"feedback": {"before": "Revised", "after": "Final"}}
+
+
+def test_grade_history_requires_publication_and_existing_ticket(case):
+    from apps.contests.models import GradeAppeal
+    grade(case)
+    assert not GradeAppeal.objects.filter(exam_answer=case["answer"]).exists()
+    ticket = opened(case)
+    case["contest"].results_published = False
+    case["contest"].save(update_fields=["results_published"])
+    grade(case, score=9)
+    assert GradeAppeal.objects.get(pk=ticket["id"]).messages.count() == 1
+
+
+def test_batch_and_withdrawal_are_recorded(case):
+    opened(case)
+    path = f"/api/v1/contests/{case['contest'].pk}/exam-answers/"
+    staff = client(case["teacher"])
+    aid = case["answer"].pk
+    assert staff.post(path + "batch-grade/", {"grades": [
+        {"exam_answer_id": aid, "score": 7, "feedback": "Original feedback"},
+    ]}, format="json").status_code == 200
+    assert staff.post(path + f"{aid}/ungrade/", {"expected_score": 7}, format="json").status_code == 200
+    _, first, second = case["answer"].grade_appeal.messages.all()
+    assert first.grade_change == {"score": {"before": 6, "after": 7, "max": 10}}
+    assert second.grade_change["score"] == {"before": 7, "after": None, "max": 10}
+
+
+def test_submission_preserves_context_and_reopening_appends_a_version(case):
+    from apps.contests.services.exam_submission import finalize_submission
+    answer = case["answer"]
+    student = answer.participant
+    student.exam_status = "in_progress"
+    student.save(update_fields=["exam_status"])
+    finalize_submission(student, submit_reason="manual")
+    finalize_submission(student, submit_reason="manual")
+    assert answer.submissions.count() == 1
+    ticket = opened(case)
+    case["question"].prompt = "Changed"
+    case["question"].save(update_fields=["prompt"])
+    answer.answer = {"text": "Second answer"}
+    answer.save(update_fields=["answer"])
+    detail = url(case, f"{ticket['id']}/")
+    data = client(case["student"]).get(detail).data["data"]
+    assert data["question_prompt"] == data["answer"]["question_prompt"] == "Explain"
+    assert data["answer"]["answer"] == {"text": "My answer"}
+    student.exam_status = "in_progress"
+    student.left_at = None
+    student.save(update_fields=["exam_status", "left_at"])
+    finalize_submission(student, submit_reason="scheduled")
+    assert answer.submissions.count() == 2
+    assert answer.submissions.last().data["answer"] == {"text": "My answer"}
+    assert client(case["teacher"]).get(detail).data["data"]["answer"]["answer"] == answer.answer

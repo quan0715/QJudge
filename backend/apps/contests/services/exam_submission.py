@@ -11,6 +11,7 @@ from django.utils import timezone
 from apps.contests.models import ExamStatus
 
 from .activity_log import log_contest_activity
+from .grade_history import capture_submission
 from .submission_email import pending_recipient_hash, queue_submission_email
 from .anti_cheat_session import clear_active_session, clear_exam_allowed_jti
 
@@ -43,7 +44,7 @@ def finalize_submission(
     activity_action_type: str | None = None,
     activity_details: str = "",
 ) -> str:
-    """Finalize participant submission in a single idempotent flow."""
+    """Finalize once inside the transaction that locked the participant."""
     session_id = normalize_upload_session_id(upload_session_id)
 
     update_fields: list[str] = []
@@ -67,6 +68,7 @@ def finalize_submission(
         participant.save(update_fields=update_fields)
 
     if "exam_status" in update_fields and participant.contest.contest_type != "coding":
+        capture_submission(participant)
         queue_submission_email(participant)
 
     # Optional upload preparation cannot roll back an accepted answer. A nested
