@@ -288,13 +288,9 @@ class CreateClassroomContestSerializer(serializers.Serializer):
     results_published = serializers.BooleanField(required=False, default=False)
 
     def to_internal_value(self, data):
-        legacy_errors = {
-            field: "Contest password access was removed. Use attendance_check_enabled."
-            for field in ("requires_password", "password")
-            if field in data
-        }
-        if legacy_errors:
-            raise serializers.ValidationError(legacy_errors)
+        from apps.contests.services.exam_validation import reject_password_access
+
+        reject_password_access(data)
         return super().to_internal_value(data)
 
     def validate(self, attrs):

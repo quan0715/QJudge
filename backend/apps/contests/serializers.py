@@ -31,7 +31,6 @@ from .services.question_edit_lock import has_exam_attempts
 from .services.participation import get_contest_classroom, is_contest_candidate, roster_user_ids
 from apps.users.serializers import EmbeddedUserSerializer
 
-LEGACY_CONTEST_ACCESS_FIELDS = {"requires_password", "password"}
 MAX_SUBJECTIVE_ANSWER_TEXT_BYTES = 32 * 1024
 
 
@@ -444,13 +443,9 @@ class ContestCreateUpdateSerializer(serializers.ModelSerializer):
         read_only_fields = ['id', 'schedule_revision']
 
     def to_internal_value(self, data):
-        legacy_errors = {
-            field: "Contest password access was removed. Use attendance_check_enabled."
-            for field in LEGACY_CONTEST_ACCESS_FIELDS
-            if field in data
-        }
-        if legacy_errors:
-            raise serializers.ValidationError(legacy_errors)
+        from apps.contests.services.exam_validation import reject_password_access
+
+        reject_password_access(data)
         return super().to_internal_value(data)
     
     def validate(self, data):

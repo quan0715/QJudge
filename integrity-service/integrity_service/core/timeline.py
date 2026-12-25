@@ -22,6 +22,7 @@ deduplicated by the resident receipt store before reaching the timeline.
 
 from __future__ import annotations
 
+from bisect import bisect_left, bisect_right
 from dataclasses import dataclass
 from typing import Literal, TypeAlias
 from uuid import UUID
@@ -169,6 +170,7 @@ class DecisionTimeline:
         self._active_participant_ids = set(baseline.active_participant_ids)
         self._last_timeline_seq = baseline.timeline_seq
         self._clock_server_ms = baseline.server_ms
+        self._gap_observations = 0
         self._service_gaps: list[tuple[int, int]] = []
         self._participant_attempts: dict[int, UUID] = {}
         self._submitted_participants: set[int] = set()
@@ -176,11 +178,27 @@ class DecisionTimeline:
 
     @property
     def service_gap_count(self) -> int:
-        return len(self._service_gaps)
+        return self._gap_observations
+
+    def _gap_span(self, start: int, end: int) -> tuple[int, int]:
+        # Disjoint intervals sorted by both endpoints. Touching intervals
+        # cover the same silence as their union for the overlap predicate.
+        left = bisect_left(self._service_gaps, start, key=lambda gap: gap[1])
+        right = bisect_right(self._service_gaps, end, key=lambda gap: gap[0])
+        return left, right
 
     def record_service_gap(self, started_ms: int, ended_ms: int) -> None:
         self.validate_service_gap(started_ms, ended_ms)
-        self._service_gaps.append((started_ms, ended_ms))
+        # The durable timeline and health counters retain every observation.
+        # Bound only the in-memory lookup index. Empty intervals mask nothing.
+        self._gap_observations += 1
+        if started_ms < ended_ms:
+            left, right = self._gap_span(started_ms, ended_ms)
+            start, end = started_ms, ended_ms
+            if left < right:
+                start = min(start, self._service_gaps[left][0])
+                end = max(end, self._service_gaps[right - 1][1])
+            self._service_gaps[left:right] = [(start, end)]
         self.last_service_gap_ended_ms = max(self.last_service_gap_ended_ms or 0, ended_ms)
 
     def validate_service_gap(self, started_ms: int, ended_ms: int) -> None:
@@ -188,8 +206,10 @@ class DecisionTimeline:
         _validate_server_ms(ended_ms)
         if started_ms > ended_ms:
             raise ValueError("service gap ends before it starts")
-        if self.service_gap_count >= MAX_SERVICE_GAPS:
-            raise OSError("service gap metadata capacity reached")
+        if started_ms < ended_ms and len(self._service_gaps) >= MAX_SERVICE_GAPS:
+            left, right = self._gap_span(started_ms, ended_ms)
+            if left == right:
+                raise OSError("service gap metadata capacity reached")
 
     def service_gap_covers(self, command: IntegrityCommand) -> bool:
         return any(connectivity_effect_overlaps_gap(command, start, end)
