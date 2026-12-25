@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
-import { Checkmark, Copy } from "@carbon/icons-react";
+import { Checkmark, Copy } from "@popcornt/ui";
 import { SUBMISSION_POLL_INTERVAL_MS } from "@/core/config/status.config";
 import type { SubmissionDetail, TestResult } from "@/core/entities/submission.entity";
 import { useSubmissionApi } from "@/features/submissions/useSubmissionApi";

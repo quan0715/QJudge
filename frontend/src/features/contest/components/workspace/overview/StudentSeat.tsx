@@ -1,5 +1,5 @@
 import { memo, useState } from "react";
-import { Maximize } from "@carbon/icons-react";
+import { FitToScreen } from "@popcornt/ui";
 import { Button, Dialog, DialogBar, DialogBody, DialogClose, DialogTitle } from "@/shared/ui/kit";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -64,7 +64,7 @@ export default memo(function StudentSeat({ contestId, userId }: { contestId: str
         </span>
         <Button kind="ghost" size="sm" className={styles.expand} aria-haspopup="dialog"
           aria-label={t("seating.zoom", "放大檢視")} onClick={() => setExpanded(true)}>
-          <Maximize size={16} aria-hidden="true" />
+          <FitToScreen size={16} aria-hidden="true" />
         </Button>
       </div>
       <div className={styles.preview} inert>{map}</div>

@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { Chat } from "@carbon/icons-react";
+import { Chat } from "@popcornt/ui";
 import { useTranslation } from "react-i18next";
 import type { ParticipantCodingProblemDetail, ParticipantDashboard, ParticipantPaperQuestionDetail } from "@/core/entities/contest.entity";
 import AnswerDisplay from "@/features/contest/components/exam/AnswerDisplay";

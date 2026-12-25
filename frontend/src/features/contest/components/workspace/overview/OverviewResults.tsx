@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Education, UserAvatar } from "@carbon/icons-react";
+import { Education, User } from "@popcornt/ui";
 import type { ContestDetail } from "@/core/entities/contest.entity";
 import { formatScoreCompact } from "@/features/contest/utils/scoreFormat";
 import { UnitStack, type StackItem } from "../../../screens/exam/steps/results/UnitStack";
@@ -102,7 +102,7 @@ export function ReportHero({ contest, data }: { contest: ContestDetail; data: St
   };
   const views = distribution
     ? [
-        { key: "mine", label: t("studentWorkspace.page.yourScore", "你的成績"), icon: UserAvatar, pressed: current === "mine", onSelect: () => select("mine") },
+        { key: "mine", label: t("studentWorkspace.page.yourScore", "你的成績"), icon: User, pressed: current === "mine", onSelect: () => select("mine") },
         { key: "class", label: t("studentWorkspace.page.classAverage", "班級平均"), icon: Education, pressed: current === "class", onSelect: () => select("class") },
       ]
     : [];

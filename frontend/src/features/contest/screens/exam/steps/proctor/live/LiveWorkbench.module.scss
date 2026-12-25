@@ -150,7 +150,7 @@ button.window {
   inset-inline-start: var(--qj-space-2);
 
   svg {
-    fill: var(--qj-warning);
+    color: var(--qj-warning);
   }
 }
 
@@ -160,7 +160,7 @@ button.window {
   padding: 2px;
 
   svg {
-    fill: var(--qj-success);
+    color: var(--qj-success);
   }
 }
 
@@ -200,10 +200,6 @@ button.window {
   }
 
   @include focus.ring(-2px);
-
-  svg {
-    fill: currentColor;
-  }
 }
 
 .textButton {
@@ -343,7 +339,7 @@ button.window {
 
   div[data-alert] {
     dt svg {
-      fill: var(--qj-warning);
+      color: var(--qj-warning);
     }
 
     dd {

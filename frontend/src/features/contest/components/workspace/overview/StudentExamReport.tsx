@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Navigate, useNavigate, useParams } from "react-router-dom";
-import { Download, Information } from "@carbon/icons-react";
+import { Download, InformationFilled } from "@popcornt/ui";
 import type { ContestDetail } from "@/core/entities/contest.entity";
 import { Button } from "@/shared/ui/kit";
 import { canOpenStudentReport } from "../../../domain/studentExamStatus";
@@ -48,7 +48,7 @@ export function StudentExamReport({
       contest={contest}
       meta={
         <Button kind="ghost" size="sm" className={styles.metaAction} onClick={() => navigate(base)}>
-          <Information size={16} aria-hidden="true" />
+          <InformationFilled size={16} aria-hidden="true" />
           {t("studentWorkspace.page.examNotes", "考試說明")}
         </Button>
       }

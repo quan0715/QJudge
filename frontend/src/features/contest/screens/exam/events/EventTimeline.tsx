@@ -1,7 +1,7 @@
 import { createElement, Fragment, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import * as Dialog from "@radix-ui/react-dialog";
-import { Close, Video } from "@carbon/icons-react";
+import { Close, Video } from "@popcornt/ui";
 import type { ContestDetail, EventFeedItem } from "@/core/entities/contest.entity";
 import { getEventTypeIcon, getEventTypeLabel } from "@/features/contest/constants/eventTaxonomy";
 import { formatContestClockTime, formatContestMonthDay } from "@/features/contest/utils/contestTimeFormat";

@@ -1,6 +1,6 @@
 import { useMemo, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
-import { ChevronLeft, ChevronRight } from "@carbon/icons-react";
+import { ChevronLeft, ChevronRight } from "@popcornt/ui";
 import type { ContestParticipant } from "@/core/entities/contest.entity";
 import type { LiveState, LiveTargetSnapshot } from "@/core/entities/liveMonitoring.entity";
 import type { LiveTransport } from "@/infrastructure/realtime/livekitTransport";

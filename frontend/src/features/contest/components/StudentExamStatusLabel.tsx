@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { Locked } from "@carbon/icons-react";
+import { Locked } from "@popcornt/ui";
 import { StatusIndicator } from "@/shared/ui/kit";
 import { STUDENT_EXAM_STATUS_TONE, type StudentExamStatus } from "../domain/studentExamStatus";
 

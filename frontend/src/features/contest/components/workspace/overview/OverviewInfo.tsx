@@ -1,8 +1,7 @@
 import { useExamRehearsal } from "../../../contexts/ExamRehearsal";
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Code, Document } from "@carbon/icons-react";
-import { CalendarIcon as Calendar, ChevronRight, QrCode, Time } from "@popcornt/ui";
+import { CalendarIcon as Calendar, ChevronRight, Code, Document, QrCode, Time } from "@popcornt/ui";
 import { Button, Dialog, DialogBar, DialogBody, DialogTitle, DialogClose } from "@/shared/ui/kit";
 import { CodingGuide } from "../CodingGuide";
 import { ExamConditions } from "./ExamConditions";

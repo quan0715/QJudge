@@ -155,7 +155,6 @@ function Segments<T>({ label, describedBy, options, current, onPick }: {
       describedBy={describedBy}
       options={options}
       value={current}
-      variant="underline"
       onChange={value => { if (value !== undefined) onPick(value); }}
     />
   );

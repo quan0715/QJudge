@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button, Dialog, DialogAction, DialogBar, DialogBody, DialogCancel, DialogFooter, DialogTitle, TextArea } from "@/shared/ui/kit";
-import { DocumentTasks, Locked, Unlocked } from "@carbon/icons-react";
+import { ClipboardList, Locked, Unlocked } from "@popcornt/ui";
 import { ConfirmModal } from "@/shared/ui/modal";
 import type { ContestDetail, ParticipantDashboard } from "@/core/entities/contest.entity";
 import { useParticipantActions } from "../../../hooks/useParticipantActions";
@@ -96,7 +96,7 @@ export function ProctorActions({ classroomId, contest, studentId, dashboard, run
       ) : forceSubmit)}
       {showReopen && (
         <Button size="sm" disabled={actions.busy} onClick={() => void actions.reopen()}>
-          <DocumentTasks size={16} aria-hidden="true" />
+          <ClipboardList size={16} aria-hidden="true" />
           {t("examWorkspace.students.proctorActions.reopen")}
         </Button>
       )}

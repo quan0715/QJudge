@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { useActionMenu } from "../useActionMenu";
-import { ChevronDown } from "@carbon/icons-react";
+import { ChevronDown } from "@popcornt/ui";
 import styles from "./StatusMenu.module.scss";
 
 type StatusMenuProps = {

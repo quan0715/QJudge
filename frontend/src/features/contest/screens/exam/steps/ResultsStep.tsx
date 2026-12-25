@@ -1,8 +1,7 @@
 import { useInterval } from "@/shared/hooks/useInterval";
-import { ChartRadar } from "@popcornt/ui";
 import { lazy, Suspense, useMemo, useState } from "react";
 import { DomainResults } from "./results/DomainResults";
-import { ChartColumn, UserMultiple } from "@carbon/icons-react";
+import { ChartColumn, ChartRadar, UserMultiple } from "@popcornt/ui";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
 import { updateContest } from "@/infrastructure/api/repositories";

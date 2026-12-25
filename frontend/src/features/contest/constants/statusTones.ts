@@ -1,4 +1,4 @@
-import { Locked, PauseFilled } from "@carbon/icons-react";
+import { Locked, Pause } from "@popcornt/ui";
 import type { ContestStatus, ExamStatusType } from "@/core/entities/contest.entity";
 import type { GradeAppeal } from "@/core/entities/gradeAppeal.entity";
 import type { StatusSpec } from "@/shared/ui/kit";
@@ -12,7 +12,7 @@ import type { StatusSpec } from "@/shared/ui/kit";
 export const EXAM_STATUS: Record<ExamStatusType, StatusSpec> = {
   not_started: { tone: "neutral" },
   in_progress: { tone: "accent" },
-  paused: { tone: "warning", icon: PauseFilled },
+  paused: { tone: "warning", icon: Pause },
   locked: { tone: "danger", icon: Locked },
   submitted: { tone: "success" },
 };

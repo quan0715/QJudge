@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Erase, Save, Screen, FitToScreen, Rotate, Shuffle, Undo, ZoomIn } from "@carbon/icons-react";
+import { Eraser, FitToScreen, RotateCw, Save, Screen, Shuffle, Undo, ZoomIn } from "@popcornt/ui";
 import type { DoorSide, SeatGrid, SeatPlan } from "@/core/entities/seatPlan.entity";
 import { defaultDoors, doorInView, seatTracks } from "@/features/contest/domain/seatTracks";
 import { useContestAdmin } from "@/features/contest/contexts";
@@ -252,7 +252,7 @@ export default function SeatingWorkbench({ contestId, editing, onProject }: { co
               {fit ? <ZoomIn /> : <FitToScreen />}
             </ToolbarSegment>
             <ToolbarSegment square aria-pressed={reverse} aria-label={t("projection.rotate")} title={t("projection.rotate")} onClick={() => setReverse(!reverse)}>
-              <Rotate />
+              <RotateCw />
             </ToolbarSegment>
             {!editing && projection}
             {editing && <>
@@ -286,7 +286,7 @@ export default function SeatingWorkbench({ contestId, editing, onProject }: { co
                 <div className={styles.brushes} role="group" aria-label={t("seating.layout")}>
                   {brushes.map(brush => <Button key={brush} kind="ghost" aria-pressed={tool === brush}
                     aria-label={t(`seating.${brush === "floor" ? "eraser" : brush}`)} title={t(`seating.${brushHints[brush]}`)} disabled={busy} onClick={() => setTool(brush)}>
-                    {brush === "floor" ? <Erase /> : brush === "aisle" ? <svg width="22" height="20" viewBox="0 0 22 20" aria-hidden="true">
+                    {brush === "floor" ? <Eraser /> : brush === "aisle" ? <svg width="22" height="20" viewBox="0 0 22 20" aria-hidden="true">
                       <path d="M5 2v16M17 2v16" stroke="currentColor" strokeDasharray="3 2" />
                     </svg> : <SeatTile blocked={brush === "blocked"} />}
                     {t(`seating.${brush === "floor" ? "eraser" : brush}`)}

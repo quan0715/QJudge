@@ -1,8 +1,18 @@
 import { useCallback, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
-  ArrowLeft, ChevronDown, ChevronUp, DocumentView, Screen, Time, Video, WarningAlt, Wifi, WifiOff, type CarbonIconType,
-} from "@carbon/icons-react";
+  AlertCircle,
+  ArrowLeft,
+  ChevronDown,
+  ChevronUp,
+  FileSearch,
+  Screen,
+  Time,
+  Video,
+  Wifi,
+  WifiOff,
+  type UiIcon,
+} from "@popcornt/ui";
 import type { ContestDetail, ContestParticipant } from "@/core/entities/contest.entity";
 import { Avatar } from "@/shared/ui/avatar";
 import { PanelBar, StatusIndicator, ToolbarSegment, ToolbarSpacer } from "@/shared/ui/kit";
@@ -31,7 +41,7 @@ type Props = {
   onModalChange: (open: boolean) => void;
 };
 
-function Fact({ icon: Icon, label, alert, children }: { icon: CarbonIconType; label: string; alert?: boolean; children: ReactNode }) {
+function Fact({ icon: Icon, label, alert, children }: { icon: UiIcon; label: string; alert?: boolean; children: ReactNode }) {
   return <div data-alert={alert || undefined}>
     <dt><Icon size={16} aria-hidden="true" />{label}</dt>
     <dd>{children}</dd>
@@ -87,13 +97,13 @@ export function FocusPanel({ classroomId, contest, participant, live, neighbours
           {t(sources.includes("webcam") ? "examWorkspace.students.monitoring.sharing" : "examWorkspace.students.monitoring.notSharing")}
         </Fact>
         <Fact icon={Time} label={t("examWorkspace.students.monitoring.lastSeen")}>{formatAt(participant.lastCheckpointAt)}</Fact>
-        <Fact icon={WarningAlt} label={t("examWorkspace.students.violations")} alert={violations > 0}>{violations}</Fact>
+        <Fact icon={AlertCircle} label={t("examWorkspace.students.violations")} alert={violations > 0}>{violations}</Fact>
       </dl>
       <div className={styles.panelActions}>
         {data && <ProctorActions classroomId={classroomId} contest={contest} studentId={studentId} dashboard={data}
           running={live} onChanged={onChanged} onModalChange={onModalChange} />}
         <button type="button" className={styles.textButton} onClick={onOpenAnswers}>
-          <DocumentView size={16} aria-hidden="true" />{t("examWorkspace.proctor.live.openAnswers")}
+          <FileSearch size={16} aria-hidden="true" />{t("examWorkspace.proctor.live.openAnswers")}
         </button>
       </div>
       <section className={styles.events}>

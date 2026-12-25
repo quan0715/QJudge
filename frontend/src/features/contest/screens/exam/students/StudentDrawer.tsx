@@ -1,6 +1,22 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ChevronDown, ChevronUp, Close, Identification, Locked, Login, Logout, Screen, Task, Time, Video, WarningAlt, Wifi, WifiOff, type CarbonIconType } from "@carbon/icons-react";
+import {
+  AlertCircle,
+  ChevronDown,
+  ChevronUp,
+  Clipboard,
+  Close,
+  IdCard,
+  Locked,
+  Login,
+  Logout,
+  Screen,
+  Time,
+  Video,
+  Wifi,
+  WifiOff,
+  type UiIcon,
+} from "@popcornt/ui";
 import { Avatar } from "@/shared/ui/avatar";
 import type { ContestDetail, ExamStatusType, ParticipantDashboard } from "@/core/entities/contest.entity";
 import { useParticipantActions } from "../../../hooks/useParticipantActions";
@@ -141,13 +157,13 @@ function Identity({ id, status, name, meta }: { id: string; status: string; name
     <div className={styles.identityText}>
       <p className={styles.status}><StatusIndicator {...EXAM_STATUS[status as ExamStatusType]}>{t("examStatus." + status)}</StatusIndicator></p>
       <h2 className={styles.name}>{name}</h2>
-      {meta && <p className={styles.meta}><Identification size={16} aria-hidden="true" />{meta}</p>}
+      {meta && <p className={styles.meta}><IdCard size={16} aria-hidden="true" />{meta}</p>}
     </div>
   </div>;
 }
 
 /** One fact about the student, its icon saying what it is at a glance. */
-function Fact({ icon: Icon, label, children, alert }: { icon: CarbonIconType; label: string; children: React.ReactNode; alert?: boolean }) {
+function Fact({ icon: Icon, label, children, alert }: { icon: UiIcon; label: string; children: React.ReactNode; alert?: boolean }) {
   return <div>
     <dt><Icon size={16} aria-hidden="true" />{label}</dt>
     <dd data-alert={alert || undefined}>{children}</dd>
@@ -174,7 +190,7 @@ function LiveStatus({ dashboard, items }: { dashboard: ParticipantDashboard; ite
         {t(sources.includes("webcam") ? "examWorkspace.students.monitoring.sharing" : "examWorkspace.students.monitoring.notSharing")}
       </Fact>
       <Fact icon={Time} label={t("examWorkspace.students.monitoring.lastSeen")}>{formatAt(participant.lastCheckpointAt, clock)}</Fact>
-      <Fact icon={Task} label={t("examWorkspace.students.monitoring.progress")}>{answered + " / " + items.length}</Fact>
+      <Fact icon={Clipboard} label={t("examWorkspace.students.monitoring.progress")}>{answered + " / " + items.length}</Fact>
     </dl>
   </section>;
 }
@@ -206,7 +222,7 @@ function CaseSummary({ contest, dashboard, running, current, onJump, onEventOpen
     <dl className={styles.facts}>
       <Fact icon={Login} label={t("examWorkspace.students.startedAt")}>{formatAt(participant.startedAt, moment)}</Fact>
       <Fact icon={Logout} label={t("examWorkspace.students.submittedAt")}>{formatAt(participant.leftAt, moment)}</Fact>
-      <Fact icon={WarningAlt} label={t("examWorkspace.students.violations")} alert={participant.violationCount > 0}>{participant.violationCount}</Fact>
+      <Fact icon={AlertCircle} label={t("examWorkspace.students.violations")} alert={participant.violationCount > 0}>{participant.violationCount}</Fact>
       {participant.lockReason ? <Fact icon={Locked} label={t("examWorkspace.students.lockReason")} alert>{participant.lockReason}</Fact> : null}
     </dl>
     <div className={styles.section}>

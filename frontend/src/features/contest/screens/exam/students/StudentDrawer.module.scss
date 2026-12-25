@@ -91,7 +91,7 @@ $rail: clamp(300px, 26vw, 380px);
 
   svg {
     flex: none;
-    fill: var(--qj-text-muted);
+    color: var(--qj-text-muted);
   }
 }
 
@@ -143,7 +143,7 @@ $rail: clamp(300px, 26vw, 380px);
   @include student-summary.fact-label;
 
   div:has(dd[data-alert]) dt svg {
-    fill: var(--qj-warning);
+    color: var(--qj-warning);
   }
 
   dd {
@@ -406,10 +406,6 @@ $rail: clamp(300px, 26vw, 380px);
   color: var(--qj-brand);
   font-size: 12px;
   font-weight: 600;
-
-  svg {
-    fill: currentColor;
-  }
 }
 
 .gradeLink {
