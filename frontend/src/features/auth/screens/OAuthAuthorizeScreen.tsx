@@ -1,10 +1,14 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Checkmark, Close, Button } from "@popcornt/ui";
 import { Notice } from "@/shared/ui/kit";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "@/features/auth/contexts/AuthContext";
 import { useAuthLayoutMetadata } from "@/features/auth/contexts/AuthLayoutContext";
+import {
+  OAUTH_NEXT_STORAGE_KEY,
+  clearPendingAction,
+} from "@/features/auth/pending-actions";
 import { httpClient } from "@/infrastructure/api/http.client";
 
 /** The site or desktop app that receives the authorization, or null for an unusable address. */
@@ -51,6 +55,9 @@ export default function OAuthAuthorizeScreen() {
   );
 
   useAuthLayoutMetadata(metadata);
+
+  // The request has resumed; a later sign-in in this tab must not repeat it.
+  useEffect(() => clearPendingAction(OAUTH_NEXT_STORAGE_KEY), []);
 
   const submit = async (decision: { scope: string } | { deny: true }) => {
     setLoading(true);

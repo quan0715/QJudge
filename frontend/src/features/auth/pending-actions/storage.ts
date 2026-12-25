@@ -1,3 +1,5 @@
+import type { PendingActionConfig } from "./types";
+
 const isBrowser = typeof window !== "undefined";
 
 export const storePendingAction = (storageKey: string, value: string): void => {
@@ -10,6 +12,14 @@ export const storePendingAction = (storageKey: string, value: string): void => {
 export const getPendingAction = (storageKey: string): string | null => {
   if (!isBrowser) return null;
   return window.sessionStorage.getItem(storageKey);
+};
+
+/** The stored value of an action, ignoring one the action does not accept. */
+export const getPendingValue = (
+  action: Pick<PendingActionConfig, "storageKey" | "accepts">,
+): string | null => {
+  const value = getPendingAction(action.storageKey);
+  return value && (action.accepts?.(value) ?? true) ? value : null;
 };
 
 export const clearPendingAction = (storageKey: string): void => {

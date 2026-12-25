@@ -1,7 +1,7 @@
 import type { User } from "@/core/entities/auth.entity";
 import { hasCompletedOnboarding } from "../utils/onboarding";
 import { PENDING_ACTIONS } from "./registry";
-import { getPendingAction, storePendingAction } from "./storage";
+import { getPendingValue, storePendingAction } from "./storage";
 
 /**
  * Determine the landing path after authentication.
@@ -32,7 +32,7 @@ export const getAuthedLandingPath = (
   // Phase 1: actions before onboarding gate (priority < 0)
   for (const action of sorted) {
     if (action.priority >= 0) break;
-    const value = getPendingAction(action.storageKey);
+    const value = getPendingValue(action);
     if (value) return action.getRedirectPath(value);
   }
 
@@ -44,7 +44,7 @@ export const getAuthedLandingPath = (
   // Phase 3: actions after onboarding gate (priority >= 0)
   for (const action of sorted) {
     if (action.priority < 0) continue;
-    const value = getPendingAction(action.storageKey);
+    const value = getPendingValue(action);
     if (value) return action.getRedirectPath(value);
   }
 

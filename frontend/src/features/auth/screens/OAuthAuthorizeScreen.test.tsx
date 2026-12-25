@@ -33,6 +33,12 @@ describe("OAuthAuthorizeScreen", () => {
     expect(screen.getByText(destination)).toBeInTheDocument();
   });
 
+  it("finishes the pending request so a later sign-in does not repeat it", () => {
+    window.sessionStorage.setItem("qjudge.oauth_next", "/o/authorize/?client_id=c");
+    open("http://localhost:3000/callback");
+    expect(window.sessionStorage.getItem("qjudge.oauth_next")).toBeNull();
+  });
+
   it("refuses an unusable address", () => {
     open("not a url");
     expect(screen.getByText("oauth.authorize.invalidRequest")).toBeInTheDocument();
