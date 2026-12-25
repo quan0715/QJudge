@@ -409,10 +409,10 @@ def test_fixed_unmonitored_early_handin_and_broker_retry(exam, settings):
         assert send.call_count == 2
 
 
-def test_closed_legacy_and_paper_exams_are_never_auto_published(exam):
+def test_manual_coding_and_paper_exams_are_never_auto_published(exam):
     exam.individual_duration_minutes = None
-    for kind, legacy in (("coding", True), ("paper_exam", False)):
-        exam.contest_type, exam.legacy_manual_results = kind, legacy
+    for kind, manual in (("coding", True), ("paper_exam", False)):
+        exam.contest_type, exam.manual_results = kind, manual
         exam.save()
         reconcile_integrity_once(exam.end_time)
         exam.refresh_from_db()
@@ -581,3 +581,50 @@ def test_practice_retake_requires_opt_in_own_attempt_and_open_window(exam):
     exam.save()
     assert client.get(root).data["practice_attempt_id"] is None
     assert client.post(url, {"attempt_id": str(other.integrity_attempt_id)}).status_code == 400
+
+
+@pytest.mark.parametrize("published", [False, True])
+def test_history_upgrade_preserves_standings_and_does_not_dispatch(exam, published):
+    from importlib import import_module
+    from django.apps import apps
+    from django.db import connection
+    from apps.contests.services.scoreboard import ScoreboardScope, ScoreboardService
+
+    normalize = import_module("apps.contests.migrations.0021_normalize_history").normalize_history
+    exam.individual_duration_minutes = None
+    exam.end_time = timezone.now() - timedelta(minutes=1)
+    exam.manual_results = True
+    exam.results_published = published
+    exam.cheat_detection_enabled = False
+    exam.save()
+    user = student(exam, "history")
+    attempt = ContestParticipant.objects.create(
+        contest=exam, user=user, started_at=exam.start_time,
+        started_as_student=True, exam_status="in_progress",
+    )
+    problem = CodingProblem.objects.create(slug="history", created_by=exam.owner)
+    binding = bind_problem_to_contest(exam, problem, score=20)
+    submission = Submission.objects.create(
+        contest=exam, problem=problem, user=user, language="cpp", code="int main() {}", status="AC", score=100,
+    )
+
+    def standings():
+        rows = ScoreboardService.calculate(exam, ScoreboardScope(viewer=exam.owner, mode="export")).standings
+        return [(row["rank"], row["total_score"], row["problems"]) for row in rows]
+
+    before = standings()
+    assert before and before[0][1] == 20
+    with patch("apps.contests.tasks.deliver_submission_email.delay") as send:
+        for _ in range(2):
+            normalize(apps, SimpleNamespace(connection=connection))
+        reconcile_integrity_once(timezone.now())
+        send.assert_not_called()
+    attempt.refresh_from_db()
+    submission.refresh_from_db()
+    exam.refresh_from_db()
+    assert submission.contest_question_binding_id == binding.pk
+    assert submission.score == 100 and submission.status == "AC"
+    assert attempt.exam_status == "submitted" and attempt.left_at is None
+    assert attempt.pending_report_hash is None
+    assert not exam.automatic_results and exam.results_published == published
+    assert exam.report_includes_grading and standings() == before

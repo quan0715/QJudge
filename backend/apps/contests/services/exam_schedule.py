@@ -258,7 +258,7 @@ def reconcile_integrity_once(now):
         ) | Q(cheat_detection_enabled=True, contest_type__in=("coding", "paper_exam"))
         ownership |= Q(individual_duration_minutes__isnull=False, registrations__exam_status__in=ACTIVE_STATUSES)
         # Include unmonitored coding exams even when every student handed in early.
-        due = Q(contest_type="coding", legacy_manual_results=False, individual_duration_minutes__isnull=True,
+        due = Q(contest_type="coding", manual_results=False, individual_duration_minutes__isnull=True,
                 results_published=False, end_time__lte=now)
         ids = list(Contest.objects.filter(ownership | due, status="published").distinct().values_list("pk", flat=True))
         for contest_id in ids:

@@ -1,7 +1,4 @@
-import type {
-  ExamStatusType,
-  ExamQuestionType,
-} from "@/core/entities/contest.entity";
+import type { ExamQuestionType } from "@/core/entities/contest.entity";
 import i18n from "i18next";
 
 /**
@@ -16,18 +13,6 @@ export const QUESTION_TYPE_LABELS: Record<ExamQuestionType, string> = {
   essay: "問答題",
 };
 
-export const EXAM_STATUS_LABELS: Record<ExamStatusType, string> = {
-  not_started: "未開始",
-  in_progress: "進行中",
-  paused: "已暫停",
-  locked: "已鎖定",
-  submitted: "已交卷",
-};
-
 export function getQuestionTypeLabel(type: ExamQuestionType): string {
   return i18n.t(`common:questionType.label.${type}`, QUESTION_TYPE_LABELS[type]);
-}
-
-export function getExamStatusLabel(status: ExamStatusType): string {
-  return i18n.t(`contest:examStatus.${status}`, EXAM_STATUS_LABELS[status]);
 }

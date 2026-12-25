@@ -54,5 +54,22 @@ class RunDescriptor:
             payload.pop(field)
         return payload
 
+    def matches_snapshot(self, prior):
+        current = self.immutable_identity()
+        original = prior.immutable_identity()
+        if current == original:
+            return True
+        # After intake closes, archive PUTs use fresh backend-signed URLs.
+        # A storage move must not change any other part of the run contract.
+        if (self.session_state != "draining" or self.bootstrap.server_ms < self.accept_until_ms
+                or self.schedule_revision != prior.schedule_revision or self.schedule() != prior.schedule()):
+            return False
+        policy = current["archive_policy"]
+        old_bucket = original["archive_policy"].get("bucket")
+        if not old_bucket or not policy.get("bucket"):
+            return False
+        policy["bucket"] = old_bucket
+        return current == original
+
     def schedule(self):
         return self.scheduled_start_ms, self.scheduled_end_ms, self.accept_until_ms

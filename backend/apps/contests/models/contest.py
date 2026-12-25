@@ -111,8 +111,10 @@ class Contest(models.Model):
         help_text='False: 學生只能看自己成績；True: 學生可看完整排行榜'
     )
 
-    # Closed, pre-upgrade fixed contests keep their prior publication policy.
-    legacy_manual_results = models.BooleanField(default=False, db_default=False, editable=False)
+    # Preserve the physical column across rolling upgrades and rollback.
+    manual_results = models.BooleanField(
+        db_column="legacy_manual_results", default=False, db_default=False, editable=False,
+    )
     results_published = models.BooleanField(
         default=False,
         verbose_name='成績已公布',
@@ -171,7 +173,7 @@ class Contest(models.Model):
 
     @property
     def automatic_results(self) -> bool:
-        return self.contest_type == "coding" and not self.legacy_manual_results
+        return self.contest_type == "coding" and not self.manual_results
 
 
 class ExamDomainPlan(models.Model):
