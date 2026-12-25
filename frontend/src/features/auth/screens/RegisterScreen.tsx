@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ArrowRight, EmailInput, Button } from "@popcornt/ui";
 import { PasswordField } from "../components/PasswordField";
 
-import { Education } from "@carbon/icons-react";
+import { Education } from "@/shared/ui/kit/TeacherIcons";
 import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import type { AuthProviderOption } from "@/core/entities/auth.entity";

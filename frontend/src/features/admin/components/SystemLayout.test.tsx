@@ -42,11 +42,6 @@ const navLink = (name: string) => {
   return link;
 };
 
-const contentOffset = () =>
-  (screen.getByRole("main").parentElement as HTMLElement).style.getPropertyValue(
-    "--admin-shell-sidenav-width",
-  );
-
 // The global test setup answers every media query with `matches: false` (a wide screen).
 const originalMatchMedia = window.matchMedia;
 const useViewport = (matchesQuery: (query: string) => boolean) => {
@@ -132,21 +127,23 @@ describe("SystemLayout", () => {
     expect(within(header).getByTestId("user-menu")).toBeTruthy();
   });
 
-  it("keeps the full side nav beside the content on wide screens", () => {
-    renderAt("/system");
-
-    expect(contentOffset()).toBe("16rem");
+  it("keeps the current section reachable when collapsed", async () => {
+    renderAt("/system/users");
+    await userEvent.click(screen.getByRole("button", { name: "收合側欄" }));
+    expect(within(sideNav()).getByRole("link", { name: "使用者" })).toHaveAttribute("aria-current", "page");
+    await userEvent.click(screen.getByRole("button", { name: "展開側欄" }));
+    expect(navLink("概覽")).toBeVisible();
   });
 
-  it("collapses the side nav to a rail on phones so the content keeps its width", async () => {
-    useViewport((query) => query === "(max-width: 671px)");
-
+  it("opens mobile navigation and closes it after switching sections", async () => {
+    useViewport((query) => query === "(max-width: 672px)");
     renderAt("/system/ingress");
-
-    expect(contentOffset()).toBe("3rem");
-    // The sections stay reachable from the rail.
-    expect(navLink("Ingress").getAttribute("aria-current")).toBe("page");
-    await userEvent.click(navLink("系統版本"));
+    const open = screen.getByRole("button", { name: "開啟選單" });
+    await userEvent.click(open);
+    const drawer = screen.getByRole("dialog", { name: "管理導覽" });
+    expect(within(drawer).getByRole("link", { name: "Ingress" })).toHaveAttribute("aria-current", "page");
+    await userEvent.click(within(drawer).getByRole("link", { name: "系統版本" }));
     expect(currentPath()).toBe("/system/version");
+    expect(open).toHaveAttribute("aria-expanded", "false");
   });
 });

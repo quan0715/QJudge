@@ -1,26 +1,25 @@
 import { createEvent, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { Dashboard } from "@carbon/icons-react";
+import { Grid } from "@popcornt/ui";
 import { describe, expect, it, vi } from "vitest";
 
-import AdminShellLayout, { type NavItem, type SideNavMode } from "./AdminShellLayout";
+import AdminShellLayout, { type NavItem } from "./AdminShellLayout";
 
 const navItem = (overrides: Partial<NavItem> = {}): NavItem => ({
   id: "overview",
-  icon: Dashboard,
+  icon: Grid,
   label: "Overview",
   isActive: false,
   onClick: vi.fn(),
   ...overrides,
 });
 
-const shell = (item: NavItem, sideNavMode: SideNavMode = { variant: "expanded" }) => (
+const shell = (item: NavItem) => (
   <AdminShellLayout
     headerAriaLabel="Admin"
     headerLeft={null}
     headerActions={null}
     sideNavAriaLabel="Admin navigation"
-    sideNavMode={sideNavMode}
     navItems={[item]}
   >
     <p>content</p>
@@ -81,34 +80,7 @@ describe("AdminShellLayout nav items", () => {
     const onClick = vi.fn();
     renderShell(navItem({ onClick }));
 
-    expect(navLink().hasAttribute("href")).toBe(false);
-    await userEvent.click(navLink());
+    await userEvent.click(screen.getByRole("button", { name: "Overview" }));
     expect(onClick).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe("AdminShellLayout side nav mode", () => {
-  // Carbon makes a collapsed nav inert, which hides its links from the keyboard and screen readers.
-  const sideNavIsReachable = () =>
-    !screen.getByRole("navigation", { name: "Admin navigation" }).hasAttribute("inert");
-
-  it("keeps the nav reachable after growing out of rail mode", () => {
-    const item = navItem();
-    const { rerender } = render(shell(item, { variant: "rail" }));
-    expect(sideNavIsReachable()).toBe(true);
-
-    rerender(shell(item, { variant: "expanded" }));
-
-    expect(sideNavIsReachable()).toBe(true);
-  });
-
-  it("keeps the nav reachable after shrinking into rail mode", () => {
-    const item = navItem();
-    const { rerender } = render(shell(item, { variant: "expanded" }));
-    expect(sideNavIsReachable()).toBe(true);
-
-    rerender(shell(item, { variant: "rail" }));
-
-    expect(sideNavIsReachable()).toBe(true);
   });
 });

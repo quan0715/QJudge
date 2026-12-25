@@ -336,7 +336,7 @@ describe("SystemVersionScreen", () => {
       expect(await screen.findByText("無法開始更新")).toBeTruthy();
       expect(getSystemVersion).toHaveBeenCalledTimes(2);
       await user.click(screen.getByRole("button", { name: "取消" }));
-      expect(within(stepItem("下載新版並檢查設定")).getByText("進行中")).toBeTruthy();
+      expect(stepItem("下載新版並檢查設定")).toHaveAttribute("aria-current", "step");
       expect(screen.queryByRole("button", { name: /^更新到/ })).toBeNull();
     });
   });
@@ -358,10 +358,11 @@ describe("SystemVersionScreen", () => {
       ]) {
         expect(screen.getByText(label)).toBeTruthy();
       }
-      expect(within(stepItem("下載新版並檢查設定")).getByText("已完成")).toBeTruthy();
-      expect(within(stepItem("建置映像檔")).getByText("已完成")).toBeTruthy();
-      expect(within(stepItem("備份資料庫")).getByText("進行中")).toBeTruthy();
-      expect(within(stepItem("資料庫遷移")).getByText("尚未開始")).toBeTruthy();
+      expect(within(stepItem("下載新版並檢查設定")).getByRole("img", { name: "已完成" })).toBeTruthy();
+      expect(within(stepItem("建置映像檔")).getByRole("img", { name: "已完成" })).toBeTruthy();
+      expect(stepItem("備份資料庫")).toHaveAttribute("aria-current", "step");
+      expect(stepItem("資料庫遷移")).not.toHaveAttribute("aria-current");
+      expect(within(stepItem("資料庫遷移")).queryByRole("img")).toBeNull();
       expect(screen.queryByRole("button", { name: /更新到/ })).toBeNull();
       expect(screen.queryByRole("button", { name: "重新檢查" })).toBeNull();
       expect(screen.queryByText(SWITCHING_TEXT)).toBeNull();
@@ -443,7 +444,7 @@ describe("SystemVersionScreen", () => {
       expect(screen.getByText(SWITCHING_TEXT)).toBeTruthy();
       expect(screen.queryByText("Failed to fetch")).toBeNull();
       expect(screen.queryByText("無法讀取系統版本")).toBeNull();
-      expect(within(stepItem("切換服務")).getByText("進行中")).toBeTruthy();
+      expect(stepItem("切換服務")).toHaveAttribute("aria-current", "step");
 
       // The notice goes away by itself once the API answers again.
       vi.mocked(getSystemVersion).mockResolvedValue(state({ job: job({ step: "verify" }) }));
@@ -451,7 +452,7 @@ describe("SystemVersionScreen", () => {
         await vi.advanceTimersByTimeAsync(3000);
       });
       expect(screen.queryByText(SWITCHING_TEXT)).toBeNull();
-      expect(within(stepItem("健康檢查")).getByText("進行中")).toBeTruthy();
+      expect(stepItem("健康檢查")).toHaveAttribute("aria-current", "step");
     });
   });
 
@@ -488,7 +489,7 @@ describe("SystemVersionScreen", () => {
       expect(screen.queryByText(SWITCHING_TEXT)).toBeNull();
       // Still no error page, and the steps stay on screen.
       expect(screen.queryByText("無法讀取系統版本")).toBeNull();
-      expect(within(stepItem("切換服務")).getByText("進行中")).toBeTruthy();
+      expect(stepItem("切換服務")).toHaveAttribute("aria-current", "step");
     });
 
     it("drops the warning when the API answers again", async () => {
@@ -506,7 +507,7 @@ describe("SystemVersionScreen", () => {
 
       expect(screen.queryByText(SWITCHING_TOO_LONG_TEXT)).toBeNull();
       expect(screen.queryByText(SWITCHING_TEXT)).toBeNull();
-      expect(within(stepItem("健康檢查")).getByText("進行中")).toBeTruthy();
+      expect(stepItem("健康檢查")).toHaveAttribute("aria-current", "step");
     });
   });
 
@@ -603,8 +604,9 @@ describe("SystemVersionScreen", () => {
 
       expect(await screen.findByText("失敗的步驟：資料庫遷移")).toBeTruthy();
       expect(within(stepItem("資料庫遷移")).getByText("發生錯誤")).toBeTruthy();
-      expect(within(stepItem("備份資料庫")).getByText("已完成")).toBeTruthy();
-      expect(within(stepItem("切換服務")).getByText("尚未開始")).toBeTruthy();
+      expect(within(stepItem("備份資料庫")).getByRole("img", { name: "已完成" })).toBeTruthy();
+      expect(stepItem("切換服務")).not.toHaveAttribute("aria-current");
+      expect(within(stepItem("切換服務")).queryByRole("img")).toBeNull();
 
       await user.click(screen.getByRole("button", { name: "詳細紀錄" }));
       expect(screen.getByText("migrate failed")).toBeTruthy();
@@ -653,9 +655,10 @@ describe("SystemVersionScreen", () => {
       expect(
         await screen.findByText("上次更新在進行中被中斷，網站狀態以目前版本為準。"),
       ).toBeTruthy();
-      expect(within(stepItem("下載新版並檢查設定")).getByText("已完成")).toBeTruthy();
+      expect(within(stepItem("下載新版並檢查設定")).getByRole("img", { name: "已完成" })).toBeTruthy();
       expect(within(stepItem("建置映像檔")).getByText("已中斷")).toBeTruthy();
-      expect(within(stepItem("備份資料庫")).getByText("尚未開始")).toBeTruthy();
+      expect(stepItem("備份資料庫")).not.toHaveAttribute("aria-current");
+      expect(within(stepItem("備份資料庫")).queryByRole("img")).toBeNull();
       await user.click(screen.getByRole("button", { name: "再試一次" }));
       expect(await screen.findByRole("button", { name: "開始更新" })).toBeTruthy();
       expect(checkSystemUpdates).toHaveBeenCalledTimes(1);

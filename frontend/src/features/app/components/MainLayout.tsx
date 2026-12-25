@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import { Outlet, useLocation, useOutletContext } from "react-router-dom";
-import { Content } from "@carbon/react";
 import { WorkspaceShell } from "@/features/chatbot/components/workspace/WorkspaceShell";
 import { StudentExamWorkspace } from "@/features/contest/components/workspace/StudentExamWorkspace";
 import styles from "./MainLayout.module.scss";
@@ -24,11 +23,9 @@ const MainLayout = ({ children }: { children?: ReactNode }) => {
               {content}
             </div>
           ) : (
-            <Content
-              className={styles.content}
-            >
+            <main className={styles.content}>
               {content}
-            </Content>
+            </main>
           )}
         </WorkspaceShell>
       </div>

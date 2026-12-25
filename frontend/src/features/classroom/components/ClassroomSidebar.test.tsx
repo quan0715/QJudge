@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ClassroomDetail } from "@/core/entities/classroom.entity";
-import { AppShellSidebarContext } from "@/shared/ui/kit/AppShellSidebarContext";
+import { AppShellSidebarContext } from "@popcornt/ui";
 import { ClassroomSidebar } from "./ClassroomSidebar";
 
 const mocks = vi.hoisted(() => ({

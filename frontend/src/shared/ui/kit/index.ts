@@ -5,7 +5,7 @@ export { StatusIndicator, type StatusIcon, type StatusSpec, type StatusTone } fr
 export { Numeral } from "./Numeral";
 export { FlushToolbar, ToolbarBrand, ToolbarDivider, ToolbarSearch, ToolbarSegment, ToolbarSpacer } from "./FlushToolbar";
 export { Pagination } from "@popcornt/ui";
-export { Switcher } from "./Switcher";
+export { Switcher } from "@popcornt/ui";
 export { ConfirmDialog, type ConfirmDialogProps } from "./ConfirmDialog";
 export {
   Dialog,
@@ -26,9 +26,9 @@ export { Calendar, type CalendarProps } from "./Calendar";
 export { useTabPanels } from "./useTabPanels";
 export { Tabs, TabList, type TabsProps, type TabItem } from "./Tabs";
 export { AppShell, AppShellMenuButton, AppShellSecondary, AppShellSidePanel } from "./AppShell";
-export { useAppShellSecondaryDocked } from "./AppShellSecondaryContext";
-export { useAppShellDrawer } from "./AppShellDrawerContext";
-export { useAppShellSidebar } from "./AppShellSidebarContext";
+export { useAppShellSecondaryDocked } from "@popcornt/ui";
+export { useAppShellDrawer } from "@popcornt/ui";
+export { useAppShellSidebar } from "@popcornt/ui";
 export { ListRow } from "./ListRow";
 export { TextLink, type TextLinkProps } from "./TextLink";
 export { Disclosure } from "./Disclosure";
@@ -40,7 +40,7 @@ export { SegmentedChoice, CopyButton } from "@popcornt/ui";
 export { Switch } from "./Switch";
 export { ChoiceListIcon, CodeBracketsIcon } from "./FormatIcons";
 export { SkeletonBlock, SkeletonLine, SkeletonParagraph } from "./Skeleton";
-export { AppShellRailButton, AppShellRailGroup } from "./AppShellRail";
+export { AppShellRailButton, AppShellRailGroup } from "@popcornt/ui";
 export { Choice, type ChoiceProps } from "./Choice";
 export { DateTimePicker, type DateTimePickerProps } from "./dateTime/DateTimePicker";
 export { DateTimeRangePicker, type DateTimeRangePickerProps } from "./dateTime/DateTimeRangePicker";

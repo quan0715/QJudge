@@ -1,4 +1,16 @@
 {
+  "recovery": {
+    "missing": "找不到這個頁面",
+    "service": "暫時無法使用",
+    "crash": "頁面停止運作",
+    "access": "無法存取這項內容",
+    "connection": "連線中斷",
+    "wait": "請稍後再試",
+    "input": "請檢查輸入內容",
+    "retry": "重試",
+    "home": "返回首頁",
+    "back": "上一頁"
+  },
   "imageUpload": {
     "cover": "上傳封面",
     "replaceAvatar": "更換頭像",

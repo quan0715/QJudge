@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { waitFor, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useNavigate } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import type { Classroom, ClassroomScopeRole } from "@/core/entities/classroom.entity";
@@ -47,11 +47,11 @@ const renderSwitcher = (props: Props = {}, initialPath = "/classrooms/a") => {
 describe("ClassroomSwitcher", () => {
   it("lists every classroom with its role once the trigger is opened", () => {
     const { trigger } = renderSwitcher();
-    expect(screen.queryByRole("button", { name: /演算法/ })).not.toBeInTheDocument();
-    expect(trigger).toHaveAttribute("aria-haspopup", "true");
+    expect(screen.queryByRole("menuitem", { name: /演算法/ })).not.toBeInTheDocument();
+    expect(trigger).toHaveAttribute("aria-haspopup", "menu");
     expect(trigger).toHaveAttribute("aria-expanded", "false");
 
-    fireEvent.click(trigger);
+    fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false });
     expect(trigger).toHaveAttribute("aria-expanded", "true");
 
     const rows = [
@@ -61,54 +61,54 @@ describe("ClassroomSwitcher", () => {
       ["程式設計", "學生"],
     ] as const;
     for (const [name, role] of rows) {
-      const row = screen.getAllByRole("button", { name: new RegExp(name) }).find((el) => el !== trigger)!;
+      const row = screen.getAllByRole("menuitem", { name: new RegExp(name) }).find((el) => el !== trigger)!;
       expect(within(row).getByText(role)).toBeInTheDocument();
     }
   });
 
   it("hides creating a classroom and the question banks from students", () => {
     const { trigger } = renderSwitcher({ canCreate: false });
-    fireEvent.click(trigger);
-    expect(screen.queryByRole("button", { name: "建立教室" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "我的題庫" })).not.toBeInTheDocument();
+    fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false });
+    expect(screen.queryByRole("menuitem", { name: "建立教室" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: "我的題庫" })).not.toBeInTheDocument();
   });
 
   it("offers creating a classroom and the question banks to teachers", () => {
     const { trigger, onCreate } = renderSwitcher({ canCreate: true });
-    fireEvent.click(trigger);
-    expect(screen.getByRole("link", { name: "我的題庫" })).toHaveAttribute("href", "/question-banks");
-    fireEvent.click(screen.getByRole("button", { name: "建立教室" }));
+    fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false });
+    expect(screen.getByRole("menuitem", { name: "我的題庫" })).toHaveAttribute("href", "/question-banks");
+    fireEvent.click(screen.getByRole("menuitem", { name: "建立教室" }));
     expect(onCreate).toHaveBeenCalledOnce();
-    expect(screen.queryByRole("button", { name: /演算法/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: /演算法/ })).not.toBeInTheDocument();
   });
 
-  it("switches to a classroom and closes the menu", () => {
+  it("switches to a classroom and closes the menu", async () => {
     const { trigger, onSwitch } = renderSwitcher();
-    fireEvent.click(trigger);
-    fireEvent.click(screen.getByRole("button", { name: /演算法/ }));
-    expect(onSwitch).toHaveBeenCalledWith("b");
+    fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false });
+    fireEvent.click(screen.getByRole("menuitem", { name: /演算法/ }));
+    await waitFor(() => expect(onSwitch).toHaveBeenCalledWith("b"));
 
-    expect(trigger).toHaveAttribute("aria-expanded", "false");
+    await waitFor(() => expect(trigger).toHaveAttribute("aria-expanded", "false"));
   });
 
-  it("moves between entries with the arrow keys and returns to the trigger on Escape", () => {
+  it("moves between entries with the arrow keys and returns to the trigger on Escape", async () => {
     const { trigger } = renderSwitcher({ canCreate: true });
-    fireEvent.click(trigger);
     trigger.focus();
 
     fireEvent.keyDown(trigger, { key: "ArrowDown" });
-    expect(screen.getByRole("button", { name: /全平台教室/ })).toHaveFocus();
+    await waitFor(() => expect(screen.getByRole("menuitem", { name: /全平台教室/ })).toHaveFocus());
     fireEvent.keyDown(document.activeElement!, { key: "ArrowDown" });
-    const current = screen.getAllByRole("button", { name: /資料結構/ }).find((el) => el !== trigger)!;
-    expect(current).toHaveFocus();
-    fireEvent.keyDown(document.activeElement!, { key: "ArrowUp" });
-    fireEvent.keyDown(document.activeElement!, { key: "ArrowUp" });
-    expect(screen.getByRole("link", { name: "我的題庫" })).toHaveFocus();
+    const current = screen.getAllByRole("menuitem", { name: /資料結構/ }).find((el) => el !== trigger)!;
+    expect(current).toHaveAttribute("aria-current", "true");
+    expect(current).toHaveAttribute("aria-disabled", "true");
+    await waitFor(() => expect(screen.getByRole("menuitem", { name: /演算法/ })).toHaveFocus());
+    fireEvent.keyDown(document.activeElement!, { key: "End" });
+    await waitFor(() => expect(screen.getByRole("menuitem", { name: "我的題庫" })).toHaveFocus());
 
     fireEvent.keyDown(document.activeElement!, { key: "Escape" });
-    expect(screen.queryByRole("link", { name: "我的題庫" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: "我的題庫" })).not.toBeInTheDocument();
     expect(trigger).toHaveAttribute("aria-expanded", "false");
-    expect(trigger).toHaveFocus();
+    await waitFor(() => expect(trigger).toHaveFocus());
   });
 
   it("shows the user's name outside a classroom", () => {
@@ -136,9 +136,9 @@ describe("ClassroomSwitcher", () => {
       </MemoryRouter>,
     );
     const trigger = screen.getByRole("button", { name: /資料結構/ });
-    fireEvent.click(trigger);
-    expect(screen.getByRole("button", { name: /演算法/ })).toBeInTheDocument();
+    fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false });
+    expect(screen.getByRole("menuitem", { name: /演算法/ })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "jump" }));
-    expect(screen.queryByRole("button", { name: /演算法/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: /演算法/ })).not.toBeInTheDocument();
   });
 });

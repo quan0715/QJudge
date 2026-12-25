@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { Add, Catalog } from "@carbon/icons-react";
+import { Add, Notebook } from "@popcornt/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
@@ -79,7 +79,7 @@ export function TeacherBrand() {
 }
 
 export function TeacherWorkspaceActions() {
-  return <><ToolbarDivider /><AiAssistantNavButton flush /><UserMenu square /></>;
+  return <><ToolbarDivider /><AiAssistantNavButton flush /><UserMenu /></>;
 }
 
 export function StandaloneWorkspaceTopBar({
@@ -153,7 +153,7 @@ export function TeacherClassroomSwitcher({
   const currentMark = classroomId ? (
     <EntityMark name={current?.name ?? ""} icon={current?.icon} size="sm" teacher={teacher} />
   ) : undefined;
-  const choices: Array<{ id: string; label: string; current: boolean; testId?: string; leading?: ReactNode; action?: boolean }> = classrooms.map((item) => ({
+  const choices: Array<{ id: string; label: string; current?: boolean; testId?: string; leading?: ReactNode; action?: boolean }> = classrooms.map((item) => ({
     id: item.id,
     label: item.name,
     current: Boolean(classroomId && item.id === classroomId),
@@ -164,12 +164,13 @@ export function TeacherClassroomSwitcher({
   }
   if (user?.role === "teacher" || user?.role === "admin") {
     choices.push(
-      { id: "create", label: t("switcher.create"), current: false, testId: "classroom-switcher-create", leading: <Add size={16} />, action: true },
-      { id: "banks", label: t("switcher.questionBanks"), current: currentSection === "banks", leading: <Catalog size={16} />, action: true },
+      { id: "create", label: t("switcher.create"), testId: "classroom-switcher-create", leading: <Add size={16} />, action: true },
+      { id: "banks", label: t("switcher.questionBanks"), current: currentSection === "banks", leading: <Notebook size={16} />, action: true },
     );
   }
+  if (!choices.length) return <span className={className}>{triggerLabel ?? fallbackLabel ?? t("landing.title")}</span>;
   return (
-    <Switcher triggerTestId="classroom-switcher-trigger" className={className} label={triggerLabel ?? current?.name ?? fallbackLabel ?? t("landing.title")} items={choices}
+    <Switcher variant="subtle" triggerTestId="classroom-switcher-trigger" className={className} label={triggerLabel ?? current?.name ?? fallbackLabel ?? t("landing.title")} items={choices}
       side={side}
       align={align}
       icon={compact ? currentMark : undefined}

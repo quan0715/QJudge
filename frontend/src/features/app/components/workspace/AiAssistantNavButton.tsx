@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { IconButton } from "@carbon/react";
-import { AiLaunch } from "@carbon/icons-react";
+import { IconButton, MagicWand } from "@popcornt/ui";
 import { useCopilotRun } from "@copilot";
 import { ThinkingPen } from "@/shared/ui/ThinkingPen";
 import { QSlumpMascot } from "@/shared/ui/mascot";
@@ -62,7 +61,7 @@ export function AiAssistantNavButton({
     const fallbackIcon = isRunning ? (
       <ThinkingPen size={20} />
     ) : (
-      <AiLaunch size={16} aria-hidden="true" />
+      <MagicWand size={16} aria-hidden="true" />
     );
 
     return (
@@ -88,7 +87,7 @@ export function AiAssistantNavButton({
     const fallbackIcon = isRunning ? (
       <ThinkingPen size={28} />
     ) : (
-      <AiLaunch size={18} aria-hidden="true" />
+      <MagicWand size={18} aria-hidden="true" />
     );
 
     return (
@@ -111,18 +110,16 @@ export function AiAssistantNavButton({
     <IconButton
       kind="ghost"
       size="lg"
-      align="bottom"
+      tooltipSide="bottom"
       label={name}
       onClick={right.toggle}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
-      isSelected={right.isOpen}
-      className={right.isOpen ? styles.active : undefined}
       aria-pressed={right.isOpen}
       aria-busy={isRunning}
     >
       {renderAvatar(
-        isRunning ? <ThinkingPen size={32} /> : <AiLaunch size={20} />,
+        isRunning ? <ThinkingPen size={32} /> : <MagicWand size={20} />,
         true,
       )}
     </IconButton>
