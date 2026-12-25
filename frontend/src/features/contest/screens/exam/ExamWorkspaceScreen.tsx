@@ -20,6 +20,8 @@ import { ExamStepHeader } from "./ExamStepHeader";
 import { ExamSidebar } from "./ExamSidebar";
 import { ExamTopBar, ExamMobileNav } from "./ExamTopBar";
 import { ExamWorkspaceSlots } from "./ExamWorkspaceSlots";
+import { StudentSpotlight } from "./students/StudentSpotlight";
+import { useSpotlightShortcut } from "./students/useSpotlightShortcut";
 import { isProctorLiveMode, resolveProctorView } from "./steps/proctor/proctorModel";
 import { resultsPage } from "./steps/results/resultsPage";
 import styles from "./ExamWorkspaceScreen.module.scss";
@@ -68,6 +70,12 @@ function Workspace({ contest, classroomId, section }: { contest: ContestDetail; 
   const { appeals } = useGradeAppeals(contest.id, appealable && contest.resultsPublished, appealsKey);
   const pendingAppeals = appeals.filter(isOpenAppeal).length;
   const [exportOpen, setExportOpen] = useState(false);
+  const [searching, setSearching] = useState(false);
+  const openSearch = useCallback(() => {
+    setSearching(true);
+    if (!participantsLoaded) void refreshParticipants();
+  }, [participantsLoaded, refreshParticipants]);
+  useSpotlightShortcut(openSearch);
   const [actionHost, setActionHost] = useState<HTMLDivElement | null>(null);
   const { showToast } = useToast();
   const beforeLeave = useRef<(() => Promise<void>) | undefined>(undefined);
@@ -209,7 +217,7 @@ function Workspace({ contest, classroomId, section }: { contest: ContestDetail; 
         topBar={<ExamTopBar contest={contest} onExport={() => setExportOpen(true)} />}
         sidebar={<ExamSidebar classroomId={classroomId} contest={contest} step={current} appeals={pendingAppeals} now={now}
           previewPath={previewPath} project={seating ? undefined : project} onRehearse={rehearse} requestStep={requestStep}
-          view={subView} goTo={(path) => void goTo(path)} onExport={() => setExportOpen(true)} />}
+          view={subView} goTo={(path) => void goTo(path)} onExport={() => setExportOpen(true)} onSearch={openSearch} />}
         sidebarLabel={t("examWorkspace.overview.entries")}
         sidebarBrand={<TeacherBrand />}
         // Grading folds before its list loads into the second level, so the sidebar does not jump.
@@ -225,6 +233,7 @@ function Workspace({ contest, classroomId, section }: { contest: ContestDetail; 
             requestStep={requestStep}
             goTo={goTo}
             onExport={() => setExportOpen(true)}
+            onSearch={openSearch}
           />
         }
       >
@@ -265,6 +274,7 @@ function Workspace({ contest, classroomId, section }: { contest: ContestDetail; 
         <StudentDrawer key={openedStudent} now={now} classroomId={classroomId} contest={contest} studentId={openedStudent}
           order={studentOrder} onSelect={(id) => showStudent(id)} onClose={() => showStudent(null)} />
       </Suspense>}
+      {searching && <StudentSpotlight onSelect={showStudent} onClose={() => setSearching(false)} />}
       {exportOpen && <Suspense fallback={<PageLoading />}><ExportDialog open onClose={() => setExportOpen(false)} contest={contest} contestId={contest.id} /></Suspense>}
     </TeacherWorkspaceFrame>
   </ExamWorkspaceSlots.Provider>;

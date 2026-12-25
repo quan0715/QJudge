@@ -67,7 +67,7 @@ vi.mock("@/features/contest/contexts", () => {
   return {
     ContestProvider: Provider, ContestAdminProvider: Provider,
     useContest: () => ({ contest: state.contest }),
-    useContestAdmin: () => ({ participants: Array.from({ length: state.started }, (_, i) => ({ examStatus: state.locked && !i ? "locked" : "in_progress" })), participantsStale: state.rosterStale, initialLoading: state.initialLoading, participantsLoaded: state.rosterAvailable, refreshParticipants: retryRoster }),
+    useContestAdmin: () => ({ participants: Array.from({ length: state.started }, (_, i) => ({ userId: String(i + 1), username: "s" + (i + 1), displayName: "學生" + (i + 1), examStatus: state.locked && !i ? "locked" : "in_progress" })), participantsStale: state.rosterStale, initialLoading: state.initialLoading, participantsLoaded: state.rosterAvailable, refreshParticipants: retryRoster }),
   };
 });
 vi.mock("@/features/contest/hooks/useAdminParticipantsPolling", () => ({ useAdminParticipantsPolling: () => {} }));
@@ -570,4 +570,50 @@ it("keeps the seating entries under preparation and proctoring only when enabled
   fireEvent.click(sidebar.getByRole("link", { name: "監考，2 人考試中" }));
   await screen.findByText("Monitoring");
   expect(sidebar.getByRole("link", { name: "座位表" })).toHaveAttribute("href", root + "/proctor?view=seating");
+});
+
+const pressSearch = (target: Element | Window = window, keys = { metaKey: true }) => fireEvent.keyDown(target, { key: "k", ...keys });
+
+it.each([{ metaKey: true }, { ctrlKey: true }])("finds a student from the keyboard and opens them over the current step (%o)", async (keys) => {
+  start(root + "/proctor");
+  await screen.findByText("Monitoring");
+  expect(fireEvent.keyDown(window, { key: "k", ...keys })).toBe(false);
+  const input = await screen.findByRole("combobox", { name: "搜尋姓名、帳號或 Email" });
+  fireEvent.change(input, { target: { value: "學生2" } });
+  fireEvent.keyDown(input, { key: "Enter" });
+  expect(await screen.findByRole("dialog", { name: "Student 2" })).toBeVisible();
+  expect(screen.getByTestId("location").textContent).toBe(root + "/proctor?student=2");
+  expect(screen.queryByRole("combobox")).toBeNull();
+});
+
+it("opens the student search from the sidebar", async () => {
+  start(root + "/results");
+  const sidebar = await screen.findByRole("navigation", { name: "考試入口" });
+  fireEvent.click(within(sidebar).getByRole("button", { name: "搜尋學生" }));
+  expect(await screen.findByRole("combobox")).toBeVisible();
+});
+
+it("searches from a guarded editor without counting as an edit", async () => {
+  start(root + "/compose");
+  pressSearch(await screen.findByLabelText("Question editor"));
+  expect(await screen.findByRole("combobox")).toBeVisible();
+  expect(screen.queryByRole("alertdialog")).toBeNull();
+});
+
+it("leaves an open confirmation alone", async () => {
+  start(root + "/compose");
+  await screen.findByLabelText("Question editor");
+  attemptEdit("Question editor");
+  pressSearch(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "取消" }));
+  expect(screen.queryByRole("combobox")).toBeNull();
+});
+
+it("asks for the roster again when the first load failed", async () => {
+  state.rosterAvailable = false;
+  state.rosterStale = true;
+  start(root + "/proctor");
+  await screen.findByText("Monitoring");
+  pressSearch();
+  await screen.findByRole("combobox");
+  expect(retryRoster).toHaveBeenCalledTimes(1);
 });
