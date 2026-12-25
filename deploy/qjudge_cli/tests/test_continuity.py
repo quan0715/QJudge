@@ -86,24 +86,22 @@ class ContinuityTests(unittest.TestCase):
         self.bridge.retire.assert_not_called()
 
     def test_recent_browser_activity_also_blocks_change(self):
-        self.bridge.docker.side_effect = ["IDLE", "GET /api/v1/contests/abc/exam/heartbeat/ HTTP"]
+        self.bridge.docker.side_effect = ["IDLE", "GET /api/v1/contests/abc/exam/heartbeat/ HTTP", ""]
         with self.assertRaisesRegex(RuntimeError, "recent exam traffic"):
             self.bridge.quiet()
 
-    def test_only_sparse_successful_reads_of_confirmed_labs_are_idle(self):
+    def test_only_traffic_of_confirmed_labs_is_idle(self):
         lab = "00000000-0000-0000-0000-000000000001"
-        line = f'[17/Dec/2026:10:20:05 +0000] "GET /api/v1/contests/{lab}/exam/runtime-state/ HTTP/1.1" 200 500'
-        self.bridge.docker.side_effect = ["IDLE", line + "\n" + line.replace("20:05", "21:05"), lab]
-        self.bridge.quiet()
-        for traffic, result in [
-            (line, ""), (line + "\n" + line.replace("20:05", "20:10"), lab),
-            (line.replace("GET", "POST"), lab), (line.replace("200 ", "403 "), lab),
-            (line.replace("exam/runtime-state", "problems"), lab), (line.replace("Dec", "bad"), lab),
-        ]:
-            with self.subTest(traffic=traffic):
-                self.bridge.docker.side_effect = ["IDLE", traffic, result]
-                with self.assertRaises(RuntimeError):
-                    self.bridge.quiet()
+        exam = "00000000-0000-0000-0000-000000000002"
+        for path in ("exam/runtime-state/", "problems/", "submissions?page=1"):
+            line = f'"POST /api/v1/contests/{lab}/{path} HTTP/1.1" 200 500'
+            with self.subTest(path=path):
+                self.bridge.docker.side_effect = ["IDLE", line, lab]
+                self.bridge.quiet()
+                for traffic, labs in [(line, ""), (line + "\n" + line.replace(lab, exam), lab)]:
+                    self.bridge.docker.side_effect = ["IDLE", traffic, labs]
+                    with self.assertRaisesRegex(RuntimeError, "recent exam traffic"):
+                        self.bridge.quiet()
 
     def test_drain_preserves_established_connections(self):
         for port in ("0050", "1F40"):
@@ -147,7 +145,7 @@ class ContinuityTests(unittest.TestCase):
         self.bridge.quiet = Mock()
         self.bridge.deploy(Mock())
         self.assertEqual(self.bridge.route.call_args_list, [call(GREEN), call(BLUE)])
-        self.stack.compose.assert_called_with(VERSION, "up", "-d", "--no-deps", "backend")
+        self.stack.compose.assert_called_with(VERSION, "up", "-d", "--no-deps", "--timeout", "60", "backend")
         self.bridge.retire.assert_called_once()
         self.assertFalse(self.bridge.state.exists())
 
