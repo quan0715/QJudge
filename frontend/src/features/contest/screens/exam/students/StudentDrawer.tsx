@@ -67,7 +67,8 @@ export default function StudentDrawer({ now, classroomId, contest, studentId, or
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (modalActive) return;
+      // Something opened over the drawer, such as the student search, already used the key.
+      if (modalActive || event.defaultPrevented) return;
       if (event.key === "Escape") {
         onClose();
         return;

@@ -479,6 +479,12 @@
     "remaining": "남은 응시 시간 {{time}}"
   },
   "examWorkspace": {
+    "spotlight": {
+      "open": "학생 검색",
+      "hint": "이름, 계정 또는 이메일 검색",
+      "noMatch": "일치하는 학생이 없습니다",
+      "loadFailed": "학생 목록을 불러오지 못했습니다"
+    },
     "publish": {
       "retract": "공개 취소",
       "retractTitle": "시험 공개를 취소할까요?",
