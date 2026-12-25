@@ -175,6 +175,25 @@ export default function GradeAppealDialog({ contestId, appealId, answerId, quest
             <h4 className={styles.sectionTitle}>{t("gradeAppeal.thread", "申訴對話")}{ticket ? ` · ${ticket.messages.length}` : ""}</h4>
             <ol className={styles.thread}>
               {ticket?.messages.map(message => {
+                if (message.kind === "system" && message.grade_change) {
+                  const { score, feedback } = message.grade_change;
+                  const points = (value: number | null) => value === null
+                    ? t("gradeAppeal.pendingGrade", "未批改") : formatScore(value);
+                  const empty = t("gradeAppeal.emptyFeedback", "無評語");
+                  return <li className={styles.change} key={message.id}>
+                    <div className={styles.byline}>
+                      <Tag tone="neutral">{t("gradeAppeal.system", "系統")}</Tag>
+                      <time className={styles.time} dateTime={message.created_at}>{formatDate(message.created_at, { includeSeconds: true })}</time>
+                    </div>
+                    {score && <p className={styles.content}>
+                      {t("gradeAppeal.rawGrade", "原始評分")} {points(score.before)} → {points(score.after)} / {formatScore(score.max)}
+                    </p>}
+                    {feedback && <>
+                      <p className={styles.content}>{t("gradeAppeal.previousFeedback", "原評語")} · {feedback.before || empty}</p>
+                      <p className={styles.content}>{t("gradeAppeal.updatedFeedback", "新評語")} · {feedback.after || empty}</p>
+                    </>}
+                  </li>;
+                }
                 const fromStudent = message.author_id === ticket.student_id;
                 return <li className={styles.post} key={message.id}>
                   <div className={styles.rail}><Avatar identity={message.author_id ?? undefined} name={message.author_username} url={message.author_avatar_url ?? undefined} size="sm" /></div>

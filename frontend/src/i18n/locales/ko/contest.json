@@ -3836,6 +3836,12 @@
     }
   },
   "gradeAppeal": {
+    "system": "시스템",
+    "rawGrade": "원점수",
+    "pendingGrade": "미채점",
+    "previousFeedback": "이전 피드백",
+    "updatedFeedback": "새 피드백",
+    "emptyFeedback": "피드백 없음",
     "waitingForStaff": "교사 답변 대기 중",
     "waitingForStudent": "응시자 답변 대기 중",
     "loadFailed": "이의 신청을 불러오지 못했습니다. 새로 고친 뒤 다시 시도하세요.",

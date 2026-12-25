@@ -54,7 +54,7 @@ def assert_exam_window_open(contest):
         raise ValidationError('Contest has ended.')
 
 
-def validate_exam_operation(contest, user, require_in_progress=False, allow_admin_bypass=True):
+def validate_exam_operation(contest, user, require_in_progress=False, allow_admin_bypass=True, *, lock_participant=False):
     """
     3-layer permission check for exam operations.
 
@@ -68,24 +68,33 @@ def validate_exam_operation(contest, user, require_in_progress=False, allow_admi
     Raises DRF exceptions instead of constructing Response objects; views own
     HTTP response serialization.
     """
+    # Autosave already holds shared schedule locks. Wait for an in-flight
+    # hand-in before reading the status and checking the clock.
+    participants = ContestParticipant.objects
+    if lock_participant:
+        participants = participants.select_for_update()
+
     # Manager bypass for Layer 1 and 2 (platform_admin / owner / co_owner)
     if allow_admin_bypass and can_manage_contest(user, contest):
         try:
-            participant = ContestParticipant.objects.get(contest=contest, user=user)
+            participant = participants.get(contest=contest, user=user)
             return participant
         except ContestParticipant.DoesNotExist:
             # Managers don't need to be registered
             return None
 
     require_exam_assignment(contest, user)
-    assert_exam_window_open(contest)
+    if not lock_participant:
+        assert_exam_window_open(contest)
 
     # Layer 3: Participant status
     try:
-        participant = ContestParticipant.objects.get(contest=contest, user=user)
+        participant = participants.get(contest=contest, user=user)
     except ContestParticipant.DoesNotExist:
         raise ValidationError(NO_ATTEMPT_MESSAGE)
 
+    if lock_participant:
+        assert_exam_window_open(contest)
     if require_in_progress and participant.exam_status != ExamStatus.IN_PROGRESS:
         raise ValidationError('Exam is not in progress.')
 

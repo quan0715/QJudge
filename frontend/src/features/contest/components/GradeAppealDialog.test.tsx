@@ -107,3 +107,21 @@ it("leaves out the question and answer when the grader already shows them", asyn
   expect(screen.queryByRole("region", { name: "申訴題目與作答" })).toBeNull();
   expect(screen.queryByText("Saved answer")).toBeNull();
 });
+
+
+it.each([true, false])("shows the same system entry without a human author (staff=%s)", async managing => {
+  vi.mocked(api.getGradeAppeal).mockResolvedValue({
+    ...ticket, messages: [...ticket.messages, {
+      id: 2, kind: "system", author_id: null, author_username: "hidden", content: "",
+      created_at: "2026-10-03T00:01:00Z",
+      grade_change: { score: { before: 6, after: 8, max: 10 }, feedback: { before: "Old", after: "Revised" } },
+    }],
+  });
+  render(<GradeAppealDialog contestId="c1" appealId={7} managing={managing} onClose={vi.fn()} onChanged={vi.fn()} />);
+  const event = (await screen.findByText("系統")).closest("li");
+  expect(event).toHaveTextContent("6.00 → 8.00 / 10.00");
+  expect(event).toHaveTextContent("原評語 · Old");
+  expect(event).toHaveTextContent("新評語 · Revised");
+  expect(event).not.toHaveTextContent("hidden");
+  expect(event?.querySelector("img,button")).toBeNull();
+});

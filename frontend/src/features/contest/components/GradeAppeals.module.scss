@@ -66,6 +66,15 @@
   min-width: 0;
 }
 
+.change {
+  display: grid;
+  gap: var(--qj-space-2);
+  margin-block: var(--qj-space-2);
+  padding: var(--qj-space-3);
+  border-inline-start: 3px solid var(--qj-border);
+  min-width: 0;
+}
+
 .post {
   display: grid;
   grid-template-columns: 1.75rem minmax(0, 1fr);
