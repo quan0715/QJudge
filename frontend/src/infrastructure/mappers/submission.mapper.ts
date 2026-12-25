@@ -68,13 +68,13 @@ export function mapSubmissionDetailDto(dto: SubmissionDetailDto): SubmissionDeta
             id: dto.user.id,
             username: dto.user.username,
             email: dto.user.email || "",
-            role: (dto.user as any).role, // Optional role
+            role: dto.user.role,
           }
         : undefined,
 
     problem:
       dto.problem && typeof dto.problem === "object"
-        ? mapProblemDto(dto.problem as any)
+        ? mapProblemDto(dto.problem)
         : undefined,
 
     results: Array.isArray(dto.results)

@@ -247,3 +247,25 @@ def test_closed_run_can_drain_after_bucket_move_only(tmp_path):
         assert registry.ensure(draining) is runtime
     finally:
         registry.close()
+
+
+def test_active_storage_move_needs_explicit_disabled_monitoring_and_same_contract(tmp_path):
+    initial = descriptor()
+    def moved(bucket, **changes):
+        policy = {**dict(initial.bootstrap.archive_policy), "bucket": bucket, **changes}
+        return replace(initial, bootstrap=replace(initial.bootstrap, archive_policy=policy))
+
+    with RunRegistry(root=tmp_path, backend_factory=lambda _: FakeBackend()) as registry:
+        runtime = registry.ensure(moved("old"))
+        for flag in (False, None, 1, "true"):
+            with pytest.raises(DescriptorConflict):
+                registry.ensure(moved("new"), monitoring_disabled=flag)
+        for invalid in (moved("new", key_prefix="other/"), replace(moved("new"), schedule_revision=2),
+                        replace(moved("new"), scheduled_end_ms=initial.scheduled_end_ms + 1)):
+            with pytest.raises(DescriptorConflict):
+                registry.ensure(invalid, monitoring_disabled=True)
+        assert registry.ensure(moved("new"), monitoring_disabled=True) is runtime
+
+    with RunRegistry(root=tmp_path, backend_factory=lambda _: FakeBackend()) as registry:
+        registry.recover([{**moved("new").to_payload(), "monitoring_disabled": True}])
+        assert registry.get(initial.bootstrap.run_id).healthy

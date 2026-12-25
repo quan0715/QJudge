@@ -54,14 +54,17 @@ class RunDescriptor:
             payload.pop(field)
         return payload
 
-    def matches_snapshot(self, prior):
+    def matches_snapshot(self, prior, *, monitoring_disabled=False):
         current = self.immutable_identity()
         original = prior.immutable_identity()
         if current == original:
             return True
-        # After intake closes, archive PUTs use fresh backend-signed URLs.
-        # A storage move must not change any other part of the run contract.
-        if (self.session_state != "draining" or self.bootstrap.server_ms < self.accept_until_ms
+        # Archive PUTs use fresh backend-signed URLs. During active sessions
+        # require explicit confirmation from the authenticated backend. Never
+        # infer disabled monitoring from an empty participant list or a clock.
+        closed = self.session_state == "draining" and self.bootstrap.server_ms >= self.accept_until_ms
+        disabled = monitoring_disabled is True and self.session_state == prior.session_state == "active"
+        if (not (closed or disabled)
                 or self.schedule_revision != prior.schedule_revision or self.schedule() != prior.schedule()):
             return False
         policy = current["archive_policy"]

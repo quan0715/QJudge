@@ -1,3 +1,5 @@
+import type { UserRole } from "@/core/entities/user.entity";
+
 export interface TestCaseResultDto {
   id: number | string;
   test_case?: number | string;
@@ -33,6 +35,7 @@ export interface SubmissionDetailDto extends SubmissionDto {
     id: number | string;
     username: string;
     email?: string;
+    role?: UserRole;
     profile?: {
       display_name?: string;
     };

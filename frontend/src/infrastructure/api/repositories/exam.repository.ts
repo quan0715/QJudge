@@ -142,18 +142,34 @@ export interface IntegrityEvidenceReview {
   items: IntegrityEvidenceReviewItem[];
 }
 
+interface IntegrityEvidenceReviewDto {
+  evidence_status: IntegrityEvidenceReview["evidenceStatus"];
+  evidence_sources?: IntegrityEvidenceReview["evidenceSources"];
+  items?: {
+    chunk_id: string | number;
+    source: IntegrityEvidenceReviewItem["source"];
+    status: IntegrityEvidenceReviewItem["status"];
+    start_at_ms: number;
+    end_at_ms: number;
+    byte_size: number;
+    codec: string;
+    content_type: string;
+    url?: string | null;
+  }[];
+}
+
 export const getIntegrityEvidenceReview = async (
   contestId: string,
   eventId: string,
 ): Promise<IntegrityEvidenceReview> => {
-  const data = await requestJson<any>(
+  const data = await requestJson<IntegrityEvidenceReviewDto>(
     httpClient.get(`/api/v1/contests/${contestId}/exam/integrity/evidence/review/?event_id=${encodeURIComponent(eventId)}`),
     "Failed to fetch integrity evidence",
   );
   return {
     evidenceStatus: data.evidence_status,
     evidenceSources: data.evidence_sources ?? {},
-    items: Array.isArray(data.items) ? data.items.map((item: any) => ({
+    items: Array.isArray(data.items) ? data.items.map((item) => ({
       chunkId: String(item.chunk_id), source: item.source, status: item.status,
       startAtMs: item.start_at_ms, endAtMs: item.end_at_ms, byteSize: item.byte_size,
       codec: item.codec, contentType: item.content_type, url: item.url ?? null,

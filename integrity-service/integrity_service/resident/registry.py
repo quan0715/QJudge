@@ -64,7 +64,7 @@ class RunRegistry:
                         self._references.pop(run_id, None)
                     self._retired.discard(run_id)
 
-    def ensure(self, descriptor: RunDescriptor, service_gap=None) -> WorkerRuntime:
+    def ensure(self, descriptor: RunDescriptor, service_gap=None, monitoring_disabled=False) -> WorkerRuntime:
         run_id = descriptor.bootstrap.run_id
         with self._run_lock(run_id):
             prior = self._descriptors.get(run_id)
@@ -75,7 +75,7 @@ class RunRegistry:
                 if prior is None and log.records:
                     prior = RunDescriptor.from_payload(log.records[-1])
                 if prior is not None:
-                    if not descriptor.matches_snapshot(prior):
+                    if not descriptor.matches_snapshot(prior, monitoring_disabled=monitoring_disabled):
                         raise DescriptorConflict("immutable Run snapshot changed")
                     if descriptor.schedule_revision < prior.schedule_revision:
                         raise DescriptorConflict("stale schedule revision")
@@ -189,7 +189,8 @@ class RunRegistry:
         # Local files alone never authorize a Run or its latest schedule.
         for payload in payloads:
             try:
-                self.ensure(RunDescriptor.from_payload(payload), payload.get("service_gap"))
+                self.ensure(RunDescriptor.from_payload(payload), payload.get("service_gap"),
+                            monitoring_disabled=payload.get("monitoring_disabled"))
             except Exception:
                 continue
 

@@ -98,6 +98,7 @@ def build_resident_descriptor(run) -> dict:
             "scheduled_start_ms": int(run.scheduled_start_at.timestamp() * 1000),
             "scheduled_end_ms": int(run.scheduled_end_at.timestamp() * 1000),
             "accept_until_ms": int(run.accept_until.timestamp() * 1000),
+            "monitoring_disabled": run.contest.cheat_detection_enabled is False,
             "session_state": run.session_state}
 
 
