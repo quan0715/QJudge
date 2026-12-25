@@ -28,4 +28,21 @@ describe("getAuthedLandingPath", () => {
     window.sessionStorage.setItem("qjudge.action_link_token", "abc");
     expect(getAuthedLandingPath(onboardedUser)).toBe("/invite/abc");
   });
+
+  it("resumes a pending authorization request", () => {
+    const next = "/o/authorize/?client_id=c&redirect_uri=https%3A%2F%2Fclaude.ai%2Fcallback";
+    window.sessionStorage.setItem("qjudge.oauth_next", next);
+    expect(getAuthedLandingPath(onboardedUser)).toBe(next);
+  });
+
+  it.each([
+    "https://evil.test/o/authorize/",
+    "//evil.test/o/authorize/",
+    "/\\evil.test/o/authorize/",
+    "javascript:alert(1)",
+    "/o/authorize/../../admin",
+  ])("does not follow %s after sign-in", (next) => {
+    window.sessionStorage.setItem("qjudge.oauth_next", next);
+    expect(getAuthedLandingPath(onboardedUser)).toBe("/classrooms");
+  });
 });
