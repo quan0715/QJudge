@@ -124,7 +124,20 @@ def receive(stdin, fd):
         remaining -= len(chunk)
 
 
+def oom_kills():
+    # Never attribute a host-wide OOM to this submission.
+    try:
+        with open("/proc/self/cgroup") as groups:
+            if groups.read().strip() != "0::/":
+                return None
+        with open("/sys/fs/cgroup/memory.events.local") as events:
+            return int(dict(line.split() for line in events)["oom_kill"])
+    except (OSError, KeyError, ValueError):
+        return None
+
+
 def emit(header, output=None):
+    header["oom_kills"] = oom_kills()
     size = os.fstat(output).st_size if output is not None else 0
     header.update(ole=size > OUTPUT_LIMIT, size=min(size, OUTPUT_LIMIT))
     os.write(1, json.dumps(header).encode() + b"\n")
