@@ -37,13 +37,20 @@ from apps.users.models import User
 from apps.contests.models import Contest, ContestParticipant
 owner = User.objects.create_user(username='upgrade-probe')
 now = timezone.now()
-exam = Contest.objects.create(owner=owner, name='upgrade-probe', status='published',
-    contest_type='coding', start_time=now-timedelta(days=2), end_time=now-timedelta(days=1),
-    results_published=False, cheat_detection_enabled=False)
-if hasattr(exam, 'legacy_manual_results'):
-    Contest.objects.filter(pk=exam.pk).update(legacy_manual_results=True)
-ContestParticipant.objects.create(contest=exam, user=owner, started_at=exam.start_time,
-    started_as_student=True, exam_status='submitted', left_at=exam.end_time)
+for policy in ("manual", "automatic"):
+    # Before contests.0016 the deadline determined which exams were retained
+    # as manual. Later releases expose the same column under two ORM names.
+    manual = policy == "manual"
+    end = now - timedelta(days=1) if manual else now + timedelta(days=1)
+    exam = Contest.objects.create(owner=owner, name=policy, status='published',
+        contest_type='coding', start_time=now-timedelta(days=2), end_time=end,
+        results_published=False, cheat_detection_enabled=False)
+    for field in ("manual_results", "legacy_manual_results"):
+        if hasattr(exam, field):
+            Contest.objects.filter(pk=exam.pk).update(**{field: manual})
+            break
+    ContestParticipant.objects.create(contest=exam, user=owner, started_at=exam.start_time,
+        started_as_student=True, exam_status='submitted', left_at=now-timedelta(days=1))
 """
 
 
@@ -121,9 +128,12 @@ def main():
                     SELECT c.legacy_manual_results, c.results_published, p.exam_status,
                            p.left_at = c.end_time, p.pending_report_hash IS NULL
                     FROM contests c JOIN contest_participants p ON p.contest_id = c.id
-                    WHERE c.name = 'upgrade-probe'
+                    WHERE c.name IN ('manual', 'automatic') ORDER BY c.name
                 """)
-                assert cursor.fetchall() == [(True, False, "submitted", True, True)]
+                assert cursor.fetchall() == [
+                    (False, False, "submitted", False, True),
+                    (True, False, "submitted", True, True),
+                ]
             print(f"{release[:12]}: schema, publication policy, submission and ledger verified.")
 
 
