@@ -3676,6 +3676,12 @@
     "initializationFailedHelp": "Tell the proctor. You can keep answering; don't clear your browser data."
   },
   "gradeAppeal": {
+    "system": "System",
+    "rawGrade": "Raw score",
+    "pendingGrade": "Ungraded",
+    "previousFeedback": "Previous feedback",
+    "updatedFeedback": "New feedback",
+    "emptyFeedback": "No feedback",
     "loadFailed": "Could not load the appeal. Refresh and try again.",
     "alreadyExists": "This question already has an appeal",
     "draftKept": "Your draft is kept. Review the thread, then send your message.",

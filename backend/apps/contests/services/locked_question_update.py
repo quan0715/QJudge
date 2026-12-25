@@ -16,6 +16,7 @@ from apps.contests.models import (
     ExamQuestionType,
 )
 
+from .grade_history import grade_values, record_changes
 from .question_edit_lock import ContestQuestionEditLocked
 
 ExistingGradesAction = Literal["regrade", "keep", "mark_pending"]
@@ -132,8 +133,10 @@ def apply_locked_question_update(
         setattr(locked_question, name, value)
     locked_question.save(update_fields=[*changes, "updated_at"])
 
-    if action == "regrade":
+    if action in {"regrade", "mark_pending"}:
         answers = list(ExamAnswer.objects.select_for_update().filter(question=locked_question))
+        changes_by_id = {a.pk: (a, grade_values(a)) for a in answers}
+    if action == "regrade":
         now = timezone.now()
         for answer in answers:
             answer.question = locked_question
@@ -147,10 +150,15 @@ def apply_locked_question_update(
                 ["score", "is_correct", "graded_by", "graded_at", "updated_at"],
             )
     elif action == "mark_pending":
+        for answer in answers:
+            answer.question = locked_question
+            answer.score = None
         ExamAnswer.objects.filter(question=locked_question).update(
             score=None, is_correct=None, graded_by=None, graded_at=None,
             updated_at=timezone.now(),
         )
+    if action in {"regrade", "mark_pending"}:
+        record_changes(contest, changes_by_id)
 
     policy_changed = bool(changes & POLICY_FIELDS)
     scores_changed = action in {"regrade", "mark_pending"} or policy_changed

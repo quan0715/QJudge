@@ -106,8 +106,10 @@ export default function ContestGradingWorkbenchScreen({
     [queryClient, contestId],
   );
   const reloadAnswers = data.reloadAnswers;
+  const [appealRevision, setAppealRevision] = useState(0);
   const reloadGrading = useCallback(async () => {
     const [rows] = await Promise.all([reloadAnswers("fresh"), invalidateProgress()]);
+    setAppealRevision((value) => value + 1);
     return rows;
   }, [reloadAnswers, invalidateProgress]);
   const batch = useBatchGrading(contestId, data.answers, {
@@ -528,6 +530,7 @@ export default function ContestGradingWorkbenchScreen({
                   showContext={false}
                   contestId={contestId}
                   appealId={appeal.id}
+                  refreshKey={appealRevision}
                   onClose={() => openRow(null)}
                   onChanged={updateAppeal}
                 />

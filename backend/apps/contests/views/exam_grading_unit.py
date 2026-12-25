@@ -13,6 +13,7 @@ from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 
+from ..services.grade_history import grade_values, save_grade
 from ..models import Contest, ExamAnswer, ExamBatchGradeWrite, ExamGradingUnit, ExamQuestion
 from ..permissions import can_manage_contest
 from ..serializers import ExamAnswerGradeSerializer
@@ -214,10 +215,11 @@ class ExamGradingUnitMixin:
                     else:
                         grade = unit.drafts[aid]
                         now = timezone.now()
+                        before = grade_values(answer)
                         answer.score, answer.feedback = grade['score'], grade['feedback']
                         answer.graded_by, answer.graded_at = request.user, now
                         answer.is_correct = grade['score'] > 0
-                        answer.save()
+                        save_grade(current_contest, answer, before)
                         ExamBatchGradeWrite.objects.create(
                             answer=answer, session_id=unit.session_id, run_id=unit.run_id, grader=request.user,
                             score=grade['score'], feedback=grade['feedback'], graded_at=now,

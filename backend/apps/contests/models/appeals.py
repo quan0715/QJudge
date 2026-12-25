@@ -18,7 +18,18 @@ class GradeAppealMessage(models.Model):
     appeal = models.ForeignKey(GradeAppeal, on_delete=models.CASCADE, related_name='messages')
     author = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name='+')
     content = models.TextField(max_length=5000)
+    grade_change = models.JSONField(null=True, editable=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         ordering = ['created_at', 'id']
+
+
+class SubmittedAnswer(models.Model):
+    """Append a frozen rendering each time an answer is submitted."""
+    exam_answer = models.ForeignKey("contests.ExamAnswer", on_delete=models.CASCADE, related_name="submissions")
+    submitted_at = models.DateTimeField()
+    data = models.JSONField(editable=False)
+
+    class Meta:
+        ordering = ["-id"]

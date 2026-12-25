@@ -28,13 +28,15 @@ def test_only_first_transition_schedules_after_commit(attempt, settings, enabled
     if not enabled:
         settings.EMAIL_MODE = 'disabled'
     callbacks = []
-    with patch('apps.contests.services.exam_submission.clear_active_session'), \
+    with patch('apps.contests.services.exam_submission.capture_submission') as capture, \
+         patch('apps.contests.services.exam_submission.clear_active_session'), \
          patch('apps.contests.services.exam_submission.clear_exam_allowed_jti'), \
          patch('apps.contests.services.integrity_upload_grants.prepare_upload_grant'), \
          patch('django.db.transaction.on_commit', side_effect=lambda fn, **kw: callbacks.append(fn)), \
          patch('apps.contests.tasks.deliver_submission_email.delay', side_effect=OSError) as send:
         finalize_submission(attempt, submit_reason='Submitted')
         finalize_submission(attempt, submit_reason='Repeated')
+        capture.assert_called_once_with(attempt)
         assert len(callbacks) == int(enabled)
         send.assert_not_called()
         for callback in callbacks:
