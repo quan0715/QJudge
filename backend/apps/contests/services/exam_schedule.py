@@ -238,9 +238,8 @@ def _persist_resident_health(guard, health, now):
 def reconcile_integrity_once(now):
     """Single owner across processes, with no row locks held during HTTP.
 
-    Unchanged legacy schedules retain the existing worker lifecycle. Revised
-    legacy exams get a backend fallback because their original end command is
-    now terminally ignored. Existing resident ownership survives switch rollback.
+    Finalize due attempts and publish eligible results independently of
+    resident synchronization. Dispatch reports after the deadline transaction.
     """
     from apps.contests.services.integrity_sessions import ensure_resident_session
     result = {"prepared": 0, "synchronized": 0, "failed": 0, "submitted": 0, "skipped": 0}

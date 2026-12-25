@@ -33,11 +33,6 @@ export interface ApiErrorItem {
   details?: Record<string, unknown>;
 }
 
-export interface ApiErrorEnvelope {
-  errors: ApiErrorItem[];
-  meta: BaseMeta;
-}
-
 export class EnvelopeError extends Error {
   status: number;
   errors: ApiErrorItem[];

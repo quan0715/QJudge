@@ -22,7 +22,7 @@ export interface EvidenceCoordinatorOptions {
   repository: Pick<ExamIntegrityRepository, "submitEvidenceCheckpoint">;
   fetchFn?: typeof fetch;
   now?: () => number;
-  /** Resident only: bound each network request; legacy retains its existing behavior. */
+  /** Optional deadline for each individual evidence request. */
   requestTimeoutMs?: number;
   onRetryableFailure?: (error: Error) => void;
 }
