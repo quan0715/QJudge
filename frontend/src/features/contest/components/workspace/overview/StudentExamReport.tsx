@@ -55,17 +55,10 @@ export function StudentExamReport({
       actions={
         // Wrapped so the phone's floating-button style does not squeeze the block.
         <span className={styles.downloadSlot}>
-          <button
-            type="button"
-            className={styles.download}
-            aria-label={t("studentWorkspace.overview.downloadReport", "下載成績報告")}
-            onClick={() => setDownloadOpen(true)}
-          >
-            <Download size={24} aria-hidden="true" />
-            <span className={styles.downloadText} aria-hidden="true">
-              {t("studentWorkspace.overview.downloadReport", "下載成績報告")}
-            </span>
-          </button>
+          <Button kind="secondary" size="xl" icon={<Download size={20} />} justify="between"
+            className={styles.download} onClick={() => setDownloadOpen(true)}>
+            {t("studentWorkspace.overview.downloadReport", "下載成績報告")}
+          </Button>
         </span>
       }
     >

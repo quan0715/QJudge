@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Add } from "@popcornt/ui";
+import { Add, ListRow } from "@popcornt/ui";
 import { DataBase, DocumentImport } from "@/shared/ui/kit/TeacherIcons";
 import { useTranslation } from "react-i18next";
 import type {
@@ -500,43 +500,18 @@ const CodingTestEditor: React.FC<CodingTestEditorLayoutProps> = ({
                   </p>
                 </div>
                 <div className={styles.starterGrid}>
-                  <button
-                    type="button"
-                    className={styles.starterCard}
-                    onClick={handleAddTemplate}
-                  >
-                    <Add size={18} className={styles.starterIcon} aria-hidden="true" />
-                    <span className={styles.starterCopy}>
-                      <span className={styles.starterTitle}>
-                        {t("examEditor.createQuestion", "直接建立新題目")}
-                      </span>
-                      <span className={styles.starterDesc}>
-                        {t(
-                          "examEditor.codingCreateStarterDesc",
-                          "從空白題目開始，撰寫題敘並上傳評測測資",
-                        )}
-                      </span>
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    className={styles.starterCard}
-                    data-navigation=""
-                    onClick={() => setBankImportOpen(true)}
-                  >
-                    <DataBase size={18} className={styles.starterIcon} aria-hidden="true" />
-                    <span className={styles.starterCopy}>
-                      <span className={styles.starterTitle}>
-                        {t("examEditor.importFromBank", "從題庫匯入")}
-                      </span>
-                      <span className={styles.starterDesc}>
-                        {t(
-                          "examEditor.codingImportStarterDesc",
-                          "從既有程式題庫瀏覽並一鍵匯入題目",
-                        )}
-                      </span>
-                    </span>
-                  </button>
+                  <ListRow
+                    leading={<Add size={18} aria-hidden="true" />}
+                    title={t("examEditor.createQuestion", "直接建立新題目")}
+                    meta={t("examEditor.codingCreateStarterDesc", "從空白題目開始，撰寫題敘並上傳評測測資")}
+                    onOpen={handleAddTemplate}
+                  />
+                  <ListRow
+                    leading={<DataBase size={18} aria-hidden="true" />}
+                    title={t("examEditor.importFromBank", "從題庫匯入")}
+                    meta={t("examEditor.codingImportStarterDesc", "從既有程式題庫瀏覽並一鍵匯入題目")}
+                    onOpen={() => setBankImportOpen(true)}
+                  />
                 </div>
               </div>
             )}

@@ -1,3 +1,4 @@
+import { IconButton } from "@popcornt/ui";
 import { useMemo, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronLeft, ChevronRight } from "@popcornt/ui";
@@ -40,14 +41,14 @@ export function LiveGrid({ roster, snapshot, transport, state, layout, page, onP
     </div>
     <div className={styles.pager}>
       <span>{t("proctoringPanel.pageCount", "第 {{page}}／{{pages}} 頁・{{count}} 人", { page: current + 1, pages, count: roster.length })}</span>
-      <button type="button" className={styles.squareButton} aria-label={t("proctoringPanel.previousPage", "上一頁")}
+      <IconButton kind="ghost" label={t("proctoringPanel.previousPage", "上一頁")}
         disabled={current === 0} onClick={() => onPage(current - 1)}>
         <ChevronLeft size={16} aria-hidden="true" />
-      </button>
-      <button type="button" className={styles.squareButton} aria-label={t("proctoringPanel.nextPage", "下一頁")}
+      </IconButton>
+      <IconButton kind="ghost" label={t("proctoringPanel.nextPage", "下一頁")}
         disabled={current + 1 >= pages} onClick={() => onPage(current + 1)}>
         <ChevronRight size={16} aria-hidden="true" />
-      </button>
+      </IconButton>
     </div>
   </div>;
 }

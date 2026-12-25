@@ -249,58 +249,9 @@
   min-width: 0;
 }
 
-.tool {
-  display: inline-grid;
-  flex: none;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--qj-radius-sm);
-  background: transparent;
-  color: var(--qj-text-secondary);
-  cursor: pointer;
-
-  &:hover:not(:disabled) {
-    background: var(--qj-surface-hover);
-    color: var(--qj-text);
-  }
-
-  &:disabled {
-    opacity: 0.4;
-    cursor: default;
-  }
-
-  @include focus.ring(-2px);
-}
-
-/* The one primary action in the list, in brand blue. */
-.add {
-  @include arrange.row(8px);
-  width: 100%;
-  min-height: 36px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: var(--qj-radius-sm);
-  background: transparent;
+.addMain .add {
+  justify-content: flex-start;
   color: var(--qj-brand);
-  font: inherit;
-  font-size: 0.875rem;
-  font-weight: 500;
-  cursor: pointer;
-
-  &:hover:not(:disabled),
-  &[aria-expanded="true"] {
-    background: var(--qj-surface-hover);
-  }
-
-  &:disabled {
-    opacity: 0.4;
-    cursor: default;
-  }
-
-  @include focus.ring(-2px);
 }
 
 .footer {

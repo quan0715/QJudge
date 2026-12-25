@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Dialog, DialogBar, DialogTitle, DialogBody, DialogClose, DialogFooter, DialogAction, DialogCancel } from "@/shared/ui/kit";
 import React, { useCallback, useEffect, useState } from "react";
 import { TextInput, Notice, Select } from "@/shared/ui/kit";
@@ -15,17 +16,6 @@ import { Section, ActionRow } from "@/shared/layout/SettingsPanel";
 import { ChoiceSummary } from "./ChoiceSummary";
 import styles from "./BasicInfoSection.module.scss";
 import { HintField } from "./ContentSection";
-
-const executionLimits = [
-  {
-    name: "timeLimit", id: "time-limit", step: 100, max: 60000,
-    label: "時間限制 (ms)", description: "每次提交的最長執行時間，超過將判定為 TLE",
-  },
-  {
-    name: "memoryLimit", id: "memory-limit", step: 16, max: 1024,
-    label: "記憶體限制 (MB)", description: "每次提交可使用的最大記憶體，超過將判定為 MLE",
-  },
-] as const;
 
 interface BasicInfoSectionProps {
   showTags?: boolean;
@@ -50,6 +40,17 @@ const TAG_HEX_COLORS = [
  * Uses AutoSaveField for field-level auto-save
  */
 const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({ showTags = true, hideContentFields = false }) => {
+  const { t } = useTranslation("problem");
+  const executionLimits = [
+    {
+      name: "timeLimit", id: "time-limit", step: 100, max: 60000,
+      label: t("editor.time"), description: t("editor.timeHint"),
+    },
+    {
+      name: "memoryLimit", id: "memory-limit", step: 16, max: 1024,
+      label: t("editor.memory"), description: t("editor.memoryHint"),
+    },
+  ] as const;
   const { user } = useAuth();
   const isAdmin = user?.role === "admin" || !!(user && "is_staff" in user && user.is_staff);
   const isTeacherOrAdmin = isAdmin || user?.role === "teacher";
@@ -68,14 +69,15 @@ const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({ showTags = true, hi
   const [modalError, setModalError] = useState("");
   const [modalLoading, setModalLoading] = useState(false);
 
-  // Load tags
+  const [loadFailed, setLoadFailed] = useState(false);
   const loadTags = useCallback(async () => {
+    setLoadFailed(false);
     setTagsLoading(true);
     try {
       const tags = await getTags();
       setAvailableTags(tags);
-    } catch (error) {
-      console.error("Failed to load tags:", error);
+    } catch {
+      setLoadFailed(true);
     } finally {
       setTagsLoading(false);
     }
@@ -92,7 +94,7 @@ const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({ showTags = true, hi
     fieldOnChange: (value: number[]) => void,
   ) => {
     if (!modalName.trim()) {
-      setModalError("名稱不能為空");
+      setModalError(t("editor.missingName"));
       return;
     }
     setModalLoading(true);
@@ -111,7 +113,7 @@ const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({ showTags = true, hi
       setModalName("");
       setModalColor("#0f62fe");
     } catch (err) {
-      setModalError((err instanceof Error && err.message) || "建立標籤失敗");
+      setModalError((err instanceof Error && err.message) || t("editor.createError"));
     } finally {
       setModalLoading(false);
     }
@@ -120,7 +122,7 @@ const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({ showTags = true, hi
   // Edit tag handler
   const handleEditTag = async () => {
     if (!modalTag || !modalName.trim()) {
-      setModalError("名稱不能為空");
+      setModalError(t("editor.missingName"));
       return;
     }
     setModalLoading(true);
@@ -134,7 +136,7 @@ const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({ showTags = true, hi
       setTagView(null);
       setModalTag(null);
     } catch (err) {
-      setModalError((err instanceof Error && err.message) || "更新標籤失敗");
+      setModalError((err instanceof Error && err.message) || t("editor.editError"));
     } finally {
       setModalLoading(false);
     }
@@ -162,26 +164,26 @@ const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({ showTags = true, hi
       setTagView(null);
       setModalTag(null);
     } catch (err) {
-      setModalError((err instanceof Error && err.message) || "刪除標籤失敗");
+      setModalError((err instanceof Error && err.message) || t("editor.deleteError"));
     } finally {
       setModalLoading(false);
     }
   };
 
   return (
-    <Section title="基本資訊">
+    <Section title={t("editor.basic")}>
       {!hideContentFields && (
         <>
-      <ActionRow label="題目標題" description="顯示於題目列表與題目頁面的標題" descriptionId="problem-title-help">
+      <ActionRow label={t("editor.title")} description={t("editor.titleHint")} descriptionId="problem-title-help">
         <div className={styles.control}>
           <AutoSaveField name="title">
             {({ field, error, invalid, onAutoSaveChange, onAutoSaveBlur }) => (
               <TextInput
                 id="problem-title"
                 aria-describedby="problem-title-help"
-                label="題目標題"
+                label={t("editor.title")}
                 hideLabel
-                placeholder="例如: Two Sum"
+                placeholder={t("editor.example")}
                 error={invalid ? error : undefined}
                 {...field}
                 onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
@@ -202,14 +204,14 @@ const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({ showTags = true, hi
         </>
       )}
 
-      <ActionRow label="難度" description="顯示於題庫與競賽列表中" descriptionId="difficulty-help">
+      <ActionRow label={t("editor.difficulty")} description={t("editor.difficultyHint")} descriptionId="difficulty-help">
         <div className={styles.control}>
           <AutoSaveField name="difficulty">
             {({ field, error, invalid, onAutoSaveChange, onAutoSaveBlur }) => (
               <Select
                 id="difficulty-select"
                 aria-describedby="difficulty-help"
-                label="難度"
+                label={t("editor.difficulty")}
                 hideLabel
                 {...field}
                 error={invalid ? error : undefined}
@@ -222,9 +224,9 @@ const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({ showTags = true, hi
                   onAutoSaveChange(next)
                 }}
                 options={[
-                  { value: "easy", label: "Easy" },
-                  { value: "medium", label: "Medium" },
-                  { value: "hard", label: "Hard" },
+                  { value: "easy", label: t("difficulty.easy") },
+                  { value: "medium", label: t("difficulty.medium") },
+                  { value: "hard", label: t("difficulty.hard") },
                 ]}
               />
             )}
@@ -246,8 +248,8 @@ const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({ showTags = true, hi
                 value={field.value}
                 error={invalid ? error : undefined}
                 max={max}
-                incrementLabel={`增加${label}`}
-                decrementLabel={`減少${label}`}
+                incrementLabel={t("editor.increase", { name: label })}
+                decrementLabel={t("editor.decrease", { name: label })}
                 onChange={(next) => {
                   if (next === null) return;
                   field.onChange(next);
@@ -272,16 +274,21 @@ const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({ showTags = true, hi
             );
 
             return (
-              <ChoiceSummary label="標籤" values={selectedTags.map(tag => tag.name)} empty={tagsLoading ? "載入中…" : "未選擇"}>
+              <ChoiceSummary label={t("editor.tags")} values={selectedTags.map(tag => tag.name)} empty={tagsLoading ? t("editor.loading") : t("editor.none")}>
                 <div className={styles.tagsContainer}>
+                  {loadFailed && (
+                    <Button type="button" kind="ghost" onClick={() => void loadTags()}>
+                      {t("editor.loadError")} · {t("editor.retry")}
+                    </Button>
+                  )}
                   <Combobox
                     className={styles.search}
-                    label="標籤"
+                    label={t("editor.tags")}
                     hideLabel
                     multiple
-                    placeholder="搜尋標籤"
-                    emptyLabel="找不到標籤"
-                    removeLabel={(name) => `移除 ${name}`}
+                    placeholder={t("editor.search")}
+                    emptyLabel={t("editor.notFound")}
+                    removeLabel={(name) => t("editor.remove", { name })}
                     options={availableTags.map((tag) => ({ value: String(tag.id), label: tag.name }))}
                     value={tagsLoading ? [] : (field.value ?? []).map(String)}
                     onChange={(values) => {
@@ -289,36 +296,36 @@ const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({ showTags = true, hi
                       field.onChange(ids);
                       onAutoSaveChange(ids);
                     }}
-                    disabled={tagsLoading}
+                    disabled={tagsLoading || loadFailed}
                   />
-                  {isTeacherOrAdmin && (
-                    <Button type="button" kind="ghost" aria-label="管理標籤" onClick={() => {
+                  {isTeacherOrAdmin && !loadFailed && (
+                    <Button type="button" kind="ghost" aria-label={t("editor.manageTags")} onClick={() => {
                       setQuery("");
                       setModalError("");
                       setTagView("list");
-                    }}>管理</Button>
+                    }}>{t("editor.manage")}</Button>
                   )}
                 </div>
                 <Dialog open={tagView !== null} onClose={() => { if (!modalLoading) setTagView(null); }} size="sm">
                   <DialogBar>
                     <DialogTitle>
-                      {tagView === "create" ? "新增標籤" : tagView === "edit" ? "編輯共用標籤" :
-                        tagView === "delete" ? "刪除共用標籤" : "管理共用標籤"}
+                      {tagView === "create" ? t("editor.addTag") : tagView === "edit" ? t("editor.editTag") :
+                        tagView === "delete" ? t("editor.deleteTag") : t("editor.sharedTags")}
                     </DialogTitle>
-                    <DialogClose label="關閉" disabled={modalLoading} />
+                    <DialogClose label={t("editor.close")} disabled={modalLoading} />
                   </DialogBar>
                   <DialogBody>
                     <div className={styles.fields}>
                       {modalError && <Notice tone="danger" title={modalError} />}
                       {tagView === "list" && (
                         <>
-                          <TextInput label="搜尋共用標籤" hideLabel placeholder="搜尋共用標籤" value={query}
+                          <TextInput label={t("editor.searchShared")} hideLabel placeholder={t("editor.searchShared")} value={query}
                             onChange={(e) => setQuery(e.target.value)} />
                           <div className={styles.tagList}>
-                            {matchingTags.length === 0 && <span>找不到標籤</span>}
+                            {matchingTags.length === 0 && <span>{t("editor.notFound")}</span>}
                             {matchingTags.map(tag => (
                               <Button key={tag.id} type="button" kind="ghost" justify="between" icon={<Edit size={16} />}
-                                aria-label={`編輯 ${tag.name}`} onClick={() => {
+                                aria-label={t("editor.edit", { name: tag.name })} onClick={() => {
                                   setModalTag(tag);
                                   setModalName(tag.name);
                                   setModalColor(tag.color || "#0f62fe");
@@ -330,20 +337,20 @@ const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({ showTags = true, hi
                       )}
                       {(tagView === "create" || tagView === "edit") && (
                         <>
-                          <TextInput id="tag-name" label="標籤名稱 *" value={modalName}
+                          <TextInput id="tag-name" label={t("editor.tagName")} value={modalName}
                             onChange={(e) => setModalName(e.target.value)} />
-                          <Select id="tag-color" label="顏色" value={modalColor}
-                            onChange={setModalColor} options={TAG_HEX_COLORS} />
+                          <Select id="tag-color" label={t("editor.color")} value={modalColor}
+                            onChange={setModalColor} options={TAG_HEX_COLORS.map(({ value, label }) => ({ value, label: t("editor." + label.toLowerCase()) }))} />
                           {tagView === "edit" && isAdmin && (
                             <Button type="button" kind="ghost" disabled={modalLoading} onClick={() => {
                               setModalError("");
                               setTagView("delete");
-                            }}>刪除共用標籤</Button>
+                            }}>{t("editor.deleteTag")}</Button>
                           )}
                         </>
                       )}
                       {tagView === "delete" && (
-                        <p>刪除「{modalTag?.name}」會從所有使用它的題目移除此標籤，且無法復原。</p>
+                        <p>{t("editor.deleteWarning", { name: modalTag?.name })}</p>
                       )}
                     </div>
                   </DialogBody>
@@ -353,18 +360,18 @@ const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({ showTags = true, hi
                         setModalName(query.trim());
                         setModalColor("#0f62fe");
                         setTagView("create");
-                      }}>新增標籤</DialogAction>
+                      }}>{t("editor.addTag")}</DialogAction>
                     ) : (
                       <>
                         <DialogCancel disabled={modalLoading} onClick={() => {
                           setModalError("");
                           setTagView(tagView === "delete" ? "edit" : "list");
-                        }}>返回</DialogCancel>
+                        }}>{t("editor.back")}</DialogCancel>
                         {tagView === "delete" && isAdmin
-                          ? <DialogAction kind="danger" loading={modalLoading} onClick={() => handleDeleteTag(onAutoSaveChange, field.value || [], field.onChange)}>確認刪除</DialogAction>
+                          ? <DialogAction kind="danger" loading={modalLoading} onClick={() => handleDeleteTag(onAutoSaveChange, field.value || [], field.onChange)}>{t("editor.confirm")}</DialogAction>
                           : <DialogAction loading={modalLoading} onClick={() => tagView === "create"
                             ? handleCreateTag(onAutoSaveChange, field.value || [], field.onChange)
-                            : handleEditTag()}>{tagView === "create" ? "建立並套用" : "儲存"}</DialogAction>}
+                            : handleEditTag()}>{tagView === "create" ? t("editor.create") : t("editor.save")}</DialogAction>}
                       </>
                     )}
                   </DialogFooter>

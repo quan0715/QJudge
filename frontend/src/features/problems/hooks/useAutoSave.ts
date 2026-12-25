@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+import type { ProblemFormSchema } from "../forms/problemFormSchema";
 import { useFieldAutoSave } from "@/shared/hooks/useFieldAutoSave";
 import type { FieldAutoSaveOptions } from "@/shared/hooks/useFieldAutoSave";
 import { patchContestProblem } from "@/infrastructure/api/repositories/contestProblems.repository";
@@ -15,11 +17,25 @@ export type UseAutoSaveOptions = Omit<FieldAutoSaveOptions, "target" | "write"> 
 };
 
 export function useAutoSave({ contestId, contestProblemId, target, write, getFormValues, ...options }: UseAutoSaveOptions) {
+  const { t } = useTranslation("problem");
   return useFieldAutoSave({
     ...options,
     target: target ?? `${contestId}/${contestProblemId}`,
-    write: write ?? ((field, value) =>
-      patchContestProblem(contestId!, contestProblemId!, buildPatchPayload(field, value, getFormValues?.()))),
+    write: async (field, value) => {
+      // Keep incomplete drafts pending across retries, tab switches and explicit flushes.
+      const values = getFormValues?.();
+      if (field.split(".")[0] === "testCases") {
+        const cases = (values?.testCases ?? value) as ProblemFormSchema["testCases"];
+        if (cases.some(row => !row.output?.trim())) throw new Error(t("cases.pendingOutput"));
+        if (cases.length && (cases.some(row => !Number.isInteger(row.weightPercent ?? 0) ||
+          (row.weightPercent ?? 0) < 0 || (row.weightPercent ?? 0) > 100) ||
+          cases.reduce((sum, row) => sum + (row.weightPercent ?? 0), 0) !== 100)) {
+          throw new Error(t("cases.pendingWeight"));
+        }
+      }
+      return write ? write(field, value)
+        : patchContestProblem(contestId!, contestProblemId!, buildPatchPayload(field, value, values));
+    },
   });
 }
 
@@ -100,7 +116,7 @@ function buildPatchPayload(
   // Handle test cases - need to convert field names to match backend model
   // Backend uses: input_data, output_data (not input, expected_output)
   if (parts[0] === "testCases") {
-    const testCases = (formValues?.testCases as Array<Record<string, unknown>>) || [];
+    const testCases = (formValues?.testCases ?? value) as ProblemFormSchema["testCases"];
     const convertedTestCases = testCases.map((tc) => ({
       input_data: tc.input || "",
       output_data: tc.output || "",

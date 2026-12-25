@@ -21,7 +21,7 @@ import { Avatar } from "@/shared/ui/avatar";
 import type { ContestDetail, ExamStatusType, ParticipantDashboard } from "@/core/entities/contest.entity";
 import { useParticipantActions } from "../../../hooks/useParticipantActions";
 import { ConfirmAttendance } from "../../../components/participants/ConfirmAttendance";
-import { PanelBar, StatusIndicator, ToolbarSegment, ToolbarSpacer } from "@/shared/ui/kit";
+import { Button, PanelBar, StatusIndicator, ToolbarSegment, ToolbarSpacer } from "@/shared/ui/kit";
 import { EXAM_STATUS } from "@/features/contest/constants/statusTones";
 import { formatScoreCompact } from "@/features/contest/utils/scoreFormat";
 import { useContestAdmin } from "../../../contexts";
@@ -232,10 +232,10 @@ function CaseSummary({ contest, dashboard, running, current, onJump, onEventOpen
       </div>
       <div className={styles.tiles} role="group" aria-label={t("examWorkspace.students.questions")}>
         {items.map((item) => (
-          <button key={item.id} type="button" className={styles.tile} data-status-tone={CASE_STATUS[item.tone].tone} aria-current={item.id === current || undefined}
+          <Button key={item.id} kind="ghost" flush className={styles.tile} data-status-tone={CASE_STATUS[item.tone].tone} aria-current={item.id === current || undefined}
             title={(item.score === null ? "—" : formatScoreCompact(item.score)) + " / " + formatScoreCompact(item.max)} onClick={() => onJump(item.id)}>
             {item.label}
-          </button>
+          </Button>
         ))}
       </div>
     </div>

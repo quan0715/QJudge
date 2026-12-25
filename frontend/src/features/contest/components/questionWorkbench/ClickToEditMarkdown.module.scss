@@ -27,23 +27,7 @@
 }
 
 .markdownActionBtn {
-  @include arrange.inline-row(4px);
-  min-height: var(--pt-control-sm);
-  padding-inline: var(--qj-space-1);
   white-space: nowrap;
-  border: 0;
-  background: transparent;
-  color: var(--qj-text);
-  font: inherit;
-  font-size: var(--pt-text-small);
-  cursor: pointer;
-
-  &:hover {
-    background: var(--qj-surface-hover);
-    color: var(--qj-text);
-  }
-
-  @include focus.ring(1px);
 }
 
 .editIcon {

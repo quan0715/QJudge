@@ -1,3 +1,4 @@
+import { Button } from "@popcornt/ui";
 import { useCallback, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -102,9 +103,9 @@ export function FocusPanel({ classroomId, contest, participant, live, neighbours
       <div className={styles.panelActions}>
         {data && <ProctorActions classroomId={classroomId} contest={contest} studentId={studentId} dashboard={data}
           running={live} onChanged={onChanged} onModalChange={onModalChange} />}
-        <button type="button" className={styles.textButton} onClick={onOpenAnswers}>
-          <FileSearch size={16} aria-hidden="true" />{t("examWorkspace.proctor.live.openAnswers")}
-        </button>
+        <Button kind="ghost" icon={<FileSearch size={16} />} onClick={onOpenAnswers}>
+          {t("examWorkspace.proctor.live.openAnswers")}
+        </Button>
       </div>
       <section className={styles.events}>
         <h3 className={styles.sectionTitle}>{t("examWorkspace.students.timeline")}</h3>

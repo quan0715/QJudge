@@ -47,6 +47,7 @@ it("cancels drafts, accepts empty stdin and saves the updated list on add and de
   save.mockClear();
   render(<Harness />);
   click("新增測試案例");
+  expect(screen.getByRole("button", { name: "儲存" })).toBeDisabled();
   click("取消");
   expect(save).not.toHaveBeenCalled();
   click("新增測試案例");
@@ -68,6 +69,7 @@ it("cancels drafts, accepts empty stdin and saves the updated list on add and de
 it("adds weights within a type and reports excess without normalizing the labels", () => {
   render(<Harness />);
   click("新增測試案例");
+  fireEvent.change(screen.getByRole("textbox", { name: /預期輸出/ }), { target: { value: "x" } });
   fireEvent.click(screen.getByRole("radio", { name: /^範例/ }));
   fireEvent.change(screen.getByRole("spinbutton"), { target: { value: "30" } });
   click("儲存");

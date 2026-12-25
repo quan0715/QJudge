@@ -87,10 +87,10 @@ export function QuestionEditorFrame({
     >
       <header className={styles.editorHeader}>
         {backLabel && onBack && (
-          <button type="button" data-navigation="" className={styles.backLink} onClick={onBack}>
+          <Button kind="ghost" size="sm" data-navigation="" onClick={onBack}>
             <ArrowLeft size={14} aria-hidden="true" />
             <span>{t("workbench.edit.backToGroup", "回到 {{label}}", { label: backLabel })}</span>
-          </button>
+          </Button>
         )}
         <div className={styles.headerIdentity}>
           <h1>

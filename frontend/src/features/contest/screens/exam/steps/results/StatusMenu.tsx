@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
-import { useActionMenu } from "../useActionMenu";
-import { ChevronDown } from "@popcornt/ui";
+import { Button, ChevronDown, Menu } from "@popcornt/ui";
 import styles from "./StatusMenu.module.scss";
 
 type StatusMenuProps = {
@@ -15,21 +14,16 @@ type StatusMenuProps = {
 
 /** A status that opens to one rarely used action, so the action never competes with the page. */
 export function StatusMenu({ children, label, actionLabel, disabled, onAction }: StatusMenuProps) {
-  const { open, close, panelId, rootProps, triggerProps } = useActionMenu();
   return (
-    <div {...rootProps} className={styles.root}>
-      <button {...triggerProps} type="button" className={styles.trigger} aria-label={label}>
-        {children}
-        <ChevronDown size={16} aria-hidden="true" className={styles.chevron} />
-      </button>
-      {open && (
-        <div id={panelId} className={styles.panel}>
-          <button type="button" className={styles.action} disabled={disabled} onClick={() => {
-            close();
-            onAction();
-          }}>{actionLabel}</button>
-        </div>
-      )}
-    </div>
+    <Menu
+      label={label}
+      items={[{ key: "status", label: actionLabel, disabled, danger: true, onSelect: onAction }]}
+      trigger={
+        <Button kind="ghost" aria-label={label} className={styles.trigger}>
+          {children}
+          <ChevronDown size={16} aria-hidden="true" className={styles.chevron} />
+        </Button>
+      }
+    />
   );
 }

@@ -264,7 +264,7 @@ function ResultsBoard({ contest, contestId }: AdminPanelProps) {
       {view === "students" ? <StudentList {...studentProps} filter={column === null ? undefined : (
         <div role="status" aria-label={t("examWorkspace.results.columnFilter")} className={styles.columnFilter}>
           <span>{columnNote(column, listed.students.length)}</span>
-          <button type="button" onClick={() => setColumn(null)}>{tc("button.clear")}</button>
+          <KitButton kind="ghost" size="sm" onClick={() => setColumn(null)}>{tc("button.clear")}</KitButton>
         </div>
       )} /> : <QuestionTiles {...questionProps} onGrade={pending > 0 ? openQuestionGrading : undefined} />}
     </div>;

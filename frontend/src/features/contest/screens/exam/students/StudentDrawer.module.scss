@@ -209,8 +209,10 @@ $rail: clamp(300px, 26vw, 380px);
   padding: 1px 0 0 1px;
 }
 
-.tile {
+.tiles .tile {
   --tint: transparent;
+  width: 100%;
+  height: auto;
 
   position: relative;
   @include arrange.inline-row($justify: center);
@@ -309,35 +311,8 @@ $rail: clamp(300px, 26vw, 380px);
 }
 
 .sheetFilters {
-  display: flex;
+  min-width: 0;
   margin-inline-start: auto;
-
-  button {
-    padding: 0 var(--qj-space-5);
-
-    @media (max-width: 900px) {
-      padding: 0 var(--qj-space-3);
-    }
-    border: 0;
-    border-inline-start: 1px solid var(--qj-border);
-    background: none;
-    color: var(--qj-text-secondary);
-    font: inherit;
-    font-size: 14px;
-    cursor: pointer;
-
-    &:hover {
-      background: var(--qj-surface-hover);
-    }
-
-    &[aria-pressed="true"] {
-      background: var(--qj-brand-soft);
-      color: var(--qj-brand);
-      font-weight: 600;
-    }
-
-    @include focus.ring(-2px);
-  }
 }
 
 .question {

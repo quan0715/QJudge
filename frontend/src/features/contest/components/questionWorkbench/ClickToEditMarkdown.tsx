@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { Checkmark, Edit } from "@popcornt/ui";
+import { Button, Checkmark, Edit } from "@popcornt/ui";
 import { useTranslation } from "react-i18next";
 import { MarkdownInput } from "@/shared/ui/markdown";
 import MarkdownRenderer from "@/shared/ui/markdown/MarkdownRenderer";
@@ -64,7 +64,7 @@ export default function ClickToEditMarkdown({
       <div ref={host} className={styles.markdownSource}>
         <Editor
           toolbarAction={
-            <button
+            <Button kind="ghost" size="sm"
               type="button"
               className={styles.markdownActionBtn}
               title={t("workbench.edit.doneEditing", "完成排版")}
@@ -73,7 +73,7 @@ export default function ClickToEditMarkdown({
             >
               <Checkmark size={16} aria-hidden="true" />
               <span>{t("workbench.edit.doneEditing", "完成排版")}</span>
-            </button>
+            </Button>
           }
           id={id}
           label={labelText}

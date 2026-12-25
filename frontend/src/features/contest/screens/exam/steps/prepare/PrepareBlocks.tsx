@@ -109,7 +109,7 @@ type PaperEditorProps = {
 
 /** A quiet text action, such as a way to the tab or workspace that changes something. */
 export function TextAction({ label, onClick, disabled }: { label: string; onClick(): void; disabled?: boolean }) {
-  return <button type="button" data-navigation="" disabled={disabled} className={styles.link} onClick={onClick}>{label}</button>;
+  return <Button kind="ghost" size="sm" data-navigation="" disabled={disabled} onClick={onClick}>{label}</Button>;
 }
 
 /** The paper as a list, as a table of contents reads: number, the prompt's first line, and its points or what needs fixing. */

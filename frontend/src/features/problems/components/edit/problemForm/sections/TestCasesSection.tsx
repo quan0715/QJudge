@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import { Dialog, DialogBar, DialogTitle, DialogBody, DialogClose, DialogFooter, DialogAction, DialogCancel } from "@/shared/ui/kit";
 import React, { useState } from "react";
 import { useFormContext, useFieldArray } from "react-hook-form";
-import { Button, DataTable, DistributionBar, IconButton, NumberInput, Add, Edit, TrashCan, Document, View, Locked, type TableColumn } from "@popcornt/ui";
+import { Button, Slider, DataTable, DistributionBar, IconButton, NumberInput, Add, Edit, TrashCan, Document, View, Locked, type TableColumn } from "@popcornt/ui";
 import { TextArea, SegmentedChoice } from "@/shared/ui/kit";
 import type { ProblemFormSchema } from "@/features/problems/forms/problemFormSchema";
 import { useProblemEdit } from "@/features/problems/contexts/ProblemEditContext";
@@ -92,6 +92,9 @@ const TestCasesSection: React.FC = () => {
   for (const row of rows) weights[testCaseVisibility(row)] += row.weightPercent ?? 0;
   const total = weights.sample + weights.public + weights.hidden;
 
+  const incomplete = rows.some(row => !row.output?.trim());
+  const unbalanced = rows.length > 0 && total !== 100;
+
   const openEditor = (index: number | null) => {
     const tc = index === null ? undefined : testCases[index];
     setEditingIndex(index);
@@ -111,6 +114,7 @@ const TestCasesSection: React.FC = () => {
   };
 
   const handleModalSave = () => {
+    if (!editForm.output.trim()) return;
     if (editingIndex !== null) {
       update(editingIndex, { ...getValues("testCases")[editingIndex], ...editForm });
     } else {
@@ -151,10 +155,11 @@ const TestCasesSection: React.FC = () => {
     <Section title={t("cases.title")} description={t("cases.description")}>
       <div className={styles.container}>
         <div className={styles.toolbar}>
-          <span role="status" className={styles.total} data-warning={rows.length > 0 && total !== 100}>
+          <span role="status" className={styles.total} data-warning={unbalanced || incomplete}>
             <span>{t("cases.total", { value: total })}</span>
             {rows.length > 0 && total < 100 && <span>{t("cases.unassigned", { value: 100 - total })}</span>}
             {total > 100 && <span>{t("cases.excess", { value: total - 100 })}</span>}
+            {(unbalanced || incomplete) && <span>{t(incomplete ? "cases.pendingOutput" : "cases.pendingWeight")}</span>}
           </span>
           <Button kind="primary" icon={<Add size={16} />} onClick={() => openEditor(null)}>{t("cases.add")}</Button>
         </div>
@@ -199,17 +204,18 @@ const TestCasesSection: React.FC = () => {
                 })}
               />
               <div className={styles.weight}>
-                <label htmlFor="tc-range">{t("cases.weightLabel")}</label>
+                <span>{t("cases.weightLabel")}</span>
                 <div className={styles.weightControls}>
-                  <input
+                  <Slider
                     id="tc-range"
-                    type="range"
+                    label={t("cases.weightLabel")}
+                    hideLabel
                     min={0}
                     max={100}
                     step={1}
                     value={editForm.weightPercent ?? 0}
                     aria-valuetext={`${editForm.weightPercent ?? 0}%`}
-                    onChange={(event) => setWeight(event.currentTarget.valueAsNumber)}
+                    onChange={setWeight}
                   />
                   <NumberInput
                     id="tc-weightPercent"
@@ -258,7 +264,7 @@ const TestCasesSection: React.FC = () => {
           </DialogBody>
           <DialogFooter>
             <DialogCancel onClick={() => setModalOpen(false)}>{t("cases.cancel")}</DialogCancel>
-            <DialogAction onClick={handleModalSave}>{t("cases.save")}</DialogAction>
+            <DialogAction disabled={!editForm.output.trim()} onClick={handleModalSave}>{t("cases.save")}</DialogAction>
           </DialogFooter>
         </Dialog>
       </div>

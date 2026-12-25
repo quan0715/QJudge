@@ -132,10 +132,10 @@ function Results({ results }: { results: TestResult[] }) {
           </Button>
         )}
         {results.map((row, index) => !visible(row) ? null : (
-          <button type="button" key={row.id} className={styles.case} aria-pressed={row.id === selected.id}
+          <Button kind="ghost" flush key={row.id} className={styles.case} aria-pressed={row.id === selected.id}
             onClick={() => setPicked(row.id)}>
             #{index + 1} <SubmissionStatus status={row.status} />
-          </button>
+          </Button>
         ))}
       </div>
       <div className={styles.detail} key={selected.id}>

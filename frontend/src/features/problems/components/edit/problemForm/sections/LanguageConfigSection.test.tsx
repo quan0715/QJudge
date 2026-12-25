@@ -1,3 +1,5 @@
+import "@/i18n";
+vi.unmock("react-i18next");
 import { fireEvent, render, screen } from "@testing-library/react";
 import { FormProvider, useForm, type UseFormReturn } from "react-hook-form";
 import { describe, expect, it, vi } from "vitest";

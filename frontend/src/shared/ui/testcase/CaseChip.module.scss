@@ -85,7 +85,7 @@
   }
 }
 
-.cases .chip[data-kind][data-state="pending"] {
+.cases .chip[data-kind][data-case-state="pending"] {
   cursor: wait;
   background: color-mix(in srgb, var(--qj-text) 4%, var(--qj-surface));
   color: var(--qj-text-secondary);

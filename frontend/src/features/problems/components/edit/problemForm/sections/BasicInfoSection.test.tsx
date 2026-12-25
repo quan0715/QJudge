@@ -1,13 +1,20 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import "@/i18n";
+vi.unmock("react-i18next");
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { expect, it, vi } from "vitest";
 import BasicInfoSection from "./BasicInfoSection";
 const { save, blur } = vi.hoisted(() => ({ save: vi.fn(), blur: vi.fn() }));
-vi.mock("@/features/auth", () => ({useAuth: () => ({user: {role: "teacher"}})}));
+const tags = vi.hoisted(() => ({
+  getTags: vi.fn(), createTag: vi.fn(), updateTag: vi.fn(), deleteTag: vi.fn(),
+}));
+const user = vi.hoisted(() => ({ role: "teacher" }));
+vi.mock("@/features/auth", () => ({ useAuth: () => ({ user }) }));
+vi.mock("@/infrastructure/api/repositories/problem.repository", () => tags);
 vi.mock("./ContentSection", () => ({HintField: () => null}));
 vi.mock("@/features/problems/components/edit/common", () => ({
   AutoSaveField: ({name, children}: {name: string; children: (props: object) => ReactNode}) => children({
-    field: {value: name === "title" ? "Original" : name === "difficulty" ? "easy" : 128, onChange: vi.fn(), onBlur: vi.fn()},
+    field: {value: name === "existingTagIds" ? [1] : name === "title" ? "Original" : name === "difficulty" ? "easy" : 128, onChange: vi.fn(), onBlur: vi.fn()},
     onAutoSaveChange: (value: unknown) => save(name, value), onAutoSaveBlur: () => blur(name), invalid: false,
   }),
 }));
@@ -48,4 +55,55 @@ it.each([
   save.mockClear();
   fireEvent.keyDown(input, { key: "ArrowUp" });
   expect(save).toHaveBeenCalledExactlyOnceWith(name, 128 + step);
+});
+
+async function openTags(role: string) {
+  user.role = role;
+  save.mockClear();
+  tags.getTags.mockResolvedValue([{ id: 1, slug: "array", name: "陣列", color: "#0f62fe" }]);
+  render(<BasicInfoSection hideContentFields />);
+  fireEvent.click(await screen.findByRole("button", { name: /標籤.*陣列/ }));
+  const manage = screen.queryByRole("button", { name: "管理標籤" });
+  if (manage) fireEvent.click(manage);
+  return manage;
+}
+
+const press = (name: string) => fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name }));
+
+it("keeps shared tag management out of the student picker", async () => {
+  expect(await openTags("student")).toBeNull();
+});
+
+it("keeps a failed tag draft and applies the new ID on retry", async () => {
+  tags.createTag.mockRejectedValueOnce(new Error("名稱重複")).mockResolvedValueOnce({ id: 2 });
+  await openTags("teacher");
+  press("新增標籤");
+  const input = screen.getByRole("textbox", { name: /標籤名稱/ });
+  fireEvent.change(input, { target: { value: "排序" } });
+  press("建立並套用");
+  expect(await screen.findByText("名稱重複")).toBeVisible();
+  expect(input).toHaveValue("排序");
+  expect(save).not.toHaveBeenCalled();
+  press("建立並套用");
+  await waitFor(() => expect(save).toHaveBeenCalledWith("existingTagIds", [1, 2]));
+});
+
+it("allows teachers to rename but not delete shared tags", async () => {
+  await openTags("teacher");
+  press("編輯 陣列");
+  expect(screen.queryByRole("button", { name: "刪除共用標籤" })).toBeNull();
+  fireEvent.change(screen.getByRole("textbox", { name: /標籤名稱/ }), { target: { value: "矩陣" } });
+  press("儲存");
+  await waitFor(() => expect(tags.updateTag).toHaveBeenCalledWith("array", { name: "矩陣", color: "#0f62fe" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+});
+
+it("requires admin confirmation before removal and clears the selected ID", async () => {
+  await openTags("admin");
+  press("編輯 陣列");
+  press("刪除共用標籤");
+  expect(tags.deleteTag).not.toHaveBeenCalled();
+  press("確認刪除");
+  await waitFor(() => expect(save).toHaveBeenCalledWith("existingTagIds", []));
+  expect(tags.deleteTag).toHaveBeenCalledWith("array");
 });

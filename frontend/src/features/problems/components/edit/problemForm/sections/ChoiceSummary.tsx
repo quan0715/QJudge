@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Disclosure } from "@popcornt/ui";
 import { useState, type ReactNode } from "react";
 import styles from "./ChoiceSummary.module.scss";
@@ -9,7 +10,8 @@ export function ChoiceSummary({ label, values, empty, children }: {
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
-  const text = values.slice(0, 3).join("、") + (values.length > 3 ? ` +${values.length - 3}` : "");
+  const { i18n } = useTranslation("problem");
+  const text = values.slice(0, 3).join(["zh-TW", "ja"].includes(i18n.language) ? "、" : ", ") + (values.length > 3 ? ` +${values.length - 3}` : "");
   return (
     <Disclosure
       compact

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import React, { useState, useCallback } from "react";
 import { useFormContext, Controller } from "react-hook-form";
 import { Accordion, Add, IconButton } from "@popcornt/ui";
@@ -15,6 +16,7 @@ import { Section } from "@/shared/layout/SettingsPanel";
 import styles from "./LanguageConfigSection.module.scss";
 
 const LanguageConfigSection: React.FC = () => {
+  const { t } = useTranslation("problem");
   const { control, watch, setValue, getValues } = useFormContext<ProblemFormSchema>();
   const { handleFieldChange } = useProblemEdit();
 
@@ -33,15 +35,15 @@ const LanguageConfigSection: React.FC = () => {
   return (
     <>
       <Section
-        title="程式語言設定"
+        title={t("editor.languages")}
         action={
           <Tag tone="accent">
-            {enabledCount} / {languages.length} 已啟用
+            {t("editor.count", { count: enabledCount, total: languages.length })}
           </Tag>
         }
       >
         <Accordion
-          label="程式語言設定"
+          label={t("editor.languages")}
           keepMounted
           multiple
           items={languages.map((lang) => {
@@ -55,7 +57,7 @@ const LanguageConfigSection: React.FC = () => {
                 <span className={styles.accordionTitle}>
                   <span>{lang.label}</span>
                   <StatusIndicator tone={isEnabled ? "success" : "neutral"}>
-                    {isEnabled ? "啟用" : "停用"}
+                    {isEnabled ? t("editor.enabled") : t("editor.disabled")}
                   </StatusIndicator>
                 </span>
               ),
@@ -65,7 +67,7 @@ const LanguageConfigSection: React.FC = () => {
                     <Switch
                       id={`lang-toggle-${lang.id}`}
                       checked={isEnabled}
-                      label={`啟用 ${lang.label}`}
+                      label={t("editor.enable", { name: lang.label })}
                       onChange={(checked) => {
                         if (config) {
                           setValue(`languageConfigs.${langIndex}.isEnabled`, checked, { shouldDirty: true });
@@ -82,12 +84,12 @@ const LanguageConfigSection: React.FC = () => {
                         triggerLanguageConfigSave();
                       }}
                     />
-                    啟用此語言
+                    {t("editor.enableLanguage")}
                   </label>
 
                   {isEnabled && (
                     <div className={styles.templateEditor}>
-                      <span className={styles.editorLabel}>範本程式碼</span>
+                      <span className={styles.editorLabel}>{t("editor.template")}</span>
                       <Controller
                         name={`languageConfigs.${langIndex}.templateCode`}
                         control={control}
@@ -104,7 +106,7 @@ const LanguageConfigSection: React.FC = () => {
                                   triggerLanguageConfigSave();
                                 }}
                                 options={{
-                                  ariaLabel: `範本程式碼 ${lang.label}`,
+                                  ariaLabel: `${t("editor.template")} ${lang.label}`,
                                   minimap: { enabled: false },
                                   fontSize: 13,
                                   scrollBeyondLastLine: false,
@@ -129,9 +131,9 @@ const LanguageConfigSection: React.FC = () => {
         />
       </Section>
 
-      <Section title="關鍵字限制">
-        <KeywordField name="requiredKeywords" label="必須使用" />
-        <KeywordField name="forbiddenKeywords" label="禁止使用" />
+      <Section title={t("editor.keywords")}>
+        <KeywordField name="requiredKeywords" label={t("editor.required")} />
+        <KeywordField name="forbiddenKeywords" label={t("editor.forbidden")} />
       </Section>
     </>
   );
@@ -141,6 +143,7 @@ function KeywordField({ name, label }: {
   name: "requiredKeywords" | "forbiddenKeywords";
   label: string;
 }) {
+  const { t } = useTranslation("problem");
   const { watch, setValue } = useFormContext<ProblemFormSchema>();
   const { handleFieldChange } = useProblemEdit();
   const [draft, setDraft] = useState("");
@@ -159,13 +162,13 @@ function KeywordField({ name, label }: {
   };
 
   return (
-    <ChoiceSummary label={label} values={keywords} empty="無限制">
+    <ChoiceSummary label={label} values={keywords} empty={t("editor.noLimit")}>
       <div className={styles.keywordInput}>
         <TextInput
           id={required ? "new-required-keyword" : "new-forbidden-keyword"}
           label={label}
           hideLabel
-          placeholder="輸入關鍵字"
+          placeholder={t("editor.keyword")}
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
           onKeyDown={(event) => {
@@ -175,13 +178,13 @@ function KeywordField({ name, label }: {
             }
           }}
         />
-        <IconButton label={`新增「${label}」關鍵字`} disabled={!draft.trim()} onClick={add}>
+        <IconButton label={t("editor.addKeyword", { name: label })} disabled={!draft.trim()} onClick={add}>
           <Add size={16} />
         </IconButton>
       </div>
       {keywords.length > 0 && <div className={styles.keywordTags}>
         {keywords.map((keyword, index) => (
-          <Tag key={index} tone={required ? "success" : "danger"} dismissLabel={`移除 ${keyword}`}
+          <Tag key={index} tone={required ? "success" : "danger"} dismissLabel={t("editor.remove", { name: keyword })}
             onDismiss={() => change(keywords.filter((_, i) => i !== index))}>
             {keyword}
           </Tag>

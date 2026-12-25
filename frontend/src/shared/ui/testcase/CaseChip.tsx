@@ -6,15 +6,14 @@ export function CaseChips({ className, ...props }: ComponentProps<"div">) {
   return <div className={[styles.cases, className].filter(Boolean).join(" ")} {...props} />;
 }
 
-type CaseChipProps = Omit<ComponentProps<typeof Button>, "children" | "kind" | "size" | "className"> & {
+type CaseChipProps = Omit<ComponentProps<"button">, "children" | "className"> & {
   number?: number;
   icon: ReactNode;
 };
 
 export function CaseChip({ number, icon, ...props }: CaseChipProps) {
   return (
-    <Button kind="ghost" className={styles.chip} {...props}>
-      <span className={styles.symbol} aria-hidden="true">{icon}</span>
+    <Button kind="ghost" className={styles.chip} icon={<span className={styles.symbol} aria-hidden="true">{icon}</span>} iconPosition="before" {...props}>
       {number != null && <span><span className={styles.hash}>#</span>{number}</span>}
     </Button>
   );
